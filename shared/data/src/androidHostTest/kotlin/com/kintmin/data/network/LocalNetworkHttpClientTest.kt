@@ -31,8 +31,6 @@ class LocalNetworkHttpClientTest {
         val audio = tempFolder.newFile("a.m4a").apply { writeBytes(Random(1).nextBytes(300_000)) }
         val session = MigrationSession(code = "123456", generateToken = { "token" })
         val handler = object : MigrationSendHandler {
-            override suspend fun cleanup() = Result.success(Unit)
-
             override suspend fun export() = Result.success(
                 MigrationExport(
                     snapshot = MigrationSnapshot(emptyList(), emptyList(), emptyList(), emptyList(), emptyList()),

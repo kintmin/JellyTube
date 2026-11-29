@@ -144,8 +144,6 @@ internal class FileShareServerRepository(
     }
 
     private inner class CurrentMigrationSendHandler : MigrationSendHandler {
-        override suspend fun cleanup() = migrationSendHandler?.cleanup() ?: stopped(MIGRATION_SEND_STOPPED)
-
         override suspend fun export(): Result<MigrationExport> = migrationSendHandler?.export() ?: stopped(MIGRATION_SEND_STOPPED)
 
         override fun resolveFilePath(file: MigrationFile) = migrationSendHandler?.resolveFilePath(file) ?: stopped(MIGRATION_SEND_STOPPED)
