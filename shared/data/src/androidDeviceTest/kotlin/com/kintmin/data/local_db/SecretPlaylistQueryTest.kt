@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -272,5 +273,17 @@ class SecretPlaylistQueryTest {
         assertEquals(listOf(song), trackIds(totalId()))
         val uncategorized = db.playlistDao().getPlaylistIdByType(PlaylistType.UNCATEGORIZED.name)!!
         assertEquals(emptyList<Int>(), trackIds(uncategorized))
+    }
+
+    @Test
+    fun 비밀에서_빼고_담기는_비밀_플레이리스트로는_하지_않는다() = runTest {
+        facade.ensureSystemPlaylists()
+        val song = addAudioMedia("song")
+        val secretPlaylistId = facade.addPlaylist(title = "비밀", type = PlaylistType.SECRET)
+
+        val result = runCatching { facade.releaseFromSecretAndAddTrack(playlistId = secretPlaylistId, audioMediaIdList = listOf(song)) }
+
+        assertTrue(result.exceptionOrNull() is IllegalArgumentException)
+        assertEquals(emptyList<Int>(), trackIds(secretPlaylistId))
     }
 }

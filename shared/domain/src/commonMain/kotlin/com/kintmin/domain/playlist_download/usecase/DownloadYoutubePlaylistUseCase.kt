@@ -8,7 +8,8 @@ import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.audio_media.usecase.DownloadAudioMediaUseCase
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.common.suspendRunCatching
-import com.kintmin.domain.data_migration.SourceKey
+import com.kintmin.domain.audio_media.SourceKey
+import com.kintmin.domain.audio_media.findSameSong
 import com.kintmin.domain.lyrics.usecase.DownloadLyricsForAudioMediaUseCase
 import com.kintmin.domain.playlist.PlaylistTextLimit
 import com.kintmin.domain.playlist.repository.PlaylistRepository
@@ -21,7 +22,6 @@ import com.kintmin.domain.playlist_download.model.PlaylistDownloadProgress
 import com.kintmin.domain.playlist_download.model.PlaylistDownloadStage
 import com.kintmin.domain.playlist_download.model.PlaylistDownloadSummary
 import com.kintmin.domain.secret_mode.repository.SecretModeRepository
-import com.kintmin.domain.secret_mode.secretAudioMediaJudge
 import com.kintmin.domain.youtube.model.YoutubePlaylist
 import com.kintmin.domain.youtube.model.YoutubePlaylistEntry
 import com.kintmin.log.AppLog
@@ -136,7 +136,7 @@ class DownloadYoutubePlaylistUseCase(
     /** 받는 사이 같은 주소로 들어온 곡이 있으면 받지 않고 그 곡을 쓴다. 두 번째 값은 새로 받았는지다. */
     private suspend fun acquire(entry: YoutubePlaylistEntry): Pair<AudioMedia, Boolean> {
         val result = downloadAudioMediaUseCase(entry.url, intoUncategorized = true).getOrElse { error ->
-            if (error is AlreadyDownloadedMedia) return audioMediaRepository.getAudioMediaBySource(entry.url).getOrThrow() to false
+            if (error is AlreadyDownloadedMedia) return checkNotNull(audioMediaRepository.findSameSong(entry.url)) to false
             throw error
         }
         return result.audioMedia to true
@@ -154,8 +154,8 @@ class DownloadYoutubePlaylistUseCase(
         moveSecretOnDevice: Boolean,
         onProgress: (PlaylistDownloadProgress) -> Unit,
     ): Added {
-        val isSecret = audioTrackRepository.secretAudioMediaJudge(appLog)
-        val secretIds = audioMediaIds.filter(isSecret).toSet()
+        // 비밀 곡을 확인하지 못하면 담지 않고 실패로 끝낸다. 모두 비밀로 보면 받은 곡을 비밀에 남겼다고 잘못 알린다.
+        val secretIds = audioTrackRepository.getSecretAudioMediaIdListFlow().first().toSet().intersect(audioMediaIds.toSet())
         // 고른 뒤에 비밀모드가 꺼졌으면 옮기지 않는다. 꺼진 상태에서는 비밀 곡을 고칠 수 없다.
         val canMove = moveSecretOnDevice && secretModeRepository.isEnabledFlow.value
         val keptIds = if (canMove) emptySet() else secretIds
@@ -168,11 +168,9 @@ class DownloadYoutubePlaylistUseCase(
         val before = trackIds(playlistId)
         val toAdd = youtubeOrder.filter { it !in before }
         if (toAdd.isNotEmpty()) {
-            if (canMove) {
-                audioTrackRepository.releaseFromSecretAndAddTrack(playlistId, toAdd).getOrThrow()
-            } else {
-                audioTrackRepository.addCustomAudioTrack(playlistId, toAdd).getOrThrow()
-            }
+            val (moving, plain) = toAdd.partition { it in secretIds }
+            if (plain.isNotEmpty()) audioTrackRepository.addCustomAudioTrack(playlistId, plain).getOrThrow()
+            if (moving.isNotEmpty()) audioTrackRepository.releaseFromSecretAndAddTrack(playlistId, moving).getOrThrow()
             val target = PlaylistMergeOrder.of(before, youtubeOrder)
             if (target != before + toAdd) audioTrackRepository.reorderTracks(playlistId, target).getOrThrow()
         }

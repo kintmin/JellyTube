@@ -1,4 +1,4 @@
-package com.kintmin.domain.data_migration
+package com.kintmin.domain.audio_media
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals

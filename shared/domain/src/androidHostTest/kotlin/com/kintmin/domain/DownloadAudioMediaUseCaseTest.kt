@@ -50,6 +50,7 @@ class DownloadAudioMediaUseCaseTest {
     private val appLog: AppLog = mockk()
 
     private lateinit var useCase: DownloadAudioMediaUseCase
+    private var owned = listOf<AudioMedia>()
 
     private lateinit var downloadUrl: String
     private lateinit var mockAudioMedia: AudioMedia
@@ -59,7 +60,7 @@ class DownloadAudioMediaUseCaseTest {
     @Before
     fun setup() {
         coEvery { fetchShouldInsertAtTopOnDownloadFlowUseCase() } returns flowOf(false)
-        coEvery { audioMediaRepository.getAudioMediaBySource(any()) } returns Result.failure(Exception())
+        every { audioMediaRepository.getAudioMediaListFlow() } answers { flowOf(owned) }
         every { audioMediaRepository.reserveDownload(any()) } returns true
         every { audioMediaRepository.releaseDownload(any()) } just Runs
         coEvery { playlistRepository.getPlaylist(any()) } returns Result.success(testPlaylist(UNCATEGORIZED_ID, PlaylistType.USER))
@@ -188,7 +189,7 @@ class DownloadAudioMediaUseCaseTest {
 
     @Test
     fun `기존 다운로드가 있으면 실패를 돌려주되 받기 실패로 올리지 않는다`() = runTest {
-        coEvery { audioMediaRepository.getAudioMediaBySource(downloadUrl) } returns Result.success(mockAudioMedia)
+        owned = listOf(mockAudioMedia)
 
         val result = useCase(downloadUrl, playlistIdOnDownload = UNCATEGORIZED_ID)
 
@@ -279,7 +280,7 @@ class DownloadAudioMediaUseCaseTest {
 
     @Test
     fun `이미 비밀 곡인 주소를 공개 대상으로 받으려 하면 주소를 가린다`() = runTest {
-        coEvery { audioMediaRepository.getAudioMediaBySource(downloadUrl) } returns Result.success(mockAudioMedia)
+        owned = listOf(mockAudioMedia)
         every { audioTrackRepository.getSecretAudioMediaIdListFlow() } returns flowOf(listOf(mockAudioMedia.id))
 
         useCase(downloadUrl, playlistIdOnDownload = UNCATEGORIZED_ID)
@@ -356,5 +357,24 @@ class DownloadAudioMediaUseCaseTest {
         const val TOTAL_ID = 1
         const val UNCATEGORIZED_ID = 2
         const val SECRET_ID = 5
+    }
+
+    @Test
+    fun `같은 영상을 다른 주소로 받으려 하면 이미 있는 곡으로 막는다`() = runTest {
+        owned = listOf(mockAudioMedia.copy(source = "https://www.youtube.com/watch?v=abc123"))
+
+        val result = useCase("https://m.youtube.com/watch?v=abc123&pp=x", playlistIdOnDownload = UNCATEGORIZED_ID)
+
+        assert(result.exceptionOrNull() is AlreadyDownloadedMedia)
+        coVerify(inverse = true) { audioMediaRepository.downloadYoutubeAudio(any(), any()) }
+    }
+
+    @Test
+    fun `같은 영상을 다른 주소로 동시에 받지 않게 같은 곡 키로 예약한다`() = runTest {
+        every { audioMediaRepository.reserveDownload("youtube:abc123") } returns false
+
+        val result = useCase("https://youtu.be/abc123?si=x", playlistIdOnDownload = UNCATEGORIZED_ID)
+
+        assert(result.exceptionOrNull() is AlreadyDownloadingMedia)
     }
 }

@@ -419,9 +419,9 @@ class AudioMediaFacade constructor(
 
     /** 비밀 플레이리스트에서 모두 빼고 [playlistId] 에 담는다. 나눠 하면 담기가 실패할 때 비밀에서만 빠진 곡이 드러난다. */
     suspend fun releaseFromSecretAndAddTrack(playlistId: Int, audioMediaIdList: List<Int>) {
-        if (isAutoManagedPlaylist(playlistId)) {
-            error("전체와 미분류는 추가할 수 없다.")
-        }
+        // 비밀 쪽으로 담으면 '전체' 로 되돌린 곡이 비밀 플레이리스트에 들어가 격리가 깨진다.
+        val type = playlistTypeOf(playlistId)
+        require(type != null && !type.isAutoManaged && !type.isSecret) { "드러난 플레이리스트에만 담는다: $type" }
         db.useWriterConnection { transactor ->
             transactor.immediateTransaction {
                 audioMediaIdList

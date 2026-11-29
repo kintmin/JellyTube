@@ -30,6 +30,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -305,15 +306,15 @@ class PlaylistDownloadUseCaseTest {
     }
 
     @Test
-    fun `비밀모드에서 옮기기를 고르면 비밀에서 빼고 담기를 한 번에 해 유튜브 순서대로 담는다`() = runTest {
+    fun `비밀모드에서 옮기기를 고르면 비밀 곡만 비밀에서 빼며 담고 유튜브 순서대로 둔다`() = runTest {
         secretModeEnabled.value = true
         owned = listOf(audio(7, "https://www.youtube.com/watch?v=b"))
         secretIds = listOf(7)
 
         val summary = downloadUseCase()(YoutubePlaylist("목록", listOf(entry("a"), entry("b"))), moveSecretOnDevice = true) {}.getOrThrow()
 
-        coVerify { audioTrackRepository.releaseFromSecretAndAddTrack(50, listOf(100, 7)) }
-        coVerify(exactly = 0) { audioTrackRepository.addCustomAudioTrack(any(), any()) }
+        coVerify { audioTrackRepository.releaseFromSecretAndAddTrack(50, listOf(7)) }
+        coVerify { audioTrackRepository.addCustomAudioTrack(50, listOf(100)) }
         assertEquals(listOf(100, 7), tracks)
         assertEquals(1, summary.alreadyOnDeviceCount)
         assertEquals(0, summary.secretKeptCount)
@@ -347,5 +348,16 @@ class PlaylistDownloadUseCaseTest {
         assertEquals(1, hidden.secretOnDeviceCount)
         assertNull(hidden.secretOnDeviceTitles)
         assertEquals(listOf("곡7"), shown.secretOnDeviceTitles)
+    }
+
+    @Test
+    fun `비밀 곡을 확인하지 못하면 드러난 재생목록에 아무것도 담지 않고 실패한다`() = runTest {
+        owned = listOf(audio(7, "https://www.youtube.com/watch?v=a"))
+        every { audioTrackRepository.getSecretAudioMediaIdListFlow() } returns flow { throw IllegalStateException("db") }
+
+        val result = downloadUseCase()(YoutubePlaylist("목록", listOf(entry("a"), entry("b")))) {}
+
+        assertTrue(result.isFailure)
+        assertTrue(tracks.isEmpty())
     }
 }

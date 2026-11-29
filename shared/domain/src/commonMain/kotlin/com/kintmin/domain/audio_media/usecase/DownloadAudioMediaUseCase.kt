@@ -1,6 +1,8 @@
 package com.kintmin.domain.audio_media.usecase
 
 import com.kintmin.domain.app_setting.usecase.FetchShouldInsertAtTopOnDownloadFlowUseCase
+import com.kintmin.domain.audio_media.SourceKey
+import com.kintmin.domain.audio_media.findSameSong
 import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
 import com.kintmin.domain.audio_media.model.AlreadyDownloadingMedia
 import com.kintmin.domain.audio_media.model.AudioMedia
@@ -39,20 +41,22 @@ class DownloadAudioMediaUseCase constructor(
     ): Result<DownloadedAudioMediaResult> {
         val isSecret = !intoUncategorized && playlistRepository.isSecretTarget(playlistIdOnDownload, appLog) ||
             isOwnedSecret(downloadUrl)
+        // 같은 영상을 다른 주소로 동시에 받지 않게 주소가 아니라 같은 곡 키로 잡는다.
+        val reservation = SourceKey.of(downloadUrl)
         return suspendRunCatching {
-            if (!audioMediaRepository.reserveDownload(downloadUrl)) throw AlreadyDownloadingMedia()
+            if (!audioMediaRepository.reserveDownload(reservation)) throw AlreadyDownloadingMedia()
             try {
                 appLog.sendDebugLog(DebugLog("DownloadAudioMediaUseCase", "받기 시작: ${secret(downloadUrl, isSecret)}"))
                 download(downloadUrl, playlistIdOnDownload, intoUncategorized, isSecret)
             } finally {
-                audioMediaRepository.releaseDownload(downloadUrl)
+                audioMediaRepository.releaseDownload(reservation)
             }
         }.onFailure { exception -> logFailure(downloadUrl, isSecret, exception) }
     }
 
-    // 같은 주소가 이미 비밀 곡이면 공개 대상으로 받으려 해도 그 주소는 비밀이다.
+    // 같은 곡이 이미 비밀 곡이면 공개 대상으로 받으려 해도 그 주소는 비밀이다. 확인하지 못하면 가린다.
     private suspend fun isOwnedSecret(downloadUrl: String): Boolean {
-        val owned = audioMediaRepository.getAudioMediaBySource(downloadUrl).getOrNull() ?: return false
+        val owned = suspendRunCatching { audioMediaRepository.findSameSong(downloadUrl) }.getOrElse { return true } ?: return false
         return audioTrackRepository.secretAudioMediaJudge(appLog)(owned.id)
     }
 
@@ -91,9 +95,7 @@ class DownloadAudioMediaUseCase constructor(
         intoUncategorized: Boolean,
         isSecret: Boolean,
     ): DownloadedAudioMediaResult {
-        audioMediaRepository.getAudioMediaBySource(source = downloadUrl).onSuccess {
-            throw AlreadyDownloadedMedia()
-        }
+        if (audioMediaRepository.findSameSong(downloadUrl) != null) throw AlreadyDownloadedMedia()
 
         val audioTimedValue = measureTimedValue { audioMediaRepository.downloadYoutubeAudio(downloadUrl, isSecret).getOrThrow() }
         appLog.sendDebugLog(DebugLog("DownloadAudioMediaUseCase", "downloadAudioMedia: ${audioTimedValue.duration}"))

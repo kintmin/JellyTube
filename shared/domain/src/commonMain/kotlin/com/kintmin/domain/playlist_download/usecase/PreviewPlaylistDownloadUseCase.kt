@@ -4,7 +4,7 @@ import com.kintmin.domain.audio_media.DownloadSizeEstimate
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.common.suspendRunCatching
-import com.kintmin.domain.data_migration.SourceKey
+import com.kintmin.domain.audio_media.SourceKey
 import com.kintmin.domain.playlist.repository.PlaylistRepository
 import com.kintmin.domain.playlist_download.findYoutubeMergeTarget
 import com.kintmin.domain.playlist_download.model.PlaylistDownloadPreview
