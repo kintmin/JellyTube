@@ -70,7 +70,7 @@ internal class IosStartYoutubeDownload(
                     appLog.sendDebugLog(
                         DebugLog("IosStartYoutubeDownload", throwable.message.orEmpty()),
                     )
-                    IosLocalNotification.show(WorkResultNotice.Download.Failure)
+                    WorkResultNotice.Download.failureOf(throwable)?.let { IosLocalNotification.show(it) }
                 }
         }
     }

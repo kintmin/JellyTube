@@ -92,7 +92,7 @@ class YoutubeDownloadWorker(
             pushNotificationManager.cancelNotification(downloadNotification.id)
 
             val errorMessage = it.message.toString()
-            pushNotificationManager.sendNotification(DownloadResultNotification(WorkResultNotice.Download.Failure))
+            WorkResultNotice.Download.failureOf(it)?.let { notice -> pushNotificationManager.sendNotification(DownloadResultNotification(notice)) }
             appLog.sendDebugLog(DebugLog("YoutubeDownloadWorker", errorMessage))
         }
 
