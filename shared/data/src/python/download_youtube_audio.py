@@ -57,6 +57,7 @@ def download_audio(url, audio_path):
             'noplaylist': True,
             'playlist_items': '1',
             'progress_hooks': [hook],
+            **_IN_PROCESS_RETRY_OPTS,
         }
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             ydl.cache.remove()
