@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.device.usecase.FetchConnectionStatusUseCase
-import com.kintmin.domain.playlist_download.model.PlaylistDownloadFailureReason
 import com.kintmin.domain.playlist_download.model.PlaylistDownloadPreview
 import com.kintmin.domain.playlist_download.model.PlaylistDownloadProgress
 import com.kintmin.domain.playlist_download.model.PlaylistDownloadStage
@@ -16,6 +15,7 @@ import com.kintmin.domain.youtube.model.YoutubePlaylist
 import com.kintmin.presentation.port.BulkDownloadKeepAlive
 import com.kintmin.presentation.port.RunningTaskMonitor
 import com.kintmin.presentation.port.model.BulkDownloadTask
+import com.kintmin.presentation.ui.common.toText
 import com.kintmin.presentation.ui.playlist_download.navigation.PlaylistDownloadScreenRoute
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationFailureItem
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageItem
@@ -128,7 +128,7 @@ class PlaylistDownloadViewModel(
 
     /** 받기 단계는 실패한 곡도 끝난 곡으로 세며 진행했으므로, 끝나면 실제로 받은 곡 수로 바꾼다. */
     private fun finish(summary: PlaylistDownloadSummary) {
-        val downloadFailed = summary.failures.any { it.reason != PlaylistDownloadFailureReason.UNAVAILABLE }
+        val downloadFailed = summary.downloadFailedCount > 0
         _uiState.update { state ->
             state.copy(
                 phase = PlaylistDownloadPhase.Finished(
@@ -137,8 +137,8 @@ class PlaylistDownloadViewModel(
                     downloadedCount = summary.downloadedCount,
                     alreadyOnDeviceCount = summary.alreadyOnDeviceCount,
                     secretKeptCount = summary.secretKeptCount,
-                    failures = summary.failures.map { DataMigrationFailureItem(it.title, it.reason.toText()) },
-                    hasRetryableFailures = summary.failures.any { it.reason == PlaylistDownloadFailureReason.DOWNLOAD_FAILED },
+                    failures = summary.failures.map { DataMigrationFailureItem(it.title, it.cause.toText(), it.cause.isRetryable) },
+                    hasRetryableFailures = summary.failures.any { it.cause.isRetryable },
                 ),
                 stages = state.stages.map {
                     when {
@@ -250,12 +250,6 @@ class PlaylistDownloadViewModel(
         doneCount = doneCount,
         totalCount = totalCount,
     )
-
-    private fun PlaylistDownloadFailureReason.toText(): String = when (this) {
-        PlaylistDownloadFailureReason.UNAVAILABLE -> "비공개이거나 삭제된 영상"
-        PlaylistDownloadFailureReason.DOWNLOAD_FAILED -> "받지 못함"
-        PlaylistDownloadFailureReason.AGE_RESTRICTED -> "연령 제한 영상이라 로그인 없이 받을 수 없음"
-    }
 
     private companion object {
         const val MEGABYTE = 1_000_000L

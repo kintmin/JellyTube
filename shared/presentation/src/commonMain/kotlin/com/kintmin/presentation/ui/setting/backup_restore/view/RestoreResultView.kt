@@ -15,6 +15,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeButtonColors
 import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.ui.common.FailureListView
 import com.kintmin.presentation.ui.setting.backup_restore.RestorePhase
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationFailureItem
 
@@ -42,7 +43,7 @@ fun RestoreResultView(
                 )
                 if (phase.failures.isNotEmpty()) {
                     HorizontalDivider()
-                    phase.failures.forEach { FailureRow(it) }
+                    FailureListView(phase.failures)
                     Text(
                         text = "같은 백업으로 다시 복원하면 실패한 곡만 다시 받습니다.",
                         style = MaterialTheme.typography.bodySmall,
@@ -59,14 +60,6 @@ fun RestoreResultView(
     }
 }
 
-@Composable
-private fun FailureRow(failure: DataMigrationFailureItem) {
-    Column {
-        Text(failure.audioMediaName, style = MaterialTheme.typography.bodyMedium)
-        Text(failure.reason, style = MaterialTheme.typography.labelSmall)
-    }
-}
-
 @Preview
 @Composable
 private fun RestoreResultViewFailuresPreview() {
@@ -77,8 +70,8 @@ private fun RestoreResultViewFailuresPreview() {
                     newAudioMediaCount = 420,
                     newPlaylistCount = 6,
                     failures = listOf(
-                        DataMigrationFailureItem("녹음 파일", "원본이 유튜브 링크가 아니라 다시 받을 수 없음"),
-                        DataMigrationFailureItem("비공개된 영상", "원본에서 다시 받지 못함"),
+                        DataMigrationFailureItem("녹음 파일", "원본이 유튜브 링크가 아니라 다시 받을 수 없음", isRetryable = false),
+                        DataMigrationFailureItem("비공개된 영상", "비공개 영상", isRetryable = false),
                     ),
                 ),
                 onClickRetry = {},

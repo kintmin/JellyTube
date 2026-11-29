@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.setting.data_migration_receive
 
+import com.kintmin.domain.audio_media.model.DownloadFailureCause
 import com.kintmin.domain.audio_media.usecase.CleanupAnomalousDataUseCase
 import com.kintmin.domain.data_migration.model.MigrationChoice
 import com.kintmin.domain.data_migration.model.MigrationDeclinedException
@@ -457,6 +458,30 @@ class SettingDataMigrationReceiveViewModelTest {
     }
 
     @Test
+    fun `다시 받지 못한 곡은 원인과 다시 해 볼 수 있는지를 함께 보여 준다`() {
+        coEvery { import(endpoint, "token", any(), any()) } returns Result.success(
+            summary(
+                MigrationFailure("비공개된 곡", MigrationFailureReason.REDOWNLOAD_FAILED, DownloadFailureCause.PRIVATE),
+                MigrationFailure("막힌 곡", MigrationFailureReason.REDOWNLOAD_FAILED, DownloadFailureCause.FORBIDDEN),
+                MigrationFailure("끊긴 곡", MigrationFailureReason.TRANSFER_FAILED),
+            ),
+        )
+        val viewModel = viewModel()
+
+        viewModel.connect()
+
+        val phase = viewModel.uiState.value.phase as DataMigrationReceivePhase.Finished
+        assertEquals(
+            listOf(
+                DataMigrationFailureItem("비공개된 곡", "비공개 영상", isRetryable = false),
+                DataMigrationFailureItem("막힌 곡", "유튜브가 요청을 거부함 (403)", isRetryable = true),
+                DataMigrationFailureItem("끊긴 곡", "전송 실패", isRetryable = true),
+            ),
+            phase.failures,
+        )
+    }
+
+    @Test
     fun `잔여물 정리 뒤 가져오고 실패한 곡을 사유와 함께 보여 준다`() {
         coEvery { import(endpoint, "token", any(), any()) } returns Result.success(
             summary(MigrationFailure("녹음", MigrationFailureReason.UNSUPPORTED_FORMAT)),
@@ -470,7 +495,7 @@ class SettingDataMigrationReceiveViewModelTest {
             import(endpoint, "token", any(), any())
         }
         val phase = viewModel.uiState.value.phase as DataMigrationReceivePhase.Finished
-        assertEquals(listOf(DataMigrationFailureItem("녹음", "이 기기에서 재생할 수 없는 형식")), phase.failures)
+        assertEquals(listOf(DataMigrationFailureItem("녹음", "이 기기에서 재생할 수 없는 형식", isRetryable = false)), phase.failures)
         assertTrue(viewModel.uiState.value.stages.all { it.status == DataMigrationStageStatus.DONE })
         assertEquals(DataMigrationExitConfirmation.LeaveFailures(1), viewModel.uiState.value.exitConfirmation)
     }

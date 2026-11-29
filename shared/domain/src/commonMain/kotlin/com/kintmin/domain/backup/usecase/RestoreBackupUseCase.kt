@@ -2,6 +2,7 @@ package com.kintmin.domain.backup.usecase
 
 import com.kintmin.domain.app_setting.repository.AppSettingRepository
 import com.kintmin.domain.audio_media.ParallelDownloader
+import com.kintmin.domain.audio_media.model.downloadFailureCause
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.backup.model.BackupContent
 import com.kintmin.domain.backup.repository.BackupRepository
@@ -62,6 +63,7 @@ class RestoreBackupUseCase(
         onProgress(MigrationProgress(MigrationStage.REDOWNLOAD, doneCount = 0, totalCount = total))
         val results = ParallelDownloader.run(
             items = redownloadable,
+            shouldRetry = { it.downloadFailureCause.isRetryable },
             onDone = { onProgress(MigrationProgress(MigrationStage.REDOWNLOAD, doneCount = it, totalCount = total)) },
         ) { audio -> restore(audio, secretIds, staged, backup.lyrics) }
         val restored = mutableMapOf<Int, MigrationAudioMedia>()
@@ -70,7 +72,7 @@ class RestoreBackupUseCase(
                 .onSuccess { restored[audio.id] = it }
                 .onFailure {
                     logError("다시 받기 실패: ${audio.logText(secretIds)}", it)
-                    failures += MigrationFailure(audio.name, MigrationFailureReason.REDOWNLOAD_FAILED)
+                    failures += MigrationFailure(audio.name, MigrationFailureReason.REDOWNLOAD_FAILED, it.downloadFailureCause)
                 }
         }
 

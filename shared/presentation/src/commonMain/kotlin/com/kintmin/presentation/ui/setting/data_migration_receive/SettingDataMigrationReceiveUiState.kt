@@ -131,6 +131,8 @@ data class DataMigrationConfirmPlaylistItem(
 data class DataMigrationFailureItem(
     val audioMediaName: String,
     val reason: String,
+    /** 다시 하면 받을 수 있다. 영상 쪽 사정이면 false 다. */
+    val isRetryable: Boolean,
 )
 
 sealed interface DataMigrationExitConfirmation {
