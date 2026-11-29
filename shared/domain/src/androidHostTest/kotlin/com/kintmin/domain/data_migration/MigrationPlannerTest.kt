@@ -306,6 +306,47 @@ class MigrationPlannerTest {
     }
 
     @Test
+    fun `0시 정각에 적힌 마감값은 앞날의 기록으로 넣는다`() {
+        val source = snapshot(
+            playlists = sourceSystem,
+            steps = listOf(step("2026-11-20T23:30:00+09:00", 9_000), step("2026-11-21T00:00:00+09:00", 9_400)),
+        )
+
+        val plan = MigrationPlanner.plan(source, snapshot(playlists = targetSystem), timeZone = seoul, today = today)
+
+        val dayEnd = Instant.parse("2026-11-21T00:00:00+09:00").toEpochMilliseconds()
+        assertEquals(listOf(source.steps[0], MigrationStep(dayEnd - 1, 9_400)), plan.steps)
+    }
+
+    @Test
+    fun `다음 날도 넣으면 0시 정각 마감값은 그 자리에 둔다`() {
+        val source = snapshot(
+            playlists = sourceSystem,
+            steps = listOf(
+                step("2026-11-19T23:30:00+09:00", 9_000), step("2026-11-20T00:00:00+09:00", 9_400),
+                step("2026-11-20T09:00:00+09:00", 12_000),
+            ),
+        )
+
+        val plan = MigrationPlanner.plan(source, snapshot(playlists = targetSystem), timeZone = seoul, today = today)
+
+        assertEquals(source.steps, plan.steps)
+    }
+
+    @Test
+    fun `이 기기의 0시 정각 마감값은 앞날에 기록이 있다는 뜻이다`() {
+        val source = snapshot(
+            playlists = sourceSystem,
+            steps = listOf(step("2026-11-19T18:00:00+09:00", 900), step("2026-11-20T09:00:00+09:00", 5_000)),
+        )
+        val target = snapshot(playlists = targetSystem, steps = listOf(step("2026-11-20T00:00:00+09:00", 30)))
+
+        val plan = MigrationPlanner.plan(source, target, timeZone = seoul, today = today)
+
+        assertEquals(source.steps.drop(1), plan.steps)
+    }
+
+    @Test
     fun `날짜는 기기 시간대로 자른다`() {
         // 서울 11월 20일 08시는 UTC 로 11월 19일이다.
         val source = snapshot(playlists = sourceSystem, steps = listOf(step("2026-11-20T08:00:00+09:00", 100)))

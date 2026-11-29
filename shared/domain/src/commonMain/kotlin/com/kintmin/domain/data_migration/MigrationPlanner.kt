@@ -174,8 +174,19 @@ object MigrationPlanner {
         timeZone: TimeZone,
         today: LocalDate,
     ): List<MigrationStep> {
-        fun dateOf(step: MigrationStep) = Instant.fromEpochMilliseconds(step.createdTimeMillis).toLocalDateTime(timeZone).date
+        fun dateAt(millis: Long) = Instant.fromEpochMilliseconds(millis).toLocalDateTime(timeZone).date
+        // Android 는 하루 마감값을 다음 날 0시 정각에 적는다. 그 행은 앞날의 것이다.
+        fun dateOf(step: MigrationStep) = dateAt(step.createdTimeMillis - 1)
         val targetDates = target.steps.map(::dateOf).toSet()
-        return source.steps.filter { step -> dateOf(step).let { it != today && it !in targetDates } }
+        val addedDates = source.steps.map(::dateOf).filter { it != today && it !in targetDates }.toSet()
+        return source.steps.filter { dateOf(it) in addedDates }.map { step ->
+            val isClosing = dateAt(step.createdTimeMillis) != dateOf(step)
+            // 0시 정각은 다음 날의 첫 칸에도 읽힌다. 다음 날을 넣지 않으면 그날 기록과 기준이 섞이므로 앞날 안으로 당긴다.
+            if (isClosing && dateAt(step.createdTimeMillis) !in addedDates) {
+                step.copy(createdTimeMillis = step.createdTimeMillis - 1)
+            } else {
+                step
+            }
+        }
     }
 }
