@@ -66,6 +66,9 @@ class SettingBackupRestoreViewModel(
     private var backupFileNames: List<String> = emptyList()
     private var runJob: Job? = null
 
+    /** 목록 찾기와 백업 읽기는 마지막 요청 하나만 반영한다. 늦게 끝난 읽기가 고른 백업을 덮으면 고르지 않은 것을 복원한다. */
+    private var lookupJob: Job? = null
+
     init {
         viewModelScope.launch {
             fetchBackupStatusFlowUseCase().collect { status ->
@@ -99,43 +102,56 @@ class SettingBackupRestoreViewModel(
         }
     }
 
-    private fun findBackup() {
-        updateRestore(RestorePhase.Finding)
+    private fun findBackup() = lookup { showFolderBackups() }
+
+    private fun readBackup(fileName: String) = lookup { loadBackup(fileName) }
+
+    private fun lookup(block: suspend () -> Unit) {
+        lookupJob?.cancel()
         pendingBackup = null
-        viewModelScope.launch {
-            val fileNames = fetchFolderBackupsUseCase().getOrElse {
-                backupFileNames = emptyList()
-                updateRestore(RestorePhase.ReadFailed(it.toReadMessage()))
-                return@launch
-            }
-            backupFileNames = fileNames
-            when (fileNames.size) {
-                0 -> updateRestore(RestorePhase.NotFound)
-                1 -> readBackup(fileNames.single())
-                else -> updateRestore(RestorePhase.Choosing(fileNames))
-            }
+        updateRestore(RestorePhase.Finding)
+        lookupJob = viewModelScope.launch { block() }
+    }
+
+    private suspend fun showFolderBackups() {
+        val fileNames = fetchFolderBackupsUseCase().getOrElse {
+            backupFileNames = emptyList()
+            updateRestore(RestorePhase.ReadFailed(it.toReadMessage()))
+            return
+        }
+        show(fileNames)
+    }
+
+    private suspend fun show(fileNames: List<String>) {
+        backupFileNames = fileNames
+        when (fileNames.size) {
+            0 -> updateRestore(RestorePhase.NotFound)
+            1 -> loadBackup(fileNames.single())
+            else -> updateRestore(RestorePhase.Choosing(fileNames))
         }
     }
 
-    private fun readBackup(fileName: String) {
-        updateRestore(RestorePhase.Finding)
-        viewModelScope.launch {
-            readFolderBackupUseCase(fileName)
-                .onSuccess { backup ->
-                    if (backup != null) {
-                        preview(backup)
-                    } else {
-                        updateRestore(RestorePhase.ReadFailed("백업 파일을 찾지 못했습니다.", canChooseOther()))
-                    }
-                }
-                .onFailure { updateRestore(RestorePhase.ReadFailed(it.toReadMessage(), canChooseOther())) }
+    /** 목록을 받은 뒤 화면 밖의 백업이 이 설치의 옛 파일을 지웠을 수 있다. 사라졌으면 새 목록을 보인다. */
+    private suspend fun loadBackup(fileName: String) {
+        val backup = readFolderBackupUseCase(fileName).getOrElse {
+            updateRestore(RestorePhase.ReadFailed(it.toReadMessage(), canChooseOther()))
+            return
+        }
+        if (backup != null) {
+            preview(backup)
+            return
+        }
+        val fresh = fetchFolderBackupsUseCase().getOrNull()
+        // 목록에 그대로 있는데 읽히지 않으면 다시 읽어도 같다. 다시 보이면 끝없이 돈다.
+        if (fresh == null || fileName in fresh) {
+            updateRestore(RestorePhase.ReadFailed("백업 파일을 찾지 못했습니다.", canChooseOther()))
+        } else {
+            show(fresh)
         }
     }
 
     private fun chooseOtherBackup() {
-        if (!isRestoreIdle() || !canChooseOther()) return
-        pendingBackup = null
-        updateRestore(RestorePhase.Choosing(backupFileNames))
+        if (isRestoreIdle() && canChooseOther()) findBackup()
     }
 
     private fun canChooseOther(): Boolean = backupFileNames.size > 1
@@ -153,8 +169,13 @@ class SettingBackupRestoreViewModel(
             val result = backupNowUseCase(nowMillis())
             _uiState.update { it.copy(isBackingUp = false) }
             send(SettingBackupRestoreEvent.ShowToast(result.toBackupMessage()))
-            if (isRestoreIdle()) findBackup()
+            if (showsBackupList()) findBackup()
         }
+    }
+
+    private fun showsBackupList(): Boolean = when (_uiState.value.restore) {
+        RestorePhase.NotFound, is RestorePhase.ReadFailed, is RestorePhase.Choosing -> true
+        else -> false
     }
 
     /** 복원이 진행 중이거나 결과를 보여 주는 동안은 복원 구역을 바꾸지 않는다. */
