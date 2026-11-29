@@ -28,7 +28,7 @@ data class PlaylistDownloadUiState(
         }
 
         fun getMock() = PlaylistDownloadUiState(
-            phase = PlaylistDownloadPhase.Preview(PlaylistDownloadPreviewItem("드라이브할 때", 48, 5, 41, 2, 160, false)),
+            phase = PlaylistDownloadPhase.Preview(PlaylistDownloadPreviewItem("드라이브할 때", 48, 5, 0, null, 41, 2, 160, false)),
         )
 
         fun getRunningMock() = PlaylistDownloadUiState(
@@ -48,11 +48,21 @@ sealed interface PlaylistDownloadPhase {
     /** 받기 전에 끝나 있어야 하는 작업이 남아 있다. */
     data class Blocked(val runningTasks: Map<RunningTask, Int>) : PlaylistDownloadPhase
 
-    /** [askCellular] 면 Wi-Fi 가 아니라 계속할지 묻는다. */
+    /**
+     * [askCellular] 면 Wi-Fi 가 아니라 계속할지 묻는다. [moveSecretOnDevice] 는 이미 있는 비밀 곡을
+     * 옮길지이고, 고를 수 있을 때는 고르기 전까지 null 이라 받기를 시작하지 않는다.
+     */
     data class Preview(
         val preview: PlaylistDownloadPreviewItem,
         val askCellular: Boolean = false,
-    ) : PlaylistDownloadPhase
+        val moveSecretOnDevice: Boolean? = null,
+    ) : PlaylistDownloadPhase {
+        val canStart: Boolean
+            get() = when {
+                preview.canChooseSecretMove && moveSecretOnDevice == null -> false
+                else -> preview.downloadCount + preview.alreadyOnDeviceCount > 0 || moveSecretOnDevice == true
+            }
+    }
     data object Running : PlaylistDownloadPhase
 
     /** 멈췄다. 받은 곡은 재생목록에 담겨 있어 다시 받으면 빠진 곡만 받는다. */
@@ -62,6 +72,7 @@ sealed interface PlaylistDownloadPhase {
         val playlistName: String,
         val downloadedCount: Int,
         val alreadyOnDeviceCount: Int,
+        val secretKeptCount: Int,
         val failures: List<DataMigrationFailureItem>,
         /** 비공개·삭제된 곡은 다시 받아도 받을 수 없어 세지 않는다. */
         val hasRetryableFailures: Boolean,
@@ -72,6 +83,9 @@ data class PlaylistDownloadPreviewItem(
     val title: String,
     val totalCount: Int,
     val alreadyOnDeviceCount: Int,
+    val secretOnDeviceCount: Int,
+    /** 비밀모드가 꺼져 있으면 null 이라 제목을 보이지 않고 옮길지도 묻지 않는다. */
+    val secretOnDeviceTitles: List<String>?,
     val downloadCount: Int,
     val unavailableCount: Int,
     val estimatedMegabytes: Long,
@@ -79,7 +93,7 @@ data class PlaylistDownloadPreviewItem(
 ) {
     val isLarge: Boolean get() = downloadCount > LARGE_DOWNLOAD_COUNT
 
-    val hasAnythingToAdd: Boolean get() = downloadCount + alreadyOnDeviceCount > 0
+    val canChooseSecretMove: Boolean get() = !secretOnDeviceTitles.isNullOrEmpty()
 
     private companion object {
         const val LARGE_DOWNLOAD_COUNT = 200

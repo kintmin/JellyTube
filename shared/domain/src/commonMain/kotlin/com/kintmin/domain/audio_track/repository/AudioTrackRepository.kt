@@ -8,6 +8,9 @@ interface AudioTrackRepository {
 
     suspend fun addCustomAudioTrack(playlistId: Int, audioMediaIdList: List<Int>): Result<AddedAudioTrack>
 
+    /** 비밀 플레이리스트에서 모두 빼고 담는 것을 한 번에 한다. */
+    suspend fun releaseFromSecretAndAddTrack(playlistId: Int, audioMediaIdList: List<Int>): Result<Unit>
+
     suspend fun deleteCustomAudioTrack(playlistId: Int, audioMediaIdList: List<Int>): Result<Unit>
 
     fun getPlaylistTrackAggregateFlow(playlistId: Int, audioMediaId: Int): Flow<PlaylistTrackAggregate>

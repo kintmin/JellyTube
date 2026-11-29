@@ -6,5 +6,7 @@ data class PlaylistDownloadSummary(
     val playlistName: String,
     val downloadedCount: Int,
     val alreadyOnDeviceCount: Int,
+    /** 비밀 플레이리스트에 있어 담지 않은 곡. */
+    val secretKeptCount: Int,
     val failures: List<PlaylistDownloadFailure>,
 )

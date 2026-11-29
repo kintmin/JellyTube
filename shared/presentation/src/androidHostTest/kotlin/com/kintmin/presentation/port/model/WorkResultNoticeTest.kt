@@ -1,5 +1,6 @@
 package com.kintmin.presentation.port.model
 
+import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
 import com.kintmin.domain.lyrics.model.LyricsVariant
 import com.kintmin.presentation.deeplink.DeepLinkParser
 import com.kintmin.presentation.navigation.NavigationEvent
@@ -56,5 +57,11 @@ class WorkResultNoticeTest {
     @Test
     fun `이상 데이터 점검이 끝나면 화면을 옮기지 않는다`() {
         assertNull(destinationOf(WorkResultNotice.AnomalyCheck.Success(anomalyCount = 2)))
+    }
+
+    @Test
+    fun `이미 있는 곡이라 받지 않았으면 실패로 알리지 않는다`() {
+        assertNull(WorkResultNotice.Download.failureOf(AlreadyDownloadedMedia()))
+        assertEquals(WorkResultNotice.Download.Failure, WorkResultNotice.Download.failureOf(IllegalStateException("429")))
     }
 }

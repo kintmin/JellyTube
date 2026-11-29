@@ -163,6 +163,7 @@ val dataCommonModule: Module = module {
     factoryOf(::DeleteAudioMediaListUseCase)
     factoryOf(::DeleteAudioMediaUseCase)
     factoryOf(::DownloadAudioMediaUseCase)
+    factoryOf(::FindOwnedAudioMediaPlaceUseCase)
     factoryOf(::ExportAudioMediaListToDeviceUseCase)
     factoryOf(::FetchAllAudioMediaListFlowUseCase)
     factoryOf(::ImportSharedAudioMediaUseCase)

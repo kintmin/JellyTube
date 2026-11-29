@@ -1,5 +1,6 @@
 package com.kintmin.presentation.port.model
 
+import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
 import com.kintmin.domain.lyrics.model.LyricsVariant
 import com.kintmin.presentation.deeplink.DeepLinkConstants
 
@@ -26,6 +27,11 @@ sealed interface WorkResultNotice {
             override val title = "음원 다운로드 실패"
             override val body = "다운에 실패했습니다. 로그를 확인해주세요."
             override val deepLink = DeepLinkConstants.UrlBuilder.appLogScreen()
+        }
+
+        companion object {
+            /** 이미 있는 곡은 실패가 아니라 알리지 않는다. 누를 때 그 화면에서 알렸고, 받는 사이 다른 받기가 먼저 들인 것이다. */
+            fun failureOf(error: Throwable): Download? = if (error is AlreadyDownloadedMedia) null else Failure
         }
     }
 

@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -249,5 +250,40 @@ class SecretPlaylistQueryTest {
         assertEquals(emptyList<Int>(), trackIds(secretFavoriteId()!!))
         assertEquals(listOf(song), trackIds(totalId()))
         assertEquals(emptyList<Int>(), trackIds(secretTotalId()))
+    }
+
+    @Test
+    fun 비밀에서_빼고_담으면_모든_비밀_자리에서_빠지고_전체로_돌아와_그_플레이리스트에_담긴다() = runTest {
+        facade.ensureSystemPlaylists()
+        val song = addAudioMedia("song")
+        val first = facade.addPlaylist(title = "비밀1", type = PlaylistType.SECRET)
+        val second = facade.addPlaylist(title = "비밀2", type = PlaylistType.SECRET)
+        val open = facade.addPlaylist(title = "드라이브", type = PlaylistType.USER)
+        facade.addTrack(playlistId = first, audioMediaIdList = listOf(song))
+        facade.addTrack(playlistId = second, audioMediaIdList = listOf(song))
+        facade.setFavorite(song, isFavorite = true)
+
+        facade.releaseFromSecretAndAddTrack(playlistId = open, audioMediaIdList = listOf(song))
+
+        assertEquals(listOf(song), trackIds(open))
+        assertEquals(emptyList<Int>(), trackIds(first))
+        assertEquals(emptyList<Int>(), trackIds(second))
+        assertEquals(emptyList<Int>(), trackIds(secretFavoriteId()!!))
+        assertEquals(emptyList<Int>(), trackIds(secretTotalId()))
+        assertEquals(listOf(song), trackIds(totalId()))
+        val uncategorized = db.playlistDao().getPlaylistIdByType(PlaylistType.UNCATEGORIZED.name)!!
+        assertEquals(emptyList<Int>(), trackIds(uncategorized))
+    }
+
+    @Test
+    fun 비밀에서_빼고_담기는_비밀_플레이리스트로는_하지_않는다() = runTest {
+        facade.ensureSystemPlaylists()
+        val song = addAudioMedia("song")
+        val secretPlaylistId = facade.addPlaylist(title = "비밀", type = PlaylistType.SECRET)
+
+        val result = runCatching { facade.releaseFromSecretAndAddTrack(playlistId = secretPlaylistId, audioMediaIdList = listOf(song)) }
+
+        assertTrue(result.exceptionOrNull() is IllegalArgumentException)
+        assertEquals(emptyList<Int>(), trackIds(secretPlaylistId))
     }
 }

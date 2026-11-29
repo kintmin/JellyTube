@@ -8,7 +8,7 @@ import com.kintmin.domain.backup.repository.BackupRepository
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.data_migration.MigrationFiles
 import com.kintmin.domain.data_migration.MigrationPlanner
-import com.kintmin.domain.data_migration.SourceKey
+import com.kintmin.domain.audio_media.SourceKey
 import com.kintmin.domain.data_migration.applyMigratedDownloadSettings
 import com.kintmin.domain.data_migration.logText
 import com.kintmin.domain.data_migration.secretAudioMediaIds

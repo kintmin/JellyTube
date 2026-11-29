@@ -160,14 +160,6 @@ internal class AudioMediaRepositoryImpl constructor(
         downloadingSources.update { it - source }
     }
 
-    override suspend fun getAudioMediaBySource(source: String): Result<AudioMedia> {
-        return withContext(Dispatchers.IO) {
-            suspendRunCatching {
-                audioMediaDao.getDataBySource(source).toDomain(fileManager).getOrThrow()
-            }
-        }
-    }
-
     override fun getAudioMediaListFlow(): Flow<List<AudioMedia>> {
         return audioMediaDao.getAudioMediaListFlow().map { audioMediaList ->
             audioMediaList.map {
