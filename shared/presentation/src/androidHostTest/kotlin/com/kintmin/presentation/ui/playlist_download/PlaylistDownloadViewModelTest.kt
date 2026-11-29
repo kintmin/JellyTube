@@ -49,7 +49,7 @@ class PlaylistDownloadViewModelTest {
 
     private val url = "https://m.youtube.com/playlist?list=PLx"
     private val playlist = YoutubePlaylist("드라이브", emptyList())
-    private var preview = PlaylistDownloadPreview(playlist, 10, 2, 8, 0, 8_000_000, false)
+    private var preview = PlaylistDownloadPreview(playlist, 10, 2, 0, null, 8, 0, 8_000_000, false)
     private val previewUseCase = mockk<PreviewPlaylistDownloadUseCase> {
         coEvery { this@mockk(url) } answers { Result.success(preview) }
     }
@@ -85,20 +85,20 @@ class PlaylistDownloadViewModelTest {
     private fun viewModel() = PlaylistDownloadViewModel(SavedStateHandle(), previewUseCase, download, connection, monitor, keepAlive)
 
     private fun summary(failures: List<PlaylistDownloadFailure> = emptyList()) =
-        PlaylistDownloadSummary(playlistId = 5, playlistName = "드라이브", downloadedCount = 8, alreadyOnDeviceCount = 2, failures = failures)
+        PlaylistDownloadSummary(playlistId = 5, playlistName = "드라이브", downloadedCount = 8, alreadyOnDeviceCount = 2, secretKeptCount = 0, failures = failures)
 
     @Test
     fun `화면을 열면 목록을 읽어 무엇을 받을지 보여 주고 받기는 누를 때만 한다`() {
         val phase = viewModel().uiState.value.phase as PlaylistDownloadPhase.Preview
 
-        assertEquals(PlaylistDownloadPreviewItem("드라이브", 10, 2, 8, 0, 8, false), phase.preview)
-        coVerify(exactly = 0) { download(any(), any()) }
+        assertEquals(PlaylistDownloadPreviewItem("드라이브", 10, 2, 0, null, 8, 0, 8, false), phase.preview)
+        coVerify(exactly = 0) { download(any(), any(), any()) }
     }
 
     @Test
     fun `Wi-Fi 가 아니면 받기 전에 묻고 받을 곡이 없으면 묻지 않는다`() {
         isWifi = false
-        coEvery { download(playlist, any()) } returns Result.success(summary())
+        coEvery { download(playlist, any(), any()) } returns Result.success(summary())
         val viewModel = viewModel()
 
         viewModel.sendIntent(PlaylistDownloadIntent.OnClickStart)
@@ -118,7 +118,7 @@ class PlaylistDownloadViewModelTest {
         viewModel.sendIntent(PlaylistDownloadIntent.OnClickStart)
 
         assertEquals(PlaylistDownloadPhase.Blocked(mapOf(RunningTask.YOUTUBE_DOWNLOAD to 1)), viewModel.uiState.value.phase)
-        coVerify(exactly = 0) { download(any(), any()) }
+        coVerify(exactly = 0) { download(any(), any(), any()) }
     }
 
     @Test
@@ -135,12 +135,12 @@ class PlaylistDownloadViewModelTest {
 
         assertTrue((viewModel.uiState.value.phase as PlaylistDownloadPhase.Preview).askCellular)
         coVerify(exactly = 2) { previewUseCase(url) }
-        coVerify(exactly = 0) { download(any(), any()) }
+        coVerify(exactly = 0) { download(any(), any(), any()) }
     }
 
     @Test
     fun `받는 동안 앱을 살려 두고 끝나면 받지 못한 곡만 다시 받을 수 있다`() {
-        coEvery { download(playlist, any()) } returns Result.success(
+        coEvery { download(playlist, any(), any()) } returns Result.success(
             summary(
                 listOf(
                     PlaylistDownloadFailure("비공개", PlaylistDownloadFailureReason.UNAVAILABLE),
@@ -159,7 +159,7 @@ class PlaylistDownloadViewModelTest {
         assertEquals(8, download.doneCount)
         assertEquals(listOf(BulkDownloadTask.PLAYLIST_DOWNLOAD), keptAlive)
 
-        coEvery { download(playlist, any()) } returns Result.success(
+        coEvery { download(playlist, any(), any()) } returns Result.success(
             summary(listOf(PlaylistDownloadFailure("비공개", PlaylistDownloadFailureReason.UNAVAILABLE))),
         )
         viewModel.sendIntent(PlaylistDownloadIntent.OnClickRetry)
@@ -171,8 +171,8 @@ class PlaylistDownloadViewModelTest {
     @Test
     fun `멈추면 받은 곡을 담은 재생목록을 알리고 끝나면 그 재생목록으로 갈 수 있다`() = runTest {
         val never = CompletableDeferred<Result<PlaylistDownloadSummary>>()
-        coEvery { download(playlist, any()) } coAnswers {
-            val onProgress = secondArg<(PlaylistDownloadProgress) -> Unit>()
+        coEvery { download(playlist, any(), any()) } coAnswers {
+            val onProgress = thirdArg<(PlaylistDownloadProgress) -> Unit>()
             try {
                 never.await()
             } finally {
@@ -191,7 +191,7 @@ class PlaylistDownloadViewModelTest {
             viewModel.uiState.value.stages.map { it.status },
         )
 
-        coEvery { download(playlist, any()) } returns Result.success(summary())
+        coEvery { download(playlist, any(), any()) } returns Result.success(summary())
         viewModel.sendIntent(PlaylistDownloadIntent.OnClickRetry)
         viewModel.sendIntent(PlaylistDownloadIntent.OnClickStart)
         viewModel.sendIntent(PlaylistDownloadIntent.OnClickOpenPlaylist)
@@ -201,7 +201,7 @@ class PlaylistDownloadViewModelTest {
     @Test
     fun `받던 곡이 끝나기를 기다리는 동안 멈추는 중임을 보이고 나가기는 기다리지 않는다`() = runTest {
         val inFlight = CompletableDeferred<Unit>()
-        coEvery { download(playlist, any()) } coAnswers {
+        coEvery { download(playlist, any(), any()) } coAnswers {
             withContext(NonCancellable) { inFlight.await() }
             awaitCancellation()
         }
@@ -224,7 +224,7 @@ class PlaylistDownloadViewModelTest {
     @Test
     fun `멈추는 사이 담기까지 마쳐 끝났으면 멈췄다고 덮지 않는다`() = runTest {
         val inFlight = CompletableDeferred<Unit>()
-        coEvery { download(playlist, any()) } coAnswers {
+        coEvery { download(playlist, any(), any()) } coAnswers {
             withContext(NonCancellable) { inFlight.await() }
             Result.success(summary())
         }
@@ -247,5 +247,31 @@ class PlaylistDownloadViewModelTest {
         viewModel.sendIntent(PlaylistDownloadIntent.OnClickRetry)
 
         assertTrue(viewModel.uiState.value.phase is PlaylistDownloadPhase.Preview)
+    }
+
+    @Test
+    fun `비밀모드에서 이미 있는 비밀 곡이 있으면 옮길지 고르기 전에는 받지 않고 고른 대로 넘긴다`() {
+        preview = preview.copy(secretOnDeviceCount = 1, secretOnDeviceTitles = listOf("밤편지"))
+        coEvery { download(playlist, any(), any()) } returns Result.success(summary())
+        val viewModel = viewModel()
+
+        viewModel.sendIntent(PlaylistDownloadIntent.OnClickStart)
+        assertFalse((viewModel.uiState.value.phase as PlaylistDownloadPhase.Preview).canStart)
+        coVerify(exactly = 0) { download(any(), any(), any()) }
+
+        viewModel.sendIntent(PlaylistDownloadIntent.OnSelectSecretMove(true))
+        viewModel.sendIntent(PlaylistDownloadIntent.OnClickStart)
+        coVerify { download(playlist, true, any()) }
+    }
+
+    @Test
+    fun `비밀모드가 꺼져 있으면 묻지 않고 비밀 곡을 옮기지 않는다`() {
+        preview = preview.copy(secretOnDeviceCount = 1, secretOnDeviceTitles = null)
+        coEvery { download(playlist, any(), any()) } returns Result.success(summary())
+        val viewModel = viewModel()
+
+        viewModel.sendIntent(PlaylistDownloadIntent.OnClickStart)
+
+        coVerify { download(playlist, false, any()) }
     }
 }

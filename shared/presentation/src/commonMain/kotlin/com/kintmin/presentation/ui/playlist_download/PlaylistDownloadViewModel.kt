@@ -61,6 +61,7 @@ class PlaylistDownloadViewModel(
             PlaylistDownloadIntent.OnClickStart -> start()
             PlaylistDownloadIntent.OnConfirmCellular -> run()
             PlaylistDownloadIntent.OnDismissCellular -> updatePreview { it.copy(askCellular = false) }
+            is PlaylistDownloadIntent.OnSelectSecretMove -> updatePreview { it.copy(moveSecretOnDevice = intent.move) }
             PlaylistDownloadIntent.OnClickStop -> stop()
             // 기다리는 사이 목록과 연결이 바뀌었을 수 있어 다시 읽고 남은 곡과 Wi-Fi 를 다시 묻는다.
             PlaylistDownloadIntent.OnClickRetry -> read()
@@ -83,14 +84,17 @@ class PlaylistDownloadViewModel(
 
     /** Wi-Fi 가 아니면 막지 않고 한 번 묻는다. 연결 상태를 모르면 묻지 않는다. */
     private fun start() {
-        val hasDownloads = ((_uiState.value.phase as? PlaylistDownloadPhase.Preview)?.preview?.downloadCount ?: 0) > 0
+        val preview = _uiState.value.phase as? PlaylistDownloadPhase.Preview ?: return
+        if (!preview.canStart) return
+        val hasDownloads = preview.preview.downloadCount > 0
         val isWifi = fetchConnectionStatusUseCase().getOrNull()?.isWifi ?: true
         if (isWifi || !hasDownloads) run() else updatePreview { it.copy(askCellular = true) }
     }
 
     private fun run() {
         val playlist = playlist ?: return
-        if (_uiState.value.isRunning) return
+        val preview = _uiState.value.phase as? PlaylistDownloadPhase.Preview ?: return
+        val moveSecretOnDevice = preview.moveSecretOnDevice == true
         _uiState.update {
             it.copy(
                 phase = PlaylistDownloadPhase.Running,
@@ -105,7 +109,7 @@ class PlaylistDownloadViewModel(
                 return@launch
             }
             bulkDownloadKeepAlive.keepAlive(BulkDownloadTask.PLAYLIST_DOWNLOAD) {
-                downloadYoutubePlaylistUseCase(playlist) { updateStage(it.toStageItem()) }
+                downloadYoutubePlaylistUseCase(playlist, moveSecretOnDevice) { updateStage(it.toStageItem()) }
             }
                 .onSuccess { finish(it) }
                 .onFailure { interrupt(downloadFailureMessage()) }
@@ -132,6 +136,7 @@ class PlaylistDownloadViewModel(
                     playlistName = summary.playlistName,
                     downloadedCount = summary.downloadedCount,
                     alreadyOnDeviceCount = summary.alreadyOnDeviceCount,
+                    secretKeptCount = summary.secretKeptCount,
                     failures = summary.failures.map { DataMigrationFailureItem(it.title, it.reason.toText()) },
                     hasRetryableFailures = summary.failures.any { it.reason == PlaylistDownloadFailureReason.DOWNLOAD_FAILED },
                 ),
@@ -228,6 +233,8 @@ class PlaylistDownloadViewModel(
         title = playlist.title.trim(),
         totalCount = totalCount,
         alreadyOnDeviceCount = alreadyOnDeviceCount,
+        secretOnDeviceCount = secretOnDeviceCount,
+        secretOnDeviceTitles = secretOnDeviceTitles,
         downloadCount = downloadCount,
         unavailableCount = unavailableCount,
         estimatedMegabytes = estimatedDownloadBytes / MEGABYTE,
