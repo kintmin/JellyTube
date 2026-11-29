@@ -10,8 +10,6 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.navOptions
 import com.kintmin.presentation.deeplink.DeepLinkConstants
-import com.kintmin.presentation.platform.Toaster
-import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.ui.audio_edit.navigation.audioEditScreen
 import com.kintmin.presentation.ui.audio_edit.navigation.navigateToAudioEditScreen
 import com.kintmin.presentation.ui.audio_media_detail.navigation.audioMediaDetailScreen
@@ -412,10 +410,9 @@ fun MainNavHost(
     }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val toaster = rememberToaster()
     LaunchedEffect(navController, navigationEventFlow, lifecycle) {
         navigationEventFlow.whileStarted(lifecycle.currentStateFlow).collectLatest { navigationEvent ->
-            consumeNavigationEvent(navController, navigationEvent, toaster)
+            consumeNavigationEvent(navController, navigationEvent)
         }
     }
 }
@@ -423,7 +420,6 @@ fun MainNavHost(
 private fun consumeNavigationEvent(
     navController: NavHostController,
     navigationEvent: NavigationEvent,
-    toaster: Toaster,
 ) {
     when (navigationEvent) {
         NavigationEvent.PopAll -> {
@@ -486,8 +482,7 @@ private fun consumeNavigationEvent(
         NavigationEvent.NavigateToPlayer -> {
             navController.navigateToPlayerDetailScreen(navOptions)
         }
-        is NavigationEvent.LeaveSecretScreens -> {
-            if (navigationEvent.announce) toaster.show("비밀모드가 종료되었습니다.")
+        NavigationEvent.LeaveSecretScreens -> {
             // 스택 전체를 보는 API 가 공개돼 있지 않아 가려진 비밀 화면을 골라낼 수 없다. 통째로 비운다.
             // 메인 하나뿐이면 걷어 낼 것이 없다 — 앱이 뜰 때마다 메인을 다시 만들지 않게 한다.
             if (navController.previousBackStackEntry == null) return

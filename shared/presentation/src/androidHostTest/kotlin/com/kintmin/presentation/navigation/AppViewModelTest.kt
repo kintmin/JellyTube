@@ -139,14 +139,14 @@ class AppViewModelTest {
 
         isSecretModeEnabled.value = false
 
-        assertEquals(NavigationEvent.LeaveSecretScreens(announce = true), viewModel.eventFlow.first())
+        assertEquals(NavigationEvent.LeaveSecretScreens, viewModel.eventFlow.first())
     }
 
     @Test
-    fun `앱이 뜰 때 비밀모드가 꺼져 있으면 복원된 비밀 화면을 알리지 않고 닫게 한다`() = runTest {
+    fun `앱이 뜰 때 비밀모드가 꺼져 있으면 복원된 비밀 화면을 닫게 한다`() = runTest {
         val viewModel = createViewModel()
 
-        assertEquals(NavigationEvent.LeaveSecretScreens(announce = false), viewModel.eventFlow.first())
+        assertEquals(NavigationEvent.LeaveSecretScreens, viewModel.eventFlow.first())
     }
 
     @Test
