@@ -56,14 +56,17 @@ class YoutubeDownloadViewModel constructor(
 
         _clickedUrlSet.add(youtubeUrl)
         viewModelScope.launch {
-            val place = findOwnedAudioMediaPlaceUseCase(youtubeUrl, playlistId).getOrNull()
-            if (place == null) {
+            val found = findOwnedAudioMediaPlaceUseCase(youtubeUrl, playlistId)
+            val place = found.getOrNull()
+            if (found.isSuccess && place == null) {
                 executeYoutubeDownload(youtubeUrl, playlistId)
                 return@launch
             }
             // 다시 누르면 받는 중이라는 말 대신 같은 자리를 다시 알린다.
             _clickedUrlSet.remove(youtubeUrl)
-            eventChannel.send(YoutubeDownloadEvent.ShowToast(place.toMessage()))
+            // 확인하지 못한 채 넘기면 이미 있던 곡은 받기가 조용히 끝나 아무것도 알리지 못한다.
+            val message = place?.toMessage() ?: "이미 받은 곡인지 확인하지 못했습니다. 다시 눌러 주세요."
+            eventChannel.send(YoutubeDownloadEvent.ShowToast(message))
         }
     }
 
@@ -72,7 +75,7 @@ class YoutubeDownloadViewModel constructor(
         is OwnedAudioMediaPlace.Playlists -> when (names.size) {
             0 -> "이미 저장된 곡입니다."
             1 -> "이미 '${names[0]}' 에 있는 곡입니다."
-            else -> "이미 '${names[0]}' 을 포함한 ${names.size}곳에 있는 곡입니다."
+            else -> "이미 '${names[0]}' 등 ${names.size}곳에 있는 곡입니다."
         }
     }
 }

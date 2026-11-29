@@ -417,6 +417,26 @@ class AudioMediaFacade constructor(
         }
     }
 
+    /** 비밀 플레이리스트에서 모두 빼고 [playlistId] 에 담는다. 나눠 하면 담기가 실패할 때 비밀에서만 빠진 곡이 드러난다. */
+    suspend fun releaseFromSecretAndAddTrack(playlistId: Int, audioMediaIdList: List<Int>) {
+        if (isAutoManagedPlaylist(playlistId)) {
+            error("전체와 미분류는 추가할 수 없다.")
+        }
+        db.useWriterConnection { transactor ->
+            transactor.immediateTransaction {
+                audioMediaIdList
+                    .flatMap { id -> playlistTrackDao.getLinkedPlaylistIdList(id).map { it to id } }
+                    .filter { (linkedId, _) -> playlistTypeOf(linkedId) == PlaylistType.SECRET }
+                    .groupBy({ it.first }, { it.second })
+                    .forEach { (secretId, ids) -> deleteTrackWithSyncPlaylist(secretId, ids) }
+                restoreToTotalWhenNoLongerSecret(audioMediaIdList)
+                unlinkSecretFavoriteWhenNoLongerSecret(audioMediaIdList)
+                addTrackWithSyncPlaylist(playlistId, audioMediaIdList, shouldInsertAtTop = false)
+                syncUncategorizedPlaylistWhenAddTrack(audioMediaIdList)
+            }
+        }
+    }
+
     /**
      * 자동으로 채워지는 곳(전체·미분류)은 건드리지 않고, 비밀 계열은 그대로 두고, 그 사이의
      * 드러난 플레이리스트만 끊는다. 미분류는 비밀에 담긴 순간 이미 빠졌다.

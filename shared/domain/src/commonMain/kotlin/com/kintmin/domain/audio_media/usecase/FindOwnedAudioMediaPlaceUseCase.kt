@@ -4,7 +4,6 @@ import com.kintmin.domain.audio_media.model.OwnedAudioMediaPlace
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.common.suspendRunCatching
-import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.repository.PlaylistRepository
 import com.kintmin.domain.secret_mode.repository.SecretModeRepository
 import com.kintmin.domain.secret_mode.secretAudioMediaJudge
@@ -25,7 +24,7 @@ class FindOwnedAudioMediaPlaceUseCase(
         if (isSecret && !secretModeRepository.isEnabledFlow.value) return@suspendRunCatching OwnedAudioMediaPlace.Secret
         val linked = audioTrackRepository.getPlaylistIdListFlow(owned.id).first().toSet()
         val places = playlistRepository.getAllPlaylistFlow().first()
-            .filter { it.id in linked && it.type != PlaylistType.TOTAL && it.type != PlaylistType.SECRET_TOTAL }
+            .filter { it.id in linked && !it.type.containsEveryTrack }
             .sortedByDescending { it.id == playlistIdOnDownload }
         OwnedAudioMediaPlace.Playlists(places.map { it.name })
     }

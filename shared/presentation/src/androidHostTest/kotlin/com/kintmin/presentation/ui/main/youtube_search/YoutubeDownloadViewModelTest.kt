@@ -69,10 +69,21 @@ class YoutubeDownloadViewModelTest {
         assertEquals("이미 '드라이브' 에 있는 곡입니다.", toastOnClick(OwnedAudioMediaPlace.Playlists(listOf("드라이브"))))
         assertEquals("이미 '미분류' 에 있는 곡입니다.", toastOnClick(OwnedAudioMediaPlace.Playlists(listOf("미분류"))))
         assertEquals(
-            "이미 '드라이브' 을 포함한 3곳에 있는 곡입니다.",
+            "이미 '드라이브' 등 3곳에 있는 곡입니다.",
             toastOnClick(OwnedAudioMediaPlace.Playlists(listOf("드라이브", "운동", "즐겨찾기"))),
         )
         assertEquals("이미 비밀 플레이리스트에 있는 곡입니다.", toastOnClick(OwnedAudioMediaPlace.Secret))
+        verify(exactly = 0) { startDownload(any(), any()) }
+    }
+
+    @Test
+    fun `이미 받은 곡인지 확인하지 못하면 받기로 넘기지 않고 다시 누르게 한다`() = runTest {
+        coEvery { findPlace(url, 3) } returns Result.failure(IllegalStateException("db"))
+
+        val viewModel = viewModel()
+        viewModel.sendIntent(YoutubeDownloadIntent.OnClickDownload(url, 3))
+
+        assertEquals(YoutubeDownloadEvent.ShowToast("이미 받은 곡인지 확인하지 못했습니다. 다시 눌러 주세요."), viewModel.eventFlow.first())
         verify(exactly = 0) { startDownload(any(), any()) }
     }
 

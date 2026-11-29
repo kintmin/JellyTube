@@ -11,7 +11,6 @@ import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.data_migration.SourceKey
 import com.kintmin.domain.lyrics.usecase.DownloadLyricsForAudioMediaUseCase
 import com.kintmin.domain.playlist.PlaylistTextLimit
-import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.repository.PlaylistRepository
 import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist_download.PlaylistMergeOrder
@@ -160,7 +159,6 @@ class DownloadYoutubePlaylistUseCase(
         // 고른 뒤에 비밀모드가 꺼졌으면 옮기지 않는다. 꺼진 상태에서는 비밀 곡을 고칠 수 없다.
         val canMove = moveSecretOnDevice && secretModeRepository.isEnabledFlow.value
         val keptIds = if (canMove) emptySet() else secretIds
-        if (canMove) releaseFromSecretPlaylists(secretIds)
         val name = PlaylistTextLimit.clampTitle(title)
         val existing = playlistRepository.getAllPlaylistFlow().first().findYoutubeMergeTarget(title)
         val youtubeOrder = audioMediaIds.distinct().filter { it !in keptIds }
@@ -170,26 +168,16 @@ class DownloadYoutubePlaylistUseCase(
         val before = trackIds(playlistId)
         val toAdd = youtubeOrder.filter { it !in before }
         if (toAdd.isNotEmpty()) {
-            audioTrackRepository.addCustomAudioTrack(playlistId, toAdd).getOrThrow()
+            if (canMove) {
+                audioTrackRepository.releaseFromSecretAndAddTrack(playlistId, toAdd).getOrThrow()
+            } else {
+                audioTrackRepository.addCustomAudioTrack(playlistId, toAdd).getOrThrow()
+            }
             val target = PlaylistMergeOrder.of(before, youtubeOrder)
             if (target != before + toAdd) audioTrackRepository.reorderTracks(playlistId, target).getOrThrow()
         }
         onProgress(PlaylistDownloadProgress(PlaylistDownloadStage.ADD_TO_PLAYLIST, youtubeOrder.size, youtubeOrder.size))
         return Added(playlistId, keptIds)
-    }
-
-    /** 모든 비밀 플레이리스트에서 빠진 곡은 '전체' 로 돌아온다. */
-    private suspend fun releaseFromSecretPlaylists(audioMediaIds: Set<Int>) {
-        if (audioMediaIds.isEmpty()) return
-        val secretPlaylistIds = playlistRepository.getAllPlaylistFlow().first()
-            .filter { it.type == PlaylistType.SECRET }
-            .map { it.id }
-            .toSet()
-        audioMediaIds
-            .flatMap { id -> audioTrackRepository.getPlaylistIdListFlow(id).first().filter { it in secretPlaylistIds }.map { it to id } }
-            .groupBy({ it.first }, { it.second })
-            .forEach { (playlistId, ids) -> audioTrackRepository.deleteCustomAudioTrack(playlistId, ids).getOrThrow() }
-        log("비밀 플레이리스트에서 빼 옮김: ${audioMediaIds.size}곡")
     }
 
     private suspend fun trackIds(playlistId: Int): List<Int> =

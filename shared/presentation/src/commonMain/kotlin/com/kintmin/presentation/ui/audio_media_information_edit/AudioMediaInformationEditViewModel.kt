@@ -11,6 +11,7 @@ import com.kintmin.domain.audio_track.usecase.AddAudioMediaListToPlaylistUseCase
 import com.kintmin.domain.audio_track.usecase.DeleteAudioTrackListUseCase
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.playlist.usecase.FetchAllPlaylistFlowUseCase
+import com.kintmin.domain.secret_mode.addableTargetsFor
 import com.kintmin.presentation.ui.audio_media_detail.navigation.AudioMediaDetailScreenRoute
 import com.kintmin.presentation.util.Debounce
 import com.kintmin.presentation.util.Throttle
@@ -21,7 +22,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -51,13 +51,15 @@ class AudioMediaInformationEditViewModel constructor(
     private val isAddPlaylistBottomSheetVisible = MutableStateFlow(false)
 
     val uiState: StateFlow<AudioMediaInformationEditUiState> = combine(
-        fetchAudioMediaDetailFlowUseCase(audioMediaId).map { it.toAudioMediaInformationEditUiState() },
+        fetchAudioMediaDetailFlowUseCase(audioMediaId),
         fetchAllPlaylistFlowUseCase(),
         isAddPlaylistBottomSheetVisible,
-    ) { audioMedia, allPlaylists, isBottomSheetVisible ->
+    ) { linked, allPlaylists, isBottomSheetVisible ->
+        val audioMedia = linked.toAudioMediaInformationEditUiState()
         val linkedPlaylistIds = audioMedia.playlists.map { it.playlistId }.toSet()
         audioMedia.copy(
             selectablePlaylists = allPlaylists
+                .addableTargetsFor(linked.map { it.playlist.type })
                 .filterNot { playlist -> playlist.isBasePlaylist || playlist.id in linkedPlaylistIds }
                 .map { playlist ->
                     AudioMediaInformationEditUiState.Playlist(

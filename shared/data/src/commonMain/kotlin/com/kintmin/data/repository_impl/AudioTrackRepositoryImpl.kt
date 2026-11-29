@@ -30,6 +30,15 @@ class AudioTrackRepositoryImpl constructor(
         }
     }
 
+    override suspend fun releaseFromSecretAndAddTrack(
+        playlistId: Int,
+        audioMediaIdList: List<Int>
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        suspendRunCatching<Unit> {
+            audioMediaFacade.releaseFromSecretAndAddTrack(playlistId, audioMediaIdList)
+        }
+    }
+
     override suspend fun deleteCustomAudioTrack(
         playlistId: Int,
         audioMediaIdList: List<Int>

@@ -48,10 +48,10 @@ class PlaylistDownloadUseCaseTest {
         every { name } returns "곡$id"
     }
 
-    private fun userPlaylist(id: Int, name: String, type: PlaylistType = PlaylistType.USER) = mockk<Playlist> {
+    private fun userPlaylist(id: Int, name: String) = mockk<Playlist> {
         every { this@mockk.id } returns id
         every { this@mockk.name } returns name
-        every { this@mockk.type } returns type
+        every { type } returns PlaylistType.USER
     }
 
     private fun entry(id: String, available: Boolean = true, duration: Long? = 100) =
@@ -62,7 +62,6 @@ class PlaylistDownloadUseCaseTest {
     /** 대상 재생목록의 곡 순서. 담기와 옮기기를 실제처럼 반영한다. */
     private val tracks = mutableListOf<Int>()
     private var secretIds = listOf<Int>()
-    private val linkedPlaylistIds = mutableMapOf<Int, List<Int>>()
     private val secretModeEnabled = MutableStateFlow(false)
     private val secretModeRepository = mockk<SecretModeRepository> {
         every { isEnabledFlow } returns secretModeEnabled
@@ -98,8 +97,10 @@ class PlaylistDownloadUseCaseTest {
             Result.success(AddedAudioTrack(unlinkedAudioMediaCount = 0))
         }
         every { getSecretAudioMediaIdListFlow() } answers { flowOf(secretIds) }
-        every { getPlaylistIdListFlow(any()) } answers { flowOf(linkedPlaylistIds[firstArg()].orEmpty()) }
-        coEvery { deleteCustomAudioTrack(any(), any()) } returns Result.success(Unit)
+        coEvery { releaseFromSecretAndAddTrack(any(), any()) } answers {
+            tracks += secondArg<List<Int>>()
+            Result.success(Unit)
+        }
         coEvery { reorderTracks(any(), any()) } answers {
             tracks.clear()
             tracks += secondArg<List<Int>>()
@@ -294,28 +295,25 @@ class PlaylistDownloadUseCaseTest {
     fun `비밀모드가 꺼져 있으면 옮기기를 골랐어도 이미 있는 비밀 곡은 드러난 재생목록에 담지 않는다`() = runTest {
         owned = listOf(audio(7, "https://www.youtube.com/watch?v=a"))
         secretIds = listOf(7)
-        linkedPlaylistIds[7] = listOf(20)
 
         val summary = downloadUseCase()(YoutubePlaylist("목록", listOf(entry("a"), entry("b"))), moveSecretOnDevice = true) {}.getOrThrow()
 
         assertEquals(listOf(100), tracks)
         assertEquals(0, summary.alreadyOnDeviceCount)
         assertEquals(1, summary.secretKeptCount)
-        coVerify(exactly = 0) { audioTrackRepository.deleteCustomAudioTrack(any(), any()) }
+        coVerify(exactly = 0) { audioTrackRepository.releaseFromSecretAndAddTrack(any(), any()) }
     }
 
     @Test
-    fun `비밀모드에서 옮기기를 고르면 비밀 플레이리스트에서 빼고 유튜브 순서대로 담는다`() = runTest {
+    fun `비밀모드에서 옮기기를 고르면 비밀에서 빼고 담기를 한 번에 해 유튜브 순서대로 담는다`() = runTest {
         secretModeEnabled.value = true
         owned = listOf(audio(7, "https://www.youtube.com/watch?v=b"))
         secretIds = listOf(7)
-        playlists = listOf(userPlaylist(20, "숨김", PlaylistType.SECRET), userPlaylist(21, "비밀 전체", PlaylistType.SECRET_TOTAL))
-        linkedPlaylistIds[7] = listOf(20, 21)
 
         val summary = downloadUseCase()(YoutubePlaylist("목록", listOf(entry("a"), entry("b"))), moveSecretOnDevice = true) {}.getOrThrow()
 
-        coVerify { audioTrackRepository.deleteCustomAudioTrack(20, listOf(7)) }
-        coVerify(exactly = 0) { audioTrackRepository.deleteCustomAudioTrack(21, any()) }
+        coVerify { audioTrackRepository.releaseFromSecretAndAddTrack(50, listOf(100, 7)) }
+        coVerify(exactly = 0) { audioTrackRepository.addCustomAudioTrack(any(), any()) }
         assertEquals(listOf(100, 7), tracks)
         assertEquals(1, summary.alreadyOnDeviceCount)
         assertEquals(0, summary.secretKeptCount)
@@ -326,13 +324,12 @@ class PlaylistDownloadUseCaseTest {
         secretModeEnabled.value = true
         owned = listOf(audio(7, "https://www.youtube.com/watch?v=a"))
         secretIds = listOf(7)
-        linkedPlaylistIds[7] = listOf(20)
 
         val summary = downloadUseCase()(YoutubePlaylist("목록", listOf(entry("a"), entry("b"))), moveSecretOnDevice = false) {}.getOrThrow()
 
         assertEquals(listOf(100), tracks)
         assertEquals(1, summary.secretKeptCount)
-        coVerify(exactly = 0) { audioTrackRepository.deleteCustomAudioTrack(any(), any()) }
+        coVerify(exactly = 0) { audioTrackRepository.releaseFromSecretAndAddTrack(any(), any()) }
     }
 
     @Test

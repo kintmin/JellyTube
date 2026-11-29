@@ -250,4 +250,27 @@ class SecretPlaylistQueryTest {
         assertEquals(listOf(song), trackIds(totalId()))
         assertEquals(emptyList<Int>(), trackIds(secretTotalId()))
     }
+
+    @Test
+    fun 비밀에서_빼고_담으면_모든_비밀_자리에서_빠지고_전체로_돌아와_그_플레이리스트에_담긴다() = runTest {
+        facade.ensureSystemPlaylists()
+        val song = addAudioMedia("song")
+        val first = facade.addPlaylist(title = "비밀1", type = PlaylistType.SECRET)
+        val second = facade.addPlaylist(title = "비밀2", type = PlaylistType.SECRET)
+        val open = facade.addPlaylist(title = "드라이브", type = PlaylistType.USER)
+        facade.addTrack(playlistId = first, audioMediaIdList = listOf(song))
+        facade.addTrack(playlistId = second, audioMediaIdList = listOf(song))
+        facade.setFavorite(song, isFavorite = true)
+
+        facade.releaseFromSecretAndAddTrack(playlistId = open, audioMediaIdList = listOf(song))
+
+        assertEquals(listOf(song), trackIds(open))
+        assertEquals(emptyList<Int>(), trackIds(first))
+        assertEquals(emptyList<Int>(), trackIds(second))
+        assertEquals(emptyList<Int>(), trackIds(secretFavoriteId()!!))
+        assertEquals(emptyList<Int>(), trackIds(secretTotalId()))
+        assertEquals(listOf(song), trackIds(totalId()))
+        val uncategorized = db.playlistDao().getPlaylistIdByType(PlaylistType.UNCATEGORIZED.name)!!
+        assertEquals(emptyList<Int>(), trackIds(uncategorized))
+    }
 }
