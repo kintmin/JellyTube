@@ -9,7 +9,6 @@ import com.kintmin.domain.data_migration.model.MigrationFailureReason
 import com.kintmin.domain.data_migration.model.MigrationPairRejectedException
 import com.kintmin.domain.data_migration.model.MigrationPreview
 import com.kintmin.domain.data_migration.model.MigrationProgress
-import com.kintmin.domain.data_migration.model.MigrationSenderCleanupFailedException
 import com.kintmin.domain.data_migration.model.MigrationSessionExpiredException
 import com.kintmin.domain.data_migration.model.MigrationSourceBusyException
 import com.kintmin.domain.data_migration.model.MigrationSourceClosedException
@@ -376,7 +375,6 @@ class SettingDataMigrationReceiveViewModel constructor(
         is MigrationSourceBusyException -> "이 보내는 기기는 이미 연결된 기기에 데이터를 보내고 있습니다. 이 기기가 연결했던 것이라면 보내는 기기에서 보내기를 멈추고 새 코드를 받아 입력해 주세요."
         is MigrationSourceClosedException -> "보내는 기기의 보내기 화면이 닫혔거나 코드를 여러 번 틀려 잠겼습니다. 보내는 기기에서 새 코드를 받아 입력해 주세요."
         is MigrationVersionMismatchException -> message.orEmpty()
-        is MigrationSenderCleanupFailedException -> "보내는 기기에서 보내기 전 데이터 정리에 실패했습니다. 다시 시도해도 같으면 보내는 기기의 앱 로그를 확인해 주세요."
         is MigrationSessionExpiredException -> "보내는 기기와의 연결이 끊겼습니다. 보내는 기기 화면에 보이는 코드를 다시 입력해 주세요. 받은 파일은 이어서 받습니다."
         else -> "연결이 끊겼습니다. 두 기기가 같은 Wi-Fi에 있고 보내는 기기의 보내기 화면이 열려 있는지 확인한 뒤 다시 시도해 주세요. 받은 파일은 이어서 받습니다."
     }
