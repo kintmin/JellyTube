@@ -11,7 +11,6 @@ data class SettingBackupRestoreUiState(
     val backupDescription: String = "",
     val isBackupFailing: Boolean = false,
     val isBackingUp: Boolean = false,
-    /** 원본이 유튜브 링크가 아니라 백업으로 되돌릴 수 없는 곡 수. */
     val unrestorableCount: Int = 0,
     val restore: RestorePhase = RestorePhase.Finding,
     val stages: List<DataMigrationStageItem> = emptyList(),
@@ -59,7 +58,7 @@ sealed interface RestorePhase {
     data object NotFound : RestorePhase
     data class ReadFailed(val message: String, val canChooseOther: Boolean = false) : RestorePhase
 
-    /** 폴더에 백업이 둘 이상이다. 파일 이름이 최근 것부터 온다. */
+    /** 폴더에 백업이 둘 이상이다. */
     data class Choosing(val fileNames: List<String>) : RestorePhase
 
     /** 복원 전에 끝나 있어야 하는 작업이 남아 있다. */
