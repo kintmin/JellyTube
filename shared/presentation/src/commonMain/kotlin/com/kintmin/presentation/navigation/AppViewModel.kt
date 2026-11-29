@@ -55,10 +55,7 @@ class AppViewModel(
     private val eventChannel = Channel<NavigationEvent>(capacity = 8)
     val eventFlow = eventChannel.receiveAsFlow()
 
-    /**
-     * 비밀모드가 끝나 메인까지 걷어야 하는지. 한 번 보내는 명령이 아니라 상태로 둔다 — 앱이 가려지는
-     * 순간과 겹쳐도 사라지지 않고, 다시 보일 때 한 번 더 걷을 수 있다.
-     */
+    /** 비밀모드가 끝나 메인까지 걷어야 하는지. 화면이 다 걷었다고 알려 올 때까지 참으로 남는다. */
     private val _mustLeaveSecretScreens = MutableStateFlow(false)
     val mustLeaveSecretScreens: StateFlow<Boolean> = _mustLeaveSecretScreens.asStateFlow()
 
@@ -128,9 +125,15 @@ class AppViewModel(
             }.also { events ->
                 if (events.isNotEmpty()) log("받음: $url → ${events.joinToString()}")
             }.forEach { navigationEvent ->
-                eventChannel.send(navigationEvent)
+                sendAfterLeavingSecretScreens(navigationEvent)
             }
         }
+    }
+
+    // 걷기보다 먼저 옮기면 옮긴 화면까지 걷힌다. 화면 쪽은 꺼낸 뒤 기다리면 취소될 때 명령을 잃으므로 여기서 붙든다.
+    private suspend fun sendAfterLeavingSecretScreens(navigationEvent: NavigationEvent) {
+        _mustLeaveSecretScreens.first { !it }
+        eventChannel.send(navigationEvent)
     }
 
     private suspend fun NavigationEvent.isHiddenSecret(): Boolean {
@@ -154,7 +157,7 @@ class AppViewModel(
             fileIdentifiers.forEach { fileIdentifier ->
                 importSharedAudioMediaUseCase(fileIdentifier)
             }
-            eventChannel.send(NavigationEvent.NavigateToMainPlaylistsTab)
+            sendAfterLeavingSecretScreens(NavigationEvent.NavigateToMainPlaylistsTab)
         }
     }
 }

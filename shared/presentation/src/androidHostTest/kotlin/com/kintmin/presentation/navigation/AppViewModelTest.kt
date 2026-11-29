@@ -136,7 +136,7 @@ class AppViewModelTest {
     @Test
     fun `비밀모드가 끝나면 비밀 화면을 닫게 한다`() {
         isSecretModeEnabled.value = true
-        val viewModel = createViewModel()
+        val viewModel = createViewModel(secretScreensLeft = false)
         assertFalse(viewModel.mustLeaveSecretScreens.value)
 
         isSecretModeEnabled.value = false
@@ -146,21 +146,36 @@ class AppViewModelTest {
 
     @Test
     fun `앱이 뜰 때 비밀모드가 꺼져 있으면 복원된 비밀 화면을 닫게 한다`() {
-        val viewModel = createViewModel()
+        val viewModel = createViewModel(secretScreensLeft = false)
 
         assertTrue(viewModel.mustLeaveSecretScreens.value)
     }
 
     @Test
-    fun `비밀 화면을 다 걷기 전까지는 닫으라는 상태가 남는다`() {
-        val viewModel = createViewModel()
+    fun `비밀 화면을 다 걷었다고 알리기 전까지는 닫으라는 상태가 남고 다시 끝나면 또 닫게 한다`() {
+        isSecretModeEnabled.value = true
+        val viewModel = createViewModel(secretScreensLeft = false)
+        isSecretModeEnabled.value = false
+
+        viewModel.sendIntent(AppIntent.OnSecretScreensLeft)
+        assertFalse(viewModel.mustLeaveSecretScreens.value)
 
         isSecretModeEnabled.value = true
         isSecretModeEnabled.value = false
         assertTrue(viewModel.mustLeaveSecretScreens.value)
+    }
+
+    @Test
+    fun `비밀 화면을 다 걷기 전에는 이동을 내보내지 않는다`() = runTest {
+        val viewModel = createViewModel(secretScreensLeft = false)
+        val events = mutableListOf<NavigationEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.eventFlow.collect { events += it } }
+
+        viewModel.sendIntent(AppIntent.ImportSharedAudio(listOf("a")))
+        assertEquals(emptyList<NavigationEvent>(), events)
 
         viewModel.sendIntent(AppIntent.OnSecretScreensLeft)
-        assertFalse(viewModel.mustLeaveSecretScreens.value)
+        assertEquals(listOf(NavigationEvent.NavigateToMainPlaylistsTab), events)
     }
 
     @Test
@@ -233,7 +248,8 @@ class AppViewModelTest {
         coVerify { backupIfDueUseCase(any(), any()) }
     }
 
-    private fun createViewModel() = AppViewModel(
+    // 앱이 뜰 때는 비밀모드가 꺼져 있어 닫으라는 상태로 시작한다. 걷기를 마쳐야 이동이 나간다.
+    private fun createViewModel(secretScreensLeft: Boolean = true) = AppViewModel(
         mediaControllerManager = manager,
         importSharedAudioMediaUseCase = importSharedAudioMediaUseCase,
         ensureSystemPlaylistsUseCase = mockk(relaxed = true),
@@ -247,7 +263,7 @@ class AppViewModelTest {
         fetchSecretAudioMediaIdListFlowUseCase = fetchSecretAudioMediaIdListFlowUseCase,
         backupIfDueUseCase = backupIfDueUseCase,
         appLog = appLog,
-    )
+    ).also { if (secretScreensLeft) it.sendIntent(AppIntent.OnSecretScreensLeft) }
 
 
     private companion object {
