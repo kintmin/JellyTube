@@ -22,7 +22,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
 
-/** 비밀모드가 켜져 있을 때만 보인다. 기본값이 없어 고르기 전에는 받기를 시작하지 않는다. */
 @Composable
 fun PlaylistDownloadSecretMoveView(
     titles: List<String>,

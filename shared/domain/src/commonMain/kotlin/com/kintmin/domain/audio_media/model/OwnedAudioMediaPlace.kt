@@ -1,6 +1,5 @@
 package com.kintmin.domain.audio_media.model
 
-/** 이미 받은 곡이 지금 담긴 자리. */
 sealed interface OwnedAudioMediaPlace {
     /** 비밀모드가 꺼져 있어 어느 비밀 플레이리스트인지 내놓지 않는다. */
     data object Secret : OwnedAudioMediaPlace
