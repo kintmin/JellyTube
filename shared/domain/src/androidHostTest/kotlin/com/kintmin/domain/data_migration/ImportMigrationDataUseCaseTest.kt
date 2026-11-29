@@ -24,6 +24,7 @@ import com.kintmin.domain.data_migration.model.MigrationScope
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
 import com.kintmin.domain.data_migration.model.MigrationTrack
 import com.kintmin.domain.data_migration.model.MigrationStage
+import com.kintmin.domain.data_migration.model.MigrationStagingArea
 import com.kintmin.domain.data_migration.model.MigrationSummary
 import com.kintmin.domain.data_migration.repository.DataMigrationRepository
 import com.kintmin.domain.data_migration.usecase.ImportMigrationDataUseCase
@@ -119,11 +120,13 @@ class ImportMigrationDataUseCaseTest {
             Result.success(export).also { calls += "fetchRemoteExport" }
 
         override suspend fun stageFile(
+            area: MigrationStagingArea,
             endpoint: MigrationEndpoint,
             token: String,
             entry: MigrationFileEntry,
             onReceived: (Long) -> Unit,
         ): Result<Unit> {
+            check(area == MigrationStagingArea.TRANSFER)
             calls += "stage"
             val name = entry.file.name
             if (name == disconnectAt) return Result.failure(IllegalStateException("끊김"))
@@ -138,18 +141,20 @@ class ImportMigrationDataUseCaseTest {
         }
 
         // 실제 구현처럼 다른 디스패처에서 돌아온다. 돌아오는 자리에서 취소가 드러난다.
-        override suspend fun applyPlan(plan: MigrationPlan) = withContext(Dispatchers.Default) {
+        override suspend fun applyPlan(area: MigrationStagingArea, plan: MigrationPlan) = withContext(Dispatchers.Default) {
+            check(area == MigrationStagingArea.TRANSFER)
             calls += "apply"
             appliedPlan = plan
             afterApplyCommitted()
             Result.success(MigrationApplyResult(plan.newPlaylists.associate { it.id to it.id + 1000 }))
         }
 
-        override suspend fun stageLocalFile(fileFullPath: String, file: MigrationFile) = error("이전에서 부르지 않는다")
-        override suspend fun stageText(file: MigrationFile, text: String) = error("이전에서 부르지 않는다")
-        override suspend fun fetchStagedFiles() = error("이전에서 부르지 않는다")
+        override suspend fun stageLocalFile(area: MigrationStagingArea, fileFullPath: String, file: MigrationFile) = error("이전에서 부르지 않는다")
+        override suspend fun stageText(area: MigrationStagingArea, file: MigrationFile, text: String) = error("이전에서 부르지 않는다")
+        override suspend fun fetchStagedFiles(area: MigrationStagingArea) = error("이전에서 부르지 않는다")
 
-        override suspend fun clearStaging(): Result<Unit> {
+        override suspend fun clearStaging(area: MigrationStagingArea): Result<Unit> {
+            check(area == MigrationStagingArea.TRANSFER)
             calls += "clear"
             return if (failClearStaging) Result.failure(IllegalStateException("디스크 오류")) else Result.success(Unit)
         }

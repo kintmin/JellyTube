@@ -23,6 +23,7 @@ import com.kintmin.domain.data_migration.model.MigrationRef
 import com.kintmin.domain.data_migration.model.MigrationScope
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
 import com.kintmin.domain.data_migration.model.MigrationStage
+import com.kintmin.domain.data_migration.model.MigrationStagingArea
 import com.kintmin.domain.data_migration.model.MigrationStep
 import com.kintmin.domain.data_migration.model.MigrationSummary
 import com.kintmin.domain.data_migration.model.MigrationTrack
@@ -117,26 +118,31 @@ class RestoreBackupUseCaseTest {
         override suspend fun pair(endpoint: MigrationEndpoint, code: String) = error("복원에서 부르지 않는다")
         override suspend fun fetchRemoteExport(endpoint: MigrationEndpoint, token: String) = error("복원에서 부르지 않는다")
         override suspend fun stageFile(
+            area: MigrationStagingArea,
             endpoint: MigrationEndpoint,
             token: String,
             entry: MigrationFileEntry,
             onReceived: (Long) -> Unit,
         ) = error("복원에서 부르지 않는다")
 
-        override suspend fun stageLocalFile(fileFullPath: String, file: MigrationFile): Result<Unit> {
+        override suspend fun stageLocalFile(area: MigrationStagingArea, fileFullPath: String, file: MigrationFile): Result<Unit> {
+            check(area == MigrationStagingArea.RESTORE)
             staged += file
             return Result.success(Unit)
         }
 
-        override suspend fun stageText(file: MigrationFile, text: String): Result<Unit> {
+        override suspend fun stageText(area: MigrationStagingArea, file: MigrationFile, text: String): Result<Unit> {
+            check(area == MigrationStagingArea.RESTORE)
             staged += file
             stagedTexts[file.name] = text
             return Result.success(Unit)
         }
 
-        override suspend fun fetchStagedFiles() = Result.success(alreadyStaged)
+        override suspend fun fetchStagedFiles(area: MigrationStagingArea) =
+            Result.success(alreadyStaged).also { check(area == MigrationStagingArea.RESTORE) }
 
-        override suspend fun applyPlan(plan: MigrationPlan): Result<MigrationApplyResult> {
+        override suspend fun applyPlan(area: MigrationStagingArea, plan: MigrationPlan): Result<MigrationApplyResult> {
+            check(area == MigrationStagingArea.RESTORE)
             calls += "apply"
             if (failApply) return Result.failure(IllegalStateException("디스크 가득"))
             appliedPlan = plan
@@ -144,7 +150,8 @@ class RestoreBackupUseCaseTest {
             return Result.success(MigrationApplyResult(plan.newPlaylists.associate { it.id to it.id + 1000 }))
         }
 
-        override suspend fun clearStaging(): Result<Unit> {
+        override suspend fun clearStaging(area: MigrationStagingArea): Result<Unit> {
+            check(area == MigrationStagingArea.RESTORE)
             calls += "clear"
             return Result.success(Unit)
         }

@@ -27,6 +27,7 @@ import com.kintmin.domain.data_migration.model.MigrationProgress
 import com.kintmin.domain.data_migration.model.MigrationScope
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
 import com.kintmin.domain.data_migration.model.MigrationStage
+import com.kintmin.domain.data_migration.model.MigrationStagingArea
 import com.kintmin.domain.data_migration.model.MigrationSummary
 import com.kintmin.domain.data_migration.repository.DataMigrationRepository
 import com.kintmin.domain.playlist.repository.PlaylistRepository
@@ -145,11 +146,11 @@ class ImportMigrationDataUseCase constructor(
         onProgress(MigrationProgress(MigrationStage.APPLY))
         // 커밋 직후 취소돼도 돌아오는 자리에서 CancellationException 이 난다. 반영 자체가 실패했을 때만 지운다.
         val applied = withContext(NonCancellable) {
-            dataMigrationRepository.applyPlan(applyPlan).onFailure { deleteRedownloaded(redownloaded) }
+            dataMigrationRepository.applyPlan(MigrationStagingArea.TRANSFER, applyPlan).onFailure { deleteRedownloaded(redownloaded) }
         }.getOrThrow()
 
         // 반영이 끝났다. 다시 받은 파일은 이미 행이 가리키므로 여기부터는 실패해도 기록만 한다.
-        dataMigrationRepository.clearStaging().onFailure { logError("임시 공간 정리 실패", it) }
+        dataMigrationRepository.clearStaging(MigrationStagingArea.TRANSFER).onFailure { logError("임시 공간 정리 실패", it) }
         export.downloadSettings?.let { settings ->
             suspendRunCatching { appSettingRepository.applyMigratedDownloadSettings(settings, applyPlan, applied, target) }
                 .onFailure { logError("다운로드 설정 반영 실패", it) }
@@ -232,7 +233,7 @@ class ImportMigrationDataUseCase constructor(
         report(0, 0, force = true)
         entries.forEachIndexed { index, entry ->
             val before = receivedBytes
-            dataMigrationRepository.stageFile(endpoint, token, entry) { received -> report(index, before + received) }
+            dataMigrationRepository.stageFile(MigrationStagingArea.TRANSFER, endpoint, token, entry) { received -> report(index, before + received) }
                 .onFailure { error ->
                     if (error !is MigrationFileUnavailableException) throw error
                     val owner = plan.newAudioMedias.firstOrNull { MigrationFile(MigrationFileKind.AUDIO, it.audioFileName) == entry.file }

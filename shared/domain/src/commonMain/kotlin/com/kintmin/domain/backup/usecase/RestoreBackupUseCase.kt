@@ -20,6 +20,7 @@ import com.kintmin.domain.data_migration.model.MigrationFileKind
 import com.kintmin.domain.data_migration.model.MigrationProgress
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
 import com.kintmin.domain.data_migration.model.MigrationStage
+import com.kintmin.domain.data_migration.model.MigrationStagingArea
 import com.kintmin.domain.data_migration.model.MigrationSummary
 import com.kintmin.domain.data_migration.repository.DataMigrationRepository
 import com.kintmin.domain.playlist.repository.PlaylistRepository
@@ -56,7 +57,7 @@ class RestoreBackupUseCase(
         notRestorable.forEach { log("원본이 유튜브가 아니라 복원하지 않음: ${it.logText(secretIds)}") }
         val failures = notRestorable.map { MigrationFailure(it.name, MigrationFailureReason.NOT_RESTORABLE) }.toMutableList()
 
-        val staged = dataMigrationRepository.fetchStagedFiles().getOrThrow()
+        val staged = dataMigrationRepository.fetchStagedFiles(MigrationStagingArea.RESTORE).getOrThrow()
         val total = redownloadable.size
         onProgress(MigrationProgress(MigrationStage.REDOWNLOAD, doneCount = 0, totalCount = total))
         val results = ParallelDownloader.run(
@@ -86,9 +87,9 @@ class RestoreBackupUseCase(
         )
         // 반영과 그 뒤 정리는 한 덩어리로 끝낸다. 커밋 뒤에 끊기면 DB 는 바뀌었는데 설정과 임시 공간이 그대로 남는다.
         withContext(NonCancellable) {
-            val applied = dataMigrationRepository.applyPlan(plan).getOrThrow()
+            val applied = dataMigrationRepository.applyPlan(MigrationStagingArea.RESTORE, plan).getOrThrow()
             // 반영이 끝났다. 여기부터는 실패해도 기록만 한다.
-            dataMigrationRepository.clearStaging().onFailure { logError("임시 공간 정리 실패", it) }
+            dataMigrationRepository.clearStaging(MigrationStagingArea.RESTORE).onFailure { logError("임시 공간 정리 실패", it) }
             backup.downloadSettings?.let { settings ->
                 suspendRunCatching { appSettingRepository.applyMigratedDownloadSettings(settings, plan, applied, target) }
                     .onFailure { logError("다운로드 설정 반영 실패", it) }
@@ -128,7 +129,7 @@ class RestoreBackupUseCase(
             val ext = downloaded.fileNameWithExt.substringAfterLast('.', missingDelimiterValue = "")
             val name = if (ext.isEmpty()) base else "$base.$ext"
             try {
-                dataMigrationRepository.stageLocalFile(downloaded.fileFullPath, MigrationFile(MigrationFileKind.AUDIO, name))
+                dataMigrationRepository.stageLocalFile(MigrationStagingArea.RESTORE, downloaded.fileFullPath, MigrationFile(MigrationFileKind.AUDIO, name))
                     .getOrThrow()
             } catch (e: Throwable) {
                 // 옮기기 전에 끊기면 받은 파일을 가리키는 행이 없어 두면 고아가 된다.
@@ -154,7 +155,7 @@ class RestoreBackupUseCase(
             .getOrElse { error -> return skip(error, "썸네일 받기 실패: ${audio.logText(secretIds)}") }
         val file = MigrationFile(MigrationFileKind.IMAGE, savedName)
         val path = dataMigrationRepository.resolveFilePath(file).getOrElse { error -> return skip(error, "썸네일 경로 실패: $savedName") }
-        dataMigrationRepository.stageLocalFile(path, file).getOrElse { error ->
+        dataMigrationRepository.stageLocalFile(MigrationStagingArea.RESTORE, path, file).getOrElse { error ->
             withContext(NonCancellable) { audioMediaRepository.deleteFileAtFullPath(path) }
             return skip(error, "썸네일 옮기기 실패: $savedName")
         }
@@ -166,7 +167,7 @@ class RestoreBackupUseCase(
         val file = MigrationFile(MigrationFileKind.LYRIC, lyricFileName)
         if (file in staged) return lyricFileName
         val text = lyrics[lyricFileName] ?: return null
-        dataMigrationRepository.stageText(file, text).getOrElse { error -> return skip(error, "가사 쓰기 실패: $lyricFileName") }
+        dataMigrationRepository.stageText(MigrationStagingArea.RESTORE, file, text).getOrElse { error -> return skip(error, "가사 쓰기 실패: $lyricFileName") }
         return lyricFileName
     }
 
