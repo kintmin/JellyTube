@@ -127,6 +127,8 @@ fun SettingBackupRestoreScreen(
             RestoreSectionView(
                 uiState = uiState,
                 onClickPickFolder = { sendIntent(SettingBackupRestoreIntent.OnClickPickFolder) },
+                onClickBackupFile = { sendIntent(SettingBackupRestoreIntent.OnClickBackupFile(it)) },
+                onClickChooseOther = { sendIntent(SettingBackupRestoreIntent.OnClickChooseOtherBackup) },
                 onClickStart = { sendIntent(SettingBackupRestoreIntent.OnClickStartRestore) },
                 onClickStop = { sendIntent(SettingBackupRestoreIntent.OnClickStop) },
                 onClickRetry = { sendIntent(SettingBackupRestoreIntent.OnClickRetry) },

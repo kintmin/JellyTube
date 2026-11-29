@@ -63,7 +63,7 @@ class BackupNowUseCaseTest {
         MigrationSnapshot(audios.toList(), emptyList(), emptyList(), emptyList(), emptyList())
 
     @Test
-    fun `음원이 하나도 없으면 남아 있던 백업을 덮지 않는다`() = runTest {
+    fun `음원이 하나도 없으면 쓰지 않는다`() = runTest {
         coEvery { dataMigrationRepository.fetchSnapshot() } returns Result.success(snapshot())
 
         assertEquals(BackupOutcome.SKIPPED_EMPTY, useCase(1_000).getOrThrow())

@@ -6,12 +6,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kintmin.presentation.theme.JellyTubeButtonColors
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.setting.backup_restore.RestorePreviewItem
 
@@ -19,6 +21,8 @@ import com.kintmin.presentation.ui.setting.backup_restore.RestorePreviewItem
 fun RestorePreviewView(
     preview: RestorePreviewItem,
     onClickStart: () -> Unit,
+    /** null 이면 폴더에 고를 다른 백업이 없다. */
+    onClickChooseOther: (() -> Unit)?,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(text = "${preview.createdAt} 백업", style = MaterialTheme.typography.bodyLarge)
@@ -47,7 +51,12 @@ fun RestorePreviewView(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Button(onClick = onClickStart) { Text("복원하기") }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onClickStart) { Text("복원하기") }
+            onClickChooseOther?.let {
+                OutlinedButton(onClick = it, colors = JellyTubeButtonColors.secondary()) { Text("다른 백업 고르기") }
+            }
+        }
     }
 }
 
@@ -67,6 +76,7 @@ private fun RestorePreviewViewPreview() {
             RestorePreviewView(
                 preview = RestorePreviewItem("2026년 11월 20일 21시 4분", 452, 12, 431, 9, 1_650),
                 onClickStart = {},
+                onClickChooseOther = {},
             )
         }
     }

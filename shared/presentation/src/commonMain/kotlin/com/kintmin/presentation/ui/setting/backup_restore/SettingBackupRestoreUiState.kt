@@ -11,6 +11,7 @@ data class SettingBackupRestoreUiState(
     val backupDescription: String = "",
     val isBackupFailing: Boolean = false,
     val isBackingUp: Boolean = false,
+    val unrestorableCount: Int = 0,
     val restore: RestorePhase = RestorePhase.Finding,
     val stages: List<DataMigrationStageItem> = emptyList(),
 ) {
@@ -37,6 +38,7 @@ data class SettingBackupRestoreUiState(
         fun getMock() = SettingBackupRestoreUiState(
             folderLabel = "Download/JellyTube",
             backupDescription = "마지막 백업 2026년 11월 20일 21시 4분",
+            unrestorableCount = 9,
             restore = RestorePhase.Preview(RestorePreviewItem("2026년 11월 20일 21시 4분", 452, 12, 431, 9, 1_650)),
         )
 
@@ -54,7 +56,10 @@ data class SettingBackupRestoreUiState(
 sealed interface RestorePhase {
     data object Finding : RestorePhase
     data object NotFound : RestorePhase
-    data class ReadFailed(val message: String) : RestorePhase
+    data class ReadFailed(val message: String, val canChooseOther: Boolean = false) : RestorePhase
+
+    /** 폴더에 백업이 둘 이상이다. */
+    data class Choosing(val fileNames: List<String>) : RestorePhase
 
     /** 복원 전에 끝나 있어야 하는 작업이 남아 있다. */
     data class Blocked(val runningTasks: Map<RunningTask, Int>) : RestorePhase
@@ -63,6 +68,7 @@ sealed interface RestorePhase {
     data class Preview(
         val preview: RestorePreviewItem,
         val askCellular: Boolean = false,
+        val canChooseOther: Boolean = false,
     ) : RestorePhase
     data object Running : RestorePhase
 

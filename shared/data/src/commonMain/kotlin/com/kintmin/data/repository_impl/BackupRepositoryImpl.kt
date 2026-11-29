@@ -12,7 +12,6 @@ import com.kintmin.domain.backup.model.BackupFailureReason
 import com.kintmin.domain.backup.model.BackupFolder
 import com.kintmin.domain.backup.model.BackupFolderNotRegisteredException
 import com.kintmin.domain.backup.model.BackupStatus
-import com.kintmin.domain.backup.model.BackupVersionUnsupportedException
 import com.kintmin.domain.backup.repository.BackupRepository
 import com.kintmin.domain.common.suspendRunCatching
 import kotlinx.coroutines.Dispatchers
@@ -77,20 +76,15 @@ class BackupRepositoryImpl(
         }
     }
 
-    override suspend fun readFolderCopy(): Result<BackupContent?> = suspendRunCatching {
-        val folderId = folderId() ?: return@suspendRunCatching null
-        val candidates = BackupFileName.candidatesNewestFirst(backupFolderAccess.list(folderId))
-        var firstFailure: Throwable? = null
-        for (fileName in candidates) {
-            val bytes = backupFolderAccess.read(folderId, fileName) ?: continue
-            val decoded = suspendRunCatching { withContext(Dispatchers.Default) { BackupCodec.decode(bytes) } }
-            decoded.getOrNull()?.let { return@suspendRunCatching it }
-            val error = decoded.exceptionOrNull()
-            if (error is BackupVersionUnsupportedException) throw error
-            if (firstFailure == null) firstFailure = error
-        }
-        firstFailure?.let { throw it }
-        null
+    override suspend fun listFolderBackups(): Result<List<String>> = suspendRunCatching {
+        val folderId = folderId() ?: return@suspendRunCatching emptyList()
+        BackupFileName.candidatesNewestFirst(backupFolderAccess.list(folderId))
+    }
+
+    override suspend fun readFolderBackup(fileName: String): Result<BackupContent?> = suspendRunCatching {
+        val folderId = folderId() ?: throw BackupFolderNotRegisteredException()
+        val bytes = backupFolderAccess.read(folderId, fileName) ?: return@suspendRunCatching null
+        withContext(Dispatchers.Default) { BackupCodec.decode(bytes) }
     }
 
     private suspend fun deleteOwnCopiesExcept(folderId: String, installId: String, keep: String) {

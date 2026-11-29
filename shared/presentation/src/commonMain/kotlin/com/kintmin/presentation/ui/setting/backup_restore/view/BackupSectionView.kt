@@ -47,6 +47,14 @@ fun BackupSectionView(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (uiState.unrestorableCount > 0) {
+                Text(
+                    text = "직접 가져온 파일처럼 원본이 유튜브 링크가 아닌 ${uiState.unrestorableCount}곡은 백업으로 되돌릴 수 없습니다. " +
+                        "기기를 바꿀 때는 기기 간 이전으로 옮겨 주세요.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Row(
                 modifier = Modifier.padding(top = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
