@@ -22,7 +22,6 @@ import com.kintmin.presentation.deeplink.DeepLinkParser
 import com.kintmin.presentation.platform.continueInBackgroundWhile
 import com.kintmin.presentation.port.PlaybackController
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -66,8 +65,10 @@ class AppViewModel(
 
     private fun leaveSecretScreensWhenSecretModeEnds() {
         // 첫 값도 받는다. 프로세스가 죽은 뒤 복원된 화면 스택에 비밀 화면이 남아 있을 수 있다.
-        fetchSecretModeEnabledFlowUseCase().filter { !it }.onEach {
-            eventChannel.send(NavigationEvent.LeaveSecretScreens)
+        var wasEnabled = false
+        fetchSecretModeEnabledFlowUseCase().onEach { isEnabled ->
+            if (!isEnabled) eventChannel.send(NavigationEvent.LeaveSecretScreens(announce = wasEnabled))
+            wasEnabled = isEnabled
         }.launchIn(viewModelScope)
     }
 
