@@ -34,6 +34,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -113,7 +114,7 @@ class AppViewModelTest {
 
         coVerify { importSharedAudioMediaUseCase("a") }
         coVerify { importSharedAudioMediaUseCase("b") }
-        assertEquals(NavigationEvent.NavigateToMainPlaylistsTab, viewModel.eventFlow.first { it !is NavigationEvent.LeaveSecretScreens })
+        assertEquals(NavigationEvent.NavigateToMainPlaylistsTab, viewModel.eventFlow.first())
     }
 
     @Test
@@ -133,20 +134,64 @@ class AppViewModelTest {
     }
 
     @Test
-    fun `비밀모드가 끝나면 비밀 화면을 닫게 한다`() = runTest {
+    fun `비밀모드가 끝나면 비밀 화면을 닫게 한다`() {
         isSecretModeEnabled.value = true
-        val viewModel = createViewModel()
+        val viewModel = createViewModel(secretScreensLeft = false)
+        assertFalse(viewModel.mustLeaveSecretScreens.value)
 
         isSecretModeEnabled.value = false
 
-        assertEquals(NavigationEvent.LeaveSecretScreens, viewModel.eventFlow.first())
+        assertTrue(viewModel.mustLeaveSecretScreens.value)
     }
 
     @Test
-    fun `앱이 뜰 때 비밀모드가 꺼져 있으면 복원된 비밀 화면을 닫게 한다`() = runTest {
-        val viewModel = createViewModel()
+    fun `앱이 뜰 때 비밀모드가 꺼져 있으면 복원된 비밀 화면을 닫게 한다`() {
+        val viewModel = createViewModel(secretScreensLeft = false)
 
-        assertEquals(NavigationEvent.LeaveSecretScreens, viewModel.eventFlow.first())
+        assertTrue(viewModel.mustLeaveSecretScreens.value)
+    }
+
+    @Test
+    fun `비밀 화면을 다 걷었다고 알리기 전까지는 닫으라는 상태가 남고 다시 끝나면 또 닫게 한다`() {
+        isSecretModeEnabled.value = true
+        val viewModel = createViewModel(secretScreensLeft = false)
+        isSecretModeEnabled.value = false
+
+        viewModel.sendIntent(AppIntent.OnSecretScreensLeft)
+        assertFalse(viewModel.mustLeaveSecretScreens.value)
+
+        isSecretModeEnabled.value = true
+        isSecretModeEnabled.value = false
+        assertTrue(viewModel.mustLeaveSecretScreens.value)
+    }
+
+    @Test
+    fun `비밀 화면을 다 걷기 전에는 이동을 내보내지 않는다`() = runTest {
+        val viewModel = createViewModel(secretScreensLeft = false)
+        val events = mutableListOf<NavigationEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.eventFlow.collect { events += it } }
+
+        viewModel.sendIntent(AppIntent.ImportSharedAudio(listOf("a")))
+        assertEquals(emptyList<NavigationEvent>(), events)
+
+        viewModel.sendIntent(AppIntent.OnSecretScreensLeft)
+        assertEquals(listOf(NavigationEvent.NavigateToMainPlaylistsTab), events)
+    }
+
+    @Test
+    fun `걷기를 기다리는 사이 꺼지면 그 딥링크의 비밀 화면도 가린다`() = runTest {
+        isSecretModeEnabled.value = true
+        val viewModel = createViewModel(secretScreensLeft = false)
+        val events = mutableListOf<NavigationEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.eventFlow.collect { events += it } }
+        isSecretModeEnabled.value = false
+        isSecretModeEnabled.value = true
+
+        viewModel.sendIntent(AppIntent.HandleDeepLink(DeepLinkConstants.UrlBuilder.playlistContentScreen(SECRET_PLAYLIST_ID, null)))
+        isSecretModeEnabled.value = false
+        viewModel.sendIntent(AppIntent.OnSecretScreensLeft)
+
+        assertFalse(events.any { it is NavigationEvent.NavigateToPlaylistContent })
     }
 
     @Test
@@ -219,7 +264,7 @@ class AppViewModelTest {
         coVerify { backupIfDueUseCase(any(), any()) }
     }
 
-    private fun createViewModel() = AppViewModel(
+    private fun createViewModel(secretScreensLeft: Boolean = true) = AppViewModel(
         mediaControllerManager = manager,
         importSharedAudioMediaUseCase = importSharedAudioMediaUseCase,
         ensureSystemPlaylistsUseCase = mockk(relaxed = true),
@@ -233,7 +278,7 @@ class AppViewModelTest {
         fetchSecretAudioMediaIdListFlowUseCase = fetchSecretAudioMediaIdListFlowUseCase,
         backupIfDueUseCase = backupIfDueUseCase,
         appLog = appLog,
-    )
+    ).also { if (secretScreensLeft) it.sendIntent(AppIntent.OnSecretScreensLeft) }
 
 
     private companion object {

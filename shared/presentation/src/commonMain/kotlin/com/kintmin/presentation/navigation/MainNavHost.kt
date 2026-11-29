@@ -1,10 +1,19 @@
 package com.kintmin.presentation.navigation
 
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.IntOffset
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.navOptions
@@ -70,6 +79,7 @@ import com.kintmin.presentation.ui.setting.navigation.settingGraph
 import com.kintmin.presentation.ui.step.navigation.navigateToStepScreen
 import com.kintmin.presentation.ui.step.navigation.stepScreen
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 
 val navOptions = navOptions {
@@ -83,35 +93,50 @@ private val ScreenSlideSpec = tween<IntOffset>(300)
 fun MainNavHost(
     navController: NavHostController,
     navigationEventFlow: Flow<NavigationEvent>,
+    mustLeaveSecretScreens: StateFlow<Boolean>,
+    onSecretScreensLeft: () -> Unit,
     isDebugTabVisible: Boolean,
     onDeepLink: (url: String) -> Unit,
 ) {
+    // 이 항목으로 가는 전환은 그리지 않는다. 다시 보인 뒤 비밀 화면이 밀려 나가는 모습이 보이면 안 된다.
+    var instantEntryId by remember { mutableStateOf<String?>(null) }
+    fun <T> AnimatedContentTransitionScope<NavBackStackEntry>.unlessInstant(none: T, transition: () -> T): T =
+        if (targetState.id == instantEntryId) none else transition()
+
     NavHost(
         navController = navController,
         startDestination = MainScreenRoute(MainTabItem.Playlist),
         enterTransition = {
-            slideIntoContainer(
-                towards = AnimatedContentTransitionScope.SlideDirection.Start,
-                animationSpec = ScreenSlideSpec,
-            )
+            unlessInstant(EnterTransition.None) {
+                slideIntoContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                    animationSpec = ScreenSlideSpec,
+                )
+            }
         },
         exitTransition = {
-            slideOutOfContainer(
-                towards = AnimatedContentTransitionScope.SlideDirection.Start,
-                animationSpec = ScreenSlideSpec,
-            )
+            unlessInstant(ExitTransition.None) {
+                slideOutOfContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                    animationSpec = ScreenSlideSpec,
+                )
+            }
         },
         popEnterTransition = {
-            slideIntoContainer(
-                towards = AnimatedContentTransitionScope.SlideDirection.End,
-                animationSpec = ScreenSlideSpec,
-            )
+            unlessInstant(EnterTransition.None) {
+                slideIntoContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.End,
+                    animationSpec = ScreenSlideSpec,
+                )
+            }
         },
         popExitTransition = {
-            slideOutOfContainer(
-                towards = AnimatedContentTransitionScope.SlideDirection.End,
-                animationSpec = ScreenSlideSpec,
-            )
+            unlessInstant(ExitTransition.None) {
+                slideOutOfContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.End,
+                    animationSpec = ScreenSlideSpec,
+                )
+            }
         },
     ) {
         mainScreen(
@@ -408,6 +433,19 @@ fun MainNavHost(
         )
     }
 
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val currentOnSecretScreensLeft by rememberUpdatedState(onSecretScreensLeft)
+    LaunchedEffect(navController, mustLeaveSecretScreens, lifecycle) {
+        secretScreensLeaveRequests(mustLeaveSecretScreens, lifecycle.currentStateFlow).collect {
+            instantEntryId = navController.leaveSecretScreens()
+            currentOnSecretScreensLeft()
+        }
+    }
+    LaunchedEffect(navController) {
+        // 걷은 뒤 다음 이동부터는 전환을 그린다. 메인은 스택 뿌리에 남아 되돌아올 때도 같은 항목이다.
+        navController.currentBackStackEntryFlow.collect { if (it.id != instantEntryId) instantEntryId = null }
+    }
+
     LaunchedEffect(navController, navigationEventFlow) {
         navigationEventFlow.collectLatest { navigationEvent ->
             consumeNavigationEvent(navController, navigationEvent)
@@ -421,12 +459,7 @@ private fun consumeNavigationEvent(
 ) {
     when (navigationEvent) {
         NavigationEvent.PopAll -> {
-            navController.navigate(MainScreenRoute(MainTabItem.Playlist)) {
-                popUpTo(navController.graph.startDestinationId) {
-                    inclusive = true
-                }
-                launchSingleTop = true
-            }
+            navController.navigateToMainOnly()
         }
         NavigationEvent.NavigateToSettings -> {
             navController.navigateToSettingScreen(navOptions)
@@ -480,17 +513,27 @@ private fun consumeNavigationEvent(
         NavigationEvent.NavigateToPlayer -> {
             navController.navigateToPlayerDetailScreen(navOptions)
         }
-        NavigationEvent.LeaveSecretScreens -> {
-            // 스택 전체를 보는 API 가 공개돼 있지 않아 가려진 비밀 화면을 골라낼 수 없다. 통째로 비운다.
-            // 메인 하나뿐이면 걷어 낼 것이 없다 — 앱이 뜰 때마다 메인을 다시 만들지 않게 한다.
-            if (navController.previousBackStackEntry == null) return
-            navController.navigate(MainScreenRoute(MainTabItem.Playlist)) {
-                popUpTo(navController.graph.startDestinationId) {
-                    inclusive = true
-                }
-                launchSingleTop = true
-            }
+    }
+}
+
+/**
+ * 메인까지 걷어 내고 새로 띄운 메인 항목의 id 를 돌려준다. 메인 하나뿐이면 null —
+ * 앱이 뜰 때마다 메인을 다시 만들지 않게 한다.
+ *
+ * 스택 전체를 보는 API 가 공개돼 있지 않아 가려진 비밀 화면을 골라낼 수 없다. 통째로 비운다.
+ */
+private fun NavHostController.leaveSecretScreens(): String? {
+    if (previousBackStackEntry == null) return null
+    navigateToMainOnly()
+    return currentBackStackEntry?.id
+}
+
+private fun NavHostController.navigateToMainOnly() {
+    navigate(MainScreenRoute(MainTabItem.Playlist)) {
+        popUpTo(graph.startDestinationId) {
+            inclusive = true
         }
+        launchSingleTop = true
     }
 }
 
