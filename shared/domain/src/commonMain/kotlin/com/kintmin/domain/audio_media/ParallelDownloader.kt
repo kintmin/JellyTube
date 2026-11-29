@@ -17,7 +17,7 @@ object ParallelDownloader {
     // 유튜브가 한 기기의 동시 요청을 제한한다. 늘리기 전에 실기기에서 429·봇 확인이 나는지 잰다.
     const val DEFAULT_CONCURRENCY = 3
 
-    /** [onDone] 은 한 번에 하나씩 불린다. [shouldRetry] 가 false 인 실패는 다시 받지 않는다. */
+    /** [onDone] 은 한 번에 하나씩 불린다. */
     suspend fun <T, R> run(
         items: List<T>,
         concurrency: Int = DEFAULT_CONCURRENCY,
