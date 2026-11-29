@@ -112,6 +112,8 @@ class AppViewModel(
     /** 앱 밖에서 들어온 주소를 받는 유일한 입구. 우리 주소가 아니면 조용히 아무 일도 하지 않는다. */
     private fun handleDeepLink(url: String) {
         viewModelScope.launch {
+            // 비밀 화면인지는 걷기를 마친 뒤에 가린다. 기다리는 사이에 꺼질 수 있다.
+            awaitSecretScreensLeft()
             DeepLinkParser.parse(
                 url = url,
                 playingPlaylistId = mediaControllerManager.currentPlaylistId,
@@ -125,15 +127,14 @@ class AppViewModel(
             }.also { events ->
                 if (events.isNotEmpty()) log("받음: $url → ${events.joinToString()}")
             }.forEach { navigationEvent ->
-                sendAfterLeavingSecretScreens(navigationEvent)
+                eventChannel.send(navigationEvent)
             }
         }
     }
 
-    // 걷기보다 먼저 옮기면 옮긴 화면까지 걷힌다. 화면 쪽은 꺼낸 뒤 기다리면 취소될 때 명령을 잃으므로 여기서 붙든다.
-    private suspend fun sendAfterLeavingSecretScreens(navigationEvent: NavigationEvent) {
+    // 걷기보다 먼저 옮기면 옮긴 화면까지 걷힌다.
+    private suspend fun awaitSecretScreensLeft() {
         _mustLeaveSecretScreens.first { !it }
-        eventChannel.send(navigationEvent)
     }
 
     private suspend fun NavigationEvent.isHiddenSecret(): Boolean {
@@ -157,7 +158,8 @@ class AppViewModel(
             fileIdentifiers.forEach { fileIdentifier ->
                 importSharedAudioMediaUseCase(fileIdentifier)
             }
-            sendAfterLeavingSecretScreens(NavigationEvent.NavigateToMainPlaylistsTab)
+            awaitSecretScreensLeft()
+            eventChannel.send(NavigationEvent.NavigateToMainPlaylistsTab)
         }
     }
 }

@@ -8,10 +8,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.navOptions
@@ -98,37 +100,43 @@ fun MainNavHost(
 ) {
     // 이 항목으로 가는 전환은 그리지 않는다. 다시 보인 뒤 비밀 화면이 밀려 나가는 모습이 보이면 안 된다.
     var instantEntryId by remember { mutableStateOf<String?>(null) }
+    fun <T> AnimatedContentTransitionScope<NavBackStackEntry>.unlessInstant(none: T, transition: () -> T): T =
+        if (targetState.id == instantEntryId) none else transition()
 
     NavHost(
         navController = navController,
         startDestination = MainScreenRoute(MainTabItem.Playlist),
         enterTransition = {
-            if (targetState.id == instantEntryId) return@NavHost EnterTransition.None
-            slideIntoContainer(
-                towards = AnimatedContentTransitionScope.SlideDirection.Start,
-                animationSpec = ScreenSlideSpec,
-            )
+            unlessInstant(EnterTransition.None) {
+                slideIntoContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                    animationSpec = ScreenSlideSpec,
+                )
+            }
         },
         exitTransition = {
-            if (targetState.id == instantEntryId) return@NavHost ExitTransition.None
-            slideOutOfContainer(
-                towards = AnimatedContentTransitionScope.SlideDirection.Start,
-                animationSpec = ScreenSlideSpec,
-            )
+            unlessInstant(ExitTransition.None) {
+                slideOutOfContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                    animationSpec = ScreenSlideSpec,
+                )
+            }
         },
         popEnterTransition = {
-            if (targetState.id == instantEntryId) return@NavHost EnterTransition.None
-            slideIntoContainer(
-                towards = AnimatedContentTransitionScope.SlideDirection.End,
-                animationSpec = ScreenSlideSpec,
-            )
+            unlessInstant(EnterTransition.None) {
+                slideIntoContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.End,
+                    animationSpec = ScreenSlideSpec,
+                )
+            }
         },
         popExitTransition = {
-            if (targetState.id == instantEntryId) return@NavHost ExitTransition.None
-            slideOutOfContainer(
-                towards = AnimatedContentTransitionScope.SlideDirection.End,
-                animationSpec = ScreenSlideSpec,
-            )
+            unlessInstant(ExitTransition.None) {
+                slideOutOfContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.End,
+                    animationSpec = ScreenSlideSpec,
+                )
+            }
         },
     ) {
         mainScreen(
@@ -426,10 +434,11 @@ fun MainNavHost(
     }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val currentOnSecretScreensLeft by rememberUpdatedState(onSecretScreensLeft)
     LaunchedEffect(navController, mustLeaveSecretScreens, lifecycle) {
         secretScreensLeaveRequests(mustLeaveSecretScreens, lifecycle.currentStateFlow).collect {
             instantEntryId = navController.leaveSecretScreens()
-            onSecretScreensLeft()
+            currentOnSecretScreensLeft()
         }
     }
     LaunchedEffect(navController) {
@@ -450,12 +459,7 @@ private fun consumeNavigationEvent(
 ) {
     when (navigationEvent) {
         NavigationEvent.PopAll -> {
-            navController.navigate(MainScreenRoute(MainTabItem.Playlist)) {
-                popUpTo(navController.graph.startDestinationId) {
-                    inclusive = true
-                }
-                launchSingleTop = true
-            }
+            navController.navigateToMainOnly()
         }
         NavigationEvent.NavigateToSettings -> {
             navController.navigateToSettingScreen(navOptions)
@@ -520,12 +524,16 @@ private fun consumeNavigationEvent(
  */
 private fun NavHostController.leaveSecretScreens(): String? {
     if (previousBackStackEntry == null) return null
+    navigateToMainOnly()
+    return currentBackStackEntry?.id
+}
+
+private fun NavHostController.navigateToMainOnly() {
     navigate(MainScreenRoute(MainTabItem.Playlist)) {
         popUpTo(graph.startDestinationId) {
             inclusive = true
         }
         launchSingleTop = true
     }
-    return currentBackStackEntry?.id
 }
 

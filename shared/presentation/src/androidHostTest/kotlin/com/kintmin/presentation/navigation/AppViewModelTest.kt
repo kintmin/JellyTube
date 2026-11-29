@@ -179,6 +179,22 @@ class AppViewModelTest {
     }
 
     @Test
+    fun `걷기를 기다리는 사이 꺼지면 그 딥링크의 비밀 화면도 가린다`() = runTest {
+        isSecretModeEnabled.value = true
+        val viewModel = createViewModel(secretScreensLeft = false)
+        val events = mutableListOf<NavigationEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.eventFlow.collect { events += it } }
+        isSecretModeEnabled.value = false
+        isSecretModeEnabled.value = true
+
+        viewModel.sendIntent(AppIntent.HandleDeepLink(DeepLinkConstants.UrlBuilder.playlistContentScreen(SECRET_PLAYLIST_ID, null)))
+        isSecretModeEnabled.value = false
+        viewModel.sendIntent(AppIntent.OnSecretScreensLeft)
+
+        assertFalse(events.any { it is NavigationEvent.NavigateToPlaylistContent })
+    }
+
+    @Test
     fun `비밀모드가 꺼져 있으면 비밀 플레이리스트 안의 곡 상세 딥링크도 따르지 않는다`() = runTest {
         val viewModel = createViewModel()
         val events = mutableListOf<NavigationEvent>()
@@ -248,7 +264,6 @@ class AppViewModelTest {
         coVerify { backupIfDueUseCase(any(), any()) }
     }
 
-    // 앱이 뜰 때는 비밀모드가 꺼져 있어 닫으라는 상태로 시작한다. 걷기를 마쳐야 이동이 나간다.
     private fun createViewModel(secretScreensLeft: Boolean = true) = AppViewModel(
         mediaControllerManager = manager,
         importSharedAudioMediaUseCase = importSharedAudioMediaUseCase,
