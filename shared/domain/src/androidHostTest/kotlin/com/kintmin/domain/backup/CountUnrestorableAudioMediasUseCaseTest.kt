@@ -24,7 +24,7 @@ class CountUnrestorableAudioMediasUseCaseTest {
     private fun playlist(id: Int, type: PlaylistType) = MigrationPlaylist(id, type.name, "", null, id, type, 0)
 
     @Test
-    fun `원본이 유튜브가 아닌 곡만 한 번씩 세고 비밀 곡은 넣지 않는다`() = runTest {
+    fun `원본이 유튜브가 아닌 곡만 한 번씩 세고 비밀 곡도 넣는다`() = runTest {
         val snapshot = MigrationSnapshot(
             audioMedias = listOf(
                 audio(1, "https://youtu.be/a"),
@@ -46,6 +46,6 @@ class CountUnrestorableAudioMediasUseCaseTest {
         )
         val repository = mockk<DataMigrationRepository> { coEvery { fetchSnapshot() } returns Result.success(snapshot) }
 
-        assertEquals(2, CountUnrestorableAudioMediasUseCase(repository)().getOrThrow())
+        assertEquals(3, CountUnrestorableAudioMediasUseCase(repository)().getOrThrow())
     }
 }
