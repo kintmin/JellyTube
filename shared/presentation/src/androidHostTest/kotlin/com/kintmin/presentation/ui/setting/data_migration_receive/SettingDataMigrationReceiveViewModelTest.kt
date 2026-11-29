@@ -154,6 +154,9 @@ class SettingDataMigrationReceiveViewModelTest {
         newAudioMediaCount = 2,
         playlists = listOf(MigrationPreviewPlaylist(15, "나만 듣는 곡", 2, isSecret = true, isConflicting = false)),
         needsAudioMediaDestination = false,
+        receiveBytesWithSecret = 3_000_000,
+        receiveBytesWithoutSecret = 1_000_000,
+        availableStorageBytes = 2_000_000,
     )
 
     /** 비밀이 든 전송을 확인 화면까지 끌고 와 받는 사람이 고른 것을 돌려준다. */
@@ -167,6 +170,22 @@ class SettingDataMigrationReceiveViewModelTest {
         val viewModel = viewModel()
         viewModel.connect()
         return viewModel to { choice }
+    }
+
+    @Test
+    fun `받을 용량은 비밀을 받을지에 따라 바뀌고 남은 공간보다 크면 모자라다고 알린다`() {
+        val (viewModel, _) = confirmSecretTransfer()
+
+        val withoutSecret = viewModel.uiState.value.phase as DataMigrationReceivePhase.Confirming
+        assertEquals(1L, withoutSecret.receiveMegabytes)
+        assertFalse(withoutSecret.isStorageShort)
+
+        viewModel.sendIntent(SettingDataMigrationReceiveIntent.OnToggleAcceptSecret(true))
+
+        val withSecret = viewModel.uiState.value.phase as DataMigrationReceivePhase.Confirming
+        assertEquals(3L, withSecret.receiveMegabytes)
+        assertTrue(withSecret.isStorageShort)
+        assertEquals(2L, withSecret.availableMegabytes)
     }
 
     @Test

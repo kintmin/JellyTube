@@ -30,6 +30,7 @@ import com.kintmin.domain.data_migration.model.MigrationStage
 import com.kintmin.domain.data_migration.model.MigrationStagingArea
 import com.kintmin.domain.data_migration.model.MigrationSummary
 import com.kintmin.domain.data_migration.repository.DataMigrationRepository
+import com.kintmin.domain.device.repository.DeviceStatusRepository
 import com.kintmin.domain.playlist.repository.PlaylistRepository
 import com.kintmin.domain.youtube.YoutubeUrl
 import com.kintmin.log.AppLog
@@ -48,6 +49,7 @@ class ImportMigrationDataUseCase constructor(
     private val playlistRepository: PlaylistRepository,
     private val appSettingRepository: AppSettingRepository,
     private val audioMediaRepository: AudioMediaRepository,
+    private val deviceStatusRepository: DeviceStatusRepository,
     private val appLog: AppLog,
 ) {
     suspend operator fun invoke(
@@ -65,8 +67,16 @@ class ImportMigrationDataUseCase constructor(
         val target = dataMigrationRepository.fetchSnapshot().getOrThrow()
         val secretIds = export.snapshot.secretAudioMediaIds()
 
+        val sizeByFile = availableEntries.associate { it.file to it.size }
+        fun receiveBytes(snapshot: MigrationSnapshot) =
+            MigrationPlanner.plan(snapshot, target).requiredFiles.sumOf { sizeByFile[it] ?: 0L }
+        val preview = MigrationPlanner.preview(available, target).copy(
+            receiveBytesWithSecret = receiveBytes(available),
+            receiveBytesWithoutSecret = receiveBytes(MigrationScopes.narrow(available, MigrationScope.Everything(includesSecret = false))),
+            availableStorageBytes = deviceStatusRepository.getSystemMemory().getOrNull()?.availableStorage,
+        )
         // 목록은 이미 손에 있고 파일은 아직 받지 않았다. 묻기에 돈이 들지 않는 유일한 자리다.
-        val choice = confirm(MigrationPlanner.preview(available, target)) ?: run {
+        val choice = confirm(preview) ?: run {
             dataMigrationRepository.notifyDeclined(endpoint, token).onFailure { logError("받지 않기 알림 실패", it) }
             throw MigrationDeclinedException()
         }
@@ -90,7 +100,6 @@ class ImportMigrationDataUseCase constructor(
         val unplayable = MigrationPlanner.plan(accepted, target, choice).newAudioMedias
             .filterNot { dataMigrationRepository.isPlayableAudioFile(it.audioFileName) }
         val (redownloadable, unsupported) = unplayable.partition { YoutubeUrl.videoIdOf(it.source) != null }
-        val sizeByFile = availableEntries.associate { it.file to it.size }
         unsupported.forEach {
             val size = sizeByFile[MigrationFile(MigrationFileKind.AUDIO, it.audioFileName)]
             log("재생할 수 없는 형식이라 들여오지 않음: ${it.logText(secretIds, size)}")

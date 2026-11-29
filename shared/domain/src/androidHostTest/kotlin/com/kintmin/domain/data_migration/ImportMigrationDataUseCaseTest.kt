@@ -29,11 +29,14 @@ import com.kintmin.domain.data_migration.model.MigrationStagingArea
 import com.kintmin.domain.data_migration.model.MigrationSummary
 import com.kintmin.domain.data_migration.repository.DataMigrationRepository
 import com.kintmin.domain.data_migration.usecase.ImportMigrationDataUseCase
+import com.kintmin.domain.device.model.DeviceMemory
+import com.kintmin.domain.device.repository.DeviceStatusRepository
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.repository.PlaylistRepository
 import com.kintmin.log.AppLog
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -64,6 +67,9 @@ class ImportMigrationDataUseCaseTest {
         coEvery { deleteFileAtFullPath(any()) } returns Result.success(Unit)
     }
     private val appLog = mockk<AppLog>(relaxed = true)
+    private val deviceStatusRepository = mockk<DeviceStatusRepository> {
+        every { getSystemMemory() } returns Result.success(DeviceMemory(0, false, availableStorage = 5_000))
+    }
     private val targetSystem = listOf(
         MigrationPlaylist(1, "전체", "", null, 0, PlaylistType.TOTAL, 0),
         MigrationPlaylist(2, "미분류", "", null, 0, PlaylistType.UNCATEGORIZED, 0),
@@ -94,7 +100,7 @@ class ImportMigrationDataUseCaseTest {
     )
 
     private fun useCase(repository: DataMigrationRepository) =
-        ImportMigrationDataUseCase(repository, playlistRepository, appSettingRepository, audioMediaRepository, appLog)
+        ImportMigrationDataUseCase(repository, playlistRepository, appSettingRepository, audioMediaRepository, deviceStatusRepository, appLog)
 
     private class FakeRepository(
         private val export: MigrationExport,
@@ -215,6 +221,29 @@ class ImportMigrationDataUseCaseTest {
         assertEquals(listOf("a.m4a"), repository.staged)
         assertEquals(listOf(101), repository.appliedPlan?.newAudioMedias?.map { it.id })
         assertEquals(listOf(14), repository.appliedPlan?.newPlaylists?.map { it.id })
+    }
+
+    @Test
+    fun `확인 화면에 비밀을 받을 때와 받지 않을 때의 받을 용량과 남은 공간을 알린다`() = runTest {
+        val repository = FakeRepository(
+            export = export(
+                audios = listOf(audio(101, "https://youtu.be/a", "a.m4a"), audio(102, "https://youtu.be/b", "b.m4a")),
+                files = listOf(entry("a.m4a", 300), entry("b.m4a", 700)),
+                playlists = listOf(
+                    MigrationPlaylist(14, "운동할 때", "", null, 1, PlaylistType.USER, 0),
+                    MigrationPlaylist(15, "나만 듣는 곡", "", null, 2, PlaylistType.SECRET, 0),
+                ),
+                tracks = listOf(MigrationTrack(14, 101, 1), MigrationTrack(15, 102, 1)),
+            ),
+            target = emptyTarget,
+        )
+        var seen: MigrationPreview? = null
+
+        useCase(repository)(endpoint, "t", {}) { preview -> seen = preview; null }
+
+        assertEquals(1_000L, seen?.receiveBytes(includesSecret = true))
+        assertEquals(300L, seen?.receiveBytes(includesSecret = false))
+        assertEquals(5_000L, seen?.availableStorageBytes)
     }
 
     @Test

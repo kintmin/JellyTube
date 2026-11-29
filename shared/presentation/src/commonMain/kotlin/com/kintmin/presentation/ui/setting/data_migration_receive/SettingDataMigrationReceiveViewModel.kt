@@ -232,6 +232,9 @@ class SettingDataMigrationReceiveViewModel constructor(
                     )
                 },
                 secretPlaylistCount = preview.secretPlaylistCount,
+                receiveBytesWithSecret = preview.receiveBytesWithSecret,
+                receiveBytesWithoutSecret = preview.receiveBytesWithoutSecret,
+                availableStorageBytes = preview.availableStorageBytes,
                 destinationCandidates = targets?.selectable.orEmpty().map {
                     DownloadPlaylistUiState(id = it.id, name = it.name, isSelected = it.id == targets?.targetId)
                 },

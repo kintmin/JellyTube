@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -54,11 +55,26 @@ fun DataMigrationConfirmView(
                     text = "새 음원 ${phase.newAudioMediaCount}곡 · 플레이리스트 ${phase.playlists.size}개",
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                if (phase.receiveBytes > 0) {
+                    Text(
+                        text = "받을 용량은 약 ${phase.receiveMegabytes} MB 입니다.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
                 Text(
                     text = "이미 있는 곡은 이 기기의 정보를 그대로 둡니다.",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
+        }
+
+        if (phase.isStorageShort) {
+            SettingNoticeCardView(
+                icon = Icons.Rounded.Warning,
+                title = "이 기기에 남은 공간이 모자랍니다",
+                text = "받을 용량은 약 ${phase.receiveMegabytes} MB 인데 남은 공간은 ${phase.availableMegabytes} MB 입니다. " +
+                    "받다가 공간이 다 차면 멈춥니다. 공간을 비운 뒤 받아 주세요.",
+            )
         }
 
         if (phase.secretPlaylistCount > 0) {
@@ -173,6 +189,8 @@ private fun DataMigrationConfirmViewPreview() {
                 ),
                 secretPlaylistCount = 1,
                 destinationCandidates = listOf(DownloadPlaylistUiState(1, "미분류", isSelected = true)),
+                receiveBytesWithoutSecret = 120_000_000,
+                availableStorageBytes = 80_000_000,
             ),
             sendIntent = {},
         )
