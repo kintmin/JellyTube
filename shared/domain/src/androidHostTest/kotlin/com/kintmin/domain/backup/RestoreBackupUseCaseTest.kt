@@ -10,6 +10,7 @@ import com.kintmin.domain.backup.usecase.RestoreBackupUseCase
 import com.kintmin.domain.data_migration.model.MigrationApplyResult
 import com.kintmin.domain.data_migration.model.MigrationAudioMedia
 import com.kintmin.domain.data_migration.model.MigrationDownloadSettings
+import com.kintmin.domain.data_migration.model.MigrationEditProject
 import com.kintmin.domain.data_migration.model.MigrationEndpoint
 import com.kintmin.domain.data_migration.model.MigrationFailure
 import com.kintmin.domain.data_migration.model.MigrationFailureReason
@@ -97,7 +98,8 @@ class RestoreBackupUseCaseTest {
         steps: List<MigrationStep> = emptyList(),
         lyrics: Map<String, String> = emptyMap(),
         installId: String? = null,
-    ) = BackupContent(MigrationSnapshot(audios, playlists, tracks, emptyList(), steps), null, lyrics, 0, installId)
+        editProjects: List<MigrationEditProject> = emptyList(),
+    ) = BackupContent(MigrationSnapshot(audios, playlists, tracks, editProjects, steps), null, lyrics, 0, installId)
 
     private class FakeRepository(
         private val target: MigrationSnapshot,
@@ -320,6 +322,23 @@ class RestoreBackupUseCaseTest {
         useCase(repository)(backup(listOf(audio(101, "https://youtu.be/a", "a.m4a", image = "i.jpg"))), {}).getOrThrow()
 
         assertNull(repository.appliedPlan!!.newAudioMedias.single().imageFileName)
+    }
+
+    @Test
+    fun `편집본은 복원하지 않아도 편집 배치는 돌아온다`() = runTest {
+        val repository = FakeRepository(emptyTarget)
+
+        useCase(repository)(
+            backup(
+                audios = listOf(audio(101, "https://youtu.be/a", "a.m4a", edited = "a-edit.m4a")),
+                editProjects = listOf(MigrationEditProject(101, "{\"parts\":[]}")),
+            ),
+            {},
+        ).getOrThrow()
+
+        val plan = repository.appliedPlan!!
+        assertNull(plan.newAudioMedias.single().editedAudioFileName)
+        assertEquals(listOf(MigrationEditProject(101, "{\"parts\":[]}")), plan.editProjects)
     }
 
     @Test

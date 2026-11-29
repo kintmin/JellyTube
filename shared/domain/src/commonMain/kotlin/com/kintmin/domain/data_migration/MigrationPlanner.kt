@@ -149,15 +149,15 @@ object MigrationPlanner {
             .filter { it.playlistId == uncategorizedId && MigrationRef.Existing(it.audioMediaId) in categorized }
             .map { it.audioMediaId }
 
-        val editedNewAudioIds = newAudioMedias.filter { it.editedAudioFileName != null }.map { it.id }.toSet()
+        val newAudioIds = newAudioMedias.map { it.id }.toSet()
         return MigrationPlan(
             newAudioMedias = newAudioMedias,
             newPlaylists = newPlaylists,
             trackAdditions = additions.filterValues { it.isNotEmpty() }
                 .map { (playlist, audios) -> MigrationTrackAddition(playlist, audios.toList()) },
             uncategorizedRemovals = uncategorizedRemovals,
-            // 편집 상태는 편집본 파일과 짝이다.
-            editProjects = source.editProjects.filter { it.audioMediaId in editedNewAudioIds },
+            // 편집본 파일이 오지 않아도 배치는 옮긴다. 편집 화면이 그 배치로 열려 다시 저장할 수 있다.
+            editProjects = source.editProjects.filter { it.audioMediaId in newAudioIds },
             steps = stepsToAdd(source, target, timeZone, today),
             requiredFiles = MigrationFiles.referencedBy(newAudioMedias, newPlaylists),
             playlistRefBySourceId = playlistRefBySourceId,

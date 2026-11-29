@@ -8,6 +8,7 @@ import com.kintmin.domain.data_migration.model.MigrationAudioMedia
 import com.kintmin.domain.data_migration.model.MigrationChoice
 import com.kintmin.domain.data_migration.model.MigrationDeclinedException
 import com.kintmin.domain.data_migration.model.MigrationDownloadSettings
+import com.kintmin.domain.data_migration.model.MigrationEditProject
 import com.kintmin.domain.data_migration.model.MigrationEndpoint
 import com.kintmin.domain.data_migration.model.MigrationExport
 import com.kintmin.domain.data_migration.model.MigrationFailure
@@ -85,8 +86,9 @@ class ImportMigrationDataUseCaseTest {
         playlists: List<MigrationPlaylist> = emptyList(),
         settings: MigrationDownloadSettings? = null,
         tracks: List<MigrationTrack> = emptyList(),
+        editProjects: List<MigrationEditProject> = emptyList(),
     ) = MigrationExport(
-        snapshot = MigrationSnapshot(audios, playlists, tracks, emptyList(), emptyList()),
+        snapshot = MigrationSnapshot(audios, playlists, tracks, editProjects, emptyList()),
         files = files,
         downloadSettings = settings,
     )
@@ -345,6 +347,7 @@ class ImportMigrationDataUseCaseTest {
             export = export(
                 audios = listOf(audio(101, "s1", "a.m4a", edited = "a-edit.m4a")),
                 files = listOf(entry("a.m4a"), entry("a-edit.m4a")),
+                editProjects = listOf(MigrationEditProject(101, "{}")),
             ),
             target = emptyTarget,
             unavailableFiles = setOf("a-edit.m4a"),
@@ -355,6 +358,7 @@ class ImportMigrationDataUseCaseTest {
         val applied = repository.appliedPlan!!.newAudioMedias.single()
         assertNull(applied.editedAudioFileName)
         assertNull(applied.editedAudioDurationSeconds)
+        assertEquals(listOf(MigrationEditProject(101, "{}")), repository.appliedPlan!!.editProjects)
         assertTrue(summary.failures.isEmpty())
     }
 

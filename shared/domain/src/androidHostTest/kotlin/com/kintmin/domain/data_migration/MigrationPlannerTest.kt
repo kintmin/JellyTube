@@ -237,7 +237,7 @@ class MigrationPlannerTest {
     }
 
     @Test
-    fun `편집본 파일이 없는 곡은 편집 상태도 옮기지 않는다`() {
+    fun `편집본 파일이 없는 곡도 편집 배치는 옮긴다`() {
         val source = snapshot(
             audios = listOf(audio(101, "https://youtu.be/a", edited = "a-edit.m4a"), audio(102, "https://youtu.be/b")),
             playlists = sourceSystem,
@@ -246,7 +246,7 @@ class MigrationPlannerTest {
 
         val plan = MigrationPlanner.plan(source, snapshot(playlists = targetSystem))
 
-        assertEquals(listOf(MigrationEditProject(101, "{}")), plan.editProjects)
+        assertEquals(listOf(MigrationEditProject(101, "{}"), MigrationEditProject(102, "{}")), plan.editProjects)
     }
 
     @Test
