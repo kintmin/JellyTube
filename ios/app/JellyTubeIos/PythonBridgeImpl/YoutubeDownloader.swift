@@ -424,8 +424,16 @@ final class YoutubeDownloader: NSObject {
         save(inFlight, key: inFlightKey)
     }
 
+    /// UserDefaults 에 두지 않는다 — 거기는 iCloud 백업에 실려 받는 주소가 기기 밖으로 나간다.
+    /// 백업에서 뺀 문서 디렉터리의 파일에 둔다.
+    private static func stateFile(key: String) -> URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("download_state", isDirectory: true)
+            .appendingPathComponent("\(key).json")
+    }
+
     private static func load<T: Decodable>(_ type: T.Type, key: String) -> [String: T] {
-        guard let data = UserDefaults.standard.data(forKey: key),
+        guard let data = (try? Data(contentsOf: stateFile(key: key))) ?? moveLegacy(key: key),
               let decoded = try? JSONDecoder().decode([String: T].self, from: data)
         else { return [:] }
         return decoded
@@ -433,7 +441,21 @@ final class YoutubeDownloader: NSObject {
 
     private static func save<T: Encodable>(_ value: [String: T], key: String) {
         guard let data = try? JSONEncoder().encode(value) else { return }
-        UserDefaults.standard.set(data, forKey: key)
+        write(data, key: key)
+    }
+
+    private static func write(_ data: Data, key: String) {
+        let file = stateFile(key: key)
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? data.write(to: file, options: .atomic)
+    }
+
+    /// 업데이트 전에 UserDefaults 에 둔 것을 한 번 옮기고 지운다. 받던 전송을 잃지 않게 한다.
+    private static func moveLegacy(key: String) -> Data? {
+        guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
+        write(data, key: key)
+        UserDefaults.standard.removeObject(forKey: key)
+        return data
     }
 }
 
