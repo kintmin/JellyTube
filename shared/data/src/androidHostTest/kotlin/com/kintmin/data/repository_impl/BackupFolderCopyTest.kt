@@ -69,34 +69,39 @@ class BackupFolderCopyTest {
     }
 
     @Test
-    fun `더 새 버전이 있으면 옛 백업으로 내려가지 않고 그대로 알린다`() = runTest {
-        val newer = gzip("""{"backupVersion":${BackupCodec.FORMAT_VERSION + 1},"createdAtMillis":0,"snapshot":{}}""")
+    fun `폴더의 백업 이름을 최근 것부터 돌려주고 백업이 아닌 파일은 뺀다`() = runTest {
         val access = FakeFolderAccess(
             mutableMapOf(
-                "JellyTube_20261127_새설치.json.gz" to newer,
-                "JellyTube_20261120_옛설치.json.gz" to BackupCodec.encode(content(0)),
+                "jellytube-backup.json.gz" to byteArrayOf(1),
+                "JellyTube_20261120_옛설치.json.gz" to byteArrayOf(1),
+                "노래.mp3" to byteArrayOf(1),
+                "JellyTube_20261127_새설치.json.gz" to byteArrayOf(1),
             ),
         )
 
-        val result = repository(access).readFolderCopy()
+        assertEquals(
+            listOf("JellyTube_20261127_새설치.json.gz", "JellyTube_20261120_옛설치.json.gz", "jellytube-backup.json.gz"),
+            repository(access).listFolderBackups().getOrThrow(),
+        )
+    }
+
+    @Test
+    fun `이 앱보다 새 버전이 만든 백업은 손상이 아니라 버전으로 알린다`() = runTest {
+        val newer = gzip("""{"backupVersion":${BackupCodec.FORMAT_VERSION + 1},"createdAtMillis":0,"snapshot":{}}""")
+        val access = FakeFolderAccess(mutableMapOf("JellyTube_20261127_새설치.json.gz" to newer))
+
+        val result = repository(access).readFolderBackup("JellyTube_20261127_새설치.json.gz")
 
         assertTrue(result.exceptionOrNull() is BackupVersionUnsupportedException)
     }
 
     @Test
-    fun `읽히는 것이 하나도 없으면 없다고 하지 않고 첫 실패를 올린다`() = runTest {
+    fun `고른 백업이 읽히지 않으면 실패를 올리고 사라졌으면 null 이다`() = runTest {
         val access = FakeFolderAccess(mutableMapOf("JellyTube_20261127_설치.json.gz" to "백업이 아님".encodeToByteArray()))
+        val repository = repository(access)
 
-        val result = repository(access).readFolderCopy()
-
-        assertTrue(result.isFailure)
-    }
-
-    @Test
-    fun `폴더에 백업이 없으면 null 이다`() = runTest {
-        val access = FakeFolderAccess(mutableMapOf("노래.mp3" to byteArrayOf(1)))
-
-        assertEquals(null, repository(access).readFolderCopy().getOrThrow())
+        assertTrue(repository.readFolderBackup("JellyTube_20261127_설치.json.gz").isFailure)
+        assertEquals(null, repository.readFolderBackup("JellyTube_20261101_설치.json.gz").getOrThrow())
     }
 
     private fun gzip(text: String): ByteArray {

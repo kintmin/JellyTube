@@ -10,9 +10,11 @@ import com.kintmin.domain.backup.model.BackupOutcome
 import com.kintmin.domain.backup.model.BackupVersionUnsupportedException
 import com.kintmin.domain.backup.model.RestorePreview
 import com.kintmin.domain.backup.usecase.BackupNowUseCase
+import com.kintmin.domain.backup.usecase.CountUnrestorableAudioMediasUseCase
 import com.kintmin.domain.backup.usecase.FetchBackupStatusFlowUseCase
-import com.kintmin.domain.backup.usecase.FindBackupToRestoreUseCase
+import com.kintmin.domain.backup.usecase.FetchFolderBackupsUseCase
 import com.kintmin.domain.backup.usecase.PreviewRestoreUseCase
+import com.kintmin.domain.backup.usecase.ReadFolderBackupUseCase
 import com.kintmin.domain.backup.usecase.RegisterBackupFolderUseCase
 import com.kintmin.domain.backup.usecase.RestoreBackupUseCase
 import com.kintmin.domain.data_migration.model.MigrationFailureReason
@@ -43,7 +45,9 @@ class SettingBackupRestoreViewModel(
     fetchBackupStatusFlowUseCase: FetchBackupStatusFlowUseCase,
     private val backupNowUseCase: BackupNowUseCase,
     private val registerBackupFolderUseCase: RegisterBackupFolderUseCase,
-    private val findBackupToRestoreUseCase: FindBackupToRestoreUseCase,
+    private val fetchFolderBackupsUseCase: FetchFolderBackupsUseCase,
+    private val readFolderBackupUseCase: ReadFolderBackupUseCase,
+    private val countUnrestorableAudioMediasUseCase: CountUnrestorableAudioMediasUseCase,
     private val previewRestoreUseCase: PreviewRestoreUseCase,
     private val restoreBackupUseCase: RestoreBackupUseCase,
     private val fetchConnectionStatusUseCase: FetchConnectionStatusUseCase,
@@ -59,6 +63,7 @@ class SettingBackupRestoreViewModel(
 
     /** 미리보기부터 복원이 끝날 때까지 들고 있다. 다시 시도는 같은 백업으로 한다. */
     private var pendingBackup: BackupContent? = null
+    private var backupFileNames: List<String> = emptyList()
     private var runJob: Job? = null
 
     init {
@@ -74,6 +79,7 @@ class SettingBackupRestoreViewModel(
             }
         }
         findBackup()
+        refreshUnrestorableCount()
     }
 
     fun sendIntent(intent: SettingBackupRestoreIntent) {
@@ -82,13 +88,12 @@ class SettingBackupRestoreViewModel(
             SettingBackupRestoreIntent.OnClickPickFolder -> send(SettingBackupRestoreEvent.LaunchBackupFolderPicker)
             is SettingBackupRestoreIntent.OnBackupFolderPicked -> registerFolder(BackupFolder(intent.folderId, intent.label))
             SettingBackupRestoreIntent.OnClickStop -> stop()
+            is SettingBackupRestoreIntent.OnClickBackupFile -> readBackup(intent.fileName)
+            SettingBackupRestoreIntent.OnClickChooseOtherBackup -> chooseOtherBackup()
             SettingBackupRestoreIntent.OnClickStartRestore -> startRestore()
             SettingBackupRestoreIntent.OnConfirmCellularRestore -> run()
             SettingBackupRestoreIntent.OnDismissCellularRestore -> updatePreview { it.copy(askCellular = false) }
-            SettingBackupRestoreIntent.OnClickCloseResult -> {
-                pendingBackup = null
-                findBackup()
-            }
+            SettingBackupRestoreIntent.OnClickCloseResult -> findBackup()
             SettingBackupRestoreIntent.OnClickRetry -> run()
             SettingBackupRestoreIntent.OnConfirmExit -> exit()
         }
@@ -96,20 +101,48 @@ class SettingBackupRestoreViewModel(
 
     private fun findBackup() {
         updateRestore(RestorePhase.Finding)
+        pendingBackup = null
         viewModelScope.launch {
-            val found = findBackupToRestoreUseCase()
-            val backup = found.getOrNull()
-            when {
-                backup != null -> preview(backup)
-                found.isFailure -> {
-                    pendingBackup = null
-                    updateRestore(RestorePhase.ReadFailed(found.exceptionOrNull().toReadMessage()))
-                }
-                else -> {
-                    pendingBackup = null
-                    updateRestore(RestorePhase.NotFound)
-                }
+            val fileNames = fetchFolderBackupsUseCase().getOrElse {
+                backupFileNames = emptyList()
+                updateRestore(RestorePhase.ReadFailed(it.toReadMessage()))
+                return@launch
             }
+            backupFileNames = fileNames
+            when (fileNames.size) {
+                0 -> updateRestore(RestorePhase.NotFound)
+                1 -> readBackup(fileNames.single())
+                else -> updateRestore(RestorePhase.Choosing(fileNames))
+            }
+        }
+    }
+
+    private fun readBackup(fileName: String) {
+        updateRestore(RestorePhase.Finding)
+        viewModelScope.launch {
+            readFolderBackupUseCase(fileName)
+                .onSuccess { backup ->
+                    if (backup != null) {
+                        preview(backup)
+                    } else {
+                        updateRestore(RestorePhase.ReadFailed("백업 파일을 찾지 못했습니다.", canChooseOther()))
+                    }
+                }
+                .onFailure { updateRestore(RestorePhase.ReadFailed(it.toReadMessage(), canChooseOther())) }
+        }
+    }
+
+    private fun chooseOtherBackup() {
+        if (!isRestoreIdle() || !canChooseOther()) return
+        pendingBackup = null
+        updateRestore(RestorePhase.Choosing(backupFileNames))
+    }
+
+    private fun canChooseOther(): Boolean = backupFileNames.size > 1
+
+    private fun refreshUnrestorableCount() {
+        viewModelScope.launch {
+            countUnrestorableAudioMediasUseCase().onSuccess { count -> _uiState.update { it.copy(unrestorableCount = count) } }
         }
     }
 
@@ -126,7 +159,9 @@ class SettingBackupRestoreViewModel(
 
     /** 복원이 진행 중이거나 결과를 보여 주는 동안은 복원 구역을 바꾸지 않는다. */
     private fun isRestoreIdle(): Boolean = when (_uiState.value.restore) {
-        RestorePhase.Finding, RestorePhase.NotFound, is RestorePhase.ReadFailed, is RestorePhase.Preview -> true
+        RestorePhase.Finding, RestorePhase.NotFound, is RestorePhase.ReadFailed, is RestorePhase.Choosing,
+        is RestorePhase.Preview,
+        -> true
         else -> false
     }
 
@@ -144,9 +179,9 @@ class SettingBackupRestoreViewModel(
         previewRestoreUseCase(backup)
             .onSuccess {
                 pendingBackup = backup
-                updateRestore(RestorePhase.Preview(it.toItem()))
+                updateRestore(RestorePhase.Preview(it.toItem(), canChooseOther = canChooseOther()))
             }
-            .onFailure { updateRestore(RestorePhase.ReadFailed(it.toReadMessage())) }
+            .onFailure { updateRestore(RestorePhase.ReadFailed(it.toReadMessage(), canChooseOther())) }
     }
 
     /** Wi-Fi 가 아니면 막지 않고 한 번 묻는다. 연결 상태를 모르면 묻지 않는다. */
@@ -199,6 +234,7 @@ class SettingBackupRestoreViewModel(
 
     /** 다시 받기 단계는 실패한 곡도 끝난 곡으로 세며 진행했으므로, 끝나면 실제로 받은 곡 수로 바꾼다. */
     private fun finish(summary: MigrationSummary) {
+        refreshUnrestorableCount()
         val redownloadFailedCount = summary.failures.count { it.reason != MigrationFailureReason.NOT_RESTORABLE }
         _uiState.update { state ->
             state.copy(
@@ -296,8 +332,6 @@ class SettingBackupRestoreViewModel(
             when (outcome) {
                 BackupOutcome.WRITTEN -> "백업했습니다."
                 BackupOutcome.SKIPPED_EMPTY -> "음원이 없어 백업하지 않았습니다. 남아 있던 백업은 그대로 둡니다."
-                BackupOutcome.KEPT_EXISTING -> "이 폴더에서 되돌릴 백업을 찾았습니다. 덮어쓰지 않았습니다."
-                BackupOutcome.KEPT_UNREADABLE -> "이 폴더의 백업을 읽지 못했습니다. 되돌릴 것일 수 있어 덮어쓰지 않았습니다."
             }
         },
         onFailure = {

@@ -28,6 +28,8 @@ import com.kintmin.presentation.ui.setting.data_migration_receive.view.DataMigra
 fun RestoreSectionView(
     uiState: SettingBackupRestoreUiState,
     onClickPickFolder: () -> Unit,
+    onClickBackupFile: (String) -> Unit,
+    onClickChooseOther: () -> Unit,
     onClickStart: () -> Unit,
     onClickStop: () -> Unit,
     onClickRetry: () -> Unit,
@@ -41,12 +43,12 @@ fun RestoreSectionView(
         ) {
             when (val phase = uiState.restore) {
                 RestorePhase.Finding -> CircularProgressIndicator(modifier = Modifier.size(32.dp))
-                RestorePhase.NotFound, is RestorePhase.ReadFailed -> {
-                    (phase as? RestorePhase.ReadFailed)?.let {
-                        Text(it.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-                    }
-                    NotFoundGuide(onClickPickFolder)
+                RestorePhase.NotFound -> NotFoundGuide(onClickPickFolder)
+                is RestorePhase.ReadFailed -> {
+                    Text(phase.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                    if (phase.canChooseOther) ChooseOtherButton(onClickChooseOther) else NotFoundGuide(onClickPickFolder)
                 }
+                is RestorePhase.Choosing -> BackupFileListView(fileNames = phase.fileNames, onClickFile = onClickBackupFile)
                 is RestorePhase.Blocked -> {
                     Text("아직 끝나지 않은 작업이 있습니다. 모두 끝난 뒤에 복원할 수 있습니다.", style = MaterialTheme.typography.bodyMedium)
                     phase.runningTasks.forEach { (task, count) ->
@@ -57,6 +59,7 @@ fun RestoreSectionView(
                 is RestorePhase.Preview -> RestorePreviewView(
                     preview = phase.preview,
                     onClickStart = onClickStart,
+                    onClickChooseOther = onClickChooseOther.takeIf { phase.canChooseOther },
                 )
                 RestorePhase.Running -> {
                     DataMigrationStageRows(stages = uiState.stages, label = SettingBackupRestoreUiState::restoreStageLabel)
@@ -93,10 +96,15 @@ private fun NotFoundGuide(onClickPickFolder: () -> Unit) {
 }
 
 @Composable
+private fun ChooseOtherButton(onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, colors = JellyTubeButtonColors.secondary()) { Text("다른 백업 고르기") }
+}
+
+@Composable
 private fun PreviewSection(uiState: SettingBackupRestoreUiState) {
     JellyTubeTheme {
         Surface {
-            RestoreSectionView(uiState, {}, {}, {}, {}, {})
+            RestoreSectionView(uiState, {}, {}, {}, {}, {}, {}, {})
         }
     }
 }
@@ -120,6 +128,21 @@ private fun RestoreSectionViewPreviewPhasePreview() {
         SettingBackupRestoreUiState.getMock().copy(
             restore = RestorePhase.Preview(
                 RestorePreviewItem("2026년 11월 20일 21시 4분", 452, 12, 431, 9, 1_650),
+            ),
+        ),
+    )
+}
+
+@Preview
+@Composable
+private fun RestoreSectionViewChoosingPreview() {
+    PreviewSection(
+        SettingBackupRestoreUiState.getMock().copy(
+            restore = RestorePhase.Choosing(
+                listOf(
+                    "JellyTube_20261128_9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f.json.gz",
+                    "JellyTube_20261102_1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d.json.gz",
+                ),
             ),
         ),
     )

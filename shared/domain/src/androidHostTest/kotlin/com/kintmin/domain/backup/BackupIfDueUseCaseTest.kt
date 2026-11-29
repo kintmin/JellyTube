@@ -1,6 +1,5 @@
 package com.kintmin.domain.backup
 
-import com.kintmin.domain.backup.model.BackupContent
 import com.kintmin.domain.backup.model.BackupFailureReason
 import com.kintmin.domain.backup.model.BackupFolder
 import com.kintmin.domain.backup.model.BackupOutcome
@@ -9,10 +8,6 @@ import com.kintmin.domain.backup.repository.BackupRepository
 import com.kintmin.domain.backup.usecase.BackupIfDueUseCase
 import com.kintmin.domain.backup.usecase.BackupNowUseCase
 import com.kintmin.domain.backup.usecase.RegisterBackupFolderUseCase
-import com.kintmin.domain.data_migration.model.MigrationFile
-import com.kintmin.domain.data_migration.model.MigrationFileKind
-import com.kintmin.domain.data_migration.model.MigrationSnapshot
-import com.kintmin.domain.data_migration.repository.DataMigrationRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -33,22 +28,14 @@ class BackupIfDueUseCaseTest {
     private val yesterday = Instant.parse("2026-11-20T12:00:00Z").toEpochMilliseconds()
     private val earlierToday = Instant.parse("2026-11-21T01:00:00Z").toEpochMilliseconds()
 
-    private val backup = BackupContent(
-        MigrationSnapshot(emptyList(), emptyList(), emptyList(), emptyList(), emptyList()), null, emptyMap(), 0,
-    )
-
     private val backupRepository = mockk<BackupRepository> {
         coEvery { registerFolder(any()) } returns Result.success(Unit)
-        coEvery { readFolderCopy() } returns Result.success(null)
-    }
-    private val dataMigrationRepository = mockk<DataMigrationRepository> {
-        coEvery { fetchStagedFiles() } returns Result.success(emptySet())
     }
     private val backupNow = mockk<BackupNowUseCase> {
         coEvery { this@mockk(any()) } returns Result.success(BackupOutcome.WRITTEN)
     }
     private val appLog = mockk<AppLog>(relaxed = true)
-    private val useCase = BackupIfDueUseCase(backupRepository, dataMigrationRepository, backupNow, appLog)
+    private val useCase = BackupIfDueUseCase(backupRepository, backupNow)
 
     private fun status(
         folder: BackupFolder? = this.folder,
@@ -83,25 +70,7 @@ class BackupIfDueUseCaseTest {
         status()
 
         assertEquals(BackupOutcome.WRITTEN, run())
-        coVerify(exactly = 0) { backupRepository.readFolderCopy() }
-    }
-
-    @Test
-    fun `받아 둔 이전 파일을 읽지 못하면 복원을 기다리는 것으로 보고 쓰지 않는다`() = runTest {
-        status(lastSuccess = yesterday)
-        coEvery { dataMigrationRepository.fetchStagedFiles() } returns Result.failure(Exception("io"))
-
-        assertNull(run())
-        coVerify(exactly = 0) { backupNow(any()) }
-    }
-
-    @Test
-    fun `이전이나 복원이 받아 둔 파일이 남아 있으면 이어 받을 수 있게 쓰지 않는다`() = runTest {
-        status(lastSuccess = yesterday)
-        coEvery { dataMigrationRepository.fetchStagedFiles() } returns
-            Result.success(setOf(MigrationFile(MigrationFileKind.AUDIO, "a.m4a")))
-
-        assertNull(run())
+        coVerify(exactly = 0) { backupRepository.listFolderBackups() }
     }
 
     @Test
@@ -114,43 +83,12 @@ class BackupIfDueUseCaseTest {
     }
 
     @Test
-    fun `빈 폴더를 고르면 그 자리에 바로 쓴다`() = runTest {
+    fun `폴더를 고르면 그 안에 백업이 있어도 바로 쓴다 — 옛 백업은 목록에 남아 고를 수 있다`() = runTest {
         status()
 
         val outcome = RegisterBackupFolderUseCase(backupRepository, backupNow, appLog)(folder, now).getOrThrow()
 
         assertEquals(BackupOutcome.WRITTEN, outcome)
-    }
-
-    @Test
-    fun `고른 폴더에 되돌릴 백업이 있으면 첫 백업을 쓰지 않는다`() = runTest {
-        status()
-        coEvery { backupRepository.readFolderCopy() } returns Result.success(backup)
-
-        val outcome = RegisterBackupFolderUseCase(backupRepository, backupNow, appLog)(folder, now).getOrThrow()
-
-        assertEquals(BackupOutcome.KEPT_EXISTING, outcome)
-        coVerify(exactly = 0) { backupNow(any()) }
-    }
-
-    @Test
-    fun `고른 폴더의 백업을 읽지 못해도 쓰지 않는다`() = runTest {
-        status()
-        coEvery { backupRepository.readFolderCopy() } returns Result.failure(Exception("provider unavailable"))
-
-        val outcome = RegisterBackupFolderUseCase(backupRepository, backupNow, appLog)(folder, now).getOrThrow()
-
-        assertEquals(BackupOutcome.KEPT_UNREADABLE, outcome)
-        coVerify(exactly = 0) { backupNow(any()) }
-    }
-
-    @Test
-    fun `이미 백업하던 설치가 폴더를 바꿀 때도 그 폴더의 백업을 지킨다`() = runTest {
-        status(lastSuccess = yesterday)
-        coEvery { backupRepository.readFolderCopy() } returns Result.success(backup)
-
-        val outcome = RegisterBackupFolderUseCase(backupRepository, backupNow, appLog)(folder, now).getOrThrow()
-
-        assertEquals(BackupOutcome.KEPT_EXISTING, outcome)
+        coVerify(exactly = 0) { backupRepository.listFolderBackups() }
     }
 }
