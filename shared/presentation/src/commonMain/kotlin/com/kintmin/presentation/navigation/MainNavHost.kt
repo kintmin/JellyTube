@@ -1,11 +1,19 @@
 package com.kintmin.presentation.navigation
 
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.IntOffset
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.navOptions
@@ -71,7 +79,11 @@ import com.kintmin.presentation.ui.setting.navigation.settingGraph
 import com.kintmin.presentation.ui.step.navigation.navigateToStepScreen
 import com.kintmin.presentation.ui.step.navigation.stepScreen
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 val navOptions = navOptions {
     launchSingleTop = true
@@ -84,31 +96,42 @@ private val ScreenSlideSpec = tween<IntOffset>(300)
 fun MainNavHost(
     navController: NavHostController,
     navigationEventFlow: Flow<NavigationEvent>,
+    mustLeaveSecretScreens: StateFlow<Boolean>,
+    onSecretScreensLeft: () -> Unit,
     isDebugTabVisible: Boolean,
     onDeepLink: (url: String) -> Unit,
 ) {
+    // 이 항목으로 들고 나는 전환은 그리지 않는다. 다시 보인 뒤 비밀 화면이 밀려 나가는 모습이 보이면 안 된다.
+    var instantEntryId by remember { mutableStateOf<String?>(null) }
+    fun AnimatedContentTransitionScope<NavBackStackEntry>.isInstant() =
+        targetState.id == instantEntryId || initialState.id == instantEntryId
+
     NavHost(
         navController = navController,
         startDestination = MainScreenRoute(MainTabItem.Playlist),
         enterTransition = {
+            if (isInstant()) return@NavHost EnterTransition.None
             slideIntoContainer(
                 towards = AnimatedContentTransitionScope.SlideDirection.Start,
                 animationSpec = ScreenSlideSpec,
             )
         },
         exitTransition = {
+            if (isInstant()) return@NavHost ExitTransition.None
             slideOutOfContainer(
                 towards = AnimatedContentTransitionScope.SlideDirection.Start,
                 animationSpec = ScreenSlideSpec,
             )
         },
         popEnterTransition = {
+            if (isInstant()) return@NavHost EnterTransition.None
             slideIntoContainer(
                 towards = AnimatedContentTransitionScope.SlideDirection.End,
                 animationSpec = ScreenSlideSpec,
             )
         },
         popExitTransition = {
+            if (isInstant()) return@NavHost ExitTransition.None
             slideOutOfContainer(
                 towards = AnimatedContentTransitionScope.SlideDirection.End,
                 animationSpec = ScreenSlideSpec,
@@ -410,11 +433,55 @@ fun MainNavHost(
     }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(navController, navigationEventFlow, lifecycle) {
-        navigationEventFlow.whileStarted(lifecycle.currentStateFlow).collectLatest { navigationEvent ->
+    LaunchedEffect(navController, mustLeaveSecretScreens, lifecycle) {
+        // 가려진 채 건 이동은 다시 보일 때 화면에 반영되지 않을 수 있다. 그래서 가려져 있을 때 걷어도
+        // 상태를 지우지 않고, 다시 보일 때 메인을 새로 띄워 한 번 더 걷는다.
+        var leftWhileHidden = false
+        val isVisibleFlow = lifecycle.currentStateFlow.map { it.isAtLeast(Lifecycle.State.STARTED) }.distinctUntilChanged()
+        combine(mustLeaveSecretScreens, isVisibleFlow, ::Pair).collect { (mustLeave, isVisible) ->
+            if (!mustLeave) return@collect
+            when {
+                !isVisible -> navController.leaveSecretScreens(force = false)?.let {
+                    instantEntryId = it
+                    leftWhileHidden = true
+                }
+                leftWhileHidden -> {
+                    instantEntryId = navController.leaveSecretScreens(force = true)
+                    leftWhileHidden = false
+                    onSecretScreensLeft()
+                }
+                else -> {
+                    navController.leaveSecretScreens(force = false)
+                    onSecretScreensLeft()
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(navController, navigationEventFlow, mustLeaveSecretScreens) {
+        navigationEventFlow.collect { navigationEvent ->
+            // 걷기보다 먼저 옮기면 옮긴 화면까지 걷힌다.
+            mustLeaveSecretScreens.first { !it }
             consumeNavigationEvent(navController, navigationEvent)
         }
     }
+}
+
+/**
+ * 메인까지 걷어 내고 새로 띄운 메인 항목의 id 를 돌려준다. 걷어 낼 것이 없으면 null.
+ *
+ * 스택 전체를 보는 API 가 공개돼 있지 않아 가려진 비밀 화면을 골라낼 수 없다. 통째로 비운다.
+ * [force] 가 아니면 메인 하나뿐일 때 건드리지 않는다 — 앱이 뜰 때마다 메인을 다시 만들지 않게 한다.
+ */
+private fun NavHostController.leaveSecretScreens(force: Boolean): String? {
+    if (!force && previousBackStackEntry == null) return null
+    navigate(MainScreenRoute(MainTabItem.Playlist)) {
+        popUpTo(graph.startDestinationId) {
+            inclusive = true
+        }
+        launchSingleTop = true
+    }
+    return currentBackStackEntry?.id
 }
 
 private fun consumeNavigationEvent(
@@ -481,17 +548,6 @@ private fun consumeNavigationEvent(
         }
         NavigationEvent.NavigateToPlayer -> {
             navController.navigateToPlayerDetailScreen(navOptions)
-        }
-        NavigationEvent.LeaveSecretScreens -> {
-            // 스택 전체를 보는 API 가 공개돼 있지 않아 가려진 비밀 화면을 골라낼 수 없다. 통째로 비운다.
-            // 메인 하나뿐이면 걷어 낼 것이 없다 — 앱이 뜰 때마다 메인을 다시 만들지 않게 한다.
-            if (navController.previousBackStackEntry == null) return
-            navController.navigate(MainScreenRoute(MainTabItem.Playlist)) {
-                popUpTo(navController.graph.startDestinationId) {
-                    inclusive = true
-                }
-                launchSingleTop = true
-            }
         }
     }
 }

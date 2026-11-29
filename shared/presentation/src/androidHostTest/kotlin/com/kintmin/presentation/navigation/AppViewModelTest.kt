@@ -34,6 +34,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -113,7 +114,7 @@ class AppViewModelTest {
 
         coVerify { importSharedAudioMediaUseCase("a") }
         coVerify { importSharedAudioMediaUseCase("b") }
-        assertEquals(NavigationEvent.NavigateToMainPlaylistsTab, viewModel.eventFlow.first { it !is NavigationEvent.LeaveSecretScreens })
+        assertEquals(NavigationEvent.NavigateToMainPlaylistsTab, viewModel.eventFlow.first())
     }
 
     @Test
@@ -133,20 +134,33 @@ class AppViewModelTest {
     }
 
     @Test
-    fun `비밀모드가 끝나면 비밀 화면을 닫게 한다`() = runTest {
+    fun `비밀모드가 끝나면 비밀 화면을 닫게 한다`() {
         isSecretModeEnabled.value = true
         val viewModel = createViewModel()
+        assertFalse(viewModel.mustLeaveSecretScreens.value)
 
         isSecretModeEnabled.value = false
 
-        assertEquals(NavigationEvent.LeaveSecretScreens, viewModel.eventFlow.first())
+        assertTrue(viewModel.mustLeaveSecretScreens.value)
     }
 
     @Test
-    fun `앱이 뜰 때 비밀모드가 꺼져 있으면 복원된 비밀 화면을 닫게 한다`() = runTest {
+    fun `앱이 뜰 때 비밀모드가 꺼져 있으면 복원된 비밀 화면을 닫게 한다`() {
         val viewModel = createViewModel()
 
-        assertEquals(NavigationEvent.LeaveSecretScreens, viewModel.eventFlow.first())
+        assertTrue(viewModel.mustLeaveSecretScreens.value)
+    }
+
+    @Test
+    fun `비밀 화면을 다 걷기 전까지는 닫으라는 상태가 남는다`() {
+        val viewModel = createViewModel()
+
+        isSecretModeEnabled.value = true
+        isSecretModeEnabled.value = false
+        assertTrue(viewModel.mustLeaveSecretScreens.value)
+
+        viewModel.sendIntent(AppIntent.OnSecretScreensLeft)
+        assertFalse(viewModel.mustLeaveSecretScreens.value)
     }
 
     @Test

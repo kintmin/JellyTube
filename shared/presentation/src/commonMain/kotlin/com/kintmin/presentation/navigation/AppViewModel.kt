@@ -22,6 +22,9 @@ import com.kintmin.presentation.deeplink.DeepLinkParser
 import com.kintmin.presentation.platform.continueInBackgroundWhile
 import com.kintmin.presentation.port.PlaybackController
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
@@ -52,6 +55,13 @@ class AppViewModel(
     private val eventChannel = Channel<NavigationEvent>(capacity = 8)
     val eventFlow = eventChannel.receiveAsFlow()
 
+    /**
+     * 비밀모드가 끝나 메인까지 걷어야 하는지. 한 번 보내는 명령이 아니라 상태로 둔다 — 앱이 가려지는
+     * 순간과 겹쳐도 사라지지 않고, 다시 보일 때 한 번 더 걷을 수 있다.
+     */
+    private val _mustLeaveSecretScreens = MutableStateFlow(false)
+    val mustLeaveSecretScreens: StateFlow<Boolean> = _mustLeaveSecretScreens.asStateFlow()
+
     init {
         viewModelScope.launch {
             ensureSystemPlaylistsUseCase()
@@ -67,7 +77,7 @@ class AppViewModel(
     private fun leaveSecretScreensWhenSecretModeEnds() {
         // 첫 값도 받는다. 프로세스가 죽은 뒤 복원된 화면 스택에 비밀 화면이 남아 있을 수 있다.
         fetchSecretModeEnabledFlowUseCase().filter { !it }.onEach {
-            eventChannel.send(NavigationEvent.LeaveSecretScreens)
+            _mustLeaveSecretScreens.value = true
         }.launchIn(viewModelScope)
     }
 
@@ -88,6 +98,7 @@ class AppViewModel(
             is AppIntent.HandleDeepLink -> handleDeepLink(intent.url)
             is AppIntent.ImportSharedAudio -> importSharedAudio(intent.fileIdentifiers)
             AppIntent.OnAppBackground -> backupIfDue()
+            AppIntent.OnSecretScreensLeft -> _mustLeaveSecretScreens.value = false
         }
     }
 

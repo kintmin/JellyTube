@@ -62,6 +62,8 @@ private fun restoreStepMeasurementIfEnabled() {
 fun mainViewController(): UIViewController = ComposeUIViewController {
     JellyTubeApp(
         navigationEventFlow = appViewModel.eventFlow,
+        mustLeaveSecretScreens = appViewModel.mustLeaveSecretScreens,
+        onSecretScreensLeft = { appViewModel.sendIntent(AppIntent.OnSecretScreensLeft) },
         // iOS 에는 대응하는 빌드 변형이 없다.
         isDebugTabVisible = false,
         onDeepLink = { url -> appViewModel.sendIntent(AppIntent.HandleDeepLink(url)) },

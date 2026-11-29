@@ -17,11 +17,14 @@ import com.kintmin.presentation.port.FileShareServerController
 import com.kintmin.presentation.secret_mode.SecretModeRunner
 import com.kintmin.presentation.theme.JellyTubeTheme
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import org.koin.compose.koinInject
 
 @Composable
 fun JellyTubeApp(
     navigationEventFlow: Flow<NavigationEvent>,
+    mustLeaveSecretScreens: StateFlow<Boolean>,
+    onSecretScreensLeft: () -> Unit,
     isDebugTabVisible: Boolean,
     onDeepLink: (url: String) -> Unit,
     onAppBackground: () -> Unit,
@@ -44,6 +47,8 @@ fun JellyTubeApp(
                 MainNavHost(
                     navController = navController,
                     navigationEventFlow = navigationEventFlow,
+                    mustLeaveSecretScreens = mustLeaveSecretScreens,
+                    onSecretScreensLeft = onSecretScreensLeft,
                     isDebugTabVisible = isDebugTabVisible,
                     onDeepLink = onDeepLink,
                 )
