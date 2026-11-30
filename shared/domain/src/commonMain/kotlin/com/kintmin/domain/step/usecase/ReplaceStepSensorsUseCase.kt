@@ -3,6 +3,7 @@ package com.kintmin.domain.step.usecase
 import com.kintmin.domain.step.model.StepData
 import com.kintmin.domain.step.repository.StepRepository
 import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
 import com.kintmin.log.model.ErrorLog
 
 class ReplaceStepSensorsUseCase constructor(
@@ -15,6 +16,6 @@ class ReplaceStepSensorsUseCase constructor(
             startMillis = startMillis,
             endMillis = endMillis,
             stepDataList = stepDataList,
-        ).onFailure { appLog.sendErrorLog(ErrorLog("ReplaceStepSensorsUseCase", "걸음 구간 바꾸기 실패: $startMillis~$endMillis", it)) }
+        ).onFailure { appLog.sendErrorLog(ErrorLog(LogTag.STEP_COUNT, "걸음 구간 바꾸기 실패: $startMillis~$endMillis", it)) }
     }
 }

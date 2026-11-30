@@ -19,7 +19,7 @@ import org.koin.mp.KoinPlatform
  * Swift 가 `os_log` 로만 남기면 `Documents/app_logs` 에 가지 않는다. 로그 화면과 로그 공유가
  * 그 파일만 읽고, 기기에서 뽑아 볼 수 있는 것도 그 파일뿐이다.
  *
- * **태그를 받는 입구를 두지 않는다.** 태그는 Android 쪽 짝과 묶이는 결합 키라서 Swift 가
+ * **태그를 받는 입구를 두지 않는다.** 태그는 `LogTag` 한 곳으로 모이는 키라서 Swift 가
  * 문자열로 고를 수 있으면 조용히 어긋난다.
  */
 fun swiftSecret(value: String, isSecret: Boolean): String = secret(value, isSecret)

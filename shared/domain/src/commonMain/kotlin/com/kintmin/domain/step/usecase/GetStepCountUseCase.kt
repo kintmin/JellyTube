@@ -3,6 +3,7 @@ package com.kintmin.domain.step.usecase
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.step.repository.StepRepository
 import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
 import com.kintmin.log.model.ErrorLog
 import kotlinx.coroutines.flow.firstOrNull
 
@@ -18,7 +19,7 @@ class GetStepCountUseCase constructor(
             stepRepository.getLastStepSensorForToday(date).firstOrNull()
         }.getOrNull()
         val steps = stepRepository.getStepDataListByDate(date)
-            .onFailure { appLog.sendErrorLog(ErrorLog("GetStepCountUseCase", "걸음 기록 읽기 실패: $date", it)) }
+            .onFailure { appLog.sendErrorLog(ErrorLog(LogTag.STEP_COUNT, "걸음 기록 읽기 실패: $date", it)) }
             .getOrDefault(emptyList()).map {
             it.stepSensor
         }.toMutableList()

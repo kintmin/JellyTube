@@ -25,6 +25,7 @@ import com.kintmin.domain.secret_mode.repository.SecretModeRepository
 import com.kintmin.domain.youtube.model.YoutubePlaylist
 import com.kintmin.domain.youtube.model.YoutubePlaylistEntry
 import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
 import com.kintmin.log.model.ErrorLog
 import kotlinx.coroutines.NonCancellable
@@ -178,10 +179,10 @@ class DownloadYoutubePlaylistUseCase(
             .map { it.audioMedia.id }
 
     private fun log(message: String) {
-        appLog.sendDebugLog(DebugLog("DownloadYoutubePlaylistUseCase", message))
+        appLog.sendDebugLog(DebugLog(LogTag.DOWNLOAD, message))
     }
 
     private fun logError(message: String, error: Throwable) {
-        appLog.sendErrorLog(ErrorLog("DownloadYoutubePlaylistUseCase", message, error))
+        appLog.sendErrorLog(ErrorLog(LogTag.DOWNLOAD, message, error))
     }
 }

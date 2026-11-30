@@ -172,7 +172,7 @@ class StepForegroundService : Service(), KoinComponent {
         foregroundServiceScope.launch {
             // 설정을 읽을 수 없으면 켜지 않는다. 끈 사용자에게 임의로 켜 주는 쪽이 더 나쁘다.
             val isStepEnabled = suspendRunCatching { fetchIsStepEnabledFlowUseCase().first() }
-                .onFailure { appLog.sendErrorLog(ErrorLog("StepForegroundService", "걸음 설정 읽기 실패", it)) }
+                .onFailure { appLog.sendErrorLog(ErrorLog(LogTag.STEP_COUNT, "걸음 설정 읽기 실패", it)) }
                 .getOrDefault(false)
             if (!isStepEnabled) {
                 stopSelf()

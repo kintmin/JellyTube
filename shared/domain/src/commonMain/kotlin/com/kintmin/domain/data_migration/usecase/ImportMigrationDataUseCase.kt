@@ -35,6 +35,7 @@ import com.kintmin.domain.device.repository.DeviceStatusRepository
 import com.kintmin.domain.playlist.repository.PlaylistRepository
 import com.kintmin.domain.youtube.YoutubeUrl
 import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
 import com.kintmin.log.model.ErrorLog
 import kotlinx.coroutines.NonCancellable
@@ -265,10 +266,10 @@ class ImportMigrationDataUseCase constructor(
     )
 
     private fun log(message: String) {
-        appLog.sendDebugLog(DebugLog("ImportMigrationDataUseCase", message))
+        appLog.sendDebugLog(DebugLog(LogTag.DEVICE_TRANSFER, message))
     }
 
     private fun logError(message: String, error: Throwable) {
-        appLog.sendErrorLog(ErrorLog("ImportMigrationDataUseCase", message, error))
+        appLog.sendErrorLog(ErrorLog(LogTag.DEVICE_TRANSFER, message, error))
     }
 }
