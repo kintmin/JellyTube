@@ -20,7 +20,7 @@ data class SettingDataMigrationSendUiState(
     }
 
     val summary: String get() = when (kind) {
-        MigrationShareKind.SYNC -> "이 기기의 곡·플레이리스트·즐겨찾기·설정·걸음 기록을 모두 보냅니다."
+        MigrationShareKind.SYNC -> "이 기기의 곡, 플레이리스트, 즐겨찾기, 설정, 걸음 기록을 모두 보냅니다."
         MigrationShareKind.PLAYLIST -> "고른 플레이리스트 ${sendingCount}개와 그 안의 곡을 보냅니다."
         MigrationShareKind.AUDIO_MEDIA -> "고른 ${sendingCount}곡을 보냅니다."
     }
