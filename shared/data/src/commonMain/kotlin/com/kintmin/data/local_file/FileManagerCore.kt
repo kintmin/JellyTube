@@ -31,30 +31,32 @@ internal class FileManagerCore(
     private val directories: AppDirectories,
     private val fileSystem: FileSystem = FileSystem.SYSTEM,
 ) {
-    // 경로를 묻는 길이 곡 수만큼 돌아, 디렉터리 확인을 매번 하면 그 수만큼 syscall 이 난다.
-    // 앱이 사는 동안 지워질 수 없는 자리라 처음 쓸 때 한 번 만들고 들고 있는다.
+    // 경로를 조립해 받은 쪽이 거기에 쓰기도 하므로, 자리를 처음 쓸 때 디렉터리를 보장해 둔다.
     private val audio by lazy { directories.audio().ensured() }
     private val image by lazy { directories.image().ensured() }
     private val lyric by lazy { directories.lyric().ensured() }
     private val log by lazy { directories.log().ensured() }
 
-    fun audioDir(): Path = audio
+    // 디렉터리를 돌려주는 길은 쓰거나 훑기 직전에만 불린다. 음원·이미지 자리는 외부 저장소라
+    // 앱이 사는 동안에도 사라질 수 있어, 여기서 다시 확인해 스스로 되살아나게 한다.
+    fun audioDir(): Path = audio.ensured()
 
-    fun imageDir(): Path = image
+    fun imageDir(): Path = image.ensured()
 
-    private fun lyricDir(): Path = lyric
+    private fun lyricDir(): Path = lyric.ensured()
 
-    private fun logDir(): Path = log
+    private fun logDir(): Path = log.ensured()
 
     fun getFileNameWithExt(fileFullPath: String): Result<String> = runCatching { fileFullPath.toPath().name }
 
     fun getAudioDownloadBasePath(fileName: String): Result<String> = runCatching { (audioDir() / fileName).toString() }
 
-    fun getAudioFileFullPath(fileNameWithExt: String): Result<String> = runCatching { (audioDir() / fileNameWithExt).toString() }
+    // 경로를 묻는 길은 곡 수만큼 돈다. 디렉터리 확인을 끼우면 그 수만큼 곱해지므로 조립만 한다.
+    fun getAudioFileFullPath(fileNameWithExt: String): Result<String> = runCatching { (audio / fileNameWithExt).toString() }
 
-    fun getImageFileFullPath(fileNameWithExt: String): Result<String> = runCatching { (imageDir() / fileNameWithExt).toString() }
+    fun getImageFileFullPath(fileNameWithExt: String): Result<String> = runCatching { (image / fileNameWithExt).toString() }
 
-    fun getLyricFileFullPath(fileNameWithExt: String): Result<String> = runCatching { (lyricDir() / fileNameWithExt).toString() }
+    fun getLyricFileFullPath(fileNameWithExt: String): Result<String> = runCatching { (lyric / fileNameWithExt).toString() }
 
     fun getMigrationStagingDirPath(): Result<String> = runCatching { directories.migrationStaging().ensured().toString() }
 

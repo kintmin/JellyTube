@@ -90,6 +90,16 @@ class FileManagerCoreTest {
         assertTrue(core.copyImageFile("없음.webp", "사본").isFailure)
     }
 
+    // 음원·이미지 자리는 외부 저장소라 앱이 사는 동안에도 사라질 수 있다.
+    @Test
+    fun `디렉터리가 사라져도 훑기는 스스로 되살린다`() = runTest {
+        core.getAudioFileFullPath("a.m4a").getOrThrow()
+        java.io.File(core.audioDir().toString()).deleteRecursively()
+        java.io.File(core.imageDir().toString()).deleteRecursively()
+
+        assertEquals(emptyList<String>(), core.listAudioAndImageFileFullPaths().getOrThrow())
+    }
+
     // 경로 조회는 곡 수만큼 도므로, 한 번이라도 파일시스템을 건드리면 그 수만큼 곱해진다.
     @Test
     fun `경로를 되물어도 파일시스템을 다시 건드리지 않는다`() {
