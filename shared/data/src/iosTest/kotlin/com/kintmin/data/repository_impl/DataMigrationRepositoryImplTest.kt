@@ -15,6 +15,7 @@ import com.kintmin.domain.data_migration.model.MigrationFileKind
 import com.kintmin.domain.data_migration.model.MigrationFileUnavailableException
 import com.kintmin.domain.data_migration.model.MigrationRef
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
+import com.kintmin.domain.data_migration.model.MigrationStagingArea
 import com.kintmin.domain.data_migration.model.MigrationTrackAddition
 import com.kintmin.fileshare.MigrationManifestDto
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +43,7 @@ class DataMigrationRepositoryImplTest {
     private val fileSystem = FileSystem.SYSTEM
     private val root: Path = (NSTemporaryDirectory() + NSUUID().UUIDString).toPath()
     private val endpoint = MigrationEndpoint("host", 1)
+    private val area = MigrationStagingArea.TRANSFER
     private val remoteFiles = mutableMapOf("a.m4a" to byteArrayOf(1, 2, 3, 4))
     private var downloadCount = 0
 
@@ -77,33 +79,33 @@ class DataMigrationRepositoryImplTest {
 
     @Test
     fun `받아 둔 파일은 다시 받지 않는다`() = runTest {
-        repository.stageFile(endpoint, "t", audioEntry) {}.getOrThrow()
-        repository.stageFile(endpoint, "t", audioEntry) {}.getOrThrow()
+        repository.stageFile(area, endpoint, "t", audioEntry) {}.getOrThrow()
+        repository.stageFile(area, endpoint, "t", audioEntry) {}.getOrThrow()
 
         assertEquals(1, downloadCount)
-        assertTrue(fileSystem.exists(root / "staging" / "AUDIO" / "a.m4a"))
+        assertTrue(fileSystem.exists(root / "staging" / area.name / "AUDIO" / "a.m4a"))
     }
 
     @Test
     fun `받은 크기가 다르면 실패하고 받아 둔 파일로 남지 않는다`() = runTest {
-        val result = repository.stageFile(endpoint, "t", audioEntry.copy(size = 10)) {}
+        val result = repository.stageFile(area, endpoint, "t", audioEntry.copy(size = 10)) {}
 
         // 그 파일 하나의 문제다. 이전 전체를 멈추지 않도록 따로 구분한다.
         assertTrue(result.exceptionOrNull() is MigrationFileUnavailableException)
-        assertFalse(fileSystem.exists(root / "staging" / "AUDIO" / "a.m4a"))
+        assertFalse(fileSystem.exists(root / "staging" / area.name / "AUDIO" / "a.m4a"))
     }
 
     @Test
     fun `반영하면 받아 둔 파일이 제자리로 가고 임시 공간을 비울 수 있다`() = runTest {
         facade.ensureSystemPlaylists()
-        repository.stageFile(endpoint, "t", audioEntry) {}.getOrThrow()
+        repository.stageFile(area, endpoint, "t", audioEntry) {}.getOrThrow()
         val plan = MigrationPlanner.plan(sourceWithOneAudio(), facade.fetchMigrationSnapshot())
 
-        repository.applyPlan(plan).getOrThrow()
-        repository.clearStaging().getOrThrow()
+        repository.applyPlan(area, plan).getOrThrow()
+        repository.clearStaging(area).getOrThrow()
 
         assertTrue(byteArrayOf(1, 2, 3, 4).contentEquals(fileSystem.read(root / "audios" / "a.m4a") { readByteArray() }))
-        assertFalse(fileSystem.exists(root / "staging"))
+        assertFalse(fileSystem.exists(root / "staging" / area.name))
         assertEquals(1, db.audioMediaDao().getAll().size)
     }
 
@@ -114,26 +116,26 @@ class DataMigrationRepositoryImplTest {
         fileSystem.write(downloaded) { write(byteArrayOf(1, 2, 3, 4)) }
         val lyric = MigrationFile(MigrationFileKind.LYRIC, "a.lrc")
 
-        repository.stageLocalFile(downloaded.toString(), audioEntry.file).getOrThrow()
-        repository.stageText(lyric, "[00:01.00]가사").getOrThrow()
-        fileSystem.write(root / "staging" / "AUDIO" / "b.m4a.part") { write(byteArrayOf(9)) }
+        repository.stageLocalFile(area, downloaded.toString(), audioEntry.file).getOrThrow()
+        repository.stageText(area, lyric, "[00:01.00]가사").getOrThrow()
+        fileSystem.write(root / "staging" / area.name / "AUDIO" / "b.m4a.part") { write(byteArrayOf(9)) }
 
         assertFalse(fileSystem.exists(downloaded))
-        assertEquals(setOf(audioEntry.file, lyric), repository.fetchStagedFiles().getOrThrow())
+        assertEquals(setOf(audioEntry.file, lyric), repository.fetchStagedFiles(area).getOrThrow())
         val source = sourceWithOneAudio().let { s -> s.copy(audioMedias = s.audioMedias.map { it.copy(lyricFileName = "a.lrc") }) }
-        repository.applyPlan(MigrationPlanner.plan(source, facade.fetchMigrationSnapshot())).getOrThrow()
+        repository.applyPlan(area, MigrationPlanner.plan(source, facade.fetchMigrationSnapshot())).getOrThrow()
         assertEquals("[00:01.00]가사", fileSystem.read(root / "lyrics" / "a.lrc") { readUtf8() })
     }
 
     @Test
     fun `DB 반영이 실패하면 옮긴 파일을 지우고 아무 행도 남기지 않는다`() = runTest {
         facade.ensureSystemPlaylists()
-        repository.stageFile(endpoint, "t", audioEntry) {}.getOrThrow()
+        repository.stageFile(area, endpoint, "t", audioEntry) {}.getOrThrow()
         val plan = MigrationPlanner.plan(sourceWithOneAudio(), facade.fetchMigrationSnapshot()).let {
             it.copy(trackAdditions = it.trackAdditions + MigrationTrackAddition(MigrationRef.Existing(9999), listOf(MigrationRef.Incoming(101))))
         }
 
-        val result = repository.applyPlan(plan)
+        val result = repository.applyPlan(area, plan)
 
         assertTrue(result.isFailure)
         assertFalse(fileSystem.exists(root / "audios" / "a.m4a"))

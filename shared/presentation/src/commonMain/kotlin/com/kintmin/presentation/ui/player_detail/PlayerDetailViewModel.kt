@@ -25,6 +25,7 @@ import com.kintmin.domain.lyrics.usecase.activeLyricIndex
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.GetPlaylistUseCase
 import com.kintmin.presentation.port.PlaybackController
+import com.kintmin.presentation.repeat_range.RepeatRangeRunner
 import com.kintmin.presentation.sleep_timer.SleepTimerRunner
 import com.kintmin.presentation.util.NextLyricLineTimer
 import kotlin.time.Duration.Companion.milliseconds
@@ -49,6 +50,7 @@ import kotlinx.coroutines.launch
 class PlayerDetailViewModel constructor(
     private val mediaControllerManager: PlaybackController,
     private val sleepTimerRunner: SleepTimerRunner,
+    private val repeatRangeRunner: RepeatRangeRunner,
     fetchIsPlaybackRepeatingFlowUseCase: FetchIsPlaybackRepeatingFlowUseCase,
     fetchIsPlaybackShufflingFlowUseCase: FetchIsPlaybackShufflingFlowUseCase,
     fetchPlaybackSpeedFlowUseCase: FetchPlaybackSpeedFlowUseCase,
@@ -185,6 +187,7 @@ class PlayerDetailViewModel constructor(
 
             PlayerDetailIntent.OnClickRepeatRangeButton -> {
                 mediaControllerManager.updateRepeatRange()
+                repeatRangeRunner.watch()
                 refreshRepeatRangeState()
             }
 
@@ -393,7 +396,6 @@ class PlayerDetailViewModel constructor(
     private fun refreshMediaData() {
         if (isHandlingSlider) return
 
-        mediaControllerManager.repeatRangeIfNeeded()
         val currentDuration = mediaControllerManager.currentPosition?.toDuration(DurationUnit.MILLISECONDS) ?: return
         val currentPlayingItem = mediaControllerManager.playingMediaItem
         val currentPlaylistId = mediaControllerManager.currentPlaylistId

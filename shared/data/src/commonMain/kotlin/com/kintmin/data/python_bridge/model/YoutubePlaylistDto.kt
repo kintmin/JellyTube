@@ -1,7 +1,9 @@
 package com.kintmin.data.python_bridge.model
 
+import com.kintmin.domain.audio_media.model.DownloadFailureCause
 import com.kintmin.domain.youtube.model.YoutubePlaylist
 import com.kintmin.domain.youtube.model.YoutubePlaylistEntry
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -18,6 +20,8 @@ internal data class YoutubePlaylistEntryDto(
     // yt-dlp 는 길이를 소수로 줄 때가 있다.
     val duration: Double? = null,
     val available: Boolean = true,
+    @SerialName("unavailable_reason")
+    val unavailableReason: String? = null,
 )
 
 private val playlistJson = Json { ignoreUnknownKeys = true }
@@ -31,8 +35,15 @@ internal fun parseYoutubePlaylist(json: String): YoutubePlaylist {
                 videoId = it.id,
                 title = it.title,
                 durationSeconds = it.duration?.toLong(),
-                isAvailable = it.available,
+                unavailableCause = if (it.available) null else it.unavailableCause(),
             )
         },
     )
+}
+
+private fun YoutubePlaylistEntryDto.unavailableCause(): DownloadFailureCause = when (unavailableReason) {
+    "private" -> DownloadFailureCause.PRIVATE
+    "deleted" -> DownloadFailureCause.REMOVED
+    "members" -> DownloadFailureCause.MEMBERS_ONLY
+    else -> DownloadFailureCause.UNKNOWN
 }

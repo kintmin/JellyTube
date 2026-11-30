@@ -2,6 +2,7 @@ package com.kintmin.presentation.di
 
 import com.kintmin.presentation.navigation.AppViewModel
 import com.kintmin.presentation.port.PlaybackLog
+import com.kintmin.presentation.repeat_range.RepeatRangeRunner
 import com.kintmin.presentation.secret_mode.ExternalSearchConsent
 import com.kintmin.presentation.secret_mode.SecretModeRunner
 import com.kintmin.presentation.ui.secret_playlist.SecretPlaylistViewModel
@@ -42,6 +43,7 @@ import org.koin.dsl.module
 
 val presentationModule: Module = module {
     single { SleepTimerRunner(get(), get(), get()) }
+    single { RepeatRangeRunner(get()) }
     single { SecretModeRunner(get(), get(), get(), get(), get(), get()) }
     // 지연 생성하면 첫 재생 로그가 자기 자신을 만들면서 찍혀, 비밀 곡 목록이 아직 비어 있다.
     single(createdAtStart = true) { PlaybackLog(get(), get()) }

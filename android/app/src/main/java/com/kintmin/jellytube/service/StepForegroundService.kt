@@ -20,6 +20,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.kintmin.domain.app_setting.usecase.FetchIsStepEnabledFlowUseCase
+import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.extension.toBasicIsoString
 import com.kintmin.domain.step.DailyResetMark
 import com.kintmin.domain.step.StepSlot
@@ -169,7 +170,10 @@ class StepForegroundService : Service(), KoinComponent {
         if (!startForegroundWithNotification()) return
 
         foregroundServiceScope.launch {
-            val isStepEnabled = fetchIsStepEnabledFlowUseCase().first()
+            // 설정을 읽을 수 없으면 켜지 않는다. 끈 사용자에게 임의로 켜 주는 쪽이 더 나쁘다.
+            val isStepEnabled = suspendRunCatching { fetchIsStepEnabledFlowUseCase().first() }
+                .onFailure { appLog.sendErrorLog(ErrorLog("StepForegroundService", "걸음 설정 읽기 실패", it)) }
+                .getOrDefault(false)
             if (!isStepEnabled) {
                 stopSelf()
                 return@launch

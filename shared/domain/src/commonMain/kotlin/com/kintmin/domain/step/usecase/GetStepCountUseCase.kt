@@ -1,5 +1,6 @@
 package com.kintmin.domain.step.usecase
 
+import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.step.repository.StepRepository
 import com.kintmin.log.AppLog
 import com.kintmin.log.model.ErrorLog
@@ -12,7 +13,10 @@ class GetStepCountUseCase constructor(
 ) {
 
     suspend operator fun invoke(date: String): Int {
-        val lastStepSensor = stepRepository.getLastStepSensorForToday(date).firstOrNull()
+        // 설정 저장소를 읽을 수 없으면 기준값 없이 DB 기록만으로 센다. 아래 DB 읽기와 같은 태도다.
+        val lastStepSensor = suspendRunCatching {
+            stepRepository.getLastStepSensorForToday(date).firstOrNull()
+        }.getOrNull()
         val steps = stepRepository.getStepDataListByDate(date)
             .onFailure { appLog.sendErrorLog(ErrorLog("GetStepCountUseCase", "걸음 기록 읽기 실패: $date", it)) }
             .getOrDefault(emptyList()).map {

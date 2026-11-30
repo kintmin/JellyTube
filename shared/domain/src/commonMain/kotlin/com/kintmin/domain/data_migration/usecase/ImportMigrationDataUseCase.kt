@@ -2,6 +2,7 @@ package com.kintmin.domain.data_migration.usecase
 
 import com.kintmin.domain.app_setting.repository.AppSettingRepository
 import com.kintmin.domain.audio_media.model.DownloadedAudioFile
+import com.kintmin.domain.audio_media.model.downloadFailureCause
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.data_migration.MigrationFiles
@@ -27,8 +28,10 @@ import com.kintmin.domain.data_migration.model.MigrationProgress
 import com.kintmin.domain.data_migration.model.MigrationScope
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
 import com.kintmin.domain.data_migration.model.MigrationStage
+import com.kintmin.domain.data_migration.model.MigrationStagingArea
 import com.kintmin.domain.data_migration.model.MigrationSummary
 import com.kintmin.domain.data_migration.repository.DataMigrationRepository
+import com.kintmin.domain.device.repository.DeviceStatusRepository
 import com.kintmin.domain.playlist.repository.PlaylistRepository
 import com.kintmin.domain.youtube.YoutubeUrl
 import com.kintmin.log.AppLog
@@ -47,6 +50,7 @@ class ImportMigrationDataUseCase constructor(
     private val playlistRepository: PlaylistRepository,
     private val appSettingRepository: AppSettingRepository,
     private val audioMediaRepository: AudioMediaRepository,
+    private val deviceStatusRepository: DeviceStatusRepository,
     private val appLog: AppLog,
 ) {
     suspend operator fun invoke(
@@ -64,8 +68,19 @@ class ImportMigrationDataUseCase constructor(
         val target = dataMigrationRepository.fetchSnapshot().getOrThrow()
         val secretIds = export.snapshot.secretAudioMediaIds()
 
+        val sizeByFile = availableEntries.associate { it.file to it.size }
+        // 확인 화면은 아무것도 합치지 않은 상태로 열린다. 기본값은 전부 합치는 쪽이라 새로 생길
+        // 플레이리스트의 커버 이미지를 빠뜨린다.
+        val previewChoice = MigrationChoice(mergingPlaylistSourceIds = emptySet())
+        fun receiveBytes(snapshot: MigrationSnapshot) =
+            MigrationPlanner.plan(snapshot, target, previewChoice).requiredFiles.sumOf { sizeByFile[it] ?: 0L }
+        val preview = MigrationPlanner.preview(available, target).copy(
+            receiveBytesWithSecret = receiveBytes(available),
+            receiveBytesWithoutSecret = receiveBytes(MigrationScopes.narrow(available, MigrationScope.Everything(includesSecret = false))),
+            availableStorageBytes = deviceStatusRepository.getSystemMemory().getOrNull()?.availableStorage,
+        )
         // 목록은 이미 손에 있고 파일은 아직 받지 않았다. 묻기에 돈이 들지 않는 유일한 자리다.
-        val choice = confirm(MigrationPlanner.preview(available, target)) ?: run {
+        val choice = confirm(preview) ?: run {
             dataMigrationRepository.notifyDeclined(endpoint, token).onFailure { logError("받지 않기 알림 실패", it) }
             throw MigrationDeclinedException()
         }
@@ -89,13 +104,12 @@ class ImportMigrationDataUseCase constructor(
         val unplayable = MigrationPlanner.plan(accepted, target, choice).newAudioMedias
             .filterNot { dataMigrationRepository.isPlayableAudioFile(it.audioFileName) }
         val (redownloadable, unsupported) = unplayable.partition { YoutubeUrl.videoIdOf(it.source) != null }
-        val sizeByFile = availableEntries.associate { it.file to it.size }
         unsupported.forEach {
             val size = sizeByFile[MigrationFile(MigrationFileKind.AUDIO, it.audioFileName)]
             log("재생할 수 없는 형식이라 들여오지 않음: ${it.logText(secretIds, size)}")
         }
         val failures = (
-            missingOnSender.map { MigrationFailure(it.name, MigrationFailureReason.TRANSFER_FAILED) } +
+            missingOnSender.map { MigrationFailure(it.name, MigrationFailureReason.MISSING_ON_SENDER) } +
                 unsupported.map { MigrationFailure(it.name, MigrationFailureReason.UNSUPPORTED_FORMAT) }
             ).toMutableList()
         val redownloaded = redownload(redownloadable, secretIds, failures, onProgress)
@@ -145,11 +159,11 @@ class ImportMigrationDataUseCase constructor(
         onProgress(MigrationProgress(MigrationStage.APPLY))
         // 커밋 직후 취소돼도 돌아오는 자리에서 CancellationException 이 난다. 반영 자체가 실패했을 때만 지운다.
         val applied = withContext(NonCancellable) {
-            dataMigrationRepository.applyPlan(applyPlan).onFailure { deleteRedownloaded(redownloaded) }
+            dataMigrationRepository.applyPlan(MigrationStagingArea.TRANSFER, applyPlan).onFailure { deleteRedownloaded(redownloaded) }
         }.getOrThrow()
 
         // 반영이 끝났다. 다시 받은 파일은 이미 행이 가리키므로 여기부터는 실패해도 기록만 한다.
-        dataMigrationRepository.clearStaging().onFailure { logError("임시 공간 정리 실패", it) }
+        dataMigrationRepository.clearStaging(MigrationStagingArea.TRANSFER).onFailure { logError("임시 공간 정리 실패", it) }
         export.downloadSettings?.let { settings ->
             suspendRunCatching { appSettingRepository.applyMigratedDownloadSettings(settings, applyPlan, applied, target) }
                 .onFailure { logError("다운로드 설정 반영 실패", it) }
@@ -195,7 +209,7 @@ class ImportMigrationDataUseCase constructor(
                     .onSuccess { result[audio.id] = it }
                     .onFailure {
                         logError("다시 받기 실패: ${audio.logText(secretIds)}", it)
-                        failures += MigrationFailure(audio.name, MigrationFailureReason.REDOWNLOAD_FAILED)
+                        failures += MigrationFailure(audio.name, MigrationFailureReason.REDOWNLOAD_FAILED, it.downloadFailureCause)
                     }
             }
         } catch (e: Throwable) {
@@ -232,7 +246,7 @@ class ImportMigrationDataUseCase constructor(
         report(0, 0, force = true)
         entries.forEachIndexed { index, entry ->
             val before = receivedBytes
-            dataMigrationRepository.stageFile(endpoint, token, entry) { received -> report(index, before + received) }
+            dataMigrationRepository.stageFile(MigrationStagingArea.TRANSFER, endpoint, token, entry) { received -> report(index, before + received) }
                 .onFailure { error ->
                     if (error !is MigrationFileUnavailableException) throw error
                     val owner = plan.newAudioMedias.firstOrNull { MigrationFile(MigrationFileKind.AUDIO, it.audioFileName) == entry.file }

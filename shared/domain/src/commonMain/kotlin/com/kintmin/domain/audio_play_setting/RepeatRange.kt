@@ -3,36 +3,45 @@ package com.kintmin.domain.audio_play_setting
 import com.kintmin.domain.audio_play_setting.model.RepeatRangeState
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 /**
  * A-B 구간반복 상태.
  *
  * 플레이어가 주는 기능이 아니라 앱이 직접 쓴 로직이다.
  */
-class RepeatRange {
+class RepeatRange(private val timeSource: TimeSource = TimeSource.Monotonic) {
+
+    private class StartPoint(val duration: Duration, val pressedAt: TimeMark)
 
     private var heldMediaId: String? = null
 
-    private var start: Duration? = null
+    private var startPoint: StartPoint? = null
     private var end: Duration? = null
 
     fun stateFor(playingMediaId: String?): RepeatRangeState {
         clearIfMediaChanged(playingMediaId)
-        return RepeatRangeState(mediaId = heldMediaId, startDuration = start, endDuration = end)
+        return RepeatRangeState(
+            mediaId = heldMediaId,
+            startDuration = startPoint?.duration,
+            endDuration = end,
+        )
     }
 
     fun update(playingMediaId: String, currentDuration: Duration) {
         clearIfMediaChanged(playingMediaId)
 
+        val start = startPoint
         when {
             start == null -> {
                 heldMediaId = playingMediaId
-                start = currentDuration
+                startPoint = StartPoint(currentDuration, timeSource.markNow())
             }
 
             end == null -> {
-                val startDuration = start ?: return
-                if (currentDuration - startDuration < CANCEL_WINDOW) clear() else end = currentDuration
+                val isDoublePress = start.pressedAt.elapsedNow() < CANCEL_WINDOW
+                if (isDoublePress || currentDuration <= start.duration) clear() else end = currentDuration
             }
 
             else -> clear()
@@ -43,14 +52,14 @@ class RepeatRange {
     fun rewindTarget(playingMediaId: String, currentDuration: Duration): Duration? {
         clearIfMediaChanged(playingMediaId)
 
-        val startDuration = start ?: return null
+        val startDuration = startPoint?.duration ?: return null
         val endDuration = end ?: return null
         return startDuration.takeIf { currentDuration >= endDuration }
     }
 
     fun clear() {
         heldMediaId = null
-        start = null
+        startPoint = null
         end = null
     }
 
@@ -64,10 +73,7 @@ class RepeatRange {
     }
 
     companion object {
-        /**
-         * 시작점에서 이만큼 안에 다시 누르면 같은 자리로 본다. 재생 중에는 누를 때마다 위치가
-         * 조금씩 흘러서, 정확히 같은 값이 되는 때는 멈춰 있을 때뿐이다.
-         */
+        /** 시작점을 찍고 이만큼 안에 다시 누르면 잘못 누른 것으로 본다. 재생 위치가 아니라 누른 시간으로 잰다. */
         private val CANCEL_WINDOW = 500.milliseconds
     }
 }

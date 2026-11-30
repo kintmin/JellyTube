@@ -22,6 +22,7 @@ import com.kintmin.domain.data_migration.model.MigrationPlan
 import com.kintmin.domain.data_migration.model.MigrationScope
 import com.kintmin.domain.data_migration.model.MigrationSessionExpiredException
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
+import com.kintmin.domain.data_migration.model.MigrationStagingArea
 import com.kintmin.domain.data_migration.model.MigrationSummary
 import com.kintmin.domain.data_migration.model.MigrationVersionMismatchException
 import com.kintmin.domain.data_migration.repository.DataMigrationRepository
@@ -85,13 +86,14 @@ class DataMigrationRepositoryImpl constructor(
         }
 
     override suspend fun stageFile(
+        area: MigrationStagingArea,
         endpoint: MigrationEndpoint,
         token: String,
         entry: MigrationFileEntry,
         onReceived: (Long) -> Unit,
     ): Result<Unit> = withContext(Dispatchers.IO) {
         suspendRunCatching {
-            val staged = stagedPath(entry.file)
+            val staged = stagedPath(area, entry.file)
             if (fileSystem.metadataOrNull(staged)?.size == entry.size) return@suspendRunCatching
 
             // 받다 끊긴 파일이 받아 둔 파일로 보이지 않도록 다 받은 뒤에 이름을 바꾼다.
@@ -127,7 +129,7 @@ class DataMigrationRepositoryImpl constructor(
         }
     }
 
-    override suspend fun applyPlan(plan: MigrationPlan): Result<MigrationApplyResult> = withContext(Dispatchers.IO) {
+    override suspend fun applyPlan(area: MigrationStagingArea, plan: MigrationPlan): Result<MigrationApplyResult> = withContext(Dispatchers.IO) {
         suspendRunCatching {
             val moved = mutableListOf<Path>()
             try {
@@ -135,7 +137,7 @@ class DataMigrationRepositoryImpl constructor(
                     val destination = resolveFilePath(file).getOrThrow().toPath()
                     // 이름이 UUID 라 이미 있으면 같은 파일이다. 남의 파일이므로 되돌릴 때 지우지 않는다.
                     if (fileSystem.exists(destination)) return@forEach
-                    fileSystem.moveFile(stagedPath(file), destination)
+                    fileSystem.moveFile(stagedPath(area, file), destination)
                     moved += destination
                 }
                 MigrationApplyResult(audioMediaFacade.applyMigrationPlan(plan))
@@ -146,17 +148,17 @@ class DataMigrationRepositoryImpl constructor(
         }
     }
 
-    override suspend fun stageLocalFile(fileFullPath: String, file: MigrationFile): Result<Unit> = withContext(Dispatchers.IO) {
+    override suspend fun stageLocalFile(area: MigrationStagingArea, fileFullPath: String, file: MigrationFile): Result<Unit> = withContext(Dispatchers.IO) {
         suspendRunCatching {
-            val staged = stagedPath(file)
+            val staged = stagedPath(area, file)
             fileSystem.createDirectories(staged.parent!!)
             fileSystem.moveFile(fileFullPath.toPath(), staged)
         }
     }
 
-    override suspend fun stageText(file: MigrationFile, text: String): Result<Unit> = withContext(Dispatchers.IO) {
+    override suspend fun stageText(area: MigrationStagingArea, file: MigrationFile, text: String): Result<Unit> = withContext(Dispatchers.IO) {
         suspendRunCatching {
-            val staged = stagedPath(file)
+            val staged = stagedPath(area, file)
             val part = "$staged.part".toPath()
             fileSystem.createDirectories(staged.parent!!)
             fileSystem.write(part) { writeUtf8(text) }
@@ -164,9 +166,9 @@ class DataMigrationRepositoryImpl constructor(
         }
     }
 
-    override suspend fun fetchStagedFiles(): Result<Set<MigrationFile>> = withContext(Dispatchers.IO) {
+    override suspend fun fetchStagedFiles(area: MigrationStagingArea): Result<Set<MigrationFile>> = withContext(Dispatchers.IO) {
         suspendRunCatching {
-            val root = fileManager.getMigrationStagingDirPath().getOrThrow().toPath()
+            val root = stagingRoot(area)
             MigrationFileKind.entries.flatMap { kind ->
                 val dir = root / kind.name
                 if (!fileSystem.exists(dir)) return@flatMap emptyList()
@@ -177,9 +179,31 @@ class DataMigrationRepositoryImpl constructor(
         }
     }
 
-    override suspend fun clearStaging(): Result<Unit> = withContext(Dispatchers.IO) {
+    override suspend fun clearStaging(area: MigrationStagingArea): Result<Unit> = withContext(Dispatchers.IO) {
+        suspendRunCatching { fileSystem.deleteRecursively(stagingRoot(area), mustExist = false) }
+    }
+
+    override suspend fun clearStaleStaging(area: MigrationStagingArea, idleSinceMillis: Long): Result<Unit> = withContext(Dispatchers.IO) {
         suspendRunCatching {
-            fileSystem.deleteRecursively(fileManager.getMigrationStagingDirPath().getOrThrow().toPath(), mustExist = false)
+            val base = fileManager.getMigrationStagingDirPath().getOrThrow().toPath()
+            val areaNames = MigrationStagingArea.entries.map { it.name }
+            // 루트에는 영역 폴더만 둔다. 나누기 전 자리에 남은 것은 아무도 읽지 않으므로 나이를 보지 않는다.
+            fileSystem.listOrNull(base).orEmpty()
+                .filter { it.name !in areaNames }
+                .forEach { fileSystem.deleteRecursively(it, mustExist = false) }
+            if (isIdle(area, idleSinceMillis)) {
+                fileSystem.deleteRecursively(stagingRoot(area), mustExist = false)
+            }
+        }
+    }
+
+    /** 수정 시간을 읽을 수 없는 파일은 손댄 것으로 센다 — 모르는 것을 지우는 쪽으로 기울면 이어 받을 곡을 날린다. */
+    private fun isIdle(area: MigrationStagingArea, idleSinceMillis: Long): Boolean {
+        val root = stagingRoot(area)
+        return MigrationFileKind.entries.none { kind ->
+            fileSystem.listOrNull(root / kind.name).orEmpty().any {
+                (fileSystem.metadataOrNull(it)?.lastModifiedAtMillis ?: Long.MAX_VALUE) >= idleSinceMillis
+            }
         }
     }
 
@@ -208,8 +232,11 @@ class DataMigrationRepositoryImpl constructor(
         }
     }
 
-    private fun stagedPath(file: MigrationFile): Path =
-        fileManager.getMigrationStagingDirPath().getOrThrow().toPath() / file.kind.name / file.name
+    private fun stagingRoot(area: MigrationStagingArea): Path =
+        fileManager.getMigrationStagingDirPath().getOrThrow().toPath() / area.name
+
+    private fun stagedPath(area: MigrationStagingArea, file: MigrationFile): Path =
+        stagingRoot(area) / file.kind.name / file.name
 }
 
 internal fun Throwable.asPairFailure(): Throwable = when ((this as? ClientRequestException)?.response?.status) {

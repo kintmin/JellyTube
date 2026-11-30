@@ -1,6 +1,7 @@
 package com.kintmin.domain.data_migration
 
 import com.kintmin.domain.app_setting.repository.AppSettingRepository
+import com.kintmin.domain.audio_media.model.DownloadFailureCause
 import com.kintmin.domain.audio_media.model.DownloadedAudioFile
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.data_migration.model.MigrationApplyResult
@@ -8,6 +9,7 @@ import com.kintmin.domain.data_migration.model.MigrationAudioMedia
 import com.kintmin.domain.data_migration.model.MigrationChoice
 import com.kintmin.domain.data_migration.model.MigrationDeclinedException
 import com.kintmin.domain.data_migration.model.MigrationDownloadSettings
+import com.kintmin.domain.data_migration.model.MigrationEditProject
 import com.kintmin.domain.data_migration.model.MigrationEndpoint
 import com.kintmin.domain.data_migration.model.MigrationExport
 import com.kintmin.domain.data_migration.model.MigrationFailure
@@ -24,14 +26,18 @@ import com.kintmin.domain.data_migration.model.MigrationScope
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
 import com.kintmin.domain.data_migration.model.MigrationTrack
 import com.kintmin.domain.data_migration.model.MigrationStage
+import com.kintmin.domain.data_migration.model.MigrationStagingArea
 import com.kintmin.domain.data_migration.model.MigrationSummary
 import com.kintmin.domain.data_migration.repository.DataMigrationRepository
 import com.kintmin.domain.data_migration.usecase.ImportMigrationDataUseCase
+import com.kintmin.domain.device.model.DeviceMemory
+import com.kintmin.domain.device.repository.DeviceStatusRepository
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.repository.PlaylistRepository
 import com.kintmin.log.AppLog
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -62,6 +68,9 @@ class ImportMigrationDataUseCaseTest {
         coEvery { deleteFileAtFullPath(any()) } returns Result.success(Unit)
     }
     private val appLog = mockk<AppLog>(relaxed = true)
+    private val deviceStatusRepository = mockk<DeviceStatusRepository> {
+        every { getSystemMemory() } returns Result.success(DeviceMemory(0, false, availableStorage = 5_000))
+    }
     private val targetSystem = listOf(
         MigrationPlaylist(1, "전체", "", null, 0, PlaylistType.TOTAL, 0),
         MigrationPlaylist(2, "미분류", "", null, 0, PlaylistType.UNCATEGORIZED, 0),
@@ -84,14 +93,15 @@ class ImportMigrationDataUseCaseTest {
         playlists: List<MigrationPlaylist> = emptyList(),
         settings: MigrationDownloadSettings? = null,
         tracks: List<MigrationTrack> = emptyList(),
+        editProjects: List<MigrationEditProject> = emptyList(),
     ) = MigrationExport(
-        snapshot = MigrationSnapshot(audios, playlists, tracks, emptyList(), emptyList()),
+        snapshot = MigrationSnapshot(audios, playlists, tracks, editProjects, emptyList()),
         files = files,
         downloadSettings = settings,
     )
 
     private fun useCase(repository: DataMigrationRepository) =
-        ImportMigrationDataUseCase(repository, playlistRepository, appSettingRepository, audioMediaRepository, appLog)
+        ImportMigrationDataUseCase(repository, playlistRepository, appSettingRepository, audioMediaRepository, deviceStatusRepository, appLog)
 
     private class FakeRepository(
         private val export: MigrationExport,
@@ -119,11 +129,13 @@ class ImportMigrationDataUseCaseTest {
             Result.success(export).also { calls += "fetchRemoteExport" }
 
         override suspend fun stageFile(
+            area: MigrationStagingArea,
             endpoint: MigrationEndpoint,
             token: String,
             entry: MigrationFileEntry,
             onReceived: (Long) -> Unit,
         ): Result<Unit> {
+            check(area == MigrationStagingArea.TRANSFER)
             calls += "stage"
             val name = entry.file.name
             if (name == disconnectAt) return Result.failure(IllegalStateException("끊김"))
@@ -138,18 +150,22 @@ class ImportMigrationDataUseCaseTest {
         }
 
         // 실제 구현처럼 다른 디스패처에서 돌아온다. 돌아오는 자리에서 취소가 드러난다.
-        override suspend fun applyPlan(plan: MigrationPlan) = withContext(Dispatchers.Default) {
+        override suspend fun applyPlan(area: MigrationStagingArea, plan: MigrationPlan) = withContext(Dispatchers.Default) {
+            check(area == MigrationStagingArea.TRANSFER)
             calls += "apply"
             appliedPlan = plan
             afterApplyCommitted()
             Result.success(MigrationApplyResult(plan.newPlaylists.associate { it.id to it.id + 1000 }))
         }
 
-        override suspend fun stageLocalFile(fileFullPath: String, file: MigrationFile) = error("이전에서 부르지 않는다")
-        override suspend fun stageText(file: MigrationFile, text: String) = error("이전에서 부르지 않는다")
-        override suspend fun fetchStagedFiles() = error("이전에서 부르지 않는다")
+        override suspend fun stageLocalFile(area: MigrationStagingArea, fileFullPath: String, file: MigrationFile) = error("이전에서 부르지 않는다")
+        override suspend fun stageText(area: MigrationStagingArea, file: MigrationFile, text: String) = error("이전에서 부르지 않는다")
+        override suspend fun fetchStagedFiles(area: MigrationStagingArea) = error("이전에서 부르지 않는다")
 
-        override suspend fun clearStaging(): Result<Unit> {
+        override suspend fun clearStaleStaging(area: MigrationStagingArea, idleSinceMillis: Long) = error("이전에서 부르지 않는다")
+
+        override suspend fun clearStaging(area: MigrationStagingArea): Result<Unit> {
+            check(area == MigrationStagingArea.TRANSFER)
             calls += "clear"
             return if (failClearStaging) Result.failure(IllegalStateException("디스크 오류")) else Result.success(Unit)
         }
@@ -208,6 +224,53 @@ class ImportMigrationDataUseCaseTest {
         assertEquals(listOf("a.m4a"), repository.staged)
         assertEquals(listOf(101), repository.appliedPlan?.newAudioMedias?.map { it.id })
         assertEquals(listOf(14), repository.appliedPlan?.newPlaylists?.map { it.id })
+    }
+
+    @Test
+    fun `확인 화면에 비밀을 받을 때와 받지 않을 때의 받을 용량과 남은 공간을 알린다`() = runTest {
+        val repository = FakeRepository(
+            export = export(
+                audios = listOf(audio(101, "https://youtu.be/a", "a.m4a"), audio(102, "https://youtu.be/b", "b.m4a")),
+                files = listOf(entry("a.m4a", 300), entry("b.m4a", 700)),
+                playlists = listOf(
+                    MigrationPlaylist(14, "운동할 때", "", null, 1, PlaylistType.USER, 0),
+                    MigrationPlaylist(15, "나만 듣는 곡", "", null, 2, PlaylistType.SECRET, 0),
+                ),
+                tracks = listOf(MigrationTrack(14, 101, 1), MigrationTrack(15, 102, 1)),
+            ),
+            target = emptyTarget,
+        )
+        var seen: MigrationPreview? = null
+
+        useCase(repository)(endpoint, "t", {}) { preview -> seen = preview; null }
+
+        assertEquals(1_000L, seen?.receiveBytesWithSecret)
+        assertEquals(300L, seen?.receiveBytesWithoutSecret)
+        assertEquals(5_000L, seen?.availableStorageBytes)
+    }
+
+    @Test
+    fun `합치지 않는 기본 상태에서 새로 생길 플레이리스트의 커버 이미지도 받을 용량에 든다`() = runTest {
+        val repository = FakeRepository(
+            export = export(
+                audios = listOf(audio(101, "https://youtu.be/a", "a.m4a")),
+                files = listOf(
+                    entry("a.m4a", 300),
+                    MigrationFileEntry(MigrationFile(MigrationFileKind.IMAGE, "cover.jpg"), 500),
+                ),
+                playlists = listOf(MigrationPlaylist(14, "운동할 때", "", "cover.jpg", 1, PlaylistType.USER, 0)),
+                tracks = listOf(MigrationTrack(14, 101, 1)),
+            ),
+            // 받는 기기에 같은 이름·종류가 이미 있다 — 합치기를 켜면 커버를 받지 않는다.
+            target = emptyTarget.copy(
+                playlists = targetSystem + MigrationPlaylist(9, "운동할 때", "", null, 1, PlaylistType.USER, 0),
+            ),
+        )
+        var seen: MigrationPreview? = null
+
+        useCase(repository)(endpoint, "t", {}) { preview -> seen = preview; null }
+
+        assertEquals(800L, seen?.receiveBytesWithSecret)
     }
 
     @Test
@@ -271,11 +334,13 @@ class ImportMigrationDataUseCaseTest {
         assertTrue(repository.appliedPlan!!.newAudioMedias.isEmpty())
         assertEquals(
             listOf(
-                MigrationFailure("곡101", MigrationFailureReason.TRANSFER_FAILED),
-                MigrationFailure("곡102", MigrationFailureReason.TRANSFER_FAILED),
+                MigrationFailure("곡101", MigrationFailureReason.MISSING_ON_SENDER),
+                MigrationFailure("곡102", MigrationFailureReason.MISSING_ON_SENDER),
             ),
             summary.failures,
         )
+        // 보내는 기기에 파일이 없으니 다시 해도 같다 — 다시 할 수 있는 곡으로 보이면 헛수고를 시킨다.
+        assertTrue(summary.failures.none { it.isRetryable })
     }
 
     @Test
@@ -309,7 +374,7 @@ class ImportMigrationDataUseCaseTest {
         assertEquals(
             setOf(
                 MigrationFailure("곡102", MigrationFailureReason.UNSUPPORTED_FORMAT),
-                MigrationFailure("곡103", MigrationFailureReason.REDOWNLOAD_FAILED),
+                MigrationFailure("곡103", MigrationFailureReason.REDOWNLOAD_FAILED, DownloadFailureCause.UNKNOWN),
             ),
             summary.failures.toSet(),
         )
@@ -332,6 +397,8 @@ class ImportMigrationDataUseCaseTest {
         assertEquals(listOf(102), repository.appliedPlan!!.newAudioMedias.map { it.id })
         assertTrue(repository.appliedPlan!!.requiredFiles.none { it.name == "a.m4a" })
         assertEquals(listOf(MigrationFailure("곡101", MigrationFailureReason.TRANSFER_FAILED)), summary.failures)
+        // 목록에는 있던 파일이라 다시 하면 새 목록으로 받을 수 있다.
+        assertTrue(summary.failures.all { it.isRetryable })
     }
 
     @Test
@@ -340,6 +407,7 @@ class ImportMigrationDataUseCaseTest {
             export = export(
                 audios = listOf(audio(101, "s1", "a.m4a", edited = "a-edit.m4a")),
                 files = listOf(entry("a.m4a"), entry("a-edit.m4a")),
+                editProjects = listOf(MigrationEditProject(101, "{}")),
             ),
             target = emptyTarget,
             unavailableFiles = setOf("a-edit.m4a"),
@@ -350,6 +418,7 @@ class ImportMigrationDataUseCaseTest {
         val applied = repository.appliedPlan!!.newAudioMedias.single()
         assertNull(applied.editedAudioFileName)
         assertNull(applied.editedAudioDurationSeconds)
+        assertEquals(listOf(MigrationEditProject(101, "{}")), repository.appliedPlan!!.editProjects)
         assertTrue(summary.failures.isEmpty())
     }
 
