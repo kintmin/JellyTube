@@ -1,5 +1,10 @@
 package com.kintmin.jellytube.benchmark_seed
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
 import android.os.Bundle
 import android.widget.TextView
 import androidx.activity.ComponentActivity
@@ -8,12 +13,15 @@ import com.kintmin.domain.audio_media.model.DownloadedMedia
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.playlist.model.PlaylistType
+import com.kintmin.data.local_file.FileManager
 import com.kintmin.domain.playlist.repository.PlaylistRepository
 import com.kintmin.jellytube.BuildConfig
 import com.kintmin.presentation.deeplink.DeepLinkConstants
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.get
+import java.io.ByteArrayOutputStream
+import kotlin.random.Random
 
 /**
  * 매크로벤치마크가 부하 상태를 만드는 입구. `benchmarkRelease` 소스셋에만 있어 release APK 에는 없다.
@@ -56,25 +64,69 @@ class BenchmarkSeedActivity : ComponentActivity() {
         val playlistId = seeded?.id
             ?: playlistRepository.addPlaylist(PLAYLIST_NAME, PlaylistType.USER).getOrThrow()
 
-        for (index in (seeded?.audioMediaCount ?: 0) until trackCount) {
-            audioMediaRepository.addAudioMedia(
-                downloadedAudioMedia = seedMedia(index),
-                playlistIdOnDownload = playlistId,
-                shouldInsertAtTopOnDownload = false,
-            ).getOrThrow()
+        val alreadySeeded = seeded?.audioMediaCount ?: 0
+        if (alreadySeeded < trackCount) {
+            // 압축은 한 번만 하고 나머지는 같은 파일을 복사한다. 곡마다 압축하면 시드에만 몇 분이
+            // 걸리고, 복사해도 저장되는 것은 같은 webp 라 읽고 푸는 비용은 달라지지 않는다.
+            // 파일 이름은 곡마다 달라야 이미지 캐시가 실제처럼 곡마다 따로 잡힌다.
+            val fileManager = get<FileManager>()
+            val sourceExt = fileManager
+                .saveImageWithCompression(benchmarkImageBytes(), IMAGE_SOURCE_NAME).getOrThrow()
+            for (index in alreadySeeded until trackCount) {
+                val imageName = "$IMAGE_NAME_PREFIX$index"
+                val ext = fileManager
+                    .copyImageFile("$IMAGE_SOURCE_NAME.$sourceExt", imageName).getOrThrow()
+                audioMediaRepository.addAudioMedia(
+                    downloadedAudioMedia = seedMedia(index, "$imageName.$ext"),
+                    playlistIdOnDownload = playlistId,
+                    shouldInsertAtTopOnDownload = false,
+                ).getOrThrow()
+            }
         }
         return playlistId
+    }
+
+    /**
+     * 썸네일이 없으면 목록이 이미지를 풀지 않아 측정이 실제보다 가볍게 나온다.
+     *
+     * 유튜브 썸네일의 최대 크기로 만든다. 앱은 긴 변이 1024px 이상일 때만 반으로 줄이므로 이
+     * 크기는 줄지 않고 그대로 저장되고, 푸는 비용은 픽셀 수를 따라간다. 단색 한 장으로는 그
+     * 비용이 나오지 않아 그라디언트 위에 도형을 얹는다.
+     */
+    private fun benchmarkImageBytes(): ByteArray {
+        val bitmap = Bitmap.createBitmap(IMAGE_WIDTH_PX, IMAGE_HEIGHT_PX, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val random = Random(IMAGE_SEED)
+        canvas.drawPaint(
+            Paint().apply {
+                shader = LinearGradient(
+                    0f, 0f, IMAGE_WIDTH_PX.toFloat(), IMAGE_HEIGHT_PX.toFloat(),
+                    random.nextInt(), random.nextInt(), Shader.TileMode.CLAMP,
+                )
+            }
+        )
+        repeat(IMAGE_SHAPE_COUNT) {
+            canvas.drawCircle(
+                random.nextFloat() * IMAGE_WIDTH_PX,
+                random.nextFloat() * IMAGE_HEIGHT_PX,
+                random.nextFloat() * IMAGE_SHAPE_MAX_RADIUS_PX,
+                Paint().apply { color = random.nextInt() },
+            )
+        }
+        return ByteArrayOutputStream()
+            .also { bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY_IGNORED, it) }
+            .toByteArray()
     }
 
     /**
      * 행마다 제목 길이와 재생시간 자릿수가 달라야 글자 배치 비용이 실제처럼 섞인다. 모두 같은 값이면
      * 측정이 실제보다 가볍게 나온다.
      */
-    private fun seedMedia(index: Int) = DownloadedMedia(
+    private fun seedMedia(index: Int, imageFileNameWithExt: String) = DownloadedMedia(
         downloadUrl = "https://benchmark.invalid/$index",
         title = "${BuildConfig.SEED_TRACK_TITLE_PREFIX} $index ${TITLE_PADDING.take(index % TITLE_PADDING.length)}",
         audioFileNameWithExt = "benchmark_$index.m4a",
-        imageFileNameWithExt = null,
+        imageFileNameWithExt = imageFileNameWithExt,
         duration = "${MIN_DURATION_SECONDS + index % DURATION_SPREAD_SECONDS}",
         uploader = "벤치마크 업로더 ${index % UPLOADER_COUNT}",
         description = "",
@@ -89,5 +141,14 @@ class BenchmarkSeedActivity : ComponentActivity() {
         const val DURATION_SPREAD_SECONDS = 300
         const val UPLOADER_COUNT = 20
         const val TITLE_PADDING = "가나다라마바사아자차카타파하"
+        const val IMAGE_WIDTH_PX = 1280
+        const val IMAGE_HEIGHT_PX = 720
+        const val IMAGE_SHAPE_COUNT = 40
+        const val IMAGE_SHAPE_MAX_RADIUS_PX = 200
+        const val IMAGE_SEED = 20_261_130
+        const val IMAGE_SOURCE_NAME = "benchmark_source"
+        const val IMAGE_NAME_PREFIX = "benchmark_image_"
+        /** PNG 는 무손실이라 품질 인자를 보지 않는다. 저장되는 압축은 앱이 webp 로 다시 한다. */
+        const val PNG_QUALITY_IGNORED = 100
     }
 }
