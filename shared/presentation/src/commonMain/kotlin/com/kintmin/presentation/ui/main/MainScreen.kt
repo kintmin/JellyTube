@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kintmin.domain.app_setting.model.PlaylistViewMode
 import com.kintmin.presentation.animation.FloatingFieldVisibility
 import com.kintmin.presentation.platform.AppPermission
 import com.kintmin.presentation.platform.appUpdateInstaller
@@ -151,6 +152,7 @@ fun MainScreen(
         hintSecretPlaylistEntry = hintSecretPlaylistEntry,
         selectedTab = mainUiState.tabItem,
         playlist = playlistUiState.playlists,
+        playlistViewMode = playlistUiState.viewMode,
         playerBar = currentMediaItem,
         currentUrl = youtubeDownloadUiState.currentUrl,
         isBackupNoticeVisible = mainUiState.isBackupNoticeVisible,
@@ -201,6 +203,7 @@ fun MainScreen(
     selectedTab: MainTabItem,
     hintSecretPlaylistEntry: Boolean = false,
     playlist: List<PlaylistItemUiState>,
+    playlistViewMode: PlaylistViewMode = PlaylistViewMode.DEFAULT,
     playerBar: PlayerBarUiState,
     currentUrl: String,
     isBackupNoticeVisible: Boolean,
@@ -410,6 +413,7 @@ fun MainScreen(
                         .fillMaxSize()
                         .padding(innerPadding),
                     data = playlist,
+                    viewMode = playlistViewMode,
                     nowPlayingPlaylistId = playerBar.playlistId,
                     isPlaybackPlaying = playerBar.isPlaying,
                     nowPlayingImageFileFullPath = playerBar.imageFileFullPath,

@@ -2,7 +2,9 @@ package com.kintmin.presentation.ui.secret_playlist
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kintmin.domain.app_setting.usecase.FetchPlaylistViewModeFlowUseCase
 import com.kintmin.domain.app_setting.usecase.UpdatePlaylistIdOnDownloadUseCase
+import com.kintmin.domain.app_setting.usecase.UpdatePlaylistViewModeUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist.usecase.DeletePlaylistUseCase
@@ -44,12 +46,14 @@ class SecretPlaylistViewModel(
     fetchSecretModeMinutesFlowUseCase: FetchSecretModeMinutesFlowUseCase,
     fetchPlaylistsByTypeUseCase: FetchPlaylistsByTypeUseCase,
     fetchDownloadTargetPlaylistsFlowUseCase: FetchDownloadTargetPlaylistsFlowUseCase,
+    fetchPlaylistViewModeFlowUseCase: FetchPlaylistViewModeFlowUseCase,
     private val updateSecretModeMinutesUseCase: UpdateSecretModeMinutesUseCase,
     private val updatePlaylistIdOnDownloadUseCase: UpdatePlaylistIdOnDownloadUseCase,
     private val addNewPlaylistUseCase: AddNewPlaylistUseCase,
     private val deletePlaylistUseCase: DeletePlaylistUseCase,
     private val deletePlaylistWithTracksUseCase: DeletePlaylistWithTracksUseCase,
     private val updatePlaylistSequenceUseCase: UpdatePlaylistSequenceUseCase,
+    private val updatePlaylistViewModeUseCase: UpdatePlaylistViewModeUseCase,
 ) : ViewModel() {
 
     private val eventChannel = Channel<SecretPlaylistEvent>(Channel.BUFFERED)
@@ -94,8 +98,13 @@ class SecretPlaylistViewModel(
     }
 
     val uiState: StateFlow<SecretPlaylistUiState> =
-        combine(baseUiStateFlow, remainingFlow, libraryFlow) { base, remaining, library ->
-            base.copy(remaining = remaining, library = library)
+        combine(
+            baseUiStateFlow,
+            remainingFlow,
+            libraryFlow,
+            fetchPlaylistViewModeFlowUseCase(),
+        ) { base, remaining, library, viewMode ->
+            base.copy(remaining = remaining, library = library, viewMode = viewMode)
         }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SecretPlaylistUiState())
 
@@ -143,6 +152,9 @@ class SecretPlaylistViewModel(
                     // 쓰기가 실패하면 DB 가 그대로라 Flow 가 재방출되지 않는다. 말해 주지 않으면
                     // 시트는 새 순서를, 격자는 옛 순서를 동시에 보여준다.
                     eventChannel.send(SecretPlaylistEvent.ShowToast(PlaylistEvent.REORDER_FAILED_MESSAGE))
+                }
+                is PlaylistIntent.OnSelectViewMode -> updatePlaylistViewModeUseCase(intent.viewMode).onFailure {
+                    eventChannel.send(SecretPlaylistEvent.ShowToast(PlaylistEvent.VIEW_MODE_FAILED_MESSAGE))
                 }
             }
         }

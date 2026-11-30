@@ -1,5 +1,7 @@
 package com.kintmin.presentation.ui.main.playlist
 
+import com.kintmin.domain.app_setting.model.PlaylistViewMode
+
 sealed interface PlaylistIntent {
     data class OnClickPlaylistItem(val playlistInfo: PlaylistItemUiState) : PlaylistIntent
     data class MakeNewPlaylist(val title: String) : PlaylistIntent
@@ -13,4 +15,5 @@ sealed interface PlaylistIntent {
     data object OnClickShowReorderBottomSheet : PlaylistIntent
     data object OnDismissReorderBottomSheet : PlaylistIntent
     data class OnReorderPlaylist(val orderedIds: List<Int>) : PlaylistIntent
+    data class OnSelectViewMode(val viewMode: PlaylistViewMode) : PlaylistIntent
 }
