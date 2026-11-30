@@ -1,6 +1,7 @@
 package com.kintmin.jellytube.data_migration
 
 import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
 import com.kintmin.log.model.ErrorLog
 import com.kintmin.log.model.DebugLog
 import android.content.Context
@@ -39,7 +40,7 @@ internal class NsdMigrationSourceDiscovery(
             }
 
             override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
-                appLog.sendErrorLog(ErrorLog(LOG_TAG, "기기 탐색 시작 실패: errorCode=$errorCode"))
+                appLog.sendErrorLog(ErrorLog(LogTag.DEVICE_TRANSFER, "기기 탐색 시작 실패: errorCode=$errorCode"))
                 changes.close()
             }
 
@@ -50,7 +51,7 @@ internal class NsdMigrationSourceDiscovery(
         runCatching {
             manager.discoverServices(FileShareConstants.MIGRATION_NSD_SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener)
         }.onFailure {
-            appLog.sendErrorLog(ErrorLog(LOG_TAG, "기기 탐색 시작 실패", it))
+            appLog.sendErrorLog(ErrorLog(LogTag.DEVICE_TRANSFER, "기기 탐색 시작 실패", it))
             return emptyList()
         }
         try {
@@ -78,7 +79,7 @@ internal class NsdMigrationSourceDiscovery(
                 target,
                 object : NsdManager.ResolveListener {
                     override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
-                        appLog.sendDebugLog(DebugLog(LOG_TAG, "기기 주소 풀기 실패: ${source.name} errorCode=$errorCode"))
+                        appLog.sendDebugLog(DebugLog(LogTag.DEVICE_TRANSFER, "기기 주소 풀기 실패: ${source.name} errorCode=$errorCode"))
                         if (continuation.isActive) continuation.resume(null)
                     }
 
@@ -109,5 +110,3 @@ private fun NsdServiceInfo.toEndpoint(): MigrationEndpoint? {
 private const val SETTLE_MILLIS = 3_000L
 private const val DISCOVERY_TIMEOUT_MILLIS = 10_000L
 private const val RESOLVE_TIMEOUT_MILLIS = 10_000L
-
-private const val LOG_TAG = "NsdMigrationSourceDiscovery"

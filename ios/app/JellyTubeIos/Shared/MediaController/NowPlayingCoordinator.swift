@@ -5,11 +5,6 @@ import shared
 
 private let npLog = Logger(subsystem: "com.kintmin.JellyTubeIos", category: "NowPlaying")
 
-private func remoteCommandLog(_ message: String) {
-    npLog.info("\(message, privacy: .public)")
-    SwiftAppLogKt.swiftDebugLog(tag: "NowPlaying", message: message)
-}
-
 @MainActor
 final class NowPlayingCoordinator {
     var onPlay: (() -> Void)?
@@ -29,33 +24,29 @@ final class NowPlayingCoordinator {
 
         let center = MPRemoteCommandCenter.shared()
 
+        // 눌린 명령을 따로 남기지 않는다. 받는 쪽이 `리모컨` 이유를 달아 재생 로그에 싣는다.
         center.playCommand.isEnabled = true
         center.playCommand.addTarget { [weak self] _ in
-            remoteCommandLog("remote: play")
             self?.onPlay?()
             return .success
         }
         center.pauseCommand.isEnabled = true
         center.pauseCommand.addTarget { [weak self] _ in
-            remoteCommandLog("remote: pause")
             self?.onPause?()
             return .success
         }
         center.togglePlayPauseCommand.isEnabled = true
         center.togglePlayPauseCommand.addTarget { [weak self] _ in
-            remoteCommandLog("remote: toggle")
             self?.onTogglePlayPause?()
             return .success
         }
         center.nextTrackCommand.isEnabled = true
         center.nextTrackCommand.addTarget { [weak self] _ in
-            remoteCommandLog("remote: next")
             self?.onNext?()
             return .success
         }
         center.previousTrackCommand.isEnabled = true
         center.previousTrackCommand.addTarget { [weak self] _ in
-            remoteCommandLog("remote: previous")
             self?.onPrevious?()
             return .success
         }
@@ -64,7 +55,7 @@ final class NowPlayingCoordinator {
             guard let event = event as? MPChangePlaybackPositionCommandEvent else {
                 return .commandFailed
             }
-            remoteCommandLog("remote: seek \(event.positionTime)")
+            SwiftAppLogKt.swiftPlaybackLog(message: "리모컨 구간 이동: position=\(event.positionTime)")
             self?.onSeek?(event.positionTime)
             return .success
         }
@@ -92,14 +83,7 @@ final class NowPlayingCoordinator {
         }
 
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
-
-        if !didLogFirstUpdate {
-            didLogFirstUpdate = true
-            npLog.info("nowPlaying set title=\(snapshot.title, privacy: .public) artist=\(snapshot.artist, privacy: .public) duration=\(snapshot.durationSeconds) rate=\(snapshot.isPlaying ? 1.0 : 0.0)")
-        }
     }
-
-    private var didLogFirstUpdate = false
 
     func clear() {
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil

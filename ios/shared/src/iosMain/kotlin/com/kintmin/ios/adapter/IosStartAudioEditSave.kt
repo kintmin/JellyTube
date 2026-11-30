@@ -6,6 +6,7 @@ import com.kintmin.domain.audio_edit.usecase.SaveEditedAudioAsNewMediaUseCase
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.ios.notification.IosLocalNotification
 import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
 import com.kintmin.log.model.ErrorLog
 import com.kintmin.presentation.platform.continueInBackgroundWhile
 import com.kintmin.presentation.port.PlaybackController
@@ -64,6 +65,6 @@ internal class IosStartAudioEditSave(
     }
 
     private suspend fun log(throwable: Throwable) {
-        appLog.sendErrorLog(ErrorLog("IosStartAudioEditSave", "편집본 저장 실패", throwable))
+        appLog.sendErrorLog(ErrorLog(LogTag.AUDIO_EDIT, "편집본 저장 실패", throwable))
     }
 }

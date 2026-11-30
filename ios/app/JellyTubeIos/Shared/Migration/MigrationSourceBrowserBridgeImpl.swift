@@ -22,7 +22,7 @@ final class MigrationSourceBrowserBridgeImpl: IosMigrationSourceBrowserBridge {
         completionHandler: @escaping @Sendable (IosResolvedService?, Error?) -> Void
     ) {
         let endpoint = NWEndpoint.service(name: name, type: bonjourType(serviceType), domain: "local.", interface: nil)
-        ServiceResolve(endpoint: endpoint) { completionHandler($0, nil) }
+        ServiceResolve(endpoint: endpoint, name: name) { completionHandler($0, nil) }
             .start(timeout: .milliseconds(Int(timeoutMillis)))
     }
 }
@@ -59,11 +59,11 @@ private final class ServiceBrowse {
         browser.stateUpdateHandler = { state in
             switch state {
             case let .failed(error):
-                SwiftAppLogKt.swiftErrorLog(tag: "MigrationSourceBrowser", message: "기기 탐색 실패: \(error)")
+                SwiftAppLogKt.swiftDeviceTransferErrorLog(message: "기기 탐색 실패: \(error)")
                 self.finish([])
             // 로컬 네트워크 권한이 없으면 실패가 아니라 대기로 멈춘다.
             case let .waiting(error):
-                SwiftAppLogKt.swiftDebugLog(tag: "MigrationSourceBrowser", message: "기기 탐색 대기: \(error)")
+                SwiftAppLogKt.swiftDeviceTransferLog(message: "기기 탐색 대기: \(error)")
             default:
                 break
             }
@@ -97,13 +97,15 @@ private final class ServiceResolve {
 
     private let queue = DispatchQueue(label: "com.kintmin.JellyTubeIos.migration-resolve")
     private let connection: NWConnection
+    private let name: String
     private var completion: ((IosResolvedService?) -> Void)?
 
-    init(endpoint: NWEndpoint, completion: @escaping (IosResolvedService?) -> Void) {
+    init(endpoint: NWEndpoint, name: String, completion: @escaping (IosResolvedService?) -> Void) {
         let parameters = NWParameters.tcp
         // Ktor 에 넘길 주소다. IPv6 는 범위 접미사(%en0)와 괄호 처리가 따라와 IPv4 로 고정한다.
         (parameters.defaultProtocolStack.internetProtocol as? NWProtocolIP.Options)?.version = .v4
         connection = NWConnection(to: endpoint, using: parameters)
+        self.name = name
         self.completion = completion
     }
 
@@ -117,7 +119,7 @@ private final class ServiceResolve {
                 let text = "\(address)".split(separator: "%").first.map(String.init) ?? "\(address)"
                 self.finish(IosResolvedService(host: text, port: Int32(port.rawValue)))
             case let .failed(error):
-                SwiftAppLogKt.swiftDebugLog(tag: "MigrationSourceBrowser", message: "기기 주소 풀기 실패: \(error)")
+                SwiftAppLogKt.swiftDeviceTransferLog(message: "기기 주소 풀기 실패: \(self.name) \(error)")
                 self.finish(nil)
             default:
                 break

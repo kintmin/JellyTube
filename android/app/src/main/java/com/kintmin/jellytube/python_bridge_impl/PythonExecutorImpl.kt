@@ -1,19 +1,21 @@
 package com.kintmin.jellytube.python_bridge_impl
 
 import android.content.Context
-import android.util.Log
 import com.chaquo.python.Python
 import com.chaquo.python.android.AndroidPlatform
 import com.kintmin.data.python_bridge.PythonExecutor
 import com.kintmin.data.python_bridge.model.PlayableAudioDownloadDto
 import com.kintmin.data.python_bridge.model.YoutubeDownloadDto
 import com.kintmin.data.python_bridge.model.withDefaults
+import com.kintmin.data.python_bridge.sendExtractorVersionLog
 import com.kintmin.domain.common.suspendRunCatching
+import com.kintmin.log.AppLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class PythonExecutorImpl(
-    private val context: Context
+    private val context: Context,
+    private val appLog: AppLog,
 ) : PythonExecutor {
 
     // 이 구현은 주소를 로그에 남기지 않아 isSecret 을 쓸 일이 없다.
@@ -26,8 +28,7 @@ class PythonExecutorImpl(
             ensurePythonStarted()
 
             val module = Python.getInstance().getModule(FILE_NAME)
-            val version = module.callAttr(METHOD_GET_VERSION).toString()
-            Log.d("DEBUG", "yt-dlp version: $version")
+            appLog.sendExtractorVersionLog(module.callAttr(METHOD_GET_VERSION).toString())
 
             val pyResult =
                 module.callAttr(METHOD_DOWNLOAD_AUDIO, youtubeUrl, audioDownloadPath).asList()

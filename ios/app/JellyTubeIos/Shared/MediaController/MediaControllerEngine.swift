@@ -18,14 +18,15 @@ private enum ScheduleResult {
 private let mcLog = Logger(subsystem: "com.kintmin.JellyTubeIos", category: "MediaController")
 
 /// `os_log` 만으로는 `app_logs` 에 가지 않아 공유받은 로그에서 재생 실패가 보이지 않는다.
+/// 거꾸로 `app_logs` 는 디버거 없이 뽑히지 않아 둘 다 남긴다.
 private func playbackHistoryLog(_ message: String) {
     mcLog.info("\(message, privacy: .public)")
-    SwiftAppLogKt.swiftDebugLog(tag: "PlaybackEngine", message: message)
+    SwiftAppLogKt.swiftPlaybackLog(message: message)
 }
 
-private func playbackErrorLog(_ message: String) {
+private func playbackErrorLog(_ message: String, mediaId: Int?) {
     mcLog.error("\(message, privacy: .public)")
-    SwiftAppLogKt.swiftErrorLog(tag: "PlaybackEngine", message: message)
+    SwiftAppLogKt.swiftPlaybackFailedLog(message: message, mediaId: mediaId.map(String.init))
 }
 
 @MainActor
@@ -108,25 +109,28 @@ final class MediaControllerEngine {
 
         let startId = (targetIndex < items.count) ? items[targetIndex].id : nil
         let scheduleIndex = startId.flatMap { id in queue.firstIndex(where: { $0.id == id }) } ?? 0
+        let wasPlaying = isPlayingIntent
         isPlayingIntent = true
-        playIfIntended(schedulePlayable(from: scheduleIndex, startingSeconds: 0))
+        playIfIntended(schedulePlayable(from: scheduleIndex, startingSeconds: 0, reason: .playlistStart))
+        if !wasPlaying, isPlayingIntent { logPlayState(isPlaying: true, reason: .playlistStart) }
         broadcast()
     }
 
-    func pause() {
+    func pause(reason: PlaybackLogReason) {
         if playerNode.isPlaying {
             lastKnownPosition = currentTimeInItem
             playerNode.pause()
         }
         pauseEngine()
+        if isPlayingIntent { logPlayState(isPlaying: false, reason: reason) }
         isPlayingIntent = false
         broadcast()
     }
 
-    func resume() {
+    func resume(reason: PlaybackLogReason) {
         // 큐가 끝나 걸린 구간이 없으면 지금 곡을 처음부터 다시 건다.
         if !hasScheduledSegment {
-            guard currentItem != nil, schedulePlayable(from: currentIndex, startingSeconds: 0) else {
+            guard currentItem != nil, schedulePlayable(from: currentIndex, startingSeconds: 0, reason: reason) else {
                 broadcast()
                 return
             }
@@ -138,6 +142,7 @@ final class MediaControllerEngine {
         if !playerNode.isPlaying {
             playerNode.play()
         }
+        if !isPlayingIntent { logPlayState(isPlaying: true, reason: reason) }
         isPlayingIntent = true
         broadcast()
     }
@@ -146,13 +151,13 @@ final class MediaControllerEngine {
         currentIndex + 1 < queue.count || (isRepeatAllEnabled && !queue.isEmpty)
     }
 
-    func next() {
+    func next(reason: PlaybackLogReason) {
         guard hasNext else { return }
-        playIfIntended(schedulePlayable(from: currentIndex + 1, startingSeconds: 0))
+        playIfIntended(schedulePlayable(from: currentIndex + 1, startingSeconds: 0, reason: reason))
         broadcast()
     }
 
-    func previous() {
+    func previous(reason: PlaybackLogReason) {
         let target: Int
         if currentTimeInItem >= 3 {
             target = currentIndex
@@ -161,13 +166,13 @@ final class MediaControllerEngine {
         } else {
             target = isRepeatAllEnabled && !queue.isEmpty ? queue.count - 1 : currentIndex
         }
-        playIfIntended(schedulePlayable(from: target, startingSeconds: 0))
+        playIfIntended(schedulePlayable(from: target, startingSeconds: 0, reason: reason))
         broadcast()
     }
 
     func seek(seconds: Double) {
         guard currentFile != nil else { return }
-        playIfIntended(schedulePlayable(from: currentIndex, startingSeconds: max(0, seconds)))
+        playIfIntended(schedulePlayable(from: currentIndex, startingSeconds: max(0, seconds), reason: .seek))
         broadcast()
     }
 
@@ -175,14 +180,12 @@ final class MediaControllerEngine {
     func setSpeed(_ speed: Float) {
         currentSpeed = speed
         pitchUnit.rate = speed
-        playbackHistoryLog("applied speed=\(speed)")
         broadcast()
     }
 
     func setPitchSemitone(_ semitone: Int) {
         currentPitchSemitone = semitone
         pitchUnit.pitch = Float(semitone * 100)
-        playbackHistoryLog("applied pitchSemitone=\(semitone)")
         broadcast()
     }
 
@@ -242,12 +245,13 @@ final class MediaControllerEngine {
             currentFile = nil
             currentIndex = 0
             lastKnownPosition = 0
+            if isPlayingIntent { logPlayState(isPlaying: false, reason: .removedCurrent, mediaId: mediaId) }
             isPlayingIntent = false
             pauseEngine()
         } else if wasCurrent {
             // 빠진 자리를 이어받은 곡으로 넘어간다. 마지막 곡이었으면 한 칸 앞으로.
             let nextIndex = min(index, queue.count - 1)
-            playIfIntended(schedulePlayable(from: nextIndex, startingSeconds: 0))
+            playIfIntended(schedulePlayable(from: nextIndex, startingSeconds: 0, reason: .removedCurrent))
         } else if index < currentIndex {
             currentIndex -= 1
         }
@@ -255,6 +259,7 @@ final class MediaControllerEngine {
     }
 
     func clearQueue() {
+        if isPlayingIntent { logPlayState(isPlaying: false, reason: .queueEnd) }
         queue.removeAll()
         originalQueue.removeAll()
         currentPlaylistId = nil
@@ -276,7 +281,7 @@ final class MediaControllerEngine {
         queue[index] = item
 
         if index == currentIndex {
-            playIfIntended(schedulePlayable(from: index, startingSeconds: 0))
+            playIfIntended(schedulePlayable(from: index, startingSeconds: 0, reason: .replaced))
         }
         broadcast()
     }
@@ -313,7 +318,7 @@ final class MediaControllerEngine {
 
     /// [index] 부터 걸 수 있는 곡을 찾아 건다. 열 수 없는 파일과 끝을 넘긴 탐색은 다음 곡으로 넘긴다.
     /// 걸 곡이 없으면 재생을 멈추고 false 다.
-    private func schedulePlayable(from index: Int, startingSeconds: TimeInterval) -> Bool {
+    private func schedulePlayable(from index: Int, startingSeconds: TimeInterval, reason: PlaybackLogReason) -> Bool {
         var candidate = index
         var seconds = startingSeconds
         var unreadableCount = 0
@@ -322,7 +327,7 @@ final class MediaControllerEngine {
                 guard isRepeatAllEnabled else { break }
                 candidate = 0
             }
-            switch scheduleItem(at: candidate, startingSeconds: seconds) {
+            switch scheduleItem(at: candidate, startingSeconds: seconds, reason: reason) {
             case .scheduled:
                 return true
             case .unreadable:
@@ -335,8 +340,9 @@ final class MediaControllerEngine {
             }
         }
         if unreadableCount > 0 {
-            playbackErrorLog("stopped: \(unreadableCount) unreadable from index=\(index) queue=\(queue.count)")
+            playbackErrorLog("걸 수 있는 곡이 없어 멈춤: unreadable=\(unreadableCount) from index=\(index) queue=\(queue.count)", mediaId: currentItem?.id)
         }
+        if isPlayingIntent { logPlayState(isPlaying: false, reason: .queueEnd) }
         isPlayingIntent = false
         stopPlayer()
         pauseEngine()
@@ -355,8 +361,9 @@ final class MediaControllerEngine {
         playerNode.stop()
     }
 
-    private func scheduleItem(at index: Int, startingSeconds: TimeInterval) -> ScheduleResult {
+    private func scheduleItem(at index: Int, startingSeconds: TimeInterval, reason: PlaybackLogReason) -> ScheduleResult {
         guard queue.indices.contains(index) else { return .unreadable }
+        let previousMediaId = currentItem?.id
         stopPlayer()
         lastKnownPosition = startingSeconds
         let generation = scheduleGeneration
@@ -367,7 +374,7 @@ final class MediaControllerEngine {
             file = try AVAudioFile(forReading: item.fileURL)
             guard file.length > 0 else { throw MediaControllerEngineError.emptyFile }
         } catch {
-            playbackErrorLog("failed to open file: \(item.fileURL.lastPathComponent) \(error.localizedDescription)")
+            playbackErrorLog("곡 파일을 열 수 없음: \(error.localizedDescription)", mediaId: item.id)
             currentFile = nil
             currentIndex = index
             currentItemBaseOffset = 0
@@ -398,14 +405,16 @@ final class MediaControllerEngine {
             }
         }
         hasScheduledSegment = true
+        if previousMediaId != item.id {
+            SwiftAppLogKt.swiftPlaybackSongChangedLog(mediaId: String(item.id), title: item.title, reason: reason.rawValue)
+        }
         return .scheduled
     }
 
     private func advanceOnCompletion() {
         hasScheduledSegment = false
         guard isPlayingIntent else { return }
-        playbackHistoryLog("auto advance from index=\(currentIndex)")
-        playIfIntended(schedulePlayable(from: currentIndex + 1, startingSeconds: 0))
+        playIfIntended(schedulePlayable(from: currentIndex + 1, startingSeconds: 0, reason: .autoAdvance))
         broadcast()
     }
 
@@ -420,7 +429,7 @@ final class MediaControllerEngine {
                 try engine.start()
                 didStartEngine = true
             } catch {
-                playbackErrorLog("engine.start failed: \(error.localizedDescription)")
+                playbackErrorLog("오디오 엔진 시작 실패: \(error.localizedDescription)", mediaId: currentItem?.id)
             }
         }
         return engine.isRunning
@@ -440,7 +449,7 @@ final class MediaControllerEngine {
             didConfigureAudioSession = true
             mcLog.info("audioSession activated category=\(session.category.rawValue, privacy: .public)")
         } catch {
-            playbackErrorLog("audioSession setup failed: \(error.localizedDescription)")
+            playbackErrorLog("오디오 세션 설정 실패: \(error.localizedDescription)", mediaId: currentItem?.id)
         }
         nowPlaying.configureCommandsIfNeeded()
     }
@@ -476,17 +485,15 @@ final class MediaControllerEngine {
               let type = AVAudioSession.InterruptionType(rawValue: typeValue) else { return }
         switch type {
         case .began:
-            playbackHistoryLog("interruption began")
-            pause()
+            pause(reason: .interruption)
         case .ended:
             let options = (userInfo[AVAudioSessionInterruptionOptionKey] as? UInt).map {
                 AVAudioSession.InterruptionOptions(rawValue: $0)
             }
             if options?.contains(.shouldResume) == true {
-                playbackHistoryLog("interruption ended: resuming")
-                resume()
+                resume(reason: .interruptionEnded)
             } else {
-                playbackHistoryLog("interruption ended: not resuming")
+                playbackHistoryLog("끼어들기 끝: 이어 듣지 않음")
             }
         @unknown default:
             break
@@ -494,11 +501,11 @@ final class MediaControllerEngine {
     }
 
     private func handleConfigurationChange() {
-        playbackHistoryLog("engine configuration changed → restart at \(self.lastKnownPosition)")
+        playbackHistoryLog("출력 설정 바뀜: position=\(self.lastKnownPosition) 에서 다시 건다")
         // 일시정지 중에 켜면 제어 센터가 다시 재생 중으로 바뀐다. 이어 듣기는 resume() 이 켠다.
         if isPlayingIntent { ensureEngineRunning() }
         guard currentFile != nil else { return }
-        playIfIntended(schedulePlayable(from: currentIndex, startingSeconds: lastKnownPosition))
+        playIfIntended(schedulePlayable(from: currentIndex, startingSeconds: lastKnownPosition, reason: .outputConfigChanged))
         broadcast()
     }
 
@@ -507,27 +514,34 @@ final class MediaControllerEngine {
               let reasonValue = userInfo[AVAudioSessionRouteChangeReasonKey] as? UInt,
               let reason = AVAudioSession.RouteChangeReason(rawValue: reasonValue) else { return }
         if reason == .oldDeviceUnavailable {
-            playbackHistoryLog("route: old device unavailable → pause")
-            pause()
+            pause(reason: .headphoneUnplugged)
         }
     }
 
     // MARK: - Remote commands
 
     private func wireRemoteCommands() {
-        nowPlaying.onPlay = { [weak self] in self?.resume() }
-        nowPlaying.onPause = { [weak self] in self?.pause() }
+        nowPlaying.onPlay = { [weak self] in self?.resume(reason: .remote) }
+        nowPlaying.onPause = { [weak self] in self?.pause(reason: .remote) }
         nowPlaying.onTogglePlayPause = { [weak self] in
             guard let self else { return }
             if self.playerNode.isPlaying {
-                self.pause()
+                self.pause(reason: .remote)
             } else {
-                self.resume()
+                self.resume(reason: .remote)
             }
         }
-        nowPlaying.onNext = { [weak self] in self?.next() }
-        nowPlaying.onPrevious = { [weak self] in self?.previous() }
+        nowPlaying.onNext = { [weak self] in self?.next(reason: .remoteNext) }
+        nowPlaying.onPrevious = { [weak self] in self?.previous(reason: .remotePrevious) }
         nowPlaying.onSeek = { [weak self] seconds in self?.seek(seconds: seconds) }
+    }
+
+    private func logPlayState(isPlaying: Bool, reason: PlaybackLogReason, mediaId: Int? = nil) {
+        SwiftAppLogKt.swiftPlaybackStateLog(
+            isPlaying: isPlaying,
+            mediaId: (mediaId ?? currentItem?.id).map(String.init),
+            reason: reason.rawValue
+        )
     }
 
     // MARK: - Time tracking

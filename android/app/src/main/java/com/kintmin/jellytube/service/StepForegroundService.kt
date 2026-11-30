@@ -29,6 +29,7 @@ import com.kintmin.domain.step.usecase.GetStepCountUseCase
 import com.kintmin.domain.step.usecase.ResetDataOncePerDayUseCase
 import com.kintmin.domain.step.usecase.UpdateLastStepSensorUseCase
 import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
 import com.kintmin.log.model.ErrorLog
 import com.kintmin.jellytube.push_notification.PushNotificationIds
 import com.kintmin.jellytube.push_notification.PushNotificationManager
@@ -188,7 +189,7 @@ class StepForegroundService : Service(), KoinComponent {
                 syncPushNotification()
                 syncLastStepSensor()
             }.onFailure {
-                appLog.sendErrorLog(ErrorLog("StepForegroundService", "걸음 센서 등록 실패", it))
+                appLog.sendErrorLog(ErrorLog(LogTag.STEP_COUNT, "걸음 센서 등록 실패", it))
                 stopSelf()
             }
         }
@@ -212,7 +213,7 @@ class StepForegroundService : Service(), KoinComponent {
             @SuppressLint("InlinedApi") ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH,
         )
     }.onFailure {
-        appLog.sendErrorLog(ErrorLog("StepForegroundService", "포그라운드 시작 실패", it))
+        appLog.sendErrorLog(ErrorLog(LogTag.STEP_COUNT, "포그라운드 시작 실패", it))
         stopSelf()
     }.isSuccess
 
