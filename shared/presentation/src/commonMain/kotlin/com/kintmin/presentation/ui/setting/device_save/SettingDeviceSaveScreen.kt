@@ -90,7 +90,7 @@ fun SettingDeviceSaveScreen(
             verticalArrangement = Arrangement.spacedBy(32.dp),
         ) {
             // 저장하기 전에는 알람음·벨소리 목록에 나타나지 않는다. 그 순서를 단계 머리말이 말한다.
-            StepGroup(title = "1단계 · 기기에 저장") {
+            StepGroup(title = "1단계 - 기기에 저장") {
                 SettingActionGuideCardView(
                     icon = Icons.Rounded.SaveAlt,
                     title = "기기에 파일 저장하러 가기",
@@ -103,7 +103,7 @@ fun SettingDeviceSaveScreen(
                 )
             }
 
-            StepGroup(title = "2단계 · 저장한 음원으로 설정") {
+            StepGroup(title = "2단계 - 저장한 음원으로 설정") {
                 SettingActionGuideCardView(
                     icon = Icons.Rounded.AccessAlarm,
                     title = "알람음으로 설정하러 가기",
@@ -117,7 +117,7 @@ fun SettingDeviceSaveScreen(
 
                 SettingActionGuideCardView(
                     icon = Icons.Rounded.NotificationsActive,
-                    title = "알림음·벨소리 설정하러 가기",
+                    title = "알림음 및 벨소리 설정하러 가기",
                     descriptionList = listOf(
                         "소리 설정에서 전화 벨소리와 기본 알림음을 바꿀 수 있습니다",
                         "목록에서 기기에 저장한 JellyTube 음원을 선택해주세요",
@@ -150,7 +150,7 @@ private fun StepGroup(
 @Composable
 private fun StepGroupPreview() {
     JellyTubeTheme {
-        StepGroup(title = "1단계 · 기기에 저장") {
+        StepGroup(title = "1단계 - 기기에 저장") {
             SettingActionGuideCardView(
                 icon = Icons.Rounded.SaveAlt,
                 title = "기기에 파일 저장하러 가기",
