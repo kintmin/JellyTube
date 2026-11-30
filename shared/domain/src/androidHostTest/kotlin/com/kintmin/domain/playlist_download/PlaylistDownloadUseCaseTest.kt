@@ -1,8 +1,9 @@
 package com.kintmin.domain.playlist_download
 
-import com.kintmin.domain.audio_media.model.AgeRestrictedMedia
 import com.kintmin.domain.audio_media.model.AudioMedia
+import com.kintmin.domain.audio_media.model.DownloadFailureCause
 import com.kintmin.domain.audio_media.model.DownloadedAudioMediaResult
+import com.kintmin.domain.audio_media.model.MediaDownloadException
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.audio_media.usecase.DownloadAudioMediaUseCase
 import com.kintmin.domain.audio_track.model.AddedAudioTrack
@@ -16,7 +17,6 @@ import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.repository.PlaylistRepository
 import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist_download.model.PlaylistDownloadFailure
-import com.kintmin.domain.playlist_download.model.PlaylistDownloadFailureReason
 import com.kintmin.domain.playlist_download.usecase.DownloadYoutubePlaylistUseCase
 import com.kintmin.domain.playlist_download.usecase.PreviewPlaylistDownloadUseCase
 import com.kintmin.domain.secret_mode.repository.SecretModeRepository
@@ -55,8 +55,12 @@ class PlaylistDownloadUseCaseTest {
         every { type } returns PlaylistType.USER
     }
 
-    private fun entry(id: String, available: Boolean = true, duration: Long? = 100) =
-        YoutubePlaylistEntry(videoId = id, title = "제목 $id", durationSeconds = duration, isAvailable = available)
+    private fun entry(id: String, available: Boolean = true, duration: Long? = 100) = YoutubePlaylistEntry(
+        videoId = id,
+        title = "제목 $id",
+        durationSeconds = duration,
+        unavailableCause = if (available) null else DownloadFailureCause.PRIVATE,
+    )
 
     private var owned = listOf<AudioMedia>()
     private var playlists = listOf<Playlist>()
@@ -157,8 +161,9 @@ class PlaylistDownloadUseCaseTest {
     }
 
     @Test
-    fun `비공개 곡과 받지 못한 곡은 이유와 함께 남기고 나머지는 담는다`() = runTest {
-        coEvery { downloadAudio("https://www.youtube.com/watch?v=b", true) } returns Result.failure(IllegalStateException("429"))
+    fun `비공개 곡과 받지 못한 곡은 원인과 함께 남기고 나머지는 담는다`() = runTest {
+        coEvery { downloadAudio("https://www.youtube.com/watch?v=b", true) } returns
+            Result.failure(MediaDownloadException(DownloadFailureCause.BOT_CHECK))
 
         val summary = downloadUseCase()(
             YoutubePlaylist("목록", listOf(entry("a"), entry("b"), entry("x", available = false))),
@@ -166,8 +171,8 @@ class PlaylistDownloadUseCaseTest {
 
         assertEquals(
             listOf(
-                PlaylistDownloadFailure("제목 x", PlaylistDownloadFailureReason.UNAVAILABLE),
-                PlaylistDownloadFailure("제목 b", PlaylistDownloadFailureReason.DOWNLOAD_FAILED),
+                PlaylistDownloadFailure("제목 x", DownloadFailureCause.PRIVATE, isRetryable = false),
+                PlaylistDownloadFailure("제목 b", DownloadFailureCause.BOT_CHECK, isRetryable = true),
             ),
             summary.failures,
         )
@@ -199,13 +204,35 @@ class PlaylistDownloadUseCaseTest {
     }
 
     @Test
-    fun `연령 제한 영상은 다시 시도하지 않고 이유를 따로 남긴다`() = runTest {
-        coEvery { downloadAudio("https://www.youtube.com/watch?v=b", true) } returns Result.failure(AgeRestrictedMedia())
+    fun `다시 해도 받을 수 없는 영상은 다시 시도하지 않고 원인을 남긴다`() = runTest {
+        coEvery { downloadAudio("https://www.youtube.com/watch?v=b", true) } returns
+            Result.failure(MediaDownloadException(DownloadFailureCause.AGE_RESTRICTED))
 
         val summary = downloadUseCase()(YoutubePlaylist("목록", listOf(entry("a"), entry("b")))) {}.getOrThrow()
 
-        assertEquals(listOf(PlaylistDownloadFailure("제목 b", PlaylistDownloadFailureReason.AGE_RESTRICTED)), summary.failures)
+        assertEquals(
+            listOf(PlaylistDownloadFailure("제목 b", DownloadFailureCause.AGE_RESTRICTED, isRetryable = false)),
+            summary.failures,
+        )
         coVerify(exactly = 1) { downloadAudio("https://www.youtube.com/watch?v=b", true) }
+    }
+
+    @Test
+    fun `목록에서 못 받는다고 나온 곡은 사유를 몰라도 재시도 대상이 아니다`() = runTest {
+        val unknown = YoutubePlaylistEntry(
+            videoId = "x",
+            title = "제목 x",
+            durationSeconds = 100,
+            unavailableCause = DownloadFailureCause.UNKNOWN,
+        )
+
+        val summary = downloadUseCase()(YoutubePlaylist("목록", listOf(entry("a"), unknown))) {}.getOrThrow()
+
+        assertEquals(
+            listOf(PlaylistDownloadFailure("제목 x", DownloadFailureCause.UNKNOWN, isRetryable = false)),
+            summary.failures,
+        )
+        coVerify(exactly = 0) { downloadAudio("https://www.youtube.com/watch?v=x", any()) }
     }
 
     @Test
