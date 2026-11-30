@@ -1,4 +1,5 @@
 import com.kintmin.buildSrc.AppConfiguration
+import com.kintmin.buildSrc.BenchmarkSeedContract
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -19,6 +20,11 @@ android {
             "TARGET_PACKAGE",
             "\"${AppConfiguration.APPLICATION_ID}${AppConfiguration.PERF_APPLICATION_ID_SUFFIX}\"",
         )
+        // 시드 입구의 계약. 구현은 :android:app 의 benchmarkRelease 소스셋에 있다.
+        buildConfigField("String", "SEED_ACTIVITY", "\"${BenchmarkSeedContract.ACTIVITY}\"")
+        buildConfigField("String", "SEED_EXTRA_TRACK_COUNT", "\"${BenchmarkSeedContract.EXTRA_TRACK_COUNT}\"")
+        buildConfigField("String", "SEED_STATUS_DONE", "\"${BenchmarkSeedContract.STATUS_DONE}\"")
+        buildConfigField("String", "SEED_TRACK_TITLE_PREFIX", "\"${BenchmarkSeedContract.TRACK_TITLE_PREFIX}\"")
     }
 
     targetProjectPath = ":android:app"
@@ -46,4 +52,82 @@ dependencies {
     implementation(libs.androidx.test.junit)
     implementation(libs.androidx.uiautomator)
     implementation(libs.androidx.benchmark.macro.junit4)
+}
+
+/*
+ * 측정은 실기기가 필요해 사람이 돌리지만, 판정은 여기서 한다 — 숫자를 눈으로 비교하면 아무도
+ * 비교하지 않게 된다.
+ *
+ * 기준은 **지난번 대비**다. 절대 기준(16ms·700ms)으로 가리려면 그 기기의 주사율이 필요한데
+ * 결과 파일에 없다. 지금이 그 절대 기준에서 어디인지는 `docs/DECISIONS.md` 가 갖는다.
+ */
+
+/** 반복마다 구한 최대 초과량의 **중앙값**. 한 번만 튀는 값(워밍업·GC)은 중앙값이 흡수한다. */
+val OVERRUN_MEDIAN_LIMIT_MS = 12.0
+
+/** 어느 반복도 넘으면 안 되는 값. 중앙값이 못 잡는 단발 스파이크를 여기서 막는다. */
+val OVERRUN_SPIKE_LIMIT_MS = 50.0
+
+val verifyFrameTiming = tasks.register("verifyFrameTiming") {
+    group = "verification"
+    description = "매크로벤치마크가 남긴 프레임 초과량이 기준선 안인지 본다."
+    val resultRoot = layout.buildDirectory.dir("outputs/connected_android_test_additional_output")
+    val reportFile = layout.buildDirectory.file("reports/frame-timing/verdict.txt")
+    // 같은 결과를 다시 판정해도 통과를 재사용하지 않는다. 판정이 기준선 변경으로 뒤집힐 수 있다.
+    outputs.upToDateWhen { false }
+    doLast {
+        val resultFiles = resultRoot.get().asFile
+            .walkTopDown()
+            .filter { it.name.endsWith("-benchmarkData.json") }
+            .toList()
+        check(resultFiles.isNotEmpty()) {
+            "벤치마크 결과 파일이 없다. connectedBenchmarkReleaseAndroidTest 를 먼저 돌린다."
+        }
+        verifyFrameTiming(resultFiles, reportFile.get().asFile)
+    }
+}
+
+// 측정이 실패해도 판정은 돈다 — 통과한 테스트의 수치는 그대로 볼 값이 있다.
+tasks.matching { it.name == "connectedBenchmarkReleaseAndroidTest" }
+    .configureEach { finalizedBy(verifyFrameTiming) }
+
+// JsonSlurper 는 Map/List 로만 돌려줘 결과 구조를 타입으로 받을 수 없다.
+@Suppress("UNCHECKED_CAST")
+fun verifyFrameTiming(resultFiles: List<File>, report: File) {
+    val lines = mutableListOf<String>()
+    val failures = mutableListOf<String>()
+
+    resultFiles.forEach { file ->
+        val root = groovy.json.JsonSlurper().parse(file) as Map<String, Any>
+        val benchmarks = root["benchmarks"] as? List<Map<String, Any>> ?: emptyList()
+        benchmarks.forEach { benchmark ->
+            val name = benchmark["name"] as? String ?: return@forEach
+            val sampled = benchmark["sampledMetrics"] as? Map<String, Any> ?: return@forEach
+            val overrun = sampled["frameOverrunMs"] as? Map<String, Any> ?: return@forEach
+            val runs = overrun["runs"] as? List<List<Number>> ?: return@forEach
+            if (runs.isEmpty()) return@forEach
+
+            val maxPerRun = runs.mapNotNull { run -> run.maxOfOrNull { it.toDouble() } }
+            val median = maxPerRun.sorted()[maxPerRun.size / 2]
+            val spike = maxPerRun.max()
+
+            lines += "%s: 반복 %d회, 최대 초과량 중앙값 %.1fms, 최고 %.1fms"
+                .format(name, maxPerRun.size, median, spike)
+            if (median > OVERRUN_MEDIAN_LIMIT_MS) {
+                failures += "%s: 최대 초과량 중앙값이 %.1fms 로 기준 %.1fms 를 넘었다"
+                    .format(name, median, OVERRUN_MEDIAN_LIMIT_MS)
+            }
+            if (spike > OVERRUN_SPIKE_LIMIT_MS) {
+                failures += "%s: 한 반복이 %.1fms 까지 튀어 기준 %.1fms 를 넘었다"
+                    .format(name, spike, OVERRUN_SPIKE_LIMIT_MS)
+            }
+        }
+    }
+
+    check(lines.isNotEmpty()) { "결과 파일에 프레임 초과량이 없다. FrameTimingMetric 을 쓰는지 본다." }
+
+    report.parentFile.mkdirs()
+    report.writeText((lines + failures).joinToString("\n", postfix = "\n"))
+    logger.lifecycle(lines.joinToString("\n"))
+    if (failures.isNotEmpty()) error(failures.joinToString("\n", prefix = "프레임 기준선을 넘었다:\n"))
 }
