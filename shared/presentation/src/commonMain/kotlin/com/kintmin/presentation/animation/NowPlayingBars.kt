@@ -1,14 +1,13 @@
 package com.kintmin.presentation.animation
 
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
@@ -29,15 +28,16 @@ private val BAR_PERIODS_MILLIS = listOf(600, 450, 750)
 
 private const val MIN_LEVEL = 0.3f
 
-// 멈춘 기둥은 "현재 곡" 만 뜻한다. 높이를 서로 달리 둬야 정지 상태로 읽힌다.
-private val PAUSED_LEVELS = listOf(0.45f, 0.75f, 0.35f)
+// 한 번도 움직이지 않았을 때의 위상. 서로 달리 둬야 멈춘 기둥이 "현재 곡" 으로 읽힌다.
+private val INITIAL_PHASES = listOf(0.1f, 0.25f, 0.05f)
 
 /** 기둥 굵기의 몇 배까지 번지는가. */
 private const val GLOW_RADIUS_RATIO = 3f
 
 /**
- * [isPlaying] 이 아니면 멈춘 높이로 고정한다 — 움직임이 재생/일시정지를 가르는 신호다.
- * [color] 는 앨범아트 대표색에서 끌어올린 강조색이고, 못 뽑았으면 호출부가 테마 색을 넘긴다.
+ * [isPlaying] 이 아니면 선 자리에 그대로 멈추고, 다시 켜지면 그 자리에서 이어 오른다 — 움직임이
+ * 재생/일시정지를 가르는 신호다. [color] 는 앨범아트 대표색에서 끌어올린 강조색이고, 못 뽑았으면
+ * 호출부가 테마 색을 넘긴다.
  */
 @Composable
 fun NowPlayingBars(
@@ -47,30 +47,54 @@ fun NowPlayingBars(
 ) {
     val glow = animatePlayingGlow(isPlaying)
 
-    if (!isPlaying) {
-        // 기둥에는 애니메이션을 걸지 않는다. 걸면 보이지도 않는 변화로 프레임 클럭이 계속 깨어 있다.
-        // 번짐은 빠지는 중일 수 있어 그 값만 읽는다 — 목표에 닿으면 스스로 멈춘다.
-        Canvas(modifier = modifier) { drawNowPlayingBars(PAUSED_LEVELS, color, glow.value) }
-        return
+    // 멈춤과 재개가 같은 자리에서 이어지려면 높이가 아니라 위상을 들고 있어야 한다.
+    val phases = remember {
+        List(BAR_PERIODS_MILLIS.size) { mutableFloatStateOf(INITIAL_PHASES[it]) }
     }
 
-    val transition = rememberInfiniteTransition(label = "nowPlayingBars")
-    val levels = BAR_PERIODS_MILLIS.map { periodMillis ->
-        transition.animateFloat(
-            initialValue = MIN_LEVEL,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = periodMillis, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "nowPlayingBar$periodMillis",
-        )
+    // 멈추면 프레임을 받지 않는다. 받으면 보이지도 않는 변화로 프레임 클럭이 계속 깨어 있다.
+    if (isPlaying) {
+        LaunchedEffect(Unit) {
+            // 멈춰 있던 동안을 위상에 넣지 않으려고 첫 프레임은 기준점만 잡는다.
+            var previousMillis = -1L
+            while (true) {
+                withInfiniteAnimationFrameMillis { frameMillis ->
+                    if (previousMillis >= 0L) {
+                        val elapsedMillis = frameMillis - previousMillis
+                        phases.forEachIndexed { index, phase ->
+                            phase.floatValue = advanceBarPhase(
+                                phase = phase.floatValue,
+                                elapsedMillis = elapsedMillis,
+                                periodMillis = BAR_PERIODS_MILLIS[index],
+                            )
+                        }
+                    }
+                    previousMillis = frameMillis
+                }
+            }
+        }
     }
 
     Canvas(modifier = modifier) {
         // 프레임마다 바뀌는 값은 여기서만 읽는다. 바깥에서 읽으면 행 전체가 매 프레임 다시 그려진다.
-        drawNowPlayingBars(levels.map { it.value }, color, glow.value)
+        drawNowPlayingBars(phases.map { barLevelAt(it.floatValue) }, color, glow.value)
     }
+}
+
+/**
+ * [elapsedMillis] 만큼 흐른 뒤의 위상. 한 주기를 넘은 만큼만 남겨 아무리 돌려도 값이 자라지
+ * 않는다 — 그래서 기둥이 한쪽으로 흐르지 않는다.
+ */
+internal fun advanceBarPhase(phase: Float, elapsedMillis: Long, periodMillis: Int): Float {
+    // 한 주기가 오르내림 한 번이라 올라가는 데 걸리는 시간의 두 배다.
+    val cycleMillis = periodMillis * 2f
+    return (phase + (elapsedMillis / cycleMillis)).mod(1f)
+}
+
+/** 위상에서의 기둥 높이. 위상 0 에서 가장 낮고 0.5 에서 꽉 찬다. */
+internal fun barLevelAt(phase: Float): Float {
+    val rising = if (phase < 0.5f) phase * 2f else (1f - phase) * 2f
+    return MIN_LEVEL + ((1f - MIN_LEVEL) * FastOutSlowInEasing.transform(rising))
 }
 
 private fun DrawScope.drawNowPlayingBars(levels: List<Float>, color: Color, glow: Float) {
