@@ -16,10 +16,14 @@ fun NavController.navigateToSettingBackupRestoreScreen(
 
 fun NavGraphBuilder.settingBackupRestoreScreen(
     navigateToBack: () -> Unit,
+    navigateToRestoreSelect: () -> Unit,
+    navigateToRestorePreview: (fileName: String) -> Unit,
 ) {
     composable<SettingBackupRestoreScreenRoute> {
         SettingBackupRestoreScreen(
             navigateToBack = navigateToBack,
+            navigateToRestoreSelect = navigateToRestoreSelect,
+            navigateToRestorePreview = navigateToRestorePreview,
         )
     }
 }
