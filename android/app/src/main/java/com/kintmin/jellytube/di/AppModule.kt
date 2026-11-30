@@ -46,7 +46,7 @@ import org.koin.dsl.module
  */
 val appModule: Module = module {
 
-    single<PythonExecutor> { PythonExecutorImpl(androidContext()) }
+    single<PythonExecutor> { PythonExecutorImpl(androidContext(), get()) }
     single<LyricsTransliterator> { LyricsTransliteratorImpl(androidContext()) }
 
     single<PushNotificationManager> { PushNotificationManagerImpl(androidContext()) }

@@ -2,6 +2,7 @@ package com.kintmin.domain.step.usecase
 
 import com.kintmin.domain.step.repository.StepRepository
 import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
 import com.kintmin.log.model.ErrorLog
 
 class BackupStepSensorUseCase constructor(
@@ -13,6 +14,6 @@ class BackupStepSensorUseCase constructor(
         return stepRepository.insertStepSensor(
             rawCreatedTime = rawCreatedTime,
             stepSensor = stepSensor,
-        ).onFailure { appLog.sendErrorLog(ErrorLog("BackupStepSensorUseCase", "걸음 구간 저장 실패: $rawCreatedTime", it)) }
+        ).onFailure { appLog.sendErrorLog(ErrorLog(LogTag.STEP_COUNT, "걸음 구간 저장 실패: $rawCreatedTime", it)) }
     }
 }

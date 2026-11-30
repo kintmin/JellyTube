@@ -10,6 +10,7 @@ import com.kintmin.domain.audio_media.usecase.DownloadAudioMediaUseCase
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.lyrics.usecase.DownloadLyricsForAudioMediaUseCase
 import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
 import com.kintmin.log.model.ErrorLog
 import com.kintmin.jellytube.push_notification.PushNotificationManager
@@ -54,7 +55,7 @@ class YoutubeDownloadWorker(
 
         if (foregroundResult.isFailure) {
             pushNotificationManager.sendNotification(DownloadResultNotification(WorkResultNotice.Download.Failure))
-            appLog.sendErrorLog(ErrorLog("YoutubeDownloadWorker", "포그라운드 서비스 시작 실패", foregroundResult.exceptionOrNull()))
+            appLog.sendErrorLog(ErrorLog(LogTag.DOWNLOAD, "포그라운드 서비스 시작 실패", foregroundResult.exceptionOrNull()))
             return Result.failure()
         }
 
@@ -93,7 +94,7 @@ class YoutubeDownloadWorker(
 
             val errorMessage = it.message.toString()
             WorkResultNotice.Download.failureOf(it)?.let { notice -> pushNotificationManager.sendNotification(DownloadResultNotification(notice)) }
-            appLog.sendDebugLog(DebugLog("YoutubeDownloadWorker", errorMessage))
+            appLog.sendDebugLog(DebugLog(LogTag.DOWNLOAD, errorMessage))
         }
 
         return Result.failure()

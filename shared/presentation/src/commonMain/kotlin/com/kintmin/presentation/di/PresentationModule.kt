@@ -1,6 +1,7 @@
 package com.kintmin.presentation.di
 
 import com.kintmin.presentation.navigation.AppViewModel
+import com.kintmin.presentation.playback_log.PlaybackLog
 import com.kintmin.presentation.repeat_range.RepeatRangeRunner
 import com.kintmin.presentation.secret_mode.ExternalSearchConsent
 import com.kintmin.presentation.secret_mode.SecretModeRunner
@@ -44,6 +45,8 @@ val presentationModule: Module = module {
     single { SleepTimerRunner(get(), get(), get()) }
     single { RepeatRangeRunner(get()) }
     single { SecretModeRunner(get(), get(), get(), get(), get(), get()) }
+    // 지연 생성하면 첫 재생 로그가 자기 자신을 만들면서 찍혀, 비밀 곡 목록이 아직 비어 있다.
+    single(createdAtStart = true) { PlaybackLog(get(), get()) }
     // 화면마다 하나씩 — 고른 것은 그 화면에 머무는 동안만 유효하다.
     factory { ExternalSearchConsent(get()) }
 

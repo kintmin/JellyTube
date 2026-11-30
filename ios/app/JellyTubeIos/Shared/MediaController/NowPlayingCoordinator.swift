@@ -5,11 +5,6 @@ import shared
 
 private let npLog = Logger(subsystem: "com.kintmin.JellyTubeIos", category: "NowPlaying")
 
-private func remoteCommandLog(_ message: String) {
-    npLog.info("\(message, privacy: .public)")
-    SwiftAppLogKt.swiftDebugLog(tag: "NowPlaying", message: message)
-}
-
 @MainActor
 final class NowPlayingCoordinator {
     var onPlay: (() -> Void)?
@@ -29,33 +24,34 @@ final class NowPlayingCoordinator {
 
         let center = MPRemoteCommandCenter.shared()
 
+        // 받은 명령을 먼저 남긴다. 상태가 안 바뀐 채 무시된 명령(빈 큐 등)은 상태 줄이 없어 이 줄만 증거다.
         center.playCommand.isEnabled = true
         center.playCommand.addTarget { [weak self] _ in
-            remoteCommandLog("remote: play")
+            SwiftAppLogKt.swiftPlaybackLog(message: "리모컨 명령: 재생")
             self?.onPlay?()
             return .success
         }
         center.pauseCommand.isEnabled = true
         center.pauseCommand.addTarget { [weak self] _ in
-            remoteCommandLog("remote: pause")
+            SwiftAppLogKt.swiftPlaybackLog(message: "리모컨 명령: 일시정지")
             self?.onPause?()
             return .success
         }
         center.togglePlayPauseCommand.isEnabled = true
         center.togglePlayPauseCommand.addTarget { [weak self] _ in
-            remoteCommandLog("remote: toggle")
+            SwiftAppLogKt.swiftPlaybackLog(message: "리모컨 명령: 재생/일시정지")
             self?.onTogglePlayPause?()
             return .success
         }
         center.nextTrackCommand.isEnabled = true
         center.nextTrackCommand.addTarget { [weak self] _ in
-            remoteCommandLog("remote: next")
+            SwiftAppLogKt.swiftPlaybackLog(message: "리모컨 명령: 다음 곡")
             self?.onNext?()
             return .success
         }
         center.previousTrackCommand.isEnabled = true
         center.previousTrackCommand.addTarget { [weak self] _ in
-            remoteCommandLog("remote: previous")
+            SwiftAppLogKt.swiftPlaybackLog(message: "리모컨 명령: 이전 곡")
             self?.onPrevious?()
             return .success
         }
@@ -64,7 +60,7 @@ final class NowPlayingCoordinator {
             guard let event = event as? MPChangePlaybackPositionCommandEvent else {
                 return .commandFailed
             }
-            remoteCommandLog("remote: seek \(event.positionTime)")
+            SwiftAppLogKt.swiftPlaybackLog(message: "리모컨 구간 이동: position=\(event.positionTime)")
             self?.onSeek?(event.positionTime)
             return .success
         }
@@ -92,14 +88,7 @@ final class NowPlayingCoordinator {
         }
 
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
-
-        if !didLogFirstUpdate {
-            didLogFirstUpdate = true
-            npLog.info("nowPlaying set title=\(snapshot.title, privacy: .public) artist=\(snapshot.artist, privacy: .public) duration=\(snapshot.durationSeconds) rate=\(snapshot.isPlaying ? 1.0 : 0.0)")
-        }
     }
-
-    private var didLogFirstUpdate = false
 
     func clear() {
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil

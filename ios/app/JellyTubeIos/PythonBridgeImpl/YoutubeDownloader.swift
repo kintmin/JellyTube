@@ -4,7 +4,7 @@ import UIKit
 
 /// 공유 앱 로그로 보낸다. `os_log` 로만 남기면 `app_logs` 에 안 가서 기기에서 뽑아 볼 수 없다.
 private func downloadLog(_ message: String) {
-    SwiftAppLogKt.swiftDebugLog(tag: "YoutubeDownload", message: message)
+    SwiftAppLogKt.swiftDownloadLog(message: message)
 }
 
 private func seconds(since start: Date?) -> String {
@@ -898,7 +898,7 @@ extension YoutubeDownloader: URLSessionDownloadDelegate {
 
         // 구간마다 불리므로 기록을 지운 첫 번째만 본다. 나머지는 이미 보고된 같은 실패다.
         if transfer != nil, waiter == nil, let error {
-            SwiftAppLogKt.swiftErrorLog(tag: "YoutubeDownload", message: "기다리는 쪽 없이 실패: \(SwiftAppLogKt.swiftSecret(value: sourceUrl, isSecret: transfer?.source.isSecret ?? true)) \(error.localizedDescription)")
+            SwiftAppLogKt.swiftDownloadErrorLog(message: "기다리는 쪽 없이 실패: \(SwiftAppLogKt.swiftSecret(value: sourceUrl, isSecret: transfer?.source.isSecret ?? true)) \(error.localizedDescription)")
         }
         waiter?(error)
     }

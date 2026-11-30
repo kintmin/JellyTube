@@ -33,11 +33,12 @@ internal class SentryAppLog(
 
     override fun sendErrorLog(errorLog: ErrorLog) {
         val message = errorLog.message
-        val detail = message + (errorLog.throwable?.let { " / $it" } ?: "")
+        val extras = errorLog.extras.entries.joinToString("") { " ${it.key}=${it.value}" }
+        val detail = message + extras + (errorLog.throwable?.let { " / $it" } ?: "")
         val line = "${errorLog.tag}: $detail"
         println(line)
         Sentry.logger.error("%s", line) { this["tag"] = errorLog.tag }
-        capture(errorLog.tag, message, errorLog.throwable)
+        capture(errorLog.tag, message, errorLog.throwable, errorLog.extras)
         appLogRepository.appendAppLog("ERROR", detail, errorLog.tag)
     }
 
@@ -52,16 +53,18 @@ internal class SentryAppLog(
         appLogRepository.appendAppLog("SENTRY_EVENT", line)
     }
 
-    private fun capture(tag: String, message: String, throwable: Throwable?) {
+    private fun capture(tag: String, message: String, throwable: Throwable?, extras: Map<String, String> = emptyMap()) {
         if (throwable != null) {
             Sentry.captureException(throwable) {
                 it.setTag("tag", tag)
                 it.setExtra("message", message)
+                extras.forEach { (key, value) -> it.setExtra(key, value) }
             }
         } else {
             Sentry.captureMessage("$tag: $message") {
                 it.level = SentryLevel.ERROR
                 it.setTag("tag", tag)
+                extras.forEach { (key, value) -> it.setExtra(key, value) }
             }
         }
     }

@@ -17,6 +17,7 @@ import com.kintmin.domain.playlist.repository.PlaylistRepository
 import com.kintmin.domain.secret_mode.isSecretTarget
 import com.kintmin.domain.secret_mode.secretAudioMediaJudge
 import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
 import com.kintmin.log.model.SentryEvent
 import com.kintmin.log.secret
@@ -46,7 +47,7 @@ class DownloadAudioMediaUseCase constructor(
         return suspendRunCatching {
             if (!audioMediaRepository.reserveDownload(reservation)) throw AlreadyDownloadingMedia()
             try {
-                appLog.sendDebugLog(DebugLog("DownloadAudioMediaUseCase", "받기 시작: ${secret(downloadUrl, isSecret)}"))
+                appLog.sendDebugLog(DebugLog(LogTag.DOWNLOAD, "받기 시작: ${secret(downloadUrl, isSecret)}"))
                 download(downloadUrl, playlistIdOnDownload, intoUncategorized, isSecret)
             } finally {
                 audioMediaRepository.releaseDownload(reservation)
@@ -63,11 +64,11 @@ class DownloadAudioMediaUseCase constructor(
     private suspend fun logFailure(downloadUrl: String, isSecret: Boolean, exception: Throwable) {
         if (exception is AlreadyDownloadingMedia) {
             // 먼저 받는 요청이 비밀 대상일 수 있는데 그 대상을 알 수 없어 주소를 싣지 않는다.
-            appLog.sendDebugLog(DebugLog("DownloadAudioMediaUseCase", "같은 주소를 받는 중이라 받지 않음"))
+            appLog.sendDebugLog(DebugLog(LogTag.DOWNLOAD, "같은 주소를 받는 중이라 받지 않음"))
             return
         }
         if (exception is AlreadyDownloadedMedia) {
-            appLog.sendDebugLog(DebugLog("DownloadAudioMediaUseCase", "이미 있어 받지 않음: ${secret(downloadUrl, isSecret)}"))
+            appLog.sendDebugLog(DebugLog(LogTag.DOWNLOAD, "이미 있어 받지 않음: ${secret(downloadUrl, isSecret)}"))
             return
         }
         val systemMemory = deviceStatusRepository.getSystemMemory().getOrNull()
@@ -98,7 +99,7 @@ class DownloadAudioMediaUseCase constructor(
         if (audioMediaRepository.findSameSong(downloadUrl) != null) throw AlreadyDownloadedMedia()
 
         val audioTimedValue = measureTimedValue { audioMediaRepository.downloadYoutubeAudio(downloadUrl, isSecret).getOrThrow() }
-        appLog.sendDebugLog(DebugLog("DownloadAudioMediaUseCase", "downloadAudioMedia: ${audioTimedValue.duration}"))
+        appLog.sendDebugLog(DebugLog(LogTag.DOWNLOAD, "downloadAudioMedia: ${audioTimedValue.duration}"))
 
         // 음원을 받은 뒤에는 행을 만들 때까지 끊지 않는다. 끊으면 어디에도 연결되지 않은 파일만 남는다.
         return withContext(NonCancellable) {

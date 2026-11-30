@@ -1,6 +1,7 @@
 package com.kintmin.jellytube.data_migration
 
 import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
 import com.kintmin.log.model.ErrorLog
 import com.kintmin.log.model.DebugLog
 import android.content.Context
@@ -47,7 +48,7 @@ internal class NsdMigrationSourceDiscovery(
             }
 
             override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
-                appLog.sendErrorLog(ErrorLog(LOG_TAG, "기기 탐색 시작 실패: errorCode=$errorCode"))
+                appLog.sendErrorLog(ErrorLog(LogTag.DEVICE_TRANSFER, "기기 탐색 시작 실패: errorCode=$errorCode"))
                 changes.close()
             }
 
@@ -58,7 +59,7 @@ internal class NsdMigrationSourceDiscovery(
         runCatching {
             manager.discoverServices(FileShareConstants.MIGRATION_NSD_SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener)
         }.onFailure {
-            appLog.sendErrorLog(ErrorLog(LOG_TAG, "기기 탐색 시작 실패", it))
+            appLog.sendErrorLog(ErrorLog(LogTag.DEVICE_TRANSFER, "기기 탐색 시작 실패", it))
             return emptyList()
         }
         try {
@@ -104,7 +105,7 @@ internal class NsdMigrationSourceDiscovery(
                 target,
                 object : NsdManager.ResolveListener {
                     override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
-                        appLog.sendDebugLog(DebugLog(LOG_TAG, "기기 주소 풀기 실패: $name errorCode=$errorCode"))
+                        appLog.sendDebugLog(DebugLog(LogTag.DEVICE_TRANSFER, "기기 주소 풀기 실패: $name errorCode=$errorCode"))
                         if (continuation.isActive) continuation.resume(null)
                     }
 
@@ -138,5 +139,3 @@ private const val RESOLVE_TIMEOUT_MILLIS = 10_000L
 private const val RESOLVE_RETRY_DELAY_MILLIS = 1_000L
 // 버전을 못 읽어도 고르게 두므로 기다리지 않는다. 기기마다 차례로 풀어 목록이 늦게 뜨는 상한이다.
 private const val VERSION_RESOLVE_TIMEOUT_MILLIS = 2_000L
-
-private const val LOG_TAG = "NsdMigrationSourceDiscovery"
