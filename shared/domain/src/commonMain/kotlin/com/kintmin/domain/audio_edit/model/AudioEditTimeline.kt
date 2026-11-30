@@ -234,6 +234,27 @@ data class AudioEditTimeline(
     fun withEnd(ms: Long): AudioEditTimeline = copy(endMs = ms.coerceIn(MIN_CLIP_MS, maxEndMs))
 
     /**
+     * 길이가 [durationMs]인 원본에 이 배치를 얹는다. 원본 끝을 넘는 조각은 거기서 자르고,
+     * 자르면 최소 길이보다 짧아지는 조각은 버린다.
+     *
+     * 같은 곡을 다시 받아도 포맷과 플랫폼에 따라 측정 길이가 몇 ms 어긋난다. 그 차이로 배치를
+     * 버리면 백업 복원과 기기 간 이전으로 온 배치를 쓸 수 없다.
+     */
+    fun clampTo(durationMs: Long): AudioEditTimeline {
+        if (durationMs == originDurationMs) return this
+        val clamped = mutableListOf<AudioEditClip>()
+        for (clip in clips) {
+            val sourceEndMs = clip.sourceEndMs.coerceAtMost(durationMs)
+            if (sourceEndMs - clip.sourceStartMs < MIN_CLIP_MS) continue
+            // 앞 조각이 버려지거나 짧아져 더 이상 맞닿지 않으면 병합도 풀린다
+            val isStillLinked = clip.isLinkedToPrevious && clamped.lastOrNull()?.positionEndMs == clip.positionMs
+            clamped += clip.copy(sourceEndMs = sourceEndMs, isLinkedToPrevious = isStillLinked)
+        }
+        // 끝 표시 상한은 새 원본 길이에서 나오므로 다시 맞춘다
+        return copy(originDurationMs = durationMs, clips = clamped).withEnd(endMs)
+    }
+
+    /**
      * 0초부터 [endMs]까지를 소리와 무음 조각으로 펼친다.
      *
      * 끝 표시에 걸린 조각은 거기서 자르고, 그 때문에 최소 길이보다 짧아진 조각은 무음으로 바꾼다.

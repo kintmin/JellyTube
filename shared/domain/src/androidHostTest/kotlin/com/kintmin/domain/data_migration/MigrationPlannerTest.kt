@@ -250,6 +250,39 @@ class MigrationPlannerTest {
     }
 
     @Test
+    fun `중복으로 합쳐져 빠진 곡의 편집 배치는 남는 곡으로 옮긴다`() {
+        val source = snapshot(
+            audios = listOf(
+                audio(101, "https://youtu.be/a?si=1", createdTime = 20),
+                audio(102, "https://youtu.be/a?si=2", createdTime = 10),
+            ),
+            playlists = sourceSystem,
+            editProjects = listOf(MigrationEditProject(101, "{}")),
+        )
+
+        val plan = MigrationPlanner.plan(source, snapshot(playlists = targetSystem))
+
+        assertEquals(listOf(102), plan.newAudioMedias.map { it.id })
+        assertEquals(listOf(MigrationEditProject(102, "{}")), plan.editProjects)
+    }
+
+    @Test
+    fun `중복 곡 양쪽에 편집 배치가 있어도 하나만 옮긴다`() {
+        val source = snapshot(
+            audios = listOf(
+                audio(101, "https://youtu.be/a?si=1", createdTime = 20),
+                audio(102, "https://youtu.be/a?si=2", createdTime = 10),
+            ),
+            playlists = sourceSystem,
+            editProjects = listOf(MigrationEditProject(101, "{\"a\":1}"), MigrationEditProject(102, "{\"b\":2}")),
+        )
+
+        val plan = MigrationPlanner.plan(source, snapshot(playlists = targetSystem))
+
+        assertEquals(listOf(102), plan.editProjects.map { it.audioMediaId })
+    }
+
+    @Test
     fun `이미 옮겨 온 데이터를 다시 옮기면 할 일이 없다`() {
         val data = snapshot(
             audios = listOf(audio(101, "https://youtu.be/a"), audio(102, "https://youtu.be/b")),
