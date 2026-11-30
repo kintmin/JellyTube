@@ -13,6 +13,7 @@ import com.kintmin.domain.data_migration.model.MigrationTrack
 import com.kintmin.domain.playlist.model.PlaylistType
 import okio.Buffer
 import okio.Sink
+import okio.Source
 import okio.buffer
 import okio.gzip
 import okio.use
@@ -64,6 +65,25 @@ class BackupCodecTest {
         )
 
         assertNull(BackupCodec.decode(old).installId)
+    }
+
+    @Test
+    fun `비밀 곡이 전체에 담겨 있던 v1 백업도 그 모양 그대로 읽힌다`() {
+        // v1 에는 '비밀 전체' 가 없고 비밀 곡도 '전체' 에 담겼다. 격리는 복원의 적용 단계가 다시 세운다.
+        val snapshot = MigrationSnapshot(
+            audioMedias = listOf(audio(1), audio(2)),
+            playlists = listOf(
+                MigrationPlaylist(1, "전체", "", null, 0, PlaylistType.TOTAL, 0),
+                MigrationPlaylist(15, "나만 듣는 곡", "", null, 0, PlaylistType.SECRET, 1),
+            ),
+            tracks = listOf(MigrationTrack(1, 1, 1), MigrationTrack(1, 2, 2), MigrationTrack(15, 1, 1)),
+            editProjects = emptyList(),
+            steps = emptyList(),
+        )
+        val v2 = BackupCodec.encode(content.copy(snapshot = snapshot))
+        val v1 = gzip(gunzip(v2).replace("\"backupVersion\":${BackupCodec.FORMAT_VERSION}", "\"backupVersion\":1"))
+
+        assertEquals(snapshot, BackupCodec.decode(v1).snapshot)
     }
 
     @Test
@@ -125,4 +145,6 @@ class BackupCodecTest {
         (buffer as Sink).gzip().buffer().use { it.writeUtf8(text) }
         return buffer.readByteArray()
     }
+
+    private fun gunzip(bytes: ByteArray): String = (Buffer().write(bytes) as Source).gzip().buffer().use { it.readUtf8() }
 }

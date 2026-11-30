@@ -111,7 +111,7 @@ internal class AudioMediaRepositoryImpl constructor(
                 val downloadDto = pythonExecutor.downloadPlayableAudio(
                     youtubeUrl = downloadUrl,
                     audioDownloadPath = audioDownloadBasePath,
-                ).getOrThrow()
+                ).getOrElse { throw YtDlpError.classify(it) }
                 val downloadedName = downloadDto.audioFileNameWithExt.ifBlank {
                     throw Exception("다운로드한 오디오 파일명을 확인할 수 없습니다.")
                 }
