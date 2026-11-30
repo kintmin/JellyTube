@@ -11,9 +11,10 @@ interface AppSettingRepository {
     suspend fun updatePlaylistIdOnDownload(playlistId: Int): Result<Unit>
     suspend fun updateIsStepEnabled(value: Boolean): Result<Unit>
 
-    /** 첫 화면 안내는 사용자가 답하면 다시 띄우지 않는다. 그 뒤로는 설정에서만 다룬다. */
+    /** 첫 화면 안내는 사용자가 답하면 다시 띄우지 않는다. 백업 안내만 폴더에 접근할 수 없게 되면 되살린다. */
     fun getHasShownNotificationNoticeFlow(): Flow<Boolean>
     suspend fun markNotificationNoticeShown(): Result<Unit>
     fun getHasShownBackupNoticeFlow(): Flow<Boolean>
     suspend fun markBackupNoticeShown(): Result<Unit>
+    suspend fun resetBackupNoticeShown(): Result<Unit>
 }

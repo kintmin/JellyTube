@@ -26,11 +26,12 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
 
 /**
- * 백업 폴더가 없을 때 한 번 띄운다. 다이얼로그가 아닌 것은 이것이 오류가 아니라 **상태**여서다 —
+ * 백업 폴더가 없거나 접근할 수 없을 때 띄운다. 다이얼로그가 아닌 것은 이것이 오류가 아니라 **상태**여서다 —
  * 막을 일이 아니라 알릴 일이고, 첫 화면에 모달을 둘 겹치지 않게 한다.
  */
 @Composable
 fun BackupNoticeBanner(
+    isFolderUnavailable: Boolean,
     onClick: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -53,9 +54,16 @@ fun BackupNoticeBanner(
             Icon(imageVector = Icons.Rounded.Backup, contentDescription = null, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = "백업할 폴더를 정해 두세요", style = MaterialTheme.typography.titleSmall)
                 Text(
-                    text = "곡 목록과 재생목록을 하루 한 번 저장합니다. 전에 쓰던 백업이 있다면 지금 되돌릴 수도 있습니다.",
+                    text = if (isFolderUnavailable) "백업 폴더에 접근할 수 없습니다" else "백업할 폴더를 정해 두세요",
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(
+                    text = if (isFolderUnavailable) {
+                        "폴더를 다시 지정해야 하루 한 번 백업이 이어집니다."
+                    } else {
+                        "곡 목록과 재생목록을 하루 한 번 저장합니다. 전에 쓰던 백업이 있다면 지금 되돌릴 수도 있습니다."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -70,6 +78,14 @@ fun BackupNoticeBanner(
 @Composable
 private fun BackupNoticeBannerPreview() {
     JellyTubeTheme {
-        BackupNoticeBanner(onClick = {}, onDismiss = {})
+        BackupNoticeBanner(isFolderUnavailable = false, onClick = {}, onDismiss = {})
+    }
+}
+
+@Preview
+@Composable
+private fun BackupNoticeBannerFolderUnavailablePreview() {
+    JellyTubeTheme {
+        BackupNoticeBanner(isFolderUnavailable = true, onClick = {}, onDismiss = {})
     }
 }
