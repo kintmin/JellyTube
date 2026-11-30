@@ -26,10 +26,12 @@ class RepeatRangeRunnerTest {
     private val repeatRange = RepeatRange(timeSource)
     private var playingMediaId = "1"
     private var position: Duration = Duration.ZERO
+    private var playing = true
     private val seekedTo = mutableListOf<Duration>()
 
     private val playbackController: PlaybackController = mockk(relaxed = true) {
         every { repeatRangeState } answers { repeatRange.stateFor(playingMediaId) }
+        every { isPlaying } answers { playing }
         every { repeatRangeIfNeeded() } answers {
             repeatRange.rewindTarget(playingMediaId, position)?.let { seekedTo += it; position = it }
         }
@@ -98,6 +100,26 @@ class RepeatRangeRunnerTest {
         playingMediaId = "1"
 
         assertNull(repeatRange.stateFor("1").startDuration)
+    }
+
+    @Test
+    fun `멈춘 동안은 드물게 묻고 다시 누르면 끝점을 지킨다`() = runTest {
+        val runner = runner()
+        press(1.seconds)
+        press(3.seconds)
+        position = 2.seconds
+        playing = false
+        runner.watch()
+        runCurrent()
+        advanceTimeBy(1.seconds)
+
+        verify(atMost = 6) { playbackController.repeatRangeIfNeeded() }
+
+        playing = true
+        position = 3_010.milliseconds
+        advanceTimeBy(260.milliseconds)
+
+        assertEquals(listOf(1.seconds), seekedTo)
     }
 
     @Test

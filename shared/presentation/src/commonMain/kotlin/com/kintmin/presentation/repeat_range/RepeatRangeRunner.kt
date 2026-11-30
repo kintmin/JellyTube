@@ -36,7 +36,7 @@ class RepeatRangeRunner(
                     state.endDuration == null -> delay(MEDIA_WATCH_INTERVAL)
                     else -> {
                         playbackController.repeatRangeIfNeeded()
-                        delay(CHECK_INTERVAL)
+                        delay(if (playbackController.isPlaying) CHECK_INTERVAL else PAUSED_CHECK_INTERVAL)
                     }
                 }
             }
@@ -46,6 +46,12 @@ class RepeatRangeRunner(
     companion object {
         /** 끝점을 지나 더 들리는 길이의 상한이다. */
         private val CHECK_INTERVAL = 50.milliseconds
+
+        /**
+         * 멈춘 동안은 위치가 변하지 않아 물어도 헛일이다. 그래도 다시 누른 것을 이만큼 안에 알아채야
+         * 끝점을 지나쳐 더 들리지 않는다.
+         */
+        private val PAUSED_CHECK_INTERVAL = 200.milliseconds
 
         /**
          * 끝점이 없는 동안은 되돌릴 자리가 없어 이만큼 느리게 돈다. 그래도 멈추지는 않는다 — 곡이
