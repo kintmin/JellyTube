@@ -1,18 +1,23 @@
 package com.kintmin.presentation.ui.setting.backup_restore.view
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.common.SectionHeader
 import com.kintmin.presentation.ui.setting.backup_restore.BackupFileItem
 import com.kintmin.presentation.ui.setting.backup_restore.RestoreEntry
-import com.kintmin.presentation.ui.setting.section.SettingFooterView
 import com.kintmin.presentation.ui.setting.section.SettingItemView
 import com.kintmin.presentation.ui.setting.section.SettingNavigateIcon
+import com.kintmin.presentation.ui.setting.section.SettingNoticeCardView
 
 /** 들어갈 백업이 없으면 누를 수 없게 두고 이유를 설명에 쓴다. 고칠 길은 위의 백업 위치다. */
 @Composable
@@ -49,10 +54,13 @@ fun RestoreSectionView(
             },
         )
         if (unrestorableCount > 0) {
-            SettingFooterView(
-                text = "직접 가져온 파일처럼 원본이 유튜브 링크가 아닌 ${unrestorableCount}곡은 되돌릴 수 없습니다. " +
-                    "기기를 바꿀 때는 기기 간 이전으로 옮겨 주세요.",
-            )
+            Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
+                SettingNoticeCardView(
+                    icon = Icons.Rounded.Warning,
+                    title = "${unrestorableCount}곡은 되돌릴 수 없습니다",
+                    text = "직접 가져온 파일처럼 원본이 유튜브 링크가 아닌 곡입니다.\n기기를 바꿀 때는 기기 간 이전으로 옮겨 주세요.",
+                )
+            }
         }
     }
 }
