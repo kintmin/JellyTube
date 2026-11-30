@@ -97,7 +97,7 @@ fun SettingDeviceSaveScreen(
                     descriptionList = listOf(
                         "음악 앱과 파일 관리자에서 바로 볼 수 있습니다",
                         "다른 앱에서도 저장한 음원을 쓸 수 있습니다",
-                        "저장할 때 알람음·알림음·벨소리 중 쓸 용도를 고를 수 있습니다",
+                        "저장할 때 알람음, 알림음, 벨소리 중 쓸 용도를 고를 수 있습니다",
                     ),
                     onClick = onClickGoToSave,
                 )
