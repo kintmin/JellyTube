@@ -38,7 +38,7 @@ fun RestoreSectionView(
     Column {
         SectionHeader(text = "복원", showDivider = true)
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = if (uiState.restore is RestorePhase.Choosing) Modifier else Modifier.padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             when (val phase = uiState.restore) {

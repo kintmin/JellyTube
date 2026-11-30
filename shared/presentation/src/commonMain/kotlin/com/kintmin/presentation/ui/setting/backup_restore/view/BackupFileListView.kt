@@ -1,18 +1,21 @@
 package com.kintmin.presentation.ui.setting.backup_restore.view
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.ui.setting.section.SettingItemView
+import com.kintmin.presentation.ui.setting.section.SettingNavigateIcon
 
+/** 행이 좌우 여백을 스스로 가지므로 감싸는 쪽이 여백을 주지 않는다. */
 @Composable
 fun BackupFileListView(
     fileNames: List<String>,
@@ -20,16 +23,17 @@ fun BackupFileListView(
 ) {
     Column {
         Text(
+            modifier = Modifier.padding(horizontal = 16.dp),
             text = "폴더에 백업이 ${fileNames.size}개 있습니다. 되돌릴 백업을 골라 주세요. 최근 것이 위에 있습니다.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        fileNames.forEachIndexed { index, fileName ->
-            if (index > 0) HorizontalDivider()
-            ListItem(
-                headlineContent = { Text(fileName, style = MaterialTheme.typography.bodyMedium) },
-                modifier = Modifier.clickable { onClickFile(fileName) },
-                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+        fileNames.forEach { fileName ->
+            SettingItemView(
+                title = fileName,
+                icon = Icons.Rounded.Restore,
+                onClick = { onClickFile(fileName) },
+                trailing = { SettingNavigateIcon(contentDescription = null) },
             )
         }
     }
