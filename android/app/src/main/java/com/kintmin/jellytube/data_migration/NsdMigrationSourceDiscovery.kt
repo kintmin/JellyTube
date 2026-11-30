@@ -13,6 +13,7 @@ import com.kintmin.fileshare.FileShareConstants
 import com.kintmin.presentation.port.MigrationSourceDiscovery
 import com.kintmin.presentation.port.model.MigrationSource
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import java.net.Inet4Address
@@ -25,6 +26,12 @@ internal class NsdMigrationSourceDiscovery(
 ) : MigrationSourceDiscovery {
 
     private val manager = context.getSystemService(Context.NSD_SERVICE) as NsdManager
+
+    /**
+     * 찾을 때 푼 주소. 연결에 이것을 다시 써서 두 번 풀지 않는다 — 기기가 하나면 찾기가 끝난 그
+     * 자리에서 연결로 이어지는데, 같은 이름을 곧바로 다시 풀면 앞의 풀기와 겹쳐 실패한다.
+     */
+    private var resolvedByName = emptyMap<String, NsdServiceInfo>()
 
     // TXT 는 주소를 풀어야 읽히는데 NSD 는 한 번에 하나만 푼다. 찾기가 끝난 뒤 차례로 푼다.
     override suspend fun discover(): List<MigrationSource> {
@@ -65,14 +72,26 @@ internal class NsdMigrationSourceDiscovery(
         } finally {
             runCatching { manager.stopServiceDiscovery(listener) }
         }
-        return names.toList().distinct().sorted().map { name ->
-            val version = resolveInfo(name, VERSION_RESOLVE_TIMEOUT_MILLIS)?.formatVersion()
-            MigrationSource(name = name, isCompatible = isCompatibleMigrationFormat(version))
+        val resolved = linkedMapOf<String, NsdServiceInfo>()
+        val sources = names.toList().distinct().sorted().map { name ->
+            val info = resolveInfo(name, VERSION_RESOLVE_TIMEOUT_MILLIS)?.also { resolved[name] = it }
+            MigrationSource(name = name, isCompatible = isCompatibleMigrationFormat(info?.formatVersion()))
         }
+        resolvedByName = resolved
+        return sources
     }
 
-    override suspend fun resolve(source: MigrationSource): MigrationEndpoint? =
-        resolveInfo(source.name, RESOLVE_TIMEOUT_MILLIS)?.toEndpoint()
+    override suspend fun resolve(source: MigrationSource): MigrationEndpoint? {
+        resolvedByName[source.name]?.let { return it.toEndpoint() }
+        // 시간이 다 돼 손을 뗀 풀기는 취소할 수단이 없어 프레임워크 안에 살아 있다. 그동안 부르면
+        // 곧바로 실패하므로, 그 풀기가 끝날 틈을 주고 한 번 더 묻는다.
+        val info = resolveInfo(source.name, RESOLVE_TIMEOUT_MILLIS)
+            ?: run {
+                delay(RESOLVE_RETRY_DELAY_MILLIS)
+                resolveInfo(source.name, RESOLVE_TIMEOUT_MILLIS)
+            }
+        return info?.toEndpoint()
+    }
 
     @Suppress("DEPRECATION")
     private suspend fun resolveInfo(name: String, timeoutMillis: Long): NsdServiceInfo? = withTimeoutOrNull(timeoutMillis) {
@@ -116,6 +135,7 @@ private fun NsdServiceInfo.toEndpoint(): MigrationEndpoint? {
 private const val SETTLE_MILLIS = 3_000L
 private const val DISCOVERY_TIMEOUT_MILLIS = 10_000L
 private const val RESOLVE_TIMEOUT_MILLIS = 10_000L
+private const val RESOLVE_RETRY_DELAY_MILLIS = 1_000L
 // 버전을 못 읽어도 고르게 두므로 기다리지 않는다. 기기마다 차례로 풀어 목록이 늦게 뜨는 상한이다.
 private const val VERSION_RESOLVE_TIMEOUT_MILLIS = 2_000L
 
