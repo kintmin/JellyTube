@@ -7,8 +7,10 @@ plugins {
     alias(libs.plugins.androidx.baselineprofile)
 }
 
+val benchmarkNamespace = "com.kintmin.jellytube.benchmark"
+
 android {
-    namespace = "com.kintmin.jellytube.benchmark"
+    namespace = benchmarkNamespace
     compileSdk = AppConfiguration.COMPILE_SDK
 
     defaultConfig {
@@ -25,6 +27,12 @@ android {
         buildConfigField("String", "SEED_EXTRA_TRACK_COUNT", "\"${BenchmarkSeedContract.EXTRA_TRACK_COUNT}\"")
         buildConfigField("String", "SEED_STATUS_DONE", "\"${BenchmarkSeedContract.STATUS_DONE}\"")
         buildConfigField("String", "SEED_TRACK_TITLE_PREFIX", "\"${BenchmarkSeedContract.TRACK_TITLE_PREFIX}\"")
+
+        // 화면 하나만 재는 길. 측정은 화면마다 몇 분이 걸려 전부 돌릴 일이 거의 없다.
+        // 예: -Pbenchmark=PlaylistScroll
+        (findProperty("benchmark") as String?)?.let {
+            testInstrumentationRunnerArguments["class"] = "$benchmarkNamespace.${it}Benchmark"
+        }
     }
 
     targetProjectPath = ":android:app"

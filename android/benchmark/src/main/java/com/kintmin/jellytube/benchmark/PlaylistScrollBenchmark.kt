@@ -12,34 +12,27 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import org.junit.FixMethodOrder
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.junit.runners.MethodSorters
 
 /**
- * 목록이 길어질 때 프레임이 나빠지는지 본다. 두 측정의 차이가 답이라, 둘은 **같은 거리를** 밀어야
- * 한다 — 그래서 fling 이 아니라 한 화면씩이다.
+ * 곡이 많은 플레이리스트를 미는 동안의 프레임을 잰다. 같은 거리를 밀어야 측정끼리 비교되므로
+ * fling 이 아니라 한 화면씩이다.
+ *
+ * **곡 수는 대조군을 두지 않는다.** 100곡과 1000곡이 썸네일이 있을 때도 없을 때도 0.5ms 안쪽으로
+ * 같게 나왔다 — 목록 길이는 스크롤 프레임을 바꾸지 않는다. 대조군을 들고 있으면 측정 시간만
+ * 두 배가 된다.
  */
 @RunWith(AndroidJUnit4::class)
-// 곡이 적은 쪽부터 돈다. 시드는 모자란 만큼만 채워 줄이지는 못해, 순서가 뒤집히면 대조군이 사라진다.
-@FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class PlaylistScrollBenchmark {
 
     @get:Rule
     val rule = MacrobenchmarkRule()
 
-    // 이름이 곡 수를 담는 이유는 둘이다. 결과 파일이 테스트 이름으로만 두 측정을 가르고, 실행
-    // 순서도 이름이 정한다.
     @Test
-    fun scrollWith0100Tracks() = scrollPlaylist(100)
-
-    @Test
-    fun scrollWith1000Tracks() = scrollPlaylist(1000)
-
-    private fun scrollPlaylist(trackCount: Int) {
-        val deepLink = seedPlaylist(trackCount)
+    fun scrollLongPlaylist() {
+        val deepLink = seedPlaylist(TRACK_COUNT)
         rule.measureRepeated(
             packageName = BuildConfig.TARGET_PACKAGE,
             metrics = listOf(FrameTimingMetric()),
@@ -102,9 +95,10 @@ class PlaylistScrollBenchmark {
     }
 
     private companion object {
+        const val TRACK_COUNT = 1000
         const val SEED_TIMEOUT_MS = 10 * 60 * 1000L
         const val LIST_TIMEOUT_MS = 60 * 1000L
-        /** 가장 적은 곡 수(100)로도 끝에 닿지 않는 거리여야 두 측정이 비교된다. */
+        /** 목록 끝에 닿으면 멈춘 프레임이 섞여 측정이 흐려진다. 이 곡 수면 여유가 넉넉하다. */
         const val SCROLL_SCREEN_COUNT = 5
         const val GESTURE_MARGIN_DIVISOR = 5
     }
