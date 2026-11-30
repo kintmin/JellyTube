@@ -9,7 +9,7 @@ data class MigrationPreview(
     /** 받을 파일 크기의 합. 비밀을 받을지에 따라 다르다. 원본에서 다시 받는 곡은 보내는 쪽 크기로 어림한다. */
     val receiveBytesWithSecret: Long = 0,
     val receiveBytesWithoutSecret: Long = 0,
-    /** 이 기기에 남은 공간. 읽지 못하면 null 이다. */
+    /** 읽지 못하면 null 이다. */
     val availableStorageBytes: Long? = null,
 ) {
     fun receiveBytes(includesSecret: Boolean): Long =
