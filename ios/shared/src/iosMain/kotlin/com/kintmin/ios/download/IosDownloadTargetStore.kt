@@ -24,19 +24,28 @@ internal class IosDownloadTargetStore(
 ) {
 
     fun save(url: String, playlistId: Int) {
-        write(read() + (url to playlistId))
+        val targets = read() ?: return
+        write(targets + (url to playlistId))
     }
 
-    fun get(url: String): Int? = read()[url]
+    fun get(url: String): Int? = read()?.get(url)
 
     fun remove(url: String) {
-        write(read() - url)
+        val targets = read() ?: return
+        write(targets - url)
     }
 
-    private fun read(): Map<String, Int> = moveLegacy(readFile())
+    /** 읽는 사람이 없어도 옛 값이 백업에 남지 않게 앱이 뜰 때 부른다. */
+    fun migrate() {
+        read()
+    }
 
-    private fun readFile(): Map<String, Int> {
-        val text = NSString.stringWithContentsOfURL(file, NSUTF8StringEncoding, null) ?: return emptyMap()
+    /** 파일이 있는데 읽지 못하면 null — 빈 것으로 보고 쓰면 담아 둔 나머지를 덮어 잃는다. */
+    private fun read(): Map<String, Int>? = readFile()?.let(::moveLegacy)
+
+    private fun readFile(): Map<String, Int>? {
+        val text = NSString.stringWithContentsOfURL(file, NSUTF8StringEncoding, null)
+            ?: return if (NSFileManager.defaultManager.fileExistsAtPath(file.path.orEmpty())) null else emptyMap()
         return text.lineSequence()
             .mapNotNull { line ->
                 val url = line.substringBefore(SEPARATOR)
@@ -51,24 +60,22 @@ internal class IosDownloadTargetStore(
             NSFileManager.defaultManager.createDirectoryAtURL(it, withIntermediateDirectories = true, attributes = null, error = null)
         }
         val text = targets.entries.joinToString("\n") { (url, id) -> "$url$SEPARATOR$id" }
-        return NSString.create(string = text).writeToURL(file, atomically = true, encoding = NSUTF8StringEncoding, error = null)
+        val written = NSString.create(string = text).writeToURL(file, atomically = true, encoding = NSUTF8StringEncoding, error = null)
+        // 옛 값은 쓰기에 성공한 순간 지운다 — 남겨 두면 지운 항목이 다음 읽기에 합쳐져 되살아난다.
+        if (written) legacyKeys().forEach(legacyDefaults::removeObjectForKey)
+        return written
     }
 
-    /**
-     * 업데이트 전에 UserDefaults 에 둔 것을 파일로 옮기고 지운다. 받던 곡의 자리를 잃지 않게 한다.
-     *
-     * 옮기지 못했으면 지우지 않고, 지울 때까지 읽을 때마다 다시 시도한다 — 한 번에 끝내려 하면
-     * 못 옮긴 자리를 잃거나(지우면) 주소가 UserDefaults 에 영영 남아 백업에 실린다(안 지우면).
-     */
+    private fun legacyKeys(): List<String> = legacyDefaults.dictionaryRepresentation().keys
+        .mapNotNull { it as? String }
+        .filter { it.startsWith(LEGACY_KEY_PREFIX) }
+
+    /** 옮기지 못하면 UserDefaults 를 지우지 않고 다음 읽기에 다시 옮긴다. */
     private fun moveLegacy(stored: Map<String, Int>): Map<String, Int> {
-        val legacyKeys = legacyDefaults.dictionaryRepresentation().keys
-            .mapNotNull { it as? String }
-            .filter { it.startsWith(LEGACY_KEY_PREFIX) }
+        val legacyKeys = legacyKeys()
         if (legacyKeys.isEmpty()) return stored
         val legacy = legacyKeys.associate { it.removePrefix(LEGACY_KEY_PREFIX) to legacyDefaults.integerForKey(it).toInt() }
-        val targets = legacy + stored
-        if (write(targets)) legacyKeys.forEach(legacyDefaults::removeObjectForKey)
-        return targets
+        return (legacy + stored).also { write(it) }
     }
 
     private companion object {
