@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted
@@ -52,14 +53,14 @@ fun SettingItemView(
             .then(
                 if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier
             )
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = ITEM_HORIZONTAL_PADDING, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(ICON_TEXT_GAP),
     ) {
         val contentAlpha = if (enabled) 1f else DISABLED_CONTENT_ALPHA
         if (icon != null) {
             Icon(
-                modifier = Modifier.size(22.dp).alpha(contentAlpha),
+                modifier = Modifier.size(ICON_SIZE).alpha(contentAlpha),
                 imageVector = icon,
                 contentDescription = null,
                 tint = contentSubtle,
@@ -85,6 +86,13 @@ fun SettingItemView(
         trailing?.invoke()
     }
 }
+
+private val ITEM_HORIZONTAL_PADDING = 16.dp
+private val ICON_SIZE = 22.dp
+private val ICON_TEXT_GAP = 16.dp
+
+/** 아이콘이 있는 항목의 제목이 시작하는 자리. 항목 사이에 놓는 설명 문구를 여기에 맞춘다. */
+val SettingItemTextStart: Dp = ITEM_HORIZONTAL_PADDING + ICON_SIZE + ICON_TEXT_GAP
 
 // Material 3 의 비활성 콘텐츠 불투명도.
 private const val DISABLED_CONTENT_ALPHA = 0.38f

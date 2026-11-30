@@ -24,7 +24,7 @@ fun BackupFileListView(
 ) {
     Column {
         Text(
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
             text = "폴더에 백업이 ${fileNames.size}개 있습니다. 되돌릴 백업을 골라 주세요. 최근 것이 위에 있습니다.",
             style = MaterialTheme.typography.bodyMedium,
             color = contentMuted,

@@ -19,6 +19,7 @@ import com.kintmin.presentation.theme.contentMuted
 import com.kintmin.presentation.ui.common.DelayedProgressIndicator
 import com.kintmin.presentation.ui.common.SectionHeader
 import com.kintmin.presentation.ui.setting.backup_restore.SettingBackupRestoreUiState
+import com.kintmin.presentation.ui.setting.section.SettingItemTextStart
 import com.kintmin.presentation.ui.setting.section.SettingItemView
 import com.kintmin.presentation.ui.setting.section.SettingNavigateIcon
 
@@ -57,8 +58,8 @@ fun BackupSectionView(
             },
         )
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(start = SettingItemTextStart, end = 16.dp, top = 4.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
                 text = "하루 한 번 곡 목록, 재생목록, 가사, 걸음수를 저장합니다. 음원 파일은 싣지 않습니다.",
