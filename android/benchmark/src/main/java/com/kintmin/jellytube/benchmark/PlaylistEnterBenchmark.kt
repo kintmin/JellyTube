@@ -1,7 +1,5 @@
 package com.kintmin.jellytube.benchmark
 
-import android.content.Intent
-import android.net.Uri
 import androidx.benchmark.macro.CompilationMode
 import androidx.benchmark.macro.StartupMode
 import androidx.benchmark.macro.StartupTimingMetric
@@ -53,11 +51,7 @@ class PlaylistEnterBenchmark {
             iterations = 10,
             setupBlock = { grantRuntimePermissions() },
         ) {
-            // 패키지를 묶지 않으면 https 주소를 브라우저가 가로챈다.
-            startActivityAndWait(
-                Intent(Intent.ACTION_VIEW, Uri.parse(deepLink))
-                    .setPackage(BuildConfig.TARGET_PACKAGE)
-            )
+            startActivityAndWait(deepLinkIntent(deepLink))
             check(
                 device.wait(
                     Until.hasObject(By.textStartsWith(BuildConfig.SEED_TRACK_TITLE_PREFIX)),

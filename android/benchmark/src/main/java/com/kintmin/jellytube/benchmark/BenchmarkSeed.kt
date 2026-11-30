@@ -1,5 +1,7 @@
 package com.kintmin.jellytube.benchmark
 
+import android.content.Intent
+import android.net.Uri
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
@@ -9,7 +11,12 @@ import androidx.test.uiautomator.Until
 data class SeededScreens(
     val playlistDetail: String,
     val playlistAdd: String,
+    val player: String,
 )
+
+/** 패키지를 묶지 않으면 https 주소를 브라우저가 가로챈다. */
+fun deepLinkIntent(url: String): Intent =
+    Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(BuildConfig.TARGET_PACKAGE)
 
 /** 재는 화면이 달라도 부하는 같아야 비교가 된다. */
 const val SEED_TRACK_COUNT = 1000
@@ -38,5 +45,5 @@ fun seedBenchmarkData(trackCount: Int = SEED_TRACK_COUNT): SeededScreens {
     ) ?: error("$trackCount 곡 시드가 ${SEED_TIMEOUT_MS}ms 안에 끝나지 않았다")
 
     val urls = status.text.removePrefix("${BuildConfig.SEED_STATUS_DONE} ").split(" ")
-    return SeededScreens(playlistDetail = urls[0], playlistAdd = urls[1])
+    return SeededScreens(playlistDetail = urls[0], playlistAdd = urls[1], player = urls[2])
 }

@@ -1,7 +1,5 @@
 package com.kintmin.jellytube.benchmark
 
-import android.content.Intent
-import android.net.Uri
 import androidx.benchmark.macro.CompilationMode
 import androidx.benchmark.macro.FrameTimingMetric
 import androidx.benchmark.macro.MacrobenchmarkScope
@@ -35,10 +33,7 @@ fun MacrobenchmarkRule.measureListScroll(
     iterations = 10,
     setupBlock = {
         grantRuntimePermissions()
-        // 패키지를 묶지 않으면 https 주소를 브라우저가 가로챈다.
-        startActivityAndWait(
-            Intent(Intent.ACTION_VIEW, Uri.parse(deepLink)).setPackage(BuildConfig.TARGET_PACKAGE)
-        )
+        startActivityAndWait(deepLinkIntent(deepLink))
         // startActivityAndWait 는 첫 프레임까지만 기다린다. 목록은 그 뒤 DB 에서 오고 곡이 많을수록
         // 늦어, 기다리지 않으면 빈 화면을 밀어 그려진 프레임이 하나도 없다.
         check(
