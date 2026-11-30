@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Clock
 
 class SettingBackupRestoreViewModel(
@@ -62,17 +63,21 @@ class SettingBackupRestoreViewModel(
         }
     }
 
+    /** 곡 수는 기기 안에서 세 금방 오지만, 폴더 읽기는 느릴 수 있어 처음 한 번만 잠깐 기다린다. */
     private fun refresh() {
-        findBackups()
+        val find = findBackups()
         viewModelScope.launch {
             countUnrestorableAudioMediasUseCase().onSuccess { count -> _uiState.update { it.copy(unrestorableCount = count) } }
+            if (_uiState.value.isFirstLoadDone) return@launch
+            withTimeoutOrNull(FIRST_LOAD_BACKUP_WAIT_MILLIS) { find.join() }
+            _uiState.update { it.copy(isFirstLoadDone = true) }
         }
     }
 
     /** 다시 세는 동안은 앞서 센 것을 그대로 둔다. 잠깐 비웠다 채우면 입구가 깜박인다. */
-    private fun findBackups() {
+    private fun findBackups(): Job {
         findJob?.cancel()
-        findJob = viewModelScope.launch {
+        return viewModelScope.launch {
             val entry = fetchFolderBackupsUseCase().fold(
                 onSuccess = { backups ->
                     when (backups.size) {
@@ -84,7 +89,7 @@ class SettingBackupRestoreViewModel(
                 onFailure = { RestoreEntry.ReadFailed(it.toBackupReadMessage()) },
             )
             _uiState.update { it.copy(restoreEntry = entry) }
-        }
+        }.also { findJob = it }
     }
 
     private fun openRestore() {
@@ -136,4 +141,9 @@ class SettingBackupRestoreViewModel(
             }
         },
     )
+
+    private companion object {
+        // 이보다 짧게 비었다 나타나는 것은 화면 전환에 묻힌다.
+        const val FIRST_LOAD_BACKUP_WAIT_MILLIS = 500L
+    }
 }

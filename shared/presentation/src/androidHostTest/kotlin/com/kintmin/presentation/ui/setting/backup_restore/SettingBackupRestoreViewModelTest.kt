@@ -13,17 +13,21 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -72,6 +76,32 @@ class SettingBackupRestoreViewModelTest {
 
         assertEquals(RestoreEntry.Single(BackupFileItem(newest.fileName, "2026년 11월 28일 백업")), state.restoreEntry)
         assertEquals(3, state.unrestorableCount)
+    }
+
+    @Test
+    fun `곡 수와 백업 수가 모이기 전에는 그리지 않는다`() {
+        val viewModel = viewModel()
+        assertFalse(viewModel.uiState.value.isFirstLoadDone)
+
+        viewModel.sendIntent(SettingBackupRestoreIntent.OnResume)
+
+        assertTrue(viewModel.uiState.value.isFirstLoadDone)
+    }
+
+    @Test
+    fun `폴더 읽기가 늦으면 잠깐만 기다리고 그린다`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val slow = CompletableDeferred<Result<List<FolderBackup>>>()
+        coEvery { find() } coAnswers { slow.await() }
+        val viewModel = resumed()
+
+        advanceTimeBy(499)
+        assertFalse(viewModel.uiState.value.isFirstLoadDone)
+        advanceTimeBy(2)
+
+        assertTrue(viewModel.uiState.value.isFirstLoadDone)
+        assertEquals(RestoreEntry.Finding, viewModel.uiState.value.restoreEntry)
+        slow.complete(Result.success(listOf(newest)))
     }
 
     @Test

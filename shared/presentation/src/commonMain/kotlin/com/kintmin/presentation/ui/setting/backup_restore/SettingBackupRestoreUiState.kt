@@ -7,6 +7,7 @@ data class SettingBackupRestoreUiState(
     val isBackingUp: Boolean = false,
     val unrestorableCount: Int = 0,
     val restoreEntry: RestoreEntry = RestoreEntry.Finding,
+    val isFirstLoadDone: Boolean = false,
 ) {
     companion object {
         fun getMock() = SettingBackupRestoreUiState(
@@ -14,6 +15,7 @@ data class SettingBackupRestoreUiState(
             backupDescription = "마지막 백업 2026년 11월 20일 21시 4분",
             unrestorableCount = 9,
             restoreEntry = RestoreEntry.Multiple(3),
+            isFirstLoadDone = true,
         )
     }
 }
