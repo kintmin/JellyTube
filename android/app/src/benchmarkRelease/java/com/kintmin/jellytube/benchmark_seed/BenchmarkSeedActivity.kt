@@ -45,24 +45,33 @@ class BenchmarkSeedActivity : ComponentActivity() {
         val trackCount = intent.getIntExtra(BuildConfig.SEED_EXTRA_TRACK_COUNT, DEFAULT_TRACK_COUNT)
         lifecycleScope.launch {
             statusView.text = suspendRunCatching { seed(trackCount) }.fold(
-                onSuccess = { playlistId ->
-                    "${BuildConfig.SEED_STATUS_DONE} ${DeepLinkConstants.UrlBuilder.playlistContentScreen(playlistId)}"
-                },
+                onSuccess = { it },
                 onFailure = { "$STATUS_FAILED ${it.message}" },
             )
         }
     }
 
-    /** 시드한 플레이리스트의 id 를 돌려준다. 부를 때마다 모자란 만큼만 채워, 다시 불러도 빠르다. */
-    private suspend fun seed(trackCount: Int): Int {
+    /**
+     * 완료 텍스트를 돌려준다. 재는 쪽이 쓸 주소를 **공백으로 이어** 싣는다 — 부르는 쪽은 주소
+     * 상수를 의존하지 않아, id 만 주면 거기서 주소를 다시 조립해야 하고 그 사본이 어긋난다.
+     *
+     * 부를 때마다 모자란 만큼만 채워 다시 불러도 빠르다.
+     */
+    private suspend fun seed(trackCount: Int): String {
         val playlistRepository = get<PlaylistRepository>()
         val audioMediaRepository = get<AudioMediaRepository>()
 
         playlistRepository.ensureSystemPlaylists().getOrThrow()
 
-        val seeded = playlistRepository.getAllPlaylistFlow().first().find { it.name == PLAYLIST_NAME }
+        val playlists = playlistRepository.getAllPlaylistFlow().first()
+        val seeded = playlists.find { it.name == PLAYLIST_NAME }
         val playlistId = seeded?.id
             ?: playlistRepository.addPlaylist(PLAYLIST_NAME, PlaylistType.USER).getOrThrow()
+
+        // 담을 곡을 고르는 화면은 **이미 담긴 곡을 후보에서 뺀다.** 빈 플레이리스트라야 '전체' 의
+        // 곡이 전부 후보로 떠 목록이 길어진다.
+        val emptyPlaylistId = playlists.find { it.name == EMPTY_PLAYLIST_NAME }?.id
+            ?: playlistRepository.addPlaylist(EMPTY_PLAYLIST_NAME, PlaylistType.USER).getOrThrow()
 
         val alreadySeeded = seeded?.audioMediaCount ?: 0
         if (alreadySeeded < trackCount) {
@@ -83,7 +92,11 @@ class BenchmarkSeedActivity : ComponentActivity() {
                 ).getOrThrow()
             }
         }
-        return playlistId
+        return listOf(
+            BuildConfig.SEED_STATUS_DONE,
+            DeepLinkConstants.UrlBuilder.playlistContentScreen(playlistId),
+            DeepLinkConstants.UrlBuilder.playlistAddScreen(emptyPlaylistId),
+        ).joinToString(" ")
     }
 
     /**
@@ -135,6 +148,7 @@ class BenchmarkSeedActivity : ComponentActivity() {
     private companion object {
         const val DEFAULT_TRACK_COUNT = 2000
         const val PLAYLIST_NAME = "벤치마크"
+        const val EMPTY_PLAYLIST_NAME = "벤치마크 빈 목록"
         const val STATUS_RUNNING = "SEED_RUNNING"
         const val STATUS_FAILED = "SEED_FAILED"
         const val MIN_DURATION_SECONDS = 60
