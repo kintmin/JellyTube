@@ -273,7 +273,7 @@ class SettingBackupRestoreViewModelTest {
 
         val state = viewModel.uiState.value
         assertEquals(
-            RestorePhase.Finished(7, 1, listOf(DataMigrationFailureItem("녹음", "원본이 유튜브 링크가 아니라 다시 받을 수 없음"))),
+            RestorePhase.Finished(7, 1, listOf(DataMigrationFailureItem("녹음", "원본이 유튜브 링크가 아니라 다시 받을 수 없음", isRetryable = false))),
             state.restore,
         )
         assertTrue(state.stages.all { it.status == DataMigrationStageStatus.DONE })

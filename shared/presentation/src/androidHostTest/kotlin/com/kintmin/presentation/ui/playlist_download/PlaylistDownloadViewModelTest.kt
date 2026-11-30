@@ -2,10 +2,10 @@ package com.kintmin.presentation.ui.playlist_download
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
+import com.kintmin.domain.audio_media.model.DownloadFailureCause
 import com.kintmin.domain.device.model.ConnectionStatus
 import com.kintmin.domain.device.usecase.FetchConnectionStatusUseCase
 import com.kintmin.domain.playlist_download.model.PlaylistDownloadFailure
-import com.kintmin.domain.playlist_download.model.PlaylistDownloadFailureReason
 import com.kintmin.domain.playlist_download.model.PlaylistDownloadPreview
 import com.kintmin.domain.playlist_download.model.PlaylistDownloadProgress
 import com.kintmin.domain.playlist_download.model.PlaylistDownloadStage
@@ -18,6 +18,7 @@ import com.kintmin.presentation.port.RunningTaskMonitor
 import com.kintmin.presentation.port.model.BulkDownloadTask
 import com.kintmin.presentation.port.model.RunningTask
 import com.kintmin.presentation.ui.playlist_download.navigation.PlaylistDownloadScreenRoute
+import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationFailureItem
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageKind
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageStatus
 import io.mockk.coEvery
@@ -84,8 +85,15 @@ class PlaylistDownloadViewModelTest {
 
     private fun viewModel() = PlaylistDownloadViewModel(SavedStateHandle(), previewUseCase, download, connection, monitor, keepAlive)
 
-    private fun summary(failures: List<PlaylistDownloadFailure> = emptyList()) =
-        PlaylistDownloadSummary(playlistId = 5, playlistName = "드라이브", downloadedCount = 8, alreadyOnDeviceCount = 2, secretKeptCount = 0, failures = failures)
+    private fun summary(failures: List<PlaylistDownloadFailure> = emptyList(), downloadFailedCount: Int = 0) = PlaylistDownloadSummary(
+        playlistId = 5,
+        playlistName = "드라이브",
+        downloadedCount = 8,
+        alreadyOnDeviceCount = 2,
+        secretKeptCount = 0,
+        failures = failures,
+        downloadFailedCount = downloadFailedCount,
+    )
 
     @Test
     fun `화면을 열면 목록을 읽어 무엇을 받을지 보여 주고 받기는 누를 때만 한다`() {
@@ -143,9 +151,10 @@ class PlaylistDownloadViewModelTest {
         coEvery { download(playlist, any(), any()) } returns Result.success(
             summary(
                 listOf(
-                    PlaylistDownloadFailure("비공개", PlaylistDownloadFailureReason.UNAVAILABLE),
-                    PlaylistDownloadFailure("밤편지", PlaylistDownloadFailureReason.DOWNLOAD_FAILED),
+                    PlaylistDownloadFailure("비공개", DownloadFailureCause.PRIVATE, isRetryable = false),
+                    PlaylistDownloadFailure("밤편지", DownloadFailureCause.NETWORK, isRetryable = true),
                 ),
+                downloadFailedCount = 1,
             ),
         )
         val viewModel = viewModel()
@@ -154,13 +163,20 @@ class PlaylistDownloadViewModelTest {
 
         val finished = viewModel.uiState.value.phase as PlaylistDownloadPhase.Finished
         assertTrue(finished.hasRetryableFailures)
+        assertEquals(
+            listOf(
+                DataMigrationFailureItem("비공개", "비공개 영상", isRetryable = false),
+                DataMigrationFailureItem("밤편지", "네트워크 연결 문제", isRetryable = true),
+            ),
+            finished.failures,
+        )
         val download = viewModel.uiState.value.stages.single { it.kind == DataMigrationStageKind.REDOWNLOAD }
         assertEquals(DataMigrationStageStatus.FAILED, download.status)
         assertEquals(8, download.doneCount)
         assertEquals(listOf(BulkDownloadTask.PLAYLIST_DOWNLOAD), keptAlive)
 
         coEvery { download(playlist, any(), any()) } returns Result.success(
-            summary(listOf(PlaylistDownloadFailure("비공개", PlaylistDownloadFailureReason.UNAVAILABLE))),
+            summary(listOf(PlaylistDownloadFailure("비공개", DownloadFailureCause.PRIVATE, isRetryable = false))),
         )
         viewModel.sendIntent(PlaylistDownloadIntent.OnClickRetry)
         viewModel.sendIntent(PlaylistDownloadIntent.OnClickStart)

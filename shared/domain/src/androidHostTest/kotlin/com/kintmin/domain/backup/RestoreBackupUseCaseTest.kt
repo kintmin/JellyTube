@@ -1,7 +1,9 @@
 package com.kintmin.domain.backup
 
 import com.kintmin.domain.app_setting.repository.AppSettingRepository
+import com.kintmin.domain.audio_media.model.DownloadFailureCause
 import com.kintmin.domain.audio_media.model.DownloadedAudioFile
+import com.kintmin.domain.audio_media.model.MediaDownloadException
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.backup.model.BackupContent
 import com.kintmin.domain.backup.model.BackupStatus
@@ -310,8 +312,26 @@ class RestoreBackupUseCaseTest {
         ).getOrThrow()
 
         assertEquals(listOf(101), repository.appliedPlan!!.newAudioMedias.map { it.id })
-        assertEquals(listOf(MigrationFailure("곡102", MigrationFailureReason.REDOWNLOAD_FAILED)), summary.failures)
+        assertEquals(
+            listOf(MigrationFailure("곡102", MigrationFailureReason.REDOWNLOAD_FAILED, DownloadFailureCause.UNKNOWN)),
+            summary.failures,
+        )
         coVerify(exactly = 2) { audioMediaRepository.downloadAudioFile("https://youtu.be/b") }
+    }
+
+    @Test
+    fun `다시 해도 받을 수 없는 곡은 다시 시도하지 않고 원인을 남긴다`() = runTest {
+        coEvery { audioMediaRepository.downloadAudioFile("https://youtu.be/b") } returns
+            Result.failure(MediaDownloadException(DownloadFailureCause.PRIVATE))
+        val repository = FakeRepository(emptyTarget)
+
+        val summary = useCase(repository)(backup(listOf(audio(102, "https://youtu.be/b", "b.m4a"))), {}).getOrThrow()
+
+        assertEquals(
+            listOf(MigrationFailure("곡102", MigrationFailureReason.REDOWNLOAD_FAILED, DownloadFailureCause.PRIVATE)),
+            summary.failures,
+        )
+        coVerify(exactly = 1) { audioMediaRepository.downloadAudioFile("https://youtu.be/b") }
     }
 
     @Test

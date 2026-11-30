@@ -131,6 +131,7 @@ data class DataMigrationConfirmPlaylistItem(
 data class DataMigrationFailureItem(
     val audioMediaName: String,
     val reason: String,
+    val isRetryable: Boolean,
 )
 
 sealed interface DataMigrationExitConfirmation {

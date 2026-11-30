@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.setting.backup_restore
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kintmin.domain.audio_media.model.DownloadFailureCause
 import com.kintmin.domain.backup.model.BackupContent
 import com.kintmin.domain.backup.model.BackupFileInvalidException
 import com.kintmin.domain.backup.model.BackupFolder
@@ -17,6 +18,7 @@ import com.kintmin.domain.backup.usecase.PreviewRestoreUseCase
 import com.kintmin.domain.backup.usecase.ReadFolderBackupUseCase
 import com.kintmin.domain.backup.usecase.RegisterBackupFolderUseCase
 import com.kintmin.domain.backup.usecase.RestoreBackupUseCase
+import com.kintmin.domain.data_migration.model.MigrationFailure
 import com.kintmin.domain.data_migration.model.MigrationFailureReason
 import com.kintmin.domain.data_migration.model.MigrationProgress
 import com.kintmin.domain.data_migration.model.MigrationStage
@@ -25,6 +27,7 @@ import com.kintmin.domain.device.usecase.FetchConnectionStatusUseCase
 import com.kintmin.presentation.port.BulkDownloadKeepAlive
 import com.kintmin.presentation.port.RunningTaskMonitor
 import com.kintmin.presentation.port.model.BulkDownloadTask
+import com.kintmin.presentation.ui.common.toText
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationFailureItem
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageItem
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageKind
@@ -262,7 +265,7 @@ class SettingBackupRestoreViewModel(
                 restore = RestorePhase.Finished(
                     newAudioMediaCount = summary.newAudioMediaCount,
                     newPlaylistCount = summary.newPlaylistCount,
-                    failures = summary.failures.map { DataMigrationFailureItem(it.audioMediaName, it.reason.toText()) },
+                    failures = summary.failures.map { it.toItem() },
                 ),
                 stages = state.stages.map {
                     if (it.kind == DataMigrationStageKind.REDOWNLOAD && redownloadFailedCount > 0) {
@@ -369,6 +372,12 @@ class SettingBackupRestoreViewModel(
         is BackupFolderUnavailableException -> "백업 폴더에 접근할 수 없습니다. 폴더를 다시 지정해 주세요."
         else -> "백업 파일을 읽지 못했습니다."
     }
+
+    private fun MigrationFailure.toItem() = DataMigrationFailureItem(
+        audioMediaName = audioMediaName,
+        reason = downloadCause?.takeIf { it != DownloadFailureCause.UNKNOWN }?.toText() ?: reason.toText(),
+        isRetryable = isRetryable,
+    )
 
     private fun MigrationFailureReason.toText(): String = when (this) {
         MigrationFailureReason.NOT_RESTORABLE -> "원본이 유튜브 링크가 아니라 다시 받을 수 없음"

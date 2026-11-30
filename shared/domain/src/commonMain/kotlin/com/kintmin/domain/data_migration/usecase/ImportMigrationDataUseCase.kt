@@ -2,6 +2,7 @@ package com.kintmin.domain.data_migration.usecase
 
 import com.kintmin.domain.app_setting.repository.AppSettingRepository
 import com.kintmin.domain.audio_media.model.DownloadedAudioFile
+import com.kintmin.domain.audio_media.model.downloadFailureCause
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.data_migration.MigrationFiles
@@ -208,7 +209,7 @@ class ImportMigrationDataUseCase constructor(
                     .onSuccess { result[audio.id] = it }
                     .onFailure {
                         logError("다시 받기 실패: ${audio.logText(secretIds)}", it)
-                        failures += MigrationFailure(audio.name, MigrationFailureReason.REDOWNLOAD_FAILED)
+                        failures += MigrationFailure(audio.name, MigrationFailureReason.REDOWNLOAD_FAILED, it.downloadFailureCause)
                     }
             }
         } catch (e: Throwable) {

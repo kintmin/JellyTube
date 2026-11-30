@@ -1,6 +1,7 @@
 package com.kintmin.domain.data_migration
 
 import com.kintmin.domain.app_setting.repository.AppSettingRepository
+import com.kintmin.domain.audio_media.model.DownloadFailureCause
 import com.kintmin.domain.audio_media.model.DownloadedAudioFile
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.data_migration.model.MigrationApplyResult
@@ -369,7 +370,7 @@ class ImportMigrationDataUseCaseTest {
         assertEquals(
             setOf(
                 MigrationFailure("곡102", MigrationFailureReason.UNSUPPORTED_FORMAT),
-                MigrationFailure("곡103", MigrationFailureReason.REDOWNLOAD_FAILED),
+                MigrationFailure("곡103", MigrationFailureReason.REDOWNLOAD_FAILED, DownloadFailureCause.UNKNOWN),
             ),
             summary.failures.toSet(),
         )
