@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.benchmark.macro.CompilationMode
 import androidx.benchmark.macro.FrameTimingMetric
+import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.benchmark.macro.StartupMode
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.uiautomator.By
@@ -20,8 +21,13 @@ private const val LIST_TIMEOUT_MS = 60 * 1000L
  *
  * **화면끼리 비교하려고 한 자리에 둔다.** 미는 거리도 반복도 같아야 두 화면의 차이가 화면 때문이
  * 된다. fling 은 거리가 들쭉날쭉해 한 화면씩 민다.
+ *
+ * [prepare] 는 목록이 뜬 뒤 되감기 전에 돈다. 같은 화면을 다른 상태로 재는 자리다.
  */
-fun MacrobenchmarkRule.measureListScroll(deepLink: String) = measureRepeated(
+fun MacrobenchmarkRule.measureListScroll(
+    deepLink: String,
+    prepare: MacrobenchmarkScope.() -> Unit = {},
+) = measureRepeated(
     packageName = BuildConfig.TARGET_PACKAGE,
     metrics = listOf(FrameTimingMetric()),
     compilationMode = CompilationMode.Partial(),
@@ -41,6 +47,7 @@ fun MacrobenchmarkRule.measureListScroll(deepLink: String) = measureRepeated(
                 LIST_TIMEOUT_MS,
             )
         ) { "목록이 ${LIST_TIMEOUT_MS}ms 안에 그려지지 않았다" }
+        prepare()
         // Activity 만 끝나고 프로세스는 살아 있어 목록 위치가 복원된다. 되감지 않으면 반복마다 더
         // 아래에서 시작해, 짧은 목록은 끝에 닿아 한 프레임도 그리지 않는다.
         device.findObject(By.scrollable(true))?.let { list ->

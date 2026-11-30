@@ -76,6 +76,12 @@ val OVERRUN_MEDIAN_LIMIT_MS = 12.0
 /** 어느 반복도 넘으면 안 되는 값. 중앙값이 못 잡는 단발 스파이크를 여기서 막는다. */
 val OVERRUN_SPIKE_LIMIT_MS = 50.0
 
+/**
+ * 반복마다 그려야 하는 최소 프레임 수. 미는 제스처가 먹히지 않으면(목록이 비거나 키보드가 덮거나)
+ * **아주 적은 프레임이 아주 좋은 수치로** 나와 조용히 통과한다. 그 측정은 결과가 아니라 사고다.
+ */
+val MIN_FRAME_COUNT = 200.0
+
 val verifyFrameTiming = tasks.register("verifyFrameTiming") {
     group = "verification"
     description = "매크로벤치마크가 남긴 프레임 초과량이 기준선 안인지 본다."
@@ -119,8 +125,16 @@ fun verifyFrameTiming(resultFiles: List<File>, report: File) {
             val median = maxPerRun.sorted()[maxPerRun.size / 2]
             val spike = maxPerRun.max()
 
-            lines += "%s: 반복 %d회, 최대 초과량 중앙값 %.1fms, 최고 %.1fms"
-                .format(name, maxPerRun.size, median, spike)
+            val frameMedian = ((benchmark["metrics"] as? Map<String, Any>)
+                ?.get("frameCount") as? Map<String, Any>)
+                ?.get("median") as? Number
+
+            lines += "%s: 반복 %d회, 프레임 %s개, 최대 초과량 중앙값 %.1fms, 최고 %.1fms"
+                .format(name, maxPerRun.size, frameMedian?.toInt()?.toString() ?: "?", median, spike)
+            if (frameMedian != null && frameMedian.toDouble() < MIN_FRAME_COUNT) {
+                failures += "%s: 반복마다 %d 프레임만 그렸다. 미는 제스처가 먹히지 않은 측정이다"
+                    .format(name, frameMedian.toInt())
+            }
             if (median > OVERRUN_MEDIAN_LIMIT_MS) {
                 failures += "%s: 최대 초과량 중앙값이 %.1fms 로 기준 %.1fms 를 넘었다"
                     .format(name, median, OVERRUN_MEDIAN_LIMIT_MS)
