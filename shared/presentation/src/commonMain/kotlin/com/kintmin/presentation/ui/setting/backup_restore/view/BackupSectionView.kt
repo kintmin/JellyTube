@@ -3,6 +3,7 @@ package com.kintmin.presentation.ui.setting.backup_restore.view
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Folder
@@ -14,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.ui.common.DelayedProgressIndicator
 import com.kintmin.presentation.ui.common.SectionHeader
 import com.kintmin.presentation.ui.setting.backup_restore.SettingBackupRestoreUiState
 import com.kintmin.presentation.ui.setting.section.SettingItemView
@@ -47,6 +49,11 @@ fun BackupSectionView(
             isDescriptionWarning = uiState.isBackupFailing,
             onClick = onClickBackupNow,
             enabled = uiState.folderLabel != null && !isBusy,
+            trailing = if (uiState.isBackingUp) {
+                { DelayedProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp) }
+            } else {
+                null
+            },
         )
         Column(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),

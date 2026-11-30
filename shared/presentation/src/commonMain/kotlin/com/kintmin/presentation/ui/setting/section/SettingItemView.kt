@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -31,6 +32,7 @@ import com.kintmin.presentation.theme.destructiveContent
  * [description]은 제목 아래 보조 문구(현재 값 또는 설명)로 표시하고,
  * [trailing]에는 Switch·진행 표시·이동 화살표 등을 넣는다.
  * [isDescriptionWarning]은 들어가 보지 않아도 알아야 하는 상태에만 쓴다.
+ * [enabled]가 false면 아이콘과 문구를 흐리게 그린다. [trailing]은 진행 표시가 들어올 수 있어 흐리지 않는다.
  */
 @Composable
 fun SettingItemView(
@@ -54,16 +56,17 @@ fun SettingItemView(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        val contentAlpha = if (enabled) 1f else DISABLED_CONTENT_ALPHA
         if (icon != null) {
             Icon(
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(22.dp).alpha(contentAlpha),
                 imageVector = icon,
                 contentDescription = null,
                 tint = contentSubtle,
             )
         }
         Column(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).alpha(contentAlpha),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
@@ -82,6 +85,9 @@ fun SettingItemView(
         trailing?.invoke()
     }
 }
+
+// Material 3 의 비활성 콘텐츠 불투명도.
+private const val DISABLED_CONTENT_ALPHA = 0.38f
 
 /** 다른 화면으로 이동하는 항목의 trailing 화살표. */
 @Composable

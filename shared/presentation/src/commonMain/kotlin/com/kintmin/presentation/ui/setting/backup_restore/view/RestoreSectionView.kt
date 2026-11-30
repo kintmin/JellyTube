@@ -3,6 +3,7 @@ package com.kintmin.presentation.ui.setting.backup_restore.view
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -15,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.port.model.RunningTask
 import com.kintmin.presentation.theme.JellyTubeButtonColors
 import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.ui.common.DelayedProgressIndicator
 import com.kintmin.presentation.ui.common.SectionHeader
 import com.kintmin.presentation.ui.setting.backup_restore.RestorePhase
 import com.kintmin.presentation.ui.setting.backup_restore.RestorePreviewItem
@@ -40,7 +42,7 @@ fun RestoreSectionView(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             when (val phase = uiState.restore) {
-                RestorePhase.Finding -> Unit
+                RestorePhase.Finding -> DelayedProgressIndicator(modifier = Modifier.size(32.dp))
                 RestorePhase.NotFound -> NotFoundGuide(onClickPickFolder)
                 is RestorePhase.ReadFailed -> {
                     Text(phase.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)

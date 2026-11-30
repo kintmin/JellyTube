@@ -412,6 +412,7 @@ fun MainScreen(
                 ) {
                     if (isBackupNoticeVisible) {
                         BackupNoticeBanner(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                             onClick = navigateToBackupRestore,
                             onDismiss = { sendMainIntent(MainIntent.DismissBackupNotice) },
                         )
