@@ -54,7 +54,12 @@ import com.kintmin.presentation.ui.secret_playlist.navigation.secretPlaylistScre
 import com.kintmin.presentation.ui.setting.app_log.navigation.appLogScreen
 import com.kintmin.presentation.ui.setting.app_log.navigation.navigateToAppLogScreen
 import com.kintmin.presentation.ui.setting.backup_restore.navigation.navigateToSettingBackupRestoreScreen
+import com.kintmin.presentation.ui.setting.backup_restore.navigation.SettingBackupRestoreScreenRoute
 import com.kintmin.presentation.ui.setting.backup_restore.navigation.settingBackupRestoreScreen
+import com.kintmin.presentation.ui.setting.backup_restore_preview.navigation.navigateToSettingBackupRestorePreviewScreen
+import com.kintmin.presentation.ui.setting.backup_restore_preview.navigation.settingBackupRestorePreviewScreen
+import com.kintmin.presentation.ui.setting.backup_restore_select.navigation.navigateToSettingBackupRestoreSelectScreen
+import com.kintmin.presentation.ui.setting.backup_restore_select.navigation.settingBackupRestoreSelectScreen
 import com.kintmin.presentation.ui.setting.data_migration_receive.navigation.navigateToSettingDataMigrationReceiveScreen
 import com.kintmin.presentation.ui.setting.data_migration_receive.navigation.settingDataMigrationReceiveScreen
 import com.kintmin.presentation.ui.setting.data_migration_send.navigation.navigateToSettingDataMigrationSendScreen
@@ -371,6 +376,29 @@ fun MainNavHost(
 
             settingBackupRestoreScreen(
                 navigateToBack = { navController.popBackStack() },
+                navigateToRestoreSelect = {
+                    navController.navigateToSettingBackupRestoreSelectScreen(navOptions)
+                },
+                navigateToRestorePreview = { fileName ->
+                    navController.navigateToSettingBackupRestorePreviewScreen(fileName, navOptions)
+                },
+                navigateToDataMigrationSync = {
+                    onDeepLink(DeepLinkConstants.UrlBuilder.dataMigrationSyncScreen())
+                },
+            )
+
+            settingBackupRestoreSelectScreen(
+                navigateToBack = { navController.popBackStack() },
+                navigateToRestorePreview = { fileName ->
+                    navController.navigateToSettingBackupRestorePreviewScreen(fileName, navOptions)
+                },
+            )
+
+            settingBackupRestorePreviewScreen(
+                navigateToBack = { navController.popBackStack() },
+                navigateToBackupRestore = {
+                    navController.popBackStack(SettingBackupRestoreScreenRoute, inclusive = false)
+                },
             )
 
             settingDeviceSaveScreen(
@@ -466,6 +494,12 @@ private fun consumeNavigationEvent(
         }
         NavigationEvent.NavigateToSettingAppLog -> {
             navController.navigateToAppLogScreen(navOptions)
+        }
+        NavigationEvent.NavigateToSettingDataMigrationShare -> {
+            navController.navigateToSettingDataMigrationShareScreen(navOptions)
+        }
+        NavigationEvent.NavigateToSettingDataMigrationSync -> {
+            navController.navigateToSettingDataMigrationSendScreen(MigrationShareKind.SYNC, navOptions)
         }
         NavigationEvent.NavigateToStep -> {
             navController.navigateToStepScreen(navOptions)

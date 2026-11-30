@@ -67,7 +67,7 @@ fun SettingDataMigrationShareScreen(
             SettingItemView(
                 title = "동기화",
                 icon = Icons.Rounded.Sync,
-                description = "이 기기의 곡·플레이리스트·즐겨찾기·설정·걸음 기록을 그대로 옮깁니다.",
+                description = "이 기기의 곡, 플레이리스트, 즐겨찾기, 설정, 걸음 기록을 그대로 옮깁니다.",
                 onClick = navigateToSync,
                 trailing = { SettingNavigateIcon(contentDescription = "동기화 시작 화면으로 이동") },
             )
@@ -92,7 +92,7 @@ fun SettingDataMigrationShareScreen(
                     icon = Icons.Rounded.Lock,
                     title = "비밀 플레이리스트도 함께 갑니다",
                     text = "비밀모드가 켜져 있어 비밀 플레이리스트 ${uiState.secretPlaylistCount}개가 보낼 것에 들어갑니다. " +
-                        "받는 기기에서도 비밀모드를 켜야 보입니다.",
+                        "받는 기기는 비밀모드를 켜지 않아도 함께 받을지 고를 수 있고, 받은 뒤에는 그 기기의 비밀모드에서 보입니다.",
                 )
             }
         }

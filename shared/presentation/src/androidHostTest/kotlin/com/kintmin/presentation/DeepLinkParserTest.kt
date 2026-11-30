@@ -94,6 +94,20 @@ class DeepLinkParserTest {
     }
 
     @Test
+    fun `동기화 딥링크는 설정과 데이터 보내기 뒤에 동기화 화면을 쌓는다`() {
+        assertEquals(
+            listOf(
+                NavigationEvent.PopAll,
+                NavigationEvent.NavigateToMainPlaylistsTab,
+                NavigationEvent.NavigateToSettings,
+                NavigationEvent.NavigateToSettingDataMigrationShare,
+                NavigationEvent.NavigateToSettingDataMigrationSync,
+            ),
+            parse(DeepLinkConstants.UrlBuilder.dataMigrationSyncScreen()),
+        )
+    }
+
+    @Test
     fun `걸음수 딥링크는 설정 뒤에 걸음수 화면을 쌓는다`() {
         assertEquals(
             listOf(

@@ -7,11 +7,13 @@ import com.kintmin.data.local_datastore.PreferencesKey
 import com.kintmin.domain.backup.model.BackupContent
 import com.kintmin.domain.backup.model.BackupFolderUnavailableException
 import com.kintmin.domain.backup.model.BackupVersionUnsupportedException
+import com.kintmin.domain.backup.model.FolderBackup
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import okio.Buffer
 import okio.Sink
 import okio.buffer
@@ -80,7 +82,11 @@ class BackupFolderCopyTest {
         )
 
         assertEquals(
-            listOf("JellyTube_20261127_새설치.json.gz", "JellyTube_20261120_옛설치.json.gz", "jellytube-backup.json.gz"),
+            listOf(
+                FolderBackup("JellyTube_20261127_새설치.json.gz", LocalDate(2026, 11, 27)),
+                FolderBackup("JellyTube_20261120_옛설치.json.gz", LocalDate(2026, 11, 20)),
+                FolderBackup("jellytube-backup.json.gz", null),
+            ),
             repository(access).listFolderBackups().getOrThrow(),
         )
     }
