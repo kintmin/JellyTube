@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.port.model.RunningTask
 import com.kintmin.presentation.theme.JellyTubeButtonColors
 import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.theme.contentMuted
 import com.kintmin.presentation.ui.common.DelayedProgressIndicator
 import com.kintmin.presentation.ui.common.SectionHeader
 import com.kintmin.presentation.ui.setting.backup_restore.RestorePhase
@@ -52,7 +53,7 @@ fun RestoreSectionView(
                 is RestorePhase.Blocked -> {
                     Text("아직 끝나지 않은 작업이 있습니다. 모두 끝난 뒤에 복원할 수 있습니다.", style = MaterialTheme.typography.bodyMedium)
                     phase.runningTasks.forEach { (task, count) ->
-                        Text("· ${task.label} ${count}건", style = MaterialTheme.typography.bodyMedium)
+                        Text("${task.label} ${count}건", style = MaterialTheme.typography.bodyMedium)
                     }
                     Button(onClick = onClickRetry) { Text("다시 확인") }
                 }
@@ -69,8 +70,8 @@ fun RestoreSectionView(
                         } else {
                             "보관함에 반영하는 중입니다. 곧 끝납니다."
                         },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = contentMuted,
                     )
                     if (uiState.canStop) {
                         OutlinedButton(onClick = onClickStop, colors = JellyTubeButtonColors.secondary()) { Text("멈추기") }
@@ -90,7 +91,7 @@ private fun NotFoundGuide(onClickPickFolder: () -> Unit) {
     Text(
         text = "되돌릴 백업이 없습니다. 앱을 다시 설치했다면 백업을 저장하던 폴더를 다시 골라 주세요.",
         style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = contentMuted,
     )
     OutlinedButton(onClick = onClickPickFolder, colors = JellyTubeButtonColors.secondary()) { Text("백업 폴더 고르기") }
 }

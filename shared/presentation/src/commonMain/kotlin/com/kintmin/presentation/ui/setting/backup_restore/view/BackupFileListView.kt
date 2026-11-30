@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.theme.contentMuted
 import com.kintmin.presentation.ui.setting.section.SettingItemView
 import com.kintmin.presentation.ui.setting.section.SettingNavigateIcon
 
@@ -26,7 +27,7 @@ fun BackupFileListView(
             modifier = Modifier.padding(horizontal = 16.dp),
             text = "폴더에 백업이 ${fileNames.size}개 있습니다. 되돌릴 백업을 골라 주세요. 최근 것이 위에 있습니다.",
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = contentMuted,
         )
         fileNames.forEach { fileName ->
             SettingItemView(

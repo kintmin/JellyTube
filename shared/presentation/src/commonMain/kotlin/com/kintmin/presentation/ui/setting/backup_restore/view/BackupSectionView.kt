@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.theme.contentMuted
 import com.kintmin.presentation.ui.common.DelayedProgressIndicator
 import com.kintmin.presentation.ui.common.SectionHeader
 import com.kintmin.presentation.ui.setting.backup_restore.SettingBackupRestoreUiState
@@ -60,16 +61,16 @@ fun BackupSectionView(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                text = "하루 한 번 곡 목록·재생목록·가사·걸음수를 저장합니다. 음원 파일은 싣지 않습니다.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = "하루 한 번 곡 목록, 재생목록, 가사, 걸음수를 저장합니다. 음원 파일은 싣지 않습니다.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = contentMuted,
             )
             if (uiState.unrestorableCount > 0) {
                 Text(
                     text = "직접 가져온 파일처럼 원본이 유튜브 링크가 아닌 ${uiState.unrestorableCount}곡은 백업으로 되돌릴 수 없습니다. " +
                         "기기를 바꿀 때는 기기 간 이전으로 옮겨 주세요.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = contentMuted,
                 )
             }
         }
