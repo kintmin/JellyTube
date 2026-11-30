@@ -11,6 +11,7 @@ import com.kintmin.domain.backup.model.BackupOutcome
 import com.kintmin.domain.backup.model.BackupStatus
 import com.kintmin.domain.backup.repository.BackupRepository
 import com.kintmin.domain.backup.usecase.BackupNowUseCase
+import com.kintmin.domain.backup.usecase.RecordBackupFailureUseCase
 import com.kintmin.domain.data_migration.model.MigrationAudioMedia
 import com.kintmin.domain.data_migration.model.MigrationDownloadSettings
 import com.kintmin.domain.data_migration.model.MigrationFile
@@ -49,9 +50,13 @@ class BackupNowUseCaseTest {
     private val appSettingRepository = mockk<AppSettingRepository> {
         every { getShouldInsertAtTopOnDownloadFlow() } returns flowOf(true)
         every { getPlaylistIdOnDownloadFlow() } returns flowOf(5)
+        coEvery { resetBackupNoticeShown() } returns Result.success(Unit)
     }
     private val appLog = mockk<AppLog>(relaxed = true)
-    private val useCase = BackupNowUseCase(backupRepository, dataMigrationRepository, audioMediaRepository, appSettingRepository, appLog)
+    private val useCase = BackupNowUseCase(
+        backupRepository, dataMigrationRepository, audioMediaRepository, appSettingRepository,
+        RecordBackupFailureUseCase(backupRepository, appSettingRepository), appLog,
+    )
 
     private fun audio(id: Int, lyric: String? = null) = MigrationAudioMedia(
         id = id, source = "https://youtu.be/$id", name = "곡$id", artist = "", description = "", rawAudioDurationSeconds = 1,

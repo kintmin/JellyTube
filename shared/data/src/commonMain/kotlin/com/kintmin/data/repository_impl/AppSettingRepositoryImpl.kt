@@ -53,4 +53,8 @@ class AppSettingRepositoryImpl constructor(
     override suspend fun markBackupNoticeShown(): Result<Unit> {
         return datastoreUtil.updateData(PreferencesKey.HasShownBackupNotice, true)
     }
+
+    override suspend fun resetBackupNoticeShown(): Result<Unit> {
+        return datastoreUtil.updateData(PreferencesKey.HasShownBackupNotice, false)
+    }
 }

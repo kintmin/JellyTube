@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
 
 class SettingBackupRestoreSelectViewModel(
     private val fetchFolderBackupsUseCase: FetchFolderBackupsUseCase,
@@ -39,7 +40,7 @@ class SettingBackupRestoreSelectViewModel(
     private fun findBackups() {
         findJob?.cancel()
         findJob = viewModelScope.launch {
-            _uiState.value = fetchFolderBackupsUseCase().fold(
+            _uiState.value = fetchFolderBackupsUseCase(Clock.System.now().toEpochMilliseconds()).fold(
                 onSuccess = { backups -> SettingBackupRestoreSelectUiState.Loaded(backups.map { it.toItem() }) },
                 onFailure = { SettingBackupRestoreSelectUiState.Failed(it.toBackupReadMessage()) },
             )

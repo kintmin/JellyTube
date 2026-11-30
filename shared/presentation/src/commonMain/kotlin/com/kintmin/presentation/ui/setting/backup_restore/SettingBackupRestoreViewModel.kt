@@ -78,7 +78,7 @@ class SettingBackupRestoreViewModel(
     private fun findBackups(): Job {
         findJob?.cancel()
         return viewModelScope.launch {
-            val entry = fetchFolderBackupsUseCase().fold(
+            val entry = fetchFolderBackupsUseCase(nowMillis()).fold(
                 onSuccess = { backups ->
                     when (backups.size) {
                         0 -> RestoreEntry.NotFound

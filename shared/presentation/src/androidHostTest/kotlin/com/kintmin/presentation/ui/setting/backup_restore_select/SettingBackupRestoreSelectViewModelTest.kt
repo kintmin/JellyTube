@@ -25,7 +25,7 @@ class SettingBackupRestoreSelectViewModelTest {
     private val newest = FolderBackup("JellyTube_20261128_b.json.gz", LocalDate(2026, 11, 28))
     private val legacy = FolderBackup("jellytube-backup.json.gz", null)
     private val find = mockk<FetchFolderBackupsUseCase> {
-        coEvery { this@mockk() } returns Result.success(listOf(newest, legacy))
+        coEvery { this@mockk(any()) } returns Result.success(listOf(newest, legacy))
     }
 
     @Before
@@ -58,7 +58,7 @@ class SettingBackupRestoreSelectViewModelTest {
     @Test
     fun `돌아오면 그새 바뀐 폴더를 다시 읽는다`() {
         val viewModel = resumed()
-        coEvery { find() } returns Result.success(listOf(legacy))
+        coEvery { find(any()) } returns Result.success(listOf(legacy))
 
         viewModel.sendIntent(SettingBackupRestoreSelectIntent.OnResume)
 
@@ -70,7 +70,7 @@ class SettingBackupRestoreSelectViewModelTest {
 
     @Test
     fun `폴더를 읽지 못하면 이유를 보인다`() {
-        coEvery { find() } returns Result.failure(BackupFolderUnavailableException())
+        coEvery { find(any()) } returns Result.failure(BackupFolderUnavailableException())
 
         assertEquals(
             SettingBackupRestoreSelectUiState.Failed("백업 폴더에 접근할 수 없습니다. 폴더를 다시 지정해 주세요."),

@@ -38,9 +38,10 @@ class MainViewModel constructor(
     init {
         viewModelScope.launch {
             combine(fetchHomeNoticeShownUseCase(), fetchBackupStatusFlowUseCase()) { shown, backup ->
-                !shown.backup && backup.folder == null
-            }.collect { visible ->
-                _uiState.update { it.copy(isBackupNoticeVisible = visible) }
+                val visible = !shown.backup && (backup.folder == null || backup.isFolderUnavailable)
+                visible to backup.isFolderUnavailable
+            }.collect { (visible, isFolderUnavailable) ->
+                _uiState.update { it.copy(isBackupNoticeVisible = visible, isBackupFolderUnavailable = isFolderUnavailable) }
             }
         }
     }
