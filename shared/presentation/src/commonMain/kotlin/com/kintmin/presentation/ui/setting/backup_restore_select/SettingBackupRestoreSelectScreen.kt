@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -94,7 +93,6 @@ fun SettingBackupRestoreSelectScreen(
                     uiState.backups.forEach { backup ->
                         SettingItemView(
                             title = backup.title,
-                            icon = Icons.Rounded.Restore,
                             description = backup.fileName,
                             onClick = { sendIntent(SettingBackupRestoreSelectIntent.OnClickBackup(backup.fileName)) },
                             trailing = { SettingNavigateIcon(contentDescription = null) },
