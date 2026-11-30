@@ -6,6 +6,7 @@ import com.kintmin.domain.audio_play_setting.usecase.FetchIsPlaybackShufflingFlo
 import com.kintmin.domain.audio_play_setting.usecase.FetchPlaybackPitchSemitoneFlowUseCase
 import com.kintmin.domain.audio_play_setting.usecase.FetchPlaybackSpeedFlowUseCase
 import com.kintmin.domain.backup.usecase.BackupIfDueUseCase
+import com.kintmin.domain.data_migration.usecase.ClearStaleMigrationStagingUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.FetchPlaylistsByTypeUseCase
 import com.kintmin.domain.secret_mode.model.SecretModeEndReason
@@ -15,6 +16,8 @@ import com.kintmin.domain.secret_mode.usecase.FetchSecretModeEnabledFlowUseCase
 import com.kintmin.log.AppLog
 import com.kintmin.presentation.deeplink.DeepLinkConstants
 import com.kintmin.presentation.port.PlaybackController
+import com.kintmin.presentation.port.RunningTaskMonitor
+import com.kintmin.presentation.port.model.RunningTask
 import com.kintmin.presentation.testPlaylist
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -61,6 +64,13 @@ class AppViewModelTest {
     private val backupIfDueUseCase = mockk<BackupIfDueUseCase> {
         coEvery { this@mockk(any(), any()) } returns Result.success(null)
     }
+    private val clearStaleMigrationStagingUseCase = mockk<ClearStaleMigrationStagingUseCase> {
+        coEvery { this@mockk(any()) } returns Result.success(Unit)
+    }
+    private val runningTasks = MutableStateFlow<Map<RunningTask, Int>>(emptyMap())
+    private val runningTaskMonitor = mockk<RunningTaskMonitor> {
+        coEvery { runningTasks() } answers { this@AppViewModelTest.runningTasks.value }
+    }
     private val appLog = mockk<AppLog>(relaxed = true)
 
     @Before
@@ -88,6 +98,8 @@ class AppViewModelTest {
             fetchPlaylistsByTypeUseCase = fetchPlaylistsByTypeUseCase,
             fetchSecretAudioMediaIdListFlowUseCase = fetchSecretAudioMediaIdListFlowUseCase,
             backupIfDueUseCase = mockk(),
+            clearStaleMigrationStagingUseCase = mockk(),
+            runningTaskMonitor = mockk(),
             appLog = appLog,
         )
 
@@ -264,6 +276,26 @@ class AppViewModelTest {
         coVerify { backupIfDueUseCase(any(), any()) }
     }
 
+    @Test
+    fun `앱이 내려가면 오래 손대지 않은 임시 파일을 비운다`() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.sendIntent(AppIntent.OnAppBackground)
+
+        coVerify { clearStaleMigrationStagingUseCase(any()) }
+    }
+
+    /** 복원은 화면을 나가도 돌고, 이어 받기가 건너뛰기로 센 곡을 지우면 복원 전체가 실패한다. */
+    @Test
+    fun `복원이 도는 중에는 임시 파일을 비우지 않는다`() = runTest {
+        runningTasks.value = mapOf(RunningTask.BACKUP_RESTORE to 1)
+        val viewModel = createViewModel()
+
+        viewModel.sendIntent(AppIntent.OnAppBackground)
+
+        coVerify(exactly = 0) { clearStaleMigrationStagingUseCase(any()) }
+    }
+
     private fun createViewModel(secretScreensLeft: Boolean = true) = AppViewModel(
         mediaControllerManager = manager,
         importSharedAudioMediaUseCase = importSharedAudioMediaUseCase,
@@ -277,6 +309,8 @@ class AppViewModelTest {
         fetchPlaylistsByTypeUseCase = fetchPlaylistsByTypeUseCase,
         fetchSecretAudioMediaIdListFlowUseCase = fetchSecretAudioMediaIdListFlowUseCase,
         backupIfDueUseCase = backupIfDueUseCase,
+        clearStaleMigrationStagingUseCase = clearStaleMigrationStagingUseCase,
+        runningTaskMonitor = runningTaskMonitor,
         appLog = appLog,
     ).also { if (secretScreensLeft) it.sendIntent(AppIntent.OnSecretScreensLeft) }
 

@@ -180,12 +180,29 @@ class DataMigrationRepositoryImpl constructor(
     }
 
     override suspend fun clearStaging(area: MigrationStagingArea): Result<Unit> = withContext(Dispatchers.IO) {
+        suspendRunCatching { fileSystem.deleteRecursively(stagingRoot(area), mustExist = false) }
+    }
+
+    override suspend fun clearStaleStaging(area: MigrationStagingArea, idleSinceMillis: Long): Result<Unit> = withContext(Dispatchers.IO) {
         suspendRunCatching {
-            fileSystem.deleteRecursively(stagingRoot(area), mustExist = false)
-            // 자리를 나누기 전에는 종류 폴더가 바로 아래 있었다. 업데이트 전에 받아 둔 것은 아무도 읽지 않는다.
-            if (area == MigrationStagingArea.TRANSFER) {
-                val base = fileManager.getMigrationStagingDirPath().getOrThrow().toPath()
-                MigrationFileKind.entries.forEach { fileSystem.deleteRecursively(base / it.name, mustExist = false) }
+            val base = fileManager.getMigrationStagingDirPath().getOrThrow().toPath()
+            val areaNames = MigrationStagingArea.entries.map { it.name }
+            // 루트에는 영역 폴더만 둔다. 나누기 전 자리에 남은 것은 아무도 읽지 않으므로 나이를 보지 않는다.
+            fileSystem.listOrNull(base).orEmpty()
+                .filter { it.name !in areaNames }
+                .forEach { fileSystem.deleteRecursively(it, mustExist = false) }
+            if (isIdle(area, idleSinceMillis)) {
+                fileSystem.deleteRecursively(stagingRoot(area), mustExist = false)
+            }
+        }
+    }
+
+    /** 수정 시간을 읽을 수 없는 파일은 손댄 것으로 센다 — 모르는 것을 지우는 쪽으로 기울면 이어 받을 곡을 날린다. */
+    private fun isIdle(area: MigrationStagingArea, idleSinceMillis: Long): Boolean {
+        val root = stagingRoot(area)
+        return MigrationFileKind.entries.none { kind ->
+            fileSystem.listOrNull(root / kind.name).orEmpty().any {
+                (fileSystem.metadataOrNull(it)?.lastModifiedAtMillis ?: Long.MAX_VALUE) >= idleSinceMillis
             }
         }
     }

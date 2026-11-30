@@ -153,6 +153,8 @@ class ImportMigrationDataUseCaseTest {
         override suspend fun stageText(area: MigrationStagingArea, file: MigrationFile, text: String) = error("이전에서 부르지 않는다")
         override suspend fun fetchStagedFiles(area: MigrationStagingArea) = error("이전에서 부르지 않는다")
 
+        override suspend fun clearStaleStaging(area: MigrationStagingArea, idleSinceMillis: Long) = error("이전에서 부르지 않는다")
+
         override suspend fun clearStaging(area: MigrationStagingArea): Result<Unit> {
             check(area == MigrationStagingArea.TRANSFER)
             calls += "clear"

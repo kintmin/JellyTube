@@ -53,6 +53,14 @@ interface DataMigrationRepository {
 
     suspend fun clearStaging(area: MigrationStagingArea): Result<Unit>
 
+    /**
+     * [area] 에 [idleSinceMillis] 뒤에 손댄 파일이 하나도 없으면 비운다. 나이를 읽어 가서
+     * 지우기를 따로 부르지 않는 것은, 그 사이에 새로 받아 둔 파일을 지우지 않기 위함이다.
+     *
+     * 영역이 아닌 옛 자리는 아무도 읽지 않으므로 [area] 와 무관하게 함께 비운다.
+     */
+    suspend fun clearStaleStaging(area: MigrationStagingArea, idleSinceMillis: Long): Result<Unit>
+
     /** 보내는 기기에 끝났다고 알린다. 보내는 기기는 이걸 받아야 화면을 떠나도 된다고 안내한다. */
     suspend fun notifyFinished(endpoint: MigrationEndpoint, token: String, summary: MigrationSummary): Result<Unit>
 

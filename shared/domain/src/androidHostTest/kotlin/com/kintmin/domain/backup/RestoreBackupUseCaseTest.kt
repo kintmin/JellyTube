@@ -156,6 +156,8 @@ class RestoreBackupUseCaseTest {
             return Result.success(Unit)
         }
 
+        override suspend fun clearStaleStaging(area: MigrationStagingArea, idleSinceMillis: Long) = error("복원에서 부르지 않는다")
+
         override suspend fun notifyFinished(endpoint: MigrationEndpoint, token: String, summary: MigrationSummary) =
             error("복원에서 부르지 않는다")
 
