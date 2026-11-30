@@ -5,6 +5,7 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import com.kintmin.fileshare.FileShareConstants
 import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
 import com.kintmin.log.model.ErrorLog
 import kotlinx.coroutines.CoroutineScope
@@ -69,7 +70,7 @@ internal class NsdAdvertiser(
             runCatching { manager.registerService(serviceInfo(serviceType), NsdManager.PROTOCOL_DNS_SD, listener) }
                 .onSuccess { registrations[serviceType] = listener }
                 .onFailure {
-                    appLog.sendDebugLog(DebugLog(NSD_LOG_TAG, "NSD 광고 등록 실패($serviceType, $retryCount): ${it.message ?: it::class.simpleName}"))
+                    appLog.sendDebugLog(DebugLog(LogTag.SERVICE_ADVERTISE, "NSD 광고 등록 실패($serviceType, $retryCount): ${it.message ?: it::class.simpleName}"))
                     retry(serviceType, reason = "${it.message ?: it::class.simpleName}", cause = it)
                 }
         }
@@ -80,7 +81,7 @@ internal class NsdAdvertiser(
     private fun onRegistrationFailed(serviceType: String, errorCode: Int, listener: NsdManager.RegistrationListener) {
         if (registrations[serviceType] !== listener) return
         registrations.remove(serviceType)
-        appLog.sendDebugLog(DebugLog(NSD_LOG_TAG, "NSD 광고 등록 실패($serviceType, $retryCount): errorCode=$errorCode"))
+        appLog.sendDebugLog(DebugLog(LogTag.SERVICE_ADVERTISE, "NSD 광고 등록 실패($serviceType, $retryCount): errorCode=$errorCode"))
         // 콜백으로 온 실패는 예외가 없다. 유일한 단서인 errorCode 를 사유로 들고 간다.
         retry(serviceType, reason = "errorCode=$errorCode", cause = null)
     }
@@ -89,7 +90,7 @@ internal class NsdAdvertiser(
     @Synchronized
     private fun retry(serviceType: String, reason: String, cause: Throwable?) {
         if (retryCount >= MAX_RETRIES) {
-            appLog.sendErrorLog(ErrorLog(NSD_LOG_TAG, "NSD 광고 등록을 $MAX_RETRIES 번 다시 시도했지만 실패: $serviceType ($reason)", cause))
+            appLog.sendErrorLog(ErrorLog(LogTag.SERVICE_ADVERTISE, "NSD 광고 등록을 $MAX_RETRIES 번 다시 시도했지만 실패: $serviceType ($reason)", cause))
             return
         }
         retryCount++
@@ -109,7 +110,6 @@ internal class NsdAdvertiser(
 
     private companion object {
         const val MAX_RETRIES = 3
-        const val NSD_LOG_TAG = "NsdAdvertiser"
         const val RETRY_DELAY_MS = 2_000L
     }
 }

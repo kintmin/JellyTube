@@ -2,14 +2,15 @@ package com.kintmin.presentation.ui.setting.data_migration_receive
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kintmin.domain.audio_media.model.DownloadFailureCause
 import com.kintmin.domain.data_migration.model.MigrationChoice
 import com.kintmin.domain.data_migration.model.MigrationDeclinedException
 import com.kintmin.domain.data_migration.model.MigrationEndpoint
+import com.kintmin.domain.data_migration.model.MigrationFailure
 import com.kintmin.domain.data_migration.model.MigrationFailureReason
 import com.kintmin.domain.data_migration.model.MigrationPairRejectedException
 import com.kintmin.domain.data_migration.model.MigrationPreview
 import com.kintmin.domain.data_migration.model.MigrationProgress
-import com.kintmin.domain.data_migration.model.MigrationSenderCleanupFailedException
 import com.kintmin.domain.data_migration.model.MigrationSessionExpiredException
 import com.kintmin.domain.data_migration.model.MigrationSourceBusyException
 import com.kintmin.domain.data_migration.model.MigrationSourceClosedException
@@ -20,11 +21,9 @@ import com.kintmin.domain.data_migration.usecase.ClearMigrationStagingUseCase
 import com.kintmin.domain.data_migration.usecase.PairMigrationSourceUseCase
 import com.kintmin.domain.data_migration.usecase.ReceiveMigrationDataUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
-import com.kintmin.domain.secret_mode.model.SecretModeEndReason
-import com.kintmin.domain.secret_mode.model.SecretModeStartReason
-import com.kintmin.domain.secret_mode.usecase.FetchSecretModeMinutesFlowUseCase
 import com.kintmin.presentation.secret_mode.SecretModeRunner
 import com.kintmin.presentation.ui.common.DownloadPlaylistUiState
+import com.kintmin.presentation.ui.common.toText
 import com.kintmin.presentation.port.MigrationReceiveKeepAlive
 import com.kintmin.presentation.port.MigrationSourceDiscovery
 import com.kintmin.presentation.port.RunningTaskMonitor
@@ -43,7 +42,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.minutes
 
 class SettingDataMigrationReceiveViewModel constructor(
     private val migrationSourceDiscovery: MigrationSourceDiscovery,
@@ -53,7 +51,6 @@ class SettingDataMigrationReceiveViewModel constructor(
     private val runningWorkMonitor: RunningTaskMonitor,
     private val migrationReceiveKeepAlive: MigrationReceiveKeepAlive,
     private val fetchDownloadTargetPlaylistsFlowUseCase: FetchDownloadTargetPlaylistsFlowUseCase,
-    private val fetchSecretModeMinutesFlowUseCase: FetchSecretModeMinutesFlowUseCase,
     private val secretModeRunner: SecretModeRunner,
 ) : ViewModel() {
 
@@ -75,10 +72,8 @@ class SettingDataMigrationReceiveViewModel constructor(
     /** 확인 화면이 떠 있는 동안 받기가 여기서 멈춰 기다린다. */
     private var pendingChoice: CompletableDeferred<MigrationChoice?>? = null
 
-    /** 비밀을 받으려고 이 화면에서 켠 것이면 떠날 때 끈다. 원래 켜져 있던 것은 건드리지 않는다. */
-    private var turnedOnSecretMode = false
-
-    private var secretModeMinutes = 0
+    /** 결과 화면에서 알릴 값. 받기로 고른 순간 확정된다. */
+    private var acceptedSecretPlaylistCount = 0
 
     fun sendIntent(intent: SettingDataMigrationReceiveIntent) {
         when (intent) {
@@ -112,7 +107,9 @@ class SettingDataMigrationReceiveViewModel constructor(
                     },
                 )
             }
-            is SettingDataMigrationReceiveIntent.OnToggleAcceptSecret -> acceptSecret(intent.accepts)
+            is SettingDataMigrationReceiveIntent.OnToggleAcceptSecret -> updateConfirming {
+                it.copy(acceptsSecret = intent.accepts)
+            }
             SettingDataMigrationReceiveIntent.OnClickStartReceive -> startReceive()
             SettingDataMigrationReceiveIntent.OnDeclineReceive -> decline()
             SettingDataMigrationReceiveIntent.OnConfirmExit -> exit()
@@ -170,6 +167,21 @@ class SettingDataMigrationReceiveViewModel constructor(
         }
     }
 
+    /**
+     * 받는 쪽은 비밀을 받으려고 비밀모드를 켜지 않는다. 다만 **쓰던 비밀모드가 이미 켜져 있으면**
+     * 받는 동안 시계를 멈춘다 — 전송 중에 꺼지면 화면 스택이 메인까지 걷혀 받기가 통째로 끊긴다.
+     * 확인 화면에서 고르는 동안에는 흐른다. 받기를 시작할 때 멈춘다.
+     *
+     * 멈춘 채로 두면 영영 켜져 있으므로 끝나는 길이 어디든 [resumeSecretMode] 가 다시 감는다.
+     */
+    private fun pauseSecretMode() {
+        secretModeRunner.pause()
+    }
+
+    private fun resumeSecretMode() {
+        secretModeRunner.resume()
+    }
+
     private fun run() {
         val endpoint = endpoint ?: return search()
         val token = token ?: return search()
@@ -206,8 +218,6 @@ class SettingDataMigrationReceiveViewModel constructor(
         } else {
             null
         }
-        // 함께 받기로 할 때 켤 시간. 켠 뒤 바로 멈추므로 흐르지 않지만 이 기기 설정을 따른다.
-        if (preview.secretPlaylistCount > 0) secretModeMinutes = fetchSecretModeMinutesFlowUseCase().first()
         val deferred = CompletableDeferred<MigrationChoice?>()
         pendingChoice = deferred
         updatePhase(
@@ -225,6 +235,9 @@ class SettingDataMigrationReceiveViewModel constructor(
                     )
                 },
                 secretPlaylistCount = preview.secretPlaylistCount,
+                receiveBytesWithSecret = preview.receiveBytesWithSecret,
+                receiveBytesWithoutSecret = preview.receiveBytesWithoutSecret,
+                availableStorageBytes = preview.availableStorageBytes,
                 destinationCandidates = targets?.selectable.orEmpty().map {
                     DownloadPlaylistUiState(id = it.id, name = it.name, isSelected = it.id == targets?.targetId)
                 },
@@ -233,35 +246,11 @@ class SettingDataMigrationReceiveViewModel constructor(
         return deferred.await().also { pendingChoice = null }
     }
 
-    /**
-     * 비밀을 함께 받기로 하면 받는 동안 이 기기의 비밀모드를 켠다. 받는 중에 비밀모드가 꺼지면
-     * 화면 스택이 메인까지 걷혀 받기가 끊기므로 켠 시계는 바로 멈춘다.
-     *
-     * **끌 때는 되돌리지 않는다** — 그 자리에서 끄면 같은 이유로 화면이 걷혀 받기가 통째로
-     * 취소된다. 정리는 [endOfTransfer] 와 [onCleared] 가 한다.
-     */
-    private fun acceptSecret(accepts: Boolean) {
-        updateConfirming { it.copy(acceptsSecret = accepts) }
-        if (!accepts) return
-        // 쓰던 비밀모드가 이미 켜져 있으면 그 시간을 전송이 먹지 않게 멈추기만 한다.
-        if (secretModeRunner.remaining == null) {
-            secretModeRunner.start(secretModeMinutes.minutes, SecretModeStartReason.MIGRATION_RECEIVE)
-            turnedOnSecretMode = true
-        }
-        secretModeRunner.pause()
-    }
-
-    /**
-     * 전송이 끝나면 멈춰 둔 시계를 다시 흐르게 한다. 멈춘 채로 두면 결과 화면에서 홈으로 나간
-     * 사람의 비밀모드가 만료 없이 켜져 있다 — [SecretModeRunner.endIfExpired] 도 멈춘 시계는 보지 못한다.
-     */
-    private fun endOfTransfer() {
-        secretModeRunner.resume()
-    }
-
     private fun startReceive() {
         val confirming = _uiState.value.phase as? DataMigrationReceivePhase.Confirming ?: return
+        acceptedSecretPlaylistCount = if (confirming.acceptsSecret) confirming.secretPlaylistCount else 0
         updatePhase(DataMigrationReceivePhase.Running)
+        pauseSecretMode()
         pendingChoice?.complete(
             MigrationChoice(
                 mergingPlaylistSourceIds = confirming.mergingSourceIds,
@@ -281,14 +270,15 @@ class SettingDataMigrationReceiveViewModel constructor(
     }
 
     private fun finish(summary: MigrationSummary) {
-        endOfTransfer()
+        resumeSecretMode()
         _uiState.update { state ->
             state.copy(
                 phase = DataMigrationReceivePhase.Finished(
                     newAudioMediaCount = summary.newAudioMediaCount,
                     newPlaylistCount = summary.newPlaylistCount,
                     redownloadedCount = summary.redownloadedCount,
-                    failures = summary.failures.map { DataMigrationFailureItem(it.audioMediaName, it.reason.toText()) },
+                    failures = summary.failures.map { it.toItem() },
+                    secretPlaylistCount = acceptedSecretPlaylistCount,
                 ),
                 stages = state.stages.map { it.copy(status = DataMigrationStageStatus.DONE) },
             )
@@ -296,7 +286,7 @@ class SettingDataMigrationReceiveViewModel constructor(
     }
 
     private fun interrupt(error: Throwable) {
-        endOfTransfer()
+        resumeSecretMode()
         // 받지 않기로 한 것은 실패가 아니다. 받은 파일도 없으므로 코드 입력으로만 돌아간다.
         if (error is MigrationDeclinedException) {
             _uiState.update { it.copy(code = "", stages = emptyList(), phase = DataMigrationReceivePhase.CodeInput()) }
@@ -374,14 +364,21 @@ class SettingDataMigrationReceiveViewModel constructor(
     )
 
     override fun onCleared() {
-        // 화면이 사라지는 길이 어디든 — 다 받았든 중단했든 — 받으려고 켠 것이면 끄고, 아니면 멈춰 둔
-        // 시계를 되돌린다. 전송이 끝날 때 끄면 그 순간 화면이 걷혀 결과를 볼 수 없다.
-        if (turnedOnSecretMode) secretModeRunner.end(SecretModeEndReason.MIGRATION_RECEIVE_END) else secretModeRunner.resume()
+        // 받는 중에 화면을 떠나도 멈춰 둔 시계는 되돌아가야 한다. 전송이 끝날 때 끄는 것이 아니라
+        // 다시 감는 것뿐이라 결과 화면은 그대로 남는다.
+        resumeSecretMode()
     }
+
+    private fun MigrationFailure.toItem() = DataMigrationFailureItem(
+        audioMediaName = audioMediaName,
+        reason = downloadCause?.takeIf { it != DownloadFailureCause.UNKNOWN }?.toText() ?: reason.toText(),
+        isRetryable = isRetryable,
+    )
 
     private fun MigrationFailureReason.toText(): String = when (this) {
         MigrationFailureReason.UNSUPPORTED_FORMAT -> "이 기기에서 재생할 수 없는 형식"
         MigrationFailureReason.REDOWNLOAD_FAILED -> "원본에서 다시 받을 수 없음"
+        MigrationFailureReason.MISSING_ON_SENDER -> "보내는 기기에 음원 파일이 없음"
         MigrationFailureReason.TRANSFER_FAILED -> "전송 실패"
         MigrationFailureReason.NOT_RESTORABLE -> "원본이 유튜브 링크가 아니라 다시 받을 수 없음"
     }
@@ -391,7 +388,6 @@ class SettingDataMigrationReceiveViewModel constructor(
         is MigrationSourceBusyException -> "이 보내는 기기는 이미 연결된 기기에 데이터를 보내고 있습니다. 이 기기가 연결했던 것이라면 보내는 기기에서 보내기를 멈추고 새 코드를 받아 입력해 주세요."
         is MigrationSourceClosedException -> "보내는 기기의 보내기 화면이 닫혔거나 코드를 여러 번 틀려 잠겼습니다. 보내는 기기에서 새 코드를 받아 입력해 주세요."
         is MigrationVersionMismatchException -> message.orEmpty()
-        is MigrationSenderCleanupFailedException -> "보내는 기기에서 보내기 전 데이터 정리에 실패했습니다. 다시 시도해도 같으면 보내는 기기의 앱 로그를 확인해 주세요."
         is MigrationSessionExpiredException -> "보내는 기기와의 연결이 끊겼습니다. 보내는 기기 화면에 보이는 코드를 다시 입력해 주세요. 받은 파일은 이어서 받습니다."
         else -> "연결이 끊겼습니다. 두 기기가 같은 Wi-Fi에 있고 보내는 기기의 보내기 화면이 열려 있는지 확인한 뒤 다시 시도해 주세요. 받은 파일은 이어서 받습니다."
     }

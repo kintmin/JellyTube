@@ -6,6 +6,7 @@ import com.kintmin.domain.audio_play_setting.usecase.FetchIsPlaybackShufflingFlo
 import com.kintmin.domain.audio_play_setting.usecase.FetchPlaybackPitchSemitoneFlowUseCase
 import com.kintmin.domain.audio_play_setting.usecase.FetchPlaybackSpeedFlowUseCase
 import com.kintmin.domain.backup.usecase.BackupIfDueUseCase
+import com.kintmin.domain.data_migration.usecase.ClearStaleMigrationStagingUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.FetchPlaylistsByTypeUseCase
 import com.kintmin.domain.secret_mode.model.SecretModeEndReason
@@ -15,6 +16,8 @@ import com.kintmin.domain.secret_mode.usecase.FetchSecretModeEnabledFlowUseCase
 import com.kintmin.log.AppLog
 import com.kintmin.presentation.deeplink.DeepLinkConstants
 import com.kintmin.presentation.port.PlaybackController
+import com.kintmin.presentation.port.RunningTaskMonitor
+import com.kintmin.presentation.port.model.RunningTask
 import com.kintmin.presentation.testPlaylist
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -34,6 +37,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -51,12 +55,21 @@ class AppViewModelTest {
         every { this@mockk(PlaylistType.SECRET) } returns flowOf(listOf(testPlaylist(SECRET_PLAYLIST_ID, PlaylistType.SECRET)))
         every { this@mockk(PlaylistType.SECRET_FAVORITE) } returns
             flowOf(listOf(testPlaylist(SECRET_FAVORITE_PLAYLIST_ID, PlaylistType.SECRET_FAVORITE)))
+        every { this@mockk(PlaylistType.SECRET_TOTAL) } returns
+            flowOf(listOf(testPlaylist(SECRET_TOTAL_PLAYLIST_ID, PlaylistType.SECRET_TOTAL)))
     }
     private val fetchSecretAudioMediaIdListFlowUseCase = mockk<FetchSecretAudioMediaIdListFlowUseCase> {
         every { this@mockk() } returns flowOf(listOf(SECRET_AUDIO_MEDIA_ID))
     }
     private val backupIfDueUseCase = mockk<BackupIfDueUseCase> {
         coEvery { this@mockk(any(), any()) } returns Result.success(null)
+    }
+    private val clearStaleMigrationStagingUseCase = mockk<ClearStaleMigrationStagingUseCase> {
+        coEvery { this@mockk(any()) } returns Result.success(Unit)
+    }
+    private val runningTasks = MutableStateFlow<Map<RunningTask, Int>>(emptyMap())
+    private val runningTaskMonitor = mockk<RunningTaskMonitor> {
+        coEvery { runningTasks() } answers { this@AppViewModelTest.runningTasks.value }
     }
     private val appLog = mockk<AppLog>(relaxed = true)
 
@@ -85,6 +98,8 @@ class AppViewModelTest {
             fetchPlaylistsByTypeUseCase = fetchPlaylistsByTypeUseCase,
             fetchSecretAudioMediaIdListFlowUseCase = fetchSecretAudioMediaIdListFlowUseCase,
             backupIfDueUseCase = mockk(),
+            clearStaleMigrationStagingUseCase = mockk(),
+            runningTaskMonitor = mockk(),
             appLog = appLog,
         )
 
@@ -111,7 +126,7 @@ class AppViewModelTest {
 
         coVerify { importSharedAudioMediaUseCase("a") }
         coVerify { importSharedAudioMediaUseCase("b") }
-        assertEquals(NavigationEvent.NavigateToMainPlaylistsTab, viewModel.eventFlow.first { it !is NavigationEvent.LeaveSecretScreens })
+        assertEquals(NavigationEvent.NavigateToMainPlaylistsTab, viewModel.eventFlow.first())
     }
 
     @Test
@@ -131,20 +146,64 @@ class AppViewModelTest {
     }
 
     @Test
-    fun `비밀모드가 끝나면 비밀 화면을 닫게 한다`() = runTest {
+    fun `비밀모드가 끝나면 비밀 화면을 닫게 한다`() {
         isSecretModeEnabled.value = true
-        val viewModel = createViewModel()
+        val viewModel = createViewModel(secretScreensLeft = false)
+        assertFalse(viewModel.mustLeaveSecretScreens.value)
 
         isSecretModeEnabled.value = false
 
-        assertEquals(NavigationEvent.LeaveSecretScreens, viewModel.eventFlow.first())
+        assertTrue(viewModel.mustLeaveSecretScreens.value)
     }
 
     @Test
-    fun `앱이 뜰 때 비밀모드가 꺼져 있으면 복원된 비밀 화면을 닫게 한다`() = runTest {
-        val viewModel = createViewModel()
+    fun `앱이 뜰 때 비밀모드가 꺼져 있으면 복원된 비밀 화면을 닫게 한다`() {
+        val viewModel = createViewModel(secretScreensLeft = false)
 
-        assertEquals(NavigationEvent.LeaveSecretScreens, viewModel.eventFlow.first())
+        assertTrue(viewModel.mustLeaveSecretScreens.value)
+    }
+
+    @Test
+    fun `비밀 화면을 다 걷었다고 알리기 전까지는 닫으라는 상태가 남고 다시 끝나면 또 닫게 한다`() {
+        isSecretModeEnabled.value = true
+        val viewModel = createViewModel(secretScreensLeft = false)
+        isSecretModeEnabled.value = false
+
+        viewModel.sendIntent(AppIntent.OnSecretScreensLeft)
+        assertFalse(viewModel.mustLeaveSecretScreens.value)
+
+        isSecretModeEnabled.value = true
+        isSecretModeEnabled.value = false
+        assertTrue(viewModel.mustLeaveSecretScreens.value)
+    }
+
+    @Test
+    fun `비밀 화면을 다 걷기 전에는 이동을 내보내지 않는다`() = runTest {
+        val viewModel = createViewModel(secretScreensLeft = false)
+        val events = mutableListOf<NavigationEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.eventFlow.collect { events += it } }
+
+        viewModel.sendIntent(AppIntent.ImportSharedAudio(listOf("a")))
+        assertEquals(emptyList<NavigationEvent>(), events)
+
+        viewModel.sendIntent(AppIntent.OnSecretScreensLeft)
+        assertEquals(listOf(NavigationEvent.NavigateToMainPlaylistsTab), events)
+    }
+
+    @Test
+    fun `걷기를 기다리는 사이 꺼지면 그 딥링크의 비밀 화면도 가린다`() = runTest {
+        isSecretModeEnabled.value = true
+        val viewModel = createViewModel(secretScreensLeft = false)
+        val events = mutableListOf<NavigationEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.eventFlow.collect { events += it } }
+        isSecretModeEnabled.value = false
+        isSecretModeEnabled.value = true
+
+        viewModel.sendIntent(AppIntent.HandleDeepLink(DeepLinkConstants.UrlBuilder.playlistContentScreen(SECRET_PLAYLIST_ID, null)))
+        isSecretModeEnabled.value = false
+        viewModel.sendIntent(AppIntent.OnSecretScreensLeft)
+
+        assertFalse(events.any { it is NavigationEvent.NavigateToPlaylistContent })
     }
 
     @Test
@@ -217,7 +276,27 @@ class AppViewModelTest {
         coVerify { backupIfDueUseCase(any(), any()) }
     }
 
-    private fun createViewModel() = AppViewModel(
+    @Test
+    fun `앱이 내려가면 오래 손대지 않은 임시 파일을 비운다`() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.sendIntent(AppIntent.OnAppBackground)
+
+        coVerify { clearStaleMigrationStagingUseCase(any()) }
+    }
+
+    /** 복원은 화면을 나가도 돌고, 이어 받기가 건너뛰기로 센 곡을 지우면 복원 전체가 실패한다. */
+    @Test
+    fun `복원이 도는 중에는 임시 파일을 비우지 않는다`() = runTest {
+        runningTasks.value = mapOf(RunningTask.BACKUP_RESTORE to 1)
+        val viewModel = createViewModel()
+
+        viewModel.sendIntent(AppIntent.OnAppBackground)
+
+        coVerify(exactly = 0) { clearStaleMigrationStagingUseCase(any()) }
+    }
+
+    private fun createViewModel(secretScreensLeft: Boolean = true) = AppViewModel(
         mediaControllerManager = manager,
         importSharedAudioMediaUseCase = importSharedAudioMediaUseCase,
         ensureSystemPlaylistsUseCase = mockk(relaxed = true),
@@ -230,13 +309,16 @@ class AppViewModelTest {
         fetchPlaylistsByTypeUseCase = fetchPlaylistsByTypeUseCase,
         fetchSecretAudioMediaIdListFlowUseCase = fetchSecretAudioMediaIdListFlowUseCase,
         backupIfDueUseCase = backupIfDueUseCase,
+        clearStaleMigrationStagingUseCase = clearStaleMigrationStagingUseCase,
+        runningTaskMonitor = runningTaskMonitor,
         appLog = appLog,
-    )
+    ).also { if (secretScreensLeft) it.sendIntent(AppIntent.OnSecretScreensLeft) }
 
 
     private companion object {
         const val SECRET_PLAYLIST_ID = 5
         const val SECRET_FAVORITE_PLAYLIST_ID = 6
+        const val SECRET_TOTAL_PLAYLIST_ID = 7
         const val SECRET_AUDIO_MEDIA_ID = 9
     }
 }

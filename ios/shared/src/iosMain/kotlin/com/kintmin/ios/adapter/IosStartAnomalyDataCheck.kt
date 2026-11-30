@@ -4,6 +4,7 @@ import com.kintmin.domain.audio_media.usecase.CleanupAnomalousDataUseCase
 import com.kintmin.ios.notification.IosLocalNotification
 import com.kintmin.ios.task.IosRunningTaskTracker
 import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
 import com.kintmin.presentation.port.StartAnomalyDataCheck
 import com.kintmin.presentation.port.model.RunningTask
@@ -41,7 +42,7 @@ internal class IosStartAnomalyDataCheck(
                         IosLocalNotification.show(WorkResultNotice.AnomalyCheck.Success(anomalyCount))
                     }
                     .onFailure {
-                        appLog.sendDebugLog(DebugLog("IosStartAnomalyDataCheck", "이상 데이터 점검 실패"))
+                        appLog.sendDebugLog(DebugLog(LogTag.AUDIO_MEDIA, "이상 데이터 점검 실패"))
                         IosLocalNotification.show(WorkResultNotice.AnomalyCheck.Failure)
                     }
             } finally {

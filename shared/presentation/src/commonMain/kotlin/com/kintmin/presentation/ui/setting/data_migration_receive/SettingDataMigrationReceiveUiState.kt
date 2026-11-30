@@ -68,7 +68,16 @@ sealed interface DataMigrationReceivePhase {
         val destinationCandidates: List<DownloadPlaylistUiState> = emptyList(),
         /** 비밀 플레이리스트도 받는다. 기본은 받지 않기다 — 켜지 않으면 나머지만 들어온다. */
         val acceptsSecret: Boolean = false,
+        val receiveBytesWithSecret: Long = 0,
+        val receiveBytesWithoutSecret: Long = 0,
+        /** 읽지 못하면 null 이다. 그때는 모자란지 알리지 않는다. */
+        val availableStorageBytes: Long? = null,
     ) : DataMigrationReceivePhase {
+        val receiveBytes: Long get() = if (acceptsSecret) receiveBytesWithSecret else receiveBytesWithoutSecret
+        val isStorageShort: Boolean get() = availableStorageBytes?.let { it < receiveBytes } ?: false
+        val receiveMegabytes: Long get() = receiveBytes.toMegabytesRoundedUp()
+        val availableMegabytes: Long? get() = availableStorageBytes?.let { it / MEGABYTE }
+
         val conflictingPlaylists: List<DataMigrationConfirmPlaylistItem> get() = playlists.filter { it.isConflicting }
         val mergingSourceIds: Set<Int> get() = playlists.filter { it.isMerging }.map { it.sourceId }.toSet()
         val destinationPlaylistId: Int? get() = destinationCandidates.firstOrNull { it.isSelected }?.id
@@ -83,6 +92,8 @@ sealed interface DataMigrationReceivePhase {
         val newPlaylistCount: Int,
         val redownloadedCount: Int,
         val failures: List<DataMigrationFailureItem>,
+        /** 함께 받은 비밀 플레이리스트 수. 받은 뒤에는 비밀모드를 켜야 보이므로 그것을 알린다. */
+        val secretPlaylistCount: Int = 0,
     ) : DataMigrationReceivePhase
 }
 
@@ -120,6 +131,7 @@ data class DataMigrationConfirmPlaylistItem(
 data class DataMigrationFailureItem(
     val audioMediaName: String,
     val reason: String,
+    val isRetryable: Boolean,
 )
 
 sealed interface DataMigrationExitConfirmation {
@@ -130,3 +142,8 @@ sealed interface DataMigrationExitConfirmation {
     data object StopInterrupted : DataMigrationExitConfirmation
     data class LeaveFailures(val failedCount: Int) : DataMigrationExitConfirmation
 }
+
+private const val MEGABYTE = 1_000_000L
+
+// 작은 파일만 받아도 0 MB 로 보이지 않게 올려 센다.
+private fun Long.toMegabytesRoundedUp(): Long = (this + MEGABYTE - 1) / MEGABYTE

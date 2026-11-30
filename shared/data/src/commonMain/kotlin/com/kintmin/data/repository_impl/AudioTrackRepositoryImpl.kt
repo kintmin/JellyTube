@@ -5,6 +5,7 @@ import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_db.mapper.toDomain
 import com.kintmin.data.local_file.FileManager
 import com.kintmin.domain.audio_track.model.AddedAudioTrack
+import com.kintmin.domain.audio_track.model.AudioTrackAggregate
 import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.common.suspendRunCatching
@@ -30,6 +31,15 @@ class AudioTrackRepositoryImpl constructor(
         }
     }
 
+    override suspend fun releaseFromSecretAndAddTrack(
+        playlistId: Int,
+        audioMediaIdList: List<Int>
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        suspendRunCatching<Unit> {
+            audioMediaFacade.releaseFromSecretAndAddTrack(playlistId, audioMediaIdList)
+        }
+    }
+
     override suspend fun deleteCustomAudioTrack(
         playlistId: Int,
         audioMediaIdList: List<Int>
@@ -47,8 +57,8 @@ class AudioTrackRepositoryImpl constructor(
             .map { it.toDomain(fileManager).getOrThrow() }
     }
 
-    override fun getPlaylistTrackAggregateListFlow(playlistId: Int, showSecretInTotal: Boolean): Flow<List<PlaylistTrackAggregate>> {
-        return playlistTrackDao.getPlaylistTrackFullListFlow(playlistId, showSecretInTotal).map { list ->
+    override fun getAudioTrackAggregateListFlow(playlistId: Int): Flow<List<AudioTrackAggregate>> {
+        return playlistTrackDao.getPlaylistTrackWithMediaListFlow(playlistId).map { list ->
             list.map {
                 it.toDomain(fileManager).getOrThrow()
             }

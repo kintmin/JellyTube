@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.kintmin.domain.audio_media.model.OwnedAudioMediaPlace
+import com.kintmin.domain.audio_media.usecase.FindOwnedAudioMediaPlaceUseCase
 import com.kintmin.presentation.port.StartYoutubeDownload
 import com.kintmin.presentation.ui.main.navigation.MainScreenRoute
 import com.kintmin.presentation.ui.main.navigation.mainScreenTypeMap
@@ -18,6 +20,7 @@ import kotlinx.coroutines.launch
 class YoutubeDownloadViewModel constructor(
     savedStateHandle: SavedStateHandle,
     private val executeYoutubeDownload: StartYoutubeDownload,
+    private val findOwnedAudioMediaPlaceUseCase: FindOwnedAudioMediaPlaceUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -42,6 +45,7 @@ class YoutubeDownloadViewModel constructor(
         }
     }
 
+    /** 이미 있는 곡은 받기로 넘기지 않고 이 화면에서 알린다. 넘기면 결과가 잠금화면에도 뜨는 알림으로 간다. */
     private fun startDownload(youtubeUrl: String, playlistId: Int) {
         if (_clickedUrlSet.contains(youtubeUrl)) {
             viewModelScope.launch {
@@ -51,6 +55,27 @@ class YoutubeDownloadViewModel constructor(
         }
 
         _clickedUrlSet.add(youtubeUrl)
-        executeYoutubeDownload(youtubeUrl, playlistId)
+        viewModelScope.launch {
+            val found = findOwnedAudioMediaPlaceUseCase(youtubeUrl, playlistId)
+            val place = found.getOrNull()
+            if (found.isSuccess && place == null) {
+                executeYoutubeDownload(youtubeUrl, playlistId)
+                return@launch
+            }
+            // 다시 누르면 받는 중이라는 말 대신 같은 자리를 다시 알린다.
+            _clickedUrlSet.remove(youtubeUrl)
+            // 확인하지 못한 채 넘기면 이미 있던 곡은 받기가 조용히 끝나 아무것도 알리지 못한다.
+            val message = place?.toMessage() ?: "이미 받은 곡인지 확인하지 못했습니다. 다시 눌러 주세요."
+            eventChannel.send(YoutubeDownloadEvent.ShowToast(message))
+        }
+    }
+
+    private fun OwnedAudioMediaPlace.toMessage(): String = when (this) {
+        OwnedAudioMediaPlace.Secret -> "이미 비밀 플레이리스트에 있는 곡입니다."
+        is OwnedAudioMediaPlace.Playlists -> when (names.size) {
+            0 -> "이미 저장된 곡입니다."
+            1 -> "이미 '${names[0]}' 에 있는 곡입니다."
+            else -> "이미 '${names[0]}' 등 ${names.size}곳에 있는 곡입니다."
+        }
     }
 }

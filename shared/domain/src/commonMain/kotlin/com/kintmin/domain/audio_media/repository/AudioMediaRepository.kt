@@ -31,7 +31,6 @@ interface AudioMediaRepository {
         playlistIdOnDownload: Int?,
         shouldInsertAtTopOnDownload: Boolean,
     ): Result<AddedAudioMedia>
-    suspend fun getAudioMediaBySource(source: String): Result<AudioMedia>
 
     /** 같은 출처를 받는 중이면 false. 받는 일은 화면·작업 하나보다 오래 살아서 앱에 하나인 여기서 센다. */
     fun reserveDownload(source: String): Boolean
@@ -91,9 +90,6 @@ interface AudioMediaRepository {
     suspend fun deleteOrphanAudioMedia(): Result<List<AudioMedia>>
     suspend fun deleteFileAtFullPath(fileFullPath: String): Result<Unit>
     suspend fun listAudioAndImageFileFullPaths(): Result<List<String>>
-
-    /** 음원 파일 확장자를 내용에 맞춘다. 바로잡은 파일 수를 돌려준다. */
-    suspend fun correctAudioFileExtensions(): Result<Int>
 
     suspend fun exportAudioMediaToDevice(
         audioFileFullPath: String,

@@ -32,13 +32,14 @@ final class MediaControllerBridgeImpl: IosMediaControllerBridge {
         }
     }
 
-    func pause() { onMain { $0.pause() } }
+    // 이 창구로 오는 것은 전부 앱 화면에서 누른 것이다. 잠금화면·리모컨은 엔진이 직접 받는다.
+    func pause() { onMain { $0.pause(reason: .user) } }
 
-    func resume() { onMain { $0.resume() } }
+    func resume() { onMain { $0.resume(reason: .user) } }
 
-    func playPrevious() { onMain { $0.previous() } }
+    func playPrevious() { onMain { $0.previous(reason: .previous) } }
 
-    func playNext() { onMain { $0.next() } }
+    func playNext() { onMain { $0.next(reason: .next) } }
 
     func hasNext() -> Bool { onMain { $0.hasNext } }
 

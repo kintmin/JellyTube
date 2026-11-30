@@ -1,13 +1,14 @@
 package com.kintmin.domain.playlist_download
 
-import com.kintmin.domain.audio_media.model.AgeRestrictedMedia
 import com.kintmin.domain.audio_media.model.AudioMedia
+import com.kintmin.domain.audio_media.model.DownloadFailureCause
 import com.kintmin.domain.audio_media.model.DownloadedAudioMediaResult
+import com.kintmin.domain.audio_media.model.MediaDownloadException
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.audio_media.usecase.DownloadAudioMediaUseCase
 import com.kintmin.domain.audio_track.model.AddedAudioTrack
 import com.kintmin.domain.audio_track.model.AudioTrack
-import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
+import com.kintmin.domain.audio_track.model.AudioTrackAggregate
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.lyrics.usecase.DownloadLyricsForAudioMediaUseCase
 import com.kintmin.domain.playlist.PlaylistTextLimit
@@ -16,9 +17,9 @@ import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.repository.PlaylistRepository
 import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist_download.model.PlaylistDownloadFailure
-import com.kintmin.domain.playlist_download.model.PlaylistDownloadFailureReason
 import com.kintmin.domain.playlist_download.usecase.DownloadYoutubePlaylistUseCase
 import com.kintmin.domain.playlist_download.usecase.PreviewPlaylistDownloadUseCase
+import com.kintmin.domain.secret_mode.repository.SecretModeRepository
 import com.kintmin.domain.youtube.model.YoutubePlaylist
 import com.kintmin.domain.youtube.model.YoutubePlaylistEntry
 import com.kintmin.log.AppLog
@@ -28,6 +29,8 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -52,13 +55,22 @@ class PlaylistDownloadUseCaseTest {
         every { type } returns PlaylistType.USER
     }
 
-    private fun entry(id: String, available: Boolean = true, duration: Long? = 100) =
-        YoutubePlaylistEntry(videoId = id, title = "제목 $id", durationSeconds = duration, isAvailable = available)
+    private fun entry(id: String, available: Boolean = true, duration: Long? = 100) = YoutubePlaylistEntry(
+        videoId = id,
+        title = "제목 $id",
+        durationSeconds = duration,
+        unavailableCause = if (available) null else DownloadFailureCause.PRIVATE,
+    )
 
     private var owned = listOf<AudioMedia>()
     private var playlists = listOf<Playlist>()
     /** 대상 재생목록의 곡 순서. 담기와 옮기기를 실제처럼 반영한다. */
     private val tracks = mutableListOf<Int>()
+    private var secretIds = listOf<Int>()
+    private val secretModeEnabled = MutableStateFlow(false)
+    private val secretModeRepository = mockk<SecretModeRepository> {
+        every { isEnabledFlow } returns secretModeEnabled
+    }
 
     private val audioMediaRepository = mockk<AudioMediaRepository> {
         every { getAudioMediaListFlow() } answers { flowOf(owned) }
@@ -70,11 +82,11 @@ class PlaylistDownloadUseCaseTest {
         coEvery { this@mockk(any()) } returns Result.success(50)
     }
     private val audioTrackRepository = mockk<AudioTrackRepository> {
-        every { getPlaylistTrackAggregateListFlow(any()) } answers {
+        every { getAudioTrackAggregateListFlow(any()) } answers {
             val playlistId = firstArg<Int>()
             flowOf(
                 tracks.mapIndexed { index, id ->
-                    mockk<PlaylistTrackAggregate> {
+                    mockk<AudioTrackAggregate> {
                         every { audioMedia } returns audio(id, "")
                         every { audioTrack } returns mockk<AudioTrack> {
                             every { audioMediaId } returns id
@@ -88,6 +100,11 @@ class PlaylistDownloadUseCaseTest {
         coEvery { addCustomAudioTrack(any(), any()) } answers {
             tracks += secondArg<List<Int>>()
             Result.success(AddedAudioTrack(unlinkedAudioMediaCount = 0))
+        }
+        every { getSecretAudioMediaIdListFlow() } answers { flowOf(secretIds) }
+        coEvery { releaseFromSecretAndAddTrack(any(), any()) } answers {
+            tracks += secondArg<List<Int>>()
+            Result.success(Unit)
         }
         coEvery { reorderTracks(any(), any()) } answers {
             tracks.clear()
@@ -107,8 +124,12 @@ class PlaylistDownloadUseCaseTest {
     }
 
     private fun downloadUseCase() = DownloadYoutubePlaylistUseCase(
-        audioMediaRepository, audioTrackRepository, playlistRepository, addNewPlaylist, downloadAudio, downloadLyrics,
-        mockk<AppLog>(relaxed = true),
+        audioMediaRepository, audioTrackRepository, playlistRepository, secretModeRepository, addNewPlaylist, downloadAudio,
+        downloadLyrics, mockk<AppLog>(relaxed = true),
+    )
+
+    private fun previewUseCase() = PreviewPlaylistDownloadUseCase(
+        audioMediaRepository, audioTrackRepository, playlistRepository, secretModeRepository, mockk<AppLog>(relaxed = true),
     )
 
     @Test
@@ -140,8 +161,9 @@ class PlaylistDownloadUseCaseTest {
     }
 
     @Test
-    fun `비공개 곡과 받지 못한 곡은 이유와 함께 남기고 나머지는 담는다`() = runTest {
-        coEvery { downloadAudio("https://www.youtube.com/watch?v=b", true) } returns Result.failure(IllegalStateException("429"))
+    fun `비공개 곡과 받지 못한 곡은 원인과 함께 남기고 나머지는 담는다`() = runTest {
+        coEvery { downloadAudio("https://www.youtube.com/watch?v=b", true) } returns
+            Result.failure(MediaDownloadException(DownloadFailureCause.BOT_CHECK))
 
         val summary = downloadUseCase()(
             YoutubePlaylist("목록", listOf(entry("a"), entry("b"), entry("x", available = false))),
@@ -149,8 +171,8 @@ class PlaylistDownloadUseCaseTest {
 
         assertEquals(
             listOf(
-                PlaylistDownloadFailure("제목 x", PlaylistDownloadFailureReason.UNAVAILABLE),
-                PlaylistDownloadFailure("제목 b", PlaylistDownloadFailureReason.DOWNLOAD_FAILED),
+                PlaylistDownloadFailure("제목 x", DownloadFailureCause.PRIVATE, isRetryable = false),
+                PlaylistDownloadFailure("제목 b", DownloadFailureCause.BOT_CHECK, isRetryable = true),
             ),
             summary.failures,
         )
@@ -182,13 +204,35 @@ class PlaylistDownloadUseCaseTest {
     }
 
     @Test
-    fun `연령 제한 영상은 다시 시도하지 않고 이유를 따로 남긴다`() = runTest {
-        coEvery { downloadAudio("https://www.youtube.com/watch?v=b", true) } returns Result.failure(AgeRestrictedMedia())
+    fun `다시 해도 받을 수 없는 영상은 다시 시도하지 않고 원인을 남긴다`() = runTest {
+        coEvery { downloadAudio("https://www.youtube.com/watch?v=b", true) } returns
+            Result.failure(MediaDownloadException(DownloadFailureCause.AGE_RESTRICTED))
 
         val summary = downloadUseCase()(YoutubePlaylist("목록", listOf(entry("a"), entry("b")))) {}.getOrThrow()
 
-        assertEquals(listOf(PlaylistDownloadFailure("제목 b", PlaylistDownloadFailureReason.AGE_RESTRICTED)), summary.failures)
+        assertEquals(
+            listOf(PlaylistDownloadFailure("제목 b", DownloadFailureCause.AGE_RESTRICTED, isRetryable = false)),
+            summary.failures,
+        )
         coVerify(exactly = 1) { downloadAudio("https://www.youtube.com/watch?v=b", true) }
+    }
+
+    @Test
+    fun `목록에서 못 받는다고 나온 곡은 사유를 몰라도 재시도 대상이 아니다`() = runTest {
+        val unknown = YoutubePlaylistEntry(
+            videoId = "x",
+            title = "제목 x",
+            durationSeconds = 100,
+            unavailableCause = DownloadFailureCause.UNKNOWN,
+        )
+
+        val summary = downloadUseCase()(YoutubePlaylist("목록", listOf(entry("a"), unknown))) {}.getOrThrow()
+
+        assertEquals(
+            listOf(PlaylistDownloadFailure("제목 x", DownloadFailureCause.UNKNOWN, isRetryable = false)),
+            summary.failures,
+        )
+        coVerify(exactly = 0) { downloadAudio("https://www.youtube.com/watch?v=x", any()) }
     }
 
     @Test
@@ -246,7 +290,7 @@ class PlaylistDownloadUseCaseTest {
             YoutubePlaylist("드라이브", listOf(entry("a"), entry("b", duration = 200), entry("b"), entry("x", available = false), entry("c", duration = null))),
         )
 
-        val preview = PreviewPlaylistDownloadUseCase(audioMediaRepository, playlistRepository)("https://m.youtube.com/watch?v=a&list=PLx&index=2").getOrThrow()
+        val preview = previewUseCase()("https://m.youtube.com/watch?v=a&list=PLx&index=2").getOrThrow()
 
         assertEquals(4, preview.totalCount)
         assertEquals(1, preview.alreadyOnDeviceCount)
@@ -260,7 +304,7 @@ class PlaylistDownloadUseCaseTest {
     fun `미리보기는 같은 이름의 재생목록이 없으면 새로 만든다고 알린다`() = runTest {
         coEvery { audioMediaRepository.fetchYoutubePlaylist("https://www.youtube.com/playlist?list=PLx") } returns Result.success(YoutubePlaylist("새 목록", listOf(entry("a"))))
 
-        assertFalse(PreviewPlaylistDownloadUseCase(audioMediaRepository, playlistRepository)("https://m.youtube.com/watch?v=a&list=PLx&index=2").getOrThrow().mergesIntoExistingPlaylist)
+        assertFalse(previewUseCase()("https://m.youtube.com/watch?v=a&list=PLx&index=2").getOrThrow().mergesIntoExistingPlaylist)
     }
 
     @Test
@@ -269,9 +313,78 @@ class PlaylistDownloadUseCaseTest {
         coEvery { audioMediaRepository.fetchYoutubePlaylist("https://www.youtube.com/playlist?list=PLx") } returns
             Result.success(YoutubePlaylist("목록", listOf(entry("a", available = false), entry("x", available = false))))
 
-        val preview = PreviewPlaylistDownloadUseCase(audioMediaRepository, playlistRepository)("https://m.youtube.com/playlist?list=PLx").getOrThrow()
+        val preview = previewUseCase()("https://m.youtube.com/playlist?list=PLx").getOrThrow()
 
         assertEquals(1, preview.alreadyOnDeviceCount)
         assertEquals(1, preview.unavailableCount)
+    }
+
+    @Test
+    fun `비밀모드가 꺼져 있으면 옮기기를 골랐어도 이미 있는 비밀 곡은 드러난 재생목록에 담지 않는다`() = runTest {
+        owned = listOf(audio(7, "https://www.youtube.com/watch?v=a"))
+        secretIds = listOf(7)
+
+        val summary = downloadUseCase()(YoutubePlaylist("목록", listOf(entry("a"), entry("b"))), moveSecretOnDevice = true) {}.getOrThrow()
+
+        assertEquals(listOf(100), tracks)
+        assertEquals(0, summary.alreadyOnDeviceCount)
+        assertEquals(1, summary.secretKeptCount)
+        coVerify(exactly = 0) { audioTrackRepository.releaseFromSecretAndAddTrack(any(), any()) }
+    }
+
+    @Test
+    fun `비밀모드에서 옮기기를 고르면 비밀 곡만 비밀에서 빼며 담고 유튜브 순서대로 둔다`() = runTest {
+        secretModeEnabled.value = true
+        owned = listOf(audio(7, "https://www.youtube.com/watch?v=b"))
+        secretIds = listOf(7)
+
+        val summary = downloadUseCase()(YoutubePlaylist("목록", listOf(entry("a"), entry("b"))), moveSecretOnDevice = true) {}.getOrThrow()
+
+        coVerify { audioTrackRepository.releaseFromSecretAndAddTrack(50, listOf(7)) }
+        coVerify { audioTrackRepository.addCustomAudioTrack(50, listOf(100)) }
+        assertEquals(listOf(100, 7), tracks)
+        assertEquals(1, summary.alreadyOnDeviceCount)
+        assertEquals(0, summary.secretKeptCount)
+    }
+
+    @Test
+    fun `비밀모드에서 남기기를 고르면 비밀 곡은 비밀 플레이리스트에 둔다`() = runTest {
+        secretModeEnabled.value = true
+        owned = listOf(audio(7, "https://www.youtube.com/watch?v=a"))
+        secretIds = listOf(7)
+
+        val summary = downloadUseCase()(YoutubePlaylist("목록", listOf(entry("a"), entry("b"))), moveSecretOnDevice = false) {}.getOrThrow()
+
+        assertEquals(listOf(100), tracks)
+        assertEquals(1, summary.secretKeptCount)
+        coVerify(exactly = 0) { audioTrackRepository.releaseFromSecretAndAddTrack(any(), any()) }
+    }
+
+    @Test
+    fun `미리보기는 비밀 곡을 이미 있는 곡과 따로 세고 비밀모드가 꺼져 있으면 제목을 내놓지 않는다`() = runTest {
+        owned = listOf(audio(7, "https://youtu.be/a"), audio(8, "https://youtu.be/b"))
+        secretIds = listOf(7)
+        coEvery { audioMediaRepository.fetchYoutubePlaylist("https://www.youtube.com/playlist?list=PLx") } returns
+            Result.success(YoutubePlaylist("목록", listOf(entry("a"), entry("b"), entry("c"))))
+
+        val hidden = previewUseCase()("https://m.youtube.com/playlist?list=PLx").getOrThrow()
+        secretModeEnabled.value = true
+        val shown = previewUseCase()("https://m.youtube.com/playlist?list=PLx").getOrThrow()
+
+        assertEquals(1, hidden.alreadyOnDeviceCount)
+        assertEquals(1, hidden.secretOnDeviceCount)
+        assertNull(hidden.secretOnDeviceTitles)
+        assertEquals(listOf("곡7"), shown.secretOnDeviceTitles)
+    }
+
+    @Test
+    fun `비밀 곡을 확인하지 못하면 드러난 재생목록에 아무것도 담지 않고 실패한다`() = runTest {
+        owned = listOf(audio(7, "https://www.youtube.com/watch?v=a"))
+        every { audioTrackRepository.getSecretAudioMediaIdListFlow() } returns flow { throw IllegalStateException("db") }
+
+        val result = downloadUseCase()(YoutubePlaylist("목록", listOf(entry("a"), entry("b")))) {}
+
+        assertTrue(result.isFailure)
+        assertTrue(tracks.isEmpty())
     }
 }

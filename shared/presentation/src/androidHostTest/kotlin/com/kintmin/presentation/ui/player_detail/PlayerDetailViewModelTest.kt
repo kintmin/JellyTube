@@ -6,9 +6,10 @@ import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.lyrics.model.LyricsLine
 import com.kintmin.domain.lyrics.model.LyricsVariant
 import com.kintmin.domain.lyrics.usecase.GetLyricsVariantUseCase
-import com.kintmin.domain.lyrics.usecase.GetParsedLyricsUseCase
+import com.kintmin.domain.lyrics.usecase.GetPlaybackLyricsUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.presentation.port.PlaybackController
+import com.kintmin.presentation.repeat_range.RepeatRangeRunner
 import com.kintmin.presentation.sleep_timer.SleepTimerRunner
 import com.kintmin.presentation.port.model.MediaControlData
 import io.mockk.coEvery
@@ -71,6 +72,8 @@ class PlayerDetailViewModelTest {
         every { remaining } returns 10.minutes
     }
 
+    private val repeatRangeRunner = mockk<RepeatRangeRunner>(relaxed = true)
+
     // ViewModel 이 읽는 것만 세운다. 기본 이름은 재생기가 주는 값과 같게 둬서,
     // 저장소에서 다시 덮어도 다른 테스트의 기대가 흔들리지 않게 한다.
     private fun aggregate(
@@ -87,7 +90,7 @@ class PlayerDetailViewModelTest {
         every { this@mockk.invoke(any()) } answers { flowOf(listOf(aggregate())) }
     }
 
-    private val getParsedLyrics = mockk<GetParsedLyricsUseCase> {
+    private val getPlaybackLyrics = mockk<GetPlaybackLyricsUseCase> {
         coEvery { this@mockk.invoke(any()) } answers { parsedLines }
     }
 
@@ -163,6 +166,16 @@ class PlayerDetailViewModelTest {
         verify(exactly = 1) { sleepTimerRunner.cancel() }
         assertFalse(viewModel.uiState.value.isSleepTimerMenuVisible)
         assertEquals(null, viewModel.uiState.value.sleepTimerRemaining)
+    }
+
+    @Test
+    fun `구간 버튼을 누르면 화면과 상관없이 끝점을 지키게 맡긴다`() {
+        val viewModel = viewModel()
+
+        viewModel.sendIntent(PlayerDetailIntent.OnClickRepeatRangeButton)
+
+        verify(exactly = 1) { manager.updateRepeatRange() }
+        verify(exactly = 1) { repeatRangeRunner.watch() }
     }
 
     // ---- 이전·다음 ----
@@ -531,6 +544,7 @@ class PlayerDetailViewModelTest {
     private fun viewModel() = PlayerDetailViewModel(
         mediaControllerManager = manager,
         sleepTimerRunner = sleepTimerRunner,
+        repeatRangeRunner = repeatRangeRunner,
         fetchIsPlaybackRepeatingFlowUseCase = mockk(relaxed = true),
         fetchIsPlaybackShufflingFlowUseCase = mockk(relaxed = true),
         fetchPlaybackSpeedFlowUseCase = mockk(relaxed = true),
@@ -547,7 +561,7 @@ class PlayerDetailViewModelTest {
         getPlaylistUseCase = mockk { coEvery { this@mockk(any()) } returns Result.failure(IllegalStateException()) },
         fetchAudioMediaDetailFlowUseCase = fetchAudioMediaDetail,
         toggleFavoriteUseCase = mockk(relaxed = true),
-        getParsedLyricsUseCase = getParsedLyrics,
+        getPlaybackLyricsUseCase = getPlaybackLyrics,
         getLyricsVariantUseCase = getLyricsVariant,
     )
 }

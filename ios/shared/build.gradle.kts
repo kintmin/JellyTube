@@ -1,4 +1,5 @@
 import com.kintmin.buildSrc.DeepLinkConstantsSource
+import com.kintmin.buildSrc.FileShareConstantsSource
 import co.touchlab.skie.configuration.SuspendInterop
 import io.sentry.kotlin.multiplatform.gradle.AppleDependencyProvider
 
@@ -71,7 +72,29 @@ val verifyDeepLinkScheme = tasks.register("verifyDeepLinkScheme") {
     }
 }
 
-tasks.named("check") { dependsOn(verifyDeepLinkScheme) }
+// 같은 이유로 mDNS 서비스 타입도 대조한다. plist 는 끝의 점 없이 적는다.
+val expectedBonjourServices = listOf("NSD_SERVICE_TYPE", "MIGRATION_NSD_SERVICE_TYPE")
+    .map { FileShareConstantsSource.read(rootDir, it).removeSuffix(".") }
+    .toSet()
+
+val verifyBonjourServices = tasks.register("verifyBonjourServices") {
+    inputs.file(infoPlistFile)
+    inputs.property("bonjourServices", expectedBonjourServices.sorted())
+    doLast {
+        val registered = Regex("<string>([^<]*)</string>").findAll(
+            infoPlistFile.readText()
+                .substringAfter("<key>NSBonjourServices</key>", "")
+                .substringAfter("<array>", "")
+                .substringBefore("</array>", ""),
+        ).map { it.groupValues[1] }.toSet()
+        check(registered == expectedBonjourServices) {
+            "Info.plist 의 NSBonjourServices $registered 가 FileShareConstants 의 서비스 타입 " +
+                "$expectedBonjourServices 와 다르다 — 상수에 맞춘다."
+        }
+    }
+}
+
+tasks.named("check") { dependsOn(verifyDeepLinkScheme, verifyBonjourServices) }
 
 // Sentry Cocoa 는 Xcode 프로젝트가 SPM 으로 든다(버전은 KMP SDK 호환표에 맞춘다).
 // 기본값으로 돌리면 플러그인도 SwiftPM 으로 설치해 Sentry 가 두 벌 링크된다.

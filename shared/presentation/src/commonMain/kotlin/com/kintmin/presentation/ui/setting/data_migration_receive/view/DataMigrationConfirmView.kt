@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -54,6 +55,12 @@ fun DataMigrationConfirmView(
                     text = "새 음원 ${phase.newAudioMediaCount}곡 · 플레이리스트 ${phase.playlists.size}개",
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                if (phase.receiveBytes > 0) {
+                    Text(
+                        text = "받을 용량은 약 ${phase.receiveMegabytes} MB 입니다.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
                 Text(
                     text = "이미 있는 곡은 이 기기의 정보를 그대로 둡니다.",
                     style = MaterialTheme.typography.bodySmall,
@@ -61,18 +68,27 @@ fun DataMigrationConfirmView(
             }
         }
 
+        if (phase.isStorageShort) {
+            SettingNoticeCardView(
+                icon = Icons.Rounded.Warning,
+                title = "이 기기에 남은 공간이 모자랍니다",
+                text = "받을 용량은 약 ${phase.receiveMegabytes} MB 인데 남은 공간은 ${phase.availableMegabytes} MB 입니다. " +
+                    "받다가 공간이 다 차면 멈춥니다. 공간을 비운 뒤 받아 주세요.",
+            )
+        }
+
         if (phase.secretPlaylistCount > 0) {
             SettingNoticeCardView(
                 icon = Icons.Rounded.Lock,
                 title = "비밀 플레이리스트 ${phase.secretPlaylistCount}개가 함께 왔습니다",
-                text = "보내는 기기에서 비밀모드를 켜고 보냈습니다. 함께 받으면 이 기기도 받는 동안 비밀모드가 " +
-                    "켜지고, 받기를 마치고 이 화면을 나가면 꺼집니다. 받지 않으면 비밀 플레이리스트는 " +
+                text = "보내는 기기에서 비밀모드를 켜고 보냈습니다. 함께 받으면 비밀 플레이리스트로 " +
+                    "들어오고, 설정 > 비밀모드를 켤 때만 보입니다. 받지 않으면 비밀 플레이리스트는 " +
                     "빼고 나머지만 들어옵니다.",
             )
             SettingItemView(
                 title = "비밀 플레이리스트도 함께 받기",
                 description = if (phase.acceptsSecret) {
-                    "받는 동안 이 기기의 비밀모드가 켜집니다"
+                    "비밀 플레이리스트로 들어옵니다"
                 } else {
                     "받지 않고 나머지만 받습니다"
                 },
@@ -173,6 +189,8 @@ private fun DataMigrationConfirmViewPreview() {
                 ),
                 secretPlaylistCount = 1,
                 destinationCandidates = listOf(DownloadPlaylistUiState(1, "미분류", isSelected = true)),
+                receiveBytesWithoutSecret = 120_000_000,
+                availableStorageBytes = 80_000_000,
             ),
             sendIntent = {},
         )

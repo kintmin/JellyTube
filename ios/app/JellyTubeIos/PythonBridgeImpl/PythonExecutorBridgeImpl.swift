@@ -66,15 +66,15 @@ final class PythonExecutorBridgeImpl: IosPythonExecutorBridge {
             defer { YoutubeDownloader.shared.endExtraction() }
 
             do {
+                self.logExtractorVersion()
                 let extractStart = Date()
                 let result = try self.runtime.callFunction(
                     moduleName: Self.fileName,
                     functionName: Self.methodExtractAudioSource,
                     arguments: [youtubeUrl, preferHls ? "1" : "0"]
                 )
-                SwiftAppLogKt.swiftDebugLog(
-                    tag: "YoutubeExtract",
-                    message: String(format: "elapsed=%.2fs", Date().timeIntervalSince(extractStart))
+                SwiftAppLogKt.swiftDownloadLog(
+                    message: String(format: "주소 추출 끝: elapsed=%.2fs", Date().timeIntervalSince(extractStart))
                 )
 
                 guard result.count >= 8, let remoteUrl = URL(string: result[0]) else {
@@ -124,7 +124,7 @@ final class PythonExecutorBridgeImpl: IosPythonExecutorBridge {
                 }
 
                 guard isHls else {
-                    SwiftAppLogKt.swiftDebugLog(tag: "YoutubeRoute", message: "route=https \(routeDetail)")
+                    SwiftAppLogKt.swiftDownloadLog(message: "route=https \(routeDetail)")
                     YoutubeDownloader.shared.download(
                         from: remoteUrl,
                         headers: headers,
@@ -141,8 +141,7 @@ final class PythonExecutorBridgeImpl: IosPythonExecutorBridge {
                     baseUrl: remoteUrl.absoluteString
                 )
                 guard let reason = playlist.unsupportedReason else {
-                    SwiftAppLogKt.swiftDebugLog(
-                        tag: "YoutubeRoute",
+                    SwiftAppLogKt.swiftDownloadLog(
                         message: "route=hls \(routeDetail) segments=\(playlist.segmentUrls.count)"
                     )
                     YoutubeDownloader.shared.downloadSegments(
@@ -174,6 +173,20 @@ final class PythonExecutorBridgeImpl: IosPythonExecutorBridge {
             } catch {
                 completionHandler(nil, error as NSError)
             }
+        }
+    }
+
+    private func logExtractorVersion() {
+        guard SwiftAppLogKt.swiftClaimExtractorVersionLog() else { return }
+        do {
+            let version = try runtime.callFunctionReturningString(
+                moduleName: Self.fileName,
+                functionName: Self.methodGetVersion,
+                arguments: []
+            )
+            SwiftAppLogKt.swiftExtractorVersionLog(version: version)
+        } catch {
+            SwiftAppLogKt.swiftExtractorVersionReadFailedLog(reason: error.localizedDescription)
         }
     }
 
@@ -252,6 +265,7 @@ final class PythonExecutorBridgeImpl: IosPythonExecutorBridge {
 
     private static let fileName = "download_youtube_audio"
     private static let methodDownloadAudio = "download_audio"
+    private static let methodGetVersion = "get_version"
     private static let methodExtractPlaylist = "extract_playlist"
     private static let methodExtractAudioSource = "extract_audio_source"
     private static let methodDownloadPlayableAudio = "download_playable_audio"

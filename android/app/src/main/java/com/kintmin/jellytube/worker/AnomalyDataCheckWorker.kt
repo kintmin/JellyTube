@@ -5,6 +5,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.kintmin.domain.audio_media.usecase.CleanupAnomalousDataUseCase
 import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
 import com.kintmin.jellytube.push_notification.PushNotificationManager
 import com.kintmin.jellytube.push_notification.notifications.AnomalyCheckResultNotification
@@ -30,7 +31,7 @@ class AnomalyDataCheckWorker(
                 return Result.success()
             }
             .onFailure {
-                appLog.sendDebugLog(DebugLog("AnomalyDataCheckWorker", "이상 데이터 점검 실패"))
+                appLog.sendDebugLog(DebugLog(LogTag.AUDIO_MEDIA, "이상 데이터 점검 실패"))
                 pushNotificationManager.sendNotification(
                     AnomalyCheckResultNotification(WorkResultNotice.AnomalyCheck.Failure),
                 )

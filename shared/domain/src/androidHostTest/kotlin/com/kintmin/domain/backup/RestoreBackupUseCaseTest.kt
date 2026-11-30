@@ -1,13 +1,18 @@
 package com.kintmin.domain.backup
 
 import com.kintmin.domain.app_setting.repository.AppSettingRepository
+import com.kintmin.domain.audio_media.model.DownloadFailureCause
 import com.kintmin.domain.audio_media.model.DownloadedAudioFile
+import com.kintmin.domain.audio_media.model.MediaDownloadException
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.backup.model.BackupContent
+import com.kintmin.domain.backup.model.BackupStatus
+import com.kintmin.domain.backup.repository.BackupRepository
 import com.kintmin.domain.backup.usecase.RestoreBackupUseCase
 import com.kintmin.domain.data_migration.model.MigrationApplyResult
 import com.kintmin.domain.data_migration.model.MigrationAudioMedia
 import com.kintmin.domain.data_migration.model.MigrationDownloadSettings
+import com.kintmin.domain.data_migration.model.MigrationEditProject
 import com.kintmin.domain.data_migration.model.MigrationEndpoint
 import com.kintmin.domain.data_migration.model.MigrationFailure
 import com.kintmin.domain.data_migration.model.MigrationFailureReason
@@ -21,6 +26,7 @@ import com.kintmin.domain.data_migration.model.MigrationRef
 import com.kintmin.domain.data_migration.model.MigrationScope
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
 import com.kintmin.domain.data_migration.model.MigrationStage
+import com.kintmin.domain.data_migration.model.MigrationStagingArea
 import com.kintmin.domain.data_migration.model.MigrationStep
 import com.kintmin.domain.data_migration.model.MigrationSummary
 import com.kintmin.domain.data_migration.model.MigrationTrack
@@ -32,9 +38,12 @@ import com.kintmin.log.AppLog
 import com.kintmin.log.HIDDEN_TEXT
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -60,6 +69,10 @@ class RestoreBackupUseCaseTest {
         coEvery { deleteFileAtFullPath(any()) } returns Result.success(Unit)
     }
     private val appLog = mockk<AppLog>(relaxed = true)
+    private val backupRepository = mockk<BackupRepository> {
+        every { getStatusFlow() } returns flowOf(BackupStatus(null, null, null, null))
+        coEvery { adoptInstallId(any()) } returns Result.success(Unit)
+    }
     private val targetSystem = listOf(
         MigrationPlaylist(1, "전체", "", null, 0, PlaylistType.TOTAL, 0),
         MigrationPlaylist(2, "미분류", "", null, 0, PlaylistType.UNCATEGORIZED, 0),
@@ -86,7 +99,9 @@ class RestoreBackupUseCaseTest {
         tracks: List<MigrationTrack> = emptyList(),
         steps: List<MigrationStep> = emptyList(),
         lyrics: Map<String, String> = emptyMap(),
-    ) = BackupContent(MigrationSnapshot(audios, playlists, tracks, emptyList(), steps), null, lyrics, 0)
+        installId: String? = null,
+        editProjects: List<MigrationEditProject> = emptyList(),
+    ) = BackupContent(MigrationSnapshot(audios, playlists, tracks, editProjects, steps), null, lyrics, 0, installId)
 
     private class FakeRepository(
         private val target: MigrationSnapshot,
@@ -107,26 +122,31 @@ class RestoreBackupUseCaseTest {
         override suspend fun pair(endpoint: MigrationEndpoint, code: String) = error("복원에서 부르지 않는다")
         override suspend fun fetchRemoteExport(endpoint: MigrationEndpoint, token: String) = error("복원에서 부르지 않는다")
         override suspend fun stageFile(
+            area: MigrationStagingArea,
             endpoint: MigrationEndpoint,
             token: String,
             entry: MigrationFileEntry,
             onReceived: (Long) -> Unit,
         ) = error("복원에서 부르지 않는다")
 
-        override suspend fun stageLocalFile(fileFullPath: String, file: MigrationFile): Result<Unit> {
+        override suspend fun stageLocalFile(area: MigrationStagingArea, fileFullPath: String, file: MigrationFile): Result<Unit> {
+            check(area == MigrationStagingArea.RESTORE)
             staged += file
             return Result.success(Unit)
         }
 
-        override suspend fun stageText(file: MigrationFile, text: String): Result<Unit> {
+        override suspend fun stageText(area: MigrationStagingArea, file: MigrationFile, text: String): Result<Unit> {
+            check(area == MigrationStagingArea.RESTORE)
             staged += file
             stagedTexts[file.name] = text
             return Result.success(Unit)
         }
 
-        override suspend fun fetchStagedFiles() = Result.success(alreadyStaged)
+        override suspend fun fetchStagedFiles(area: MigrationStagingArea) =
+            Result.success(alreadyStaged).also { check(area == MigrationStagingArea.RESTORE) }
 
-        override suspend fun applyPlan(plan: MigrationPlan): Result<MigrationApplyResult> {
+        override suspend fun applyPlan(area: MigrationStagingArea, plan: MigrationPlan): Result<MigrationApplyResult> {
+            check(area == MigrationStagingArea.RESTORE)
             calls += "apply"
             if (failApply) return Result.failure(IllegalStateException("디스크 가득"))
             appliedPlan = plan
@@ -134,10 +154,13 @@ class RestoreBackupUseCaseTest {
             return Result.success(MigrationApplyResult(plan.newPlaylists.associate { it.id to it.id + 1000 }))
         }
 
-        override suspend fun clearStaging(): Result<Unit> {
+        override suspend fun clearStaging(area: MigrationStagingArea): Result<Unit> {
+            check(area == MigrationStagingArea.RESTORE)
             calls += "clear"
             return Result.success(Unit)
         }
+
+        override suspend fun clearStaleStaging(area: MigrationStagingArea, idleSinceMillis: Long) = error("복원에서 부르지 않는다")
 
         override suspend fun notifyFinished(endpoint: MigrationEndpoint, token: String, summary: MigrationSummary) =
             error("복원에서 부르지 않는다")
@@ -147,7 +170,39 @@ class RestoreBackupUseCaseTest {
     }
 
     private fun useCase(repository: DataMigrationRepository) =
-        RestoreBackupUseCase(repository, playlistRepository, appSettingRepository, audioMediaRepository, appLog)
+        RestoreBackupUseCase(repository, playlistRepository, appSettingRepository, audioMediaRepository, backupRepository, appLog)
+
+    @Test
+    fun `아직 백업한 적 없는 설치는 되돌린 백업의 설치 값을 이어받는다`() = runTest {
+        useCase(FakeRepository(emptyTarget))(backup(audios = emptyList(), installId = "이전-설치")) {}
+
+        coVerify { backupRepository.adoptInstallId("이전-설치") }
+    }
+
+    @Test
+    fun `이미 백업하던 설치는 자기 계보를 지킨다`() = runTest {
+        every { backupRepository.getStatusFlow() } returns flowOf(BackupStatus(null, 1_000, null, null))
+
+        useCase(FakeRepository(emptyTarget))(backup(audios = emptyList(), installId = "이전-설치")) {}
+
+        coVerify(exactly = 0) { backupRepository.adoptInstallId(any()) }
+    }
+
+    @Test
+    fun `설치 값이 없는 옛 백업은 이을 것이 없다`() = runTest {
+        useCase(FakeRepository(emptyTarget))(backup(audios = emptyList())) {}
+
+        coVerify(exactly = 0) { backupRepository.adoptInstallId(any()) }
+    }
+
+    @Test
+    fun `설치 값을 적지 못해도 이미 반영된 복원을 중단으로 되돌리지 않는다`() = runTest {
+        every { backupRepository.getStatusFlow() } returns flow { throw IllegalStateException("설정을 읽지 못함") }
+
+        val result = useCase(FakeRepository(emptyTarget))(backup(audios = emptyList(), installId = "이전-설치")) {}
+
+        assertTrue(result.isSuccess)
+    }
 
     @Test
     fun `비밀모드 없이 복원해도 비밀 곡의 이름과 주소는 로그에서 가리고 나머지는 남긴다`() = runTest {
@@ -259,8 +314,26 @@ class RestoreBackupUseCaseTest {
         ).getOrThrow()
 
         assertEquals(listOf(101), repository.appliedPlan!!.newAudioMedias.map { it.id })
-        assertEquals(listOf(MigrationFailure("곡102", MigrationFailureReason.REDOWNLOAD_FAILED)), summary.failures)
+        assertEquals(
+            listOf(MigrationFailure("곡102", MigrationFailureReason.REDOWNLOAD_FAILED, DownloadFailureCause.UNKNOWN)),
+            summary.failures,
+        )
         coVerify(exactly = 2) { audioMediaRepository.downloadAudioFile("https://youtu.be/b") }
+    }
+
+    @Test
+    fun `다시 해도 받을 수 없는 곡은 다시 시도하지 않고 원인을 남긴다`() = runTest {
+        coEvery { audioMediaRepository.downloadAudioFile("https://youtu.be/b") } returns
+            Result.failure(MediaDownloadException(DownloadFailureCause.PRIVATE))
+        val repository = FakeRepository(emptyTarget)
+
+        val summary = useCase(repository)(backup(listOf(audio(102, "https://youtu.be/b", "b.m4a"))), {}).getOrThrow()
+
+        assertEquals(
+            listOf(MigrationFailure("곡102", MigrationFailureReason.REDOWNLOAD_FAILED, DownloadFailureCause.PRIVATE)),
+            summary.failures,
+        )
+        coVerify(exactly = 1) { audioMediaRepository.downloadAudioFile("https://youtu.be/b") }
     }
 
     @Test
@@ -271,6 +344,23 @@ class RestoreBackupUseCaseTest {
         useCase(repository)(backup(listOf(audio(101, "https://youtu.be/a", "a.m4a", image = "i.jpg"))), {}).getOrThrow()
 
         assertNull(repository.appliedPlan!!.newAudioMedias.single().imageFileName)
+    }
+
+    @Test
+    fun `편집본은 복원하지 않아도 편집 배치는 돌아온다`() = runTest {
+        val repository = FakeRepository(emptyTarget)
+
+        useCase(repository)(
+            backup(
+                audios = listOf(audio(101, "https://youtu.be/a", "a.m4a", edited = "a-edit.m4a")),
+                editProjects = listOf(MigrationEditProject(101, "{\"parts\":[]}")),
+            ),
+            {},
+        ).getOrThrow()
+
+        val plan = repository.appliedPlan!!
+        assertNull(plan.newAudioMedias.single().editedAudioFileName)
+        assertEquals(listOf(MigrationEditProject(101, "{\"parts\":[]}")), plan.editProjects)
     }
 
     @Test

@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.device.usecase.FetchConnectionStatusUseCase
-import com.kintmin.domain.playlist_download.model.PlaylistDownloadFailureReason
 import com.kintmin.domain.playlist_download.model.PlaylistDownloadPreview
 import com.kintmin.domain.playlist_download.model.PlaylistDownloadProgress
 import com.kintmin.domain.playlist_download.model.PlaylistDownloadStage
@@ -16,6 +15,7 @@ import com.kintmin.domain.youtube.model.YoutubePlaylist
 import com.kintmin.presentation.port.BulkDownloadKeepAlive
 import com.kintmin.presentation.port.RunningTaskMonitor
 import com.kintmin.presentation.port.model.BulkDownloadTask
+import com.kintmin.presentation.ui.common.toText
 import com.kintmin.presentation.ui.playlist_download.navigation.PlaylistDownloadScreenRoute
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationFailureItem
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageItem
@@ -61,6 +61,7 @@ class PlaylistDownloadViewModel(
             PlaylistDownloadIntent.OnClickStart -> start()
             PlaylistDownloadIntent.OnConfirmCellular -> run()
             PlaylistDownloadIntent.OnDismissCellular -> updatePreview { it.copy(askCellular = false) }
+            is PlaylistDownloadIntent.OnSelectSecretMove -> updatePreview { it.copy(moveSecretOnDevice = intent.move) }
             PlaylistDownloadIntent.OnClickStop -> stop()
             // 기다리는 사이 목록과 연결이 바뀌었을 수 있어 다시 읽고 남은 곡과 Wi-Fi 를 다시 묻는다.
             PlaylistDownloadIntent.OnClickRetry -> read()
@@ -83,14 +84,17 @@ class PlaylistDownloadViewModel(
 
     /** Wi-Fi 가 아니면 막지 않고 한 번 묻는다. 연결 상태를 모르면 묻지 않는다. */
     private fun start() {
-        val hasDownloads = ((_uiState.value.phase as? PlaylistDownloadPhase.Preview)?.preview?.downloadCount ?: 0) > 0
+        val preview = _uiState.value.phase as? PlaylistDownloadPhase.Preview ?: return
+        if (!preview.canStart) return
+        val hasDownloads = preview.preview.downloadCount > 0
         val isWifi = fetchConnectionStatusUseCase().getOrNull()?.isWifi ?: true
         if (isWifi || !hasDownloads) run() else updatePreview { it.copy(askCellular = true) }
     }
 
     private fun run() {
         val playlist = playlist ?: return
-        if (_uiState.value.isRunning) return
+        val preview = _uiState.value.phase as? PlaylistDownloadPhase.Preview ?: return
+        val moveSecretOnDevice = preview.moveSecretOnDevice == true
         _uiState.update {
             it.copy(
                 phase = PlaylistDownloadPhase.Running,
@@ -105,7 +109,7 @@ class PlaylistDownloadViewModel(
                 return@launch
             }
             bulkDownloadKeepAlive.keepAlive(BulkDownloadTask.PLAYLIST_DOWNLOAD) {
-                downloadYoutubePlaylistUseCase(playlist) { updateStage(it.toStageItem()) }
+                downloadYoutubePlaylistUseCase(playlist, moveSecretOnDevice) { updateStage(it.toStageItem()) }
             }
                 .onSuccess { finish(it) }
                 .onFailure { interrupt(downloadFailureMessage()) }
@@ -124,7 +128,7 @@ class PlaylistDownloadViewModel(
 
     /** 받기 단계는 실패한 곡도 끝난 곡으로 세며 진행했으므로, 끝나면 실제로 받은 곡 수로 바꾼다. */
     private fun finish(summary: PlaylistDownloadSummary) {
-        val downloadFailed = summary.failures.any { it.reason != PlaylistDownloadFailureReason.UNAVAILABLE }
+        val downloadFailed = summary.downloadFailedCount > 0
         _uiState.update { state ->
             state.copy(
                 phase = PlaylistDownloadPhase.Finished(
@@ -132,8 +136,9 @@ class PlaylistDownloadViewModel(
                     playlistName = summary.playlistName,
                     downloadedCount = summary.downloadedCount,
                     alreadyOnDeviceCount = summary.alreadyOnDeviceCount,
-                    failures = summary.failures.map { DataMigrationFailureItem(it.title, it.reason.toText()) },
-                    hasRetryableFailures = summary.failures.any { it.reason == PlaylistDownloadFailureReason.DOWNLOAD_FAILED },
+                    secretKeptCount = summary.secretKeptCount,
+                    failures = summary.failures.map { DataMigrationFailureItem(it.title, it.cause.toText(), it.isRetryable) },
+                    hasRetryableFailures = summary.failures.any { it.isRetryable },
                 ),
                 stages = state.stages.map {
                     when {
@@ -228,6 +233,8 @@ class PlaylistDownloadViewModel(
         title = playlist.title.trim(),
         totalCount = totalCount,
         alreadyOnDeviceCount = alreadyOnDeviceCount,
+        secretOnDeviceCount = secretOnDeviceCount,
+        secretOnDeviceTitles = secretOnDeviceTitles,
         downloadCount = downloadCount,
         unavailableCount = unavailableCount,
         estimatedMegabytes = estimatedDownloadBytes / MEGABYTE,
@@ -243,12 +250,6 @@ class PlaylistDownloadViewModel(
         doneCount = doneCount,
         totalCount = totalCount,
     )
-
-    private fun PlaylistDownloadFailureReason.toText(): String = when (this) {
-        PlaylistDownloadFailureReason.UNAVAILABLE -> "비공개이거나 삭제된 영상"
-        PlaylistDownloadFailureReason.DOWNLOAD_FAILED -> "받지 못함"
-        PlaylistDownloadFailureReason.AGE_RESTRICTED -> "연령 제한 영상이라 로그인 없이 받을 수 없음"
-    }
 
     private companion object {
         const val MEGABYTE = 1_000_000L

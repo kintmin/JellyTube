@@ -54,6 +54,7 @@ import com.kintmin.domain.secret_mode.usecase.EndSecretModeUseCase
 import com.kintmin.domain.secret_mode.usecase.FetchSecretModeEnabledFlowUseCase
 import com.kintmin.domain.secret_mode.usecase.FetchSecretModeMinutesFlowUseCase
 import com.kintmin.domain.secret_mode.usecase.FetchSecretAudioMediaIdListFlowUseCase
+import com.kintmin.domain.secret_mode.usecase.IsSecretAudioMediaUseCase
 import com.kintmin.domain.secret_mode.usecase.StartSecretModeUseCase
 import com.kintmin.domain.secret_mode.usecase.UpdateSecretModeMinutesUseCase
 import com.kintmin.domain.playlist.usecase.*
@@ -111,6 +112,9 @@ val dataCommonModule: Module = module {
     factoryOf(::FetchAppLogLineListUseCase)
     factoryOf(::FetchAppLogFileFullPathsUseCase)
     factoryOf(::FetchIsStepEnabledFlowUseCase)
+    factoryOf(::FetchHomeNoticeShownUseCase)
+    factoryOf(::MarkNotificationNoticeShownUseCase)
+    factoryOf(::MarkBackupNoticeShownUseCase)
     factoryOf(::FetchPlaylistIdOnDownloadFlowUseCase)
     factoryOf(::FetchShouldInsertAtTopOnDownloadFlowUseCase)
     factoryOf(::UpdateIsStepEnabledUseCase)
@@ -140,14 +144,15 @@ val dataCommonModule: Module = module {
     factoryOf(::ImportMigrationDataUseCase)
     factoryOf(::ReceiveMigrationDataUseCase)
     factoryOf(::ClearMigrationStagingUseCase)
+    factoryOf(::ClearStaleMigrationStagingUseCase)
 
     factoryOf(::BackupNowUseCase)
     factoryOf(::BackupIfDueUseCase)
     factoryOf(::RegisterBackupFolderUseCase)
     factoryOf(::FetchBackupStatusFlowUseCase)
-    factoryOf(::ReadBackupFileUseCase)
-    factoryOf(::FindBackupToRestoreUseCase)
-    factoryOf(::HasLocalBackupUseCase)
+    factoryOf(::FetchFolderBackupsUseCase)
+    factoryOf(::ReadFolderBackupUseCase)
+    factoryOf(::CountUnrestorableAudioMediasUseCase)
     factoryOf(::PreviewRestoreUseCase)
     factoryOf(::RestoreBackupUseCase)
     factoryOf(::FetchConnectionStatusUseCase)
@@ -159,6 +164,7 @@ val dataCommonModule: Module = module {
     factoryOf(::DeleteAudioMediaListUseCase)
     factoryOf(::DeleteAudioMediaUseCase)
     factoryOf(::DownloadAudioMediaUseCase)
+    factoryOf(::FindOwnedAudioMediaPlaceUseCase)
     factoryOf(::ExportAudioMediaListToDeviceUseCase)
     factoryOf(::FetchAllAudioMediaListFlowUseCase)
     factoryOf(::ImportSharedAudioMediaUseCase)
@@ -182,6 +188,7 @@ val dataCommonModule: Module = module {
     factoryOf(::DeleteAudioMediaLyricsUseCase)
     factoryOf(::ParseLyricsUseCase)
     factoryOf(::GetParsedLyricsUseCase)
+    factoryOf(::GetPlaybackLyricsUseCase)
     factoryOf(::SaveEditedLyricsUseCase)
     factoryOf(::SerializeLyricsUseCase)
     factoryOf(::DetectLyricsLanguageUseCase)
@@ -221,6 +228,7 @@ val dataCommonModule: Module = module {
     factoryOf(::EndSecretModeUseCase)
     factoryOf(::FetchSecretModeMinutesFlowUseCase)
     factoryOf(::FetchSecretAudioMediaIdListFlowUseCase)
+    factoryOf(::IsSecretAudioMediaUseCase)
     factoryOf(::UpdateSecretModeMinutesUseCase)
     factoryOf(::FetchPlaylistsByTypeUseCase)
     factoryOf(::AddNewPlaylistUseCase)

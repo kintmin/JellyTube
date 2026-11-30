@@ -6,6 +6,7 @@ import com.kintmin.ios.download.IosDownloadTargetStore
 import com.kintmin.ios.notification.IosLocalNotification
 import com.kintmin.ios.task.IosRunningTaskTracker
 import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
 import com.kintmin.presentation.platform.continueInBackgroundWhile
 import com.kintmin.presentation.port.StartYoutubeDownload
@@ -68,9 +69,9 @@ internal class IosStartYoutubeDownload(
                 .onFailure { throwable ->
                     downloadTargetStore.remove(url)
                     appLog.sendDebugLog(
-                        DebugLog("IosStartYoutubeDownload", throwable.message.orEmpty()),
+                        DebugLog(LogTag.DOWNLOAD, throwable.message.orEmpty()),
                     )
-                    IosLocalNotification.show(WorkResultNotice.Download.Failure)
+                    WorkResultNotice.Download.failureOf(throwable)?.let { IosLocalNotification.show(it) }
                 }
         }
     }

@@ -175,6 +175,21 @@ class MigrationPlannerTest {
     }
 
     @Test
+    fun `보내는 쪽의 비밀 전체는 새로 만들지 않고 받는 쪽의 비밀 전체에 합친다`() {
+        val source = snapshot(
+            audios = listOf(audio(101, "https://youtu.be/a")),
+            playlists = sourceSystem + playlist(16, PlaylistType.SECRET_TOTAL) + playlist(14, PlaylistType.SECRET, name = "밤"),
+            tracks = listOf(track(16, 101, 1), track(14, 101, 1)),
+        )
+        val target = snapshot(playlists = targetSystem + playlist(5, PlaylistType.SECRET_TOTAL))
+
+        val plan = MigrationPlanner.plan(source, target)
+
+        assertEquals(listOf(14), plan.newPlaylists.map { it.id })
+        assertTrue(MigrationTrackAddition(Existing(5), listOf(Incoming(101))) in plan.trackAdditions)
+    }
+
+    @Test
     fun `보내는 쪽에 이름이 같은 플레이리스트가 여럿이면 하나로 만들어 합친다`() {
         val source = snapshot(
             audios = listOf(audio(101, "https://youtu.be/a"), audio(102, "https://youtu.be/b")),
@@ -222,7 +237,7 @@ class MigrationPlannerTest {
     }
 
     @Test
-    fun `편집본 파일이 없는 곡은 편집 상태도 옮기지 않는다`() {
+    fun `편집본 파일이 없는 곡도 편집 배치는 옮긴다`() {
         val source = snapshot(
             audios = listOf(audio(101, "https://youtu.be/a", edited = "a-edit.m4a"), audio(102, "https://youtu.be/b")),
             playlists = sourceSystem,
@@ -231,7 +246,40 @@ class MigrationPlannerTest {
 
         val plan = MigrationPlanner.plan(source, snapshot(playlists = targetSystem))
 
-        assertEquals(listOf(MigrationEditProject(101, "{}")), plan.editProjects)
+        assertEquals(listOf(MigrationEditProject(101, "{}"), MigrationEditProject(102, "{}")), plan.editProjects)
+    }
+
+    @Test
+    fun `중복으로 합쳐져 빠진 곡의 편집 배치는 남는 곡으로 옮긴다`() {
+        val source = snapshot(
+            audios = listOf(
+                audio(101, "https://youtu.be/a?si=1", createdTime = 20),
+                audio(102, "https://youtu.be/a?si=2", createdTime = 10),
+            ),
+            playlists = sourceSystem,
+            editProjects = listOf(MigrationEditProject(101, "{}")),
+        )
+
+        val plan = MigrationPlanner.plan(source, snapshot(playlists = targetSystem))
+
+        assertEquals(listOf(102), plan.newAudioMedias.map { it.id })
+        assertEquals(listOf(MigrationEditProject(102, "{}")), plan.editProjects)
+    }
+
+    @Test
+    fun `중복 곡 양쪽에 편집 배치가 있어도 하나만 옮긴다`() {
+        val source = snapshot(
+            audios = listOf(
+                audio(101, "https://youtu.be/a?si=1", createdTime = 20),
+                audio(102, "https://youtu.be/a?si=2", createdTime = 10),
+            ),
+            playlists = sourceSystem,
+            editProjects = listOf(MigrationEditProject(101, "{\"a\":1}"), MigrationEditProject(102, "{\"b\":2}")),
+        )
+
+        val plan = MigrationPlanner.plan(source, snapshot(playlists = targetSystem))
+
+        assertEquals(listOf(102), plan.editProjects.map { it.audioMediaId })
     }
 
     @Test
@@ -288,6 +336,47 @@ class MigrationPlannerTest {
         val plan = MigrationPlanner.plan(source, snapshot(playlists = targetSystem), timeZone = seoul, today = today)
 
         assertEquals(source.steps.take(1), plan.steps)
+    }
+
+    @Test
+    fun `0시 정각에 적힌 마감값은 앞날의 기록으로 넣는다`() {
+        val source = snapshot(
+            playlists = sourceSystem,
+            steps = listOf(step("2026-11-20T23:30:00+09:00", 9_000), step("2026-11-21T00:00:00+09:00", 9_400)),
+        )
+
+        val plan = MigrationPlanner.plan(source, snapshot(playlists = targetSystem), timeZone = seoul, today = today)
+
+        val dayEnd = Instant.parse("2026-11-21T00:00:00+09:00").toEpochMilliseconds()
+        assertEquals(listOf(source.steps[0], MigrationStep(dayEnd - 1, 9_400)), plan.steps)
+    }
+
+    @Test
+    fun `다음 날도 넣으면 0시 정각 마감값은 그 자리에 둔다`() {
+        val source = snapshot(
+            playlists = sourceSystem,
+            steps = listOf(
+                step("2026-11-19T23:30:00+09:00", 9_000), step("2026-11-20T00:00:00+09:00", 9_400),
+                step("2026-11-20T09:00:00+09:00", 12_000),
+            ),
+        )
+
+        val plan = MigrationPlanner.plan(source, snapshot(playlists = targetSystem), timeZone = seoul, today = today)
+
+        assertEquals(source.steps, plan.steps)
+    }
+
+    @Test
+    fun `이 기기의 0시 정각 마감값은 앞날에 기록이 있다는 뜻이다`() {
+        val source = snapshot(
+            playlists = sourceSystem,
+            steps = listOf(step("2026-11-19T18:00:00+09:00", 900), step("2026-11-20T09:00:00+09:00", 5_000)),
+        )
+        val target = snapshot(playlists = targetSystem, steps = listOf(step("2026-11-20T00:00:00+09:00", 30)))
+
+        val plan = MigrationPlanner.plan(source, target, timeZone = seoul, today = today)
+
+        assertEquals(source.steps.drop(1), plan.steps)
     }
 
     @Test

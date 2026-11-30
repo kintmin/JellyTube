@@ -20,7 +20,6 @@ class CleanupAnomalousDataUseCaseTest {
 
     private val audioMediaRepository = mockk<AudioMediaRepository> {
         coEvery { deleteOrphanAudioMedia() } returns Result.success(emptyList())
-        coEvery { correctAudioFileExtensions() } returns Result.success(2)
         coEvery { listAudioAndImageFileFullPaths() } returns Result.success(emptyList())
         coEvery { deleteFileAtFullPath(any()) } returns Result.success(Unit)
         every { getAudioMediaListFlow() } returns flowOf(emptyList())
@@ -34,19 +33,13 @@ class CleanupAnomalousDataUseCaseTest {
     private fun useCase() = CleanupAnomalousDataUseCase(audioMediaRepository, playlistRepository, audioEditRepository, appLog)
 
     @Test
-    fun `편집본을 저장하는 중이면 렌더러가 연 파일의 이름을 바꾸지 않는다`() = runTest {
+    fun `편집본을 저장하는 중이면 참조 없는 파일을 지우지 않는다`() = runTest {
         every { audioEditRepository.observeSavingAudioMediaIds() } returns flowOf(setOf(7))
+        coEvery { audioMediaRepository.listAudioAndImageFileFullPaths() } returns Result.success(listOf("/rendering.m4a"))
 
-        useCase()().getOrThrow()
+        assertEquals(0, useCase()().getOrThrow())
 
-        coVerify(exactly = 0) { audioMediaRepository.correctAudioFileExtensions() }
-    }
-
-    @Test
-    fun `저장 중인 편집본이 없으면 확장자를 바로잡고 센다`() = runTest {
-        every { audioEditRepository.observeSavingAudioMediaIds() } returns flowOf(emptySet())
-
-        assertEquals(2, useCase()().getOrThrow())
+        coVerify(exactly = 0) { audioMediaRepository.deleteFileAtFullPath(any()) }
     }
 
     @Test

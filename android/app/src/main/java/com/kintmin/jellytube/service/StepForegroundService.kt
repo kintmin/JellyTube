@@ -20,6 +20,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.kintmin.domain.app_setting.usecase.FetchIsStepEnabledFlowUseCase
+import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.extension.toBasicIsoString
 import com.kintmin.domain.step.DailyResetMark
 import com.kintmin.domain.step.StepSlot
@@ -29,6 +30,7 @@ import com.kintmin.domain.step.usecase.GetStepCountUseCase
 import com.kintmin.domain.step.usecase.ResetDataOncePerDayUseCase
 import com.kintmin.domain.step.usecase.UpdateLastStepSensorUseCase
 import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
 import com.kintmin.log.model.ErrorLog
 import com.kintmin.jellytube.push_notification.PushNotificationIds
 import com.kintmin.jellytube.push_notification.PushNotificationManager
@@ -168,7 +170,10 @@ class StepForegroundService : Service(), KoinComponent {
         if (!startForegroundWithNotification()) return
 
         foregroundServiceScope.launch {
-            val isStepEnabled = fetchIsStepEnabledFlowUseCase().first()
+            // 설정을 읽을 수 없으면 켜지 않는다. 끈 사용자에게 임의로 켜 주는 쪽이 더 나쁘다.
+            val isStepEnabled = suspendRunCatching { fetchIsStepEnabledFlowUseCase().first() }
+                .onFailure { appLog.sendErrorLog(ErrorLog(LogTag.STEP_COUNT, "걸음 설정 읽기 실패", it)) }
+                .getOrDefault(false)
             if (!isStepEnabled) {
                 stopSelf()
                 return@launch
@@ -188,7 +193,7 @@ class StepForegroundService : Service(), KoinComponent {
                 syncPushNotification()
                 syncLastStepSensor()
             }.onFailure {
-                appLog.sendErrorLog(ErrorLog("StepForegroundService", "걸음 센서 등록 실패", it))
+                appLog.sendErrorLog(ErrorLog(LogTag.STEP_COUNT, "걸음 센서 등록 실패", it))
                 stopSelf()
             }
         }
@@ -212,7 +217,7 @@ class StepForegroundService : Service(), KoinComponent {
             @SuppressLint("InlinedApi") ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH,
         )
     }.onFailure {
-        appLog.sendErrorLog(ErrorLog("StepForegroundService", "포그라운드 시작 실패", it))
+        appLog.sendErrorLog(ErrorLog(LogTag.STEP_COUNT, "포그라운드 시작 실패", it))
         stopSelf()
     }.isSuccess
 

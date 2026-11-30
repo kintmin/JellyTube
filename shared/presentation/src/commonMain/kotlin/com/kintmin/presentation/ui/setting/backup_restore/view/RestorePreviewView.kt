@@ -21,8 +21,8 @@ import com.kintmin.presentation.ui.setting.backup_restore.RestorePreviewItem
 fun RestorePreviewView(
     preview: RestorePreviewItem,
     onClickStart: () -> Unit,
-    /** null 이면 그만둘 것이 없어 취소 버튼을 두지 않는다. */
-    onClickCancel: (() -> Unit)?,
+    /** null 이면 폴더에 고를 다른 백업이 없다. */
+    onClickChooseOther: (() -> Unit)?,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(text = "${preview.createdAt} 백업", style = MaterialTheme.typography.bodyLarge)
@@ -52,8 +52,10 @@ fun RestorePreviewView(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            onClickCancel?.let { OutlinedButton(onClick = it, colors = JellyTubeButtonColors.secondary()) { Text("취소") } }
             Button(onClick = onClickStart) { Text("복원하기") }
+            onClickChooseOther?.let {
+                OutlinedButton(onClick = it, colors = JellyTubeButtonColors.secondary()) { Text("다른 백업 고르기") }
+            }
         }
     }
 }
@@ -74,7 +76,7 @@ private fun RestorePreviewViewPreview() {
             RestorePreviewView(
                 preview = RestorePreviewItem("2026년 11월 20일 21시 4분", 452, 12, 431, 9, 1_650),
                 onClickStart = {},
-                onClickCancel = {},
+                onClickChooseOther = {},
             )
         }
     }

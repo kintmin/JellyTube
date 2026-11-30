@@ -1,6 +1,8 @@
 package com.kintmin.domain.audio_media.usecase
 
 import com.kintmin.domain.app_setting.usecase.FetchShouldInsertAtTopOnDownloadFlowUseCase
+import com.kintmin.domain.audio_media.SourceKey
+import com.kintmin.domain.audio_media.findSameSong
 import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
 import com.kintmin.domain.audio_media.model.AlreadyDownloadingMedia
 import com.kintmin.domain.audio_media.model.AudioMedia
@@ -15,6 +17,7 @@ import com.kintmin.domain.playlist.repository.PlaylistRepository
 import com.kintmin.domain.secret_mode.isSecretTarget
 import com.kintmin.domain.secret_mode.secretAudioMediaJudge
 import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
 import com.kintmin.log.model.SentryEvent
 import com.kintmin.log.secret
@@ -39,31 +42,33 @@ class DownloadAudioMediaUseCase constructor(
     ): Result<DownloadedAudioMediaResult> {
         val isSecret = !intoUncategorized && playlistRepository.isSecretTarget(playlistIdOnDownload, appLog) ||
             isOwnedSecret(downloadUrl)
+        // 같은 영상을 다른 주소로 동시에 받지 않게 주소가 아니라 같은 곡 키로 잡는다.
+        val reservation = SourceKey.of(downloadUrl)
         return suspendRunCatching {
-            if (!audioMediaRepository.reserveDownload(downloadUrl)) throw AlreadyDownloadingMedia()
+            if (!audioMediaRepository.reserveDownload(reservation)) throw AlreadyDownloadingMedia()
             try {
-                appLog.sendDebugLog(DebugLog("DownloadAudioMediaUseCase", "받기 시작: ${secret(downloadUrl, isSecret)}"))
+                appLog.sendDebugLog(DebugLog(LogTag.DOWNLOAD, "받기 시작: ${secret(downloadUrl, isSecret)}"))
                 download(downloadUrl, playlistIdOnDownload, intoUncategorized, isSecret)
             } finally {
-                audioMediaRepository.releaseDownload(downloadUrl)
+                audioMediaRepository.releaseDownload(reservation)
             }
         }.onFailure { exception -> logFailure(downloadUrl, isSecret, exception) }
     }
 
-    // 같은 주소가 이미 비밀 곡이면 공개 대상으로 받으려 해도 그 주소는 비밀이다.
+    // 같은 곡이 이미 비밀 곡이면 공개 대상으로 받으려 해도 그 주소는 비밀이다. 확인하지 못하면 가린다.
     private suspend fun isOwnedSecret(downloadUrl: String): Boolean {
-        val owned = audioMediaRepository.getAudioMediaBySource(downloadUrl).getOrNull() ?: return false
+        val owned = suspendRunCatching { audioMediaRepository.findSameSong(downloadUrl) }.getOrElse { return true } ?: return false
         return audioTrackRepository.secretAudioMediaJudge(appLog)(owned.id)
     }
 
     private suspend fun logFailure(downloadUrl: String, isSecret: Boolean, exception: Throwable) {
         if (exception is AlreadyDownloadingMedia) {
             // 먼저 받는 요청이 비밀 대상일 수 있는데 그 대상을 알 수 없어 주소를 싣지 않는다.
-            appLog.sendDebugLog(DebugLog("DownloadAudioMediaUseCase", "같은 주소를 받는 중이라 받지 않음"))
+            appLog.sendDebugLog(DebugLog(LogTag.DOWNLOAD, "같은 주소를 받는 중이라 받지 않음"))
             return
         }
         if (exception is AlreadyDownloadedMedia) {
-            appLog.sendDebugLog(DebugLog("DownloadAudioMediaUseCase", "이미 있어 받지 않음: ${secret(downloadUrl, isSecret)}"))
+            appLog.sendDebugLog(DebugLog(LogTag.DOWNLOAD, "이미 있어 받지 않음: ${secret(downloadUrl, isSecret)}"))
             return
         }
         val systemMemory = deviceStatusRepository.getSystemMemory().getOrNull()
@@ -91,12 +96,10 @@ class DownloadAudioMediaUseCase constructor(
         intoUncategorized: Boolean,
         isSecret: Boolean,
     ): DownloadedAudioMediaResult {
-        audioMediaRepository.getAudioMediaBySource(source = downloadUrl).onSuccess {
-            throw AlreadyDownloadedMedia()
-        }
+        if (audioMediaRepository.findSameSong(downloadUrl) != null) throw AlreadyDownloadedMedia()
 
         val audioTimedValue = measureTimedValue { audioMediaRepository.downloadYoutubeAudio(downloadUrl, isSecret).getOrThrow() }
-        appLog.sendDebugLog(DebugLog("DownloadAudioMediaUseCase", "downloadAudioMedia: ${audioTimedValue.duration}"))
+        appLog.sendDebugLog(DebugLog(LogTag.DOWNLOAD, "downloadAudioMedia: ${audioTimedValue.duration}"))
 
         // 음원을 받은 뒤에는 행을 만들 때까지 끊지 않는다. 끊으면 어디에도 연결되지 않은 파일만 남는다.
         return withContext(NonCancellable) {
@@ -127,7 +130,7 @@ class DownloadAudioMediaUseCase constructor(
         appLog.sendSentryEvent(
             SentryEvent.AddAudioMedia(
                 source = secret(downloadUrl, isSecret),
-                audioMediaCount = added.totalPlaylistMediaCount,
+                audioMediaCount = secret(added.totalPlaylistMediaCount, isSecret),
                 audioMediaId = added.audioMedia.id,
                 audioMediaName = secret(added.audioMedia.name, isSecret),
                 playlistId = added.resolvedPlaylistIdOnDownload,

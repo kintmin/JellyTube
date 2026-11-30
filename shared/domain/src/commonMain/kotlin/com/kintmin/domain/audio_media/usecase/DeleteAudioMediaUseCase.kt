@@ -4,6 +4,7 @@ import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.secret_mode.secretAudioMediaJudge
 import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
 import com.kintmin.log.model.ErrorLog
 import com.kintmin.log.model.SentryEvent
 import com.kintmin.log.secret
@@ -22,7 +23,7 @@ class DeleteAudioMediaUseCase constructor(
         return audioMediaRepository.deleteAudioMedia(audioMediaId).onSuccess {
             appLog.sendSentryEvent(SentryEvent.DeleteAudioMedia(secret(source, isSecret), audioMediaId))
         }.onFailure {
-            appLog.sendErrorLog(ErrorLog("DeleteAudioMediaUseCase", "곡 삭제 실패: id=$audioMediaId", it))
+            appLog.sendErrorLog(ErrorLog(LogTag.AUDIO_MEDIA, "곡 삭제 실패: id=$audioMediaId", it))
         }
     }
 }

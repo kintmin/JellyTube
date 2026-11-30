@@ -15,6 +15,7 @@ import com.kintmin.domain.audio_edit.usecase.ReleaseAudioEditSaveUseCase
 import com.kintmin.domain.audio_edit.usecase.SaveAudioEditUseCase
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
 import com.kintmin.log.model.ErrorLog
 import com.kintmin.jellytube.push_notification.PushNotificationIdGenerator
 import com.kintmin.jellytube.push_notification.PushNotificationManager
@@ -97,7 +98,7 @@ class AudioEditSaveWorker(
     }
 
     private suspend fun notifyFailure(message: String, throwable: Throwable? = null) {
-        appLog.sendErrorLog(ErrorLog("AudioEditSaveWorker", message, throwable))
+        appLog.sendErrorLog(ErrorLog(LogTag.AUDIO_EDIT, message, throwable))
         pushNotificationManager.sendNotification(AudioEditSaveResultNotification(WorkResultNotice.AudioEditSave.Failure))
     }
 

@@ -20,6 +20,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeButtonColors
 import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.ui.common.FailureListView
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationFailureItem
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationReceivePhase
 
@@ -58,10 +59,17 @@ fun DataMigrationResultView(
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
+                    if (phase.secretPlaylistCount > 0) {
+                        Text(
+                            text = "비밀 플레이리스트 ${phase.secretPlaylistCount}개가 함께 들어왔습니다. " +
+                                "설정 > 비밀모드를 켜면 볼 수 있습니다.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                     if (phase.failures.isNotEmpty()) {
                         // 기본 구분선 색은 색이 깔린 카드 위에서 떠 보여 카드 글자색을 옅게 쓴다.
                         HorizontalDivider(color = LocalContentColor.current.copy(alpha = 0.3f))
-                        phase.failures.forEach { FailureRow(it) }
+                        FailureListView(phase.failures)
                     }
                 }
                 else -> Unit
@@ -76,14 +84,6 @@ fun DataMigrationResultView(
     }
 }
 
-@Composable
-private fun FailureRow(failure: DataMigrationFailureItem) {
-    Column {
-        Text(failure.audioMediaName, style = MaterialTheme.typography.bodyMedium)
-        Text(failure.reason, style = MaterialTheme.typography.labelSmall)
-    }
-}
-
 @Preview
 @Composable
 private fun DataMigrationResultViewFailuresPreview() {
@@ -94,9 +94,9 @@ private fun DataMigrationResultViewFailuresPreview() {
                 newPlaylistCount = 2,
                 redownloadedCount = 1,
                 failures = listOf(
-                    DataMigrationFailureItem("녹음 파일", "이 기기에서 재생할 수 없는 형식"),
-                    DataMigrationFailureItem("라이브 클립", "원본에서 다시 받을 수 없음"),
-                    DataMigrationFailureItem("커버곡", "전송 실패"),
+                    DataMigrationFailureItem("녹음 파일", "이 기기에서 재생할 수 없는 형식", isRetryable = false),
+                    DataMigrationFailureItem("라이브 클립", "원본에서 다시 받을 수 없음", isRetryable = false),
+                    DataMigrationFailureItem("커버곡", "전송 실패", isRetryable = true),
                 ),
             ),
             onClickRetry = {},
@@ -110,7 +110,7 @@ private fun DataMigrationResultViewFailuresPreview() {
 private fun DataMigrationResultViewSuccessPreview() {
     JellyTubeTheme {
         DataMigrationResultView(
-            phase = DataMigrationReceivePhase.Finished(30, 2, 0, emptyList()),
+            phase = DataMigrationReceivePhase.Finished(30, 2, 0, emptyList(), secretPlaylistCount = 1),
             onClickRetry = {},
             onClickExit = {},
         )

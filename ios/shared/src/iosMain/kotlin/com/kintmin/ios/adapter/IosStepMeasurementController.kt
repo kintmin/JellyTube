@@ -8,6 +8,7 @@ import com.kintmin.domain.step.usecase.ReplaceStepSensorsUseCase
 import com.kintmin.domain.step.usecase.UpdateLastStepSensorUseCase
 import com.kintmin.ios.step.StepSlotSchedule
 import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
 import com.kintmin.presentation.port.StepMeasurementController
 import kotlinx.coroutines.CoroutineScope
@@ -55,7 +56,7 @@ internal class IosStepMeasurementController(
         val isAvailable = CMPedometer.isStepCountingAvailable()
         val status = CMPedometer.authorizationStatus()
         appLog.sendDebugLog(
-            DebugLog("IosStepMeasurementController", "start available=$isAvailable status=$status"),
+            DebugLog(LogTag.STEP_COUNT, "start available=$isAvailable status=$status"),
         )
         if (!isAvailable || status != CMAuthorizationStatusAuthorized) return
 

@@ -5,7 +5,8 @@ import androidx.room.PrimaryKey
 import kotlin.time.Clock
 
 /**
- * id와 source가 고유한 Entity.
+ * [source] 는 받은 주소 그대로이고 고유 제약이 없다. 같은 영상도 주소 모양이 달라 문자열로는
+ * 같은 곡을 가릴 수 없어, 받을 때 도메인이 같은 곡 키로 가린다.
  */
 @Entity(tableName = "AUDIO_MEDIA")
 data class AudioMediaEntity(

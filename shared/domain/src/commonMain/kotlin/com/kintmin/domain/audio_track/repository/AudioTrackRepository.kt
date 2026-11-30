@@ -1,6 +1,7 @@
 package com.kintmin.domain.audio_track.repository
 
 import com.kintmin.domain.audio_track.model.AddedAudioTrack
+import com.kintmin.domain.audio_track.model.AudioTrackAggregate
 import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
 import kotlinx.coroutines.flow.Flow
 
@@ -8,11 +9,13 @@ interface AudioTrackRepository {
 
     suspend fun addCustomAudioTrack(playlistId: Int, audioMediaIdList: List<Int>): Result<AddedAudioTrack>
 
+    /** 비밀 플레이리스트에서 모두 빼고 담는 것을 한 번에 한다. */
+    suspend fun releaseFromSecretAndAddTrack(playlistId: Int, audioMediaIdList: List<Int>): Result<Unit>
+
     suspend fun deleteCustomAudioTrack(playlistId: Int, audioMediaIdList: List<Int>): Result<Unit>
 
     fun getPlaylistTrackAggregateFlow(playlistId: Int, audioMediaId: Int): Flow<PlaylistTrackAggregate>
-    /** [showSecretInTotal] 가 false 면 "전체" 에서 비밀 플레이리스트에 속한 곡을 뺀다. */
-    fun getPlaylistTrackAggregateListFlow(playlistId: Int, showSecretInTotal: Boolean = false): Flow<List<PlaylistTrackAggregate>>
+    fun getAudioTrackAggregateListFlow(playlistId: Int): Flow<List<AudioTrackAggregate>>
 
     fun getPlaylistIdListFlow(audioMediaId: Int): Flow<List<Int>>
 

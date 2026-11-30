@@ -6,10 +6,11 @@ import com.kintmin.domain.backup.model.BackupOutcome
 import com.kintmin.domain.backup.model.BackupStatus
 import com.kintmin.domain.backup.model.RestorePreview
 import com.kintmin.domain.backup.usecase.BackupNowUseCase
+import com.kintmin.domain.backup.usecase.CountUnrestorableAudioMediasUseCase
 import com.kintmin.domain.backup.usecase.FetchBackupStatusFlowUseCase
-import com.kintmin.domain.backup.usecase.FindBackupToRestoreUseCase
+import com.kintmin.domain.backup.usecase.FetchFolderBackupsUseCase
 import com.kintmin.domain.backup.usecase.PreviewRestoreUseCase
-import com.kintmin.domain.backup.usecase.ReadBackupFileUseCase
+import com.kintmin.domain.backup.usecase.ReadFolderBackupUseCase
 import com.kintmin.domain.backup.usecase.RegisterBackupFolderUseCase
 import com.kintmin.domain.backup.usecase.RestoreBackupUseCase
 import com.kintmin.domain.data_migration.model.MigrationFailure
@@ -58,11 +59,13 @@ class SettingBackupRestoreViewModelTest {
         createdAtMillis = 0,
     )
     private val preview = RestorePreview(0, 10, 1, 8, 1, 32_000_000)
-    private val find = mockk<FindBackupToRestoreUseCase> {
-        coEvery { this@mockk() } returns Result.success(backup)
+    private val newest = "JellyTube_20261128_b.json.gz"
+    private val older = "JellyTube_20261102_a.json.gz"
+    private val find = mockk<FetchFolderBackupsUseCase> {
+        coEvery { this@mockk() } returns Result.success(listOf(newest))
     }
-    private val readFile = mockk<ReadBackupFileUseCase> {
-        coEvery { this@mockk("file") } returns Result.success(backup)
+    private val read = mockk<ReadFolderBackupUseCase> {
+        coEvery { this@mockk(any()) } returns Result.success(backup)
     }
     private val previewRestore = mockk<PreviewRestoreUseCase> {
         coEvery { this@mockk(backup) } returns Result.success(preview)
@@ -74,6 +77,9 @@ class SettingBackupRestoreViewModelTest {
     private var status = BackupStatus(null, null, null, null)
     private val backupNow = mockk<BackupNowUseCase> {
         coEvery { this@mockk(any()) } returns Result.success(BackupOutcome.WRITTEN)
+    }
+    private val register = mockk<RegisterBackupFolderUseCase> {
+        coEvery { this@mockk(any(), any()) } returns Result.success(BackupOutcome.WRITTEN)
     }
     private val monitor = mockk<RunningTaskMonitor> {
         coEvery { runningTasks() } returns emptyMap()
@@ -94,9 +100,12 @@ class SettingBackupRestoreViewModelTest {
             every { this@mockk() } returns flowOf(status)
         },
         backupNowUseCase = backupNow,
-        registerBackupFolderUseCase = mockk<RegisterBackupFolderUseCase>(),
-        findBackupToRestoreUseCase = find,
-        readBackupFileUseCase = readFile,
+        registerBackupFolderUseCase = register,
+        fetchFolderBackupsUseCase = find,
+        readFolderBackupUseCase = read,
+        countUnrestorableAudioMediasUseCase = mockk<CountUnrestorableAudioMediasUseCase> {
+            coEvery { this@mockk() } returns Result.success(3)
+        },
         previewRestoreUseCase = previewRestore,
         restoreBackupUseCase = restore,
         fetchConnectionStatusUseCase = connection,
@@ -110,38 +119,118 @@ class SettingBackupRestoreViewModelTest {
 
         val phase = viewModel.uiState.value.restore as RestorePhase.Preview
         assertEquals(RestorePreviewItem(createdAt = 0L.toDateTimeText(), 10, 1, 8, 1, 32), phase.preview)
-        assertFalse(phase.isPickedFile)
+        assertFalse(phase.canChooseOther)
+        assertEquals(3, viewModel.uiState.value.unrestorableCount)
         coVerify(exactly = 0) { restore(any(), any()) }
     }
 
     @Test
+    fun `백업이 둘 이상이면 읽지 않고 고르게 하고 고른 것으로 미리 본다`() {
+        coEvery { find() } returns Result.success(listOf(newest, older))
+        val viewModel = viewModel()
+
+        assertEquals(RestorePhase.Choosing(listOf(newest, older)), viewModel.uiState.value.restore)
+        coVerify(exactly = 0) { read(any()) }
+
+        viewModel.sendIntent(SettingBackupRestoreIntent.OnClickBackupFile(older))
+
+        assertTrue((viewModel.uiState.value.restore as RestorePhase.Preview).canChooseOther)
+        coVerify(exactly = 1) { read(older) }
+    }
+
+    @Test
+    fun `미리 보다가 다른 백업을 고르러 돌아가면 그 백업으로 복원하지 않는다`() {
+        coEvery { find() } returns Result.success(listOf(newest, older))
+        val viewModel = viewModel()
+        viewModel.sendIntent(SettingBackupRestoreIntent.OnClickBackupFile(older))
+
+        viewModel.sendIntent(SettingBackupRestoreIntent.OnClickChooseOtherBackup)
+        viewModel.sendIntent(SettingBackupRestoreIntent.OnClickStartRestore)
+
+        assertEquals(RestorePhase.Choosing(listOf(newest, older)), viewModel.uiState.value.restore)
+        coVerify(exactly = 0) { restore(any(), any()) }
+    }
+
+    @Test
+    fun `고른 백업을 읽지 못하면 이유를 보이고 다른 백업을 고르게 한다`() {
+        coEvery { find() } returns Result.success(listOf(newest, older))
+        coEvery { read(newest) } returns Result.failure(BackupFileInvalidException())
+        val viewModel = viewModel()
+
+        viewModel.sendIntent(SettingBackupRestoreIntent.OnClickBackupFile(newest))
+
+        assertTrue((viewModel.uiState.value.restore as RestorePhase.ReadFailed).canChooseOther)
+    }
+
+    @Test
+    fun `먼저 고른 백업의 읽기가 늦게 끝나도 마지막에 고른 백업으로 복원한다`() = runTest {
+        val slow = CompletableDeferred<Result<BackupContent?>>()
+        coEvery { find() } returns Result.success(listOf(newest, older))
+        coEvery { read(older) } coAnswers { slow.await() }
+        coEvery { previewRestore(any()) } returns Result.success(preview)
+        coEvery { restore(any(), any()) } returns Result.success(MigrationSummary(0, 0, 0, emptyList()))
+        val viewModel = viewModel()
+        viewModel.sendIntent(SettingBackupRestoreIntent.OnClickBackupFile(older))
+
+        viewModel.sendIntent(SettingBackupRestoreIntent.OnBackupFolderPicked("tree", "Download"))
+        viewModel.sendIntent(SettingBackupRestoreIntent.OnClickBackupFile(newest))
+        slow.complete(Result.success(backup.copy(createdAtMillis = 1)))
+        viewModel.sendIntent(SettingBackupRestoreIntent.OnClickStartRestore)
+
+        coVerify(exactly = 1) { restore(backup, any()) }
+        coVerify(exactly = 0) { restore(backup.copy(createdAtMillis = 1), any()) }
+    }
+
+    @Test
+    fun `고른 백업을 미리 보는 중에 지금 백업을 해도 미리보기를 그대로 둔다`() {
+        coEvery { find() } returns Result.success(listOf(newest, older))
+        val viewModel = viewModel()
+        viewModel.sendIntent(SettingBackupRestoreIntent.OnClickBackupFile(older))
+
+        viewModel.sendIntent(SettingBackupRestoreIntent.OnClickBackupNow)
+
+        assertTrue(viewModel.uiState.value.restore is RestorePhase.Preview)
+        coVerify(exactly = 1) { find() }
+    }
+
+    @Test
+    fun `고른 백업이 그새 지워졌으면 새 목록을 보인다`() {
+        val replaced = "JellyTube_20261129_b.json.gz"
+        coEvery { find() } returnsMany listOf(Result.success(listOf(newest, older)), Result.success(listOf(replaced, older)))
+        coEvery { read(newest) } returns Result.success(null)
+        val viewModel = viewModel()
+
+        viewModel.sendIntent(SettingBackupRestoreIntent.OnClickBackupFile(newest))
+
+        assertEquals(RestorePhase.Choosing(listOf(replaced, older)), viewModel.uiState.value.restore)
+    }
+
+    @Test
+    fun `목록에 그대로 있는데 읽히지 않으면 다시 돌지 않고 찾지 못했다고 한다`() {
+        coEvery { find() } returns Result.success(listOf(newest, older))
+        coEvery { read(newest) } returns Result.success(null)
+        val viewModel = viewModel()
+
+        viewModel.sendIntent(SettingBackupRestoreIntent.OnClickBackupFile(newest))
+
+        assertTrue((viewModel.uiState.value.restore as RestorePhase.ReadFailed).canChooseOther)
+        coVerify(exactly = 2) { find() }
+    }
+
+    @Test
     fun `찾은 백업이 없으면 없다고 둔다`() {
-        coEvery { find() } returns Result.success(null)
+        coEvery { find() } returns Result.success(emptyList())
         val viewModel = viewModel()
 
         assertEquals(RestorePhase.NotFound, viewModel.uiState.value.restore)
     }
 
     @Test
-    fun `직접 찾은 파일의 미리보기만 그만둘 수 있고 그만두면 다시 찾는다`() {
-        coEvery { find() } returns Result.success(null)
+    fun `폴더의 백업을 읽지 못하면 없다고 두지 않고 이유를 보인다`() {
+        coEvery { read(newest) } returns Result.failure(BackupFileInvalidException())
         val viewModel = viewModel()
 
-        viewModel.sendIntent(SettingBackupRestoreIntent.OnBackupFilePicked("file"))
-        assertTrue((viewModel.uiState.value.restore as RestorePhase.Preview).isPickedFile)
-
-        viewModel.sendIntent(SettingBackupRestoreIntent.OnClickCancelPreview)
-        assertEquals(RestorePhase.NotFound, viewModel.uiState.value.restore)
-    }
-
-    @Test
-    fun `직접 찾은 파일을 읽지 못하면 이유를 보인다`() {
-        coEvery { readFile("file") } returns Result.failure(BackupFileInvalidException())
-        val viewModel = viewModel()
-
-        viewModel.sendIntent(SettingBackupRestoreIntent.OnBackupFilePicked("file"))
-
-        assertTrue(viewModel.uiState.value.restore is RestorePhase.ReadFailed)
+        assertFalse((viewModel.uiState.value.restore as RestorePhase.ReadFailed).canChooseOther)
     }
 
     @Test
@@ -184,7 +273,7 @@ class SettingBackupRestoreViewModelTest {
 
         val state = viewModel.uiState.value
         assertEquals(
-            RestorePhase.Finished(7, 1, listOf(DataMigrationFailureItem("녹음", "원본이 유튜브 링크가 아니라 다시 받을 수 없음"))),
+            RestorePhase.Finished(7, 1, listOf(DataMigrationFailureItem("녹음", "원본이 유튜브 링크가 아니라 다시 받을 수 없음", isRetryable = false))),
             state.restore,
         )
         assertTrue(state.stages.all { it.status == DataMigrationStageStatus.DONE })
@@ -296,21 +385,13 @@ class SettingBackupRestoreViewModelTest {
     }
 
     @Test
-    fun `복원이 끝나면 쉬던 자동 백업을 다시 시작하도록 한 번 쓴다`() {
+    fun `복원이 끝나도 바로 백업하지 않는다 — 되돌린 백업을 지우지 않기 위해서다`() {
         coEvery { restore(backup, any()) } returns Result.success(MigrationSummary(8, 0, 8, emptyList()))
         val viewModel = viewModel()
 
         viewModel.sendIntent(SettingBackupRestoreIntent.OnClickStartRestore)
 
-        coVerify(exactly = 1) { backupNow(any()) }
-    }
-
-    @Test
-    fun `이 설치가 백업한 적 없이 남은 백업을 찾으면 자동 백업을 쉰다고 알린다`() {
-        assertTrue(viewModel().uiState.value.isAutoBackupPaused)
-
-        status = BackupStatus(null, lastSuccessMillis = 1_000, lastFailureMillis = null, lastFailureReason = null)
-        assertFalse(viewModel().uiState.value.isAutoBackupPaused)
+        coVerify(exactly = 0) { backupNow(any()) }
     }
 
     @Test

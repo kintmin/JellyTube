@@ -2,6 +2,7 @@ package com.kintmin.data.file_share
 
 import com.kintmin.fileshare.FileShareConstants
 import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
 import com.kintmin.log.model.ErrorLog
 import kotlinx.cinterop.ObjCSignatureOverride
@@ -119,9 +120,9 @@ internal class BonjourRegistration(
     @ObjCSignatureOverride
     override fun netService(sender: NSNetService, didNotPublish: Map<Any?, *>) {
         if (sender !== service) return
-        appLog.sendDebugLog(DebugLog(BONJOUR_LOG_TAG, "Bonjour 광고 등록 실패($serviceType, $retryCount): $didNotPublish"))
+        appLog.sendDebugLog(DebugLog(LogTag.SERVICE_ADVERTISE, "Bonjour 광고 등록 실패($serviceType, $retryCount): $didNotPublish"))
         if (retryCount >= BONJOUR_MAX_RETRIES) {
-            appLog.sendErrorLog(ErrorLog(BONJOUR_LOG_TAG, "Bonjour 광고 등록을 $BONJOUR_MAX_RETRIES 번 다시 시도했지만 실패: $serviceType ($didNotPublish)"))
+            appLog.sendErrorLog(ErrorLog(LogTag.SERVICE_ADVERTISE, "Bonjour 광고 등록을 $BONJOUR_MAX_RETRIES 번 다시 시도했지만 실패: $serviceType ($didNotPublish)"))
             return
         }
         retryCount++
@@ -135,6 +136,5 @@ internal class BonjourRegistration(
 
 private fun String.toNSData(): NSData = NSString.create(string = this).dataUsingEncoding(NSUTF8StringEncoding)!!
 
-private const val BONJOUR_LOG_TAG = "BonjourAdvertiser"
 private const val BONJOUR_MAX_RETRIES = 3
 private const val BONJOUR_RETRY_DELAY_MS = 2_000L

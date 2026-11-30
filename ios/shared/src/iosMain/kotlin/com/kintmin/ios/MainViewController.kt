@@ -26,9 +26,11 @@ private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
 /** Koin 초기화 직후 한 번 부른다. */
 fun startApp() {
+    excludeAppDataFromIcloudBackup(KoinPlatform.getKoin().get())
     appScope.launch { KoinPlatform.getKoin().get<RegisterUserUseCase>()() }
     appViewModel.sendIntent(AppIntent.InitializeMediaController)
     restoreStepMeasurementIfEnabled()
+    KoinPlatform.getKoin().get<IosDownloadTargetStore>().migrate()
     resumeFinishedDownloads()
 }
 
@@ -61,6 +63,8 @@ private fun restoreStepMeasurementIfEnabled() {
 fun mainViewController(): UIViewController = ComposeUIViewController {
     JellyTubeApp(
         navigationEventFlow = appViewModel.eventFlow,
+        mustLeaveSecretScreens = appViewModel.mustLeaveSecretScreens,
+        onSecretScreensLeft = { appViewModel.sendIntent(AppIntent.OnSecretScreensLeft) },
         // iOS 에는 대응하는 빌드 변형이 없다.
         isDebugTabVisible = false,
         onDeepLink = { url -> appViewModel.sendIntent(AppIntent.HandleDeepLink(url)) },

@@ -111,12 +111,12 @@ internal class AudioMediaRepositoryImpl constructor(
                 val downloadDto = pythonExecutor.downloadPlayableAudio(
                     youtubeUrl = downloadUrl,
                     audioDownloadPath = audioDownloadBasePath,
-                ).getOrThrow()
+                ).getOrElse { throw YtDlpError.classify(it) }
                 val downloadedName = downloadDto.audioFileNameWithExt.ifBlank {
                     throw Exception("다운로드한 오디오 파일명을 확인할 수 없습니다.")
                 }
                 // HLS 로 받으면 ADTS 가 `.mp4` 로 저장된다. AVAudioFile 은 확장자를 힌트로 쓴다.
-                val audioFileNameWithExt = AudioFileExtensionCorrector(audioMediaDao, fileManager)
+                val audioFileNameWithExt = AudioFileExtensionCorrector(fileManager)
                     .renameToMatchContent(downloadedName) ?: downloadedName
                 DownloadedAudioFile(
                     fileNameWithExt = audioFileNameWithExt,
@@ -158,14 +158,6 @@ internal class AudioMediaRepositoryImpl constructor(
 
     override fun releaseDownload(source: String) {
         downloadingSources.update { it - source }
-    }
-
-    override suspend fun getAudioMediaBySource(source: String): Result<AudioMedia> {
-        return withContext(Dispatchers.IO) {
-            suspendRunCatching {
-                audioMediaDao.getDataBySource(source).toDomain(fileManager).getOrThrow()
-            }
-        }
     }
 
     override fun getAudioMediaListFlow(): Flow<List<AudioMedia>> {
@@ -470,10 +462,6 @@ internal class AudioMediaRepositoryImpl constructor(
 
     override suspend fun listAudioAndImageFileFullPaths(): Result<List<String>> =
         fileManager.listAudioAndImageFileFullPaths()
-
-    override suspend fun correctAudioFileExtensions(): Result<Int> = withContext(Dispatchers.IO) {
-        suspendRunCatching { AudioFileExtensionCorrector(audioMediaDao, fileManager).correctAll() }
-    }
 
     override suspend fun exportAudioMediaToDevice(
         audioFileFullPath: String,

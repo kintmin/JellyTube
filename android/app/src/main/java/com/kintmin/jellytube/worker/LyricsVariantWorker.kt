@@ -7,6 +7,7 @@ import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.lyrics.model.LyricsVariant
 import com.kintmin.domain.lyrics.usecase.CreateLyricsVariantUseCase
 import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
 import com.kintmin.log.model.ErrorLog
 import com.kintmin.jellytube.push_notification.PushNotificationManager
 import com.kintmin.jellytube.push_notification.notifications.LyricsVariantResultNotification
@@ -44,7 +45,7 @@ class LyricsVariantWorker(
                 Result.success()
             },
             onFailure = { error ->
-                appLog.sendErrorLog(ErrorLog("LyricsVariantWorker", "가사 변형 만들기 실패", error))
+                appLog.sendErrorLog(ErrorLog(LogTag.LYRICS, "가사 변형 만들기 실패", error))
                 pushNotificationManager.sendNotification(
                     LyricsVariantResultNotification(WorkResultNotice.LyricsVariantCreation.Failure(variant)),
                 )

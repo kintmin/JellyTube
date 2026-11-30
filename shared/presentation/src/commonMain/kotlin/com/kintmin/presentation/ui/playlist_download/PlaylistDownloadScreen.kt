@@ -156,7 +156,11 @@ fun PlaylistDownloadScreen(
                         Text("· ${task.label} ${count}건", style = MaterialTheme.typography.bodyMedium)
                     }
                 }
-                is PlaylistDownloadPhase.Preview -> PlaylistDownloadPreviewView(preview = phase.preview)
+                is PlaylistDownloadPhase.Preview -> PlaylistDownloadPreviewView(
+                    preview = phase.preview,
+                    moveSecretOnDevice = phase.moveSecretOnDevice,
+                    onSelectSecretMove = { sendIntent(PlaylistDownloadIntent.OnSelectSecretMove(it)) },
+                )
                 PlaylistDownloadPhase.Running -> {
                     DataMigrationStageListView(stages = uiState.stages, label = PlaylistDownloadUiState::stageLabel)
                     if (uiState.isStopping) {
@@ -189,7 +193,7 @@ private fun PlaylistDownloadUiState.bottomAction(): BottomAction? = when (val ph
     is PlaylistDownloadPhase.Preview -> BottomAction(
         text = if (phase.preview.downloadCount > 0) "${phase.preview.downloadCount}곡 받기" else "재생목록에 담기",
         intent = PlaylistDownloadIntent.OnClickStart,
-        enabled = phase.preview.hasAnythingToAdd,
+        enabled = phase.canStart,
     )
     PlaylistDownloadPhase.Running -> BottomAction(
         text = if (isStopping) "멈추는 중…" else "멈추기",

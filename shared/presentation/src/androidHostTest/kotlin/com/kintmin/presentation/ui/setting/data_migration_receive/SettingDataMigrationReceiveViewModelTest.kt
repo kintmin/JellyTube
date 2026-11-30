@@ -1,6 +1,6 @@
 package com.kintmin.presentation.ui.setting.data_migration_receive
 
-import androidx.lifecycle.ViewModelStore
+import com.kintmin.domain.audio_media.model.DownloadFailureCause
 import com.kintmin.domain.audio_media.usecase.CleanupAnomalousDataUseCase
 import com.kintmin.domain.data_migration.model.MigrationChoice
 import com.kintmin.domain.data_migration.model.MigrationDeclinedException
@@ -23,11 +23,8 @@ import com.kintmin.domain.data_migration.usecase.ReceiveMigrationDataUseCase
 import com.kintmin.domain.playlist.model.DownloadTargetPlaylists
 import com.kintmin.domain.playlist.model.Playlist
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
-import com.kintmin.domain.secret_mode.model.SecretModeEndReason
-import com.kintmin.domain.secret_mode.model.SecretModeStartReason
-import com.kintmin.domain.secret_mode.usecase.FetchSecretModeMinutesFlowUseCase
-import com.kintmin.presentation.secret_mode.SecretModeRunner
 import com.kintmin.presentation.port.MigrationReceiveKeepAlive
+import com.kintmin.presentation.secret_mode.SecretModeRunner
 import com.kintmin.presentation.port.MigrationSourceDiscovery
 import com.kintmin.presentation.port.RunningTaskMonitor
 import com.kintmin.presentation.port.model.MigrationSource
@@ -38,6 +35,7 @@ import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import io.mockk.verifyOrder
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -56,7 +54,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import kotlin.time.Duration.Companion.minutes
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingDataMigrationReceiveViewModelTest {
@@ -96,13 +93,7 @@ class SettingDataMigrationReceiveViewModelTest {
         every { this@mockk() } returns flowOf(DownloadTargetPlaylists(targetId = null, selectable = emptyList()))
     }
 
-    private val secretModeRunner = mockk<SecretModeRunner>(relaxUnitFun = true) {
-        every { remaining } returns null
-    }
-
-    private val secretModeMinutes = mockk<FetchSecretModeMinutesFlowUseCase> {
-        every { this@mockk() } returns flowOf(30)
-    }
+    private val secretModeRunner = mockk<SecretModeRunner>(relaxUnitFun = true)
 
     private fun viewModel() = SettingDataMigrationReceiveViewModel(
         discovery,
@@ -112,7 +103,6 @@ class SettingDataMigrationReceiveViewModelTest {
         monitor,
         PassThroughKeepAlive,
         downloadTargets,
-        secretModeMinutes,
         secretModeRunner,
     )
 
@@ -165,6 +155,9 @@ class SettingDataMigrationReceiveViewModelTest {
         newAudioMediaCount = 2,
         playlists = listOf(MigrationPreviewPlaylist(15, "나만 듣는 곡", 2, isSecret = true, isConflicting = false)),
         needsAudioMediaDestination = false,
+        receiveBytesWithSecret = 3_000_000,
+        receiveBytesWithoutSecret = 1_000_000,
+        availableStorageBytes = 2_000_000,
     )
 
     /** 비밀이 든 전송을 확인 화면까지 끌고 와 받는 사람이 고른 것을 돌려준다. */
@@ -181,6 +174,22 @@ class SettingDataMigrationReceiveViewModelTest {
     }
 
     @Test
+    fun `받을 용량은 비밀을 받을지에 따라 바뀌고 남은 공간보다 크면 모자라다고 알린다`() {
+        val (viewModel, _) = confirmSecretTransfer()
+
+        val withoutSecret = viewModel.uiState.value.phase as DataMigrationReceivePhase.Confirming
+        assertEquals(1L, withoutSecret.receiveMegabytes)
+        assertFalse(withoutSecret.isStorageShort)
+
+        viewModel.sendIntent(SettingDataMigrationReceiveIntent.OnToggleAcceptSecret(true))
+
+        val withSecret = viewModel.uiState.value.phase as DataMigrationReceivePhase.Confirming
+        assertEquals(3L, withSecret.receiveMegabytes)
+        assertTrue(withSecret.isStorageShort)
+        assertEquals(2L, withSecret.availableMegabytes)
+    }
+
+    @Test
     fun `비밀은 기본으로 받지 않고 그 선택이 그대로 넘어간다`() {
         val (viewModel, choice) = confirmSecretTransfer()
 
@@ -190,57 +199,53 @@ class SettingDataMigrationReceiveViewModelTest {
         viewModel.sendIntent(SettingDataMigrationReceiveIntent.OnClickStartReceive)
 
         assertEquals(false, choice()?.includesSecret)
-        verify(exactly = 0) { secretModeRunner.start(any(), any()) }
+        assertEquals(0, (viewModel.uiState.value.phase as DataMigrationReceivePhase.Finished).secretPlaylistCount)
     }
 
     @Test
-    fun `비밀을 함께 받기로 하면 비밀모드를 켜고 시계를 멈춘다`() {
+    fun `비밀을 함께 받아도 비밀모드를 켜지 않고 몇 개가 들어왔는지만 알린다`() {
         val (viewModel, choice) = confirmSecretTransfer()
 
         viewModel.sendIntent(SettingDataMigrationReceiveIntent.OnToggleAcceptSecret(true))
         viewModel.sendIntent(SettingDataMigrationReceiveIntent.OnClickStartReceive)
 
         assertEquals(true, choice()?.includesSecret)
-        // 받는 중에 비밀모드가 꺼지면 이 화면이 메인까지 걷힌다.
-        verify { secretModeRunner.start(30.minutes, SecretModeStartReason.MIGRATION_RECEIVE) }
-        verify { secretModeRunner.pause() }
+        val phase = viewModel.uiState.value.phase as DataMigrationReceivePhase.Finished
+        assertEquals(1, phase.secretPlaylistCount)
+        verify(exactly = 0) { secretModeRunner.start(any(), any()) }
     }
 
     @Test
-    fun `받기가 끝나면 멈춰 둔 비밀모드 시계를 다시 흐르게 한다`() {
+    fun `쓰던 비밀모드가 켜져 있으면 받기를 시작할 때 시계를 멈추고 끝나면 다시 감는다`() {
+        // 받는 중에 비밀모드가 꺼지면 화면 스택이 메인까지 걷혀 받기가 통째로 끊긴다.
         val (viewModel, _) = confirmSecretTransfer()
+        // 확인 화면에서 고르는 동안에는 시계가 흐른다.
+        verify(exactly = 0) { secretModeRunner.pause() }
 
-        viewModel.sendIntent(SettingDataMigrationReceiveIntent.OnToggleAcceptSecret(true))
         viewModel.sendIntent(SettingDataMigrationReceiveIntent.OnClickStartReceive)
 
         assertTrue(viewModel.uiState.value.phase is DataMigrationReceivePhase.Finished)
-        // 멈춘 채로 두면 결과 화면에서 홈으로 나간 사람의 비밀모드가 만료 없이 켜져 있다.
-        verify { secretModeRunner.resume() }
-    }
-
-    @Test
-    fun `받으려고 켠 비밀모드는 화면이 닫힐 때 시계를 되돌리지 않고 끈다`() {
-        val (viewModel, _) = confirmSecretTransfer()
-        viewModel.sendIntent(SettingDataMigrationReceiveIntent.OnToggleAcceptSecret(true))
-        viewModel.sendIntent(SettingDataMigrationReceiveIntent.OnClickStartReceive)
-
-        ViewModelStore().apply { put("receive", viewModel) }.clear()
-
-        verify(exactly = 1) { secretModeRunner.resume() }
-        verify { secretModeRunner.end(SecretModeEndReason.MIGRATION_RECEIVE_END) }
-    }
-
-    @Test
-    fun `받기가 멈춰도 비밀모드 시계를 다시 흐르게 한다`() {
-        coEvery { import(endpoint, "token", any(), any()) } coAnswers {
-            arg<suspend (MigrationPreview) -> MigrationChoice?>(3)(secretPreview)
-            Result.failure(IllegalStateException("끊김"))
+        verifyOrder {
+            secretModeRunner.pause()
+            secretModeRunner.resume()
         }
+    }
+
+    @Test
+    fun `확인 화면에서 받지 않기를 골라도 시계는 멈춘 적이 없다`() {
+        val (viewModel, _) = confirmSecretTransfer()
+
+        viewModel.sendIntent(SettingDataMigrationReceiveIntent.OnDeclineReceive)
+
+        verify(exactly = 0) { secretModeRunner.pause() }
+    }
+
+    @Test
+    fun `받기가 멈춰도 멈춰 둔 시계를 다시 감는다`() {
+        coEvery { import(endpoint, "token", any(), any()) } returns Result.failure(IllegalStateException("끊김"))
         val viewModel = viewModel()
 
         viewModel.connect()
-        viewModel.sendIntent(SettingDataMigrationReceiveIntent.OnToggleAcceptSecret(true))
-        viewModel.sendIntent(SettingDataMigrationReceiveIntent.OnClickStartReceive)
 
         assertTrue(viewModel.uiState.value.phase is DataMigrationReceivePhase.Interrupted)
         verify { secretModeRunner.resume() }
@@ -274,17 +279,6 @@ class SettingDataMigrationReceiveViewModelTest {
         assertTrue(declined)
         assertEquals(SettingDataMigrationReceiveEvent.NavigateToBack, viewModel.eventFlow.first())
         coVerify(exactly = 1) { clearStaging() }
-    }
-
-    @Test
-    fun `쓰던 비밀모드가 켜져 있으면 다시 켜지 않고 시계만 멈춘다`() {
-        every { secretModeRunner.remaining } returns 10.minutes
-        val (viewModel, _) = confirmSecretTransfer()
-
-        viewModel.sendIntent(SettingDataMigrationReceiveIntent.OnToggleAcceptSecret(true))
-
-        verify(exactly = 0) { secretModeRunner.start(any(), any()) }
-        verify { secretModeRunner.pause() }
     }
 
     @Test
@@ -464,6 +458,30 @@ class SettingDataMigrationReceiveViewModelTest {
     }
 
     @Test
+    fun `다시 받지 못한 곡은 원인과 다시 해 볼 수 있는지를 함께 보여 준다`() {
+        coEvery { import(endpoint, "token", any(), any()) } returns Result.success(
+            summary(
+                MigrationFailure("비공개된 곡", MigrationFailureReason.REDOWNLOAD_FAILED, DownloadFailureCause.PRIVATE),
+                MigrationFailure("막힌 곡", MigrationFailureReason.REDOWNLOAD_FAILED, DownloadFailureCause.FORBIDDEN),
+                MigrationFailure("끊긴 곡", MigrationFailureReason.TRANSFER_FAILED),
+            ),
+        )
+        val viewModel = viewModel()
+
+        viewModel.connect()
+
+        val phase = viewModel.uiState.value.phase as DataMigrationReceivePhase.Finished
+        assertEquals(
+            listOf(
+                DataMigrationFailureItem("비공개된 곡", "비공개 영상", isRetryable = false),
+                DataMigrationFailureItem("막힌 곡", "유튜브가 요청을 거부함 (403)", isRetryable = true),
+                DataMigrationFailureItem("끊긴 곡", "전송 실패", isRetryable = true),
+            ),
+            phase.failures,
+        )
+    }
+
+    @Test
     fun `잔여물 정리 뒤 가져오고 실패한 곡을 사유와 함께 보여 준다`() {
         coEvery { import(endpoint, "token", any(), any()) } returns Result.success(
             summary(MigrationFailure("녹음", MigrationFailureReason.UNSUPPORTED_FORMAT)),
@@ -477,7 +495,7 @@ class SettingDataMigrationReceiveViewModelTest {
             import(endpoint, "token", any(), any())
         }
         val phase = viewModel.uiState.value.phase as DataMigrationReceivePhase.Finished
-        assertEquals(listOf(DataMigrationFailureItem("녹음", "이 기기에서 재생할 수 없는 형식")), phase.failures)
+        assertEquals(listOf(DataMigrationFailureItem("녹음", "이 기기에서 재생할 수 없는 형식", isRetryable = false)), phase.failures)
         assertTrue(viewModel.uiState.value.stages.all { it.status == DataMigrationStageStatus.DONE })
         assertEquals(DataMigrationExitConfirmation.LeaveFailures(1), viewModel.uiState.value.exitConfirmation)
     }

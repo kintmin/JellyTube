@@ -2,12 +2,14 @@ package com.kintmin.domain.backup.usecase
 
 import com.kintmin.domain.app_setting.repository.AppSettingRepository
 import com.kintmin.domain.audio_media.ParallelDownloader
+import com.kintmin.domain.audio_media.model.downloadFailureCause
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.backup.model.BackupContent
+import com.kintmin.domain.backup.repository.BackupRepository
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.data_migration.MigrationFiles
 import com.kintmin.domain.data_migration.MigrationPlanner
-import com.kintmin.domain.data_migration.SourceKey
+import com.kintmin.domain.audio_media.SourceKey
 import com.kintmin.domain.data_migration.applyMigratedDownloadSettings
 import com.kintmin.domain.data_migration.logText
 import com.kintmin.domain.data_migration.secretAudioMediaIds
@@ -19,6 +21,7 @@ import com.kintmin.domain.data_migration.model.MigrationFileKind
 import com.kintmin.domain.data_migration.model.MigrationProgress
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
 import com.kintmin.domain.data_migration.model.MigrationStage
+import com.kintmin.domain.data_migration.model.MigrationStagingArea
 import com.kintmin.domain.data_migration.model.MigrationSummary
 import com.kintmin.domain.data_migration.repository.DataMigrationRepository
 import com.kintmin.domain.playlist.repository.PlaylistRepository
@@ -27,6 +30,7 @@ import com.kintmin.log.AppLog
 import com.kintmin.log.model.DebugLog
 import com.kintmin.log.model.ErrorLog
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /** 곡마다 반영하지 않고 끝에 한 번에 반영한다 — 여러 재생목록의 순서를 계획 그대로 맞추려면 그래야 한다. */
@@ -35,6 +39,7 @@ class RestoreBackupUseCase(
     private val playlistRepository: PlaylistRepository,
     private val appSettingRepository: AppSettingRepository,
     private val audioMediaRepository: AudioMediaRepository,
+    private val backupRepository: BackupRepository,
     private val appLog: AppLog,
 ) {
     suspend operator fun invoke(
@@ -53,11 +58,12 @@ class RestoreBackupUseCase(
         notRestorable.forEach { log("원본이 유튜브가 아니라 복원하지 않음: ${it.logText(secretIds)}") }
         val failures = notRestorable.map { MigrationFailure(it.name, MigrationFailureReason.NOT_RESTORABLE) }.toMutableList()
 
-        val staged = dataMigrationRepository.fetchStagedFiles().getOrThrow()
+        val staged = dataMigrationRepository.fetchStagedFiles(MigrationStagingArea.RESTORE).getOrThrow()
         val total = redownloadable.size
         onProgress(MigrationProgress(MigrationStage.REDOWNLOAD, doneCount = 0, totalCount = total))
         val results = ParallelDownloader.run(
             items = redownloadable,
+            shouldRetry = { it.downloadFailureCause.isRetryable },
             onDone = { onProgress(MigrationProgress(MigrationStage.REDOWNLOAD, doneCount = it, totalCount = total)) },
         ) { audio -> restore(audio, secretIds, staged, backup.lyrics) }
         val restored = mutableMapOf<Int, MigrationAudioMedia>()
@@ -66,7 +72,7 @@ class RestoreBackupUseCase(
                 .onSuccess { restored[audio.id] = it }
                 .onFailure {
                     logError("다시 받기 실패: ${audio.logText(secretIds)}", it)
-                    failures += MigrationFailure(audio.name, MigrationFailureReason.REDOWNLOAD_FAILED)
+                    failures += MigrationFailure(audio.name, MigrationFailureReason.REDOWNLOAD_FAILED, it.downloadFailureCause)
                 }
         }
 
@@ -83,13 +89,14 @@ class RestoreBackupUseCase(
         )
         // 반영과 그 뒤 정리는 한 덩어리로 끝낸다. 커밋 뒤에 끊기면 DB 는 바뀌었는데 설정과 임시 공간이 그대로 남는다.
         withContext(NonCancellable) {
-            val applied = dataMigrationRepository.applyPlan(plan).getOrThrow()
+            val applied = dataMigrationRepository.applyPlan(MigrationStagingArea.RESTORE, plan).getOrThrow()
             // 반영이 끝났다. 여기부터는 실패해도 기록만 한다.
-            dataMigrationRepository.clearStaging().onFailure { logError("임시 공간 정리 실패", it) }
+            dataMigrationRepository.clearStaging(MigrationStagingArea.RESTORE).onFailure { logError("임시 공간 정리 실패", it) }
             backup.downloadSettings?.let { settings ->
                 suspendRunCatching { appSettingRepository.applyMigratedDownloadSettings(settings, plan, applied, target) }
                     .onFailure { logError("다운로드 설정 반영 실패", it) }
             }
+            adoptInstallIdIfFirstBackup(backup.installId)
         }
         MigrationSummary(
             newAudioMediaCount = plan.newAudioMedias.size,
@@ -99,6 +106,15 @@ class RestoreBackupUseCase(
         ).also { log("복원 완료: ${it.logText()}") }
     }.onFailure {
         logError("복원 중단", it)
+    }
+
+    /** 이미 백업하던 기기까지 물려받으면 공유 폴더를 쓰는 두 기기가 한 파일을 두고 번갈아 덮는다. */
+    private suspend fun adoptInstallIdIfFirstBackup(installId: String?) {
+        if (installId == null) return
+        suspendRunCatching {
+            if (backupRepository.getStatusFlow().first().lastSuccessMillis != null) return@suspendRunCatching
+            backupRepository.adoptInstallId(installId).getOrThrow()
+        }.onFailure { logError("설치 값 이어받기 실패", it) }
     }
 
     private suspend fun restore(
@@ -115,7 +131,7 @@ class RestoreBackupUseCase(
             val ext = downloaded.fileNameWithExt.substringAfterLast('.', missingDelimiterValue = "")
             val name = if (ext.isEmpty()) base else "$base.$ext"
             try {
-                dataMigrationRepository.stageLocalFile(downloaded.fileFullPath, MigrationFile(MigrationFileKind.AUDIO, name))
+                dataMigrationRepository.stageLocalFile(MigrationStagingArea.RESTORE, downloaded.fileFullPath, MigrationFile(MigrationFileKind.AUDIO, name))
                     .getOrThrow()
             } catch (e: Throwable) {
                 // 옮기기 전에 끊기면 받은 파일을 가리키는 행이 없어 두면 고아가 된다.
@@ -141,7 +157,7 @@ class RestoreBackupUseCase(
             .getOrElse { error -> return skip(error, "썸네일 받기 실패: ${audio.logText(secretIds)}") }
         val file = MigrationFile(MigrationFileKind.IMAGE, savedName)
         val path = dataMigrationRepository.resolveFilePath(file).getOrElse { error -> return skip(error, "썸네일 경로 실패: $savedName") }
-        dataMigrationRepository.stageLocalFile(path, file).getOrElse { error ->
+        dataMigrationRepository.stageLocalFile(MigrationStagingArea.RESTORE, path, file).getOrElse { error ->
             withContext(NonCancellable) { audioMediaRepository.deleteFileAtFullPath(path) }
             return skip(error, "썸네일 옮기기 실패: $savedName")
         }
@@ -153,7 +169,7 @@ class RestoreBackupUseCase(
         val file = MigrationFile(MigrationFileKind.LYRIC, lyricFileName)
         if (file in staged) return lyricFileName
         val text = lyrics[lyricFileName] ?: return null
-        dataMigrationRepository.stageText(file, text).getOrElse { error -> return skip(error, "가사 쓰기 실패: $lyricFileName") }
+        dataMigrationRepository.stageText(MigrationStagingArea.RESTORE, file, text).getOrElse { error -> return skip(error, "가사 쓰기 실패: $lyricFileName") }
         return lyricFileName
     }
 
