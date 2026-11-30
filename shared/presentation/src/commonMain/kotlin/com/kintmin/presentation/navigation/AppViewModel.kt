@@ -167,6 +167,7 @@ class AppViewModel(
         if (fetchSecretModeEnabledFlowUseCase().value) return false
         return when (this) {
             is NavigationEvent.NavigateToPlaylistContent -> playlistId in secretPlaylistIds()
+            is NavigationEvent.NavigateToPlaylistAdd -> playlistId in secretPlaylistIds()
             is NavigationEvent.NavigateToAudioMedia -> audioMediaId in secretAudioMediaIds()
             is NavigationEvent.NavigateToLyricsViewer -> audioMediaId in secretAudioMediaIds()
             else -> false

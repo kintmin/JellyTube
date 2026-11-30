@@ -25,6 +25,7 @@ object DeepLinkConstants {
 
         const val PLAYLISTS = "playlists"
         const val AUDIO_MEDIAS = "audioMedias"
+        const val ADD = "add"
 
         const val LYRICS = "lyrics"
     }
@@ -72,6 +73,9 @@ object DeepLinkConstants {
             if (audioMediaId == null) return base
             return "$base?${QueryKey.FOCUS_AUDIO_MEDIA_ID}=$audioMediaId"
         }
+
+        fun playlistAddScreen(playlistId: Int): String =
+            "${mainScreenPlaylists()}/$playlistId/${Path.ADD}"
 
         fun playlistAudioMediaDetailScreen(playlistId: Int, audioMediaId: Int): String =
             "${mainScreenPlaylists()}/$playlistId/${Path.AUDIO_MEDIAS}/$audioMediaId"

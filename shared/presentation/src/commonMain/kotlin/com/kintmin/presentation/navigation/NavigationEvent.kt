@@ -24,6 +24,10 @@ sealed interface NavigationEvent {
         val focusAudioMediaId: Int?,
     ) : NavigationEvent
 
+    data class NavigateToPlaylistAdd(
+        val playlistId: Int,
+    ) : NavigationEvent
+
     data class NavigateToAudioMedia(
         val audioMediaId: Int,
     ) : NavigationEvent

@@ -498,6 +498,12 @@ private fun consumeNavigationEvent(
                 navOptions,
             )
         }
+        is NavigationEvent.NavigateToPlaylistAdd -> {
+            navController.navigateToPlaylistAddScreen(
+                navigationEvent.playlistId,
+                navOptions,
+            )
+        }
         is NavigationEvent.NavigateToAudioMedia -> {
             navController.navigateToAudioMediaDetailScreen(
                 navigationEvent.audioMediaId,

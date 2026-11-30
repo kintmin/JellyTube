@@ -218,6 +218,19 @@ class DeepLinkParserTest {
     }
 
     @Test
+    fun `플레이리스트 추가 딥링크는 상세 뒤에 추가 화면을 쌓는다`() {
+        assertEquals(
+            listOf(
+                NavigationEvent.PopAll,
+                NavigationEvent.NavigateToMainPlaylistsTab,
+                NavigationEvent.NavigateToPlaylistContent(playlistId = 3, focusAudioMediaId = null),
+                NavigationEvent.NavigateToPlaylistAdd(playlistId = 3),
+            ),
+            parse(DeepLinkConstants.UrlBuilder.playlistAddScreen(3)),
+        )
+    }
+
+    @Test
     fun `플레이리스트 아이디가 깨지면 목록 탭까지만 간다`() {
         // 뿌리 경로가 맞은 뒤의 포기라 PopAll 과 목록 탭은 이미 확정이다.
         assertEquals(

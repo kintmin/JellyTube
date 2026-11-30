@@ -80,9 +80,15 @@ object DeepLinkParser {
                         ?.toIntOrNull(),
                 )
 
-                if (pathSegments.getOrNull(3) == DeepLinkConstants.Path.AUDIO_MEDIAS) {
-                    pathSegments.getOrNull(4)?.toIntOrNull()?.let { audioMediaId ->
-                        intents += NavigationEvent.NavigateToAudioMedia(audioMediaId)
+                when (pathSegments.getOrNull(3)) {
+                    DeepLinkConstants.Path.AUDIO_MEDIAS -> {
+                        pathSegments.getOrNull(4)?.toIntOrNull()?.let { audioMediaId ->
+                            intents += NavigationEvent.NavigateToAudioMedia(audioMediaId)
+                        }
+                    }
+
+                    DeepLinkConstants.Path.ADD -> {
+                        intents += NavigationEvent.NavigateToPlaylistAdd(playlistId)
                     }
                 }
             }
