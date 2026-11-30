@@ -151,8 +151,8 @@ class PlaylistDownloadViewModelTest {
         coEvery { download(playlist, any(), any()) } returns Result.success(
             summary(
                 listOf(
-                    PlaylistDownloadFailure("비공개", DownloadFailureCause.PRIVATE),
-                    PlaylistDownloadFailure("밤편지", DownloadFailureCause.NETWORK),
+                    PlaylistDownloadFailure("비공개", DownloadFailureCause.PRIVATE, isRetryable = false),
+                    PlaylistDownloadFailure("밤편지", DownloadFailureCause.NETWORK, isRetryable = true),
                 ),
                 downloadFailedCount = 1,
             ),
@@ -176,7 +176,7 @@ class PlaylistDownloadViewModelTest {
         assertEquals(listOf(BulkDownloadTask.PLAYLIST_DOWNLOAD), keptAlive)
 
         coEvery { download(playlist, any(), any()) } returns Result.success(
-            summary(listOf(PlaylistDownloadFailure("비공개", DownloadFailureCause.PRIVATE))),
+            summary(listOf(PlaylistDownloadFailure("비공개", DownloadFailureCause.PRIVATE, isRetryable = false))),
         )
         viewModel.sendIntent(PlaylistDownloadIntent.OnClickRetry)
         viewModel.sendIntent(PlaylistDownloadIntent.OnClickStart)

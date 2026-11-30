@@ -58,4 +58,25 @@ class YtDlpErrorTest {
         assertSame(other, YtDlpError.classify(other))
         assertEquals(DownloadFailureCause.UNKNOWN, other.downloadFailureCause)
     }
+
+    @Test
+    fun `사유가 붙지 않은 Video unavailable 은 영구 실패로 가리지 않는다`() {
+        val bare = Exception("Download failed: ERROR: [youtube] abc: Video unavailable")
+
+        assertSame(bare, YtDlpError.classify(bare))
+        assertEquals(DownloadFailureCause.UNKNOWN, bare.downloadFailureCause)
+    }
+
+    @Test
+    fun `원인 문구의 한 토막이 섞인 것만으로 영구 실패가 되지 않는다`() {
+        assertEquals(DownloadFailureCause.UNKNOWN, causeOf("The connection has been terminated"))
+        assertEquals(DownloadFailureCause.UNKNOWN, causeOf("Extract audio source failed: KeyError: 'copyright'"))
+    }
+
+    @Test
+    fun `가린 실패도 메시지에 원문을 남긴다`() {
+        val raw = "Download failed: ERROR: [youtube] abc: Private video. Sign in if you've been granted access to this video"
+
+        assertEquals("받지 못함: PRIVATE / $raw", YtDlpError.classify(Exception(raw)).message)
+    }
 }

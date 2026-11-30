@@ -137,8 +137,8 @@ class PlaylistDownloadViewModel(
                     downloadedCount = summary.downloadedCount,
                     alreadyOnDeviceCount = summary.alreadyOnDeviceCount,
                     secretKeptCount = summary.secretKeptCount,
-                    failures = summary.failures.map { DataMigrationFailureItem(it.title, it.cause.toText(), it.cause.isRetryable) },
-                    hasRetryableFailures = summary.failures.any { it.cause.isRetryable },
+                    failures = summary.failures.map { DataMigrationFailureItem(it.title, it.cause.toText(), it.isRetryable) },
+                    hasRetryableFailures = summary.failures.any { it.isRetryable },
                 ),
                 stages = state.stages.map {
                     when {

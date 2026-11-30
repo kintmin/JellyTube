@@ -171,8 +171,8 @@ class PlaylistDownloadUseCaseTest {
 
         assertEquals(
             listOf(
-                PlaylistDownloadFailure("제목 x", DownloadFailureCause.PRIVATE),
-                PlaylistDownloadFailure("제목 b", DownloadFailureCause.BOT_CHECK),
+                PlaylistDownloadFailure("제목 x", DownloadFailureCause.PRIVATE, isRetryable = false),
+                PlaylistDownloadFailure("제목 b", DownloadFailureCause.BOT_CHECK, isRetryable = true),
             ),
             summary.failures,
         )
@@ -210,8 +210,29 @@ class PlaylistDownloadUseCaseTest {
 
         val summary = downloadUseCase()(YoutubePlaylist("목록", listOf(entry("a"), entry("b")))) {}.getOrThrow()
 
-        assertEquals(listOf(PlaylistDownloadFailure("제목 b", DownloadFailureCause.AGE_RESTRICTED)), summary.failures)
+        assertEquals(
+            listOf(PlaylistDownloadFailure("제목 b", DownloadFailureCause.AGE_RESTRICTED, isRetryable = false)),
+            summary.failures,
+        )
         coVerify(exactly = 1) { downloadAudio("https://www.youtube.com/watch?v=b", true) }
+    }
+
+    @Test
+    fun `목록에서 못 받는다고 나온 곡은 사유를 몰라도 재시도 대상이 아니다`() = runTest {
+        val unknown = YoutubePlaylistEntry(
+            videoId = "x",
+            title = "제목 x",
+            durationSeconds = 100,
+            unavailableCause = DownloadFailureCause.UNKNOWN,
+        )
+
+        val summary = downloadUseCase()(YoutubePlaylist("목록", listOf(entry("a"), unknown))) {}.getOrThrow()
+
+        assertEquals(
+            listOf(PlaylistDownloadFailure("제목 x", DownloadFailureCause.UNKNOWN, isRetryable = false)),
+            summary.failures,
+        )
+        coVerify(exactly = 0) { downloadAudio("https://www.youtube.com/watch?v=x", any()) }
     }
 
     @Test

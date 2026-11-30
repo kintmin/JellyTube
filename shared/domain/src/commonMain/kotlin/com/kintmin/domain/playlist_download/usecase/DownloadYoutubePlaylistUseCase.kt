@@ -103,11 +103,14 @@ class DownloadYoutubePlaylistUseCase(
             alreadyOnDeviceCount = onDevice.count { owned[SourceKey.of(it.url)] !in added.secretKeptIds },
             secretKeptCount = added.secretKeptIds.size,
             downloadFailedCount = toDownload.count { it.videoId !in downloaded },
-            failures = unavailable.map { PlaylistDownloadFailure(it.title, it.unavailableCause ?: DownloadFailureCause.UNKNOWN) } +
+            failures = unavailable.map {
+                PlaylistDownloadFailure(it.title, it.unavailableCause ?: DownloadFailureCause.UNKNOWN, isRetryable = false)
+            } +
                 toDownload.zip(results)
                     .filter { (entry, _) -> entry.videoId !in downloaded }
                     .map { (entry, result) ->
-                        PlaylistDownloadFailure(entry.title, result.exceptionOrNull()?.downloadFailureCause ?: DownloadFailureCause.UNKNOWN)
+                        val cause = result.exceptionOrNull()?.downloadFailureCause ?: DownloadFailureCause.UNKNOWN
+                        PlaylistDownloadFailure(entry.title, cause, isRetryable = cause.isRetryable)
                     },
         ).also { summary ->
             val failureCounts = summary.failures.groupingBy { it.cause }.eachCount()
