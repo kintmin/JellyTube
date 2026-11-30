@@ -3,9 +3,7 @@ package com.kintmin.presentation.ui.setting.backup_restore.view
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -42,7 +40,7 @@ fun RestoreSectionView(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             when (val phase = uiState.restore) {
-                RestorePhase.Finding -> CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                RestorePhase.Finding -> Unit
                 RestorePhase.NotFound -> NotFoundGuide(onClickPickFolder)
                 is RestorePhase.ReadFailed -> {
                     Text(phase.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
