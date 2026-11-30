@@ -21,10 +21,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * v1 백업에는 '비밀 전체' 가 없고 비밀 곡도 '전체' 에 담겼다. 형식 버전을 올리며 옛 모양을 고쳐 읽는
- * 단계를 두지 않았으므로, 복원의 적용 단계가 격리를 다시 세우는지 여기서 고정한다.
- *
- * 실기기/에뮬레이터에서 실행한다(Room + BundledSQLiteDriver).
+ * v1 백업에는 '비밀 전체' 가 없고 비밀 곡도 '전체' 에 담겼다. 옛 모양을 고쳐 읽는 단계가 없어 복원의
+ * 적용 단계가 격리를 다시 세워야 한다. 실기기/에뮬레이터에서 실행한다(Room + BundledSQLiteDriver).
  */
 @RunWith(AndroidJUnit4::class)
 class OldBackupSecretIsolationTest {
