@@ -43,7 +43,8 @@ import org.koin.dsl.module
 val presentationModule: Module = module {
     single { SleepTimerRunner(get(), get(), get()) }
     single { SecretModeRunner(get(), get(), get(), get(), get(), get()) }
-    single { PlaybackLog(get(), get()) }
+    // 지연 생성하면 첫 재생 로그가 자기 자신을 만들면서 찍혀, 비밀 곡 목록이 아직 비어 있다.
+    single(createdAtStart = true) { PlaybackLog(get(), get()) }
     // 화면마다 하나씩 — 고른 것은 그 화면에 머무는 동안만 유효하다.
     factory { ExternalSearchConsent(get()) }
 

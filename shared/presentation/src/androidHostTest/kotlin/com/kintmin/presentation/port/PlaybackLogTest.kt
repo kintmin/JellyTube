@@ -58,6 +58,15 @@ class PlaybackLogTest {
     }
 
     @Test
+    fun `대상 id 를 읽을 수 없으면 가린다`() = runTest {
+        val log = playbackLog(secretIds = flowOf(listOf(7)))
+
+        log.songChanged(mediaId = null, title = "큐가 비면 오는 줄", reason = "재생목록 바뀜")
+
+        assertEquals("곡 바뀜(재생목록 바뀜): mediaId=null <비밀>", debugLogs.single().message)
+    }
+
+    @Test
     fun `재생과 일시정지는 같은 형식으로 남는다`() = runTest {
         val log = playbackLog(secretIds = flowOf(emptyList()))
 

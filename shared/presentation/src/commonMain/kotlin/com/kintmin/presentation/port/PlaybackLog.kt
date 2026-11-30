@@ -16,6 +16,9 @@ import kotlinx.coroutines.flow.stateIn
 /**
  * **[reason] 만 플랫폼 소유다.** 두 재생 엔진이 주는 이유가 같은 종류의 정보가 아니어서 —
  * 한쪽은 상태기계의 사유를, 다른 쪽은 호출 자리를 준다 — 공통 어휘로 맞추면 구분이 사라진다.
+ *
+ * **앱에 하나이고 [scope] 는 끝까지 산다.** 재생 기구가 내려간 뒤에도 다음 재생의 첫 줄을
+ * 가릴 수 있어야 하므로 비밀 곡 목록 구독을 끊지 않는다.
  */
 class PlaybackLog(
     private val appLog: AppLog,
@@ -39,7 +42,8 @@ class PlaybackLog(
 
     private fun isSecret(mediaId: String?): Boolean {
         val secretIds = secretAudioMediaIds.value ?: return true
-        return mediaId?.toIntOrNull() in secretIds
+        val id = mediaId?.toIntOrNull() ?: return true
+        return id in secretIds
     }
 
     private fun debug(message: String) = appLog.sendDebugLog(DebugLog(LogTag.PLAYBACK, message))

@@ -18,6 +18,7 @@ enum PlaybackLogReason: String {
     case interruptionEnded = "끼어들기 끝"
     case headphoneUnplugged = "이어폰 빠짐"
     case queueEnd = "큐 끝"
+    case noPlayableItem = "걸 수 있는 곡 없음"
 }
 
 struct MediaControllerItem: Identifiable, Equatable, Sendable {

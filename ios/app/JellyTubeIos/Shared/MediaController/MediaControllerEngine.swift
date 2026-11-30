@@ -110,9 +110,13 @@ final class MediaControllerEngine {
         let startId = (targetIndex < items.count) ? items[targetIndex].id : nil
         let scheduleIndex = startId.flatMap { id in queue.firstIndex(where: { $0.id == id }) } ?? 0
         let wasPlaying = isPlayingIntent
-        isPlayingIntent = true
-        playIfIntended(schedulePlayable(from: scheduleIndex, startingSeconds: 0, reason: .playlistStart))
-        if !wasPlaying, isPlayingIntent { logPlayState(isPlaying: true, reason: .playlistStart) }
+        // 실패 경로가 `isPlayingIntent` 를 보고 멈춤을 적는다. 먼저 켜면 짝 없는 멈춤만 남는다.
+        let scheduled = schedulePlayable(from: scheduleIndex, startingSeconds: 0, reason: .playlistStart)
+        if scheduled {
+            isPlayingIntent = true
+            if !wasPlaying { logPlayState(isPlaying: true, reason: .playlistStart) }
+        }
+        playIfIntended(scheduled)
         broadcast()
     }
 
@@ -322,11 +326,14 @@ final class MediaControllerEngine {
         var candidate = index
         var seconds = startingSeconds
         var unreadableCount = 0
+        // 멈춘 줄에 실을 대상이다. 실패 경로가 `currentIndex` 를 큐 끝 너머로 남겨 나중에는 읽을 수 없다.
+        var attemptedMediaId: Int?
         for _ in 0..<queue.count {
             if candidate >= queue.count {
                 guard isRepeatAllEnabled else { break }
                 candidate = 0
             }
+            if queue.indices.contains(candidate) { attemptedMediaId = queue[candidate].id }
             switch scheduleItem(at: candidate, startingSeconds: seconds, reason: reason) {
             case .scheduled:
                 return true
@@ -340,9 +347,15 @@ final class MediaControllerEngine {
             }
         }
         if unreadableCount > 0 {
-            playbackErrorLog("걸 수 있는 곡이 없어 멈춤: unreadable=\(unreadableCount) from index=\(index) queue=\(queue.count)", mediaId: currentItem?.id)
+            playbackErrorLog("걸 수 있는 곡이 없어 멈춤: unreadable=\(unreadableCount) from index=\(index) queue=\(queue.count)", mediaId: attemptedMediaId)
         }
-        if isPlayingIntent { logPlayState(isPlaying: false, reason: .queueEnd) }
+        if isPlayingIntent {
+            logPlayState(
+                isPlaying: false,
+                reason: unreadableCount > 0 ? .noPlayableItem : .queueEnd,
+                mediaId: attemptedMediaId
+            )
+        }
         isPlayingIntent = false
         stopPlayer()
         pauseEngine()
