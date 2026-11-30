@@ -126,6 +126,8 @@ class AudioEditViewModel constructor(
                 .getOrNull()
                 // 복원·이전으로 온 배치는 다시 받은 원본과 길이가 몇 ms 어긋난다. 버리지 않고 새 길이 안으로 맞춘다
                 ?.clampTo(originDurationMs)
+                // 원본이 크게 짧아져 조각이 다 버려지면 화면에서 되돌릴 수단이 없다. 처음 상태로 연다
+                ?.takeIf { it.clips.isNotEmpty() }
 
             val timeline = savedTimeline ?: initialTimeline
             _uiState.update { state ->
