@@ -433,7 +433,8 @@ final class YoutubeDownloader: NSObject {
     }
 
     private static func load<T: Decodable>(_ type: T.Type, key: String) -> [String: T] {
-        guard let data = (try? Data(contentsOf: stateFile(key: key))) ?? moveLegacy(key: key),
+        moveLegacy(key: key)
+        guard let data = try? Data(contentsOf: stateFile(key: key)),
               let decoded = try? JSONDecoder().decode([String: T].self, from: data)
         else { return [:] }
         return decoded
@@ -444,18 +445,28 @@ final class YoutubeDownloader: NSObject {
         write(data, key: key)
     }
 
-    private static func write(_ data: Data, key: String) {
+    @discardableResult
+    private static func write(_ data: Data, key: String) -> Bool {
         let file = stateFile(key: key)
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: file, options: .atomic)
+        do {
+            try data.write(to: file, options: .atomic)
+            return true
+        } catch {
+            return false
+        }
     }
 
-    /// 업데이트 전에 UserDefaults 에 둔 것을 한 번 옮기고 지운다. 받던 전송을 잃지 않게 한다.
-    private static func moveLegacy(key: String) -> Data? {
-        guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
-        write(data, key: key)
-        UserDefaults.standard.removeObject(forKey: key)
-        return data
+    /// 업데이트 전에 UserDefaults 에 둔 것을 파일로 옮기고 지운다. 받던 전송을 잃지 않게 한다.
+    ///
+    /// 옮기지 못했으면 지우지 않고, 지울 때까지 읽을 때마다 다시 시도한다 — 한 번에 끝내려 하면
+    /// 못 옮긴 전송을 잃거나(지우면) 주소가 UserDefaults 에 영영 남아 백업에 실린다(안 지우면).
+    /// 파일이 이미 있으면 그쪽이 새것이므로 옮기지 않고 지우기만 한다.
+    private static func moveLegacy(key: String) {
+        guard let data = UserDefaults.standard.data(forKey: key) else { return }
+        if FileManager.default.fileExists(atPath: stateFile(key: key).path) || write(data, key: key) {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
     }
 }
 

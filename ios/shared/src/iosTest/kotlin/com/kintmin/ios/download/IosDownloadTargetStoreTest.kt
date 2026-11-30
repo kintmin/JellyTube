@@ -48,4 +48,26 @@ class IosDownloadTargetStoreTest {
         assertNull(defaults.objectForKey("youtubeDownload.playlistId.https://youtu.be/a"))
         assertEquals(7, IosDownloadTargetStore(file, defaults).get("https://youtu.be/a"))
     }
+
+    @Test
+    fun `옮기지 못하면 UserDefaults 를 지우지 않고 다음 읽기에 다시 옮긴다`() {
+        val manager = NSFileManager.defaultManager
+        manager.createDirectoryAtPath(dir, withIntermediateDirectories = true, attributes = null, error = null)
+        // 평범한 파일이 가로막으면 그 아래로는 디렉터리도 파일도 만들지 못한다.
+        val blocker = "$dir/blocker"
+        manager.createFileAtPath(blocker, contents = null, attributes = null)
+        defaults.setInteger(7, "youtubeDownload.playlistId.https://youtu.be/a")
+        val store = IosDownloadTargetStore(
+            NSURL.fileURLWithPath("$blocker/download_state/download_targets.txt"),
+            defaults,
+        )
+
+        assertEquals(7, store.get("https://youtu.be/a"))
+        assertEquals(7, defaults.integerForKey("youtubeDownload.playlistId.https://youtu.be/a").toInt())
+
+        manager.removeItemAtPath(blocker, error = null)
+
+        assertEquals(7, store.get("https://youtu.be/a"))
+        assertNull(defaults.objectForKey("youtubeDownload.playlistId.https://youtu.be/a"))
+    }
 }
