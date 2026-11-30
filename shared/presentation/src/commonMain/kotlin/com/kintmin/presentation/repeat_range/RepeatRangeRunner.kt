@@ -8,6 +8,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * **화면이 아니라 앱에 하나만 있어야 한다.** 화면 폴링에 매달면 플레이어 화면을 닫거나 기기 화면이
@@ -24,12 +25,20 @@ class RepeatRangeRunner(
 
     /** 구간 버튼을 누른 뒤 부른다. 구간이 풀릴 때까지 끝점을 지키고, 곡이 바뀌면 그 자리에서 푼다. */
     fun watch() {
-        if (job?.isActive == true) return
+        // 느린 주기로 자고 있던 것이 새 구간을 늦게 집지 않도록, 누를 때마다 처음부터 돈다.
+        job?.cancel()
         job = scope.launch {
-            // 상태를 읽는 것이 곡이 바뀌었는지 보는 일이다. 바뀌었으면 여기서 풀려 돌기를 멈춘다.
-            while (playbackController.repeatRangeState.startDuration != null) {
-                playbackController.repeatRangeIfNeeded()
-                delay(CHECK_INTERVAL)
+            while (true) {
+                val state = playbackController.repeatRangeState
+                when {
+                    // 상태를 읽는 것이 곡이 바뀌었는지 보는 일이다. 바뀌었으면 여기서 풀려 돌기를 멈춘다.
+                    state.startDuration == null -> return@launch
+                    state.endDuration == null -> delay(MEDIA_WATCH_INTERVAL)
+                    else -> {
+                        playbackController.repeatRangeIfNeeded()
+                        delay(CHECK_INTERVAL)
+                    }
+                }
             }
         }
     }
@@ -37,5 +46,11 @@ class RepeatRangeRunner(
     companion object {
         /** 끝점을 지나 더 들리는 길이의 상한이다. */
         private val CHECK_INTERVAL = 50.milliseconds
+
+        /**
+         * 끝점이 없는 동안은 되돌릴 자리가 없어 이만큼 느리게 돈다. 그래도 멈추지는 않는다 — 곡이
+         * 바뀐 것을 아무도 읽지 않으면 같은 곡으로 돌아올 때 시작점이 되살아난다.
+         */
+        private val MEDIA_WATCH_INTERVAL = 1.seconds
     }
 }

@@ -13,31 +13,35 @@ import kotlin.time.TimeSource
  */
 class RepeatRange(private val timeSource: TimeSource = TimeSource.Monotonic) {
 
+    private class StartPoint(val duration: Duration, val pressedAt: TimeMark)
+
     private var heldMediaId: String? = null
 
-    private var start: Duration? = null
-    private var startPressedAt: TimeMark? = null
+    private var startPoint: StartPoint? = null
     private var end: Duration? = null
 
     fun stateFor(playingMediaId: String?): RepeatRangeState {
         clearIfMediaChanged(playingMediaId)
-        return RepeatRangeState(mediaId = heldMediaId, startDuration = start, endDuration = end)
+        return RepeatRangeState(
+            mediaId = heldMediaId,
+            startDuration = startPoint?.duration,
+            endDuration = end,
+        )
     }
 
     fun update(playingMediaId: String, currentDuration: Duration) {
         clearIfMediaChanged(playingMediaId)
 
+        val start = startPoint
         when {
             start == null -> {
                 heldMediaId = playingMediaId
-                start = currentDuration
-                startPressedAt = timeSource.markNow()
+                startPoint = StartPoint(currentDuration, timeSource.markNow())
             }
 
             end == null -> {
-                val startDuration = start ?: return
-                val isDoublePress = startPressedAt?.let { it.elapsedNow() < CANCEL_WINDOW } ?: false
-                if (isDoublePress || currentDuration <= startDuration) clear() else end = currentDuration
+                val isDoublePress = start.pressedAt.elapsedNow() < CANCEL_WINDOW
+                if (isDoublePress || currentDuration <= start.duration) clear() else end = currentDuration
             }
 
             else -> clear()
@@ -48,15 +52,14 @@ class RepeatRange(private val timeSource: TimeSource = TimeSource.Monotonic) {
     fun rewindTarget(playingMediaId: String, currentDuration: Duration): Duration? {
         clearIfMediaChanged(playingMediaId)
 
-        val startDuration = start ?: return null
+        val startDuration = startPoint?.duration ?: return null
         val endDuration = end ?: return null
         return startDuration.takeIf { currentDuration >= endDuration }
     }
 
     fun clear() {
         heldMediaId = null
-        start = null
-        startPressedAt = null
+        startPoint = null
         end = null
     }
 

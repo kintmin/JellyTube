@@ -4,6 +4,7 @@ import com.kintmin.domain.audio_play_setting.RepeatRange
 import com.kintmin.presentation.port.PlaybackController
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -67,6 +68,33 @@ class RepeatRangeRunnerTest {
 
         playingMediaId = "2"
         advanceTimeBy(60.milliseconds)
+        playingMediaId = "1"
+
+        assertNull(repeatRange.stateFor("1").startDuration)
+    }
+
+    @Test
+    fun `끝점이 없는 동안에는 되돌릴 자리가 없어 묻지 않는다`() = runTest {
+        val runner = runner()
+        press(1.seconds)
+        runner.watch()
+        runCurrent()
+
+        position = 9.seconds
+        advanceTimeBy(5.seconds)
+
+        verify(exactly = 0) { playbackController.repeatRangeIfNeeded() }
+    }
+
+    @Test
+    fun `끝점이 없어도 곡이 바뀌면 구간을 풀어 돌아와도 되살리지 않는다`() = runTest {
+        val runner = runner()
+        press(1.seconds)
+        runner.watch()
+        runCurrent()
+
+        playingMediaId = "2"
+        advanceTimeBy(1_100.milliseconds)
         playingMediaId = "1"
 
         assertNull(repeatRange.stateFor("1").startDuration)
