@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
@@ -29,15 +30,16 @@ private val BAR_PERIODS_MILLIS = listOf(600, 450, 750)
 
 private const val MIN_LEVEL = 0.3f
 
-// 멈춘 기둥은 "현재 곡" 만 뜻한다. 높이를 서로 달리 둬야 정지 상태로 읽힌다.
-private val PAUSED_LEVELS = listOf(0.45f, 0.75f, 0.35f)
+// 한 번도 움직이지 않았을 때의 높이. 서로 달리 둬야 멈춘 기둥이 "현재 곡" 으로 읽힌다.
+private val INITIAL_LEVELS = listOf(0.45f, 0.75f, 0.35f)
 
 /** 기둥 굵기의 몇 배까지 번지는가. */
 private const val GLOW_RADIUS_RATIO = 3f
 
 /**
- * [isPlaying] 이 아니면 멈춘 높이로 고정한다 — 움직임이 재생/일시정지를 가르는 신호다.
- * [color] 는 앨범아트 대표색에서 끌어올린 강조색이고, 못 뽑았으면 호출부가 테마 색을 넘긴다.
+ * [isPlaying] 이 아니면 마지막으로 그린 높이에 그대로 선다 — 움직임이 재생/일시정지를 가르는
+ * 신호다. [color] 는 앨범아트 대표색에서 끌어올린 강조색이고, 못 뽑았으면 호출부가 테마 색을
+ * 넘긴다.
  */
 @Composable
 fun NowPlayingBars(
@@ -47,15 +49,19 @@ fun NowPlayingBars(
 ) {
     val glow = animatePlayingGlow(isPlaying)
 
+    // 멈출 때 그 자리에 세우려면 마지막 높이를 들고 있어야 한다. snapshot state 로 두지 않는다 —
+    // 쓰는 자리가 그리기 람다 안이라 매 프레임 무효화를 부른다.
+    val levels = remember { INITIAL_LEVELS.toFloatArray() }
+
     if (!isPlaying) {
         // 기둥에는 애니메이션을 걸지 않는다. 걸면 보이지도 않는 변화로 프레임 클럭이 계속 깨어 있다.
         // 번짐은 빠지는 중일 수 있어 그 값만 읽는다 — 목표에 닿으면 스스로 멈춘다.
-        Canvas(modifier = modifier) { drawNowPlayingBars(PAUSED_LEVELS, color, glow.value) }
+        Canvas(modifier = modifier) { drawNowPlayingBars(levels, color, glow.value) }
         return
     }
 
     val transition = rememberInfiniteTransition(label = "nowPlayingBars")
-    val levels = BAR_PERIODS_MILLIS.map { periodMillis ->
+    val animations = BAR_PERIODS_MILLIS.map { periodMillis ->
         transition.animateFloat(
             initialValue = MIN_LEVEL,
             targetValue = 1f,
@@ -69,11 +75,12 @@ fun NowPlayingBars(
 
     Canvas(modifier = modifier) {
         // 프레임마다 바뀌는 값은 여기서만 읽는다. 바깥에서 읽으면 행 전체가 매 프레임 다시 그려진다.
-        drawNowPlayingBars(levels.map { it.value }, color, glow.value)
+        animations.forEachIndexed { index, animation -> levels[index] = animation.value }
+        drawNowPlayingBars(levels, color, glow.value)
     }
 }
 
-private fun DrawScope.drawNowPlayingBars(levels: List<Float>, color: Color, glow: Float) {
+private fun DrawScope.drawNowPlayingBars(levels: FloatArray, color: Color, glow: Float) {
     val barWidth = BAR_WIDTH.toPx()
     val gap = BAR_GAP.toPx()
     val maxHeight = BAR_MAX_HEIGHT.toPx()
