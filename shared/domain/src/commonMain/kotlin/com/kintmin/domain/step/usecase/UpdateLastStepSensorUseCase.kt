@@ -5,6 +5,7 @@ import com.kintmin.domain.extension.todayLocalDate
 import com.kintmin.domain.step.repository.StepRepository
 import com.kintmin.log.AppLog
 import com.kintmin.log.model.DebugLog
+import kotlinx.coroutines.flow.first
 
 class UpdateLastStepSensorUseCase constructor(
     private val stepRepository: StepRepository,
@@ -13,7 +14,12 @@ class UpdateLastStepSensorUseCase constructor(
 
     suspend operator fun invoke(lastStepSensor: Long): Result<Unit> {
         val today = todayLocalDate().toBasicIsoString()
-        val dateResult = stepRepository.updateLastStepSensorDate(today)
+        // 센서는 걸음마다 오지만 날짜는 하루에 한 번만 바뀐다. 매번 쓰면 걸음당 저장이 두 번이 된다.
+        val dateResult = if (stepRepository.getLastStepSensorDate().first() == today) {
+            Result.success(Unit)
+        } else {
+            stepRepository.updateLastStepSensorDate(today)
+        }
         return stepRepository.updateLastStepSensor(lastStepSensor)
             .mapCatching { dateResult.getOrThrow() }
             // 센서 값이 바뀔 때마다 불려, 실패가 이어지면 걸음마다 Issue 가 쌓인다.

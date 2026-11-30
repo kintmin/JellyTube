@@ -32,6 +32,10 @@ class StepRepositoryImpl constructor(
         ) { sensor, date -> if (date == today) sensor else null }
     }
 
+    override fun getLastStepSensorDate(): Flow<String?> {
+        return datastoreUtil.getData(PreferencesKey.LastStepSensorDate)
+    }
+
     override fun getAccelerateStep(): Flow<Int?> {
         return datastoreUtil.getData(PreferencesKey.AccelerateStep)
     }
