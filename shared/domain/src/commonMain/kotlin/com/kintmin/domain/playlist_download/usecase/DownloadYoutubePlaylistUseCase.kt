@@ -1,9 +1,10 @@
 package com.kintmin.domain.playlist_download.usecase
 
 import com.kintmin.domain.audio_media.ParallelDownloader
-import com.kintmin.domain.audio_media.model.AgeRestrictedMedia
 import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
 import com.kintmin.domain.audio_media.model.AudioMedia
+import com.kintmin.domain.audio_media.model.DownloadFailureCause
+import com.kintmin.domain.audio_media.model.downloadFailureCause
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.audio_media.usecase.DownloadAudioMediaUseCase
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
@@ -17,7 +18,6 @@ import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist_download.PlaylistMergeOrder
 import com.kintmin.domain.playlist_download.findYoutubeMergeTarget
 import com.kintmin.domain.playlist_download.model.PlaylistDownloadFailure
-import com.kintmin.domain.playlist_download.model.PlaylistDownloadFailureReason
 import com.kintmin.domain.playlist_download.model.PlaylistDownloadProgress
 import com.kintmin.domain.playlist_download.model.PlaylistDownloadStage
 import com.kintmin.domain.playlist_download.model.PlaylistDownloadSummary
@@ -61,28 +61,21 @@ class DownloadYoutubePlaylistUseCase(
 
         val resultLock = Mutex()
         val downloaded = mutableMapOf<String, Int>()
-        val ageRestricted = mutableSetOf<String>()
         fun idsInOrder() = entries.mapNotNull { owned[SourceKey.of(it.url)] ?: downloaded[it.videoId] }
 
         onProgress(PlaylistDownloadProgress(PlaylistDownloadStage.DOWNLOAD, 0, toDownload.size))
         val results = try {
             ParallelDownloader.run(
                 items = toDownload,
+                shouldRetry = { it.downloadFailureCause.isRetryable },
                 onDone = { onProgress(PlaylistDownloadProgress(PlaylistDownloadStage.DOWNLOAD, it, toDownload.size)) },
             ) { entry ->
-                // 다시 시도해도 받을 수 없으니 실패로 넘겨 재시도를 태우지 않는다.
-                val acquired = try {
-                    acquire(entry)
-                } catch (e: AgeRestrictedMedia) {
-                    null
-                }
+                val acquired = acquire(entry)
                 // 곡 행은 이미 생겼으니 멈추는 중이어도 기록해야 재생목록에 담긴다.
                 withContext(NonCancellable) {
-                    resultLock.withLock {
-                        if (acquired == null) ageRestricted += entry.videoId else downloaded[entry.videoId] = acquired.first.id
-                    }
+                    resultLock.withLock { downloaded[entry.videoId] = acquired.first.id }
                 }
-                if (acquired?.second == true) {
+                if (acquired.second) {
                     downloadLyricsForAudioMediaUseCase(
                         audioMediaId = acquired.first.id,
                         title = acquired.first.name,
@@ -109,17 +102,18 @@ class DownloadYoutubePlaylistUseCase(
             downloadedCount = downloaded.size,
             alreadyOnDeviceCount = onDevice.count { owned[SourceKey.of(it.url)] !in added.secretKeptIds },
             secretKeptCount = added.secretKeptIds.size,
-            failures = unavailable.map { PlaylistDownloadFailure(it.title, PlaylistDownloadFailureReason.UNAVAILABLE) } +
-                toDownload.filter { it.videoId !in downloaded }.map {
-                    val reason = if (it.videoId in ageRestricted) {
-                        PlaylistDownloadFailureReason.AGE_RESTRICTED
-                    } else {
-                        PlaylistDownloadFailureReason.DOWNLOAD_FAILED
-                    }
-                    PlaylistDownloadFailure(it.title, reason)
-                },
+            downloadFailedCount = toDownload.count { it.videoId !in downloaded },
+            failures = unavailable.map {
+                PlaylistDownloadFailure(it.title, it.unavailableCause ?: DownloadFailureCause.UNKNOWN, isRetryable = false)
+            } +
+                toDownload.zip(results)
+                    .filter { (entry, _) -> entry.videoId !in downloaded }
+                    .map { (entry, result) ->
+                        val cause = result.exceptionOrNull()?.downloadFailureCause ?: DownloadFailureCause.UNKNOWN
+                        PlaylistDownloadFailure(entry.title, cause, isRetryable = cause.isRetryable)
+                    },
         ).also { summary ->
-            val failureCounts = summary.failures.groupingBy { it.reason }.eachCount()
+            val failureCounts = summary.failures.groupingBy { it.cause }.eachCount()
             log(
                 "재생목록 받기 완료: ${summary.playlistName} playlistId=${summary.playlistId} " +
                     "받음=${summary.downloadedCount} 이미 있음=${summary.alreadyOnDeviceCount} " +

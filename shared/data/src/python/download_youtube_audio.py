@@ -302,15 +302,17 @@ def extract_playlist(playlist_url):
             continue
         title = entry.get("title") or ""
         # 비공개·삭제된 영상도 목록에는 이 제목으로 남는다.
-        unavailable = title in UNAVAILABLE_TITLES or entry.get("availability") in UNAVAILABLE_AVAILABILITY
+        reason = UNAVAILABLE_TITLES.get(title) or UNAVAILABLE_AVAILABILITY.get(entry.get("availability"))
         entries.append({
             "id": entry["id"],
             "title": title,
             "duration": entry.get("duration"),
-            "available": not unavailable,
+            "available": reason is None,
+            "unavailable_reason": reason,
         })
     return [json.dumps({"title": info_dict.get("title") or "", "entries": entries}, ensure_ascii=False)]
 
 
-UNAVAILABLE_TITLES = ("[Private video]", "[Deleted video]")
-UNAVAILABLE_AVAILABILITY = ("private", "subscriber_only", "premium_only")
+# 값은 앱이 받지 못한 원인으로 읽는다.
+UNAVAILABLE_TITLES = {"[Private video]": "private", "[Deleted video]": "deleted"}
+UNAVAILABLE_AVAILABILITY = {"private": "private", "subscriber_only": "members", "premium_only": "members"}

@@ -1,5 +1,6 @@
 package com.kintmin.ios.adapter
 
+import com.kintmin.data.data_migration.isCompatibleMigrationFormat
 import com.kintmin.domain.data_migration.model.MigrationEndpoint
 import com.kintmin.fileshare.FileShareConstants
 import com.kintmin.ios.bridge.IosBrowsedService
@@ -20,16 +21,12 @@ internal class IosMigrationSourceDiscovery(
             ?.let { MigrationEndpoint(host = it.host, port = it.port) }
 }
 
-// 이름이 주소를 푸는 열쇠라 이름으로 하나만 남긴다. TXT 가 늦게 풀려 버전이 비면 고르게 둔다 —
-// 버전이 정말 다르면 manifest 단계가 막는다.
+// 이름이 주소를 푸는 열쇠라 이름으로 하나만 남긴다.
 internal fun List<IosBrowsedService>.toMigrationSources(): List<MigrationSource> =
     groupBy { it.name }
         .map { (name, services) ->
             val version = services.firstNotNullOfOrNull { it.txtRecord[FileShareConstants.MIGRATION_TXT_FORMAT_VERSION] }
-            MigrationSource(
-                name = name,
-                isCompatible = version == null || version == FileShareConstants.MIGRATION_FORMAT_VERSION.toString(),
-            )
+            MigrationSource(name = name, isCompatible = isCompatibleMigrationFormat(version))
         }
         .sortedBy { it.name }
 
