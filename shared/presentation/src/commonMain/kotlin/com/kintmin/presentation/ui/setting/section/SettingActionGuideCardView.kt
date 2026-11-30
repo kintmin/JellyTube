@@ -60,19 +60,14 @@ fun SettingActionGuideCardView(
                 )
             }
             Spacer(Modifier.height(8.dp))
+            // 글머리 기호 대신 줄 간격보다 넓은 항목 간격으로 문장을 나눈다.
             descriptionList.forEach { description ->
-                Row(modifier = Modifier.padding(top = 2.dp)) {
-                    Text(
-                        text = "· ",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text(
+                    modifier = Modifier.padding(top = 6.dp),
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

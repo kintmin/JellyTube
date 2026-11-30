@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Outbox
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -113,18 +114,19 @@ fun SettingDataMigrationSendScreen(
                 text = uiState.summary,
             )
 
+            SettingNoticeCardView(
+                icon = Icons.Rounded.Wifi,
+                title = "같은 Wi-Fi 네트워크 필요",
+                text = "이 기기와 데이터를 받을 기기가 같은 Wi-Fi에 연결되어 있어야 합니다.",
+            )
+
             SettingStepCardView(
                 stepNumber = 1,
-                title = "같은 Wi-Fi에 연결",
-                description = "이 기기와 데이터를 받을 기기가 같은 Wi-Fi에 연결되어 있어야 합니다.",
-            )
-            SettingStepCardView(
-                stepNumber = 2,
                 title = "받는 기기에서 가져오기 시작",
                 description = "받는 기기의 JellyTube에서 설정 → 다른 기기에서 데이터 가져오기를 엽니다.",
             )
             SettingStepCardView(
-                stepNumber = 3,
+                stepNumber = 2,
                 title = "연결 코드 입력",
                 description = "위의 6자리 코드를 받는 기기에 입력합니다. 받는 기기가 다 받을 때까지 이 화면을 열어 두세요.",
             )
