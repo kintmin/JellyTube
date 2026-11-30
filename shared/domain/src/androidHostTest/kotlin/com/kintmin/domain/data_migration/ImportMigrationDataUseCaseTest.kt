@@ -241,9 +241,33 @@ class ImportMigrationDataUseCaseTest {
 
         useCase(repository)(endpoint, "t", {}) { preview -> seen = preview; null }
 
-        assertEquals(1_000L, seen?.receiveBytes(includesSecret = true))
-        assertEquals(300L, seen?.receiveBytes(includesSecret = false))
+        assertEquals(1_000L, seen?.receiveBytesWithSecret)
+        assertEquals(300L, seen?.receiveBytesWithoutSecret)
         assertEquals(5_000L, seen?.availableStorageBytes)
+    }
+
+    @Test
+    fun `합치지 않는 기본 상태에서 새로 생길 플레이리스트의 커버 이미지도 받을 용량에 든다`() = runTest {
+        val repository = FakeRepository(
+            export = export(
+                audios = listOf(audio(101, "https://youtu.be/a", "a.m4a")),
+                files = listOf(
+                    entry("a.m4a", 300),
+                    MigrationFileEntry(MigrationFile(MigrationFileKind.IMAGE, "cover.jpg"), 500),
+                ),
+                playlists = listOf(MigrationPlaylist(14, "운동할 때", "", "cover.jpg", 1, PlaylistType.USER, 0)),
+                tracks = listOf(MigrationTrack(14, 101, 1)),
+            ),
+            // 받는 기기에 같은 이름·종류가 이미 있다 — 합치기를 켜면 커버를 받지 않는다.
+            target = emptyTarget.copy(
+                playlists = targetSystem + MigrationPlaylist(9, "운동할 때", "", null, 1, PlaylistType.USER, 0),
+            ),
+        )
+        var seen: MigrationPreview? = null
+
+        useCase(repository)(endpoint, "t", {}) { preview -> seen = preview; null }
+
+        assertEquals(800L, seen?.receiveBytesWithSecret)
     }
 
     @Test

@@ -12,9 +12,6 @@ data class MigrationPreview(
     /** 이 기기에 남은 공간. 읽지 못하면 null 이다. */
     val availableStorageBytes: Long? = null,
 ) {
-    fun receiveBytes(includesSecret: Boolean): Long =
-        if (includesSecret) receiveBytesWithSecret else receiveBytesWithoutSecret
-
     val conflictingPlaylists: List<MigrationPreviewPlaylist> get() = playlists.filter { it.isConflicting }
     val secretPlaylistCount: Int get() = playlists.count { it.isSecret }
 }

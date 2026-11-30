@@ -68,8 +68,11 @@ class ImportMigrationDataUseCase constructor(
         val secretIds = export.snapshot.secretAudioMediaIds()
 
         val sizeByFile = availableEntries.associate { it.file to it.size }
+        // 확인 화면은 아무것도 합치지 않은 상태로 열린다. 기본값은 전부 합치는 쪽이라 새로 생길
+        // 플레이리스트의 커버 이미지를 빠뜨린다.
+        val previewChoice = MigrationChoice(mergingPlaylistSourceIds = emptySet())
         fun receiveBytes(snapshot: MigrationSnapshot) =
-            MigrationPlanner.plan(snapshot, target).requiredFiles.sumOf { sizeByFile[it] ?: 0L }
+            MigrationPlanner.plan(snapshot, target, previewChoice).requiredFiles.sumOf { sizeByFile[it] ?: 0L }
         val preview = MigrationPlanner.preview(available, target).copy(
             receiveBytesWithSecret = receiveBytes(available),
             receiveBytesWithoutSecret = receiveBytes(MigrationScopes.narrow(available, MigrationScope.Everything(includesSecret = false))),
