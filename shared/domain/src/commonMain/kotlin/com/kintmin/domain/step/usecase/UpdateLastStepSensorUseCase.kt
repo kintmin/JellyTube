@@ -1,5 +1,6 @@
 package com.kintmin.domain.step.usecase
 
+import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.extension.toBasicIsoString
 import com.kintmin.domain.extension.todayLocalDate
 import com.kintmin.domain.step.repository.StepRepository
@@ -15,7 +16,10 @@ class UpdateLastStepSensorUseCase constructor(
     suspend operator fun invoke(lastStepSensor: Long): Result<Unit> {
         val today = todayLocalDate().toBasicIsoString()
         // 센서는 걸음마다 오지만 날짜는 하루에 한 번만 바뀐다. 매번 쓰면 걸음당 저장이 두 번이 된다.
-        val dateResult = if (stepRepository.getLastStepSensorDate().first() == today) {
+        // 저장소를 읽을 수 없으면 건너뛰기를 포기하고 쓴다. 걸음마다 불리는 자리라 예외가 새면
+        // 호출자 스코프에 핸들러가 없어 걸음마다 프로세스가 죽는다.
+        val storedDate = suspendRunCatching { stepRepository.getLastStepSensorDate().first() }.getOrNull()
+        val dateResult = if (storedDate == today) {
             Result.success(Unit)
         } else {
             stepRepository.updateLastStepSensorDate(today)

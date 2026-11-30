@@ -7,6 +7,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertTrue
@@ -44,6 +45,17 @@ class UpdateLastStepSensorUseCaseTest {
     @Test
     fun `저장된 날짜가 없으면 오늘로 쓴다`() = runTest {
         every { stepRepository.getLastStepSensorDate() } returns flowOf(null)
+        coEvery { stepRepository.updateLastStepSensorDate(any()) } returns Result.success(Unit)
+        coEvery { stepRepository.updateLastStepSensor(any()) } returns Result.success(Unit)
+
+        assertTrue(useCase(100L).isSuccess)
+
+        coVerify(exactly = 1) { stepRepository.updateLastStepSensorDate(today) }
+    }
+
+    @Test
+    fun `저장된 날짜를 읽을 수 없으면 터지지 않고 오늘로 쓴다`() = runTest {
+        every { stepRepository.getLastStepSensorDate() } returns flow { throw IllegalStateException() }
         coEvery { stepRepository.updateLastStepSensorDate(any()) } returns Result.success(Unit)
         coEvery { stepRepository.updateLastStepSensor(any()) } returns Result.success(Unit)
 
