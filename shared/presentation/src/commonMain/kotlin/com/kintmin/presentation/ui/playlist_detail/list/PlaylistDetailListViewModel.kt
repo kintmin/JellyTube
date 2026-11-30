@@ -13,6 +13,7 @@ import com.kintmin.domain.audio_track.usecase.UpdateTrackSequenceUseCase
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.port.model.MediaControlData
 import com.kintmin.presentation.extension.matchKorean
+import com.kintmin.presentation.extension.toKoreanParts
 import com.kintmin.presentation.ui.playlist_detail.navigation.PlaylistDetailScreenRoute
 import com.kintmin.presentation.util.Debounce
 import com.kintmin.presentation.util.Throttle
@@ -57,8 +58,10 @@ class PlaylistDetailListViewModel constructor(
     // 화면 표시용 — 검색어로 실시간 필터링
     val uiState: StateFlow<PlaylistDetailListUiState> =
         combine(fullAudioListFlow, _searchText) { list, searchText ->
+            // 곡마다 다시 분해하면 곡 수만큼 곱해진다.
+            val queryParts = searchText.toKoreanParts()
             PlaylistDetailListUiState(
-                audioList = list.orEmpty().filter { it.mediaName.matchKorean(searchText) },
+                audioList = list.orEmpty().filter { it.searchParts.matchKorean(queryParts) },
                 isLoaded = list != null,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PlaylistDetailListUiState())

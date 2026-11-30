@@ -77,7 +77,7 @@ class SecretTotalMigrationTest {
     private suspend fun idOf(type: PlaylistType): Int? = db.playlistDao().getPlaylistIdByType(type.name)
 
     private suspend fun trackIds(playlistId: Int): List<Int> =
-        db.playlistTrackDao().getPlaylistTrackFullListFlow(playlistId).first().map { it.audioMediaEntity.id }
+        db.playlistTrackDao().getPlaylistTrackWithMediaListFlow(playlistId).first().map { it.audioMediaEntity.id }
 
     @Test
     fun 전체에_남아_있던_비밀_곡을_비밀_전체로_옮기고_두_집계를_다시_센다() = runTest {

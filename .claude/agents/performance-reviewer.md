@@ -35,7 +35,7 @@ You are a performance reviewer for the **JellyTube** Kotlin Multiplatform projec
 
 ### Room (`shared:data`, Room)
 - Main-thread queries forbidden (no `allowMainThreadQueries`); queries return `Flow`/`suspend`.
-- **N+1**: per-item lookups in a loop vs a single `@Relation`/JOIN (`PlaylistTrackFullDto`, aggregates) — the track/playlist join is the likely hotspot.
+- **N+1**: per-item lookups in a loop vs a single `@Relation`/JOIN. A relation no consumer reads still costs a mapping per row and widens the Flow's invalidation to that table.
 - Missing indices on filtered/sorted/foreign-key columns; large `IN (...)` from bulk operations.
 - Flow query re-emission scope (whole-table invalidation causing rebuilds); pagination for large lists.
 - Mapping entity→domain allocating per row in hot paths.

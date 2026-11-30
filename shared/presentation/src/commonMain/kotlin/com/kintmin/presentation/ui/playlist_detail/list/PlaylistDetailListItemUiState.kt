@@ -1,10 +1,16 @@
 package com.kintmin.presentation.ui.playlist_detail.list
 
-import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
+import androidx.compose.runtime.Immutable
+import com.kintmin.domain.audio_track.model.AudioTrackAggregate
+import com.kintmin.presentation.extension.Korean
+import com.kintmin.presentation.extension.toKoreanParts
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
+// 아래 분해 캐시가 Lazy 필드라 안정성 추론이 깨진다. 그러면 행 비교가 내용 대조에서 인스턴스
+// 대조로 내려가, 목록이 다시 방출될 때마다 보이는 행이 전부 다시 그려진다.
+@Immutable
 data class PlaylistDetailListItemUiState(
     val id: Int,
     val mediaName: String,
@@ -16,6 +22,9 @@ data class PlaylistDetailListItemUiState(
     val imageFileFullPath: String?,
     val sequence: Int,
 ) {
+    // 검색은 글자마다 목록 전체를 훑는다. 제목 분해를 그때마다 하지 않도록 곡마다 한 번만 한다.
+    internal val searchParts: List<Korean> by lazy { mediaName.toKoreanParts() }
+
     val subTitle: String get() = "$artist | $audioDurationString | $description"
 
     private val audioDurationString: String
@@ -38,7 +47,7 @@ data class PlaylistDetailListItemUiState(
     }
 }
 
-internal fun PlaylistTrackAggregate.toPlaylistDetailListItemUiState() = PlaylistDetailListItemUiState(
+internal fun AudioTrackAggregate.toPlaylistDetailListItemUiState() = PlaylistDetailListItemUiState(
     id = audioMedia.id,
     mediaName = audioMedia.name,
     artist = audioMedia.artist,

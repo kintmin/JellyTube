@@ -2,7 +2,9 @@ package com.kintmin.presentation.ui.playlist_detail.list
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
-import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
+import com.kintmin.domain.audio_media.model.AudioMedia
+import com.kintmin.domain.audio_track.model.AudioTrack
+import com.kintmin.domain.audio_track.model.AudioTrackAggregate
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaListFlowUseCase
 import com.kintmin.presentation.ui.playlist_detail.navigation.PlaylistDetailScreenRoute
 import io.mockk.every
@@ -13,10 +15,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDateTime
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,11 +32,15 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlaylistDetailListViewModelTest {
 
-    private val audioListFlow = MutableSharedFlow<List<PlaylistTrackAggregate>>()
+    private val audioListFlow = MutableSharedFlow<List<AudioTrackAggregate>>()
+
+    // 검색어 debounce 를 가상 시간으로 넘기려면 ViewModel 과 테스트가 같은 스케줄러여야 한다.
+    private lateinit var mainDispatcher: TestDispatcher
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        mainDispatcher = UnconfinedTestDispatcher()
+        Dispatchers.setMain(mainDispatcher)
         // 호스트 JVM 에는 Bundle 구현이 없어 실제 toRoute 는 터진다.
         mockkStatic("androidx.navigation.SavedStateHandleKt")
         every {
@@ -74,5 +83,50 @@ class PlaylistDetailListViewModelTest {
 
         assertTrue(viewModel.uiState.value.isLoaded)
         assertEquals(emptyList<PlaylistDetailListItemUiState>(), viewModel.uiState.value.audioList)
+    }
+
+    @Test
+    fun `검색어는 곡 제목을 초성으로도 걸러낸다`() = runTest(mainDispatcher) {
+        val viewModel = createViewModel()
+        backgroundScope.launch { viewModel.uiState.collect {} }
+
+        audioListFlow.emit(listOf(aggregate(1, "밤양갱"), aggregate(2, "Love wins all")))
+        viewModel.sendIntent(PlaylistDetailListIntent.OnChangeSearchText("ㅂㅇㄱ"))
+        advanceTimeBy(SEARCH_DEBOUNCE_PASSED_MILLIS)
+
+        assertEquals(listOf(1), viewModel.uiState.value.audioList.map { it.id })
+    }
+
+    @Test
+    fun `검색어를 지우면 목록이 모두 돌아온다`() = runTest(mainDispatcher) {
+        val viewModel = createViewModel()
+        backgroundScope.launch { viewModel.uiState.collect {} }
+
+        audioListFlow.emit(listOf(aggregate(1, "밤양갱"), aggregate(2, "Love wins all")))
+        viewModel.sendIntent(PlaylistDetailListIntent.OnChangeSearchText("ㅂㅇㄱ"))
+        advanceTimeBy(SEARCH_DEBOUNCE_PASSED_MILLIS)
+        viewModel.sendIntent(PlaylistDetailListIntent.OnChangeSearchText(""))
+
+        assertEquals(listOf(1, 2), viewModel.uiState.value.audioList.map { it.id })
+    }
+
+    private fun aggregate(id: Int, name: String) = AudioTrackAggregate(
+        audioMedia = AudioMedia(
+            id = id,
+            source = "",
+            name = name,
+            artist = "",
+            description = "",
+            audioDuration = null,
+            audioFileFullPath = "$id.m4a",
+            imageFileFullPath = null,
+            createdTime = ADDED_TIME,
+        ),
+        audioTrack = AudioTrack(id, 7, trackSequence = id, trackAddedTime = ADDED_TIME),
+    )
+
+    private companion object {
+        const val SEARCH_DEBOUNCE_PASSED_MILLIS = 300L
+        val ADDED_TIME = LocalDateTime(2026, 1, 1, 0, 0)
     }
 }

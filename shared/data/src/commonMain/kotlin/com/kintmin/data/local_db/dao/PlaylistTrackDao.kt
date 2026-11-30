@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import com.kintmin.data.local_db.model.PlaylistTrackEntity
 import com.kintmin.data.local_db.model.PlaylistTrackFullDto
+import com.kintmin.data.local_db.model.PlaylistTrackWithMediaDto
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -17,7 +18,7 @@ interface PlaylistTrackDao {
 
     @Transaction
     @Query("SELECT * FROM PLAYLIST_TRACK WHERE playlistId = :playlistId ORDER BY sequence")
-    fun getPlaylistTrackFullListFlow(playlistId: Int): Flow<List<PlaylistTrackFullDto>>
+    fun getPlaylistTrackWithMediaListFlow(playlistId: Int): Flow<List<PlaylistTrackWithMediaDto>>
 
     @Transaction
     @Query("SELECT * FROM PLAYLIST_TRACK WHERE playlistId = :playlistId AND audioMediaId = :audioMediaId")

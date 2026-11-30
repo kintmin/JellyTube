@@ -2,7 +2,7 @@ package com.kintmin.domain.audio_track
 
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_track.model.AudioTrack
-import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
+import com.kintmin.domain.audio_track.model.AudioTrackAggregate
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaListToAddTrackFlowUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
@@ -26,10 +26,10 @@ class FetchAudioMediaListToAddTrackFlowUseCaseTest {
 
     // 곡 10·12 는 일반, 11 은 비밀. 담긴 시각은 10 → 11 → 12 순이다.
     private val repository = mockk<AudioTrackRepository> {
-        every { getPlaylistTrackAggregateListFlow(1) } returns flowOf(listOf(aggregate(10, 1, 1), aggregate(12, 1, 3)))
-        every { getPlaylistTrackAggregateListFlow(7) } returns flowOf(listOf(aggregate(11, 7, 2)))
-        every { getPlaylistTrackAggregateListFlow(5) } returns flowOf(emptyList())
-        every { getPlaylistTrackAggregateListFlow(4) } returns flowOf(emptyList())
+        every { getAudioTrackAggregateListFlow(1) } returns flowOf(listOf(aggregate(10, 1, 1), aggregate(12, 1, 3)))
+        every { getAudioTrackAggregateListFlow(7) } returns flowOf(listOf(aggregate(11, 7, 2)))
+        every { getAudioTrackAggregateListFlow(5) } returns flowOf(emptyList())
+        every { getAudioTrackAggregateListFlow(4) } returns flowOf(emptyList())
     }
     private val fetchByType = mockk<FetchPlaylistsByTypeUseCase> {
         every { this@mockk(PlaylistType.TOTAL) } returns flowOf(listOf(total))
@@ -48,7 +48,7 @@ class FetchAudioMediaListToAddTrackFlowUseCaseTest {
         assertEquals(listOf(10, 12), useCase(playlistId = 4).first().map { it.audioMedia.id })
     }
 
-    private fun aggregate(audioMediaId: Int, playlistId: Int, day: Int) = PlaylistTrackAggregate(
+    private fun aggregate(audioMediaId: Int, playlistId: Int, day: Int) = AudioTrackAggregate(
         audioMedia = AudioMedia(
             id = audioMediaId,
             source = "https://youtu.be/$audioMediaId",
@@ -60,7 +60,6 @@ class FetchAudioMediaListToAddTrackFlowUseCaseTest {
             imageFileFullPath = null,
             createdTime = LocalDateTime(2026, 1, day, 0, 0),
         ),
-        playlist = testPlaylist(playlistId, PlaylistType.TOTAL),
         audioTrack = AudioTrack(audioMediaId, playlistId, trackSequence = 1, trackAddedTime = LocalDateTime(2026, 1, day, 0, 0)),
     )
 }
