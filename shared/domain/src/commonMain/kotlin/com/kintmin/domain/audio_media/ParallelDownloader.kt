@@ -22,6 +22,7 @@ object ParallelDownloader {
         items: List<T>,
         concurrency: Int = DEFAULT_CONCURRENCY,
         retryDelay: Duration = 2.seconds,
+        shouldRetry: (Throwable) -> Boolean = { true },
         onDone: (doneCount: Int) -> Unit = {},
         block: suspend (T) -> R,
     ): List<Result<R>> = coroutineScope {
@@ -32,7 +33,7 @@ object ParallelDownloader {
             async {
                 // 다시 기다리는 동안은 자리를 내준다.
                 val result = permits.withPermit { suspendRunCatching { block(item) } }
-                    .takeIf { it.isSuccess }
+                    .takeIf { result -> result.exceptionOrNull()?.let { !shouldRetry(it) } ?: true }
                     ?: run {
                         delay(retryDelay)
                         permits.withPermit { suspendRunCatching { block(item) } }

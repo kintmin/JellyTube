@@ -7,6 +7,7 @@ import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
+import com.kintmin.data.data_migration.isCompatibleMigrationFormat
 import com.kintmin.domain.data_migration.model.MigrationEndpoint
 import com.kintmin.fileshare.FileShareConstants
 import com.kintmin.presentation.port.MigrationSourceDiscovery
@@ -25,7 +26,7 @@ internal class NsdMigrationSourceDiscovery(
 
     private val manager = context.getSystemService(Context.NSD_SERVICE) as NsdManager
 
-    // TXT 는 주소를 풀어야 읽히는데 NSD 는 한 번에 하나만 푼다. 버전이 다르면 manifest 단계가 막는다.
+    // TXT 는 주소를 풀어야 읽히는데 NSD 는 한 번에 하나만 푼다. 찾기가 끝난 뒤 차례로 푼다.
     override suspend fun discover(): List<MigrationSource> {
         val names = Collections.synchronizedSet(linkedSetOf<String>())
         val changes = Channel<Unit>(Channel.CONFLATED)
@@ -64,26 +65,32 @@ internal class NsdMigrationSourceDiscovery(
         } finally {
             runCatching { manager.stopServiceDiscovery(listener) }
         }
-        return names.toList().toMigrationSources()
+        return names.toList().distinct().sorted().map { name ->
+            val version = resolveInfo(name, VERSION_RESOLVE_TIMEOUT_MILLIS)?.formatVersion()
+            MigrationSource(name = name, isCompatible = isCompatibleMigrationFormat(version))
+        }
     }
 
+    override suspend fun resolve(source: MigrationSource): MigrationEndpoint? =
+        resolveInfo(source.name, RESOLVE_TIMEOUT_MILLIS)?.toEndpoint()
+
     @Suppress("DEPRECATION")
-    override suspend fun resolve(source: MigrationSource): MigrationEndpoint? = withTimeoutOrNull(RESOLVE_TIMEOUT_MILLIS) {
+    private suspend fun resolveInfo(name: String, timeoutMillis: Long): NsdServiceInfo? = withTimeoutOrNull(timeoutMillis) {
         suspendCancellableCoroutine { continuation ->
             val target = NsdServiceInfo().apply {
-                serviceName = source.name
+                serviceName = name
                 serviceType = FileShareConstants.MIGRATION_NSD_SERVICE_TYPE
             }
             manager.resolveService(
                 target,
                 object : NsdManager.ResolveListener {
                     override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
-                        appLog.sendDebugLog(DebugLog(LOG_TAG, "기기 주소 풀기 실패: ${source.name} errorCode=$errorCode"))
+                        appLog.sendDebugLog(DebugLog(LOG_TAG, "기기 주소 풀기 실패: $name errorCode=$errorCode"))
                         if (continuation.isActive) continuation.resume(null)
                     }
 
                     override fun onServiceResolved(info: NsdServiceInfo) {
-                        if (continuation.isActive) continuation.resume(info.toEndpoint())
+                        if (continuation.isActive) continuation.resume(info)
                     }
                 },
             )
@@ -91,8 +98,8 @@ internal class NsdMigrationSourceDiscovery(
     }
 }
 
-internal fun List<String>.toMigrationSources(): List<MigrationSource> =
-    distinct().sorted().map { MigrationSource(name = it, isCompatible = true) }
+private fun NsdServiceInfo.formatVersion(): String? =
+    attributes[FileShareConstants.MIGRATION_TXT_FORMAT_VERSION]?.decodeToString()
 
 // Ktor 에 넘길 주소다. IPv6 는 범위 접미사(%wlan0)와 괄호 처리가 따라와 IPv4 로 고정한다.
 @Suppress("DEPRECATION")
@@ -109,5 +116,7 @@ private fun NsdServiceInfo.toEndpoint(): MigrationEndpoint? {
 private const val SETTLE_MILLIS = 3_000L
 private const val DISCOVERY_TIMEOUT_MILLIS = 10_000L
 private const val RESOLVE_TIMEOUT_MILLIS = 10_000L
+// 버전을 못 읽어도 고르게 두므로 기다리지 않는다. 기기마다 차례로 풀어 목록이 늦게 뜨는 상한이다.
+private const val VERSION_RESOLVE_TIMEOUT_MILLIS = 2_000L
 
 private const val LOG_TAG = "NsdMigrationSourceDiscovery"
