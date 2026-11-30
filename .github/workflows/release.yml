@@ -150,6 +150,23 @@ jobs:
       - name: Verify R8 kept the classes the manifest names
         run: ./gradlew :android:app:verifyReleaseKeepRules
 
+  # Info.plist 는 Xcode 소유라 빌드가 주입할 수 없고, 공유 상수와 어긋나면 iOS 에서 조용히 죽는다.
+  # 그 대조는 :ios:shared:check 가 갖는다 — 돌리지 않으면 가드가 로컬에만 있다.
+  # 테스트 실행과 그 링크는 macOS 전용이라 빼면 Kotlin/Native 컴파일 없이 대조만 남아 ubuntu 에서 돈다.
+  ios-plists:
+    # edited 는 닫힌 PR 에도 온다. branch-rule 과 같은 이유로 열린 PR 만 본다.
+    if: github.event_name == 'pull_request' && github.event.pull_request.state == 'open'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Verify Info.plist matches the shared constants
+        run: ./gradlew :ios:shared:check -x :ios:shared:iosSimulatorArm64Test
+
   versions:
     needs: branch-rule
     if: ${{ !cancelled() && (github.event_name == 'push' || needs.branch-rule.outputs.base == 'main') }}
