@@ -334,11 +334,13 @@ class ImportMigrationDataUseCaseTest {
         assertTrue(repository.appliedPlan!!.newAudioMedias.isEmpty())
         assertEquals(
             listOf(
-                MigrationFailure("곡101", MigrationFailureReason.TRANSFER_FAILED),
-                MigrationFailure("곡102", MigrationFailureReason.TRANSFER_FAILED),
+                MigrationFailure("곡101", MigrationFailureReason.MISSING_ON_SENDER),
+                MigrationFailure("곡102", MigrationFailureReason.MISSING_ON_SENDER),
             ),
             summary.failures,
         )
+        // 보내는 기기에 파일이 없으니 다시 해도 같다 — 다시 할 수 있는 곡으로 보이면 헛수고를 시킨다.
+        assertTrue(summary.failures.none { it.isRetryable })
     }
 
     @Test
@@ -395,6 +397,8 @@ class ImportMigrationDataUseCaseTest {
         assertEquals(listOf(102), repository.appliedPlan!!.newAudioMedias.map { it.id })
         assertTrue(repository.appliedPlan!!.requiredFiles.none { it.name == "a.m4a" })
         assertEquals(listOf(MigrationFailure("곡101", MigrationFailureReason.TRANSFER_FAILED)), summary.failures)
+        // 목록에는 있던 파일이라 다시 하면 새 목록으로 받을 수 있다.
+        assertTrue(summary.failures.all { it.isRetryable })
     }
 
     @Test

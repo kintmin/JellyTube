@@ -109,7 +109,7 @@ class ImportMigrationDataUseCase constructor(
             log("재생할 수 없는 형식이라 들여오지 않음: ${it.logText(secretIds, size)}")
         }
         val failures = (
-            missingOnSender.map { MigrationFailure(it.name, MigrationFailureReason.TRANSFER_FAILED) } +
+            missingOnSender.map { MigrationFailure(it.name, MigrationFailureReason.MISSING_ON_SENDER) } +
                 unsupported.map { MigrationFailure(it.name, MigrationFailureReason.UNSUPPORTED_FORMAT) }
             ).toMutableList()
         val redownloaded = redownload(redownloadable, secretIds, failures, onProgress)

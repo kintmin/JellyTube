@@ -13,6 +13,9 @@ data class MigrationFailure(
         get() = when (reason) {
             MigrationFailureReason.REDOWNLOAD_FAILED -> downloadCause?.isRetryable ?: true
             MigrationFailureReason.TRANSFER_FAILED -> true
-            MigrationFailureReason.UNSUPPORTED_FORMAT, MigrationFailureReason.NOT_RESTORABLE -> false
+            MigrationFailureReason.MISSING_ON_SENDER,
+            MigrationFailureReason.UNSUPPORTED_FORMAT,
+            MigrationFailureReason.NOT_RESTORABLE,
+            -> false
         }
 }
