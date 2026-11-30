@@ -19,6 +19,8 @@ object DeepLinkConstants {
 
         const val SETTINGS = "settings"
         const val APP_LOG = "appLog"
+        const val DATA_MIGRATION_SHARE = "dataMigrationShare"
+        const val SYNC = "sync"
         const val STEP = "step"
 
         const val DOWNLOAD = "download"
@@ -55,6 +57,8 @@ object DeepLinkConstants {
         fun settingsScreen(): String = "$SCHEME_AND_HOST/${Path.MAIN}/${Path.SETTINGS}"
 
         fun appLogScreen(): String = "${settingsScreen()}/${Path.APP_LOG}"
+
+        fun dataMigrationSyncScreen(): String = "${settingsScreen()}/${Path.DATA_MIGRATION_SHARE}/${Path.SYNC}"
 
         fun stepScreen(): String = "$SCHEME_AND_HOST/${Path.MAIN}/${Path.STEP}"
 

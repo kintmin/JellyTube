@@ -27,6 +27,7 @@ fun SettingBackupRestoreScreen(
     navigateToBack: () -> Unit,
     navigateToRestoreSelect: () -> Unit,
     navigateToRestorePreview: (fileName: String) -> Unit,
+    navigateToDataMigrationSync: () -> Unit,
 ) {
     val viewModel = koinViewModel<SettingBackupRestoreViewModel>()
     val uiState by viewModel.uiState.collectAsState()
@@ -53,6 +54,7 @@ fun SettingBackupRestoreScreen(
     SettingBackupRestoreScreen(
         uiState = uiState,
         navigateToBack = navigateToBack,
+        navigateToDataMigrationSync = navigateToDataMigrationSync,
         sendIntent = viewModel::sendIntent,
     )
 }
@@ -61,6 +63,7 @@ fun SettingBackupRestoreScreen(
 fun SettingBackupRestoreScreen(
     uiState: SettingBackupRestoreUiState,
     navigateToBack: () -> Unit,
+    navigateToDataMigrationSync: () -> Unit,
     sendIntent: (SettingBackupRestoreIntent) -> Unit,
 ) {
     Scaffold(
@@ -86,6 +89,7 @@ fun SettingBackupRestoreScreen(
                 hasFolder = uiState.folderLabel != null,
                 unrestorableCount = uiState.unrestorableCount,
                 onClickRestore = { sendIntent(SettingBackupRestoreIntent.OnClickRestore) },
+                onClickUnrestorable = navigateToDataMigrationSync,
             )
         }
     }
@@ -98,6 +102,7 @@ private fun SettingBackupRestoreScreenPreview() {
         SettingBackupRestoreScreen(
             uiState = SettingBackupRestoreUiState.getMock(),
             navigateToBack = {},
+            navigateToDataMigrationSync = {},
             sendIntent = {},
         )
     }

@@ -26,6 +26,7 @@ fun RestoreSectionView(
     hasFolder: Boolean,
     unrestorableCount: Int,
     onClickRestore: () -> Unit,
+    onClickUnrestorable: () -> Unit,
 ) {
     val description = when (entry) {
         RestoreEntry.Finding -> null
@@ -58,7 +59,8 @@ fun RestoreSectionView(
                 SettingNoticeCardView(
                     icon = Icons.Rounded.Warning,
                     title = "${unrestorableCount}곡은 되돌릴 수 없습니다",
-                    text = "직접 가져온 파일처럼 원본이 유튜브 링크가 아닌 곡입니다.\n기기를 바꿀 때는 기기 간 이전으로 옮겨 주세요.",
+                    text = "직접 가져온 파일처럼 유튜브 원본이 없는 곡입니다.\n기기를 바꿀 때는 기기 간 이전으로 옮겨 주세요.",
+                    onClick = onClickUnrestorable,
                 )
             }
         }
@@ -75,6 +77,7 @@ private fun RestoreSectionViewSinglePreview() {
                 hasFolder = true,
                 unrestorableCount = 7,
                 onClickRestore = {},
+                onClickUnrestorable = {},
             )
         }
     }
@@ -85,7 +88,7 @@ private fun RestoreSectionViewSinglePreview() {
 private fun RestoreSectionViewNotFoundPreview() {
     JellyTubeTheme {
         Surface {
-            RestoreSectionView(entry = RestoreEntry.NotFound, hasFolder = true, unrestorableCount = 0, onClickRestore = {})
+            RestoreSectionView(entry = RestoreEntry.NotFound, hasFolder = true, unrestorableCount = 0, onClickRestore = {}, onClickUnrestorable = {})
         }
     }
 }

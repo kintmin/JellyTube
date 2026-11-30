@@ -382,6 +382,9 @@ fun MainNavHost(
                 navigateToRestorePreview = { fileName ->
                     navController.navigateToSettingBackupRestorePreviewScreen(fileName, navOptions)
                 },
+                navigateToDataMigrationSync = {
+                    onDeepLink(DeepLinkConstants.UrlBuilder.dataMigrationSyncScreen())
+                },
             )
 
             settingBackupRestoreSelectScreen(
@@ -491,6 +494,12 @@ private fun consumeNavigationEvent(
         }
         NavigationEvent.NavigateToSettingAppLog -> {
             navController.navigateToAppLogScreen(navOptions)
+        }
+        NavigationEvent.NavigateToSettingDataMigrationShare -> {
+            navController.navigateToSettingDataMigrationShareScreen(navOptions)
+        }
+        NavigationEvent.NavigateToSettingDataMigrationSync -> {
+            navController.navigateToSettingDataMigrationSendScreen(MigrationShareKind.SYNC, navOptions)
         }
         NavigationEvent.NavigateToStep -> {
             navController.navigateToStepScreen(navOptions)
