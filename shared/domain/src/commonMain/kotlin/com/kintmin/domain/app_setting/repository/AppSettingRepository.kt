@@ -1,5 +1,6 @@
 package com.kintmin.domain.app_setting.repository
 
+import com.kintmin.domain.app_setting.model.PlaylistViewMode
 import kotlinx.coroutines.flow.Flow
 
 interface AppSettingRepository {
@@ -10,6 +11,8 @@ interface AppSettingRepository {
     suspend fun updateShouldInsertAtTopOnDownload(value: Boolean): Result<Unit>
     suspend fun updatePlaylistIdOnDownload(playlistId: Int): Result<Unit>
     suspend fun updateIsStepEnabled(value: Boolean): Result<Unit>
+    fun getPlaylistViewModeFlow(): Flow<PlaylistViewMode>
+    suspend fun updatePlaylistViewMode(value: PlaylistViewMode): Result<Unit>
 
     /** 첫 화면 안내는 사용자가 답하면 다시 띄우지 않는다. 그 뒤로는 설정에서만 다룬다. */
     fun getHasShownNotificationNoticeFlow(): Flow<Boolean>

@@ -69,6 +69,11 @@ sealed interface PreferencesKey<T> {
         override val key = booleanPreferencesKey("isStepEnabled")
     }
 
+    /** `PlaylistViewMode` 의 name. */
+    data object PlaylistViewMode : PreferencesKey<String> {
+        override val key = stringPreferencesKey("playlistViewMode")
+    }
+
     data object BackupFolderId : PreferencesKey<String> {
         override val key = stringPreferencesKey("backupFolderId")
     }
