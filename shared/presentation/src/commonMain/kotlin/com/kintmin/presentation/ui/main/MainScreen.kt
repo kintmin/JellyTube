@@ -405,29 +405,28 @@ fun MainScreen(
                 }
 
                 // 백업 안내는 보관함을 보는 자리에 둔다 — 지킬 것이 거기 있다.
-                MainTabItem.Playlist -> Column(
+                MainTabItem.Playlist -> PlaylistView(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding),
-                ) {
-                    if (isBackupNoticeVisible) {
-                        BackupNoticeBanner(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                            onClick = navigateToBackupRestore,
-                            onDismiss = { sendMainIntent(MainIntent.DismissBackupNotice) },
-                        )
-                    }
-                    PlaylistView(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                        data = playlist,
-                        nowPlayingPlaylistId = playerBar.playlistId,
-                        isPlaybackPlaying = playerBar.isPlaying,
-                        nowPlayingImageFileFullPath = playerBar.imageFileFullPath,
-                        sendIntent = sendPlaylistIntent,
-                    )
-                }
+                    data = playlist,
+                    nowPlayingPlaylistId = playerBar.playlistId,
+                    isPlaybackPlaying = playerBar.isPlaying,
+                    nowPlayingImageFileFullPath = playerBar.imageFileFullPath,
+                    sendIntent = sendPlaylistIntent,
+                    header = if (isBackupNoticeVisible) {
+                        {
+                            // 위 여백은 목록의 contentPadding 이 이미 준다.
+                            BackupNoticeBanner(
+                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                                onClick = navigateToBackupRestore,
+                                onDismiss = { sendMainIntent(MainIntent.DismissBackupNotice) },
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                )
 
                 MainTabItem.Debug -> DataTableView(
                     modifier = Modifier

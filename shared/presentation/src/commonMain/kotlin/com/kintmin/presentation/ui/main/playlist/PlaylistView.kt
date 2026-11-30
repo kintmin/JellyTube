@@ -33,6 +33,8 @@ fun PlaylistView(
     isPlaybackPlaying: Boolean,
     nowPlayingImageFileFullPath: String?,
     sendIntent: (PlaylistIntent) -> Unit,
+    /** 목록의 첫 항목으로 붙어 함께 스크롤된다. */
+    header: (@Composable () -> Unit)? = null,
 ) {
     // 빛은 플레이리스트 표지가 아니라 지금 곡의 앨범아트 색이다. 재생바·곡 목록과 같은 색이 된다.
     val accentColor = rememberArtworkAccentColor(nowPlayingImageFileFullPath) ?: artworkAccentFallback
@@ -60,6 +62,10 @@ fun PlaylistView(
         // 보장되지만 비동기로 들어가 첫 방출에는 없을 수 있다. 그때 항목을 두면 빈 상태가 깜박이고,
         // 머리말에 스크롤이 붙어 뒤이어 위로 끼어드는 라이브러리가 화면 밖으로 밀린다.
         if (libraryItems.isEmpty()) return@LazyVerticalGrid
+
+        if (header != null) {
+            item(key = "header", span = { GridItemSpan(maxLineSpan) }) { header() }
+        }
 
         // 머리말을 붙이지 않는다. 아래 머리말과 구분선이 이미 둘을 가르고,
         // 한 줄을 비워야 전체 항목이 처음 화면에 들어온다.
