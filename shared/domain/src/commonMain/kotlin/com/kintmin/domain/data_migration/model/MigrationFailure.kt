@@ -8,7 +8,7 @@ data class MigrationFailure(
     /** 원본에서 다시 받지 못했을 때만 있다. */
     val downloadCause: DownloadFailureCause? = null,
 ) {
-    /** 다시 하면 받을 수 있다. 형식이나 출처 때문에 안 된 것은 다시 해도 같다. */
+    /** 형식이나 출처 때문에 안 된 것은 다시 해도 같다. */
     val isRetryable: Boolean
         get() = when (reason) {
             MigrationFailureReason.REDOWNLOAD_FAILED -> downloadCause?.isRetryable ?: true
