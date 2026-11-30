@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.Flow
 interface StepRepository {
 
     fun getLastStepSensorForToday(today: String): Flow<Long?>
+    fun getLastStepSensorDate(): Flow<String?>
     fun getAccelerateStep(): Flow<Int?>
 
     suspend fun updateLastStepSensor(newSensor: Long): Result<Unit>
