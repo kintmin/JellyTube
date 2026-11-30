@@ -20,7 +20,6 @@ data class SettingBackupRestoreUiState(
     }
 }
 
-/** 복원 입구가 어디로 이어지는가. 백업이 하나뿐이면 고르지 않고 바로 미리 본다. */
 sealed interface RestoreEntry {
     data object Finding : RestoreEntry
     data object NotFound : RestoreEntry

@@ -33,7 +33,6 @@ fun PlaylistView(
     isPlaybackPlaying: Boolean,
     nowPlayingImageFileFullPath: String?,
     sendIntent: (PlaylistIntent) -> Unit,
-    /** 목록의 첫 항목으로 붙어 함께 스크롤된다. */
     header: (@Composable () -> Unit)? = null,
 ) {
     // 빛은 플레이리스트 표지가 아니라 지금 곡의 앨범아트 색이다. 재생바·곡 목록과 같은 색이 된다.
