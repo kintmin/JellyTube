@@ -1,6 +1,7 @@
 package com.kintmin.domain.audio_track.repository
 
 import com.kintmin.domain.audio_track.model.AddedAudioTrack
+import com.kintmin.domain.audio_track.model.AudioTrackAggregate
 import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
 import kotlinx.coroutines.flow.Flow
 
@@ -14,7 +15,7 @@ interface AudioTrackRepository {
     suspend fun deleteCustomAudioTrack(playlistId: Int, audioMediaIdList: List<Int>): Result<Unit>
 
     fun getPlaylistTrackAggregateFlow(playlistId: Int, audioMediaId: Int): Flow<PlaylistTrackAggregate>
-    fun getPlaylistTrackAggregateListFlow(playlistId: Int): Flow<List<PlaylistTrackAggregate>>
+    fun getAudioTrackAggregateListFlow(playlistId: Int): Flow<List<AudioTrackAggregate>>
 
     fun getPlaylistIdListFlow(audioMediaId: Int): Flow<List<Int>>
 

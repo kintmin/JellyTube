@@ -1,6 +1,6 @@
 package com.kintmin.presentation.ui.playlist_edit.list
 
-import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
+import com.kintmin.domain.audio_track.model.AudioTrackAggregate
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -40,7 +40,7 @@ data class PlaylistEditListItemUiState(
     }
 }
 
-internal fun PlaylistTrackAggregate.toPlaylistEditListItemUiState(isChecked: Boolean) = PlaylistEditListItemUiState(
+internal fun AudioTrackAggregate.toPlaylistEditListItemUiState(isChecked: Boolean) = PlaylistEditListItemUiState(
     id = audioMedia.id,
     mediaName = audioMedia.name,
     artist = audioMedia.artist,

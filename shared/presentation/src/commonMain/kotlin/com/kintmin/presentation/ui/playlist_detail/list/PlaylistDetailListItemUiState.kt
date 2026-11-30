@@ -1,6 +1,8 @@
 package com.kintmin.presentation.ui.playlist_detail.list
 
-import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
+import com.kintmin.domain.audio_track.model.AudioTrackAggregate
+import com.kintmin.presentation.extension.Korean
+import com.kintmin.presentation.extension.toKoreanParts
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -16,6 +18,9 @@ data class PlaylistDetailListItemUiState(
     val imageFileFullPath: String?,
     val sequence: Int,
 ) {
+    // 검색은 글자마다 목록 전체를 훑는다. 제목 분해를 그때마다 하지 않도록 곡마다 한 번만 한다.
+    internal val searchParts: List<Korean> by lazy { mediaName.toKoreanParts() }
+
     val subTitle: String get() = "$artist | $audioDurationString | $description"
 
     private val audioDurationString: String
@@ -38,7 +43,7 @@ data class PlaylistDetailListItemUiState(
     }
 }
 
-internal fun PlaylistTrackAggregate.toPlaylistDetailListItemUiState() = PlaylistDetailListItemUiState(
+internal fun AudioTrackAggregate.toPlaylistDetailListItemUiState() = PlaylistDetailListItemUiState(
     id = audioMedia.id,
     mediaName = audioMedia.name,
     artist = audioMedia.artist,

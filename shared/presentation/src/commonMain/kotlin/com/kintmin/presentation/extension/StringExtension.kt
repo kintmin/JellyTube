@@ -1,13 +1,15 @@
 package com.kintmin.presentation.extension
 
-internal fun String.matchKorean(query: String): Boolean {
-    val queryParts = query.filterNot { it.isWhitespace() }.map { Korean(it) }
+internal fun String.toKoreanParts(): List<Korean> = filterNot { it.isWhitespace() }.map { Korean(it) }
+
+internal fun String.matchKorean(query: String): Boolean = toKoreanParts().matchKorean(query.toKoreanParts())
+
+/** 분해 결과를 들고 있는 쪽이 쓴다. 글자마다 목록 전체를 훑는 자리에서는 이쪽으로 비교한다. */
+internal fun List<Korean>.matchKorean(queryParts: List<Korean>): Boolean {
     if (queryParts.isEmpty()) return true
 
-    val sourceParts = this.filterNot { it.isWhitespace() }.map { Korean(it) }
-
-    return (0..sourceParts.size - queryParts.size).any { start ->
-        queryParts.indices.all { offset -> sourceParts[start + offset].matches(queryParts[offset]) }
+    return (0..size - queryParts.size).any { start ->
+        queryParts.indices.all { offset -> this[start + offset].matches(queryParts[offset]) }
     }
 }
 

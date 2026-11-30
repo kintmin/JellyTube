@@ -31,13 +31,20 @@ internal class FileManagerCore(
     private val directories: AppDirectories,
     private val fileSystem: FileSystem = FileSystem.SYSTEM,
 ) {
-    fun audioDir(): Path = directories.audio().ensured()
+    // 경로를 묻는 길이 곡 수만큼 돌아, 디렉터리 확인을 매번 하면 그 수만큼 syscall 이 난다.
+    // 앱이 사는 동안 지워질 수 없는 자리라 처음 쓸 때 한 번 만들고 들고 있는다.
+    private val audio by lazy { directories.audio().ensured() }
+    private val image by lazy { directories.image().ensured() }
+    private val lyric by lazy { directories.lyric().ensured() }
+    private val log by lazy { directories.log().ensured() }
 
-    fun imageDir(): Path = directories.image().ensured()
+    fun audioDir(): Path = audio
 
-    private fun lyricDir(): Path = directories.lyric().ensured()
+    fun imageDir(): Path = image
 
-    private fun logDir(): Path = directories.log().ensured()
+    private fun lyricDir(): Path = lyric
+
+    private fun logDir(): Path = log
 
     fun getFileNameWithExt(fileFullPath: String): Result<String> = runCatching { fileFullPath.toPath().name }
 

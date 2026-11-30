@@ -1,6 +1,6 @@
 package com.kintmin.domain.audio_track.usecase
 
-import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
+import com.kintmin.domain.audio_track.model.AudioTrackAggregate
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.FetchPlaylistsByTypeUseCase
@@ -19,7 +19,7 @@ class FetchAudioMediaListToAddTrackFlowUseCase constructor(
     private val fetchPlaylistsByTypeUseCase: FetchPlaylistsByTypeUseCase,
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
-    operator fun invoke(playlistId: Int): Flow<List<PlaylistTrackAggregate>> {
+    operator fun invoke(playlistId: Int): Flow<List<AudioTrackAggregate>> {
         return combine(
             fetchPlaylistsByTypeUseCase(PlaylistType.TOTAL),
             fetchPlaylistsByTypeUseCase(PlaylistType.SECRET_TOTAL),
@@ -33,16 +33,16 @@ class FetchAudioMediaListToAddTrackFlowUseCase constructor(
             .flatMapLatest { (totalId, secretTotalId) ->
                 if (totalId == null) return@flatMapLatest flowOf(emptyList())
                 val candidates = if (secretTotalId == null) {
-                    audioTrackRepository.getPlaylistTrackAggregateListFlow(totalId)
+                    audioTrackRepository.getAudioTrackAggregateListFlow(totalId)
                 } else {
                     combine(
-                        audioTrackRepository.getPlaylistTrackAggregateListFlow(totalId),
-                        audioTrackRepository.getPlaylistTrackAggregateListFlow(secretTotalId),
+                        audioTrackRepository.getAudioTrackAggregateListFlow(totalId),
+                        audioTrackRepository.getAudioTrackAggregateListFlow(secretTotalId),
                     ) { open, secret -> (open + secret).sortedBy { it.audioTrack.trackAddedTime } }
                 }
                 combine(
                     candidates,
-                    audioTrackRepository.getPlaylistTrackAggregateListFlow(playlistId),
+                    audioTrackRepository.getAudioTrackAggregateListFlow(playlistId),
                 ) { candidateList, currentList ->
                     candidateList.filter { candidate ->
                         currentList.firstOrNull { it.audioMedia.id == candidate.audioMedia.id } == null

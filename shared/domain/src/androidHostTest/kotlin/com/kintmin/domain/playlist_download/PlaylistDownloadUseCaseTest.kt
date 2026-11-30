@@ -8,7 +8,7 @@ import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.audio_media.usecase.DownloadAudioMediaUseCase
 import com.kintmin.domain.audio_track.model.AddedAudioTrack
 import com.kintmin.domain.audio_track.model.AudioTrack
-import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
+import com.kintmin.domain.audio_track.model.AudioTrackAggregate
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.lyrics.usecase.DownloadLyricsForAudioMediaUseCase
 import com.kintmin.domain.playlist.PlaylistTextLimit
@@ -82,11 +82,11 @@ class PlaylistDownloadUseCaseTest {
         coEvery { this@mockk(any()) } returns Result.success(50)
     }
     private val audioTrackRepository = mockk<AudioTrackRepository> {
-        every { getPlaylistTrackAggregateListFlow(any()) } answers {
+        every { getAudioTrackAggregateListFlow(any()) } answers {
             val playlistId = firstArg<Int>()
             flowOf(
                 tracks.mapIndexed { index, id ->
-                    mockk<PlaylistTrackAggregate> {
+                    mockk<AudioTrackAggregate> {
                         every { audioMedia } returns audio(id, "")
                         every { audioTrack } returns mockk<AudioTrack> {
                             every { audioMediaId } returns id

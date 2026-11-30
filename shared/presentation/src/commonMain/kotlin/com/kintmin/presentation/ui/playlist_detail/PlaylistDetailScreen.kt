@@ -25,8 +25,10 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -162,17 +164,22 @@ fun PlaylistDetailScreen(
     val focusSpread = rememberFocusSpreadState(
         listState = scrollState,
         focusId = focusAudioMediaId,
-        ids = audioPlayDataList.map { it.id },
+        ids = remember(audioPlayDataList) { audioPlayDataList.map { it.id } },
         indexOffset = 1,
     )
     val maxOffset = with(LocalDensity.current) { 280.dp.toPx() }
-    val scrollOffset = if (scrollState.firstVisibleItemIndex == 0) {
-        min(scrollState.firstVisibleItemScrollOffset.toFloat(), maxOffset)
-    } else {
-        maxOffset
+    // 스크롤 위치를 여기서 바로 읽으면 프레임마다 목록까지 다시 구성된다. 읽는 자리를 상단 바
+    // 안으로 가둬 재구성 범위를 거기로 좁힌다.
+    val topBarProgress = remember(maxOffset) {
+        derivedStateOf {
+            val scrollOffset = if (scrollState.firstVisibleItemIndex == 0) {
+                min(scrollState.firstVisibleItemScrollOffset.toFloat(), maxOffset)
+            } else {
+                maxOffset
+            }
+            EaseIn.transform(min(scrollOffset / maxOffset, 1f))
+        }
     }
-    val progress = EaseIn.transform(min(scrollOffset / maxOffset, 1f))
-    val backgroundColor = MaterialTheme.colorScheme.background.copy(alpha = progress)
     val isSearching = searchInput.isNotEmpty()
     // 재생 위치까지 든 playerBar 를 행 람다에서 읽으면 폴링마다 보이는 행이 전부 다시 그려진다.
     val nowPlayingAudioMediaId = playerBar.nowPlayingMediaIdIn(playlistId)
@@ -181,6 +188,7 @@ fun PlaylistDetailScreen(
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
+            val progress = topBarProgress.value
             TopAppBar(
                 expandedHeight = topAppBarHeight,
                 title = {
@@ -206,7 +214,7 @@ fun PlaylistDetailScreen(
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = backgroundColor
+                    containerColor = MaterialTheme.colorScheme.background.copy(alpha = progress)
                 )
             )
         },

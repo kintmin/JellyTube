@@ -173,7 +173,7 @@ class DownloadYoutubePlaylistUseCase(
     }
 
     private suspend fun trackIds(playlistId: Int): List<Int> =
-        audioTrackRepository.getPlaylistTrackAggregateListFlow(playlistId).first()
+        audioTrackRepository.getAudioTrackAggregateListFlow(playlistId).first()
             .sortedBy { it.audioTrack.trackSequence }
             .map { it.audioMedia.id }
 

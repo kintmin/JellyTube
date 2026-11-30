@@ -74,7 +74,7 @@ class SecretPlaylistQueryTest {
     private suspend fun secretFavoriteId(): Int? = db.playlistDao().getPlaylistIdByType(PlaylistType.SECRET_FAVORITE.name)
 
     private suspend fun trackIds(playlistId: Int): List<Int> =
-        db.playlistTrackDao().getPlaylistTrackFullListFlow(playlistId)
+        db.playlistTrackDao().getPlaylistTrackWithMediaListFlow(playlistId)
             .first().map { it.audioMediaEntity.id }
 
     @Test
