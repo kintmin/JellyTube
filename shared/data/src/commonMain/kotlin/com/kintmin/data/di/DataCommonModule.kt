@@ -144,6 +144,7 @@ val dataCommonModule: Module = module {
     factoryOf(::ImportMigrationDataUseCase)
     factoryOf(::ReceiveMigrationDataUseCase)
     factoryOf(::ClearMigrationStagingUseCase)
+    factoryOf(::ClearStaleMigrationStagingUseCase)
 
     factoryOf(::BackupNowUseCase)
     factoryOf(::BackupIfDueUseCase)

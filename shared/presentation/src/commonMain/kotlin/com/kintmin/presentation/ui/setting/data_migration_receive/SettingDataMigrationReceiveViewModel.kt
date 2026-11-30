@@ -2,9 +2,11 @@ package com.kintmin.presentation.ui.setting.data_migration_receive
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kintmin.domain.audio_media.model.DownloadFailureCause
 import com.kintmin.domain.data_migration.model.MigrationChoice
 import com.kintmin.domain.data_migration.model.MigrationDeclinedException
 import com.kintmin.domain.data_migration.model.MigrationEndpoint
+import com.kintmin.domain.data_migration.model.MigrationFailure
 import com.kintmin.domain.data_migration.model.MigrationFailureReason
 import com.kintmin.domain.data_migration.model.MigrationPairRejectedException
 import com.kintmin.domain.data_migration.model.MigrationPreview
@@ -21,6 +23,7 @@ import com.kintmin.domain.data_migration.usecase.ReceiveMigrationDataUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
 import com.kintmin.presentation.secret_mode.SecretModeRunner
 import com.kintmin.presentation.ui.common.DownloadPlaylistUiState
+import com.kintmin.presentation.ui.common.toText
 import com.kintmin.presentation.port.MigrationReceiveKeepAlive
 import com.kintmin.presentation.port.MigrationSourceDiscovery
 import com.kintmin.presentation.port.RunningTaskMonitor
@@ -232,6 +235,9 @@ class SettingDataMigrationReceiveViewModel constructor(
                     )
                 },
                 secretPlaylistCount = preview.secretPlaylistCount,
+                receiveBytesWithSecret = preview.receiveBytesWithSecret,
+                receiveBytesWithoutSecret = preview.receiveBytesWithoutSecret,
+                availableStorageBytes = preview.availableStorageBytes,
                 destinationCandidates = targets?.selectable.orEmpty().map {
                     DownloadPlaylistUiState(id = it.id, name = it.name, isSelected = it.id == targets?.targetId)
                 },
@@ -271,7 +277,7 @@ class SettingDataMigrationReceiveViewModel constructor(
                     newAudioMediaCount = summary.newAudioMediaCount,
                     newPlaylistCount = summary.newPlaylistCount,
                     redownloadedCount = summary.redownloadedCount,
-                    failures = summary.failures.map { DataMigrationFailureItem(it.audioMediaName, it.reason.toText()) },
+                    failures = summary.failures.map { it.toItem() },
                     secretPlaylistCount = acceptedSecretPlaylistCount,
                 ),
                 stages = state.stages.map { it.copy(status = DataMigrationStageStatus.DONE) },
@@ -363,9 +369,16 @@ class SettingDataMigrationReceiveViewModel constructor(
         resumeSecretMode()
     }
 
+    private fun MigrationFailure.toItem() = DataMigrationFailureItem(
+        audioMediaName = audioMediaName,
+        reason = downloadCause?.takeIf { it != DownloadFailureCause.UNKNOWN }?.toText() ?: reason.toText(),
+        isRetryable = isRetryable,
+    )
+
     private fun MigrationFailureReason.toText(): String = when (this) {
         MigrationFailureReason.UNSUPPORTED_FORMAT -> "이 기기에서 재생할 수 없는 형식"
         MigrationFailureReason.REDOWNLOAD_FAILED -> "원본에서 다시 받을 수 없음"
+        MigrationFailureReason.MISSING_ON_SENDER -> "보내는 기기에 음원 파일이 없음"
         MigrationFailureReason.TRANSFER_FAILED -> "전송 실패"
         MigrationFailureReason.NOT_RESTORABLE -> "원본이 유튜브 링크가 아니라 다시 받을 수 없음"
     }

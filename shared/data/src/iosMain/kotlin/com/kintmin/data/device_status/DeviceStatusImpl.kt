@@ -66,7 +66,9 @@ class DeviceStatusImpl : DeviceStatus {
             NSHomeDirectory(),
             null,
         )
-        val freeStorage = (attributes?.get(NSFileSystemFreeSize) as? NSNumber)?.longLongValue ?: 0L
+        // 0 으로 떨어뜨리면 정말 공간이 없는 것과 구분되지 않아, 읽는 쪽이 공간 부족으로 알린다.
+        val freeStorage = (attributes?.get(NSFileSystemFreeSize) as? NSNumber)?.longLongValue
+            ?: error("NSFileSystemFreeSize 를 읽지 못했습니다.")
         DeviceMemoryDto(
             availableRemMemory = totalMemory,
             isLowRemMemory = false,

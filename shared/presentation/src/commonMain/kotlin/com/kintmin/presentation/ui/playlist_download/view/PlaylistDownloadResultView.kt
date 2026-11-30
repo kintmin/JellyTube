@@ -19,6 +19,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeButtonColors
 import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.ui.common.FailureListView
 import com.kintmin.presentation.ui.playlist_download.PlaylistDownloadPhase
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationFailureItem
 
@@ -60,7 +61,7 @@ fun PlaylistDownloadResultView(
                     if (phase.failures.isNotEmpty()) {
                         // 기본 구분선 색은 색이 깔린 카드 위에서 떠 보여 카드 글자색을 옅게 쓴다.
                         HorizontalDivider(color = LocalContentColor.current.copy(alpha = 0.3f))
-                        phase.failures.forEach { FailureRow(it) }
+                        FailureListView(phase.failures)
                     }
                     if (phase.hasRetryableFailures) {
                         OutlinedButton(onClick = onClickRetry, colors = JellyTubeButtonColors.secondary()) { Text("실패한 곡 다시 받기") }
@@ -69,14 +70,6 @@ fun PlaylistDownloadResultView(
                 else -> Unit
             }
         }
-    }
-}
-
-@Composable
-private fun FailureRow(failure: DataMigrationFailureItem) {
-    Column {
-        Text(failure.audioMediaName, style = MaterialTheme.typography.bodyMedium)
-        Text(failure.reason, style = MaterialTheme.typography.labelSmall)
     }
 }
 
@@ -93,8 +86,8 @@ private fun PlaylistDownloadResultViewFailuresPreview() {
                     alreadyOnDeviceCount = 5,
                     secretKeptCount = 1,
                     failures = listOf(
-                        DataMigrationFailureItem("[Private video]", "비공개이거나 삭제된 영상"),
-                        DataMigrationFailureItem("밤편지", "받지 못함"),
+                        DataMigrationFailureItem("[Private video]", "비공개 영상", isRetryable = false),
+                        DataMigrationFailureItem("밤편지", "받지 못함", isRetryable = true),
                     ),
                     hasRetryableFailures = true,
                 ),

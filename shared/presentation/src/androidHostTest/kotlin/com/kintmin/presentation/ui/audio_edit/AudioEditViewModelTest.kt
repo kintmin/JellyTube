@@ -94,6 +94,33 @@ class AudioEditViewModelTest {
         assertEquals(30_000L, state.baselineMs)
     }
 
+    @Test
+    fun `다시 받은 원본과 길이가 어긋난 편집 상태도 그 배치로 시작한다`() {
+        val saved = AudioEditTimeline(
+            originDurationMs = ORIGIN_DURATION_MS - 500,
+            clips = listOf(AudioEditClip(sourceStartMs = 0, sourceEndMs = 60_000, positionMs = 0)),
+            endMs = 60_000,
+        )
+
+        val state = viewModel(savedTimeline = saved).uiState.value
+
+        assertEquals(saved.clips, state.timeline.clips)
+        assertEquals(ORIGIN_DURATION_MS, state.timeline.originDurationMs)
+    }
+
+    @Test
+    fun `다시 받은 원본이 짧아 조각이 다 버려지면 처음 상태로 연다`() {
+        val saved = AudioEditTimeline(
+            originDurationMs = ORIGIN_DURATION_MS * 3,
+            clips = listOf(AudioEditClip(sourceStartMs = 300_000, sourceEndMs = 400_000, positionMs = 0)),
+            endMs = 100_000,
+        )
+
+        val state = viewModel(savedTimeline = saved).uiState.value
+
+        assertEquals(AudioEditTimeline.initial(ORIGIN_DURATION_MS), state.timeline)
+    }
+
     private companion object {
         const val ORIGIN_DURATION_MS = 200_000L
     }

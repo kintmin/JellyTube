@@ -135,6 +135,11 @@ final class YoutubeDownloader: NSObject {
     /// 앱이 뜰 때 한 번 불러 세션을 되살린다. 그래야 지난 생애의 완료 콜백이 도착한다.
     func activate() {
         _ = backgroundSession
+        lock.lock()
+        defer { lock.unlock() }
+
+        _ = Self.load(YoutubeTransfer.self, key: Self.inFlightKey)
+        _ = Self.load(YoutubeAudioSource.self, key: Self.completedKey)
     }
 
     /// 지난 생애에 끝난 전송의 원본 주소. **기록은 지우지 않는다** —
@@ -424,16 +429,47 @@ final class YoutubeDownloader: NSObject {
         save(inFlight, key: inFlightKey)
     }
 
-    private static func load<T: Decodable>(_ type: T.Type, key: String) -> [String: T] {
-        guard let data = UserDefaults.standard.data(forKey: key),
-              let decoded = try? JSONDecoder().decode([String: T].self, from: data)
-        else { return [:] }
+    /// UserDefaults 에 두지 않는다 — 거기는 iCloud 백업에 실려 받는 주소가 기기 밖으로 나간다.
+    /// 백업에서 뺀 문서 디렉터리의 파일에 둔다.
+    private static func stateFile(key: String) -> URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("download_state", isDirectory: true)
+            .appendingPathComponent("\(key).json")
+    }
+
+    private static func decode<T: Decodable>(_ data: Data?) -> [String: T] {
+        guard let data, let decoded = try? JSONDecoder().decode([String: T].self, from: data) else { return [:] }
         return decoded
     }
 
+    /// 업데이트 전에 UserDefaults 에 둔 것은 파일과 합쳐 돌려주고 파일로 옮긴다. 같은 주소는 파일이 이긴다.
+    /// 옮기지 못하면 UserDefaults 를 지우지 않고 다음 읽기에 다시 옮긴다.
+    private static func load<T: Codable>(_ type: T.Type, key: String) -> [String: T] {
+        let stored: [String: T] = decode(try? Data(contentsOf: stateFile(key: key)))
+        guard let legacyData = UserDefaults.standard.data(forKey: key) else { return stored }
+        let merged = (decode(legacyData) as [String: T]).merging(stored) { _, file in file }
+        save(merged, key: key)
+        return merged
+    }
+
     private static func save<T: Encodable>(_ value: [String: T], key: String) {
-        guard let data = try? JSONEncoder().encode(value) else { return }
-        UserDefaults.standard.set(data, forKey: key)
+        guard let data = try? JSONEncoder().encode(value), write(data, key: key) else {
+            downloadLog("전송 기록을 쓰지 못했다: \(key)")
+            return
+        }
+    }
+
+    /// 성공한 순간 UserDefaults 의 옛 값을 지운다 — 남겨 두면 지운 항목이 다음 읽기에 합쳐져 되살아난다.
+    private static func write(_ data: Data, key: String) -> Bool {
+        let file = stateFile(key: key)
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        do {
+            try data.write(to: file, options: .atomic)
+            UserDefaults.standard.removeObject(forKey: key)
+            return true
+        } catch {
+            return false
+        }
     }
 }
 

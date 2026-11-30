@@ -30,6 +30,7 @@ fun startApp() {
     appScope.launch { KoinPlatform.getKoin().get<RegisterUserUseCase>()() }
     appViewModel.sendIntent(AppIntent.InitializeMediaController)
     restoreStepMeasurementIfEnabled()
+    KoinPlatform.getKoin().get<IosDownloadTargetStore>().migrate()
     resumeFinishedDownloads()
 }
 
