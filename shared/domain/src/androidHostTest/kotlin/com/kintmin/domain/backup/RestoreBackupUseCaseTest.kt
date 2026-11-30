@@ -1,7 +1,9 @@
 package com.kintmin.domain.backup
 
 import com.kintmin.domain.app_setting.repository.AppSettingRepository
+import com.kintmin.domain.audio_media.model.DownloadFailureCause
 import com.kintmin.domain.audio_media.model.DownloadedAudioFile
+import com.kintmin.domain.audio_media.model.MediaDownloadException
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.backup.model.BackupContent
 import com.kintmin.domain.backup.model.BackupStatus
@@ -10,6 +12,7 @@ import com.kintmin.domain.backup.usecase.RestoreBackupUseCase
 import com.kintmin.domain.data_migration.model.MigrationApplyResult
 import com.kintmin.domain.data_migration.model.MigrationAudioMedia
 import com.kintmin.domain.data_migration.model.MigrationDownloadSettings
+import com.kintmin.domain.data_migration.model.MigrationEditProject
 import com.kintmin.domain.data_migration.model.MigrationEndpoint
 import com.kintmin.domain.data_migration.model.MigrationFailure
 import com.kintmin.domain.data_migration.model.MigrationFailureReason
@@ -97,7 +100,8 @@ class RestoreBackupUseCaseTest {
         steps: List<MigrationStep> = emptyList(),
         lyrics: Map<String, String> = emptyMap(),
         installId: String? = null,
-    ) = BackupContent(MigrationSnapshot(audios, playlists, tracks, emptyList(), steps), null, lyrics, 0, installId)
+        editProjects: List<MigrationEditProject> = emptyList(),
+    ) = BackupContent(MigrationSnapshot(audios, playlists, tracks, editProjects, steps), null, lyrics, 0, installId)
 
     private class FakeRepository(
         private val target: MigrationSnapshot,
@@ -310,8 +314,26 @@ class RestoreBackupUseCaseTest {
         ).getOrThrow()
 
         assertEquals(listOf(101), repository.appliedPlan!!.newAudioMedias.map { it.id })
-        assertEquals(listOf(MigrationFailure("곡102", MigrationFailureReason.REDOWNLOAD_FAILED)), summary.failures)
+        assertEquals(
+            listOf(MigrationFailure("곡102", MigrationFailureReason.REDOWNLOAD_FAILED, DownloadFailureCause.UNKNOWN)),
+            summary.failures,
+        )
         coVerify(exactly = 2) { audioMediaRepository.downloadAudioFile("https://youtu.be/b") }
+    }
+
+    @Test
+    fun `다시 해도 받을 수 없는 곡은 다시 시도하지 않고 원인을 남긴다`() = runTest {
+        coEvery { audioMediaRepository.downloadAudioFile("https://youtu.be/b") } returns
+            Result.failure(MediaDownloadException(DownloadFailureCause.PRIVATE))
+        val repository = FakeRepository(emptyTarget)
+
+        val summary = useCase(repository)(backup(listOf(audio(102, "https://youtu.be/b", "b.m4a"))), {}).getOrThrow()
+
+        assertEquals(
+            listOf(MigrationFailure("곡102", MigrationFailureReason.REDOWNLOAD_FAILED, DownloadFailureCause.PRIVATE)),
+            summary.failures,
+        )
+        coVerify(exactly = 1) { audioMediaRepository.downloadAudioFile("https://youtu.be/b") }
     }
 
     @Test
@@ -322,6 +344,23 @@ class RestoreBackupUseCaseTest {
         useCase(repository)(backup(listOf(audio(101, "https://youtu.be/a", "a.m4a", image = "i.jpg"))), {}).getOrThrow()
 
         assertNull(repository.appliedPlan!!.newAudioMedias.single().imageFileName)
+    }
+
+    @Test
+    fun `편집본은 복원하지 않아도 편집 배치는 돌아온다`() = runTest {
+        val repository = FakeRepository(emptyTarget)
+
+        useCase(repository)(
+            backup(
+                audios = listOf(audio(101, "https://youtu.be/a", "a.m4a", edited = "a-edit.m4a")),
+                editProjects = listOf(MigrationEditProject(101, "{\"parts\":[]}")),
+            ),
+            {},
+        ).getOrThrow()
+
+        val plan = repository.appliedPlan!!
+        assertNull(plan.newAudioMedias.single().editedAudioFileName)
+        assertEquals(listOf(MigrationEditProject(101, "{\"parts\":[]}")), plan.editProjects)
     }
 
     @Test

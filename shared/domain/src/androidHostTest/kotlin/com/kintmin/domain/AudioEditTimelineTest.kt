@@ -370,4 +370,52 @@ class AudioEditTimelineTest {
         assertEquals(touchingNonContiguous, result)
         assertTrue(result.canMerge(100_000))
     }
+
+    @Test
+    fun `원본 길이가 같으면 배치가 그대로다`() {
+        val edited = initial.split(100_000).delete(0)
+
+        assertEquals(edited, edited.clampTo(ORIGIN_DURATION_MS))
+    }
+
+    @Test
+    fun `원본이 길어지면 배치는 그대로고 원본 길이만 바뀐다`() {
+        val result = initial.clampTo(ORIGIN_DURATION_MS + 1_000)
+
+        assertEquals(listOf(clip(0, ORIGIN_DURATION_MS)), result.clips)
+        assertEquals(ORIGIN_DURATION_MS, result.endMs)
+        assertEquals(ORIGIN_DURATION_MS + 1_000, result.originDurationMs)
+    }
+
+    @Test
+    fun `원본이 짧아지면 끝을 넘은 조각은 자르고 밖으로 나간 조각은 버린다`() {
+        val result = initial.split(100_000).clampTo(50_000)
+
+        assertEquals(listOf(clip(0, 50_000)), result.clips)
+        // 끝 표시 상한도 새 원본 길이에서 나온다
+        assertEquals(150_000, result.endMs)
+    }
+
+    @Test
+    fun `앞 조각이 짧아져 떨어지면 병합이 풀린다`() {
+        val merged = AudioEditTimeline(
+            originDurationMs = ORIGIN_DURATION_MS,
+            clips = listOf(
+                clip(200_000, ORIGIN_DURATION_MS, positionMs = 0),
+                AudioEditClip(sourceStartMs = 0, sourceEndMs = 50_000, positionMs = 100_000, isLinkedToPrevious = true),
+            ),
+            endMs = ORIGIN_DURATION_MS,
+        )
+
+        val result = merged.clampTo(250_000)
+
+        assertEquals(
+            listOf(
+                AudioEditClip(sourceStartMs = 200_000, sourceEndMs = 250_000, positionMs = 0),
+                AudioEditClip(sourceStartMs = 0, sourceEndMs = 50_000, positionMs = 100_000),
+            ),
+            result.clips,
+        )
+        assertTrue(result.seamPositionsMs.isEmpty())
+    }
 }
