@@ -10,9 +10,12 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 
 class RecordBackupFailureUseCaseTest {
 
@@ -56,5 +59,12 @@ class RecordBackupFailureUseCaseTest {
         useCase(2_000, BackupFailureReason.WRITE_FAILED)
 
         coVerify(exactly = 0) { appSettingRepository.resetBackupNoticeShown() }
+    }
+
+    @Test
+    fun `상태를 읽지 못하면 던지지 않고 실패로 돌려준다`() = runTest {
+        every { backupRepository.getStatusFlow() } returns flow { throw IOException("읽기 실패") }
+
+        assertTrue(useCase(2_000, BackupFailureReason.FOLDER_UNAVAILABLE).isFailure)
     }
 }
