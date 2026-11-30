@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted
@@ -22,6 +23,7 @@ import com.kintmin.presentation.ui.main.playlist.PlaylistItemUiState
 fun PlaylistSummaryView(
     modifier: Modifier,
     data: PlaylistItemUiState,
+    fontSize: TextUnit = TextUnit.Unspecified,
 ) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         if (data.isDownloadTarget) {
@@ -37,6 +39,7 @@ fun PlaylistSummaryView(
         Text(
             text = data.summaryString,
             style = MaterialTheme.typography.bodySmall,
+            fontSize = fontSize,
             color = contentMuted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

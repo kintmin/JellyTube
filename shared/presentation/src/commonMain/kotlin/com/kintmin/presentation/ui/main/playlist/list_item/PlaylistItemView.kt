@@ -76,6 +76,7 @@ fun PlaylistItemView(
             isNowPlaying = isNowPlaying,
             isPlaying = isPlaying,
             accentColor = accentColor,
+            isCompact = viewMode == PlaylistViewMode.COMPACT_GRID,
             onClick = onClick,
             menu = menu,
         )
