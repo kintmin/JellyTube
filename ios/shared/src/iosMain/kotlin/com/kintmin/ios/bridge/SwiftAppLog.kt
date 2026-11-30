@@ -1,13 +1,15 @@
 package com.kintmin.ios.bridge
 
+import com.kintmin.data.python_bridge.ExtractorVersionLogGate
 import com.kintmin.data.python_bridge.sendExtractorVersionLog
+import com.kintmin.data.python_bridge.sendExtractorVersionReadFailedLog
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
 import com.kintmin.log.model.ErrorLog
 import com.kintmin.log.model.SentryEvent
 import com.kintmin.log.secret
-import com.kintmin.presentation.port.PlaybackLog
+import com.kintmin.presentation.playback_log.PlaybackLog
 import org.koin.mp.KoinPlatform
 
 /**
@@ -33,16 +35,25 @@ fun swiftPlaybackStateLog(isPlaying: Boolean, mediaId: String?, reason: String) 
 }
 
 /** Swift 의 오류는 Kotlin 예외가 아니라 메시지로만 Issue 에 올라간다. */
-fun swiftPlaybackFailedLog(message: String, mediaId: String?) {
-    playbackLog()?.failed(message, mediaId)
+fun swiftPlaybackFailedLog(message: String, detail: String, mediaId: String?) {
+    playbackLog()?.failed(message, mediaId, detail = detail)
 }
 
 fun swiftDownloadLog(message: String) = debug(LogTag.DOWNLOAD, message)
 
 fun swiftDownloadErrorLog(message: String) = error(LogTag.DOWNLOAD, message)
 
+private val extractorVersionLogGate = ExtractorVersionLogGate()
+
+/** 앱이 사는 동안 첫 호출만 true 다. Swift 는 true 를 받았을 때만 버전을 읽는다. */
+fun swiftClaimExtractorVersionLog(): Boolean = extractorVersionLogGate.claim()
+
 fun swiftExtractorVersionLog(version: String) {
     appLog()?.sendExtractorVersionLog(version)
+}
+
+fun swiftExtractorVersionReadFailedLog(reason: String) {
+    appLog()?.sendExtractorVersionReadFailedLog(reason)
 }
 
 /** HLS fallback 건수를 세는 이벤트와 같은 내용의 디버그 로그를 함께 남긴다. */

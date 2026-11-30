@@ -9,7 +9,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.kintmin.jellytube.intent.mediaSessionPendingIntent
-import com.kintmin.presentation.port.PlaybackLog
+import com.kintmin.presentation.playback_log.PlaybackLog
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 

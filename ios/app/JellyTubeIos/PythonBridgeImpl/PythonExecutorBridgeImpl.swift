@@ -177,12 +177,17 @@ final class PythonExecutorBridgeImpl: IosPythonExecutorBridge {
     }
 
     private func logExtractorVersion() {
-        guard let version = try? runtime.callFunctionReturningString(
-            moduleName: Self.fileName,
-            functionName: Self.methodGetVersion,
-            arguments: []
-        ) else { return }
-        SwiftAppLogKt.swiftExtractorVersionLog(version: version)
+        guard SwiftAppLogKt.swiftClaimExtractorVersionLog() else { return }
+        do {
+            let version = try runtime.callFunctionReturningString(
+                moduleName: Self.fileName,
+                functionName: Self.methodGetVersion,
+                arguments: []
+            )
+            SwiftAppLogKt.swiftExtractorVersionLog(version: version)
+        } catch {
+            SwiftAppLogKt.swiftExtractorVersionReadFailedLog(reason: error.localizedDescription)
+        }
     }
 
     /// 네트워크 단절·디스크 오류는 다시 추출해도 같은 자리에서 넘어지므로 바로 올린다.

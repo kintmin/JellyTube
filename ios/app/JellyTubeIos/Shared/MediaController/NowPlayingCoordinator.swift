@@ -24,29 +24,34 @@ final class NowPlayingCoordinator {
 
         let center = MPRemoteCommandCenter.shared()
 
-        // 눌린 명령을 따로 남기지 않는다. 받는 쪽이 `리모컨` 이유를 달아 재생 로그에 싣는다.
+        // 받은 명령을 먼저 남긴다. 상태가 안 바뀐 채 무시된 명령(빈 큐 등)은 상태 줄이 없어 이 줄만 증거다.
         center.playCommand.isEnabled = true
         center.playCommand.addTarget { [weak self] _ in
+            SwiftAppLogKt.swiftPlaybackLog(message: "리모컨 명령: 재생")
             self?.onPlay?()
             return .success
         }
         center.pauseCommand.isEnabled = true
         center.pauseCommand.addTarget { [weak self] _ in
+            SwiftAppLogKt.swiftPlaybackLog(message: "리모컨 명령: 일시정지")
             self?.onPause?()
             return .success
         }
         center.togglePlayPauseCommand.isEnabled = true
         center.togglePlayPauseCommand.addTarget { [weak self] _ in
+            SwiftAppLogKt.swiftPlaybackLog(message: "리모컨 명령: 재생/일시정지")
             self?.onTogglePlayPause?()
             return .success
         }
         center.nextTrackCommand.isEnabled = true
         center.nextTrackCommand.addTarget { [weak self] _ in
+            SwiftAppLogKt.swiftPlaybackLog(message: "리모컨 명령: 다음 곡")
             self?.onNext?()
             return .success
         }
         center.previousTrackCommand.isEnabled = true
         center.previousTrackCommand.addTarget { [weak self] _ in
+            SwiftAppLogKt.swiftPlaybackLog(message: "리모컨 명령: 이전 곡")
             self?.onPrevious?()
             return .success
         }

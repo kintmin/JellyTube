@@ -24,9 +24,10 @@ private func playbackHistoryLog(_ message: String) {
     SwiftAppLogKt.swiftPlaybackLog(message: message)
 }
 
-private func playbackErrorLog(_ message: String, mediaId: Int?) {
-    mcLog.error("\(message, privacy: .public)")
-    SwiftAppLogKt.swiftPlaybackFailedLog(message: message, mediaId: mediaId.map(String.init))
+/// 수집기는 `message` 로 묶으므로 건마다 다른 값은 `detail` 에 싣는다.
+private func playbackErrorLog(_ message: String, detail: String, mediaId: Int?) {
+    mcLog.error("\(message, privacy: .public): \(detail, privacy: .public)")
+    SwiftAppLogKt.swiftPlaybackFailedLog(message: message, detail: detail, mediaId: mediaId.map(String.init))
 }
 
 @MainActor
@@ -54,6 +55,8 @@ final class MediaControllerEngine {
     /// 읽을 수 있을 때마다, 그리고 구간을 새로 걸 때 갱신한다.
     private var lastKnownPosition: TimeInterval = 0
     private var isPlayingIntent = false
+    /// 마지막으로 `곡 바뀜` 줄을 남긴 곡. 큐가 먼저 바뀐 뒤 거는 경로(삭제)에서는 `currentItem` 이 이미 새 곡이라 비교 기준이 못 된다.
+    private var lastLoggedMediaId: Int?
     private var didConfigureAudioSession = false
     private var didStartEngine = false
 
@@ -249,6 +252,7 @@ final class MediaControllerEngine {
             currentFile = nil
             currentIndex = 0
             lastKnownPosition = 0
+            lastLoggedMediaId = nil
             if isPlayingIntent { logPlayState(isPlaying: false, reason: .removedCurrent, mediaId: mediaId) }
             isPlayingIntent = false
             pauseEngine()
@@ -263,7 +267,7 @@ final class MediaControllerEngine {
     }
 
     func clearQueue() {
-        if isPlayingIntent { logPlayState(isPlaying: false, reason: .queueEnd) }
+        if isPlayingIntent { logPlayState(isPlaying: false, reason: .queueCleared) }
         queue.removeAll()
         originalQueue.removeAll()
         currentPlaylistId = nil
@@ -271,6 +275,7 @@ final class MediaControllerEngine {
         currentFile = nil
         currentIndex = 0
         lastKnownPosition = 0
+        lastLoggedMediaId = nil
         isPlayingIntent = false
         pauseEngine()
         broadcast()
@@ -347,7 +352,7 @@ final class MediaControllerEngine {
             }
         }
         if unreadableCount > 0 {
-            playbackErrorLog("걸 수 있는 곡이 없어 멈춤: unreadable=\(unreadableCount) from index=\(index) queue=\(queue.count)", mediaId: attemptedMediaId)
+            playbackErrorLog("걸 수 있는 곡이 없어 멈춤", detail: "unreadable=\(unreadableCount) from index=\(index) queue=\(queue.count)", mediaId: attemptedMediaId)
         }
         if isPlayingIntent {
             logPlayState(
@@ -376,7 +381,6 @@ final class MediaControllerEngine {
 
     private func scheduleItem(at index: Int, startingSeconds: TimeInterval, reason: PlaybackLogReason) -> ScheduleResult {
         guard queue.indices.contains(index) else { return .unreadable }
-        let previousMediaId = currentItem?.id
         stopPlayer()
         lastKnownPosition = startingSeconds
         let generation = scheduleGeneration
@@ -387,7 +391,7 @@ final class MediaControllerEngine {
             file = try AVAudioFile(forReading: item.fileURL)
             guard file.length > 0 else { throw MediaControllerEngineError.emptyFile }
         } catch {
-            playbackErrorLog("곡 파일을 열 수 없음: \(error.localizedDescription)", mediaId: item.id)
+            playbackErrorLog("곡 파일을 열 수 없음", detail: error.localizedDescription, mediaId: item.id)
             currentFile = nil
             currentIndex = index
             currentItemBaseOffset = 0
@@ -418,7 +422,8 @@ final class MediaControllerEngine {
             }
         }
         hasScheduledSegment = true
-        if previousMediaId != item.id {
+        if lastLoggedMediaId != item.id {
+            lastLoggedMediaId = item.id
             SwiftAppLogKt.swiftPlaybackSongChangedLog(mediaId: String(item.id), title: item.title, reason: reason.rawValue)
         }
         return .scheduled
@@ -442,7 +447,7 @@ final class MediaControllerEngine {
                 try engine.start()
                 didStartEngine = true
             } catch {
-                playbackErrorLog("오디오 엔진 시작 실패: \(error.localizedDescription)", mediaId: currentItem?.id)
+                playbackErrorLog("오디오 엔진 시작 실패", detail: error.localizedDescription, mediaId: currentItem?.id)
             }
         }
         return engine.isRunning
@@ -462,7 +467,7 @@ final class MediaControllerEngine {
             didConfigureAudioSession = true
             mcLog.info("audioSession activated category=\(session.category.rawValue, privacy: .public)")
         } catch {
-            playbackErrorLog("오디오 세션 설정 실패: \(error.localizedDescription)", mediaId: currentItem?.id)
+            playbackErrorLog("오디오 세션 설정 실패", detail: error.localizedDescription, mediaId: currentItem?.id)
         }
         nowPlaying.configureCommandsIfNeeded()
     }

@@ -1,4 +1,4 @@
-package com.kintmin.presentation.port
+package com.kintmin.presentation.playback_log
 
 import com.kintmin.domain.secret_mode.usecase.FetchSecretAudioMediaIdListFlowUseCase
 import com.kintmin.log.AppLog
@@ -36,9 +36,19 @@ class PlaybackLog(
     fun playStateChanged(isPlaying: Boolean, mediaId: String?, reason: String) =
         debug("${if (isPlaying) "재생" else "일시정지"}($reason): mediaId=$mediaId")
 
-    /** 예외가 없는 플랫폼도 있다 — Swift 의 오류는 Kotlin 예외로 건너오지 못한다. */
-    fun failed(message: String, mediaId: String?, throwable: Throwable? = null) =
-        appLog.sendErrorLog(ErrorLog(LogTag.PLAYBACK, "$message mediaId=$mediaId", throwable))
+    /**
+     * 예외가 없는 플랫폼도 있다 — Swift 의 오류는 Kotlin 예외로 건너오지 못한다. 그러면 수집기가 [message]
+     * 로 묶으므로 건마다 다른 값은 [detail] 과 [mediaId] 로 빼고 [message] 는 고정 문구로 둔다.
+     */
+    fun failed(message: String, mediaId: String?, throwable: Throwable? = null, detail: String? = null) =
+        appLog.sendErrorLog(
+            ErrorLog(
+                LogTag.PLAYBACK,
+                message,
+                throwable,
+                listOf("mediaId" to mediaId, "detail" to detail).mapNotNull { (key, value) -> value?.let { key to it } }.toMap(),
+            ),
+        )
 
     private fun isSecret(mediaId: String?): Boolean {
         val secretIds = secretAudioMediaIds.value ?: return true

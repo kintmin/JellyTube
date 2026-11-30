@@ -1,4 +1,4 @@
-package com.kintmin.presentation.port
+package com.kintmin.presentation.playback_log
 
 import com.kintmin.domain.secret_mode.usecase.FetchSecretAudioMediaIdListFlowUseCase
 import com.kintmin.log.AppLog
@@ -85,8 +85,29 @@ class PlaybackLogTest {
         log.failed(message = "재생 실패", mediaId = "9", throwable = cause)
 
         assertEquals(LogTag.PLAYBACK, errorLogs.single().tag)
-        assertEquals("재생 실패 mediaId=9", errorLogs.single().message)
+        assertEquals("재생 실패", errorLogs.single().message)
         assertEquals(cause, errorLogs.single().throwable)
+    }
+
+    @Test
+    fun `건마다 다른 값은 메시지가 아니라 extras 로 보낸다`() = runTest {
+        val log = playbackLog(secretIds = flowOf(emptyList()))
+
+        log.failed(message = "곡 파일을 열 수 없음", mediaId = "9", detail = "file 9.m4a")
+        log.failed(message = "곡 파일을 열 수 없음", mediaId = "10", detail = "file 10.m4a")
+
+        assertEquals(setOf("곡 파일을 열 수 없음"), errorLogs.map { it.message }.toSet())
+        assertEquals(mapOf("mediaId" to "9", "detail" to "file 9.m4a"), errorLogs[0].extras)
+        assertEquals(mapOf("mediaId" to "10", "detail" to "file 10.m4a"), errorLogs[1].extras)
+    }
+
+    @Test
+    fun `없는 값은 extras 에 싣지 않는다`() = runTest {
+        val log = playbackLog(secretIds = flowOf(emptyList()))
+
+        log.failed(message = "실패", mediaId = null)
+
+        assertEquals(emptyMap<String, String>(), errorLogs.single().extras)
     }
 
     private fun TestScope.playbackLog(secretIds: Flow<List<Int>>): PlaybackLog {

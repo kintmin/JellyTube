@@ -1,7 +1,7 @@
 package com.kintmin.presentation.di
 
 import com.kintmin.presentation.navigation.AppViewModel
-import com.kintmin.presentation.port.PlaybackLog
+import com.kintmin.presentation.playback_log.PlaybackLog
 import com.kintmin.presentation.repeat_range.RepeatRangeRunner
 import com.kintmin.presentation.secret_mode.ExternalSearchConsent
 import com.kintmin.presentation.secret_mode.SecretModeRunner
