@@ -3,7 +3,6 @@ package com.kintmin.presentation.ui.setting.backup_restore.view
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Restore
-import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
@@ -11,6 +10,7 @@ import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.common.SectionHeader
 import com.kintmin.presentation.ui.setting.backup_restore.BackupFileItem
 import com.kintmin.presentation.ui.setting.backup_restore.RestoreEntry
+import com.kintmin.presentation.ui.setting.section.SettingFooterView
 import com.kintmin.presentation.ui.setting.section.SettingItemView
 import com.kintmin.presentation.ui.setting.section.SettingNavigateIcon
 
@@ -49,11 +49,9 @@ fun RestoreSectionView(
             },
         )
         if (unrestorableCount > 0) {
-            SettingItemView(
-                title = "되돌릴 수 없는 곡 ${unrestorableCount}곡",
-                icon = Icons.Rounded.Warning,
-                description = "직접 가져온 파일처럼 원본이 유튜브 링크가 아닌 곡입니다. 기기를 바꿀 때는 기기 간 이전으로 옮겨 주세요.",
-                onClick = null,
+            SettingFooterView(
+                text = "직접 가져온 파일처럼 원본이 유튜브 링크가 아닌 ${unrestorableCount}곡은 되돌릴 수 없습니다. " +
+                    "기기를 바꿀 때는 기기 간 이전으로 옮겨 주세요.",
             )
         }
     }
