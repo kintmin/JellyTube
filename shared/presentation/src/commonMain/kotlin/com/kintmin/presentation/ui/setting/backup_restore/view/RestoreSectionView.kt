@@ -3,6 +3,7 @@ package com.kintmin.presentation.ui.setting.backup_restore.view
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
@@ -18,6 +19,7 @@ import com.kintmin.presentation.ui.setting.section.SettingNavigateIcon
 fun RestoreSectionView(
     entry: RestoreEntry,
     hasFolder: Boolean,
+    unrestorableCount: Int,
     onClickRestore: () -> Unit,
 ) {
     val description = when (entry) {
@@ -46,6 +48,14 @@ fun RestoreSectionView(
                 null
             },
         )
+        if (unrestorableCount > 0) {
+            SettingItemView(
+                title = "되돌릴 수 없는 곡 ${unrestorableCount}곡",
+                icon = Icons.Rounded.Warning,
+                description = "직접 가져온 파일처럼 원본이 유튜브 링크가 아닌 곡입니다. 기기를 바꿀 때는 기기 간 이전으로 옮겨 주세요.",
+                onClick = null,
+            )
+        }
     }
 }
 
@@ -57,6 +67,7 @@ private fun RestoreSectionViewSinglePreview() {
             RestoreSectionView(
                 entry = RestoreEntry.Single(BackupFileItem("JellyTube_20261201_a.json.gz", "2026년 12월 1일 백업")),
                 hasFolder = true,
+                unrestorableCount = 7,
                 onClickRestore = {},
             )
         }
@@ -68,7 +79,7 @@ private fun RestoreSectionViewSinglePreview() {
 private fun RestoreSectionViewNotFoundPreview() {
     JellyTubeTheme {
         Surface {
-            RestoreSectionView(entry = RestoreEntry.NotFound, hasFolder = true, onClickRestore = {})
+            RestoreSectionView(entry = RestoreEntry.NotFound, hasFolder = true, unrestorableCount = 0, onClickRestore = {})
         }
     }
 }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -49,6 +50,12 @@ fun BackupSectionView(
             } else {
                 null
             },
+        )
+        SettingItemView(
+            title = "자동 백업",
+            icon = Icons.Rounded.Schedule,
+            description = "하루 한 번 곡 목록, 재생목록, 가사, 걸음수를 저장합니다. 음원 파일은 싣지 않습니다.",
+            onClick = null,
         )
     }
 }
