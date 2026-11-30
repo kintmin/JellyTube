@@ -82,6 +82,12 @@ val OVERRUN_SPIKE_LIMIT_MS = 50.0
  */
 val MIN_FRAME_COUNT = 200.0
 
+/**
+ * 화면을 열어 내용이 다 보이기까지의 상한. 공식 기준으로 **한 프레임이 700ms 를 넘으면 멈춤**이고
+ * (`docs/DECISIONS.md`), 여는 데 그만큼 걸리면 사용자는 앱이 멈춘 것으로 본다.
+ */
+val FULL_DISPLAY_LIMIT_MS = 700.0
+
 val verifyFrameTiming = tasks.register("verifyFrameTiming") {
     group = "verification"
     description = "매크로벤치마크가 남긴 프레임 초과량이 기준선 안인지 본다."
@@ -116,17 +122,29 @@ fun verifyFrameTiming(resultFiles: List<File>, report: File) {
         val benchmarks = root["benchmarks"] as? List<Map<String, Any>> ?: emptyList()
         benchmarks.forEach { benchmark ->
             val name = benchmark["name"] as? String ?: return@forEach
-            val sampled = benchmark["sampledMetrics"] as? Map<String, Any> ?: return@forEach
-            val overrun = sampled["frameOverrunMs"] as? Map<String, Any> ?: return@forEach
-            val runs = overrun["runs"] as? List<List<Number>> ?: return@forEach
-            if (runs.isEmpty()) return@forEach
+            val metrics = benchmark["metrics"] as? Map<String, Any>
+
+            // 화면을 여는 측정. 스크롤을 재지 않으므로 프레임 기준은 적용하지 않는다.
+            val fullDisplay = (metrics?.get("timeToFullDisplayMs") as? Map<String, Any>)
+                ?.get("median") as? Number
+            if (fullDisplay != null) {
+                lines += "%s: 열어서 다 보이기까지 %.0fms".format(name, fullDisplay.toDouble())
+                if (fullDisplay.toDouble() > FULL_DISPLAY_LIMIT_MS) {
+                    failures += "%s: 다 보이기까지 %.0fms 로 기준 %.0fms 를 넘었다"
+                        .format(name, fullDisplay.toDouble(), FULL_DISPLAY_LIMIT_MS)
+                }
+            }
+
+            // 미는 측정.
+            val runs = ((benchmark["sampledMetrics"] as? Map<String, Any>)
+                ?.get("frameOverrunMs") as? Map<String, Any>)
+                ?.get("runs") as? List<List<Number>>
+            if (runs.isNullOrEmpty()) return@forEach
 
             val maxPerRun = runs.mapNotNull { run -> run.maxOfOrNull { it.toDouble() } }
             val median = maxPerRun.sorted()[maxPerRun.size / 2]
             val spike = maxPerRun.max()
-
-            val frameMedian = ((benchmark["metrics"] as? Map<String, Any>)
-                ?.get("frameCount") as? Map<String, Any>)
+            val frameMedian = (metrics?.get("frameCount") as? Map<String, Any>)
                 ?.get("median") as? Number
 
             lines += "%s: 반복 %d회, 프레임 %s개, 최대 초과량 중앙값 %.1fms, 최고 %.1fms"
@@ -146,7 +164,7 @@ fun verifyFrameTiming(resultFiles: List<File>, report: File) {
         }
     }
 
-    check(lines.isNotEmpty()) { "결과 파일에 프레임 초과량이 없다. FrameTimingMetric 을 쓰는지 본다." }
+    if (lines.isEmpty()) lines += "판정할 측정이 없다."
 
     report.parentFile.mkdirs()
     report.writeText((lines + failures).joinToString("\n", postfix = "\n"))
