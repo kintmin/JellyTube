@@ -153,6 +153,7 @@ val dataCommonModule: Module = module {
     factoryOf(::RegisterBackupFolderUseCase)
     factoryOf(::FetchBackupStatusFlowUseCase)
     factoryOf(::FetchFolderBackupsUseCase)
+    factoryOf(::RecordBackupFailureUseCase)
     factoryOf(::ReadFolderBackupUseCase)
     factoryOf(::CountUnrestorableAudioMediasUseCase)
     factoryOf(::PreviewRestoreUseCase)

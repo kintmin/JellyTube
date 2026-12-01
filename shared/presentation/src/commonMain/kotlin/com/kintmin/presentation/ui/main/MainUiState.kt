@@ -7,4 +7,5 @@ data class MainUiState(
     val availableUpdate: AppRelease? = null,
     val isNotificationNoticeVisible: Boolean = false,
     val isBackupNoticeVisible: Boolean = false,
+    val isBackupFolderUnavailable: Boolean = false,
 )

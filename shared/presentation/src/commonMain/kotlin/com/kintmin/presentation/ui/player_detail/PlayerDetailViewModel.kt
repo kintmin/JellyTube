@@ -24,6 +24,7 @@ import com.kintmin.domain.lyrics.usecase.GetPlaybackLyricsUseCase
 import com.kintmin.domain.lyrics.usecase.activeLyricIndex
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.GetPlaylistUseCase
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.repeat_range.RepeatRangeRunner
 import com.kintmin.presentation.sleep_timer.SleepTimerRunner
@@ -144,7 +145,15 @@ class PlayerDetailViewModel constructor(
         }
     }
 
-    fun sendIntent(intent: PlayerDetailIntent) {
+    private val intents = Channel<PlayerDetailIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: PlayerDetailIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: PlayerDetailIntent) {
         when (intent) {
             PlayerDetailIntent.OnClickPlayOrPauseButton -> {
                 if (mediaControllerManager.isPlaying) {
@@ -158,17 +167,21 @@ class PlayerDetailViewModel constructor(
             }
 
             PlayerDetailIntent.OnClickPreviousMediaButton -> {
-                // 곡 처음으로만 돌아갈 수 있어 구간을 직접 지우지 않는다. 곡이 바뀌면 구간이 스스로 풀린다.
-                mediaControllerManager.playPrevious()
-                refreshRepeatRangeState()
-                refreshMediaData()
+                viewModelScope.launch {
+                    // 곡 처음으로만 돌아갈 수 있어 구간을 직접 지우지 않는다. 곡이 바뀌면 구간이 스스로 풀린다.
+                    mediaControllerManager.playPrevious()
+                    refreshRepeatRangeState()
+                    refreshMediaData()
+                }
             }
 
             PlayerDetailIntent.OnClickNextMediaButton -> {
-                mediaControllerManager.clearRepeatRange()
-                refreshRepeatRangeState()
-                mediaControllerManager.playNext()
-                refreshMediaData()
+                viewModelScope.launch {
+                    mediaControllerManager.clearRepeatRange()
+                    refreshRepeatRangeState()
+                    mediaControllerManager.playNext()
+                    refreshMediaData()
+                }
             }
             
             PlayerDetailIntent.OnClickShuffleButton -> {

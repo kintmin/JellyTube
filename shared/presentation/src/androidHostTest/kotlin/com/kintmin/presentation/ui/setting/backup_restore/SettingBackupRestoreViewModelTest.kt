@@ -37,7 +37,7 @@ class SettingBackupRestoreViewModelTest {
     private val newest = FolderBackup("JellyTube_20261128_b.json.gz", LocalDate(2026, 11, 28))
     private val older = FolderBackup("JellyTube_20261102_a.json.gz", LocalDate(2026, 11, 2))
     private val find = mockk<FetchFolderBackupsUseCase> {
-        coEvery { this@mockk() } returns Result.success(listOf(newest))
+        coEvery { this@mockk(any()) } returns Result.success(listOf(newest))
     }
     private val backupNow = mockk<BackupNowUseCase> {
         coEvery { this@mockk(any()) } returns Result.success(BackupOutcome.WRITTEN)
@@ -92,7 +92,7 @@ class SettingBackupRestoreViewModelTest {
     fun `폴더 읽기가 늦으면 잠깐만 기다리고 그린다`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         val slow = CompletableDeferred<Result<List<FolderBackup>>>()
-        coEvery { find() } coAnswers { slow.await() }
+        coEvery { find(any()) } coAnswers { slow.await() }
         val viewModel = resumed()
 
         advanceTimeBy(499)
@@ -115,7 +115,7 @@ class SettingBackupRestoreViewModelTest {
 
     @Test
     fun `백업이 둘 이상이면 읽지 않고 고르러 간다`() = runTest {
-        coEvery { find() } returns Result.success(listOf(newest, older))
+        coEvery { find(any()) } returns Result.success(listOf(newest, older))
         val viewModel = resumed()
 
         viewModel.sendIntent(SettingBackupRestoreIntent.OnClickRestore)
@@ -126,14 +126,14 @@ class SettingBackupRestoreViewModelTest {
 
     @Test
     fun `찾은 백업이 없으면 없다고 둔다`() {
-        coEvery { find() } returns Result.success(emptyList())
+        coEvery { find(any()) } returns Result.success(emptyList())
 
         assertEquals(RestoreEntry.NotFound, resumed().uiState.value.restoreEntry)
     }
 
     @Test
     fun `폴더를 읽지 못하면 없다고 두지 않고 이유를 보인다`() {
-        coEvery { find() } returns Result.failure(BackupFolderUnavailableException())
+        coEvery { find(any()) } returns Result.failure(BackupFolderUnavailableException())
 
         assertEquals(
             RestoreEntry.ReadFailed("백업 폴더에 접근할 수 없습니다. 폴더를 다시 지정해 주세요."),
@@ -144,7 +144,7 @@ class SettingBackupRestoreViewModelTest {
     @Test
     fun `폴더를 고르면 그 폴더의 백업을 다시 센다`() {
         val viewModel = resumed()
-        coEvery { find() } returns Result.success(listOf(newest, older))
+        coEvery { find(any()) } returns Result.success(listOf(newest, older))
 
         viewModel.sendIntent(SettingBackupRestoreIntent.OnBackupFolderPicked("tree", "Download"))
 
@@ -158,6 +158,6 @@ class SettingBackupRestoreViewModelTest {
         viewModel.sendIntent(SettingBackupRestoreIntent.OnClickBackupNow)
 
         coVerify(exactly = 1) { backupNow(any()) }
-        coVerify(exactly = 2) { find() }
+        coVerify(exactly = 2) { find(any()) }
     }
 }

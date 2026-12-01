@@ -9,6 +9,7 @@ import com.kintmin.domain.audio_edit.usecase.RevertAudioEditUseCase
 import com.kintmin.domain.audio_media.usecase.DeleteAudioMediaUseCase
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.karaoke.usecase.DeleteAudioMediaKaraokeNumberUseCase
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.port.model.toMediaControlData
 import com.kintmin.presentation.ui.audio_media_detail.navigation.AudioMediaDetailScreenRoute
@@ -70,7 +71,15 @@ class AudioMediaDetailViewModel constructor(
             )
         )
 
-    fun sendIntent(intent: AudioMediaDetailIntent) {
+    private val intents = Channel<AudioMediaDetailIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: AudioMediaDetailIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: AudioMediaDetailIntent) {
         when (intent) {
             AudioMediaDetailIntent.OnClickDeleteAudioMedia -> deleteAudioMedia()
             AudioMediaDetailIntent.OnClickUnlinkKaraokeNumber -> unlinkKaraokeNumber()

@@ -3,6 +3,7 @@ package com.kintmin.presentation.ui.setting.backup_restore_select
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.backup.usecase.FetchFolderBackupsUseCase
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.ui.setting.backup_restore.toBackupReadMessage
 import com.kintmin.presentation.ui.setting.backup_restore.toItem
 import kotlinx.coroutines.Job
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
 
 class SettingBackupRestoreSelectViewModel(
     private val fetchFolderBackupsUseCase: FetchFolderBackupsUseCase,
@@ -26,7 +28,15 @@ class SettingBackupRestoreSelectViewModel(
 
     private var findJob: Job? = null
 
-    fun sendIntent(intent: SettingBackupRestoreSelectIntent) {
+    private val intents = Channel<SettingBackupRestoreSelectIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: SettingBackupRestoreSelectIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: SettingBackupRestoreSelectIntent) {
         when (intent) {
             SettingBackupRestoreSelectIntent.OnResume -> findBackups()
             is SettingBackupRestoreSelectIntent.OnClickBackup -> viewModelScope.launch {
@@ -39,7 +49,7 @@ class SettingBackupRestoreSelectViewModel(
     private fun findBackups() {
         findJob?.cancel()
         findJob = viewModelScope.launch {
-            _uiState.value = fetchFolderBackupsUseCase().fold(
+            _uiState.value = fetchFolderBackupsUseCase(Clock.System.now().toEpochMilliseconds()).fold(
                 onSuccess = { backups -> SettingBackupRestoreSelectUiState.Loaded(backups.map { it.toItem() }) },
                 onFailure = { SettingBackupRestoreSelectUiState.Failed(it.toBackupReadMessage()) },
             )

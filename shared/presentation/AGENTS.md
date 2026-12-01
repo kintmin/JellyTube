@@ -116,7 +116,19 @@ OS 런타임 기능은 이 모듈이 **인터페이스만** 선언하고 구현�
 - 코루틴은 `viewModelScope` 로만. `GlobalScope` 금지.
 - `uiState` 는 `StateFlow` 로 노출한다(내부는 `MutableStateFlow`).
 - `eventFlow` 는 `Flow` 로 노출한다(내부는 `Channel`).
-- 모든 사용자 액션은 `sendIntent(intent)` **하나**로 받는다.
+- 모든 사용자 액션은 `sendIntent(intent)` **하나**로 받는다. 입구는 ViewModel 마다 `Channel` 과
+  `collectIntents` 로 배선하고, 배선은 `handleIntent` 바로 앞에 둔다.
+
+  ```kotlin
+  private val intents = Channel<XIntent>(Channel.UNLIMITED)
+
+  init { intents.collectIntents(viewModelScope, ::handleIntent) }
+
+  fun sendIntent(intent: XIntent) { intents.trySend(intent) }
+  ```
+- intent 에 공통으로 거는 것(기록·가림 등)은 `collectIntents` 체인에 둔다.
+- `ThrottledIntent` 는 **손떨림으로 두 번 들어오면 곤란한 intent 에만** 붙인다. 수 초가 걸리는
+  일(백업·전송)은 진행 중 상태로 가드한다.
 - 플랫폼 컨텍스트·뷰를 참조하지 않는다.
 - **suspend 호출을 `Result` 로 감싸지 않는다.** `suspendRunCatching` 이 이 모듈에 보이면 경계가
   틀어진 신호다 — 실패는 도메인이 `Result` 로 드러내고 UseCase 가 남긴다. ViewModel 은

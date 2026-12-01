@@ -4,7 +4,7 @@ import com.kintmin.domain.app_setting.repository.AppSettingRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
-/** 첫 화면 안내를 이미 보여 줬는지. 한 번 보여 준 것은 다시 띄우지 않는다. */
+/** 첫 화면 안내를 이미 보여 줬는지. */
 class FetchHomeNoticeShownUseCase constructor(
     private val appSettingRepository: AppSettingRepository,
 ) {

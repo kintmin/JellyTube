@@ -156,6 +156,7 @@ fun MainScreen(
         playerBar = currentMediaItem,
         currentUrl = youtubeDownloadUiState.currentUrl,
         isBackupNoticeVisible = mainUiState.isBackupNoticeVisible,
+        isBackupFolderUnavailable = mainUiState.isBackupFolderUnavailable,
         navigateToBackupRestore = navigateToBackupRestore,
         navigateToSetting = navigateToSetting,
         navigateToSecretPlaylist = navigateToSecretPlaylist,
@@ -207,6 +208,7 @@ fun MainScreen(
     playerBar: PlayerBarUiState,
     currentUrl: String,
     isBackupNoticeVisible: Boolean,
+    isBackupFolderUnavailable: Boolean = false,
     navigateToBackupRestore: () -> Unit,
     navigateToSetting: () -> Unit,
     navigateToSecretPlaylist: () -> Unit,
@@ -423,6 +425,7 @@ fun MainScreen(
                             // 위 여백은 목록의 contentPadding 이 이미 준다.
                             BackupNoticeBanner(
                                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                                isFolderUnavailable = isBackupFolderUnavailable,
                                 onClick = navigateToBackupRestore,
                                 onDismiss = { sendMainIntent(MainIntent.DismissBackupNotice) },
                             )

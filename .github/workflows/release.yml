@@ -23,6 +23,12 @@ on:
 permissions:
   contents: write
 
+env:
+  # setup-gradle 은 cache-encryption-key 없이는 configuration cache 를 저장도 복원도 하지 않아
+  # 러너에서 재사용이 일어나지 않는다. 얻는 것이 없는데 저장에 실패하면 빌드가 깨지므로 끈다.
+  # 환경 변수라 Xcode 빌드 페이즈가 띄우는 Gradle 에도 상속된다.
+  GRADLE_OPTS: -Dorg.gradle.configuration-cache=false
+
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
@@ -68,7 +74,7 @@ jobs:
             echo "::error::PR 제목도 '접두어/' 로 시작한다 — feat: 가 아니라 feat/. 지금 제목: $TITLE"; exit 1
           fi
       # 분기점은 ruleset 이 보지 못하므로 여기서 본다. merge ref 가 아니라 head 를 본다.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: startsWith(github.head_ref, 'hotfix/')
         with:
           ref: ${{ github.event.pull_request.head.sha }}
@@ -136,16 +142,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
       # Chaquopy 가 빌드 때 pip 로 패키지를 받으려면 앱과 같은 버전의 Python 이 PATH 에 있어야 한다.
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
+      # 아래 두 검사의 판정이 buildSrc 에 있다. 메인 빌드는 buildSrc 의 jar 까지만 만들어 그 테스트를
+      # 돌리지 않으므로 여기서 부른다 — 판정이 깨지면 검사가 조용히 통과하기 때문이다.
+      - name: Test the build logic that judges the checks below
+        run: ./gradlew -p buildSrc test
       # 서명 키는 필요 없다. R8 까지만 돌리고 패키징은 하지 않는다.
       - name: Verify R8 kept the classes the manifest names
         run: ./gradlew :android:app:verifyReleaseKeepRules
@@ -162,7 +172,7 @@ jobs:
       mobile: ${{ steps.read.outputs.mobile }}
       desktop: ${{ steps.read.outputs.desktop }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: read
         name: Read and cross-check versions
         run: |
@@ -187,7 +197,7 @@ jobs:
     needs: versions
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Tag versions that are not tagged yet
@@ -241,16 +251,16 @@ jobs:
     steps:
       - name: Record the start time
         run: echo "JOB_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
       # Chaquopy 가 빌드 때 pip 로 패키지를 받으려면 앱과 같은 버전의 Python 이 PATH 에 있어야 한다.
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
       - name: Build the signed release APK
         env:
           KEYSTORE_BASE64: ${{ secrets.JELLY_TUBE_KEYSTORE_BASE64 }}
@@ -280,7 +290,7 @@ jobs:
           name=$(basename "$apk")
           mkdir -p dist
           cp "$apk" "dist/${name%%_release_*}_release.apk"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: mobile-apk
           path: dist/*.apk
@@ -302,15 +312,15 @@ jobs:
     steps:
       - name: Record the start time
         run: echo "JOB_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
       - run: ./scripts/setup-ios-vendor.sh
       # release 프레임워크 링크가 저장소 기본 heap(4GB)으로는 OutOfMemoryError 로 멈춘다.
       # Gradle 은 Xcode 빌드 페이즈가 띄우므로 명령 인자 대신 사용자 설정으로 넘긴다.
@@ -340,7 +350,7 @@ jobs:
           cp -R "$app" Payload/
           # GitHub Release 가 자산 이름에서 영숫자·. - _ 외의 문자를 . 로 바꾸므로 괄호를 쓰지 않는다.
           zip -qry "$GITHUB_WORKSPACE/dist/JellyTube_${version}_${build}_release.ipa" Payload
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: mobile-ipa
           path: dist/*.ipa
@@ -363,10 +373,10 @@ jobs:
     steps:
       - name: Record the start time
         run: echo "JOB_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: mobile-*
           path: dist
@@ -511,12 +521,12 @@ jobs:
     steps:
       - name: Record the start time
         run: echo "JOB_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
       - name: Package
         env:
           TASKS: ${{ matrix.tasks }}
@@ -532,7 +542,7 @@ jobs:
             file=$(ls desktop/build/compose/binaries/main/$format/*.$format)
             cp "$file" "dist/JellyTube_FileShare_$version.$format"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: desktop-${{ runner.os }}
           path: dist/*
@@ -555,10 +565,10 @@ jobs:
     steps:
       - name: Record the start time
         run: echo "JOB_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: desktop-*
           path: dist
@@ -614,7 +624,7 @@ jobs:
     needs: [versions, mobile-release-needed, desktop-release-needed]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Notify which builds run
         env:
           MAIL_PASSWORD: ${{ secrets.JELLY_TUBE_MAIL_PASSWORD }}
@@ -642,7 +652,7 @@ jobs:
           KEY: ${{ secrets.DEVELOP_SYNC_DEPLOY_KEY }}
         run: |
           [[ -n "$KEY" ]] || { echo "::error::DEVELOP_SYNC_DEPLOY_KEY 시크릿이 없다. develop ruleset 은 배포 키만 직접 push 를 허용한다."; exit 1; }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: develop
           fetch-depth: 0

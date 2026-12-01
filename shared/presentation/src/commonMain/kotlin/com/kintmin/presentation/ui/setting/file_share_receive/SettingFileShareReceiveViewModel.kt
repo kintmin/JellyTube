@@ -2,7 +2,9 @@ package com.kintmin.presentation.ui.setting.file_share_receive
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.FileShareServerController
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,11 +22,29 @@ class SettingFileShareReceiveViewModel constructor(
         observeServerStatus()
     }
 
-    fun sendIntent(intent: SettingFileShareReceiveIntent) {
+    private val intents = Channel<SettingFileShareReceiveIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: SettingFileShareReceiveIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: SettingFileShareReceiveIntent) {
         when (intent) {
-            SettingFileShareReceiveIntent.OnClickStartServer -> fileShareServerController.start()
+            SettingFileShareReceiveIntent.OnClickStartServer -> startServer()
             SettingFileShareReceiveIntent.OnClickStopServer -> fileShareServerController.stop()
         }
+    }
+
+    /**
+     * 화면의 [ServerStatus] 는 서버 상태를 **수집해** 옮긴 것이라 한 디스패치 늦는다. 연타의
+     * 두 번째가 그 사이에 들어오므로 서버 상태를 직접 본다.
+     */
+    private fun startServer() {
+        if (fileShareServerController.isRunning.value) return
+
+        fileShareServerController.start()
     }
 
     private fun observeServerStatus() {

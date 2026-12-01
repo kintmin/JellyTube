@@ -12,6 +12,7 @@ import com.kintmin.domain.playlist_download.model.PlaylistDownloadSummary
 import com.kintmin.domain.playlist_download.usecase.DownloadYoutubePlaylistUseCase
 import com.kintmin.domain.playlist_download.usecase.PreviewPlaylistDownloadUseCase
 import com.kintmin.domain.youtube.model.YoutubePlaylist
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.BulkDownloadKeepAlive
 import com.kintmin.presentation.port.RunningTaskMonitor
 import com.kintmin.presentation.port.model.BulkDownloadTask
@@ -56,7 +57,15 @@ class PlaylistDownloadViewModel(
         read()
     }
 
-    fun sendIntent(intent: PlaylistDownloadIntent) {
+    private val intents = Channel<PlaylistDownloadIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: PlaylistDownloadIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: PlaylistDownloadIntent) {
         when (intent) {
             PlaylistDownloadIntent.OnClickStart -> start()
             PlaylistDownloadIntent.OnConfirmCellular -> run()

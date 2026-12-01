@@ -23,6 +23,7 @@ class BackupNowUseCase(
     private val dataMigrationRepository: DataMigrationRepository,
     private val audioMediaRepository: AudioMediaRepository,
     private val appSettingRepository: AppSettingRepository,
+    private val recordBackupFailureUseCase: RecordBackupFailureUseCase,
     private val appLog: AppLog,
 ) {
     suspend operator fun invoke(nowMillis: Long): Result<BackupOutcome> = suspendRunCatching {
@@ -53,7 +54,7 @@ class BackupNowUseCase(
             } else {
                 BackupFailureReason.WRITE_FAILED
             }
-            backupRepository.recordFailure(nowMillis, reason)
+            recordBackupFailureUseCase(nowMillis, reason)
             throw error
         }
         backupRepository.recordSuccess(nowMillis).getOrThrow()

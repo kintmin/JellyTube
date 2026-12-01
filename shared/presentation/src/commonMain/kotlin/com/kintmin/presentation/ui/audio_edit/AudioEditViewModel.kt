@@ -15,6 +15,7 @@ import com.kintmin.domain.audio_edit.usecase.ReserveAudioEditSaveUseCase
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.lyrics.LyricsFile
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.AudioPreviewPlayer
 import com.kintmin.presentation.port.StartAudioEditSave
 import com.kintmin.presentation.ui.audio_edit.navigation.AudioEditScreenRoute
@@ -150,7 +151,7 @@ class AudioEditViewModel constructor(
         }
     }
 
-    /** 긴 음원은 다 읽는 데 오래 걸려, 앞에서부터 읽힌 만큼씩 파형을 채운다. */
+    /** 긴 음원은 다 읽는 데 오래 걸려, 읽히는 대로 조금씩 파형을 채운다. */
     private fun extractWaveform(audioFileFullPath: String, bucketCount: Int) {
         extractAudioWaveformUseCase(
             audioFileFullPath = audioFileFullPath,
@@ -183,7 +184,15 @@ class AudioEditViewModel constructor(
         }
     }
 
-    fun sendIntent(intent: AudioEditIntent) {
+    private val intents = Channel<AudioEditIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: AudioEditIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: AudioEditIntent) {
         when (intent) {
             is AudioEditIntent.OnBaselineChanged -> updateBaseline(intent.ms)
             is AudioEditIntent.OnTimelineEndChanged -> updateTimeline { it.withEnd(intent.ms) }

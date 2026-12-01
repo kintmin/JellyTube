@@ -12,8 +12,9 @@ interface AudioEditor {
     /**
      * 음원을 [bucketCount]개 구간으로 나눠 구간별 최대 진폭을 담는다.
      *
-     * 긴 음원도 바로 그리기 시작할 수 있게, 읽는 도중 앞에서부터 채워진 파형을 주기적으로 내보내고
-     * 다 읽으면 완료된 파형을 마지막으로 내보낸다. 읽지 못하면 예외로 끝난다.
+     * 긴 음원도 바로 그리기 시작할 수 있게, 읽는 도중 채워지는 대로 주기적으로 내보내고 다 읽으면
+     * 완료된 파형을 마지막으로 내보낸다. 어디까지 채워졌는지는 칸마다 다를 수 있어
+     * [AudioWaveform.NOT_READ] 로 가린다. 한 칸도 읽지 못하면 예외로 끝난다.
      */
     fun extractWaveform(audioFileFullPath: String, bucketCount: Int): Flow<AudioWaveform>
 

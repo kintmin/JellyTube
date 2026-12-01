@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.DataMigrationSendController
 import com.kintmin.presentation.port.RunningTaskMonitor
 import com.kintmin.presentation.secret_mode.SecretModeRunner
@@ -13,6 +14,7 @@ import com.kintmin.domain.secret_mode.usecase.FetchSecretModeEnabledFlowUseCase
 import com.kintmin.presentation.ui.setting.data_migration_send.navigation.SettingDataMigrationSendScreenRoute
 import com.kintmin.presentation.ui.setting.data_migration_send.navigation.settingDataMigrationSendTypeMap
 import com.kintmin.presentation.ui.setting.data_migration_share.MigrationShareKind
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -50,7 +52,15 @@ class SettingDataMigrationSendViewModel constructor(
         }
     }
 
-    fun sendIntent(intent: SettingDataMigrationSendIntent) {
+    private val intents = Channel<SettingDataMigrationSendIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: SettingDataMigrationSendIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: SettingDataMigrationSendIntent) {
         when (intent) {
             SettingDataMigrationSendIntent.OnClickRenewCode -> startSession()
             SettingDataMigrationSendIntent.OnClickRecheck -> startIfIdle()

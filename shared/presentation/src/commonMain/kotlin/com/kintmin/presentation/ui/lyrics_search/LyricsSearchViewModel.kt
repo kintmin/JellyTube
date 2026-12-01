@@ -9,6 +9,7 @@ import com.kintmin.domain.lyrics.model.LyricsSearchResult
 import com.kintmin.domain.lyrics.usecase.SearchLyricsUseCase
 import com.kintmin.domain.lyrics.usecase.SortLyricsSearchResultsUseCase
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.secret_mode.ExternalSearchConsent
 import com.kintmin.presentation.ui.lyrics_search.navigation.LyricsSearchScreenRoute
 import kotlin.time.Duration.Companion.seconds
@@ -62,7 +63,15 @@ class LyricsSearchViewModel constructor(
         }
     }
 
-    fun sendIntent(intent: LyricsSearchIntent) {
+    private val intents = Channel<LyricsSearchIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: LyricsSearchIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: LyricsSearchIntent) {
         when (intent) {
             is LyricsSearchIntent.OnChangeQuery ->
                 _uiState.update { it.copy(query = intent.query) }

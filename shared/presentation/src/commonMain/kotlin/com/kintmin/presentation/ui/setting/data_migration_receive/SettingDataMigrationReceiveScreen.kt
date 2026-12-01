@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -31,6 +33,7 @@ import com.kintmin.presentation.ui.setting.data_migration_receive.view.DataMigra
 import com.kintmin.presentation.ui.setting.data_migration_receive.view.DataMigrationConnectView
 import com.kintmin.presentation.ui.setting.data_migration_receive.view.DataMigrationResultView
 import com.kintmin.presentation.ui.setting.data_migration_receive.view.DataMigrationStageListView
+import com.kintmin.presentation.ui.setting.section.SettingNoticeCardView
 import com.kintmin.presentation.ui.setting.section.SettingStepCardView
 import com.kintmin.presentation.ui.setting.section.SettingWarningBannerView
 import org.koin.compose.viewmodel.koinViewModel
@@ -132,6 +135,11 @@ fun SettingDataMigrationReceiveScreen(
                 }
                 else -> {
                     DataMigrationConnectView(uiState = uiState, sendIntent = sendIntent)
+                    SettingNoticeCardView(
+                        icon = Icons.Rounded.Wifi,
+                        title = "같은 Wi-Fi 네트워크 필요",
+                        text = "보내는 기기와 이 기기가 같은 Wi-Fi에 연결되어 있어야 합니다. 처음 찾을 때 로컬 네트워크 접근을 허용해 주세요.",
+                    )
                     SettingStepCardView(
                         stepNumber = 1,
                         title = "보내는 기기에서 시작",
@@ -139,11 +147,6 @@ fun SettingDataMigrationReceiveScreen(
                     )
                     SettingStepCardView(
                         stepNumber = 2,
-                        title = "같은 Wi-Fi에서 기기 찾기",
-                        description = "두 기기가 같은 Wi-Fi에 연결되어 있어야 합니다. 처음 찾을 때 로컬 네트워크 접근을 허용해 주세요.",
-                    )
-                    SettingStepCardView(
-                        stepNumber = 3,
                         title = "코드 입력 후 받을 방식 정하기",
                         description = "연결되면 무엇이 들어오는지 보여 줍니다. 이름이 겹치는 재생목록은 합칠지 따로 만들지 그때 고릅니다.",
                     )
