@@ -217,10 +217,10 @@ Kotlin Multiplatform 앱. 하나의 공유 코어를 Android / iOS / Desktop 이
 - **검증 태스크의 판정은 `buildSrc` 에 둔다.** task action 이 빌드 스크립트의 함수나 최상위 값을
   참조하면 스크립트 객체를 직렬화할 수 없어 **configuration cache 가 빌드를 실패시킨다.** 값만
   쓰는 경우는 설정 단계에서 지역 변수로 꺼내도 되지만, 함수는 옮겨야 한다. 그리고 빌드 스크립트의
-  코드는 테스트할 수 없다 — **읽는 포맷이 우리 것이 아닌 판정(R8 산출물·벤치마크 JSON 등)은
-  깨져도 조용히 통과하므로** 테스트가 있어야 한다. 메인 빌드는 `buildSrc` 의 jar 까지만 만들어
-  그 테스트를 돌리지 않는다. CI 는 R8 검사와 같은 자리에서 부르므로 **main 으로 가는 PR 에서만
-  돈다** — `buildSrc` 를 고치면 `./gradlew -p buildSrc test` 를 손으로 돌린다.
+  코드는 테스트할 수 없다 — **읽는 포맷이 우리 것이 아닌 판정은 깨져도 조용히 통과하므로** 테스트가
+  있어야 한다. 메인 빌드는 `buildSrc` 의 jar 까지만 만들어 그 테스트를 돌리지 않는다. CI 는 R8
+  검사와 같은 자리에서 부르므로 **main 으로 가는 PR 에서만 돈다** — `buildSrc` 를 고치면
+  `./gradlew -p buildSrc test` 를 손으로 돌린다.
 - **기기 테스트(`connectedAndroidDeviceTest`)의 통과 여부는 Gradle 의 판정이 아니라 결과 XML 로
   본다.** 무선 디버깅(`adb connect`)으로 붙은 기기에서는 Gradle 이 "There were failing tests" 로
   떨어지면서도 `<모듈>/build/outputs/androidTest-results/connected/**/*.xml` 에는
