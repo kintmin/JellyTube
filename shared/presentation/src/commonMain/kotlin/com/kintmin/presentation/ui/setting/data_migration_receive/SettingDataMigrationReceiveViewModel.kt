@@ -194,6 +194,8 @@ class SettingDataMigrationReceiveViewModel constructor(
     private fun run() {
         val endpoint = endpoint ?: return search()
         val token = token ?: return search()
+        if (_uiState.value.phase is DataMigrationReceivePhase.Running) return
+
         _uiState.update {
             it.copy(
                 phase = DataMigrationReceivePhase.Running,

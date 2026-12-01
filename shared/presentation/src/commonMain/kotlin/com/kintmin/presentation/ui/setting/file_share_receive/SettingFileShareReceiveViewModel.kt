@@ -32,9 +32,15 @@ class SettingFileShareReceiveViewModel constructor(
 
     private fun handleIntent(intent: SettingFileShareReceiveIntent) {
         when (intent) {
-            SettingFileShareReceiveIntent.OnClickStartServer -> fileShareServerController.start()
+            SettingFileShareReceiveIntent.OnClickStartServer -> startServer()
             SettingFileShareReceiveIntent.OnClickStopServer -> fileShareServerController.stop()
         }
+    }
+
+    private fun startServer() {
+        if (_uiState.value.serverStatus == ServerStatus.RUNNING) return
+
+        fileShareServerController.start()
     }
 
     private fun observeServerStatus() {
