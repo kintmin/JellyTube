@@ -34,6 +34,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicIntegerArray
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -56,17 +57,23 @@ internal class AudioEditorImpl constructor(
         /** 입력이 끝난 뒤 출력을 기다리는 최대 횟수. [CODEC_TIMEOUT_US]씩이라 약 1초다. */
         const val MAX_EMPTY_POLL_COUNT_AFTER_INPUT_DONE = 100
 
-        /** 파형을 나눠 뜨는 구간 수. AAC 디코더가 소프트웨어라 큰 코어 수만큼 갈라진다. */
-        const val WAVEFORM_SEGMENT_COUNT = 4
+        /**
+         * 파형을 나눠 뜨는 조각 수. 동시에 뜨는 수보다 잘게 쪼갠다 — 코어 성능이 제각각이라
+         * 똑같이 나누면 느린 코어가 맡은 조각이 끝까지 꼬리를 끈다.
+         */
+        const val WAVEFORM_CHUNK_COUNT = 32
+
+        /** 동시에 뜨는 수. AAC 디코더가 소프트웨어라 코어 수만큼 갈라진다. */
+        val WAVEFORM_WORKER_COUNT = Runtime.getRuntime().availableProcessors()
     }
 
     override suspend fun measureDurationMs(audioFileFullPath: String): Result<Long> =
         withContext(Dispatchers.IO) { suspendRunCatching { readDurationMs(audioFileFullPath) } }
 
     /**
-     * 음원을 구간으로 나눠 동시에 디코딩하고, 앞에서부터 이어진 만큼을 주기적으로 내보낸다.
+     * 음원을 조각으로 나눠 동시에 디코딩하고, 앞에서부터 이어진 만큼을 주기적으로 내보낸다.
      *
-     * 구간이 끝나는 순서는 뒤섞이지만 [AudioWaveform.loadedBucketCount] 는 **앞에서부터 끊기지 않고
+     * 조각이 끝나는 순서는 뒤섞이지만 [AudioWaveform.loadedBucketCount] 는 **앞에서부터 끊기지 않고
      * 채워진 데까지**만 가리킨다 — 화면은 왼쪽부터 차오르는 모습 그대로다.
      */
     override fun extractWaveform(
@@ -77,14 +84,15 @@ internal class AudioEditorImpl constructor(
 
         val source = readAudioSource(audioFileFullPath)
         val peaks = IntArray(bucketCount)
-        val segmentCount = minOf(WAVEFORM_SEGMENT_COUNT, bucketCount)
-        val bounds = IntArray(segmentCount + 1) { (bucketCount.toLong() * it / segmentCount).toInt() }
-        // 구간마다 어디까지 채웠는지. 쓰는 쪽과 보고하는 쪽이 다른 스레드다.
-        val reached = AtomicIntegerArray(segmentCount)
-        repeat(segmentCount) { reached.set(it, bounds[it]) }
+        val chunkCount = minOf(WAVEFORM_CHUNK_COUNT, bucketCount)
+        val bounds = IntArray(chunkCount + 1) { (bucketCount.toLong() * it / chunkCount).toInt() }
+        // 조각마다 어디까지 채웠는지. 쓰는 쪽과 보고하는 쪽이 다른 스레드다.
+        val reached = AtomicIntegerArray(chunkCount)
+        repeat(chunkCount) { reached.set(it, bounds[it]) }
+        val nextChunk = AtomicInteger(0)
 
         fun connectedBucketCount(): Int {
-            for (index in 0 until segmentCount) {
+            for (index in 0 until chunkCount) {
                 val filledTo = reached.get(index)
                 if (filledTo < bounds[index + 1]) return filledTo
             }
@@ -98,18 +106,23 @@ internal class AudioEditorImpl constructor(
             }
         }
 
-        (0 until segmentCount).map { index ->
+        // 먼저 끝낸 쪽이 다음 조각을 가져간다. 빠른 코어가 그만큼 더 맡는다.
+        List(minOf(WAVEFORM_WORKER_COUNT, chunkCount)) {
             launch(Dispatchers.IO) {
-                decodeSegmentPeaks(
-                    audioFileFullPath = audioFileFullPath,
-                    source = source,
-                    bucketCount = bucketCount,
-                    firstBucket = bounds[index],
-                    endBucket = bounds[index + 1],
-                    peaks = peaks,
-                    onReached = { reached.set(index, it) },
-                )
-                reached.set(index, bounds[index + 1])
+                while (true) {
+                    val index = nextChunk.getAndIncrement()
+                    if (index >= chunkCount) break
+                    decodeSegmentPeaks(
+                        audioFileFullPath = audioFileFullPath,
+                        source = source,
+                        bucketCount = bucketCount,
+                        firstBucket = bounds[index],
+                        endBucket = bounds[index + 1],
+                        peaks = peaks,
+                        onReached = { reached.set(index, it) },
+                    )
+                    reached.set(index, bounds[index + 1])
+                }
             }
         }.joinAll()
 
