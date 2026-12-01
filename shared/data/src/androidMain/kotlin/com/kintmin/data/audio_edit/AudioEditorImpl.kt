@@ -20,6 +20,7 @@ import androidx.media3.transformer.Transformer
 import com.kintmin.domain.audio_edit.model.AudioEditPart
 import com.kintmin.domain.audio_edit.model.AudioWaveform
 import com.kintmin.domain.common.suspendRunCatching
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.cancelAndJoin
@@ -28,6 +29,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
@@ -63,8 +65,17 @@ internal class AudioEditorImpl constructor(
          */
         const val WAVEFORM_CHUNK_COUNT = 32
 
+        /**
+         * 조각 하나가 맡는 최소 길이. 조각마다 파일을 열고 디코더를 세우는 값이 붙어서, 짧은
+         * 음원을 잘게 쪼개면 그 준비가 디코딩보다 오래 걸린다.
+         */
+        const val MIN_CHUNK_DURATION_US = 30 * 1_000_000L
+
         /** 동시에 뜨는 수. AAC 디코더가 소프트웨어라 코어 수만큼 갈라진다. */
         val WAVEFORM_WORKER_COUNT = Runtime.getRuntime().availableProcessors()
+
+        /** 탐색이 맡은 지점을 넘었을 때 처음 물러나는 거리. 넘을 때마다 배로 늘린다. */
+        const val SEEK_BACK_STEP_US = 500_000L
     }
 
     override suspend fun measureDurationMs(audioFileFullPath: String): Result<Long> =
@@ -84,7 +95,11 @@ internal class AudioEditorImpl constructor(
 
         val source = readAudioSource(audioFileFullPath)
         val peaks = IntArray(bucketCount)
-        val chunkCount = minOf(WAVEFORM_CHUNK_COUNT, bucketCount)
+        val chunkCount = minOf(
+            WAVEFORM_CHUNK_COUNT,
+            bucketCount,
+            (source.durationUs / MIN_CHUNK_DURATION_US).toInt().coerceAtLeast(1),
+        )
         val bounds = IntArray(chunkCount + 1) { (bucketCount.toLong() * it / chunkCount).toInt() }
         // 조각마다 어디까지 채웠는지. 쓰는 쪽과 보고하는 쪽이 다른 스레드다.
         val reached = AtomicIntegerArray(chunkCount)
@@ -101,34 +116,48 @@ internal class AudioEditorImpl constructor(
 
         val reporter = launch {
             while (true) {
-                send(AudioWaveform(peaks = peaks.toList(), loadedBucketCount = connectedBucketCount()))
+                // 진행도를 먼저 읽어야 스냅샷이 그보다 뒤처지지 않는다. 뒤처지면 아직 0인 칸을
+                // 읽은 것으로 그린다.
+                val loadedBucketCount = connectedBucketCount()
+                send(AudioWaveform(peaks = peaks.toList(), loadedBucketCount = loadedBucketCount))
                 delay(PROGRESS_EMIT_INTERVAL_MS)
             }
         }
 
+        val failedChunkCount = AtomicInteger(0)
         // 먼저 끝낸 쪽이 다음 조각을 가져간다. 빠른 코어가 그만큼 더 맡는다.
         List(minOf(WAVEFORM_WORKER_COUNT, chunkCount)) {
             launch(Dispatchers.IO) {
                 while (true) {
                     val index = nextChunk.getAndIncrement()
                     if (index >= chunkCount) break
-                    decodeSegmentPeaks(
-                        audioFileFullPath = audioFileFullPath,
-                        source = source,
-                        bucketCount = bucketCount,
-                        firstBucket = bounds[index],
-                        endBucket = bounds[index + 1],
-                        peaks = peaks,
-                        onReached = { reached.set(index, it) },
-                    )
+                    try {
+                        decodeSegmentPeaks(
+                            audioFileFullPath = audioFileFullPath,
+                            source = source,
+                            bucketCount = bucketCount,
+                            firstBucket = bounds[index],
+                            endBucket = bounds[index + 1],
+                            peaks = peaks,
+                            onReached = { reached.set(index, it) },
+                        )
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        // 디코더를 여럿 세우므로 자리가 모자라 한 조각만 못 뜰 수 있다.
+                        // 그 조각은 비워 두고 나머지 파형은 살린다.
+                        failedChunkCount.incrementAndGet()
+                    }
                     reached.set(index, bounds[index + 1])
                 }
             }
         }.joinAll()
 
         reporter.cancelAndJoin()
+        // 전부 실패했다면 음원 자체를 읽지 못한 것이다. 빈 파형을 다 뜬 것처럼 보여주지 않는다.
+        if (failedChunkCount.get() == chunkCount) throw Exception("파형을 읽지 못했습니다.")
         send(AudioWaveform(peaks = peaks.toList(), loadedBucketCount = bucketCount))
-    }.flowOn(Dispatchers.IO)
+    }.conflate().flowOn(Dispatchers.IO)
 
     /** 구간을 나누려면 먼저 전체 길이를 알아야 한다. 트랙과 포맷은 구간들이 다시 쓴다. */
     private fun readAudioSource(audioFileFullPath: String): AudioSource {
@@ -184,27 +213,34 @@ internal class AudioEditorImpl constructor(
             extractor.selectTrack(source.trackIndex)
 
             val durationUs = source.durationUs
-            // 맡은 지점보다 뒤에서 시작하면 그 사이가 빈다. 앞의 동기 프레임에서 시작해 담당 밖은 버린다.
             if (firstBucket > 0) {
-                extractor.seekTo(
-                    firstBucket.toLong() * durationUs / bucketCount,
-                    MediaExtractor.SEEK_TO_PREVIOUS_SYNC,
-                )
+                val startUs = firstBucket.toLong() * durationUs / bucketCount
+                extractor.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+                // 맡은 지점보다 뒤에 떨어지면 그 사이는 아무도 채우지 못한다. 탐색 위치를 샘플
+                // 테이블 없이 어림하는 컨테이너(TOC 없는 VBR 등)에서 그런 일이 생긴다.
+                var backOffUs = SEEK_BACK_STEP_US
+                var seekUs = startUs
+                while (seekUs > 0 && extractor.sampleTime > startUs) {
+                    seekUs = (startUs - backOffUs).coerceAtLeast(0)
+                    extractor.seekTo(seekUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+                    backOffUs *= 2
+                }
             }
 
-            codec = MediaCodec.createDecoderByType(source.mimeType).apply {
-                configure(extractor.getTrackFormat(source.trackIndex), null, null, 0)
-                start()
-            }
+            // 세우다 실패해도 풀 수 있게 먼저 받아 둔다
+            codec = MediaCodec.createDecoderByType(source.mimeType)
+            codec.configure(extractor.getTrackFormat(source.trackIndex), null, null, 0)
+            codec.start()
 
             // 출력 버퍼마다 새로 잡으면 버퍼 수만큼 배열이 생긴다. 한 번 잡아 다시 쓴다.
             var sampleScratch = ShortArray(0)
             val bufferInfo = MediaCodec.BufferInfo()
             var isInputDone = false
             var emptyPollCountAfterInputDone = 0
-            // 디코더는 첫 출력 버퍼 전에 출력 포맷을 알려 준다. 버퍼마다 outputFormat 을 읽으면
-            // 그 조회가 디코딩보다 비싸다.
+            // 버퍼마다 outputFormat 을 읽으면 그 조회가 디코딩보다 비싸다. 포맷이 바뀔 때와
+            // 첫 버퍼에서만 읽는다 — 알림 없이 바로 버퍼를 주는 디코더가 있다.
             var pcmEncoding = android.media.AudioFormat.ENCODING_PCM_16BIT
+            var isPcmEncodingKnown = false
 
             while (true) {
                 currentCoroutineContext().ensureActive()
@@ -233,6 +269,10 @@ internal class AudioEditorImpl constructor(
                 val outputIndex = codec.dequeueOutputBuffer(bufferInfo, CODEC_TIMEOUT_US)
                 if (outputIndex >= 0) {
                     emptyPollCountAfterInputDone = 0
+                    if (!isPcmEncodingKnown) {
+                        isPcmEncodingKnown = true
+                        pcmEncoding = codec.getOutputFormat(outputIndex).pcmEncoding()
+                    }
                     var isSegmentDone = false
                     if (bufferInfo.size > 0) {
                         val bucketIndex = (bufferInfo.presentationTimeUs * bucketCount / durationUs)
@@ -263,6 +303,7 @@ internal class AudioEditorImpl constructor(
                     if (bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
                 } else if (outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                     pcmEncoding = codec.outputFormat.pcmEncoding()
+                    isPcmEncodingKnown = true
                 } else if (outputIndex == MediaCodec.INFO_TRY_AGAIN_LATER && isInputDone) {
                     // 입력이 끝나도 디코더에 남은 출력이 늦게 나올 수 있어 끝 표시를 기다린다.
                     // 끝 표시를 주지 않는 디코더에서 멈추지 않도록 한동안 출력이 없으면 끝낸다.
