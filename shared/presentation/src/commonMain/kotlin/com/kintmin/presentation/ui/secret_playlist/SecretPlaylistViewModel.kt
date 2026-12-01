@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.secret_playlist
 
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.app_setting.usecase.UpdatePlaylistIdOnDownloadUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
@@ -14,7 +15,7 @@ import com.kintmin.domain.secret_mode.model.SecretModeStartReason
 import com.kintmin.domain.secret_mode.usecase.FetchSecretModeEnabledFlowUseCase
 import com.kintmin.domain.secret_mode.usecase.FetchSecretModeMinutesFlowUseCase
 import com.kintmin.domain.secret_mode.usecase.UpdateSecretModeMinutesUseCase
-import com.kintmin.presentation.mvi.IntentViewModel
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.secret_mode.SecretModeRunner
 import com.kintmin.presentation.ui.main.playlist.PlaylistEvent
 import com.kintmin.presentation.ui.main.playlist.PlaylistIntent
@@ -50,7 +51,7 @@ class SecretPlaylistViewModel(
     private val deletePlaylistUseCase: DeletePlaylistUseCase,
     private val deletePlaylistWithTracksUseCase: DeletePlaylistWithTracksUseCase,
     private val updatePlaylistSequenceUseCase: UpdatePlaylistSequenceUseCase,
-) : IntentViewModel<SecretPlaylistIntent>() {
+) : ViewModel() {
 
     private val eventChannel = Channel<SecretPlaylistEvent>(Channel.BUFFERED)
     val eventFlow = eventChannel.receiveAsFlow()
@@ -99,7 +100,15 @@ class SecretPlaylistViewModel(
         }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SecretPlaylistUiState())
 
-    override fun handleIntent(intent: SecretPlaylistIntent) {
+    private val intents = Channel<SecretPlaylistIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: SecretPlaylistIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: SecretPlaylistIntent) {
         when (intent) {
             is SecretPlaylistIntent.OnToggleSecretMode -> toggleSecretMode(intent.isEnabled)
             is SecretPlaylistIntent.OnSelectMinutes -> viewModelScope.launch { updateSecretModeMinutesUseCase(intent.minutes) }

@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.playlist_edit.list
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.audio_track.usecase.DeleteAudioTrackListUseCase
@@ -12,7 +13,7 @@ import com.kintmin.domain.playlist.usecase.UpdatePlaylistDescriptionUseCase
 import com.kintmin.domain.playlist.usecase.UpdatePlaylistTitleUseCase
 import com.kintmin.domain.playlist.usecase.UpdatePlaylistImageUseCase
 import com.kintmin.domain.playlist.usecase.ResetPlaylistImageUseCase
-import com.kintmin.presentation.mvi.IntentViewModel
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.ui.playlist_edit.header.PlaylistEditHeaderUiState
 import com.kintmin.presentation.ui.playlist_edit.header.toPlaylistEditHeaderUiState
 import com.kintmin.presentation.ui.playlist_edit.navigation.PlaylistEditScreenRoute
@@ -42,7 +43,7 @@ class PlaylistEditListViewModel constructor(
     private val deleteAudioTrackListUseCase: DeleteAudioTrackListUseCase,
     private val updatePlaylistImageUseCase: UpdatePlaylistImageUseCase,
     private val resetPlaylistImageUseCase: ResetPlaylistImageUseCase,
-) : IntentViewModel<PlaylistEditListIntent>() {
+) : ViewModel() {
 
     private val playlistId = savedStateHandle.toRoute<PlaylistEditScreenRoute>().playlistId
 
@@ -89,7 +90,15 @@ class PlaylistEditListViewModel constructor(
             PlaylistEditListUiState(headerData = initialHeaderData),
         )
 
-    override fun handleIntent(intent: PlaylistEditListIntent) {
+    private val intents = Channel<PlaylistEditListIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: PlaylistEditListIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: PlaylistEditListIntent) {
         when (intent) {
             is PlaylistEditListIntent.OnClickEditCheck -> checkItem(intent.data)
             is PlaylistEditListIntent.ReorderAudioItem -> updatePlaybackSequence(intent.reorderData, intent.targetData)

@@ -1,13 +1,15 @@
 package com.kintmin.presentation.ui.step
 
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.extension.toBasicIsoString
 import com.kintmin.domain.step.StepSlot
 import com.kintmin.domain.step.model.YearMonth
 import com.kintmin.domain.step.usecase.GetHalfHourlyStepsUseCase
 import com.kintmin.domain.step.usecase.GetMonthlyDailyStepsUseCase
-import com.kintmin.presentation.mvi.IntentViewModel
+import com.kintmin.presentation.mvi.collectIntents
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,7 +27,7 @@ import kotlin.time.Clock
 class StepViewModel constructor(
     private val getHalfHourlyStepsUseCase: GetHalfHourlyStepsUseCase,
     private val getMonthlyDailyStepsUseCase: GetMonthlyDailyStepsUseCase,
-) : IntentViewModel<StepIntent>() {
+) : ViewModel() {
 
     private val _selectedDate = MutableStateFlow(
         Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
@@ -63,7 +65,15 @@ class StepViewModel constructor(
         StepUiState(),
     )
 
-    override fun handleIntent(intent: StepIntent) {
+    private val intents = Channel<StepIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: StepIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: StepIntent) {
         when (intent) {
             StepIntent.OnInit -> Unit
             is StepIntent.OnSelectHour -> {

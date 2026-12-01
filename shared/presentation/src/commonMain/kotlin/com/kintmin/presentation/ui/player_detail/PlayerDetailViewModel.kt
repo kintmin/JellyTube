@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.player_detail
 
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_play_setting.usecase.FetchIsPlaybackRepeatingFlowUseCase
@@ -23,7 +24,7 @@ import com.kintmin.domain.lyrics.usecase.GetPlaybackLyricsUseCase
 import com.kintmin.domain.lyrics.usecase.activeLyricIndex
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.GetPlaylistUseCase
-import com.kintmin.presentation.mvi.IntentViewModel
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.repeat_range.RepeatRangeRunner
 import com.kintmin.presentation.sleep_timer.SleepTimerRunner
@@ -69,7 +70,7 @@ class PlayerDetailViewModel constructor(
     private val toggleFavoriteUseCase: ToggleFavoriteUseCase,
     private val getPlaybackLyricsUseCase: GetPlaybackLyricsUseCase,
     private val getLyricsVariantUseCase: GetLyricsVariantUseCase,
-) : IntentViewModel<PlayerDetailIntent>() {
+) : ViewModel() {
 
     private val eventChannel = Channel<PlayerDetailEvent>(Channel.BUFFERED)
     val eventFlow: Flow<PlayerDetailEvent> = eventChannel.receiveAsFlow()
@@ -149,7 +150,15 @@ class PlayerDetailViewModel constructor(
         }
     }
 
-    override fun handleIntent(intent: PlayerDetailIntent) {
+    private val intents = Channel<PlayerDetailIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: PlayerDetailIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: PlayerDetailIntent) {
         when (intent) {
             PlayerDetailIntent.OnClickPlayOrPauseButton -> {
                 if (mediaControllerManager.isPlaying) {

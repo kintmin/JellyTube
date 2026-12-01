@@ -1,8 +1,10 @@
 package com.kintmin.presentation.ui.setting.file_share_receive
 
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.kintmin.presentation.mvi.IntentViewModel
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.FileShareServerController
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -11,7 +13,7 @@ import kotlinx.coroutines.launch
 
 class SettingFileShareReceiveViewModel constructor(
     private val fileShareServerController: FileShareServerController,
-) : IntentViewModel<SettingFileShareReceiveIntent>() {
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingFileShareReceiveUiState())
     val uiState: StateFlow<SettingFileShareReceiveUiState> = _uiState.asStateFlow()
@@ -20,7 +22,15 @@ class SettingFileShareReceiveViewModel constructor(
         observeServerStatus()
     }
 
-    override fun handleIntent(intent: SettingFileShareReceiveIntent) {
+    private val intents = Channel<SettingFileShareReceiveIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: SettingFileShareReceiveIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: SettingFileShareReceiveIntent) {
         when (intent) {
             SettingFileShareReceiveIntent.OnClickStartServer -> fileShareServerController.start()
             SettingFileShareReceiveIntent.OnClickStopServer -> fileShareServerController.stop()

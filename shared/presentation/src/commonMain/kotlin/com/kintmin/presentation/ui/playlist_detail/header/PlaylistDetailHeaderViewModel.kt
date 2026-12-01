@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.playlist_detail.header
 
+import androidx.lifecycle.ViewModel
 import com.kintmin.log.AppLog
 import com.kintmin.log.model.ErrorLog
 import androidx.lifecycle.SavedStateHandle
@@ -12,7 +13,7 @@ import com.kintmin.domain.audio_play_setting.usecase.UpdatePlaybackRepeatingUseC
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaListFlowUseCase
 import com.kintmin.domain.playlist.usecase.FetchPlaylistFlowUseCase
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
-import com.kintmin.presentation.mvi.IntentViewModel
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.port.model.toMediaControlData
 import com.kintmin.presentation.ui.playlist_detail.navigation.PlaylistDetailScreenRoute
@@ -37,7 +38,7 @@ class PlaylistDetailHeaderViewModel constructor(
     private val updateIsPlaybackShufflingUseCase: UpdateIsPlaybackShufflingUseCase,
     private val fetchAudioMediaListFlowUseCase: FetchAudioMediaListFlowUseCase,
     private val appLog: AppLog,
-) : IntentViewModel<PlaylistDetailHeaderIntent>() {
+) : ViewModel() {
 
     private val route = savedStateHandle.toRoute<PlaylistDetailScreenRoute>()
     private val playlistId = route.playlistId
@@ -76,7 +77,15 @@ class PlaylistDetailHeaderViewModel constructor(
             )
         )
 
-    override fun handleIntent(intent: PlaylistDetailHeaderIntent) {
+    private val intents = Channel<PlaylistDetailHeaderIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: PlaylistDetailHeaderIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: PlaylistDetailHeaderIntent) {
         viewModelScope.launch {
             when (intent) {
                 PlaylistDetailHeaderIntent.OnClickAdd -> triggerEvent(PlaylistDetailHeaderEvent.NavigateToAddAudioMediaScreen)

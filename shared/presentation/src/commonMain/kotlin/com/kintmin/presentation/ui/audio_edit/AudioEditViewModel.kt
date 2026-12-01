@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.audio_edit
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.audio_edit.model.AudioEditTimeline
@@ -14,7 +15,7 @@ import com.kintmin.domain.audio_edit.usecase.ReserveAudioEditSaveUseCase
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.lyrics.LyricsFile
-import com.kintmin.presentation.mvi.IntentViewModel
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.AudioPreviewPlayer
 import com.kintmin.presentation.port.StartAudioEditSave
 import com.kintmin.presentation.ui.audio_edit.navigation.AudioEditScreenRoute
@@ -44,7 +45,7 @@ class AudioEditViewModel constructor(
     private val releaseAudioEditSaveUseCase: ReleaseAudioEditSaveUseCase,
     private val executeAudioEditSave: StartAudioEditSave,
     private val audioPreviewPlayer: AudioPreviewPlayer,
-) : IntentViewModel<AudioEditIntent>() {
+) : ViewModel() {
 
     private companion object {
 
@@ -183,7 +184,15 @@ class AudioEditViewModel constructor(
         }
     }
 
-    override fun handleIntent(intent: AudioEditIntent) {
+    private val intents = Channel<AudioEditIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: AudioEditIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: AudioEditIntent) {
         when (intent) {
             is AudioEditIntent.OnBaselineChanged -> updateBaseline(intent.ms)
             is AudioEditIntent.OnTimelineEndChanged -> updateTimeline { it.withEnd(intent.ms) }

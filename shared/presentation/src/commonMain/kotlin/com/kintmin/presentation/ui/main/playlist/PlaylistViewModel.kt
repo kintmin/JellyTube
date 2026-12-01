@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.main.playlist
 
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.app_setting.usecase.UpdatePlaylistIdOnDownloadUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
@@ -8,7 +9,7 @@ import com.kintmin.domain.playlist.usecase.DeletePlaylistUseCase
 import com.kintmin.domain.playlist.usecase.FetchAllPlaylistFlowUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
 import com.kintmin.domain.playlist.usecase.UpdatePlaylistSequenceUseCase
-import com.kintmin.presentation.mvi.IntentViewModel
+import com.kintmin.presentation.mvi.collectIntents
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,7 +26,7 @@ class PlaylistViewModel constructor(
     private val addNewPlaylistUseCase: AddNewPlaylistUseCase,
     private val deletePlaylistUseCase: DeletePlaylistUseCase,
     private val updatePlaylistSequenceUseCase: UpdatePlaylistSequenceUseCase,
-) : IntentViewModel<PlaylistIntent>() {
+) : ViewModel() {
 
     private val eventChannel = Channel<PlaylistEvent>(Channel.BUFFERED)
     val eventFlow = eventChannel.receiveAsFlow()
@@ -48,7 +49,15 @@ class PlaylistViewModel constructor(
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PlaylistUiState())
 
-    override fun handleIntent(intent: PlaylistIntent) {
+    private val intents = Channel<PlaylistIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: PlaylistIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: PlaylistIntent) {
         when (intent) {
             is PlaylistIntent.OnClickPlaylistItem -> navigateToPlaylistDetailScreen(intent.playlistInfo)
             is PlaylistIntent.MakeNewPlaylist -> makeNewPlaylist(intent.title)

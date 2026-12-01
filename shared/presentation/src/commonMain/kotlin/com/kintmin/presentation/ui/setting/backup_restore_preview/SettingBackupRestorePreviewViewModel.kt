@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.setting.backup_restore_preview
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.audio_media.model.DownloadFailureCause
@@ -15,7 +16,7 @@ import com.kintmin.domain.data_migration.model.MigrationProgress
 import com.kintmin.domain.data_migration.model.MigrationStage
 import com.kintmin.domain.data_migration.model.MigrationSummary
 import com.kintmin.domain.device.usecase.FetchConnectionStatusUseCase
-import com.kintmin.presentation.mvi.IntentViewModel
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.BulkDownloadKeepAlive
 import com.kintmin.presentation.port.RunningTaskMonitor
 import com.kintmin.presentation.port.model.BulkDownloadTask
@@ -46,7 +47,7 @@ class SettingBackupRestorePreviewViewModel(
     private val fetchConnectionStatusUseCase: FetchConnectionStatusUseCase,
     private val runningTaskMonitor: RunningTaskMonitor,
     private val bulkDownloadKeepAlive: BulkDownloadKeepAlive,
-) : IntentViewModel<SettingBackupRestorePreviewIntent>() {
+) : ViewModel() {
 
     private val fileName = savedStateHandle.toRoute<SettingBackupRestorePreviewScreenRoute>().fileName
 
@@ -64,7 +65,15 @@ class SettingBackupRestorePreviewViewModel(
         viewModelScope.launch { load() }
     }
 
-    override fun handleIntent(intent: SettingBackupRestorePreviewIntent) {
+    private val intents = Channel<SettingBackupRestorePreviewIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: SettingBackupRestorePreviewIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: SettingBackupRestorePreviewIntent) {
         when (intent) {
             SettingBackupRestorePreviewIntent.OnClickStartRestore -> startRestore()
             SettingBackupRestorePreviewIntent.OnConfirmCellularRestore -> run()

@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.playlist_detail.list
 
+import androidx.lifecycle.ViewModel
 import com.kintmin.log.AppLog
 import com.kintmin.log.model.ErrorLog
 import androidx.lifecycle.SavedStateHandle
@@ -9,7 +10,7 @@ import com.kintmin.domain.audio_media.usecase.DeleteAudioMediaListUseCase
 import com.kintmin.domain.audio_track.usecase.DeleteAudioTrackListUseCase
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaListFlowUseCase
 import com.kintmin.domain.audio_track.usecase.UpdateTrackSequenceUseCase
-import com.kintmin.presentation.mvi.IntentViewModel
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.port.model.MediaControlData
 import com.kintmin.presentation.extension.matchKorean
@@ -36,7 +37,7 @@ class PlaylistDetailListViewModel constructor(
     private val updateTrackSequenceUseCase: UpdateTrackSequenceUseCase,
     private val mediaControllerManager: PlaybackController,
     private val appLog: AppLog,
-) : IntentViewModel<PlaylistDetailListIntent>() {
+) : ViewModel() {
 
     private val playlistId = savedStateHandle.toRoute<PlaylistDetailScreenRoute>().playlistId
 
@@ -63,7 +64,15 @@ class PlaylistDetailListViewModel constructor(
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PlaylistDetailListUiState())
 
-    override fun handleIntent(intent: PlaylistDetailListIntent) {
+    private val intents = Channel<PlaylistDetailListIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: PlaylistDetailListIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: PlaylistDetailListIntent) {
         viewModelScope.launch {
             when (intent) {
                 is PlaylistDetailListIntent.OnChangeSearchText -> changeSearchText(intent.searchText)

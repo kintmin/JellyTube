@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.audio_media_information_edit
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.audio_media.usecase.ResetAudioMediaImageUseCase
@@ -11,7 +12,7 @@ import com.kintmin.domain.audio_track.usecase.DeleteAudioTrackListUseCase
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.playlist.usecase.FetchAllPlaylistFlowUseCase
 import com.kintmin.domain.secret_mode.addableTargetsFor
-import com.kintmin.presentation.mvi.IntentViewModel
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.ui.audio_media_detail.navigation.AudioMediaDetailScreenRoute
 import com.kintmin.presentation.util.Debounce
 import kotlinx.coroutines.channels.Channel
@@ -33,7 +34,7 @@ class AudioMediaInformationEditViewModel constructor(
     private val addAudioMediaListToPlaylistUseCase: AddAudioMediaListToPlaylistUseCase,
     private val updateAudioMediaImageUseCase: UpdateAudioMediaImageUseCase,
     private val resetAudioMediaImageUseCase: ResetAudioMediaImageUseCase,
-) : IntentViewModel<AudioMediaInformationEditIntent>() {
+) : ViewModel() {
 
     private val audioMediaId = savedStateHandle.toRoute<AudioMediaDetailScreenRoute>().audioMediaId
 
@@ -81,7 +82,15 @@ class AudioMediaInformationEditViewModel constructor(
             )
         )
 
-    override fun handleIntent(intent: AudioMediaInformationEditIntent) {
+    private val intents = Channel<AudioMediaInformationEditIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: AudioMediaInformationEditIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: AudioMediaInformationEditIntent) {
         when (intent) {
             is AudioMediaInformationEditIntent.OnAudioMediaArtistChanged -> updateAudioArtist(artist = intent.text)
             is AudioMediaInformationEditIntent.OnAudioMediaDescriptionChanged -> updateAudioDescription(description = intent.text)

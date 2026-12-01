@@ -1,10 +1,11 @@
 package com.kintmin.presentation.ui.setting.app_log
 
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.app_log.usecase.FetchAppLogDateListUseCase
 import com.kintmin.domain.app_log.usecase.FetchAppLogFileFullPathsUseCase
 import com.kintmin.domain.app_log.usecase.FetchAppLogLineListUseCase
-import com.kintmin.presentation.mvi.IntentViewModel
+import com.kintmin.presentation.mvi.collectIntents
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,7 +17,7 @@ class AppLogViewModel constructor(
     private val fetchAppLogDateListUseCase: FetchAppLogDateListUseCase,
     private val fetchAppLogLineListUseCase: FetchAppLogLineListUseCase,
     private val fetchAppLogFileFullPathsUseCase: FetchAppLogFileFullPathsUseCase,
-) : IntentViewModel<AppLogIntent>() {
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AppLogUiState())
     val uiState = _uiState.asStateFlow()
@@ -27,7 +28,15 @@ class AppLogViewModel constructor(
     private var fullLogLineList: List<AppLogLineUiState> = emptyList()
     private val pageSize = 200
 
-    override fun handleIntent(intent: AppLogIntent) {
+    private val intents = Channel<AppLogIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: AppLogIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: AppLogIntent) {
         when (intent) {
             AppLogIntent.OnInit -> initialize()
             is AppLogIntent.OnClickLogDate -> selectLogDate(intent.date)
