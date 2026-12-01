@@ -80,7 +80,8 @@ internal class AudioEditorImpl : AudioEditor {
             val channelCount = file.processingFormat.channelCount.toInt()
             val buffer = pcmBuffer(file.processingFormat)
             val buckets = WaveformBuckets(totalFrameCount, bucketCount)
-            val peaks = IntArray(bucketCount)
+            // 앞에서부터 차례로 채우므로 아직 닿지 않은 칸이 읽지 않은 칸이다.
+            val peaks = IntArray(bucketCount) { AudioWaveform.NOT_READ }
             var framePosition = 0L
             var lastEmitMark = TimeSource.Monotonic.markNow()
 

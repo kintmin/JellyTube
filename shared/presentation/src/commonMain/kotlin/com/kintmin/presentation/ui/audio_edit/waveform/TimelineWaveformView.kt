@@ -172,7 +172,9 @@ fun TimelineWaveformViewPreview() {
             modifier = Modifier.height(160.dp),
             viewport = viewport,
             waveform = AudioWaveform(
-                peaks = List(3_000) { index -> 3000 + (index * 37 % 29_000) },
+                peaks = List(3_000) { index ->
+                    if (index < 2_400) 3000 + (index * 37 % 29_000) else AudioWaveform.NOT_READ
+                },
                 loadedBucketCount = 2_400,
             ),
             timeline = AudioEditTimeline(

@@ -150,7 +150,7 @@ class AudioEditViewModel constructor(
         }
     }
 
-    /** 긴 음원은 다 읽는 데 오래 걸려, 앞에서부터 읽힌 만큼씩 파형을 채운다. */
+    /** 긴 음원은 다 읽는 데 오래 걸려, 읽히는 대로 조금씩 파형을 채운다. */
     private fun extractWaveform(audioFileFullPath: String, bucketCount: Int) {
         extractAudioWaveformUseCase(
             audioFileFullPath = audioFileFullPath,
