@@ -1,5 +1,7 @@
 package com.kintmin.presentation.ui.lyrics_edit
 
+import com.kintmin.presentation.mvi.ThrottledIntent
+
 
 sealed interface LyricsEditIntent {
     data class OnChangeTime(val rowId: Int, val timeMs: Long) : LyricsEditIntent
@@ -10,5 +12,5 @@ sealed interface LyricsEditIntent {
     data class OnDeleteRow(val rowId: Int) : LyricsEditIntent
     data object OnUndoDeleteRow : LyricsEditIntent
     data object OnSplitByNewline : LyricsEditIntent
-    data object OnClickSave : LyricsEditIntent
+    data object OnClickSave : LyricsEditIntent, ThrottledIntent
 }

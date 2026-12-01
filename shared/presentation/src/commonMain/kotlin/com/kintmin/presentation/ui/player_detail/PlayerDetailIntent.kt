@@ -1,5 +1,7 @@
 package com.kintmin.presentation.ui.player_detail
 
+import com.kintmin.presentation.mvi.ThrottledIntent
+
 
 sealed interface PlayerDetailIntent {
     data object OnRefreshMediaData : PlayerDetailIntent
@@ -12,11 +14,11 @@ sealed interface PlayerDetailIntent {
     data object OnClickFavoriteButton : PlayerDetailIntent
     data object OnClickLyrics : PlayerDetailIntent
     data class OnClickLyricLine(val index: Int) : PlayerDetailIntent
-    data object OnClickLyricsViewerButton : PlayerDetailIntent
-    data object OnClickLyricsSearchButton : PlayerDetailIntent
-    data object OnClickAddButton : PlayerDetailIntent
-    data object OnClickMoreButton : PlayerDetailIntent
-    data object OnClickPlayingPlaylistButton : PlayerDetailIntent
+    data object OnClickLyricsViewerButton : PlayerDetailIntent, ThrottledIntent
+    data object OnClickLyricsSearchButton : PlayerDetailIntent, ThrottledIntent
+    data object OnClickAddButton : PlayerDetailIntent, ThrottledIntent
+    data object OnClickMoreButton : PlayerDetailIntent, ThrottledIntent
+    data object OnClickPlayingPlaylistButton : PlayerDetailIntent, ThrottledIntent
     data object OnClickPlaybackSpeedButton : PlayerDetailIntent
     data object OnDismissPlaybackSpeedMenu : PlayerDetailIntent
     data class OnSelectPlaybackSpeed(val speed: Float) : PlayerDetailIntent

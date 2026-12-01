@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.audio_edit
 
 import com.kintmin.domain.audio_edit.model.AudioEditTimeline
+import com.kintmin.presentation.mvi.ThrottledIntent
 
 sealed interface AudioEditIntent {
 
@@ -35,8 +36,8 @@ sealed interface AudioEditIntent {
     data object OnClickTogglePreview : AudioEditIntent
 
     /** 편집본을 만들어 이 음원에 적용한다. */
-    data object OnConfirmOverwrite : AudioEditIntent
+    data object OnConfirmOverwrite : AudioEditIntent, ThrottledIntent
 
     /** 편집본을 원본과 별개인 새 음원으로 저장한다. */
-    data class OnConfirmSaveAsNew(val name: String) : AudioEditIntent
+    data class OnConfirmSaveAsNew(val name: String) : AudioEditIntent, ThrottledIntent
 }

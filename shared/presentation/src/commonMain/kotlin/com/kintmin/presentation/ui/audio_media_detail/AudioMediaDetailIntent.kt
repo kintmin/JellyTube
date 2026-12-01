@@ -1,7 +1,9 @@
 package com.kintmin.presentation.ui.audio_media_detail
 
+import com.kintmin.presentation.mvi.ThrottledIntent
+
 sealed interface AudioMediaDetailIntent {
-    data object OnClickDeleteAudioMedia: AudioMediaDetailIntent
-    data object OnClickUnlinkKaraokeNumber: AudioMediaDetailIntent
-    data object OnClickRevertAudioEdit: AudioMediaDetailIntent
+    data object OnClickDeleteAudioMedia : AudioMediaDetailIntent, ThrottledIntent
+    data object OnClickUnlinkKaraokeNumber : AudioMediaDetailIntent, ThrottledIntent
+    data object OnClickRevertAudioEdit : AudioMediaDetailIntent, ThrottledIntent
 }
