@@ -9,7 +9,7 @@ data class AudioEditUiState(
     val audioMediaName: String,
     /** 편집은 항상 원본을 기준으로 한다. 편집본을 또 편집해 손실이 쌓이는 것을 막는다. */
     val originAudioFileFullPath: String,
-    /** 파형 진폭. 긴 음원은 앞에서부터 읽힌 만큼씩 채워진다. */
+    /** 파형 진폭. 긴 음원은 읽히는 대로 조금씩 채워진다. */
     val waveform: AudioWaveform,
     /** 남길 조각들과 결과물 끝 위치. */
     val timeline: AudioEditTimeline,

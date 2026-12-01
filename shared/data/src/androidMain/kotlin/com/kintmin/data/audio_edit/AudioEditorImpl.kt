@@ -142,19 +142,25 @@ internal class AudioEditorImpl constructor(
                         peaks = peaks,
                         onReached = { reached.set(index, it) },
                     )
+                    // 칸이 디코더 프레임보다 좁으면 프레임이 하나도 떨어지지 않는 칸이 생긴다.
+                    // 읽고도 비어 있는 자리라 무음으로 둔다 — 못 읽은 칸과 섞이지 않게.
+                    for (bucket in bounds[index] until bounds[index + 1]) {
+                        if (peaks[bucket] == AudioWaveform.NOT_READ) peaks[bucket] = 0
+                    }
+                    // 못 뜬 조각까지 채운 것으로 세면, 전부 못 떴을 때도 다 뜬 것처럼 흘러나간다.
+                    reached.set(index, bounds[index + 1])
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
                     // 디코더를 여럿 세우므로 자리가 모자라 한 조각만 못 뜰 수 있다.
-                    // 그 조각은 비워 두고 나머지 파형은 살린다.
+                    // 그 조각은 읽지 않은 칸으로 남기고 나머지 파형은 살린다.
                     failedChunkCount.incrementAndGet()
                 }
-                reached.set(index, bounds[index + 1])
             }
         }.joinAll()
 
         reporter.cancelAndJoin()
-        // 전부 실패했다면 음원 자체를 읽지 못한 것이다. 빈 파형을 다 뜬 것처럼 보여주지 않는다.
+        // 전부 못 떴다면 음원 자체를 읽지 못한 것이다. 빈 파형을 다 뜬 것처럼 보여주지 않는다.
         if (failedChunkCount.get() == chunkCount) throw Exception("파형을 읽지 못했습니다.")
         send(AudioWaveform(peaks = peaks.toList(), loadedBucketCount = bucketCount))
     }.conflate().flowOn(Dispatchers.IO)
