@@ -2,6 +2,7 @@ package com.kintmin.buildSrc
 
 import java.io.File
 import java.nio.file.Files
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -13,6 +14,12 @@ import kotlin.test.assertTrue
 class FrameTimingVerificationTest {
 
     private val dir: File = Files.createTempDirectory("frame-timing").toFile()
+
+    @AfterTest
+    fun cleanUp() {
+        dir.deleteRecursively()
+    }
+
     private val report = File(dir, "verdict.txt")
 
     private fun resultFile(json: String): List<File> =

@@ -2,6 +2,7 @@ package com.kintmin.buildSrc
 
 import java.io.File
 import java.nio.file.Files
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -15,6 +16,12 @@ import kotlin.test.assertTrue
 class R8KeepRuleVerificationTest {
 
     private val dir: File = Files.createTempDirectory("r8-keep").toFile()
+
+    @AfterTest
+    fun cleanUp() {
+        dir.deleteRecursively()
+    }
+
     private val report = File(dir, "report.txt")
     private val appNamespace = "com.kintmin.jellytube"
 
