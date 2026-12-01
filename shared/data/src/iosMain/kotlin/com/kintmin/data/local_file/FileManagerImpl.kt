@@ -32,25 +32,26 @@ import platform.AVFoundation.duration
 import platform.AVFoundation.stringValue
 import platform.CoreCrypto.CC_SHA256
 import platform.CoreCrypto.CC_SHA256_DIGEST_LENGTH
+import platform.CoreFoundation.CFDataRef
+import platform.CoreFoundation.CFDictionaryRef
+import platform.CoreFoundation.CFRelease
+import platform.CoreFoundation.CFRetain
+import platform.CoreFoundation.CFTypeRef
+import platform.CoreGraphics.CGImageRelease
+import platform.Foundation.CFBridgingRelease
+import platform.Foundation.CFBridgingRetain
 import platform.Foundation.NSData
 import platform.Foundation.NSDataReadingMappedIfSafe
+import platform.Foundation.NSDictionary
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSNumber
 import platform.Foundation.NSURL
 import platform.Foundation.NSUUID
 import platform.Foundation.NSUserDomainMask
 import platform.Foundation.create
 import platform.Foundation.dataWithContentsOfFile
 import platform.Foundation.writeToFile
-import platform.CoreFoundation.CFDataRef
-import platform.CoreFoundation.CFDictionaryRef
-import platform.CoreFoundation.CFRelease
-import platform.CoreFoundation.CFRetain
-import platform.CoreGraphics.CGImageRelease
-import platform.Foundation.CFBridgingRelease
-import platform.Foundation.CFBridgingRetain
-import platform.Foundation.NSDictionary
-import platform.Foundation.NSNumber
 import platform.ImageIO.CGImageSourceCopyPropertiesAtIndex
 import platform.ImageIO.CGImageSourceCreateThumbnailAtIndex
 import platform.ImageIO.CGImageSourceCreateWithData
@@ -275,8 +276,11 @@ private fun NSData.sha256Hex(): String = memScoped {
 /** `UIImage(data:)` 는 원본을 다 펴 OOM 이 나므로 ImageIO 로 줄여 바로 디코딩한다. */
 @OptIn(ExperimentalForeignApi::class)
 private fun decodeDownsampled(imageData: ByteArray): UIImage? {
-    val source = CGImageSourceCreateWithData(CFBridgingRetain(imageData.toNSData()) as CFDataRef?, null) ?: return null
+    val cfData = CFBridgingRetain(imageData.toNSData())
+    val source = CGImageSourceCreateWithData(cfData as CFDataRef?, null)
+    var cfOptions: CFTypeRef? = null
     try {
+        if (source == null) return null
         val properties = CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(source, 0u, null)) as? NSDictionary
             ?: return null
         val width = (properties.objectForKey(CFBridgingRelease(CFRetain(kCGImagePropertyPixelWidth))) as? NSNumber)
@@ -290,11 +294,13 @@ private fun decodeDownsampled(imageData: ByteArray): UIImage? {
             CFBridgingRelease(CFRetain(kCGImageSourceThumbnailMaxPixelSize)) to
                 NSNumber(int = ImageDownsample.targetLongSide(width, height)),
         )
-        val cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0u, CFBridgingRetain(options) as CFDictionaryRef?)
-            ?: return null
+        cfOptions = CFBridgingRetain(options)
+        val cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0u, cfOptions as CFDictionaryRef?) ?: return null
         return UIImage.imageWithCGImage(cgImage).also { CGImageRelease(cgImage) }
     } finally {
-        CFRelease(source)
+        cfOptions?.let { CFRelease(it) }
+        source?.let { CFRelease(it) }
+        cfData?.let { CFRelease(it) }
     }
 }
 

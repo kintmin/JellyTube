@@ -2,7 +2,7 @@ package com.kintmin.data.local_file
 
 internal object ImageDownsample {
 
-    /** 긴 변이 이 값 이상이면 절반으로 줄인다. 2의 거듭제곱으로만 줄이므로 결과는 2048 안팎이 상한이다. */
+    /** 긴 변이 이 값 이상이면 절반으로 줄인다. 2의 거듭제곱으로만 줄이므로 결과의 긴 변은 1024~2048 사이다. */
     private const val SIDE_LIMIT_PX = 2048
 
     fun sampleSize(width: Int, height: Int): Int {

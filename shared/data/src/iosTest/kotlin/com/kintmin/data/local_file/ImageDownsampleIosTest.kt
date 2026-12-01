@@ -5,6 +5,7 @@ import kotlinx.cinterop.useContents
 import kotlinx.coroutines.test.runTest
 import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGSizeMake
+import platform.Foundation.NSFileManager
 import platform.UIKit.UIColor
 import platform.UIKit.UIGraphicsImageRenderer
 import platform.UIKit.UIGraphicsImageRendererFormat
@@ -24,7 +25,7 @@ class ImageDownsampleIosTest {
     }
 
     @Test
-    fun `2047px 이하 이미지는 크기를 유지한다`() = runTest {
+    fun `상한 안의 이미지는 크기를 유지한다`() = runTest {
         assertEquals(2000, savedLongSide(width = 500, height = 2000))
     }
 
@@ -32,9 +33,11 @@ class ImageDownsampleIosTest {
         val name = "downsample_test_${width}x$height"
         val ext = fileManager.saveImageWithCompression(png(width, height), name).getOrThrow()
         val path = fileManager.getImageFileFullPath("$name.$ext").getOrThrow()
-        val size = UIImage.imageWithContentsOfFile(path)!!.size.useContents { maxOf(this.width, this.height).toInt() }
-        platform.Foundation.NSFileManager.defaultManager.removeItemAtPath(path, error = null)
-        return size
+        try {
+            return UIImage.imageWithContentsOfFile(path)!!.size.useContents { maxOf(this.width, this.height).toInt() }
+        } finally {
+            NSFileManager.defaultManager.removeItemAtPath(path, error = null)
+        }
     }
 
     private fun png(width: Int, height: Int): ByteArray {
