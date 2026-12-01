@@ -42,6 +42,23 @@ import platform.Foundation.NSUserDomainMask
 import platform.Foundation.create
 import platform.Foundation.dataWithContentsOfFile
 import platform.Foundation.writeToFile
+import platform.CoreFoundation.CFDataRef
+import platform.CoreFoundation.CFDictionaryRef
+import platform.CoreFoundation.CFRelease
+import platform.CoreFoundation.CFRetain
+import platform.CoreGraphics.CGImageRelease
+import platform.Foundation.CFBridgingRelease
+import platform.Foundation.CFBridgingRetain
+import platform.Foundation.NSDictionary
+import platform.Foundation.NSNumber
+import platform.ImageIO.CGImageSourceCopyPropertiesAtIndex
+import platform.ImageIO.CGImageSourceCreateThumbnailAtIndex
+import platform.ImageIO.CGImageSourceCreateWithData
+import platform.ImageIO.kCGImagePropertyPixelHeight
+import platform.ImageIO.kCGImagePropertyPixelWidth
+import platform.ImageIO.kCGImageSourceCreateThumbnailFromImageAlways
+import platform.ImageIO.kCGImageSourceCreateThumbnailWithTransform
+import platform.ImageIO.kCGImageSourceThumbnailMaxPixelSize
 import platform.UIKit.UIImage
 import platform.UIKit.UIImageJPEGRepresentation
 
@@ -74,7 +91,7 @@ internal class FileManagerImpl : FileManager {
 
     override suspend fun saveImageWithCompression(imageData: ByteArray, fileName: String): Result<String> = suspendRunCatching {
         withContext(Dispatchers.IO) {
-            val image = UIImage(data = imageData.toNSData()) ?: error("이미지를 해석할 수 없습니다.")
+            val image = decodeDownsampled(imageData) ?: error("이미지를 해석할 수 없습니다.")
             val compressed = UIImageJPEGRepresentation(image, IMAGE_COMPRESSION_QUALITY)
                 ?: error("이미지를 압축할 수 없습니다.")
 
@@ -252,6 +269,32 @@ private fun NSData.sha256Hex(): String = memScoped {
     CC_SHA256(bytes, length.convert(), digest)
     (0 until CC_SHA256_DIGEST_LENGTH).joinToString("") { index ->
         digest[index].toInt().toString(16).padStart(2, '0')
+    }
+}
+
+/** 원본을 다 펴지 않고 [ImageDownsample] 이 정한 크기로 바로 디코딩한다. EXIF 회전은 픽셀에 반영된다. */
+@OptIn(ExperimentalForeignApi::class)
+private fun decodeDownsampled(imageData: ByteArray): UIImage? {
+    val source = CGImageSourceCreateWithData(CFBridgingRetain(imageData.toNSData()) as CFDataRef?, null) ?: return null
+    try {
+        val properties = CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(source, 0u, null)) as? NSDictionary
+            ?: return null
+        val width = (properties.objectForKey(CFBridgingRelease(CFRetain(kCGImagePropertyPixelWidth))) as? NSNumber)
+            ?.intValue ?: return null
+        val height = (properties.objectForKey(CFBridgingRelease(CFRetain(kCGImagePropertyPixelHeight))) as? NSNumber)
+            ?.intValue ?: return null
+
+        val options = mapOf<Any?, Any?>(
+            CFBridgingRelease(CFRetain(kCGImageSourceCreateThumbnailFromImageAlways)) to true,
+            CFBridgingRelease(CFRetain(kCGImageSourceCreateThumbnailWithTransform)) to true,
+            CFBridgingRelease(CFRetain(kCGImageSourceThumbnailMaxPixelSize)) to
+                NSNumber(int = ImageDownsample.targetLongSide(width, height)),
+        )
+        val cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0u, CFBridgingRetain(options) as CFDictionaryRef?)
+            ?: return null
+        return UIImage.imageWithCGImage(cgImage).also { CGImageRelease(cgImage) }
+    } finally {
+        CFRelease(source)
     }
 }
 
