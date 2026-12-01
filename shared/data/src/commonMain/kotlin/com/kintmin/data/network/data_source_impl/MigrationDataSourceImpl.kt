@@ -65,7 +65,6 @@ internal class MigrationDataSourceImpl(
             setBody(MigrationFinishRequest(newAudioMediaCount, failedCount))
             expectSuccess = true
         }
-        Unit
     }
 
     override suspend fun decline(host: String, port: Int, token: String): Result<Unit> = suspendRunCatching {
@@ -74,7 +73,6 @@ internal class MigrationDataSourceImpl(
             bearerAuth(token)
             expectSuccess = true
         }
-        Unit
     }
 
     override suspend fun downloadFile(
