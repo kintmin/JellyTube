@@ -133,3 +133,6 @@ val accentContrastSurface = overlayScrimStrong.compositeOver(white)
  * 색 변화로 읽히지 않는다. 테마 강조색을 두면 첫 재생에서 파랑이 곡 색으로 튀는 것이 보인다.
  */
 val artworkAccentFallback = gray60
+
+/** `BlendMode.DstIn` 으로 그림을 깎는 마스크의 불투명한 끝. 색은 버려지고 알파만 쓰인다. */
+val fadeMaskOpaque = black

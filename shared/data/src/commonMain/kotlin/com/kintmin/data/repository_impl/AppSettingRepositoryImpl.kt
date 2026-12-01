@@ -2,6 +2,7 @@ package com.kintmin.data.repository_impl
 
 import com.kintmin.data.local_datastore.DatastoreUtil
 import com.kintmin.data.local_datastore.PreferencesKey
+import com.kintmin.domain.app_setting.model.PlaylistViewMode
 import com.kintmin.domain.app_setting.repository.AppSettingRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -36,6 +37,17 @@ class AppSettingRepositoryImpl constructor(
 
     override suspend fun updateIsStepEnabled(value: Boolean): Result<Unit> {
         return datastoreUtil.updateData(PreferencesKey.IsStepEnabled, value)
+    }
+
+    override fun getPlaylistViewModeFlow(): Flow<PlaylistViewMode> {
+        return datastoreUtil.getData(PreferencesKey.PlaylistViewMode).map { name ->
+            // 저장된 이름이 없거나 더 이상 없는 값이면 기본으로 떨어진다.
+            PlaylistViewMode.entries.firstOrNull { it.name == name } ?: PlaylistViewMode.DEFAULT
+        }
+    }
+
+    override suspend fun updatePlaylistViewMode(value: PlaylistViewMode): Result<Unit> {
+        return datastoreUtil.updateData(PreferencesKey.PlaylistViewMode, value.name)
     }
 
     override fun getHasShownNotificationNoticeFlow(): Flow<Boolean> {

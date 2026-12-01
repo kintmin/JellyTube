@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.artworkAccentFallback
 
-// 카드의 안쪽 여백과 같다. 넘으면 카드의 clip 에 잘려 끝이 각지게 끊긴다.
+// 격자 카드의 안쪽 여백과 같다. 카드는 내용을 자르지 않아 작은 격자의 좁은 여백에서도 잘리지 않는다.
 private val HALO_SPREAD = 12.dp
 
 // 고리 하나가 0.5dp 다. 굵으면 계단이 보인다.
