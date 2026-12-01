@@ -30,7 +30,7 @@ sealed interface AudioEditIntent {
     data object OnClickMerge : AudioEditIntent
 
     /** 선택한 조각을 지워 빈칸으로 만든다. */
-    data object OnClickDeleteClip : AudioEditIntent
+    data object OnClickDeleteClip : AudioEditIntent, ThrottledIntent
 
     /** 기준선부터 편집 결과를 들어본다. 재생 중이면 멈춘다. */
     data object OnClickTogglePreview : AudioEditIntent

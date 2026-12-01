@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.setting.data_migration_receive
 
+import com.kintmin.presentation.mvi.ThrottledIntent
 import com.kintmin.presentation.port.model.MigrationSource
 
 sealed interface SettingDataMigrationReceiveIntent {
@@ -21,5 +22,5 @@ sealed interface SettingDataMigrationReceiveIntent {
     data object OnDeclineReceive : SettingDataMigrationReceiveIntent
 
     /** 나가기 확인 다이얼로그에서 나가기를 골랐다. */
-    data object OnConfirmExit : SettingDataMigrationReceiveIntent
+    data object OnConfirmExit : SettingDataMigrationReceiveIntent, ThrottledIntent
 }

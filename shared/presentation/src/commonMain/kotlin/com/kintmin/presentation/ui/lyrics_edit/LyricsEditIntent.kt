@@ -8,7 +8,7 @@ sealed interface LyricsEditIntent {
     data class OnChangeText(val rowId: Int, val text: String) : LyricsEditIntent
     data class OnChangeTranslation(val rowId: Int, val text: String) : LyricsEditIntent
     data class OnChangeTransliteration(val rowId: Int, val text: String) : LyricsEditIntent
-    data class OnAddRowBelow(val rowId: Int) : LyricsEditIntent
+    data class OnAddRowBelow(val rowId: Int) : LyricsEditIntent, ThrottledIntent
     data class OnDeleteRow(val rowId: Int) : LyricsEditIntent
     data object OnUndoDeleteRow : LyricsEditIntent
     data object OnSplitByNewline : LyricsEditIntent

@@ -15,5 +15,5 @@ sealed interface SettingBackupRestorePreviewIntent {
     data object OnClickCloseResult : SettingBackupRestorePreviewIntent, ThrottledIntent
 
     /** 나가기 확인 다이얼로그에서 나가기를 골랐다. */
-    data object OnConfirmExit : SettingBackupRestorePreviewIntent
+    data object OnConfirmExit : SettingBackupRestorePreviewIntent, ThrottledIntent
 }

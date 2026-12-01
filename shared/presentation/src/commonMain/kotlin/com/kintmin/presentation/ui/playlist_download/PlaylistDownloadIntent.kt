@@ -18,5 +18,5 @@ sealed interface PlaylistDownloadIntent {
     data object OnClickOpenPlaylist : PlaylistDownloadIntent, ThrottledIntent
 
     /** 나가기 확인 다이얼로그에서 나가기를 골랐다. */
-    data object OnConfirmExit : PlaylistDownloadIntent
+    data object OnConfirmExit : PlaylistDownloadIntent, ThrottledIntent
 }
