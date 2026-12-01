@@ -10,13 +10,13 @@ import com.kintmin.domain.audio_media.usecase.DeleteAudioMediaListUseCase
 import com.kintmin.domain.audio_track.usecase.DeleteAudioTrackListUseCase
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaListFlowUseCase
 import com.kintmin.domain.audio_track.usecase.UpdateTrackSequenceUseCase
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.port.model.MediaControlData
 import com.kintmin.presentation.extension.matchKorean
 import com.kintmin.presentation.extension.toKoreanParts
 import com.kintmin.presentation.ui.playlist_detail.navigation.PlaylistDetailScreenRoute
 import com.kintmin.presentation.util.Debounce
-import com.kintmin.presentation.util.Throttle
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,8 +44,6 @@ class PlaylistDetailListViewModel constructor(
     private val eventChannel = Channel<PlaylistDetailListEvent>(Channel.BUFFERED)
     val eventFlow: Flow<PlaylistDetailListEvent> = eventChannel.receiveAsFlow()
 
-    private val clickThrottle = Throttle(300L)
-
     private val changeSearchTextDebounce = Debounce(200L)
     private val _searchText = MutableStateFlow("")
 
@@ -66,39 +64,40 @@ class PlaylistDetailListViewModel constructor(
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PlaylistDetailListUiState())
 
-    fun sendIntent(intent: PlaylistDetailListIntent) {
-        if (intent is PlaylistDetailListIntent.OnChangeSearchText) {
-            changeSearchText(intent.searchText)
-            return
-        }
-        // 끌어 놓을 때마다 오므로 클릭 throttle 에 걸리면 연속 재정렬이 먹힌다.
-        if (intent is PlaylistDetailListIntent.OnReorderAudioMedia) {
-            updateTrackSequence(intent.reorderData, intent.targetData)
-            return
-        }
-        viewModelScope.launch {
-            clickThrottle {
-                when (intent) {
-                    is PlaylistDetailListIntent.OnClickAudioItem -> playAudioMediaById(intent.data.id)
-                    is PlaylistDetailListIntent.OnClickShowDetailAudioMedia -> {
-                        triggerEvent(PlaylistDetailListEvent.NavigateToAudioDetailScreen(intent.data.id))
-                    }
-                    is PlaylistDetailListIntent.OnClickEditPlaylist -> {
-                        triggerEvent(PlaylistDetailListEvent.NavigateToPlaylistEditScreen(intent.data.id))
-                    }
-                    is PlaylistDetailListIntent.OnClickEditAudioMedia -> {
-                        triggerEvent(PlaylistDetailListEvent.NavigateToAudioEditScreen(intent.data.id))
-                    }
-                    is PlaylistDetailListIntent.OnClickRemoveFromPlaylist -> {
-                        removeFromPlaylist(intent.data.id)
-                    }
-                    is PlaylistDetailListIntent.OnClickDeleteAudioMedia -> {
-                        deleteAudioMediaListUseCase(listOf(intent.data.id), listOf(intent.data.source))
-                    }
-                    is PlaylistDetailListIntent.OnChangeSearchText,
-                    is PlaylistDetailListIntent.OnReorderAudioMedia -> Unit
-                }
+    private val intents = Channel<PlaylistDetailListIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: PlaylistDetailListIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: PlaylistDetailListIntent) {
+        when (intent) {
+            is PlaylistDetailListIntent.OnChangeSearchText -> changeSearchText(intent.searchText)
+            is PlaylistDetailListIntent.OnReorderAudioMedia -> {
+                updateTrackSequence(intent.reorderData, intent.targetData)
             }
+            is PlaylistDetailListIntent.OnClickAudioItem -> playAudioMediaById(intent.data.id)
+            is PlaylistDetailListIntent.OnClickShowDetailAudioMedia -> {
+                triggerEvent(PlaylistDetailListEvent.NavigateToAudioDetailScreen(intent.data.id))
+            }
+            is PlaylistDetailListIntent.OnClickEditPlaylist -> {
+                triggerEvent(PlaylistDetailListEvent.NavigateToPlaylistEditScreen(intent.data.id))
+            }
+            is PlaylistDetailListIntent.OnClickEditAudioMedia -> {
+                triggerEvent(PlaylistDetailListEvent.NavigateToAudioEditScreen(intent.data.id))
+            }
+            is PlaylistDetailListIntent.OnClickRemoveFromPlaylist -> {
+                removeFromPlaylist(intent.data.id)
+            }
+            is PlaylistDetailListIntent.OnClickDeleteAudioMedia -> deleteAudioMedia(intent.data)
+        }
+    }
+
+    private fun deleteAudioMedia(data: PlaylistDetailListItemUiState) {
+        viewModelScope.launch {
+            deleteAudioMediaListUseCase(listOf(data.id), listOf(data.source))
         }
     }
 

@@ -129,8 +129,10 @@ class MainFloatingActionViewModelTest {
         assertEquals(MainFloatingActionEvent.Download(mix, 7), viewModel.eventFlow.first())
     }
 
+    // 같은 주소를 다시 눌러 다른 쪽을 고르는 흐름은 한 테스트에 담지 않는다. 받기 버튼은
+    // 연타를 거르므로, 같은 intent 를 간격 없이 두 번 보내면 두 번째가 버려진다.
     @Test
-    fun `재생목록에서 연 영상은 무엇을 받을지 물은 뒤 고른 대로 보낸다`() = runTest {
+    fun `재생목록에서 연 영상에서 이 영상만 고르면 그 영상을 받는다`() = runTest {
         val viewModel = viewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         val url = "https://m.youtube.com/watch?v=a&list=PLx"
@@ -139,11 +141,20 @@ class MainFloatingActionViewModelTest {
         assertEquals(url, viewModel.uiState.value.downloadChoiceUrl)
 
         viewModel.sendIntent(MainFloatingActionIntent.OnChooseSingleDownload)
+
         assertNull(viewModel.uiState.value.downloadChoiceUrl)
         assertEquals(MainFloatingActionEvent.Download(url, 7), viewModel.eventFlow.first())
+    }
+
+    @Test
+    fun `재생목록에서 연 영상에서 재생목록을 고르면 재생목록 받기로 간다`() = runTest {
+        val viewModel = viewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        val url = "https://m.youtube.com/watch?v=a&list=PLx"
 
         viewModel.sendIntent(MainFloatingActionIntent.OnClickDownload(url, 7))
         viewModel.sendIntent(MainFloatingActionIntent.OnChoosePlaylistDownload)
+
         assertEquals(MainFloatingActionEvent.NavigateToPlaylistDownload(url), viewModel.eventFlow.first())
     }
 }

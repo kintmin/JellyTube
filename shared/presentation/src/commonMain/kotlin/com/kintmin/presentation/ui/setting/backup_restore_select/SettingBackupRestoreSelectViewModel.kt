@@ -3,6 +3,7 @@ package com.kintmin.presentation.ui.setting.backup_restore_select
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.backup.usecase.FetchFolderBackupsUseCase
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.ui.setting.backup_restore.toBackupReadMessage
 import com.kintmin.presentation.ui.setting.backup_restore.toItem
 import kotlinx.coroutines.Job
@@ -27,7 +28,15 @@ class SettingBackupRestoreSelectViewModel(
 
     private var findJob: Job? = null
 
-    fun sendIntent(intent: SettingBackupRestoreSelectIntent) {
+    private val intents = Channel<SettingBackupRestoreSelectIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: SettingBackupRestoreSelectIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: SettingBackupRestoreSelectIntent) {
         when (intent) {
             SettingBackupRestoreSelectIntent.OnResume -> findBackups()
             is SettingBackupRestoreSelectIntent.OnClickBackup -> viewModelScope.launch {

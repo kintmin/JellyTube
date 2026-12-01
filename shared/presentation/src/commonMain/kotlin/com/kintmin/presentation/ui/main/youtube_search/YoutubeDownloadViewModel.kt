@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.audio_media.model.OwnedAudioMediaPlace
 import com.kintmin.domain.audio_media.usecase.FindOwnedAudioMediaPlaceUseCase
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.StartYoutubeDownload
 import com.kintmin.presentation.ui.main.navigation.MainScreenRoute
 import com.kintmin.presentation.ui.main.navigation.mainScreenTypeMap
@@ -35,7 +36,15 @@ class YoutubeDownloadViewModel constructor(
 
     private val _clickedUrlSet = mutableSetOf<String>()
 
-    fun sendIntent(intent: YoutubeDownloadIntent) {
+    private val intents = Channel<YoutubeDownloadIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: YoutubeDownloadIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: YoutubeDownloadIntent) {
         when(intent) {
             is YoutubeDownloadIntent.OnClickDownload -> startDownload(intent.url, intent.playlistId)
             is YoutubeDownloadIntent.OnChangeUrl -> _uiState.update { it.copy(currentUrl = intent.url) }

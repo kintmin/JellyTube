@@ -17,6 +17,7 @@ import com.kintmin.domain.backup.usecase.RegisterBackupFolderUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
 import com.kintmin.domain.user.usecase.FetchUserIdUseCase
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.StartAnomalyDataCheck
 import com.kintmin.presentation.port.StepMeasurementController
 import com.kintmin.presentation.ui.common.DownloadPlaylistUiState
@@ -104,7 +105,15 @@ class SettingViewModel constructor(
         viewModelScope.launch { deviceId.value = fetchUserIdUseCase().getOrNull() }
     }
 
-    fun sendIntent(intent: SettingIntent) {
+    private val intents = Channel<SettingIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: SettingIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: SettingIntent) {
         when (intent) {
             SettingIntent.OnInit -> Unit
             SettingIntent.OnClickShouldInsertAtTopOnDownloadTile -> {

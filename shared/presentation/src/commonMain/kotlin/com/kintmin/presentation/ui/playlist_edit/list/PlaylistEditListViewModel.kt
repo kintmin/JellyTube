@@ -13,6 +13,7 @@ import com.kintmin.domain.playlist.usecase.UpdatePlaylistDescriptionUseCase
 import com.kintmin.domain.playlist.usecase.UpdatePlaylistTitleUseCase
 import com.kintmin.domain.playlist.usecase.UpdatePlaylistImageUseCase
 import com.kintmin.domain.playlist.usecase.ResetPlaylistImageUseCase
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.ui.playlist_edit.header.PlaylistEditHeaderUiState
 import com.kintmin.presentation.ui.playlist_edit.header.toPlaylistEditHeaderUiState
 import com.kintmin.presentation.ui.playlist_edit.navigation.PlaylistEditScreenRoute
@@ -89,7 +90,15 @@ class PlaylistEditListViewModel constructor(
             PlaylistEditListUiState(headerData = initialHeaderData),
         )
 
-    fun sendIntent(intent: PlaylistEditListIntent) {
+    private val intents = Channel<PlaylistEditListIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: PlaylistEditListIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: PlaylistEditListIntent) {
         when (intent) {
             is PlaylistEditListIntent.OnClickEditCheck -> checkItem(intent.data)
             is PlaylistEditListIntent.ReorderAudioItem -> updatePlaybackSequence(intent.reorderData, intent.targetData)

@@ -15,6 +15,7 @@ import com.kintmin.domain.audio_edit.usecase.ReserveAudioEditSaveUseCase
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.lyrics.LyricsFile
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.AudioPreviewPlayer
 import com.kintmin.presentation.port.StartAudioEditSave
 import com.kintmin.presentation.ui.audio_edit.navigation.AudioEditScreenRoute
@@ -183,7 +184,15 @@ class AudioEditViewModel constructor(
         }
     }
 
-    fun sendIntent(intent: AudioEditIntent) {
+    private val intents = Channel<AudioEditIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: AudioEditIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: AudioEditIntent) {
         when (intent) {
             is AudioEditIntent.OnBaselineChanged -> updateBaseline(intent.ms)
             is AudioEditIntent.OnTimelineEndChanged -> updateTimeline { it.withEnd(intent.ms) }

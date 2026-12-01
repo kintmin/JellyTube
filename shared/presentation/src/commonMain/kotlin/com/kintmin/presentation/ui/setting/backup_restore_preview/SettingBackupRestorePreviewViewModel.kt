@@ -16,6 +16,7 @@ import com.kintmin.domain.data_migration.model.MigrationProgress
 import com.kintmin.domain.data_migration.model.MigrationStage
 import com.kintmin.domain.data_migration.model.MigrationSummary
 import com.kintmin.domain.device.usecase.FetchConnectionStatusUseCase
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.BulkDownloadKeepAlive
 import com.kintmin.presentation.port.RunningTaskMonitor
 import com.kintmin.presentation.port.model.BulkDownloadTask
@@ -64,7 +65,15 @@ class SettingBackupRestorePreviewViewModel(
         viewModelScope.launch { load() }
     }
 
-    fun sendIntent(intent: SettingBackupRestorePreviewIntent) {
+    private val intents = Channel<SettingBackupRestorePreviewIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: SettingBackupRestorePreviewIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: SettingBackupRestorePreviewIntent) {
         when (intent) {
             SettingBackupRestorePreviewIntent.OnClickStartRestore -> startRestore()
             SettingBackupRestorePreviewIntent.OnConfirmCellularRestore -> run()

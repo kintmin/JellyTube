@@ -12,6 +12,7 @@ import com.kintmin.domain.lyrics.usecase.DetectLyricsLanguageUseCase
 import com.kintmin.domain.lyrics.usecase.GetLyricsVariantUseCase
 import com.kintmin.domain.lyrics.usecase.GetPlaybackLyricsUseCase
 import com.kintmin.domain.lyrics.usecase.activeLyricIndex
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.StartLyricsVariantCreation
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.ui.lyrics_viewer.navigation.LyricsViewerScreenRoute
@@ -117,7 +118,15 @@ class LyricsViewerViewModel constructor(
         }
     }
 
-    fun sendIntent(intent: LyricsViewerIntent) {
+    private val intents = Channel<LyricsViewerIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: LyricsViewerIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: LyricsViewerIntent) {
         when (intent) {
             LyricsViewerIntent.OnRefreshPosition -> refreshPosition()
             is LyricsViewerIntent.OnClickLine -> seekToLine(intent.index)

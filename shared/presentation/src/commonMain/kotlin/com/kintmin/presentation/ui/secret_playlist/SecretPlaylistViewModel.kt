@@ -15,6 +15,7 @@ import com.kintmin.domain.secret_mode.model.SecretModeStartReason
 import com.kintmin.domain.secret_mode.usecase.FetchSecretModeEnabledFlowUseCase
 import com.kintmin.domain.secret_mode.usecase.FetchSecretModeMinutesFlowUseCase
 import com.kintmin.domain.secret_mode.usecase.UpdateSecretModeMinutesUseCase
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.secret_mode.SecretModeRunner
 import com.kintmin.presentation.ui.main.playlist.PlaylistEvent
 import com.kintmin.presentation.ui.main.playlist.PlaylistIntent
@@ -99,7 +100,15 @@ class SecretPlaylistViewModel(
         }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SecretPlaylistUiState())
 
-    fun sendIntent(intent: SecretPlaylistIntent) {
+    private val intents = Channel<SecretPlaylistIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: SecretPlaylistIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: SecretPlaylistIntent) {
         when (intent) {
             is SecretPlaylistIntent.OnToggleSecretMode -> toggleSecretMode(intent.isEnabled)
             is SecretPlaylistIntent.OnSelectMinutes -> viewModelScope.launch { updateSecretModeMinutesUseCase(intent.minutes) }

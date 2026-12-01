@@ -9,6 +9,7 @@ import com.kintmin.domain.audio_track.usecase.FetchAudioMediaListToAddTrackFlowU
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.FetchPlaylistFlowUseCase
 import com.kintmin.presentation.extension.matchKorean
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.ui.playlist_add.list.PlaylistAddListItemUiState
 import com.kintmin.presentation.ui.playlist_add.list.toPlaylistAddListItemUiState
 import com.kintmin.presentation.ui.playlist_add.navigation.PlaylistAddScreenRoute
@@ -70,7 +71,15 @@ class PlaylistAddViewModel constructor(
         PlaylistAddUiState(playlistName = route.playlistNameSeed),
     )
 
-    fun sendIntent(intent: PlaylistAddIntent) {
+    private val intents = Channel<PlaylistAddIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: PlaylistAddIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: PlaylistAddIntent) {
         when (intent) {
             is PlaylistAddIntent.OnChangeSearchText -> changeSearchText(intent.searchText)
             PlaylistAddIntent.OnClickAdd -> addAudioMediaListToPlaylist()

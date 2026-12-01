@@ -10,6 +10,7 @@ import com.kintmin.domain.backup.usecase.CountUnrestorableAudioMediasUseCase
 import com.kintmin.domain.backup.usecase.FetchBackupStatusFlowUseCase
 import com.kintmin.domain.backup.usecase.FetchFolderBackupsUseCase
 import com.kintmin.domain.backup.usecase.RegisterBackupFolderUseCase
+import com.kintmin.presentation.mvi.collectIntents
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -53,7 +54,15 @@ class SettingBackupRestoreViewModel(
         }
     }
 
-    fun sendIntent(intent: SettingBackupRestoreIntent) {
+    private val intents = Channel<SettingBackupRestoreIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: SettingBackupRestoreIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: SettingBackupRestoreIntent) {
         when (intent) {
             SettingBackupRestoreIntent.OnResume -> refresh()
             SettingBackupRestoreIntent.OnClickBackupNow -> backupNow()

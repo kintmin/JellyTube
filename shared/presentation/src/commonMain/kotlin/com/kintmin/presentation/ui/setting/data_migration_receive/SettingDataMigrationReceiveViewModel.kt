@@ -21,6 +21,7 @@ import com.kintmin.domain.data_migration.usecase.ClearMigrationStagingUseCase
 import com.kintmin.domain.data_migration.usecase.PairMigrationSourceUseCase
 import com.kintmin.domain.data_migration.usecase.ReceiveMigrationDataUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.secret_mode.SecretModeRunner
 import com.kintmin.presentation.ui.common.DownloadPlaylistUiState
 import com.kintmin.presentation.ui.common.toText
@@ -75,7 +76,15 @@ class SettingDataMigrationReceiveViewModel constructor(
     /** 결과 화면에서 알릴 값. 받기로 고른 순간 확정된다. */
     private var acceptedSecretPlaylistCount = 0
 
-    fun sendIntent(intent: SettingDataMigrationReceiveIntent) {
+    private val intents = Channel<SettingDataMigrationReceiveIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: SettingDataMigrationReceiveIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: SettingDataMigrationReceiveIntent) {
         when (intent) {
             SettingDataMigrationReceiveIntent.OnClickSearch -> search()
             is SettingDataMigrationReceiveIntent.OnSelectSource -> if (intent.source.isCompatible) {
@@ -185,6 +194,8 @@ class SettingDataMigrationReceiveViewModel constructor(
     private fun run() {
         val endpoint = endpoint ?: return search()
         val token = token ?: return search()
+        if (_uiState.value.phase is DataMigrationReceivePhase.Running) return
+
         _uiState.update {
             it.copy(
                 phase = DataMigrationReceivePhase.Running,

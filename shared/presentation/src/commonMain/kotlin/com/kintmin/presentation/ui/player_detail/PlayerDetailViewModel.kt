@@ -24,11 +24,11 @@ import com.kintmin.domain.lyrics.usecase.GetPlaybackLyricsUseCase
 import com.kintmin.domain.lyrics.usecase.activeLyricIndex
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.GetPlaylistUseCase
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.repeat_range.RepeatRangeRunner
 import com.kintmin.presentation.sleep_timer.SleepTimerRunner
 import com.kintmin.presentation.util.NextLyricLineTimer
-import com.kintmin.presentation.util.Throttle
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -109,10 +109,6 @@ class PlayerDetailViewModel constructor(
 
     private val nextLyricLineTimer = NextLyricLineTimer(viewModelScope)
 
-    // 연타하면 지나가는 곡의 그림을 풀고 거기서 대표색까지 뽑는 일이 곡마다 쌓인다. 넘기는 간격을
-    // 벌려 그 일을 줄인다.
-    private val skipThrottle = Throttle(200L)
-
     init {
         refreshPlaylistName(mediaControllerManager.currentPlaylistId)
         observeAudioMediaDetail()
@@ -149,7 +145,15 @@ class PlayerDetailViewModel constructor(
         }
     }
 
-    fun sendIntent(intent: PlayerDetailIntent) {
+    private val intents = Channel<PlayerDetailIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: PlayerDetailIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: PlayerDetailIntent) {
         when (intent) {
             PlayerDetailIntent.OnClickPlayOrPauseButton -> {
                 if (mediaControllerManager.isPlaying) {
@@ -164,23 +168,19 @@ class PlayerDetailViewModel constructor(
 
             PlayerDetailIntent.OnClickPreviousMediaButton -> {
                 viewModelScope.launch {
-                    skipThrottle {
-                        // 곡 처음으로만 돌아갈 수 있어 구간을 직접 지우지 않는다. 곡이 바뀌면 구간이 스스로 풀린다.
-                        mediaControllerManager.playPrevious()
-                        refreshRepeatRangeState()
-                        refreshMediaData()
-                    }
+                    // 곡 처음으로만 돌아갈 수 있어 구간을 직접 지우지 않는다. 곡이 바뀌면 구간이 스스로 풀린다.
+                    mediaControllerManager.playPrevious()
+                    refreshRepeatRangeState()
+                    refreshMediaData()
                 }
             }
 
             PlayerDetailIntent.OnClickNextMediaButton -> {
                 viewModelScope.launch {
-                    skipThrottle {
-                        mediaControllerManager.clearRepeatRange()
-                        refreshRepeatRangeState()
-                        mediaControllerManager.playNext()
-                        refreshMediaData()
-                    }
+                    mediaControllerManager.clearRepeatRange()
+                    refreshRepeatRangeState()
+                    mediaControllerManager.playNext()
+                    refreshMediaData()
                 }
             }
             

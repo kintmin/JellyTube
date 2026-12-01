@@ -20,6 +20,7 @@ import com.kintmin.domain.secret_mode.usecase.EndSecretModeUseCase
 import com.kintmin.domain.secret_mode.usecase.FetchSecretAudioMediaIdListFlowUseCase
 import com.kintmin.domain.secret_mode.usecase.FetchSecretModeEnabledFlowUseCase
 import com.kintmin.presentation.deeplink.DeepLinkParser
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.platform.continueInBackgroundWhile
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.port.RunningTaskMonitor
@@ -38,6 +39,9 @@ import kotlin.time.Clock
 
 /**
  * Compose 밖에서 들어오는 딥링크를 화면과 같은 인스턴스로 넘겨야 해서 한 벌만 잡는다.
+ *
+ * 여기 오는 intent 는 사용자가 누른 것이 아니라 OS 가 보낸 것이라(딥링크·공유받기·백그라운드
+ * 전환) `ThrottledIntent` 를 붙이지 않는다 — 같은 링크를 다시 여는 것을 연타로 보면 안 된다.
  */
 class AppViewModel(
     private val mediaControllerManager: PlaybackController,
@@ -94,7 +98,15 @@ class AppViewModel(
         fetchPlaybackPitchSemitoneFlowUseCase().onEach(mediaControllerManager::setPlaybackPitchSemitone).launchIn(viewModelScope)
     }
 
-    fun sendIntent(intent: AppIntent) {
+    private val intents = Channel<AppIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: AppIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: AppIntent) {
         when (intent) {
             AppIntent.InitializeMediaController -> initializeMediaController()
             is AppIntent.HandleDeepLink -> handleDeepLink(intent.url)

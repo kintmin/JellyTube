@@ -8,6 +8,7 @@ import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
 import com.kintmin.domain.youtube.YoutubeUrl
 import com.kintmin.domain.youtube.YoutubeUrlKind
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.ui.common.DownloadPlaylistUiState
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,7 +62,15 @@ class MainFloatingActionViewModel constructor(
         MainFloatingActionUiState(),
     )
 
-    fun sendIntent(intent: MainFloatingActionIntent) {
+    private val intents = Channel<MainFloatingActionIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: MainFloatingActionIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: MainFloatingActionIntent) {
         when (intent) {
             is MainFloatingActionIntent.OnClickDownload -> {
                 handleClickDownload(intent.url, intent.playlistId)

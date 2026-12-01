@@ -7,7 +7,9 @@ import com.kintmin.domain.step.StepSlot
 import com.kintmin.domain.step.model.YearMonth
 import com.kintmin.domain.step.usecase.GetHalfHourlyStepsUseCase
 import com.kintmin.domain.step.usecase.GetMonthlyDailyStepsUseCase
+import com.kintmin.presentation.mvi.collectIntents
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -63,7 +65,15 @@ class StepViewModel constructor(
         StepUiState(),
     )
 
-    fun sendIntent(intent: StepIntent) {
+    private val intents = Channel<StepIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: StepIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: StepIntent) {
         when (intent) {
             StepIntent.OnInit -> Unit
             is StepIntent.OnSelectHour -> {

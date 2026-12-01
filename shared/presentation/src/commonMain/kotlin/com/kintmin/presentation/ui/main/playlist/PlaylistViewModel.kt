@@ -9,6 +9,7 @@ import com.kintmin.domain.playlist.usecase.DeletePlaylistUseCase
 import com.kintmin.domain.playlist.usecase.FetchAllPlaylistFlowUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
 import com.kintmin.domain.playlist.usecase.UpdatePlaylistSequenceUseCase
+import com.kintmin.presentation.mvi.collectIntents
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -48,7 +49,15 @@ class PlaylistViewModel constructor(
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PlaylistUiState())
 
-    fun sendIntent(intent: PlaylistIntent) {
+    private val intents = Channel<PlaylistIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: PlaylistIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: PlaylistIntent) {
         when (intent) {
             is PlaylistIntent.OnClickPlaylistItem -> navigateToPlaylistDetailScreen(intent.playlistInfo)
             is PlaylistIntent.MakeNewPlaylist -> makeNewPlaylist(intent.title)
