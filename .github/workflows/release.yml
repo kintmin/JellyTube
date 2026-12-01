@@ -23,6 +23,12 @@ on:
 permissions:
   contents: write
 
+env:
+  # setup-gradle 은 cache-encryption-key 없이는 configuration cache 를 저장도 복원도 하지 않아
+  # 러너에서 재사용이 일어나지 않는다. 얻는 것이 없는데 저장에 실패하면 빌드가 깨지므로 끈다.
+  # 환경 변수라 Xcode 빌드 페이즈가 띄우는 Gradle 에도 상속된다.
+  GRADLE_OPTS: -Dorg.gradle.configuration-cache=false
+
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
@@ -146,6 +152,10 @@ jobs:
         with:
           python-version: '3.11'
       - uses: gradle/actions/setup-gradle@v4
+      # 아래 두 검사의 판정이 buildSrc 에 있다. 메인 빌드는 buildSrc 의 jar 까지만 만들어 그 테스트를
+      # 돌리지 않으므로 여기서 부른다 — 판정이 깨지면 검사가 조용히 통과하기 때문이다.
+      - name: Test the build logic that judges the checks below
+        run: ./gradlew -p buildSrc test
       # 서명 키는 필요 없다. R8 까지만 돌리고 패키징은 하지 않는다.
       - name: Verify R8 kept the classes the manifest names
         run: ./gradlew :android:app:verifyReleaseKeepRules

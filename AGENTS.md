@@ -193,6 +193,7 @@ Kotlin Multiplatform 앱. 하나의 공유 코어를 Android / iOS / Desktop 이
 | `android/benchmark` | 기기에서 도는 시작 시간 측정과 Baseline Profile 생성. 앱 코드를 담지 않는다 |
 | `ios/shared` + `ios/app` | iOS 진입점·조립(Kotlin)과 Xcode 앱·Swift 브릿지 |
 | `desktop` | Compose Desktop. 파일 공유의 보내는 쪽 |
+| `buildSrc` | 빌드가 쓰는 상수와 **검증 태스크의 판정 로직**. 빌드 스크립트와 달리 테스트가 가능한 자리다 |
 
 **의존성 방향**: `domain` 은 `log` 외에 아무것도 의존하지 않는다. 구현은 앱·조립 모듈이 DI 로
 주입하고, 이 방향은 빌드 의존성으로 강제된다. 모듈별 상세는 각 `AGENTS.md` 다.
@@ -213,6 +214,12 @@ Kotlin Multiplatform 앱. 하나의 공유 코어를 Android / iOS / Desktop 이
 - **macOS**: `./gradlew`. 프레임워크를 링크한 뒤 `xcodebuild` 로 앱을 빌드한다.
   **클론 직후에는 `scripts/setup-ios-vendor.sh` 를 한 번 돌려야 한다** — `ios/app/Vendor/` 가
   gitignore 대상이라 비어 있다.
+- **검증 태스크의 판정은 `buildSrc` 에 둔다.** task action 이 빌드 스크립트의 함수나 최상위 값을
+  참조하면 스크립트 객체를 직렬화할 수 없어 **configuration cache 가 빌드를 실패시킨다.** 값만
+  쓰는 경우는 설정 단계에서 지역 변수로 꺼내도 되지만, 함수는 옮겨야 한다. 그리고 빌드 스크립트의
+  코드는 테스트할 수 없다 — **읽는 포맷이 우리 것이 아닌 판정(R8 산출물·벤치마크 JSON 등)은
+  깨져도 조용히 통과하므로** 테스트가 있어야 한다. 그 테스트는 메인 빌드가 돌리지 않고 CI 가
+  `-p buildSrc test` 로 따로 부른다.
 - **기기 테스트(`connectedAndroidDeviceTest`)의 통과 여부는 Gradle 의 판정이 아니라 결과 XML 로
   본다.** 무선 디버깅(`adb connect`)으로 붙은 기기에서는 Gradle 이 "There were failing tests" 로
   떨어지면서도 `<모듈>/build/outputs/androidTest-results/connected/**/*.xml` 에는

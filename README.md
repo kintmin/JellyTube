@@ -86,6 +86,13 @@ iOS 는 macOS 와 Xcode 가 필요합니다.
 
 릴리스 서명 키는 저장소에 없습니다. 없으면 release 빌드는 서명 없이 나오고, 나머지 빌드는 그대로 됩니다.
 
+빌드가 쓰는 상수와 검증 태스크(R8 keep 규칙·프레임 기준선)의 판정은 `buildSrc` 에 있습니다.
+메인 빌드가 그 테스트까지 돌리지는 않아서 따로 부릅니다.
+
+```bash
+./gradlew -p buildSrc test
+```
+
 ## 라이선스
 
 [MIT](LICENSE)
