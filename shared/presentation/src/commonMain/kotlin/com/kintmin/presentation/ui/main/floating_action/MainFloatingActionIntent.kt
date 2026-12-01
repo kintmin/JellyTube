@@ -3,7 +3,7 @@ package com.kintmin.presentation.ui.main.floating_action
 import com.kintmin.presentation.mvi.ThrottledIntent
 
 sealed interface MainFloatingActionIntent {
-    data class OnClickDownload(val url: String, val playlistId: Int) : MainFloatingActionIntent
+    data class OnClickDownload(val url: String, val playlistId: Int) : MainFloatingActionIntent, ThrottledIntent
     data object OnClickPlaylistButton : MainFloatingActionIntent
     data object OnDismissPlaylistBottomSheet : MainFloatingActionIntent
     data class OnSelectPlaylist(val playlistId: Int) : MainFloatingActionIntent
