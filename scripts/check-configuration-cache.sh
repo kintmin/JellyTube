@@ -10,8 +10,11 @@
 set -u
 cd "$(dirname "$0")/.." || exit 1
 
-GRADLE=./gradlew
-[ -f ./gradlew.bat ] && GRADLE=./gradlew.bat
+# gradlew.bat 은 저장소에 항상 있으므로 파일 유무가 아니라 OS 로 고른다.
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) GRADLE=./gradlew.bat ;;
+  *) GRADLE=./gradlew ;;
+esac
 
 # 한 줄에 한 호출. 줄 안의 여러 태스크는 한 번에 부른다.
 DEFAULT_TASKS="
@@ -33,9 +36,11 @@ while read -r line; do
   result=$(printf '%s' "$out" | grep -oE 'BUILD (SUCCESSFUL|FAILED)' | tail -1)
   cache=$(printf '%s' "$out" | grep -oE 'Configuration cache entry [a-z]+' | tail -1)
   printf '%-62s %-17s %s\n' "$line" "${result:-?}" "${cache:-(캐시 기록 없음)}"
-  case "$result$cache" in
-    *FAILED*|*discarded*) failed=1; printf '%s' "$out" | grep -E "cannot serialize|^- Task" | head -4 ;;
-  esac
+  # 결과가 없는 것(실행 자체가 실패한 경우)도 실패다.
+  if [ "$result" != "BUILD SUCCESSFUL" ] || [ "${cache#*discarded}" != "$cache" ]; then
+    failed=1
+    printf '%s' "$out" | grep -E "cannot serialize|^- Task" | head -4
+  fi
 done <<< "${TASKS:-$DEFAULT_TASKS}"
 
 exit "$failed"
