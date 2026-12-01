@@ -1,11 +1,11 @@
 package com.kintmin.presentation.ui.lyrics_detail
 
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.lyrics.usecase.ApplyLyricsToAudioMediaUseCase
 import com.kintmin.domain.lyrics.usecase.ParseLyricsUseCase
+import com.kintmin.presentation.mvi.IntentViewModel
 import com.kintmin.presentation.ui.lyrics_detail.navigation.LyricsDetailScreenRoute
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -20,7 +20,7 @@ class LyricsDetailViewModel constructor(
     savedStateHandle: SavedStateHandle,
     private val applyLyricsToAudioMediaUseCase: ApplyLyricsToAudioMediaUseCase,
     parseLyricsUseCase: ParseLyricsUseCase,
-) : ViewModel() {
+) : IntentViewModel<LyricsDetailIntent>() {
 
     private val route = savedStateHandle.toRoute<LyricsDetailScreenRoute>()
 
@@ -47,7 +47,7 @@ class LyricsDetailViewModel constructor(
     private val eventChannel = Channel<LyricsDetailEvent>(Channel.BUFFERED)
     val eventFlow: Flow<LyricsDetailEvent> = eventChannel.receiveAsFlow()
 
-    fun sendIntent(intent: LyricsDetailIntent) {
+    override fun handleIntent(intent: LyricsDetailIntent) {
         when (intent) {
             LyricsDetailIntent.OnClickApply -> applyLyrics()
         }

@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.setting
 
+
 sealed interface SettingIntent {
     data object OnInit : SettingIntent
     data object OnClickShouldInsertAtTopOnDownloadTile : SettingIntent

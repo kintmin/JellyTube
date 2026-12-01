@@ -1,11 +1,11 @@
 package com.kintmin.presentation.ui.main.youtube_search
 
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.audio_media.model.OwnedAudioMediaPlace
 import com.kintmin.domain.audio_media.usecase.FindOwnedAudioMediaPlaceUseCase
+import com.kintmin.presentation.mvi.IntentViewModel
 import com.kintmin.presentation.port.StartYoutubeDownload
 import com.kintmin.presentation.ui.main.navigation.MainScreenRoute
 import com.kintmin.presentation.ui.main.navigation.mainScreenTypeMap
@@ -21,7 +21,7 @@ class YoutubeDownloadViewModel constructor(
     savedStateHandle: SavedStateHandle,
     private val executeYoutubeDownload: StartYoutubeDownload,
     private val findOwnedAudioMediaPlaceUseCase: FindOwnedAudioMediaPlaceUseCase,
-) : ViewModel() {
+) : IntentViewModel<YoutubeDownloadIntent>() {
 
     private val _uiState = MutableStateFlow(
         YoutubeDownloadUiState(
@@ -35,7 +35,7 @@ class YoutubeDownloadViewModel constructor(
 
     private val _clickedUrlSet = mutableSetOf<String>()
 
-    fun sendIntent(intent: YoutubeDownloadIntent) {
+    override fun handleIntent(intent: YoutubeDownloadIntent) {
         when(intent) {
             is YoutubeDownloadIntent.OnClickDownload -> startDownload(intent.url, intent.playlistId)
             is YoutubeDownloadIntent.OnChangeUrl -> _uiState.update { it.copy(currentUrl = intent.url) }

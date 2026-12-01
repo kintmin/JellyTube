@@ -1,6 +1,5 @@
 package com.kintmin.presentation.ui.main.floating_action
 
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.app_setting.usecase.UpdatePlaylistIdOnDownloadUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
@@ -8,6 +7,7 @@ import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
 import com.kintmin.domain.youtube.YoutubeUrl
 import com.kintmin.domain.youtube.YoutubeUrlKind
+import com.kintmin.presentation.mvi.IntentViewModel
 import com.kintmin.presentation.ui.common.DownloadPlaylistUiState
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +22,7 @@ class MainFloatingActionViewModel constructor(
     fetchDownloadTargetPlaylistsFlowUseCase: FetchDownloadTargetPlaylistsFlowUseCase,
     private val updatePlaylistIdOnDownloadUseCase: UpdatePlaylistIdOnDownloadUseCase,
     private val addNewPlaylistUseCase: AddNewPlaylistUseCase,
-) : ViewModel() {
+) : IntentViewModel<MainFloatingActionIntent>() {
 
     private val isPlaylistBottomSheetVisible = MutableStateFlow(false)
     private val isCreatePlaylistDialogVisible = MutableStateFlow(false)
@@ -61,7 +61,7 @@ class MainFloatingActionViewModel constructor(
         MainFloatingActionUiState(),
     )
 
-    fun sendIntent(intent: MainFloatingActionIntent) {
+    override fun handleIntent(intent: MainFloatingActionIntent) {
         when (intent) {
             is MainFloatingActionIntent.OnClickDownload -> {
                 handleClickDownload(intent.url, intent.playlistId)

@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.lyrics_edit
 
+
 sealed interface LyricsEditIntent {
     data class OnChangeTime(val rowId: Int, val timeMs: Long) : LyricsEditIntent
     data class OnChangeText(val rowId: Int, val text: String) : LyricsEditIntent

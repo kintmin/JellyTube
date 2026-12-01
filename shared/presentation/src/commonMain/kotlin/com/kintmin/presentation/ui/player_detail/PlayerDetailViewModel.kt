@@ -1,6 +1,5 @@
 package com.kintmin.presentation.ui.player_detail
 
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_play_setting.usecase.FetchIsPlaybackRepeatingFlowUseCase
@@ -24,6 +23,7 @@ import com.kintmin.domain.lyrics.usecase.GetPlaybackLyricsUseCase
 import com.kintmin.domain.lyrics.usecase.activeLyricIndex
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.GetPlaylistUseCase
+import com.kintmin.presentation.mvi.IntentViewModel
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.repeat_range.RepeatRangeRunner
 import com.kintmin.presentation.sleep_timer.SleepTimerRunner
@@ -69,7 +69,7 @@ class PlayerDetailViewModel constructor(
     private val toggleFavoriteUseCase: ToggleFavoriteUseCase,
     private val getPlaybackLyricsUseCase: GetPlaybackLyricsUseCase,
     private val getLyricsVariantUseCase: GetLyricsVariantUseCase,
-) : ViewModel() {
+) : IntentViewModel<PlayerDetailIntent>() {
 
     private val eventChannel = Channel<PlayerDetailEvent>(Channel.BUFFERED)
     val eventFlow: Flow<PlayerDetailEvent> = eventChannel.receiveAsFlow()
@@ -149,7 +149,7 @@ class PlayerDetailViewModel constructor(
         }
     }
 
-    fun sendIntent(intent: PlayerDetailIntent) {
+    override fun handleIntent(intent: PlayerDetailIntent) {
         when (intent) {
             PlayerDetailIntent.OnClickPlayOrPauseButton -> {
                 if (mediaControllerManager.isPlaying) {

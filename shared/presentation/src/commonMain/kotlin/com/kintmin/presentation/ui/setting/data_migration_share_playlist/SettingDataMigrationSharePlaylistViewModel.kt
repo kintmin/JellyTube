@@ -1,9 +1,9 @@
 package com.kintmin.presentation.ui.setting.data_migration_share_playlist
 
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.data_migration.usecase.FetchShareablePlaylistListFlowUseCase
 import com.kintmin.domain.playlist.model.Playlist
+import com.kintmin.presentation.mvi.IntentViewModel
 import com.kintmin.presentation.ui.setting.data_migration_share_playlist.list.toSettingDataMigrationSharePlaylistListItemUiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.update
 
 class SettingDataMigrationSharePlaylistViewModel constructor(
     fetchShareablePlaylistListFlowUseCase: FetchShareablePlaylistListFlowUseCase,
-) : ViewModel() {
+) : IntentViewModel<SettingDataMigrationSharePlaylistIntent>() {
 
     private val checkedPlaylistIdList = MutableStateFlow(listOf<Int>())
 
@@ -38,7 +38,7 @@ class SettingDataMigrationSharePlaylistViewModel constructor(
         SettingDataMigrationSharePlaylistUiState(),
     )
 
-    fun sendIntent(intent: SettingDataMigrationSharePlaylistIntent) {
+    override fun handleIntent(intent: SettingDataMigrationSharePlaylistIntent) {
         when (intent) {
             is SettingDataMigrationSharePlaylistIntent.OnClickPlaylistItem -> checkItem(intent.playlistId)
             SettingDataMigrationSharePlaylistIntent.OnClickSelectAll -> selectAll()

@@ -1,7 +1,6 @@
 package com.kintmin.presentation.ui.lyrics_search
 
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.common_usecase.BuildSongSearchQueryUseCase
@@ -9,6 +8,7 @@ import com.kintmin.domain.lyrics.model.LyricsSearchResult
 import com.kintmin.domain.lyrics.usecase.SearchLyricsUseCase
 import com.kintmin.domain.lyrics.usecase.SortLyricsSearchResultsUseCase
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
+import com.kintmin.presentation.mvi.IntentViewModel
 import com.kintmin.presentation.secret_mode.ExternalSearchConsent
 import com.kintmin.presentation.ui.lyrics_search.navigation.LyricsSearchScreenRoute
 import kotlin.time.Duration.Companion.seconds
@@ -28,7 +28,7 @@ class LyricsSearchViewModel constructor(
     private val buildSongSearchQueryUseCase: BuildSongSearchQueryUseCase,
     private val sortLyricsSearchResultsUseCase: SortLyricsSearchResultsUseCase,
     private val externalSearchConsent: ExternalSearchConsent,
-) : ViewModel() {
+) : IntentViewModel<LyricsSearchIntent>() {
 
     private val route = savedStateHandle.toRoute<LyricsSearchScreenRoute>()
     private val audioMediaId = route.audioMediaId
@@ -62,7 +62,7 @@ class LyricsSearchViewModel constructor(
         }
     }
 
-    fun sendIntent(intent: LyricsSearchIntent) {
+    override fun handleIntent(intent: LyricsSearchIntent) {
         when (intent) {
             is LyricsSearchIntent.OnChangeQuery ->
                 _uiState.update { it.copy(query = intent.query) }

@@ -1,6 +1,5 @@
 package com.kintmin.presentation.ui.setting.data_migration_receive
 
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.audio_media.model.DownloadFailureCause
 import com.kintmin.domain.data_migration.model.MigrationChoice
@@ -21,6 +20,7 @@ import com.kintmin.domain.data_migration.usecase.ClearMigrationStagingUseCase
 import com.kintmin.domain.data_migration.usecase.PairMigrationSourceUseCase
 import com.kintmin.domain.data_migration.usecase.ReceiveMigrationDataUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
+import com.kintmin.presentation.mvi.IntentViewModel
 import com.kintmin.presentation.secret_mode.SecretModeRunner
 import com.kintmin.presentation.ui.common.DownloadPlaylistUiState
 import com.kintmin.presentation.ui.common.toText
@@ -52,7 +52,7 @@ class SettingDataMigrationReceiveViewModel constructor(
     private val migrationReceiveKeepAlive: MigrationReceiveKeepAlive,
     private val fetchDownloadTargetPlaylistsFlowUseCase: FetchDownloadTargetPlaylistsFlowUseCase,
     private val secretModeRunner: SecretModeRunner,
-) : ViewModel() {
+) : IntentViewModel<SettingDataMigrationReceiveIntent>() {
 
     private val _uiState = MutableStateFlow(SettingDataMigrationReceiveUiState())
     val uiState: StateFlow<SettingDataMigrationReceiveUiState> = _uiState.asStateFlow()
@@ -75,7 +75,7 @@ class SettingDataMigrationReceiveViewModel constructor(
     /** 결과 화면에서 알릴 값. 받기로 고른 순간 확정된다. */
     private var acceptedSecretPlaylistCount = 0
 
-    fun sendIntent(intent: SettingDataMigrationReceiveIntent) {
+    override fun handleIntent(intent: SettingDataMigrationReceiveIntent) {
         when (intent) {
             SettingDataMigrationReceiveIntent.OnClickSearch -> search()
             is SettingDataMigrationReceiveIntent.OnSelectSource -> if (intent.source.isCompatible) {

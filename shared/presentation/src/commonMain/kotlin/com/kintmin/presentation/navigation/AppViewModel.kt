@@ -38,6 +38,10 @@ import kotlin.time.Clock
 
 /**
  * Compose 밖에서 들어오는 딥링크를 화면과 같은 인스턴스로 넘겨야 해서 한 벌만 잡는다.
+ *
+ * **화면 ViewModel 과 달리 `IntentViewModel` 을 쓰지 않는다.** 여기 오는 것은 사용자가 누른 것이
+ * 아니라 OS 가 보낸 것이고(딥링크·공유받기·백그라운드 전환), 같은 링크를 다시 여는 것을 연타로
+ * 보아 막으면 안 된다.
  */
 class AppViewModel(
     private val mediaControllerManager: PlaybackController,

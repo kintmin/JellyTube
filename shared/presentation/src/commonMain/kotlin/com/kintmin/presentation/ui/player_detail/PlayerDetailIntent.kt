@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.player_detail
 
+
 sealed interface PlayerDetailIntent {
     data object OnRefreshMediaData : PlayerDetailIntent
     data object OnClickPlayOrPauseButton : PlayerDetailIntent

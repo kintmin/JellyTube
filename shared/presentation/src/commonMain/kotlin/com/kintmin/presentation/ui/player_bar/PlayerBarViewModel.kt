@@ -1,6 +1,6 @@
 package com.kintmin.presentation.ui.player_bar
 
-import androidx.lifecycle.ViewModel
+import com.kintmin.presentation.mvi.IntentViewModel
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.port.model.MediaControlData
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,13 +13,13 @@ import kotlin.time.toDuration
 
 class PlayerBarViewModel constructor(
     private val mediaControllerManager: PlaybackController,
-) : ViewModel() {
+) : IntentViewModel<PlayerBarIntent>() {
 
     private val _uiState = MutableStateFlow(buildUiState(mediaControllerManager.playingMediaItem))
 
     val uiState: StateFlow<PlayerBarUiState> = _uiState.asStateFlow()
 
-    fun sendIntent(intent: PlayerBarIntent) {
+    override fun handleIntent(intent: PlayerBarIntent) {
         when (intent) {
             PlayerBarIntent.OnClickPlayOrPauseButton -> {
                 if (mediaControllerManager.isPlaying) {

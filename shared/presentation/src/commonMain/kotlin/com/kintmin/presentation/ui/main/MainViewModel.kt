@@ -1,7 +1,6 @@
 package com.kintmin.presentation.ui.main
 
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.app_setting.usecase.FetchHomeNoticeShownUseCase
@@ -10,6 +9,7 @@ import com.kintmin.domain.app_setting.usecase.MarkNotificationNoticeShownUseCase
 import com.kintmin.domain.app_update.usecase.CheckAppUpdateOncePerDayUseCase
 import com.kintmin.domain.app_update.usecase.IgnoreAppUpdateUseCase
 import com.kintmin.domain.backup.usecase.FetchBackupStatusFlowUseCase
+import com.kintmin.presentation.mvi.IntentViewModel
 import com.kintmin.presentation.ui.main.navigation.MainScreenRoute
 import com.kintmin.presentation.ui.main.navigation.mainScreenTypeMap
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,7 +29,7 @@ class MainViewModel constructor(
     private val markNotificationNoticeShownUseCase: MarkNotificationNoticeShownUseCase,
     private val markBackupNoticeShownUseCase: MarkBackupNoticeShownUseCase,
     fetchBackupStatusFlowUseCase: FetchBackupStatusFlowUseCase,
-) : ViewModel() {
+) : IntentViewModel<MainIntent>() {
     private val _uiState = MutableStateFlow(
         MainUiState(tabItem = savedStateHandle.toRoute<MainScreenRoute>(mainScreenTypeMap).tabItem)
     )
@@ -46,7 +46,7 @@ class MainViewModel constructor(
         }
     }
 
-    fun sendIntent(intent: MainIntent) {
+    override fun handleIntent(intent: MainIntent) {
         when (intent) {
             is MainIntent.ChangeTab -> updateTabItem(intent.tab)
             is MainIntent.CheckAppUpdate -> checkAppUpdate(intent.currentVersionName)

@@ -1,6 +1,5 @@
 package com.kintmin.presentation.ui.setting
 
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.app_setting.usecase.FetchIsStepEnabledFlowUseCase
 import com.kintmin.domain.app_setting.usecase.FetchShouldInsertAtTopOnDownloadFlowUseCase
@@ -17,6 +16,7 @@ import com.kintmin.domain.backup.usecase.RegisterBackupFolderUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
 import com.kintmin.domain.user.usecase.FetchUserIdUseCase
+import com.kintmin.presentation.mvi.IntentViewModel
 import com.kintmin.presentation.port.StartAnomalyDataCheck
 import com.kintmin.presentation.port.StepMeasurementController
 import com.kintmin.presentation.ui.common.DownloadPlaylistUiState
@@ -48,7 +48,7 @@ class SettingViewModel constructor(
     private val importSharedAudioMediaUseCase: ImportSharedAudioMediaUseCase,
     private val stepMeasurementController: StepMeasurementController,
     private val checkAppUpdateUseCase: CheckAppUpdateUseCase,
-) : ViewModel() {
+) : IntentViewModel<SettingIntent>() {
 
     private val isPlaylistIdOnDownloadBottomSheetVisible = MutableStateFlow(false)
     private val isImportPlaylistBottomSheetVisible = MutableStateFlow(false)
@@ -104,7 +104,7 @@ class SettingViewModel constructor(
         viewModelScope.launch { deviceId.value = fetchUserIdUseCase().getOrNull() }
     }
 
-    fun sendIntent(intent: SettingIntent) {
+    override fun handleIntent(intent: SettingIntent) {
         when (intent) {
             SettingIntent.OnInit -> Unit
             SettingIntent.OnClickShouldInsertAtTopOnDownloadTile -> {

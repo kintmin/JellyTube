@@ -1,8 +1,8 @@
 package com.kintmin.presentation.ui.setting.backup_restore_select
 
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.backup.usecase.FetchFolderBackupsUseCase
+import com.kintmin.presentation.mvi.IntentViewModel
 import com.kintmin.presentation.ui.setting.backup_restore.toBackupReadMessage
 import com.kintmin.presentation.ui.setting.backup_restore.toItem
 import kotlinx.coroutines.Job
@@ -17,7 +17,7 @@ import kotlin.time.Clock
 
 class SettingBackupRestoreSelectViewModel(
     private val fetchFolderBackupsUseCase: FetchFolderBackupsUseCase,
-) : ViewModel() {
+) : IntentViewModel<SettingBackupRestoreSelectIntent>() {
 
     private val _uiState = MutableStateFlow<SettingBackupRestoreSelectUiState>(SettingBackupRestoreSelectUiState.Finding)
     val uiState: StateFlow<SettingBackupRestoreSelectUiState> = _uiState.asStateFlow()
@@ -27,7 +27,7 @@ class SettingBackupRestoreSelectViewModel(
 
     private var findJob: Job? = null
 
-    fun sendIntent(intent: SettingBackupRestoreSelectIntent) {
+    override fun handleIntent(intent: SettingBackupRestoreSelectIntent) {
         when (intent) {
             SettingBackupRestoreSelectIntent.OnResume -> findBackups()
             is SettingBackupRestoreSelectIntent.OnClickBackup -> viewModelScope.launch {

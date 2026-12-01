@@ -1,7 +1,6 @@
 package com.kintmin.presentation.ui.playlist_add
 
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.audio_track.usecase.AddAudioMediaListToPlaylistUseCase
@@ -9,6 +8,7 @@ import com.kintmin.domain.audio_track.usecase.FetchAudioMediaListToAddTrackFlowU
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.FetchPlaylistFlowUseCase
 import com.kintmin.presentation.extension.matchKorean
+import com.kintmin.presentation.mvi.IntentViewModel
 import com.kintmin.presentation.ui.playlist_add.list.PlaylistAddListItemUiState
 import com.kintmin.presentation.ui.playlist_add.list.toPlaylistAddListItemUiState
 import com.kintmin.presentation.ui.playlist_add.navigation.PlaylistAddScreenRoute
@@ -31,7 +31,7 @@ class PlaylistAddViewModel constructor(
     fetchAudioMediaListFlowUseCase: FetchAudioMediaListToAddTrackFlowUseCase,
     fetchPlaylistFlowUseCase: FetchPlaylistFlowUseCase,
     private val addAudioMediaListToPlaylistUseCase: AddAudioMediaListToPlaylistUseCase,
-) : ViewModel() {
+) : IntentViewModel<PlaylistAddIntent>() {
 
     private val route = savedStateHandle.toRoute<PlaylistAddScreenRoute>()
     private val playlistId = route.playlistId
@@ -70,7 +70,7 @@ class PlaylistAddViewModel constructor(
         PlaylistAddUiState(playlistName = route.playlistNameSeed),
     )
 
-    fun sendIntent(intent: PlaylistAddIntent) {
+    override fun handleIntent(intent: PlaylistAddIntent) {
         when (intent) {
             is PlaylistAddIntent.OnChangeSearchText -> changeSearchText(intent.searchText)
             PlaylistAddIntent.OnClickAdd -> addAudioMediaListToPlaylist()

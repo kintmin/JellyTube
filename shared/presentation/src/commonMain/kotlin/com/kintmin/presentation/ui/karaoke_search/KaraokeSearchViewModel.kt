@@ -1,13 +1,13 @@
 package com.kintmin.presentation.ui.karaoke_search
 
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.common_usecase.BuildSongSearchQueryUseCase
 import com.kintmin.domain.karaoke.model.KaraokeSong
 import com.kintmin.domain.karaoke.usecase.ApplyKaraokeNumberToAudioMediaUseCase
 import com.kintmin.domain.karaoke.usecase.SearchKaraokeUseCase
+import com.kintmin.presentation.mvi.IntentViewModel
 import com.kintmin.presentation.secret_mode.ExternalSearchConsent
 import com.kintmin.presentation.ui.karaoke_search.navigation.KaraokeSearchScreenRoute
 import kotlinx.coroutines.Job
@@ -26,7 +26,7 @@ class KaraokeSearchViewModel constructor(
     buildSongSearchQueryUseCase: BuildSongSearchQueryUseCase,
     private val applyKaraokeNumberToAudioMediaUseCase: ApplyKaraokeNumberToAudioMediaUseCase,
     private val externalSearchConsent: ExternalSearchConsent,
-) : ViewModel() {
+) : IntentViewModel<KaraokeSearchIntent>() {
 
     private val route = savedStateHandle.toRoute<KaraokeSearchScreenRoute>()
     private val audioMediaId = route.audioMediaId
@@ -51,7 +51,7 @@ class KaraokeSearchViewModel constructor(
         }
     }
 
-    fun sendIntent(intent: KaraokeSearchIntent) {
+    override fun handleIntent(intent: KaraokeSearchIntent) {
         when (intent) {
             is KaraokeSearchIntent.OnChangeQuery ->
                 _uiState.update { it.copy(query = intent.query) }

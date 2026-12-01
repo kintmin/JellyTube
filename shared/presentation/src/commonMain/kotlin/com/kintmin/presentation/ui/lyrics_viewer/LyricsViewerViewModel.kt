@@ -1,7 +1,6 @@
 package com.kintmin.presentation.ui.lyrics_viewer
 
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
@@ -12,6 +11,7 @@ import com.kintmin.domain.lyrics.usecase.DetectLyricsLanguageUseCase
 import com.kintmin.domain.lyrics.usecase.GetLyricsVariantUseCase
 import com.kintmin.domain.lyrics.usecase.GetPlaybackLyricsUseCase
 import com.kintmin.domain.lyrics.usecase.activeLyricIndex
+import com.kintmin.presentation.mvi.IntentViewModel
 import com.kintmin.presentation.port.StartLyricsVariantCreation
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.ui.lyrics_viewer.navigation.LyricsViewerScreenRoute
@@ -37,7 +37,7 @@ class LyricsViewerViewModel constructor(
     private val getLyricsVariantUseCase: GetLyricsVariantUseCase,
     private val executeLyricsVariantCreation: StartLyricsVariantCreation,
     private val mediaControllerManager: PlaybackController,
-) : ViewModel() {
+) : IntentViewModel<LyricsViewerIntent>() {
 
     private val audioMediaId = savedStateHandle.toRoute<LyricsViewerScreenRoute>().audioMediaId
 
@@ -117,7 +117,7 @@ class LyricsViewerViewModel constructor(
         }
     }
 
-    fun sendIntent(intent: LyricsViewerIntent) {
+    override fun handleIntent(intent: LyricsViewerIntent) {
         when (intent) {
             LyricsViewerIntent.OnRefreshPosition -> refreshPosition()
             is LyricsViewerIntent.OnClickLine -> seekToLine(intent.index)

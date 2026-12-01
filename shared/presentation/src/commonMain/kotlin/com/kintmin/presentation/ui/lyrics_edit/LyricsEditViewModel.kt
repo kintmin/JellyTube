@@ -1,7 +1,6 @@
 package com.kintmin.presentation.ui.lyrics_edit
 
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
@@ -12,6 +11,7 @@ import com.kintmin.domain.lyrics.usecase.GetLyricsVariantUseCase
 import com.kintmin.domain.lyrics.usecase.GetParsedLyricsUseCase
 import com.kintmin.domain.lyrics.usecase.SaveEditedLyricsUseCase
 import com.kintmin.domain.lyrics.usecase.SplitLyricsByNewlineUseCase
+import com.kintmin.presentation.mvi.IntentViewModel
 import com.kintmin.presentation.ui.lyrics_edit.LyricsEditUiState.EditRow
 import com.kintmin.presentation.ui.lyrics_edit.navigation.LyricsEditScreenRoute
 import kotlinx.coroutines.channels.Channel
@@ -32,7 +32,7 @@ class LyricsEditViewModel constructor(
     private val getLyricsVariantUseCase: GetLyricsVariantUseCase,
     private val splitLyricsByNewlineUseCase: SplitLyricsByNewlineUseCase,
     private val saveEditedLyricsUseCase: SaveEditedLyricsUseCase,
-) : ViewModel() {
+) : IntentViewModel<LyricsEditIntent>() {
 
     private val audioMediaId = savedStateHandle.toRoute<LyricsEditScreenRoute>().audioMediaId
 
@@ -126,7 +126,7 @@ class LyricsEditViewModel constructor(
         }
     }
 
-    fun sendIntent(intent: LyricsEditIntent) {
+    override fun handleIntent(intent: LyricsEditIntent) {
         when (intent) {
             is LyricsEditIntent.OnChangeTime -> changeTime(intent.rowId, intent.timeMs)
             is LyricsEditIntent.OnChangeText -> changeText(intent.rowId, intent.text)

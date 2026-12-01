@@ -1,6 +1,5 @@
 package com.kintmin.presentation.ui.setting.backup_restore
 
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.backup.model.BackupFolder
 import com.kintmin.domain.backup.model.BackupFolderUnavailableException
@@ -10,6 +9,7 @@ import com.kintmin.domain.backup.usecase.CountUnrestorableAudioMediasUseCase
 import com.kintmin.domain.backup.usecase.FetchBackupStatusFlowUseCase
 import com.kintmin.domain.backup.usecase.FetchFolderBackupsUseCase
 import com.kintmin.domain.backup.usecase.RegisterBackupFolderUseCase
+import com.kintmin.presentation.mvi.IntentViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -28,7 +28,7 @@ class SettingBackupRestoreViewModel(
     private val registerBackupFolderUseCase: RegisterBackupFolderUseCase,
     private val fetchFolderBackupsUseCase: FetchFolderBackupsUseCase,
     private val countUnrestorableAudioMediasUseCase: CountUnrestorableAudioMediasUseCase,
-) : ViewModel() {
+) : IntentViewModel<SettingBackupRestoreIntent>() {
 
     private val _uiState = MutableStateFlow(SettingBackupRestoreUiState())
     val uiState: StateFlow<SettingBackupRestoreUiState> = _uiState.asStateFlow()
@@ -53,7 +53,7 @@ class SettingBackupRestoreViewModel(
         }
     }
 
-    fun sendIntent(intent: SettingBackupRestoreIntent) {
+    override fun handleIntent(intent: SettingBackupRestoreIntent) {
         when (intent) {
             SettingBackupRestoreIntent.OnResume -> refresh()
             SettingBackupRestoreIntent.OnClickBackupNow -> backupNow()

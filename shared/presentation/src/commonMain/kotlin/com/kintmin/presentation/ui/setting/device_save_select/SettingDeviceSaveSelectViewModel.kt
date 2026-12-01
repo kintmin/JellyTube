@@ -1,6 +1,5 @@
 package com.kintmin.presentation.ui.setting.device_save_select
 
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.domain.audio_media.model.AudioMedia
@@ -8,6 +7,7 @@ import com.kintmin.domain.audio_media.model.AudioMediaExportSummary
 import com.kintmin.domain.audio_media.usecase.ExportAudioMediaListToDeviceUseCase
 import com.kintmin.domain.audio_media.usecase.FetchAllAudioMediaListFlowUseCase
 import com.kintmin.presentation.extension.matchKorean
+import com.kintmin.presentation.mvi.IntentViewModel
 import com.kintmin.presentation.platform.DeviceSaveFlow
 import com.kintmin.presentation.platform.deviceSaveFlow
 import com.kintmin.presentation.ui.setting.device_save_select.list.toSettingDeviceSaveSelectListItemUiState
@@ -25,7 +25,7 @@ import kotlinx.coroutines.launch
 class SettingDeviceSaveSelectViewModel constructor(
     fetchAllAudioMediaListFlowUseCase: FetchAllAudioMediaListFlowUseCase,
     private val exportAudioMediaListToDeviceUseCase: ExportAudioMediaListToDeviceUseCase,
-) : ViewModel() {
+) : IntentViewModel<SettingDeviceSaveSelectIntent>() {
 
     private val isRingtoneShareFlow = deviceSaveFlow == DeviceSaveFlow.RingtoneShareSheet
 
@@ -59,7 +59,7 @@ class SettingDeviceSaveSelectViewModel constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SettingDeviceSaveSelectUiState())
 
-    fun sendIntent(intent: SettingDeviceSaveSelectIntent) {
+    override fun handleIntent(intent: SettingDeviceSaveSelectIntent) {
         when (intent) {
             is SettingDeviceSaveSelectIntent.OnChangeSearchText -> changeSearchText(intent.searchText)
             is SettingDeviceSaveSelectIntent.OnClickAudioItem -> checkItem(intent.data.id)

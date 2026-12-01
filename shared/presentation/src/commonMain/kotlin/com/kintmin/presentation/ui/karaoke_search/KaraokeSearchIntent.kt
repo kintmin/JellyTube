@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.karaoke_search
 
+
 sealed interface KaraokeSearchIntent {
     data class OnChangeQuery(val query: String) : KaraokeSearchIntent
     data object OnClickSearch : KaraokeSearchIntent

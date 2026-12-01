@@ -3,7 +3,6 @@ package com.kintmin.presentation.ui.playlist_detail.header
 import com.kintmin.log.AppLog
 import com.kintmin.log.model.ErrorLog
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.audio_play_setting.usecase.FetchIsPlaybackRepeatingFlowUseCase
@@ -13,10 +12,10 @@ import com.kintmin.domain.audio_play_setting.usecase.UpdatePlaybackRepeatingUseC
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaListFlowUseCase
 import com.kintmin.domain.playlist.usecase.FetchPlaylistFlowUseCase
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
+import com.kintmin.presentation.mvi.IntentViewModel
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.port.model.toMediaControlData
 import com.kintmin.presentation.ui.playlist_detail.navigation.PlaylistDetailScreenRoute
-import com.kintmin.presentation.util.Throttle
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -38,15 +37,13 @@ class PlaylistDetailHeaderViewModel constructor(
     private val updateIsPlaybackShufflingUseCase: UpdateIsPlaybackShufflingUseCase,
     private val fetchAudioMediaListFlowUseCase: FetchAudioMediaListFlowUseCase,
     private val appLog: AppLog,
-) : ViewModel() {
+) : IntentViewModel<PlaylistDetailHeaderIntent>() {
 
     private val route = savedStateHandle.toRoute<PlaylistDetailScreenRoute>()
     private val playlistId = route.playlistId
 
     private val eventChannel = Channel<PlaylistDetailHeaderEvent>(Channel.BUFFERED)
     val eventFlow: Flow<PlaylistDetailHeaderEvent> = eventChannel.receiveAsFlow()
-
-    private val clickThrottle = Throttle(300L)
 
     val uiState: StateFlow<PlaylistDetailHeaderUiState> =
         combine(
@@ -79,17 +76,14 @@ class PlaylistDetailHeaderViewModel constructor(
             )
         )
 
-
-    fun sendIntent(intent: PlaylistDetailHeaderIntent) {
+    override fun handleIntent(intent: PlaylistDetailHeaderIntent) {
         viewModelScope.launch {
-            clickThrottle {
-                when (intent) {
-                    PlaylistDetailHeaderIntent.OnClickAdd -> triggerEvent(PlaylistDetailHeaderEvent.NavigateToAddAudioMediaScreen)
-                    PlaylistDetailHeaderIntent.OnClickEdit -> triggerEvent(PlaylistDetailHeaderEvent.NavigateToEditPlaylistScreen)
-                    PlaylistDetailHeaderIntent.OnClickPlay -> playbackPlaylist()
-                    PlaylistDetailHeaderIntent.OnClickRepeat -> updatePlaybackRepeating()
-                    PlaylistDetailHeaderIntent.OnClickShuffle -> updateIsPlaybackShuffling()
-                }
+            when (intent) {
+                PlaylistDetailHeaderIntent.OnClickAdd -> triggerEvent(PlaylistDetailHeaderEvent.NavigateToAddAudioMediaScreen)
+                PlaylistDetailHeaderIntent.OnClickEdit -> triggerEvent(PlaylistDetailHeaderEvent.NavigateToEditPlaylistScreen)
+                PlaylistDetailHeaderIntent.OnClickPlay -> playbackPlaylist()
+                PlaylistDetailHeaderIntent.OnClickRepeat -> updatePlaybackRepeating()
+                PlaylistDetailHeaderIntent.OnClickShuffle -> updateIsPlaybackShuffling()
             }
         }
     }

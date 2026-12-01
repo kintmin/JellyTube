@@ -1,7 +1,6 @@
 package com.kintmin.presentation.ui.playlist_download
 
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.device.usecase.FetchConnectionStatusUseCase
@@ -12,6 +11,7 @@ import com.kintmin.domain.playlist_download.model.PlaylistDownloadSummary
 import com.kintmin.domain.playlist_download.usecase.DownloadYoutubePlaylistUseCase
 import com.kintmin.domain.playlist_download.usecase.PreviewPlaylistDownloadUseCase
 import com.kintmin.domain.youtube.model.YoutubePlaylist
+import com.kintmin.presentation.mvi.IntentViewModel
 import com.kintmin.presentation.port.BulkDownloadKeepAlive
 import com.kintmin.presentation.port.RunningTaskMonitor
 import com.kintmin.presentation.port.model.BulkDownloadTask
@@ -39,7 +39,7 @@ class PlaylistDownloadViewModel(
     private val fetchConnectionStatusUseCase: FetchConnectionStatusUseCase,
     private val runningTaskMonitor: RunningTaskMonitor,
     private val bulkDownloadKeepAlive: BulkDownloadKeepAlive,
-) : ViewModel() {
+) : IntentViewModel<PlaylistDownloadIntent>() {
 
     private val url = savedStateHandle.toRoute<PlaylistDownloadScreenRoute>().url
 
@@ -56,7 +56,7 @@ class PlaylistDownloadViewModel(
         read()
     }
 
-    fun sendIntent(intent: PlaylistDownloadIntent) {
+    override fun handleIntent(intent: PlaylistDownloadIntent) {
         when (intent) {
             PlaylistDownloadIntent.OnClickStart -> start()
             PlaylistDownloadIntent.OnConfirmCellular -> run()

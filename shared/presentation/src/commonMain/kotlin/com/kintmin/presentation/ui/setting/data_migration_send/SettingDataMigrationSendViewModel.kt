@@ -1,9 +1,9 @@
 package com.kintmin.presentation.ui.setting.data_migration_send
 
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.kintmin.presentation.mvi.IntentViewModel
 import com.kintmin.presentation.port.DataMigrationSendController
 import com.kintmin.presentation.port.RunningTaskMonitor
 import com.kintmin.presentation.secret_mode.SecretModeRunner
@@ -26,7 +26,7 @@ class SettingDataMigrationSendViewModel constructor(
     private val runningWorkMonitor: RunningTaskMonitor,
     private val secretModeRunner: SecretModeRunner,
     private val fetchSecretModeEnabledFlowUseCase: FetchSecretModeEnabledFlowUseCase,
-) : ViewModel() {
+) : IntentViewModel<SettingDataMigrationSendIntent>() {
 
     private val route = savedStateHandle.toRoute<SettingDataMigrationSendScreenRoute>(
         settingDataMigrationSendTypeMap,
@@ -50,7 +50,7 @@ class SettingDataMigrationSendViewModel constructor(
         }
     }
 
-    fun sendIntent(intent: SettingDataMigrationSendIntent) {
+    override fun handleIntent(intent: SettingDataMigrationSendIntent) {
         when (intent) {
             SettingDataMigrationSendIntent.OnClickRenewCode -> startSession()
             SettingDataMigrationSendIntent.OnClickRecheck -> startIfIdle()
