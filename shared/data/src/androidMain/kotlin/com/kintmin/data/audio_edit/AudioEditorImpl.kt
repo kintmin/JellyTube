@@ -30,11 +30,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
-import kotlin.math.abs
 
 internal class AudioEditorImpl constructor(
     private val appContext: Context,
@@ -103,11 +100,17 @@ internal class AudioEditorImpl constructor(
             }
 
             val peaks = IntArray(bucketCount)
+            // 출력 버퍼마다 새로 잡으면 버퍼 수만큼 배열이 생긴다. 한 번 잡아 다시 쓴다.
+            var sampleScratch = ShortArray(0)
             val bufferInfo = MediaCodec.BufferInfo()
             var isInputDone = false
             var emptyPollCountAfterInputDone = 0
             var loadedBucketCount = 0
-            var lastEmitTimeMs = SystemClock.elapsedRealtime()
+            // 0이면 첫 출력에서 바로 내보낸다. 시작 시각으로 두면 첫 파형이 한 간격 늦게 보인다.
+            var lastEmitTimeMs = 0L
+            // 디코더는 첫 출력 버퍼 전에 출력 포맷을 알려 준다. 버퍼마다 outputFormat 을 읽으면
+            // 그 조회가 디코딩보다 비싸다.
+            var pcmEncoding = android.media.AudioFormat.ENCODING_PCM_16BIT
 
             while (true) {
                 if (!isInputDone) {
@@ -140,11 +143,14 @@ internal class AudioEditorImpl constructor(
                             .toInt()
                             .coerceIn(0, bucketCount - 1)
 
+                        val shortCount = bufferInfo.size / Short.SIZE_BYTES
+                        if (sampleScratch.size < shortCount) sampleScratch = ShortArray(shortCount)
                         val peak = peakOf(
                             buffer = outputBuffer,
                             offset = bufferInfo.offset,
                             size = bufferInfo.size,
-                            pcmEncoding = codec.outputFormat.pcmEncoding(),
+                            pcmEncoding = pcmEncoding,
+                            scratch = sampleScratch,
                         )
                         if (peak > peaks[bucketIndex]) peaks[bucketIndex] = peak
                         // 디코딩은 앞에서부터 순서대로라 지금 버킷 앞까지는 다 채워졌다
@@ -159,6 +165,8 @@ internal class AudioEditorImpl constructor(
                     }
 
                     if (bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
+                } else if (outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                    pcmEncoding = codec.outputFormat.pcmEncoding()
                 } else if (outputIndex == MediaCodec.INFO_TRY_AGAIN_LATER && isInputDone) {
                     // 입력이 끝나도 디코더에 남은 출력이 늦게 나올 수 있어 끝 표시를 기다린다.
                     // 끝 표시를 주지 않는 디코더에서 멈추지 않도록 한동안 출력이 없으면 끝낸다.
@@ -179,43 +187,6 @@ internal class AudioEditorImpl constructor(
         takeIf { it.containsKey(MediaFormat.KEY_PCM_ENCODING) }
             ?.getInteger(MediaFormat.KEY_PCM_ENCODING)
             ?: android.media.AudioFormat.ENCODING_PCM_16BIT
-
-    /** 버퍼 구간의 최대 절대 진폭. 16비트 기준(0..32767)으로 맞춘다. */
-    private fun peakOf(buffer: ByteBuffer, offset: Int, size: Int, pcmEncoding: Int): Int {
-        val view = buffer.duplicate().apply {
-            position(offset)
-            limit(offset + size)
-            order(ByteOrder.nativeOrder())
-        }
-
-        var peak = 0
-        when (pcmEncoding) {
-            android.media.AudioFormat.ENCODING_PCM_FLOAT -> {
-                val floatBuffer = view.asFloatBuffer()
-                while (floatBuffer.hasRemaining()) {
-                    val value = (abs(floatBuffer.get()) * Short.MAX_VALUE).toInt()
-                    if (value > peak) peak = value
-                }
-            }
-
-            android.media.AudioFormat.ENCODING_PCM_8BIT -> {
-                while (view.hasRemaining()) {
-                    // 8비트 PCM은 unsigned라 128이 무음 기준점이다
-                    val value = abs((view.get().toInt() and 0xFF) - 128) * 256
-                    if (value > peak) peak = value
-                }
-            }
-
-            else -> {
-                val shortBuffer = view.asShortBuffer()
-                while (shortBuffer.hasRemaining()) {
-                    val value = abs(shortBuffer.get().toInt())
-                    if (value > peak) peak = value
-                }
-            }
-        }
-        return peak
-    }
 
     override suspend fun render(
         sourceFileFullPath: String,
