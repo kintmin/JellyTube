@@ -3,13 +3,10 @@ package com.kintmin.presentation.mvi
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/** 손떨림으로 두 번 눌리는 간격만 덮는다. 이 축은 애니메이션과 무관하다. */
-private val DEFAULT_WINDOW = 200.milliseconds
+/** 두 번 누른 것을 한 번으로 볼 간격 — Android 의 더블탭 판정(`ViewConfiguration.DOUBLE_TAP_TIMEOUT`)과 같다. */
+private val DEFAULT_WINDOW = 300.milliseconds
 
-/**
- * 곡이 바뀌는 동안의 아트워크 전환과 같은 길이다(`ARTWORK_TRANSITION_MILLIS`, 우리가 정한 값).
- * 전환이 끝나기 전에 다시 넘긴 것은 결과를 보지 않고 누른 것이다.
- */
+/** 곡 하나가 바뀌는 데 걸리는 체감 시간(우리가 정한 값). 그 안에 다시 누른 것은 결과를 보지 않고 누른 것이다. */
 private val QUEUE_WINDOW = 500.milliseconds
 
 /**

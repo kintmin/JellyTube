@@ -103,7 +103,7 @@ class CollectIntentsTest {
 
     @Test
     fun `큐 intent 는 더 긴 창을 쓴다`() = runTest {
-        // 생성·파괴 창(200ms)은 지났지만 큐 창(500ms)은 아직이다.
+        // 기본 창은 지났지만 큐 창은 아직이다.
         assertEquals(listOf(PlayPause), passed(PlayPause to 300, PlayPause to 0))
     }
 
