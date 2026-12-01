@@ -14,19 +14,32 @@ import kotlin.time.TestTimeSource
 @OptIn(ExperimentalCoroutinesApi::class)
 class CollectIntentsTest {
 
-    private data object Delete : ThrottledIntent
-    private data object Save : ThrottledIntent
-    private data class Pick(val id: Int) : ThrottledIntent
+    // 창은 마커가 정한다. 테스트가 자기 값을 주어 프로덕션 상수와 떨어진다 — 여기서 고정하는
+    // 것은 "키와 창을 마커에서 읽는다" 이지 그 숫자가 아니다.
+    private data object Delete : ThrottledIntent {
+        override val throttleWindow = WINDOW
+    }
 
-    private data object PlayPause : QueueThrottledIntent
-    private data class PlayTrack(val id: Int) : QueueThrottledIntent
+    private data object Save : ThrottledIntent {
+        override val throttleWindow = WINDOW
+    }
+
+    private data class Pick(val id: Int) : ThrottledIntent {
+        override val throttleWindow = WINDOW
+    }
+
+    private data object PlayPause : QueueThrottledIntent {
+        override val throttleWindow = QUEUE_WINDOW
+    }
+
+    private data class PlayTrack(val id: Int) : QueueThrottledIntent {
+        override val throttleWindow = QUEUE_WINDOW
+    }
 
     /** 마커가 없으므로 연타도 지나가야 한다. */
     private data object Drag
 
     private val timeSource = TestTimeSource()
-    private val window = 200.milliseconds
-    private val queueWindow = 500.milliseconds
 
     /** [steps] 는 emit 사이에 시계를 움직인다. */
     private fun intents(vararg steps: Pair<Any, Long>) = flow {
@@ -37,7 +50,7 @@ class CollectIntentsTest {
     }
 
     private suspend fun passed(vararg steps: Pair<Any, Long>): List<Any> =
-        intents(*steps).throttled(window, queueWindow, timeSource).toList()
+        intents(*steps).throttled(timeSource).toList()
 
     @Test
     fun `같은 intent 가 창 안에 다시 오면 버린다`() = runTest {
@@ -129,5 +142,10 @@ class CollectIntentsTest {
         runCurrent()
 
         assertEquals(listOf(Delete, Drag, Drag), handled)
+    }
+
+    private companion object {
+        val WINDOW = 200.milliseconds
+        val QUEUE_WINDOW = 500.milliseconds
     }
 }
