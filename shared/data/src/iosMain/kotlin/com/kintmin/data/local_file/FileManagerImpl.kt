@@ -272,7 +272,7 @@ private fun NSData.sha256Hex(): String = memScoped {
     }
 }
 
-/** 원본을 다 펴지 않고 [ImageDownsample] 이 정한 크기로 바로 디코딩한다. EXIF 회전은 픽셀에 반영된다. */
+/** `UIImage(data:)` 는 원본을 다 펴 OOM 이 나므로 ImageIO 로 줄여 바로 디코딩한다. */
 @OptIn(ExperimentalForeignApi::class)
 private fun decodeDownsampled(imageData: ByteArray): UIImage? {
     val source = CGImageSourceCreateWithData(CFBridgingRetain(imageData.toNSData()) as CFDataRef?, null) ?: return null
