@@ -1,6 +1,7 @@
 import com.android.build.api.artifact.ArtifactTransformationRequest
 import com.android.build.api.artifact.SingleArtifact
 import com.kintmin.buildSrc.AppConfiguration
+import com.kintmin.buildSrc.BenchmarkSeedContract
 import com.kintmin.buildSrc.DeepLinkConstantsSource
 import com.kintmin.buildSrc.ManifestPlaceholdersKey
 import com.kintmin.buildSrc.PropertyName
@@ -31,6 +32,11 @@ android {
         versionName = AppConfiguration.VERSION_NAME
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // 시드 입구의 계약. 구현은 benchmarkRelease 소스셋에만 있고, 부르는 쪽은 :android:benchmark 다.
+        buildConfigField("String", "SEED_EXTRA_TRACK_COUNT", "\"${BenchmarkSeedContract.EXTRA_TRACK_COUNT}\"")
+        buildConfigField("String", "SEED_STATUS_DONE", "\"${BenchmarkSeedContract.STATUS_DONE}\"")
+        buildConfigField("String", "SEED_TRACK_TITLE_PREFIX", "\"${BenchmarkSeedContract.TRACK_TITLE_PREFIX}\"")
 
         // intent-filter 의 스킴·호스트는 DeepLinkConstants 에서 읽어 넣는다. 복제하면 한쪽만 바뀐다.
         manifestPlaceholders[ManifestPlaceholdersKey.DEEP_LINK_SCHEME] =
@@ -150,6 +156,12 @@ androidComponents {
             variant.applicationId.set(AppConfiguration.APPLICATION_ID + AppConfiguration.PERF_APPLICATION_ID_SUFFIX)
             variant.manifestPlaceholders.put(ManifestPlaceholdersKey.APP_LABEL, AppConfiguration.PERF_APP_NAME)
         }
+    }
+
+    // 플러그인이 만든 빌드 타입은 DSL 소스셋이 없어 `src/<타입>/AndroidManifest.xml` 이 병합되지
+    // 않는다. Kotlin 은 관례로 컴파일되므로 manifest 만 조용히 빠져, 시드 입구가 APK 에서 사라진다.
+    onVariants(selector().withBuildType("benchmarkRelease")) { variant ->
+        variant.sources.manifests.addStaticManifestFile("src/benchmarkRelease/AndroidManifest.xml")
     }
 
     onVariants(selector().withBuildType("release")) { variant ->

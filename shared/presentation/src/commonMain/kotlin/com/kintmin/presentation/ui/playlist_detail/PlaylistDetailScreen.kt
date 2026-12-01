@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.animation.FocusSpreadOverlay
+import com.kintmin.presentation.platform.ReportFullyDrawnEffect
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.remember_state.rememberFocusSpreadState
 import com.kintmin.presentation.remember_state.rememberReorderState
@@ -143,6 +144,9 @@ fun PlaylistDetailScreen(
     sendPlaylistDetailHeaderIntent: (PlaylistDetailHeaderIntent) -> Unit,
     sendPlayerBarIntent: (PlayerBarIntent) -> Unit,
 ) {
+    // 곡이 많을수록 늦게 차는 자리라, 성능 측정이 "열어서 목록까지 보이기" 를 잴 수 있게 알린다.
+    ReportFullyDrawnEffect(isDrawn = isAudioListLoaded)
+
     val scrollState = rememberLazyListState()
     val reorderState = rememberReorderState(
         listState = scrollState,

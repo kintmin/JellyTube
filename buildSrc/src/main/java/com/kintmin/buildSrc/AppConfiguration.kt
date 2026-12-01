@@ -23,6 +23,19 @@ object AppConfiguration {
     const val PYTHON_VERSION = "3.11"
 }
 
+/**
+ * 매크로벤치마크가 부하 상태를 만드는 입구의 계약. 앱 모듈이 구현하고 benchmark 모듈이 부르는데
+ * 두 모듈은 서로를 의존하지 않아, 양쪽이 각자 BuildConfig 로 받아 간다.
+ */
+object BenchmarkSeedContract {
+    const val ACTIVITY = "${AppConfiguration.APPLICATION_ID}.benchmark_seed.BenchmarkSeedActivity"
+    const val EXTRA_TRACK_COUNT = "trackCount"
+    /** 시드가 끝났음을 UI Automator 에 알리는 화면 텍스트의 접두어. 뒤에 딥링크 주소가 붙는다. */
+    const val STATUS_DONE = "SEED_DONE"
+    /** 시드한 곡의 제목 접두어. 부르는 쪽은 이것으로 목록이 실제로 채워졌는지 본다. */
+    const val TRACK_TITLE_PREFIX = "벤치마크 곡"
+}
+
 // xml 사용되는 것 확인
 object ManifestPlaceholdersKey {
     const val APP_LABEL = "appLabel"
