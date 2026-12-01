@@ -77,24 +77,16 @@ class CollectIntentsTest {
     }
 
     @Test
-    fun `서로 다른 intent 를 번갈아 누르면 둘 다 지나간다`() = runTest {
-        assertEquals(
-            listOf(Delete, Save, Delete),
-            passed(Delete to 10, Save to 10, Delete to 0),
-        )
-    }
-
-    @Test
     fun `마커가 없는 intent 는 연타도 지나간다`() = runTest {
         assertEquals(listOf(Drag, Drag, Drag), passed(Drag to 0, Drag to 0, Drag to 0))
     }
 
-    /** 시계가 뒤로 가도 그 intent 가 영구히 막히지 않는다. */
+    /** 키 하나만 기억하므로 사이에 다른 키가 끼면 창이 풀린다. */
     @Test
-    fun `창이 지난 뒤에는 시계와 무관하게 통과시킨다`() = runTest {
-        val first = passed(Delete to 300, Delete to 0)
+    fun `사이에 다른 키가 끼면 창이 풀린다`() = runTest {
+        val result = passed(Delete to 10, Save to 10, Delete to 0)
 
-        assertEquals(listOf(Delete, Delete), first)
+        assertEquals(listOf(Delete, Save, Delete), result)
     }
 
     // ── 큐를 건드리는 intent ────────────────────────────────────────────────

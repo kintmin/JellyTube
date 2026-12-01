@@ -37,8 +37,12 @@ class SettingFileShareReceiveViewModel constructor(
         }
     }
 
+    /**
+     * 화면의 [ServerStatus] 는 서버 상태를 **수집해** 옮긴 것이라 한 디스패치 늦는다. 연타의
+     * 두 번째가 그 사이에 들어오므로 서버 상태를 직접 본다.
+     */
     private fun startServer() {
-        if (_uiState.value.serverStatus == ServerStatus.RUNNING) return
+        if (fileShareServerController.isRunning.value) return
 
         fileShareServerController.start()
     }

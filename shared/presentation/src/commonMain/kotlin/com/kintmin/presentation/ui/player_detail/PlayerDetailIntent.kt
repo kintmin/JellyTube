@@ -6,7 +6,7 @@ import com.kintmin.presentation.mvi.ThrottledIntent
 
 sealed interface PlayerDetailIntent {
     data object OnRefreshMediaData : PlayerDetailIntent
-    data object OnClickPlayOrPauseButton : PlayerDetailIntent, QueueThrottledIntent
+    data object OnClickPlayOrPauseButton : PlayerDetailIntent
     data object OnClickPreviousMediaButton : PlayerDetailIntent, QueueThrottledIntent
     data object OnClickNextMediaButton : PlayerDetailIntent, QueueThrottledIntent
     data object OnClickShuffleButton : PlayerDetailIntent

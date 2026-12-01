@@ -24,7 +24,12 @@ private val QUEUE_WINDOW = 500.milliseconds
  */
 interface ThrottledIntent {
 
-    /** 같은 키끼리 한 창을 쓴다. 기본은 자기 값이라 **같은 동작**만 서로를 막는다. */
+    /**
+     * 기본은 자기 값이라 **같은 동작**만 서로를 막는다.
+     *
+     * 거르는 쪽은 **마지막으로 통과한 키 하나만** 기억한다. 사이에 다른 키가 끼면 창이 풀린다 —
+     * 키마다 들고 있으면 값이 키인 쪽에서 쌓인다.
+     */
     val throttleKey: Any get() = this
 
     val throttleWindow: Duration get() = DEFAULT_WINDOW
