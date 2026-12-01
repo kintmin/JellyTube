@@ -6,9 +6,6 @@ import kotlin.time.Duration.Companion.milliseconds
 /** 두 번 누른 것을 한 번으로 볼 간격 — Android 의 더블탭 판정(`ViewConfiguration.DOUBLE_TAP_TIMEOUT`)과 같다. */
 private val DEFAULT_WINDOW = 300.milliseconds
 
-/** 곡 하나가 바뀌는 데 걸리는 체감 시간(우리가 정한 값). 그 안에 다시 누른 것은 결과를 보지 않고 누른 것이다. */
-private val QUEUE_WINDOW = 500.milliseconds
-
 /**
  * 두 번 실행되면 중복이 생기거나 되돌릴 수 없는 intent — 만들기·지우기·화면 열기다.
  *
@@ -33,7 +30,7 @@ interface ThrottledIntent {
 }
 
 /**
- * 재생 큐를 건드리는 intent — 틀기·앞·뒤·재생과 멈춤이다. **값이 달라도 서로를 막는다.**
+ * 재생 큐를 건드리는 intent — 틀기·앞·뒤다. **값이 달라도 서로를 막는다.**
  *
  * 곡이 바뀌면 큐를 다시 구성하고 아트워크를 풀어 거기서 대표색까지 뽑는다. 다른 곡을 잇따라
  * 누르는 것도 그 일을 쌓으므로 키를 값이 아니라 이 마커로 묶는다.
@@ -41,6 +38,4 @@ interface ThrottledIntent {
 interface QueueThrottledIntent : ThrottledIntent {
 
     override val throttleKey: Any get() = QueueThrottledIntent::class
-
-    override val throttleWindow: Duration get() = QUEUE_WINDOW
 }

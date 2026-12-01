@@ -29,11 +29,16 @@ class CollectIntentsTest {
     }
 
     private data object PlayPause : QueueThrottledIntent {
-        override val throttleWindow = QUEUE_WINDOW
+        override val throttleWindow = WINDOW
     }
 
     private data class PlayTrack(val id: Int) : QueueThrottledIntent {
-        override val throttleWindow = QUEUE_WINDOW
+        override val throttleWindow = WINDOW
+    }
+
+    /** 창을 덮는 확장점. 프로덕션의 두 축은 같은 창을 쓰지만 거르는 쪽은 마커가 준 값을 본다. */
+    private data object LongWindow : ThrottledIntent {
+        override val throttleWindow = WINDOW * 2
     }
 
     /** 마커가 없으므로 연타도 지나가야 한다. */
@@ -89,6 +94,13 @@ class CollectIntentsTest {
         assertEquals(listOf(Delete, Save, Delete), result)
     }
 
+    @Test
+    fun `마커가 덮은 창을 쓴다`() = runTest {
+        val result = passed(LongWindow to 200, LongWindow to 200, LongWindow to 0)
+
+        assertEquals(listOf(LongWindow, LongWindow), result)
+    }
+
     // ── 큐를 건드리는 intent ────────────────────────────────────────────────
 
     @Test
@@ -99,17 +111,6 @@ class CollectIntentsTest {
     @Test
     fun `큐 intent 는 종류가 달라도 서로를 막는다`() = runTest {
         assertEquals(listOf(PlayPause), passed(PlayPause to 100, PlayTrack(1) to 0))
-    }
-
-    @Test
-    fun `큐 intent 는 더 긴 창을 쓴다`() = runTest {
-        // 기본 창은 지났지만 큐 창은 아직이다.
-        assertEquals(listOf(PlayPause), passed(PlayPause to 300, PlayPause to 0))
-    }
-
-    @Test
-    fun `큐 창이 지나면 다시 통과시킨다`() = runTest {
-        assertEquals(listOf(PlayPause, PlayPause), passed(PlayPause to 500, PlayPause to 0))
     }
 
     @Test
@@ -138,6 +139,5 @@ class CollectIntentsTest {
 
     private companion object {
         val WINDOW = 200.milliseconds
-        val QUEUE_WINDOW = 500.milliseconds
     }
 }
