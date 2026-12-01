@@ -15,7 +15,7 @@ internal fun DrawScope.drawWaveformBars(
     waveform: AudioWaveform,
     timeline: AudioEditTimeline,
 ) {
-    // 파형 — 픽셀 열마다 그 열이 덮는 원본 구간 버킷들의 최대값을 쓴다. 확대하면 버킷이 넓게 펼쳐진다.
+    // 파형 — 픽셀 열마다 그 열이 덮는 원본 구간 칸들의 최대값을 쓴다. 확대하면 칸이 넓게 펼쳐진다.
     // 아직 읽지 않은 구간은 가는 선으로 자리만 표시한다.
     val originDurationMs = timeline.originDurationMs
     val peaks = waveform.peaks
@@ -28,20 +28,20 @@ internal fun DrawScope.drawWaveformBars(
             val fromMs = viewport.msAt(x)
             val toMs = viewport.msAt(x + barWidth)
             val clip = timeline.clipIndexAt((fromMs + toMs) / 2)?.let { timeline.clips[it] }
-            val isLoaded = clip != null &&
-                clip.sourceMsAt(toMs) * peaks.size / originDurationMs <= waveform.loadedBucketCount
-            if (clip != null && !isLoaded) {
+            val peak = clip?.let {
+                peaks.waveformBarPeak(
+                    fromSourceMs = it.sourceMsAt(fromMs),
+                    toSourceMs = it.sourceMsAt(toMs),
+                    originDurationMs = originDurationMs,
+                )
+            }
+            if (clip != null && peak == AudioWaveform.NOT_READ) {
                 drawRect(
                     color = outlineSubtle,
                     topLeft = Offset(x = x, y = centerY - 1.dp.toPx() / 2f),
                     size = Size(width = barWidth, height = 1.dp.toPx()),
                 )
-            } else if (clip != null) {
-                val peak = peaks.peakOf(
-                    fromSourceMs = clip.sourceMsAt(fromMs),
-                    toSourceMs = clip.sourceMsAt(toMs),
-                    originDurationMs = originDurationMs,
-                )
+            } else if (clip != null && peak != null) {
                 // 최대 음량을 고정 기준으로 삼아, 읽는 도중이나 곡마다 높이 기준이 바뀌지 않게 한다
                 val barHeight = (peak.toFloat() / AudioWaveform.FULL_SCALE_PEAK).coerceAtMost(1f) *
                     size.height * 0.9f
@@ -54,18 +54,4 @@ internal fun DrawScope.drawWaveformBars(
             x += barWidth
         }
     }
-}
-
-/** 원본 [fromSourceMs]~[toSourceMs]에 해당하는 버킷들의 최대 진폭. */
-private fun List<Int>.peakOf(fromSourceMs: Long, toSourceMs: Long, originDurationMs: Long): Int {
-    val fromIndex = (fromSourceMs.coerceIn(0, originDurationMs) * size / originDurationMs).toInt()
-        .coerceIn(0, lastIndex)
-    val toIndex = (toSourceMs.coerceIn(0, originDurationMs) * size / originDurationMs).toInt()
-        .coerceIn(fromIndex + 1, size)
-
-    var peak = 0
-    for (bucketIndex in fromIndex until toIndex) {
-        if (this[bucketIndex] > peak) peak = this[bucketIndex]
-    }
-    return peak
 }

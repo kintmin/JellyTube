@@ -82,10 +82,10 @@ internal class AudioEditorImpl constructor(
         withContext(Dispatchers.IO) { suspendRunCatching { readDurationMs(audioFileFullPath) } }
 
     /**
-     * 음원을 조각으로 나눠 동시에 디코딩하고, 앞에서부터 이어진 만큼을 주기적으로 내보낸다.
+     * 음원을 조각으로 나눠 동시에 디코딩하고, 채워지는 대로 주기적으로 내보낸다.
      *
-     * 조각이 끝나는 순서는 뒤섞이지만 [AudioWaveform.loadedBucketCount] 는 **앞에서부터 끊기지 않고
-     * 채워진 데까지**만 가리킨다 — 화면은 왼쪽부터 차오르는 모습 그대로다.
+     * 조각마다 맡은 자리가 달라서 여러 곳이 동시에 찬다. 아직 읽지 않은 칸은
+     * [AudioWaveform.NOT_READ] 로 남아 그리는 쪽이 칸마다 가려낸다.
      */
     override fun extractWaveform(
         audioFileFullPath: String,
@@ -94,7 +94,7 @@ internal class AudioEditorImpl constructor(
         require(bucketCount > 0) { "파형 버킷 수는 1 이상이어야 합니다." }
 
         val source = readAudioSource(audioFileFullPath)
-        val peaks = IntArray(bucketCount)
+        val peaks = IntArray(bucketCount) { AudioWaveform.NOT_READ }
         val chunkCount = minOf(
             WAVEFORM_CHUNK_COUNT,
             bucketCount,
@@ -105,20 +105,19 @@ internal class AudioEditorImpl constructor(
         val reached = AtomicIntegerArray(chunkCount)
         repeat(chunkCount) { reached.set(it, bounds[it]) }
 
-        fun connectedBucketCount(): Int {
+        // 조각들이 저마다 채우므로 앞에서부터 몇 칸이 아니라 채운 칸을 모두 센다.
+        fun loadedBucketCount(): Int {
+            var count = 0
             for (index in 0 until chunkCount) {
-                val filledTo = reached.get(index)
-                if (filledTo < bounds[index + 1]) return filledTo
+                count += reached.get(index) - bounds[index]
             }
-            return bucketCount
+            return count
         }
 
         val reporter = launch {
             var sentBucketCount = 0
             while (true) {
-                // 진행도를 먼저 읽어야 스냅샷이 그보다 뒤처지지 않는다. 뒤처지면 아직 0인 칸을
-                // 읽은 것으로 그린다.
-                val loadedBucketCount = connectedBucketCount()
+                val loadedBucketCount = loadedBucketCount()
                 if (loadedBucketCount > sentBucketCount) {
                     sentBucketCount = loadedBucketCount
                     send(AudioWaveform(peaks = peaks.toList(), loadedBucketCount = loadedBucketCount))

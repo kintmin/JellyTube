@@ -63,10 +63,9 @@ data class AudioEditUiState(
             originAudioFileFullPath = "/audio/origin.m4a",
             waveform = AudioWaveform(
                 peaks = List(3_000) { index ->
-                    // 미리보기용으로 들쭉날쭉한 파형을 만든다
-                    (3000 + (index * 37 % 29_000))
+                    // 미리보기용으로 들쭉날쭉한 파형을 만들고, 뒤쪽은 아직 읽는 중으로 둔다
+                    if (index < 2_400) 3000 + (index * 37 % 29_000) else AudioWaveform.NOT_READ
                 },
-                // 뒤쪽은 아직 읽는 중인 상태를 보여준다
                 loadedBucketCount = 2_400,
             ),
             timeline = AudioEditTimeline(
