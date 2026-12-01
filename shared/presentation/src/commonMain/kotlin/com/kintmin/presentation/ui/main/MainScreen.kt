@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kintmin.domain.app_setting.model.PlaylistViewMode
 import com.kintmin.presentation.animation.FloatingFieldVisibility
 import com.kintmin.presentation.platform.AppPermission
 import com.kintmin.presentation.platform.appUpdateInstaller
@@ -151,9 +152,11 @@ fun MainScreen(
         hintSecretPlaylistEntry = hintSecretPlaylistEntry,
         selectedTab = mainUiState.tabItem,
         playlist = playlistUiState.playlists,
+        playlistViewMode = playlistUiState.viewMode,
         playerBar = currentMediaItem,
         currentUrl = youtubeDownloadUiState.currentUrl,
         isBackupNoticeVisible = mainUiState.isBackupNoticeVisible,
+        isBackupFolderUnavailable = mainUiState.isBackupFolderUnavailable,
         navigateToBackupRestore = navigateToBackupRestore,
         navigateToSetting = navigateToSetting,
         navigateToSecretPlaylist = navigateToSecretPlaylist,
@@ -201,9 +204,11 @@ fun MainScreen(
     selectedTab: MainTabItem,
     hintSecretPlaylistEntry: Boolean = false,
     playlist: List<PlaylistItemUiState>,
+    playlistViewMode: PlaylistViewMode = PlaylistViewMode.DEFAULT,
     playerBar: PlayerBarUiState,
     currentUrl: String,
     isBackupNoticeVisible: Boolean,
+    isBackupFolderUnavailable: Boolean = false,
     navigateToBackupRestore: () -> Unit,
     navigateToSetting: () -> Unit,
     navigateToSecretPlaylist: () -> Unit,
@@ -405,29 +410,30 @@ fun MainScreen(
                 }
 
                 // 백업 안내는 보관함을 보는 자리에 둔다 — 지킬 것이 거기 있다.
-                MainTabItem.Playlist -> Column(
+                MainTabItem.Playlist -> PlaylistView(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding),
-                ) {
-                    if (isBackupNoticeVisible) {
-                        BackupNoticeBanner(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                            onClick = navigateToBackupRestore,
-                            onDismiss = { sendMainIntent(MainIntent.DismissBackupNotice) },
-                        )
-                    }
-                    PlaylistView(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                        data = playlist,
-                        nowPlayingPlaylistId = playerBar.playlistId,
-                        isPlaybackPlaying = playerBar.isPlaying,
-                        nowPlayingImageFileFullPath = playerBar.imageFileFullPath,
-                        sendIntent = sendPlaylistIntent,
-                    )
-                }
+                    data = playlist,
+                    viewMode = playlistViewMode,
+                    nowPlayingPlaylistId = playerBar.playlistId,
+                    isPlaybackPlaying = playerBar.isPlaying,
+                    nowPlayingImageFileFullPath = playerBar.imageFileFullPath,
+                    sendIntent = sendPlaylistIntent,
+                    header = if (isBackupNoticeVisible) {
+                        {
+                            // 위 여백은 목록의 contentPadding 이 이미 준다.
+                            BackupNoticeBanner(
+                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                                isFolderUnavailable = isBackupFolderUnavailable,
+                                onClick = navigateToBackupRestore,
+                                onDismiss = { sendMainIntent(MainIntent.DismissBackupNotice) },
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                )
 
                 MainTabItem.Debug -> DataTableView(
                     modifier = Modifier

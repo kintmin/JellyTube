@@ -2,13 +2,17 @@ package com.kintmin.presentation.ui.main.playlist
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kintmin.domain.app_setting.model.PlaylistViewMode
+import com.kintmin.domain.app_setting.usecase.FetchPlaylistViewModeFlowUseCase
 import com.kintmin.domain.app_setting.usecase.UpdatePlaylistIdOnDownloadUseCase
+import com.kintmin.domain.app_setting.usecase.UpdatePlaylistViewModeUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist.usecase.DeletePlaylistUseCase
 import com.kintmin.domain.playlist.usecase.FetchAllPlaylistFlowUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
 import com.kintmin.domain.playlist.usecase.UpdatePlaylistSequenceUseCase
+import com.kintmin.presentation.mvi.collectIntents
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,10 +25,12 @@ import kotlinx.coroutines.launch
 class PlaylistViewModel constructor(
     fetchAllPlaylistFlowUseCase: FetchAllPlaylistFlowUseCase,
     fetchDownloadTargetPlaylistsFlowUseCase: FetchDownloadTargetPlaylistsFlowUseCase,
+    fetchPlaylistViewModeFlowUseCase: FetchPlaylistViewModeFlowUseCase,
     private val updatePlaylistIdOnDownloadUseCase: UpdatePlaylistIdOnDownloadUseCase,
     private val addNewPlaylistUseCase: AddNewPlaylistUseCase,
     private val deletePlaylistUseCase: DeletePlaylistUseCase,
     private val updatePlaylistSequenceUseCase: UpdatePlaylistSequenceUseCase,
+    private val updatePlaylistViewModeUseCase: UpdatePlaylistViewModeUseCase,
 ) : ViewModel() {
 
     private val eventChannel = Channel<PlaylistEvent>(Channel.BUFFERED)
@@ -38,17 +44,27 @@ class PlaylistViewModel constructor(
         fetchAllPlaylistFlowUseCase(),
         fetchDownloadTargetPlaylistsFlowUseCase(),
         isReorderBottomSheetVisible,
-    ) { playlistList, downloadTarget, isReorderVisible ->
+        fetchPlaylistViewModeFlowUseCase(),
+    ) { playlistList, downloadTarget, isReorderVisible, viewMode ->
         PlaylistUiState(
             playlists = playlistList
                 .filterNot { it.type.isSecret }
                 .map { it.toUiModel(isDownloadTarget = it.id == downloadTarget.targetId) },
             isReorderBottomSheetVisible = isReorderVisible,
+            viewMode = viewMode,
         )
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PlaylistUiState())
 
-    fun sendIntent(intent: PlaylistIntent) {
+    private val intents = Channel<PlaylistIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: PlaylistIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: PlaylistIntent) {
         when (intent) {
             is PlaylistIntent.OnClickPlaylistItem -> navigateToPlaylistDetailScreen(intent.playlistInfo)
             is PlaylistIntent.MakeNewPlaylist -> makeNewPlaylist(intent.title)
@@ -61,6 +77,15 @@ class PlaylistViewModel constructor(
             is PlaylistIntent.OnDismissReorderBottomSheet -> isReorderBottomSheetVisible.value = false
             is PlaylistIntent.OnReorderPlaylist -> reorderPlaylist(intent.orderedIds)
             is PlaylistIntent.OnClickSetDownloadTarget -> setDownloadTarget(intent.data)
+            is PlaylistIntent.OnSelectViewMode -> selectViewMode(intent.viewMode)
+        }
+    }
+
+    private fun selectViewMode(viewMode: PlaylistViewMode) {
+        viewModelScope.launch {
+            updatePlaylistViewModeUseCase(viewMode).onFailure {
+                eventChannel.send(PlaylistEvent.ShowToast(PlaylistEvent.VIEW_MODE_FAILED_MESSAGE))
+            }
         }
     }
 

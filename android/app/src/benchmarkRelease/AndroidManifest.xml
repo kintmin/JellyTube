@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- exported 는 adb 로 띄우기 위한 것이다. 이 소스셋은 측정용 앱에만 들어간다. -->
+        <activity
+            android:name=".benchmark_seed.BenchmarkSeedActivity"
+            android:exported="true" />
+    </application>
+</manifest>

@@ -6,6 +6,7 @@ import com.kintmin.domain.app_setting.usecase.FetchHomeNoticeShownUseCase
 import com.kintmin.domain.app_setting.usecase.HomeNoticeShown
 import com.kintmin.domain.app_setting.usecase.MarkBackupNoticeShownUseCase
 import com.kintmin.domain.app_setting.usecase.MarkNotificationNoticeShownUseCase
+import com.kintmin.domain.backup.model.BackupFailureReason
 import com.kintmin.domain.backup.model.BackupFolder
 import com.kintmin.domain.backup.model.BackupStatus
 import com.kintmin.domain.backup.usecase.FetchBackupStatusFlowUseCase
@@ -52,7 +53,7 @@ class MainViewModelNoticeTest {
 
     private fun viewModel(
         shown: HomeNoticeShown = HomeNoticeShown(notification = false, backup = false),
-        backupFolder: BackupFolder? = null,
+        backupStatus: BackupStatus = BackupStatus(null, null, null, null),
     ) = MainViewModel(
         savedStateHandle = SavedStateHandle(),
         checkAppUpdateOncePerDayUseCase = mockk(),
@@ -63,7 +64,7 @@ class MainViewModelNoticeTest {
         markNotificationNoticeShownUseCase = markNotification,
         markBackupNoticeShownUseCase = markBackup,
         fetchBackupStatusFlowUseCase = mockk<FetchBackupStatusFlowUseCase> {
-            every { this@mockk() } returns flowOf(BackupStatus(backupFolder, null, null, null))
+            every { this@mockk() } returns flowOf(backupStatus)
         },
     )
 
@@ -114,8 +115,18 @@ class MainViewModelNoticeTest {
 
     @Test
     fun `폴더가 있거나 이미 알렸으면 배너를 보이지 않는다`() {
-        assertFalse(viewModel(backupFolder = folder).uiState.value.isBackupNoticeVisible)
+        assertFalse(viewModel(backupStatus = BackupStatus(folder, 1_000, null, null)).uiState.value.isBackupNoticeVisible)
         assertFalse(viewModel(shown = HomeNoticeShown(notification = false, backup = true)).uiState.value.isBackupNoticeVisible)
+    }
+
+    @Test
+    fun `폴더가 있어도 접근할 수 없으면 배너를 보인다`() {
+        val unavailable = BackupStatus(folder, 1_000, 2_000, BackupFailureReason.FOLDER_UNAVAILABLE)
+
+        val state = viewModel(backupStatus = unavailable).uiState.value
+
+        assertTrue(state.isBackupNoticeVisible)
+        assertTrue(state.isBackupFolderUnavailable)
     }
 
     @Test

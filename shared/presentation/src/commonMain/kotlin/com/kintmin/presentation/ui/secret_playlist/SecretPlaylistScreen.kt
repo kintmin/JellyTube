@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
+import com.kintmin.presentation.ui.main.playlist.columnCount
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.artworkAccentFallback
@@ -46,6 +47,7 @@ import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistAddButtonView
 import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistItemView
 import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistLibraryBlockView
 import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistReorderActionView
+import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistViewModeActionView
 import com.kintmin.presentation.ui.player_bar.PlayerBar
 import com.kintmin.presentation.ui.player_bar.PlayerBarIntent
 import com.kintmin.presentation.ui.player_bar.PlayerBarUiState
@@ -159,7 +161,7 @@ fun SecretPlaylistScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            columns = GridCells.Fixed(2),
+            columns = GridCells.Fixed(uiState.viewMode.columnCount),
             contentPadding = PaddingValues(vertical = 8.dp),
         ) {
             item(key = "secret-mode", span = { GridItemSpan(maxLineSpan) }) {
@@ -221,6 +223,12 @@ fun SecretPlaylistScreen(
                     action = {
                         // 빈 상태가 제 CTA 를 갖는다. 같은 명령으로 가는 버튼을 둘 보이지 않게 한다.
                         if (uiState.playlists.isEmpty()) return@SectionHeader
+                        PlaylistViewModeActionView(
+                            selected = uiState.viewMode,
+                            onSelect = {
+                                sendIntent(SecretPlaylistIntent.OnPlaylistIntent(PlaylistIntent.OnSelectViewMode(it)))
+                            },
+                        )
                         // 바꿀 것이 없으면 빈 시트가 올라온다. 누를 수 없게 막는다.
                         PlaylistReorderActionView(
                             enabled = uiState.playlists.size > 1,
@@ -247,6 +255,7 @@ fun SecretPlaylistScreen(
                     PlaylistItemView(
                         modifier = Modifier,
                         data = uiState.playlists[index],
+                        viewMode = uiState.viewMode,
                         isNowPlaying = uiState.playlists[index].id == nowPlayingPlaylistId,
                         isPlaying = isPlaybackPlaying,
                         accentColor = accentColor,

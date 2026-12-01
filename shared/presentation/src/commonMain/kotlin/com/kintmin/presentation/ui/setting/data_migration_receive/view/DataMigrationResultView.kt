@@ -50,7 +50,8 @@ fun DataMigrationResultView(
                     val title = if (phase.failures.isEmpty()) "모두 가져왔습니다" else "일부 곡을 가져오지 못했습니다"
                     Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     Text(
-                        text = "새 음원 ${phase.newAudioMediaCount}곡 · 새 재생목록 ${phase.newPlaylistCount}개 · 실패 ${phase.failures.size}곡",
+                        text = "새 음원 ${phase.newAudioMediaCount}곡과 새 재생목록 ${phase.newPlaylistCount}개를 들여왔습니다." +
+                            if (phase.failures.isEmpty()) "" else " ${phase.failures.size}곡은 가져오지 못했습니다.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     if (phase.redownloadedCount > 0) {

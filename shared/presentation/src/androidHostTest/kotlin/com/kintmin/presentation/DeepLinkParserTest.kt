@@ -94,6 +94,20 @@ class DeepLinkParserTest {
     }
 
     @Test
+    fun `동기화 딥링크는 설정과 데이터 보내기 뒤에 동기화 화면을 쌓는다`() {
+        assertEquals(
+            listOf(
+                NavigationEvent.PopAll,
+                NavigationEvent.NavigateToMainPlaylistsTab,
+                NavigationEvent.NavigateToSettings,
+                NavigationEvent.NavigateToSettingDataMigrationShare,
+                NavigationEvent.NavigateToSettingDataMigrationSync,
+            ),
+            parse(DeepLinkConstants.UrlBuilder.dataMigrationSyncScreen()),
+        )
+    }
+
+    @Test
     fun `걸음수 딥링크는 설정 뒤에 걸음수 화면을 쌓는다`() {
         assertEquals(
             listOf(
@@ -214,6 +228,19 @@ class DeepLinkParserTest {
                 NavigationEvent.NavigateToAudioMedia(9),
             ),
             parse(DeepLinkConstants.UrlBuilder.playlistAudioMediaDetailScreen(3, 9)),
+        )
+    }
+
+    @Test
+    fun `플레이리스트 추가 딥링크는 상세 뒤에 추가 화면을 쌓는다`() {
+        assertEquals(
+            listOf(
+                NavigationEvent.PopAll,
+                NavigationEvent.NavigateToMainPlaylistsTab,
+                NavigationEvent.NavigateToPlaylistContent(playlistId = 3, focusAudioMediaId = null),
+                NavigationEvent.NavigateToPlaylistAdd(playlistId = 3),
+            ),
+            parse(DeepLinkConstants.UrlBuilder.playlistAddScreen(3)),
         )
     }
 

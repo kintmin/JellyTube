@@ -1,5 +1,6 @@
 package com.kintmin.data.backup
 
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -44,6 +45,13 @@ class BackupFileNameTest {
         assertNull(BackupFileName.parse("JellyTube_20261127_.json.gz"))
         assertNull(BackupFileName.parse("other_20261127_$installId.json.gz"))
         assertNull(BackupFileName.parse("JellyTube_20261127_$installId.json"))
+    }
+
+    @Test
+    fun `이름의 날짜를 날짜로 읽고 날짜가 없거나 틀리면 읽지 않는다`() {
+        assertEquals(LocalDate(2026, 11, 27), BackupFileName.dateOf("JellyTube_20261127_abc.json.gz"))
+        assertNull(BackupFileName.dateOf("jellytube-backup.json.gz (2)"))
+        assertNull(BackupFileName.dateOf("JellyTube_20261399_abc.json.gz"))
     }
 
     @Test

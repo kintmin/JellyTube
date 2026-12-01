@@ -1,0 +1,84 @@
+package com.kintmin.presentation.ui.setting.backup_restore_preview.view
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.ui.setting.backup_restore_preview.RestorePreviewItem
+import com.kintmin.presentation.ui.setting.section.SettingNoticeCardView
+
+@Composable
+fun RestorePreviewView(preview: RestorePreviewItem) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+            shape = MaterialTheme.shapes.medium,
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("${preview.createdAt} 백업", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                CountLine("백업에 있는 곡", "${preview.totalCount}곡")
+                CountLine("이미 이 기기에 있음", "${preview.alreadyOnDeviceCount}곡")
+                if (preview.redownloadCount > 0) {
+                    CountLine("원본에서 다시 받음", "${preview.redownloadCount}곡")
+                    CountLine("받을 용량", "약 ${preview.estimatedMegabytes} MB")
+                }
+                if (preview.notRestorableCount > 0) {
+                    CountLine("다시 받을 수 없음", "${preview.notRestorableCount}곡")
+                }
+            }
+        }
+        if (preview.redownloadCount == 0) {
+            SettingNoticeCardView(
+                icon = Icons.Rounded.Info,
+                title = "백업의 곡이 이 기기에 모두 있습니다",
+                text = "복원하면 빠진 재생목록 소속과 걸음수만 맞춥니다.",
+            )
+        }
+        if (preview.notRestorableCount > 0) {
+            SettingNoticeCardView(
+                icon = Icons.Rounded.Warning,
+                title = "${preview.notRestorableCount}곡은 복원할 수 없습니다",
+                text = "직접 가져온 파일처럼 원본이 유튜브 링크가 아닌 곡입니다.",
+            )
+        }
+        SettingNoticeCardView(
+            icon = Icons.Rounded.Info,
+            title = "이미 있는 것은 그대로 둡니다",
+            text = "같은 이름의 재생목록은 하나로 합칩니다. 편집한 음원과 직접 바꾼 재생목록 표지는 원본으로 돌아옵니다.",
+        )
+    }
+}
+
+@Composable
+private fun CountLine(label: String, value: String) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, style = MaterialTheme.typography.bodyMedium)
+        Text(value, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Preview
+@Composable
+private fun RestorePreviewViewPreview() {
+    JellyTubeTheme {
+        Surface {
+            RestorePreviewView(preview = RestorePreviewItem("2026년 11월 20일 21시 4분", 452, 12, 431, 9, 1_650))
+        }
+    }
+}

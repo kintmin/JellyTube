@@ -35,7 +35,6 @@ class StartAudioEditSaveImpl(
                 .setInputData(inputData)
                 .build()
             WorkManager.getInstance(appContext).enqueue(request)
-            Unit
         }
     }
 }

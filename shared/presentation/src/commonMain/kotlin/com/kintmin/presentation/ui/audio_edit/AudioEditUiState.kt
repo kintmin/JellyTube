@@ -9,7 +9,7 @@ data class AudioEditUiState(
     val audioMediaName: String,
     /** 편집은 항상 원본을 기준으로 한다. 편집본을 또 편집해 손실이 쌓이는 것을 막는다. */
     val originAudioFileFullPath: String,
-    /** 파형 진폭. 긴 음원은 앞에서부터 읽힌 만큼씩 채워진다. */
+    /** 파형 진폭. 긴 음원은 읽히는 대로 조금씩 채워진다. */
     val waveform: AudioWaveform,
     /** 남길 조각들과 결과물 끝 위치. */
     val timeline: AudioEditTimeline,
@@ -63,10 +63,9 @@ data class AudioEditUiState(
             originAudioFileFullPath = "/audio/origin.m4a",
             waveform = AudioWaveform(
                 peaks = List(3_000) { index ->
-                    // 미리보기용으로 들쭉날쭉한 파형을 만든다
-                    (3000 + (index * 37 % 29_000))
+                    // 미리보기용으로 들쭉날쭉한 파형을 만들고, 뒤쪽은 아직 읽는 중으로 둔다
+                    if (index < 2_400) 3000 + (index * 37 % 29_000) else AudioWaveform.NOT_READ
                 },
-                // 뒤쪽은 아직 읽는 중인 상태를 보여준다
                 loadedBucketCount = 2_400,
             ),
             timeline = AudioEditTimeline(

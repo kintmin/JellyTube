@@ -12,6 +12,7 @@ import com.kintmin.domain.lyrics.usecase.GetLyricsVariantUseCase
 import com.kintmin.domain.lyrics.usecase.GetParsedLyricsUseCase
 import com.kintmin.domain.lyrics.usecase.SaveEditedLyricsUseCase
 import com.kintmin.domain.lyrics.usecase.SplitLyricsByNewlineUseCase
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.ui.lyrics_edit.LyricsEditUiState.EditRow
 import com.kintmin.presentation.ui.lyrics_edit.navigation.LyricsEditScreenRoute
 import kotlinx.coroutines.channels.Channel
@@ -126,7 +127,15 @@ class LyricsEditViewModel constructor(
         }
     }
 
-    fun sendIntent(intent: LyricsEditIntent) {
+    private val intents = Channel<LyricsEditIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: LyricsEditIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: LyricsEditIntent) {
         when (intent) {
             is LyricsEditIntent.OnChangeTime -> changeTime(intent.rowId, intent.timeMs)
             is LyricsEditIntent.OnChangeText -> changeText(intent.rowId, intent.text)

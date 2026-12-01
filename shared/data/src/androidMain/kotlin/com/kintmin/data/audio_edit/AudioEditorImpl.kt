@@ -8,7 +8,6 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -21,20 +20,26 @@ import androidx.media3.transformer.Transformer
 import com.kintmin.domain.audio_edit.model.AudioEditPart
 import com.kintmin.domain.audio_edit.model.AudioWaveform
 import com.kintmin.domain.common.suspendRunCatching
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.FlowCollector
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicIntegerArray
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
-import kotlin.math.abs
 
 internal class AudioEditorImpl constructor(
     private val appContext: Context,
@@ -51,32 +56,118 @@ internal class AudioEditorImpl constructor(
         /** 읽는 중간 결과를 내보내는 최소 간격. 너무 잦으면 매번 배열 복사와 다시 그리기가 일어난다. */
         const val PROGRESS_EMIT_INTERVAL_MS = 300L
 
+        /** 아직 내보낼 것이 없을 때 다시 보는 간격. 짧은 음원이 한 간격을 통째로 기다리지 않게 한다. */
+        const val EMPTY_PROGRESS_POLL_INTERVAL_MS = 20L
+
         /** 입력이 끝난 뒤 출력을 기다리는 최대 횟수. [CODEC_TIMEOUT_US]씩이라 약 1초다. */
         const val MAX_EMPTY_POLL_COUNT_AFTER_INPUT_DONE = 100
+
+        /**
+         * 파형을 나눠 뜨는 조각 수. AAC 디코더가 소프트웨어라 코어 수만큼 갈라지고, 그보다
+         * 잘게 쪼개도 빨라지지 않는다 — 조각마다 파일을 열고 디코더를 세우는 값만 붙는다.
+         */
+        val WAVEFORM_CHUNK_COUNT = Runtime.getRuntime().availableProcessors()
+
+        /**
+         * 조각 하나가 맡는 최소 길이. 아주 짧은 음원을 코어 수만큼 쪼개면 그 준비가 디코딩보다
+         * 오래 걸린다.
+         */
+        const val MIN_CHUNK_DURATION_US = 3 * 1_000_000L
+
+        /** 탐색이 맡은 지점을 넘었을 때 처음 물러나는 거리. */
+        const val SEEK_BACK_STEP_US = 500_000L
     }
 
     override suspend fun measureDurationMs(audioFileFullPath: String): Result<Long> =
         withContext(Dispatchers.IO) { suspendRunCatching { readDurationMs(audioFileFullPath) } }
 
+    /**
+     * 음원을 조각으로 나눠 동시에 디코딩하고, 채워지는 대로 주기적으로 내보낸다.
+     *
+     * 조각마다 맡은 자리가 달라서 여러 곳이 동시에 찬다. 아직 읽지 않은 칸은
+     * [AudioWaveform.NOT_READ] 로 남아 그리는 쪽이 칸마다 가려낸다.
+     */
     override fun extractWaveform(
         audioFileFullPath: String,
         bucketCount: Int,
-    ): Flow<AudioWaveform> = flow {
+    ): Flow<AudioWaveform> = channelFlow {
         require(bucketCount > 0) { "파형 버킷 수는 1 이상이어야 합니다." }
-        decodePeaks(audioFileFullPath = audioFileFullPath, bucketCount = bucketCount)
-    }.flowOn(Dispatchers.IO)
 
-    /**
-     * 음원을 PCM으로 디코딩하면서 버킷별 최대 진폭만 남긴다. 읽는 도중에도 주기적으로 내보낸다.
-     *
-     * 샘플을 전부 메모리에 들고 있지 않아 길이에 상관없이 메모리 사용이 일정하다.
-     * 버킷 인덱스는 샘플의 표시 시각으로 계산해서, 가변 비트레이트여도 시간축이 어긋나지 않는다.
-     * 수집이 취소되면 emit에서 멈추고 finally에서 코덱을 정리한다.
-     */
-    private suspend fun FlowCollector<AudioWaveform>.decodePeaks(audioFileFullPath: String, bucketCount: Int) {
+        val source = readAudioSource(audioFileFullPath)
+        val peaks = IntArray(bucketCount) { AudioWaveform.NOT_READ }
+        val chunkCount = minOf(
+            WAVEFORM_CHUNK_COUNT,
+            bucketCount,
+            (source.durationUs / MIN_CHUNK_DURATION_US).toInt().coerceAtLeast(1),
+        )
+        val bounds = IntArray(chunkCount + 1) { (bucketCount.toLong() * it / chunkCount).toInt() }
+        // 조각마다 어디까지 채웠는지. 쓰는 쪽과 보고하는 쪽이 다른 스레드다.
+        val reached = AtomicIntegerArray(chunkCount)
+        repeat(chunkCount) { reached.set(it, bounds[it]) }
+
+        // 조각들이 저마다 채우므로 앞에서부터 몇 칸이 아니라 채운 칸을 모두 센다.
+        fun loadedBucketCount(): Int {
+            var count = 0
+            for (index in 0 until chunkCount) {
+                count += reached.get(index) - bounds[index]
+            }
+            return count
+        }
+
+        val reporter = launch {
+            var sentBucketCount = 0
+            while (true) {
+                val loadedBucketCount = loadedBucketCount()
+                if (loadedBucketCount > sentBucketCount) {
+                    sentBucketCount = loadedBucketCount
+                    send(AudioWaveform(peaks = peaks.toList(), loadedBucketCount = loadedBucketCount))
+                    delay(PROGRESS_EMIT_INTERVAL_MS)
+                } else {
+                    // 보낼 것이 없으면 배열을 뜨지 않는다. 생기는 즉시 보내려고 자주 들여다본다.
+                    delay(EMPTY_PROGRESS_POLL_INTERVAL_MS)
+                }
+            }
+        }
+
+        val failedChunkCount = AtomicInteger(0)
+        List(chunkCount) { index ->
+            launch(Dispatchers.IO) {
+                try {
+                    decodeSegmentPeaks(
+                        audioFileFullPath = audioFileFullPath,
+                        source = source,
+                        bucketCount = bucketCount,
+                        firstBucket = bounds[index],
+                        endBucket = bounds[index + 1],
+                        peaks = peaks,
+                        onReached = { reached.set(index, it) },
+                    )
+                    // 칸이 디코더 프레임보다 좁으면 프레임이 하나도 떨어지지 않는 칸이 생긴다.
+                    // 읽고도 비어 있는 자리라 무음으로 둔다 — 못 읽은 칸과 섞이지 않게.
+                    for (bucket in bounds[index] until bounds[index + 1]) {
+                        if (peaks[bucket] == AudioWaveform.NOT_READ) peaks[bucket] = 0
+                    }
+                    // 못 뜬 조각까지 채운 것으로 세면, 전부 못 떴을 때도 다 뜬 것처럼 흘러나간다.
+                    reached.set(index, bounds[index + 1])
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // 디코더를 여럿 세우므로 자리가 모자라 한 조각만 못 뜰 수 있다.
+                    // 그 조각은 읽지 않은 칸으로 남기고 나머지 파형은 살린다.
+                    failedChunkCount.incrementAndGet()
+                }
+            }
+        }.joinAll()
+
+        reporter.cancelAndJoin()
+        // 전부 못 떴다면 음원 자체를 읽지 못한 것이다. 빈 파형을 다 뜬 것처럼 보여주지 않는다.
+        if (failedChunkCount.get() == chunkCount) throw Exception("파형을 읽지 못했습니다.")
+        send(AudioWaveform(peaks = peaks.toList(), loadedBucketCount = bucketCount))
+    }.conflate().flowOn(Dispatchers.IO)
+
+    /** 구간을 나누려면 먼저 전체 길이를 알아야 한다. 트랙과 포맷은 구간들이 다시 쓴다. */
+    private fun readAudioSource(audioFileFullPath: String): AudioSource {
         val extractor = MediaExtractor()
-        var codec: MediaCodec? = null
-
         try {
             extractor.setDataSource(audioFileFullPath)
 
@@ -85,31 +176,81 @@ internal class AudioEditorImpl constructor(
                     ?.startsWith("audio/") == true
             } ?: throw Exception("오디오 트랙을 찾을 수 없습니다.")
 
-            val inputFormat = extractor.getTrackFormat(trackIndex)
-            extractor.selectTrack(trackIndex)
+            val format = extractor.getTrackFormat(trackIndex)
+            return AudioSource(
+                trackIndex = trackIndex,
+                durationUs = format
+                    .takeIf { it.containsKey(MediaFormat.KEY_DURATION) }
+                    ?.getLong(MediaFormat.KEY_DURATION)
+                    ?.takeIf { it > 0 }
+                    ?: FALLBACK_DURATION_US,
+                mimeType = format.getString(MediaFormat.KEY_MIME)
+                    ?: throw Exception("오디오 포맷을 확인할 수 없습니다."),
+            )
+        } finally {
+            runCatching { extractor.release() }
+        }
+    }
 
-            val durationUs = inputFormat
-                .takeIf { it.containsKey(MediaFormat.KEY_DURATION) }
-                ?.getLong(MediaFormat.KEY_DURATION)
-                ?.takeIf { it > 0 }
-                ?: FALLBACK_DURATION_US
+    private class AudioSource(val trackIndex: Int, val durationUs: Long, val mimeType: String)
 
-            val mimeType = inputFormat.getString(MediaFormat.KEY_MIME)
-                ?: throw Exception("오디오 포맷을 확인할 수 없습니다.")
+    /**
+     * [firstBucket] 부터 [endBucket] 앞까지를 PCM으로 디코딩해 버킷별 최대 진폭만 [peaks] 에 남긴다.
+     *
+     * 샘플을 전부 메모리에 들고 있지 않아 길이에 상관없이 메모리 사용이 일정하다.
+     * 버킷 인덱스는 샘플의 표시 시각으로 계산해서, 가변 비트레이트여도 시간축이 어긋나지 않는다.
+     * 구간들이 [peaks] 를 함께 쓰지만 담당 범위가 겹치지 않아 서로의 값을 덮지 않는다.
+     * 수집이 취소되면 다음 검사에서 멈추고 finally에서 코덱을 정리한다.
+     */
+    private suspend fun decodeSegmentPeaks(
+        audioFileFullPath: String,
+        source: AudioSource,
+        bucketCount: Int,
+        firstBucket: Int,
+        endBucket: Int,
+        peaks: IntArray,
+        onReached: (Int) -> Unit,
+    ) {
+        val extractor = MediaExtractor()
+        var codec: MediaCodec? = null
 
-            codec = MediaCodec.createDecoderByType(mimeType).apply {
-                configure(inputFormat, null, null, 0)
-                start()
+        try {
+            extractor.setDataSource(audioFileFullPath)
+            extractor.selectTrack(source.trackIndex)
+
+            val durationUs = source.durationUs
+            if (firstBucket > 0) {
+                val startUs = firstBucket.toLong() * durationUs / bucketCount
+                extractor.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+                // 맡은 지점보다 뒤에 떨어지면 그 사이는 아무도 채우지 못한다. 탐색 위치를 샘플
+                // 테이블 없이 어림하는 컨테이너(TOC 없는 VBR 등)에서 그런 일이 생긴다.
+                var backOffUs = SEEK_BACK_STEP_US
+                var seekUs = startUs
+                while (seekUs > 0 && extractor.sampleTime > startUs) {
+                    seekUs = (startUs - backOffUs).coerceAtLeast(0)
+                    extractor.seekTo(seekUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+                    backOffUs *= 2
+                }
             }
 
-            val peaks = IntArray(bucketCount)
+            // 세우다 실패해도 풀 수 있게 먼저 받아 둔다
+            codec = MediaCodec.createDecoderByType(source.mimeType)
+            codec.configure(extractor.getTrackFormat(source.trackIndex), null, null, 0)
+            codec.start()
+
+            // 출력 버퍼마다 새로 잡으면 버퍼 수만큼 배열이 생긴다. 한 번 잡아 다시 쓴다.
+            var sampleScratch = ShortArray(0)
             val bufferInfo = MediaCodec.BufferInfo()
             var isInputDone = false
             var emptyPollCountAfterInputDone = 0
-            var loadedBucketCount = 0
-            var lastEmitTimeMs = SystemClock.elapsedRealtime()
+            // 버퍼마다 outputFormat 을 읽으면 그 조회가 디코딩보다 비싸다. 포맷이 바뀔 때와
+            // 첫 버퍼에서만 읽는다 — 알림 없이 바로 버퍼를 주는 디코더가 있다.
+            var pcmEncoding = android.media.AudioFormat.ENCODING_PCM_16BIT
+            var isPcmEncodingKnown = false
 
             while (true) {
+                currentCoroutineContext().ensureActive()
+
                 if (!isInputDone) {
                     val inputIndex = codec.dequeueInputBuffer(CODEC_TIMEOUT_US)
                     if (inputIndex >= 0) {
@@ -134,39 +275,47 @@ internal class AudioEditorImpl constructor(
                 val outputIndex = codec.dequeueOutputBuffer(bufferInfo, CODEC_TIMEOUT_US)
                 if (outputIndex >= 0) {
                     emptyPollCountAfterInputDone = 0
+                    if (!isPcmEncodingKnown) {
+                        isPcmEncodingKnown = true
+                        pcmEncoding = codec.getOutputFormat(outputIndex).pcmEncoding()
+                    }
+                    var isSegmentDone = false
                     if (bufferInfo.size > 0) {
-                        val outputBuffer = codec.getOutputBuffer(outputIndex)!!
                         val bucketIndex = (bufferInfo.presentationTimeUs * bucketCount / durationUs)
                             .toInt()
                             .coerceIn(0, bucketCount - 1)
 
-                        val peak = peakOf(
-                            buffer = outputBuffer,
-                            offset = bufferInfo.offset,
-                            size = bufferInfo.size,
-                            pcmEncoding = codec.outputFormat.pcmEncoding(),
-                        )
-                        if (peak > peaks[bucketIndex]) peaks[bucketIndex] = peak
-                        // 디코딩은 앞에서부터 순서대로라 지금 버킷 앞까지는 다 채워졌다
-                        loadedBucketCount = maxOf(loadedBucketCount, bucketIndex)
+                        if (bucketIndex >= endBucket) {
+                            isSegmentDone = true
+                        } else if (bucketIndex >= firstBucket) {
+                            val outputBuffer = codec.getOutputBuffer(outputIndex)!!
+                            val shortCount = bufferInfo.size / Short.SIZE_BYTES
+                            if (sampleScratch.size < shortCount) sampleScratch = ShortArray(shortCount)
+                            val peak = peakOf(
+                                buffer = outputBuffer,
+                                offset = bufferInfo.offset,
+                                size = bufferInfo.size,
+                                pcmEncoding = pcmEncoding,
+                                scratch = sampleScratch,
+                            )
+                            if (peak > peaks[bucketIndex]) peaks[bucketIndex] = peak
+                            // 구간 안에서는 앞에서부터 순서대로라 지금 버킷 앞까지는 다 채워졌다
+                            onReached(bucketIndex)
+                        }
                     }
                     codec.releaseOutputBuffer(outputIndex, false)
 
-                    val nowMs = SystemClock.elapsedRealtime()
-                    if (nowMs - lastEmitTimeMs >= PROGRESS_EMIT_INTERVAL_MS) {
-                        lastEmitTimeMs = nowMs
-                        emit(AudioWaveform(peaks = peaks.toList(), loadedBucketCount = loadedBucketCount))
-                    }
-
+                    if (isSegmentDone) break
                     if (bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
+                } else if (outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                    pcmEncoding = codec.outputFormat.pcmEncoding()
+                    isPcmEncodingKnown = true
                 } else if (outputIndex == MediaCodec.INFO_TRY_AGAIN_LATER && isInputDone) {
                     // 입력이 끝나도 디코더에 남은 출력이 늦게 나올 수 있어 끝 표시를 기다린다.
                     // 끝 표시를 주지 않는 디코더에서 멈추지 않도록 한동안 출력이 없으면 끝낸다.
                     if (++emptyPollCountAfterInputDone >= MAX_EMPTY_POLL_COUNT_AFTER_INPUT_DONE) break
                 }
             }
-
-            emit(AudioWaveform(peaks = peaks.toList(), loadedBucketCount = bucketCount))
         } finally {
             runCatching { codec?.stop() }
             runCatching { codec?.release() }
@@ -179,43 +328,6 @@ internal class AudioEditorImpl constructor(
         takeIf { it.containsKey(MediaFormat.KEY_PCM_ENCODING) }
             ?.getInteger(MediaFormat.KEY_PCM_ENCODING)
             ?: android.media.AudioFormat.ENCODING_PCM_16BIT
-
-    /** 버퍼 구간의 최대 절대 진폭. 16비트 기준(0..32767)으로 맞춘다. */
-    private fun peakOf(buffer: ByteBuffer, offset: Int, size: Int, pcmEncoding: Int): Int {
-        val view = buffer.duplicate().apply {
-            position(offset)
-            limit(offset + size)
-            order(ByteOrder.nativeOrder())
-        }
-
-        var peak = 0
-        when (pcmEncoding) {
-            android.media.AudioFormat.ENCODING_PCM_FLOAT -> {
-                val floatBuffer = view.asFloatBuffer()
-                while (floatBuffer.hasRemaining()) {
-                    val value = (abs(floatBuffer.get()) * Short.MAX_VALUE).toInt()
-                    if (value > peak) peak = value
-                }
-            }
-
-            android.media.AudioFormat.ENCODING_PCM_8BIT -> {
-                while (view.hasRemaining()) {
-                    // 8비트 PCM은 unsigned라 128이 무음 기준점이다
-                    val value = abs((view.get().toInt() and 0xFF) - 128) * 256
-                    if (value > peak) peak = value
-                }
-            }
-
-            else -> {
-                val shortBuffer = view.asShortBuffer()
-                while (shortBuffer.hasRemaining()) {
-                    val value = abs(shortBuffer.get().toInt())
-                    if (value > peak) peak = value
-                }
-            }
-        }
-        return peak
-    }
 
     override suspend fun render(
         sourceFileFullPath: String,

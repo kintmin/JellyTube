@@ -8,6 +8,7 @@ import com.kintmin.domain.audio_media.model.AudioMediaExportSummary
 import com.kintmin.domain.audio_media.usecase.ExportAudioMediaListToDeviceUseCase
 import com.kintmin.domain.audio_media.usecase.FetchAllAudioMediaListFlowUseCase
 import com.kintmin.presentation.extension.matchKorean
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.platform.DeviceSaveFlow
 import com.kintmin.presentation.platform.deviceSaveFlow
 import com.kintmin.presentation.ui.setting.device_save_select.list.toSettingDeviceSaveSelectListItemUiState
@@ -59,7 +60,15 @@ class SettingDeviceSaveSelectViewModel constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SettingDeviceSaveSelectUiState())
 
-    fun sendIntent(intent: SettingDeviceSaveSelectIntent) {
+    private val intents = Channel<SettingDeviceSaveSelectIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: SettingDeviceSaveSelectIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: SettingDeviceSaveSelectIntent) {
         when (intent) {
             is SettingDeviceSaveSelectIntent.OnChangeSearchText -> changeSearchText(intent.searchText)
             is SettingDeviceSaveSelectIntent.OnClickAudioItem -> checkItem(intent.data.id)

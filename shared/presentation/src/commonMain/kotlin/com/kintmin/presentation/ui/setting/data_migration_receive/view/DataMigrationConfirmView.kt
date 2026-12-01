@@ -52,7 +52,7 @@ fun DataMigrationConfirmView(
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("이것을 받습니다", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Text(
-                    text = "새 음원 ${phase.newAudioMediaCount}곡 · 플레이리스트 ${phase.playlists.size}개",
+                    text = "새 음원 ${phase.newAudioMediaCount}곡과 플레이리스트 ${phase.playlists.size}개",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 if (phase.receiveBytes > 0) {

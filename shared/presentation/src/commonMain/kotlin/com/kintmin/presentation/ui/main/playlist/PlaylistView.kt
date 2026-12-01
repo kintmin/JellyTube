@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kintmin.domain.app_setting.model.PlaylistViewMode
 import com.kintmin.domain.playlist.PlaylistTextLimit
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.artworkAccentFallback
@@ -24,15 +25,18 @@ import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistAddButtonView
 import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistItemView
 import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistLibraryBlockView
 import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistReorderActionView
+import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistViewModeActionView
 
 @Composable
 fun PlaylistView(
     modifier: Modifier,
     data: List<PlaylistItemUiState>,
+    viewMode: PlaylistViewMode,
     nowPlayingPlaylistId: Int?,
     isPlaybackPlaying: Boolean,
     nowPlayingImageFileFullPath: String?,
     sendIntent: (PlaylistIntent) -> Unit,
+    header: (@Composable () -> Unit)? = null,
 ) {
     // 빛은 플레이리스트 표지가 아니라 지금 곡의 앨범아트 색이다. 재생바·곡 목록과 같은 색이 된다.
     val accentColor = rememberArtworkAccentColor(nowPlayingImageFileFullPath) ?: artworkAccentFallback
@@ -51,7 +55,7 @@ fun PlaylistView(
 
     LazyVerticalGrid(
         modifier = modifier,
-        columns = GridCells.Fixed(2),
+        columns = GridCells.Fixed(viewMode.columnCount),
         // 좌우 여백을 격자에 주지 않는다. 라이브러리 행의 ink 가 가장자리까지 닿아야 한다.
         // 가장자리 여백은 각 항목이 자기 안쪽 패딩으로 만든다.
         contentPadding = PaddingValues(vertical = 8.dp),
@@ -60,6 +64,10 @@ fun PlaylistView(
         // 보장되지만 비동기로 들어가 첫 방출에는 없을 수 있다. 그때 항목을 두면 빈 상태가 깜박이고,
         // 머리말에 스크롤이 붙어 뒤이어 위로 끼어드는 라이브러리가 화면 밖으로 밀린다.
         if (libraryItems.isEmpty()) return@LazyVerticalGrid
+
+        if (header != null) {
+            item(key = "header", span = { GridItemSpan(maxLineSpan) }) { header() }
+        }
 
         // 머리말을 붙이지 않는다. 아래 머리말과 구분선이 이미 둘을 가르고,
         // 한 줄을 비워야 전체 항목이 처음 화면에 들어온다.
@@ -81,6 +89,10 @@ fun PlaylistView(
                 action = {
                     // 빈 상태가 제 CTA 를 갖는다. 같은 명령으로 가는 버튼을 둘 보이지 않게 한다.
                     if (userItems.isEmpty()) return@SectionHeader
+                    PlaylistViewModeActionView(
+                        selected = viewMode,
+                        onSelect = { sendIntent(PlaylistIntent.OnSelectViewMode(it)) },
+                    )
                     // 바꿀 것이 없으면 빈 시트가 올라온다. 누를 수 없게 막는다.
                     PlaylistReorderActionView(
                         enabled = userItems.size > 1,
@@ -106,6 +118,7 @@ fun PlaylistView(
                 PlaylistItemView(
                     modifier = Modifier,
                     data = userItems[index],
+                    viewMode = viewMode,
                     isNowPlaying = userItems[index].id == nowPlayingPlaylistId,
                     isPlaying = isPlaybackPlaying,
                     accentColor = accentColor,
@@ -123,6 +136,7 @@ fun PlaylistPreview() {
         PlaylistView(
             modifier = Modifier.fillMaxSize(),
             PlaylistItemUiState.getMockList(),
+            viewMode = PlaylistViewMode.GRID,
             nowPlayingPlaylistId = 1,
             isPlaybackPlaying = true,
             nowPlayingImageFileFullPath = null,

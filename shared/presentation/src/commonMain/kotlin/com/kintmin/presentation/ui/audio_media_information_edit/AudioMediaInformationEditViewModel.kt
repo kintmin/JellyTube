@@ -12,9 +12,9 @@ import com.kintmin.domain.audio_track.usecase.DeleteAudioTrackListUseCase
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.playlist.usecase.FetchAllPlaylistFlowUseCase
 import com.kintmin.domain.secret_mode.addableTargetsFor
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.ui.audio_media_detail.navigation.AudioMediaDetailScreenRoute
 import com.kintmin.presentation.util.Debounce
-import com.kintmin.presentation.util.Throttle
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,9 +45,6 @@ class AudioMediaInformationEditViewModel constructor(
     private val artistDebounce = Debounce(200)
     private val descriptionDebounce = Debounce(200)
 
-    private val deleteThrottle = Throttle(500)
-    private val addThrottle = Throttle(500)
-    private val imageThrottle = Throttle(500)
     private val isAddPlaylistBottomSheetVisible = MutableStateFlow(false)
 
     val uiState: StateFlow<AudioMediaInformationEditUiState> = combine(
@@ -85,7 +82,15 @@ class AudioMediaInformationEditViewModel constructor(
             )
         )
 
-    fun sendIntent(intent: AudioMediaInformationEditIntent) {
+    private val intents = Channel<AudioMediaInformationEditIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: AudioMediaInformationEditIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: AudioMediaInformationEditIntent) {
         when (intent) {
             is AudioMediaInformationEditIntent.OnAudioMediaArtistChanged -> updateAudioArtist(artist = intent.text)
             is AudioMediaInformationEditIntent.OnAudioMediaDescriptionChanged -> updateAudioDescription(description = intent.text)
@@ -101,22 +106,18 @@ class AudioMediaInformationEditViewModel constructor(
 
     private fun updateAudioMediaImage(imageData: ByteArray) {
         viewModelScope.launch {
-            imageThrottle {
-                updateAudioMediaImageUseCase(id = audioMediaId, imageData = imageData).onFailure {
-                    _eventChannel.send(
-                        AudioMediaInformationEditEvent.ShowToast("사진을 불러오지 못했습니다. 다른 사진을 골라 주세요.")
-                    )
-                }
+            updateAudioMediaImageUseCase(id = audioMediaId, imageData = imageData).onFailure {
+                _eventChannel.send(
+                    AudioMediaInformationEditEvent.ShowToast("사진을 불러오지 못했습니다. 다른 사진을 골라 주세요.")
+                )
             }
         }
     }
 
     private fun resetAudioMediaImage() {
         viewModelScope.launch {
-            imageThrottle {
-                resetAudioMediaImageUseCase(id = audioMediaId).onFailure {
-                    _eventChannel.send(AudioMediaInformationEditEvent.ShowToast("기본 썸네일로 되돌리지 못했습니다."))
-                }
+            resetAudioMediaImageUseCase(id = audioMediaId).onFailure {
+                _eventChannel.send(AudioMediaInformationEditEvent.ShowToast("기본 썸네일로 되돌리지 못했습니다."))
             }
         }
     }
@@ -156,18 +157,14 @@ class AudioMediaInformationEditViewModel constructor(
 
     private fun deleteLinkedPlaylist(playlistId: Int) {
         viewModelScope.launch {
-            deleteThrottle {
-                deleteAudioTrackListUseCase(playlistId, listOf(audioMediaId))
-            }
+            deleteAudioTrackListUseCase(playlistId, listOf(audioMediaId))
         }
     }
 
     private fun addLinkedPlaylist(playlistId: Int) {
         viewModelScope.launch {
-            addThrottle {
-                addAudioMediaListToPlaylistUseCase(playlistId, listOf(audioMediaId))
-                isAddPlaylistBottomSheetVisible.value = false
-            }
+            addAudioMediaListToPlaylistUseCase(playlistId, listOf(audioMediaId))
+            isAddPlaylistBottomSheetVisible.value = false
         }
     }
 }

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.lyrics.usecase.ApplyLyricsToAudioMediaUseCase
 import com.kintmin.domain.lyrics.usecase.ParseLyricsUseCase
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.ui.lyrics_detail.navigation.LyricsDetailScreenRoute
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -47,7 +48,15 @@ class LyricsDetailViewModel constructor(
     private val eventChannel = Channel<LyricsDetailEvent>(Channel.BUFFERED)
     val eventFlow: Flow<LyricsDetailEvent> = eventChannel.receiveAsFlow()
 
-    fun sendIntent(intent: LyricsDetailIntent) {
+    private val intents = Channel<LyricsDetailIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: LyricsDetailIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: LyricsDetailIntent) {
         when (intent) {
             LyricsDetailIntent.OnClickApply -> applyLyrics()
         }

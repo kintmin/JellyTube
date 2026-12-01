@@ -1,5 +1,6 @@
 package com.kintmin.data.backup
 
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
@@ -25,6 +26,12 @@ internal object BackupFileName {
         if (middle.getOrNull(DATE_LENGTH) != '_') return null
         if (!date.all(Char::isDigit) || date.length != DATE_LENGTH || installId.isEmpty()) return null
         return Parsed(date = date, installId = installId)
+    }
+
+    /** 이름에 적힌 날짜. 옛 고정 이름이거나 날짜로 읽히지 않으면 null. */
+    fun dateOf(fileName: String): LocalDate? {
+        val date = parse(fileName)?.date ?: return null
+        return runCatching { LocalDate(date.take(4).toInt(), date.substring(4, 6).toInt(), date.substring(6).toInt()) }.getOrNull()
     }
 
     /**

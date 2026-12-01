@@ -5,8 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.data_migration.usecase.FetchShareableAudioMediaListFlowUseCase
 import com.kintmin.presentation.extension.matchKorean
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.ui.setting.data_migration_share_audio.list.toSettingDataMigrationShareAudioListItemUiState
 import com.kintmin.presentation.util.Debounce
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -46,7 +48,15 @@ class SettingDataMigrationShareAudioViewModel constructor(
         SettingDataMigrationShareAudioUiState(),
     )
 
-    fun sendIntent(intent: SettingDataMigrationShareAudioIntent) {
+    private val intents = Channel<SettingDataMigrationShareAudioIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: SettingDataMigrationShareAudioIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: SettingDataMigrationShareAudioIntent) {
         when (intent) {
             is SettingDataMigrationShareAudioIntent.OnChangeSearchText -> changeSearchText(intent.searchText)
             is SettingDataMigrationShareAudioIntent.OnClickAudioItem -> checkItem(intent.audioMediaId)

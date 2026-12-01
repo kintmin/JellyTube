@@ -15,7 +15,7 @@ data class SettingDataMigrationSharePlaylistListItemUiState(
     val subTitle: String get() = if (sharedName == name) {
         "${audioMediaCount}곡"
     } else {
-        "${audioMediaCount}곡 · 받는 기기에서는 '$sharedName'"
+        "${audioMediaCount}곡, 받는 기기에서는 '$sharedName'"
     }
 
     companion object {

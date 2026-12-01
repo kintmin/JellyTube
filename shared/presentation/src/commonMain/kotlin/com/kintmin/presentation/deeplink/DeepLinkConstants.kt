@@ -19,12 +19,15 @@ object DeepLinkConstants {
 
         const val SETTINGS = "settings"
         const val APP_LOG = "appLog"
+        const val DATA_MIGRATION_SHARE = "dataMigrationShare"
+        const val SYNC = "sync"
         const val STEP = "step"
 
         const val DOWNLOAD = "download"
 
         const val PLAYLISTS = "playlists"
         const val AUDIO_MEDIAS = "audioMedias"
+        const val ADD = "add"
 
         const val LYRICS = "lyrics"
     }
@@ -56,6 +59,8 @@ object DeepLinkConstants {
 
         fun appLogScreen(): String = "${settingsScreen()}/${Path.APP_LOG}"
 
+        fun dataMigrationSyncScreen(): String = "${settingsScreen()}/${Path.DATA_MIGRATION_SHARE}/${Path.SYNC}"
+
         fun stepScreen(): String = "$SCHEME_AND_HOST/${Path.MAIN}/${Path.STEP}"
 
         fun mainScreenDownloadTab(downloadLink: String): String =
@@ -72,6 +77,9 @@ object DeepLinkConstants {
             if (audioMediaId == null) return base
             return "$base?${QueryKey.FOCUS_AUDIO_MEDIA_ID}=$audioMediaId"
         }
+
+        fun playlistAddScreen(playlistId: Int): String =
+            "${mainScreenPlaylists()}/$playlistId/${Path.ADD}"
 
         fun playlistAudioMediaDetailScreen(playlistId: Int, audioMediaId: Int): String =
             "${mainScreenPlaylists()}/$playlistId/${Path.AUDIO_MEDIAS}/$audioMediaId"

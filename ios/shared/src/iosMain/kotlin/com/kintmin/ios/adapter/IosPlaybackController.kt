@@ -9,6 +9,7 @@ import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.port.model.MediaControlData
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 
 /**
  * iOS 재생 포트. 재생·큐·셔플·반복은 [IosMediaControllerBridge] 를 거쳐 Swift 엔진이 한다.
@@ -17,13 +18,14 @@ import kotlin.time.Duration.Companion.milliseconds
  */
 internal class IosPlaybackController(
     private val bridge: IosMediaControllerBridge,
+    timeSource: TimeSource = TimeSource.Monotonic,
 ) : PlaybackController {
 
     private var currentPlaylistIdState: Int? = null
     private var playbackSpeedState = 1.0f
     private var playbackPitchSemitoneState = 0
 
-    private val repeatRange = RepeatRange()
+    private val repeatRange = RepeatRange(timeSource)
 
     override fun initialize() = bridge.initialize()
 

@@ -15,6 +15,8 @@ sealed interface NavigationEvent {
 
     data object NavigateToSettings : NavigationEvent
     data object NavigateToSettingAppLog : NavigationEvent
+    data object NavigateToSettingDataMigrationShare : NavigationEvent
+    data object NavigateToSettingDataMigrationSync : NavigationEvent
     data object NavigateToStep : NavigationEvent
 
     data object NavigateToPlayer : NavigationEvent
@@ -22,6 +24,10 @@ sealed interface NavigationEvent {
     data class NavigateToPlaylistContent(
         val playlistId: Int,
         val focusAudioMediaId: Int?,
+    ) : NavigationEvent
+
+    data class NavigateToPlaylistAdd(
+        val playlistId: Int,
     ) : NavigationEvent
 
     data class NavigateToAudioMedia(

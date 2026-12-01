@@ -33,8 +33,14 @@ object DeepLinkParser {
                 intents += NavigationEvent.NavigateToMainPlaylistsTab
                 intents += NavigationEvent.NavigateToSettings
 
-                if (pathSegments.getOrNull(2) == DeepLinkConstants.Path.APP_LOG) {
-                    intents += NavigationEvent.NavigateToSettingAppLog
+                when (pathSegments.getOrNull(2)) {
+                    DeepLinkConstants.Path.APP_LOG -> intents += NavigationEvent.NavigateToSettingAppLog
+                    DeepLinkConstants.Path.DATA_MIGRATION_SHARE -> {
+                        intents += NavigationEvent.NavigateToSettingDataMigrationShare
+                        if (pathSegments.getOrNull(3) == DeepLinkConstants.Path.SYNC) {
+                            intents += NavigationEvent.NavigateToSettingDataMigrationSync
+                        }
+                    }
                 }
             }
 
@@ -80,9 +86,15 @@ object DeepLinkParser {
                         ?.toIntOrNull(),
                 )
 
-                if (pathSegments.getOrNull(3) == DeepLinkConstants.Path.AUDIO_MEDIAS) {
-                    pathSegments.getOrNull(4)?.toIntOrNull()?.let { audioMediaId ->
-                        intents += NavigationEvent.NavigateToAudioMedia(audioMediaId)
+                when (pathSegments.getOrNull(3)) {
+                    DeepLinkConstants.Path.AUDIO_MEDIAS -> {
+                        pathSegments.getOrNull(4)?.toIntOrNull()?.let { audioMediaId ->
+                            intents += NavigationEvent.NavigateToAudioMedia(audioMediaId)
+                        }
+                    }
+
+                    DeepLinkConstants.Path.ADD -> {
+                        intents += NavigationEvent.NavigateToPlaylistAdd(playlistId)
                     }
                 }
             }

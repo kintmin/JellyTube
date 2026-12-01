@@ -4,17 +4,21 @@ import com.kintmin.ios.bridge.IosMediaControllerBridge
 import com.kintmin.ios.bridge.IosMediaItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
 
 /** 구간반복의 판정은 공통 `RepeatRange` 가 하고(`RepeatRangeTest`), 여기는 배선만 본다. */
 class IosPlaybackControllerTest {
 
     private val bridge = FakeMediaControllerBridge()
-    private val manager = IosPlaybackController(bridge)
+    private val timeSource = TestTimeSource()
+    private val manager = IosPlaybackController(bridge, timeSource)
 
     @Test
     fun `끝점을 넘으면 브릿지에 시작점으로 탐색을 건다`() {
         bridge.positionMillis = 1_000
         manager.updateRepeatRange()
+        timeSource += 1.seconds
         bridge.positionMillis = 3_000
         manager.updateRepeatRange()
 

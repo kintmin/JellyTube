@@ -101,7 +101,7 @@ private fun DataMigrationStageItem.progressFraction(): Float = when {
 private fun DataMigrationStageItem.countText(): String? {
     if (totalCount == 0) return null
     val count = "$doneCount / $totalCount"
-    return if (totalBytes > 0) "$count · ${receivedBytes / MEGABYTE} / ${totalBytes / MEGABYTE} MB" else count
+    return if (totalBytes > 0) "$count (${receivedBytes / MEGABYTE} / ${totalBytes / MEGABYTE} MB)" else count
 }
 
 private const val MEGABYTE = 1_000_000L

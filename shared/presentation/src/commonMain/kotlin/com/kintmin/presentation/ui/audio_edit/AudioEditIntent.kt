@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.audio_edit
 
 import com.kintmin.domain.audio_edit.model.AudioEditTimeline
+import com.kintmin.presentation.mvi.ThrottledIntent
 
 sealed interface AudioEditIntent {
 
@@ -29,14 +30,14 @@ sealed interface AudioEditIntent {
     data object OnClickMerge : AudioEditIntent
 
     /** 선택한 조각을 지워 빈칸으로 만든다. */
-    data object OnClickDeleteClip : AudioEditIntent
+    data object OnClickDeleteClip : AudioEditIntent, ThrottledIntent
 
     /** 기준선부터 편집 결과를 들어본다. 재생 중이면 멈춘다. */
     data object OnClickTogglePreview : AudioEditIntent
 
     /** 편집본을 만들어 이 음원에 적용한다. */
-    data object OnConfirmOverwrite : AudioEditIntent
+    data object OnConfirmOverwrite : AudioEditIntent, ThrottledIntent
 
     /** 편집본을 원본과 별개인 새 음원으로 저장한다. */
-    data class OnConfirmSaveAsNew(val name: String) : AudioEditIntent
+    data class OnConfirmSaveAsNew(val name: String) : AudioEditIntent, ThrottledIntent
 }

@@ -1,8 +1,11 @@
 package com.kintmin.presentation.ui.player_bar
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.port.model.MediaControlData
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,7 +22,15 @@ class PlayerBarViewModel constructor(
 
     val uiState: StateFlow<PlayerBarUiState> = _uiState.asStateFlow()
 
-    fun sendIntent(intent: PlayerBarIntent) {
+    private val intents = Channel<PlayerBarIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: PlayerBarIntent) { intents.trySend(intent) }
+
+    private fun handleIntent(intent: PlayerBarIntent) {
         when (intent) {
             PlayerBarIntent.OnClickPlayOrPauseButton -> {
                 if (mediaControllerManager.isPlaying) {

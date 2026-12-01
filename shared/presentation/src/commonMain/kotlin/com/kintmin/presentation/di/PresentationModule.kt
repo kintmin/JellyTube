@@ -29,6 +29,8 @@ import com.kintmin.presentation.ui.setting.SettingViewModel
 import com.kintmin.presentation.ui.setting.app_log.AppLogViewModel
 import com.kintmin.presentation.ui.playlist_download.PlaylistDownloadViewModel
 import com.kintmin.presentation.ui.setting.backup_restore.SettingBackupRestoreViewModel
+import com.kintmin.presentation.ui.setting.backup_restore_preview.SettingBackupRestorePreviewViewModel
+import com.kintmin.presentation.ui.setting.backup_restore_select.SettingBackupRestoreSelectViewModel
 import com.kintmin.presentation.ui.setting.data_migration_receive.SettingDataMigrationReceiveViewModel
 import com.kintmin.presentation.ui.setting.data_migration_send.SettingDataMigrationSendViewModel
 import com.kintmin.presentation.ui.setting.data_migration_share.SettingDataMigrationShareViewModel
@@ -61,6 +63,8 @@ val presentationModule: Module = module {
     viewModelOf(::SettingDataMigrationShareAudioViewModel)
     viewModelOf(::SettingDataMigrationReceiveViewModel)
     viewModelOf(::SettingBackupRestoreViewModel)
+    viewModelOf(::SettingBackupRestoreSelectViewModel)
+    viewModelOf(::SettingBackupRestorePreviewViewModel)
     viewModelOf(::PlaylistDownloadViewModel)
     viewModelOf(::SettingDeviceSaveSelectViewModel)
     viewModelOf(::AppLogViewModel)

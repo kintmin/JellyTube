@@ -12,6 +12,7 @@ import com.kintmin.domain.backup.model.BackupFailureReason
 import com.kintmin.domain.backup.model.BackupFolder
 import com.kintmin.domain.backup.model.BackupFolderNotRegisteredException
 import com.kintmin.domain.backup.model.BackupStatus
+import com.kintmin.domain.backup.model.FolderBackup
 import com.kintmin.domain.backup.repository.BackupRepository
 import com.kintmin.domain.common.suspendRunCatching
 import kotlinx.coroutines.Dispatchers
@@ -76,9 +77,10 @@ class BackupRepositoryImpl(
         }
     }
 
-    override suspend fun listFolderBackups(): Result<List<String>> = suspendRunCatching {
+    override suspend fun listFolderBackups(): Result<List<FolderBackup>> = suspendRunCatching {
         val folderId = folderId() ?: return@suspendRunCatching emptyList()
         BackupFileName.candidatesNewestFirst(backupFolderAccess.list(folderId))
+            .map { FolderBackup(fileName = it, date = BackupFileName.dateOf(it)) }
     }
 
     override suspend fun readFolderBackup(fileName: String): Result<BackupContent?> = suspendRunCatching {
