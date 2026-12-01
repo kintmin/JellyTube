@@ -4,11 +4,12 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TestTimeSource
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CollectIntentsTest {
@@ -20,18 +21,19 @@ class CollectIntentsTest {
     /** 마커가 없으므로 연타도 지나가야 한다. */
     private data object Drag
 
-    private var now = 1_000L
+    private val timeSource = TestTimeSource()
+    private val window = 200.milliseconds
 
     /** [steps] 는 emit 사이에 시계를 움직인다. */
     private fun intents(vararg steps: Pair<Any, Long>) = flow {
         steps.forEach { (intent, advance) ->
             emit(intent)
-            now += advance
+            timeSource += advance.milliseconds
         }
     }
 
     private suspend fun passed(vararg steps: Pair<Any, Long>): List<Any> =
-        intents(*steps).throttled(windowMillis = 200, currentTimeMillis = { now }).toList()
+        intents(*steps).throttled(window, timeSource).toList()
 
     @Test
     fun `같은 intent 가 창 안에 다시 오면 버린다`() = runTest {
@@ -70,16 +72,26 @@ class CollectIntentsTest {
         assertEquals(listOf(Drag, Drag, Drag), passed(Drag to 0, Drag to 0, Drag to 0))
     }
 
+    /** 시계가 뒤로 가도 그 intent 가 영구히 막히지 않는다. */
+    @Test
+    fun `창이 지난 뒤에는 시계와 무관하게 통과시킨다`() = runTest {
+        val first = passed(Delete to 300, Delete to 0)
+
+        assertEquals(listOf(Delete, Delete), first)
+    }
+
     @Test
     fun `collectIntents 가 거른 뒤 핸들러로 넘긴다`() = runTest {
         val handled = mutableListOf<Any>()
         val channel = Channel<Any>(Channel.UNLIMITED)
-        channel.collectIntents(TestScope(UnconfinedTestDispatcher(testScheduler))) { handled += it }
+        channel.collectIntents(backgroundScope) { handled += it }
+        runCurrent()
 
         channel.trySend(Delete)
         channel.trySend(Delete)
         channel.trySend(Drag)
         channel.trySend(Drag)
+        runCurrent()
 
         assertEquals(listOf(Delete, Drag, Drag), handled)
     }

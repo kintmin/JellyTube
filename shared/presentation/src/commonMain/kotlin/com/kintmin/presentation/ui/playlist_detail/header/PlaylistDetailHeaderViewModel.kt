@@ -1,9 +1,9 @@
 package com.kintmin.presentation.ui.playlist_detail.header
 
-import androidx.lifecycle.ViewModel
 import com.kintmin.log.AppLog
 import com.kintmin.log.model.ErrorLog
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.audio_play_setting.usecase.FetchIsPlaybackRepeatingFlowUseCase
@@ -86,14 +86,12 @@ class PlaylistDetailHeaderViewModel constructor(
     fun sendIntent(intent: PlaylistDetailHeaderIntent) { intents.trySend(intent) }
 
     private fun handleIntent(intent: PlaylistDetailHeaderIntent) {
-        viewModelScope.launch {
-            when (intent) {
-                PlaylistDetailHeaderIntent.OnClickAdd -> triggerEvent(PlaylistDetailHeaderEvent.NavigateToAddAudioMediaScreen)
-                PlaylistDetailHeaderIntent.OnClickEdit -> triggerEvent(PlaylistDetailHeaderEvent.NavigateToEditPlaylistScreen)
-                PlaylistDetailHeaderIntent.OnClickPlay -> playbackPlaylist()
-                PlaylistDetailHeaderIntent.OnClickRepeat -> updatePlaybackRepeating()
-                PlaylistDetailHeaderIntent.OnClickShuffle -> updateIsPlaybackShuffling()
-            }
+        when (intent) {
+            PlaylistDetailHeaderIntent.OnClickAdd -> triggerEvent(PlaylistDetailHeaderEvent.NavigateToAddAudioMediaScreen)
+            PlaylistDetailHeaderIntent.OnClickEdit -> triggerEvent(PlaylistDetailHeaderEvent.NavigateToEditPlaylistScreen)
+            PlaylistDetailHeaderIntent.OnClickPlay -> playbackPlaylist()
+            PlaylistDetailHeaderIntent.OnClickRepeat -> updatePlaybackRepeating()
+            PlaylistDetailHeaderIntent.OnClickShuffle -> updateIsPlaybackShuffling()
         }
     }
 

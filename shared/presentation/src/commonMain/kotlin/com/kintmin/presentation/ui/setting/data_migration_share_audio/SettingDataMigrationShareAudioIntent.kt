@@ -1,6 +1,5 @@
 package com.kintmin.presentation.ui.setting.data_migration_share_audio
 
-
 sealed interface SettingDataMigrationShareAudioIntent {
 
     data class OnChangeSearchText(val searchText: String) : SettingDataMigrationShareAudioIntent
