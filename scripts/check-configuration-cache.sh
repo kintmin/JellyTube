@@ -5,6 +5,10 @@
 # `discarded` 가 보이면 그 태스크가 캐시를 막는다 — 경고가 아니라 **빌드가 실패한다.** 커스텀
 # 태스크를 더하거나 AGP·Gradle 을 올린 뒤에 돌린다.
 #
+# 판정은 캐시 결과로만 한다. 태스크 실행이 실패해도(예: verifyFrameTiming 은 기기 결과 파일이 있어야
+# 한다) 설정은 이미 저장된 뒤이므로 통과다. 캐시 기록이 없거나(실행이 안 됨) 설정 단계에서 실패하면
+# 실패다.
+#
 # `:desktop:packageDmg` 와 iOS 프레임워크 링크는 macOS 전용이라 여기에 없다. macOS 에서는
 # TASKS 로 넘긴다: TASKS=":desktop:packageDmg" bash scripts/check-configuration-cache.sh
 set -u
@@ -36,8 +40,8 @@ while read -r line; do
   result=$(printf '%s' "$out" | grep -oE 'BUILD (SUCCESSFUL|FAILED)' | tail -1)
   cache=$(printf '%s' "$out" | grep -oE 'Configuration cache entry [a-z]+' | tail -1)
   printf '%-62s %-17s %s\n' "$line" "${result:-?}" "${cache:-(캐시 기록 없음)}"
-  # 결과가 없는 것(실행 자체가 실패한 경우)도 실패다.
-  if [ "$result" != "BUILD SUCCESSFUL" ] || [ "${cache#*discarded}" != "$cache" ]; then
+  if [ -z "$cache" ] || [ "${cache#*discarded}" != "$cache" ] ||
+    { [ "$result" != "BUILD SUCCESSFUL" ] && ! printf '%s' "$out" | grep -q "Execution failed for task"; }; then
     failed=1
     printf '%s' "$out" | grep -E "cannot serialize|^- Task" | head -4
   fi
