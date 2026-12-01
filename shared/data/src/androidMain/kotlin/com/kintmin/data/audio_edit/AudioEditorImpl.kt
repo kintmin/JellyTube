@@ -63,19 +63,16 @@ internal class AudioEditorImpl constructor(
         const val MAX_EMPTY_POLL_COUNT_AFTER_INPUT_DONE = 100
 
         /**
-         * 파형을 나눠 뜨는 조각 수. 동시에 뜨는 수보다 잘게 쪼갠다 — 코어 성능이 제각각이라
-         * 똑같이 나누면 느린 코어가 맡은 조각이 끝까지 꼬리를 끈다.
+         * 파형을 나눠 뜨는 조각 수. AAC 디코더가 소프트웨어라 코어 수만큼 갈라지고, 그보다
+         * 잘게 쪼개도 빨라지지 않는다 — 조각마다 파일을 열고 디코더를 세우는 값만 붙는다.
          */
-        const val WAVEFORM_CHUNK_COUNT = 32
+        val WAVEFORM_CHUNK_COUNT = Runtime.getRuntime().availableProcessors()
 
         /**
-         * 조각 하나가 맡는 최소 길이. 조각마다 파일을 열고 디코더를 세우는 값이 붙어서, 짧은
-         * 음원을 잘게 쪼개면 그 준비가 디코딩보다 오래 걸린다.
+         * 조각 하나가 맡는 최소 길이. 아주 짧은 음원을 코어 수만큼 쪼개면 그 준비가 디코딩보다
+         * 오래 걸린다.
          */
-        const val MIN_CHUNK_DURATION_US = 30 * 1_000_000L
-
-        /** 동시에 뜨는 수. AAC 디코더가 소프트웨어라 코어 수만큼 갈라진다. */
-        val WAVEFORM_WORKER_COUNT = Runtime.getRuntime().availableProcessors()
+        const val MIN_CHUNK_DURATION_US = 3 * 1_000_000L
 
         /** 탐색이 맡은 지점을 넘었을 때 처음 물러나는 거리. 넘을 때마다 배로 늘린다. */
         const val SEEK_BACK_STEP_US = 500_000L
@@ -107,7 +104,6 @@ internal class AudioEditorImpl constructor(
         // 조각마다 어디까지 채웠는지. 쓰는 쪽과 보고하는 쪽이 다른 스레드다.
         val reached = AtomicIntegerArray(chunkCount)
         repeat(chunkCount) { reached.set(it, bounds[it]) }
-        val nextChunk = AtomicInteger(0)
 
         fun connectedBucketCount(): Int {
             for (index in 0 until chunkCount) {
@@ -135,31 +131,26 @@ internal class AudioEditorImpl constructor(
         }
 
         val failedChunkCount = AtomicInteger(0)
-        // 먼저 끝낸 쪽이 다음 조각을 가져간다. 빠른 코어가 그만큼 더 맡는다.
-        List(minOf(WAVEFORM_WORKER_COUNT, chunkCount)) {
+        List(chunkCount) { index ->
             launch(Dispatchers.IO) {
-                while (true) {
-                    val index = nextChunk.getAndIncrement()
-                    if (index >= chunkCount) break
-                    try {
-                        decodeSegmentPeaks(
-                            audioFileFullPath = audioFileFullPath,
-                            source = source,
-                            bucketCount = bucketCount,
-                            firstBucket = bounds[index],
-                            endBucket = bounds[index + 1],
-                            peaks = peaks,
-                            onReached = { reached.set(index, it) },
-                        )
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Exception) {
-                        // 디코더를 여럿 세우므로 자리가 모자라 한 조각만 못 뜰 수 있다.
-                        // 그 조각은 비워 두고 나머지 파형은 살린다.
-                        failedChunkCount.incrementAndGet()
-                    }
-                    reached.set(index, bounds[index + 1])
+                try {
+                    decodeSegmentPeaks(
+                        audioFileFullPath = audioFileFullPath,
+                        source = source,
+                        bucketCount = bucketCount,
+                        firstBucket = bounds[index],
+                        endBucket = bounds[index + 1],
+                        peaks = peaks,
+                        onReached = { reached.set(index, it) },
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // 디코더를 여럿 세우므로 자리가 모자라 한 조각만 못 뜰 수 있다.
+                    // 그 조각은 비워 두고 나머지 파형은 살린다.
+                    failedChunkCount.incrementAndGet()
                 }
+                reached.set(index, bounds[index + 1])
             }
         }.joinAll()
 
