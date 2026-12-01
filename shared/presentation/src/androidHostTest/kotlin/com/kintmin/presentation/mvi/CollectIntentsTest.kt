@@ -28,17 +28,15 @@ class CollectIntentsTest {
         override val throttleWindow = WINDOW
     }
 
-    private data object PlayPause : QueueThrottledIntent {
-        override val throttleWindow = WINDOW
-    }
-
-    private data class PlayTrack(val id: Int) : QueueThrottledIntent {
-        override val throttleWindow = WINDOW
-    }
-
-    /** 창을 덮는 확장점. 프로덕션의 두 축은 같은 창을 쓰지만 거르는 쪽은 마커가 준 값을 본다. */
+    /** 창을 덮는 확장점. 프로덕션은 하나의 창을 쓰지만 거르는 쪽은 마커가 준 값을 본다. */
     private data object LongWindow : ThrottledIntent {
         override val throttleWindow = WINDOW * 2
+    }
+
+    /** 키를 덮는 확장점. 값이 달라도 서로를 막아야 하는 이유가 생기면 이렇게 묶는다. */
+    private data class SharedKey(val id: Int) : ThrottledIntent {
+        override val throttleKey: Any get() = SharedKey::class
+        override val throttleWindow = WINDOW
     }
 
     /** 마커가 없으므로 연타도 지나가야 한다. */
@@ -101,24 +99,9 @@ class CollectIntentsTest {
         assertEquals(listOf(LongWindow, LongWindow), result)
     }
 
-    // ── 큐를 건드리는 intent ────────────────────────────────────────────────
-
     @Test
-    fun `큐 intent 는 값이 달라도 서로를 막는다`() = runTest {
-        assertEquals(listOf(PlayTrack(1)), passed(PlayTrack(1) to 100, PlayTrack(2) to 0))
-    }
-
-    @Test
-    fun `큐 intent 는 종류가 달라도 서로를 막는다`() = runTest {
-        assertEquals(listOf(PlayPause), passed(PlayPause to 100, PlayTrack(1) to 0))
-    }
-
-    @Test
-    fun `큐 intent 와 그 밖의 intent 는 서로를 막지 않는다`() = runTest {
-        assertEquals(
-            listOf(PlayPause, Delete, PlayPause),
-            passed(PlayPause to 10, Delete to 10, PlayPause to 0),
-        )
+    fun `마커가 덮은 키로 묶으면 값이 달라도 막는다`() = runTest {
+        assertEquals(listOf(SharedKey(1)), passed(SharedKey(1) to 100, SharedKey(2) to 0))
     }
 
     @Test

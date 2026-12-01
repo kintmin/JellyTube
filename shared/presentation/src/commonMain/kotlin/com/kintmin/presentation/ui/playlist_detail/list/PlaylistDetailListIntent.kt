@@ -1,11 +1,10 @@
 package com.kintmin.presentation.ui.playlist_detail.list
 
-import com.kintmin.presentation.mvi.QueueThrottledIntent
 import com.kintmin.presentation.mvi.ThrottledIntent
 
 
 sealed interface PlaylistDetailListIntent {
-    data class OnClickAudioItem(val data: PlaylistDetailListItemUiState) : PlaylistDetailListIntent, QueueThrottledIntent
+    data class OnClickAudioItem(val data: PlaylistDetailListItemUiState) : PlaylistDetailListIntent, ThrottledIntent
     data class OnClickShowDetailAudioMedia(val data: PlaylistDetailListItemUiState) : PlaylistDetailListIntent, ThrottledIntent
     data class OnClickEditPlaylist(val data: PlaylistDetailListItemUiState) : PlaylistDetailListIntent, ThrottledIntent
     data class OnReorderAudioMedia(

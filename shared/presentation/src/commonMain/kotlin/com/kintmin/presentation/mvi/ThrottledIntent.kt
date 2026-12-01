@@ -28,14 +28,3 @@ interface ThrottledIntent {
 
     val throttleWindow: Duration get() = DEFAULT_WINDOW
 }
-
-/**
- * 재생 큐를 건드리는 intent — 틀기·앞·뒤다. **값이 달라도 서로를 막는다.**
- *
- * 곡이 바뀌면 큐를 다시 구성하고 아트워크를 풀어 거기서 대표색까지 뽑는다. 다른 곡을 잇따라
- * 누르는 것도 그 일을 쌓으므로 키를 값이 아니라 이 마커로 묶는다.
- */
-interface QueueThrottledIntent : ThrottledIntent {
-
-    override val throttleKey: Any get() = QueueThrottledIntent::class
-}
