@@ -18,11 +18,15 @@ class CollectIntentsTest {
     private data object Save : ThrottledIntent
     private data class Pick(val id: Int) : ThrottledIntent
 
+    private data object PlayPause : QueueThrottledIntent
+    private data class PlayTrack(val id: Int) : QueueThrottledIntent
+
     /** 마커가 없으므로 연타도 지나가야 한다. */
     private data object Drag
 
     private val timeSource = TestTimeSource()
     private val window = 200.milliseconds
+    private val queueWindow = 500.milliseconds
 
     /** [steps] 는 emit 사이에 시계를 움직인다. */
     private fun intents(vararg steps: Pair<Any, Long>) = flow {
@@ -33,7 +37,7 @@ class CollectIntentsTest {
     }
 
     private suspend fun passed(vararg steps: Pair<Any, Long>): List<Any> =
-        intents(*steps).throttled(window, timeSource).toList()
+        intents(*steps).throttled(window, queueWindow, timeSource).toList()
 
     @Test
     fun `같은 intent 가 창 안에 다시 오면 버린다`() = runTest {
@@ -78,6 +82,37 @@ class CollectIntentsTest {
         val first = passed(Delete to 300, Delete to 0)
 
         assertEquals(listOf(Delete, Delete), first)
+    }
+
+    // ── 큐를 건드리는 intent ────────────────────────────────────────────────
+
+    @Test
+    fun `큐 intent 는 값이 달라도 서로를 막는다`() = runTest {
+        assertEquals(listOf(PlayTrack(1)), passed(PlayTrack(1) to 100, PlayTrack(2) to 0))
+    }
+
+    @Test
+    fun `큐 intent 는 종류가 달라도 서로를 막는다`() = runTest {
+        assertEquals(listOf(PlayPause), passed(PlayPause to 100, PlayTrack(1) to 0))
+    }
+
+    @Test
+    fun `큐 intent 는 더 긴 창을 쓴다`() = runTest {
+        // 생성·파괴 창(200ms)은 지났지만 큐 창(500ms)은 아직이다.
+        assertEquals(listOf(PlayPause), passed(PlayPause to 300, PlayPause to 0))
+    }
+
+    @Test
+    fun `큐 창이 지나면 다시 통과시킨다`() = runTest {
+        assertEquals(listOf(PlayPause, PlayPause), passed(PlayPause to 500, PlayPause to 0))
+    }
+
+    @Test
+    fun `큐 intent 와 그 밖의 intent 는 서로를 막지 않는다`() = runTest {
+        assertEquals(
+            listOf(PlayPause, Delete, PlayPause),
+            passed(PlayPause to 10, Delete to 10, PlayPause to 0),
+        )
     }
 
     @Test
