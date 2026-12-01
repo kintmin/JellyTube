@@ -45,7 +45,6 @@ class CollectIntentsTest {
 
     @Test
     fun `누르고 있는 동안에도 창은 밀리지 않는다`() = runTest {
-        // 50ms 간격으로 네 번 더 눌러도, 처음 통과로부터 200ms 가 되는 것만 지나간다.
         val result = passed(
             Delete to 50, Delete to 50, Delete to 50, Delete to 50, Delete to 0,
         )
@@ -77,7 +76,6 @@ class CollectIntentsTest {
         val channel = Channel<Any>(Channel.UNLIMITED)
         channel.collectIntents(TestScope(UnconfinedTestDispatcher(testScheduler))) { handled += it }
 
-        // 같은 것을 잇따라 보내면 뒤의 것이 버려지고, 마커 없는 것은 그대로 간다.
         channel.trySend(Delete)
         channel.trySend(Delete)
         channel.trySend(Drag)

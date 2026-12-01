@@ -126,7 +126,6 @@ OS 런타임 기능은 이 모듈이 **인터페이스만** 선언하고 구현�
 
   fun sendIntent(intent: XIntent) { intents.trySend(intent) }
   ```
-- `handleIntent` 는 non-suspend 다. 오래 걸리는 일은 액션마다 `viewModelScope.launch` 로 띄운다.
 - intent 에 공통으로 거는 것(기록·가림 등)은 `collectIntents` 체인에 둔다.
 - `ThrottledIntent` 는 **손떨림으로 두 번 들어오면 곤란한 intent 에만** 붙인다. 수 초가 걸리는
   일(백업·전송)은 진행 중 상태로 가드한다.
