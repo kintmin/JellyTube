@@ -58,15 +58,18 @@ val expectedAppScheme = DeepLinkConstantsSource.read(rootDir, "APP_SCHEME")
 val infoPlistFile = rootProject.file("ios/app/JellyTubeIos/Info.plist")
 
 val verifyDeepLinkScheme = tasks.register("verifyDeepLinkScheme") {
-    inputs.file(infoPlistFile)
-    inputs.property("appScheme", expectedAppScheme)
+    // 설정 때 꺼낸다. doLast 가 최상위 val 을 바로 읽으면 스크립트를 캡처해 configuration cache 가 버려진다.
+    val plist = infoPlistFile
+    val appScheme = expectedAppScheme
+    inputs.file(plist)
+    inputs.property("appScheme", appScheme)
     doLast {
-        val registered = infoPlistFile.readText()
+        val registered = plist.readText()
             .substringAfter("<key>CFBundleURLSchemes</key>", "")
             .substringAfter("<array>", "")
             .substringBefore("</array>", "")
-        check("<string>$expectedAppScheme</string>" in registered) {
-            "Info.plist 의 CFBundleURLSchemes 에 '$expectedAppScheme' 가 없다 — " +
+        check("<string>$appScheme</string>" in registered) {
+            "Info.plist 의 CFBundleURLSchemes 에 '$appScheme' 가 없다 — " +
                 "DeepLinkConstants.APP_SCHEME 과 맞춘다."
         }
     }
@@ -78,18 +81,20 @@ val expectedBonjourServices = listOf("NSD_SERVICE_TYPE", "MIGRATION_NSD_SERVICE_
     .toSet()
 
 val verifyBonjourServices = tasks.register("verifyBonjourServices") {
-    inputs.file(infoPlistFile)
-    inputs.property("bonjourServices", expectedBonjourServices.sorted())
+    val plist = infoPlistFile
+    val services = expectedBonjourServices
+    inputs.file(plist)
+    inputs.property("bonjourServices", services.sorted())
     doLast {
         val registered = Regex("<string>([^<]*)</string>").findAll(
-            infoPlistFile.readText()
+            plist.readText()
                 .substringAfter("<key>NSBonjourServices</key>", "")
                 .substringAfter("<array>", "")
                 .substringBefore("</array>", ""),
         ).map { it.groupValues[1] }.toSet()
-        check(registered == expectedBonjourServices) {
+        check(registered == services) {
             "Info.plist 의 NSBonjourServices $registered 가 FileShareConstants 의 서비스 타입 " +
-                "$expectedBonjourServices 와 다르다 — 상수에 맞춘다."
+                "$services 와 다르다 — 상수에 맞춘다."
         }
     }
 }
