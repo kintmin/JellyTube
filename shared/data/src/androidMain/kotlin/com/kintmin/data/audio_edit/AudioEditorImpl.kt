@@ -56,6 +56,9 @@ internal class AudioEditorImpl constructor(
         /** 읽는 중간 결과를 내보내는 최소 간격. 너무 잦으면 매번 배열 복사와 다시 그리기가 일어난다. */
         const val PROGRESS_EMIT_INTERVAL_MS = 300L
 
+        /** 아직 내보낼 것이 없을 때 다시 보는 간격. 짧은 음원이 한 간격을 통째로 기다리지 않게 한다. */
+        const val EMPTY_PROGRESS_POLL_INTERVAL_MS = 20L
+
         /** 입력이 끝난 뒤 출력을 기다리는 최대 횟수. [CODEC_TIMEOUT_US]씩이라 약 1초다. */
         const val MAX_EMPTY_POLL_COUNT_AFTER_INPUT_DONE = 100
 
@@ -115,12 +118,19 @@ internal class AudioEditorImpl constructor(
         }
 
         val reporter = launch {
+            var sentBucketCount = 0
             while (true) {
                 // 진행도를 먼저 읽어야 스냅샷이 그보다 뒤처지지 않는다. 뒤처지면 아직 0인 칸을
                 // 읽은 것으로 그린다.
                 val loadedBucketCount = connectedBucketCount()
-                send(AudioWaveform(peaks = peaks.toList(), loadedBucketCount = loadedBucketCount))
-                delay(PROGRESS_EMIT_INTERVAL_MS)
+                if (loadedBucketCount > sentBucketCount) {
+                    sentBucketCount = loadedBucketCount
+                    send(AudioWaveform(peaks = peaks.toList(), loadedBucketCount = loadedBucketCount))
+                    delay(PROGRESS_EMIT_INTERVAL_MS)
+                } else {
+                    // 보낼 것이 없으면 배열을 뜨지 않는다. 생기는 즉시 보내려고 자주 들여다본다.
+                    delay(EMPTY_PROGRESS_POLL_INTERVAL_MS)
+                }
             }
         }
 
