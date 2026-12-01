@@ -9,8 +9,10 @@
 set -u
 cd "$(dirname "$0")/.." || exit 1
 
-GRADLE=./gradlew
-[ -f ./gradlew.bat ] && GRADLE=./gradlew.bat
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) GRADLE=./gradlew.bat ;;
+  *) GRADLE=./gradlew ;;
+esac
 
 TARGET=${TARGET:-:android:app:assembleDebug}
 FILES=(
@@ -34,6 +36,12 @@ timed() {
 for f in "${FILES[@]}"; do
   [ -f "$f" ] || { echo "측정 대상이 없다 — 파일이 옮겨졌다: $f"; exit 1; }
 done
+
+# 재고 나서 git checkout 으로 되돌리므로 고치던 내용이 있으면 사라진다.
+[ -z "$(git status --porcelain -- "${FILES[@]}")" ] || {
+  echo "측정 대상 파일에 커밋하지 않은 변경이 있다 — 되돌리면 사라지므로 멈춘다"
+  exit 1
+}
 
 echo "대상: $TARGET"
 echo "=== 워밍업 ==="
