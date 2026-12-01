@@ -74,7 +74,7 @@ internal class AudioEditorImpl constructor(
          */
         const val MIN_CHUNK_DURATION_US = 3 * 1_000_000L
 
-        /** 탐색이 맡은 지점을 넘었을 때 처음 물러나는 거리. 넘을 때마다 배로 늘린다. */
+        /** 탐색이 맡은 지점을 넘었을 때 처음 물러나는 거리. */
         const val SEEK_BACK_STEP_US = 500_000L
     }
 
