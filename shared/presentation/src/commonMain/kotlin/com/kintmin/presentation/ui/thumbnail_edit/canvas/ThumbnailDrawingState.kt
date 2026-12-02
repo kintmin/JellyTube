@@ -21,7 +21,6 @@ class ThumbnailDrawingState {
 
     private val _points = mutableStateListOf<ThumbnailPoint>()
 
-    /** 긋고 있는 획. */
     val livePoints: List<ThumbnailPoint> get() = _points
 
     /**

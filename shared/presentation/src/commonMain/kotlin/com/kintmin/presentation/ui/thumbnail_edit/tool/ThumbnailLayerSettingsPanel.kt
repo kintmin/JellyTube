@@ -17,9 +17,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Rotate90DegreesCw
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -137,13 +137,19 @@ fun ThumbnailLayerSettingsPanel(
                         onClick = { onMoveLayer(selectedIndex, selectedIndex - 1) },
                         enabled = selectedIndex > 0,
                     ) {
-                        Icon(imageVector = Icons.Rounded.KeyboardArrowLeft, contentDescription = "뒤로 보내기")
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                            contentDescription = "뒤로 보내기",
+                        )
                     }
                     IconButton(
                         onClick = { onMoveLayer(selectedIndex, selectedIndex + 1) },
                         enabled = selectedIndex < layers.lastIndex,
                     ) {
-                        Icon(imageVector = Icons.Rounded.KeyboardArrowRight, contentDescription = "앞으로 보내기")
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = "앞으로 보내기",
+                        )
                     }
                     IconButton(
                         onClick = { onLayerChange(layer.copy(rotationDeg = layer.rotationDeg.turnedRight())) },

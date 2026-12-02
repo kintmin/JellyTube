@@ -13,7 +13,7 @@ data class ThumbnailEditUiState(
     val tool: ThumbnailTool?,
     val penStyle: ThumbnailPenStyle,
     val eraserStyle: ThumbnailEraserStyle,
-    /** 지금 다루는 그림 레이어. 고른 것이 없으면 null 이다. */
+    /** 아래에서 위로 쌓인 그림 중 지금 다루는 것. */
     val selectedLayerIndex: Int?,
     val canUndo: Boolean,
     val canRedo: Boolean,
