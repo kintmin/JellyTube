@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.IntSize
 
 /**
@@ -18,10 +19,13 @@ import androidx.compose.ui.unit.IntSize
 class ThumbnailViewportState {
 
     var containerSize by mutableStateOf(IntSize.Zero)
-        internal set
+        private set
 
     var documentSize by mutableStateOf(IntSize.Zero)
-        internal set
+        private set
+
+    private var insetTopPx by mutableFloatStateOf(0f)
+    private var insetBottomPx by mutableFloatStateOf(0f)
 
     var scale by mutableFloatStateOf(1f)
         private set
@@ -31,8 +35,23 @@ class ThumbnailViewportState {
 
     private var lastLayoutKey: String? = null
 
+    /**
+     * 늘 떠 있는 조작부를 뺀 자리. **맞춤과 이동의 기준이 이것이다** — 컨테이너로 맞추면 캔버스
+     * 아래쪽이 도구 바에 깔린 채로 시작한다.
+     *
+     * 도구 설정 패널은 여기 들어가지 않는다. 열릴 때마다 캔버스가 줄면 편집할 자리가 좁아진다 —
+     * 그 자리는 밀어 올려서 본다.
+     */
+    val visibleRect: Rect
+        get() = Rect(
+            left = 0f,
+            top = insetTopPx,
+            right = containerSize.width.toFloat(),
+            bottom = (containerSize.height - insetBottomPx).coerceAtLeast(insetTopPx + 1f),
+        )
+
     /** 캔버스 전체가 보이는 배율. */
-    val fitScale: Float get() = fitScale(container = containerSize, document = documentSize)
+    val fitScale: Float get() = fitScale(visible = visibleRect, document = documentSize)
 
     /**
      * 더 줄일 수 없는 배율. 전체 맞춤의 절반이다.
@@ -45,17 +64,24 @@ class ThumbnailViewportState {
     fun onLayout(containerSize: IntSize, documentSize: IntSize) {
         this.containerSize = containerSize
         this.documentSize = documentSize
+        fitIfLayoutChanged()
+    }
 
-        val key = "${containerSize.width}x${containerSize.height}|${documentSize.width}x${documentSize.height}"
-        if (key == lastLayoutKey || containerSize.width == 0 || documentSize.width == 0) return
-        lastLayoutKey = key
-        fitToContainer()
+    /**
+     * 늘 떠 있는 조작부가 위아래로 덮는 높이. 도구를 고를 때마다 바뀌는 패널은 넣지 않는다 —
+     * 넣으면 패널이 열릴 때마다 캔버스가 줄며 화면이 흔들린다.
+     */
+    fun setInsets(topPx: Float, bottomPx: Float) {
+        if (insetTopPx == topPx && insetBottomPx == bottomPx) return
+        insetTopPx = topPx
+        insetBottomPx = bottomPx
+        fitIfLayoutChanged()
     }
 
     /** 전체가 보이게 맞춘다. 요소를 멀리 보내 길을 잃었을 때 돌아오는 길이기도 하다. */
-    fun fitToContainer() {
+    fun fitToVisibleArea() {
         scale = fitScale
-        offset = centeredOffset(scale = scale, container = containerSize, document = documentSize)
+        offset = centeredOffset(scale = scale, visible = visibleRect, document = documentSize)
     }
 
     fun transform(centroid: Offset, pan: Offset, zoom: Float) {
@@ -66,7 +92,7 @@ class ThumbnailViewportState {
             y = centroid.y - (centroid.y - offset.y) * delta + pan.y,
         )
         scale = newScale
-        offset = clampOffset(offset = raw, scale = newScale, container = containerSize, document = documentSize)
+        offset = clampOffset(offset = raw, scale = newScale, visible = visibleRect, document = documentSize)
     }
 
     /** 화면 위의 자리를 문서 좌표로 옮긴다. 펜과 지우개가 이 변환을 쓴다. */
@@ -75,46 +101,48 @@ class ThumbnailViewportState {
         y = (position.y - offset.y) / scale,
     )
 
+    private fun fitIfLayoutChanged() {
+        val key = "${containerSize.width}x${containerSize.height}|" +
+            "${documentSize.width}x${documentSize.height}|$insetTopPx,$insetBottomPx"
+        if (key == lastLayoutKey || containerSize.width == 0 || documentSize.width == 0) return
+        lastLayoutKey = key
+        fitToVisibleArea()
+    }
+
     companion object {
 
         /** 문서 한 점이 화면에서 이만큼 커진다. 도트 단위로 다듬을 수 있는 한계다. */
         const val MAX_SCALE = 32f
 
-        /** 캔버스가 컨테이너에 꽉 차지 않게 두는 여백 비율. 가장자리를 잡기 쉬우라고 둔다. */
+        /** 캔버스가 보이는 자리에 꽉 차지 않게 두는 여백 비율. 가장자리를 잡기 쉬우라고 둔다. */
         private const val FIT_MARGIN_RATIO = 0.92f
 
-        fun fitScale(container: IntSize, document: IntSize): Float {
-            if (container.width == 0 || container.height == 0) return 1f
+        fun fitScale(visible: Rect, document: IntSize): Float {
+            if (visible.width <= 0f || visible.height <= 0f) return 1f
             if (document.width == 0 || document.height == 0) return 1f
-            val horizontal = container.width.toFloat() / document.width
-            val vertical = container.height.toFloat() / document.height
+            val horizontal = visible.width / document.width
+            val vertical = visible.height / document.height
             return minOf(horizontal, vertical) * FIT_MARGIN_RATIO
         }
 
-        fun centeredOffset(scale: Float, container: IntSize, document: IntSize) = Offset(
-            x = (container.width - document.width * scale) / 2f,
-            y = (container.height - document.height * scale) / 2f,
+        fun centeredOffset(scale: Float, visible: Rect, document: IntSize) = Offset(
+            x = visible.left + (visible.width - document.width * scale) / 2f,
+            y = visible.top + (visible.height - document.height * scale) / 2f,
         )
 
         /**
-         * 캔버스가 컨테이너보다 작으면 가운데에 두고, 크면 가장자리 밖으로 나가지 않게 막는다.
-         * 작을 때도 끌 수 있게 두면 빈 바닥만 보이는 자리로 가 버린다.
+         * **캔버스의 어느 점이든 보이는 영역의 가운데로 올 수 있다.** 그래서 조작부에 깔린
+         * 가장자리도 끌어와 다룰 수 있다.
+         *
+         * 그 이상은 막는다. 캔버스를 화면 밖으로 완전히 밀어내면 돌아오는 길이 버튼뿐이다.
          */
-        fun clampOffset(offset: Offset, scale: Float, container: IntSize, document: IntSize): Offset {
+        fun clampOffset(offset: Offset, scale: Float, visible: Rect, document: IntSize): Offset {
             val scaledWidth = document.width * scale
             val scaledHeight = document.height * scale
-            val centered = centeredOffset(scale = scale, container = container, document = document)
+            val center = visible.center
             return Offset(
-                x = if (scaledWidth <= container.width) {
-                    centered.x
-                } else {
-                    offset.x.coerceIn(container.width - scaledWidth, 0f)
-                },
-                y = if (scaledHeight <= container.height) {
-                    centered.y
-                } else {
-                    offset.y.coerceIn(container.height - scaledHeight, 0f)
-                },
+                x = offset.x.coerceIn(center.x - scaledWidth, center.x),
+                y = offset.y.coerceIn(center.y - scaledHeight, center.y),
             )
         }
     }

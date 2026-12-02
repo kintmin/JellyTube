@@ -3,6 +3,7 @@ package com.kintmin.presentation.ui.thumbnail_edit
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Redo
@@ -19,11 +20,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
@@ -148,6 +151,9 @@ fun ThumbnailEditScreen(
                 return@Box
             }
 
+            var topInsetPx by remember { mutableFloatStateOf(0f) }
+            var bottomInsetPx by remember { mutableFloatStateOf(0f) }
+
             val viewport = rememberThumbnailViewportState()
             val cropState = rememberThumbnailCropState()
             val drawingState = rememberThumbnailDrawingState()
@@ -197,19 +203,27 @@ fun ThumbnailEditScreen(
                 )
             }
 
-            ThumbnailCanvasSizeLabel(
-                widthPx = data.document.canvasWidthPx,
-                heightPx = data.document.canvasHeightPx,
-                modifier = Modifier.align(Alignment.TopCenter),
-            )
-
-            FilledTonalIconButton(
-                onClick = { viewport.fitToContainer() },
+            // 늘 떠 있는 것끼리 한 자리에 담는다 — 캔버스가 비켜 있어야 하는 높이를 한 번에 잰다.
+            Box(
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(8.dp),
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .onSizeChanged { topInsetPx = it.height.toFloat() },
             ) {
-                Icon(imageVector = Icons.Rounded.FitScreen, contentDescription = "전체 맞춤")
+                ThumbnailCanvasSizeLabel(
+                    widthPx = data.document.canvasWidthPx,
+                    heightPx = data.document.canvasHeightPx,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
+
+                FilledTonalIconButton(
+                    onClick = { viewport.fitToVisibleArea() },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp),
+                ) {
+                    Icon(imageVector = Icons.Rounded.FitScreen, contentDescription = "전체 맞춤")
+                }
             }
 
             Column(
@@ -249,7 +263,13 @@ fun ThumbnailEditScreen(
                     tool = data.tool,
                     onSelectTool = { sendIntent(ThumbnailEditIntent.OnSelectTool(it)) },
                     onClickAddImage = onClickAddImage,
+                    // 도구 설정 패널은 재지 않는다. 열릴 때마다 캔버스가 줄면 편집할 자리가 좁아진다.
+                    modifier = Modifier.onSizeChanged { bottomInsetPx = it.height.toFloat() },
                 )
+            }
+
+            LaunchedEffect(topInsetPx, bottomInsetPx) {
+                viewport.setInsets(topPx = topInsetPx, bottomPx = bottomInsetPx)
             }
         }
     }

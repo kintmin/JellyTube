@@ -81,7 +81,7 @@ fun ThumbnailCanvasView(
                 }
             }
             .pointerInput(viewport) {
-                detectTapGestures(onDoubleTap = { viewport.fitToContainer() })
+                detectTapGestures(onDoubleTap = { viewport.fitToVisibleArea() })
             },
     ) {
         if (baked != null) {
