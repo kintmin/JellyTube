@@ -1,10 +1,10 @@
 package com.kintmin.presentation.ui.thumbnail_edit.tool
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Brush
@@ -43,14 +43,13 @@ fun ThumbnailToolBar(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier.padding(16.dp),
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 3.dp,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ToolToggle(
@@ -85,8 +84,8 @@ fun ThumbnailToolBar(
             // 높이를 주지 않으면 세로로 끝까지 늘어나며 바 전체를 화면만큼 키운다.
             VerticalDivider(
                 modifier = Modifier
-                    .padding(horizontal = 4.dp)
-                    .height(32.dp)
+                    .padding(horizontal = 2.dp)
+                    .height(28.dp)
             )
 
             ToolBarEntry(label = "그림 넣기", isHighlighted = false) {
@@ -129,7 +128,11 @@ private fun ToolBarEntry(
     isHighlighted: Boolean,
     button: @Composable () -> Unit,
 ) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        // 아이콘보다 좁아지면 옆 칸의 48dp 터치 자리와 겹쳐 엉뚱한 도구가 눌린다.
+        modifier = Modifier.widthIn(min = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         button()
         Text(
             text = label,
