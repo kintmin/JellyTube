@@ -1,5 +1,9 @@
 package com.kintmin.presentation.ui.thumbnail_edit
 
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -159,6 +164,20 @@ fun ThumbnailEditScreen(
             val drawingState = rememberThumbnailDrawingState()
             val layerTransformState = rememberThumbnailLayerTransformState()
 
+            // 도구를 쓰는 동안만 조작부가 비켜선다. 손을 떼면 돌아오므로 읽거나 누를 때는 늘
+            // 또렷하다 — 임의의 사진 위에서 대비가 깨지지 않는다.
+            val isUsingTool = drawingState.isDrawing ||
+                cropState.activeHandle != null ||
+                layerTransformState.isActive
+            val chromeAlpha = animateFloatAsState(
+                targetValue = if (isUsingTool) CHROME_ALPHA_WHILE_USING_TOOL else 1f,
+                animationSpec = tween(
+                    durationMillis = if (isUsingTool) 200 else 400,
+                    easing = if (isUsingTool) FastOutLinearInEasing else LinearOutSlowInEasing,
+                ),
+                label = "조작부 투명도",
+            )
+
             ThumbnailCanvasView(
                 document = data.document,
                 images = data.images,
@@ -208,6 +227,7 @@ fun ThumbnailEditScreen(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
+                    .graphicsLayer { alpha = chromeAlpha.value }
                     .onSizeChanged { topInsetPx = it.height.toFloat() },
             ) {
                 ThumbnailCanvasSizeLabel(
@@ -227,7 +247,9 @@ fun ThumbnailEditScreen(
             }
 
             Column(
-                modifier = Modifier.align(Alignment.BottomCenter),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .graphicsLayer { alpha = chromeAlpha.value },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 when (data.tool) {
@@ -280,6 +302,9 @@ fun ThumbnailEditScreen(
         }
     }
 }
+
+/** 비켜선 조작부가 얼마나 남는지. 아래에 무엇이 있는지는 보이고, 거기 있다는 것도 보인다. */
+private const val CHROME_ALPHA_WHILE_USING_TOOL = 0.3f
 
 @Preview
 @Composable

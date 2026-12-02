@@ -31,12 +31,18 @@ class ThumbnailDrawingState {
     var pendingPoints by mutableStateOf<List<ThumbnailPoint>>(emptyList())
         private set
 
-    val isDrawing: Boolean get() = _points.isNotEmpty()
+    /**
+     * 손가락이 닿아 있는지. **점 목록에서 유도하지 않는다** — 그러면 점이 하나 늘 때마다 이 값을
+     * 읽는 화면이 다시 그려진다.
+     */
+    var isDrawing by mutableStateOf(false)
+        private set
 
     fun start(documentPosition: Offset) {
         _points.clear()
         // 앞 획이 아직 구워지지 않았어도 새 획이 시작되면 그것이 보일 차례다.
         pendingPoints = emptyList()
+        isDrawing = true
         add(documentPosition)
     }
 
@@ -55,6 +61,7 @@ class ThumbnailDrawingState {
         val taken = _points.toList()
         _points.clear()
         pendingPoints = taken
+        isDrawing = false
         return taken
     }
 
@@ -73,6 +80,7 @@ class ThumbnailDrawingState {
 
     fun cancel() {
         _points.clear()
+        isDrawing = false
     }
 }
 
