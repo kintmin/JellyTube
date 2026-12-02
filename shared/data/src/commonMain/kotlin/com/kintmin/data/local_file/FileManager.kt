@@ -37,6 +37,8 @@ interface FileManager {
         targetList: List<AudioExportTarget>,
     ): Result<ExportedAudioInfo>
 
+    suspend fun getFileSizeBytes(fileFullPath: String): Result<Long>
+
     suspend fun deleteFileAtFullPath(fileFullPath: String): Result<Unit>
 
     suspend fun listAudioAndImageFileFullPaths(): Result<List<String>>

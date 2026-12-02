@@ -20,6 +20,9 @@ data class AudioMediaDetailUiState(
     val playbackDurationSeconds: Double?,
     val audioDurationSeconds: Double?,
     val audioMediaCreationTime: String,
+    val audioFileFormat: String,
+    /** 파일에서 읽어 오는 값이라 첫 방출에는 비어 있다. */
+    val audioFileSizeText: String,
     val source: String,
     /** 출처를 눌렀을 때 열 웹 주소. */
     val webViewUrl: String?,
@@ -54,6 +57,8 @@ data class AudioMediaDetailUiState(
             playbackDurationSeconds = 222.0,
             audioDurationSeconds = 222.0,
             audioMediaCreationTime = "2026년 11월 20일 14시 30분",
+            audioFileFormat = "m4a",
+            audioFileSizeText = "3.45MB",
             source = "https://preview.com",
             webViewUrl = "https://preview.com",
             hasLyrics = false,
@@ -87,6 +92,11 @@ internal fun List<PlaylistTrackAggregate>.toAudioMediaDetailUiState(): AudioMedi
             // 가사 검색은 음원 길이로 후보를 매칭하므로 편집본이 아니라 원본 길이를 넘긴다
             audioDurationSeconds = audioMedia.audioDuration?.toDouble(DurationUnit.SECONDS),
             audioMediaCreationTime = audioMedia.createdTime.toKoreanDateTimeStringWithoutSecond(),
+            // 형식과 용량은 재생되는 파일 기준이다 — 재생 시간과 같은 파일을 가리켜야 한다
+            audioFileFormat = audioMedia.playbackFileFullPath
+                .substringAfterLast('/')
+                .substringAfterLast('.', ""),
+            audioFileSizeText = "",
             source = audioMedia.source,
             webViewUrl = EditedAudioSource.webViewUrlOrNull(audioMedia.source),
             audioMediaDescription = audioMedia.description,
@@ -112,6 +122,8 @@ internal fun List<PlaylistTrackAggregate>.toAudioMediaDetailUiState(): AudioMedi
         audioMediaCreationTime = Clock.System.now()
             .toLocalDateTime(TimeZone.currentSystemDefault())
             .toKoreanDateTimeStringWithoutSecond(),
+        audioFileFormat = "",
+        audioFileSizeText = "",
         source = "",
         webViewUrl = null,
         audioMediaDescription = "삭제되었습니다.",

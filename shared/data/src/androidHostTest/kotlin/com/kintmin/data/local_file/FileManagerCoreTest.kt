@@ -30,6 +30,14 @@ class FileManagerCoreTest {
     private val core by lazy { FileManagerCore(directories) }
 
     @Test
+    fun `용량은 바이트로 읽고 없는 파일은 실패한다`() = runTest {
+        val file = tempFolder.newFile("audio.mp3").apply { writeText("12345") }
+
+        assertEquals(5L, core.getFileSizeBytes(file.path).getOrThrow())
+        assertTrue(core.getFileSizeBytes((root / "없는-파일.mp3").toString()).isFailure)
+    }
+
+    @Test
     fun `로그는 최신 줄이 위로 오고 날짜는 최신순이다`() = runTest {
         core.appendAppLog("2026-01-01", "첫 줄")
         core.appendAppLog("2026-01-01", "둘째 줄")

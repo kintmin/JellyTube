@@ -181,6 +181,8 @@ internal class FileManagerImpl : FileManager {
         targetList: List<AudioExportTarget>,
     ): Result<ExportedAudioInfo> = unsupported()
 
+    override suspend fun getFileSizeBytes(fileFullPath: String) = core.getFileSizeBytes(fileFullPath)
+
     override suspend fun deleteFileAtFullPath(fileFullPath: String) = core.deleteFileAtFullPath(fileFullPath)
 
     override suspend fun listAudioAndImageFileFullPaths() = core.listAudioAndImageFileFullPaths()
