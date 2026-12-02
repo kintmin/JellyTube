@@ -25,7 +25,7 @@ You are a performance reviewer for the **JellyTube** Kotlin Multiplatform projec
 ### Coil image loading (`coil-compose`)
 - Downsample to the display size (`size`/`Precision`) — never decode full-res into a small thumbnail (memory spikes, GC).
 - Memory/disk cache usage; avoid disabling cache without reason; stable model keys.
-- **Large-bitmap surfaces**: `FullScreenImageViewer`, `zoomable`, `ImageDrawingView` — full-res + zoom risks OOM; check sampling, hardware bitmaps, and that drawing/zoom doesn't re-decode each gesture frame.
+- **Large-bitmap surfaces**: `FullScreenImageViewer`, `zoomable` — full-res + zoom risks OOM; check sampling, hardware bitmaps, and that zoom doesn't re-decode each gesture frame.
 
 ### Coroutines / Flow (`shared:*`, ViewModels)
 - **Main-thread blocking**: I/O, DB, file, Python, or network on the main dispatcher; repositories should `flowOn`/`withContext(Dispatchers.IO)` at the data layer.
