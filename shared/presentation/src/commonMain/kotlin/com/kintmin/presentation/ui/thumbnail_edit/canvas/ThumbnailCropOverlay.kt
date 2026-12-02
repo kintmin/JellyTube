@@ -90,7 +90,6 @@ private fun DrawScope.drawCropFrame(frame: Rect, frameColor: Color, handleColor:
         size = frame.size,
         style = Stroke(width = 1.dp.toPx()),
     )
-    // 삼등분 선. 어디를 자르는지 눈으로 가늠하게 한다.
     for (step in 1..2) {
         val x = frame.left + frame.width * step / 3f
         val y = frame.top + frame.height * step / 3f

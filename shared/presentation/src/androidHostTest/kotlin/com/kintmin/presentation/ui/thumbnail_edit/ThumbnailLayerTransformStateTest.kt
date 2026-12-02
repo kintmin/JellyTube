@@ -83,7 +83,6 @@ class ThumbnailLayerTransformStateTest {
         state.dragBy(dx = -97f, snapLeft = listOf(0f), snapDistancePx = 8f)
 
         assertEquals(0f, state.toThumbnailRect().left, 0.01f)
-        // 크기는 그대로다
         assertEquals(200f, state.toThumbnailRect().right - state.toThumbnailRect().left, 0.01f)
     }
 

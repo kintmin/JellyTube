@@ -85,7 +85,6 @@ fun ThumbnailToolBar(
                     .height(24.dp)
             )
 
-            // 그림 넣기는 고르는 것이 아니라 바로 하는 일이라 토글이 아니다.
             IconButton(onClick = onClickAddImage) {
                 Icon(imageVector = Icons.Rounded.AddPhotoAlternate, contentDescription = "그림 넣기")
             }
