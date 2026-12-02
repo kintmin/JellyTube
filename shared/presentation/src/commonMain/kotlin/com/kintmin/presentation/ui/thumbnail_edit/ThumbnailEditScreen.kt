@@ -244,7 +244,13 @@ fun ThumbnailEditScreen(
                     ThumbnailTool.Layer -> {
                         val index = data.selectedLayerIndex
                         ThumbnailLayerSettingsPanel(
-                            layer = index?.let { data.document.imageLayers.getOrNull(it) },
+                            layers = data.document.imageLayers,
+                            selectedIndex = index,
+                            images = data.images,
+                            onSelectLayer = { sendIntent(ThumbnailEditIntent.OnSelectLayer(it)) },
+                            onMoveLayer = { from, to ->
+                                sendIntent(ThumbnailEditIntent.OnMoveLayer(from = from, to = to))
+                            },
                             onLayerChange = { layer ->
                                 index?.let {
                                     sendIntent(ThumbnailEditIntent.OnChangeLayer(index = it, layer = layer))

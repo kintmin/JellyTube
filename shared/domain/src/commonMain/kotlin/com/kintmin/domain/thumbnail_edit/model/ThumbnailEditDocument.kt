@@ -60,6 +60,17 @@ data class ThumbnailEditDocument(
             this
         }
 
+    /**
+     * 그림이 쌓인 순서를 바꾼다. 뒤 자리로 보내면 다른 그림에 가려지고, 앞 자리로 보내면 그
+     * 위에 올라간다.
+     */
+    fun moveImageLayer(from: Int, to: Int): ThumbnailEditDocument {
+        if (from !in imageLayers.indices || to !in imageLayers.indices || from == to) return this
+        return copy(
+            imageLayers = imageLayers.toMutableList().apply { add(to, removeAt(from)) },
+        )
+    }
+
     fun replaceImageLayer(index: Int, layer: ThumbnailImageLayer): ThumbnailEditDocument =
         if (index in imageLayers.indices) {
             copy(imageLayers = imageLayers.toMutableList().apply { set(index, layer.normalized()) })

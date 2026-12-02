@@ -128,6 +128,15 @@ class ThumbnailEditViewModel constructor(
                 editDocument { document -> document.removeImageLayer(intent.index) }
             }
 
+            is ThumbnailEditIntent.OnMoveLayer -> {
+                val before = _uiState.value.document
+                editDocument { document -> document.moveImageLayer(from = intent.from, to = intent.to) }
+                // 자리가 바뀌었으면 고른 것도 따라간다.
+                if (_uiState.value.document != before) {
+                    _uiState.update { it.copy(selectedLayerIndex = intent.to) }
+                }
+            }
+
             ThumbnailEditIntent.OnClickUndo -> undo()
 
             ThumbnailEditIntent.OnClickRedo -> redo()

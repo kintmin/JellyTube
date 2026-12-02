@@ -1,16 +1,25 @@
 package com.kintmin.presentation.ui.thumbnail_edit.tool
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Rotate90DegreesCw
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -22,6 +31,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -31,10 +43,19 @@ import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailSnapTracker
 import kotlin.math.roundToInt
 
-/** 고른 그림의 투명도·합성·회전. 고른 것이 없으면 고르라고 알린다. */
+/**
+ * 올린 그림을 다룬다. 쌓인 순서를 보여 주고, 고른 그림의 투명도·합성·회전을 고친다.
+ *
+ * 순서를 끌어 옮기지 않는다. 그림은 많아도 다섯 장이라 버튼이 더 빠르고, 끌기는 캔버스 제스처와
+ * 다툰다.
+ */
 @Composable
 fun ThumbnailLayerSettingsPanel(
-    layer: ThumbnailImageLayer?,
+    layers: List<ThumbnailImageLayer>,
+    selectedIndex: Int?,
+    images: Map<String, ImageBitmap>,
+    onSelectLayer: (Int) -> Unit,
+    onMoveLayer: (from: Int, to: Int) -> Unit,
     onLayerChange: (ThumbnailImageLayer) -> Unit,
     onDeleteLayer: () -> Unit,
     modifier: Modifier = Modifier,
@@ -45,26 +66,31 @@ fun ThumbnailLayerSettingsPanel(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 3.dp,
     ) {
-        if (layer == null) {
-            Text(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                text = "캔버스에서 그림을 눌러 고르세요.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
+        if (layers.isEmpty()) {
+            PanelHint(text = "넣은 그림이 없습니다. 도구 바의 '그림 넣기' 로 올려 보세요.")
             return@Surface
         }
 
         Column(
             modifier = Modifier
-                // 설정이 많아 작은 화면에서는 캔버스를 다 덮는다. 패널 안에서 스크롤한다.
-                .heightIn(max = 260.dp)
+                // 작은 화면에서도 패널이 캔버스를 다 덮지 않게 상한을 둔다.
+                .heightIn(max = 300.dp)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
+            LayerStackStrip(
+                layers = layers,
+                selectedIndex = selectedIndex,
+                images = images,
+                onSelectLayer = onSelectLayer,
+            )
+
+            val layer = selectedIndex?.let { layers.getOrNull(it) }
+            if (layer == null) {
+                PanelHint(text = "다룰 그림을 고르세요.")
+                return@Column
+            }
+
             LabeledSlider(
                 label = "투명도",
                 value = layer.opacity,
@@ -72,6 +98,7 @@ fun ThumbnailLayerSettingsPanel(
                 valueRange = 0f..1f,
                 onValueChange = { onLayerChange(layer.copy(opacity = it)) },
             )
+
             val rotationSnap = remember { ThumbnailSnapTracker() }
             LabeledSlider(
                 label = "회전",
@@ -102,6 +129,27 @@ fun ThumbnailLayerSettingsPanel(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                TextButton(
+                    onClick = { onMoveLayer(selectedIndex, selectedIndex - 1) },
+                    enabled = selectedIndex > 0,
+                ) {
+                    Icon(imageVector = Icons.Rounded.KeyboardArrowLeft, contentDescription = null)
+                    Text(text = "뒤로")
+                }
+                TextButton(
+                    onClick = { onMoveLayer(selectedIndex, selectedIndex + 1) },
+                    enabled = selectedIndex < layers.lastIndex,
+                ) {
+                    Text(text = "앞으로")
+                    Icon(imageVector = Icons.Rounded.KeyboardArrowRight, contentDescription = null)
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 TextButton(onClick = { onLayerChange(layer.copy(rotationDeg = layer.rotationDeg.turnedRight())) }) {
                     Icon(imageVector = Icons.Rounded.Rotate90DegreesCw, contentDescription = null)
                     Text(modifier = Modifier.padding(start = 8.dp), text = "90° 돌리기")
@@ -123,6 +171,78 @@ fun ThumbnailLayerSettingsPanel(
     }
 }
 
+/** 쌓인 순서. **왼쪽이 뒤, 오른쪽이 앞**이라 '앞으로' 를 누르면 오른쪽으로 옮겨 간다. */
+@Composable
+private fun LayerStackStrip(
+    layers: List<ThumbnailImageLayer>,
+    selectedIndex: Int?,
+    images: Map<String, ImageBitmap>,
+    onSelectLayer: (Int) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        layers.forEachIndexed { index, layer ->
+            LayerStackItem(
+                image = images[layer.imageFileNameWithExt],
+                isSelected = index == selectedIndex,
+                onClick = { onSelectLayer(index) },
+            )
+        }
+    }
+}
+
+/** 고른 것은 테두리로 드러낸다 — 작은 그림끼리는 색만으로 가려지지 않는다. */
+@Composable
+private fun LayerStackItem(
+    image: ImageBitmap?,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(MaterialTheme.shapes.small)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(
+                width = if (isSelected) 3.dp else 1.dp,
+                color = if (isSelected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.outlineVariant
+                },
+                shape = MaterialTheme.shapes.small,
+            )
+            .clickable(onClick = onClick),
+    ) {
+        if (image == null) return@Box
+        Image(
+            bitmap = image,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+        )
+    }
+}
+
+@Composable
+private fun PanelHint(text: String) {
+    Text(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
+}
+
 private fun ThumbnailLayerBlend.label(): String = when (this) {
     ThumbnailLayerBlend.Normal -> "기본"
     ThumbnailLayerBlend.Overlay -> "오버레이"
@@ -141,12 +261,24 @@ private fun Float.turnedRight(): Float {
 private fun ThumbnailLayerSettingsPanelPreview() {
     JellyTubeTheme {
         ThumbnailLayerSettingsPanel(
-            layer = ThumbnailImageLayer.filling(
-                imageFileNameWithExt = "a.png",
-                isBase = false,
-                canvasWidthPx = 512,
-                canvasHeightPx = 512,
+            layers = listOf(
+                ThumbnailImageLayer.filling(
+                    imageFileNameWithExt = "base.webp",
+                    isBase = true,
+                    canvasWidthPx = 512,
+                    canvasHeightPx = 512,
+                ),
+                ThumbnailImageLayer.filling(
+                    imageFileNameWithExt = "a.png",
+                    isBase = false,
+                    canvasWidthPx = 512,
+                    canvasHeightPx = 512,
+                ),
             ),
+            selectedIndex = 1,
+            images = emptyMap(),
+            onSelectLayer = {},
+            onMoveLayer = { _, _ -> },
             onLayerChange = {},
             onDeleteLayer = {},
         )

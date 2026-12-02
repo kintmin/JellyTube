@@ -45,6 +45,9 @@ sealed interface ThumbnailEditIntent {
 
     data class OnDeleteLayer(val index: Int) : ThumbnailEditIntent
 
+    /** 쌓인 순서를 바꿀 때. 고른 그림이 [to] 자리로 간다. */
+    data class OnMoveLayer(val from: Int, val to: Int) : ThumbnailEditIntent
+
     /** 캔버스에서 그림을 골랐을 때. 고른 것을 풀려면 null 이다. */
     data class OnSelectLayer(val index: Int?) : ThumbnailEditIntent
 

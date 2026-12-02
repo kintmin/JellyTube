@@ -147,6 +147,32 @@ class ThumbnailEditDocumentTest {
     }
 
     @Test
+    fun `그림을 앞이나 뒤 자리로 옮긴다`() {
+        val document = empty
+            .addImageLayer(imageLayer("a.webp"))
+            .addImageLayer(imageLayer("b.webp"))
+            .addImageLayer(imageLayer("c.webp"))
+
+        assertEquals(
+            listOf("c.webp", "a.webp", "b.webp"),
+            document.moveImageLayer(from = 2, to = 0).imageLayers.map { it.imageFileNameWithExt },
+        )
+        assertEquals(
+            listOf("b.webp", "a.webp", "c.webp"),
+            document.moveImageLayer(from = 0, to = 1).imageLayers.map { it.imageFileNameWithExt },
+        )
+    }
+
+    @Test
+    fun `없는 자리로 옮기거나 제자리로 옮기면 그대로다`() {
+        val document = empty.addImageLayer(imageLayer("a.webp")).addImageLayer(imageLayer("b.webp"))
+
+        assertEquals(document, document.moveImageLayer(from = 0, to = 0))
+        assertEquals(document, document.moveImageLayer(from = 0, to = 5))
+        assertEquals(document, document.moveImageLayer(from = -1, to = 1))
+    }
+
+    @Test
     fun `지우개는 펜과 같은 목록에 시간순으로 들어간다`() {
         val document = empty
             .addPenStroke(pen(x = 1))
