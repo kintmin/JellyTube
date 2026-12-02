@@ -74,6 +74,16 @@ internal class FileManagerCore(
         ext
     }
 
+    /**
+     * 이미 우리 규격으로 인코딩된 그림을 그대로 쓴다.
+     *
+     * 다시 디코드하지 않으므로 압축 저장의 다운샘플에 걸려 크기가 절반으로 줄지 않는다 —
+     * 편집 캔버스는 상한인 2048px 로 저장될 수 있어야 한다.
+     */
+    suspend fun saveEncodedImage(imageData: ByteArray, fileName: String, ext: String): Result<Unit> = io {
+        fileSystem.write(imageDir() / "$fileName.$ext") { write(imageData) }
+    }
+
     suspend fun saveLyrics(text: String, fileName: String, synced: Boolean): Result<String> = io {
         val ext = if (synced) LyricsFile.SYNCED_EXT else LyricsFile.PLAIN_EXT
         fileSystem.write(lyricDir() / "$fileName.$ext") { writeUtf8(text) }

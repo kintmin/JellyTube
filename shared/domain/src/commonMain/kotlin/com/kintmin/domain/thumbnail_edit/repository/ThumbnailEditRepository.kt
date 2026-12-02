@@ -15,4 +15,17 @@ interface ThumbnailEditRepository {
     ): Result<Unit>
 
     suspend fun clearDocument(target: ThumbnailEditTarget, targetId: Int): Result<Unit>
+
+    /**
+     * 꾸민 결과를 대상의 썸네일로 붙이고 문서를 함께 저장한다.
+     *
+     * 확장자는 그림을 만든 쪽이 정한다 — 플랫폼마다 쓸 수 있는 인코더가 다르다.
+     */
+    suspend fun applyDocument(
+        target: ThumbnailEditTarget,
+        targetId: Int,
+        document: ThumbnailEditDocument,
+        imageData: ByteArray,
+        imageExt: String,
+    ): Result<Unit>
 }

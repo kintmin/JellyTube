@@ -19,6 +19,7 @@ internal class DirectoryFileManager(private val root: Path) : FileManager {
     override fun getFileNameWithExt(fileFullPath: String): Result<String> = TODO()
     override fun getAudioDownloadBasePath(fileName: String): Result<String> = TODO()
     override suspend fun saveImageWithCompression(imageData: ByteArray, fileName: String): Result<String> = TODO()
+    override suspend fun saveEncodedImage(imageData: ByteArray, fileName: String, ext: String): Result<Unit> = TODO()
     override suspend fun copyImageFile(sourceFileNameWithExt: String, targetFileName: String): Result<String> = TODO()
     override suspend fun saveLyrics(text: String, fileName: String, synced: Boolean): Result<String> = TODO()
     override suspend fun fetchLyrics(fileNameWithExt: String): Result<String> = TODO()
