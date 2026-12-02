@@ -2,6 +2,8 @@ package com.kintmin.presentation.ui.thumbnail_edit
 
 import androidx.compose.ui.graphics.ImageBitmap
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
+import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailEraserStyle
+import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailLayerTarget
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailPenStyle
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailTool
 
@@ -11,6 +13,9 @@ data class ThumbnailEditUiState(
     /** 고른 도구. 고르지 않았으면 보기만 한다. */
     val tool: ThumbnailTool?,
     val penStyle: ThumbnailPenStyle,
+    val eraserStyle: ThumbnailEraserStyle,
+    /** 지우개가 지울 자리. 레이어 패널이 생기기 전에는 지우개 설정에서 고른다. */
+    val layerTarget: ThumbnailLayerTarget,
     val canUndo: Boolean,
     val canRedo: Boolean,
     val document: ThumbnailEditDocument,
@@ -25,6 +30,8 @@ data class ThumbnailEditUiState(
             isSaving = false,
             tool = null,
             penStyle = ThumbnailPenStyle(),
+            eraserStyle = ThumbnailEraserStyle(),
+            layerTarget = ThumbnailLayerTarget.Pen,
             canUndo = false,
             canRedo = false,
             document = ThumbnailEditDocument.empty(),

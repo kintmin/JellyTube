@@ -1,6 +1,8 @@
 package com.kintmin.presentation.ui.thumbnail_edit
 
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailPoint
+import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailEraserStyle
+import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailLayerTarget
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailPenStyle
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailTool
 
@@ -23,6 +25,13 @@ sealed interface ThumbnailEditIntent {
     data class OnPenStrokeDrawn(val points: List<ThumbnailPoint>) : ThumbnailEditIntent
 
     data class OnChangePenStyle(val style: ThumbnailPenStyle) : ThumbnailEditIntent
+
+    /** 지우개로 긋고 손을 뗐을 때. 고른 레이어에만 들어간다. */
+    data class OnEraseStrokeDrawn(val points: List<ThumbnailPoint>) : ThumbnailEditIntent
+
+    data class OnChangeEraserStyle(val style: ThumbnailEraserStyle) : ThumbnailEditIntent
+
+    data class OnSelectLayer(val target: ThumbnailLayerTarget) : ThumbnailEditIntent
 
     data object OnClickUndo : ThumbnailEditIntent
 

@@ -78,36 +78,6 @@ fun ThumbnailPenSettingsPanel(
     }
 }
 
-@Composable
-private fun LabeledSlider(
-    label: String,
-    value: Float,
-    valueText: String,
-    valueRange: ClosedFloatingPointRange<Float>,
-    onValueChange: (Float) -> Unit,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Slider(
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 12.dp),
-            value = value,
-            onValueChange = onValueChange,
-            valueRange = valueRange,
-        )
-        Text(
-            text = valueText,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
 /** 고른 색은 테두리로도 드러낸다 — 색만으로 가르면 비슷한 색끼리 구분되지 않는다. */
 @Composable
 private fun ColorChip(

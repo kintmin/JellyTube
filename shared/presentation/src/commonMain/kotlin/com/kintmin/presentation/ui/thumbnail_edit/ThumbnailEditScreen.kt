@@ -19,12 +19,12 @@ import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.common.DetailTopAppBar
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailCanvasView
-import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailCropOverlay
-import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailDrawOverlay
+import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailToolOverlay
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailCropState
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailDrawingState
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailViewportState
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailCanvasSizeLabel
+import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailEraserSettingsPanel
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailPenSettingsPanel
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailTool
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailToolBar
@@ -99,34 +99,27 @@ fun ThumbnailEditScreen(
                 modifier = Modifier.fillMaxSize(),
                 viewport = viewport,
             ) {
-                when (data.tool) {
-                    ThumbnailTool.Crop -> ThumbnailCropOverlay(
-                        document = data.document,
-                        cropState = cropState,
-                        viewport = viewport,
-                        onCropped = { bounds ->
-                            sendIntent(
-                                ThumbnailEditIntent.OnCropped(
-                                    left = bounds.left,
-                                    top = bounds.top,
-                                    right = bounds.right,
-                                    bottom = bounds.bottom,
-                                )
+                ThumbnailToolOverlay(
+                    tool = data.tool,
+                    document = data.document,
+                    viewport = viewport,
+                    cropState = cropState,
+                    drawingState = drawingState,
+                    penStyle = data.penStyle,
+                    eraserStyle = data.eraserStyle,
+                    onCropped = { bounds ->
+                        sendIntent(
+                            ThumbnailEditIntent.OnCropped(
+                                left = bounds.left,
+                                top = bounds.top,
+                                right = bounds.right,
+                                bottom = bounds.bottom,
                             )
-                        },
-                    )
-
-                    ThumbnailTool.Pen -> ThumbnailDrawOverlay(
-                        drawingState = drawingState,
-                        viewport = viewport,
-                        penStyle = data.penStyle,
-                        onStrokeDrawn = { points ->
-                            sendIntent(ThumbnailEditIntent.OnPenStrokeDrawn(points))
-                        },
-                    )
-
-                    null -> Unit
-                }
+                        )
+                    },
+                    onPenStrokeDrawn = { sendIntent(ThumbnailEditIntent.OnPenStrokeDrawn(it)) },
+                    onEraseStrokeDrawn = { sendIntent(ThumbnailEditIntent.OnEraseStrokeDrawn(it)) },
+                )
             }
 
             ThumbnailCanvasSizeLabel(
@@ -139,11 +132,21 @@ fun ThumbnailEditScreen(
                 modifier = Modifier.align(Alignment.BottomCenter),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (data.tool == ThumbnailTool.Pen) {
-                    ThumbnailPenSettingsPanel(
+                when (data.tool) {
+                    ThumbnailTool.Pen -> ThumbnailPenSettingsPanel(
                         style = data.penStyle,
                         onStyleChange = { sendIntent(ThumbnailEditIntent.OnChangePenStyle(it)) },
                     )
+
+                    ThumbnailTool.Erase -> ThumbnailEraserSettingsPanel(
+                        style = data.eraserStyle,
+                        layerTarget = data.layerTarget,
+                        imageLayerCount = data.document.imageLayers.size,
+                        onStyleChange = { sendIntent(ThumbnailEditIntent.OnChangeEraserStyle(it)) },
+                        onSelectLayer = { sendIntent(ThumbnailEditIntent.OnSelectLayer(it)) },
+                    )
+
+                    ThumbnailTool.Crop, null -> Unit
                 }
 
                 ThumbnailToolBar(

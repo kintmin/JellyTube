@@ -14,6 +14,7 @@ import com.kintmin.presentation.platform.decodeThumbnailImage
 import com.kintmin.presentation.platform.encodeThumbnailImage
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.renderThumbnailDocument
 import com.kintmin.presentation.ui.thumbnail_edit.navigation.ThumbnailEditScreenRoute
+import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailLayerTarget
 import com.kintmin.presentation.ui.thumbnail_edit.navigation.thumbnailEditTypeMap
 import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.Dispatchers
@@ -81,7 +82,22 @@ class ThumbnailEditViewModel constructor(
                 )
             }
 
+            is ThumbnailEditIntent.OnEraseStrokeDrawn -> editDocument { document ->
+                val stroke = ThumbnailStroke.Erase(
+                    points = intent.points,
+                    widthPx = _uiState.value.eraserStyle.widthPx,
+                )
+                when (val target = _uiState.value.layerTarget) {
+                    ThumbnailLayerTarget.Pen -> document.eraseOnPen(stroke)
+                    is ThumbnailLayerTarget.Image -> document.eraseOnImage(index = target.index, stroke = stroke)
+                }
+            }
+
             is ThumbnailEditIntent.OnChangePenStyle -> _uiState.update { it.copy(penStyle = intent.style) }
+
+            is ThumbnailEditIntent.OnChangeEraserStyle -> _uiState.update { it.copy(eraserStyle = intent.style) }
+
+            is ThumbnailEditIntent.OnSelectLayer -> _uiState.update { it.copy(layerTarget = intent.target) }
 
             ThumbnailEditIntent.OnClickUndo -> undo()
 

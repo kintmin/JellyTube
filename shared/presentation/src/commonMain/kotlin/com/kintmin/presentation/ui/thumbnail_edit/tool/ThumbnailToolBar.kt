@@ -8,6 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Brush
+import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.FitScreen
 import androidx.compose.material3.FilledTonalIconToggleButton
@@ -61,6 +62,13 @@ fun ThumbnailToolBar(
                 icon = Icons.Rounded.Brush,
                 label = "펜",
                 target = ThumbnailTool.Pen,
+                tool = tool,
+                onSelectTool = onSelectTool,
+            )
+            ToolToggle(
+                icon = Icons.Rounded.CleaningServices,
+                label = "지우개",
+                target = ThumbnailTool.Erase,
                 tool = tool,
                 onSelectTool = onSelectTool,
             )

@@ -9,22 +9,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailPoint
-import com.kintmin.domain.thumbnail_edit.model.ThumbnailStroke
-import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailPenStyle
 
 /**
- * 손가락이 지나간 자리를 받아 그린다. 긋는 동안에는 **여기서만** 그려지고, 손을 뗄 때 한 번
- * 문서로 넘어간다 — 점 하나마다 문서를 바꾸면 그때마다 캔버스를 다시 굽게 된다.
+ * 손가락이 지나간 자리를 모은다. 긋는 동안에는 [preview] 로만 보이고, 손을 뗄 때 한 번
+ * [onStrokeDrawn] 으로 넘어간다 — 점 하나마다 문서를 바꾸면 그때마다 캔버스를 다시 굽게 된다.
+ *
+ * [preview] 는 **문서 좌표계**에서 그린다. 보고 있는 자리로 옮기는 일은 여기서 한다.
  */
 @Composable
-fun BoxScope.ThumbnailDrawOverlay(
+fun BoxScope.ThumbnailStrokeOverlay(
     drawingState: ThumbnailDrawingState,
     viewport: ThumbnailViewportState,
-    penStyle: ThumbnailPenStyle,
     onStrokeDrawn: (List<ThumbnailPoint>) -> Unit,
+    preview: DrawScope.(points: List<ThumbnailPoint>) -> Unit,
 ) {
     val currentOnStrokeDrawn by rememberUpdatedState(onStrokeDrawn)
 
@@ -59,20 +60,14 @@ fun BoxScope.ThumbnailDrawOverlay(
                 }
             },
     ) {
-        if (!drawingState.isDrawing) return@Canvas
+        val points = drawingState.points
+        if (points.isEmpty()) return@Canvas
 
-        val stroke = ThumbnailStroke.Pen(
-            points = drawingState.points,
-            widthPx = penStyle.widthPx,
-            colorArgb = penStyle.colorArgb,
-            opacity = penStyle.opacity,
-        )
-        // 문서 좌표로 그린 뒤 보고 있는 자리로 옮긴다. 저장될 때와 같은 좌표계다.
         withTransform({
             translate(left = viewport.offset.x, top = viewport.offset.y)
             scale(scaleX = viewport.scale, scaleY = viewport.scale, pivot = Offset.Zero)
         }) {
-            drawThumbnailStroke(stroke)
+            preview(points)
         }
     }
 }

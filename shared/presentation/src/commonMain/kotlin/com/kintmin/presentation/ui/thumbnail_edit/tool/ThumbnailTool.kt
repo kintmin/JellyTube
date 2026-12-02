@@ -4,4 +4,5 @@ package com.kintmin.presentation.ui.thumbnail_edit.tool
 enum class ThumbnailTool {
     Crop,
     Pen,
+    Erase,
 }
