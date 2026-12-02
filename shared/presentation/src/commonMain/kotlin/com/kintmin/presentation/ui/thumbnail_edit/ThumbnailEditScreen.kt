@@ -7,14 +7,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
-import androidx.compose.material.icons.rounded.FitScreen
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -224,29 +221,15 @@ fun ThumbnailEditScreen(
                 )
             }
 
-            // 늘 떠 있는 것끼리 한 자리에 담는다 — 캔버스가 비켜 있어야 하는 높이를 한 번에 잰다.
-            Box(
+            ThumbnailCanvasSizeLabel(
+                widthPx = data.document.canvasWidthPx,
+                heightPx = data.document.canvasHeightPx,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .fillMaxWidth()
                     .graphicsLayer { alpha = chromeAlpha.value }
+                    // 캔버스가 비켜 있어야 하는 높이를 여기서 잰다.
                     .onSizeChanged { topInsetPx = it.height.toFloat() },
-            ) {
-                ThumbnailCanvasSizeLabel(
-                    widthPx = data.document.canvasWidthPx,
-                    heightPx = data.document.canvasHeightPx,
-                    modifier = Modifier.align(Alignment.TopCenter),
-                )
-
-                FilledTonalIconButton(
-                    onClick = { viewport.fitToVisibleArea() },
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(8.dp),
-                ) {
-                    Icon(imageVector = Icons.Rounded.FitScreen, contentDescription = "전체 맞춤")
-                }
-            }
+            )
 
             Column(
                 modifier = Modifier

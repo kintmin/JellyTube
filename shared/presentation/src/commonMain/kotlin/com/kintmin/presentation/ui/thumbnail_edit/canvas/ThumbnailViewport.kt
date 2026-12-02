@@ -78,7 +78,7 @@ class ThumbnailViewportState {
         fitIfLayoutChanged()
     }
 
-    /** 전체가 보이게 맞춘다. 요소를 멀리 보내 길을 잃었을 때 돌아오는 길이기도 하다. */
+    /** 전체가 보이게 맞춘다. 두 번 누르기가 이것을 부른다 — 길을 잃었을 때 돌아오는 길이다. */
     fun fitToVisibleArea() {
         scale = fitScale
         offset = centeredOffset(scale = scale, visible = visibleRect, document = documentSize)
@@ -134,7 +134,8 @@ class ThumbnailViewportState {
          * **캔버스의 어느 점이든 보이는 영역의 가운데로 올 수 있다.** 그래서 조작부에 깔린
          * 가장자리도 끌어와 다룰 수 있다.
          *
-         * 그 이상은 막는다. 캔버스를 화면 밖으로 완전히 밀어내면 돌아오는 길이 버튼뿐이다.
+         * 그 이상은 막는다. 캔버스를 화면 밖으로 완전히 밀어내면 두 번 누르기 말고는 돌아올
+         * 길이 없다.
          */
         fun clampOffset(offset: Offset, scale: Float, visible: Rect, document: IntSize): Offset {
             val scaledWidth = document.width * scale
