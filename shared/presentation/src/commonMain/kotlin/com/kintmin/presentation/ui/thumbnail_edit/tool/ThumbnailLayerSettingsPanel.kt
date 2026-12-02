@@ -19,6 +19,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -27,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailImageLayer
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailLayerBlend
 import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailSnapTracker
 import kotlin.math.roundToInt
 
 /** 고른 그림의 투명도·합성·회전. 고른 것이 없으면 고르라고 알린다. */
@@ -70,12 +72,13 @@ fun ThumbnailLayerSettingsPanel(
                 valueRange = 0f..1f,
                 onValueChange = { onLayerChange(layer.copy(opacity = it)) },
             )
+            val rotationSnap = remember { ThumbnailSnapTracker() }
             LabeledSlider(
                 label = "회전",
                 value = layer.rotationDeg,
                 valueText = "${layer.rotationDeg.roundToInt()}°",
                 valueRange = -180f..180f,
-                onValueChange = { onLayerChange(layer.copy(rotationDeg = it)) },
+                onValueChange = { onLayerChange(layer.copy(rotationDeg = rotationSnap.snapRotation(it))) },
             )
 
             Row(
