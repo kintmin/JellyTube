@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailImageLayer
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailRect
-import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailLayerTarget
 
 /**
  * 고른 그림 레이어를 옮기고 크기를 바꾼다. 빈 곳이나 다른 그림을 누르면 그쪽이 골라진다.
@@ -32,18 +31,17 @@ import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailLayerTarget
 @Composable
 fun BoxScope.ThumbnailLayerOverlay(
     document: ThumbnailEditDocument,
-    layerTarget: ThumbnailLayerTarget,
+    selectedLayerIndex: Int?,
     transformState: ThumbnailLayerTransformState,
     viewport: ThumbnailViewportState,
-    onSelectLayer: (ThumbnailLayerTarget) -> Unit,
+    onSelectLayer: (Int?) -> Unit,
     onTransformed: (index: Int, dstRect: ThumbnailRect) -> Unit,
 ) {
     val density = LocalDensity.current
     val touchRadiusPx = with(density) { HANDLE_TOUCH_RADIUS_DP.dp.toPx() }
     val snapDistancePx = with(density) { SNAP_ENTER_DP.dp.toPx() } / viewport.scale
 
-    val selectedIndex = (layerTarget as? ThumbnailLayerTarget.Image)?.index
-    val selected = selectedIndex?.let { document.imageLayers.getOrNull(it) }
+    val selected = selectedLayerIndex?.let { document.imageLayers.getOrNull(it) }
     val currentOnSelectLayer by rememberUpdatedState(onSelectLayer)
     val currentOnTransformed by rememberUpdatedState(onTransformed)
 
@@ -54,7 +52,7 @@ fun BoxScope.ThumbnailLayerOverlay(
     Canvas(
         modifier = Modifier
             .matchParentSize()
-            .pointerInput(document, layerTarget, viewport, snapDistancePx) {
+            .pointerInput(document, selectedLayerIndex, viewport, snapDistancePx) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val documentPosition = viewport.toDocument(down.position)
@@ -69,14 +67,14 @@ fun BoxScope.ThumbnailLayerOverlay(
                         // 다른 그림을 집으려는 것이다. 없으면 캔버스를 다루려는 것이라 넘긴다.
                         val tapped = document.imageLayerIndexAt(documentPosition) ?: return@awaitEachGesture
                         down.consume()
-                        currentOnSelectLayer(ThumbnailLayerTarget.Image(tapped))
+                        currentOnSelectLayer(tapped)
                         return@awaitEachGesture
                     }
 
                     down.consume()
                     if (handle != null) transformState.startResize(handle) else transformState.startMove()
 
-                    val others = document.imageLayers.filterIndexed { index, _ -> index != selectedIndex }
+                    val others = document.imageLayers.filterIndexed { index, _ -> index != selectedLayerIndex }
                     drag(down.id) { change ->
                         val targets = document.snapTargets(
                             others = others,
@@ -95,7 +93,8 @@ fun BoxScope.ThumbnailLayerOverlay(
                     }
 
                     transformState.end()
-                    selectedIndex?.let { currentOnTransformed(it, transformState.toThumbnailRect()) }
+                    // 여기까지 왔으면 고른 레이어가 있다 — 없으면 위에서 돌아갔다.
+                    currentOnTransformed(selectedLayerIndex, transformState.toThumbnailRect())
                 }
             },
     ) {

@@ -35,7 +35,6 @@ private data class ThumbnailImageLayerJson(
     val rotationDeg: Float = 0f,
     val opacity: Float = 1f,
     val blend: String = ThumbnailLayerBlend.Normal.name,
-    val erases: List<ThumbnailStrokeJson> = emptyList(),
 )
 
 @Serializable
@@ -70,7 +69,6 @@ internal fun ThumbnailEditDocument.toDocumentJson(): String = documentJsonFormat
                 rotationDeg = layer.rotationDeg,
                 opacity = layer.opacity,
                 blend = layer.blend.name,
-                erases = layer.erases.map { it.toJson() },
             )
         },
         penStrokes = penStrokes.map { it.toJson() },
@@ -96,7 +94,6 @@ internal fun String.toThumbnailEditDocumentOrNull(): ThumbnailEditDocument? = ru
                 rotationDeg = layer.rotationDeg,
                 opacity = layer.opacity,
                 blend = layer.blend.toBlend(),
-                erases = layer.erases.map { it.toErase() },
             )
         },
         penStrokes = json.penStrokes.map { it.toStroke() },

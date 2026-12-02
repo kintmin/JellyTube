@@ -43,7 +43,6 @@ import com.kintmin.presentation.ui.thumbnail_edit.dialog.ThumbnailEditExitDialog
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailCanvasSizeLabel
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailEraserSettingsPanel
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailLayerSettingsPanel
-import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailLayerTarget
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailPenSettingsPanel
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailTool
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailToolBar
@@ -168,7 +167,7 @@ fun ThumbnailEditScreen(
                     cropState = cropState,
                     drawingState = drawingState,
                     layerTransformState = layerTransformState,
-                    layerTarget = data.layerTarget,
+                    selectedLayerIndex = data.selectedLayerIndex,
                     penStyle = data.penStyle,
                     eraserStyle = data.eraserStyle,
                     onCropped = { bounds ->
@@ -218,14 +217,11 @@ fun ThumbnailEditScreen(
 
                     ThumbnailTool.Erase -> ThumbnailEraserSettingsPanel(
                         style = data.eraserStyle,
-                        layerTarget = data.layerTarget,
-                        imageLayerCount = data.document.imageLayers.size,
                         onStyleChange = { sendIntent(ThumbnailEditIntent.OnChangeEraserStyle(it)) },
-                        onSelectLayer = { sendIntent(ThumbnailEditIntent.OnSelectLayer(it)) },
                     )
 
                     ThumbnailTool.Layer -> {
-                        val index = (data.layerTarget as? ThumbnailLayerTarget.Image)?.index
+                        val index = data.selectedLayerIndex
                         ThumbnailLayerSettingsPanel(
                             layer = index?.let { data.document.imageLayers.getOrNull(it) },
                             onLayerChange = { layer ->

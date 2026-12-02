@@ -123,7 +123,7 @@ class ThumbnailEditDocumentTest {
         repeat(100) { document = document.addPenStroke(pen().copy(points = zigzag)) }
 
         assertFalse(document.canAddStroke)
-        assertTrue(document.totalStrokeCount < ThumbnailEditDocument.MAX_STROKE_COUNT)
+        assertTrue(document.penStrokes.size < ThumbnailEditDocument.MAX_STROKE_COUNT)
         assertTrue(
             "${document.totalPointCount} 점",
             document.totalPointCount <= ThumbnailEditDocument.MAX_TOTAL_POINT_COUNT + zigzag.size,
@@ -147,24 +147,7 @@ class ThumbnailEditDocumentTest {
     }
 
     @Test
-    fun `지우개는 고른 레이어에만 쌓이고 획 수에 함께 센다`() {
-        val document = empty
-            .addImageLayer(imageLayer("under.webp"))
-            .addImageLayer(imageLayer("over.webp"))
-            .eraseOnImage(index = 1, stroke = erase())
-
-        assertTrue(document.imageLayers[0].erases.isEmpty())
-        assertEquals(1, document.imageLayers[1].erases.size)
-        assertEquals(1, document.totalStrokeCount)
-    }
-
-    @Test
-    fun `없는 레이어를 지우면 아무 일도 하지 않는다`() {
-        assertEquals(empty, empty.eraseOnImage(index = 0, stroke = erase()))
-    }
-
-    @Test
-    fun `펜 레이어의 지우개는 펜과 같은 목록에 시간순으로 들어간다`() {
+    fun `지우개는 펜과 같은 목록에 시간순으로 들어간다`() {
         val document = empty
             .addPenStroke(pen(x = 1))
             .eraseOnPen(erase(x = 2))

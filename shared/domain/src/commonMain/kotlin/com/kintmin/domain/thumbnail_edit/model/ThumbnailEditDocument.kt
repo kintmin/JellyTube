@@ -18,18 +18,13 @@ data class ThumbnailEditDocument(
     val penStrokes: List<ThumbnailStroke>,
 ) {
 
-    /** 펜과 모든 레이어의 지우개를 합친 수. */
-    val totalStrokeCount: Int get() = penStrokes.size + imageLayers.sumOf { it.erases.size }
-
     /** 문서 전체의 점 수. 이것이 저장 크기를 정한다 — 점 하나가 JSON 에서 8바이트 안팎이다. */
-    val totalPointCount: Int
-        get() = penStrokes.sumOf { it.points.size } +
-            imageLayers.sumOf { layer -> layer.erases.sumOf { it.points.size } }
+    val totalPointCount: Int get() = penStrokes.sumOf { it.points.size }
 
     val canAddImageLayer: Boolean get() = imageLayers.size < MAX_IMAGE_LAYER_COUNT
 
     val canAddStroke: Boolean
-        get() = totalStrokeCount < MAX_STROKE_COUNT && totalPointCount < MAX_TOTAL_POINT_COUNT
+        get() = penStrokes.size < MAX_STROKE_COUNT && totalPointCount < MAX_TOTAL_POINT_COUNT
 
     /**
      * 캔버스의 [left]·[top]·[right]·[bottom] 구간만 남긴다. 음수나 캔버스 밖 값을 주면 그만큼
@@ -46,10 +41,7 @@ data class ThumbnailEditDocument(
             canvasWidthPx = width,
             canvasHeightPx = height,
             imageLayers = imageLayers.map { layer ->
-                layer.copy(
-                    dstRect = layer.dstRect.translated(dx = -left.toFloat(), dy = -top.toFloat()),
-                    erases = layer.erases.map { it.movedBy(dx = -left, dy = -top) },
-                )
+                layer.copy(dstRect = layer.dstRect.translated(dx = -left.toFloat(), dy = -top.toFloat()))
             },
             penStrokes = penStrokes.map { it.movedBy(dx = -left, dy = -top) },
         )
@@ -80,22 +72,14 @@ data class ThumbnailEditDocument(
         return if (canAddStroke) copy(penStrokes = penStrokes + normalized) else this
     }
 
-    /** 펜 레이어를 지운다. 펜과 같은 목록에 들어가 지우고 다시 그린 순서가 남는다. */
+    /**
+     * 펜으로 그린 것을 지운다. 펜과 같은 목록에 들어가 지우고 다시 그린 순서가 남는다.
+     *
+     * **그림 레이어는 지우지 않는다** — 올린 그림은 직사각형 그대로 쓴다.
+     */
     fun eraseOnPen(stroke: ThumbnailStroke.Erase): ThumbnailEditDocument {
         val normalized = stroke.normalizedOrNull() ?: return this
         return if (canAddStroke) copy(penStrokes = penStrokes + normalized) else this
-    }
-
-    fun eraseOnImage(index: Int, stroke: ThumbnailStroke.Erase): ThumbnailEditDocument {
-        if (index !in imageLayers.indices) return this
-        val normalized = stroke.normalizedOrNull() ?: return this
-        if (!canAddStroke) return this
-        return copy(
-            imageLayers = imageLayers.toMutableList().apply {
-                val layer = this[index]
-                set(index, layer.copy(erases = layer.erases + normalized))
-            }
-        )
     }
 
     companion object {

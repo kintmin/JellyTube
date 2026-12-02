@@ -8,7 +8,6 @@ import com.kintmin.domain.thumbnail_edit.model.ThumbnailPoint
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailRect
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailStroke
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailEraserStyle
-import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailLayerTarget
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailPenStyle
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailTool
 
@@ -21,14 +20,14 @@ fun BoxScope.ThumbnailToolOverlay(
     cropState: ThumbnailCropState,
     drawingState: ThumbnailDrawingState,
     layerTransformState: ThumbnailLayerTransformState,
-    layerTarget: ThumbnailLayerTarget,
+    selectedLayerIndex: Int?,
     penStyle: ThumbnailPenStyle,
     eraserStyle: ThumbnailEraserStyle,
     onCropped: (ThumbnailCropState.CropBounds) -> Unit,
     onPenStrokeDrawn: (List<ThumbnailPoint>) -> Unit,
     onEraseStrokeDrawn: (List<ThumbnailPoint>) -> Unit,
     onStrokeBlocked: () -> Unit,
-    onSelectLayer: (ThumbnailLayerTarget) -> Unit,
+    onSelectLayer: (Int?) -> Unit,
     onLayerTransformed: (index: Int, dstRect: ThumbnailRect) -> Unit,
 ) {
     when (tool) {
@@ -77,7 +76,7 @@ fun BoxScope.ThumbnailToolOverlay(
 
         ThumbnailTool.Layer -> ThumbnailLayerOverlay(
             document = document,
-            layerTarget = layerTarget,
+            selectedLayerIndex = selectedLayerIndex,
             transformState = layerTransformState,
             viewport = viewport,
             onSelectLayer = onSelectLayer,

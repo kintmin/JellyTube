@@ -4,7 +4,6 @@ import com.kintmin.domain.thumbnail_edit.model.ThumbnailImageLayer
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailPoint
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailRect
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailEraserStyle
-import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailLayerTarget
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailPenStyle
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailTool
 
@@ -46,7 +45,8 @@ sealed interface ThumbnailEditIntent {
 
     data class OnDeleteLayer(val index: Int) : ThumbnailEditIntent
 
-    data class OnSelectLayer(val target: ThumbnailLayerTarget) : ThumbnailEditIntent
+    /** 캔버스에서 그림을 골랐을 때. 고른 것을 풀려면 null 이다. */
+    data class OnSelectLayer(val index: Int?) : ThumbnailEditIntent
 
     data object OnClickUndo : ThumbnailEditIntent
 

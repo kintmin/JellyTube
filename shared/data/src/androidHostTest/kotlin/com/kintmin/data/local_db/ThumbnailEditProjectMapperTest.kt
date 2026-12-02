@@ -26,12 +26,6 @@ class ThumbnailEditProjectMapperTest {
                 rotationDeg = 15f,
                 opacity = 0.5f,
                 blend = ThumbnailLayerBlend.Difference,
-                erases = listOf(
-                    ThumbnailStroke.Erase(
-                        points = listOf(ThumbnailPoint(1, 2), ThumbnailPoint(30, 40)),
-                        widthPx = 8f,
-                    ),
-                ),
             )
         )
         .addPenStroke(

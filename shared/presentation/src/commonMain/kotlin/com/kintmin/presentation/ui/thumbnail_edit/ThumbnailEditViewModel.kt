@@ -19,7 +19,6 @@ import com.kintmin.presentation.platform.decodeThumbnailImageBytes
 import com.kintmin.presentation.platform.encodeThumbnailImage
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.renderThumbnailDocument
 import com.kintmin.presentation.ui.thumbnail_edit.navigation.ThumbnailEditScreenRoute
-import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailLayerTarget
 import com.kintmin.presentation.ui.thumbnail_edit.navigation.thumbnailEditTypeMap
 import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.Dispatchers
@@ -98,21 +97,19 @@ class ThumbnailEditViewModel constructor(
             }
 
             is ThumbnailEditIntent.OnEraseStrokeDrawn -> editDocument { document ->
-                val stroke = ThumbnailStroke.Erase(
-                    points = intent.points,
-                    widthPx = _uiState.value.eraserStyle.widthPx,
+                document.eraseOnPen(
+                    ThumbnailStroke.Erase(
+                        points = intent.points,
+                        widthPx = _uiState.value.eraserStyle.widthPx,
+                    )
                 )
-                when (val target = _uiState.value.layerTarget) {
-                    ThumbnailLayerTarget.Pen -> document.eraseOnPen(stroke)
-                    is ThumbnailLayerTarget.Image -> document.eraseOnImage(index = target.index, stroke = stroke)
-                }
             }
 
             is ThumbnailEditIntent.OnChangePenStyle -> _uiState.update { it.copy(penStyle = intent.style) }
 
             is ThumbnailEditIntent.OnChangeEraserStyle -> _uiState.update { it.copy(eraserStyle = intent.style) }
 
-            is ThumbnailEditIntent.OnSelectLayer -> _uiState.update { it.copy(layerTarget = intent.target) }
+            is ThumbnailEditIntent.OnSelectLayer -> _uiState.update { it.copy(selectedLayerIndex = intent.index) }
 
             is ThumbnailEditIntent.OnPickImage -> importImage(intent.imageData)
 
@@ -126,8 +123,8 @@ class ThumbnailEditViewModel constructor(
             }
 
             is ThumbnailEditIntent.OnDeleteLayer -> {
-                // 없는 자리를 가리킨 채로 두면 지우개가 엉뚱한 레이어를 지운다.
-                _uiState.update { it.copy(layerTarget = ThumbnailLayerTarget.Pen) }
+                // 없는 자리를 가리킨 채로 두면 설정 패널이 엉뚱한 레이어를 고친다.
+                _uiState.update { it.copy(selectedLayerIndex = null) }
                 editDocument { document -> document.removeImageLayer(intent.index) }
             }
 
@@ -212,7 +209,6 @@ class ThumbnailEditViewModel constructor(
             rotationDeg = 0f,
             opacity = 1f,
             blend = ThumbnailLayerBlend.Normal,
-            erases = emptyList(),
         )
     }
 

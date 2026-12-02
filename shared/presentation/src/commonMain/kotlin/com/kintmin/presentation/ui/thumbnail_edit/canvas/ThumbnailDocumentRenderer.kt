@@ -60,15 +60,13 @@ fun DrawScope.drawThumbnailDocument(
  * 레이어 하나를 그린다. 그림 파일이 없으면 **그 레이어만 건너뛴다** — 기기를 옮겨 와 보조 파일이
  * 따라오지 않은 경우다.
  *
- * 투명도·합성·지우개가 걸리면 레이어를 따로 합성해야 한다. 합성 방식은 레이어 전체가 아래와
- * 섞이는 것이라 그림 하나에 걸 수 없고, 지우개는 오프스크린 안에서만 구멍을 낸다.
+ * 투명도와 합성이 걸리면 레이어를 따로 합성해야 한다. 합성 방식은 레이어 전체가 아래와 섞이는
+ * 것이라 그림 하나에 걸 수 없다.
  */
 private fun DrawScope.drawImageLayer(layer: ThumbnailImageLayer, image: ImageBitmap?) {
     if (image == null) return
 
-    val needsOwnLayer = layer.erases.isNotEmpty() ||
-        layer.blend != ThumbnailLayerBlend.Normal ||
-        layer.opacity < 1f
+    val needsOwnLayer = layer.blend != ThumbnailLayerBlend.Normal || layer.opacity < 1f
 
     if (!needsOwnLayer) {
         rotate(degrees = layer.rotationDeg, pivot = layer.pivot()) { drawLayerImage(layer, image) }
@@ -83,8 +81,6 @@ private fun DrawScope.drawImageLayer(layer: ThumbnailImageLayer, image: ImageBit
         },
     )
     rotate(degrees = layer.rotationDeg, pivot = layer.pivot()) { drawLayerImage(layer, image) }
-    // 지우개 좌표는 캔버스 기준이다 — 사용자가 화면에서 본 자리를 지우므로 회전 변환 밖에서 그린다.
-    layer.erases.forEach { drawThumbnailStroke(it) }
     drawContext.canvas.restore()
 }
 
