@@ -19,8 +19,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.RotateRight
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.RotateRight
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -133,7 +133,7 @@ fun ThumbnailLayerSettingsPanel(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TextButton(onClick = { onLayerChange(layer.copy(rotationDeg = layer.rotationDeg.turnedRight())) }) {
-                    Icon(imageVector = Icons.Rounded.RotateRight, contentDescription = null)
+                    Icon(imageVector = Icons.AutoMirrored.Rounded.RotateRight, contentDescription = null)
                     Text(modifier = Modifier.padding(start = 8.dp), text = "90° 돌리기")
                 }
                 TextButton(onClick = onDeleteLayer) {
