@@ -18,6 +18,8 @@ data class ThumbnailEditUiState(
     val layerTarget: ThumbnailLayerTarget,
     val canUndo: Boolean,
     val canRedo: Boolean,
+    /** 불러온 뒤로 문서가 바뀌었는지. 되돌리기로 원래대로 온 것은 바뀐 것이 아니다. */
+    val isDirty: Boolean,
     val document: ThumbnailEditDocument,
     /** 레이어가 가리키는 그림을 미리 읽어 둔 것. 제스처마다 다시 읽지 않는다. */
     val images: Map<String, ImageBitmap>,
@@ -34,6 +36,7 @@ data class ThumbnailEditUiState(
             layerTarget = ThumbnailLayerTarget.Pen,
             canUndo = false,
             canRedo = false,
+            isDirty = false,
             document = ThumbnailEditDocument.empty(),
             images = emptyMap(),
         )

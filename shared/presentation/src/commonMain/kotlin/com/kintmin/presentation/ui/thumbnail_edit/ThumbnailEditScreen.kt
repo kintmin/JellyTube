@@ -19,10 +19,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kintmin.presentation.platform.rememberImagePicker
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeTheme
@@ -33,6 +39,7 @@ import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailCropSt
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailDrawingState
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailLayerTransformState
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailViewportState
+import com.kintmin.presentation.ui.thumbnail_edit.dialog.ThumbnailEditExitDialog
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailCanvasSizeLabel
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailEraserSettingsPanel
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailLayerSettingsPanel
@@ -78,12 +85,30 @@ fun ThumbnailEditScreen(
     onClickAddImage: () -> Unit,
     sendIntent: (ThumbnailEditIntent) -> Unit,
 ) {
+    var isShowExitDialog by remember { mutableStateOf(false) }
+
+    val onBackPressed = {
+        if (data.isDirty) isShowExitDialog = true else navigateToBack()
+    }
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = data.isDirty,
+    ) {
+        isShowExitDialog = true
+    }
+
+    ThumbnailEditExitDialog(
+        isShow = isShowExitDialog,
+        onDismiss = { isShowExitDialog = false },
+        onConfirmExit = navigateToBack,
+    )
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             DetailTopAppBar(
                 title = "썸네일 편집",
-                onClickBack = navigateToBack,
+                onClickBack = onBackPressed,
                 actions = {
                     IconButton(
                         onClick = { sendIntent(ThumbnailEditIntent.OnClickUndo) },

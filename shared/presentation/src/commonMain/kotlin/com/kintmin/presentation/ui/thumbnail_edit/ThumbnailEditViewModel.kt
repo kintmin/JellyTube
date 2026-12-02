@@ -52,6 +52,9 @@ class ThumbnailEditViewModel constructor(
 
     private val history = ThumbnailEditHistory()
 
+    /** 불러온 문서. 지금 문서가 이것과 다르면 나갈 때 잃을 것이 있다. */
+    private var loadedDocument: ThumbnailEditDocument? = null
+
     init {
         intents.collectIntents(viewModelScope, ::handleIntent)
         loadSession()
@@ -227,7 +230,12 @@ class ThumbnailEditViewModel constructor(
 
     private fun applyDocument(document: ThumbnailEditDocument) {
         _uiState.update {
-            it.copy(document = document, canUndo = history.canUndo, canRedo = history.canRedo)
+            it.copy(
+                document = document,
+                canUndo = history.canUndo,
+                canRedo = history.canRedo,
+                isDirty = document != loadedDocument,
+            )
         }
     }
 
@@ -237,12 +245,10 @@ class ThumbnailEditViewModel constructor(
                 .onFailure { _eventChannel.send(ThumbnailEditEvent.ShowToast("썸네일을 열 수 없습니다.")) }
                 .onSuccess { session ->
                     val images = session.decodeImages()
+                    val document = session.document ?: session.newDocument(images)
+                    loadedDocument = document
                     _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            document = session.document ?: session.newDocument(images),
-                            images = images,
-                        )
+                        it.copy(isLoading = false, document = document, images = images)
                     }
                 }
         }
