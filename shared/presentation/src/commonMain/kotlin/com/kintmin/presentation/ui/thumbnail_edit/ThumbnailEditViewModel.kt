@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditSession
+import com.kintmin.domain.thumbnail_edit.model.ThumbnailStroke
 import com.kintmin.domain.thumbnail_edit.usecase.ApplyThumbnailEditUseCase
 import com.kintmin.domain.thumbnail_edit.usecase.FetchThumbnailEditSessionUseCase
 import com.kintmin.presentation.mvi.collectIntents
@@ -42,6 +43,8 @@ class ThumbnailEditViewModel constructor(
 
     private val intents = Channel<ThumbnailEditIntent>(Channel.UNLIMITED)
 
+    private val history = ThumbnailEditHistory()
+
     init {
         intents.collectIntents(viewModelScope, ::handleIntent)
         loadSession()
@@ -55,19 +58,56 @@ class ThumbnailEditViewModel constructor(
         when (intent) {
             ThumbnailEditIntent.OnClickSave -> save()
 
-            is ThumbnailEditIntent.OnToggleCropMode ->
-                _uiState.update { it.copy(isCropMode = intent.enabled) }
+            is ThumbnailEditIntent.OnSelectTool -> _uiState.update { it.copy(tool = intent.tool) }
 
-            is ThumbnailEditIntent.OnCropped -> _uiState.update { state ->
-                state.copy(
-                    document = state.document.cropTo(
-                        left = intent.left,
-                        top = intent.top,
-                        right = intent.right,
-                        bottom = intent.bottom,
+            is ThumbnailEditIntent.OnCropped -> editDocument { document ->
+                document.cropTo(
+                    left = intent.left,
+                    top = intent.top,
+                    right = intent.right,
+                    bottom = intent.bottom,
+                )
+            }
+
+            is ThumbnailEditIntent.OnPenStrokeDrawn -> editDocument { document ->
+                val style = _uiState.value.penStyle
+                document.addPenStroke(
+                    ThumbnailStroke.Pen(
+                        points = intent.points,
+                        widthPx = style.widthPx,
+                        colorArgb = style.colorArgb,
+                        opacity = style.opacity,
                     )
                 )
             }
+
+            ThumbnailEditIntent.OnClickUndo -> undo()
+
+            ThumbnailEditIntent.OnClickRedo -> redo()
+        }
+    }
+
+    /** 문서를 바꾸고 되돌릴 자리를 남긴다. 바뀐 것이 없으면 기록하지 않는다. */
+    private fun editDocument(transform: (ThumbnailEditDocument) -> ThumbnailEditDocument) {
+        val current = _uiState.value.document
+        val next = transform(current)
+        if (next == current) return
+
+        history.record(current)
+        applyDocument(next)
+    }
+
+    private fun undo() {
+        applyDocument(history.undo(_uiState.value.document) ?: return)
+    }
+
+    private fun redo() {
+        applyDocument(history.redo(_uiState.value.document) ?: return)
+    }
+
+    private fun applyDocument(document: ThumbnailEditDocument) {
+        _uiState.update {
+            it.copy(document = document, canUndo = history.canUndo, canRedo = history.canRedo)
         }
     }
 

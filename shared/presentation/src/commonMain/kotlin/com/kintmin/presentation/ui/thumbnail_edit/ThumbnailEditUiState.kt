@@ -2,11 +2,17 @@ package com.kintmin.presentation.ui.thumbnail_edit
 
 import androidx.compose.ui.graphics.ImageBitmap
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
+import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailPenStyle
+import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailTool
 
 data class ThumbnailEditUiState(
     val isLoading: Boolean,
     val isSaving: Boolean,
-    val isCropMode: Boolean,
+    /** 고른 도구. 고르지 않았으면 보기만 한다. */
+    val tool: ThumbnailTool?,
+    val penStyle: ThumbnailPenStyle,
+    val canUndo: Boolean,
+    val canRedo: Boolean,
     val document: ThumbnailEditDocument,
     /** 레이어가 가리키는 그림을 미리 읽어 둔 것. 제스처마다 다시 읽지 않는다. */
     val images: Map<String, ImageBitmap>,
@@ -17,7 +23,10 @@ data class ThumbnailEditUiState(
         fun initial() = ThumbnailEditUiState(
             isLoading = true,
             isSaving = false,
-            isCropMode = false,
+            tool = null,
+            penStyle = ThumbnailPenStyle(),
+            canUndo = false,
+            canRedo = false,
             document = ThumbnailEditDocument.empty(),
             images = emptyMap(),
         )

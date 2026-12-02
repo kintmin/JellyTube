@@ -4,7 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -65,7 +64,7 @@ fun ThumbnailCanvasView(
             .background(MaterialTheme.colorScheme.surfaceContainerLowest)
             .onSizeChanged { viewport.onLayout(containerSize = it, documentSize = documentSize) }
             .pointerInput(viewport) {
-                detectTransformGestures { centroid, pan, zoom, _ ->
+                detectTwoFingerTransform { centroid, pan, zoom ->
                     viewport.transform(centroid = centroid, pan = pan, zoom = zoom)
                 }
             }

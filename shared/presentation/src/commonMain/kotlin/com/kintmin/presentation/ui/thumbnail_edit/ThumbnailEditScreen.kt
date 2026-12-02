@@ -19,9 +19,12 @@ import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.common.DetailTopAppBar
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailCanvasView
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailCropOverlay
+import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailDrawOverlay
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailCropState
+import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailDrawingState
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailViewportState
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailCanvasSizeLabel
+import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailTool
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailToolBar
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -86,6 +89,7 @@ fun ThumbnailEditScreen(
 
             val viewport = rememberThumbnailViewportState()
             val cropState = rememberThumbnailCropState()
+            val drawingState = rememberThumbnailDrawingState()
 
             ThumbnailCanvasView(
                 document = data.document,
@@ -93,8 +97,8 @@ fun ThumbnailEditScreen(
                 modifier = Modifier.fillMaxSize(),
                 viewport = viewport,
             ) {
-                if (data.isCropMode) {
-                    ThumbnailCropOverlay(
+                when (data.tool) {
+                    ThumbnailTool.Crop -> ThumbnailCropOverlay(
                         document = data.document,
                         cropState = cropState,
                         viewport = viewport,
@@ -109,6 +113,17 @@ fun ThumbnailEditScreen(
                             )
                         },
                     )
+
+                    ThumbnailTool.Pen -> ThumbnailDrawOverlay(
+                        drawingState = drawingState,
+                        viewport = viewport,
+                        penStyle = data.penStyle,
+                        onStrokeDrawn = { points ->
+                            sendIntent(ThumbnailEditIntent.OnPenStrokeDrawn(points))
+                        },
+                    )
+
+                    null -> Unit
                 }
             }
 
@@ -119,8 +134,12 @@ fun ThumbnailEditScreen(
             )
 
             ThumbnailToolBar(
-                isCropMode = data.isCropMode,
-                onToggleCropMode = { sendIntent(ThumbnailEditIntent.OnToggleCropMode(it)) },
+                tool = data.tool,
+                canUndo = data.canUndo,
+                canRedo = data.canRedo,
+                onSelectTool = { sendIntent(ThumbnailEditIntent.OnSelectTool(it)) },
+                onClickUndo = { sendIntent(ThumbnailEditIntent.OnClickUndo) },
+                onClickRedo = { sendIntent(ThumbnailEditIntent.OnClickRedo) },
                 onClickFitToScreen = { viewport.fitToContainer() },
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
