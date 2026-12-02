@@ -18,6 +18,11 @@ import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.common.DetailTopAppBar
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailCanvasView
+import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailCropOverlay
+import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailCropState
+import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailViewportState
+import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailCanvasSizeLabel
+import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailToolBar
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -76,13 +81,49 @@ fun ThumbnailEditScreen(
         ) {
             if (data.isLoading) {
                 CircularProgressIndicator()
-            } else {
-                ThumbnailCanvasView(
-                    document = data.document,
-                    images = data.images,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                return@Box
             }
+
+            val viewport = rememberThumbnailViewportState()
+            val cropState = rememberThumbnailCropState()
+
+            ThumbnailCanvasView(
+                document = data.document,
+                images = data.images,
+                modifier = Modifier.fillMaxSize(),
+                viewport = viewport,
+            ) {
+                if (data.isCropMode) {
+                    ThumbnailCropOverlay(
+                        document = data.document,
+                        cropState = cropState,
+                        viewport = viewport,
+                        onCropped = { bounds ->
+                            sendIntent(
+                                ThumbnailEditIntent.OnCropped(
+                                    left = bounds.left,
+                                    top = bounds.top,
+                                    right = bounds.right,
+                                    bottom = bounds.bottom,
+                                )
+                            )
+                        },
+                    )
+                }
+            }
+
+            ThumbnailCanvasSizeLabel(
+                widthPx = data.document.canvasWidthPx,
+                heightPx = data.document.canvasHeightPx,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
+
+            ThumbnailToolBar(
+                isCropMode = data.isCropMode,
+                onToggleCropMode = { sendIntent(ThumbnailEditIntent.OnToggleCropMode(it)) },
+                onClickFitToScreen = { viewport.fitToContainer() },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
         }
     }
 }

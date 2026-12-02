@@ -54,6 +54,20 @@ class ThumbnailEditViewModel constructor(
     private fun handleIntent(intent: ThumbnailEditIntent) {
         when (intent) {
             ThumbnailEditIntent.OnClickSave -> save()
+
+            is ThumbnailEditIntent.OnToggleCropMode ->
+                _uiState.update { it.copy(isCropMode = intent.enabled) }
+
+            is ThumbnailEditIntent.OnCropped -> _uiState.update { state ->
+                state.copy(
+                    document = state.document.cropTo(
+                        left = intent.left,
+                        top = intent.top,
+                        right = intent.right,
+                        bottom = intent.bottom,
+                    )
+                )
+            }
         }
     }
 

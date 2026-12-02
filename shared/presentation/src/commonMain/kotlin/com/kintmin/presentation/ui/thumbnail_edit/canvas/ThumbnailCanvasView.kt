@@ -11,10 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.FitScreen
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,6 +52,8 @@ fun ThumbnailCanvasView(
     images: Map<String, ImageBitmap>,
     modifier: Modifier = Modifier,
     viewport: ThumbnailViewportState = rememberThumbnailViewportState(),
+    /** 캔버스와 **같은 좌표계**에서 그려야 하는 것 — 자르기 틀, 지우개 커서 같은 것이다. */
+    overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     val baked = rememberBakedDocument(document = document, images = images)
     val density = LocalDensity.current
@@ -100,14 +98,7 @@ fun ThumbnailCanvasView(
 
         CanvasBoundsOverlay(viewport = viewport, color = MaterialTheme.colorScheme.outline)
 
-        FilledTonalIconButton(
-            onClick = { viewport.fitToContainer() },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(16.dp),
-        ) {
-            Icon(imageVector = Icons.Rounded.FitScreen, contentDescription = "전체 맞춤")
-        }
+        overlay()
     }
 }
 
