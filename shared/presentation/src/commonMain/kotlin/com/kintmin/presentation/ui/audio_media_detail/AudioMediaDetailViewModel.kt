@@ -8,6 +8,7 @@ import com.kintmin.domain.audio_edit.usecase.ObserveAudioEditSavingUseCase
 import com.kintmin.domain.audio_edit.usecase.RevertAudioEditUseCase
 import com.kintmin.domain.audio_media.usecase.DeleteAudioMediaUseCase
 import com.kintmin.domain.audio_media.usecase.FetchAudioFileSizeUseCase
+import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.karaoke.usecase.DeleteAudioMediaKaraokeNumberUseCase
 import com.kintmin.presentation.extension.toFileSizeText
@@ -22,10 +23,10 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -48,12 +49,14 @@ class AudioMediaDetailViewModel constructor(
     private val isDeleting = MutableStateFlow(false)
 
     // 용량을 읽는 쪽이 같은 흐름을 또 구독하면 DB 쿼리가 두 벌 돈다.
-    private val detailFlow = fetchAudioMediaDetailFlowUseCase(audioMediaId)
-        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5000), replay = 1)
+    // null 은 아직 DB 에서 읽지 않았다는 뜻이다 — 빈 목록은 "삭제된 음원" 이라 초기값으로 쓸 수 없다.
+    private val detailFlow: StateFlow<List<PlaylistTrackAggregate>?> =
+        fetchAudioMediaDetailFlowUseCase(audioMediaId)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     // 파일을 읽는 동안 화면이 멈추지 않도록 먼저 빈 값을 내고, 가리키는 파일이 바뀔 때만 다시 읽는다.
     private val audioFileSizeText: Flow<String> = detailFlow
-        .map { it.firstOrNull()?.audioMedia?.playbackFileFullPath }
+        .map { it?.firstOrNull()?.audioMedia?.playbackFileFullPath }
         .distinctUntilChanged()
         .map { path ->
             path?.let { fetchAudioFileSizeUseCase(it).getOrNull()?.toFileSizeText() ?: "알 수 없음" }
@@ -62,7 +65,7 @@ class AudioMediaDetailViewModel constructor(
         .onStart { emit("") }
 
     val uiState: StateFlow<AudioMediaDetailUiState> = combine(
-        detailFlow,
+        detailFlow.filterNotNull(),
         observeAudioEditSavingUseCase(audioMediaId),
         isDeleting,
         audioFileSizeText,
