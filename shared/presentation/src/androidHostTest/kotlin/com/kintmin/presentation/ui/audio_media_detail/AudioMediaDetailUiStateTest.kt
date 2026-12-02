@@ -66,10 +66,10 @@ class AudioMediaDetailUiStateTest {
     }
 
     @Test
-    fun `파일 형식은 확장자를 대문자로 적는다`() {
+    fun `파일 형식은 확장자를 그대로 적는다`() {
         val uiState = listOf(aggregate()).toAudioMediaDetailUiState()
 
-        assertEquals("MP3", uiState.audioFileFormat)
+        assertEquals("mp3", uiState.audioFileFormat)
     }
 
     @Test
@@ -77,7 +77,7 @@ class AudioMediaDetailUiStateTest {
         val uiState = listOf(aggregate(editedAudioFileFullPath = "/audio/7_edited.m4a"))
             .toAudioMediaDetailUiState()
 
-        assertEquals("M4A", uiState.audioFileFormat)
+        assertEquals("m4a", uiState.audioFileFormat)
     }
 
     @Test
