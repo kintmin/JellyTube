@@ -89,15 +89,8 @@ private fun DrawScope.drawLayerImage(layer: ThumbnailImageLayer, image: ImageBit
     val dstHeight = layer.dstRect.height.roundToInt()
     if (dstWidth <= 0 || dstHeight <= 0) return
 
-    val srcLeft = (layer.srcCrop.left * image.width).roundToInt().coerceIn(0, image.width - 1)
-    val srcTop = (layer.srcCrop.top * image.height).roundToInt().coerceIn(0, image.height - 1)
-    val srcWidth = ((layer.srcCrop.width * image.width).roundToInt()).coerceIn(1, image.width - srcLeft)
-    val srcHeight = ((layer.srcCrop.height * image.height).roundToInt()).coerceIn(1, image.height - srcTop)
-
     drawImage(
         image = image,
-        srcOffset = IntOffset(x = srcLeft, y = srcTop),
-        srcSize = IntSize(width = srcWidth, height = srcHeight),
         dstOffset = IntOffset(x = layer.dstRect.left.roundToInt(), y = layer.dstRect.top.roundToInt()),
         dstSize = IntSize(width = dstWidth, height = dstHeight),
         // 합성과 투명도는 레이어를 합칠 때 걸린다. 여기서 또 걸면 두 번 적용된다.

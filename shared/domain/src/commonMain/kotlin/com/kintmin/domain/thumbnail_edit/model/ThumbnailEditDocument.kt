@@ -144,16 +144,7 @@ data class ThumbnailEditDocument(
     }
 }
 
-private fun ThumbnailImageLayer.normalized() = copy(
-    opacity = opacity.coerceIn(0f, 1f),
-    // 원본 밖은 떼어 올 수 없다.
-    srcCrop = ThumbnailRect(
-        left = srcCrop.left.coerceIn(0f, 1f),
-        top = srcCrop.top.coerceIn(0f, 1f),
-        right = srcCrop.right.coerceIn(0f, 1f),
-        bottom = srcCrop.bottom.coerceIn(0f, 1f),
-    ),
-)
+private fun ThumbnailImageLayer.normalized() = copy(opacity = opacity.coerceIn(0f, 1f))
 
 private fun ThumbnailStroke.movedBy(dx: Int, dy: Int): ThumbnailStroke = when (this) {
     is ThumbnailStroke.Pen -> copy(points = points.movedBy(dx = dx, dy = dy))

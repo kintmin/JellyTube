@@ -199,7 +199,6 @@ class ThumbnailEditViewModel constructor(
         return ThumbnailImageLayer(
             imageFileNameWithExt = imageFileNameWithExt,
             isBase = false,
-            srcCrop = ThumbnailRect.FULL,
             dstRect = ThumbnailRect(
                 left = left,
                 top = top,

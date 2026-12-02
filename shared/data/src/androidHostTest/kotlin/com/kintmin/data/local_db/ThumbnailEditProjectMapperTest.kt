@@ -21,7 +21,6 @@ class ThumbnailEditProjectMapperTest {
             ThumbnailImageLayer(
                 imageFileNameWithExt = "sticker.png",
                 isBase = false,
-                srcCrop = ThumbnailRect(left = 0.1f, top = 0.2f, right = 0.9f, bottom = 0.8f),
                 dstRect = ThumbnailRect(left = 10f, top = 20f, right = 300f, bottom = 400f),
                 rotationDeg = 15f,
                 opacity = 0.5f,
@@ -58,7 +57,7 @@ class ThumbnailEditProjectMapperTest {
     fun `구간이 네 값이 아니면 읽지 않는다`() {
         val broken = """
             {"version":1,"canvasWidthPx":512,"canvasHeightPx":512,"backgroundArgb":-16777216,
-             "imageLayers":[{"imageFileNameWithExt":"a.webp","srcCrop":[0.0,0.0],"dstRect":[0.0,0.0,1.0,1.0]}]}
+             "imageLayers":[{"imageFileNameWithExt":"a.webp","dstRect":[0.0,0.0]}]}
         """.trimIndent()
 
         assertNull(broken.toThumbnailEditDocumentOrNull())
@@ -68,7 +67,7 @@ class ThumbnailEditProjectMapperTest {
     fun `모르는 합성 방식은 기본으로 읽는다`() {
         val future = """
             {"version":1,"canvasWidthPx":512,"canvasHeightPx":512,"backgroundArgb":-16777216,
-             "imageLayers":[{"imageFileNameWithExt":"a.webp","srcCrop":[0.0,0.0,1.0,1.0],
+             "imageLayers":[{"imageFileNameWithExt":"a.webp",
              "dstRect":[0.0,0.0,512.0,512.0],"blend":"Kaleidoscope"}]}
         """.trimIndent()
 

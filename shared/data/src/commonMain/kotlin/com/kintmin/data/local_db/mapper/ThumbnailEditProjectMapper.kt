@@ -28,8 +28,6 @@ private data class ThumbnailEditDocumentJson(
 private data class ThumbnailImageLayerJson(
     val imageFileNameWithExt: String,
     val isBase: Boolean = false,
-    /** left·top·right·bottom 네 값. 원본 안의 구간이라 0~1 비율이다. */
-    val srcCrop: List<Float>,
     /** left·top·right·bottom 네 값. 캔버스 안의 자리라 픽셀이다. */
     val dstRect: List<Float>,
     val rotationDeg: Float = 0f,
@@ -64,7 +62,6 @@ internal fun ThumbnailEditDocument.toDocumentJson(): String = documentJsonFormat
             ThumbnailImageLayerJson(
                 imageFileNameWithExt = layer.imageFileNameWithExt,
                 isBase = layer.isBase,
-                srcCrop = layer.srcCrop.toJson(),
                 dstRect = layer.dstRect.toJson(),
                 rotationDeg = layer.rotationDeg,
                 opacity = layer.opacity,
@@ -89,7 +86,6 @@ internal fun String.toThumbnailEditDocumentOrNull(): ThumbnailEditDocument? = ru
             ThumbnailImageLayer(
                 imageFileNameWithExt = layer.imageFileNameWithExt,
                 isBase = layer.isBase,
-                srcCrop = layer.srcCrop.toRect(),
                 dstRect = layer.dstRect.toRect(),
                 rotationDeg = layer.rotationDeg,
                 opacity = layer.opacity,

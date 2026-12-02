@@ -29,7 +29,7 @@ import com.kintmin.domain.thumbnail_edit.model.ThumbnailLayerBlend
 import com.kintmin.presentation.theme.JellyTubeTheme
 import kotlin.math.roundToInt
 
-/** 고른 그림의 투명도·합성·회전·잘라내기. 고른 것이 없으면 고르라고 알린다. */
+/** 고른 그림의 투명도·합성·회전. 고른 것이 없으면 고르라고 알린다. */
 @Composable
 fun ThumbnailLayerSettingsPanel(
     layer: ThumbnailImageLayer?,
@@ -94,8 +94,6 @@ fun ThumbnailLayerSettingsPanel(
                 }
             }
 
-            CropSliders(layer = layer, onLayerChange = onLayerChange)
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -121,46 +119,6 @@ fun ThumbnailLayerSettingsPanel(
         }
     }
 }
-
-/** 원본에서 쓸 구간. 네 변을 따로 줄인다 — 비율이 아니라 원본 기준이라 크기를 바꿔도 그대로다. */
-@Composable
-private fun CropSliders(
-    layer: ThumbnailImageLayer,
-    onLayerChange: (ThumbnailImageLayer) -> Unit,
-) {
-    val crop = layer.srcCrop
-    LabeledSlider(
-        label = "왼쪽 자르기",
-        value = crop.left,
-        valueText = "${(crop.left * 100).roundToInt()}%",
-        valueRange = 0f..(crop.right - MIN_CROP_RATIO),
-        onValueChange = { onLayerChange(layer.copy(srcCrop = crop.copy(left = it))) },
-    )
-    LabeledSlider(
-        label = "위 자르기",
-        value = crop.top,
-        valueText = "${(crop.top * 100).roundToInt()}%",
-        valueRange = 0f..(crop.bottom - MIN_CROP_RATIO),
-        onValueChange = { onLayerChange(layer.copy(srcCrop = crop.copy(top = it))) },
-    )
-    LabeledSlider(
-        label = "오른쪽 자르기",
-        value = 1f - crop.right,
-        valueText = "${((1f - crop.right) * 100).roundToInt()}%",
-        valueRange = 0f..(1f - crop.left - MIN_CROP_RATIO),
-        onValueChange = { onLayerChange(layer.copy(srcCrop = crop.copy(right = 1f - it))) },
-    )
-    LabeledSlider(
-        label = "아래 자르기",
-        value = 1f - crop.bottom,
-        valueText = "${((1f - crop.bottom) * 100).roundToInt()}%",
-        valueRange = 0f..(1f - crop.top - MIN_CROP_RATIO),
-        onValueChange = { onLayerChange(layer.copy(srcCrop = crop.copy(bottom = 1f - it))) },
-    )
-}
-
-/** 네 변을 모두 잘라 아무것도 남지 않는 것을 막는다. */
-private const val MIN_CROP_RATIO = 0.05f
 
 private fun ThumbnailLayerBlend.label(): String = when (this) {
     ThumbnailLayerBlend.Normal -> "기본"

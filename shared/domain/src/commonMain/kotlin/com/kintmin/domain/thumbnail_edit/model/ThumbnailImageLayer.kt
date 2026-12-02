@@ -5,8 +5,6 @@ data class ThumbnailImageLayer(
     val imageFileNameWithExt: String,
     /** 받아온 정본인지. 정본 파일은 이 문서가 소유하지 않아 문서를 버릴 때도 지우지 않는다. */
     val isBase: Boolean,
-    /** 원본 안에서 떼어 올 구간. 0~1 비율이다. */
-    val srcCrop: ThumbnailRect,
     /** 캔버스 안의 자리. 픽셀이다. */
     val dstRect: ThumbnailRect,
     val rotationDeg: Float,
@@ -25,7 +23,6 @@ data class ThumbnailImageLayer(
         ) = ThumbnailImageLayer(
             imageFileNameWithExt = imageFileNameWithExt,
             isBase = isBase,
-            srcCrop = ThumbnailRect.FULL,
             dstRect = ThumbnailRect(
                 left = 0f,
                 top = 0f,
