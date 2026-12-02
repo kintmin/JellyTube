@@ -7,4 +7,7 @@ data class MigrationSnapshot(
     val tracks: List<MigrationTrack>,
     val editProjects: List<MigrationEditProject>,
     val steps: List<MigrationStep>,
+    /** 꾸민 썸네일을 옮겨 간 기기에서도 이어 고칠 수 있게 함께 싣는다. */
+    val audioMediaThumbnailEdits: List<MigrationThumbnailEdit> = emptyList(),
+    val playlistThumbnailEdits: List<MigrationThumbnailEdit> = emptyList(),
 )

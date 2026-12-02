@@ -5,6 +5,7 @@ import com.kintmin.domain.data_migration.model.MigrationFile
 import com.kintmin.domain.data_migration.model.MigrationFileKind
 import com.kintmin.domain.data_migration.model.MigrationPlaylist
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
+import com.kintmin.domain.data_migration.model.MigrationThumbnailEdit
 
 object MigrationFiles {
 
@@ -12,7 +13,12 @@ object MigrationFiles {
     fun referencedBy(
         audioMedias: List<MigrationAudioMedia>,
         playlists: List<MigrationPlaylist>,
+        thumbnailEdits: List<MigrationThumbnailEdit> = emptyList(),
     ): Set<MigrationFile> = buildSet {
+        // 꾸미는 데 쓴 그림도 따라가야 옮겨 간 기기에서 문서를 다시 그릴 수 있다.
+        thumbnailEdits.forEach { edit ->
+            edit.imageFileNames.forEach { add(MigrationFile(MigrationFileKind.IMAGE, it)) }
+        }
         audioMedias.forEach { audio ->
             add(MigrationFile(MigrationFileKind.AUDIO, audio.audioFileName))
             audio.editedAudioFileName?.let { add(MigrationFile(MigrationFileKind.AUDIO, it)) }

@@ -41,6 +41,18 @@ data class MigrationSnapshotDto(
     val tracks: List<MigrationTrackDto>,
     val editProjects: List<MigrationEditProjectDto>,
     val steps: List<MigrationStepDto>,
+    /** 옛 보내는 쪽에는 없던 자리다. 기본값이 있어야 옛 기기와 옛 백업을 읽을 수 있다. */
+    val audioMediaThumbnailEdits: List<MigrationThumbnailEditDto> = emptyList(),
+    val playlistThumbnailEdits: List<MigrationThumbnailEditDto> = emptyList(),
+)
+
+/** [targetId] 는 곡 id 이거나 플레이리스트 id 다 — 어느 쪽인지는 담긴 목록이 가른다. */
+@Serializable
+data class MigrationThumbnailEditDto(
+    val targetId: Int,
+    val documentJson: String,
+    /** 문서가 가리키는 그림 파일들. 받는 쪽이 이 파일도 받아야 문서를 다시 그릴 수 있다. */
+    val imageFileNames: List<String> = emptyList(),
 )
 
 @Serializable

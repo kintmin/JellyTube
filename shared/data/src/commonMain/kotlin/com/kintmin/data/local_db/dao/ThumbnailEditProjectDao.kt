@@ -16,6 +16,12 @@ interface ThumbnailEditProjectDao {
     @Query("SELECT * FROM PLAYLIST_THUMBNAIL_EDIT WHERE playlistId = :playlistId")
     suspend fun getByPlaylistId(playlistId: Int): PlaylistThumbnailEditEntity?
 
+    @Query("SELECT * FROM AUDIO_MEDIA_THUMBNAIL_EDIT")
+    suspend fun getAllForAudioMedia(): List<AudioMediaThumbnailEditEntity>
+
+    @Query("SELECT * FROM PLAYLIST_THUMBNAIL_EDIT")
+    suspend fun getAllForPlaylist(): List<PlaylistThumbnailEditEntity>
+
     /** 다시 저장하면 이전 문서를 덮어쓴다. */
     @Upsert
     suspend fun upsert(entity: AudioMediaThumbnailEditEntity)

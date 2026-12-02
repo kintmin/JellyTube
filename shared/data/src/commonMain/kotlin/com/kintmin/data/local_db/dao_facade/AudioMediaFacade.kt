@@ -9,10 +9,14 @@ import com.kintmin.data.local_db.dao.AudioMediaDao
 import com.kintmin.data.local_db.dao.PlaylistDao
 import com.kintmin.data.local_db.dao.PlaylistTrackDao
 import com.kintmin.data.local_db.dao.StepDao
+import com.kintmin.data.local_db.dao.ThumbnailEditProjectDao
 import com.kintmin.data.local_db.mapper.toMigration
+import com.kintmin.data.local_db.mapper.toThumbnailImageFileNames
 import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_db.model.AudioEditProjectEntity
 import com.kintmin.data.local_db.model.AudioMediaEntity
+import com.kintmin.data.local_db.model.AudioMediaThumbnailEditEntity
+import com.kintmin.data.local_db.model.PlaylistThumbnailEditEntity
 import com.kintmin.data.local_db.model.displayImageFileNameWithExt
 import com.kintmin.data.local_db.model.clampText
 import com.kintmin.data.local_db.model.PlaylistEntity
@@ -22,6 +26,7 @@ import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.data_migration.model.MigrationPlan
 import com.kintmin.domain.data_migration.model.MigrationRef
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
+import com.kintmin.domain.data_migration.model.MigrationThumbnailEdit
 import com.kintmin.domain.playlist.model.PlaylistType
 
 class AudioMediaFacade constructor(
@@ -30,6 +35,7 @@ class AudioMediaFacade constructor(
     private val playlistDao: PlaylistDao,
     private val playlistTrackDao: PlaylistTrackDao,
     private val audioEditProjectDao: AudioEditProjectDao,
+    private val thumbnailEditProjectDao: ThumbnailEditProjectDao,
     private val stepDao: StepDao,
 ) {
 
@@ -43,6 +49,20 @@ class AudioMediaFacade constructor(
                     tracks = playlistTrackDao.getAll().map { it.toMigration() },
                     editProjects = audioEditProjectDao.getAll().map { it.toMigration() },
                     steps = stepDao.getAll().map { it.toMigration() },
+                    audioMediaThumbnailEdits = thumbnailEditProjectDao.getAllForAudioMedia().map {
+                        MigrationThumbnailEdit(
+                            targetId = it.audioMediaId,
+                            documentJson = it.documentJson,
+                            imageFileNames = it.documentJson.toThumbnailImageFileNames(),
+                        )
+                    },
+                    playlistThumbnailEdits = thumbnailEditProjectDao.getAllForPlaylist().map {
+                        MigrationThumbnailEdit(
+                            targetId = it.playlistId,
+                            documentJson = it.documentJson,
+                            imageFileNames = it.documentJson.toThumbnailImageFileNames(),
+                        )
+                    },
                 )
             }
         }
@@ -126,6 +146,22 @@ class AudioMediaFacade constructor(
                         AudioEditProjectEntity(
                             audioMediaId = audioIdBySourceId.getValue(project.audioMediaId),
                             timelineJson = project.timelineJson,
+                        )
+                    )
+                }
+                plan.audioMediaThumbnailEdits.forEach { edit ->
+                    thumbnailEditProjectDao.upsert(
+                        AudioMediaThumbnailEditEntity(
+                            audioMediaId = audioIdBySourceId.getValue(edit.targetId),
+                            documentJson = edit.documentJson,
+                        )
+                    )
+                }
+                plan.playlistThumbnailEdits.forEach { edit ->
+                    thumbnailEditProjectDao.upsert(
+                        PlaylistThumbnailEditEntity(
+                            playlistId = playlistIdBySourceId.getValue(edit.targetId),
+                            documentJson = edit.documentJson,
                         )
                     )
                 }

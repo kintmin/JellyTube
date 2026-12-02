@@ -10,6 +10,7 @@ import com.kintmin.domain.data_migration.model.MigrationPreviewPlaylist
 import com.kintmin.domain.data_migration.model.MigrationRef
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
 import com.kintmin.domain.data_migration.model.MigrationStep
+import com.kintmin.domain.data_migration.model.MigrationThumbnailEdit
 import com.kintmin.domain.data_migration.model.MigrationTrackAddition
 import com.kintmin.domain.playlist.model.PlaylistType
 import kotlinx.datetime.LocalDate
@@ -163,11 +164,30 @@ object MigrationPlanner {
                     incoming?.let { project.copy(audioMediaId = it.sourceId) }
                 }
                 .distinctBy { it.audioMediaId },
+            // 꾸민 문서는 **새로 들어오는 자리에만** 싣는다. 합쳐지는 곡과 플레이리스트의 것을
+            // 덮으면 받는 쪽이 꾸며 둔 썸네일이 사라진다.
+            audioMediaThumbnailEdits = source.audioMediaThumbnailEdits
+                .incomingOnly(audioRefBySourceId),
+            playlistThumbnailEdits = source.playlistThumbnailEdits
+                .incomingOnly(playlistRefBySourceId),
             steps = stepsToAdd(source, target, timeZone, today),
-            requiredFiles = MigrationFiles.referencedBy(newAudioMedias, newPlaylists),
+            requiredFiles = MigrationFiles.referencedBy(
+                audioMedias = newAudioMedias,
+                playlists = newPlaylists,
+                thumbnailEdits = source.audioMediaThumbnailEdits.incomingOnly(audioRefBySourceId) +
+                    source.playlistThumbnailEdits.incomingOnly(playlistRefBySourceId),
+            ),
             playlistRefBySourceId = playlistRefBySourceId,
         )
     }
+
+    /** 새로 들어오는 자리의 것만 남기고, 그 자리의 보내는 쪽 id 로 바꾼다. */
+    private fun List<MigrationThumbnailEdit>.incomingOnly(
+        refBySourceId: Map<Int, MigrationRef>,
+    ): List<MigrationThumbnailEdit> = mapNotNull { edit ->
+        val incoming = refBySourceId[edit.targetId] as? MigrationRef.Incoming
+        incoming?.let { edit.copy(targetId = it.sourceId) }
+    }.distinctBy { it.targetId }
 
     /**
      * 하루 걸음수는 그날 기록의 증가분을 더한다. 기준점이 다른 기록이 한 날에 섞이면 값이 부풀어, 날짜 단위로 한쪽만 쓴다.

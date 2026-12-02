@@ -103,6 +103,14 @@ internal fun String.toThumbnailEditDocumentOrNull(): ThumbnailEditDocument? = ru
     )
 }.getOrNull()
 
+/**
+ * 문서가 가리키는 그림 파일들. 기기를 옮길 때 이 파일도 함께 보내야 문서를 다시 그릴 수 있다.
+ *
+ * 읽을 수 없는 문서는 가리키는 것이 없다 — 어차피 열 수 없으니 파일을 보낼 이유도 없다.
+ */
+internal fun String.toThumbnailImageFileNames(): List<String> =
+    toThumbnailEditDocumentOrNull()?.imageLayers?.map { it.imageFileNameWithExt }.orEmpty()
+
 private fun ThumbnailRect.toJson() = listOf(left, top, right, bottom)
 
 private fun List<Float>.toRect(): ThumbnailRect {
