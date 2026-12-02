@@ -159,6 +159,13 @@ fun ThumbnailEditScreen(
                 modifier = Modifier.fillMaxSize(),
                 viewport = viewport,
                 onBaked = { drawingState.clearPending() },
+                erasesInProgress = {
+                    if (data.tool == ThumbnailTool.Erase) {
+                        drawingState.strokesInProgress(widthPx = data.eraserStyle.widthPx)
+                    } else {
+                        emptyList()
+                    }
+                },
             ) {
                 ThumbnailToolOverlay(
                     tool = data.tool,

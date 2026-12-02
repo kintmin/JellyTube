@@ -99,25 +99,17 @@ private fun DrawScope.drawStrokeShape(
     )
 }
 
-/** 지워질 자리와 지금 손가락이 있는 자리. 누르고 있는 동안 어디가 지워지는지 보여 준다. */
+/**
+ * 지우개가 지금 닿아 있는 자리와 그 크기. **지나온 자취는 그리지 않는다** — 지워진 구멍이
+ * 그 자리에 이미 보인다.
+ */
 internal fun DrawScope.drawErasePreview(
     points: List<ThumbnailPoint>,
     widthPx: Float,
     color: Color,
     outlineWidthPx: Float,
 ) {
-    if (points.isEmpty()) return
-
-    if (points.size > 1) {
-        drawPath(
-            path = points.toPath(),
-            color = color,
-            alpha = 0.3f,
-            style = Stroke(width = widthPx, cap = StrokeCap.Round, join = StrokeJoin.Round),
-        )
-    }
-
-    val cursor = points.last().toOffset()
+    val cursor = points.lastOrNull()?.toOffset() ?: return
     if (widthPx <= 1f) {
         // 한 칸을 지울 때는 그 칸만 또렷하게 보여 준다.
         drawRect(

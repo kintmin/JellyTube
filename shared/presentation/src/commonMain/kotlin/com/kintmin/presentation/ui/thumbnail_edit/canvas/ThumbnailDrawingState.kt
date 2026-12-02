@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailPoint
+import com.kintmin.domain.thumbnail_edit.model.ThumbnailStroke
 import kotlin.math.roundToInt
 
 /**
@@ -56,6 +57,15 @@ class ThumbnailDrawingState {
         pendingPoints = taken
         return taken
     }
+
+    /**
+     * 아직 구워지지 않은 지우개 획. 넘긴 것과 긋는 중인 것이 모두 들어간다 — 손을 떼도 새
+     * 비트맵이 올 때까지 구멍이 메워지면 안 된다.
+     */
+    fun strokesInProgress(widthPx: Float): List<ThumbnailStroke.Erase> =
+        listOf(pendingPoints, livePoints)
+            .filter { it.isNotEmpty() }
+            .map { ThumbnailStroke.Erase(points = it, widthPx = widthPx) }
 
     fun clearPending() {
         if (pendingPoints.isNotEmpty()) pendingPoints = emptyList()

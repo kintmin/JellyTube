@@ -19,42 +19,61 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailImageLayer
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailLayerBlend
-import com.kintmin.domain.thumbnail_edit.model.ThumbnailStroke
 import kotlin.math.roundToInt
 
 /**
- * 문서를 비트맵 한 장으로 굽는다.
+ * 바탕과 그림 레이어. 펜은 들어가지 않는다.
  *
- * **화면이 그리는 것과 저장되는 것이 이 함수 하나를 거친다.** 그래서 보던 것과 다른 것이
- * 저장되지 않는다. 밀도를 1 로 두어 문서 좌표가 곧 픽셀이 된다.
+ * **펜을 따로 굽는 이유는 지우개다.** 합쳐진 한 장에 구멍을 내면 그 자리에서 아래 그림까지
+ * 뚫린다. 갈라 두면 지우는 동안 펜만 비워 보여 줄 수 있다.
+ */
+fun renderThumbnailImageBase(
+    document: ThumbnailEditDocument,
+    images: Map<String, ImageBitmap>,
+): ImageBitmap = thumbnailBitmap(document) {
+    drawRect(color = Color(document.backgroundArgb))
+    document.imageLayers.forEach { layer ->
+        drawImageLayer(layer = layer, image = images[layer.imageFileNameWithExt])
+    }
+}
+
+/** 펜 획만 담은 투명한 한 장. 획이 없으면 null — 그만큼 비트맵을 들지 않는다. */
+fun renderThumbnailPenLayer(document: ThumbnailEditDocument): ImageBitmap? {
+    if (document.penStrokes.isEmpty()) return null
+    // 비트맵 자체가 오프스크린이라 지우개가 여기서 바로 구멍을 낸다.
+    return thumbnailBitmap(document) { document.penStrokes.forEach { drawThumbnailStroke(it) } }
+}
+
+/**
+ * 저장되는 한 장.
+ *
+ * **화면이 그리는 두 장을 같은 순서로 합친다** — 그래서 보던 것과 다른 것이 저장되지 않는다.
  */
 fun renderThumbnailDocument(
     document: ThumbnailEditDocument,
     images: Map<String, ImageBitmap>,
 ): ImageBitmap {
-    val bitmap = ImageBitmap(width = document.canvasWidthPx, height = document.canvasHeightPx)
+    val base = renderThumbnailImageBase(document = document, images = images)
+    val pen = renderThumbnailPenLayer(document) ?: return base
+    base.drawInto { drawImage(image = pen, topLeft = Offset.Zero) }
+    return base
+}
+
+/** 밀도를 1 로 두어 문서 좌표가 곧 픽셀이 된다. */
+private fun ImageBitmap.drawInto(block: DrawScope.() -> Unit) {
     CanvasDrawScope().draw(
         density = Density(density = 1f),
         layoutDirection = LayoutDirection.Ltr,
-        canvas = Canvas(bitmap),
-        size = Size(width = document.canvasWidthPx.toFloat(), height = document.canvasHeightPx.toFloat()),
-    ) {
-        drawThumbnailDocument(document = document, images = images)
-    }
-    return bitmap
+        canvas = Canvas(this),
+        size = Size(width = width.toFloat(), height = height.toFloat()),
+    ) { block() }
 }
 
-/** 바탕 → 그림 레이어(아래에서 위로) → 펜 순서로 그린다. */
-fun DrawScope.drawThumbnailDocument(
+private fun thumbnailBitmap(
     document: ThumbnailEditDocument,
-    images: Map<String, ImageBitmap>,
-) {
-    drawRect(color = Color(document.backgroundArgb))
-    document.imageLayers.forEach { layer ->
-        drawImageLayer(layer = layer, image = images[layer.imageFileNameWithExt])
-    }
-    drawPenStrokes(document.penStrokes)
-}
+    block: DrawScope.() -> Unit,
+): ImageBitmap = ImageBitmap(width = document.canvasWidthPx, height = document.canvasHeightPx)
+    .also { it.drawInto(block) }
 
 /**
  * 레이어 하나를 그린다. 그림 파일이 없으면 **그 레이어만 건너뛴다** — 기기를 옮겨 와 보조 파일이
@@ -96,20 +115,6 @@ private fun DrawScope.drawLayerImage(layer: ThumbnailImageLayer, image: ImageBit
         // 합성과 투명도는 레이어를 합칠 때 걸린다. 여기서 또 걸면 두 번 적용된다.
         filterQuality = FilterQuality.Medium,
     )
-}
-
-/** 지우개가 섞여 있으면 펜 레이어도 따로 합성해야 한다. */
-private fun DrawScope.drawPenStrokes(strokes: List<ThumbnailStroke>) {
-    if (strokes.isEmpty()) return
-
-    if (strokes.none { it is ThumbnailStroke.Erase }) {
-        strokes.forEach { drawThumbnailStroke(it) }
-        return
-    }
-
-    drawContext.canvas.saveLayer(bounds = Rect(offset = Offset.Zero, size = size), paint = Paint())
-    strokes.forEach { drawThumbnailStroke(it) }
-    drawContext.canvas.restore()
 }
 
 private fun ThumbnailImageLayer.pivot() = Offset(
