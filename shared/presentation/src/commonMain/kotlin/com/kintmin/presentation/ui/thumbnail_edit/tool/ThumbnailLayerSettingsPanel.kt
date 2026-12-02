@@ -20,7 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Rotate90DegreesCw
+import androidx.compose.material.icons.rounded.RotateRight
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -84,6 +84,7 @@ fun ThumbnailLayerSettingsPanel(
                 selectedIndex = selectedIndex,
                 images = images,
                 onSelectLayer = onSelectLayer,
+                onMoveLayer = onMoveLayer,
             )
 
             val layer = selectedIndex?.let { layers.getOrNull(it) }
@@ -125,37 +126,15 @@ fun ThumbnailLayerSettingsPanel(
                 }
             }
 
-            // 삭제는 나머지에서 떼어 둔다 — 아직 지울 뜻을 밝히지 않은 손이 닿으면 안 된다.
+            // 삭제는 반대편에 떼어 둔다 — 아직 지울 뜻을 밝히지 않은 손이 닿으면 안 된다.
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // 바로 위 띠가 무엇이 어디로 가는지 보여 주므로 화살표만으로 읽힌다.
-                    IconButton(
-                        onClick = { onMoveLayer(selectedIndex, selectedIndex - 1) },
-                        enabled = selectedIndex > 0,
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                            contentDescription = "뒤로 보내기",
-                        )
-                    }
-                    IconButton(
-                        onClick = { onMoveLayer(selectedIndex, selectedIndex + 1) },
-                        enabled = selectedIndex < layers.lastIndex,
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                            contentDescription = "앞으로 보내기",
-                        )
-                    }
-                    IconButton(
-                        onClick = { onLayerChange(layer.copy(rotationDeg = layer.rotationDeg.turnedRight())) },
-                    ) {
-                        Icon(imageVector = Icons.Rounded.Rotate90DegreesCw, contentDescription = "90° 돌리기")
-                    }
+                TextButton(onClick = { onLayerChange(layer.copy(rotationDeg = layer.rotationDeg.turnedRight())) }) {
+                    Icon(imageVector = Icons.Rounded.RotateRight, contentDescription = null)
+                    Text(modifier = Modifier.padding(start = 8.dp), text = "90° 돌리기")
                 }
                 TextButton(onClick = onDeleteLayer) {
                     Icon(
@@ -174,27 +153,58 @@ fun ThumbnailLayerSettingsPanel(
     }
 }
 
-/** 쌓인 순서. **왼쪽이 뒤, 오른쪽이 앞**이라 '앞으로' 를 누르면 오른쪽으로 옮겨 간다. */
+/**
+ * 쌓인 순서와 그 순서를 바꾸는 단추. **왼쪽이 뒤, 오른쪽이 앞**이다.
+ *
+ * 단추를 띠와 같은 줄에 둔다 — 누르면 고른 썸네일이 바로 옆에서 옮겨 가므로 무엇이 어디로
+ * 가는지 설명이 필요 없다. 띠만 스크롤하고 단추는 붙어 있어, 그림이 네 장이어도 밀려나지 않는다.
+ */
 @Composable
 private fun LayerStackStrip(
     layers: List<ThumbnailImageLayer>,
     selectedIndex: Int?,
     images: Map<String, ImageBitmap>,
     onSelectLayer: (Int) -> Unit,
+    onMoveLayer: (from: Int, to: Int) -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
             .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        layers.forEachIndexed { index, layer ->
-            LayerStackItem(
-                image = images[layer.imageFileNameWithExt],
-                isSelected = index == selectedIndex,
-                onClick = { onSelectLayer(index) },
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            layers.forEachIndexed { index, layer ->
+                LayerStackItem(
+                    image = images[layer.imageFileNameWithExt],
+                    isSelected = index == selectedIndex,
+                    onClick = { onSelectLayer(index) },
+                )
+            }
+        }
+
+        IconButton(
+            onClick = { selectedIndex?.let { onMoveLayer(it, it - 1) } },
+            enabled = selectedIndex != null && selectedIndex > 0,
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                contentDescription = "뒤로 보내기",
+            )
+        }
+        IconButton(
+            onClick = { selectedIndex?.let { onMoveLayer(it, it + 1) } },
+            enabled = selectedIndex != null && selectedIndex < layers.lastIndex,
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = "앞으로 보내기",
             )
         }
     }
