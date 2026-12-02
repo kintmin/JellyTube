@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Rotate90DegreesCw
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -124,35 +125,31 @@ fun ThumbnailLayerSettingsPanel(
                 }
             }
 
+            // 삭제는 나머지에서 떼어 둔다 — 아직 지울 뜻을 밝히지 않은 손이 닿으면 안 된다.
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(
-                    onClick = { onMoveLayer(selectedIndex, selectedIndex - 1) },
-                    enabled = selectedIndex > 0,
-                ) {
-                    Icon(imageVector = Icons.Rounded.KeyboardArrowLeft, contentDescription = null)
-                    Text(text = "뒤로")
-                }
-                TextButton(
-                    onClick = { onMoveLayer(selectedIndex, selectedIndex + 1) },
-                    enabled = selectedIndex < layers.lastIndex,
-                ) {
-                    Text(text = "앞으로")
-                    Icon(imageVector = Icons.Rounded.KeyboardArrowRight, contentDescription = null)
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(onClick = { onLayerChange(layer.copy(rotationDeg = layer.rotationDeg.turnedRight())) }) {
-                    Icon(imageVector = Icons.Rounded.Rotate90DegreesCw, contentDescription = null)
-                    Text(modifier = Modifier.padding(start = 8.dp), text = "90° 돌리기")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // 바로 위 띠가 무엇이 어디로 가는지 보여 주므로 화살표만으로 읽힌다.
+                    IconButton(
+                        onClick = { onMoveLayer(selectedIndex, selectedIndex - 1) },
+                        enabled = selectedIndex > 0,
+                    ) {
+                        Icon(imageVector = Icons.Rounded.KeyboardArrowLeft, contentDescription = "뒤로 보내기")
+                    }
+                    IconButton(
+                        onClick = { onMoveLayer(selectedIndex, selectedIndex + 1) },
+                        enabled = selectedIndex < layers.lastIndex,
+                    ) {
+                        Icon(imageVector = Icons.Rounded.KeyboardArrowRight, contentDescription = "앞으로 보내기")
+                    }
+                    IconButton(
+                        onClick = { onLayerChange(layer.copy(rotationDeg = layer.rotationDeg.turnedRight())) },
+                    ) {
+                        Icon(imageVector = Icons.Rounded.Rotate90DegreesCw, contentDescription = "90° 돌리기")
+                    }
                 }
                 TextButton(onClick = onDeleteLayer) {
                     Icon(
