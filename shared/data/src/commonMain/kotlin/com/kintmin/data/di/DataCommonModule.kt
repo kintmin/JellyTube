@@ -63,6 +63,7 @@ import com.kintmin.domain.playlist_download.usecase.PreviewPlaylistDownloadUseCa
 import com.kintmin.domain.step.repository.StepRepository
 import com.kintmin.domain.step.usecase.*
 import com.kintmin.domain.thumbnail_edit.repository.ThumbnailEditRepository
+import com.kintmin.domain.thumbnail_edit.usecase.*
 import com.kintmin.domain.user.repository.UserRepository
 import com.kintmin.domain.user.usecase.FetchUserIdUseCase
 import com.kintmin.domain.user.usecase.RegisterUserUseCase
@@ -128,6 +129,8 @@ val dataCommonModule: Module = module {
     factoryOf(::UpdateShouldInsertAtTopOnDownloadUseCase)
     factoryOf(::ExtractAudioWaveformUseCase)
     factoryOf(::ApplyAudioEditUseCase)
+    factoryOf(::FetchThumbnailEditSessionUseCase)
+    factoryOf(::ApplyThumbnailEditUseCase)
     factoryOf(::SaveAudioEditUseCase)
     factoryOf(::FetchAudioEditTimelineUseCase)
     factoryOf(::ObserveAudioEditSavingUseCase)

@@ -29,14 +29,16 @@ import com.kintmin.presentation.theme.overlayContent
 import com.kintmin.presentation.theme.overlayScrim
 
 /**
- * 눌러서 사진을 고를 수 있는 아트워크. 고른 사진이 있을 때만 되돌리기가 함께 열린다.
- * 크기·모양·바닥색은 [modifier] 가 정한다.
+ * 눌러서 썸네일을 바꿀 수 있는 아트워크. 크기·모양·바닥색은 [modifier] 가 정한다.
+ *
+ * **고를 길이 둘 이상이라 늘 메뉴로 연다.** 되돌리기는 고른 사진이 있을 때만 들어온다.
  */
 @Composable
 fun EditableArtwork(
     imageFileFullPath: String?,
     isCustomImage: Boolean,
     onClickPickImage: () -> Unit,
+    onClickEditThumbnail: () -> Unit,
     onClickResetImage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -45,9 +47,7 @@ fun EditableArtwork(
     AudioArtwork(
         imageFileFullPath = imageFileFullPath,
         modifier = modifier
-            .clickable {
-                if (isCustomImage) isMenuExpanded = true else onClickPickImage()
-            }
+            .clickable { isMenuExpanded = true }
             .semantics { contentDescription = "썸네일 변경" },
         placeholderIconSize = 36.dp,
     ) {
@@ -81,12 +81,21 @@ fun EditableArtwork(
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text("기본 썸네일로 되돌리기") },
+                    text = { Text("썸네일 편집") },
                     onClick = {
                         isMenuExpanded = false
-                        onClickResetImage()
+                        onClickEditThumbnail()
                     },
                 )
+                if (isCustomImage) {
+                    DropdownMenuItem(
+                        text = { Text("기본 썸네일로 되돌리기") },
+                        onClick = {
+                            isMenuExpanded = false
+                            onClickResetImage()
+                        },
+                    )
+                }
             }
         }
     }
@@ -100,6 +109,7 @@ private fun EditableArtworkPreview() {
             imageFileFullPath = null,
             isCustomImage = false,
             onClickPickImage = {},
+            onClickEditThumbnail = {},
             onClickResetImage = {},
             modifier = Modifier
                 .height(220.dp)

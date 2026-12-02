@@ -1,20 +1,13 @@
 package com.kintmin.domain.thumbnail_edit.repository
 
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
+import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditSession
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditTarget
 
 interface ThumbnailEditRepository {
 
-    /** 꾸민 적이 없거나 문서를 읽을 수 없으면 null. */
-    suspend fun fetchDocument(target: ThumbnailEditTarget, targetId: Int): Result<ThumbnailEditDocument?>
-
-    suspend fun saveDocument(
-        target: ThumbnailEditTarget,
-        targetId: Int,
-        document: ThumbnailEditDocument,
-    ): Result<Unit>
-
-    suspend fun clearDocument(target: ThumbnailEditTarget, targetId: Int): Result<Unit>
+    /** 편집 화면을 열 때 필요한 것을 한 번에 읽는다. */
+    suspend fun fetchEditSession(target: ThumbnailEditTarget, targetId: Int): Result<ThumbnailEditSession>
 
     /**
      * 꾸민 결과를 대상의 썸네일로 붙이고 문서를 함께 저장한다.

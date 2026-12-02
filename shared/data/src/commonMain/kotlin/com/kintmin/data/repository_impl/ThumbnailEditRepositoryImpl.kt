@@ -1,5 +1,6 @@
 package com.kintmin.data.repository_impl
 
+import com.kintmin.data.local_db.dao.AudioMediaDao
 import com.kintmin.data.local_db.dao.PlaylistDao
 import com.kintmin.data.local_db.dao.ThumbnailEditProjectDao
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
@@ -7,9 +8,11 @@ import com.kintmin.data.local_db.mapper.toDocumentJson
 import com.kintmin.data.local_db.mapper.toThumbnailEditDocumentOrNull
 import com.kintmin.data.local_db.model.AudioMediaThumbnailEditEntity
 import com.kintmin.data.local_db.model.PlaylistThumbnailEditEntity
+import com.kintmin.data.local_db.model.displayImageFileNameWithExt
 import com.kintmin.data.local_file.FileManager
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
+import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditSession
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditTarget
 import com.kintmin.domain.thumbnail_edit.repository.ThumbnailEditRepository
 import kotlinx.coroutines.Dispatchers
@@ -22,15 +25,16 @@ import kotlin.uuid.Uuid
 @OptIn(ExperimentalUuidApi::class)
 internal class ThumbnailEditRepositoryImpl constructor(
     private val thumbnailEditProjectDao: ThumbnailEditProjectDao,
+    private val audioMediaDao: AudioMediaDao,
     private val playlistDao: PlaylistDao,
     private val audioMediaFacade: AudioMediaFacade,
     private val fileManager: FileManager,
 ) : ThumbnailEditRepository {
 
-    override suspend fun fetchDocument(
+    override suspend fun fetchEditSession(
         target: ThumbnailEditTarget,
         targetId: Int,
-    ): Result<ThumbnailEditDocument?> = withContext(Dispatchers.IO) {
+    ): Result<ThumbnailEditSession> = withContext(Dispatchers.IO) {
         suspendRunCatching {
             val documentJson = when (target) {
                 ThumbnailEditTarget.AudioMedia ->
@@ -39,27 +43,28 @@ internal class ThumbnailEditRepositoryImpl constructor(
                 ThumbnailEditTarget.Playlist ->
                     thumbnailEditProjectDao.getByPlaylistId(targetId)?.documentJson
             }
-            documentJson?.toThumbnailEditDocumentOrNull()
-        }
-    }
+            val document = documentJson?.toThumbnailEditDocumentOrNull()
 
-    override suspend fun saveDocument(
-        target: ThumbnailEditTarget,
-        targetId: Int,
-        document: ThumbnailEditDocument,
-    ): Result<Unit> = withContext(Dispatchers.IO) {
-        suspendRunCatching { upsertDocument(target = target, targetId = targetId, document = document) }
-    }
+            val baseImageFileNameWithExt = when (target) {
+                ThumbnailEditTarget.AudioMedia ->
+                    audioMediaDao.getDataById(targetId).displayImageFileNameWithExt
 
-    override suspend fun clearDocument(
-        target: ThumbnailEditTarget,
-        targetId: Int,
-    ): Result<Unit> = withContext(Dispatchers.IO) {
-        suspendRunCatching {
-            when (target) {
-                ThumbnailEditTarget.AudioMedia -> thumbnailEditProjectDao.deleteByAudioMediaId(targetId)
-                ThumbnailEditTarget.Playlist -> thumbnailEditProjectDao.deleteByPlaylistId(targetId)
+                ThumbnailEditTarget.Playlist ->
+                    playlistDao.getPlaylistById(targetId).imageFileNameWithExt
             }
+
+            val fileNames = buildSet {
+                baseImageFileNameWithExt?.let { add(it) }
+                document?.imageLayers?.forEach { add(it.imageFileNameWithExt) }
+            }
+
+            ThumbnailEditSession(
+                document = document,
+                baseImageFileNameWithExt = baseImageFileNameWithExt,
+                imageFullPaths = fileNames.mapNotNull { fileName ->
+                    fileManager.getImageFileFullPath(fileName).getOrNull()?.let { fileName to it }
+                }.toMap(),
+            )
         }
     }
 

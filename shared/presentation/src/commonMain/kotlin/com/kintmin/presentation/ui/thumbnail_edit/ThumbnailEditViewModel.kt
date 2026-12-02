@@ -1,0 +1,131 @@
+package com.kintmin.presentation.ui.thumbnail_edit
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
+import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
+import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditSession
+import com.kintmin.domain.thumbnail_edit.usecase.ApplyThumbnailEditUseCase
+import com.kintmin.domain.thumbnail_edit.usecase.FetchThumbnailEditSessionUseCase
+import com.kintmin.presentation.mvi.collectIntents
+import com.kintmin.presentation.platform.decodeThumbnailImage
+import com.kintmin.presentation.platform.encodeThumbnailImage
+import com.kintmin.presentation.ui.thumbnail_edit.canvas.renderThumbnailDocument
+import com.kintmin.presentation.ui.thumbnail_edit.navigation.ThumbnailEditScreenRoute
+import com.kintmin.presentation.ui.thumbnail_edit.navigation.thumbnailEditTypeMap
+import androidx.compose.ui.graphics.ImageBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class ThumbnailEditViewModel constructor(
+    savedStateHandle: SavedStateHandle,
+    private val fetchThumbnailEditSessionUseCase: FetchThumbnailEditSessionUseCase,
+    private val applyThumbnailEditUseCase: ApplyThumbnailEditUseCase,
+) : ViewModel() {
+
+    private val route = savedStateHandle.toRoute<ThumbnailEditScreenRoute>(thumbnailEditTypeMap)
+
+    private val _uiState = MutableStateFlow(ThumbnailEditUiState.initial())
+    val uiState: StateFlow<ThumbnailEditUiState> = _uiState.asStateFlow()
+
+    private val _eventChannel = Channel<ThumbnailEditEvent>(Channel.BUFFERED)
+    val eventFlow: Flow<ThumbnailEditEvent> = _eventChannel.receiveAsFlow()
+
+    private val intents = Channel<ThumbnailEditIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+        loadSession()
+    }
+
+    fun sendIntent(intent: ThumbnailEditIntent) {
+        intents.trySend(intent)
+    }
+
+    private fun handleIntent(intent: ThumbnailEditIntent) {
+        when (intent) {
+            ThumbnailEditIntent.OnClickSave -> save()
+        }
+    }
+
+    private fun loadSession() {
+        viewModelScope.launch {
+            fetchThumbnailEditSessionUseCase(target = route.target, targetId = route.targetId)
+                .onFailure { _eventChannel.send(ThumbnailEditEvent.ShowToast("썸네일을 열 수 없습니다.")) }
+                .onSuccess { session ->
+                    val images = session.decodeImages()
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            document = session.document ?: session.newDocument(images),
+                            images = images,
+                        )
+                    }
+                }
+        }
+    }
+
+    /**
+     * 꾸민 결과를 굽고 저장한다. 저장 중에는 다시 받지 않는다 — 수 초가 걸리는 일은 연타 거르기로
+     * 막히지 않는다.
+     */
+    private fun save() {
+        val state = _uiState.value
+        if (state.isLoading || state.isSaving) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true) }
+
+            // 2048px 까지 그리는 일이라 메인 스레드에서 하면 화면이 멈춘다.
+            val encoded = withContext(Dispatchers.Default) {
+                encodeThumbnailImage(renderThumbnailDocument(document = state.document, images = state.images))
+            }
+            if (encoded == null) {
+                _uiState.update { it.copy(isSaving = false) }
+                _eventChannel.send(ThumbnailEditEvent.ShowToast("썸네일을 만들지 못했습니다."))
+                return@launch
+            }
+
+            applyThumbnailEditUseCase(
+                target = route.target,
+                targetId = route.targetId,
+                document = state.document,
+                imageData = encoded.bytes,
+                imageExt = encoded.ext,
+            )
+                .onSuccess { _eventChannel.send(ThumbnailEditEvent.NavigateToBack) }
+                .onFailure {
+                    _uiState.update { state -> state.copy(isSaving = false) }
+                    _eventChannel.send(ThumbnailEditEvent.ShowToast("썸네일을 저장하지 못했습니다."))
+                }
+        }
+    }
+
+    private suspend fun ThumbnailEditSession.decodeImages(): Map<String, ImageBitmap> =
+        imageFullPaths.mapNotNull { (fileName, fullPath) ->
+            decodeThumbnailImage(
+                imageFileFullPath = fullPath,
+                maxSidePx = ThumbnailEditDocument.MAX_SIDE_PX,
+            )?.let { fileName to it }
+        }.toMap()
+
+    /** 꾸민 적이 없을 때. 받아온 그림을 읽어 봐야 캔버스 크기를 정할 수 있다. */
+    private fun ThumbnailEditSession.newDocument(images: Map<String, ImageBitmap>): ThumbnailEditDocument {
+        val fileName = baseImageFileNameWithExt ?: return ThumbnailEditDocument.empty()
+        val baseImage = images[fileName] ?: return ThumbnailEditDocument.empty()
+        return ThumbnailEditDocument.fromBaseImage(
+            imageFileNameWithExt = fileName,
+            imageWidthPx = baseImage.width,
+            imageHeightPx = baseImage.height,
+        )
+    }
+}
