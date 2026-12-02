@@ -5,8 +5,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailPoint
+import com.kintmin.domain.thumbnail_edit.model.ThumbnailRect
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailStroke
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailEraserStyle
+import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailLayerTarget
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailPenStyle
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailTool
 
@@ -18,11 +20,15 @@ fun BoxScope.ThumbnailToolOverlay(
     viewport: ThumbnailViewportState,
     cropState: ThumbnailCropState,
     drawingState: ThumbnailDrawingState,
+    layerTransformState: ThumbnailLayerTransformState,
+    layerTarget: ThumbnailLayerTarget,
     penStyle: ThumbnailPenStyle,
     eraserStyle: ThumbnailEraserStyle,
     onCropped: (ThumbnailCropState.CropBounds) -> Unit,
     onPenStrokeDrawn: (List<ThumbnailPoint>) -> Unit,
     onEraseStrokeDrawn: (List<ThumbnailPoint>) -> Unit,
+    onSelectLayer: (ThumbnailLayerTarget) -> Unit,
+    onLayerTransformed: (index: Int, dstRect: ThumbnailRect) -> Unit,
 ) {
     when (tool) {
         ThumbnailTool.Crop -> ThumbnailCropOverlay(
@@ -63,6 +69,15 @@ fun BoxScope.ThumbnailToolOverlay(
                 )
             }
         }
+
+        ThumbnailTool.Layer -> ThumbnailLayerOverlay(
+            document = document,
+            layerTarget = layerTarget,
+            transformState = layerTransformState,
+            viewport = viewport,
+            onSelectLayer = onSelectLayer,
+            onTransformed = onLayerTransformed,
+        )
 
         null -> Unit
     }

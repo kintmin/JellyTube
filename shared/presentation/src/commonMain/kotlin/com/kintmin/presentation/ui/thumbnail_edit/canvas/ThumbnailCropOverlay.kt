@@ -117,46 +117,4 @@ private fun DrawScope.drawCropFrame(frame: Rect, frameColor: Color, handleColor:
     }
 }
 
-private fun Rect.toScreen(viewport: ThumbnailViewportState) = Rect(
-    left = viewport.offset.x + left * viewport.scale,
-    top = viewport.offset.y + top * viewport.scale,
-    right = viewport.offset.x + right * viewport.scale,
-    bottom = viewport.offset.y + bottom * viewport.scale,
-)
-
-private fun Rect.handleCenter(handle: ThumbnailHandle): Offset {
-    val centerX = left + width / 2f
-    val centerY = top + height / 2f
-    return when (handle) {
-        ThumbnailHandle.Left -> Offset(x = left, y = centerY)
-        ThumbnailHandle.Top -> Offset(x = centerX, y = top)
-        ThumbnailHandle.Right -> Offset(x = right, y = centerY)
-        ThumbnailHandle.Bottom -> Offset(x = centerX, y = bottom)
-        ThumbnailHandle.TopLeft -> Offset(x = left, y = top)
-        ThumbnailHandle.TopRight -> Offset(x = right, y = top)
-        ThumbnailHandle.BottomLeft -> Offset(x = left, y = bottom)
-        ThumbnailHandle.BottomRight -> Offset(x = right, y = bottom)
-    }
-}
-
-/** 모서리를 변보다 먼저 본다 — 겹치는 자리에서 모서리를 집으려는 손이 더 흔하다. */
-private fun Rect.handleAt(position: Offset, radius: Float): ThumbnailHandle? =
-    CORNERS_FIRST.firstOrNull { handle ->
-        (handleCenter(handle) - position).getDistance() <= radius
-    }
-
-private val CORNERS_FIRST = listOf(
-    ThumbnailHandle.TopLeft,
-    ThumbnailHandle.TopRight,
-    ThumbnailHandle.BottomLeft,
-    ThumbnailHandle.BottomRight,
-    ThumbnailHandle.Left,
-    ThumbnailHandle.Top,
-    ThumbnailHandle.Right,
-    ThumbnailHandle.Bottom,
-)
-
 private const val HANDLE_SIZE_DP = 12f
-
-/** 48dp 터치 타깃의 절반. 핸들은 작게 보여도 잡기는 넉넉해야 한다. */
-private const val HANDLE_TOUCH_RADIUS_DP = 24f

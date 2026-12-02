@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.thumbnail_edit
 
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailPoint
+import com.kintmin.domain.thumbnail_edit.model.ThumbnailRect
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailEraserStyle
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailLayerTarget
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailPenStyle
@@ -33,6 +34,9 @@ sealed interface ThumbnailEditIntent {
 
     /** 갤러리에서 고른 그림. 캔버스 가운데에 새 레이어로 놓인다. */
     data class OnPickImage(val imageData: ByteArray) : ThumbnailEditIntent
+
+    /** 그림 레이어를 옮기거나 크기를 바꾸고 손을 뗐을 때. */
+    data class OnLayerTransformed(val index: Int, val dstRect: ThumbnailRect) : ThumbnailEditIntent
 
     data class OnSelectLayer(val target: ThumbnailLayerTarget) : ThumbnailEditIntent
 

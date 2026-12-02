@@ -23,6 +23,7 @@ import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailCanvasView
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailToolOverlay
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailCropState
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailDrawingState
+import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailLayerTransformState
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailViewportState
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailCanvasSizeLabel
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailEraserSettingsPanel
@@ -98,6 +99,7 @@ fun ThumbnailEditScreen(
             val viewport = rememberThumbnailViewportState()
             val cropState = rememberThumbnailCropState()
             val drawingState = rememberThumbnailDrawingState()
+            val layerTransformState = rememberThumbnailLayerTransformState()
 
             ThumbnailCanvasView(
                 document = data.document,
@@ -111,6 +113,8 @@ fun ThumbnailEditScreen(
                     viewport = viewport,
                     cropState = cropState,
                     drawingState = drawingState,
+                    layerTransformState = layerTransformState,
+                    layerTarget = data.layerTarget,
                     penStyle = data.penStyle,
                     eraserStyle = data.eraserStyle,
                     onCropped = { bounds ->
@@ -125,6 +129,10 @@ fun ThumbnailEditScreen(
                     },
                     onPenStrokeDrawn = { sendIntent(ThumbnailEditIntent.OnPenStrokeDrawn(it)) },
                     onEraseStrokeDrawn = { sendIntent(ThumbnailEditIntent.OnEraseStrokeDrawn(it)) },
+                    onSelectLayer = { sendIntent(ThumbnailEditIntent.OnSelectLayer(it)) },
+                    onLayerTransformed = { index, dstRect ->
+                        sendIntent(ThumbnailEditIntent.OnLayerTransformed(index = index, dstRect = dstRect))
+                    },
                 )
             }
 
@@ -152,7 +160,7 @@ fun ThumbnailEditScreen(
                         onSelectLayer = { sendIntent(ThumbnailEditIntent.OnSelectLayer(it)) },
                     )
 
-                    ThumbnailTool.Crop, null -> Unit
+                    ThumbnailTool.Crop, ThumbnailTool.Layer, null -> Unit
                 }
 
                 ThumbnailToolBar(

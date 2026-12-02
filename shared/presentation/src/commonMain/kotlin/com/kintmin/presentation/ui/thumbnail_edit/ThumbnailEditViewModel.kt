@@ -107,6 +107,11 @@ class ThumbnailEditViewModel constructor(
 
             is ThumbnailEditIntent.OnPickImage -> importImage(intent.imageData)
 
+            is ThumbnailEditIntent.OnLayerTransformed -> editDocument { document ->
+                val layer = document.imageLayers.getOrNull(intent.index) ?: return@editDocument document
+                document.replaceImageLayer(index = intent.index, layer = layer.copy(dstRect = intent.dstRect))
+            }
+
             ThumbnailEditIntent.OnClickUndo -> undo()
 
             ThumbnailEditIntent.OnClickRedo -> redo()
