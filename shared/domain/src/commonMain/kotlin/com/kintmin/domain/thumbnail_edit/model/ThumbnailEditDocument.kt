@@ -18,12 +18,18 @@ data class ThumbnailEditDocument(
     val penStrokes: List<ThumbnailStroke>,
 ) {
 
-    /** 펜과 모든 레이어의 지우개를 합친 수. 상한은 문서 하나가 DB 한 행에 들어갈 크기로 정했다. */
+    /** 펜과 모든 레이어의 지우개를 합친 수. */
     val totalStrokeCount: Int get() = penStrokes.size + imageLayers.sumOf { it.erases.size }
+
+    /** 문서 전체의 점 수. 이것이 저장 크기를 정한다 — 점 하나가 JSON 에서 8바이트 안팎이다. */
+    val totalPointCount: Int
+        get() = penStrokes.sumOf { it.points.size } +
+            imageLayers.sumOf { layer -> layer.erases.sumOf { it.points.size } }
 
     val canAddImageLayer: Boolean get() = imageLayers.size < MAX_IMAGE_LAYER_COUNT
 
-    val canAddStroke: Boolean get() = totalStrokeCount < MAX_STROKE_COUNT
+    val canAddStroke: Boolean
+        get() = totalStrokeCount < MAX_STROKE_COUNT && totalPointCount < MAX_TOTAL_POINT_COUNT
 
     /**
      * 캔버스의 [left]·[top]·[right]·[bottom] 구간만 남긴다. 음수나 캔버스 밖 값을 주면 그만큼
@@ -106,6 +112,9 @@ data class ThumbnailEditDocument(
         const val MAX_IMAGE_LAYER_COUNT = 4
 
         const val MAX_STROKE_COUNT = 300
+
+        /** 문서 하나가 DB 한 행에 들어갈 크기(약 160KB)로 묶는 상한. */
+        const val MAX_TOTAL_POINT_COUNT = 20_000
 
         const val OPAQUE_BLACK_ARGB: Int = 0xFF000000.toInt()
 

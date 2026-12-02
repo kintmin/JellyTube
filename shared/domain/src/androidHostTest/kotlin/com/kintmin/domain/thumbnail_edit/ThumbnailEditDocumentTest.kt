@@ -116,6 +116,21 @@ class ThumbnailEditDocumentTest {
     }
 
     @Test
+    fun `점 상한에 닿으면 획 수가 남아도 더 담지 않는다`() {
+        // 한 점마다 꺾여 간소화로 줄지 않는 획
+        val zigzag = (0 until 300).map { ThumbnailPoint(x = it, y = if (it % 2 == 0) 0 else 40) }
+        var document = empty
+        repeat(100) { document = document.addPenStroke(pen().copy(points = zigzag)) }
+
+        assertFalse(document.canAddStroke)
+        assertTrue(document.totalStrokeCount < ThumbnailEditDocument.MAX_STROKE_COUNT)
+        assertTrue(
+            "${document.totalPointCount} 점",
+            document.totalPointCount <= ThumbnailEditDocument.MAX_TOTAL_POINT_COUNT + zigzag.size,
+        )
+    }
+
+    @Test
     fun `점이 없는 획은 버린다`() {
         val blank = ThumbnailStroke.Pen(points = emptyList(), widthPx = 4f, colorArgb = 0, opacity = 1f)
 

@@ -62,6 +62,7 @@ import com.kintmin.domain.playlist_download.usecase.DownloadYoutubePlaylistUseCa
 import com.kintmin.domain.playlist_download.usecase.PreviewPlaylistDownloadUseCase
 import com.kintmin.domain.step.repository.StepRepository
 import com.kintmin.domain.step.usecase.*
+import com.kintmin.domain.thumbnail_edit.repository.ThumbnailEditRepository
 import com.kintmin.domain.user.repository.UserRepository
 import com.kintmin.domain.user.usecase.FetchUserIdUseCase
 import com.kintmin.domain.user.usecase.RegisterUserUseCase
@@ -87,6 +88,7 @@ val dataCommonModule: Module = module {
     single { get<JellyTubeDatabase>().playlistTrackDao() }
     single { get<JellyTubeDatabase>().stepDao() }
     single { get<JellyTubeDatabase>().audioEditProjectDao() }
+    single { get<JellyTubeDatabase>().thumbnailEditProjectDao() }
     singleOf(::AudioMediaFacade)
 
     singleOf(::AppLogRepositoryImpl) bind AppLogRepository::class
@@ -106,6 +108,7 @@ val dataCommonModule: Module = module {
     singleOf(::PlaylistRepositoryImpl) bind PlaylistRepository::class
     singleOf(::SecretModeRepositoryImpl) bind SecretModeRepository::class
     singleOf(::StepRepositoryImpl) bind StepRepository::class
+    singleOf(::ThumbnailEditRepositoryImpl) bind ThumbnailEditRepository::class
     singleOf(::UserRepositoryImpl) bind UserRepository::class
 
     factoryOf(::FetchAppLogDateListUseCase)

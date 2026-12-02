@@ -10,6 +10,7 @@ import com.kintmin.data.local_db.dao.AudioMediaDao
 import com.kintmin.data.local_db.dao.PlaylistDao
 import com.kintmin.data.local_db.dao.PlaylistTrackDao
 import com.kintmin.data.local_db.dao.StepDao
+import com.kintmin.data.local_db.dao.ThumbnailEditProjectDao
 import com.kintmin.data.local_db.model.*
 
 @Database(
@@ -19,9 +20,11 @@ import com.kintmin.data.local_db.model.*
         PlaylistTrackEntity::class,
         StepEntity::class,
         AudioEditProjectEntity::class,
+        AudioMediaThumbnailEditEntity::class,
+        PlaylistThumbnailEditEntity::class,
     ],
     exportSchema = true,
-    version = 9,
+    version = 10,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -36,6 +39,9 @@ import com.kintmin.data.local_db.model.*
         // 7 -> 8: AUDIO_MEDIA에 customImageFileNameWithExt 컬럼(nullable) 추가
         AutoMigration(from = 7, to = 8),
         // 8 -> 9 는 MIGRATION_8_9 참고
+        // 9 -> 10: 썸네일 편집 문서를 담는 AUDIO_MEDIA_THUMBNAIL_EDIT ·
+        //  PLAYLIST_THUMBNAIL_EDIT 테이블 추가(각각 1:1, 삭제 시 CASCADE)
+        AutoMigration(from = 9, to = 10),
     ],
 )
 @ConstructedBy(JellyTubeDatabaseConstructor::class)
@@ -46,6 +52,7 @@ abstract class JellyTubeDatabase : RoomDatabase() {
     abstract fun playlistTrackDao(): PlaylistTrackDao
     abstract fun stepDao(): StepDao
     abstract fun audioEditProjectDao(): AudioEditProjectDao
+    abstract fun thumbnailEditProjectDao(): ThumbnailEditProjectDao
 
     companion object {
 
