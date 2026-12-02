@@ -183,6 +183,8 @@ fun ThumbnailEditScreen(
                 images = data.images,
                 modifier = Modifier.fillMaxSize(),
                 viewport = viewport,
+                // 도구가 없으면 한 손가락이 할 일이 없다. 그때는 캔버스가 받는다.
+                allowOneFingerPan = data.tool == null,
                 onBaked = { drawingState.clearPending() },
                 erasesInProgress = {
                     if (data.tool == ThumbnailTool.Erase) {
