@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.thumbnail_edit.tool
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -13,12 +14,15 @@ import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -82,11 +86,13 @@ fun ThumbnailToolBar(
             VerticalDivider(
                 modifier = Modifier
                     .padding(horizontal = 4.dp)
-                    .height(24.dp)
+                    .height(32.dp)
             )
 
-            IconButton(onClick = onClickAddImage) {
-                Icon(imageVector = Icons.Rounded.AddPhotoAlternate, contentDescription = "그림 넣기")
+            ToolBarEntry(label = "그림 넣기", isHighlighted = false) {
+                IconButton(onClick = onClickAddImage) {
+                    Icon(imageVector = Icons.Rounded.AddPhotoAlternate, contentDescription = "그림 넣기")
+                }
             }
         }
     }
@@ -101,11 +107,39 @@ private fun ToolToggle(
     tool: ThumbnailTool?,
     onSelectTool: (ThumbnailTool?) -> Unit,
 ) {
-    FilledTonalIconToggleButton(
-        checked = tool == target,
-        onCheckedChange = { checked -> onSelectTool(if (checked) target else null) },
-    ) {
-        Icon(imageVector = icon, contentDescription = label)
+    val isSelected = tool == target
+    ToolBarEntry(label = label, isHighlighted = isSelected) {
+        FilledTonalIconToggleButton(
+            checked = isSelected,
+            onCheckedChange = { checked -> onSelectTool(if (checked) target else null) },
+            // 고르지 않은 것도 채워 두면 넷이 다 켜진 것처럼 보여 지금 쓰는 도구를 가리지 못한다.
+            colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
+                containerColor = Color.Transparent,
+            ),
+        ) {
+            Icon(imageVector = icon, contentDescription = label)
+        }
+    }
+}
+
+/** 아이콘만으로는 어느 것이 지우개인지 읽히지 않아 이름을 함께 둔다. */
+@Composable
+private fun ToolBarEntry(
+    label: String,
+    isHighlighted: Boolean,
+    button: @Composable () -> Unit,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        button()
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (isHighlighted) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        )
     }
 }
 
