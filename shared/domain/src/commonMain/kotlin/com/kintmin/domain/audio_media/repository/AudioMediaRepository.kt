@@ -88,6 +88,8 @@ interface AudioMediaRepository {
     suspend fun deleteAudioMedia(id: Int): Result<Unit>
 
     suspend fun deleteOrphanAudioMedia(): Result<List<AudioMedia>>
+
+    suspend fun getFileSizeBytes(fileFullPath: String): Result<Long>
     suspend fun deleteFileAtFullPath(fileFullPath: String): Result<Unit>
     suspend fun listAudioAndImageFileFullPaths(): Result<List<String>>
 

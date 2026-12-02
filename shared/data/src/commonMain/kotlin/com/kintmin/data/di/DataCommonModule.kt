@@ -170,6 +170,7 @@ val dataCommonModule: Module = module {
     factoryOf(::FindOwnedAudioMediaPlaceUseCase)
     factoryOf(::ExportAudioMediaListToDeviceUseCase)
     factoryOf(::FetchAllAudioMediaListFlowUseCase)
+    factoryOf(::FetchAudioFileSizeUseCase)
     factoryOf(::ImportSharedAudioMediaUseCase)
     factoryOf(::ImportUploadedAudioMediaUseCase)
     factoryOf(::ValidateUploadedAudioFileNameUseCase)

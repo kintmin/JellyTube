@@ -86,6 +86,11 @@ internal class FileManagerCore(
         fileSystem.read(file) { readUtf8() }
     }
 
+    suspend fun getFileSizeBytes(fileFullPath: String): Result<Long> = io {
+        val metadata = fileSystem.metadataOrNull(fileFullPath.toPath()) ?: error("파일을 찾을 수 없습니다.")
+        metadata.size ?: error("파일 용량을 읽을 수 없습니다.")
+    }
+
     suspend fun deleteFileAtFullPath(fileFullPath: String): Result<Unit> = io {
         fileSystem.delete(fileFullPath.toPath(), mustExist = false)
     }

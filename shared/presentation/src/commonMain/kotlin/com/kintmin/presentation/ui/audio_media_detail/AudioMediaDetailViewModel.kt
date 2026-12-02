@@ -7,8 +7,10 @@ import androidx.navigation.toRoute
 import com.kintmin.domain.audio_edit.usecase.ObserveAudioEditSavingUseCase
 import com.kintmin.domain.audio_edit.usecase.RevertAudioEditUseCase
 import com.kintmin.domain.audio_media.usecase.DeleteAudioMediaUseCase
+import com.kintmin.domain.audio_media.usecase.FetchAudioFileSizeUseCase
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.karaoke.usecase.DeleteAudioMediaKaraokeNumberUseCase
+import com.kintmin.presentation.extension.toFileSizeText
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.port.model.toMediaControlData
@@ -27,6 +29,7 @@ class AudioMediaDetailViewModel constructor(
     savedStateHandle: SavedStateHandle,
     fetchAudioMediaDetailFlowUseCase: FetchAudioMediaDetailFlowUseCase,
     observeAudioEditSavingUseCase: ObserveAudioEditSavingUseCase,
+    private val fetchAudioFileSizeUseCase: FetchAudioFileSizeUseCase,
     private val deleteAudioMediaUseCase: DeleteAudioMediaUseCase,
     private val deleteAudioMediaKaraokeNumberUseCase: DeleteAudioMediaKaraokeNumberUseCase,
     private val revertAudioEditUseCase: RevertAudioEditUseCase,
@@ -46,6 +49,9 @@ class AudioMediaDetailViewModel constructor(
         isDeleting,
     ) { detail, isAudioEditSaving, isDeleting ->
         detail.toAudioMediaDetailUiState().copy(
+            audioFileSizeText = detail.firstOrNull()?.audioMedia?.playbackFileFullPath?.let { path ->
+                fetchAudioFileSizeUseCase(path).getOrNull()?.toFileSizeText() ?: "알 수 없음"
+            }.orEmpty(),
             isAudioEditSaving = isAudioEditSaving,
             isDeleting = isDeleting,
         )
@@ -60,6 +66,8 @@ class AudioMediaDetailViewModel constructor(
                 playbackDurationSeconds = null,
                 audioDurationSeconds = null,
                 audioMediaCreationTime = "",
+                audioFileFormat = "",
+                audioFileSizeText = "",
                 source = "",
                 webViewUrl = null,
                 audioMediaDescription = "",

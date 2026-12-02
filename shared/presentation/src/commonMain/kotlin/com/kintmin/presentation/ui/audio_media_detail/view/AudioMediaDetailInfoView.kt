@@ -76,6 +76,27 @@ fun AudioMediaDetailInfoView(
             )
         }
 
+        if (data.audioFileFormat.isNotEmpty()) {
+            // 위 Row 와 같은 weight 를 써서 두 줄의 열 축이 어긋나지 않게 한다.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp, start = 16.dp, end = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                MetaField(
+                    modifier = Modifier.weight(1f),
+                    label = "파일 형식",
+                    value = data.audioFileFormat,
+                )
+                MetaField(
+                    modifier = Modifier.weight(3f),
+                    label = "용량",
+                    value = data.audioFileSizeText,
+                )
+            }
+        }
+
         if (data.webViewUrl != null) {
             Row(
                 modifier = Modifier

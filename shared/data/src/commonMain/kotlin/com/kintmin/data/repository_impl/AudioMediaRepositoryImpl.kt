@@ -457,6 +457,9 @@ internal class AudioMediaRepositoryImpl constructor(
         }
     }
 
+    override suspend fun getFileSizeBytes(fileFullPath: String): Result<Long> =
+        fileManager.getFileSizeBytes(fileFullPath)
+
     override suspend fun deleteFileAtFullPath(fileFullPath: String): Result<Unit> =
         fileManager.deleteFileAtFullPath(fileFullPath)
 
