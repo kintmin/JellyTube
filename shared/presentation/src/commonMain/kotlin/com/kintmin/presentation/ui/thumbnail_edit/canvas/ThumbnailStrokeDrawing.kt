@@ -102,30 +102,47 @@ private fun DrawScope.drawStrokeShape(
 /**
  * 지우개가 지금 닿아 있는 자리와 그 크기. **지나온 자취는 그리지 않는다** — 지워진 구멍이
  * 그 자리에 이미 보인다.
+ *
+ * 밝은 선을 어두운 선으로 감싸 두 겹으로 그린다. 뒤에 오는 것이 아무 사진이라 한 가지 색으로는
+ * 통째로 사라지는 배경이 생긴다.
  */
 internal fun DrawScope.drawErasePreview(
     points: List<ThumbnailPoint>,
     widthPx: Float,
-    color: Color,
+    coreColor: Color,
+    edgeColor: Color,
     outlineWidthPx: Float,
 ) {
     val cursor = points.lastOrNull()?.toOffset() ?: return
+
+    // 한 칸을 지울 때는 원이 아니라 그 칸을 보여 준다 — 지워지는 모양이 사각형이다.
     if (widthPx <= 1f) {
-        // 한 칸을 지울 때는 그 칸만 또렷하게 보여 준다.
-        drawRect(
-            color = color,
-            topLeft = cursor,
-            size = Size(width = 1f, height = 1f),
-            style = Stroke(width = outlineWidthPx),
-        )
-    } else {
-        drawCircle(
-            color = color,
-            radius = widthPx / 2f,
-            center = cursor,
-            style = Stroke(width = outlineWidthPx),
-        )
+        drawOutlinedRect(cursor = cursor, color = edgeColor, outlineWidthPx = outlineWidthPx * 2f)
+        drawOutlinedRect(cursor = cursor, color = coreColor, outlineWidthPx = outlineWidthPx)
+        return
     }
+
+    drawCircle(
+        color = edgeColor,
+        radius = widthPx / 2f,
+        center = cursor,
+        style = Stroke(width = outlineWidthPx * 2f),
+    )
+    drawCircle(
+        color = coreColor,
+        radius = widthPx / 2f,
+        center = cursor,
+        style = Stroke(width = outlineWidthPx),
+    )
+}
+
+private fun DrawScope.drawOutlinedRect(cursor: Offset, color: Color, outlineWidthPx: Float) {
+    drawRect(
+        color = color,
+        topLeft = cursor,
+        size = Size(width = 1f, height = 1f),
+        style = Stroke(width = outlineWidthPx),
+    )
 }
 
 internal fun ThumbnailPoint.toOffset() = Offset(x = x.toFloat(), y = y.toFloat())

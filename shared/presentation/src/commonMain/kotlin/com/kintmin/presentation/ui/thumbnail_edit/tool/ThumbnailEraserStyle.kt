@@ -9,7 +9,8 @@ data class ThumbnailEraserStyle(
 
     companion object {
 
-        const val DEFAULT_WIDTH_PX = 24f
+        /** 처음부터 손가락 밖으로 테두리가 보일 만한 크기. 더 작으면 어디를 지우는지 가려진다. */
+        const val DEFAULT_WIDTH_PX = 48f
 
         val WIDTH_RANGE = ThumbnailStroke.MIN_WIDTH_PX..128f
     }

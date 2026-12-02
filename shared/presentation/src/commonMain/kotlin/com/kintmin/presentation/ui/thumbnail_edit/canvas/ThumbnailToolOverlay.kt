@@ -1,12 +1,15 @@
 package com.kintmin.presentation.ui.thumbnail_edit.canvas
 
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailPoint
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailRect
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailStroke
+import com.kintmin.presentation.theme.thumbnailCursorCore
+import com.kintmin.presentation.theme.thumbnailCursorEdge
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailEraserStyle
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailPenStyle
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailTool
@@ -56,7 +59,7 @@ fun BoxScope.ThumbnailToolOverlay(
         }
 
         ThumbnailTool.Erase -> {
-            val cursorColor = MaterialTheme.colorScheme.onSurface
+            val outlineWidthPx = with(LocalDensity.current) { ERASE_CURSOR_OUTLINE_DP.dp.toPx() }
             ThumbnailStrokeOverlay(
                 drawingState = drawingState,
                 viewport = viewport,
@@ -67,9 +70,10 @@ fun BoxScope.ThumbnailToolOverlay(
                 drawErasePreview(
                     points = points,
                     widthPx = eraserStyle.widthPx,
-                    color = cursorColor,
+                    coreColor = thumbnailCursorCore,
+                    edgeColor = thumbnailCursorEdge,
                     // 문서 좌표계로 그리므로 배율로 나눠야 화면에서 굵기가 일정하다.
-                    outlineWidthPx = 1f / viewport.scale,
+                    outlineWidthPx = outlineWidthPx / viewport.scale,
                 )
             }
         }
@@ -86,3 +90,6 @@ fun BoxScope.ThumbnailToolOverlay(
         null -> Unit
     }
 }
+
+/** 두 겹 중 안쪽 선의 굵기. 바깥은 그 두 배로 감싼다. */
+private const val ERASE_CURSOR_OUTLINE_DP = 2f

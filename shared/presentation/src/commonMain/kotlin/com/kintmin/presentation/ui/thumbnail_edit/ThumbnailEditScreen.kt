@@ -260,6 +260,7 @@ fun ThumbnailEditScreen(
 
                     ThumbnailTool.Erase -> ThumbnailEraserSettingsPanel(
                         style = data.eraserStyle,
+                        canvasScale = { viewport.scale },
                         onStyleChange = { sendIntent(ThumbnailEditIntent.OnChangeEraserStyle(it)) },
                     )
 
