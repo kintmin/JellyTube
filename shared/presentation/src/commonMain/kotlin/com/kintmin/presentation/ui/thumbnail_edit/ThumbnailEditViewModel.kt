@@ -112,6 +112,16 @@ class ThumbnailEditViewModel constructor(
                 document.replaceImageLayer(index = intent.index, layer = layer.copy(dstRect = intent.dstRect))
             }
 
+            is ThumbnailEditIntent.OnChangeLayer -> editDocument { document ->
+                document.replaceImageLayer(index = intent.index, layer = intent.layer)
+            }
+
+            is ThumbnailEditIntent.OnDeleteLayer -> {
+                // 없는 자리를 가리킨 채로 두면 지우개가 엉뚱한 레이어를 지운다.
+                _uiState.update { it.copy(layerTarget = ThumbnailLayerTarget.Pen) }
+                editDocument { document -> document.removeImageLayer(intent.index) }
+            }
+
             ThumbnailEditIntent.OnClickUndo -> undo()
 
             ThumbnailEditIntent.OnClickRedo -> redo()
@@ -170,8 +180,11 @@ class ThumbnailEditViewModel constructor(
         imageWidthPx: Int,
         imageHeightPx: Int,
     ): ThumbnailImageLayer {
-        val targetLongSide = maxOf(canvasWidthPx, canvasHeightPx) * PLACED_LAYER_RATIO
-        val scale = targetLongSide / maxOf(imageWidthPx, imageHeightPx)
+        // 가로로 긴 그림이든 세로로 긴 그림이든 캔버스 안에 들어오게 맞춘다.
+        val scale = minOf(
+            canvasWidthPx.toFloat() / imageWidthPx,
+            canvasHeightPx.toFloat() / imageHeightPx,
+        ) * PLACED_LAYER_RATIO
         val width = imageWidthPx * scale
         val height = imageHeightPx * scale
         val left = (canvasWidthPx - width) / 2f

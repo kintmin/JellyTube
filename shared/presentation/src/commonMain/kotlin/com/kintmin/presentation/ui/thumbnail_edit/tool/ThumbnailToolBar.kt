@@ -5,13 +5,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Redo
-import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Crop
-import androidx.compose.material.icons.rounded.FitScreen
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
@@ -30,17 +27,15 @@ import com.kintmin.presentation.theme.JellyTubeTheme
 /**
  * 캔버스 위에 떠 있는 도구 바. **자리는 사용자가 옮기지 않는다** — 스스로 움직이는 팔레트는
  * 어디 있었는지 매번 찾게 만든다.
+ *
+ * **고르는 것만 여기 둔다.** 되돌리기처럼 바로 실행되는 것은 상단에 있다 — 한 줄에 다 넣으면
+ * 좁은 화면에서 끝이 잘린다.
  */
 @Composable
 fun ThumbnailToolBar(
     tool: ThumbnailTool?,
-    canUndo: Boolean,
-    canRedo: Boolean,
     onSelectTool: (ThumbnailTool?) -> Unit,
     onClickAddImage: () -> Unit,
-    onClickUndo: () -> Unit,
-    onClickRedo: () -> Unit,
-    onClickFitToScreen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -83,11 +78,6 @@ fun ThumbnailToolBar(
                 onSelectTool = onSelectTool,
             )
 
-            // 그림 넣기는 고르는 것이 아니라 바로 하는 일이라 토글이 아니다.
-            IconButton(onClick = onClickAddImage) {
-                Icon(imageVector = Icons.Rounded.AddPhotoAlternate, contentDescription = "그림 넣기")
-            }
-
             // 높이를 주지 않으면 세로로 끝까지 늘어나며 바 전체를 화면만큼 키운다.
             VerticalDivider(
                 modifier = Modifier
@@ -95,14 +85,9 @@ fun ThumbnailToolBar(
                     .height(24.dp)
             )
 
-            IconButton(onClick = onClickUndo, enabled = canUndo) {
-                Icon(imageVector = Icons.AutoMirrored.Rounded.Undo, contentDescription = "되돌리기")
-            }
-            IconButton(onClick = onClickRedo, enabled = canRedo) {
-                Icon(imageVector = Icons.AutoMirrored.Rounded.Redo, contentDescription = "다시하기")
-            }
-            IconButton(onClick = onClickFitToScreen) {
-                Icon(imageVector = Icons.Rounded.FitScreen, contentDescription = "전체 맞춤")
+            // 그림 넣기는 고르는 것이 아니라 바로 하는 일이라 토글이 아니다.
+            IconButton(onClick = onClickAddImage) {
+                Icon(imageVector = Icons.Rounded.AddPhotoAlternate, contentDescription = "그림 넣기")
             }
         }
     }
@@ -131,13 +116,8 @@ private fun ThumbnailToolBarPreview() {
     JellyTubeTheme {
         ThumbnailToolBar(
             tool = ThumbnailTool.Pen,
-            canUndo = true,
-            canRedo = false,
             onSelectTool = {},
             onClickAddImage = {},
-            onClickUndo = {},
-            onClickRedo = {},
-            onClickFitToScreen = {},
         )
     }
 }

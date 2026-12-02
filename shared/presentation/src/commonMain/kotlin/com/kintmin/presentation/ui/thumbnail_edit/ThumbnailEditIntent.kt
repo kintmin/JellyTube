@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.thumbnail_edit
 
+import com.kintmin.domain.thumbnail_edit.model.ThumbnailImageLayer
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailPoint
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailRect
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailEraserStyle
@@ -37,6 +38,10 @@ sealed interface ThumbnailEditIntent {
 
     /** 그림 레이어를 옮기거나 크기를 바꾸고 손을 뗐을 때. */
     data class OnLayerTransformed(val index: Int, val dstRect: ThumbnailRect) : ThumbnailEditIntent
+
+    data class OnChangeLayer(val index: Int, val layer: ThumbnailImageLayer) : ThumbnailEditIntent
+
+    data class OnDeleteLayer(val index: Int) : ThumbnailEditIntent
 
     data class OnSelectLayer(val target: ThumbnailLayerTarget) : ThumbnailEditIntent
 

@@ -4,7 +4,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Redo
+import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.rounded.FitScreen
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -15,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.platform.rememberImagePicker
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeTheme
@@ -27,6 +35,8 @@ import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailLayerT
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailViewportState
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailCanvasSizeLabel
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailEraserSettingsPanel
+import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailLayerSettingsPanel
+import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailLayerTarget
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailPenSettingsPanel
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailTool
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailToolBar
@@ -75,6 +85,24 @@ fun ThumbnailEditScreen(
                 title = "썸네일 편집",
                 onClickBack = navigateToBack,
                 actions = {
+                    IconButton(
+                        onClick = { sendIntent(ThumbnailEditIntent.OnClickUndo) },
+                        enabled = data.canUndo,
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.Undo,
+                            contentDescription = "되돌리기",
+                        )
+                    }
+                    IconButton(
+                        onClick = { sendIntent(ThumbnailEditIntent.OnClickRedo) },
+                        enabled = data.canRedo,
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.Redo,
+                            contentDescription = "다시하기",
+                        )
+                    }
                     TextButton(
                         onClick = { sendIntent(ThumbnailEditIntent.OnClickSave) },
                         enabled = !data.isLoading && !data.isSaving,
@@ -142,6 +170,15 @@ fun ThumbnailEditScreen(
                 modifier = Modifier.align(Alignment.TopCenter),
             )
 
+            FilledTonalIconButton(
+                onClick = { viewport.fitToContainer() },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(8.dp),
+            ) {
+                Icon(imageVector = Icons.Rounded.FitScreen, contentDescription = "전체 맞춤")
+            }
+
             Column(
                 modifier = Modifier.align(Alignment.BottomCenter),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -160,18 +197,28 @@ fun ThumbnailEditScreen(
                         onSelectLayer = { sendIntent(ThumbnailEditIntent.OnSelectLayer(it)) },
                     )
 
-                    ThumbnailTool.Crop, ThumbnailTool.Layer, null -> Unit
+                    ThumbnailTool.Layer -> {
+                        val index = (data.layerTarget as? ThumbnailLayerTarget.Image)?.index
+                        ThumbnailLayerSettingsPanel(
+                            layer = index?.let { data.document.imageLayers.getOrNull(it) },
+                            onLayerChange = { layer ->
+                                index?.let {
+                                    sendIntent(ThumbnailEditIntent.OnChangeLayer(index = it, layer = layer))
+                                }
+                            },
+                            onDeleteLayer = {
+                                index?.let { sendIntent(ThumbnailEditIntent.OnDeleteLayer(it)) }
+                            },
+                        )
+                    }
+
+                    ThumbnailTool.Crop, null -> Unit
                 }
 
                 ThumbnailToolBar(
                     tool = data.tool,
-                    canUndo = data.canUndo,
-                    canRedo = data.canRedo,
                     onSelectTool = { sendIntent(ThumbnailEditIntent.OnSelectTool(it)) },
                     onClickAddImage = onClickAddImage,
-                    onClickUndo = { sendIntent(ThumbnailEditIntent.OnClickUndo) },
-                    onClickRedo = { sendIntent(ThumbnailEditIntent.OnClickRedo) },
-                    onClickFitToScreen = { viewport.fitToContainer() },
                 )
             }
         }
