@@ -159,6 +159,7 @@ fun ThumbnailEditScreen(
                 images = data.images,
                 modifier = Modifier.fillMaxSize(),
                 viewport = viewport,
+                onBaked = { drawingState.clearPending() },
             ) {
                 ThumbnailToolOverlay(
                     tool = data.tool,
@@ -182,6 +183,7 @@ fun ThumbnailEditScreen(
                     },
                     onPenStrokeDrawn = { sendIntent(ThumbnailEditIntent.OnPenStrokeDrawn(it)) },
                     onEraseStrokeDrawn = { sendIntent(ThumbnailEditIntent.OnEraseStrokeDrawn(it)) },
+                    onStrokeBlocked = { sendIntent(ThumbnailEditIntent.OnStrokeBlocked) },
                     onSelectLayer = { sendIntent(ThumbnailEditIntent.OnSelectLayer(it)) },
                     onLayerTransformed = { index, dstRect ->
                         sendIntent(ThumbnailEditIntent.OnLayerTransformed(index = index, dstRect = dstRect))

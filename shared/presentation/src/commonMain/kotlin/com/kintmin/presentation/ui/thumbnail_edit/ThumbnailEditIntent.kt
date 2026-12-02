@@ -33,6 +33,9 @@ sealed interface ThumbnailEditIntent {
 
     data class OnChangeEraserStyle(val style: ThumbnailEraserStyle) : ThumbnailEditIntent
 
+    /** 더 담을 수 없는 문서에 그리려 했을 때. 조용히 버리면 왜 남지 않는지 알 수 없다. */
+    data object OnStrokeBlocked : ThumbnailEditIntent
+
     /** 갤러리에서 고른 그림. 캔버스 가운데에 새 레이어로 놓인다. */
     data class OnPickImage(val imageData: ByteArray) : ThumbnailEditIntent
 

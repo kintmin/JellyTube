@@ -24,17 +24,25 @@ import com.kintmin.domain.thumbnail_edit.model.ThumbnailPoint
 fun BoxScope.ThumbnailStrokeOverlay(
     drawingState: ThumbnailDrawingState,
     viewport: ThumbnailViewportState,
+    /** 문서가 더 담을 수 있는지. 담을 수 없으면 긋게 두지 않는다 — 그어 놓고 버리는 것보다 낫다. */
+    canDraw: Boolean,
+    onBlocked: () -> Unit,
     onStrokeDrawn: (List<ThumbnailPoint>) -> Unit,
     preview: DrawScope.(points: List<ThumbnailPoint>) -> Unit,
 ) {
     val currentOnStrokeDrawn by rememberUpdatedState(onStrokeDrawn)
+    val currentOnBlocked by rememberUpdatedState(onBlocked)
 
     Canvas(
         modifier = Modifier
             .matchParentSize()
-            .pointerInput(drawingState, viewport) {
+            .pointerInput(drawingState, viewport, canDraw) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
+                    if (!canDraw) {
+                        currentOnBlocked()
+                        return@awaitEachGesture
+                    }
                     down.consume()
                     drawingState.start(viewport.toDocument(down.position))
 
@@ -60,14 +68,17 @@ fun BoxScope.ThumbnailStrokeOverlay(
                 }
             },
     ) {
-        val points = drawingState.points
-        if (points.isEmpty()) return@Canvas
+        val pending = drawingState.pendingPoints
+        val live = drawingState.livePoints
+        if (pending.isEmpty() && live.isEmpty()) return@Canvas
 
         withTransform({
             translate(left = viewport.offset.x, top = viewport.offset.y)
             scale(scaleX = viewport.scale, scaleY = viewport.scale, pivot = Offset.Zero)
         }) {
-            preview(points)
+            // 두 획을 한 줄로 이어 그리면 사이에 없던 선이 생긴다. 따로 그린다.
+            if (pending.isNotEmpty()) preview(pending)
+            if (live.isNotEmpty()) preview(live)
         }
     }
 }

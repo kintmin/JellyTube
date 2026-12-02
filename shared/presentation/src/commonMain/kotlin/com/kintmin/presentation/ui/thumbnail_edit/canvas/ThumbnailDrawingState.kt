@@ -2,8 +2,11 @@ package com.kintmin.presentation.ui.thumbnail_edit.canvas
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailPoint
 import kotlin.math.roundToInt
@@ -16,12 +19,23 @@ import kotlin.math.roundToInt
 class ThumbnailDrawingState {
 
     private val _points = mutableStateListOf<ThumbnailPoint>()
-    val points: List<ThumbnailPoint> get() = _points
+
+    /** 긋고 있는 획. */
+    val livePoints: List<ThumbnailPoint> get() = _points
+
+    /**
+     * 문서에 넘겼지만 아직 구워지지 않은 획. 넘기는 순간 지우면 새 비트맵이 올 때까지 선이
+     * 어디에도 없어 깜박인다.
+     */
+    var pendingPoints by mutableStateOf<List<ThumbnailPoint>>(emptyList())
+        private set
 
     val isDrawing: Boolean get() = _points.isNotEmpty()
 
     fun start(documentPosition: Offset) {
         _points.clear()
+        // 앞 획이 아직 구워지지 않았어도 새 획이 시작되면 그것이 보일 차례다.
+        pendingPoints = emptyList()
         add(documentPosition)
     }
 
@@ -35,10 +49,16 @@ class ThumbnailDrawingState {
         _points += point
     }
 
+    /** 문서에 넘길 점. 미리보기는 [clearPending] 을 부를 때까지 그대로 둔다. */
     fun take(): List<ThumbnailPoint> {
         val taken = _points.toList()
         _points.clear()
+        pendingPoints = taken
         return taken
+    }
+
+    fun clearPending() {
+        if (pendingPoints.isNotEmpty()) pendingPoints = emptyList()
     }
 
     fun cancel() {

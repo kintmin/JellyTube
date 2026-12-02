@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,10 +52,12 @@ fun ThumbnailCanvasView(
     images: Map<String, ImageBitmap>,
     modifier: Modifier = Modifier,
     viewport: ThumbnailViewportState = rememberThumbnailViewportState(),
+    /** 새 비트맵이 화면에 꽂힌 뒤에 불린다. 미리보기를 그때 거두면 선이 비는 프레임이 없다. */
+    onBaked: () -> Unit = {},
     /** 캔버스와 **같은 좌표계**에서 그려야 하는 것 — 자르기 틀, 지우개 커서 같은 것이다. */
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
-    val baked = rememberBakedDocument(document = document, images = images)
+    val baked = rememberBakedDocument(document = document, images = images, onBaked = onBaked)
     val density = LocalDensity.current
     val documentSize = IntSize(width = document.canvasWidthPx, height = document.canvasHeightPx)
 
@@ -129,13 +132,16 @@ private fun BoxScope.CanvasBoundsOverlay(
 private fun rememberBakedDocument(
     document: ThumbnailEditDocument,
     images: Map<String, ImageBitmap>,
+    onBaked: () -> Unit,
 ): ImageBitmap? {
     var baked by remember { mutableStateOf<ImageBitmap?>(null) }
+    val currentOnBaked by rememberUpdatedState(onBaked)
 
     LaunchedEffect(document, images) {
         baked = withContext(Dispatchers.Default) {
             renderThumbnailDocument(document = document, images = images)
         }
+        currentOnBaked()
     }
     return baked
 }

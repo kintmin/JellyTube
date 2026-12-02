@@ -27,6 +27,7 @@ fun BoxScope.ThumbnailToolOverlay(
     onCropped: (ThumbnailCropState.CropBounds) -> Unit,
     onPenStrokeDrawn: (List<ThumbnailPoint>) -> Unit,
     onEraseStrokeDrawn: (List<ThumbnailPoint>) -> Unit,
+    onStrokeBlocked: () -> Unit,
     onSelectLayer: (ThumbnailLayerTarget) -> Unit,
     onLayerTransformed: (index: Int, dstRect: ThumbnailRect) -> Unit,
 ) {
@@ -41,6 +42,8 @@ fun BoxScope.ThumbnailToolOverlay(
         ThumbnailTool.Pen -> ThumbnailStrokeOverlay(
             drawingState = drawingState,
             viewport = viewport,
+            canDraw = document.canAddStroke,
+            onBlocked = onStrokeBlocked,
             onStrokeDrawn = onPenStrokeDrawn,
         ) { points ->
             drawThumbnailStroke(
@@ -58,6 +61,8 @@ fun BoxScope.ThumbnailToolOverlay(
             ThumbnailStrokeOverlay(
                 drawingState = drawingState,
                 viewport = viewport,
+                canDraw = document.canAddStroke,
+                onBlocked = onStrokeBlocked,
                 onStrokeDrawn = onEraseStrokeDrawn,
             ) { points ->
                 drawErasePreview(

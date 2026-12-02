@@ -79,6 +79,12 @@ class ThumbnailEditViewModel constructor(
                 )
             }
 
+            ThumbnailEditIntent.OnStrokeBlocked -> viewModelScope.launch {
+                _eventChannel.send(
+                    ThumbnailEditEvent.ShowToast("꾸밀 수 있는 양을 다 썼습니다. 되돌리기로 줄여 주세요.")
+                )
+            }
+
             is ThumbnailEditIntent.OnPenStrokeDrawn -> editDocument { document ->
                 val style = _uiState.value.penStyle
                 document.addPenStroke(
