@@ -81,6 +81,8 @@ class ThumbnailEditViewModel constructor(
                 )
             }
 
+            is ThumbnailEditIntent.OnChangePenStyle -> _uiState.update { it.copy(penStyle = intent.style) }
+
             ThumbnailEditIntent.OnClickUndo -> undo()
 
             ThumbnailEditIntent.OnClickRedo -> redo()

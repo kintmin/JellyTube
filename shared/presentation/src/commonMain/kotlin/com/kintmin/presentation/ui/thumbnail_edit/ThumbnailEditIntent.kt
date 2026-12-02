@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.thumbnail_edit
 
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailPoint
+import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailPenStyle
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailTool
 
 sealed interface ThumbnailEditIntent {
@@ -20,6 +21,8 @@ sealed interface ThumbnailEditIntent {
 
     /** 획을 다 긋고 손을 뗐을 때. */
     data class OnPenStrokeDrawn(val points: List<ThumbnailPoint>) : ThumbnailEditIntent
+
+    data class OnChangePenStyle(val style: ThumbnailPenStyle) : ThumbnailEditIntent
 
     data object OnClickUndo : ThumbnailEditIntent
 

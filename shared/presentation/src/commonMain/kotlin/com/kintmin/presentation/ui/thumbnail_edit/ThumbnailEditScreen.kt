@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.thumbnail_edit
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
@@ -24,6 +25,7 @@ import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailCropSt
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailDrawingState
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailViewportState
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailCanvasSizeLabel
+import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailPenSettingsPanel
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailTool
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailToolBar
 import org.koin.compose.viewmodel.koinViewModel
@@ -133,16 +135,27 @@ fun ThumbnailEditScreen(
                 modifier = Modifier.align(Alignment.TopCenter),
             )
 
-            ThumbnailToolBar(
-                tool = data.tool,
+            Column(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (data.tool == ThumbnailTool.Pen) {
+                    ThumbnailPenSettingsPanel(
+                        style = data.penStyle,
+                        onStyleChange = { sendIntent(ThumbnailEditIntent.OnChangePenStyle(it)) },
+                    )
+                }
+
+                ThumbnailToolBar(
+                    tool = data.tool,
                 canUndo = data.canUndo,
                 canRedo = data.canRedo,
                 onSelectTool = { sendIntent(ThumbnailEditIntent.OnSelectTool(it)) },
-                onClickUndo = { sendIntent(ThumbnailEditIntent.OnClickUndo) },
-                onClickRedo = { sendIntent(ThumbnailEditIntent.OnClickRedo) },
-                onClickFitToScreen = { viewport.fitToContainer() },
-                modifier = Modifier.align(Alignment.BottomCenter),
-            )
+                    onClickUndo = { sendIntent(ThumbnailEditIntent.OnClickUndo) },
+                    onClickRedo = { sendIntent(ThumbnailEditIntent.OnClickRedo) },
+                    onClickFitToScreen = { viewport.fitToContainer() },
+                )
+            }
         }
     }
 }
