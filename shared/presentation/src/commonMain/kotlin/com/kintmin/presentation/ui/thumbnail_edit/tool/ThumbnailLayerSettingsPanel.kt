@@ -111,7 +111,7 @@ fun ThumbnailLayerSettingsPanel(
                     )
                     Text(
                         modifier = Modifier.padding(start = 8.dp),
-                        text = "그림 빼기",
+                        text = "삭제",
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
