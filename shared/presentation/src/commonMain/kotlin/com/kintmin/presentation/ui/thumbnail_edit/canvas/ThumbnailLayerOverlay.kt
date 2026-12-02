@@ -3,6 +3,7 @@ package com.kintmin.presentation.ui.thumbnail_edit.canvas
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.material3.MaterialTheme
@@ -24,9 +25,9 @@ import com.kintmin.domain.thumbnail_edit.model.ThumbnailImageLayer
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailRect
 
 /**
- * 고른 그림 레이어를 옮기고 크기를 바꾼다. 빈 곳이나 다른 그림을 누르면 그쪽이 골라진다.
+ * 고른 그림 레이어를 옮기고 크기를 바꾼다. 다른 그림을 누르면 그쪽이 골라지고 그대로 끌 수 있다.
  *
- * 핸들 근처가 아니고 고른 그림 안도 아니면 아무것도 소비하지 않아, 캔버스의 줌과 이동이 돈다.
+ * 그림이 없는 자리에서는 아무것도 소비하지 않아, 캔버스의 줌과 이동이 돈다.
  */
 @Composable
 fun BoxScope.ThumbnailLayerOverlay(
@@ -57,24 +58,41 @@ fun BoxScope.ThumbnailLayerOverlay(
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val documentPosition = viewport.toDocument(down.position)
 
-                    val handle = selected?.let {
-                        transformState.rect.toScreen(viewport).handleAt(down.position, touchRadiusPx)
-                    }
-                    val isInsideSelected = selected != null &&
-                        transformState.rect.containsRotated(documentPosition, selected.rotationDeg)
-
-                    if (handle == null && !isInsideSelected) {
-                        // 다른 그림을 집으려는 것이다. 없으면 캔버스를 다루려는 것이라 넘긴다.
-                        val tapped = document.imageLayerIndexAt(documentPosition) ?: return@awaitEachGesture
-                        down.consume()
-                        currentOnSelectLayer(tapped)
-                        return@awaitEachGesture
-                    }
+                    val pick = pickThumbnailLayer(
+                        selectedIndex = selectedLayerIndex,
+                        handleUnderTouch = selected?.let {
+                            transformState.rect.toScreen(viewport).handleAt(down.position, touchRadiusPx)
+                        },
+                        topmostIndexAtPoint = document.imageLayerIndexAt(documentPosition),
+                        isInsideSelected = selected != null &&
+                            transformState.rect.containsRotated(documentPosition, selected.rotationDeg),
+                    )
+                    if (pick is ThumbnailLayerPick.None) return@awaitEachGesture
 
                     down.consume()
-                    if (handle != null) transformState.startResize(handle) else transformState.startMove()
 
-                    val others = document.imageLayers.filterIndexed { index, _ -> index != selectedLayerIndex }
+                    // 집은 그림이 바뀌면 그 자리에서부터 끈다 — 고르려고 한 번 더 누르지 않는다.
+                    val index = when (pick) {
+                        is ThumbnailLayerPick.Select -> {
+                            currentOnSelectLayer(pick.index)
+                            transformState.sync(document.imageLayers[pick.index].dstRect)
+                            pick.index
+                        }
+
+                        else -> selectedLayerIndex ?: return@awaitEachGesture
+                    }
+
+                    // 문턱을 넘기 전에는 끌지 않는다. 고르려고 누른 손이 조금 밀리면 자석이 그 몇
+                    // 배를 옮겨 버린다.
+                    awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
+                        ?: return@awaitEachGesture
+
+                    when (pick) {
+                        is ThumbnailLayerPick.Resize -> transformState.startResize(pick.handle)
+                        else -> transformState.startMove()
+                    }
+
+                    val others = document.imageLayers.filterIndexed { layerIndex, _ -> layerIndex != index }
                     drag(down.id) { change ->
                         val targets = document.snapTargets(
                             others = others,
@@ -93,8 +111,7 @@ fun BoxScope.ThumbnailLayerOverlay(
                     }
 
                     transformState.end()
-                    // 여기까지 왔으면 고른 레이어가 있다 — 없으면 위에서 돌아갔다.
-                    currentOnTransformed(selectedLayerIndex, transformState.toThumbnailRect())
+                    currentOnTransformed(index, transformState.toThumbnailRect())
                 }
             },
     ) {
