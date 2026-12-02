@@ -20,7 +20,6 @@ data class AudioMediaDetailUiState(
     val playbackDurationSeconds: Double?,
     val audioDurationSeconds: Double?,
     val audioMediaCreationTime: String,
-    /** 재생되는 파일의 확장자. 비어 있으면 가리킬 파일이 없어 형식·용량을 그리지 않는다. */
     val audioFileFormat: String,
     /** 파일에서 읽어 오는 값이라 첫 방출에는 비어 있다. */
     val audioFileSizeText: String,
