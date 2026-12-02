@@ -11,6 +11,7 @@ import com.kintmin.data.local_db.model.PlaylistThumbnailEditEntity
 import com.kintmin.data.local_db.model.displayImageFileNameWithExt
 import com.kintmin.data.local_file.FileManager
 import com.kintmin.domain.common.suspendRunCatching
+import com.kintmin.domain.thumbnail_edit.model.ImportedThumbnailImage
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditSession
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditTarget
@@ -64,6 +65,22 @@ internal class ThumbnailEditRepositoryImpl constructor(
                 imageFullPaths = fileNames.mapNotNull { fileName ->
                     fileManager.getImageFileFullPath(fileName).getOrNull()?.let { fileName to it }
                 }.toMap(),
+            )
+        }
+    }
+
+    override suspend fun importImage(
+        imageData: ByteArray,
+        ext: String,
+    ): Result<ImportedThumbnailImage> = withContext(Dispatchers.IO) {
+        suspendRunCatching {
+            val fileName = Uuid.random().toString()
+            fileManager.saveEncodedImage(imageData = imageData, fileName = fileName, ext = ext).getOrThrow()
+
+            val fileNameWithExt = "$fileName.$ext"
+            ImportedThumbnailImage(
+                fileNameWithExt = fileNameWithExt,
+                fileFullPath = fileManager.getImageFileFullPath(fileNameWithExt).getOrThrow(),
             )
         }
     }

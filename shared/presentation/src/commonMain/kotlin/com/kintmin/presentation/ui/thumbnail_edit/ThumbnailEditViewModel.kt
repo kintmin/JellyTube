@@ -6,11 +6,16 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditSession
+import com.kintmin.domain.thumbnail_edit.model.ThumbnailImageLayer
+import com.kintmin.domain.thumbnail_edit.model.ThumbnailLayerBlend
+import com.kintmin.domain.thumbnail_edit.model.ThumbnailRect
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailStroke
 import com.kintmin.domain.thumbnail_edit.usecase.ApplyThumbnailEditUseCase
 import com.kintmin.domain.thumbnail_edit.usecase.FetchThumbnailEditSessionUseCase
+import com.kintmin.domain.thumbnail_edit.usecase.ImportThumbnailImageUseCase
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.platform.decodeThumbnailImage
+import com.kintmin.presentation.platform.decodeThumbnailImageBytes
 import com.kintmin.presentation.platform.encodeThumbnailImage
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.renderThumbnailDocument
 import com.kintmin.presentation.ui.thumbnail_edit.navigation.ThumbnailEditScreenRoute
@@ -32,6 +37,7 @@ class ThumbnailEditViewModel constructor(
     savedStateHandle: SavedStateHandle,
     private val fetchThumbnailEditSessionUseCase: FetchThumbnailEditSessionUseCase,
     private val applyThumbnailEditUseCase: ApplyThumbnailEditUseCase,
+    private val importThumbnailImageUseCase: ImportThumbnailImageUseCase,
 ) : ViewModel() {
 
     private val route = savedStateHandle.toRoute<ThumbnailEditScreenRoute>(thumbnailEditTypeMap)
@@ -99,10 +105,88 @@ class ThumbnailEditViewModel constructor(
 
             is ThumbnailEditIntent.OnSelectLayer -> _uiState.update { it.copy(layerTarget = intent.target) }
 
+            is ThumbnailEditIntent.OnPickImage -> importImage(intent.imageData)
+
             ThumbnailEditIntent.OnClickUndo -> undo()
 
             ThumbnailEditIntent.OnClickRedo -> redo()
         }
+    }
+
+    /**
+     * 고른 그림을 레이어로 들인다.
+     *
+     * 읽은 뒤 **무손실로 다시 담아** 보관한다 — 투명한 자리를 지키고, 레이어를 옮길 때마다
+     * 손실이 쌓이지 않게 한다. 보관하는 크기는 캔버스 상한과 같아 확대해도 흐려지지 않는다.
+     */
+    private fun importImage(imageData: ByteArray) {
+        if (!_uiState.value.document.canAddImageLayer) {
+            viewModelScope.launch {
+                _eventChannel.send(
+                    ThumbnailEditEvent.ShowToast(
+                        "그림은 ${ThumbnailEditDocument.MAX_IMAGE_LAYER_COUNT}장까지 넣을 수 있습니다."
+                    )
+                )
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            val bitmap = decodeThumbnailImageBytes(
+                imageData = imageData,
+                maxSidePx = ThumbnailEditDocument.MAX_SIDE_PX,
+            )
+            val encoded = bitmap?.let { encodeThumbnailImage(bitmap = it, lossless = true) }
+            if (bitmap == null || encoded == null) {
+                _eventChannel.send(ThumbnailEditEvent.ShowToast("그림을 읽을 수 없습니다."))
+                return@launch
+            }
+
+            importThumbnailImageUseCase(imageData = encoded.bytes, ext = encoded.ext)
+                .onFailure { _eventChannel.send(ThumbnailEditEvent.ShowToast("그림을 들여오지 못했습니다.")) }
+                .onSuccess { imported ->
+                    _uiState.update { it.copy(images = it.images + (imported.fileNameWithExt to bitmap)) }
+                    editDocument { document ->
+                        document.addImageLayer(
+                            document.placedLayer(
+                                imageFileNameWithExt = imported.fileNameWithExt,
+                                imageWidthPx = bitmap.width,
+                                imageHeightPx = bitmap.height,
+                            )
+                        )
+                    }
+                }
+        }
+    }
+
+    /** 캔버스 가운데에 원래 비율대로 놓는다. 너무 크면 손댈 자리가 없어 캔버스의 일부만 차지한다. */
+    private fun ThumbnailEditDocument.placedLayer(
+        imageFileNameWithExt: String,
+        imageWidthPx: Int,
+        imageHeightPx: Int,
+    ): ThumbnailImageLayer {
+        val targetLongSide = maxOf(canvasWidthPx, canvasHeightPx) * PLACED_LAYER_RATIO
+        val scale = targetLongSide / maxOf(imageWidthPx, imageHeightPx)
+        val width = imageWidthPx * scale
+        val height = imageHeightPx * scale
+        val left = (canvasWidthPx - width) / 2f
+        val top = (canvasHeightPx - height) / 2f
+
+        return ThumbnailImageLayer(
+            imageFileNameWithExt = imageFileNameWithExt,
+            isBase = false,
+            srcCrop = ThumbnailRect.FULL,
+            dstRect = ThumbnailRect(
+                left = left,
+                top = top,
+                right = left + width,
+                bottom = top + height,
+            ),
+            rotationDeg = 0f,
+            opacity = 1f,
+            blend = ThumbnailLayerBlend.Normal,
+            erases = emptyList(),
+        )
     }
 
     /** 문서를 바꾸고 되돌릴 자리를 남긴다. 바뀐 것이 없으면 기록하지 않는다. */
@@ -199,5 +283,11 @@ class ThumbnailEditViewModel constructor(
             imageWidthPx = baseImage.width,
             imageHeightPx = baseImage.height,
         )
+    }
+
+    private companion object {
+
+        /** 들여온 그림이 캔버스에서 차지할 크기. 가장자리가 남아 있어야 잡고 옮길 수 있다. */
+        const val PLACED_LAYER_RATIO = 0.6f
     }
 }

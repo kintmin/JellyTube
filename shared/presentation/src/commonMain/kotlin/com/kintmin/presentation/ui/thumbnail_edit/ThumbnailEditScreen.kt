@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.kintmin.presentation.platform.rememberImagePicker
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.common.DetailTopAppBar
@@ -38,6 +39,9 @@ fun ThumbnailEditScreen(
 
     val data by viewModel.uiState.collectAsState()
     val toaster = rememberToaster()
+    val imagePicker = rememberImagePicker { imageData ->
+        viewModel.sendIntent(ThumbnailEditIntent.OnPickImage(imageData))
+    }
 
     LaunchedEffect(Unit) {
         viewModel.eventFlow.collect { event ->
@@ -51,6 +55,7 @@ fun ThumbnailEditScreen(
     ThumbnailEditScreen(
         data = data,
         navigateToBack = navigateToBack,
+        onClickAddImage = { imagePicker.launch() },
         sendIntent = viewModel::sendIntent,
     )
 }
@@ -59,6 +64,7 @@ fun ThumbnailEditScreen(
 fun ThumbnailEditScreen(
     data: ThumbnailEditUiState,
     navigateToBack: () -> Unit,
+    onClickAddImage: () -> Unit,
     sendIntent: (ThumbnailEditIntent) -> Unit,
 ) {
     Scaffold(
@@ -151,9 +157,10 @@ fun ThumbnailEditScreen(
 
                 ThumbnailToolBar(
                     tool = data.tool,
-                canUndo = data.canUndo,
-                canRedo = data.canRedo,
-                onSelectTool = { sendIntent(ThumbnailEditIntent.OnSelectTool(it)) },
+                    canUndo = data.canUndo,
+                    canRedo = data.canRedo,
+                    onSelectTool = { sendIntent(ThumbnailEditIntent.OnSelectTool(it)) },
+                    onClickAddImage = onClickAddImage,
                     onClickUndo = { sendIntent(ThumbnailEditIntent.OnClickUndo) },
                     onClickRedo = { sendIntent(ThumbnailEditIntent.OnClickRedo) },
                     onClickFitToScreen = { viewport.fitToContainer() },
@@ -170,6 +177,7 @@ private fun ThumbnailEditScreenPreview() {
         ThumbnailEditScreen(
             data = ThumbnailEditUiState.getMock(),
             navigateToBack = {},
+            onClickAddImage = {},
             sendIntent = {},
         )
     }

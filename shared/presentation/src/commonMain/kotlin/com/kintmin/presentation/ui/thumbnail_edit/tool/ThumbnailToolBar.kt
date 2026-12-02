@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Crop
@@ -35,6 +36,7 @@ fun ThumbnailToolBar(
     canUndo: Boolean,
     canRedo: Boolean,
     onSelectTool: (ThumbnailTool?) -> Unit,
+    onClickAddImage: () -> Unit,
     onClickUndo: () -> Unit,
     onClickRedo: () -> Unit,
     onClickFitToScreen: () -> Unit,
@@ -72,6 +74,11 @@ fun ThumbnailToolBar(
                 tool = tool,
                 onSelectTool = onSelectTool,
             )
+
+            // 그림 넣기는 고르는 것이 아니라 바로 하는 일이라 토글이 아니다.
+            IconButton(onClick = onClickAddImage) {
+                Icon(imageVector = Icons.Rounded.AddPhotoAlternate, contentDescription = "그림 넣기")
+            }
 
             // 높이를 주지 않으면 세로로 끝까지 늘어나며 바 전체를 화면만큼 키운다.
             VerticalDivider(
@@ -119,6 +126,7 @@ private fun ThumbnailToolBarPreview() {
             canUndo = true,
             canRedo = false,
             onSelectTool = {},
+            onClickAddImage = {},
             onClickUndo = {},
             onClickRedo = {},
             onClickFitToScreen = {},

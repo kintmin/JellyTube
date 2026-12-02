@@ -31,6 +31,9 @@ sealed interface ThumbnailEditIntent {
 
     data class OnChangeEraserStyle(val style: ThumbnailEraserStyle) : ThumbnailEditIntent
 
+    /** 갤러리에서 고른 그림. 캔버스 가운데에 새 레이어로 놓인다. */
+    data class OnPickImage(val imageData: ByteArray) : ThumbnailEditIntent
+
     data class OnSelectLayer(val target: ThumbnailLayerTarget) : ThumbnailEditIntent
 
     data object OnClickUndo : ThumbnailEditIntent

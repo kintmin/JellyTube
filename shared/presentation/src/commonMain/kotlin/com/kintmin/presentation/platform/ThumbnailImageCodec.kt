@@ -20,5 +20,16 @@ class EncodedThumbnailImage(
  */
 expect suspend fun decodeThumbnailImage(imageFileFullPath: String, maxSidePx: Int): ImageBitmap?
 
-/** 편집 결과를 저장할 바이트로 만든다. 만들 수 없으면 null. */
-expect suspend fun encodeThumbnailImage(bitmap: ImageBitmap): EncodedThumbnailImage?
+/** 갤러리에서 막 받아 온 바이트를 읽는다. 아직 어디에도 저장되지 않은 그림이다. */
+expect suspend fun decodeThumbnailImageBytes(imageData: ByteArray, maxSidePx: Int): ImageBitmap?
+
+/**
+ * 그림을 저장할 바이트로 만든다. 만들 수 없으면 null.
+ *
+ * [lossless] 는 **가져온 그림을 보관할 때** 쓴다 — 투명한 자리를 지키고, 레이어를 옮길 때마다
+ * 손실이 쌓이지 않게 한다. 마지막 결과는 바탕이 불투명하므로 손실 압축으로 담는다.
+ */
+expect suspend fun encodeThumbnailImage(
+    bitmap: ImageBitmap,
+    lossless: Boolean = false,
+): EncodedThumbnailImage?

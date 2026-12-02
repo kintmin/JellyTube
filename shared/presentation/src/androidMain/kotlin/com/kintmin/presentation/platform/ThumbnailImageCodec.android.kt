@@ -28,21 +28,44 @@ actual suspend fun decodeThumbnailImage(imageFileFullPath: String, maxSidePx: In
         }.getOrNull()
     }
 
-actual suspend fun encodeThumbnailImage(bitmap: ImageBitmap): EncodedThumbnailImage? =
+actual suspend fun decodeThumbnailImageBytes(imageData: ByteArray, maxSidePx: Int): ImageBitmap? =
     withContext(Dispatchers.IO) {
         runCatching {
-            val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                Bitmap.CompressFormat.WEBP_LOSSY
-            } else {
-                @Suppress("DEPRECATION")
-                Bitmap.CompressFormat.WEBP
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(imageData, 0, imageData.size, bounds)
+
+            BitmapFactory.decodeByteArray(
+                imageData,
+                0,
+                imageData.size,
+                BitmapFactory.Options().apply {
+                    inSampleSize = sampleSizeFor(bounds.outWidth, bounds.outHeight, maxSidePx)
+                    inPreferredConfig = Bitmap.Config.ARGB_8888
+                },
+            )?.asImageBitmap()
+        }.getOrNull()
+    }
+
+actual suspend fun encodeThumbnailImage(bitmap: ImageBitmap, lossless: Boolean): EncodedThumbnailImage? =
+    withContext(Dispatchers.IO) {
+        runCatching {
+            val format = when {
+                lossless -> Bitmap.CompressFormat.PNG
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> Bitmap.CompressFormat.WEBP_LOSSY
+                else -> {
+                    @Suppress("DEPRECATION")
+                    Bitmap.CompressFormat.WEBP
+                }
             }
 
             ByteArrayOutputStream().use { stream ->
                 if (!bitmap.asAndroidBitmap().compress(format, THUMBNAIL_IMAGE_QUALITY, stream)) {
                     error("그림을 담을 수 없습니다.")
                 }
-                EncodedThumbnailImage(bytes = stream.toByteArray(), ext = "webp")
+                EncodedThumbnailImage(
+                    bytes = stream.toByteArray(),
+                    ext = if (lossless) "png" else "webp",
+                )
             }
         }.getOrNull()
     }
