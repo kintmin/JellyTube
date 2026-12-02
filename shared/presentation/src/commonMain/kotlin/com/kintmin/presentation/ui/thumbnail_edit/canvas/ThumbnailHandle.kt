@@ -15,4 +15,8 @@ enum class ThumbnailHandle {
     val movesRightEdge: Boolean get() = this == Right || this == TopRight || this == BottomRight
     val movesTopEdge: Boolean get() = this == Top || this == TopLeft || this == TopRight
     val movesBottomEdge: Boolean get() = this == Bottom || this == BottomLeft || this == BottomRight
+
+    /** 두 변을 함께 끄는 자리. 여기서는 비율이 묶인다. */
+    val isCorner: Boolean
+        get() = (movesLeftEdge || movesRightEdge) && (movesTopEdge || movesBottomEdge)
 }

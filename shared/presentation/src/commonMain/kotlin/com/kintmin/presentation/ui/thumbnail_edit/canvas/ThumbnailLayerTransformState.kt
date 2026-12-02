@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailRect
+import kotlin.math.abs
 
 /**
  * 옮기거나 크기를 바꾸는 중인 레이어 자리. **손을 뗄 때까지 문서를 건드리지 않는다** — 끄는 동안
@@ -30,6 +31,12 @@ class ThumbnailLayerTransformState {
 
     /** 붙기 전의 자리. 끈 거리는 여기에 쌓아야 자석이 되돌린 만큼이 사라지지 않는다. */
     private var rawRect = Rect.Zero
+
+    /**
+     * 모서리를 끄는 동안 지킬 가로세로 비율. **제스처를 시작할 때의 모양**이다 — 원본 그림의
+     * 비율이 아니다. 변 핸들로 이미 늘여 둔 그림은 그 모양을 지켜야 한다.
+     */
+    private var aspectRatio = 1f
 
     private val horizontalSnap = ThumbnailSnapTracker()
     private val verticalSnap = ThumbnailSnapTracker()
@@ -91,15 +98,75 @@ class ThumbnailLayerTransformState {
 
             handle != null -> {
                 rawRect = rawRect.draggedBy(handle = handle, delta = delta).withMinimumSize(handle = handle)
-                rect = Rect(
-                    left = if (handle.movesLeftEdge) horizontalSnap.snap(rawRect.left, snapLeft, snapDistancePx) else rawRect.left,
-                    top = if (handle.movesTopEdge) verticalSnap.snap(rawRect.top, snapTop, snapDistancePx) else rawRect.top,
-                    right = if (handle.movesRightEdge) horizontalSnap.snap(rawRect.right, snapRight, snapDistancePx) else rawRect.right,
-                    bottom = if (handle.movesBottomEdge) verticalSnap.snap(rawRect.bottom, snapBottom, snapDistancePx) else rawRect.bottom,
-                ).withMinimumSize(handle = handle)
+                rect = if (handle.isCorner) {
+                    aspectLockedRect(
+                        handle = handle,
+                        snapX = if (handle.movesLeftEdge) snapLeft else snapRight,
+                        snapY = if (handle.movesTopEdge) snapTop else snapBottom,
+                        snapDistancePx = snapDistancePx,
+                    )
+                } else {
+                    Rect(
+                        left = if (handle.movesLeftEdge) horizontalSnap.snap(rawRect.left, snapLeft, snapDistancePx) else rawRect.left,
+                        top = if (handle.movesTopEdge) verticalSnap.snap(rawRect.top, snapTop, snapDistancePx) else rawRect.top,
+                        right = if (handle.movesRightEdge) horizontalSnap.snap(rawRect.right, snapRight, snapDistancePx) else rawRect.right,
+                        bottom = if (handle.movesBottomEdge) verticalSnap.snap(rawRect.bottom, snapBottom, snapDistancePx) else rawRect.bottom,
+                    ).withMinimumSize(handle = handle)
+                }
             }
         }
     }
+
+    /**
+     * 모서리를 끈 결과. **반대쪽 모서리를 못 박고 비율을 지킨다.**
+     *
+     * 손가락은 비율선 위에 있지 않으므로 그 선에서 가장 가까운 점으로 내린다 — 두 변 중 긴 쪽만
+     * 따르면 대각선 근처에서 따르는 축이 바뀌며 튄다.
+     *
+     * **붙는 것은 한 축뿐이다.** 비율이 묶여 있어 두 축을 함께 붙이면 비율이 깨진다. 둘 다 붙을
+     * 자리에 있으면 더 가까운 쪽을 따른다.
+     */
+    private fun aspectLockedRect(
+        handle: ThumbnailHandle,
+        snapX: List<Float>,
+        snapY: List<Float>,
+        snapDistancePx: Float,
+    ): Rect {
+        val anchorX = if (handle.movesLeftEdge) rawRect.right else rawRect.left
+        val anchorY = if (handle.movesTopEdge) rawRect.bottom else rawRect.top
+        val cornerX = if (handle.movesLeftEdge) rawRect.left else rawRect.right
+        val cornerY = if (handle.movesTopEdge) rawRect.top else rawRect.bottom
+
+        val snappedX = horizontalSnap.snap(cornerX, snapX, snapDistancePx)
+        val snappedY = verticalSnap.snap(cornerY, snapY, snapDistancePx)
+        val pullX = abs(snappedX - cornerX)
+        val pullY = abs(snappedY - cornerY)
+
+        val height = when {
+            horizontalSnap.isSnapped && (!verticalSnap.isSnapped || pullX <= pullY) ->
+                abs(snappedX - anchorX) / aspectRatio
+
+            verticalSnap.isSnapped -> abs(snappedY - anchorY)
+
+            else -> projectedHeight(width = abs(cornerX - anchorX), height = abs(cornerY - anchorY))
+        }
+
+        // 두 변 모두 하한을 지켜야 하므로 비율이 긴 쪽이 기준이 된다.
+        val minHeight = maxOf(MIN_SIDE_PX, MIN_SIDE_PX / aspectRatio)
+        val lockedHeight = height.coerceAtLeast(minHeight)
+        val lockedWidth = lockedHeight * aspectRatio
+
+        return Rect(
+            left = if (handle.movesLeftEdge) anchorX - lockedWidth else anchorX,
+            top = if (handle.movesTopEdge) anchorY - lockedHeight else anchorY,
+            right = if (handle.movesLeftEdge) anchorX else anchorX + lockedWidth,
+            bottom = if (handle.movesTopEdge) anchorY else anchorY + lockedHeight,
+        )
+    }
+
+    /** 비율선 위에서 손가락에 가장 가까운 점의 높이. */
+    private fun projectedHeight(width: Float, height: Float): Float =
+        (width * aspectRatio + height) / (aspectRatio * aspectRatio + 1f)
 
     fun toThumbnailRect() = ThumbnailRect(
         left = rect.left,
@@ -110,6 +177,7 @@ class ThumbnailLayerTransformState {
 
     private fun beginGesture() {
         rawRect = rect
+        aspectRatio = if (rect.height > 0f) rect.width / rect.height else 1f
         horizontalSnap.reset()
         verticalSnap.reset()
     }
