@@ -321,7 +321,7 @@ class ThumbnailEditViewModel constructor(
 
     private fun loadSession() {
         viewModelScope.launch {
-            fetchThumbnailEditSessionUseCase(target = route.target, targetId = route.targetId)
+            fetchThumbnailEditSessionUseCase(target = route.target.target, targetId = route.targetId)
                 .onFailure { _eventChannel.send(ThumbnailEditEvent.ShowToast("썸네일을 열 수 없습니다.")) }
                 .onSuccess { session ->
                     val images = session.decodeImages()
@@ -356,7 +356,7 @@ class ThumbnailEditViewModel constructor(
             }
 
             applyThumbnailEditUseCase(
-                target = route.target,
+                target = route.target.target,
                 targetId = route.targetId,
                 document = state.document,
                 imageData = encoded.bytes,
