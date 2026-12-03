@@ -18,6 +18,7 @@ import io.ktor.http.isSuccess
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
@@ -46,7 +47,9 @@ internal class YoutubePlaylistDataSourceImpl(
         val visitorData = visitorDataOf(page)
 
         val entries = mutableListOf<YoutubePlaylistEntryDto>()
-        var continuation = collect(initialData, entries)
+        // 없는 재생목록은 경고만 오므로 다시 부르지 않는다.
+        val firstPage = titleOf(initialData)?.let { reloadWithUnavailable(playlistId, clientVersion, visitorData) } ?: initialData
+        var continuation = collect(firstPage, entries)
         var pageCount = 1
         while (continuation != null && pageCount < MAX_PAGES) {
             continuation = collect(fetchContinuation(continuation, clientVersion, visitorData), entries)
@@ -57,7 +60,19 @@ internal class YoutubePlaylistDataSourceImpl(
         YoutubePlaylistDto(title = titleOf(initialData).orEmpty(), entries = entries)
     }
 
-    private suspend fun fetchContinuation(token: String, clientVersion: String, visitorData: String?): JsonElement {
+    /** 페이지는 비공개·삭제 영상을 숨긴다. yt-dlp 처럼 숨기지 않는 목록으로 다시 부르고, 실패하면 페이지 것을 쓴다. */
+    private suspend fun reloadWithUnavailable(playlistId: String, clientVersion: String, visitorData: String?): JsonElement? =
+        suspendRunCatching {
+            browse(clientVersion, visitorData) {
+                put("browseId", "VL$playlistId")
+                put("params", SHOW_UNAVAILABLE_PARAMS)
+            }
+        }.getOrNull()?.takeIf { (it as? JsonObject)?.containsKey("contents") == true }
+
+    private suspend fun fetchContinuation(token: String, clientVersion: String, visitorData: String?): JsonElement =
+        browse(clientVersion, visitorData) { put("continuation", token) }
+
+    private suspend fun browse(clientVersion: String, visitorData: String?, request: JsonObjectBuilder.() -> Unit): JsonElement {
         val response = client.post(BROWSE_URL) {
             parameter("prettyPrint", "false")
             youtubePageHeaders()
@@ -77,7 +92,7 @@ internal class YoutubePlaylistDataSourceImpl(
                         put("utcOffsetMinutes", 0)
                     }
                 }
-                put("continuation", token)
+                request()
             }
             setBody(TextContent(body.toString(), ContentType.Application.Json))
         }
@@ -189,6 +204,9 @@ private const val BROWSE_URL = "$YOUTUBE_ORIGIN/youtubei/v1/browse"
 // 페이지에서 버전을 읽지 못했을 때만 쓴다. 값은 yt-dlp 2026.11.23 의 `INNERTUBE_CLIENTS['web']` 다.
 private const val WEB_CLIENT_VERSION = "2.20260708.00.00"
 private const val WEB_CLIENT_NAME_ID = "1"
+
+// yt-dlp `_reload_with_unavailable_videos` 의 값. "볼 수 없는 영상 보기" 버튼이 보내는 것과 같다.
+private const val SHOW_UNAVAILABLE_PARAMS = "wgYCCAA="
 
 // 한 페이지 100곡. 유튜브 재생목록의 상한이 5000곡이라 넘을 일이 없고, 토큰이 맴돌 때 끊는 자리다.
 private const val MAX_PAGES = 60
