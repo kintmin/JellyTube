@@ -20,11 +20,15 @@ fun NavController.navigateToPlaylistEditScreen(
     navOptions: NavOptions,
 ) = navigate(PlaylistEditScreenRoute(playlistId, focusAudioMediaId), navOptions)
 
-fun NavGraphBuilder.playlistEdit(navigateToBack: () -> Unit) {
+fun NavGraphBuilder.playlistEdit(
+    navigateToBack: () -> Unit,
+    navigateToThumbnailEdit: (playlistId: Int) -> Unit,
+) {
     composable<PlaylistEditScreenRoute> { backStackEntry ->
         val route = backStackEntry.toRoute<PlaylistEditScreenRoute>()
         PlaylistEditScreen(
             navigateToBack = navigateToBack,
+            navigateToThumbnailEdit = navigateToThumbnailEdit,
             focusAudioMediaId = route.focusAudioMediaId,
         )
     }

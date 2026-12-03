@@ -10,6 +10,7 @@ import com.kintmin.domain.data_migration.model.MigrationFileKind
 import com.kintmin.domain.data_migration.model.MigrationPlaylist
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
 import com.kintmin.domain.data_migration.model.MigrationStep
+import com.kintmin.domain.data_migration.model.MigrationThumbnailEdit
 import com.kintmin.domain.data_migration.model.MigrationTrack
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.fileshare.FileShareConstants
@@ -21,6 +22,7 @@ import com.kintmin.fileshare.MigrationManifestDto
 import com.kintmin.fileshare.MigrationPlaylistDto
 import com.kintmin.fileshare.MigrationSnapshotDto
 import com.kintmin.fileshare.MigrationStepDto
+import com.kintmin.fileshare.MigrationThumbnailEditDto
 import com.kintmin.fileshare.MigrationTrackDto
 
 fun MigrationExport.toManifestDto() = MigrationManifestDto(
@@ -46,6 +48,8 @@ fun MigrationSnapshot.toDto() = MigrationSnapshotDto(
     tracks = tracks.map { MigrationTrackDto(it.playlistId, it.audioMediaId, it.sequence) },
     editProjects = editProjects.map { MigrationEditProjectDto(it.audioMediaId, it.timelineJson) },
     steps = steps.map { MigrationStepDto(it.createdTimeMillis, it.stepSensor) },
+    audioMediaThumbnailEdits = audioMediaThumbnailEdits.map { it.toDto() },
+    playlistThumbnailEdits = playlistThumbnailEdits.map { it.toDto() },
 )
 
 fun MigrationSnapshotDto.toDomain() = MigrationSnapshot(
@@ -54,6 +58,20 @@ fun MigrationSnapshotDto.toDomain() = MigrationSnapshot(
     tracks = tracks.map { MigrationTrack(it.playlistId, it.audioMediaId, it.sequence) },
     editProjects = editProjects.map { MigrationEditProject(it.audioMediaId, it.timelineJson) },
     steps = steps.map { MigrationStep(it.createdTimeMillis, it.stepSensor) },
+    audioMediaThumbnailEdits = audioMediaThumbnailEdits.map { it.toDomain() },
+    playlistThumbnailEdits = playlistThumbnailEdits.map { it.toDomain() },
+)
+
+private fun MigrationThumbnailEdit.toDto() = MigrationThumbnailEditDto(
+    targetId = targetId,
+    documentJson = documentJson,
+    imageFileNames = imageFileNames,
+)
+
+private fun MigrationThumbnailEditDto.toDomain() = MigrationThumbnailEdit(
+    targetId = targetId,
+    documentJson = documentJson,
+    imageFileNames = imageFileNames,
 )
 
 private fun MigrationAudioMedia.toDto() = MigrationAudioMediaDto(

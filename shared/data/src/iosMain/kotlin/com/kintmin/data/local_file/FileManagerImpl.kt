@@ -233,6 +233,9 @@ internal class FileManagerImpl : FileManager {
         val imageFileNameWithExt: String? = null,
     )
 
+    override suspend fun saveEncodedImage(imageData: ByteArray, fileName: String, ext: String) =
+        core.saveEncodedImage(imageData, fileName, ext)
+
     override suspend fun copyImageFile(sourceFileNameWithExt: String, targetFileName: String) =
         core.copyImageFile(sourceFileNameWithExt, targetFileName)
 

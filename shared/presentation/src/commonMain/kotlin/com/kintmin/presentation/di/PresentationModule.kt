@@ -39,6 +39,7 @@ import com.kintmin.presentation.ui.setting.data_migration_share_playlist.Setting
 import com.kintmin.presentation.ui.setting.device_save_select.SettingDeviceSaveSelectViewModel
 import com.kintmin.presentation.ui.setting.file_share_receive.SettingFileShareReceiveViewModel
 import com.kintmin.presentation.ui.step.StepViewModel
+import com.kintmin.presentation.ui.thumbnail_edit.ThumbnailEditViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
@@ -53,6 +54,7 @@ val presentationModule: Module = module {
     factory { ExternalSearchConsent(get()) }
 
     viewModelOf(::AppViewModel)
+    viewModelOf(::ThumbnailEditViewModel)
     viewModelOf(::StepViewModel)
     viewModelOf(::SettingViewModel)
     viewModelOf(::PlayerBarViewModel)

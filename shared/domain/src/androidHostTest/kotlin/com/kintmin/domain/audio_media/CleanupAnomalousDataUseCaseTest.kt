@@ -5,6 +5,7 @@ import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.audio_media.usecase.CleanupAnomalousDataUseCase
 import com.kintmin.domain.playlist.repository.PlaylistRepository
+import com.kintmin.domain.thumbnail_edit.repository.ThumbnailEditRepository
 import com.kintmin.log.AppLog
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -28,9 +29,18 @@ class CleanupAnomalousDataUseCaseTest {
         every { getAllPlaylistFlow() } returns flowOf(emptyList())
     }
     private val audioEditRepository = mockk<AudioEditRepository>()
+    private val thumbnailEditRepository = mockk<ThumbnailEditRepository> {
+        coEvery { listReferencedImageFileFullPaths() } returns Result.success(emptyList())
+    }
     private val appLog = mockk<AppLog>(relaxed = true)
 
-    private fun useCase() = CleanupAnomalousDataUseCase(audioMediaRepository, playlistRepository, audioEditRepository, appLog)
+    private fun useCase() = CleanupAnomalousDataUseCase(
+        audioMediaRepository,
+        playlistRepository,
+        audioEditRepository,
+        thumbnailEditRepository,
+        appLog,
+    )
 
     @Test
     fun `편집본을 저장하는 중이면 참조 없는 파일을 지우지 않는다`() = runTest {
@@ -55,6 +65,30 @@ class CleanupAnomalousDataUseCaseTest {
         coVerify(exactly = 0) { audioMediaRepository.deleteFileAtFullPath("/origin.webp") }
         coVerify(exactly = 0) { audioMediaRepository.deleteFileAtFullPath("/custom.webp") }
         coVerify { audioMediaRepository.deleteFileAtFullPath("/주인없는.webp") }
+    }
+
+    @Test
+    fun `썸네일 편집 문서가 가리키는 그림은 지우지 않는다`() = runTest {
+        every { audioEditRepository.observeSavingAudioMediaIds() } returns flowOf(emptySet())
+        coEvery { thumbnailEditRepository.listReferencedImageFileFullPaths() } returns Result.success(listOf("/layer.png"))
+        coEvery { audioMediaRepository.listAudioAndImageFileFullPaths() } returns
+            Result.success(listOf("/layer.png", "/주인없는.webp"))
+
+        useCase()().getOrThrow()
+
+        coVerify(exactly = 0) { audioMediaRepository.deleteFileAtFullPath("/layer.png") }
+        coVerify { audioMediaRepository.deleteFileAtFullPath("/주인없는.webp") }
+    }
+
+    @Test
+    fun `썸네일 편집 문서의 참조를 읽지 못하면 파일을 지우지 않는다`() = runTest {
+        every { audioEditRepository.observeSavingAudioMediaIds() } returns flowOf(emptySet())
+        coEvery { thumbnailEditRepository.listReferencedImageFileFullPaths() } returns Result.failure(IllegalStateException())
+        coEvery { audioMediaRepository.listAudioAndImageFileFullPaths() } returns Result.success(listOf("/layer.png"))
+
+        assert(useCase()().isFailure)
+
+        coVerify(exactly = 0) { audioMediaRepository.deleteFileAtFullPath(any()) }
     }
 
     @Test

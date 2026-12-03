@@ -50,6 +50,7 @@ class PlaylistEditListViewModelTest {
         savedStateHandle = SavedStateHandle(),
         fetchPlaylistFlowUseCase = mockk(relaxed = true),
         fetchAudioMediaListFlowUseCase = mockk(relaxed = true),
+        observeHasThumbnailEditUseCase = mockk(relaxed = true),
         updateTrackSequenceUseCase = mockk(relaxed = true),
         updatePlaylistDescriptionUseCase = updatePlaylistDescriptionUseCase,
         updatePlaylistTitleUseCase = updatePlaylistTitleUseCase,

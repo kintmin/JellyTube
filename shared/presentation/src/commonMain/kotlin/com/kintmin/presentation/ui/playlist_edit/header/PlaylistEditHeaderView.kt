@@ -32,6 +32,7 @@ import com.kintmin.presentation.ui.playlist_edit.list.PlaylistEditListIntent
 fun PlaylistEditHeaderView(
     data: PlaylistEditHeaderUiState,
     onClickPickImage: () -> Unit,
+    onClickEditThumbnail: () -> Unit,
     sendIntent: (PlaylistEditListIntent) -> Unit,
 ) {
     var titleText by remember { mutableStateOf(data.name) }
@@ -55,7 +56,9 @@ fun PlaylistEditHeaderView(
             EditableArtwork(
                 imageFileFullPath = data.imageFileFullPath,
                 isCustomImage = data.isCustomImage,
+                hasEditedThumbnail = data.hasEditedThumbnail,
                 onClickPickImage = onClickPickImage,
+                onClickEditThumbnail = onClickEditThumbnail,
                 onClickResetImage = { sendIntent(PlaylistEditListIntent.OnClickResetPlaylistImage) },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -106,6 +109,7 @@ fun PlaylistEditHeaderPreview() {
         PlaylistEditHeaderView(
             data = PlaylistEditHeaderUiState.getMock(),
             onClickPickImage = {},
+            onClickEditThumbnail = {},
             sendIntent = {},
         )
     }

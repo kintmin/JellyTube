@@ -49,6 +49,9 @@ import com.kintmin.presentation.ui.playlist_download.navigation.navigateToPlayli
 import com.kintmin.presentation.ui.playlist_download.navigation.playlistDownloadScreen
 import com.kintmin.presentation.ui.playlist_edit.navigation.navigateToPlaylistEditScreen
 import com.kintmin.presentation.ui.playlist_edit.navigation.playlistEdit
+import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditTarget
+import com.kintmin.presentation.ui.thumbnail_edit.navigation.navigateToThumbnailEditScreen
+import com.kintmin.presentation.ui.thumbnail_edit.navigation.thumbnailEditScreen
 import com.kintmin.presentation.ui.secret_playlist.navigation.navigateToSecretPlaylistScreen
 import com.kintmin.presentation.ui.secret_playlist.navigation.secretPlaylistScreen
 import com.kintmin.presentation.ui.setting.app_log.navigation.appLogScreen
@@ -220,7 +223,14 @@ fun MainNavHost(
             },
         )
         playlistEdit(
-            navigateToBack = { navController.popBackStack() }
+            navigateToBack = { navController.popBackStack() },
+            navigateToThumbnailEdit = { playlistId ->
+                navController.navigateToThumbnailEditScreen(
+                    target = ThumbnailEditTarget.Playlist,
+                    targetId = playlistId,
+                    navOptions = navOptions,
+                )
+            },
         )
         playlistAdd(
             navigateToBack = { navController.popBackStack() }
@@ -260,6 +270,16 @@ fun MainNavHost(
             },
         )
         audioMediaInformationEdit(
+            navigateToBack = { navController.popBackStack() },
+            navigateToThumbnailEdit = { audioMediaId ->
+                navController.navigateToThumbnailEditScreen(
+                    target = ThumbnailEditTarget.AudioMedia,
+                    targetId = audioMediaId,
+                    navOptions = navOptions,
+                )
+            },
+        )
+        thumbnailEditScreen(
             navigateToBack = { navController.popBackStack() },
         )
         audioEditScreen(

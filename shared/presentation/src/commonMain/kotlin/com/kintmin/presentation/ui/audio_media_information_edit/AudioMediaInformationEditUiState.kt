@@ -10,6 +10,8 @@ data class AudioMediaInformationEditUiState(
     val imageFileFullPath: String?,
     /** 사용자가 고른 썸네일인지. 받아 온 정본으로 되돌릴 수 있는지가 여기서 갈린다. */
     val isCustomImage: Boolean = false,
+    /** 썸네일 편집으로 꾸민 기록이 있는지. 썸네일을 바꾸면 사라지므로 바꾸기 전에 묻는다. */
+    val hasEditedThumbnail: Boolean = false,
     val audioMediaName: String,
     val artist: String,
     val playTime: String,

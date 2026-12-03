@@ -4,6 +4,7 @@ import com.kintmin.domain.audio_edit.repository.AudioEditRepository
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.playlist.repository.PlaylistRepository
+import com.kintmin.domain.thumbnail_edit.repository.ThumbnailEditRepository
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
@@ -14,6 +15,7 @@ class CleanupAnomalousDataUseCase constructor(
     private val audioMediaRepository: AudioMediaRepository,
     private val playlistRepository: PlaylistRepository,
     private val audioEditRepository: AudioEditRepository,
+    private val thumbnailEditRepository: ThumbnailEditRepository,
     private val appLog: AppLog,
 ) {
 
@@ -44,7 +46,7 @@ class CleanupAnomalousDataUseCase constructor(
         appLog.sendDebugLog(DebugLog(LogTag.AUDIO_MEDIA, "DB 연결 없는 파일 정리 시작"))
 
         // 2) DB 어디에도 매칭되지 않는 고아 파일 삭제
-        // 화이트리스트 = 남아있는 모든 음원의 오디오(원본+편집본)/이미지 전체경로 ∪ 플레이리스트 커스텀 이미지 전체경로
+        // 화이트리스트 = 남아있는 모든 음원의 오디오(원본+편집본)/이미지 전체경로 ∪ 플레이리스트 커스텀 이미지 ∪ 썸네일 편집 문서가 가리키는 그림
         val referencedFileFullPaths = buildSet {
             audioMediaRepository.getAudioMediaListFlow().first().forEach { media ->
                 add(media.audioFileFullPath)
@@ -57,6 +59,8 @@ class CleanupAnomalousDataUseCase constructor(
             playlistRepository.getAllPlaylistFlow().first().forEach { playlist ->
                 playlist.imageFileFullPath?.let { add(it) }
             }
+            // 읽지 못하면 참조를 알 수 없으므로 정리를 멈춘다. 모르는 채로 지우면 문서의 레이어가 사라진다.
+            addAll(thumbnailEditRepository.listReferencedImageFileFullPaths().getOrThrow())
         }
         val orphanFileFullPaths = audioMediaRepository.listAudioAndImageFileFullPaths().getOrThrow()
             .filterNot { it in referencedFileFullPaths }
