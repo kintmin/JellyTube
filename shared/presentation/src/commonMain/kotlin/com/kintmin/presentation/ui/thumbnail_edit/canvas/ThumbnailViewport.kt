@@ -24,7 +24,9 @@ class ThumbnailViewportState {
     var documentSize by mutableStateOf(IntSize.Zero)
         private set
 
+    private var insetLeftPx by mutableFloatStateOf(0f)
     private var insetTopPx by mutableFloatStateOf(0f)
+    private var insetRightPx by mutableFloatStateOf(0f)
     private var insetBottomPx by mutableFloatStateOf(0f)
 
     var scale by mutableFloatStateOf(1f)
@@ -44,9 +46,9 @@ class ThumbnailViewportState {
      */
     val visibleRect: Rect
         get() = Rect(
-            left = 0f,
+            left = insetLeftPx,
             top = insetTopPx,
-            right = containerSize.width.toFloat(),
+            right = (containerSize.width - insetRightPx).coerceAtLeast(insetLeftPx + 1f),
             bottom = (containerSize.height - insetBottomPx).coerceAtLeast(insetTopPx + 1f),
         )
 
@@ -68,12 +70,16 @@ class ThumbnailViewportState {
     }
 
     /**
-     * 늘 떠 있는 조작부가 위아래로 덮는 높이. 도구를 고를 때마다 바뀌는 패널은 넣지 않는다 —
+     * 늘 떠 있는 조작부가 가장자리를 덮는 길이. 도구를 고를 때마다 바뀌는 패널은 넣지 않는다 —
      * 넣으면 패널이 열릴 때마다 캔버스가 줄며 화면이 흔들린다.
      */
-    fun setInsets(topPx: Float, bottomPx: Float) {
-        if (insetTopPx == topPx && insetBottomPx == bottomPx) return
+    fun setInsets(leftPx: Float, topPx: Float, rightPx: Float, bottomPx: Float) {
+        if (insetLeftPx == leftPx && insetTopPx == topPx && insetRightPx == rightPx && insetBottomPx == bottomPx) {
+            return
+        }
+        insetLeftPx = leftPx
         insetTopPx = topPx
+        insetRightPx = rightPx
         insetBottomPx = bottomPx
         fitIfLayoutChanged()
     }
@@ -103,7 +109,7 @@ class ThumbnailViewportState {
 
     private fun fitIfLayoutChanged() {
         val key = "${containerSize.width}x${containerSize.height}|" +
-            "${documentSize.width}x${documentSize.height}|$insetTopPx,$insetBottomPx"
+            "${documentSize.width}x${documentSize.height}|$insetLeftPx,$insetTopPx,$insetRightPx,$insetBottomPx"
         if (key == lastLayoutKey || containerSize.width == 0 || documentSize.width == 0) return
         lastLayoutKey = key
         fitToVisibleArea()

@@ -68,7 +68,7 @@ fun ThumbnailLayerSettingsPanel(
         tonalElevation = 3.dp,
     ) {
         if (layers.isEmpty()) {
-            PanelHint(text = "넣은 그림이 없습니다. 도구 바의 '그림 넣기' 로 올려 보세요.")
+            PanelHint(text = "넣은 그림이 없습니다. 도구 바의 '사진' 으로 올려 보세요.")
             return@Surface
         }
 

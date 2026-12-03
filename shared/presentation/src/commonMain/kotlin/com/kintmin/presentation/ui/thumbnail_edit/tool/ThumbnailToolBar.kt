@@ -4,12 +4,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -19,6 +23,7 @@ import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -40,28 +45,28 @@ import com.kintmin.presentation.theme.JellyTubeTheme
  *
  * **고르는 것만 여기 둔다.** 되돌리기처럼 바로 실행되는 것은 상단에 있다 — 한 줄에 다 넣으면
  * 좁은 화면에서 끝이 잘린다.
+ *
+ * [isVertical] 이면 세워서 옆 가장자리에 둔다. 가로 화면에서는 높이가 모자란다.
  */
 @Composable
 fun ThumbnailToolBar(
     tool: ThumbnailTool?,
     isPanelExpanded: Boolean,
+    isVertical: Boolean,
     onClickTool: (ThumbnailTool) -> Unit,
     onClickAddImage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = modifier.padding(
+            if (isVertical) PaddingValues(8.dp) else PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+        ),
         // 하이라이트가 이 모양 안에서 같은 중심으로 둥글어야 해서 값으로 쓴다.
         shape = RoundedCornerShape(TOOL_BAR_CORNER_DP.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 3.dp,
     ) {
-        Row(
-            // 사방을 같은 만큼 띄운다. 하이라이트의 모서리를 바와 같은 중심으로 둥글게 하려면
-            // 이 간격만큼 반지름을 줄이면 된다.
-            modifier = Modifier.padding(TOOL_BAR_INSET_DP.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        val entries = @Composable {
             ToolToggle(
                 icon = Icons.Rounded.Crop,
                 label = "자르기",
@@ -95,12 +100,20 @@ fun ThumbnailToolBar(
                 onClickTool = onClickTool,
             )
 
-            // 높이를 주지 않으면 세로로 끝까지 늘어나며 바 전체를 화면만큼 키운다.
-            VerticalDivider(
-                modifier = Modifier
-                    .padding(horizontal = 2.dp)
-                    .height(24.dp)
-            )
+            // 길이를 주지 않으면 바 전체를 화면만큼 키운다.
+            if (isVertical) {
+                HorizontalDivider(
+                    modifier = Modifier
+                        .padding(vertical = 2.dp)
+                        .width(24.dp)
+                )
+            } else {
+                VerticalDivider(
+                    modifier = Modifier
+                        .padding(horizontal = 2.dp)
+                        .height(24.dp)
+                )
+            }
 
             ToolBarEntry(
                 icon = Icons.Rounded.AddPhotoAlternate,
@@ -108,6 +121,23 @@ fun ThumbnailToolBar(
                 isSelected = false,
                 modifier = Modifier.clickable(onClick = onClickAddImage),
             )
+        }
+
+        // 사방을 같은 만큼 띄운다. 하이라이트의 모서리를 바와 같은 중심으로 둥글게 하려면
+        // 이 간격만큼 반지름을 줄이면 된다.
+        if (isVertical) {
+            Column(
+                // 글꼴을 키운 기기에서 화면보다 길어지면 잘리는 대신 밀어 본다.
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(TOOL_BAR_INSET_DP.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) { entries() }
+        } else {
+            Row(
+                modifier = Modifier.padding(TOOL_BAR_INSET_DP.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) { entries() }
         }
     }
 }
@@ -213,6 +243,21 @@ private fun ThumbnailToolBarPreview() {
         ThumbnailToolBar(
             tool = ThumbnailTool.Pen,
             isPanelExpanded = false,
+            isVertical = false,
+            onClickTool = {},
+            onClickAddImage = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun ThumbnailToolBarVerticalPreview() {
+    JellyTubeTheme {
+        ThumbnailToolBar(
+            tool = ThumbnailTool.Layer,
+            isPanelExpanded = true,
+            isVertical = true,
             onClickTool = {},
             onClickAddImage = {},
         )

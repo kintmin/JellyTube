@@ -18,7 +18,7 @@ class ThumbnailViewportTest {
 
     private fun laidOutState() = ThumbnailViewportState().apply {
         onLayout(containerSize = container, documentSize = document)
-        setInsets(topPx = 100f, bottomPx = 300f)
+        setInsets(leftPx = 0f, topPx = 100f, rightPx = 0f, bottomPx = 300f)
     }
 
     @Test
@@ -85,10 +85,23 @@ class ThumbnailViewportTest {
         state.onLayout(containerSize = container, documentSize = document)
         val beforeInsets = state.offset
 
-        state.setInsets(topPx = 100f, bottomPx = 300f)
+        state.setInsets(leftPx = 0f, topPx = 100f, rightPx = 0f, bottomPx = 300f)
 
         assertEquals(440f, state.offset.y, 0.0001f)
         assertTrue("조작부를 재기 전과 같은 자리입니다", beforeInsets.y != state.offset.y)
+    }
+
+    @Test
+    fun `옆을 덮는 조작부도 비켜서 가운데에 둔다`() {
+        val state = ThumbnailViewportState()
+        state.onLayout(containerSize = IntSize(width = 2000, height = 1000), documentSize = document)
+
+        state.setInsets(leftPx = 200f, topPx = 0f, rightPx = 0f, bottomPx = 0f)
+
+        // 보이는 자리(200~2000) 의 가운데는 1100 이다. 세로 1000 에 맞춰 문서는 920 이 된다.
+        val scaledWidth = document.width * state.scale
+        assertEquals(1100f - scaledWidth / 2f, state.offset.x, 0.0001f)
+        assertEquals(1000f * 0.92f, scaledWidth, 0.0001f)
     }
 
     @Test
