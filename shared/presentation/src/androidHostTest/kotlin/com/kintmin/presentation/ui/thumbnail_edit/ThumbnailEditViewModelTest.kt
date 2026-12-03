@@ -4,8 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditSession
-import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditTarget
 import com.kintmin.domain.thumbnail_edit.usecase.FetchThumbnailEditSessionUseCase
+import com.kintmin.presentation.ui.thumbnail_edit.navigation.ThumbnailEditRouteTarget
 import com.kintmin.presentation.ui.thumbnail_edit.navigation.ThumbnailEditScreenRoute
 import io.mockk.coEvery
 import io.mockk.every
@@ -47,7 +47,7 @@ class ThumbnailEditViewModelTest {
         mockkStatic("androidx.navigation.SavedStateHandleKt")
         every {
             any<SavedStateHandle>().toRoute(ThumbnailEditScreenRoute::class, any())
-        } returns ThumbnailEditScreenRoute(ThumbnailEditTarget.AudioMedia, 1)
+        } returns ThumbnailEditScreenRoute(ThumbnailEditRouteTarget.AudioMedia, 1)
     }
 
     @After
