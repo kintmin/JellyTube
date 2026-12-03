@@ -5,7 +5,6 @@ IPADIC 원본을 받아 앱이 읽는 형태소 사전(`ipadic.bin.gzip`)을 만
     python3 scripts/build-ipadic-dictionary.py
 
 IPADIC 은 2007년 이후 바뀌지 않아 결과는 늘 같다. 다시 돌릴 일은 포맷을 바꿀 때뿐이다.
-포맷을 바꾸면 이를 읽는 `JapaneseMorphemeAnalyzer` 도 같이 바꾼다 — 그쪽 테스트가 이 파일을 읽는다.
 """
 
 import csv
