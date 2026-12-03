@@ -7,7 +7,7 @@ enum class AppPermission {
 
     Notification,
 
-    /** 기기 저장소의 음원 파일 읽기·쓰기. */
+    /** 기기 공용 저장소에 음원 파일 쓰기. */
     MediaStorage,
 
     /** 걸음수 측정을 위한 신체 활동 인식. */

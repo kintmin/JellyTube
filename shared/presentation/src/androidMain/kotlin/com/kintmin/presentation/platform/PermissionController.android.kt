@@ -13,7 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 /**
  * OS 버전에 따라 실제로 필요한 권한 문자열. 필요 없으면 null.
  *
- * 저장 권한은 SDK 28 이하는 WRITE, 32 이하는 READ 가 필요하고 그 위는 불필요하다.
+ * 저장 권한은 공용 폴더에 직접 쓰는 SDK 28 이하만 필요하다. 그 위는 MediaStore 로 권한 없이 쓴다.
  * 알림은 33 이상에서만, 신체 활동 인식은 29 이상에서만 필요하다.
  */
 private fun AppPermission.androidPermissionOrNull(): String? = when (this) {
@@ -21,11 +21,9 @@ private fun AppPermission.androidPermissionOrNull(): String? = when (this) {
         Manifest.permission.POST_NOTIFICATIONS
             .takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU }
 
-    AppPermission.MediaStorage -> when {
-        Build.VERSION.SDK_INT <= Build.VERSION_CODES.P -> Manifest.permission.WRITE_EXTERNAL_STORAGE
-        Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2 -> Manifest.permission.READ_EXTERNAL_STORAGE
-        else -> null
-    }
+    AppPermission.MediaStorage ->
+        Manifest.permission.WRITE_EXTERNAL_STORAGE
+            .takeIf { Build.VERSION.SDK_INT <= Build.VERSION_CODES.P }
 
     AppPermission.ActivityRecognition ->
         Manifest.permission.ACTIVITY_RECOGNITION
