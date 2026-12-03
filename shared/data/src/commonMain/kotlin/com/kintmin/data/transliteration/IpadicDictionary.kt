@@ -16,7 +16,6 @@ internal const val IPADIC_RESOURCE = "files/ipadic.bin.gzip"
 // 리소스의 gzip CRC32. 풀어 둔 파일을 리소스를 읽지 않고 찾으려고 상수로 둔다.
 internal const val IPADIC_CRC = "bb033e33"
 
-/** 풀어 둔 파일이 있으면 [readCompressed] 를 부르지 않는다. 이름에 [crc] 를 넣어 사전이 바뀌면 다시 푼다. */
 internal suspend fun extractDictionary(
     directory: Path,
     crc: String,

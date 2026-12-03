@@ -43,7 +43,7 @@ internal class InProcessAudioTransfer(
         }
     }
 
-    /** CDN 이 큰 범위를 조이므로 [RangeChunkPlan] 의 구간으로 나눠 차례로 받는다. 끊기면 받은 데 뒤부터 다시 요청한다. */
+    /** CDN 이 큰 범위를 조이므로 [RangeChunkPlan] 의 구간으로 나눠 차례로 받는다. */
     private suspend fun transferRanges(source: YoutubeAudioSourceDto, sink: BufferedSink) {
         var totalBytes = source.fileSize
         var received = 0L
@@ -77,7 +77,7 @@ internal class InProcessAudioTransfer(
         if (received != totalBytes) error("받은 크기가 맞지 않습니다 ($received/$totalBytes)")
     }
 
-    /** 조각은 작으므로 다 받은 뒤 쓴다. 끊기면 그 조각을 처음부터 다시 받는다. */
+    /** 조각은 작으므로 다 받은 뒤 쓴다. 끊긴 조각이 파일에 남지 않는다. */
     private suspend fun transferSegment(url: String, httpHeaders: Map<String, String>, sink: BufferedSink) {
         var failures = 0
         while (true) {

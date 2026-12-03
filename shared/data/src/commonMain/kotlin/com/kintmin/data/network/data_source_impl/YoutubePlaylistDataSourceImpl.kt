@@ -26,8 +26,8 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
 /**
- * yt-dlp 의 `YoutubeTabIE` 가 재생목록을 펼치는 방식과 같다. 첫 페이지는 웹 페이지의 `ytInitialData` 이고,
- * 나머지는 WEB 클라이언트의 `browse` continuation 이다. 둘 다 PO token 을 요구하지 않는다.
+ * yt-dlp 의 `YoutubeTabIE` 가 재생목록을 펼치는 방식과 같다. 첫 페이지는 웹 페이지를 볼 수 없는 영상까지 다시
+ * 부른 것이고, 나머지는 WEB 클라이언트의 `browse` continuation 이다. 둘 다 PO token 을 요구하지 않는다.
  *
  * 화면 구조가 바뀌어도 버티도록 렌더러를 경로가 아니라 이름으로 찾는다.
  */
@@ -60,7 +60,7 @@ internal class YoutubePlaylistDataSourceImpl(
         YoutubePlaylistDto(title = titleOf(initialData).orEmpty(), entries = entries)
     }
 
-    /** 페이지는 비공개·삭제 영상을 숨긴다. yt-dlp 처럼 숨기지 않는 목록으로 다시 부르고, 실패하면 페이지 것을 쓴다. */
+    /** 페이지는 비공개·삭제 영상을 숨긴다. */
     private suspend fun reloadWithUnavailable(playlistId: String, clientVersion: String, visitorData: String?): JsonElement? =
         suspendRunCatching {
             browse(clientVersion, visitorData) {

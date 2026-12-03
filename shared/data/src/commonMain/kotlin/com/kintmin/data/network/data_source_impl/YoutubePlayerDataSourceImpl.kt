@@ -79,10 +79,7 @@ internal class YoutubePlayerDataSourceImpl(
         return visitorDataOf(response.bodyAsText())
     }
 
-    /**
-     * 마스터 재생목록의 오디오 전용 렌디션을 골라 그 미디어 재생목록까지 읽는다. 앱이 조각을 받을 수 없으면 null.
-     * yt-dlp 처럼 매니페스트를 읽다 끊겨도 추출을 멈추지 않고 다른 형식으로 넘어간다.
-     */
+    /** 마스터 재생목록의 오디오 전용 렌디션을 골라 그 미디어 재생목록까지 읽는다. 앱이 조각을 받을 수 없으면 null. */
     private suspend fun YoutubePlayerResponse.hlsAudio(clientName: String, failures: MutableList<String>): YoutubeAudioSourceDto? {
         val manifestUrl = streamingData?.hlsManifestUrl ?: return null
         // n 챌린지를 풀려면 플레이어 JS 가 필요하다. yt-dlp 도 JS 없이는 이 매니페스트를 버린다.
