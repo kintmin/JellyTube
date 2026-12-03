@@ -17,24 +17,24 @@ import com.kintmin.data.local_file.FileManager
 import com.kintmin.data.local_file.FileManagerImpl
 import com.kintmin.data.network.data_source.MigrationDataSource
 import com.kintmin.data.network.data_source_impl.MigrationDataSourceImpl
-import com.kintmin.data.python_bridge.IosPythonExecutorAdapter
-import com.kintmin.data.python_bridge.IosPythonExecutorBridge
-import com.kintmin.data.python_bridge.PythonExecutor
 import com.kintmin.data.translation.IosLyricsTranslationEngine
 import com.kintmin.data.translation.IosLyricsTranslatorBridge
 import com.kintmin.data.translation.LyricsTranslator
+import com.kintmin.data.youtube.IosYoutubeAudioDownloader
+import com.kintmin.data.youtube.IosYoutubeTransferBridge
+import com.kintmin.data.youtube.YoutubeAudioDownloader
 import com.kintmin.domain.data_migration.repository.MigrationSendServerRepository
 import com.kintmin.domain.file_share.repository.PcFileShareServerRepository
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
 /**
- * Python·번역 구현체가 Swift 쪽에 있어 런타임에만 손에 들어온다. 그래서 `val` 이 아니라 함수다.
+ * 전송·번역 구현체가 Swift 쪽에 있어 런타임에만 손에 들어온다. 그래서 `val` 이 아니라 함수다.
  *
  * `AppLog` 는 수집기 구현이 Swift 라 여기 없다.
  */
 fun dataIosModule(
-    pythonExecutorBridge: IosPythonExecutorBridge,
+    youtubeTransferBridge: IosYoutubeTransferBridge,
     lyricsTranslatorBridge: IosLyricsTranslatorBridge,
 ): Module = module {
     single { createIosPreferencesDataStore() }
@@ -44,9 +44,9 @@ fun dataIosModule(
     single<FileManager> { FileManagerImpl() }
     single<BackupFolderAccess> { BookmarkBackupFolderAccess() }
     single<MigrationDataSource> { MigrationDataSourceImpl(get(), ::localDeviceName) }
-    single<PythonExecutor> { IosPythonExecutorAdapter(pythonExecutorBridge) }
-    // 브릿지 자체도 꺼낼 수 있어야 한다 — 끝난 전송 목록처럼 PythonExecutor 밖의 일이 있다.
-    single<IosPythonExecutorBridge> { pythonExecutorBridge }
+    single<YoutubeAudioDownloader> { IosYoutubeAudioDownloader(get(), youtubeTransferBridge, get(), get()) }
+    // 브릿지 자체도 꺼낼 수 있어야 한다 — 끝난 전송 목록처럼 다운로더 밖의 일이 있다.
+    single<IosYoutubeTransferBridge> { youtubeTransferBridge }
     single { LyricsTranslator(IosLyricsTranslationEngine(lyricsTranslatorBridge)) }
 
     // PC 수신과 데이터 보내기가 한 서버를 같이 쓴다.

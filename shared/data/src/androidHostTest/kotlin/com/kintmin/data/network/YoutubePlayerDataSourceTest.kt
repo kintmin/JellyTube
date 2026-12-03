@@ -25,10 +25,14 @@ class YoutubePlayerDataSourceTest {
     private fun dataSource(
         watchPage: String = """ytcfg.set({"VISITOR_DATA":"Cgt2aXNpdG9y=="});""",
         playerResponses: Map<String, String>,
+        manifests: Map<String, String> = emptyMap(),
     ) = YoutubePlayerDataSourceImpl(
         HttpClient(
             MockEngine { request ->
                 if (request.url.encodedPath == "/watch") return@MockEngine respond(watchPage)
+                if (request.url.host == MANIFEST_HOST) {
+                    return@MockEngine manifests[request.url.encodedPath]?.let { respond(it) } ?: respondError()
+                }
                 playerRequests += request
                 val clientName = request.headers["X-YouTube-Client-Name"]
                 playerResponses[clientName]?.let { respond(it) } ?: respondError()
@@ -139,6 +143,43 @@ class YoutubePlayerDataSourceTest {
         assertEquals(1, playerRequests.size)
     }
 
+    @Test
+    fun hls_isUsed_whenNoSingleFileM4aExists() = runTest {
+        val source = dataSource(
+            playerResponses = mapOf(VISIONOS to playable(audio(140, url = null), hlsManifestUrl = MASTER_URL)),
+            manifests = HLS_MANIFESTS,
+        ).extractAudioSource("abc123").getOrThrow()
+
+        assertEquals("234", source.formatId)
+        assertEquals("aac", source.fileExtension)
+        assertNull(source.fileSize)
+        assertEquals("https://$MANIFEST_HOST/api/manifest/hls_playlist/itag/234/index.m3u8", source.url)
+        assertEquals(listOf("https://rr.googlevideo.com/seg/0", "https://$MANIFEST_HOST/api/manifest/hls_playlist/itag/234/seg/1"), source.hlsSegmentUrls)
+    }
+
+    @Test
+    fun preferHls_picksHlsEvenWhenM4aExists() = runTest {
+        val dataSource = dataSource(
+            playerResponses = mapOf(VISIONOS to playable(audio(140), hlsManifestUrl = MASTER_URL)),
+            manifests = HLS_MANIFESTS,
+        )
+
+        assertEquals("140", dataSource.extractAudioSource("abc123").getOrThrow().formatId)
+        assertEquals("234", dataSource.extractAudioSource("abc123", preferHls = true).getOrThrow().formatId)
+    }
+
+    @Test
+    fun hlsManifestWithNChallenge_isSkipped_becauseItNeedsPlayerJs() = runTest {
+        val manifestUrl = "https://$MANIFEST_HOST/api/manifest/hls_variant/n/abcdef/file/index.m3u8"
+
+        val error = dataSource(
+            playerResponses = mapOf(VISIONOS to playable(hlsManifestUrl = manifestUrl)),
+            manifests = mapOf("/api/manifest/hls_variant/n/abcdef/file/index.m3u8" to MASTER),
+        ).extractAudioSource("abc123").exceptionOrNull()!!
+
+        assertTrue(error.message!!.startsWith("No playable audio"))
+    }
+
     private fun audio(
         itag: Int,
         bitrate: Long = 128_000,
@@ -155,11 +196,11 @@ class YoutubePlayerDataSourceTest {
         extra,
     ).joinToString(",", "{", "}")
 
-    private fun playable(vararg formats: String) = """
+    private fun playable(vararg formats: String, hlsManifestUrl: String? = null) = """
         {"playabilityStatus":{"status":"OK"},
          "videoDetails":{"title":"Title","lengthSeconds":"212","author":"Uploader","shortDescription":"Desc",
            "thumbnail":{"thumbnails":[{"url":"https://i.ytimg.com/small.jpg","width":120},{"url":"https://i.ytimg.com/large.jpg","width":1280}]}},
-         "streamingData":{"adaptiveFormats":[${formats.joinToString(",")}]}}
+         "streamingData":{"adaptiveFormats":[${formats.joinToString(",")}]${hlsManifestUrl?.let { ",\"hlsManifestUrl\":\"$it\"" }.orEmpty()}}}
     """.trimIndent()
 
     private fun unplayable(status: String, reason: String) =
@@ -168,5 +209,32 @@ class YoutubePlayerDataSourceTest {
     private companion object {
         const val VISIONOS = "101"
         const val IOS_PRODUCER = "92"
+        const val MANIFEST_HOST = "manifest.googlevideo.com"
+        const val MASTER_URL = "https://$MANIFEST_HOST/api/manifest/hls_variant/file/index.m3u8"
+
+        // 실제 유튜브 마스터 재생목록의 모양. 오디오 렌디션은 EXT-X-MEDIA 로만 온다.
+        val MASTER = """
+            #EXTM3U
+            #EXT-X-INDEPENDENT-SEGMENTS
+            #EXT-X-MEDIA:URI="https://$MANIFEST_HOST/api/manifest/hls_playlist/itag/233/index.m3u8",TYPE=AUDIO,GROUP-ID="233",NAME="Default",DEFAULT=YES,AUTOSELECT=YES
+            #EXT-X-MEDIA:URI="https://$MANIFEST_HOST/api/manifest/hls_playlist/itag/234/index.m3u8",TYPE=AUDIO,GROUP-ID="234",NAME="Default",DEFAULT=YES,AUTOSELECT=YES
+            #EXT-X-STREAM-INF:BANDWIDTH=300000,CODECS="avc1.4d400c,mp4a.40.5",RESOLUTION=256x144,AUDIO="233"
+            https://$MANIFEST_HOST/api/manifest/hls_playlist/itag/269/index.m3u8
+        """.trimIndent()
+
+        val HLS_MANIFESTS = mapOf(
+            "/api/manifest/hls_variant/file/index.m3u8" to MASTER,
+            "/api/manifest/hls_playlist/itag/234/index.m3u8" to """
+                #EXTM3U
+                #EXT-X-VERSION:3
+                #EXT-X-PLAYLIST-TYPE:VOD
+                #EXT-X-TARGETDURATION:10
+                #EXTINF:10.0,
+                https://rr.googlevideo.com/seg/0
+                #EXTINF:5.0,
+                seg/1
+                #EXT-X-ENDLIST
+            """.trimIndent(),
+        )
     }
 }

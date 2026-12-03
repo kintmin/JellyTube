@@ -1,12 +1,10 @@
 package com.kintmin.jellytube.di
 
-import com.kintmin.data.python_bridge.PythonExecutor
 import com.kintmin.domain.step.ScheduleDailyStepClosing
 import com.kintmin.jellytube.audio_preview.AudioPreviewPlayerImpl
 import com.kintmin.jellytube.data_migration.NsdMigrationSourceDiscovery
 import com.kintmin.jellytube.push_notification.PushNotificationManager
 import com.kintmin.jellytube.push_notification.PushNotificationManagerImpl
-import com.kintmin.jellytube.python_bridge_impl.PythonExecutorImpl
 import com.kintmin.jellytube.service_controller.DataMigrationSendControllerImpl
 import com.kintmin.jellytube.service_controller.FileShareServerControllerImpl
 import com.kintmin.jellytube.service_controller.MigrationReceiveKeepAliveImpl
@@ -43,8 +41,6 @@ import org.koin.dsl.module
  * 별도 해석 경로라 `single` 과 성격이 다르다.
  */
 val appModule: Module = module {
-
-    single<PythonExecutor> { PythonExecutorImpl(androidContext(), get()) }
 
     single<PushNotificationManager> { PushNotificationManagerImpl(androidContext()) }
     single<PlaybackController> { PlaybackControllerImpl(androidContext(), get()) }

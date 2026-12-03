@@ -21,6 +21,8 @@ import com.kintmin.data.network.data_source.MigrationDataSource
 import com.kintmin.data.network.data_source_impl.MigrationDataSourceImpl
 import com.kintmin.data.translation.LyricsTranslator
 import com.kintmin.data.translation.MlKitLyricsTranslationEngine
+import com.kintmin.data.youtube.InProcessYoutubeAudioDownloader
+import com.kintmin.data.youtube.YoutubeAudioDownloader
 import com.kintmin.domain.data_migration.repository.MigrationSendServerRepository
 import com.kintmin.domain.file_share.repository.PcFileShareServerRepository
 import com.kintmin.domain.user.repository.UserRepository
@@ -40,6 +42,8 @@ val dataAndroidModule: Module = module {
     single<BackupFolderAccess> { TreeBackupFolderAccess(androidContext()) }
     single { LyricsTranslator(MlKitLyricsTranslationEngine()) }
     single<AudioEditor> { AudioEditorImpl(androidContext()) }
+    // WorkManager 가 앱을 살려 두므로 앱 프로세스 안에서 받는다.
+    single<YoutubeAudioDownloader> { get<InProcessYoutubeAudioDownloader>() }
     single<MigrationDataSource> {
         val context = androidContext()
         MigrationDataSourceImpl(createLocalNetworkHttpClient()) { localDeviceName(context) }

@@ -1,13 +1,9 @@
 package com.kintmin.ios.bridge
 
-import com.kintmin.data.python_bridge.ExtractorVersionLogGate
-import com.kintmin.data.python_bridge.sendExtractorVersionLog
-import com.kintmin.data.python_bridge.sendExtractorVersionReadFailedLog
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
 import com.kintmin.log.model.ErrorLog
-import com.kintmin.log.model.SentryEvent
 import com.kintmin.log.secret
 import com.kintmin.presentation.playback_log.PlaybackLog
 import org.koin.mp.KoinPlatform
@@ -42,29 +38,6 @@ fun swiftPlaybackFailedLog(message: String, detail: String, mediaId: String?) {
 fun swiftDownloadLog(message: String) = debug(LogTag.DOWNLOAD, message)
 
 fun swiftDownloadErrorLog(message: String) = error(LogTag.DOWNLOAD, message)
-
-private val extractorVersionLogGate = ExtractorVersionLogGate()
-
-/** 앱이 사는 동안 첫 호출만 true 다. Swift 는 true 를 받았을 때만 버전을 읽는다. */
-fun swiftClaimExtractorVersionLog(): Boolean = extractorVersionLogGate.claim()
-
-fun swiftExtractorVersionLog(version: String) {
-    appLog()?.sendExtractorVersionLog(version)
-}
-
-fun swiftExtractorVersionReadFailedLog(reason: String) {
-    appLog()?.sendExtractorVersionReadFailedLog(reason)
-}
-
-/** HLS fallback 건수를 세는 이벤트와 같은 내용의 디버그 로그를 함께 남긴다. */
-fun swiftYoutubeDownloadFallbackLog(source: String, isSecret: Boolean, reason: String, formatId: String, transferProtocol: String) {
-    val appLog = appLog() ?: return
-    val loggedSource = secret(source, isSecret)
-    appLog.sendSentryEvent(SentryEvent.YoutubeDownloadFallback(loggedSource, reason, formatId, transferProtocol))
-    appLog.sendDebugLog(
-        DebugLog(LogTag.DOWNLOAD, "HLS fallback: reason=$reason format=$formatId protocol=$transferProtocol source=$loggedSource"),
-    )
-}
 
 fun swiftDeviceTransferLog(message: String) = debug(LogTag.DEVICE_TRANSFER, message)
 

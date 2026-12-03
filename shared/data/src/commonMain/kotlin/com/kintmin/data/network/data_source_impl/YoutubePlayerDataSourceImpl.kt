@@ -3,6 +3,8 @@ package com.kintmin.data.network.data_source_impl
 import com.kintmin.data.network.data_source.YoutubePlayerDataSource
 import com.kintmin.data.network.model.YoutubeAudioSourceDto
 import com.kintmin.data.network.model.YoutubePlayerResponse
+import com.kintmin.data.youtube.HlsAudioRendition
+import com.kintmin.data.youtube.HlsMediaPlaylist
 import com.kintmin.domain.common.suspendRunCatching
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -14,7 +16,6 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.content.TextContent
 import io.ktor.http.isSuccess
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
@@ -27,19 +28,18 @@ internal class YoutubePlayerDataSourceImpl(
     private val client: HttpClient,
 ) : YoutubePlayerDataSource {
 
-    override suspend fun extractAudioSource(videoId: String): Result<YoutubeAudioSourceDto> = suspendRunCatching {
+    override suspend fun extractAudioSource(videoId: String, preferHls: Boolean): Result<YoutubeAudioSourceDto> = suspendRunCatching {
         val visitorData = fetchVisitorData(videoId)
         val failures = mutableListOf<String>()
         for (innertube in CLIENTS) {
             val response = client.post(PLAYER_URL) {
                 parameter("prettyPrint", "false")
+                youtubePageHeaders()
                 headers {
-                    STD_HEADERS.forEach { (name, value) -> append(name, value) }
                     set("User-Agent", innertube.userAgent)
-                    append("Cookie", CONSENT_COOKIE)
                     append("X-YouTube-Client-Name", innertube.clientNameId.toString())
                     append("X-YouTube-Client-Version", innertube.clientVersion)
-                    append("Origin", ORIGIN)
+                    append("Origin", YOUTUBE_ORIGIN)
                     visitorData?.let { append("X-Goog-Visitor-Id", it) }
                 }
                 setBody(TextContent(playerRequestBody(innertube, videoId), ContentType.Application.Json))
@@ -48,33 +48,61 @@ internal class YoutubePlayerDataSourceImpl(
                 failures += "${innertube.name}: HTTP Error ${response.status.value}"
                 continue
             }
-            val player = json.decodeFromString<YoutubePlayerResponse>(response.bodyAsText())
+            val player = youtubeJson.decodeFromString<YoutubePlayerResponse>(response.bodyAsText())
             // 끝이 없어 받을 수 없다. 다음 클라이언트로 넘겨도 같은 답이다.
             if (player.videoDetails?.isLive == true) error("Live stream is not supported")
 
-            val format = player.bestAudio()
-            if (format != null) return@suspendRunCatching player.toDto(format, innertube.name)
+            val https = player.bestAudio()?.let {
+                player.toDto(checkNotNull(it.url), null, it.itag.toString(), it.contentLength?.toLongOrNull(), innertube.name)
+            }
+            val source = if (preferHls) {
+                player.hlsAudio(innertube.name, failures) ?: https
+            } else {
+                https ?: player.hlsAudio(innertube.name, failures)
+            }
+            if (source != null) return@suspendRunCatching source
             val status = player.playabilityStatus
             failures += "${innertube.name}: ${status?.status} ${status?.reason.orEmpty()}".trim()
         }
         error("No playable audio: ${failures.joinToString(" / ")}")
     }
 
-    /** yt-dlp 는 watch 페이지의 방문자 값을 player 요청에 싣는다. 없어도 요청은 보낸다. */
     private suspend fun fetchVisitorData(videoId: String): String? {
         val response = client.get(WATCH_URL) {
             parameter("v", videoId)
             parameter("bpctr", "9999999999")
             parameter("has_verified", "1")
-            headers {
-                STD_HEADERS.forEach { (name, value) -> append(name, value) }
-                append("Cookie", CONSENT_COOKIE)
-            }
+            youtubePageHeaders()
         }
         if (!response.status.isSuccess()) return null
-        val raw = VISITOR_DATA_REGEX.find(response.bodyAsText())?.groupValues?.get(1) ?: return null
-        // JSON 문자열 안의 값이라 `=` 같은 이스케이프가 섞여 온다.
-        return json.decodeFromString<String>("\"$raw\"")
+        return visitorDataOf(response.bodyAsText())
+    }
+
+    /** 마스터 재생목록의 오디오 전용 렌디션을 골라 그 미디어 재생목록까지 읽는다. 앱이 조각을 받을 수 없으면 null. */
+    private suspend fun YoutubePlayerResponse.hlsAudio(clientName: String, failures: MutableList<String>): YoutubeAudioSourceDto? {
+        val manifestUrl = streamingData?.hlsManifestUrl ?: return null
+        // n 챌린지를 풀려면 플레이어 JS 가 필요하다. yt-dlp 도 JS 없이는 이 매니페스트를 버린다.
+        if (N_CHALLENGE.containsMatchIn(manifestUrl.substringAfter("://").substringAfter('/'))) return null
+
+        val master = client.get(manifestUrl) { youtubeMediaHeaders() }
+        if (!master.status.isSuccess()) {
+            failures += "$clientName: HLS manifest HTTP Error ${master.status.value}"
+            return null
+        }
+        val rendition = HlsAudioRendition.best(master.bodyAsText(), baseUrl = manifestUrl) ?: return null
+
+        val media = client.get(rendition.url) { youtubeMediaHeaders() }
+        if (!media.status.isSuccess()) {
+            failures += "$clientName: HLS playlist HTTP Error ${media.status.value}"
+            return null
+        }
+        val mediaUrl = media.call.request.url.toString()
+        val playlist = HlsMediaPlaylist.parse(media.bodyAsText(), baseUrl = mediaUrl)
+        if (playlist.unsupportedReason != null) {
+            failures += "$clientName: HLS ${playlist.unsupportedReason}"
+            return null
+        }
+        return toDto(mediaUrl, playlist.segmentUrls, rendition.itag.orEmpty(), fileSize = null, clientName)
     }
 }
 
@@ -105,11 +133,18 @@ private fun YoutubePlayerResponse.bestAudio(): YoutubePlayerResponse.Format? {
         .maxByOrNull { it.averageBitrate ?: it.bitrate }
 }
 
-private fun YoutubePlayerResponse.toDto(format: YoutubePlayerResponse.Format, clientName: String) = YoutubeAudioSourceDto(
-    url = requireNotNull(format.url),
-    httpHeaders = STD_HEADERS,
-    formatId = format.itag.toString(),
-    fileSize = format.contentLength?.toLongOrNull(),
+private fun YoutubePlayerResponse.toDto(
+    url: String,
+    hlsSegmentUrls: List<String>?,
+    formatId: String,
+    fileSize: Long?,
+    clientName: String,
+) = YoutubeAudioSourceDto(
+    url = url,
+    hlsSegmentUrls = hlsSegmentUrls,
+    httpHeaders = YOUTUBE_STD_HEADERS,
+    formatId = formatId,
+    fileSize = fileSize,
     title = videoDetails?.title,
     thumbnailUrl = videoDetails?.thumbnail?.thumbnails?.maxByOrNull { it.width }?.url,
     durationSeconds = videoDetails?.lengthSeconds?.toLongOrNull(),
@@ -157,19 +192,8 @@ private val CLIENTS = listOf(
     ),
 )
 
-// yt-dlp 의 `std_headers`. 음원 전송에도 같은 값을 쓴다.
-private val STD_HEADERS = mapOf(
-    "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36",
-    "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-    "Accept-Language" to "en-us,en;q=0.5",
-    "Sec-Fetch-Mode" to "navigate",
-)
+private const val WATCH_URL = "$YOUTUBE_ORIGIN/watch"
+private const val PLAYER_URL = "$YOUTUBE_ORIGIN/youtubei/v1/player"
 
-// youtube.com 에만 보낸다. 없으면 EU 에서는 watch 페이지가 동의 화면으로 바뀐다.
-private const val CONSENT_COOKIE = "SOCS=CAI"
-
-private const val ORIGIN = "https://www.youtube.com"
-private const val WATCH_URL = "$ORIGIN/watch"
-private const val PLAYER_URL = "$ORIGIN/youtubei/v1/player"
-private val VISITOR_DATA_REGEX = Regex("\"VISITOR_DATA\":\"([^\"]+)\"")
-private val json = Json { ignoreUnknownKeys = true }
+// 플레이어 JS 가 매니페스트 경로에서 n 값을 찾는 패턴과 같다.
+private val N_CHALLENGE = Regex("/n/[^/]+/")

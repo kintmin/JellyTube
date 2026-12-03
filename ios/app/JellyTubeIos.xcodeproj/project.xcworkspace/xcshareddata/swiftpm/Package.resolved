@@ -2,15 +2,6 @@
   "originHash" : "085de61aa2a366adb469e53a346e9154ec40a11adf6e2c4f6a2ec2b6d87af414",
   "pins" : [
     {
-      "identity" : "pythonkit",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/pvieito/PythonKit",
-      "state" : {
-        "branch" : "master",
-        "revision" : "d030b5193d1e4e770156deb27865773b64c5695f"
-      }
-    },
-    {
       "identity" : "sentry-cocoa",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/getsentry/sentry-cocoa",

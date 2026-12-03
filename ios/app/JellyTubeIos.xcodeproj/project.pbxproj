@@ -9,22 +9,16 @@
 /* Begin PBXBuildFile section */
 		4A000000000000000000000A /* JellyTubeIosApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A0000000000000000000007 /* JellyTubeIosApp.swift */; };
 		4A000000000000000000000C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4A0000000000000000000009 /* Assets.xcassets */; };
-		C9E4F40D2FD13000009FB07B /* python in Resources */ = {isa = PBXBuildFile; fileRef = C9E4F40E2FD13000009FB07B /* python */; };
-		C9E4F40F2FD14000009FB07B /* PythonKit in Frameworks */ = {isa = PBXBuildFile; productRef = C9E4F4102FD14000009FB07B /* PythonKit */; };
 		C9E5000000000000000000A3 /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = C9E5000000000000000000A2 /* Sentry */; };
-		C9E4F40A2FD13000009FB07B /* PythonExecutorBridgeImpl.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E4F40B2FD13000009FB07B /* PythonExecutorBridgeImpl.swift */; };
+		C9E4F40A2FD13000009FB07B /* YoutubeTransferBridgeImpl.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E4F40B2FD13000009FB07B /* YoutubeTransferBridgeImpl.swift */; };
 		4A0000000000000000000094 /* YoutubeDownloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A0000000000000000000093 /* YoutubeDownloader.swift */; };
 		4A00000000000000000000B1 /* MigrationSourceBrowserBridgeImpl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A00000000000000000000B0 /* MigrationSourceBrowserBridgeImpl.swift */; };
-		4A0000000000000000000061 /* Python.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4A0000000000000000000060 /* Python.xcframework */; };
-		4A0000000000000000000062 /* Python.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 4A0000000000000000000060 /* Python.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		4A0000000000000000000064 /* app_packages in Resources */ = {isa = PBXBuildFile; fileRef = 4A0000000000000000000063 /* app_packages */; };
 		4A0000000000000000000088 /* MediaControllerItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A0000000000000000000087 /* MediaControllerItem.swift */; };
 		4A000000000000000000008A /* MediaControllerEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A0000000000000000000089 /* MediaControllerEngine.swift */; };
 		4A0000000000000000000092 /* MediaControllerBridgeImpl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A0000000000000000000091 /* MediaControllerBridgeImpl.swift */; };
 		4A000000000000000000008E /* NowPlayingCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A000000000000000000008D /* NowPlayingCoordinator.swift */; };
 		4A00000000000000000000C1 /* LyricsTranslatorBridgeImpl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A00000000000000000000C0 /* LyricsTranslatorBridgeImpl.swift */; };
-		4A00000000000000000000E1 /* PythonExecutorBridgeImplTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A00000000000000000000E2 /* PythonExecutorBridgeImplTests.swift */; };
-		4A00000000000000000000E0 /* PythonRuntimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A00000000000000000000EE /* PythonRuntimeTests.swift */; };
+		4A00000000000000000000E1 /* YoutubeTransferBridgeImplTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A00000000000000000000E2 /* YoutubeTransferBridgeImplTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -32,20 +26,16 @@
 		4A0000000000000000000090 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		4A0000000000000000000007 /* JellyTubeIosApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyTubeIosApp.swift; sourceTree = "<group>"; };
 		4A0000000000000000000009 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		C9E4F40E2FD13000009FB07B /* python */ = {isa = PBXFileReference; lastKnownFileType = folder; name = python; path = ../../shared/data/src/python; sourceTree = SOURCE_ROOT; };
-		C9E4F40B2FD13000009FB07B /* PythonExecutorBridgeImpl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PythonExecutorBridgeImpl.swift; sourceTree = "<group>"; };
+		C9E4F40B2FD13000009FB07B /* YoutubeTransferBridgeImpl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YoutubeTransferBridgeImpl.swift; sourceTree = "<group>"; };
 		4A0000000000000000000093 /* YoutubeDownloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YoutubeDownloader.swift; sourceTree = "<group>"; };
 		4A00000000000000000000C0 /* LyricsTranslatorBridgeImpl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricsTranslatorBridgeImpl.swift; sourceTree = "<group>"; };
 		4A00000000000000000000B0 /* MigrationSourceBrowserBridgeImpl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MigrationSourceBrowserBridgeImpl.swift; sourceTree = "<group>"; };
-		4A0000000000000000000060 /* Python.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = Python.xcframework; path = Vendor/Python/Python.xcframework; sourceTree = SOURCE_ROOT; };
-		4A0000000000000000000063 /* app_packages */ = {isa = PBXFileReference; lastKnownFileType = folder; name = app_packages; path = Vendor/Python/app-packages; sourceTree = SOURCE_ROOT; };
 		4A0000000000000000000087 /* MediaControllerItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaControllerItem.swift; sourceTree = "<group>"; };
 		4A0000000000000000000089 /* MediaControllerEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaControllerEngine.swift; sourceTree = "<group>"; };
 		4A0000000000000000000091 /* MediaControllerBridgeImpl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaControllerBridgeImpl.swift; sourceTree = "<group>"; };
 		4A000000000000000000008D /* NowPlayingCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingCoordinator.swift; sourceTree = "<group>"; };
-		4A00000000000000000000E2 /* PythonExecutorBridgeImplTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PythonExecutorBridgeImplTests.swift; sourceTree = "<group>"; };
+		4A00000000000000000000E2 /* YoutubeTransferBridgeImplTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YoutubeTransferBridgeImplTests.swift; sourceTree = "<group>"; };
 		4A00000000000000000000E3 /* JellyTubeIosTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = JellyTubeIosTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		4A00000000000000000000EE /* PythonRuntimeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PythonRuntimeTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -53,9 +43,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				C9E4F40F2FD14000009FB07B /* PythonKit in Frameworks */,
 				C9E5000000000000000000A3 /* Sentry in Frameworks */,
-				4A0000000000000000000061 /* Python.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -78,46 +66,14 @@
 		};
 /* End PBXContainerItemProxy section */
 
-/* Begin PBXCopyFilesBuildPhase section */
-		4A0000000000000000000065 /* Embed Frameworks */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 10;
-			files = (
-				4A0000000000000000000062 /* Python.xcframework in Embed Frameworks */,
-			);
-			name = "Embed Frameworks";
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-/* End PBXCopyFilesBuildPhase section */
-
 /* Begin PBXGroup section */
 		4A0000000000000000000004 = {
 			isa = PBXGroup;
 			children = (
 				4A0000000000000000000005 /* JellyTubeIos */,
 				4A00000000000000000000E4 /* JellyTubeIosTests */,
-				4A0000000000000000000067 /* Vendor */,
 				4A0000000000000000000006 /* Products */,
 			);
-			sourceTree = "<group>";
-		};
-		4A0000000000000000000067 /* Vendor */ = {
-			isa = PBXGroup;
-			children = (
-				4A0000000000000000000068 /* Python */,
-			);
-			name = Vendor;
-			sourceTree = "<group>";
-		};
-		4A0000000000000000000068 /* Python */ = {
-			isa = PBXGroup;
-			children = (
-				4A0000000000000000000060 /* Python.xcframework */,
-				4A0000000000000000000063 /* app_packages */,
-			);
-			name = Python;
 			sourceTree = "<group>";
 		};
 		4A0000000000000000000005 /* JellyTubeIos */ = {
@@ -125,10 +81,9 @@
 			children = (
 				4A0000000000000000000007 /* JellyTubeIosApp.swift */,
 				4A0000000000000000000090 /* Info.plist */,
-				C9E4F40C2FD13000009FB07B /* PythonBridgeImpl */,
+				C9E4F40C2FD13000009FB07B /* YoutubeTransfer */,
 				4A0000000000000000000046 /* Shared */,
 				4A0000000000000000000009 /* Assets.xcassets */,
-				C9E4F40E2FD13000009FB07B /* python */,
 			);
 			path = JellyTubeIos;
 			sourceTree = "<group>";
@@ -142,13 +97,13 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		C9E4F40C2FD13000009FB07B /* PythonBridgeImpl */ = {
+		C9E4F40C2FD13000009FB07B /* YoutubeTransfer */ = {
 			isa = PBXGroup;
 			children = (
-				C9E4F40B2FD13000009FB07B /* PythonExecutorBridgeImpl.swift */,
+				C9E4F40B2FD13000009FB07B /* YoutubeTransferBridgeImpl.swift */,
 				4A0000000000000000000093 /* YoutubeDownloader.swift */,
 			);
-			path = PythonBridgeImpl;
+			path = YoutubeTransfer;
 			sourceTree = "<group>";
 		};
 		4A0000000000000000000046 /* Shared */ = {
@@ -191,8 +146,7 @@
 		4A00000000000000000000E4 /* JellyTubeIosTests */ = {
 			isa = PBXGroup;
 			children = (
-				4A00000000000000000000E2 /* PythonExecutorBridgeImplTests.swift */,
-				4A00000000000000000000EE /* PythonRuntimeTests.swift */,
+				4A00000000000000000000E2 /* YoutubeTransferBridgeImplTests.swift */,
 			);
 			path = JellyTubeIosTests;
 			sourceTree = "<group>";
@@ -208,8 +162,6 @@
 				4A000000000000000000000D /* Sources */,
 				4A000000000000000000000F /* Frameworks */,
 				4A000000000000000000000E /* Resources */,
-				4A0000000000000000000066 /* Install Python (stdlib + app_packages) */,
-				4A0000000000000000000065 /* Embed Frameworks */,
 			);
 			buildRules = (
 			);
@@ -217,7 +169,6 @@
 			);
 			name = JellyTubeIos;
 			packageProductDependencies = (
-				C9E4F4102FD14000009FB07B /* PythonKit */,
 				C9E5000000000000000000A2 /* Sentry */,
 			);
 			productName = JellyTubeIos;
@@ -273,7 +224,6 @@
 			);
 			mainGroup = 4A0000000000000000000004;
 			packageReferences = (
-				C9E4F4112FD14000009FB07B /* XCRemoteSwiftPackageReference "PythonKit" */,
 				C9E5000000000000000000A1 /* XCRemoteSwiftPackageReference "sentry-cocoa" */,
 			);
 			productRefGroup = 4A0000000000000000000006 /* Products */;
@@ -292,8 +242,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				4A000000000000000000000C /* Assets.xcassets in Resources */,
-				C9E4F40D2FD13000009FB07B /* python in Resources */,
-				4A0000000000000000000064 /* app_packages in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -326,25 +274,6 @@
 			shellPath = /bin/sh;
 			shellScript = "cd \"$SRCROOT/../..\"\nsh ./gradlew :ios:shared:embedAndSignAppleFrameworkForXcode\n";
 		};
-		4A0000000000000000000066 /* Install Python (stdlib + app_packages) */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-			);
-			name = "Install Python (stdlib + app_packages)";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "set -e\nsource \"$PROJECT_DIR/Vendor/Python/Python.xcframework/build/utils.sh\"\ninstall_python Vendor/Python/Python.xcframework app-packages/yt_dlp\n";
-		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -353,7 +282,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				4A000000000000000000000A /* JellyTubeIosApp.swift in Sources */,
-				C9E4F40A2FD13000009FB07B /* PythonExecutorBridgeImpl.swift in Sources */,
+				C9E4F40A2FD13000009FB07B /* YoutubeTransferBridgeImpl.swift in Sources */,
 				4A0000000000000000000094 /* YoutubeDownloader.swift in Sources */,
 				4A00000000000000000000B1 /* MigrationSourceBrowserBridgeImpl.swift in Sources */,
 				4A00000000000000000000C1 /* LyricsTranslatorBridgeImpl.swift in Sources */,
@@ -368,8 +297,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				4A00000000000000000000E1 /* PythonExecutorBridgeImplTests.swift in Sources */,
-				4A00000000000000000000E0 /* PythonRuntimeTests.swift in Sources */,
+				4A00000000000000000000E1 /* YoutubeTransferBridgeImplTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -653,14 +581,6 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		C9E4F4112FD14000009FB07B /* XCRemoteSwiftPackageReference "PythonKit" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/pvieito/PythonKit";
-			requirement = {
-				branch = master;
-				kind = branch;
-			};
-		};
 		C9E5000000000000000000A1 /* XCRemoteSwiftPackageReference "sentry-cocoa" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/getsentry/sentry-cocoa";
@@ -672,11 +592,6 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		C9E4F4102FD14000009FB07B /* PythonKit */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = C9E4F4112FD14000009FB07B /* XCRemoteSwiftPackageReference "PythonKit" */;
-			productName = PythonKit;
-		};
 		C9E5000000000000000000A2 /* Sentry */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = C9E5000000000000000000A1 /* XCRemoteSwiftPackageReference "sentry-cocoa" */;

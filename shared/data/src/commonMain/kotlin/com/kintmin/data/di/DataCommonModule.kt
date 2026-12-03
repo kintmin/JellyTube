@@ -68,7 +68,13 @@ import com.kintmin.domain.user.repository.UserRepository
 import com.kintmin.domain.user.usecase.FetchUserIdUseCase
 import com.kintmin.domain.user.usecase.RegisterUserUseCase
 import io.ktor.client.HttpClient
+import com.kintmin.data.network.data_source.YoutubePlayerDataSource
+import com.kintmin.data.network.data_source.YoutubePlaylistDataSource
+import com.kintmin.data.network.data_source_impl.YoutubePlayerDataSourceImpl
+import com.kintmin.data.network.data_source_impl.YoutubePlaylistDataSourceImpl
 import com.kintmin.data.transliteration.LyricsTransliterator
+import com.kintmin.data.youtube.InProcessAudioTransfer
+import com.kintmin.data.youtube.InProcessYoutubeAudioDownloader
 import com.kintmin.data.transliteration.LyricsTransliteratorImpl
 import com.kintmin.data.transliteration.loadIpadicDictionary
 import com.kintmin.data.log.SentryAppLog
@@ -86,6 +92,10 @@ val dataCommonModule: Module = module {
     single<KaraokeDataSource> { KaraokeDataSourceImpl(get()) }
     single<GitHubReleaseDataSource> { GitHubReleaseDataSourceImpl(get()) }
     single<LyricsTransliterator> { LyricsTransliteratorImpl(::loadIpadicDictionary) }
+    single<YoutubePlayerDataSource> { YoutubePlayerDataSourceImpl(get()) }
+    single<YoutubePlaylistDataSource> { YoutubePlaylistDataSourceImpl(get()) }
+    single { InProcessAudioTransfer(get()) }
+    single { InProcessYoutubeAudioDownloader(get(), get(), get()) }
     single<DatastoreUtil> { DatastoreUtilImpl(get<DataStore<Preferences>>()) }
 
     single { get<JellyTubeDatabase>().audioMediaDao() }
