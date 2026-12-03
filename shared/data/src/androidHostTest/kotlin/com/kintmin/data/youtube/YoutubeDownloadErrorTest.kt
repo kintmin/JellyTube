@@ -43,7 +43,8 @@ class YoutubeDownloadErrorTest {
         assertEquals(DownloadFailureCause.BOT_CHECK, causeOf("Sign in to confirm you’re not a bot. This helps protect our community."))
         assertEquals(DownloadFailureCause.BOT_CHECK, causeOf("HTTP Error 429: Too Many Requests"))
         assertEquals(DownloadFailureCause.FORBIDDEN, causeOf("unable to download video data: HTTP Error 403: Forbidden"))
-        assertEquals(DownloadFailureCause.FORBIDDEN, YoutubeDownloadError.classify(Exception("음원 주소가 거부됐습니다 (HTTP 403)")).downloadFailureCause)
+        assertEquals(DownloadFailureCause.FORBIDDEN, YoutubeDownloadError.classify(TransferRejectedException(403)).downloadFailureCause)
+        assertEquals(DownloadFailureCause.BOT_CHECK, YoutubeDownloadError.classify(TransferRejectedException(429)).downloadFailureCause)
         assertEquals(
             DownloadFailureCause.NETWORK,
             causeOf("Unable to download webpage: <urlopen error [Errno 7] No address associated with hostname>"),
