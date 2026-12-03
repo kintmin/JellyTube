@@ -98,6 +98,11 @@ internal object KanaToHangul {
         row("らりるれろ", R)
         put('わ', CHO_IEUNG to WA)
         put('を', CHO_IEUNG to O)
+        put('ゐ', CHO_IEUNG to JUNG_I)
+        put('ゑ', CHO_IEUNG to E)
+        put('ゔ', B to U)
+        put('ゕ', K to A)
+        put('ゖ', K to E)
     }
 
     /** 요음: 앞 모라(중성 ㅣ)의 초성에 이 중성을 붙인다. きゃ=캬, しゅ=슈, きょ=쿄 */

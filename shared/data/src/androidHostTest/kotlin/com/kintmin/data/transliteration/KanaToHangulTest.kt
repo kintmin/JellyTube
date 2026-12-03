@@ -19,6 +19,13 @@ class KanaToHangulTest {
     }
 
     @Test
+    fun rareKana_areReadToo_insteadOfLeftAsKana() {
+        assertEquals("부아이오린", KanaToHangul.convert("ヴァイオリン"))
+        assertEquals("이에", KanaToHangul.convert("ゐゑ"))
+        assertEquals("카케", KanaToHangul.convert("ヵヶ"))
+    }
+
+    @Test
     fun strayMarks_andNonKana() {
         assertEquals("응", KanaToHangul.convert("ん"))
         assertEquals("아", KanaToHangul.convert("ぁ"))
