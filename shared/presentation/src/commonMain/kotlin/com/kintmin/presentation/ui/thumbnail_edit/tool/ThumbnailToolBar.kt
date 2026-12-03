@@ -2,10 +2,13 @@ package com.kintmin.presentation.ui.thumbnail_edit.tool
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,6 +17,7 @@ import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Crop
+import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,7 +44,8 @@ import com.kintmin.presentation.theme.JellyTubeTheme
 @Composable
 fun ThumbnailToolBar(
     tool: ThumbnailTool?,
-    onSelectTool: (ThumbnailTool?) -> Unit,
+    isPanelExpanded: Boolean,
+    onClickTool: (ThumbnailTool) -> Unit,
     onClickAddImage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -62,28 +67,32 @@ fun ThumbnailToolBar(
                 label = "자르기",
                 target = ThumbnailTool.Crop,
                 tool = tool,
-                onSelectTool = onSelectTool,
+                isPanelExpanded = isPanelExpanded,
+                onClickTool = onClickTool,
             )
             ToolToggle(
                 icon = Icons.Rounded.Brush,
                 label = "펜",
                 target = ThumbnailTool.Pen,
                 tool = tool,
-                onSelectTool = onSelectTool,
+                isPanelExpanded = isPanelExpanded,
+                onClickTool = onClickTool,
             )
             ToolToggle(
                 icon = Icons.Rounded.CleaningServices,
                 label = "지우개",
                 target = ThumbnailTool.Erase,
                 tool = tool,
-                onSelectTool = onSelectTool,
+                isPanelExpanded = isPanelExpanded,
+                onClickTool = onClickTool,
             )
             ToolToggle(
                 icon = Icons.Rounded.Layers,
                 label = "레이어",
                 target = ThumbnailTool.Layer,
                 tool = tool,
-                onSelectTool = onSelectTool,
+                isPanelExpanded = isPanelExpanded,
+                onClickTool = onClickTool,
             )
 
             // 높이를 주지 않으면 세로로 끝까지 늘어나며 바 전체를 화면만큼 키운다.
@@ -103,23 +112,24 @@ fun ThumbnailToolBar(
     }
 }
 
-/** 고른 것을 다시 누르면 해제한다 — 보기만 하는 상태로 돌아갈 길이 필요하다. */
 @Composable
 private fun ToolToggle(
     icon: ImageVector,
     label: String,
     target: ThumbnailTool,
     tool: ThumbnailTool?,
-    onSelectTool: (ThumbnailTool?) -> Unit,
+    isPanelExpanded: Boolean,
+    onClickTool: (ThumbnailTool) -> Unit,
 ) {
     val isSelected = tool == target
     ToolBarEntry(
         icon = icon,
         label = label,
         isSelected = isSelected,
+        showsExpandHint = isSelected && target.hasSettingsPanel && !isPanelExpanded,
         modifier = Modifier.selectable(
             selected = isSelected,
-            onClick = { onSelectTool(if (isSelected) null else target) },
+            onClick = { onClickTool(target) },
         ),
     )
 }
@@ -140,7 +150,14 @@ private fun ToolBarEntry(
     label: String,
     isSelected: Boolean,
     modifier: Modifier = Modifier,
+    /** 접힌 패널을 다시 누르면 펼친다는 표시. */
+    showsExpandHint: Boolean = false,
 ) {
+    val contentColor = if (isSelected) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
     Column(
         modifier = Modifier
             // 이름이 모두 이 폭 안에 들어가 칸이 가지런하고, 48dp 터치 하한도 이걸로 선다.
@@ -154,24 +171,29 @@ private fun ToolBarEntry(
             .padding(horizontal = 4.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(
-            imageVector = icon,
-            // 이름이 바로 아래 있고 칸 하나가 한 덩어리로 읽힌다.
-            contentDescription = null,
-            tint = if (isSelected) {
-                MaterialTheme.colorScheme.onSecondaryContainer
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-        )
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                // 이름이 바로 아래 있고 칸 하나가 한 덩어리로 읽힌다.
+                contentDescription = null,
+                tint = contentColor,
+            )
+            if (showsExpandHint) {
+                Icon(
+                    imageVector = Icons.Rounded.ExpandLess,
+                    contentDescription = "설정 펼치기",
+                    // 자리를 차지하지 않게 아이콘 옆으로 밀어만 둔다. 바 높이가 바뀌면 캔버스가 움직인다.
+                    modifier = Modifier
+                        .offset(x = 18.dp)
+                        .size(12.dp),
+                    tint = contentColor,
+                )
+            }
+        }
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = if (isSelected) {
-                MaterialTheme.colorScheme.onSecondaryContainer
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
+            color = contentColor,
         )
     }
 }
@@ -190,7 +212,8 @@ private fun ThumbnailToolBarPreview() {
     JellyTubeTheme {
         ThumbnailToolBar(
             tool = ThumbnailTool.Pen,
-            onSelectTool = {},
+            isPanelExpanded = false,
+            onClickTool = {},
             onClickAddImage = {},
         )
     }

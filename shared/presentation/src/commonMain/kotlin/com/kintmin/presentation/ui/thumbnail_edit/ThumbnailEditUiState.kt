@@ -11,6 +11,8 @@ data class ThumbnailEditUiState(
     val isSaving: Boolean,
     /** 고른 도구. 고르지 않았으면 보기만 한다. */
     val tool: ThumbnailTool?,
+    /** 고른 도구의 설정 패널이 펼쳐져 있는지. 캔버스를 만지면 접혀 툴바만 남는다. */
+    val isToolPanelExpanded: Boolean,
     val penStyle: ThumbnailPenStyle,
     val eraserStyle: ThumbnailEraserStyle,
     /** 아래에서 위로 쌓인 그림 중 지금 다루는 것. */
@@ -24,12 +26,23 @@ data class ThumbnailEditUiState(
     val images: Map<String, ImageBitmap>,
 ) {
 
+    /**
+     * 다른 도구는 패널을 펼친 채로 고르고, 고른 도구는 접혔으면 펼치고 펼쳤으면 푼다. 푸는 길이
+     * 있어야 한 손가락으로 캔버스를 미는 보기 상태로 돌아갈 수 있다.
+     */
+    fun clickTool(clicked: ThumbnailTool): ThumbnailEditUiState = when {
+        tool != clicked -> copy(tool = clicked, isToolPanelExpanded = true)
+        clicked.hasSettingsPanel && !isToolPanelExpanded -> copy(isToolPanelExpanded = true)
+        else -> copy(tool = null)
+    }
+
     companion object {
 
         fun initial() = ThumbnailEditUiState(
             isLoading = true,
             isSaving = false,
             tool = null,
+            isToolPanelExpanded = true,
             penStyle = ThumbnailPenStyle(),
             eraserStyle = ThumbnailEraserStyle(),
             selectedLayerIndex = null,

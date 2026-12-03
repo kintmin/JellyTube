@@ -6,4 +6,7 @@ enum class ThumbnailTool {
     Pen,
     Erase,
     Layer,
+    ;
+
+    val hasSettingsPanel: Boolean get() = this != Crop
 }

@@ -11,8 +11,10 @@ sealed interface ThumbnailEditIntent {
 
     data object OnClickSave : ThumbnailEditIntent
 
-    /** 같은 도구를 다시 고르면 해제한다. 보기만 하는 상태로 돌아가는 길이다. */
-    data class OnSelectTool(val tool: ThumbnailTool?) : ThumbnailEditIntent
+    data class OnClickTool(val tool: ThumbnailTool) : ThumbnailEditIntent
+
+    /** 캔버스에 손가락이 닿았을 때. 도구 패널을 접어 캔버스를 넓게 보인다. */
+    data object OnTouchCanvas : ThumbnailEditIntent
 
     /** 자르는 틀에서 손을 뗐을 때. 끄는 동안이 아니라 이때 한 번만 문서가 바뀐다. */
     data class OnCropped(

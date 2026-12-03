@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -40,6 +41,7 @@ import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.common.DetailTopAppBar
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailCanvasView
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailToolOverlay
+import com.kintmin.presentation.ui.thumbnail_edit.canvas.detectThumbnailCanvasTouch
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailCropState
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailDrawingState
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailLayerTransformState
@@ -178,7 +180,11 @@ fun ThumbnailEditScreen(
             ThumbnailCanvasView(
                 document = data.document,
                 images = data.images,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) {
+                        detectThumbnailCanvasTouch { sendIntent(ThumbnailEditIntent.OnTouchCanvas) }
+                    },
                 viewport = viewport,
                 // 도구가 없으면 한 손가락이 할 일이 없다. 그때는 캔버스가 받는다.
                 allowOneFingerPan = data.tool == null,
@@ -237,7 +243,7 @@ fun ThumbnailEditScreen(
                     .graphicsLayer { alpha = chromeAlpha.value },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                when (data.tool) {
+                if (data.isToolPanelExpanded) when (data.tool) {
                     ThumbnailTool.Pen -> ThumbnailPenSettingsPanel(
                         style = data.penStyle,
                         onStyleChange = { sendIntent(ThumbnailEditIntent.OnChangePenStyle(it)) },
@@ -275,7 +281,8 @@ fun ThumbnailEditScreen(
 
                 ThumbnailToolBar(
                     tool = data.tool,
-                    onSelectTool = { sendIntent(ThumbnailEditIntent.OnSelectTool(it)) },
+                    isPanelExpanded = data.isToolPanelExpanded,
+                    onClickTool = { sendIntent(ThumbnailEditIntent.OnClickTool(it)) },
                     onClickAddImage = onClickAddImage,
                     // 도구 설정 패널은 재지 않는다. 열릴 때마다 캔버스가 줄면 편집할 자리가 좁아진다.
                     modifier = Modifier.onSizeChanged { bottomInsetPx = it.height.toFloat() },

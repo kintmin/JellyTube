@@ -67,7 +67,9 @@ class ThumbnailEditViewModel constructor(
         when (intent) {
             ThumbnailEditIntent.OnClickSave -> save()
 
-            is ThumbnailEditIntent.OnSelectTool -> _uiState.update { it.copy(tool = intent.tool) }
+            is ThumbnailEditIntent.OnClickTool -> _uiState.update { it.clickTool(intent.tool) }
+
+            ThumbnailEditIntent.OnTouchCanvas -> _uiState.update { it.copy(isToolPanelExpanded = false) }
 
             is ThumbnailEditIntent.OnCropped -> editDocument { document ->
                 document.cropTo(
