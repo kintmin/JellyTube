@@ -8,7 +8,10 @@ import okio.Path
 
 /** `scripts/build-ipadic-dictionary.py` 가 만든 파일. 앱 번들에는 압축된 채로 싣고, 풀어 둔 파일을 매핑해 heap 에 올리지 않는다. */
 internal suspend fun openIpadicDictionary(directory: Path): MappedBytes =
-    mapFile(extractDictionary(Res.readBytes("files/ipadic.bin.gz"), directory))
+    mapFile(extractDictionary(Res.readBytes(IPADIC_RESOURCE), directory))
+
+// `.gz` 로 끝나면 AGP 가 asset 을 풀고 확장자를 떼어 APK 에 넣으므로 Android 에서 찾지 못한다.
+internal const val IPADIC_RESOURCE = "files/ipadic.bin.gzip"
 
 /** 풀어 둔 파일이 있으면 그대로 쓴다. 이름에 gzip 트레일러의 CRC 를 넣어 사전이 바뀌면 다시 푼다. */
 internal fun extractDictionary(compressed: ByteArray, directory: Path, fileSystem: FileSystem = FileSystem.SYSTEM): Path {

@@ -36,7 +36,7 @@ class LyricsTransliteratorTest {
 
     private companion object {
         val DICTIONARY: MappedBytes by lazy {
-            val compressed = File("src/commonMain/composeResources/files/ipadic.bin.gz").readBytes()
+            val compressed = File("src/commonMain/composeResources/$IPADIC_RESOURCE").readBytes()
             mapFile(extractDictionary(compressed, Files.createTempDirectory("ipadic").toOkioPath()))
         }
 

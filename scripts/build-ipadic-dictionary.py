@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-IPADIC 원본을 받아 앱이 읽는 형태소 사전(`ipadic.bin.gz`)을 만든다.
+IPADIC 원본을 받아 앱이 읽는 형태소 사전(`ipadic.bin.gzip`)을 만든다.
 
     python3 scripts/build-ipadic-dictionary.py
 
@@ -25,7 +25,7 @@ LEXICON_FILES = [
     "Noun.number", "Noun.org", "Noun.others", "Noun.place", "Noun.proper", "Noun.verbal",
     "Others", "Postp-col", "Postp", "Prefix", "Suffix", "Symbol", "Verb",
 ]
-OUTPUT = Path(__file__).resolve().parent.parent / "shared/data/src/commonMain/composeResources/files/ipadic.bin.gz"
+OUTPUT = Path(__file__).resolve().parent.parent / "shared/data/src/commonMain/composeResources/files/ipadic.bin.gzip"
 MAGIC = b"JTIPADIC"
 VERSION = 1
 FLAG_ATTACH = 1
