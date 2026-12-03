@@ -152,6 +152,13 @@ jobs:
       # 돌리지 않으므로 여기서 부른다 — 판정이 깨지면 검사가 조용히 통과하기 때문이다.
       - name: Test the build logic that judges the checks below
         run: ./gradlew -p buildSrc test
+      # iosTest 는 macOS 가 필요해 뺀다. 기기 테스트(androidDeviceTest)도 여기서 돌지 않는다.
+      - name: Run the host tests
+        run: >-
+          ./gradlew --continue
+          :shared:domain:testAndroidHostTest :shared:data:testAndroidHostTest
+          :shared:presentation:testAndroidHostTest :shared:log:testAndroidHostTest
+          :android:app:testDebugUnitTest :desktop:test
       # 서명 키는 필요 없다. R8 까지만 돌리고 패키징은 하지 않는다.
       - name: Verify R8 kept the classes the manifest names
         run: ./gradlew :android:app:verifyReleaseKeepRules
