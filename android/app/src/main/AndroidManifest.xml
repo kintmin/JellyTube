@@ -30,14 +30,6 @@
         android:maxSdkVersion="28" />
 
     <!-- 런타임 권한 필요-->
-    <!-- https://developer.android.com/training/data-storage/shared/media -->
-    <!-- SDK 33이상은 getExternalStorageDirectory, MediaStore, Content URI 사용 시 추가 권한 필요-->
-    <!-- https://developer.android.com/about/versions/13/behavior-changes-13?hl=ko#granular-media-permissions -->
-    <uses-permission
-        android:name="android.permission.READ_EXTERNAL_STORAGE"
-        android:maxSdkVersion="32" />
-
-    <!-- 런타임 권한 필요-->
     <!-- https://developer.android.com/develop/ui/compose/notifications/notification-permission-->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
