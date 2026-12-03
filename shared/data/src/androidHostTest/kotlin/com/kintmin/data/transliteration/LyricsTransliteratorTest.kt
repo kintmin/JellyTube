@@ -1,11 +1,14 @@
 package com.kintmin.data.transliteration
 
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import okio.Path.Companion.toOkioPath
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.nio.file.Files
 
 class LyricsTransliteratorTest {
@@ -30,14 +33,24 @@ class LyricsTransliteratorTest {
     }
 
     @Test
+    fun crcConstant_matchesBundledDictionary() {
+        val compressed = RESOURCE.readBytes()
+        val trailerCrc = ByteBuffer.wrap(compressed, compressed.size - 8, 4).order(ByteOrder.LITTLE_ENDIAN).int
+
+        assertEquals(trailerCrc.toUInt().toString(16).padStart(8, '0'), IPADIC_CRC)
+    }
+
+    @Test
     fun blankText_fails() = runTest {
         assertTrue(transliterator.transliterateToKorean("  \n ").isFailure)
     }
 
     private companion object {
+        val RESOURCE = File("src/commonMain/composeResources/$IPADIC_RESOURCE")
+
         val DICTIONARY: MappedBytes by lazy {
-            val compressed = File("src/commonMain/composeResources/$IPADIC_RESOURCE").readBytes()
-            mapFile(extractDictionary(compressed, Files.createTempDirectory("ipadic").toOkioPath()))
+            val directory = Files.createTempDirectory("ipadic").toOkioPath()
+            mapFile(runBlocking { extractDictionary(directory, IPADIC_CRC) { RESOURCE.readBytes() } })
         }
 
         val MECAB_EXPECTED = listOf(
@@ -88,7 +101,7 @@ class LyricsTransliteratorTest {
         "東京タワーが見える" to "토우쿄우 타와와 가 미에루",
         "2026年の夏に" to "2026넨 노 나츠 니",
         "きゃりーぱみゅぱみゅ" to "캬리 파뮤파뮤",
-        "ヴァイオリンの音色" to "ゔ아이오린 노 네이로",
+        "ヴァイオリンの音色" to "부아이오린 노 네이로",
         "好きだよ、ずっと好きだった" to "스키다요 、 즛토 스키닷타",
         "ありがとう！また会おうね" to "아리가토우 ！ 마타 아오우네",
         "あなたのことが好きです" to "아나타 노 코토 가 스키데스",

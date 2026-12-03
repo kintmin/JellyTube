@@ -2,6 +2,7 @@ package com.kintmin.data.transliteration
 
 import com.kintmin.domain.common.suspendRunCatching
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -23,7 +24,7 @@ internal class LyricsTransliteratorImpl(
     }
 
     private suspend fun analyzer(): JapaneseMorphemeAnalyzer = mutex.withLock {
-        analyzer ?: withContext(Dispatchers.Default) { JapaneseMorphemeAnalyzer(openDictionary()) }.also { analyzer = it }
+        analyzer ?: withContext(Dispatchers.IO) { JapaneseMorphemeAnalyzer(openDictionary()) }.also { analyzer = it }
     }
 }
 
