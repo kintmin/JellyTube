@@ -55,6 +55,7 @@ class AudioMediaFacadeEditedAudioTest {
             playlistDao = db.playlistDao(),
             playlistTrackDao = db.playlistTrackDao(),
             audioEditProjectDao = db.audioEditProjectDao(),
+            thumbnailEditProjectDao = db.thumbnailEditProjectDao(),
             stepDao = db.stepDao(),
         )
     }
