@@ -56,6 +56,8 @@ fun ThumbnailCanvasView(
     images: Map<String, ImageBitmap>,
     modifier: Modifier = Modifier,
     viewport: ThumbnailViewportState = rememberThumbnailViewportState(),
+    /** 구워진 그림을 스포이드가 읽을 수 있게 내보낸다. */
+    pixelSource: ThumbnailPixelSource = remember { ThumbnailPixelSource() },
     /** 한 손가락으로도 밀 수 있는지. 도구를 고르지 않아 한 손가락이 할 일이 없을 때만 켠다. */
     allowOneFingerPan: Boolean = false,
     /** 새 비트맵이 화면에 꽂힌 뒤에 불린다. 미리보기를 그때 거두면 선이 비는 프레임이 없다. */
@@ -68,7 +70,12 @@ fun ThumbnailCanvasView(
     /** 캔버스와 **같은 좌표계**에서 그려야 하는 것 — 자르기 틀, 지우개 커서 같은 것이다. */
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
-    val baked = rememberBakedDocument(document = document, images = images, onBaked = onBaked)
+    val baked = rememberBakedDocument(
+        document = document,
+        images = images,
+        pixelSource = pixelSource,
+        onBaked = onBaked,
+    )
     val density = LocalDensity.current
     val documentSize = IntSize(width = document.canvasWidthPx, height = document.canvasHeightPx)
 
@@ -200,6 +207,7 @@ private class BakedThumbnail(val base: ImageBitmap, val pen: ImageBitmap?)
 private fun rememberBakedDocument(
     document: ThumbnailEditDocument,
     images: Map<String, ImageBitmap>,
+    pixelSource: ThumbnailPixelSource,
     onBaked: () -> Unit,
 ): BakedThumbnail? {
     var baked by remember { mutableStateOf<BakedThumbnail?>(null) }
@@ -212,6 +220,7 @@ private fun rememberBakedDocument(
                 pen = renderThumbnailPenLayer(document),
             )
         }
+        baked?.let { pixelSource.update(base = it.base, pen = it.pen) }
         currentOnBaked()
     }
     return baked

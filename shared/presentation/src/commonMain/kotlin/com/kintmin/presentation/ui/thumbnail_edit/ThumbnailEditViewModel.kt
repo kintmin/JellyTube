@@ -17,6 +17,7 @@ import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.platform.decodeThumbnailImage
 import com.kintmin.presentation.platform.decodeThumbnailImageBytes
 import com.kintmin.presentation.platform.encodeThumbnailImage
+import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailColorTarget
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.renderThumbnailDocument
 import com.kintmin.presentation.ui.thumbnail_edit.navigation.ThumbnailEditScreenRoute
 import com.kintmin.presentation.ui.thumbnail_edit.navigation.thumbnailEditTypeMap
@@ -69,7 +70,7 @@ class ThumbnailEditViewModel constructor(
 
             is ThumbnailEditIntent.OnClickTool -> _uiState.update { it.clickTool(intent.tool) }
 
-            ThumbnailEditIntent.OnTouchCanvas -> _uiState.update { it.copy(isToolPanelExpanded = false) }
+            ThumbnailEditIntent.OnTouchCanvas -> _uiState.update { it.touchCanvas() }
 
             is ThumbnailEditIntent.OnCropped -> editDocument { document ->
                 document.cropTo(
@@ -86,16 +87,22 @@ class ThumbnailEditViewModel constructor(
                 )
             }
 
-            is ThumbnailEditIntent.OnPenStrokeDrawn -> editDocument { document ->
+            is ThumbnailEditIntent.OnPenStrokeDrawn -> {
                 val style = _uiState.value.penStyle
-                document.addPenStroke(
-                    ThumbnailStroke.Pen(
-                        points = intent.points,
-                        widthPx = style.widthPx,
-                        colorArgb = style.colorArgb,
-                        opacity = style.opacity,
+                val before = _uiState.value.document
+                editDocument { document ->
+                    document.addPenStroke(
+                        ThumbnailStroke.Pen(
+                            points = intent.points,
+                            widthPx = style.widthPx,
+                            colorArgb = style.colorArgb,
+                            opacity = style.opacity,
+                        )
                     )
-                )
+                }
+                if (_uiState.value.document != before) {
+                    _uiState.update { it.withRecentColor(style.colorArgb) }
+                }
             }
 
             is ThumbnailEditIntent.OnEraseStrokeDrawn -> editDocument { document ->
@@ -111,7 +118,20 @@ class ThumbnailEditViewModel constructor(
 
             is ThumbnailEditIntent.OnChangeEraserStyle -> _uiState.update { it.copy(eraserStyle = intent.style) }
 
-            is ThumbnailEditIntent.OnSelectLayer -> _uiState.update { it.copy(selectedLayerIndex = intent.index) }
+            is ThumbnailEditIntent.OnSelectLayer -> _uiState.update { it.selectLayer(intent.index) }
+
+            ThumbnailEditIntent.OnSelectBackground -> _uiState.update { it.selectBackground() }
+
+            is ThumbnailEditIntent.OnChangeBackgroundColor -> changeBackgroundColor(intent.argb)
+
+            ThumbnailEditIntent.OnFinishBackgroundColorChange -> finishBackgroundColorChange()
+
+            ThumbnailEditIntent.OnTogglePenPalette ->
+                _uiState.update { it.copy(isPenPaletteOpen = !it.isPenPaletteOpen) }
+
+            is ThumbnailEditIntent.OnToggleEyedropper -> _uiState.update { it.toggleEyedropper(intent.target) }
+
+            is ThumbnailEditIntent.OnColorPicked -> pickColor(intent.argb)
 
             is ThumbnailEditIntent.OnPickImage -> importImage(intent.imageData)
 
@@ -230,6 +250,37 @@ class ThumbnailEditViewModel constructor(
 
         history.record(current)
         applyDocument(next)
+    }
+
+    private fun changeBackgroundColor(argb: Int) {
+        val current = _uiState.value.document
+        // 바탕이 투명하면 jpg 로 담길 때 검게 변한다. 팔레트가 무엇을 주든 불투명으로 둔다.
+        val next = current.withBackground(argb or ThumbnailEditDocument.OPAQUE_BLACK_ARGB)
+        if (next == current) return
+
+        history.recordOnce(current)
+        applyDocument(next)
+    }
+
+    private fun finishBackgroundColorChange() {
+        history.endGesture()
+        _uiState.update { it.withRecentColor(it.document.backgroundArgb) }
+    }
+
+    private fun pickColor(argb: Int) {
+        when (_uiState.value.colorPickTarget) {
+            ThumbnailColorTarget.Pen -> _uiState.update {
+                it.copy(penStyle = it.penStyle.copy(colorArgb = argb), colorPickTarget = null)
+            }
+
+            ThumbnailColorTarget.Background -> {
+                changeBackgroundColor(argb)
+                _uiState.update { it.copy(colorPickTarget = null) }
+                finishBackgroundColorChange()
+            }
+
+            null -> Unit
+        }
     }
 
     private fun undo() {

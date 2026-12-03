@@ -2,6 +2,8 @@ package com.kintmin.presentation.ui.thumbnail_edit
 
 import androidx.compose.ui.graphics.ImageBitmap
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
+import com.kintmin.presentation.ui.thumbnail_edit.palette.withRecentColor
+import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailColorTarget
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailEraserStyle
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailPenStyle
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailTool
@@ -17,6 +19,12 @@ data class ThumbnailEditUiState(
     val eraserStyle: ThumbnailEraserStyle,
     /** 아래에서 위로 쌓인 그림 중 지금 다루는 것. */
     val selectedLayerIndex: Int?,
+    val isBackgroundSelected: Boolean,
+    /** 펜 설정 패널이 팔레트 뷰인지. 접었다 펴도 보던 뷰로 돌아온다. */
+    val isPenPaletteOpen: Boolean,
+    val colorPickTarget: ThumbnailColorTarget?,
+    /** 이 화면에서 쓴 색, 최근 것이 앞이다. 화면을 나가면 사라진다. */
+    val recentColors: List<Int>,
     val canUndo: Boolean,
     val canRedo: Boolean,
     /** 불러온 뒤로 문서가 바뀌었는지. 되돌리기로 원래대로 온 것은 바뀐 것이 아니다. */
@@ -26,15 +34,40 @@ data class ThumbnailEditUiState(
     val images: Map<String, ImageBitmap>,
 ) {
 
+    val isPaletteShown: Boolean
+        get() = isToolPanelExpanded &&
+            ((tool == ThumbnailTool.Pen && isPenPaletteOpen) || (tool == ThumbnailTool.Layer && isBackgroundSelected))
+
     /**
      * 다른 도구는 패널을 펼친 채로 고르고, 고른 도구는 접혔으면 펼치고 펼쳤으면 푼다. 푸는 길이
      * 있어야 한 손가락으로 캔버스를 미는 보기 상태로 돌아갈 수 있다.
      */
-    fun clickTool(clicked: ThumbnailTool): ThumbnailEditUiState = when {
-        tool != clicked -> copy(tool = clicked, isToolPanelExpanded = true)
-        clicked.hasSettingsPanel && !isToolPanelExpanded -> copy(isToolPanelExpanded = true)
-        else -> copy(tool = null)
+    fun clickTool(clicked: ThumbnailTool): ThumbnailEditUiState {
+        val next = when {
+            tool != clicked -> copy(tool = clicked, isToolPanelExpanded = true)
+            clicked.hasSettingsPanel && !isToolPanelExpanded -> copy(isToolPanelExpanded = true)
+            else -> copy(tool = null)
+        }
+        return next.copy(colorPickTarget = null)
     }
+
+    /**
+     * 캔버스에 손가락이 닿으면 패널을 접는다. **스포이드 중에는 접지 않는다** — 집은 색은 패널에
+     * 나타나므로 접으면 확정한 뒤에 그 색을 볼 수 없다.
+     */
+    fun touchCanvas(): ThumbnailEditUiState =
+        if (colorPickTarget != null) this else copy(isToolPanelExpanded = false)
+
+    fun toggleEyedropper(target: ThumbnailColorTarget): ThumbnailEditUiState =
+        copy(colorPickTarget = if (colorPickTarget == target) null else target)
+
+    fun selectLayer(index: Int?): ThumbnailEditUiState =
+        copy(selectedLayerIndex = index, isBackgroundSelected = false, colorPickTarget = null)
+
+    fun selectBackground(): ThumbnailEditUiState =
+        copy(selectedLayerIndex = null, isBackgroundSelected = true, colorPickTarget = null)
+
+    fun withRecentColor(argb: Int): ThumbnailEditUiState = copy(recentColors = recentColors.withRecentColor(argb))
 
     companion object {
 
@@ -46,6 +79,10 @@ data class ThumbnailEditUiState(
             penStyle = ThumbnailPenStyle(),
             eraserStyle = ThumbnailEraserStyle(),
             selectedLayerIndex = null,
+            isBackgroundSelected = false,
+            isPenPaletteOpen = false,
+            colorPickTarget = null,
+            recentColors = emptyList(),
             canUndo = false,
             canRedo = false,
             isDirty = false,

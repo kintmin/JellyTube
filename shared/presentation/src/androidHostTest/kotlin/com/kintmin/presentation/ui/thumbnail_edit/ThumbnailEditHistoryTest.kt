@@ -84,4 +84,46 @@ class ThumbnailEditHistoryTest {
         assertEquals(documents[2], small.undo(documents[3]))
         assertFalse(small.canUndo)
     }
+
+    @Test
+    fun `끌기 한 번은 되돌릴 자리를 한 번만 남긴다`() {
+        val start = document(0)
+        history.recordOnce(start)
+        history.recordOnce(document(1))
+        history.recordOnce(document(2))
+
+        assertEquals(start, history.undo(document(3)))
+        assertFalse(history.canUndo)
+    }
+
+    @Test
+    fun `끌기를 닫으면 다음 끌기가 새 단계를 남긴다`() {
+        history.recordOnce(document(0))
+        history.endGesture()
+        history.recordOnce(document(1))
+
+        assertEquals(document(1), history.undo(document(2)))
+        assertEquals(document(0), history.undo(document(1)))
+    }
+
+    @Test
+    fun `끌기 사이에 다른 편집이 끼면 그것도 한 단계다`() {
+        history.recordOnce(document(0))
+        history.record(document(1))
+        history.recordOnce(document(2))
+
+        assertEquals(document(2), history.undo(document(3)))
+        assertEquals(document(1), history.undo(document(2)))
+        assertEquals(document(0), history.undo(document(1)))
+    }
+
+    @Test
+    fun `되돌린 뒤의 끌기는 새 단계를 남긴다`() {
+        history.recordOnce(document(0))
+        history.undo(document(1))
+        history.recordOnce(document(2))
+
+        assertTrue(history.canUndo)
+        assertEquals(document(2), history.undo(document(3)))
+    }
 }

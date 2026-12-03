@@ -33,8 +33,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -42,10 +45,13 @@ import com.kintmin.domain.thumbnail_edit.model.ThumbnailImageLayer
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailLayerBlend
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailSnapTracker
+import com.kintmin.presentation.ui.thumbnail_edit.palette.ThumbnailColorPalette
+import com.kintmin.presentation.ui.thumbnail_edit.palette.hexOf
 import kotlin.math.roundToInt
 
 /**
  * 올린 그림을 다룬다. 쌓인 순서를 보여 주고, 고른 그림의 투명도·합성·회전을 고친다.
+ * 띠 맨 앞의 바탕은 맨 뒤에 깔린 색이라 늘 있고, 옮기거나 지울 수 없으며 팔레트로 고른다.
  *
  * 순서를 끌어 옮기지 않는다. 그림은 많아도 다섯 장이라 버튼이 더 빠르고, 끌기는 캔버스 제스처와
  * 다툰다.
@@ -55,9 +61,18 @@ fun ThumbnailLayerSettingsPanel(
     layers: List<ThumbnailImageLayer>,
     selectedIndex: Int?,
     images: Map<String, ImageBitmap>,
+    backgroundArgb: Int,
+    isBackgroundSelected: Boolean,
+    recentColors: List<Int>,
+    isPicking: Boolean,
+    isLandscape: Boolean,
     onSelectLayer: (Int) -> Unit,
+    onSelectBackground: () -> Unit,
     onMoveLayer: (from: Int, to: Int) -> Unit,
     onLayerChange: (ThumbnailImageLayer) -> Unit,
+    onBackgroundColorChange: (Int) -> Unit,
+    onBackgroundColorFinished: () -> Unit,
+    onToggleEyedropper: () -> Unit,
     onDeleteLayer: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -67,15 +82,10 @@ fun ThumbnailLayerSettingsPanel(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 3.dp,
     ) {
-        if (layers.isEmpty()) {
-            PanelHint(text = "넣은 그림이 없습니다. 도구 바의 '사진' 으로 올려 보세요.")
-            return@Surface
-        }
-
         Column(
             modifier = Modifier
-                // 작은 화면에서도 패널이 캔버스를 다 덮지 않게 상한을 둔다.
-                .heightIn(max = 300.dp)
+                // 작은 화면에서도 패널이 캔버스를 다 덮지 않게 상한을 둔다. 팔레트는 그보다 커서 따로 둔다.
+                .heightIn(max = if (isBackgroundSelected) PALETTE_MAX_HEIGHT_DP.dp else 300.dp)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
@@ -83,9 +93,30 @@ fun ThumbnailLayerSettingsPanel(
                 layers = layers,
                 selectedIndex = selectedIndex,
                 images = images,
+                backgroundArgb = backgroundArgb,
+                isBackgroundSelected = isBackgroundSelected,
                 onSelectLayer = onSelectLayer,
+                onSelectBackground = onSelectBackground,
                 onMoveLayer = onMoveLayer,
             )
+
+            if (isBackgroundSelected) {
+                ThumbnailColorPalette(
+                    argb = backgroundArgb,
+                    recentColors = recentColors,
+                    isPicking = isPicking,
+                    isLandscape = isLandscape,
+                    onColorChange = onBackgroundColorChange,
+                    onFinished = onBackgroundColorFinished,
+                    onToggleEyedropper = onToggleEyedropper,
+                )
+                return@Column
+            }
+
+            if (layers.isEmpty()) {
+                PanelHint(text = "넣은 그림이 없습니다. 도구 바의 '사진' 으로 올려 보세요.")
+                return@Column
+            }
 
             val layer = selectedIndex?.let { layers.getOrNull(it) }
             if (layer == null) {
@@ -164,7 +195,10 @@ private fun LayerStackStrip(
     layers: List<ThumbnailImageLayer>,
     selectedIndex: Int?,
     images: Map<String, ImageBitmap>,
+    backgroundArgb: Int,
+    isBackgroundSelected: Boolean,
     onSelectLayer: (Int) -> Unit,
+    onSelectBackground: () -> Unit,
     onMoveLayer: (from: Int, to: Int) -> Unit,
 ) {
     Row(
@@ -180,6 +214,11 @@ private fun LayerStackStrip(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            BackgroundStackItem(
+                argb = backgroundArgb,
+                isSelected = isBackgroundSelected,
+                onClick = onSelectBackground,
+            )
             layers.forEachIndexed { index, layer ->
                 LayerStackItem(
                     image = images[layer.imageFileNameWithExt],
@@ -208,6 +247,32 @@ private fun LayerStackStrip(
             )
         }
     }
+}
+
+/** 띠 맨 앞의 바탕. 색 칩이 곧 지금 바탕색이라 그림에 가려 안 보여도 무슨 색인지 읽힌다. */
+@Composable
+private fun BackgroundStackItem(
+    argb: Int,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(MaterialTheme.shapes.small)
+            .background(Color(argb))
+            .border(
+                width = if (isSelected) 3.dp else 1.dp,
+                color = if (isSelected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.outlineVariant
+                },
+                shape = MaterialTheme.shapes.small,
+            )
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = "바탕색 #${hexOf(argb)}" },
+    )
 }
 
 /** 고른 것은 테두리로 드러낸다 — 작은 그림끼리는 색만으로 가려지지 않는다. */
@@ -263,6 +328,9 @@ private fun ThumbnailLayerBlend.label(): String = when (this) {
     ThumbnailLayerBlend.Difference -> "차이"
 }
 
+/** 팔레트가 세로에서 쓰는 높이에 띠를 더한 값. 이보다 낮은 화면에서는 밀어서 본다. */
+private const val PALETTE_MAX_HEIGHT_DP = 520
+
 /** -180~180 범위 안에서 오른쪽으로 90도. */
 private fun Float.turnedRight(): Float {
     val turned = this + 90f
@@ -290,9 +358,43 @@ private fun ThumbnailLayerSettingsPanelPreview() {
             ),
             selectedIndex = 1,
             images = emptyMap(),
+            backgroundArgb = 0xFF000000.toInt(),
+            isBackgroundSelected = false,
+            recentColors = emptyList(),
+            isPicking = false,
+            isLandscape = false,
             onSelectLayer = {},
+            onSelectBackground = {},
             onMoveLayer = { _, _ -> },
             onLayerChange = {},
+            onBackgroundColorChange = {},
+            onBackgroundColorFinished = {},
+            onToggleEyedropper = {},
+            onDeleteLayer = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun ThumbnailLayerSettingsPanelBackgroundPreview() {
+    JellyTubeTheme {
+        ThumbnailLayerSettingsPanel(
+            layers = emptyList(),
+            selectedIndex = null,
+            images = emptyMap(),
+            backgroundArgb = 0xFF1E88E5.toInt(),
+            isBackgroundSelected = true,
+            recentColors = listOf(0xFFE53935.toInt()),
+            isPicking = false,
+            isLandscape = false,
+            onSelectLayer = {},
+            onSelectBackground = {},
+            onMoveLayer = { _, _ -> },
+            onLayerChange = {},
+            onBackgroundColorChange = {},
+            onBackgroundColorFinished = {},
+            onToggleEyedropper = {},
             onDeleteLayer = {},
         )
     }

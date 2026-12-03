@@ -1,41 +1,31 @@
 package com.kintmin.presentation.ui.thumbnail_edit.tool
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.thumbnailPenColors
+import com.kintmin.presentation.ui.thumbnail_edit.palette.ThumbnailColorPalette
+import com.kintmin.presentation.ui.thumbnail_edit.palette.ThumbnailColorStrip
 import kotlin.math.roundToInt
 
 /** 펜의 굵기·투명도·색. 지금 값이 숫자로도 보여야 어디까지 올렸는지 알 수 있다. */
 @Composable
 fun ThumbnailPenSettingsPanel(
     style: ThumbnailPenStyle,
+    recentColors: List<Int>,
+    isPaletteOpen: Boolean,
+    isPicking: Boolean,
+    isLandscape: Boolean,
     onStyleChange: (ThumbnailPenStyle) -> Unit,
+    onTogglePalette: () -> Unit,
+    onToggleEyedropper: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -44,66 +34,48 @@ fun ThumbnailPenSettingsPanel(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 3.dp,
     ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            LabeledSlider(
-                label = "굵기",
-                value = style.widthPx,
-                valueText = "${style.widthPx.roundToInt()}px",
-                valueRange = ThumbnailPenStyle.WIDTH_RANGE,
-                onValueChange = { onStyleChange(style.copy(widthPx = it)) },
-            )
-            LabeledSlider(
-                label = "투명도",
-                value = style.opacity,
-                valueText = "${(style.opacity * 100).roundToInt()}%",
-                valueRange = 0.05f..1f,
-                onValueChange = { onStyleChange(style.copy(opacity = it)) },
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                thumbnailPenColors.forEach { color ->
-                    ColorChip(
-                        color = color,
-                        isSelected = color.toArgb() == style.colorArgb,
-                        onClick = { onStyleChange(style.copy(colorArgb = color.toArgb())) },
-                    )
-                }
+        Column(
+            modifier = Modifier
+                // 작은 화면에서도 팔레트가 밀려나지 않게 한다. 패널이 받은 높이보다 크면 민다.
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            if (isPaletteOpen) {
+                ThumbnailColorPalette(
+                    argb = style.colorArgb,
+                    recentColors = recentColors,
+                    isPicking = isPicking,
+                    isLandscape = isLandscape,
+                    onColorChange = { onStyleChange(style.copy(colorArgb = it)) },
+                    onFinished = {},
+                    onToggleEyedropper = onToggleEyedropper,
+                    onBack = onTogglePalette,
+                )
+            } else {
+                LabeledSlider(
+                    label = "굵기",
+                    value = style.widthPx,
+                    valueText = "${style.widthPx.roundToInt()}px",
+                    valueRange = ThumbnailPenStyle.WIDTH_RANGE,
+                    onValueChange = { onStyleChange(style.copy(widthPx = it)) },
+                )
+                LabeledSlider(
+                    label = "투명도",
+                    value = style.opacity,
+                    valueText = "${(style.opacity * 100).roundToInt()}%",
+                    valueRange = 0.05f..1f,
+                    onValueChange = { onStyleChange(style.copy(opacity = it)) },
+                )
+                ThumbnailColorStrip(
+                    argb = style.colorArgb,
+                    recentColors = recentColors,
+                    isPicking = isPicking,
+                    onClickRecent = { onStyleChange(style.copy(colorArgb = it)) },
+                    onToggleEyedropper = onToggleEyedropper,
+                    onClickCurrent = onTogglePalette,
+                )
             }
         }
-    }
-}
-
-/** 고른 색은 테두리로도 드러낸다 — 색만으로 가르면 비슷한 색끼리 구분되지 않는다. */
-@Composable
-private fun ColorChip(
-    color: Color,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .clickable(onClick = onClick)
-            .semantics { contentDescription = if (isSelected) "고른 색" else "색" },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(if (isSelected) 32.dp else 28.dp)
-                .clip(CircleShape)
-                .background(color)
-                .border(
-                    width = if (isSelected) 3.dp else 1.dp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    shape = CircleShape,
-                ),
-        )
     }
 }
 
@@ -113,7 +85,30 @@ private fun ThumbnailPenSettingsPanelPreview() {
     JellyTubeTheme {
         ThumbnailPenSettingsPanel(
             style = ThumbnailPenStyle(),
+            recentColors = listOf(0xFFE53935.toInt(), 0xFF1E88E5.toInt()),
+            isPaletteOpen = false,
+            isPicking = false,
+            isLandscape = false,
             onStyleChange = {},
+            onTogglePalette = {},
+            onToggleEyedropper = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun ThumbnailPenPalettePreview() {
+    JellyTubeTheme {
+        ThumbnailPenSettingsPanel(
+            style = ThumbnailPenStyle(),
+            recentColors = listOf(0xFFE53935.toInt()),
+            isPaletteOpen = true,
+            isPicking = false,
+            isLandscape = false,
+            onStyleChange = {},
+            onTogglePalette = {},
+            onToggleEyedropper = {},
         )
     }
 }

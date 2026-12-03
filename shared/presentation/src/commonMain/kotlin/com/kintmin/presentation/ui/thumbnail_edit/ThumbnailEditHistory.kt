@@ -16,6 +16,8 @@ class ThumbnailEditHistory(
     private val undoStack = ArrayDeque<ThumbnailEditDocument>()
     private val redoStack = ArrayDeque<ThumbnailEditDocument>()
 
+    private var isGestureOpen = false
+
     val canUndo: Boolean get() = undoStack.isNotEmpty()
 
     val canRedo: Boolean get() = redoStack.isNotEmpty()
@@ -25,16 +27,30 @@ class ThumbnailEditHistory(
         undoStack.addLast(previous)
         if (undoStack.size > maxSize) undoStack.removeFirst()
         redoStack.clear()
+        isGestureOpen = false
+    }
+
+    /** 끌기 하나를 한 단계로 묶는다. 첫 변경에서 남겨 값이 안 바뀐 끌기는 빈 단계를 만들지 않는다. */
+    fun recordOnce(previous: ThumbnailEditDocument) {
+        if (isGestureOpen) return
+        record(previous)
+        isGestureOpen = true
+    }
+
+    fun endGesture() {
+        isGestureOpen = false
     }
 
     fun undo(current: ThumbnailEditDocument): ThumbnailEditDocument? {
         val previous = undoStack.removeLastOrNull() ?: return null
+        isGestureOpen = false
         redoStack.addLast(current)
         return previous
     }
 
     fun redo(current: ThumbnailEditDocument): ThumbnailEditDocument? {
         val next = redoStack.removeLastOrNull() ?: return null
+        isGestureOpen = false
         undoStack.addLast(current)
         return next
     }

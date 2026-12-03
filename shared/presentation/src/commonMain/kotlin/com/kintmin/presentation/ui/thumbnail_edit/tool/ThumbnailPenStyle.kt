@@ -2,12 +2,12 @@ package com.kintmin.presentation.ui.thumbnail_edit.tool
 
 import androidx.compose.ui.graphics.toArgb
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailStroke
-import com.kintmin.presentation.theme.thumbnailPenColors
+import com.kintmin.presentation.theme.thumbnailDefaultPenColor
 
 /** 펜으로 그을 선의 모양. 캔버스가 아니라 도구에 붙는 값이라 문서에는 들어가지 않는다. */
 data class ThumbnailPenStyle(
     val widthPx: Float = DEFAULT_WIDTH_PX,
-    val colorArgb: Int = thumbnailPenColors.first().toArgb(),
+    val colorArgb: Int = thumbnailDefaultPenColor.toArgb(),
     val opacity: Float = 1f,
 ) {
 

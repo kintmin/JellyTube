@@ -26,6 +26,11 @@ fun BoxScope.ThumbnailToolOverlay(
     selectedLayerIndex: Int?,
     penStyle: ThumbnailPenStyle,
     eraserStyle: ThumbnailEraserStyle,
+    isPickingColor: Boolean,
+    eyedropperState: ThumbnailEyedropperState,
+    pixelSource: ThumbnailPixelSource,
+    minTopPx: Float,
+    onColorPicked: (Int) -> Unit,
     onCropped: (ThumbnailCropState.CropBounds) -> Unit,
     onPenStrokeDrawn: (List<ThumbnailPoint>) -> Unit,
     onEraseStrokeDrawn: (List<ThumbnailPoint>) -> Unit,
@@ -33,6 +38,18 @@ fun BoxScope.ThumbnailToolOverlay(
     onSelectLayer: (Int?) -> Unit,
     onLayerTransformed: (index: Int, dstRect: ThumbnailRect) -> Unit,
 ) {
+    // 색을 집는 동안에는 도구가 손가락을 받지 않는다. 그리려던 것이 아니라 집으려던 것이다.
+    if (isPickingColor) {
+        ThumbnailEyedropperOverlay(
+            state = eyedropperState,
+            viewport = viewport,
+            pixelSource = pixelSource,
+            minTopPx = minTopPx,
+            onPicked = onColorPicked,
+        )
+        return
+    }
+
     when (tool) {
         ThumbnailTool.Crop -> ThumbnailCropOverlay(
             document = document,

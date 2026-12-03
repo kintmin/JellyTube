@@ -3,6 +3,7 @@ package com.kintmin.presentation.ui.thumbnail_edit
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailImageLayer
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailPoint
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailRect
+import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailColorTarget
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailEraserStyle
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailPenStyle
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailTool
@@ -52,6 +53,19 @@ sealed interface ThumbnailEditIntent {
 
     /** 캔버스에서 그림을 골랐을 때. 고른 것을 풀려면 null 이다. */
     data class OnSelectLayer(val index: Int?) : ThumbnailEditIntent
+
+    data object OnSelectBackground : ThumbnailEditIntent
+
+    data class OnChangeBackgroundColor(val argb: Int) : ThumbnailEditIntent
+
+    data object OnFinishBackgroundColorChange : ThumbnailEditIntent
+
+    data object OnTogglePenPalette : ThumbnailEditIntent
+
+    data class OnToggleEyedropper(val target: ThumbnailColorTarget) : ThumbnailEditIntent
+
+    /** 스포이드로 손을 뗐을 때. 집은 색이 지금 가리키는 곳에 들어가고 스포이드는 풀린다. */
+    data class OnColorPicked(val argb: Int) : ThumbnailEditIntent
 
     data object OnClickUndo : ThumbnailEditIntent
 

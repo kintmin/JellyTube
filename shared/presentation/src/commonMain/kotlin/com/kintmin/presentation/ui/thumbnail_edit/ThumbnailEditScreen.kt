@@ -54,14 +54,17 @@ import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.common.BackNavigationIconButton
 import com.kintmin.presentation.ui.common.DetailTopAppBar
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailCanvasView
+import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailPixelSource
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailToolOverlay
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.detectThumbnailCanvasTouch
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailCropState
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailDrawingState
+import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailEyedropperState
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailLayerTransformState
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailViewportState
 import com.kintmin.presentation.ui.thumbnail_edit.dialog.ThumbnailEditExitDialog
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailCanvasSizeLabel
+import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailColorTarget
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailEraserSettingsPanel
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailLayerSettingsPanel
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailPenSettingsPanel
@@ -139,6 +142,7 @@ fun ThumbnailEditScreen(
             }
         },
         // 눕히면 카메라 구멍이 옆 가장자리로 온다. 띄운 도구 바가 그 밑에 깔리지 않게 한다.
+        // 키보드까지 먹는다. 아래 패널에 imePadding 을 또 주면 키보드 높이가 두 번 들어간다.
         contentWindowInsets = WindowInsets.safeDrawing,
     ) { innerPadding ->
         Box(
@@ -160,12 +164,15 @@ fun ThumbnailEditScreen(
             val cropState = rememberThumbnailCropState()
             val drawingState = rememberThumbnailDrawingState()
             val layerTransformState = rememberThumbnailLayerTransformState()
+            val eyedropperState = rememberThumbnailEyedropperState()
+            val pixelSource = remember { ThumbnailPixelSource() }
 
             // 도구를 쓰는 동안만 조작부가 비켜선다. 손을 떼면 돌아오므로 읽거나 누를 때는 늘
             // 또렷하다 — 임의의 사진 위에서 대비가 깨지지 않는다.
             val isUsingTool = drawingState.isDrawing ||
                 cropState.activeHandle != null ||
-                layerTransformState.isActive
+                layerTransformState.isActive ||
+                eyedropperState.isActive
             val chromeAlpha = animateFloatAsState(
                 targetValue = if (isUsingTool) CHROME_ALPHA_WHILE_USING_TOOL else 1f,
                 animationSpec = tween(
@@ -184,6 +191,7 @@ fun ThumbnailEditScreen(
                         detectThumbnailCanvasTouch { sendIntent(ThumbnailEditIntent.OnTouchCanvas) }
                     },
                 viewport = viewport,
+                pixelSource = pixelSource,
                 // 도구가 없으면 한 손가락이 할 일이 없다. 그때는 캔버스가 받는다.
                 allowOneFingerPan = data.tool == null,
                 onBaked = { drawingState.clearPending() },
@@ -205,6 +213,11 @@ fun ThumbnailEditScreen(
                     selectedLayerIndex = data.selectedLayerIndex,
                     penStyle = data.penStyle,
                     eraserStyle = data.eraserStyle,
+                    isPickingColor = data.colorPickTarget != null,
+                    eyedropperState = eyedropperState,
+                    pixelSource = pixelSource,
+                    minTopPx = topInsetPx,
+                    onColorPicked = { sendIntent(ThumbnailEditIntent.OnColorPicked(it)) },
                     onCropped = { bounds ->
                         sendIntent(
                             ThumbnailEditIntent.OnCropped(
@@ -245,6 +258,7 @@ fun ThumbnailEditScreen(
                 if (data.isToolPanelExpanded) {
                     ToolSettingsPanel(
                         data = data,
+                        isLandscape = isLandscape,
                         canvasScale = { viewport.scale },
                         sendIntent = sendIntent,
                         modifier = modifier,
@@ -278,7 +292,10 @@ fun ThumbnailEditScreen(
                     settingsPanel(
                         Modifier
                             .padding(top = with(density) { topInsetPx.toDp() })
-                            .width(LANDSCAPE_PANEL_WIDTH_DP.dp)
+                            .width(
+                                if (data.isPaletteShown) LANDSCAPE_PALETTE_PANEL_WIDTH_DP.dp
+                                else LANDSCAPE_PANEL_WIDTH_DP.dp
+                            )
                     )
                 }
 
@@ -385,6 +402,7 @@ private fun FloatingChrome(
 @Composable
 private fun ToolSettingsPanel(
     data: ThumbnailEditUiState,
+    isLandscape: Boolean,
     canvasScale: () -> Float,
     sendIntent: (ThumbnailEditIntent) -> Unit,
     modifier: Modifier = Modifier,
@@ -392,7 +410,13 @@ private fun ToolSettingsPanel(
     when (data.tool) {
         ThumbnailTool.Pen -> ThumbnailPenSettingsPanel(
             style = data.penStyle,
+            recentColors = data.recentColors,
+            isPaletteOpen = data.isPenPaletteOpen,
+            isPicking = data.colorPickTarget == ThumbnailColorTarget.Pen,
+            isLandscape = isLandscape,
             onStyleChange = { sendIntent(ThumbnailEditIntent.OnChangePenStyle(it)) },
+            onTogglePalette = { sendIntent(ThumbnailEditIntent.OnTogglePenPalette) },
+            onToggleEyedropper = { sendIntent(ThumbnailEditIntent.OnToggleEyedropper(ThumbnailColorTarget.Pen)) },
             modifier = modifier,
         )
 
@@ -409,7 +433,18 @@ private fun ToolSettingsPanel(
                 layers = data.document.imageLayers,
                 selectedIndex = index,
                 images = data.images,
+                backgroundArgb = data.document.backgroundArgb,
+                isBackgroundSelected = data.isBackgroundSelected,
+                recentColors = data.recentColors,
+                isPicking = data.colorPickTarget == ThumbnailColorTarget.Background,
+                isLandscape = isLandscape,
                 onSelectLayer = { sendIntent(ThumbnailEditIntent.OnSelectLayer(it)) },
+                onSelectBackground = { sendIntent(ThumbnailEditIntent.OnSelectBackground) },
+                onBackgroundColorChange = { sendIntent(ThumbnailEditIntent.OnChangeBackgroundColor(it)) },
+                onBackgroundColorFinished = { sendIntent(ThumbnailEditIntent.OnFinishBackgroundColorChange) },
+                onToggleEyedropper = {
+                    sendIntent(ThumbnailEditIntent.OnToggleEyedropper(ThumbnailColorTarget.Background))
+                },
                 onMoveLayer = { from, to ->
                     sendIntent(ThumbnailEditIntent.OnMoveLayer(from = from, to = to))
                 },
@@ -431,6 +466,9 @@ private fun ToolSettingsPanel(
 
 /** 가로에서 옆에 펼치는 패널의 폭. 슬라이더를 끌 만큼은 길고 캔버스를 반 넘게 가리지는 않는다. */
 private const val LANDSCAPE_PANEL_WIDTH_DP = 360
+
+/** 팔레트는 그라데이션 면과 R·G·B 줄을 나란히 둬서 높이를 아끼므로 폭이 더 든다. */
+private const val LANDSCAPE_PALETTE_PANEL_WIDTH_DP = 440
 
 /** 비켜선 조작부가 얼마나 남는지. 아래에 무엇이 있는지는 보이고, 거기 있다는 것도 보인다. */
 private const val CHROME_ALPHA_WHILE_USING_TOOL = 0.3f
