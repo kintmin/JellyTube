@@ -21,6 +21,9 @@ import com.kintmin.data.network.data_source.MigrationDataSource
 import com.kintmin.data.network.data_source_impl.MigrationDataSourceImpl
 import com.kintmin.data.translation.LyricsTranslator
 import com.kintmin.data.translation.MlKitLyricsTranslationEngine
+import com.kintmin.data.transliteration.LyricsTransliterator
+import com.kintmin.data.transliteration.LyricsTransliteratorImpl
+import com.kintmin.data.transliteration.openIpadicDictionary
 import com.kintmin.data.youtube.InProcessYoutubeAudioDownloader
 import com.kintmin.data.youtube.YoutubeAudioDownloader
 import com.kintmin.domain.data_migration.repository.MigrationSendServerRepository
@@ -29,6 +32,7 @@ import com.kintmin.domain.user.repository.UserRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import okio.Path.Companion.toOkioPath
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.dsl.binds
@@ -41,6 +45,10 @@ val dataAndroidModule: Module = module {
     single<FileManager> { FileManagerImpl(androidContext()) }
     single<BackupFolderAccess> { TreeBackupFolderAccess(androidContext()) }
     single { LyricsTranslator(MlKitLyricsTranslationEngine()) }
+    single<LyricsTransliterator> {
+        val directory = androidContext().noBackupFilesDir.toOkioPath()
+        LyricsTransliteratorImpl { openIpadicDictionary(directory) }
+    }
     single<AudioEditor> { AudioEditorImpl(androidContext()) }
     // WorkManager 가 앱을 살려 두므로 앱 프로세스 안에서 받는다.
     single<YoutubeAudioDownloader> { get<InProcessYoutubeAudioDownloader>() }

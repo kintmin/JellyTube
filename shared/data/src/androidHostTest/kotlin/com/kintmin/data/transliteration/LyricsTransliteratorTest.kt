@@ -4,8 +4,9 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import okio.Path.Companion.toOkioPath
 import java.io.File
-import java.util.zip.GZIPInputStream
+import java.nio.file.Files
 
 class LyricsTransliteratorTest {
 
@@ -34,8 +35,9 @@ class LyricsTransliteratorTest {
     }
 
     private companion object {
-        val DICTIONARY: ByteArray by lazy {
-            GZIPInputStream(File("src/commonMain/composeResources/files/ipadic.bin.gz").inputStream()).use { it.readBytes() }
+        val DICTIONARY: MappedBytes by lazy {
+            val compressed = File("src/commonMain/composeResources/files/ipadic.bin.gz").readBytes()
+            mapFile(extractDictionary(compressed, Files.createTempDirectory("ipadic").toOkioPath()))
         }
 
         val MECAB_EXPECTED = listOf(

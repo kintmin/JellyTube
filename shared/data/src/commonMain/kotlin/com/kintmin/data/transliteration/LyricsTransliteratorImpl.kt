@@ -6,9 +6,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** 사전은 처음 쓸 때 읽어 들이고 계속 들고 있는다. 풀어 둔 크기가 십수 MB 다. */
+/** 사전은 처음 쓸 때 매핑하고 계속 들고 있는다. 매핑이라 heap 을 차지하지 않는다. */
 internal class LyricsTransliteratorImpl(
-    private val loadDictionary: suspend () -> ByteArray,
+    private val openDictionary: suspend () -> MappedBytes,
 ) : LyricsTransliterator {
 
     private val mutex = Mutex()
@@ -23,7 +23,7 @@ internal class LyricsTransliteratorImpl(
     }
 
     private suspend fun analyzer(): JapaneseMorphemeAnalyzer = mutex.withLock {
-        analyzer ?: withContext(Dispatchers.Default) { JapaneseMorphemeAnalyzer(loadDictionary()) }.also { analyzer = it }
+        analyzer ?: withContext(Dispatchers.Default) { JapaneseMorphemeAnalyzer(openDictionary()) }.also { analyzer = it }
     }
 }
 

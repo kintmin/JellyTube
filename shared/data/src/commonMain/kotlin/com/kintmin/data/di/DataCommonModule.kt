@@ -72,11 +72,8 @@ import com.kintmin.data.network.data_source.YoutubePlayerDataSource
 import com.kintmin.data.network.data_source.YoutubePlaylistDataSource
 import com.kintmin.data.network.data_source_impl.YoutubePlayerDataSourceImpl
 import com.kintmin.data.network.data_source_impl.YoutubePlaylistDataSourceImpl
-import com.kintmin.data.transliteration.LyricsTransliterator
 import com.kintmin.data.youtube.InProcessAudioTransfer
 import com.kintmin.data.youtube.InProcessYoutubeAudioDownloader
-import com.kintmin.data.transliteration.LyricsTransliteratorImpl
-import com.kintmin.data.transliteration.loadIpadicDictionary
 import com.kintmin.data.log.SentryAppLog
 import com.kintmin.log.AppLog
 import org.koin.core.module.Module
@@ -91,7 +88,6 @@ val dataCommonModule: Module = module {
     single<LyricsDataSource> { LyricsDataSourceImpl(get()) }
     single<KaraokeDataSource> { KaraokeDataSourceImpl(get()) }
     single<GitHubReleaseDataSource> { GitHubReleaseDataSourceImpl(get()) }
-    single<LyricsTransliterator> { LyricsTransliteratorImpl(::loadIpadicDictionary) }
     single<YoutubePlayerDataSource> { YoutubePlayerDataSourceImpl(get()) }
     single<YoutubePlaylistDataSource> { YoutubePlaylistDataSourceImpl(get()) }
     single { InProcessAudioTransfer(get()) }

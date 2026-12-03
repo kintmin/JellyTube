@@ -12,7 +12,7 @@ internal class Morpheme(
  * MeCab 과 같은 방식으로 단어 비용과 연결 비용의 합이 가장 작은 경로를 고른다.
  * 사전 포맷은 `scripts/build-ipadic-dictionary.py` 가 정한다.
  */
-internal class JapaneseMorphemeAnalyzer(dictionary: ByteArray) {
+internal class JapaneseMorphemeAnalyzer(private val dictionary: MappedBytes) {
 
     private class Category(val invoke: Boolean, val group: Boolean, val length: Int, val unknownIds: IntArray, val unknownCosts: IntArray)
 
@@ -21,20 +21,23 @@ internal class JapaneseMorphemeAnalyzer(dictionary: ByteArray) {
     private val rangeEnds: IntArray
     private val rangeCategories: ByteArray
     private val matrixCols: Int
-    private val matrix: ShortArray
     private val maxSurfaceLength: Int
-    private val surfaceChars: CharArray
-    private val surfaceOffsets: IntArray
-    private val entryStarts: IntArray
-    private val ids: ShortArray
-    private val costs: ShortArray
-    private val flags: ByteArray
-    private val readingOffsets: IntArray
-    private val readingChars: CharArray
+    private val surfaceCount: Int
+
+    // 아래는 큰 구역이라 배열로 읽지 않고 파일 안의 시작 위치만 둔다.
+    private val matrix: Int
+    private val surfaceChars: Int
+    private val surfaceOffsets: Int
+    private val entryStarts: Int
+    private val ids: Int
+    private val costs: Int
+    private val flags: Int
+    private val readingOffsets: Int
+    private val readingChars: Int
 
     init {
         val r = LittleEndianReader(dictionary)
-        check(r.bytes(MAGIC.length).decodeToString() == MAGIC) { "Not a dictionary" }
+        check(CharArray(MAGIC.length) { r.u8().toChar() }.concatToString() == MAGIC) { "Not a dictionary" }
         check(r.u32() == VERSION) { "Unsupported dictionary version" }
 
         categories = List(r.u16()) {
@@ -62,19 +65,35 @@ internal class JapaneseMorphemeAnalyzer(dictionary: ByteArray) {
 
         val matrixRows = r.u16()
         matrixCols = r.u16()
-        matrix = r.shorts(matrixRows * matrixCols)
+        matrix = r.skip(matrixRows * matrixCols * Short.SIZE_BYTES)
 
-        val surfaceCount = r.u32()
+        surfaceCount = r.u32()
         maxSurfaceLength = r.u8()
-        surfaceChars = r.chars(r.u32())
-        surfaceOffsets = r.ints(surfaceCount + 1)
-        entryStarts = r.ints(surfaceCount + 1)
+        surfaceChars = r.skip(r.u32() * Char.SIZE_BYTES)
+        surfaceOffsets = r.skip((surfaceCount + 1) * Int.SIZE_BYTES)
+        entryStarts = r.skip((surfaceCount + 1) * Int.SIZE_BYTES)
         val entryCount = r.u32()
-        ids = r.shorts(entryCount)
-        costs = r.shorts(entryCount)
-        flags = r.bytes(entryCount)
-        readingOffsets = r.ints(entryCount + 1)
-        readingChars = r.chars(r.u32())
+        ids = r.skip(entryCount * Short.SIZE_BYTES)
+        costs = r.skip(entryCount * Short.SIZE_BYTES)
+        flags = r.skip(entryCount)
+        readingOffsets = r.skip((entryCount + 1) * Int.SIZE_BYTES)
+        readingChars = r.skip(r.u32() * Char.SIZE_BYTES)
+    }
+
+    private fun matrix(index: Int): Int = dictionary.i16(matrix + index * Short.SIZE_BYTES).toInt()
+    private fun surfaceChar(index: Int): Char = dictionary.i16(surfaceChars + index * Char.SIZE_BYTES).toInt().toChar()
+    private fun surfaceOffset(index: Int): Int = dictionary.i32(surfaceOffsets + index * Int.SIZE_BYTES)
+    private fun entryStart(index: Int): Int = dictionary.i32(entryStarts + index * Int.SIZE_BYTES)
+    private fun id(entry: Int): Int = dictionary.i16(ids + entry * Short.SIZE_BYTES).toInt() and 0xFFFF
+    private fun cost(entry: Int): Int = dictionary.i16(costs + entry * Short.SIZE_BYTES).toInt()
+    private fun flag(entry: Int): Int = dictionary.u8(flags + entry)
+    private fun readingOffset(entry: Int): Int = dictionary.i32(readingOffsets + entry * Int.SIZE_BYTES)
+
+    private fun reading(entry: Int): String {
+        val start = readingOffset(entry)
+        return CharArray(readingOffset(entry + 1) - start) {
+            dictionary.i16(readingChars + (start + it) * Char.SIZE_BYTES).toInt().toChar()
+        }.concatToString()
     }
 
     private class Node(
@@ -114,7 +133,7 @@ internal class JapaneseMorphemeAnalyzer(dictionary: ByteArray) {
             val surface = text.substring(node.start, node.end)
             Morpheme(
                 surface = surface,
-                reading = if (node.entry < 0) surface else readingChars.concatToString(readingOffsets[node.entry], readingOffsets[node.entry + 1]),
+                reading = if (node.entry < 0) surface else reading(node.entry),
                 attachesToPrevious = node.attachesToPrevious,
             )
         }
@@ -122,7 +141,7 @@ internal class JapaneseMorphemeAnalyzer(dictionary: ByteArray) {
 
     private fun connect(previousNodes: List<Node>, node: Node) {
         for (previous in previousNodes) {
-            val cost = previous.totalCost + matrix[previous.wordId * matrixCols + node.wordId] + node.wordCost
+            val cost = previous.totalCost + matrix(previous.wordId * matrixCols + node.wordId) + node.wordCost
             if (cost < node.totalCost) {
                 node.totalCost = cost
                 node.previous = previous
@@ -134,14 +153,14 @@ internal class JapaneseMorphemeAnalyzer(dictionary: ByteArray) {
         for (length in 1..minOf(maxSurfaceLength, text.length - start)) {
             val surface = findSurface(text, start, length)
             if (surface < 0) continue
-            for (entry in entryStarts[surface] until entryStarts[surface + 1]) {
+            for (entry in entryStart(surface) until entryStart(surface + 1)) {
                 into += Node(
                     start = start,
                     end = start + length,
-                    wordId = ids[entry].toInt() and 0xFFFF,
-                    wordCost = costs[entry].toInt(),
+                    wordId = id(entry),
+                    wordCost = cost(entry),
                     entry = entry,
-                    attachesToPrevious = (flags[entry].toInt() and FLAG_ATTACH) != 0,
+                    attachesToPrevious = (flag(entry) and FLAG_ATTACH) != 0,
                 )
             }
         }
@@ -180,7 +199,7 @@ internal class JapaneseMorphemeAnalyzer(dictionary: ByteArray) {
 
     private fun findSurface(text: String, start: Int, length: Int): Int {
         var low = 0
-        var high = surfaceOffsets.size - 2
+        var high = surfaceCount - 1
         while (low <= high) {
             val mid = (low + high) ushr 1
             val compared = compareSurface(mid, text, start, length)
@@ -194,10 +213,10 @@ internal class JapaneseMorphemeAnalyzer(dictionary: ByteArray) {
     }
 
     private fun compareSurface(index: Int, text: String, start: Int, length: Int): Int {
-        val offset = surfaceOffsets[index]
-        val surfaceLength = surfaceOffsets[index + 1] - offset
+        val offset = surfaceOffset(index)
+        val surfaceLength = surfaceOffset(index + 1) - offset
         for (i in 0 until minOf(surfaceLength, length)) {
-            val compared = surfaceChars[offset + i].compareTo(text[start + i])
+            val compared = surfaceChar(offset + i).compareTo(text[start + i])
             if (compared != 0) return compared
         }
         return surfaceLength - length
@@ -214,16 +233,14 @@ internal class JapaneseMorphemeAnalyzer(dictionary: ByteArray) {
     }
 }
 
-private class LittleEndianReader(private val data: ByteArray) {
+private class LittleEndianReader(private val data: MappedBytes) {
     private var position = 0
 
-    fun u8(): Int = data[position++].toInt() and 0xFF
+    fun u8(): Int = data.u8(position++)
     fun u16(): Int = u8() or (u8() shl 8)
     fun i16(): Int = u16().toShort().toInt()
     fun u32(): Int = u16() or (u16() shl 16)
 
-    fun bytes(count: Int): ByteArray = data.copyOfRange(position, position + count).also { position += count }
-    fun shorts(count: Int): ShortArray = ShortArray(count) { i16().toShort() }
-    fun ints(count: Int): IntArray = IntArray(count) { u32() }
-    fun chars(count: Int): CharArray = CharArray(count) { u16().toChar() }
+    /** 건너뛴 구역의 시작 위치를 돌려준다. */
+    fun skip(count: Int): Int = position.also { position += count }
 }
