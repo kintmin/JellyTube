@@ -39,7 +39,7 @@ class EnumNavTypeTest {
     @Test
     fun `enum 인자를 받는 라우트는 EnumNavType 이 등록된 것뿐이다`() {
         // 등록이 빠진 enum 인자는 리플렉션이 없는 iOS 에서 그래프 생성을 터뜨린다.
-        // Android 는 리플렉션으로 넘어가 터지지 않으므로 여기서 잡는다.
+        // Android debug 는 리플렉션으로 넘어가 터지지 않으므로 여기서 잡는다.
         val enumArguments = MainScreenRoute::class.constructors.first().parameters
             .mapNotNull { it.type.classifier as? KClass<*> }
             .filter { it.java.isEnum }
