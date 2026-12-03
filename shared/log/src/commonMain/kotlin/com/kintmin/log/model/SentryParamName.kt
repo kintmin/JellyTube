@@ -17,7 +17,4 @@ enum class SentryParamName {
     AudioMediaName,
     PlaylistId,
     PlaylistTitle,
-    FallbackReason,
-    FormatId,
-    Protocol,
 }

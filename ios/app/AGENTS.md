@@ -91,9 +91,6 @@ final class SomethingBridgeImpl: SomethingBridge { ... }
 - 비동기는 completion handler 로 받는다. SKIE 가 Swift `async` 로 바꿔 준다.
 - Swift 구현이 메인 액터에 묶인 타입에 기대면 **그 계약을 코드에 적는다.** 격리를 풀고 넘어가지
   않는다.
-- **파이썬 호출은 GIL 을 쥔 자리 안에서만** 한다. PythonKit 은 GIL 을 다루지 않아 밖에서 부르면
-  호출이 겹칠 때 프로세스가 죽는다. 파이썬 객체도 그 안에서 Swift 값으로 바꿔 끝낸다(해제가
-  파이썬 호출이다). 직렬 큐로 대신하지 않는다 — 스레드가 바뀌기만 해도 죽는다.
 
 ---
 
@@ -124,19 +121,6 @@ final class SomethingBridgeImpl: SomethingBridge { ... }
 - 알림 탭은 payload 를 **그대로** Kotlin 에 넘긴다. 알림 문구와 갈 화면은 공통 코드가 정하고,
   payload 를 쓰고 읽는 것도 Kotlin 한 자리다 — **Swift 는 키를 모른다.**
 - Swift 가 하는 분기는 **파일 URL 인지 하나**뿐이다. 그 뒤 판정은 전부 공통 코드가 한다.
-
----
-
-## Vendor/
-
-`ios/app/Vendor/` 는 gitignore 대상이다. **클론 직후에는 비어 있어 빌드되지 않는다.**
-`scripts/setup-ios-vendor.sh` 를 한 번 돌려 채운다.
-
-**거기 든 Python 패키지는 주기적으로 다시 받아야 한다.** Android 는 빌드할 때마다 다시 풀어
-최신이 들어가지만, iOS 쪽은 한 번 받아 두고 쓰는 **스냅샷**이라 가만두면 계속 묵는다. 묵은
-추출기는 대상 사이트가 경로를 바꾸면 서명이 모자란 주소를 돌려주고 전송이 거부된다.
-
-→ **다운로드가 간헐적으로 실패하면 코드를 보기 전에 이 스크립트부터 다시 돌린다.**
 
 ---
 
@@ -174,5 +158,5 @@ Xcode 빌드는 프레임워크 임베드 태스크를 빌드 페이즈로 부�
 돌려도 반영된다. 프레임워크 링크와 `xcodebuild` 는 **macOS 전용**이고, Windows 에서는 Kotlin
 컴파일까지만 검증된다.
 
-Swift 테스트는 앱을 호스트로 띄우는 XCTest 타깃에 둔다. 번들의 파이썬 런타임처럼 **앱 안에서만
-확인되는 것**을 검증한다. 순수 로직은 여기가 아니라 Kotlin `iosTest` 로 뺀다.
+Swift 테스트는 앱을 호스트로 띄우는 XCTest 타깃에 둔다. Swift 구현이 Kotlin 에 넘기는 값처럼 **앱
+안에서만 확인되는 것**을 검증한다. 순수 로직은 여기가 아니라 Kotlin `iosTest` 로 뺀다.

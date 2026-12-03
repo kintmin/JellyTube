@@ -29,7 +29,10 @@ internal data class YoutubePlayerResponse(
     data class Thumbnail(val url: String, val width: Int = 0)
 
     @Serializable
-    data class StreamingData(val adaptiveFormats: List<Format> = emptyList())
+    data class StreamingData(
+        val adaptiveFormats: List<Format> = emptyList(),
+        val hlsManifestUrl: String? = null,
+    )
 
     /** `url` 이 없으면 `signatureCipher` 로 온 것이라 플레이어 JS 없이는 쓸 수 없다. */
     @Serializable

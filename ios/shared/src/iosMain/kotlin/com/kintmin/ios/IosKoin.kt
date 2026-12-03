@@ -3,7 +3,7 @@ package com.kintmin.ios
 import com.kintmin.data.di.dataCommonModule
 import com.kintmin.data.di.dataIosModule
 import com.kintmin.data.log.initSentry
-import com.kintmin.data.python_bridge.IosPythonExecutorBridge
+import com.kintmin.data.youtube.IosYoutubeTransferBridge
 import com.kintmin.data.translation.IosLyricsTranslatorBridge
 import com.kintmin.ios.bridge.IosMediaControllerBridge
 import com.kintmin.ios.bridge.IosMigrationSourceBrowserBridge
@@ -19,7 +19,7 @@ import kotlin.experimental.ExperimentalNativeApi
  */
 @OptIn(ExperimentalNativeApi::class)
 fun initIosKoin(
-    pythonExecutorBridge: IosPythonExecutorBridge,
+    youtubeTransferBridge: IosYoutubeTransferBridge,
     lyricsTranslatorBridge: IosLyricsTranslatorBridge,
     mediaControllerBridge: IosMediaControllerBridge,
     migrationSourceBrowserBridge: IosMigrationSourceBrowserBridge,
@@ -34,7 +34,7 @@ fun initIosKoin(
     startKoin {
         modules(
             dataCommonModule,
-            dataIosModule(pythonExecutorBridge, lyricsTranslatorBridge),
+            dataIosModule(youtubeTransferBridge, lyricsTranslatorBridge),
             presentationModule,
             iosAdapterModule(mediaControllerBridge, migrationSourceBrowserBridge),
         )

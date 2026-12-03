@@ -75,13 +75,11 @@ graph TD
 
 ## 빌드
 
-**준비물**: JDK 17, Android SDK, Python 3.11(Android 빌드가 파이썬 패키지를 받을 때 씁니다).
-iOS 는 macOS 와 Xcode 가 필요합니다.
+**준비물**: JDK 17, Android SDK. iOS 는 macOS 와 Xcode 가 필요합니다.
 
 ```bash
 ./gradlew :android:app:assembleDebug   # Android 개발용 앱 (Windows 는 gradlew.bat)
 ./gradlew :desktop:run                 # 데스크톱 앱 실행
-./scripts/setup-ios-vendor.sh          # iOS: 클론 뒤 한 번. 그다음 Xcode 로 ios/app 을 연다
 ```
 
 릴리스 서명 키는 저장소에 없습니다. 없으면 release 빌드는 서명 없이 나오고, 나머지 빌드는 그대로 됩니다.
@@ -89,3 +87,6 @@ iOS 는 macOS 와 Xcode 가 필요합니다.
 ## 라이선스
 
 [MIT](LICENSE)
+
+일본어 가사 읽는 법에 쓰는 형태소 사전은 IPADIC 에서 만들었고, 그 라이선스 전문을
+[`ipadic-COPYING.txt`](shared/data/src/commonMain/composeResources/files/ipadic-COPYING.txt) 로 앱에 함께 싣습니다.
