@@ -2,7 +2,6 @@ package com.kintmin.presentation.platform
 
 import androidx.compose.ui.graphics.ImageBitmap
 
-/** 썸네일 저장 품질. 양쪽 플랫폼이 같은 값을 쓰도록 여기 하나만 둔다. */
 const val THUMBNAIL_IMAGE_QUALITY = 60
 
 /**

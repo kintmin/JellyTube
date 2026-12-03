@@ -6,8 +6,7 @@ import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
  * 되돌릴 자리.
  *
  * 문서가 불변이라 **이전 것을 그대로 쌓아 두면 된다** — 바뀌지 않은 획과 레이어는 두 문서가 같은
- * 객체를 가리키므로, 쌓이는 것은 이번에 더해진 것뿐이다. 큰 비트맵을 체크포인트로 들고 있을
- * 이유가 없다.
+ * 객체를 가리키므로, 쌓이는 것은 이번에 더해진 것뿐이다.
  */
 class ThumbnailEditHistory(
     private val maxSize: Int = MAX_SIZE,

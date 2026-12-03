@@ -40,7 +40,7 @@ fun BoxScope.ThumbnailLayerOverlay(
 ) {
     val density = LocalDensity.current
     val touchRadiusPx = with(density) { HANDLE_TOUCH_RADIUS_DP.dp.toPx() }
-    val snapDistancePx = with(density) { SNAP_ENTER_DP.dp.toPx() } / viewport.scale
+    val snapDistancePx = with(density) { ThumbnailCropState.SNAP_ENTER_DP.dp.toPx() } / viewport.scale
 
     val selected = selectedLayerIndex?.let { document.imageLayers.getOrNull(it) }
     val currentOnSelectLayer by rememberUpdatedState(onSelectLayer)
@@ -188,6 +188,3 @@ private fun ThumbnailEditDocument.imageLayerIndexAt(documentPosition: Offset): I
 private fun ThumbnailRect.toComposeRect() = Rect(left = left, top = top, right = right, bottom = bottom)
 
 private const val HANDLE_SIZE_DP = 12f
-
-/** 붙는 거리. 자르기와 같은 값이라 손맛이 같다. */
-private const val SNAP_ENTER_DP = 8f
