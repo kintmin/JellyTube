@@ -16,6 +16,9 @@ interface ThumbnailEditRepository {
      */
     suspend fun importImage(imageData: ByteArray, ext: String): Result<ImportedThumbnailImage>
 
+    /** 꾸민 문서들이 가리키는 그림 파일의 전체 경로. 쓰지 않는 파일 치우기가 이것을 지우면 안 된다. */
+    suspend fun listReferencedImageFileFullPaths(): Result<List<String>>
+
     /**
      * 꾸민 결과를 대상의 썸네일로 붙이고 문서를 함께 저장한다.
      *

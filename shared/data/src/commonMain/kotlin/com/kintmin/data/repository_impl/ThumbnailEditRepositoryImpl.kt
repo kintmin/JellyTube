@@ -6,6 +6,7 @@ import com.kintmin.data.local_db.dao.ThumbnailEditProjectDao
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_db.mapper.toDocumentJson
 import com.kintmin.data.local_db.mapper.toThumbnailEditDocumentOrNull
+import com.kintmin.data.local_db.mapper.toThumbnailImageFileNames
 import com.kintmin.data.local_db.model.AudioMediaThumbnailEditEntity
 import com.kintmin.data.local_db.model.PlaylistThumbnailEditEntity
 import com.kintmin.data.local_db.model.displayImageFileNameWithExt
@@ -140,6 +141,17 @@ internal class ThumbnailEditRepositoryImpl constructor(
             ThumbnailEditTarget.Playlist -> thumbnailEditProjectDao.upsert(
                 PlaylistThumbnailEditEntity(playlistId = targetId, documentJson = documentJson)
             )
+        }
+    }
+
+    override suspend fun listReferencedImageFileFullPaths(): Result<List<String>> = withContext(Dispatchers.IO) {
+        suspendRunCatching {
+            val documentJsons = thumbnailEditProjectDao.getAllForAudioMedia().map { it.documentJson } +
+                thumbnailEditProjectDao.getAllForPlaylist().map { it.documentJson }
+            documentJsons
+                .flatMap { it.toThumbnailImageFileNames() }
+                .distinct()
+                .mapNotNull { fileManager.getImageFileFullPath(it).getOrNull() }
         }
     }
 
