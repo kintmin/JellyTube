@@ -8,6 +8,9 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.atomicfu)
     alias(libs.plugins.sentry.kmp)
+    // 형태소 사전 파일을 두 플랫폼에 싣는다.
+    alias(libs.plugins.compose.multiplatform)
+    alias(libs.plugins.kotlin.compose)
 }
 
 // iosTest 실행 파일이 Sentry 프레임워크를 링크하게 한다. 프레임워크는 Xcode 빌드가 만들어 두므로 먼저 한 번 빌드해야 한다.
@@ -21,6 +24,9 @@ kotlin {
         namespace = "com.kintmin.data"
         compileSdk = AppConfiguration.COMPILE_SDK
         minSdk = AppConfiguration.MIN_SDK
+
+        // Compose 리소스가 APK 에 실리려면 켜야 한다.
+        androidResources { enable = true }
 
         // AGP KMP 플러그인에서 테스트는 opt-in 이다.
         withHostTestBuilder { }.configure { }
@@ -70,6 +76,7 @@ kotlin {
             implementation(libs.koin.core)
             implementation(libs.okio)
             implementation(libs.sentry.kmp)
+            implementation(compose.components.resources)
         }
 
         androidMain.dependencies {
@@ -111,6 +118,10 @@ kotlin {
             }
         }
     }
+}
+
+compose.resources {
+    packageOfResClass = "com.kintmin.data.resources"
 }
 
 ksp {

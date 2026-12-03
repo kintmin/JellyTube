@@ -68,6 +68,9 @@ import com.kintmin.domain.user.repository.UserRepository
 import com.kintmin.domain.user.usecase.FetchUserIdUseCase
 import com.kintmin.domain.user.usecase.RegisterUserUseCase
 import io.ktor.client.HttpClient
+import com.kintmin.data.transliteration.LyricsTransliterator
+import com.kintmin.data.transliteration.LyricsTransliteratorImpl
+import com.kintmin.data.transliteration.loadIpadicDictionary
 import com.kintmin.data.log.SentryAppLog
 import com.kintmin.log.AppLog
 import org.koin.core.module.Module
@@ -82,6 +85,7 @@ val dataCommonModule: Module = module {
     single<LyricsDataSource> { LyricsDataSourceImpl(get()) }
     single<KaraokeDataSource> { KaraokeDataSourceImpl(get()) }
     single<GitHubReleaseDataSource> { GitHubReleaseDataSourceImpl(get()) }
+    single<LyricsTransliterator> { LyricsTransliteratorImpl(::loadIpadicDictionary) }
     single<DatastoreUtil> { DatastoreUtilImpl(get<DataStore<Preferences>>()) }
 
     single { get<JellyTubeDatabase>().audioMediaDao() }

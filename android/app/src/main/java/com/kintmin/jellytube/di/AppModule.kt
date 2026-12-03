@@ -1,13 +1,11 @@
 package com.kintmin.jellytube.di
 
-import com.kintmin.data.python_bridge.LyricsTransliterator
 import com.kintmin.data.python_bridge.PythonExecutor
 import com.kintmin.domain.step.ScheduleDailyStepClosing
 import com.kintmin.jellytube.audio_preview.AudioPreviewPlayerImpl
 import com.kintmin.jellytube.data_migration.NsdMigrationSourceDiscovery
 import com.kintmin.jellytube.push_notification.PushNotificationManager
 import com.kintmin.jellytube.push_notification.PushNotificationManagerImpl
-import com.kintmin.jellytube.python_bridge_impl.LyricsTransliteratorImpl
 import com.kintmin.jellytube.python_bridge_impl.PythonExecutorImpl
 import com.kintmin.jellytube.service_controller.DataMigrationSendControllerImpl
 import com.kintmin.jellytube.service_controller.FileShareServerControllerImpl
@@ -47,7 +45,6 @@ import org.koin.dsl.module
 val appModule: Module = module {
 
     single<PythonExecutor> { PythonExecutorImpl(androidContext(), get()) }
-    single<LyricsTransliterator> { LyricsTransliteratorImpl(androidContext()) }
 
     single<PushNotificationManager> { PushNotificationManagerImpl(androidContext()) }
     single<PlaybackController> { PlaybackControllerImpl(androidContext(), get()) }

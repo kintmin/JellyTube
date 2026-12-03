@@ -17,10 +17,8 @@ import com.kintmin.data.local_file.FileManager
 import com.kintmin.data.local_file.FileManagerImpl
 import com.kintmin.data.network.data_source.MigrationDataSource
 import com.kintmin.data.network.data_source_impl.MigrationDataSourceImpl
-import com.kintmin.data.python_bridge.IosLyricsTransliterator
 import com.kintmin.data.python_bridge.IosPythonExecutorAdapter
 import com.kintmin.data.python_bridge.IosPythonExecutorBridge
-import com.kintmin.data.python_bridge.LyricsTransliterator
 import com.kintmin.data.python_bridge.PythonExecutor
 import com.kintmin.data.translation.IosLyricsTranslationEngine
 import com.kintmin.data.translation.IosLyricsTranslatorBridge
@@ -50,7 +48,6 @@ fun dataIosModule(
     // 브릿지 자체도 꺼낼 수 있어야 한다 — 끝난 전송 목록처럼 PythonExecutor 밖의 일이 있다.
     single<IosPythonExecutorBridge> { pythonExecutorBridge }
     single { LyricsTranslator(IosLyricsTranslationEngine(lyricsTranslatorBridge)) }
-    single<LyricsTransliterator> { IosLyricsTransliterator(pythonExecutorBridge) }
 
     // PC 수신과 데이터 보내기가 한 서버를 같이 쓴다.
     single { createIosFileShareServerRepository(get(), get(), get()) }
