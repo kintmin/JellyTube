@@ -70,6 +70,8 @@ fun ThumbnailLayerSettingsPanel(
     onSelectBackground: () -> Unit,
     onMoveLayer: (from: Int, to: Int) -> Unit,
     onLayerChange: (ThumbnailImageLayer) -> Unit,
+    onLayerSlide: (ThumbnailImageLayer) -> Unit,
+    onLayerSlideFinished: () -> Unit,
     onBackgroundColorChange: (Int) -> Unit,
     onBackgroundColorFinished: () -> Unit,
     onToggleEyedropper: () -> Unit,
@@ -129,7 +131,8 @@ fun ThumbnailLayerSettingsPanel(
                 value = layer.opacity,
                 valueText = "${(layer.opacity * 100).roundToInt()}%",
                 valueRange = 0f..1f,
-                onValueChange = { onLayerChange(layer.copy(opacity = it)) },
+                onValueChange = { onLayerSlide(layer.copy(opacity = it)) },
+                onValueChangeFinished = onLayerSlideFinished,
             )
 
             val rotationSnap = remember { ThumbnailSnapTracker() }
@@ -138,7 +141,8 @@ fun ThumbnailLayerSettingsPanel(
                 value = layer.rotationDeg,
                 valueText = "${layer.rotationDeg.roundToInt()}°",
                 valueRange = -180f..180f,
-                onValueChange = { onLayerChange(layer.copy(rotationDeg = rotationSnap.snapRotation(it))) },
+                onValueChange = { onLayerSlide(layer.copy(rotationDeg = rotationSnap.snapRotation(it))) },
+                onValueChangeFinished = onLayerSlideFinished,
             )
 
             Row(
@@ -367,6 +371,8 @@ private fun ThumbnailLayerSettingsPanelPreview() {
             onSelectBackground = {},
             onMoveLayer = { _, _ -> },
             onLayerChange = {},
+            onLayerSlide = {},
+            onLayerSlideFinished = {},
             onBackgroundColorChange = {},
             onBackgroundColorFinished = {},
             onToggleEyedropper = {},
@@ -392,6 +398,8 @@ private fun ThumbnailLayerSettingsPanelBackgroundPreview() {
             onSelectBackground = {},
             onMoveLayer = { _, _ -> },
             onLayerChange = {},
+            onLayerSlide = {},
+            onLayerSlideFinished = {},
             onBackgroundColorChange = {},
             onBackgroundColorFinished = {},
             onToggleEyedropper = {},

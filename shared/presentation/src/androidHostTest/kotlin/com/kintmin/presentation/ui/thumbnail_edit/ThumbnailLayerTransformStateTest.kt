@@ -36,6 +36,36 @@ class ThumbnailLayerTransformStateTest {
     }
 
     @Test
+    fun `돌아간 그림의 변을 끌어도 반대쪽 변은 화면에서 제자리다`() {
+        val state = state()
+
+        // 90° 로 돌아간 그림. 로컬 가로로 40 늘린다.
+        state.startResize(ThumbnailHandle.Right, rotationDeg = 90f)
+        state.dragBy(dx = 40f)
+        state.end()
+
+        // 가운데가 (220, 150) 으로 옮겨 가지만 왼쪽 변의 그려진 자리 (200, 50) 은 그대로여야 한다.
+        assertEquals(
+            ThumbnailRect(left = 80f, top = 120f, right = 320f, bottom = 220f),
+            state.toThumbnailRect(),
+        )
+    }
+
+    @Test
+    fun `돌아가지 않은 그림은 끌어도 반대쪽 변이 움직이지 않는다`() {
+        val state = state()
+
+        state.startResize(ThumbnailHandle.Right, rotationDeg = 0f)
+        state.dragBy(dx = 40f)
+        state.end()
+
+        assertEquals(
+            ThumbnailRect(left = 100f, top = 100f, right = 340f, bottom = 200f),
+            state.toThumbnailRect(),
+        )
+    }
+
+    @Test
     fun `옮기면 크기를 지키며 평행이동한다`() {
         val state = state()
 

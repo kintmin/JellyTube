@@ -61,7 +61,8 @@ fun BoxScope.ThumbnailLayerOverlay(
                     val pick = pickThumbnailLayer(
                         selectedIndex = selectedLayerIndex,
                         handleUnderTouch = selected?.let {
-                            transformState.rect.toScreen(viewport).handleAt(down.position, touchRadiusPx)
+                            transformState.rect.toScreen(viewport)
+                                .handleAt(down.position, touchRadiusPx, it.rotationDeg)
                         },
                         topmostIndexAtPoint = document.imageLayerIndexAt(documentPosition),
                         isInsideSelected = selected != null &&
@@ -87,8 +88,10 @@ fun BoxScope.ThumbnailLayerOverlay(
                     awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
                         ?: return@awaitEachGesture
 
+                    // 변은 그림의 축을 따라 움직이므로 끈 거리도 그 축으로 돌려 놓는다.
+                    val resizeRotationDeg = if (pick is ThumbnailLayerPick.Resize) selected?.rotationDeg ?: 0f else 0f
                     when (pick) {
-                        is ThumbnailLayerPick.Resize -> transformState.startResize(pick.handle)
+                        is ThumbnailLayerPick.Resize -> transformState.startResize(pick.handle, resizeRotationDeg)
                         else -> transformState.startMove()
                     }
 
@@ -100,7 +103,7 @@ fun BoxScope.ThumbnailLayerOverlay(
                             isMoving = transformState.isMoving,
                         )
                         transformState.drag(
-                            delta = change.positionChange() / viewport.scale,
+                            delta = change.positionChange().rotatedAround(Offset.Zero, -resizeRotationDeg) / viewport.scale,
                             snapLeft = targets.left,
                             snapTop = targets.top,
                             snapRight = targets.right,

@@ -110,14 +110,19 @@ fun ThumbnailEditScreen(
 ) {
     var isShowExitDialog by remember { mutableStateOf(false) }
 
+    // 저장 중에 나가면 그림과 문서 중 한쪽만 저장된 채 끊긴다. 끝날 때까지 뒤로가기를 삼킨다.
     val onBackPressed = {
-        if (data.isDirty) isShowExitDialog = true else navigateToBack()
+        when {
+            data.isSaving -> Unit
+            data.isDirty -> isShowExitDialog = true
+            else -> navigateToBack()
+        }
     }
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = data.isDirty,
+        isBackEnabled = data.isDirty || data.isSaving,
     ) {
-        isShowExitDialog = true
+        if (!data.isSaving) isShowExitDialog = true
     }
 
     ThumbnailEditExitDialog(
@@ -453,6 +458,12 @@ private fun ToolSettingsPanel(
                         sendIntent(ThumbnailEditIntent.OnChangeLayer(index = it, layer = layer))
                     }
                 },
+                onLayerSlide = { layer ->
+                    index?.let {
+                        sendIntent(ThumbnailEditIntent.OnSlideLayer(index = it, layer = layer))
+                    }
+                },
+                onLayerSlideFinished = { sendIntent(ThumbnailEditIntent.OnFinishSlideLayer) },
                 onDeleteLayer = {
                     index?.let { sendIntent(ThumbnailEditIntent.OnDeleteLayer(it)) }
                 },

@@ -32,17 +32,36 @@ import com.kintmin.presentation.theme.overlayScrim
  * 눌러서 썸네일을 바꿀 수 있는 아트워크. 크기·모양·바닥색은 [modifier] 가 정한다.
  *
  * **고를 길이 둘 이상이라 늘 메뉴로 연다.** 되돌리기는 고른 사진이 있을 때만 들어온다.
+ *
+ * [hasEditedThumbnail] 이면 사진 선택과 되돌리기는 꾸민 기록을 버리므로 먼저 묻는다.
  */
 @Composable
 fun EditableArtwork(
     imageFileFullPath: String?,
     isCustomImage: Boolean,
+    hasEditedThumbnail: Boolean,
     onClickPickImage: () -> Unit,
     onClickEditThumbnail: () -> Unit,
     onClickResetImage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var isMenuExpanded by remember { mutableStateOf(false) }
+    var pendingDiscard by remember { mutableStateOf<DiscardAction?>(null) }
+
+    DiscardEditedThumbnailDialog(
+        showDialog = pendingDiscard != null,
+        result = when (pendingDiscard) {
+            DiscardAction.Reset -> "받아온 기본 썸네일로 돌아갑니다."
+            else -> "이어서 갤러리에서 사진을 고르면 그 사진이 새 썸네일이 됩니다."
+        },
+        confirmText = if (pendingDiscard == DiscardAction.Reset) "버리고 되돌리기" else "버리고 고르기",
+        onConfirm = {
+            val action = pendingDiscard
+            pendingDiscard = null
+            if (action == DiscardAction.Reset) onClickResetImage() else onClickPickImage()
+        },
+        onDismiss = { pendingDiscard = null },
+    )
 
     AudioArtwork(
         imageFileFullPath = imageFileFullPath,
@@ -77,7 +96,7 @@ fun EditableArtwork(
                     text = { Text("사진 선택") },
                     onClick = {
                         isMenuExpanded = false
-                        onClickPickImage()
+                        if (hasEditedThumbnail) pendingDiscard = DiscardAction.Pick else onClickPickImage()
                     },
                 )
                 DropdownMenuItem(
@@ -92,7 +111,7 @@ fun EditableArtwork(
                         text = { Text("기본 썸네일로 되돌리기") },
                         onClick = {
                             isMenuExpanded = false
-                            onClickResetImage()
+                            if (hasEditedThumbnail) pendingDiscard = DiscardAction.Reset else onClickResetImage()
                         },
                     )
                 }
@@ -101,6 +120,8 @@ fun EditableArtwork(
     }
 }
 
+private enum class DiscardAction { Pick, Reset }
+
 @Preview
 @Composable
 private fun EditableArtworkPreview() {
@@ -108,6 +129,7 @@ private fun EditableArtworkPreview() {
         EditableArtwork(
             imageFileFullPath = null,
             isCustomImage = false,
+            hasEditedThumbnail = false,
             onClickPickImage = {},
             onClickEditThumbnail = {},
             onClickResetImage = {},

@@ -131,6 +131,7 @@ val dataCommonModule: Module = module {
     factoryOf(::ApplyAudioEditUseCase)
     factoryOf(::FetchThumbnailEditSessionUseCase)
     factoryOf(::ApplyThumbnailEditUseCase)
+    factoryOf(::ObserveHasThumbnailEditUseCase)
     factoryOf(::ImportThumbnailImageUseCase)
     factoryOf(::SaveAudioEditUseCase)
     factoryOf(::FetchAudioEditTimelineUseCase)

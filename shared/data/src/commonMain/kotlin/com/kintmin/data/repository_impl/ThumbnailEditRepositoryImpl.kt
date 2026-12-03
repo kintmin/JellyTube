@@ -19,6 +19,9 @@ import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditTarget
 import com.kintmin.domain.thumbnail_edit.repository.ThumbnailEditRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlin.time.Clock
 import kotlin.uuid.ExperimentalUuidApi
@@ -32,6 +35,12 @@ internal class ThumbnailEditRepositoryImpl constructor(
     private val audioMediaFacade: AudioMediaFacade,
     private val fileManager: FileManager,
 ) : ThumbnailEditRepository {
+
+    /**
+     * 이 프로세스가 들여온 그림. 저장하기 전에는 어느 문서도 가리키지 않아 정리가 고아로 본다.
+     * 저장하지 않고 나간 것은 다음 실행의 정리가 거둔다.
+     */
+    private val importedFileNames = MutableStateFlow(emptySet<String>())
 
     override suspend fun fetchEditSession(
         target: ThumbnailEditTarget,
@@ -70,15 +79,23 @@ internal class ThumbnailEditRepositoryImpl constructor(
         }
     }
 
+    override fun observeHasEditDocument(target: ThumbnailEditTarget, targetId: Int): Flow<Boolean> =
+        when (target) {
+            ThumbnailEditTarget.AudioMedia -> thumbnailEditProjectDao.observeExistsByAudioMediaId(targetId)
+            ThumbnailEditTarget.Playlist -> thumbnailEditProjectDao.observeExistsByPlaylistId(targetId)
+        }
+
     override suspend fun importImage(
         imageData: ByteArray,
         ext: String,
     ): Result<ImportedThumbnailImage> = withContext(Dispatchers.IO) {
         suspendRunCatching {
             val fileName = Uuid.random().toString()
+            val fileNameWithExt = "$fileName.$ext"
+            // 파일이 생기기 전에 올린다. 순서가 뒤집히면 그 사이에 이상 데이터 정리가 먼저 거둬 간다.
+            importedFileNames.update { it + fileNameWithExt }
             fileManager.saveEncodedImage(imageData = imageData, fileName = fileName, ext = ext).getOrThrow()
 
-            val fileNameWithExt = "$fileName.$ext"
             ImportedThumbnailImage(
                 fileNameWithExt = fileNameWithExt,
                 fileFullPath = fileManager.getImageFileFullPath(fileNameWithExt).getOrThrow(),
@@ -98,15 +115,22 @@ internal class ThumbnailEditRepositoryImpl constructor(
         imageExt: String,
     ): Result<Unit> = withContext(Dispatchers.IO) {
         suspendRunCatching {
+            // 문서의 바탕이 옛 고른 그림을 가리킬 수 있다. 지우면 다시 열 때 바탕이 비어 있다.
+            val keepFileNames = document.imageLayers.map { it.imageFileNameWithExt }.toSet()
             when (target) {
-                ThumbnailEditTarget.AudioMedia -> applyToAudioMedia(targetId, imageData, imageExt)
-                ThumbnailEditTarget.Playlist -> applyToPlaylist(targetId, imageData, imageExt)
+                ThumbnailEditTarget.AudioMedia -> applyToAudioMedia(targetId, imageData, imageExt, keepFileNames)
+                ThumbnailEditTarget.Playlist -> applyToPlaylist(targetId, imageData, imageExt, keepFileNames)
             }
             upsertDocument(target = target, targetId = targetId, document = document)
         }
     }
 
-    private suspend fun applyToAudioMedia(audioMediaId: Int, imageData: ByteArray, imageExt: String) {
+    private suspend fun applyToAudioMedia(
+        audioMediaId: Int,
+        imageData: ByteArray,
+        imageExt: String,
+        keepFileNames: Set<String>,
+    ) {
         val fileName = Uuid.random().toString()
         fileManager.saveEncodedImage(imageData = imageData, fileName = fileName, ext = imageExt).getOrThrow()
 
@@ -114,17 +138,25 @@ internal class ThumbnailEditRepositoryImpl constructor(
         suspendRunCatching { audioMediaFacade.applyCustomImage(audioMediaId, fileNameWithExt) }
             .onFailure { deleteImageFile(fileNameWithExt) }
             .getOrThrow()
+            .filterNot { it in keepFileNames }
             .forEach { deleteImageFile(it) }
     }
 
-    private suspend fun applyToPlaylist(playlistId: Int, imageData: ByteArray, imageExt: String) {
+    private suspend fun applyToPlaylist(
+        playlistId: Int,
+        imageData: ByteArray,
+        imageExt: String,
+        keepFileNames: Set<String>,
+    ) {
         // 같은 이름을 덮어쓰면 이미지 캐시가 경로를 키로 써서 옛 그림이 남는다.
         val fileName = "playlist_${playlistId}_${Clock.System.now().toEpochMilliseconds()}"
         fileManager.saveEncodedImage(imageData = imageData, fileName = fileName, ext = imageExt).getOrThrow()
 
         val previous = playlistDao.getPlaylistById(playlistId)
         playlistDao.updatePlaylistImage(playlistId, "$fileName.$imageExt", isCustomImage = true)
-        if (previous.isCustomImage) deleteImageFile(previous.imageFileNameWithExt)
+        if (previous.isCustomImage && previous.imageFileNameWithExt !in keepFileNames) {
+            deleteImageFile(previous.imageFileNameWithExt)
+        }
     }
 
     private suspend fun upsertDocument(
@@ -148,8 +180,7 @@ internal class ThumbnailEditRepositoryImpl constructor(
         suspendRunCatching {
             val documentJsons = thumbnailEditProjectDao.getAllForAudioMedia().map { it.documentJson } +
                 thumbnailEditProjectDao.getAllForPlaylist().map { it.documentJson }
-            documentJsons
-                .flatMap { it.toThumbnailImageFileNames() }
+            (documentJsons.flatMap { it.toThumbnailImageFileNames() } + importedFileNames.value)
                 .distinct()
                 .mapNotNull { fileManager.getImageFileFullPath(it).getOrNull() }
         }

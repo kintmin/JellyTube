@@ -46,6 +46,11 @@ sealed interface ThumbnailEditIntent {
 
     data class OnChangeLayer(val index: Int, val layer: ThumbnailImageLayer) : ThumbnailEditIntent
 
+    /** 슬라이더를 끄는 동안. 끌기 하나가 되돌리기 한 단계다. */
+    data class OnSlideLayer(val index: Int, val layer: ThumbnailImageLayer) : ThumbnailEditIntent
+
+    data object OnFinishSlideLayer : ThumbnailEditIntent
+
     data class OnDeleteLayer(val index: Int) : ThumbnailEditIntent
 
     /** 쌓인 순서를 바꿀 때. 고른 그림이 [to] 자리로 간다. */

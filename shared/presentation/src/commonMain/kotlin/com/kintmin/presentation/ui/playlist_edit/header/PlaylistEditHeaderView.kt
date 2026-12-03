@@ -56,6 +56,7 @@ fun PlaylistEditHeaderView(
             EditableArtwork(
                 imageFileFullPath = data.imageFileFullPath,
                 isCustomImage = data.isCustomImage,
+                hasEditedThumbnail = data.hasEditedThumbnail,
                 onClickPickImage = onClickPickImage,
                 onClickEditThumbnail = onClickEditThumbnail,
                 onClickResetImage = { sendIntent(PlaylistEditListIntent.OnClickResetPlaylistImage) },

@@ -8,6 +8,8 @@ data class PlaylistEditHeaderUiState(
     val id: Int,
     val imageFileFullPath: String?,
     val isCustomImage: Boolean = false,
+    /** 썸네일 편집으로 꾸민 기록이 있는지. 썸네일을 바꾸면 사라지므로 바꾸기 전에 묻는다. */
+    val hasEditedThumbnail: Boolean = false,
     val name: String,
     val description: String,
     val audioMediaCount: Int,

@@ -3,6 +3,7 @@ package com.kintmin.data.local_db.dao
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
 import com.kintmin.data.local_db.model.AudioMediaThumbnailEditEntity
 import com.kintmin.data.local_db.model.PlaylistThumbnailEditEntity
 
@@ -15,6 +16,12 @@ interface ThumbnailEditProjectDao {
 
     @Query("SELECT * FROM PLAYLIST_THUMBNAIL_EDIT WHERE playlistId = :playlistId")
     suspend fun getByPlaylistId(playlistId: Int): PlaylistThumbnailEditEntity?
+
+    @Query("SELECT EXISTS(SELECT 1 FROM AUDIO_MEDIA_THUMBNAIL_EDIT WHERE audioMediaId = :audioMediaId)")
+    fun observeExistsByAudioMediaId(audioMediaId: Int): Flow<Boolean>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM PLAYLIST_THUMBNAIL_EDIT WHERE playlistId = :playlistId)")
+    fun observeExistsByPlaylistId(playlistId: Int): Flow<Boolean>
 
     @Query("SELECT * FROM AUDIO_MEDIA_THUMBNAIL_EDIT")
     suspend fun getAllForAudioMedia(): List<AudioMediaThumbnailEditEntity>

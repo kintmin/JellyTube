@@ -1,6 +1,7 @@
 package com.kintmin.data.repository_impl
 
 import com.kintmin.data.local_db.dao.PlaylistDao
+import com.kintmin.data.local_db.dao.ThumbnailEditProjectDao
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_db.mapper.toDomain
 import com.kintmin.data.local_file.FileManager
@@ -19,6 +20,7 @@ import kotlin.time.Clock
 class PlaylistRepositoryImpl constructor(
     private val audioMediaFacade: AudioMediaFacade,
     private val playlistDao: PlaylistDao,
+    private val thumbnailEditProjectDao: ThumbnailEditProjectDao,
     private val fileManager: FileManager,
 ) : PlaylistRepository {
 
@@ -90,6 +92,8 @@ class PlaylistRepositoryImpl constructor(
                 val fileName = "playlist_${id}_${Clock.System.now().toEpochMilliseconds()}"
                 val ext = fileManager.saveImageWithCompression(imageData, fileName).getOrThrow()
                 playlistDao.updatePlaylistImage(id, "$fileName.$ext", isCustomImage = true)
+                // 새 그림 위에 옛 합성이 다시 열리면 안 된다.
+                thumbnailEditProjectDao.deleteByPlaylistId(id)
 
                 if (previous.isCustomImage) deleteImageFile(previous.imageFileNameWithExt)
             }

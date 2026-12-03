@@ -239,16 +239,23 @@ class AudioMediaFacade constructor(
         }
     }
 
-    /** 사용자가 고른 썸네일을 입힌다. 정본은 그대로 남아 [clearCustomImage] 로 되돌릴 수 있다. */
+    /**
+     * 사용자가 고른 썸네일을 입힌다. 정본은 그대로 남아 [clearCustomImage] 로 되돌릴 수 있다.
+     *
+     * 꾸민 문서는 지운다 — 새 그림 위에 옛 합성이 다시 열리면 안 된다. 편집 화면은 이 뒤에 새 문서를 쓴다.
+     */
     suspend fun applyCustomImage(audioMediaId: Int, customImageFileNameWithExt: String): List<String> =
         updateImageWithSyncPlaylist(audioMediaId) { before ->
             audioMediaDao.applyCustomImage(audioMediaId, customImageFileNameWithExt)
+            thumbnailEditProjectDao.deleteByAudioMediaId(audioMediaId)
             listOfNotNull(before.customImageFileNameWithExt)
         }
 
     suspend fun clearCustomImage(audioMediaId: Int): List<String> =
         updateImageWithSyncPlaylist(audioMediaId) { before ->
             audioMediaDao.clearCustomImage(audioMediaId)
+            // 기본 썸네일로 돌아간 자리에 옛 합성이 다시 열리면 안 된다.
+            thumbnailEditProjectDao.deleteByAudioMediaId(audioMediaId)
             listOfNotNull(before.customImageFileNameWithExt)
         }
 
@@ -256,6 +263,8 @@ class AudioMediaFacade constructor(
     suspend fun replaceImage(audioMediaId: Int, imageFileNameWithExt: String): List<String> =
         updateImageWithSyncPlaylist(audioMediaId) { before ->
             audioMediaDao.replaceImage(audioMediaId, imageFileNameWithExt)
+            // 문서의 바탕이 가리키던 정본이 이 호출로 지워진다.
+            thumbnailEditProjectDao.deleteByAudioMediaId(audioMediaId)
             listOfNotNull(before.imageFileNameWithExt, before.customImageFileNameWithExt)
         }
 
@@ -427,6 +436,7 @@ class AudioMediaFacade constructor(
                 }.getOrNull()?.audioMediaEntity?.displayImageFileNameWithExt
 
                 playlistDao.updatePlaylistImage(playlistId, firstTrackImage, isCustomImage = false)
+                thumbnailEditProjectDao.deleteByPlaylistId(playlistId)
                 playlist.imageFileNameWithExt
             }
         }

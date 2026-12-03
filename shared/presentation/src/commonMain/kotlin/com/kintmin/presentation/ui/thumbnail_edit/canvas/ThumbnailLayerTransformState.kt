@@ -38,6 +38,11 @@ class ThumbnailLayerTransformState {
      */
     private var aspectRatio = 1f
 
+    private var resizeRotationDeg = 0f
+
+    /** 크기를 바꾸기 시작할 때 반대쪽 변이 캔버스에 그려진 자리. */
+    private var anchorOnCanvas = Offset.Zero
+
     private val horizontalSnap = ThumbnailSnapTracker()
     private val verticalSnap = ThumbnailSnapTracker()
 
@@ -58,9 +63,12 @@ class ThumbnailLayerTransformState {
         beginGesture()
     }
 
-    fun startResize(handle: ThumbnailHandle) {
+    /** [rotationDeg] 는 레이어가 돌아간 각도다. 끌어도 반대쪽 변이 화면에서 제자리에 있게 하는 데 쓴다. */
+    fun startResize(handle: ThumbnailHandle, rotationDeg: Float = 0f) {
         activeHandle = handle
         beginGesture()
+        resizeRotationDeg = rotationDeg
+        anchorOnCanvas = rect.anchorPoint(handle).rotatedAround(pivot = rect.center, degrees = rotationDeg)
     }
 
     fun end() {
@@ -113,8 +121,18 @@ class ThumbnailLayerTransformState {
                         bottom = if (handle.movesBottomEdge) verticalSnap.snap(rawRect.bottom, snapBottom, snapDistancePx) else rawRect.bottom,
                     ).withMinimumSize(handle = handle)
                 }
+                rect = rect.withAnchorOnCanvas(handle)
             }
         }
+    }
+
+    /**
+     * 돌아간 그림은 사각형의 중심을 축으로 그려지므로, 한 변을 끌면 중심이 움직여 반대쪽 변이
+     * 화면에서 미끄러진다. 반대쪽 변이 처음 그려진 자리에 남도록 사각형을 평행이동한다.
+     */
+    private fun Rect.withAnchorOnCanvas(handle: ThumbnailHandle): Rect {
+        val shown = anchorPoint(handle).rotatedAround(pivot = center, degrees = resizeRotationDeg)
+        return translate(anchorOnCanvas - shown)
     }
 
     /**
@@ -188,6 +206,20 @@ class ThumbnailLayerTransformState {
         const val MIN_SIDE_PX = 16f
     }
 }
+
+/** [handle] 의 맞은편. 변이면 그 변의 가운데이고 모서리면 맞은편 모서리다. */
+private fun Rect.anchorPoint(handle: ThumbnailHandle) = Offset(
+    x = when {
+        handle.movesLeftEdge -> right
+        handle.movesRightEdge -> left
+        else -> center.x
+    },
+    y = when {
+        handle.movesTopEdge -> bottom
+        handle.movesBottomEdge -> top
+        else -> center.y
+    },
+)
 
 private fun ThumbnailSnapTracker.snap(value: Float, targets: List<Float>, distance: Float) =
     apply(value = value, targets = targets, enterDistance = distance, exitDistance = distance * 2f)

@@ -144,6 +144,12 @@ class ThumbnailEditViewModel constructor(
                 document.replaceImageLayer(index = intent.index, layer = intent.layer)
             }
 
+            is ThumbnailEditIntent.OnSlideLayer -> editDocument(isGesture = true) { document ->
+                document.replaceImageLayer(index = intent.index, layer = intent.layer)
+            }
+
+            ThumbnailEditIntent.OnFinishSlideLayer -> history.endGesture()
+
             is ThumbnailEditIntent.OnDeleteLayer -> {
                 // 없는 자리를 가리킨 채로 두면 설정 패널이 엉뚱한 레이어를 고친다.
                 _uiState.update { it.copy(selectedLayerIndex = null) }
@@ -242,13 +248,19 @@ class ThumbnailEditViewModel constructor(
         )
     }
 
-    /** 문서를 바꾸고 되돌릴 자리를 남긴다. 바뀐 것이 없으면 기록하지 않는다. */
-    private fun editDocument(transform: (ThumbnailEditDocument) -> ThumbnailEditDocument) {
+    /**
+     * 문서를 바꾸고 되돌릴 자리를 남긴다. 바뀐 것이 없으면 기록하지 않는다.
+     * [isGesture] 이면 끝날 때까지의 변경이 한 단계로 묶인다.
+     */
+    private fun editDocument(
+        isGesture: Boolean = false,
+        transform: (ThumbnailEditDocument) -> ThumbnailEditDocument,
+    ) {
         val current = _uiState.value.document
         val next = transform(current)
         if (next == current) return
 
-        history.record(current)
+        if (isGesture) history.recordOnce(current) else history.record(current)
         applyDocument(next)
     }
 
@@ -284,11 +296,16 @@ class ThumbnailEditViewModel constructor(
     }
 
     private fun undo() {
-        applyDocument(history.undo(_uiState.value.document) ?: return)
+        restoreDocument(history.undo(_uiState.value.document) ?: return)
     }
 
     private fun redo() {
-        applyDocument(history.redo(_uiState.value.document) ?: return)
+        restoreDocument(history.redo(_uiState.value.document) ?: return)
+    }
+
+    private fun restoreDocument(document: ThumbnailEditDocument) {
+        _uiState.update { it.withRestoredDocument(document) }
+        applyDocument(document)
     }
 
     private fun applyDocument(document: ThumbnailEditDocument) {

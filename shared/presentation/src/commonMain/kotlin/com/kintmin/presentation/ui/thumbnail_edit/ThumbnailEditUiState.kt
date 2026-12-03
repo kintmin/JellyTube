@@ -67,6 +67,16 @@ data class ThumbnailEditUiState(
     fun selectBackground(): ThumbnailEditUiState =
         copy(selectedLayerIndex = null, isBackgroundSelected = true, colorPickTarget = null)
 
+    /**
+     * 되돌리기·다시하기로 문서가 바뀐 뒤. 그림이 늘거나 줄거나 순서가 바뀌었으면 고른 자리가 다른
+     * 그림을 가리키므로 푼다. 자리가 그대로면 고른 채로 둔다.
+     */
+    fun withRestoredDocument(restored: ThumbnailEditDocument): ThumbnailEditUiState {
+        val sameLayers = document.imageLayers.map { it.imageFileNameWithExt } ==
+            restored.imageLayers.map { it.imageFileNameWithExt }
+        return if (sameLayers) this else copy(selectedLayerIndex = null)
+    }
+
     fun withRecentColor(argb: Int): ThumbnailEditUiState = copy(recentColors = recentColors.withRecentColor(argb))
 
     companion object {

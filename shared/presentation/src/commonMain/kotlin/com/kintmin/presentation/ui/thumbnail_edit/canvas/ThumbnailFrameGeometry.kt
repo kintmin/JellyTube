@@ -36,6 +36,10 @@ internal fun Rect.handleAt(position: Offset, radius: Float): ThumbnailHandle? =
         (handleCenter(handle) - position).getDistance() <= radius
     }
 
+/** 회전해서 그려진 핸들. 그려진 자리에서 집히도록 손가락을 거꾸로 돌려 놓고 찾는다. */
+internal fun Rect.handleAt(position: Offset, radius: Float, rotationDeg: Float): ThumbnailHandle? =
+    handleAt(position = position.rotatedAround(pivot = center, degrees = -rotationDeg), radius = radius)
+
 /** 회전한 사각형 안에 들어왔는지. 중심을 기준으로 거꾸로 돌려 놓고 본다. */
 internal fun Rect.containsRotated(position: Offset, rotationDeg: Float): Boolean =
     contains(position.rotatedAround(pivot = center, degrees = -rotationDeg))

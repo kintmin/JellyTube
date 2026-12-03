@@ -146,6 +146,7 @@ fun AudioMediaInformationEditScreen(
                 EditableArtwork(
                     imageFileFullPath = data.imageFileFullPath,
                     isCustomImage = data.isCustomImage,
+                    hasEditedThumbnail = data.hasEditedThumbnail,
                     onClickPickImage = onClickPickImage,
                     onClickEditThumbnail = onClickEditThumbnail,
                     onClickResetImage = {
