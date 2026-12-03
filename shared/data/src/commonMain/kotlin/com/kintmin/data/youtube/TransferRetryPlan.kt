@@ -9,4 +9,10 @@ object TransferRetryPlan {
 
     /** [attempt] 번째(1부터) 재시도 전에 기다릴 초. 한도를 넘으면 null. */
     fun delaySeconds(attempt: Int): Double? = DELAY_SECONDS.getOrNull(attempt - 1)
+
+    /** 연결 끊김·시간 초과. 진척 없이 [attempt] 번째(1부터) 다시 받기 전에 기다릴 초. yt-dlp `retries` 의 10번까지. */
+    fun networkDelaySeconds(attempt: Int): Double? = if (attempt <= NETWORK_RETRIES) NETWORK_DELAY_SECONDS else null
+
+    private const val NETWORK_RETRIES = 10
+    private const val NETWORK_DELAY_SECONDS = 1.0
 }
