@@ -1,0 +1,27 @@
+[package]
+name = "wgpu_rain"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+default = ["vulkan"]
+vulkan = ["wgpu/vulkan"]
+gles = ["wgpu/gles"]
+
+[dependencies]
+wgpu = { version = "30.0.2", default-features = false, features = ["std", "parking_lot", "wgsl"] }
+jni = "0.21"
+raw-window-handle = "0.6"
+pollster = "1"
+log = "0.4"
+android_logger = "0.15"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

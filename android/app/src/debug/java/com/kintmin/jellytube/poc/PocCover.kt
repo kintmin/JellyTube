@@ -6,7 +6,6 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.Shader
-import java.io.ByteArrayOutputStream
 import kotlin.random.Random
 
 private const val SIZE = 1024
@@ -38,10 +37,4 @@ internal fun makePocCover(): Bitmap {
         c.drawCircle(x, y, r, paint)
     }
     return bmp
-}
-
-internal fun Bitmap.toPngBytes(): ByteArray {
-    val out = ByteArrayOutputStream()
-    compress(Bitmap.CompressFormat.PNG, 100, out)
-    return out.toByteArray()
 }

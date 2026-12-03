@@ -8,7 +8,7 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.ImageView
 
-// adb shell am start -n <앱>/com.kintmin.jellytube.poc.ShaderPocActivity --es mode skiko|agsl|static --ei fps 30 --ef scale 0.5 --ez hint true
+// adb shell am start -n <앱>/com.kintmin.jellytube.poc.ShaderPocActivity --es mode wgpu|agsl|static --ei fps 30 --ef scale 0.5 --ez hint true
 class ShaderPocActivity : Activity() {
     private val sampler by lazy { PowerSampler(this) }
 
@@ -26,7 +26,7 @@ class ShaderPocActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
-        val mode = intent.getStringExtra("mode") ?: "skiko"
+        val mode = intent.getStringExtra("mode") ?: "wgpu"
         val fps = intent.getIntExtra("fps", 30)
         val scale = intent.getFloatExtra("scale", 1f)
         val hint = intent.getBooleanExtra("hint", false)
@@ -39,7 +39,7 @@ class ShaderPocActivity : Activity() {
                 setImageBitmap(cover)
             }
             "agsl" -> AgslRainView(this, cover, fps)
-            else -> SkikoRainSurfaceView(this, cover.toPngBytes(), cover.width, cover.height, fps, scale, hint)
+            else -> WgpuRainSurfaceView(this, cover, fps, scale, hint, intent.getBooleanExtra("timer", false))
         }
         setContentView(view)
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or

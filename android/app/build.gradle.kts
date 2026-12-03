@@ -238,24 +238,6 @@ chaquopy {
     }
 }
 
-// skiko-android-runtime-* 는 .so 를 JAR 루트에 리소스로 담아 AGP 가 lib/<abi>/ 로 싣지 않는다. 꺼내서 jniLibs 로 넣는다.
-val skikoNatives by configurations.creating {
-    isTransitive = false
-    isCanBeConsumed = false
-}
-val extractSkikoNatives = tasks.register<Sync>("extractSkikoNatives") {
-    from({ skikoNatives.files.map { zipTree(it) } }) {
-        include("*.so")
-        eachFile { path = "arm64-v8a/$name" }
-        includeEmptyDirs = false
-    }
-    into(layout.buildDirectory.dir("generated/skikoJniLibs"))
-}
-android.sourceSets.getByName("debug").jniLibs.directories.add(
-    layout.buildDirectory.dir("generated/skikoJniLibs").get().asFile.absolutePath
-)
-tasks.matching { it.name == "mergeDebugJniLibFolders" }.configureEach { dependsOn(extractSkikoNatives) }
-
 dependencies {
     implementation(project(":shared:presentation"))
     implementation(project(":shared:log"))
@@ -278,9 +260,6 @@ dependencies {
     baselineProfile(project(":android:benchmark"))
     // androidx compose BOM 을 같이 두면 androidx.compose.ui 버전이 CMP 포크와 충돌한다.
     // compose·navigation 은 선언하지 않는다.
-
-    debugImplementation(libs.skiko.android)
-    skikoNatives(libs.skiko.android.runtime.arm64)
 
     testImplementation(libs.junit)
     testImplementation(libs.mockk)

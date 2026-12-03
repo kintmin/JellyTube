@@ -11,10 +11,6 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         maven { url = uri("https://jitpack.io") }
-        exclusiveContent {
-            forRepository { maven("https://redirector.kotlinlang.org/maven/compose-dev") }
-            filter { includeModuleByRegex("org\\.jetbrains\\.skiko", "skiko-android.*") }
-        }
     }
 }
 

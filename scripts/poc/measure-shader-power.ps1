@@ -10,14 +10,15 @@ $act = "$pkg/com.kintmin.jellytube.poc.ShaderPocActivity"
 
 $configs = @(
     @{ n = 'static_a';     a = '--es mode static' },
-    @{ n = 'skiko_30_100'; a = '--es mode skiko --ei fps 30 --ef scale 1.0' },
-    @{ n = 'skiko_30_050'; a = '--es mode skiko --ei fps 30 --ef scale 0.5' },
-    @{ n = 'skiko_15_100'; a = '--es mode skiko --ei fps 15 --ef scale 1.0' },
-    @{ n = 'skiko_15_050'; a = '--es mode skiko --ei fps 15 --ef scale 0.5' },
     @{ n = 'agsl_30';      a = '--es mode agsl --ei fps 30' },
     @{ n = 'agsl_15';      a = '--es mode agsl --ei fps 15' },
     @{ n = 'static_b';     a = '--es mode static' },
-    @{ n = 'skiko_30_100_hint'; a = '--es mode skiko --ei fps 30 --ef scale 1.0 --ez hint true' }
+    @{ n = 'wgpu_30_100'; a = '--es mode wgpu --ei fps 30 --ef scale 1.0' },
+    @{ n = 'wgpu_30_050'; a = '--es mode wgpu --ei fps 30 --ef scale 0.5' },
+    @{ n = 'wgpu_15_100'; a = '--es mode wgpu --ei fps 15 --ef scale 1.0' },
+    @{ n = 'wgpu_15_050'; a = '--es mode wgpu --ei fps 15 --ef scale 0.5' },
+    @{ n = 'wgpu_30_100_hint'; a = '--es mode wgpu --ei fps 30 --ef scale 1.0 --ez hint true' },
+    @{ n = 'wgpu_30_100_timer'; a = '--es mode wgpu --ei fps 30 --ef scale 1.0 --ez timer true' }
 )
 if ($Names.Count) { $configs = $configs | Where-Object { $Names -contains $_.n } }
 

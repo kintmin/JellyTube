@@ -29,7 +29,6 @@ splash = "1.2.0"
 junit = "4.13.2"
 mockk = "1.14.11"
 composeMultiplatform = "1.12.2"
-skiko = "0.150.2"
 # CMP 1.10부터 material3 는 별도 버전 라인이다. CMP 1.12.2 가 끌어오는 값.
 composeMaterial3Mp = "1.9.0"
 # CMP 가 material-icons-extended 를 마지막으로 퍼블리시한 버전.
@@ -78,9 +77,6 @@ androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx"
 androidx-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling", version.ref = "uiTooling" }
 io-coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coilCompose" }
 androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" }
-skiko-android = { group = "org.jetbrains.skiko", name = "skiko-android", version.ref = "skiko" }
-skiko-android-runtime-arm64 = { group = "org.jetbrains.skiko", name = "skiko-android-runtime-arm64", version.ref = "skiko" }
-skiko-android-runtime-x64 = { group = "org.jetbrains.skiko", name = "skiko-android-runtime-x64", version.ref = "skiko" }
 
 # --- Compose Multiplatform ---
 # CMP 1.12부터 compose.runtime 같은 DSL 접근자가 제거돼 좌표를 직접 적는다.
