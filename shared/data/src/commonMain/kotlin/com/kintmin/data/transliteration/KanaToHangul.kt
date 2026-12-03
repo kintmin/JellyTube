@@ -55,7 +55,7 @@ internal object KanaToHangul {
 
     private fun compose(cho: Int, jung: Int): Char = (HANGUL_BASE + (cho * 21 + jung) * 28).toChar()
 
-    private fun StringBuilder.setLast(ch: Char) = setCharAt(length - 1, ch)
+    private fun StringBuilder.setLast(ch: Char) = set(length - 1, ch)
 
     private const val HANGUL_BASE = 0xAC00
 

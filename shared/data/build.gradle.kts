@@ -77,6 +77,8 @@ kotlin {
             implementation(libs.okio)
             implementation(libs.sentry.kmp)
             implementation(compose.components.resources)
+            // 리소스 플러그인이 강제하는 Compose 컴파일러가 요구한다.
+            implementation(libs.compose.runtime)
         }
 
         androidMain.dependencies {
