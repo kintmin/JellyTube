@@ -161,10 +161,12 @@ jobs:
           :android:app:testDebugUnitTest :desktop:test
       # 서명 키는 필요 없다. R8 까지만 돌리고 패키징은 하지 않는다.
       - name: Verify R8 kept the classes the manifest names
+        if: ${{ !cancelled() }}
         run: ./gradlew :android:app:verifyReleaseKeepRules
       # Info.plist 는 Xcode 소유라 빌드가 주입할 수 없고, 어긋나면 iOS 에서 조용히 죽는다. 두 태스크는
       # 파일만 읽어 Kotlin/Native 가 필요 없다 — :ios:shared:check 는 컴파일까지 끌고 와 여기 쓰지 않는다.
       - name: Verify Info.plist matches the shared constants
+        if: ${{ !cancelled() }}
         run: ./gradlew :ios:shared:verifyDeepLinkScheme :ios:shared:verifyBonjourServices
 
   versions:
