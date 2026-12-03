@@ -71,7 +71,8 @@ internal fun ThumbnailHexField(
             normalize = { it },
             onCommit = { typed -> parseHex(typed)?.let(onColorChange) },
             onFinished = onFinished,
-            keyboardType = KeyboardType.Ascii,
+            // Ascii 는 삼성 키보드가 무시하고 한글 배열을 띄워 A~F 를 칠 수 없다. Password 는 라틴 배열을 강제한다.
+            keyboardType = KeyboardType.Password,
             width = 96.dp,
             modifier = Modifier.padding(start = 4.dp),
         )
