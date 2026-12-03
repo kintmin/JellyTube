@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [lib]
-crate-type = ["cdylib"]
+crate-type = ["cdylib", "staticlib"]
 
 [features]
 default = ["vulkan"]
@@ -13,11 +13,16 @@ gles = ["wgpu/gles"]
 
 [dependencies]
 wgpu = { version = "30.0.2", default-features = false, features = ["std", "parking_lot", "wgsl"] }
-jni = "0.21"
 raw-window-handle = "0.6"
 pollster = "1"
 log = "0.4"
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
 android_logger = "0.15"
+
+[target.'cfg(target_os = "ios")'.dependencies]
+wgpu = { version = "30.0.2", default-features = false, features = ["metal"] }
 
 [profile.release]
 opt-level = "z"

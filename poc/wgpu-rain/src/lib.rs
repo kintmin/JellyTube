@@ -1,23 +1,16 @@
 use std::borrow::Cow;
 use std::ffi::c_void;
-use std::ptr::NonNull;
-
-use jni::JNIEnv;
-use jni::objects::{JByteBuffer, JClass, JObject};
-use jni::sys::{jfloat, jint, jlong, jobject};
-use raw_window_handle::{
-    AndroidDisplayHandle, AndroidNdkWindowHandle, RawDisplayHandle, RawWindowHandle,
-};
+use raw_window_handle::{RawDisplayHandle, RawWindowHandle};
 use wgpu::CurrentSurfaceTexture;
 use wgpu::util::{DeviceExt, TextureDataOrder};
 
-#[link(name = "android")]
-unsafe extern "C" {
-    fn ANativeWindow_fromSurface(env: *mut jni::sys::JNIEnv, surface: jobject) -> *mut c_void;
-    fn ANativeWindow_release(window: *mut c_void);
-}
+#[cfg(target_os = "android")]
+mod android;
+#[cfg(target_os = "ios")]
+mod ios;
 
 struct Renderer {
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
     window: *mut c_void,
     surface: wgpu::Surface<'static>,
     device: wgpu::Device,
@@ -30,12 +23,17 @@ struct Renderer {
 }
 
 impl Renderer {
-    fn new(window: *mut c_void, width: u32, height: u32, cover: &[u8], cover_w: u32, cover_h: u32) -> Self {
+    fn new(
+        window: *mut c_void,
+        raw_display: RawDisplayHandle,
+        raw_window: RawWindowHandle,
+        width: u32,
+        height: u32,
+        cover: &[u8],
+        cover_w: u32,
+        cover_h: u32,
+    ) -> Self {
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-        let raw_window = RawWindowHandle::AndroidNdk(AndroidNdkWindowHandle::new(
-            NonNull::new(window).expect("null ANativeWindow"),
-        ));
-        let raw_display = RawDisplayHandle::Android(AndroidDisplayHandle::new());
         let surface = unsafe {
             instance.create_surface_unsafe(wgpu::SurfaceTargetUnsafe::RawHandle {
                 raw_display_handle: Some(raw_display),
@@ -257,66 +255,4 @@ impl Renderer {
         self.queue.submit(Some(encoder.finish()));
         self.queue.present(frame);
     }
-}
-
-impl Drop for Renderer {
-    fn drop(&mut self) {
-        unsafe { ANativeWindow_release(self.window) };
-    }
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_com_kintmin_jellytube_poc_WgpuRainNative_create(
-    env: JNIEnv,
-    _class: JClass,
-    surface: JObject,
-    width: jint,
-    height: jint,
-    cover: JByteBuffer,
-    cover_w: jint,
-    cover_h: jint,
-) -> jlong {
-    android_logger::init_once(
-        android_logger::Config::default()
-            .with_max_level(log::LevelFilter::Info)
-            .with_tag("WgpuRain"),
-    );
-    let window = unsafe { ANativeWindow_fromSurface(env.get_raw(), surface.as_raw()) };
-    let ptr = env.get_direct_buffer_address(&cover).expect("cover address");
-    let len = env.get_direct_buffer_capacity(&cover).expect("cover capacity");
-    let data = unsafe { std::slice::from_raw_parts(ptr, len) };
-    let renderer = Renderer::new(window, width as u32, height as u32, data, cover_w as u32, cover_h as u32);
-    Box::into_raw(Box::new(renderer)) as jlong
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_com_kintmin_jellytube_poc_WgpuRainNative_resize(
-    _env: JNIEnv,
-    _class: JClass,
-    handle: jlong,
-    width: jint,
-    height: jint,
-) {
-    let renderer = unsafe { &mut *(handle as *mut Renderer) };
-    renderer.resize(width as u32, height as u32);
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_com_kintmin_jellytube_poc_WgpuRainNative_render(
-    _env: JNIEnv,
-    _class: JClass,
-    handle: jlong,
-    time: jfloat,
-) {
-    let renderer = unsafe { &mut *(handle as *mut Renderer) };
-    renderer.render(time);
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_com_kintmin_jellytube_poc_WgpuRainNative_destroy(
-    _env: JNIEnv,
-    _class: JClass,
-    handle: jlong,
-) {
-    drop(unsafe { Box::from_raw(handle as *mut Renderer) });
 }
