@@ -17,6 +17,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 
 class YoutubePlayerDataSourceTest {
 
@@ -26,11 +27,13 @@ class YoutubePlayerDataSourceTest {
         watchPage: String = """ytcfg.set({"VISITOR_DATA":"Cgt2aXNpdG9y=="});""",
         playerResponses: Map<String, String>,
         manifests: Map<String, String> = emptyMap(),
+        manifestError: Throwable? = null,
     ) = YoutubePlayerDataSourceImpl(
         HttpClient(
             MockEngine { request ->
                 if (request.url.encodedPath == "/watch") return@MockEngine respond(watchPage)
                 if (request.url.host == MANIFEST_HOST) {
+                    manifestError?.let { throw it }
                     return@MockEngine manifests[request.url.encodedPath]?.let { respond(it) } ?: respondError()
                 }
                 playerRequests += request
@@ -166,6 +169,16 @@ class YoutubePlayerDataSourceTest {
 
         assertEquals("140", dataSource.extractAudioSource("abc123").getOrThrow().formatId)
         assertEquals("234", dataSource.extractAudioSource("abc123", preferHls = true).getOrThrow().formatId)
+    }
+
+    @Test
+    fun hlsNetworkError_fallsBackToM4a_insteadOfFailingExtraction() = runTest {
+        val source = dataSource(
+            playerResponses = mapOf(VISIONOS to playable(audio(140), hlsManifestUrl = MASTER_URL)),
+            manifestError = IOException("timeout"),
+        ).extractAudioSource("abc123", preferHls = true).getOrThrow()
+
+        assertEquals("140", source.formatId)
     }
 
     @Test
