@@ -65,7 +65,32 @@ class AudioMediaDetailUiStateTest {
         assertEquals("https://youtube.com/watch?v=abc", uiState.webViewUrl)
     }
 
-    private fun aggregate(source: String = "https://youtube.com/watch?v=abc") = PlaylistTrackAggregate(
+    @Test
+    fun `파일 형식은 확장자를 그대로 적는다`() {
+        val uiState = listOf(aggregate()).toAudioMediaDetailUiState()
+
+        assertEquals("mp3", uiState.audioFileFormat)
+    }
+
+    @Test
+    fun `편집본이 있으면 편집본의 형식을 적는다`() {
+        val uiState = listOf(aggregate(editedAudioFileFullPath = "/audio/7_edited.m4a"))
+            .toAudioMediaDetailUiState()
+
+        assertEquals("m4a", uiState.audioFileFormat)
+    }
+
+    @Test
+    fun `삭제된 음원은 가리킬 파일이 없어 형식이 비어 있다`() {
+        val uiState = emptyList<PlaylistTrackAggregate>().toAudioMediaDetailUiState()
+
+        assertEquals("", uiState.audioFileFormat)
+    }
+
+    private fun aggregate(
+        source: String = "https://youtube.com/watch?v=abc",
+        editedAudioFileFullPath: String? = null,
+    ) = PlaylistTrackAggregate(
         audioMedia = AudioMedia(
             id = 7,
             source = source,
@@ -75,6 +100,8 @@ class AudioMediaDetailUiStateTest {
             audioDuration = 222.seconds,
             audioFileFullPath = "/audio/7.mp3",
             imageFileFullPath = null,
+            editedAudioFileFullPath = editedAudioFileFullPath,
+            editedAudioDuration = editedAudioFileFullPath?.let { 111.seconds },
             createdTime = CREATED_TIME,
         ),
         playlist = Playlist(

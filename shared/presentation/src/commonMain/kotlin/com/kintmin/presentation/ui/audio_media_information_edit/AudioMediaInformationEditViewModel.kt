@@ -12,6 +12,8 @@ import com.kintmin.domain.audio_track.usecase.DeleteAudioTrackListUseCase
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.playlist.usecase.FetchAllPlaylistFlowUseCase
 import com.kintmin.domain.secret_mode.addableTargetsFor
+import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditTarget
+import com.kintmin.domain.thumbnail_edit.usecase.ObserveHasThumbnailEditUseCase
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.ui.audio_media_detail.navigation.AudioMediaDetailScreenRoute
 import com.kintmin.presentation.util.Debounce
@@ -29,6 +31,7 @@ class AudioMediaInformationEditViewModel constructor(
     savedStateHandle: SavedStateHandle,
     fetchAudioMediaDetailFlowUseCase: FetchAudioMediaDetailFlowUseCase,
     fetchAllPlaylistFlowUseCase: FetchAllPlaylistFlowUseCase,
+    observeHasThumbnailEditUseCase: ObserveHasThumbnailEditUseCase,
     private val updateAudioMediaUseCase: UpdateAudioMediaUseCase,
     private val deleteAudioTrackListUseCase: DeleteAudioTrackListUseCase,
     private val addAudioMediaListToPlaylistUseCase: AddAudioMediaListToPlaylistUseCase,
@@ -51,7 +54,8 @@ class AudioMediaInformationEditViewModel constructor(
         fetchAudioMediaDetailFlowUseCase(audioMediaId),
         fetchAllPlaylistFlowUseCase(),
         isAddPlaylistBottomSheetVisible,
-    ) { linked, allPlaylists, isBottomSheetVisible ->
+        observeHasThumbnailEditUseCase(ThumbnailEditTarget.AudioMedia, audioMediaId),
+    ) { linked, allPlaylists, isBottomSheetVisible, hasEditedThumbnail ->
         val audioMedia = linked.toAudioMediaInformationEditUiState()
         val linkedPlaylistIds = audioMedia.playlists.map { it.playlistId }.toSet()
         audioMedia.copy(
@@ -66,6 +70,7 @@ class AudioMediaInformationEditViewModel constructor(
                     )
                 },
             isAddPlaylistBottomSheetVisible = isBottomSheetVisible,
+            hasEditedThumbnail = hasEditedThumbnail,
         )
     }
         .stateIn(

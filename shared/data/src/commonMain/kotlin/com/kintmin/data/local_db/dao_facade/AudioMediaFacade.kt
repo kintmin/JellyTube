@@ -9,10 +9,14 @@ import com.kintmin.data.local_db.dao.AudioMediaDao
 import com.kintmin.data.local_db.dao.PlaylistDao
 import com.kintmin.data.local_db.dao.PlaylistTrackDao
 import com.kintmin.data.local_db.dao.StepDao
+import com.kintmin.data.local_db.dao.ThumbnailEditProjectDao
 import com.kintmin.data.local_db.mapper.toMigration
+import com.kintmin.data.local_db.mapper.toThumbnailImageFileNames
 import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_db.model.AudioEditProjectEntity
 import com.kintmin.data.local_db.model.AudioMediaEntity
+import com.kintmin.data.local_db.model.AudioMediaThumbnailEditEntity
+import com.kintmin.data.local_db.model.PlaylistThumbnailEditEntity
 import com.kintmin.data.local_db.model.displayImageFileNameWithExt
 import com.kintmin.data.local_db.model.clampText
 import com.kintmin.data.local_db.model.PlaylistEntity
@@ -22,6 +26,7 @@ import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.data_migration.model.MigrationPlan
 import com.kintmin.domain.data_migration.model.MigrationRef
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
+import com.kintmin.domain.data_migration.model.MigrationThumbnailEdit
 import com.kintmin.domain.playlist.model.PlaylistType
 
 class AudioMediaFacade constructor(
@@ -30,6 +35,7 @@ class AudioMediaFacade constructor(
     private val playlistDao: PlaylistDao,
     private val playlistTrackDao: PlaylistTrackDao,
     private val audioEditProjectDao: AudioEditProjectDao,
+    private val thumbnailEditProjectDao: ThumbnailEditProjectDao,
     private val stepDao: StepDao,
 ) {
 
@@ -43,6 +49,20 @@ class AudioMediaFacade constructor(
                     tracks = playlistTrackDao.getAll().map { it.toMigration() },
                     editProjects = audioEditProjectDao.getAll().map { it.toMigration() },
                     steps = stepDao.getAll().map { it.toMigration() },
+                    audioMediaThumbnailEdits = thumbnailEditProjectDao.getAllForAudioMedia().map {
+                        MigrationThumbnailEdit(
+                            targetId = it.audioMediaId,
+                            documentJson = it.documentJson,
+                            imageFileNames = it.documentJson.toThumbnailImageFileNames(),
+                        )
+                    },
+                    playlistThumbnailEdits = thumbnailEditProjectDao.getAllForPlaylist().map {
+                        MigrationThumbnailEdit(
+                            targetId = it.playlistId,
+                            documentJson = it.documentJson,
+                            imageFileNames = it.documentJson.toThumbnailImageFileNames(),
+                        )
+                    },
                 )
             }
         }
@@ -129,6 +149,22 @@ class AudioMediaFacade constructor(
                         )
                     )
                 }
+                plan.audioMediaThumbnailEdits.forEach { edit ->
+                    thumbnailEditProjectDao.upsert(
+                        AudioMediaThumbnailEditEntity(
+                            audioMediaId = audioIdBySourceId.getValue(edit.targetId),
+                            documentJson = edit.documentJson,
+                        )
+                    )
+                }
+                plan.playlistThumbnailEdits.forEach { edit ->
+                    thumbnailEditProjectDao.upsert(
+                        PlaylistThumbnailEditEntity(
+                            playlistId = playlistIdBySourceId.getValue(edit.targetId),
+                            documentJson = edit.documentJson,
+                        )
+                    )
+                }
                 stepDao.insertAllIgnoringExisting(
                     plan.steps.map { StepEntity(rawCreatedTime = it.createdTimeMillis, stepSensor = it.stepSensor) }
                 )
@@ -203,16 +239,23 @@ class AudioMediaFacade constructor(
         }
     }
 
-    /** 사용자가 고른 썸네일을 입힌다. 정본은 그대로 남아 [clearCustomImage] 로 되돌릴 수 있다. */
+    /**
+     * 사용자가 고른 썸네일을 입힌다. 정본은 그대로 남아 [clearCustomImage] 로 되돌릴 수 있다.
+     *
+     * 꾸민 문서는 지운다 — 새 그림 위에 옛 합성이 다시 열리면 안 된다. 편집 화면은 이 뒤에 새 문서를 쓴다.
+     */
     suspend fun applyCustomImage(audioMediaId: Int, customImageFileNameWithExt: String): List<String> =
         updateImageWithSyncPlaylist(audioMediaId) { before ->
             audioMediaDao.applyCustomImage(audioMediaId, customImageFileNameWithExt)
+            thumbnailEditProjectDao.deleteByAudioMediaId(audioMediaId)
             listOfNotNull(before.customImageFileNameWithExt)
         }
 
     suspend fun clearCustomImage(audioMediaId: Int): List<String> =
         updateImageWithSyncPlaylist(audioMediaId) { before ->
             audioMediaDao.clearCustomImage(audioMediaId)
+            // 기본 썸네일로 돌아간 자리에 옛 합성이 다시 열리면 안 된다.
+            thumbnailEditProjectDao.deleteByAudioMediaId(audioMediaId)
             listOfNotNull(before.customImageFileNameWithExt)
         }
 
@@ -220,6 +263,8 @@ class AudioMediaFacade constructor(
     suspend fun replaceImage(audioMediaId: Int, imageFileNameWithExt: String): List<String> =
         updateImageWithSyncPlaylist(audioMediaId) { before ->
             audioMediaDao.replaceImage(audioMediaId, imageFileNameWithExt)
+            // 문서의 바탕이 가리키던 정본이 이 호출로 지워진다.
+            thumbnailEditProjectDao.deleteByAudioMediaId(audioMediaId)
             listOfNotNull(before.imageFileNameWithExt, before.customImageFileNameWithExt)
         }
 
@@ -391,6 +436,7 @@ class AudioMediaFacade constructor(
                 }.getOrNull()?.audioMediaEntity?.displayImageFileNameWithExt
 
                 playlistDao.updatePlaylistImage(playlistId, firstTrackImage, isCustomImage = false)
+                thumbnailEditProjectDao.deleteByPlaylistId(playlistId)
                 playlist.imageFileNameWithExt
             }
         }

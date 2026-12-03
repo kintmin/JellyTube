@@ -25,10 +25,10 @@ You are a performance reviewer for the **JellyTube** Kotlin Multiplatform projec
 ### Coil image loading (`coil-compose`)
 - Downsample to the display size (`size`/`Precision`) — never decode full-res into a small thumbnail (memory spikes, GC).
 - Memory/disk cache usage; avoid disabling cache without reason; stable model keys.
-- **Large-bitmap surfaces**: `FullScreenImageViewer`, `zoomable`, `ImageDrawingView` — full-res + zoom risks OOM; check sampling, hardware bitmaps, and that drawing/zoom doesn't re-decode each gesture frame.
+- **Large-bitmap surfaces**: `FullScreenImageViewer`, `zoomable` — full-res + zoom risks OOM; check sampling, hardware bitmaps, and that zoom doesn't re-decode each gesture frame.
 
 ### Coroutines / Flow (`shared:*`, ViewModels)
-- **Main-thread blocking**: I/O, DB, file, Python, or network on the main dispatcher; repositories should `flowOn`/`withContext(Dispatchers.IO)` at the data layer.
+- **Main-thread blocking**: I/O, DB, file, or network on the main dispatcher; repositories should `flowOn`/`withContext(Dispatchers.IO)` at the data layer.
 - **Over-collection / churn**: missing `distinctUntilChanged`, re-subscribing flows, `stateIn`/`shareIn` for shared cold flows, `collectLatest` where appropriate; avoid launching a coroutine per list item.
 - **Operator cost**: heavy `map`/sort inside a flow that re-emits often; `buffer`/`conflate` for fast producers; combine vs nested collects.
 - **Leaks / over-launch** (perf angle, not correctness): long-running jobs not cancelled, duplicate subscriptions (cross-check with the step counter). Cancellation *correctness* belongs to error-handling-reviewer; here flag the wasted work/leak.
@@ -47,7 +47,7 @@ You are a performance reviewer for the **JellyTube** Kotlin Multiplatform projec
 ### iOS (`ios/shared` + `ios/app`, Compose Multiplatform + SKIE)
 - **UI is shared Compose.** Recomposition findings belong to `shared:presentation`, not to Swift.
 - **`UIKitView` interop**: the native view is a real UIView in the hierarchy — check it is not recreated per recomposition (`factory` must not capture changing state), and that `onDispose` releases delegates/message handlers (`WKWebView` leaks the whole page otherwise).
-- **Swift bridges** (`PythonExecutorBridgeImpl`, `MediaControllerBridgeImpl`): work must leave the main thread (`DispatchQueue.global`) — PythonKit calls block; completion handlers must not fan out repeated Koin lookups.
+- **Swift bridges** (`YoutubeTransferBridgeImpl`, `MediaControllerBridgeImpl`): blocking work must leave the main thread; completion handlers must not fan out repeated Koin lookups.
 - Background `URLSession`: one session per identifier, reused; do not create a session per download.
 
 ### Desktop (`desktop`)

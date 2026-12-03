@@ -41,6 +41,8 @@ object MigrationScopes {
             editProjects = snapshot.editProjects.filter { it.audioMediaId in audioMediaIds },
             // 걸음 기록은 기기를 옮길 때만 따라간다.
             steps = if (scope is MigrationScope.Everything) snapshot.steps else emptyList(),
+            audioMediaThumbnailEdits = snapshot.audioMediaThumbnailEdits.filter { it.targetId in audioMediaIds },
+            playlistThumbnailEdits = snapshot.playlistThumbnailEdits.filter { it.targetId in playlistIds },
         )
     }
 

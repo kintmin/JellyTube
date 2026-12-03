@@ -54,6 +54,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun AudioMediaInformationEditScreen(
     navigateToBack: () -> Unit,
+    navigateToThumbnailEdit: (audioMediaId: Int) -> Unit,
 ) {
     val mainViewModel = koinViewModel<AudioMediaInformationEditViewModel>()
 
@@ -74,6 +75,7 @@ fun AudioMediaInformationEditScreen(
     AudioMediaInformationEditScreen(
         navigateToBack = navigateToBack,
         onClickPickImage = { imagePicker.launch() },
+        onClickEditThumbnail = { navigateToThumbnailEdit(data.audioMediaId) },
         data = data,
         sendIntent = mainViewModel::sendIntent,
     )
@@ -84,6 +86,7 @@ fun AudioMediaInformationEditScreen(
 fun AudioMediaInformationEditScreen(
     navigateToBack: () -> Unit,
     onClickPickImage: () -> Unit,
+    onClickEditThumbnail: () -> Unit,
     data: AudioMediaInformationEditUiState,
     sendIntent: (AudioMediaInformationEditIntent) -> Unit,
 ) {
@@ -143,7 +146,9 @@ fun AudioMediaInformationEditScreen(
                 EditableArtwork(
                     imageFileFullPath = data.imageFileFullPath,
                     isCustomImage = data.isCustomImage,
+                    hasEditedThumbnail = data.hasEditedThumbnail,
                     onClickPickImage = onClickPickImage,
+                    onClickEditThumbnail = onClickEditThumbnail,
                     onClickResetImage = {
                         sendIntent(AudioMediaInformationEditIntent.OnClickResetAudioMediaImage)
                     },
@@ -295,6 +300,7 @@ fun AudioMediaInformationEditScreenPreview() {
         AudioMediaInformationEditScreen(
             navigateToBack = {},
             onClickPickImage = {},
+            onClickEditThumbnail = {},
             data = AudioMediaInformationEditUiState.getMock(),
             sendIntent = {},
         )

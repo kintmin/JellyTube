@@ -1,6 +1,6 @@
 package com.kintmin.data.repository_impl
 
-import com.kintmin.data.python_bridge.LyricsTransliterator
+import com.kintmin.data.transliteration.LyricsTransliterator
 import com.kintmin.data.translation.LyricsTranslator
 import com.kintmin.domain.lyrics.repository.LyricsTranslationRepository
 

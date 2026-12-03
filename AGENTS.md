@@ -212,8 +212,6 @@ Kotlin Multiplatform 앱. 하나의 공유 코어를 Android / iOS / Desktop 이
   **프레임워크 링크·`xcodebuild`·테스트 실행은 macOS 전용**이다 — Apple SDK 와 링커가 필요하고
   그 의존성은 Windows 에서 받을 수 없다.
 - **macOS**: `./gradlew`. 프레임워크를 링크한 뒤 `xcodebuild` 로 앱을 빌드한다.
-  **클론 직후에는 `scripts/setup-ios-vendor.sh` 를 한 번 돌려야 한다** — `ios/app/Vendor/` 가
-  gitignore 대상이라 비어 있다.
 - **검증 태스크의 판정은 `buildSrc` 에 둔다.** task action 이 빌드 스크립트의 함수나 최상위 값을
   참조하면 스크립트 객체를 직렬화할 수 없어 **configuration cache 가 빌드를 실패시킨다.** 값만
   쓰는 경우는 설정 단계에서 지역 변수로 꺼내도 되지만, 함수는 옮겨야 한다. 그리고 빌드 스크립트의

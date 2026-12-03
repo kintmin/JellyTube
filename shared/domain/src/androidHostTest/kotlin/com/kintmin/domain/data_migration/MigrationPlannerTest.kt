@@ -10,6 +10,7 @@ import com.kintmin.domain.data_migration.model.MigrationRef.Existing
 import com.kintmin.domain.data_migration.model.MigrationRef.Incoming
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
 import com.kintmin.domain.data_migration.model.MigrationStep
+import com.kintmin.domain.data_migration.model.MigrationThumbnailEdit
 import com.kintmin.domain.data_migration.model.MigrationTrack
 import com.kintmin.domain.data_migration.model.MigrationTrackAddition
 import com.kintmin.domain.playlist.model.PlaylistType
@@ -35,6 +36,34 @@ class MigrationPlannerTest {
         playlist(12, PlaylistType.UNCATEGORIZED),
         playlist(13, PlaylistType.FAVORITE),
     )
+
+    @Test
+    fun `꾸민 썸네일은 새로 들어오는 자리에만 싣고 쓴 그림도 함께 받는다`() {
+        val source = snapshot(
+            audios = listOf(audio(101, "https://youtu.be/a"), audio(102, "https://youtu.be/b")),
+            playlists = sourceSystem + playlist(14, PlaylistType.USER, name = "내 목록"),
+            audioMediaThumbnailEdits = listOf(
+                MigrationThumbnailEdit(targetId = 101, documentJson = "{}", imageFileNames = listOf("sticker.png")),
+                // 받는 쪽에 이미 있는 곡이라 합쳐진다
+                MigrationThumbnailEdit(targetId = 102, documentJson = "{}", imageFileNames = listOf("other.png")),
+            ),
+            playlistThumbnailEdits = listOf(
+                MigrationThumbnailEdit(targetId = 14, documentJson = "{}", imageFileNames = emptyList()),
+            ),
+        )
+        val target = snapshot(
+            audios = listOf(audio(201, "https://youtu.be/b")),
+            playlists = targetSystem,
+        )
+
+        val plan = MigrationPlanner.plan(source, target)
+
+        // 합쳐지는 곡(102)의 것은 받는 쪽이 꾸며 둔 것을 덮지 않도록 싣지 않는다
+        assertEquals(listOf(101), plan.audioMediaThumbnailEdits.map { it.targetId })
+        assertEquals(listOf(14), plan.playlistThumbnailEdits.map { it.targetId })
+        assertTrue(MigrationFile(MigrationFileKind.IMAGE, "sticker.png") in plan.requiredFiles)
+        assertTrue(MigrationFile(MigrationFileKind.IMAGE, "other.png") !in plan.requiredFiles)
+    }
 
     @Test
     fun `비어 있는 기기로 옮기면 전부 새로 들어가고 시스템 플레이리스트는 type 으로 맞춘다`() {
@@ -447,7 +476,17 @@ class MigrationPlannerTest {
         tracks: List<MigrationTrack> = emptyList(),
         editProjects: List<MigrationEditProject> = emptyList(),
         steps: List<MigrationStep> = emptyList(),
-    ) = MigrationSnapshot(audios, playlists, tracks, editProjects, steps)
+        audioMediaThumbnailEdits: List<MigrationThumbnailEdit> = emptyList(),
+        playlistThumbnailEdits: List<MigrationThumbnailEdit> = emptyList(),
+    ) = MigrationSnapshot(
+        audioMedias = audios,
+        playlists = playlists,
+        tracks = tracks,
+        editProjects = editProjects,
+        steps = steps,
+        audioMediaThumbnailEdits = audioMediaThumbnailEdits,
+        playlistThumbnailEdits = playlistThumbnailEdits,
+    )
 
     private fun audio(
         id: Int,

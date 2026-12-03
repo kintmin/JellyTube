@@ -16,7 +16,7 @@ object YoutubeUrl {
 
     private const val MIX_PREFIX = "RD"
 
-    /** yt-dlp 는 영상 ID 를 뽑을 수 있는 주소면 받는다. 같은 기준으로 가른다. */
+    /** 추출기는 영상 ID 로 받는다. ID 를 뽑을 수 있는 주소면 받을 수 있다. */
     fun isDownloadable(url: String): Boolean = videoIdOf(url) != null
 
     fun kindOf(url: String): YoutubeUrlKind {

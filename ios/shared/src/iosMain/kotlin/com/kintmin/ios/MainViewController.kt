@@ -1,7 +1,7 @@
 package com.kintmin.ios
 
 import androidx.compose.ui.window.ComposeUIViewController
-import com.kintmin.data.python_bridge.IosPythonExecutorBridge
+import com.kintmin.data.youtube.IosYoutubeTransferBridge
 import com.kintmin.domain.app_setting.usecase.FetchIsStepEnabledFlowUseCase
 import com.kintmin.domain.user.usecase.RegisterUserUseCase
 import com.kintmin.ios.download.IosDownloadTargetStore
@@ -38,7 +38,7 @@ fun startApp() {
 private fun resumeFinishedDownloads() {
     appScope.launch {
         val koin = KoinPlatform.getKoin()
-        val finishedUrls = koin.get<IosPythonExecutorBridge>().takeFinishedDownloadUrls()
+        val finishedUrls = koin.get<IosYoutubeTransferBridge>().takeFinishedDownloadUrls()
         if (finishedUrls.isEmpty()) return@launch
 
         val execute = koin.get<StartYoutubeDownload>()

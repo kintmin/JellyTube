@@ -1,8 +1,8 @@
 package com.kintmin.data.repository_impl
 
 import com.kintmin.data.local_file.FileManager
-import com.kintmin.data.python_bridge.PythonExecutor
-import com.kintmin.data.python_bridge.model.YoutubeDownloadDto
+import com.kintmin.data.youtube.YoutubeAudioDownloader
+import com.kintmin.data.youtube.model.YoutubeDownloadDto
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -31,14 +31,14 @@ class AudioMediaRepositoryDownloadCancelTest {
             every { getFileNameWithExt(any()) } answers { Result.success(firstArg<String>().substringAfterLast('/')) }
             coEvery { deleteFileAtFullPath(any()) } returns Result.success(Unit)
         }
-        val pythonExecutor = mockk<PythonExecutor> {
+        val downloader = mockk<YoutubeAudioDownloader> {
             coEvery { downloadYoutubeMedia(any(), any(), any()) } coAnswers {
                 started.complete(Unit)
                 withContext(NonCancellable) { finish.await() }
                 Result.success(YoutubeDownloadDto("t", "", "1", "u", "", "$fileName.m4a"))
             }
         }
-        val repository = AudioMediaRepositoryImpl(mockk(), mockk(), mockk(), fileManager, pythonExecutor)
+        val repository = AudioMediaRepositoryImpl(mockk(), mockk(), mockk(), fileManager, downloader, mockk())
 
         val job = launch { repository.downloadYoutubeAudio("https://www.youtube.com/watch?v=a", isSecret = false) }
         started.await()

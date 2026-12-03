@@ -20,6 +20,9 @@ interface FileManager {
 
     suspend fun saveImageWithCompression(imageData: ByteArray, fileName: String): Result<String>
 
+    /** 이미 인코딩된 그림을 그대로 쓴다. 편집 결과처럼 크기와 포맷을 우리가 정한 경우다. */
+    suspend fun saveEncodedImage(imageData: ByteArray, fileName: String, ext: String): Result<Unit>
+
     suspend fun copyImageFile(sourceFileNameWithExt: String, targetFileName: String): Result<String>
 
     suspend fun saveLyrics(text: String, fileName: String, synced: Boolean): Result<String>
@@ -36,6 +39,8 @@ interface FileManager {
         artist: String?,
         targetList: List<AudioExportTarget>,
     ): Result<ExportedAudioInfo>
+
+    suspend fun getFileSizeBytes(fileFullPath: String): Result<Long>
 
     suspend fun deleteFileAtFullPath(fileFullPath: String): Result<Unit>
 

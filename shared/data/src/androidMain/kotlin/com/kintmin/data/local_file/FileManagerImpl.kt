@@ -95,6 +95,9 @@ internal class FileManagerImpl(
             }
         }
 
+    override suspend fun saveEncodedImage(imageData: ByteArray, fileName: String, ext: String) =
+        core.saveEncodedImage(imageData, fileName, ext)
+
     override suspend fun copyImageFile(sourceFileNameWithExt: String, targetFileName: String) =
         core.copyImageFile(sourceFileNameWithExt, targetFileName)
 
@@ -270,11 +273,12 @@ internal class FileManagerImpl(
 
             // 파일명은 첫 대상 기준으로 한 번만 확정해 모든 대상에 같은 이름을 쓴다.
             // 용도별로 이름이 갈리면 사용자가 목록마다 다른 이름을 보게 된다.
-            val displayNameWithExt = resolveExportFileName(
-                dirType = exportDirType(distinctTargetList.first()),
+            val displayNameWithExt = ExportFileName.resolve(
                 fileNameBase = fileNameBase,
                 ext = ext,
                 sourceSize = sourceSize,
+                existingSizes = findExportedFileSizes(exportDirType(distinctTargetList.first())),
+                maxConflictRetry = MAX_EXPORT_NAME_CONFLICT_RETRY,
             )
 
             var exportedAny = false
@@ -427,39 +431,45 @@ internal class FileManagerImpl(
     }
 
     /**
-     * 내보낼 파일명을 확정한다.
+     * 대상 디렉토리에서 보이는 항목의 이름별 크기. 기기 저장 여부를 DB에 기록하지 않으므로
+     * MediaStore 자체가 진실의 원천이다 — 사용자가 파일 관리자로 지우면 다시 내보내진다.
      *
-     * 기기 저장 여부를 DB에 기록하지 않으므로 MediaStore 자체를 진실의 원천으로 쓴다.
-     * - 같은 이름 + 같은 크기: 이미 내보낸 음원 → 그 이름을 재사용(복사는 호출부에서 건너뛴다)
-     * - 같은 이름 + 다른 크기: 동명이곡 → " (1)", " (2)" ... 로 빈 이름을 찾는다
-     *
-     * 사용자가 파일 관리자로 지우면 레코드도 사라져 자동으로 다시 내보내진다.
+     * API 29+ 는 읽기 권한을 두지 않아 이 설치가 넣은 항목만 보인다. 재설치 전에 넣은 파일은
+     * 알아보지 못해 처음 한 번은 번호 붙은 사본이 생긴다.
      */
-    private fun resolveExportFileName(
-        dirType: String,
-        fileNameBase: String,
-        ext: String,
-        sourceSize: Long,
-    ): String {
-        val candidate = "$fileNameBase.$ext"
-        val existingSize = findExportedFileSize(dirType, candidate)
-        if (existingSize == null || existingSize == sourceSize) return candidate
-
-        for (index in 1..MAX_EXPORT_NAME_CONFLICT_RETRY) {
-            val next = "$fileNameBase ($index).$ext"
-            val nextSize = findExportedFileSize(dirType, next)
-            if (nextSize == null || nextSize == sourceSize) return next
+    private fun findExportedFileSizes(dirType: String): Map<String, Long> {
+        val sizes = mutableMapOf<String, Long>()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            appContext.contentResolver.query(
+                exportCollection(),
+                arrayOf(MediaStore.Audio.Media.DISPLAY_NAME, MediaStore.Audio.Media.SIZE),
+                "${MediaStore.Audio.Media.RELATIVE_PATH}=?",
+                arrayOf(exportRelativePath(dirType)),
+                null,
+            )?.use { cursor ->
+                while (cursor.moveToNext()) sizes[cursor.getString(0)] = cursor.getLong(1)
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            val dir = Environment.getExternalStoragePublicDirectory(dirType).resolve(EXPORT_DIR_NAME)
+            appContext.contentResolver.query(
+                exportCollection(),
+                arrayOf(MediaStore.Audio.Media.DATA, MediaStore.Audio.Media.SIZE),
+                "${MediaStore.Audio.Media.DATA} LIKE ?",
+                arrayOf("${dir.absolutePath}/%"),
+                null,
+            )?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val file = File(cursor.getString(0))
+                    // LIKE 는 하위 폴더까지 잡고 경로의 _ 를 아무 글자로 읽으므로 부모로 다시 거른다.
+                    if (file.parentFile == dir) sizes[file.name] = cursor.getLong(1)
+                }
+            }
         }
-        throw Exception("같은 이름의 파일이 너무 많습니다: $candidate")
+        return sizes
     }
 
-    /**
-     * 대상 디렉토리에 같은 이름의 항목이 있으면 그 크기를, 없으면 null을 돌려준다.
-     *
-     * API 29+에서는 미디어 읽기 권한이 없으면 이 앱이 만든 레코드만 보인다. 앱을 재설치하면
-     * 소유권이 사라져 기존 파일이 안 보이고 " (1)" 사본이 생길 수 있다 — 저장 이력을 DB에
-     * 남기지 않기로 한 선택의 대가이고, 기능상 치명적이지 않아 그대로 둔다.
-     */
+    /** 대상 디렉토리에 같은 이름의 항목이 있으면 그 크기를, 없으면 null을 돌려준다. */
     private fun findExportedFileSize(dirType: String, displayNameWithExt: String): Long? {
         val selection: String
         val selectionArgs: Array<String>
@@ -507,6 +517,8 @@ internal class FileManagerImpl(
         "aiff" -> "audio/aiff"
         else -> null
     }
+
+    override suspend fun getFileSizeBytes(fileFullPath: String) = core.getFileSizeBytes(fileFullPath)
 
     override suspend fun deleteFileAtFullPath(fileFullPath: String) = core.deleteFileAtFullPath(fileFullPath)
 

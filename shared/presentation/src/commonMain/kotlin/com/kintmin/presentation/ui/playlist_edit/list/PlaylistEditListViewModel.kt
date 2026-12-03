@@ -13,6 +13,8 @@ import com.kintmin.domain.playlist.usecase.UpdatePlaylistDescriptionUseCase
 import com.kintmin.domain.playlist.usecase.UpdatePlaylistTitleUseCase
 import com.kintmin.domain.playlist.usecase.UpdatePlaylistImageUseCase
 import com.kintmin.domain.playlist.usecase.ResetPlaylistImageUseCase
+import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditTarget
+import com.kintmin.domain.thumbnail_edit.usecase.ObserveHasThumbnailEditUseCase
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.ui.playlist_edit.header.PlaylistEditHeaderUiState
 import com.kintmin.presentation.ui.playlist_edit.header.toPlaylistEditHeaderUiState
@@ -36,6 +38,7 @@ class PlaylistEditListViewModel constructor(
     savedStateHandle: SavedStateHandle,
     fetchPlaylistFlowUseCase: FetchPlaylistFlowUseCase,
     fetchAudioMediaListFlowUseCase: FetchAudioMediaListFlowUseCase,
+    observeHasThumbnailEditUseCase: ObserveHasThumbnailEditUseCase,
     private val updateTrackSequenceUseCase: UpdateTrackSequenceUseCase,
     private val updatePlaylistDescriptionUseCase: UpdatePlaylistDescriptionUseCase,
     private val updatePlaylistTitleUseCase: UpdatePlaylistTitleUseCase,
@@ -73,7 +76,12 @@ class PlaylistEditListViewModel constructor(
         playTimeDuration = "",
     )
 
-    private val headerDataFlow = fetchPlaylistFlowUseCase(playlistId).map { it.toPlaylistEditHeaderUiState() }
+    private val headerDataFlow = combine(
+        fetchPlaylistFlowUseCase(playlistId),
+        observeHasThumbnailEditUseCase(ThumbnailEditTarget.Playlist, playlistId),
+    ) { playlist, hasEditedThumbnail ->
+        playlist.toPlaylistEditHeaderUiState().copy(hasEditedThumbnail = hasEditedThumbnail)
+    }
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initialHeaderData)
 

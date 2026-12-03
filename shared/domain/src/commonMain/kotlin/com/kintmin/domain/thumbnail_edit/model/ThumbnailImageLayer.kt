@@ -1,0 +1,37 @@
+package com.kintmin.domain.thumbnail_edit.model
+
+/** 캔버스에 놓인 그림 한 장. 받아온 썸네일([isBase])도 갤러리에서 가져온 사진도 같은 모양으로 다룬다. */
+data class ThumbnailImageLayer(
+    val imageFileNameWithExt: String,
+    /** 받아온 정본인지. 정본 파일은 이 문서가 소유하지 않아 문서를 버릴 때도 지우지 않는다. */
+    val isBase: Boolean,
+    /** 캔버스 안의 자리. 픽셀이다. */
+    val dstRect: ThumbnailRect,
+    val rotationDeg: Float,
+    val opacity: Float,
+    val blend: ThumbnailLayerBlend,
+) {
+
+    companion object {
+
+        /** 캔버스 전체를 채우는 레이어. 받아온 썸네일로 문서를 열 때의 모습이다. */
+        fun filling(
+            imageFileNameWithExt: String,
+            isBase: Boolean,
+            canvasWidthPx: Int,
+            canvasHeightPx: Int,
+        ) = ThumbnailImageLayer(
+            imageFileNameWithExt = imageFileNameWithExt,
+            isBase = isBase,
+            dstRect = ThumbnailRect(
+                left = 0f,
+                top = 0f,
+                right = canvasWidthPx.toFloat(),
+                bottom = canvasHeightPx.toFloat(),
+            ),
+            rotationDeg = 0f,
+            opacity = 1f,
+            blend = ThumbnailLayerBlend.Normal,
+        )
+    }
+}

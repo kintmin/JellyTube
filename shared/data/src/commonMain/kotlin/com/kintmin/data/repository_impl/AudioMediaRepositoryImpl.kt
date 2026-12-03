@@ -9,9 +9,10 @@ import com.kintmin.data.local_db.model.clampText
 import com.kintmin.data.local_file.AudioFileExtensionCorrector
 import com.kintmin.data.local_file.FileManager
 import com.kintmin.data.network.data_source.HttpDataSource
-import com.kintmin.data.python_bridge.PythonExecutor
-import com.kintmin.data.python_bridge.YtDlpError
-import com.kintmin.data.python_bridge.model.parseYoutubePlaylist
+import com.kintmin.data.network.data_source.YoutubePlaylistDataSource
+import com.kintmin.data.youtube.YoutubeAudioDownloader
+import com.kintmin.data.youtube.YoutubeDownloadError
+import com.kintmin.data.youtube.model.toDomain
 import com.kintmin.domain.audio_media.model.AddedAudioMedia
 import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
 import com.kintmin.domain.audio_media.model.AudioExportTarget
@@ -24,6 +25,7 @@ import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.lyrics.LyricsFile
 import com.kintmin.domain.lyrics.model.LyricsVariant
+import com.kintmin.domain.youtube.YoutubeUrl
 import com.kintmin.domain.youtube.model.YoutubePlaylist
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -46,7 +48,8 @@ internal class AudioMediaRepositoryImpl constructor(
     private val audioMediaDao: AudioMediaDao,
     private val httpDataSource: HttpDataSource,
     private val fileManager: FileManager,
-    private val pythonExecutor: PythonExecutor,
+    private val youtubeAudioDownloader: YoutubeAudioDownloader,
+    private val youtubePlaylistDataSource: YoutubePlaylistDataSource,
 ) : AudioMediaRepository {
 
     override suspend fun downloadYoutubeAudio(downloadUrl: String, isSecret: Boolean): Result<DownloadedYoutubeAudio> {
@@ -54,7 +57,7 @@ internal class AudioMediaRepositoryImpl constructor(
         return try {
             downloadYoutubeAudio(downloadUrl, isSecret, fileName)
         } catch (e: CancellationException) {
-            // 받기 호출은 도중에 끊기지 않아 파일은 생기고 결과만 버려진다. 이 이름으로 생긴 파일을 지운다.
+            // iOS 의 background 전송은 취소돼도 끝까지 가 파일이 생기고 결과만 버려진다. 이 이름으로 생긴 파일을 지운다.
             withContext(NonCancellable + Dispatchers.IO) { deleteFilesNamed(fileName) }
             throw e
         }
@@ -69,11 +72,11 @@ internal class AudioMediaRepositoryImpl constructor(
     private suspend fun downloadYoutubeAudio(downloadUrl: String, isSecret: Boolean, fileName: String): Result<DownloadedYoutubeAudio> =
         withContext(Dispatchers.IO) {
             suspendRunCatching {
-                val downloadDto = pythonExecutor.downloadYoutubeMedia(
+                val downloadDto = youtubeAudioDownloader.downloadYoutubeMedia(
                     youtubeUrl = downloadUrl,
                     audioDownloadPath = fileManager.getAudioDownloadBasePath(fileName = fileName).getOrThrow(),
                     isSecret = isSecret,
-                ).getOrElse { throw YtDlpError.classify(it) }
+                ).getOrElse { throw YoutubeDownloadError.classify(it) }
                 DownloadedYoutubeAudio(
                     fileName = fileName,
                     audioFileNameWithExt = downloadDto.audioFileNameWithExt.ifBlank {
@@ -90,7 +93,10 @@ internal class AudioMediaRepositoryImpl constructor(
 
     override suspend fun fetchYoutubePlaylist(playlistUrl: String): Result<YoutubePlaylist> =
         withContext(Dispatchers.IO) {
-            suspendRunCatching { parseYoutubePlaylist(pythonExecutor.extractYoutubePlaylist(playlistUrl).getOrThrow()) }
+            suspendRunCatching {
+                val playlistId = YoutubeUrl.playlistIdOf(playlistUrl) ?: error("Not a playlist URL: $playlistUrl")
+                youtubePlaylistDataSource.fetchPlaylist(playlistId).getOrThrow().toDomain()
+            }
         }
 
     override suspend fun saveThumbnail(thumbnailUrl: String, fileName: String): Result<String> =
@@ -108,14 +114,14 @@ internal class AudioMediaRepositoryImpl constructor(
                 val audioDownloadBasePath = fileManager.getAudioDownloadBasePath(
                     fileName = Uuid.random().toString(),
                 ).getOrThrow()
-                val downloadDto = pythonExecutor.downloadPlayableAudio(
+                val downloadDto = youtubeAudioDownloader.downloadPlayableAudio(
                     youtubeUrl = downloadUrl,
                     audioDownloadPath = audioDownloadBasePath,
-                ).getOrElse { throw YtDlpError.classify(it) }
+                ).getOrElse { throw YoutubeDownloadError.classify(it) }
                 val downloadedName = downloadDto.audioFileNameWithExt.ifBlank {
                     throw Exception("다운로드한 오디오 파일명을 확인할 수 없습니다.")
                 }
-                // HLS 로 받으면 ADTS 가 `.mp4` 로 저장된다. AVAudioFile 은 확장자를 힌트로 쓴다.
+                // AVAudioFile 은 확장자를 힌트로 써서, 고른 형식과 내용이 다르면 열지 못한다.
                 val audioFileNameWithExt = AudioFileExtensionCorrector(fileManager)
                     .renameToMatchContent(downloadedName) ?: downloadedName
                 DownloadedAudioFile(
@@ -456,6 +462,9 @@ internal class AudioMediaRepositoryImpl constructor(
                 .mapNotNull { entity -> entity.toDomain(fileManager).getOrNull() }
         }
     }
+
+    override suspend fun getFileSizeBytes(fileFullPath: String): Result<Long> =
+        fileManager.getFileSizeBytes(fileFullPath)
 
     override suspend fun deleteFileAtFullPath(fileFullPath: String): Result<Unit> =
         fileManager.deleteFileAtFullPath(fileFullPath)

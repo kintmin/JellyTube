@@ -8,5 +8,4 @@ enum class SentryLogName {
     DeleteAudioMedia,
     AddPlaylist,
     DeletePlaylist,
-    YoutubeDownloadFallback,
 }

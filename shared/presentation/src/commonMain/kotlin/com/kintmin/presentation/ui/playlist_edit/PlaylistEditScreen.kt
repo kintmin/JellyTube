@@ -54,6 +54,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun PlaylistEditScreen(
     navigateToBack: () -> Unit,
+    navigateToThumbnailEdit: (playlistId: Int) -> Unit,
     focusAudioMediaId: Int? = null,
 ) {
     val mainViewModel = koinViewModel<PlaylistEditListViewModel>()
@@ -75,6 +76,7 @@ fun PlaylistEditScreen(
     PlaylistEditScreen(
         navigateToBack = navigateToBack,
         onClickPickImage = { imagePicker.launch() },
+        onClickEditThumbnail = { navigateToThumbnailEdit(uiState.headerData.id) },
         isBasePlaylist = uiState.headerData.isBasePlaylist,
         headerData = uiState.headerData,
         dataList = uiState.audioMediaList,
@@ -89,6 +91,7 @@ fun PlaylistEditScreen(
 fun PlaylistEditScreen(
     navigateToBack: () -> Unit,
     onClickPickImage: () -> Unit,
+    onClickEditThumbnail: () -> Unit,
     isBasePlaylist: Boolean,
     headerData: PlaylistEditHeaderUiState,
     dataList: List<PlaylistEditListItemUiState>,
@@ -188,6 +191,7 @@ fun PlaylistEditScreen(
                 PlaylistEditHeaderView(
                     data = headerData,
                     onClickPickImage = onClickPickImage,
+                    onClickEditThumbnail = onClickEditThumbnail,
                     sendIntent = sendIntent,
                 )
             }
@@ -239,6 +243,7 @@ fun PlaylistEditScreenPreview() {
         PlaylistEditScreen(
             navigateToBack = {},
             onClickPickImage = {},
+            onClickEditThumbnail = {},
             isBasePlaylist = false,
             headerData = PlaylistEditHeaderUiState.getMock(),
             dataList = PlaylistEditListItemUiState.getMockList(),

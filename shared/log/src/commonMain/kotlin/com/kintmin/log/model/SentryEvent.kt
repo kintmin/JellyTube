@@ -91,18 +91,4 @@ sealed class SentryEvent(val logName: SentryLogName, vararg val params: Pair<Sen
         SentryParamName.PlaylistTitle to playlistTitle,
         SentryParamName.AudioMediaCount to audioMediaCount.toString(),
     )
-
-    /** 앱이 직접 받지 못하는 HLS 라 yt-dlp 가 앱 안에서 받은 경우. [reason] 이 지원하지 못한 형식이다. */
-    data class YoutubeDownloadFallback(
-        val source: String,
-        val reason: String,
-        val formatId: String,
-        val protocol: String,
-    ) : SentryEvent(
-        SentryLogName.YoutubeDownloadFallback,
-        SentryParamName.Source to source,
-        SentryParamName.FallbackReason to reason,
-        SentryParamName.FormatId to formatId,
-        SentryParamName.Protocol to protocol,
-    )
 }
