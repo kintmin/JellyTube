@@ -1,20 +1,23 @@
 package com.kintmin.presentation.ui.thumbnail_edit.tool
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.Layers
-import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -22,6 +25,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
@@ -75,7 +79,7 @@ fun ThumbnailToolBar(
             )
             ToolToggle(
                 icon = Icons.Rounded.Layers,
-                label = "그림 다루기",
+                label = "레이어",
                 target = ThumbnailTool.Layer,
                 tool = tool,
                 onSelectTool = onSelectTool,
@@ -88,11 +92,12 @@ fun ThumbnailToolBar(
                     .height(28.dp)
             )
 
-            ToolBarEntry(label = "그림 넣기", isHighlighted = false) {
-                IconButton(onClick = onClickAddImage) {
-                    Icon(imageVector = Icons.Rounded.AddPhotoAlternate, contentDescription = "그림 넣기")
-                }
-            }
+            ToolBarEntry(
+                icon = Icons.Rounded.AddPhotoAlternate,
+                label = "그림 넣기",
+                isSelected = false,
+                modifier = Modifier.clickable(onClick = onClickAddImage),
+            )
         }
     }
 }
@@ -107,37 +112,64 @@ private fun ToolToggle(
     onSelectTool: (ThumbnailTool?) -> Unit,
 ) {
     val isSelected = tool == target
-    ToolBarEntry(label = label, isHighlighted = isSelected) {
-        FilledTonalIconToggleButton(
-            checked = isSelected,
-            onCheckedChange = { checked -> onSelectTool(if (checked) target else null) },
-            // 고르지 않은 것도 채워 두면 넷이 다 켜진 것처럼 보여 지금 쓰는 도구를 가리지 못한다.
-            colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
-                containerColor = Color.Transparent,
-            ),
-        ) {
-            Icon(imageVector = icon, contentDescription = label)
-        }
-    }
+    ToolBarEntry(
+        icon = icon,
+        label = label,
+        isSelected = isSelected,
+        modifier = Modifier.selectable(
+            selected = isSelected,
+            onClick = { onSelectTool(if (isSelected) null else target) },
+        ),
+    )
 }
 
-/** 아이콘만으로는 어느 것이 지우개인지 읽히지 않아 이름을 함께 둔다. */
+/**
+ * 아이콘과 이름이 한 칸이다. 아이콘만으로는 어느 것이 지우개인지 읽히지 않는다.
+ *
+ * **누르는 것은 칸 전체다.** 아이콘 버튼 컴포넌트를 쓰면 보이지 않는 48dp 터치 상자가 아이콘과
+ * 이름 사이를 벌리는데, 칸이 그 몫을 대신 채우면 둘을 붙여 놓고도 터치 자리가 좁아지지 않는다.
+ * 이름을 눌러도 골라지는 것은 덤이다.
+ */
 @Composable
 private fun ToolBarEntry(
+    icon: ImageVector,
     label: String,
-    isHighlighted: Boolean,
-    button: @Composable () -> Unit,
+    isSelected: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     Column(
-        // 아이콘보다 좁아지면 옆 칸의 48dp 터치 자리와 겹쳐 엉뚱한 도구가 눌린다.
-        modifier = Modifier.widthIn(min = 48.dp),
+        modifier = Modifier
+            // 아이콘보다 좁아지면 옆 칸의 터치 자리와 겹쳐 엉뚱한 도구가 눌린다.
+            .widthIn(min = 48.dp)
+            .clip(MaterialTheme.shapes.medium)
+            .then(modifier)
+            .padding(vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        button()
+        Box(
+            modifier = Modifier
+                .size(ICON_SLOT_DP.dp)
+                .clip(CircleShape)
+                .background(
+                    if (isSelected) MaterialTheme.colorScheme.secondary else Color.Transparent
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                // 이름이 바로 아래 있고 칸 하나가 한 덩어리로 읽힌다.
+                contentDescription = null,
+                tint = if (isSelected) {
+                    MaterialTheme.colorScheme.onSecondary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
+        }
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = if (isHighlighted) {
+            color = if (isSelected) {
                 MaterialTheme.colorScheme.onSurface
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
@@ -145,6 +177,9 @@ private fun ToolBarEntry(
         )
     }
 }
+
+/** 아이콘을 담는 원의 지름. 고른 것은 이 원이 채워진다. */
+private const val ICON_SLOT_DP = 32f
 
 @Preview
 @Composable
