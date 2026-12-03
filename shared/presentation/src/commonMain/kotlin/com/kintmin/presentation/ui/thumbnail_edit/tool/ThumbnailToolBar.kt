@@ -2,15 +2,13 @@ package com.kintmin.presentation.ui.thumbnail_edit.tool
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Brush
@@ -48,12 +46,15 @@ fun ThumbnailToolBar(
 ) {
     Surface(
         modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = MaterialTheme.shapes.extraLarge,
+        // 하이라이트가 이 모양 안에서 같은 중심으로 둥글어야 해서 값으로 쓴다.
+        shape = RoundedCornerShape(TOOL_BAR_CORNER_DP.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 3.dp,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+            // 사방을 같은 만큼 띄운다. 하이라이트의 모서리를 바와 같은 중심으로 둥글게 하려면
+            // 이 간격만큼 반지름을 줄이면 된다.
+            modifier = Modifier.padding(TOOL_BAR_INSET_DP.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ToolToggle(
@@ -89,12 +90,12 @@ fun ThumbnailToolBar(
             VerticalDivider(
                 modifier = Modifier
                     .padding(horizontal = 2.dp)
-                    .height(28.dp)
+                    .height(24.dp)
             )
 
             ToolBarEntry(
                 icon = Icons.Rounded.AddPhotoAlternate,
-                label = "그림 넣기",
+                label = "사진",
                 isSelected = false,
                 modifier = Modifier.clickable(onClick = onClickAddImage),
             )
@@ -126,9 +127,12 @@ private fun ToolToggle(
 /**
  * 아이콘과 이름이 한 칸이다. 아이콘만으로는 어느 것이 지우개인지 읽히지 않는다.
  *
- * **누르는 것은 칸 전체다.** 아이콘 버튼 컴포넌트를 쓰면 보이지 않는 48dp 터치 상자가 아이콘과
- * 이름 사이를 벌리는데, 칸이 그 몫을 대신 채우면 둘을 붙여 놓고도 터치 자리가 좁아지지 않는다.
- * 이름을 눌러도 골라지는 것은 덤이다.
+ * **누르는 것도 도드라지는 것도 칸 전체다.** 아이콘 버튼 컴포넌트를 쓰면 보이지 않는 48dp 터치
+ * 상자가 아이콘과 이름 사이를 벌리는데, 칸이 그 몫을 대신 채우면 둘을 붙여 놓고도 터치 자리가
+ * 좁아지지 않는다. 이름을 눌러도 골라지는 것은 덤이다.
+ *
+ * **아래 여백은 둥근 모서리가 이름을 깎지 않을 만큼이어야 한다.** 이름은 칸의 맨 아래에 있어서
+ * 여백이 없으면 글자의 양 끝이 모서리에 잘린다.
  */
 @Composable
 private fun ToolBarEntry(
@@ -139,38 +143,32 @@ private fun ToolBarEntry(
 ) {
     Column(
         modifier = Modifier
-            // 아이콘보다 좁아지면 옆 칸의 터치 자리와 겹쳐 엉뚱한 도구가 눌린다.
-            .widthIn(min = 48.dp)
-            .clip(MaterialTheme.shapes.medium)
+            // 이름이 모두 이 폭 안에 들어가 칸이 가지런하고, 48dp 터치 하한도 이걸로 선다.
+            // 하한으로 두는 것은 글꼴을 키운 기기에서 글자가 잘리는 대신 칸이 넓어지게 하려는 것이다.
+            .widthIn(min = ENTRY_WIDTH_DP.dp)
+            .clip(RoundedCornerShape(TOOL_BAR_CORNER_DP.dp - TOOL_BAR_INSET_DP.dp))
+            .background(
+                if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
+            )
             .then(modifier)
-            .padding(vertical = 2.dp),
+            .padding(horizontal = 4.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(
-            modifier = Modifier
-                .size(ICON_SLOT_DP.dp)
-                .clip(CircleShape)
-                .background(
-                    if (isSelected) MaterialTheme.colorScheme.secondary else Color.Transparent
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                // 이름이 바로 아래 있고 칸 하나가 한 덩어리로 읽힌다.
-                contentDescription = null,
-                tint = if (isSelected) {
-                    MaterialTheme.colorScheme.onSecondary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-            )
-        }
+        Icon(
+            imageVector = icon,
+            // 이름이 바로 아래 있고 칸 하나가 한 덩어리로 읽힌다.
+            contentDescription = null,
+            tint = if (isSelected) {
+                MaterialTheme.colorScheme.onSecondaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        )
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = if (isSelected) {
-                MaterialTheme.colorScheme.onSurface
+                MaterialTheme.colorScheme.onSecondaryContainer
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             },
@@ -178,8 +176,13 @@ private fun ToolBarEntry(
     }
 }
 
-/** 아이콘을 담는 원의 지름. 고른 것은 이 원이 채워진다. */
-private const val ICON_SLOT_DP = 32f
+private const val ENTRY_WIDTH_DP = 56f
+
+/** 바의 안쪽 여백. 하이라이트의 모서리를 바와 같은 중심으로 두는 데에도 쓴다. */
+private const val TOOL_BAR_INSET_DP = 4f
+
+/** 테마의 extraLarge 와 같은 값. 바와 하이라이트가 어긋나지 않게 한 자리에서 꺼내 쓴다. */
+private const val TOOL_BAR_CORNER_DP = 28f
 
 @Preview
 @Composable
