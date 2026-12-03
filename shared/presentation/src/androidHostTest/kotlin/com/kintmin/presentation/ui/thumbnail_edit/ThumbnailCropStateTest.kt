@@ -21,6 +21,39 @@ class ThumbnailCropStateTest {
     }
 
     @Test
+    fun `바탕 그림의 끝이 코앞이어도 상한까지 키울 수 있다`() {
+        // 큰 그림으로 연 문서는 한 변만 상한에 닿아 있다. 나머지 변의 바탕 그림 끝이 상한
+        // 바로 앞이라, 그 자리에 붙어 버리면 2048 에 영영 닿지 못한다.
+        val state = ThumbnailCropState().apply {
+            reset(IntSize(width = ThumbnailEditDocument.MAX_SIDE_PX, height = 2044))
+        }
+
+        state.startDrag(ThumbnailHandle.Bottom)
+        state.drag(delta = Offset(x = 0f, y = 20f), snapX = emptyList(), snapY = listOf(0f, 2044f), snapDistancePx = 48f)
+        state.endDrag()
+
+        assertEquals(ThumbnailEditDocument.MAX_SIDE_PX, state.toCropBounds().bottom)
+    }
+
+    @Test
+    fun `모서리를 끌면 두 변 모두 상한까지 간다`() {
+        val state = state()
+
+        state.startDrag(ThumbnailHandle.BottomRight)
+        state.drag(
+            delta = Offset(x = 5000f, y = 5000f),
+            snapX = listOf(0f, 1000f),
+            snapY = listOf(0f, 800f),
+            snapDistancePx = 48f,
+        )
+        state.endDrag()
+
+        val bounds = state.toCropBounds()
+        assertEquals(ThumbnailEditDocument.MAX_SIDE_PX, bounds.right)
+        assertEquals(ThumbnailEditDocument.MAX_SIDE_PX, bounds.bottom)
+    }
+
+    @Test
     fun `처음에는 캔버스 전체를 잡는다`() {
         val bounds = state().toCropBounds()
 

@@ -73,11 +73,35 @@ class ThumbnailCropState {
         val handle = activeHandle ?: return
         rawRect = rawRect.draggedBy(handle = handle, delta = delta).constrained(handle = handle)
 
+        // 상한에 닿은 변에는 자석을 걸지 않는다. 벽에 밀어붙인 변을 가까운 자리로 몇 px 당기면
+        // 상한에 영영 닿지 못한다 — 큰 그림으로 연 문서는 바탕 그림의 끝이 바로 그 앞이다.
+        val maxSide = ThumbnailEditDocument.MAX_SIDE_PX.toFloat()
+        val isWidthCapped = rawRect.width >= maxSide
+        val isHeightCapped = rawRect.height >= maxSide
+        if (isWidthCapped) horizontalSnap.reset()
+        if (isHeightCapped) verticalSnap.reset()
+
         val snapped = Rect(
-            left = if (handle.movesLeftEdge) horizontalSnap.snap(rawRect.left, snapX, snapDistancePx) else rawRect.left,
-            top = if (handle.movesTopEdge) verticalSnap.snap(rawRect.top, snapY, snapDistancePx) else rawRect.top,
-            right = if (handle.movesRightEdge) horizontalSnap.snap(rawRect.right, snapX, snapDistancePx) else rawRect.right,
-            bottom = if (handle.movesBottomEdge) verticalSnap.snap(rawRect.bottom, snapY, snapDistancePx) else rawRect.bottom,
+            left = if (handle.movesLeftEdge && !isWidthCapped) {
+                horizontalSnap.snap(rawRect.left, snapX, snapDistancePx)
+            } else {
+                rawRect.left
+            },
+            top = if (handle.movesTopEdge && !isHeightCapped) {
+                verticalSnap.snap(rawRect.top, snapY, snapDistancePx)
+            } else {
+                rawRect.top
+            },
+            right = if (handle.movesRightEdge && !isWidthCapped) {
+                horizontalSnap.snap(rawRect.right, snapX, snapDistancePx)
+            } else {
+                rawRect.right
+            },
+            bottom = if (handle.movesBottomEdge && !isHeightCapped) {
+                verticalSnap.snap(rawRect.bottom, snapY, snapDistancePx)
+            } else {
+                rawRect.bottom
+            },
         )
 
         rect = snapped.constrained(handle = handle)
