@@ -120,9 +120,7 @@ fun MainScreen(
 
     val permissionController = rememberPermissionController()
     LaunchedEffect(Unit) {
-        // 저장 권한은 묻는 것 말고 설명할 것이 없어 바로 띄운다. 알림은 먼저 말을 건다.
-        // 어떤 권한이 OS 버전별로 실제 필요한지는 구현이 판단한다.
-        permissionController.request(listOf(AppPermission.MediaStorage))
+        // 알림은 OS 권한 창을 바로 띄우지 않고 먼저 말을 건다.
         mainViewModel.sendIntent(
             MainIntent.CheckNotificationNotice(permissionController.isGranted(AppPermission.Notification)),
         )
