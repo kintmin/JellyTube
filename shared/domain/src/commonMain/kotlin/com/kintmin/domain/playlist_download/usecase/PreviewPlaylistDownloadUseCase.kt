@@ -21,7 +21,7 @@ class PreviewPlaylistDownloadUseCase(
     private val secretModeRepository: SecretModeRepository,
     private val appLog: AppLog,
 ) {
-    /** 영상이 섞인 주소도 재생목록 페이지 주소로 바꿔 읽는다. 그래야 yt-dlp 가 그 영상이 아니라 목록을 읽는다. */
+    /** 영상이 섞인 주소도 재생목록 페이지 주소로 바꿔 읽는다. */
     suspend operator fun invoke(url: String): Result<PlaylistDownloadPreview> = suspendRunCatching {
         val playlistId = requireNotNull(YoutubeUrl.playlistIdOf(url)) { "재생목록 주소가 아닙니다: $url" }
         val playlist = audioMediaRepository.fetchYoutubePlaylist(YoutubeUrl.playlistPageUrlOf(playlistId)).getOrThrow()

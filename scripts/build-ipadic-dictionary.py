@@ -16,7 +16,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-# taku910/mecab 의 mecab-ipadic. 라이선스 전문은 이 커밋의 COPYING 이다.
+# taku910/mecab 의 mecab-ipadic. 배포물에 고지가 붙어야 해서 그 COPYING 을 사전 옆에 같이 싣는다(ipadic-COPYING.txt).
 IPADIC_COMMIT = "61b90ba6e669dc2d7d533d4a80d206f3b31d52b1"
 IPADIC_BASE = f"https://raw.githubusercontent.com/taku910/mecab/{IPADIC_COMMIT}/mecab-ipadic"
 LEXICON_FILES = [

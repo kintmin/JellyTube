@@ -49,7 +49,7 @@
 이펙트는 셰이더로 그린다. Android 에서 셰이더를 Compose 화면에 직접 그리는 공개 API
 (`android.graphics.RuntimeShader`, AGSL)는 **API 33 부터**이고, 앱의 최저 버전(26)보다 높다.
 Skia 를 앱이 직접 들고 들어가는 길(Skiko)은 Android 용 네이티브 라이브러리가 `arm64` 와 `x64`
-뿐이라 **앱이 싣는 `armeabi-v7a`(Python 런타임) 기기에서 죽는다.**
+뿐이라 **앱이 싣는 `armeabi-v7a` 기기에서 죽는다.**
 
 그래서 이펙트는 Compose 와 별개의 표면에 **Rust 로 쓴 wgpu 가 직접 그리고, 셰이더는 WGSL 한
 벌**이다. 최저 버전과 v7a 를 그대로 둔 채 닿는 길이 이것이었다. Vulkan 으로 그리고, Vulkan 을

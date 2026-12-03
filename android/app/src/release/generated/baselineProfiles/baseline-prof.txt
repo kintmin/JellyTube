@@ -21173,7 +21173,6 @@ SPLcom/kintmin/data/network/model/GitHubReleaseDto$Companion;-><init>()V
 SPLcom/kintmin/data/network/model/GitHubReleaseDto$Companion;-><init>(Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 SPLcom/kintmin/data/network/model/GitHubReleaseDto$Companion;->serializer()Lkotlinx/serialization/KSerializer;
 Lcom/kintmin/data/transliteration/LyricsTransliterator;
-Lcom/kintmin/data/python_bridge/PythonExecutor;
 Lcom/kintmin/data/repository_impl/AppLogRepositoryImpl;
 SPLcom/kintmin/data/repository_impl/AppLogRepositoryImpl;-><init>(Lcom/kintmin/data/local_file/FileManager;)V
 SPLcom/kintmin/data/repository_impl/AppLogRepositoryImpl;->access$getFileManager$p(Lcom/kintmin/data/repository_impl/AppLogRepositoryImpl;)Lcom/kintmin/data/local_file/FileManager;
@@ -21216,7 +21215,6 @@ Lcom/kintmin/data/repository_impl/AppUpdateRepositoryImplKt$$ExternalSyntheticLa
 SPLcom/kintmin/data/repository_impl/AppUpdateRepositoryImplKt$$ExternalSyntheticLambda0;-><init>()V
 Lcom/kintmin/data/repository_impl/AudioEditRepositoryImpl;
 Lcom/kintmin/data/repository_impl/AudioMediaRepositoryImpl;
-SPLcom/kintmin/data/repository_impl/AudioMediaRepositoryImpl;-><init>(Lcom/kintmin/data/local_db/dao_facade/AudioMediaFacade;Lcom/kintmin/data/local_db/dao/AudioMediaDao;Lcom/kintmin/data/network/data_source/HttpDataSource;Lcom/kintmin/data/local_file/FileManager;Lcom/kintmin/data/python_bridge/PythonExecutor;)V
 Lcom/kintmin/data/repository_impl/AudioPlaySettingRepositoryImpl;
 SPLcom/kintmin/data/repository_impl/AudioPlaySettingRepositoryImpl;-><clinit>()V
 SPLcom/kintmin/data/repository_impl/AudioPlaySettingRepositoryImpl;-><init>(Lcom/kintmin/data/local_datastore/DatastoreUtil;)V
@@ -21708,10 +21706,8 @@ SPLcom/kintmin/jellytube/deeplink/DeepLinkConstants$UriBuilder;->playerScreen(Lc
 SPLcom/kintmin/jellytube/deeplink/DeepLinkConstants$UriBuilder;->stepScreen()Landroid/net/Uri;
 Lcom/kintmin/jellytube/di/AppModuleKt;
 SPLcom/kintmin/jellytube/di/AppModuleKt;->$r8$lambda$Uzm04rDfelHYiqhsJXv7Vd00q5E(Lorg/koin/core/scope/Scope;Lorg/koin/core/parameter/ParametersHolder;)Lcom/kintmin/presentation/port/PlaybackController;
-SPLcom/kintmin/jellytube/di/AppModuleKt;->$r8$lambda$W12zRG5Agofvequfm1EfEOWzTBM(Lorg/koin/core/scope/Scope;Lorg/koin/core/parameter/ParametersHolder;)Lcom/kintmin/data/python_bridge/PythonExecutor;
 SPLcom/kintmin/jellytube/di/AppModuleKt;->$r8$lambda$s9Zs86ihBkIixdb76SDKgz8dtIU(Lorg/koin/core/scope/Scope;Lorg/koin/core/parameter/ParametersHolder;)Lcom/kintmin/presentation/port/StartYoutubeDownload;
 SPLcom/kintmin/jellytube/di/AppModuleKt;-><clinit>()V
-SPLcom/kintmin/jellytube/di/AppModuleKt;->appModule$lambda$0$0(Lorg/koin/core/scope/Scope;Lorg/koin/core/parameter/ParametersHolder;)Lcom/kintmin/data/python_bridge/PythonExecutor;
 SPLcom/kintmin/jellytube/di/AppModuleKt;->appModule$lambda$0$3(Lorg/koin/core/scope/Scope;Lorg/koin/core/parameter/ParametersHolder;)Lcom/kintmin/presentation/port/PlaybackController;
 SPLcom/kintmin/jellytube/di/AppModuleKt;->appModule$lambda$0$8(Lorg/koin/core/scope/Scope;Lorg/koin/core/parameter/ParametersHolder;)Lcom/kintmin/presentation/port/StartYoutubeDownload;
 SPLcom/kintmin/jellytube/di/AppModuleKt;->appModule$lambda$0(Lorg/koin/core/module/Module;)Lkotlin/Unit;
@@ -21805,12 +21801,6 @@ SPLcom/kintmin/jellytube/push_notification/notifications/SensorStepNotification;
 SPLcom/kintmin/jellytube/push_notification/notifications/SensorStepNotification;->getChannel()Lcom/kintmin/jellytube/push_notification/channels/PushNotificationChannel;
 SPLcom/kintmin/jellytube/push_notification/notifications/SensorStepNotification;->getChannel()Lcom/kintmin/jellytube/push_notification/channels/StepSensorChannel;
 SPLcom/kintmin/jellytube/push_notification/notifications/SensorStepNotification;->getId()I
-Lcom/kintmin/jellytube/python_bridge_impl/PythonExecutorImpl;
-SPLcom/kintmin/jellytube/python_bridge_impl/PythonExecutorImpl;-><clinit>()V
-SPLcom/kintmin/jellytube/python_bridge_impl/PythonExecutorImpl;-><init>(Landroid/content/Context;)V
-Lcom/kintmin/jellytube/python_bridge_impl/PythonExecutorImpl$Companion;
-SPLcom/kintmin/jellytube/python_bridge_impl/PythonExecutorImpl$Companion;-><init>()V
-SPLcom/kintmin/jellytube/python_bridge_impl/PythonExecutorImpl$Companion;-><init>(Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 Lcom/kintmin/jellytube/receiver/BootCompleteReceive;
 SPLcom/kintmin/jellytube/receiver/BootCompleteReceive;-><clinit>()V
 SPLcom/kintmin/jellytube/receiver/BootCompleteReceive;-><init>()V

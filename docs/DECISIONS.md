@@ -28,24 +28,21 @@ Kotlin 코어 하나를 Android·iOS·Desktop 이 공유하고, 화면도 CMP �
 - 온디바이스 음악 앱에서 통신이 없는 것은 그 자체로 이점이다 — 반응이 빠르고 가볍다.
 - 가사 번역에 LLM 을 쓰지 않는 것도 같은 이유다. **품질 저하를 감수한 선택이다.**
 
-## 3. yt-dlp 를 Python 런타임째 번들한다
+## 3. 유튜브 추출을 앱 안의 Kotlin 이 직접 한다
 
-Android 는 Chaquopy, iOS 는 Python-Apple-support 로 Python 3.11 을 앱에 넣는다. 추출
-스크립트는 `shared/data/src/python` 한 벌을 양쪽이 쓴다.
+양 플랫폼이 공유 코드의 추출기 하나를 쓴다. 플레이어 JS 도 PO token 도 요구하지 않는 InnerTube
+클라이언트(visionOS 앱, iOS 의 YouTube Studio 앱)만 흉내 낸다.
 
-- 처음엔 다운로드를 직접 구현하려 했다. m3u8 처리가 까다롭고, 쓰려던
-  [mobile-ffmpeg](https://github.com/tanersener/mobile-ffmpeg) 가 유지보수를 멈춰 파기했다.
-- 유튜브가 추출 경로를 수시로 바꿔 직접 따라가기 어려웠다.
-- 당시 Android 쪽에 제대로 유지보수되는 다운로드 구현이 없었다.
-- PoC 를 여러 번 실패한 끝에, 이 분야에서 **업데이트가 가장 잦고 활발한** yt-dlp 를 골랐다.
-  Python 기반이라 Android 포팅 방법을 찾다 가장 보편적인 Chaquopy 에 닿았다.
-- 백그라운드 worker 에서 다운로드까지 확인하고 PoC 를 끝냈다.
-
-**지금은** 당시 제약 셋이 다 풀렸다. FFmpeg 는
-[ffmpeg-kit-next](https://github.com/arthenica/ffmpeg-kit-next) 로 이어졌고,
-[NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) 같은 대안이 생겼고,
-유명 레포의 해결 방법을 AI 로 Kotlin·웹뷰에 옮기는 길도 열렸다. 다시 보려면 Python 번들의
-비용(앱 용량, iOS Vendor 준비 단계, yt-dlp 를 주기적으로 갱신해야 하는 유지보수)과 대조한다.
+- Python 런타임째 yt-dlp 를 싣던 비용 — 앱 용량, iOS 빌드 전 준비 단계, 묵으면 막히는 스냅샷 —
+  이 직접 따라가는 비용보다 컸다.
+- **JS 를 돌리지 않는다.** 서명 해독(`signatureCipher`)·n 챌린지가 걸린 주소는 버린다. JS 엔진을
+  넣으면 다시 런타임을 싣는 셈이다. 필요해지면 화면 없는 엔진(Android `JavaScriptSandbox`, iOS
+  `JavaScriptCore`)으로 한정한다.
+- **PO token 을 만들지 않는다.** 기기 무결성 증명을 흉내 내야 해서 유지 비용이 추출 전체보다 크다.
+- **로그인하지 않는다.** 위 클라이언트는 쿠키를 받지 않는다. 연령 제한·멤버십·비공개 영상은 받지
+  못하는 것이 맞다.
+- 요청의 모양과 값은 **yt-dlp 의 같은 클라이언트와 같게** 둔다. 유튜브가 막으면 yt-dlp 가 그
+  클라이언트를 어떻게 고쳤는지가 가장 빠른 답이라, 대조할 수 있어야 한다.
 
 ## 4. 앱 스토어에 배포하지 않는다
 
