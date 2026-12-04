@@ -34,6 +34,15 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         MainViewControllerKt.handleNotificationTap(userInfo: response.notification.request.content.userInfo)
     }
 
+    /// Compose 화면 컨트롤러는 허용 방향을 고쳐 쓸 수 없어 여기서 답한다. 전체화면에 있는 동안만 가로다.
+    func application(
+        _ application: UIApplication,
+        supportedInterfaceOrientationsFor window: UIWindow?
+    ) -> UIInterfaceOrientationMask {
+        if MainViewControllerKt.isLandscapeLocked() { return .landscape }
+        return UIDevice.current.userInterfaceIdiom == .pad ? .all : .allButUpsideDown
+    }
+
     func application(
         _ application: UIApplication,
         handleEventsForBackgroundURLSession identifier: String,
@@ -55,7 +64,8 @@ struct JellyTubeIosApp: App {
             youtubeTransferBridge: YoutubeTransferBridgeImpl(),
             lyricsTranslatorBridge: LyricsTranslatorBridgeImpl(),
             mediaControllerBridge: MediaControllerBridgeImpl(),
-            migrationSourceBrowserBridge: MigrationSourceBrowserBridgeImpl()
+            migrationSourceBrowserBridge: MigrationSourceBrowserBridgeImpl(),
+            rainEffectBridge: RainEffectBridgeImpl()
         )
         // 지난 생애의 완료 콜백을 받으려면 세션을 먼저 되살려야 한다.
         YoutubeDownloader.shared.activate()

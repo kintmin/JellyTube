@@ -32,13 +32,39 @@ object FullscreenPlacement {
      */
     fun clampCover(cover: FullscreenCover, screenAspect: Float, coverAspect: Float): FullscreenCover {
         val zoom = cover.zoom.coerceIn(MIN_ZOOM, MAX_ZOOM)
-        // 꽉 채운 크기에서 화면이 덮는 표지의 몫. 남는 쪽이 1 보다 작아진다.
-        val visibleWidth = (if (screenAspect >= coverAspect) 1f else screenAspect / coverAspect) / zoom
-        val visibleHeight = (if (screenAspect >= coverAspect) coverAspect / screenAspect else 1f) / zoom
+        val (visibleWidth, visibleHeight) = visibleCoverFraction(zoom, screenAspect, coverAspect)
         return FullscreenCover(
             zoom = zoom,
             centerX = cover.centerX.coerceIn(visibleWidth / 2, 1f - visibleWidth / 2),
             centerY = cover.centerY.coerceIn(visibleHeight / 2, 1f - visibleHeight / 2),
         )
+    }
+
+    /**
+     * 화면을 끈 만큼 표지를 따라 옮기고 [zoomBy] 만큼 확대한다. [dx]·[dy] 는 화면 대비 비율이다.
+     * 표지는 손가락을 따라가므로 가운데 점은 반대로 움직인다.
+     */
+    fun moveCover(
+        cover: FullscreenCover,
+        dx: Float,
+        dy: Float,
+        zoomBy: Float,
+        screenAspect: Float,
+        coverAspect: Float,
+    ): FullscreenCover {
+        val zoom = (cover.zoom * zoomBy).coerceIn(MIN_ZOOM, MAX_ZOOM)
+        val (visibleWidth, visibleHeight) = visibleCoverFraction(zoom, screenAspect, coverAspect)
+        return clampCover(
+            FullscreenCover(zoom, cover.centerX - dx * visibleWidth, cover.centerY - dy * visibleHeight),
+            screenAspect,
+            coverAspect,
+        )
+    }
+
+    /** 꽉 채운 크기에 [zoom] 을 얹었을 때 화면이 덮는 표지의 몫(너비, 높이). 남는 쪽이 1 보다 작다. */
+    private fun visibleCoverFraction(zoom: Float, screenAspect: Float, coverAspect: Float): Pair<Float, Float> {
+        val width = if (screenAspect >= coverAspect) 1f else screenAspect / coverAspect
+        val height = if (screenAspect >= coverAspect) coverAspect / screenAspect else 1f
+        return (width / zoom) to (height / zoom)
     }
 }

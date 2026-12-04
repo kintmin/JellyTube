@@ -1,0 +1,53 @@
+package com.kintmin.presentation.platform
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.viewinterop.UIKitInteropProperties
+import androidx.compose.ui.viewinterop.UIKitView
+import com.kintmin.domain.app_setting.model.FullscreenCover
+import com.kintmin.presentation.theme.artworkBackdropFallback
+import org.koin.compose.koinInject
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+actual fun RainEffectSurface(
+    coverImagePath: String?,
+    cover: FullscreenCover,
+    shiftX: Float,
+    shiftY: Float,
+    glass: List<RainEffectGlass>,
+    onCoverAspect: (Float) -> Unit,
+    onUnavailable: () -> Unit,
+    modifier: Modifier,
+) {
+    val factory = koinInject<IosRainEffectViewFactory>()
+    val latestOnCoverAspect by rememberUpdatedState(onCoverAspect)
+    val latestOnUnavailable by rememberUpdatedState(onUnavailable)
+    val effect = remember(factory) {
+        factory.create(onCoverAspect = { latestOnCoverAspect(it) }, onUnavailable = { latestOnUnavailable() })
+    }
+    DisposableEffect(effect) { onDispose { effect.release() } }
+    LaunchedEffect(effect, coverImagePath) { effect.setCover(coverImagePath, artworkBackdropFallback[1].toArgb()) }
+
+    UIKitView(
+        factory = { effect.view },
+        modifier = modifier,
+        update = {
+            effect.setView(cover.zoom, cover.centerX, cover.centerY, shiftX, shiftY)
+            effect.setGlass(glass.flatMap { listOf(it.x, it.y, it.width, it.height, it.radius) })
+        },
+        // 조작부가 이 위에 그려져야 하고, 누르기는 Compose 가 받는다.
+        properties = UIKitInteropProperties(
+            interactionMode = null,
+            isNativeAccessibilityEnabled = false,
+            placedAsOverlay = false,
+        ),
+    )
+}

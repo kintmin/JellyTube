@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.ArrowBackIosNew
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.MusicNote
@@ -112,6 +113,7 @@ fun PlayerDetailScreen(
     navigateToPlayingPlaylist: (playlistId: Int, audioMediaId: Int?) -> Unit,
     navigateToLyricsSearch: (audioMediaId: Int, query: String, durationSeconds: Double?, playbackDurationSeconds: Double?) -> Unit,
     navigateToLyricsViewer: (audioMediaId: Int) -> Unit,
+    navigateToFullscreen: () -> Unit,
 ) {
     val viewModel = koinViewModel<PlayerDetailViewModel>()
     val data by viewModel.uiState.collectAsState()
@@ -119,6 +121,7 @@ fun PlayerDetailScreen(
 
     PlayerDetailScreen(
         navigateToBack = navigateToBack,
+        navigateToFullscreen = navigateToFullscreen,
         data = data,
         sendIntent = viewModel::sendIntent,
     )
@@ -149,6 +152,7 @@ fun PlayerDetailScreen(
 @Composable
 fun PlayerDetailScreen(
     navigateToBack: () -> Unit,
+    navigateToFullscreen: () -> Unit,
     data: PlayerDetailUiState,
     sendIntent: (PlayerDetailIntent) -> Unit,
 ) {
@@ -240,6 +244,13 @@ fun PlayerDetailScreen(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Center,
+                        )
+                    }
+                    IconButton(onClick = navigateToFullscreen) {
+                        Icon(
+                            imageVector = Icons.Rounded.Fullscreen,
+                            contentDescription = "전체화면으로 띄우기",
+                            tint = overlayContentSecondary,
                         )
                     }
                     IconButton(onClick = { sendIntent(PlayerDetailIntent.OnClickMoreButton) }) {
@@ -578,6 +589,7 @@ private fun PlayerDetailScreenPreview() {
     JellyTubeTheme {
         PlayerDetailScreen(
             navigateToBack = {},
+            navigateToFullscreen = {},
             data = PlayerDetailUiState.getMock(),
             sendIntent = {},
         )

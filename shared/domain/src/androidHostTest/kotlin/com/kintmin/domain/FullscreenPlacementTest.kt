@@ -61,6 +61,37 @@ class FullscreenPlacementTest {
     }
 
     @Test
+    fun `표지는 손가락을 따라 움직인다`() {
+        // 2:1 화면의 정사각 표지는 높이의 절반만 보인다. 화면 높이만큼 아래로 끌면 가운데 점은 그 절반만큼 올라간다.
+        val moved = FullscreenPlacement.moveCover(
+            FullscreenCover(zoom = 1f, centerX = 0.5f, centerY = 0.6f),
+            dx = 0f, dy = 0.2f, zoomBy = 1f, screenAspect = 2f, coverAspect = 1f,
+        )
+
+        assertEquals(0.5f, moved.centerY, 1e-6f)
+    }
+
+    @Test
+    fun `끌어도 빈 곳이 보이는 데까지는 가지 않는다`() {
+        val moved = FullscreenPlacement.moveCover(
+            FullscreenCover(zoom = 1f, centerX = 0.5f, centerY = 0.5f),
+            dx = 0f, dy = 5f, zoomBy = 1f, screenAspect = 2f, coverAspect = 1f,
+        )
+
+        assertEquals(0.25f, moved.centerY, 1e-6f)
+    }
+
+    @Test
+    fun `벌리면 확대하고 상한에서 멈춘다`() {
+        val moved = FullscreenPlacement.moveCover(
+            FullscreenCover(zoom = 3f, centerX = 0.5f, centerY = 0.5f),
+            dx = 0f, dy = 0f, zoomBy = 2f, screenAspect = 2f, coverAspect = 1f,
+        )
+
+        assertEquals(FullscreenPlacement.MAX_ZOOM, moved.zoom)
+    }
+
+    @Test
     fun `세로 화면에서는 좌우만 움직일 수 있다`() {
         val clamped = FullscreenPlacement.clampCover(FullscreenCover(zoom = 1f, centerX = 0f, centerY = 0f), screenAspect = 0.5f, coverAspect = 1f)
 

@@ -1,0 +1,36 @@
+package com.kintmin.ios.bridge
+
+import platform.UIKit.UIView
+
+/**
+ * Swift 가 구현하는 전체화면 비 렌더러. Rust 의 C 함수(`jt_effect_*`)는 Swift 가 부른다 — Kotlin 이
+ * cinterop 으로 부르면 Windows 에서 iOS 컴파일이 통째로 꺼진다.
+ *
+ * 그리는 속도(30fps)와 해상도 배율(절반)은 Android 와 같다.
+ */
+interface IosRainEffectBridge {
+    fun create(listener: IosRainEffectListener): IosRainEffectSurface
+}
+
+/** Swift 가 Kotlin 에 알리는 창구. 함수 타입 대신 인터페이스로 두어 Swift 시그니처가 원시 타입으로 남게 한다. */
+interface IosRainEffectListener {
+    /** 표지를 읽을 때마다 비율(너비 ÷ 높이)을 알린다. */
+    fun onCoverAspect(aspect: Float)
+
+    /** 렌더러를 만들 수 없을 때 한 번 부른다. */
+    fun onUnavailable()
+}
+
+interface IosRainEffectSurface {
+    fun view(): UIView
+
+    /** 경로가 없거나 읽지 못하면 [fallbackArgb] 한 점을 깐다. 색은 Kotlin 테마가 정한다. */
+    fun setCover(imagePath: String?, fallbackArgb: Int)
+    fun setView(zoom: Float, centerX: Float, centerY: Float, shiftX: Float, shiftY: Float)
+
+    /** 판 하나가 x, y, w, h, radius 다섯 값이다. */
+    fun setGlass(values: List<Float>)
+
+    /** 렌더러와 화면 갱신을 내린다. 다시 쓰지 않는다. */
+    fun release()
+}

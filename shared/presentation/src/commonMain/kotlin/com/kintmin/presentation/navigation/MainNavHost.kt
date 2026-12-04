@@ -39,6 +39,8 @@ import com.kintmin.presentation.ui.main.MainTabItem
 import com.kintmin.presentation.ui.main.navigation.MainScreenRoute
 import com.kintmin.presentation.ui.main.navigation.mainScreen
 import com.kintmin.presentation.ui.main.navigation.navigateToMainScreen
+import com.kintmin.presentation.ui.fullscreen.navigation.fullscreenScreen
+import com.kintmin.presentation.ui.fullscreen.navigation.navigateToFullscreenScreen
 import com.kintmin.presentation.ui.player_detail.navigation.navigateToPlayerDetailScreen
 import com.kintmin.presentation.ui.player_detail.navigation.playerDetailScreen
 import com.kintmin.presentation.ui.playlist_add.navigation.navigateToPlaylistAddScreen
@@ -466,6 +468,12 @@ fun MainNavHost(
             navigateToLyricsViewer = { audioMediaId ->
                 navController.navigateToLyricsViewerScreen(audioMediaId, navOptions)
             },
+            navigateToFullscreen = {
+                navController.navigateToFullscreenScreen(navOptions)
+            },
+        )
+        fullscreenScreen(
+            navigateToBack = { navController.popBackStack() },
         )
         lyricsViewerScreen(
             navigateToBack = { navController.popBackStack() },

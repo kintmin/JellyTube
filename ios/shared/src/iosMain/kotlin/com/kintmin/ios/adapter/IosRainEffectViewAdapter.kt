@@ -1,0 +1,29 @@
+package com.kintmin.ios.adapter
+
+import com.kintmin.ios.bridge.IosRainEffectBridge
+import com.kintmin.ios.bridge.IosRainEffectListener
+import com.kintmin.presentation.platform.IosRainEffectView
+import com.kintmin.presentation.platform.IosRainEffectViewFactory
+import platform.UIKit.UIView
+
+internal class IosRainEffectViewAdapter(
+    private val bridge: IosRainEffectBridge,
+) : IosRainEffectViewFactory {
+
+    override fun create(onCoverAspect: (Float) -> Unit, onUnavailable: () -> Unit): IosRainEffectView {
+        val reportAspect = onCoverAspect
+        val reportUnavailable = onUnavailable
+        val surface = bridge.create(object : IosRainEffectListener {
+            override fun onCoverAspect(aspect: Float) = reportAspect(aspect)
+            override fun onUnavailable() = reportUnavailable()
+        })
+        return object : IosRainEffectView {
+            override val view: UIView = surface.view()
+            override fun setCover(imagePath: String?, fallbackArgb: Int) = surface.setCover(imagePath, fallbackArgb)
+            override fun setView(zoom: Float, centerX: Float, centerY: Float, shiftX: Float, shiftY: Float) =
+                surface.setView(zoom, centerX, centerY, shiftX, shiftY)
+            override fun setGlass(values: List<Float>) = surface.setGlass(values)
+            override fun release() = surface.release()
+        }
+    }
+}
