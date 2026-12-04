@@ -2,41 +2,17 @@
 // 바람에 밀린다. 가까운 송이일수록 크고 부드럽게 번지며 바람에 더 밀린다. 모두 같은 속도로 곧게 내려오면
 // 눈이 아니라 흰 점이 흘러가는 것처럼 보인다.
 //
-// 송이는 매끈한 원이 아니라 납작하고 들쭉날쭉한 조각이고, 뒤집히며 돌아 얇아졌다 넓어지며, 떨어지는 쪽으로
-// 살짝 끌린다. 빛나는 원은 눈이 아니라 파티클로 읽힌다.
-
-// 한 조각까지의 거리. 1 이 가장자리다. q 는 조각 가운데에서의 거리, seed 는 조각마다 다른 값이다.
-fn flake_shape(q: vec2<f32>, size: f32, time: f32, smear: f32, seed: f32) -> f32 {
-    // 떨어지는 쪽으로 끌린다.
-    var p = vec2<f32>(q.x, q.y / (1.0 + smear));
-    // 조각마다 기울어 있고, 납작한 조각이 뒤집히며 돌아 보이는 폭이 바뀐다.
-    let tilt = seed * 6.2831 + time * (0.3 + 0.5 * fract(seed * 7.1)) * select(-1.0, 1.0, fract(seed * 3.3) > 0.5);
-    let c = cos(tilt);
-    let s = sin(tilt);
-    p = vec2<f32>(c * p.x - s * p.y, s * p.x + c * p.y);
-    let flip = 0.35 + 0.65 * abs(cos(time * (0.8 + 1.4 * fract(seed * 5.7)) + seed * 11.0));
-    p = vec2<f32>(p.x / flip, p.y * (0.6 + 0.6 * fract(seed * 2.9)));
-    // 가장자리가 들쭉날쭉하다.
-    let angle = atan2(p.y, p.x);
-    let ragged = 1.0 + 0.22 * sin(angle * 3.0 + seed * 19.0) + 0.12 * sin(angle * 5.0 + seed * 7.0);
-    var d = length(p) / (size * ragged);
-    // 어떤 송이는 두 조각이 엉겨 붙어 있다.
-    if (fract(seed * 13.7) > 0.6) {
-        let offset = vec2<f32>(size * 0.9, size * 0.3);
-        d = min(d, length(p - offset) / (size * 0.7 * ragged));
-    }
-    return d;
-}
+// 송이에는 테두리가 없다. 가운데가 가장 밝고 바깥으로 갈수록 서서히 사라진다. 가운데를 꽉 채운 원판은 가장자리를
+// 흐려도 테두리가 남아 눈이 아니라 붙여 놓은 원으로 보인다.
 
 // 화면 높이를 1 로 둔 좌표에서 칸마다 많아야 한 송이다. 송이가 나풀거려도 칸 밖으로 나가지 않게 가운데 근처에 둔다.
-// radius 는 칸 대비 반지름, softness 는 가장자리가 번지는 몫(1 이면 가운데부터 번진다), depth 는 바람에 밀리는 정도다.
+// radius 는 칸 대비 크기(빛이 거의 사라지는 거리), depth 는 바람에 밀리는 정도다.
 fn snow_layer(
     uv: vec2<f32>,
     time: f32,
     scale: f32,
     speed: f32,
     radius: f32,
-    softness: f32,
     presence: f32,
     depth: f32,
     seed: f32,
@@ -58,11 +34,11 @@ fn snow_layer(
     let flutter = 0.14 * sin(time * (0.7 + 1.1 * r2) + r1 * 6.2831) + 0.05 * sin(time * (2.3 + r1) + r2 * 6.2831);
     let center = vec2<f32>(0.5 + (r1 - 0.5) * 0.2 + flutter, 0.3 + 0.4 * r2);
     let size = radius * (0.6 + 0.8 * hash21(id + seed + 47.0));
-    // 빨리 떨어지는 가까운 송이일수록 길게 끌린다.
-    let smear = speed * rate * depth * 8.0;
-    let d = flake_shape(fract(p) - center, size, time, smear, hash21(id + seed + 53.0));
-    let flake = 1.0 - smoothstep(1.0 - softness, 1.0, d);
-    return on * flake * (0.75 + 0.25 * r1);
+    // 위아래로 살짝 길고, 빨리 떨어지는 송이일수록 조금 더 끌린다.
+    let stretch = 1.15 + speed * rate * depth * 4.0;
+    let q = (fract(p) - center) / vec2<f32>(size, size * stretch);
+    let flake = exp(-dot(q, q) * 3.0);
+    return on * flake * (0.7 + 0.3 * r1);
 }
 
 fn weather_dim() -> f32 {
@@ -71,11 +47,13 @@ fn weather_dim() -> f32 {
 
 fn weather_light(fc: vec2<f32>, res: vec2<f32>, time: f32) -> vec3<f32> {
     let uv = fc / res.y;
-    let far = snow_layer(uv, time, 28.0, 0.022, 0.09, 0.6, 0.22, 0.4, 1.0) * 0.3;
-    let mid = snow_layer(uv, time, 15.0, 0.032, 0.11, 0.6, 0.2, 0.7, 7.0) * 0.45;
-    let near = snow_layer(uv, time, 7.0, 0.05, 0.12, 0.7, 0.16, 1.0, 13.0) * 0.5;
+    // 아주 멀리 촘촘하게 깔린 작은 점.
+    let dust = snow_layer(uv, time, 55.0, 0.016, 0.16, 0.25, 0.25, 3.0) * 0.28;
+    let far = snow_layer(uv, time, 28.0, 0.022, 0.14, 0.22, 0.4, 1.0) * 0.35;
+    let mid = snow_layer(uv, time, 15.0, 0.032, 0.15, 0.2, 0.7, 7.0) * 0.4;
+    let near = snow_layer(uv, time, 7.0, 0.05, 0.16, 0.16, 1.0, 13.0) * 0.38;
     // 초점 밖으로 크게 번진 몇 송이.
-    let close = snow_layer(uv, time, 2.6, 0.08, 0.18, 0.9, 0.12, 1.5, 19.0) * 0.22;
-    // 빛나는 흰색이 아니라 반투명한 회백색이다.
-    return vec3<f32>(0.88, 0.89, 0.9) * (far + mid + near + close);
+    let close = snow_layer(uv, time, 2.6, 0.08, 0.2, 0.12, 1.5, 19.0) * 0.18;
+    // 빛나는 흰색이 아니라 배경이 비치는 푸르스름한 회백색이다.
+    return vec3<f32>(0.82, 0.86, 0.95) * (dust + far + mid + near + close);
 }
