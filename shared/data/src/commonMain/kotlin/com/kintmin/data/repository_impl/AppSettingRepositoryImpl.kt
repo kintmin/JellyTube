@@ -2,6 +2,9 @@ package com.kintmin.data.repository_impl
 
 import com.kintmin.data.local_datastore.DatastoreUtil
 import com.kintmin.data.local_datastore.PreferencesKey
+import com.kintmin.data.local_datastore.toListeningModeLayoutOrNull
+import com.kintmin.data.local_datastore.toJson
+import com.kintmin.domain.app_setting.model.ListeningModeLayout
 import com.kintmin.domain.app_setting.model.PlaylistViewMode
 import com.kintmin.domain.app_setting.repository.AppSettingRepository
 import kotlinx.coroutines.flow.Flow
@@ -48,6 +51,16 @@ class AppSettingRepositoryImpl constructor(
 
     override suspend fun updatePlaylistViewMode(value: PlaylistViewMode): Result<Unit> {
         return datastoreUtil.updateData(PreferencesKey.PlaylistViewMode, value.name)
+    }
+
+    override fun getListeningModeLayoutFlow(): Flow<ListeningModeLayout> {
+        return datastoreUtil.getData(PreferencesKey.ListeningModeLayout).map { json ->
+            json?.toListeningModeLayoutOrNull() ?: ListeningModeLayout.DEFAULT
+        }
+    }
+
+    override suspend fun updateListeningModeLayout(value: ListeningModeLayout): Result<Unit> {
+        return datastoreUtil.updateData(PreferencesKey.ListeningModeLayout, value.toJson())
     }
 
     override fun getHasShownNotificationNoticeFlow(): Flow<Boolean> {

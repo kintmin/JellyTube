@@ -177,6 +177,21 @@ final class MediaControllerEngine {
         broadcast()
     }
 
+    /// `queue` 는 섞기가 켜져 있으면 이미 섞인 순서다.
+    var playOrder: [MediaControllerItem] { queue }
+
+    func skipTo(mediaId: Int) {
+        guard let index = queue.firstIndex(where: { $0.id == mediaId }) else { return }
+        let wasPlaying = isPlayingIntent
+        let scheduled = schedulePlayable(from: index, startingSeconds: 0, reason: .user)
+        if scheduled {
+            isPlayingIntent = true
+            if !wasPlaying { logPlayState(isPlaying: true, reason: .user) }
+        }
+        playIfIntended(scheduled)
+        broadcast()
+    }
+
     func seek(seconds: Double) {
         guard currentFile != nil else { return }
         playIfIntended(schedulePlayable(from: currentIndex, startingSeconds: max(0, seconds), reason: .seek))

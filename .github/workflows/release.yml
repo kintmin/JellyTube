@@ -148,16 +148,30 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v5
+      # release R8 검사가 APK 를 만들기 전 단계까지 가므로 Rust 렌더러도 빌드된다.
+      - uses: ./.github/actions/setup-rust-effect
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+          android: 'true'
       # 아래 두 검사의 판정이 buildSrc 에 있다. 메인 빌드는 buildSrc 의 jar 까지만 만들어 그 테스트를
       # 돌리지 않으므로 여기서 부른다 — 판정이 깨지면 검사가 조용히 통과하기 때문이다.
       - name: Test the build logic that judges the checks below
         run: ./gradlew -p buildSrc test
+      # iosTest 는 macOS 가 필요해 뺀다. 기기 테스트(androidDeviceTest)도 여기서 돌지 않는다.
+      - name: Run the host tests
+        run: >-
+          ./gradlew --continue
+          :shared:domain:testAndroidHostTest :shared:data:testAndroidHostTest
+          :shared:presentation:testAndroidHostTest :shared:log:testAndroidHostTest
+          :android:app:testDebugUnitTest :desktop:test
       # 서명 키는 필요 없다. R8 까지만 돌리고 패키징은 하지 않는다.
       - name: Verify R8 kept the classes the manifest names
+        if: ${{ !cancelled() }}
         run: ./gradlew :android:app:verifyReleaseKeepRules
       # Info.plist 는 Xcode 소유라 빌드가 주입할 수 없고, 어긋나면 iOS 에서 조용히 죽는다. 두 태스크는
       # 파일만 읽어 Kotlin/Native 가 필요 없다 — :ios:shared:check 는 컴파일까지 끌고 와 여기 쓰지 않는다.
       - name: Verify Info.plist matches the shared constants
+        if: ${{ !cancelled() }}
         run: ./gradlew :ios:shared:verifyDeepLinkScheme :ios:shared:verifyBonjourServices
 
   versions:
@@ -253,6 +267,10 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v5
+      - uses: ./.github/actions/setup-rust-effect
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+          android: 'true'
       - name: Build the signed release APK
         env:
           KEYSTORE_BASE64: ${{ secrets.JELLY_TUBE_KEYSTORE_BASE64 }}
@@ -310,6 +328,10 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v5
+      # Rust 렌더러의 정적 라이브러리는 Xcode 빌드 페이즈가 cargo 로 만든다.
+      - uses: ./.github/actions/setup-rust-effect
+        with:
+          targets: aarch64-apple-ios
       # release 프레임워크 링크가 저장소 기본 heap(4GB)으로는 OutOfMemoryError 로 멈춘다.
       # Gradle 은 Xcode 빌드 페이즈가 띄우므로 명령 인자 대신 사용자 설정으로 넘긴다.
       - name: Give Kotlin/Native linking more heap

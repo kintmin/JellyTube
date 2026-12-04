@@ -8,8 +8,10 @@ import com.kintmin.buildSrc.PropertyName
 import com.kintmin.buildSrc.SigningConfigName
 import com.kintmin.buildSrc.verifyManifestClassesSurvived
 import com.kintmin.buildSrc.verifyWildcardKeepsAreReviewed
+import org.gradle.process.ExecOperations
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.io.File
+import javax.inject.Inject
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -24,6 +26,7 @@ plugins {
 android {
     namespace = "com.kintmin.jellytube"
     compileSdk = AppConfiguration.COMPILE_SDK
+    ndkVersion = AppConfiguration.NDK_VERSION
 
     defaultConfig {
         applicationId = AppConfiguration.APPLICATION_ID
@@ -139,7 +142,68 @@ abstract class RenameApkTask : DefaultTask() {
     }
 }
 
+/** 감상모드 이펙트의 Rust 렌더러를 cargo-ndk 로 빌드해 `<abi>/lib*.so` 모양으로 내놓는다. */
+abstract class CargoNdkTask @Inject constructor(
+    private val execOperations: ExecOperations,
+) : DefaultTask() {
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val crateSources: ConfigurableFileCollection
+
+    @get:Internal
+    abstract val crateDir: DirectoryProperty
+
+    @get:Input
+    abstract val abis: ListProperty<String>
+
+    @get:Input
+    abstract val platform: Property<Int>
+
+    @get:Internal
+    abstract val ndkDir: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun build() {
+        val out = outputDir.get().asFile
+        out.deleteRecursively()
+        // IDE 가 띄운 Gradle 은 셸의 PATH 를 물려받지 않아 rustup 이 깐 cargo 를 못 찾는다.
+        val cargoBin = File(System.getenv("CARGO_HOME") ?: "${System.getProperty("user.home")}/.cargo", "bin")
+        val cargo = listOf("cargo", "cargo.exe").map { File(cargoBin, it) }.firstOrNull { it.isFile }?.absolutePath ?: "cargo"
+        execOperations.exec {
+            workingDir = crateDir.get().asFile
+            environment("ANDROID_NDK_HOME", ndkDir.get().asFile.absolutePath)
+            environment("PATH", cargoBin.absolutePath + File.pathSeparator + System.getenv("PATH"))
+            commandLine(
+                listOf(cargo, "ndk") +
+                    abis.get().flatMap { listOf("-t", it) } +
+                    listOf("--platform", platform.get().toString(), "-o", out.absolutePath, "build", "--release"),
+            )
+        }
+    }
+}
+
+val effectCrate = rootProject.layout.projectDirectory.dir("shared/presentation/native/effect")
+fun registerCargoNdk(name: String, abiList: List<String>) = tasks.register<CargoNdkTask>(name) {
+    crateSources.from(effectCrate.dir("src"), effectCrate.file("Cargo.toml"), effectCrate.file("Cargo.lock"))
+    crateDir.set(effectCrate)
+    abis.set(abiList)
+    platform.set(AppConfiguration.MIN_SDK)
+    ndkDir.set(androidComponents.sdkComponents.ndkDirectory)
+    outputDir.set(layout.buildDirectory.dir("rustJniLibs/$name"))
+}
+val releaseAbis = android.defaultConfig.ndk.abiFilters.toList()
+val cargoNdkRelease = registerCargoNdk("cargoNdkRelease", releaseAbis)
+val cargoNdkDebug = registerCargoNdk("cargoNdkDebug", releaseAbis + android.buildTypes.getByName("debug").ndk.abiFilters)
+
 androidComponents {
+    onVariants { variant ->
+        val cargoNdk = if (variant.buildType == "debug") cargoNdkDebug else cargoNdkRelease
+        variant.sources.jniLibs?.addGeneratedSourceDirectory(cargoNdk, CargoNdkTask::outputDir)
+    }
     onVariants { variant ->
         val renameApk = tasks.register<RenameApkTask>(
             "rename${variant.name.replaceFirstChar(Char::uppercaseChar)}Apk"

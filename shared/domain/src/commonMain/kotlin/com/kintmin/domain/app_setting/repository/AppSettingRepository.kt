@@ -1,5 +1,6 @@
 package com.kintmin.domain.app_setting.repository
 
+import com.kintmin.domain.app_setting.model.ListeningModeLayout
 import com.kintmin.domain.app_setting.model.PlaylistViewMode
 import kotlinx.coroutines.flow.Flow
 
@@ -13,6 +14,8 @@ interface AppSettingRepository {
     suspend fun updateIsStepEnabled(value: Boolean): Result<Unit>
     fun getPlaylistViewModeFlow(): Flow<PlaylistViewMode>
     suspend fun updatePlaylistViewMode(value: PlaylistViewMode): Result<Unit>
+    fun getListeningModeLayoutFlow(): Flow<ListeningModeLayout>
+    suspend fun updateListeningModeLayout(value: ListeningModeLayout): Result<Unit>
 
     /** 첫 화면 안내는 사용자가 답하면 다시 띄우지 않는다. 백업 안내만 폴더에 접근할 수 없게 되면 되살린다. */
     fun getHasShownNotificationNoticeFlow(): Flow<Boolean>
