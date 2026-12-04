@@ -25,7 +25,6 @@ interface IosRainEffectListener {
     fun onUnavailable()
 }
 
-/** Swift 가 구현하므로 `view`·`release` 같은 흔한 이름은 NSObject·UIKit 의 메서드와 겹쳐 프로토콜을 따르지 못한다. */
 interface IosRainEffectSurface {
     fun effectView(): UIView
 
