@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -31,6 +30,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
@@ -139,8 +139,14 @@ fun ListeningModeDiscView(
             val discLeft = centerX - radius - zoneLeft
             Box(
                 modifier = Modifier
-                    .offset(x = discLeft, y = height / 2 - radius)
-                    .size(diameter)
+                    // 음반은 이 영역보다 크다. size 는 부모 제약에 눌려 원이 찌그러지므로 고정 크기로 재서 놓는다.
+                    .layout { measurable, constraints ->
+                        val side = diameter.roundToPx()
+                        val placeable = measurable.measure(Constraints.fixed(side, side))
+                        layout(constraints.maxWidth, constraints.maxHeight) {
+                            placeable.place(discLeft.roundToPx(), (height / 2 - radius).roundToPx())
+                        }
+                    }
                     .graphicsLayer { rotationZ = stepAngle.value + spin.value }
                     .clip(CircleShape)
                     .background(vinylDisc),

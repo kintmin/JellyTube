@@ -63,7 +63,8 @@ class ListeningModeViewModelTest {
     private var lyrics = listOf(LyricsLine(0L, "첫 줄"), LyricsLine(10_000L, "둘째 줄"))
     private val getLyrics = mockk<GetPlaybackLyricsUseCase> { coEvery { this@mockk(any()) } answers { lyrics } }
     private val getVariant = mockk<GetLyricsVariantUseCase> { coEvery { this@mockk(any(), any()) } returns Result.failure(IllegalStateException()) }
-    private val layoutFlow = MutableStateFlow(ListeningModeLayout.DEFAULT)
+    private val unpinned = ListeningModeLayout.DEFAULT.copy(pinsLyrics = false, pinsPlaybackBar = false, pinsDisc = false)
+    private val layoutFlow = MutableStateFlow(unpinned)
     private val updateLayout = mockk<UpdateListeningModeLayoutUseCase> { coEvery { this@mockk(any()) } returns Result.success(Unit) }
 
     private fun viewModel() = ListeningModeViewModel(
@@ -130,13 +131,27 @@ class ListeningModeViewModelTest {
         assertFalse(vm.uiState.value.isChromeVisible)
         assertTrue(vm.uiState.value.showsDisc)
         assertFalse(vm.uiState.value.showsLyrics)
-        coVerify { updateLayout(ListeningModeLayout.DEFAULT.copy(pinsDisc = true)) }
+        coVerify { updateLayout(unpinned.copy(pinsDisc = true)) }
+    }
+
+    @Test
+    fun `항상 보이기를 끈 것은 화면을 눌러도 보이지 않고 편집 중에만 보인다`() = runTest(dispatcher) {
+        val vm = viewModel()
+        runCurrent()
+        assertTrue(vm.uiState.value.isChromeVisible)
+        assertFalse(vm.uiState.value.showsLyrics)
+        assertFalse(vm.uiState.value.showsPlaybackBar)
+        assertFalse(vm.uiState.value.showsDisc)
+
+        vm.sendIntent(ListeningModeIntent.OnClickEdit)
+        runCurrent()
+        assertTrue(vm.uiState.value.showsLyrics && vm.uiState.value.showsPlaybackBar && vm.uiState.value.showsDisc)
     }
 
     @Test
     fun `배치는 손을 뗄 때 저장한다`() = runTest(dispatcher) {
         val vm = viewModel()
-        val moved = ListeningModeLayout.DEFAULT.copy(lyricsLineCount = 5)
+        val moved = unpinned.copy(lyricsLineCount = 5)
         vm.sendIntent(ListeningModeIntent.OnChangeLayout(moved))
         runCurrent()
         assertEquals(moved, vm.uiState.value.layout)

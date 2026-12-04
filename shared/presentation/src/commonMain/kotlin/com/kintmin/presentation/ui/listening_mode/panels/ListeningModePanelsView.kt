@@ -1,8 +1,5 @@
 package com.kintmin.presentation.ui.listening_mode.panels
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,7 +52,7 @@ fun ListeningModePanelsView(
 
     Box(modifier = Modifier.fillMaxSize()) {
         val showsLyrics = data.showsLyrics && (data.lyricLines.isNotEmpty() || data.isEditing)
-        AnimatedVisibility(visible = showsLyrics, enter = fadeIn(), exit = fadeOut()) {
+        if (showsLyrics) {
             val lyrics = ListeningModePlacement.clampPanel(layout.lyrics, heightFraction(lyricsHeight))
             ListeningModeEditablePanel(
                 panel = lyrics,
@@ -93,7 +90,7 @@ fun ListeningModePanelsView(
             }
         }
 
-        AnimatedVisibility(visible = data.showsPlaybackBar, enter = fadeIn(), exit = fadeOut()) {
+        if (data.showsPlaybackBar) {
             val bar = ListeningModePlacement.clampPanel(layout.playbackBar, heightFraction(barHeight))
             ListeningModeEditablePanel(
                 panel = bar,

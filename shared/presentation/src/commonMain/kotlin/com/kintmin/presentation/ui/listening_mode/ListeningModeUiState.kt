@@ -21,10 +21,10 @@ data class ListeningModeUiState(
     val isChromeVisible: Boolean = true,
     val isEditing: Boolean = false,
 ) {
-    /** 조작부가 떠 있거나 편집 중이면 모두 보인다. 아니면 "항상 보이기" 를 켠 것만 남는다. */
-    val showsLyrics: Boolean get() = isChromeVisible || isEditing || layout.pinsLyrics
-    val showsPlaybackBar: Boolean get() = isChromeVisible || isEditing || layout.pinsPlaybackBar
-    val showsDisc: Boolean get() = isChromeVisible || isEditing || layout.pinsDisc
+    /** "항상 보이기" 를 켠 것만 보인다. 끈 것은 자리를 잡을 수 있게 편집 중에만 보인다. */
+    val showsLyrics: Boolean get() = isEditing || layout.pinsLyrics
+    val showsPlaybackBar: Boolean get() = isEditing || layout.pinsPlaybackBar
+    val showsDisc: Boolean get() = isEditing || layout.pinsDisc
 
     companion object {
         fun getMock() = ListeningModeUiState(

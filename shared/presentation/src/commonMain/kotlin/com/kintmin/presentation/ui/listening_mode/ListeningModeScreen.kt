@@ -1,8 +1,5 @@
 package com.kintmin.presentation.ui.listening_mode
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
@@ -144,7 +141,7 @@ fun ListeningModeScreen(
                     .offset(shift.x, shift.y),
             ) {
                 // 사용자가 옮긴 조작부가 음반 자리와 겹치면 조작부가 누르기를 받아야 한다. 음반을 먼저 깐다.
-                AnimatedVisibility(visible = data.showsDisc, enter = fadeIn(), exit = fadeOut()) {
+                if (data.showsDisc) {
                     ListeningModeDiscView(
                         tracks = data.tracks,
                         currentIndex = data.currentTrackIndex,
@@ -163,17 +160,14 @@ fun ListeningModeScreen(
                 )
             }
 
-            AnimatedVisibility(
-                visible = data.isChromeVisible && !data.isEditing,
-                enter = fadeIn(),
-                exit = fadeOut(),
-                modifier = Modifier.safeDrawingPadding(),
-            ) {
+            // 판 아래 흐림은 렌더러가 그려 함께 흐려지지 않는다. 판도 서서히 사라지게 하면 흐림만 남았다가
+            // 끊기듯 사라지므로 바로 걷는다.
+            if (data.isChromeVisible && !data.isEditing) {
                 ListeningModeChromeView(
                     glassRegistry = glassRegistry,
                     onClickBack = navigateToBack,
                     onClickEdit = { sendIntent(ListeningModeIntent.OnClickEdit) },
-                    modifier = Modifier.observeInteraction(interact),
+                    modifier = Modifier.safeDrawingPadding(),
                 )
             }
             if (data.isEditing) {
@@ -225,7 +219,10 @@ private fun EmptyAreaGestures(
     )
 }
 
-/** 조작부를 만지는 동안 사라지지 않게 알린다. 누르기를 가로채지 않고 지켜보기만 한다. */
+/**
+ * 조작부를 만지는 동안 사라지지 않게 알린다. 누르기를 가로채지는 않지만 붙은 자리가 터치를 받는 맨 위가
+ * 되어 그 아래 형제는 터치를 못 받는다 — 화면 전체 크기의 상자에 붙이지 않는다.
+ */
 internal fun Modifier.observeInteraction(onInteract: () -> Unit): Modifier = pointerInput(Unit) {
     awaitPointerEventScope {
         while (true) {
