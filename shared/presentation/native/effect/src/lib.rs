@@ -4,7 +4,10 @@
 use std::borrow::Cow;
 use std::ffi::c_void;
 use raw_window_handle::{RawDisplayHandle, RawWindowHandle};
+use glass_drops::GlassDrops;
 use wgpu::CurrentSurfaceTexture;
+
+mod glass_drops;
 
 #[cfg(target_os = "android")]
 mod android;
@@ -162,6 +165,25 @@ fn front_alpha_mode(modes: &[wgpu::CompositeAlphaMode]) -> Option<wgpu::Composit
     [PreMultiplied, Inherit, PostMultiplied].into_iter().find(|m| modes.contains(m))
 }
 
+fn draws_drops(layer: Layer, effects: Effects) -> bool {
+    layer == Layer::Front && effects.screen == Screen::Drops
+}
+
+const DROPS_SEED: u64 = 0x9E37_79B9_7F4A_7C15;
+const MAX_DROP_INSTANCES: usize = glass_drops::MAX_DROPS * 2 + glass_drops::MAX_DROPLETS;
+
+/// 방울 하나가 x, y, 반지름, 세로로 늘어난 배율이다. 미끄러지는 방울은 길게, 막 닿은 방울은 퍼져 납작하게 그린다.
+fn drop_instances(drops: &GlassDrops) -> Vec<[f32; 4]> {
+    let mut out: Vec<[f32; 4]> = drops
+        .droplets
+        .iter()
+        .map(|p| [p.x, p.y, p.r, 1.2])
+        .chain(drops.drops.iter().map(|d| [d.x, d.y, d.r, 1.4 + (d.momentum * 6.0).min(0.5) - d.spread * 0.3]))
+        .collect();
+    out.truncate(MAX_DROP_INSTANCES);
+    out
+}
+
 const UNIFORM_FLOATS: usize = 4 * (5 + MAX_GLASS + MAX_GLASS / 4);
 
 /// 좌표와 길이는 모두 화면 대비 비율이다. 표면 해상도가 바뀌어도 Kotlin 이 다시 보낼 필요가 없다.
@@ -282,6 +304,10 @@ struct Renderer {
     view: View,
     glitch: Glitch,
     glass: Vec<Glass>,
+    /// 물방울을 그리는 앞 층에서만 있다.
+    drops: Option<GlassDrops>,
+    drop_instances: wgpu::Buffer,
+    last_time: Option<f32>,
 }
 
 impl Renderer {
@@ -427,7 +453,13 @@ impl Renderer {
             bind_group_layouts: &[Some(&bgl)],
             immediate_size: 0,
         });
-        let pipeline = build_pipeline(&device, &layout, format, &shader_source(layer, effects));
+        let pipeline = build_pipeline(&device, &layout, format, &shader_source(layer, effects), draws_drops(layer, effects));
+        let drop_instances = device.create_buffer(&wgpu::BufferDescriptor {
+            label: None,
+            size: (MAX_DROP_INSTANCES * 16) as u64,
+            usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
 
         Some(Self {
             window,
@@ -445,6 +477,9 @@ impl Renderer {
             view: View::default(),
             glitch: Glitch::default(),
             glass: Vec::new(),
+            drops: draws_drops(layer, effects).then(|| GlassDrops::new(1.0, DROPS_SEED)),
+            drop_instances,
+            last_time: None,
         })
     }
 
@@ -470,7 +505,10 @@ impl Renderer {
         let old = self.effects;
         self.effects = effects;
         if shader_source(self.layer, old) != shader_source(self.layer, effects) {
-            self.pipeline = build_pipeline(&self.device, &self.layout, self.config.format, &shader_source(self.layer, effects));
+            let instanced = draws_drops(self.layer, effects);
+            self.pipeline =
+                build_pipeline(&self.device, &self.layout, self.config.format, &shader_source(self.layer, effects), instanced);
+            self.drops = instanced.then(|| GlassDrops::new(1.0, DROPS_SEED));
         }
     }
 
@@ -503,6 +541,18 @@ impl Renderer {
         }
         self.queue.write_buffer(&self.uniforms, 0, &bytes);
 
+        let dt = self.last_time.map_or(0.0, |last| time - last);
+        self.last_time = Some(time);
+        let mut drop_count = 0;
+        if let Some(drops) = self.drops.as_mut() {
+            drops.height = self.config.height as f32 / self.config.width as f32;
+            drops.step(dt);
+            let instances = drop_instances(drops);
+            drop_count = instances.len() as u32;
+            let bytes: Vec<u8> = instances.iter().flatten().flat_map(|v| v.to_ne_bytes()).collect();
+            self.queue.write_buffer(&self.drop_instances, 0, &bytes);
+        }
+
         let view = frame.texture.create_view(&wgpu::TextureViewDescriptor::default());
         let mut encoder = self
             .device
@@ -525,7 +575,14 @@ impl Renderer {
                 multiview_mask: None,
             });
             // 화면 이펙트가 없으면 앞 층은 투명으로만 비운다. 플랫폼은 그때 층을 아예 두지 않는다.
-            if !(self.layer == Layer::Front && self.effects.screen == Screen::None) {
+            if self.drops.is_some() {
+                if drop_count > 0 {
+                    pass.set_pipeline(&self.pipeline);
+                    pass.set_bind_group(0, &self.bind_group, &[]);
+                    pass.set_vertex_buffer(0, self.drop_instances.slice(..));
+                    pass.draw(0..4, 0..drop_count);
+                }
+            } else if !(self.layer == Layer::Front && self.effects.screen == Screen::None) {
                 pass.set_pipeline(&self.pipeline);
                 pass.set_bind_group(0, &self.bind_group, &[]);
                 pass.draw(0..3, 0..1);
@@ -536,32 +593,50 @@ impl Renderer {
     }
 }
 
+/// 물방울은 방울마다 사각형 하나를 겹쳐 그리고, 나머지는 화면을 덮는 삼각형 하나를 그린다.
 fn build_pipeline(
     device: &wgpu::Device,
     layout: &wgpu::PipelineLayout,
     format: wgpu::TextureFormat,
     source: &str,
+    instanced: bool,
 ) -> wgpu::RenderPipeline {
     let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
         label: None,
         source: wgpu::ShaderSource::Wgsl(Cow::Owned(source.to_owned())),
     });
+    let instance_layout = Some(wgpu::VertexBufferLayout {
+        array_stride: 16,
+        step_mode: wgpu::VertexStepMode::Instance,
+        attributes: &wgpu::vertex_attr_array![0 => Float32x4],
+    });
+    let (vs, fs, buffers, topology, blend) = if instanced {
+        (
+            "vs_drop",
+            "fs_drop",
+            std::slice::from_ref(&instance_layout),
+            wgpu::PrimitiveTopology::TriangleStrip,
+            Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
+        )
+    } else {
+        ("vs_main", "fs_main", &[][..], wgpu::PrimitiveTopology::TriangleList, None)
+    };
     device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
         label: None,
         layout: Some(layout),
         vertex: wgpu::VertexState {
             module: &shader,
-            entry_point: Some("vs_main"),
-            buffers: &[],
+            entry_point: Some(vs),
+            buffers,
             compilation_options: Default::default(),
         },
         fragment: Some(wgpu::FragmentState {
             module: &shader,
-            entry_point: Some("fs_main"),
+            entry_point: Some(fs),
             compilation_options: Default::default(),
-            targets: &[Some(format.into())],
+            targets: &[Some(wgpu::ColorTargetState { format, blend, write_mask: wgpu::ColorWrites::ALL })],
         }),
-        primitive: wgpu::PrimitiveState::default(),
+        primitive: wgpu::PrimitiveState { topology, ..Default::default() },
         depth_stencil: None,
         multisample: wgpu::MultisampleState::default(),
         multiview_mask: None,
@@ -607,6 +682,9 @@ mod tests {
                     naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::empty())
                         .validate(&module)
                         .unwrap_or_else(|e| panic!("{layer:?} {weather:?} {screen:?}: {e:?}"));
+                    let entries: Vec<_> = module.entry_points.iter().map(|e| e.name.as_str()).collect();
+                    let expected = if draws_drops(layer, effects(weather, screen)) { ["vs_drop", "fs_drop"] } else { ["vs_main", "fs_main"] };
+                    assert!(expected.iter().all(|e| entries.contains(e)), "{layer:?} {screen:?}: {entries:?}");
                 }
             }
         }
