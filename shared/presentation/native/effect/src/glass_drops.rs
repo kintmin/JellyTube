@@ -5,10 +5,10 @@
 //! 좌표와 반지름은 화면 너비를 1 로 둔 값이고, y 는 아래로 자라며 화면 높이는 [GlassDrops::height] 다.
 
 /// 작은 방울이 유리를 고르게 덮고, 합쳐져 커진 것만 흘러내린다.
-const DROP_RATE: f32 = 4.0;
-const DROPLET_RATE: f32 = 30.0;
-pub const MAX_DROPS: usize = 200;
-pub const MAX_DROPLETS: usize = 1200;
+const DROP_RATE: f32 = 8.0;
+const DROPLET_RATE: f32 = 60.0;
+pub const MAX_DROPS: usize = 350;
+pub const MAX_DROPLETS: usize = 2000;
 const MIN_R: f32 = 0.0018;
 const MAX_R: f32 = 0.011;
 const DROPLET_MIN_R: f32 = 0.0007;
