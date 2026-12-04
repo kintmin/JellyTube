@@ -22,7 +22,6 @@ import com.kintmin.presentation.ui.listening_mode.panels.ListeningModePanelMover
 import com.kintmin.presentation.ui.listening_mode.panels.rememberListeningModePanelMover
 import com.kintmin.presentation.ui.listening_mode.sized_text.ListeningModeSizedTextView
 
-/** 직접 넣은 글씨. 편집 중에 누르면 고치거나 지운다. */
 @Composable
 fun ListeningModeTextsView(
     layout: ListeningModeLayout,

@@ -13,7 +13,6 @@ object ListeningModeTexts {
 
     private val NEW_TEXT_PANEL = ListeningModePanel(x = 0.35f, y = 0.45f, width = 0.3f)
 
-    /** 상한에 닿았거나 빈 글씨면 그대로 돌려준다. */
     fun add(texts: List<ListeningModeText>, content: String): List<ListeningModeText> {
         val line = content.toSingleLine() ?: return texts
         if (texts.size >= MAX_COUNT) return texts
@@ -21,7 +20,6 @@ object ListeningModeTexts {
         return texts + ListeningModeText(id = id, content = line, panel = NEW_TEXT_PANEL)
     }
 
-    /** 빈 글씨로 바꾸지 않는다 — 없애는 것은 [remove] 다. */
     fun edit(texts: List<ListeningModeText>, id: Long, content: String): List<ListeningModeText> {
         val line = content.toSingleLine() ?: return texts
         return texts.map { if (it.id == id) it.copy(content = line) else it }

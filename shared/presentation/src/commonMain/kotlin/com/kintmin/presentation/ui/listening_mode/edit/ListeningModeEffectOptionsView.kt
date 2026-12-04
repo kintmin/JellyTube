@@ -31,7 +31,6 @@ private val CAMERA_LABELS = listOf(
     ListeningModeCamera.SWAY to "흔들림",
 )
 
-/** 갈래마다 하나만 고른다. */
 @Composable
 fun ListeningModeEffectOptionsView(effects: ListeningModeEffects, onSelectEffects: (ListeningModeEffects) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -6,7 +6,6 @@ import org.junit.Test
 
 class ListeningModeGlitchScheduleTest {
 
-    /** 한 시간 동안 터지는 띠 전부. */
     private val hour: List<GlitchBand> = buildList {
         var t = 0.0
         while (t < 3_600.0) {

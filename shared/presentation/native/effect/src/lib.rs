@@ -119,13 +119,13 @@ fn shader_source(layer: Layer, effects: Effects) -> String {
     )
 }
 
-/// 흔들림 폭(화면 대비). 가로를 크게, 세로를 작게 흔든다.
+/// 흔들림 폭(화면 대비).
 const SWAY_AMPLITUDE: [f32; 2] = [0.012, 0.004];
 /// 흔드는 만큼 표지를 더 키워 가장자리의 빈 곳이 보이지 않게 한다. 한쪽 여유가 (배율 - 1) / 2 다.
-const SWAY_ZOOM: f32 = 1.0 + 2.0 * 0.012;
-const _: () = assert!(SWAY_AMPLITUDE[0] <= 0.012 && SWAY_AMPLITUDE[1] <= 0.012);
+const SWAY_ZOOM: f32 = 1.0 + 2.0 * SWAY_AMPLITUDE[0];
+const _: () = assert!(SWAY_AMPLITUDE[1] <= SWAY_AMPLITUDE[0]);
 
-/// 주기가 서로 맞지 않는 사인을 섞어 같은 궤적이 반복돼 보이지 않게 한다. 폭은 [SWAY_AMPLITUDE] 를 넘지 않는다.
+/// 주기가 서로 맞지 않는 사인을 섞어 같은 궤적이 반복돼 보이지 않게 한다.
 fn sway_offset(time: f32) -> [f32; 2] {
     use std::f32::consts::TAU;
     let x = 0.7 * (TAU * time / 31.0).sin() + 0.3 * (TAU * time / 13.0 + 1.3).sin();
@@ -455,7 +455,6 @@ impl Renderer {
         self.glitch = glitch;
     }
 
-    /// 셰이더에 들어가는 날씨나 화면 이펙트가 바뀔 때만 파이프라인을 다시 만든다.
     fn set_effects(&mut self, effects: Effects) {
         let old = self.effects;
         self.effects = effects;
@@ -619,7 +618,6 @@ mod tests {
 
     #[test]
     fn sway_never_reveals_cover_edge() {
-        // 꽉 채운 표지를 배율 k 로 키우면 화면 한쪽에 (k - 1) / 2 만큼 여유가 생긴다.
         let margin = (SWAY_ZOOM - 1.0) / 2.0;
         for step in 0..20_000 {
             let o = sway_offset(step as f32 * 0.05);

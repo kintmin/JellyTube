@@ -4,18 +4,13 @@ import com.kintmin.presentation.platform.RainEffectGlitch
 import kotlin.math.floor
 import kotlin.random.Random
 
-/** 띠 하나가 [startSeconds] 부터 [durationSeconds] 동안 보인다. */
 data class GlitchBand(
     val startSeconds: Double,
     val durationSeconds: Double,
     val glitch: RainEffectGlitch,
 )
 
-/**
- * 글리치가 언제 어디서 터지는지. 같은 시각이면 늘 같은 답이라 셰이더와 Compose 가 같은 띠를 본다.
- *
- * 빛에 민감한 사람을 위해 띠가 바뀌는 것은 초당 3번을 넘지 않고, 띠는 화면 전체를 덮지 않는다.
- */
+/** 글리치가 언제 어디서 터지는지. 같은 시각이면 늘 같은 답이다. */
 object ListeningModeGlitchSchedule {
     /** 한 칸에 터지는 것은 많아야 한 번이다. 칸 양 끝을 비워 이웃 칸의 터짐과 붙지 않게 한다. */
     private const val SLOT_SECONDS = 7.0
