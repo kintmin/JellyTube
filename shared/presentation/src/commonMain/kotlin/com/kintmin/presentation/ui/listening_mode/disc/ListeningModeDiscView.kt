@@ -56,7 +56,7 @@ private const val DISC_OFFSCREEN_RATIO = 0.6f
 private const val ARTWORK_RATIO = 0.78f
 /** 곡 이름 판 사이의 틈. 안쪽부터 [VISIBLE_NEIGHBORS] 개이고 멀수록 조금씩 벌어진다. */
 private val LABEL_GAPS = listOf(16.dp, 24.dp)
-/** 이만큼 끌 때마다 한 곡씩 넘어간다. */
+/** 곡 이름 판의 간격을 아직 재지 못했을 때 한 곡을 넘기는 끌기 거리. */
 private val DRAG_STEP = 48.dp
 /** 곡 이름이 음반 가장자리에 걸치는 폭. */
 private val LABEL_OVERLAP = 40.dp
@@ -85,7 +85,9 @@ fun ListeningModeDiscView(
     val latestCurrent by rememberUpdatedState(currentIndex)
     val latestOnSelect by rememberUpdatedState(onSelectTrack)
     val latestOnInteract by rememberUpdatedState(onInteract)
-    val stepPx = with(LocalDensity.current) { DRAG_STEP.toPx() }
+    // 한 곡을 넘기는 끌기 거리는 배치에서 잰 판 간격이다. 배치 중에 쓰므로 상태로 두지 않는다.
+    val stepPx = remember { floatArrayOf(0f) }
+    val fallbackStepPx = with(LocalDensity.current) { DRAG_STEP.toPx() }
     val focus = (currentIndex + browse).coerceIn(-1, tracks.lastIndex)
     val stepAngle = animateFloatAsState(targetValue = focus * DEGREES_PER_TRACK)
     val spin = remember { Animatable(0f) }
@@ -126,7 +128,7 @@ fun ListeningModeDiscView(
                             latestOnInteract()
                             dragged += dy
                             // 위로 끌면 다음 곡이다.
-                            browse = (-dragged / stepPx).roundToInt()
+                            browse = (-dragged / (stepPx[0].takeIf { it > 0f } ?: fallbackStepPx)).roundToInt()
                                 .coerceIn(-latestCurrent, latestTracks.lastIndex - latestCurrent)
                         },
                         onDragEnd = {
@@ -199,6 +201,7 @@ fun ListeningModeDiscView(
                     heights = labels.indices.associate { i -> labels[i].first to placeables[i].height },
                     gaps = gapsPx,
                 )
+                (offsets[1] ?: offsets[-1]?.let { -it })?.let { stepPx[0] = it }
                 layout(constraints.maxWidth, constraints.maxHeight) {
                     placeables.forEachIndexed { i, placeable ->
                         val dy = offsets.getValue(labels[i].first)
