@@ -43,6 +43,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -112,6 +113,7 @@ fun PlayerDetailScreen(
     navigateToPlayingPlaylist: (playlistId: Int, audioMediaId: Int?) -> Unit,
     navigateToLyricsSearch: (audioMediaId: Int, query: String, durationSeconds: Double?, playbackDurationSeconds: Double?) -> Unit,
     navigateToLyricsViewer: (audioMediaId: Int) -> Unit,
+    navigateToListeningMode: () -> Unit,
 ) {
     val viewModel = koinViewModel<PlayerDetailViewModel>()
     val data by viewModel.uiState.collectAsState()
@@ -119,6 +121,7 @@ fun PlayerDetailScreen(
 
     PlayerDetailScreen(
         navigateToBack = navigateToBack,
+        navigateToListeningMode = navigateToListeningMode,
         data = data,
         sendIntent = viewModel::sendIntent,
     )
@@ -149,6 +152,7 @@ fun PlayerDetailScreen(
 @Composable
 fun PlayerDetailScreen(
     navigateToBack: () -> Unit,
+    navigateToListeningMode: () -> Unit,
     data: PlayerDetailUiState,
     sendIntent: (PlayerDetailIntent) -> Unit,
 ) {
@@ -369,6 +373,16 @@ fun PlayerDetailScreen(
                         }
                     }
                     Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        IconButton(onClick = navigateToListeningMode) {
+                            Icon(
+                                modifier = Modifier.size(24.dp),
+                                imageVector = Icons.Rounded.Wallpaper,
+                                contentDescription = "감상모드",
+                                tint = overlayContentMuted,
+                            )
+                        }
+                    }
+                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
                         IconButton(onClick = { sendIntent(PlayerDetailIntent.OnClickLyrics) }) {
                             // 화면에 선 면을 따른다 — 그림을 기다리는 동안은 아직 가사 면이다.
                             val showsLyrics = shownFace.face != PlayerArtworkFace.ARTWORK
@@ -578,6 +592,7 @@ private fun PlayerDetailScreenPreview() {
     JellyTubeTheme {
         PlayerDetailScreen(
             navigateToBack = {},
+            navigateToListeningMode = {},
             data = PlayerDetailUiState.getMock(),
             sendIntent = {},
         )

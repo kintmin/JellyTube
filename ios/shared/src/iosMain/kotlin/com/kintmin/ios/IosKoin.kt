@@ -7,6 +7,7 @@ import com.kintmin.data.youtube.IosYoutubeTransferBridge
 import com.kintmin.data.translation.IosLyricsTranslatorBridge
 import com.kintmin.ios.bridge.IosMediaControllerBridge
 import com.kintmin.ios.bridge.IosMigrationSourceBrowserBridge
+import com.kintmin.ios.bridge.IosRainEffectBridge
 import com.kintmin.ios.adapter.iosAdapterModule
 import com.kintmin.presentation.di.presentationModule
 import org.koin.core.context.startKoin
@@ -23,6 +24,7 @@ fun initIosKoin(
     lyricsTranslatorBridge: IosLyricsTranslatorBridge,
     mediaControllerBridge: IosMediaControllerBridge,
     migrationSourceBrowserBridge: IosMigrationSourceBrowserBridge,
+    rainEffectBridge: IosRainEffectBridge,
 ) {
     val bundle = NSBundle.mainBundle
     val version = bundle.objectForInfoDictionaryKey("CFBundleShortVersionString")
@@ -36,7 +38,7 @@ fun initIosKoin(
             dataCommonModule,
             dataIosModule(youtubeTransferBridge, lyricsTranslatorBridge),
             presentationModule,
-            iosAdapterModule(mediaControllerBridge, migrationSourceBrowserBridge),
+            iosAdapterModule(mediaControllerBridge, migrationSourceBrowserBridge, rainEffectBridge),
         )
     }
 }

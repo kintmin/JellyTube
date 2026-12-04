@@ -84,6 +84,9 @@ final class SomethingBridgeImpl: SomethingBridge { ... }
 **Rules**:
 - 브릿지는 **원시 타입과 거울 DTO** 만 주고받는다. 포트가 쓰는 `presentation` 타입은 Swift 가
   볼 수 없어서다. 거울 DTO 가 있는 이유가 그것이다.
+- **멤버 이름은 그 기능에만 쓰는 구체적인 이름으로 짓는다.** `release`·`view` 같은 흔한 이름은 Swift
+  구현이 이어받는 NSObject·UIKit 의 메서드와 겹쳐 프로토콜을 따르지 못한다. Windows 에서는 Swift 를
+  컴파일하지 않아 iOS CI 에서야 깨진다.
 - **판정은 Kotlin 이 한다.** Swift 는 "시킨 일" 만 한다. 같은 판단을 두 플랫폼이 다르게 내리면
   그 자체가 버그다 — 주소 파싱, 재생 구간 규칙이 전부 Kotlin 에 있는 이유다.
   - 예외는 **전송·재생 엔진의 세부**다. 전송을 쥔 쪽이 재시도와 실패 분류를 하고, 엔진 기본

@@ -16,7 +16,7 @@
 | `androidMain` | `expect` 선언의 Android `actual`, 그리고 공통화가 불가능해 의도적으로 남긴 코드 |
 | `androidHostTest` | 단위테스트. **`commonTest` 를 만들지 않는다** — mockk 가 JVM 전용이라 iOS 컴파일이 깨진다 |
 | `iosTest` | iOS 전용 코드의 단위테스트 |
-| `iosMain` | iOS `actual` 만. 포트의 iOS 구현은 iOS 조립 모듈이다 |
+| `iosMain` | iOS `actual` 만. 포트의 iOS 구현은 iOS 조립 모듈이다 — `actual` 이 조립 모듈에서 받아야 하는데 시그니처에 UIKit 타입이 있어 `commonMain` 포트로 둘 수 없는 인터페이스만 예외로 여기 둔다 |
 
 ### 순수성 게이트
 

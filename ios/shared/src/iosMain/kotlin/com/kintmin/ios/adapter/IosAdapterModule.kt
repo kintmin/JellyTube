@@ -3,7 +3,9 @@ package com.kintmin.ios.adapter
 import com.kintmin.domain.file_share.ReceiveKeepAlive
 import com.kintmin.ios.bridge.IosMediaControllerBridge
 import com.kintmin.ios.bridge.IosMigrationSourceBrowserBridge
+import com.kintmin.ios.bridge.IosRainEffectBridge
 import com.kintmin.ios.download.IosDownloadTargetStore
+import com.kintmin.presentation.platform.IosRainEffectViewFactory
 import com.kintmin.presentation.port.AudioPreviewPlayer
 import com.kintmin.presentation.port.DataMigrationSendController
 import com.kintmin.presentation.port.StartAnomalyDataCheck
@@ -24,6 +26,7 @@ import org.koin.dsl.module
 internal fun iosAdapterModule(
     mediaControllerBridge: IosMediaControllerBridge,
     migrationSourceBrowserBridge: IosMigrationSourceBrowserBridge,
+    rainEffectBridge: IosRainEffectBridge,
 ): Module = module {
     single<PlaybackController> { IosPlaybackController(mediaControllerBridge) }
     single<MigrationSourceDiscovery> { IosMigrationSourceDiscovery(migrationSourceBrowserBridge) }
@@ -40,4 +43,5 @@ internal fun iosAdapterModule(
     single<BulkDownloadKeepAlive> { IosBulkDownloadKeepAlive() }
     single<DataMigrationSendController> { IosDataMigrationSendController(get(), get(), get()) }
     single<RunningTaskMonitor> { IosRunningTaskMonitor(get(), get()) }
+    single<IosRainEffectViewFactory> { IosRainEffectViewAdapter(rainEffectBridge) }
 }

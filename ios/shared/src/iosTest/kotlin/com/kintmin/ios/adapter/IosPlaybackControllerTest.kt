@@ -73,6 +73,8 @@ class IosPlaybackControllerTest {
         val volumeCalls = mutableListOf<Float>()
 
         override fun playingItem() = playing
+        override fun playOrder() = listOfNotNull(playing)
+        override fun skipTo(mediaId: String) = Unit
         override fun currentPositionMillis() = positionMillis
         override fun seek(positionMillis: Long) {
             seekCalls += positionMillis

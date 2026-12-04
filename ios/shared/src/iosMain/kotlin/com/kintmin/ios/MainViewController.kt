@@ -9,6 +9,7 @@ import com.kintmin.ios.notification.localNotificationDeepLinkOf
 import com.kintmin.presentation.navigation.AppIntent
 import com.kintmin.presentation.navigation.AppViewModel
 import com.kintmin.presentation.navigation.JellyTubeApp
+import com.kintmin.presentation.platform.IosLandscapeLock
 import com.kintmin.presentation.port.StartYoutubeDownload
 import com.kintmin.presentation.port.StepMeasurementController
 import kotlinx.coroutines.CoroutineScope
@@ -86,3 +87,6 @@ fun handleNotificationTap(userInfo: Map<Any?, *>) {
 fun handleSharedAudioFile(url: String) {
     appViewModel.sendIntent(AppIntent.ImportSharedAudio(listOf(url)))
 }
+
+/** 앱 델리게이트가 허용 방향을 물을 때 읽는다. 감상모드에 있는 동안 가로만 허용한다. */
+fun isLandscapeLocked(): Boolean = IosLandscapeLock.isLocked

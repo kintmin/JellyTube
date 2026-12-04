@@ -26,6 +26,7 @@ fun NavGraphBuilder.playerDetailScreen(
         playbackDurationSeconds: Double?,
     ) -> Unit,
     navigateToLyricsViewer: (audioMediaId: Int) -> Unit,
+    navigateToListeningMode: () -> Unit,
 ) {
     composable<PlayerDetailScreenRoute> {
         PlayerDetailScreen(
@@ -35,6 +36,7 @@ fun NavGraphBuilder.playerDetailScreen(
             navigateToPlayingPlaylist = navigateToPlayingPlaylist,
             navigateToLyricsSearch = navigateToLyricsSearch,
             navigateToLyricsViewer = navigateToLyricsViewer,
+            navigateToListeningMode = navigateToListeningMode,
         )
     }
 }
