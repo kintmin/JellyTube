@@ -4,11 +4,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.domain.app_setting.ListeningModeTexts
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.destructiveContent
+import com.kintmin.presentation.theme.dialogContentPadding
 import com.kintmin.presentation.ui.common.DialogButtonRow
 import com.kintmin.presentation.ui.common.DialogColumn
 import com.kintmin.presentation.ui.common.JellyTubeDialog
@@ -62,16 +61,16 @@ fun ListeningModeTextDialog(
                     onConfirm = { onConfirm(content) },
                 )
             }
-            // 고치려고 연 자리라 지우기는 저장에서 가장 먼 제목 줄 끝에 둔다.
+            // 버튼 줄의 왼쪽 끝. 다이얼로그 안쪽 여백에 맞춰 취소·저장과 같은 높이에 놓는다.
             if (target.id != null) {
-                IconButton(
-                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+                TextButton(
+                    modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = dialogContentPadding),
                     onClick = {
                         onRemove()
                         onDismiss()
                     },
                 ) {
-                    Icon(imageVector = Icons.Rounded.Delete, contentDescription = "이 글씨 지우기", tint = destructiveContent)
+                    Text(text = "이 글씨 지우기", color = destructiveContent, maxLines = 1)
                 }
             }
         }
