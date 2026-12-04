@@ -170,7 +170,7 @@ fn draws_drops(layer: Layer, effects: Effects) -> bool {
 }
 
 const DROPS_SEED: u64 = 0x9E37_79B9_7F4A_7C15;
-const MAX_DROP_INSTANCES: usize = glass_drops::MAX_DROPS * 3 + glass_drops::MAX_DROPLETS + glass_drops::MAX_STREAKS;
+const MAX_DROP_INSTANCES: usize = glass_drops::MAX_DROPS + glass_drops::MAX_DROPLETS + glass_drops::MAX_STREAKS;
 
 /// 방울 하나가 x, y, 반지름, 세로로 늘어난 배율이다. 미끄러지는 방울은 길게, 막 닿은 방울은 퍼져 납작하게 그린다.
 /// 물막 토막은 배율을 음수로 넘겨 셰이더가 방울 모양 대신 가는 줄로 그리게 한다. 물막을 먼저 그려 방울이 그 위에 얹힌다.
@@ -180,7 +180,7 @@ fn drop_instances(drops: &GlassDrops) -> Vec<[f32; 4]> {
         [s.x, (s.top + s.bottom) / 2.0, s.width(), -half / s.width()]
     });
     let mut out: Vec<[f32; 4]> = streaks
-        .chain(drops.droplets.iter().map(|p| [p.x, p.y, p.r, 1.2]))
+        .chain(drops.droplets.iter().map(|p| [p.x, p.y, p.r, 1.0]))
         .chain(drops.drops.iter().map(|d| [d.x, d.y, d.r, 1.4 + (d.momentum * 6.0).min(0.5) - d.spread * 0.3]))
         .collect();
     out.truncate(MAX_DROP_INSTANCES);
