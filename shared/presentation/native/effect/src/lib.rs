@@ -184,6 +184,10 @@ fn drop_instances(drops: &GlassDrops) -> Vec<[f32; 4]> {
     out
 }
 
+/// uniform, 표지 텍스처, 샘플러를 어느 단계에서 읽는지. 물방울은 방울 자리를 vertex 단계에서 화면 크기로 바꾼다.
+const BINDING_VISIBILITY: [wgpu::ShaderStages; 3] =
+    [wgpu::ShaderStages::VERTEX_FRAGMENT, wgpu::ShaderStages::FRAGMENT, wgpu::ShaderStages::FRAGMENT];
+
 const UNIFORM_FLOATS: usize = 4 * (5 + MAX_GLASS + MAX_GLASS / 4);
 
 /// 좌표와 길이는 모두 화면 대비 비율이다. 표면 해상도가 바뀌어도 Kotlin 이 다시 보낼 필요가 없다.
@@ -413,7 +417,7 @@ impl Renderer {
             entries: &[
                 wgpu::BindGroupLayoutEntry {
                     binding: 0,
-                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    visibility: BINDING_VISIBILITY[0],
                     ty: wgpu::BindingType::Buffer {
                         ty: wgpu::BufferBindingType::Uniform,
                         has_dynamic_offset: false,
@@ -423,7 +427,7 @@ impl Renderer {
                 },
                 wgpu::BindGroupLayoutEntry {
                     binding: 1,
-                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    visibility: BINDING_VISIBILITY[1],
                     ty: wgpu::BindingType::Texture {
                         sample_type: wgpu::TextureSampleType::Float { filterable: true },
                         view_dimension: wgpu::TextureViewDimension::D2,
@@ -433,7 +437,7 @@ impl Renderer {
                 },
                 wgpu::BindGroupLayoutEntry {
                     binding: 2,
-                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    visibility: BINDING_VISIBILITY[2],
                     ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
                     count: None,
                 },
@@ -453,7 +457,7 @@ impl Renderer {
             bind_group_layouts: &[Some(&bgl)],
             immediate_size: 0,
         });
-        let pipeline = build_pipeline(&device, &layout, format, &shader_source(layer, effects), draws_drops(layer, effects));
+        let pipeline = build_pipeline(&device, &layout, format, &shader_source(layer, effects), draws_drops(layer, effects))?;
         let drop_instances = device.create_buffer(&wgpu::BufferDescriptor {
             label: None,
             size: (MAX_DROP_INSTANCES * 16) as u64,
@@ -506,9 +510,15 @@ impl Renderer {
         self.effects = effects;
         if shader_source(self.layer, old) != shader_source(self.layer, effects) {
             let instanced = draws_drops(self.layer, effects);
-            self.pipeline =
-                build_pipeline(&self.device, &self.layout, self.config.format, &shader_source(self.layer, effects), instanced);
-            self.drops = instanced.then(|| GlassDrops::new(1.0, DROPS_SEED));
+            let source = shader_source(self.layer, effects);
+            // 만들지 못하면 앞의 이펙트를 그대로 그린다. 앱이 죽는 것보다 낫다.
+            match build_pipeline(&self.device, &self.layout, self.config.format, &source, instanced) {
+                Some(pipeline) => {
+                    self.pipeline = pipeline;
+                    self.drops = instanced.then(|| GlassDrops::new(1.0, DROPS_SEED));
+                }
+                None => self.effects = Effects { weather: old.weather, screen: old.screen, ..effects },
+            }
         }
     }
 
@@ -594,13 +604,15 @@ impl Renderer {
 }
 
 /// 물방울은 방울마다 사각형 하나를 겹쳐 그리고, 나머지는 화면을 덮는 삼각형 하나를 그린다.
+/// 만들지 못하면 None 이다. wgpu 는 검증 오류를 기본으로 panic 으로 다루고, panic 은 abort 라 앱 전체가 죽는다.
 fn build_pipeline(
     device: &wgpu::Device,
     layout: &wgpu::PipelineLayout,
     format: wgpu::TextureFormat,
     source: &str,
     instanced: bool,
-) -> wgpu::RenderPipeline {
+) -> Option<wgpu::RenderPipeline> {
+    let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
     let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
         label: None,
         source: wgpu::ShaderSource::Wgsl(Cow::Owned(source.to_owned())),
@@ -621,7 +633,7 @@ fn build_pipeline(
     } else {
         ("vs_main", "fs_main", &[][..], wgpu::PrimitiveTopology::TriangleList, None)
     };
-    device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+    let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
         label: None,
         layout: Some(layout),
         vertex: wgpu::VertexState {
@@ -641,7 +653,12 @@ fn build_pipeline(
         multisample: wgpu::MultisampleState::default(),
         multiview_mask: None,
         cache: None,
-    })
+    });
+    if let Some(error) = pollster::block_on(scope.pop()) {
+        log::error!("pipeline: {error}");
+        return None;
+    }
+    Some(pipeline)
 }
 
 #[cfg(test)]
@@ -685,6 +702,41 @@ mod tests {
                     let entries: Vec<_> = module.entry_points.iter().map(|e| e.name.as_str()).collect();
                     let expected = if draws_drops(layer, effects(weather, screen)) { ["vs_drop", "fs_drop"] } else { ["vs_main", "fs_main"] };
                     assert!(expected.iter().all(|e| entries.contains(e)), "{layer:?} {screen:?}: {entries:?}");
+                }
+            }
+        }
+    }
+
+    /// 문법이 맞아도 바인딩을 보지 못하는 단계에서 읽으면 기기에서 파이프라인을 만들 때 실패한다.
+    #[test]
+    fn every_stage_that_reads_a_binding_can_see_it() {
+        for layer in [Layer::Back, Layer::Front] {
+            for weather in WEATHERS {
+                for screen in SCREENS {
+                    let source = shader_source(layer, effects(weather, screen));
+                    let module = naga::front::wgsl::parse_str(&source).unwrap();
+                    let info = naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::empty())
+                        .validate(&module)
+                        .unwrap();
+                    for (i, ep) in module.entry_points.iter().enumerate() {
+                        let stage = match ep.stage {
+                            naga::ShaderStage::Vertex => wgpu::ShaderStages::VERTEX,
+                            naga::ShaderStage::Fragment => wgpu::ShaderStages::FRAGMENT,
+                            _ => continue,
+                        };
+                        for (handle, var) in module.global_variables.iter() {
+                            let Some(binding) = &var.binding else { continue };
+                            if info.get_entry_point(i)[handle].is_empty() {
+                                continue;
+                            }
+                            assert!(
+                                BINDING_VISIBILITY[binding.binding as usize].contains(stage),
+                                "{layer:?} {screen:?}: {} reads binding {} in {stage:?}",
+                                ep.name,
+                                binding.binding,
+                            );
+                        }
+                    }
                 }
             }
         }
