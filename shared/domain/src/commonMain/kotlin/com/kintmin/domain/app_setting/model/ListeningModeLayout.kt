@@ -22,7 +22,7 @@ data class ListeningModeLayout(
             pinsLyrics = true,
             pinsPlaybackBar = true,
             pinsDisc = true,
-            pinsClock = true,
+            pinsClock = false,
         )
     }
 }
