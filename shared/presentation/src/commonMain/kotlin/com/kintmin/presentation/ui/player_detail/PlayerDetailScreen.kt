@@ -17,11 +17,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -64,10 +68,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -183,9 +190,14 @@ fun PlayerDetailScreen(
         ) { it?.gradientColors?.get(index) ?: artworkBackdropFallback[index] }.value
     }
 
+    val windowSize = LocalWindowInfo.current.containerSize
+    val density = LocalDensity.current
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = Color.Transparent,
+        // 눕히면 카메라 구멍이 옆 가장자리로 온다. 조작부가 그 밑에 깔리지 않게 한다.
+        contentWindowInsets = WindowInsets.safeDrawing,
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -197,73 +209,60 @@ fun PlayerDetailScreen(
                 )
                 .padding(innerPadding),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Spacer(modifier = Modifier.height(20.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconButton(onClick = navigateToBack) {
-                        Icon(
-                            imageVector = Icons.Rounded.ArrowBackIosNew,
-                            contentDescription = "뒤로가기",
-                            tint = overlayContentSecondary,
-                        )
-                    }
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .basicMarquee(),
-                            text = data.title,
-                            color = overlayContent,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center,
-                        )
-                        Text(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .basicMarquee(),
-                            text = data.artist,
-                            color = overlayContentMuted,
-                            fontSize = 12.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                    IconButton(onClick = { sendIntent(PlayerDetailIntent.OnClickMoreButton) }) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.Subject,
-                            contentDescription = "음원 정보",
-                            tint = overlayContentSecondary,
-                        )
-                    }
+            val backButton = @Composable {
+                IconButton(onClick = navigateToBack) {
+                    Icon(
+                        imageVector = Icons.Rounded.ArrowBackIosNew,
+                        contentDescription = "뒤로가기",
+                        tint = overlayContentSecondary,
+                    )
                 }
+            }
 
-                Spacer(modifier = Modifier.height(28.dp))
+            val titleText = @Composable { modifier: Modifier ->
+                Column(
+                    modifier = modifier.padding(horizontal = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .basicMarquee(),
+                        text = data.title,
+                        color = overlayContent,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .basicMarquee(),
+                        text = data.artist,
+                        color = overlayContentMuted,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
 
-                // 가사 패널이 아트워크와 같은 자리·같은 크기를 쓴다. weight 를 바깥이 들고 있어야
-                // 전환할 때 아래 요소들이 밀리지 않는다.
+            val infoButton = @Composable {
+                IconButton(onClick = { sendIntent(PlayerDetailIntent.OnClickMoreButton) }) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.Subject,
+                        contentDescription = "음원 정보",
+                        tint = overlayContentSecondary,
+                    )
+                }
+            }
+
+            val artworkFace = @Composable { modifier: Modifier ->
                 AnimatedContent(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .onSizeChanged { artworkSize = it },
+                    modifier = modifier.onSizeChanged { artworkSize = it },
                     targetState = shownFace,
                     contentKey = { it.contentKey },
                     transitionSpec = {
@@ -322,9 +321,9 @@ fun PlayerDetailScreen(
                         }
                     }
                 }
+            }
 
-                Spacer(modifier = Modifier.height(20.dp))
-
+            val secondaryControls = @Composable {
                 // 칸마다 폭을 똑같이 나눠 준다. SpaceEvenly 는 간격만 같게 해서, 글자인 A-B 가
                 // 아이콘보다 넓으면 가운데 것이 화면 중앙에서 밀린다.
                 Row(
@@ -402,9 +401,9 @@ fun PlayerDetailScreen(
                         )
                     }
                 }
+            }
 
-                Spacer(modifier = Modifier.height(20.dp))
-
+            val seekBar = @Composable {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -432,9 +431,9 @@ fun PlayerDetailScreen(
                     onValueChange = { sendIntent(PlayerDetailIntent.OnChangeTimeSlider(it)) },
                     onValueChangeFinished = { sendIntent(PlayerDetailIntent.OnChangeFinishTimeSlider) },
                 )
+            }
 
-                Spacer(modifier = Modifier.height(20.dp))
-
+            val mainControls = @Composable {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -498,16 +497,12 @@ fun PlayerDetailScreen(
                         )
                     }
                 }
+            }
 
-                // 48dp 다. 이 간격이 재생 버튼의 높이를 정한다 — 아래 두 줄의 두께가 고정이라
-                // 여기를 줄이면 버튼이 그만큼 내려앉는다. 손이 기억하는 자리라 바꾸지 않는다.
-                Spacer(modifier = Modifier.height(48.dp))
-
+            val footer = @Composable { modifier: Modifier ->
                 // 양 끝을 같은 폭으로 잡아야 가운데 글자가 화면 중앙에 선다.
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 12.dp),
+                    modifier = modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     PlaybackValueView(
@@ -552,6 +547,90 @@ fun PlayerDetailScreen(
                 }
             }
 
+            if (with(density) { isSideBySideLayout(width = windowSize.width.toDp(), height = windowSize.height.toDp()) }) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(start = 8.dp, top = 12.dp, end = 24.dp, bottom = 12.dp),
+                ) {
+                    // 뒤로가기는 세로일 때처럼 왼쪽 위 모서리다.
+                    backButton()
+                    Spacer(modifier = Modifier.width(8.dp))
+                    // 높이에 맞춘 정사각이되, 폭이 모자라면 폭에 맞춰 줄인다.
+                    artworkFace(
+                        Modifier
+                            .weight(1f, fill = false)
+                            .align(Alignment.CenterVertically)
+                            .aspectRatio(1f, matchHeightConstraintsFirst = true)
+                    )
+                    Spacer(modifier = Modifier.width(24.dp))
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            titleText(Modifier.weight(1f))
+                            infoButton()
+                        }
+                        Spacer(modifier = Modifier.weight(1f))
+                        secondaryControls()
+                        Spacer(modifier = Modifier.weight(1f))
+                        seekBar()
+                        Spacer(modifier = Modifier.height(12.dp))
+                        mainControls()
+                        Spacer(modifier = Modifier.weight(1f))
+                        footer(Modifier)
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        backButton()
+                        titleText(Modifier.weight(1f))
+                        infoButton()
+                    }
+
+                    Spacer(modifier = Modifier.height(28.dp))
+
+                    // 가사 패널이 아트워크와 같은 자리·같은 크기를 쓴다. weight 를 바깥이 들고 있어야
+                    // 전환할 때 아래 요소들이 밀리지 않는다.
+                    artworkFace(
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    )
+
+                    Spacer(modifier = Modifier.height(20.dp))
+                    secondaryControls()
+                    Spacer(modifier = Modifier.height(20.dp))
+                    seekBar()
+                    Spacer(modifier = Modifier.height(20.dp))
+                    mainControls()
+
+
+                    // 48dp 다. 이 간격이 재생 버튼의 높이를 정한다 — 아래 두 줄의 두께가 고정이라
+                    // 여기를 줄이면 버튼이 그만큼 내려앉는다. 손이 기억하는 자리라 바꾸지 않는다.
+                    Spacer(modifier = Modifier.height(48.dp))
+
+                    footer(Modifier.padding(bottom = 12.dp))
+                }
+            }
+
             PlaybackSpeedDialog(
                 showDialog = data.isPlaybackSpeedMenuVisible,
                 selectedSpeed = data.playbackSpeed,
@@ -585,6 +664,13 @@ fun PlayerDetailScreen(
         }
     }
 }
+
+/** 아트워크를 뺀 세로 배치가 약 420dp 라, 창이 이보다 낮으면 면이 손바닥만큼도 남지 않는다. */
+private val SIDE_BY_SIDE_MAX_HEIGHT = 600.dp
+
+/** 가로로 눕혔거나, 세워 둬도 분할 화면처럼 높이가 모자라면 면과 조작부를 나란히 놓는다. */
+internal fun isSideBySideLayout(width: Dp, height: Dp): Boolean =
+    width > height || height < SIDE_BY_SIDE_MAX_HEIGHT
 
 @Preview
 @Composable
