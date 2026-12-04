@@ -183,6 +183,8 @@ final class RainEffectView: UIView, IosRainEffectSurface {
             return
         }
         handle = created
+        // 올린 뒤에는 표지 바이트를 들고 있지 않는다. 큰 표지는 한 장에 16MB 이고, 렌더러는 표지가 바뀔 때만 다시 만든다.
+        self.cover = nil
         jt_effect_set_view(created, viewValues[0], viewValues[1], viewValues[2], viewValues[3], viewValues[4])
         jt_effect_set_glitch(created, glitch[0], glitch[1], glitch[2], glitch[3], glitch[4], glitch[5])
         applyGlass(created)

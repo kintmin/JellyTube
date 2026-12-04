@@ -5,7 +5,6 @@ import android.graphics.BitmapFactory
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -17,8 +16,6 @@ import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
 import com.kintmin.presentation.theme.artworkBackdropFallback
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 @Composable
 actual fun RainEffectSurface(
@@ -35,14 +32,15 @@ actual fun RainEffectSurface(
     modifier: Modifier,
 ) {
     val latestOnUnavailable by rememberUpdatedState(onUnavailable)
+    val latestOnCoverAspect by rememberUpdatedState(onCoverAspect)
     val context = LocalContext.current
     val effectView = remember(context, isFront) {
-        RainEffectView(context, isFront).also { it.onUnavailable = { latestOnUnavailable() } }
+        RainEffectView(context, isFront).also {
+            it.onUnavailable = { latestOnUnavailable() }
+            it.onCoverAspect = { aspect -> latestOnCoverAspect(aspect) }
+        }
     }
-    val readsCover = settings.readsCover(isFront)
-    val pixels by produceState<RainCover?>(null, coverImagePath, readsCover) {
-        value = withContext(Dispatchers.IO) { decodeCover(coverImagePath.takeIf { readsCover }) }
-    }
+    val coverPath = coverImagePath.takeIf { settings.readsCover(isFront) }
 
     AndroidView(
         modifier = modifier,
@@ -54,18 +52,14 @@ actual fun RainEffectSurface(
             view.setGlitch(glitch)
         },
     )
-    LaunchedEffect(effectView, pixels) {
-        val decoded = pixels ?: return@LaunchedEffect
-        onCoverAspect(decoded.width / decoded.height.toFloat())
-        effectView.setCover(decoded)
-    }
+    LaunchedEffect(effectView, coverPath) { effectView.setCoverPath(coverPath) }
 }
 
 private fun List<RainEffectGlass>.toFlatArray(): FloatArray =
     flatMap { listOf(it.x, it.y, it.width, it.height, it.radius) }.toFloatArray()
 
 /** 표지가 없거나 읽지 못하면 한 점짜리 바탕색을 깐다. 표지가 없어도 이펙트는 그린다. */
-private fun decodeCover(path: String?): RainCover {
+internal fun decodeCover(path: String?): RainCover {
     val bitmap = path?.let(::decodeBounded)
     if (bitmap == null) {
         val pixel = ByteBuffer.allocateDirect(4).order(ByteOrder.BIG_ENDIAN)

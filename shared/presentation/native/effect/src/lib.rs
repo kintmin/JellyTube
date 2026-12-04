@@ -292,14 +292,12 @@ fn pack_uniforms(
     out
 }
 
-/// 상자 필터로 한 단계씩 줄인 mip 사슬. 첫 단계가 원본이다.
+/// 상자 필터로 한 단계씩 줄인 mip 사슬. 원본 다음 단계부터 1px 까지다.
 fn mip_chain(rgba: &[u8], width: u32, height: u32) -> Vec<(u32, u32, Vec<u8>)> {
-    let mut levels = vec![(width, height, rgba.to_vec())];
-    while let Some((w, h, src)) = levels.last() {
-        if *w == 1 && *h == 1 {
-            break;
-        }
-        let (w, h) = (*w, *h);
+    let mut levels: Vec<(u32, u32, Vec<u8>)> = Vec::new();
+    let (mut w, mut h) = (width, height);
+    while w > 1 || h > 1 {
+        let src: &[u8] = levels.last().map_or(rgba, |level| &level.2);
         let (nw, nh) = ((w / 2).max(1), (h / 2).max(1));
         let mut dst = vec![0u8; (nw * nh * 4) as usize];
         for y in 0..nh {
@@ -316,6 +314,7 @@ fn mip_chain(rgba: &[u8], width: u32, height: u32) -> Vec<(u32, u32, Vec<u8>)> {
             }
         }
         levels.push((nw, nh, dst));
+        (w, h) = (nw, nh);
     }
     levels
 }
@@ -402,23 +401,21 @@ impl Renderer {
         }
         surface.configure(&device, &config);
 
+        // 원본은 받은 그대로 올리고 줄인 단계만 새로 만든다. 큰 표지는 한 장에 16MB 라 복사하면 그만큼 순간 메모리가 오른다.
         // 앞 층은 표지를 원래 크기로만 읽는다. 흐린 단계는 뒤 층만 쓴다.
-        let mips = if layer == Layer::Front {
-            vec![(cover_w, cover_h, cover.to_vec())]
-        } else {
-            mip_chain(cover, cover_w, cover_h)
-        };
+        let mips = if layer == Layer::Front { Vec::new() } else { mip_chain(cover, cover_w, cover_h) };
         let texture = device.create_texture(&wgpu::TextureDescriptor {
             label: None,
             size: wgpu::Extent3d { width: cover_w, height: cover_h, depth_or_array_layers: 1 },
-            mip_level_count: mips.len() as u32,
+            mip_level_count: 1 + mips.len() as u32,
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
             format: wgpu::TextureFormat::Rgba8Unorm,
             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
             view_formats: &[],
         });
-        for (level, (w, h, data)) in mips.iter().enumerate() {
+        let levels = std::iter::once((cover_w, cover_h, cover)).chain(mips.iter().map(|(w, h, d)| (*w, *h, d.as_slice())));
+        for (level, (w, h, data)) in levels.enumerate() {
             queue.write_texture(
                 wgpu::TexelCopyTextureInfo {
                     texture: &texture,
@@ -427,8 +424,8 @@ impl Renderer {
                     aspect: wgpu::TextureAspect::All,
                 },
                 data,
-                wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w * 4), rows_per_image: Some(*h) },
-                wgpu::Extent3d { width: *w, height: *h, depth_or_array_layers: 1 },
+                wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w * 4), rows_per_image: Some(h) },
+                wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
             );
         }
         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
@@ -722,16 +719,16 @@ mod tests {
     fn mip_chain_ends_at_one_pixel_and_averages() {
         let rgba = [0, 0, 0, 255, 255, 255, 255, 255, 0, 0, 0, 255, 255, 255, 255, 255];
         let mips = mip_chain(&rgba, 2, 2);
-        assert_eq!(mips.len(), 2);
-        assert_eq!((mips[1].0, mips[1].1), (1, 1));
-        assert_eq!(mips[1].2, vec![128, 128, 128, 255]);
+        assert_eq!(mips.len(), 1);
+        assert_eq!((mips[0].0, mips[0].1), (1, 1));
+        assert_eq!(mips[0].2, vec![128, 128, 128, 255]);
     }
 
     #[test]
     fn mip_chain_halves_non_square_until_one() {
         let mips = mip_chain(&vec![0u8; 4 * 2 * 4], 4, 2);
         let sizes: Vec<_> = mips.iter().map(|m| (m.0, m.1)).collect();
-        assert_eq!(sizes, vec![(4, 2), (2, 1), (1, 1)]);
+        assert_eq!(sizes, vec![(2, 1), (1, 1)]);
     }
 
     #[test]

@@ -42,12 +42,18 @@ internal class RainEffectView(context: Context, private val isFront: Boolean) : 
 
     var onUnavailable: () -> Unit = {}
 
+    /** 표지를 읽을 때마다 비율(너비 ÷ 높이)을 메인 스레드로 알린다. */
+    var onCoverAspect: (Float) -> Unit = {}
+
     private var thread: HandlerThread? = null
     private var handler: Handler? = null
     private val mainHandler = Handler(Looper.getMainLooper())
 
     // 표면보다 먼저 올 수 있어 메인 스레드가 마지막 값을 두고, 렌더 스레드는 그것을 읽어 건다.
-    @Volatile private var cover: RainCover? = null
+    // 표지는 경로만 들고 렌더러를 만들 때 읽는다. 읽은 바이트는 올린 뒤 들고 있지 않는다 — 큰 표지는 한 장에
+    // 16MB 이고, 표면을 다시 만드는 일(백그라운드에서 돌아올 때)은 드물다.
+    @Volatile private var coverPath: String? = null
+    @Volatile private var hasCoverPath = false
     @Volatile private var view = floatArrayOf(1f, 0.5f, 0.5f, 0f, 0f)
     @Volatile private var glass = FloatArray(0)
     @Volatile private var effects = RainEffectSettings.NONE
@@ -72,8 +78,10 @@ internal class RainEffectView(context: Context, private val isFront: Boolean) : 
         }
     }
 
-    fun setCover(cover: RainCover) {
-        this.cover = cover
+    fun setCoverPath(path: String?) {
+        if (hasCoverPath && path == coverPath) return
+        coverPath = path
+        hasCoverPath = true
         onRenderThread {
             // 표지가 바뀌면 텍스처를 다시 만든다. 표지는 플레이리스트가 바뀔 때만 바뀐다.
             destroyRenderer()
@@ -172,9 +180,10 @@ internal class RainEffectView(context: Context, private val isFront: Boolean) : 
 
     private fun createRendererIfReady() {
         val size = surfaceSize ?: return
-        val cover = cover ?: return
+        if (!hasCoverPath) return
         if (!RainEffectNative.isLoaded) return reportUnavailable()
-        cover.pixels.rewind()
+        val cover = decodeCover(coverPath)
+        mainHandler.post { onCoverAspect(cover.width / cover.height.toFloat()) }
         val e = effects
         handle = RainEffectNative.create(
             holder.surface, size.first, size.second, cover.pixels, cover.width, cover.height,
