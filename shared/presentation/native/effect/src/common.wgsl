@@ -3,7 +3,7 @@ struct Uniforms {
     cover: vec4<f32>,  // coverSize.xy, zoom, glass blur (fraction of height)
     view: vec4<f32>,   // center.xy (cover 0~1), shift.xy (fraction of screen)
     glitch: vec4<f32>, // block top, block bottom (fraction of height), shift (fraction of width), strength (0 = off)
-    extra: vec4<f32>,  // glitch block left, right (fraction of width), cover blur (fraction of height), unused
+    extra: vec4<f32>,  // glitch block left, right (fraction of width), cover blur (fraction of height), weather dim
     glass: array<vec4<f32>, MAX_GLASS>,       // x, y, w, h (fraction of screen)
     radius: array<vec4<f32>, MAX_GLASS / 4u>, // corner radius per glass (fraction of height)
 };
@@ -44,10 +44,10 @@ fn cover_uv(fc: vec2<f32>) -> vec2<f32> {
     return (screen / cover_scale() + u.view.xy * cs) / cs;
 }
 
-// 표지에 날씨를 얹은 것. 글씨 앞의 층도 같은 공식으로 다시 계산해 뒤 층과 어긋나지 않게 한다.
+// 글씨 앞의 층이 굴절시켜 비추는 배경. 날씨는 다시 계산하지 않는다 — 방울 안에 비치는 몇 px 짜리 빗줄기는
+// 보이지 않는데, 방울 픽셀마다 날씨 전체를 다시 돌리는 비용은 크다.
 fn background(fc: vec2<f32>) -> vec3<f32> {
-    let base = textureSampleLevel(cover_tex, cover_smp, cover_uv(fc), 0.0).rgb;
-    return base * weather_dim() + weather_light(fc, u.frame.xy, u.frame.z);
+    return textureSampleLevel(cover_tex, cover_smp, cover_uv(fc), 0.0).rgb * u.extra.w;
 }
 
 // 둥근 사각형 안이면 1, 밖이면 0. 가장자리 1px 은 부드럽게 넘어간다.

@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.app_setting.ListeningModePlacement
 import com.kintmin.domain.app_setting.model.ListeningModeLayout
+import com.kintmin.domain.app_setting.model.ListeningModePanel
 import com.kintmin.domain.app_setting.model.ListeningModePlaybackBarStyle
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.overlayContentSecondary
@@ -99,16 +100,20 @@ fun ListeningModePanelsView(
             val isText = layout.playbackBarStyle == ListeningModePlaybackBarStyle.TEXT
             val barMin = if (isText) ListeningModePlacement.TEXT_MIN_WIDTH else ListeningModePlacement.MIN_PANEL_WIDTH
             val barMax = if (isText) ListeningModePlacement.TEXT_MAX_WIDTH else 1f
-            val bar = ListeningModePlacement.clampPanel(layout.playbackBar, mover.heightFraction(barHeight), barMin, barMax)
+            val saved = if (isText) layout.playbackTime else layout.playbackBar
+            fun place(panel: ListeningModePanel) =
+                change(if (isText) layout.copy(playbackTime = panel) else layout.copy(playbackBar = panel))
+            val bar = ListeningModePlacement.clampPanel(saved, mover.heightFraction(barHeight), barMin, barMax)
             ListeningModeEditablePanel(
                 panel = bar,
                 screen = screen,
                 isEditing = data.isEditing,
                 label = "재생바",
-                onMove = { dx, dy -> change(layout.copy(playbackBar = mover.move(bar, dx, dy, barHeight, barMin, barMax))) },
+                onMove = { dx, dy -> place(mover.move(bar, dx, dy, barHeight, barMin, barMax)) },
                 onResizeStart = { resizeStart = layout },
                 onResize = { totalDx, _ ->
-                    change(layout.copy(playbackBar = mover.resize(resizeStart.playbackBar, totalDx, barHeight, barMin, barMax)))
+                    val start = if (isText) resizeStart.playbackTime else resizeStart.playbackBar
+                    place(mover.resize(start, totalDx, barHeight, barMin, barMax))
                 },
                 onGestureEnd = finish,
                 onHeightChanged = { barHeight = it },

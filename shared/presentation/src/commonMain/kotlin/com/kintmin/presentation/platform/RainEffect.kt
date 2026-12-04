@@ -12,6 +12,9 @@ import com.kintmin.domain.app_setting.model.ListeningModeWeather
 internal const val RAIN_EFFECT_FRAMES_PER_SECOND = 30
 internal const val RAIN_EFFECT_RESOLUTION_SCALE = 0.5f
 
+/** 필름은 초당 12장처럼 끊어 바뀐다. 그보다 자주 그려도 같은 장이 반복될 뿐이다. */
+internal const val FILM_FRAMES_PER_SECOND = 12
+
 /** 이펙트 아래를 흐리게 그릴 판 하나. 모두 화면 대비 비율이고 [radius] 는 화면 높이 대비다. */
 data class RainEffectGlass(
     val x: Float,
@@ -48,6 +51,13 @@ data class RainEffectSettings(
     } else {
         weather != ListeningModeWeather.NONE.ordinal || (camera == ListeningModeCamera.SWAY.ordinal && !isCameraPaused)
     }
+
+    /** 매 프레임 그릴 때의 프레임 수. */
+    fun framesPerSecond(isFront: Boolean): Int =
+        if (isFront && screen == ListeningModeScreenEffect.FILM.ordinal) FILM_FRAMES_PER_SECOND else RAIN_EFFECT_FRAMES_PER_SECOND
+
+    /** 필름은 표지를 비추지 않으므로 표지를 읽어 올리지 않는다. */
+    fun readsCover(isFront: Boolean): Boolean = !(isFront && screen == ListeningModeScreenEffect.FILM.ordinal)
 
     companion object {
         val NONE = RainEffectSettings(0, 0, 0, false)

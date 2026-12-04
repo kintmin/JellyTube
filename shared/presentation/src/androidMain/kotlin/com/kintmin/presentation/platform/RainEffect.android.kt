@@ -39,8 +39,9 @@ actual fun RainEffectSurface(
     val effectView = remember(context, isFront) {
         RainEffectView(context, isFront).also { it.onUnavailable = { latestOnUnavailable() } }
     }
-    val pixels by produceState<RainCover?>(null, coverImagePath) {
-        value = withContext(Dispatchers.IO) { decodeCover(coverImagePath) }
+    val readsCover = settings.readsCover(isFront)
+    val pixels by produceState<RainCover?>(null, coverImagePath, readsCover) {
+        value = withContext(Dispatchers.IO) { decodeCover(coverImagePath.takeIf { readsCover }) }
     }
 
     AndroidView(

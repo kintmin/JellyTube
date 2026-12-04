@@ -1,9 +1,5 @@
-// 눈은 가볍다. 줄마다 내려오는 속도가 다르고, 내려오다 잠깐 늦춰지며 떠 있고, 송이마다 다른 박자로 나풀거리며,
-// 바람에 밀린다. 가까운 송이일수록 크고 부드럽게 번지며 바람에 더 밀린다. 모두 같은 속도로 곧게 내려오면
-// 눈이 아니라 흰 점이 흘러가는 것처럼 보인다.
-//
-// 송이에는 테두리가 없다. 가운데가 가장 밝고 바깥으로 갈수록 서서히 사라진다. 가운데를 꽉 채운 원판은 가장자리를
-// 흐려도 테두리가 남아 눈이 아니라 붙여 놓은 원으로 보인다.
+// 눈은 가볍다. 줄마다 내려오는 속도가 다르고, 내려오다 잠깐 늦춰지며, 송이마다 다른 박자로 나풀거리고,
+// 바람에 밀린다. 가까운 송이일수록 크게 번지며 바람에 더 밀린다. 송이에는 테두리가 없다.
 
 // 화면 높이를 1 로 둔 좌표에서 칸마다 많아야 한 송이다. 송이가 나풀거려도 칸 밖으로 나가지 않게 가운데 근처에 둔다.
 // radius 는 칸 대비 크기(빛이 거의 사라지는 거리), depth 는 바람에 밀리는 정도다.
@@ -29,7 +25,10 @@ fn snow_layer(
     let id = floor(p);
     let r1 = hash21(id + seed);
     let r2 = hash21(id + seed + 17.0);
-    let on = step(1.0 - presence, hash21(id + seed + 31.0));
+    // 송이가 없는 칸이 대부분이다. 그 칸에서는 나머지를 계산하지 않는다.
+    if (hash21(id + seed + 31.0) < 1.0 - presence) {
+        return 0.0;
+    }
     // 느린 흔들림과 빠른 떨림을 겹쳐 송이마다 다른 박자로 나풀거린다.
     let flutter = 0.14 * sin(time * (0.7 + 1.1 * r2) + r1 * 6.2831) + 0.05 * sin(time * (2.3 + r1) + r2 * 6.2831);
     let center = vec2<f32>(0.5 + (r1 - 0.5) * 0.2 + flutter, 0.3 + 0.4 * r2);
@@ -38,11 +37,7 @@ fn snow_layer(
     let stretch = 1.15 + speed * rate * depth * 4.0;
     let q = (fract(p) - center) / vec2<f32>(size, size * stretch);
     let flake = exp(-dot(q, q) * 3.0);
-    return on * flake * (0.7 + 0.3 * r1);
-}
-
-fn weather_dim() -> f32 {
-    return 0.8;
+    return flake * (0.7 + 0.3 * r1);
 }
 
 fn weather_light(fc: vec2<f32>, res: vec2<f32>, time: f32) -> vec3<f32> {

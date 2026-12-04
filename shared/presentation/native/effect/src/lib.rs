@@ -62,6 +62,18 @@ impl Weather {
     }
 }
 
+impl Weather {
+    /// 날씨가 표지를 어둡게 하는 정도. 글씨 앞의 층도 같은 값으로 표지를 비춰 두 층의 밝기가 맞는다.
+    fn dim(self) -> f32 {
+        match self {
+            Self::None => 0.85,
+            Self::Rain => 0.72,
+            Self::Snow => 0.8,
+            Self::Dust => 0.76,
+        }
+    }
+}
+
 impl Screen {
     fn from_index(i: i32) -> Self {
         match i {
@@ -107,19 +119,17 @@ impl Effects {
 }
 
 /// 판 개수는 셰이더 파일에 적지 않고 여기서 주입한다. 고른 날씨와 층만 이어 붙여 쓰지 않는 계산을 싣지 않는다.
+/// 앞 층은 날씨를 그리지 않으므로 날씨가 바뀌어도 파이프라인을 다시 만들지 않는다.
 fn shader_source(layer: Layer, effects: Effects) -> String {
-    let main = match (layer, effects.screen) {
-        (Layer::Back, _) | (Layer::Front, Screen::None) => include_str!("back.wgsl"),
-        (Layer::Front, Screen::Drops) => include_str!("front_drops.wgsl"),
-        (Layer::Front, Screen::Glitch) => include_str!("front_glitch.wgsl"),
-        (Layer::Front, Screen::Film) => include_str!("front_film.wgsl"),
+    let (weather, main) = match (layer, effects.screen) {
+        (Layer::Back, _) => (effects.weather.source(), include_str!("back.wgsl")),
+        // 그리지 않는 자리다. 파이프라인은 있어야 해서 가장 작은 조합을 둔다.
+        (Layer::Front, Screen::None) => (Weather::None.source(), include_str!("back.wgsl")),
+        (Layer::Front, Screen::Drops) => ("", include_str!("front_drops.wgsl")),
+        (Layer::Front, Screen::Glitch) => ("", include_str!("front_glitch.wgsl")),
+        (Layer::Front, Screen::Film) => ("", include_str!("front_film.wgsl")),
     };
-    format!(
-        "const MAX_GLASS: u32 = {MAX_GLASS}u;\n{}\n{}\n{}",
-        include_str!("common.wgsl"),
-        effects.weather.source(),
-        main,
-    )
+    format!("const MAX_GLASS: u32 = {MAX_GLASS}u;\n{}\n{weather}\n{main}", include_str!("common.wgsl"))
 }
 
 /// 흔들림 폭(화면 대비).
@@ -180,17 +190,25 @@ const MAX_DROP_INSTANCES: usize = glass_drops::MAX_DROPS + glass_drops::MAX_DROP
 
 /// 방울 하나가 x, y, 반지름, 세로로 늘어난 배율이다. 가만히 있는 방울은 거의 둥글고, 미끄러지는 방울만 길어진다.
 /// 물막 토막은 배율을 음수로 넘겨 셰이더가 방울 모양 대신 가는 줄로 그리게 한다. 물막을 먼저 그려 방울이 그 위에 얹힌다.
-fn drop_instances(drops: &GlassDrops) -> Vec<[f32; 4]> {
+/// [out] 을 비우고 채워 그릴 방울 수를 돌려준다. 매 프레임 새로 할당하지 않게 렌더러가 버퍼를 들고 있다.
+fn drop_instances(drops: &GlassDrops, out: &mut Vec<u8>) -> u32 {
     let streaks = drops.streaks.iter().filter(|s| s.width() > 0.0002).map(|s| {
         let half = ((s.bottom - s.top) / 2.0).max(s.width());
         [s.x, (s.top + s.bottom) / 2.0, s.width(), -half / s.width()]
     });
-    let mut out: Vec<[f32; 4]> = streaks
+    let all = streaks
         .chain(drops.droplets.iter().map(|p| [p.x, p.y, p.r, 1.0]))
         .chain(drops.drops.iter().map(|d| [d.x, d.y, d.r, 1.05 + (d.momentum * 8.0).min(0.8)]))
-        .collect();
-    out.truncate(MAX_DROP_INSTANCES);
-    out
+        .take(MAX_DROP_INSTANCES);
+    out.clear();
+    let mut count = 0;
+    for instance in all {
+        for v in instance {
+            out.extend_from_slice(&v.to_ne_bytes());
+        }
+        count += 1;
+    }
+    count
 }
 
 /// uniform, 표지 텍스처, 샘플러를 어느 단계에서 읽는지. 물방울은 방울 자리를 vertex 단계에서 화면 크기로 바꾼다.
@@ -256,6 +274,7 @@ fn pack_uniforms(
     view: &View,
     glitch: &Glitch,
     cover_blur: f32,
+    dim: f32,
     glass: &[Glass],
 ) -> [f32; UNIFORM_FLOATS] {
     let count = glass.len().min(MAX_GLASS);
@@ -264,7 +283,7 @@ fn pack_uniforms(
     out[4..8].copy_from_slice(&[cover_size[0], cover_size[1], view.zoom, GLASS_BLUR]);
     out[8..12].copy_from_slice(&[view.center[0], view.center[1], view.shift[0], view.shift[1]]);
     out[12..16].copy_from_slice(&[glitch.top, glitch.bottom, glitch.shift, glitch.strength]);
-    out[16..20].copy_from_slice(&[glitch.left, glitch.right, cover_blur, 0.0]);
+    out[16..20].copy_from_slice(&[glitch.left, glitch.right, cover_blur, dim]);
     for (i, g) in glass.iter().take(count).enumerate() {
         let base = 20 + i * 4;
         out[base..base + 4].copy_from_slice(&[g.x, g.y, g.w, g.h]);
@@ -321,6 +340,7 @@ struct Renderer {
     /// 물방울을 그리는 앞 층에서만 있다.
     drops: Option<GlassDrops>,
     drop_instances: wgpu::Buffer,
+    drop_bytes: Vec<u8>,
     last_time: Option<f32>,
 }
 
@@ -382,7 +402,12 @@ impl Renderer {
         }
         surface.configure(&device, &config);
 
-        let mips = mip_chain(cover, cover_w, cover_h);
+        // 앞 층은 표지를 원래 크기로만 읽는다. 흐린 단계는 뒤 층만 쓴다.
+        let mips = if layer == Layer::Front {
+            vec![(cover_w, cover_h, cover.to_vec())]
+        } else {
+            mip_chain(cover, cover_w, cover_h)
+        };
         let texture = device.create_texture(&wgpu::TextureDescriptor {
             label: None,
             size: wgpu::Extent3d { width: cover_w, height: cover_h, depth_or_array_layers: 1 },
@@ -493,6 +518,7 @@ impl Renderer {
             glass: Vec::new(),
             drops: draws_drops(layer, effects).then(|| GlassDrops::new(1.0, DROPS_SEED)),
             drop_instances,
+            drop_bytes: Vec::with_capacity(MAX_DROP_INSTANCES * 16),
             last_time: None,
         })
     }
@@ -525,7 +551,12 @@ impl Renderer {
             match build_pipeline(&self.device, &self.layout, self.config.format, &source, instanced) {
                 Some(pipeline) => {
                     self.pipeline = pipeline;
-                    self.drops = instanced.then(|| GlassDrops::new(1.0, DROPS_SEED));
+                    // 이미 방울을 그리던 층이면 맺힌 방울을 그대로 둔다.
+                    if !instanced {
+                        self.drops = None;
+                    } else if self.drops.is_none() {
+                        self.drops = Some(GlassDrops::new(1.0, DROPS_SEED));
+                    }
                 }
                 None => self.effects = Effects { weather: old.weather, screen: old.screen, ..effects },
             }
@@ -554,6 +585,7 @@ impl Renderer {
             &camera_view(&self.view, &self.effects, time),
             &self.glitch,
             cover_blur(&self.effects),
+            self.effects.weather.dim(),
             if self.layer == Layer::Back { &self.glass } else { &[] },
         );
         let mut bytes = [0u8; UNIFORM_FLOATS * 4];
@@ -568,10 +600,8 @@ impl Renderer {
         if let Some(drops) = self.drops.as_mut() {
             drops.height = self.config.height as f32 / self.config.width as f32;
             drops.step(dt);
-            let instances = drop_instances(drops);
-            drop_count = instances.len() as u32;
-            let bytes: Vec<u8> = instances.iter().flatten().flat_map(|v| v.to_ne_bytes()).collect();
-            self.queue.write_buffer(&self.drop_instances, 0, &bytes);
+            drop_count = drop_instances(drops, &mut self.drop_bytes);
+            self.queue.write_buffer(&self.drop_instances, 0, &self.drop_bytes);
         }
 
         let view = frame.texture.create_view(&wgpu::TextureViewDescriptor::default());
@@ -623,7 +653,9 @@ fn build_pipeline(
     source: &str,
     instanced: bool,
 ) -> Option<wgpu::RenderPipeline> {
-    let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
+    let validation = device.push_error_scope(wgpu::ErrorFilter::Validation);
+    // 셰이더를 백엔드 언어로 바꾸거나 드라이버가 컴파일하다 실패하면 Validation 이 아니라 Internal 이다.
+    let internal = device.push_error_scope(wgpu::ErrorFilter::Internal);
     let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
         label: None,
         source: wgpu::ShaderSource::Wgsl(Cow::Owned(source.to_owned())),
@@ -665,7 +697,10 @@ fn build_pipeline(
         multiview_mask: None,
         cache: None,
     });
-    if let Some(error) = pollster::block_on(scope.pop()) {
+    // 쌓은 반대 순서로 꺼낸다.
+    let internal = pollster::block_on(internal.pop());
+    let validation = pollster::block_on(validation.pop());
+    if let Some(error) = internal.or(validation) {
         log::error!("pipeline: {error}");
         return None;
     }
@@ -762,6 +797,15 @@ mod tests {
     }
 
     #[test]
+    fn front_layer_shader_ignores_weather() {
+        for screen in SCREENS {
+            let rain = shader_source(Layer::Front, effects(Weather::Rain, screen));
+            let snow = shader_source(Layer::Front, effects(Weather::Snow, screen));
+            assert_eq!(rain, snow, "{screen:?}");
+        }
+    }
+
+    #[test]
     fn back_layer_shader_ignores_screen_effect() {
         let film = shader_source(Layer::Back, effects(Weather::Rain, Screen::Film));
         let none = shader_source(Layer::Back, effects(Weather::Rain, Screen::None));
@@ -822,13 +866,13 @@ mod tests {
         let glass = vec![Glass { x: 0.1, y: 0.2, w: 0.3, h: 0.4, radius: 0.05 }; MAX_GLASS + 3];
         let view = View { zoom: 1.5, center: [0.4, 0.6], shift: [0.01, -0.01] };
         let glitch = Glitch { top: 0.3, bottom: 0.35, left: 0.2, right: 0.5, shift: 0.02, strength: 1.0 };
-        let u = pack_uniforms([800.0, 400.0], 2.0, [1024.0, 1024.0], &view, &glitch, 0.006, &glass);
+        let u = pack_uniforms([800.0, 400.0], 2.0, [1024.0, 1024.0], &view, &glitch, 0.006, 0.72, &glass);
         assert_eq!(UNIFORM_FLOATS, 100);
         assert_eq!(&u[0..4], &[800.0, 400.0, 2.0, MAX_GLASS as f32]);
         assert_eq!(&u[4..8], &[1024.0, 1024.0, 1.5, GLASS_BLUR]);
         assert_eq!(&u[8..12], &[0.4, 0.6, 0.01, -0.01]);
         assert_eq!(&u[12..16], &[0.3, 0.35, 0.02, 1.0]);
-        assert_eq!(&u[16..20], &[0.2, 0.5, 0.006, 0.0]);
+        assert_eq!(&u[16..20], &[0.2, 0.5, 0.006, 0.72]);
         assert_eq!(&u[20..24], &[0.1, 0.2, 0.3, 0.4]);
         assert_eq!(u[20 + MAX_GLASS * 4], 0.05);
     }

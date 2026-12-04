@@ -5,7 +5,7 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let light = weather_light(fc, res, u.frame.z);
     let uv = cover_uv(fc);
     let blur_lod = log2(max(u.extra.z * res.y / cover_scale(), 1.0));
-    let clear = textureSampleLevel(cover_tex, cover_smp, uv, blur_lod).rgb * weather_dim() + light;
+    let clear = textureSampleLevel(cover_tex, cover_smp, uv, blur_lod).rgb * u.extra.w + light;
 
     // 유리 판 아래는 표지의 작은 mip 을 읽어 흐리고, 날씨는 약하게만 비친다.
     let m = glass_mask(fc, res);

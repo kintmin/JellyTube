@@ -56,6 +56,7 @@ class AppSettingListeningModeLayoutTest {
             lyrics = ListeningModePanel(x = 0.1f, y = 0.2f, width = 0.5f),
             lyricsLineCount = 5,
             playbackBar = ListeningModePanel(x = 0.3f, y = 0.7f, width = 0.6f),
+            playbackTime = ListeningModePanel(x = 0.2f, y = 0.6f, width = 0.25f),
             playbackBarStyle = ListeningModePlaybackBarStyle.TEXT,
             clock = ListeningModePanel(x = 0.6f, y = 0.1f, width = 0.3f),
             texts = listOf(

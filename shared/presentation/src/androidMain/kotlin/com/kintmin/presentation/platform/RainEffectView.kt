@@ -14,8 +14,23 @@ import java.nio.ByteBuffer
 
 internal class RainCover(val pixels: ByteBuffer, val width: Int, val height: Int)
 
-/** 두 층이 같은 시각으로 그려야 글씨 앞의 층이 다시 계산한 날씨가 뒤 층과 어긋나지 않는다. */
-private val effectStartNanos = System.nanoTime()
+/**
+ * 두 층이 같은 시각으로 그려야 흔들림이 맞는다. 기준은 첫 층이 창에 붙을 때 잡고 모든 층이 떨어지면 버린다 —
+ * 프로세스 전체에 하나로 두면 렌더러에 넘기는 f32 시각이 앱 수명만큼 커져 정밀도를 잃는다. 메인 스레드에서만 바꾼다.
+ */
+private object EffectClock {
+    private var attached = 0
+    @Volatile var startNanos = System.nanoTime()
+        private set
+
+    fun attach() {
+        if (attached++ == 0) startNanos = System.nanoTime()
+    }
+
+    fun detach() {
+        attached--
+    }
+}
 
 /**
  * 이펙트를 그리는 표면. 네이티브 호출은 전부 전용 렌더 스레드에서 한다 — 표시 모드가 Fifo 라
@@ -46,6 +61,7 @@ internal class RainEffectView(context: Context, private val isFront: Boolean) : 
     private var isAnimating = false
     private var isLooping = false
     private var lastFrameNanos = 0L
+    private var framesPerSecond = RAIN_EFFECT_FRAMES_PER_SECOND
 
     init {
         holder.addCallback(this)
@@ -106,6 +122,16 @@ internal class RainEffectView(context: Context, private val isFront: Boolean) : 
         }
     }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        EffectClock.attach()
+    }
+
+    override fun onDetachedFromWindow() {
+        EffectClock.detach()
+        super.onDetachedFromWindow()
+    }
+
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         if (w > 0 && h > 0) holder.setFixedSize((w * RAIN_EFFECT_RESOLUTION_SCALE).toInt(), (h * RAIN_EFFECT_RESOLUTION_SCALE).toInt())
@@ -158,6 +184,8 @@ internal class RainEffectView(context: Context, private val isFront: Boolean) : 
         val view = view
         RainEffectNative.setView(handle, view[0], view[1], view[2], view[3], view[4])
         RainEffectNative.setGlass(handle, glass)
+        val g = glitch
+        RainEffectNative.setGlitch(handle, g.top, g.bottom, g.left, g.right, g.shift, g.strength)
     }
 
     private fun applyEffects(e: RainEffectSettings) =
@@ -178,12 +206,14 @@ internal class RainEffectView(context: Context, private val isFront: Boolean) : 
     /** 움직일 것이 있을 때만 프레임 수를 알린다. 알리지 않으면 그리는 동안 디스플레이가 최고 주사율로 올라간다. */
     private fun updateAnimating(force: Boolean = false) {
         val animating = effects.animates(isFront)
-        if (animating == isAnimating && !force) return
+        val fps = effects.framesPerSecond(isFront)
+        if (animating == isAnimating && fps == framesPerSecond && !force) return
         isAnimating = animating
+        framesPerSecond = fps
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val surface = holder.surface
             if (surface.isValid) {
-                val rate = if (animating) RAIN_EFFECT_FRAMES_PER_SECOND.toFloat() else 0f
+                val rate = if (animating) fps.toFloat() else 0f
                 surface.setFrameRate(rate, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE)
             }
         }
@@ -194,7 +224,7 @@ internal class RainEffectView(context: Context, private val isFront: Boolean) : 
         if (!isAnimating && handle != 0L) renderNow()
     }
 
-    private fun renderNow() = RainEffectNative.render(handle, (System.nanoTime() - effectStartNanos) / 1e9f)
+    private fun renderNow() = RainEffectNative.render(handle, (System.nanoTime() - EffectClock.startNanos) / 1e9f)
 
     private fun startFrameLoopIfNeeded() {
         if (!isAnimating || isLooping || !isRunning) return
@@ -211,7 +241,7 @@ internal class RainEffectView(context: Context, private val isFront: Boolean) : 
                 return
             }
             // 디스플레이 주기에 맞춰 오는 콜백 중 간격을 채운 것만 그린다. 2ms 는 콜백 시각의 흔들림 몫이다.
-            val interval = 1_000_000_000L / RAIN_EFFECT_FRAMES_PER_SECOND
+            val interval = 1_000_000_000L / framesPerSecond
             if (frameTimeNanos - lastFrameNanos >= interval - 2_000_000L && handle != 0L) {
                 lastFrameNanos = frameTimeNanos
                 renderNow()

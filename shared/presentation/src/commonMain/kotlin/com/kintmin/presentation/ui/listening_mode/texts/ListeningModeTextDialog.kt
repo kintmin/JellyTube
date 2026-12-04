@@ -1,7 +1,6 @@
 package com.kintmin.presentation.ui.listening_mode.texts
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
@@ -43,7 +42,6 @@ fun ListeningModeTextDialog(
     JellyTubeDialog(
         showDialog = true,
         onDismiss = onDismiss,
-        modifier = Modifier.imePadding(),
         dismissOnClickOutside = false,
         surfaceModifier = Modifier.padding(24.dp).widthIn(max = 480.dp).fillMaxWidth(),
     ) {

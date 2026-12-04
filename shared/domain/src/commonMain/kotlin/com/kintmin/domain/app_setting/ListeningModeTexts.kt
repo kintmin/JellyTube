@@ -31,5 +31,11 @@ object ListeningModeTexts {
         texts.map { if (it.id == id) it.copy(panel = panel) else it }
 
     private fun String.toSingleLine(): String? =
-        lines().joinToString(" ") { it.trim() }.trim().take(MAX_LENGTH).takeIf { it.isNotEmpty() }
+        lines().joinToString(" ") { it.trim() }.trim().takeCharacters(MAX_LENGTH).takeIf { it.isNotEmpty() }
+
+    /** 이모지처럼 두 char 로 된 글자를 반으로 자르지 않는다. 반만 남으면 저장할 때 깨진 글자가 된다. */
+    private fun String.takeCharacters(max: Int): String {
+        val cut = take(max)
+        return if (cut.isNotEmpty() && cut.last().isHighSurrogate()) cut.dropLast(1) else cut
+    }
 }

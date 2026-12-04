@@ -69,12 +69,14 @@ pub struct GlassDrops {
     pub streaks: Vec<Streak>,
     pub height: f32,
     rng: u64,
+    /// 매 프레임 새로 할당하지 않게 들고 있는 작업 버퍼.
+    moving: Vec<(f32, f32, f32)>,
     next_id: u32,
 }
 
 impl GlassDrops {
     pub fn new(height: f32, seed: u64) -> Self {
-        Self { drops: Vec::new(), droplets: Vec::new(), streaks: Vec::new(), height, rng: seed.max(1), next_id: 0 }
+        Self { drops: Vec::new(), droplets: Vec::new(), streaks: Vec::new(), height, rng: seed.max(1), moving: Vec::new(), next_id: 0 }
     }
 
     fn rand(&mut self) -> f32 {
@@ -199,12 +201,13 @@ impl GlassDrops {
 
     /// 흘러내리는 방울이 지나간 자리의 물보라는 그 방울에 덮여 쓸려 간다.
     fn wipe_droplets(&mut self) {
-        let moving: Vec<(f32, f32, f32)> =
-            self.drops.iter().filter(|d| d.momentum > 0.0 && d.r > 0.0).map(|d| (d.x, d.y, d.r)).collect();
-        if moving.is_empty() {
-            return;
+        let mut moving = std::mem::take(&mut self.moving);
+        moving.clear();
+        moving.extend(self.drops.iter().filter(|d| d.momentum > 0.0 && d.r > 0.0).map(|d| (d.x, d.y, d.r)));
+        if !moving.is_empty() {
+            self.droplets.retain(|p| moving.iter().all(|&(x, y, r)| (p.x - x).hypot(p.y - y) > r * 0.9));
         }
-        self.droplets.retain(|p| moving.iter().all(|&(x, y, r)| (p.x - x).hypot(p.y - y) > r * 0.9));
+        self.moving = moving;
     }
 }
 

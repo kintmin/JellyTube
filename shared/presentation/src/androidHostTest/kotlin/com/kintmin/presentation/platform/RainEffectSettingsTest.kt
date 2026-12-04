@@ -41,6 +41,16 @@ class RainEffectSettingsTest {
         assertFalse(settings(weather = ListeningModeWeather.RAIN).animates(isFront = true))
     }
 
+    @Test
+    fun `필름은 초당 12장으로 그리고 표지를 읽지 않는다`() {
+        val film = settings(screen = ListeningModeScreenEffect.FILM)
+        assertEquals(FILM_FRAMES_PER_SECOND, film.framesPerSecond(isFront = true))
+        assertFalse(film.readsCover(isFront = true))
+        assertEquals(RAIN_EFFECT_FRAMES_PER_SECOND, settings(screen = ListeningModeScreenEffect.DROPS).framesPerSecond(isFront = true))
+        assertTrue(settings(screen = ListeningModeScreenEffect.DROPS).readsCover(isFront = true))
+        assertTrue(film.readsCover(isFront = false))
+    }
+
     /** 렌더러는 ordinal 로 받는다. 한쪽 순서만 바꾸면 다른 이펙트가 그려진다. */
     @Test
     fun `Kotlin enum 순서와 Rust enum 순서가 같다`() {

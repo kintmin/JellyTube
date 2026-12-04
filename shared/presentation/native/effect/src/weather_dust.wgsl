@@ -6,15 +6,13 @@ fn dust_layer(uv: vec2<f32>, time: f32, scale: f32, speed: f32, radius: f32, see
     let id = floor(p);
     let r1 = hash21(id + seed);
     let r2 = hash21(id + seed + 17.0);
-    let on = step(0.7, hash21(id + seed + 31.0));
+    if (hash21(id + seed + 31.0) < 0.7) {
+        return 0.0;
+    }
     let center = vec2<f32>(0.2 + 0.6 * r1, 0.2 + 0.6 * r2);
     let d = length(fract(p) - center);
     let twinkle = 0.55 + 0.45 * sin(time * (0.4 + r2 * 0.8) + r1 * 6.2831);
-    return on * twinkle * (1.0 - smoothstep(0.0, radius, d));
-}
-
-fn weather_dim() -> f32 {
-    return 0.76;
+    return twinkle * (1.0 - smoothstep(0.0, radius, d));
 }
 
 fn weather_light(fc: vec2<f32>, res: vec2<f32>, time: f32) -> vec3<f32> {

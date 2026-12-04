@@ -6,6 +6,8 @@ data class ListeningModeLayout(
     val lyrics: ListeningModePanel,
     val lyricsLineCount: Int,
     val playbackBar: ListeningModePanel,
+    /** 재생바를 시간 글자로 띄울 때의 자리. 막대와 크기 범위가 달라 자리를 따로 기억한다. */
+    val playbackTime: ListeningModePanel,
     val playbackBarStyle: ListeningModePlaybackBarStyle,
     val clock: ListeningModePanel,
     val texts: List<ListeningModeText>,
@@ -20,6 +22,7 @@ data class ListeningModeLayout(
             lyrics = ListeningModePanel(x = 0.05f, y = 0.22f, width = 0.42f),
             lyricsLineCount = 3,
             playbackBar = ListeningModePanel(x = 0.05f, y = 0.8f, width = 0.42f),
+            playbackTime = ListeningModePanel(x = 0.05f, y = 0.8f, width = 0.18f),
             playbackBarStyle = ListeningModePlaybackBarStyle.BAR,
             clock = ListeningModePanel(x = 0.41f, y = 0.04f, width = 0.18f),
             texts = emptyList(),

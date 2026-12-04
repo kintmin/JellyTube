@@ -45,8 +45,7 @@ fn vs_drop(@builtin(vertex_index) i: u32, @location(0) d: vec4<f32>) -> DropOut 
 @fragment
 fn fs_drop(in: DropOut) -> @location(0) vec4<f32> {
     if (in.kind > 1.5) {
-        // 물보라와 흘러내린 자리의 구슬은 하이라이트 없는 작은 점이다. 방울처럼 그리면 방울을 복제한 것처럼 보인다.
-        // 몇 px 짜리 점이 어두운 곳을 비추거나 테두리가 어두우면 물이 아니라 먼지로 보이므로, 그 자리의 배경과
+        // 물보라와 흘러내린 자리의 구슬은 하이라이트 없는 작은 점이다. 테두리를 어둡히지 않고 그 자리의 배경과
         // 섞어 살짝 밝게만 한다.
         let d = length(in.local);
         let mask = 1.0 - smoothstep(0.6, 1.0, d);
@@ -70,7 +69,7 @@ fn fs_drop(in: DropOut) -> @location(0) vec4<f32> {
         return vec4<f32>(col * a, a);
     }
     // 가만히 있는 방울은 둥글되 윤곽이 제각각 조금씩 찌그러져 있다. 미끄러지는 방울만 위가 좁아져 물방울
-    // 모양이 된다. 모두 같은 물방울 모양이면 유리에 맺힌 물이 아니라 붙여 놓은 그림처럼 보인다.
+    // 모양이 된다.
     let width = mix(1.0, mix(0.55, 1.0, smoothstep(-1.0, 0.3, in.local.y)), in.elongation);
     let n = vec2<f32>(in.local.x / width, in.local.y);
     let angle = atan2(n.y, n.x);
@@ -81,7 +80,7 @@ fn fs_drop(in: DropOut) -> @location(0) vec4<f32> {
         discard;
     }
     // 렌즈라 뒤의 배경을 뒤집고 키워 비춘다. 빛이 꺾이는 아래쪽 가장자리만 어둡고, 위쪽에 작은 반사가 맺힌다.
-    // 작은 방울은 가장자리가 면적의 대부분이라, 가장자리를 넓고 진하게 어둡히면 방울 전체가 흙탕물 얼룩처럼 보인다.
+    // 작은 방울은 가장자리가 면적의 대부분이라 그늘은 바깥 쪽 좁게, 옅게만 둔다.
     var col = mix(background(in.pos.xy - n * in.radius_px * 2.2), background(in.pos.xy), 0.2) * 1.1 + vec3<f32>(0.03);
     let rim = smoothstep(0.75, 1.0, d) * (0.15 + 0.2 * smoothstep(-0.5, 0.8, n.y));
     col = col * (1.0 - rim);

@@ -34,7 +34,14 @@ internal class IosRainEffectViewAdapter(
                 surface.setCoverTransform(zoom, centerX, centerY, shiftX, shiftY)
             override fun setGlass(values: List<Float>) = surface.setGlass(values)
             override fun setEffects(settings: RainEffectSettings) =
-                surface.setEffects(settings.weather, settings.screen, settings.camera, settings.isCameraPaused, settings.animates(isFront))
+                surface.setEffects(
+                    settings.weather,
+                    settings.screen,
+                    settings.camera,
+                    settings.isCameraPaused,
+                    settings.animates(isFront),
+                    settings.framesPerSecond(isFront),
+                )
             override fun setGlitch(glitch: RainEffectGlitch) =
                 surface.setGlitch(glitch.top, glitch.bottom, glitch.left, glitch.right, glitch.shift, glitch.strength)
             override fun release() = surface.tearDownEffect()

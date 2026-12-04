@@ -41,6 +41,13 @@ class ListeningModeTextsTest {
     }
 
     @Test
+    fun `길이 끝에 걸친 이모지는 반으로 자르지 않고 뺀다`() {
+        val texts = ListeningModeTexts.add(emptyList(), "가".repeat(ListeningModeTexts.MAX_LENGTH - 1) + "🌧")
+
+        assertEquals("가".repeat(ListeningModeTexts.MAX_LENGTH - 1), texts.single().content)
+    }
+
+    @Test
     fun `지운 뒤에 넣어도 남은 글씨와 id 가 겹치지 않는다`() {
         val three = (1..3).fold(emptyList<ListeningModeText>()) { acc, i ->
             ListeningModeTexts.add(acc, "글씨 $i")

@@ -45,7 +45,10 @@ actual fun RainEffectSurface(
         )
     }
     DisposableEffect(effect) { onDispose { effect.release() } }
-    LaunchedEffect(effect, coverImagePath) { effect.setCover(coverImagePath, artworkBackdropFallback[1].toArgb()) }
+    val readsCover = settings.readsCover(isFront)
+    LaunchedEffect(effect, coverImagePath, readsCover) {
+        effect.setCover(coverImagePath.takeIf { readsCover }, artworkBackdropFallback[1].toArgb())
+    }
 
     UIKitView(
         factory = { effect.view },
