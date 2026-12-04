@@ -46,6 +46,9 @@ internal class IosPlaybackController(
     override val playingMediaItem: MediaControlData?
         get() = bridge.playingItem()?.toMediaControlData()
 
+    override val playOrder: List<MediaControlData>
+        get() = bridge.playOrder().map { it.toMediaControlData() }
+
     override val currentPlaylistId: Int?
         get() = currentPlaylistIdState
 
@@ -92,6 +95,8 @@ internal class IosPlaybackController(
             items = mediaControlDataList.map { it.toIosMediaItem() },
         )
     }
+
+    override fun skipTo(mediaId: Int) = bridge.skipTo(mediaId.toString())
 
     override fun clearQueue() {
         currentPlaylistIdState = null

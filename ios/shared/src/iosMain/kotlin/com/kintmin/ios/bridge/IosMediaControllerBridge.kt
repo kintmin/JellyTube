@@ -28,6 +28,12 @@ interface IosMediaControllerBridge {
     /** 지금 걸려 있는 곡. 큐의 진실은 Swift 가 쥐므로 Kotlin 은 여기서만 읽는다. */
     fun playingItem(): IosMediaItem?
 
+    /** 큐를 실제로 틀 순서대로. 섞기가 켜져 있으면 섞인 순서다. */
+    fun playOrder(): List<IosMediaItem>
+
+    /** 큐에 없는 곡이면 아무것도 하지 않는다. */
+    fun skipTo(mediaId: String)
+
     fun currentPositionMillis(): Long
     fun durationMillis(): Long
 

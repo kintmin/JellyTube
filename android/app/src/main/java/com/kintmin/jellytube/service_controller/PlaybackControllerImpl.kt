@@ -3,6 +3,7 @@ package com.kintmin.jellytube.service_controller
 import android.content.ComponentName
 import android.content.Context
 import androidx.core.content.ContextCompat
+import androidx.media3.common.C
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player.COMMAND_SET_VOLUME
 import androidx.media3.common.Player.REPEAT_MODE_ALL
@@ -105,6 +106,16 @@ class PlaybackControllerImpl(
 
     override val playingMediaItem: MediaControlData?
         get() = getMediaController()?.currentMediaItem?.toMediaControlData()
+    // 섞인 순서는 큐 인덱스 순서가 아니다. Timeline 의 다음 창을 따라 걸어야 나온다.
+    override val playOrder: List<MediaControlData>
+        get() {
+            val mediaController = getMediaController() ?: return emptyList()
+            val timeline = mediaController.currentTimeline
+            val shuffle = mediaController.shuffleModeEnabled
+            return generateSequence(timeline.getFirstWindowIndex(shuffle).takeIf { it != C.INDEX_UNSET }) {
+                timeline.getNextWindowIndex(it, REPEAT_MODE_OFF, shuffle).takeIf { next -> next != C.INDEX_UNSET }
+            }.map { mediaController.getMediaItemAt(it).toMediaControlData() }.toList()
+        }
     override val currentPlaylistId: Int?
         get() = currentPlaylistIdState
     override val currentPosition: Long?
@@ -152,6 +163,16 @@ class PlaybackControllerImpl(
         }
 
         playbackPlaylist(startMediaId).getOrThrow()
+    }
+
+    override fun skipTo(mediaId: Int) {
+        val mediaController = getMediaController() ?: return
+        val targetIndex = findMediaItem(mediaId).getOrNull() ?: return
+        mediaController.seekTo(targetIndex, 0)
+        if (!mediaController.isPlaying) {
+            mediaController.prepare()
+            mediaController.play()
+        }
     }
 
     override fun clearQueue() {

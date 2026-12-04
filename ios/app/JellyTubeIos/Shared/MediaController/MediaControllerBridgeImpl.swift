@@ -51,6 +51,13 @@ final class MediaControllerBridgeImpl: IosMediaControllerBridge {
 
     func playingItem() -> IosMediaItem? { onMain { $0.currentItem?.toSharedItem() } }
 
+    func playOrder() -> [IosMediaItem] { onMain { $0.playOrder.map { $0.toSharedItem() } } }
+
+    func skipTo(mediaId: String) {
+        guard let id = Int(mediaId) else { return }
+        onMain { $0.skipTo(mediaId: id) }
+    }
+
     func currentPositionMillis() -> Int64 { onMain { $0.positionMillis } }
 
     func durationMillis() -> Int64 { onMain { $0.durationMillis } }
