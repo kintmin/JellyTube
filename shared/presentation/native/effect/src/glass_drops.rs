@@ -6,13 +6,13 @@
 
 /// 작은 방울이 유리를 고르게 덮고, 합쳐져 커진 것만 흘러내린다.
 const DROP_RATE: f32 = 8.0;
-const DROPLET_RATE: f32 = 60.0;
+const DROPLET_RATE: f32 = 35.0;
 pub const MAX_DROPS: usize = 350;
-pub const MAX_DROPLETS: usize = 2000;
-const MIN_R: f32 = 0.0018;
-const MAX_R: f32 = 0.011;
-const DROPLET_MIN_R: f32 = 0.0007;
-const DROPLET_MAX_R: f32 = 0.0016;
+pub const MAX_DROPLETS: usize = 1200;
+const MIN_R: f32 = 0.0022;
+const MAX_R: f32 = 0.013;
+const DROPLET_MIN_R: f32 = 0.0009;
+const DROPLET_MAX_R: f32 = 0.0018;
 /// 이보다 작은 방울은 표면 장력을 이기지 못해 흘러내리지 않는다. 빗방울 하나로는 닿지 않고 합쳐져야 넘는다.
 const SLIDE_MIN_R: f32 = 0.55 * MAX_R;
 /// 흘러내리는 방울이 구슬을 떨어뜨리는 간격(화면 너비 대비 이동 거리).
@@ -109,7 +109,7 @@ impl GlassDrops {
             if self.drops.len() >= MAX_DROPS {
                 break;
             }
-            let r = MIN_R + (MAX_R - MIN_R) * self.rand().powi(3);
+            let r = MIN_R + (MAX_R - MIN_R) * self.rand().powf(2.5);
             let (x, y) = (self.rand(), self.rand() * self.height);
             self.land(x, y, r);
         }

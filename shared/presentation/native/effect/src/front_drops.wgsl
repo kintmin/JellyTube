@@ -46,13 +46,16 @@ fn vs_drop(@builtin(vertex_index) i: u32, @location(0) d: vec4<f32>) -> DropOut 
 fn fs_drop(in: DropOut) -> @location(0) vec4<f32> {
     if (in.kind > 1.5) {
         // 물보라와 흘러내린 자리의 구슬은 하이라이트 없는 작은 점이다. 방울처럼 그리면 방울을 복제한 것처럼 보인다.
+        // 몇 px 짜리 점이 어두운 곳을 비추거나 테두리가 어두우면 물이 아니라 먼지로 보이므로, 그 자리의 배경과
+        // 섞어 살짝 밝게만 한다.
         let d = length(in.local);
         let mask = 1.0 - smoothstep(0.6, 1.0, d);
         if (mask <= 0.0) {
             discard;
         }
-        let col = background(in.pos.xy - in.local * in.radius_px * 1.5) * mix(1.05, 0.55, smoothstep(0.3, 1.0, d));
-        let a = mask * 0.85;
+        let lens = background(in.pos.xy - in.local * in.radius_px * 1.5);
+        let col = mix(lens, background(in.pos.xy), 0.5) * mix(1.15, 0.95, smoothstep(0.3, 1.0, d));
+        let a = mask * 0.55;
         return vec4<f32>(col * a, a);
     }
     if (in.kind > 0.5) {
