@@ -34,7 +34,6 @@ import androidx.compose.material.icons.rounded.ArrowBackIosNew
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.MusicNote
@@ -44,6 +43,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -113,7 +113,7 @@ fun PlayerDetailScreen(
     navigateToPlayingPlaylist: (playlistId: Int, audioMediaId: Int?) -> Unit,
     navigateToLyricsSearch: (audioMediaId: Int, query: String, durationSeconds: Double?, playbackDurationSeconds: Double?) -> Unit,
     navigateToLyricsViewer: (audioMediaId: Int) -> Unit,
-    navigateToFullscreen: () -> Unit,
+    navigateToListeningMode: () -> Unit,
 ) {
     val viewModel = koinViewModel<PlayerDetailViewModel>()
     val data by viewModel.uiState.collectAsState()
@@ -121,7 +121,7 @@ fun PlayerDetailScreen(
 
     PlayerDetailScreen(
         navigateToBack = navigateToBack,
-        navigateToFullscreen = navigateToFullscreen,
+        navigateToListeningMode = navigateToListeningMode,
         data = data,
         sendIntent = viewModel::sendIntent,
     )
@@ -152,7 +152,7 @@ fun PlayerDetailScreen(
 @Composable
 fun PlayerDetailScreen(
     navigateToBack: () -> Unit,
-    navigateToFullscreen: () -> Unit,
+    navigateToListeningMode: () -> Unit,
     data: PlayerDetailUiState,
     sendIntent: (PlayerDetailIntent) -> Unit,
 ) {
@@ -244,13 +244,6 @@ fun PlayerDetailScreen(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Center,
-                        )
-                    }
-                    IconButton(onClick = navigateToFullscreen) {
-                        Icon(
-                            imageVector = Icons.Rounded.Fullscreen,
-                            contentDescription = "전체화면으로 띄우기",
-                            tint = overlayContentSecondary,
                         )
                     }
                     IconButton(onClick = { sendIntent(PlayerDetailIntent.OnClickMoreButton) }) {
@@ -377,6 +370,16 @@ fun PlayerDetailScreen(
                                     tint = overlayContentSecondary,
                                 )
                             }
+                        }
+                    }
+                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        IconButton(onClick = navigateToListeningMode) {
+                            Icon(
+                                modifier = Modifier.size(24.dp),
+                                imageVector = Icons.Rounded.Wallpaper,
+                                contentDescription = "감상모드",
+                                tint = overlayContentMuted,
+                            )
                         }
                     }
                     Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -589,7 +592,7 @@ private fun PlayerDetailScreenPreview() {
     JellyTubeTheme {
         PlayerDetailScreen(
             navigateToBack = {},
-            navigateToFullscreen = {},
+            navigateToListeningMode = {},
             data = PlayerDetailUiState.getMock(),
             sendIntent = {},
         )

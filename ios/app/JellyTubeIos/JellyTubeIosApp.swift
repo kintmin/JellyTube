@@ -34,7 +34,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         MainViewControllerKt.handleNotificationTap(userInfo: response.notification.request.content.userInfo)
     }
 
-    /// Compose 화면 컨트롤러는 허용 방향을 고쳐 쓸 수 없어 여기서 답한다. 전체화면에 있는 동안만 가로다.
+    /// Compose 화면 컨트롤러는 허용 방향을 고쳐 쓸 수 없어 여기서 답한다. 감상모드에 있는 동안만 가로다.
     func application(
         _ application: UIApplication,
         supportedInterfaceOrientationsFor window: UIWindow?

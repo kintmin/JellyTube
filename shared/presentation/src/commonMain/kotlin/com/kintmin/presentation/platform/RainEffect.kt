@@ -2,7 +2,7 @@ package com.kintmin.presentation.platform
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.kintmin.domain.app_setting.model.FullscreenCover
+import com.kintmin.domain.app_setting.model.ListeningModeCover
 
 /** 전력을 가른 것은 렌더러가 아니라 프레임 수와 픽셀 수였다. 두 플랫폼의 렌더러가 이 값을 받아 그린다. */
 internal const val RAIN_EFFECT_FRAMES_PER_SECOND = 30
@@ -27,7 +27,7 @@ data class RainEffectGlass(
 @Composable
 expect fun RainEffectSurface(
     coverImagePath: String?,
-    cover: FullscreenCover,
+    cover: ListeningModeCover,
     shiftX: Float,
     shiftY: Float,
     glass: List<RainEffectGlass>,

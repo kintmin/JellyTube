@@ -1,0 +1,200 @@
+package com.kintmin.presentation.ui.listening_mode.disc
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.min
+import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.theme.vinylDisc
+import com.kintmin.presentation.ui.common.AudioArtwork
+import com.kintmin.presentation.ui.listening_mode.ListeningModeTrackUiState
+import com.kintmin.presentation.ui.listening_mode.glass.GlassPlateRegistry
+import com.kintmin.presentation.ui.listening_mode.glass.rememberGlassPlateRegistry
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
+
+/** 화면 높이 대비 음반 지름. 위아래가 살짝 잘려 화면 밖으로 이어지는 원으로 보인다. */
+private const val DISC_DIAMETER_RATIO = 1.03f
+/** 세로로 긴 화면에서는 높이를 따르면 음반이 화면 대부분을 덮는다. 너비로도 제한한다. */
+private const val DISC_MAX_WIDTH_RATIO = 0.55f
+/** 음반 지름 중 화면 밖으로 나가는 쪽의 몫. */
+private const val DISC_OFFSCREEN_RATIO = 0.6f
+private const val ARTWORK_RATIO = 0.78f
+/** 이웃 곡 이름 사이의 세로 간격(음반 지름 대비). */
+private const val TRACK_STEP_RATIO = 0.155f
+/** 이만큼 끌 때마다 한 곡씩 넘어간다. */
+private val DRAG_STEP = 48.dp
+/** 곡 이름이 음반 가장자리에 걸치는 폭. */
+private val LABEL_OVERLAP = 40.dp
+/** 곡 이름이 음반 왼쪽 가장자리 밖으로 뻗는 최대 길이. */
+private val LABEL_REACH = 150.dp
+private const val DEGREES_PER_TRACK = 36f
+private const val VISIBLE_NEIGHBORS = 2
+/** 재생 중에 음반이 한 바퀴 도는 데 걸리는 시간. 켜 두고 보는 화면이라 시선을 끌지 않을 만큼 느리다. */
+private const val SPIN_MILLIS_PER_TURN = 20_000
+
+@Composable
+fun ListeningModeDiscView(
+    tracks: List<ListeningModeTrackUiState>,
+    currentIndex: Int,
+    isPlaying: Boolean,
+    glassRegistry: GlassPlateRegistry,
+    onSelectTrack: (mediaId: Int) -> Unit,
+    onInteract: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var browse by remember { mutableIntStateOf(0) }
+    var dragged by remember { mutableFloatStateOf(0f) }
+    var isDragging by remember { mutableStateOf(false) }
+    val latestTracks by rememberUpdatedState(tracks)
+    val latestCurrent by rememberUpdatedState(currentIndex)
+    val latestOnSelect by rememberUpdatedState(onSelectTrack)
+    val latestOnInteract by rememberUpdatedState(onInteract)
+    val stepPx = with(LocalDensity.current) { DRAG_STEP.toPx() }
+    val focus = (currentIndex + browse).coerceIn(-1, tracks.lastIndex)
+    val stepAngle = animateFloatAsState(targetValue = focus * DEGREES_PER_TRACK)
+    val spin = remember { Animatable(0f) }
+    // 손으로 돌리는 동안에는 멈춘다. 효과가 취소되면 돌던 자리에서 선다.
+    LaunchedEffect(isPlaying, isDragging) {
+        if (!isPlaying || isDragging) return@LaunchedEffect
+        while (true) {
+            spin.snapTo(spin.value % 360f)
+            spin.animateTo(spin.value + 360f, tween(SPIN_MILLIS_PER_TURN, easing = LinearEasing))
+        }
+    }
+
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val density = LocalDensity.current
+        val diameter = min(maxHeight * DISC_DIAMETER_RATIO, maxWidth * DISC_MAX_WIDTH_RATIO)
+        val radius = diameter / 2
+        val centerX = maxWidth + diameter * (DISC_OFFSCREEN_RATIO - 0.5f)
+        val zoneLeft = max(0.dp, centerX - radius - LABEL_REACH)
+        val height = maxHeight
+
+        // 끄는 자리는 음반과 곡 이름이 있는 오른쪽뿐이다. 곡 이름을 이 안의 자식으로 두어야 이름 위에서
+        // 시작한 끌기도 여기로 온다.
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .fillMaxHeight()
+                .width(maxWidth - zoneLeft)
+                .pointerInput(Unit) {
+                    detectVerticalDragGestures(
+                        onDragStart = {
+                            dragged = 0f
+                            isDragging = true
+                        },
+                        onVerticalDrag = { change, dy ->
+                            change.consume()
+                            latestOnInteract()
+                            dragged += dy
+                            // 위로 끌면 다음 곡이다.
+                            browse = (-dragged / stepPx).roundToInt()
+                                .coerceIn(-latestCurrent, latestTracks.lastIndex - latestCurrent)
+                        },
+                        onDragEnd = {
+                            val target = latestTracks.getOrNull(latestCurrent + browse)
+                            if (browse != 0 && target != null) latestOnSelect(target.mediaId)
+                            browse = 0
+                            isDragging = false
+                        },
+                        onDragCancel = {
+                            browse = 0
+                            isDragging = false
+                        },
+                    )
+                },
+        ) {
+            val discLeft = centerX - radius - zoneLeft
+            Box(
+                modifier = Modifier
+                    .offset(x = discLeft, y = height / 2 - radius)
+                    .size(diameter)
+                    .graphicsLayer { rotationZ = stepAngle.value + spin.value }
+                    .clip(CircleShape)
+                    .background(vinylDisc),
+                contentAlignment = Alignment.Center,
+            ) {
+                AudioArtwork(
+                    imageFileFullPath = tracks.getOrNull(currentIndex)?.artworkPath,
+                    modifier = Modifier.size(diameter * ARTWORK_RATIO).clip(CircleShape),
+                    placeholderIconSize = 48.dp,
+                )
+                Box(modifier = Modifier.size(12.dp).clip(CircleShape).background(vinylDisc))
+            }
+
+            val radiusPx = with(density) { radius.toPx() }
+            val centerXPx = with(density) { (discLeft + radius).toPx() }
+            val centerYPx = with(density) { (height / 2).toPx() }
+            val stepYPx = radiusPx * 2 * TRACK_STEP_RATIO
+            val overlapPx = with(density) { LABEL_OVERLAP.toPx() }
+
+            for (k in -VISIBLE_NEIGHBORS..VISIBLE_NEIGHBORS) {
+                val track = tracks.getOrNull(focus + k) ?: continue
+                val dy = k * stepYPx
+                val edgeX = centerXPx - sqrt((radiusPx * radiusPx - dy * dy).coerceAtLeast(0f))
+                ListeningModeTrackLabelView(
+                    track = track,
+                    distance = abs(k),
+                    glassRegistry = glassRegistry,
+                    onClick = { onSelectTrack(track.mediaId) },
+                    modifier = Modifier.layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                        layout(constraints.maxWidth, constraints.maxHeight) {
+                            placeable.place(
+                                x = (edgeX + overlapPx - placeable.width).roundToInt().coerceAtLeast(0),
+                                y = (centerYPx + dy - placeable.height / 2f).roundToInt(),
+                            )
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun ListeningModeDiscViewPreview() {
+    JellyTubeTheme {
+        ListeningModeDiscView(
+            tracks = (1..6).map { ListeningModeTrackUiState(it, "비 오는 날의 노래 $it", "아티스트 $it", null) },
+            currentIndex = 2,
+            isPlaying = true,
+            glassRegistry = rememberGlassPlateRegistry(),
+            onSelectTrack = {},
+            onInteract = {},
+        )
+    }
+}

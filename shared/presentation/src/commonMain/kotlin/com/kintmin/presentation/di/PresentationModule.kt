@@ -20,7 +20,7 @@ import com.kintmin.presentation.ui.main.floating_action.MainFloatingActionViewMo
 import com.kintmin.presentation.ui.main.playlist.PlaylistViewModel
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeDownloadViewModel
 import com.kintmin.presentation.ui.player_bar.PlayerBarViewModel
-import com.kintmin.presentation.ui.fullscreen.FullscreenViewModel
+import com.kintmin.presentation.ui.listening_mode.ListeningModeViewModel
 import com.kintmin.presentation.ui.player_detail.PlayerDetailViewModel
 import com.kintmin.presentation.ui.playlist_add.PlaylistAddViewModel
 import com.kintmin.presentation.ui.playlist_detail.header.PlaylistDetailHeaderViewModel
@@ -72,7 +72,7 @@ val presentationModule: Module = module {
     viewModelOf(::SettingDeviceSaveSelectViewModel)
     viewModelOf(::AppLogViewModel)
     viewModelOf(::PlayerDetailViewModel)
-    viewModelOf(::FullscreenViewModel)
+    viewModelOf(::ListeningModeViewModel)
     viewModelOf(::MainFloatingActionViewModel)
     viewModelOf(::PlaylistViewModel)
     viewModelOf(::SecretPlaylistViewModel)

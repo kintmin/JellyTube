@@ -11,7 +11,7 @@ mod android;
 #[cfg(target_os = "ios")]
 mod ios;
 
-pub const MAX_GLASS: usize = 8;
+pub const MAX_GLASS: usize = 16;
 // 셰이더는 모서리 반지름을 vec4 하나에 넷씩 담는다.
 const _: () = assert!(MAX_GLASS % 4 == 0);
 
@@ -415,7 +415,7 @@ mod tests {
         let glass = vec![Glass { x: 0.1, y: 0.2, w: 0.3, h: 0.4, radius: 0.05 }; MAX_GLASS + 3];
         let view = View { zoom: 1.5, center: [0.4, 0.6], shift: [0.01, -0.01] };
         let u = pack_uniforms([800.0, 400.0], 2.0, [1024.0, 1024.0], &view, &glass);
-        assert_eq!(UNIFORM_FLOATS, 52);
+        assert_eq!(UNIFORM_FLOATS, 92);
         assert_eq!(&u[0..4], &[800.0, 400.0, 2.0, MAX_GLASS as f32]);
         assert_eq!(&u[4..8], &[1024.0, 1024.0, 1.5, GLASS_BLUR]);
         assert_eq!(&u[8..12], &[0.4, 0.6, 0.01, -0.01]);

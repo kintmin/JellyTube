@@ -120,11 +120,11 @@ val overlayScrimSoft = dark100.copy(alpha = 0.3f)
 val overlayScrim = dark100.copy(alpha = 0.5f)
 val overlayScrimStrong = dark100.copy(alpha = 0.72f)
 
-/** 전체화면 조작부의 유리 판. 뒤를 흐리는 것은 이펙트 렌더러이고, 이 둘은 그 위에 얹는 옅은 막과 테두리다. */
+/** 감상모드 조작부의 유리 판. 뒤를 흐리는 것은 이펙트 렌더러이고, 이 둘은 그 위에 얹는 옅은 막과 테두리다. */
 val glassPlateFill = white.copy(alpha = 0.10f)
 val glassPlateBorder = white.copy(alpha = 0.22f)
 
-/** 전체화면 음반의 판. 그림이 아니라 레코드판 색이다. */
+/** 감상모드 음반의 판. 그림이 아니라 레코드판 색이다. */
 val vinylDisc = dark80
 
 val artworkBackdropFallback = listOf(Color(0xFF4B453B), Color(0xFF1D1C1A), Color(0xFF0D0D0D))

@@ -12,7 +12,7 @@ object AppConfiguration {
     const val COMPILE_SDK = 37
     const val TARGET_SDK = 36
     const val MIN_SDK = 26
-    // 전체화면 이펙트의 Rust 라이브러리를 cargo-ndk 로 빌드할 때 쓰는 NDK. CI 가 이 줄을 읽어 설치한다.
+    // 감상모드 이펙트의 Rust 라이브러리를 cargo-ndk 로 빌드할 때 쓰는 NDK. CI 가 이 줄을 읽어 설치한다.
     const val NDK_VERSION = "30.0.16248370"
     const val VERSION_CODE = 36
     const val VERSION_NAME = "2.1.3"

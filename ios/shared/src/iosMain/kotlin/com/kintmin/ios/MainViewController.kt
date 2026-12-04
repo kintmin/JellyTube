@@ -88,5 +88,5 @@ fun handleSharedAudioFile(url: String) {
     appViewModel.sendIntent(AppIntent.ImportSharedAudio(listOf(url)))
 }
 
-/** 앱 델리게이트가 허용 방향을 물을 때 읽는다. 전체화면에 있는 동안 가로만 허용한다. */
+/** 앱 델리게이트가 허용 방향을 물을 때 읽는다. 감상모드에 있는 동안 가로만 허용한다. */
 fun isLandscapeLocked(): Boolean = IosLandscapeLock.isLocked

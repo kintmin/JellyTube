@@ -142,7 +142,7 @@ abstract class RenameApkTask : DefaultTask() {
     }
 }
 
-/** 전체화면 이펙트의 Rust 렌더러를 cargo-ndk 로 빌드해 `<abi>/lib*.so` 모양으로 내놓는다. */
+/** 감상모드 이펙트의 Rust 렌더러를 cargo-ndk 로 빌드해 `<abi>/lib*.so` 모양으로 내놓는다. */
 abstract class CargoNdkTask @Inject constructor(
     private val execOperations: ExecOperations,
 ) : DefaultTask() {
@@ -170,11 +170,15 @@ abstract class CargoNdkTask @Inject constructor(
     fun build() {
         val out = outputDir.get().asFile
         out.deleteRecursively()
+        // IDE 가 띄운 Gradle 은 셸의 PATH 를 물려받지 않아 rustup 이 깐 cargo 를 못 찾는다.
+        val cargoBin = File(System.getenv("CARGO_HOME") ?: "${System.getProperty("user.home")}/.cargo", "bin")
+        val cargo = listOf("cargo", "cargo.exe").map { File(cargoBin, it) }.firstOrNull { it.isFile }?.absolutePath ?: "cargo"
         execOperations.exec {
             workingDir = crateDir.get().asFile
             environment("ANDROID_NDK_HOME", ndkDir.get().asFile.absolutePath)
+            environment("PATH", cargoBin.absolutePath + File.pathSeparator + System.getenv("PATH"))
             commandLine(
-                listOf("cargo", "ndk") +
+                listOf(cargo, "ndk") +
                     abis.get().flatMap { listOf("-t", it) } +
                     listOf("--platform", platform.get().toString(), "-o", out.absolutePath, "build", "--release"),
             )

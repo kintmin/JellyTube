@@ -11,7 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitView
-import com.kintmin.domain.app_setting.model.FullscreenCover
+import com.kintmin.domain.app_setting.model.ListeningModeCover
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
 import com.kintmin.presentation.theme.artworkBackdropFallback
 import org.koin.compose.koinInject
@@ -20,7 +20,7 @@ import org.koin.compose.koinInject
 @Composable
 actual fun RainEffectSurface(
     coverImagePath: String?,
-    cover: FullscreenCover,
+    cover: ListeningModeCover,
     shiftX: Float,
     shiftY: Float,
     glass: List<RainEffectGlass>,

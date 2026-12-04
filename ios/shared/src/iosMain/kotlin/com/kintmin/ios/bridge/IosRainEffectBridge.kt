@@ -3,7 +3,7 @@ package com.kintmin.ios.bridge
 import platform.UIKit.UIView
 
 /**
- * Swift 가 구현하는 전체화면 비 렌더러. Rust 의 C 함수(`jt_effect_*`)는 Swift 가 부른다 — Kotlin 이
+ * Swift 가 구현하는 감상모드 비 렌더러. Rust 의 C 함수(`jt_effect_*`)는 Swift 가 부른다 — Kotlin 이
  * cinterop 으로 부르면 Windows 에서 iOS 컴파일이 통째로 꺼진다.
  */
 interface IosRainEffectBridge {

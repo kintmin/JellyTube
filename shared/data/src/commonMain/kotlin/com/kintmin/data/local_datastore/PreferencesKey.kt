@@ -74,9 +74,9 @@ sealed interface PreferencesKey<T> {
         override val key = stringPreferencesKey("playlistViewMode")
     }
 
-    /** `FullscreenLayout` 을 JSON 으로. */
-    data object FullscreenLayout : PreferencesKey<String> {
-        override val key = stringPreferencesKey("fullscreenLayout")
+    /** `ListeningModeLayout` 을 JSON 으로. */
+    data object ListeningModeLayout : PreferencesKey<String> {
+        override val key = stringPreferencesKey("listeningModeLayout")
     }
 
     data object BackupFolderId : PreferencesKey<String> {

@@ -1,5 +1,5 @@
 name: Set up Rust for the effect renderer
-description: 전체화면 이펙트의 Rust 렌더러를 빌드할 툴체인을 깐다. Android 는 cargo-ndk 와 앱이 고정한 NDK 까지 깐다.
+description: 감상모드 이펙트의 Rust 렌더러를 빌드할 툴체인을 깐다. Android 는 cargo-ndk 와 앱이 고정한 NDK 까지 깐다.
 
 inputs:
   targets:
