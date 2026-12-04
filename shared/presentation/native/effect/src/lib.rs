@@ -129,7 +129,7 @@ impl Renderer {
         cover: &[u8],
         cover_w: u32,
         cover_h: u32,
-    ) -> Self {
+    ) -> Option<Self> {
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         let surface = unsafe {
             instance.create_surface_unsafe(wgpu::SurfaceTargetUnsafe::RawHandle {
@@ -137,14 +137,14 @@ impl Renderer {
                 raw_window_handle: raw_window,
             })
         }
-        .expect("create_surface");
+        .ok()?;
 
         let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
             power_preference: wgpu::PowerPreference::LowPower,
             compatible_surface: Some(&surface),
             ..Default::default()
         }))
-        .expect("no adapter");
+        .ok()?;
         log::info!("adapter: {:?}", adapter.get_info());
 
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
@@ -155,7 +155,7 @@ impl Renderer {
             memory_hints: wgpu::MemoryHints::MemoryUsage,
             trace: wgpu::Trace::Off,
         }))
-        .expect("request_device");
+        .ok()?;
 
         let caps = surface.get_capabilities(&adapter);
         // 셰이더가 감마 공간 값으로 계산하므로 sRGB 변환이 없는 포맷을 고른다.
@@ -164,10 +164,9 @@ impl Renderer {
             .iter()
             .copied()
             .find(|f| !f.is_srgb())
-            .unwrap_or(caps.formats[0]);
+            .or_else(|| caps.formats.first().copied())?;
         let mut config = surface
-            .get_default_config(&adapter, width.max(1), height.max(1))
-            .expect("surface config");
+            .get_default_config(&adapter, width.max(1), height.max(1))?;
         config.format = format;
         config.present_mode = wgpu::PresentMode::Fifo;
         surface.configure(&device, &config);
@@ -284,7 +283,7 @@ impl Renderer {
             cache: None,
         });
 
-        Self {
+        Some(Self {
             window,
             surface,
             device,
@@ -296,7 +295,7 @@ impl Renderer {
             cover_size: [cover_w as f32, cover_h as f32],
             view: View::default(),
             glass: Vec::new(),
-        }
+        })
     }
 
     fn resize(&mut self, width: u32, height: u32) {

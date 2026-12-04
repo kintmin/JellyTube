@@ -40,15 +40,16 @@ pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_c
             .with_max_level(log::LevelFilter::Info)
             .with_tag("RainEffect"),
     );
-    let window = unsafe { ANativeWindow_fromSurface(env.get_raw(), surface.as_raw()) };
-    let ptr = env.get_direct_buffer_address(&cover).expect("cover address");
-    let len = env.get_direct_buffer_capacity(&cover).expect("cover capacity");
+    let (Ok(ptr), Ok(len)) = (env.get_direct_buffer_address(&cover), env.get_direct_buffer_capacity(&cover)) else {
+        return 0;
+    };
     let data = unsafe { std::slice::from_raw_parts(ptr, len) };
-    let raw_window = RawWindowHandle::AndroidNdk(AndroidNdkWindowHandle::new(
-        NonNull::new(window).expect("null ANativeWindow"),
-    ));
+    let window = unsafe { ANativeWindow_fromSurface(env.get_raw(), surface.as_raw()) };
+    let Some(window_ptr) = NonNull::new(window) else { return 0 };
+    let raw_window = RawWindowHandle::AndroidNdk(AndroidNdkWindowHandle::new(window_ptr));
     let raw_display = RawDisplayHandle::Android(AndroidDisplayHandle::new());
-    let renderer = Renderer::new(
+    // 실패하면 0 을 돌려준다. panic 은 abort 라 앱 전체가 죽는다.
+    match Renderer::new(
         window,
         raw_display,
         raw_window,
@@ -57,8 +58,13 @@ pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_c
         data,
         cover_w as u32,
         cover_h as u32,
-    );
-    Box::into_raw(Box::new(renderer)) as jlong
+    ) {
+        Some(renderer) => Box::into_raw(Box::new(renderer)) as jlong,
+        None => {
+            unsafe { ANativeWindow_release(window) };
+            0
+        }
+    }
 }
 
 #[unsafe(no_mangle)]

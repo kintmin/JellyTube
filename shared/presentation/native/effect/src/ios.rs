@@ -16,22 +16,15 @@ pub unsafe extern "C" fn jt_effect_create(
     cover_w: u32,
     cover_h: u32,
 ) -> *mut c_void {
-    let raw_window = RawWindowHandle::UiKit(UiKitWindowHandle::new(
-        NonNull::new(view).expect("null UIView"),
-    ));
+    let Some(view) = NonNull::new(view) else { return std::ptr::null_mut() };
+    let raw_window = RawWindowHandle::UiKit(UiKitWindowHandle::new(view));
     let raw_display = RawDisplayHandle::UiKit(UiKitDisplayHandle::new());
     let data = unsafe { std::slice::from_raw_parts(cover, cover_len) };
-    let renderer = Renderer::new(
-        std::ptr::null_mut(),
-        raw_display,
-        raw_window,
-        width,
-        height,
-        data,
-        cover_w,
-        cover_h,
-    );
-    Box::into_raw(Box::new(renderer)) as *mut c_void
+    // 실패하면 null 을 돌려준다. panic 은 abort 라 앱 전체가 죽는다.
+    match Renderer::new(std::ptr::null_mut(), raw_display, raw_window, width, height, data, cover_w, cover_h) {
+        Some(renderer) => Box::into_raw(Box::new(renderer)) as *mut c_void,
+        None => std::ptr::null_mut(),
+    }
 }
 
 #[unsafe(no_mangle)]
