@@ -3,12 +3,12 @@ use std::ptr::NonNull;
 
 use jni::JNIEnv;
 use jni::objects::{JByteBuffer, JClass, JFloatArray, JObject};
-use jni::sys::{jfloat, jint, jlong, jobject};
+use jni::sys::{jboolean, jfloat, jint, jlong, jobject};
 use raw_window_handle::{
     AndroidDisplayHandle, AndroidNdkWindowHandle, RawDisplayHandle, RawWindowHandle,
 };
 
-use super::{Renderer, View, glass_from_flat};
+use super::{Effects, Glitch, Layer, Renderer, View, glass_from_flat};
 
 #[link(name = "android")]
 unsafe extern "C" {
@@ -32,6 +32,11 @@ pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_c
     cover: JByteBuffer,
     cover_w: jint,
     cover_h: jint,
+    is_front: jboolean,
+    weather: jint,
+    screen: jint,
+    camera: jint,
+    camera_paused: jboolean,
 ) -> jlong {
     android_logger::init_once(
         android_logger::Config::default()
@@ -56,6 +61,8 @@ pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_c
         data,
         cover_w as u32,
         cover_h as u32,
+        if is_front != 0 { Layer::Front } else { Layer::Back },
+        Effects::from_indices(weather, screen, camera, camera_paused != 0),
     ) {
         Some(renderer) => Box::into_raw(Box::new(renderer)) as jlong,
         None => {
@@ -116,6 +123,36 @@ pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_r
 ) {
     let renderer = unsafe { &mut *(handle as *mut Renderer) };
     renderer.render(time);
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_setEffects(
+    _env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    weather: jint,
+    screen: jint,
+    camera: jint,
+    camera_paused: jboolean,
+) {
+    let renderer = unsafe { &mut *(handle as *mut Renderer) };
+    renderer.set_effects(Effects::from_indices(weather, screen, camera, camera_paused != 0));
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_setGlitch(
+    _env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    top: jfloat,
+    bottom: jfloat,
+    left: jfloat,
+    right: jfloat,
+    shift: jfloat,
+    strength: jfloat,
+) {
+    let renderer = unsafe { &mut *(handle as *mut Renderer) };
+    renderer.set_glitch(Glitch { top, bottom, left, right, shift, strength });
 }
 
 #[unsafe(no_mangle)]

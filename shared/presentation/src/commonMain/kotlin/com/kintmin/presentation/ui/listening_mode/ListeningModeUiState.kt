@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.listening_mode
 
 import com.kintmin.domain.app_setting.model.ListeningModeLayout
+import com.kintmin.domain.app_setting.model.ListeningModePin
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -23,10 +24,10 @@ data class ListeningModeUiState(
     val isChromeVisible: Boolean = true,
     val isEditing: Boolean = false,
 ) {
-    val showsLyrics: Boolean get() = layout.pinsLyrics
-    val showsPlaybackBar: Boolean get() = layout.pinsPlaybackBar
-    val showsDisc: Boolean get() = layout.pinsDisc
-    val showsClock: Boolean get() = layout.pinsClock
+    val showsLyrics: Boolean get() = layout.shows(ListeningModePin.LYRICS)
+    val showsPlaybackBar: Boolean get() = layout.shows(ListeningModePin.PLAYBACK_BAR)
+    val showsDisc: Boolean get() = layout.shows(ListeningModePin.DISC)
+    val showsClock: Boolean get() = layout.shows(ListeningModePin.CLOCK)
 
     companion object {
         fun getMock() = ListeningModeUiState(

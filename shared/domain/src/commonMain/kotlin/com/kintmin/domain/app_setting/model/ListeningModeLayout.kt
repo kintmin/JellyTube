@@ -6,23 +6,32 @@ data class ListeningModeLayout(
     val lyrics: ListeningModePanel,
     val lyricsLineCount: Int,
     val playbackBar: ListeningModePanel,
+    /** 재생바를 시간 글자로 띄울 때의 자리. 막대와 크기 범위가 달라 자리를 따로 기억한다. */
+    val playbackTime: ListeningModePanel,
+    val playbackBarStyle: ListeningModePlaybackBarStyle,
     val clock: ListeningModePanel,
-    val pinsLyrics: Boolean,
-    val pinsPlaybackBar: Boolean,
-    val pinsDisc: Boolean,
-    val pinsClock: Boolean,
+    val texts: List<ListeningModeText>,
+    val shown: Set<ListeningModePin>,
+    val effects: ListeningModeEffects,
 ) {
+    fun shows(pin: ListeningModePin): Boolean = pin in shown
+
     companion object {
         val DEFAULT = ListeningModeLayout(
             cover = ListeningModeCover(zoom = 1f, centerX = 0.5f, centerY = 0.5f),
             lyrics = ListeningModePanel(x = 0.05f, y = 0.22f, width = 0.42f),
             lyricsLineCount = 3,
             playbackBar = ListeningModePanel(x = 0.05f, y = 0.8f, width = 0.42f),
+            playbackTime = ListeningModePanel(x = 0.05f, y = 0.8f, width = 0.18f),
+            playbackBarStyle = ListeningModePlaybackBarStyle.BAR,
             clock = ListeningModePanel(x = 0.41f, y = 0.04f, width = 0.18f),
-            pinsLyrics = true,
-            pinsPlaybackBar = true,
-            pinsDisc = true,
-            pinsClock = false,
+            texts = emptyList(),
+            shown = setOf(ListeningModePin.LYRICS, ListeningModePin.PLAYBACK_BAR, ListeningModePin.DISC),
+            effects = ListeningModeEffects(
+                weather = ListeningModeWeather.RAIN,
+                screen = ListeningModeScreenEffect.NONE,
+                camera = ListeningModeCamera.NONE,
+            ),
         )
     }
 }

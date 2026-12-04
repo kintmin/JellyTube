@@ -7,41 +7,69 @@ final class RainEffectBridgeImpl: IosRainEffectBridge {
         listener: IosRainEffectListener,
         framesPerSecond: Int32,
         resolutionScale: Float,
-        maxCoverSide: Int32
+        maxCoverSide: Int32,
+        isFront: Bool
     ) -> IosRainEffectSurface {
         RainEffectView(
             listener: listener,
             framesPerSecond: Float(framesPerSecond),
             resolutionScale: CGFloat(resolutionScale),
-            maxCoverSide: CGFloat(maxCoverSide)
+            maxCoverSide: CGFloat(maxCoverSide),
+            isFront: isFront
         )
     }
 }
 
-/// 비 렌더러를 띄우는 뷰. 렌더러 호출은 전부 메인 스레드다 — 화면 갱신(CADisplayLink)이 메인 런루프에서 돈다.
-/// 누르기는 Compose 가 받으므로 이 뷰는 터치를 받지 않는다.
+/// 두 층이 같은 시각으로 그려야 흔들림이 맞는다. 기준은 첫 층이 창에 붙을 때 잡고 모든 층이 떨어지면 버린다 —
+/// 앱 수명 전체에 하나로 두면 렌더러에 넘기는 Float 시각이 커져 정밀도를 잃는다. 메인 스레드에서만 쓴다.
+private enum EffectClock {
+    private static var attached = 0
+    private(set) static var startTime = CACurrentMediaTime()
+
+    static func attach() {
+        if attached == 0 { startTime = CACurrentMediaTime() }
+        attached += 1
+    }
+
+    static func detach() {
+        attached -= 1
+    }
+}
+
+/// 이펙트 렌더러를 띄우는 뷰. 렌더러 호출은 전부 메인 스레드다 — 화면 갱신(CADisplayLink)이 메인 런루프에서 돈다.
+/// 누르기는 Compose 가 받으므로 이 뷰는 터치를 받지 않는다. 움직일 것이 없으면 값이 바뀔 때만 한 장 그린다.
 final class RainEffectView: UIView, IosRainEffectSurface {
 
     private let listener: IosRainEffectListener
-    private let framesPerSecond: Float
+    private var framesPerSecond: Float
     private let resolutionScale: CGFloat
     private let maxCoverSide: CGFloat
+    private let isFront: Bool
     private var handle: UnsafeMutableRawPointer?
     private var displayLink: CADisplayLink?
     private var cover: DecodedCover?
     private var viewValues: [Float] = [1, 0.5, 0.5, 0, 0]
     private var glass: [Float] = []
+    private var effects: (weather: Int32, screen: Int32, camera: Int32, cameraPaused: Bool) = (0, 0, 0, false)
+    private var animates = false
+    private var glitch: [Float] = [0, 0, 0, 0, 0, 0]
     private var reportedUnavailable = false
     private var isReleased = false
-    private let startTime = CACurrentMediaTime()
+    private var isAttached = false
 
-    init(listener: IosRainEffectListener, framesPerSecond: Float, resolutionScale: CGFloat, maxCoverSide: CGFloat) {
+    init(listener: IosRainEffectListener, framesPerSecond: Float, resolutionScale: CGFloat, maxCoverSide: CGFloat, isFront: Bool) {
         self.listener = listener
         self.framesPerSecond = framesPerSecond
         self.resolutionScale = resolutionScale
         self.maxCoverSide = maxCoverSide
+        self.isFront = isFront
         super.init(frame: .zero)
         isUserInteractionEnabled = false
+        if isFront {
+            // 글씨 앞의 층은 투명한 곳으로 아래가 비쳐야 한다.
+            isOpaque = false
+            backgroundColor = .clear
+        }
     }
 
     required init?(coder: NSCoder) {
@@ -66,13 +94,40 @@ final class RainEffectView: UIView, IosRainEffectSurface {
     }
 
     func setCoverTransform(zoom: Float, centerX: Float, centerY: Float, shiftX: Float, shiftY: Float) {
-        viewValues = [zoom, centerX, centerY, shiftX, shiftY]
+        let values = [zoom, centerX, centerY, shiftX, shiftY]
+        guard values != viewValues else { return }
+        viewValues = values
         if let handle { jt_effect_set_view(handle, zoom, centerX, centerY, shiftX, shiftY) }
+        renderIfIdle()
     }
 
     func setGlass(values: [KotlinFloat]) {
-        glass = values.map { $0.floatValue }
+        let next = values.map { $0.floatValue }
+        guard next != glass else { return }
+        glass = next
         if let handle { applyGlass(handle) }
+        renderIfIdle()
+    }
+
+    func setEffects(weather: Int32, screen: Int32, camera: Int32, cameraPaused: Bool, animates: Bool, framesPerSecond: Int32) {
+        let next = (weather, screen, camera, cameraPaused)
+        let fps = Float(framesPerSecond)
+        guard next != effects || animates != self.animates || fps != self.framesPerSecond else { return }
+        effects = next
+        self.animates = animates
+        self.framesPerSecond = fps
+        if let handle { jt_effect_set_effects(handle, weather, screen, camera, cameraPaused) }
+        displayLink?.preferredFrameRateRange = CAFrameRateRange(minimum: fps, maximum: fps, preferred: fps)
+        displayLink?.isPaused = !animates
+        renderIfIdle()
+    }
+
+    func setGlitch(top: Float, bottom: Float, left: Float, right: Float, shift: Float, strength: Float) {
+        let next = [top, bottom, left, right, shift, strength]
+        guard next != glitch else { return }
+        glitch = next
+        if let handle { jt_effect_set_glitch(handle, top, bottom, left, right, shift, strength) }
+        renderIfIdle()
     }
 
     func tearDownEffect() {
@@ -86,6 +141,7 @@ final class RainEffectView: UIView, IosRainEffectSurface {
         guard let size = pixelSize() else { return }
         if let handle {
             jt_effect_resize(handle, size.width, size.height)
+            renderIfIdle()
         } else {
             createRendererIfReady()
         }
@@ -93,6 +149,13 @@ final class RainEffectView: UIView, IosRainEffectSurface {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
+        if window != nil, !isAttached {
+            isAttached = true
+            EffectClock.attach()
+        } else if window == nil, isAttached {
+            isAttached = false
+            EffectClock.detach()
+        }
         // 화면에서 내려가면 그리기를 멈춘다. 백그라운드에서도 창에서 떨어진다.
         if window == nil { stopLoop() } else if !isReleased { startLoop() }
     }
@@ -111,7 +174,8 @@ final class RainEffectView: UIView, IosRainEffectSurface {
                 Unmanaged.passUnretained(self).toOpaque(),
                 size.width, size.height,
                 buffer.baseAddress, buffer.count,
-                UInt32(cover.width), UInt32(cover.height)
+                UInt32(cover.width), UInt32(cover.height),
+                isFront, effects.weather, effects.screen, effects.camera, effects.cameraPaused
             )
         }
         guard let created else {
@@ -119,8 +183,12 @@ final class RainEffectView: UIView, IosRainEffectSurface {
             return
         }
         handle = created
+        // 올린 뒤에는 표지 바이트를 들고 있지 않는다. 큰 표지는 한 장에 16MB 이고, 렌더러는 표지가 바뀔 때만 다시 만든다.
+        self.cover = nil
         jt_effect_set_view(created, viewValues[0], viewValues[1], viewValues[2], viewValues[3], viewValues[4])
+        jt_effect_set_glitch(created, glitch[0], glitch[1], glitch[2], glitch[3], glitch[4], glitch[5])
         applyGlass(created)
+        renderIfIdle()
     }
 
     private func applyGlass(_ handle: UnsafeMutableRawPointer) {
@@ -143,6 +211,8 @@ final class RainEffectView: UIView, IosRainEffectSurface {
         guard displayLink == nil else { return }
         let link = CADisplayLink(target: self, selector: #selector(renderFrame))
         link.preferredFrameRateRange = CAFrameRateRange(minimum: framesPerSecond, maximum: framesPerSecond, preferred: framesPerSecond)
+        // 움직일 것이 없으면 멈춰 두어 화면 갱신마다 깨지도 않는다.
+        link.isPaused = !animates
         link.add(to: .main, forMode: .common)
         displayLink = link
     }
@@ -152,13 +222,17 @@ final class RainEffectView: UIView, IosRainEffectSurface {
         displayLink = nil
     }
 
+    private func renderIfIdle() {
+        if !animates { renderFrame() }
+    }
+
     @objc private func renderFrame() {
         guard let handle else { return }
-        jt_effect_render(handle, Float(CACurrentMediaTime() - startTime))
+        jt_effect_render(handle, Float(CACurrentMediaTime() - EffectClock.startTime))
     }
 }
 
-/// 렌더러가 받는 RGBA 바이트. 표지가 없거나 읽지 못하면 바탕색 한 점이다 — 표지가 없어도 비는 내린다.
+/// 렌더러가 받는 RGBA 바이트. 표지가 없거나 읽지 못하면 바탕색 한 점이다 — 표지가 없어도 이펙트는 그린다.
 private struct DecodedCover {
     let pixels: [UInt8]
     let width: Int

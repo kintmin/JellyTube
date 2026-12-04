@@ -93,8 +93,8 @@ class ListeningModePlacementTest {
 
     @Test
     fun `시계는 정해 준 너비 범위 안에서만 커지고 작아진다`() {
-        val min = ListeningModePlacement.CLOCK_MIN_WIDTH
-        val max = ListeningModePlacement.CLOCK_MAX_WIDTH
+        val min = ListeningModePlacement.TEXT_MIN_WIDTH
+        val max = ListeningModePlacement.TEXT_MAX_WIDTH
         val tooSmall = ListeningModePlacement.clampPanel(ListeningModePanel(0f, 0f, 0.01f), 0.1f, min, max)
         val tooLarge = ListeningModePlacement.clampPanel(ListeningModePanel(0f, 0f, 0.9f), 0.1f, min, max)
 

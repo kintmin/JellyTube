@@ -29,15 +29,18 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kintmin.domain.app_setting.ListeningModePlacement
+import com.kintmin.domain.app_setting.model.ListeningModeScreenEffect
 import com.kintmin.presentation.animation.PlaybackPollingEffect
 import com.kintmin.presentation.platform.ImmersiveLandscapeEffect
 import com.kintmin.presentation.platform.KeepScreenOnEffect
+import com.kintmin.presentation.platform.RainEffectSettings
 import com.kintmin.presentation.platform.RainEffectSurface
 import com.kintmin.presentation.platform.rememberBatteryState
 import com.kintmin.presentation.platform.rememberToaster
@@ -46,9 +49,16 @@ import com.kintmin.presentation.ui.common.AudioArtwork
 import com.kintmin.presentation.ui.listening_mode.chrome.ListeningModeChromeView
 import com.kintmin.presentation.ui.listening_mode.disc.ListeningModeDiscView
 import com.kintmin.presentation.ui.listening_mode.edit.ListeningModeEditChromeView
+import com.kintmin.presentation.ui.listening_mode.effect.rememberListeningModeGlitch
 import com.kintmin.presentation.ui.listening_mode.glass.rememberGlassPlateRegistry
 import com.kintmin.presentation.ui.listening_mode.panels.ListeningModePanelsView
+import com.kintmin.presentation.ui.listening_mode.texts.ListeningModeTextDialog
+import com.kintmin.presentation.ui.listening_mode.texts.ListeningModeTextDialogTarget
+import kotlin.math.roundToInt
 import org.koin.compose.viewmodel.koinViewModel
+
+/** 띠가 지나갈 때 글씨가 밀리는 몫. 배경만큼 밀면 읽던 글씨가 통째로 튄다. */
+private const val GLITCH_TEXT_SHIFT = 0.3f
 
 @Composable
 fun ListeningModeScreen(navigateToBack: () -> Unit) {
@@ -88,11 +98,22 @@ fun ListeningModeScreen(
     var screen by remember { mutableStateOf(IntSize.Zero) }
     var coverAspect by remember { mutableFloatStateOf(1f) }
     var isEffectUnavailable by remember { mutableStateOf(false) }
+    var isFrontEffectUnavailable by remember { mutableStateOf(false) }
+    // 글씨 앞의 층을 띄울 수 없으면 화면 이펙트가 없는 것과 같다. 뒤 층이 물방울용으로 표지를 흐리지 않게 한다.
+    val effects = data.layout.effects.let {
+        if (isFrontEffectUnavailable) it.copy(screen = ListeningModeScreenEffect.NONE) else it
+    }
+    val effectSettings = RainEffectSettings.of(effects, isCameraPaused = data.isEditing)
+    // 편집 중에는 끄는 글씨가 손가락 아래에서 밀리지 않게 멈춘다.
+    val glitch = rememberListeningModeGlitch(
+        enabled = effects.screen == ListeningModeScreenEffect.GLITCH && !isEffectUnavailable && !data.isEditing,
+    )
     val shift = rememberBurnInShift()
     val density = LocalDensity.current
     val screenAspect = if (screen.height == 0) 1f else screen.width / screen.height.toFloat()
     val cover = ListeningModePlacement.clampCover(data.layout.cover, screenAspect, coverAspect)
     val interact = { sendIntent(ListeningModeIntent.OnInteract) }
+    var textDialog by remember { mutableStateOf<ListeningModeTextDialogTarget?>(null) }
 
     // 표면이 시스템 바 밑까지 깔려야 한다. 조작부만 안전 영역 안으로 들인다.
     Scaffold(containerColor = Color.Transparent, contentWindowInsets = WindowInsets(0)) { innerPadding ->
@@ -102,6 +123,8 @@ fun ListeningModeScreen(
                 .padding(innerPadding)
                 .onSizeChanged { screen = it },
         ) {
+            val shiftX = if (screen.width == 0) 0f else with(density) { shift.x.toPx() } / screen.width
+            val shiftY = if (screen.height == 0) 0f else with(density) { shift.y.toPx() } / screen.height
             if (isEffectUnavailable) {
                 AudioArtwork(imageFileFullPath = data.coverImagePath, modifier = Modifier.fillMaxSize())
             } else if (data.isCoverLoaded) {
@@ -109,13 +132,33 @@ fun ListeningModeScreen(
                 RainEffectSurface(
                     coverImagePath = data.coverImagePath,
                     cover = cover,
-                    shiftX = if (screen.width == 0) 0f else with(density) { shift.x.toPx() } / screen.width,
-                    shiftY = if (screen.height == 0) 0f else with(density) { shift.y.toPx() } / screen.height,
+                    shiftX = shiftX,
+                    shiftY = shiftY,
                     glass = glassRegistry.toGlass(screen),
+                    settings = effectSettings,
+                    isFront = false,
+                    glitch = null,
                     onCoverAspect = { coverAspect = it },
                     onUnavailable = { isEffectUnavailable = true },
                     modifier = Modifier.fillMaxSize(),
                 )
+                // 화면 이펙트가 없으면 층을 두지 않는다. 투명해도 남아 있으면 OS 가 매 프레임 합성한다.
+                // 트리에서는 누르기를 받는 Compose 아래에 두고, 합성만 글씨 위로 올린다.
+                if (effects.screen != ListeningModeScreenEffect.NONE) {
+                    RainEffectSurface(
+                        coverImagePath = data.coverImagePath,
+                        cover = cover,
+                        shiftX = shiftX,
+                        shiftY = shiftY,
+                        glass = emptyList(),
+                        settings = effectSettings,
+                        isFront = true,
+                        glitch = glitch,
+                        onCoverAspect = {},
+                        onUnavailable = { isFrontEffectUnavailable = true },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
 
             EmptyAreaGestures(
@@ -139,7 +182,9 @@ fun ListeningModeScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .offset(shift.x, shift.y),
+                    .offset(shift.x, shift.y)
+                    // 띠가 지나가는 동안 글씨도 함께 밀려 깨진 것처럼 보이게 한다.
+                    .offset { IntOffset(((glitch?.shift ?: 0f) * screen.width * GLITCH_TEXT_SHIFT).roundToInt(), 0) },
             ) {
                 // 사용자가 옮긴 조작부가 음반 자리와 겹치면 조작부가 누르기를 받아야 한다. 음반을 먼저 깐다.
                 if (data.showsDisc) {
@@ -160,6 +205,9 @@ fun ListeningModeScreen(
                     glassRegistry = glassRegistry,
                     sendIntent = sendIntent,
                     onInteract = interact,
+                    onClickText = { id ->
+                        data.layout.texts.firstOrNull { it.id == id }?.let { textDialog = ListeningModeTextDialogTarget(it.id, it.content) }
+                    },
                 )
             }
 
@@ -176,17 +224,27 @@ fun ListeningModeScreen(
             if (data.isEditing) {
                 ListeningModeEditChromeView(
                     glassRegistry = glassRegistry,
-                    pinsLyrics = data.layout.pinsLyrics,
-                    pinsPlaybackBar = data.layout.pinsPlaybackBar,
-                    pinsDisc = data.layout.pinsDisc,
-                    pinsClock = data.layout.pinsClock,
+                    layout = data.layout,
                     onTogglePin = { sendIntent(ListeningModeIntent.OnTogglePin(it)) },
+                    onSelectPlaybackBarStyle = { sendIntent(ListeningModeIntent.OnSelectPlaybackBarStyle(it)) },
+                    onSelectEffects = { sendIntent(ListeningModeIntent.OnSelectEffects(it)) },
+                    onClickAddText = { textDialog = ListeningModeTextDialogTarget(id = null, content = "") },
                     onClickDone = { sendIntent(ListeningModeIntent.OnClickEditDone) },
                     modifier = Modifier.safeDrawingPadding(),
                 )
             }
         }
     }
+
+    ListeningModeTextDialog(
+        target = textDialog,
+        onDismiss = { textDialog = null },
+        onConfirm = { content ->
+            val id = textDialog?.id
+            sendIntent(if (id == null) ListeningModeIntent.OnAddText(content) else ListeningModeIntent.OnEditText(id, content))
+        },
+        onRemove = { textDialog?.id?.let { sendIntent(ListeningModeIntent.OnRemoveText(it)) } },
+    )
 }
 
 /** 표지 위치는 손을 뗄 때 저장한다. */

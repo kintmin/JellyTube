@@ -14,13 +14,30 @@ internal object RainEffectNative {
     /** 라이브러리를 싣지 못한 기기(ABI 가 없거나 깨진 설치)에서는 거짓이다. */
     val isLoaded: Boolean = runCatching { System.loadLibrary("jellytube_effect") }.isSuccess
 
-    /** 만들지 못하면 0 이다. [cover] 는 direct 버퍼의 RGBA 바이트다. */
-    @JvmStatic external fun create(surface: Surface, width: Int, height: Int, cover: ByteBuffer, coverWidth: Int, coverHeight: Int): Long
+    /**
+     * 만들지 못하면 0 이다. [cover] 는 direct 버퍼의 RGBA 바이트다. [isFront] 층은 투명하게 합성할 수 없는 표면이면
+     * 만들지 못한다. 이펙트 값은 enum 의 ordinal 이다.
+     */
+    @JvmStatic external fun create(
+        surface: Surface,
+        width: Int,
+        height: Int,
+        cover: ByteBuffer,
+        coverWidth: Int,
+        coverHeight: Int,
+        isFront: Boolean,
+        weather: Int,
+        screen: Int,
+        camera: Int,
+        cameraPaused: Boolean,
+    ): Long
     @JvmStatic external fun resize(handle: Long, width: Int, height: Int)
     @JvmStatic external fun setView(handle: Long, zoom: Float, centerX: Float, centerY: Float, shiftX: Float, shiftY: Float)
 
     /** 판 하나가 x, y, w, h, radius 다섯 값이다. */
     @JvmStatic external fun setGlass(handle: Long, values: FloatArray)
+    @JvmStatic external fun setEffects(handle: Long, weather: Int, screen: Int, camera: Int, cameraPaused: Boolean)
+    @JvmStatic external fun setGlitch(handle: Long, top: Float, bottom: Float, left: Float, right: Float, shift: Float, strength: Float)
     @JvmStatic external fun render(handle: Long, time: Float)
     @JvmStatic external fun destroy(handle: Long)
 }

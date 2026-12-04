@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -129,7 +132,11 @@ fun ColumnScope.DialogChoiceButtonRow(
     }
 }
 
-/** 확인 버튼을 누르면 [onConfirm] 뒤에 [onDismiss] 까지 부른다. */
+/**
+ * 확인 버튼을 누르면 [onConfirm] 뒤에 [onDismiss] 까지 부른다.
+ *
+ * @param startAction 같은 줄의 왼쪽 끝에 두는 동작.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ColumnScope.DialogButtonRow(
@@ -139,11 +146,38 @@ fun ColumnScope.DialogButtonRow(
     onConfirm: () -> Unit,
     confirmStyle: ConfirmStyle = ConfirmStyle.Primary,
     confirmEnabled: Boolean = true,
+    startAction: (@Composable () -> Unit)? = null,
+) {
+    if (startAction == null) {
+        DialogButtons(
+            dismissText, onDismiss, confirmText, onConfirm, confirmStyle, confirmEnabled,
+            Modifier.align(Alignment.End).padding(top = dialogActionsSpacing),
+        )
+        return
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = dialogActionsSpacing),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        startAction()
+        Spacer(modifier = Modifier.weight(1f))
+        DialogButtons(dismissText, onDismiss, confirmText, onConfirm, confirmStyle, confirmEnabled, Modifier)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DialogButtons(
+    dismissText: String,
+    onDismiss: () -> Unit,
+    confirmText: String,
+    onConfirm: () -> Unit,
+    confirmStyle: ConfirmStyle,
+    confirmEnabled: Boolean,
+    modifier: Modifier,
 ) {
     FlowRow(
-        modifier = Modifier
-            .align(Alignment.End)
-            .padding(top = dialogActionsSpacing),
+        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(
             space = if (confirmStyle == ConfirmStyle.Primary) dialogButtonSpacing else dialogDestructiveButtonSpacing,
             alignment = Alignment.End,
