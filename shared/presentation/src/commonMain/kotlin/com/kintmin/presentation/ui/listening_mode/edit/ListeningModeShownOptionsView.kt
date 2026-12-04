@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -40,7 +42,13 @@ fun ListeningModeShownOptionsView(
             }
             // 상한에 닿으면 감춘다. 누를 수 있는데 아무 일도 없으면 고장으로 보인다.
             if (layout.texts.size < ListeningModeTexts.MAX_COUNT) {
-                ListeningModeOptionChip(label = "글씨 넣기", selected = false, role = Role.Button, onClick = onClickAddText)
+                ListeningModeOptionChip(
+                    label = "글씨 넣기",
+                    selected = false,
+                    role = Role.Button,
+                    leadingIcon = Icons.Rounded.Add,
+                    onClick = onClickAddText,
+                )
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {

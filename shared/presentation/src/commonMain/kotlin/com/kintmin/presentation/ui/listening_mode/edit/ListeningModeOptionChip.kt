@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -31,7 +32,13 @@ import com.kintmin.presentation.theme.overlayContent
 
 /** 켜고 끄는 것은 [Role.Checkbox], 하나만 고르는 것은 [Role.RadioButton] 이다. */
 @Composable
-fun ListeningModeOptionChip(label: String, selected: Boolean, role: Role, onClick: () -> Unit) {
+fun ListeningModeOptionChip(
+    label: String,
+    selected: Boolean,
+    role: Role,
+    leadingIcon: ImageVector? = null,
+    onClick: () -> Unit,
+) {
     val shape = RoundedCornerShape(18.dp)
     Row(
         modifier = Modifier
@@ -46,8 +53,9 @@ fun ListeningModeOptionChip(label: String, selected: Boolean, role: Role, onClic
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val content = if (selected) MaterialTheme.colorScheme.background else overlayContent
-        if (selected) {
-            Icon(imageVector = Icons.Rounded.Check, contentDescription = null, tint = content, modifier = Modifier.size(16.dp))
+        val icon = if (selected) Icons.Rounded.Check else leadingIcon
+        if (icon != null) {
+            Icon(imageVector = icon, contentDescription = null, tint = content, modifier = Modifier.size(16.dp))
             Spacer(modifier = Modifier.width(4.dp))
         }
         Text(text = label, color = content, fontSize = 13.sp, fontWeight = FontWeight.Medium)

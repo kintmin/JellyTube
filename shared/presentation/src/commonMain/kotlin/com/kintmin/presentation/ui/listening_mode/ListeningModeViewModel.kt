@@ -160,6 +160,8 @@ class ListeningModeViewModel constructor(
                     return
                 }
                 changeAndSave { it.copy(texts = added) }
+                // 글씨를 누르면 고치고 지운다는 것은 보이지 않는다. 처음 넣은 그때 알린다.
+                if (texts.isEmpty()) eventChannel.trySend(ListeningModeEvent.ShowToast("넣은 글씨를 누르면 고치거나 지울 수 있습니다."))
             }
 
             is ListeningModeIntent.OnEditText ->
