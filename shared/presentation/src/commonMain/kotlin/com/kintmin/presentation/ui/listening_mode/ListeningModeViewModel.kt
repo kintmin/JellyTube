@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.listening_mode
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kintmin.domain.app_setting.ListeningModeTexts
 import com.kintmin.domain.app_setting.model.ListeningModeLayout
 import com.kintmin.domain.app_setting.usecase.FetchListeningModeLayoutFlowUseCase
 import com.kintmin.domain.app_setting.usecase.UpdateListeningModeLayoutUseCase
@@ -138,12 +139,34 @@ class ListeningModeViewModel constructor(
             }
 
             is ListeningModeIntent.OnTogglePin -> {
-                _uiState.update {
-                    val shown = it.layout.shown
-                    it.copy(layout = it.layout.copy(shown = if (intent.pin in shown) shown - intent.pin else shown + intent.pin))
-                }
-                saveLayout()
+                val shown = uiState.value.layout.shown
+                changeAndSave { it.copy(shown = if (intent.pin in shown) shown - intent.pin else shown + intent.pin) }
             }
+
+            is ListeningModeIntent.OnSelectPlaybackBarStyle -> changeAndSave { it.copy(playbackBarStyle = intent.style) }
+
+            is ListeningModeIntent.OnSelectEffects -> changeAndSave { it.copy(effects = intent.effects) }
+
+            is ListeningModeIntent.OnAddText -> {
+                val texts = uiState.value.layout.texts
+                val added = ListeningModeTexts.add(texts, intent.content)
+                if (added.size == texts.size) {
+                    val message = if (texts.size >= ListeningModeTexts.MAX_COUNT) {
+                        "글씨는 ${ListeningModeTexts.MAX_COUNT}개까지 넣을 수 있습니다."
+                    } else {
+                        "넣을 글씨를 적어 주세요."
+                    }
+                    eventChannel.trySend(ListeningModeEvent.ShowToast(message))
+                    return
+                }
+                changeAndSave { it.copy(texts = added) }
+            }
+
+            is ListeningModeIntent.OnEditText ->
+                changeAndSave { it.copy(texts = ListeningModeTexts.edit(it.texts, intent.id, intent.content)) }
+
+            is ListeningModeIntent.OnRemoveText ->
+                changeAndSave { it.copy(texts = ListeningModeTexts.remove(it.texts, intent.id)) }
 
             is ListeningModeIntent.OnChangeLayout -> _uiState.update { it.copy(layout = intent.layout) }
 
@@ -157,6 +180,11 @@ class ListeningModeViewModel constructor(
             delay(CHROME_HIDE_DELAY)
             if (!uiState.value.isEditing) _uiState.update { it.copy(isChromeVisible = false) }
         }
+    }
+
+    private fun changeAndSave(transform: (ListeningModeLayout) -> ListeningModeLayout) {
+        _uiState.update { it.copy(layout = transform(it.layout)) }
+        saveLayout()
     }
 
     private fun saveLayout() {

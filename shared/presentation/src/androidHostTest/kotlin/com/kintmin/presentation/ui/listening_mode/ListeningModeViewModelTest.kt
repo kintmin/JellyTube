@@ -1,7 +1,13 @@
 package com.kintmin.presentation.ui.listening_mode
 
+import com.kintmin.domain.app_setting.ListeningModeTexts
+import com.kintmin.domain.app_setting.model.ListeningModeCamera
+import com.kintmin.domain.app_setting.model.ListeningModeEffects
 import com.kintmin.domain.app_setting.model.ListeningModeLayout
 import com.kintmin.domain.app_setting.model.ListeningModePin
+import com.kintmin.domain.app_setting.model.ListeningModePlaybackBarStyle
+import com.kintmin.domain.app_setting.model.ListeningModeScreenEffect
+import com.kintmin.domain.app_setting.model.ListeningModeWeather
 import com.kintmin.domain.app_setting.usecase.FetchListeningModeLayoutFlowUseCase
 import com.kintmin.domain.app_setting.usecase.UpdateListeningModeLayoutUseCase
 import com.kintmin.domain.audio_media.model.AudioMedia
@@ -146,6 +152,47 @@ class ListeningModeViewModelTest {
         vm.sendIntent(ListeningModeIntent.OnClickEdit)
         runCurrent()
         assertFalse(vm.uiState.value.showsLyrics || vm.uiState.value.showsPlaybackBar || vm.uiState.value.showsDisc)
+    }
+
+    @Test
+    fun `재생바 모양과 이펙트는 고르는 즉시 저장한다`() = runTest(dispatcher) {
+        val vm = viewModel()
+        val effects = ListeningModeEffects(ListeningModeWeather.NONE, ListeningModeScreenEffect.FILM, ListeningModeCamera.SWAY)
+        vm.sendIntent(ListeningModeIntent.OnSelectPlaybackBarStyle(ListeningModePlaybackBarStyle.TEXT))
+        vm.sendIntent(ListeningModeIntent.OnSelectEffects(effects))
+        runCurrent()
+
+        coVerify { updateLayout(unpinned.copy(playbackBarStyle = ListeningModePlaybackBarStyle.TEXT, effects = effects)) }
+    }
+
+    @Test
+    fun `글씨를 넣고 고치고 지운다`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.sendIntent(ListeningModeIntent.OnAddText("비 오는 밤"))
+        runCurrent()
+        val id = vm.uiState.value.layout.texts.single().id
+
+        vm.sendIntent(ListeningModeIntent.OnEditText(id, "눈 오는 밤"))
+        runCurrent()
+        assertEquals("눈 오는 밤", vm.uiState.value.layout.texts.single().content)
+
+        vm.sendIntent(ListeningModeIntent.OnRemoveText(id))
+        runCurrent()
+        assertTrue(vm.uiState.value.layout.texts.isEmpty())
+        coVerify(exactly = 3) { updateLayout(any()) }
+    }
+
+    @Test
+    fun `글씨가 다섯 개면 더 넣지 않고 저장도 하지 않는다`() = runTest(dispatcher) {
+        val vm = viewModel()
+        repeat(ListeningModeTexts.MAX_COUNT) { vm.sendIntent(ListeningModeIntent.OnAddText("글씨 $it")) }
+        runCurrent()
+
+        vm.sendIntent(ListeningModeIntent.OnAddText("여섯 번째"))
+        runCurrent()
+
+        assertEquals(ListeningModeTexts.MAX_COUNT, vm.uiState.value.layout.texts.size)
+        coVerify(exactly = ListeningModeTexts.MAX_COUNT) { updateLayout(any()) }
     }
 
     @Test

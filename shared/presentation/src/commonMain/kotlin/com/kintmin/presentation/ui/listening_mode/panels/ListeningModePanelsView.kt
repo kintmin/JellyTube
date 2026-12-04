@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.domain.app_setting.ListeningModePlacement
 import com.kintmin.domain.app_setting.model.ListeningModeLayout
 import com.kintmin.domain.app_setting.model.ListeningModePanel
+import com.kintmin.domain.app_setting.model.ListeningModePlaybackBarStyle
 import com.kintmin.domain.app_setting.model.ListeningModeSnap
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.overlayContentSecondary
@@ -34,6 +35,7 @@ import com.kintmin.presentation.ui.listening_mode.glass.rememberGlassPlateRegist
 import com.kintmin.presentation.ui.listening_mode.lyrics.ListeningModeLyricsView
 import com.kintmin.presentation.ui.listening_mode.observeInteraction
 import com.kintmin.presentation.ui.listening_mode.playback_bar.ListeningModePlaybackBarView
+import com.kintmin.presentation.ui.listening_mode.playback_bar.ListeningModePlaybackTimeView
 
 /** 가사를 한 줄씩 늘리거나 줄이는 데 끄는 높이. 줄 높이와 같다. */
 private val LYRICS_RESIZE_STEP = 32.dp
@@ -123,38 +125,47 @@ fun ListeningModePanelsView(
         }
 
         if (data.showsPlaybackBar) {
-            val bar = ListeningModePlacement.clampPanel(layout.playbackBar, heightFraction(barHeight))
+            val isText = layout.playbackBarStyle == ListeningModePlaybackBarStyle.TEXT
+            val barMin = if (isText) ListeningModePlacement.TEXT_MIN_WIDTH else ListeningModePlacement.MIN_PANEL_WIDTH
+            val barMax = if (isText) ListeningModePlacement.TEXT_MAX_WIDTH else 1f
+            val bar = ListeningModePlacement.clampPanel(layout.playbackBar, heightFraction(barHeight), barMin, barMax)
             ListeningModeEditablePanel(
                 panel = bar,
                 screen = screen,
                 isEditing = data.isEditing,
                 label = "재생바",
-                onMove = { dx, dy -> change(layout.copy(playbackBar = move(bar, dx, dy, barHeight))) },
+                onMove = { dx, dy -> change(layout.copy(playbackBar = move(bar, dx, dy, barHeight, barMin, barMax))) },
                 onResizeStart = { resizeStart = layout },
                 onResize = { totalDx, _ ->
                     val start = resizeStart.playbackBar
                     change(layout.copy(playbackBar = ListeningModePlacement.clampPanel(
                         start.copy(width = start.width + totalDx / screen.width),
                         heightFraction(barHeight),
+                        barMin,
+                        barMax,
                     )))
                 },
                 onGestureEnd = finish,
                 onHeightChanged = { barHeight = it },
-                modifier = Modifier.observeInteraction(onInteract),
+                modifier = if (isText) Modifier else Modifier.observeInteraction(onInteract),
             ) {
-                GlassPlate(
-                    registry = glassRegistry,
-                    key = "playback-bar",
-                    cornerRadius = PLAYBACK_BAR_HEIGHT / 2,
-                    modifier = Modifier.fillMaxWidth().height(PLAYBACK_BAR_HEIGHT),
-                ) {
-                    ListeningModePlaybackBarView(
-                        isSeekEnabled = !data.isEditing,
-                        position = data.position,
-                        duration = data.duration,
-                        onChangeSeek = { sendIntent(ListeningModeIntent.OnChangeSeek(it)) },
-                        onFinishSeek = { sendIntent(ListeningModeIntent.OnFinishSeek) },
-                    )
+                if (isText) {
+                    ListeningModePlaybackTimeView(position = data.position)
+                } else {
+                    GlassPlate(
+                        registry = glassRegistry,
+                        key = "playback-bar",
+                        cornerRadius = PLAYBACK_BAR_HEIGHT / 2,
+                        modifier = Modifier.fillMaxWidth().height(PLAYBACK_BAR_HEIGHT),
+                    ) {
+                        ListeningModePlaybackBarView(
+                            isSeekEnabled = !data.isEditing,
+                            position = data.position,
+                            duration = data.duration,
+                            onChangeSeek = { sendIntent(ListeningModeIntent.OnChangeSeek(it)) },
+                            onFinishSeek = { sendIntent(ListeningModeIntent.OnFinishSeek) },
+                        )
+                    }
                 }
             }
         }
