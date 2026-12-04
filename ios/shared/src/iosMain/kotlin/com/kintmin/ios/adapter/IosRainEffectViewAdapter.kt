@@ -25,12 +25,12 @@ internal class IosRainEffectViewAdapter(
         }
         val surface = bridge.create(listener, framesPerSecond, resolutionScale, maxCoverSide)
         return object : IosRainEffectView {
-            override val view: UIView = surface.view()
+            override val view: UIView = surface.effectView()
             override fun setCover(imagePath: String?, fallbackArgb: Int) = surface.setCover(imagePath, fallbackArgb)
             override fun setView(zoom: Float, centerX: Float, centerY: Float, shiftX: Float, shiftY: Float) =
-                surface.setView(zoom, centerX, centerY, shiftX, shiftY)
+                surface.setCoverTransform(zoom, centerX, centerY, shiftX, shiftY)
             override fun setGlass(values: List<Float>) = surface.setGlass(values)
-            override fun release() = surface.release()
+            override fun release() = surface.tearDownEffect()
         }
     }
 }

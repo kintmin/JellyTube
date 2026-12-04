@@ -48,7 +48,7 @@ final class RainEffectView: UIView, IosRainEffectSurface {
         fatalError("코드로만 만든다")
     }
 
-    func view() -> UIView { self }
+    func effectView() -> UIView { self }
 
     func setCover(imagePath: String?, fallbackArgb: Int32) {
         let maxSide = maxCoverSide
@@ -65,7 +65,7 @@ final class RainEffectView: UIView, IosRainEffectSurface {
         }
     }
 
-    func setView(zoom: Float, centerX: Float, centerY: Float, shiftX: Float, shiftY: Float) {
+    func setCoverTransform(zoom: Float, centerX: Float, centerY: Float, shiftX: Float, shiftY: Float) {
         viewValues = [zoom, centerX, centerY, shiftX, shiftY]
         if let handle { jt_effect_set_view(handle, zoom, centerX, centerY, shiftX, shiftY) }
     }
@@ -75,7 +75,7 @@ final class RainEffectView: UIView, IosRainEffectSurface {
         if let handle { applyGlass(handle) }
     }
 
-    func release() {
+    func tearDownEffect() {
         isReleased = true
         stopLoop()
         destroyRenderer()

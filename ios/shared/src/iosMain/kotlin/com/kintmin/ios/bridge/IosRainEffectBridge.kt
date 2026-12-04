@@ -25,16 +25,17 @@ interface IosRainEffectListener {
     fun onUnavailable()
 }
 
+/** Swift 가 구현하므로 `view`·`release` 같은 흔한 이름은 NSObject·UIKit 의 메서드와 겹쳐 프로토콜을 따르지 못한다. */
 interface IosRainEffectSurface {
-    fun view(): UIView
+    fun effectView(): UIView
 
     /** 경로가 없거나 읽지 못하면 [fallbackArgb] 한 점을 깐다. 색은 Kotlin 테마가 정한다. */
     fun setCover(imagePath: String?, fallbackArgb: Int)
-    fun setView(zoom: Float, centerX: Float, centerY: Float, shiftX: Float, shiftY: Float)
+    fun setCoverTransform(zoom: Float, centerX: Float, centerY: Float, shiftX: Float, shiftY: Float)
 
     /** 판 하나가 x, y, w, h, radius 다섯 값이다. */
     fun setGlass(values: List<Float>)
 
     /** 렌더러와 화면 갱신을 내린다. 다시 쓰지 않는다. */
-    fun release()
+    fun tearDownEffect()
 }
