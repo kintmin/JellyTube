@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitView
 import com.kintmin.domain.app_setting.model.FullscreenCover
+import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
 import com.kintmin.presentation.theme.artworkBackdropFallback
 import org.koin.compose.koinInject
 
@@ -31,7 +32,13 @@ actual fun RainEffectSurface(
     val latestOnCoverAspect by rememberUpdatedState(onCoverAspect)
     val latestOnUnavailable by rememberUpdatedState(onUnavailable)
     val effect = remember(factory) {
-        factory.create(onCoverAspect = { latestOnCoverAspect(it) }, onUnavailable = { latestOnUnavailable() })
+        factory.create(
+            framesPerSecond = RAIN_EFFECT_FRAMES_PER_SECOND,
+            resolutionScale = RAIN_EFFECT_RESOLUTION_SCALE,
+            maxCoverSide = ThumbnailEditDocument.MAX_SIDE_PX,
+            onCoverAspect = { latestOnCoverAspect(it) },
+            onUnavailable = { latestOnUnavailable() },
+        )
     }
     DisposableEffect(effect) { onDispose { effect.release() } }
     LaunchedEffect(effect, coverImagePath) { effect.setCover(coverImagePath, artworkBackdropFallback[1].toArgb()) }

@@ -11,8 +11,14 @@ mod android;
 #[cfg(target_os = "ios")]
 mod ios;
 
-/// 셰이더의 `glass` 배열 길이와 같아야 한다.
 pub const MAX_GLASS: usize = 8;
+// 셰이더는 모서리 반지름을 vec4 하나에 넷씩 담는다.
+const _: () = assert!(MAX_GLASS % 4 == 0);
+
+/// 판 개수는 셰이더 파일에 적지 않고 여기서 주입한다.
+fn shader_source() -> String {
+    format!("const MAX_GLASS: u32 = {MAX_GLASS}u;\n{}", include_str!("rain.wgsl"))
+}
 
 const UNIFORM_FLOATS: usize = 4 * (3 + MAX_GLASS + MAX_GLASS / 4);
 
@@ -173,7 +179,7 @@ impl Renderer {
 
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: None,
-            source: wgpu::ShaderSource::Wgsl(Cow::Borrowed(include_str!("rain.wgsl"))),
+            source: wgpu::ShaderSource::Wgsl(Cow::Owned(shader_source())),
         });
 
         let mips = mip_chain(cover, cover_w, cover_h);
@@ -388,6 +394,14 @@ mod tests {
         let mips = mip_chain(&vec![0u8; 4 * 2 * 4], 4, 2);
         let sizes: Vec<_> = mips.iter().map(|m| (m.0, m.1)).collect();
         assert_eq!(sizes, vec![(4, 2), (2, 1), (1, 1)]);
+    }
+
+    #[test]
+    fn shader_parses_and_validates_with_injected_glass_count() {
+        let module = naga::front::wgsl::parse_str(&shader_source()).expect("wgsl parse");
+        naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::empty())
+            .validate(&module)
+            .expect("wgsl validate");
     }
 
     #[test]

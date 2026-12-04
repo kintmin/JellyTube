@@ -3,22 +3,29 @@ import shared
 
 /// Kotlin 의 `IosRainEffectBridge` 를 Rust 렌더러(`jt_effect_*`)에 잇는다.
 final class RainEffectBridgeImpl: IosRainEffectBridge {
-    func create(listener: IosRainEffectListener) -> IosRainEffectSurface {
-        RainEffectView(listener: listener)
+    func create(
+        listener: IosRainEffectListener,
+        framesPerSecond: Int32,
+        resolutionScale: Float,
+        maxCoverSide: Int32
+    ) -> IosRainEffectSurface {
+        RainEffectView(
+            listener: listener,
+            framesPerSecond: Float(framesPerSecond),
+            resolutionScale: CGFloat(resolutionScale),
+            maxCoverSide: CGFloat(maxCoverSide)
+        )
     }
 }
-
-/// 전력을 가른 것은 렌더러가 아니라 프레임 수와 픽셀 수였다. Android 와 같은 값이다.
-private let framesPerSecond: Float = 30
-private let resolutionScale: CGFloat = 0.5
-/// 앱이 다루는 그림의 긴 변 상한과 같다.
-private let maxCoverSide: CGFloat = 2048
 
 /// 비 렌더러를 띄우는 뷰. 렌더러 호출은 전부 메인 스레드다 — 화면 갱신(CADisplayLink)이 메인 런루프에서 돈다.
 /// 누르기는 Compose 가 받으므로 이 뷰는 터치를 받지 않는다.
 final class RainEffectView: UIView, IosRainEffectSurface {
 
     private let listener: IosRainEffectListener
+    private let framesPerSecond: Float
+    private let resolutionScale: CGFloat
+    private let maxCoverSide: CGFloat
     private var handle: UnsafeMutableRawPointer?
     private var displayLink: CADisplayLink?
     private var cover: DecodedCover?
@@ -28,8 +35,11 @@ final class RainEffectView: UIView, IosRainEffectSurface {
     private var isReleased = false
     private let startTime = CACurrentMediaTime()
 
-    init(listener: IosRainEffectListener) {
+    init(listener: IosRainEffectListener, framesPerSecond: Float, resolutionScale: CGFloat, maxCoverSide: CGFloat) {
         self.listener = listener
+        self.framesPerSecond = framesPerSecond
+        self.resolutionScale = resolutionScale
+        self.maxCoverSide = maxCoverSide
         super.init(frame: .zero)
         isUserInteractionEnabled = false
     }
@@ -41,8 +51,9 @@ final class RainEffectView: UIView, IosRainEffectSurface {
     func view() -> UIView { self }
 
     func setCover(imagePath: String?, fallbackArgb: Int32) {
+        let maxSide = maxCoverSide
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let decoded = DecodedCover(path: imagePath, fallbackArgb: UInt32(bitPattern: fallbackArgb))
+            let decoded = DecodedCover(path: imagePath, fallbackArgb: UInt32(bitPattern: fallbackArgb), maxSide: maxSide)
             DispatchQueue.main.async {
                 guard let self, !self.isReleased else { return }
                 self.cover = decoded
@@ -153,8 +164,8 @@ private struct DecodedCover {
     let width: Int
     let height: Int
 
-    init(path: String?, fallbackArgb: UInt32) {
-        if let path, let image = UIImage(contentsOfFile: path)?.cgImage, let decoded = Self.rgba(of: image) {
+    init(path: String?, fallbackArgb: UInt32, maxSide: CGFloat) {
+        if let path, let image = UIImage(contentsOfFile: path)?.cgImage, let decoded = Self.rgba(of: image, maxSide: maxSide) {
             self = decoded
         } else {
             pixels = [
@@ -174,9 +185,9 @@ private struct DecodedCover {
         self.height = height
     }
 
-    private static func rgba(of image: CGImage) -> DecodedCover? {
+    private static func rgba(of image: CGImage, maxSide: CGFloat) -> DecodedCover? {
         let longSide = CGFloat(max(image.width, image.height))
-        let ratio = min(1, maxCoverSide / longSide)
+        let ratio = min(1, maxSide / longSide)
         let width = max(1, Int(CGFloat(image.width) * ratio))
         let height = max(1, Int(CGFloat(image.height) * ratio))
         var pixels = [UInt8](repeating: 0, count: width * height * 4)

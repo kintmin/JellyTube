@@ -4,6 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.kintmin.domain.app_setting.model.FullscreenCover
 
+/** 전력을 가른 것은 렌더러가 아니라 프레임 수와 픽셀 수였다. 두 플랫폼의 렌더러가 이 값을 받아 그린다. */
+internal const val RAIN_EFFECT_FRAMES_PER_SECOND = 30
+internal const val RAIN_EFFECT_RESOLUTION_SCALE = 0.5f
+
 /** 이펙트 아래를 흐리게 그릴 판 하나. 모두 화면 대비 비율이고 [radius] 는 화면 높이 대비다. */
 data class RainEffectGlass(
     val x: Float,

@@ -13,14 +13,12 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.kintmin.domain.app_setting.model.FullscreenCover
+import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
 import com.kintmin.presentation.theme.artworkBackdropFallback
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-
-/** 앱이 다루는 그림의 긴 변 상한과 같다. 더 크게 읽어도 텍스처만 커진다. */
-private const val MAX_COVER_SIDE = 2048
 
 @Composable
 actual fun RainEffectSurface(
@@ -81,7 +79,7 @@ private fun decodeBounded(path: String): Bitmap? {
     BitmapFactory.decodeFile(path, bounds)
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
     var sample = 1
-    while (maxOf(bounds.outWidth, bounds.outHeight) / sample > MAX_COVER_SIDE) sample *= 2
+    while (maxOf(bounds.outWidth, bounds.outHeight) / sample > ThumbnailEditDocument.MAX_SIDE_PX) sample *= 2
     // ARGB_8888 은 메모리에 R, G, B, A 바이트 순서로 놓여 렌더러가 받는 RGBA 와 같다.
     val options = BitmapFactory.Options().apply {
         inSampleSize = sample

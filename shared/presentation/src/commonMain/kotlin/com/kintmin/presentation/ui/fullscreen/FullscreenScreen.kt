@@ -187,10 +187,7 @@ fun FullscreenScreen(
     }
 }
 
-/**
- * 조작부가 아닌 빈 곳. 평소에는 누르면 조작부를 띄우거나 걷고, 편집 중에는 끌고 벌려 표지를 맞춘다.
- * 표지 위치는 손을 뗄 때 저장한다.
- */
+/** 표지 위치는 손을 뗄 때 저장한다. */
 @Composable
 private fun EmptyAreaGestures(
     isEditing: Boolean,

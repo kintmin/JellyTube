@@ -1,12 +1,14 @@
 package com.kintmin.presentation.platform
 
 import android.view.Surface
+import androidx.annotation.Keep
 import java.nio.ByteBuffer
 
 /**
- * Rust 렌더러의 JNI 입구. 심볼 이름이 이 클래스의 패키지·이름이라 옮기면 Rust 쪽과 앱의 R8 keep 규칙도
- * 함께 바꿔야 한다. 렌더 스레드 한 곳에서만 부른다.
+ * Rust 렌더러의 JNI 입구. 렌더 스레드 한 곳에서만 부른다.
+ * JNI 심볼이 이 클래스의 패키지·이름으로 묶여 R8 이 이름을 바꾸지 못하게 둔다.
  */
+@Keep
 internal object RainEffectNative {
 
     /** 라이브러리를 싣지 못한 기기(ABI 가 없거나 깨진 설치)에서는 거짓이다. */

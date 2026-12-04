@@ -1,11 +1,9 @@
-const MAX_GLASS: u32 = 8u;
-
 struct Uniforms {
     frame: vec4<f32>, // resolution.xy, time, glass count
     cover: vec4<f32>, // coverSize.xy, zoom, glass blur (fraction of height)
     view: vec4<f32>,  // center.xy (cover 0~1), shift.xy (fraction of screen)
-    glass: array<vec4<f32>, 8>,  // x, y, w, h (fraction of screen)
-    radius: array<vec4<f32>, 2>, // corner radius per glass (fraction of height)
+    glass: array<vec4<f32>, MAX_GLASS>,       // x, y, w, h (fraction of screen)
+    radius: array<vec4<f32>, MAX_GLASS / 4u>, // corner radius per glass (fraction of height)
 };
 
 @group(0) @binding(0) var<uniform> u: Uniforms;

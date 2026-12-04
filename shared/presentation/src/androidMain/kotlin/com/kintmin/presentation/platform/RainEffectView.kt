@@ -11,10 +11,6 @@ import android.view.SurfaceHolder
 import android.view.SurfaceView
 import java.nio.ByteBuffer
 
-/** 전력을 가른 것은 렌더러가 아니라 프레임 수와 픽셀 수였다. */
-private const val FRAMES_PER_SECOND = 30
-private const val RESOLUTION_SCALE = 0.5f
-
 internal class RainCover(val pixels: ByteBuffer, val width: Int, val height: Int)
 
 /**
@@ -69,7 +65,7 @@ internal class RainEffectView(context: Context) : SurfaceView(context), SurfaceH
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        if (w > 0 && h > 0) holder.setFixedSize((w * RESOLUTION_SCALE).toInt(), (h * RESOLUTION_SCALE).toInt())
+        if (w > 0 && h > 0) holder.setFixedSize((w * RAIN_EFFECT_RESOLUTION_SCALE).toInt(), (h * RAIN_EFFECT_RESOLUTION_SCALE).toInt())
     }
 
     override fun surfaceCreated(holder: SurfaceHolder) {
@@ -89,7 +85,7 @@ internal class RainEffectView(context: Context) : SurfaceView(context), SurfaceH
         }
         // 알리지 않으면 이펙트를 그리는 동안 디스플레이가 최고 주사율로 올라간다.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            surface.setFrameRate(FRAMES_PER_SECOND.toFloat(), Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE)
+            surface.setFrameRate(RAIN_EFFECT_FRAMES_PER_SECOND.toFloat(), Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE)
         }
     }
 
@@ -133,7 +129,7 @@ internal class RainEffectView(context: Context) : SurfaceView(context), SurfaceH
 
     private fun startFrameLoop() {
         val choreographer = Choreographer.getInstance()
-        val interval = 1_000_000_000L / FRAMES_PER_SECOND
+        val interval = 1_000_000_000L / RAIN_EFFECT_FRAMES_PER_SECOND
         var last = 0L
         choreographer.postFrameCallback(object : Choreographer.FrameCallback {
             override fun doFrame(frameTimeNanos: Long) {

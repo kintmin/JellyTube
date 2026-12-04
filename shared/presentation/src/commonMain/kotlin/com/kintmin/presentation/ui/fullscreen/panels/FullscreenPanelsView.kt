@@ -35,10 +35,7 @@ import com.kintmin.presentation.ui.fullscreen.playback_bar.FullscreenPlaybackBar
 private val LYRICS_RESIZE_STEP = 32.dp
 private val PLAYBACK_BAR_HEIGHT = 52.dp
 
-/**
- * 가사와 재생바를 배치대로 놓는다. 저장된 자리가 지금 화면 밖이면(비율이 다른 화면) 그리기 전에 안으로
- * 끌어 맞춘다. 편집 중에는 끌어 옮기고 손잡이로 크기를 바꾼다.
- */
+/** 저장된 자리가 지금 화면 밖이면(비율이 다른 화면) 그리기 전에 안으로 끌어 맞춘다. */
 @Composable
 fun FullscreenPanelsView(
     data: FullscreenUiState,

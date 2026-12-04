@@ -120,7 +120,7 @@ val overlayScrimSoft = dark100.copy(alpha = 0.3f)
 val overlayScrim = dark100.copy(alpha = 0.5f)
 val overlayScrimStrong = dark100.copy(alpha = 0.72f)
 
-/** 전체화면 조작부의 유리 판. 뒤를 흐리는 것은 이펙트 렌더러이고, 이 둘은 그 위에 얹는 결과 테두리다. */
+/** 전체화면 조작부의 유리 판. 뒤를 흐리는 것은 이펙트 렌더러이고, 이 둘은 그 위에 얹는 옅은 막과 테두리다. */
 val glassPlateFill = white.copy(alpha = 0.10f)
 val glassPlateBorder = white.copy(alpha = 0.22f)
 

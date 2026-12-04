@@ -42,8 +42,7 @@ import com.kintmin.presentation.ui.fullscreen.glass.GlassPlate
 import com.kintmin.presentation.ui.fullscreen.glass.rememberGlassPlateRegistry
 
 /**
- * [panel] 의 자리에 놓이는 조작부. 편집 중이면 점선과 이름표가 붙고, 판을 끌면 옮겨지며 모서리 손잡이로
- * 크기를 바꾼다. 화면 밖으로 나가지 않게 끌어 맞추는 것은 받는 쪽이 한다.
+ * 화면 밖으로 나가지 않게 끌어 맞추는 것은 받는 쪽이 한다.
  *
  * @param onResize 손잡이를 잡은 뒤 끈 누적 거리(px). 잡을 때의 크기에서 다시 계산하라고 누적으로 준다.
  */

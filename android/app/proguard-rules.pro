@@ -8,12 +8,6 @@
     void <init>();
 }
 
-# 전체화면 이펙트의 Rust 렌더러는 JNI 심볼 이름(Java_<패키지>_<클래스>_<메서드>)으로 묶인다.
-# R8 이 이름을 바꾸면 라이브러리는 실리는데 호출이 UnsatisfiedLinkError 로 끊긴다.
--keepclasseswithmembernames,includedescriptorclasses class com.kintmin.presentation.platform.RainEffectNative {
-    native <methods>;
-}
-
 # JDK 호환
 -dontwarn java.lang.invoke.StringConcatFactory
 -dontwarn java.lang.management.ManagementFactory

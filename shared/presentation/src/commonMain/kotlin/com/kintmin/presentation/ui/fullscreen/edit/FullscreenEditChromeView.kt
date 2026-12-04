@@ -27,10 +27,7 @@ import com.kintmin.presentation.theme.contentMuted
 import com.kintmin.presentation.ui.fullscreen.FullscreenPin
 import com.kintmin.presentation.ui.fullscreen.chrome.FloatingChrome
 
-/**
- * 배치 편집 중의 위쪽 버튼과 아래 안내. 바꾼 것은 손을 뗄 때 이미 저장되므로 저장 버튼이 아니라
- * 편집을 끝내는 "완료" 하나를 둔다.
- */
+/** 바꾼 것은 손을 뗄 때 이미 저장된다 — 저장 버튼 없이 "완료" 만 두는 이유다. */
 @Composable
 fun FullscreenEditChromeView(
     pinsLyrics: Boolean,

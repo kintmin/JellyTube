@@ -17,6 +17,9 @@ raw-window-handle = "0.6"
 pollster = "1"
 log = "0.4"
 
+[dev-dependencies]
+naga = { version = "30.0.2", features = ["wgsl-in"] }
+
 [target.'cfg(target_os = "android")'.dependencies]
 jni = "0.21"
 android_logger = "0.15"

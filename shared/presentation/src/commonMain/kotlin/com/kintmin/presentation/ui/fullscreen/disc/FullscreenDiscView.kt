@@ -52,10 +52,6 @@ private val LABEL_REACH = 150.dp
 private const val DEGREES_PER_TRACK = 36f
 private const val VISIBLE_NEIGHBORS = 2
 
-/**
- * 가장자리에 반쯤 걸친 음반과 그 원호를 따라 늘어선 곡 이름. 위아래로 끌면 고르기만 하고 손을 떼면
- * 그 곡을 튼다. 끄는 몸짓을 모르는 사람을 위해 곡 이름을 눌러도 튼다.
- */
 @Composable
 fun FullscreenDiscView(
     tracks: List<FullscreenTrackUiState>,

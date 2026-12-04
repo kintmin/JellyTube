@@ -337,6 +337,7 @@ dependencies = [
  "android_logger",
  "jni",
  "log",
+ "naga",
  "pollster",
  "raw-window-handle",
  "wgpu",

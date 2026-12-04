@@ -22,8 +22,6 @@ impl Drop for Renderer {
     }
 }
 
-// 심볼 이름이 Kotlin 쪽 클래스의 패키지·이름이다. 그 클래스를 옮기면 여기도 함께 바꾼다.
-
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_create(
     env: JNIEnv,

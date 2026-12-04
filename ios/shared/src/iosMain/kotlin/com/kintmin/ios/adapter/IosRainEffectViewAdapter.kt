@@ -10,13 +10,20 @@ internal class IosRainEffectViewAdapter(
     private val bridge: IosRainEffectBridge,
 ) : IosRainEffectViewFactory {
 
-    override fun create(onCoverAspect: (Float) -> Unit, onUnavailable: () -> Unit): IosRainEffectView {
+    override fun create(
+        framesPerSecond: Int,
+        resolutionScale: Float,
+        maxCoverSide: Int,
+        onCoverAspect: (Float) -> Unit,
+        onUnavailable: () -> Unit,
+    ): IosRainEffectView {
         val reportAspect = onCoverAspect
         val reportUnavailable = onUnavailable
-        val surface = bridge.create(object : IosRainEffectListener {
+        val listener = object : IosRainEffectListener {
             override fun onCoverAspect(aspect: Float) = reportAspect(aspect)
             override fun onUnavailable() = reportUnavailable()
-        })
+        }
+        val surface = bridge.create(listener, framesPerSecond, resolutionScale, maxCoverSide)
         return object : IosRainEffectView {
             override val view: UIView = surface.view()
             override fun setCover(imagePath: String?, fallbackArgb: Int) = surface.setCover(imagePath, fallbackArgb)

@@ -191,9 +191,9 @@ fun registerCargoNdk(name: String, abiList: List<String>) = tasks.register<Cargo
     ndkDir.set(androidComponents.sdkComponents.ndkDirectory)
     outputDir.set(layout.buildDirectory.dir("rustJniLibs/$name"))
 }
-// debug 만 에뮬레이터용 x86_64 를 더 싣는다(abiFilters 와 같은 갈래).
-val cargoNdkRelease = registerCargoNdk("cargoNdkRelease", listOf("arm64-v8a", "armeabi-v7a"))
-val cargoNdkDebug = registerCargoNdk("cargoNdkDebug", listOf("arm64-v8a", "armeabi-v7a", "x86_64"))
+val releaseAbis = android.defaultConfig.ndk.abiFilters.toList()
+val cargoNdkRelease = registerCargoNdk("cargoNdkRelease", releaseAbis)
+val cargoNdkDebug = registerCargoNdk("cargoNdkDebug", releaseAbis + android.buildTypes.getByName("debug").ndk.abiFilters)
 
 androidComponents {
     onVariants { variant ->

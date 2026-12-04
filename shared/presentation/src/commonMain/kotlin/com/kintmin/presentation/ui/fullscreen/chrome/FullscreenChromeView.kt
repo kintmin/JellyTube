@@ -17,7 +17,6 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.common.BackNavigationIconButton
 
-/** 조작부가 떠 있을 때의 위쪽 버튼. 뒤로가기는 썸네일 편집의 가로 배치처럼 왼쪽 위 둥근 판 위에 둔다. */
 @Composable
 fun FullscreenChromeView(
     onClickBack: () -> Unit,

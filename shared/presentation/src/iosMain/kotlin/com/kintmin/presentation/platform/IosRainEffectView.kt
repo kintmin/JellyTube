@@ -23,5 +23,11 @@ fun interface IosRainEffectViewFactory {
      * @param onCoverAspect 표지를 읽을 때마다 비율(너비 ÷ 높이)을 알린다.
      * @param onUnavailable 렌더러를 만들 수 없을 때 한 번 부른다.
      */
-    fun create(onCoverAspect: (Float) -> Unit, onUnavailable: () -> Unit): IosRainEffectView
+    fun create(
+        framesPerSecond: Int,
+        resolutionScale: Float,
+        maxCoverSide: Int,
+        onCoverAspect: (Float) -> Unit,
+        onUnavailable: () -> Unit,
+    ): IosRainEffectView
 }

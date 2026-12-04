@@ -34,10 +34,7 @@ private val TRANSLATION_FONT_SIZE = 13.sp
 
 private val textShadow = Shadow(color = overlayScrim, blurRadius = 6f)
 
-/**
- * 지금 줄을 가운데에 두고 위아래로 [lineCount] 만큼 보인다. 줄 하나는 늘 한 줄이라 높이가 바뀌지 않는다.
- * 곡에 번역이 하나라도 있으면 지금 줄 아래에 번역 칸을 늘 남긴다 — 줄마다 생겼다 사라지면 위아래가 튄다.
- */
+/** 곡에 번역이 하나라도 있으면 번역 칸을 늘 남긴다 — 줄마다 생겼다 사라지면 위아래가 튄다. */
 @Composable
 fun FullscreenLyricsView(
     lines: List<FullscreenLyricLineUiState>,
