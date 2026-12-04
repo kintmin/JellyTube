@@ -14,7 +14,12 @@ const MAX_R: f32 = 0.022;
 const DROPLET_MIN_R: f32 = 0.0012;
 const DROPLET_MAX_R: f32 = 0.0028;
 /// 이보다 작은 방울은 표면 장력을 이기지 못해 흘러내리지 않는다.
-const SLIDE_MIN_R: f32 = 0.45 * MAX_R;
+const SLIDE_MIN_R: f32 = 0.35 * MAX_R;
+/// 흘러내리는 방울이 구슬을 떨어뜨리는 간격(화면 너비 대비 이동 거리).
+const BEAD_SPACING: f32 = 0.012;
+/// 흘러내린 자리의 물막이 말라 사라지기까지(초). 그 뒤에는 구슬만 남는다.
+const STREAK_LIFE: f32 = 1.5;
+pub const MAX_STREAKS: usize = 300;
 /// 두 방울의 가운데가 반지름 합의 이만큼 안이면 닿은 것이다.
 const COLLISION: f32 = 0.65;
 /// 합쳐질 때 잃는 물의 몫을 뺀 나머지.
@@ -32,7 +37,27 @@ pub struct Drop {
     id: u32,
     /// 이 방울을 떨어뜨린 방울. 막 떨어진 물줄기 방울을 곧바로 다시 흡수하지 않게 한다.
     parent: Option<u32>,
-    next_trail: f32,
+    /// 다음 구슬을 떨어뜨리기까지 남은 이동 거리.
+    next_bead: f32,
+}
+
+/// 흘러내린 자리에 잠깐 남는 물막의 한 토막. [GlassDrops::step] 이 지날수록 가늘어진다.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Streak {
+    pub x: f32,
+    /// 토막의 위아래 끝.
+    pub top: f32,
+    pub bottom: f32,
+    /// 처음 생겼을 때의 반폭.
+    pub r: f32,
+    pub age: f32,
+}
+
+impl Streak {
+    /// 지금의 반폭. 마를수록 0 으로 가늘어진다.
+    pub fn width(&self) -> f32 {
+        self.r * (1.0 - self.age / STREAK_LIFE).max(0.0)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -45,6 +70,7 @@ pub struct Droplet {
 pub struct GlassDrops {
     pub drops: Vec<Drop>,
     pub droplets: Vec<Droplet>,
+    pub streaks: Vec<Streak>,
     pub height: f32,
     rng: u64,
     next_id: u32,
@@ -52,7 +78,7 @@ pub struct GlassDrops {
 
 impl GlassDrops {
     pub fn new(height: f32, seed: u64) -> Self {
-        Self { drops: Vec::new(), droplets: Vec::new(), height, rng: seed.max(1), next_id: 0 }
+        Self { drops: Vec::new(), droplets: Vec::new(), streaks: Vec::new(), height, rng: seed.max(1), next_id: 0 }
     }
 
     fn rand(&mut self) -> f32 {
@@ -66,6 +92,10 @@ impl GlassDrops {
     pub fn step(&mut self, dt: f32) {
         let dt = dt.clamp(0.0, 0.1);
         self.rain(dt);
+        for s in &mut self.streaks {
+            s.age += dt;
+        }
+        self.streaks.retain(|s| s.age < STREAK_LIFE);
         self.slide(dt);
         self.merge();
         self.wipe_droplets();
@@ -95,48 +125,52 @@ impl GlassDrops {
         }
         let id = self.next_id;
         self.next_id = self.next_id.wrapping_add(1);
-        self.drops.push(Drop { x, y, r, momentum: 0.0, spread: 1.0, id, parent: None, next_trail: 0.0 });
+        self.drops.push(Drop { x, y, r, momentum: 0.0, spread: 1.0, id, parent: None, next_bead: BEAD_SPACING });
     }
 
     fn slide(&mut self, dt: f32) {
         let frames = dt * 30.0;
-        let mut trails = Vec::new();
+        let mut beads = Vec::new();
+        let mut streaks = Vec::new();
         for i in 0..self.drops.len() {
             let kick = self.rand();
             let amount = self.rand();
             let wander = self.rand();
-            let trail_r = self.rand();
-            let trail_wait = self.rand();
+            let bead_r = self.rand();
             let d = &mut self.drops[i];
             d.spread *= 0.6f32.powf(frames);
-            // 큰 방울일수록 자주 미끄러진다. 마찰로 곧 멈춰 멈칫멈칫 내려온다.
-            if d.r >= SLIDE_MIN_R && kick < (d.r / MAX_R) * dt * 0.6 {
-                d.momentum += (0.02 + 0.04 * amount) * (d.r / MAX_R);
+            // 큰 방울일수록 자주 미끄러진다. 한 번 미끄러지면 빠르게 내려가다 마찰로 멈칫한다.
+            if d.r >= SLIDE_MIN_R && kick < (d.r / MAX_R) * dt * 1.2 {
+                d.momentum += (0.15 + 0.25 * amount) * (d.r / MAX_R);
             }
-            d.momentum *= 0.97f32.powf(frames);
-            if d.momentum < 0.001 {
+            d.momentum *= 0.96f32.powf(frames);
+            if d.momentum < 0.003 {
                 d.momentum = 0.0;
                 continue;
             }
-            d.y += d.momentum * dt;
-            d.x += (wander - 0.5) * d.momentum * dt * 0.4;
-            // 내려가며 뒤에 작은 방울을 떨어뜨려 물줄기를 남긴다. 그만큼 방울은 작아진다.
-            d.next_trail -= dt;
-            if d.momentum > 0.015 && d.next_trail <= 0.0 {
-                d.next_trail = 0.12 + 0.25 * trail_wait;
-                let r = d.r * (0.2 + 0.25 * trail_r);
-                trails.push((d.x, d.y - d.r * 0.9, r, d.id));
-                d.r *= 0.97;
+            let moved = d.momentum * dt;
+            let top = d.y - d.r * 0.6;
+            d.y += moved;
+            d.x += (wander - 0.5) * moved * 0.3;
+            // 지나간 자리에 물막을 남기고, 일정 거리마다 구슬을 떨어뜨린다. 그만큼 방울은 작아진다.
+            streaks.push(Streak { x: d.x, top, bottom: d.y - d.r * 0.3, r: d.r * 0.22, age: 0.0 });
+            d.next_bead -= moved;
+            if d.next_bead <= 0.0 {
+                d.next_bead = BEAD_SPACING * (0.7 + 0.6 * bead_r);
+                beads.push((d.x, d.y - d.r * 1.1, d.r * (0.15 + 0.15 * bead_r), d.id));
+                d.r *= 0.985;
             }
         }
-        for (x, y, r, parent) in trails {
-            if self.drops.len() >= MAX_DROPS * 2 {
+        for (x, y, r, parent) in beads {
+            if self.drops.len() >= MAX_DROPS * 3 {
                 break;
             }
             let id = self.next_id;
             self.next_id = self.next_id.wrapping_add(1);
-            self.drops.push(Drop { x, y, r, momentum: 0.0, spread: 0.0, id, parent: Some(parent), next_trail: 0.0 });
+            self.drops.push(Drop { x, y, r, momentum: 0.0, spread: 0.0, id, parent: Some(parent), next_bead: BEAD_SPACING });
         }
+        let room = MAX_STREAKS.saturating_sub(self.streaks.len());
+        self.streaks.extend(streaks.into_iter().take(room));
     }
 
     /// 움직이는 방울이 닿은 방울을 흡수한다. 흡수된 방울은 그 자리에서 움직이는 방울에 덮여 있으므로
@@ -157,7 +191,7 @@ impl GlassDrops {
                 }
                 let d = &mut self.drops[i];
                 d.r = merged_radius(a.r, b.r).min(MAX_R * 1.3);
-                d.momentum += 0.01;
+                d.momentum += 0.08;
                 d.spread = 0.5;
                 self.drops[j].r = 0.0;
             }
@@ -198,7 +232,8 @@ mod tests {
     #[test]
     fn drizzle_stays_sparse() {
         let sim = run(600.0);
-        assert!(sim.drops.len() <= MAX_DROPS * 2);
+        assert!(sim.drops.len() <= MAX_DROPS * 3);
+        assert!(sim.streaks.len() <= MAX_STREAKS);
         assert!(sim.droplets.len() <= MAX_DROPLETS);
         assert!(!sim.drops.is_empty() && !sim.droplets.is_empty());
     }
@@ -220,7 +255,7 @@ mod tests {
     #[test]
     fn resting_drops_keep_their_size() {
         let mut sim = GlassDrops::new(0.46, 3);
-        sim.drops.push(Drop { x: 0.5, y: 0.2, r: MIN_R, momentum: 0.0, spread: 0.0, id: 9999, parent: None, next_trail: 0.0 });
+        sim.drops.push(Drop { x: 0.5, y: 0.2, r: MIN_R, momentum: 0.0, spread: 0.0, id: 9999, parent: None, next_bead: BEAD_SPACING });
         for _ in 0..(60 * 30) {
             sim.step(1.0 / 30.0);
         }
@@ -232,8 +267,8 @@ mod tests {
     #[test]
     fn sliding_drop_absorbs_what_it_touches_and_wipes_droplets() {
         let mut sim = GlassDrops::new(0.46, 5);
-        sim.drops.push(Drop { x: 0.5, y: 0.1, r: MAX_R, momentum: 0.05, spread: 0.0, id: 1000, parent: None, next_trail: 9.0 });
-        sim.drops.push(Drop { x: 0.5, y: 0.11, r: MIN_R, momentum: 0.0, spread: 0.0, id: 1001, parent: None, next_trail: 0.0 });
+        sim.drops.push(Drop { x: 0.5, y: 0.1, r: MAX_R, momentum: 0.05, spread: 0.0, id: 1000, parent: None, next_bead: 9.0 });
+        sim.drops.push(Drop { x: 0.5, y: 0.11, r: MIN_R, momentum: 0.0, spread: 0.0, id: 1001, parent: None, next_bead: BEAD_SPACING });
         sim.droplets.push(Droplet { x: 0.5, y: 0.1, r: DROPLET_MIN_R });
         sim.merge();
         sim.wipe_droplets();
