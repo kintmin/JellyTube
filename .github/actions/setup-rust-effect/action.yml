@@ -1,0 +1,34 @@
+name: Set up Rust for the effect renderer
+description: 전체화면 이펙트의 Rust 렌더러를 빌드할 툴체인을 깐다. Android 는 cargo-ndk 와 앱이 고정한 NDK 까지 깐다.
+
+inputs:
+  targets:
+    description: rustup 타깃(쉼표로 구분)
+    required: true
+  android:
+    description: cargo-ndk 와 NDK 를 깔지
+    required: false
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: ${{ inputs.targets }}
+    - uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: shared/presentation/native/effect
+    - name: Install cargo-ndk
+      if: inputs.android == 'true'
+      shell: bash
+      run: command -v cargo-ndk >/dev/null || cargo install cargo-ndk --locked
+    # 버전은 빌드가 고정한 값을 그대로 읽는다. 따로 적으면 한쪽만 바뀐다.
+    - name: Install the NDK the app pins
+      if: inputs.android == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        version=$(sed -n 's/.*NDK_VERSION = "\(.*\)".*/\1/p' buildSrc/src/main/java/com/kintmin/buildSrc/AppConfiguration.kt)
+        [[ -n "$version" ]] || { echo "::error::AppConfiguration 에서 NDK_VERSION 을 읽지 못했다"; exit 1; }
+        "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$version" >/dev/null

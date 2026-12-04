@@ -211,6 +211,9 @@ Kotlin Multiplatform 앱. 하나의 공유 코어를 Android / iOS / Desktop 이
   `:ios:shared:compileTestKotlinIosSimulatorArm64`(실기기는 `…IosArm64`).
   **프레임워크 링크·`xcodebuild`·테스트 실행은 macOS 전용**이다 — Apple SDK 와 링커가 필요하고
   그 의존성은 Windows 에서 받을 수 없다.
+- **Android 빌드와 iOS 앱 빌드는 Rust 를 요구한다** — 전체화면 이펙트의 렌더러를 빌드 때 소스에서
+  만든다(`docs/DECISIONS.md`). rustup 과 해당 타깃, Android 는 `cargo-ndk` 가 있어야 하고 NDK 는
+  빌드가 고정한 버전을 쓴다.
 - **macOS**: `./gradlew`. 프레임워크를 링크한 뒤 `xcodebuild` 로 앱을 빌드한다.
 - **검증 태스크의 판정은 `buildSrc` 에 둔다.** task action 이 빌드 스크립트의 함수나 최상위 값을
   참조하면 스크립트 객체를 직렬화할 수 없어 **configuration cache 가 빌드를 실패시킨다.** 값만
