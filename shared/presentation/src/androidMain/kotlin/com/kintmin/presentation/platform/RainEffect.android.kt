@@ -27,14 +27,17 @@ actual fun RainEffectSurface(
     shiftX: Float,
     shiftY: Float,
     glass: List<RainEffectGlass>,
+    settings: RainEffectSettings,
+    isFront: Boolean,
+    glitch: RainEffectGlitch?,
     onCoverAspect: (Float) -> Unit,
     onUnavailable: () -> Unit,
     modifier: Modifier,
 ) {
     val latestOnUnavailable by rememberUpdatedState(onUnavailable)
     val context = LocalContext.current
-    val effectView = remember(context) {
-        RainEffectView(context).also { it.onUnavailable = { latestOnUnavailable() } }
+    val effectView = remember(context, isFront) {
+        RainEffectView(context, isFront).also { it.onUnavailable = { latestOnUnavailable() } }
     }
     val pixels by produceState<RainCover?>(null, coverImagePath) {
         value = withContext(Dispatchers.IO) { decodeCover(coverImagePath) }
@@ -46,6 +49,8 @@ actual fun RainEffectSurface(
         update = { view ->
             view.setView(cover.zoom, cover.centerX, cover.centerY, shiftX, shiftY)
             view.setGlass(glass.toFlatArray())
+            view.setEffects(settings)
+            view.setGlitch(glitch)
         },
     )
     LaunchedEffect(effectView, pixels) {
@@ -58,7 +63,7 @@ actual fun RainEffectSurface(
 private fun List<RainEffectGlass>.toFlatArray(): FloatArray =
     flatMap { listOf(it.x, it.y, it.width, it.height, it.radius) }.toFloatArray()
 
-/** 표지가 없거나 읽지 못하면 한 점짜리 바탕색을 깐다. 이펙트는 뺄 수 없으므로 표지가 없어도 비는 내린다. */
+/** 표지가 없거나 읽지 못하면 한 점짜리 바탕색을 깐다. 표지가 없어도 이펙트는 그린다. */
 private fun decodeCover(path: String?): RainCover {
     val bitmap = path?.let(::decodeBounded)
     if (bitmap == null) {

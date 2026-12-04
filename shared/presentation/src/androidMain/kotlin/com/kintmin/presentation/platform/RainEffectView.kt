@@ -1,6 +1,7 @@
 package com.kintmin.presentation.platform
 
 import android.content.Context
+import android.graphics.PixelFormat
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
@@ -13,11 +14,16 @@ import java.nio.ByteBuffer
 
 internal class RainCover(val pixels: ByteBuffer, val width: Int, val height: Int)
 
+/** 두 층이 같은 시각으로 그려야 글씨 앞의 층이 다시 계산한 날씨가 뒤 층과 어긋나지 않는다. */
+private val effectStartNanos = System.nanoTime()
+
 /**
- * 비 이펙트를 그리는 표면. 네이티브 호출은 전부 전용 렌더 스레드에서 한다 — 표시 모드가 Fifo 라
+ * 이펙트를 그리는 표면. 네이티브 호출은 전부 전용 렌더 스레드에서 한다 — 표시 모드가 Fifo 라
  * 그리기가 vsync 까지 막힐 수 있어 메인 스레드에 두지 않는다.
+ *
+ * 움직일 것이 없으면 매 프레임 그리지 않고 값이 바뀔 때만 한 장 그린다.
  */
-internal class RainEffectView(context: Context) : SurfaceView(context), SurfaceHolder.Callback {
+internal class RainEffectView(context: Context, private val isFront: Boolean) : SurfaceView(context), SurfaceHolder.Callback {
 
     var onUnavailable: () -> Unit = {}
 
@@ -29,16 +35,25 @@ internal class RainEffectView(context: Context) : SurfaceView(context), SurfaceH
     @Volatile private var cover: RainCover? = null
     @Volatile private var view = floatArrayOf(1f, 0.5f, 0.5f, 0f, 0f)
     @Volatile private var glass = FloatArray(0)
+    @Volatile private var effects = RainEffectSettings.NONE
+    @Volatile private var glitch = RainEffectGlitch.NONE
     @Volatile private var isRunning = false
 
     // 아래는 렌더 스레드에서만 읽고 쓴다.
     private var handle = 0L
     private var surfaceSize: Pair<Int, Int>? = null
     private var reportedUnavailable = false
-    private val startNanos = System.nanoTime()
+    private var isAnimating = false
+    private var isLooping = false
+    private var lastFrameNanos = 0L
 
     init {
         holder.addCallback(this)
+        if (isFront) {
+            // 트리에서는 Compose 아래에 두어 누르기는 Compose 가 받고, 합성만 창 맨 위로 올린다.
+            setZOrderOnTop(true)
+            holder.setFormat(PixelFormat.TRANSLUCENT)
+        }
     }
 
     fun setCover(cover: RainCover) {
@@ -47,20 +62,48 @@ internal class RainEffectView(context: Context) : SurfaceView(context), SurfaceH
             // 표지가 바뀌면 텍스처를 다시 만든다. 표지는 플레이리스트가 바뀔 때만 바뀐다.
             destroyRenderer()
             createRendererIfReady()
+            renderIfIdle()
         }
     }
 
     fun setView(zoom: Float, centerX: Float, centerY: Float, shiftX: Float, shiftY: Float) {
         val values = floatArrayOf(zoom, centerX, centerY, shiftX, shiftY)
+        if (values.contentEquals(view)) return
         view = values
         onRenderThread {
             if (handle != 0L) RainEffectNative.setView(handle, values[0], values[1], values[2], values[3], values[4])
+            renderIfIdle()
         }
     }
 
     fun setGlass(values: FloatArray) {
+        if (values.contentEquals(glass)) return
         glass = values
-        onRenderThread { if (handle != 0L) RainEffectNative.setGlass(handle, values) }
+        onRenderThread {
+            if (handle != 0L) RainEffectNative.setGlass(handle, values)
+            renderIfIdle()
+        }
+    }
+
+    fun setEffects(settings: RainEffectSettings) {
+        if (settings == effects) return
+        effects = settings
+        onRenderThread {
+            if (handle != 0L) applyEffects(settings)
+            updateAnimating()
+            renderIfIdle()
+        }
+    }
+
+    fun setGlitch(glitch: RainEffectGlitch?) {
+        val g = glitch ?: RainEffectGlitch.NONE
+        if (g == this.glitch) return
+        this.glitch = g
+        onRenderThread {
+            if (handle == 0L) return@onRenderThread
+            RainEffectNative.setGlitch(handle, g.top, g.bottom, g.shift, g.strength)
+            renderIfIdle()
+        }
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -74,18 +117,16 @@ internal class RainEffectView(context: Context) : SurfaceView(context), SurfaceH
         thread = started
         handler = Handler(started.looper)
         isRunning = true
-        onRenderThread { startFrameLoop() }
+        // 앞 스레드가 끝나며 남긴 반복 표시를 지운다. 그 스레드의 콜백은 다시 오지 않는다.
+        onRenderThread { isLooping = false }
     }
 
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
-        val surface = holder.surface
         onRenderThread {
             surfaceSize = width to height
             if (handle == 0L) createRendererIfReady() else RainEffectNative.resize(handle, width, height)
-        }
-        // 알리지 않으면 이펙트를 그리는 동안 디스플레이가 최고 주사율로 올라간다.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            surface.setFrameRate(RAIN_EFFECT_FRAMES_PER_SECOND.toFloat(), Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE)
+            updateAnimating(force = true)
+            renderIfIdle()
         }
     }
 
@@ -108,12 +149,19 @@ internal class RainEffectView(context: Context) : SurfaceView(context), SurfaceH
         val cover = cover ?: return
         if (!RainEffectNative.isLoaded) return reportUnavailable()
         cover.pixels.rewind()
-        handle = RainEffectNative.create(holder.surface, size.first, size.second, cover.pixels, cover.width, cover.height)
+        val e = effects
+        handle = RainEffectNative.create(
+            holder.surface, size.first, size.second, cover.pixels, cover.width, cover.height,
+            isFront, e.weather, e.screen, e.camera, e.isCameraPaused,
+        )
         if (handle == 0L) return reportUnavailable()
         val view = view
         RainEffectNative.setView(handle, view[0], view[1], view[2], view[3], view[4])
         RainEffectNative.setGlass(handle, glass)
     }
+
+    private fun applyEffects(e: RainEffectSettings) =
+        RainEffectNative.setEffects(handle, e.weather, e.screen, e.camera, e.isCameraPaused)
 
     private fun destroyRenderer() {
         if (handle == 0L) return
@@ -127,21 +175,49 @@ internal class RainEffectView(context: Context) : SurfaceView(context), SurfaceH
         mainHandler.post { onUnavailable() }
     }
 
-    private fun startFrameLoop() {
-        val choreographer = Choreographer.getInstance()
-        val interval = 1_000_000_000L / RAIN_EFFECT_FRAMES_PER_SECOND
-        var last = 0L
-        choreographer.postFrameCallback(object : Choreographer.FrameCallback {
-            override fun doFrame(frameTimeNanos: Long) {
-                if (!isRunning) return
-                // 디스플레이 주기에 맞춰 오는 콜백 중 간격을 채운 것만 그린다. 2ms 는 콜백 시각의 흔들림 몫이다.
-                if (frameTimeNanos - last >= interval - 2_000_000L && handle != 0L) {
-                    last = frameTimeNanos
-                    RainEffectNative.render(handle, (System.nanoTime() - startNanos) / 1e9f)
-                }
-                choreographer.postFrameCallback(this)
+    /** 움직일 것이 있을 때만 프레임 수를 알린다. 알리지 않으면 그리는 동안 디스플레이가 최고 주사율로 올라간다. */
+    private fun updateAnimating(force: Boolean = false) {
+        val animating = effects.animates(isFront)
+        if (animating == isAnimating && !force) return
+        isAnimating = animating
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val surface = holder.surface
+            if (surface.isValid) {
+                val rate = if (animating) RAIN_EFFECT_FRAMES_PER_SECOND.toFloat() else 0f
+                surface.setFrameRate(rate, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE)
             }
-        })
+        }
+        startFrameLoopIfNeeded()
+    }
+
+    private fun renderIfIdle() {
+        if (!isAnimating && handle != 0L) renderNow()
+    }
+
+    private fun renderNow() = RainEffectNative.render(handle, (System.nanoTime() - effectStartNanos) / 1e9f)
+
+    private fun startFrameLoopIfNeeded() {
+        if (!isAnimating || isLooping || !isRunning) return
+        isLooping = true
+        lastFrameNanos = 0L
+        Choreographer.getInstance().postFrameCallback(frameCallback)
+    }
+
+    // 움직일 것이 없으면 다음 콜백을 걸지 않아 vsync 마다 깨지도 않는다.
+    private val frameCallback = object : Choreographer.FrameCallback {
+        override fun doFrame(frameTimeNanos: Long) {
+            if (!isRunning || !isAnimating) {
+                isLooping = false
+                return
+            }
+            // 디스플레이 주기에 맞춰 오는 콜백 중 간격을 채운 것만 그린다. 2ms 는 콜백 시각의 흔들림 몫이다.
+            val interval = 1_000_000_000L / RAIN_EFFECT_FRAMES_PER_SECOND
+            if (frameTimeNanos - lastFrameNanos >= interval - 2_000_000L && handle != 0L) {
+                lastFrameNanos = frameTimeNanos
+                renderNow()
+            }
+            Choreographer.getInstance().postFrameCallback(this)
+        }
     }
 
     private fun onRenderThread(block: () -> Unit) {

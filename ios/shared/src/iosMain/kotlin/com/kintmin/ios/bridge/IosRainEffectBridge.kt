@@ -3,16 +3,17 @@ package com.kintmin.ios.bridge
 import platform.UIKit.UIView
 
 /**
- * Swift 가 구현하는 감상모드 비 렌더러. Rust 의 C 함수(`jt_effect_*`)는 Swift 가 부른다 — Kotlin 이
+ * Swift 가 구현하는 감상모드 이펙트 렌더러. Rust 의 C 함수(`jt_effect_*`)는 Swift 가 부른다 — Kotlin 이
  * cinterop 으로 부르면 Windows 에서 iOS 컴파일이 통째로 꺼진다.
  */
 interface IosRainEffectBridge {
-    /** 그리는 속도·해상도 배율·표지 크기 상한은 Kotlin 이 정해 넘긴다. */
+    /** 그리는 속도·해상도 배율·표지 크기 상한은 Kotlin 이 정해 넘긴다. [isFront] 층은 글씨 앞에 투명하게 겹친다. */
     fun create(
         listener: IosRainEffectListener,
         framesPerSecond: Int,
         resolutionScale: Float,
         maxCoverSide: Int,
+        isFront: Boolean,
     ): IosRainEffectSurface
 }
 
@@ -34,6 +35,12 @@ interface IosRainEffectSurface {
 
     /** 판 하나가 x, y, w, h, radius 다섯 값이다. */
     fun setGlass(values: List<Float>)
+
+    /** 값은 Kotlin enum 의 ordinal 이다. [animates] 가 거짓이면 매 프레임 그리지 않고 값이 바뀔 때만 그린다. */
+    fun setEffects(weather: Int, screen: Int, camera: Int, cameraPaused: Boolean, animates: Boolean)
+
+    /** 위아래는 화면 높이 대비, 밀림은 화면 너비 대비다. [strength] 가 0 이면 띠가 없다. */
+    fun setGlitch(top: Float, bottom: Float, shift: Float, strength: Float)
 
     /** 렌더러와 화면 갱신을 내린다. 다시 쓰지 않는다. */
     fun tearDownEffect()

@@ -15,12 +15,146 @@ pub const MAX_GLASS: usize = 16;
 // 셰이더는 모서리 반지름을 vec4 하나에 넷씩 담는다.
 const _: () = assert!(MAX_GLASS % 4 == 0);
 
-/// 판 개수는 셰이더 파일에 적지 않고 여기서 주입한다.
-fn shader_source() -> String {
-    format!("const MAX_GLASS: u32 = {MAX_GLASS}u;\n{}", include_str!("rain.wgsl"))
+/// 글씨 뒤, 표지 위에 그리는 것. 값은 Kotlin 의 enum 순서다.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Weather {
+    None,
+    Rain,
+    Snow,
+    Dust,
 }
 
-const UNIFORM_FLOATS: usize = 4 * (3 + MAX_GLASS + MAX_GLASS / 4);
+/// 글씨 앞, 화면 유리에 그리는 것. 값은 Kotlin 의 enum 순서다.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Screen {
+    None,
+    Drops,
+    Glitch,
+    Film,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Camera {
+    None,
+    Sway,
+}
+
+impl Weather {
+    fn from_index(i: i32) -> Self {
+        match i {
+            1 => Self::Rain,
+            2 => Self::Snow,
+            3 => Self::Dust,
+            _ => Self::None,
+        }
+    }
+
+    fn source(self) -> &'static str {
+        match self {
+            Self::None => include_str!("weather_none.wgsl"),
+            Self::Rain => include_str!("weather_rain.wgsl"),
+            Self::Snow => include_str!("weather_snow.wgsl"),
+            Self::Dust => include_str!("weather_dust.wgsl"),
+        }
+    }
+}
+
+impl Screen {
+    fn from_index(i: i32) -> Self {
+        match i {
+            1 => Self::Drops,
+            2 => Self::Glitch,
+            3 => Self::Film,
+            _ => Self::None,
+        }
+    }
+}
+
+impl Camera {
+    fn from_index(i: i32) -> Self {
+        if i == 1 { Self::Sway } else { Self::None }
+    }
+}
+
+/// 표면 하나가 맡는 층. 글씨 앞의 층은 투명하게 겹쳐 그 아래 글씨가 보인다.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Layer {
+    Back,
+    Front,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Effects {
+    pub weather: Weather,
+    pub screen: Screen,
+    pub camera: Camera,
+    /// 배치 편집 중에는 카메라가 움직이지 않는다. 확대는 그대로 둬 편집 화면이 실제와 같게 한다.
+    pub camera_paused: bool,
+}
+
+impl Effects {
+    fn from_indices(weather: i32, screen: i32, camera: i32, camera_paused: bool) -> Self {
+        Self {
+            weather: Weather::from_index(weather),
+            screen: Screen::from_index(screen),
+            camera: Camera::from_index(camera),
+            camera_paused,
+        }
+    }
+}
+
+/// 판 개수는 셰이더 파일에 적지 않고 여기서 주입한다. 고른 날씨와 층만 이어 붙여 쓰지 않는 계산을 싣지 않는다.
+fn shader_source(layer: Layer, effects: Effects) -> String {
+    let main = match (layer, effects.screen) {
+        (Layer::Back, _) | (Layer::Front, Screen::None) => include_str!("back.wgsl"),
+        (Layer::Front, Screen::Drops) => include_str!("front_drops.wgsl"),
+        (Layer::Front, Screen::Glitch) => include_str!("front_glitch.wgsl"),
+        (Layer::Front, Screen::Film) => include_str!("front_film.wgsl"),
+    };
+    format!(
+        "const MAX_GLASS: u32 = {MAX_GLASS}u;\n{}\n{}\n{}",
+        include_str!("common.wgsl"),
+        effects.weather.source(),
+        main,
+    )
+}
+
+/// 흔들림 폭(화면 대비). 가로를 크게, 세로를 작게 흔든다.
+const SWAY_AMPLITUDE: [f32; 2] = [0.012, 0.004];
+/// 흔드는 만큼 표지를 더 키워 가장자리의 빈 곳이 보이지 않게 한다. 한쪽 여유가 (배율 - 1) / 2 다.
+const SWAY_ZOOM: f32 = 1.0 + 2.0 * 0.012;
+const _: () = assert!(SWAY_AMPLITUDE[0] <= 0.012 && SWAY_AMPLITUDE[1] <= 0.012);
+
+/// 주기가 서로 맞지 않는 사인을 섞어 같은 궤적이 반복돼 보이지 않게 한다. 폭은 [SWAY_AMPLITUDE] 를 넘지 않는다.
+fn sway_offset(time: f32) -> [f32; 2] {
+    use std::f32::consts::TAU;
+    let x = 0.7 * (TAU * time / 31.0).sin() + 0.3 * (TAU * time / 13.0 + 1.3).sin();
+    let y = (TAU * time / 23.0 + 0.7).sin();
+    [SWAY_AMPLITUDE[0] * x, SWAY_AMPLITUDE[1] * y]
+}
+
+/// 카메라를 얹은 뒤의 보기. 흔들림은 표지와 날씨만 움직이고 화면 위 판은 움직이지 않는다.
+fn camera_view(view: &View, effects: &Effects, time: f32) -> View {
+    if effects.camera == Camera::None {
+        return *view;
+    }
+    let offset = if effects.camera_paused { [0.0, 0.0] } else { sway_offset(time) };
+    View {
+        zoom: view.zoom * SWAY_ZOOM,
+        center: view.center,
+        shift: [view.shift[0] + offset[0], view.shift[1] + offset[1]],
+    }
+}
+
+/// 글씨 앞의 층은 아래가 비쳐야 한다. 투명하게 합성할 수 없는 표면이면 그 층을 띄우지 않는다.
+/// 셰이더는 premultiplied 로 내놓는다 — Metal 이 PostMultiplied 로 알리는 레이어도 Core Animation 은
+/// premultiplied 로 합성한다.
+fn front_alpha_mode(modes: &[wgpu::CompositeAlphaMode]) -> Option<wgpu::CompositeAlphaMode> {
+    use wgpu::CompositeAlphaMode::*;
+    [PreMultiplied, Inherit, PostMultiplied].into_iter().find(|m| modes.contains(m))
+}
+
+const UNIFORM_FLOATS: usize = 4 * (4 + MAX_GLASS + MAX_GLASS / 4);
 
 /// 좌표와 길이는 모두 화면 대비 비율이다. 표면 해상도가 바뀌어도 Kotlin 이 다시 보낼 필요가 없다.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -49,6 +183,15 @@ impl Default for View {
     }
 }
 
+/// 깨진 띠. 위아래는 화면 높이 대비, 밀림은 화면 너비 대비다. 세기가 0 이면 띠가 없다.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Glitch {
+    pub top: f32,
+    pub bottom: f32,
+    pub shift: f32,
+    pub strength: f32,
+}
+
 /// 플랫폼 경계는 판 하나를 x, y, w, h, radius 다섯 값으로 이어 붙인 배열로 넘긴다.
 fn glass_from_flat(values: &[f32]) -> Vec<Glass> {
     values
@@ -66,6 +209,7 @@ fn pack_uniforms(
     time: f32,
     cover_size: [f32; 2],
     view: &View,
+    glitch: &Glitch,
     glass: &[Glass],
 ) -> [f32; UNIFORM_FLOATS] {
     let count = glass.len().min(MAX_GLASS);
@@ -73,10 +217,11 @@ fn pack_uniforms(
     out[0..4].copy_from_slice(&[resolution[0], resolution[1], time, count as f32]);
     out[4..8].copy_from_slice(&[cover_size[0], cover_size[1], view.zoom, GLASS_BLUR]);
     out[8..12].copy_from_slice(&[view.center[0], view.center[1], view.shift[0], view.shift[1]]);
+    out[12..16].copy_from_slice(&[glitch.top, glitch.bottom, glitch.shift, glitch.strength]);
     for (i, g) in glass.iter().take(count).enumerate() {
-        let base = 12 + i * 4;
+        let base = 16 + i * 4;
         out[base..base + 4].copy_from_slice(&[g.x, g.y, g.w, g.h]);
-        out[12 + MAX_GLASS * 4 + i] = g.radius;
+        out[16 + MAX_GLASS * 4 + i] = g.radius;
     }
     out
 }
@@ -116,11 +261,15 @@ struct Renderer {
     device: wgpu::Device,
     queue: wgpu::Queue,
     config: wgpu::SurfaceConfiguration,
+    layout: wgpu::PipelineLayout,
     pipeline: wgpu::RenderPipeline,
     bind_group: wgpu::BindGroup,
     uniforms: wgpu::Buffer,
     cover_size: [f32; 2],
+    layer: Layer,
+    effects: Effects,
     view: View,
+    glitch: Glitch,
     glass: Vec<Glass>,
 }
 
@@ -135,6 +284,8 @@ impl Renderer {
         cover: &[u8],
         cover_w: u32,
         cover_h: u32,
+        layer: Layer,
+        effects: Effects,
     ) -> Option<Self> {
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         let surface = unsafe {
@@ -175,12 +326,10 @@ impl Renderer {
             .get_default_config(&adapter, width.max(1), height.max(1))?;
         config.format = format;
         config.present_mode = wgpu::PresentMode::Fifo;
+        if layer == Layer::Front {
+            config.alpha_mode = front_alpha_mode(&caps.alpha_modes)?;
+        }
         surface.configure(&device, &config);
-
-        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: None,
-            source: wgpu::ShaderSource::Wgsl(Cow::Owned(shader_source())),
-        });
 
         let mips = mip_chain(cover, cover_w, cover_h);
         let texture = device.create_texture(&wgpu::TextureDescriptor {
@@ -267,27 +416,7 @@ impl Renderer {
             bind_group_layouts: &[Some(&bgl)],
             immediate_size: 0,
         });
-        let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: None,
-            layout: Some(&layout),
-            vertex: wgpu::VertexState {
-                module: &shader,
-                entry_point: Some("vs_main"),
-                buffers: &[],
-                compilation_options: Default::default(),
-            },
-            fragment: Some(wgpu::FragmentState {
-                module: &shader,
-                entry_point: Some("fs_main"),
-                compilation_options: Default::default(),
-                targets: &[Some(format.into())],
-            }),
-            primitive: wgpu::PrimitiveState::default(),
-            depth_stencil: None,
-            multisample: wgpu::MultisampleState::default(),
-            multiview_mask: None,
-            cache: None,
-        });
+        let pipeline = build_pipeline(&device, &layout, format, &shader_source(layer, effects));
 
         Some(Self {
             window,
@@ -295,11 +424,15 @@ impl Renderer {
             device,
             queue,
             config,
+            layout,
             pipeline,
             bind_group,
             uniforms,
             cover_size: [cover_w as f32, cover_h as f32],
+            layer,
+            effects,
             view: View::default(),
+            glitch: Glitch::default(),
             glass: Vec::new(),
         })
     }
@@ -316,6 +449,19 @@ impl Renderer {
 
     fn set_glass(&mut self, glass: &[Glass]) {
         self.glass = glass.iter().take(MAX_GLASS).copied().collect();
+    }
+
+    fn set_glitch(&mut self, glitch: Glitch) {
+        self.glitch = glitch;
+    }
+
+    /// 셰이더에 들어가는 날씨나 화면 이펙트가 바뀔 때만 파이프라인을 다시 만든다.
+    fn set_effects(&mut self, effects: Effects) {
+        let old = self.effects;
+        self.effects = effects;
+        if shader_source(self.layer, old) != shader_source(self.layer, effects) {
+            self.pipeline = build_pipeline(&self.device, &self.layout, self.config.format, &shader_source(self.layer, effects));
+        }
     }
 
     fn render(&mut self, time: f32) {
@@ -337,8 +483,9 @@ impl Renderer {
             [self.config.width as f32, self.config.height as f32],
             time,
             self.cover_size,
-            &self.view,
-            &self.glass,
+            &camera_view(&self.view, &self.effects, time),
+            &self.glitch,
+            if self.layer == Layer::Back { &self.glass } else { &[] },
         );
         let mut bytes = [0u8; UNIFORM_FLOATS * 4];
         for (i, v) in values.iter().enumerate() {
@@ -358,7 +505,7 @@ impl Renderer {
                     depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                        load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
                         store: wgpu::StoreOp::Store,
                     },
                 })],
@@ -367,18 +514,61 @@ impl Renderer {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
-            pass.set_pipeline(&self.pipeline);
-            pass.set_bind_group(0, &self.bind_group, &[]);
-            pass.draw(0..3, 0..1);
+            // 화면 이펙트가 없으면 앞 층은 투명으로만 비운다. 플랫폼은 그때 층을 아예 두지 않는다.
+            if !(self.layer == Layer::Front && self.effects.screen == Screen::None) {
+                pass.set_pipeline(&self.pipeline);
+                pass.set_bind_group(0, &self.bind_group, &[]);
+                pass.draw(0..3, 0..1);
+            }
         }
         self.queue.submit(Some(encoder.finish()));
         self.queue.present(frame);
     }
 }
 
+fn build_pipeline(
+    device: &wgpu::Device,
+    layout: &wgpu::PipelineLayout,
+    format: wgpu::TextureFormat,
+    source: &str,
+) -> wgpu::RenderPipeline {
+    let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+        label: None,
+        source: wgpu::ShaderSource::Wgsl(Cow::Owned(source.to_owned())),
+    });
+    device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+        label: None,
+        layout: Some(layout),
+        vertex: wgpu::VertexState {
+            module: &shader,
+            entry_point: Some("vs_main"),
+            buffers: &[],
+            compilation_options: Default::default(),
+        },
+        fragment: Some(wgpu::FragmentState {
+            module: &shader,
+            entry_point: Some("fs_main"),
+            compilation_options: Default::default(),
+            targets: &[Some(format.into())],
+        }),
+        primitive: wgpu::PrimitiveState::default(),
+        depth_stencil: None,
+        multisample: wgpu::MultisampleState::default(),
+        multiview_mask: None,
+        cache: None,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const WEATHERS: [Weather; 4] = [Weather::None, Weather::Rain, Weather::Snow, Weather::Dust];
+    const SCREENS: [Screen; 4] = [Screen::None, Screen::Drops, Screen::Glitch, Screen::Film];
+
+    fn effects(weather: Weather, screen: Screen) -> Effects {
+        Effects { weather, screen, camera: Camera::None, camera_paused: false }
+    }
 
     #[test]
     fn mip_chain_ends_at_one_pixel_and_averages() {
@@ -397,11 +587,68 @@ mod tests {
     }
 
     #[test]
-    fn shader_parses_and_validates_with_injected_glass_count() {
-        let module = naga::front::wgsl::parse_str(&shader_source()).expect("wgsl parse");
-        naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::empty())
-            .validate(&module)
-            .expect("wgsl validate");
+    fn every_layer_and_effect_combination_parses_and_validates() {
+        for layer in [Layer::Back, Layer::Front] {
+            for weather in WEATHERS {
+                for screen in SCREENS {
+                    let source = shader_source(layer, effects(weather, screen));
+                    let module = naga::front::wgsl::parse_str(&source)
+                        .unwrap_or_else(|e| panic!("{layer:?} {weather:?} {screen:?}: {}", e.emit_to_string(&source)));
+                    naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::empty())
+                        .validate(&module)
+                        .unwrap_or_else(|e| panic!("{layer:?} {weather:?} {screen:?}: {e:?}"));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn back_layer_shader_ignores_screen_effect() {
+        let film = shader_source(Layer::Back, effects(Weather::Rain, Screen::Film));
+        let none = shader_source(Layer::Back, effects(Weather::Rain, Screen::None));
+        assert_eq!(film, none);
+    }
+
+    #[test]
+    fn effect_indices_follow_kotlin_enum_order_and_fall_back_to_none() {
+        let e = Effects::from_indices(2, 3, 1, true);
+        assert_eq!((e.weather, e.screen, e.camera, e.camera_paused), (Weather::Snow, Screen::Film, Camera::Sway, true));
+        let unknown = Effects::from_indices(9, -1, 5, false);
+        assert_eq!((unknown.weather, unknown.screen, unknown.camera), (Weather::None, Screen::None, Camera::None));
+    }
+
+    #[test]
+    fn sway_never_reveals_cover_edge() {
+        // 꽉 채운 표지를 배율 k 로 키우면 화면 한쪽에 (k - 1) / 2 만큼 여유가 생긴다.
+        let margin = (SWAY_ZOOM - 1.0) / 2.0;
+        for step in 0..20_000 {
+            let o = sway_offset(step as f32 * 0.05);
+            assert!(o[0].abs() <= margin + 1e-6 && o[1].abs() <= margin + 1e-6, "{o:?} at {step}");
+        }
+    }
+
+    #[test]
+    fn camera_pauses_motion_but_keeps_zoom() {
+        let view = View { zoom: 1.5, center: [0.4, 0.6], shift: [0.01, 0.0] };
+        let mut e = effects(Weather::None, Screen::None);
+        assert_eq!(camera_view(&view, &e, 7.0), view);
+
+        e.camera = Camera::Sway;
+        e.camera_paused = true;
+        let paused = camera_view(&view, &e, 7.0);
+        assert_eq!(paused.zoom, 1.5 * SWAY_ZOOM);
+        assert_eq!(paused.shift, view.shift);
+
+        e.camera_paused = false;
+        assert_ne!(camera_view(&view, &e, 7.0).shift, view.shift);
+    }
+
+    #[test]
+    fn front_layer_needs_a_transparent_alpha_mode() {
+        use wgpu::CompositeAlphaMode::*;
+        assert_eq!(front_alpha_mode(&[Opaque]), None);
+        assert_eq!(front_alpha_mode(&[Opaque, PostMultiplied]), Some(PostMultiplied));
+        assert_eq!(front_alpha_mode(&[Opaque, Inherit, PreMultiplied]), Some(PreMultiplied));
     }
 
     #[test]
@@ -414,12 +661,14 @@ mod tests {
     fn uniforms_keep_shader_layout_and_cap_glass() {
         let glass = vec![Glass { x: 0.1, y: 0.2, w: 0.3, h: 0.4, radius: 0.05 }; MAX_GLASS + 3];
         let view = View { zoom: 1.5, center: [0.4, 0.6], shift: [0.01, -0.01] };
-        let u = pack_uniforms([800.0, 400.0], 2.0, [1024.0, 1024.0], &view, &glass);
-        assert_eq!(UNIFORM_FLOATS, 92);
+        let glitch = Glitch { top: 0.3, bottom: 0.35, shift: 0.02, strength: 1.0 };
+        let u = pack_uniforms([800.0, 400.0], 2.0, [1024.0, 1024.0], &view, &glitch, &glass);
+        assert_eq!(UNIFORM_FLOATS, 96);
         assert_eq!(&u[0..4], &[800.0, 400.0, 2.0, MAX_GLASS as f32]);
         assert_eq!(&u[4..8], &[1024.0, 1024.0, 1.5, GLASS_BLUR]);
         assert_eq!(&u[8..12], &[0.4, 0.6, 0.01, -0.01]);
-        assert_eq!(&u[12..16], &[0.1, 0.2, 0.3, 0.4]);
-        assert_eq!(u[12 + MAX_GLASS * 4], 0.05);
+        assert_eq!(&u[12..16], &[0.3, 0.35, 0.02, 1.0]);
+        assert_eq!(&u[16..20], &[0.1, 0.2, 0.3, 0.4]);
+        assert_eq!(u[16 + MAX_GLASS * 4], 0.05);
     }
 }
