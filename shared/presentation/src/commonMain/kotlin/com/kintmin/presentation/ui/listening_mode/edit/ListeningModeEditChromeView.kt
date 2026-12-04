@@ -105,11 +105,11 @@ fun ListeningModeEditChromeView(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.DragIndicator,
-                    contentDescription = "항상 보이기 옮기기",
+                    contentDescription = "표시 옮기기",
                     tint = overlayContentSecondary,
                     modifier = Modifier.size(20.dp),
                 )
-                Text(text = "항상 보이기", color = overlayContentSecondary, fontSize = 12.sp)
+                Text(text = "표시", color = overlayContentSecondary, fontSize = 12.sp)
                 PinToggle(label = "가사", checked = pinsLyrics) { onTogglePin(ListeningModePin.LYRICS) }
                 PinToggle(label = "재생바", checked = pinsPlaybackBar) { onTogglePin(ListeningModePin.PLAYBACK_BAR) }
                 PinToggle(label = "음반", checked = pinsDisc) { onTogglePin(ListeningModePin.DISC) }

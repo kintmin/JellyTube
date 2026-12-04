@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
@@ -53,8 +54,8 @@ private const val DISC_MAX_WIDTH_RATIO = 0.55f
 /** 음반 지름 중 화면 밖으로 나가는 쪽의 몫. */
 private const val DISC_OFFSCREEN_RATIO = 0.6f
 private const val ARTWORK_RATIO = 0.78f
-/** 이웃 곡 이름 사이의 세로 간격(음반 지름 대비). */
-private const val TRACK_STEP_RATIO = 0.155f
+/** 곡 이름 판 사이의 틈. 안쪽부터 [VISIBLE_NEIGHBORS] 개이고 멀수록 조금씩 벌어진다. */
+private val LABEL_GAPS = listOf(16.dp, 24.dp)
 /** 이만큼 끌 때마다 한 곡씩 넘어간다. */
 private val DRAG_STEP = 48.dp
 /** 곡 이름이 음반 가장자리에 걸치는 폭. */
@@ -174,31 +175,61 @@ fun ListeningModeDiscView(
             val radiusPx = with(density) { radius.toPx() }
             val centerXPx = with(density) { (discLeft + radius).toPx() }
             val centerYPx = with(density) { (height / 2).toPx() }
-            val stepYPx = radiusPx * 2 * TRACK_STEP_RATIO
             val overlapPx = with(density) { LABEL_OVERLAP.toPx() }
+            val gapsPx = with(density) { LABEL_GAPS.map { it.toPx() } }
+            val labels = (-VISIBLE_NEIGHBORS..VISIBLE_NEIGHBORS).mapNotNull { k ->
+                tracks.getOrNull(focus + k)?.let { k to it }
+            }
 
-            for (k in -VISIBLE_NEIGHBORS..VISIBLE_NEIGHBORS) {
-                val track = tracks.getOrNull(focus + k) ?: continue
-                val dy = k * stepYPx
-                val edgeX = centerXPx - sqrt((radiusPx * radiusPx - dy * dy).coerceAtLeast(0f))
-                ListeningModeTrackLabelView(
-                    track = track,
-                    distance = abs(k),
-                    glassRegistry = glassRegistry,
-                    onClick = if (isInteractive) ({ onSelectTrack(track.mediaId) }) else null,
-                    modifier = Modifier.layout { measurable, constraints ->
-                        val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-                        layout(constraints.maxWidth, constraints.maxHeight) {
-                            placeable.place(
-                                x = (edgeX + overlapPx - placeable.width).roundToInt().coerceAtLeast(0),
-                                y = (centerYPx + dy - placeable.height / 2f).roundToInt(),
-                            )
-                        }
-                    },
+            Layout(
+                content = {
+                    labels.forEach { (k, track) ->
+                        ListeningModeTrackLabelView(
+                            track = track,
+                            distance = abs(k),
+                            glassRegistry = glassRegistry,
+                            onClick = if (isInteractive) ({ onSelectTrack(track.mediaId) }) else null,
+                        )
+                    }
+                },
+                modifier = Modifier.fillMaxSize(),
+            ) { measurables, constraints ->
+                val placeables = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+                val offsets = trackLabelCenterOffsets(
+                    heights = labels.indices.associate { i -> labels[i].first to placeables[i].height },
+                    gaps = gapsPx,
                 )
+                layout(constraints.maxWidth, constraints.maxHeight) {
+                    placeables.forEachIndexed { i, placeable ->
+                        val dy = offsets.getValue(labels[i].first)
+                        val edgeX = centerXPx - sqrt((radiusPx * radiusPx - dy * dy).coerceAtLeast(0f))
+                        placeable.place(
+                            x = (edgeX + overlapPx - placeable.width).roundToInt().coerceAtLeast(0),
+                            y = (centerYPx + dy - placeable.height / 2f).roundToInt(),
+                        )
+                    }
+                }
             }
         }
     }
+}
+
+/**
+ * 곡 이름 판마다 가운데 판으로부터의 세로 거리. 판 높이가 달라도 판 사이 틈이 [gaps] 그대로 남게 가장자리를
+ * 기준으로 쌓는다. [heights] 의 열쇠는 가운데로부터의 칸 수다.
+ */
+internal fun trackLabelCenterOffsets(heights: Map<Int, Int>, gaps: List<Float>): Map<Int, Float> {
+    val offsets = mutableMapOf(0 to 0f)
+    for (side in listOf(1, -1)) {
+        var edge = (heights[0] ?: 0) / 2f
+        for (distance in 1..gaps.size) {
+            val height = heights[side * distance] ?: break
+            edge += gaps[distance - 1]
+            offsets[side * distance] = side * (edge + height / 2f)
+            edge += height
+        }
+    }
+    return offsets
 }
 
 @Preview

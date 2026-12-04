@@ -119,11 +119,10 @@ class ListeningModeViewModelTest {
         vm.sendIntent(ListeningModeIntent.OnClickEdit)
         advanceTimeBy(CHROME_HIDE_DELAY.inWholeMilliseconds * 3)
         assertTrue(vm.uiState.value.isChromeVisible)
-        assertTrue(vm.uiState.value.showsLyrics)
     }
 
     @Test
-    fun `항상 보이기를 켠 것은 조작부가 사라져도 남는다`() = runTest(dispatcher) {
+    fun `표시를 켠 것은 조작부가 사라져도 남는다`() = runTest(dispatcher) {
         val vm = viewModel()
         vm.sendIntent(ListeningModeIntent.OnTogglePin(ListeningModePin.DISC))
         advanceTimeBy(CHROME_HIDE_DELAY.inWholeMilliseconds + 1)
@@ -135,7 +134,7 @@ class ListeningModeViewModelTest {
     }
 
     @Test
-    fun `항상 보이기를 끈 것은 화면을 눌러도 보이지 않고 편집 중에만 보인다`() = runTest(dispatcher) {
+    fun `표시를 끈 것은 화면을 눌러도 편집 중에도 보이지 않는다`() = runTest(dispatcher) {
         val vm = viewModel()
         runCurrent()
         assertTrue(vm.uiState.value.isChromeVisible)
@@ -145,7 +144,7 @@ class ListeningModeViewModelTest {
 
         vm.sendIntent(ListeningModeIntent.OnClickEdit)
         runCurrent()
-        assertTrue(vm.uiState.value.showsLyrics && vm.uiState.value.showsPlaybackBar && vm.uiState.value.showsDisc)
+        assertFalse(vm.uiState.value.showsLyrics || vm.uiState.value.showsPlaybackBar || vm.uiState.value.showsDisc)
     }
 
     @Test
