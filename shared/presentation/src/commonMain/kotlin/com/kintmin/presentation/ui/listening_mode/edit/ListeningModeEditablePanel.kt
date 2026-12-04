@@ -62,6 +62,7 @@ fun ListeningModeEditablePanel(
 ) {
     val density = LocalDensity.current
     val move by rememberUpdatedState(onMove)
+    val resizeStart by rememberUpdatedState(onResizeStart)
     val resize by rememberUpdatedState(onResize)
     val end by rememberUpdatedState(onGestureEnd)
     var resizeTotal by remember { mutableStateOf(Offset.Zero) }
@@ -115,7 +116,7 @@ fun ListeningModeEditablePanel(
                         detectDragGestures(
                             onDragStart = {
                                 resizeTotal = Offset.Zero
-                                onResizeStart()
+                                resizeStart()
                             },
                             onDragEnd = { end() },
                             onDragCancel = { end() },

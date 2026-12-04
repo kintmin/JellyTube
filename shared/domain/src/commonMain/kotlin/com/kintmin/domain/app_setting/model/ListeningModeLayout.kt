@@ -18,7 +18,7 @@ data class ListeningModeLayout(
             lyrics = ListeningModePanel(x = 0.05f, y = 0.22f, width = 0.42f),
             lyricsLineCount = 3,
             playbackBar = ListeningModePanel(x = 0.05f, y = 0.8f, width = 0.42f),
-            clock = ListeningModePanel(x = 0.05f, y = 0.04f, width = 0.18f),
+            clock = ListeningModePanel(x = 0.41f, y = 0.04f, width = 0.18f),
             pinsLyrics = true,
             pinsPlaybackBar = true,
             pinsDisc = true,

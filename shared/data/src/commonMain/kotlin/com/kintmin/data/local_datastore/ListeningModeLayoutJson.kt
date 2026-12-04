@@ -12,12 +12,11 @@ private data class ListeningModeLayoutJson(
     val lyrics: PanelJson,
     val lyricsLineCount: Int,
     val playbackBar: PanelJson,
-    // 시계가 생기기 전에 저장된 배치에는 없다. 없으면 기본 배치의 값을 쓴다.
-    val clock: PanelJson? = null,
-    val pinsLyrics: Boolean = false,
-    val pinsPlaybackBar: Boolean = false,
-    val pinsDisc: Boolean = false,
-    val pinsClock: Boolean? = null,
+    val clock: PanelJson,
+    val pinsLyrics: Boolean,
+    val pinsPlaybackBar: Boolean,
+    val pinsDisc: Boolean,
+    val pinsClock: Boolean,
 )
 
 @Serializable
@@ -52,11 +51,11 @@ internal fun String.toListeningModeLayoutOrNull(): ListeningModeLayout? = runCat
         lyrics = json.lyrics.toPanel(),
         lyricsLineCount = json.lyricsLineCount,
         playbackBar = json.playbackBar.toPanel(),
-        clock = json.clock?.toPanel() ?: ListeningModeLayout.DEFAULT.clock,
+        clock = json.clock.toPanel(),
         pinsLyrics = json.pinsLyrics,
         pinsPlaybackBar = json.pinsPlaybackBar,
         pinsDisc = json.pinsDisc,
-        pinsClock = json.pinsClock ?: ListeningModeLayout.DEFAULT.pinsClock,
+        pinsClock = json.pinsClock,
     )
 }.getOrNull()
 

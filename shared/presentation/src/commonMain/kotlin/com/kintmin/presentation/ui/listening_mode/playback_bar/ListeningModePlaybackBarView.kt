@@ -56,6 +56,7 @@ fun ListeningModePlaybackBarView(
     val shownSeconds = if (isDragging) dragSeconds else playingSeconds
     val latestOnChange by rememberUpdatedState(onChangeSeek)
     val latestOnFinish by rememberUpdatedState(onFinishSeek)
+    val latestTotalSeconds by rememberUpdatedState(totalSeconds)
 
     Row(
         modifier = modifier.padding(horizontal = 18.dp),
@@ -72,8 +73,9 @@ fun ListeningModePlaybackBarView(
                 // 줄은 가늘어도 손가락이 닿는 높이는 넉넉히 잡는다.
                 .height(44.dp)
                 .semantics { contentDescription = "재생 위치" }
-                .then(if (!isSeekEnabled) Modifier else Modifier.pointerInput(totalSeconds) {
-                    fun secondsAt(x: Float) = (x / size.width).coerceIn(0f, 1f) * totalSeconds
+                // 키에 곡 길이를 두면 끄는 도중 곡이 바뀔 때 제스처가 끊겨 끝내기가 불리지 않는다.
+                .then(if (!isSeekEnabled) Modifier else Modifier.pointerInput(Unit) {
+                    fun secondsAt(x: Float) = (x / size.width).coerceIn(0f, 1f) * latestTotalSeconds
                     awaitEachGesture {
                         val down = awaitFirstDown()
                         isDragging = true

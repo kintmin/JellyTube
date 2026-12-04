@@ -104,7 +104,8 @@ fun ListeningModeScreen(
         ) {
             if (isEffectUnavailable) {
                 AudioArtwork(imageFileFullPath = data.coverImagePath, modifier = Modifier.fillMaxSize())
-            } else {
+            } else if (data.isCoverLoaded) {
+                // 표지를 읽기 전에 만들면 대체 색으로 한 번, 표지로 한 번 렌더러를 두 번 만든다.
                 RainEffectSurface(
                     coverImagePath = data.coverImagePath,
                     cover = cover,
@@ -149,6 +150,7 @@ fun ListeningModeScreen(
                         isInteractive = !data.isEditing,
                         glassRegistry = glassRegistry,
                         onSelectTrack = { sendIntent(ListeningModeIntent.OnSelectTrack(it)) },
+                        onTap = { sendIntent(ListeningModeIntent.OnTapEmptyArea) },
                         onInteract = interact,
                     )
                 }

@@ -59,18 +59,9 @@ class AppSettingListeningModeLayoutTest {
     @Test
     fun `모르는 필드가 있어도 읽는다`() = runTest {
         val stored = """{"cover":{"zoom":1,"centerX":0.5,"centerY":0.5},"lyrics":{"x":0,"y":0,"width":0.4},""" +
-            """"lyricsLineCount":3,"playbackBar":{"x":0,"y":0.8,"width":0.4},"effect":"snow"}"""
+            """"lyricsLineCount":3,"playbackBar":{"x":0,"y":0.8,"width":0.4},"clock":{"x":0,"y":0,"width":0.2},""" +
+            """"pinsLyrics":true,"pinsPlaybackBar":true,"pinsDisc":true,"pinsClock":true,"effect":"snow"}"""
 
         assertEquals(3, repository(stored).getListeningModeLayoutFlow().first().lyricsLineCount)
-    }
-
-    @Test
-    fun `시계가 생기기 전에 저장한 배치는 기본 시계를 쓴다`() = runTest {
-        val stored = """{"cover":{"zoom":1,"centerX":0.5,"centerY":0.5},"lyrics":{"x":0,"y":0,"width":0.4},""" +
-            """"lyricsLineCount":3,"playbackBar":{"x":0,"y":0.8,"width":0.4}}"""
-        val layout = repository(stored).getListeningModeLayoutFlow().first()
-
-        assertEquals(ListeningModeLayout.DEFAULT.clock, layout.clock)
-        assertEquals(ListeningModeLayout.DEFAULT.pinsClock, layout.pinsClock)
     }
 }

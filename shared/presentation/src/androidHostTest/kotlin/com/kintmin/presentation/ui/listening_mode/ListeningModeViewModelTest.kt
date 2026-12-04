@@ -199,4 +199,37 @@ class ListeningModeViewModelTest {
         runCurrent()
         assertTrue(vm.uiState.value.lyricLines.isEmpty())
     }
+
+    @Test
+    fun `편집 중에는 늦게 돌아온 저장값이 화면의 배치를 되돌리지 않는다`() = runTest(dispatcher) {
+        val vm = viewModel()
+        runCurrent()
+        vm.sendIntent(ListeningModeIntent.OnClickEdit)
+        val dragging = unpinned.copy(lyricsLineCount = 5)
+        vm.sendIntent(ListeningModeIntent.OnChangeLayout(dragging))
+        runCurrent()
+
+        layoutFlow.value = unpinned.copy(lyricsLineCount = 1)
+        runCurrent()
+        assertEquals(dragging, vm.uiState.value.layout)
+    }
+
+    @Test
+    fun `같은 곡을 듣는 중에 재생 순서가 바뀌면 음반의 곡 목록도 바뀐다`() = runTest(dispatcher) {
+        val vm = viewModel()
+        runCurrent()
+        every { playback.playOrder } returns listOf(item(2), item(3), item(1))
+        vm.sendIntent(ListeningModeIntent.OnRefresh)
+        runCurrent()
+
+        assertEquals(listOf(2, 3, 1), vm.uiState.value.tracks.map { it.mediaId })
+    }
+
+    @Test
+    fun `표지 경로를 읽기 전에는 표지가 준비되지 않은 상태다`() = runTest(dispatcher) {
+        val vm = viewModel()
+        assertFalse(vm.uiState.value.isCoverLoaded)
+        runCurrent()
+        assertTrue(vm.uiState.value.isCoverLoaded)
+    }
 }

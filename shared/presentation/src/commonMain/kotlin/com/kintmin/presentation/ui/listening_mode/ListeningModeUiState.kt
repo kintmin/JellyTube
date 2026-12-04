@@ -6,6 +6,8 @@ import kotlin.time.Duration.Companion.seconds
 
 data class ListeningModeUiState(
     val coverImagePath: String?,
+    /** 표지 경로를 읽었는지. 표지가 없는 플레이리스트면 경로가 null 인 채로 true 다. */
+    val isCoverLoaded: Boolean = false,
     val mediaId: Int?,
     val isPlaying: Boolean,
     val position: Duration,

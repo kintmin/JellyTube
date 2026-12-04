@@ -72,8 +72,11 @@ class ListeningModeViewModel constructor(
 
     init {
         viewModelScope.launch {
+            var isLoaded = false
             fetchListeningModeLayoutFlowUseCase().collect { layout ->
-                _uiState.update { it.copy(layout = layout) }
+                // 편집 중에는 화면의 배치가 원본이다. 앞서 저장한 값이 늦게 돌아와 끄는 중인 것을 되돌리지 않게 한다.
+                _uiState.update { if (isLoaded && it.isEditing) it else it.copy(layout = layout) }
+                isLoaded = true
             }
         }
         observeLyrics()
@@ -190,7 +193,8 @@ class ListeningModeViewModel constructor(
                 activeLyricIndex = activeLyricIndex(syncedLines, positionMs),
             )
         }
-        if (isNewMedia) refreshTracks()
+        // 같은 곡을 듣는 동안에도 섞기나 큐가 바뀔 수 있다. 같으면 상태가 바뀌지 않는다.
+        refreshTracks()
 
         val currentPlaylistId = playbackController.currentPlaylistId
         if (currentPlaylistId != playlistId) {
@@ -212,12 +216,12 @@ class ListeningModeViewModel constructor(
 
     private fun refreshCover(playlistId: Int?) {
         if (playlistId == null) {
-            _uiState.update { it.copy(coverImagePath = null) }
+            _uiState.update { it.copy(coverImagePath = null, isCoverLoaded = true) }
             return
         }
         viewModelScope.launch {
             val path = getPlaylistUseCase(playlistId).getOrNull()?.imageFileFullPath
-            _uiState.update { it.copy(coverImagePath = path) }
+            _uiState.update { it.copy(coverImagePath = path, isCoverLoaded = true) }
         }
     }
 

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -75,6 +76,7 @@ fun ListeningModeDiscView(
     isInteractive: Boolean,
     glassRegistry: GlassPlateRegistry,
     onSelectTrack: (mediaId: Int) -> Unit,
+    onTap: () -> Unit,
     onInteract: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -85,6 +87,7 @@ fun ListeningModeDiscView(
     val latestCurrent by rememberUpdatedState(currentIndex)
     val latestOnSelect by rememberUpdatedState(onSelectTrack)
     val latestOnInteract by rememberUpdatedState(onInteract)
+    val latestOnTap by rememberUpdatedState(onTap)
     // 한 곡을 넘기는 끌기 거리는 배치에서 잰 판 간격이다. 배치 중에 쓰므로 상태로 두지 않는다.
     val stepPx = remember { floatArrayOf(0f) }
     val fallbackStepPx = with(LocalDensity.current) { DRAG_STEP.toPx() }
@@ -128,8 +131,11 @@ fun ListeningModeDiscView(
                             latestOnInteract()
                             dragged += dy
                             // 위로 끌면 다음 곡이다.
-                            browse = (-dragged / (stepPx[0].takeIf { it > 0f } ?: fallbackStepPx)).roundToInt()
-                                .coerceIn(-latestCurrent, latestTracks.lastIndex - latestCurrent)
+                            browse = browseOffset(
+                                steps = -dragged / (stepPx[0].takeIf { it > 0f } ?: fallbackStepPx),
+                                current = latestCurrent,
+                                lastIndex = latestTracks.lastIndex,
+                            )
                         },
                         onDragEnd = {
                             val target = latestTracks.getOrNull(latestCurrent + browse)
@@ -142,6 +148,9 @@ fun ListeningModeDiscView(
                             isDragging = false
                         },
                     )
+                }.pointerInput(Unit) {
+                    // 이 자리가 터치를 받는 맨 위라 아래의 빈 곳 누르기가 오지 않는다. 같은 일을 여기서 한다.
+                    detectTapGestures(onTap = { latestOnTap() })
                 }),
         ) {
             val discLeft = centerX - radius - zoneLeft
@@ -217,6 +226,10 @@ fun ListeningModeDiscView(
     }
 }
 
+/** 끈 칸 수를 고를 수 있는 곡의 범위로 자른다. 지금 곡이 목록에 없으면 고르지 않는다. */
+internal fun browseOffset(steps: Float, current: Int, lastIndex: Int): Int =
+    if (current !in 0..lastIndex) 0 else steps.roundToInt().coerceIn(-current, lastIndex - current)
+
 /**
  * 곡 이름 판마다 가운데 판으로부터의 세로 거리. 판 높이가 달라도 판 사이 틈이 [gaps] 그대로 남게 가장자리를
  * 기준으로 쌓는다. [heights] 의 열쇠는 가운데로부터의 칸 수다.
@@ -246,6 +259,7 @@ private fun ListeningModeDiscViewPreview() {
             isInteractive = true,
             glassRegistry = rememberGlassPlateRegistry(),
             onSelectTrack = {},
+            onTap = {},
             onInteract = {},
         )
     }

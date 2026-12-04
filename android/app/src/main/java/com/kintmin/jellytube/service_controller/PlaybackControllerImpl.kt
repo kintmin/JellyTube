@@ -166,13 +166,7 @@ class PlaybackControllerImpl(
     }
 
     override fun skipTo(mediaId: Int) {
-        val mediaController = getMediaController() ?: return
-        val targetIndex = findMediaItem(mediaId).getOrNull() ?: return
-        mediaController.seekTo(targetIndex, 0)
-        if (!mediaController.isPlaying) {
-            mediaController.prepare()
-            mediaController.play()
-        }
+        playbackPlaylist(mediaId)
     }
 
     override fun clearQueue() {
