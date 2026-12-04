@@ -11,14 +11,23 @@ object ListeningModePlacement {
     const val MAX_ZOOM = 4f
     const val MIN_PANEL_WIDTH = 0.2f
 
+    /** 시계는 너비가 곧 글자 크기다. 너무 작으면 읽히지 않고 너무 크면 표지를 가린다. */
+    const val CLOCK_MIN_WIDTH = 0.1f
+    const val CLOCK_MAX_WIDTH = 0.45f
+
     /** 짝수면 가운데 줄이 없다. */
     val LYRICS_LINE_COUNTS = listOf(1, 3, 5)
 
     fun snapLyricsLineCount(lines: Float): Int = LYRICS_LINE_COUNTS.minBy { abs(it - lines) }
 
     /** [heightFraction] 은 지금 그려진 조작부의 높이(화면 대비)다. */
-    fun clampPanel(panel: ListeningModePanel, heightFraction: Float): ListeningModePanel {
-        val width = panel.width.coerceIn(MIN_PANEL_WIDTH, 1f)
+    fun clampPanel(
+        panel: ListeningModePanel,
+        heightFraction: Float,
+        minWidth: Float = MIN_PANEL_WIDTH,
+        maxWidth: Float = 1f,
+    ): ListeningModePanel {
+        val width = panel.width.coerceIn(minWidth, maxWidth)
         val height = heightFraction.coerceIn(0f, 1f)
         return ListeningModePanel(
             x = panel.x.coerceIn(0f, 1f - width),

@@ -26,6 +26,7 @@ import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.overlayContentSecondary
 import com.kintmin.presentation.ui.listening_mode.ListeningModeIntent
 import com.kintmin.presentation.ui.listening_mode.ListeningModeUiState
+import com.kintmin.presentation.ui.listening_mode.clock.ListeningModeClockView
 import com.kintmin.presentation.ui.listening_mode.edit.ListeningModeEditablePanel
 import com.kintmin.presentation.ui.listening_mode.glass.GlassPlate
 import com.kintmin.presentation.ui.listening_mode.glass.GlassPlateRegistry
@@ -52,6 +53,7 @@ fun ListeningModePanelsView(
     val layout = data.layout
     var lyricsHeight by remember { mutableIntStateOf(0) }
     var barHeight by remember { mutableIntStateOf(0) }
+    var clockHeight by remember { mutableIntStateOf(0) }
     var resizeStart by remember { mutableStateOf(layout) }
     // 끄는 동안 손가락이 간 자리. 붙인 자리에서 다시 더하면 가운데에 붙은 채 빠져나오지 못한다.
     var dragRaw by remember { mutableStateOf<ListeningModePanel?>(null) }
@@ -61,16 +63,23 @@ fun ListeningModePanelsView(
     val snapPx = with(density) { CENTER_SNAP.toPx() }
     fun heightFraction(px: Int) = if (screen.height == 0) 0f else px / screen.height.toFloat()
     fun change(layout: ListeningModeLayout) = sendIntent(ListeningModeIntent.OnChangeLayout(layout))
-    fun move(current: ListeningModePanel, dx: Float, dy: Float, heightPx: Int): ListeningModePanel {
+    fun move(
+        current: ListeningModePanel,
+        dx: Float,
+        dy: Float,
+        heightPx: Int,
+        minWidth: Float = ListeningModePlacement.MIN_PANEL_WIDTH,
+        maxWidth: Float = 1f,
+    ): ListeningModePanel {
         val start = dragRaw ?: current
         val raw = start.copy(x = start.x + dx / screen.width, y = start.y + dy / screen.height)
         dragRaw = raw
         val h = heightFraction(heightPx)
         val snapped = ListeningModePlacement.snapToCenter(
-            ListeningModePlacement.clampPanel(raw, h), h, snapPx / screen.width, snapPx / screen.height,
+            ListeningModePlacement.clampPanel(raw, h, minWidth, maxWidth), h, snapPx / screen.width, snapPx / screen.height,
         )
         snap = snapped
-        return ListeningModePlacement.clampPanel(snapped.panel, h)
+        return ListeningModePlacement.clampPanel(snapped.panel, h, minWidth, maxWidth)
     }
     val finish = {
         dragRaw = null
@@ -147,6 +156,33 @@ fun ListeningModePanelsView(
                         onFinishSeek = { sendIntent(ListeningModeIntent.OnFinishSeek) },
                     )
                 }
+            }
+        }
+
+        if (data.showsClock) {
+            val clockMin = ListeningModePlacement.CLOCK_MIN_WIDTH
+            val clockMax = ListeningModePlacement.CLOCK_MAX_WIDTH
+            val clock = ListeningModePlacement.clampPanel(layout.clock, heightFraction(clockHeight), clockMin, clockMax)
+            ListeningModeEditablePanel(
+                panel = clock,
+                screen = screen,
+                isEditing = data.isEditing,
+                label = "시계",
+                onMove = { dx, dy -> change(layout.copy(clock = move(clock, dx, dy, clockHeight, clockMin, clockMax))) },
+                onResizeStart = { resizeStart = layout },
+                onResize = { totalDx, _ ->
+                    val start = resizeStart.clock
+                    change(layout.copy(clock = ListeningModePlacement.clampPanel(
+                        start.copy(width = start.width + totalDx / screen.width),
+                        heightFraction(clockHeight),
+                        clockMin,
+                        clockMax,
+                    )))
+                },
+                onGestureEnd = finish,
+                onHeightChanged = { clockHeight = it },
+            ) {
+                ListeningModeClockView()
             }
         }
 

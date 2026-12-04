@@ -5,6 +5,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.vinylDisc
+import com.kintmin.presentation.theme.vinylRim
 import com.kintmin.presentation.ui.common.AudioArtwork
 import com.kintmin.presentation.ui.listening_mode.ListeningModeTrackUiState
 import com.kintmin.presentation.ui.listening_mode.glass.GlassPlateRegistry
@@ -150,17 +152,23 @@ fun ListeningModeDiscView(
                             placeable.place(discLeft.roundToPx(), (height / 2 - radius).roundToPx())
                         }
                     }
-                    .graphicsLayer { rotationZ = stepAngle.value + spin.value }
-                    .clip(CircleShape)
-                    .background(vinylDisc),
+                    .vinylSurface(labelRatio = ARTWORK_RATIO),
                 contentAlignment = Alignment.Center,
             ) {
-                AudioArtwork(
-                    imageFileFullPath = tracks.getOrNull(currentIndex)?.artworkPath,
-                    modifier = Modifier.size(diameter * ARTWORK_RATIO).clip(CircleShape),
-                    placeholderIconSize = 48.dp,
-                )
-                Box(modifier = Modifier.size(12.dp).clip(CircleShape).background(vinylDisc))
+                // 홈과 빛 반사는 돌려도 같아 보이므로 곡 그림만 돌린다.
+                Box(
+                    modifier = Modifier
+                        .size(diameter * ARTWORK_RATIO)
+                        .graphicsLayer { rotationZ = stepAngle.value + spin.value },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AudioArtwork(
+                        imageFileFullPath = tracks.getOrNull(currentIndex)?.artworkPath,
+                        modifier = Modifier.matchParentSize().clip(CircleShape).border(2.dp, vinylRim, CircleShape),
+                        placeholderIconSize = 48.dp,
+                    )
+                    Box(modifier = Modifier.size(12.dp).clip(CircleShape).background(vinylDisc))
+                }
             }
 
             val radiusPx = with(density) { radius.toPx() }

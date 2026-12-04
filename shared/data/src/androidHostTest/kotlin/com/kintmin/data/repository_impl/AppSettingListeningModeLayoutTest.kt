@@ -40,9 +40,11 @@ class AppSettingListeningModeLayoutTest {
             lyrics = ListeningModePanel(x = 0.1f, y = 0.2f, width = 0.5f),
             lyricsLineCount = 5,
             playbackBar = ListeningModePanel(x = 0.3f, y = 0.7f, width = 0.6f),
+            clock = ListeningModePanel(x = 0.6f, y = 0.1f, width = 0.3f),
             pinsLyrics = true,
             pinsPlaybackBar = false,
             pinsDisc = true,
+            pinsClock = false,
         )
         val saved = slot<String>()
         val datastoreUtil = mockk<DatastoreUtil> {
@@ -60,5 +62,15 @@ class AppSettingListeningModeLayoutTest {
             """"lyricsLineCount":3,"playbackBar":{"x":0,"y":0.8,"width":0.4},"effect":"snow"}"""
 
         assertEquals(3, repository(stored).getListeningModeLayoutFlow().first().lyricsLineCount)
+    }
+
+    @Test
+    fun `시계가 생기기 전에 저장한 배치는 기본 시계를 쓴다`() = runTest {
+        val stored = """{"cover":{"zoom":1,"centerX":0.5,"centerY":0.5},"lyrics":{"x":0,"y":0,"width":0.4},""" +
+            """"lyricsLineCount":3,"playbackBar":{"x":0,"y":0.8,"width":0.4}}"""
+        val layout = repository(stored).getListeningModeLayoutFlow().first()
+
+        assertEquals(ListeningModeLayout.DEFAULT.clock, layout.clock)
+        assertEquals(ListeningModeLayout.DEFAULT.pinsClock, layout.pinsClock)
     }
 }

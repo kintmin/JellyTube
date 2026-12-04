@@ -177,6 +177,7 @@ fun ListeningModeScreen(
                     pinsLyrics = data.layout.pinsLyrics,
                     pinsPlaybackBar = data.layout.pinsPlaybackBar,
                     pinsDisc = data.layout.pinsDisc,
+                    pinsClock = data.layout.pinsClock,
                     onTogglePin = { sendIntent(ListeningModeIntent.OnTogglePin(it)) },
                     onClickDone = { sendIntent(ListeningModeIntent.OnClickEditDone) },
                     modifier = Modifier.safeDrawingPadding(),

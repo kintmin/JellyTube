@@ -25,4 +25,4 @@ sealed interface ListeningModeIntent {
     data object OnFinishLayoutChange : ListeningModeIntent
 }
 
-enum class ListeningModePin { LYRICS, PLAYBACK_BAR, DISC }
+enum class ListeningModePin { LYRICS, PLAYBACK_BAR, DISC, CLOCK }

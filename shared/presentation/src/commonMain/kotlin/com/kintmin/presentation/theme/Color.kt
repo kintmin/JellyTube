@@ -126,6 +126,10 @@ val glassPlateBorder = white.copy(alpha = 0.22f)
 
 /** 감상모드 음반의 판. 그림이 아니라 레코드판 색이다. */
 val vinylDisc = dark80
+/** 판의 홈, 돌지 않는 빛 반사, 테두리. 검은 판 위에 얹는 옅은 흰빛이다. */
+val vinylGroove = white.copy(alpha = 0.06f)
+val vinylSheen = white.copy(alpha = 0.16f)
+val vinylRim = white.copy(alpha = 0.22f)
 
 val artworkBackdropFallback = listOf(Color(0xFF4B453B), Color(0xFF1D1C1A), Color(0xFF0D0D0D))
 

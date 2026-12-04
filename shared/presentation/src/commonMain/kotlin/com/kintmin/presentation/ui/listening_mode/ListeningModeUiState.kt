@@ -25,6 +25,7 @@ data class ListeningModeUiState(
     val showsLyrics: Boolean get() = isEditing || layout.pinsLyrics
     val showsPlaybackBar: Boolean get() = isEditing || layout.pinsPlaybackBar
     val showsDisc: Boolean get() = isEditing || layout.pinsDisc
+    val showsClock: Boolean get() = isEditing || layout.pinsClock
 
     companion object {
         fun getMock() = ListeningModeUiState(

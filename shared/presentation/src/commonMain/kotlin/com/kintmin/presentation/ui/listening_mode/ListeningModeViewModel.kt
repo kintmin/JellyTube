@@ -142,6 +142,7 @@ class ListeningModeViewModel constructor(
                             ListeningModePin.LYRICS -> layout.copy(pinsLyrics = !layout.pinsLyrics)
                             ListeningModePin.PLAYBACK_BAR -> layout.copy(pinsPlaybackBar = !layout.pinsPlaybackBar)
                             ListeningModePin.DISC -> layout.copy(pinsDisc = !layout.pinsDisc)
+                            ListeningModePin.CLOCK -> layout.copy(pinsClock = !layout.pinsClock)
                         },
                     )
                 }
