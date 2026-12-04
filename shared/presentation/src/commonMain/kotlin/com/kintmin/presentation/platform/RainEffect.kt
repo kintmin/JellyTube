@@ -21,15 +21,17 @@ data class RainEffectGlass(
     val radius: Float,
 )
 
-/** 깨진 띠 하나. 위아래는 화면 높이 대비, [shift] 는 화면 너비 대비다. */
+/** 깨진 덩어리 하나. 위아래는 화면 높이 대비, 좌우와 [shift] 는 화면 너비 대비다. */
 data class RainEffectGlitch(
     val top: Float,
     val bottom: Float,
+    val left: Float,
+    val right: Float,
     val shift: Float,
     val strength: Float,
 ) {
     companion object {
-        val NONE = RainEffectGlitch(0f, 0f, 0f, 0f)
+        val NONE = RainEffectGlitch(0f, 0f, 0f, 0f, 0f, 0f)
     }
 }
 

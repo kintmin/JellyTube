@@ -36,7 +36,7 @@ internal class IosRainEffectViewAdapter(
             override fun setEffects(settings: RainEffectSettings) =
                 surface.setEffects(settings.weather, settings.screen, settings.camera, settings.isCameraPaused, settings.animates(isFront))
             override fun setGlitch(glitch: RainEffectGlitch) =
-                surface.setGlitch(glitch.top, glitch.bottom, glitch.shift, glitch.strength)
+                surface.setGlitch(glitch.top, glitch.bottom, glitch.left, glitch.right, glitch.shift, glitch.strength)
             override fun release() = surface.tearDownEffect()
         }
     }

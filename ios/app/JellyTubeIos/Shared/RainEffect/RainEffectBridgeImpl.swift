@@ -39,7 +39,7 @@ final class RainEffectView: UIView, IosRainEffectSurface {
     private var glass: [Float] = []
     private var effects: (weather: Int32, screen: Int32, camera: Int32, cameraPaused: Bool) = (0, 0, 0, false)
     private var animates = false
-    private var glitch: [Float] = [0, 0, 0, 0]
+    private var glitch: [Float] = [0, 0, 0, 0, 0, 0]
     private var reportedUnavailable = false
     private var isReleased = false
 
@@ -105,11 +105,11 @@ final class RainEffectView: UIView, IosRainEffectSurface {
         renderIfIdle()
     }
 
-    func setGlitch(top: Float, bottom: Float, shift: Float, strength: Float) {
-        let next = [top, bottom, shift, strength]
+    func setGlitch(top: Float, bottom: Float, left: Float, right: Float, shift: Float, strength: Float) {
+        let next = [top, bottom, left, right, shift, strength]
         guard next != glitch else { return }
         glitch = next
-        if let handle { jt_effect_set_glitch(handle, top, bottom, shift, strength) }
+        if let handle { jt_effect_set_glitch(handle, top, bottom, left, right, shift, strength) }
         renderIfIdle()
     }
 
@@ -160,7 +160,7 @@ final class RainEffectView: UIView, IosRainEffectSurface {
         }
         handle = created
         jt_effect_set_view(created, viewValues[0], viewValues[1], viewValues[2], viewValues[3], viewValues[4])
-        jt_effect_set_glitch(created, glitch[0], glitch[1], glitch[2], glitch[3])
+        jt_effect_set_glitch(created, glitch[0], glitch[1], glitch[2], glitch[3], glitch[4], glitch[5])
         applyGlass(created)
         renderIfIdle()
     }

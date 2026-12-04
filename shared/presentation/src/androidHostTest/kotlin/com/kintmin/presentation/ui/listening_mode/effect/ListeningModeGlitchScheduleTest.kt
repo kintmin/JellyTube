@@ -24,11 +24,12 @@ class ListeningModeGlitchScheduleTest {
     }
 
     @Test
-    fun `띠는 화면 전체를 덮지 않고 화면 안에 있다`() {
+    fun `덩어리는 화면 가로를 다 덮지 않고 화면 안에 있다`() {
         hour.forEach {
             val g = it.glitch
             assertTrue(g.bottom - g.top <= ListeningModeGlitchSchedule.MAX_BAND_HEIGHT + 1e-6f)
-            assertTrue(g.top >= 0f && g.bottom <= 1f)
+            assertTrue(g.right - g.left <= ListeningModeGlitchSchedule.MAX_BAND_WIDTH + 1e-6f)
+            assertTrue(g.top >= 0f && g.bottom <= 1f && g.left >= 0f && g.right <= 1f)
         }
     }
 
@@ -43,8 +44,8 @@ class ListeningModeGlitchScheduleTest {
     }
 
     @Test
-    fun `가끔 터진다`() {
+    fun `몇 초에 한 번씩 터진다`() {
         val bursts = hour.map { it.startSeconds }.size
-        assertTrue("한 시간에 $bursts 번", bursts in 200..1_200)
+        assertTrue("한 시간에 $bursts 번", bursts in 1_200..3_000)
     }
 }

@@ -74,6 +74,14 @@ pub unsafe extern "C" fn jt_effect_set_effects(handle: *mut c_void, weather: i32
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn jt_effect_set_glitch(handle: *mut c_void, top: f32, bottom: f32, shift: f32, strength: f32) {
-    unsafe { &mut *(handle as *mut Renderer) }.set_glitch(Glitch { top, bottom, shift, strength });
+pub unsafe extern "C" fn jt_effect_set_glitch(
+    handle: *mut c_void,
+    top: f32,
+    bottom: f32,
+    left: f32,
+    right: f32,
+    shift: f32,
+    strength: f32,
+) {
+    unsafe { &mut *(handle as *mut Renderer) }.set_glitch(Glitch { top, bottom, left, right, shift, strength });
 }

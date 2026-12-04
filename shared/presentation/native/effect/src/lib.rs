@@ -120,7 +120,9 @@ fn shader_source(layer: Layer, effects: Effects) -> String {
 }
 
 /// 흔들림 폭(화면 대비).
-const SWAY_AMPLITUDE: [f32; 2] = [0.012, 0.004];
+const SWAY_AMPLITUDE: [f32; 2] = [0.025, 0.01];
+/// 천천히 다가갔다 물러나는 폭. 확대 쪽으로만 움직여 [SWAY_ZOOM] 이 만든 여유를 줄이지 않는다.
+const SWAY_BREATH: f32 = 0.03;
 /// 흔드는 만큼 표지를 더 키워 가장자리의 빈 곳이 보이지 않게 한다. 한쪽 여유가 (배율 - 1) / 2 다.
 const SWAY_ZOOM: f32 = 1.0 + 2.0 * SWAY_AMPLITUDE[0];
 const _: () = assert!(SWAY_AMPLITUDE[1] <= SWAY_AMPLITUDE[0]);
@@ -128,9 +130,15 @@ const _: () = assert!(SWAY_AMPLITUDE[1] <= SWAY_AMPLITUDE[0]);
 /// 주기가 서로 맞지 않는 사인을 섞어 같은 궤적이 반복돼 보이지 않게 한다.
 fn sway_offset(time: f32) -> [f32; 2] {
     use std::f32::consts::TAU;
-    let x = 0.7 * (TAU * time / 31.0).sin() + 0.3 * (TAU * time / 13.0 + 1.3).sin();
-    let y = (TAU * time / 23.0 + 0.7).sin();
+    let x = 0.7 * (TAU * time / 14.0).sin() + 0.3 * (TAU * time / 6.0 + 1.3).sin();
+    let y = (TAU * time / 11.0 + 0.7).sin();
     [SWAY_AMPLITUDE[0] * x, SWAY_AMPLITUDE[1] * y]
+}
+
+/// 1 에서 1 + [SWAY_BREATH] 사이.
+fn sway_breath(time: f32) -> f32 {
+    use std::f32::consts::TAU;
+    1.0 + SWAY_BREATH * (0.5 - 0.5 * (TAU * time / 19.0).cos())
 }
 
 /// 카메라를 얹은 뒤의 보기. 흔들림은 표지와 날씨만 움직이고 화면 위 판은 움직이지 않는다.
@@ -138,9 +146,9 @@ fn camera_view(view: &View, effects: &Effects, time: f32) -> View {
     if effects.camera == Camera::None {
         return *view;
     }
-    let offset = if effects.camera_paused { [0.0, 0.0] } else { sway_offset(time) };
+    let (offset, breath) = if effects.camera_paused { ([0.0, 0.0], 1.0) } else { (sway_offset(time), sway_breath(time)) };
     View {
-        zoom: view.zoom * SWAY_ZOOM,
+        zoom: view.zoom * SWAY_ZOOM * breath,
         center: view.center,
         shift: [view.shift[0] + offset[0], view.shift[1] + offset[1]],
     }
@@ -154,7 +162,7 @@ fn front_alpha_mode(modes: &[wgpu::CompositeAlphaMode]) -> Option<wgpu::Composit
     [PreMultiplied, Inherit, PostMultiplied].into_iter().find(|m| modes.contains(m))
 }
 
-const UNIFORM_FLOATS: usize = 4 * (4 + MAX_GLASS + MAX_GLASS / 4);
+const UNIFORM_FLOATS: usize = 4 * (5 + MAX_GLASS + MAX_GLASS / 4);
 
 /// 좌표와 길이는 모두 화면 대비 비율이다. 표면 해상도가 바뀌어도 Kotlin 이 다시 보낼 필요가 없다.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -183,11 +191,13 @@ impl Default for View {
     }
 }
 
-/// 깨진 띠. 위아래는 화면 높이 대비, 밀림은 화면 너비 대비다. 세기가 0 이면 띠가 없다.
+/// 깨진 덩어리. 위아래는 화면 높이 대비, 좌우와 밀림은 화면 너비 대비다. 세기가 0 이면 덩어리가 없다.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Glitch {
     pub top: f32,
     pub bottom: f32,
+    pub left: f32,
+    pub right: f32,
     pub shift: f32,
     pub strength: f32,
 }
@@ -218,10 +228,11 @@ fn pack_uniforms(
     out[4..8].copy_from_slice(&[cover_size[0], cover_size[1], view.zoom, GLASS_BLUR]);
     out[8..12].copy_from_slice(&[view.center[0], view.center[1], view.shift[0], view.shift[1]]);
     out[12..16].copy_from_slice(&[glitch.top, glitch.bottom, glitch.shift, glitch.strength]);
+    out[16..20].copy_from_slice(&[glitch.left, glitch.right, 0.0, 0.0]);
     for (i, g) in glass.iter().take(count).enumerate() {
-        let base = 16 + i * 4;
+        let base = 20 + i * 4;
         out[base..base + 4].copy_from_slice(&[g.x, g.y, g.w, g.h]);
-        out[16 + MAX_GLASS * 4 + i] = g.radius;
+        out[20 + MAX_GLASS * 4 + i] = g.radius;
     }
     out
 }
@@ -622,6 +633,8 @@ mod tests {
         for step in 0..20_000 {
             let o = sway_offset(step as f32 * 0.05);
             assert!(o[0].abs() <= margin + 1e-6 && o[1].abs() <= margin + 1e-6, "{o:?} at {step}");
+            let b = sway_breath(step as f32 * 0.05);
+            assert!((1.0..=1.0 + SWAY_BREATH + 1e-6).contains(&b), "{b} at {step}");
         }
     }
 
@@ -659,14 +672,15 @@ mod tests {
     fn uniforms_keep_shader_layout_and_cap_glass() {
         let glass = vec![Glass { x: 0.1, y: 0.2, w: 0.3, h: 0.4, radius: 0.05 }; MAX_GLASS + 3];
         let view = View { zoom: 1.5, center: [0.4, 0.6], shift: [0.01, -0.01] };
-        let glitch = Glitch { top: 0.3, bottom: 0.35, shift: 0.02, strength: 1.0 };
+        let glitch = Glitch { top: 0.3, bottom: 0.35, left: 0.2, right: 0.5, shift: 0.02, strength: 1.0 };
         let u = pack_uniforms([800.0, 400.0], 2.0, [1024.0, 1024.0], &view, &glitch, &glass);
-        assert_eq!(UNIFORM_FLOATS, 96);
+        assert_eq!(UNIFORM_FLOATS, 100);
         assert_eq!(&u[0..4], &[800.0, 400.0, 2.0, MAX_GLASS as f32]);
         assert_eq!(&u[4..8], &[1024.0, 1024.0, 1.5, GLASS_BLUR]);
         assert_eq!(&u[8..12], &[0.4, 0.6, 0.01, -0.01]);
         assert_eq!(&u[12..16], &[0.3, 0.35, 0.02, 1.0]);
-        assert_eq!(&u[16..20], &[0.1, 0.2, 0.3, 0.4]);
-        assert_eq!(u[16 + MAX_GLASS * 4], 0.05);
+        assert_eq!(&u[16..20], &[0.2, 0.5, 0.0, 0.0]);
+        assert_eq!(&u[20..24], &[0.1, 0.2, 0.3, 0.4]);
+        assert_eq!(u[20 + MAX_GLASS * 4], 0.05);
     }
 }

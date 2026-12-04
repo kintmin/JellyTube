@@ -146,11 +146,13 @@ pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_s
     handle: jlong,
     top: jfloat,
     bottom: jfloat,
+    left: jfloat,
+    right: jfloat,
     shift: jfloat,
     strength: jfloat,
 ) {
     let renderer = unsafe { &mut *(handle as *mut Renderer) };
-    renderer.set_glitch(Glitch { top, bottom, shift, strength });
+    renderer.set_glitch(Glitch { top, bottom, left, right, shift, strength });
 }
 
 #[unsafe(no_mangle)]

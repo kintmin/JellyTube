@@ -39,8 +39,8 @@ interface IosRainEffectSurface {
     /** 값은 Kotlin enum 의 ordinal 이다. [animates] 가 거짓이면 매 프레임 그리지 않고 값이 바뀔 때만 그린다. */
     fun setEffects(weather: Int, screen: Int, camera: Int, cameraPaused: Boolean, animates: Boolean)
 
-    /** 위아래는 화면 높이 대비, 밀림은 화면 너비 대비다. [strength] 가 0 이면 띠가 없다. */
-    fun setGlitch(top: Float, bottom: Float, shift: Float, strength: Float)
+    /** 위아래는 화면 높이 대비, 좌우와 밀림은 화면 너비 대비다. [strength] 가 0 이면 덩어리가 없다. */
+    fun setGlitch(top: Float, bottom: Float, left: Float, right: Float, shift: Float, strength: Float)
 
     /** 렌더러와 화면 갱신을 내린다. 다시 쓰지 않는다. */
     fun tearDownEffect()

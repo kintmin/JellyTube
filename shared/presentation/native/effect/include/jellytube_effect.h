@@ -15,8 +15,8 @@ void jt_effect_set_view(void *handle, float zoom, float center_x, float center_y
 /* 판 하나가 x, y, w, h, radius 다섯 값이다. */
 void jt_effect_set_glass(void *handle, const float *values, size_t len);
 void jt_effect_set_effects(void *handle, int32_t weather, int32_t screen, int32_t camera, bool camera_paused);
-/* 위아래는 화면 높이 대비, 밀림은 화면 너비 대비다. strength 가 0 이면 띠가 없다. */
-void jt_effect_set_glitch(void *handle, float top, float bottom, float shift, float strength);
+/* 위아래는 화면 높이 대비, 좌우와 밀림은 화면 너비 대비다. strength 가 0 이면 덩어리가 없다. */
+void jt_effect_set_glitch(void *handle, float top, float bottom, float left, float right, float shift, float strength);
 void jt_effect_render(void *handle, float time);
 void jt_effect_destroy(void *handle);
 

@@ -2,7 +2,8 @@ struct Uniforms {
     frame: vec4<f32>,  // resolution.xy, time, glass count
     cover: vec4<f32>,  // coverSize.xy, zoom, glass blur (fraction of height)
     view: vec4<f32>,   // center.xy (cover 0~1), shift.xy (fraction of screen)
-    glitch: vec4<f32>, // band top, band bottom (fraction of height), shift (fraction of width), strength (0 = off)
+    glitch: vec4<f32>, // block top, block bottom (fraction of height), shift (fraction of width), strength (0 = off)
+    glitch_x: vec4<f32>, // block left, block right (fraction of width)
     glass: array<vec4<f32>, MAX_GLASS>,       // x, y, w, h (fraction of screen)
     radius: array<vec4<f32>, MAX_GLASS / 4u>, // corner radius per glass (fraction of height)
 };

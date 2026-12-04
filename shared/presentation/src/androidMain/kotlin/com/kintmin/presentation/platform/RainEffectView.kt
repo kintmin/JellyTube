@@ -101,7 +101,7 @@ internal class RainEffectView(context: Context, private val isFront: Boolean) : 
         this.glitch = g
         onRenderThread {
             if (handle == 0L) return@onRenderThread
-            RainEffectNative.setGlitch(handle, g.top, g.bottom, g.shift, g.strength)
+            RainEffectNative.setGlitch(handle, g.top, g.bottom, g.left, g.right, g.shift, g.strength)
             renderIfIdle()
         }
     }
