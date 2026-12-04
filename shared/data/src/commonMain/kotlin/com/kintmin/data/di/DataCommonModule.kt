@@ -134,6 +134,8 @@ val dataCommonModule: Module = module {
     factoryOf(::UpdateIsStepEnabledUseCase)
     factoryOf(::FetchPlaylistViewModeFlowUseCase)
     factoryOf(::UpdatePlaylistViewModeUseCase)
+    factoryOf(::FetchFullscreenLayoutFlowUseCase)
+    factoryOf(::UpdateFullscreenLayoutUseCase)
     factoryOf(::UpdatePlaylistIdOnDownloadUseCase)
     factoryOf(::FetchDownloadTargetPlaylistsFlowUseCase)
     factoryOf(::UpdateShouldInsertAtTopOnDownloadUseCase)

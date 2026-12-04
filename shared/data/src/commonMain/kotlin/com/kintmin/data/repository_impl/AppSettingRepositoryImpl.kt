@@ -2,6 +2,9 @@ package com.kintmin.data.repository_impl
 
 import com.kintmin.data.local_datastore.DatastoreUtil
 import com.kintmin.data.local_datastore.PreferencesKey
+import com.kintmin.data.local_datastore.toFullscreenLayoutOrNull
+import com.kintmin.data.local_datastore.toJson
+import com.kintmin.domain.app_setting.model.FullscreenLayout
 import com.kintmin.domain.app_setting.model.PlaylistViewMode
 import com.kintmin.domain.app_setting.repository.AppSettingRepository
 import kotlinx.coroutines.flow.Flow
@@ -48,6 +51,16 @@ class AppSettingRepositoryImpl constructor(
 
     override suspend fun updatePlaylistViewMode(value: PlaylistViewMode): Result<Unit> {
         return datastoreUtil.updateData(PreferencesKey.PlaylistViewMode, value.name)
+    }
+
+    override fun getFullscreenLayoutFlow(): Flow<FullscreenLayout> {
+        return datastoreUtil.getData(PreferencesKey.FullscreenLayout).map { json ->
+            json?.toFullscreenLayoutOrNull() ?: FullscreenLayout.DEFAULT
+        }
+    }
+
+    override suspend fun updateFullscreenLayout(value: FullscreenLayout): Result<Unit> {
+        return datastoreUtil.updateData(PreferencesKey.FullscreenLayout, value.toJson())
     }
 
     override fun getHasShownNotificationNoticeFlow(): Flow<Boolean> {

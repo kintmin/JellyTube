@@ -1,0 +1,70 @@
+package com.kintmin.domain
+
+import com.kintmin.domain.app_setting.FullscreenPlacement
+import com.kintmin.domain.app_setting.model.FullscreenCover
+import com.kintmin.domain.app_setting.model.FullscreenPanel
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class FullscreenPlacementTest {
+
+    @Test
+    fun `가사 줄 수는 가장 가까운 홀수로 맞춘다`() {
+        assertEquals(1, FullscreenPlacement.snapLyricsLineCount(0.2f))
+        assertEquals(3, FullscreenPlacement.snapLyricsLineCount(2.1f))
+        assertEquals(5, FullscreenPlacement.snapLyricsLineCount(4.2f))
+        assertEquals(5, FullscreenPlacement.snapLyricsLineCount(9f))
+    }
+
+    @Test
+    fun `조작부는 화면 밖으로 나가지 않는다`() {
+        val clamped = FullscreenPlacement.clampPanel(FullscreenPanel(x = 0.9f, y = -0.2f, width = 0.4f), heightFraction = 0.3f)
+
+        assertEquals(FullscreenPanel(x = 0.6f, y = 0f, width = 0.4f), clamped)
+    }
+
+    @Test
+    fun `조작부는 아래쪽으로도 높이만큼 남긴다`() {
+        val clamped = FullscreenPlacement.clampPanel(FullscreenPanel(x = 0.1f, y = 0.95f, width = 0.4f), heightFraction = 0.2f)
+
+        assertEquals(0.8f, clamped.y, 1e-6f)
+    }
+
+    @Test
+    fun `조작부 너비는 하한과 화면 너비 사이다`() {
+        assertEquals(FullscreenPlacement.MIN_PANEL_WIDTH, FullscreenPlacement.clampPanel(FullscreenPanel(0f, 0f, 0.01f), 0.1f).width)
+        assertEquals(1f, FullscreenPlacement.clampPanel(FullscreenPanel(0f, 0f, 3f), 0.1f).width)
+    }
+
+    @Test
+    fun `가로 화면에 정사각 표지는 위아래만 움직일 수 있다`() {
+        // 2:1 화면에 1:1 표지를 꽉 채우면 표지의 위아래 절반만 보인다.
+        val clamped = FullscreenPlacement.clampCover(FullscreenCover(zoom = 1f, centerX = 0.1f, centerY = 0.1f), screenAspect = 2f, coverAspect = 1f)
+
+        assertEquals(0.5f, clamped.centerX, 1e-6f)
+        assertEquals(0.25f, clamped.centerY, 1e-6f)
+    }
+
+    @Test
+    fun `확대하면 움직일 수 있는 범위가 넓어진다`() {
+        val clamped = FullscreenPlacement.clampCover(FullscreenCover(zoom = 2f, centerX = 0f, centerY = 1f), screenAspect = 2f, coverAspect = 1f)
+
+        assertEquals(0.25f, clamped.centerX, 1e-6f)
+        assertEquals(0.875f, clamped.centerY, 1e-6f)
+    }
+
+    @Test
+    fun `꽉 찬 크기보다 작게 줄일 수 없다`() {
+        val clamped = FullscreenPlacement.clampCover(FullscreenCover(zoom = 0.5f, centerX = 0.5f, centerY = 0.5f), screenAspect = 2f, coverAspect = 1f)
+
+        assertEquals(FullscreenPlacement.MIN_ZOOM, clamped.zoom)
+    }
+
+    @Test
+    fun `세로 화면에서는 좌우만 움직일 수 있다`() {
+        val clamped = FullscreenPlacement.clampCover(FullscreenCover(zoom = 1f, centerX = 0f, centerY = 0f), screenAspect = 0.5f, coverAspect = 1f)
+
+        assertEquals(0.25f, clamped.centerX, 1e-6f)
+        assertEquals(0.5f, clamped.centerY, 1e-6f)
+    }
+}
