@@ -176,10 +176,7 @@ fun ListeningModeScreen(
             if (data.isEditing) {
                 ListeningModeEditChromeView(
                     glassRegistry = glassRegistry,
-                    pinsLyrics = data.layout.pinsLyrics,
-                    pinsPlaybackBar = data.layout.pinsPlaybackBar,
-                    pinsDisc = data.layout.pinsDisc,
-                    pinsClock = data.layout.pinsClock,
+                    shown = data.layout.shown,
                     onTogglePin = { sendIntent(ListeningModeIntent.OnTogglePin(it)) },
                     onClickDone = { sendIntent(ListeningModeIntent.OnClickEditDone) },
                     modifier = Modifier.safeDrawingPadding(),

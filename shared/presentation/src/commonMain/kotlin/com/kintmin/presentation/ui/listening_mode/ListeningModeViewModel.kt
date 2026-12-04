@@ -139,15 +139,8 @@ class ListeningModeViewModel constructor(
 
             is ListeningModeIntent.OnTogglePin -> {
                 _uiState.update {
-                    val layout = it.layout
-                    it.copy(
-                        layout = when (intent.pin) {
-                            ListeningModePin.LYRICS -> layout.copy(pinsLyrics = !layout.pinsLyrics)
-                            ListeningModePin.PLAYBACK_BAR -> layout.copy(pinsPlaybackBar = !layout.pinsPlaybackBar)
-                            ListeningModePin.DISC -> layout.copy(pinsDisc = !layout.pinsDisc)
-                            ListeningModePin.CLOCK -> layout.copy(pinsClock = !layout.pinsClock)
-                        },
-                    )
+                    val shown = it.layout.shown
+                    it.copy(layout = it.layout.copy(shown = if (intent.pin in shown) shown - intent.pin else shown + intent.pin))
                 }
                 saveLayout()
             }

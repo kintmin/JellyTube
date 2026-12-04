@@ -160,8 +160,8 @@ fun ListeningModePanelsView(
         }
 
         if (data.showsClock) {
-            val clockMin = ListeningModePlacement.CLOCK_MIN_WIDTH
-            val clockMax = ListeningModePlacement.CLOCK_MAX_WIDTH
+            val clockMin = ListeningModePlacement.TEXT_MIN_WIDTH
+            val clockMax = ListeningModePlacement.TEXT_MAX_WIDTH
             val clock = ListeningModePlacement.clampPanel(layout.clock, heightFraction(clockHeight), clockMin, clockMax)
             ListeningModeEditablePanel(
                 panel = clock,

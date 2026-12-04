@@ -42,11 +42,11 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kintmin.domain.app_setting.model.ListeningModePin
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.glassPlateBorder
 import com.kintmin.presentation.theme.overlayContent
 import com.kintmin.presentation.theme.overlayContentSecondary
-import com.kintmin.presentation.ui.listening_mode.ListeningModePin
 import com.kintmin.presentation.ui.listening_mode.chrome.GlassButton
 import com.kintmin.presentation.ui.listening_mode.glass.GlassPlate
 import com.kintmin.presentation.ui.listening_mode.glass.GlassPlateRegistry
@@ -61,10 +61,7 @@ private val PINS_TOP_PADDING = 12.dp
 @Composable
 fun ListeningModeEditChromeView(
     glassRegistry: GlassPlateRegistry,
-    pinsLyrics: Boolean,
-    pinsPlaybackBar: Boolean,
-    pinsDisc: Boolean,
-    pinsClock: Boolean,
+    shown: Set<ListeningModePin>,
     onTogglePin: (ListeningModePin) -> Unit,
     onClickDone: () -> Unit,
     modifier: Modifier = Modifier,
@@ -110,10 +107,10 @@ fun ListeningModeEditChromeView(
                     modifier = Modifier.size(20.dp),
                 )
                 Text(text = "표시", color = overlayContentSecondary, fontSize = 12.sp)
-                PinToggle(label = "가사", checked = pinsLyrics) { onTogglePin(ListeningModePin.LYRICS) }
-                PinToggle(label = "재생바", checked = pinsPlaybackBar) { onTogglePin(ListeningModePin.PLAYBACK_BAR) }
-                PinToggle(label = "음반", checked = pinsDisc) { onTogglePin(ListeningModePin.DISC) }
-                PinToggle(label = "시계", checked = pinsClock) { onTogglePin(ListeningModePin.CLOCK) }
+                PinToggle(label = "가사", checked = ListeningModePin.LYRICS in shown) { onTogglePin(ListeningModePin.LYRICS) }
+                PinToggle(label = "재생바", checked = ListeningModePin.PLAYBACK_BAR in shown) { onTogglePin(ListeningModePin.PLAYBACK_BAR) }
+                PinToggle(label = "음반", checked = ListeningModePin.DISC in shown) { onTogglePin(ListeningModePin.DISC) }
+                PinToggle(label = "시계", checked = ListeningModePin.CLOCK in shown) { onTogglePin(ListeningModePin.CLOCK) }
             }
         }
         GlassButton(
@@ -184,10 +181,7 @@ private fun ListeningModeEditChromeViewPreview() {
     JellyTubeTheme {
         ListeningModeEditChromeView(
             glassRegistry = rememberGlassPlateRegistry(),
-            pinsLyrics = true,
-            pinsPlaybackBar = false,
-            pinsDisc = true,
-            pinsClock = false,
+            shown = setOf(ListeningModePin.LYRICS, ListeningModePin.DISC),
             onTogglePin = {},
             onClickDone = {},
         )

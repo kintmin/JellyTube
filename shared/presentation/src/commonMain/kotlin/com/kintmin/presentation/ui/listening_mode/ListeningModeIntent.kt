@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.listening_mode
 
 import com.kintmin.domain.app_setting.model.ListeningModeLayout
+import com.kintmin.domain.app_setting.model.ListeningModePin
 
 sealed interface ListeningModeIntent {
     data object OnRefresh : ListeningModeIntent
@@ -24,5 +25,3 @@ sealed interface ListeningModeIntent {
     data class OnChangeLayout(val layout: ListeningModeLayout) : ListeningModeIntent
     data object OnFinishLayoutChange : ListeningModeIntent
 }
-
-enum class ListeningModePin { LYRICS, PLAYBACK_BAR, DISC, CLOCK }

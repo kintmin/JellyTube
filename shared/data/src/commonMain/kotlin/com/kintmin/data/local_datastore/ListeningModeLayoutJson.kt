@@ -1,8 +1,15 @@
 package com.kintmin.data.local_datastore
 
+import com.kintmin.domain.app_setting.model.ListeningModeCamera
 import com.kintmin.domain.app_setting.model.ListeningModeCover
+import com.kintmin.domain.app_setting.model.ListeningModeEffects
 import com.kintmin.domain.app_setting.model.ListeningModeLayout
 import com.kintmin.domain.app_setting.model.ListeningModePanel
+import com.kintmin.domain.app_setting.model.ListeningModePin
+import com.kintmin.domain.app_setting.model.ListeningModePlaybackBarStyle
+import com.kintmin.domain.app_setting.model.ListeningModeScreenEffect
+import com.kintmin.domain.app_setting.model.ListeningModeText
+import com.kintmin.domain.app_setting.model.ListeningModeWeather
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -12,11 +19,13 @@ private data class ListeningModeLayoutJson(
     val lyrics: PanelJson,
     val lyricsLineCount: Int,
     val playbackBar: PanelJson,
+    val playbackBarStyle: ListeningModePlaybackBarStyle,
     val clock: PanelJson,
-    val pinsLyrics: Boolean,
-    val pinsPlaybackBar: Boolean,
-    val pinsDisc: Boolean,
-    val pinsClock: Boolean,
+    val texts: List<TextJson>,
+    val shown: Set<ListeningModePin>,
+    val weather: ListeningModeWeather,
+    val screenEffect: ListeningModeScreenEffect,
+    val camera: ListeningModeCamera,
 )
 
 @Serializable
@@ -24,6 +33,9 @@ private data class CoverJson(val zoom: Float, val centerX: Float, val centerY: F
 
 @Serializable
 private data class PanelJson(val x: Float, val y: Float, val width: Float)
+
+@Serializable
+private data class TextJson(val id: Long, val content: String, val panel: PanelJson)
 
 /** 모르는 필드가 생겨도 읽을 수 있게 한다. 앱을 되돌려 설치한 경우 등. */
 private val layoutJsonFormat = Json { ignoreUnknownKeys = true }
@@ -35,11 +47,13 @@ internal fun ListeningModeLayout.toJson(): String = layoutJsonFormat.encodeToStr
         lyrics = lyrics.toJson(),
         lyricsLineCount = lyricsLineCount,
         playbackBar = playbackBar.toJson(),
+        playbackBarStyle = playbackBarStyle,
         clock = clock.toJson(),
-        pinsLyrics = pinsLyrics,
-        pinsPlaybackBar = pinsPlaybackBar,
-        pinsDisc = pinsDisc,
-        pinsClock = pinsClock,
+        texts = texts.map { TextJson(it.id, it.content, it.panel.toJson()) },
+        shown = shown,
+        weather = effects.weather,
+        screenEffect = effects.screen,
+        camera = effects.camera,
     ),
 )
 
@@ -51,11 +65,11 @@ internal fun String.toListeningModeLayoutOrNull(): ListeningModeLayout? = runCat
         lyrics = json.lyrics.toPanel(),
         lyricsLineCount = json.lyricsLineCount,
         playbackBar = json.playbackBar.toPanel(),
+        playbackBarStyle = json.playbackBarStyle,
         clock = json.clock.toPanel(),
-        pinsLyrics = json.pinsLyrics,
-        pinsPlaybackBar = json.pinsPlaybackBar,
-        pinsDisc = json.pinsDisc,
-        pinsClock = json.pinsClock,
+        texts = json.texts.map { ListeningModeText(it.id, it.content, it.panel.toPanel()) },
+        shown = json.shown,
+        effects = ListeningModeEffects(json.weather, json.screenEffect, json.camera),
     )
 }.getOrNull()
 

@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.listening_mode
 
 import com.kintmin.domain.app_setting.model.ListeningModeLayout
+import com.kintmin.domain.app_setting.model.ListeningModePin
 import com.kintmin.domain.app_setting.usecase.FetchListeningModeLayoutFlowUseCase
 import com.kintmin.domain.app_setting.usecase.UpdateListeningModeLayoutUseCase
 import com.kintmin.domain.audio_media.model.AudioMedia
@@ -63,7 +64,7 @@ class ListeningModeViewModelTest {
     private var lyrics = listOf(LyricsLine(0L, "첫 줄"), LyricsLine(10_000L, "둘째 줄"))
     private val getLyrics = mockk<GetPlaybackLyricsUseCase> { coEvery { this@mockk(any()) } answers { lyrics } }
     private val getVariant = mockk<GetLyricsVariantUseCase> { coEvery { this@mockk(any(), any()) } returns Result.failure(IllegalStateException()) }
-    private val unpinned = ListeningModeLayout.DEFAULT.copy(pinsLyrics = false, pinsPlaybackBar = false, pinsDisc = false)
+    private val unpinned = ListeningModeLayout.DEFAULT.copy(shown = emptySet())
     private val layoutFlow = MutableStateFlow(unpinned)
     private val updateLayout = mockk<UpdateListeningModeLayoutUseCase> { coEvery { this@mockk(any()) } returns Result.success(Unit) }
 
@@ -130,7 +131,7 @@ class ListeningModeViewModelTest {
         assertFalse(vm.uiState.value.isChromeVisible)
         assertTrue(vm.uiState.value.showsDisc)
         assertFalse(vm.uiState.value.showsLyrics)
-        coVerify { updateLayout(unpinned.copy(pinsDisc = true)) }
+        coVerify { updateLayout(unpinned.copy(shown = setOf(ListeningModePin.DISC))) }
     }
 
     @Test

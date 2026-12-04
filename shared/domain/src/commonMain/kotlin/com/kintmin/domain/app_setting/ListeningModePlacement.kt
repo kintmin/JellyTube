@@ -11,9 +11,9 @@ object ListeningModePlacement {
     const val MAX_ZOOM = 4f
     const val MIN_PANEL_WIDTH = 0.2f
 
-    /** 시계는 너비가 곧 글자 크기다. 너무 작으면 읽히지 않고 너무 크면 표지를 가린다. */
-    const val CLOCK_MIN_WIDTH = 0.1f
-    const val CLOCK_MAX_WIDTH = 0.45f
+    /** 시계와 글씨는 너비가 곧 글자 크기다. 너무 작으면 읽히지 않고 너무 크면 표지를 가린다. */
+    const val TEXT_MIN_WIDTH = 0.1f
+    const val TEXT_MAX_WIDTH = 0.45f
 
     /** 짝수면 가운데 줄이 없다. */
     val LYRICS_LINE_COUNTS = listOf(1, 3, 5)
