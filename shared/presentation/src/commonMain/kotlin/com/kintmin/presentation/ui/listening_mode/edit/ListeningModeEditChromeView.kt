@@ -1,27 +1,18 @@
 package com.kintmin.presentation.ui.listening_mode.edit
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -42,9 +32,11 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kintmin.domain.app_setting.model.ListeningModeEffects
+import com.kintmin.domain.app_setting.model.ListeningModeLayout
 import com.kintmin.domain.app_setting.model.ListeningModePin
+import com.kintmin.domain.app_setting.model.ListeningModePlaybackBarStyle
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.glassPlateBorder
 import com.kintmin.presentation.theme.overlayContent
 import com.kintmin.presentation.theme.overlayContentSecondary
 import com.kintmin.presentation.ui.listening_mode.chrome.GlassButton
@@ -55,62 +47,79 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 private const val EDIT_HINT_MILLIS = 4_000L
-private val PINS_TOP_PADDING = 12.dp
+private val OPTIONS_TOP_PADDING = 12.dp
+
+private enum class OptionGroup { SHOWN, EFFECTS }
 
 /** 바꾼 것은 손을 뗄 때 이미 저장된다 — 저장 버튼 없이 "완료" 만 두는 이유다. */
 @Composable
 fun ListeningModeEditChromeView(
     glassRegistry: GlassPlateRegistry,
-    shown: Set<ListeningModePin>,
+    layout: ListeningModeLayout,
     onTogglePin: (ListeningModePin) -> Unit,
+    onSelectPlaybackBarStyle: (ListeningModePlaybackBarStyle) -> Unit,
+    onSelectEffects: (ListeningModeEffects) -> Unit,
+    onClickAddText: () -> Unit,
     onClickDone: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // 편집하는 동안만 쓰는 도구라 옮긴 자리는 저장하지 않는다.
-    var pinsOffset by remember { mutableStateOf(Offset.Zero) }
+    // 편집하는 동안만 쓰는 도구라 옮긴 자리와 고른 묶음은 저장하지 않는다.
+    var group by remember { mutableStateOf(OptionGroup.SHOWN) }
+    var optionsOffset by remember { mutableStateOf(Offset.Zero) }
     var rootSize by remember { mutableStateOf(IntSize.Zero) }
-    var pinsSize by remember { mutableStateOf(IntSize.Zero) }
-    val topPaddingPx = with(LocalDensity.current) { PINS_TOP_PADDING.toPx() }
+    var optionsSize by remember { mutableStateOf(IntSize.Zero) }
+    val topPaddingPx = with(LocalDensity.current) { OPTIONS_TOP_PADDING.toPx() }
 
     Box(modifier = modifier.fillMaxSize().onSizeChanged { rootSize = it }) {
         GlassPlate(
             registry = glassRegistry,
-            key = "edit-pins",
+            key = "edit-options",
             cornerRadius = 26.dp,
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = PINS_TOP_PADDING)
-                .offset { IntOffset(pinsOffset.x.roundToInt(), pinsOffset.y.roundToInt()) }
-                .onSizeChanged { pinsSize = it }
+                .padding(top = OPTIONS_TOP_PADDING)
+                .offset { IntOffset(optionsOffset.x.roundToInt(), optionsOffset.y.roundToInt()) }
+                .onSizeChanged { optionsSize = it }
                 .pointerInput(Unit) {
                     detectDragGestures { change, amount ->
                         change.consume()
                         // 가운데 위가 처음 자리다. 그 자리에서 화면 네 가장자리까지만 옮긴다.
-                        val startLeft = (rootSize.width - pinsSize.width) / 2f
-                        val next = pinsOffset + amount
-                        pinsOffset = Offset(
-                            next.x.coerceIn(-startLeft, rootSize.width - pinsSize.width - startLeft),
-                            next.y.coerceIn(-topPaddingPx, rootSize.height - pinsSize.height - topPaddingPx),
+                        val startLeft = (rootSize.width - optionsSize.width) / 2f
+                        val next = optionsOffset + amount
+                        optionsOffset = Offset(
+                            next.x.coerceIn(-startLeft, rootSize.width - optionsSize.width - startLeft),
+                            next.y.coerceIn(-topPaddingPx, rootSize.height - optionsSize.height - topPaddingPx),
                         )
                     }
                 },
         ) {
-            Row(
-                modifier = Modifier.padding(start = 8.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Column(
+                modifier = Modifier.padding(start = 8.dp, end = 10.dp, top = 4.dp, bottom = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.DragIndicator,
-                    contentDescription = "표시 옮기기",
-                    tint = overlayContentSecondary,
-                    modifier = Modifier.size(20.dp),
-                )
-                Text(text = "표시", color = overlayContentSecondary, fontSize = 12.sp)
-                PinToggle(label = "가사", checked = ListeningModePin.LYRICS in shown) { onTogglePin(ListeningModePin.LYRICS) }
-                PinToggle(label = "재생바", checked = ListeningModePin.PLAYBACK_BAR in shown) { onTogglePin(ListeningModePin.PLAYBACK_BAR) }
-                PinToggle(label = "음반", checked = ListeningModePin.DISC in shown) { onTogglePin(ListeningModePin.DISC) }
-                PinToggle(label = "시계", checked = ListeningModePin.CLOCK in shown) { onTogglePin(ListeningModePin.CLOCK) }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Rounded.DragIndicator,
+                        contentDescription = "편집 도구 옮기기",
+                        tint = overlayContentSecondary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    ListeningModeOptionChip(label = "표시", selected = group == OptionGroup.SHOWN, role = Role.Tab) {
+                        group = OptionGroup.SHOWN
+                    }
+                    ListeningModeOptionChip(label = "이펙트", selected = group == OptionGroup.EFFECTS, role = Role.Tab) {
+                        group = OptionGroup.EFFECTS
+                    }
+                }
+                when (group) {
+                    OptionGroup.SHOWN -> ListeningModeShownOptionsView(
+                        layout = layout,
+                        onTogglePin = onTogglePin,
+                        onSelectPlaybackBarStyle = onSelectPlaybackBarStyle,
+                        onClickAddText = onClickAddText,
+                    )
+                    OptionGroup.EFFECTS -> ListeningModeEffectOptionsView(effects = layout.effects, onSelectEffects = onSelectEffects)
+                }
             }
         }
         GlassButton(
@@ -138,7 +147,7 @@ fun ListeningModeEditChromeView(
                 registry = glassRegistry,
                 key = "edit-hint",
                 cornerRadius = 16.dp,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 78.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
             ) {
                 Text(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -146,32 +155,8 @@ fun ListeningModeEditChromeView(
                     color = overlayContent,
                     fontSize = 12.sp,
                 )
+            }
         }
-        }
-    }
-}
-
-@Composable
-private fun PinToggle(label: String, checked: Boolean, onToggle: () -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
-    Row(
-        modifier = Modifier
-            .minimumInteractiveComponentSize()
-            .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() })
-            .height(36.dp)
-            .clip(shape)
-            .then(
-                if (checked) Modifier.background(overlayContent, shape) else Modifier.border(1.dp, glassPlateBorder, shape),
-            )
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val content = if (checked) MaterialTheme.colorScheme.background else overlayContent
-        if (checked) {
-            Icon(imageVector = Icons.Rounded.Check, contentDescription = null, tint = content, modifier = Modifier.size(16.dp))
-            Spacer(modifier = Modifier.width(4.dp))
-        }
-        Text(text = label, color = content, fontSize = 13.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -181,8 +166,11 @@ private fun ListeningModeEditChromeViewPreview() {
     JellyTubeTheme {
         ListeningModeEditChromeView(
             glassRegistry = rememberGlassPlateRegistry(),
-            shown = setOf(ListeningModePin.LYRICS, ListeningModePin.DISC),
+            layout = ListeningModeLayout.DEFAULT,
             onTogglePin = {},
+            onSelectPlaybackBarStyle = {},
+            onSelectEffects = {},
+            onClickAddText = {},
             onClickDone = {},
         )
     }

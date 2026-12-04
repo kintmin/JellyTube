@@ -48,6 +48,8 @@ import com.kintmin.presentation.ui.listening_mode.disc.ListeningModeDiscView
 import com.kintmin.presentation.ui.listening_mode.edit.ListeningModeEditChromeView
 import com.kintmin.presentation.ui.listening_mode.glass.rememberGlassPlateRegistry
 import com.kintmin.presentation.ui.listening_mode.panels.ListeningModePanelsView
+import com.kintmin.presentation.ui.listening_mode.texts.ListeningModeTextDialog
+import com.kintmin.presentation.ui.listening_mode.texts.ListeningModeTextDialogTarget
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -93,6 +95,7 @@ fun ListeningModeScreen(
     val screenAspect = if (screen.height == 0) 1f else screen.width / screen.height.toFloat()
     val cover = ListeningModePlacement.clampCover(data.layout.cover, screenAspect, coverAspect)
     val interact = { sendIntent(ListeningModeIntent.OnInteract) }
+    var textDialog by remember { mutableStateOf<ListeningModeTextDialogTarget?>(null) }
 
     // 표면이 시스템 바 밑까지 깔려야 한다. 조작부만 안전 영역 안으로 들인다.
     Scaffold(containerColor = Color.Transparent, contentWindowInsets = WindowInsets(0)) { innerPadding ->
@@ -160,6 +163,9 @@ fun ListeningModeScreen(
                     glassRegistry = glassRegistry,
                     sendIntent = sendIntent,
                     onInteract = interact,
+                    onClickText = { id ->
+                        data.layout.texts.firstOrNull { it.id == id }?.let { textDialog = ListeningModeTextDialogTarget(it.id, it.content) }
+                    },
                 )
             }
 
@@ -176,14 +182,27 @@ fun ListeningModeScreen(
             if (data.isEditing) {
                 ListeningModeEditChromeView(
                     glassRegistry = glassRegistry,
-                    shown = data.layout.shown,
+                    layout = data.layout,
                     onTogglePin = { sendIntent(ListeningModeIntent.OnTogglePin(it)) },
+                    onSelectPlaybackBarStyle = { sendIntent(ListeningModeIntent.OnSelectPlaybackBarStyle(it)) },
+                    onSelectEffects = { sendIntent(ListeningModeIntent.OnSelectEffects(it)) },
+                    onClickAddText = { textDialog = ListeningModeTextDialogTarget(id = null, content = "") },
                     onClickDone = { sendIntent(ListeningModeIntent.OnClickEditDone) },
                     modifier = Modifier.safeDrawingPadding(),
                 )
             }
         }
     }
+
+    ListeningModeTextDialog(
+        target = textDialog,
+        onDismiss = { textDialog = null },
+        onConfirm = { content ->
+            val id = textDialog?.id
+            sendIntent(if (id == null) ListeningModeIntent.OnAddText(content) else ListeningModeIntent.OnEditText(id, content))
+        },
+        onRemove = { textDialog?.id?.let { sendIntent(ListeningModeIntent.OnRemoveText(it)) } },
+    )
 }
 
 /** 표지 위치는 손을 뗄 때 저장한다. */

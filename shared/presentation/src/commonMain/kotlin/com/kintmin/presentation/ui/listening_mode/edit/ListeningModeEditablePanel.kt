@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.listening_mode.edit
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -57,6 +58,7 @@ fun ListeningModeEditablePanel(
     onResize: (totalDxPx: Float, totalDyPx: Float) -> Unit,
     onGestureEnd: () -> Unit,
     onHeightChanged: (heightPx: Int) -> Unit,
+    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -65,6 +67,7 @@ fun ListeningModeEditablePanel(
     val resizeStart by rememberUpdatedState(onResizeStart)
     val resize by rememberUpdatedState(onResize)
     val end by rememberUpdatedState(onGestureEnd)
+    val click by rememberUpdatedState(onClick)
     var resizeTotal by remember { mutableStateOf(Offset.Zero) }
     val outline = MaterialTheme.colorScheme.onSurface
 
@@ -86,6 +89,7 @@ fun ListeningModeEditablePanel(
                             move(amount.x, amount.y)
                         }
                     }
+                    .pointerInput(Unit) { detectTapGestures { click?.invoke() } }
                     .drawWithContent {
                         val inset = 4.dp.toPx()
                         drawRoundRect(

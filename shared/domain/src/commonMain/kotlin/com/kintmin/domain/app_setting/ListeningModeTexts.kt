@@ -8,6 +8,9 @@ object ListeningModeTexts {
     /** 그 이상이면 표지가 글씨판이 된다. */
     const val MAX_COUNT = 5
 
+    /** 한 줄로 띄우므로 길면 글자가 너무 작아진다. */
+    const val MAX_LENGTH = 30
+
     private val NEW_TEXT_PANEL = ListeningModePanel(x = 0.35f, y = 0.45f, width = 0.3f)
 
     /** 상한에 닿았거나 빈 글씨면 그대로 돌려준다. */
@@ -30,5 +33,5 @@ object ListeningModeTexts {
         texts.map { if (it.id == id) it.copy(panel = panel) else it }
 
     private fun String.toSingleLine(): String? =
-        lines().joinToString(" ") { it.trim() }.trim().takeIf { it.isNotEmpty() }
+        lines().joinToString(" ") { it.trim() }.trim().take(MAX_LENGTH).takeIf { it.isNotEmpty() }
 }
