@@ -4,17 +4,17 @@
 //!
 //! 좌표와 반지름은 화면 너비를 1 로 둔 값이고, y 는 아래로 자라며 화면 높이는 [GlassDrops::height] 다.
 
-/// 추적추적 내리는 비. 많이 오는 비가 아니다.
-const DROP_RATE: f32 = 1.5;
-const DROPLET_RATE: f32 = 12.0;
-pub const MAX_DROPS: usize = 90;
-pub const MAX_DROPLETS: usize = 600;
-const MIN_R: f32 = 0.006;
-const MAX_R: f32 = 0.022;
-const DROPLET_MIN_R: f32 = 0.0012;
-const DROPLET_MAX_R: f32 = 0.0028;
-/// 이보다 작은 방울은 표면 장력을 이기지 못해 흘러내리지 않는다.
-const SLIDE_MIN_R: f32 = 0.35 * MAX_R;
+/// 작은 방울이 유리를 고르게 덮고, 합쳐져 커진 것만 흘러내린다.
+const DROP_RATE: f32 = 4.0;
+const DROPLET_RATE: f32 = 30.0;
+pub const MAX_DROPS: usize = 200;
+pub const MAX_DROPLETS: usize = 1200;
+const MIN_R: f32 = 0.0018;
+const MAX_R: f32 = 0.011;
+const DROPLET_MIN_R: f32 = 0.0007;
+const DROPLET_MAX_R: f32 = 0.0016;
+/// 이보다 작은 방울은 표면 장력을 이기지 못해 흘러내리지 않는다. 빗방울 하나로는 닿지 않고 합쳐져야 넘는다.
+const SLIDE_MIN_R: f32 = 0.55 * MAX_R;
 /// 흘러내리는 방울이 구슬을 떨어뜨리는 간격(화면 너비 대비 이동 거리).
 const BEAD_SPACING: f32 = 0.006;
 /// 흘러내린 자리의 물막이 말라 사라지기까지(초). 그 뒤에는 구슬만 남는다.
@@ -32,8 +32,6 @@ pub struct Drop {
     pub r: f32,
     /// 아래로 내려가는 속도(화면 너비/초).
     pub momentum: f32,
-    /// 닿은 직후 퍼졌다가 돌아오는 정도. 0 이 제 모양이다.
-    pub spread: f32,
     id: u32,
     /// 다음 구슬을 떨어뜨리기까지 남은 이동 거리.
     next_bead: f32,
@@ -87,6 +85,11 @@ impl GlassDrops {
         (self.rng >> 40) as f32 / (1u64 << 24) as f32
     }
 
+    /// 평균이 [expected] 인 개수. 한 프레임에 여럿이 떨어질 수 있다.
+    fn count(&mut self, expected: f32) -> usize {
+        expected.floor() as usize + usize::from(self.rand() < expected.fract())
+    }
+
     pub fn step(&mut self, dt: f32) {
         let dt = dt.clamp(0.0, 0.1);
         self.rain(dt);
@@ -102,12 +105,18 @@ impl GlassDrops {
     }
 
     fn rain(&mut self, dt: f32) {
-        if self.drops.len() < MAX_DROPS && self.rand() < DROP_RATE * dt {
-            let r = MIN_R + (MAX_R - MIN_R) * self.rand().powi(2);
+        for _ in 0..self.count(DROP_RATE * dt) {
+            if self.drops.len() >= MAX_DROPS {
+                break;
+            }
+            let r = MIN_R + (MAX_R - MIN_R) * self.rand().powi(3);
             let (x, y) = (self.rand(), self.rand() * self.height);
             self.land(x, y, r);
         }
-        if self.droplets.len() < MAX_DROPLETS && self.rand() < DROPLET_RATE * dt {
+        for _ in 0..self.count(DROPLET_RATE * dt) {
+            if self.droplets.len() >= MAX_DROPLETS {
+                break;
+            }
             let r = DROPLET_MIN_R + (DROPLET_MAX_R - DROPLET_MIN_R) * self.rand();
             let (x, y) = (self.rand(), self.rand() * self.height);
             self.droplets.push(Droplet { x, y, r });
@@ -118,12 +127,11 @@ impl GlassDrops {
     fn land(&mut self, x: f32, y: f32, r: f32) {
         if let Some(hit) = self.drops.iter_mut().find(|d| touches(d.x, d.y, d.r, x, y, r)) {
             hit.r = merged_radius(hit.r, r);
-            hit.spread = 1.0;
             return;
         }
         let id = self.next_id;
         self.next_id = self.next_id.wrapping_add(1);
-        self.drops.push(Drop { x, y, r, momentum: 0.0, spread: 1.0, id, next_bead: BEAD_SPACING });
+        self.drops.push(Drop { x, y, r, momentum: 0.0, id, next_bead: BEAD_SPACING });
     }
 
     fn slide(&mut self, dt: f32) {
@@ -136,7 +144,6 @@ impl GlassDrops {
             let wander = self.rand();
             let bead_r = self.rand();
             let d = &mut self.drops[i];
-            d.spread *= 0.6f32.powf(frames);
             // 큰 방울일수록 자주 미끄러진다. 한 번 미끄러지면 빠르게 내려가다 마찰로 멈칫한다.
             if d.r >= SLIDE_MIN_R && kick < (d.r / MAX_R) * dt * 1.2 {
                 d.momentum += (0.15 + 0.25 * amount) * (d.r / MAX_R);
@@ -185,7 +192,6 @@ impl GlassDrops {
                 let d = &mut self.drops[i];
                 d.r = merged_radius(a.r, b.r).min(MAX_R * 1.3);
                 d.momentum += 0.08;
-                d.spread = 0.5;
                 self.drops[j].r = 0.0;
             }
         }
@@ -249,7 +255,7 @@ mod tests {
     #[test]
     fn resting_drops_keep_their_size() {
         let mut sim = GlassDrops::new(0.46, 3);
-        sim.drops.push(Drop { x: 0.5, y: 0.2, r: MIN_R, momentum: 0.0, spread: 0.0, id: 9999, next_bead: BEAD_SPACING });
+        sim.drops.push(Drop { x: 0.5, y: 0.2, r: MIN_R, momentum: 0.0, id: 9999, next_bead: BEAD_SPACING });
         for _ in 0..(60 * 30) {
             sim.step(1.0 / 30.0);
         }
@@ -261,8 +267,8 @@ mod tests {
     #[test]
     fn sliding_drop_absorbs_what_it_touches_and_wipes_droplets() {
         let mut sim = GlassDrops::new(0.46, 5);
-        sim.drops.push(Drop { x: 0.5, y: 0.1, r: MAX_R, momentum: 0.05, spread: 0.0, id: 1000, next_bead: 9.0 });
-        sim.drops.push(Drop { x: 0.5, y: 0.11, r: MIN_R, momentum: 0.0, spread: 0.0, id: 1001, next_bead: BEAD_SPACING });
+        sim.drops.push(Drop { x: 0.5, y: 0.1, r: MAX_R, momentum: 0.05, id: 1000, next_bead: 9.0 });
+        sim.drops.push(Drop { x: 0.5, y: 0.105, r: MIN_R, momentum: 0.0, id: 1001, next_bead: BEAD_SPACING });
         sim.droplets.push(Droplet { x: 0.5, y: 0.1, r: DROPLET_MIN_R });
         sim.merge();
         sim.wipe_droplets();

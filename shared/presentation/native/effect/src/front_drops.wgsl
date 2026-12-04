@@ -9,6 +9,10 @@ struct DropOut {
     @location(1) radius_px: f32,
     // 0 은 방울, 1 은 흘러내린 자리의 물막 토막, 2 는 둥근 물보라다.
     @location(2) kind: f32,
+    // 방울마다 다른 값. 윤곽을 제각각 찌그러뜨린다.
+    @location(3) seed: f32,
+    // 0 은 가만히 있는 둥근 방울, 1 은 빠르게 미끄러지는 긴 물방울이다.
+    @location(4) elongation: f32,
 };
 
 // 사각형이 방울보다 조금 커야 가장자리가 잘리지 않는다.
@@ -33,6 +37,8 @@ fn vs_drop(@builtin(vertex_index) i: u32, @location(0) d: vec4<f32>) -> DropOut 
     out.local = c;
     out.radius_px = radius_px;
     out.kind = select(select(0.0, 2.0, d.w <= 1.0), 1.0, d.w < 0.0);
+    out.seed = fract(sin(dot(d.xy, vec2<f32>(91.7, 37.3))) * 43758.5453);
+    out.elongation = clamp((d.w - 1.05) / 0.8, 0.0, 1.0);
     return out;
 }
 
@@ -46,7 +52,7 @@ fn fs_drop(in: DropOut) -> @location(0) vec4<f32> {
             discard;
         }
         let col = background(in.pos.xy - in.local * in.radius_px * 1.5) * mix(1.05, 0.55, smoothstep(0.3, 1.0, d));
-        let a = mask * 0.7;
+        let a = mask * 0.85;
         return vec4<f32>(col * a, a);
     }
     if (in.kind > 0.5) {
@@ -60,18 +66,23 @@ fn fs_drop(in: DropOut) -> @location(0) vec4<f32> {
         let a = mask * 0.6;
         return vec4<f32>(col * a, a);
     }
-    // 위는 좁고 아래는 둥근 물방울. 무게가 아래로 쏠린다.
-    let width = mix(0.6, 1.0, smoothstep(-1.0, 0.3, in.local.y));
+    // 가만히 있는 방울은 둥글되 윤곽이 제각각 조금씩 찌그러져 있다. 미끄러지는 방울만 위가 좁아져 물방울
+    // 모양이 된다. 모두 같은 물방울 모양이면 유리에 맺힌 물이 아니라 붙여 놓은 그림처럼 보인다.
+    let width = mix(1.0, mix(0.55, 1.0, smoothstep(-1.0, 0.3, in.local.y)), in.elongation);
     let n = vec2<f32>(in.local.x / width, in.local.y);
-    let d = length(n);
-    let mask = 1.0 - smoothstep(0.85, 1.0, d);
+    let angle = atan2(n.y, n.x);
+    let wobble = 1.0 + 0.07 * sin(angle * 3.0 + in.seed * 6.2831) + 0.04 * sin(angle * 5.0 + in.seed * 17.0);
+    let d = length(n) / wobble;
+    let mask = 1.0 - smoothstep(0.82, 1.0, d);
     if (mask <= 0.0) {
         discard;
     }
-    // 렌즈라 가운데에서 먼 쪽일수록 반대편을 비춘다. 가장자리는 빛이 꺾여 어둡다.
-    var col = background(in.pos.xy - n * in.radius_px * 1.6) * mix(1.1, 0.35, smoothstep(0.5, 1.0, d));
-    let highlight = 1.0 - smoothstep(0.0, 0.25, length(n - vec2<f32>(-0.3, -0.45)));
-    col = col + vec3<f32>(highlight * 0.5);
-    let a = mask * 0.85;
+    // 렌즈라 뒤의 배경을 뒤집고 키워 비춘다. 빛이 꺾이는 아래쪽 가장자리만 어둡고, 위쪽에 작은 반사가 맺힌다.
+    var col = background(in.pos.xy - n * in.radius_px * 2.2);
+    let rim = smoothstep(0.6, 1.0, d) * (0.35 + 0.35 * smoothstep(-0.5, 0.8, n.y));
+    col = col * (1.08 - rim);
+    let highlight = 1.0 - smoothstep(0.0, 0.2, length(n - vec2<f32>(-0.25, -0.45)));
+    col = col + vec3<f32>(highlight * 0.35 * smoothstep(3.0, 8.0, in.radius_px));
+    let a = mask * 0.9;
     return vec4<f32>(col * a, a);
 }
