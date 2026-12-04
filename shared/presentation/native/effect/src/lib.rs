@@ -165,6 +165,12 @@ fn front_alpha_mode(modes: &[wgpu::CompositeAlphaMode]) -> Option<wgpu::Composit
     [PreMultiplied, Inherit, PostMultiplied].into_iter().find(|m| modes.contains(m))
 }
 
+/// 물방울을 고르면 초점이 유리에 맞은 것처럼 표지를 살짝 흐린다(화면 높이 대비 반경). 표지가 선명하면 방울이
+/// 비추는 상도 주변과 똑같이 선명해 방울이 배경에 묻힌다. 방울 안은 흐리지 않은 표지를 비춘다.
+fn cover_blur(effects: &Effects) -> f32 {
+    if effects.screen == Screen::Drops { 0.006 } else { 0.0 }
+}
+
 fn draws_drops(layer: Layer, effects: Effects) -> bool {
     layer == Layer::Front && effects.screen == Screen::Drops
 }
@@ -249,6 +255,7 @@ fn pack_uniforms(
     cover_size: [f32; 2],
     view: &View,
     glitch: &Glitch,
+    cover_blur: f32,
     glass: &[Glass],
 ) -> [f32; UNIFORM_FLOATS] {
     let count = glass.len().min(MAX_GLASS);
@@ -257,7 +264,7 @@ fn pack_uniforms(
     out[4..8].copy_from_slice(&[cover_size[0], cover_size[1], view.zoom, GLASS_BLUR]);
     out[8..12].copy_from_slice(&[view.center[0], view.center[1], view.shift[0], view.shift[1]]);
     out[12..16].copy_from_slice(&[glitch.top, glitch.bottom, glitch.shift, glitch.strength]);
-    out[16..20].copy_from_slice(&[glitch.left, glitch.right, 0.0, 0.0]);
+    out[16..20].copy_from_slice(&[glitch.left, glitch.right, cover_blur, 0.0]);
     for (i, g) in glass.iter().take(count).enumerate() {
         let base = 20 + i * 4;
         out[base..base + 4].copy_from_slice(&[g.x, g.y, g.w, g.h]);
@@ -546,6 +553,7 @@ impl Renderer {
             self.cover_size,
             &camera_view(&self.view, &self.effects, time),
             &self.glitch,
+            cover_blur(&self.effects),
             if self.layer == Layer::Back { &self.glass } else { &[] },
         );
         let mut bytes = [0u8; UNIFORM_FLOATS * 4];
@@ -746,6 +754,14 @@ mod tests {
     }
 
     #[test]
+    fn cover_blurs_only_under_drops() {
+        for screen in SCREENS {
+            let blur = cover_blur(&effects(Weather::Rain, screen));
+            assert_eq!(blur > 0.0, screen == Screen::Drops, "{screen:?}");
+        }
+    }
+
+    #[test]
     fn back_layer_shader_ignores_screen_effect() {
         let film = shader_source(Layer::Back, effects(Weather::Rain, Screen::Film));
         let none = shader_source(Layer::Back, effects(Weather::Rain, Screen::None));
@@ -806,13 +822,13 @@ mod tests {
         let glass = vec![Glass { x: 0.1, y: 0.2, w: 0.3, h: 0.4, radius: 0.05 }; MAX_GLASS + 3];
         let view = View { zoom: 1.5, center: [0.4, 0.6], shift: [0.01, -0.01] };
         let glitch = Glitch { top: 0.3, bottom: 0.35, left: 0.2, right: 0.5, shift: 0.02, strength: 1.0 };
-        let u = pack_uniforms([800.0, 400.0], 2.0, [1024.0, 1024.0], &view, &glitch, &glass);
+        let u = pack_uniforms([800.0, 400.0], 2.0, [1024.0, 1024.0], &view, &glitch, 0.006, &glass);
         assert_eq!(UNIFORM_FLOATS, 100);
         assert_eq!(&u[0..4], &[800.0, 400.0, 2.0, MAX_GLASS as f32]);
         assert_eq!(&u[4..8], &[1024.0, 1024.0, 1.5, GLASS_BLUR]);
         assert_eq!(&u[8..12], &[0.4, 0.6, 0.01, -0.01]);
         assert_eq!(&u[12..16], &[0.3, 0.35, 0.02, 1.0]);
-        assert_eq!(&u[16..20], &[0.2, 0.5, 0.0, 0.0]);
+        assert_eq!(&u[16..20], &[0.2, 0.5, 0.006, 0.0]);
         assert_eq!(&u[20..24], &[0.1, 0.2, 0.3, 0.4]);
         assert_eq!(u[20 + MAX_GLASS * 4], 0.05);
     }

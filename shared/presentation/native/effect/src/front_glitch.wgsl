@@ -15,9 +15,9 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let r1 = hash11(row * 7.13 + frame);
     let r2 = hash11(row * 3.71 + frame + 11.0);
     let r3 = hash11(row * 5.17 + frame + 23.0);
-    let width = u.glitch_x.y - u.glitch_x.x;
-    let left = u.glitch_x.x + (r1 - 0.5) * width * 0.6;
-    let right = u.glitch_x.y + (r2 - 0.5) * width * 0.6;
+    let width = u.extra.y - u.extra.x;
+    let left = u.extra.x + (r1 - 0.5) * width * 0.6;
+    let right = u.extra.y + (r2 - 0.5) * width * 0.6;
     if (x < left || x > right || r3 < 0.15) {
         return vec4<f32>(0.0, 0.0, 0.0, 0.0);
     }
