@@ -81,11 +81,12 @@ fn fs_drop(in: DropOut) -> @location(0) vec4<f32> {
         discard;
     }
     // 렌즈라 뒤의 배경을 뒤집고 키워 비춘다. 빛이 꺾이는 아래쪽 가장자리만 어둡고, 위쪽에 작은 반사가 맺힌다.
-    var col = background(in.pos.xy - n * in.radius_px * 2.2);
-    let rim = smoothstep(0.6, 1.0, d) * (0.35 + 0.35 * smoothstep(-0.5, 0.8, n.y));
-    col = col * (1.08 - rim);
+    // 작은 방울은 가장자리가 면적의 대부분이라, 가장자리를 넓고 진하게 어둡히면 방울 전체가 흙탕물 얼룩처럼 보인다.
+    var col = mix(background(in.pos.xy - n * in.radius_px * 2.2), background(in.pos.xy), 0.2) * 1.1 + vec3<f32>(0.03);
+    let rim = smoothstep(0.75, 1.0, d) * (0.15 + 0.2 * smoothstep(-0.5, 0.8, n.y));
+    col = col * (1.0 - rim);
     let highlight = 1.0 - smoothstep(0.0, 0.2, length(n - vec2<f32>(-0.25, -0.45)));
     col = col + vec3<f32>(highlight * 0.35 * smoothstep(3.0, 8.0, in.radius_px));
-    let a = mask * 0.9;
+    let a = mask * 0.85;
     return vec4<f32>(col * a, a);
 }
