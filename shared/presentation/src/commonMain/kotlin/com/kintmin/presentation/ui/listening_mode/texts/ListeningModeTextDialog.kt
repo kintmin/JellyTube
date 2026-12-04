@@ -1,16 +1,20 @@
 package com.kintmin.presentation.ui.listening_mode.texts
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
@@ -38,35 +42,38 @@ fun ListeningModeTextDialog(
     var content by remember(target) { mutableStateOf(target.content) }
 
     JellyTubeDialog(showDialog = true, onDismiss = onDismiss, modifier = Modifier.imePadding()) {
-        DialogColumn(title = if (target.id == null) "글씨 넣기" else "글씨 고치기") {
-            UnderlineTextField(
-                label = null,
-                value = content,
-                onValueChange = { content = it },
-                textStyle = MaterialTheme.typography.titleMedium,
-                placeholder = "표지 위에 띄울 한 줄",
-                singleLine = true,
-                maxLength = ListeningModeTexts.MAX_LENGTH,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            )
+        Box {
+            DialogColumn(title = if (target.id == null) "글씨 넣기" else "글씨 고치기") {
+                UnderlineTextField(
+                    label = null,
+                    value = content,
+                    onValueChange = { content = it },
+                    textStyle = MaterialTheme.typography.titleMedium,
+                    placeholder = "표지 위에 띄울 한 줄",
+                    singleLine = true,
+                    maxLength = ListeningModeTexts.MAX_LENGTH,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                )
+                DialogButtonRow(
+                    dismissText = "취소",
+                    onDismiss = onDismiss,
+                    confirmText = if (target.id == null) "넣기" else "저장",
+                    confirmEnabled = content.isNotBlank(),
+                    onConfirm = { onConfirm(content) },
+                )
+            }
+            // 고치려고 연 자리라 지우기는 저장에서 가장 먼 제목 줄 끝에 둔다.
             if (target.id != null) {
-                TextButton(
-                    modifier = Modifier.padding(top = 8.dp),
+                IconButton(
+                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
                     onClick = {
                         onRemove()
                         onDismiss()
                     },
                 ) {
-                    Text(text = "이 글씨 지우기", color = destructiveContent)
+                    Icon(imageVector = Icons.Rounded.Delete, contentDescription = "이 글씨 지우기", tint = destructiveContent)
                 }
             }
-            DialogButtonRow(
-                dismissText = "취소",
-                onDismiss = onDismiss,
-                confirmText = if (target.id == null) "넣기" else "저장",
-                confirmEnabled = content.isNotBlank(),
-                onConfirm = { onConfirm(content) },
-            )
         }
     }
 }
