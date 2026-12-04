@@ -146,6 +146,7 @@ fun ListeningModeScreen(
                         tracks = data.tracks,
                         currentIndex = data.currentTrackIndex,
                         isPlaying = data.isPlaying,
+                        isInteractive = !data.isEditing,
                         glassRegistry = glassRegistry,
                         onSelectTrack = { sendIntent(ListeningModeIntent.OnSelectTrack(it)) },
                         onInteract = interact,

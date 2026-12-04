@@ -42,6 +42,7 @@ import kotlin.time.Duration.Companion.seconds
 /** 지금 시각과 가는 줄 하나. 줄 어디든 누르거나 끌어 옮긴다. */
 @Composable
 fun ListeningModePlaybackBarView(
+    isSeekEnabled: Boolean,
     position: Duration,
     duration: Duration,
     onChangeSeek: (Float) -> Unit,
@@ -71,7 +72,7 @@ fun ListeningModePlaybackBarView(
                 // 줄은 가늘어도 손가락이 닿는 높이는 넉넉히 잡는다.
                 .height(44.dp)
                 .semantics { contentDescription = "재생 위치" }
-                .pointerInput(totalSeconds) {
+                .then(if (!isSeekEnabled) Modifier else Modifier.pointerInput(totalSeconds) {
                     fun secondsAt(x: Float) = (x / size.width).coerceIn(0f, 1f) * totalSeconds
                     awaitEachGesture {
                         val down = awaitFirstDown()
@@ -88,7 +89,7 @@ fun ListeningModePlaybackBarView(
                         isDragging = false
                         latestOnFinish()
                     }
-                },
+                }),
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val y = size.height / 2
@@ -107,6 +108,7 @@ fun ListeningModePlaybackBarView(
 private fun ListeningModePlaybackBarViewPreview() {
     JellyTubeTheme {
         ListeningModePlaybackBarView(
+            isSeekEnabled = true,
             position = 72.seconds,
             duration = 228.seconds,
             onChangeSeek = {},

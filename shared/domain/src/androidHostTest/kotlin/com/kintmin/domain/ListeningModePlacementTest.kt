@@ -92,6 +92,39 @@ class ListeningModePlacementTest {
     }
 
     @Test
+    fun `가운데 가까이 오면 그 축에서 가운데에 붙는다`() {
+        val snap = ListeningModePlacement.snapToCenter(
+            ListeningModePanel(x = 0.31f, y = 0.1f, width = 0.4f),
+            heightFraction = 0.2f, thresholdX = 0.02f, thresholdY = 0.02f,
+        )
+
+        assertEquals(0.3f, snap.panel.x, 1e-6f)
+        assertEquals(0.1f, snap.panel.y, 1e-6f)
+        assertEquals(true, snap.isCenteredX)
+        assertEquals(false, snap.isCenteredY)
+    }
+
+    @Test
+    fun `세로 가운데에도 붙는다`() {
+        val snap = ListeningModePlacement.snapToCenter(
+            ListeningModePanel(x = 0f, y = 0.41f, width = 0.4f),
+            heightFraction = 0.2f, thresholdX = 0.02f, thresholdY = 0.02f,
+        )
+
+        assertEquals(0.4f, snap.panel.y, 1e-6f)
+        assertEquals(true, snap.isCenteredY)
+    }
+
+    @Test
+    fun `가운데에서 멀면 그대로 둔다`() {
+        val panel = ListeningModePanel(x = 0.1f, y = 0.1f, width = 0.4f)
+        val snap = ListeningModePlacement.snapToCenter(panel, heightFraction = 0.2f, thresholdX = 0.02f, thresholdY = 0.02f)
+
+        assertEquals(panel, snap.panel)
+        assertEquals(false, snap.isCenteredX || snap.isCenteredY)
+    }
+
+    @Test
     fun `세로 화면에서는 좌우만 움직일 수 있다`() {
         val clamped = ListeningModePlacement.clampCover(ListeningModeCover(zoom = 1f, centerX = 0f, centerY = 0f), screenAspect = 0.5f, coverAspect = 1f)
 

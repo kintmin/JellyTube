@@ -20,6 +20,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +42,9 @@ import com.kintmin.presentation.ui.listening_mode.chrome.GlassButton
 import com.kintmin.presentation.ui.listening_mode.glass.GlassPlate
 import com.kintmin.presentation.ui.listening_mode.glass.GlassPlateRegistry
 import com.kintmin.presentation.ui.listening_mode.glass.rememberGlassPlateRegistry
+import kotlinx.coroutines.delay
+
+private const val EDIT_HINT_MILLIS = 4_000L
 
 /** 바꾼 것은 손을 뗄 때 이미 저장된다 — 저장 버튼 없이 "완료" 만 두는 이유다. */
 @Composable
@@ -81,18 +89,26 @@ fun ListeningModeEditChromeView(
                 fontWeight = FontWeight.Bold,
             )
         }
-        GlassPlate(
-            registry = glassRegistry,
-            key = "edit-hint",
-            cornerRadius = 16.dp,
-            modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
-        ) {
-            Text(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                text = "빈 곳을 끌면 표지가 움직이고, 두 손가락으로 벌리면 확대됩니다",
-                color = overlayContent,
-                fontSize = 12.sp,
-            )
+        // 조작부는 어디로든 옮겨지므로 안내를 고정해 두면 반드시 무언가를 가린다. 들어올 때만 잠깐 보인다.
+        var showsHint by remember { mutableStateOf(true) }
+        LaunchedEffect(Unit) {
+            delay(EDIT_HINT_MILLIS)
+            showsHint = false
+        }
+        if (showsHint) {
+            GlassPlate(
+                registry = glassRegistry,
+                key = "edit-hint",
+                cornerRadius = 16.dp,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 78.dp),
+            ) {
+                Text(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    text = "빈 곳을 끌면 표지가 움직이고, 두 손가락으로 벌리면 확대됩니다",
+                    color = overlayContent,
+                    fontSize = 12.sp,
+                )
+        }
         }
     }
 }

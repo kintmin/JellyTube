@@ -69,6 +69,7 @@ fun ListeningModeDiscView(
     tracks: List<ListeningModeTrackUiState>,
     currentIndex: Int,
     isPlaying: Boolean,
+    isInteractive: Boolean,
     glassRegistry: GlassPlateRegistry,
     onSelectTrack: (mediaId: Int) -> Unit,
     onInteract: () -> Unit,
@@ -109,7 +110,9 @@ fun ListeningModeDiscView(
                 .align(Alignment.CenterEnd)
                 .fillMaxHeight()
                 .width(maxWidth - zoneLeft)
-                .pointerInput(Unit) {
+                // 배치 편집 중에는 터치 자리를 아예 두지 않는다. 일찍 돌아오는 pointerInput 도 터치를 받는
+                // 맨 위가 되어 이 자리의 끌기가 표지 맞추기로 가지 못한다.
+                .then(if (!isInteractive) Modifier else Modifier.pointerInput(Unit) {
                     detectVerticalDragGestures(
                         onDragStart = {
                             dragged = 0f
@@ -134,7 +137,7 @@ fun ListeningModeDiscView(
                             isDragging = false
                         },
                     )
-                },
+                }),
         ) {
             val discLeft = centerX - radius - zoneLeft
             Box(
@@ -174,7 +177,7 @@ fun ListeningModeDiscView(
                     track = track,
                     distance = abs(k),
                     glassRegistry = glassRegistry,
-                    onClick = { onSelectTrack(track.mediaId) },
+                    onClick = if (isInteractive) ({ onSelectTrack(track.mediaId) }) else null,
                     modifier = Modifier.layout { measurable, constraints ->
                         val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
                         layout(constraints.maxWidth, constraints.maxHeight) {
@@ -198,6 +201,7 @@ private fun ListeningModeDiscViewPreview() {
             tracks = (1..6).map { ListeningModeTrackUiState(it, "비 오는 날의 노래 $it", "아티스트 $it", null) },
             currentIndex = 2,
             isPlaying = true,
+            isInteractive = true,
             glassRegistry = rememberGlassPlateRegistry(),
             onSelectTrack = {},
             onInteract = {},

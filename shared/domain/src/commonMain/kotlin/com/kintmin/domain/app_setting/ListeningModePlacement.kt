@@ -2,6 +2,7 @@ package com.kintmin.domain.app_setting
 
 import com.kintmin.domain.app_setting.model.ListeningModeCover
 import com.kintmin.domain.app_setting.model.ListeningModePanel
+import com.kintmin.domain.app_setting.model.ListeningModeSnap
 import kotlin.math.abs
 
 /** 감상모드 배치를 화면 안에 두는 규칙. 무엇을 옮기든 화면 밖으로 나가지 않고, 표지에는 빈 곳이 생기지 않는다. */
@@ -23,6 +24,28 @@ object ListeningModePlacement {
             x = panel.x.coerceIn(0f, 1f - width),
             y = panel.y.coerceIn(0f, 1f - height),
             width = width,
+        )
+    }
+
+    /**
+     * 조작부의 가운데가 화면 가운데에서 [thresholdX]·[thresholdY](화면 대비) 안이면 가운데에 붙인다.
+     * 끄는 동안 손가락이 간 자리를 그대로 넘겨야 한다 — 붙인 자리를 다시 넘기면 붙은 채 빠져나오지 못한다.
+     */
+    fun snapToCenter(
+        panel: ListeningModePanel,
+        heightFraction: Float,
+        thresholdX: Float,
+        thresholdY: Float,
+    ): ListeningModeSnap {
+        val centeredX = abs(panel.x + panel.width / 2 - 0.5f) <= thresholdX
+        val centeredY = abs(panel.y + heightFraction / 2 - 0.5f) <= thresholdY
+        return ListeningModeSnap(
+            panel = panel.copy(
+                x = if (centeredX) 0.5f - panel.width / 2 else panel.x,
+                y = if (centeredY) 0.5f - heightFraction / 2 else panel.y,
+            ),
+            isCenteredX = centeredX,
+            isCenteredY = centeredY,
         )
     }
 

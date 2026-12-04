@@ -32,7 +32,7 @@ fun ListeningModeTrackLabelView(
     track: ListeningModeTrackUiState,
     distance: Int,
     glassRegistry: GlassPlateRegistry,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier) {
@@ -44,7 +44,7 @@ fun ListeningModeTrackLabelView(
                 .widthIn(max = 190.dp)
                 .alpha(if (distance == 0) 1f else if (distance == 1) 0.65f else 0.4f)
                 .clip(CircleShape)
-                .clickable(onClick = onClick),
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         ) {
             Column(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = if (distance == 0) 8.dp else 6.dp),
