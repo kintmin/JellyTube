@@ -98,7 +98,13 @@ class ThumbnailViewportState {
             y = centroid.y - (centroid.y - offset.y) * delta + pan.y,
         )
         scale = newScale
-        offset = clampOffset(offset = raw, scale = newScale, visible = visibleRect, document = documentSize)
+        offset = clampOffset(
+            offset = raw,
+            scale = newScale,
+            visible = visibleRect,
+            document = documentSize,
+            canReachTop = containerSize.height > containerSize.width,
+        )
     }
 
     /** 화면 위의 자리를 문서 좌표로 옮긴다. 펜과 지우개가 이 변환을 쓴다. */
@@ -119,6 +125,9 @@ class ThumbnailViewportState {
 
         /** 문서 한 점이 화면에서 이만큼 커진다. 도트 단위로 다듬을 수 있는 한계다. */
         const val MAX_SCALE = 32f
+
+        /** 위로 끝까지 밀어 올려도 보이는 영역 위쪽에 남는 캔버스 띠의 비율. 돌아올 손잡이다. */
+        private const val TOP_PEEK_RATIO = 0.1f
 
         /** 캔버스가 보이는 자리에 꽉 차지 않게 두는 여백 비율. 가장자리를 잡기 쉬우라고 둔다. */
         private const val FIT_MARGIN_RATIO = 0.92f
@@ -142,14 +151,18 @@ class ThumbnailViewportState {
          *
          * 그 이상은 막는다. 캔버스를 화면 밖으로 완전히 밀어내면 두 번 누르기 말고는 돌아올
          * 길이 없다.
+         *
+         * [canReachTop] 이면 위로는 보이는 영역의 위쪽 끝까지 올린다. 세로에서는 도구 설정 패널이
+         * 아래 절반 가까이를 덮어 가운데까지로는 그 위에서 다룰 수 없다.
          */
-        fun clampOffset(offset: Offset, scale: Float, visible: Rect, document: IntSize): Offset {
+        fun clampOffset(offset: Offset, scale: Float, visible: Rect, document: IntSize, canReachTop: Boolean): Offset {
             val scaledWidth = document.width * scale
             val scaledHeight = document.height * scale
             val center = visible.center
+            val topReach = if (canReachTop) visible.top + visible.height * TOP_PEEK_RATIO else center.y
             return Offset(
                 x = offset.x.coerceIn(center.x - scaledWidth, center.x),
-                y = offset.y.coerceIn(center.y - scaledHeight, center.y),
+                y = offset.y.coerceIn(topReach - scaledHeight, center.y),
             )
         }
     }
