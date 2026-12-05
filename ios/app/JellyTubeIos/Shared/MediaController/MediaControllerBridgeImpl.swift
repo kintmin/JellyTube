@@ -90,6 +90,11 @@ final class MediaControllerBridgeImpl: IosMediaControllerBridge {
         onMain { $0.replaceItem(mediaId: id, with: item.toEngineItem()) }
     }
 
+    func updateItemInfo(mediaId: String, item: IosMediaItem) {
+        guard let id = Int(mediaId) else { return }
+        onMain { $0.updateItemInfo(mediaId: id, with: item.toEngineItem()) }
+    }
+
     private func onMain<T>(_ body: @MainActor (MediaControllerEngine) -> T) -> T {
         MainActor.assumeIsolated { body(engine) }
     }

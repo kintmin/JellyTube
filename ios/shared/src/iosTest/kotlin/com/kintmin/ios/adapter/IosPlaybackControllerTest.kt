@@ -100,5 +100,6 @@ class IosPlaybackControllerTest {
         override fun removeItem(mediaId: String) = Unit
         override fun clearQueue() = Unit
         override fun replaceItem(mediaId: String, item: IosMediaItem) = Unit
+        override fun updateItemInfo(mediaId: String, item: IosMediaItem) = Unit
     }
 }
