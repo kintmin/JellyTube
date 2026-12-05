@@ -64,6 +64,12 @@ interface PlaybackController {
         mediaItem: MediaControlData,
     ): Result<Unit>
 
+    /** 재생은 그대로 두고 큐에 담긴 제목·그림 같은 표시 정보만 바꾼다. 재생 파일은 큐의 것을 쓴다. */
+    fun tryUpdateMediaInfo(
+        mediaId: Int,
+        mediaItem: MediaControlData,
+    ): Result<Unit>
+
     fun setShuffleMode(isShuffle: Boolean)
     fun setRepeatMode(isRepeat: Boolean)
     fun setPlaybackSpeed(speed: Float)

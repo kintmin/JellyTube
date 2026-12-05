@@ -133,6 +133,13 @@ internal class IosPlaybackController(
         repeatRange.clearIfHeldBy(mediaId.toString())
     }
 
+    override fun tryUpdateMediaInfo(
+        mediaId: Int,
+        mediaItem: MediaControlData,
+    ): Result<Unit> = runCatching {
+        bridge.updateItemInfo(mediaId.toString(), mediaItem.toIosMediaItem())
+    }
+
     override fun setShuffleMode(isShuffle: Boolean) = bridge.setShuffleMode(isShuffle)
 
     override fun setRepeatMode(isRepeat: Boolean) = bridge.setRepeatMode(isRepeat)

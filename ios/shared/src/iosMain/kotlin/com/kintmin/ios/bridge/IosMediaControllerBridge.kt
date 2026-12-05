@@ -53,6 +53,9 @@ interface IosMediaControllerBridge {
     fun clearQueue()
 
     fun replaceItem(mediaId: String, item: IosMediaItem)
+
+    /** 재생을 다시 걸지 않고 표시 정보만 바꾼다. 재생 파일은 큐의 것을 그대로 쓴다. */
+    fun updateItemInfo(mediaId: String, item: IosMediaItem)
 }
 
 /**
