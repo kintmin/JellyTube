@@ -147,8 +147,6 @@ private fun PlayerBarProgress(data: PlayerBarUiState) {
         targetSeconds = data.currentDuration.inWholeMilliseconds / 1000f,
         snap = !data.isPlaying,
     )
-    val playedRatio =
-        if (playbackSeconds > 0f) (currentSeconds / playbackSeconds).coerceIn(0f, 1f) else 0f
 
     val accent = rememberArtworkAccentColor(data.imageFileFullPath) ?: artworkAccentFallback
     val glow = animatePlayingGlow(data.isPlaying)
@@ -160,6 +158,7 @@ private fun PlayerBarProgress(data: PlayerBarUiState) {
     ) {
         drawRect(color = emptyTrack)
 
+        val playedRatio = if (playbackSeconds > 0f) (currentSeconds.value / playbackSeconds).coerceIn(0f, 1f) else 0f
         val playedWidth = size.width * playedRatio
         if (playedWidth <= 0f) return@Canvas
 

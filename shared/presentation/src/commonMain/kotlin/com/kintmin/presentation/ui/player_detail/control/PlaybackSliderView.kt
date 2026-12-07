@@ -59,7 +59,7 @@ fun PlaybackSliderView(
         Slider(
             modifier = Modifier.fillMaxWidth(),
             valueRange = 0f..playbackSeconds.toFloat(),
-            value = smoothPositionSeconds,
+            value = smoothPositionSeconds.value,
             onValueChange = {
                 isDragging = true
                 onValueChange(it)
