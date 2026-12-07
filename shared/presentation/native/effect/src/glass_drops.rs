@@ -123,15 +123,17 @@ impl GlassDrops {
     }
 
     /// 빗방울이 이미 맺힌 방울 위에 떨어지면 따로 생기지 않고 그 방울을 키운다.
-    /// 유리가 차면 아직 흘러내릴 만큼 크지 않은 방울 중 가장 오래 머문 것에 떨어뜨린다 — 버리면 들어오는 물이 줄어
-    /// 흘러내림이 뜸해지고, 작은 방울이 제자리에 영영 남는다. 큰 방울은 곧 스스로 흘러내리므로 더 키우지 않는다.
+    /// 유리가 차면 아직 흘러내릴 만큼 크지 않은 쉬는 방울 중 가장 오래된 것에 떨어뜨려, 작은 방울이 제자리에 남지 않고
+    /// 흘러내림이 처음처럼 이어진다. 그런 방울이 없으면 남은 것은 곧 흘러내릴 방울뿐이라 그 비는 버린다.
     fn land(&mut self, x: f32, y: f32, r: f32) {
         if let Some(hit) = self.drops.iter_mut().find(|d| touches(d.x, d.y, d.r, x, y, r)) {
             hit.r = merged_radius(hit.r, r);
             return;
         }
         if self.drops.len() >= MAX_DROPS {
-            if let Some(oldest) = self.drops.iter_mut().filter(|d| d.momentum == 0.0 && d.r < SLIDE_MIN_R).min_by_key(|d| d.id) {
+            let next_id = self.next_id;
+            let small = self.drops.iter_mut().filter(|d| d.momentum == 0.0 && d.r < SLIDE_MIN_R);
+            if let Some(oldest) = small.max_by_key(|d| next_id.wrapping_sub(d.id)) {
                 oldest.r = merged_radius(oldest.r, r);
             }
             return;
@@ -299,7 +301,7 @@ mod tests {
     fn rain_on_full_glass_grows_the_oldest_small_resting_drop() {
         let mut sim = GlassDrops::new(0.46, 5);
         for i in 0..MAX_DROPS {
-            sim.land((i % 25) as f32 * 0.04 + 0.02, (i / 25) as f32 * 0.024 + 0.01, MIN_R);
+            sim.land((i % 25) as f32 * 0.04 + 0.02, (i / 25) as f32 * 0.022 + 0.01, MIN_R);
         }
         sim.drops[0].momentum = 0.05;
         sim.drops[1].r = SLIDE_MIN_R;
