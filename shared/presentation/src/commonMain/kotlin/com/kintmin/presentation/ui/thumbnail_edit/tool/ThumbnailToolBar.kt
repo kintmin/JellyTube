@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.PanTool
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -54,12 +55,13 @@ fun ThumbnailToolBar(
     isPanelExpanded: Boolean,
     isVertical: Boolean,
     onClickTool: (ThumbnailTool) -> Unit,
+    onClickMove: () -> Unit,
     onClickAddImage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         modifier = modifier.padding(
-            if (isVertical) PaddingValues(8.dp) else PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+            if (isVertical) PaddingValues(8.dp) else PaddingValues(horizontal = 12.dp, vertical = 8.dp)
         ),
         // 하이라이트가 이 모양 안에서 같은 중심으로 둥글어야 해서 값으로 쓴다.
         shape = RoundedCornerShape(TOOL_BAR_CORNER_DP.dp),
@@ -67,6 +69,12 @@ fun ThumbnailToolBar(
         tonalElevation = 3.dp,
     ) {
         val entries = @Composable {
+            ToolBarEntry(
+                icon = Icons.Rounded.PanTool,
+                label = "이동",
+                isSelected = tool == null,
+                modifier = Modifier.selectable(selected = tool == null, onClick = onClickMove),
+            )
             ToolToggle(
                 icon = Icons.Rounded.Crop,
                 label = "자르기",
@@ -228,7 +236,8 @@ private fun ToolBarEntry(
     }
 }
 
-private const val ENTRY_WIDTH_DP = 56f
+/** 칸 여섯과 구분선이 폭 360dp 폰의 가로 바에 들어가는 폭이다. */
+private const val ENTRY_WIDTH_DP = 52f
 
 /** 바의 안쪽 여백. 하이라이트의 모서리를 바와 같은 중심으로 두는 데에도 쓴다. */
 private const val TOOL_BAR_INSET_DP = 4f
@@ -245,6 +254,7 @@ private fun ThumbnailToolBarPreview() {
             isPanelExpanded = false,
             isVertical = false,
             onClickTool = {},
+            onClickMove = {},
             onClickAddImage = {},
         )
     }
@@ -259,6 +269,7 @@ private fun ThumbnailToolBarVerticalPreview() {
             isPanelExpanded = true,
             isVertical = true,
             onClickTool = {},
+            onClickMove = {},
             onClickAddImage = {},
         )
     }

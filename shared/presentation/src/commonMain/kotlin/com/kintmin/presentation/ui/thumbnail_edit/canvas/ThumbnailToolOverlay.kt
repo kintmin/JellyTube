@@ -27,6 +27,7 @@ fun BoxScope.ThumbnailToolOverlay(
     penStyle: ThumbnailPenStyle,
     eraserStyle: ThumbnailEraserStyle,
     isPickingColor: Boolean,
+    isStylusOnly: Boolean,
     eyedropperState: ThumbnailEyedropperState,
     pixelSource: ThumbnailPixelSource,
     minTopPx: Float,
@@ -62,6 +63,7 @@ fun BoxScope.ThumbnailToolOverlay(
             drawingState = drawingState,
             viewport = viewport,
             canDraw = document.canAddStroke,
+            isStylusOnly = isStylusOnly,
             onBlocked = onStrokeBlocked,
             onStrokeDrawn = onPenStrokeDrawn,
         ) { points ->
@@ -81,6 +83,7 @@ fun BoxScope.ThumbnailToolOverlay(
                 drawingState = drawingState,
                 viewport = viewport,
                 canDraw = document.canAddStroke,
+                isStylusOnly = isStylusOnly,
                 onBlocked = onStrokeBlocked,
                 onStrokeDrawn = onEraseStrokeDrawn,
             ) { points ->

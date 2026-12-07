@@ -70,6 +70,12 @@ class ThumbnailEditViewModel constructor(
 
             is ThumbnailEditIntent.OnClickTool -> _uiState.update { it.clickTool(intent.tool) }
 
+            ThumbnailEditIntent.OnClickMove -> _uiState.update { it.clickMove() }
+
+            ThumbnailEditIntent.OnStylusDetected -> _uiState.update { it.detectStylus() }
+
+            ThumbnailEditIntent.OnToggleStylusOnly -> _uiState.update { it.toggleStylusOnly() }
+
             ThumbnailEditIntent.OnTouchCanvas -> _uiState.update { it.touchCanvas() }
 
             is ThumbnailEditIntent.OnCropped -> editDocument { document ->

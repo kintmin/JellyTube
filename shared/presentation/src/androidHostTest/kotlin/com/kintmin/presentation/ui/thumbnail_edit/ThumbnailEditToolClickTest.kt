@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.thumbnail_edit
 
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailTool
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -38,15 +39,25 @@ class ThumbnailEditToolClickTest {
     }
 
     @Test
-    fun `고른 도구의 펼친 패널은 다시 누르면 도구를 푼다`() {
-        val next = state(tool = ThumbnailTool.Pen, isToolPanelExpanded = true).clickTool(ThumbnailTool.Pen)
+    fun `고른 도구의 펼친 패널은 다시 누르면 도구를 둔 채 접는다`() {
+        ThumbnailTool.entries.filter { it.hasSettingsPanel }.forEach { tool ->
+            val next = state(tool = tool, isToolPanelExpanded = true).clickTool(tool)
 
-        assertNull(next.tool)
+            assertEquals(tool, next.tool)
+            assertFalse(next.isToolPanelExpanded)
+        }
     }
 
     @Test
-    fun `패널이 없는 자르기는 캔버스를 만진 뒤에도 다시 누르면 푼다`() {
+    fun `패널이 없는 자르기는 다시 눌러도 풀리지 않는다`() {
         val next = state(tool = ThumbnailTool.Crop, isToolPanelExpanded = false).clickTool(ThumbnailTool.Crop)
+
+        assertEquals(ThumbnailTool.Crop, next.tool)
+    }
+
+    @Test
+    fun `이동을 누르면 도구를 푼다`() {
+        val next = state(tool = ThumbnailTool.Pen, isToolPanelExpanded = true).clickMove()
 
         assertNull(next.tool)
     }

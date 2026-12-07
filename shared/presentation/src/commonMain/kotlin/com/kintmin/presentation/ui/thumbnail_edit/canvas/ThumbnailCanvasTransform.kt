@@ -15,11 +15,15 @@ import androidx.compose.ui.input.pointer.positionChange
  * **두 손가락은 언제나 캔버스 차지다.** 도구를 쓰는 동안 한 손가락이 캔버스를 밀면 선이 엉뚱한
  * 데 남으므로, 그때는 두 손가락만 받는다.
  *
- * [allowOneFinger] 는 **도구를 고르지 않았을 때**만 켠다. 그 상태에서는 한 손가락이 할 일이
- * 없어 캔버스에 줘도 부딪칠 것이 없고, 주지 않으면 끌 수 없는 화면으로 읽힌다.
+ * [allowOneFinger] 는 **한 손가락이 할 일이 없을 때**만 켠다 — 도구를 고르지 않았거나, 펜 전용이라
+ * 긋는 일을 펜이 맡았을 때다. 그때는 캔버스에 줘도 부딪칠 것이 없고, 주지 않으면 끌 수 없는
+ * 화면으로 읽힌다.
+ *
+ * [yieldsToStylus] 이면 펜이 닿아 있는 동안 캔버스를 움직이지 않는다. 펜을 쥔 손바닥이 함께 닿는다.
  */
 suspend fun PointerInputScope.detectThumbnailCanvasTransform(
     allowOneFinger: Boolean,
+    yieldsToStylus: Boolean,
     onTransform: (centroid: Offset, pan: Offset, zoom: Float) -> Unit,
 ) {
     awaitEachGesture {
@@ -29,6 +33,7 @@ suspend fun PointerInputScope.detectThumbnailCanvasTransform(
 
         do {
             val event = awaitPointerEvent()
+            if (yieldsToStylus && event.changes.any { it.pressed && it.isStylus }) continue
             val pressedCount = event.changes.count { it.pressed }
 
             if (pressedCount >= 2) {

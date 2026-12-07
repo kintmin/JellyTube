@@ -15,6 +15,9 @@ data class ThumbnailEditUiState(
     val tool: ThumbnailTool?,
     /** 고른 도구의 설정 패널이 펼쳐져 있는지. 캔버스를 만지면 접혀 툴바만 남는다. */
     val isToolPanelExpanded: Boolean,
+    /** 이 화면에서 펜이 닿은 적이 있는지. 그 뒤로 펜 전용 스위치가 보인다. */
+    val isStylusDetected: Boolean,
+    val isStylusOnly: Boolean,
     val penStyle: ThumbnailPenStyle,
     val eraserStyle: ThumbnailEraserStyle,
     /** 아래에서 위로 쌓인 그림 중 지금 다루는 것. */
@@ -34,22 +37,30 @@ data class ThumbnailEditUiState(
     val images: Map<String, ImageBitmap>,
 ) {
 
+    /** 펜 전용일 때 펜과 지우개는 펜으로만 긋고, 손가락은 캔버스를 민다. */
+    val isFingerPanOnly: Boolean
+        get() = isStylusOnly && (tool == ThumbnailTool.Pen || tool == ThumbnailTool.Erase)
+
     val isPaletteShown: Boolean
         get() = isToolPanelExpanded &&
             ((tool == ThumbnailTool.Pen && isPenPaletteOpen) || (tool == ThumbnailTool.Layer && isBackgroundSelected))
 
     /**
-     * 다른 도구는 패널을 펼친 채로 고르고, 고른 도구는 접혔으면 펼치고 펼쳤으면 푼다. 푸는 길이
-     * 있어야 한 손가락으로 캔버스를 미는 보기 상태로 돌아갈 수 있다.
+     * 다른 도구는 패널을 펼친 채로 고르고, 고른 도구는 패널만 여닫는다. **다시 눌러도 도구는 풀리지
+     * 않는다** — 접힌 이유(버튼인지 캔버스인지)에 따라 같은 버튼이 다르게 움직이면 보이는 것만으로
+     * 다음 동작을 알 수 없다. 푸는 길은 [clickMove] 다.
      */
     fun clickTool(clicked: ThumbnailTool): ThumbnailEditUiState {
         val next = when {
             tool != clicked -> copy(tool = clicked, isToolPanelExpanded = true)
-            clicked.hasSettingsPanel && !isToolPanelExpanded -> copy(isToolPanelExpanded = true)
-            else -> copy(tool = null)
+            clicked.hasSettingsPanel -> copy(isToolPanelExpanded = !isToolPanelExpanded)
+            else -> this
         }
         return next.copy(colorPickTarget = null)
     }
+
+    /** 도구를 풀어 한 손가락으로 캔버스를 미는 보기 상태로 돌아간다. */
+    fun clickMove(): ThumbnailEditUiState = copy(tool = null, colorPickTarget = null)
 
     /**
      * 캔버스에 손가락이 닿으면 패널을 접는다. **스포이드 중에는 접지 않는다** — 집은 색은 패널에
@@ -57,6 +68,15 @@ data class ThumbnailEditUiState(
      */
     fun touchCanvas(): ThumbnailEditUiState =
         if (colorPickTarget != null) this else copy(isToolPanelExpanded = false)
+
+    /**
+     * 펜이 처음 닿으면 펜 전용을 켠다. **한 번 알아챈 뒤로는 건드리지 않는다** — 사용자가 끈 것을
+     * 다음 획이 다시 켜면 끌 수 없는 모드가 된다.
+     */
+    fun detectStylus(): ThumbnailEditUiState =
+        if (isStylusDetected) this else copy(isStylusDetected = true, isStylusOnly = true)
+
+    fun toggleStylusOnly(): ThumbnailEditUiState = copy(isStylusOnly = !isStylusOnly)
 
     fun toggleEyedropper(target: ThumbnailColorTarget): ThumbnailEditUiState =
         copy(colorPickTarget = if (colorPickTarget == target) null else target)
@@ -86,6 +106,8 @@ data class ThumbnailEditUiState(
             isSaving = false,
             tool = null,
             isToolPanelExpanded = true,
+            isStylusDetected = false,
+            isStylusOnly = false,
             penStyle = ThumbnailPenStyle(),
             eraserStyle = ThumbnailEraserStyle(),
             selectedLayerIndex = null,

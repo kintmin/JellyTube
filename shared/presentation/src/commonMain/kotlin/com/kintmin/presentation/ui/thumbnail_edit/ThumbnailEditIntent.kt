@@ -14,6 +14,14 @@ sealed interface ThumbnailEditIntent {
 
     data class OnClickTool(val tool: ThumbnailTool) : ThumbnailEditIntent
 
+    /** 도구를 풀고 보기 상태로 돌아간다. */
+    data object OnClickMove : ThumbnailEditIntent
+
+    /** 캔버스에 펜이 닿았거나, 시스템이 펜으로만 그리게 설정돼 있을 때. */
+    data object OnStylusDetected : ThumbnailEditIntent
+
+    data object OnToggleStylusOnly : ThumbnailEditIntent
+
     /** 캔버스에 손가락이 닿았을 때. 도구 패널을 접어 캔버스를 넓게 보인다. */
     data object OnTouchCanvas : ThumbnailEditIntent
 

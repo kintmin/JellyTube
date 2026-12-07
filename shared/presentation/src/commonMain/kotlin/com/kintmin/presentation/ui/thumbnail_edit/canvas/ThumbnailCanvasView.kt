@@ -58,8 +58,10 @@ fun ThumbnailCanvasView(
     viewport: ThumbnailViewportState = rememberThumbnailViewportState(),
     /** 구워진 그림을 스포이드가 읽을 수 있게 내보낸다. */
     pixelSource: ThumbnailPixelSource = remember { ThumbnailPixelSource() },
-    /** 한 손가락으로도 밀 수 있는지. 도구를 고르지 않아 한 손가락이 할 일이 없을 때만 켠다. */
+    /** 한 손가락으로도 밀 수 있는지. 한 손가락이 할 일이 없을 때만 켠다. */
     allowOneFingerPan: Boolean = false,
+    /** 펜이 닿아 있는 동안 캔버스를 움직이지 않는다. 펜으로만 그릴 때 켠다. */
+    yieldsToStylus: Boolean = false,
     /** 새 비트맵이 화면에 꽂힌 뒤에 불린다. 미리보기를 그때 거두면 선이 비는 프레임이 없다. */
     onBaked: () -> Unit = {},
     /**
@@ -84,8 +86,11 @@ fun ThumbnailCanvasView(
             .clipToBounds()
             .background(MaterialTheme.colorScheme.surfaceContainerLowest)
             .onSizeChanged { viewport.onLayout(containerSize = it, documentSize = documentSize) }
-            .pointerInput(viewport, allowOneFingerPan) {
-                detectThumbnailCanvasTransform(allowOneFinger = allowOneFingerPan) { centroid, pan, zoom ->
+            .pointerInput(viewport, allowOneFingerPan, yieldsToStylus) {
+                detectThumbnailCanvasTransform(
+                    allowOneFinger = allowOneFingerPan,
+                    yieldsToStylus = yieldsToStylus,
+                ) { centroid, pan, zoom ->
                     viewport.transform(centroid = centroid, pan = pan, zoom = zoom)
                 }
             }

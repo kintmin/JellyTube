@@ -14,12 +14,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.rounded.Draw
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.kintmin.presentation.platform.prefersStylusOnlyDrawing
 import com.kintmin.presentation.platform.rememberImagePicker
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeTheme
@@ -82,6 +87,10 @@ fun ThumbnailEditScreen(
     val toaster = rememberToaster()
     val imagePicker = rememberImagePicker { imageData ->
         viewModel.sendIntent(ThumbnailEditIntent.OnPickImage(imageData))
+    }
+
+    LaunchedEffect(Unit) {
+        if (prefersStylusOnlyDrawing()) viewModel.sendIntent(ThumbnailEditIntent.OnStylusDetected)
     }
 
     LaunchedEffect(Unit) {
@@ -193,12 +202,16 @@ fun ThumbnailEditScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .pointerInput(Unit) {
-                        detectThumbnailCanvasTouch { sendIntent(ThumbnailEditIntent.OnTouchCanvas) }
+                        detectThumbnailCanvasTouch { isStylus ->
+                            if (isStylus) sendIntent(ThumbnailEditIntent.OnStylusDetected)
+                            sendIntent(ThumbnailEditIntent.OnTouchCanvas)
+                        }
                     },
                 viewport = viewport,
                 pixelSource = pixelSource,
-                // 도구가 없으면 한 손가락이 할 일이 없다. 그때는 캔버스가 받는다.
-                allowOneFingerPan = data.tool == null,
+                // 한 손가락이 할 일이 없으면 캔버스가 받는다.
+                allowOneFingerPan = data.tool == null || data.isFingerPanOnly,
+                yieldsToStylus = data.isFingerPanOnly,
                 onBaked = { drawingState.clearPending() },
                 erasesInProgress = {
                     if (data.tool == ThumbnailTool.Erase) {
@@ -219,6 +232,7 @@ fun ThumbnailEditScreen(
                     penStyle = data.penStyle,
                     eraserStyle = data.eraserStyle,
                     isPickingColor = data.colorPickTarget != null,
+                    isStylusOnly = data.isStylusOnly,
                     eyedropperState = eyedropperState,
                     pixelSource = pixelSource,
                     minTopPx = topInsetPx,
@@ -255,9 +269,32 @@ fun ThumbnailEditScreen(
                     isPanelExpanded = data.isToolPanelExpanded,
                     isVertical = isLandscape,
                     onClickTool = { sendIntent(ThumbnailEditIntent.OnClickTool(it)) },
+                    onClickMove = { sendIntent(ThumbnailEditIntent.OnClickMove) },
                     onClickAddImage = onClickAddImage,
                     modifier = modifier,
                 )
+            }
+            // 켜졌다는 것과 끄는 길을 함께 보인다. 펜이 닿기 전에는 할 말이 없다.
+            val stylusOnlyChip = @Composable {
+                if (data.isStylusDetected) {
+                    FilterChip(
+                        // 위 여백은 둥근 조작부의 바깥 여백과 같아 가로에서 둘의 가운데가 맞는다.
+                        modifier = Modifier.padding(start = 8.dp, top = 8.dp, end = 8.dp),
+                        selected = data.isStylusOnly,
+                        onClick = { sendIntent(ThumbnailEditIntent.OnToggleStylusOnly) },
+                        label = { Text("펜으로만 그리기") },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.Draw,
+                                contentDescription = null,
+                                modifier = Modifier.size(FilterChipDefaults.IconSize),
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        ),
+                    )
+                }
             }
             val settingsPanel = @Composable { modifier: Modifier ->
                 if (data.isToolPanelExpanded) {
@@ -318,6 +355,7 @@ fun ThumbnailEditScreen(
                     Spacer(modifier = Modifier.weight(1f))
                     sizeLabel()
                     Spacer(modifier = Modifier.weight(1f))
+                    stylusOnlyChip()
                     FloatingChrome(shape = CircleShape) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             EditActions(data = data, sendIntent = sendIntent)
@@ -333,6 +371,15 @@ fun ThumbnailEditScreen(
                         .onSizeChanged { topInsetPx = it.height.toFloat() },
                 ) {
                     sizeLabel()
+                }
+
+                // 재는 상자 밖에 둔다. 펜이 처음 닿아 나타날 때 높이가 바뀌면 캔버스가 다시 맞춰져 튄다.
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .graphicsLayer { alpha = chromeAlpha.value },
+                ) {
+                    stylusOnlyChip()
                 }
 
                 Column(
