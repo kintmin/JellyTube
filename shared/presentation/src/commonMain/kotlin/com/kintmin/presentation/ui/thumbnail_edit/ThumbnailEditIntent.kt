@@ -22,7 +22,7 @@ sealed interface ThumbnailEditIntent {
 
     data object OnToggleStylusOnly : ThumbnailEditIntent
 
-    /** 캔버스에 손가락이 닿았을 때. 도구 패널을 접어 캔버스를 넓게 보인다. */
+    /** 캔버스에 손가락이나 펜이 닿았을 때. 도구 패널을 접어 캔버스를 넓게 보인다. */
     data object OnTouchCanvas : ThumbnailEditIntent
 
     /** 자르는 틀에서 손을 뗐을 때. 끄는 동안이 아니라 이때 한 번만 문서가 바뀐다. */

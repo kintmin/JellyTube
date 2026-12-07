@@ -45,11 +45,7 @@ data class ThumbnailEditUiState(
         get() = isToolPanelExpanded &&
             ((tool == ThumbnailTool.Pen && isPenPaletteOpen) || (tool == ThumbnailTool.Layer && isBackgroundSelected))
 
-    /**
-     * 다른 도구는 패널을 펼친 채로 고르고, 고른 도구는 패널만 여닫는다. **다시 눌러도 도구는 풀리지
-     * 않는다** — 접힌 이유(버튼인지 캔버스인지)에 따라 같은 버튼이 다르게 움직이면 보이는 것만으로
-     * 다음 동작을 알 수 없다. 푸는 길은 [clickMove] 다.
-     */
+    /** 다른 도구는 패널을 펼친 채로 고르고, 고른 도구는 패널만 여닫는다. 푸는 길은 [clickMove] 다. */
     fun clickTool(clicked: ThumbnailTool): ThumbnailEditUiState {
         val next = when {
             tool != clicked -> copy(tool = clicked, isToolPanelExpanded = true)
@@ -69,10 +65,7 @@ data class ThumbnailEditUiState(
     fun touchCanvas(): ThumbnailEditUiState =
         if (colorPickTarget != null) this else copy(isToolPanelExpanded = false)
 
-    /**
-     * 펜이 처음 닿으면 펜 전용을 켠다. **한 번 알아챈 뒤로는 건드리지 않는다** — 사용자가 끈 것을
-     * 다음 획이 다시 켜면 끌 수 없는 모드가 된다.
-     */
+    /** 펜이 처음 닿으면 펜 전용을 켠다. 그 뒤의 펜 입력은 사용자가 정한 것을 바꾸지 않는다. */
     fun detectStylus(): ThumbnailEditUiState =
         if (isStylusDetected) this else copy(isStylusDetected = true, isStylusOnly = true)
 

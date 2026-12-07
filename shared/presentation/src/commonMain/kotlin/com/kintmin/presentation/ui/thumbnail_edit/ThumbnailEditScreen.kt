@@ -202,10 +202,10 @@ fun ThumbnailEditScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .pointerInput(Unit) {
-                        detectThumbnailCanvasTouch { isStylus ->
-                            if (isStylus) sendIntent(ThumbnailEditIntent.OnStylusDetected)
-                            sendIntent(ThumbnailEditIntent.OnTouchCanvas)
-                        }
+                        detectThumbnailCanvasTouch(
+                            onTouched = { sendIntent(ThumbnailEditIntent.OnTouchCanvas) },
+                            onStylus = { sendIntent(ThumbnailEditIntent.OnStylusDetected) },
+                        )
                     },
                 viewport = viewport,
                 pixelSource = pixelSource,
