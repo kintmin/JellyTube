@@ -7,7 +7,7 @@
 /// 작은 방울이 유리를 고르게 덮고, 합쳐져 커진 것만 흘러내린다.
 const DROP_RATE: f32 = 8.0;
 const DROPLET_RATE: f32 = 35.0;
-pub const MAX_DROPS: usize = 350;
+pub const MAX_DROPS: usize = 500;
 pub const MAX_DROPLETS: usize = 1200;
 const MIN_R: f32 = 0.0022;
 const MAX_R: f32 = 0.013;
@@ -108,9 +108,6 @@ impl GlassDrops {
 
     fn rain(&mut self, dt: f32) {
         for _ in 0..self.count(DROP_RATE * dt) {
-            if self.drops.len() >= MAX_DROPS {
-                break;
-            }
             let r = MIN_R + (MAX_R - MIN_R) * self.rand().powf(2.5);
             let (x, y) = (self.rand(), self.rand() * self.height);
             self.land(x, y, r);
@@ -126,9 +123,17 @@ impl GlassDrops {
     }
 
     /// 빗방울이 이미 맺힌 방울 위에 떨어지면 따로 생기지 않고 그 방울을 키운다.
+    /// 유리가 차면 아직 흘러내릴 만큼 크지 않은 방울 중 가장 오래 머문 것에 떨어뜨린다 — 버리면 들어오는 물이 줄어
+    /// 흘러내림이 뜸해지고, 작은 방울이 제자리에 영영 남는다. 큰 방울은 곧 스스로 흘러내리므로 더 키우지 않는다.
     fn land(&mut self, x: f32, y: f32, r: f32) {
         if let Some(hit) = self.drops.iter_mut().find(|d| touches(d.x, d.y, d.r, x, y, r)) {
             hit.r = merged_radius(hit.r, r);
+            return;
+        }
+        if self.drops.len() >= MAX_DROPS {
+            if let Some(oldest) = self.drops.iter_mut().filter(|d| d.momentum == 0.0 && d.r < SLIDE_MIN_R).min_by_key(|d| d.id) {
+                oldest.r = merged_radius(oldest.r, r);
+            }
             return;
         }
         let id = self.next_id;
@@ -288,5 +293,20 @@ mod tests {
         sim.land(0.5, 0.2, MIN_R);
         assert_eq!(sim.drops.len(), 1);
         assert!(sim.drops[0].r > MIN_R);
+    }
+
+    #[test]
+    fn rain_on_full_glass_grows_the_oldest_small_resting_drop() {
+        let mut sim = GlassDrops::new(0.46, 5);
+        for i in 0..MAX_DROPS {
+            sim.land((i % 25) as f32 * 0.04 + 0.02, (i / 25) as f32 * 0.024 + 0.01, MIN_R);
+        }
+        sim.drops[0].momentum = 0.05;
+        sim.drops[1].r = SLIDE_MIN_R;
+        sim.land(0.5, 0.455, MIN_R);
+        assert_eq!(sim.drops.len(), MAX_DROPS);
+        assert_eq!(sim.drops[0].r, MIN_R);
+        assert_eq!(sim.drops[1].r, SLIDE_MIN_R);
+        assert_eq!(sim.drops[2].r, merged_radius(MIN_R, MIN_R));
     }
 }
