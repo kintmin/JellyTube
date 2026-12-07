@@ -218,6 +218,21 @@ class PlaybackControllerImpl(
         repeatRange.clearIfHeldBy(mediaId.toString())
     }
 
+    override fun isQueued(mediaId: Int): Boolean = findMediaItem(mediaId).isSuccess
+
+    // 재생 파일이 같으면 ExoPlayer 가 다시 준비하지 않고 정보만 바꾼다. 그래서 파일은 큐의 것을 둔다.
+    override fun tryUpdateMediaInfo(
+        mediaId: Int,
+        mediaItem: MediaControlData,
+    ): Result<Unit> = runCatching {
+        val mediaController = getMediaController() ?: return@runCatching
+        val targetIndex = findMediaItem(mediaId).getOrNull() ?: return@runCatching
+        val updated = mediaController.getMediaItemAt(targetIndex).buildUpon()
+            .setMediaMetadata(mediaItem.toMediaItem().mediaMetadata)
+            .build()
+        mediaController.replaceMediaItem(targetIndex, updated)
+    }
+
     override fun setShuffleMode(isShuffle: Boolean) {
         isShuffleState = isShuffle
         val mediaController = getMediaController() ?: return

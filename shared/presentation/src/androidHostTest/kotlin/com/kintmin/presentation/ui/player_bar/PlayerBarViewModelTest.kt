@@ -79,6 +79,18 @@ class PlayerBarViewModelTest {
     }
 
     @Test
+    fun `듣는 곡의 제목과 그림을 바꾸면 재생바도 따라 바뀐다`() {
+        playing = media
+        val viewModel = PlayerBarViewModel(manager)
+        playing = media.copy(mediaTitle = "고친 제목", mediaArtworkFileUri = "/image/new.webp")
+
+        viewModel.sendIntent(PlayerBarIntent.OnRefreshMediaData)
+
+        assertEquals("고친 제목", viewModel.uiState.value.title)
+        assertEquals("/image/new.webp", viewModel.uiState.value.imageFileFullPath)
+    }
+
+    @Test
     fun `같은 곡이라도 다른 플레이리스트에서 듣고 있으면 이 플레이리스트에서는 재생 중이 아니다`() {
         playing = media
         val viewModel = PlayerBarViewModel(manager)

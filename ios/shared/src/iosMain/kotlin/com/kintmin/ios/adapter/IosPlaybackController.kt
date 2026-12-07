@@ -98,6 +98,8 @@ internal class IosPlaybackController(
 
     override fun skipTo(mediaId: Int) = bridge.skipTo(mediaId.toString())
 
+    override fun isQueued(mediaId: Int): Boolean = bridge.containsItem(mediaId.toString())
+
     override fun clearQueue() {
         currentPlaylistIdState = null
         bridge.clearQueue()
@@ -131,6 +133,13 @@ internal class IosPlaybackController(
         bridge.replaceItem(mediaId.toString(), mediaItem.toIosMediaItem())
 
         repeatRange.clearIfHeldBy(mediaId.toString())
+    }
+
+    override fun tryUpdateMediaInfo(
+        mediaId: Int,
+        mediaItem: MediaControlData,
+    ): Result<Unit> = runCatching {
+        bridge.updateItemInfo(mediaId.toString(), mediaItem.toIosMediaItem())
     }
 
     override fun setShuffleMode(isShuffle: Boolean) = bridge.setShuffleMode(isShuffle)

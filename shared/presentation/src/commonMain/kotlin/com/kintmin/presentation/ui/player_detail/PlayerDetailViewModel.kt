@@ -504,6 +504,7 @@ class PlayerDetailViewModel constructor(
                             // 재생기 값은 곡을 걸 때 찍힌 스냅샷이라 저장소 값으로 덮는다.
                             title = audioMedia?.name ?: it.title,
                             artist = audioMedia?.artist ?: it.artist,
+                            imageFileFullPath = audioMedia?.displayImageFileFullPath ?: it.imageFileFullPath,
                         )
                     }
                     // hasLyrics 는 가사 내용과 함께 나가야 한다. 먼저 켜면 가사 면이 빈 채로 섰다가
