@@ -1,35 +1,29 @@
 package com.kintmin.presentation.ui.thumbnail_edit.tool
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.PanTool
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,12 +50,11 @@ fun ThumbnailToolBar(
     isVertical: Boolean,
     onClickTool: (ThumbnailTool) -> Unit,
     onClickMove: () -> Unit,
-    onClickAddImage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         modifier = modifier.padding(
-            if (isVertical) PaddingValues(8.dp) else PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+            if (isVertical) PaddingValues(8.dp) else PaddingValues(horizontal = 16.dp, vertical = 8.dp)
         ),
         // 하이라이트가 이 모양 안에서 같은 중심으로 둥글어야 해서 값으로 쓴다.
         shape = RoundedCornerShape(TOOL_BAR_CORNER_DP.dp),
@@ -106,28 +99,6 @@ fun ThumbnailToolBar(
                 tool = tool,
                 isPanelExpanded = isPanelExpanded,
                 onClickTool = onClickTool,
-            )
-
-            // 길이를 주지 않으면 바 전체를 화면만큼 키운다.
-            if (isVertical) {
-                HorizontalDivider(
-                    modifier = Modifier
-                        .padding(vertical = 2.dp)
-                        .width(24.dp)
-                )
-            } else {
-                VerticalDivider(
-                    modifier = Modifier
-                        .padding(horizontal = 2.dp)
-                        .height(24.dp)
-                )
-            }
-
-            ToolBarEntry(
-                icon = Icons.Rounded.AddPhotoAlternate,
-                label = "사진",
-                isSelected = false,
-                modifier = Modifier.clickable(onClick = onClickAddImage),
             )
         }
 
@@ -236,8 +207,7 @@ private fun ToolBarEntry(
     }
 }
 
-/** 칸 여섯과 구분선이 폭 360dp 폰의 가로 바에 들어가는 폭이다. */
-private const val ENTRY_WIDTH_DP = 52f
+private const val ENTRY_WIDTH_DP = 56f
 
 /** 바의 안쪽 여백. 하이라이트의 모서리를 바와 같은 중심으로 두는 데에도 쓴다. */
 private const val TOOL_BAR_INSET_DP = 4f
@@ -255,7 +225,6 @@ private fun ThumbnailToolBarPreview() {
             isVertical = false,
             onClickTool = {},
             onClickMove = {},
-            onClickAddImage = {},
         )
     }
 }
@@ -270,7 +239,6 @@ private fun ThumbnailToolBarVerticalPreview() {
             isVertical = true,
             onClickTool = {},
             onClickMove = {},
-            onClickAddImage = {},
         )
     }
 }
