@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -53,7 +54,9 @@ fun ListeningModePlaybackBarView(
     var isDragging by remember { mutableStateOf(false) }
     var dragSeconds by remember { mutableFloatStateOf(0f) }
     val playingSeconds = animatePlaybackSeconds((position.inWholeMilliseconds / 1000f).coerceIn(0f, totalSeconds), snap = isDragging)
-    val shownSeconds = if (isDragging) dragSeconds else playingSeconds
+    val shownSeconds = { if (isDragging) dragSeconds else playingSeconds.value }
+    // 글자는 초가 바뀔 때만 다시 구성한다. 줄은 그리는 자리에서 읽어 구성 없이 움직인다.
+    val shownWholeSeconds by remember { derivedStateOf { shownSeconds().toLong() } }
     val latestOnChange by rememberUpdatedState(onChangeSeek)
     val latestOnFinish by rememberUpdatedState(onFinishSeek)
     val latestTotalSeconds by rememberUpdatedState(totalSeconds)
@@ -63,7 +66,7 @@ fun ListeningModePlaybackBarView(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = shownSeconds.toLong().seconds.to_hh_colon_mm_colon_ss(),
+            text = shownWholeSeconds.seconds.to_hh_colon_mm_colon_ss(),
             style = TextStyle(color = overlayContent, fontSize = 13.sp, shadow = Shadow(overlayScrim, blurRadius = 6f)),
         )
         Spacer(modifier = Modifier.width(14.dp))
@@ -95,7 +98,7 @@ fun ListeningModePlaybackBarView(
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val y = size.height / 2
-                val x = size.width * (shownSeconds / totalSeconds)
+                val x = size.width * (shownSeconds() / totalSeconds)
                 val line = 2.dp.toPx()
                 drawLine(overlayContentFaint, Offset(0f, y), Offset(size.width, y), line, StrokeCap.Round)
                 drawLine(overlayContent, Offset(0f, y), Offset(x, y), line, StrokeCap.Round)

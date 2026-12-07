@@ -1,9 +1,6 @@
 package com.kintmin.presentation.ui.listening_mode.disc
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -37,6 +34,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
+import com.kintmin.presentation.animation.onSteppedFrames
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.vinylDisc
 import com.kintmin.presentation.theme.vinylRim
@@ -93,13 +91,14 @@ fun ListeningModeDiscView(
     val fallbackStepPx = with(LocalDensity.current) { DRAG_STEP.toPx() }
     val focus = (currentIndex + browse).coerceIn(-1, tracks.lastIndex)
     val stepAngle = animateFloatAsState(targetValue = focus * DEGREES_PER_TRACK)
-    val spin = remember { Animatable(0f) }
+    var spin by remember { mutableFloatStateOf(0f) }
     // 손으로 돌리는 동안에는 멈춘다. 효과가 취소되면 돌던 자리에서 선다.
     LaunchedEffect(isPlaying, isDragging) {
         if (!isPlaying || isDragging) return@LaunchedEffect
-        while (true) {
-            spin.snapTo(spin.value % 360f)
-            spin.animateTo(spin.value + 360f, tween(SPIN_MILLIS_PER_TURN, easing = LinearEasing))
+        val from = spin
+        onSteppedFrames { elapsedMillis ->
+            spin = (from + (elapsedMillis % SPIN_MILLIS_PER_TURN) * 360f / SPIN_MILLIS_PER_TURN) % 360f
+            true
         }
     }
 
@@ -171,7 +170,7 @@ fun ListeningModeDiscView(
                 Box(
                     modifier = Modifier
                         .size(diameter * ARTWORK_RATIO)
-                        .graphicsLayer { rotationZ = stepAngle.value + spin.value },
+                        .graphicsLayer { rotationZ = stepAngle.value + spin },
                     contentAlignment = Alignment.Center,
                 ) {
                     AudioArtwork(
