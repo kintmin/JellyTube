@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.thumbnail_edit.canvas
 
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
@@ -51,6 +52,18 @@ fun BoxScope.ThumbnailToolOverlay(
         return
     }
 
+    val outlineWidthPx = with(LocalDensity.current) { ERASE_CURSOR_OUTLINE_DP.dp.toPx() }
+    val erasePreview: DrawScope.(List<ThumbnailPoint>) -> Unit = { points ->
+        drawErasePreview(
+            points = points,
+            widthPx = eraserStyle.widthPx,
+            coreColor = thumbnailCursorCore,
+            edgeColor = thumbnailCursorEdge,
+            // 문서 좌표계로 그리므로 배율로 나눠야 화면에서 굵기가 일정하다.
+            outlineWidthPx = outlineWidthPx / viewport.scale,
+        )
+    }
+
     when (tool) {
         ThumbnailTool.Crop -> ThumbnailCropOverlay(
             document = document,
@@ -65,38 +78,31 @@ fun BoxScope.ThumbnailToolOverlay(
             canDraw = document.canAddStroke,
             isStylusOnly = isStylusOnly,
             onBlocked = onStrokeBlocked,
-            onStrokeDrawn = onPenStrokeDrawn,
+            onStrokeDrawn = { if (drawingState.isErasing) onEraseStrokeDrawn(it) else onPenStrokeDrawn(it) },
         ) { points ->
-            drawThumbnailStroke(
-                ThumbnailStroke.Pen(
-                    points = points,
-                    widthPx = penStyle.widthPx,
-                    colorArgb = penStyle.colorArgb,
-                    opacity = penStyle.opacity,
-                )
-            )
-        }
-
-        ThumbnailTool.Erase -> {
-            val outlineWidthPx = with(LocalDensity.current) { ERASE_CURSOR_OUTLINE_DP.dp.toPx() }
-            ThumbnailStrokeOverlay(
-                drawingState = drawingState,
-                viewport = viewport,
-                canDraw = document.canAddStroke,
-                isStylusOnly = isStylusOnly,
-                onBlocked = onStrokeBlocked,
-                onStrokeDrawn = onEraseStrokeDrawn,
-            ) { points ->
-                drawErasePreview(
-                    points = points,
-                    widthPx = eraserStyle.widthPx,
-                    coreColor = thumbnailCursorCore,
-                    edgeColor = thumbnailCursorEdge,
-                    // 문서 좌표계로 그리므로 배율로 나눠야 화면에서 굵기가 일정하다.
-                    outlineWidthPx = outlineWidthPx / viewport.scale,
+            if (drawingState.isErasing) {
+                erasePreview(points)
+            } else {
+                drawThumbnailStroke(
+                    ThumbnailStroke.Pen(
+                        points = points,
+                        widthPx = penStyle.widthPx,
+                        colorArgb = penStyle.colorArgb,
+                        opacity = penStyle.opacity,
+                    )
                 )
             }
         }
+
+        ThumbnailTool.Erase -> ThumbnailStrokeOverlay(
+            drawingState = drawingState,
+            viewport = viewport,
+            canDraw = document.canAddStroke,
+            isStylusOnly = isStylusOnly,
+            onBlocked = onStrokeBlocked,
+            onStrokeDrawn = onEraseStrokeDrawn,
+            preview = erasePreview,
+        )
 
         ThumbnailTool.Layer -> ThumbnailLayerOverlay(
             document = document,

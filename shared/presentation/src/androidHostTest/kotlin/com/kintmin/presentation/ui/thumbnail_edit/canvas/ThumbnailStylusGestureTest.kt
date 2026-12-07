@@ -120,6 +120,19 @@ class ThumbnailStylusGestureTest {
         assertEquals(1, transformCount)
     }
 
+    @Test
+    fun `지우는 획은 넘긴 뒤에도 다음 획이 시작될 때까지 지우는 획이다`() {
+        val drawingState = ThumbnailDrawingState()
+        drawingState.start(Offset(10f, 10f), isErasing = true)
+        drawingState.take()
+
+        assertTrue(drawingState.isErasing)
+
+        drawingState.start(Offset(10f, 10f))
+
+        assertFalse(drawingState.isErasing)
+    }
+
     private suspend fun AwaitPointerEventScope.drawStrokes(
         drawingState: ThumbnailDrawingState = ThumbnailDrawingState(),
         isStylusOnly: Boolean,

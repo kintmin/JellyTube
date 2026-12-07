@@ -16,6 +16,7 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailPoint
+import com.kintmin.presentation.platform.isStylusButtonPressed
 
 /**
  * 손가락이나 펜이 지나간 자리를 모은다. 긋는 동안에는 [preview] 로만 보이고, 손을 뗄 때 한 번
@@ -114,7 +115,11 @@ private suspend fun AwaitPointerEventScope.drawStroke(
     onStrokeDrawn: (List<ThumbnailPoint>) -> Unit,
 ): Boolean {
     down.consume()
-    drawingState.start(viewport.toDocument(down.position))
+    drawingState.start(
+        documentPosition = viewport.toDocument(down.position),
+        // 펜 옆 버튼을 누른 채 대면 그 획만 지운다. 도구는 그대로다.
+        isErasing = down.isStylus && currentEvent.isStylusButtonPressed,
+    )
 
     while (true) {
         val event = awaitPointerEvent()

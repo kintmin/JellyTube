@@ -214,7 +214,7 @@ fun ThumbnailEditScreen(
                 yieldsToStylus = data.isFingerPanOnly,
                 onBaked = { drawingState.clearPending() },
                 erasesInProgress = {
-                    if (data.tool == ThumbnailTool.Erase) {
+                    if (data.tool == ThumbnailTool.Erase || drawingState.isErasing) {
                         drawingState.strokesInProgress(widthPx = data.eraserStyle.widthPx)
                     } else {
                         emptyList()
