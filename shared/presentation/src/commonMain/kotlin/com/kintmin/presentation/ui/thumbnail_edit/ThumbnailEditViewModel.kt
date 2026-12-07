@@ -4,13 +4,11 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
-import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditSession
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailImageLayer
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailLayerBlend
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailRect
-import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditTarget
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailStroke
 import com.kintmin.domain.thumbnail_edit.usecase.ApplyThumbnailEditUseCase
 import com.kintmin.domain.thumbnail_edit.usecase.FetchThumbnailEditSessionUseCase
@@ -19,8 +17,6 @@ import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.platform.decodeThumbnailImage
 import com.kintmin.presentation.platform.decodeThumbnailImageBytes
 import com.kintmin.presentation.platform.encodeThumbnailImage
-import com.kintmin.presentation.port.PlaybackController
-import com.kintmin.presentation.port.model.toMediaControlData
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailColorTarget
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.renderThumbnailDocument
 import com.kintmin.presentation.ui.thumbnail_edit.navigation.ThumbnailEditScreenRoute
@@ -32,7 +28,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -43,8 +38,6 @@ class ThumbnailEditViewModel constructor(
     private val fetchThumbnailEditSessionUseCase: FetchThumbnailEditSessionUseCase,
     private val applyThumbnailEditUseCase: ApplyThumbnailEditUseCase,
     private val importThumbnailImageUseCase: ImportThumbnailImageUseCase,
-    private val fetchAudioMediaDetailFlowUseCase: FetchAudioMediaDetailFlowUseCase,
-    private val playbackController: PlaybackController,
 ) : ViewModel() {
 
     private val route = savedStateHandle.toRoute<ThumbnailEditScreenRoute>(thumbnailEditTypeMap)
@@ -369,22 +362,12 @@ class ThumbnailEditViewModel constructor(
                 imageData = encoded.bytes,
                 imageExt = encoded.ext,
             )
-                .onSuccess {
-                    syncPlaybackQueue()
-                    _eventChannel.send(ThumbnailEditEvent.NavigateToBack)
-                }
+                .onSuccess { _eventChannel.send(ThumbnailEditEvent.NavigateToBack) }
                 .onFailure {
                     _uiState.update { state -> state.copy(isSaving = false) }
                     _eventChannel.send(ThumbnailEditEvent.ShowToast("썸네일을 저장하지 못했습니다."))
                 }
         }
-    }
-
-    // 재생 큐는 곡을 걸 때의 그림 경로를 들고 있고, 저장은 그 파일을 지운다.
-    private suspend fun syncPlaybackQueue() {
-        if (route.target.target != ThumbnailEditTarget.AudioMedia) return
-        val audioMedia = fetchAudioMediaDetailFlowUseCase(route.targetId).first().firstOrNull()?.audioMedia ?: return
-        playbackController.tryUpdateMediaInfo(mediaId = audioMedia.id, mediaItem = audioMedia.toMediaControlData())
     }
 
     private suspend fun ThumbnailEditSession.decodeImages(): Map<String, ImageBitmap> =

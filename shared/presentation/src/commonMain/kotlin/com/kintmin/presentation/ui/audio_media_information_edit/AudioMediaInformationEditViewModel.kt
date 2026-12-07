@@ -15,8 +15,6 @@ import com.kintmin.domain.secret_mode.addableTargetsFor
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditTarget
 import com.kintmin.domain.thumbnail_edit.usecase.ObserveHasThumbnailEditUseCase
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.port.PlaybackController
-import com.kintmin.presentation.port.model.toMediaControlData
 import com.kintmin.presentation.ui.audio_media_detail.navigation.AudioMediaDetailScreenRoute
 import com.kintmin.presentation.util.Debounce
 import kotlinx.coroutines.channels.Channel
@@ -26,13 +24,12 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class AudioMediaInformationEditViewModel constructor(
     savedStateHandle: SavedStateHandle,
-    private val fetchAudioMediaDetailFlowUseCase: FetchAudioMediaDetailFlowUseCase,
+    fetchAudioMediaDetailFlowUseCase: FetchAudioMediaDetailFlowUseCase,
     fetchAllPlaylistFlowUseCase: FetchAllPlaylistFlowUseCase,
     observeHasThumbnailEditUseCase: ObserveHasThumbnailEditUseCase,
     private val updateAudioMediaUseCase: UpdateAudioMediaUseCase,
@@ -40,7 +37,6 @@ class AudioMediaInformationEditViewModel constructor(
     private val addAudioMediaListToPlaylistUseCase: AddAudioMediaListToPlaylistUseCase,
     private val updateAudioMediaImageUseCase: UpdateAudioMediaImageUseCase,
     private val resetAudioMediaImageUseCase: ResetAudioMediaImageUseCase,
-    private val playbackController: PlaybackController,
 ) : ViewModel() {
 
     private val audioMediaId = savedStateHandle.toRoute<AudioMediaDetailScreenRoute>().audioMediaId
@@ -115,9 +111,7 @@ class AudioMediaInformationEditViewModel constructor(
 
     private fun updateAudioMediaImage(imageData: ByteArray) {
         viewModelScope.launch {
-            updateAudioMediaImageUseCase(id = audioMediaId, imageData = imageData).onSuccess {
-                syncPlaybackQueue()
-            }.onFailure {
+            updateAudioMediaImageUseCase(id = audioMediaId, imageData = imageData).onFailure {
                 _eventChannel.send(
                     AudioMediaInformationEditEvent.ShowToast("사진을 불러오지 못했습니다. 다른 사진을 골라 주세요.")
                 )
@@ -127,9 +121,7 @@ class AudioMediaInformationEditViewModel constructor(
 
     private fun resetAudioMediaImage() {
         viewModelScope.launch {
-            resetAudioMediaImageUseCase(id = audioMediaId).onSuccess {
-                syncPlaybackQueue()
-            }.onFailure {
+            resetAudioMediaImageUseCase(id = audioMediaId).onFailure {
                 _eventChannel.send(AudioMediaInformationEditEvent.ShowToast("기본 썸네일로 되돌리지 못했습니다."))
             }
         }
@@ -141,7 +133,7 @@ class AudioMediaInformationEditViewModel constructor(
                 updateAudioMediaUseCase(
                     id = audioMediaId,
                     name = name,
-                ).onSuccess { syncPlaybackQueue() }
+                )
             }
         }
     }
@@ -152,7 +144,7 @@ class AudioMediaInformationEditViewModel constructor(
                 updateAudioMediaUseCase(
                     id = audioMediaId,
                     artist = artist,
-                ).onSuccess { syncPlaybackQueue() }
+                )
             }
         }
     }
@@ -163,15 +155,9 @@ class AudioMediaInformationEditViewModel constructor(
                 updateAudioMediaUseCase(
                     id = audioMediaId,
                     description = description,
-                ).onSuccess { syncPlaybackQueue() }
+                )
             }
         }
-    }
-
-    // 재생 큐는 곡을 걸 때의 정보를 들고 있어 다른 플레이리스트를 걸기 전까지 옛 정보를 보인다.
-    private suspend fun syncPlaybackQueue() {
-        val audioMedia = fetchAudioMediaDetailFlowUseCase(audioMediaId).first().firstOrNull()?.audioMedia ?: return
-        playbackController.tryUpdateMediaInfo(mediaId = audioMedia.id, mediaItem = audioMedia.toMediaControlData())
     }
 
     private fun deleteLinkedPlaylist(playlistId: Int) {

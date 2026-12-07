@@ -38,8 +38,6 @@ class ThumbnailEditViewModelTest {
         },
         applyThumbnailEditUseCase = mockk(relaxed = true),
         importThumbnailImageUseCase = mockk(relaxed = true),
-        fetchAudioMediaDetailFlowUseCase = mockk(relaxed = true),
-        playbackController = mockk(relaxed = true),
     )
 
     @Before

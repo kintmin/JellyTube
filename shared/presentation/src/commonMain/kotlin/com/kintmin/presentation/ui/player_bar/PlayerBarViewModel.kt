@@ -49,7 +49,9 @@ class PlayerBarViewModel constructor(
                 val playingMediaItem = mediaControllerManager.playingMediaItem
                 val isSameMedia = uiState.value.id == (playingMediaItem?.mediaId ?: "") &&
                     uiState.value.playbackDuration == (playingMediaItem?.mediaDurationMs ?: 0L).milliseconds &&
-                    uiState.value.playlistId == currentPlaylistIdOf(playingMediaItem)
+                    uiState.value.playlistId == currentPlaylistIdOf(playingMediaItem) &&
+                    uiState.value.title == (playingMediaItem?.mediaTitle ?: "") &&
+                    uiState.value.imageFileFullPath == playingMediaItem?.mediaArtworkFileUri
                 val isChangePlaying = mediaControllerManager.isPlaying != uiState.value.isPlaying || currentDuration == null
                 if (!isSameMedia) {
                     _uiState.update { buildUiState(playingMediaItem) }
