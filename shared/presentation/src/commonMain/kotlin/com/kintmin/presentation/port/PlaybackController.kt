@@ -42,6 +42,8 @@ interface PlaybackController {
     /** 지금 큐 안의 그 곡으로 건너뛰어 처음부터 튼다. 큐에 없으면 아무것도 하지 않는다. */
     fun skipTo(mediaId: Int)
 
+    fun isQueued(mediaId: Int): Boolean
+
     /** 재생을 멈추고 큐를 통째로 비운다. 알림·잠금 화면의 곡 정보도 함께 사라진다. */
     fun clearQueue()
 

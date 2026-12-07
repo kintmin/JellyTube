@@ -90,6 +90,11 @@ final class MediaControllerBridgeImpl: IosMediaControllerBridge {
         onMain { $0.replaceItem(mediaId: id, with: item.toEngineItem()) }
     }
 
+    func containsItem(mediaId: String) -> Bool {
+        guard let id = Int(mediaId) else { return false }
+        return onMain { $0.containsItem(mediaId: id) }
+    }
+
     func updateItemInfo(mediaId: String, item: IosMediaItem) {
         guard let id = Int(mediaId) else { return }
         onMain { $0.updateItemInfo(mediaId: id, with: item.toEngineItem()) }

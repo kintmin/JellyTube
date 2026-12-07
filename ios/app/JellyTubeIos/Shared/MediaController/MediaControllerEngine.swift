@@ -180,6 +180,10 @@ final class MediaControllerEngine {
     /// `queue` 는 섞기가 켜져 있으면 이미 섞인 순서다.
     var playOrder: [MediaControllerItem] { queue }
 
+    func containsItem(mediaId: Int) -> Bool {
+        queue.contains { $0.id == mediaId }
+    }
+
     func skipTo(mediaId: Int) {
         guard let index = queue.firstIndex(where: { $0.id == mediaId }) else { return }
         let wasPlaying = isPlayingIntent

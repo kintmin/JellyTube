@@ -34,6 +34,8 @@ interface IosMediaControllerBridge {
     /** 큐에 없는 곡이면 아무것도 하지 않는다. */
     fun skipTo(mediaId: String)
 
+    fun containsItem(mediaId: String): Boolean
+
     fun currentPositionMillis(): Long
     fun durationMillis(): Long
 

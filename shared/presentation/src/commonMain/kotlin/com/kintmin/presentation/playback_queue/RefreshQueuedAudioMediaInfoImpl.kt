@@ -24,6 +24,7 @@ class RefreshQueuedAudioMediaInfoImpl(
     init {
         scope.launch {
             for (audioMediaId in requests) {
+                if (!playbackController.isQueued(audioMediaId)) continue
                 val audioMedia = fetchAudioMediaDetailFlowUseCase(audioMediaId).first().firstOrNull()?.audioMedia ?: continue
                 playbackController.tryUpdateMediaInfo(mediaId = audioMediaId, mediaItem = audioMedia.toMediaControlData())
             }

@@ -98,6 +98,8 @@ internal class IosPlaybackController(
 
     override fun skipTo(mediaId: Int) = bridge.skipTo(mediaId.toString())
 
+    override fun isQueued(mediaId: Int): Boolean = bridge.containsItem(mediaId.toString())
+
     override fun clearQueue() {
         currentPlaylistIdState = null
         bridge.clearQueue()

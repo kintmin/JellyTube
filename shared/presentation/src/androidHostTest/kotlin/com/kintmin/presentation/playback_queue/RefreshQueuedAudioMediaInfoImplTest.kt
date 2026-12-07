@@ -28,7 +28,10 @@ class RefreshQueuedAudioMediaInfoImplTest {
 
     private val sent = mutableListOf<MediaControlData>()
 
+    private var queued = true
+
     private val playbackController = mockk<PlaybackController> {
+        every { isQueued(any()) } answers { queued }
         every { tryUpdateMediaInfo(any(), any()) } answers {
             sent += secondArg<MediaControlData>()
             Result.success(Unit)
@@ -81,6 +84,18 @@ class RefreshQueuedAudioMediaInfoImplTest {
         advanceUntilIdle()
 
         assertEquals("고친 아티스트", sent.last().mediaArtist)
+    }
+
+    @Test
+    fun `큐에 없는 곡이면 저장소를 읽지 않는다`() = runTest(StandardTestDispatcher()) {
+        queued = false
+        val refresher = refresher()
+
+        refresher(AUDIO_MEDIA_ID)
+        advanceUntilIdle()
+
+        verify(exactly = 0) { fetchAudioMediaDetail.invoke(any()) }
+        verify(exactly = 0) { playbackController.tryUpdateMediaInfo(any(), any()) }
     }
 
     @Test

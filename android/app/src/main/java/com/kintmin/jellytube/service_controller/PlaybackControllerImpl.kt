@@ -218,6 +218,8 @@ class PlaybackControllerImpl(
         repeatRange.clearIfHeldBy(mediaId.toString())
     }
 
+    override fun isQueued(mediaId: Int): Boolean = findMediaItem(mediaId).isSuccess
+
     // 재생 파일이 같으면 ExoPlayer 가 다시 준비하지 않고 정보만 바꾼다. 그래서 파일은 큐의 것을 둔다.
     override fun tryUpdateMediaInfo(
         mediaId: Int,
