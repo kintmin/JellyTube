@@ -24,7 +24,7 @@ private const val MAX_INTERPOLATION_GAP_SECONDS = 1.5f
 
 /**
  * 폴링 사이를 선형으로 잇는다. [snap] 이면 보간 없이 바로 붙는다.
- * 값은 그리는 자리에서 읽는다 — composition 에서 읽으면 읽은 쪽이 매 프레임 다시 구성된다.
+ * 값 대신 State 를 돌려줘 읽는 곳만 매 프레임 다시 구성되게 한다. 그리는 자리에서 읽으면 다시 구성되지 않는다.
  */
 @Composable
 fun animatePlaybackSeconds(targetSeconds: Float, snap: Boolean): State<Float> {

@@ -211,7 +211,6 @@ class ListeningModeViewModel constructor(
         // 새 곡의 가사는 곧 따로 읽힌다. 그사이 이전 곡 가사의 줄을 새 곡 위치로 짚지 않게 비운다.
         if (isNewMedia) syncedLines = emptyList()
 
-        if (!isSeeking) _position.value = positionMs.milliseconds
         _uiState.update {
             it.copy(
                 mediaId = mediaId,
@@ -221,6 +220,8 @@ class ListeningModeViewModel constructor(
                 activeLyricIndex = activeLyricIndex(syncedLines, positionMs),
             )
         }
+        // 곡 길이보다 먼저 내면 새 곡의 위치가 한 프레임 이전 곡 길이로 잘려 그려진다.
+        if (!isSeeking) _position.value = positionMs.milliseconds
         // 같은 곡을 듣는 동안에도 섞기나 큐가 바뀔 수 있다. 같으면 상태가 바뀌지 않는다.
         refreshTracks()
 
