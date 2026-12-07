@@ -3,7 +3,7 @@ use std::ptr::NonNull;
 
 use raw_window_handle::{RawDisplayHandle, RawWindowHandle, UiKitDisplayHandle, UiKitWindowHandle};
 
-use super::{Effects, Glitch, Layer, Renderer, View, glass_from_flat};
+use super::{Effects, Glitch, Renderer, View, glass_from_flat};
 
 /// `view` 는 UIView 포인터다. 호출자가 destroy 때까지 뷰를 붙들고 있어야 한다.
 #[unsafe(no_mangle)]
@@ -15,7 +15,6 @@ pub unsafe extern "C" fn jt_effect_create(
     cover_len: usize,
     cover_w: u32,
     cover_h: u32,
-    is_front: bool,
     weather: i32,
     screen: i32,
     camera: i32,
@@ -26,9 +25,8 @@ pub unsafe extern "C" fn jt_effect_create(
     let raw_display = RawDisplayHandle::UiKit(UiKitDisplayHandle::new());
     let data = unsafe { std::slice::from_raw_parts(cover, cover_len) };
     // 실패하면 null 을 돌려준다. panic 은 abort 라 앱 전체가 죽는다.
-    let layer = if is_front { Layer::Front } else { Layer::Back };
     let effects = Effects::from_indices(weather, screen, camera, camera_paused);
-    match Renderer::new(std::ptr::null_mut(), raw_display, raw_window, width, height, data, cover_w, cover_h, layer, effects) {
+    match Renderer::new(std::ptr::null_mut(), raw_display, raw_window, width, height, data, cover_w, cover_h, effects) {
         Some(renderer) => Box::into_raw(Box::new(renderer)) as *mut c_void,
         None => std::ptr::null_mut(),
     }

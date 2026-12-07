@@ -1,4 +1,4 @@
-// 겹친 표면 위에서 아래 화면을 어둡게(알파) 하거나 밝게(색) 한다. 출력은 premultiplied 다.
+// 배경 위에서 어둡게(알파) 하거나 밝게(색) 한다. 출력은 premultiplied 다.
 @fragment
 fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let res = u.frame.xy;

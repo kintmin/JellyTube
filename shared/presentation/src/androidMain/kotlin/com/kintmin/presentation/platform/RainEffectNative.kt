@@ -15,8 +15,7 @@ internal object RainEffectNative {
     val isLoaded: Boolean = runCatching { System.loadLibrary("jellytube_effect") }.isSuccess
 
     /**
-     * 만들지 못하면 0 이다. [cover] 는 direct 버퍼의 RGBA 바이트다. [isFront] 층은 투명하게 합성할 수 없는 표면이면
-     * 만들지 못한다. 이펙트 값은 enum 의 ordinal 이다.
+     * 만들지 못하면 0 이다. [cover] 는 direct 버퍼의 RGBA 바이트다. 이펙트 값은 enum 의 ordinal 이다.
      */
     @JvmStatic external fun create(
         surface: Surface,
@@ -25,7 +24,6 @@ internal object RainEffectNative {
         cover: ByteBuffer,
         coverWidth: Int,
         coverHeight: Int,
-        isFront: Boolean,
         weather: Int,
         screen: Int,
         camera: Int,

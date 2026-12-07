@@ -18,7 +18,7 @@ pub const MAX_GLASS: usize = 16;
 // 셰이더는 모서리 반지름을 vec4 하나에 넷씩 담는다.
 const _: () = assert!(MAX_GLASS % 4 == 0);
 
-/// 글씨 뒤, 표지 위에 그리는 것. 값은 Kotlin 의 enum 순서다.
+/// 표지 속 풍경으로 그리는 것. 값은 Kotlin 의 enum 순서다.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Weather {
     None,
@@ -27,7 +27,7 @@ pub enum Weather {
     Dust,
 }
 
-/// 글씨 앞, 화면 유리에 그리는 것. 값은 Kotlin 의 enum 순서다.
+/// 화면 유리에 생기는 것. 표지와 날씨 위에 겹친다. 값은 Kotlin 의 enum 순서다.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Screen {
     None,
@@ -63,7 +63,7 @@ impl Weather {
 }
 
 impl Weather {
-    /// 날씨가 표지를 어둡게 하는 정도. 글씨 앞의 층도 같은 값으로 표지를 비춰 두 층의 밝기가 맞는다.
+    /// 날씨가 표지를 어둡게 하는 정도. 물방울과 글리치가 비추는 표지도 같은 값으로 어둡혀 주변과 밝기가 맞는다.
     fn dim(self) -> f32 {
         match self {
             Self::None => 0.85,
@@ -83,6 +83,10 @@ impl Screen {
             _ => Self::None,
         }
     }
+
+    fn draw(self) -> Draw {
+        if self == Self::Drops { Draw::Drops } else { Draw::Overlay }
+    }
 }
 
 impl Camera {
@@ -91,11 +95,13 @@ impl Camera {
     }
 }
 
-/// 표면 하나가 맡는 층. 글씨 앞의 층은 투명하게 겹쳐 그 아래 글씨가 보인다.
+/// 한 패스 안에서 그리는 차례. 배경이 화면을 덮고, 화면 이펙트는 premultiplied 로 그 위에 블렌딩한다.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Layer {
-    Back,
-    Front,
+enum Draw {
+    Background,
+    Overlay,
+    /// 방울마다 사각형 하나를 겹쳐 그린다.
+    Drops,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -118,18 +124,23 @@ impl Effects {
     }
 }
 
-/// 판 개수는 셰이더 파일에 적지 않고 여기서 주입한다. 고른 날씨와 층만 이어 붙여 쓰지 않는 계산을 싣지 않는다.
-/// 앞 층은 날씨를 그리지 않으므로 날씨가 바뀌어도 파이프라인을 다시 만들지 않는다.
-fn shader_source(layer: Layer, effects: Effects) -> String {
-    let (weather, main) = match (layer, effects.screen) {
-        (Layer::Back, _) => (effects.weather.source(), include_str!("back.wgsl")),
-        // 그리지 않는 자리다. 파이프라인은 있어야 해서 가장 작은 조합을 둔다.
-        (Layer::Front, Screen::None) => (Weather::None.source(), include_str!("back.wgsl")),
-        (Layer::Front, Screen::Drops) => ("", include_str!("front_drops.wgsl")),
-        (Layer::Front, Screen::Glitch) => ("", include_str!("front_glitch.wgsl")),
-        (Layer::Front, Screen::Film) => ("", include_str!("front_film.wgsl")),
+/// 판 개수는 셰이더 파일에 적지 않고 여기서 주입한다. 고른 날씨만 이어 붙여 쓰지 않는 계산을 싣지 않는다.
+fn background_source(weather: Weather) -> String {
+    with_common(&format!("{}\n{}", weather.source(), include_str!("back.wgsl")))
+}
+
+fn screen_source(screen: Screen) -> Option<String> {
+    let main = match screen {
+        Screen::None => return None,
+        Screen::Drops => include_str!("screen_drops.wgsl"),
+        Screen::Glitch => include_str!("screen_glitch.wgsl"),
+        Screen::Film => include_str!("screen_film.wgsl"),
     };
-    format!("const MAX_GLASS: u32 = {MAX_GLASS}u;\n{}\n{weather}\n{main}", include_str!("common.wgsl"))
+    Some(with_common(main))
+}
+
+fn with_common(main: &str) -> String {
+    format!("const MAX_GLASS: u32 = {MAX_GLASS}u;\n{}\n{main}", include_str!("common.wgsl"))
 }
 
 /// 흔들림 폭(화면 대비).
@@ -167,22 +178,10 @@ fn camera_view(view: &View, effects: &Effects, time: f32) -> View {
     }
 }
 
-/// 글씨 앞의 층은 아래가 비쳐야 한다. 투명하게 합성할 수 없는 표면이면 그 층을 띄우지 않는다.
-/// 셰이더는 premultiplied 로 내놓는다 — Metal 이 PostMultiplied 로 알리는 레이어도 Core Animation 은
-/// premultiplied 로 합성한다.
-fn front_alpha_mode(modes: &[wgpu::CompositeAlphaMode]) -> Option<wgpu::CompositeAlphaMode> {
-    use wgpu::CompositeAlphaMode::*;
-    [PreMultiplied, Inherit, PostMultiplied].into_iter().find(|m| modes.contains(m))
-}
-
 /// 물방울을 고르면 초점이 유리에 맞은 것처럼 표지를 살짝 흐린다(화면 높이 대비 반경). 표지가 선명하면 방울이
 /// 비추는 상도 주변과 똑같이 선명해 방울이 배경에 묻힌다. 방울 안은 흐리지 않은 표지를 비춘다.
 fn cover_blur(effects: &Effects) -> f32 {
     if effects.screen == Screen::Drops { 0.006 } else { 0.0 }
-}
-
-fn draws_drops(layer: Layer, effects: Effects) -> bool {
-    layer == Layer::Front && effects.screen == Screen::Drops
 }
 
 const DROPS_SEED: u64 = 0x9E37_79B9_7F4A_7C15;
@@ -327,16 +326,17 @@ struct Renderer {
     queue: wgpu::Queue,
     config: wgpu::SurfaceConfiguration,
     layout: wgpu::PipelineLayout,
-    pipeline: wgpu::RenderPipeline,
+    background: wgpu::RenderPipeline,
+    /// 화면 이펙트가 없음이면 없다.
+    screen: Option<wgpu::RenderPipeline>,
     bind_group: wgpu::BindGroup,
     uniforms: wgpu::Buffer,
     cover_size: [f32; 2],
-    layer: Layer,
     effects: Effects,
     view: View,
     glitch: Glitch,
     glass: Vec<Glass>,
-    /// 물방울을 그리는 앞 층에서만 있다.
+    /// 물방울을 고른 동안만 있다.
     drops: Option<GlassDrops>,
     drop_instances: wgpu::Buffer,
     drop_bytes: Vec<u8>,
@@ -354,7 +354,6 @@ impl Renderer {
         cover: &[u8],
         cover_w: u32,
         cover_h: u32,
-        layer: Layer,
         effects: Effects,
     ) -> Option<Self> {
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
@@ -377,7 +376,7 @@ impl Renderer {
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             label: None,
             required_features: wgpu::Features::empty(),
-            required_limits: wgpu::Limits::downlevel_defaults().using_resolution(adapter.limits()),
+            required_limits: wgpu::Limits::downlevel_webgl2_defaults().using_resolution(adapter.limits()),
             experimental_features: wgpu::ExperimentalFeatures::disabled(),
             memory_hints: wgpu::MemoryHints::MemoryUsage,
             trace: wgpu::Trace::Off,
@@ -396,14 +395,10 @@ impl Renderer {
             .get_default_config(&adapter, width.max(1), height.max(1))?;
         config.format = format;
         config.present_mode = wgpu::PresentMode::Fifo;
-        if layer == Layer::Front {
-            config.alpha_mode = front_alpha_mode(&caps.alpha_modes)?;
-        }
         surface.configure(&device, &config);
 
         // 원본은 받은 그대로 올리고 줄인 단계만 새로 만든다. 큰 표지는 한 장에 16MB 라 복사하면 그만큼 순간 메모리가 오른다.
-        // 앞 층은 표지를 원래 크기로만 읽는다. 흐린 단계는 뒤 층만 쓴다.
-        let mips = if layer == Layer::Front { Vec::new() } else { mip_chain(cover, cover_w, cover_h) };
+        let mips = mip_chain(cover, cover_w, cover_h);
         let texture = device.create_texture(&wgpu::TextureDescriptor {
             label: None,
             size: wgpu::Extent3d { width: cover_w, height: cover_h, depth_or_array_layers: 1 },
@@ -489,7 +484,10 @@ impl Renderer {
             bind_group_layouts: &[Some(&bgl)],
             immediate_size: 0,
         });
-        let pipeline = build_pipeline(&device, &layout, format, &shader_source(layer, effects), draws_drops(layer, effects))?;
+        let background = build_pipeline(&device, &layout, format, &background_source(effects.weather), Draw::Background)?;
+        let screen = build_screen(&device, &layout, format, effects.screen);
+        // 만들지 못한 화면 이펙트는 없는 것으로 그린다. 앱이 죽는 것보다 낫다.
+        let effects = if screen.is_none() { Effects { screen: Screen::None, ..effects } } else { effects };
         let drop_instances = device.create_buffer(&wgpu::BufferDescriptor {
             label: None,
             size: (MAX_DROP_INSTANCES * 16) as u64,
@@ -504,16 +502,16 @@ impl Renderer {
             queue,
             config,
             layout,
-            pipeline,
+            background,
+            screen,
             bind_group,
             uniforms,
             cover_size: [cover_w as f32, cover_h as f32],
-            layer,
             effects,
             view: View::default(),
             glitch: Glitch::default(),
             glass: Vec::new(),
-            drops: draws_drops(layer, effects).then(|| GlassDrops::new(1.0, DROPS_SEED)),
+            drops: (effects.screen == Screen::Drops).then(|| GlassDrops::new(1.0, DROPS_SEED)),
             drop_instances,
             drop_bytes: Vec::with_capacity(MAX_DROP_INSTANCES * 16),
             last_time: None,
@@ -541,21 +539,20 @@ impl Renderer {
     fn set_effects(&mut self, effects: Effects) {
         let old = self.effects;
         self.effects = effects;
-        if shader_source(self.layer, old) != shader_source(self.layer, effects) {
-            let instanced = draws_drops(self.layer, effects);
-            let source = shader_source(self.layer, effects);
-            // 만들지 못하면 앞의 이펙트를 그대로 그린다. 앱이 죽는 것보다 낫다.
-            match build_pipeline(&self.device, &self.layout, self.config.format, &source, instanced) {
-                Some(pipeline) => {
-                    self.pipeline = pipeline;
-                    // 이미 방울을 그리던 층이면 맺힌 방울을 그대로 둔다.
-                    if !instanced {
-                        self.drops = None;
-                    } else if self.drops.is_none() {
-                        self.drops = Some(GlassDrops::new(1.0, DROPS_SEED));
-                    }
-                }
-                None => self.effects = Effects { weather: old.weather, screen: old.screen, ..effects },
+        // 만들지 못하면 앞의 이펙트를 그대로 그린다. 앱이 죽는 것보다 낫다.
+        if effects.weather != old.weather {
+            match build_pipeline(&self.device, &self.layout, self.config.format, &background_source(effects.weather), Draw::Background) {
+                Some(pipeline) => self.background = pipeline,
+                None => self.effects.weather = old.weather,
+            }
+        }
+        if effects.screen != old.screen {
+            let screen = build_screen(&self.device, &self.layout, self.config.format, effects.screen);
+            if screen.is_none() && effects.screen != Screen::None {
+                self.effects.screen = old.screen;
+            } else {
+                self.screen = screen;
+                self.drops = (effects.screen == Screen::Drops).then(|| GlassDrops::new(1.0, DROPS_SEED));
             }
         }
     }
@@ -583,7 +580,7 @@ impl Renderer {
             &self.glitch,
             cover_blur(&self.effects),
             self.effects.weather.dim(),
-            if self.layer == Layer::Back { &self.glass } else { &[] },
+            &self.glass,
         );
         let mut bytes = [0u8; UNIFORM_FLOATS * 4];
         for (i, v) in values.iter().enumerate() {
@@ -622,18 +619,17 @@ impl Renderer {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
-            // 화면 이펙트가 없으면 앞 층은 투명으로만 비운다. 플랫폼은 그때 층을 아예 두지 않는다.
-            if self.drops.is_some() {
-                if drop_count > 0 {
-                    pass.set_pipeline(&self.pipeline);
-                    pass.set_bind_group(0, &self.bind_group, &[]);
+            pass.set_bind_group(0, &self.bind_group, &[]);
+            pass.set_pipeline(&self.background);
+            pass.draw(0..3, 0..1);
+            if let Some(screen) = &self.screen {
+                pass.set_pipeline(screen);
+                if self.drops.is_none() {
+                    pass.draw(0..3, 0..1);
+                } else if drop_count > 0 {
                     pass.set_vertex_buffer(0, self.drop_instances.slice(..));
                     pass.draw(0..4, 0..drop_count);
                 }
-            } else if !(self.layer == Layer::Front && self.effects.screen == Screen::None) {
-                pass.set_pipeline(&self.pipeline);
-                pass.set_bind_group(0, &self.bind_group, &[]);
-                pass.draw(0..3, 0..1);
             }
         }
         self.queue.submit(Some(encoder.finish()));
@@ -641,14 +637,23 @@ impl Renderer {
     }
 }
 
-/// 물방울은 방울마다 사각형 하나를 겹쳐 그리고, 나머지는 화면을 덮는 삼각형 하나를 그린다.
+fn build_screen(
+    device: &wgpu::Device,
+    layout: &wgpu::PipelineLayout,
+    format: wgpu::TextureFormat,
+    screen: Screen,
+) -> Option<wgpu::RenderPipeline> {
+    screen_source(screen).and_then(|source| build_pipeline(device, layout, format, &source, screen.draw()))
+}
+
+/// 물방울 말고는 화면을 덮는 삼각형 하나를 그린다.
 /// 만들지 못하면 None 이다. wgpu 는 검증 오류를 기본으로 panic 으로 다루고, panic 은 abort 라 앱 전체가 죽는다.
 fn build_pipeline(
     device: &wgpu::Device,
     layout: &wgpu::PipelineLayout,
     format: wgpu::TextureFormat,
     source: &str,
-    instanced: bool,
+    draw: Draw,
 ) -> Option<wgpu::RenderPipeline> {
     let validation = device.push_error_scope(wgpu::ErrorFilter::Validation);
     // 셰이더를 백엔드 언어로 바꾸거나 드라이버가 컴파일하다 실패하면 Validation 이 아니라 Internal 이다.
@@ -662,16 +667,11 @@ fn build_pipeline(
         step_mode: wgpu::VertexStepMode::Instance,
         attributes: &wgpu::vertex_attr_array![0 => Float32x4],
     });
-    let (vs, fs, buffers, topology, blend) = if instanced {
-        (
-            "vs_drop",
-            "fs_drop",
-            std::slice::from_ref(&instance_layout),
-            wgpu::PrimitiveTopology::TriangleStrip,
-            Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
-        )
-    } else {
-        ("vs_main", "fs_main", &[][..], wgpu::PrimitiveTopology::TriangleList, None)
+    let overlay = Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING);
+    let (vs, fs, buffers, topology, blend) = match draw {
+        Draw::Background => ("vs_main", "fs_main", &[][..], wgpu::PrimitiveTopology::TriangleList, None),
+        Draw::Overlay => ("vs_main", "fs_main", &[][..], wgpu::PrimitiveTopology::TriangleList, overlay),
+        Draw::Drops => ("vs_drop", "fs_drop", std::slice::from_ref(&instance_layout), wgpu::PrimitiveTopology::TriangleStrip, overlay),
     };
     let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
         label: None,
@@ -731,55 +731,58 @@ mod tests {
         assert_eq!(sizes, vec![(2, 1), (1, 1)]);
     }
 
+    /// 날씨마다 배경 하나, 화면 이펙트마다 겹칠 것 하나. 이름은 실패할 때 어느 조합인지 보이게 한다.
+    fn every_shader() -> Vec<(String, String, Draw)> {
+        let backgrounds = WEATHERS.into_iter().map(|w| (format!("{w:?}"), background_source(w), Draw::Background));
+        let screens = SCREENS.into_iter().filter_map(|s| screen_source(s).map(|source| (format!("{s:?}"), source, s.draw())));
+        backgrounds.chain(screens).collect()
+    }
+
+    fn validate(name: &str, source: &str) -> (naga::Module, naga::valid::ModuleInfo) {
+        let module = naga::front::wgsl::parse_str(source).unwrap_or_else(|e| panic!("{name}: {}", e.emit_to_string(source)));
+        let info = naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::empty())
+            .validate(&module)
+            .unwrap_or_else(|e| panic!("{name}: {e:?}"));
+        (module, info)
+    }
+
     #[test]
-    fn every_layer_and_effect_combination_parses_and_validates() {
-        for layer in [Layer::Back, Layer::Front] {
-            for weather in WEATHERS {
-                for screen in SCREENS {
-                    let source = shader_source(layer, effects(weather, screen));
-                    let module = naga::front::wgsl::parse_str(&source)
-                        .unwrap_or_else(|e| panic!("{layer:?} {weather:?} {screen:?}: {}", e.emit_to_string(&source)));
-                    naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::empty())
-                        .validate(&module)
-                        .unwrap_or_else(|e| panic!("{layer:?} {weather:?} {screen:?}: {e:?}"));
-                    let entries: Vec<_> = module.entry_points.iter().map(|e| e.name.as_str()).collect();
-                    let expected = if draws_drops(layer, effects(weather, screen)) { ["vs_drop", "fs_drop"] } else { ["vs_main", "fs_main"] };
-                    assert!(expected.iter().all(|e| entries.contains(e)), "{layer:?} {screen:?}: {entries:?}");
-                }
-            }
+    fn every_shader_parses_validates_and_has_its_entry_points() {
+        for (name, source, draw) in every_shader() {
+            let (module, _) = validate(&name, &source);
+            let entries: Vec<_> = module.entry_points.iter().map(|e| e.name.as_str()).collect();
+            let expected = if draw == Draw::Drops { ["vs_drop", "fs_drop"] } else { ["vs_main", "fs_main"] };
+            assert!(expected.iter().all(|e| entries.contains(e)), "{name}: {entries:?}");
         }
+    }
+
+    #[test]
+    fn no_screen_effect_draws_nothing_over_the_background() {
+        assert!(screen_source(Screen::None).is_none());
     }
 
     /// 문법이 맞아도 바인딩을 보지 못하는 단계에서 읽으면 기기에서 파이프라인을 만들 때 실패한다.
     #[test]
     fn every_stage_that_reads_a_binding_can_see_it() {
-        for layer in [Layer::Back, Layer::Front] {
-            for weather in WEATHERS {
-                for screen in SCREENS {
-                    let source = shader_source(layer, effects(weather, screen));
-                    let module = naga::front::wgsl::parse_str(&source).unwrap();
-                    let info = naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::empty())
-                        .validate(&module)
-                        .unwrap();
-                    for (i, ep) in module.entry_points.iter().enumerate() {
-                        let stage = match ep.stage {
-                            naga::ShaderStage::Vertex => wgpu::ShaderStages::VERTEX,
-                            naga::ShaderStage::Fragment => wgpu::ShaderStages::FRAGMENT,
-                            _ => continue,
-                        };
-                        for (handle, var) in module.global_variables.iter() {
-                            let Some(binding) = &var.binding else { continue };
-                            if info.get_entry_point(i)[handle].is_empty() {
-                                continue;
-                            }
-                            assert!(
-                                BINDING_VISIBILITY[binding.binding as usize].contains(stage),
-                                "{layer:?} {screen:?}: {} reads binding {} in {stage:?}",
-                                ep.name,
-                                binding.binding,
-                            );
-                        }
+        for (name, source, _) in every_shader() {
+            let (module, info) = validate(&name, &source);
+            for (i, ep) in module.entry_points.iter().enumerate() {
+                let stage = match ep.stage {
+                    naga::ShaderStage::Vertex => wgpu::ShaderStages::VERTEX,
+                    naga::ShaderStage::Fragment => wgpu::ShaderStages::FRAGMENT,
+                    _ => continue,
+                };
+                for (handle, var) in module.global_variables.iter() {
+                    let Some(binding) = &var.binding else { continue };
+                    if info.get_entry_point(i)[handle].is_empty() {
+                        continue;
                     }
+                    assert!(
+                        BINDING_VISIBILITY[binding.binding as usize].contains(stage),
+                        "{name}: {} reads binding {} in {stage:?}",
+                        ep.name,
+                        binding.binding,
+                    );
                 }
             }
         }
@@ -791,22 +794,6 @@ mod tests {
             let blur = cover_blur(&effects(Weather::Rain, screen));
             assert_eq!(blur > 0.0, screen == Screen::Drops, "{screen:?}");
         }
-    }
-
-    #[test]
-    fn front_layer_shader_ignores_weather() {
-        for screen in SCREENS {
-            let rain = shader_source(Layer::Front, effects(Weather::Rain, screen));
-            let snow = shader_source(Layer::Front, effects(Weather::Snow, screen));
-            assert_eq!(rain, snow, "{screen:?}");
-        }
-    }
-
-    #[test]
-    fn back_layer_shader_ignores_screen_effect() {
-        let film = shader_source(Layer::Back, effects(Weather::Rain, Screen::Film));
-        let none = shader_source(Layer::Back, effects(Weather::Rain, Screen::None));
-        assert_eq!(film, none);
     }
 
     #[test]
@@ -842,14 +829,6 @@ mod tests {
 
         e.camera_paused = false;
         assert_ne!(camera_view(&view, &e, 7.0).shift, view.shift);
-    }
-
-    #[test]
-    fn front_layer_needs_a_transparent_alpha_mode() {
-        use wgpu::CompositeAlphaMode::*;
-        assert_eq!(front_alpha_mode(&[Opaque]), None);
-        assert_eq!(front_alpha_mode(&[Opaque, PostMultiplied]), Some(PostMultiplied));
-        assert_eq!(front_alpha_mode(&[Opaque, Inherit, PreMultiplied]), Some(PreMultiplied));
     }
 
     #[test]

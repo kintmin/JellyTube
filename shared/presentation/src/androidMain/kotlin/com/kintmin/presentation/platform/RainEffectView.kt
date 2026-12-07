@@ -1,7 +1,6 @@
 package com.kintmin.presentation.platform
 
 import android.content.Context
-import android.graphics.PixelFormat
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
@@ -15,30 +14,12 @@ import java.nio.ByteBuffer
 internal class RainCover(val pixels: ByteBuffer, val width: Int, val height: Int)
 
 /**
- * 두 층이 같은 시각으로 그려야 흔들림이 맞는다. 기준은 첫 층이 창에 붙을 때 잡고 모든 층이 떨어지면 버린다 —
- * 프로세스 전체에 하나로 두면 렌더러에 넘기는 f32 시각이 앱 수명만큼 커져 정밀도를 잃는다. 메인 스레드에서만 바꾼다.
- */
-private object EffectClock {
-    private var attached = 0
-    @Volatile var startNanos = System.nanoTime()
-        private set
-
-    fun attach() {
-        if (attached++ == 0) startNanos = System.nanoTime()
-    }
-
-    fun detach() {
-        attached--
-    }
-}
-
-/**
  * 이펙트를 그리는 표면. 네이티브 호출은 전부 전용 렌더 스레드에서 한다 — 표시 모드가 Fifo 라
  * 그리기가 vsync 까지 막힐 수 있어 메인 스레드에 두지 않는다.
  *
  * 움직일 것이 없으면 매 프레임 그리지 않고 값이 바뀔 때만 한 장 그린다.
  */
-internal class RainEffectView(context: Context, private val isFront: Boolean) : SurfaceView(context), SurfaceHolder.Callback {
+internal class RainEffectView(context: Context) : SurfaceView(context), SurfaceHolder.Callback {
 
     var onUnavailable: () -> Unit = {}
 
@@ -60,6 +41,9 @@ internal class RainEffectView(context: Context, private val isFront: Boolean) : 
     @Volatile private var glitch = RainEffectGlitch.NONE
     @Volatile private var isRunning = false
 
+    // 창에 붙을 때 잡는다. 프로세스 기준으로 두면 렌더러에 넘기는 f32 시각이 앱 수명만큼 커져 정밀도를 잃는다.
+    @Volatile private var startNanos = System.nanoTime()
+
     // 아래는 렌더 스레드에서만 읽고 쓴다.
     private var handle = 0L
     private var surfaceSize: Pair<Int, Int>? = null
@@ -71,11 +55,6 @@ internal class RainEffectView(context: Context, private val isFront: Boolean) : 
 
     init {
         holder.addCallback(this)
-        if (isFront) {
-            // 트리에서는 Compose 아래에 두어 누르기는 Compose 가 받고, 합성만 창 맨 위로 올린다.
-            setZOrderOnTop(true)
-            holder.setFormat(PixelFormat.TRANSLUCENT)
-        }
     }
 
     fun setCoverPath(path: String?) {
@@ -132,12 +111,7 @@ internal class RainEffectView(context: Context, private val isFront: Boolean) : 
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        EffectClock.attach()
-    }
-
-    override fun onDetachedFromWindow() {
-        EffectClock.detach()
-        super.onDetachedFromWindow()
+        startNanos = System.nanoTime()
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -187,7 +161,7 @@ internal class RainEffectView(context: Context, private val isFront: Boolean) : 
         val e = effects
         handle = RainEffectNative.create(
             holder.surface, size.first, size.second, cover.pixels, cover.width, cover.height,
-            isFront, e.weather, e.screen, e.camera, e.isCameraPaused,
+            e.weather, e.screen, e.camera, e.isCameraPaused,
         )
         if (handle == 0L) return reportUnavailable()
         val view = view
@@ -214,8 +188,8 @@ internal class RainEffectView(context: Context, private val isFront: Boolean) : 
 
     /** 움직일 것이 있을 때만 프레임 수를 알린다. 알리지 않으면 그리는 동안 디스플레이가 최고 주사율로 올라간다. */
     private fun updateAnimating(force: Boolean = false) {
-        val animating = effects.animates(isFront)
-        val fps = effects.framesPerSecond(isFront)
+        val animating = effects.animates()
+        val fps = effects.framesPerSecond()
         if (animating == isAnimating && fps == framesPerSecond && !force) return
         isAnimating = animating
         framesPerSecond = fps
@@ -233,7 +207,7 @@ internal class RainEffectView(context: Context, private val isFront: Boolean) : 
         if (!isAnimating && handle != 0L) renderNow()
     }
 
-    private fun renderNow() = RainEffectNative.render(handle, (System.nanoTime() - EffectClock.startNanos) / 1e9f)
+    private fun renderNow() = RainEffectNative.render(handle, (System.nanoTime() - startNanos) / 1e9f)
 
     private fun startFrameLoopIfNeeded() {
         if (!isAnimating || isLooping || !isRunning) return
