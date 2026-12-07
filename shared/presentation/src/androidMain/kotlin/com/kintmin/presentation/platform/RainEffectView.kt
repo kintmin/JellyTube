@@ -171,8 +171,9 @@ internal class RainEffectView(context: Context) : SurfaceView(context), SurfaceH
         RainEffectNative.setGlitch(handle, g.top, g.bottom, g.left, g.right, g.shift, g.strength)
     }
 
-    private fun applyEffects(e: RainEffectSettings) =
-        RainEffectNative.setEffects(handle, e.weather, e.screen, e.camera, e.isCameraPaused)
+    private fun applyEffects(e: RainEffectSettings) {
+        if (!RainEffectNative.setEffects(handle, e.weather, e.screen, e.camera, e.isCameraPaused)) reportUnavailable()
+    }
 
     private fun destroyRenderer() {
         if (handle == 0L) return

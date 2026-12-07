@@ -92,7 +92,7 @@ final class RainEffectView: UIView, IosRainEffectSurface {
         effects = next
         self.animates = animates
         self.framesPerSecond = fps
-        if let handle { jt_effect_set_effects(handle, weather, screen, camera, cameraPaused) }
+        if let handle, !jt_effect_set_effects(handle, weather, screen, camera, cameraPaused) { reportUnavailable() }
         displayLink?.preferredFrameRateRange = CAFrameRateRange(minimum: fps, maximum: fps, preferred: fps)
         displayLink?.isPaused = !animates
         renderIfIdle()

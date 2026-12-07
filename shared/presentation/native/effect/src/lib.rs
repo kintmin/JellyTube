@@ -100,7 +100,6 @@ impl Camera {
 enum Draw {
     Background,
     Overlay,
-    /// 방울마다 사각형 하나를 겹쳐 그린다.
     Drops,
 }
 
@@ -486,8 +485,9 @@ impl Renderer {
         });
         let background = build_pipeline(&device, &layout, format, &background_source(effects.weather), Draw::Background)?;
         let screen = build_screen(&device, &layout, format, effects.screen);
-        // 만들지 못한 화면 이펙트는 없는 것으로 그린다. 앱이 죽는 것보다 낫다.
-        let effects = if screen.is_none() { Effects { screen: Screen::None, ..effects } } else { effects };
+        if screen.is_none() && effects.screen != Screen::None {
+            return None;
+        }
         let drop_instances = device.create_buffer(&wgpu::BufferDescriptor {
             label: None,
             size: (MAX_DROP_INSTANCES * 16) as u64,
@@ -536,25 +536,32 @@ impl Renderer {
         self.glitch = glitch;
     }
 
-    fn set_effects(&mut self, effects: Effects) {
+    /// 고른 이펙트를 만들지 못하면 false 다. 그동안은 앞의 이펙트를 그리고, 플랫폼은 렌더러를 만들지 못했을 때처럼
+    /// 표지만 띄운다 — 그리지 못하는 이펙트를 켜진 것으로 두면 글리치에 맞춰 글씨만 흔들리고 빈 화면을 매 프레임 그린다.
+    fn set_effects(&mut self, effects: Effects) -> bool {
         let old = self.effects;
         self.effects = effects;
-        // 만들지 못하면 앞의 이펙트를 그대로 그린다. 앱이 죽는 것보다 낫다.
+        let mut built = true;
         if effects.weather != old.weather {
             match build_pipeline(&self.device, &self.layout, self.config.format, &background_source(effects.weather), Draw::Background) {
                 Some(pipeline) => self.background = pipeline,
-                None => self.effects.weather = old.weather,
+                None => {
+                    self.effects.weather = old.weather;
+                    built = false;
+                }
             }
         }
         if effects.screen != old.screen {
             let screen = build_screen(&self.device, &self.layout, self.config.format, effects.screen);
             if screen.is_none() && effects.screen != Screen::None {
                 self.effects.screen = old.screen;
+                built = false;
             } else {
                 self.screen = screen;
                 self.drops = (effects.screen == Screen::Drops).then(|| GlassDrops::new(1.0, DROPS_SEED));
             }
         }
+        built
     }
 
     fn render(&mut self, time: f32) {
@@ -646,7 +653,6 @@ fn build_screen(
     screen_source(screen).and_then(|source| build_pipeline(device, layout, format, &source, screen.draw()))
 }
 
-/// 물방울 말고는 화면을 덮는 삼각형 하나를 그린다.
 /// 만들지 못하면 None 이다. wgpu 는 검증 오류를 기본으로 panic 으로 다루고, panic 은 abort 라 앱 전체가 죽는다.
 fn build_pipeline(
     device: &wgpu::Device,

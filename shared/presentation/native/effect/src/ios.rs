@@ -67,8 +67,8 @@ pub unsafe extern "C" fn jt_effect_destroy(handle: *mut c_void) {
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn jt_effect_set_effects(handle: *mut c_void, weather: i32, screen: i32, camera: i32, camera_paused: bool) {
-    unsafe { &mut *(handle as *mut Renderer) }.set_effects(Effects::from_indices(weather, screen, camera, camera_paused));
+pub unsafe extern "C" fn jt_effect_set_effects(handle: *mut c_void, weather: i32, screen: i32, camera: i32, camera_paused: bool) -> bool {
+    unsafe { &mut *(handle as *mut Renderer) }.set_effects(Effects::from_indices(weather, screen, camera, camera_paused))
 }
 
 #[unsafe(no_mangle)]

@@ -34,7 +34,8 @@ internal object RainEffectNative {
 
     /** 판 하나가 x, y, w, h, radius 다섯 값이다. */
     @JvmStatic external fun setGlass(handle: Long, values: FloatArray)
-    @JvmStatic external fun setEffects(handle: Long, weather: Int, screen: Int, camera: Int, cameraPaused: Boolean)
+    /** 고른 이펙트를 만들지 못하면 false 다. 렌더러를 만들지 못했을 때처럼 표지만 띄운다. */
+    @JvmStatic external fun setEffects(handle: Long, weather: Int, screen: Int, camera: Int, cameraPaused: Boolean): Boolean
     @JvmStatic external fun setGlitch(handle: Long, top: Float, bottom: Float, left: Float, right: Float, shift: Float, strength: Float)
     @JvmStatic external fun render(handle: Long, time: Float)
     @JvmStatic external fun destroy(handle: Long)

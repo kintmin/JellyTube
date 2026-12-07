@@ -132,9 +132,9 @@ pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_s
     screen: jint,
     camera: jint,
     camera_paused: jboolean,
-) {
+) -> jboolean {
     let renderer = unsafe { &mut *(handle as *mut Renderer) };
-    renderer.set_effects(Effects::from_indices(weather, screen, camera, camera_paused != 0));
+    jboolean::from(renderer.set_effects(Effects::from_indices(weather, screen, camera, camera_paused != 0)))
 }
 
 #[unsafe(no_mangle)]
