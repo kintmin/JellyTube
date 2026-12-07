@@ -38,9 +38,11 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ListeningModeViewModelTest {
@@ -217,6 +219,34 @@ class ListeningModeViewModelTest {
         assertEquals("/cover.jpg", state.coverImagePath)
         assertEquals(listOf(1, 3, 2), state.tracks.map { it.mediaId })
         assertEquals(1, state.currentTrackIndex)
+    }
+
+    @Test
+    fun `재생 위치만 바뀌면 화면 상태는 그대로 두고 위치만 내보낸다`() = runTest(dispatcher) {
+        val vm = viewModel()
+        runCurrent()
+        val before = vm.uiState.value
+        every { playback.currentPosition } returns 5_000L
+
+        vm.sendIntent(ListeningModeIntent.OnRefresh)
+        runCurrent()
+
+        assertSame(before, vm.uiState.value)
+        assertEquals(5.seconds, vm.position.value)
+    }
+
+    @Test
+    fun `끄는 동안에는 폴링이 위치를 되돌리지 않고 손을 떼면 그 자리로 옮긴다`() = runTest(dispatcher) {
+        val vm = viewModel()
+        runCurrent()
+        vm.sendIntent(ListeningModeIntent.OnChangeSeek(42f))
+        vm.sendIntent(ListeningModeIntent.OnRefresh)
+        runCurrent()
+        assertEquals(42.seconds, vm.position.value)
+
+        vm.sendIntent(ListeningModeIntent.OnFinishSeek)
+        runCurrent()
+        verify { playback.seek(42.seconds) }
     }
 
     @Test

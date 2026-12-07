@@ -104,7 +104,7 @@ fun ListeningModePlaybackBarView(
                 drawLine(overlayContentFaint, Offset(0f, y), Offset(size.width, y), LINE_WIDTH.toPx(), StrokeCap.Round)
             }
             // 위치는 다시 그리지 않고 레이어를 옮겨 나타낸다 — Android 9 이하의 Compose 레이어는 다시 그릴 때마다 다음
-            // 프레임을 한 번 더 그리게 해서, 매번 다시 그리면 초당 30번으로 줄인 것이 60번이 된다.
+            // 프레임을 한 번 더 그리게 해서, 위치를 따라 다시 그리면 화면 갱신을 줄여도 매 프레임 그려진다.
             val moveToPosition = Modifier
                 .fillMaxSize()
                 .graphicsLayer { translationX = size.width * (shownSeconds() / latestTotalSeconds) }

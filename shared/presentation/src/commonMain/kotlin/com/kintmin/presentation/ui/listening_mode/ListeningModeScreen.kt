@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -55,6 +56,8 @@ import com.kintmin.presentation.ui.listening_mode.panels.ListeningModePanelsView
 import com.kintmin.presentation.ui.listening_mode.texts.ListeningModeTextDialog
 import com.kintmin.presentation.ui.listening_mode.texts.ListeningModeTextDialogTarget
 import kotlin.math.roundToInt
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import org.koin.compose.viewmodel.koinViewModel
 
 /** 띠가 지나갈 때 글씨가 밀리는 몫. 배경만큼 밀면 읽던 글씨가 통째로 튄다. */
@@ -64,9 +67,10 @@ private const val GLITCH_TEXT_SHIFT = 0.3f
 fun ListeningModeScreen(navigateToBack: () -> Unit) {
     val viewModel = koinViewModel<ListeningModeViewModel>()
     val data by viewModel.uiState.collectAsState()
+    val position = viewModel.position.collectAsState()
     val toaster = rememberToaster()
 
-    ListeningModeScreen(navigateToBack = navigateToBack, data = data, sendIntent = viewModel::sendIntent)
+    ListeningModeScreen(navigateToBack = navigateToBack, data = data, position = position, sendIntent = viewModel::sendIntent)
 
     LaunchedEffect(viewModel) {
         viewModel.eventFlow.collect { event ->
@@ -81,6 +85,7 @@ fun ListeningModeScreen(navigateToBack: () -> Unit) {
 fun ListeningModeScreen(
     navigateToBack: () -> Unit,
     data: ListeningModeUiState,
+    position: State<Duration>,
     sendIntent: (ListeningModeIntent) -> Unit,
 ) {
     PlaybackPollingEffect { sendIntent(ListeningModeIntent.OnRefresh) }
@@ -201,6 +206,7 @@ fun ListeningModeScreen(
                 }
                 ListeningModePanelsView(
                     data = data,
+                    position = position,
                     screen = screen,
                     glassRegistry = glassRegistry,
                     sendIntent = sendIntent,
@@ -299,7 +305,12 @@ internal fun Modifier.observeInteraction(onInteract: () -> Unit): Modifier = poi
 private fun ListeningModeScreenPreview() {
     JellyTubeTheme {
         Box(modifier = Modifier.height(390.dp)) {
-            ListeningModeScreen(navigateToBack = {}, data = ListeningModeUiState.getMock(), sendIntent = {})
+            ListeningModeScreen(
+                navigateToBack = {},
+                data = ListeningModeUiState.getMock(),
+                position = remember { mutableStateOf(72.seconds) },
+                sendIntent = {},
+            )
         }
     }
 }
