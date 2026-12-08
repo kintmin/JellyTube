@@ -1,0 +1,19 @@
+[package]
+name = "jellytube_pitch"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "api-22"] }
+rubato = "5.1.0"
+audioadapter-buffers = "5.2"
+jni = "0.21"
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

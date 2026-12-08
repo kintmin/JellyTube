@@ -1,0 +1,151 @@
+use std::path::Path;
+use std::sync::OnceLock;
+
+use audioadapter_buffers::direct::InterleavedSlice;
+use ort::environment::Environment;
+use ort::session::Session;
+use ort::value::Tensor;
+use rubato::{Fft, FixedSync, Resampler};
+
+pub const SAMPLE_RATE: usize = 16_000;
+const HOP: usize = 160;
+const CONTEXT: usize = SAMPLE_RATE;
+/// RMVPE 칸은 32.70Hz 부터 20cent 간격.
+const FIRST_CENTS: f64 = 1997.3794084376191;
+const CENTS_STEP: f64 = 20.0;
+
+pub fn resample(pcm: &[f32], rate_in: usize) -> Result<Vec<f32>, String> {
+    if rate_in == SAMPLE_RATE {
+        return Ok(pcm.to_vec());
+    }
+    let mut resampler =
+        Fft::<f32>::new(rate_in, SAMPLE_RATE, 1024, 1, FixedSync::Input).map_err(|e| e.to_string())?;
+    let input = InterleavedSlice::new(pcm, 1, pcm.len()).map_err(|e| e.to_string())?;
+    let output = resampler.process_all(&input, pcm.len(), None).map_err(|e| e.to_string())?;
+    Ok(output.take_data())
+}
+
+/// ONNX Runtime 은 앱이 싣는 공유 라이브러리를 처음 한 번 불러와 쓴다.
+pub fn environment(ort_library: &Path) -> Result<&'static Environment, String> {
+    static ENV: OnceLock<Environment> = OnceLock::new();
+    if let Some(env) = ENV.get() {
+        return Ok(env);
+    }
+    let env = ort::init_from(ort_library).map_err(|e| e.to_string())?.build().map_err(|e| e.to_string())?;
+    Ok(ENV.get_or_init(|| env))
+}
+
+/// 16kHz 모노 음원을 조각 + 앞뒤 1초 문맥으로 나눠 10ms 마다 f0(Hz, 무성은 0)를 낸다.
+pub fn estimate(
+    env: &Environment,
+    model: &Path,
+    audio: &[f32],
+    chunk_seconds: usize,
+    threshold: f32,
+    mut on_chunk: impl FnMut(usize, usize),
+) -> ort::Result<Vec<f32>> {
+    let mut session = Session::builder(env)?.commit_from_file(model)?;
+    let chunk = chunk_seconds * SAMPLE_RATE;
+    let frames = audio.len() / HOP + 1;
+    let mut f0 = vec![0f32; frames];
+    let chunk_count = audio.len().div_ceil(chunk);
+    for (index, s) in (0..audio.len()).step_by(chunk).enumerate() {
+        on_chunk(index + 1, chunk_count);
+        let a = s.saturating_sub(CONTEXT);
+        let b = (s + chunk + CONTEXT).min(audio.len());
+        let input = Tensor::from_array(([1usize, b - a], audio[a..b].to_vec()))?;
+        let outputs = session.run(ort::inputs![input])?;
+        let (shape, salience) = outputs[0].try_extract_tensor::<f32>()?;
+        let bins = shape[2] as usize;
+        let lo = (s - a) / HOP;
+        let hi = lo + chunk.min(audio.len() - s) / HOP;
+        let k = s / HOP;
+        for j in 0..(hi - lo).min(frames - k) {
+            let row = &salience[(lo + j) * bins..(lo + j + 1) * bins];
+            f0[k + j] = decode(row, threshold);
+        }
+    }
+    Ok(f0)
+}
+
+/// 봉우리 주변 9칸의 salience 가중 평균(모델이 함께 내놓는 디코더).
+fn decode(salience: &[f32], threshold: f32) -> f32 {
+    let peak = (0..salience.len()).fold(0, |p, i| if salience[i] > salience[p] { i } else { p });
+    if salience[peak] <= threshold {
+        return 0.0;
+    }
+    let (mut weight_sum, mut cents_sum) = (0f64, 0f64);
+    for i in peak.saturating_sub(4)..=(peak + 4).min(salience.len() - 1) {
+        let w = salience[i].max(0.0) as f64;
+        weight_sum += w;
+        cents_sum += w * (FIRST_CENTS + CENTS_STEP * i as f64);
+    }
+    (10.0 * 2f64.powf(cents_sum / weight_sum.max(1e-12) / 1200.0)) as f32
+}
+
+#[cfg(target_os = "android")]
+mod android {
+    use std::path::Path;
+
+    use jni::JNIEnv;
+    use jni::objects::{JClass, JFloatArray, JObject, JString, JValue};
+    use jni::sys::{jfloat, jfloatArray, jint};
+
+    fn read(env: &mut JNIEnv, array: &JFloatArray) -> jni::errors::Result<Vec<f32>> {
+        let mut buf = vec![0f32; env.get_array_length(array)? as usize];
+        env.get_float_array_region(array, 0, &mut buf)?;
+        Ok(buf)
+    }
+
+    fn give(env: &mut JNIEnv, result: Result<Vec<f32>, String>) -> jfloatArray {
+        let made = result.and_then(|data| {
+            let out = env.new_float_array(data.len() as i32).map_err(|e| e.to_string())?;
+            env.set_float_array_region(&out, 0, &data).map_err(|e| e.to_string())?;
+            Ok(out)
+        });
+        match made {
+            Ok(out) => out.into_raw(),
+            Err(message) => {
+                if !env.exception_check().unwrap_or(false) {
+                    let _ = env.throw_new("java/lang/RuntimeException", message);
+                }
+                std::ptr::null_mut()
+            }
+        }
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_com_kintmin_jellytube_pitch_1poc_RustPitch_resample<'l>(
+        mut env: JNIEnv<'l>,
+        _class: JClass<'l>,
+        pcm: JFloatArray<'l>,
+        rate_in: jint,
+    ) -> jfloatArray {
+        let result = read(&mut env, &pcm).map_err(|e| e.to_string()).and_then(|pcm| super::resample(&pcm, rate_in as usize));
+        give(&mut env, result)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_com_kintmin_jellytube_pitch_1poc_RustPitch_estimate<'l>(
+        mut env: JNIEnv<'l>,
+        _class: JClass<'l>,
+        ort_library: JString<'l>,
+        model: JString<'l>,
+        audio: JFloatArray<'l>,
+        chunk_seconds: jint,
+        threshold: jfloat,
+        on_chunk: JObject<'l>,
+    ) -> jfloatArray {
+        let result = (|| -> Result<Vec<f32>, String> {
+            let ort_library: String = env.get_string(&ort_library).map_err(|e| e.to_string())?.into();
+            let model: String = env.get_string(&model).map_err(|e| e.to_string())?.into();
+            let audio = read(&mut env, &audio).map_err(|e| e.to_string())?;
+            let ort_env = super::environment(Path::new(&ort_library))?;
+            super::estimate(ort_env, Path::new(&model), &audio, chunk_seconds as usize, threshold, |i, n| {
+                let _ = env.call_method(&on_chunk, "onChunk", "(II)V", &[JValue::Int(i as i32), JValue::Int(n as i32)]);
+            })
+            .map_err(|e| e.to_string())
+        })();
+        give(&mut env, result)
+    }
+}

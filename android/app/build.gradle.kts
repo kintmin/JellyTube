@@ -84,9 +84,9 @@ android {
             ndk { abiFilters += listOf("x86_64") }
             isMinifyEnabled = false
             isShrinkResources = false
-            applicationIdSuffix = ".dev"
+            applicationIdSuffix = ".pitchpoc" // 음정 PoC: 작업 중인 dev 앱(DB 스키마가 다름)과 나란히 깐다
             versionNameSuffix = "-dev"
-            manifestPlaceholders[ManifestPlaceholdersKey.APP_LABEL] = AppConfiguration.DEBUG_APP_NAME
+            manifestPlaceholders[ManifestPlaceholdersKey.APP_LABEL] = "JellyTube(음정PoC)"
         }
     }
 
@@ -187,9 +187,9 @@ abstract class CargoNdkTask @Inject constructor(
 }
 
 val effectCrate = rootProject.layout.projectDirectory.dir("shared/presentation/native/effect")
-fun registerCargoNdk(name: String, abiList: List<String>) = tasks.register<CargoNdkTask>(name) {
-    crateSources.from(effectCrate.dir("src"), effectCrate.file("Cargo.toml"), effectCrate.file("Cargo.lock"))
-    crateDir.set(effectCrate)
+fun registerCargoNdk(name: String, abiList: List<String>, crate: Directory = effectCrate) = tasks.register<CargoNdkTask>(name) {
+    crateSources.from(crate.dir("src"), crate.file("Cargo.toml"), crate.file("Cargo.lock"))
+    crateDir.set(crate)
     abis.set(abiList)
     platform.set(AppConfiguration.MIN_SDK)
     ndkDir.set(androidComponents.sdkComponents.ndkDirectory)
@@ -198,11 +198,17 @@ fun registerCargoNdk(name: String, abiList: List<String>) = tasks.register<Cargo
 val releaseAbis = android.defaultConfig.ndk.abiFilters.toList()
 val cargoNdkRelease = registerCargoNdk("cargoNdkRelease", releaseAbis)
 val cargoNdkDebug = registerCargoNdk("cargoNdkDebug", releaseAbis + android.buildTypes.getByName("debug").ndk.abiFilters)
+val cargoNdkPitch = registerCargoNdk(
+    "cargoNdkPitch",
+    releaseAbis + android.buildTypes.getByName("debug").ndk.abiFilters,
+    rootProject.layout.projectDirectory.dir("poc/karaoke-pitch/native"),
+)
 
 androidComponents {
     onVariants { variant ->
         val cargoNdk = if (variant.buildType == "debug") cargoNdkDebug else cargoNdkRelease
         variant.sources.jniLibs?.addGeneratedSourceDirectory(cargoNdk, CargoNdkTask::outputDir)
+        if (variant.buildType == "debug") variant.sources.jniLibs?.addGeneratedSourceDirectory(cargoNdkPitch, CargoNdkTask::outputDir)
     }
     onVariants { variant ->
         val renameApk = tasks.register<RenameApkTask>(
@@ -295,6 +301,9 @@ dependencies {
 
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.exoplayer)
+
+    // 음정 PoC
+    implementation(libs.onnxruntime.android)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
