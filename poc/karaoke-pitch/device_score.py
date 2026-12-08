@@ -1,7 +1,6 @@
-"""기기 PoC 의 덤프(f0 한 줄에 하나)를 참고 갈래와 비교해 채점한다.
+"""기기에서 뽑은 f0 덤프(# 머리줄 뒤에 10ms 마다 한 줄)를 참고 갈래와 비교해 채점한다.
 
-  adb pull /sdcard/Android/data/<앱 id>/files/pitch_poc/ out/device/
-  python device_score.py out/device/pitch_poc/<덤프>.txt [...]
+  python device_score.py <덤프>.txt [...]
 
 참고 갈래(vocals_melroformer_rmvpe)는 ./run.sh ref 가 만든다.
 """

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # 기기 분석 중 2초마다 기록: 프로세스 CPU%, 코어별 주파수(스로틀링), GPU 사용률·클럭, 배터리 온도
-#   ./device_monitor.sh <adb serial> <out.csv>   (Ctrl+C 로 멈춤)
+#   ./device_monitor.sh <adb serial> <앱 id> <out.csv>   (Ctrl+C 로 멈춤)
 # SoC 온도 센서는 루트가 없으면 읽을 수 없어 배터리 온도로 대신한다.
 set -u
 export MSYS_NO_PATHCONV=1
 D=$1
-OUT=$2
-PKG=com.kintmin.jellytube.pitchpoc
+PKG=$2
+OUT=$3
 echo "time,proc_cpu_pct,$(seq -s, -f 'cpu%g_khz' 0 7),gpu_util,gpu_clock_mhz,battery_temp_c" > "$OUT"
 while true; do
   adb -s "$D" shell "

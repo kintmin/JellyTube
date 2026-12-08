@@ -30,21 +30,15 @@ python -m venv .venv
 
 ## 2단계: 기기
 
-기기 측정 앱 코드는 이 트리에 없다 — 병합 전에 걷어냈고 PR #207 의 커밋에 남아 있다. 그 브랜치의 debug 빌드는
-별도 앱(`com.kintmin.jellytube.pitchpoc`)으로 깔리고, 곡 세부정보에 "음정 분석 (PoC)" 가 생긴다. 리샘플러로
-TarsosDSP(GPL-3.0)를 쓰므로 그 코드를 앱으로 가져오지 않는다. 모델은 APK 에 넣지 않으므로 먼저 만들어 올린다.
+기기 쪽은 앱이 같은 모델로 뽑은 f0 덤프를 PC 에서 채점한다. 덤프는 `#` 로 시작하는 머리줄 뒤에 10ms 프레임마다
+f0(Hz, 무성은 0)를 한 줄씩 적은 텍스트다. 모델은 APK 에 넣지 않으므로 만들어 앱의 외부 파일 폴더로 올린다.
 
 ```sh
-python device_models.py      # rmvpe-int8.onnx, scnet-vocals.int8.onnx
-adb push models/rmvpe-int8.onnx models/rmvpe.onnx models/fcpe.onnx models/scnet-vocals.int8.onnx     /sdcard/Android/data/com.kintmin.jellytube.pitchpoc/files/models/
+python device_models.py      # models/rmvpe-int8.onnx
+adb push models/rmvpe-int8.onnx /sdcard/Android/data/<앱 id>/files/models/
 ```
 
 - Git Bash 에서는 `export MSYS_NO_PATHCONV=1` 을 먼저 한다. 아니면 `/sdcard/...` 가 Windows 경로로 바뀐다.
-- 분석 중에는 `./device_monitor.sh <serial> out/mon.csv` 로 CPU%·코어 주파수·GPU·배터리 온도를 2초마다 남긴다.
-  SoC 온도는 루트 없이 읽을 수 없다. 충전 중이면 배터리 온도와 잔량은 판단에 쓰지 않는다.
-- 결과 화면의 덤프 파일을 받아 채점한다.
-
-```sh
-adb pull /sdcard/Android/data/com.kintmin.jellytube.pitchpoc/files/pitch_poc/ out/device/
-python device_score.py out/device/pitch_poc/*.txt
-```
+- 분석 중에는 `./device_monitor.sh <serial> <앱 id> out/mon.csv` 로 CPU%·코어 주파수·GPU·배터리 온도를 2초마다
+  남긴다. SoC 온도는 루트 없이 읽을 수 없다. 충전 중이면 배터리 온도와 잔량은 판단에 쓰지 않는다.
+- 덤프를 받아 채점한다: `python device_score.py <덤프>.txt`
