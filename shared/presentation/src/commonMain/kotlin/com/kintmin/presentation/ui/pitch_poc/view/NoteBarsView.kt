@@ -23,7 +23,6 @@ private val NoteNames = listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", 
 private val DpPerSecond = 40.dp
 private val RowHeight = 8.dp
 
-/** 노래방 화면처럼 음표를 가로 막대로 그린다. 곡 전체를 가로로 스크롤한다. */
 @Composable
 fun NoteBarsView(
     notes: List<VocalNote>,

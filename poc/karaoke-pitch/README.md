@@ -1,7 +1,7 @@
-# 노래방 음정 PoC — 1단계: 품질 상한
+# 노래방 음정 PoC
 
-`docs/experiments/karaoke-pitch.md` 를 다시 보기 위한 PC 실험이다. 앱 코드는 건드리지 않는다.
-**같은 ONNX 파일이면 PC 와 기기의 결과가 같으므로**, 여기서는 품질만 판단하고 속도는 2단계에서 기기로 잰다.
+`docs/experiments/karaoke-pitch.md` 를 다시 보기 위한 실험이다. 1단계는 PC 에서 품질을, 2단계는 기기에서
+시간·메모리·발열을 본다. **같은 ONNX 파일이면 PC 와 기기의 결과가 같다** — 기기 덤프를 PC 의 참고 갈래로 채점한다.
 
 ## 갈래
 
@@ -27,3 +27,23 @@ python -m venv .venv
 - `out/*.check.wav` — 원곡에 추출한 음정을 사인파로 겹친 것. 사인파가 노래를 따라가는지 귀로 판단한다.
 - `out/compare_NN.png` — 20초 단위로 갈래별 음정 곡선을 겹친 그림. 세로축이 음이름이다.
 - 참고 갈래를 돌렸으면 `compare.py vocals_melroformer_rmvpe` 가 각 갈래의 기준 일치율을 낸다.
+
+## 2단계: 기기
+
+앱의 debug 빌드는 별도 앱(`com.kintmin.jellytube.pitchpoc`)으로 깔리고, 곡 세부정보에 "음정 분석 (PoC)" 가 생긴다.
+모델은 APK 에 넣지 않으므로 먼저 만들어 올린다.
+
+```sh
+python device_models.py      # rmvpe-int8.onnx, scnet-vocals.int8.onnx
+adb push models/rmvpe-int8.onnx models/rmvpe.onnx models/fcpe.onnx models/scnet-vocals.int8.onnx     /sdcard/Android/data/com.kintmin.jellytube.pitchpoc/files/models/
+```
+
+- Git Bash 에서는 `export MSYS_NO_PATHCONV=1` 을 먼저 한다. 아니면 `/sdcard/...` 가 Windows 경로로 바뀐다.
+- 분석 중에는 `./device_monitor.sh <serial> out/mon.csv` 로 CPU%·코어 주파수·GPU·배터리 온도를 2초마다 남긴다.
+  SoC 온도는 루트 없이 읽을 수 없다. 충전 중이면 배터리 온도와 잔량은 판단에 쓰지 않는다.
+- 결과 화면의 덤프 파일을 받아 채점한다.
+
+```sh
+adb pull /sdcard/Android/data/com.kintmin.jellytube.pitchpoc/files/pitch_poc/ out/device/
+python device_score.py out/device/pitch_poc/*.txt
+```
