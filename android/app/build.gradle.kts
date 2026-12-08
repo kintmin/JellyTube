@@ -84,9 +84,9 @@ android {
             ndk { abiFilters += listOf("x86_64") }
             isMinifyEnabled = false
             isShrinkResources = false
-            applicationIdSuffix = ".pitchpoc" // 음정 PoC: 작업 중인 dev 앱(DB 스키마가 다름)과 나란히 깐다
+            applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
-            manifestPlaceholders[ManifestPlaceholdersKey.APP_LABEL] = "JellyTube(음정PoC)"
+            manifestPlaceholders[ManifestPlaceholdersKey.APP_LABEL] = AppConfiguration.DEBUG_APP_NAME
         }
     }
 
@@ -295,10 +295,6 @@ dependencies {
 
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.exoplayer)
-
-    // 음정 PoC
-    implementation(libs.onnxruntime.android)
-    implementation("com.github.axet:TarsosDSP:2.4-1@jar")
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

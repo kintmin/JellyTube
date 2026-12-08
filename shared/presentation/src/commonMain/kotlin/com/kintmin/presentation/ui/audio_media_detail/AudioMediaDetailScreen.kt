@@ -17,7 +17,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCut
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Mic
@@ -82,7 +81,6 @@ fun AudioMediaDetailScreen(
     navigateToLyricsViewer: (audioMediaId: Int) -> Unit,
     navigateToKaraokeSearch: (audioMediaId: Int, query: String) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
-    navigateToPitchPoc: ((audioMediaId: Int) -> Unit)? = null,
 ) {
     val mainViewModel = koinViewModel<AudioMediaDetailViewModel>()
 
@@ -108,7 +106,6 @@ fun AudioMediaDetailScreen(
         navigateToLyricsViewer = navigateToLyricsViewer,
         navigateToKaraokeSearch = navigateToKaraokeSearch,
         navigateToAudioEdit = navigateToAudioEdit,
-        navigateToPitchPoc = navigateToPitchPoc,
         data = data,
         sendIntent = mainViewModel::sendIntent,
     )
@@ -125,7 +122,6 @@ fun AudioMediaDetailScreen(
     navigateToLyricsViewer: (audioMediaId: Int) -> Unit,
     navigateToKaraokeSearch: (audioMediaId: Int, query: String) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
-    navigateToPitchPoc: ((audioMediaId: Int) -> Unit)? = null,
     data: AudioMediaDetailUiState,
     sendIntent: (AudioMediaDetailIntent) -> Unit,
 ) {
@@ -351,14 +347,6 @@ fun AudioMediaDetailScreen(
                             onClick = { navigateToAudioEdit(data.audioMediaId) },
                             trailing = audioEditTrailing,
                         )
-
-                        if (navigateToPitchPoc != null) {
-                            AudioMediaActionRowView(
-                                icon = Icons.Rounded.GraphicEq,
-                                title = "음정 분석 (PoC)",
-                                onClick = { navigateToPitchPoc(data.audioMediaId) },
-                            )
-                        }
 
                         HorizontalDivider(
                             modifier = Modifier.padding(vertical = 20.dp, horizontal = 16.dp),

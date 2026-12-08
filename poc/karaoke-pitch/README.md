@@ -30,8 +30,9 @@ python -m venv .venv
 
 ## 2단계: 기기
 
-앱의 debug 빌드는 별도 앱(`com.kintmin.jellytube.pitchpoc`)으로 깔리고, 곡 세부정보에 "음정 분석 (PoC)" 가 생긴다.
-모델은 APK 에 넣지 않으므로 먼저 만들어 올린다.
+기기 측정 앱 코드는 이 트리에 없다 — 병합 전에 걷어냈고 PR #207 의 커밋에 남아 있다. 그 브랜치의 debug 빌드는
+별도 앱(`com.kintmin.jellytube.pitchpoc`)으로 깔리고, 곡 세부정보에 "음정 분석 (PoC)" 가 생긴다. 리샘플러로
+TarsosDSP(GPL-3.0)를 쓰므로 그 코드를 앱으로 가져오지 않는다. 모델은 APK 에 넣지 않으므로 먼저 만들어 올린다.
 
 ```sh
 python device_models.py      # rmvpe-int8.onnx, scnet-vocals.int8.onnx

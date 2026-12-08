@@ -23,7 +23,6 @@ import com.kintmin.domain.app_setting.repository.AppSettingRepository
 import com.kintmin.domain.app_setting.usecase.*
 import com.kintmin.domain.audio_edit.repository.AudioEditRepository
 import com.kintmin.domain.audio_edit.usecase.*
-import com.kintmin.domain.pitch.usecase.ExtractVocalNotesUseCase
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.audio_media.usecase.*
 import com.kintmin.domain.file_share.usecase.CreatePcUploadHandlerUseCase
@@ -141,7 +140,6 @@ val dataCommonModule: Module = module {
     factoryOf(::FetchDownloadTargetPlaylistsFlowUseCase)
     factoryOf(::UpdateShouldInsertAtTopOnDownloadUseCase)
     factoryOf(::ExtractAudioWaveformUseCase)
-    factoryOf(::ExtractVocalNotesUseCase)
     factoryOf(::ApplyAudioEditUseCase)
     factoryOf(::FetchThumbnailEditSessionUseCase)
     factoryOf(::ApplyThumbnailEditUseCase)

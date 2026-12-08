@@ -25,8 +25,6 @@ import com.kintmin.presentation.ui.audio_media_detail.navigation.navigateToAudio
 import com.kintmin.presentation.ui.audio_media_information_edit.navigation.audioMediaInformationEdit
 import com.kintmin.presentation.ui.audio_media_information_edit.navigation.navigateToAudioMediaInformationEditScreen
 import com.kintmin.presentation.ui.karaoke_search.navigation.karaokeSearchScreen
-import com.kintmin.presentation.ui.pitch_poc.navigation.navigateToPitchPocScreen
-import com.kintmin.presentation.ui.pitch_poc.navigation.pitchPocScreen
 import com.kintmin.presentation.ui.karaoke_search.navigation.navigateToKaraokeSearchScreen
 import com.kintmin.presentation.ui.lyrics_detail.navigation.lyricsDetailScreen
 import com.kintmin.presentation.ui.lyrics_detail.navigation.navigateToLyricsDetailScreen
@@ -272,14 +270,6 @@ fun MainNavHost(
             navigateToAudioEdit = { audioMediaId ->
                 navController.navigateToAudioEditScreen(audioMediaId, navOptions)
             },
-            navigateToPitchPoc = if (isDebugTabVisible) {
-                { audioMediaId -> navController.navigateToPitchPocScreen(audioMediaId, navOptions) }
-            } else {
-                null
-            },
-        )
-        pitchPocScreen(
-            navigateToBack = { navController.popBackStack() },
         )
         audioMediaInformationEdit(
             navigateToBack = { navController.popBackStack() },

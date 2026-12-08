@@ -2,7 +2,6 @@ package com.kintmin.jellytube.di
 
 import com.kintmin.domain.step.ScheduleDailyStepClosing
 import com.kintmin.jellytube.audio_preview.AudioPreviewPlayerImpl
-import com.kintmin.jellytube.pitch_poc.AnalyzeVocalPitchPocImpl
 import com.kintmin.jellytube.data_migration.NsdMigrationSourceDiscovery
 import com.kintmin.jellytube.push_notification.PushNotificationManager
 import com.kintmin.jellytube.push_notification.PushNotificationManagerImpl
@@ -19,7 +18,6 @@ import com.kintmin.jellytube.worker.usecase.StartLyricsVariantCreationImpl
 import com.kintmin.jellytube.worker.usecase.StartYoutubeDownloadImpl
 import com.kintmin.jellytube.worker.usecase.ScheduleDailyStepClosingImpl
 import com.kintmin.presentation.port.AudioPreviewPlayer
-import com.kintmin.presentation.port.AnalyzeVocalPitchPoc
 import com.kintmin.presentation.port.DataMigrationSendController
 import com.kintmin.presentation.port.StartAnomalyDataCheck
 import com.kintmin.presentation.port.StartAudioEditSave
@@ -47,7 +45,6 @@ val appModule: Module = module {
     single<PushNotificationManager> { PushNotificationManagerImpl(androidContext()) }
     single<PlaybackController> { PlaybackControllerImpl(androidContext(), get()) }
     single<AudioPreviewPlayer> { AudioPreviewPlayerImpl(androidContext()) }
-    single<AnalyzeVocalPitchPoc> { AnalyzeVocalPitchPocImpl(androidContext()) }
     single<StepMeasurementController> { StepMeasurementControllerImpl(androidContext()) }
     single<FileShareServerController> { FileShareServerControllerImpl(androidContext(), get(), get(), get(), get()) }
     single<ScheduleDailyStepClosing> { ScheduleDailyStepClosingImpl(androidContext()) }
