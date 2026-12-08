@@ -110,7 +110,7 @@ fun SettingSecretPlaylistGuideScreen(
                 title = "숨겨지는 곳",
                 text = "비밀 플레이리스트는 홈 목록에 나오지 않고, 그 안의 곡은 '전체'·'미분류'에서 빠집니다. " +
                     "비밀모드를 켜도 '전체'에는 나오지 않습니다 — 곡은 비밀 플레이리스트 안에서 봅니다. " +
-                    "다운로드 시 재생목록으로는 비밀모드가 켜져 있을 때만 고를 수 있고, 꺼지면 미분류로 돌아갑니다.",
+                    "받을 재생목록으로는 비밀모드가 켜져 있을 때만 고를 수 있고, 꺼지면 미분류로 돌아갑니다.",
             )
             SettingNoticeCardView(
                 icon = Icons.AutoMirrored.Rounded.PlaylistAdd,

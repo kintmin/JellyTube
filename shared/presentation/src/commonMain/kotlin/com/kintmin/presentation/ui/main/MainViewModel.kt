@@ -10,6 +10,7 @@ import com.kintmin.domain.app_setting.usecase.MarkNotificationNoticeShownUseCase
 import com.kintmin.domain.app_update.usecase.CheckAppUpdateOncePerDayUseCase
 import com.kintmin.domain.app_update.usecase.IgnoreAppUpdateUseCase
 import com.kintmin.domain.backup.usecase.FetchBackupStatusFlowUseCase
+import com.kintmin.domain.playlist.usecase.FetchLibraryEmptyFlowUseCase
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.ui.main.navigation.MainScreenRoute
 import com.kintmin.presentation.ui.main.navigation.mainScreenTypeMap
@@ -31,6 +32,7 @@ class MainViewModel constructor(
     private val markNotificationNoticeShownUseCase: MarkNotificationNoticeShownUseCase,
     private val markBackupNoticeShownUseCase: MarkBackupNoticeShownUseCase,
     fetchBackupStatusFlowUseCase: FetchBackupStatusFlowUseCase,
+    fetchLibraryEmptyFlowUseCase: FetchLibraryEmptyFlowUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(
         MainUiState(tabItem = savedStateHandle.toRoute<MainScreenRoute>(mainScreenTypeMap).tabItem)
@@ -45,6 +47,9 @@ class MainViewModel constructor(
             }.collect { (visible, isFolderUnavailable) ->
                 _uiState.update { it.copy(isBackupNoticeVisible = visible, isBackupFolderUnavailable = isFolderUnavailable) }
             }
+        }
+        viewModelScope.launch {
+            fetchLibraryEmptyFlowUseCase().collect { isEmpty -> _uiState.update { it.copy(isLibraryEmpty = isEmpty) } }
         }
     }
 

@@ -263,6 +263,7 @@ val dataCommonModule: Module = module {
     factoryOf(::DeletePlaylistUseCase)
     factoryOf(::DeletePlaylistWithTracksUseCase)
     factoryOf(::FetchAllPlaylistFlowUseCase)
+    factoryOf(::FetchLibraryEmptyFlowUseCase)
     factoryOf(::FetchPlaylistFlowUseCase)
     factoryOf(::GetPlaylistUseCase)
     factoryOf(::UpdatePlaylistDescriptionUseCase)

@@ -39,7 +39,7 @@ fun SettingRunningTaskView(
             }
             if (RunningTask.PC_FILE_SHARE in runningTasks) {
                 Text(
-                    text = "PC 연결은 설정 → PC에서 공유받기에서 끊어 주세요.",
+                    text = "PC 연결은 가져오기 탭 → PC에서 받기에서 끊어 주세요.",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }

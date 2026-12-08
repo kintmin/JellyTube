@@ -66,6 +66,7 @@ class MainViewModelNoticeTest {
         fetchBackupStatusFlowUseCase = mockk<FetchBackupStatusFlowUseCase> {
             every { this@mockk() } returns flowOf(backupStatus)
         },
+        fetchLibraryEmptyFlowUseCase = mockk { every { this@mockk() } returns flowOf(false) },
     )
 
     @Test

@@ -67,7 +67,6 @@ import com.kintmin.presentation.ui.main.playlist.PlaylistEvent
 import com.kintmin.presentation.ui.main.playlist.PlaylistIntent
 import com.kintmin.presentation.ui.main.playlist.PlaylistItemUiState
 import com.kintmin.presentation.ui.main.playlist.PlaylistView
-import com.kintmin.presentation.ui.main.playlist.hasNoAudioMedia
 import com.kintmin.presentation.ui.main.playlist.PlaylistViewModel
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeDownloadEvent
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeDownloadIntent
@@ -155,6 +154,7 @@ fun MainScreen(
         currentUrl = youtubeDownloadUiState.currentUrl,
         isBackupNoticeVisible = mainUiState.isBackupNoticeVisible,
         isBackupFolderUnavailable = mainUiState.isBackupFolderUnavailable,
+        isLibraryEmpty = mainUiState.isLibraryEmpty,
         navigateToBackupRestore = navigateToBackupRestore,
         navigateToSetting = navigateToSetting,
         navigateToSecretPlaylist = navigateToSecretPlaylist,
@@ -213,6 +213,7 @@ fun MainScreen(
     currentUrl: String,
     isBackupNoticeVisible: Boolean,
     isBackupFolderUnavailable: Boolean = false,
+    isLibraryEmpty: Boolean = false,
     navigateToBackupRestore: () -> Unit,
     navigateToSetting: () -> Unit,
     navigateToSecretPlaylist: () -> Unit,
@@ -438,7 +439,7 @@ fun MainScreen(
                     sendIntent = sendPlaylistIntent,
                     // 위 여백은 목록의 contentPadding 이 이미 준다.
                     header = when {
-                        playlist.hasNoAudioMedia() -> {
+                        isLibraryEmpty -> {
                             {
                                 EmptyLibraryNoticeBanner(
                                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),

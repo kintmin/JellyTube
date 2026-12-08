@@ -24,6 +24,7 @@ class CreateLyricsVariantUseCaseTest {
         lyricsTranslationRepository = translationRepository,
         parseLyricsUseCase = ParseLyricsUseCase(),
         serializeLyricsUseCase = SerializeLyricsUseCase(),
+        appLog = mockk(relaxed = true),
     )
 
     @Test

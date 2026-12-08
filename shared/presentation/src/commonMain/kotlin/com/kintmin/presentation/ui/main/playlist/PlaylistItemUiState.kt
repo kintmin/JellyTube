@@ -50,7 +50,3 @@ fun Playlist.toUiModel(isDownloadTarget: Boolean = false) = PlaylistItemUiState(
     type = type,
     isDownloadTarget = isDownloadTarget,
 )
-
-// 라이브러리가 아직 안 읽혔으면 '전체' 가 없다. 그때는 비었다고 하지 않는다.
-fun List<PlaylistItemUiState>.hasNoAudioMedia(): Boolean =
-    firstOrNull { it.type == PlaylistType.TOTAL }?.audioMediaCount == 0
