@@ -30,7 +30,6 @@ fun NavController.navigateToMainScreen(
 ) = navigate(MainScreenRoute(tabItem, searchUrl), navOptions)
 
 fun NavGraphBuilder.mainScreen(
-    isDebugTabVisible: Boolean,
     navigateToPlaylistDetail: (playlistId: Int, isBasePlaylist: Boolean) -> Unit,
     navigateToPlaylistEdit: (playlistId: Int) -> Unit,
     navigateToPlaylistAdd: (playlistId: Int, playlistName: String) -> Unit,
@@ -38,11 +37,17 @@ fun NavGraphBuilder.mainScreen(
     navigateToSecretPlaylist: () -> Unit,
     navigateToPlayerDetail: () -> Unit,
     navigateToPlaylistDownload: (url: String) -> Unit,
+    navigateToFileShareReceive: () -> Unit,
+    navigateToDataMigrationReceive: () -> Unit,
+    navigateToDataMigrationSend: () -> Unit,
+    navigateToDeviceSave: () -> Unit,
+    navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
+    navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
+    navigateToAudioEdit: (audioMediaId: Int) -> Unit,
     navigateToBackupRestore: () -> Unit,
 ) {
     composable<MainScreenRoute>(typeMap = mainScreenTypeMap) { backStackEntry ->
         MainScreen(
-            isDebugTabVisible = isDebugTabVisible,
             hintSecretPlaylistEntry = backStackEntry.toRoute<MainScreenRoute>().hintSecretPlaylistEntry,
             navigateToPlaylistDetail = navigateToPlaylistDetail,
             navigateToPlaylistEdit = navigateToPlaylistEdit,
@@ -51,6 +56,13 @@ fun NavGraphBuilder.mainScreen(
             navigateToSecretPlaylist = navigateToSecretPlaylist,
             navigateToPlayerDetail = navigateToPlayerDetail,
             navigateToPlaylistDownload = navigateToPlaylistDownload,
+            navigateToFileShareReceive = navigateToFileShareReceive,
+            navigateToDataMigrationReceive = navigateToDataMigrationReceive,
+            navigateToDataMigrationSend = navigateToDataMigrationSend,
+            navigateToDeviceSave = navigateToDeviceSave,
+            navigateToPlaylistTrack = navigateToPlaylistTrack,
+            navigateToLyricsEdit = navigateToLyricsEdit,
+            navigateToAudioEdit = navigateToAudioEdit,
             navigateToBackupRestore = navigateToBackupRestore,
         )
     }

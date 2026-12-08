@@ -88,6 +88,8 @@ private fun MigrationAudioMedia.toDto() = MigrationAudioMediaDto(
     editedAudioFileName = editedAudioFileName,
     editedAudioDurationSeconds = editedAudioDurationSeconds,
     createdTimeMillis = createdTimeMillis,
+    lyricsEditedTimeMillis = lyricsEditedTimeMillis,
+    audioEditedTimeMillis = audioEditedTimeMillis,
 )
 
 private fun MigrationAudioMediaDto.toDomain() = MigrationAudioMedia(
@@ -104,6 +106,8 @@ private fun MigrationAudioMediaDto.toDomain() = MigrationAudioMedia(
     editedAudioFileName = editedAudioFileName,
     editedAudioDurationSeconds = editedAudioDurationSeconds,
     createdTimeMillis = createdTimeMillis,
+    lyricsEditedTimeMillis = lyricsEditedTimeMillis,
+    audioEditedTimeMillis = audioEditedTimeMillis,
 )
 
 private fun MigrationPlaylist.toDto() = MigrationPlaylistDto(

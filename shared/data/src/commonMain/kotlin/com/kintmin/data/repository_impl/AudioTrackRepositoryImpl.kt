@@ -9,6 +9,7 @@ import com.kintmin.domain.audio_track.model.AudioTrackAggregate
 import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.common.suspendRunCatching
+import com.kintmin.domain.playlist.model.Playlist
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
@@ -70,6 +71,12 @@ class AudioTrackRepositoryImpl constructor(
     }
 
     override fun getSecretAudioMediaIdListFlow(): Flow<List<Int>> = playlistTrackDao.getSecretAudioMediaIdListFlow()
+
+    override suspend fun getFirstLandedPlaylist(audioMediaId: Int): Result<Playlist?> = withContext(Dispatchers.IO) {
+        suspendRunCatching {
+            playlistTrackDao.getFirstLandedPlaylist(audioMediaId)?.toDomain(fileManager)?.getOrThrow()
+        }
+    }
 
     override suspend fun setFavorite(audioMediaId: Int, isFavorite: Boolean): Result<Unit> =
         withContext(Dispatchers.IO) {

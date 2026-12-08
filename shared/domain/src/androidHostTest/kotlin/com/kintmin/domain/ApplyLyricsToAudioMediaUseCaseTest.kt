@@ -23,7 +23,7 @@ class ApplyLyricsToAudioMediaUseCaseTest {
             audioMediaRepository.updateAudioMedia(any(), any(), any(), any(), any())
         } returns Result.success(Unit)
 
-        val result = useCase(audioMediaId = 1, plainLyrics = "plain", syncedLyrics = "[00:01.00] hi")
+        val result = useCase(audioMediaId = 1, isUserEdit = false, plainLyrics = "plain", syncedLyrics = "[00:01.00] hi")
 
         assertTrue(result.isSuccess)
         coVerify(exactly = 1) { audioMediaRepository.saveLyrics("[00:01.00] hi", true) }
@@ -40,7 +40,7 @@ class ApplyLyricsToAudioMediaUseCaseTest {
             audioMediaRepository.updateAudioMedia(any(), any(), any(), any(), any())
         } returns Result.success(Unit)
 
-        val result = useCase(audioMediaId = 2, plainLyrics = "첫 줄\n둘째 줄", syncedLyrics = null)
+        val result = useCase(audioMediaId = 2, isUserEdit = false, plainLyrics = "첫 줄\n둘째 줄", syncedLyrics = null)
 
         assertTrue(result.isSuccess)
         coVerify(exactly = 1) {
@@ -50,7 +50,7 @@ class ApplyLyricsToAudioMediaUseCaseTest {
 
     @Test
     fun `적용할 가사가 전혀 없으면 실패한다`() = runTest {
-        val result = useCase(audioMediaId = 3, plainLyrics = null, syncedLyrics = null)
+        val result = useCase(audioMediaId = 3, isUserEdit = false, plainLyrics = null, syncedLyrics = null)
         assertTrue(result.isFailure)
     }
 
@@ -67,6 +67,7 @@ class ApplyLyricsToAudioMediaUseCaseTest {
 
         val result = useCase(
             audioMediaId = 1,
+            isUserEdit = false,
             plainLyrics = null,
             syncedLyrics = "[00:01.00] hi",
             translationLyrics = "[00:01.00] 안녕",
@@ -93,9 +94,32 @@ class ApplyLyricsToAudioMediaUseCaseTest {
             audioMediaRepository.updateAudioMedia(any(), any(), any(), any(), any())
         } returns Result.success(Unit)
 
-        val result = useCase(audioMediaId = 1, plainLyrics = null, syncedLyrics = "[00:01.00] hi")
+        val result = useCase(audioMediaId = 1, isUserEdit = false, plainLyrics = null, syncedLyrics = "[00:01.00] hi")
 
         assertTrue(result.isSuccess)
         coVerify(exactly = 0) { audioMediaRepository.saveVariantLyrics(any(), any(), any()) }
+    }
+
+    @Test
+    fun `사용자가 붙인 가사는 고친 시각을 남긴다`() = runTest {
+        coEvery { audioMediaRepository.saveLyrics(any(), any()) } returns Result.success("/lyrics/abc.lrc")
+        coEvery { audioMediaRepository.updateAudioMedia(any(), any(), any(), any(), any()) } returns Result.success(Unit)
+        coEvery { audioMediaRepository.markLyricsEdited(any()) } returns Result.success(Unit)
+
+        val result = useCase(audioMediaId = 4, isUserEdit = true, plainLyrics = null, syncedLyrics = "[00:01.00] hi")
+
+        assertTrue(result.isSuccess)
+        coVerify(exactly = 1) { audioMediaRepository.markLyricsEdited(4) }
+    }
+
+    @Test
+    fun `자동으로 붙인 가사는 고친 시각을 남기지 않는다`() = runTest {
+        coEvery { audioMediaRepository.saveLyrics(any(), any()) } returns Result.success("/lyrics/abc.lrc")
+        coEvery { audioMediaRepository.updateAudioMedia(any(), any(), any(), any(), any()) } returns Result.success(Unit)
+
+        val result = useCase(audioMediaId = 4, isUserEdit = false, plainLyrics = null, syncedLyrics = "[00:01.00] hi")
+
+        assertTrue(result.isSuccess)
+        coVerify(exactly = 0) { audioMediaRepository.markLyricsEdited(any()) }
     }
 }

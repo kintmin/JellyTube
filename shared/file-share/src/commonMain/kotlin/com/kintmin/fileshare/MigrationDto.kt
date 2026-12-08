@@ -70,6 +70,8 @@ data class MigrationAudioMediaDto(
     val editedAudioFileName: String? = null,
     val editedAudioDurationSeconds: Long? = null,
     val createdTimeMillis: Long,
+    val lyricsEditedTimeMillis: Long? = null,
+    val audioEditedTimeMillis: Long? = null,
 )
 
 @Serializable

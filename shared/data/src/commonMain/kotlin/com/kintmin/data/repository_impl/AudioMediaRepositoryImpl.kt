@@ -41,6 +41,8 @@ import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 @OptIn(ExperimentalUuidApi::class)
 internal class AudioMediaRepositoryImpl constructor(
@@ -308,6 +310,22 @@ internal class AudioMediaRepositoryImpl constructor(
             }
         }
     }
+
+    override suspend fun markLyricsEdited(id: Int): Result<Unit> = withContext(Dispatchers.IO) {
+        suspendRunCatching { audioMediaDao.updateLyricsEditedTime(id, Clock.System.now().toEpochMilliseconds()) }
+    }
+
+    override fun getRecentlyAddedListFlow(limit: Int): Flow<List<AudioMedia>> =
+        audioMediaDao.getRecentlyAddedListFlow(limit).toDomainListFlow()
+
+    override fun getRecentlyLyricsEditedListFlow(since: Instant, limit: Int): Flow<List<AudioMedia>> =
+        audioMediaDao.getRecentlyLyricsEditedListFlow(since.toEpochMilliseconds(), limit).toDomainListFlow()
+
+    override fun getRecentlyAudioEditedListFlow(since: Instant, limit: Int): Flow<List<AudioMedia>> =
+        audioMediaDao.getRecentlyAudioEditedListFlow(since.toEpochMilliseconds(), limit).toDomainListFlow()
+
+    private fun Flow<List<AudioMediaEntity>>.toDomainListFlow(): Flow<List<AudioMedia>> =
+        map { list -> list.map { it.toDomain(fileManager).getOrThrow() } }
 
     override suspend fun updateAudioMedia(
         id: Int,

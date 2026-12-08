@@ -25,6 +25,8 @@ data class AudioMedia(
     /** 편집본 길이. [editedAudioFileFullPath]와 항상 같이 채워진다. */
     val editedAudioDuration: Duration? = null,
     val createdTime: LocalDateTime,
+    val lyricsEditedTime: LocalDateTime? = null,
+    val audioEditedTime: LocalDateTime? = null,
 ) {
 
     /** 재생·내보내기에 쓸 경로. 편집본이 있으면 편집본, 없으면 원본. */

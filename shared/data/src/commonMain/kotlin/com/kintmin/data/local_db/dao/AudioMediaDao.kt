@@ -77,7 +77,7 @@ WHERE id = :id
     )
     suspend fun replaceImage(id: Int, imageFileNameWithExt: String)
 
-    @Query("UPDATE AUDIO_MEDIA SET lyricFileNameWithExt = NULL WHERE id = :id")
+    @Query("UPDATE AUDIO_MEDIA SET lyricFileNameWithExt = NULL, lyricsEditedTime = NULL WHERE id = :id")
     suspend fun clearLyricFile(id: Int)
 
     /** 편집본을 연결한다. 두 컬럼은 항상 같이 채운다. */
@@ -86,7 +86,8 @@ WHERE id = :id
 UPDATE AUDIO_MEDIA
 SET
     editedAudioFileNameWithExt = :editedAudioFileNameWithExt,
-    editedAudioDurationSeconds = :editedAudioDurationSeconds
+    editedAudioDurationSeconds = :editedAudioDurationSeconds,
+    audioEditedTime = :audioEditedTime
 WHERE id = :id
 """
     )
@@ -94,6 +95,7 @@ WHERE id = :id
         id: Int,
         editedAudioFileNameWithExt: String,
         editedAudioDurationSeconds: Long,
+        audioEditedTime: Long,
     )
 
     /** 편집본 연결을 해제해 원본으로 되돌린다. 두 컬럼은 항상 같이 비운다. */
@@ -102,11 +104,54 @@ WHERE id = :id
 UPDATE AUDIO_MEDIA
 SET
     editedAudioFileNameWithExt = NULL,
-    editedAudioDurationSeconds = NULL
+    editedAudioDurationSeconds = NULL,
+    audioEditedTime = NULL
 WHERE id = :id
 """
     )
     suspend fun clearEditedAudio(id: Int)
+
+    @Query("UPDATE AUDIO_MEDIA SET lyricsEditedTime = :lyricsEditedTime WHERE id = :id")
+    suspend fun updateLyricsEditedTime(id: Int, lyricsEditedTime: Long)
+
+    // '전체' 에 담긴 곡만 본다. 비밀 곡은 '비밀 전체' 로 옮겨져 있어 저절로 빠진다.
+    @Query(
+        """
+SELECT AUDIO_MEDIA.*
+FROM AUDIO_MEDIA
+JOIN PLAYLIST_TRACK ON PLAYLIST_TRACK.audioMediaId = AUDIO_MEDIA.id
+WHERE PLAYLIST_TRACK.playlistId IN (SELECT id FROM PLAYLIST WHERE type = 'TOTAL')
+ORDER BY AUDIO_MEDIA.rawCreatedTime DESC
+LIMIT :limit
+"""
+    )
+    fun getRecentlyAddedListFlow(limit: Int): Flow<List<AudioMediaEntity>>
+
+    @Query(
+        """
+SELECT AUDIO_MEDIA.*
+FROM AUDIO_MEDIA
+JOIN PLAYLIST_TRACK ON PLAYLIST_TRACK.audioMediaId = AUDIO_MEDIA.id
+WHERE PLAYLIST_TRACK.playlistId IN (SELECT id FROM PLAYLIST WHERE type = 'TOTAL')
+    AND AUDIO_MEDIA.lyricsEditedTime >= :since
+ORDER BY AUDIO_MEDIA.lyricsEditedTime DESC
+LIMIT :limit
+"""
+    )
+    fun getRecentlyLyricsEditedListFlow(since: Long, limit: Int): Flow<List<AudioMediaEntity>>
+
+    @Query(
+        """
+SELECT AUDIO_MEDIA.*
+FROM AUDIO_MEDIA
+JOIN PLAYLIST_TRACK ON PLAYLIST_TRACK.audioMediaId = AUDIO_MEDIA.id
+WHERE PLAYLIST_TRACK.playlistId IN (SELECT id FROM PLAYLIST WHERE type = 'TOTAL')
+    AND AUDIO_MEDIA.audioEditedTime >= :since
+ORDER BY AUDIO_MEDIA.audioEditedTime DESC
+LIMIT :limit
+"""
+    )
+    fun getRecentlyAudioEditedListFlow(since: Long, limit: Int): Flow<List<AudioMediaEntity>>
 
     @Query("UPDATE AUDIO_MEDIA SET tjKaraokeNumber = :tjKaraokeNumber WHERE id = :id")
     suspend fun updateKaraokeNumber(id: Int, tjKaraokeNumber: String)

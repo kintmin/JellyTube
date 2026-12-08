@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import com.kintmin.data.local_db.model.PlaylistEntity
 import com.kintmin.data.local_db.model.PlaylistTrackEntity
 import com.kintmin.data.local_db.model.PlaylistTrackFullDto
 import com.kintmin.data.local_db.model.PlaylistTrackWithMediaDto
@@ -39,6 +40,19 @@ interface PlaylistTrackDao {
     // 비밀 곡의 정의는 "비밀 전체" 에 담긴 것이다 — 일반 곡이 "전체" 에 담긴 것과 같은 자리다.
     @Query("SELECT audioMediaId FROM PLAYLIST_TRACK WHERE playlistId IN (SELECT id FROM PLAYLIST WHERE type = 'SECRET_TOTAL')")
     fun getSecretAudioMediaIdListFlow(): Flow<List<Int>>
+
+    // '전체' 는 다른 데에 담긴 적이 없을 때만 고른다.
+    @Query(
+        """
+SELECT PLAYLIST.*
+FROM PLAYLIST_TRACK
+JOIN PLAYLIST ON PLAYLIST.id = PLAYLIST_TRACK.playlistId
+WHERE PLAYLIST_TRACK.audioMediaId = :audioMediaId
+ORDER BY CASE WHEN PLAYLIST.type = 'TOTAL' THEN 1 ELSE 0 END, PLAYLIST_TRACK.rawCreatedTime
+LIMIT 1
+"""
+    )
+    suspend fun getFirstLandedPlaylist(audioMediaId: Int): PlaylistEntity?
 
     @Query("SELECT * FROM PLAYLIST_TRACK")
     suspend fun getAll(): List<PlaylistTrackEntity>

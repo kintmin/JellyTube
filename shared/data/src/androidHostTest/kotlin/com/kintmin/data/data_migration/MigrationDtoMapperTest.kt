@@ -28,6 +28,7 @@ class MigrationDtoMapperTest {
                     rawAudioDurationSeconds = 100, audioFileName = "a.m4a", imageFileName = "a.jpg",
                     lyricFileName = "a.lrc", tjKaraokeNumber = "123", editedAudioFileName = "e.m4a",
                     editedAudioDurationSeconds = 90, createdTimeMillis = 5,
+                    lyricsEditedTimeMillis = 11, audioEditedTimeMillis = 12,
                 ),
             ),
             playlists = listOf(

@@ -1,0 +1,440 @@
+package com.kintmin.presentation.ui.audio_add
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.MobileScreenShare
+import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Upload
+import androidx.compose.material.icons.rounded.VerticalAlignTop
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.kintmin.presentation.platform.rememberAudioFilePicker
+import com.kintmin.presentation.platform.rememberToaster
+import com.kintmin.presentation.theme.JellyTubeButtonColors
+import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.ui.common.AudioArtwork
+import com.kintmin.presentation.ui.common.DownloadPlaylistSelectorBottomSheet
+import com.kintmin.presentation.ui.common.JellyTubeBottomSheet
+import com.kintmin.presentation.ui.common.SectionHeader
+import com.kintmin.presentation.ui.setting.section.SettingItemView
+import com.kintmin.presentation.ui.setting.section.SettingNavigateIcon
+import com.kintmin.presentation.ui.setting.section.SettingSwitchView
+import org.koin.compose.viewmodel.koinViewModel
+
+@Composable
+fun AudioAddView(
+    navigateToFileShareReceive: () -> Unit,
+    navigateToDataMigrationReceive: () -> Unit,
+    navigateToDataMigrationSend: () -> Unit,
+    navigateToDeviceSave: () -> Unit,
+    navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
+    navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
+    navigateToAudioEdit: (audioMediaId: Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val viewModel = koinViewModel<AudioAddViewModel>()
+    val uiState by viewModel.uiState.collectAsState()
+    val toaster = rememberToaster()
+    val audioFilePicker = rememberAudioFilePicker(startAtAudioRoot = true) { fileIdentifiers ->
+        viewModel.sendIntent(AudioAddIntent.OnAudioFilesSelected(fileIdentifiers))
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.eventFlow.collect { event ->
+            when (event) {
+                AudioAddEvent.LaunchAudioFilePicker -> audioFilePicker.launch()
+                AudioAddEvent.NavigateToFileShareReceive -> navigateToFileShareReceive()
+                AudioAddEvent.NavigateToDataMigrationReceive -> navigateToDataMigrationReceive()
+                AudioAddEvent.NavigateToDataMigrationSend -> navigateToDataMigrationSend()
+                AudioAddEvent.NavigateToDeviceSave -> navigateToDeviceSave()
+                is AudioAddEvent.NavigateToPlaylistTrack ->
+                    navigateToPlaylistTrack(event.playlistId, event.audioMediaId, event.isBasePlaylist)
+                is AudioAddEvent.NavigateToLyricsEdit -> navigateToLyricsEdit(event.audioMediaId)
+                is AudioAddEvent.NavigateToAudioEdit -> navigateToAudioEdit(event.audioMediaId)
+                is AudioAddEvent.ShowToast -> toaster.show(event.message)
+            }
+        }
+    }
+
+    AudioAddView(
+        uiState = uiState,
+        sendIntent = viewModel::sendIntent,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun AudioAddView(
+    uiState: AudioAddUiState,
+    sendIntent: (AudioAddIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (uiState.isPlaylistIdOnDownloadBottomSheetVisible) {
+        DownloadPlaylistSelectorBottomSheet(
+            playlistList = uiState.selectablePlaylistList,
+            onSelectPlaylist = { sendIntent(AudioAddIntent.OnSelectPlaylistIdOnDownload(it)) },
+            onDismissRequest = { sendIntent(AudioAddIntent.OnDismissPlaylistIdOnDownloadBottomSheet) },
+        )
+    }
+    if (uiState.isImportPlaylistBottomSheetVisible) {
+        DownloadPlaylistSelectorBottomSheet(
+            playlistList = uiState.selectablePlaylistList,
+            onSelectPlaylist = { sendIntent(AudioAddIntent.OnSelectImportPlaylist(it)) },
+            onDismissRequest = { sendIntent(AudioAddIntent.OnDismissImportPlaylistBottomSheet) },
+        )
+    }
+    if (uiState.isPhoneTransferBottomSheetVisible) {
+        PhoneTransferBottomSheet(sendIntent = sendIntent)
+    }
+
+    Column(
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            DestinationView(uiState = uiState, sendIntent = sendIntent)
+            ImportFileCardView(onClick = { sendIntent(AudioAddIntent.OnClickImportAudio) })
+            uiState.importProgress?.let { progress ->
+                ImportProgressView(
+                    progress = progress,
+                    onClickCancel = { sendIntent(AudioAddIntent.OnClickCancelImport) },
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                SmallEntryCardView(
+                    modifier = Modifier.weight(1f),
+                    icon = Icons.Rounded.Computer,
+                    title = "PC에서 받기",
+                    onClick = { sendIntent(AudioAddIntent.OnClickFileShareReceive) },
+                )
+                SmallEntryCardView(
+                    modifier = Modifier.weight(1f),
+                    icon = Icons.AutoMirrored.Rounded.MobileScreenShare,
+                    title = "다른 폰과 옮기기",
+                    onClick = { sendIntent(AudioAddIntent.OnClickPhoneTransfer) },
+                )
+            }
+            DeviceSaveCardView(onClick = { sendIntent(AudioAddIntent.OnClickDeviceSave) })
+        }
+
+        RecentShelfView(
+            title = "최근 추가된 곡",
+            itemList = uiState.recentlyAddedList,
+            onClickItem = { sendIntent(AudioAddIntent.OnClickRecentlyAdded(it)) },
+        )
+        RecentShelfView(
+            title = "일주일 안에 고친 가사",
+            itemList = uiState.recentlyLyricsEditedList,
+            onClickItem = { sendIntent(AudioAddIntent.OnClickRecentlyLyricsEdited(it)) },
+        )
+        RecentShelfView(
+            title = "일주일 안에 편집한 음원",
+            itemList = uiState.recentlyAudioEditedList,
+            onClickItem = { sendIntent(AudioAddIntent.OnClickRecentlyAudioEdited(it)) },
+        )
+    }
+}
+
+@Composable
+private fun DestinationView(
+    uiState: AudioAddUiState,
+    sendIntent: (AudioAddIntent) -> Unit,
+) {
+    Card(shape = MaterialTheme.shapes.medium) {
+        SettingItemView(
+            title = "받을 재생목록",
+            icon = Icons.Rounded.LibraryMusic,
+            description = uiState.playlistIdOnDownloadName,
+            onClick = { sendIntent(AudioAddIntent.OnClickPlaylistIdOnDownload) },
+            trailing = { SettingNavigateIcon(contentDescription = "받을 재생목록 바꾸기") },
+        )
+        SettingItemView(
+            title = "맨 위에 추가",
+            icon = Icons.Rounded.VerticalAlignTop,
+            onClick = {
+                sendIntent(AudioAddIntent.OnSelectInsertAtTopOnDownload(!uiState.shouldInsertAtTopOnDownload))
+            },
+            trailing = {
+                SettingSwitchView(
+                    checked = uiState.shouldInsertAtTopOnDownload,
+                    onCheckedChange = { sendIntent(AudioAddIntent.OnSelectInsertAtTopOnDownload(it)) },
+                )
+            },
+        )
+    }
+}
+
+@Composable
+private fun ImportFileCardView(onClick: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.FolderOpen,
+                contentDescription = null,
+                modifier = Modifier.size(32.dp),
+            )
+            Spacer(Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = "파일 선택", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = "이 기기, Google Drive 등 클라우드",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            Icon(imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
+        }
+    }
+}
+
+@Composable
+private fun SmallEntryCardView(
+    icon: ImageVector,
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedCard(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.medium,
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 2,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DeviceSaveCardView(onClick: () -> Unit) {
+    OutlinedCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary),
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Alarm,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.tertiary,
+                modifier = Modifier.size(28.dp),
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = "알람음 및 벨소리로 쓰기", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = "저장한 곡을 알람음, 알림음, 벨소리로 쓸 수 있습니다",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
+        }
+    }
+}
+
+@Composable
+private fun RecentShelfView(
+    title: String,
+    itemList: List<RecentAudioMediaUiState>,
+    onClickItem: (audioMediaId: Int) -> Unit,
+) {
+    if (itemList.isEmpty()) return
+    Column {
+        SectionHeader(text = title)
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val cardWidth = recentShelfCardWidth(maxWidth)
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = RECENT_SHELF_START_PADDING),
+                horizontalArrangement = Arrangement.spacedBy(RECENT_SHELF_GAP),
+            ) {
+                items(items = itemList, key = { it.id }) { item ->
+                    RecentCardView(
+                        modifier = Modifier.width(cardWidth),
+                        item = item,
+                        onClick = { onClickItem(item.id) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecentCardView(
+    item: RecentAudioMediaUiState,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .clip(MaterialTheme.shapes.small)
+            .clickable(onClick = onClick),
+    ) {
+        AudioArtwork(
+            imageFileFullPath = item.imageFileFullPath,
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(MaterialTheme.shapes.small),
+        )
+        Text(
+            modifier = Modifier.padding(top = 6.dp),
+            text = item.name,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (item.description.isNotEmpty()) {
+            Text(
+                text = item.description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PhoneTransferBottomSheet(sendIntent: (AudioAddIntent) -> Unit) {
+    JellyTubeBottomSheet(onDismissRequest = { sendIntent(AudioAddIntent.OnDismissPhoneTransferBottomSheet) }) {
+        Column {
+            Text(
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                text = "다른 폰과 옮기기",
+                style = MaterialTheme.typography.titleLarge,
+            )
+            listOf(
+                Triple(Icons.Rounded.Upload, "이 폰의 곡을 보내기", AudioAddIntent.OnSelectPhoneTransferSend),
+                Triple(Icons.Rounded.Download, "다른 폰의 곡을 받기", AudioAddIntent.OnSelectPhoneTransferReceive),
+            ).forEach { (icon, title, intent) ->
+                ListItem(
+                    modifier = Modifier.clickable { sendIntent(intent) },
+                    leadingContent = { Icon(imageVector = icon, contentDescription = null) },
+                    headlineContent = { Text(title) },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                )
+            }
+        }
+    }
+}
+
+// 클라우드에서 받으면 수십 초가 걸릴 수 있어 몇 개째인지와 멈출 길을 함께 보인다.
+@Composable
+private fun ImportProgressView(
+    progress: ImportProgress,
+    onClickCancel: () -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                modifier = Modifier.weight(1f),
+                text = "${progress.totalCount}개 중 ${progress.doneCount}개 가져옴",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            TextButton(
+                enabled = !progress.isCancelRequested,
+                onClick = onClickCancel,
+                colors = JellyTubeButtonColors.text(),
+            ) {
+                Text(if (progress.isCancelRequested) "멈추는 중" else "멈추기")
+            }
+        }
+        LinearProgressIndicator(
+            modifier = Modifier.fillMaxWidth(),
+            progress = { progress.doneCount.toFloat() / progress.totalCount },
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun AudioAddViewPreview() {
+    val recent = (1..5).map {
+        RecentAudioMediaUiState(id = it, name = "곡 $it", imageFileFullPath = null, description = "가수 · 오늘")
+    }
+    JellyTubeTheme {
+        AudioAddView(
+            uiState = AudioAddUiState(
+                importProgress = ImportProgress(doneCount = 1, totalCount = 3),
+                recentlyAddedList = recent,
+                recentlyLyricsEditedList = recent.take(2),
+            ),
+            sendIntent = {},
+        )
+    }
+}

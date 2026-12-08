@@ -7,35 +7,27 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Alarm
-import androidx.compose.material.icons.rounded.AudioFile
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.CleaningServices
-import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.MobileScreenShare
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsOff
-import androidx.compose.material.icons.rounded.SystemUpdate
-import androidx.compose.material.icons.rounded.VerticalAlignTop
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalUriHandler
@@ -46,7 +38,6 @@ import com.kintmin.presentation.platform.AppPermission
 import com.kintmin.presentation.platform.SystemSettingsTarget
 import com.kintmin.presentation.platform.appUpdateInstaller
 import com.kintmin.presentation.platform.rememberAppVersionName
-import com.kintmin.presentation.platform.rememberAudioFilePicker
 import com.kintmin.presentation.platform.rememberBackupFolderPicker
 import com.kintmin.presentation.platform.rememberPermissionController
 import com.kintmin.presentation.platform.rememberSystemSettingsOpener
@@ -56,7 +47,6 @@ import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted
 import com.kintmin.presentation.ui.common.AppUpdateDialog
 import com.kintmin.presentation.ui.common.DetailTopAppBar
-import com.kintmin.presentation.ui.common.DownloadPlaylistSelectorBottomSheet
 import com.kintmin.presentation.ui.setting.dialog.MotionPermissionDialog
 import com.kintmin.presentation.ui.setting.section.SettingItemView
 import com.kintmin.presentation.ui.setting.section.SettingNavigateIcon
@@ -70,10 +60,6 @@ fun SettingScreen(
     navigateToBack: () -> Unit,
     navigateToStep: () -> Unit,
     navigateToAppLog: () -> Unit,
-    navigateToFileShareReceive: () -> Unit,
-    navigateToDataMigrationSend: () -> Unit,
-    navigateToDataMigrationReceive: () -> Unit,
-    navigateToDeviceSave: () -> Unit,
     navigateToSecretPlaylistGuide: () -> Unit,
     navigateToBackupRestore: () -> Unit,
 ) {
@@ -87,10 +73,6 @@ fun SettingScreen(
     var isMotionPermissionDialogVisible by remember { mutableStateOf(false) }
     var availableUpdate by remember { mutableStateOf<AppRelease?>(null) }
     val uriHandler = LocalUriHandler.current
-    // 음원 가져오기는 선택기를 "오디오" 루트에서 연다.
-    val audioFilePicker = rememberAudioFilePicker(startAtAudioRoot = true) { fileIdentifiers ->
-        viewModel.sendIntent(SettingIntent.OnAudioFilesSelected(fileIdentifiers))
-    }
     val backupFolderPicker = rememberBackupFolderPicker { folderId, label ->
         viewModel.sendIntent(SettingIntent.OnBackupFolderPicked(folderId, label))
     }
@@ -112,12 +94,7 @@ fun SettingScreen(
             when (event) {
                 SettingEvent.NavigateToStepScreen -> navigateToStep()
                 SettingEvent.NavigateToAppLogScreen -> navigateToAppLog()
-                SettingEvent.NavigateToFileShareReceiveScreen -> navigateToFileShareReceive()
-                SettingEvent.NavigateToDataMigrationSendScreen -> navigateToDataMigrationSend()
-                SettingEvent.NavigateToDataMigrationReceiveScreen -> navigateToDataMigrationReceive()
-                SettingEvent.NavigateToDeviceSaveScreen -> navigateToDeviceSave()
                 SettingEvent.NavigateToSecretPlaylistGuideScreen -> navigateToSecretPlaylistGuide()
-                SettingEvent.LaunchAudioFilePicker -> audioFilePicker.launch()
                 SettingEvent.NavigateToBackupRestoreScreen -> navigateToBackupRestore()
                 SettingEvent.LaunchBackupFolderPicker -> backupFolderPicker.launch()
                 is SettingEvent.ShowToast ->
@@ -192,30 +169,6 @@ fun SettingScreen(
     onClickNotificationTile: () -> Unit,
     sendIntent: (SettingIntent) -> Unit,
 ) {
-    if (uiState.isPlaylistIdOnDownloadBottomSheetVisible) {
-        DownloadPlaylistSelectorBottomSheet(
-            playlistList = uiState.selectablePlaylistList,
-            onSelectPlaylist = { playlistId ->
-                sendIntent(SettingIntent.OnSelectPlaylistIdOnDownload(playlistId))
-            },
-            onDismissRequest = {
-                sendIntent(SettingIntent.OnDismissPlaylistIdOnDownloadBottomSheet)
-            },
-        )
-    }
-
-    if (uiState.isImportPlaylistBottomSheetVisible) {
-        DownloadPlaylistSelectorBottomSheet(
-            playlistList = uiState.selectablePlaylistList,
-            onSelectPlaylist = { playlistId ->
-                sendIntent(SettingIntent.OnSelectImportPlaylist(playlistId))
-            },
-            onDismissRequest = {
-                sendIntent(SettingIntent.OnDismissImportPlaylistBottomSheet)
-            },
-        )
-    }
-
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
@@ -231,26 +184,7 @@ fun SettingScreen(
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState()),
         ) {
-            SettingSectionView(title = "다운로드", showDivider = false) {
-                SettingItemView(
-                    title = "다운로드 시 맨 위에 추가",
-                    icon = Icons.Rounded.VerticalAlignTop,
-                    onClick = { sendIntent(SettingIntent.OnClickShouldInsertAtTopOnDownloadTile) },
-                    trailing = {
-                        SettingSwitchView(
-                            checked = uiState.shouldInsertAtTopOnDownload,
-                            onCheckedChange = { isChecked ->
-                                sendIntent(SettingIntent.OnToggleShouldInsertAtTopOnDownload(isChecked))
-                            },
-                        )
-                    },
-                )
-                SettingItemView(
-                    title = "다운로드 시 재생목록",
-                    icon = Icons.Rounded.LibraryMusic,
-                    description = uiState.playlistIdOnDownloadName,
-                    onClick = { sendIntent(SettingIntent.OnClickPlaylistIdOnDownloadTile) },
-                )
+            SettingSectionView(title = "알림", showDivider = false) {
                 // 알림을 묻는 것은 처음 한 번뿐이라, 그 뒤로 켜고 끄는 길은 여기가 유일하다.
                 // 꺼진 것은 사용자의 선택일 수 있어 경고색을 쓰지 않는다 — 훑을 때는 아이콘이 가른다.
                 SettingItemView(
@@ -266,77 +200,12 @@ fun SettingScreen(
                 )
             }
 
-            SettingSectionView(title = "가져오기 및 내보내기") {
-                SettingItemView(
-                    title = "기기에서 음원 파일 가져오기",
-                    icon = Icons.Rounded.AudioFile,
-                    enabled = !uiState.isImporting,
-                    onClick = { sendIntent(SettingIntent.OnClickImportAudioTile) },
-                    trailing = if (uiState.isImporting) {
-                        {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp,
-                            )
-                        }
-                    } else {
-                        null
-                    },
-                )
-                SettingItemView(
-                    title = "PC에서 공유받기",
-                    icon = Icons.Rounded.Computer,
-                    onClick = { sendIntent(SettingIntent.OnClickFileShareReceiveTile) },
-                    trailing = { SettingNavigateIcon(contentDescription = "PC에서 공유받기 화면으로 이동") },
-                )
-                SettingItemView(
-                    title = "다른 기기로 데이터 보내기",
-                    icon = Icons.Rounded.MobileScreenShare,
-                    onClick = { sendIntent(SettingIntent.OnClickDataMigrationSendTile) },
-                    trailing = { SettingNavigateIcon(contentDescription = "데이터 보내기 화면으로 이동") },
-                )
-                SettingItemView(
-                    title = "다른 기기에서 데이터 가져오기",
-                    icon = Icons.Rounded.SystemUpdate,
-                    onClick = { sendIntent(SettingIntent.OnClickDataMigrationReceiveTile) },
-                    trailing = { SettingNavigateIcon(contentDescription = "데이터 가져오기 화면으로 이동") },
-                )
-                SettingItemView(
-                    title = "알람음 및 벨소리로 쓰기",
-                    icon = Icons.Rounded.Alarm,
-                    onClick = { sendIntent(SettingIntent.OnClickDeviceSaveTile) },
-                    trailing = { SettingNavigateIcon(contentDescription = "알람음 및 벨소리로 쓰기 화면으로 이동") },
-                )
-            }
-
             SettingSectionView(title = "플레이리스트") {
                 SettingItemView(
                     title = "비밀 플레이리스트",
                     icon = Icons.Rounded.Lock,
                     onClick = { sendIntent(SettingIntent.OnClickSecretPlaylistGuideTile) },
                     trailing = { SettingNavigateIcon(contentDescription = "비밀 플레이리스트 설명 화면으로 이동") },
-                )
-            }
-
-            SettingSectionView(title = "걸음수") {
-                SettingItemView(
-                    title = "걸음수 이용",
-                    icon = Icons.Rounded.DirectionsWalk,
-                    onClick = { sendIntent(SettingIntent.OnToggleIsStepEnabled(!uiState.isStepEnabled)) },
-                    trailing = {
-                        SettingSwitchView(
-                            checked = uiState.isStepEnabled,
-                            onCheckedChange = { isChecked ->
-                                sendIntent(SettingIntent.OnToggleIsStepEnabled(isChecked))
-                            },
-                        )
-                    },
-                )
-                SettingItemView(
-                    title = "걸음수 현황 보기",
-                    icon = Icons.Rounded.BarChart,
-                    onClick = { sendIntent(SettingIntent.OnClickStepTile) },
-                    trailing = { SettingNavigateIcon(contentDescription = "걸음수 현황 화면으로 이동") },
                 )
             }
 
@@ -360,6 +229,28 @@ fun SettingScreen(
                     icon = Icons.Rounded.Description,
                     onClick = { sendIntent(SettingIntent.OnClickAppLogTile) },
                     trailing = { SettingNavigateIcon(contentDescription = "앱 로그 화면으로 이동") },
+                )
+            }
+
+            SettingSectionView(title = "걸음수") {
+                SettingItemView(
+                    title = "걸음수 이용",
+                    icon = Icons.Rounded.DirectionsWalk,
+                    onClick = { sendIntent(SettingIntent.OnToggleIsStepEnabled(!uiState.isStepEnabled)) },
+                    trailing = {
+                        SettingSwitchView(
+                            checked = uiState.isStepEnabled,
+                            onCheckedChange = { isChecked ->
+                                sendIntent(SettingIntent.OnToggleIsStepEnabled(isChecked))
+                            },
+                        )
+                    },
+                )
+                SettingItemView(
+                    title = "걸음수 현황 보기",
+                    icon = Icons.Rounded.BarChart,
+                    onClick = { sendIntent(SettingIntent.OnClickStepTile) },
+                    trailing = { SettingNavigateIcon(contentDescription = "걸음수 현황 화면으로 이동") },
                 )
             }
 

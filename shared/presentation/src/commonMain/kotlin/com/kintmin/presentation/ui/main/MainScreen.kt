@@ -1,6 +1,5 @@
 package com.kintmin.presentation.ui.main
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
@@ -36,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -58,13 +57,7 @@ import com.kintmin.presentation.theme.topAppBarRootTitleFontSize
 import com.kintmin.presentation.theme.topAppBarRootTitleLineHeight
 import com.kintmin.presentation.ui.common.AppUpdateDialog
 import com.kintmin.presentation.ui.common.floatingField
-import com.kintmin.presentation.ui.custom_ui.data_table.AgeColumn
-import com.kintmin.presentation.ui.custom_ui.data_table.DataTableView
-import com.kintmin.presentation.ui.custom_ui.data_table.DepartmentColumn
-import com.kintmin.presentation.ui.custom_ui.data_table.LineColumn
-import com.kintmin.presentation.ui.custom_ui.data_table.NameColumn
-import com.kintmin.presentation.ui.custom_ui.data_table.PaymentColumn
-import com.kintmin.presentation.ui.custom_ui.data_table.TempData
+import com.kintmin.presentation.ui.audio_add.AudioAddView
 import com.kintmin.presentation.ui.main.bottom_sheet.PlaylistReorderBottomSheet
 import com.kintmin.presentation.ui.main.floating_action.MainFloatingActionButton
 import com.kintmin.presentation.ui.main.notice.BackupNoticeBanner
@@ -72,7 +65,9 @@ import com.kintmin.presentation.ui.main.notice.NotificationNoticeDialog
 import com.kintmin.presentation.ui.main.playlist.PlaylistEvent
 import com.kintmin.presentation.ui.main.playlist.PlaylistIntent
 import com.kintmin.presentation.ui.main.playlist.PlaylistItemUiState
+import com.kintmin.presentation.ui.main.playlist.PlaylistStartView
 import com.kintmin.presentation.ui.main.playlist.PlaylistView
+import com.kintmin.presentation.ui.main.playlist.hasNoAudioMedia
 import com.kintmin.presentation.ui.main.playlist.PlaylistViewModel
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeDownloadEvent
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeDownloadIntent
@@ -90,7 +85,6 @@ private val NAV_LABEL_FONT_SIZE = 11.sp
 
 @Composable
 fun MainScreen(
-    isDebugTabVisible: Boolean,
     hintSecretPlaylistEntry: Boolean,
     navigateToPlaylistDetail: (id: Int, isBasePlaylist: Boolean) -> Unit,
     navigateToPlaylistEdit: (id: Int) -> Unit,
@@ -99,6 +93,13 @@ fun MainScreen(
     navigateToSecretPlaylist: () -> Unit,
     navigateToPlayerDetail: () -> Unit,
     navigateToPlaylistDownload: (url: String) -> Unit,
+    navigateToFileShareReceive: () -> Unit,
+    navigateToDataMigrationReceive: () -> Unit,
+    navigateToDataMigrationSend: () -> Unit,
+    navigateToDeviceSave: () -> Unit,
+    navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
+    navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
+    navigateToAudioEdit: (audioMediaId: Int) -> Unit,
     navigateToBackupRestore: () -> Unit,
 ) {
     val toaster = rememberToaster()
@@ -146,7 +147,6 @@ fun MainScreen(
     }
 
     MainScreen(
-        isDebugTabVisible = isDebugTabVisible,
         hintSecretPlaylistEntry = hintSecretPlaylistEntry,
         selectedTab = mainUiState.tabItem,
         playlist = playlistUiState.playlists,
@@ -160,6 +160,13 @@ fun MainScreen(
         navigateToSecretPlaylist = navigateToSecretPlaylist,
         navigateToPlayerDetail = navigateToPlayerDetail,
         navigateToPlaylistDownload = navigateToPlaylistDownload,
+        navigateToFileShareReceive = navigateToFileShareReceive,
+        navigateToDataMigrationReceive = navigateToDataMigrationReceive,
+        navigateToDataMigrationSend = navigateToDataMigrationSend,
+        navigateToDeviceSave = navigateToDeviceSave,
+        navigateToPlaylistTrack = navigateToPlaylistTrack,
+        navigateToLyricsEdit = navigateToLyricsEdit,
+        navigateToAudioEdit = navigateToAudioEdit,
         sendMainIntent = mainViewModel::sendIntent,
         sendYoutubeDownloadIntent = downloadViewModel::sendIntent,
         sendPlaylistIntent = playlistViewModel::sendIntent,
@@ -198,7 +205,6 @@ fun MainScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
-    isDebugTabVisible: Boolean,
     selectedTab: MainTabItem,
     hintSecretPlaylistEntry: Boolean = false,
     playlist: List<PlaylistItemUiState>,
@@ -212,6 +218,13 @@ fun MainScreen(
     navigateToSecretPlaylist: () -> Unit,
     navigateToPlayerDetail: () -> Unit,
     navigateToPlaylistDownload: (url: String) -> Unit,
+    navigateToFileShareReceive: () -> Unit,
+    navigateToDataMigrationReceive: () -> Unit,
+    navigateToDataMigrationSend: () -> Unit,
+    navigateToDeviceSave: () -> Unit,
+    navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
+    navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
+    navigateToAudioEdit: (audioMediaId: Int) -> Unit,
     sendMainIntent: (MainIntent) -> Unit,
     sendYoutubeDownloadIntent: (YoutubeDownloadIntent) -> Unit,
     sendPlaylistIntent: (PlaylistIntent) -> Unit,
@@ -239,7 +252,7 @@ fun MainScreen(
             val title = when (selectedTab) {
                 MainTabItem.Search -> "다운받을 유튜브 영상 검색하기"
                 MainTabItem.Playlist -> "플레이리스트"
-                MainTabItem.Debug -> "테스트뷰"
+                MainTabItem.AddAudio -> "가져오기"
             }
             Column {
                 TopAppBar(
@@ -255,22 +268,29 @@ fun MainScreen(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = when (selectedTab) {
-                                    MainTabItem.Search -> Modifier.clickable(onClickLabel = "유튜브 홈으로 이동", role = Role.Button) {
-                                        sendYoutubeDownloadIntent(
-                                            YoutubeDownloadIntent.OnChangeUrl("https://m.youtube.com/")
-                                        )
-                                    }
+                                    MainTabItem.Search -> Modifier
                                     // 숨은 입구다. 눌림 표시도 접근성 동작도 두지 않아 있는지 드러나지 않게 한다.
                                     MainTabItem.Playlist -> Modifier.pointerInput(Unit) {
                                         detectTapGestures(onLongPress = { navigateToSecretPlaylist() })
                                     }
-                                    MainTabItem.Debug -> Modifier
+                                    MainTabItem.AddAudio -> Modifier
                                 }
                             )
                         }
                     },
                     actions = {
                         if (selectedTab == MainTabItem.Search) {
+                            IconButton(
+                                onClick = {
+                                    sendYoutubeDownloadIntent(YoutubeDownloadIntent.OnChangeUrl("https://m.youtube.com/"))
+                                },
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Home,
+                                    modifier = Modifier.size(topAppBarIconSize),
+                                    contentDescription = "유튜브 홈으로 이동",
+                                )
+                            }
                             IconButton(
                                 onClick = {
                                     val showSearchBar = !isSearchFieldVisible
@@ -287,7 +307,7 @@ fun MainScreen(
                                 )
                             }
                         }
-                        if (selectedTab == MainTabItem.Playlist) {
+                        if (selectedTab != MainTabItem.Search) {
                             // 순서 변경은 내 플레이리스트에만 걸리므로 그 섹션 머리말이 갖는다.
                             // 상단바에는 화면 전체에 걸리는 것만 남긴다.
                             IconButton(
@@ -337,7 +357,7 @@ fun MainScreen(
                         icon = { Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(NAV_ICON_SIZE)) },
                         label = {
                             Text(
-                                text = "음원추가",
+                                text = "유튜브",
                                 fontSize = NAV_LABEL_FONT_SIZE,
                                 fontWeight = if (selectedTab == MainTabItem.Search) FontWeight.Bold else FontWeight.Normal,
                             )
@@ -359,21 +379,19 @@ fun MainScreen(
                         onClick = { sendMainIntent(MainIntent.ChangeTab(MainTabItem.Playlist)) },
                         colors = navigationBarItemColors,
                     )
-                    if (isDebugTabVisible) {
-                        ShortNavigationBarItem(
-                            icon = { Icon(Icons.Rounded.BugReport, contentDescription = null, modifier = Modifier.size(NAV_ICON_SIZE)) },
-                            label = {
-                                Text(
-                                    text = "테스트뷰",
-                                    fontSize = NAV_LABEL_FONT_SIZE,
-                                    fontWeight = if (selectedTab == MainTabItem.Debug) FontWeight.Bold else FontWeight.Normal,
-                                )
-                            },
-                            selected = selectedTab == MainTabItem.Debug,
-                            onClick = { sendMainIntent(MainIntent.ChangeTab(MainTabItem.Debug)) },
-                            colors = navigationBarItemColors,
-                        )
-                    }
+                    ShortNavigationBarItem(
+                        icon = { Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(NAV_ICON_SIZE)) },
+                        label = {
+                            Text(
+                                text = "가져오기",
+                                fontSize = NAV_LABEL_FONT_SIZE,
+                                fontWeight = if (selectedTab == MainTabItem.AddAudio) FontWeight.Bold else FontWeight.Normal,
+                            )
+                        },
+                        selected = selectedTab == MainTabItem.AddAudio,
+                        onClick = { sendMainIntent(MainIntent.ChangeTab(MainTabItem.AddAudio)) },
+                        colors = navigationBarItemColors,
+                    )
                 }
             }
         }
@@ -408,39 +426,52 @@ fun MainScreen(
                 }
 
                 // 백업 안내는 보관함을 보는 자리에 둔다 — 지킬 것이 거기 있다.
-                MainTabItem.Playlist -> PlaylistView(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    data = playlist,
-                    viewMode = playlistViewMode,
-                    nowPlayingPlaylistId = playerBar.playlistId,
-                    isPlaybackPlaying = playerBar.isPlaying,
-                    nowPlayingImageFileFullPath = playerBar.imageFileFullPath,
-                    sendIntent = sendPlaylistIntent,
-                    header = if (isBackupNoticeVisible) {
-                        {
-                            // 위 여백은 목록의 contentPadding 이 이미 준다.
-                            BackupNoticeBanner(
-                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-                                isFolderUnavailable = isBackupFolderUnavailable,
-                                onClick = navigateToBackupRestore,
-                                onDismiss = { sendMainIntent(MainIntent.DismissBackupNotice) },
-                            )
-                        }
-                    } else {
-                        null
-                    },
-                )
+                MainTabItem.Playlist -> if (playlist.hasNoAudioMedia()) {
+                    PlaylistStartView(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding),
+                        onClickDownload = { sendMainIntent(MainIntent.ChangeTab(MainTabItem.Search)) },
+                        onClickRestore = navigateToBackupRestore,
+                    )
+                } else {
+                    PlaylistView(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding),
+                        data = playlist,
+                        viewMode = playlistViewMode,
+                        nowPlayingPlaylistId = playerBar.playlistId,
+                        isPlaybackPlaying = playerBar.isPlaying,
+                        nowPlayingImageFileFullPath = playerBar.imageFileFullPath,
+                        sendIntent = sendPlaylistIntent,
+                        header = if (isBackupNoticeVisible) {
+                            {
+                                // 위 여백은 목록의 contentPadding 이 이미 준다.
+                                BackupNoticeBanner(
+                                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                                    isFolderUnavailable = isBackupFolderUnavailable,
+                                    onClick = navigateToBackupRestore,
+                                    onDismiss = { sendMainIntent(MainIntent.DismissBackupNotice) },
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                    )
+                }
 
-                MainTabItem.Debug -> DataTableView(
+                MainTabItem.AddAudio -> AudioAddView(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding),
-                    dataList = TempData.getMockList(350),
-                    keySelector = { data -> data.id },
-                    fixedHeaderList = listOf(NameColumn(), DepartmentColumn()),
-                    flexibleHeaderList = listOf(AgeColumn(), PaymentColumn()) + List(30) { LineColumn() }
+                    navigateToFileShareReceive = navigateToFileShareReceive,
+                    navigateToDataMigrationReceive = navigateToDataMigrationReceive,
+                    navigateToDataMigrationSend = navigateToDataMigrationSend,
+                    navigateToDeviceSave = navigateToDeviceSave,
+                    navigateToPlaylistTrack = navigateToPlaylistTrack,
+                    navigateToLyricsEdit = navigateToLyricsEdit,
+                    navigateToAudioEdit = navigateToAudioEdit,
                 )
             }
         }
@@ -452,7 +483,6 @@ fun MainScreen(
 fun MainScreenSearchTabPreview() {
     JellyTubeTheme {
         MainScreen(
-            isDebugTabVisible = true,
             selectedTab = MainTabItem.Search,
             playlist = PlaylistItemUiState.getMockList(),
             playerBar = PlayerBarUiState.getMock(),
@@ -463,6 +493,13 @@ fun MainScreenSearchTabPreview() {
             navigateToSecretPlaylist = {},
             navigateToPlayerDetail = {},
             navigateToPlaylistDownload = {},
+            navigateToFileShareReceive = {},
+            navigateToDataMigrationReceive = {},
+            navigateToDataMigrationSend = {},
+            navigateToDeviceSave = {},
+            navigateToPlaylistTrack = { _, _, _ -> },
+            navigateToLyricsEdit = {},
+            navigateToAudioEdit = {},
             sendMainIntent = {},
             sendYoutubeDownloadIntent = {},
             sendPlaylistIntent = {},
@@ -476,7 +513,6 @@ fun MainScreenSearchTabPreview() {
 fun MainScreenPlayTabPreview() {
     JellyTubeTheme {
         MainScreen(
-            isDebugTabVisible = true,
             selectedTab = MainTabItem.Playlist,
             playlist = PlaylistItemUiState.getMockList(),
             playerBar = PlayerBarUiState.getMock(),
@@ -487,6 +523,13 @@ fun MainScreenPlayTabPreview() {
             navigateToSecretPlaylist = {},
             navigateToPlayerDetail = {},
             navigateToPlaylistDownload = {},
+            navigateToFileShareReceive = {},
+            navigateToDataMigrationReceive = {},
+            navigateToDataMigrationSend = {},
+            navigateToDeviceSave = {},
+            navigateToPlaylistTrack = { _, _, _ -> },
+            navigateToLyricsEdit = {},
+            navigateToAudioEdit = {},
             sendMainIntent = {},
             sendYoutubeDownloadIntent = {},
             sendPlaylistIntent = {},
@@ -500,7 +543,6 @@ fun MainScreenPlayTabPreview() {
 fun MainScreenPlayTabBackupNoticePreview() {
     JellyTubeTheme {
         MainScreen(
-            isDebugTabVisible = true,
             selectedTab = MainTabItem.Playlist,
             playlist = PlaylistItemUiState.getMockList(),
             playerBar = PlayerBarUiState.getMock(),
@@ -511,6 +553,13 @@ fun MainScreenPlayTabBackupNoticePreview() {
             navigateToSecretPlaylist = {},
             navigateToPlayerDetail = {},
             navigateToPlaylistDownload = {},
+            navigateToFileShareReceive = {},
+            navigateToDataMigrationReceive = {},
+            navigateToDataMigrationSend = {},
+            navigateToDeviceSave = {},
+            navigateToPlaylistTrack = { _, _, _ -> },
+            navigateToLyricsEdit = {},
+            navigateToAudioEdit = {},
             sendMainIntent = {},
             sendYoutubeDownloadIntent = {},
             sendPlaylistIntent = {},

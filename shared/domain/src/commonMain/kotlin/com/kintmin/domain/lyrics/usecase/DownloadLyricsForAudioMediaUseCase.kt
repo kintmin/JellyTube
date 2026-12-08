@@ -55,6 +55,7 @@ class DownloadLyricsForAudioMediaUseCase(
 
         val lyricFileFullPath = applyLyricsToAudioMedia(
             audioMediaId = audioMediaId,
+            isUserEdit = false,
             plainLyrics = picked.plainLyrics,
             syncedLyrics = picked.syncedLyrics,
         ).getOrThrow()

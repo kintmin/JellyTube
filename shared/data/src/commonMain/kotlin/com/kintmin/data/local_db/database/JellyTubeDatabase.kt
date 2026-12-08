@@ -24,7 +24,7 @@ import com.kintmin.data.local_db.model.*
         PlaylistThumbnailEditEntity::class,
     ],
     exportSchema = true,
-    version = 10,
+    version = 11,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -42,6 +42,8 @@ import com.kintmin.data.local_db.model.*
         // 9 -> 10: 썸네일 편집 문서를 담는 AUDIO_MEDIA_THUMBNAIL_EDIT ·
         //  PLAYLIST_THUMBNAIL_EDIT 테이블 추가(각각 1:1, 삭제 시 CASCADE)
         AutoMigration(from = 9, to = 10),
+        // 10 -> 11: AUDIO_MEDIA에 lyricsEditedTime, audioEditedTime 컬럼(nullable) 추가
+        AutoMigration(from = 10, to = 11),
     ],
 )
 @ConstructedBy(JellyTubeDatabaseConstructor::class)

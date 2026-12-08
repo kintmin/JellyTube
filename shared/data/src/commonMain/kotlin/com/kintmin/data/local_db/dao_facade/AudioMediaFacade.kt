@@ -28,6 +28,7 @@ import com.kintmin.domain.data_migration.model.MigrationRef
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
 import com.kintmin.domain.data_migration.model.MigrationThumbnailEdit
 import com.kintmin.domain.playlist.model.PlaylistType
+import kotlin.time.Clock
 
 class AudioMediaFacade constructor(
     private val db: JellyTubeDatabase,
@@ -90,6 +91,8 @@ class AudioMediaFacade constructor(
                             editedAudioFileNameWithExt = audio.editedAudioFileName,
                             editedAudioDurationSeconds = audio.editedAudioDurationSeconds,
                             rawCreatedTime = audio.createdTimeMillis,
+                            lyricsEditedTime = audio.lyricsEditedTimeMillis,
+                            audioEditedTime = audio.audioEditedTimeMillis,
                         ).clampText()
                     ).toInt()
                 }
@@ -309,6 +312,7 @@ class AudioMediaFacade constructor(
                         id = audioMediaId,
                         editedAudioFileNameWithExt = editedAudioFileNameWithExt,
                         editedAudioDurationSeconds = editedAudioDurationSeconds,
+                        audioEditedTime = Clock.System.now().toEpochMilliseconds(),
                     )
                 }
                 audioEditProjectDao.upsert(

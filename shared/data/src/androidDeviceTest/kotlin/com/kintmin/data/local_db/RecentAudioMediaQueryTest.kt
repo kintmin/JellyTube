@@ -1,0 +1,123 @@
+package com.kintmin.data.local_db
+
+import androidx.room.Room
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
+import com.kintmin.data.local_db.database.JellyTubeDatabase
+import com.kintmin.data.local_db.model.AudioMediaEntity
+import com.kintmin.domain.playlist.model.PlaylistType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** 실기기/에뮬레이터에서 실행한다(Room + BundledSQLiteDriver). */
+@RunWith(AndroidJUnit4::class)
+class RecentAudioMediaQueryTest {
+
+    private lateinit var db: JellyTubeDatabase
+    private lateinit var facade: AudioMediaFacade
+
+    @Before
+    fun setup() {
+        db = Room.inMemoryDatabaseBuilder<JellyTubeDatabase>(
+            context = ApplicationProvider.getApplicationContext()
+        )
+            .setDriver(BundledSQLiteDriver())
+            .setQueryCoroutineContext(Dispatchers.IO)
+            .build()
+
+        facade = AudioMediaFacade(
+            db = db,
+            audioMediaDao = db.audioMediaDao(),
+            playlistDao = db.playlistDao(),
+            playlistTrackDao = db.playlistTrackDao(),
+            audioEditProjectDao = db.audioEditProjectDao(),
+            thumbnailEditProjectDao = db.thumbnailEditProjectDao(),
+            stepDao = db.stepDao(),
+        )
+    }
+
+    @After
+    fun tearDown() {
+        db.close()
+    }
+
+    private suspend fun addAudioMedia(name: String, createdTime: Long = 0, requestedPlaylistId: Int? = null): Int =
+        facade.addNewAudioMedia(
+            newAudioMedia = AudioMediaEntity(
+                source = "https://example.com/$name",
+                name = name,
+                artist = "아티스트",
+                description = "",
+                rawAudioDurationSeconds = 10,
+                audioFileNameWithExt = "$name.m4a",
+                imageFileNameWithExt = "$name.webp",
+                rawCreatedTime = createdTime,
+            ),
+            requestedPlaylistId = requestedPlaylistId,
+            shouldInsertAtTopOnDownload = false,
+        ).audioMediaId
+
+    private suspend fun recentlyAddedNames(limit: Int = 5): List<String> =
+        db.audioMediaDao().getRecentlyAddedListFlow(limit).first().map { it.name }
+
+    @Test
+    fun 최근_추가된_곡은_최신순으로_상한까지만_나온다() = runTest {
+        (1..6).forEach { addAudioMedia("곡$it", createdTime = it * 1_000L) }
+
+        assertEquals(listOf("곡6", "곡5", "곡4", "곡3", "곡2"), recentlyAddedNames())
+    }
+
+    @Test
+    fun 비밀_곡은_최근_목록에_나오지_않는다() = runTest {
+        facade.ensureSystemPlaylists()
+        val secretPlaylistId = facade.addPlaylist(title = "비밀", type = PlaylistType.SECRET)
+        addAudioMedia("보통", createdTime = 1_000)
+        val secret = addAudioMedia("비밀곡", createdTime = 2_000)
+        facade.addTrack(playlistId = secretPlaylistId, audioMediaIdList = listOf(secret))
+        db.audioMediaDao().updateLyricsEditedTime(secret, 5_000)
+
+        assertEquals(listOf("보통"), recentlyAddedNames())
+        assertEquals(emptyList<String>(), db.audioMediaDao().getRecentlyLyricsEditedListFlow(0, 5).first())
+    }
+
+    @Test
+    fun 처음_담긴_곳은_전체를_빼고_고른다() = runTest {
+        facade.ensureSystemPlaylists()
+        val userPlaylistId = facade.addPlaylist(title = "내 목록", type = PlaylistType.USER)
+        val id = addAudioMedia("곡", requestedPlaylistId = userPlaylistId)
+
+        assertEquals(userPlaylistId, db.playlistTrackDao().getFirstLandedPlaylist(id)?.id)
+    }
+
+    @Test
+    fun 가사를_지우면_고친_시각도_비운다() = runTest {
+        val id = addAudioMedia("곡")
+        db.audioMediaDao().updateAudioMedia(id = id, lyricFileNameWithExt = "곡.lrc")
+        db.audioMediaDao().updateLyricsEditedTime(id, 5_000)
+        assertEquals(1, db.audioMediaDao().getRecentlyLyricsEditedListFlow(0, 5).first().size)
+
+        db.audioMediaDao().clearLyricFile(id)
+
+        assertNull(db.audioMediaDao().getDataById(id).lyricsEditedTime)
+    }
+
+    @Test
+    fun 편집본을_되돌리면_편집_시각도_비운다() = runTest {
+        val id = addAudioMedia("곡")
+        facade.applyEditedAudio(id, "edited.m4a", 5L, "{}")
+        assertEquals(1, db.audioMediaDao().getRecentlyAudioEditedListFlow(0, 5).first().size)
+
+        facade.clearEditedAudio(id)
+
+        assertNull(db.audioMediaDao().getDataById(id).audioEditedTime)
+    }
+}
