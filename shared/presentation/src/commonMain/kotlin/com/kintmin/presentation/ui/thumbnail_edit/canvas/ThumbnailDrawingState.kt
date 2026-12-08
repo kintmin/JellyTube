@@ -37,8 +37,13 @@ class ThumbnailDrawingState {
     var isDrawing by mutableStateOf(false)
         private set
 
-    fun start(documentPosition: Offset) {
+    /** 지금 획이 지우는 획인지. 넘긴 획이 구워질 때까지 그대로 둔다 — 그동안도 구멍으로 보여야 한다. */
+    var isErasing by mutableStateOf(false)
+        private set
+
+    fun start(documentPosition: Offset, isErasing: Boolean = false) {
         _points.clear()
+        this.isErasing = isErasing
         // 앞 획이 아직 구워지지 않았어도 새 획이 시작되면 그것이 보일 차례다.
         pendingPoints = emptyList()
         isDrawing = true
