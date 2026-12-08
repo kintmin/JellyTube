@@ -6,6 +6,7 @@ import androidx.navigation.toRoute
 import com.kintmin.domain.thumbnail_edit.model.ImportedThumbnailImage
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditSession
+import com.kintmin.domain.thumbnail_edit.model.ThumbnailImageLayer
 import com.kintmin.domain.thumbnail_edit.usecase.FetchThumbnailEditSessionUseCase
 import com.kintmin.domain.thumbnail_edit.usecase.ImportThumbnailImageUseCase
 import com.kintmin.presentation.platform.EncodedThumbnailImage
@@ -20,8 +21,10 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -36,12 +39,13 @@ class ThumbnailEditViewModelTest {
 
     // 그림 경로를 비워 두면 플랫폼 디코더를 부르지 않는다.
     private fun viewModel(
+        document: ThumbnailEditDocument = opened,
         importThumbnailImageUseCase: ImportThumbnailImageUseCase = mockk(relaxed = true),
     ) = ThumbnailEditViewModel(
         savedStateHandle = SavedStateHandle(),
         fetchThumbnailEditSessionUseCase = mockk<FetchThumbnailEditSessionUseCase> {
             coEvery { this@mockk.invoke(any(), any()) } returns Result.success(
-                ThumbnailEditSession(document = opened, baseImageFileNameWithExt = null, imageFullPaths = emptyMap())
+                ThumbnailEditSession(document = document, baseImageFileNameWithExt = null, imageFullPaths = emptyMap())
             )
         },
         applyThumbnailEditUseCase = mockk(relaxed = true),
@@ -123,6 +127,34 @@ class ThumbnailEditViewModelTest {
         } finally {
             unmockkStatic(CODEC)
         }
+    }
+
+    @Test
+    fun `그림을 더 넣을 수 있으면 사진을 눌러 갤러리를 연다`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.sendIntent(ThumbnailEditIntent.OnClickAddImage)
+
+        assertEquals(ThumbnailEditEvent.OpenImagePicker, viewModel.eventFlow.first())
+    }
+
+    @Test
+    fun `그림이 다 찼으면 사진을 눌러도 갤러리 대신 상한을 알린다`() = runTest {
+        val full = (1 until ThumbnailEditDocument.MAX_IMAGE_LAYER_COUNT).fold(opened) { document, index ->
+            document.addImageLayer(
+                ThumbnailImageLayer.filling(
+                    imageFileNameWithExt = "$index.png",
+                    isBase = false,
+                    canvasWidthPx = 512,
+                    canvasHeightPx = 512,
+                )
+            )
+        }
+        val viewModel = viewModel(document = full)
+
+        viewModel.sendIntent(ThumbnailEditIntent.OnClickAddImage)
+
+        assertEquals(ThumbnailEditEvent.ShowToast("그림은 4장까지 넣을 수 있습니다."), viewModel.eventFlow.first())
     }
 
     private companion object {

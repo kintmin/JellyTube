@@ -78,6 +78,43 @@ class ThumbnailStylusGestureTest {
     }
 
     @Test
+    fun `펜 전용이 켜지기 전 손바닥을 먼저 얹고 펜을 대면 손바닥 획을 버리고 펜으로 긋는다`() {
+        val strokes = mutableListOf<List<ThumbnailPoint>>()
+        val gesture = PointerScript()
+            .down(PALM, at = Offset(500f, 500f)).move(PALM, to = Offset(510f, 500f))
+            .down(STYLUS, at = Offset(10f, 10f)).move(STYLUS, to = Offset(20f, 10f)).up(STYLUS)
+
+        gesture.run { drawStrokes(isStylusOnly = false, onStrokeDrawn = { strokes += it }) }
+
+        assertEquals(1, strokes.size)
+        assertTrue(strokes.single().all { it.y == 10 })
+    }
+
+    @Test
+    fun `펜으로 긋는 중에 손바닥이 닿아도 획이 끊기지 않는다`() {
+        val strokes = mutableListOf<List<ThumbnailPoint>>()
+        val gesture = PointerScript()
+            .down(STYLUS, at = Offset(10f, 10f))
+            .down(PALM, at = Offset(500f, 500f))
+            .move(STYLUS, to = Offset(20f, 10f)).up(STYLUS)
+
+        gesture.run { drawStrokes(isStylusOnly = false, onStrokeDrawn = { strokes += it }) }
+
+        assertEquals(1, strokes.size)
+    }
+
+    @Test
+    fun `펜 뒤쪽 지우개 끝으로 대면 지우는 획이다`() {
+        val drawingState = ThumbnailDrawingState()
+        val gesture = PointerScript()
+            .down(ERASER, at = Offset(10f, 10f)).move(ERASER, to = Offset(20f, 10f)).up(ERASER)
+
+        gesture.run { drawStrokes(drawingState = drawingState, isStylusOnly = false, onStrokeDrawn = {}) }
+
+        assertTrue(drawingState.isErasing)
+    }
+
+    @Test
     fun `펜 전용이 아니면 두 번째 손가락이 긋던 획을 버린다`() {
         val drawingState = ThumbnailDrawingState()
         val strokes = mutableListOf<List<ThumbnailPoint>>()
@@ -241,7 +278,8 @@ class ThumbnailStylusGestureTest {
         val FINGER = Pointer(1, PointerType.Touch)
         val PALM = Pointer(2, PointerType.Touch)
         val STYLUS = Pointer(3, PointerType.Stylus)
+        val ERASER = Pointer(4, PointerType.Eraser)
 
-        fun typeOf(id: Long) = listOf(FINGER, PALM, STYLUS).first { it.id == id }.type
+        fun typeOf(id: Long) = listOf(FINGER, PALM, STYLUS, ERASER).first { it.id == id }.type
     }
 }

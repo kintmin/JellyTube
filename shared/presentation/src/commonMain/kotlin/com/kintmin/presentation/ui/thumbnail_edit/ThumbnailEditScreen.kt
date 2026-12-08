@@ -98,6 +98,7 @@ fun ThumbnailEditScreen(
             when (event) {
                 is ThumbnailEditEvent.ShowToast -> toaster.show(event.message)
                 ThumbnailEditEvent.NavigateToBack -> navigateToBack()
+                ThumbnailEditEvent.OpenImagePicker -> imagePicker.launch()
             }
         }
     }
@@ -105,7 +106,6 @@ fun ThumbnailEditScreen(
     ThumbnailEditScreen(
         data = data,
         navigateToBack = navigateToBack,
-        onClickAddImage = { imagePicker.launch() },
         sendIntent = viewModel::sendIntent,
     )
 }
@@ -114,7 +114,6 @@ fun ThumbnailEditScreen(
 fun ThumbnailEditScreen(
     data: ThumbnailEditUiState,
     navigateToBack: () -> Unit,
-    onClickAddImage: () -> Unit,
     sendIntent: (ThumbnailEditIntent) -> Unit,
 ) {
     var isShowExitDialog by remember { mutableStateOf(false) }
@@ -211,7 +210,8 @@ fun ThumbnailEditScreen(
                 pixelSource = pixelSource,
                 // 한 손가락이 할 일이 없으면 캔버스가 받는다.
                 allowOneFingerPan = data.tool == null || data.isFingerPanOnly,
-                yieldsToStylus = data.isFingerPanOnly,
+                // 펜 전용이 켜지기 전 첫 획에도 손바닥과 펜을 두 손가락 줌으로 읽지 않는다.
+                yieldsToStylus = data.tool == ThumbnailTool.Pen || data.tool == ThumbnailTool.Erase,
                 onBaked = { drawingState.clearPending() },
                 erasesInProgress = {
                     if (data.tool == ThumbnailTool.Erase || drawingState.isErasing) {
@@ -302,7 +302,6 @@ fun ThumbnailEditScreen(
                         isLandscape = isLandscape,
                         canvasScale = { viewport.scale },
                         sendIntent = sendIntent,
-                        onClickAddImage = onClickAddImage,
                         modifier = modifier,
                     )
                 }
@@ -394,6 +393,7 @@ fun ThumbnailEditScreen(
             }
 
             LaunchedEffect(isLandscape, leftInsetPx, topInsetPx, bottomInsetPx) {
+                viewport.isPortrait = !isLandscape
                 // 돌리기 전에 잰 값이 남아 있으므로 지금 배치가 쓰는 가장자리만 넘긴다.
                 if (isLandscape) {
                     viewport.setInsets(leftPx = leftInsetPx, topPx = topInsetPx, rightPx = 0f, bottomPx = 0f)
@@ -457,7 +457,6 @@ private fun ToolSettingsPanel(
     isLandscape: Boolean,
     canvasScale: () -> Float,
     sendIntent: (ThumbnailEditIntent) -> Unit,
-    onClickAddImage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (data.tool) {
@@ -494,7 +493,7 @@ private fun ToolSettingsPanel(
                 canAddImage = data.document.canAddImageLayer,
                 onSelectLayer = { sendIntent(ThumbnailEditIntent.OnSelectLayer(it)) },
                 onSelectBackground = { sendIntent(ThumbnailEditIntent.OnSelectBackground) },
-                onClickAddImage = onClickAddImage,
+                onClickAddImage = { sendIntent(ThumbnailEditIntent.OnClickAddImage) },
                 onBackgroundColorChange = { sendIntent(ThumbnailEditIntent.OnChangeBackgroundColor(it)) },
                 onBackgroundColorFinished = { sendIntent(ThumbnailEditIntent.OnFinishBackgroundColorChange) },
                 onToggleEyedropper = {
@@ -541,7 +540,6 @@ private fun ThumbnailEditScreenPreview() {
         ThumbnailEditScreen(
             data = ThumbnailEditUiState.getMock(),
             navigateToBack = {},
-            onClickAddImage = {},
             sendIntent = {},
         )
     }

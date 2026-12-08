@@ -139,6 +139,13 @@ class ThumbnailEditViewModel constructor(
 
             is ThumbnailEditIntent.OnColorPicked -> pickColor(intent.argb)
 
+            ThumbnailEditIntent.OnClickAddImage -> viewModelScope.launch {
+                _eventChannel.send(
+                    if (_uiState.value.document.canAddImageLayer) ThumbnailEditEvent.OpenImagePicker
+                    else imageLimitToast()
+                )
+            }
+
             is ThumbnailEditIntent.OnPickImage -> importImage(intent.imageData)
 
             is ThumbnailEditIntent.OnLayerTransformed -> editDocument { document ->
@@ -185,13 +192,7 @@ class ThumbnailEditViewModel constructor(
      */
     private fun importImage(imageData: ByteArray) {
         if (!_uiState.value.document.canAddImageLayer) {
-            viewModelScope.launch {
-                _eventChannel.send(
-                    ThumbnailEditEvent.ShowToast(
-                        "그림은 ${ThumbnailEditDocument.MAX_IMAGE_LAYER_COUNT}장까지 넣을 수 있습니다."
-                    )
-                )
-            }
+            viewModelScope.launch { _eventChannel.send(imageLimitToast()) }
             return
         }
 
@@ -223,6 +224,10 @@ class ThumbnailEditViewModel constructor(
                 }
         }
     }
+
+    private fun imageLimitToast() = ThumbnailEditEvent.ShowToast(
+        "그림은 ${ThumbnailEditDocument.MAX_IMAGE_LAYER_COUNT}장까지 넣을 수 있습니다."
+    )
 
     /** 캔버스 가운데에 원래 비율대로 놓는다. 너무 크면 손댈 자리가 없어 캔버스의 일부만 차지한다. */
     private fun ThumbnailEditDocument.placedLayer(

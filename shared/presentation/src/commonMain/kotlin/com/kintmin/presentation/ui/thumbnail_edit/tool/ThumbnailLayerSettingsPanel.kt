@@ -30,7 +30,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -46,6 +48,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailImageLayer
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailLayerBlend
+import com.kintmin.presentation.theme.DISABLED_CONTENT_ALPHA
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailSnapTracker
 import com.kintmin.presentation.ui.thumbnail_edit.palette.ThumbnailColorPalette
@@ -199,7 +202,7 @@ fun ThumbnailLayerSettingsPanel(
  * 쌓인 순서와 그 순서를 바꾸는 단추. **왼쪽이 뒤, 오른쪽이 앞**이다.
  *
  * 단추를 띠와 같은 줄에 둔다 — 누르면 고른 썸네일이 바로 옆에서 옮겨 가므로 무엇이 어디로
- * 가는지 설명이 필요 없다. 띠만 스크롤하고 단추는 붙어 있어, 그림이 네 장이어도 밀려나지 않는다.
+ * 가는지 설명이 필요 없다. 띠만 스크롤하고 '사진' 과 단추는 붙어 있어, 그림이 네 장이어도 밀려나지 않는다.
  */
 @Composable
 private fun LayerStackStrip(
@@ -220,10 +223,16 @@ private fun LayerStackStrip(
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val stripScroll = rememberScrollState()
+        // 새 그림은 오른쪽 끝에 쌓이고 바로 골라진다. 한 프레임 기다려 늘어난 폭을 잰 뒤 그 끝을 보인다.
+        LaunchedEffect(layers.size) {
+            withFrameNanos { }
+            stripScroll.animateScrollTo(stripScroll.maxValue)
+        }
         Row(
             modifier = Modifier
                 .weight(1f)
-                .horizontalScroll(rememberScrollState()),
+                .horizontalScroll(stripScroll),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -239,8 +248,12 @@ private fun LayerStackStrip(
                     onClick = { onSelectLayer(index) },
                 )
             }
-            AddImageStackItem(enabled = canAddImage, onClick = onClickAddImage)
         }
+        AddImageStackItem(
+            canAddImage = canAddImage,
+            onClick = onClickAddImage,
+            modifier = Modifier.padding(start = 8.dp),
+        )
 
         IconButton(
             onClick = { selectedIndex?.let { onMoveLayer(it, it - 1) } },
@@ -322,17 +335,15 @@ private fun LayerStackItem(
     }
 }
 
-/**
- * 띠 끝, 새 그림이 쌓일 자리에서 그림을 넣는다. 상한이면 막는다 — 갤러리에서 고른 뒤에 거절하면
- * 고른 수고가 헛것이 된다.
- */
+/** 띠 끝, 새 그림이 쌓일 자리에서 그림을 넣는다. 상한이면 흐리게 보이지만 누를 수 있다 — 눌러야 왜 막혔는지 듣는다. */
 @Composable
 private fun AddImageStackItem(
-    enabled: Boolean,
+    canAddImage: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .size(48.dp)
             .clip(MaterialTheme.shapes.small)
             .border(
@@ -340,8 +351,8 @@ private fun AddImageStackItem(
                 color = MaterialTheme.colorScheme.outlineVariant,
                 shape = MaterialTheme.shapes.small,
             )
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .alpha(if (enabled) 1f else DISABLED_CONTENT_ALPHA),
+            .clickable(role = Role.Button, onClick = onClick)
+            .alpha(if (canAddImage) 1f else DISABLED_CONTENT_ALPHA),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -378,8 +389,6 @@ private fun ThumbnailLayerBlend.label(): String = when (this) {
     ThumbnailLayerBlend.Add -> "더하기"
     ThumbnailLayerBlend.Difference -> "차이"
 }
-
-private const val DISABLED_CONTENT_ALPHA = 0.38f
 
 /** 팔레트가 세로에서 쓰는 높이에 띠를 더한 값. 이보다 낮은 화면에서는 밀어서 본다. */
 private const val PALETTE_MAX_HEIGHT_DP = 520

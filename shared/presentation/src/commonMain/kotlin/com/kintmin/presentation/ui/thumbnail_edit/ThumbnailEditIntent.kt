@@ -46,6 +46,9 @@ sealed interface ThumbnailEditIntent {
     /** 더 담을 수 없는 문서에 그리려 했을 때. 조용히 버리면 왜 남지 않는지 알 수 없다. */
     data object OnStrokeBlocked : ThumbnailEditIntent
 
+    /** 레이어 띠의 '사진'. 상한이면 갤러리를 열지 않고 알린다 — 고른 뒤에 거절하면 고른 수고가 헛것이 된다. */
+    data object OnClickAddImage : ThumbnailEditIntent
+
     /** 갤러리에서 고른 그림. 캔버스 가운데에 새 레이어로 놓인다. */
     data class OnPickImage(val imageData: ByteArray) : ThumbnailEditIntent
 

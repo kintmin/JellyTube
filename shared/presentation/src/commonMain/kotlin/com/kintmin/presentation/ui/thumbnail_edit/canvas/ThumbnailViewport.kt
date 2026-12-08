@@ -37,6 +37,9 @@ class ThumbnailViewportState {
 
     private var lastLayoutKey: String? = null
 
+    /** 세로 배치인지. 화면이 정한 배치를 따른다 — 캔버스 자리의 비율로 따로 판정하면 둘이 어긋난다. */
+    var isPortrait: Boolean = false
+
     /**
      * 늘 떠 있는 조작부를 뺀 자리. **맞춤과 이동의 기준이 이것이다** — 컨테이너로 맞추면 캔버스
      * 아래쪽이 도구 바에 깔린 채로 시작한다.
@@ -103,7 +106,7 @@ class ThumbnailViewportState {
             scale = newScale,
             visible = visibleRect,
             document = documentSize,
-            canReachEnds = containerSize.height > containerSize.width,
+            canReachEnds = isPortrait,
         )
     }
 

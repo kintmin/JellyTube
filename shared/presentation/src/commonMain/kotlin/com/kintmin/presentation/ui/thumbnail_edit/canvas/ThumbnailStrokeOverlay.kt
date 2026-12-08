@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailPoint
@@ -94,40 +95,63 @@ internal suspend fun AwaitPointerEventScope.drawStrokes(
             onBlocked()
             return
         }
-        val isDrawn = drawStroke(
-            down = down,
-            drawingState = drawingState,
-            viewport = viewport,
-            isStylusOnly = isStylusOnly,
-            onStrokeDrawn = onStrokeDrawn,
-        )
-        if (!isDrawn || !isStylusOnly() || currentEvent.isAllUp) return
-        down = awaitStylusDown()
+        when (
+            val end = drawStroke(
+                down = down,
+                drawingState = drawingState,
+                viewport = viewport,
+                isStylusOnly = isStylusOnly,
+                onStrokeDrawn = onStrokeDrawn,
+            )
+        ) {
+            StrokeEnd.Cancelled -> return
+            is StrokeEnd.HandedToStylus -> down = end.stylus
+            StrokeEnd.Drawn -> {
+                if (!isStylusOnly() || currentEvent.isAllUp) return
+                down = awaitStylusDown()
+            }
+        }
     }
 }
 
-/** [down] 이 떨어질 때까지 긋는다. 두 번째 손가락이 내려와 버렸으면 false 다. */
+private sealed interface StrokeEnd {
+    data object Drawn : StrokeEnd
+    data object Cancelled : StrokeEnd
+
+    /** 손가락 획 도중 펜이 내려왔다. 그 손가락은 펜을 쥔 손바닥이다. */
+    class HandedToStylus(val stylus: PointerInputChange) : StrokeEnd
+}
+
+/** [down] 이 떨어질 때까지 긋는다. */
 private suspend fun AwaitPointerEventScope.drawStroke(
     down: PointerInputChange,
     drawingState: ThumbnailDrawingState,
     viewport: ThumbnailViewportState,
     isStylusOnly: () -> Boolean,
     onStrokeDrawn: (List<ThumbnailPoint>) -> Unit,
-): Boolean {
+): StrokeEnd {
     down.consume()
     drawingState.start(
         documentPosition = viewport.toDocument(down.position),
-        // 펜 옆 버튼을 누른 채 대면 그 획만 지운다. 도구는 그대로다.
-        isErasing = down.isStylus && currentEvent.isStylusButtonPressed,
+        // 지우개 끝으로 대거나 펜 옆 버튼을 누른 채 대면 그 획만 지운다. 도구는 그대로다.
+        isErasing = down.type == PointerType.Eraser || (down.isStylus && currentEvent.isStylusButtonPressed),
     )
 
     while (true) {
         val event = awaitPointerEvent()
+        // 펜 전용은 펜이 처음 닿은 뒤에야 켜진다. 그 전에 얹은 손바닥이 긋기 시작했어도 펜에 넘긴다.
+        if (!down.isStylus) {
+            val stylus = event.changes.firstOrNull { it.isStylus && it.changedToDownIgnoreConsumed() }
+            if (stylus != null) {
+                drawingState.cancel()
+                return StrokeEnd.HandedToStylus(stylus)
+            }
+        }
         // 두 번째 손가락이 내려오면 캔버스를 다루려는 것이다. 긋던 것은 버린다.
-        // 펜 전용이면 손가락은 긋는 것과 상관없다.
-        if (!isStylusOnly() && event.changes.count { it.pressed } > 1) {
+        // 펜으로 긋는 중이거나 펜 전용이면 다른 손은 펜을 쥔 손바닥이다.
+        if (!down.isStylus && !isStylusOnly() && event.changes.count { it.pressed } > 1) {
             drawingState.cancel()
-            return false
+            return StrokeEnd.Cancelled
         }
 
         val change = event.changes.firstOrNull { it.id == down.id } ?: break
@@ -141,7 +165,7 @@ private suspend fun AwaitPointerEventScope.drawStroke(
 
     val points = drawingState.take()
     if (points.isNotEmpty()) onStrokeDrawn(points)
-    return true
+    return StrokeEnd.Drawn
 }
 
 /** 펜이 내려올 때까지 기다린다. 펜 없이 모든 손가락이 떨어지면 null 이다. */
