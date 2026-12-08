@@ -42,3 +42,16 @@ adb push models/rmvpe-int8.onnx /sdcard/Android/data/<앱 id>/files/models/
 - 분석 중에는 `./device_monitor.sh <serial> <앱 id> out/mon.csv` 로 CPU%·코어 주파수·GPU·배터리 온도를 2초마다
   남긴다. SoC 온도는 루트 없이 읽을 수 없다. 충전 중이면 배터리 온도와 잔량은 판단에 쓰지 않는다.
 - 덤프를 받아 채점한다: `python device_score.py <덤프>.txt`
+
+## 3단계: Rust
+
+`native/` 는 앱이 쓸 음정 추출이다 — 16kHz 리샘플(rubato), 조각 나누기, 추론(ort), salience 해석. 디코딩은 각 OS 가 하고
+PCM 만 넘겨받는다. ONNX Runtime 은 링크하지 않고 실행할 때 공유 라이브러리를 연다(`ort` 의 `load-dynamic`) —
+Android 는 onnxruntime-android AAR 이 싣는 `libonnxruntime.so` 다.
+
+PC 에서는 venv 의 ONNX Runtime 으로 같은 경로를 돌려 덤프 형식으로 남긴다.
+
+```sh
+python -c "import soundfile as sf; x,sr=sf.read('audio/song.wav',dtype='float32',always_2d=True); x.mean(1).astype('<f4').tofile('out/song.f32'); print(sr)"
+cd native && cargo run --release --example f0_file -- ../.venv/Lib/site-packages/onnxruntime/capi/onnxruntime.dll   ../models/rmvpe-int8.onnx ../out/song.f32 48000 ../out/f0_rust.txt
+```

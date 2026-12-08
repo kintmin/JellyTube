@@ -16,7 +16,6 @@ import com.kintmin.presentation.ui.karaoke_search.KaraokeSearchViewModel
 import com.kintmin.presentation.ui.lyrics_detail.LyricsDetailViewModel
 import com.kintmin.presentation.ui.lyrics_edit.LyricsEditViewModel
 import com.kintmin.presentation.ui.lyrics_search.LyricsSearchViewModel
-import com.kintmin.presentation.ui.pitch_poc.PitchPocViewModel
 import com.kintmin.presentation.ui.lyrics_viewer.LyricsViewerViewModel
 import com.kintmin.presentation.ui.main.MainViewModel
 import com.kintmin.presentation.ui.main.floating_action.MainFloatingActionViewModel
@@ -85,7 +84,6 @@ val presentationModule: Module = module {
     viewModelOf(::AudioMediaDetailViewModel)
     viewModelOf(::AudioMediaInformationEditViewModel)
     viewModelOf(::LyricsSearchViewModel)
-    viewModelOf(::PitchPocViewModel)
     viewModelOf(::KaraokeSearchViewModel)
     viewModelOf(::LyricsDetailViewModel)
     viewModelOf(::LyricsEditViewModel)

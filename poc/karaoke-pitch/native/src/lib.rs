@@ -83,6 +83,7 @@ fn decode(salience: &[f32], threshold: f32) -> f32 {
     (10.0 * 2f64.powf(cents_sum / weight_sum.max(1e-12) / 1200.0)) as f32
 }
 
+/// JNI 이름은 Kotlin 쪽 `com.kintmin.jellytube.pitch_poc.RustPitch` 의 `@JvmStatic external fun` 에 묶여 있다.
 #[cfg(target_os = "android")]
 mod android {
     use std::path::Path;
