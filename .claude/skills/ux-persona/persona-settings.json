@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(.\\act.ps1 *)",
+      "PowerShell(./act.ps1 *)",
+      "Read(./runs/**)",
+      "Read(/runs/**)"
+    ],
+    "deny": [
+      "Grep",
+      "Glob",
+      "Edit",
+      "Write",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch",
+      "Agent",
+      "Task"
+    ]
+  }
+}
