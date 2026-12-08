@@ -349,6 +349,8 @@ jobs:
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/JellyTube.xcarchive" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             EXPANDED_CODE_SIGN_IDENTITY=-
+      - name: Verify the app links no library from the build machine
+        run: .github/scripts/check-ios-linked-libraries.sh "$RUNNER_TEMP/JellyTube.xcarchive/Products/Applications/JellyTubeIos.app"
       - name: Package the IPA
         run: |
           set -euo pipefail
