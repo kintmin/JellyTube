@@ -23,6 +23,7 @@ import com.kintmin.presentation.ui.main.playlist.PlaylistViewModel
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeDownloadViewModel
 import com.kintmin.presentation.ui.player_bar.PlayerBarViewModel
 import com.kintmin.presentation.ui.listening_mode.ListeningModeViewModel
+import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeEntry
 import com.kintmin.presentation.ui.player_detail.PlayerDetailViewModel
 import com.kintmin.presentation.ui.playlist_add.PlaylistAddViewModel
 import com.kintmin.presentation.ui.playlist_detail.header.PlaylistDetailHeaderViewModel
@@ -56,6 +57,7 @@ val presentationModule: Module = module {
     single(createdAtStart = true) { PlaybackLog(get(), get()) }
     // 화면마다 하나씩 — 고른 것은 그 화면에 머무는 동안만 유효하다.
     factory { ExternalSearchConsent(get()) }
+    factory { ListeningModeEntry(get(), get(), get()) }
 
     viewModelOf(::AppViewModel)
     viewModelOf(::ThumbnailEditViewModel)

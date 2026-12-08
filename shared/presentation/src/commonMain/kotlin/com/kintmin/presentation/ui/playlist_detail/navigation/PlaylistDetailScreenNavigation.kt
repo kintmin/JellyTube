@@ -29,6 +29,7 @@ fun NavGraphBuilder.playlistDetail(
     navigateToAudioDetailScreen: (audioMediaId: Int) -> Unit,
     navigateToAudioEditScreen: (audioMediaId: Int) -> Unit,
     navigateToPlayerDetail: () -> Unit,
+    navigateToListeningMode: () -> Unit,
 ) {
     composable<PlaylistDetailScreenRoute> { backStackEntry ->
         val route = backStackEntry.toRoute<PlaylistDetailScreenRoute>()
@@ -40,6 +41,7 @@ fun NavGraphBuilder.playlistDetail(
             navigateToAudioDetailScreen = navigateToAudioDetailScreen,
             navigateToAudioEditScreen = navigateToAudioEditScreen,
             navigateToPlayerDetail = navigateToPlayerDetail,
+            navigateToListeningMode = navigateToListeningMode,
             focusAudioMediaId = route.focusAudioMediaId,
         )
     }

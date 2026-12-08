@@ -39,6 +39,7 @@ fun NavGraphBuilder.mainScreen(
     navigateToPlayerDetail: () -> Unit,
     navigateToPlaylistDownload: (url: String) -> Unit,
     navigateToBackupRestore: () -> Unit,
+    navigateToListeningMode: () -> Unit,
 ) {
     composable<MainScreenRoute>(typeMap = mainScreenTypeMap) { backStackEntry ->
         MainScreen(
@@ -52,6 +53,7 @@ fun NavGraphBuilder.mainScreen(
             navigateToPlayerDetail = navigateToPlayerDetail,
             navigateToPlaylistDownload = navigateToPlaylistDownload,
             navigateToBackupRestore = navigateToBackupRestore,
+            navigateToListeningMode = navigateToListeningMode,
         )
     }
 }

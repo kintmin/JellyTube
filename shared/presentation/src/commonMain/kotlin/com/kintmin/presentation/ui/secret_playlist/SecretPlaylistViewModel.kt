@@ -3,7 +3,6 @@ package com.kintmin.presentation.ui.secret_playlist
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.app_setting.usecase.FetchPlaylistViewModeFlowUseCase
-import com.kintmin.domain.app_setting.usecase.UpdatePlaylistIdOnDownloadUseCase
 import com.kintmin.domain.app_setting.usecase.UpdatePlaylistViewModeUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
@@ -19,8 +18,11 @@ import com.kintmin.domain.secret_mode.usecase.FetchSecretModeMinutesFlowUseCase
 import com.kintmin.domain.secret_mode.usecase.UpdateSecretModeMinutesUseCase
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.secret_mode.SecretModeRunner
+import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeEntry
+import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeEntryResult
 import com.kintmin.presentation.ui.main.playlist.PlaylistEvent
 import com.kintmin.presentation.ui.main.playlist.PlaylistIntent
+import com.kintmin.presentation.ui.main.playlist.PlaylistItemUiState
 import com.kintmin.presentation.ui.main.playlist.toUiModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -49,7 +51,7 @@ class SecretPlaylistViewModel(
     fetchDownloadTargetPlaylistsFlowUseCase: FetchDownloadTargetPlaylistsFlowUseCase,
     fetchPlaylistViewModeFlowUseCase: FetchPlaylistViewModeFlowUseCase,
     private val updateSecretModeMinutesUseCase: UpdateSecretModeMinutesUseCase,
-    private val updatePlaylistIdOnDownloadUseCase: UpdatePlaylistIdOnDownloadUseCase,
+    private val listeningModeEntry: ListeningModeEntry,
     private val addNewPlaylistUseCase: AddNewPlaylistUseCase,
     private val deletePlaylistUseCase: DeletePlaylistUseCase,
     private val deletePlaylistWithTracksUseCase: DeletePlaylistWithTracksUseCase,
@@ -148,13 +150,8 @@ class SecretPlaylistViewModel(
                     deletePlaylistWithTracksUseCase(intent.data.id).onFailure {
                         eventChannel.send(SecretPlaylistEvent.ShowToast(PlaylistEvent.DELETE_FAILED_MESSAGE))
                     }
-                is PlaylistIntent.OnClickSetDownloadTarget -> {
-                    val message = updatePlaylistIdOnDownloadUseCase(intent.data.id).fold(
-                        onSuccess = { "비밀모드가 끝날 때까지 다운로드한 곡은 '${intent.data.name}'에 담깁니다." },
-                        onFailure = { PlaylistEvent.SET_DOWNLOAD_TARGET_FAILED_MESSAGE },
-                    )
-                    eventChannel.send(SecretPlaylistEvent.ShowToast(message))
-                }
+                is PlaylistIntent.OnClickListeningMode -> enterListeningMode(intent.data, confirmed = false)
+                is PlaylistIntent.OnConfirmListeningMode -> enterListeningMode(intent.data, confirmed = true)
                 PlaylistIntent.OnClickShowReorderBottomSheet -> isReorderBottomSheetVisible.value = true
                 PlaylistIntent.OnDismissReorderBottomSheet -> isReorderBottomSheetVisible.value = false
                 is PlaylistIntent.OnReorderPlaylist -> updatePlaylistSequenceUseCase(intent.orderedIds).onFailure {
@@ -167,5 +164,14 @@ class SecretPlaylistViewModel(
                 }
             }
         }
+    }
+
+    private suspend fun enterListeningMode(data: PlaylistItemUiState, confirmed: Boolean) {
+        val event = when (listeningModeEntry.enter(data.id, confirmed)) {
+            ListeningModeEntryResult.ENTER -> SecretPlaylistEvent.NavigateToListeningModeScreen
+            ListeningModeEntryResult.ASK -> SecretPlaylistEvent.ConfirmListeningMode(data)
+            ListeningModeEntryResult.FAILED -> SecretPlaylistEvent.ShowToast(ListeningModeEntry.PLAY_FAILED_MESSAGE)
+        }
+        eventChannel.send(event)
     }
 }

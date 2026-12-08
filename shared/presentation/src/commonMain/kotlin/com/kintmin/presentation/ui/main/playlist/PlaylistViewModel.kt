@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.app_setting.model.PlaylistViewMode
 import com.kintmin.domain.app_setting.usecase.FetchPlaylistViewModeFlowUseCase
-import com.kintmin.domain.app_setting.usecase.UpdatePlaylistIdOnDownloadUseCase
 import com.kintmin.domain.app_setting.usecase.UpdatePlaylistViewModeUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
@@ -13,6 +12,8 @@ import com.kintmin.domain.playlist.usecase.FetchAllPlaylistFlowUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
 import com.kintmin.domain.playlist.usecase.UpdatePlaylistSequenceUseCase
 import com.kintmin.presentation.mvi.collectIntents
+import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeEntry
+import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeEntryResult
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -26,7 +27,7 @@ class PlaylistViewModel constructor(
     fetchAllPlaylistFlowUseCase: FetchAllPlaylistFlowUseCase,
     fetchDownloadTargetPlaylistsFlowUseCase: FetchDownloadTargetPlaylistsFlowUseCase,
     fetchPlaylistViewModeFlowUseCase: FetchPlaylistViewModeFlowUseCase,
-    private val updatePlaylistIdOnDownloadUseCase: UpdatePlaylistIdOnDownloadUseCase,
+    private val listeningModeEntry: ListeningModeEntry,
     private val addNewPlaylistUseCase: AddNewPlaylistUseCase,
     private val deletePlaylistUseCase: DeletePlaylistUseCase,
     private val updatePlaylistSequenceUseCase: UpdatePlaylistSequenceUseCase,
@@ -76,7 +77,8 @@ class PlaylistViewModel constructor(
             is PlaylistIntent.OnClickShowReorderBottomSheet -> isReorderBottomSheetVisible.value = true
             is PlaylistIntent.OnDismissReorderBottomSheet -> isReorderBottomSheetVisible.value = false
             is PlaylistIntent.OnReorderPlaylist -> reorderPlaylist(intent.orderedIds)
-            is PlaylistIntent.OnClickSetDownloadTarget -> setDownloadTarget(intent.data)
+            is PlaylistIntent.OnClickListeningMode -> enterListeningMode(intent.data, confirmed = false)
+            is PlaylistIntent.OnConfirmListeningMode -> enterListeningMode(intent.data, confirmed = true)
             is PlaylistIntent.OnSelectViewMode -> selectViewMode(intent.viewMode)
         }
     }
@@ -89,13 +91,14 @@ class PlaylistViewModel constructor(
         }
     }
 
-    private fun setDownloadTarget(data: PlaylistItemUiState) {
+    private fun enterListeningMode(data: PlaylistItemUiState, confirmed: Boolean) {
         viewModelScope.launch {
-            val message = updatePlaylistIdOnDownloadUseCase(data.id).fold(
-                onSuccess = { "이제 다운로드한 곡은 '${data.name}'에 담깁니다." },
-                onFailure = { PlaylistEvent.SET_DOWNLOAD_TARGET_FAILED_MESSAGE },
-            )
-            eventChannel.send(PlaylistEvent.ShowToast(message))
+            val event = when (listeningModeEntry.enter(data.id, confirmed)) {
+                ListeningModeEntryResult.ENTER -> PlaylistEvent.NavigateToListeningModeScreen
+                ListeningModeEntryResult.ASK -> PlaylistEvent.ConfirmListeningMode(data)
+                ListeningModeEntryResult.FAILED -> PlaylistEvent.ShowToast(ListeningModeEntry.PLAY_FAILED_MESSAGE)
+            }
+            eventChannel.send(event)
         }
     }
 

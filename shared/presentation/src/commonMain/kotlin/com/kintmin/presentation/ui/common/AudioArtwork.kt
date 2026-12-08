@@ -33,6 +33,7 @@ fun AudioArtwork(
     modifier: Modifier = Modifier,
     placeholderIconSize: Dp = 24.dp,
     placeholderTint: Color = contentMuted,
+    onImageAspectRatio: (Float) -> Unit = {},
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     Box(
@@ -56,6 +57,10 @@ fun AudioArtwork(
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.matchParentSize(),
+                onSuccess = { state ->
+                    val image = state.result.image
+                    if (image.height > 0) onImageAspectRatio(image.width.toFloat() / image.height)
+                },
             )
         }
         overlay()
