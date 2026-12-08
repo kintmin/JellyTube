@@ -29,6 +29,7 @@ fun NavGraphBuilder.audioMediaDetailScreen(
     navigateToLyricsViewer: (audioMediaId: Int) -> Unit,
     navigateToKaraokeSearch: (audioMediaId: Int, query: String) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
+    navigateToPitchPoc: ((audioMediaId: Int) -> Unit)? = null,
 ) {
     composable<AudioMediaDetailScreenRoute> { backStackEntry ->
         AudioMediaDetailScreen(
@@ -40,6 +41,7 @@ fun NavGraphBuilder.audioMediaDetailScreen(
             navigateToLyricsViewer = navigateToLyricsViewer,
             navigateToKaraokeSearch = navigateToKaraokeSearch,
             navigateToAudioEdit = navigateToAudioEdit,
+            navigateToPitchPoc = navigateToPitchPoc,
         )
     }
 }
