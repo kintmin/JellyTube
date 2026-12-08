@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +37,8 @@ import com.kintmin.presentation.ui.listening_mode.observeInteraction
 import com.kintmin.presentation.ui.listening_mode.playback_bar.ListeningModePlaybackBarView
 import com.kintmin.presentation.ui.listening_mode.playback_bar.ListeningModePlaybackTimeView
 import com.kintmin.presentation.ui.listening_mode.texts.ListeningModeTextsView
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /** 가사를 한 줄씩 늘리거나 줄이는 데 끄는 높이. 줄 높이와 같다. */
 private val LYRICS_RESIZE_STEP = 32.dp
@@ -45,6 +48,7 @@ private val PLAYBACK_BAR_HEIGHT = 44.dp
 @Composable
 fun ListeningModePanelsView(
     data: ListeningModeUiState,
+    position: State<Duration>,
     screen: IntSize,
     glassRegistry: GlassPlateRegistry,
     sendIntent: (ListeningModeIntent) -> Unit,
@@ -120,7 +124,7 @@ fun ListeningModePanelsView(
                 modifier = if (isText) Modifier else Modifier.observeInteraction(onInteract),
             ) {
                 if (isText) {
-                    ListeningModePlaybackTimeView(position = data.position)
+                    ListeningModePlaybackTimeView(position = position.value)
                 } else {
                     GlassPlate(
                         registry = glassRegistry,
@@ -130,7 +134,7 @@ fun ListeningModePanelsView(
                     ) {
                         ListeningModePlaybackBarView(
                             isSeekEnabled = !data.isEditing,
-                            position = data.position,
+                            position = position.value,
                             duration = data.duration,
                             onChangeSeek = { sendIntent(ListeningModeIntent.OnChangeSeek(it)) },
                             onFinishSeek = { sendIntent(ListeningModeIntent.OnFinishSeek) },
@@ -196,6 +200,7 @@ private fun ListeningModePanelsViewPreview() {
     JellyTubeTheme {
         ListeningModePanelsView(
             data = ListeningModeUiState.getMock(),
+            position = remember { mutableStateOf(72.seconds) },
             screen = IntSize(844, 390),
             glassRegistry = rememberGlassPlateRegistry(),
             sendIntent = {},

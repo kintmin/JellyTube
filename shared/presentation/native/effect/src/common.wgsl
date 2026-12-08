@@ -44,7 +44,7 @@ fn cover_uv(fc: vec2<f32>) -> vec2<f32> {
     return (screen / cover_scale() + u.view.xy * cs) / cs;
 }
 
-// 글씨 앞의 층이 굴절시켜 비추는 배경. 날씨는 다시 계산하지 않는다 — 방울 안에 비치는 몇 px 짜리 빗줄기는
+// 물방울이 굴절시켜 비추고 글리치가 밀어 내는 배경. 날씨는 다시 계산하지 않는다 — 방울 안에 비치는 몇 px 짜리 빗줄기는
 // 보이지 않는데, 방울 픽셀마다 날씨 전체를 다시 돌리는 비용은 크다.
 fn background(fc: vec2<f32>) -> vec3<f32> {
     return textureSampleLevel(cover_tex, cover_smp, cover_uv(fc), 0.0).rgb * u.extra.w;

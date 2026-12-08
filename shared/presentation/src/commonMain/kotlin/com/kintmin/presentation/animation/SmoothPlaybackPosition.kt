@@ -5,6 +5,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -21,9 +22,12 @@ const val PLAYBACK_POLLING_INTERVAL_MILLIS = 300
 /** 3배속에서 폴링 한 번에 0.9초 흐른다. 이보다 크게 바뀌면 시크·곡 전환이다. */
 private const val MAX_INTERPOLATION_GAP_SECONDS = 1.5f
 
-/** 폴링 사이를 선형으로 잇는다. [snap] 이면 보간 없이 바로 붙는다. */
+/**
+ * 폴링 사이를 선형으로 잇는다. [snap] 이면 보간 없이 바로 붙는다.
+ * 값 대신 State 를 돌려줘 읽는 곳만 매 프레임 다시 구성되게 한다. 그리는 자리에서 읽으면 다시 구성되지 않는다.
+ */
 @Composable
-fun animatePlaybackSeconds(targetSeconds: Float, snap: Boolean): Float {
+fun animatePlaybackSeconds(targetSeconds: Float, snap: Boolean): State<Float> {
     val animatable = remember { Animatable(targetSeconds) }
     LaunchedEffect(targetSeconds, snap) {
         if (snap || abs(targetSeconds - animatable.value) > MAX_INTERPOLATION_GAP_SECONDS) {
@@ -35,7 +39,7 @@ fun animatePlaybackSeconds(targetSeconds: Float, snap: Boolean): Float {
             )
         }
     }
-    return animatable.value
+    return animatable.asState()
 }
 
 /**

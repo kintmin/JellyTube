@@ -79,11 +79,13 @@ class PlayerDetailViewModelTest {
     private fun aggregate(
         name: String = "제목1",
         artist: String = "",
+        image: String? = null,
     ) = mockk<PlaylistTrackAggregate>(relaxed = true) {
         every { playlist.type } returns PlaylistType.USER
         every { audioMedia.lyricFileFullPath } returns lyricFilePath
         every { audioMedia.name } returns name
         every { audioMedia.artist } returns artist
+        every { audioMedia.displayImageFileFullPath } returns image
     }
 
     private val fetchAudioMediaDetail = mockk<FetchAudioMediaDetailFlowUseCase> {
@@ -513,6 +515,18 @@ class PlayerDetailViewModelTest {
 
         assertEquals("고친 제목", viewModel.uiState.value.title)
         assertEquals("고친 아티스트", viewModel.uiState.value.artist)
+    }
+
+    @Test
+    fun `듣는 곡의 사진을 바꾸면 재생 화면의 그림도 따라 바뀐다`() {
+        every { fetchAudioMediaDetail.invoke(any()) } returns flowOf(
+            listOf(aggregate(image = "/image/old.webp")),
+            listOf(aggregate(image = "/image/new.webp")),
+        )
+
+        val viewModel = viewModel()
+
+        assertEquals("/image/new.webp", viewModel.uiState.value.imageFileFullPath)
     }
 
     @Test

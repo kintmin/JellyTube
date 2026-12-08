@@ -24,14 +24,17 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
-        splashScreen.setOnExitAnimationListener { splash ->
-            // API 31~32 에서는 이 콜백 직전에 라이브러리가 테마의 시스템 바 설정으로 되돌려 놓는다.
-            applyEdgeToEdge()
-            splash.view.animate()
-                .alpha(0f)
-                .setDuration(SPLASH_FADE_MILLIS)
-                .withEndAction { splash.remove() }
-                .start()
+        // API 30 이하에서는 리스너를 거는 순간 라이브러리가 스플래시 뷰를 직접 올리므로, 재생성 때 걸면 다시 보인다.
+        if (savedInstanceState == null) {
+            splashScreen.setOnExitAnimationListener { splash ->
+                // API 31~32 에서는 이 콜백 직전에 라이브러리가 테마의 시스템 바 설정으로 되돌려 놓는다.
+                applyEdgeToEdge()
+                splash.view.animate()
+                    .alpha(0f)
+                    .setDuration(SPLASH_FADE_MILLIS)
+                    .withEndAction { splash.remove() }
+                    .start()
+            }
         }
 
         viewModel.sendIntent(AppIntent.InitializeMediaController)
