@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -39,9 +37,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,7 +69,6 @@ import com.kintmin.presentation.ui.common.FullScreenImageViewer
 import com.kintmin.presentation.ui.common.JellyTubeDropdownMenu
 import com.kintmin.presentation.ui.common.SectionHeader
 import com.kintmin.presentation.ui.playlist_edit.dialog.DeleteFullAudioMediaListDialog
-import kotlinx.coroutines.flow.first
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -216,33 +211,19 @@ fun AudioMediaDetailScreen(
             }
         }
     ) { innerPadding ->
-        // 그림을 읽어야 알 수 있다. 그 전과 그림이 없을 때는 고정 높이로 그린다.
-        var imageAspectRatio by rememberSaveable(data.imageFileFullPath) { mutableStateOf<Float?>(null) }
-        val artworkModifier = imageAspectRatio
-            ?.let { Modifier.fillMaxWidth().aspectRatio(it) }
-            ?: Modifier.fillMaxWidth().height(220.dp)
-        val listState = rememberLazyListState()
-        var isArtworkScrollSet by rememberSaveable(data.imageFileFullPath) { mutableStateOf(false) }
-        LaunchedEffect(imageAspectRatio) {
-            val aspectRatio = imageAspectRatio ?: return@LaunchedEffect
-            if (isArtworkScrollSet) return@LaunchedEffect
-            val width = snapshotFlow { listState.layoutInfo.viewportSize.width }.first { it > 0 }
-            listState.scrollToItem(0, initialArtworkHiddenHeight(width, aspectRatio))
-            isArtworkScrollSet = true
-        }
-
         Box(modifier = Modifier.padding(innerPadding)) {
             AudioArtwork(
                 imageFileFullPath = data.imageFileFullPath,
-                modifier = artworkModifier
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 16.dp)
+                    .height(220.dp)
                     .background(MaterialTheme.colorScheme.surface),
                 placeholderIconSize = 36.dp,
-                onImageAspectRatio = { imageAspectRatio = it },
             )
         }
         // 리스트가 사진 위를 덮어 터치를 가져가므로 사진 탭과 확대 아이콘을 첫 칸이 들고 있다.
         LazyColumn(
-            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding()),
@@ -251,7 +232,9 @@ fun AudioMediaDetailScreen(
         ) {
             item(key = -2) {
                 Box(
-                    modifier = artworkModifier
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(210.dp)
                         .clickable(enabled = data.imageFileFullPath != null) {
                             isShowFullScreenImageViewer = true
                         }
