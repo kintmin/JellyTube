@@ -46,18 +46,15 @@ data class RainEffectSettings(
     val isCameraPaused: Boolean,
 ) {
     /** 매 프레임 그려야 하는지. 글리치는 띠가 지나갈 때만 그리므로 움직이는 것으로 치지 않는다. */
-    fun animates(isFront: Boolean): Boolean = if (isFront) {
-        screen == ListeningModeScreenEffect.DROPS.ordinal || screen == ListeningModeScreenEffect.FILM.ordinal
-    } else {
-        weather != ListeningModeWeather.NONE.ordinal || (camera == ListeningModeCamera.SWAY.ordinal && !isCameraPaused)
-    }
+    fun animates(): Boolean = movesSmoothly() || screen == ListeningModeScreenEffect.FILM.ordinal
 
-    /** 매 프레임 그릴 때의 프레임 수. */
-    fun framesPerSecond(isFront: Boolean): Int =
-        if (isFront && screen == ListeningModeScreenEffect.FILM.ordinal) FILM_FRAMES_PER_SECOND else RAIN_EFFECT_FRAMES_PER_SECOND
+    /** 매 프레임 그릴 때의 프레임 수. 필름만 움직이면 필름이 바뀌는 속도로 충분하다. */
+    fun framesPerSecond(): Int = if (movesSmoothly()) RAIN_EFFECT_FRAMES_PER_SECOND else FILM_FRAMES_PER_SECOND
 
-    /** 필름은 표지를 비추지 않으므로 표지를 읽어 올리지 않는다. */
-    fun readsCover(isFront: Boolean): Boolean = !(isFront && screen == ListeningModeScreenEffect.FILM.ordinal)
+    private fun movesSmoothly(): Boolean =
+        weather != ListeningModeWeather.NONE.ordinal ||
+            (camera == ListeningModeCamera.SWAY.ordinal && !isCameraPaused) ||
+            screen == ListeningModeScreenEffect.DROPS.ordinal
 
     companion object {
         val NONE = RainEffectSettings(0, 0, 0, false)
@@ -72,9 +69,7 @@ data class RainEffectSettings(
 }
 
 /**
- * 표지 위에 이펙트를 그리는 네이티브 표면. 화면을 꽉 채워 놓는다.
- *
- * [isFront] 층은 글씨 앞에 투명하게 겹쳐 화면 이펙트만 그린다. 누르기는 받지 않는다.
+ * 표지 위에 날씨와 화면 이펙트를 그리는 네이티브 표면. 화면을 꽉 채워 글씨 뒤에 놓는다. 누르기는 받지 않는다.
  *
  * @param shiftX 번인을 피해 화면 전체를 옮기는 양(화면 너비 대비).
  * @param onCoverAspect 표지를 읽으면 그 비율(너비 ÷ 높이)을 알린다.
@@ -88,7 +83,6 @@ expect fun RainEffectSurface(
     shiftY: Float,
     glass: List<RainEffectGlass>,
     settings: RainEffectSettings,
-    isFront: Boolean,
     glitch: RainEffectGlitch?,
     onCoverAspect: (Float) -> Unit,
     onUnavailable: () -> Unit,

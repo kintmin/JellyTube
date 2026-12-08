@@ -22,7 +22,6 @@ interface IosRainEffectView {
 
 fun interface IosRainEffectViewFactory {
     /**
-     * @param isFront 글씨 앞에 투명하게 겹치는 층이다.
      * @param onCoverAspect 표지를 읽을 때마다 비율(너비 ÷ 높이)을 알린다.
      * @param onUnavailable 렌더러를 만들 수 없을 때 한 번 부른다.
      */
@@ -30,7 +29,6 @@ fun interface IosRainEffectViewFactory {
         framesPerSecond: Int,
         resolutionScale: Float,
         maxCoverSide: Int,
-        isFront: Boolean,
         onCoverAspect: (Float) -> Unit,
         onUnavailable: () -> Unit,
     ): IosRainEffectView

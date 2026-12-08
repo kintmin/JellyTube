@@ -103,11 +103,7 @@ fun ListeningModeScreen(
     var screen by remember { mutableStateOf(IntSize.Zero) }
     var coverAspect by remember { mutableFloatStateOf(1f) }
     var isEffectUnavailable by remember { mutableStateOf(false) }
-    var isFrontEffectUnavailable by remember { mutableStateOf(false) }
-    // 글씨 앞의 층을 띄울 수 없으면 화면 이펙트가 없는 것과 같다. 뒤 층이 물방울용으로 표지를 흐리지 않게 한다.
-    val effects = data.layout.effects.let {
-        if (isFrontEffectUnavailable) it.copy(screen = ListeningModeScreenEffect.NONE) else it
-    }
+    val effects = data.layout.effects
     val effectSettings = RainEffectSettings.of(effects, isCameraPaused = data.isEditing)
     // 편집 중에는 끄는 글씨가 손가락 아래에서 밀리지 않게 멈춘다.
     val glitch = rememberListeningModeGlitch(
@@ -141,29 +137,11 @@ fun ListeningModeScreen(
                     shiftY = shiftY,
                     glass = glassRegistry.toGlass(screen),
                     settings = effectSettings,
-                    isFront = false,
-                    glitch = null,
+                    glitch = glitch,
                     onCoverAspect = { coverAspect = it },
                     onUnavailable = { isEffectUnavailable = true },
                     modifier = Modifier.fillMaxSize(),
                 )
-                // 화면 이펙트가 없으면 층을 두지 않는다. 투명해도 남아 있으면 OS 가 매 프레임 합성한다.
-                // 트리에서는 누르기를 받는 Compose 아래에 두고, 합성만 글씨 위로 올린다.
-                if (effects.screen != ListeningModeScreenEffect.NONE) {
-                    RainEffectSurface(
-                        coverImagePath = data.coverImagePath,
-                        cover = cover,
-                        shiftX = shiftX,
-                        shiftY = shiftY,
-                        glass = emptyList(),
-                        settings = effectSettings,
-                        isFront = true,
-                        glitch = glitch,
-                        onCoverAspect = {},
-                        onUnavailable = { isFrontEffectUnavailable = true },
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
             }
 
             EmptyAreaGestures(

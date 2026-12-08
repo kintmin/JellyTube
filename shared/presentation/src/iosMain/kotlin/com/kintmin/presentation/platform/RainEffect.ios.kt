@@ -25,7 +25,6 @@ actual fun RainEffectSurface(
     shiftY: Float,
     glass: List<RainEffectGlass>,
     settings: RainEffectSettings,
-    isFront: Boolean,
     glitch: RainEffectGlitch?,
     onCoverAspect: (Float) -> Unit,
     onUnavailable: () -> Unit,
@@ -34,20 +33,18 @@ actual fun RainEffectSurface(
     val factory = koinInject<IosRainEffectViewFactory>()
     val latestOnCoverAspect by rememberUpdatedState(onCoverAspect)
     val latestOnUnavailable by rememberUpdatedState(onUnavailable)
-    val effect = remember(factory, isFront) {
+    val effect = remember(factory) {
         factory.create(
             framesPerSecond = RAIN_EFFECT_FRAMES_PER_SECOND,
             resolutionScale = RAIN_EFFECT_RESOLUTION_SCALE,
             maxCoverSide = ThumbnailEditDocument.MAX_SIDE_PX,
-            isFront = isFront,
             onCoverAspect = { latestOnCoverAspect(it) },
             onUnavailable = { latestOnUnavailable() },
         )
     }
     DisposableEffect(effect) { onDispose { effect.release() } }
-    val readsCover = settings.readsCover(isFront)
-    LaunchedEffect(effect, coverImagePath, readsCover) {
-        effect.setCover(coverImagePath.takeIf { readsCover }, artworkBackdropFallback[1].toArgb())
+    LaunchedEffect(effect, coverImagePath) {
+        effect.setCover(coverImagePath, artworkBackdropFallback[1].toArgb())
     }
 
     UIKitView(
@@ -59,11 +56,10 @@ actual fun RainEffectSurface(
             effect.setEffects(settings)
             effect.setGlitch(glitch ?: RainEffectGlitch.NONE)
         },
-        // 누르기는 Compose 가 받는다. 글씨 앞의 층만 Compose 위에 겹친다.
+        // 누르기는 Compose 가 받는다.
         properties = UIKitInteropProperties(
             interactionMode = null,
             isNativeAccessibilityEnabled = false,
-            placedAsOverlay = isFront,
         ),
     )
 }

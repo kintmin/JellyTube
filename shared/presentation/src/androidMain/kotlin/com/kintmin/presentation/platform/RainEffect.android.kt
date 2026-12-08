@@ -25,7 +25,6 @@ actual fun RainEffectSurface(
     shiftY: Float,
     glass: List<RainEffectGlass>,
     settings: RainEffectSettings,
-    isFront: Boolean,
     glitch: RainEffectGlitch?,
     onCoverAspect: (Float) -> Unit,
     onUnavailable: () -> Unit,
@@ -34,13 +33,12 @@ actual fun RainEffectSurface(
     val latestOnUnavailable by rememberUpdatedState(onUnavailable)
     val latestOnCoverAspect by rememberUpdatedState(onCoverAspect)
     val context = LocalContext.current
-    val effectView = remember(context, isFront) {
-        RainEffectView(context, isFront).also {
+    val effectView = remember(context) {
+        RainEffectView(context).also {
             it.onUnavailable = { latestOnUnavailable() }
             it.onCoverAspect = { aspect -> latestOnCoverAspect(aspect) }
         }
     }
-    val coverPath = coverImagePath.takeIf { settings.readsCover(isFront) }
 
     AndroidView(
         modifier = modifier,
@@ -52,7 +50,7 @@ actual fun RainEffectSurface(
             view.setGlitch(glitch)
         },
     )
-    LaunchedEffect(effectView, coverPath) { effectView.setCoverPath(coverPath) }
+    LaunchedEffect(effectView, coverImagePath) { effectView.setCoverPath(coverImagePath) }
 }
 
 private fun List<RainEffectGlass>.toFlatArray(): FloatArray =
