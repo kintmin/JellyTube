@@ -17,8 +17,11 @@ class CreateLyricsVariantUseCase(
     private val serializeLyricsUseCase: SerializeLyricsUseCase,
 ) {
     suspend operator fun invoke(
+        audioMediaId: Int,
         lyricFileFullPath: String,
         variant: LyricsVariant,
+        /** 받을 때 자동으로 만든 것은 false — 받은 곡이 모두 '고친 가사' 에 뜨지 않게 한다. */
+        isUserEdit: Boolean,
     ): Result<Unit> = suspendRunCatching {
         val rawLyrics = audioMediaRepository.getLyrics(lyricFileFullPath).getOrThrow()
         val parsedLines = parseLyricsUseCase(rawLyrics)
@@ -47,5 +50,6 @@ class CreateLyricsVariantUseCase(
         }
 
         audioMediaRepository.saveVariantLyrics(lyricFileFullPath, variant, outputText).getOrThrow()
+        if (isUserEdit) audioMediaRepository.markLyricsEdited(audioMediaId)
     }
 }

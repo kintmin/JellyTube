@@ -7,6 +7,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_db.model.AudioMediaEntity
+import com.kintmin.domain.data_migration.MigrationPlanner
+import com.kintmin.domain.data_migration.model.MigrationAudioMedia
+import com.kintmin.domain.data_migration.model.MigrationPlaylist
+import com.kintmin.domain.data_migration.model.MigrationSnapshot
+import com.kintmin.domain.data_migration.model.MigrationTrack
 import com.kintmin.domain.playlist.model.PlaylistType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -119,5 +124,46 @@ class RecentAudioMediaQueryTest {
         facade.clearEditedAudio(id)
 
         assertNull(db.audioMediaDao().getDataById(id).audioEditedTime)
+    }
+
+    @Test
+    fun 즐겨찾기는_다른_데에_담긴_적이_없을_때만_고른다() = runTest {
+        facade.ensureSystemPlaylists()
+        val favoriteId = db.playlistDao().getPlaylistIdByType(PlaylistType.FAVORITE.name)!!
+        val userPlaylistId = facade.addPlaylist(title = "내 목록", type = PlaylistType.USER)
+        val id = addAudioMedia("곡")
+        facade.addTrack(playlistId = favoriteId, audioMediaIdList = listOf(id))
+        facade.addTrack(playlistId = userPlaylistId, audioMediaIdList = listOf(id))
+
+        assertEquals(userPlaylistId, db.playlistTrackDao().getFirstLandedPlaylist(id)?.id)
+    }
+
+    @Test
+    fun 옮겨_올_때_파일이_빠진_곡은_고친_시각도_비운다() = runTest {
+        facade.ensureSystemPlaylists()
+        fun audio(id: Int, name: String, lyricFileName: String?, editedAudioFileName: String?) = MigrationAudioMedia(
+            id = id, source = "https://youtu.be/$name", name = name, artist = "", description = "",
+            rawAudioDurationSeconds = 10, audioFileName = "$name.m4a", imageFileName = null, lyricFileName = lyricFileName,
+            tjKaraokeNumber = null, editedAudioFileName = editedAudioFileName, editedAudioDurationSeconds = null,
+            createdTimeMillis = id.toLong(), lyricsEditedTimeMillis = 5_000, audioEditedTimeMillis = 5_000,
+        )
+        val snapshot = MigrationSnapshot(
+            audioMedias = listOf(
+                audio(101, "빠짐", lyricFileName = null, editedAudioFileName = null),
+                audio(102, "있음", lyricFileName = "있음.lrc", editedAudioFileName = "있음_edit.m4a"),
+            ),
+            playlists = listOf(MigrationPlaylist(1, "전체", "", null, 0, PlaylistType.TOTAL, 0)),
+            tracks = listOf(MigrationTrack(1, 101, 1), MigrationTrack(1, 102, 2)),
+            editProjects = emptyList(),
+            steps = emptyList(),
+        )
+
+        facade.applyMigrationPlan(MigrationPlanner.plan(snapshot, facade.fetchMigrationSnapshot()))
+
+        val byName = db.audioMediaDao().getAll().associateBy { it.name }
+        assertNull(byName.getValue("빠짐").lyricsEditedTime)
+        assertNull(byName.getValue("빠짐").audioEditedTime)
+        assertEquals(5_000L, byName.getValue("있음").lyricsEditedTime)
+        assertEquals(5_000L, byName.getValue("있음").audioEditedTime)
     }
 }

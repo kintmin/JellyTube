@@ -66,7 +66,6 @@ fun mainViewController(): UIViewController = ComposeUIViewController {
         navigationEventFlow = appViewModel.eventFlow,
         mustLeaveSecretScreens = appViewModel.mustLeaveSecretScreens,
         onSecretScreensLeft = { appViewModel.sendIntent(AppIntent.OnSecretScreensLeft) },
-        // iOS 에는 대응하는 빌드 변형이 없다.
         onDeepLink = { url -> appViewModel.sendIntent(AppIntent.HandleDeepLink(url)) },
         onAppBackground = { appViewModel.sendIntent(AppIntent.OnAppBackground) },
     )

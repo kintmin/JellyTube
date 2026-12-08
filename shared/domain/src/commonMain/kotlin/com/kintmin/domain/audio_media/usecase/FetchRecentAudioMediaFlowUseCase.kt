@@ -14,7 +14,6 @@ data class RecentAudioMedia(
     val audioEdited: List<AudioMedia>,
 )
 
-/** 일주일의 경계는 구독할 때 정해진다. 켜 둔 채 날이 바뀌어도 다시 구독하기 전까지 그대로다. */
 class FetchRecentAudioMediaFlowUseCase(
     private val audioMediaRepository: AudioMediaRepository,
 ) {

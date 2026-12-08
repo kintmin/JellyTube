@@ -122,4 +122,15 @@ class ApplyLyricsToAudioMediaUseCaseTest {
         assertTrue(result.isSuccess)
         coVerify(exactly = 0) { audioMediaRepository.markLyricsEdited(any()) }
     }
+
+    @Test
+    fun `고친 시각을 못 남겨도 가사 저장은 성공이다`() = runTest {
+        coEvery { audioMediaRepository.saveLyrics(any(), any()) } returns Result.success("/lyrics/abc.lrc")
+        coEvery { audioMediaRepository.updateAudioMedia(any(), any(), any(), any(), any()) } returns Result.success(Unit)
+        coEvery { audioMediaRepository.markLyricsEdited(any()) } returns Result.failure(IllegalStateException("db"))
+
+        val result = useCase(audioMediaId = 4, isUserEdit = true, plainLyrics = null, syncedLyrics = "[00:01.00] hi")
+
+        assertTrue(result.isSuccess)
+    }
 }

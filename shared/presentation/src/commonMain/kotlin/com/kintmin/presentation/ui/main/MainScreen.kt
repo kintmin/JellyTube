@@ -61,11 +61,11 @@ import com.kintmin.presentation.ui.audio_add.AudioAddView
 import com.kintmin.presentation.ui.main.bottom_sheet.PlaylistReorderBottomSheet
 import com.kintmin.presentation.ui.main.floating_action.MainFloatingActionButton
 import com.kintmin.presentation.ui.main.notice.BackupNoticeBanner
+import com.kintmin.presentation.ui.main.notice.EmptyLibraryNoticeBanner
 import com.kintmin.presentation.ui.main.notice.NotificationNoticeDialog
 import com.kintmin.presentation.ui.main.playlist.PlaylistEvent
 import com.kintmin.presentation.ui.main.playlist.PlaylistIntent
 import com.kintmin.presentation.ui.main.playlist.PlaylistItemUiState
-import com.kintmin.presentation.ui.main.playlist.PlaylistStartView
 import com.kintmin.presentation.ui.main.playlist.PlaylistView
 import com.kintmin.presentation.ui.main.playlist.hasNoAudioMedia
 import com.kintmin.presentation.ui.main.playlist.PlaylistViewModel
@@ -426,28 +426,30 @@ fun MainScreen(
                 }
 
                 // 백업 안내는 보관함을 보는 자리에 둔다 — 지킬 것이 거기 있다.
-                MainTabItem.Playlist -> if (playlist.hasNoAudioMedia()) {
-                    PlaylistStartView(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(innerPadding),
-                        onClickDownload = { sendMainIntent(MainIntent.ChangeTab(MainTabItem.Search)) },
-                        onClickRestore = navigateToBackupRestore,
-                    )
-                } else {
-                    PlaylistView(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(innerPadding),
-                        data = playlist,
-                        viewMode = playlistViewMode,
-                        nowPlayingPlaylistId = playerBar.playlistId,
-                        isPlaybackPlaying = playerBar.isPlaying,
-                        nowPlayingImageFileFullPath = playerBar.imageFileFullPath,
-                        sendIntent = sendPlaylistIntent,
-                        header = if (isBackupNoticeVisible) {
+                MainTabItem.Playlist -> PlaylistView(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
+                    data = playlist,
+                    viewMode = playlistViewMode,
+                    nowPlayingPlaylistId = playerBar.playlistId,
+                    isPlaybackPlaying = playerBar.isPlaying,
+                    nowPlayingImageFileFullPath = playerBar.imageFileFullPath,
+                    sendIntent = sendPlaylistIntent,
+                    // 위 여백은 목록의 contentPadding 이 이미 준다.
+                    header = when {
+                        playlist.hasNoAudioMedia() -> {
                             {
-                                // 위 여백은 목록의 contentPadding 이 이미 준다.
+                                EmptyLibraryNoticeBanner(
+                                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                                    onClick = { sendMainIntent(MainIntent.ChangeTab(MainTabItem.AddAudio)) },
+                                    onClickRestore = navigateToBackupRestore,
+                                )
+                            }
+                        }
+
+                        isBackupNoticeVisible -> {
+                            {
                                 BackupNoticeBanner(
                                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
                                     isFolderUnavailable = isBackupFolderUnavailable,
@@ -455,11 +457,11 @@ fun MainScreen(
                                     onDismiss = { sendMainIntent(MainIntent.DismissBackupNotice) },
                                 )
                             }
-                        } else {
-                            null
-                        },
-                    )
-                }
+                        }
+
+                        else -> null
+                    },
+                )
 
                 MainTabItem.AddAudio -> AudioAddView(
                     modifier = Modifier

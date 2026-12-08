@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -65,7 +67,8 @@ class AudioAddViewModel(
         fetchDownloadTargetPlaylistsFlowUseCase(),
         isSheetVisibleFlow,
         importProgress,
-        fetchRecentAudioMediaFlowUseCase(),
+        // 일주일의 경계는 구독할 때마다 다시 잡는다. 메인 화면의 ViewModel 은 앱이 떠 있는 내내 산다.
+        flow { emitAll(fetchRecentAudioMediaFlowUseCase()) },
     ) { shouldInsertAtTopOnDownload, downloadTarget, sheetState, progress, recent ->
         val today = todayLocalDate()
         val selectablePlaylistList = downloadTarget.selectable.map { playlist ->

@@ -32,7 +32,7 @@ internal class IosStartLyricsVariantCreation(
     ) {
         scope.launch {
             IosRunningTaskTracker.track(RunningTask.LYRICS_VARIANT) {
-                createLyricsVariantUseCase(lyricFileFullPath, variant)
+                createLyricsVariantUseCase(audioMediaId, lyricFileFullPath, variant, isUserEdit = true)
             }
                 .onSuccess {
                     IosLocalNotification.show(WorkResultNotice.LyricsVariantCreation.Success(variant, audioMediaId))
