@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.pitch_poc
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -69,7 +70,7 @@ fun PitchPocScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(data.audioMediaName, style = MaterialTheme.typography.titleMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PitchPocModel.entries.forEach { model ->
                     FilterChip(
                         selected = model == data.selectedModel,

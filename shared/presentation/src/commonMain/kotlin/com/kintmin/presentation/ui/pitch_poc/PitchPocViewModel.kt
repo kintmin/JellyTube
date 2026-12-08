@@ -81,9 +81,11 @@ class PitchPocViewModel constructor(
         val voiced = f0Hz.count { it > 0f } * 100 / maxOf(f0Hz.size, 1)
         return PitchPocResult(
             modelLabel = model.label,
-            metrics = listOf(
+            metrics = listOfNotNull(
                 "곡 길이" to "${audioSeconds.roundToInt()}초",
                 "디코딩" to "${decodeMs.seconds()}초",
+                ("분리" to "${separationMs.seconds()}초 (RTF ${(separationMs / 1000.0 / audioSeconds).round(3)})")
+                    .takeIf { separationMs > 0 },
                 "추론" to "${inferenceMs.seconds()}초 (RTF ${(inferenceMs / 1000.0 / audioSeconds).round(3)})",
                 "최대 PSS" to "${peakPssMb}MB",
                 "배터리 온도" to "${batteryTempBefore}℃ → ${batteryTempAfter}℃",

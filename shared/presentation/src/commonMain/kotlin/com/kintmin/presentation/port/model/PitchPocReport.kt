@@ -6,6 +6,7 @@ class PitchPocReport(
     val hopMs: Int,
     val audioSeconds: Double,
     val decodeMs: Long,
+    val separationMs: Long,
     val inferenceMs: Long,
     val peakPssMb: Int,
     val batteryTempBefore: Float,
