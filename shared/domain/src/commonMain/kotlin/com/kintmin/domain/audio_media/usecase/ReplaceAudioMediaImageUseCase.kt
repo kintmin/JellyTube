@@ -1,5 +1,6 @@
 package com.kintmin.domain.audio_media.usecase
 
+import com.kintmin.domain.audio_media.RefreshQueuedAudioMediaInfo
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 
 /**
@@ -8,8 +9,9 @@ import com.kintmin.domain.audio_media.repository.AudioMediaRepository
  */
 class ReplaceAudioMediaImageUseCase constructor(
     private val audioMediaRepository: AudioMediaRepository,
+    private val refreshQueuedAudioMediaInfo: RefreshQueuedAudioMediaInfo,
 ) {
     suspend operator fun invoke(id: Int, imageData: ByteArray): Result<Unit> {
-        return audioMediaRepository.replaceImage(id, imageData)
+        return audioMediaRepository.replaceImage(id, imageData).onSuccess { refreshQueuedAudioMediaInfo(id) }
     }
 }

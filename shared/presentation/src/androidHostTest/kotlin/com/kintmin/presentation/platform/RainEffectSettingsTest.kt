@@ -20,35 +20,30 @@ class RainEffectSettingsTest {
     ) = RainEffectSettings.of(ListeningModeEffects(weather, screen, camera), isCameraPaused)
 
     @Test
-    fun `모두 없음이면 어느 층도 매 프레임 그리지 않는다`() {
-        assertFalse(settings().animates(isFront = false))
-        assertFalse(settings().animates(isFront = true))
+    fun `모두 없음이면 매 프레임 그리지 않는다`() {
+        assertFalse(settings().animates())
     }
 
     @Test
-    fun `뒤 층은 날씨나 움직이는 카메라가 있을 때만 매 프레임 그린다`() {
-        assertTrue(settings(weather = ListeningModeWeather.DUST).animates(isFront = false))
-        assertTrue(settings(camera = ListeningModeCamera.SWAY).animates(isFront = false))
-        assertFalse(settings(camera = ListeningModeCamera.SWAY, isCameraPaused = true).animates(isFront = false))
-        assertFalse(settings(screen = ListeningModeScreenEffect.FILM).animates(isFront = false))
+    fun `날씨·움직이는 카메라·물방울·필름이 있으면 매 프레임 그린다`() {
+        assertTrue(settings(weather = ListeningModeWeather.DUST).animates())
+        assertTrue(settings(camera = ListeningModeCamera.SWAY).animates())
+        assertTrue(settings(screen = ListeningModeScreenEffect.DROPS).animates())
+        assertTrue(settings(screen = ListeningModeScreenEffect.FILM).animates())
+        assertFalse(settings(camera = ListeningModeCamera.SWAY, isCameraPaused = true).animates())
     }
 
     @Test
-    fun `앞 층에서 글리치는 띠가 지나갈 때만 그린다`() {
-        assertTrue(settings(screen = ListeningModeScreenEffect.DROPS).animates(isFront = true))
-        assertTrue(settings(screen = ListeningModeScreenEffect.FILM).animates(isFront = true))
-        assertFalse(settings(screen = ListeningModeScreenEffect.GLITCH).animates(isFront = true))
-        assertFalse(settings(weather = ListeningModeWeather.RAIN).animates(isFront = true))
+    fun `글리치는 띠가 지나갈 때만 그린다`() {
+        assertFalse(settings(screen = ListeningModeScreenEffect.GLITCH).animates())
     }
 
     @Test
-    fun `필름은 초당 12장으로 그리고 표지를 읽지 않는다`() {
-        val film = settings(screen = ListeningModeScreenEffect.FILM)
-        assertEquals(FILM_FRAMES_PER_SECOND, film.framesPerSecond(isFront = true))
-        assertFalse(film.readsCover(isFront = true))
-        assertEquals(RAIN_EFFECT_FRAMES_PER_SECOND, settings(screen = ListeningModeScreenEffect.DROPS).framesPerSecond(isFront = true))
-        assertTrue(settings(screen = ListeningModeScreenEffect.DROPS).readsCover(isFront = true))
-        assertTrue(film.readsCover(isFront = false))
+    fun `필름만 움직이면 초당 12장, 다른 것이 함께 움직이면 그것의 속도로 그린다`() {
+        assertEquals(FILM_FRAMES_PER_SECOND, settings(screen = ListeningModeScreenEffect.FILM).framesPerSecond())
+        val filmInRain = settings(weather = ListeningModeWeather.RAIN, screen = ListeningModeScreenEffect.FILM)
+        assertEquals(RAIN_EFFECT_FRAMES_PER_SECOND, filmInRain.framesPerSecond())
+        assertEquals(RAIN_EFFECT_FRAMES_PER_SECOND, settings(screen = ListeningModeScreenEffect.DROPS).framesPerSecond())
     }
 
     /** 렌더러는 ordinal 로 받는다. 한쪽 순서만 바꾸면 다른 이펙트가 그려진다. */

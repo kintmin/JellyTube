@@ -16,7 +16,6 @@ internal class IosRainEffectViewAdapter(
         framesPerSecond: Int,
         resolutionScale: Float,
         maxCoverSide: Int,
-        isFront: Boolean,
         onCoverAspect: (Float) -> Unit,
         onUnavailable: () -> Unit,
     ): IosRainEffectView {
@@ -26,7 +25,7 @@ internal class IosRainEffectViewAdapter(
             override fun onCoverAspect(aspect: Float) = reportAspect(aspect)
             override fun onUnavailable() = reportUnavailable()
         }
-        val surface = bridge.create(listener, framesPerSecond, resolutionScale, maxCoverSide, isFront)
+        val surface = bridge.create(listener, framesPerSecond, resolutionScale, maxCoverSide)
         return object : IosRainEffectView {
             override val view: UIView = surface.effectView()
             override fun setCover(imagePath: String?, fallbackArgb: Int) = surface.setCover(imagePath, fallbackArgb)
@@ -39,8 +38,8 @@ internal class IosRainEffectViewAdapter(
                     settings.screen,
                     settings.camera,
                     settings.isCameraPaused,
-                    settings.animates(isFront),
-                    settings.framesPerSecond(isFront),
+                    settings.animates(),
+                    settings.framesPerSecond(),
                 )
             override fun setGlitch(glitch: RainEffectGlitch) =
                 surface.setGlitch(glitch.top, glitch.bottom, glitch.left, glitch.right, glitch.shift, glitch.strength)

@@ -8,7 +8,7 @@ use raw_window_handle::{
     AndroidDisplayHandle, AndroidNdkWindowHandle, RawDisplayHandle, RawWindowHandle,
 };
 
-use super::{Effects, Glitch, Layer, Renderer, View, glass_from_flat};
+use super::{Effects, Glitch, Renderer, View, glass_from_flat};
 
 #[link(name = "android")]
 unsafe extern "C" {
@@ -32,7 +32,6 @@ pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_c
     cover: JByteBuffer,
     cover_w: jint,
     cover_h: jint,
-    is_front: jboolean,
     weather: jint,
     screen: jint,
     camera: jint,
@@ -61,7 +60,6 @@ pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_c
         data,
         cover_w as u32,
         cover_h as u32,
-        if is_front != 0 { Layer::Front } else { Layer::Back },
         Effects::from_indices(weather, screen, camera, camera_paused != 0),
     ) {
         Some(renderer) => Box::into_raw(Box::new(renderer)) as jlong,
@@ -134,9 +132,9 @@ pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_s
     screen: jint,
     camera: jint,
     camera_paused: jboolean,
-) {
+) -> jboolean {
     let renderer = unsafe { &mut *(handle as *mut Renderer) };
-    renderer.set_effects(Effects::from_indices(weather, screen, camera, camera_paused != 0));
+    jboolean::from(renderer.set_effects(Effects::from_indices(weather, screen, camera, camera_paused != 0)))
 }
 
 #[unsafe(no_mangle)]
