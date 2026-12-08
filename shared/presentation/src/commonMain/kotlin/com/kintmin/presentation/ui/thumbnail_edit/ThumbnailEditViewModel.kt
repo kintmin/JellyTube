@@ -219,6 +219,7 @@ class ThumbnailEditViewModel constructor(
                             )
                         )
                     }
+                    _uiState.update { it.selectLayer(it.document.imageLayers.lastIndex) }
                 }
         }
     }

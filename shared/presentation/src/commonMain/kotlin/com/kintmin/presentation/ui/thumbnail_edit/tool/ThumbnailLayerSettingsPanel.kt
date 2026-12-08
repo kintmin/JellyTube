@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.RotateRight
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -32,10 +33,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -66,8 +69,10 @@ fun ThumbnailLayerSettingsPanel(
     recentColors: List<Int>,
     isPicking: Boolean,
     isLandscape: Boolean,
+    canAddImage: Boolean,
     onSelectLayer: (Int) -> Unit,
     onSelectBackground: () -> Unit,
+    onClickAddImage: () -> Unit,
     onMoveLayer: (from: Int, to: Int) -> Unit,
     onLayerChange: (ThumbnailImageLayer) -> Unit,
     onLayerSlide: (ThumbnailImageLayer) -> Unit,
@@ -97,8 +102,10 @@ fun ThumbnailLayerSettingsPanel(
                 images = images,
                 backgroundArgb = backgroundArgb,
                 isBackgroundSelected = isBackgroundSelected,
+                canAddImage = canAddImage,
                 onSelectLayer = onSelectLayer,
                 onSelectBackground = onSelectBackground,
+                onClickAddImage = onClickAddImage,
                 onMoveLayer = onMoveLayer,
             )
 
@@ -116,7 +123,7 @@ fun ThumbnailLayerSettingsPanel(
             }
 
             if (layers.isEmpty()) {
-                PanelHint(text = "넣은 그림이 없습니다. 도구 바의 '사진' 으로 올려 보세요.")
+                PanelHint(text = "넣은 그림이 없습니다. '사진' 으로 올려 보세요.")
                 return@Column
             }
 
@@ -201,8 +208,10 @@ private fun LayerStackStrip(
     images: Map<String, ImageBitmap>,
     backgroundArgb: Int,
     isBackgroundSelected: Boolean,
+    canAddImage: Boolean,
     onSelectLayer: (Int) -> Unit,
     onSelectBackground: () -> Unit,
+    onClickAddImage: () -> Unit,
     onMoveLayer: (from: Int, to: Int) -> Unit,
 ) {
     Row(
@@ -230,6 +239,7 @@ private fun LayerStackStrip(
                     onClick = { onSelectLayer(index) },
                 )
             }
+            AddImageStackItem(enabled = canAddImage, onClick = onClickAddImage)
         }
 
         IconButton(
@@ -312,6 +322,43 @@ private fun LayerStackItem(
     }
 }
 
+/**
+ * 띠 끝, 새 그림이 쌓일 자리에서 그림을 넣는다. 상한이면 막는다 — 갤러리에서 고른 뒤에 거절하면
+ * 고른 수고가 헛것이 된다.
+ */
+@Composable
+private fun AddImageStackItem(
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(MaterialTheme.shapes.small)
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant,
+                shape = MaterialTheme.shapes.small,
+            )
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .alpha(if (enabled) 1f else DISABLED_CONTENT_ALPHA),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.AddPhotoAlternate,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = "사진",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 @Composable
 private fun PanelHint(text: String) {
     Text(
@@ -331,6 +378,8 @@ private fun ThumbnailLayerBlend.label(): String = when (this) {
     ThumbnailLayerBlend.Add -> "더하기"
     ThumbnailLayerBlend.Difference -> "차이"
 }
+
+private const val DISABLED_CONTENT_ALPHA = 0.38f
 
 /** 팔레트가 세로에서 쓰는 높이에 띠를 더한 값. 이보다 낮은 화면에서는 밀어서 본다. */
 private const val PALETTE_MAX_HEIGHT_DP = 520
@@ -367,8 +416,10 @@ private fun ThumbnailLayerSettingsPanelPreview() {
             recentColors = emptyList(),
             isPicking = false,
             isLandscape = false,
+            canAddImage = true,
             onSelectLayer = {},
             onSelectBackground = {},
+            onClickAddImage = {},
             onMoveLayer = { _, _ -> },
             onLayerChange = {},
             onLayerSlide = {},
@@ -394,8 +445,10 @@ private fun ThumbnailLayerSettingsPanelBackgroundPreview() {
             recentColors = listOf(0xFFE53935.toInt()),
             isPicking = false,
             isLandscape = false,
+            canAddImage = true,
             onSelectLayer = {},
             onSelectBackground = {},
+            onClickAddImage = {},
             onMoveLayer = { _, _ -> },
             onLayerChange = {},
             onLayerSlide = {},

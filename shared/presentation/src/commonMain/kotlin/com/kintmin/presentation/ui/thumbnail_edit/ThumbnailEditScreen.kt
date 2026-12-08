@@ -270,7 +270,6 @@ fun ThumbnailEditScreen(
                     isVertical = isLandscape,
                     onClickTool = { sendIntent(ThumbnailEditIntent.OnClickTool(it)) },
                     onClickMove = { sendIntent(ThumbnailEditIntent.OnClickMove) },
-                    onClickAddImage = onClickAddImage,
                     modifier = modifier,
                 )
             }
@@ -303,6 +302,7 @@ fun ThumbnailEditScreen(
                         isLandscape = isLandscape,
                         canvasScale = { viewport.scale },
                         sendIntent = sendIntent,
+                        onClickAddImage = onClickAddImage,
                         modifier = modifier,
                     )
                 }
@@ -457,6 +457,7 @@ private fun ToolSettingsPanel(
     isLandscape: Boolean,
     canvasScale: () -> Float,
     sendIntent: (ThumbnailEditIntent) -> Unit,
+    onClickAddImage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (data.tool) {
@@ -490,8 +491,10 @@ private fun ToolSettingsPanel(
                 recentColors = data.recentColors,
                 isPicking = data.colorPickTarget == ThumbnailColorTarget.Background,
                 isLandscape = isLandscape,
+                canAddImage = data.document.canAddImageLayer,
                 onSelectLayer = { sendIntent(ThumbnailEditIntent.OnSelectLayer(it)) },
                 onSelectBackground = { sendIntent(ThumbnailEditIntent.OnSelectBackground) },
+                onClickAddImage = onClickAddImage,
                 onBackgroundColorChange = { sendIntent(ThumbnailEditIntent.OnChangeBackgroundColor(it)) },
                 onBackgroundColorFinished = { sendIntent(ThumbnailEditIntent.OnFinishBackgroundColorChange) },
                 onToggleEyedropper = {

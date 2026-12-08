@@ -1,10 +1,16 @@
 package com.kintmin.presentation.ui.thumbnail_edit
 
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
+import com.kintmin.domain.thumbnail_edit.model.ImportedThumbnailImage
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditSession
 import com.kintmin.domain.thumbnail_edit.usecase.FetchThumbnailEditSessionUseCase
+import com.kintmin.domain.thumbnail_edit.usecase.ImportThumbnailImageUseCase
+import com.kintmin.presentation.platform.EncodedThumbnailImage
+import com.kintmin.presentation.platform.decodeThumbnailImageBytes
+import com.kintmin.presentation.platform.encodeThumbnailImage
 import com.kintmin.presentation.ui.thumbnail_edit.navigation.ThumbnailEditRouteTarget
 import com.kintmin.presentation.ui.thumbnail_edit.navigation.ThumbnailEditScreenRoute
 import io.mockk.coEvery
@@ -29,7 +35,9 @@ class ThumbnailEditViewModelTest {
     private val opened = ThumbnailEditDocument.fromBaseImage("base.webp", imageWidthPx = 512, imageHeightPx = 512)
 
     // 그림 경로를 비워 두면 플랫폼 디코더를 부르지 않는다.
-    private fun viewModel() = ThumbnailEditViewModel(
+    private fun viewModel(
+        importThumbnailImageUseCase: ImportThumbnailImageUseCase = mockk(relaxed = true),
+    ) = ThumbnailEditViewModel(
         savedStateHandle = SavedStateHandle(),
         fetchThumbnailEditSessionUseCase = mockk<FetchThumbnailEditSessionUseCase> {
             coEvery { this@mockk.invoke(any(), any()) } returns Result.success(
@@ -37,7 +45,7 @@ class ThumbnailEditViewModelTest {
             )
         },
         applyThumbnailEditUseCase = mockk(relaxed = true),
-        importThumbnailImageUseCase = mockk(relaxed = true),
+        importThumbnailImageUseCase = importThumbnailImageUseCase,
     )
 
     @Before
@@ -86,5 +94,38 @@ class ThumbnailEditViewModelTest {
         viewModel.sendIntent(ThumbnailEditIntent.OnClickUndo)
 
         assertEquals(0.8f, viewModel.uiState.value.document.imageLayers[0].opacity)
+    }
+
+    @Test
+    fun `그림을 넣으면 넣은 그림이 골라진다`() {
+        mockkStatic(CODEC)
+        try {
+            val bitmap = mockk<ImageBitmap> {
+                every { width } returns 100
+                every { height } returns 100
+            }
+            coEvery { decodeThumbnailImageBytes(any(), any()) } returns bitmap
+            coEvery { encodeThumbnailImage(any(), any()) } returns EncodedThumbnailImage(byteArrayOf(1), "png")
+            val viewModel = viewModel(
+                importThumbnailImageUseCase = mockk {
+                    coEvery { this@mockk.invoke(any(), any()) } returns
+                        Result.success(ImportedThumbnailImage("added.png", "/images/added.png"))
+                },
+            )
+            viewModel.sendIntent(ThumbnailEditIntent.OnSelectBackground)
+
+            viewModel.sendIntent(ThumbnailEditIntent.OnPickImage(byteArrayOf(0)))
+
+            val state = viewModel.uiState.value
+            assertEquals("added.png", state.document.imageLayers.last().imageFileNameWithExt)
+            assertEquals(state.document.imageLayers.lastIndex, state.selectedLayerIndex)
+            assertFalse(state.isBackgroundSelected)
+        } finally {
+            unmockkStatic(CODEC)
+        }
+    }
+
+    private companion object {
+        const val CODEC = "com.kintmin.presentation.platform.ThumbnailImageCodec_androidKt"
     }
 }
