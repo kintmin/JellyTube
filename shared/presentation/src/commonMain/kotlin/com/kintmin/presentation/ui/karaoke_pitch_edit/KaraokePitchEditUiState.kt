@@ -4,6 +4,7 @@ import com.kintmin.domain.karaoke_pitch.model.PitchNote
 import com.kintmin.domain.karaoke_pitch.model.PitchNoteSheet
 import com.kintmin.domain.lyrics.model.LyricsLine
 import com.kintmin.presentation.ui.karaoke_pitch.KaraokePitchUiState
+import com.kintmin.presentation.ui.karaoke_pitch.view.SelectionRect
 
 data class KaraokePitchEditUiState(
     val title: String,
@@ -11,7 +12,9 @@ data class KaraokePitchEditUiState(
     val notes: List<PitchNote>,
     /** 이번 편집에서 전체를 민 누적값. 양수면 뒤로 민 것이다. */
     val shiftedMs: Long,
-    val selectedIndex: Int?,
+    val selectedIndices: Set<Int>,
+    /** 길게 누른 채 끄는 중인 고르기 사각형. */
+    val selectionBox: SelectionRect?,
     /** 손잡이를 끄는 중이면 그 끝, 음높이를 끄는 중이면 null 이고 [isGrabbing] 만 켜진다. */
     val grabbedEdge: PitchNoteSheet.Edge?,
     val isGrabbing: Boolean,
@@ -30,6 +33,9 @@ data class KaraokePitchEditUiState(
 
     val sheet: PitchNoteSheet get() = PitchNoteSheet(durationMs = durationMs, notes = notes)
 
+    /** 손잡이와 몸통 끌기는 하나만 골랐을 때만 쓴다. 늘이기를 여러 음표에 함께 걸지 않는다. */
+    val selectedIndex: Int? get() = selectedIndices.singleOrNull()
+
     val selectedNote: PitchNote? get() = selectedIndex?.let { notes.getOrNull(it) }
 
     val canInsertAtPlayhead: Boolean get() = !isLoading && sheet.canInsert(positionMs)
@@ -41,7 +47,8 @@ data class KaraokePitchEditUiState(
             durationMs = 0,
             notes = emptyList(),
             shiftedMs = 0,
-            selectedIndex = null,
+            selectedIndices = emptySet(),
+            selectionBox = null,
             grabbedEdge = null,
             isGrabbing = false,
             lyrics = emptyList(),
@@ -62,7 +69,7 @@ data class KaraokePitchEditUiState(
             durationMs = 240_000,
             notes = KaraokePitchUiState.getMock().notes,
             shiftedMs = 30,
-            selectedIndex = 2,
+            selectedIndices = setOf(2),
             lyrics = KaraokePitchUiState.getMock().lyrics,
             hasLyricsFile = true,
             positionMs = 2_500,

@@ -84,7 +84,23 @@ class PitchNoteSheetTest {
     }
 
     @Test
-    fun `지우면 그 음표만 빠진다`() {
-        assertEquals(listOf(PitchNote(2_000, 2_500, 64)), sheet.delete(0).notes)
+    fun `고른 음표만 한꺼번에 지운다`() {
+        assertEquals(listOf(PitchNote(2_000, 2_500, 64)), sheet.delete(setOf(0)).notes)
+        assertEquals(emptyList<PitchNote>(), sheet.delete(setOf(0, 1)).notes)
+    }
+
+    @Test
+    fun `사각형에 시간과 높이가 함께 걸린 음표만 고른다`() {
+        assertEquals(setOf(0, 1), sheet.indicesIn(1_400, 2_100, 60, 64))
+        assertEquals(setOf(1), sheet.indicesIn(2_100, 1_400, 64, 62))
+        assertEquals(emptySet<Int>(), sheet.indicesIn(1_600, 1_900, 50, 80))
+    }
+
+    @Test
+    fun `여러 음을 함께 옮기고, 하나라도 범위를 넘으면 옮기지 않는다`() {
+        assertEquals(listOf(61, 65), sheet.transpose(setOf(0, 1), 1).notes.map { it.midi })
+        val nearTop = sheet.setMidi(1, PitchNote.HIGHEST_MIDI)
+        assertFalse(nearTop.canTranspose(setOf(0, 1), 1))
+        assertSame(nearTop, nearTop.transpose(setOf(0, 1), 1))
     }
 }

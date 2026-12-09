@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.karaoke_pitch_edit
 
 import com.kintmin.domain.karaoke_pitch.model.PitchNoteSheet
 import com.kintmin.presentation.mvi.ThrottledIntent
+import com.kintmin.presentation.ui.karaoke_pitch.view.SelectionRect
 
 sealed interface KaraokePitchEditIntent {
     data object OnClickPlayPause : KaraokePitchEditIntent
@@ -12,6 +13,8 @@ sealed interface KaraokePitchEditIntent {
     data class OnTapNote(val index: Int) : KaraokePitchEditIntent
     data class OnTapEmpty(val positionMs: Long) : KaraokePitchEditIntent
     data class OnLongPressEmpty(val positionMs: Long, val midi: Int) : KaraokePitchEditIntent
+    data class OnDragSelectionBox(val box: SelectionRect) : KaraokePitchEditIntent
+    data object OnSelectionBoxEnded : KaraokePitchEditIntent
     data class OnGrabStarted(val edge: PitchNoteSheet.Edge?) : KaraokePitchEditIntent
     data class OnDragEdge(val index: Int, val edge: PitchNoteSheet.Edge, val positionMs: Long) : KaraokePitchEditIntent
     data class OnDragPitch(val index: Int, val midi: Int) : KaraokePitchEditIntent

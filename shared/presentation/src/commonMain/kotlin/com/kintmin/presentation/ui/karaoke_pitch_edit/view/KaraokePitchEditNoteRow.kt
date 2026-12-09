@@ -38,12 +38,16 @@ internal fun noteName(midi: Int): String = "${NOTE_NAMES[midi.mod(12)]}${midi / 
 
 /**
  * 고른 음표가 있으면 그 음표를 고치는 버튼을, 없으면 쓰는 법과 음표 추가 버튼을 보여 준다.
+ * 여러 개를 골랐으면 시각 대신 개수를 보인다.
  * 지우기는 되돌릴 수 있어 묻지 않고, 음높이 버튼과 떨어뜨려 잘못 누르지 않게 한다.
  */
 @Composable
 fun KaraokePitchEditNoteRow(
     modifier: Modifier,
     selectedNote: PitchNote?,
+    selectedCount: Int,
+    canStepUp: Boolean,
+    canStepDown: Boolean,
     canInsert: Boolean,
     onClickStepPitch: (semitones: Int) -> Unit,
     onClickDelete: () -> Unit,
@@ -57,10 +61,10 @@ fun KaraokePitchEditNoteRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (selectedNote == null) {
+        if (selectedCount == 0) {
             Text(
                 modifier = Modifier.weight(1f),
-                text = "음표를 눌러 고르고, 빈 곳을 길게 눌러 더합니다.",
+                text = "음표를 눌러 고릅니다. 빈 곳을 길게 누르면 더하고, 누른 채 끌면 여러 개를 고릅니다.",
                 style = MaterialTheme.typography.bodySmall,
                 color = contentMuted,
             )
@@ -81,27 +85,34 @@ fun KaraokePitchEditNoteRow(
             return@Row
         }
 
-        Column {
+        if (selectedNote != null) {
+            Column {
+                Text(
+                    text = noteName(selectedNote.midi),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = "${selectedNote.startMs.milliseconds.to_hh_colon_mm_colon_ss_dot_sss()} ~ " +
+                        selectedNote.endMs.milliseconds.to_hh_colon_mm_colon_ss_dot_sss(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = contentMuted,
+                )
+            }
+        } else {
             Text(
-                text = noteName(selectedNote.midi),
+                text = "음표 ${selectedCount}개",
                 style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                text = "${selectedNote.startMs.milliseconds.to_hh_colon_mm_colon_ss_dot_sss()} ~ " +
-                    selectedNote.endMs.milliseconds.to_hh_colon_mm_colon_ss_dot_sss(),
-                style = MaterialTheme.typography.labelSmall,
-                color = contentMuted,
             )
         }
         FilledTonalIconButton(
             onClick = { onClickStepPitch(1) },
-            enabled = selectedNote.midi < PitchNote.HIGHEST_MIDI,
+            enabled = canStepUp,
         ) {
             Icon(imageVector = Icons.Rounded.KeyboardArrowUp, contentDescription = "반음 올리기")
         }
         FilledTonalIconButton(
             onClick = { onClickStepPitch(-1) },
-            enabled = selectedNote.midi > PitchNote.LOWEST_MIDI,
+            enabled = canStepDown,
         ) {
             Icon(imageVector = Icons.Rounded.KeyboardArrowDown, contentDescription = "반음 내리기")
         }
@@ -130,6 +141,9 @@ private fun KaraokePitchEditNoteRowPreview() {
             KaraokePitchEditNoteRow(
                 modifier = Modifier,
                 selectedNote = PitchNote(12_300, 12_800, 64),
+                selectedCount = 1,
+                canStepUp = true,
+                canStepDown = true,
                 canInsert = true,
                 onClickStepPitch = {},
                 onClickDelete = {},
@@ -138,6 +152,20 @@ private fun KaraokePitchEditNoteRowPreview() {
             KaraokePitchEditNoteRow(
                 modifier = Modifier,
                 selectedNote = null,
+                selectedCount = 3,
+                canStepUp = true,
+                canStepDown = false,
+                canInsert = true,
+                onClickStepPitch = {},
+                onClickDelete = {},
+                onClickInsert = {},
+            )
+            KaraokePitchEditNoteRow(
+                modifier = Modifier,
+                selectedNote = null,
+                selectedCount = 0,
+                canStepUp = false,
+                canStepDown = false,
                 canInsert = true,
                 onClickStepPitch = {},
                 onClickDelete = {},

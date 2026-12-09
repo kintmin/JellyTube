@@ -33,7 +33,8 @@ private enum class RollGesture { Tap, Move, LongPress }
  * - 한 손가락 끌기: 화면 이동. 두 손가락: 확대/축소
  * - 고른 음표의 양 끝: 바로 끌어 길이를 바꾼다(audio-edit 과 같은 손맛)
  * - 고른 음표의 몸통을 위아래로 끌기: 음높이를 바꾼다. 옆으로 끌면 화면 이동이다
- * - 빈칸 길게 누르기: 그 시각과 높이에 음표를 넣는다
+ * - 길게 누르기: 진동으로 알린다. 그대로 떼면 빈칸에는 음표를 넣고 음표는 고른다.
+ *   누른 채 끌면 사각형에 걸린 음표들을 고른다
  */
 internal suspend fun PointerInputScope.karaokePitchEditRollGestures(
     viewport: TimelineViewportState,
@@ -43,7 +44,10 @@ internal suspend fun PointerInputScope.karaokePitchEditRollGestures(
     selectedIndex: () -> Int?,
     onTapNote: (index: Int) -> Unit,
     onTapEmpty: (ms: Long) -> Unit,
+    onLongPressed: () -> Unit,
     onLongPressEmpty: (ms: Long, midi: Int) -> Unit,
+    onDragSelectionBox: (fromMs: Long, toMs: Long, fromMidi: Int, toMidi: Int) -> Unit,
+    onSelectionBoxEnded: () -> Unit,
     onGrabStarted: (edge: PitchNoteSheet.Edge?) -> Unit,
     onDragEdge: (index: Int, edge: PitchNoteSheet.Edge, ms: Long) -> Unit,
     onDragPitch: (index: Int, midi: Int) -> Unit,
@@ -139,6 +143,14 @@ internal suspend fun PointerInputScope.karaokePitchEditRollGestures(
             }
 
             RollGesture.LongPress -> {
+                onLongPressed()
+                // 제스처가 취소돼도 사각형과 고정한 세로 범위가 남지 않게 한다
+                val boxed = try {
+                    trackSelectionBox(down, viewport, autoScroller, axis, onDragSelectionBox)
+                } finally {
+                    onSelectionBoxEnded()
+                }
+                if (boxed) return@awaitEachGesture
                 val noteIndex = noteAt(down.position)
                 if (noteIndex != null) {
                     onTapNote(noteIndex)
@@ -148,6 +160,47 @@ internal suspend fun PointerInputScope.karaokePitchEditRollGestures(
             }
         }
     }
+}
+
+/**
+ * 길게 누른 뒤 손가락이 움직이면 누른 곳부터 손가락까지를 사각형으로 고른다. 움직이지 않고 떼면 false 다.
+ * 화면 가장자리에 닿으면 밀리고, 밀린 만큼 사각형도 따라 늘어난다.
+ */
+private suspend fun AwaitPointerEventScope.trackSelectionBox(
+    down: PointerInputChange,
+    viewport: TimelineViewportState,
+    autoScroller: TimelineEdgeAutoScroller,
+    axis: () -> PitchRollAxis,
+    onBox: (fromMs: Long, toMs: Long, fromMidi: Int, toMidi: Int) -> Unit,
+): Boolean {
+    val fromMs = viewport.msAt(down.position.x)
+    val fromMidi = axis().midiAt(down.position.y)
+    var pointerY = down.position.y
+    var isBoxing = false
+    fun report(x: Float) {
+        val rollAxis = axis()
+        onBox(fromMs, viewport.msAt(x), fromMidi, rollAxis.midiAt(pointerY).coerceIn(rollAxis.visibleMidiRange))
+    }
+
+    try {
+        while (true) {
+            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+            if (!change.pressed) break
+            if (!isBoxing && (change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                isBoxing = true
+                autoScroller.start(pointerX = change.position.x, onScrolled = ::report)
+            }
+            if (isBoxing) {
+                pointerY = change.position.y
+                report(change.position.x)
+                autoScroller.update(change.position.x)
+            }
+            change.consume()
+        }
+    } finally {
+        if (isBoxing) autoScroller.stop()
+    }
+    return isBoxing
 }
 
 /** 손가락을 뗄 때까지 손가락 높이의 음을 알린다. 세로 범위는 끄는 동안 고정되므로 보이는 행 안으로 묶는다. */

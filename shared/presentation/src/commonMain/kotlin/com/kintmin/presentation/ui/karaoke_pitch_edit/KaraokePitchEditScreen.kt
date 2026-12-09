@@ -24,7 +24,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -42,6 +44,7 @@ import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchControlsView
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchLyricsView
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchRollView
 import com.kintmin.presentation.ui.karaoke_pitch.view.PitchRollAxis
+import com.kintmin.presentation.ui.karaoke_pitch.view.SelectionRect
 import com.kintmin.presentation.ui.karaoke_pitch_edit.dialog.KaraokePitchEditExitDialog
 import com.kintmin.presentation.ui.karaoke_pitch_edit.view.KaraokePitchEditNoteRow
 import com.kintmin.presentation.ui.karaoke_pitch_edit.view.KaraokePitchEditShiftRow
@@ -148,9 +151,10 @@ fun KaraokePitchEditScreen(
                 notes = data.notes,
                 positionMs = positionMs,
                 gestures = rememberEditGestures(viewport, autoScroller, data, sendIntent),
-                selectedIndex = data.selectedIndex,
+                selectedIndices = data.selectedIndices,
                 grabbedEdge = data.grabbedEdge,
-                isRangeFrozen = data.isGrabbing,
+                selectionBox = data.selectionBox,
+                isRangeFrozen = data.isGrabbing || data.selectionBox != null,
             )
             KaraokePitchLyricsView(
                 modifier = Modifier,
@@ -161,6 +165,9 @@ fun KaraokePitchEditScreen(
             KaraokePitchEditNoteRow(
                 modifier = Modifier,
                 selectedNote = data.selectedNote,
+                selectedCount = data.selectedIndices.size,
+                canStepUp = data.sheet.canTranspose(data.selectedIndices, 1),
+                canStepDown = data.sheet.canTranspose(data.selectedIndices, -1),
                 canInsert = data.canInsertAtPlayhead,
                 onClickStepPitch = { sendIntent(KaraokePitchEditIntent.OnClickStepPitch(it)) },
                 onClickDelete = { sendIntent(KaraokePitchEditIntent.OnClickDelete) },
@@ -196,6 +203,7 @@ private fun rememberEditGestures(
     sendIntent: (KaraokePitchEditIntent) -> Unit,
 ): suspend PointerInputScope.(axis: () -> PitchRollAxis) -> Unit {
     val currentData by rememberUpdatedState(data)
+    val haptic = LocalHapticFeedback.current
     return remember(viewport, autoScroller, sendIntent) {
         { axis ->
             karaokePitchEditRollGestures(
@@ -206,7 +214,14 @@ private fun rememberEditGestures(
                 selectedIndex = { currentData.selectedIndex },
                 onTapNote = { sendIntent(KaraokePitchEditIntent.OnTapNote(it)) },
                 onTapEmpty = { sendIntent(KaraokePitchEditIntent.OnTapEmpty(it)) },
+                onLongPressed = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
                 onLongPressEmpty = { ms, midi -> sendIntent(KaraokePitchEditIntent.OnLongPressEmpty(ms, midi)) },
+                onDragSelectionBox = { fromMs, toMs, fromMidi, toMidi ->
+                    sendIntent(
+                        KaraokePitchEditIntent.OnDragSelectionBox(SelectionRect(fromMs, toMs, fromMidi, toMidi)),
+                    )
+                },
+                onSelectionBoxEnded = { sendIntent(KaraokePitchEditIntent.OnSelectionBoxEnded) },
                 onGrabStarted = { sendIntent(KaraokePitchEditIntent.OnGrabStarted(it)) },
                 onDragEdge = { index, edge, ms -> sendIntent(KaraokePitchEditIntent.OnDragEdge(index, edge, ms)) },
                 onDragPitch = { index, midi -> sendIntent(KaraokePitchEditIntent.OnDragPitch(index, midi)) },

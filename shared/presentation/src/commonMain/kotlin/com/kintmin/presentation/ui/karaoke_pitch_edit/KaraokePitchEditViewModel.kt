@@ -86,16 +86,26 @@ class KaraokePitchEditViewModel(
 
             is KaraokePitchEditIntent.OnTapNote -> {
                 val note = _uiState.value.notes.getOrNull(intent.index) ?: return
-                _uiState.update { it.copy(selectedIndex = intent.index) }
+                _uiState.update { it.copy(selectedIndices = setOf(intent.index)) }
                 preview(note.midi)
             }
 
             is KaraokePitchEditIntent.OnTapEmpty -> {
-                _uiState.update { it.copy(selectedIndex = null) }
+                _uiState.update { it.copy(selectedIndices = emptySet()) }
                 seek(intent.positionMs)
             }
 
             is KaraokePitchEditIntent.OnLongPressEmpty -> insert(intent.positionMs, intent.midi)
+
+            is KaraokePitchEditIntent.OnDragSelectionBox -> _uiState.update {
+                val box = intent.box
+                it.copy(
+                    selectionBox = box,
+                    selectedIndices = it.sheet.indicesIn(box.fromMs, box.toMs, box.fromMidi, box.toMidi),
+                )
+            }
+
+            KaraokePitchEditIntent.OnSelectionBoxEnded -> _uiState.update { it.copy(selectionBox = null) }
 
             is KaraokePitchEditIntent.OnGrabStarted -> {
                 history.endGesture()
@@ -114,15 +124,16 @@ class KaraokePitchEditViewModel(
             }
 
             is KaraokePitchEditIntent.OnClickStepPitch -> {
-                val state = _uiState.value
-                val index = state.selectedIndex ?: return
-                val note = state.selectedNote ?: return
-                setMidi(index, note.midi + intent.semitones, isGesture = false)
+                val indices = _uiState.value.selectedIndices
+                val changed = edit { it.copy(notes = it.sheet.transpose(indices, intent.semitones).notes) }
+                // 여러 음을 옮겼으면 미리듣기로 고를 한 음이 없다
+                if (changed) _uiState.value.selectedNote?.let { preview(it.midi) }
             }
 
             KaraokePitchEditIntent.OnClickDelete -> {
-                val index = _uiState.value.selectedIndex ?: return
-                edit { it.copy(notes = it.sheet.delete(index).notes, selectedIndex = null) }
+                val indices = _uiState.value.selectedIndices
+                if (indices.isEmpty()) return
+                edit { it.copy(notes = it.sheet.delete(indices).notes, selectedIndices = emptySet()) }
             }
 
             KaraokePitchEditIntent.OnClickInsert -> {
@@ -202,7 +213,7 @@ class KaraokePitchEditViewModel(
     }
 
     private fun restore(step: Step) {
-        publish(_uiState.value.copy(notes = step.notes, shiftedMs = step.shiftedMs, selectedIndex = null))
+        publish(_uiState.value.copy(notes = step.notes, shiftedMs = step.shiftedMs, selectedIndices = emptySet()))
     }
 
     private fun publish(state: KaraokePitchEditUiState) {
@@ -217,7 +228,7 @@ class KaraokePitchEditViewModel(
     private fun insert(positionMs: Long, midi: Int) {
         val inserted = edit {
             val sheet = it.sheet.insert(positionMs, midi)
-            it.copy(notes = sheet.notes, selectedIndex = sheet.noteIndexAt(positionMs))
+            it.copy(notes = sheet.notes, selectedIndices = setOfNotNull(sheet.noteIndexAt(positionMs)))
         }
         if (inserted) _uiState.value.selectedNote?.let { preview(it.midi) }
     }

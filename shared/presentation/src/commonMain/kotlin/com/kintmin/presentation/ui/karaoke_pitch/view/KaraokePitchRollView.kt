@@ -65,10 +65,12 @@ fun KaraokePitchRollView(
     notes: List<PitchNote>,
     positionMs: State<Long>,
     gestures: suspend PointerInputScope.(axis: () -> PitchRollAxis) -> Unit,
-    selectedIndex: Int? = null,
+    selectedIndices: Set<Int> = emptySet(),
     grabbedEdge: PitchNoteSheet.Edge? = null,
+    selectionBox: SelectionRect? = null,
     isRangeFrozen: Boolean = false,
 ) {
+    val selectedIndex = selectedIndices.singleOrNull()
     val currentGestures by rememberUpdatedState(gestures)
     val lastRange = remember { mutableStateOf(57f to 72f) }
     val targetRange = if (isRangeFrozen) {
@@ -117,7 +119,7 @@ fun KaraokePitchRollView(
             val right = viewport.xOf(note.endMs)
             if (right < 0f || left > size.width) return@forEachIndexed
             val isActive = now in note.startMs until note.endMs
-            val isSelected = index == selectedIndex
+            val isSelected = index in selectedIndices
             val inset = if (isActive || isSelected) 0f else rowHeight * 0.15f
             val topLeft = Offset(left, yOf(note.midi) + inset)
             val barSize = Size((right - left).coerceAtLeast(2f), rowHeight - inset * 2)
@@ -132,7 +134,7 @@ fun KaraokePitchRollView(
                 val strokeWidth = if (isSelected) 3.dp.toPx() else 2.dp.toPx()
                 drawRoundRect(accentContent, topLeft, barSize, corner, style = Stroke(width = strokeWidth))
             }
-            if (isSelected) drawNoteHandles(left, right, yOf(note.midi), rowHeight)
+            if (index == selectedIndex) drawNoteHandles(left, right, yOf(note.midi), rowHeight)
         }
 
         val grabbedNote = selectedIndex?.let { notes.getOrNull(it) }
@@ -145,9 +147,25 @@ fun KaraokePitchRollView(
             )
         }
 
+        selectionBox?.let { box ->
+            val topLeft = Offset(
+                viewport.xOf(minOf(box.fromMs, box.toMs)),
+                yOf(maxOf(box.fromMidi, box.toMidi)),
+            )
+            val boxSize = Size(
+                viewport.xOf(maxOf(box.fromMs, box.toMs)) - topLeft.x,
+                yOf(minOf(box.fromMidi, box.toMidi)) + rowHeight - topLeft.y,
+            )
+            drawRect(accentContent.copy(alpha = 0.15f), topLeft, boxSize)
+            drawRect(accentContent, topLeft, boxSize, style = Stroke(width = 1.dp.toPx()))
+        }
+
         drawPlayhead(viewport.xOf(now))
     }
 }
+
+/** 고르기 사각형. 행 단위로 그려 어느 높이까지 걸리는지 보이게 한다. */
+data class SelectionRect(val fromMs: Long, val toMs: Long, val fromMidi: Int, val toMidi: Int)
 
 /** 고른 음표 양 끝의 손잡이. 막대보다 위아래로 삐져나와, 막대가 얇아도 잡을 곳이 보인다. */
 private fun DrawScope.drawNoteHandles(left: Float, right: Float, rowTop: Float, rowHeight: Float) {
@@ -208,7 +226,7 @@ private fun KaraokePitchRollViewPreview() {
             ),
             positionMs = remember { mutableLongStateOf(2_500) },
             gestures = {},
-            selectedIndex = 2,
+            selectedIndices = setOf(2),
         )
     }
 }

@@ -31,8 +31,8 @@ import com.kintmin.presentation.theme.contentMuted
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 
-private const val FINE_STEP_MS = 10L
-private const val COARSE_STEP_MS = 50L
+private const val FINE_STEP_MS = 1L
+private const val COARSE_STEP_MS = 10L
 
 /** 누르고 있으면 이만큼 기다린 뒤 [REPEAT_INTERVAL_MS] 마다 되풀이한다. */
 private const val REPEAT_DELAY_MS = 400L

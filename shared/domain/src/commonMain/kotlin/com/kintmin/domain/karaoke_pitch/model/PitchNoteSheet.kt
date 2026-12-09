@@ -50,9 +50,23 @@ data class PitchNoteSheet(
             ?: notes.firstOrNull { it.startMs >= atMs }?.midi
             ?: DEFAULT_MIDI
 
-    fun delete(index: Int): PitchNoteSheet {
-        if (index !in notes.indices) return this
-        return copy(notes = notes.filterIndexed { i, _ -> i != index })
+    fun delete(indices: Set<Int>): PitchNoteSheet = copy(notes = notes.filterIndexed { i, _ -> i !in indices })
+
+    /** 시간 [fromMs]~[toMs] 와 높이 [lowMidi]~[highMidi] 에 걸친 음표들. 양 끝은 어느 쪽으로 주어도 된다. */
+    fun indicesIn(fromMs: Long, toMs: Long, lowMidi: Int, highMidi: Int): Set<Int> {
+        val startMs = minOf(fromMs, toMs)
+        val endMs = maxOf(fromMs, toMs)
+        val midiRange = minOf(lowMidi, highMidi)..maxOf(lowMidi, highMidi)
+        return notes.indices.filter { notes[it].endMs > startMs && notes[it].startMs <= endMs && notes[it].midi in midiRange }.toSet()
+    }
+
+    /** 하나라도 목소리 범위를 넘으면 옮기지 않는다. 일부만 옮기면 고른 음들 사이의 음정이 깨진다. */
+    fun canTranspose(indices: Set<Int>, semitones: Int): Boolean =
+        indices.isNotEmpty() && indices.all { it in notes.indices && notes[it].midi + semitones in PitchNote.LOWEST_MIDI..PitchNote.HIGHEST_MIDI }
+
+    fun transpose(indices: Set<Int>, semitones: Int): PitchNoteSheet {
+        if (!canTranspose(indices, semitones)) return this
+        return copy(notes = notes.mapIndexed { i, note -> if (i in indices) note.copy(midi = note.midi + semitones) else note })
     }
 
     fun setMidi(index: Int, midi: Int): PitchNoteSheet {
