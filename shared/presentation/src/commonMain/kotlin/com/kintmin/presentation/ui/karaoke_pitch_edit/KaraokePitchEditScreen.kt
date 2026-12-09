@@ -188,7 +188,6 @@ fun KaraokePitchEditScreen(
                 shiftedMs = data.shiftedMs,
                 enabled = data.notes.isNotEmpty() && !data.isSaving,
                 onShift = { sendIntent(KaraokePitchEditIntent.OnClickShift(it)) },
-                isNarrow = isCompactHeight,
             )
             KaraokePitchControlsView(
                 modifier = Modifier,
