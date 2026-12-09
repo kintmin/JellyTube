@@ -5,4 +5,14 @@ data class PitchNote(
     val startMs: Long,
     val endMs: Long,
     val midi: Int,
-)
+) {
+
+    companion object {
+
+        const val MIN_DURATION_MS = 120L
+
+        /** A1~D6 밖은 목소리가 아니다. */
+        const val LOWEST_MIDI = 33
+        const val HIGHEST_MIDI = 86
+    }
+}

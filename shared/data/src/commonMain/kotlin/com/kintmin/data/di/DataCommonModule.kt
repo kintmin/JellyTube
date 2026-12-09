@@ -45,6 +45,7 @@ import com.kintmin.domain.karaoke.usecase.*
 import com.kintmin.domain.karaoke_pitch.repository.KaraokePitchRepository
 import com.kintmin.domain.karaoke_pitch.usecase.AnalyzeKaraokePitchUseCase
 import com.kintmin.domain.karaoke_pitch.usecase.GetKaraokePitchStatusUseCase
+import com.kintmin.domain.karaoke_pitch.usecase.SaveKaraokePitchNotesUseCase
 import com.kintmin.domain.karaoke_pitch.usecase.SegmentPitchNotesUseCase
 import com.kintmin.domain.lyrics.repository.LyricsRepository
 import com.kintmin.domain.lyrics.repository.LyricsTranslationRepository
@@ -236,6 +237,7 @@ val dataCommonModule: Module = module {
     factoryOf(::SegmentPitchNotesUseCase)
     factoryOf(::GetKaraokePitchStatusUseCase)
     factoryOf(::AnalyzeKaraokePitchUseCase)
+    factoryOf(::SaveKaraokePitchNotesUseCase)
     factoryOf(::FetchIsPlaybackRepeatingFlowUseCase)
     factoryOf(::FetchIsPlaybackShufflingFlowUseCase)
     factoryOf(::FetchPlaybackPitchSemitoneFlowUseCase)

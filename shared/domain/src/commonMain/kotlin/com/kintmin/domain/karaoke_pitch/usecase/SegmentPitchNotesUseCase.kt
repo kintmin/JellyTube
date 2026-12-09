@@ -57,14 +57,14 @@ class SegmentPitchNotesUseCase {
             }
         }
         return merged
-            .filter { (it[1] - it[0]) * hop >= MIN_NOTE_MS }
+            .filter { (it[1] - it[0]) * hop >= PitchNote.MIN_DURATION_MS }
             .map { PitchNote(startMs = it[0].toLong() * hop, endMs = it[1].toLong() * hop, midi = it[2]) }
     }
 
     private fun toMidi(hz: Float): Double {
         if (hz <= 0f) return Double.NaN
         val m = 69 + 12 * log2(hz / 440.0)
-        return if (m < LOWEST_VOICE_MIDI || m > HIGHEST_VOICE_MIDI) Double.NaN else m
+        return if (m < PitchNote.LOWEST_MIDI || m > PitchNote.HIGHEST_MIDI) Double.NaN else m
     }
 
     private fun median(values: DoubleArray, from: Int, to: Int): Double {
@@ -76,13 +76,8 @@ class SegmentPitchNotesUseCase {
     private companion object {
         const val HYSTERESIS = 0.7
         const val MIN_CHANGE_MS = 80
-        const val MIN_NOTE_MS = 120
 
         /** 이보다 짧은 무성 틈은 같은 음이면 잇는다. */
         const val GAP_FILL_MS = 50
-
-        /** A1~D6 밖은 목소리가 아니다. */
-        const val LOWEST_VOICE_MIDI = 33.0
-        const val HIGHEST_VOICE_MIDI = 86.0
     }
 }
