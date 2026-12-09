@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.kintmin.domain.audio_media.model.ImageFileInfo
+import com.kintmin.domain.audio_media.usecase.FetchImageFileInfoUseCase
 import com.kintmin.domain.audio_media.usecase.ResetAudioMediaImageUseCase
 import com.kintmin.domain.audio_media.usecase.UpdateAudioMediaImageUseCase
 import com.kintmin.domain.audio_media.usecase.UpdateAudioMediaUseCase
@@ -14,6 +16,7 @@ import com.kintmin.domain.playlist.usecase.FetchAllPlaylistFlowUseCase
 import com.kintmin.domain.secret_mode.addableTargetsFor
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditTarget
 import com.kintmin.domain.thumbnail_edit.usecase.ObserveHasThumbnailEditUseCase
+import com.kintmin.presentation.extension.aspectRatio
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.ui.audio_media_detail.navigation.AudioMediaDetailScreenRoute
 import com.kintmin.presentation.util.Debounce
@@ -24,6 +27,10 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -37,6 +44,7 @@ class AudioMediaInformationEditViewModel constructor(
     private val addAudioMediaListToPlaylistUseCase: AddAudioMediaListToPlaylistUseCase,
     private val updateAudioMediaImageUseCase: UpdateAudioMediaImageUseCase,
     private val resetAudioMediaImageUseCase: ResetAudioMediaImageUseCase,
+    private val fetchImageFileInfoUseCase: FetchImageFileInfoUseCase,
 ) : ViewModel() {
 
     private val audioMediaId = savedStateHandle.toRoute<AudioMediaDetailScreenRoute>().audioMediaId
@@ -50,13 +58,27 @@ class AudioMediaInformationEditViewModel constructor(
 
     private val isAddPlaylistBottomSheetVisible = MutableStateFlow(false)
 
+    // 그림 크기를 읽는 쪽이 같은 흐름을 또 구독하면 DB 쿼리가 두 벌 돈다.
+    private val detailFlow = fetchAudioMediaDetailFlowUseCase(audioMediaId)
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5000), replay = 1)
+
+    // 경로와 짝으로 내보낸다. 새 그림의 크기를 읽기 전에 옛 비율로 그리면 칸이 튄다.
+    private val imageFileInfo: Flow<Pair<String?, ImageFileInfo?>> = detailFlow
+        .map { it.firstOrNull()?.audioMedia?.displayImageFileFullPath }
+        .distinctUntilChanged()
+        .map { path -> path to path?.let { fetchImageFileInfoUseCase(it).getOrNull() } }
+
     val uiState: StateFlow<AudioMediaInformationEditUiState> = combine(
-        fetchAudioMediaDetailFlowUseCase(audioMediaId),
+        detailFlow,
         fetchAllPlaylistFlowUseCase(),
         isAddPlaylistBottomSheetVisible,
         observeHasThumbnailEditUseCase(ThumbnailEditTarget.AudioMedia, audioMediaId),
-    ) { linked, allPlaylists, isBottomSheetVisible, hasEditedThumbnail ->
+        imageFileInfo,
+    ) { linked, allPlaylists, isBottomSheetVisible, hasEditedThumbnail, (imagePath, imageInfo) ->
+        // 화면을 연 채로 곡이 지워지면 빈 목록이 온다. 마지막 화면을 그대로 둔다.
+        if (linked.isEmpty()) return@combine null
         val audioMedia = linked.toAudioMediaInformationEditUiState()
+        if (audioMedia.imageFileFullPath != imagePath) return@combine null
         val linkedPlaylistIds = audioMedia.playlists.map { it.playlistId }.toSet()
         audioMedia.copy(
             selectablePlaylists = allPlaylists
@@ -71,8 +93,10 @@ class AudioMediaInformationEditViewModel constructor(
                 },
             isAddPlaylistBottomSheetVisible = isBottomSheetVisible,
             hasEditedThumbnail = hasEditedThumbnail,
+            imageAspectRatio = imageInfo?.aspectRatio,
         )
     }
+        .filterNotNull()
         .stateIn(
             viewModelScope, SharingStarted.WhileSubscribed(5000), AudioMediaInformationEditUiState(
                 audioMediaId = audioMediaId,

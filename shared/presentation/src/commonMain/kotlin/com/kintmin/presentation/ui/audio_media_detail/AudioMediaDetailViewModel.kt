@@ -7,11 +7,16 @@ import androidx.navigation.toRoute
 import com.kintmin.domain.audio_edit.usecase.ObserveAudioEditSavingUseCase
 import com.kintmin.domain.audio_edit.usecase.RevertAudioEditUseCase
 import com.kintmin.domain.audio_media.usecase.DeleteAudioMediaUseCase
+import com.kintmin.domain.audio_media.model.ImageFileInfo
 import com.kintmin.domain.audio_media.usecase.FetchAudioFileSizeUseCase
+import com.kintmin.domain.audio_media.usecase.FetchImageFileInfoUseCase
 import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.karaoke.usecase.DeleteAudioMediaKaraokeNumberUseCase
+import com.kintmin.presentation.extension.aspectRatio
+import com.kintmin.presentation.extension.displayName
 import com.kintmin.presentation.extension.toFileSizeText
+import com.kintmin.presentation.extension.resolutionText
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.port.model.toMediaControlData
@@ -35,6 +40,7 @@ class AudioMediaDetailViewModel constructor(
     fetchAudioMediaDetailFlowUseCase: FetchAudioMediaDetailFlowUseCase,
     observeAudioEditSavingUseCase: ObserveAudioEditSavingUseCase,
     private val fetchAudioFileSizeUseCase: FetchAudioFileSizeUseCase,
+    private val fetchImageFileInfoUseCase: FetchImageFileInfoUseCase,
     private val deleteAudioMediaUseCase: DeleteAudioMediaUseCase,
     private val deleteAudioMediaKaraokeNumberUseCase: DeleteAudioMediaKaraokeNumberUseCase,
     private val revertAudioEditUseCase: RevertAudioEditUseCase,
@@ -64,18 +70,31 @@ class AudioMediaDetailViewModel constructor(
         }
         .onStart { emit("") }
 
+    // 경로와 짝으로 내보낸다. 새 그림의 크기를 읽기 전에 옛 비율로 그리면 칸이 튄다.
+    private val imageFileInfo: Flow<Pair<String?, ImageFileInfo?>> = detailFlow
+        .map { it?.firstOrNull()?.audioMedia?.displayImageFileFullPath }
+        .distinctUntilChanged()
+        .map { path -> path to path?.let { fetchImageFileInfoUseCase(it).getOrNull() } }
+
     val uiState: StateFlow<AudioMediaDetailUiState> = combine(
         detailFlow.filterNotNull(),
         observeAudioEditSavingUseCase(audioMediaId),
         isDeleting,
         audioFileSizeText,
-    ) { detail, isAudioEditSaving, isDeleting, audioFileSizeText ->
-        detail.toAudioMediaDetailUiState().copy(
+        imageFileInfo,
+    ) { detail, isAudioEditSaving, isDeleting, audioFileSizeText, (imagePath, imageInfo) ->
+        val state = detail.toAudioMediaDetailUiState()
+        if (state.imageFileFullPath != imagePath) return@combine null
+        state.copy(
+            imageAspectRatio = imageInfo?.aspectRatio,
+            imageFileFormat = imageInfo?.format?.displayName.orEmpty(),
+            imageResolution = imageInfo?.resolutionText.orEmpty(),
             audioFileSizeText = audioFileSizeText,
             isAudioEditSaving = isAudioEditSaving,
             isDeleting = isDeleting,
         )
     }
+        .filterNotNull()
         .stateIn(
             viewModelScope, SharingStarted.WhileSubscribed(5000), AudioMediaDetailUiState(
                 audioMediaId = audioMediaId,

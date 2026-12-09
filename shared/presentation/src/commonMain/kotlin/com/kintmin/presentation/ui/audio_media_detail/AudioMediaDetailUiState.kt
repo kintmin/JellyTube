@@ -14,6 +14,9 @@ import kotlinx.datetime.toLocalDateTime
 data class AudioMediaDetailUiState(
     val audioMediaId: Int,
     val imageFileFullPath: String?,
+    val imageAspectRatio: Float? = null,
+    val imageFileFormat: String = "",
+    val imageResolution: String = "",
     val audioMediaName: String,
     val artist: String,
     val playTime: String,
@@ -59,6 +62,8 @@ data class AudioMediaDetailUiState(
             audioMediaCreationTime = "2026년 11월 20일 14시 30분",
             audioFileFormat = "m4a",
             audioFileSizeText = "3.45MB",
+            imageFileFormat = "WebP",
+            imageResolution = "1280×720",
             source = "https://preview.com",
             webViewUrl = "https://preview.com",
             hasLyrics = false,

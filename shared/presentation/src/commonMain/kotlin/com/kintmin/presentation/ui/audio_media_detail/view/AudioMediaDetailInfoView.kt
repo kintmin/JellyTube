@@ -86,13 +86,33 @@ fun AudioMediaDetailInfoView(
             ) {
                 MetaField(
                     modifier = Modifier.weight(1f),
-                    label = "파일 형식",
+                    label = "음원 형식",
                     value = data.audioFileFormat,
                 )
                 MetaField(
                     modifier = Modifier.weight(3f),
                     label = "용량",
                     value = data.audioFileSizeText,
+                )
+            }
+        }
+
+        if (data.imageFileFormat.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp, start = 16.dp, end = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                MetaField(
+                    modifier = Modifier.weight(1f),
+                    label = "썸네일 형식",
+                    value = data.imageFileFormat,
+                )
+                MetaField(
+                    modifier = Modifier.weight(3f),
+                    label = "해상도",
+                    value = data.imageResolution,
                 )
             }
         }

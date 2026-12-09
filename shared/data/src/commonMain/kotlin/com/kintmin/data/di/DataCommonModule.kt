@@ -191,6 +191,7 @@ val dataCommonModule: Module = module {
     factoryOf(::ExportAudioMediaListToDeviceUseCase)
     factoryOf(::FetchAllAudioMediaListFlowUseCase)
     factoryOf(::FetchAudioFileSizeUseCase)
+    factoryOf(::FetchImageFileInfoUseCase)
     factoryOf(::ImportSharedAudioMediaUseCase)
     factoryOf(::ImportUploadedAudioMediaUseCase)
     factoryOf(::ValidateUploadedAudioFileNameUseCase)

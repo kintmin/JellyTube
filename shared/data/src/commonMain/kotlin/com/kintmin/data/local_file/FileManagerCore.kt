@@ -1,6 +1,7 @@
 package com.kintmin.data.local_file
 
 import com.kintmin.domain.common.suspendRunCatching
+import com.kintmin.domain.audio_media.model.ImageFileInfo
 import com.kintmin.domain.lyrics.LyricsFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -99,6 +100,10 @@ internal class FileManagerCore(
     suspend fun getFileSizeBytes(fileFullPath: String): Result<Long> = io {
         val metadata = fileSystem.metadataOrNull(fileFullPath.toPath()) ?: error("파일을 찾을 수 없습니다.")
         metadata.size ?: error("파일 용량을 읽을 수 없습니다.")
+    }
+
+    suspend fun getImageFileInfo(fileFullPath: String): Result<ImageFileInfo> = io {
+        fileSystem.read(fileFullPath.toPath()) { ImageHeaderReader.read(this) } ?: error("그림 형식을 알 수 없습니다.")
     }
 
     suspend fun deleteFileAtFullPath(fileFullPath: String): Result<Unit> = io {
