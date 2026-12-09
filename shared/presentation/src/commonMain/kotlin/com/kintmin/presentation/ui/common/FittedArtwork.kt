@@ -3,6 +3,7 @@ package com.kintmin.presentation.ui.common
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
@@ -36,31 +37,33 @@ import okio.Path.Companion.toPath
 @Composable
 fun FittedArtwork(
     imageFileFullPath: String?,
+    aspectRatio: Float?,
     modifier: Modifier = Modifier,
-    placeholderIconSize: Dp = 36.dp,
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     if (imageFileFullPath == null) {
-        AudioArtwork(imageFileFullPath = null, modifier = modifier, placeholderIconSize = placeholderIconSize, overlay = overlay)
+        AudioArtwork(imageFileFullPath = null, modifier = modifier, placeholderIconSize = 36.dp, overlay = overlay)
         return
     }
 
     val platformContext = LocalPlatformContext.current
-    Box(modifier = modifier) {
-        // Modifier.blur 는 Android 12 미만에서 아무 효과가 없다. 작게 읽어 직접 흐린 뒤 늘려 그린다.
-        AsyncImage(
-            model = ImageRequest.Builder(platformContext)
-                .data(imageFileFullPath.toPath())
-                .size(BACKDROP_SIZE_PX)
-                .transformations(BackdropBlurTransformation)
-                .memoryCachePolicy(CachePolicy.ENABLED)
-                .diskCachePolicy(CachePolicy.DISABLED)
-                .build(),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.matchParentSize(),
-        )
-        Box(modifier = Modifier.matchParentSize().background(overlayScrimSoft))
+    BoxWithConstraints(modifier = modifier) {
+        if (leavesGap(constraints.maxWidth, constraints.maxHeight, aspectRatio)) {
+            // Modifier.blur 는 Android 12 미만에서 아무 효과가 없다. 작게 읽어 직접 흐린 뒤 늘려 그린다.
+            AsyncImage(
+                model = ImageRequest.Builder(platformContext)
+                    .data(imageFileFullPath.toPath())
+                    .size(BACKDROP_SIZE_PX)
+                    .transformations(BackdropBlurTransformation)
+                    .memoryCachePolicy(CachePolicy.ENABLED)
+                    .diskCachePolicy(CachePolicy.DISABLED)
+                    .build(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
+            Box(modifier = Modifier.matchParentSize().background(overlayScrimSoft))
+        }
         AsyncImage(
             model = ImageRequest.Builder(platformContext)
                 .data(imageFileFullPath.toPath())
@@ -75,29 +78,27 @@ fun FittedArtwork(
     }
 }
 
-/**
- * 화면 폭을 채우는 [FittedArtwork] 의 높이. 키보드가 올라와도 바뀌지 않도록 창 크기로 잰다.
- */
+/** 높이 한도는 키보드가 올라와도 바뀌지 않도록 칸이 아니라 창 높이로 잰다. */
 @Composable
-fun fittedArtworkHeight(aspectRatio: Float?): Dp {
-    val containerSize = LocalWindowInfo.current.containerSize
-    val density = LocalDensity.current
-    return with(density) {
-        fittedArtworkHeight(containerSize.width.toDp(), containerSize.height.toDp(), aspectRatio)
-    }
+fun fittedArtworkHeight(width: Dp, aspectRatio: Float?): Dp {
+    val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    return fittedArtworkHeight(width, windowHeight, aspectRatio)
 }
 
-/**
- * 그림 비율을 따르되, 16:9 보다 낮아지지 않고 정사각형과 창 높이의 [MAX_WINDOW_FRACTION] 보다
- * 높아지지 않는다. 둘이 부딪히면(가로 화면) 위 한도가 이긴다 — 제목과 동작이 첫 화면에 남아야 한다.
- * 비율을 모르면 16:9 다.
- */
 internal fun fittedArtworkHeight(width: Dp, windowHeight: Dp, aspectRatio: Float?): Dp {
     val minHeight = width * (9f / 16f)
     val maxHeight = min(width, windowHeight * MAX_WINDOW_FRACTION)
     if (minHeight >= maxHeight) return maxHeight
     val height = if (aspectRatio == null || aspectRatio <= 0f) minHeight else width / aspectRatio
     return height.coerceIn(minHeight, maxHeight)
+}
+
+/** 그림을 칸에 맞춰 넣었을 때 1px 이상 빈자리가 생기는지. 비율을 모르면 생긴다고 본다. */
+internal fun leavesGap(width: Int, height: Int, aspectRatio: Float?): Boolean {
+    if (aspectRatio == null || aspectRatio <= 0f || width <= 0 || height <= 0) return true
+    val fittedWidth = minOf(width.toFloat(), height * aspectRatio)
+    val fittedHeight = minOf(height.toFloat(), width / aspectRatio)
+    return width - fittedWidth >= 1f || height - fittedHeight >= 1f
 }
 
 private const val MAX_WINDOW_FRACTION = 0.45f
@@ -118,6 +119,7 @@ private fun FittedArtworkPreview() {
     JellyTubeTheme {
         FittedArtwork(
             imageFileFullPath = null,
+            aspectRatio = null,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(220.dp)

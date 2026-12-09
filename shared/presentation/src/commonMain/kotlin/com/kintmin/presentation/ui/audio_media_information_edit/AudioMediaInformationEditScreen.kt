@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.audio_media_information_edit
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -144,22 +145,25 @@ fun AudioMediaInformationEditScreen(
                 .fillMaxSize(),
         ) {
             item {
-                EditableArtwork(
-                    imageFileFullPath = data.imageFileFullPath,
-                    isCustomImage = data.isCustomImage,
-                    hasEditedThumbnail = data.hasEditedThumbnail,
-                    onClickPickImage = onClickPickImage,
-                    onClickEditThumbnail = onClickEditThumbnail,
-                    onClickResetImage = {
-                        sendIntent(AudioMediaInformationEditIntent.OnClickResetAudioMediaImage)
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 16.dp)
-                        .height(fittedArtworkHeight(data.imageAspectRatio))
-                        .background(MaterialTheme.colorScheme.surface),
-                    fitToImage = true,
-                )
+                BoxWithConstraints {
+                    EditableArtwork(
+                        imageFileFullPath = data.imageFileFullPath,
+                        isCustomImage = data.isCustomImage,
+                        hasEditedThumbnail = data.hasEditedThumbnail,
+                        onClickPickImage = onClickPickImage,
+                        onClickEditThumbnail = onClickEditThumbnail,
+                        onClickResetImage = {
+                            sendIntent(AudioMediaInformationEditIntent.OnClickResetAudioMediaImage)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 16.dp)
+                            .height(fittedArtworkHeight(maxWidth, data.imageAspectRatio))
+                            .background(MaterialTheme.colorScheme.surface),
+                        fitAspectRatio = data.imageAspectRatio,
+                        fitToImage = true,
+                    )
+                }
             }
             item {
                 Column(modifier = Modifier.padding(horizontal = 16.dp)) {

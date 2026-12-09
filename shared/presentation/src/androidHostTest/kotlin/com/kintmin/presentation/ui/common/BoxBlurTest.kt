@@ -44,4 +44,17 @@ class BoxBlurTest {
         val blurred = boxBlur(pixels, 6, 6, radius = 2)
         assertTrue(blurred.all { (it ushr 24) == 0xFF && (it ushr 8 and 0xFF) == 0 })
     }
+
+    @Test
+    fun `premultiply 를 되돌리면 불투명한 색은 그대로다`() {
+        val pixels = intArrayOf(0xFF336699.toInt(), 0xFF000000.toInt(), 0xFFFFFFFF.toInt())
+        assertArrayEquals(pixels, unpremultiplyArgb(premultiplyArgb(pixels)))
+    }
+
+    @Test
+    fun `투명한 픽셀의 색은 흐림에 번지지 않는다`() {
+        val pixels = IntArray(6 * 6) { if (it % 6 < 3) 0xFFFFFFFF.toInt() else 0x00000000 }
+        val blurred = unpremultiplyArgb(boxBlur(premultiplyArgb(pixels), 6, 6, radius = 2))
+        assertTrue(blurred.filter { (it ushr 24) != 0 }.all { (it and 0xFFFFFF) == 0xFFFFFF })
+    }
 }

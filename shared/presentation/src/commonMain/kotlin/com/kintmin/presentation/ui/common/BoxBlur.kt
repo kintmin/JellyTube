@@ -2,7 +2,7 @@ package com.kintmin.presentation.ui.common
 
 /**
  * 가로·세로 상자 흐림을 세 번 겹쳐 가우시안에 가깝게 흐린다. 가장자리는 끝 픽셀을 늘려 쓴다.
- * 한 픽셀의 4바이트를 각각 따로 흐리므로 채널 순서(ARGB·RGBA)와 무관하다.
+ * 색이 premultiply 돼 있어야 한다 — 아니면 투명한 픽셀의 색이 번져 가장자리가 어두워진다.
  */
 internal fun boxBlur(pixels: IntArray, width: Int, height: Int, radius: Int): IntArray {
     if (radius <= 0 || width <= 0 || height <= 0) return pixels.copyOf()
@@ -47,3 +47,21 @@ private fun packChannels(sums: IntArray, window: Int): Int {
 }
 
 private const val PASS_COUNT = 3
+
+internal fun premultiplyArgb(pixels: IntArray): IntArray = IntArray(pixels.size) { i ->
+    val pixel = pixels[i]
+    val alpha = pixel ushr 24
+    mapRgb(pixel) { channel -> (channel * alpha + 127) / 255 }
+}
+
+internal fun unpremultiplyArgb(pixels: IntArray): IntArray = IntArray(pixels.size) { i ->
+    val pixel = pixels[i]
+    val alpha = pixel ushr 24
+    if (alpha == 0) 0 else mapRgb(pixel) { channel -> minOf(255, (channel * 255 + alpha / 2) / alpha) }
+}
+
+private inline fun mapRgb(pixel: Int, transform: (Int) -> Int): Int {
+    var result = pixel and 0xFF000000.toInt()
+    for (shift in intArrayOf(0, 8, 16)) result = result or (transform((pixel ushr shift) and 0xFF) shl shift)
+    return result
+}

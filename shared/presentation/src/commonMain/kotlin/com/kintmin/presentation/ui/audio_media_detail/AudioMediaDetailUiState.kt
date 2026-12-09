@@ -14,9 +14,7 @@ import kotlinx.datetime.toLocalDateTime
 data class AudioMediaDetailUiState(
     val audioMediaId: Int,
     val imageFileFullPath: String?,
-    /** 파일 헤더에서 읽는다. 모르면 null 이고 칸은 16:9 로 그린다. */
     val imageAspectRatio: Float? = null,
-    /** 썸네일 형식과 해상도. 헤더를 읽지 못했으면 둘 다 비어 있고 그 줄을 그리지 않는다. */
     val imageFileFormat: String = "",
     val imageResolution: String = "",
     val audioMediaName: String,

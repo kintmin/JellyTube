@@ -47,6 +47,7 @@ fun EditableArtwork(
     modifier: Modifier = Modifier,
     /** 참이면 자르지 않고 [FittedArtwork] 로 그림 전체를 보인다. */
     fitToImage: Boolean = false,
+    fitAspectRatio: Float? = null,
 ) {
     var isMenuExpanded by remember { mutableStateOf(false) }
     var pendingDiscard by remember { mutableStateOf<DiscardAction?>(null) }
@@ -118,7 +119,12 @@ fun EditableArtwork(
         }
     }
     if (fitToImage) {
-        FittedArtwork(imageFileFullPath = imageFileFullPath, modifier = artworkModifier, overlay = menuOverlay)
+        FittedArtwork(
+            imageFileFullPath = imageFileFullPath,
+            aspectRatio = fitAspectRatio,
+            modifier = artworkModifier,
+            overlay = menuOverlay,
+        )
     } else {
         AudioArtwork(imageFileFullPath = imageFileFullPath, modifier = artworkModifier, placeholderIconSize = 36.dp, overlay = menuOverlay)
     }

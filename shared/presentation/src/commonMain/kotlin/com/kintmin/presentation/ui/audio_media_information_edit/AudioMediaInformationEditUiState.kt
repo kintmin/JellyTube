@@ -8,7 +8,6 @@ import kotlin.time.Duration.Companion.seconds
 data class AudioMediaInformationEditUiState(
     val audioMediaId: Int,
     val imageFileFullPath: String?,
-    /** 파일 헤더에서 읽는다. 모르면 null 이고 칸은 16:9 로 그린다. */
     val imageAspectRatio: Float? = null,
     /** 사용자가 고른 썸네일인지. 받아 온 정본으로 되돌릴 수 있는지가 여기서 갈린다. */
     val isCustomImage: Boolean = false,
