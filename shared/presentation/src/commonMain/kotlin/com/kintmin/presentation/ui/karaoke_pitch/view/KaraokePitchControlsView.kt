@@ -67,7 +67,6 @@ fun KaraokePitchControlsView(
     }
 }
 
-/** 소리 아이콘을 누르면 끄고, 다시 누르면 끄기 전 크기로 되돌린다. */
 @Composable
 private fun VolumeRow(label: String, volume: Float, onChange: (Float) -> Unit) {
     // 슬라이더로 0 까지 내린 뒤 켜도 그 직전 크기로 돌아오게, 0 이 아니었던 마지막 값을 쥔다

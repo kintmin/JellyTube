@@ -36,11 +36,7 @@ private val NOTE_NAMES = listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#",
 /** 69 가 A4 인 MIDI 번호를 "A4" 처럼 읽는다. */
 internal fun noteName(midi: Int): String = "${NOTE_NAMES[midi.mod(12)]}${midi / 12 - 1}"
 
-/**
- * 고른 음표가 있으면 그 음표를 고치는 버튼을, 없으면 쓰는 법과 음표 추가 버튼을 보여 준다.
- * 여러 개를 골랐으면 시각 대신 개수를 보인다.
- * 지우기는 되돌릴 수 있어 묻지 않고, 음높이 버튼과 떨어뜨려 잘못 누르지 않게 한다.
- */
+/** 지우기는 되돌릴 수 있어 묻지 않고, 음높이 버튼과 떨어뜨려 잘못 누르지 않게 한다. */
 @Composable
 fun KaraokePitchEditNoteRow(
     modifier: Modifier,

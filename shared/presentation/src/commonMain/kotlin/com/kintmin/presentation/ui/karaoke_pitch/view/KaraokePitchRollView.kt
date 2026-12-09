@@ -52,7 +52,6 @@ private val BLACK_KEYS = setOf(1, 3, 6, 8, 10)
  *
  * [gestures] 는 처음 한 번만 붙는다. 바뀌는 값은 그 안에서 람다로 읽는다.
  * [isRangeFrozen] 이면 세로 범위를 옮기지 않는다 — 끄는 중에 음표가 손가락 밑에서 튀지 않게 한다.
- * [isRangeSticky] 이면 보이는 음표가 지금 범위에 들어가는 동안 범위를 두는 편집용 규칙([stickyPitchRange])을 쓴다.
  */
 @Composable
 fun KaraokePitchRollView(
