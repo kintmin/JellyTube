@@ -106,6 +106,7 @@ private fun Failure.texts(detail: String?): Pair<String, String> = when (this) {
     Failure.Download -> "분석 도구를 받지 못했습니다" to "인터넷 연결을 확인한 뒤 다시 시도해 주세요."
     Failure.Integrity -> "받은 분석 도구가 손상됐습니다" to "받는 중에 파일이 깨졌습니다. 다시 받아 봅니다."
     Failure.UnsupportedDevice -> "이 기기에서는 분석할 수 없습니다" to "이 기기의 CPU 에 맞는 분석 도구가 아직 없습니다."
+    Failure.Decode -> "음원 파일을 읽지 못했습니다" to "파일이 손상됐거나 이 기기가 풀지 못하는 형식일 수 있습니다."
     Failure.NoVoice -> "노래 목소리를 찾지 못했습니다" to "연주곡이거나 목소리가 작게 녹음된 곡일 수 있습니다."
     Failure.Unknown -> "분석하지 못했습니다" to (detail ?: "다시 시도해 주세요.")
 }

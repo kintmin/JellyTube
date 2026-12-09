@@ -33,7 +33,7 @@ data class KaraokePitchUiState(
         data class Analyzed(val notes: List<PitchNote>) : Phase
     }
 
-    enum class Failure { Download, Integrity, UnsupportedDevice, NoVoice, Unknown }
+    enum class Failure { Download, Integrity, UnsupportedDevice, Decode, NoVoice, Unknown }
 
     val notes: List<PitchNote> get() = (phase as? Phase.Analyzed)?.notes.orEmpty()
 

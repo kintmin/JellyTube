@@ -44,6 +44,7 @@ data class MigrationSnapshotDto(
     /** 옛 보내는 쪽에는 없던 자리다. 기본값이 있어야 옛 기기와 옛 백업을 읽을 수 있다. */
     val audioMediaThumbnailEdits: List<MigrationThumbnailEditDto> = emptyList(),
     val playlistThumbnailEdits: List<MigrationThumbnailEditDto> = emptyList(),
+    val karaokePitches: List<MigrationKaraokePitchDto> = emptyList(),
 )
 
 /** [targetId] 는 곡 id 이거나 플레이리스트 id 다 — 어느 쪽인지는 담긴 목록이 가른다. */
@@ -89,6 +90,13 @@ data class MigrationTrackDto(
     val playlistId: Int,
     val audioMediaId: Int,
     val sequence: Int,
+)
+
+/** [notesJson] 은 받는 앱이 그대로 저장한다. 읽지 못하는 형식이면 받는 앱이 다시 분석하게 한다. */
+@Serializable
+data class MigrationKaraokePitchDto(
+    val audioMediaId: Int,
+    val notesJson: String,
 )
 
 @Serializable

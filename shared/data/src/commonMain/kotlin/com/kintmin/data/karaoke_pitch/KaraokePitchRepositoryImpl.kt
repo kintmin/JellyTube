@@ -1,5 +1,7 @@
 package com.kintmin.data.karaoke_pitch
 
+import com.kintmin.data.local_db.dao.KaraokePitchDao
+import com.kintmin.data.local_db.model.KaraokePitchEntity
 import com.kintmin.domain.karaoke_pitch.model.KaraokePitchException
 import com.kintmin.domain.karaoke_pitch.model.KaraokePitchProgress
 import com.kintmin.domain.karaoke_pitch.model.PitchNote
@@ -16,46 +18,27 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
-import kotlinx.serialization.json.Json
 import okio.BufferedSink
 import okio.FileSystem
 import okio.HashingSink
 import okio.Path
-import okio.Path.Companion.toPath
 import okio.buffer
 import okio.use
 
 internal class KaraokePitchRepositoryImpl(
     private val client: HttpClient,
     private val estimator: PitchEstimator,
+    private val karaokePitchDao: KaraokePitchDao,
     private val fileSystem: FileSystem = FileSystem.SYSTEM,
 ) : KaraokePitchRepository {
 
-    private val json = Json { ignoreUnknownKeys = true }
+    override suspend fun getSavedNotes(audioMediaId: Int): List<PitchNote>? = withContext(Dispatchers.IO) {
+        karaokePitchDao.getByAudioMediaId(audioMediaId)?.let { PitchNotesJson.decode(it.notesJson) }
+    }
 
-    override suspend fun getSavedNotes(audioMediaId: Int, audioFileFullPath: String): List<PitchNote>? =
-        withContext(Dispatchers.IO) {
-            val file = resultFile(audioMediaId)
-            if (!fileSystem.exists(file)) return@withContext null
-            val saved = runCatching { json.decodeFromString<SavedPitchNotes>(fileSystem.read(file) { readUtf8() }) }
-                .getOrNull() ?: return@withContext null
-            if (saved.version != RESULT_VERSION || saved.sourceFileName != audioFileFullPath.toPath().name) return@withContext null
-            saved.notes.map { PitchNote(startMs = it[0], endMs = it[1], midi = it[2].toInt()) }
-        }
-
-    override suspend fun saveNotes(audioMediaId: Int, audioFileFullPath: String, notes: List<PitchNote>) =
-        withContext(Dispatchers.IO) {
-            val saved = SavedPitchNotes(
-                version = RESULT_VERSION,
-                sourceFileName = audioFileFullPath.toPath().name,
-                notes = notes.map { listOf(it.startMs, it.endMs, it.midi.toLong()) },
-            )
-            val file = resultFile(audioMediaId)
-            fileSystem.createDirectories(estimator.resultDir)
-            val temp = file.parent!! / "${file.name}.tmp"
-            fileSystem.write(temp) { writeUtf8(json.encodeToString(SavedPitchNotes.serializer(), saved)) }
-            fileSystem.atomicMove(temp, file)
-        }
+    override suspend fun saveNotes(audioMediaId: Int, notes: List<PitchNote>) = withContext(Dispatchers.IO) {
+        karaokePitchDao.upsert(KaraokePitchEntity(audioMediaId = audioMediaId, notesJson = PitchNotesJson.encode(notes)))
+    }
 
     override suspend fun pendingDownloadBytes(): Long = withContext(Dispatchers.IO) {
         assets().filterNot(::isInstalled).sumOf { it.sizeBytes }
@@ -122,10 +105,7 @@ internal class KaraokePitchRepositoryImpl(
         }
     }
 
-    private fun resultFile(audioMediaId: Int): Path = estimator.resultDir / "$audioMediaId.json"
-
     private companion object {
-        const val RESULT_VERSION = 1
         const val BUFFER_SIZE = 64 * 1024
     }
 }

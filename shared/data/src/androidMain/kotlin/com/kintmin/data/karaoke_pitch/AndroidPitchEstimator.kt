@@ -5,6 +5,7 @@ import android.os.Build
 import com.kintmin.domain.karaoke_pitch.model.KaraokePitchException
 import com.kintmin.domain.karaoke_pitch.model.KaraokePitchProgress
 import com.kintmin.domain.karaoke_pitch.model.PitchTrack
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -15,7 +16,6 @@ internal class AndroidPitchEstimator(context: Context) : PitchEstimator {
 
     override val assetDir: Path = context.noBackupFilesDir.toOkioPath() / DIR_NAME
 
-    override val resultDir: Path = context.filesDir.toOkioPath() / DIR_NAME
 
     override fun engineAsset(): ReleaseAsset =
         Build.SUPPORTED_ABIS.firstNotNullOfOrNull(ENGINES::get)
@@ -28,7 +28,13 @@ internal class AndroidPitchEstimator(context: Context) : PitchEstimator {
         onProgress: (KaraokePitchProgress) -> Unit,
     ): PitchTrack = withContext(Dispatchers.Default) {
         onProgress(KaraokePitchProgress.Decoding)
-        val pcm = decodeMonoPcm(audioFileFullPath)
+        val pcm = try {
+            decodeMonoPcm(audioFileFullPath)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw KaraokePitchException.DecodeFailed(e)
+        }
         val audio = PitchNative.resample(pcm.samples, pcm.sampleRate)
         val context = coroutineContext
         // 취소되면 콜백이 던진 예외로 Rust 가 남은 조각을 건너뛰고 그 예외가 여기로 돌아온다.

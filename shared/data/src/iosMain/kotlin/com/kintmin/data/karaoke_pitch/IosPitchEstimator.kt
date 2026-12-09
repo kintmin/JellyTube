@@ -11,7 +11,6 @@ internal class IosPitchEstimator : PitchEstimator {
 
     override val assetDir: Path = FileSystem.SYSTEM_TEMPORARY_DIRECTORY
 
-    override val resultDir: Path = FileSystem.SYSTEM_TEMPORARY_DIRECTORY
 
     override fun engineAsset(): ReleaseAsset? = throw KaraokePitchException.UnsupportedDevice(emptyList())
 

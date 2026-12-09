@@ -16,7 +16,7 @@ class AnalyzeKaraokePitchUseCase(
         val track = karaokePitchRepository.estimatePitch(audioFileFullPath) { trySend(it) }
         val notes = segmentPitchNotes(track)
         if (notes.isEmpty()) throw KaraokePitchException.NoVoice()
-        karaokePitchRepository.saveNotes(audioMediaId, audioFileFullPath, notes)
+        karaokePitchRepository.saveNotes(audioMediaId, notes)
         send(KaraokePitchProgress.Done(notes))
     }
 }

@@ -13,6 +13,7 @@ import com.kintmin.domain.karaoke_pitch.usecase.GetKaraokePitchStatusUseCase
 import com.kintmin.domain.lyrics.usecase.GetParsedLyricsUseCase
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.KaraokePlayer
+import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.ui.karaoke_pitch.KaraokePitchUiState.Failure
 import com.kintmin.presentation.ui.karaoke_pitch.KaraokePitchUiState.Phase
 import com.kintmin.presentation.ui.karaoke_pitch.navigation.KaraokePitchScreenRoute
@@ -43,6 +44,7 @@ class KaraokePitchViewModel(
     private val getKaraokePitchStatusUseCase: GetKaraokePitchStatusUseCase,
     private val analyzeKaraokePitchUseCase: AnalyzeKaraokePitchUseCase,
     private val karaokePlayer: KaraokePlayer,
+    private val playbackController: PlaybackController,
 ) : ViewModel() {
 
     private val audioMediaId = savedStateHandle.toRoute<KaraokePitchScreenRoute>().audioMediaId
@@ -122,9 +124,8 @@ class KaraokePitchViewModel(
     }
 
     private suspend fun refreshStatus() {
-        val path = audioFileFullPath ?: return
         val phase = try {
-            when (val status = getKaraokePitchStatusUseCase(audioMediaId, path)) {
+            when (val status = getKaraokePitchStatusUseCase(audioMediaId)) {
                 is KaraokePitchStatus.Analyzed -> Phase.Analyzed(status.notes)
                 is KaraokePitchStatus.NotAnalyzed -> Phase.NotAnalyzed(status.downloadBytes)
             }
@@ -164,6 +165,8 @@ class KaraokePitchViewModel(
         }
         // 끝에서 다시 누르면 처음부터 듣는 것으로 본다.
         val startAtMs = state.positionMs.takeIf { it < state.durationMs - RESTART_NEAR_END_MS } ?: 0L
+        // 메인 재생과 겹치면 가이드음을 따라 부를 수 없다.
+        if (playbackController.isPlaying) playbackController.pause()
         karaokePlayer.play(path, state.notes, startAtMs)
         hasStartedPlayback = true
         _uiState.update { it.copy(isPlaying = true, positionMs = startAtMs) }
@@ -184,6 +187,7 @@ class KaraokePitchViewModel(
         is KaraokePitchException.UnsupportedDevice -> Phase.Failed(Failure.UnsupportedDevice)
         is KaraokePitchException.DownloadFailed -> Phase.Failed(Failure.Download)
         is KaraokePitchException.IntegrityMismatch -> Phase.Failed(Failure.Integrity)
+        is KaraokePitchException.DecodeFailed -> Phase.Failed(Failure.Decode)
         is KaraokePitchException.NoVoice -> Phase.Failed(Failure.NoVoice)
         else -> Phase.Failed(Failure.Unknown, detail = message)
     }

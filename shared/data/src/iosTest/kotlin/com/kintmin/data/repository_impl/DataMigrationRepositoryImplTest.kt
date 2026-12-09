@@ -66,6 +66,7 @@ class DataMigrationRepositoryImplTest {
             audioEditProjectDao = db.audioEditProjectDao(),
             thumbnailEditProjectDao = db.thumbnailEditProjectDao(),
             stepDao = db.stepDao(),
+            karaokePitchDao = db.karaokePitchDao(),
         )
         repository = DataMigrationRepositoryImpl(facade, DirectoryFileManager(root), FakeDataSource())
     }

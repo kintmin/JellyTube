@@ -43,6 +43,7 @@ object MigrationScopes {
             steps = if (scope is MigrationScope.Everything) snapshot.steps else emptyList(),
             audioMediaThumbnailEdits = snapshot.audioMediaThumbnailEdits.filter { it.targetId in audioMediaIds },
             playlistThumbnailEdits = snapshot.playlistThumbnailEdits.filter { it.targetId in playlistIds },
+            karaokePitches = snapshot.karaokePitches.filter { it.audioMediaId in audioMediaIds },
         )
     }
 

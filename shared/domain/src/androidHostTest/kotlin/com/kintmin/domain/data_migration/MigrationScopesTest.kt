@@ -2,6 +2,7 @@ package com.kintmin.domain.data_migration
 
 import com.kintmin.domain.data_migration.model.MigrationAudioMedia
 import com.kintmin.domain.data_migration.model.MigrationEditProject
+import com.kintmin.domain.data_migration.model.MigrationKaraokePitch
 import com.kintmin.domain.data_migration.model.MigrationPlaylist
 import com.kintmin.domain.data_migration.model.MigrationScope
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
@@ -36,6 +37,7 @@ class MigrationScopesTest {
         ),
         editProjects = listOf(MigrationEditProject(101, "{}"), MigrationEditProject(103, "{}")),
         steps = listOf(MigrationStep(1L, 10L)),
+        karaokePitches = listOf(MigrationKaraokePitch(101, "a"), MigrationKaraokePitch(103, "c")),
     )
 
     @Test
@@ -54,6 +56,7 @@ class MigrationScopesTest {
         // 전체 목록에 남은 비밀 곡도 따라가지 않는다 — 받는 기기의 전체에 드러난다.
         assertTrue(narrowed.tracks.none { it.audioMediaId == 103 })
         assertEquals(listOf(101), narrowed.editProjects.map { it.audioMediaId })
+        assertEquals(listOf(101), narrowed.karaokePitches.map { it.audioMediaId })
         assertEquals(snapshot.steps, narrowed.steps)
     }
 

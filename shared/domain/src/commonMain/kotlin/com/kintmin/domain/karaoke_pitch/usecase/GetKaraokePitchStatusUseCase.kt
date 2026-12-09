@@ -7,8 +7,8 @@ class GetKaraokePitchStatusUseCase(
     private val karaokePitchRepository: KaraokePitchRepository,
 ) {
 
-    suspend operator fun invoke(audioMediaId: Int, audioFileFullPath: String): KaraokePitchStatus {
-        val saved = karaokePitchRepository.getSavedNotes(audioMediaId, audioFileFullPath)
+    suspend operator fun invoke(audioMediaId: Int): KaraokePitchStatus {
+        val saved = karaokePitchRepository.getSavedNotes(audioMediaId)
         return if (saved != null) {
             KaraokePitchStatus.Analyzed(saved)
         } else {
