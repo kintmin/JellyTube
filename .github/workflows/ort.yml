@@ -5,7 +5,12 @@ name: ONNX Runtime
 on:
   push:
     branches: [develop]
-    paths: [poc/karaoke-pitch/ort/**, .github/workflows/ort.yml]
+    # 앱 설정 두 파일은 build.sh 가 읽어 태그 해시에 넣는 값(minSdk·NDK·iOS 배포 타깃)을 갖고 있다.
+    paths:
+      - poc/karaoke-pitch/ort/**
+      - .github/workflows/ort.yml
+      - buildSrc/src/main/java/com/kintmin/buildSrc/AppConfiguration.kt
+      - ios/app/JellyTubeIos.xcodeproj/project.pbxproj
   workflow_dispatch:
 
 permissions:
@@ -16,7 +21,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      missing: ${{ steps.tag.outputs.missing }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: tag
+        run: |
+          tag=$(poc/karaoke-pitch/ort/build.sh tag)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag 는 이미 있다"
+          else
+            echo "missing=true" >> "$GITHUB_OUTPUT"
+          fi
+
   android:
+    needs: check
+    if: needs.check.outputs.missing == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -38,6 +64,8 @@ jobs:
           if-no-files-found: error
 
   ios:
+    needs: check
+    if: needs.check.outputs.missing == 'true'
     runs-on: macos-26
     timeout-minutes: 180
     steps:
@@ -55,29 +83,24 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: [android, ios]
+    needs: [check, android, ios]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.check.outputs.tag }}
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
       # "Latest" 는 mobile 릴리스의 자리다 — SideStore 소스와 README 가 releases/latest 로 찾는다.
       - run: |
           set -euo pipefail
-          tag=$(poc/karaoke-pitch/ort/build.sh tag)
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "$tag 는 이미 있다"
-            exit 0
-          fi
           mkdir dist
           cp artifacts/ort-android-arm64-v8a/libonnxruntime.so dist/libonnxruntime-arm64-v8a.so
           cp artifacts/ort-android-armeabi-v7a/libonnxruntime.so dist/libonnxruntime-armeabi-v7a.so
           cp artifacts/ort-ios/onnxruntime.xcframework.zip dist/
           (cd dist && shasum -a 256 * > SHA256SUMS)
-          gh release create "$tag" dist/* --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "ONNX Runtime ${tag#ort/v}" --notes "노래방 음정용 축소 빌드. 레시피는 poc/karaoke-pitch/ort 에 있다."
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "ONNX Runtime ${TAG#ort/v}" --notes "노래방 음정용 축소 빌드. 레시피는 poc/karaoke-pitch/ort 에 있다."
