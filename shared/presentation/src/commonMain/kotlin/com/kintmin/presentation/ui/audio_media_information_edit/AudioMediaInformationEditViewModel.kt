@@ -75,6 +75,8 @@ class AudioMediaInformationEditViewModel constructor(
         observeHasThumbnailEditUseCase(ThumbnailEditTarget.AudioMedia, audioMediaId),
         imageFileInfo,
     ) { linked, allPlaylists, isBottomSheetVisible, hasEditedThumbnail, (imagePath, imageInfo) ->
+        // 화면을 연 채로 곡이 지워지면 빈 목록이 온다. 마지막 화면을 그대로 둔다.
+        if (linked.isEmpty()) return@combine null
         val audioMedia = linked.toAudioMediaInformationEditUiState()
         if (audioMedia.imageFileFullPath != imagePath) return@combine null
         val linkedPlaylistIds = audioMedia.playlists.map { it.playlistId }.toSet()
