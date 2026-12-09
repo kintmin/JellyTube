@@ -2,6 +2,8 @@ package com.kintmin.data.di
 
 import com.kintmin.data.audio_edit.AudioEditor
 import com.kintmin.data.audio_edit.AudioEditorImpl
+import com.kintmin.data.karaoke_pitch.IosPitchEstimator
+import com.kintmin.data.karaoke_pitch.PitchEstimator
 import com.kintmin.data.backup.BackupFolderAccess
 import com.kintmin.data.backup.BookmarkBackupFolderAccess
 import com.kintmin.data.data_migration.localDeviceName
@@ -51,6 +53,7 @@ fun dataIosModule(
     single<JellyTubeDatabase> { createIosJellyTubeDatabase() }
     single<DeviceStatus> { DeviceStatusImpl() }
     single<AudioEditor> { AudioEditorImpl() }
+    single<PitchEstimator> { IosPitchEstimator() }
     single<FileManager> { FileManagerImpl() }
     single<BackupFolderAccess> { BookmarkBackupFolderAccess() }
     single<MigrationDataSource> { MigrationDataSourceImpl(get(), ::localDeviceName) }

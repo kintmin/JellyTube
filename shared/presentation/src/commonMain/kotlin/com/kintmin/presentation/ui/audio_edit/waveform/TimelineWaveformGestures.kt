@@ -2,9 +2,6 @@ package com.kintmin.presentation.ui.audio_edit.waveform
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.calculateCentroid
-import androidx.compose.foundation.gestures.calculatePan
-import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
@@ -12,6 +9,9 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.audio_edit.model.AudioEditTimeline
+import com.kintmin.presentation.ui.custom_ui.timeline.TimelineEdgeAutoScroller
+import com.kintmin.presentation.ui.custom_ui.timeline.TimelineViewportState
+import com.kintmin.presentation.ui.custom_ui.timeline.panAndZoom
 import kotlin.math.abs
 
 /** 이 거리 안에서 길게 누르면 조각 경계를 잡는다. 손잡이 그리기와 같은 값을 쓴다. */
@@ -102,19 +102,7 @@ internal suspend fun PointerInputScope.timelineWaveformGestures(
         when (gesture) {
             WaveformGesture.Tap -> onTap(viewport.msAt(down.position.x))
 
-            WaveformGesture.Move -> {
-                while (true) {
-                    val event = awaitPointerEvent()
-                    val pressedChanges = event.changes.filter { it.pressed }
-                    if (pressedChanges.isEmpty()) break
-
-                    if (pressedChanges.size >= 2) {
-                        viewport.zoom(zoom = event.calculateZoom(), focusX = event.calculateCentroid().x)
-                    }
-                    viewport.pan(event.calculatePan().x)
-                    event.changes.forEach(PointerInputChange::consume)
-                }
-            }
+            WaveformGesture.Move -> panAndZoom(viewport)
 
             WaveformGesture.LongPress -> {
                 val currentTimeline = timeline()

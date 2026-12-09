@@ -166,7 +166,7 @@ mod android {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "system" fn Java_com_kintmin_jellytube_pitch_1poc_RustPitch_resample<'l>(
+    pub extern "system" fn Java_com_kintmin_data_karaoke_1pitch_PitchNative_resample<'l>(
         mut env: JNIEnv<'l>,
         _class: JClass<'l>,
         pcm: JFloatArray<'l>,
@@ -180,7 +180,7 @@ mod android {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "system" fn Java_com_kintmin_jellytube_pitch_1poc_RustPitch_estimate<'l>(
+    pub extern "system" fn Java_com_kintmin_data_karaoke_1pitch_PitchNative_estimate<'l>(
         mut env: JNIEnv<'l>,
         _class: JClass<'l>,
         ort_library: JString<'l>,

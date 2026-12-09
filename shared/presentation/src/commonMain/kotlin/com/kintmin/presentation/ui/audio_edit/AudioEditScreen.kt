@@ -54,10 +54,10 @@ import com.kintmin.presentation.ui.audio_edit.dialog.AudioEditSaveDialog
 import com.kintmin.presentation.ui.audio_edit.waveform.TimelineGrab
 import com.kintmin.presentation.ui.audio_edit.waveform.TimelineRulerView
 import com.kintmin.presentation.ui.audio_edit.waveform.TimelineWaveformView
-import com.kintmin.presentation.ui.audio_edit.waveform.rememberTimelineViewportState
 import com.kintmin.presentation.ui.common.BackNavigationIconButton
 import com.kintmin.presentation.ui.common.BottomActionBar
 import com.kintmin.presentation.ui.common.BottomActionButton
+import com.kintmin.presentation.ui.custom_ui.timeline.rememberTimelineViewportState
 import kotlin.time.Duration.Companion.milliseconds
 import org.koin.compose.viewmodel.koinViewModel
 

@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.audio_edit.waveform
+package com.kintmin.presentation.ui.custom_ui.timeline
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -10,11 +10,16 @@ import androidx.compose.runtime.setValue
 import kotlin.math.abs
 
 /**
- * 눈금 줄과 파형이 함께 쓰는 화면 범위(어디부터 얼마나 확대해서 보는지).
+ * 시간축을 가로로 펼친 화면들이 함께 쓰는 화면 범위(어디부터 얼마나 확대해서 보는지).
  * Composable에 둔다. 제스처마다 바뀌어서 UiState에 넣으면 매 프레임 상태가 복사된다.
  */
 @Stable
-class TimelineViewportState {
+class TimelineViewportState(
+    /** 첫 화면에 보일 길이. null 이면 전체가 들어오게 맞춘다. */
+    private val initialVisibleMs: Long? = null,
+    /** 최대로 축소했을 때 보이는 길이(전체 길이 배수). 1보다 크면 끝 뒤로 여유 공간이 생긴다. */
+    private val maxVisibleRatio: Float = MAX_VISIBLE_RATIO,
+) {
 
     private companion object {
 
@@ -30,14 +35,14 @@ class TimelineViewportState {
          */
         const val INITIAL_RIGHT_MARGIN_RATIO = 0.15f
 
-        /** 미리듣기선을 따라 화면을 넘길 때, 선을 화면 왼쪽에서 이만큼(화면 폭 비율) 띄워 둔다. */
+        /** 재생선을 따라 화면을 넘길 때, 선을 화면 왼쪽에서 이만큼(화면 폭 비율) 띄워 둔다. */
         const val FOLLOW_LEFT_MARGIN_RATIO = 0.05f
     }
 
     var widthPx by mutableFloatStateOf(0f)
         private set
 
-    /** 원본과 결과물 끝 중 긴 쪽. 첫 화면 맞춤과 확대/이동 한계의 기준이다. */
+    /** 내용의 길이. 첫 화면 맞춤과 확대/이동 한계의 기준이다. */
     private var contentMs by mutableLongStateOf(0L)
 
     /** 화면 왼쪽 끝의 시각. */
@@ -65,11 +70,13 @@ class TimelineViewportState {
         fitIfNeeded()
     }
 
-    /** 처음 한 번만 전체가 화면 폭에 들어오도록 맞춘다. 오른쪽에는 끝 표시를 끌 여유를 둔다. */
+    /** 처음 한 번만 [initialVisibleMs] 만큼, 없으면 전체가 화면 폭에 들어오도록 맞춘다. */
     private fun fitIfNeeded() {
         if (isFitted || widthPx <= 0f || contentMs <= 0L) return
         isFitted = true
-        msPerPx = contentMs * (1f + INITIAL_RIGHT_MARGIN_RATIO) / widthPx
+        val visibleMs = initialVisibleMs?.toFloat()?.coerceIn(MIN_VISIBLE_MS, contentMs * maxVisibleRatio)
+            ?: (contentMs * (1f + INITIAL_RIGHT_MARGIN_RATIO))
+        msPerPx = visibleMs / widthPx
         visibleStartMs = 0f
     }
 
@@ -101,18 +108,18 @@ class TimelineViewportState {
         if (widthPx <= 0f || zoom <= 0f) return
         isFollowPaused = true
         val focusMs = visibleStartMs + focusX * msPerPx
-        val maxVisibleMs = (contentMs * MAX_VISIBLE_RATIO).coerceAtLeast(MIN_VISIBLE_MS)
+        val maxVisibleMs = (contentMs * maxVisibleRatio).coerceAtLeast(MIN_VISIBLE_MS)
         msPerPx = (msPerPx / zoom).coerceIn(MIN_VISIBLE_MS / widthPx, maxVisibleMs / widthPx)
         visibleStartMs = (focusMs - focusX * msPerPx).coerceIn(0f, maxStartMs())
     }
 
-    /** 미리듣기를 새로 시작하면 다시 따라간다. */
+    /** 재생을 새로 시작하면 다시 따라간다. */
     fun resumeFollow() {
         isFollowPaused = false
     }
 
     /**
-     * 미리듣기선 [positionMs]가 화면 밖으로 나가면 한 화면 넘긴다.
+     * 재생선 [positionMs]가 화면 밖으로 나가면 한 화면 넘긴다.
      *
      * 사용자가 화면을 옮겨 따라가기가 멈춘 상태면 넘기지 않는다. 선이 다시 화면 안으로 들어오면
      * 사용자가 그 자리를 보고 있다는 뜻이라 다시 따라간다.
@@ -131,8 +138,12 @@ class TimelineViewportState {
 
     /** 0초 앞은 보여주지 않고, 오른쪽은 최대 축소 범위까지만 이동한다. */
     private fun maxStartMs(): Float =
-        (contentMs * MAX_VISIBLE_RATIO - widthPx * msPerPx).coerceAtLeast(0f)
+        (contentMs * maxVisibleRatio - widthPx * msPerPx).coerceAtLeast(0f)
 }
 
 @Composable
 fun rememberTimelineViewportState(): TimelineViewportState = remember { TimelineViewportState() }
+
+@Composable
+fun rememberTimelineViewportState(initialVisibleMs: Long, maxVisibleRatio: Float): TimelineViewportState =
+    remember { TimelineViewportState(initialVisibleMs, maxVisibleRatio) }

@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.audio_edit.waveform
+package com.kintmin.presentation.ui.custom_ui.timeline
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
