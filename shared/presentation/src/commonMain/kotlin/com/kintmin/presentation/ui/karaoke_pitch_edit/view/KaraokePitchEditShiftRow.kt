@@ -3,6 +3,7 @@ package com.kintmin.presentation.ui.karaoke_pitch_edit.view
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -53,16 +54,17 @@ fun KaraokePitchEditShiftRow(
             .padding(horizontal = 16.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        // 양 끝 글자 폭이 달라 가운데 글자를 남은 칸 가운데에 두면 화면 가운데에서 벗어난다
+        Box(modifier = Modifier.fillMaxWidth()) {
             Text(
+                modifier = Modifier.align(Alignment.CenterStart),
                 text = "전체 밀기",
                 style = MaterialTheme.typography.labelLarge,
             )
             Text(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 96.dp),
                 text = "가이드음이 먼저 들리면 뒤로",
                 style = MaterialTheme.typography.bodySmall,
                 color = contentMuted,
@@ -71,6 +73,7 @@ fun KaraokePitchEditShiftRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
+                modifier = Modifier.align(Alignment.CenterEnd),
                 text = when {
                     shiftedMs > 0 -> "뒤로 ${shiftedMs}ms"
                     shiftedMs < 0 -> "앞으로 ${abs(shiftedMs)}ms"

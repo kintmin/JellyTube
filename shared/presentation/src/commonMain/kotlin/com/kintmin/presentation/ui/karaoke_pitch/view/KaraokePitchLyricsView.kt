@@ -43,7 +43,8 @@ fun KaraokePitchLyricsView(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            // 아래 슬라이더는 터치 영역이 막대보다 커서 막대 위에 보이지 않는 여백이 있다. 아래를 비워 위아래를 맞춘다.
+            .padding(start = 20.dp, end = 20.dp, top = 16.dp),
     ) {
         if (lyrics.isEmpty()) {
             Text(
