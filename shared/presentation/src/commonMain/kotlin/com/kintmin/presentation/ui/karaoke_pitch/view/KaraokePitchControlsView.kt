@@ -42,13 +42,19 @@ fun KaraokePitchControlsView(
     onChangeGuideVolume: (Float) -> Unit,
     onChangeOriginalVolume: (Float) -> Unit,
 ) {
+    // 소리 아이콘 버튼의 안쪽 여백이 왼쪽 여백을 대신한다
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
+            .padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        // 슬라이더를 끝까지 올리는 손가락이 재생 버튼에 닿지 않게 띄운다
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        Column(modifier = Modifier.weight(1f)) {
+            VolumeRow(label = "원곡", volume = originalVolume, onChange = onChangeOriginalVolume)
+            VolumeRow(label = "가이드음", volume = guideVolume, onChange = onChangeGuideVolume)
+        }
         FilledIconButton(
             modifier = Modifier.size(56.dp),
             onClick = onClickPlayPause,
@@ -57,10 +63,6 @@ fun KaraokePitchControlsView(
                 imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                 contentDescription = if (isPlaying) "일시정지" else "재생",
             )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            VolumeRow(label = "원곡", volume = originalVolume, onChange = onChangeOriginalVolume)
-            VolumeRow(label = "가이드음", volume = guideVolume, onChange = onChangeGuideVolume)
         }
     }
 }
