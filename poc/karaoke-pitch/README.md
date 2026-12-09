@@ -16,7 +16,7 @@
 
 ```sh
 python -m venv .venv
-./.venv/Scripts/pip install yt-dlp imageio-ffmpeg onnxruntime numpy soundfile librosa matplotlib huggingface_hub
+./.venv/Scripts/pip install yt-dlp imageio-ffmpeg onnxruntime onnx numpy soundfile librosa matplotlib huggingface_hub psutil mido
 # 곡: 주니퍼 - 하늘 끝에서 흘린 눈물 (yt-dlp 로 audio/song.wav), 모델: models/ (run.sh 가 없으면 받는다)
 ./run.sh          # B1, B2, A1
 ./run.sh ref      # 참고 갈래까지 (CPU 로 오래 걸린다)
@@ -54,4 +54,5 @@ PC 에서는 venv 의 ONNX Runtime 으로 같은 경로를 돌려 덤프 형식�
 ```sh
 python -c "import soundfile as sf; x,sr=sf.read('audio/song.wav',dtype='float32',always_2d=True); x.mean(1).astype('<f4').tofile('out/song.f32'); print(sr)"
 cd native && cargo run --release --example f0_file -- ../.venv/Lib/site-packages/onnxruntime/capi/onnxruntime.dll   ../models/rmvpe-int8.onnx ../out/song.f32 48000 ../out/f0_rust.txt
+cd .. && python device_score.py --offset=0 out/f0_rust.txt
 ```

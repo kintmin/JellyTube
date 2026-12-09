@@ -11,7 +11,7 @@ fn main() {
     let audio = jellytube_pitch::resample(&pcm, a[4].parse().unwrap()).unwrap();
     let t1 = Instant::now();
     let env = jellytube_pitch::environment(Path::new(&a[1])).unwrap();
-    let f0 = jellytube_pitch::estimate(env, Path::new(&a[2]), &audio, 10, 0.25, |_, _| {}).unwrap();
+    let f0 = jellytube_pitch::estimate(env, Path::new(&a[2]), &audio, 10, 0.25, |_, _| Ok(())).unwrap();
     let t2 = Instant::now();
     let mut out = format!("# resample_ms={} inference_ms={}\n", (t1 - t0).as_millis(), (t2 - t1).as_millis());
     for v in f0 {

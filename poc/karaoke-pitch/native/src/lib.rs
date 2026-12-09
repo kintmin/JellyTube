@@ -15,6 +15,9 @@ const FIRST_CENTS: f64 = 1997.3794084376191;
 const CENTS_STEP: f64 = 20.0;
 
 pub fn resample(pcm: &[f32], rate_in: usize) -> Result<Vec<f32>, String> {
+    if rate_in == 0 {
+        return Err("rate_in 은 0 보다 커야 한다".into());
+    }
     if rate_in == SAMPLE_RATE {
         return Ok(pcm.to_vec());
     }
@@ -36,26 +39,31 @@ pub fn environment(ort_library: &Path) -> Result<&'static Environment, String> {
 }
 
 /// 16kHz 모노 음원을 조각 + 앞뒤 1초 문맥으로 나눠 10ms 마다 f0(Hz, 무성은 0)를 낸다.
+/// `on_chunk` 가 Err 를 내면 남은 조각을 추론하지 않고 그 Err 로 끝난다.
 pub fn estimate(
     env: &Environment,
     model: &Path,
     audio: &[f32],
     chunk_seconds: usize,
     threshold: f32,
-    mut on_chunk: impl FnMut(usize, usize),
-) -> ort::Result<Vec<f32>> {
-    let mut session = Session::builder(env)?.commit_from_file(model)?;
+    mut on_chunk: impl FnMut(usize, usize) -> Result<(), String>,
+) -> Result<Vec<f32>, String> {
+    if chunk_seconds == 0 {
+        return Err("chunk_seconds 는 0 보다 커야 한다".into());
+    }
+    let e = |e: ort::Error| e.to_string();
+    let mut session = Session::builder(env).map_err(e)?.commit_from_file(model).map_err(e)?;
     let chunk = chunk_seconds * SAMPLE_RATE;
     let frames = audio.len() / HOP + 1;
     let mut f0 = vec![0f32; frames];
     let chunk_count = audio.len().div_ceil(chunk);
     for (index, s) in (0..audio.len()).step_by(chunk).enumerate() {
-        on_chunk(index + 1, chunk_count);
+        on_chunk(index + 1, chunk_count)?;
         let a = s.saturating_sub(CONTEXT);
         let b = (s + chunk + CONTEXT).min(audio.len());
-        let input = Tensor::from_array(([1usize, b - a], audio[a..b].to_vec()))?;
-        let outputs = session.run(ort::inputs![input])?;
-        let (shape, salience) = outputs[0].try_extract_tensor::<f32>()?;
+        let input = Tensor::from_array(([1usize, b - a], audio[a..b].to_vec())).map_err(e)?;
+        let outputs = session.run(ort::inputs![input]).map_err(e)?;
+        let (shape, salience) = outputs[0].try_extract_tensor::<f32>().map_err(e)?;
         let bins = shape[2] as usize;
         let lo = (s - a) / HOP;
         let hi = lo + chunk.min(audio.len() - s) / HOP;
@@ -83,7 +91,8 @@ fn decode(salience: &[f32], threshold: f32) -> f32 {
     (10.0 * 2f64.powf(cents_sum / weight_sum.max(1e-12) / 1200.0)) as f32
 }
 
-/// JNI 이름은 Kotlin 쪽 `com.kintmin.jellytube.pitch_poc.RustPitch` 의 `@JvmStatic external fun` 에 묶여 있다.
+/// JNI 함수 이름이 바인딩할 Kotlin 클래스 경로를 정한다 — 클래스를 옮기면 이름도 바꿔야 링크된다.
+/// `panic = "abort"` 라 panic 은 Java 예외가 아니라 프로세스 종료다: 입력은 Err 로 거른다.
 #[cfg(target_os = "android")]
 mod android {
     use std::path::Path;
@@ -122,7 +131,10 @@ mod android {
         pcm: JFloatArray<'l>,
         rate_in: jint,
     ) -> jfloatArray {
-        let result = read(&mut env, &pcm).map_err(|e| e.to_string()).and_then(|pcm| super::resample(&pcm, rate_in as usize));
+        let result = usize::try_from(rate_in)
+            .map_err(|_| "rate_in 이 음수다".to_string())
+            .and_then(|rate_in| Ok((rate_in, read(&mut env, &pcm).map_err(|e| e.to_string())?)))
+            .and_then(|(rate_in, pcm)| super::resample(&pcm, rate_in));
         give(&mut env, result)
     }
 
@@ -141,11 +153,14 @@ mod android {
             let ort_library: String = env.get_string(&ort_library).map_err(|e| e.to_string())?.into();
             let model: String = env.get_string(&model).map_err(|e| e.to_string())?.into();
             let audio = read(&mut env, &audio).map_err(|e| e.to_string())?;
+            let chunk_seconds = usize::try_from(chunk_seconds).map_err(|_| "chunk_seconds 가 음수다".to_string())?;
             let ort_env = super::environment(Path::new(&ort_library))?;
-            super::estimate(ort_env, Path::new(&model), &audio, chunk_seconds as usize, threshold, |i, n| {
-                let _ = env.call_method(&on_chunk, "onChunk", "(II)V", &[JValue::Int(i as i32), JValue::Int(n as i32)]);
+            // 콜백이 던진 예외(취소 포함)가 걸린 채로 JNI 를 다시 부르면 안 되므로 여기서 끊는다.
+            super::estimate(ort_env, Path::new(&model), &audio, chunk_seconds, threshold, |i, n| {
+                env.call_method(&on_chunk, "onChunk", "(II)V", &[JValue::Int(i as i32), JValue::Int(n as i32)])
+                    .map(|_| ())
+                    .map_err(|e| e.to_string())
             })
-            .map_err(|e| e.to_string())
         })();
         give(&mut env, result)
     }
