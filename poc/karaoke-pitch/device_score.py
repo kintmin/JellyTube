@@ -12,7 +12,8 @@ import numpy as np
 import bench
 
 # 기기는 앱이 받은 AAC(m4a)를, PC 는 yt-dlp 가 받은 Opus 를 디코딩한다. 두 파일의 시작 지연이 달라
-# 기기 결과가 4프레임 늦게 나온다(구간별 최적 지연이 처음·중간·끝 모두 -40ms 로 같았다).
+# Android(MediaCodec) 결과가 4프레임 늦게 나온다(구간별 최적 지연이 처음·중간·끝 모두 -40ms 로 같았다).
+# iOS(AVAudioFile)는 AAC 인코더 지연을 잘라내 1프레임 이르게 나오므로 --offset=0.01 을 준다.
 # PC 에서 song.wav 로 뽑은 덤프는 기준과 같은 파일이라 --offset=0 을 준다.
 DEVICE_OFFSET_S = -0.04
 

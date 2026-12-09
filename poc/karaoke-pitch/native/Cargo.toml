@@ -6,8 +6,14 @@ edition = "2024"
 [lib]
 crate-type = ["cdylib", "rlib"]
 
-[dependencies]
+[target.'cfg(not(target_os = "ios"))'.dependencies]
 ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "api-22"] }
+
+# 공식 iOS 패키지는 정적 xcframework 뿐이라 dlopen 할 수 없다 — ORT_IOS_XCFWK_PATH 로 링크한다.
+[target.'cfg(target_os = "ios")'.dependencies]
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "api-22"] }
+
+[dependencies]
 rubato = "5.1.0"
 audioadapter-buffers = "5.2"
 jni = "0.21"

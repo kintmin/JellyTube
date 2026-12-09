@@ -29,12 +29,31 @@ pub fn resample(pcm: &[f32], rate_in: usize) -> Result<Vec<f32>, String> {
 }
 
 /// ONNX Runtime 은 앱이 싣는 공유 라이브러리를 처음 한 번 불러와 쓴다.
+#[cfg(not(target_os = "ios"))]
 pub fn environment(ort_library: &Path) -> Result<&'static Environment, String> {
+    init_once(|| ort::init_from(ort_library).map_err(|e| e.to_string()))
+}
+
+// 정적 ONNX Runtime 이 쓰는데 ort-sys 가 링크 목록에 넣지 않는 것들.
+#[cfg(target_os = "ios")]
+#[link(name = "UIKit", kind = "framework")]
+#[link(name = "Network", kind = "framework")]
+unsafe extern "C" {}
+
+/// iOS 는 앱 바이너리에 정적으로 링크된 ONNX Runtime 을 쓴다.
+#[cfg(target_os = "ios")]
+pub fn environment() -> Result<&'static Environment, String> {
+    init_once(|| Ok(ort::init()))
+}
+
+fn init_once(
+    builder: impl FnOnce() -> Result<ort::environment::EnvironmentBuilder, String>,
+) -> Result<&'static Environment, String> {
     static ENV: OnceLock<Environment> = OnceLock::new();
     if let Some(env) = ENV.get() {
         return Ok(env);
     }
-    let env = ort::init_from(ort_library).map_err(|e| e.to_string())?.build().map_err(|e| e.to_string())?;
+    let env = builder()?.build().map_err(|e| e.to_string())?;
     Ok(ENV.get_or_init(|| env))
 }
 
