@@ -47,7 +47,9 @@ fun KaraokePitchEditShiftRow(
     shiftedMs: Long,
     enabled: Boolean,
     onShift: (deltaMs: Long) -> Unit,
+    isNarrow: Boolean = false,
 ) {
+    val hint = "가이드음이 먼저 들리면 뒤로"
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -61,17 +63,20 @@ fun KaraokePitchEditShiftRow(
                 text = "전체 밀기",
                 style = MaterialTheme.typography.labelLarge,
             )
-            Text(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(horizontal = 96.dp),
-                text = "가이드음이 먼저 들리면 뒤로",
-                style = MaterialTheme.typography.bodySmall,
-                color = contentMuted,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            // 좁은 기둥에서는 양 끝 글자 사이에 들어가지 않아 버튼 아래로 내린다
+            if (!isNarrow) {
+                Text(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(horizontal = 96.dp),
+                    text = hint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = contentMuted,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Text(
                 modifier = Modifier.align(Alignment.CenterEnd),
                 text = when {
@@ -94,6 +99,15 @@ fun KaraokePitchEditShiftRow(
                     enabled = enabled,
                 ) { onShift(deltaMs) }
             }
+        }
+        if (isNarrow) {
+            Text(
+                modifier = Modifier.fillMaxWidth(),
+                text = hint,
+                style = MaterialTheme.typography.bodySmall,
+                color = contentMuted,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }

@@ -1,11 +1,15 @@
 package com.kintmin.presentation.ui.karaoke_pitch
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Icon
@@ -23,14 +27,18 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.kintmin.presentation.animation.rememberExtrapolatedPositionMs
 import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.theme.topAppBarCompactHeight
+import com.kintmin.presentation.theme.topAppBarHeight
 import com.kintmin.presentation.theme.topAppBarIconSize
 import com.kintmin.presentation.ui.common.DetailTopAppBar
+import com.kintmin.presentation.ui.common.isCompactWindowHeight
 import com.kintmin.presentation.ui.custom_ui.timeline.rememberTimelineViewportState
 import com.kintmin.presentation.ui.karaoke_pitch.KaraokePitchUiState.Phase
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchAnalysisView
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchControlsView
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchLyricsView
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchRollView
+import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchSidePanelWidth
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchTimeLabel
 import com.kintmin.presentation.ui.karaoke_pitch.view.karaokePitchRollGestures
 import org.koin.compose.viewmodel.koinViewModel
@@ -71,12 +79,15 @@ fun KaraokePitchScreen(
     data: KaraokePitchUiState,
     sendIntent: (KaraokePitchIntent) -> Unit,
 ) {
+    val isCompactHeight = isCompactWindowHeight()
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             DetailTopAppBar(
                 title = data.title.ifEmpty { "노래방 음정" },
                 onClickBack = navigateToBack,
+                expandedHeight = if (isCompactHeight) topAppBarCompactHeight else topAppBarHeight,
                 actions = {
                     if (data.phase is Phase.Analyzed) {
                         IconButton(onClick = { sendIntent(KaraokePitchIntent.OnClickNoteEdit) }) {
@@ -115,12 +126,8 @@ fun KaraokePitchScreen(
             viewport.follow(data.positionMs)
         }
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        ) {
-            Box(modifier = Modifier.weight(1f)) {
+        val roll: @Composable (Modifier) -> Unit = { modifier ->
+            Box(modifier = modifier) {
                 KaraokePitchRollView(
                     modifier = Modifier.fillMaxSize(),
                     viewport = viewport,
@@ -134,6 +141,8 @@ fun KaraokePitchScreen(
                     durationMs = data.durationMs,
                 )
             }
+        }
+        val bottom: @Composable () -> Unit = {
             KaraokePitchLyricsView(
                 modifier = Modifier,
                 lyrics = data.lyrics,
@@ -150,6 +159,34 @@ fun KaraokePitchScreen(
                 onChangeGuideVolume = { sendIntent(KaraokePitchIntent.OnChangeGuideVolume(it)) },
                 onChangeOriginalVolume = { sendIntent(KaraokePitchIntent.OnChangeOriginalVolume(it)) },
             )
+        }
+
+        // 낮은 창에서 아래에 쌓으면 음표 화면이 행 하나 10dp 남짓으로 눌린다. 조작부를 오른쪽 기둥으로 세운다.
+        if (isCompactHeight) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+            ) {
+                roll(Modifier.weight(1f).fillMaxHeight())
+                Column(
+                    modifier = Modifier
+                        .width(KaraokePitchSidePanelWidth)
+                        .fillMaxHeight(),
+                    verticalArrangement = Arrangement.Bottom,
+                ) {
+                    bottom()
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+            ) {
+                roll(Modifier.weight(1f))
+                bottom()
+            }
         }
     }
 }

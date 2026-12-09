@@ -31,6 +31,9 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted
 
+/** 낮은 창에서 조작부를 세우는 오른쪽 기둥의 폭. 음표 편집의 고른 음표 줄(이름, ▲▼, 지우기)이 한 줄에 드는 폭이다. */
+val KaraokePitchSidePanelWidth = 380.dp
+
 /** 시간은 롤 위에 떠 있는 [KaraokePitchTimeLabel] 이 보인다. 여기 두면 한 줄을 더 차지한다. */
 @Composable
 fun KaraokePitchControlsView(

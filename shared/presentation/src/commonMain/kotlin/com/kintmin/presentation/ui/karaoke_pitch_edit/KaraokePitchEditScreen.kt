@@ -1,9 +1,13 @@
 package com.kintmin.presentation.ui.karaoke_pitch_edit
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
@@ -35,7 +39,10 @@ import com.kintmin.presentation.animation.rememberExtrapolatedPositionMs
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeButtonColors
 import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.theme.topAppBarCompactHeight
+import com.kintmin.presentation.theme.topAppBarHeight
 import com.kintmin.presentation.ui.common.DetailTopAppBar
+import com.kintmin.presentation.ui.common.isCompactWindowHeight
 import com.kintmin.presentation.ui.custom_ui.timeline.TimelineEdgeAutoScroller
 import com.kintmin.presentation.ui.custom_ui.timeline.TimelineViewportState
 import com.kintmin.presentation.ui.custom_ui.timeline.rememberTimelineEdgeAutoScroller
@@ -43,6 +50,7 @@ import com.kintmin.presentation.ui.custom_ui.timeline.rememberTimelineViewportSt
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchControlsView
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchTimeLabel
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchRollView
+import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchSidePanelWidth
 import com.kintmin.presentation.ui.karaoke_pitch.view.PitchRollAxis
 import com.kintmin.presentation.ui.karaoke_pitch.view.SelectionRect
 import com.kintmin.presentation.ui.karaoke_pitch_edit.dialog.KaraokePitchEditExitDialog
@@ -85,6 +93,7 @@ fun KaraokePitchEditScreen(
     sendIntent: (KaraokePitchEditIntent) -> Unit,
 ) {
     var isShowExitDialog by remember { mutableStateOf(false) }
+    val isCompactHeight = isCompactWindowHeight()
 
     // 저장 중에 나가면 저장이 끝났는지 알 수 없다. 끝날 때까지 뒤로가기를 삼킨다.
     val onBackPressed = {
@@ -113,6 +122,7 @@ fun KaraokePitchEditScreen(
             DetailTopAppBar(
                 title = "음표 편집",
                 onClickBack = onBackPressed,
+                expandedHeight = if (isCompactHeight) topAppBarCompactHeight else topAppBarHeight,
                 actions = { EditActions(data = data, sendIntent = sendIntent) },
             )
         },
@@ -140,12 +150,8 @@ fun KaraokePitchEditScreen(
             viewport.follow(data.positionMs)
         }
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        ) {
-            Box(modifier = Modifier.weight(1f)) {
+        val roll: @Composable (Modifier) -> Unit = { modifier ->
+            Box(modifier = modifier) {
                 KaraokePitchRollView(
                     modifier = Modifier.fillMaxSize(),
                     viewport = viewport,
@@ -164,6 +170,8 @@ fun KaraokePitchEditScreen(
                     durationMs = data.durationMs,
                 )
             }
+        }
+        val tools: @Composable () -> Unit = {
             KaraokePitchEditNoteRow(
                 modifier = Modifier,
                 selectedNote = data.selectedNote,
@@ -180,6 +188,7 @@ fun KaraokePitchEditScreen(
                 shiftedMs = data.shiftedMs,
                 enabled = data.notes.isNotEmpty() && !data.isSaving,
                 onShift = { sendIntent(KaraokePitchEditIntent.OnClickShift(it)) },
+                isNarrow = isCompactHeight,
             )
             KaraokePitchControlsView(
                 modifier = Modifier,
@@ -190,6 +199,34 @@ fun KaraokePitchEditScreen(
                 onChangeGuideVolume = { sendIntent(KaraokePitchEditIntent.OnChangeGuideVolume(it)) },
                 onChangeOriginalVolume = { sendIntent(KaraokePitchEditIntent.OnChangeOriginalVolume(it)) },
             )
+        }
+
+        // 낮은 창에서 아래에 쌓으면 음표 화면이 행 하나 5dp 남짓으로 눌려 고를 수 없다. 도구를 오른쪽 기둥으로 세운다.
+        if (isCompactHeight) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+            ) {
+                roll(Modifier.weight(1f).fillMaxHeight())
+                Column(
+                    modifier = Modifier
+                        .width(KaraokePitchSidePanelWidth)
+                        .fillMaxHeight(),
+                    verticalArrangement = Arrangement.Bottom,
+                ) {
+                    tools()
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+            ) {
+                roll(Modifier.weight(1f))
+                tools()
+            }
         }
     }
 }
