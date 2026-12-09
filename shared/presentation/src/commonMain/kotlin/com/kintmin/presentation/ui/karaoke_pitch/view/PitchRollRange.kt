@@ -36,6 +36,14 @@ internal fun stickyPitchRange(
     return if (fits && !isTooWide) current else fitted
 }
 
+/** 행 수를 [factor] 배로 늘린 범위. 가운데는 그대로 둔다. */
+internal fun zoomedOutRange(range: Pair<Float, Float>, factor: Float): Pair<Float, Float> {
+    if (factor == 1f) return range
+    val center = (range.first + range.second) / 2
+    val halfSpan = ((range.second - range.first + 1) * factor - 1) / 2
+    return center - halfSpan to center + halfSpan
+}
+
 private fun visibleNotes(notes: List<PitchNote>, startMs: Float, endMs: Float): List<PitchNote> =
     notes.filter { it.endMs > startMs && it.startMs < endMs }
 

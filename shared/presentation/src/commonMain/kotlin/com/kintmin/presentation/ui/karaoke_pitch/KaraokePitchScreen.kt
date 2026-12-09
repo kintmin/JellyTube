@@ -46,6 +46,9 @@ import org.koin.compose.viewmodel.koinViewModel
 /** 노래방처럼 음을 짚을 수 있게 한 화면에 이만큼만 보여 준다. 편집 화면처럼 넘겨 가며 본다. */
 private const val INITIAL_VISIBLE_MS = 8_000L
 
+/** 반음 칸을 이만큼 얇게 해 선율의 오르내림이 한눈에 들어오게 한다. 편집 화면은 손가락으로 칸을 골라야 해 그대로 둔다. */
+private const val PITCH_ZOOM_OUT = 2.5f
+
 @Composable
 fun KaraokePitchScreen(
     navigateToBack: () -> Unit,
@@ -134,6 +137,7 @@ fun KaraokePitchScreen(
                     notes = data.notes,
                     positionMs = positionMs,
                     gestures = { karaokePitchRollGestures(viewport) { ms -> sendIntent(KaraokePitchIntent.OnSeek(ms)) } },
+                    pitchZoomOut = PITCH_ZOOM_OUT,
                 )
                 KaraokePitchTimeLabel(
                     modifier = Modifier.align(Alignment.TopEnd),

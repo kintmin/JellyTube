@@ -3,6 +3,7 @@ package com.kintmin.presentation.ui.karaoke_pitch
 import com.kintmin.domain.karaoke_pitch.model.PitchNote
 import com.kintmin.presentation.ui.karaoke_pitch.view.stickyPitchRange
 import com.kintmin.presentation.ui.karaoke_pitch.view.visiblePitchRange
+import com.kintmin.presentation.ui.karaoke_pitch.view.zoomedOutRange
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -35,5 +36,13 @@ class PitchRollRangeTest {
     @Test
     fun `지금 범위가 지나치게 넓으면 다시 맞춘다`() {
         assertEquals(fitted, stickyPitchRange(33f to 86f, notes, 0f, 5_000f))
+    }
+
+    @Test
+    fun `넓혀 보이면 가운데는 그대로고 행 수만 배로 늘어난다`() {
+        val widened = zoomedOutRange(60f to 71f, 5f)
+
+        assertEquals(12 * 5f, widened.second - widened.first + 1)
+        assertEquals(65.5f, (widened.first + widened.second) / 2)
     }
 }

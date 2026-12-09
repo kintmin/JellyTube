@@ -46,12 +46,19 @@ import com.kintmin.presentation.ui.custom_ui.timeline.rememberTimelineViewportSt
 
 private val BLACK_KEYS = setOf(1, 3, 6, 8, 10)
 
+/** 반음 칸이 얇아져도 음표가 실선처럼 보이지 않게 막대에 남기는 두께. */
+private val MIN_BAR_HEIGHT = 6.dp
+
+/** 이보다 얇은 칸에서는 흑건 줄무늬가 촘촘해 음표보다 눈에 띈다. */
+private val MIN_SHADED_ROW_HEIGHT = 12.dp
+
 /**
  * 음표를 시간(가로)과 음 높이(세로)로 펼친다. 세로 범위는 보이는 구간의 음표에 맞춰 부드럽게 옮긴다.
  * 재생선에 닿은 음표는 색과 함께 두께도 바꿔, 색을 구분하지 못해도 지금 음을 알 수 있게 한다.
  *
  * [gestures] 는 처음 한 번만 붙는다. 바뀌는 값은 그 안에서 람다로 읽는다.
  * [isRangeFrozen] 이면 세로 범위를 옮기지 않는다 — 끄는 중에 음표가 손가락 밑에서 튀지 않게 한다.
+ * [pitchZoomOut] 배만큼 음역을 넓혀 보인다. 노래방 채점 화면처럼 음 사이를 좁혀 선율의 모양을 본다.
  */
 @Composable
 fun KaraokePitchRollView(
@@ -65,6 +72,7 @@ fun KaraokePitchRollView(
     selectionBox: SelectionRect? = null,
     isRangeFrozen: Boolean = false,
     isRangeSticky: Boolean = false,
+    pitchZoomOut: Float = 1f,
 ) {
     val selectedIndex = selectedIndices.singleOrNull()
     val currentGestures by rememberUpdatedState(gestures)
@@ -75,8 +83,9 @@ fun KaraokePitchRollView(
         else -> visiblePitchRange(notes, viewport.visibleStartMs, viewport.visibleEndMs)
     }
     SideEffect { lastRange.value = targetRange }
-    val low by animateFloatAsState(targetRange.first, label = "pitchRangeLow")
-    val high by animateFloatAsState(targetRange.second, label = "pitchRangeHigh")
+    val shownRange = zoomedOutRange(targetRange, pitchZoomOut)
+    val low by animateFloatAsState(shownRange.first, label = "pitchRangeLow")
+    val high by animateFloatAsState(shownRange.second, label = "pitchRangeHigh")
     var heightPx by remember { mutableFloatStateOf(0f) }
     val axis = { PitchRollAxis(low = low, high = high, heightPx = heightPx) }
     val textMeasurer = rememberTextMeasurer()
@@ -99,9 +108,10 @@ fun KaraokePitchRollView(
         fun yOf(midi: Int): Float = rollAxis.yOf(midi)
 
         drawRect(color = surface)
+        val isShaded = rowHeight >= MIN_SHADED_ROW_HEIGHT.toPx()
         for (midi in low.toInt() - 1..high.toInt() + 1) {
             val top = yOf(midi)
-            if (midi.mod(12) in BLACK_KEYS) {
+            if (isShaded && midi.mod(12) in BLACK_KEYS) {
                 drawRect(color = subtleFill, topLeft = Offset(0f, top), size = Size(size.width, rowHeight))
             }
             if (midi.mod(12) == 0) {
@@ -111,7 +121,7 @@ fun KaraokePitchRollView(
         }
 
         val now = positionMs.value
-        val corner = CornerRadius(minOf(rowHeight / 2, 4.dp.toPx()))
+        val minBarHeight = MIN_BAR_HEIGHT.toPx()
         notes.forEachIndexed { index, note ->
             val left = viewport.xOf(note.startMs)
             val right = viewport.xOf(note.endMs)
@@ -119,8 +129,11 @@ fun KaraokePitchRollView(
             val isActive = now in note.startMs until note.endMs
             val isSelected = index in selectedIndices
             val inset = if (isActive || isSelected) 0f else rowHeight * 0.15f
-            val topLeft = Offset(left, yOf(note.midi) + inset)
-            val barSize = Size((right - left).coerceAtLeast(2f), rowHeight - inset * 2)
+            val barHeight = maxOf(rowHeight - inset * 2, minBarHeight)
+            // 칸보다 두꺼우면 칸 가운데에 걸쳐 그린다
+            val topLeft = Offset(left, yOf(note.midi) + (rowHeight - barHeight) / 2)
+            val barSize = Size((right - left).coerceAtLeast(2f), barHeight)
+            val corner = CornerRadius(minOf(barHeight / 2, 4.dp.toPx()))
             val isPast = note.endMs <= now
             drawRoundRect(
                 color = if (isActive) accentLight else accentDeep.copy(alpha = if (isPast) 0.5f else 1f),
