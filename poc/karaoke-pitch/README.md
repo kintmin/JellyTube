@@ -16,7 +16,7 @@
 
 ```sh
 python -m venv .venv
-./.venv/Scripts/pip install yt-dlp imageio-ffmpeg onnxruntime onnx numpy soundfile librosa matplotlib huggingface_hub psutil mido
+./.venv/Scripts/pip install yt-dlp imageio-ffmpeg "onnxruntime==1.30.0" onnx numpy soundfile librosa matplotlib huggingface_hub psutil mido
 # 곡: 주니퍼 - 하늘 끝에서 흘린 눈물 (yt-dlp 로 audio/song.wav), 모델: models/ (run.sh 가 없으면 받는다)
 ./run.sh          # B1, B2, A1
 ./run.sh ref      # 참고 갈래까지 (CPU 로 오래 걸린다)
@@ -35,7 +35,9 @@ f0(Hz, 무성은 0)를 한 줄씩 적은 텍스트다. 모델은 APK 에 넣지 
 
 ```sh
 python device_models.py      # models/rmvpe-int8.onnx
-adb push models/rmvpe-int8.onnx /sdcard/Android/data/<앱 id>/files/models/
+mkdir -p models/ort && cp models/rmvpe-int8.onnx models/ort/
+python -m onnxruntime.tools.convert_onnx_models_to_ort models/ort --optimization_style Fixed   # models/ort/rmvpe-int8.ort
+adb push models/ort/rmvpe-int8.ort /sdcard/Android/data/<앱 id>/files/models/
 ```
 
 - Git Bash 에서는 `export MSYS_NO_PATHCONV=1` 을 먼저 한다. 아니면 `/sdcard/...` 가 Windows 경로로 바뀐다.
@@ -47,7 +49,17 @@ adb push models/rmvpe-int8.onnx /sdcard/Android/data/<앱 id>/files/models/
 
 `native/` 는 앱이 쓸 음정 추출이다 — 16kHz 리샘플(rubato), 조각 나누기, 추론(ort), salience 해석. 디코딩은 각 OS 가 하고
 PCM 만 넘겨받는다. Android 와 PC 에서는 ONNX Runtime 을 링크하지 않고 실행할 때 공유 라이브러리를 연다(`ort` 의
-`load-dynamic`) — Android 는 onnxruntime-android AAR 이 싣는 `libonnxruntime.so` 다.
+`load-dynamic`) — Android 는 `ort/build.sh` 가 만든 `libonnxruntime.so` 다.
+
+기기의 ONNX Runtime 은 `ort/` 의 레시피로 이 모델이 쓰는 연산만 넣어 빌드한다. 축소 빌드는 `.ort` 모델만 읽는다
+(2단계의 변환). 변환 결과 `models/ort/required_operators.config` 의 연산이 `ort/required_operators.config` 와 다르면
+옮기고 엔진을 다시 빌드한다. CI 는 `ort/` 가 바뀌면 빌드하고, develop 에 들어오면 `ort/build.sh tag` 의 Release 에 올린다.
+
+```sh
+pip install "onnxruntime==1.30.0" cmake ninja flatbuffers   # .ort 는 엔진과 같은 버전으로 만든다
+ANDROID_HOME=<SDK> ort/build.sh android arm64-v8a out/ort
+ort/build.sh ios out/ort                           # macOS
+```
 
 PC 에서는 venv 의 ONNX Runtime 으로 같은 경로를 돌려 덤프 형식으로 남긴다.
 
@@ -57,15 +69,14 @@ cd native && cargo run --release --example f0_file -- ../.venv/Lib/site-packages
 cd .. && python device_score.py --offset=0 out/f0_rust.txt
 ```
 
-iOS 는 ONNX Runtime 을 정적으로 링크한다. NuGet `Microsoft.ML.OnnxRuntime`(1.30 이하) 의
-`runtimes/ios/native/onnxruntime.xcframework.zip` 을 풀어 그 경로를 준다. 시뮬레이터에서는 예제를 그대로 돌릴 수
+iOS 는 ONNX Runtime 을 정적으로 링크한다. `ort/build.sh ios` 가 만든 xcframework 경로를 준다. 시뮬레이터에서는 예제를 그대로 돌릴 수
 있고, 첫 인자는 쓰지 않는다. 시뮬레이터 링크에는 clang 런타임을 직접 넘겨야 한다 — 앱 링크에서는 clang 이 넣는다.
 
 ```sh
-export ORT_IOS_XCFWK_PATH=<풀어 둔 onnxruntime.xcframework> IPHONEOS_DEPLOYMENT_TARGET=18.0
+export ORT_IOS_XCFWK_PATH=$PWD/out/ort/onnxruntime.xcframework IPHONEOS_DEPLOYMENT_TARGET=18.0
 export CARGO_TARGET_AARCH64_APPLE_IOS_SIM_RUSTFLAGS="-C link-arg=$(xcrun clang --print-resource-dir)/lib/darwin/libclang_rt.iossim.a"
 cd native && cargo build --release --target aarch64-apple-ios-sim --example f0_file
-xcrun simctl spawn booted target/aarch64-apple-ios-sim/release/examples/f0_file - <절대경로>/rmvpe-int8.onnx <절대경로>/song.f32 48000 <절대경로>/f0_sim.txt
+xcrun simctl spawn booted target/aarch64-apple-ios-sim/release/examples/f0_file - <절대경로>/rmvpe-int8.ort <절대경로>/song.f32 48000 <절대경로>/f0_sim.txt
 ```
 
 iOS 기기에서 `AVAudioFile` 로 디코딩한 덤프는 `--offset=0.01` 로 채점한다.
