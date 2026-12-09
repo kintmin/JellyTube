@@ -7,16 +7,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextStyle
@@ -26,6 +31,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kintmin.domain.karaoke_pitch.model.PitchNote
+import com.kintmin.domain.karaoke_pitch.model.PitchNoteSheet
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.accentContent
 import com.kintmin.presentation.theme.accentDeep
@@ -48,6 +54,9 @@ private val BLACK_KEYS = setOf(1, 3, 6, 8, 10)
 /**
  * 음표를 시간(가로)과 음 높이(세로)로 펼친다. 세로 범위는 보이는 구간의 음표에 맞춰 부드럽게 옮긴다.
  * 재생선에 닿은 음표는 색과 함께 두께도 바꿔, 색을 구분하지 못해도 지금 음을 알 수 있게 한다.
+ *
+ * [gestures] 는 처음 한 번만 붙는다. 바뀌는 값은 그 안에서 람다로 읽는다.
+ * [isRangeFrozen] 이면 세로 범위를 옮기지 않는다 — 끄는 중에 음표가 손가락 밑에서 튀지 않게 한다.
  */
 @Composable
 fun KaraokePitchRollView(
@@ -55,12 +64,23 @@ fun KaraokePitchRollView(
     viewport: TimelineViewportState,
     notes: List<PitchNote>,
     positionMs: State<Long>,
-    onSeek: (Long) -> Unit,
+    gestures: suspend PointerInputScope.(axis: () -> PitchRollAxis) -> Unit,
+    selectedIndex: Int? = null,
+    grabbedEdge: PitchNoteSheet.Edge? = null,
+    isRangeFrozen: Boolean = false,
 ) {
-    val currentOnSeek by rememberUpdatedState(onSeek)
-    val (targetLow, targetHigh) = visiblePitchRange(notes, viewport.visibleStartMs, viewport.visibleEndMs)
-    val low by animateFloatAsState(targetLow, label = "pitchRangeLow")
-    val high by animateFloatAsState(targetHigh, label = "pitchRangeHigh")
+    val currentGestures by rememberUpdatedState(gestures)
+    val lastRange = remember { mutableStateOf(57f to 72f) }
+    val targetRange = if (isRangeFrozen) {
+        lastRange.value
+    } else {
+        visiblePitchRange(notes, viewport.visibleStartMs, viewport.visibleEndMs)
+    }
+    SideEffect { lastRange.value = targetRange }
+    val low by animateFloatAsState(targetRange.first, label = "pitchRangeLow")
+    val high by animateFloatAsState(targetRange.second, label = "pitchRangeHigh")
+    var heightPx by remember { mutableFloatStateOf(0f) }
+    val axis = { PitchRollAxis(low = low, high = high, heightPx = heightPx) }
     val textMeasurer = rememberTextMeasurer()
     val labelStyle = TextStyle(fontSize = 10.sp, color = contentMuted)
     val surface = MaterialTheme.colorScheme.surface
@@ -68,11 +88,15 @@ fun KaraokePitchRollView(
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .onSizeChanged { viewport.updateWidth(it.width.toFloat()) }
-            .pointerInput(viewport) { karaokePitchRollGestures(viewport) { ms -> currentOnSeek(ms) } },
+            .onSizeChanged {
+                viewport.updateWidth(it.width.toFloat())
+                heightPx = it.height.toFloat()
+            }
+            .pointerInput(viewport) { currentGestures(this, axis) },
     ) {
-        val rowHeight = size.height / (high - low + 1)
-        fun yOf(midi: Int): Float = (high - midi) * rowHeight
+        val rollAxis = axis()
+        val rowHeight = rollAxis.rowHeight
+        fun yOf(midi: Int): Float = rollAxis.yOf(midi)
 
         drawRect(color = surface)
         for (midi in low.toInt() - 1..high.toInt() + 1) {
@@ -88,12 +112,13 @@ fun KaraokePitchRollView(
 
         val now = positionMs.value
         val corner = CornerRadius(rowHeight / 2)
-        notes.forEach { note ->
+        notes.forEachIndexed { index, note ->
             val left = viewport.xOf(note.startMs)
             val right = viewport.xOf(note.endMs)
-            if (right < 0f || left > size.width) return@forEach
+            if (right < 0f || left > size.width) return@forEachIndexed
             val isActive = now in note.startMs until note.endMs
-            val inset = if (isActive) 0f else rowHeight * 0.15f
+            val isSelected = index == selectedIndex
+            val inset = if (isActive || isSelected) 0f else rowHeight * 0.15f
             val topLeft = Offset(left, yOf(note.midi) + inset)
             val barSize = Size((right - left).coerceAtLeast(2f), rowHeight - inset * 2)
             val isPast = note.endMs <= now
@@ -103,12 +128,40 @@ fun KaraokePitchRollView(
                 size = barSize,
                 cornerRadius = corner,
             )
-            if (isActive) {
-                drawRoundRect(accentContent, topLeft, barSize, corner, style = Stroke(width = 2.dp.toPx()))
+            if (isActive || isSelected) {
+                val strokeWidth = if (isSelected) 3.dp.toPx() else 2.dp.toPx()
+                drawRoundRect(accentContent, topLeft, barSize, corner, style = Stroke(width = strokeWidth))
             }
+            if (isSelected) drawNoteHandles(left, right, yOf(note.midi), rowHeight)
+        }
+
+        val grabbedNote = selectedIndex?.let { notes.getOrNull(it) }
+        if (grabbedNote != null && grabbedEdge != null) {
+            val edgeMs = if (grabbedEdge == PitchNoteSheet.Edge.Start) grabbedNote.startMs else grabbedNote.endMs
+            drawRect(
+                color = accentContent,
+                topLeft = Offset(viewport.xOf(edgeMs) - 1.dp.toPx(), 0f),
+                size = Size(2.dp.toPx(), size.height),
+            )
         }
 
         drawPlayhead(viewport.xOf(now))
+    }
+}
+
+/** 고른 음표 양 끝의 손잡이. 막대보다 위아래로 삐져나와, 막대가 얇아도 잡을 곳이 보인다. */
+private fun DrawScope.drawNoteHandles(left: Float, right: Float, rowTop: Float, rowHeight: Float) {
+    val width = 6.dp.toPx()
+    val overhang = 6.dp.toPx()
+    val handleSize = Size(width, rowHeight + overhang * 2)
+    val corner = CornerRadius(width / 2)
+    listOf(left, right).forEach { x ->
+        drawRoundRect(
+            color = accentContent,
+            topLeft = Offset(x - width / 2, rowTop - overhang),
+            size = handleSize,
+            cornerRadius = corner,
+        )
     }
 }
 
@@ -154,7 +207,8 @@ private fun KaraokePitchRollViewPreview() {
                 PitchNote(4_100, 5_200, 64),
             ),
             positionMs = remember { mutableLongStateOf(2_500) },
-            onSeek = {},
+            gestures = {},
+            selectedIndex = 2,
         )
     }
 }

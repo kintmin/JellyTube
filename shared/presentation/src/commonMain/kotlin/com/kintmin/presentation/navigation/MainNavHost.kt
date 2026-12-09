@@ -21,6 +21,8 @@ import com.kintmin.presentation.deeplink.DeepLinkConstants
 import com.kintmin.presentation.ui.audio_edit.navigation.audioEditScreen
 import com.kintmin.presentation.ui.audio_edit.navigation.navigateToAudioEditScreen
 import com.kintmin.presentation.ui.karaoke_pitch.navigation.karaokePitchScreen
+import com.kintmin.presentation.ui.karaoke_pitch_edit.navigation.karaokePitchEditScreen
+import com.kintmin.presentation.ui.karaoke_pitch_edit.navigation.navigateToKaraokePitchEditScreen
 import com.kintmin.presentation.ui.karaoke_pitch.navigation.navigateToKaraokePitchScreen
 import com.kintmin.presentation.ui.audio_media_detail.navigation.audioMediaDetailScreen
 import com.kintmin.presentation.ui.audio_media_detail.navigation.navigateToAudioMediaDetailScreen
@@ -302,6 +304,12 @@ fun MainNavHost(
             navigateToBack = { navController.popBackStack() },
         )
         karaokePitchScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToNoteEdit = { audioMediaId ->
+                navController.navigateToKaraokePitchEditScreen(audioMediaId, navOptions)
+            },
+        )
+        karaokePitchEditScreen(
             navigateToBack = { navController.popBackStack() },
         )
         lyricsSearchScreen(

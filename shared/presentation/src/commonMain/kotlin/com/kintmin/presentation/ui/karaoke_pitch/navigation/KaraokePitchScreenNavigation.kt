@@ -17,10 +17,12 @@ fun NavController.navigateToKaraokePitchScreen(
 
 fun NavGraphBuilder.karaokePitchScreen(
     navigateToBack: () -> Unit,
+    navigateToNoteEdit: (audioMediaId: Int) -> Unit,
 ) {
     composable<KaraokePitchScreenRoute> {
         KaraokePitchScreen(
             navigateToBack = navigateToBack,
+            navigateToNoteEdit = navigateToNoteEdit,
         )
     }
 }

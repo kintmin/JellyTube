@@ -120,13 +120,24 @@ class KaraokePitchViewModel(
                 karaokePlayer.setOriginalVolume(intent.volume)
                 _uiState.update { it.copy(originalVolume = intent.volume) }
             }
+
+            KaraokePitchIntent.OnClickNoteEdit -> {
+                // 편집 화면이 자기 재생기로 원곡을 다시 튼다. 두 소리가 겹치면 고칠 음을 들을 수 없다.
+                karaokePlayer.pause()
+                _uiState.update { it.copy(isPlaying = false) }
+                viewModelScope.launch { eventChannel.send(KaraokePitchEvent.NavigateToNoteEdit(audioMediaId)) }
+            }
+
+            KaraokePitchIntent.OnResume -> {
+                if (_uiState.value.phase is Phase.Analyzed) viewModelScope.launch { refreshStatus() }
+            }
         }
     }
 
     private suspend fun refreshStatus() {
         val phase = try {
             when (val status = getKaraokePitchStatusUseCase(audioMediaId)) {
-                is KaraokePitchStatus.Analyzed -> Phase.Analyzed(status.notes)
+                is KaraokePitchStatus.Analyzed -> Phase.Analyzed(status.notes).also { karaokePlayer.setNotes(status.notes) }
                 is KaraokePitchStatus.NotAnalyzed -> Phase.NotAnalyzed(status.downloadBytes)
             }
         } catch (e: CancellationException) {

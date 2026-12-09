@@ -4,6 +4,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -13,8 +18,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.kintmin.presentation.animation.rememberExtrapolatedPositionMs
 import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.theme.topAppBarIconSize
 import com.kintmin.presentation.ui.common.DetailTopAppBar
 import com.kintmin.presentation.ui.custom_ui.timeline.rememberTimelineViewportState
 import com.kintmin.presentation.ui.karaoke_pitch.KaraokePitchUiState.Phase
@@ -22,6 +29,7 @@ import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchAnalysisView
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchControlsView
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchLyricsView
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchRollView
+import com.kintmin.presentation.ui.karaoke_pitch.view.karaokePitchRollGestures
 import org.koin.compose.viewmodel.koinViewModel
 
 /** 노래방처럼 음을 짚을 수 있게 한 화면에 이만큼만 보여 준다. 편집 화면처럼 넘겨 가며 본다. */
@@ -30,9 +38,22 @@ private const val INITIAL_VISIBLE_MS = 8_000L
 @Composable
 fun KaraokePitchScreen(
     navigateToBack: () -> Unit,
+    navigateToNoteEdit: (audioMediaId: Int) -> Unit,
 ) {
     val viewModel = koinViewModel<KaraokePitchViewModel>()
     val data by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(Unit) {
+        viewModel.eventFlow.collect { event ->
+            when (event) {
+                is KaraokePitchEvent.NavigateToNoteEdit -> navigateToNoteEdit(event.audioMediaId)
+            }
+        }
+    }
+    LifecycleResumeEffect(Unit) {
+        viewModel.sendIntent(KaraokePitchIntent.OnResume)
+        onPauseOrDispose { }
+    }
 
     KaraokePitchScreen(
         navigateToBack = navigateToBack,
@@ -53,6 +74,17 @@ fun KaraokePitchScreen(
             DetailTopAppBar(
                 title = data.title.ifEmpty { "노래방 음정" },
                 onClickBack = navigateToBack,
+                actions = {
+                    if (data.phase is Phase.Analyzed) {
+                        IconButton(onClick = { sendIntent(KaraokePitchIntent.OnClickNoteEdit) }) {
+                            Icon(
+                                modifier = Modifier.size(topAppBarIconSize),
+                                imageVector = Icons.Rounded.Edit,
+                                contentDescription = "음표 편집",
+                            )
+                        }
+                    }
+                },
             )
         },
     ) { innerPadding ->
@@ -90,7 +122,7 @@ fun KaraokePitchScreen(
                 viewport = viewport,
                 notes = data.notes,
                 positionMs = positionMs,
-                onSeek = { sendIntent(KaraokePitchIntent.OnSeek(it)) },
+                gestures = { karaokePitchRollGestures(viewport) { ms -> sendIntent(KaraokePitchIntent.OnSeek(ms)) } },
             )
             KaraokePitchLyricsView(
                 modifier = Modifier,
