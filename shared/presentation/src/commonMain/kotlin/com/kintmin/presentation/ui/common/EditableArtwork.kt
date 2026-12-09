@@ -3,6 +3,7 @@ package com.kintmin.presentation.ui.common
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -44,6 +45,8 @@ fun EditableArtwork(
     onClickEditThumbnail: () -> Unit,
     onClickResetImage: () -> Unit,
     modifier: Modifier = Modifier,
+    /** 참이면 자르지 않고 [FittedArtwork] 로 그림 전체를 보인다. */
+    fitToImage: Boolean = false,
 ) {
     var isMenuExpanded by remember { mutableStateOf(false) }
     var pendingDiscard by remember { mutableStateOf<DiscardAction?>(null) }
@@ -63,14 +66,10 @@ fun EditableArtwork(
         onDismiss = { pendingDiscard = null },
     )
 
-    AudioArtwork(
-        imageFileFullPath = imageFileFullPath,
-        modifier = modifier
-            .clickable { isMenuExpanded = true }
-            .semantics { contentDescription = "썸네일 변경" },
-        placeholderIconSize = 36.dp,
-    ) {
-
+    val artworkModifier = modifier
+        .clickable { isMenuExpanded = true }
+        .semantics { contentDescription = "썸네일 변경" }
+    val menuOverlay: @Composable BoxScope.() -> Unit = {
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -117,6 +116,11 @@ fun EditableArtwork(
                 }
             }
         }
+    }
+    if (fitToImage) {
+        FittedArtwork(imageFileFullPath = imageFileFullPath, modifier = artworkModifier, overlay = menuOverlay)
+    } else {
+        AudioArtwork(imageFileFullPath = imageFileFullPath, modifier = artworkModifier, placeholderIconSize = 36.dp, overlay = menuOverlay)
     }
 }
 

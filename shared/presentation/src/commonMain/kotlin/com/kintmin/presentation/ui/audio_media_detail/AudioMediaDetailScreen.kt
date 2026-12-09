@@ -61,11 +61,12 @@ import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionRowVi
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionUnlinkButton
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaDescriptionView
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaDetailInfoView
-import com.kintmin.presentation.ui.common.AudioArtwork
 import com.kintmin.presentation.ui.common.BottomActionBar
 import com.kintmin.presentation.ui.common.BottomActionButton
 import com.kintmin.presentation.ui.common.DetailTopAppBar
+import com.kintmin.presentation.ui.common.FittedArtwork
 import com.kintmin.presentation.ui.common.FullScreenImageViewer
+import com.kintmin.presentation.ui.common.fittedArtworkHeight
 import com.kintmin.presentation.ui.common.JellyTubeDropdownMenu
 import com.kintmin.presentation.ui.common.SectionHeader
 import com.kintmin.presentation.ui.playlist_edit.dialog.DeleteFullAudioMediaListDialog
@@ -211,17 +212,15 @@ fun AudioMediaDetailScreen(
             }
         }
     ) { innerPadding ->
-        Box(modifier = Modifier.padding(innerPadding)) {
-            AudioArtwork(
-                imageFileFullPath = data.imageFileFullPath,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp)
-                    .height(220.dp)
-                    .background(MaterialTheme.colorScheme.surface),
-                placeholderIconSize = 36.dp,
-            )
-        }
+        val artworkHeight = fittedArtworkHeight(data.imageAspectRatio)
+        FittedArtwork(
+            imageFileFullPath = data.imageFileFullPath,
+            modifier = Modifier
+                .padding(top = innerPadding.calculateTopPadding())
+                .fillMaxWidth()
+                .height(artworkHeight)
+                .background(MaterialTheme.colorScheme.surface),
+        )
         // 리스트가 사진 위를 덮어 터치를 가져가므로 사진 탭과 확대 아이콘을 첫 칸이 들고 있다.
         LazyColumn(
             modifier = Modifier
@@ -234,13 +233,13 @@ fun AudioMediaDetailScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(210.dp)
+                        .height(artworkHeight)
                         .clickable(enabled = data.imageFileFullPath != null) {
                             isShowFullScreenImageViewer = true
                         }
                         .semantics {
                             if (data.imageFileFullPath != null) {
-                                contentDescription = "앨범 이미지 크게 보기"
+                                contentDescription = "썸네일 크게 보기"
                             }
                         },
                     contentAlignment = Alignment.BottomEnd,

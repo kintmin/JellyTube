@@ -44,6 +44,7 @@ import com.kintmin.presentation.platform.rememberImagePicker
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.ui.common.DetailTopAppBar
 import com.kintmin.presentation.ui.common.EditableArtwork
+import com.kintmin.presentation.ui.common.fittedArtworkHeight
 import com.kintmin.presentation.ui.common.JellyTubeBottomSheet
 import com.kintmin.presentation.ui.common.SectionHeader
 import com.kintmin.presentation.ui.common.imeAwareContentWindowInsets
@@ -155,8 +156,9 @@ fun AudioMediaInformationEditScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 16.dp)
-                        .height(220.dp)
+                        .height(fittedArtworkHeight(data.imageAspectRatio))
                         .background(MaterialTheme.colorScheme.surface),
+                    fitToImage = true,
                 )
             }
             item {
