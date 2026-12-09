@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
@@ -22,8 +23,9 @@ internal class KaraokePlayerImpl(
     private var player: ExoPlayer? = null
     private var audioFileFullPath: String? = null
 
+    // Player.isPlaying 은 버퍼링 중에 false 라, 누른 직후에 읽으면 재생을 멈춘 것으로 보인다.
     override val isPlaying: Boolean
-        get() = player?.isPlaying == true
+        get() = player?.let { it.playWhenReady && it.playbackState != Player.STATE_ENDED } == true
 
     override val currentPositionMs: Long?
         get() = player?.currentPosition

@@ -113,9 +113,12 @@ fun KaraokePitchRollView(
 }
 
 private fun DrawScope.drawPlayhead(x: Float) {
+    val halfWidth = 1.dp.toPx()
+    // 0초와 끝에서 선의 절반이 화면 밖으로 잘리지 않게 안쪽으로 붙인다.
+    val left = (x - halfWidth).coerceIn(0f, size.width - halfWidth * 2)
     drawRect(
         color = accentMid,
-        topLeft = Offset(x - 1.dp.toPx(), 0f),
+        topLeft = Offset(left, 0f),
         size = Size(2.dp.toPx(), size.height),
     )
 }
