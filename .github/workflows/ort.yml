@@ -1,11 +1,8 @@
 name: ONNX Runtime
 
-# 노래방 음정의 추론 엔진을 poc/karaoke-pitch/ort 의 레시피로 빌드한다. PR 에서는 빌드만 확인하고,
-# develop 에 들어오면 레시피 해시를 붙인 태그의 Release 에 올린다.
-# 경로 필터로 뜨지 않는 PR 이 대부분이라, 필수 검사로 걸면 그 PR 들의 머지가 막힌다.
+# 노래방 음정의 추론 엔진을 poc/karaoke-pitch/ort 의 레시피로 빌드해, 레시피 해시를 붙인 태그의
+# Release 에 올린다. PR 에서는 돌지 않는다 — 엔진 빌드가 길어 PR 검사를 붙잡으면 머지가 늦어진다.
 on:
-  pull_request:
-    paths: [poc/karaoke-pitch/ort/**, .github/workflows/ort.yml]
   push:
     branches: [develop]
     paths: [poc/karaoke-pitch/ort/**, .github/workflows/ort.yml]
@@ -15,8 +12,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ort-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ort
+  cancel-in-progress: false
 
 jobs:
   android:
@@ -31,10 +28,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install cmake ninja flatbuffers
-      - name: Install the NDK the app pins
-        run: |
-          version=$(sed -n 's/.*NDK_VERSION = "\(.*\)".*/\1/p' buildSrc/src/main/java/com/kintmin/buildSrc/AppConfiguration.kt)
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$version" >/dev/null
+      - run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$(poc/karaoke-pitch/ort/build.sh ndk-version)" >/dev/null
       - run: poc/karaoke-pitch/ort/build.sh android ${{ matrix.abi }} out
       - uses: actions/upload-artifact@v4
         with:
@@ -60,7 +55,6 @@ jobs:
           if-no-files-found: error
 
   publish:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'
     needs: [android, ios]
     runs-on: ubuntu-latest
     permissions:

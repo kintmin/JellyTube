@@ -3,6 +3,7 @@
 #   build.sh android <abi> <출력 폴더>   → libonnxruntime.so
 #   build.sh ios <출력 폴더>             → onnxruntime.xcframework (정적)
 #   build.sh tag                         → 이 레시피로 만든 결과를 올리는 Release 태그
+#   build.sh ndk-version                 → 앱이 고정한 NDK 버전
 set -euo pipefail
 
 ORT_VERSION=1.30.0
@@ -20,25 +21,28 @@ fetch() {
   fi
 }
 
+CONFIG=$ROOT/buildSrc/src/main/java/com/kintmin/buildSrc/AppConfiguration.kt
+min_sdk() { sed -n 's/.*MIN_SDK = \([0-9]*\).*/\1/p' "$CONFIG"; }
+ndk_version() { sed -n 's/.*NDK_VERSION = "\(.*\)".*/\1/p' "$CONFIG"; }
+ios_target() { sed -n 's/.*IPHONEOS_DEPLOYMENT_TARGET = \(.*\);/\1/p' "$ROOT/ios/app/JellyTubeIos.xcodeproj/project.pbxproj" | sort -uV | tail -n1; }
+
 COMMON=(--config Release --parallel --skip_tests --compile_no_warning_as_error
   --minimal_build extended --disable_ml_ops --include_ops_by_config "$HERE/required_operators.config")
 
 android() {
   local abi=$1 out=$2
-  local min_sdk ndk
-  min_sdk=$(sed -n 's/.*MIN_SDK = \([0-9]*\).*/\1/p' "$ROOT/buildSrc/src/main/java/com/kintmin/buildSrc/AppConfiguration.kt")
-  ndk=${ANDROID_NDK_HOME:-$ANDROID_HOME/ndk/$(sed -n 's/.*NDK_VERSION = "\(.*\)".*/\1/p' "$ROOT/buildSrc/src/main/java/com/kintmin/buildSrc/AppConfiguration.kt")}
+  local ndk=${ANDROID_NDK_HOME:-$ANDROID_HOME/ndk/$(ndk_version)}
   fetch
   python3 "$SRC/tools/ci_build/build.py" --build_dir "$HERE/build/android-$abi" --update --build "${COMMON[@]}" \
     --build_shared_lib --cmake_generator Ninja --cmake_extra_defines onnxruntime_BUILD_UNIT_TESTS=OFF \
-    --android --android_abi "$abi" --android_api "$min_sdk" --android_sdk_path "$ANDROID_HOME" --android_ndk_path "$ndk"
+    --android --android_abi "$abi" --android_api "$(min_sdk)" --android_sdk_path "$ANDROID_HOME" --android_ndk_path "$ndk"
   mkdir -p "$out"
   cp "$HERE/build/android-$abi/Release/libonnxruntime.so" "$out/"
 }
 
 ios() {
   local out=$1 target settings b
-  target=$(sed -n 's/.*IPHONEOS_DEPLOYMENT_TARGET = \(.*\);/\1/p' "$ROOT/ios/app/JellyTubeIos.xcodeproj/project.pbxproj" | sort -uV | tail -n1)
+  target=$(ios_target)
   b=$HERE/build/ios
   mkdir -p "$b"
   settings=$b/settings.json
@@ -71,7 +75,8 @@ EOF
 
 tag() {
   local hash
-  hash=$(cat "$HERE/build.sh" "$HERE/interop-minimal.patch" "$HERE/required_operators.config" | shasum -a 256 | cut -c1-12)
+  hash=$( { cat "$HERE/build.sh" "$HERE/interop-minimal.patch" "$HERE/required_operators.config"; min_sdk; ndk_version; ios_target; } |
+    shasum -a 256 | cut -c1-12)
   echo "ort/v$ORT_VERSION-$hash"
 }
 
@@ -79,5 +84,6 @@ case ${1:-} in
   android) android "$2" "$3" ;;
   ios) ios "$2" ;;
   tag) tag ;;
-  *) sed -n '2,5p' "$0"; exit 1 ;;
+  ndk-version) ndk_version ;;
+  *) sed -n '2,6p' "$0"; exit 1 ;;
 esac
