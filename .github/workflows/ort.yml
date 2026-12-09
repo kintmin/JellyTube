@@ -1,7 +1,7 @@
 name: ONNX Runtime
 
-# 노래방 음정의 추론 엔진을 poc/karaoke-pitch/ort 의 레시피로 빌드해, 레시피 해시를 붙인 태그의
-# Release 에 올린다. PR 에서는 돌지 않는다 — 엔진 빌드가 길어 PR 검사를 붙잡으면 머지가 늦어진다.
+# 노래방 음정의 추론 엔진을 poc/karaoke-pitch/ort 의 레시피로 빌드해, 고정 태그 ort 의 Release 에
+# 레시피 해시를 붙인 파일로 더한다. PR 에서는 돌지 않는다 — 엔진 빌드가 길어 PR 검사를 붙잡으면 머지가 늦어진다.
 on:
   push:
     branches: [develop]
@@ -24,18 +24,18 @@ jobs:
   check:
     runs-on: ubuntu-latest
     outputs:
-      tag: ${{ steps.tag.outputs.tag }}
-      missing: ${{ steps.tag.outputs.missing }}
+      id: ${{ steps.id.outputs.id }}
+      missing: ${{ steps.id.outputs.missing }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - id: tag
+      - id: id
         run: |
-          tag=$(poc/karaoke-pitch/ort/build.sh tag)
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "$tag 는 이미 있다"
+          id=$(poc/karaoke-pitch/ort/build.sh id)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          if gh release view ort --json assets -q '.assets[].name' 2>/dev/null | grep -qx "$id-SHA256SUMS"; then
+            echo "$id 는 이미 있다"
           else
             echo "missing=true" >> "$GITHUB_OUTPUT"
           fi
@@ -89,18 +89,25 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: ${{ needs.check.outputs.tag }}
+      ID: ${{ needs.check.outputs.id }}
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
+      # 앱의 새 버전 확인은 Release 목록 첫 쪽에서 mobile 릴리스를 찾아, 엔진마다 Release 를 만들면 그 칸을
+      # 나눠 쓴다. 옛 앱이 옛 엔진을 받아야 하므로 지난 파일은 지우지 않는다.
       # "Latest" 는 mobile 릴리스의 자리다 — SideStore 소스와 README 가 releases/latest 로 찾는다.
       - run: |
           set -euo pipefail
           mkdir dist
-          cp artifacts/ort-android-arm64-v8a/libonnxruntime.so dist/libonnxruntime-arm64-v8a.so
-          cp artifacts/ort-android-armeabi-v7a/libonnxruntime.so dist/libonnxruntime-armeabi-v7a.so
-          cp artifacts/ort-ios/onnxruntime.xcframework.zip dist/
-          (cd dist && shasum -a 256 * > SHA256SUMS)
-          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "ONNX Runtime ${TAG#ort/v}" --notes "노래방 음정용 축소 빌드. 레시피는 poc/karaoke-pitch/ort 에 있다."
+          cp artifacts/ort-android-arm64-v8a/libonnxruntime.so "dist/$ID-libonnxruntime-arm64-v8a.so"
+          cp artifacts/ort-android-armeabi-v7a/libonnxruntime.so "dist/$ID-libonnxruntime-armeabi-v7a.so"
+          cp artifacts/ort-ios/onnxruntime.xcframework.zip "dist/$ID-onnxruntime.xcframework.zip"
+          (cd dist && shasum -a 256 * > "$ID-SHA256SUMS")
+          if ! gh release view ort --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create ort --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "ONNX Runtime" --notes "노래방 음정용 축소 빌드. 파일 이름 앞부분이 poc/karaoke-pitch/ort/build.sh id 다."
+          fi
+          # SHA256SUMS 를 마지막에 올린다 — check job 이 그 파일로 다 올라갔는지를 판단한다.
+          gh release upload ort dist/*.so dist/*.zip --repo "$GITHUB_REPOSITORY"
+          gh release upload ort "dist/$ID-SHA256SUMS" --repo "$GITHUB_REPOSITORY"

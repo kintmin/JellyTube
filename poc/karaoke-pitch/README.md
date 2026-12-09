@@ -53,7 +53,7 @@ PCM 만 넘겨받는다. Android 와 PC 에서는 ONNX Runtime 을 링크하지 
 
 기기의 ONNX Runtime 은 `ort/` 의 레시피로 이 모델이 쓰는 연산만 넣어 빌드한다. 축소 빌드는 `.ort` 모델만 읽는다
 (2단계의 변환). 변환 결과 `models/ort/required_operators.config` 의 연산이 `ort/required_operators.config` 와 다르면
-옮기고 엔진을 다시 빌드한다. CI 는 develop 에 `ort/` 의 변경이 들어오면 빌드해 `ort/build.sh tag` 의 Release 에 올린다.
+옮기고 엔진을 다시 빌드한다. CI 는 develop 에 `ort/` 의 변경이 들어오면 빌드해 `ort` Release 에 `ort/build.sh id` 를 앞에 붙인 파일로 더한다.
 
 ```sh
 pip install "onnxruntime==1.30.0" cmake ninja flatbuffers   # .ort 는 엔진과 같은 버전으로 만든다

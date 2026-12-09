@@ -2,7 +2,7 @@
 # ONNX Runtime 을 required_operators.config 의 연산만 넣어 빌드한다.
 #   build.sh android <abi> <출력 폴더>   → libonnxruntime.so
 #   build.sh ios <출력 폴더>             → onnxruntime.xcframework (정적)
-#   build.sh tag                         → 이 레시피로 만든 결과를 올리는 Release 태그
+#   build.sh id                          → 이 레시피로 만든 결과의 Release 파일 이름 앞부분
 #   build.sh ndk-version                 → 앱이 고정한 NDK 버전
 set -euo pipefail
 
@@ -78,17 +78,17 @@ EOF
   cp -R "$xcf" "$out/"
 }
 
-tag() {
+id() {
   local hash
   hash=$( { cat "$HERE/build.sh" "$HERE/interop-minimal.patch" "$HERE/required_operators.config"; min_sdk; ndk_version; ios_target; } |
     shasum -a 256 | cut -c1-12)
-  echo "ort/v$ORT_VERSION-$hash"
+  echo "$ORT_VERSION-$hash"
 }
 
 case ${1:-} in
   android) android "$2" "$3" ;;
   ios) ios "$2" ;;
-  tag) tag ;;
+  id) id ;;
   ndk-version) ndk_version ;;
   *) sed -n '2,6p' "$0"; exit 1 ;;
 esac
