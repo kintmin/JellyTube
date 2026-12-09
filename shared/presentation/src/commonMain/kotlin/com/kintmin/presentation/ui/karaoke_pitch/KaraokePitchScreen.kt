@@ -1,15 +1,13 @@
 package com.kintmin.presentation.ui.karaoke_pitch
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Icon
@@ -35,10 +33,10 @@ import com.kintmin.presentation.ui.common.isCompactWindowHeight
 import com.kintmin.presentation.ui.custom_ui.timeline.rememberTimelineViewportState
 import com.kintmin.presentation.ui.karaoke_pitch.KaraokePitchUiState.Phase
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchAnalysisView
+import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchCompactControlsView
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchControlsView
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchLyricsView
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchRollView
-import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchSidePanelWidth
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchTimeLabel
 import com.kintmin.presentation.ui.karaoke_pitch.view.karaokePitchRollGestures
 import org.koin.compose.viewmodel.koinViewModel
@@ -47,7 +45,7 @@ import org.koin.compose.viewmodel.koinViewModel
 private const val INITIAL_VISIBLE_MS = 8_000L
 
 /** 반음 칸을 이만큼 얇게 해 선율의 오르내림이 한눈에 들어오게 한다. 편집 화면은 손가락으로 칸을 골라야 해 그대로 둔다. */
-private const val PITCH_ZOOM_OUT = 2.5f
+private val PITCH_ROW_HEIGHT = 18.dp
 
 @Composable
 fun KaraokePitchScreen(
@@ -137,7 +135,7 @@ fun KaraokePitchScreen(
                     notes = data.notes,
                     positionMs = positionMs,
                     gestures = { karaokePitchRollGestures(viewport) { ms -> sendIntent(KaraokePitchIntent.OnSeek(ms)) } },
-                    pitchZoomOut = PITCH_ZOOM_OUT,
+                    rowHeight = PITCH_ROW_HEIGHT,
                 )
                 KaraokePitchTimeLabel(
                     modifier = Modifier.align(Alignment.TopEnd),
@@ -165,21 +163,32 @@ fun KaraokePitchScreen(
             )
         }
 
-        // 낮은 창에서 아래에 쌓으면 음표 화면이 행 하나 10dp 남짓으로 눌린다. 조작부를 오른쪽 기둥으로 세운다.
+        // 낮은 창에서는 음표 화면을 가로로 길게 두려고, 가사와 조작부를 아래 한 줄에 모은다
         if (isCompactHeight) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
             ) {
-                roll(Modifier.weight(1f).fillMaxHeight())
-                Column(
-                    modifier = Modifier
-                        .width(KaraokePitchSidePanelWidth)
-                        .fillMaxHeight(),
-                    verticalArrangement = Arrangement.Bottom,
-                ) {
-                    bottom()
+                roll(Modifier.weight(1f))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    KaraokePitchLyricsView(
+                        modifier = Modifier.weight(1f),
+                        lyrics = data.lyrics,
+                        hasLyricsFile = data.hasLyricsFile,
+                        positionMs = data.positionMs,
+                        isPlaying = data.isPlaying,
+                        contentPadding = PaddingValues(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                    )
+                    KaraokePitchCompactControlsView(
+                        modifier = Modifier.padding(end = 16.dp),
+                        isPlaying = data.isPlaying,
+                        guideVolume = data.guideVolume,
+                        originalVolume = data.originalVolume,
+                        onClickPlayPause = { sendIntent(KaraokePitchIntent.OnClickPlayPause) },
+                        onChangeGuideVolume = { sendIntent(KaraokePitchIntent.OnChangeGuideVolume(it)) },
+                        onChangeOriginalVolume = { sendIntent(KaraokePitchIntent.OnChangeOriginalVolume(it)) },
+                    )
                 }
             }
         } else {

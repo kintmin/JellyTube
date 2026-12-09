@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.karaoke_pitch.view
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -37,12 +38,13 @@ fun KaraokePitchLyricsView(
     hasLyricsFile: Boolean,
     positionMs: Long,
     isPlaying: Boolean,
+    // 아래 슬라이더는 터치 영역이 막대보다 커서 막대 위에 보이지 않는 여백이 있다. 아래를 비워 위아래를 맞춘다.
+    contentPadding: PaddingValues = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp),
 ) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            // 아래 슬라이더는 터치 영역이 막대보다 커서 막대 위에 보이지 않는 여백이 있다. 아래를 비워 위아래를 맞춘다.
-            .padding(start = 20.dp, end = 20.dp, top = 16.dp),
+            .padding(contentPadding),
     ) {
         if (lyrics.isEmpty()) {
             Text(

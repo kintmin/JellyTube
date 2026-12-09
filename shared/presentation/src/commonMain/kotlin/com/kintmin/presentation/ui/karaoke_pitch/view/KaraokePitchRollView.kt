@@ -25,10 +25,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kintmin.domain.karaoke_pitch.model.PitchNote
@@ -58,7 +60,8 @@ private val MIN_SHADED_ROW_HEIGHT = 12.dp
  *
  * [gestures] 는 처음 한 번만 붙는다. 바뀌는 값은 그 안에서 람다로 읽는다.
  * [isRangeFrozen] 이면 세로 범위를 옮기지 않는다 — 끄는 중에 음표가 손가락 밑에서 튀지 않게 한다.
- * [pitchZoomOut] 배만큼 음역을 넓혀 보인다. 노래방 채점 화면처럼 음 사이를 좁혀 선율의 모양을 본다.
+ * [rowHeight] 를 주면 한 칸이 그 높이가 되도록 음역을 넓혀 보인다. 노래방 채점 화면처럼 음 사이를 좁혀
+ * 선율의 모양을 본다.
  */
 @Composable
 fun KaraokePitchRollView(
@@ -72,7 +75,7 @@ fun KaraokePitchRollView(
     selectionBox: SelectionRect? = null,
     isRangeFrozen: Boolean = false,
     isRangeSticky: Boolean = false,
-    pitchZoomOut: Float = 1f,
+    rowHeight: Dp? = null,
 ) {
     val selectedIndex = selectedIndices.singleOrNull()
     val currentGestures by rememberUpdatedState(gestures)
@@ -83,10 +86,11 @@ fun KaraokePitchRollView(
         else -> visiblePitchRange(notes, viewport.visibleStartMs, viewport.visibleEndMs)
     }
     SideEffect { lastRange.value = targetRange }
-    val shownRange = zoomedOutRange(targetRange, pitchZoomOut)
+    var heightPx by remember { mutableFloatStateOf(0f) }
+    val rowHeightPx = with(LocalDensity.current) { rowHeight?.toPx() }
+    val shownRange = if (rowHeightPx == null) targetRange else rangeForRowHeight(targetRange, heightPx, rowHeightPx)
     val low by animateFloatAsState(shownRange.first, label = "pitchRangeLow")
     val high by animateFloatAsState(shownRange.second, label = "pitchRangeHigh")
-    var heightPx by remember { mutableFloatStateOf(0f) }
     val axis = { PitchRollAxis(low = low, high = high, heightPx = heightPx) }
     val textMeasurer = rememberTextMeasurer()
     val labelStyle = TextStyle(fontSize = 10.sp, color = contentMuted)

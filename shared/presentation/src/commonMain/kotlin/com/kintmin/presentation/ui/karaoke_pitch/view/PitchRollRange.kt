@@ -36,11 +36,16 @@ internal fun stickyPitchRange(
     return if (fits && !isTooWide) current else fitted
 }
 
-/** 행 수를 [factor] 배로 늘린 범위. 가운데는 그대로 둔다. */
-internal fun zoomedOutRange(range: Pair<Float, Float>, factor: Float): Pair<Float, Float> {
-    if (factor == 1f) return range
+/**
+ * 한 칸이 [rowHeightPx] 가 되도록 [range] 를 가운데에서 넓힌 범위. 높이가 다른 세로와 가로에서
+ * 같은 두께로 보인다. 그 두께로 [range] 가 다 들어가지 않으면 [range] 를 그대로 둔다.
+ */
+internal fun rangeForRowHeight(range: Pair<Float, Float>, heightPx: Float, rowHeightPx: Float): Pair<Float, Float> {
+    val rows = range.second - range.first + 1
+    val wantedRows = heightPx / rowHeightPx
+    if (wantedRows <= rows) return range
     val center = (range.first + range.second) / 2
-    val halfSpan = ((range.second - range.first + 1) * factor - 1) / 2
+    val halfSpan = (wantedRows - 1) / 2
     return center - halfSpan to center + halfSpan
 }
 

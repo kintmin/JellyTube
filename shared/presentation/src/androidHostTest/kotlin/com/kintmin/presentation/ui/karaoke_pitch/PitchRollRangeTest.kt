@@ -3,7 +3,7 @@ package com.kintmin.presentation.ui.karaoke_pitch
 import com.kintmin.domain.karaoke_pitch.model.PitchNote
 import com.kintmin.presentation.ui.karaoke_pitch.view.stickyPitchRange
 import com.kintmin.presentation.ui.karaoke_pitch.view.visiblePitchRange
-import com.kintmin.presentation.ui.karaoke_pitch.view.zoomedOutRange
+import com.kintmin.presentation.ui.karaoke_pitch.view.rangeForRowHeight
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -39,10 +39,15 @@ class PitchRollRangeTest {
     }
 
     @Test
-    fun `넓혀 보이면 가운데는 그대로고 행 수만 배로 늘어난다`() {
-        val widened = zoomedOutRange(60f to 71f, 5f)
+    fun `한 칸 높이에 맞춰 가운데를 두고 행 수를 늘린다`() {
+        val widened = rangeForRowHeight(60f to 71f, heightPx = 600f, rowHeightPx = 20f)
 
-        assertEquals(12 * 5f, widened.second - widened.first + 1)
+        assertEquals(30f, widened.second - widened.first + 1)
         assertEquals(65.5f, (widened.first + widened.second) / 2)
+    }
+
+    @Test
+    fun `그 높이로 음역이 다 들어가지 않으면 범위를 그대로 둔다`() {
+        assertEquals(60f to 71f, rangeForRowHeight(60f to 71f, heightPx = 100f, rowHeightPx = 20f))
     }
 }
