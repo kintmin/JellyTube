@@ -1,5 +1,5 @@
 use std::path::Path;
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 
 use audioadapter_buffers::direct::InterleavedSlice;
 use ort::environment::Environment;
@@ -50,11 +50,21 @@ fn init_once(
     builder: impl FnOnce() -> Result<ort::environment::EnvironmentBuilder, String>,
 ) -> Result<&'static Environment, String> {
     static ENV: OnceLock<Environment> = OnceLock::new();
-    if let Some(env) = ENV.get() {
-        return Ok(env);
+    once(&ENV, || builder()?.build().map_err(|e| e.to_string()))
+}
+
+/// ort 는 프로세스당 환경을 하나만 만들게 해, 동시에 처음 부른 쪽이 둘 다 만들면 늦은 쪽이 실패한다.
+fn once<T>(cell: &'static OnceLock<T>, make: impl FnOnce() -> Result<T, String>) -> Result<&'static T, String> {
+    static MAKING: Mutex<()> = Mutex::new(());
+    if let Some(value) = cell.get() {
+        return Ok(value);
     }
-    let env = builder()?.build().map_err(|e| e.to_string())?;
-    Ok(ENV.get_or_init(|| env))
+    let _making = MAKING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    if let Some(value) = cell.get() {
+        return Ok(value);
+    }
+    let value = make()?;
+    Ok(cell.get_or_init(|| value))
 }
 
 /// 16kHz 모노 음원을 조각 + 앞뒤 1초 문맥으로 나눠 10ms 마다 f0(Hz, 무성은 0)를 낸다.
@@ -83,16 +93,28 @@ pub fn estimate(
         let input = Tensor::from_array(([1usize, b - a], audio[a..b].to_vec())).map_err(e)?;
         let outputs = session.run(ort::inputs![input]).map_err(e)?;
         let (shape, salience) = outputs[0].try_extract_tensor::<f32>().map_err(e)?;
-        let bins = shape[2] as usize;
         let lo = (s - a) / HOP;
-        let hi = lo + chunk.min(audio.len() - s) / HOP;
         let k = s / HOP;
-        for j in 0..(hi - lo).min(frames - k) {
-            let row = &salience[(lo + j) * bins..(lo + j + 1) * bins];
-            f0[k + j] = decode(row, threshold);
-        }
+        let count = (chunk.min(audio.len() - s) / HOP).min(frames - k);
+        write_frames(&mut f0[k..k + count], shape, salience, lo, threshold)?;
     }
     Ok(f0)
+}
+
+/// 조각의 모델 출력 `[1, 프레임, 칸]` 에서 `lo` 번째 프레임부터 `out` 길이만큼 f0 로 옮긴다.
+fn write_frames(out: &mut [f32], shape: &[i64], salience: &[f32], lo: usize, threshold: f32) -> Result<(), String> {
+    let &[_, rows, bins] = shape else {
+        return Err(format!("모델 출력이 [1, 프레임, 칸] 이 아니다: {shape:?}"));
+    };
+    let (rows, bins) = (rows as usize, bins as usize);
+    if bins == 0 || rows < lo + out.len() || salience.len() < rows * bins {
+        return Err(format!("모델 출력 {shape:?} 가 프레임 {}..{} 를 담지 못한다", lo, lo + out.len()));
+    }
+    for (j, f) in out.iter_mut().enumerate() {
+        let row = &salience[(lo + j) * bins..(lo + j + 1) * bins];
+        *f = decode(row, threshold);
+    }
+    Ok(())
 }
 
 /// 봉우리 주변 9칸의 salience 가중 평균(모델이 함께 내놓는 디코더).
@@ -182,5 +204,66 @@ mod android {
             })
         })();
         give(&mut env, result)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::{Arc, Barrier};
+
+    #[test]
+    fn once_makes_the_value_once_when_threads_race() {
+        static CELL: OnceLock<usize> = OnceLock::new();
+        static MADE: AtomicUsize = AtomicUsize::new(0);
+        let barrier = Arc::new(Barrier::new(8));
+        let threads: Vec<_> = (0..8)
+            .map(|_| {
+                let barrier = barrier.clone();
+                std::thread::spawn(move || {
+                    barrier.wait();
+                    once(&CELL, || {
+                        MADE.fetch_add(1, Ordering::SeqCst);
+                        std::thread::sleep(std::time::Duration::from_millis(50));
+                        Ok(7)
+                    })
+                    .copied()
+                })
+            })
+            .collect();
+        for t in threads {
+            assert_eq!(t.join().unwrap(), Ok(7));
+        }
+        assert_eq!(MADE.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn once_retries_after_a_failed_make() {
+        static CELL: OnceLock<usize> = OnceLock::new();
+        assert!(once(&CELL, || Err("실패".into())).is_err());
+        assert_eq!(once(&CELL, || Ok(3)).copied(), Ok(3));
+    }
+
+    #[test]
+    fn write_frames_rejects_an_output_that_is_not_rank_3() {
+        let mut out = [0f32; 2];
+        assert!(write_frames(&mut out, &[4, 360], &[0.0; 1440], 0, 0.25).is_err());
+    }
+
+    #[test]
+    fn write_frames_rejects_an_output_with_too_few_frames() {
+        let mut out = [0f32; 3];
+        assert!(write_frames(&mut out, &[1, 2, 360], &[0.0; 720], 0, 0.25).is_err());
+    }
+
+    #[test]
+    fn write_frames_decodes_each_frame() {
+        let bins = 360;
+        let mut salience = vec![0f32; 2 * bins];
+        salience[bins + 100] = 0.9;
+        let mut out = [1f32; 1];
+        write_frames(&mut out, &[1, 2, bins as i64], &salience, 1, 0.25).unwrap();
+        assert!((out[0] - decode(&salience[bins..], 0.25)).abs() < 1e-6 && out[0] > 0.0);
     }
 }
