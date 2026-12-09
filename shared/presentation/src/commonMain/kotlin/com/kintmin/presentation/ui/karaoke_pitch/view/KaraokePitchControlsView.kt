@@ -14,10 +14,16 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -59,18 +65,26 @@ fun KaraokePitchControlsView(
     }
 }
 
+/** 소리 아이콘을 누르면 끄고, 다시 누르면 끄기 전 크기로 되돌린다. */
 @Composable
 private fun VolumeRow(label: String, volume: Float, onChange: (Float) -> Unit) {
+    // 슬라이더로 0 까지 내린 뒤 켜도 그 직전 크기로 돌아오게, 0 이 아니었던 마지막 값을 쥔다
+    var lastAudible by remember { mutableFloatStateOf(volume.takeIf { it > 0f } ?: 1f) }
+    SideEffect { if (volume > 0f) lastAudible = volume }
+    val isMuted = volume == 0f
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Icon(
-            modifier = Modifier.size(20.dp),
-            imageVector = if (volume > 0f) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
-            contentDescription = null,
-            tint = contentMuted,
-        )
+        IconButton(onClick = { onChange(if (isMuted) lastAudible else 0f) }) {
+            Icon(
+                modifier = Modifier.size(20.dp),
+                imageVector = if (isMuted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
+                contentDescription = if (isMuted) "$label 소리 켜기" else "$label 소리 끄기",
+                tint = contentMuted,
+            )
+        }
         // 두 줄의 슬라이더 시작을 맞추려고 라벨 폭을 고정한다.
         Text(
             modifier = Modifier.width(56.dp),
