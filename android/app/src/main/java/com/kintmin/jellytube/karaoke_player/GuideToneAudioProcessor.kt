@@ -35,6 +35,8 @@ internal class GuideToneAudioProcessor : BaseAudioProcessor() {
     @Volatile
     private var guide: GuideTone? = null
 
+    val guideGain: Float get() = volume * GUIDE_MAX_GAIN
+
     /** 지금 들어오는 입력의 첫 프레임이 곡의 몇 번째 프레임인지. */
     private var positionFrame = 0L
     private var scratch = FloatArray(0)
@@ -58,7 +60,7 @@ internal class GuideToneAudioProcessor : BaseAudioProcessor() {
         val format = inputAudioFormat
         val frames = size / format.bytesPerFrame
         if (scratch.size < frames) scratch = FloatArray(frames)
-        val gain = volume * GUIDE_MAX_GAIN
+        val gain = guideGain
         val originalGain = originalVolume
         val tone = guide ?: GuideTone(notes, format.sampleRate).also { guide = it }
         if (gain > 0f) tone.render(positionFrame, scratch, frames) else scratch.fill(0f, 0, frames)

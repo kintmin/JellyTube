@@ -16,6 +16,12 @@ interface KaraokePlayer {
 
     fun seekTo(positionMs: Long)
 
+    /** 재생 중에도 가이드음에 반영한다. 이미 출력에 넘긴 만큼은 바뀌기 전 음표로 들린다. */
+    fun setNotes(notes: List<PitchNote>)
+
+    /** 원곡 없이 그 높이의 가이드음만 짧게 낸다. */
+    fun previewNote(midi: Int)
+
     /** 0..1. 0 이면 가이드음이 나지 않는다. */
     fun setGuideVolume(volume: Float)
 
