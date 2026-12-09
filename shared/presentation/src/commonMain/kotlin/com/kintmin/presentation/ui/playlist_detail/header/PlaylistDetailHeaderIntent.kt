@@ -8,4 +8,6 @@ sealed interface PlaylistDetailHeaderIntent {
     data object OnClickAdd : PlaylistDetailHeaderIntent, ThrottledIntent
     data object OnClickEdit : PlaylistDetailHeaderIntent, ThrottledIntent
     data object OnClickPlay : PlaylistDetailHeaderIntent, ThrottledIntent
+    data object OnClickListeningMode : PlaylistDetailHeaderIntent, ThrottledIntent
+    data object OnConfirmListeningMode : PlaylistDetailHeaderIntent, ThrottledIntent
 }

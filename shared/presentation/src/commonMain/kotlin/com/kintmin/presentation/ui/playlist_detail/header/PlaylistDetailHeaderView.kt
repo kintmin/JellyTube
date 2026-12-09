@@ -15,12 +15,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -35,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -42,6 +45,8 @@ import androidx.compose.ui.unit.sp
 import com.kintmin.domain.playlist.PlaylistTextLimit
 import com.kintmin.presentation.theme.JellyTubeButtonColors
 import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.theme.overlayContent
+import com.kintmin.presentation.theme.overlayScrim
 import com.kintmin.presentation.ui.common.AudioArtwork
 import com.kintmin.presentation.ui.common.FullScreenImageViewer
 import com.kintmin.presentation.ui.common.PlaybackToggleButton
@@ -81,6 +86,35 @@ fun PlaylistDetailHeaderView(
                     .background(MaterialTheme.colorScheme.surface)
                     .clickable(enabled = headerData.imageFileFullPath != null) { isShowFullScreenImageViewer = true },
                 placeholderIconSize = 36.dp,
+                overlay = {
+                    if (headerData.hasTracks) {
+                        Row(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(12.dp)
+                                .clip(CircleShape)
+                                .background(overlayScrim)
+                                .clickable(role = Role.Button) {
+                                    sendIntent(PlaylistDetailHeaderIntent.OnClickListeningMode)
+                                }
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                modifier = Modifier.size(18.dp),
+                                imageVector = Icons.Rounded.Wallpaper,
+                                contentDescription = null,
+                                tint = overlayContent,
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "감상모드",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = overlayContent,
+                            )
+                        }
+                    }
+                },
             )
 
             Column {

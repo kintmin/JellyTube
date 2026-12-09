@@ -179,6 +179,9 @@ fun MainNavHost(
             navigateToBackupRestore = {
                 navController.navigateToSettingBackupRestoreScreen(navOptions)
             },
+            navigateToListeningMode = {
+                navController.navigateToListeningModeScreen(navOptions)
+            },
         )
         playlistDownloadScreen(
             navigateToBack = { navController.popBackStack() },
@@ -205,6 +208,9 @@ fun MainNavHost(
             navigateToPlayerDetail = {
                 navController.navigateToPlayerDetailScreen(navOptions)
             },
+            navigateToListeningMode = {
+                navController.navigateToListeningModeScreen(navOptions)
+            },
         )
         playlistDetail(
             navigateToBack = { navController.popBackStack() },
@@ -222,6 +228,9 @@ fun MainNavHost(
             },
             navigateToPlayerDetail = {
                 navController.navigateToPlayerDetailScreen(navOptions)
+            },
+            navigateToListeningMode = {
+                navController.navigateToListeningModeScreen(navOptions)
             },
         )
         playlistEdit(

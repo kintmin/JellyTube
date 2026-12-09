@@ -13,6 +13,7 @@ data class PlaylistDetailHeaderUiState(
     val canRemoveTrack: Boolean = false,
     /** 곡을 뺄 때 어디로 가는지 달라진다 — 비밀에서 빠지면 드러나는 곳으로 간다. */
     val isSecretPlaylist: Boolean = false,
+    val hasTracks: Boolean = false,
 ) {
     companion object {
         fun getMock(id: Int = 0): PlaylistDetailHeaderUiState {
@@ -25,6 +26,7 @@ data class PlaylistDetailHeaderUiState(
                 isRepeating = true,
                 isShuffling = false,
                 canRemoveTrack = true,
+                hasTracks = true,
             )
         }
     }

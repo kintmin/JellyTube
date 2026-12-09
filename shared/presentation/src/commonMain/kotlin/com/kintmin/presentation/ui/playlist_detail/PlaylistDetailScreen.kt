@@ -54,6 +54,7 @@ import com.kintmin.presentation.ui.player_bar.PlayerBar
 import com.kintmin.presentation.ui.player_bar.PlayerBarIntent
 import com.kintmin.presentation.ui.player_bar.PlayerBarUiState
 import com.kintmin.presentation.ui.player_bar.PlayerBarViewModel
+import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeSwitchDialog
 import com.kintmin.presentation.ui.playlist_detail.header.PlaylistDetailHeaderEvent
 import com.kintmin.presentation.ui.playlist_detail.header.PlaylistDetailHeaderIntent
 import com.kintmin.presentation.ui.playlist_detail.header.PlaylistDetailHeaderUiState
@@ -77,6 +78,7 @@ fun PlaylistDetailScreen(
     navigateToAudioDetailScreen: (audioMediaId: Int) -> Unit,
     navigateToAudioEditScreen: (audioMediaId: Int) -> Unit,
     navigateToPlayerDetail: () -> Unit,
+    navigateToListeningMode: () -> Unit,
     focusAudioMediaId: Int? = null,
 ) {
     val headerViewModel = koinViewModel<PlaylistDetailHeaderViewModel>()
@@ -87,16 +89,26 @@ fun PlaylistDetailScreen(
     val listUiState by listViewModel.uiState.collectAsState()
     val currentMediaItem by playerBarViewModel.uiState.collectAsState()
 
+    val toaster = rememberToaster()
+    var isShowListeningModeSwitchDialog by remember { mutableStateOf(false) }
+
     LaunchedEffect(Unit) {
         headerViewModel.eventFlow.collect { event ->
             when (event) {
                 PlaylistDetailHeaderEvent.NavigateToAddAudioMediaScreen -> navigateToAddAudioMediaScreen(playlistId, headerData.name)
                 PlaylistDetailHeaderEvent.NavigateToEditPlaylistScreen -> navigateToPlaylistEditScreen(playlistId, null)
+                PlaylistDetailHeaderEvent.NavigateToListeningModeScreen -> navigateToListeningMode()
+                PlaylistDetailHeaderEvent.ConfirmListeningMode -> isShowListeningModeSwitchDialog = true
+                is PlaylistDetailHeaderEvent.ShowToast -> toaster.show(event.message)
             }
         }
     }
 
-    val toaster = rememberToaster()
+    ListeningModeSwitchDialog(
+        playlistName = if (isShowListeningModeSwitchDialog) headerData.name else null,
+        onConfirm = { headerViewModel.sendIntent(PlaylistDetailHeaderIntent.OnConfirmListeningMode) },
+        onDismiss = { isShowListeningModeSwitchDialog = false },
+    )
 
     LaunchedEffect(Unit) {
         listViewModel.eventFlow.collect { event ->

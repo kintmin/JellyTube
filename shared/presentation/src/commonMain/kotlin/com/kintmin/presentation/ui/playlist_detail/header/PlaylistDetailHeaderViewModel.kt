@@ -16,6 +16,8 @@ import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.port.model.toMediaControlData
+import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeEntry
+import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeEntryResult
 import com.kintmin.presentation.ui.playlist_detail.navigation.PlaylistDetailScreenRoute
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -37,6 +39,7 @@ class PlaylistDetailHeaderViewModel constructor(
     private val updatePlaybackRepeatingUseCase: UpdatePlaybackRepeatingUseCase,
     private val updateIsPlaybackShufflingUseCase: UpdateIsPlaybackShufflingUseCase,
     private val fetchAudioMediaListFlowUseCase: FetchAudioMediaListFlowUseCase,
+    private val listeningModeEntry: ListeningModeEntry,
     private val appLog: AppLog,
 ) : ViewModel() {
 
@@ -63,6 +66,7 @@ class PlaylistDetailHeaderViewModel constructor(
                 isBasePlaylist = playlist.isBasePlaylist,
                 canRemoveTrack = !playlist.type.isAutoManaged,
                 isSecretPlaylist = playlist.type.isSecret,
+                hasTracks = playlist.audioMediaCount > 0,
             )
         }.stateIn(
             viewModelScope, SharingStarted.WhileSubscribed(5000), PlaylistDetailHeaderUiState(
@@ -92,6 +96,8 @@ class PlaylistDetailHeaderViewModel constructor(
             PlaylistDetailHeaderIntent.OnClickPlay -> playbackPlaylist()
             PlaylistDetailHeaderIntent.OnClickRepeat -> updatePlaybackRepeating()
             PlaylistDetailHeaderIntent.OnClickShuffle -> updateIsPlaybackShuffling()
+            PlaylistDetailHeaderIntent.OnClickListeningMode -> enterListeningMode(confirmed = false)
+            PlaylistDetailHeaderIntent.OnConfirmListeningMode -> enterListeningMode(confirmed = true)
         }
     }
 
@@ -100,6 +106,17 @@ class PlaylistDetailHeaderViewModel constructor(
             val mediaControlDataList = fetchAudioMediaListFlowUseCase(playlistId).first().map { it.audioMedia.toMediaControlData() }
             mediaControllerManager.playFromPlaylist(playlistId, null, mediaControlDataList)
                 .onFailure { appLog.sendErrorLog(ErrorLog("PlaylistDetailHeader", "재생 시작 실패: playlistId=$playlistId", it)) }
+        }
+    }
+
+    private fun enterListeningMode(confirmed: Boolean) {
+        viewModelScope.launch {
+            val event = when (listeningModeEntry.enter(playlistId, confirmed)) {
+                ListeningModeEntryResult.ENTER -> PlaylistDetailHeaderEvent.NavigateToListeningModeScreen
+                ListeningModeEntryResult.ASK -> PlaylistDetailHeaderEvent.ConfirmListeningMode
+                ListeningModeEntryResult.FAILED -> PlaylistDetailHeaderEvent.ShowToast(ListeningModeEntry.PLAY_FAILED_MESSAGE)
+            }
+            eventChannel.send(event)
         }
     }
 

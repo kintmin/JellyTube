@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -71,6 +72,7 @@ import com.kintmin.presentation.ui.main.notice.BackupNoticeBanner
 import com.kintmin.presentation.ui.main.notice.NotificationNoticeDialog
 import com.kintmin.presentation.ui.main.playlist.PlaylistEvent
 import com.kintmin.presentation.ui.main.playlist.PlaylistIntent
+import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeSwitchDialog
 import com.kintmin.presentation.ui.main.playlist.PlaylistItemUiState
 import com.kintmin.presentation.ui.main.playlist.PlaylistView
 import com.kintmin.presentation.ui.main.playlist.PlaylistViewModel
@@ -100,6 +102,7 @@ fun MainScreen(
     navigateToPlayerDetail: () -> Unit,
     navigateToPlaylistDownload: (url: String) -> Unit,
     navigateToBackupRestore: () -> Unit,
+    navigateToListeningMode: () -> Unit,
 ) {
     val toaster = rememberToaster()
     val mainViewModel = koinViewModel<MainViewModel>()
@@ -134,6 +137,7 @@ fun MainScreen(
         }
     }
 
+    var listeningModeSwitchTarget by remember { mutableStateOf<PlaylistItemUiState?>(null) }
     LaunchedEffect(Unit) {
         playlistViewModel.eventFlow.collect { event ->
             when (event) {
@@ -141,9 +145,19 @@ fun MainScreen(
                 is PlaylistEvent.NavigateToPlaylistEditScreen -> navigateToPlaylistEdit(event.playlistId)
                 is PlaylistEvent.NavigateToPlaylistAddScreen -> navigateToPlaylistAdd(event.playlistId, event.playlistName)
                 is PlaylistEvent.ShowToast -> toaster.show(event.message)
+                is PlaylistEvent.ConfirmListeningMode -> listeningModeSwitchTarget = event.data
+                PlaylistEvent.NavigateToListeningModeScreen -> navigateToListeningMode()
             }
         }
     }
+
+    ListeningModeSwitchDialog(
+        playlistName = listeningModeSwitchTarget?.name,
+        onConfirm = {
+            listeningModeSwitchTarget?.let { playlistViewModel.sendIntent(PlaylistIntent.OnConfirmListeningMode(it)) }
+        },
+        onDismiss = { listeningModeSwitchTarget = null },
+    )
 
     MainScreen(
         isDebugTabVisible = isDebugTabVisible,
