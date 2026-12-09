@@ -54,7 +54,7 @@ internal class AndroidPitchEstimator(context: Context) : PitchEstimator {
     private companion object {
         const val DIR_NAME = "karaoke_pitch"
 
-        /** 조각 길이는 속도가 아니라 메모리로 정했다(docs/experiments/karaoke-pitch.md). */
+        /** 조각 길이는 속도가 아니라 메모리로 정했다(docs/features/karaoke-pitch.md). */
         const val CHUNK_SECONDS = 10
         const val THRESHOLD = 0.25f
 

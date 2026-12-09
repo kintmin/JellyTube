@@ -1,6 +1,6 @@
 # 노래방 음정 PoC
 
-`docs/experiments/karaoke-pitch.md` 를 다시 보기 위한 실험이다. 1단계는 PC 에서 품질을, 2단계는 기기에서
+`docs/features/karaoke-pitch.md` 를 다시 보기 위한 실험이다. 1단계는 PC 에서 품질을, 2단계는 기기에서
 시간·메모리·발열을 본다. **같은 ONNX 파일이면 PC 와 기기의 결과가 같다** — 기기 덤프를 PC 의 참고 갈래로 채점한다.
 
 ## 갈래
