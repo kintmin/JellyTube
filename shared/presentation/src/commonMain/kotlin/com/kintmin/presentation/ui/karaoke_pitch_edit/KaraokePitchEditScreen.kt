@@ -155,6 +155,7 @@ fun KaraokePitchEditScreen(
                 grabbedEdge = data.grabbedEdge,
                 selectionBox = data.selectionBox,
                 isRangeFrozen = data.isGrabbing || data.selectionBox != null,
+                isRangeSticky = true,
             )
             KaraokePitchLyricsView(
                 modifier = Modifier,

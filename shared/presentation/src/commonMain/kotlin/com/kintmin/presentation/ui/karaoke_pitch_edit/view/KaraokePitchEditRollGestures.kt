@@ -77,13 +77,14 @@ internal suspend fun PointerInputScope.karaokePitchEditRollGestures(
         if (abs(position.y - (rollAxis.yOf(note.midi) + rollAxis.rowHeight / 2)) > halfHeight) return null
         val startX = viewport.xOf(note.startMs)
         val endX = viewport.xOf(note.endMs)
-        val radius = edgeTouchRadiusPx(clipWidthPx = endX - startX, maxRadiusPx = EDGE_TOUCH_RADIUS.toPx())
-        val toStart = abs(position.x - startX)
-        val toEnd = abs(position.x - endX)
-        return when {
-            toStart > radius && toEnd > radius -> null
-            toStart <= toEnd -> PitchNoteSheet.Edge.Start
-            else -> PitchNoteSheet.Edge.End
+        // 바깥쪽은 늘 손가락 하나만큼 잡고, 안쪽은 몸통 끌기 자리를 남기려고 폭의 1/4 까지만 잡는다.
+        // 짧은 음표도 바깥쪽에서 끝을 잡을 수 있다.
+        val outer = EDGE_TOUCH_RADIUS.toPx()
+        val inner = edgeTouchRadiusPx(clipWidthPx = endX - startX, maxRadiusPx = outer)
+        return when (position.x) {
+            in startX - outer..startX + inner -> PitchNoteSheet.Edge.Start
+            in endX - inner..endX + outer -> PitchNoteSheet.Edge.End
+            else -> null
         }
     }
 

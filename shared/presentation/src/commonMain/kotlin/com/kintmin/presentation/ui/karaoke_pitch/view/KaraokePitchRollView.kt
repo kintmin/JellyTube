@@ -43,12 +43,6 @@ import com.kintmin.presentation.theme.subtleFill
 import com.kintmin.presentation.ui.custom_ui.timeline.TimelineViewportState
 import com.kintmin.presentation.ui.custom_ui.timeline.rememberTimelineViewportState
 
-/** 보이는 음표의 최저·최고음 위아래로 남기는 반음 수. */
-private const val PITCH_PADDING = 2
-
-/** 음이 한두 개뿐이어도 막대가 화면을 다 덮지 않게 세로로 최소 이만큼 보여 준다. */
-private const val MIN_VISIBLE_SEMITONES = 12
-
 private val BLACK_KEYS = setOf(1, 3, 6, 8, 10)
 
 /**
@@ -57,6 +51,7 @@ private val BLACK_KEYS = setOf(1, 3, 6, 8, 10)
  *
  * [gestures] 는 처음 한 번만 붙는다. 바뀌는 값은 그 안에서 람다로 읽는다.
  * [isRangeFrozen] 이면 세로 범위를 옮기지 않는다 — 끄는 중에 음표가 손가락 밑에서 튀지 않게 한다.
+ * [isRangeSticky] 이면 보이는 음표가 지금 범위에 들어가는 동안 범위를 두는 편집용 규칙([stickyPitchRange])을 쓴다.
  */
 @Composable
 fun KaraokePitchRollView(
@@ -69,14 +64,15 @@ fun KaraokePitchRollView(
     grabbedEdge: PitchNoteSheet.Edge? = null,
     selectionBox: SelectionRect? = null,
     isRangeFrozen: Boolean = false,
+    isRangeSticky: Boolean = false,
 ) {
     val selectedIndex = selectedIndices.singleOrNull()
     val currentGestures by rememberUpdatedState(gestures)
-    val lastRange = remember { mutableStateOf(57f to 72f) }
-    val targetRange = if (isRangeFrozen) {
-        lastRange.value
-    } else {
-        visiblePitchRange(notes, viewport.visibleStartMs, viewport.visibleEndMs)
+    val lastRange = remember { mutableStateOf(visiblePitchRange(notes, viewport.visibleStartMs, viewport.visibleEndMs)) }
+    val targetRange = when {
+        isRangeFrozen -> lastRange.value
+        isRangeSticky -> stickyPitchRange(lastRange.value, notes, viewport.visibleStartMs, viewport.visibleEndMs)
+        else -> visiblePitchRange(notes, viewport.visibleStartMs, viewport.visibleEndMs)
     }
     SideEffect { lastRange.value = targetRange }
     val low by animateFloatAsState(targetRange.first, label = "pitchRangeLow")
@@ -167,16 +163,23 @@ fun KaraokePitchRollView(
 /** 고르기 사각형. 행 단위로 그려 어느 높이까지 걸리는지 보이게 한다. */
 data class SelectionRect(val fromMs: Long, val toMs: Long, val fromMidi: Int, val toMidi: Int)
 
-/** 고른 음표 양 끝의 손잡이. 막대보다 위아래로 삐져나와, 막대가 얇아도 잡을 곳이 보인다. */
+/**
+ * 고른 음표 양 끝의 손잡이. 막대보다 위아래로 삐져나와, 막대가 얇아도 잡을 곳이 보인다.
+ * 막대가 짧으면 손잡이를 막대 바깥에 붙여, 손잡이가 막대를 덮어 음표가 보이지 않는 일을 막는다.
+ */
 private fun DrawScope.drawNoteHandles(left: Float, right: Float, rowTop: Float, rowHeight: Float) {
     val width = 6.dp.toPx()
     val overhang = 6.dp.toPx()
     val handleSize = Size(width, rowHeight + overhang * 2)
     val corner = CornerRadius(width / 2)
-    listOf(left, right).forEach { x ->
+    val isShort = right - left < width * 4
+    listOf(
+        if (isShort) left - width else left - width / 2,
+        if (isShort) right else right - width / 2,
+    ).forEach { x ->
         drawRoundRect(
             color = accentContent,
-            topLeft = Offset(x - width / 2, rowTop - overhang),
+            topLeft = Offset(x, rowTop - overhang),
             size = handleSize,
             cornerRadius = corner,
         )
@@ -192,20 +195,6 @@ private fun DrawScope.drawPlayhead(x: Float) {
         topLeft = Offset(left, 0f),
         size = Size(2.dp.toPx(), size.height),
     )
-}
-
-/** 보이는 구간 음표의 세로 범위. 보이는 음표가 없으면 곡 전체로 잡는다. */
-private fun visiblePitchRange(notes: List<PitchNote>, startMs: Float, endMs: Float): Pair<Float, Float> {
-    val visible = notes.filter { it.endMs > startMs && it.startMs < endMs }.ifEmpty { notes }
-    if (visible.isEmpty()) return 57f to 72f
-    var low = visible.minOf { it.midi } - PITCH_PADDING
-    var high = visible.maxOf { it.midi } + PITCH_PADDING
-    val shortBy = MIN_VISIBLE_SEMITONES - (high - low)
-    if (shortBy > 0) {
-        low -= shortBy / 2
-        high += shortBy - shortBy / 2
-    }
-    return low.toFloat() to high.toFloat()
 }
 
 @Preview
