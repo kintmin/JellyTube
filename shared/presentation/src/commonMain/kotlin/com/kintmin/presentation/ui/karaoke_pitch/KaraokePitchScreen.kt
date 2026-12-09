@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.karaoke_pitch
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -29,6 +31,7 @@ import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchAnalysisView
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchControlsView
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchLyricsView
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchRollView
+import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchTimeLabel
 import com.kintmin.presentation.ui.karaoke_pitch.view.karaokePitchRollGestures
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -117,23 +120,29 @@ fun KaraokePitchScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            KaraokePitchRollView(
-                modifier = Modifier.weight(1f),
-                viewport = viewport,
-                notes = data.notes,
-                positionMs = positionMs,
-                gestures = { karaokePitchRollGestures(viewport) { ms -> sendIntent(KaraokePitchIntent.OnSeek(ms)) } },
-            )
+            Box(modifier = Modifier.weight(1f)) {
+                KaraokePitchRollView(
+                    modifier = Modifier.fillMaxSize(),
+                    viewport = viewport,
+                    notes = data.notes,
+                    positionMs = positionMs,
+                    gestures = { karaokePitchRollGestures(viewport) { ms -> sendIntent(KaraokePitchIntent.OnSeek(ms)) } },
+                )
+                KaraokePitchTimeLabel(
+                    modifier = Modifier.align(Alignment.TopEnd),
+                    positionMs = data.positionMs,
+                    durationMs = data.durationMs,
+                )
+            }
             KaraokePitchLyricsView(
                 modifier = Modifier,
                 lyrics = data.lyrics,
                 hasLyricsFile = data.hasLyricsFile,
                 positionMs = data.positionMs,
+                isPlaying = data.isPlaying,
             )
             KaraokePitchControlsView(
                 modifier = Modifier,
-                positionMs = data.positionMs,
-                durationMs = data.durationMs,
                 isPlaying = data.isPlaying,
                 guideVolume = data.guideVolume,
                 originalVolume = data.originalVolume,

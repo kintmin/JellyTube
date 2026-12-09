@@ -22,16 +22,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted
-import kotlin.time.Duration.Companion.milliseconds
 
+/** 시간은 롤 위에 떠 있는 [KaraokePitchTimeLabel] 이 보인다. 여기 두면 한 줄을 더 차지한다. */
 @Composable
 fun KaraokePitchControlsView(
     modifier: Modifier,
-    positionMs: Long,
-    durationMs: Long,
     isPlaying: Boolean,
     guideVolume: Float,
     originalVolume: Float,
@@ -39,32 +36,26 @@ fun KaraokePitchControlsView(
     onChangeGuideVolume: (Float) -> Unit,
     onChangeOriginalVolume: (Float) -> Unit,
 ) {
-    Column(
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        FilledIconButton(
+            modifier = Modifier.size(56.dp),
+            onClick = onClickPlayPause,
         ) {
-            FilledIconButton(
-                modifier = Modifier.size(56.dp),
-                onClick = onClickPlayPause,
-            ) {
-                Icon(
-                    imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    contentDescription = if (isPlaying) "일시정지" else "재생",
-                )
-            }
-            Text(
-                text = "${positionMs.milliseconds.to_hh_colon_mm_colon_ss()} / ${durationMs.milliseconds.to_hh_colon_mm_colon_ss()}",
-                style = MaterialTheme.typography.labelLarge,
-                color = contentMuted,
+            Icon(
+                imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                contentDescription = if (isPlaying) "일시정지" else "재생",
             )
         }
-        VolumeRow(label = "원곡", volume = originalVolume, onChange = onChangeOriginalVolume)
-        VolumeRow(label = "가이드음", volume = guideVolume, onChange = onChangeGuideVolume)
+        Column(modifier = Modifier.weight(1f)) {
+            VolumeRow(label = "원곡", volume = originalVolume, onChange = onChangeOriginalVolume)
+            VolumeRow(label = "가이드음", volume = guideVolume, onChange = onChangeGuideVolume)
+        }
     }
 }
 
@@ -101,8 +92,6 @@ private fun KaraokePitchControlsViewPreview() {
     JellyTubeTheme {
         KaraokePitchControlsView(
             modifier = Modifier,
-            positionMs = 83_000,
-            durationMs = 240_000,
             isPlaying = true,
             guideVolume = 0.5f,
             originalVolume = 1f,

@@ -41,7 +41,7 @@ import com.kintmin.presentation.ui.custom_ui.timeline.TimelineViewportState
 import com.kintmin.presentation.ui.custom_ui.timeline.rememberTimelineEdgeAutoScroller
 import com.kintmin.presentation.ui.custom_ui.timeline.rememberTimelineViewportState
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchControlsView
-import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchLyricsView
+import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchTimeLabel
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchRollView
 import com.kintmin.presentation.ui.karaoke_pitch.view.PitchRollAxis
 import com.kintmin.presentation.ui.karaoke_pitch.view.SelectionRect
@@ -145,24 +145,25 @@ fun KaraokePitchEditScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            KaraokePitchRollView(
-                modifier = Modifier.weight(1f),
-                viewport = viewport,
-                notes = data.notes,
-                positionMs = positionMs,
-                gestures = rememberEditGestures(viewport, autoScroller, data, sendIntent),
-                selectedIndices = data.selectedIndices,
-                grabbedEdge = data.grabbedEdge,
-                selectionBox = data.selectionBox,
-                isRangeFrozen = data.isGrabbing || data.selectionBox != null,
-                isRangeSticky = true,
-            )
-            KaraokePitchLyricsView(
-                modifier = Modifier,
-                lyrics = data.lyrics,
-                hasLyricsFile = data.hasLyricsFile,
-                positionMs = data.positionMs,
-            )
+            Box(modifier = Modifier.weight(1f)) {
+                KaraokePitchRollView(
+                    modifier = Modifier.fillMaxSize(),
+                    viewport = viewport,
+                    notes = data.notes,
+                    positionMs = positionMs,
+                    gestures = rememberEditGestures(viewport, autoScroller, data, sendIntent),
+                    selectedIndices = data.selectedIndices,
+                    grabbedEdge = data.grabbedEdge,
+                    selectionBox = data.selectionBox,
+                    isRangeFrozen = data.isGrabbing || data.selectionBox != null,
+                    isRangeSticky = true,
+                )
+                KaraokePitchTimeLabel(
+                    modifier = Modifier.align(Alignment.TopEnd),
+                    positionMs = data.positionMs,
+                    durationMs = data.durationMs,
+                )
+            }
             KaraokePitchEditNoteRow(
                 modifier = Modifier,
                 selectedNote = data.selectedNote,
@@ -182,8 +183,6 @@ fun KaraokePitchEditScreen(
             )
             KaraokePitchControlsView(
                 modifier = Modifier,
-                positionMs = data.positionMs,
-                durationMs = data.durationMs,
                 isPlaying = data.isPlaying,
                 guideVolume = data.guideVolume,
                 originalVolume = data.originalVolume,

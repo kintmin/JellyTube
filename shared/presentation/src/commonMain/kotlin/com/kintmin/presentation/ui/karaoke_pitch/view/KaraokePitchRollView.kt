@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -86,6 +87,8 @@ fun KaraokePitchRollView(
     Canvas(
         modifier = modifier
             .fillMaxWidth()
+            // 위아래로 한 행씩 더 그리므로 영역 밖을 잘라 낸다
+            .clipToBounds()
             .onSizeChanged {
                 viewport.updateWidth(it.width.toFloat())
                 heightPx = it.height.toFloat()
@@ -109,7 +112,7 @@ fun KaraokePitchRollView(
         }
 
         val now = positionMs.value
-        val corner = CornerRadius(rowHeight / 2)
+        val corner = CornerRadius(minOf(rowHeight / 2, 4.dp.toPx()))
         notes.forEachIndexed { index, note ->
             val left = viewport.xOf(note.startMs)
             val right = viewport.xOf(note.endMs)

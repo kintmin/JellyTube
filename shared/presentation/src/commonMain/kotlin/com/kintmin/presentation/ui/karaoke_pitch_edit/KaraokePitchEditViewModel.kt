@@ -9,7 +9,6 @@ import com.kintmin.domain.karaoke_pitch.model.KaraokePitchStatus
 import com.kintmin.domain.karaoke_pitch.model.PitchNote
 import com.kintmin.domain.karaoke_pitch.usecase.GetKaraokePitchStatusUseCase
 import com.kintmin.domain.karaoke_pitch.usecase.SaveKaraokePitchNotesUseCase
-import com.kintmin.domain.lyrics.usecase.GetParsedLyricsUseCase
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.KaraokePlayer
 import com.kintmin.presentation.port.PlaybackController
@@ -29,11 +28,10 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** 보기 화면처럼 원본 음원에 맞춘다. 가사와 음표의 시각이 원본 기준이다. */
+/** 보기 화면처럼 원본 음원에 맞춘다. 음표의 시각이 원본 기준이다. */
 class KaraokePitchEditViewModel(
     savedStateHandle: SavedStateHandle,
     private val fetchAudioMediaDetailFlowUseCase: FetchAudioMediaDetailFlowUseCase,
-    private val getParsedLyricsUseCase: GetParsedLyricsUseCase,
     private val getKaraokePitchStatusUseCase: GetKaraokePitchStatusUseCase,
     private val saveKaraokePitchNotesUseCase: SaveKaraokePitchNotesUseCase,
     private val karaokePlayer: KaraokePlayer,
@@ -167,10 +165,6 @@ class KaraokePitchEditViewModel(
             .filterNotNull()
             .first()
         audioFileFullPath = audioMedia.audioFileFullPath
-        val lyrics = audioMedia.lyricFileFullPath
-            ?.let { getParsedLyricsUseCase(it) }
-            .orEmpty()
-            .filter { it.timeMs != null && it.text.isNotBlank() }
         val notes = try {
             (getKaraokePitchStatusUseCase(audioMediaId) as? KaraokePitchStatus.Analyzed)?.notes
         } catch (e: CancellationException) {
@@ -190,8 +184,6 @@ class KaraokePitchEditViewModel(
                 title = audioMedia.name,
                 durationMs = audioMedia.audioDuration?.inWholeMilliseconds ?: 0,
                 notes = notes,
-                lyrics = lyrics,
-                hasLyricsFile = audioMedia.lyricFileFullPath != null,
                 isLoading = false,
             )
         }

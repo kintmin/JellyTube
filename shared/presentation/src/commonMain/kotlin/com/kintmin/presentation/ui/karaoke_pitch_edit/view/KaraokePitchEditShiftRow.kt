@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeButtonColors
@@ -52,11 +53,22 @@ fun KaraokePitchEditShiftRow(
             .padding(horizontal = 16.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Text(
-                modifier = Modifier.weight(1f),
                 text = "전체 밀기",
                 style = MaterialTheme.typography.labelLarge,
+            )
+            Text(
+                modifier = Modifier.weight(1f),
+                text = "가이드음이 먼저 들리면 뒤로",
+                style = MaterialTheme.typography.bodySmall,
+                color = contentMuted,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = when {
@@ -80,13 +92,6 @@ fun KaraokePitchEditShiftRow(
                 ) { onShift(deltaMs) }
             }
         }
-        Text(
-            modifier = Modifier.fillMaxWidth(),
-            text = "가이드음이 노래보다 먼저 들리면 뒤로 미세요.",
-            style = MaterialTheme.typography.bodySmall,
-            color = contentMuted,
-            textAlign = TextAlign.Center,
-        )
     }
 }
 

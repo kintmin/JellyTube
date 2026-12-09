@@ -2,7 +2,6 @@ package com.kintmin.presentation.ui.karaoke_pitch_edit
 
 import com.kintmin.domain.karaoke_pitch.model.PitchNote
 import com.kintmin.domain.karaoke_pitch.model.PitchNoteSheet
-import com.kintmin.domain.lyrics.model.LyricsLine
 import com.kintmin.presentation.ui.karaoke_pitch.KaraokePitchUiState
 import com.kintmin.presentation.ui.karaoke_pitch.view.SelectionRect
 
@@ -18,8 +17,6 @@ data class KaraokePitchEditUiState(
     /** 손잡이를 끄는 중이면 그 끝, 음높이를 끄는 중이면 null 이고 [isGrabbing] 만 켜진다. */
     val grabbedEdge: PitchNoteSheet.Edge?,
     val isGrabbing: Boolean,
-    val lyrics: List<LyricsLine>,
-    val hasLyricsFile: Boolean,
     val positionMs: Long,
     val isPlaying: Boolean,
     val guideVolume: Float,
@@ -51,8 +48,6 @@ data class KaraokePitchEditUiState(
             selectionBox = null,
             grabbedEdge = null,
             isGrabbing = false,
-            lyrics = emptyList(),
-            hasLyricsFile = false,
             positionMs = 0,
             isPlaying = false,
             guideVolume = KaraokePitchUiState.DEFAULT_GUIDE_VOLUME,
@@ -70,8 +65,6 @@ data class KaraokePitchEditUiState(
             notes = KaraokePitchUiState.getMock().notes,
             shiftedMs = 30,
             selectedIndices = setOf(2),
-            lyrics = KaraokePitchUiState.getMock().lyrics,
-            hasLyricsFile = true,
             positionMs = 2_500,
             canUndo = true,
             isDirty = true,
