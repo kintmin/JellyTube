@@ -16,6 +16,10 @@ fetch() {
     git clone --quiet --depth 1 --branch "v$ORT_VERSION" --recurse-submodules --shallow-submodules \
       https://github.com/microsoft/onnxruntime.git "$SRC"
   fi
+  if ! git -C "$SRC" tag --points-at HEAD | grep -qx "v$ORT_VERSION"; then
+    echo "$SRC 는 v$ORT_VERSION 이 아니다 — 지우고 다시 돌린다" >&2
+    exit 1
+  fi
   if ! git -C "$SRC" apply --reverse --check "$HERE/interop-minimal.patch" 2>/dev/null; then
     git -C "$SRC" apply "$HERE/interop-minimal.patch"
   fi
@@ -31,7 +35,8 @@ COMMON=(--config Release --parallel --skip_tests --compile_no_warning_as_error
 
 android() {
   local abi=$1 out=$2
-  local ndk=${ANDROID_NDK_HOME:-$ANDROID_HOME/ndk/$(ndk_version)}
+  # ANDROID_NDK_HOME 은 쓰지 않는다 — GitHub 러너가 기본 NDK 로 미리 잡아 둔다.
+  local ndk=$ANDROID_HOME/ndk/$(ndk_version)
   fetch
   python3 "$SRC/tools/ci_build/build.py" --build_dir "$HERE/build/android-$abi" --update --build "${COMMON[@]}" \
     --build_shared_lib --cmake_generator Ninja --cmake_extra_defines onnxruntime_BUILD_UNIT_TESTS=OFF \
