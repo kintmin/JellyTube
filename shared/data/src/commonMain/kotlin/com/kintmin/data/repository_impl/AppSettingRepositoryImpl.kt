@@ -7,10 +7,7 @@ import com.kintmin.data.local_datastore.toJson
 import com.kintmin.domain.app_setting.model.ListeningModeLayout
 import com.kintmin.domain.app_setting.model.PlaylistViewMode
 import com.kintmin.domain.app_setting.repository.AppSettingRepository
-import com.kintmin.domain.common.suspendRunCatching
-import com.kintmin.domain.listening_mode.model.ListeningModeSession
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 class AppSettingRepositoryImpl constructor(
@@ -84,28 +81,5 @@ class AppSettingRepositoryImpl constructor(
 
     override suspend fun resetBackupNoticeShown(): Result<Unit> {
         return datastoreUtil.updateData(PreferencesKey.HasShownBackupNotice, false)
-    }
-
-    override suspend fun getListeningModeSession(): Result<ListeningModeSession?> = suspendRunCatching {
-        val startedAtMillis = datastoreUtil.getData(PreferencesKey.ListeningModeSessionStartedAtMillis).first()
-            ?: return@suspendRunCatching null
-        ListeningModeSession(
-            bootId = datastoreUtil.getData(PreferencesKey.ListeningModeSessionBootId).first(),
-            startedAtMillis = startedAtMillis,
-        )
-    }
-
-    override suspend fun startListeningModeSession(session: ListeningModeSession): Result<Unit> = suspendRunCatching {
-        val bootId = session.bootId
-        if (bootId == null) {
-            datastoreUtil.removeData(PreferencesKey.ListeningModeSessionBootId).getOrThrow()
-        } else {
-            datastoreUtil.updateData(PreferencesKey.ListeningModeSessionBootId, bootId).getOrThrow()
-        }
-        datastoreUtil.updateData(PreferencesKey.ListeningModeSessionStartedAtMillis, session.startedAtMillis).getOrThrow()
-    }
-
-    override suspend fun clearListeningModeSession(): Result<Unit> {
-        return datastoreUtil.removeData(PreferencesKey.ListeningModeSessionStartedAtMillis)
     }
 }

@@ -22,6 +22,7 @@ import com.kintmin.domain.app_log.repository.AppLogRepository
 import com.kintmin.domain.app_log.usecase.*
 import com.kintmin.domain.app_setting.repository.AppSettingRepository
 import com.kintmin.domain.app_setting.usecase.*
+import com.kintmin.domain.listening_mode.repository.ListeningModeSessionRepository
 import com.kintmin.domain.listening_mode.usecase.EndListeningModeSessionUseCase
 import com.kintmin.domain.listening_mode.usecase.ReportAbnormalListeningModeExitUseCase
 import com.kintmin.domain.listening_mode.usecase.StartListeningModeSessionUseCase
@@ -115,6 +116,7 @@ val dataCommonModule: Module = module {
     singleOf(::AppLogRepositoryImpl) bind AppLogRepository::class
     singleOf(::SentryAppLog) bind AppLog::class
     singleOf(::AppSettingRepositoryImpl) bind AppSettingRepository::class
+    single<ListeningModeSessionRepository> { ListeningModeSessionRepositoryImpl(get()) }
     singleOf(::AudioEditRepositoryImpl) bind AudioEditRepository::class
     singleOf(::AudioMediaRepositoryImpl) bind AudioMediaRepository::class
     singleOf(::AudioPlaySettingRepositoryImpl) bind AudioPlaySettingRepository::class

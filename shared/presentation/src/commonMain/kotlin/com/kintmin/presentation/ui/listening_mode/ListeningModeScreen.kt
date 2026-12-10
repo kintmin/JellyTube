@@ -33,7 +33,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -90,9 +90,10 @@ fun ListeningModeScreen(
     sendIntent: (ListeningModeIntent) -> Unit,
 ) {
     PlaybackPollingEffect { sendIntent(ListeningModeIntent.OnRefresh) }
-    LifecycleStartEffect(Unit) {
+    // iOS 는 앱 전환기에서 지울 때 멈춤까지만 알리고 백그라운드 전환은 알리지 않는다.
+    LifecycleResumeEffect(Unit) {
         sendIntent(ListeningModeIntent.OnShown)
-        onStopOrDispose { sendIntent(ListeningModeIntent.OnHidden) }
+        onPauseOrDispose { sendIntent(ListeningModeIntent.OnHidden) }
     }
     ImmersiveLandscapeEffect()
     KeepScreenOnEffect(enabled = shouldKeepListeningModeAwake(data.isPlaying, rememberBatteryState()))

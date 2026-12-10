@@ -20,6 +20,7 @@ import platform.Foundation.NSFileSystemFreeSize
 import platform.Foundation.NSHomeDirectory
 import platform.Foundation.NSNumber
 import platform.Foundation.NSProcessInfo
+import platform.Foundation.NSThread
 import platform.Network.nw_interface_type_cellular
 import platform.Network.nw_interface_type_wifi
 import platform.Network.nw_path_get_status
@@ -115,8 +116,9 @@ class DeviceStatusImpl : DeviceStatus {
         }
     }
 
-    // UIScreen 은 메인 스레드에서만 읽는다. 첫 화면은 기기 화면이다.
+    // 첫 화면은 기기 화면이다.
     override fun getExternalDisplays(): Result<List<ExternalDisplayDto>> = runCatching {
+        check(NSThread.isMainThread) { "UIScreen 은 메인 스레드에서만 읽는다." }
         UIScreen.screens.drop(1).map { screen ->
             (screen as UIScreen).nativeBounds.useContents {
                 ExternalDisplayDto(name = null, width = size.width.toInt(), height = size.height.toInt())

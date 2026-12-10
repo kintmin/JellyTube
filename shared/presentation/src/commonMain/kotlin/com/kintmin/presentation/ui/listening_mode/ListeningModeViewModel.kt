@@ -20,6 +20,7 @@ import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
 import com.kintmin.presentation.mvi.collectIntents
+import com.kintmin.presentation.platform.continueInBackgroundWhile
 import com.kintmin.presentation.port.PlaybackController
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -40,6 +41,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
 
 /** 손대지 않으면 조작부가 사라지기까지의 시간. */
@@ -85,6 +88,7 @@ class ListeningModeViewModel constructor(
     private var syncedLines: List<LyricsLine> = emptyList()
     private var isSeeking = false
     private var hideChromeJob: Job? = null
+    private val sessionMutex = Mutex()
 
     init {
         viewModelScope.launch {
@@ -112,12 +116,15 @@ class ListeningModeViewModel constructor(
         when (intent) {
             ListeningModeIntent.OnRefresh -> refresh()
 
+            // 남기기와 지우기가 엇갈리면 가려진 뒤에 표식이 남아, 정상 종료가 비정상 종료로 올라간다.
             ListeningModeIntent.OnShown -> viewModelScope.launch {
-                startListeningModeSessionUseCase(Clock.System.now().toEpochMilliseconds())
+                sessionMutex.withLock { startListeningModeSessionUseCase(Clock.System.now().toEpochMilliseconds()) }
             }
 
-            // 화면을 나가며 오므로 곧 뷰모델이 정리된다. 표식이 남으면 다음 실행이 비정상 종료로 올린다.
-            ListeningModeIntent.OnHidden -> viewModelScope.launch(NonCancellable) { endListeningModeSessionUseCase() }
+            // 화면을 나갈 때도 오므로 뷰모델이 곧 정리돼도, 앱이 내려가도 끝까지 지운다.
+            ListeningModeIntent.OnHidden -> viewModelScope.launch(NonCancellable) {
+                continueInBackgroundWhile { sessionMutex.withLock { endListeningModeSessionUseCase() } }
+            }
 
             ListeningModeIntent.OnEffectUnavailable ->
                 appLog.sendDebugLog(DebugLog(LogTag.LISTENING_MODE, "이펙트를 그릴 수 없어 표지만 띄움"))

@@ -116,7 +116,7 @@ class AppViewModelTest {
     fun `앱이 뜨면 감상모드가 보이던 중에 끝났는지 점검한다`() {
         createViewModel()
 
-        coVerify(exactly = 1) { reportAbnormalListeningModeExitUseCase() }
+        coVerify(exactly = 1) { reportAbnormalListeningModeExitUseCase(any()) }
     }
 
     @Test

@@ -1,8 +1,8 @@
 package com.kintmin.domain.listening_mode.usecase
 
-import com.kintmin.domain.app_setting.repository.AppSettingRepository
 import com.kintmin.domain.device.repository.DeviceStatusRepository
 import com.kintmin.domain.listening_mode.model.ListeningModeSession
+import com.kintmin.domain.listening_mode.repository.ListeningModeSessionRepository
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
@@ -14,11 +14,10 @@ import com.kintmin.log.model.ErrorLog
  */
 class StartListeningModeSessionUseCase constructor(
     private val deviceStatusRepository: DeviceStatusRepository,
-    private val appSettingRepository: AppSettingRepository,
+    private val listeningModeSessionRepository: ListeningModeSessionRepository,
     private val appLog: AppLog,
 ) {
     suspend operator fun invoke(nowMillis: Long) {
-        // 외부 화면에 미러링 중이면 시스템이 매 프레임 그 화면에도 합성해 GPU 부담이 커진다.
         val displays = deviceStatusRepository.getExternalDisplays()
             .onFailure { appLog.sendErrorLog(ErrorLog(LogTag.LISTENING_MODE, "외부 화면을 읽지 못함", it)) }
             .getOrNull()
@@ -32,7 +31,7 @@ class StartListeningModeSessionUseCase constructor(
         val bootId = deviceStatusRepository.getBootId()
             .onFailure { appLog.sendErrorLog(ErrorLog(LogTag.LISTENING_MODE, "부팅 식별자를 읽지 못함", it)) }
             .getOrNull()
-        appSettingRepository.startListeningModeSession(ListeningModeSession(bootId, nowMillis))
+        listeningModeSessionRepository.startSession(ListeningModeSession(bootId, nowMillis))
             .onFailure { appLog.sendErrorLog(ErrorLog(LogTag.LISTENING_MODE, "감상모드 표식을 남기지 못함", it)) }
     }
 }

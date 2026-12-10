@@ -2,7 +2,6 @@ package com.kintmin.domain.app_setting.repository
 
 import com.kintmin.domain.app_setting.model.ListeningModeLayout
 import com.kintmin.domain.app_setting.model.PlaylistViewMode
-import com.kintmin.domain.listening_mode.model.ListeningModeSession
 import kotlinx.coroutines.flow.Flow
 
 interface AppSettingRepository {
@@ -24,8 +23,4 @@ interface AppSettingRepository {
     fun getHasShownBackupNoticeFlow(): Flow<Boolean>
     suspend fun markBackupNoticeShown(): Result<Unit>
     suspend fun resetBackupNoticeShown(): Result<Unit>
-
-    suspend fun getListeningModeSession(): Result<ListeningModeSession?>
-    suspend fun startListeningModeSession(session: ListeningModeSession): Result<Unit>
-    suspend fun clearListeningModeSession(): Result<Unit>
 }

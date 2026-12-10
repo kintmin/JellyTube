@@ -78,7 +78,8 @@ class AppViewModel(
             // 재생이 프로세스를 살려 둔 채 화면만 다시 뜬 것이라 끄지 않는다.
             if (!fetchSecretModeEnabledFlowUseCase().value) endSecretModeUseCase(SecretModeEndReason.APP_LAUNCH)
         }
-        viewModelScope.launch { reportAbnormalListeningModeExitUseCase() }
+        val launchedAtMillis = Clock.System.now().toEpochMilliseconds()
+        viewModelScope.launch { reportAbnormalListeningModeExitUseCase(launchedAtMillis) }
         applyPlaybackSettings()
         leaveSecretScreensWhenSecretModeEnds()
     }

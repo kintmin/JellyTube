@@ -29,10 +29,12 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -109,6 +111,23 @@ class ListeningModeViewModelTest {
         vm.sendIntent(ListeningModeIntent.OnHidden)
         runCurrent()
         coVerify(exactly = 1) { endSession() }
+    }
+
+    @Test
+    fun `남기는 중에 가려지면 남기기가 끝난 뒤에 지운다`() = runTest(dispatcher) {
+        val steps = mutableListOf<String>()
+        coEvery { startSession(any()) } coAnswers {
+            steps += "남기기 시작"
+            delay(100)
+            steps += "남기기 끝"
+        }
+        coEvery { endSession() } coAnswers { steps += "지우기" }
+        val vm = viewModel()
+        vm.sendIntent(ListeningModeIntent.OnShown)
+        vm.sendIntent(ListeningModeIntent.OnHidden)
+        advanceUntilIdle()
+
+        assertEquals(listOf("남기기 시작", "남기기 끝", "지우기"), steps)
     }
 
     @Test

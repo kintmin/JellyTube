@@ -109,7 +109,7 @@ sealed interface PreferencesKey<T> {
         override val key = booleanPreferencesKey("hasShownBackupNotice")
     }
 
-    /** 있으면 감상모드가 보이는 중이다. 부팅 식별자보다 나중에 쓰고 이것만 지운다. */
+    /** 있으면 감상모드가 보이는 중이다. */
     data object ListeningModeSessionStartedAtMillis : PreferencesKey<Long> {
         override val key = longPreferencesKey("listeningModeSessionStartedAtMillis")
     }
