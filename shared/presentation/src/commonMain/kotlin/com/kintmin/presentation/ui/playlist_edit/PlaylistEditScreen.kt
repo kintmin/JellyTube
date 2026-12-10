@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.playlist_edit
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,13 +31,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.animation.FocusSpreadOverlay
 import com.kintmin.presentation.platform.rememberImagePicker
@@ -198,7 +204,7 @@ fun PlaylistEditScreen(
             if (!isSideBySide) removeAction()
         }
     ) { innerPadding ->
-        val list: @Composable (Modifier) -> Unit = { modifier ->
+        val list: @Composable (Modifier, Dp) -> Unit = { modifier, bottomPadding ->
             LazyColumn(
                 modifier = modifier
                     .dragToSelect(
@@ -207,7 +213,7 @@ fun PlaylistEditScreen(
                         checkedIds = dataList.filter { it.isChecked }.map { it.id }.toSet(),
                         onCheckedIdsChange = { sendIntent(PlaylistEditListIntent.OnDragSelectItems(it)) },
                     ),
-                contentPadding = PaddingValues(bottom = if (isSideBySide) 0.dp else innerPadding.calculateBottomPadding()),
+                contentPadding = PaddingValues(bottom = bottomPadding),
                 state = scrollState,
             ) {
                 if (!isSideBySide) {
@@ -282,13 +288,21 @@ fun PlaylistEditScreen(
                 ) {
                     header()
                 }
-                Column(
+                // 버튼은 목록 위에 띄운다. 마지막 곡이 버튼 밑에서 끌려 나오게 그 높이만큼 끝을 비운다.
+                var removeActionHeight by remember { mutableIntStateOf(0) }
+                Box(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight(),
                 ) {
-                    list(Modifier.weight(1f))
-                    removeAction()
+                    list(Modifier.fillMaxSize(), with(LocalDensity.current) { removeActionHeight.toDp() })
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .onSizeChanged { removeActionHeight = it.height },
+                    ) {
+                        removeAction()
+                    }
                 }
             }
             return@Scaffold
@@ -298,6 +312,7 @@ fun PlaylistEditScreen(
             Modifier
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding()),
+            innerPadding.calculateBottomPadding(),
         )
     }
 }

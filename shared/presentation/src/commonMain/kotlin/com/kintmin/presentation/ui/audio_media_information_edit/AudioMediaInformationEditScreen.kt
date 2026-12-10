@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -255,9 +258,14 @@ fun AudioMediaInformationEditScreen(
 
         if (isLandscapeWindow()) {
             // 폭에 맞춘 그림이 가로에서는 화면 높이를 넘겨 입력칸을 밀어내므로 왼쪽 기둥에 세운다.
+            val layoutDirection = LocalLayoutDirection.current
             Row(
                 modifier = Modifier
-                    .padding(innerPadding)
+                    .padding(
+                        start = innerPadding.calculateStartPadding(layoutDirection),
+                        top = innerPadding.calculateTopPadding(),
+                        end = innerPadding.calculateEndPadding(layoutDirection),
+                    )
                     .fillMaxSize(),
             ) {
                 artwork(
@@ -268,7 +276,9 @@ fun AudioMediaInformationEditScreen(
                 LazyColumn(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight(),
+                        .fillMaxHeight()
+                        // 키보드는 입력칸이 있는 오른쪽 단만 줄인다. 그림까지 줄이면 키보드를 열 때마다 그림이 다시 맞춰진다.
+                        .padding(bottom = innerPadding.calculateBottomPadding()),
                     contentPadding = PaddingValues(top = 16.dp),
                     content = infoItems,
                 )
