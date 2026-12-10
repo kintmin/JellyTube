@@ -22,7 +22,7 @@ import com.kintmin.presentation.platform.WebViewHandle
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentSubtle
 
-private const val HOME_URL = "https://m.youtube.com/"
+internal const val YOUTUBE_HOME_URL = "https://m.youtube.com/"
 
 @Composable
 fun YoutubeWebView(
@@ -64,8 +64,8 @@ fun YoutubeWebView(
     NavigationBackHandler(state = rememberNavigationEventState(NavigationEventInfo.None)) {
         when {
             webViewHandle.canGoBack -> webViewHandle.goBack()
-            webViewHandle.currentUrl != HOME_URL ->
-                webViewHandle.loadUrl(HOME_URL, clearHistoryAfterLoad = true)
+            webViewHandle.currentUrl != YOUTUBE_HOME_URL ->
+                webViewHandle.loadUrl(YOUTUBE_HOME_URL, clearHistoryAfterLoad = true)
 
             else -> onNavigateToPlaylist()
         }

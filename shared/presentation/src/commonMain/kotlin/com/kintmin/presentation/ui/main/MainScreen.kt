@@ -1,6 +1,5 @@
 package com.kintmin.presentation.ui.main
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
@@ -17,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -49,6 +48,7 @@ import com.kintmin.presentation.platform.appUpdateInstaller
 import com.kintmin.presentation.platform.rememberAppVersionName
 import com.kintmin.presentation.platform.rememberPermissionController
 import com.kintmin.presentation.platform.rememberToaster
+import com.kintmin.presentation.platform.WebViewHandle
 import com.kintmin.presentation.platform.rememberWebViewHandle
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.topAppBarHeight
@@ -77,6 +77,7 @@ import com.kintmin.presentation.ui.main.playlist.PlaylistViewModel
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeDownloadEvent
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeDownloadIntent
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeDownloadViewModel
+import com.kintmin.presentation.ui.main.youtube_search.YOUTUBE_HOME_URL
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeUrlField
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeWebView
 import com.kintmin.presentation.ui.player_bar.PlayerBar
@@ -110,6 +111,9 @@ fun MainScreen(
     val youtubeDownloadUiState by downloadViewModel.uiState.collectAsState()
     val currentMediaItem by playerBarViewModel.uiState.collectAsState()
 
+    // 탭을 옮겨도 인스턴스를 유지하려고 탭 바깥에서 만든다. 홈으로 돌리는 이벤트도 여기서 받는다.
+    val webViewHandle = rememberWebViewHandle()
+
     val appVersion = rememberAppVersionName()
     val uriHandler = LocalUriHandler.current
     LaunchedEffect(Unit) {
@@ -128,6 +132,8 @@ fun MainScreen(
         downloadViewModel.eventFlow.collect { event ->
             when (event) {
                 is YoutubeDownloadEvent.ShowToast -> toaster.show(event.message)
+                YoutubeDownloadEvent.LoadYoutubeHome ->
+                    webViewHandle.loadUrl(YOUTUBE_HOME_URL, clearHistoryAfterLoad = true)
             }
         }
     }
@@ -162,6 +168,7 @@ fun MainScreen(
         playlistViewMode = playlistUiState.viewMode,
         playerBar = currentMediaItem,
         currentUrl = youtubeDownloadUiState.currentUrl,
+        webViewHandle = webViewHandle,
         isBackupNoticeVisible = mainUiState.isBackupNoticeVisible,
         isBackupFolderUnavailable = mainUiState.isBackupFolderUnavailable,
         navigateToBackupRestore = navigateToBackupRestore,
@@ -214,6 +221,7 @@ fun MainScreen(
     playlistViewMode: PlaylistViewMode = PlaylistViewMode.DEFAULT,
     playerBar: PlayerBarUiState,
     currentUrl: String,
+    webViewHandle: WebViewHandle = rememberWebViewHandle(),
     isBackupNoticeVisible: Boolean,
     isBackupFolderUnavailable: Boolean = false,
     navigateToBackupRestore: () -> Unit,
@@ -226,9 +234,6 @@ fun MainScreen(
     sendPlaylistIntent: (PlaylistIntent) -> Unit,
     sendPlayerBarIntent: (PlayerBarIntent) -> Unit,
 ) {
-    // 탭을 옮겨도 인스턴스를 유지하려고 여기서 만든다.
-    val webViewHandle = rememberWebViewHandle()
-
     var isSearchFieldVisible by rememberSaveable { mutableStateOf(false) }
     var searchInput by rememberSaveable { mutableStateOf("") }
     val tabSaveableStateHolder = rememberSaveableStateHolder()
@@ -242,8 +247,8 @@ fun MainScreen(
         keyboardController?.hide()
     }
 
-    // 가로에서는 상단바를 두지 않는다. 플레이리스트 탭은 제목줄을 왼쪽 기둥으로 옮기고, 검색 탭은
-    // 유튜브 페이지가 제 머리말을 가져 막대가 둘 겹쳐 보인다. 검색 탭의 동작은 받기 버튼 위에 띄운다.
+    // 검색 탭은 방향과 상관없이 상단바를 두지 않는다. 유튜브 페이지가 제 머리말을 가져 막대가 둘 겹쳐
+    // 보인다. 그 탭의 동작은 받기 버튼 위에 띄운다. 가로의 플레이리스트 탭은 제목줄을 왼쪽 기둥으로 옮긴다.
     val isLandscape = isLandscapeWindow()
     fun toggleSearchField() {
         val showSearchBar = !isSearchFieldVisible
@@ -269,30 +274,16 @@ fun MainScreen(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = when (selectedTab) {
-                    MainTabItem.Search -> Modifier.clickable(onClickLabel = "유튜브 홈으로 이동", role = Role.Button) {
-                        sendYoutubeDownloadIntent(
-                            YoutubeDownloadIntent.OnChangeUrl("https://m.youtube.com/")
-                        )
-                    }
                     // 숨은 입구다. 눌림 표시도 접근성 동작도 두지 않아 있는지 드러나지 않게 한다.
                     MainTabItem.Playlist -> Modifier.pointerInput(Unit) {
                         detectTapGestures(onLongPress = { navigateToSecretPlaylist() })
                     }
-                    MainTabItem.Debug -> Modifier
+                    MainTabItem.Search, MainTabItem.Debug -> Modifier
                 }
             )
         }
     }
     val actions: @Composable RowScope.() -> Unit = {
-        if (selectedTab == MainTabItem.Search) {
-            IconButton(onClick = ::toggleSearchField) {
-                Icon(
-                    imageVector = Icons.Rounded.Link,
-                    modifier = Modifier.size(topAppBarIconSize),
-                    contentDescription = searchFieldToggleDescription,
-                )
-            }
-        }
         if (selectedTab == MainTabItem.Playlist) {
             // 순서 변경은 내 플레이리스트에만 걸리므로 그 섹션 머리말이 갖는다.
             // 상단바에는 화면 전체에 걸리는 것만 남긴다.
@@ -315,11 +306,15 @@ fun MainScreen(
         )
     }
     val onSelectTab: (MainTabItem) -> Unit = { sendMainIntent(MainIntent.ChangeTab(it)) }
+    // 탭 막대를 직접 누른 때만 온다. 딥링크·뒤로가기로 탭이 바뀌는 길은 여기를 지나지 않는다.
+    val onReselectTab: (MainTabItem) -> Unit = { tab ->
+        if (tab == MainTabItem.Search) sendYoutubeDownloadIntent(YoutubeDownloadIntent.OnClickYoutubeHome)
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
-            if (!isLandscape) {
+            if (!isLandscape && selectedTab != MainTabItem.Search) {
                 TopAppBar(
                     expandedHeight = topAppBarHeight,
                     title = title,
@@ -335,6 +330,7 @@ fun MainScreen(
                         selectedTab = selectedTab,
                         isDebugTabVisible = isDebugTabVisible,
                         onSelectTab = onSelectTab,
+                        onReselectTab = onReselectTab,
                     )
                 }
             }
@@ -350,6 +346,7 @@ fun MainScreen(
                     selectedTab = selectedTab,
                     isDebugTabVisible = isDebugTabVisible,
                     onSelectTab = onSelectTab,
+                    onReselectTab = onReselectTab,
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
@@ -382,13 +379,11 @@ fun MainScreen(
                                         .padding(16.dp),
                                     horizontalAlignment = Alignment.End,
                                 ) {
-                                    if (isLandscape) {
-                                        SmallFloatingActionButton(onClick = ::toggleSearchField) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Link,
-                                                contentDescription = searchFieldToggleDescription,
-                                            )
-                                        }
+                                    SmallFloatingActionButton(onClick = ::toggleSearchField) {
+                                        Icon(
+                                            imageVector = if (isSearchFieldVisible) Icons.Rounded.Close else Icons.Rounded.Link,
+                                            contentDescription = searchFieldToggleDescription,
+                                        )
                                     }
                                     MainFloatingActionButton(
                                         currentUrl = currentUrl,

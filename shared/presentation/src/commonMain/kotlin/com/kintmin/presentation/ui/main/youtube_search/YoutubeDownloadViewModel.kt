@@ -51,6 +51,9 @@ class YoutubeDownloadViewModel constructor(
             is YoutubeDownloadIntent.OnShowToast -> viewModelScope.launch {
                 eventChannel.send(YoutubeDownloadEvent.ShowToast(intent.message))
             }
+            YoutubeDownloadIntent.OnClickYoutubeHome -> viewModelScope.launch {
+                eventChannel.send(YoutubeDownloadEvent.LoadYoutubeHome)
+            }
         }
     }
 

@@ -35,6 +35,7 @@ fun MainBottomTabBar(
     selectedTab: MainTabItem,
     isDebugTabVisible: Boolean,
     onSelectTab: (MainTabItem) -> Unit,
+    onReselectTab: (MainTabItem) -> Unit,
 ) {
     // NavigationBar(80dp)는 높이를 줄이면 아이템이 잘린다. 64dp 짜리는 별도 컴포넌트다.
     // 아이템은 아이콘을 위에서부터 고정 배치해 내용이 줄면 그만큼 아래가 빈다. 그래서 조금만 줄인다.
@@ -52,7 +53,7 @@ fun MainBottomTabBar(
                 icon = { TabIcon(tab) },
                 label = { TabLabel(tab, selected = tab == selectedTab) },
                 selected = tab == selectedTab,
-                onClick = { onSelectTab(tab) },
+                onClick = { if (tab == selectedTab) onReselectTab(tab) else onSelectTab(tab) },
                 colors = colors,
             )
         }
@@ -65,6 +66,7 @@ fun MainTabRail(
     selectedTab: MainTabItem,
     isDebugTabVisible: Boolean,
     onSelectTab: (MainTabItem) -> Unit,
+    onReselectTab: (MainTabItem) -> Unit,
 ) {
     // 창 가장자리 여백은 화면의 Scaffold 가 이미 준다.
     WideNavigationRail(windowInsets = WindowInsets(0)) {
@@ -81,7 +83,7 @@ fun MainTabRail(
                 icon = { TabIcon(tab) },
                 label = { TabLabel(tab, selected = tab == selectedTab) },
                 selected = tab == selectedTab,
-                onClick = { onSelectTab(tab) },
+                onClick = { if (tab == selectedTab) onReselectTab(tab) else onSelectTab(tab) },
                 colors = colors,
             )
         }
@@ -123,7 +125,7 @@ private fun TabLabel(tab: MainTabItem, selected: Boolean) {
 @Composable
 private fun MainBottomTabBarPreview() {
     JellyTubeTheme {
-        MainBottomTabBar(selectedTab = MainTabItem.Playlist, isDebugTabVisible = true, onSelectTab = {})
+        MainBottomTabBar(selectedTab = MainTabItem.Playlist, isDebugTabVisible = true, onSelectTab = {}, onReselectTab = {})
     }
 }
 
@@ -131,6 +133,6 @@ private fun MainBottomTabBarPreview() {
 @Composable
 private fun MainTabRailPreview() {
     JellyTubeTheme {
-        MainTabRail(selectedTab = MainTabItem.Playlist, isDebugTabVisible = true, onSelectTab = {})
+        MainTabRail(selectedTab = MainTabItem.Playlist, isDebugTabVisible = true, onSelectTab = {}, onReselectTab = {})
     }
 }
