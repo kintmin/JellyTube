@@ -46,7 +46,6 @@ class MainActivity : ComponentActivity() {
                 navigationEventFlow = viewModel.eventFlow,
                 mustLeaveSecretScreens = viewModel.mustLeaveSecretScreens,
                 onSecretScreensLeft = { viewModel.sendIntent(AppIntent.OnSecretScreensLeft) },
-                isDebugTabVisible = BuildConfig.DEBUG,
                 onDeepLink = { url -> viewModel.sendIntent(AppIntent.HandleDeepLink(url)) },
                 onAppBackground = { viewModel.sendIntent(AppIntent.OnAppBackground) },
             )

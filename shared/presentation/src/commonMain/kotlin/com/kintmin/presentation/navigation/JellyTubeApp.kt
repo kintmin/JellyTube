@@ -25,7 +25,6 @@ fun JellyTubeApp(
     navigationEventFlow: Flow<NavigationEvent>,
     mustLeaveSecretScreens: StateFlow<Boolean>,
     onSecretScreensLeft: () -> Unit,
-    isDebugTabVisible: Boolean,
     onDeepLink: (url: String) -> Unit,
     onAppBackground: () -> Unit,
 ) {
@@ -49,7 +48,6 @@ fun JellyTubeApp(
                     navigationEventFlow = navigationEventFlow,
                     mustLeaveSecretScreens = mustLeaveSecretScreens,
                     onSecretScreensLeft = onSecretScreensLeft,
-                    isDebugTabVisible = isDebugTabVisible,
                     onDeepLink = onDeepLink,
                 )
                 // 화면 위에 떠야 하므로 NavHost 뒤에 둔다. Android 에서는 no-op 이다.
