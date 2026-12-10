@@ -15,7 +15,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 @Composable
 actual fun ImmersiveLandscapeEffect() {
     val activity = LocalContext.current.findActivity() ?: return
-    // 회전 말고 다른 설정이 바뀌면 액티비티가 다시 만들어진다. 새 인스턴스의 지금 방향은 이미 가로라 처음 값을 넘겨 보존한다.
+    // 설정이 바뀌어 액티비티가 다시 만들어지면 새 인스턴스의 지금 방향은 이미 가로라 처음 값을 넘겨 보존한다.
     val previousOrientation = rememberSaveable { activity.requestedOrientation }
     DisposableEffect(activity) {
         // targetSdk 36 에서는 최소 너비 600dp 이상 화면이 이 요청을 무시한다. 그 화면은 세로로도 그려진다.
@@ -27,7 +27,7 @@ actual fun ImmersiveLandscapeEffect() {
         onDispose {
             insets.show(WindowInsetsCompat.Type.systemBars())
             insets.systemBarsBehavior = previousBehavior
-            // 다시 만들어지는 중에 되돌리면 새 인스턴스가 또 회전해 끝없이 다시 만들어진다.
+            // 다시 만들어지는 중에 되돌리면 세로로 돌았다가 새 인스턴스가 다시 가로로 돌린다.
             if (!activity.isChangingConfigurations) activity.requestedOrientation = previousOrientation
         }
     }
