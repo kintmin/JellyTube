@@ -127,6 +127,7 @@ fun KaraokePitchScreen(
                 title = data.title.ifEmpty { "노래방 음정" },
                 onClickBack = onBackPressed,
                 expandedHeight = if (isCompactHeight) topAppBarCompactHeight else topAppBarHeight,
+                isExperimental = true,
                 actions = {
                     if (data.phase is Phase.Analyzed) {
                         IconButton(onClick = { sendIntent(KaraokePitchIntent.OnClickNoteEdit) }) {

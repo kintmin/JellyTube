@@ -32,6 +32,7 @@ import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentDisabled
 import com.kintmin.presentation.theme.contentMuted
 import com.kintmin.presentation.theme.contentSubtle
+import com.kintmin.presentation.ui.common.ExperimentalTag
 
 /**
  * 이 음원에 딸린 기능 한 줄(가사·노래방 번호·편집본). [onClick] 이 null 이면 눌리지 않는다.
@@ -48,6 +49,7 @@ fun AudioMediaActionRowView(
     description: String? = null,
     enabled: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
+    isExperimental: Boolean = false,
 ) {
     Row(
         modifier = modifier
@@ -71,14 +73,21 @@ fun AudioMediaActionRowView(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(
-                text = title,
-                fontSize = 16.sp,
-                lineHeight = 20.sp,
-                color = if (enabled) MaterialTheme.colorScheme.onBackground else contentDisabled,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    modifier = Modifier.weight(1f, fill = false),
+                    text = title,
+                    fontSize = 16.sp,
+                    lineHeight = 20.sp,
+                    color = if (enabled) MaterialTheme.colorScheme.onBackground else contentDisabled,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (isExperimental) ExperimentalTag()
+            }
             if (description != null) {
                 Text(
                     text = description,

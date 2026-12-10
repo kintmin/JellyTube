@@ -324,6 +324,7 @@ fun AudioMediaDetailScreen(
                             icon = Icons.Rounded.GraphicEq,
                             title = "노래방 음정",
                             onClick = { navigateToKaraokePitch(data.audioMediaId) },
+                            isExperimental = true,
                         )
 
                         HorizontalDivider(
