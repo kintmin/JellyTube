@@ -80,8 +80,8 @@ final class KaraokeEngine: IosKaraokeEngine {
         file: AVAudioFile, startFrame: AVAudioFramePosition, frameCount: AVAudioFramePosition, fromMs: Int64
     ) {
         let current = generation
-        guard let now = engine.outputNode.lastRenderTime, now.isSampleTimeValid else {
-            // 엔진을 막 켜 아직 렌더 시각이 없다.
+        guard let now = freshRenderTime() else {
+            // 엔진을 막 켜 아직 새 렌더 시각이 없다.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) { [weak self] in
                 guard let self, self.generation == current else { return }
                 self.startWhenRendering(file: file, startFrame: startFrame, frameCount: frameCount, fromMs: fromMs)
@@ -173,6 +173,14 @@ final class KaraokeEngine: IosKaraokeEngine {
         player.stop()
     }
 
+    /// 엔진을 다시 켠 직후의 렌더 시각은 멈추기 전 값이라, 원곡 시작 시각의 기준으로 쓰면 멈춰 있던 시간만큼 어긋난다.
+    private func freshRenderTime() -> AVAudioTime? {
+        guard let now = engine.outputNode.lastRenderTime, now.isSampleTimeValid, now.isHostTimeValid else { return nil }
+        let current = mach_absolute_time()
+        guard current >= now.hostTime else { return now }
+        return AVAudioTime.seconds(forHostTime: current - now.hostTime) < Self.freshRenderSeconds ? now : nil
+    }
+
     private func startEngine() -> Bool {
         if engine.isRunning { return true }
         activateSession()
@@ -215,6 +223,8 @@ final class KaraokeEngine: IosKaraokeEngine {
     /// 원곡을 예약하는 데 걸리는 여유. 이보다 짧으면 첫 렌더를 놓쳐 원곡만 늦게 시작한다.
     private static let startLeadSeconds = 0.05
     private static let fallbackSampleRate = 48_000.0
+    /// 렌더 주기보다 넉넉히 길게 잡는다. 화면이 꺼지면 OS 가 IO 버퍼를 키워 주기가 100ms 가까이 된다.
+    private static let freshRenderSeconds = 0.25
 }
 
 /// 메인 스레드가 쓰고 오디오 스레드가 읽는 재생 기준점.
