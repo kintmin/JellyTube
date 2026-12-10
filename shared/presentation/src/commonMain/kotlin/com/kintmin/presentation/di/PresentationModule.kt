@@ -44,8 +44,12 @@ import com.kintmin.presentation.ui.setting.data_migration_share_playlist.Setting
 import com.kintmin.presentation.ui.setting.device_save_select.SettingDeviceSaveSelectViewModel
 import com.kintmin.presentation.ui.setting.file_share_receive.SettingFileShareReceiveViewModel
 import com.kintmin.presentation.ui.step.StepViewModel
+import com.kintmin.presentation.ui.main.my_music.MyMusicViewModel
+import com.kintmin.presentation.ui.my_music_audio_list.MyMusicAudioListViewModel
+import com.kintmin.presentation.ui.year_in_listening.YearInListeningViewModel
 import com.kintmin.presentation.ui.thumbnail_edit.ThumbnailEditViewModel
 import org.koin.core.module.Module
+import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
@@ -64,6 +68,9 @@ val presentationModule: Module = module {
     viewModelOf(::AppViewModel)
     viewModelOf(::ThumbnailEditViewModel)
     viewModelOf(::StepViewModel)
+    viewModelOf(::MyMusicViewModel)
+    viewModelOf(::MyMusicAudioListViewModel)
+    viewModel { YearInListeningViewModel(get()) }
     viewModelOf(::SettingViewModel)
     viewModelOf(::PlayerBarViewModel)
     viewModelOf(::SettingFileShareReceiveViewModel)

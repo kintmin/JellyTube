@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
@@ -44,6 +45,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kintmin.domain.app_setting.model.PlaylistViewMode
+import com.kintmin.domain.listening_stats.model.ListenedAudioMediaKind
 import com.kintmin.presentation.animation.FloatingFieldVisibility
 import com.kintmin.presentation.platform.AppPermission
 import com.kintmin.presentation.platform.appUpdateInstaller
@@ -68,6 +70,9 @@ import com.kintmin.presentation.ui.custom_ui.data_table.PaymentColumn
 import com.kintmin.presentation.ui.custom_ui.data_table.TempData
 import com.kintmin.presentation.ui.main.bottom_sheet.PlaylistReorderBottomSheet
 import com.kintmin.presentation.ui.main.floating_action.MainFloatingActionButton
+import com.kintmin.presentation.ui.main.my_music.MyMusicUiState
+import com.kintmin.presentation.ui.main.my_music.MyMusicView
+import com.kintmin.presentation.ui.main.my_music.MyMusicViewModel
 import com.kintmin.presentation.ui.main.notice.BackupNoticeBanner
 import com.kintmin.presentation.ui.main.notice.NotificationNoticeDialog
 import com.kintmin.presentation.ui.main.playlist.PlaylistEvent
@@ -103,17 +108,21 @@ fun MainScreen(
     navigateToPlaylistDownload: (url: String) -> Unit,
     navigateToBackupRestore: () -> Unit,
     navigateToListeningMode: () -> Unit,
+    navigateToMyMusicAudioList: (ListenedAudioMediaKind) -> Unit,
+    navigateToYearInListening: () -> Unit,
 ) {
     val toaster = rememberToaster()
     val mainViewModel = koinViewModel<MainViewModel>()
     val downloadViewModel = koinViewModel<YoutubeDownloadViewModel>()
     val playlistViewModel = koinViewModel<PlaylistViewModel>()
     val playerBarViewModel = koinViewModel<PlayerBarViewModel>()
+    val myMusicViewModel = koinViewModel<MyMusicViewModel>()
 
     val playlistUiState by playlistViewModel.uiState.collectAsState()
     val mainUiState by mainViewModel.uiState.collectAsState()
     val youtubeDownloadUiState by downloadViewModel.uiState.collectAsState()
     val currentMediaItem by playerBarViewModel.uiState.collectAsState()
+    val myMusicUiState by myMusicViewModel.uiState.collectAsState()
 
     val appVersion = rememberAppVersionName()
     val uriHandler = LocalUriHandler.current
@@ -166,6 +175,7 @@ fun MainScreen(
         playlist = playlistUiState.playlists,
         playlistViewMode = playlistUiState.viewMode,
         playerBar = currentMediaItem,
+        myMusic = myMusicUiState,
         currentUrl = youtubeDownloadUiState.currentUrl,
         isBackupNoticeVisible = mainUiState.isBackupNoticeVisible,
         isBackupFolderUnavailable = mainUiState.isBackupFolderUnavailable,
@@ -174,6 +184,8 @@ fun MainScreen(
         navigateToSecretPlaylist = navigateToSecretPlaylist,
         navigateToPlayerDetail = navigateToPlayerDetail,
         navigateToPlaylistDownload = navigateToPlaylistDownload,
+        navigateToMyMusicAudioList = navigateToMyMusicAudioList,
+        navigateToYearInListening = navigateToYearInListening,
         sendMainIntent = mainViewModel::sendIntent,
         sendYoutubeDownloadIntent = downloadViewModel::sendIntent,
         sendPlaylistIntent = playlistViewModel::sendIntent,
@@ -218,6 +230,7 @@ fun MainScreen(
     playlist: List<PlaylistItemUiState>,
     playlistViewMode: PlaylistViewMode = PlaylistViewMode.DEFAULT,
     playerBar: PlayerBarUiState,
+    myMusic: MyMusicUiState = MyMusicUiState(),
     currentUrl: String,
     isBackupNoticeVisible: Boolean,
     isBackupFolderUnavailable: Boolean = false,
@@ -226,6 +239,8 @@ fun MainScreen(
     navigateToSecretPlaylist: () -> Unit,
     navigateToPlayerDetail: () -> Unit,
     navigateToPlaylistDownload: (url: String) -> Unit,
+    navigateToMyMusicAudioList: (ListenedAudioMediaKind) -> Unit = {},
+    navigateToYearInListening: () -> Unit = {},
     sendMainIntent: (MainIntent) -> Unit,
     sendYoutubeDownloadIntent: (YoutubeDownloadIntent) -> Unit,
     sendPlaylistIntent: (PlaylistIntent) -> Unit,
@@ -253,6 +268,7 @@ fun MainScreen(
             val title = when (selectedTab) {
                 MainTabItem.Search -> "다운받을 유튜브 영상 검색하기"
                 MainTabItem.Playlist -> "플레이리스트"
+                MainTabItem.MyMusic -> "나의 음악"
                 MainTabItem.Debug -> "테스트뷰"
             }
             Column {
@@ -278,6 +294,7 @@ fun MainScreen(
                                     MainTabItem.Playlist -> Modifier.pointerInput(Unit) {
                                         detectTapGestures(onLongPress = { navigateToSecretPlaylist() })
                                     }
+                                    MainTabItem.MyMusic,
                                     MainTabItem.Debug -> Modifier
                                 }
                             )
@@ -373,6 +390,19 @@ fun MainScreen(
                         onClick = { sendMainIntent(MainIntent.ChangeTab(MainTabItem.Playlist)) },
                         colors = navigationBarItemColors,
                     )
+                    ShortNavigationBarItem(
+                        icon = { Icon(Icons.Rounded.Equalizer, contentDescription = null, modifier = Modifier.size(NAV_ICON_SIZE)) },
+                        label = {
+                            Text(
+                                text = "나의 음악",
+                                fontSize = NAV_LABEL_FONT_SIZE,
+                                fontWeight = if (selectedTab == MainTabItem.MyMusic) FontWeight.Bold else FontWeight.Normal,
+                            )
+                        },
+                        selected = selectedTab == MainTabItem.MyMusic,
+                        onClick = { sendMainIntent(MainIntent.ChangeTab(MainTabItem.MyMusic)) },
+                        colors = navigationBarItemColors,
+                    )
                     if (isDebugTabVisible) {
                         ShortNavigationBarItem(
                             icon = { Icon(Icons.Rounded.BugReport, contentDescription = null, modifier = Modifier.size(NAV_ICON_SIZE)) },
@@ -445,6 +475,15 @@ fun MainScreen(
                     } else {
                         null
                     },
+                )
+
+                MainTabItem.MyMusic -> MyMusicView(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
+                    uiState = myMusic,
+                    navigateToAudioMediaList = navigateToMyMusicAudioList,
+                    navigateToYearInListening = navigateToYearInListening,
                 )
 
                 MainTabItem.Debug -> DataTableView(

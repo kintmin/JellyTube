@@ -42,6 +42,9 @@ import com.kintmin.domain.app_update.repository.AppUpdateRepository
 import com.kintmin.domain.app_update.usecase.*
 import com.kintmin.domain.karaoke.usecase.*
 import com.kintmin.domain.listening_stats.repository.ListeningStatsRepository
+import com.kintmin.domain.listening_stats.usecase.GetListenedAudioMediaListUseCase
+import com.kintmin.domain.listening_stats.usecase.GetMyMusicOverviewUseCase
+import com.kintmin.domain.listening_stats.usecase.GetYearInListeningUseCase
 import com.kintmin.domain.lyrics.repository.LyricsRepository
 import com.kintmin.domain.lyrics.repository.LyricsTranslationRepository
 import com.kintmin.domain.lyrics.usecase.*
@@ -276,6 +279,9 @@ val dataCommonModule: Module = module {
     factoryOf(::GetHalfHourlyStepsUseCase)
     factoryOf(::GetLastStepSensorForTodayUseCase)
     factoryOf(::GetMonthlyDailyStepsUseCase)
+    factoryOf(::GetMyMusicOverviewUseCase)
+    factoryOf(::GetListenedAudioMediaListUseCase)
+    factoryOf(::GetYearInListeningUseCase)
     factoryOf(::GetStepCountUseCase)
     factoryOf(::ReplaceStepSensorsUseCase)
     factoryOf(::ResetDataOncePerDayUseCase)
