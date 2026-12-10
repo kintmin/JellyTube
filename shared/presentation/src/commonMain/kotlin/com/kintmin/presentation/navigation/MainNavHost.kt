@@ -109,7 +109,6 @@ fun MainNavHost(
     navigationEventFlow: Flow<NavigationEvent>,
     mustLeaveSecretScreens: StateFlow<Boolean>,
     onSecretScreensLeft: () -> Unit,
-    isDebugTabVisible: Boolean,
     onDeepLink: (url: String) -> Unit,
 ) {
     // 이 항목으로 가는 전환은 그리지 않는다. 다시 보인 뒤 비밀 화면이 밀려 나가는 모습이 보이면 안 된다.
@@ -154,7 +153,6 @@ fun MainNavHost(
         },
     ) {
         mainScreen(
-            isDebugTabVisible = isDebugTabVisible,
             navigateToPlaylistDetail = { playlistId, isBasePlaylist ->
                 navController.navigateToPlaylistDetailScreen(
                     playlistId = playlistId,

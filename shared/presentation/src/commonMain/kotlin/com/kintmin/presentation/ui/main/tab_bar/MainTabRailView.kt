@@ -17,7 +17,6 @@ import com.kintmin.presentation.ui.main.MainTabItem
 @Composable
 fun MainTabRail(
     selectedTab: MainTabItem,
-    isDebugTabVisible: Boolean,
     onSelectTab: (MainTabItem) -> Unit,
     onReselectTab: (MainTabItem) -> Unit,
     reselectLabel: String? = null,
@@ -34,7 +33,7 @@ fun MainTabRail(
             unselectedTextColor = contentMuted,
         )
         Spacer(modifier = Modifier.weight(1f))
-        visibleTabs(isDebugTabVisible).forEach { tab ->
+        MainTabItem.entries.forEach { tab ->
             val isSelected = tab == selectedTab
             NavigationRailItem(
                 modifier = Modifier.reselectAction(isSelected, reselectLabel) { onReselectTab(tab) },
@@ -53,6 +52,6 @@ fun MainTabRail(
 @Composable
 private fun MainTabRailPreview() {
     JellyTubeTheme {
-        MainTabRail(selectedTab = MainTabItem.Playlist, isDebugTabVisible = true, onSelectTab = {}, onReselectTab = {})
+        MainTabRail(selectedTab = MainTabItem.Playlist, onSelectTab = {}, onReselectTab = {})
     }
 }

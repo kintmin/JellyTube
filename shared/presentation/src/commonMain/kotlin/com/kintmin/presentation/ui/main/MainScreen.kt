@@ -57,13 +57,6 @@ import com.kintmin.presentation.theme.topAppBarRootTitleFontSize
 import com.kintmin.presentation.theme.topAppBarRootTitleLineHeight
 import com.kintmin.presentation.ui.common.AppUpdateDialog
 import com.kintmin.presentation.ui.common.floatingField
-import com.kintmin.presentation.ui.custom_ui.data_table.AgeColumn
-import com.kintmin.presentation.ui.custom_ui.data_table.DataTableView
-import com.kintmin.presentation.ui.custom_ui.data_table.DepartmentColumn
-import com.kintmin.presentation.ui.custom_ui.data_table.LineColumn
-import com.kintmin.presentation.ui.custom_ui.data_table.NameColumn
-import com.kintmin.presentation.ui.custom_ui.data_table.PaymentColumn
-import com.kintmin.presentation.ui.custom_ui.data_table.TempData
 import com.kintmin.presentation.ui.main.bottom_sheet.PlaylistReorderBottomSheet
 import com.kintmin.presentation.ui.main.floating_action.MainFloatingActionButton
 import com.kintmin.presentation.ui.main.notice.BackupNoticeBanner
@@ -88,7 +81,6 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun MainScreen(
-    isDebugTabVisible: Boolean,
     hintSecretPlaylistEntry: Boolean,
     navigateToPlaylistDetail: (id: Int, isBasePlaylist: Boolean) -> Unit,
     navigateToPlaylistEdit: (id: Int) -> Unit,
@@ -161,7 +153,6 @@ fun MainScreen(
     )
 
     MainScreen(
-        isDebugTabVisible = isDebugTabVisible,
         hintSecretPlaylistEntry = hintSecretPlaylistEntry,
         selectedTab = mainUiState.tabItem,
         playlist = playlistUiState.playlists,
@@ -214,7 +205,6 @@ fun MainScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
-    isDebugTabVisible: Boolean,
     selectedTab: MainTabItem,
     hintSecretPlaylistEntry: Boolean = false,
     playlist: List<PlaylistItemUiState>,
@@ -265,7 +255,7 @@ fun MainScreen(
         ) {
             Text(
                 // 음원추가 탭은 제목줄을 두지 않는다.
-                text = if (selectedTab == MainTabItem.Debug) "테스트뷰" else "플레이리스트",
+                text = "플레이리스트",
                 fontSize = topAppBarRootTitleFontSize,
                 lineHeight = topAppBarRootTitleLineHeight,
                 maxLines = 1,
@@ -327,7 +317,6 @@ fun MainScreen(
                     playerBarView()
                     MainBottomTabBar(
                         selectedTab = selectedTab,
-                        isDebugTabVisible = isDebugTabVisible,
                         onSelectTab = onSelectTab,
                         onReselectTab = onReselectTab,
                         reselectLabel = reselectLabel,
@@ -344,7 +333,6 @@ fun MainScreen(
             if (isLandscape) {
                 MainTabRail(
                     selectedTab = selectedTab,
-                    isDebugTabVisible = isDebugTabVisible,
                     onSelectTab = onSelectTab,
                     onReselectTab = onReselectTab,
                     reselectLabel = reselectLabel,
@@ -434,13 +422,6 @@ fun MainScreen(
                                 sidePlayerBar = playerBarView,
                             )
 
-                            MainTabItem.Debug -> DataTableView(
-                                modifier = Modifier.fillMaxSize(),
-                                dataList = TempData.getMockList(350),
-                                keySelector = { data -> data.id },
-                                fixedHeaderList = listOf(NameColumn(), DepartmentColumn()),
-                                flexibleHeaderList = listOf(AgeColumn(), PaymentColumn()) + List(30) { LineColumn() }
-                            )
                         }
                     }
                 }
@@ -458,7 +439,6 @@ fun MainScreen(
 fun MainScreenSearchTabPreview() {
     JellyTubeTheme {
         MainScreen(
-            isDebugTabVisible = true,
             selectedTab = MainTabItem.Search,
             playlist = PlaylistItemUiState.getMockList(),
             playerBar = PlayerBarUiState.getMock(),
@@ -482,7 +462,6 @@ fun MainScreenSearchTabPreview() {
 fun MainScreenPlayTabPreview() {
     JellyTubeTheme {
         MainScreen(
-            isDebugTabVisible = true,
             selectedTab = MainTabItem.Playlist,
             playlist = PlaylistItemUiState.getMockList(),
             playerBar = PlayerBarUiState.getMock(),
@@ -506,7 +485,6 @@ fun MainScreenPlayTabPreview() {
 fun MainScreenPlayTabBackupNoticePreview() {
     JellyTubeTheme {
         MainScreen(
-            isDebugTabVisible = true,
             selectedTab = MainTabItem.Playlist,
             playlist = PlaylistItemUiState.getMockList(),
             playerBar = PlayerBarUiState.getMock(),

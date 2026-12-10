@@ -15,7 +15,6 @@ import com.kintmin.presentation.ui.main.MainTabItem
 @Composable
 fun MainBottomTabBar(
     selectedTab: MainTabItem,
-    isDebugTabVisible: Boolean,
     onSelectTab: (MainTabItem) -> Unit,
     onReselectTab: (MainTabItem) -> Unit,
     reselectLabel: String? = null,
@@ -31,7 +30,7 @@ fun MainBottomTabBar(
             unselectedIconColor = contentMuted,
             unselectedTextColor = contentMuted,
         )
-        visibleTabs(isDebugTabVisible).forEach { tab ->
+        MainTabItem.entries.forEach { tab ->
             val isSelected = tab == selectedTab
             ShortNavigationBarItem(
                 modifier = Modifier.reselectAction(isSelected, reselectLabel) { onReselectTab(tab) },
@@ -49,6 +48,6 @@ fun MainBottomTabBar(
 @Composable
 private fun MainBottomTabBarPreview() {
     JellyTubeTheme {
-        MainBottomTabBar(selectedTab = MainTabItem.Playlist, isDebugTabVisible = true, onSelectTab = {}, onReselectTab = {})
+        MainBottomTabBar(selectedTab = MainTabItem.Playlist, onSelectTab = {}, onReselectTab = {})
     }
 }
