@@ -41,6 +41,7 @@ import com.kintmin.domain.karaoke.repository.KaraokeRepository
 import com.kintmin.domain.app_update.repository.AppUpdateRepository
 import com.kintmin.domain.app_update.usecase.*
 import com.kintmin.domain.karaoke.usecase.*
+import com.kintmin.domain.listening_stats.repository.ListeningStatsRepository
 import com.kintmin.domain.lyrics.repository.LyricsRepository
 import com.kintmin.domain.lyrics.repository.LyricsTranslationRepository
 import com.kintmin.domain.lyrics.usecase.*
@@ -98,6 +99,7 @@ val dataCommonModule: Module = module {
     single { get<JellyTubeDatabase>().playlistDao() }
     single { get<JellyTubeDatabase>().playlistTrackDao() }
     single { get<JellyTubeDatabase>().stepDao() }
+    single { get<JellyTubeDatabase>().listenEventDao() }
     single { get<JellyTubeDatabase>().audioEditProjectDao() }
     single { get<JellyTubeDatabase>().thumbnailEditProjectDao() }
     singleOf(::AudioMediaFacade)
@@ -112,6 +114,7 @@ val dataCommonModule: Module = module {
     singleOf(::BackupRepositoryImpl) bind BackupRepository::class
     singleOf(::DataMigrationRepositoryImpl) bind DataMigrationRepository::class
     singleOf(::DeviceStatusRepositoryImpl) bind DeviceStatusRepository::class
+    singleOf(::ListeningStatsRepositoryImpl) bind ListeningStatsRepository::class
     singleOf(::LyricsRepositoryImpl) bind LyricsRepository::class
     singleOf(::LyricsTranslationRepositoryImpl) bind LyricsTranslationRepository::class
     singleOf(::KaraokeRepositoryImpl) bind KaraokeRepository::class

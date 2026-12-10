@@ -4,4 +4,6 @@ package com.kintmin.domain.data_migration.model
 data class MigrationTrackAddition(
     val playlist: MigrationRef,
     val audioMedias: List<MigrationRef>,
+    /** 보내는 쪽에서 그 곡을 담은 시각. 없는 곡은 받는 순간으로 적는다. */
+    val createdTimeMillisByAudioMedia: Map<MigrationRef, Long> = emptyMap(),
 )

@@ -100,6 +100,18 @@ class ImportMigrationDataUseCaseTest {
         downloadSettings = settings,
     )
 
+    @Test
+    fun `기기를 옮기는 전송만 만든 시각을 그대로 둔다`() = runTest {
+        val picked = export(listOf(audio(1, "https://youtu.be/a", "a.m4a")), listOf(entry("a.m4a")))
+        val pickedRepository = FakeRepository(picked, emptyTarget)
+        useCase(pickedRepository)(endpoint, "token", {}, ACCEPT).getOrThrow()
+        assertFalse(pickedRepository.appliedPlan!!.keepsOriginalTime)
+
+        val moveRepository = FakeRepository(picked.copy(isDeviceMove = true), emptyTarget)
+        useCase(moveRepository)(endpoint, "token", {}, ACCEPT).getOrThrow()
+        assertTrue(moveRepository.appliedPlan!!.keepsOriginalTime)
+    }
+
     private fun useCase(repository: DataMigrationRepository) =
         ImportMigrationDataUseCase(repository, playlistRepository, appSettingRepository, audioMediaRepository, deviceStatusRepository, appLog)
 

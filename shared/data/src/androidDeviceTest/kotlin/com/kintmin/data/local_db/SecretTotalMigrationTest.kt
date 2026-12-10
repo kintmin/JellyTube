@@ -46,6 +46,7 @@ class SecretTotalMigrationTest {
             audioEditProjectDao = db.audioEditProjectDao(),
             thumbnailEditProjectDao = db.thumbnailEditProjectDao(),
             stepDao = db.stepDao(),
+            listenEventDao = db.listenEventDao(),
         )
     }
 

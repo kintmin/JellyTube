@@ -40,6 +40,7 @@ class AudioMediaFacadeReorderTracksTest {
             audioEditProjectDao = db.audioEditProjectDao(),
             thumbnailEditProjectDao = db.thumbnailEditProjectDao(),
             stepDao = db.stepDao(),
+            listenEventDao = db.listenEventDao(),
         )
     }
 

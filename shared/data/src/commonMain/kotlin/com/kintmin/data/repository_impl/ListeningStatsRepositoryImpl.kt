@@ -1,0 +1,95 @@
+package com.kintmin.data.repository_impl
+
+import com.kintmin.data.local_db.dao.ListenEventDao
+import com.kintmin.data.local_db.mapper.toDomain
+import com.kintmin.data.local_db.model.ListenedAudioMediaDto
+import com.kintmin.data.local_file.FileManager
+import com.kintmin.domain.audio_media.model.AudioMedia
+import com.kintmin.domain.common.suspendRunCatching
+import com.kintmin.domain.extension.toLocalDateTime
+import com.kintmin.domain.listening_stats.model.ListenKey
+import com.kintmin.domain.listening_stats.model.ListenRecord
+import com.kintmin.domain.listening_stats.model.ListenedAudioMedia
+import com.kintmin.domain.listening_stats.model.ListenedPlaylist
+import com.kintmin.domain.listening_stats.model.ListeningSummary
+import com.kintmin.domain.listening_stats.model.ListeningWrite
+import com.kintmin.domain.listening_stats.repository.ListeningStatsRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.milliseconds
+
+class ListeningStatsRepositoryImpl constructor(
+    private val listenEventDao: ListenEventDao,
+    private val fileManager: FileManager,
+) : ListeningStatsRepository {
+
+    override suspend fun insertListen(write: ListeningWrite.Insert): Result<ListenKey?> =
+        withContext(Dispatchers.IO) {
+            suspendRunCatching {
+                listenEventDao.insertNew(
+                    audioMediaId = write.audioMediaId,
+                    playlistId = write.playlistId,
+                    startedAt = write.startedAtMillis,
+                    listenedMs = write.listenedMillis,
+                    startReason = write.startReason.name,
+                )?.let { ListenKey(it.id, it.startedAt) }
+            }
+        }
+
+    override suspend fun updateListened(key: ListenKey, listenedMillis: Long): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            suspendRunCatching { listenEventDao.updateListened(key.id, key.startedAtMillis, listenedMillis) }
+        }
+
+    override fun getSummaryFlow(startMillis: Long, endMillis: Long): Flow<ListeningSummary> =
+        listenEventDao.getSummaryFlow(startMillis, endMillis)
+            .map { ListeningSummary(it.listenedMs.milliseconds, it.playCount, it.audioMediaCount) }
+            .flowOn(Dispatchers.IO)
+
+    override fun getTopAudioMediaListFlow(
+        startMillis: Long,
+        endMillis: Long,
+        limit: Int,
+    ): Flow<List<ListenedAudioMedia>> =
+        listenEventDao.getTopAudioMediaListFlow(startMillis, endMillis, limit)
+            .map { list -> list.map { it.toListenedAudioMedia() } }
+            .flowOn(Dispatchers.IO)
+
+    override fun getStaleAudioMediaListFlow(beforeMillis: Long): Flow<List<ListenedAudioMedia>> =
+        listenEventDao.getStaleAudioMediaListFlow(beforeMillis)
+            .map { list -> list.map { it.toListenedAudioMedia() } }
+            .flowOn(Dispatchers.IO)
+
+    override fun getUnheardAudioMediaListFlow(): Flow<List<AudioMedia>> =
+        listenEventDao.getUnheardAudioMediaListFlow()
+            .map { list -> list.map { it.toDomain(fileManager).getOrThrow() } }
+            .flowOn(Dispatchers.IO)
+
+    override fun getTopPlaylistListFlow(startMillis: Long, endMillis: Long, limit: Int): Flow<List<ListenedPlaylist>> =
+        listenEventDao.getTopPlaylistListFlow(startMillis, endMillis, limit)
+            .map { list ->
+                list.map {
+                    ListenedPlaylist(
+                        playlist = it.playlist.toDomain(fileManager).getOrThrow(),
+                        listened = it.listenedMs.milliseconds,
+                        playCount = it.playCount,
+                    )
+                }
+            }
+            .flowOn(Dispatchers.IO)
+
+    override fun getRecordListFlow(startMillis: Long, endMillis: Long): Flow<List<ListenRecord>> =
+        listenEventDao.getRecordListFlow(startMillis, endMillis)
+            .map { list -> list.map { ListenRecord(it.startedAt, it.playlistId, it.listenedMs) } }
+            .flowOn(Dispatchers.IO)
+
+    private fun ListenedAudioMediaDto.toListenedAudioMedia() = ListenedAudioMedia(
+        audioMedia = audioMedia.toDomain(fileManager).getOrThrow(),
+        playCount = playCount,
+        lastListenedTime = lastStartedAt.toLocalDateTime(),
+    )
+}
