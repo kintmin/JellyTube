@@ -47,6 +47,9 @@ import com.kintmin.presentation.theme.topAppBarDetailTitleFontSize
 import com.kintmin.presentation.theme.topAppBarDetailTitleLineHeight
 import com.kintmin.presentation.theme.topAppBarHeight
 import com.kintmin.presentation.ui.common.BackNavigationIconButton
+import com.kintmin.presentation.ui.common.isLandscapeWindow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyListScope
 import com.kintmin.presentation.ui.common.CollapsibleSearchField
 import com.kintmin.presentation.ui.common.ReorderableItem
 import com.kintmin.presentation.ui.common.SearchToggleButton
@@ -159,13 +162,15 @@ fun PlaylistDetailScreen(
     // 곡이 많을수록 늦게 차는 자리라, 성능 측정이 "열어서 목록까지 보이기" 를 잴 수 있게 알린다.
     ReportFullyDrawnEffect(isDrawn = isAudioListLoaded)
 
+    val isSideBySide = isLandscapeWindow()
     val scrollState = rememberLazyListState()
     val reorderState = rememberReorderState(
         listState = scrollState,
         dataList = audioPlayDataList,
         idOf = { it.id },
-        // 목록이 상단 바 밑까지 그려진다.
-        topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + topAppBarHeight,
+        // 세로에서는 목록이 상단 바 밑까지 그려진다.
+        topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() +
+            if (isSideBySide) 0.dp else topAppBarHeight,
     )
     var isSearchFieldVisible by rememberSaveable { mutableStateOf(false) }
     var searchInput by rememberSaveable { mutableStateOf("") }
@@ -181,7 +186,8 @@ fun PlaylistDetailScreen(
         listState = scrollState,
         focusId = focusAudioMediaId,
         ids = remember(audioPlayDataList) { audioPlayDataList.map { it.id } },
-        indexOffset = 1,
+        // 세로에서는 머리말이 목록의 첫 항목이다.
+        indexOffset = if (isSideBySide) 0 else 1,
     )
     val maxOffset = with(LocalDensity.current) { 280.dp.toPx() }
     // 스크롤 위치를 여기서 바로 읽으면 프레임마다 목록까지 다시 구성된다. 읽는 자리를 상단 바
@@ -201,9 +207,135 @@ fun PlaylistDetailScreen(
     val nowPlayingAudioMediaId = playerBar.nowPlayingMediaIdIn(playlistId)
     val isPlaybackPlaying = playerBar.isPlaying
 
+    val header: @Composable (innerPadding: PaddingValues) -> Unit = { innerPadding ->
+        PlaylistDetailHeaderView(
+            innerPaddingValues = innerPadding,
+            headerData = headerData,
+            isBasePlaylist = isBasePlaylist,
+            sendIntent = sendPlaylistDetailHeaderIntent,
+        )
+    }
+    val searchToggle: @Composable () -> Unit = {
+        SearchToggleButton(
+            isSearchFieldVisible = isSearchFieldVisible,
+            contentDescription = "음원 검색",
+            onClick = {
+                if (isSearchFieldVisible) closeSearchField() else isSearchFieldVisible = true
+            },
+        )
+    }
+    val playerBarView: @Composable () -> Unit = {
+        PlayerBar(
+            data = playerBar,
+            sendIntent = sendPlayerBarIntent,
+            onClickBar = navigateToPlayerDetail,
+        )
+    }
+    val trackItems: LazyListScope.() -> Unit = {
+        if (isAudioListLoaded && audioPlayDataList.isEmpty()) {
+            item {
+                PlaylistDetailListEmptyView(
+                    modifier = Modifier,
+                    searchText = searchInput,
+                    isBasePlaylist = isBasePlaylist,
+                    onClickAdd = {
+                        sendPlaylistDetailHeaderIntent(PlaylistDetailHeaderIntent.OnClickAdd)
+                    },
+                )
+            }
+        }
+
+        // 끄는 동안의 순서는 reorderState 가 들고 있다. 검색 중에는 목록이 필터
+        // 결과라 끌어 옮기는 뜻이 정의되지 않으므로 원본을 그대로 그린다.
+        val rowList = if (isSearching) audioPlayDataList else reorderState.items
+        itemsIndexed(
+            items = rowList,
+            key = { _, item -> item.id }
+        ) { _, item ->
+            if (isSearching) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(80.dp)
+                        .animateItem()
+                ) {
+                    PlaylistDetailListItemView(
+                        data = item,
+                        modifier = Modifier.matchParentSize(),
+                        canRemoveTrack = headerData.canRemoveTrack,
+                        isSecretPlaylist = headerData.isSecretPlaylist,
+                        isNowPlaying = item.id == nowPlayingAudioMediaId,
+                        isPlaying = isPlaybackPlaying,
+                        isDragging = false,
+                        sendIntent = sendPlaylistDetailListIntent,
+                    )
+                    if (focusSpread.highlightedId == item.id) {
+                        FocusSpreadOverlay(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .clipToBounds(),
+                            progress = focusSpread.progress,
+                        )
+                    }
+                }
+            } else {
+                ReorderableItem(
+                    state = reorderState,
+                    id = item.id,
+                    modifier = Modifier.height(80.dp),
+                    longPressToStart = true,
+                    onDragEnd = {
+                        if (!reorderState.isOrderChanged) return@ReorderableItem
+                        reorderState.getDraggingItemIndex()?.let {
+                            sendPlaylistDetailListIntent(
+                                PlaylistDetailListIntent.OnReorderAudioMedia(
+                                    reorderData = item,
+                                    targetData = audioPlayDataList[it],
+                                ),
+                            )
+                        }
+                    },
+                ) { dragHandleModifier ->
+                    PlaylistDetailListItemView(
+                        data = item,
+                        // 끌기를 행 전체가 받는다. 안쪽 탭 제스처는 자식이라 그대로 산다.
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .then(dragHandleModifier),
+                        canRemoveTrack = headerData.canRemoveTrack,
+                        isSecretPlaylist = headerData.isSecretPlaylist,
+                        isNowPlaying = item.id == nowPlayingAudioMediaId,
+                        isPlaying = isPlaybackPlaying,
+                        isDragging = reorderState.draggingItemId == item.id,
+                        sendIntent = sendPlaylistDetailListIntent,
+                    )
+                    if (focusSpread.highlightedId == item.id) {
+                        FocusSpreadOverlay(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .clipToBounds(),
+                            progress = focusSpread.progress,
+                        )
+                    }
+                }
+            }
+        }
+    }
+    val searchField: @Composable (Modifier) -> Unit = { modifier ->
+        CollapsibleSearchField(
+            modifier = modifier,
+            visible = isSearchFieldVisible,
+            value = searchInput,
+            placeholder = "음원 제목 검색",
+            onValueChange = ::changeSearchInput,
+            onClose = ::closeSearchField,
+        )
+    }
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
+            if (isSideBySide) return@Scaffold
             val progress = topBarProgress.value
             TopAppBar(
                 expandedHeight = topAppBarHeight,
@@ -220,27 +352,16 @@ fun PlaylistDetailScreen(
                 navigationIcon = {
                     BackNavigationIconButton(onClick = { navigateToBack() })
                 },
-                actions = {
-                    SearchToggleButton(
-                        isSearchFieldVisible = isSearchFieldVisible,
-                        contentDescription = "음원 검색",
-                        onClick = {
-                            if (isSearchFieldVisible) closeSearchField() else isSearchFieldVisible = true
-                        },
-                    )
-                },
+                actions = { searchToggle() },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background.copy(alpha = progress)
                 )
             )
         },
         bottomBar = {
+            if (isSideBySide) return@Scaffold
             Column {
-                PlayerBar(
-                    data = playerBar,
-                    sendIntent = sendPlayerBarIntent,
-                    onClickBar = navigateToPlayerDetail,
-                )
+                playerBarView()
                 Box(
                     modifier = Modifier
                         .windowInsetsBottomHeight(WindowInsets.navigationBars)
@@ -249,6 +370,26 @@ fun PlaylistDetailScreen(
             }
         }
     ) { innerPadding ->
+        if (isSideBySide) {
+            PlaylistDetailSideBySideView(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                navigateToBack = navigateToBack,
+                searchToggle = searchToggle,
+                header = { header(PaddingValues()) },
+                playerBar = playerBarView,
+            ) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    state = scrollState,
+                    content = trackItems,
+                )
+                searchField(Modifier)
+            }
+            return@Scaffold
+        }
+
         Box(modifier = Modifier.fillMaxSize()) {
             LazyColumn(
                 modifier = Modifier
@@ -256,112 +397,11 @@ fun PlaylistDetailScreen(
                     .padding(bottom = innerPadding.calculateBottomPadding()),
                 state = scrollState,
             ) {
-                item {
-                    PlaylistDetailHeaderView(
-                        innerPaddingValues = innerPadding,
-                        headerData = headerData,
-                        isBasePlaylist = isBasePlaylist,
-                        sendIntent = sendPlaylistDetailHeaderIntent,
-                    )
-                }
-                if (isAudioListLoaded && audioPlayDataList.isEmpty()) {
-                    item {
-                        PlaylistDetailListEmptyView(
-                            modifier = Modifier,
-                            searchText = searchInput,
-                            isBasePlaylist = isBasePlaylist,
-                            onClickAdd = {
-                                sendPlaylistDetailHeaderIntent(PlaylistDetailHeaderIntent.OnClickAdd)
-                            },
-                        )
-                    }
-                }
-
-                // 끄는 동안의 순서는 reorderState 가 들고 있다. 검색 중에는 목록이 필터
-                // 결과라 끌어 옮기는 뜻이 정의되지 않으므로 원본을 그대로 그린다.
-                val rowList = if (isSearching) audioPlayDataList else reorderState.items
-                itemsIndexed(
-                    items = rowList,
-                    key = { _, item -> item.id }
-                ) { _, item ->
-                    if (isSearching) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(80.dp)
-                                .animateItem()
-                        ) {
-                            PlaylistDetailListItemView(
-                                data = item,
-                                modifier = Modifier.matchParentSize(),
-                                canRemoveTrack = headerData.canRemoveTrack,
-                                isSecretPlaylist = headerData.isSecretPlaylist,
-                                isNowPlaying = item.id == nowPlayingAudioMediaId,
-                                isPlaying = isPlaybackPlaying,
-                                isDragging = false,
-                                sendIntent = sendPlaylistDetailListIntent,
-                            )
-                            if (focusSpread.highlightedId == item.id) {
-                                FocusSpreadOverlay(
-                                    modifier = Modifier
-                                        .matchParentSize()
-                                        .clipToBounds(),
-                                    progress = focusSpread.progress,
-                                )
-                            }
-                        }
-                    } else {
-                        ReorderableItem(
-                            state = reorderState,
-                            id = item.id,
-                            modifier = Modifier.height(80.dp),
-                            longPressToStart = true,
-                            onDragEnd = {
-                                if (!reorderState.isOrderChanged) return@ReorderableItem
-                                reorderState.getDraggingItemIndex()?.let {
-                                    sendPlaylistDetailListIntent(
-                                        PlaylistDetailListIntent.OnReorderAudioMedia(
-                                            reorderData = item,
-                                            targetData = audioPlayDataList[it],
-                                        ),
-                                    )
-                                }
-                            },
-                        ) { dragHandleModifier ->
-                            PlaylistDetailListItemView(
-                                data = item,
-                                // 끌기를 행 전체가 받는다. 안쪽 탭 제스처는 자식이라 그대로 산다.
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .then(dragHandleModifier),
-                                canRemoveTrack = headerData.canRemoveTrack,
-                                isSecretPlaylist = headerData.isSecretPlaylist,
-                                isNowPlaying = item.id == nowPlayingAudioMediaId,
-                                isPlaying = isPlaybackPlaying,
-                                isDragging = reorderState.draggingItemId == item.id,
-                                sendIntent = sendPlaylistDetailListIntent,
-                            )
-                            if (focusSpread.highlightedId == item.id) {
-                                FocusSpreadOverlay(
-                                    modifier = Modifier
-                                        .matchParentSize()
-                                        .clipToBounds(),
-                                    progress = focusSpread.progress,
-                                )
-                            }
-                        }
-                    }
-                }
+                item { header(innerPadding) }
+                trackItems()
             }
 
-            CollapsibleSearchField(
-                modifier = Modifier.padding(top = innerPadding.calculateTopPadding()),
-                visible = isSearchFieldVisible,
-                value = searchInput,
-                placeholder = "음원 제목 검색",
-                onValueChange = ::changeSearchInput,
-                onClose = ::closeSearchField,
-            )
+            searchField(Modifier.padding(top = innerPadding.calculateTopPadding()))
         }
     }
 }

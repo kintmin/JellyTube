@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -73,6 +75,7 @@ import com.kintmin.presentation.ui.common.FullScreenImageViewer
 import com.kintmin.presentation.ui.common.fittedArtworkHeight
 import com.kintmin.presentation.ui.common.JellyTubeDropdownMenu
 import com.kintmin.presentation.ui.common.SectionHeader
+import com.kintmin.presentation.ui.common.isLandscapeWindow
 import com.kintmin.presentation.ui.playlist_edit.dialog.DeleteFullAudioMediaListDialog
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -115,6 +118,9 @@ fun AudioMediaDetailScreen(
         sendIntent = mainViewModel::sendIntent,
     )
 }
+
+/** 가로에서 사진이 차지하는 몫. 나머지는 정보 목록이 읽기 좋은 폭으로 남는다. */
+private const val SIDE_ARTWORK_WEIGHT = 0.4f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -216,6 +222,216 @@ fun AudioMediaDetailScreen(
             }
         }
     ) { innerPadding ->
+        val infoItems: LazyListScope.() -> Unit = {
+            item(key = -1) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                        .background(MaterialTheme.colorScheme.background)
+                        .padding(top = 20.dp)
+                ) {
+                    AudioMediaDetailInfoView(
+                        data = data,
+                        onClickSource = { url -> navigateToMainSearchTab(url) },
+                    )
+
+                    if (!data.isDeleted) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 20.dp, horizontal = 16.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
+
+                        AudioMediaActionRowView(
+                            icon = Icons.Rounded.Lyrics,
+                            title = if (data.hasLyrics) "가사" else "가사 검색",
+                            description = if (data.hasLyrics) "저장됨" else null,
+                            onClick = {
+                                if (data.hasLyrics) {
+                                    navigateToLyricsViewer(data.audioMediaId)
+                                } else {
+                                    navigateToLyricsSearch(
+                                        data.audioMediaId,
+                                        data.audioMediaName,
+                                        data.audioDurationSeconds,
+                                        data.playbackDurationSeconds,
+                                    )
+                                }
+                            },
+                        )
+
+                        if (data.tjKaraokeNumber == null) {
+                            AudioMediaActionRowView(
+                                icon = Icons.Rounded.Mic,
+                                title = "TJ 노래방 번호 찾기",
+                                onClick = { navigateToKaraokeSearch(data.audioMediaId, data.audioMediaName) },
+                            )
+                        } else {
+                            AudioMediaActionRowView(
+                                icon = Icons.Rounded.Mic,
+                                title = "TJ 노래방 번호",
+                                description = data.tjKaraokeNumber,
+                                onClick = null,
+                                trailing = {
+                                    AudioMediaActionUnlinkButton(
+                                        contentDescription = "노래방 번호 연동 해제",
+                                        onClick = { isShowKaraokeUnlinkDialog = true },
+                                    )
+                                },
+                            )
+                        }
+
+                        val audioEditTrailing: (@Composable () -> Unit)? = when {
+                            data.isAudioEditSaving -> {
+                                { AudioMediaActionProgressIndicator() }
+                            }
+                            data.hasEditedAudio -> {
+                                {
+                                    AudioMediaActionUnlinkButton(
+                                        contentDescription = "원본으로 되돌리기",
+                                        onClick = { isShowAudioEditRevertDialog = true },
+                                    )
+                                }
+                            }
+                            else -> null
+                        }
+                        AudioMediaActionRowView(
+                            icon = Icons.Rounded.ContentCut,
+                            title = when {
+                                data.isAudioEditSaving -> "편집본 저장 중"
+                                data.hasEditedAudio -> "편집본 사용 중"
+                                else -> "음원 편집"
+                            },
+                            description = if (data.hasEditedAudio && !data.isAudioEditSaving) data.playTime else null,
+                            // 저장이 끝나면 편집본이 다시 연결되므로 저장 중에는 편집도 되돌리기도 막는다
+                            enabled = !data.isAudioEditSaving,
+                            onClick = { navigateToAudioEdit(data.audioMediaId) },
+                            trailing = audioEditTrailing,
+                        )
+
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 20.dp, horizontal = 16.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
+                    }
+
+                    if (!data.isDeleted) {
+                        SectionHeader(text = "플레이리스트")
+                        if (data.isLoaded && data.playlists.isEmpty()) {
+                            Text(
+                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
+                                text = "아직 추가된 플레이리스트가 없습니다.",
+                                fontSize = 16.sp,
+                                color = contentMuted,
+                            )
+                        }
+                    }
+                }
+            }
+
+            items(
+                count = data.playlists.count(),
+                key = { index -> data.playlists[index].playlistId }
+            ) { index ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .background(MaterialTheme.colorScheme.background)
+                        .clickable {
+                            navigateToPlaylistDetailScreen(data.playlists[index].playlistId, data.audioMediaId)
+                        }
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        modifier = Modifier.weight(1f),
+                        text = data.playlists[index].playlistName,
+                        fontSize = 16.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        modifier = Modifier.padding(start = 12.dp),
+                        text = "${data.playlists[index].playlistAddedTime} 추가",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            if (data.audioMediaDescription.isNotBlank()) {
+                item(key = -3) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.background)
+                            .padding(bottom = 24.dp),
+                    ) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 20.dp, horizontal = 16.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
+                        AudioMediaDescriptionView(description = data.audioMediaDescription)
+                    }
+                }
+            }
+        }
+        val fullScreenIcon: @Composable () -> Unit = {
+            if (data.imageFileFullPath != null) {
+                Icon(
+                    imageVector = Icons.Rounded.Fullscreen,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .padding(end = 16.dp, bottom = 16.dp)
+                        .size(32.dp)
+                        .background(
+                            color = overlayScrim,
+                            shape = CircleShape,
+                        )
+                        .padding(6.dp),
+                    tint = overlayContent,
+                )
+            }
+        }
+        val artworkTapModifier = Modifier
+            .clickable(enabled = data.imageFileFullPath != null) {
+                isShowFullScreenImageViewer = true
+            }
+            .semantics {
+                if (data.imageFileFullPath != null) {
+                    contentDescription = "썸네일 크게 보기"
+                }
+            }
+
+        if (isLandscapeWindow()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+            ) {
+                FittedArtwork(
+                    imageFileFullPath = data.imageFileFullPath,
+                    aspectRatio = data.imageAspectRatio,
+                    modifier = Modifier
+                        .weight(SIDE_ARTWORK_WEIGHT)
+                        .fillMaxHeight()
+                        .background(MaterialTheme.colorScheme.surface)
+                        .then(artworkTapModifier),
+                    overlay = {
+                        Box(modifier = Modifier.align(Alignment.BottomEnd)) { fullScreenIcon() }
+                    },
+                )
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f - SIDE_ARTWORK_WEIGHT)
+                        .fillMaxHeight(),
+                    content = infoItems,
+                )
+            }
+            return@Scaffold
+        }
+
         val layoutDirection = LocalLayoutDirection.current
         BoxWithConstraints(
             modifier = Modifier
@@ -246,186 +462,13 @@ fun AudioMediaDetailScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(artworkHeight)
-                            .clickable(enabled = data.imageFileFullPath != null) {
-                                isShowFullScreenImageViewer = true
-                            }
-                            .semantics {
-                                if (data.imageFileFullPath != null) {
-                                    contentDescription = "썸네일 크게 보기"
-                                }
-                            },
+                            .then(artworkTapModifier),
                         contentAlignment = Alignment.BottomEnd,
                     ) {
-                        if (data.imageFileFullPath != null) {
-                            Icon(
-                                imageVector = Icons.Rounded.Fullscreen,
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .padding(end = 16.dp, bottom = 16.dp)
-                                    .size(32.dp)
-                                    .background(
-                                        color = overlayScrim,
-                                        shape = CircleShape,
-                                    )
-                                    .padding(6.dp),
-                                tint = overlayContent,
-                            )
-                        }
+                        fullScreenIcon()
                     }
                 }
-                item(key = -1) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-                            .background(MaterialTheme.colorScheme.background)
-                            .padding(top = 20.dp)
-                    ) {
-                        AudioMediaDetailInfoView(
-                            data = data,
-                            onClickSource = { url -> navigateToMainSearchTab(url) },
-                        )
-
-                        if (!data.isDeleted) {
-                            HorizontalDivider(
-                                modifier = Modifier.padding(vertical = 20.dp, horizontal = 16.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant,
-                            )
-
-                            AudioMediaActionRowView(
-                                icon = Icons.Rounded.Lyrics,
-                                title = if (data.hasLyrics) "가사" else "가사 검색",
-                                description = if (data.hasLyrics) "저장됨" else null,
-                                onClick = {
-                                    if (data.hasLyrics) {
-                                        navigateToLyricsViewer(data.audioMediaId)
-                                    } else {
-                                        navigateToLyricsSearch(
-                                            data.audioMediaId,
-                                            data.audioMediaName,
-                                            data.audioDurationSeconds,
-                                            data.playbackDurationSeconds,
-                                        )
-                                    }
-                                },
-                            )
-
-                            if (data.tjKaraokeNumber == null) {
-                                AudioMediaActionRowView(
-                                    icon = Icons.Rounded.Mic,
-                                    title = "TJ 노래방 번호 찾기",
-                                    onClick = { navigateToKaraokeSearch(data.audioMediaId, data.audioMediaName) },
-                                )
-                            } else {
-                                AudioMediaActionRowView(
-                                    icon = Icons.Rounded.Mic,
-                                    title = "TJ 노래방 번호",
-                                    description = data.tjKaraokeNumber,
-                                    onClick = null,
-                                    trailing = {
-                                        AudioMediaActionUnlinkButton(
-                                            contentDescription = "노래방 번호 연동 해제",
-                                            onClick = { isShowKaraokeUnlinkDialog = true },
-                                        )
-                                    },
-                                )
-                            }
-
-                            val audioEditTrailing: (@Composable () -> Unit)? = when {
-                                data.isAudioEditSaving -> {
-                                    { AudioMediaActionProgressIndicator() }
-                                }
-                                data.hasEditedAudio -> {
-                                    {
-                                        AudioMediaActionUnlinkButton(
-                                            contentDescription = "원본으로 되돌리기",
-                                            onClick = { isShowAudioEditRevertDialog = true },
-                                        )
-                                    }
-                                }
-                                else -> null
-                            }
-                            AudioMediaActionRowView(
-                                icon = Icons.Rounded.ContentCut,
-                                title = when {
-                                    data.isAudioEditSaving -> "편집본 저장 중"
-                                    data.hasEditedAudio -> "편집본 사용 중"
-                                    else -> "음원 편집"
-                                },
-                                description = if (data.hasEditedAudio && !data.isAudioEditSaving) data.playTime else null,
-                                // 저장이 끝나면 편집본이 다시 연결되므로 저장 중에는 편집도 되돌리기도 막는다
-                                enabled = !data.isAudioEditSaving,
-                                onClick = { navigateToAudioEdit(data.audioMediaId) },
-                                trailing = audioEditTrailing,
-                            )
-
-                            HorizontalDivider(
-                                modifier = Modifier.padding(vertical = 20.dp, horizontal = 16.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant,
-                            )
-                        }
-
-                        if (!data.isDeleted) {
-                            SectionHeader(text = "플레이리스트")
-                            if (data.isLoaded && data.playlists.isEmpty()) {
-                                Text(
-                                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
-                                    text = "아직 추가된 플레이리스트가 없습니다.",
-                                    fontSize = 16.sp,
-                                    color = contentMuted,
-                                )
-                            }
-                        }
-                    }
-                }
-
-                items(
-                    count = data.playlists.count(),
-                    key = { index -> data.playlists[index].playlistId }
-                ) { index ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 56.dp)
-                            .background(MaterialTheme.colorScheme.background)
-                            .clickable {
-                                navigateToPlaylistDetailScreen(data.playlists[index].playlistId, data.audioMediaId)
-                            }
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            modifier = Modifier.weight(1f),
-                            text = data.playlists[index].playlistName,
-                            fontSize = 16.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            modifier = Modifier.padding(start = 12.dp),
-                            text = "${data.playlists[index].playlistAddedTime} 추가",
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-
-                if (data.audioMediaDescription.isNotBlank()) {
-                    item(key = -3) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.background)
-                                .padding(bottom = 24.dp),
-                        ) {
-                            HorizontalDivider(
-                                modifier = Modifier.padding(vertical = 20.dp, horizontal = 16.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant,
-                            )
-                            AudioMediaDescriptionView(description = data.audioMediaDescription)
-                        }
-                    }
-                }
+                infoItems()
             }
         }
     }
