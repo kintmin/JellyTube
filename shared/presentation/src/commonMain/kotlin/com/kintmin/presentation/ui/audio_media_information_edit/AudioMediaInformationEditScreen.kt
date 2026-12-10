@@ -47,6 +47,7 @@ import com.kintmin.presentation.ui.common.DetailTopAppBar
 import com.kintmin.presentation.ui.common.EditableArtwork
 import com.kintmin.presentation.ui.common.fittedArtworkHeight
 import com.kintmin.presentation.ui.common.JellyTubeBottomSheet
+import com.kintmin.presentation.ui.common.keepScrollInsideSheet
 import com.kintmin.presentation.ui.common.SectionHeader
 import com.kintmin.presentation.ui.common.imeAwareContentWindowInsets
 import com.kintmin.presentation.ui.common.UnderlineTextField
@@ -266,7 +267,7 @@ private fun AddPlaylistBottomSheet(
 ) {
     JellyTubeBottomSheet(onDismissRequest = onDismissRequest) {
         LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().keepScrollInsideSheet(),
         ) {
             if (playlists.isEmpty()) {
                 item {

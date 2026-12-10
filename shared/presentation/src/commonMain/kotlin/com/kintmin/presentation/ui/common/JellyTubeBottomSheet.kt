@@ -10,7 +10,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.platform.PlatformBottomSheetSystemBarEffect
 import com.kintmin.presentation.theme.JellyTubeTheme
@@ -35,6 +40,18 @@ fun JellyTubeBottomSheet(
         PlatformBottomSheetSystemBarEffect(lightNavigationBarIcons = false)
         content()
     }
+}
+
+/**
+ * 시트 안의 목록이 끝에 닿은 뒤 남은 스크롤과 튕김을 시트에 넘기지 않는다. 넘기면 목록을 위로 되돌리던
+ * 손짓이 시트를 끌어내려 닫는다. 시트는 손잡이로만 끌린다.
+ */
+fun Modifier.keepScrollInsideSheet(): Modifier = nestedScroll(ScrollToSheetBlocker)
+
+private object ScrollToSheetBlocker : NestedScrollConnection {
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset = available
+
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity = available
 }
 
 @Preview
