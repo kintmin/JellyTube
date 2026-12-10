@@ -14,6 +14,17 @@ const CONTEXT: usize = SAMPLE_RATE;
 const FIRST_CENTS: f64 = 1997.3794084376191;
 const CENTS_STEP: f64 = 20.0;
 
+/// 채널을 평균해 모노로 섞는다. 디코더 버퍼마다 부르므로 곡 전체를 다채널로 들고 있지 않는다.
+pub fn downmix(interleaved: &[f32], channels: usize, out: &mut [f32]) -> Result<(), String> {
+    if channels == 0 || interleaved.len() != out.len() * channels {
+        return Err(format!("{} 샘플을 {channels} 채널 {} 프레임으로 나눌 수 없다", interleaved.len(), out.len()));
+    }
+    for (frame, mono) in interleaved.chunks_exact(channels).zip(out.iter_mut()) {
+        *mono = frame.iter().sum::<f32>() / channels as f32;
+    }
+    Ok(())
+}
+
 pub fn resample(pcm: &[f32], rate_in: usize) -> Result<Vec<f32>, String> {
     if rate_in == 0 {
         return Err("rate_in 은 0 보다 커야 한다".into());
@@ -169,6 +180,34 @@ mod android {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "system" fn Java_com_kintmin_data_karaoke_1pitch_PitchNative_downmix<'l>(
+        mut env: JNIEnv<'l>,
+        _class: JClass<'l>,
+        interleaved: JFloatArray<'l>,
+        frames: jint,
+        channels: jint,
+        out: JFloatArray<'l>,
+        out_offset: jint,
+    ) {
+        let result = (|| -> Result<(), String> {
+            let (frames, channels, out_offset) = match (usize::try_from(frames), usize::try_from(channels), usize::try_from(out_offset)) {
+                (Ok(f), Ok(c), Ok(o)) => (f, c, o),
+                _ => return Err("frames·channels·out_offset 이 음수다".into()),
+            };
+            let mut input = vec![0f32; frames * channels];
+            env.get_float_array_region(&interleaved, 0, &mut input).map_err(|e| e.to_string())?;
+            let mut mono = vec![0f32; frames];
+            super::downmix(&input, channels, &mut mono)?;
+            env.set_float_array_region(&out, out_offset as i32, &mono).map_err(|e| e.to_string())
+        })();
+        if let Err(message) = result {
+            if !env.exception_check().unwrap_or(false) {
+                let _ = env.throw_new("java/lang/RuntimeException", message);
+            }
+        }
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "system" fn Java_com_kintmin_data_karaoke_1pitch_PitchNative_resample<'l>(
         mut env: JNIEnv<'l>,
         _class: JClass<'l>,
@@ -258,6 +297,20 @@ mod tests {
     fn write_frames_rejects_an_output_with_too_few_frames() {
         let mut out = [0f32; 3];
         assert!(write_frames(&mut out, &[1, 2, 360], &[0.0; 720], 0, 0.25).is_err());
+    }
+
+    #[test]
+    fn downmix_averages_the_channels_of_each_frame() {
+        let mut out = [0f32; 2];
+        downmix(&[1.0, 0.0, -0.5, 0.5], 2, &mut out).unwrap();
+        assert_eq!(out, [0.5, 0.0]);
+    }
+
+    #[test]
+    fn downmix_rejects_a_buffer_that_does_not_fit_the_frames() {
+        let mut out = [0f32; 2];
+        assert!(downmix(&[1.0, 0.0, -0.5], 2, &mut out).is_err());
+        assert!(downmix(&[], 0, &mut []).is_err());
     }
 
     #[test]

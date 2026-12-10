@@ -6,36 +6,20 @@ import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.AudioProcessor.UnhandledAudioFormatException
 import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
-import com.kintmin.domain.karaoke_pitch.model.PitchNote
-import com.kintmin.presentation.port.model.GuideTone
+import com.kintmin.presentation.port.model.GuideToneMixer
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
  * 디코딩된 원곡 PCM 에 가이드음을 더한다. 같은 버퍼에 섞으므로 출력 지연과 상관없이 박자가 맞는다.
- * 재생 스레드가 부르고, [notes]·[volume]·[originalVolume] 은 메인 스레드가 바꾼다.
+ * 재생 스레드가 부르고, [guide]·[originalVolume] 은 메인 스레드가 바꾼다.
  * 원곡 볼륨을 플레이어 볼륨으로 줄이면 섞은 뒤라 가이드음까지 같이 줄어든다.
  */
 @OptIn(UnstableApi::class)
-internal class GuideToneAudioProcessor : BaseAudioProcessor() {
-
-    @Volatile
-    var notes: List<PitchNote> = emptyList()
-        set(value) {
-            field = value
-            guide = null
-        }
-
-    @Volatile
-    var volume: Float = DEFAULT_VOLUME
+internal class GuideToneAudioProcessor(private val guide: GuideToneMixer) : BaseAudioProcessor() {
 
     @Volatile
     var originalVolume: Float = DEFAULT_VOLUME
-
-    @Volatile
-    private var guide: GuideTone? = null
-
-    val guideGain: Float get() = volume * GuideTone.GUIDE_MAX_GAIN
 
     /** 지금 들어오는 입력의 첫 프레임이 곡의 몇 번째 프레임인지. */
     private var positionFrame = 0L
@@ -45,7 +29,6 @@ internal class GuideToneAudioProcessor : BaseAudioProcessor() {
         if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT && inputAudioFormat.encoding != C.ENCODING_PCM_FLOAT) {
             throw UnhandledAudioFormatException(inputAudioFormat)
         }
-        guide = null
         return inputAudioFormat
     }
 
@@ -60,15 +43,13 @@ internal class GuideToneAudioProcessor : BaseAudioProcessor() {
         val format = inputAudioFormat
         val frames = size / format.bytesPerFrame
         if (scratch.size < frames) scratch = FloatArray(frames)
-        val gain = guideGain
         val originalGain = originalVolume
-        val tone = guide ?: GuideTone(notes, format.sampleRate).also { guide = it }
-        if (gain > 0f) tone.render(positionFrame, scratch, frames) else scratch.fill(0f, 0, frames)
+        guide.render(positionFrame, scratch, frames, format.sampleRate)
 
         val input = inputBuffer.order(ByteOrder.nativeOrder())
         val output = replaceOutputBuffer(size)
         for (frame in 0 until frames) {
-            val add = scratch[frame] * gain
+            val add = scratch[frame]
             repeat(format.channelCount) {
                 if (format.encoding == C.ENCODING_PCM_FLOAT) {
                     output.putFloat((input.getFloat() * originalGain + add).coerceIn(-1f, 1f))

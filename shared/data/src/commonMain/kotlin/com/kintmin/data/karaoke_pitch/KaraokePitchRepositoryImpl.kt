@@ -49,7 +49,10 @@ internal class KaraokePitchRepositoryImpl(
         onProgress: (KaraokePitchProgress) -> Unit,
     ): PitchTrack = withContext(Dispatchers.IO) {
         val engine = estimator.engineAsset()
-        val pending = listOfNotNull(engine, ReleaseAsset.MODEL).filterNot(::isInstalled)
+        val current = listOfNotNull(engine, ReleaseAsset.MODEL)
+        // 버전이 바뀌면 이름이 바뀐다. 옛 파일은 사용자가 지울 길이 없어 받기 전에 치운다.
+        fileSystem.deleteChildrenExcept(estimator.assetDir, current.map { it.name }.toSet())
+        val pending = current.filterNot(::isInstalled)
         val totalBytes = pending.sumOf { it.sizeBytes }.coerceAtLeast(1)
         var doneBytes = 0L
         for (asset in pending) {
@@ -108,4 +111,8 @@ internal class KaraokePitchRepositoryImpl(
     private companion object {
         const val BUFFER_SIZE = 64 * 1024
     }
+}
+
+internal fun FileSystem.deleteChildrenExcept(dir: Path, keep: Set<String>) {
+    listOrNull(dir)?.filter { it.name !in keep }?.forEach { delete(it) }
 }

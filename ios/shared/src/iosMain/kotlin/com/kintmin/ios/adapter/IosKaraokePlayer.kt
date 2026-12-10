@@ -5,13 +5,14 @@ import com.kintmin.ios.bridge.IosGuideToneSource
 import com.kintmin.ios.bridge.IosKaraokeEngine
 import com.kintmin.ios.bridge.IosKaraokePlayerBridge
 import com.kintmin.presentation.port.KaraokePlayer
-import com.kintmin.presentation.port.model.GuideTone
+import com.kintmin.presentation.port.model.GuideToneMixer
 
 internal class IosKaraokePlayer(
     private val bridge: IosKaraokePlayerBridge,
 ) : KaraokePlayer {
 
-    private val guide = IosGuideToneSource()
+    private val mixer = GuideToneMixer()
+    private val guide = IosGuideToneSource(mixer)
     private var engine: IosKaraokeEngine? = null
     private var audioFileFullPath: String? = null
     private var originalVolume = 1f
@@ -24,7 +25,7 @@ internal class IosKaraokePlayer(
 
     override fun play(audioFileFullPath: String, notes: List<PitchNote>, startAtMs: Long) {
         val current = engine()
-        guide.notes = notes
+        mixer.notes = notes
         if (this.audioFileFullPath != audioFileFullPath) {
             if (!current.openKaraokeAudio(audioFileFullPath)) return
             this.audioFileFullPath = audioFileFullPath
@@ -41,19 +42,15 @@ internal class IosKaraokePlayer(
     }
 
     override fun setNotes(notes: List<PitchNote>) {
-        guide.notes = notes
+        mixer.notes = notes
     }
 
     override fun previewNote(midi: Int) {
-        val samples = FloatArray((PREVIEW_SAMPLE_RATE * PREVIEW_MS / 1000).toInt())
-        GuideTone(listOf(PitchNote(0, PREVIEW_MS, midi)), PREVIEW_SAMPLE_RATE).render(0, samples, samples.size)
-        val gain = guide.gain
-        for (i in samples.indices) samples[i] = (samples[i] * gain).coerceIn(-1f, 1f)
-        engine().playKaraokePreview(samples, PREVIEW_SAMPLE_RATE)
+        engine().playKaraokePreview(mixer.previewSamples(midi), GuideToneMixer.PREVIEW_SAMPLE_RATE)
     }
 
     override fun setGuideVolume(volume: Float) {
-        guide.volume = volume.coerceIn(0f, 1f)
+        mixer.volume = volume
     }
 
     override fun setOriginalVolume(volume: Float) {
@@ -70,10 +67,5 @@ internal class IosKaraokePlayer(
     private fun engine(): IosKaraokeEngine = engine ?: bridge.createKaraokeEngine(guide).also {
         it.setKaraokeOriginalVolume(originalVolume)
         engine = it
-    }
-
-    private companion object {
-        const val PREVIEW_SAMPLE_RATE = 44_100
-        const val PREVIEW_MS = 400L
     }
 }

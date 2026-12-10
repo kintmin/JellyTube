@@ -1,6 +1,7 @@
 package com.kintmin.data.karaoke_pitch
 
 import com.kintmin.domain.karaoke_pitch.model.PitchNote
+import com.kintmin.domain.karaoke_pitch.model.PitchNoteSheet
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -19,11 +20,12 @@ internal object PitchNotesJson {
         Stored(version = VERSION, notes = notes.map { listOf(it.startMs, it.endMs, it.midi.toLong()) }),
     )
 
-    /** 읽지 못하거나 다른 형식 번호면 null. */
+    /** 읽지 못하거나, 다른 형식 번호거나, 편집 규칙을 어긴 목록이면 null — 백업·이전으로 다른 앱이 쓴 값도 들어온다. */
     fun decode(text: String): List<PitchNote>? {
         val stored = runCatching { json.decodeFromString(Stored.serializer(), text) }.getOrNull() ?: return null
-        if (stored.version != VERSION) return null
-        return stored.notes.map { PitchNote(startMs = it[0], endMs = it[1], midi = it[2].toInt()) }
+        if (stored.version != VERSION || stored.notes.any { it.size != 3 }) return null
+        val notes = stored.notes.map { PitchNote(startMs = it[0], endMs = it[1], midi = it[2].toInt()) }
+        return notes.takeIf(PitchNoteSheet::isWellFormed)
     }
 
     @Serializable

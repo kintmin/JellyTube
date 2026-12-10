@@ -20,10 +20,18 @@ data class PitchNoteSheet(
 
         /** 앞뒤에 음표가 없을 때 새 음표의 높이. C4. */
         const val DEFAULT_MIDI = 60
+
+        /** 이 클래스가 지키는 규칙(정렬·겹치지 않음·길이·목소리 범위)을 따르는 목록인가. */
+        fun isWellFormed(notes: List<PitchNote>): Boolean =
+            notes.all { it.startMs >= 0 && it.endMs > it.startMs && it.midi in PitchNote.LOWEST_MIDI..PitchNote.HIGHEST_MIDI } &&
+                notes.zipWithNext().all { (before, after) -> after.startMs >= before.endMs }
+
+        /** 곡 길이를 모르거나 분석 결과가 조금 넘치면 마지막 음표의 끝까지를 길이로 본다. */
+        fun durationMsOf(audioDurationMs: Long?, notes: List<PitchNote>): Long =
+            maxOf(audioDurationMs ?: 0L, notes.lastOrNull()?.endMs ?: 0L)
     }
 
-    /** 분석 결과가 곡 길이보다 조금 넘칠 수 있어, 그 끝까지는 음표 자리로 본다. */
-    private val lastMs: Long get() = maxOf(durationMs, notes.lastOrNull()?.endMs ?: 0L)
+    private val lastMs: Long get() = durationMsOf(durationMs, notes)
 
     fun noteIndexAt(ms: Long): Int? =
         notes.indexOfFirst { ms >= it.startMs && ms < it.endMs }.takeIf { it >= 0 }

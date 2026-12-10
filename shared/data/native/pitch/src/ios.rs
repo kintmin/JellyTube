@@ -47,6 +47,18 @@ pub unsafe extern "C" fn jt_pitch_estimate(
     }
 }
 
+/// `out` 은 `frames` 개를 받을 자리여야 한다. 입력이 맞지 않으면 false 다.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn jt_pitch_downmix(interleaved: *const f32, frames: usize, channels: u32, out: *mut f32) -> bool {
+    if interleaved.is_null() || out.is_null() || frames == 0 {
+        return frames == 0;
+    }
+    let channels = channels as usize;
+    let input = unsafe { std::slice::from_raw_parts(interleaved, frames * channels) };
+    let output = unsafe { std::slice::from_raw_parts_mut(out, frames) };
+    super::downmix(input, channels, output).is_ok()
+}
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn jt_pitch_free_f0(f0: *mut f32, len: usize) {
     if !f0.is_null() {

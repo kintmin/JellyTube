@@ -8,6 +8,7 @@ import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.karaoke_pitch.model.KaraokePitchException
 import com.kintmin.domain.karaoke_pitch.model.KaraokePitchProgress
 import com.kintmin.domain.karaoke_pitch.model.KaraokePitchStatus
+import com.kintmin.domain.karaoke_pitch.model.PitchNoteSheet
 import com.kintmin.domain.karaoke_pitch.usecase.AnalyzeKaraokePitchUseCase
 import com.kintmin.domain.karaoke_pitch.usecase.GetKaraokePitchStatusUseCase
 import com.kintmin.domain.lyrics.usecase.GetParsedLyricsUseCase
@@ -152,7 +153,7 @@ class KaraokePitchViewModel(
         } catch (e: Exception) {
             e.toFailedPhase()
         }
-        _uiState.update { it.copy(phase = phase) }
+        _uiState.update { it.withPhase(phase) }
     }
 
     private fun analyze() {
@@ -165,7 +166,7 @@ class KaraokePitchViewModel(
             try {
                 analyzeKaraokePitchUseCase(audioMediaId, path).conflate().collect { progress ->
                     val phase = if (progress is KaraokePitchProgress.Done) Phase.Analyzed(progress.notes) else Phase.Analyzing(progress)
-                    _uiState.update { it.copy(phase = phase) }
+                    _uiState.update { it.withPhase(phase) }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -228,4 +229,8 @@ class KaraokePitchViewModel(
         const val POSITION_POLLING_INTERVAL_MS = 100L
         const val RESTART_NEAR_END_MS = 500L
     }
+
+    /** 곡 길이를 모르면 음표가 나온 뒤에야 길이를 안다. */
+    private fun KaraokePitchUiState.withPhase(phase: Phase): KaraokePitchUiState =
+        copy(phase = phase, durationMs = PitchNoteSheet.durationMsOf(durationMs, (phase as? Phase.Analyzed)?.notes.orEmpty()))
 }

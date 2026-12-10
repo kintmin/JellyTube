@@ -106,4 +106,11 @@ class KaraokePitchViewModelTest {
         verify { karaokePlayer.pause() }
         assertEquals(false, viewModel.uiState.value.isPlaying)
     }
+
+    @Test
+    fun `곡 길이를 모르면 마지막 음표의 끝을 길이로 본다`() = runBlocking {
+        every { aggregate.audioMedia.audioDuration } returns null
+
+        assertEquals(1_600L, viewModel().uiState.value.durationMs)
+    }
 }

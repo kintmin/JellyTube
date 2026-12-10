@@ -1,13 +1,11 @@
 package com.kintmin.ios.bridge
 
-import com.kintmin.domain.karaoke_pitch.model.PitchNote
-import com.kintmin.presentation.port.model.GuideTone
+import com.kintmin.presentation.port.model.GuideToneMixer
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.FloatVar
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.set
-import kotlin.concurrent.Volatile
 
 /** Swift 가 구현하는 노래방 재생 엔진. 화면마다 하나씩 만든다. */
 interface IosKaraokePlayerBridge {
@@ -35,44 +33,17 @@ interface IosKaraokeEngine {
     fun releaseKaraokeEngine()
 }
 
-/**
- * 가이드음 소리는 공통 [GuideTone] 이 정한다 — Swift 가 따로 만들면 두 플랫폼의 가이드음이 달라진다.
- * [render] 는 오디오 스레드가 부르고 [notes]·[volume] 은 메인 스레드가 바꾼다.
- */
-class IosGuideToneSource internal constructor() {
-
-    @Volatile
-    internal var notes: List<PitchNote> = emptyList()
-        set(value) {
-            field = value
-            built = null
-        }
-
-    @Volatile
-    internal var volume: Float = 1f
-
-    @Volatile
-    private var built: Built? = null
+/** [render] 는 Swift 의 오디오 스레드가 부른다. 소리는 [GuideToneMixer] 가 정한다. */
+class IosGuideToneSource internal constructor(private val mixer: GuideToneMixer) {
 
     private var scratch = FloatArray(0)
-
-    internal val gain: Float get() = volume * GuideTone.GUIDE_MAX_GAIN
 
     /** 곡의 [startFrame] 번째 프레임부터 [frameCount] 개의 float 를 [out] 에 덮어쓴다. 음수 프레임은 무음이다. */
     @OptIn(ExperimentalForeignApi::class)
     fun render(startFrame: Long, frameCount: Int, sampleRate: Int, out: COpaquePointer?) {
         val target = out?.reinterpret<FloatVar>() ?: return
-        val gain = gain
-        if (gain == 0f) {
-            for (i in 0 until frameCount) target[i] = 0f
-            return
-        }
-        val tone = built?.takeIf { it.sampleRate == sampleRate }
-            ?: Built(GuideTone(notes, sampleRate), sampleRate).also { built = it }
         if (scratch.size < frameCount) scratch = FloatArray(frameCount)
-        tone.guide.render(startFrame, scratch, frameCount)
-        for (i in 0 until frameCount) target[i] = scratch[i] * gain
+        mixer.render(startFrame, scratch, frameCount, sampleRate)
+        for (i in 0 until frameCount) target[i] = scratch[i]
     }
-
-    private class Built(val guide: GuideTone, val sampleRate: Int)
 }

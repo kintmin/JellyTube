@@ -7,6 +7,7 @@ import androidx.navigation.toRoute
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.karaoke_pitch.model.KaraokePitchStatus
 import com.kintmin.domain.karaoke_pitch.model.PitchNote
+import com.kintmin.domain.karaoke_pitch.model.PitchNoteSheet
 import com.kintmin.domain.karaoke_pitch.usecase.GetKaraokePitchStatusUseCase
 import com.kintmin.domain.karaoke_pitch.usecase.SaveKaraokePitchNotesUseCase
 import com.kintmin.presentation.mvi.collectIntents
@@ -190,7 +191,7 @@ class KaraokePitchEditViewModel(
         _uiState.update {
             it.copy(
                 title = audioMedia.name,
-                durationMs = audioMedia.audioDuration?.inWholeMilliseconds ?: 0,
+                durationMs = PitchNoteSheet.durationMsOf(audioMedia.audioDuration?.inWholeMilliseconds, notes),
                 notes = notes,
                 isLoading = false,
             )
@@ -253,8 +254,10 @@ class KaraokePitchEditViewModel(
         val path = audioFileFullPath ?: return
         val state = _uiState.value
         if (karaokePlayer.isPlaying) {
+            // 위치는 폴링 간격만큼 늦으므로 멈춘 자리를 재생기에서 직접 읽는다. 음표 추가가 이 자리를 쓴다.
+            val positionMs = karaokePlayer.currentPositionMs
             karaokePlayer.pause()
-            _uiState.update { it.copy(isPlaying = false) }
+            _uiState.update { it.copy(isPlaying = false, positionMs = positionMs ?: it.positionMs) }
             return
         }
         // 끝에서 다시 누르면 처음부터 듣는 것으로 본다.

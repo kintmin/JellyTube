@@ -13,6 +13,9 @@ internal object PitchNative {
         System.loadLibrary("jellytube_pitch")
     }
 
+    /** [interleaved] 앞 [frames] 프레임의 채널을 섞어 [out] 의 [outOffset] 부터 쓴다. */
+    @JvmStatic external fun downmix(interleaved: FloatArray, frames: Int, channels: Int, out: FloatArray, outOffset: Int)
+
     /** 모노 PCM 을 16kHz 로 바꾼다. */
     @JvmStatic external fun resample(pcm: FloatArray, rateIn: Int): FloatArray
 

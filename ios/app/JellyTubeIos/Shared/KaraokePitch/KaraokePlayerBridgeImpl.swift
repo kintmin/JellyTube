@@ -22,6 +22,8 @@ final class KaraokeEngine: IosKaraokeEngine {
     private var file: AVAudioFile?
     private var durationMs: Int64 = 0
     private var playing = false
+    /// 원곡을 시작할 엔진 샘플 시각([startSample])이 정해졌는가.
+    private var anchored = false
     private var startSample: AVAudioFramePosition = 0
     private var startMs: Int64 = 0
     private var pausedMs: Int64 = 0
@@ -66,24 +68,30 @@ final class KaraokeEngine: IosKaraokeEngine {
         stopPlayer()
         let from = min(max(0, fromMs), durationMs)
         pausedMs = from
-        let fileRate = file.processingFormat.sampleRate
-        let startFrame = AVAudioFramePosition(Double(from) / 1000 * fileRate)
+        let startFrame = AVAudioFramePosition(Double(from) / 1000 * file.processingFormat.sampleRate)
         let remaining = file.length - startFrame
         guard remaining > 0, startEngine() else { return }
+        // 렌더 시각을 기다리는 동안에도 재생 중이어야 멈춤이 그 기다림을 끊는다.
+        playing = true
+        startWhenRendering(file: file, startFrame: startFrame, frameCount: remaining, fromMs: from)
+    }
+
+    private func startWhenRendering(
+        file: AVAudioFile, startFrame: AVAudioFramePosition, frameCount: AVAudioFramePosition, fromMs: Int64
+    ) {
+        let current = generation
         guard let now = engine.outputNode.lastRenderTime, now.isSampleTimeValid else {
             // 엔진을 막 켜 아직 렌더 시각이 없다.
-            let pending = generation
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) { [weak self] in
-                guard let self, self.generation == pending else { return }
-                self.playKaraoke(fromMs: from)
+                guard let self, self.generation == current else { return }
+                self.startWhenRendering(file: file, startFrame: startFrame, frameCount: frameCount, fromMs: fromMs)
             }
             return
         }
         let outputRate = now.sampleRate
         let start = now.sampleTime + AVAudioFramePosition(Self.startLeadSeconds * outputRate)
-        let current = generation
         player.scheduleSegment(
-            file, startingFrame: startFrame, frameCount: AVAudioFrameCount(remaining), at: nil,
+            file, startingFrame: startFrame, frameCount: AVAudioFrameCount(frameCount), at: nil,
             completionCallbackType: .dataPlayedBack
         ) { [weak self] _ in
             DispatchQueue.main.async {
@@ -94,9 +102,9 @@ final class KaraokeEngine: IosKaraokeEngine {
         }
         player.play(at: AVAudioTime(sampleTime: start, atRate: outputRate))
         startSample = start
-        startMs = from
-        playing = true
-        clock.start(sample: start, songFrame: AVAudioFramePosition(Double(from) / 1000 * outputRate))
+        startMs = fromMs
+        anchored = true
+        clock.start(sample: start, songFrame: AVAudioFramePosition(Double(fromMs) / 1000 * outputRate))
     }
 
     func pauseKaraoke() {
@@ -116,7 +124,7 @@ final class KaraokeEngine: IosKaraokeEngine {
 
     func karaokePositionMs() -> Int64 {
         guard file != nil else { return -1 }
-        guard playing, let now = engine.outputNode.lastRenderTime, now.isSampleTimeValid else { return pausedMs }
+        guard anchored, let now = engine.outputNode.lastRenderTime, now.isSampleTimeValid else { return pausedMs }
         // 렌더 시각은 들리는 시각보다 출력 지연만큼 앞선다.
         let seconds = Double(now.sampleTime - startSample) / now.sampleRate - engine.outputNode.presentationLatency
         return min(durationMs, startMs + max(0, Int64(seconds * 1000)))
@@ -160,6 +168,7 @@ final class KaraokeEngine: IosKaraokeEngine {
     private func stopPlayer() {
         generation += 1
         playing = false
+        anchored = false
         clock.stop()
         player.stop()
     }

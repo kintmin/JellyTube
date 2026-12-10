@@ -86,4 +86,24 @@ class KaraokePitchEditViewModelTest {
 
         verify { karaokePlayer.play("song.m4a", any(), 83_000) }
     }
+
+    @Test
+    fun `멈추면 폴링을 기다리지 않고 재생기가 멈춘 자리를 쓴다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(KaraokePitchEditIntent.OnClickPlayPause)
+        every { karaokePlayer.isPlaying } returns true
+        every { karaokePlayer.currentPositionMs } returns 91_234
+
+        viewModel.sendIntent(KaraokePitchEditIntent.OnClickPlayPause)
+
+        assertEquals(91_234L, viewModel.uiState.value.positionMs)
+        assertEquals(false, viewModel.uiState.value.isPlaying)
+    }
+
+    @Test
+    fun `곡 길이를 모르면 마지막 음표의 끝을 길이로 본다`() {
+        every { aggregate.audioMedia.audioDuration } returns null
+
+        assertEquals(1_600L, viewModel().uiState.value.durationMs)
+    }
 }

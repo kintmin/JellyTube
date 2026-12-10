@@ -15,7 +15,7 @@ import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import com.kintmin.domain.karaoke_pitch.model.PitchNote
 import com.kintmin.presentation.port.KaraokePlayer
-import com.kintmin.presentation.port.model.GuideTone
+import com.kintmin.presentation.port.model.GuideToneMixer
 import java.io.File
 
 @OptIn(UnstableApi::class)
@@ -23,25 +23,32 @@ internal class KaraokePlayerImpl(
     private val appContext: Context,
 ) : KaraokePlayer {
 
-    private val guide = GuideToneAudioProcessor()
+    private val mixer = GuideToneMixer()
+    private val processor = GuideToneAudioProcessor(mixer)
     private var player: ExoPlayer? = null
     private var audioFileFullPath: String? = null
     private var preview: AudioTrack? = null
 
     // Player.isPlaying 은 버퍼링 중에 false 라, 누른 직후에 읽으면 재생을 멈춘 것으로 보인다.
+    // 재생 오류가 나면 playWhenReady 는 남은 채 IDLE 로 떨어진다.
     override val isPlaying: Boolean
-        get() = player?.let { it.playWhenReady && it.playbackState != Player.STATE_ENDED } == true
+        get() = player?.let {
+            it.playWhenReady && it.playbackState != Player.STATE_ENDED && it.playbackState != Player.STATE_IDLE
+        } == true
 
     override val currentPositionMs: Long?
         get() = player?.currentPosition
 
     override fun play(audioFileFullPath: String, notes: List<PitchNote>, startAtMs: Long) {
-        val current = player ?: ExoPlayer.Builder(appContext, GuideRenderersFactory(appContext, guide)).build()
+        val current = player ?: ExoPlayer.Builder(appContext, GuideRenderersFactory(appContext, processor)).build()
             .also { player = it }
-        guide.notes = notes
+        mixer.notes = notes
         if (this.audioFileFullPath != audioFileFullPath) {
             this.audioFileFullPath = audioFileFullPath
             current.setMediaItem(MediaItem.fromUri(Uri.fromFile(File(audioFileFullPath))))
+            current.prepare()
+        } else if (current.playbackState == Player.STATE_IDLE) {
+            // 재생 오류로 내려간 재생기는 다시 준비해야 소리가 난다.
             current.prepare()
         }
         current.seekTo(startAtMs)
@@ -57,15 +64,11 @@ internal class KaraokePlayerImpl(
     }
 
     override fun setNotes(notes: List<PitchNote>) {
-        guide.notes = notes
+        mixer.notes = notes
     }
 
     override fun previewNote(midi: Int) {
-        val samples = FloatArray((PREVIEW_SAMPLE_RATE * PREVIEW_MS / 1000).toInt())
-        GuideTone(listOf(PitchNote(0, PREVIEW_MS, midi)), PREVIEW_SAMPLE_RATE).render(0, samples, samples.size)
-        val gain = guide.guideGain
-        for (i in samples.indices) samples[i] = (samples[i] * gain).coerceIn(-1f, 1f)
-
+        val samples = mixer.previewSamples(midi)
         preview?.release()
         preview = AudioTrack.Builder()
             .setAudioAttributes(
@@ -77,7 +80,7 @@ internal class KaraokePlayerImpl(
             .setAudioFormat(
                 AudioFormat.Builder()
                     .setEncoding(AudioFormat.ENCODING_PCM_FLOAT)
-                    .setSampleRate(PREVIEW_SAMPLE_RATE)
+                    .setSampleRate(GuideToneMixer.PREVIEW_SAMPLE_RATE)
                     .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
                     .build()
             )
@@ -91,11 +94,11 @@ internal class KaraokePlayerImpl(
     }
 
     override fun setGuideVolume(volume: Float) {
-        guide.volume = volume.coerceIn(0f, 1f)
+        mixer.volume = volume
     }
 
     override fun setOriginalVolume(volume: Float) {
-        guide.originalVolume = volume.coerceIn(0f, 1f)
+        processor.originalVolume = volume.coerceIn(0f, 1f)
     }
 
     override fun release() {
@@ -104,11 +107,6 @@ internal class KaraokePlayerImpl(
         audioFileFullPath = null
         preview?.release()
         preview = null
-    }
-
-    private companion object {
-        const val PREVIEW_SAMPLE_RATE = 44_100
-        const val PREVIEW_MS = 400L
     }
 
     private class GuideRenderersFactory(

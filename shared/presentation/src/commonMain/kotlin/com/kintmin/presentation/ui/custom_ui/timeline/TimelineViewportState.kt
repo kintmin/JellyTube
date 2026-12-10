@@ -55,6 +55,8 @@ class TimelineViewportState(
 
     private var isFitted = false
 
+    private val maxVisibleMs: Float get() = (contentMs * maxVisibleRatio).coerceAtLeast(MIN_VISIBLE_MS)
+
     /** 재생 중 사용자가 직접 화면을 움직이면 따라가기를 멈춘다. 손가락과 자동 이동이 싸우지 않게 한다. */
     private var isFollowPaused = false
 
@@ -74,7 +76,7 @@ class TimelineViewportState(
     private fun fitIfNeeded() {
         if (isFitted || widthPx <= 0f || contentMs <= 0L) return
         isFitted = true
-        val visibleMs = initialVisibleMs?.toFloat()?.coerceIn(MIN_VISIBLE_MS, contentMs * maxVisibleRatio)
+        val visibleMs = initialVisibleMs?.toFloat()?.coerceIn(MIN_VISIBLE_MS, maxVisibleMs)
             ?: (contentMs * (1f + INITIAL_RIGHT_MARGIN_RATIO))
         msPerPx = visibleMs / widthPx
         visibleStartMs = 0f
@@ -108,7 +110,6 @@ class TimelineViewportState(
         if (widthPx <= 0f || zoom <= 0f) return
         isFollowPaused = true
         val focusMs = visibleStartMs + focusX * msPerPx
-        val maxVisibleMs = (contentMs * maxVisibleRatio).coerceAtLeast(MIN_VISIBLE_MS)
         msPerPx = (msPerPx / zoom).coerceIn(MIN_VISIBLE_MS / widthPx, maxVisibleMs / widthPx)
         visibleStartMs = (focusMs - focusX * msPerPx).coerceIn(0f, maxStartMs())
     }

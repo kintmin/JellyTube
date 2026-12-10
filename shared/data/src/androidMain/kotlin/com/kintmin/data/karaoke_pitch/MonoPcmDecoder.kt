@@ -10,7 +10,7 @@ import java.nio.ByteOrder
 
 internal class MonoPcm(val samples: FloatArray, val sampleRate: Int)
 
-/** 음원 전체를 모노 float PCM 으로 디코딩한다. 채널은 평균으로 섞는다. */
+/** 음원 전체를 모노 float PCM 으로 디코딩한다. */
 internal suspend fun decodeMonoPcm(audioFileFullPath: String): MonoPcm {
     val extractor = MediaExtractor()
     var codec: MediaCodec? = null
@@ -28,6 +28,7 @@ internal suspend fun decodeMonoPcm(audioFileFullPath: String): MonoPcm {
         var format = PcmFormat(trackFormat)
         var samples = FloatArray(INITIAL_CAPACITY)
         var size = 0
+        var interleaved = FloatArray(0)
         val info = MediaCodec.BufferInfo()
         var isInputDone = false
         var emptyPolls = 0
@@ -63,11 +64,11 @@ internal suspend fun decodeMonoPcm(audioFileFullPath: String): MonoPcm {
                     }
                     val frames = info.size / format.bytesPerSample / format.channels
                     if (size + frames > samples.size) samples = samples.copyOf(maxOf(samples.size * 2, size + frames))
-                    for (frame in 0 until frames) {
-                        var sum = 0f
-                        repeat(format.channels) { sum += format.read(view) }
-                        samples[size++] = sum / format.channels
-                    }
+                    val count = frames * format.channels
+                    if (interleaved.size < count) interleaved = FloatArray(count)
+                    for (i in 0 until count) interleaved[i] = format.read(view)
+                    PitchNative.downmix(interleaved, frames, format.channels, samples, size)
+                    size += frames
                 }
                 codec.releaseOutputBuffer(outputIndex, false)
                 if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break

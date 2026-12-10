@@ -1,5 +1,4 @@
 import AVFoundation
-import Accelerate
 import shared
 
 /// Kotlin 의 `IosPitchEstimatorBridge` 를 Rust(`jt_pitch_*`)에 잇는다. 부른 스레드에서 끝까지 돈다.
@@ -53,15 +52,14 @@ final class PitchEstimatorBridgeImpl: IosPitchEstimatorBridge {
         return IosPitchEstimateResult(f0: f0, decodeFailed: false, message: nil)
     }
 
-    /// 채널 평균으로 모노를 만든다 — Android 디코더와 같은 방식이어야 같은 곡의 음표가 기기마다 같다.
     private func decodeMono(path: String, listener: IosPitchEstimateListener) throws -> ([Float], Double) {
         let file = try AVAudioFile(
             forReading: URL(fileURLWithPath: path),
             commonFormat: .pcmFormatFloat32,
-            interleaved: false
+            interleaved: true
         )
         let format = file.processingFormat
-        let channels = Int(format.channelCount)
+        let channels = format.channelCount
         guard channels > 0, let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 1 << 16) else {
             throw PitchDecodeError.unsupportedFormat
         }
@@ -71,19 +69,13 @@ final class PitchEstimatorBridgeImpl: IosPitchEstimatorBridge {
             guard listener.shouldContinuePitch() else { throw PitchDecodeError.cancelled }
             try file.read(into: buffer)
             let frames = Int(buffer.frameLength)
-            guard frames > 0, let data = buffer.floatChannelData else { break }
+            guard frames > 0, let interleaved = buffer.floatChannelData?[0] else { break }
             let start = mono.count
-            mono.append(contentsOf: UnsafeBufferPointer(start: data[0], count: frames))
-            if channels > 1 {
-                mono.withUnsafeMutableBufferPointer { all in
-                    let target = all.baseAddress! + start
-                    for channel in 1..<channels {
-                        vDSP_vadd(target, 1, data[channel], 1, target, 1, vDSP_Length(frames))
-                    }
-                    var scale = 1 / Float(channels)
-                    vDSP_vsmul(target, 1, &scale, target, 1, vDSP_Length(frames))
-                }
+            mono.append(contentsOf: repeatElement(0, count: frames))
+            let mixed = mono.withUnsafeMutableBufferPointer { all in
+                jt_pitch_downmix(interleaved, frames, channels, all.baseAddress! + start)
             }
+            guard mixed else { throw PitchDecodeError.unsupportedFormat }
         }
         return (mono, format.sampleRate)
     }

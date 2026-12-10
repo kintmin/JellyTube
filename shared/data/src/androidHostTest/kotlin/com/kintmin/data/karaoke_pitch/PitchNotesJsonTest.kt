@@ -23,4 +23,21 @@ class PitchNotesJsonTest {
     fun `깨진 결과는 읽지 않는다`() {
         assertNull(PitchNotesJson.decode("{"))
     }
+
+    @Test
+    fun `값이 모자란 음표가 있으면 읽지 않는다`() {
+        assertNull(PitchNotesJson.decode("""{"version":${PitchNotesJson.VERSION},"notes":[[100,200]]}"""))
+    }
+
+    @Test
+    fun `겹치거나 순서가 어긋난 음표는 읽지 않는다`() {
+        assertNull(PitchNotesJson.decode("""{"version":${PitchNotesJson.VERSION},"notes":[[0,500,60],[400,900,62]]}"""))
+        assertNull(PitchNotesJson.decode("""{"version":${PitchNotesJson.VERSION},"notes":[[1000,1500,60],[0,500,62]]}"""))
+    }
+
+    @Test
+    fun `길이가 없거나 목소리 범위를 벗어난 음표는 읽지 않는다`() {
+        assertNull(PitchNotesJson.decode("""{"version":${PitchNotesJson.VERSION},"notes":[[500,500,60]]}"""))
+        assertNull(PitchNotesJson.decode("""{"version":${PitchNotesJson.VERSION},"notes":[[0,500,${PitchNote.HIGHEST_MIDI + 1}]]}"""))
+    }
 }
