@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.RotateRight
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -29,13 +30,17 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -43,6 +48,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailImageLayer
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailLayerBlend
+import com.kintmin.presentation.theme.DISABLED_CONTENT_ALPHA
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailSnapTracker
 import com.kintmin.presentation.ui.thumbnail_edit.palette.ThumbnailColorPalette
@@ -66,8 +72,10 @@ fun ThumbnailLayerSettingsPanel(
     recentColors: List<Int>,
     isPicking: Boolean,
     isLandscape: Boolean,
+    canAddImage: Boolean,
     onSelectLayer: (Int) -> Unit,
     onSelectBackground: () -> Unit,
+    onClickAddImage: () -> Unit,
     onMoveLayer: (from: Int, to: Int) -> Unit,
     onLayerChange: (ThumbnailImageLayer) -> Unit,
     onLayerSlide: (ThumbnailImageLayer) -> Unit,
@@ -97,8 +105,10 @@ fun ThumbnailLayerSettingsPanel(
                 images = images,
                 backgroundArgb = backgroundArgb,
                 isBackgroundSelected = isBackgroundSelected,
+                canAddImage = canAddImage,
                 onSelectLayer = onSelectLayer,
                 onSelectBackground = onSelectBackground,
+                onClickAddImage = onClickAddImage,
                 onMoveLayer = onMoveLayer,
             )
 
@@ -116,7 +126,7 @@ fun ThumbnailLayerSettingsPanel(
             }
 
             if (layers.isEmpty()) {
-                PanelHint(text = "넣은 그림이 없습니다. 도구 바의 '사진' 으로 올려 보세요.")
+                PanelHint(text = "넣은 그림이 없습니다. '사진' 으로 올려 보세요.")
                 return@Column
             }
 
@@ -192,7 +202,7 @@ fun ThumbnailLayerSettingsPanel(
  * 쌓인 순서와 그 순서를 바꾸는 단추. **왼쪽이 뒤, 오른쪽이 앞**이다.
  *
  * 단추를 띠와 같은 줄에 둔다 — 누르면 고른 썸네일이 바로 옆에서 옮겨 가므로 무엇이 어디로
- * 가는지 설명이 필요 없다. 띠만 스크롤하고 단추는 붙어 있어, 그림이 네 장이어도 밀려나지 않는다.
+ * 가는지 설명이 필요 없다. 띠만 스크롤하고 '사진' 과 단추는 붙어 있어, 그림이 네 장이어도 밀려나지 않는다.
  */
 @Composable
 private fun LayerStackStrip(
@@ -201,8 +211,10 @@ private fun LayerStackStrip(
     images: Map<String, ImageBitmap>,
     backgroundArgb: Int,
     isBackgroundSelected: Boolean,
+    canAddImage: Boolean,
     onSelectLayer: (Int) -> Unit,
     onSelectBackground: () -> Unit,
+    onClickAddImage: () -> Unit,
     onMoveLayer: (from: Int, to: Int) -> Unit,
 ) {
     Row(
@@ -211,10 +223,16 @@ private fun LayerStackStrip(
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val stripScroll = rememberScrollState()
+        // 새 그림은 오른쪽 끝에 쌓이고 바로 골라진다. 한 프레임 기다려 늘어난 폭을 잰 뒤 그 끝을 보인다.
+        LaunchedEffect(layers.size) {
+            withFrameNanos { }
+            stripScroll.animateScrollTo(stripScroll.maxValue)
+        }
         Row(
             modifier = Modifier
                 .weight(1f)
-                .horizontalScroll(rememberScrollState()),
+                .horizontalScroll(stripScroll),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -231,6 +249,11 @@ private fun LayerStackStrip(
                 )
             }
         }
+        AddImageStackItem(
+            canAddImage = canAddImage,
+            onClick = onClickAddImage,
+            modifier = Modifier.padding(start = 8.dp),
+        )
 
         IconButton(
             onClick = { selectedIndex?.let { onMoveLayer(it, it - 1) } },
@@ -312,6 +335,41 @@ private fun LayerStackItem(
     }
 }
 
+/** 띠 끝, 새 그림이 쌓일 자리에서 그림을 넣는다. 상한이면 흐리게 보이지만 누를 수 있다 — 눌러야 왜 막혔는지 듣는다. */
+@Composable
+private fun AddImageStackItem(
+    canAddImage: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .size(48.dp)
+            .clip(MaterialTheme.shapes.small)
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant,
+                shape = MaterialTheme.shapes.small,
+            )
+            .clickable(role = Role.Button, onClick = onClick)
+            .alpha(if (canAddImage) 1f else DISABLED_CONTENT_ALPHA),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.AddPhotoAlternate,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = "사진",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 @Composable
 private fun PanelHint(text: String) {
     Text(
@@ -367,8 +425,10 @@ private fun ThumbnailLayerSettingsPanelPreview() {
             recentColors = emptyList(),
             isPicking = false,
             isLandscape = false,
+            canAddImage = true,
             onSelectLayer = {},
             onSelectBackground = {},
+            onClickAddImage = {},
             onMoveLayer = { _, _ -> },
             onLayerChange = {},
             onLayerSlide = {},
@@ -394,8 +454,10 @@ private fun ThumbnailLayerSettingsPanelBackgroundPreview() {
             recentColors = listOf(0xFFE53935.toInt()),
             isPicking = false,
             isLandscape = false,
+            canAddImage = true,
             onSelectLayer = {},
             onSelectBackground = {},
+            onClickAddImage = {},
             onMoveLayer = { _, _ -> },
             onLayerChange = {},
             onLayerSlide = {},

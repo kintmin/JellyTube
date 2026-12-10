@@ -20,6 +20,7 @@ fun NavGraphBuilder.secretPlaylistScreen(
     navigateToPlaylistEdit: (playlistId: Int) -> Unit,
     navigateToPlaylistAdd: (playlistId: Int, playlistName: String) -> Unit,
     navigateToPlayerDetail: () -> Unit,
+    navigateToListeningMode: () -> Unit,
 ) {
     composable<SecretPlaylistScreenRoute> {
         SecretPlaylistScreen(
@@ -28,6 +29,7 @@ fun NavGraphBuilder.secretPlaylistScreen(
             navigateToPlaylistEdit = navigateToPlaylistEdit,
             navigateToPlaylistAdd = navigateToPlaylistAdd,
             navigateToPlayerDetail = navigateToPlayerDetail,
+            navigateToListeningMode = navigateToListeningMode,
         )
     }
 }

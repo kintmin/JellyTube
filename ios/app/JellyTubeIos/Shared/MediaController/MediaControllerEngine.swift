@@ -180,6 +180,10 @@ final class MediaControllerEngine {
     /// `queue` 는 섞기가 켜져 있으면 이미 섞인 순서다.
     var playOrder: [MediaControllerItem] { queue }
 
+    func containsItem(mediaId: Int) -> Bool {
+        queue.contains { $0.id == mediaId }
+    }
+
     func skipTo(mediaId: Int) {
         guard let index = queue.firstIndex(where: { $0.id == mediaId }) else { return }
         let wasPlaying = isPlayingIntent
@@ -307,6 +311,27 @@ final class MediaControllerEngine {
         if index == currentIndex {
             playIfIntended(schedulePlayable(from: index, startingSeconds: 0, reason: .replaced))
         }
+        broadcast()
+    }
+
+    /// 제목·그림처럼 보이는 정보만 바꾼다. 파일과 길이는 큐의 것을 둬서 듣던 곡을 다시 걸지 않는다.
+    func updateItemInfo(mediaId: Int, with item: MediaControllerItem) {
+        func updated(_ old: MediaControllerItem) -> MediaControllerItem {
+            MediaControllerItem(
+                id: old.id,
+                title: item.title,
+                description: item.description,
+                artist: item.artist,
+                fileURL: old.fileURL,
+                artworkURL: item.artworkURL,
+                durationSeconds: old.durationSeconds
+            )
+        }
+        if let index = originalQueue.firstIndex(where: { $0.id == mediaId }) {
+            originalQueue[index] = updated(originalQueue[index])
+        }
+        guard let index = queue.firstIndex(where: { $0.id == mediaId }) else { return }
+        queue[index] = updated(queue[index])
         broadcast()
     }
 

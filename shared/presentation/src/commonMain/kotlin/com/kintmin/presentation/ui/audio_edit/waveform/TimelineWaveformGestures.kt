@@ -2,29 +2,15 @@ package com.kintmin.presentation.ui.audio_edit.waveform
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.calculateCentroid
-import androidx.compose.foundation.gestures.calculatePan
-import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.pointer.AwaitPointerEventScope
-import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
-import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.unit.dp
 import com.kintmin.domain.audio_edit.model.AudioEditTimeline
+import com.kintmin.presentation.ui.custom_ui.timeline.EDGE_TOUCH_RADIUS
+import com.kintmin.presentation.ui.custom_ui.timeline.TimelineEdgeAutoScroller
+import com.kintmin.presentation.ui.custom_ui.timeline.TimelineViewportState
+import com.kintmin.presentation.ui.custom_ui.timeline.edgeTouchRadiusPx
+import com.kintmin.presentation.ui.custom_ui.timeline.panAndZoom
+import com.kintmin.presentation.ui.custom_ui.timeline.trackTimelineGrab
 import kotlin.math.abs
-
-/** 이 거리 안에서 길게 누르면 조각 경계를 잡는다. 손잡이 그리기와 같은 값을 쓴다. */
-internal val EDGE_TOUCH_RADIUS = 24.dp
-
-/**
- * 조각 하나의 경계를 잡는 범위.
- *
- * 축소해서 조각이 좁아지면 양쪽 경계 범위가 조각 전체를 덮어 옮길 자리가 없어진다.
- * 그래서 조각 폭의 1/4까지만 쓰고, 가운데 절반은 항상 옮기기용으로 남긴다.
- */
-internal fun edgeTouchRadiusPx(clipWidthPx: Float, maxRadiusPx: Float): Float =
-    minOf(maxRadiusPx, clipWidthPx / 4f)
 
 /** 손가락을 내린 뒤 어떤 제스처인지 갈린 결과. */
 private sealed interface WaveformGesture {
@@ -72,7 +58,7 @@ internal suspend fun PointerInputScope.timelineWaveformGestures(
         if (selectedEdge != null) {
             val (index, edge) = selectedEdge
             onGrabStarted(TimelineGrab(clipIndex = index, edge = edge))
-            trackGrab(
+            trackTimelineGrab(
                 down = down,
                 viewport = viewport,
                 autoScroller = autoScroller,
@@ -102,19 +88,7 @@ internal suspend fun PointerInputScope.timelineWaveformGestures(
         when (gesture) {
             WaveformGesture.Tap -> onTap(viewport.msAt(down.position.x))
 
-            WaveformGesture.Move -> {
-                while (true) {
-                    val event = awaitPointerEvent()
-                    val pressedChanges = event.changes.filter { it.pressed }
-                    if (pressedChanges.isEmpty()) break
-
-                    if (pressedChanges.size >= 2) {
-                        viewport.zoom(zoom = event.calculateZoom(), focusX = event.calculateCentroid().x)
-                    }
-                    viewport.pan(event.calculatePan().x)
-                    event.changes.forEach(PointerInputChange::consume)
-                }
-            }
+            WaveformGesture.Move -> panAndZoom(viewport)
 
             WaveformGesture.LongPress -> {
                 val currentTimeline = timeline()
@@ -147,7 +121,7 @@ internal suspend fun PointerInputScope.timelineWaveformGestures(
                     else -> return@awaitEachGesture
                 }
                 onGrabStarted(grab ?: return@awaitEachGesture)
-                trackGrab(
+                trackTimelineGrab(
                     down = down,
                     viewport = viewport,
                     autoScroller = autoScroller,
@@ -156,32 +130,6 @@ internal suspend fun PointerInputScope.timelineWaveformGestures(
                 )
             }
         }
-    }
-}
-
-private suspend fun AwaitPointerEventScope.trackGrab(
-    down: PointerInputChange,
-    viewport: TimelineViewportState,
-    autoScroller: TimelineEdgeAutoScroller,
-    onDrag: (Long) -> Unit,
-    onGrabEnded: () -> Unit,
-) {
-    autoScroller.start(pointerX = down.position.x, onScrolled = { x -> onDrag(viewport.msAt(x)) })
-
-    // 제스처가 취소돼도 잡힘 표시가 남지 않도록 반드시 놓아 준다
-    try {
-        while (true) {
-            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-            if (!change.pressed) break
-            if (change.positionChange() != Offset.Zero) {
-                onDrag(viewport.msAt(change.position.x))
-                autoScroller.update(change.position.x)
-            }
-            change.consume()
-        }
-    } finally {
-        autoScroller.stop()
-        onGrabEnded()
     }
 }
 

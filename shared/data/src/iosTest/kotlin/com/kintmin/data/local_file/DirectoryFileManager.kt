@@ -3,6 +3,7 @@ package com.kintmin.data.local_file
 import com.kintmin.data.local_file.model.CopiedAudioInfo
 import com.kintmin.data.local_file.model.ExportedAudioInfo
 import com.kintmin.domain.audio_media.model.AudioExportTarget
+import com.kintmin.domain.audio_media.model.ImageFileInfo
 import okio.FileSystem
 import okio.Path
 
@@ -32,6 +33,7 @@ internal class DirectoryFileManager(private val root: Path) : FileManager {
         targetList: List<AudioExportTarget>,
     ): Result<ExportedAudioInfo> = TODO()
     override suspend fun getFileSizeBytes(fileFullPath: String): Result<Long> = TODO()
+    override suspend fun getImageFileInfo(fileFullPath: String): Result<ImageFileInfo> = TODO()
     override suspend fun deleteFileAtFullPath(fileFullPath: String): Result<Unit> = TODO()
     override suspend fun listAudioAndImageFileFullPaths(): Result<List<String>> = TODO()
     override fun clearDiskCache(): Result<Unit> = TODO()

@@ -30,6 +30,9 @@ import com.kintmin.presentation.theme.accentMid
 import com.kintmin.presentation.theme.emptyTrack
 import com.kintmin.presentation.theme.overlayContent
 import com.kintmin.presentation.theme.overlayScrim
+import com.kintmin.presentation.ui.custom_ui.timeline.TimelineViewportState
+import com.kintmin.presentation.ui.custom_ui.timeline.rememberTimelineEdgeAutoScroller
+import com.kintmin.presentation.ui.custom_ui.timeline.rememberTimelineViewportState
 
 /**
  * 편집 타임라인의 파형 영역. 조각을 고르고, 화면을 옮기고, 경계를 끌고, 조각을 옮기는 곳이다.

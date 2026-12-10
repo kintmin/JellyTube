@@ -19,6 +19,7 @@ class ThumbnailViewportTest {
     private fun laidOutState() = ThumbnailViewportState().apply {
         onLayout(containerSize = container, documentSize = document)
         setInsets(leftPx = 0f, topPx = 100f, rightPx = 0f, bottomPx = 300f)
+        isPortrait = true
     }
 
     @Test
@@ -59,10 +60,76 @@ class ThumbnailViewportTest {
             scale = scale,
             visible = visible,
             document = document,
+            canReachEnds = false,
         )
 
         // 보이는 가운데는 y = 900. 문서 아래 끝(500)이 거기 오는 자리가 하한이다.
         assertEquals(900f - document.height * scale, pulledUp.y, 0.0001f)
+    }
+
+    @Test
+    fun `세로에서는 캔버스 아래 끝을 보이는 영역 위쪽 띠까지 올릴 수 있다`() {
+        val scale = 4f
+
+        val pulledUp = ThumbnailViewportState.clampOffset(
+            offset = Offset(x = 0f, y = -99_999f),
+            scale = scale,
+            visible = visible,
+            document = document,
+            canReachEnds = true,
+        )
+
+        // 보이는 영역(100~1700)의 위쪽 10% 띠인 y = 260 에 문서 아래 끝이 멈춘다.
+        assertEquals(260f - document.height * scale, pulledUp.y, 0.0001f)
+    }
+
+    @Test
+    fun `세로에서는 캔버스 위 끝을 보이는 영역 아래쪽 띠까지 내릴 수 있다`() {
+        val pulledDown = ThumbnailViewportState.clampOffset(
+            offset = Offset(x = 0f, y = 99_999f),
+            scale = 4f,
+            visible = visible,
+            document = document,
+            canReachEnds = true,
+        )
+
+        // 보이는 영역(100~1700)의 아래쪽 10% 띠인 y = 1540 에 문서 위 끝이 멈춘다.
+        assertEquals(1540f, pulledDown.y, 0.0001f)
+    }
+
+    @Test
+    fun `세로에서 끌어 올리는 중에도 transform 이 위쪽 띠까지 받는다`() {
+        val state = laidOutState()
+
+        state.transform(centroid = Offset.Zero, pan = Offset(x = 0f, y = -99_999f), zoom = 1f)
+
+        val bottom = state.offset.y + document.height * state.scale
+        assertEquals(260f, bottom, 0.0001f)
+    }
+
+    @Test
+    fun `세로 화면이면 캔버스 자리가 가로로 넓어도 위쪽 띠까지 받는다`() {
+        val state = ThumbnailViewportState().apply {
+            onLayout(containerSize = IntSize(width = 1000, height = 900), documentSize = document)
+            isPortrait = true
+        }
+
+        state.transform(centroid = Offset.Zero, pan = Offset(x = 0f, y = -99_999f), zoom = 1f)
+
+        // 보이는 영역(0~900)의 위쪽 10% 띠인 y = 90 에 문서 아래 끝이 멈춘다.
+        assertEquals(90f, state.offset.y + document.height * state.scale, 0.0001f)
+    }
+
+    @Test
+    fun `가로 화면이면 캔버스 자리가 세로로 길어도 보이는 가운데까지만 받는다`() {
+        val state = ThumbnailViewportState().apply {
+            onLayout(containerSize = container, documentSize = document)
+            isPortrait = false
+        }
+
+        state.transform(centroid = Offset.Zero, pan = Offset(x = 0f, y = -99_999f), zoom = 1f)
+
+        assertEquals(1000f, state.offset.y + document.height * state.scale, 0.0001f)
     }
 
     @Test
@@ -72,6 +139,7 @@ class ThumbnailViewportTest {
             scale = 1f,
             visible = visible,
             document = document,
+            canReachEnds = false,
         )
 
         // 문서 왼쪽 위 점이 보이는 가운데에 멈춘다 — 그 너머로는 나가지 않는다.

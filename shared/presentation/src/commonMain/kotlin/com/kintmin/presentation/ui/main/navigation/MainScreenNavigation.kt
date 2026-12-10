@@ -30,7 +30,6 @@ fun NavController.navigateToMainScreen(
 ) = navigate(MainScreenRoute(tabItem, searchUrl), navOptions)
 
 fun NavGraphBuilder.mainScreen(
-    isDebugTabVisible: Boolean,
     navigateToPlaylistDetail: (playlistId: Int, isBasePlaylist: Boolean) -> Unit,
     navigateToPlaylistEdit: (playlistId: Int) -> Unit,
     navigateToPlaylistAdd: (playlistId: Int, playlistName: String) -> Unit,
@@ -39,10 +38,10 @@ fun NavGraphBuilder.mainScreen(
     navigateToPlayerDetail: () -> Unit,
     navigateToPlaylistDownload: (url: String) -> Unit,
     navigateToBackupRestore: () -> Unit,
+    navigateToListeningMode: () -> Unit,
 ) {
     composable<MainScreenRoute>(typeMap = mainScreenTypeMap) { backStackEntry ->
         MainScreen(
-            isDebugTabVisible = isDebugTabVisible,
             hintSecretPlaylistEntry = backStackEntry.toRoute<MainScreenRoute>().hintSecretPlaylistEntry,
             navigateToPlaylistDetail = navigateToPlaylistDetail,
             navigateToPlaylistEdit = navigateToPlaylistEdit,
@@ -52,6 +51,7 @@ fun NavGraphBuilder.mainScreen(
             navigateToPlayerDetail = navigateToPlayerDetail,
             navigateToPlaylistDownload = navigateToPlaylistDownload,
             navigateToBackupRestore = navigateToBackupRestore,
+            navigateToListeningMode = navigateToListeningMode,
         )
     }
 }

@@ -11,7 +11,6 @@ data class ListeningModeUiState(
     val isCoverLoaded: Boolean = false,
     val mediaId: Int?,
     val isPlaying: Boolean,
-    val position: Duration,
     val duration: Duration,
     /** 재생 순서. 섞기가 켜져 있으면 섞인 순서다. */
     val tracks: List<ListeningModeTrackUiState>,
@@ -34,7 +33,6 @@ data class ListeningModeUiState(
             coverImagePath = null,
             mediaId = 3,
             isPlaying = true,
-            position = 72.seconds,
             duration = 228.seconds,
             tracks = (1..6).map {
                 ListeningModeTrackUiState(mediaId = it, title = "비 오는 날의 노래 $it", artist = "아티스트 $it", artworkPath = null)

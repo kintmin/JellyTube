@@ -1,9 +1,11 @@
 package com.kintmin.domain.audio_media.usecase
 
+import com.kintmin.domain.audio_media.RefreshQueuedAudioMediaInfo
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 
 class UpdateAudioMediaUseCase constructor(
     private val audioMediaRepository: AudioMediaRepository,
+    private val refreshQueuedAudioMediaInfo: RefreshQueuedAudioMediaInfo,
 ) {
     suspend operator fun invoke(
         id: Int,
@@ -15,5 +17,5 @@ class UpdateAudioMediaUseCase constructor(
         name = name,
         artist = artist,
         description = description,
-    )
+    ).onSuccess { refreshQueuedAudioMediaInfo(id) }
 }

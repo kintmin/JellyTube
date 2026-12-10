@@ -12,10 +12,12 @@ import com.kintmin.domain.audio_play_setting.usecase.UpdateIsPlaybackShufflingUs
 import com.kintmin.domain.audio_play_setting.usecase.UpdatePlaybackRepeatingUseCase
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaListFlowUseCase
 import com.kintmin.domain.playlist.usecase.FetchPlaylistFlowUseCase
-import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
+import com.kintmin.presentation.extension.toHourMinuteText
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.port.model.toMediaControlData
+import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeEntry
+import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeEntryResult
 import com.kintmin.presentation.ui.playlist_detail.navigation.PlaylistDetailScreenRoute
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -37,6 +39,7 @@ class PlaylistDetailHeaderViewModel constructor(
     private val updatePlaybackRepeatingUseCase: UpdatePlaybackRepeatingUseCase,
     private val updateIsPlaybackShufflingUseCase: UpdateIsPlaybackShufflingUseCase,
     private val fetchAudioMediaListFlowUseCase: FetchAudioMediaListFlowUseCase,
+    private val listeningModeEntry: ListeningModeEntry,
     private val appLog: AppLog,
 ) : ViewModel() {
 
@@ -57,12 +60,14 @@ class PlaylistDetailHeaderViewModel constructor(
                 imageFileFullPath = playlist.imageFileFullPath,
                 name = playlist.name,
                 description = playlist.description,
-                playlistSubtitle = "플레이리스트 · 음원수 ${playlist.audioMediaCount} · 재생시간 ${playlist.playTimeDuration.to_hh_colon_mm_colon_ss()}",
+                trackCountText = "${playlist.audioMediaCount}곡",
+                playTimeText = playlist.playTimeDuration.toHourMinuteText(),
                 isRepeating = isRepeating,
                 isShuffling = isShuffling,
                 isBasePlaylist = playlist.isBasePlaylist,
                 canRemoveTrack = !playlist.type.isAutoManaged,
                 isSecretPlaylist = playlist.type.isSecret,
+                hasTracks = playlist.audioMediaCount > 0,
             )
         }.stateIn(
             viewModelScope, SharingStarted.WhileSubscribed(5000), PlaylistDetailHeaderUiState(
@@ -70,7 +75,8 @@ class PlaylistDetailHeaderViewModel constructor(
                 imageFileFullPath = null,
                 name = "",
                 description = "",
-                playlistSubtitle = "",
+                trackCountText = "",
+                playTimeText = "",
                 isRepeating = false,
                 isShuffling = false,
                 isBasePlaylist = route.isBasePlaylist,
@@ -92,6 +98,8 @@ class PlaylistDetailHeaderViewModel constructor(
             PlaylistDetailHeaderIntent.OnClickPlay -> playbackPlaylist()
             PlaylistDetailHeaderIntent.OnClickRepeat -> updatePlaybackRepeating()
             PlaylistDetailHeaderIntent.OnClickShuffle -> updateIsPlaybackShuffling()
+            PlaylistDetailHeaderIntent.OnClickListeningMode -> enterListeningMode(confirmed = false)
+            PlaylistDetailHeaderIntent.OnConfirmListeningMode -> enterListeningMode(confirmed = true)
         }
     }
 
@@ -100,6 +108,17 @@ class PlaylistDetailHeaderViewModel constructor(
             val mediaControlDataList = fetchAudioMediaListFlowUseCase(playlistId).first().map { it.audioMedia.toMediaControlData() }
             mediaControllerManager.playFromPlaylist(playlistId, null, mediaControlDataList)
                 .onFailure { appLog.sendErrorLog(ErrorLog("PlaylistDetailHeader", "재생 시작 실패: playlistId=$playlistId", it)) }
+        }
+    }
+
+    private fun enterListeningMode(confirmed: Boolean) {
+        viewModelScope.launch {
+            val event = when (listeningModeEntry.enter(playlistId, confirmed)) {
+                ListeningModeEntryResult.ENTER -> PlaylistDetailHeaderEvent.NavigateToListeningModeScreen
+                ListeningModeEntryResult.ASK -> PlaylistDetailHeaderEvent.ConfirmListeningMode
+                ListeningModeEntryResult.FAILED -> PlaylistDetailHeaderEvent.ShowToast(ListeningModeEntry.PLAY_FAILED_MESSAGE)
+            }
+            eventChannel.send(event)
         }
     }
 

@@ -3,16 +3,23 @@ package com.kintmin.presentation.ui.audio_media_detail
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -35,12 +42,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,16 +69,20 @@ import com.kintmin.presentation.ui.audio_media_detail.dialog.AudioEditRevertDial
 import com.kintmin.presentation.ui.audio_media_detail.dialog.KaraokeUnlinkDialog
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionProgressIndicator
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionRowView
+import androidx.compose.material.icons.rounded.GraphicEq
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionUnlinkButton
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaDescriptionView
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaDetailInfoView
-import com.kintmin.presentation.ui.common.AudioArtwork
 import com.kintmin.presentation.ui.common.BottomActionBar
 import com.kintmin.presentation.ui.common.BottomActionButton
 import com.kintmin.presentation.ui.common.DetailTopAppBar
+import com.kintmin.presentation.ui.common.FittedArtwork
 import com.kintmin.presentation.ui.common.FullScreenImageViewer
+import com.kintmin.presentation.ui.common.SideColumnWidth
+import com.kintmin.presentation.ui.common.fittedArtworkHeight
 import com.kintmin.presentation.ui.common.JellyTubeDropdownMenu
 import com.kintmin.presentation.ui.common.SectionHeader
+import com.kintmin.presentation.ui.common.isLandscapeWindow
 import com.kintmin.presentation.ui.playlist_edit.dialog.DeleteFullAudioMediaListDialog
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -81,6 +96,7 @@ fun AudioMediaDetailScreen(
     navigateToLyricsViewer: (audioMediaId: Int) -> Unit,
     navigateToKaraokeSearch: (audioMediaId: Int, query: String) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
+    navigateToKaraokePitch: (audioMediaId: Int) -> Unit,
 ) {
     val mainViewModel = koinViewModel<AudioMediaDetailViewModel>()
 
@@ -106,6 +122,7 @@ fun AudioMediaDetailScreen(
         navigateToLyricsViewer = navigateToLyricsViewer,
         navigateToKaraokeSearch = navigateToKaraokeSearch,
         navigateToAudioEdit = navigateToAudioEdit,
+        navigateToKaraokePitch = navigateToKaraokePitch,
         data = data,
         sendIntent = mainViewModel::sendIntent,
     )
@@ -122,6 +139,7 @@ fun AudioMediaDetailScreen(
     navigateToLyricsViewer: (audioMediaId: Int) -> Unit,
     navigateToKaraokeSearch: (audioMediaId: Int, query: String) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
+    navigateToKaraokePitch: (audioMediaId: Int) -> Unit,
     data: AudioMediaDetailUiState,
     sendIntent: (AudioMediaDetailIntent) -> Unit,
 ) {
@@ -156,6 +174,17 @@ fun AudioMediaDetailScreen(
         onDismiss = { isShowAudioEditRevertDialog = false },
         onConfirmRevert = { sendIntent(AudioMediaDetailIntent.OnClickRevertAudioEdit) },
     )
+
+    val isSideBySide = isLandscapeWindow()
+    val bottomAction: @Composable (Modifier) -> Unit = { modifier ->
+        BottomActionBar(modifier = modifier) {
+            BottomActionButton(
+                text = "정보 수정",
+                enabled = !data.isDeleted && !data.isDeleting,
+                onClick = { navigationToAudioMediaInformationEditScreen(data.audioMediaId) },
+            )
+        }
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -202,66 +231,10 @@ fun AudioMediaDetailScreen(
             )
         },
         bottomBar = {
-            BottomActionBar {
-                BottomActionButton(
-                    text = "정보 수정",
-                    enabled = !data.isDeleted && !data.isDeleting,
-                    onClick = { navigationToAudioMediaInformationEditScreen(data.audioMediaId) },
-                )
-            }
+            if (!isSideBySide) bottomAction(Modifier)
         }
     ) { innerPadding ->
-        Box(modifier = Modifier.padding(innerPadding)) {
-            AudioArtwork(
-                imageFileFullPath = data.imageFileFullPath,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp)
-                    .height(220.dp)
-                    .background(MaterialTheme.colorScheme.surface),
-                placeholderIconSize = 36.dp,
-            )
-        }
-        // 리스트가 사진 위를 덮어 터치를 가져가므로 사진 탭과 확대 아이콘을 첫 칸이 들고 있다.
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding()),
-            // 버튼이 떠 있도록 목록이 그 아래까지 그려지게 한다.
-            contentPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding()),
-        ) {
-            item(key = -2) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(210.dp)
-                        .clickable(enabled = data.imageFileFullPath != null) {
-                            isShowFullScreenImageViewer = true
-                        }
-                        .semantics {
-                            if (data.imageFileFullPath != null) {
-                                contentDescription = "앨범 이미지 크게 보기"
-                            }
-                        },
-                    contentAlignment = Alignment.BottomEnd,
-                ) {
-                    if (data.imageFileFullPath != null) {
-                        Icon(
-                            imageVector = Icons.Rounded.Fullscreen,
-                            contentDescription = null,
-                            modifier = Modifier
-                                .padding(end = 16.dp, bottom = 16.dp)
-                                .size(32.dp)
-                                .background(
-                                    color = overlayScrim,
-                                    shape = CircleShape,
-                                )
-                                .padding(6.dp),
-                            tint = overlayContent,
-                        )
-                    }
-                }
-            }
+        val infoItems: LazyListScope.() -> Unit = {
             item(key = -1) {
                 Column(
                     modifier = Modifier
@@ -347,6 +320,12 @@ fun AudioMediaDetailScreen(
                             onClick = { navigateToAudioEdit(data.audioMediaId) },
                             trailing = audioEditTrailing,
                         )
+                        AudioMediaActionRowView(
+                            icon = Icons.Rounded.GraphicEq,
+                            title = "노래방 음정",
+                            onClick = { navigateToKaraokePitch(data.audioMediaId) },
+                            isExperimental = true,
+                        )
 
                         HorizontalDivider(
                             modifier = Modifier.padding(vertical = 20.dp, horizontal = 16.dp),
@@ -416,6 +395,122 @@ fun AudioMediaDetailScreen(
                 }
             }
         }
+        val fullScreenIcon: @Composable () -> Unit = {
+            if (data.imageFileFullPath != null) {
+                Icon(
+                    imageVector = Icons.Rounded.Fullscreen,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .padding(end = 16.dp, bottom = 16.dp)
+                        .size(32.dp)
+                        .background(
+                            color = overlayScrim,
+                            shape = CircleShape,
+                        )
+                        .padding(6.dp),
+                    tint = overlayContent,
+                )
+            }
+        }
+        val artworkTapModifier = Modifier
+            .clickable(enabled = data.imageFileFullPath != null) {
+                isShowFullScreenImageViewer = true
+            }
+            .semantics {
+                if (data.imageFileFullPath != null) {
+                    contentDescription = "썸네일 크게 보기"
+                }
+            }
+
+        if (isSideBySide) {
+            val layoutDirection = LocalLayoutDirection.current
+            val sidePadding = PaddingValues(
+                start = innerPadding.calculateStartPadding(layoutDirection),
+                top = innerPadding.calculateTopPadding(),
+                end = innerPadding.calculateEndPadding(layoutDirection),
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(sidePadding)
+                    // 떠 있는 버튼이 옆 내비게이션 바 폭을 한 번 더 비켜 가운데에서 밀려나지 않게 한다.
+                    .consumeWindowInsets(sidePadding),
+            ) {
+                FittedArtwork(
+                    imageFileFullPath = data.imageFileFullPath,
+                    aspectRatio = data.imageAspectRatio,
+                    modifier = Modifier
+                        .width(SideColumnWidth)
+                        .fillMaxHeight()
+                        .background(MaterialTheme.colorScheme.surface)
+                        .then(artworkTapModifier),
+                    overlay = {
+                        Box(modifier = Modifier.align(Alignment.BottomEnd)) { fullScreenIcon() }
+                    },
+                )
+                // 버튼은 정보 단 위에 띄운다. 목록이 버튼 밑까지 그려지게 그 높이만큼 끝을 비운다.
+                var bottomActionHeight by remember { mutableIntStateOf(0) }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                ) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            bottom = with(LocalDensity.current) { bottomActionHeight.toDp() },
+                        ),
+                        content = infoItems,
+                    )
+                    bottomAction(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .onSizeChanged { bottomActionHeight = it.height },
+                    )
+                }
+            }
+            return@Scaffold
+        }
+
+        val layoutDirection = LocalLayoutDirection.current
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    start = innerPadding.calculateStartPadding(layoutDirection),
+                    top = innerPadding.calculateTopPadding(),
+                    end = innerPadding.calculateEndPadding(layoutDirection),
+                ),
+        ) {
+            val artworkHeight = fittedArtworkHeight(maxWidth, data.imageAspectRatio)
+            FittedArtwork(
+                imageFileFullPath = data.imageFileFullPath,
+                aspectRatio = data.imageAspectRatio,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(artworkHeight)
+                    .background(MaterialTheme.colorScheme.surface),
+            )
+            // 리스트가 사진 위를 덮어 터치를 가져가므로 사진 탭과 확대 아이콘을 첫 칸이 들고 있다.
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                // 버튼이 떠 있도록 목록이 그 아래까지 그려지게 한다.
+                contentPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding()),
+            ) {
+                item(key = -2) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(artworkHeight)
+                            .then(artworkTapModifier),
+                        contentAlignment = Alignment.BottomEnd,
+                    ) {
+                        fullScreenIcon()
+                    }
+                }
+                infoItems()
+            }
+        }
     }
 }
 
@@ -433,6 +528,7 @@ fun AudioMediaDetailScreenPreview() {
             navigateToLyricsViewer = {},
             navigateToKaraokeSearch = { _, _ -> },
             navigateToAudioEdit = {},
+            navigateToKaraokePitch = {},
             data = AudioMediaDetailUiState.getMock(),
             sendIntent = {}
         )
@@ -452,6 +548,7 @@ fun AudioMediaDetailScreenDeletingPreview() {
             navigateToLyricsViewer = {},
             navigateToKaraokeSearch = { _, _ -> },
             navigateToAudioEdit = {},
+            navigateToKaraokePitch = {},
             data = AudioMediaDetailUiState.getMock().copy(isDeleting = true),
             sendIntent = {}
         )
@@ -471,6 +568,7 @@ fun AudioMediaDetailScreenDeletedPreview() {
             navigateToLyricsViewer = {},
             navigateToKaraokeSearch = { _, _ -> },
             navigateToAudioEdit = {},
+            navigateToKaraokePitch = {},
             data = AudioMediaDetailUiState.getDeletedMock(),
             sendIntent = {}
         )

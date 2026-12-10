@@ -3,6 +3,7 @@ package com.kintmin.domain.data_migration
 import com.kintmin.domain.data_migration.model.MigrationAudioMedia
 import com.kintmin.domain.data_migration.model.MigrationChoice
 import com.kintmin.domain.data_migration.model.MigrationEditProject
+import com.kintmin.domain.data_migration.model.MigrationKaraokePitch
 import com.kintmin.domain.data_migration.model.MigrationFile
 import com.kintmin.domain.data_migration.model.MigrationFileKind
 import com.kintmin.domain.data_migration.model.MigrationPlaylist
@@ -63,6 +64,23 @@ class MigrationPlannerTest {
         assertEquals(listOf(14), plan.playlistThumbnailEdits.map { it.targetId })
         assertTrue(MigrationFile(MigrationFileKind.IMAGE, "sticker.png") in plan.requiredFiles)
         assertTrue(MigrationFile(MigrationFileKind.IMAGE, "other.png") !in plan.requiredFiles)
+    }
+
+    @Test
+    fun `음정 결과는 새로 들어오는 곡의 것만 옮기고 합쳐지는 곡은 받는 쪽 결과를 둔다`() {
+        val source = snapshot(
+            audios = listOf(audio(101, "https://youtu.be/a"), audio(102, "https://youtu.be/b")),
+            playlists = sourceSystem,
+            karaokePitches = listOf(MigrationKaraokePitch(101, "a"), MigrationKaraokePitch(102, "b")),
+        )
+        val target = snapshot(
+            audios = listOf(audio(201, "https://youtu.be/b")),
+            playlists = targetSystem,
+        )
+
+        val plan = MigrationPlanner.plan(source, target)
+
+        assertEquals(listOf(MigrationKaraokePitch(101, "a")), plan.karaokePitches)
     }
 
     @Test
@@ -478,6 +496,7 @@ class MigrationPlannerTest {
         steps: List<MigrationStep> = emptyList(),
         audioMediaThumbnailEdits: List<MigrationThumbnailEdit> = emptyList(),
         playlistThumbnailEdits: List<MigrationThumbnailEdit> = emptyList(),
+        karaokePitches: List<MigrationKaraokePitch> = emptyList(),
     ) = MigrationSnapshot(
         audioMedias = audios,
         playlists = playlists,
@@ -486,6 +505,7 @@ class MigrationPlannerTest {
         steps = steps,
         audioMediaThumbnailEdits = audioMediaThumbnailEdits,
         playlistThumbnailEdits = playlistThumbnailEdits,
+        karaokePitches = karaokePitches,
     )
 
     private fun audio(

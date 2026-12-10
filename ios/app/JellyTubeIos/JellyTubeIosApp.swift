@@ -65,7 +65,9 @@ struct JellyTubeIosApp: App {
             lyricsTranslatorBridge: LyricsTranslatorBridgeImpl(),
             mediaControllerBridge: MediaControllerBridgeImpl(),
             migrationSourceBrowserBridge: MigrationSourceBrowserBridgeImpl(),
-            rainEffectBridge: RainEffectBridgeImpl()
+            rainEffectBridge: RainEffectBridgeImpl(),
+            pitchEstimatorBridge: PitchEstimatorBridgeImpl(),
+            karaokePlayerBridge: KaraokePlayerBridgeImpl()
         )
         // 지난 생애의 완료 콜백을 받으려면 세션을 먼저 되살려야 한다.
         YoutubeDownloader.shared.activate()

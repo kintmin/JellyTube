@@ -7,13 +7,12 @@ import platform.UIKit.UIView
  * cinterop 으로 부르면 Windows 에서 iOS 컴파일이 통째로 꺼진다.
  */
 interface IosRainEffectBridge {
-    /** 그리는 속도·해상도 배율·표지 크기 상한은 Kotlin 이 정해 넘긴다. [isFront] 층은 글씨 앞에 투명하게 겹친다. */
+    /** 그리는 속도·해상도 배율·표지 크기 상한은 Kotlin 이 정해 넘긴다. */
     fun create(
         listener: IosRainEffectListener,
         framesPerSecond: Int,
         resolutionScale: Float,
         maxCoverSide: Int,
-        isFront: Boolean,
     ): IosRainEffectSurface
 }
 

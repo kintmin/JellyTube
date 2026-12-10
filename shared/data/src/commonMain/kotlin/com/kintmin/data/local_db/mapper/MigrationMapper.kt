@@ -1,12 +1,14 @@
 package com.kintmin.data.local_db.mapper
 
 import com.kintmin.data.local_db.model.AudioEditProjectEntity
+import com.kintmin.data.local_db.model.KaraokePitchEntity
 import com.kintmin.data.local_db.model.AudioMediaEntity
 import com.kintmin.data.local_db.model.PlaylistEntity
 import com.kintmin.data.local_db.model.PlaylistTrackEntity
 import com.kintmin.data.local_db.model.StepEntity
 import com.kintmin.domain.data_migration.model.MigrationAudioMedia
 import com.kintmin.domain.data_migration.model.MigrationEditProject
+import com.kintmin.domain.data_migration.model.MigrationKaraokePitch
 import com.kintmin.domain.data_migration.model.MigrationPlaylist
 import com.kintmin.domain.data_migration.model.MigrationStep
 import com.kintmin.domain.data_migration.model.MigrationTrack
@@ -48,6 +50,11 @@ internal fun PlaylistTrackEntity.toMigration() = MigrationTrack(
 internal fun AudioEditProjectEntity.toMigration() = MigrationEditProject(
     audioMediaId = audioMediaId,
     timelineJson = timelineJson,
+)
+
+internal fun KaraokePitchEntity.toMigration() = MigrationKaraokePitch(
+    audioMediaId = audioMediaId,
+    notesJson = notesJson,
 )
 
 internal fun StepEntity.toMigration() = MigrationStep(

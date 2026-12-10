@@ -5,4 +5,6 @@ sealed interface ThumbnailEditEvent {
     data class ShowToast(val message: String) : ThumbnailEditEvent
 
     data object NavigateToBack : ThumbnailEditEvent
+
+    data object OpenImagePicker : ThumbnailEditEvent
 }

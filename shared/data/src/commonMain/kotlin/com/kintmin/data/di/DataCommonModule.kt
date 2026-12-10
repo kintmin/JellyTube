@@ -17,6 +17,7 @@ import com.kintmin.data.network.data_source_impl.KaraokeDataSourceImpl
 import com.kintmin.data.network.data_source_impl.GitHubReleaseDataSourceImpl
 import com.kintmin.data.network.data_source_impl.LyricsDataSourceImpl
 import com.kintmin.data.repository_impl.*
+import com.kintmin.data.karaoke_pitch.KaraokePitchRepositoryImpl
 import com.kintmin.domain.app_log.repository.AppLogRepository
 import com.kintmin.domain.app_log.usecase.*
 import com.kintmin.domain.app_setting.repository.AppSettingRepository
@@ -41,6 +42,11 @@ import com.kintmin.domain.karaoke.repository.KaraokeRepository
 import com.kintmin.domain.app_update.repository.AppUpdateRepository
 import com.kintmin.domain.app_update.usecase.*
 import com.kintmin.domain.karaoke.usecase.*
+import com.kintmin.domain.karaoke_pitch.repository.KaraokePitchRepository
+import com.kintmin.domain.karaoke_pitch.usecase.AnalyzeKaraokePitchUseCase
+import com.kintmin.domain.karaoke_pitch.usecase.GetKaraokePitchStatusUseCase
+import com.kintmin.domain.karaoke_pitch.usecase.SaveKaraokePitchNotesUseCase
+import com.kintmin.domain.karaoke_pitch.usecase.SegmentPitchNotesUseCase
 import com.kintmin.domain.lyrics.repository.LyricsRepository
 import com.kintmin.domain.lyrics.repository.LyricsTranslationRepository
 import com.kintmin.domain.lyrics.usecase.*
@@ -99,6 +105,7 @@ val dataCommonModule: Module = module {
     single { get<JellyTubeDatabase>().playlistTrackDao() }
     single { get<JellyTubeDatabase>().stepDao() }
     single { get<JellyTubeDatabase>().audioEditProjectDao() }
+    single { get<JellyTubeDatabase>().karaokePitchDao() }
     single { get<JellyTubeDatabase>().thumbnailEditProjectDao() }
     singleOf(::AudioMediaFacade)
 
@@ -115,6 +122,7 @@ val dataCommonModule: Module = module {
     singleOf(::LyricsRepositoryImpl) bind LyricsRepository::class
     singleOf(::LyricsTranslationRepositoryImpl) bind LyricsTranslationRepository::class
     singleOf(::KaraokeRepositoryImpl) bind KaraokeRepository::class
+    single<KaraokePitchRepository> { KaraokePitchRepositoryImpl(client = get(), estimator = get(), karaokePitchDao = get()) }
     single<AppUpdateRepository> { AppUpdateRepositoryImpl(get(), get(), appInstallerExtension) }
     singleOf(::PlaylistRepositoryImpl) bind PlaylistRepository::class
     singleOf(::SecretModeRepositoryImpl) bind SecretModeRepository::class
@@ -191,6 +199,7 @@ val dataCommonModule: Module = module {
     factoryOf(::ExportAudioMediaListToDeviceUseCase)
     factoryOf(::FetchAllAudioMediaListFlowUseCase)
     factoryOf(::FetchAudioFileSizeUseCase)
+    factoryOf(::FetchImageFileInfoUseCase)
     factoryOf(::ImportSharedAudioMediaUseCase)
     factoryOf(::ImportUploadedAudioMediaUseCase)
     factoryOf(::ValidateUploadedAudioFileNameUseCase)
@@ -225,6 +234,10 @@ val dataCommonModule: Module = module {
     factoryOf(::SearchKaraokeUseCase)
     factoryOf(::ApplyKaraokeNumberToAudioMediaUseCase)
     factoryOf(::DeleteAudioMediaKaraokeNumberUseCase)
+    factoryOf(::SegmentPitchNotesUseCase)
+    factoryOf(::GetKaraokePitchStatusUseCase)
+    factoryOf(::AnalyzeKaraokePitchUseCase)
+    factoryOf(::SaveKaraokePitchNotesUseCase)
     factoryOf(::FetchIsPlaybackRepeatingFlowUseCase)
     factoryOf(::FetchIsPlaybackShufflingFlowUseCase)
     factoryOf(::FetchPlaybackPitchSemitoneFlowUseCase)

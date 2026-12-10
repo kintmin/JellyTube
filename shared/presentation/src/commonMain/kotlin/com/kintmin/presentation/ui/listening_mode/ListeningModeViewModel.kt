@@ -16,6 +16,7 @@ import com.kintmin.domain.lyrics.usecase.activeLyricIndex
 import com.kintmin.domain.playlist.usecase.GetPlaylistUseCase
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.PlaybackController
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -55,7 +56,6 @@ class ListeningModeViewModel constructor(
             coverImagePath = null,
             mediaId = null,
             isPlaying = playbackController.isPlaying,
-            position = (playbackController.currentPosition ?: 0L).milliseconds,
             duration = (playbackController.playbackDuration ?: 0L).milliseconds,
             tracks = emptyList(),
             currentTrackIndex = -1,
@@ -65,6 +65,11 @@ class ListeningModeViewModel constructor(
         )
     )
     val uiState: StateFlow<ListeningModeUiState> = _uiState.asStateFlow()
+
+    private val _position = MutableStateFlow((playbackController.currentPosition ?: 0L).milliseconds)
+
+    /** [uiState] 밖에 따로 낸다 — 폴링마다 바뀌어, 거기 두면 위치를 읽지 않는 곳까지 폴링마다 다시 구성된다. */
+    val position: StateFlow<Duration> = _position.asStateFlow()
 
     private var playlistId: Int? = null
     private var syncedLines: List<LyricsLine> = emptyList()
@@ -111,12 +116,12 @@ class ListeningModeViewModel constructor(
 
             is ListeningModeIntent.OnChangeSeek -> {
                 isSeeking = true
-                _uiState.update { it.copy(position = intent.seconds.toDouble().seconds) }
+                _position.value = intent.seconds.toDouble().seconds
             }
 
             ListeningModeIntent.OnFinishSeek -> {
                 isSeeking = false
-                playbackController.seek(uiState.value.position)
+                playbackController.seek(_position.value)
                 refresh()
             }
 
@@ -210,12 +215,13 @@ class ListeningModeViewModel constructor(
             it.copy(
                 mediaId = mediaId,
                 isPlaying = playbackController.isPlaying,
-                position = if (isSeeking) it.position else positionMs.milliseconds,
                 duration = (playing?.mediaDurationMs ?: 0L).milliseconds,
                 lyricLines = if (isNewMedia) emptyList() else it.lyricLines,
                 activeLyricIndex = activeLyricIndex(syncedLines, positionMs),
             )
         }
+        // 곡 길이보다 먼저 내면 새 곡의 위치가 한 프레임 이전 곡 길이로 잘려 그려진다.
+        if (!isSeeking) _position.value = positionMs.milliseconds
         // 같은 곡을 듣는 동안에도 섞기나 큐가 바뀔 수 있다. 같으면 상태가 바뀌지 않는다.
         refreshTracks()
 

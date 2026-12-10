@@ -2,15 +2,22 @@ package com.kintmin.presentation.ui.audio_media_information_edit
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -30,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -44,8 +52,12 @@ import com.kintmin.presentation.platform.rememberImagePicker
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.ui.common.DetailTopAppBar
 import com.kintmin.presentation.ui.common.EditableArtwork
+import com.kintmin.presentation.ui.common.fittedArtworkHeight
 import com.kintmin.presentation.ui.common.JellyTubeBottomSheet
+import com.kintmin.presentation.ui.common.keepScrollInsideSheet
 import com.kintmin.presentation.ui.common.SectionHeader
+import com.kintmin.presentation.ui.common.SideColumnWidth
+import com.kintmin.presentation.ui.common.isLandscapeWindow
 import com.kintmin.presentation.ui.common.imeAwareContentWindowInsets
 import com.kintmin.presentation.ui.common.UnderlineTextField
 import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistAddButtonView
@@ -137,28 +149,22 @@ fun AudioMediaInformationEditScreen(
             )
         },
     ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .padding(innerPadding)
-                .fillMaxSize(),
-        ) {
-            item {
-                EditableArtwork(
-                    imageFileFullPath = data.imageFileFullPath,
-                    isCustomImage = data.isCustomImage,
-                    hasEditedThumbnail = data.hasEditedThumbnail,
-                    onClickPickImage = onClickPickImage,
-                    onClickEditThumbnail = onClickEditThumbnail,
-                    onClickResetImage = {
-                        sendIntent(AudioMediaInformationEditIntent.OnClickResetAudioMediaImage)
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 16.dp)
-                        .height(220.dp)
-                        .background(MaterialTheme.colorScheme.surface),
-                )
-            }
+        val artwork: @Composable (Modifier) -> Unit = { modifier ->
+            EditableArtwork(
+                imageFileFullPath = data.imageFileFullPath,
+                isCustomImage = data.isCustomImage,
+                hasEditedThumbnail = data.hasEditedThumbnail,
+                onClickPickImage = onClickPickImage,
+                onClickEditThumbnail = onClickEditThumbnail,
+                onClickResetImage = {
+                    sendIntent(AudioMediaInformationEditIntent.OnClickResetAudioMediaImage)
+                },
+                modifier = modifier.background(MaterialTheme.colorScheme.surface),
+                fitAspectRatio = data.imageAspectRatio,
+                fitToImage = true,
+            )
+        }
+        val infoItems: LazyListScope.() -> Unit = {
             item {
                 Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                     UnderlineTextField(
@@ -249,6 +255,54 @@ fun AudioMediaInformationEditScreen(
                 )
             }
         }
+
+        if (isLandscapeWindow()) {
+            // 폭에 맞춘 그림이 가로에서는 화면 높이를 넘겨 입력칸을 밀어내므로 왼쪽 기둥에 세운다.
+            val layoutDirection = LocalLayoutDirection.current
+            Row(
+                modifier = Modifier
+                    .padding(
+                        start = innerPadding.calculateStartPadding(layoutDirection),
+                        top = innerPadding.calculateTopPadding(),
+                        end = innerPadding.calculateEndPadding(layoutDirection),
+                    )
+                    .fillMaxSize(),
+            ) {
+                artwork(
+                    Modifier
+                        .width(SideColumnWidth)
+                        .fillMaxHeight(),
+                )
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        // 키보드는 입력칸이 있는 오른쪽 단만 줄인다. 그림까지 줄이면 키보드를 열 때마다 그림이 다시 맞춰진다.
+                        .padding(bottom = innerPadding.calculateBottomPadding()),
+                    contentPadding = PaddingValues(top = 16.dp),
+                    content = infoItems,
+                )
+            }
+            return@Scaffold
+        }
+
+        LazyColumn(
+            modifier = Modifier
+                .padding(innerPadding)
+                .fillMaxSize(),
+        ) {
+            item {
+                BoxWithConstraints {
+                    artwork(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 16.dp)
+                            .height(fittedArtworkHeight(maxWidth, data.imageAspectRatio)),
+                    )
+                }
+            }
+            infoItems()
+        }
     }
 }
 
@@ -260,7 +314,7 @@ private fun AddPlaylistBottomSheet(
 ) {
     JellyTubeBottomSheet(onDismissRequest = onDismissRequest) {
         LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().keepScrollInsideSheet(),
         ) {
             if (playlists.isEmpty()) {
                 item {

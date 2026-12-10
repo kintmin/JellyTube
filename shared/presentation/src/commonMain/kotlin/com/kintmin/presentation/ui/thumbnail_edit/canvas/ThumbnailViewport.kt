@@ -37,6 +37,9 @@ class ThumbnailViewportState {
 
     private var lastLayoutKey: String? = null
 
+    /** 세로 배치인지. 화면이 정한 배치를 따른다 — 캔버스 자리의 비율로 따로 판정하면 둘이 어긋난다. */
+    var isPortrait: Boolean = false
+
     /**
      * 늘 떠 있는 조작부를 뺀 자리. **맞춤과 이동의 기준이 이것이다** — 컨테이너로 맞추면 캔버스
      * 아래쪽이 도구 바에 깔린 채로 시작한다.
@@ -98,7 +101,13 @@ class ThumbnailViewportState {
             y = centroid.y - (centroid.y - offset.y) * delta + pan.y,
         )
         scale = newScale
-        offset = clampOffset(offset = raw, scale = newScale, visible = visibleRect, document = documentSize)
+        offset = clampOffset(
+            offset = raw,
+            scale = newScale,
+            visible = visibleRect,
+            document = documentSize,
+            canReachEnds = isPortrait,
+        )
     }
 
     /** 화면 위의 자리를 문서 좌표로 옮긴다. 펜과 지우개가 이 변환을 쓴다. */
@@ -119,6 +128,9 @@ class ThumbnailViewportState {
 
         /** 문서 한 점이 화면에서 이만큼 커진다. 도트 단위로 다듬을 수 있는 한계다. */
         const val MAX_SCALE = 32f
+
+        /** 위아래 끝까지 밀어도 보이는 영역 가장자리에 남는 캔버스 띠의 비율. 돌아올 손잡이다. */
+        private const val PEEK_RATIO = 0.1f
 
         /** 캔버스가 보이는 자리에 꽉 차지 않게 두는 여백 비율. 가장자리를 잡기 쉬우라고 둔다. */
         private const val FIT_MARGIN_RATIO = 0.92f
@@ -142,14 +154,21 @@ class ThumbnailViewportState {
          *
          * 그 이상은 막는다. 캔버스를 화면 밖으로 완전히 밀어내면 두 번 누르기 말고는 돌아올
          * 길이 없다.
+         *
+         * [canReachEnds] 이면 위아래로는 보이는 영역의 반대쪽 끝까지 민다. 세로에서는 도구 설정 패널이
+         * 아래 절반 가까이를 덮어 가운데까지로는 그 위에서 다룰 수 없다. 한쪽만 넓히면 위로 미는
+         * 만큼 아래로는 밀리지 않는다.
          */
-        fun clampOffset(offset: Offset, scale: Float, visible: Rect, document: IntSize): Offset {
+        fun clampOffset(offset: Offset, scale: Float, visible: Rect, document: IntSize, canReachEnds: Boolean): Offset {
             val scaledWidth = document.width * scale
             val scaledHeight = document.height * scale
             val center = visible.center
+            val peek = visible.height * PEEK_RATIO
+            val topReach = if (canReachEnds) visible.top + peek else center.y
+            val bottomReach = if (canReachEnds) visible.bottom - peek else center.y
             return Offset(
                 x = offset.x.coerceIn(center.x - scaledWidth, center.x),
-                y = offset.y.coerceIn(center.y - scaledHeight, center.y),
+                y = offset.y.coerceIn(topReach - scaledHeight, bottomReach),
             )
         }
     }

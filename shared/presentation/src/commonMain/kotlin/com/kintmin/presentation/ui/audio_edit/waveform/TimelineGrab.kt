@@ -10,6 +10,7 @@ import com.kintmin.domain.audio_edit.model.AudioEditTimeline
 import com.kintmin.presentation.theme.accentLight
 import com.kintmin.presentation.theme.overlayContent
 import com.kintmin.presentation.theme.overlayScrim
+import com.kintmin.presentation.ui.custom_ui.timeline.TimelineViewportState
 
 /**
  * 파형에서 꾹 눌러 잡은 대상. 손가락을 떼면 null이 된다.

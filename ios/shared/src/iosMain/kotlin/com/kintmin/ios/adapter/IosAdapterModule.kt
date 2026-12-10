@@ -1,6 +1,7 @@
 package com.kintmin.ios.adapter
 
 import com.kintmin.domain.file_share.ReceiveKeepAlive
+import com.kintmin.ios.bridge.IosKaraokePlayerBridge
 import com.kintmin.ios.bridge.IosMediaControllerBridge
 import com.kintmin.ios.bridge.IosMigrationSourceBrowserBridge
 import com.kintmin.ios.bridge.IosRainEffectBridge
@@ -13,6 +14,7 @@ import com.kintmin.presentation.port.StartAudioEditSave
 import com.kintmin.presentation.port.StartLyricsVariantCreation
 import com.kintmin.presentation.port.StartYoutubeDownload
 import com.kintmin.presentation.port.FileShareServerController
+import com.kintmin.presentation.port.KaraokePlayer
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.port.MigrationReceiveKeepAlive
 import com.kintmin.presentation.port.BulkDownloadKeepAlive
@@ -27,10 +29,12 @@ internal fun iosAdapterModule(
     mediaControllerBridge: IosMediaControllerBridge,
     migrationSourceBrowserBridge: IosMigrationSourceBrowserBridge,
     rainEffectBridge: IosRainEffectBridge,
+    karaokePlayerBridge: IosKaraokePlayerBridge,
 ): Module = module {
     single<PlaybackController> { IosPlaybackController(mediaControllerBridge) }
     single<MigrationSourceDiscovery> { IosMigrationSourceDiscovery(migrationSourceBrowserBridge) }
     single<AudioPreviewPlayer> { IosAudioPreviewPlayer() }
+    factory<KaraokePlayer> { IosKaraokePlayer(karaokePlayerBridge) }
     single<StepMeasurementController> { IosStepMeasurementController(get(), get(), get(), get()) }
     single<FileShareServerController> { IosFileShareServerController(get(), get(), get()) }
     single<ReceiveKeepAlive> { IosReceiveKeepAlive() }

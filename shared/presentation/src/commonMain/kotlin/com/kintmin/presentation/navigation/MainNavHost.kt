@@ -20,6 +20,10 @@ import androidx.navigation.navOptions
 import com.kintmin.presentation.deeplink.DeepLinkConstants
 import com.kintmin.presentation.ui.audio_edit.navigation.audioEditScreen
 import com.kintmin.presentation.ui.audio_edit.navigation.navigateToAudioEditScreen
+import com.kintmin.presentation.ui.karaoke_pitch.navigation.karaokePitchScreen
+import com.kintmin.presentation.ui.karaoke_pitch_edit.navigation.karaokePitchEditScreen
+import com.kintmin.presentation.ui.karaoke_pitch_edit.navigation.navigateToKaraokePitchEditScreen
+import com.kintmin.presentation.ui.karaoke_pitch.navigation.navigateToKaraokePitchScreen
 import com.kintmin.presentation.ui.audio_media_detail.navigation.audioMediaDetailScreen
 import com.kintmin.presentation.ui.audio_media_detail.navigation.navigateToAudioMediaDetailScreen
 import com.kintmin.presentation.ui.audio_media_information_edit.navigation.audioMediaInformationEdit
@@ -105,7 +109,6 @@ fun MainNavHost(
     navigationEventFlow: Flow<NavigationEvent>,
     mustLeaveSecretScreens: StateFlow<Boolean>,
     onSecretScreensLeft: () -> Unit,
-    isDebugTabVisible: Boolean,
     onDeepLink: (url: String) -> Unit,
 ) {
     // 이 항목으로 가는 전환은 그리지 않는다. 다시 보인 뒤 비밀 화면이 밀려 나가는 모습이 보이면 안 된다.
@@ -150,7 +153,6 @@ fun MainNavHost(
         },
     ) {
         mainScreen(
-            isDebugTabVisible = isDebugTabVisible,
             navigateToPlaylistDetail = { playlistId, isBasePlaylist ->
                 navController.navigateToPlaylistDetailScreen(
                     playlistId = playlistId,
@@ -179,6 +181,9 @@ fun MainNavHost(
             navigateToBackupRestore = {
                 navController.navigateToSettingBackupRestoreScreen(navOptions)
             },
+            navigateToListeningMode = {
+                navController.navigateToListeningModeScreen(navOptions)
+            },
         )
         playlistDownloadScreen(
             navigateToBack = { navController.popBackStack() },
@@ -205,6 +210,9 @@ fun MainNavHost(
             navigateToPlayerDetail = {
                 navController.navigateToPlayerDetailScreen(navOptions)
             },
+            navigateToListeningMode = {
+                navController.navigateToListeningModeScreen(navOptions)
+            },
         )
         playlistDetail(
             navigateToBack = { navController.popBackStack() },
@@ -222,6 +230,9 @@ fun MainNavHost(
             },
             navigateToPlayerDetail = {
                 navController.navigateToPlayerDetailScreen(navOptions)
+            },
+            navigateToListeningMode = {
+                navController.navigateToListeningModeScreen(navOptions)
             },
         )
         playlistEdit(
@@ -270,6 +281,9 @@ fun MainNavHost(
             navigateToAudioEdit = { audioMediaId ->
                 navController.navigateToAudioEditScreen(audioMediaId, navOptions)
             },
+            navigateToKaraokePitch = { audioMediaId ->
+                navController.navigateToKaraokePitchScreen(audioMediaId, navOptions)
+            },
         )
         audioMediaInformationEdit(
             navigateToBack = { navController.popBackStack() },
@@ -285,6 +299,15 @@ fun MainNavHost(
             navigateToBack = { navController.popBackStack() },
         )
         audioEditScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        karaokePitchScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToNoteEdit = { route ->
+                navController.navigateToKaraokePitchEditScreen(route, navOptions)
+            },
+        )
+        karaokePitchEditScreen(
             navigateToBack = { navController.popBackStack() },
         )
         lyricsSearchScreen(

@@ -21,6 +21,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.common.JellyTubeBottomSheet
+import com.kintmin.presentation.ui.common.keepScrollInsideSheet
 
 /** audioDurationMs 가 null 일 때 시/분 컬럼의 기본 상한(99분). */
 private const val DEFAULT_MAX_MS = 99 * 60_000L
@@ -73,7 +74,7 @@ fun TimePickerBottomSheet(
             )
 
             // 열 이름 대신 구분자를 둬 편집 화면의 시간 표기(00:05.50)와 같은 모양으로 읽히게 한다.
-            Box(contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.keepScrollInsideSheet(), contentAlignment = Alignment.Center) {
                 WheelPickerHighlight()
                 Row(
                     modifier = Modifier.fillMaxWidth(),

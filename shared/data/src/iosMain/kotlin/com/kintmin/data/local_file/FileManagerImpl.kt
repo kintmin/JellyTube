@@ -183,6 +183,8 @@ internal class FileManagerImpl : FileManager {
 
     override suspend fun getFileSizeBytes(fileFullPath: String) = core.getFileSizeBytes(fileFullPath)
 
+    override suspend fun getImageFileInfo(fileFullPath: String) = core.getImageFileInfo(fileFullPath)
+
     override suspend fun deleteFileAtFullPath(fileFullPath: String) = core.deleteFileAtFullPath(fileFullPath)
 
     override suspend fun listAudioAndImageFileFullPaths() = core.listAudioAndImageFileFullPaths()

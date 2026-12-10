@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.theme.DISABLED_CONTENT_ALPHA
 import com.kintmin.presentation.theme.contentMuted
 import com.kintmin.presentation.theme.contentSubtle
 import com.kintmin.presentation.theme.destructiveContent
@@ -85,9 +86,6 @@ fun SettingItemView(
         trailing?.invoke()
     }
 }
-
-// Material 3 의 비활성 콘텐츠 불투명도.
-private const val DISABLED_CONTENT_ALPHA = 0.38f
 
 /** 다른 화면으로 이동하는 항목의 trailing 화살표. */
 @Composable

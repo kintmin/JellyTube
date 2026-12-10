@@ -1,34 +1,29 @@
 package com.kintmin.presentation.ui.thumbnail_edit.tool
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.Layers
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.rounded.PanTool
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,7 +49,7 @@ fun ThumbnailToolBar(
     isPanelExpanded: Boolean,
     isVertical: Boolean,
     onClickTool: (ThumbnailTool) -> Unit,
-    onClickAddImage: () -> Unit,
+    onClickMove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -67,6 +62,12 @@ fun ThumbnailToolBar(
         tonalElevation = 3.dp,
     ) {
         val entries = @Composable {
+            ToolBarEntry(
+                icon = Icons.Rounded.PanTool,
+                label = "이동",
+                isSelected = tool == null,
+                modifier = Modifier.selectable(selected = tool == null, onClick = onClickMove),
+            )
             ToolToggle(
                 icon = Icons.Rounded.Crop,
                 label = "자르기",
@@ -98,28 +99,6 @@ fun ThumbnailToolBar(
                 tool = tool,
                 isPanelExpanded = isPanelExpanded,
                 onClickTool = onClickTool,
-            )
-
-            // 길이를 주지 않으면 바 전체를 화면만큼 키운다.
-            if (isVertical) {
-                HorizontalDivider(
-                    modifier = Modifier
-                        .padding(vertical = 2.dp)
-                        .width(24.dp)
-                )
-            } else {
-                VerticalDivider(
-                    modifier = Modifier
-                        .padding(horizontal = 2.dp)
-                        .height(24.dp)
-                )
-            }
-
-            ToolBarEntry(
-                icon = Icons.Rounded.AddPhotoAlternate,
-                label = "사진",
-                isSelected = false,
-                modifier = Modifier.clickable(onClick = onClickAddImage),
             )
         }
 
@@ -245,7 +224,7 @@ private fun ThumbnailToolBarPreview() {
             isPanelExpanded = false,
             isVertical = false,
             onClickTool = {},
-            onClickAddImage = {},
+            onClickMove = {},
         )
     }
 }
@@ -259,7 +238,7 @@ private fun ThumbnailToolBarVerticalPreview() {
             isPanelExpanded = true,
             isVertical = true,
             onClickTool = {},
-            onClickAddImage = {},
+            onClickMove = {},
         )
     }
 }

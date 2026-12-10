@@ -41,6 +41,7 @@ import com.kintmin.presentation.ui.common.wheel_picker.NumberWheelPicker
 import com.kintmin.presentation.ui.main.bottom_sheet.PlaylistReorderBottomSheet
 import com.kintmin.presentation.ui.main.playlist.PlaylistEmptyView
 import com.kintmin.presentation.ui.main.playlist.PlaylistIntent
+import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeSwitchDialog
 import com.kintmin.presentation.ui.main.playlist.PlaylistItemUiState
 import com.kintmin.presentation.ui.main.playlist.dialog.PlaylistAddDialog
 import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistAddButtonView
@@ -69,6 +70,7 @@ fun SecretPlaylistScreen(
     navigateToPlaylistEdit: (playlistId: Int) -> Unit,
     navigateToPlaylistAdd: (playlistId: Int, playlistName: String) -> Unit,
     navigateToPlayerDetail: () -> Unit,
+    navigateToListeningMode: () -> Unit,
 ) {
     val toaster = rememberToaster()
     val viewModel = koinViewModel<SecretPlaylistViewModel>()
@@ -76,6 +78,7 @@ fun SecretPlaylistScreen(
     val uiState by viewModel.uiState.collectAsState()
     val playerBar by playerBarViewModel.uiState.collectAsState()
 
+    var listeningModeSwitchTarget by remember { mutableStateOf<PlaylistItemUiState?>(null) }
     LaunchedEffect(Unit) {
         viewModel.eventFlow.collect { event ->
             when (event) {
@@ -83,9 +86,21 @@ fun SecretPlaylistScreen(
                 is SecretPlaylistEvent.NavigateToPlaylistEditScreen -> navigateToPlaylistEdit(event.playlistId)
                 is SecretPlaylistEvent.NavigateToPlaylistAddScreen -> navigateToPlaylistAdd(event.playlistId, event.playlistName)
                 is SecretPlaylistEvent.ShowToast -> toaster.show(event.message)
+                is SecretPlaylistEvent.ConfirmListeningMode -> listeningModeSwitchTarget = event.data
+                SecretPlaylistEvent.NavigateToListeningModeScreen -> navigateToListeningMode()
             }
         }
     }
+
+    ListeningModeSwitchDialog(
+        playlistName = listeningModeSwitchTarget?.name,
+        onConfirm = {
+            listeningModeSwitchTarget?.let {
+                viewModel.sendIntent(SecretPlaylistIntent.OnPlaylistIntent(PlaylistIntent.OnConfirmListeningMode(it)))
+            }
+        },
+        onDismiss = { listeningModeSwitchTarget = null },
+    )
 
     SecretPlaylistScreen(
         uiState = uiState,

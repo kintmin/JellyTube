@@ -142,7 +142,7 @@ abstract class RenameApkTask : DefaultTask() {
     }
 }
 
-/** 감상모드 이펙트의 Rust 렌더러를 cargo-ndk 로 빌드해 `<abi>/lib*.so` 모양으로 내놓는다. */
+/** Rust crate 를 cargo-ndk 로 빌드해 `<abi>/lib*.so` 모양으로 내놓는다. */
 abstract class CargoNdkTask @Inject constructor(
     private val execOperations: ExecOperations,
 ) : DefaultTask() {
@@ -186,23 +186,27 @@ abstract class CargoNdkTask @Inject constructor(
     }
 }
 
-val effectCrate = rootProject.layout.projectDirectory.dir("shared/presentation/native/effect")
-fun registerCargoNdk(name: String, abiList: List<String>) = tasks.register<CargoNdkTask>(name) {
-    crateSources.from(effectCrate.dir("src"), effectCrate.file("Cargo.toml"), effectCrate.file("Cargo.lock"))
-    crateDir.set(effectCrate)
+val rustCrates = mapOf(
+    "Effect" to rootProject.layout.projectDirectory.dir("shared/presentation/native/effect"),
+    "Pitch" to rootProject.layout.projectDirectory.dir("shared/data/native/pitch"),
+)
+fun registerCargoNdk(name: String, crate: Directory, abiList: List<String>) = tasks.register<CargoNdkTask>(name) {
+    crateSources.from(crate.dir("src"), crate.file("Cargo.toml"), crate.file("Cargo.lock"))
+    crateDir.set(crate)
     abis.set(abiList)
     platform.set(AppConfiguration.MIN_SDK)
     ndkDir.set(androidComponents.sdkComponents.ndkDirectory)
     outputDir.set(layout.buildDirectory.dir("rustJniLibs/$name"))
 }
 val releaseAbis = android.defaultConfig.ndk.abiFilters.toList()
-val cargoNdkRelease = registerCargoNdk("cargoNdkRelease", releaseAbis)
-val cargoNdkDebug = registerCargoNdk("cargoNdkDebug", releaseAbis + android.buildTypes.getByName("debug").ndk.abiFilters)
+val debugAbis = releaseAbis + android.buildTypes.getByName("debug").ndk.abiFilters
+val cargoNdkRelease = rustCrates.map { (name, crate) -> registerCargoNdk("cargoNdk${name}Release", crate, releaseAbis) }
+val cargoNdkDebug = rustCrates.map { (name, crate) -> registerCargoNdk("cargoNdk${name}Debug", crate, debugAbis) }
 
 androidComponents {
     onVariants { variant ->
-        val cargoNdk = if (variant.buildType == "debug") cargoNdkDebug else cargoNdkRelease
-        variant.sources.jniLibs?.addGeneratedSourceDirectory(cargoNdk, CargoNdkTask::outputDir)
+        val cargoNdkTasks = if (variant.buildType == "debug") cargoNdkDebug else cargoNdkRelease
+        cargoNdkTasks.forEach { variant.sources.jniLibs?.addGeneratedSourceDirectory(it, CargoNdkTask::outputDir) }
     }
     onVariants { variant ->
         val renameApk = tasks.register<RenameApkTask>(

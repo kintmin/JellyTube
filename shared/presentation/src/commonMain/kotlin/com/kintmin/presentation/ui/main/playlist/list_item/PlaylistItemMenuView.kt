@@ -47,6 +47,16 @@ fun PlaylistItemMenuView(
             expanded = isDropDownExpanded,
             onDismissRequest = { isDropDownExpanded = false },
         ) {
+            // 빈 플레이리스트는 틀 곡이 없어 감상모드가 띄울 것이 없다.
+            if (data.audioMediaCount > 0) {
+                DropdownMenuItem(
+                    text = { Text("감상모드") },
+                    onClick = {
+                        isDropDownExpanded = false
+                        sendIntent(PlaylistIntent.OnClickListeningMode(data))
+                    }
+                )
+            }
             DropdownMenuItem(
                 text = { Text("편집하기") },
                 onClick = {
@@ -59,16 +69,6 @@ fun PlaylistItemMenuView(
                 onClick = {
                     isDropDownExpanded = false
                     sendIntent(PlaylistIntent.OnClickAddPlaylist(data))
-                }
-            )
-            DropdownMenuItem(
-                text = {
-                    Text(if (data.isDownloadTarget) "기본 다운로드 플레이리스트" else "기본 다운로드로 지정")
-                },
-                enabled = !data.isDownloadTarget,
-                onClick = {
-                    isDropDownExpanded = false
-                    sendIntent(PlaylistIntent.OnClickSetDownloadTarget(data))
                 }
             )
             DropdownMenuItem(
