@@ -17,6 +17,8 @@ interface ListeningStatsRepository {
 
     suspend fun updateListened(key: ListenKey, listenedMillis: Long): Result<Unit>
 
+    fun hasAnyRecordFlow(): Flow<Boolean>
+
     fun getSummaryFlow(startMillis: Long, endMillis: Long): Flow<ListeningSummary>
 
     /** 많이 들은 순. 횟수가 같으면 오래 들은 곡이 앞이다. */

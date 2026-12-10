@@ -75,6 +75,14 @@ class ListeningPlayerEventsTest {
     }
 
     @Test
+    fun `지금 곡의 자리와 함께 위치를 옮기는 것은 탐색이라 알리지 않는다`() {
+        sessionPlayer.seekTo(2, 90_000)
+
+        assertEquals(0, restarts)
+        verify { player.seekTo(2, 90_000) }
+    }
+
+    @Test
     fun `다른 곡의 자리로 곡 이동하면 알리지 않는다 - 전환이 알린다`() {
         sessionPlayer.seekTo(3, 0)
         sessionPlayer.seekToDefaultPosition(0)

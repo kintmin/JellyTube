@@ -45,6 +45,8 @@ class ListeningStatsRepositoryImpl constructor(
             suspendRunCatching { listenEventDao.updateListened(key.id, key.startedAtMillis, listenedMillis) }
         }
 
+    override fun hasAnyRecordFlow(): Flow<Boolean> = listenEventDao.hasAnyRecordFlow().flowOn(Dispatchers.IO)
+
     override fun getSummaryFlow(startMillis: Long, endMillis: Long): Flow<ListeningSummary> =
         listenEventDao.getSummaryFlow(startMillis, endMillis)
             .map { ListeningSummary(it.listenedMs.milliseconds, it.playCount, it.audioMediaCount) }

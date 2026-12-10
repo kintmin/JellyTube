@@ -17,13 +17,14 @@ class MyMusicViewModel constructor(
     private val getMyMusicOverviewUseCase: GetMyMusicOverviewUseCase,
 ) : ViewModel() {
 
-    // 탭은 앱이 떠 있는 내내 살아 있다. 볼 때마다 다시 시작해야 자정을 넘긴 뒤에도 "이번 달" 과 "최근" 이 맞다.
+    // 기간은 모으기 시작할 때의 오늘로 정해진다. 탭을 다시 볼 때 새로 시작해야 날이 바뀐 뒤에도 맞다.
     val uiState: StateFlow<MyMusicUiState> = flow { emitAll(getMyMusicOverviewUseCase()) }
         .map { it.toUiState() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), MyMusicUiState())
 
     private fun MyMusicOverview.toUiState() = MyMusicUiState(
         isLoading = false,
+        hasAnyRecord = hasAnyRecord,
         monthListened = monthSummary.listened,
         monthAudioMediaCount = monthSummary.audioMediaCount,
         audioMediaCountByKind = audioMediaCountByKind,

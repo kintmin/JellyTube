@@ -24,8 +24,19 @@ interface ListenEventDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIgnoringExisting(entity: ListenEventEntity): Long
 
+    /** 시각이 겹쳐 넣지 않은 자리는 -1. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertAllIgnoringExisting(entities: List<ListenEventEntity>)
+    suspend fun insertAllIgnoringExisting(entities: List<ListenEventEntity>): List<Long>
+
+    /** 곡이나 플레이리스트 없이 들어와 있던 기록에 뒤늦게 온 것을 잇는다. 이미 이어진 칸은 건드리지 않는다. */
+    @Query(
+        """
+UPDATE LISTEN_EVENT
+SET audioMediaId = COALESCE(audioMediaId, :audioMediaId), playlistId = COALESCE(playlistId, :playlistId)
+WHERE startedAt = :startedAt AND (audioMediaId IS NULL OR playlistId IS NULL)
+"""
+    )
+    suspend fun fillMissingReferences(startedAt: Long, audioMediaId: Int?, playlistId: Int?)
 
     @Query("SELECT EXISTS(SELECT 1 FROM AUDIO_MEDIA WHERE id = :audioMediaId)")
     suspend fun existsAudioMedia(audioMediaId: Int): Boolean
@@ -108,6 +119,9 @@ WHERE audioMediaId IS NOT NULL
 
     @Query("SELECT * FROM LISTEN_EVENT")
     suspend fun getAll(): List<ListenEventEntity>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM LISTEN_EVENT WHERE isSecret = 0)")
+    fun hasAnyRecordFlow(): Flow<Boolean>
 
     @Query(
         """

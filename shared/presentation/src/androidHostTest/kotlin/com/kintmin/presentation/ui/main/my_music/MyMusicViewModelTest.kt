@@ -32,6 +32,7 @@ import kotlin.time.Duration.Companion.minutes
 class MyMusicViewModelTest {
 
     private var overview = MyMusicOverview(
+        hasAnyRecord = false,
         monthSummary = ListeningSummary(Duration.ZERO, playCount = 0, audioMediaCount = 0),
         audioMediaCountByKind = emptyMap(),
         favoriteByDayPart = emptyMap(),
@@ -64,12 +65,11 @@ class MyMusicViewModelTest {
         assertFalse(state.isLoading)
         assertTrue(state.hasNoRecord)
         assertEquals(12, state.countOf(ListenedAudioMediaKind.UNHEARD))
-        assertEquals(0, state.countOf(ListenedAudioMediaKind.TOP))
     }
 
     @Test
-    fun `이번 달에는 안 들었어도 예전에 들은 곡이 있으면 기록 없음이 아니다`() {
-        overview = overview.copy(audioMediaCountByKind = mapOf(ListenedAudioMediaKind.STALE to 3))
+    fun `들은 곡을 모두 지워 곡 목록이 비어도 기록이 남아 있으면 기록 없음이 아니다`() {
+        overview = overview.copy(hasAnyRecord = true)
 
         assertFalse(uiState().hasNoRecord)
     }

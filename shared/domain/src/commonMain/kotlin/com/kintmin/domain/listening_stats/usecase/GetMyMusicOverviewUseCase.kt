@@ -35,6 +35,7 @@ class GetMyMusicOverviewUseCase constructor(
         ) { lists -> ListenedAudioMediaKind.entries.zip(lists.map { it.size }).toMap() }
 
         return combine(
+            listeningStatsRepository.hasAnyRecordFlow(),
             listeningStatsRepository.getSummaryFlow(
                 startMillis = month.atDay(1).startOfDayMillis(timeZone),
                 endMillis = month.plusMonths(1).atDay(1).startOfDayMillis(timeZone),
@@ -42,17 +43,18 @@ class GetMyMusicOverviewUseCase constructor(
             countByKind,
             listeningStatsRepository.getRecordListFlow(recentStart, dayEnd),
             playlistRepository.getAllPlaylistFlow(),
-        ) { monthSummary, counts, records, playlists ->
+        ) { hasAnyRecord, monthSummary, counts, records, playlists ->
             val playlistById = playlists.associateBy { it.id }
             MyMusicOverview(
+                hasAnyRecord = hasAnyRecord,
                 monthSummary = monthSummary,
                 audioMediaCountByKind = counts,
-                favoriteByDayPart = ListeningDigest.favoritePlaylistByDayPart(records, timeZone)
-                    .mapNotNull { (dayPart, favorite) ->
-                        val playlist = playlistById[favorite.first] ?: return@mapNotNull null
-                        dayPart to ListenedPlaylist(playlist, favorite.second, playCount = 0)
-                    }
-                    .toMap(),
+                // 목록에 없는 플레이리스트를 먼저 뺀다. 고른 뒤에 빼면 그 시간대가 통째로 빈다.
+                favoriteByDayPart = ListeningDigest
+                    .favoritePlaylistByDayPart(records.filter { it.playlistId in playlistById }, timeZone)
+                    .mapValues { (_, favorite) ->
+                        ListenedPlaylist(playlistById.getValue(favorite.first), favorite.second, playCount = 0)
+                    },
             )
         }
     }

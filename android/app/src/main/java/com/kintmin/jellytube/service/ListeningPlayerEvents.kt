@@ -26,9 +26,10 @@ fun listeningItemChangeOf(@Player.MediaItemTransitionReason transitionReason: In
 class RestartDetectingPlayer(player: Player, private val onRestart: () -> Unit) : ForwardingPlayer(player) {
 
     override fun seekTo(mediaItemIndex: Int, positionMs: Long) {
-        val isCurrent = isCurrentItem(mediaItemIndex)
+        // 자리를 함께 넘기는 탐색도 있다. 처음이 아닌 위치로 가는 것은 탐색바와 같은 이동이다.
+        val isRestart = isCurrentItem(mediaItemIndex) && positionMs <= 0L
         super.seekTo(mediaItemIndex, positionMs)
-        if (isCurrent) onRestart()
+        if (isRestart) onRestart()
     }
 
     override fun seekToDefaultPosition(mediaItemIndex: Int) {

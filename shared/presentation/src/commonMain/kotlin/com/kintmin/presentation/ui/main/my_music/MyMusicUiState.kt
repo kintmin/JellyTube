@@ -8,23 +8,20 @@ import kotlin.time.Duration.Companion.minutes
 
 data class MyMusicUiState(
     val isLoading: Boolean = true,
+    val hasAnyRecord: Boolean = false,
     val monthListened: Duration = Duration.ZERO,
     val monthAudioMediaCount: Int = 0,
     val audioMediaCountByKind: Map<ListenedAudioMediaKind, Int> = emptyMap(),
     val dayPartFavorites: List<DayPartFavoriteUiState> = emptyList(),
 ) {
-    /** 들은 기록이 하나도 없다. 아직 듣지 않은 곡이 있는 것은 기록이 아니다. */
-    val hasNoRecord: Boolean
-        get() = !isLoading &&
-            monthListened == Duration.ZERO &&
-            countOf(ListenedAudioMediaKind.TOP) == 0 &&
-            countOf(ListenedAudioMediaKind.STALE) == 0
+    val hasNoRecord: Boolean get() = !isLoading && !hasAnyRecord
 
     fun countOf(kind: ListenedAudioMediaKind): Int = audioMediaCountByKind[kind] ?: 0
 
     companion object {
         fun getMock() = MyMusicUiState(
             isLoading = false,
+            hasAnyRecord = true,
             monthListened = 12.hours + 34.minutes,
             monthAudioMediaCount = 87,
             audioMediaCountByKind = mapOf(

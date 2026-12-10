@@ -91,10 +91,30 @@ class ListenEventMigrationApplyTest {
         ),
     )
 
-    private suspend fun apply(keepsOriginalTime: Boolean = true) =
+    private suspend fun apply(keepsOriginalTime: Boolean = true, source: MigrationSnapshot = this.source) =
         facade.applyMigrationPlan(
             MigrationPlanner.plan(source, facade.fetchMigrationSnapshot(), keepsOriginalTime = keepsOriginalTime),
         )
+
+    @Test
+    fun 못_받았던_곡이_다시_받을_때_들어오면_먼저_들어온_기록이_그_곡에_이어진다() = runTest {
+        facade.ensureSystemPlaylists()
+        val withoutOpen = source.copy(
+            audioMedias = source.audioMedias.filter { it.id != 101 },
+            tracks = source.tracks.filter { it.audioMediaId != 101 },
+        )
+
+        apply(source = withoutOpen)
+        assertNull(db.listenEventDao().getAll().single { it.startedAt == 10L }.audioMediaId)
+        apply()
+
+        val events = db.listenEventDao().getAll()
+        assertEquals(4, events.size)
+        val open = db.audioMediaDao().getAll().single { it.name == "open" }
+        assertEquals(open.id, events.single { it.startedAt == 10L }.audioMediaId)
+        // 보내는 쪽에서 이미 곡이 없던 기록은 그대로 비어 있다.
+        assertNull(events.single { it.startedAt == 30L }.audioMediaId)
+    }
 
     @Test
     fun 들은_기록은_받는_기기의_곡과_플레이리스트를_가리키고_비밀은_다시_갈린다() = runTest {

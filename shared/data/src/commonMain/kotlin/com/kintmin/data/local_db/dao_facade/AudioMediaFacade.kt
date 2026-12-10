@@ -180,19 +180,24 @@ class AudioMediaFacade constructor(
                     plan.steps.map { StepEntity(rawCreatedTime = it.createdTimeMillis, stepSensor = it.stepSensor) }
                 )
                 if (plan.listenEvents.isNotEmpty()) {
+                    val events = plan.listenEvents.map { event ->
+                        ListenEventEntity(
+                            audioMediaId = event.audioMedia?.resolve(audioIdBySourceId),
+                            playlistId = event.playlist?.resolve(playlistIdBySourceId),
+                            startedAt = event.startedAtMillis,
+                            listenedMs = event.listenedMillis,
+                            startReason = event.startReason.name,
+                            isSecret = event.isSecret,
+                        )
+                    }
                     // 시각이 같은 기록은 이미 있는 것이다. 같은 백업을 두 번 되돌려도 늘지 않는다.
-                    listenEventDao.insertAllIgnoringExisting(
-                        plan.listenEvents.map { event ->
-                            ListenEventEntity(
-                                audioMediaId = event.audioMedia?.resolve(audioIdBySourceId),
-                                playlistId = event.playlist?.resolve(playlistIdBySourceId),
-                                startedAt = event.startedAtMillis,
-                                listenedMs = event.listenedMillis,
-                                startReason = event.startReason.name,
-                                isSecret = event.isSecret,
-                            )
+                    val insertedIds = listenEventDao.insertAllIgnoringExisting(events)
+                    // 지난번에 못 받은 곡이 이번에 들어왔으면, 그때 곡 없이 넣어 둔 기록에 잇는다.
+                    events.forEachIndexed { index, event ->
+                        if (insertedIds[index] == -1L && (event.audioMediaId != null || event.playlistId != null)) {
+                            listenEventDao.fillMissingReferences(event.startedAt, event.audioMediaId, event.playlistId)
                         }
-                    )
+                    }
                     listenEventDao.resyncSecret()
                 }
                 playlistIdBySourceId

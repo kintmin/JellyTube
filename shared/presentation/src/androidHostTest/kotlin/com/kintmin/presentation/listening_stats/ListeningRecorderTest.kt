@@ -50,6 +50,7 @@ class ListeningRecorderTest {
             return Result.success(Unit)
         }
 
+        override fun hasAnyRecordFlow(): Flow<Boolean> = error("쓰지 않는다")
         override fun getSummaryFlow(startMillis: Long, endMillis: Long): Flow<ListeningSummary> = error("쓰지 않는다")
         override fun getTopAudioMediaListFlow(startMillis: Long, endMillis: Long, limit: Int): Flow<List<ListenedAudioMedia>> = error("쓰지 않는다")
         override fun getStaleAudioMediaListFlow(beforeMillis: Long): Flow<List<ListenedAudioMedia>> = error("쓰지 않는다")

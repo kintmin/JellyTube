@@ -122,7 +122,12 @@ fun MainScreen(
     val mainUiState by mainViewModel.uiState.collectAsState()
     val youtubeDownloadUiState by downloadViewModel.uiState.collectAsState()
     val currentMediaItem by playerBarViewModel.uiState.collectAsState()
-    val myMusicUiState by myMusicViewModel.uiState.collectAsState()
+    // 탭을 볼 때만 모은다. 늘 모으면 재생 중 내내 통계를 다시 읽고, 날이 바뀌어도 기간이 어제에 머문다.
+    val myMusicUiState = if (mainUiState.tabItem == MainTabItem.MyMusic) {
+        myMusicViewModel.uiState.collectAsState().value
+    } else {
+        myMusicViewModel.uiState.value
+    }
 
     val appVersion = rememberAppVersionName()
     val uriHandler = LocalUriHandler.current
