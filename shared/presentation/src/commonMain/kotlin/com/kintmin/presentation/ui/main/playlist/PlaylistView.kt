@@ -73,6 +73,8 @@ fun PlaylistView(
             userItemCount = userItems.size,
             sendIntent = sendIntent,
             onClickAdd = onClickAdd,
+            // 가로에서는 오른쪽 단 맨 위라 위에 가를 것이 없다.
+            showDivider = !isSideBySide,
         )
     }
     val userGridItems: LazyGridScope.() -> Unit = {

@@ -172,9 +172,12 @@ fun PlaylistDetailScreen(
         listState = scrollState,
         dataList = audioPlayDataList,
         idOf = { it.id },
-        // 세로에서는 목록이 상단 바 밑까지 그려진다.
-        topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() +
-            if (isSideBySide) 0.dp else topAppBarHeight,
+        // 세로에서는 목록이 상단 바 밑까지 그려진다. 가로에서는 목록 위를 덮는 것이 없다.
+        topInset = if (isSideBySide) {
+            0.dp
+        } else {
+            WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + topAppBarHeight
+        },
     )
     var isSearchFieldVisible by rememberSaveable { mutableStateOf(false) }
     var searchInput by rememberSaveable { mutableStateOf("") }
@@ -401,6 +404,7 @@ fun PlaylistDetailScreen(
                                 .padding(start = 8.dp),
                             isBasePlaylist = isBasePlaylist,
                             sendIntent = sendPlaylistDetailHeaderIntent,
+                            isCompact = true,
                         )
                     }
                 },

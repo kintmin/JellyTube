@@ -13,10 +13,11 @@ fun PlaylistUserHeaderView(
     userItemCount: Int,
     sendIntent: (PlaylistIntent) -> Unit,
     onClickAdd: () -> Unit,
+    showDivider: Boolean = true,
 ) {
     SectionHeader(
         text = "내 플레이리스트",
-        showDivider = true,
+        showDivider = showDivider,
         action = {
             // 빈 상태가 제 CTA 를 갖는다. 같은 명령으로 가는 버튼을 둘 보이지 않게 한다.
             if (userItemCount == 0) return@SectionHeader

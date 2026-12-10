@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeButtonColors
@@ -29,7 +30,12 @@ fun PlaylistDetailActionButtonsView(
     modifier: Modifier = Modifier,
     isBasePlaylist: Boolean,
     sendIntent: (PlaylistDetailHeaderIntent) -> Unit,
+    /** 재생 토글과 한 줄을 나눠 쓰는 가로 조작 줄. 기본 여백이면 "모두 재생" 이 두 줄로 접힌다. */
+    isCompact: Boolean = false,
 ) {
+    val contentPadding = if (isCompact) CompactButtonPadding else ButtonDefaults.ButtonWithIconContentPadding
+    // 세로는 큰 글꼴에서 줄을 바꿔 다 보이게 둔다.
+    val maxLines = if (isCompact) 1 else Int.MAX_VALUE
     // 높이를 고정하면 글꼴 배율을 키웠을 때 글자 상하가 깎인다.
     Row(
         modifier = modifier.heightIn(min = 40.dp),
@@ -39,7 +45,7 @@ fun PlaylistDetailActionButtonsView(
         if (!isBasePlaylist) {
             OutlinedButton(
                 onClick = { sendIntent(PlaylistDetailHeaderIntent.OnClickAdd) },
-                contentPadding = CompactButtonPadding,
+                contentPadding = contentPadding,
                 colors = JellyTubeButtonColors.secondary(),
             ) {
                 Icon(
@@ -48,12 +54,12 @@ fun PlaylistDetailActionButtonsView(
                     contentDescription = null,
                 )
                 Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-                Text(text = "추가", maxLines = 1)
+                Text(text = "추가", maxLines = maxLines, overflow = TextOverflow.Ellipsis)
             }
         }
         OutlinedButton(
             onClick = { sendIntent(PlaylistDetailHeaderIntent.OnClickEdit) },
-            contentPadding = CompactButtonPadding,
+            contentPadding = contentPadding,
             colors = JellyTubeButtonColors.secondary(),
         ) {
             Icon(
@@ -62,12 +68,12 @@ fun PlaylistDetailActionButtonsView(
                 contentDescription = null,
             )
             Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-            Text(text = "편집", maxLines = 1)
+            Text(text = "편집", maxLines = maxLines, overflow = TextOverflow.Ellipsis)
         }
         Button(
             onClick = { sendIntent(PlaylistDetailHeaderIntent.OnClickPlay) },
             modifier = Modifier.weight(1f),
-            contentPadding = CompactButtonPadding,
+            contentPadding = contentPadding,
         ) {
             Icon(
                 modifier = Modifier.size(ButtonDefaults.IconSize),
@@ -75,12 +81,11 @@ fun PlaylistDetailActionButtonsView(
                 contentDescription = null,
             )
             Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-            Text(text = "모두 재생", maxLines = 1)
+            Text(text = "모두 재생", maxLines = maxLines, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
-// 가로 화면에서는 재생 토글과 한 줄을 나눠 쓰므로 기본 여백이면 "모두 재생" 이 두 줄로 접힌다.
 private val CompactButtonPadding = PaddingValues(start = 12.dp, top = 8.dp, end = 16.dp, bottom = 8.dp)
 
 @Preview

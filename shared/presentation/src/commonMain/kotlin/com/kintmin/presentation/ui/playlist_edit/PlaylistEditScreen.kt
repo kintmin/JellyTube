@@ -295,7 +295,14 @@ fun PlaylistEditScreen(
                         .weight(1f)
                         .fillMaxHeight(),
                 ) {
-                    list(Modifier.fillMaxSize(), with(LocalDensity.current) { removeActionHeight.toDp() })
+                    // 버튼이 없을 때도 마지막 곡이 아래 제스처 바에 깔리지 않게 한다.
+                    list(
+                        Modifier.fillMaxSize(),
+                        maxOf(
+                            with(LocalDensity.current) { removeActionHeight.toDp() },
+                            innerPadding.calculateBottomPadding(),
+                        ),
+                    )
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)

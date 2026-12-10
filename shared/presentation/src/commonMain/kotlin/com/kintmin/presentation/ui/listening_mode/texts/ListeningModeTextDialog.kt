@@ -45,7 +45,7 @@ fun ListeningModeTextDialog(
         showDialog = true,
         onDismiss = onDismiss,
         dismissOnClickOutside = false,
-        surfaceModifier = Modifier.padding(24.dp).widthIn(max = 480.dp).fillMaxWidth(),
+        surfaceModifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp).widthIn(max = 480.dp).fillMaxWidth(),
     ) {
         DialogColumn(
             title = if (target.id == null) "글씨 넣기" else "글씨 고치기",

@@ -264,21 +264,19 @@ fun MainScreen(
             isHintRequested = hintSecretPlaylistEntry && selectedTab == MainTabItem.Playlist,
         ) {
             Text(
-                text = when (selectedTab) {
-                    MainTabItem.Search -> "다운받을 유튜브 영상 검색하기"
-                    MainTabItem.Playlist -> "플레이리스트"
-                    MainTabItem.Debug -> "테스트뷰"
-                },
+                // 음원추가 탭은 제목줄을 두지 않는다.
+                text = if (selectedTab == MainTabItem.Debug) "테스트뷰" else "플레이리스트",
                 fontSize = topAppBarRootTitleFontSize,
                 lineHeight = topAppBarRootTitleLineHeight,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = when (selectedTab) {
+                modifier = if (selectedTab == MainTabItem.Playlist) {
                     // 숨은 입구다. 눌림 표시도 접근성 동작도 두지 않아 있는지 드러나지 않게 한다.
-                    MainTabItem.Playlist -> Modifier.pointerInput(Unit) {
+                    Modifier.pointerInput(Unit) {
                         detectTapGestures(onLongPress = { navigateToSecretPlaylist() })
                     }
-                    MainTabItem.Search, MainTabItem.Debug -> Modifier
+                } else {
+                    Modifier
                 }
             )
         }
@@ -310,6 +308,7 @@ fun MainScreen(
     val onReselectTab: (MainTabItem) -> Unit = { tab ->
         if (tab == MainTabItem.Search) sendYoutubeDownloadIntent(YoutubeDownloadIntent.OnClickYoutubeHome)
     }
+    val reselectLabel = if (selectedTab == MainTabItem.Search) "유튜브 홈으로 이동" else null
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -331,6 +330,7 @@ fun MainScreen(
                         isDebugTabVisible = isDebugTabVisible,
                         onSelectTab = onSelectTab,
                         onReselectTab = onReselectTab,
+                        reselectLabel = reselectLabel,
                     )
                 }
             }
@@ -347,6 +347,7 @@ fun MainScreen(
                     isDebugTabVisible = isDebugTabVisible,
                     onSelectTab = onSelectTab,
                     onReselectTab = onReselectTab,
+                    reselectLabel = reselectLabel,
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
