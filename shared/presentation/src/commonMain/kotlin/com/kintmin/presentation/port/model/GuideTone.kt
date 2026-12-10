@@ -48,6 +48,9 @@ class GuideTone(notes: List<PitchNote>, private val sampleRate: Int) {
         /** 배음 셋을 더한 꼭짓점이 약 1.8 이라 원곡과 더해도 잘 넘치지 않는 크기로 줄인다. */
         const val AMPLITUDE = 0.18
 
+        /** [AMPLITUDE] 0.18 은 마스터링된 원곡에 묻힌다. 볼륨 최대에서 진폭 약 0.72 까지 올린다. */
+        const val GUIDE_MAX_GAIN = 4f
+
         /** 소리를 갑자기 켜고 끄면 음 경계마다 틱 소리가 난다. */
         const val ATTACK_SECONDS = 0.01
         const val RELEASE_SECONDS = 0.02

@@ -132,6 +132,9 @@ fn decode(salience: &[f32], threshold: f32) -> f32 {
     (10.0 * 2f64.powf(cents_sum / weight_sum.max(1e-12) / 1200.0)) as f32
 }
 
+#[cfg(target_os = "ios")]
+mod ios;
+
 /// JNI 함수 이름이 바인딩할 Kotlin 클래스 경로를 정한다 — 클래스를 옮기면 이름도 바꿔야 링크된다.
 /// `panic = "abort"` 라 panic 은 Java 예외가 아니라 프로세스 종료다: 입력은 Err 로 거른다.
 #[cfg(target_os = "android")]

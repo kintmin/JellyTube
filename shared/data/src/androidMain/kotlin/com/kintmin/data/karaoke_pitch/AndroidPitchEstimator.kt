@@ -42,24 +42,17 @@ internal class AndroidPitchEstimator(context: Context) : PitchEstimator {
             ortLibrary = engine!!.toString(),
             model = model.toString(),
             audio = audio,
-            chunkSeconds = CHUNK_SECONDS,
-            threshold = THRESHOLD,
+            chunkSeconds = PitchEstimator.CHUNK_SECONDS,
+            threshold = PitchEstimator.THRESHOLD,
         ) { index, count ->
             context.ensureActive()
             onProgress(KaraokePitchProgress.Analyzing(done = index - 1, total = count))
         }
-        PitchTrack(f0, HOP_MS)
+        PitchTrack(f0, PitchEstimator.HOP_MS)
     }
 
     private companion object {
         const val DIR_NAME = "karaoke_pitch"
-
-        /** 조각 길이는 속도가 아니라 메모리로 정했다(docs/features/karaoke-pitch.md). */
-        const val CHUNK_SECONDS = 10
-        const val THRESHOLD = 0.25f
-
-        /** RMVPE 의 프레임 간격(16kHz 에서 160샘플). */
-        const val HOP_MS = 10
 
         /** `ort.yml` 이 `ort` Release 에 올린 엔진. 이름 앞부분은 `ort/build.sh id` 다. */
         val ENGINES = mapOf(

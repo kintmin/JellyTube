@@ -18,6 +18,8 @@
 		4A0000000000000000000092 /* MediaControllerBridgeImpl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A0000000000000000000091 /* MediaControllerBridgeImpl.swift */; };
 		4A00000000000000000000F1 /* RainEffectBridgeImpl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A00000000000000000000F0 /* RainEffectBridgeImpl.swift */; };
 		4A000000000000000000008E /* NowPlayingCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A000000000000000000008D /* NowPlayingCoordinator.swift */; };
+		4A00000000000000000000F7 /* PitchEstimatorBridgeImpl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A00000000000000000000F6 /* PitchEstimatorBridgeImpl.swift */; };
+		4A00000000000000000000F9 /* KaraokePlayerBridgeImpl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A00000000000000000000F8 /* KaraokePlayerBridgeImpl.swift */; };
 		4A00000000000000000000C1 /* LyricsTranslatorBridgeImpl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A00000000000000000000C0 /* LyricsTranslatorBridgeImpl.swift */; };
 		4A00000000000000000000E1 /* YoutubeTransferBridgeImplTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A00000000000000000000E2 /* YoutubeTransferBridgeImplTests.swift */; };
 /* End PBXBuildFile section */
@@ -29,6 +31,8 @@
 		4A0000000000000000000009 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		C9E4F40B2FD13000009FB07B /* YoutubeTransferBridgeImpl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YoutubeTransferBridgeImpl.swift; sourceTree = "<group>"; };
 		4A0000000000000000000093 /* YoutubeDownloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YoutubeDownloader.swift; sourceTree = "<group>"; };
+		4A00000000000000000000F6 /* PitchEstimatorBridgeImpl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PitchEstimatorBridgeImpl.swift; sourceTree = "<group>"; };
+		4A00000000000000000000F8 /* KaraokePlayerBridgeImpl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KaraokePlayerBridgeImpl.swift; sourceTree = "<group>"; };
 		4A00000000000000000000C0 /* LyricsTranslatorBridgeImpl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricsTranslatorBridgeImpl.swift; sourceTree = "<group>"; };
 		4A00000000000000000000B0 /* MigrationSourceBrowserBridgeImpl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MigrationSourceBrowserBridgeImpl.swift; sourceTree = "<group>"; };
 		4A0000000000000000000087 /* MediaControllerItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaControllerItem.swift; sourceTree = "<group>"; };
@@ -116,6 +120,7 @@
 				4A00000000000000000000B2 /* Migration */,
 				4A00000000000000000000C2 /* Translation */,
 				4A00000000000000000000F2 /* RainEffect */,
+				4A00000000000000000000FA /* KaraokePitch */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -137,6 +142,15 @@
 				4A00000000000000000000B0 /* MigrationSourceBrowserBridgeImpl.swift */,
 			);
 			path = Migration;
+			sourceTree = "<group>";
+		};
+		4A00000000000000000000FA /* KaraokePitch */ = {
+			isa = PBXGroup;
+			children = (
+				4A00000000000000000000F6 /* PitchEstimatorBridgeImpl.swift */,
+				4A00000000000000000000F8 /* KaraokePlayerBridgeImpl.swift */,
+			);
+			path = KaraokePitch;
 			sourceTree = "<group>";
 		};
 		4A00000000000000000000C2 /* Translation */ = {
@@ -173,6 +187,7 @@
 			buildPhases = (
 				4A0000000000000000000048 /* Build shared KMP framework */,
 				4A00000000000000000000F3 /* Build Rust effect library */,
+				4A00000000000000000000F5 /* Build Rust pitch library */,
 				4A000000000000000000000D /* Sources */,
 				4A000000000000000000000F /* Frameworks */,
 				4A000000000000000000000E /* Resources */,
@@ -307,6 +322,25 @@
 			shellPath = /bin/sh;
 			shellScript = "set -e\n# Xcode 가 띄우는 셸은 로그인 셸이 아니라 rustup 경로가 없다.\nexport PATH=\"$HOME/.cargo/bin:$PATH\"\ncd \"$SRCROOT/../../shared/presentation/native/effect\"\ncargo build --release --target \"$RUST_TARGET\" --no-default-features\n";
 		};
+		4A00000000000000000000F5 /* Build Rust pitch library */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Build Rust pitch library";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/../../shared/data/native/pitch/build-ios.sh\"\n";
+		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -319,6 +353,8 @@
 				4A0000000000000000000094 /* YoutubeDownloader.swift in Sources */,
 				4A00000000000000000000B1 /* MigrationSourceBrowserBridgeImpl.swift in Sources */,
 				4A00000000000000000000C1 /* LyricsTranslatorBridgeImpl.swift in Sources */,
+				4A00000000000000000000F7 /* PitchEstimatorBridgeImpl.swift in Sources */,
+				4A00000000000000000000F9 /* KaraokePlayerBridgeImpl.swift in Sources */,
 				4A0000000000000000000088 /* MediaControllerItem.swift in Sources */,
 				4A000000000000000000008A /* MediaControllerEngine.swift in Sources */,
 				4A0000000000000000000092 /* MediaControllerBridgeImpl.swift in Sources */,
@@ -368,7 +404,10 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 2.1.5;
-				HEADER_SEARCH_PATHS = "$(SRCROOT)/../../shared/presentation/native/effect/include";
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/../../shared/presentation/native/effect/include",
+					"$(SRCROOT)/../../shared/data/native/pitch/include",
+				);
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-framework",
@@ -380,8 +419,17 @@
 					QuartzCore,
 					"-liconv",
 					"-lobjc",
+					"$(SRCROOT)/../../shared/data/native/pitch/target/$(RUST_TARGET)/release/libjellytube_pitch.a",
+					"$(SRCROOT)/../../shared/data/native/pitch/target/ort/onnxruntime.xcframework/$(ORT_SLICE)/onnxruntime.framework/onnxruntime",
+					"-lc++",
+					"-framework",
+					CoreML,
+					"-framework",
+					Network,
 				);
 				"RUST_TARGET[sdk=iphoneos*]" = "aarch64-apple-ios";
+				"ORT_SLICE[sdk=iphoneos*]" = "ios-arm64";
+				"ORT_SLICE[sdk=iphonesimulator*]" = "ios-arm64-simulator";
 				"RUST_TARGET[sdk=iphonesimulator*]" = "aarch64-apple-ios-sim";
 				PRODUCT_BUNDLE_IDENTIFIER = com.kintmin.JellyTubeIos;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -415,7 +463,10 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 2.1.5;
-				HEADER_SEARCH_PATHS = "$(SRCROOT)/../../shared/presentation/native/effect/include";
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/../../shared/presentation/native/effect/include",
+					"$(SRCROOT)/../../shared/data/native/pitch/include",
+				);
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-framework",
@@ -427,8 +478,17 @@
 					QuartzCore,
 					"-liconv",
 					"-lobjc",
+					"$(SRCROOT)/../../shared/data/native/pitch/target/$(RUST_TARGET)/release/libjellytube_pitch.a",
+					"$(SRCROOT)/../../shared/data/native/pitch/target/ort/onnxruntime.xcframework/$(ORT_SLICE)/onnxruntime.framework/onnxruntime",
+					"-lc++",
+					"-framework",
+					CoreML,
+					"-framework",
+					Network,
 				);
 				"RUST_TARGET[sdk=iphoneos*]" = "aarch64-apple-ios";
+				"ORT_SLICE[sdk=iphoneos*]" = "ios-arm64";
+				"ORT_SLICE[sdk=iphonesimulator*]" = "ios-arm64-simulator";
 				"RUST_TARGET[sdk=iphonesimulator*]" = "aarch64-apple-ios-sim";
 				PRODUCT_BUNDLE_IDENTIFIER = com.kintmin.JellyTubeIos;
 				PRODUCT_NAME = "$(TARGET_NAME)";

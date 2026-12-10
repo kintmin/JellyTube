@@ -35,7 +35,7 @@ internal class GuideToneAudioProcessor : BaseAudioProcessor() {
     @Volatile
     private var guide: GuideTone? = null
 
-    val guideGain: Float get() = volume * GUIDE_MAX_GAIN
+    val guideGain: Float get() = volume * GuideTone.GUIDE_MAX_GAIN
 
     /** 지금 들어오는 입력의 첫 프레임이 곡의 몇 번째 프레임인지. */
     private var positionFrame = 0L
@@ -85,8 +85,5 @@ internal class GuideToneAudioProcessor : BaseAudioProcessor() {
     private companion object {
         const val SHORT_SCALE = 32768f
         const val DEFAULT_VOLUME = 1f
-
-        /** [GuideTone.AMPLITUDE] 0.18 은 마스터링된 원곡에 묻힌다. 최대에서 진폭 약 0.72 까지 올린다. */
-        const val GUIDE_MAX_GAIN = 4f
     }
 }

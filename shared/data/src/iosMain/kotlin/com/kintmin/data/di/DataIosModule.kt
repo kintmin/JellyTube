@@ -3,6 +3,7 @@ package com.kintmin.data.di
 import com.kintmin.data.audio_edit.AudioEditor
 import com.kintmin.data.audio_edit.AudioEditorImpl
 import com.kintmin.data.karaoke_pitch.IosPitchEstimator
+import com.kintmin.data.karaoke_pitch.IosPitchEstimatorBridge
 import com.kintmin.data.karaoke_pitch.PitchEstimator
 import com.kintmin.data.backup.BackupFolderAccess
 import com.kintmin.data.backup.BookmarkBackupFolderAccess
@@ -41,19 +42,20 @@ import platform.Foundation.NSURL
 import platform.Foundation.NSUserDomainMask
 
 /**
- * 전송·번역 구현체가 Swift 쪽에 있어 런타임에만 손에 들어온다. 그래서 `val` 이 아니라 함수다.
+ * 전송·번역·음정 구현체가 Swift 쪽에 있어 런타임에만 손에 들어온다. 그래서 `val` 이 아니라 함수다.
  *
  * `AppLog` 는 수집기 구현이 Swift 라 여기 없다.
  */
 fun dataIosModule(
     youtubeTransferBridge: IosYoutubeTransferBridge,
     lyricsTranslatorBridge: IosLyricsTranslatorBridge,
+    pitchEstimatorBridge: IosPitchEstimatorBridge,
 ): Module = module {
     single { createIosPreferencesDataStore() }
     single<JellyTubeDatabase> { createIosJellyTubeDatabase() }
     single<DeviceStatus> { DeviceStatusImpl() }
     single<AudioEditor> { AudioEditorImpl() }
-    single<PitchEstimator> { IosPitchEstimator() }
+    single<PitchEstimator> { IosPitchEstimator(pitchEstimatorBridge, cachesDirectory() / "karaoke_pitch") }
     single<FileManager> { FileManagerImpl() }
     single<BackupFolderAccess> { BookmarkBackupFolderAccess() }
     single<MigrationDataSource> { MigrationDataSourceImpl(get(), ::localDeviceName) }

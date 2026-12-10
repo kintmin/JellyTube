@@ -62,7 +62,6 @@ import com.kintmin.presentation.ui.audio_media_detail.dialog.AudioEditRevertDial
 import com.kintmin.presentation.ui.audio_media_detail.dialog.KaraokeUnlinkDialog
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionProgressIndicator
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionRowView
-import com.kintmin.presentation.platform.supportsKaraokePitch
 import androidx.compose.material.icons.rounded.GraphicEq
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionUnlinkButton
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaDescriptionView
@@ -363,13 +362,11 @@ fun AudioMediaDetailScreen(
                                 onClick = { navigateToAudioEdit(data.audioMediaId) },
                                 trailing = audioEditTrailing,
                             )
-                            if (supportsKaraokePitch) {
-                                AudioMediaActionRowView(
-                                    icon = Icons.Rounded.GraphicEq,
-                                    title = "노래방 음정",
-                                    onClick = { navigateToKaraokePitch(data.audioMediaId) },
-                                )
-                            }
+                            AudioMediaActionRowView(
+                                icon = Icons.Rounded.GraphicEq,
+                                title = "노래방 음정",
+                                onClick = { navigateToKaraokePitch(data.audioMediaId) },
+                            )
 
                             HorizontalDivider(
                                 modifier = Modifier.padding(vertical = 20.dp, horizontal = 16.dp),

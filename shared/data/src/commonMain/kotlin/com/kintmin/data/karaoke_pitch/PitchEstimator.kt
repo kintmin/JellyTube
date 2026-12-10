@@ -22,4 +22,13 @@ internal interface PitchEstimator {
         model: Path,
         onProgress: (KaraokePitchProgress) -> Unit,
     ): PitchTrack
+
+    companion object {
+        /** 조각 길이는 속도가 아니라 메모리로 정했다(docs/features/karaoke-pitch.md). */
+        const val CHUNK_SECONDS = 10
+        const val THRESHOLD = 0.25f
+
+        /** RMVPE 의 프레임 간격(16kHz 에서 160샘플). */
+        const val HOP_MS = 10
+    }
 }
