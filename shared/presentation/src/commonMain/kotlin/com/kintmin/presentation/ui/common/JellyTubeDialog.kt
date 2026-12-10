@@ -4,10 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -32,8 +35,10 @@ fun JellyTubeDialog(
     containerColor: Color = MaterialTheme.colorScheme.surface,
     tonalElevation: Dp = 0.dp,
     surfaceModifier: Modifier = Modifier
-        .fillMaxWidth()
-        .padding(24.dp),
+        // 가로에서 키보드가 올라오면 위아래 여백이 입력칸 자리를 먹는다
+        .padding(horizontal = 24.dp, vertical = 8.dp)
+        .widthIn(max = 560.dp)
+        .fillMaxWidth(),
     content: @Composable () -> Unit,
 ) {
     if (!showDialog) return
@@ -55,7 +60,8 @@ fun JellyTubeDialog(
                         if (dismissOnClickOutside) onDismiss()
                     },
                 )
-                .imePadding(),
+                // 창 전체를 덮으므로 가로에서 옆으로 선 내비게이션 바 밑까지 들어간다. 시스템 바와 키보드를 비킨다.
+                .windowInsetsPadding(WindowInsets.safeDrawing),
             contentAlignment = Alignment.Center,
         ) {
             Surface(
