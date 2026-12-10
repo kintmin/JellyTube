@@ -1,10 +1,9 @@
 package com.kintmin.presentation.ui.karaoke_pitch_edit
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -32,6 +31,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -42,6 +42,7 @@ import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.topAppBarCompactHeight
 import com.kintmin.presentation.theme.topAppBarHeight
 import com.kintmin.presentation.ui.common.DetailTopAppBar
+import com.kintmin.presentation.ui.common.EditExitDialog
 import com.kintmin.presentation.ui.common.isCompactWindowHeight
 import com.kintmin.presentation.ui.custom_ui.timeline.TimelineEdgeAutoScroller
 import com.kintmin.presentation.ui.custom_ui.timeline.TimelineViewportState
@@ -49,12 +50,13 @@ import com.kintmin.presentation.ui.custom_ui.timeline.rememberTimelineEdgeAutoSc
 import com.kintmin.presentation.ui.custom_ui.timeline.rememberTimelineViewportState
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchControlsView
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchTimeLabel
+import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchVolumeMenuButton
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchRollView
-import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchSidePanelWidth
+import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchPlayPauseButton
 import com.kintmin.presentation.ui.karaoke_pitch.view.PitchRollAxis
 import com.kintmin.presentation.ui.karaoke_pitch.view.SelectionRect
-import com.kintmin.presentation.ui.karaoke_pitch_edit.dialog.KaraokePitchEditExitDialog
 import com.kintmin.presentation.ui.karaoke_pitch_edit.view.KaraokePitchEditNoteRow
+import com.kintmin.presentation.ui.karaoke_pitch_edit.view.KaraokePitchEditShiftMenuButton
 import com.kintmin.presentation.ui.karaoke_pitch_edit.view.KaraokePitchEditShiftRow
 import com.kintmin.presentation.ui.karaoke_pitch_edit.view.karaokePitchEditRollGestures
 import org.koin.compose.viewmodel.koinViewModel
@@ -110,10 +112,11 @@ fun KaraokePitchEditScreen(
         if (!data.isSaving) isShowExitDialog = true
     }
 
-    KaraokePitchEditExitDialog(
+    EditExitDialog(
         isShow = isShowExitDialog,
         onDismiss = { isShowExitDialog = false },
-        onConfirmExit = navigateToBack,
+        onDiscard = navigateToBack,
+        onSave = { sendIntent(KaraokePitchEditIntent.OnClickSave) },
     )
 
     Scaffold(
@@ -146,7 +149,9 @@ fun KaraokePitchEditScreen(
         LaunchedEffect(data.isPlaying) {
             if (data.isPlaying) viewport.resumeFollow()
         }
-        LaunchedEffect(data.positionMs) {
+        // 폭을 재기 전에는 따라가지 못한다. 이어받은 위치로 첫 화면을 옮기려고 폭이 생길 때 한 번 더 부른다.
+        val hasWidth = viewport.widthPx > 0f
+        LaunchedEffect(data.positionMs, hasWidth) {
             viewport.follow(data.positionMs)
         }
 
@@ -171,9 +176,9 @@ fun KaraokePitchEditScreen(
                 )
             }
         }
-        val tools: @Composable () -> Unit = {
+        val noteRow: @Composable (Modifier) -> Unit = { modifier ->
             KaraokePitchEditNoteRow(
-                modifier = Modifier,
+                modifier = modifier,
                 selectedNote = data.selectedNote,
                 selectedCount = data.selectedIndices.size,
                 canStepUp = data.sheet.canTranspose(data.selectedIndices, 1),
@@ -183,38 +188,40 @@ fun KaraokePitchEditScreen(
                 onClickDelete = { sendIntent(KaraokePitchEditIntent.OnClickDelete) },
                 onClickInsert = { sendIntent(KaraokePitchEditIntent.OnClickInsert) },
             )
-            KaraokePitchEditShiftRow(
-                modifier = Modifier,
-                shiftedMs = data.shiftedMs,
-                enabled = data.notes.isNotEmpty() && !data.isSaving,
-                onShift = { sendIntent(KaraokePitchEditIntent.OnClickShift(it)) },
-            )
-            KaraokePitchControlsView(
-                modifier = Modifier,
-                isPlaying = data.isPlaying,
-                guideVolume = data.guideVolume,
-                originalVolume = data.originalVolume,
-                onClickPlayPause = { sendIntent(KaraokePitchEditIntent.OnClickPlayPause) },
-                onChangeGuideVolume = { sendIntent(KaraokePitchEditIntent.OnChangeGuideVolume(it)) },
-                onChangeOriginalVolume = { sendIntent(KaraokePitchEditIntent.OnChangeOriginalVolume(it)) },
-            )
         }
+        val isShiftEnabled = data.notes.isNotEmpty() && !data.isSaving
+        val onShift = { deltaMs: Long -> sendIntent(KaraokePitchEditIntent.OnClickShift(deltaMs)) }
+        val onClickPlayPause = { sendIntent(KaraokePitchEditIntent.OnClickPlayPause) }
+        val onChangeGuideVolume = { volume: Float -> sendIntent(KaraokePitchEditIntent.OnChangeGuideVolume(volume)) }
+        val onChangeOriginalVolume = { volume: Float -> sendIntent(KaraokePitchEditIntent.OnChangeOriginalVolume(volume)) }
 
-        // 낮은 창에서 아래에 쌓으면 음표 화면이 행 하나 5dp 남짓으로 눌려 고를 수 없다. 도구를 오른쪽 기둥으로 세운다.
+        // 낮은 창에서는 음표 화면을 가로로 길게 두려고 도구를 아래 한 줄에 모은다.
+        // 고른 음표를 고치는 것과 재생만 바로 두고, 드물게 쓰는 전체 밀기와 볼륨은 버튼 뒤의 창에 넣는다.
         if (isCompactHeight) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
             ) {
-                roll(Modifier.weight(1f).fillMaxHeight())
-                Column(
-                    modifier = Modifier
-                        .width(KaraokePitchSidePanelWidth)
-                        .fillMaxHeight(),
-                    verticalArrangement = Arrangement.Bottom,
+                roll(Modifier.weight(1f))
+                Row(
+                    modifier = Modifier.padding(end = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    tools()
+                    noteRow(Modifier.weight(1f))
+                    KaraokePitchEditShiftMenuButton(
+                        shiftedMs = data.shiftedMs,
+                        enabled = isShiftEnabled,
+                        onShift = onShift,
+                    )
+                    KaraokePitchVolumeMenuButton(
+                        guideVolume = data.guideVolume,
+                        originalVolume = data.originalVolume,
+                        onChangeGuideVolume = onChangeGuideVolume,
+                        onChangeOriginalVolume = onChangeOriginalVolume,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    KaraokePitchPlayPauseButton(isPlaying = data.isPlaying, onClick = onClickPlayPause)
                 }
             }
         } else {
@@ -224,7 +231,22 @@ fun KaraokePitchEditScreen(
                     .padding(innerPadding),
             ) {
                 roll(Modifier.weight(1f))
-                tools()
+                noteRow(Modifier)
+                KaraokePitchEditShiftRow(
+                    modifier = Modifier,
+                    shiftedMs = data.shiftedMs,
+                    enabled = isShiftEnabled,
+                    onShift = onShift,
+                )
+                KaraokePitchControlsView(
+                    modifier = Modifier,
+                    isPlaying = data.isPlaying,
+                    guideVolume = data.guideVolume,
+                    originalVolume = data.originalVolume,
+                    onClickPlayPause = onClickPlayPause,
+                    onChangeGuideVolume = onChangeGuideVolume,
+                    onChangeOriginalVolume = onChangeOriginalVolume,
+                )
             }
         }
     }

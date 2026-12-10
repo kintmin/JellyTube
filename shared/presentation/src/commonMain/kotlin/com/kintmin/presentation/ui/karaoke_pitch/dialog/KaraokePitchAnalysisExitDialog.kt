@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.karaoke_pitch_edit.dialog
+package com.kintmin.presentation.ui.karaoke_pitch.dialog
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
@@ -7,16 +7,16 @@ import com.kintmin.presentation.ui.common.ConfirmStyle
 import com.kintmin.presentation.ui.common.JellyTubeConfirmDialog
 
 @Composable
-fun KaraokePitchEditExitDialog(
+fun KaraokePitchAnalysisExitDialog(
     isShow: Boolean,
     onDismiss: () -> Unit,
     onConfirmExit: () -> Unit,
 ) {
     JellyTubeConfirmDialog(
         showDialog = isShow,
-        title = "음표 편집 나가기",
-        message = "저장하지 않은 음표 편집이 사라집니다.",
-        dismissText = "계속 편집",
+        title = "분석 중에 나가기",
+        message = "나가면 분석이 멈추고, 다음에 분석하면 처음부터 다시 합니다.",
+        dismissText = "계속 분석",
         confirmText = "나가기",
         confirmStyle = ConfirmStyle.Destructive,
         onConfirm = onConfirmExit,
@@ -26,9 +26,9 @@ fun KaraokePitchEditExitDialog(
 
 @Preview
 @Composable
-private fun KaraokePitchEditExitDialogPreview() {
+private fun KaraokePitchAnalysisExitDialogPreview() {
     JellyTubeTheme {
-        KaraokePitchEditExitDialog(
+        KaraokePitchAnalysisExitDialog(
             isShow = true,
             onDismiss = {},
             onConfirmExit = {},

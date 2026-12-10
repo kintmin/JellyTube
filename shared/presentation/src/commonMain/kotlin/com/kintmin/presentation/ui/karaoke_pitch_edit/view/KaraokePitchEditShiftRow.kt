@@ -9,6 +9,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowLeft
+import androidx.compose.material.icons.rounded.ArrowRight
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -89,7 +93,7 @@ fun KaraokePitchEditShiftRow(
             listOf(-COARSE_STEP_MS, -FINE_STEP_MS, FINE_STEP_MS, COARSE_STEP_MS).forEach { deltaMs ->
                 ShiftButton(
                     modifier = Modifier.weight(1f),
-                    label = if (deltaMs < 0) "◀ ${-deltaMs}ms" else "${deltaMs}ms ▶",
+                    deltaMs = deltaMs,
                     description = if (deltaMs < 0) "${-deltaMs}ms 앞으로" else "${deltaMs}ms 뒤로",
                     enabled = enabled,
                 ) { onShift(deltaMs) }
@@ -102,7 +106,7 @@ fun KaraokePitchEditShiftRow(
 @Composable
 private fun ShiftButton(
     modifier: Modifier,
-    label: String,
+    deltaMs: Long,
     description: String,
     enabled: Boolean,
     onShift: () -> Unit,
@@ -131,7 +135,10 @@ private fun ShiftButton(
         contentPadding = PaddingValues(horizontal = 4.dp),
         interactionSource = interactionSource,
     ) {
-        Text(text = label, maxLines = 1)
+        // ◀▶ 글자는 기기 글꼴이 이모지로 그리기도 해서 아이콘으로 그린다
+        if (deltaMs < 0) Icon(imageVector = Icons.Rounded.ArrowLeft, contentDescription = null)
+        Text(text = "${abs(deltaMs)}ms", maxLines = 1)
+        if (deltaMs > 0) Icon(imageVector = Icons.Rounded.ArrowRight, contentDescription = null)
     }
 }
 

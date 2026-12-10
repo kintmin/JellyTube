@@ -8,12 +8,18 @@ import com.kintmin.presentation.ui.karaoke_pitch_edit.KaraokePitchEditScreen
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class KaraokePitchEditScreenRoute(val audioMediaId: Int)
+data class KaraokePitchEditScreenRoute(
+    val audioMediaId: Int,
+    /** 보기 화면에서 듣던 자리와 소리 크기를 이어받는다. 틀린 음을 들은 그 자리에서 고친다. */
+    val positionMs: Long,
+    val guideVolume: Float,
+    val originalVolume: Float,
+)
 
 fun NavController.navigateToKaraokePitchEditScreen(
-    audioMediaId: Int,
+    route: KaraokePitchEditScreenRoute,
     navOptions: NavOptions,
-) = navigate(KaraokePitchEditScreenRoute(audioMediaId), navOptions)
+) = navigate(route, navOptions)
 
 fun NavGraphBuilder.karaokePitchEditScreen(
     navigateToBack: () -> Unit,

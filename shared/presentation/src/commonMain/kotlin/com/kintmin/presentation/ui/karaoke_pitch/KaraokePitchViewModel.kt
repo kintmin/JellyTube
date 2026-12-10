@@ -17,6 +17,7 @@ import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.ui.karaoke_pitch.KaraokePitchUiState.Failure
 import com.kintmin.presentation.ui.karaoke_pitch.KaraokePitchUiState.Phase
 import com.kintmin.presentation.ui.karaoke_pitch.navigation.KaraokePitchScreenRoute
+import com.kintmin.presentation.ui.karaoke_pitch_edit.navigation.KaraokePitchEditScreenRoute
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -123,9 +124,15 @@ class KaraokePitchViewModel(
 
             KaraokePitchIntent.OnClickNoteEdit -> {
                 // 편집 화면이 자기 재생기로 원곡을 다시 튼다. 두 소리가 겹치면 고칠 음을 들을 수 없다.
-                karaokePlayer.pause()
-                _uiState.update { it.copy(isPlaying = false) }
-                viewModelScope.launch { eventChannel.send(KaraokePitchEvent.NavigateToNoteEdit(audioMediaId)) }
+                pause()
+                val state = _uiState.value
+                val route = KaraokePitchEditScreenRoute(
+                    audioMediaId = audioMediaId,
+                    positionMs = state.positionMs,
+                    guideVolume = state.guideVolume,
+                    originalVolume = state.originalVolume,
+                )
+                viewModelScope.launch { eventChannel.send(KaraokePitchEvent.NavigateToNoteEdit(route)) }
             }
 
             KaraokePitchIntent.OnResume -> {
@@ -151,6 +158,8 @@ class KaraokePitchViewModel(
     private fun analyze() {
         val path = audioFileFullPath ?: return
         if (analyzeJob?.isActive == true) return
+        // 다시 분석하는 동안 바뀔 음표로 가이드음을 내지 않는다
+        pause()
         analyzeJob = viewModelScope.launch {
             _uiState.update { it.copy(phase = Phase.Analyzing(progress = null)) }
             try {
@@ -170,8 +179,7 @@ class KaraokePitchViewModel(
         val path = audioFileFullPath ?: return
         val state = _uiState.value
         if (karaokePlayer.isPlaying) {
-            karaokePlayer.pause()
-            _uiState.update { it.copy(isPlaying = false) }
+            pause()
             return
         }
         // 끝에서 다시 누르면 처음부터 듣는 것으로 본다.
@@ -181,6 +189,14 @@ class KaraokePitchViewModel(
         karaokePlayer.play(path, state.notes, startAtMs)
         hasStartedPlayback = true
         _uiState.update { it.copy(isPlaying = true, positionMs = startAtMs) }
+    }
+
+    /** 위치는 폴링 간격만큼 늦으므로 멈춘 자리를 재생기에서 직접 읽는다. */
+    private fun pause() {
+        if (!karaokePlayer.isPlaying) return
+        val positionMs = karaokePlayer.currentPositionMs
+        karaokePlayer.pause()
+        _uiState.update { it.copy(isPlaying = false, positionMs = positionMs ?: it.positionMs) }
     }
 
     private suspend fun pollPosition() {

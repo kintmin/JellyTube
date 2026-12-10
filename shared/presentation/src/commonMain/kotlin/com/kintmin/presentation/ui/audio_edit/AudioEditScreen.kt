@@ -47,8 +47,8 @@ import com.kintmin.presentation.theme.topAppBarDetailTitleLineHeight
 import com.kintmin.presentation.theme.topAppBarHeight
 import com.kintmin.presentation.ui.audio_edit.controls.AudioEditCompactControlsView
 import com.kintmin.presentation.ui.audio_edit.controls.AudioEditControlsView
-import com.kintmin.presentation.ui.audio_edit.dialog.AudioEditExitDialog
 import com.kintmin.presentation.ui.audio_edit.dialog.AudioEditSaveDialog
+import com.kintmin.presentation.ui.common.EditExitDialog
 import com.kintmin.presentation.ui.audio_edit.waveform.TimelineGrab
 import com.kintmin.presentation.ui.audio_edit.waveform.TimelineRulerView
 import com.kintmin.presentation.ui.audio_edit.waveform.TimelineWaveformView
@@ -119,10 +119,12 @@ fun AudioEditScreen(
         onConfirmOverwrite = { sendIntent(AudioEditIntent.OnConfirmOverwrite) },
         onConfirmSaveAsNew = { name -> sendIntent(AudioEditIntent.OnConfirmSaveAsNew(name)) },
     )
-    AudioEditExitDialog(
+    EditExitDialog(
         isShow = isShowExitDialog,
         onDismiss = { isShowExitDialog = false },
-        onConfirmExit = navigateToBack,
+        onDiscard = navigateToBack,
+        onSave = { isShowSaveDialog = true },
+        isSaveEnabled = data.canSave,
     )
 
     // 가로 화면처럼 높이가 낮으면 결과 시간·저장 버튼을 상단 바로 올리고 조작부를 한 줄로 줄여 파형 자리를 확보한다.

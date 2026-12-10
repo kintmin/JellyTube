@@ -305,8 +305,8 @@ fun MainNavHost(
         )
         karaokePitchScreen(
             navigateToBack = { navController.popBackStack() },
-            navigateToNoteEdit = { audioMediaId ->
-                navController.navigateToKaraokePitchEditScreen(audioMediaId, navOptions)
+            navigateToNoteEdit = { route ->
+                navController.navigateToKaraokePitchEditScreen(route, navOptions)
             },
         )
         karaokePitchEditScreen(

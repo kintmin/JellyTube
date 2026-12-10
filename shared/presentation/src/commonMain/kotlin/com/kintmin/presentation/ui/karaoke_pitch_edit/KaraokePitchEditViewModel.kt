@@ -38,20 +38,28 @@ class KaraokePitchEditViewModel(
     private val playbackController: PlaybackController,
 ) : ViewModel() {
 
-    private val audioMediaId = savedStateHandle.toRoute<KaraokePitchEditScreenRoute>().audioMediaId
+    private val route = savedStateHandle.toRoute<KaraokePitchEditScreenRoute>()
+    private val audioMediaId = route.audioMediaId
     private var audioFileFullPath: String? = null
     private var hasStartedPlayback = false
     private var savedNotes: List<PitchNote> = emptyList()
     private val history = KaraokePitchEditHistory()
 
-    private val _uiState = MutableStateFlow(KaraokePitchEditUiState.getEmpty())
+    private val _uiState = MutableStateFlow(
+        KaraokePitchEditUiState.getEmpty().copy(
+            positionMs = route.positionMs,
+            guideVolume = route.guideVolume,
+            originalVolume = route.originalVolume,
+        ),
+    )
     val uiState: StateFlow<KaraokePitchEditUiState> = _uiState.asStateFlow()
 
     private val eventChannel = Channel<KaraokePitchEditEvent>(Channel.BUFFERED)
     val eventFlow: Flow<KaraokePitchEditEvent> = eventChannel.receiveAsFlow()
 
     init {
-        karaokePlayer.setGuideVolume(KaraokePitchEditUiState.getEmpty().guideVolume)
+        karaokePlayer.setGuideVolume(route.guideVolume)
+        karaokePlayer.setOriginalVolume(route.originalVolume)
         viewModelScope.launch { load() }
         viewModelScope.launch { pollPosition() }
     }

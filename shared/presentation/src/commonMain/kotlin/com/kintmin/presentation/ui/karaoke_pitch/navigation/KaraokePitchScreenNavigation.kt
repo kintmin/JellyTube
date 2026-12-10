@@ -5,6 +5,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptions
 import androidx.navigation.compose.composable
 import com.kintmin.presentation.ui.karaoke_pitch.KaraokePitchScreen
+import com.kintmin.presentation.ui.karaoke_pitch_edit.navigation.KaraokePitchEditScreenRoute
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -17,7 +18,7 @@ fun NavController.navigateToKaraokePitchScreen(
 
 fun NavGraphBuilder.karaokePitchScreen(
     navigateToBack: () -> Unit,
-    navigateToNoteEdit: (audioMediaId: Int) -> Unit,
+    navigateToNoteEdit: (KaraokePitchEditScreenRoute) -> Unit,
 ) {
     composable<KaraokePitchScreenRoute> {
         KaraokePitchScreen(
