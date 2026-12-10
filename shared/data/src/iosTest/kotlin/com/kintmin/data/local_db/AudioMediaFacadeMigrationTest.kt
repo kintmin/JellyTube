@@ -165,7 +165,7 @@ class AudioMediaFacadeMigrationTest {
 
         facade.applyMigrationPlan(MigrationPlanner.plan(source, facade.fetchMigrationSnapshot()))
 
-        assertEquals(setOf(PlaylistType.TOTAL, PlaylistType.SECRET), playlistTypesOf(mineId))
+        assertEquals(setOf(PlaylistType.SECRET, PlaylistType.SECRET_TOTAL), playlistTypesOf(mineId))
         val playlists = db.playlistDao().getAll()
         assertEquals(0, playlists.single { it.name == "운동" }.audioMediaCount)
         assertEquals(0, playlists.single { it.type == PlaylistType.FAVORITE.name }.audioMediaCount)
@@ -192,7 +192,7 @@ class AudioMediaFacadeMigrationTest {
 
         facade.applyMigrationPlan(MigrationPlanner.plan(source, facade.fetchMigrationSnapshot()))
 
-        assertEquals(setOf(PlaylistType.TOTAL, PlaylistType.SECRET), playlistTypesOf(mineId))
+        assertEquals(setOf(PlaylistType.SECRET, PlaylistType.SECRET_TOTAL), playlistTypesOf(mineId))
         val playlists = db.playlistDao().getAll()
         assertEquals(0, playlists.single { it.name == "운동" }.audioMediaCount)
         assertEquals(0, playlists.single { it.type == PlaylistType.FAVORITE.name }.audioMediaCount)
