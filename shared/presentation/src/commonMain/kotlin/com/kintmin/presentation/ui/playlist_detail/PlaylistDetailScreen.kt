@@ -4,6 +4,7 @@ import androidx.compose.animation.core.EaseIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalDensity
@@ -58,11 +60,13 @@ import com.kintmin.presentation.ui.player_bar.PlayerBarIntent
 import com.kintmin.presentation.ui.player_bar.PlayerBarUiState
 import com.kintmin.presentation.ui.player_bar.PlayerBarViewModel
 import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeSwitchDialog
+import com.kintmin.presentation.ui.playlist_detail.header.PlaylistDetailActionButtonsView
 import com.kintmin.presentation.ui.playlist_detail.header.PlaylistDetailHeaderEvent
 import com.kintmin.presentation.ui.playlist_detail.header.PlaylistDetailHeaderIntent
 import com.kintmin.presentation.ui.playlist_detail.header.PlaylistDetailHeaderUiState
 import com.kintmin.presentation.ui.playlist_detail.header.PlaylistDetailHeaderView
 import com.kintmin.presentation.ui.playlist_detail.header.PlaylistDetailHeaderViewModel
+import com.kintmin.presentation.ui.playlist_detail.header.PlaylistDetailPlaybackTogglesView
 import com.kintmin.presentation.ui.playlist_detail.list.PlaylistDetailListEmptyView
 import com.kintmin.presentation.ui.playlist_detail.list.PlaylistDetailListEvent
 import com.kintmin.presentation.ui.playlist_detail.list.PlaylistDetailListIntent
@@ -213,6 +217,7 @@ fun PlaylistDetailScreen(
             headerData = headerData,
             isBasePlaylist = isBasePlaylist,
             sendIntent = sendPlaylistDetailHeaderIntent,
+            showControls = !isSideBySide,
         )
     }
     val searchToggle: @Composable () -> Unit = {
@@ -378,6 +383,27 @@ fun PlaylistDetailScreen(
                 navigateToBack = navigateToBack,
                 searchToggle = searchToggle,
                 header = { header(PaddingValues()) },
+                controls = {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PlaylistDetailPlaybackTogglesView(
+                            isShuffling = headerData.isShuffling,
+                            isRepeating = headerData.isRepeating,
+                            sendIntent = sendPlaylistDetailHeaderIntent,
+                        )
+                        PlaylistDetailActionButtonsView(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 8.dp),
+                            isBasePlaylist = isBasePlaylist,
+                            sendIntent = sendPlaylistDetailHeaderIntent,
+                        )
+                    }
+                },
                 playerBar = playerBarView,
             ) {
                 LazyColumn(

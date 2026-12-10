@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.ui.Alignment
 import com.kintmin.presentation.ui.common.isLandscapeWindow
 import com.kintmin.presentation.ui.main.tab_bar.MainBottomTabBar
@@ -241,9 +242,17 @@ fun MainScreen(
         keyboardController?.hide()
     }
 
+    // 가로에서는 상단바를 두지 않는다. 플레이리스트 탭은 제목줄을 왼쪽 기둥으로 옮기고, 검색 탭은
+    // 유튜브 페이지가 제 머리말을 가져 막대가 둘 겹쳐 보인다. 검색 탭의 동작은 받기 버튼 위에 띄운다.
     val isLandscape = isLandscapeWindow()
-    // 가로의 플레이리스트 탭은 제목줄을 왼쪽 기둥 맨 위로 옮긴다. 그리드가 높이를 써야 한다.
-    val isTitleInSideColumn = isLandscape && selectedTab == MainTabItem.Playlist
+    fun toggleSearchField() {
+        val showSearchBar = !isSearchFieldVisible
+        isSearchFieldVisible = showSearchBar
+        if (showSearchBar) {
+            searchInput = ""
+        }
+    }
+    val searchFieldToggleDescription = if (isSearchFieldVisible) "URL 입력창 닫기" else "URL 입력창 열기"
 
     val title: @Composable () -> Unit = {
         LongPressHintBox(
@@ -276,19 +285,11 @@ fun MainScreen(
     }
     val actions: @Composable RowScope.() -> Unit = {
         if (selectedTab == MainTabItem.Search) {
-            IconButton(
-                onClick = {
-                    val showSearchBar = !isSearchFieldVisible
-                    isSearchFieldVisible = showSearchBar
-                    if (showSearchBar) {
-                        searchInput = ""
-                    }
-                },
-            ) {
+            IconButton(onClick = ::toggleSearchField) {
                 Icon(
                     imageVector = Icons.Rounded.Link,
                     modifier = Modifier.size(topAppBarIconSize),
-                    contentDescription = if (isSearchFieldVisible) "URL 입력창 닫기" else "URL 입력창 열기",
+                    contentDescription = searchFieldToggleDescription,
                 )
             }
         }
@@ -318,7 +319,7 @@ fun MainScreen(
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
-            if (!isTitleInSideColumn) {
+            if (!isLandscape) {
                 TopAppBar(
                     expandedHeight = topAppBarHeight,
                     title = title,
@@ -375,11 +376,20 @@ fun MainScreen(
                                     )
                                 }
                                 // Scaffold 의 FAB 자리는 아래 막대 위라서, 재생바가 내용 안으로 들어오는 가로에서는 재생바를 덮는다.
-                                Box(
+                                Column(
                                     modifier = Modifier
                                         .align(Alignment.BottomEnd)
                                         .padding(16.dp),
+                                    horizontalAlignment = Alignment.End,
                                 ) {
+                                    if (isLandscape) {
+                                        SmallFloatingActionButton(onClick = ::toggleSearchField) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Link,
+                                                contentDescription = searchFieldToggleDescription,
+                                            )
+                                        }
+                                    }
                                     MainFloatingActionButton(
                                         currentUrl = currentUrl,
                                         onClickDownload = { url, playlistId ->

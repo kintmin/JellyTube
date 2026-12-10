@@ -23,24 +23,23 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.topAppBarHeight
 import com.kintmin.presentation.ui.common.BackNavigationIconButton
+import com.kintmin.presentation.ui.common.SideColumnWidth
 
-/** 머리말의 버튼 줄(추가·편집·모두 재생)이 줄을 넘기지 않는 폭. */
-private val SIDE_COLUMN_WIDTH = 360.dp
-
-/** 가로 화면. 머리말을 왼쪽 기둥에 세워 두고, 곡 목록은 오른쪽 단에서 따로 스크롤한다. */
+/** 가로 화면. 표지와 이름을 왼쪽 기둥에 세우고, 재생 조작은 곡 목록 위에 고정한다. */
 @Composable
 fun PlaylistDetailSideBySideView(
     modifier: Modifier,
     navigateToBack: () -> Unit,
     searchToggle: @Composable () -> Unit,
     header: @Composable () -> Unit,
+    controls: @Composable () -> Unit,
     playerBar: @Composable () -> Unit,
     list: @Composable BoxScope.() -> Unit,
 ) {
     Row(modifier = modifier) {
         Column(
             modifier = Modifier
-                .width(SIDE_COLUMN_WIDTH)
+                .width(SideColumnWidth)
                 .fillMaxHeight()
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 .verticalScroll(rememberScrollState()),
@@ -62,6 +61,7 @@ fun PlaylistDetailSideBySideView(
                 .weight(1f)
                 .fillMaxHeight(),
         ) {
+            controls()
             Box(modifier = Modifier.weight(1f), content = list)
             playerBar()
         }
@@ -77,6 +77,7 @@ fun PlaylistDetailSideBySidePreview() {
             navigateToBack = {},
             searchToggle = {},
             header = { Text(text = "머리말", modifier = Modifier.height(240.dp)) },
+            controls = { Text(text = "재생 조작", modifier = Modifier.height(56.dp)) },
             playerBar = { Text(text = "재생바", modifier = Modifier.height(64.dp)) },
             list = { Text(text = "곡 목록") },
         )

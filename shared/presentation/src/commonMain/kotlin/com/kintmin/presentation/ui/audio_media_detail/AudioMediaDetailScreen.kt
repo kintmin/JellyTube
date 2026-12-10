@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
@@ -40,12 +42,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -72,6 +77,7 @@ import com.kintmin.presentation.ui.common.BottomActionButton
 import com.kintmin.presentation.ui.common.DetailTopAppBar
 import com.kintmin.presentation.ui.common.FittedArtwork
 import com.kintmin.presentation.ui.common.FullScreenImageViewer
+import com.kintmin.presentation.ui.common.SideColumnWidth
 import com.kintmin.presentation.ui.common.fittedArtworkHeight
 import com.kintmin.presentation.ui.common.JellyTubeDropdownMenu
 import com.kintmin.presentation.ui.common.SectionHeader
@@ -119,9 +125,6 @@ fun AudioMediaDetailScreen(
     )
 }
 
-/** 가로에서 사진이 차지하는 몫. 나머지는 정보 목록이 읽기 좋은 폭으로 남는다. */
-private const val SIDE_ARTWORK_WEIGHT = 0.4f
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AudioMediaDetailScreen(
@@ -168,6 +171,17 @@ fun AudioMediaDetailScreen(
         onConfirmRevert = { sendIntent(AudioMediaDetailIntent.OnClickRevertAudioEdit) },
     )
 
+    val isSideBySide = isLandscapeWindow()
+    val bottomAction: @Composable (Modifier) -> Unit = { modifier ->
+        BottomActionBar(modifier = modifier) {
+            BottomActionButton(
+                text = "정보 수정",
+                enabled = !data.isDeleted && !data.isDeleting,
+                onClick = { navigationToAudioMediaInformationEditScreen(data.audioMediaId) },
+            )
+        }
+    }
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
@@ -213,13 +227,7 @@ fun AudioMediaDetailScreen(
             )
         },
         bottomBar = {
-            BottomActionBar {
-                BottomActionButton(
-                    text = "정보 수정",
-                    enabled = !data.isDeleted && !data.isDeleting,
-                    onClick = { navigationToAudioMediaInformationEditScreen(data.audioMediaId) },
-                )
-            }
+            if (!isSideBySide) bottomAction(Modifier)
         }
     ) { innerPadding ->
         val infoItems: LazyListScope.() -> Unit = {
@@ -404,17 +412,25 @@ fun AudioMediaDetailScreen(
                 }
             }
 
-        if (isLandscapeWindow()) {
+        if (isSideBySide) {
+            val layoutDirection = LocalLayoutDirection.current
+            val sidePadding = PaddingValues(
+                start = innerPadding.calculateStartPadding(layoutDirection),
+                top = innerPadding.calculateTopPadding(),
+                end = innerPadding.calculateEndPadding(layoutDirection),
+            )
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding),
+                    .padding(sidePadding)
+                    // 떠 있는 버튼이 옆 내비게이션 바 폭을 한 번 더 비켜 가운데에서 밀려나지 않게 한다.
+                    .consumeWindowInsets(sidePadding),
             ) {
                 FittedArtwork(
                     imageFileFullPath = data.imageFileFullPath,
                     aspectRatio = data.imageAspectRatio,
                     modifier = Modifier
-                        .weight(SIDE_ARTWORK_WEIGHT)
+                        .width(SideColumnWidth)
                         .fillMaxHeight()
                         .background(MaterialTheme.colorScheme.surface)
                         .then(artworkTapModifier),
@@ -422,12 +438,26 @@ fun AudioMediaDetailScreen(
                         Box(modifier = Modifier.align(Alignment.BottomEnd)) { fullScreenIcon() }
                     },
                 )
-                LazyColumn(
+                // 버튼은 정보 단 위에 띄운다. 목록이 버튼 밑까지 그려지게 그 높이만큼 끝을 비운다.
+                var bottomActionHeight by remember { mutableIntStateOf(0) }
+                Box(
                     modifier = Modifier
-                        .weight(1f - SIDE_ARTWORK_WEIGHT)
+                        .weight(1f)
                         .fillMaxHeight(),
-                    content = infoItems,
-                )
+                ) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            bottom = with(LocalDensity.current) { bottomActionHeight.toDp() },
+                        ),
+                        content = infoItems,
+                    )
+                    bottomAction(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .onSizeChanged { bottomActionHeight = it.height },
+                    )
+                }
             }
             return@Scaffold
         }

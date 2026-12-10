@@ -18,11 +18,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.app_setting.model.PlaylistViewMode
 import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.ui.common.SideColumnWidth
 
-/** "내 플레이리스트" 머리말의 제목과 동작 셋이 한 줄에 들어가는 폭. */
-private val SIDE_COLUMN_WIDTH = 320.dp
-
-/** 가로 화면. 왼쪽 기둥에 제목줄과 라이브러리를 세우고, 오른쪽 단은 카드에 높이를 다 준다. */
+/** 가로 화면. 왼쪽 기둥에 제목줄과 라이브러리를 세우고, 오른쪽 단은 내 플레이리스트에 높이를 다 준다. */
 @Composable
 fun PlaylistSideBySideView(
     modifier: Modifier,
@@ -36,7 +34,7 @@ fun PlaylistSideBySideView(
     Row(modifier = modifier) {
         Column(
             modifier = Modifier
-                .width(SIDE_COLUMN_WIDTH)
+                .width(SideColumnWidth)
                 .fillMaxHeight(),
         ) {
             titleBar()

@@ -111,9 +111,12 @@ fun PlaylistView(
             sideContent = {
                 header?.invoke()
                 libraryBlock()
-                userHeader()
             },
-            gridContent = userGridItems,
+            // 머리말의 동작(보기 방식·순서·새로 만들기)은 그것이 바꾸는 격자 위에 둔다.
+            gridContent = {
+                item(key = "user-header", span = { GridItemSpan(maxLineSpan) }) { userHeader() }
+                userGridItems()
+            },
         )
         return
     }
