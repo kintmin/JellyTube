@@ -30,6 +30,7 @@ class PlaybackService : MediaSessionService(), KoinComponent {
 
         val player = ExoPlayer.Builder(this)
             .setAudioAttributes(audioAttributes, true)
+            .setHandleAudioBecomingNoisy(true)
             .build()
             .apply {
                 addListener(object : Player.Listener {
