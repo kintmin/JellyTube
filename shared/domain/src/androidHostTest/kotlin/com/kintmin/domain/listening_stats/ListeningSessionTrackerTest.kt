@@ -406,4 +406,21 @@ class ListeningSessionTrackerTest {
 
         assertEquals(30_000L, inserts.single().listenedMillis)
     }
+
+    @Test
+    fun `저절로 넘어왔는데 같은 곡이면 반복으로 적고 다른 곡이면 자동으로 적는다`() {
+        play(1)
+        sound(true)
+        pass(30.seconds)
+        play(1, reason = ListenStartReason.AUTO_ADVANCE)
+        pass(30.seconds)
+        play(2, reason = ListenStartReason.AUTO_ADVANCE)
+        pass(30.seconds)
+        tick()
+
+        assertEquals(
+            listOf(ListenStartReason.USER_SELECTED, ListenStartReason.REPEAT, ListenStartReason.AUTO_ADVANCE),
+            inserts.map { it.startReason },
+        )
+    }
 }

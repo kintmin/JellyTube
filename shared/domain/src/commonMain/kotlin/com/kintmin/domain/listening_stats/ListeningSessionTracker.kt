@@ -53,8 +53,11 @@ class ListeningSessionTracker(
     ): List<ListeningWrite> {
         if (continuesIfSame && session?.audioMediaId == audioMediaId) return settle()
 
+        // 저절로 넘어왔는데 같은 곡이면 한 곡을 되풀이한 것이다. 재생기에 따라 이것을 반복이라고 알리지 않는다.
+        val isRepeat = startReason == ListenStartReason.AUTO_ADVANCE && session?.audioMediaId == audioMediaId
         val writes = close()
-        session = Session(nextSessionId++, audioMediaId, playlistId, startReason).also {
+        val reason = if (isRepeat) ListenStartReason.REPEAT else startReason
+        session = Session(nextSessionId++, audioMediaId, playlistId, reason).also {
             if (isSounding) it.startSounding()
         }
         return writes

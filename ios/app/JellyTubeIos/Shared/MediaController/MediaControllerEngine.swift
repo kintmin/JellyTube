@@ -57,6 +57,8 @@ final class MediaControllerEngine {
     private var isPlayingIntent = false
     /// 마지막으로 `곡 바뀜` 줄을 남긴 곡. 큐가 먼저 바뀐 뒤 거는 경로(삭제)에서는 `currentItem` 이 이미 새 곡이라 비교 기준이 못 된다.
     private var lastLoggedMediaId: Int?
+    /// 들은 기록에 마지막으로 알린 소리 상태. 같은 값을 0.5초마다 다시 알리지 않는다.
+    private var lastNotifiedSounding = false
     private var didConfigureAudioSession = false
     private var didStartEngine = false
 
@@ -275,6 +277,7 @@ final class MediaControllerEngine {
             if isPlayingIntent { logPlayState(isPlaying: false, reason: .removedCurrent, mediaId: mediaId) }
             isPlayingIntent = false
             pauseEngine()
+            SwiftListeningRecordKt.swiftListeningCleared()
         } else if wasCurrent {
             // 빠진 자리를 이어받은 곡으로 넘어간다. 마지막 곡이었으면 한 칸 앞으로.
             let nextIndex = min(index, queue.count - 1)
@@ -297,6 +300,7 @@ final class MediaControllerEngine {
         lastLoggedMediaId = nil
         isPlayingIntent = false
         pauseEngine()
+        SwiftListeningRecordKt.swiftListeningCleared()
         broadcast()
     }
 
@@ -371,6 +375,7 @@ final class MediaControllerEngine {
         var candidate = index
         var seconds = startingSeconds
         var unreadableCount = 0
+        var didSkip = false
         // 멈춘 줄에 실을 대상이다. 실패 경로가 `currentIndex` 를 큐 끝 너머로 남겨 나중에는 읽을 수 없다.
         var attemptedMediaId: Int?
         for _ in 0..<queue.count {
@@ -381,14 +386,23 @@ final class MediaControllerEngine {
             if queue.indices.contains(candidate) { attemptedMediaId = queue[candidate].id }
             switch scheduleItem(at: candidate, startingSeconds: seconds, reason: reason) {
             case .scheduled:
+                // `곡 바뀜` 로그와 달리 같은 곡이 다시 걸린 것도 알린다. 반복 한 바퀴가 여기로만 온다.
+                if let listeningReason = didSkip ? .autoAdvance : reason.listeningReason {
+                    SwiftListeningRecordKt.swiftListeningItemScheduled(
+                        mediaId: Int32(queue[candidate].id),
+                        reason: listeningReason
+                    )
+                }
                 return true
             case .unreadable:
                 unreadableCount += 1
                 candidate += 1
                 seconds = 0
+                didSkip = true
             case .pastEnd:
                 candidate += 1
                 seconds = 0
+                didSkip = true
             }
         }
         if unreadableCount > 0 {
@@ -633,6 +647,12 @@ final class MediaControllerEngine {
     private func broadcast() {
         let snapshot = currentSnapshot()
         lastKnownPosition = snapshot.positionSeconds
+        // 엔진이 알림 없이 꺼진 것도 다음 주기에 잡는다.
+        let isSounding = snapshot.isPlaying && engine.isRunning
+        if isSounding != lastNotifiedSounding {
+            lastNotifiedSounding = isSounding
+            SwiftListeningRecordKt.swiftListeningSoundingChanged(isSounding: isSounding)
+        }
         nowPlaying.update(snapshot: snapshot)
         for continuation in continuations.values {
             continuation.yield(snapshot)
