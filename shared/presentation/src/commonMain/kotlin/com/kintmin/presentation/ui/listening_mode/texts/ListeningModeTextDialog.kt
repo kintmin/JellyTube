@@ -3,7 +3,9 @@ package com.kintmin.presentation.ui.listening_mode.texts
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,7 +47,11 @@ fun ListeningModeTextDialog(
         dismissOnClickOutside = false,
         surfaceModifier = Modifier.padding(24.dp).widthIn(max = 480.dp).fillMaxWidth(),
     ) {
-        DialogColumn(title = if (target.id == null) "글씨 넣기" else "글씨 고치기") {
+        DialogColumn(
+            title = if (target.id == null) "글씨 넣기" else "글씨 고치기",
+            // 가로에서 키보드가 올라오면 남는 높이가 입력칸 하나 남짓이다
+            modifier = Modifier.verticalScroll(rememberScrollState()),
+        ) {
             UnderlineTextField(
                 label = null,
                 value = content,

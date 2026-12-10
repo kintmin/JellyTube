@@ -17,6 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,8 +51,8 @@ fun PlaylistReorderBottomSheet(
 
     JellyTubeBottomSheet(
         onDismissRequest = onDismissRequest,
-        // 드래그 중에는 시트 자체 드래그를 잠가 reorder 제스처와의 충돌을 막는다.
-        sheetGesturesEnabled = reorderState.draggingItemId == null,
+        // 목록 스크롤이 맨 위에 닿으면 남은 튕김이 시트를 끌어내려 닫는다. 닫기는 완료·바깥·뒤로만 받는다.
+        sheetGesturesEnabled = false,
     ) {
         // 머리말을 Column 으로 감싸면 LazyColumn 이 높이 제약을 잃는다. 같은 리스트에 넣는다.
         LazyColumn(
@@ -61,13 +62,21 @@ fun PlaylistReorderBottomSheet(
             item(key = "header") {
                 // 범위는 제목이 말한다. 이 시트는 섹션 머리말에서만 열리고 그 섹션의 항목만
                 // 담으므로 따로 설명할 것이 없다.
-                Text(
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                    text = title,
-                    // titleMedium 은 항목의 bodyLarge 와 같은 16sp 라 제목으로 안 읽힌다.
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+                Row(
+                    modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        modifier = Modifier.weight(1f),
+                        text = title,
+                        // titleMedium 은 항목의 bodyLarge 와 같은 16sp 라 제목으로 안 읽힌다.
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    TextButton(onClick = onDismissRequest) {
+                        Text(text = "완료")
+                    }
+                }
             }
             itemsIndexed(
                 items = reorderState.items,
