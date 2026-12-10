@@ -3,14 +3,18 @@ package com.kintmin.data.device_status
 import android.app.ActivityManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.hardware.display.DisplayManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Environment
 import android.os.StatFs
+import android.provider.Settings
+import android.view.Display
 import com.kintmin.data.device_status.model.AppEnvironmentDto
 import com.kintmin.data.device_status.model.ConnectionStatusDto
 import com.kintmin.data.device_status.model.DeviceMemoryDto
+import com.kintmin.data.device_status.model.ExternalDisplayDto
 
 class DeviceStatusImpl constructor(
     private val context: Context,
@@ -73,5 +77,16 @@ class DeviceStatusImpl constructor(
                 deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}",
             )
         }
+    }
+
+    override fun getBootId(): Result<String> = runCatching {
+        Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT).toString()
+    }
+
+    override fun getExternalDisplays(): Result<List<ExternalDisplayDto>> = runCatching {
+        val displayManager = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+        displayManager.displays
+            .filter { it.displayId != Display.DEFAULT_DISPLAY }
+            .map { ExternalDisplayDto(name = it.name, width = it.mode.physicalWidth, height = it.mode.physicalHeight) }
     }
 }

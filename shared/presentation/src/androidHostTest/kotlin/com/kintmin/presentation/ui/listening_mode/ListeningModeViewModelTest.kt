@@ -13,6 +13,8 @@ import com.kintmin.domain.app_setting.usecase.UpdateListeningModeLayoutUseCase
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
+import com.kintmin.domain.listening_mode.usecase.EndListeningModeSessionUseCase
+import com.kintmin.domain.listening_mode.usecase.StartListeningModeSessionUseCase
 import com.kintmin.domain.lyrics.model.LyricsLine
 import com.kintmin.domain.lyrics.usecase.GetLyricsVariantUseCase
 import com.kintmin.domain.lyrics.usecase.GetPlaybackLyricsUseCase
@@ -75,6 +77,8 @@ class ListeningModeViewModelTest {
     private val unpinned = ListeningModeLayout.DEFAULT.copy(shown = emptySet())
     private val layoutFlow = MutableStateFlow(unpinned)
     private val updateLayout = mockk<UpdateListeningModeLayoutUseCase> { coEvery { this@mockk(any()) } returns Result.success(Unit) }
+    private val startSession = mockk<StartListeningModeSessionUseCase>(relaxed = true)
+    private val endSession = mockk<EndListeningModeSessionUseCase>(relaxed = true)
 
     private fun viewModel() = ListeningModeViewModel(
         playbackController = playback,
@@ -84,6 +88,9 @@ class ListeningModeViewModelTest {
         getLyricsVariantUseCase = getVariant,
         fetchListeningModeLayoutFlowUseCase = mockk { every { this@mockk() } returns layoutFlow },
         updateListeningModeLayoutUseCase = updateLayout,
+        startListeningModeSessionUseCase = startSession,
+        endListeningModeSessionUseCase = endSession,
+        appLog = mockk(relaxed = true),
     )
 
     @Before
@@ -91,6 +98,18 @@ class ListeningModeViewModelTest {
 
     @After
     fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun `보이면 감상모드 표식을 남기고 가려지면 지운다`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.sendIntent(ListeningModeIntent.OnShown)
+        runCurrent()
+        coVerify(exactly = 1) { startSession(any()) }
+
+        vm.sendIntent(ListeningModeIntent.OnHidden)
+        runCurrent()
+        coVerify(exactly = 1) { endSession() }
+    }
 
     @Test
     fun `손대지 않으면 3초 뒤 조작부가 사라진다`() = runTest(dispatcher) {

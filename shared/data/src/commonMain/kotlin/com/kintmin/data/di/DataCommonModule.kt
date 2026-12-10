@@ -22,6 +22,9 @@ import com.kintmin.domain.app_log.repository.AppLogRepository
 import com.kintmin.domain.app_log.usecase.*
 import com.kintmin.domain.app_setting.repository.AppSettingRepository
 import com.kintmin.domain.app_setting.usecase.*
+import com.kintmin.domain.listening_mode.usecase.EndListeningModeSessionUseCase
+import com.kintmin.domain.listening_mode.usecase.ReportAbnormalListeningModeExitUseCase
+import com.kintmin.domain.listening_mode.usecase.StartListeningModeSessionUseCase
 import com.kintmin.domain.audio_edit.repository.AudioEditRepository
 import com.kintmin.domain.audio_edit.usecase.*
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
@@ -143,6 +146,9 @@ val dataCommonModule: Module = module {
     factoryOf(::FetchPlaylistViewModeFlowUseCase)
     factoryOf(::UpdatePlaylistViewModeUseCase)
     factoryOf(::FetchListeningModeLayoutFlowUseCase)
+    factoryOf(::StartListeningModeSessionUseCase)
+    factoryOf(::EndListeningModeSessionUseCase)
+    factoryOf(::ReportAbnormalListeningModeExitUseCase)
     factoryOf(::UpdateListeningModeLayoutUseCase)
     factoryOf(::UpdatePlaylistIdOnDownloadUseCase)
     factoryOf(::FetchDownloadTargetPlaylistsFlowUseCase)

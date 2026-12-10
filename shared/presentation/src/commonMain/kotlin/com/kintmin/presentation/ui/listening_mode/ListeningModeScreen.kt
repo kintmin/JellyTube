@@ -33,6 +33,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -89,6 +90,10 @@ fun ListeningModeScreen(
     sendIntent: (ListeningModeIntent) -> Unit,
 ) {
     PlaybackPollingEffect { sendIntent(ListeningModeIntent.OnRefresh) }
+    LifecycleStartEffect(Unit) {
+        sendIntent(ListeningModeIntent.OnShown)
+        onStopOrDispose { sendIntent(ListeningModeIntent.OnHidden) }
+    }
     ImmersiveLandscapeEffect()
     KeepScreenOnEffect(enabled = shouldKeepListeningModeAwake(data.isPlaying, rememberBatteryState()))
     // 편집 중의 뒤로 가기는 화면을 나가지 않고 편집만 끝낸다.
@@ -139,7 +144,10 @@ fun ListeningModeScreen(
                     settings = effectSettings,
                     glitch = glitch,
                     onCoverAspect = { coverAspect = it },
-                    onUnavailable = { isEffectUnavailable = true },
+                    onUnavailable = {
+                        isEffectUnavailable = true
+                        sendIntent(ListeningModeIntent.OnEffectUnavailable)
+                    },
                     modifier = Modifier.fillMaxSize(),
                 )
             }

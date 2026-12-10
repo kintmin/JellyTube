@@ -29,6 +29,14 @@ class DatastoreUtilImpl(
         }
     }
 
+    override suspend fun <T> removeData(preferencesKey: PreferencesKey<T>): Result<Unit> {
+        return suspendRunCatching<Unit> {
+            dataStore.edit { settings ->
+                settings.remove(preferencesKey.key)
+            }
+        }
+    }
+
     /**
      * `dataStore.data` 는 **어느 키가 쓰이든** 스냅샷 전체를 다시 방출한다. 거르지 않으면 걸음
      * 센서처럼 잦은 쓰기가 무관한 설정의 구독자까지 매번 깨운다.

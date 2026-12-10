@@ -8,12 +8,17 @@ import com.kintmin.domain.app_setting.usecase.FetchListeningModeLayoutFlowUseCas
 import com.kintmin.domain.app_setting.usecase.UpdateListeningModeLayoutUseCase
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
+import com.kintmin.domain.listening_mode.usecase.EndListeningModeSessionUseCase
+import com.kintmin.domain.listening_mode.usecase.StartListeningModeSessionUseCase
 import com.kintmin.domain.lyrics.model.LyricsLine
 import com.kintmin.domain.lyrics.model.LyricsVariant
 import com.kintmin.domain.lyrics.usecase.GetLyricsVariantUseCase
 import com.kintmin.domain.lyrics.usecase.GetPlaybackLyricsUseCase
 import com.kintmin.domain.lyrics.usecase.activeLyricIndex
 import com.kintmin.domain.playlist.usecase.GetPlaylistUseCase
+import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
+import com.kintmin.log.model.DebugLog
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.PlaybackController
 import kotlin.time.Duration
@@ -21,6 +26,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -34,6 +40,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
 
 /** 손대지 않으면 조작부가 사라지기까지의 시간. */
 internal val CHROME_HIDE_DELAY = 3.seconds
@@ -46,6 +53,9 @@ class ListeningModeViewModel constructor(
     private val getLyricsVariantUseCase: GetLyricsVariantUseCase,
     fetchListeningModeLayoutFlowUseCase: FetchListeningModeLayoutFlowUseCase,
     private val updateListeningModeLayoutUseCase: UpdateListeningModeLayoutUseCase,
+    private val startListeningModeSessionUseCase: StartListeningModeSessionUseCase,
+    private val endListeningModeSessionUseCase: EndListeningModeSessionUseCase,
+    private val appLog: AppLog,
 ) : ViewModel() {
 
     private val eventChannel = Channel<ListeningModeEvent>(Channel.BUFFERED)
@@ -101,6 +111,16 @@ class ListeningModeViewModel constructor(
     private fun handleIntent(intent: ListeningModeIntent) {
         when (intent) {
             ListeningModeIntent.OnRefresh -> refresh()
+
+            ListeningModeIntent.OnShown -> viewModelScope.launch {
+                startListeningModeSessionUseCase(Clock.System.now().toEpochMilliseconds())
+            }
+
+            // 화면을 나가며 오므로 곧 뷰모델이 정리된다. 표식이 남으면 다음 실행이 비정상 종료로 올린다.
+            ListeningModeIntent.OnHidden -> viewModelScope.launch(NonCancellable) { endListeningModeSessionUseCase() }
+
+            ListeningModeIntent.OnEffectUnavailable ->
+                appLog.sendDebugLog(DebugLog(LogTag.LISTENING_MODE, "이펙트를 그릴 수 없어 표지만 띄움"))
 
             ListeningModeIntent.OnTapEmptyArea -> {
                 if (uiState.value.isEditing) return
