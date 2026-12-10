@@ -17,6 +17,7 @@ import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigationevent.NavigationEventInfo
@@ -38,10 +39,11 @@ fun DetailTopAppBar(
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
     colors: TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
+    expandedHeight: Dp = topAppBarHeight,
 ) {
     TopAppBar(
         modifier = modifier,
-        expandedHeight = topAppBarHeight,
+        expandedHeight = expandedHeight,
         title = { DetailTopAppBarTitle(text = title) },
         navigationIcon = { BackNavigationIconButton(onClick = onClickBack) },
         actions = actions,

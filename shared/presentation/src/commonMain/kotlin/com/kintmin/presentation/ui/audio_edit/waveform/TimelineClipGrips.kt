@@ -10,9 +10,12 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.audio_edit.model.AudioEditTimeline
-import com.kintmin.presentation.theme.contentMuted
 import com.kintmin.presentation.theme.accentLight
+import com.kintmin.presentation.theme.contentMuted
 import com.kintmin.presentation.theme.overlayContent
+import com.kintmin.presentation.ui.custom_ui.timeline.EDGE_TOUCH_RADIUS
+import com.kintmin.presentation.ui.custom_ui.timeline.TimelineViewportState
+import com.kintmin.presentation.ui.custom_ui.timeline.edgeTouchRadiusPx
 
 /**
  * 선택한 조각 양 끝의 손잡이와 가운데 이동 표시.

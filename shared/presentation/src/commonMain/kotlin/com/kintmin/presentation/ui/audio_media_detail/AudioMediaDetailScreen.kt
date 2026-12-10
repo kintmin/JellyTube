@@ -69,6 +69,7 @@ import com.kintmin.presentation.ui.audio_media_detail.dialog.AudioEditRevertDial
 import com.kintmin.presentation.ui.audio_media_detail.dialog.KaraokeUnlinkDialog
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionProgressIndicator
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionRowView
+import androidx.compose.material.icons.rounded.GraphicEq
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionUnlinkButton
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaDescriptionView
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaDetailInfoView
@@ -95,6 +96,7 @@ fun AudioMediaDetailScreen(
     navigateToLyricsViewer: (audioMediaId: Int) -> Unit,
     navigateToKaraokeSearch: (audioMediaId: Int, query: String) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
+    navigateToKaraokePitch: (audioMediaId: Int) -> Unit,
 ) {
     val mainViewModel = koinViewModel<AudioMediaDetailViewModel>()
 
@@ -120,6 +122,7 @@ fun AudioMediaDetailScreen(
         navigateToLyricsViewer = navigateToLyricsViewer,
         navigateToKaraokeSearch = navigateToKaraokeSearch,
         navigateToAudioEdit = navigateToAudioEdit,
+        navigateToKaraokePitch = navigateToKaraokePitch,
         data = data,
         sendIntent = mainViewModel::sendIntent,
     )
@@ -136,6 +139,7 @@ fun AudioMediaDetailScreen(
     navigateToLyricsViewer: (audioMediaId: Int) -> Unit,
     navigateToKaraokeSearch: (audioMediaId: Int, query: String) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
+    navigateToKaraokePitch: (audioMediaId: Int) -> Unit,
     data: AudioMediaDetailUiState,
     sendIntent: (AudioMediaDetailIntent) -> Unit,
 ) {
@@ -315,6 +319,11 @@ fun AudioMediaDetailScreen(
                             enabled = !data.isAudioEditSaving,
                             onClick = { navigateToAudioEdit(data.audioMediaId) },
                             trailing = audioEditTrailing,
+                        )
+                        AudioMediaActionRowView(
+                            icon = Icons.Rounded.GraphicEq,
+                            title = "노래방 음정",
+                            onClick = { navigateToKaraokePitch(data.audioMediaId) },
                         )
 
                         HorizontalDivider(
@@ -518,6 +527,7 @@ fun AudioMediaDetailScreenPreview() {
             navigateToLyricsViewer = {},
             navigateToKaraokeSearch = { _, _ -> },
             navigateToAudioEdit = {},
+            navigateToKaraokePitch = {},
             data = AudioMediaDetailUiState.getMock(),
             sendIntent = {}
         )
@@ -537,6 +547,7 @@ fun AudioMediaDetailScreenDeletingPreview() {
             navigateToLyricsViewer = {},
             navigateToKaraokeSearch = { _, _ -> },
             navigateToAudioEdit = {},
+            navigateToKaraokePitch = {},
             data = AudioMediaDetailUiState.getMock().copy(isDeleting = true),
             sendIntent = {}
         )
@@ -556,6 +567,7 @@ fun AudioMediaDetailScreenDeletedPreview() {
             navigateToLyricsViewer = {},
             navigateToKaraokeSearch = { _, _ -> },
             navigateToAudioEdit = {},
+            navigateToKaraokePitch = {},
             data = AudioMediaDetailUiState.getDeletedMock(),
             sendIntent = {}
         )

@@ -34,6 +34,9 @@ import com.kintmin.presentation.theme.contentDisabled
 import com.kintmin.presentation.theme.contentMuted
 import com.kintmin.presentation.theme.onAttention
 import com.kintmin.presentation.theme.overlayContent
+import com.kintmin.presentation.ui.custom_ui.timeline.TimelineViewportState
+import com.kintmin.presentation.ui.custom_ui.timeline.rememberTimelineEdgeAutoScroller
+import com.kintmin.presentation.ui.custom_ui.timeline.rememberTimelineViewportState
 import kotlin.time.Duration.Companion.milliseconds
 
 /** 눈금 간격 후보. 라벨이 겹치지 않을 만큼 넓은 것 중 가장 촘촘한 것을 고른다. */
