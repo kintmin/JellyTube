@@ -2,7 +2,6 @@ package com.kintmin.presentation.ui.common
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -32,8 +31,6 @@ fun JellyTubeBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         sheetGesturesEnabled = sheetGesturesEnabled,
-        // 끌 수 없는 시트의 손잡이는 끌어 보라는 거짓 신호다
-        dragHandle = if (sheetGesturesEnabled) { { BottomSheetDefaults.DragHandle() } } else null,
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {

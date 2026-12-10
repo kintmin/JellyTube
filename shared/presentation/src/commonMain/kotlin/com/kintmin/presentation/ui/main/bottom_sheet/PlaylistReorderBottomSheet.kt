@@ -28,6 +28,7 @@ import com.kintmin.presentation.remember_state.rememberReorderState
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted
 import com.kintmin.presentation.ui.common.JellyTubeBottomSheet
+import com.kintmin.presentation.ui.common.keepScrollInsideSheet
 import com.kintmin.presentation.ui.common.ReorderableItem
 import com.kintmin.presentation.ui.main.playlist.PlaylistItemUiState
 
@@ -51,12 +52,12 @@ fun PlaylistReorderBottomSheet(
 
     JellyTubeBottomSheet(
         onDismissRequest = onDismissRequest,
-        // 목록 스크롤이 맨 위에 닿으면 남은 튕김이 시트를 끌어내려 닫는다. 닫기는 완료·바깥·뒤로만 받는다.
-        sheetGesturesEnabled = false,
+        // 드래그 중에는 시트 자체 드래그를 잠가 reorder 제스처와의 충돌을 막는다.
+        sheetGesturesEnabled = reorderState.draggingItemId == null,
     ) {
         // 머리말을 Column 으로 감싸면 LazyColumn 이 높이 제약을 잃는다. 같은 리스트에 넣는다.
         LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().keepScrollInsideSheet(),
             state = listState,
         ) {
             item(key = "header") {
