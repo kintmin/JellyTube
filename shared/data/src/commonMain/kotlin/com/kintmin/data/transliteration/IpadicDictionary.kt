@@ -18,8 +18,7 @@ internal suspend fun openIpadicDictionary(directory: Path, client: HttpClient): 
 // 사전의 gzip CRC32. 풀어 둔 파일을 이 이름으로 찾아, 앱에 싣던 때 풀어 둔 사용자는 다시 받지 않는다.
 internal const val IPADIC_CRC = "bb033e33"
 
-// 저장소의 shared/data/dictionary/ipadic.bin.gzip 의 SHA-256. develop 에 들어오면 ipadic.yml 이 고정 태그 ipadic 의
-// Release 에 앞 12자리를 붙인 이름으로 올린다.
+// ipadic.yml 이 고정 태그 ipadic 의 Release 에 이 해시의 앞 12자리를 붙인 이름으로 올린다.
 internal const val IPADIC_SHA256 = "cb3e353aab74b5c26e32c7f5357f54599e06567fb0708f20d2b1c3b1a0ebaf86"
 private val IPADIC_ID = IPADIC_SHA256.take(12)
 private val IPADIC_URL = "https://github.com/kintmin/JellyTube/releases/download/ipadic/ipadic-$IPADIC_ID.bin.gzip"
