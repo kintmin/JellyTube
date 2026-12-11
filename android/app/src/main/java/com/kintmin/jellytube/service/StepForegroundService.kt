@@ -26,6 +26,7 @@ import com.kintmin.domain.step.DailyResetMark
 import com.kintmin.domain.step.StepSlot
 import com.kintmin.domain.step.usecase.BackupStepSensorUseCase
 import com.kintmin.domain.step.usecase.GetLastStepSensorForTodayUseCase
+import com.kintmin.domain.step.usecase.GetLastStepSensorSavedMillisUseCase
 import com.kintmin.domain.step.usecase.GetStepCountUseCase
 import com.kintmin.domain.step.usecase.ResetDataOncePerDayUseCase
 import com.kintmin.domain.step.usecase.UpdateLastStepSensorUseCase
@@ -102,6 +103,7 @@ class StepForegroundService : Service(), KoinComponent {
 
     private val getStepCountUseCase: GetStepCountUseCase by inject()
     private val getLastStepSensorForTodayUseCase: GetLastStepSensorForTodayUseCase by inject()
+    private val getLastStepSensorSavedMillisUseCase: GetLastStepSensorSavedMillisUseCase by inject()
     private val updateLastStepSensorUseCase: UpdateLastStepSensorUseCase by inject()
     private val appLog: AppLog by inject()
 
@@ -113,6 +115,7 @@ class StepForegroundService : Service(), KoinComponent {
     private val currentStepSensor = MutableStateFlow<Long?>(null)
 
     private var todayLastSavedStepSensorWhenStarted: Long? = null
+    private var todayLastSavedMillisWhenStarted: Long? = null
 
     private val timeZoneFlow = MutableStateFlow(TimeZone.currentSystemDefault())
 
@@ -181,6 +184,7 @@ class StepForegroundService : Service(), KoinComponent {
 
             val today = Clock.System.now().toLocalDateTime(timeZoneFlow.value).date.toBasicIsoString()
             todayLastSavedStepSensorWhenStarted = getLastStepSensorForTodayUseCase(today)
+            todayLastSavedMillisWhenStarted = getLastStepSensorSavedMillisUseCase()
             currentStep.update { getStepCountUseCase(today) }
 
             // getStepCountUseCase가 suspend되는 동안 자정이 지날 수 있음.
@@ -297,6 +301,7 @@ class StepForegroundService : Service(), KoinComponent {
             newStepSensor = newStepSensor,
             currentMillis = currentMillis,
             todayLastSavedStepSensor = todayLastSavedStepSensorWhenStarted,
+            todayLastSavedMillis = todayLastSavedMillisWhenStarted,
             bootMillis = bootMillis,
         ) { delta ->
             currentStep.update { it + delta }
