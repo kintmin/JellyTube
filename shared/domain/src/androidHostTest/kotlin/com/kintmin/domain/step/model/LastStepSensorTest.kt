@@ -16,14 +16,14 @@ class LastStepSensorTest {
 
     @Test
     fun `더 늦은 칸의 기록이 있으면 낡았다`() {
-        val last = LastStepSensor(74060L, millis(2, 30), 7)
+        val last = LastStepSensor(74060L, millis(2, 30), "A")
 
         assertTrue(last.isBehind(listOf(StepData(millis(2, 0), 74050L), StepData(millis(3, 0), 74060L)), seoul))
     }
 
     @Test
     fun `같은 칸의 기록까지만 있으면 낡지 않았다`() {
-        val last = LastStepSensor(1150L, millis(9, 30), 7)
+        val last = LastStepSensor(1150L, millis(9, 30), "A")
 
         assertFalse(last.isBehind(listOf(StepData(millis(9, 30), 1120L), StepData(millis(9, 40), 1150L)), seoul))
     }

@@ -1,7 +1,6 @@
 package com.kintmin.data.repository_impl
 
 import com.kintmin.data.local_datastore.DatastoreUtil
-import com.kintmin.data.local_datastore.PreferencesEntry
 import com.kintmin.data.local_datastore.PreferencesKey
 import com.kintmin.data.local_db.dao.StepDao
 import com.kintmin.data.local_db.model.StepEntity
@@ -32,9 +31,9 @@ class StepRepositoryImpl constructor(
             datastoreUtil.getData(PreferencesKey.LastStepSensor),
             datastoreUtil.getData(PreferencesKey.LastStepSensorDate),
             datastoreUtil.getData(PreferencesKey.LastStepSensorSlotMillis),
-            datastoreUtil.getData(PreferencesKey.LastStepSensorBootCount),
-        ) { sensor, date, slotStartMillis, bootCount ->
-            if (date == today && sensor != null) LastStepSensor(sensor, slotStartMillis, bootCount) else null
+            datastoreUtil.getData(PreferencesKey.LastStepSensorBootId),
+        ) { sensor, date, slotStartMillis, bootId ->
+            if (date == today && sensor != null) LastStepSensor(sensor, slotStartMillis, bootId) else null
         }
     }
 
@@ -58,14 +57,14 @@ class StepRepositoryImpl constructor(
         stepSensor: Long,
         date: String,
         slotStartMillis: Long,
-        bootCount: Int?,
+        bootId: String?,
     ): Result<Unit> {
-        return datastoreUtil.updateData(
-            PreferencesEntry(PreferencesKey.LastStepSensor, stepSensor),
-            PreferencesEntry(PreferencesKey.LastStepSensorDate, date),
-            PreferencesEntry(PreferencesKey.LastStepSensorSlotMillis, slotStartMillis),
-            PreferencesEntry(PreferencesKey.LastStepSensorBootCount, bootCount),
-        )
+        return datastoreUtil.edit {
+            it[PreferencesKey.LastStepSensor.key] = stepSensor
+            it[PreferencesKey.LastStepSensorDate.key] = date
+            it[PreferencesKey.LastStepSensorSlotMillis.key] = slotStartMillis
+            if (bootId == null) it.remove(PreferencesKey.LastStepSensorBootId.key) else it[PreferencesKey.LastStepSensorBootId.key] = bootId
+        }
     }
 
     override suspend fun updateAccelerateStep(newStep: Int): Result<Unit> {

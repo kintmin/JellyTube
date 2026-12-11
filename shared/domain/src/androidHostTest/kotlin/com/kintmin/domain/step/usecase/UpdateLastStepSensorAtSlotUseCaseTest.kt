@@ -22,13 +22,13 @@ class UpdateLastStepSensorAtSlotUseCaseTest {
         val slot = LocalDateTime(2026, 12, 9, 23, 30).toInstant(seoul).toEpochMilliseconds()
         coEvery { stepRepository.updateLastStepSensorAtSlot(any(), any(), any(), any()) } returns Result.success(Unit)
 
-        assertTrue(useCase(74060L, slot, 7, seoul).isSuccess)
+        assertTrue(useCase(74060L, slot, "A", seoul).isSuccess)
 
-        coVerify(exactly = 1) { stepRepository.updateLastStepSensorAtSlot(74060L, "20261209", slot, 7) }
+        coVerify(exactly = 1) { stepRepository.updateLastStepSensorAtSlot(74060L, "20261209", slot, "A") }
     }
 
     @Test
-    fun `부팅 횟수를 모르면 null 로 넘긴다`() = runTest {
+    fun `부팅 식별자를 모르면 null 로 넘긴다`() = runTest {
         val slot = LocalDateTime(2026, 12, 9, 2, 30).toInstant(seoul).toEpochMilliseconds()
         coEvery { stepRepository.updateLastStepSensorAtSlot(any(), any(), any(), any()) } returns Result.success(Unit)
 
@@ -41,6 +41,6 @@ class UpdateLastStepSensorAtSlotUseCaseTest {
     fun `저장이 실패하면 실패로 돌려준다`() = runTest {
         coEvery { stepRepository.updateLastStepSensorAtSlot(any(), any(), any(), any()) } returns Result.failure(IllegalStateException())
 
-        assertTrue(useCase(74060L, 0L, 7, seoul).isFailure)
+        assertTrue(useCase(74060L, 0L, "A", seoul).isFailure)
     }
 }

@@ -21,15 +21,15 @@ class StepRepositoryLastStepSensorTest {
 
     @Test
     fun `네 값을 한 번의 쓰기로 남기고 같은 값으로 읽는다`() = runTest {
-        repository.updateLastStepSensorAtSlot(74060L, "20261209", 1_000L, 7)
+        repository.updateLastStepSensorAtSlot(74060L, "20261209", 1_000L, "A")
 
         assertEquals(1, dataStore.writeCount)
-        assertEquals(LastStepSensor(74060L, 1_000L, 7), repository.getLastStepSensorForToday("20261209").first())
+        assertEquals(LastStepSensor(74060L, 1_000L, "A"), repository.getLastStepSensorForToday("20261209").first())
     }
 
     @Test
-    fun `부팅 횟수가 null 이면 이전 부팅 횟수를 지운다`() = runTest {
-        repository.updateLastStepSensorAtSlot(74060L, "20261209", 1_000L, 7)
+    fun `부팅 식별자가 null 이면 이전 부팅 식별자를 지운다`() = runTest {
+        repository.updateLastStepSensorAtSlot(74060L, "20261209", 1_000L, "A")
         repository.updateLastStepSensorAtSlot(5L, "20261209", 2_000L, null)
 
         assertEquals(LastStepSensor(5L, 2_000L, null), repository.getLastStepSensorForToday("20261209").first())
@@ -37,7 +37,7 @@ class StepRepositoryLastStepSensorTest {
 
     @Test
     fun `저장된 날짜가 오늘이 아니면 null 이다`() = runTest {
-        repository.updateLastStepSensorAtSlot(74060L, "20261209", 1_000L, 7)
+        repository.updateLastStepSensorAtSlot(74060L, "20261209", 1_000L, "A")
 
         assertNull(repository.getLastStepSensorForToday("20261210").first())
     }

@@ -15,9 +15,9 @@ interface StepRepository {
     suspend fun updateLastStepSensorDate(date: String): Result<Unit>
     /**
      * 네 값을 한 번에 쓴다. 일부만 쓰이면 칸이 센서 값보다 낡아 재부팅 판정과 복원 위치가 어긋난다.
-     * [bootCount] 가 null 이면 지운다 — 남겨 두면 이전 부팅의 횟수가 새 센서 값과 짝지어진다.
+     * [bootId] 가 null 이면 지운다 — 남겨 두면 이전 부팅의 식별자가 새 센서 값과 짝지어진다.
      */
-    suspend fun updateLastStepSensorAtSlot(stepSensor: Long, date: String, slotStartMillis: Long, bootCount: Int?): Result<Unit>
+    suspend fun updateLastStepSensorAtSlot(stepSensor: Long, date: String, slotStartMillis: Long, bootId: String?): Result<Unit>
     suspend fun updateAccelerateStep(newStep: Int): Result<Unit>
 
     suspend fun insertStepSensor(rawCreatedTime: Long, stepSensor: Long): Result<Unit>

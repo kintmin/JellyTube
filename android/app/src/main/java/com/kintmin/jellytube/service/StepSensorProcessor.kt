@@ -35,7 +35,7 @@ class StepSensorProcessor(
         currentMillis: Long,
         todayLastSaved: LastStepSensor?,
         bootMillis: Long,
-        bootCount: Int?,
+        bootId: String?,
         onStepDelta: (Int) -> Unit,
     ) {
         // prevStepSensor는 in-memory 캐시로, 서비스 시작 직후에는 항상 null
@@ -45,22 +45,26 @@ class StepSensorProcessor(
             val isBootedToday = bootMillis >= todayStartMillis
             val delta = when {
                 todayLastSaved != null -> {
-                    // 부팅 횟수는 시계를 바꿔도 흔들리지 않는다. 값 비교는 부팅 뒤 기준점보다 많이 걸었으면 재부팅을 놓친다.
-                    val savedBootCount = todayLastSaved.bootCount
-                    val isRebooted = if (savedBootCount != null && bootCount != null) {
-                        savedBootCount != bootCount
-                    } else {
-                        newStepSensor < todayLastSaved.stepSensor
-                    }
+                    val savedBootId = todayLastSaved.bootId
+                    val isBootChanged = savedBootId != null && bootId != null && savedBootId != bootId
+                    // 같은 부팅의 누적 센서는 줄지 않는다. 줄었으면 부팅을 못 읽었거나 부팅 없이 센서가 리셋된 것이다.
+                    val isSensorReset = newStepSensor < todayLastSaved.stepSensor
                     when {
-                        // 오늘 쓴 기준점 뒤에 재부팅했는데 부팅이 오늘 전이면 그 기준점은 이 기기의 이 부팅 것이 아니다(기기 이전 등).
-                        isRebooted && !isBootedToday -> 0
-                        isRebooted -> {
-                            backupBeforeReboot(todayLastSaved, bootMillis, todayStartMillis)
-                            newStepSensor.toInt()  // 리셋 이후 누적값 전체를 delta로
+                        // 오늘 쓴 기준점이 다른 부팅 것인데 지금 부팅이 오늘 전이면, 그 기준점은 이 기기의 것이 아니다(기기 이전 등).
+                        isBootChanged && !isBootedToday -> 0
+                        isBootChanged -> {
+                            backupBeforeReset(todayLastSaved, resetMillis = bootMillis, todayStartMillis)
+                            newStepSensor.toInt()
                         }
-                        // 같은 부팅인데 줄었으면 센서가 어긋난 것이라 오늘 몫을 알 수 없다.
-                        newStepSensor < todayLastSaved.stepSensor -> 0
+                        isSensorReset -> {
+                            // 같은 부팅이 확인되면 부팅 없는 리셋이라 시각을 모르므로 지금 직전에 둔다.
+                            // 확인할 수 없으면 부팅이 기준점 칸 뒤일 때 그 부팅으로 본다.
+                            val isSameBootKnown = savedBootId != null && bootId != null
+                            val slotStart = todayLastSaved.slotStartMillis
+                            val isResetByBoot = !isSameBootKnown && isBootedToday && (slotStart == null || bootMillis > slotStart)
+                            backupBeforeReset(todayLastSaved, resetMillis = if (isResetByBoot) bootMillis else currentMillis - 1, todayStartMillis)
+                            newStepSensor.toInt()
+                        }
                         else -> (newStepSensor - todayLastSaved.stepSensor).toInt()  // 서비스 꺼짐 ~ 재시작: 센서 기반 복원
                     }
                 }
@@ -91,15 +95,14 @@ class StepSensorProcessor(
 
     /**
      * 기준점은 마지막 칸 안의 걸음을 담은 유일한 값이고 이 뒤 새 센서 값으로 덮어써진다. 그 칸 끝에 남겨야
-     * 그래프가 걸음을 그 칸에 놓는다. 부팅 시각의 0 은 부팅 뒤 서비스가 켜지기 전 걸음의 시작점이다.
+     * 그래프가 걸음을 그 칸에 놓는다. 칸을 모르면 리셋 직전에 남겨 합계만이라도 맞춘다.
+     * 리셋 시각의 0 은 리셋 뒤 서비스가 켜지기 전 걸음의 시작점이다.
      */
-    private fun backupBeforeReboot(saved: LastStepSensor, bootMillis: Long, todayStartMillis: Long) {
-        val slotStartMillis = saved.slotStartMillis
-        if (slotStartMillis != null) {
-            val saveMillis = minOf(slotStartMillis + backupUnitMillis, bootMillis - 1)
-            if (saveMillis >= todayStartMillis) onBackupSensor(saved.stepSensor, saveMillis)
-        }
-        onBackupSensor(0L, bootMillis)
+    private fun backupBeforeReset(saved: LastStepSensor, resetMillis: Long, todayStartMillis: Long) {
+        val slotEndMillis = saved.slotStartMillis?.plus(backupUnitMillis) ?: resetMillis
+        val saveMillis = minOf(slotEndMillis, resetMillis - 1)
+        if (saveMillis >= todayStartMillis) onBackupSensor(saved.stepSensor, saveMillis)
+        onBackupSensor(0L, resetMillis)
     }
 
     fun forceBackupWithCurrentTime(stepSensor: Long, currentMillis: Long) {

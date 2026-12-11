@@ -4,13 +4,13 @@ import com.kintmin.domain.step.StepSlot
 import kotlinx.datetime.TimeZone
 
 /**
- * [slotStartMillis]·[bootCount] 는 이 값을 쓴 칸의 시작과 그때의 OS 부팅 횟수다.
- * 칸을 적지 않는 쪽(iOS, 이전 버전)이 쓴 값이거나 부팅 횟수를 읽지 못했으면 null 이다.
+ * [slotStartMillis]·[bootId] 는 이 값을 쓴 칸의 시작과 그때의 부팅 식별자다. 누적 센서는 부팅이 바뀌면 0 부터 다시 센다.
+ * 칸을 적지 않는 쪽(iOS, 이전 버전)이 쓴 값이거나 식별자를 읽지 못했으면 null 이다.
  */
 data class LastStepSensor(
     val stepSensor: Long,
     val slotStartMillis: Long?,
-    val bootCount: Int?,
+    val bootId: String?,
 ) {
 
     /**

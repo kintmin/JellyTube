@@ -1,6 +1,7 @@
 package com.kintmin.data.local_datastore
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
@@ -29,9 +30,9 @@ class DatastoreUtilImpl(
         }
     }
 
-    override suspend fun updateData(vararg entries: PreferencesEntry<*>): Result<Unit> {
+    override suspend fun edit(transform: (MutablePreferences) -> Unit): Result<Unit> {
         return suspendRunCatching<Unit> {
-            dataStore.edit { settings -> entries.forEach { it.writeTo(settings) } }
+            dataStore.edit { transform(it) }
         }
     }
 

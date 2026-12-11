@@ -16,7 +16,6 @@ import android.hardware.SensorManager
 import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
-import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -26,6 +25,7 @@ import com.kintmin.domain.extension.toBasicIsoString
 import com.kintmin.domain.step.DailyResetMark
 import com.kintmin.domain.step.model.LastStepSensor
 import com.kintmin.domain.step.usecase.BackupStepSensorUseCase
+import com.kintmin.domain.step.usecase.FillLastStepSensorSlotUseCase
 import com.kintmin.domain.step.usecase.GetLastStepSensorForTodayUseCase
 import com.kintmin.domain.step.usecase.GetStepCountUseCase
 import com.kintmin.domain.step.usecase.ResetDataOncePerDayUseCase
@@ -38,6 +38,7 @@ import com.kintmin.jellytube.push_notification.PushNotificationManager
 import com.kintmin.jellytube.push_notification.notifications.SensorStepNotification
 import com.kintmin.jellytube.receiver.DateChangeBroadcastReceiver
 import com.kintmin.jellytube.service.sensor.StepCounterSensorListener
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -49,6 +50,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.koin.core.component.KoinComponent
@@ -102,6 +104,7 @@ class StepForegroundService : Service(), KoinComponent {
 
     private val getStepCountUseCase: GetStepCountUseCase by inject()
     private val getLastStepSensorForTodayUseCase: GetLastStepSensorForTodayUseCase by inject()
+    private val fillLastStepSensorSlotUseCase: FillLastStepSensorSlotUseCase by inject()
     private val updateLastStepSensorAtSlotUseCase: UpdateLastStepSensorAtSlotUseCase by inject()
     private val appLog: AppLog by inject()
 
@@ -113,11 +116,13 @@ class StepForegroundService : Service(), KoinComponent {
     private val currentStepSensor = MutableStateFlow<Long?>(null)
 
     private var todayLastSavedStepSensorWhenStarted: LastStepSensor? = null
-    private var bootCount: Int? = null
+    private var bootId: String? = null
 
     private val timeZoneFlow = MutableStateFlow(TimeZone.currentSystemDefault())
 
-    private val stepWriter = SequentialWriter(foregroundServiceScope)
+    private val stepWriter = SequentialWriter(foregroundServiceScope) {
+        appLog.sendErrorLog(ErrorLog(LogTag.STEP_COUNT, "걸음 저장 실패", it))
+    }
 
     private val stepSensorProcessor = StepSensorProcessor(
         getTimeZone = { timeZoneFlow.value },
@@ -126,8 +131,8 @@ class StepForegroundService : Service(), KoinComponent {
         },
         onLastStepSensor = { sensor, slotStartMillis ->
             val timeZone = timeZoneFlow.value
-            val currentBootCount = bootCount
-            stepWriter.enqueue { updateLastStepSensorAtSlotUseCase(sensor, slotStartMillis, currentBootCount, timeZone) }
+            val currentBootId = bootId
+            stepWriter.enqueue { updateLastStepSensorAtSlotUseCase(sensor, slotStartMillis, currentBootId, timeZone) }
         },
         onDailyReset = { checkDailyReset() },
     )
@@ -188,7 +193,9 @@ class StepForegroundService : Service(), KoinComponent {
 
             val today = Clock.System.now().toLocalDateTime(timeZoneFlow.value).date.toBasicIsoString()
             todayLastSavedStepSensorWhenStarted = getLastStepSensorForTodayUseCase(today)
-            bootCount = runCatching { Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT) }.getOrNull()
+                ?.let { fillLastStepSensorSlotUseCase(today, it, timeZoneFlow.value) }
+            // 커널 부팅마다 새로 정해지는 값이라 누적 센서가 0 으로 돌아가는 단위와 같다. 기기마다 달라 이전해 온 값과도 섞이지 않는다.
+            bootId = withContext(Dispatchers.IO) { runCatching { File("/proc/sys/kernel/random/boot_id").readText().trim() }.getOrNull() }
             currentStep.update { getStepCountUseCase(today) }
 
             // getStepCountUseCase가 suspend되는 동안 자정이 지날 수 있음.
@@ -297,7 +304,7 @@ class StepForegroundService : Service(), KoinComponent {
             currentMillis = currentMillis,
             todayLastSaved = todayLastSavedStepSensorWhenStarted,
             bootMillis = bootMillis,
-            bootCount = bootCount,
+            bootId = bootId,
         ) { delta ->
             currentStep.update { it + delta }
         }

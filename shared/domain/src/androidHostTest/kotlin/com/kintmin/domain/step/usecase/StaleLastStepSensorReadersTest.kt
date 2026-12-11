@@ -31,7 +31,7 @@ class StaleLastStepSensorReadersTest {
         StepData(at(6), 74060L),            // 03:00 복원 행
         StepData(at(11, 23), 0L),           // 05:53 부팅
     )
-    private val stale = LastStepSensor(74060L, slotStartMillis = at(5), bootCount = 7)
+    private val stale = LastStepSensor(74060L, slotStartMillis = at(5), bootId = "A")
 
     private val stepRepository: StepRepository = mockk {
         every { getLastStepSensorForToday(any()) } returns flowOf(stale)

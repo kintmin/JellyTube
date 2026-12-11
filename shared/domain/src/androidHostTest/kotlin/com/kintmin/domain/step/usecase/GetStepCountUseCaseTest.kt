@@ -50,7 +50,7 @@ class GetStepCountUseCaseTest {
     @Test
     fun `마지막 센서 값보다 늦은 칸의 기록이 있으면 마지막 센서 값을 이어 붙이지 않는다`() = runTest {
         // 재부팅 복원 행과 부팅 시각 0 이 쓰이고 마지막 센서 값은 아직 재부팅 전 값이다.
-        every { stepRepository.getLastStepSensorForToday(any()) } returns flowOf(LastStepSensor(74060L, 0L, 7))
+        every { stepRepository.getLastStepSensorForToday(any()) } returns flowOf(LastStepSensor(74060L, 0L, "A"))
         coEvery { stepRepository.getStepDataListByDate(any()) } returns Result.success(
             listOf(
                 StepData(rawCreatedTime = 0L, stepSensor = 74050L),
