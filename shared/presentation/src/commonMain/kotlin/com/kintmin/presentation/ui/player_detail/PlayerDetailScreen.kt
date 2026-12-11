@@ -69,7 +69,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -87,6 +86,7 @@ import com.kintmin.presentation.theme.overlayContent
 import com.kintmin.presentation.theme.overlayContentMuted
 import com.kintmin.presentation.theme.overlayContentSecondary
 import com.kintmin.presentation.theme.overlayScrimSoft
+import com.kintmin.presentation.platform.windowSize
 import com.kintmin.presentation.ui.common.PlaybackToggleButton
 import com.kintmin.presentation.ui.player_detail.artwork.ARTWORK_TRANSITION_MILLIS
 import com.kintmin.presentation.ui.player_detail.artwork.PlayerArtworkView
@@ -190,7 +190,7 @@ fun PlayerDetailScreen(
         ) { it?.gradientColors?.get(index) ?: artworkBackdropFallback[index] }.value
     }
 
-    val windowSize = LocalWindowInfo.current.containerSize
+    val windowSize = windowSize()
     val density = LocalDensity.current
 
     Scaffold(

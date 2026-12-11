@@ -49,7 +49,7 @@ import com.kintmin.presentation.theme.topAppBarDetailTitleFontSize
 import com.kintmin.presentation.theme.topAppBarDetailTitleLineHeight
 import com.kintmin.presentation.theme.topAppBarHeight
 import com.kintmin.presentation.ui.common.BackNavigationIconButton
-import com.kintmin.presentation.platform.isLandscapeWindow
+import com.kintmin.presentation.ui.common.isLandscapeWindow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyListScope
 import com.kintmin.presentation.ui.common.CollapsibleSearchField

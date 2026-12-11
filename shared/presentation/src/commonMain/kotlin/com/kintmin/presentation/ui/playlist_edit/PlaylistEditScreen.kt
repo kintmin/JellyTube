@@ -57,7 +57,7 @@ import com.kintmin.presentation.ui.common.ReorderableItem
 import com.kintmin.presentation.ui.common.SelectionTopAppBar
 import com.kintmin.presentation.ui.common.SideColumnWidth
 import com.kintmin.presentation.ui.common.dragToSelect
-import com.kintmin.presentation.platform.isLandscapeWindow
+import com.kintmin.presentation.ui.common.isLandscapeWindow
 import com.kintmin.presentation.ui.playlist_detail.dialog.RemoveAudioMediaFromPlaylistDialog
 import com.kintmin.presentation.ui.playlist_edit.dialog.DeleteFullAudioMediaListDialog
 import com.kintmin.presentation.ui.playlist_edit.header.PlaylistEditHeaderUiState

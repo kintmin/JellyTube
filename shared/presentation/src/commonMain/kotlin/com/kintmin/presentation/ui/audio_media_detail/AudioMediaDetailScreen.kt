@@ -82,7 +82,7 @@ import com.kintmin.presentation.ui.common.SideColumnWidth
 import com.kintmin.presentation.ui.common.fittedArtworkHeight
 import com.kintmin.presentation.ui.common.JellyTubeDropdownMenu
 import com.kintmin.presentation.ui.common.SectionHeader
-import com.kintmin.presentation.platform.isLandscapeWindow
+import com.kintmin.presentation.ui.common.isLandscapeWindow
 import com.kintmin.presentation.ui.playlist_edit.dialog.DeleteFullAudioMediaListDialog
 import org.koin.compose.viewmodel.koinViewModel
 

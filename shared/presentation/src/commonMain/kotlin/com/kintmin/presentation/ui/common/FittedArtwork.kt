@@ -11,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceIn
@@ -25,6 +24,7 @@ import coil3.request.ImageRequest
 import coil3.request.transformations
 import coil3.size.Size
 import coil3.transform.Transformation
+import com.kintmin.presentation.platform.windowSize
 import com.kintmin.presentation.platform.blurArtworkBitmap
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.overlayScrimSoft
@@ -81,7 +81,7 @@ fun FittedArtwork(
 /** 높이 한도는 키보드가 올라와도 바뀌지 않도록 칸이 아니라 창 높이로 잰다. */
 @Composable
 fun fittedArtworkHeight(width: Dp, aspectRatio: Float?): Dp {
-    val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    val windowHeight = with(LocalDensity.current) { windowSize().height.toDp() }
     return fittedArtworkHeight(width, windowHeight, aspectRatio)
 }
 
