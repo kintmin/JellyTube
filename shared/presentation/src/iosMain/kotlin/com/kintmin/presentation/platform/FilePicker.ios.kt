@@ -14,6 +14,7 @@ import platform.darwin.NSObject
 /**
  * `asCopy = true` 로 연다 — 시스템이 고른 파일을 앱 임시 디렉터리로 먼저 복사해 주므로
  * 보안 스코프 URL 을 직접 다루지 않아도 되고, iCloud Drive 에만 있는 파일도 내려받아 준다.
+ * 들여올 때 그 사본을 옮기므로, 끄면 사용자 원본을 옮기게 된다.
  *
  * [startAtAudioRoot] 는 무시한다. iOS 문서 선택기에 "오디오 루트" 개념이 없다.
  */

@@ -44,4 +44,27 @@ class SharedAudioImportTest {
         assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", imported.sha256Hex)
         assertEquals("song title", imported.title)
     }
+
+    @Test
+    fun `확장자가 없는 파일은 폴더 이름의 점을 확장자로 읽지 않는다`() = runTest {
+        // 선택기 사본은 `tmp/<번들 ID>-Inbox/` 에 놓인다.
+        val inbox = NSTemporaryDirectory() + "com.example.app-Inbox"
+        val extensionless = "$inbox/song"
+        NSFileManager.defaultManager.createDirectoryAtPath(inbox, withIntermediateDirectories = true, attributes = null, error = null)
+        @Suppress("CAST_NEVER_SUCCEEDS")
+        (NSString.create(string = "abc") as NSString)
+            .writeToFile(extensionless, atomically = true, encoding = NSUTF8StringEncoding, error = null)
+
+        try {
+            val imported = fileManager
+                .copyAudioFromContentUri(NSURL.fileURLWithPath(extensionless).absoluteString!!)
+                .getOrThrow()
+            importedPath = fileManager.getAudioFileFullPath(imported.fileNameWithExt).getOrThrow()
+
+            assertTrue(imported.fileNameWithExt.endsWith(".mp3"))
+            assertEquals("song", imported.title)
+        } finally {
+            NSFileManager.defaultManager.removeItemAtPath(inbox, error = null)
+        }
+    }
 }

@@ -118,7 +118,7 @@ internal class FileManagerImpl : FileManager {
             val sourcePath = contentUriString.toLocalFilePath()
                 ?: error("파일 주소를 해석할 수 없습니다.")
 
-            val ext = sourcePath.substringAfterLast('.', "").lowercase().ifBlank { DEFAULT_AUDIO_EXT }
+            val ext = sourcePath.substringAfterLast('/').substringAfterLast('.', "").lowercase().ifBlank { DEFAULT_AUDIO_EXT }
             val fileName = NSUUID().UUIDString()
             val fileNameWithExt = "$fileName.$ext"
             val targetPath = audioDir() + "/$fileNameWithExt"
