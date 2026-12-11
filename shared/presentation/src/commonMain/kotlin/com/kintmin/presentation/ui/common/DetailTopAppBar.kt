@@ -1,6 +1,8 @@
 package com.kintmin.presentation.ui.common
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -16,9 +18,12 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -38,11 +43,21 @@ fun DetailTopAppBar(
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
     colors: TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
+    expandedHeight: Dp = topAppBarHeight,
+    isExperimental: Boolean = false,
 ) {
     TopAppBar(
         modifier = modifier,
-        expandedHeight = topAppBarHeight,
-        title = { DetailTopAppBarTitle(text = title) },
+        expandedHeight = expandedHeight,
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                DetailTopAppBarTitle(text = title, modifier = Modifier.weight(1f, fill = false))
+                if (isExperimental) ExperimentalTag()
+            }
+        },
         navigationIcon = { BackNavigationIconButton(onClick = onClickBack) },
         actions = actions,
         colors = colors,
@@ -109,8 +124,9 @@ fun SelectionTopAppBar(
 }
 
 @Composable
-private fun DetailTopAppBarTitle(text: String) {
+private fun DetailTopAppBarTitle(text: String, modifier: Modifier = Modifier) {
     Text(
+        modifier = modifier,
         text = text,
         fontSize = topAppBarDetailTitleFontSize,
         lineHeight = topAppBarDetailTitleLineHeight,

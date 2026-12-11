@@ -3,6 +3,7 @@ package com.kintmin.data.data_migration
 import com.kintmin.domain.data_migration.model.MigrationAudioMedia
 import com.kintmin.domain.data_migration.model.MigrationDownloadSettings
 import com.kintmin.domain.data_migration.model.MigrationEditProject
+import com.kintmin.domain.data_migration.model.MigrationKaraokePitch
 import com.kintmin.domain.data_migration.model.MigrationExport
 import com.kintmin.domain.data_migration.model.MigrationFile
 import com.kintmin.domain.data_migration.model.MigrationFileEntry
@@ -19,6 +20,7 @@ import com.kintmin.fileshare.FileShareConstants
 import com.kintmin.fileshare.MigrationAudioMediaDto
 import com.kintmin.fileshare.MigrationDownloadSettingsDto
 import com.kintmin.fileshare.MigrationEditProjectDto
+import com.kintmin.fileshare.MigrationKaraokePitchDto
 import com.kintmin.fileshare.MigrationFileDto
 import com.kintmin.fileshare.MigrationListenEventDto
 import com.kintmin.fileshare.MigrationManifestDto
@@ -55,6 +57,7 @@ fun MigrationSnapshot.toDto() = MigrationSnapshotDto(
     steps = steps.map { MigrationStepDto(it.createdTimeMillis, it.stepSensor) },
     audioMediaThumbnailEdits = audioMediaThumbnailEdits.map { it.toDto() },
     playlistThumbnailEdits = playlistThumbnailEdits.map { it.toDto() },
+    karaokePitches = karaokePitches.map { MigrationKaraokePitchDto(it.audioMediaId, it.notesJson) },
     listenEvents = listenEvents.map {
         MigrationListenEventDto(
             startedAtMillis = it.startedAtMillis,
@@ -75,6 +78,7 @@ fun MigrationSnapshotDto.toDomain() = MigrationSnapshot(
     steps = steps.map { MigrationStep(it.createdTimeMillis, it.stepSensor) },
     audioMediaThumbnailEdits = audioMediaThumbnailEdits.map { it.toDomain() },
     playlistThumbnailEdits = playlistThumbnailEdits.map { it.toDomain() },
+    karaokePitches = karaokePitches.map { MigrationKaraokePitch(it.audioMediaId, it.notesJson) },
     listenEvents = listenEvents.map {
         MigrationListenEvent(
             startedAtMillis = it.startedAtMillis,

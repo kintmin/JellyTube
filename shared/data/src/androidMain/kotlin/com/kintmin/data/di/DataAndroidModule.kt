@@ -2,6 +2,8 @@ package com.kintmin.data.di
 
 import com.kintmin.data.audio_edit.AudioEditor
 import com.kintmin.data.audio_edit.AudioEditorImpl
+import com.kintmin.data.karaoke_pitch.AndroidPitchEstimator
+import com.kintmin.data.karaoke_pitch.PitchEstimator
 import com.kintmin.data.backup.BackupFolderAccess
 import com.kintmin.data.backup.TreeBackupFolderAccess
 import com.kintmin.data.data_migration.localDeviceName
@@ -50,6 +52,7 @@ val dataAndroidModule: Module = module {
         LyricsTransliteratorImpl { openIpadicDictionary(directory) }
     }
     single<AudioEditor> { AudioEditorImpl(androidContext()) }
+    single<PitchEstimator> { AndroidPitchEstimator(androidContext()) }
     // WorkManager 가 앱을 살려 두므로 앱 프로세스 안에서 받는다.
     single<YoutubeAudioDownloader> { get<InProcessYoutubeAudioDownloader>() }
     single<MigrationDataSource> {

@@ -35,7 +35,7 @@ fun DownloadPlaylistSelectorBottomSheet(
     JellyTubeBottomSheet(onDismissRequest = onDismissRequest) {
         // 머리말을 Column 으로 감싸면 LazyColumn 이 높이 제약을 잃는다. 같은 리스트에 넣는다.
         LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().keepScrollInsideSheet(),
         ) {
             item(key = "header") {
                 Row(

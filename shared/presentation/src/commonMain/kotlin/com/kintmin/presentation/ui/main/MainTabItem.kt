@@ -7,5 +7,4 @@ enum class MainTabItem {
     Search,
     Playlist,
     MyMusic,
-    Debug,
 }

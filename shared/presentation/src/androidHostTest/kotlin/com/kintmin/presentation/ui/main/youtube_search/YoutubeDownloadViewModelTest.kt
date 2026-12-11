@@ -98,4 +98,16 @@ class YoutubeDownloadViewModelTest {
 
         assertEquals(YoutubeDownloadEvent.ShowToast("이미 비밀 플레이리스트에 있는 곡입니다."), viewModel.eventFlow.first())
     }
+
+    @Test
+    fun `유튜브 홈 이동을 연달아 누르면 한 번만 홈을 다시 읽는다`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.sendIntent(YoutubeDownloadIntent.OnClickYoutubeHome)
+        viewModel.sendIntent(YoutubeDownloadIntent.OnClickYoutubeHome)
+        viewModel.sendIntent(YoutubeDownloadIntent.OnShowToast("다음"))
+
+        assertEquals(YoutubeDownloadEvent.LoadYoutubeHome, viewModel.eventFlow.first())
+        assertEquals(YoutubeDownloadEvent.ShowToast("다음"), viewModel.eventFlow.first())
+    }
 }

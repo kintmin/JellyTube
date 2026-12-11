@@ -79,11 +79,13 @@
                 android:resource="@xml/log_file_paths" />
         </provider>
 
-        <!-- 없으면 시스템이 pan 을 골라 창을 통째로 민다. Compose 는 뷰 계층에 스크롤을 보여주지 않는다. -->
+        <!-- adjustResize: 없으면 시스템이 pan 을 골라 창을 통째로 민다. Compose 는 뷰 계층에 스크롤을 보여주지 않는다.
+             configChanges: 렌더러 생성이 무거워, 회전으로 액티비티와 감상모드의 렌더러를 다시 만들지 않는다. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.JellyTube.Splash">
             <intent-filter>

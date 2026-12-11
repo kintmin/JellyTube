@@ -58,6 +58,7 @@ import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.common.BackNavigationIconButton
 import com.kintmin.presentation.ui.common.DetailTopAppBar
+import com.kintmin.presentation.ui.common.EditExitDialog
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailCanvasView
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailPixelSource
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailToolOverlay
@@ -67,7 +68,6 @@ import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailDrawin
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailEyedropperState
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailLayerTransformState
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailViewportState
-import com.kintmin.presentation.ui.thumbnail_edit.dialog.ThumbnailEditExitDialog
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailCanvasSizeLabel
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailColorTarget
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailEraserSettingsPanel
@@ -133,10 +133,11 @@ fun ThumbnailEditScreen(
         if (!data.isSaving) isShowExitDialog = true
     }
 
-    ThumbnailEditExitDialog(
+    EditExitDialog(
         isShow = isShowExitDialog,
         onDismiss = { isShowExitDialog = false },
-        onConfirmExit = navigateToBack,
+        onDiscard = navigateToBack,
+        onSave = { sendIntent(ThumbnailEditIntent.OnClickSave) },
     )
 
     // 가로에서는 모자라는 것이 높이다. 조작부를 위아래에서 걷어 옆으로 띄운다.

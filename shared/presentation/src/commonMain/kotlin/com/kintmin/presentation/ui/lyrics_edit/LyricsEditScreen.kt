@@ -40,8 +40,8 @@ import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.common.BottomActionBar
 import com.kintmin.presentation.ui.common.BottomActionButton
 import com.kintmin.presentation.ui.common.DetailTopAppBar
+import com.kintmin.presentation.ui.common.EditExitDialog
 import com.kintmin.presentation.ui.common.wheel_picker.TimePickerBottomSheet
-import com.kintmin.presentation.ui.lyrics_edit.dialog.LyricsEditExitDialog
 import com.kintmin.presentation.ui.lyrics_edit.list_item.LyricsEditItemView
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
@@ -110,10 +110,11 @@ fun LyricsEditScreen(
         showExitDialog = true
     }
 
-    LyricsEditExitDialog(
+    EditExitDialog(
         isShow = showExitDialog,
         onDismiss = { showExitDialog = false },
-        onConfirmExit = navigateToBack,
+        onDiscard = navigateToBack,
+        onSave = { sendIntent(LyricsEditIntent.OnClickSave) },
     )
 
     var pickerRowId by remember { mutableStateOf<Int?>(null) }

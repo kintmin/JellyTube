@@ -5,6 +5,7 @@ import androidx.room.immediateTransaction
 import androidx.room.useReaderConnection
 import androidx.room.useWriterConnection
 import com.kintmin.data.local_db.dao.AudioEditProjectDao
+import com.kintmin.data.local_db.dao.KaraokePitchDao
 import com.kintmin.data.local_db.dao.AudioMediaDao
 import com.kintmin.data.local_db.dao.ListenEventDao
 import com.kintmin.data.local_db.dao.PlaylistDao
@@ -15,6 +16,7 @@ import com.kintmin.data.local_db.mapper.toMigration
 import com.kintmin.data.local_db.mapper.toThumbnailImageFileNames
 import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_db.model.AudioEditProjectEntity
+import com.kintmin.data.local_db.model.KaraokePitchEntity
 import com.kintmin.data.local_db.model.AudioMediaEntity
 import com.kintmin.data.local_db.model.AudioMediaThumbnailEditEntity
 import com.kintmin.data.local_db.model.PlaylistThumbnailEditEntity
@@ -40,10 +42,11 @@ class AudioMediaFacade constructor(
     private val audioEditProjectDao: AudioEditProjectDao,
     private val thumbnailEditProjectDao: ThumbnailEditProjectDao,
     private val stepDao: StepDao,
+    private val karaokePitchDao: KaraokePitchDao,
     private val listenEventDao: ListenEventDao,
 ) {
 
-    /** 다섯 테이블을 한 읽기 트랜잭션에서 읽는다. 따로 읽으면 사이에 끼어든 쓰기로 소속이 없는 곡을 가리킬 수 있다. */
+    /** 여러 테이블을 한 읽기 트랜잭션에서 읽는다. 따로 읽으면 사이에 끼어든 쓰기로 소속이 없는 곡을 가리킬 수 있다. */
     suspend fun fetchMigrationSnapshot(): MigrationSnapshot {
         return db.useReaderConnection { transactor ->
             transactor.deferredTransaction {
@@ -52,6 +55,7 @@ class AudioMediaFacade constructor(
                     playlists = playlistDao.getAll().map { it.toMigration() },
                     tracks = playlistTrackDao.getAll().map { it.toMigration() },
                     editProjects = audioEditProjectDao.getAll().map { it.toMigration() },
+                    karaokePitches = karaokePitchDao.getAll().map { it.toMigration() },
                     steps = stepDao.getAll().map { it.toMigration() },
                     listenEvents = listenEventDao.getAll().map { it.toMigration() },
                     audioMediaThumbnailEdits = thumbnailEditProjectDao.getAllForAudioMedia().map {
@@ -157,6 +161,14 @@ class AudioMediaFacade constructor(
                         AudioEditProjectEntity(
                             audioMediaId = audioIdBySourceId.getValue(project.audioMediaId),
                             timelineJson = project.timelineJson,
+                        )
+                    )
+                }
+                plan.karaokePitches.forEach { pitch ->
+                    karaokePitchDao.upsert(
+                        KaraokePitchEntity(
+                            audioMediaId = audioIdBySourceId.getValue(pitch.audioMediaId),
+                            notesJson = pitch.notesJson,
                         )
                     )
                 }

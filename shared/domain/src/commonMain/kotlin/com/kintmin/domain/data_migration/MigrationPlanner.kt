@@ -177,6 +177,12 @@ object MigrationPlanner {
                 .incomingOnly(audioRefBySourceId),
             playlistThumbnailEdits = source.playlistThumbnailEdits
                 .incomingOnly(playlistRefBySourceId),
+            karaokePitches = source.karaokePitches
+                .mapNotNull { pitch ->
+                    val incoming = audioRefBySourceId[pitch.audioMediaId] as? MigrationRef.Incoming
+                    incoming?.let { pitch.copy(audioMediaId = it.sourceId) }
+                }
+                .distinctBy { it.audioMediaId },
             steps = stepsToAdd(source, target, timeZone, today),
             requiredFiles = MigrationFiles.referencedBy(
                 audioMedias = newAudioMedias,

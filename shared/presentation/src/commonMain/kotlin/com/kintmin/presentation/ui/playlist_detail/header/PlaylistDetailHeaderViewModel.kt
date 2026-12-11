@@ -12,7 +12,7 @@ import com.kintmin.domain.audio_play_setting.usecase.UpdateIsPlaybackShufflingUs
 import com.kintmin.domain.audio_play_setting.usecase.UpdatePlaybackRepeatingUseCase
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaListFlowUseCase
 import com.kintmin.domain.playlist.usecase.FetchPlaylistFlowUseCase
-import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
+import com.kintmin.presentation.extension.toHourMinuteText
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.port.model.toMediaControlData
@@ -60,7 +60,8 @@ class PlaylistDetailHeaderViewModel constructor(
                 imageFileFullPath = playlist.imageFileFullPath,
                 name = playlist.name,
                 description = playlist.description,
-                playlistSubtitle = "플레이리스트 · 음원수 ${playlist.audioMediaCount} · 재생시간 ${playlist.playTimeDuration.to_hh_colon_mm_colon_ss()}",
+                trackCountText = "${playlist.audioMediaCount}곡",
+                playTimeText = playlist.playTimeDuration.toHourMinuteText(),
                 isRepeating = isRepeating,
                 isShuffling = isShuffling,
                 isBasePlaylist = playlist.isBasePlaylist,
@@ -74,7 +75,8 @@ class PlaylistDetailHeaderViewModel constructor(
                 imageFileFullPath = null,
                 name = "",
                 description = "",
-                playlistSubtitle = "",
+                trackCountText = "",
+                playTimeText = "",
                 isRepeating = false,
                 isShuffling = false,
                 isBasePlaylist = route.isBasePlaylist,

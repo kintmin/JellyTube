@@ -24,8 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -49,20 +47,18 @@ import com.kintmin.presentation.theme.topAppBarDetailTitleLineHeight
 import com.kintmin.presentation.theme.topAppBarHeight
 import com.kintmin.presentation.ui.audio_edit.controls.AudioEditCompactControlsView
 import com.kintmin.presentation.ui.audio_edit.controls.AudioEditControlsView
-import com.kintmin.presentation.ui.audio_edit.dialog.AudioEditExitDialog
 import com.kintmin.presentation.ui.audio_edit.dialog.AudioEditSaveDialog
+import com.kintmin.presentation.ui.common.EditExitDialog
 import com.kintmin.presentation.ui.audio_edit.waveform.TimelineGrab
 import com.kintmin.presentation.ui.audio_edit.waveform.TimelineRulerView
 import com.kintmin.presentation.ui.audio_edit.waveform.TimelineWaveformView
-import com.kintmin.presentation.ui.audio_edit.waveform.rememberTimelineViewportState
 import com.kintmin.presentation.ui.common.BackNavigationIconButton
+import com.kintmin.presentation.ui.common.isCompactWindowHeight
 import com.kintmin.presentation.ui.common.BottomActionBar
 import com.kintmin.presentation.ui.common.BottomActionButton
+import com.kintmin.presentation.ui.custom_ui.timeline.rememberTimelineViewportState
 import kotlin.time.Duration.Companion.milliseconds
 import org.koin.compose.viewmodel.koinViewModel
-
-/** 이 높이(dp)보다 낮으면 가로 화면용 압축 배치를 쓴다. */
-private const val COMPACT_HEIGHT_DP = 480
 
 /** 세로 화면의 파형 최대 높이. 높이가 넉넉해도 이보다 커지면 보기 좋지 않다. */
 private val MAX_WAVEFORM_HEIGHT = 280.dp
@@ -123,17 +119,16 @@ fun AudioEditScreen(
         onConfirmOverwrite = { sendIntent(AudioEditIntent.OnConfirmOverwrite) },
         onConfirmSaveAsNew = { name -> sendIntent(AudioEditIntent.OnConfirmSaveAsNew(name)) },
     )
-    AudioEditExitDialog(
+    EditExitDialog(
         isShow = isShowExitDialog,
         onDismiss = { isShowExitDialog = false },
-        onConfirmExit = navigateToBack,
+        onDiscard = navigateToBack,
+        onSave = { isShowSaveDialog = true },
+        isSaveEnabled = data.canSave,
     )
 
     // 가로 화면처럼 높이가 낮으면 결과 시간·저장 버튼을 상단 바로 올리고 조작부를 한 줄로 줄여 파형 자리를 확보한다.
-    // 방향이 아니라 높이로 판단해야 분할 화면에서도 맞다.
-    // LocalConfiguration 은 Android 전용이라 창 크기를 직접 재서 dp 로 환산한다.
-    val windowHeightPx = LocalWindowInfo.current.containerSize.height
-    val isCompactHeight = with(LocalDensity.current) { windowHeightPx.toDp() } < COMPACT_HEIGHT_DP.dp
+    val isCompactHeight = isCompactWindowHeight()
     val durationSummary = data.durationSummary()
 
     Scaffold(

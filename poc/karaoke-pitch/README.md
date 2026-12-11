@@ -1,6 +1,6 @@
 # 노래방 음정 PoC
 
-`docs/experiments/karaoke-pitch.md` 를 다시 보기 위한 실험이다. 1단계는 PC 에서 품질을, 2단계는 기기에서
+`docs/features/karaoke-pitch.md` 의 분석 결정을 낸 실험이다. 1단계는 PC 에서 품질을, 2단계는 기기에서
 시간·메모리·발열을 본다. **같은 ONNX 파일이면 PC 와 기기의 결과가 같다** — 기기 덤프를 PC 의 참고 갈래로 채점한다.
 
 ## 갈래
@@ -47,7 +47,7 @@ adb push models/ort/rmvpe-int8.ort /sdcard/Android/data/<앱 id>/files/models/
 
 ## 3단계: Rust
 
-`native/` 는 앱이 쓸 음정 추출이다 — 16kHz 리샘플(rubato), 조각 나누기, 추론(ort), salience 해석. 디코딩은 각 OS 가 하고
+`shared/data/native/pitch/` 는 앱이 쓰는 음정 추출이다 — 16kHz 리샘플(rubato), 조각 나누기, 추론(ort), salience 해석. 디코딩은 각 OS 가 하고
 PCM 만 넘겨받는다. Android 와 PC 에서는 ONNX Runtime 을 링크하지 않고 실행할 때 공유 라이브러리를 연다(`ort` 의
 `load-dynamic`) — Android 는 `ort/build.sh` 가 만든 `libonnxruntime.so` 다.
 
@@ -65,8 +65,8 @@ PC 에서는 venv 의 ONNX Runtime 으로 같은 경로를 돌려 덤프 형식�
 
 ```sh
 python -c "import soundfile as sf; x,sr=sf.read('audio/song.wav',dtype='float32',always_2d=True); x.mean(1).astype('<f4').tofile('out/song.f32'); print(sr)"
-cd native && cargo run --release --example f0_file -- ../.venv/Lib/site-packages/onnxruntime/capi/onnxruntime.dll   ../models/rmvpe-int8.onnx ../out/song.f32 48000 ../out/f0_rust.txt
-cd .. && python device_score.py --offset=0 out/f0_rust.txt
+cargo run --manifest-path ../../shared/data/native/pitch/Cargo.toml --release --example f0_file -- .venv/Lib/site-packages/onnxruntime/capi/onnxruntime.dll   models/rmvpe-int8.onnx out/song.f32 48000 out/f0_rust.txt
+python device_score.py --offset=0 out/f0_rust.txt
 ```
 
 iOS 는 ONNX Runtime 을 정적으로 링크한다. `ort/build.sh ios` 가 만든 xcframework 경로를 준다. 시뮬레이터에서는 예제를 그대로 돌릴 수
@@ -75,8 +75,8 @@ iOS 는 ONNX Runtime 을 정적으로 링크한다. `ort/build.sh ios` 가 만�
 ```sh
 export ORT_IOS_XCFWK_PATH=$PWD/out/ort/onnxruntime.xcframework IPHONEOS_DEPLOYMENT_TARGET=18.0
 export CARGO_TARGET_AARCH64_APPLE_IOS_SIM_RUSTFLAGS="-C link-arg=$(xcrun clang --print-resource-dir)/lib/darwin/libclang_rt.iossim.a"
-cd native && cargo build --release --target aarch64-apple-ios-sim --example f0_file
-xcrun simctl spawn booted target/aarch64-apple-ios-sim/release/examples/f0_file - <절대경로>/rmvpe-int8.ort <절대경로>/song.f32 48000 <절대경로>/f0_sim.txt
+cargo build --manifest-path ../../shared/data/native/pitch/Cargo.toml --release --target aarch64-apple-ios-sim --example f0_file
+xcrun simctl spawn booted ../../shared/data/native/pitch/target/aarch64-apple-ios-sim/release/examples/f0_file - <절대경로>/rmvpe-int8.ort <절대경로>/song.f32 48000 <절대경로>/f0_sim.txt
 ```
 
 iOS 기기에서 `AVAudioFile` 로 디코딩한 덤프는 `--offset=0.01` 로 채점한다.
