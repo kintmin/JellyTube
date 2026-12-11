@@ -404,10 +404,6 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 2.1.6;
-				HEADER_SEARCH_PATHS = (
-					"$(SRCROOT)/../../shared/presentation/native/effect/include",
-					"$(SRCROOT)/../../shared/data/native/pitch/include",
-				);
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-framework",
@@ -463,10 +459,6 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 2.1.6;
-				HEADER_SEARCH_PATHS = (
-					"$(SRCROOT)/../../shared/presentation/native/effect/include",
-					"$(SRCROOT)/../../shared/data/native/pitch/include",
-				);
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-framework",
@@ -505,6 +497,10 @@
 		4A0000000000000000000015 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/../../shared/presentation/native/effect/include",
+					"$(SRCROOT)/../../shared/data/native/pitch/include",
+				);
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
@@ -565,6 +561,10 @@
 		4A0000000000000000000016 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/../../shared/presentation/native/effect/include",
+					"$(SRCROOT)/../../shared/data/native/pitch/include",
+				);
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
