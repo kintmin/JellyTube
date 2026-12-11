@@ -42,7 +42,14 @@ Firefox 번역 엔진(Bergamot)으로 바꿀 수 있는지 Android arm64 에서 
   `glob` 을 링크하지만 번역 경로에서 부르지 않는다 — `iconv` 는 파일시스템이 UTF-8 이 아닐 때만
   부르고(`PATHIE_ASSUME_UTF8_ON_UNIX` 로 고정), `glob` 은 엔진이 쓰지 않는다. NDK 의
   `__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__` 로 API 26 빌드가 되고 결과가 API 28 빌드와 같았다.
-  Android 8 기기에서 실제로 돌려 보지는 않았다.
+  Galaxy Tab A6(Android 8.1, armeabi-v7a)에서 떴다.
+- **armeabi-v7a 는 엔진을 고쳐야 돈다.** 엔진의 SIMD 계층이 64비트 ARM 을 전제로 써 있어 세 곳(64비트
+  전용 타입·잘못된 32비트 분기·ARMv8 전용 반올림 명령)을 고쳤고, 모델을 읽는 코드가 정렬되지 않은
+  주소를 타입 포인터로 읽어 32비트 ARM 에서 SIGBUS 로 죽는 네 곳을 바이트 복사로 바꿨다. 고친 뒤
+  A6 에서 번역이 됐고, en→ko 는 arm64 와 같은 결과, ja→en 은 한 줄의 단어가 달랐다(부동소수
+  반올림 차이). 속도는 S8 의 약 2배 느리다(42줄 한 단계 8.4초).
+- **v7a 는 VFPv4 가 있어야 한다.** 없는 CPU(Cortex-A9 이하)에서는 엔진이 뜨지 않으므로 번역을
+  내주기 전에 기기를 가려야 한다.
 - 빌드는 NDK 그대로 되지만 손댈 곳이 셋이다. clang 21 이 막는 sentencepiece 학습 코드 한 줄,
   ARM 정의가 엔진 하위 디렉터리에만 걸리는 것, 내장 PCRE2 가 Ninja 를 넘겨받지 못하는 것.
 - 언어 감지는 Bergamot 에 없다. ML Kit 언어 감지(APK 1.3MB)를 남길지, OS 의
