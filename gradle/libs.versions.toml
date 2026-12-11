@@ -43,7 +43,6 @@ jmdns = "3.6.4"
 kotlinxDatetime = "0.8.0"
 atomicfu = "0.33.0"
 skie = "0.10.16"
-mlkitTranslate = "17.0.3"
 mlkitLanguageId = "17.0.6"
 benchmark = "1.5.0"
 profileinstaller = "1.4.1"
@@ -131,7 +130,6 @@ koin-workmanager = { group = "io.insert-koin", name = "koin-androidx-workmanager
 # Desktop mDNS NSD discovery
 jmdns = { group = "org.jmdns", name = "jmdns", version.ref = "jmdns" }
 kotlinx-datetime = { group = "org.jetbrains.kotlinx", name = "kotlinx-datetime", version.ref = "kotlinxDatetime" }
-mlkit-translate = { group = "com.google.mlkit", name = "translate", version.ref = "mlkitTranslate" }
 mlkit-language-id = { group = "com.google.mlkit", name = "language-id", version.ref = "mlkitLanguageId" }
 androidx-profileinstaller = { group = "androidx.profileinstaller", name = "profileinstaller", version.ref = "profileinstaller" }
 androidx-benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "benchmark" }

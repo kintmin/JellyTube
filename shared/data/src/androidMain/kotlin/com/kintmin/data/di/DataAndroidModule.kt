@@ -21,8 +21,8 @@ import com.kintmin.data.local_file.FileManagerImpl
 import com.kintmin.data.network.createLocalNetworkHttpClient
 import com.kintmin.data.network.data_source.MigrationDataSource
 import com.kintmin.data.network.data_source_impl.MigrationDataSourceImpl
+import com.kintmin.data.translation.BergamotLyricsTranslationEngine
 import com.kintmin.data.translation.LyricsTranslator
-import com.kintmin.data.translation.MlKitLyricsTranslationEngine
 import com.kintmin.data.transliteration.LyricsTransliterator
 import com.kintmin.data.transliteration.LyricsTransliteratorImpl
 import com.kintmin.data.transliteration.openIpadicDictionary
@@ -47,7 +47,10 @@ val dataAndroidModule: Module = module {
     single<DeviceStatus> { DeviceStatusImpl(androidContext()) }
     single<FileManager> { FileManagerImpl(androidContext()) }
     single<BackupFolderAccess> { TreeBackupFolderAccess(androidContext()) }
-    single { LyricsTranslator(MlKitLyricsTranslationEngine()) }
+    single {
+        val directory = androidContext().noBackupFilesDir.toOkioPath() / "translation"
+        LyricsTranslator(BergamotLyricsTranslationEngine(directory, get()))
+    }
     single<LyricsTransliterator> {
         val directory = androidContext().noBackupFilesDir.toOkioPath()
         val client = get<HttpClient>()

@@ -1,0 +1,91 @@
+name: Bergamot
+
+# 가사 번역 엔진을 shared/data/native/bergamot 의 레시피로 빌드해, 고정 태그 bergamot 의 Release 에
+# 레시피 해시를 붙인 파일로 더한다. PR 에서는 돌지 않는다 — 엔진 빌드가 길어 PR 검사를 붙잡으면 머지가 늦어진다.
+on:
+  push:
+    branches: [develop]
+    # 앱 설정 파일은 build.sh 가 읽어 태그 해시에 넣는 값(minSdk·NDK)을 갖고 있다.
+    paths:
+      - shared/data/native/bergamot/**
+      - .github/workflows/bergamot.yml
+      - buildSrc/src/main/java/com/kintmin/buildSrc/AppConfiguration.kt
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bergamot
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      id: ${{ steps.id.outputs.id }}
+      missing: ${{ steps.id.outputs.missing }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: id
+        run: |
+          id=$(shared/data/native/bergamot/build.sh id)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          if gh release view bergamot --json assets -q '.assets[].name' 2>/dev/null | grep -qx "$id-SHA256SUMS"; then
+            echo "$id 는 이미 있다"
+          else
+            echo "missing=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  android:
+    needs: check
+    if: needs.check.outputs.missing == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install cmake ninja
+      - run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$(shared/data/native/bergamot/build.sh ndk-version)" >/dev/null
+      - run: shared/data/native/bergamot/build.sh android arm64-v8a out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bergamot-android-arm64-v8a
+          path: out/libjellytube_translate.so
+          if-no-files-found: error
+
+  publish:
+    needs: [check, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ID: ${{ needs.check.outputs.id }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      # 앱의 새 버전 확인은 Release 목록 첫 쪽에서 mobile 릴리스를 찾아, 엔진마다 Release 를 만들면 그 칸을
+      # 나눠 쓴다. 옛 앱이 옛 엔진을 받아야 하므로 지난 파일은 지우지 않는다.
+      # "Latest" 는 mobile 릴리스의 자리다 — SideStore 소스와 README 가 releases/latest 로 찾는다.
+      - run: |
+          set -euo pipefail
+          mkdir dist
+          cp artifacts/bergamot-android-arm64-v8a/libjellytube_translate.so "dist/$ID-libjellytube_translate-arm64-v8a.so"
+          (cd dist && shasum -a 256 * > "$ID-SHA256SUMS")
+          if ! gh release view bergamot --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create bergamot --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "Bergamot" --notes-file - <<'EOF'
+          가사 번역 엔진. 파일 이름 앞부분이 shared/data/native/bergamot/build.sh id 다.
+          엔진은 MPL 2.0 이고, 소스는 mozilla/translations 의 inference 를 그 레시피가 고정한 커밋으로 받은 것이다.
+          EOF
+          fi
+          # SHA256SUMS 를 마지막에 올린다 — check job 이 그 파일로 다 올라갔는지를 판단한다.
+          gh release upload bergamot dist/*.so --repo "$GITHUB_REPOSITORY"
+          gh release upload bergamot "dist/$ID-SHA256SUMS" --repo "$GITHUB_REPOSITORY"
