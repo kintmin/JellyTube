@@ -1,12 +1,14 @@
 package com.kintmin.data.repository_impl
 
 import com.kintmin.data.local_datastore.DatastoreUtil
+import com.kintmin.data.local_datastore.PreferencesEntry
 import com.kintmin.data.local_datastore.PreferencesKey
 import com.kintmin.data.local_db.dao.StepDao
 import com.kintmin.data.local_db.model.StepEntity
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.extension.parseBasicIsoDate
 import com.kintmin.domain.extension.startOfDayMillis
+import com.kintmin.domain.step.model.LastStepSensor
 import com.kintmin.domain.step.model.StepData
 import com.kintmin.domain.step.repository.StepRepository
 import kotlinx.coroutines.Dispatchers
@@ -25,19 +27,19 @@ class StepRepositoryImpl constructor(
     private val datastoreUtil: DatastoreUtil,
 ) : StepRepository {
 
-    override fun getLastStepSensorForToday(today: String): Flow<Long?> {
+    override fun getLastStepSensorForToday(today: String): Flow<LastStepSensor?> {
         return combine(
             datastoreUtil.getData(PreferencesKey.LastStepSensor),
             datastoreUtil.getData(PreferencesKey.LastStepSensorDate),
-        ) { sensor, date -> if (date == today) sensor else null }
+            datastoreUtil.getData(PreferencesKey.LastStepSensorSlotMillis),
+            datastoreUtil.getData(PreferencesKey.LastStepSensorBootCount),
+        ) { sensor, date, slotStartMillis, bootCount ->
+            if (date == today && sensor != null) LastStepSensor(sensor, slotStartMillis, bootCount) else null
+        }
     }
 
     override fun getLastStepSensorDate(): Flow<String?> {
         return datastoreUtil.getData(PreferencesKey.LastStepSensorDate)
-    }
-
-    override fun getLastStepSensorSlotMillis(): Flow<Long?> {
-        return datastoreUtil.getData(PreferencesKey.LastStepSensorSlotMillis)
     }
 
     override fun getAccelerateStep(): Flow<Int?> {
@@ -52,8 +54,18 @@ class StepRepositoryImpl constructor(
         return datastoreUtil.updateData(PreferencesKey.LastStepSensorDate, date)
     }
 
-    override suspend fun updateLastStepSensorSlotMillis(slotStartMillis: Long): Result<Unit> {
-        return datastoreUtil.updateData(PreferencesKey.LastStepSensorSlotMillis, slotStartMillis)
+    override suspend fun updateLastStepSensorAtSlot(
+        stepSensor: Long,
+        date: String,
+        slotStartMillis: Long,
+        bootCount: Int?,
+    ): Result<Unit> {
+        return datastoreUtil.updateData(
+            PreferencesEntry(PreferencesKey.LastStepSensor, stepSensor),
+            PreferencesEntry(PreferencesKey.LastStepSensorDate, date),
+            PreferencesEntry(PreferencesKey.LastStepSensorSlotMillis, slotStartMillis),
+            PreferencesEntry(PreferencesKey.LastStepSensorBootCount, bootCount),
+        )
     }
 
     override suspend fun updateAccelerateStep(newStep: Int): Result<Unit> {

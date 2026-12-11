@@ -24,4 +24,14 @@ class StepSlotTest {
 
         assertEquals(millis(2, 30, kathmandu), StepSlot.startMillisOf(millis(2, 47, kathmandu), kathmandu))
     }
+
+    @Test
+    fun `서머타임이 끝나 겹친 시각은 그 순간의 오프셋으로 내린다`() {
+        val newYork = TimeZone.of("America/New_York")
+        // 2024-11-03 두 번째 01:40(EST, UTC-5) = 06:40Z. 칸 시작은 두 번째 01:30 = 06:30Z 다.
+        val secondOneForty = LocalDateTime(2024, 11, 3, 6, 40).toInstant(TimeZone.UTC).toEpochMilliseconds()
+        val secondOneThirty = LocalDateTime(2024, 11, 3, 6, 30).toInstant(TimeZone.UTC).toEpochMilliseconds()
+
+        assertEquals(secondOneThirty, StepSlot.startMillisOf(secondOneForty, newYork))
+    }
 }

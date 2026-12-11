@@ -16,6 +16,7 @@ import android.hardware.SensorManager
 import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
+import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -23,13 +24,12 @@ import com.kintmin.domain.app_setting.usecase.FetchIsStepEnabledFlowUseCase
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.extension.toBasicIsoString
 import com.kintmin.domain.step.DailyResetMark
-import com.kintmin.domain.step.StepSlot
 import com.kintmin.domain.step.model.LastStepSensor
 import com.kintmin.domain.step.usecase.BackupStepSensorUseCase
 import com.kintmin.domain.step.usecase.GetLastStepSensorForTodayUseCase
 import com.kintmin.domain.step.usecase.GetStepCountUseCase
 import com.kintmin.domain.step.usecase.ResetDataOncePerDayUseCase
-import com.kintmin.domain.step.usecase.UpdateLastStepSensorUseCase
+import com.kintmin.domain.step.usecase.UpdateLastStepSensorAtSlotUseCase
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.ErrorLog
@@ -44,7 +44,6 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.sample
@@ -103,7 +102,7 @@ class StepForegroundService : Service(), KoinComponent {
 
     private val getStepCountUseCase: GetStepCountUseCase by inject()
     private val getLastStepSensorForTodayUseCase: GetLastStepSensorForTodayUseCase by inject()
-    private val updateLastStepSensorUseCase: UpdateLastStepSensorUseCase by inject()
+    private val updateLastStepSensorAtSlotUseCase: UpdateLastStepSensorAtSlotUseCase by inject()
     private val appLog: AppLog by inject()
 
     private val foregroundServiceScope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
@@ -114,14 +113,21 @@ class StepForegroundService : Service(), KoinComponent {
     private val currentStepSensor = MutableStateFlow<Long?>(null)
 
     private var todayLastSavedStepSensorWhenStarted: LastStepSensor? = null
+    private var bootCount: Int? = null
 
     private val timeZoneFlow = MutableStateFlow(TimeZone.currentSystemDefault())
 
+    private val stepWriter = SequentialWriter(foregroundServiceScope)
+
     private val stepSensorProcessor = StepSensorProcessor(
-        backupUnitMillis = StepSlot.MILLIS,
         getTimeZone = { timeZoneFlow.value },
         onBackupSensor = { sensor, saveMillis ->
-            foregroundServiceScope.launch { backupStepSensorUseCase(sensor, saveMillis) }
+            stepWriter.enqueue { backupStepSensorUseCase(sensor, saveMillis) }
+        },
+        onLastStepSensor = { sensor, slotStartMillis ->
+            val timeZone = timeZoneFlow.value
+            val currentBootCount = bootCount
+            stepWriter.enqueue { updateLastStepSensorAtSlotUseCase(sensor, slotStartMillis, currentBootCount, timeZone) }
         },
         onDailyReset = { checkDailyReset() },
     )
@@ -182,6 +188,7 @@ class StepForegroundService : Service(), KoinComponent {
 
             val today = Clock.System.now().toLocalDateTime(timeZoneFlow.value).date.toBasicIsoString()
             todayLastSavedStepSensorWhenStarted = getLastStepSensorForTodayUseCase(today)
+            bootCount = runCatching { Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT) }.getOrNull()
             currentStep.update { getStepCountUseCase(today) }
 
             // getStepCountUseCase가 suspend되는 동안 자정이 지날 수 있음.
@@ -192,7 +199,6 @@ class StepForegroundService : Service(), KoinComponent {
                 registerStepResetReceiver()
                 registerLightDarkModeSwitchListener()
                 syncPushNotification()
-                syncLastStepSensor()
             }.onFailure {
                 appLog.sendErrorLog(ErrorLog(LogTag.STEP_COUNT, "걸음 센서 등록 실패", it))
                 stopSelf()
@@ -273,14 +279,6 @@ class StepForegroundService : Service(), KoinComponent {
         }
     }
 
-    private fun syncLastStepSensor() {
-        foregroundServiceScope.launch {
-            currentStepSensor.filterNotNull().collect {
-                updateLastStepSensorUseCase(it)
-            }
-        }
-    }
-
     private fun updateForegroundNotification() {
         pushNotificationManager.sendNotification(
             SensorStepNotification(
@@ -297,9 +295,9 @@ class StepForegroundService : Service(), KoinComponent {
             prevStepSensor = prevStepSensor,
             newStepSensor = newStepSensor,
             currentMillis = currentMillis,
-            todayLastSavedStepSensor = todayLastSavedStepSensorWhenStarted?.stepSensor,
-            todayLastSavedSlotMillis = todayLastSavedStepSensorWhenStarted?.slotStartMillis,
+            todayLastSaved = todayLastSavedStepSensorWhenStarted,
             bootMillis = bootMillis,
+            bootCount = bootCount,
         ) { delta ->
             currentStep.update { it + delta }
         }

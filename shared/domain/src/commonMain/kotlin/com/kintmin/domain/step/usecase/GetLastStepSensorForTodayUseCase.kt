@@ -11,10 +11,6 @@ class GetLastStepSensorForTodayUseCase constructor(
 
     /** 저장소를 읽을 수 없으면 기준값이 없는 것으로 본다 — null 은 이미 "오늘 값이 없다" 다. */
     suspend operator fun invoke(today: String): LastStepSensor? {
-        return suspendRunCatching {
-            stepRepository.getLastStepSensorForToday(today).first()?.let {
-                LastStepSensor(stepSensor = it, slotStartMillis = stepRepository.getLastStepSensorSlotMillis().first())
-            }
-        }.getOrNull()
+        return suspendRunCatching { stepRepository.getLastStepSensorForToday(today).first() }.getOrNull()
     }
 }

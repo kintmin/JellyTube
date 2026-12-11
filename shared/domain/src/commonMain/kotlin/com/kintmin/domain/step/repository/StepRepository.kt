@@ -1,18 +1,23 @@
 package com.kintmin.domain.step.repository
 
+import com.kintmin.domain.step.model.LastStepSensor
 import com.kintmin.domain.step.model.StepData
 import kotlinx.coroutines.flow.Flow
 
 interface StepRepository {
 
-    fun getLastStepSensorForToday(today: String): Flow<Long?>
+    /** 네 값을 한 스냅샷에서 읽는다. 저장된 날짜가 [today] 가 아니면 null 이다. */
+    fun getLastStepSensorForToday(today: String): Flow<LastStepSensor?>
     fun getLastStepSensorDate(): Flow<String?>
-    fun getLastStepSensorSlotMillis(): Flow<Long?>
     fun getAccelerateStep(): Flow<Int?>
 
     suspend fun updateLastStepSensor(newSensor: Long): Result<Unit>
     suspend fun updateLastStepSensorDate(date: String): Result<Unit>
-    suspend fun updateLastStepSensorSlotMillis(slotStartMillis: Long): Result<Unit>
+    /**
+     * 네 값을 한 번에 쓴다. 일부만 쓰이면 칸이 센서 값보다 낡아 재부팅 판정과 복원 위치가 어긋난다.
+     * [bootCount] 가 null 이면 지운다 — 남겨 두면 이전 부팅의 횟수가 새 센서 값과 짝지어진다.
+     */
+    suspend fun updateLastStepSensorAtSlot(stepSensor: Long, date: String, slotStartMillis: Long, bootCount: Int?): Result<Unit>
     suspend fun updateAccelerateStep(newStep: Int): Result<Unit>
 
     suspend fun insertStepSensor(rawCreatedTime: Long, stepSensor: Long): Result<Unit>

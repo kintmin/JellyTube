@@ -1,7 +1,24 @@
 package com.kintmin.domain.step.model
 
-/** [slotStartMillis] 는 이 값을 쓴 때가 든 칸의 시작이다. 칸을 적기 전 버전이 쓴 값이면 null 이다. */
+import com.kintmin.domain.step.StepSlot
+import kotlinx.datetime.TimeZone
+
+/**
+ * [slotStartMillis]·[bootCount] 는 이 값을 쓴 칸의 시작과 그때의 OS 부팅 횟수다.
+ * 칸을 적지 않는 쪽(iOS, 이전 버전)이 쓴 값이거나 부팅 횟수를 읽지 못했으면 null 이다.
+ */
 data class LastStepSensor(
     val stepSensor: Long,
     val slotStartMillis: Long?,
-)
+    val bootCount: Int?,
+) {
+
+    /**
+     * 이 값보다 늦은 칸의 기록이 있으면 이 값은 낡았다. 그 기록이 쓰이고 이 값이 아직 쓰이지 않은 채
+     * 멈춘 것이고, 그 기록은 이 값 이후의 걸음을 이미 담고 있다. 이어 붙이면 재부팅 전 값이 부팅 뒤 0 뒤에 와 통째로 더해진다.
+     */
+    fun isBehind(records: List<StepData>, timeZone: TimeZone): Boolean {
+        val slot = slotStartMillis ?: return false
+        return records.any { StepSlot.startMillisOf(it.rawCreatedTime, timeZone) > slot }
+    }
+}
