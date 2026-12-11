@@ -76,7 +76,7 @@ struct JellyTubeIosApp: App {
     }
 
     /// "JellyTube 로 열기"로 들어온 파일은 iOS 가 `Documents/Inbox/` 에 복사해 둔다.
-    /// 앱이 자기 저장소로 다시 복사해 들이므로 그 원본은 쓸모가 없고, 치우지 않으면 쌓인다.
+    /// 들여오면 음원 폴더로 옮겨지고, 들여오지 못한 것만 남아 치우지 않으면 쌓인다.
     /// 들여오는 중에 지울 수는 없으니 다음 기동에 치운다.
     private static func clearSharedFileInbox() {
         guard let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
