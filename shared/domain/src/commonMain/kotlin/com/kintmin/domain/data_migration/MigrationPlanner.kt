@@ -3,6 +3,7 @@ package com.kintmin.domain.data_migration
 import com.kintmin.domain.audio_media.SourceKey
 import com.kintmin.domain.data_migration.model.MigrationAudioMedia
 import com.kintmin.domain.data_migration.model.MigrationChoice
+import com.kintmin.domain.data_migration.model.MigrationListenEventAddition
 import com.kintmin.domain.data_migration.model.MigrationPlan
 import com.kintmin.domain.data_migration.model.MigrationPlaylist
 import com.kintmin.domain.data_migration.model.MigrationPreview
@@ -59,6 +60,7 @@ object MigrationPlanner {
         choice: MigrationChoice = MigrationChoice(),
         timeZone: TimeZone = TimeZone.currentSystemDefault(),
         today: LocalDate = Clock.System.now().toLocalDateTime(timeZone).date,
+        keepsOriginalTime: Boolean = true,
     ): MigrationPlan {
         val targetAudioIdByKey = target.audioMedias.sortedWith(creationOrder)
             .distinctBy { SourceKey.of(it.source) }
@@ -111,6 +113,7 @@ object MigrationPlanner {
         val sourcePlaylistOrder = source.playlists.sortedWith(playlistOrder).withIndex()
             .associate { (index, playlist) -> playlist.id to index }
         val additions = LinkedHashMap<MigrationRef, LinkedHashSet<MigrationRef>>()
+        val trackCreatedTimes = HashMap<MigrationRef, HashMap<MigrationRef, Long>>()
         source.tracks
             .filter { track -> source.playlists.none { it.id == track.playlistId && it.type == PlaylistType.UNCATEGORIZED } }
             .sortedWith(compareBy({ sourcePlaylistOrder[it.playlistId] ?: Int.MAX_VALUE }, { it.sequence }))
@@ -119,6 +122,8 @@ object MigrationPlanner {
                 val audio = audioRefBySourceId[track.audioMediaId] ?: return@forEach
                 if (playlist to audio !in existingPairs) {
                     additions.getOrPut(playlist) { LinkedHashSet() } += audio
+                    // 같은 자리로 합쳐지는 행이 여럿이면 먼저 온 것(대표)의 시각을 쓴다.
+                    track.createdTimeMillis?.let { trackCreatedTimes.getOrPut(playlist) { HashMap() }.getOrPut(audio) { it } }
                 }
             }
 
@@ -154,7 +159,9 @@ object MigrationPlanner {
             newAudioMedias = newAudioMedias,
             newPlaylists = newPlaylists,
             trackAdditions = additions.filterValues { it.isNotEmpty() }
-                .map { (playlist, audios) -> MigrationTrackAddition(playlist, audios.toList()) },
+                .map { (playlist, audios) ->
+                    MigrationTrackAddition(playlist, audios.toList(), trackCreatedTimes[playlist].orEmpty())
+                },
             uncategorizedRemovals = uncategorizedRemovals,
             // 편집본 파일이 오지 않아도 배치는 옮긴다. 편집 화면이 그 배치로 열려 다시 저장할 수 있다.
             // 중복으로 합쳐져 빠진 곡의 배치도 남는 곡 하나로 모은다.
@@ -184,6 +191,17 @@ object MigrationPlanner {
                     source.playlistThumbnailEdits.incomingOnly(playlistRefBySourceId),
             ),
             playlistRefBySourceId = playlistRefBySourceId,
+            listenEvents = source.listenEvents.map { event ->
+                MigrationListenEventAddition(
+                    startedAtMillis = event.startedAtMillis,
+                    audioMedia = event.audioMediaId?.let { audioRefBySourceId[it] },
+                    playlist = event.playlistId?.let { playlistRefBySourceId[it] },
+                    listenedMillis = event.listenedMillis,
+                    startReason = event.startReason,
+                    isSecret = event.isSecret,
+                )
+            },
+            keepsOriginalTime = keepsOriginalTime,
         )
     }
 

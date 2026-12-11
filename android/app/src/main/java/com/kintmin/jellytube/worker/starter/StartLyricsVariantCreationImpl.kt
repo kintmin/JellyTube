@@ -7,12 +7,13 @@ import androidx.work.workDataOf
 import com.kintmin.domain.lyrics.model.LyricsVariant
 import com.kintmin.jellytube.worker.LyricsVariantWorker
 import com.kintmin.presentation.port.StartLyricsVariantCreation
+import kotlinx.coroutines.flow.first
 
 class StartLyricsVariantCreationImpl(
     private val appContext: Context,
 ) : StartLyricsVariantCreation {
 
-    override operator fun invoke(
+    override suspend operator fun invoke(
         audioMediaId: Int,
         lyricFileFullPath: String,
         variant: LyricsVariant,
@@ -27,7 +28,9 @@ class StartLyricsVariantCreationImpl(
             )
             .addTag(TAG)
             .build()
-        WorkManager.getInstance(appContext).enqueue(request)
+        val workManager = WorkManager.getInstance(appContext)
+        workManager.enqueue(request)
+        workManager.getWorkInfoByIdFlow(request.id).first { it == null || it.state.isFinished }
     }
 
     companion object {

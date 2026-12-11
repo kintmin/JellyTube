@@ -51,6 +51,10 @@ import com.kintmin.domain.karaoke_pitch.usecase.AnalyzeKaraokePitchUseCase
 import com.kintmin.domain.karaoke_pitch.usecase.GetKaraokePitchStatusUseCase
 import com.kintmin.domain.karaoke_pitch.usecase.SaveKaraokePitchNotesUseCase
 import com.kintmin.domain.karaoke_pitch.usecase.SegmentPitchNotesUseCase
+import com.kintmin.domain.listening_stats.repository.ListeningStatsRepository
+import com.kintmin.domain.listening_stats.usecase.GetListenedAudioMediaListUseCase
+import com.kintmin.domain.listening_stats.usecase.GetMyMusicOverviewUseCase
+import com.kintmin.domain.listening_stats.usecase.GetYearInListeningUseCase
 import com.kintmin.domain.lyrics.repository.LyricsRepository
 import com.kintmin.domain.lyrics.repository.LyricsTranslationRepository
 import com.kintmin.domain.lyrics.usecase.*
@@ -108,6 +112,7 @@ val dataCommonModule: Module = module {
     single { get<JellyTubeDatabase>().playlistDao() }
     single { get<JellyTubeDatabase>().playlistTrackDao() }
     single { get<JellyTubeDatabase>().stepDao() }
+    single { get<JellyTubeDatabase>().listenEventDao() }
     single { get<JellyTubeDatabase>().audioEditProjectDao() }
     single { get<JellyTubeDatabase>().karaokePitchDao() }
     single { get<JellyTubeDatabase>().thumbnailEditProjectDao() }
@@ -124,6 +129,7 @@ val dataCommonModule: Module = module {
     singleOf(::BackupRepositoryImpl) bind BackupRepository::class
     singleOf(::DataMigrationRepositoryImpl) bind DataMigrationRepository::class
     singleOf(::DeviceStatusRepositoryImpl) bind DeviceStatusRepository::class
+    singleOf(::ListeningStatsRepositoryImpl) bind ListeningStatsRepository::class
     singleOf(::LyricsRepositoryImpl) bind LyricsRepository::class
     singleOf(::LyricsTranslationRepositoryImpl) bind LyricsTranslationRepository::class
     singleOf(::KaraokeRepositoryImpl) bind KaraokeRepository::class
@@ -294,6 +300,9 @@ val dataCommonModule: Module = module {
     factoryOf(::GetHalfHourlyStepsUseCase)
     factoryOf(::GetLastStepSensorForTodayUseCase)
     factoryOf(::GetMonthlyDailyStepsUseCase)
+    factoryOf(::GetMyMusicOverviewUseCase)
+    factoryOf(::GetListenedAudioMediaListUseCase)
+    factoryOf(::GetYearInListeningUseCase)
     factoryOf(::GetStepCountUseCase)
     factoryOf(::ReplaceStepSensorsUseCase)
     factoryOf(::ResetDataOncePerDayUseCase)

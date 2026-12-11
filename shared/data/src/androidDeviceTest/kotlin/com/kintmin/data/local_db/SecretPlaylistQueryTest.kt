@@ -44,6 +44,7 @@ class SecretPlaylistQueryTest {
             thumbnailEditProjectDao = db.thumbnailEditProjectDao(),
             stepDao = db.stepDao(),
             karaokePitchDao = db.karaokePitchDao(),
+            listenEventDao = db.listenEventDao(),
         )
     }
 

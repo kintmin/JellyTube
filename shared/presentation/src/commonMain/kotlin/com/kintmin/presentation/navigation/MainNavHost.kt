@@ -90,7 +90,11 @@ import com.kintmin.presentation.ui.setting.navigation.navigateToSettingScreen
 import com.kintmin.presentation.ui.setting.secret_playlist_guide.navigation.navigateToSettingSecretPlaylistGuideScreen
 import com.kintmin.presentation.ui.setting.secret_playlist_guide.navigation.settingSecretPlaylistGuideScreen
 import com.kintmin.presentation.ui.setting.navigation.settingGraph
+import com.kintmin.presentation.ui.my_music_audio_list.navigation.myMusicAudioListScreen
+import com.kintmin.presentation.ui.my_music_audio_list.navigation.navigateToMyMusicAudioListScreen
 import com.kintmin.presentation.ui.step.navigation.navigateToStepScreen
+import com.kintmin.presentation.ui.year_in_listening.navigation.navigateToYearInListeningScreen
+import com.kintmin.presentation.ui.year_in_listening.navigation.yearInListeningScreen
 import com.kintmin.presentation.ui.step.navigation.stepScreen
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -184,6 +188,23 @@ fun MainNavHost(
             navigateToListeningMode = {
                 navController.navigateToListeningModeScreen(navOptions)
             },
+            navigateToMyMusicAudioList = { kind ->
+                navController.navigateToMyMusicAudioListScreen(kind, navOptions)
+            },
+            navigateToYearInListening = {
+                navController.navigateToYearInListeningScreen(navOptions)
+            },
+        )
+
+        myMusicAudioListScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToAudioMediaDetail = { audioMediaId ->
+                navController.navigateToAudioMediaDetailScreen(audioMediaId, navOptions)
+            },
+        )
+
+        yearInListeningScreen(
+            navigateToBack = { navController.popBackStack() },
         )
         playlistDownloadScreen(
             navigateToBack = { navController.popBackStack() },

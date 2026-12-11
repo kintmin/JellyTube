@@ -26,6 +26,8 @@ data class MigrationManifestDto(
     val snapshot: MigrationSnapshotDto,
     val files: List<MigrationFileDto>,
     val downloadSettings: MigrationDownloadSettingsDto? = null,
+    /** 기기를 통째로 옮기는 전송인지. 받는 쪽이 만든 시각을 그대로 둘지 이것으로 정한다. */
+    val isDeviceMove: Boolean = false,
 )
 
 @Serializable
@@ -45,6 +47,7 @@ data class MigrationSnapshotDto(
     val audioMediaThumbnailEdits: List<MigrationThumbnailEditDto> = emptyList(),
     val playlistThumbnailEdits: List<MigrationThumbnailEditDto> = emptyList(),
     val karaokePitches: List<MigrationKaraokePitchDto> = emptyList(),
+    val listenEvents: List<MigrationListenEventDto> = emptyList(),
 )
 
 /** [targetId] 는 곡 id 이거나 플레이리스트 id 다 — 어느 쪽인지는 담긴 목록이 가른다. */
@@ -90,6 +93,18 @@ data class MigrationTrackDto(
     val playlistId: Int,
     val audioMediaId: Int,
     val sequence: Int,
+    val createdTimeMillis: Long? = null,
+)
+
+/** 곡이나 플레이리스트가 지워진 기록은 그 id 가 null 이다. */
+@Serializable
+data class MigrationListenEventDto(
+    val startedAtMillis: Long,
+    val audioMediaId: Int? = null,
+    val playlistId: Int? = null,
+    val listenedMillis: Long,
+    val startReason: String,
+    val isSecret: Boolean = false,
 )
 
 /** [notesJson] 은 받는 앱이 그대로 저장한다. 읽지 못하는 형식이면 받는 앱이 다시 분석하게 한다. */

@@ -108,11 +108,6 @@ class LyricsViewerViewModel constructor(
                                 transliterationLines = transliterationLines,
                                 showTranslateMenu = !language.hasKorean,
                                 showTransliterateMenu = language.hasJapanese,
-                                // 결과 파일이 바뀌어 들어왔으면 요청한 작업이 끝난 것이다.
-                                isCreatingTranslation = it.isCreatingTranslation &&
-                                    translationLines == it.translationLines,
-                                isCreatingTransliteration = it.isCreatingTransliteration &&
-                                    transliterationLines == it.transliterationLines,
                             )
                         }
                     }
@@ -158,11 +153,21 @@ class LyricsViewerViewModel constructor(
                 LyricsVariant.TRANSLITERATION -> it.copy(isCreatingTransliteration = true)
             }
         }
-        executeLyricsVariantCreation(
-            audioMediaId = audioMediaId,
-            lyricFileFullPath = path,
-            variant = variant,
-        )
+        viewModelScope.launch {
+            executeLyricsVariantCreation(
+                audioMediaId = audioMediaId,
+                lyricFileFullPath = path,
+                variant = variant,
+            )
+            val lines = getLyricsVariantUseCase(path, variant).getOrNull()?.map { line -> line.text }
+            _uiState.update {
+                when (variant) {
+                    LyricsVariant.TRANSLATION -> it.copy(translationLines = lines, isCreatingTranslation = false)
+                    LyricsVariant.TRANSLITERATION ->
+                        it.copy(transliterationLines = lines, isCreatingTransliteration = false)
+                }
+            }
+        }
         val message = when (variant) {
             LyricsVariant.TRANSLATION if !isLyricsTranslationSupportedUseCase() ->
                 "이 기기는 번역을 지원하지 않아 원문이 그대로 남아요."
