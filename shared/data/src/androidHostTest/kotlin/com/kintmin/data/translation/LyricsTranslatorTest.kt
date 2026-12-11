@@ -16,6 +16,8 @@ class LyricsTranslatorTest {
         val detectRequests = mutableListOf<List<String>>()
         val translateRequests = mutableListOf<Pair<List<String>, String>>()
 
+        override val isSupported = true
+
         override suspend fun detectLanguages(lines: List<String>): List<String?> {
             detectRequests += lines
             return lines.map { languages[it] }

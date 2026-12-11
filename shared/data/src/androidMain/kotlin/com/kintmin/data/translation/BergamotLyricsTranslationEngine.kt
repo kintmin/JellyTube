@@ -44,6 +44,8 @@ internal class BergamotLyricsTranslationEngine(
     private val mutex = Mutex()
     private var engineLoaded = false
 
+    override val isSupported: Boolean = System.getProperty("os.arch") == ENGINE_ARCH
+
     override suspend fun detectLanguages(lines: List<String>): List<String?> =
         LanguageIdentification.getClient().use { identifier ->
             lines.map { line ->
@@ -56,7 +58,7 @@ internal class BergamotLyricsTranslationEngine(
         mutex.withLock {
             withContext(Dispatchers.IO) {
                 directory.parent?.let { fileSystem.deleteRecursively(it / ML_KIT_MODELS, mustExist = false) }
-                if (System.getProperty("os.arch") != ENGINE_ARCH) return@withContext lines
+                if (!isSupported) return@withContext lines
                 val source = FIREFOX_LANGUAGES[sourceLanguage] ?: sourceLanguage
                 val pairs = if (source == ENGLISH) listOf(ENGLISH to KOREAN) else listOf(source to ENGLISH, ENGLISH to KOREAN)
                 // 앞 쌍이 없으면 뒤 쌍(영어→한국어)을 받지 않는다.

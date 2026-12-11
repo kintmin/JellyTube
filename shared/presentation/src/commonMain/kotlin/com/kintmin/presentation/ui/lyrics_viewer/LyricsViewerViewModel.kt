@@ -11,6 +11,7 @@ import com.kintmin.domain.lyrics.usecase.DeleteAudioMediaLyricsUseCase
 import com.kintmin.domain.lyrics.usecase.DetectLyricsLanguageUseCase
 import com.kintmin.domain.lyrics.usecase.GetLyricsVariantUseCase
 import com.kintmin.domain.lyrics.usecase.GetPlaybackLyricsUseCase
+import com.kintmin.domain.lyrics.usecase.IsLyricsTranslationSupportedUseCase
 import com.kintmin.domain.lyrics.usecase.activeLyricIndex
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.StartLyricsVariantCreation
@@ -36,6 +37,7 @@ class LyricsViewerViewModel constructor(
     private val deleteAudioMediaLyricsUseCase: DeleteAudioMediaLyricsUseCase,
     private val detectLyricsLanguageUseCase: DetectLyricsLanguageUseCase,
     private val getLyricsVariantUseCase: GetLyricsVariantUseCase,
+    private val isLyricsTranslationSupportedUseCase: IsLyricsTranslationSupportedUseCase,
     private val executeLyricsVariantCreation: StartLyricsVariantCreation,
     private val mediaControllerManager: PlaybackController,
 ) : ViewModel() {
@@ -162,6 +164,8 @@ class LyricsViewerViewModel constructor(
             variant = variant,
         )
         val message = when (variant) {
+            LyricsVariant.TRANSLATION if !isLyricsTranslationSupportedUseCase() ->
+                "이 기기는 번역을 지원하지 않아 원문이 그대로 남아요."
             LyricsVariant.TRANSLATION -> "번역을 시작했어요. 완료되면 알림으로 알려드릴게요."
             LyricsVariant.TRANSLITERATION -> "음차 번역을 시작했어요. 완료되면 알림으로 알려드릴게요."
         }
