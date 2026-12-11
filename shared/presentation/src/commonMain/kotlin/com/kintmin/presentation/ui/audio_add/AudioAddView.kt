@@ -50,7 +50,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kintmin.presentation.platform.AppPermission
 import com.kintmin.presentation.platform.rememberAudioFilePicker
+import com.kintmin.presentation.platform.rememberPermissionController
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeButtonColors
 import com.kintmin.presentation.theme.JellyTubeTheme
@@ -77,6 +79,7 @@ fun AudioAddView(
     val viewModel = koinViewModel<AudioAddViewModel>()
     val uiState by viewModel.uiState.collectAsState()
     val toaster = rememberToaster()
+    val permissionController = rememberPermissionController()
     val audioFilePicker = rememberAudioFilePicker(startAtAudioRoot = true) { fileIdentifiers ->
         viewModel.sendIntent(AudioAddIntent.OnAudioFilesSelected(fileIdentifiers))
     }
@@ -84,7 +87,13 @@ fun AudioAddView(
     LaunchedEffect(Unit) {
         viewModel.eventFlow.collect { event ->
             when (event) {
-                AudioAddEvent.LaunchAudioFilePicker -> audioFilePicker.launch()
+                // 거부해도 고를 수 있다 — 그 자리에서 읽지 못하는 음원은 앱으로 들여온다.
+                AudioAddEvent.LaunchAudioFilePicker ->
+                    if (permissionController.isGranted(AppPermission.AudioLibrary)) {
+                        audioFilePicker.launch()
+                    } else {
+                        permissionController.request(listOf(AppPermission.AudioLibrary)) { audioFilePicker.launch() }
+                    }
                 AudioAddEvent.NavigateToFileShareReceive -> navigateToFileShareReceive()
                 AudioAddEvent.NavigateToDataMigrationReceive -> navigateToDataMigrationReceive()
                 AudioAddEvent.NavigateToDataMigrationSend -> navigateToDataMigrationSend()

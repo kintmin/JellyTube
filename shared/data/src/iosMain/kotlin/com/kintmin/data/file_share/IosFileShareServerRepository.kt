@@ -1,5 +1,6 @@
 package com.kintmin.data.file_share
 
+import com.kintmin.data.local_file.FileManager
 import com.kintmin.data.data_migration.localDeviceName
 import com.kintmin.data.data_migration.toMigrationInstanceName
 import com.kintmin.domain.file_share.PcUploadHandler
@@ -20,6 +21,7 @@ internal fun createIosFileShareServerRepository(
     appLog: AppLog,
     receiveKeepAlive: ReceiveKeepAlive,
     userRepository: UserRepository,
+    fileManager: FileManager,
 ): FileShareServerRepository {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     val repository = FileShareServerRepository(
@@ -36,6 +38,7 @@ internal fun createIosFileShareServerRepository(
                 BonjourRegistration(scope, appLog, serviceType, advertised).let { AdvertisementRegistration(it::publish, it::stop) }
             },
         ),
+        fileManager = fileManager,
     )
     NSNotificationCenter.defaultCenter.addObserverForName(
         name = UIApplicationWillEnterForegroundNotification,

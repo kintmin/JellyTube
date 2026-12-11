@@ -1,5 +1,7 @@
 package com.kintmin.data.repository_impl
 
+import com.kintmin.data.local_file.model.ReferencedAudioInfo
+import com.kintmin.data.data_migration.SHARED_AUDIO_SOURCE_PREFIX
 import com.kintmin.data.local_db.dao.AudioMediaDao
 import com.kintmin.data.local_db.dao_facade.AddNewAudioMediaResult
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
@@ -368,24 +370,9 @@ internal class AudioMediaRepositoryImpl constructor(
     ): Result<AddedAudioMedia> {
         return withContext(Dispatchers.IO) {
             suspendRunCatching {
-                val copiedInfo = fileManager.copyAudioFromContentUri(contentUriString).getOrThrow()
-                val source = "quickShare://sha256/${copiedInfo.sha256Hex}"
-
-                // 중복 파일 확인: 같은 SHA-256이 이미 저장된 경우 복사본을 삭제하고 에러 반환
-                suspendRunCatching { audioMediaDao.getDataBySource(source) }.onSuccess {
-                    deleteAudioFile(copiedInfo.fileNameWithExt)
-                    throw AlreadyDownloadedMedia()
-                }
-
-                val entity = AudioMediaEntity(
-                    source = source,
-                    name = copiedInfo.title ?: copiedInfo.fileNameWithExt,
-                    artist = copiedInfo.artist ?: "",
-                    description = "",
-                    rawAudioDurationSeconds = copiedInfo.durationMs?.let { it / 1000 },
-                    audioFileNameWithExt = copiedInfo.fileNameWithExt,
-                    imageFileNameWithExt = copiedInfo.imageFileNameWithExt,
-                ).clampText()
+                val entity = fileManager.referenceAudioFromContentUri(contentUriString).getOrThrow()
+                    ?.let { referenceSharedAudio(it) }
+                    ?: copySharedAudio(contentUriString)
                 val added = audioMediaFacade.addNewAudioMedia(
                     newAudioMedia = entity,
                     requestedPlaylistId = playlistIdOnDownload,
@@ -394,6 +381,43 @@ internal class AudioMediaRepositoryImpl constructor(
                 added.toAddedAudioMedia(entity)
             }
         }
+    }
+
+    private suspend fun referenceSharedAudio(info: ReferencedAudioInfo): AudioMediaEntity {
+        val source = SHARED_AUDIO_SOURCE_PREFIX + info.sha256Hex
+        suspendRunCatching { audioMediaDao.getDataBySource(source) }.onSuccess { throw AlreadyDownloadedMedia() }
+        return AudioMediaEntity(
+            source = source,
+            name = info.title ?: info.fileName,
+            artist = info.artist ?: "",
+            description = "",
+            rawAudioDurationSeconds = info.durationMs?.let { it / 1000 },
+            audioFileNameWithExt = null,
+            imageFileNameWithExt = info.imageFileNameWithExt,
+            externalAudioUri = info.contentUri,
+            externalAudioFileName = info.fileName,
+        ).clampText()
+    }
+
+    private suspend fun copySharedAudio(contentUriString: String): AudioMediaEntity {
+        val copiedInfo = fileManager.copyAudioFromContentUri(contentUriString).getOrThrow()
+        val source = SHARED_AUDIO_SOURCE_PREFIX + copiedInfo.sha256Hex
+
+        // 중복 파일 확인: 같은 SHA-256이 이미 저장된 경우 복사본을 삭제하고 에러 반환
+        suspendRunCatching { audioMediaDao.getDataBySource(source) }.onSuccess {
+            deleteAudioFile(copiedInfo.fileNameWithExt)
+            throw AlreadyDownloadedMedia()
+        }
+
+        return AudioMediaEntity(
+            source = source,
+            name = copiedInfo.title ?: copiedInfo.fileNameWithExt,
+            artist = copiedInfo.artist ?: "",
+            description = "",
+            rawAudioDurationSeconds = copiedInfo.durationMs?.let { it / 1000 },
+            audioFileNameWithExt = copiedInfo.fileNameWithExt,
+            imageFileNameWithExt = copiedInfo.imageFileNameWithExt,
+        ).clampText()
     }
 
     override suspend fun importUploadedAudio(
@@ -454,7 +478,7 @@ internal class AudioMediaRepositoryImpl constructor(
 
             // 파일 삭제 실패해도 에러를 발생시키지 않는다
             coroutineScope {
-                launch { deleteAudioFile(data.audioFileNameWithExt) }
+                data.audioFileNameWithExt?.let { launch { deleteAudioFile(it) } }
                 // 편집본은 원본과 같이 지워야 한다
                 data.editedAudioFileNameWithExt?.let {
                     launch {

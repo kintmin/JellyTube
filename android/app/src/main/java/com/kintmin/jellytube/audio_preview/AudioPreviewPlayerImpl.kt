@@ -2,6 +2,7 @@ package com.kintmin.jellytube.audio_preview
 
 import android.content.Context
 import android.net.Uri
+import androidx.core.net.toUri
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
@@ -11,7 +12,6 @@ import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.SilenceMediaSource
 import com.kintmin.domain.audio_edit.model.AudioEditPart
 import com.kintmin.presentation.port.AudioPreviewPlayer
-import java.io.File
 
 @OptIn(UnstableApi::class)
 internal class AudioPreviewPlayerImpl constructor(
@@ -39,7 +39,8 @@ internal class AudioPreviewPlayerImpl constructor(
         val currentPlayer = player ?: ExoPlayer.Builder(appContext).build().also { player = it }
         partStartMsList = parts.runningFold(0L) { startMs, part -> startMs + part.durationMs }.dropLast(1)
 
-        val sourceUri = Uri.fromFile(File(audioFileFullPath))
+        // 그 자리에서 읽는 곡은 content URI 다. ExoPlayer 는 스킴 없는 경로를 파일로 읽는다.
+        val sourceUri = audioFileFullPath.toUri()
         val mediaSourceFactory = DefaultMediaSourceFactory(appContext)
         currentPlayer.setMediaSources(
             parts.map { part -> part.toMediaSource(sourceUri, mediaSourceFactory) }

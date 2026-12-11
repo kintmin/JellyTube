@@ -1,5 +1,7 @@
 package com.kintmin.data.karaoke_pitch
 
+import android.content.Context
+import com.kintmin.data.local_file.toAudioUri
 import android.media.AudioFormat
 import android.media.MediaCodec
 import android.media.MediaExtractor
@@ -11,11 +13,11 @@ import java.nio.ByteOrder
 internal class MonoPcm(val samples: FloatArray, val sampleRate: Int)
 
 /** 음원 전체를 모노 float PCM 으로 디코딩한다. */
-internal suspend fun decodeMonoPcm(audioFileFullPath: String): MonoPcm {
+internal suspend fun decodeMonoPcm(context: Context, audioFileFullPath: String): MonoPcm {
     val extractor = MediaExtractor()
     var codec: MediaCodec? = null
     try {
-        extractor.setDataSource(audioFileFullPath)
+        extractor.setDataSource(context, audioFileFullPath.toAudioUri(), null)
         val trackIndex = (0 until extractor.trackCount).firstOrNull { index ->
             extractor.getTrackFormat(index).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
         } ?: throw Exception("오디오 트랙을 찾을 수 없습니다.")

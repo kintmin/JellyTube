@@ -134,6 +134,7 @@ class ImportMigrationDataUseCaseTest {
 
         override suspend fun exportData(scope: MigrationScope) = error("받는 쪽에서 부르지 않는다")
         override fun resolveFilePath(file: MigrationFile) = error("받는 쪽에서 부르지 않는다")
+        override suspend fun resolveSendFilePath(file: MigrationFile): Result<String> = error("받는 쪽에서 부르지 않는다")
         override suspend fun fetchSnapshot() = Result.success(target).also { calls += "fetchSnapshot" }
         override fun isPlayableAudioFile(fileName: String) = !fileName.endsWith(".webm")
         override suspend fun pair(endpoint: MigrationEndpoint, code: String) = error("쓰지 않는다")

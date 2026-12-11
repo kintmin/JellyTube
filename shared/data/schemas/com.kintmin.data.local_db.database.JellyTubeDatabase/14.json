@@ -1,0 +1,565 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 14,
+    "identityHash": "7a345b3f7b25047a8990b15239d52244",
+    "entities": [
+      {
+        "tableName": "AUDIO_MEDIA",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `source` TEXT NOT NULL, `name` TEXT NOT NULL, `artist` TEXT NOT NULL, `description` TEXT NOT NULL, `rawAudioDurationSeconds` INTEGER, `audioFileNameWithExt` TEXT, `imageFileNameWithExt` TEXT, `customImageFileNameWithExt` TEXT, `lyricFileNameWithExt` TEXT, `tjKaraokeNumber` TEXT, `editedAudioFileNameWithExt` TEXT, `editedAudioDurationSeconds` INTEGER, `rawCreatedTime` INTEGER NOT NULL, `lyricsEditedTime` INTEGER, `audioEditedTime` INTEGER, `externalAudioUri` TEXT, `externalAudioFileName` TEXT)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "artist",
+            "columnName": "artist",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rawAudioDurationSeconds",
+            "columnName": "rawAudioDurationSeconds",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "audioFileNameWithExt",
+            "columnName": "audioFileNameWithExt",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "imageFileNameWithExt",
+            "columnName": "imageFileNameWithExt",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "customImageFileNameWithExt",
+            "columnName": "customImageFileNameWithExt",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lyricFileNameWithExt",
+            "columnName": "lyricFileNameWithExt",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "tjKaraokeNumber",
+            "columnName": "tjKaraokeNumber",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "editedAudioFileNameWithExt",
+            "columnName": "editedAudioFileNameWithExt",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "editedAudioDurationSeconds",
+            "columnName": "editedAudioDurationSeconds",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "rawCreatedTime",
+            "columnName": "rawCreatedTime",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lyricsEditedTime",
+            "columnName": "lyricsEditedTime",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "audioEditedTime",
+            "columnName": "audioEditedTime",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "externalAudioUri",
+            "columnName": "externalAudioUri",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "externalAudioFileName",
+            "columnName": "externalAudioFileName",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "PLAYLIST",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `description` TEXT NOT NULL, `audioMediaCount` INTEGER NOT NULL, `rawPlayTimeDuration` INTEGER NOT NULL, `rawCreatedTime` INTEGER NOT NULL, `imageFileNameWithExt` TEXT, `isCustomImage` INTEGER NOT NULL, `sequence` INTEGER NOT NULL DEFAULT 0, `type` TEXT NOT NULL DEFAULT 'USER')",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "audioMediaCount",
+            "columnName": "audioMediaCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rawPlayTimeDuration",
+            "columnName": "rawPlayTimeDuration",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rawCreatedTime",
+            "columnName": "rawCreatedTime",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "imageFileNameWithExt",
+            "columnName": "imageFileNameWithExt",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isCustomImage",
+            "columnName": "isCustomImage",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sequence",
+            "columnName": "sequence",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "type",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'USER'"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "PLAYLIST_TRACK",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`playlistId` INTEGER NOT NULL, `audioMediaId` INTEGER NOT NULL, `sequence` INTEGER NOT NULL, `rawCreatedTime` INTEGER NOT NULL, PRIMARY KEY(`playlistId`, `audioMediaId`), FOREIGN KEY(`audioMediaId`) REFERENCES `AUDIO_MEDIA`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION , FOREIGN KEY(`playlistId`) REFERENCES `PLAYLIST`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "fields": [
+          {
+            "fieldPath": "playlistId",
+            "columnName": "playlistId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "audioMediaId",
+            "columnName": "audioMediaId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sequence",
+            "columnName": "sequence",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rawCreatedTime",
+            "columnName": "rawCreatedTime",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "playlistId",
+            "audioMediaId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_PLAYLIST_TRACK_playlistId_sequence",
+            "unique": false,
+            "columnNames": [
+              "playlistId",
+              "sequence"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_PLAYLIST_TRACK_playlistId_sequence` ON `${TABLE_NAME}` (`playlistId`, `sequence`)"
+          },
+          {
+            "name": "index_PLAYLIST_TRACK_audioMediaId",
+            "unique": false,
+            "columnNames": [
+              "audioMediaId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_PLAYLIST_TRACK_audioMediaId` ON `${TABLE_NAME}` (`audioMediaId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "AUDIO_MEDIA",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "audioMediaId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "PLAYLIST",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "playlistId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "STEP",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`rawCreatedTime` INTEGER NOT NULL, `stepSensor` INTEGER NOT NULL, PRIMARY KEY(`rawCreatedTime`))",
+        "fields": [
+          {
+            "fieldPath": "rawCreatedTime",
+            "columnName": "rawCreatedTime",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stepSensor",
+            "columnName": "stepSensor",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "rawCreatedTime"
+          ]
+        }
+      },
+      {
+        "tableName": "AUDIO_EDIT_PROJECT",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`audioMediaId` INTEGER NOT NULL, `timelineJson` TEXT NOT NULL, PRIMARY KEY(`audioMediaId`), FOREIGN KEY(`audioMediaId`) REFERENCES `AUDIO_MEDIA`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "audioMediaId",
+            "columnName": "audioMediaId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "timelineJson",
+            "columnName": "timelineJson",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "audioMediaId"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "AUDIO_MEDIA",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "audioMediaId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "AUDIO_MEDIA_THUMBNAIL_EDIT",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`audioMediaId` INTEGER NOT NULL, `documentJson` TEXT NOT NULL, PRIMARY KEY(`audioMediaId`), FOREIGN KEY(`audioMediaId`) REFERENCES `AUDIO_MEDIA`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "audioMediaId",
+            "columnName": "audioMediaId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "documentJson",
+            "columnName": "documentJson",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "audioMediaId"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "AUDIO_MEDIA",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "audioMediaId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "PLAYLIST_THUMBNAIL_EDIT",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`playlistId` INTEGER NOT NULL, `documentJson` TEXT NOT NULL, PRIMARY KEY(`playlistId`), FOREIGN KEY(`playlistId`) REFERENCES `PLAYLIST`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "playlistId",
+            "columnName": "playlistId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "documentJson",
+            "columnName": "documentJson",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "playlistId"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "PLAYLIST",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "playlistId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "KARAOKE_PITCH",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`audioMediaId` INTEGER NOT NULL, `notesJson` TEXT NOT NULL, PRIMARY KEY(`audioMediaId`), FOREIGN KEY(`audioMediaId`) REFERENCES `AUDIO_MEDIA`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "audioMediaId",
+            "columnName": "audioMediaId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "notesJson",
+            "columnName": "notesJson",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "audioMediaId"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "AUDIO_MEDIA",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "audioMediaId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "LISTEN_EVENT",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `audioMediaId` INTEGER, `playlistId` INTEGER, `startedAt` INTEGER NOT NULL, `listenedMs` INTEGER NOT NULL, `startReason` TEXT NOT NULL, `isSecret` INTEGER NOT NULL, FOREIGN KEY(`audioMediaId`) REFERENCES `AUDIO_MEDIA`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`playlistId`) REFERENCES `PLAYLIST`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "audioMediaId",
+            "columnName": "audioMediaId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "playlistId",
+            "columnName": "playlistId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "startedAt",
+            "columnName": "startedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "listenedMs",
+            "columnName": "listenedMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "startReason",
+            "columnName": "startReason",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isSecret",
+            "columnName": "isSecret",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_LISTEN_EVENT_startedAt",
+            "unique": true,
+            "columnNames": [
+              "startedAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_LISTEN_EVENT_startedAt` ON `${TABLE_NAME}` (`startedAt`)"
+          },
+          {
+            "name": "index_LISTEN_EVENT_isSecret_startedAt",
+            "unique": false,
+            "columnNames": [
+              "isSecret",
+              "startedAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_LISTEN_EVENT_isSecret_startedAt` ON `${TABLE_NAME}` (`isSecret`, `startedAt`)"
+          },
+          {
+            "name": "index_LISTEN_EVENT_audioMediaId_isSecret_startedAt",
+            "unique": false,
+            "columnNames": [
+              "audioMediaId",
+              "isSecret",
+              "startedAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_LISTEN_EVENT_audioMediaId_isSecret_startedAt` ON `${TABLE_NAME}` (`audioMediaId`, `isSecret`, `startedAt`)"
+          },
+          {
+            "name": "index_LISTEN_EVENT_playlistId",
+            "unique": false,
+            "columnNames": [
+              "playlistId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_LISTEN_EVENT_playlistId` ON `${TABLE_NAME}` (`playlistId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "AUDIO_MEDIA",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "audioMediaId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "PLAYLIST",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "playlistId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '7a345b3f7b25047a8990b15239d52244')"
+    ]
+  }
+}

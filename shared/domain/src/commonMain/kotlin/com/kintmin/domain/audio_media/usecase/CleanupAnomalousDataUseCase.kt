@@ -29,7 +29,7 @@ class CleanupAnomalousDataUseCase constructor(
 
         // 커밋 후 orphan row가 참조하던 파일 삭제
         orphanMediaList.forEach { media ->
-            deleteFileSafely(media.audioFileFullPath)
+            if (!media.isExternalAudio) deleteFileSafely(media.audioFileFullPath)
             media.editedAudioFileFullPath?.let { deleteFileSafely(it) }
             media.imageFileFullPath?.let { deleteFileSafely(it) }
             media.customImageFileFullPath?.let { deleteFileSafely(it) }

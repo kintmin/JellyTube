@@ -12,6 +12,9 @@ enum class AppPermission {
 
     /** 걸음수 측정을 위한 신체 활동 인식. */
     ActivityRecognition,
+
+    /** 기기 음원 읽기. 없으면 기기에 있던 음원도 그 자리에서 읽지 못하고 앱으로 들여온다. */
+    AudioLibrary,
 }
 
 interface PermissionController {

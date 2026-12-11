@@ -1,5 +1,6 @@
 package com.kintmin.data.network
 
+import com.kintmin.data.file_share.pathFileManager
 import com.kintmin.data.file_share.KeepAliveByForegroundService
 import com.kintmin.data.file_share.fileShareModule
 import com.kintmin.data.file_share.migration.MigrationSession
@@ -39,7 +40,7 @@ class LocalNetworkHttpClientTest {
                 ),
             )
 
-            override fun resolveFilePath(file: MigrationFile) = Result.success(audio.path)
+            override suspend fun resolveFilePath(file: MigrationFile) = Result.success(audio.path)
         }
         val server = embeddedServer(CIO, port = 0) {
             fileShareModule(
@@ -49,6 +50,7 @@ class LocalNetworkHttpClientTest {
                 receiveKeepAlive = KeepAliveByForegroundService,
                 currentMigrationSession = { session },
                 migrationSendHandler = handler,
+                fileManager = pathFileManager(),
             )
         }
         server.startSuspend(wait = false)

@@ -86,9 +86,7 @@ internal class AudioEditRepositoryImpl constructor(
     ): Result<AudioMedia> = withContext(Dispatchers.IO) {
         suspendRunCatching {
             val entity = audioMediaDao.getDataById(audioMediaId)
-            val sourceFileFullPath = fileManager
-                .getAudioFileFullPath(fileNameWithExt = entity.audioFileNameWithExt)
-                .getOrThrow()
+            val sourceFileFullPath = entity.toDomain(fileManager).getOrThrow().audioFileFullPath
 
             val editedFileNameWithExt = "${Uuid.random()}.$EDITED_AUDIO_EXT"
             val editedFileFullPath = fileManager
@@ -167,9 +165,7 @@ internal class AudioEditRepositoryImpl constructor(
     ): Result<AudioMedia> = withContext(Dispatchers.IO) {
         suspendRunCatching {
             val originEntity = audioMediaDao.getDataById(audioMediaId)
-            val sourceFileFullPath = fileManager
-                .getAudioFileFullPath(fileNameWithExt = originEntity.audioFileNameWithExt)
-                .getOrThrow()
+            val sourceFileFullPath = originEntity.toDomain(fileManager).getOrThrow().audioFileFullPath
 
             val newFileName = Uuid.random().toString()
             val newFileNameWithExt = "$newFileName.$EDITED_AUDIO_EXT"

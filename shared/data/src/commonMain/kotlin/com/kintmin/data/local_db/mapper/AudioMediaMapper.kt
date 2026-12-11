@@ -14,7 +14,9 @@ internal fun AudioMediaEntity.toDomain(fileManager: FileManager) = runCatching {
         artist = artist,
         description = description,
         audioDuration = rawAudioDurationSeconds?.seconds,
-        audioFileFullPath = fileManager.getAudioFileFullPath(fileNameWithExt = audioFileNameWithExt).getOrThrow(),
+        audioFileFullPath = externalAudioUri
+            ?: fileManager.getAudioFileFullPath(fileNameWithExt = checkNotNull(audioFileNameWithExt)).getOrThrow(),
+        externalAudioFileName = externalAudioFileName,
         imageFileFullPath = imageFileNameWithExt?.let {
             fileManager.getImageFileFullPath(fileNameWithExt = it).getOrThrow()
         },

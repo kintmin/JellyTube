@@ -6,5 +6,5 @@ import com.kintmin.domain.data_migration.repository.DataMigrationRepository
 class ResolveMigrationFilePathUseCase constructor(
     private val dataMigrationRepository: DataMigrationRepository,
 ) {
-    operator fun invoke(file: MigrationFile): Result<String> = dataMigrationRepository.resolveFilePath(file)
+    suspend operator fun invoke(file: MigrationFile): Result<String> = dataMigrationRepository.resolveSendFilePath(file)
 }

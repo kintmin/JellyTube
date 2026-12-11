@@ -1,11 +1,11 @@
 package com.kintmin.data.audio_edit
 
+import com.kintmin.data.local_file.toAudioUri
 import android.content.Context
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
-import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import androidx.media3.common.C
@@ -169,7 +169,7 @@ internal class AudioEditorImpl constructor(
     private fun readAudioSource(audioFileFullPath: String): AudioSource {
         val extractor = MediaExtractor()
         try {
-            extractor.setDataSource(audioFileFullPath)
+            extractor.setDataSource(appContext, audioFileFullPath.toAudioUri(), null)
 
             val trackIndex = (0 until extractor.trackCount).firstOrNull { index ->
                 extractor.getTrackFormat(index).getString(MediaFormat.KEY_MIME)
@@ -215,7 +215,7 @@ internal class AudioEditorImpl constructor(
         var codec: MediaCodec? = null
 
         try {
-            extractor.setDataSource(audioFileFullPath)
+            extractor.setDataSource(appContext, audioFileFullPath.toAudioUri(), null)
             extractor.selectTrack(source.trackIndex)
 
             val durationUs = source.durationUs
@@ -388,7 +388,7 @@ internal class AudioEditorImpl constructor(
         sourceFileFullPath: String,
         parts: List<AudioEditPart>,
     ): Composition {
-        val sourceUri = Uri.fromFile(File(sourceFileFullPath))
+        val sourceUri = sourceFileFullPath.toAudioUri()
 
         // 시퀀스가 오디오 트랙만 낸다고 밝혀 둔다. 그래야 gap이 무음 오디오로 채워지고,
         // 맨 앞이 무음이어도 출력에 오디오 트랙이 생긴다.
@@ -424,7 +424,7 @@ internal class AudioEditorImpl constructor(
     private fun readDurationMs(fileFullPath: String): Long {
         val retriever = MediaMetadataRetriever()
         return try {
-            retriever.setDataSource(fileFullPath)
+            retriever.setDataSource(appContext, fileFullPath.toAudioUri())
             retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
                 ?.toLongOrNull()
                 ?: throw Exception("음원 길이를 확인할 수 없습니다.")

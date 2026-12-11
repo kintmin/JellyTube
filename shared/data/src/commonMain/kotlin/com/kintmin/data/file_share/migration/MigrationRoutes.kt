@@ -1,6 +1,7 @@
 package com.kintmin.data.file_share.migration
 
 import com.kintmin.data.data_migration.toManifestDto
+import com.kintmin.data.local_file.FileManager
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.data_migration.MigrationSendHandler
 import com.kintmin.domain.data_migration.model.MigrationFile
@@ -24,9 +25,8 @@ import io.ktor.utils.io.writeFully
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
-import kotlinx.io.buffered
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
+import okio.buffer
+import okio.use
 
 /**
  * 세션이 없으면 모든 경로가 404 다. 이전 화면을 켜 두지 않은 기기에서는 엔드포인트가 있다는 것도
@@ -35,6 +35,7 @@ import kotlinx.io.files.SystemFileSystem
 internal fun Route.migrationRoutes(
     currentSession: () -> MigrationSession?,
     handler: MigrationSendHandler,
+    fileManager: FileManager,
 ) {
     post(FileShareConstants.MIGRATION_PAIR_PATH) {
         val session = currentSession() ?: return@post call.respond(HttpStatusCode.NotFound)
@@ -78,18 +79,19 @@ internal fun Route.migrationRoutes(
         if (!session.isFileAllowed(kind, name)) return@get call.respond(HttpStatusCode.NotFound)
 
         // 세션 없음(404)과 구분해야 받는 쪽이 이 파일만 빼고 이어 간다.
-        val path = handler.resolveFilePath(MigrationFile(MigrationFileKind.valueOf(kind), name))
-            .getOrNull()
-            ?.let(::Path)
-            ?.takeIf { SystemFileSystem.metadataOrNull(it)?.isRegularFile == true }
+        // 그 자리에서 읽는 곡의 음원은 content URI 라 파일 시스템으로 열 수 없다.
+        val location = handler.resolveFilePath(MigrationFile(MigrationFileKind.valueOf(kind), name)).getOrNull()
             ?: return@get call.respond(HttpStatusCode.Gone)
-        val size = SystemFileSystem.metadataOrNull(path)?.size
+        val size = fileManager.getFileSizeBytes(location).getOrNull()
+            ?: return@get call.respond(HttpStatusCode.Gone)
+        val opened = fileManager.openForReading(location).getOrNull()
+            ?: return@get call.respond(HttpStatusCode.Gone)
         call.respondBytesWriter(ContentType.Application.OctetStream, HttpStatusCode.OK, size) {
             withContext(Dispatchers.IO) {
-                SystemFileSystem.source(path).buffered().use { source ->
+                opened.buffer().use { source ->
                     val buffer = ByteArray(FILE_BUFFER_SIZE)
                     while (true) {
-                        val read = source.readAtMostTo(buffer)
+                        val read = source.read(buffer, 0, buffer.size)
                         if (read == -1) break
                         writeFully(buffer, 0, read)
                     }

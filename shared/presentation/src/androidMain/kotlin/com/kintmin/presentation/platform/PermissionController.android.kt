@@ -14,7 +14,7 @@ import androidx.compose.ui.platform.LocalContext
  * OS 버전에 따라 실제로 필요한 권한 문자열. 필요 없으면 null.
  *
  * 저장 권한은 공용 폴더에 직접 쓰는 SDK 28 이하만 필요하다. 그 위는 MediaStore 로 권한 없이 쓴다.
- * 알림은 33 이상에서만, 신체 활동 인식은 29 이상에서만 필요하다.
+ * 알림은 33 이상에서만, 신체 활동 인식은 29 이상에서만 필요하다. 음원 읽기는 33 부터 음원 전용 권한으로 나뉜다.
  */
 private fun AppPermission.androidPermissionOrNull(): String? = when (this) {
     AppPermission.Notification ->
@@ -28,6 +28,13 @@ private fun AppPermission.androidPermissionOrNull(): String? = when (this) {
     AppPermission.ActivityRecognition ->
         Manifest.permission.ACTIVITY_RECOGNITION
             .takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q }
+
+    AppPermission.AudioLibrary ->
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_AUDIO
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
 }
 
 private class AndroidPermissionController(

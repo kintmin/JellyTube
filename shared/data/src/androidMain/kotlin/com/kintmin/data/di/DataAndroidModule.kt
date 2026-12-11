@@ -78,6 +78,7 @@ val dataAndroidModule: Module = module {
             advertiser = NsdAdvertiser(context, scope, get()) {
                 toMigrationInstanceName(localDeviceName(context), userRepository.getUserId().getOrNull())
             },
+            fileManager = get(),
         )
     }
         .binds(arrayOf(PcFileShareServerRepository::class, MigrationSendServerRepository::class))

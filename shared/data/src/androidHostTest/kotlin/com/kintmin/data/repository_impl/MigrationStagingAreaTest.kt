@@ -28,6 +28,7 @@ class MigrationStagingAreaTest {
 
     private fun repository() = DataMigrationRepositoryImpl(
         audioMediaFacade = mockk(),
+        audioMediaDao = mockk(),
         fileManager = mockk { every { getMigrationStagingDirPath() } returns Result.success(tempFolder.root.absolutePath) },
         migrationDataSource = mockk(),
     )

@@ -83,6 +83,7 @@ class FileShareServerModuleTest {
         receiveKeepAlive = KeepAliveByForegroundService,
         currentMigrationSession = { migrationSession },
         migrationSendHandler = mockk(),
+        fileManager = mockk(),
     )
 
     private suspend fun ApplicationTestBuilder.stage(fileName: String, bytes: ByteArray) =

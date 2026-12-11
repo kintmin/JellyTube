@@ -29,6 +29,12 @@
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
 
+    <!-- 런타임 권한 필요. 기기에 있던 음원을 복사하지 않고 그 자리에서 읽는다 -->
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+
     <!-- 런타임 권한 필요-->
     <!-- https://developer.android.com/develop/ui/compose/notifications/notification-permission-->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

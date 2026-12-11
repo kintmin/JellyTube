@@ -33,6 +33,7 @@ data class AudioMediaDetailUiState(
     val hasLyrics: Boolean,
     val tjKaraokeNumber: String?,
     val hasEditedAudio: Boolean,
+    val isExternalAudio: Boolean = false,
     val playlists: List<Playlist>,
     /** 편집본을 백그라운드에서 저장하고 있는지. 저장 중에는 되돌리면 결과가 뒤엉켜 막는다. */
     val isAudioEditSaving: Boolean = false,
@@ -98,7 +99,8 @@ internal fun List<PlaylistTrackAggregate>.toAudioMediaDetailUiState(): AudioMedi
             audioDurationSeconds = audioMedia.audioDuration?.toDouble(DurationUnit.SECONDS),
             audioMediaCreationTime = audioMedia.createdTime.toKoreanDateTimeStringWithoutSecond(),
             // 형식과 용량은 재생되는 파일 기준이다 — 재생 시간과 같은 파일을 가리켜야 한다
-            audioFileFormat = audioMedia.playbackFileFullPath
+            // 그 자리에서 읽는 원본은 content URI 라 확장자가 원본 파일 이름에만 있다.
+            audioFileFormat = (audioMedia.editedAudioFileFullPath ?: audioMedia.externalAudioFileName ?: audioMedia.audioFileFullPath)
                 .substringAfterLast('/')
                 .substringAfterLast('.', ""),
             audioFileSizeText = "",
@@ -108,6 +110,7 @@ internal fun List<PlaylistTrackAggregate>.toAudioMediaDetailUiState(): AudioMedi
             hasLyrics = audioMedia.lyricFileFullPath != null,
             tjKaraokeNumber = audioMedia.tjKaraokeNumber,
             hasEditedAudio = audioMedia.editedAudioFileFullPath != null,
+            isExternalAudio = audioMedia.isExternalAudio,
             playlists = this.map { dataList ->
                 AudioMediaDetailUiState.Playlist(
                     playlistId = dataList.playlist.id,

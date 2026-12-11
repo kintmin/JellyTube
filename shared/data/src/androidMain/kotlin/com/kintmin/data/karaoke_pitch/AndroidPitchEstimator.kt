@@ -12,9 +12,9 @@ import kotlinx.coroutines.withContext
 import okio.Path
 import okio.Path.Companion.toOkioPath
 
-internal class AndroidPitchEstimator(context: Context) : PitchEstimator {
+internal class AndroidPitchEstimator(private val appContext: Context) : PitchEstimator {
 
-    override val assetDir: Path = context.noBackupFilesDir.toOkioPath() / DIR_NAME
+    override val assetDir: Path = appContext.noBackupFilesDir.toOkioPath() / DIR_NAME
 
 
     override fun engineAsset(): ReleaseAsset =
@@ -29,7 +29,7 @@ internal class AndroidPitchEstimator(context: Context) : PitchEstimator {
     ): PitchTrack = withContext(Dispatchers.Default) {
         onProgress(KaraokePitchProgress.Decoding)
         val pcm = try {
-            decodeMonoPcm(audioFileFullPath)
+            decodeMonoPcm(appContext, audioFileFullPath)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

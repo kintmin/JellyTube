@@ -7,5 +7,5 @@ import com.kintmin.domain.data_migration.model.MigrationFile
 interface MigrationSendHandler {
     suspend fun export(): Result<MigrationExport>
 
-    fun resolveFilePath(file: MigrationFile): Result<String>
+    suspend fun resolveFilePath(file: MigrationFile): Result<String>
 }

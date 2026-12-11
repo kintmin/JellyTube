@@ -61,12 +61,16 @@ class AudioMediaDetailViewModel constructor(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     // 파일을 읽는 동안 화면이 멈추지 않도록 먼저 빈 값을 내고, 가리키는 파일이 바뀔 때만 다시 읽는다.
+    // 그 자리에서 읽는 원본은 앱 밖에서 지워지거나 옮겨질 수 있다.
     private val audioFileSizeText: Flow<String> = detailFlow
-        .map { it?.firstOrNull()?.audioMedia?.playbackFileFullPath }
+        .map { it?.firstOrNull()?.audioMedia }
+        .map { media -> media?.let { it.playbackFileFullPath to it.playsExternalAudio } }
         .distinctUntilChanged()
-        .map { path ->
-            path?.let { fetchAudioFileSizeUseCase(it).getOrNull()?.toFileSizeText() ?: "알 수 없음" }
-                .orEmpty()
+        .map { target ->
+            target?.let { (path, playsExternalAudio) ->
+                fetchAudioFileSizeUseCase(path).getOrNull()?.toFileSizeText()
+                    ?: if (playsExternalAudio) "원본을 찾을 수 없음" else "알 수 없음"
+            }.orEmpty()
         }
         .onStart { emit("") }
 

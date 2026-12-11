@@ -2,10 +2,13 @@ package com.kintmin.data.local_file
 
 import com.kintmin.data.local_file.model.CopiedAudioInfo
 import com.kintmin.data.local_file.model.ExportedAudioInfo
+import com.kintmin.data.local_file.model.ReferencedAudioInfo
 import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.domain.audio_media.model.ImageFileInfo
 import okio.FileSystem
 import okio.Path
+import okio.Path.Companion.toPath
+import okio.Source
 
 /** 음원·이미지·가사·임시 공간 경로만 [root] 아래로 돌린다. 나머지는 테스트에서 쓰지 않는다. */
 internal class DirectoryFileManager(private val root: Path) : FileManager {
@@ -25,6 +28,7 @@ internal class DirectoryFileManager(private val root: Path) : FileManager {
     override suspend fun saveLyrics(text: String, fileName: String, synced: Boolean): Result<String> = TODO()
     override suspend fun fetchLyrics(fileNameWithExt: String): Result<String> = TODO()
     override suspend fun copyAudioFromContentUri(contentUriString: String): Result<CopiedAudioInfo> = TODO()
+    override suspend fun referenceAudioFromContentUri(contentUriString: String): Result<ReferencedAudioInfo?> = TODO()
     override suspend fun saveUploadedAudio(sourceFileFullPath: String, originalFileName: String): Result<CopiedAudioInfo> = TODO()
     override suspend fun exportAudioToPublicStorage(
         sourceAudioFileFullPath: String,
@@ -32,7 +36,9 @@ internal class DirectoryFileManager(private val root: Path) : FileManager {
         artist: String?,
         targetList: List<AudioExportTarget>,
     ): Result<ExportedAudioInfo> = TODO()
-    override suspend fun getFileSizeBytes(fileFullPath: String): Result<Long> = TODO()
+    override suspend fun getFileSizeBytes(fileFullPath: String): Result<Long> =
+        runCatching { checkNotNull(FileSystem.SYSTEM.metadata(fileFullPath.toPath()).size) }
+    override fun openForReading(fileFullPath: String): Result<Source> = TODO()
     override suspend fun getImageFileInfo(fileFullPath: String): Result<ImageFileInfo> = TODO()
     override suspend fun deleteFileAtFullPath(fileFullPath: String): Result<Unit> = TODO()
     override suspend fun listAudioAndImageFileFullPaths(): Result<List<String>> = TODO()

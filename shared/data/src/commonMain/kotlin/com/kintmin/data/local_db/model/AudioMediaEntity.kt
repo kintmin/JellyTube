@@ -16,7 +16,8 @@ data class AudioMediaEntity(
     val artist: String,
     val description: String,
     val rawAudioDurationSeconds: Long? = null,
-    val audioFileNameWithExt: String,
+    /** 앱 음원 폴더의 파일명. [externalAudioUri] 와 둘 중 하나만 채워진다. */
+    val audioFileNameWithExt: String?,
     val imageFileNameWithExt: String? = null,
     /**
      * 사용자가 고른 썸네일 파일명. null이면 받아 온 정본([imageFileNameWithExt])을 쓴다.
@@ -37,6 +38,10 @@ data class AudioMediaEntity(
     val lyricsEditedTime: Long? = null,
     /** 편집본을 저장한 시각. [editedAudioFileNameWithExt]와 같이 채우고 같이 비운다. */
     val audioEditedTime: Long? = null,
+    /** 기기에 있던 음원을 그 자리에서 읽는 곡의 원본. */
+    val externalAudioUri: String? = null,
+    /** [externalAudioUri] 원본의 파일 이름(확장자 포함). URI 에는 확장자가 없다. */
+    val externalAudioFileName: String? = null,
 )
 
 /**

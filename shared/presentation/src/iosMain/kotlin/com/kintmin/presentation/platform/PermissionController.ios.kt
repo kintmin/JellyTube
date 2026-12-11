@@ -116,6 +116,8 @@ private class IosPermissionController : PermissionController {
     override fun isGranted(permission: AppPermission): Boolean = when (permission) {
         // 샌드박스 밖 파일은 문서 선택기로 고른 것만 읽어서 받을 권한이 없다.
         AppPermission.MediaStorage -> true
+        // 기기 음원은 앱으로 들여와서 읽을 권한이 없다.
+        AppPermission.AudioLibrary -> true
         AppPermission.Notification -> NotificationAuthorization.isAuthorized
         AppPermission.ActivityRecognition -> MotionAuthorization.isAuthorized
     }
@@ -137,7 +139,7 @@ private class IosPermissionController : PermissionController {
 
         notGranted.forEach { permission ->
             when (permission) {
-                AppPermission.MediaStorage -> complete(permission, true)
+                AppPermission.MediaStorage, AppPermission.AudioLibrary -> complete(permission, true)
                 AppPermission.Notification -> NotificationAuthorization.request {
                     complete(permission, it)
                 }

@@ -58,6 +58,8 @@ class SettingDeviceSaveSelectViewModel constructor(
     ) { audioMediaList, checkedIds, keyword, targetList, isSavingNow ->
         SettingDeviceSaveSelectUiState(
             audioMediaList = audioMediaList
+                // 이미 기기에 있는 원본이다.
+                .filterNot { it.playsExternalAudio }
                 .filter { it.name.matchKorean(keyword) }
                 .map { it.toSettingDeviceSaveSelectListItemUiState(isChecked = it.id in checkedIds) },
             checkedItemCount = checkedIds.size,
