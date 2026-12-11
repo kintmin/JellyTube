@@ -1,6 +1,5 @@
 package com.kintmin.data.translation
 
-import android.os.Build
 import com.google.android.gms.tasks.Task
 import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.google.mlkit.nl.languageid.LanguageIdentifier
@@ -56,7 +55,7 @@ internal class BergamotLyricsTranslationEngine(
         mutex.withLock {
             withContext(Dispatchers.IO) {
                 directory.parent?.let { fileSystem.deleteRecursively(it / ML_KIT_MODELS, mustExist = false) }
-                if (ENGINE_ABI !in Build.SUPPORTED_ABIS) return@withContext lines
+                if (System.getProperty("os.arch") != ENGINE_ARCH) return@withContext lines
                 val source = FIREFOX_LANGUAGES[sourceLanguage] ?: sourceLanguage
                 val pairs = if (source == ENGLISH) listOf(ENGLISH to KOREAN) else listOf(source to ENGLISH, ENGLISH to KOREAN)
                 val configs = pairs.map { (from, to) -> installedModel(from, to) ?: installModel(from, to) }
@@ -147,8 +146,9 @@ internal class BergamotLyricsTranslationEngine(
 
         const val SETTINGS_URL = "https://firefox.settings.services.mozilla.com/v1"
 
-        // 엔진의 SIMD 계층이 64비트 ARM 만 다룬다.
-        const val ENGINE_ABI = "arm64-v8a"
+        // 엔진의 SIMD 계층이 64비트 ARM 만 다룬다. 기기의 ABI 목록이 아니라 이 프로세스의 것을 본다 —
+        // 64비트 기기에 32비트 APK 를 깔면 목록은 통과하고, 모델까지 받은 뒤에 엔진 로드가 실패한다.
+        const val ENGINE_ARCH = "aarch64"
 
         /** `bergamot.yml` 이 `bergamot` Release 에 올린 엔진. 이름 앞부분은 `bergamot/build.sh id` 다. */
         const val ENGINE_NAME = "4b94230ff5d8-libjellytube_translate-arm64-v8a.so"
