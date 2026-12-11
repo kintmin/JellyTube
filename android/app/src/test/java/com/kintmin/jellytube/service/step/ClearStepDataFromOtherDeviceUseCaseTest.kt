@@ -1,4 +1,4 @@
-package com.kintmin.domain.step.usecase
+package com.kintmin.jellytube.service.step
 
 import com.kintmin.domain.step.repository.StepRepository
 import com.kintmin.log.AppLog

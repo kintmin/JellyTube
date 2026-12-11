@@ -17,6 +17,9 @@ import com.kintmin.jellytube.worker.usecase.StartAnomalyDataCheckImpl
 import com.kintmin.jellytube.worker.usecase.StartAudioEditSaveImpl
 import com.kintmin.jellytube.worker.usecase.StartLyricsVariantCreationImpl
 import com.kintmin.jellytube.worker.usecase.StartYoutubeDownloadImpl
+import com.kintmin.jellytube.service.step.ClearStepDataFromOtherDeviceUseCase
+import com.kintmin.jellytube.service.step.FillLastStepSensorSavedAtUseCase
+import com.kintmin.jellytube.service.step.UpdateLastStepSensorAtUseCase
 import com.kintmin.jellytube.worker.usecase.ScheduleDailyStepClosingImpl
 import com.kintmin.presentation.port.AudioPreviewPlayer
 import com.kintmin.presentation.port.DataMigrationSendController
@@ -61,4 +64,7 @@ val appModule: Module = module {
     single<BulkDownloadKeepAlive> { get<BulkDownloadKeepAliveImpl>() }
     single<DataMigrationSendController> { DataMigrationSendControllerImpl(androidContext(), get(), get(), get()) }
     single<RunningTaskMonitor> { RunningTaskMonitorImpl(androidContext(), get(), get(), get()) }
+    factory { UpdateLastStepSensorAtUseCase(get(), get()) }
+    factory { FillLastStepSensorSavedAtUseCase(get()) }
+    factory { ClearStepDataFromOtherDeviceUseCase(get(), get()) }
 }

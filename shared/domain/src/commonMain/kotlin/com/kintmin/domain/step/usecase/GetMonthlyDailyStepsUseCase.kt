@@ -58,7 +58,7 @@ class GetMonthlyDailyStepsUseCase constructor(
                 .map { it.stepSensor }
                 .toMutableList()
 
-            if (date == today && latestStepSensor != null && !latestStepSensor.isBehind(stepDataList, timeZone)) {
+            if (date == today && latestStepSensor != null && !latestStepSensor.isBehind(stepDataList)) {
                 sensors += latestStepSensor.stepSensor
             }
 

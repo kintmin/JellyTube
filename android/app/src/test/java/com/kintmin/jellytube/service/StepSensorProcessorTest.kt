@@ -51,7 +51,7 @@ class StepSensorProcessorTest {
     private fun newProcessor(): StepSensorProcessor =
         StepSensorProcessor(
             getTimeZone = { utc },
-            onLastStepSensor = { sensor, slot -> writes.add(Write.Last(sensor, slot)) },
+            onLastStepSensor = { sensor, savedAt -> writes.add(Write.Last(sensor, savedAt)) },
             onBackupSensor = { sensor, saveMillis ->
                 savedRows.add(sensor to saveMillis)
                 writes.add(Write.Row(sensor, saveMillis))
@@ -371,22 +371,22 @@ class StepSensorProcessorTest {
     // ─── 재부팅 판정 ─────────────────────────────────────────────────────
 
     private val boot = utcMillis(5, 53)
-    private val beforeReboot = LastStepSensor(stepSensor = 74060L, slotStartMillis = utcMillis(2, 30), bootId = "A")
+    private val beforeReboot = LastStepSensor(stepSensor = 74060L, savedAtMillis = utcMillis(2, 37), bootId = "A")
 
     @Test
-    fun `부팅 식별자가 같으면 마지막 칸이 계산된 부팅 시각보다 앞서도 재부팅이 아니다`() {
+    fun `부팅 식별자가 같으면 기준점을 읽은 시각이 계산된 부팅 시각보다 앞서도 재부팅이 아니다`() {
         // 시계를 앞으로 옮기면 지금 시각에서 가동 시간을 뺀 부팅 시각도 뒤로 밀린다.
         processor.updateStep(null, 74100L, utcMillis(10, 3), todayLastSaved = beforeReboot, bootMillis = boot, bootId = "A") {
             stepDeltaCalls.add(it)
         }
 
         assertEquals(listOf(40), stepDeltaCalls)
-        assertEquals(listOf(Write.Last(74100L, utcMillis(10, 0)), Write.Row(74100L, utcMillis(10, 3))), writes)
+        assertEquals(listOf(Write.Last(74100L, utcMillis(10, 3)), Write.Row(74100L, utcMillis(10, 3))), writes)
     }
 
     @Test
     fun `부팅 식별자가 다르면 부팅 뒤 기준점보다 많이 걸었어도 재부팅으로 센다`() {
-        processor.updateStep(null, 600L, utcMillis(10, 3), todayLastSaved = LastStepSensor(500L, utcMillis(2, 30), "A"), bootMillis = boot, bootId = "B") {
+        processor.updateStep(null, 600L, utcMillis(10, 3), todayLastSaved = LastStepSensor(500L, utcMillis(2, 37), "A"), bootMillis = boot, bootId = "B") {
             stepDeltaCalls.add(it)
         }
 
@@ -401,7 +401,7 @@ class StepSensorProcessorTest {
         }
 
         assertEquals(listOf(100), stepDeltaCalls)
-        assertEquals(Write.Row(74060L, utcMillis(3, 0)), writes[0])
+        assertEquals(Write.Row(74060L, utcMillis(2, 37)), writes[0])
         assertEquals(Write.Row(0L, now - 1), writes[1])
     }
 
@@ -412,12 +412,23 @@ class StepSensorProcessorTest {
         }
 
         assertEquals(0, stepDeltaCalls.size)
-        assertEquals(listOf(Write.Last(500L, utcMillis(10, 0)), Write.Row(500L, utcMillis(10, 3))), writes)
+        assertEquals(listOf(Write.Last(500L, utcMillis(10, 3)), Write.Row(500L, utcMillis(10, 3))), writes)
     }
 
     @Test
-    fun `부팅 식별자를 모르면 센서 값으로 판정한다`() {
+    fun `부팅 식별자를 모르면 부팅이 기준점을 읽은 뒤일 때 많이 걸었어도 재부팅으로 센다`() {
         processor.updateStep(null, 74100L, utcMillis(10, 3), todayLastSaved = beforeReboot, bootMillis = boot, bootId = null) {
+            stepDeltaCalls.add(it)
+        }
+
+        assertEquals(listOf(74100), stepDeltaCalls)
+        assertEquals(Write.Row(74060L, utcMillis(2, 37)), writes[0])
+        assertEquals(Write.Row(0L, boot), writes[1])
+    }
+
+    @Test
+    fun `부팅 식별자를 모르고 부팅이 기준점을 읽기 전이면 차이만 더한다`() {
+        processor.updateStep(null, 74100L, utcMillis(10, 3), todayLastSaved = beforeReboot, bootMillis = bootBeforeToday, bootId = null) {
             stepDeltaCalls.add(it)
         }
 
@@ -425,28 +436,27 @@ class StepSensorProcessorTest {
     }
 
     @Test
-    fun `부팅 식별자를 모르고 센서가 줄었으면 기준점 칸 뒤의 부팅을 리셋 시각으로 본다`() {
-        processor.updateStep(null, 5L, utcMillis(10, 3), todayLastSaved = beforeReboot, bootMillis = boot, bootId = null) {
+    fun `시각도 식별자도 없는 기준점은 센서가 줄었을 때만 재부팅으로 본다`() {
+        processor.updateStep(null, 74100L, utcMillis(10, 3), todayLastSaved = LastStepSensor(74060L, null, null), bootMillis = boot, bootId = null) {
             stepDeltaCalls.add(it)
         }
 
-        assertEquals(Write.Row(74060L, utcMillis(3, 0)), writes[0])
-        assertEquals(Write.Row(0L, boot), writes[1])
+        assertEquals(listOf(40), stepDeltaCalls)
     }
 
     // ─── 재부팅 직전 걸음 복원 ──────────────────────────────────────────
 
     @Test
-    fun `재부팅이면 복원 행, 부팅 시각의 0, 마지막 센서 값, 현재 행 순으로 남긴다`() {
+    fun `재부팅이면 기준점을 읽은 시각의 복원 행, 부팅 시각의 0, 마지막 센서 값, 현재 행 순으로 남긴다`() {
         processor.updateStep(null, 5L, utcMillis(10, 3), todayLastSaved = beforeReboot, bootMillis = boot, bootId = "B") {
             stepDeltaCalls.add(it)
         }
 
         assertEquals(
             listOf(
-                Write.Row(74060L, utcMillis(3, 0)),
+                Write.Row(74060L, utcMillis(2, 37)),
                 Write.Row(0L, boot),
-                Write.Last(5L, utcMillis(10, 0)),
+                Write.Last(5L, utcMillis(10, 3)),
                 Write.Row(5L, utcMillis(10, 3)),
             ),
             writes,
@@ -455,18 +465,17 @@ class StepSensorProcessorTest {
     }
 
     @Test
-    fun `마지막 칸이 부팅 뒤에 끝나면 복원 행을 부팅 직전에 남긴다`() {
-        val bootInSlot = utcMillis(2, 45)
-        processor.updateStep(null, 0L, utcMillis(3, 10), todayLastSaved = beforeReboot, bootMillis = bootInSlot, bootId = "B") {
-            stepDeltaCalls.add(it)
-        }
+    fun `계산된 부팅 시각이 기준점을 읽은 시각보다 앞서면 0 을 그 뒤에 남긴다`() {
+        // 0 이 기준점보다 앞서면 끊겼을 때 읽는 쪽이 기준점을 낡았다고 보지 못한다.
+        val skewedBoot = utcMillis(2, 30)
+        processor.updateStep(null, 5L, utcMillis(10, 3), todayLastSaved = beforeReboot, bootMillis = skewedBoot, bootId = "B") {}
 
-        assertEquals(Write.Row(74060L, bootInSlot - 1), writes[0])
-        assertEquals(Write.Row(0L, bootInSlot), writes[1])
+        assertEquals(Write.Row(74060L, utcMillis(2, 37)), writes[0])
+        assertEquals(Write.Row(0L, utcMillis(2, 37) + 1), writes[1])
     }
 
     @Test
-    fun `칸이 없는 이전 버전 기준점이면 부팅 직전에 남겨 합계를 맞춘다`() {
+    fun `시각이 없는 이전 버전 기준점이면 부팅 직전에 남겨 합계를 맞춘다`() {
         processor.updateStep(null, 0L, utcMillis(10, 3), todayLastSaved = LastStepSensor(74060L, null, null), bootMillis = boot, bootId = "B") {
             stepDeltaCalls.add(it)
         }
@@ -489,7 +498,7 @@ class StepSensorProcessorTest {
         processor.updateStep(100L, 110L, utcMillis(9, 5), todayLastSaved = null, bootMillis = bootBeforeToday, bootId = "B") {}
         processor.updateStep(110L, 120L, utcMillis(9, 35), todayLastSaved = null, bootMillis = bootBeforeToday, bootId = "B") {}
 
-        assertEquals(Write.Last(120L, utcMillis(9, 30)), writes[2])
+        assertEquals(Write.Last(120L, utcMillis(9, 35)), writes[2])
         assertEquals(Write.Row(110L, utcMillis(9, 30)), writes[3])
     }
 
@@ -507,10 +516,19 @@ class StepSensorProcessorTest {
     }
 
     @Test
-    fun `칸을 채운 이전 버전 기준점으로 재부팅한 뒤 쓰기가 어디서 끊겨도 합계가 맞다`() {
-        // 이전 버전 기준점은 시작 때 오늘 마지막 기록의 칸(02:00)으로 채워지고, 부팅 식별자는 없다.
+    fun `기준점과 같은 칸에서 재부팅해도 쓰기가 어디서 끊겨도 합계가 맞다`() {
         assertEveryCrashRecovers(
-            rows = rowsBeforeReboot, saved = LastStepSensor(74060L, utcMillis(2, 0), null), bootMillis = boot, bootId = "B",
+            rows = mapOf(utcMillis(0, 0) to 4000L, utcMillis(9, 0) to 4900L),
+            saved = LastStepSensor(5000L, utcMillis(9, 5), "A"), bootMillis = utcMillis(9, 10), bootId = "B",
+            first = 30L to utcMillis(9, 12), second = 50L to utcMillis(9, 20), stepsBefore = 1000,
+        )
+    }
+
+    @Test
+    fun `시각을 채운 이전 버전 기준점으로 재부팅한 뒤 쓰기가 어디서 끊겨도 합계가 맞다`() {
+        // 이전 버전 기준점은 시작 때 부팅 직전 시각으로 채워지고, 부팅 식별자는 없다.
+        assertEveryCrashRecovers(
+            rows = rowsBeforeReboot, saved = LastStepSensor(74060L, boot - 1, null), bootMillis = boot, bootId = "B",
             first = 5L to utcMillis(10, 3), second = 12L to utcMillis(10, 20), stepsBefore = 18,
         )
     }
@@ -524,10 +542,19 @@ class StepSensorProcessorTest {
     }
 
     @Test
+    fun `기준점과 같은 칸에서 부팅 없이 센서가 리셋돼도 쓰기가 어디서 끊겨도 합계가 맞다`() {
+        assertEveryCrashRecovers(
+            rows = mapOf(utcMillis(0, 0) to 4000L, utcMillis(9, 0) to 4900L),
+            saved = LastStepSensor(5000L, utcMillis(9, 5), "A"), bootMillis = bootBeforeToday, bootId = "A",
+            first = 30L to utcMillis(9, 12), second = 50L to utcMillis(9, 20), stepsBefore = 1000,
+        )
+    }
+
+    @Test
     fun `재부팅 없는 재시작의 쓰기가 어디서 끊겨도 다시 시작하면 알림과 그래프가 실제 걸음과 같다`() {
         assertEveryCrashRecovers(
             rows = mapOf(utcMillis(0, 0) to 1000L, utcMillis(9, 0) to 1100L),
-            saved = LastStepSensor(1120L, utcMillis(9, 0), "A"), bootMillis = bootBeforeToday, bootId = "A",
+            saved = LastStepSensor(1120L, utcMillis(9, 5), "A"), bootMillis = bootBeforeToday, bootId = "A",
             first = 1150L to utcMillis(9, 40), second = 1170L to utcMillis(9, 50), stepsBefore = 120, sensorAtStepsBefore = 1120L,
         )
     }
@@ -571,7 +598,7 @@ class StepSensorProcessorTest {
 
     private sealed interface Write {
         data class Row(val sensor: Long, val millis: Long) : Write
-        data class Last(val sensor: Long, val slotStartMillis: Long) : Write
+        data class Last(val sensor: Long, val savedAtMillis: Long) : Write
     }
 
     /** DB 행과 마지막 센서 값. 세는 방식은 알림·그래프가 쓰는 것과 같다. */
@@ -582,14 +609,14 @@ class StepSensorProcessorTest {
             writes.forEach {
                 when (it) {
                     is Write.Row -> rows[it.millis] = it.sensor
-                    is Write.Last -> last = LastStepSensor(it.sensor, it.slotStartMillis, bootId)
+                    is Write.Last -> last = LastStepSensor(it.sensor, it.savedAtMillis, bootId)
                 }
             }
         }
 
         fun count(): Int {
             val records = rows.toSortedMap().map { StepData(it.key, it.value) }
-            val latest = last?.takeUnless { it.isBehind(records, utc) }
+            val latest = last?.takeUnless { it.isBehind(records) }
             return CalculateStepCountUseCase()(records.map { it.stepSensor } + listOfNotNull(latest?.stepSensor))
         }
     }

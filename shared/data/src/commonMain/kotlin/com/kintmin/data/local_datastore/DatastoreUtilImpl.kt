@@ -45,6 +45,10 @@ class DatastoreUtilImpl(
             it[preferencesKey.key]
         }.distinctUntilChanged()
     }
+
+    override fun <R> getSnapshot(read: (Preferences) -> R): Flow<R> {
+        return dataStore.data.map(read).distinctUntilChanged()
+    }
 }
 
 internal const val DATASTORE_FILE_NAME = "settings.preferences_pb"

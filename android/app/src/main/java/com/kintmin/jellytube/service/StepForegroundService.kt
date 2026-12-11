@@ -22,16 +22,14 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.kintmin.domain.app_setting.usecase.FetchIsStepEnabledFlowUseCase
 import com.kintmin.domain.common.suspendRunCatching
+import com.kintmin.domain.extension.startOfDayMillis
 import com.kintmin.domain.extension.toBasicIsoString
 import com.kintmin.domain.step.DailyResetMark
 import com.kintmin.domain.step.model.LastStepSensor
 import com.kintmin.domain.step.usecase.BackupStepSensorUseCase
-import com.kintmin.domain.step.usecase.ClearStepDataFromOtherDeviceUseCase
-import com.kintmin.domain.step.usecase.FillLastStepSensorSlotUseCase
 import com.kintmin.domain.step.usecase.GetLastStepSensorForTodayUseCase
 import com.kintmin.domain.step.usecase.GetStepCountUseCase
 import com.kintmin.domain.step.usecase.ResetDataOncePerDayUseCase
-import com.kintmin.domain.step.usecase.UpdateLastStepSensorAtSlotUseCase
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.ErrorLog
@@ -39,6 +37,9 @@ import com.kintmin.jellytube.push_notification.PushNotificationIds
 import com.kintmin.jellytube.push_notification.PushNotificationManager
 import com.kintmin.jellytube.push_notification.notifications.SensorStepNotification
 import com.kintmin.jellytube.receiver.DateChangeBroadcastReceiver
+import com.kintmin.jellytube.service.step.ClearStepDataFromOtherDeviceUseCase
+import com.kintmin.jellytube.service.step.FillLastStepSensorSavedAtUseCase
+import com.kintmin.jellytube.service.step.UpdateLastStepSensorAtUseCase
 import com.kintmin.jellytube.service.sensor.StepCounterSensorListener
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -57,7 +58,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
-import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
  * Known Issue: 자정에 Foreground가 안 켜져 있었다면, 당일 걸음수는 누락될 수 있음.
@@ -106,9 +107,9 @@ class StepForegroundService : Service(), KoinComponent {
 
     private val getStepCountUseCase: GetStepCountUseCase by inject()
     private val getLastStepSensorForTodayUseCase: GetLastStepSensorForTodayUseCase by inject()
-    private val fillLastStepSensorSlotUseCase: FillLastStepSensorSlotUseCase by inject()
+    private val fillLastStepSensorSavedAtUseCase: FillLastStepSensorSavedAtUseCase by inject()
     private val clearStepDataFromOtherDeviceUseCase: ClearStepDataFromOtherDeviceUseCase by inject()
-    private val updateLastStepSensorAtSlotUseCase: UpdateLastStepSensorAtSlotUseCase by inject()
+    private val updateLastStepSensorAtUseCase: UpdateLastStepSensorAtUseCase by inject()
     private val appLog: AppLog by inject()
 
     private val foregroundServiceScope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
@@ -132,10 +133,10 @@ class StepForegroundService : Service(), KoinComponent {
         onBackupSensor = { sensor, saveMillis ->
             stepWriter.enqueue { backupStepSensorUseCase(sensor, saveMillis) }
         },
-        onLastStepSensor = { sensor, slotStartMillis ->
+        onLastStepSensor = { sensor, savedAtMillis ->
             val timeZone = timeZoneFlow.value
             val currentBootId = bootId
-            stepWriter.enqueue { updateLastStepSensorAtSlotUseCase(sensor, slotStartMillis, currentBootId, timeZone) }
+            stepWriter.enqueue { updateLastStepSensorAtUseCase(sensor, savedAtMillis, currentBootId, timeZone) }
         },
         onDailyReset = { checkDailyReset() },
     )
@@ -202,9 +203,12 @@ class StepForegroundService : Service(), KoinComponent {
                 return@launch
             }
 
-            val today = Clock.System.now().toLocalDateTime(timeZoneFlow.value).date.toBasicIsoString()
+            val timeZone = timeZoneFlow.value
+            val now = System.currentTimeMillis()
+            val todayDate = Instant.fromEpochMilliseconds(now).toLocalDateTime(timeZone).date
+            val today = todayDate.toBasicIsoString()
             todayLastSavedStepSensorWhenStarted = getLastStepSensorForTodayUseCase(today)
-                ?.let { fillLastStepSensorSlotUseCase(today, it, timeZoneFlow.value) }
+                ?.let { fillLastStepSensorSavedAtUseCase(today, todayDate.startOfDayMillis(timeZone), it, now - SystemClock.elapsedRealtime()) }
             // 커널 부팅마다 새로 정해지는 값이라 누적 센서가 0 으로 돌아가는 단위와 같다. 기기마다 달라 이전해 온 값과도 섞이지 않는다.
             bootId = withContext(Dispatchers.IO) { runCatching { File("/proc/sys/kernel/random/boot_id").readText().trim() }.getOrNull() }
             currentStep.update { getStepCountUseCase(today) }

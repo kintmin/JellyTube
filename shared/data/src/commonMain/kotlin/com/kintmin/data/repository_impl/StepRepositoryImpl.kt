@@ -13,7 +13,6 @@ import com.kintmin.domain.step.repository.StepRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -27,13 +26,14 @@ class StepRepositoryImpl constructor(
 ) : StepRepository {
 
     override fun getLastStepSensorForToday(today: String): Flow<LastStepSensor?> {
-        return combine(
-            datastoreUtil.getData(PreferencesKey.LastStepSensor),
-            datastoreUtil.getData(PreferencesKey.LastStepSensorDate),
-            datastoreUtil.getData(PreferencesKey.LastStepSensorSlotMillis),
-            datastoreUtil.getData(PreferencesKey.LastStepSensorBootId),
-        ) { sensor, date, slotStartMillis, bootId ->
-            if (date == today && sensor != null) LastStepSensor(sensor, slotStartMillis, bootId) else null
+        return datastoreUtil.getSnapshot {
+            val sensor = it[PreferencesKey.LastStepSensor.key]
+            val date = it[PreferencesKey.LastStepSensorDate.key]
+            if (date == today && sensor != null) {
+                LastStepSensor(sensor, it[PreferencesKey.LastStepSensorSavedMillis.key], it[PreferencesKey.LastStepSensorBootId.key])
+            } else {
+                null
+            }
         }
     }
 
@@ -53,16 +53,16 @@ class StepRepositoryImpl constructor(
         return datastoreUtil.updateData(PreferencesKey.LastStepSensorDate, date)
     }
 
-    override suspend fun updateLastStepSensorAtSlot(
+    override suspend fun updateLastStepSensorAt(
         stepSensor: Long,
         date: String,
-        slotStartMillis: Long,
+        savedAtMillis: Long,
         bootId: String?,
     ): Result<Unit> {
         return datastoreUtil.edit {
             it[PreferencesKey.LastStepSensor.key] = stepSensor
             it[PreferencesKey.LastStepSensorDate.key] = date
-            it[PreferencesKey.LastStepSensorSlotMillis.key] = slotStartMillis
+            it[PreferencesKey.LastStepSensorSavedMillis.key] = savedAtMillis
             if (bootId == null) it.remove(PreferencesKey.LastStepSensorBootId.key) else it[PreferencesKey.LastStepSensorBootId.key] = bootId
         }
     }
@@ -80,13 +80,12 @@ class StepRepositoryImpl constructor(
     }
 
     override suspend fun clearStepDataForDevice(deviceId: String): Result<Unit> {
-        return withContext(Dispatchers.IO) {
-            suspendRunCatching { stepDao.deleteAll() }
-        }.mapCatching {
+        return suspendRunCatching {
+            withContext(Dispatchers.IO) { stepDao.deleteAll() }
             datastoreUtil.edit {
                 it.remove(PreferencesKey.LastStepSensor.key)
                 it.remove(PreferencesKey.LastStepSensorDate.key)
-                it.remove(PreferencesKey.LastStepSensorSlotMillis.key)
+                it.remove(PreferencesKey.LastStepSensorSavedMillis.key)
                 it.remove(PreferencesKey.LastStepSensorBootId.key)
                 it[PreferencesKey.StepDeviceId.key] = deviceId
             }.getOrThrow()

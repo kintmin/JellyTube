@@ -313,9 +313,6 @@ val dataCommonModule: Module = module {
     factoryOf(::ResetDataOncePerDayUseCase)
     factoryOf(::UpdateAccelerateStepUseCase)
     factoryOf(::UpdateLastStepSensorUseCase)
-    factoryOf(::UpdateLastStepSensorAtSlotUseCase)
-    factoryOf(::FillLastStepSensorSlotUseCase)
-    factoryOf(::ClearStepDataFromOtherDeviceUseCase)
     factoryOf(::RegisterUserUseCase)
     factoryOf(::FetchUserIdUseCase)
 }

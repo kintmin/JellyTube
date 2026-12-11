@@ -9,12 +9,13 @@ import kotlinx.datetime.toLocalDateTime
 
 /**
  * [onBackupSensor] 와 [onLastStepSensor] 는 부른 순서대로 끝나야 한다. 어디서 끊겨도 합계가 맞도록
- * 재부팅 복원 행 → 마지막 센서 값 → 그 밖의 행 순으로 부른다. 읽는 쪽은 마지막 센서 값보다 늦은 칸의 행이 있으면 그 값을 버린다.
+ * 재부팅 복원 행 → 마지막 센서 값 → 그 밖의 행 순으로 부르고, 복원 행만 마지막 센서 값을 읽은 시각보다 뒤에 둔다.
+ * 읽는 쪽은 그 시각보다 뒤의 행이 있으면 그 값을 버린다.
  */
 class StepSensorProcessor(
     private val getTimeZone: () -> TimeZone,
     private val onBackupSensor: (stepSensor: Long, saveMillis: Long) -> Unit,
-    private val onLastStepSensor: (stepSensor: Long, slotStartMillis: Long) -> Unit,
+    private val onLastStepSensor: (stepSensor: Long, savedAtMillis: Long) -> Unit,
     private val onDailyReset: () -> Unit,
 ) {
 
@@ -46,9 +47,15 @@ class StepSensorProcessor(
             val delta = when {
                 todayLastSaved != null -> {
                     val savedBootId = todayLastSaved.bootId
-                    val isBootChanged = savedBootId != null && bootId != null && savedBootId != bootId
-                    // 같은 부팅의 누적 센서는 줄지 않는다. 줄었으면 부팅을 못 읽었거나 부팅 없이 센서가 리셋된 것이다.
+                    val savedAt = todayLastSaved.savedAtMillis
+                    // 같은 부팅의 누적 센서는 줄지 않는다.
                     val isSensorReset = newStepSensor < todayLastSaved.stepSensor
+                    val isBootChanged = if (savedBootId != null && bootId != null) {
+                        savedBootId != bootId
+                    } else {
+                        // 식별자를 모르면 부팅 시각으로 가린다. 시계를 앞으로 옮기면 부팅 시각도 밀려 재부팅으로 볼 수 있다.
+                        if (savedAt != null) bootMillis > savedAt else isSensorReset
+                    }
                     when {
                         // 오늘 쓴 기준점이 다른 부팅 것인데 지금 부팅이 오늘 전이면, 그 기준점은 이 기기의 것이 아니다(기기 이전 등).
                         isBootChanged && !isBootedToday -> 0
@@ -57,12 +64,8 @@ class StepSensorProcessor(
                             newStepSensor.toInt()
                         }
                         isSensorReset -> {
-                            // 같은 부팅이 확인되면 부팅 없는 리셋이라 시각을 모르므로 지금 직전에 둔다.
-                            // 확인할 수 없으면 부팅이 기준점 칸 뒤일 때 그 부팅으로 본다.
-                            val isSameBootKnown = savedBootId != null && bootId != null
-                            val slotStart = todayLastSaved.slotStartMillis
-                            val isResetByBoot = !isSameBootKnown && isBootedToday && (slotStart == null || bootMillis > slotStart)
-                            backupBeforeReset(todayLastSaved, resetMillis = if (isResetByBoot) bootMillis else currentMillis - 1, todayStartMillis)
+                            // 부팅 없는 리셋은 시각을 모르므로 지금 직전에 둔다.
+                            backupBeforeReset(todayLastSaved, resetMillis = currentMillis - 1, todayStartMillis)
                             newStepSensor.toInt()
                         }
                         else -> (newStepSensor - todayLastSaved.stepSensor).toInt()  // 서비스 꺼짐 ~ 재시작: 센서 기반 복원
@@ -80,12 +83,12 @@ class StepSensorProcessor(
             }
             if (delta > 0) onStepDelta(delta)
             // 이 행이 마지막 센서 값보다 먼저 쓰이고 멈추면, 다음 시작이 낡은 기준점으로 이 행의 걸음을 한 번 더 센다.
-            onLastStepSensor(newStepSensor, truncateToUnitMillis(currentMillis, getTimeZone()))
+            onLastStepSensor(newStepSensor, currentMillis)
             forceBackupWithCurrentTime(newStepSensor, currentMillis)
         } else {
             val stepDelta = (newStepSensor - prevStepSensor).toInt()
             onStepDelta(stepDelta)
-            onLastStepSensor(newStepSensor, truncateToUnitMillis(currentMillis, getTimeZone()))
+            onLastStepSensor(newStepSensor, currentMillis)
             backupStepSensor(
                 stepSensor = prevStepSensor,
                 currentMillis = currentMillis,
@@ -94,15 +97,15 @@ class StepSensorProcessor(
     }
 
     /**
-     * 기준점은 마지막 칸 안의 걸음을 담은 유일한 값이고 이 뒤 새 센서 값으로 덮어써진다. 그 칸 끝에 남겨야
-     * 그래프가 걸음을 그 칸에 놓는다. 칸을 모르면 리셋 직전에 남겨 합계만이라도 맞춘다.
-     * 리셋 시각의 0 은 리셋 뒤 서비스가 켜지기 전 걸음의 시작점이다.
+     * 기준점은 이 뒤 새 센서 값으로 덮어써지므로, 그 값을 읽은 시각에 행으로 남겨야 그래프가 걸음을 제자리에 놓는다.
+     * 시각을 모르면 리셋 직전에 남겨 합계만이라도 맞춘다. 리셋 시각의 0 은 리셋 뒤 서비스가 켜지기 전 걸음의 시작점이고,
+     * 기준점을 읽은 시각보다 뒤여야 끊겼을 때 읽는 쪽이 기준점을 낡았다고 본다 — 부팅 시각은 시계에 따라 흔들린다.
      */
     private fun backupBeforeReset(saved: LastStepSensor, resetMillis: Long, todayStartMillis: Long) {
-        val slotEndMillis = saved.slotStartMillis?.plus(backupUnitMillis) ?: resetMillis
-        val saveMillis = minOf(slotEndMillis, resetMillis - 1)
+        val zeroMillis = saved.savedAtMillis?.let { maxOf(resetMillis, it + 1) } ?: resetMillis
+        val saveMillis = minOf(saved.savedAtMillis ?: zeroMillis, zeroMillis - 1)
         if (saveMillis >= todayStartMillis) onBackupSensor(saved.stepSensor, saveMillis)
-        onBackupSensor(0L, resetMillis)
+        onBackupSensor(0L, zeroMillis)
     }
 
     fun forceBackupWithCurrentTime(stepSensor: Long, currentMillis: Long) {

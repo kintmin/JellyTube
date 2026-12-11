@@ -24,7 +24,7 @@ class GetStepCountUseCase constructor(
             .getOrDefault(emptyList())
         val steps = records.map { it.stepSensor }
         val resultStepList = lastStepSensor
-            ?.takeUnless { it.isBehind(records, TimeZone.currentSystemDefault()) }
+            ?.takeUnless { it.isBehind(records) }
             ?.let { steps + it.stepSensor }
             ?: steps
         return calculateStepCountUseCase(resultStepList)

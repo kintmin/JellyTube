@@ -32,7 +32,7 @@ class GetHalfHourlyStepsUseCase constructor(
         stepDataList: List<StepData>,
         latestStepSensor: LastStepSensor?,
     ): List<StepData> {
-        if (latestStepSensor == null || latestStepSensor.isBehind(stepDataList, TimeZone.currentSystemDefault())) return stepDataList
+        if (latestStepSensor == null || latestStepSensor.isBehind(stepDataList)) return stepDataList
 
         return stepDataList.toMutableList().apply {
             add(

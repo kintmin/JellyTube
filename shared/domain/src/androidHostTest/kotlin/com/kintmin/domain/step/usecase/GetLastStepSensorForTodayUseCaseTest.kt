@@ -25,7 +25,7 @@ class GetLastStepSensorForTodayUseCaseTest {
 
     @Test
     fun `읽히면 그 값을 준다`() = runTest {
-        val saved = LastStepSensor(stepSensor = 123L, slotStartMillis = 456L, bootId = "A")
+        val saved = LastStepSensor(stepSensor = 123L, savedAtMillis = 456L, bootId = "A")
         every { stepRepository.getLastStepSensorForToday("20261130") } returns flowOf(saved)
 
         assertEquals(saved, useCase("20261130"))
