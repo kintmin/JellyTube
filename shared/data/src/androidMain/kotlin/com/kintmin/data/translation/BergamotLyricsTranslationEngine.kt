@@ -26,6 +26,7 @@ import okio.HashingSink
 import okio.Path
 import okio.buffer
 import okio.use
+import java.io.File
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -58,11 +59,13 @@ internal class BergamotLyricsTranslationEngine(
                 if (System.getProperty("os.arch") != ENGINE_ARCH) return@withContext lines
                 val source = FIREFOX_LANGUAGES[sourceLanguage] ?: sourceLanguage
                 val pairs = if (source == ENGLISH) listOf(ENGLISH to KOREAN) else listOf(source to ENGLISH, ENGLISH to KOREAN)
-                val configs = pairs.map { (from, to) -> installedModel(from, to) ?: installModel(from, to) }
-                if (null in configs) return@withContext lines
+                // 앞 쌍이 없으면 뒤 쌍(영어→한국어)을 받지 않는다.
+                val configs = pairs.map { (from, to) ->
+                    installedModel(from, to) ?: installModel(from, to) ?: return@withContext lines
+                }
                 loadEngine()
                 BergamotNative.translate(
-                    configs.map { it!!.encodeToByteArray() }.toTypedArray(),
+                    configs.map { it.encodeToByteArray() }.toTypedArray(),
                     lines.map { it.encodeToByteArray() }.toTypedArray(),
                 ).map { it.decodeToString() }
             }
@@ -102,8 +105,17 @@ internal class BergamotLyricsTranslationEngine(
         if (engineLoaded) return
         val engine = directory / ENGINE_NAME
         fileSystem.listOrNull(directory)?.filter { it.name.endsWith(".so") && it != engine }?.forEach(fileSystem::delete)
-        if (fileSystem.metadataOrNull(engine)?.size != ENGINE_SIZE) download(ENGINE_URL, ENGINE_SHA256, engine)
-        System.load(engine.toString())
+        if (fileSystem.metadataOrNull(engine)?.size != ENGINE_SIZE) {
+            download(ENGINE_URL, ENGINE_SHA256, engine)
+            File(engine.toString()).setReadOnly()
+        }
+        try {
+            System.load(engine.toString())
+        } catch (e: UnsatisfiedLinkError) {
+            // Error 라 번역 실패 처리(Exception)를 빠져나가 앱을 죽인다. 다음에 다시 받게 지운다.
+            fileSystem.delete(engine)
+            throw IllegalStateException("번역 엔진을 불러오지 못했습니다", e)
+        }
         engineLoaded = true
     }
 
@@ -138,8 +150,8 @@ internal class BergamotLyricsTranslationEngine(
         const val ENGLISH = "en"
         const val KOREAN = "ko"
 
-        /** ML Kit 이 주는 코드 중 Firefox 와 다른 것. 중국어는 간체 모델만 Android 판이 있다. */
-        val FIREFOX_LANGUAGES = mapOf("zh" to "zh-Hans")
+        /** ML Kit 언어 감지가 주는 코드 중 Firefox 와 다른 것. 중국어는 간체 모델만 Android 판이 있다. */
+        val FIREFOX_LANGUAGES = mapOf("zh" to "zh-Hans", "no" to "nb", "fil" to "tl")
 
         // 예전 번역 엔진(ML Kit)이 언어마다 받아 둔 모델. 그 엔진을 빼서 지울 주체가 없다.
         const val ML_KIT_MODELS = "com.google.mlkit.translate.models"

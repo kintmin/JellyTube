@@ -38,6 +38,30 @@ class FirefoxModelsTest {
     }
 
     @Test
+    fun 같은_판에_android_전용과_공용이_있으면_android_전용_세트만_고른다() {
+        val android = "env.appinfo.OS == 'Android'"
+        val records = modelSet("2.1") + modelSet("2.1", filter = android, modelName = "model.jaen.android.bin")
+
+        val files = selectModelFiles(records, "ja", "en")
+
+        assertEquals(listOf(android, android, android), files.map { it.filterExpression })
+    }
+
+    @Test
+    fun 쓰지_않는_종류는_받지_않는다() {
+        val records = modelSet("2.1") + record("qualityModel", "qualityModel.jaen.bin")
+
+        assertEquals(setOf("model", "lex", "vocab"), selectModelFiles(records, "ja", "en").map { it.fileType }.toSet())
+    }
+
+    @Test
+    fun 가장_새_판이_덜_갖춰졌으면_갖춘_이전_판을_고른다() {
+        val records = modelSet("2.0") + modelSet("2.1").filterNot { it.fileType == "vocab" }
+
+        assertEquals(setOf("2.0"), selectModelFiles(records, "ja", "en").map { it.version }.toSet())
+    }
+
+    @Test
     fun 어휘가_하나면_양쪽에_같은_어휘를_쓰고_단어_목록을_건다() {
         val config = modelConfig(installed(modelSet("2.1")))
 

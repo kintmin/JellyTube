@@ -86,6 +86,7 @@ jobs:
           엔진은 MPL 2.0 이고, 소스는 mozilla/translations 의 inference 를 그 레시피가 고정한 커밋으로 받은 것이다.
           EOF
           fi
-          # SHA256SUMS 를 마지막에 올린다 — check job 이 그 파일로 다 올라갔는지를 판단한다.
-          gh release upload bergamot dist/*.so --repo "$GITHUB_REPOSITORY"
+          # SHA256SUMS 를 마지막에 올린다 — check job 이 그 파일로 다 올라갔는지를 판단한다. 그 전에 끊긴 실행을
+          # 다시 돌리면 .so 가 이미 있어, 덮어쓰지 않으면 이 id 는 끝내 올라가지 않는다.
+          gh release upload bergamot dist/*.so --clobber --repo "$GITHUB_REPOSITORY"
           gh release upload bergamot "dist/$ID-SHA256SUMS" --repo "$GITHUB_REPOSITORY"

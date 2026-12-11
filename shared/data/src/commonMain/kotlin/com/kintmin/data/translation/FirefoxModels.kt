@@ -25,21 +25,29 @@ internal data class ModelRecord(
 @Serializable
 internal data class ModelRecords(val data: List<ModelRecord>)
 
-/** 엔진이 읽을 수 있는 가장 새 판의 파일들. 쌍이 없거나 판이 덜 갖춰졌으면 비어 있다. */
-internal fun selectModelFiles(records: List<ModelRecord>, from: String, to: String): List<ModelRecord> {
-    val eligible = records.filter {
-        it.fromLang == from && it.toLang == to && it.isForAndroidRelease() && ModelVersion.parse(it.version) != null
-    }
-    val newest = eligible.maxOfWithOrNull(compareBy { ModelVersion.parse(it)!! }) { it.version } ?: return emptyList()
-    val files = eligible.filter { it.version == newest }
-    val types = files.map { it.fileType }.toSet()
-    val complete = MODEL in types && (VOCAB in types || (SOURCE_VOCAB in types && TARGET_VOCAB in types))
-    return if (complete) files else emptyList()
-}
+/**
+ * 엔진이 읽을 수 있는 가장 새 판의 파일들. 한 판에 Android 전용과 공용이 함께 있으면 Android 전용을 고르고,
+ * 두 세트의 파일을 섞지 않는다. 쌍이 없거나 갖춘 판이 없으면 비어 있다.
+ */
+internal fun selectModelFiles(records: List<ModelRecord>, from: String, to: String): List<ModelRecord> =
+    records
+        .filter { it.fromLang == from && it.toLang == to && it.fileType in FILE_TYPES && it.isForAndroidRelease() }
+        .mapNotNull { record -> ModelVersion.parse(record.version)?.let { it to record } }
+        .groupBy({ (version, record) -> version to record.isAndroidOnly() }, { it.second })
+        .entries
+        .sortedWith(compareByDescending<Map.Entry<Pair<ModelVersion, Boolean>, List<ModelRecord>>> { it.key.first }
+            .thenByDescending { it.key.second })
+        .map { (_, files) -> files.distinctBy { it.fileType } }
+        .firstOrNull { files -> files.map { it.fileType }.toSet().isComplete() }
+        .orEmpty()
+
+private fun Set<String>.isComplete(): Boolean =
+    MODEL in this && (VOCAB in this || (SOURCE_VOCAB in this && TARGET_VOCAB in this))
 
 // Firefox 정식판 Android 가 받는 레코드만 고른다. 모르는 식은 다른 채널·플랫폼 것으로 보고 거른다.
-private fun ModelRecord.isForAndroidRelease(): Boolean =
-    filterExpression.isNullOrBlank() || filterExpression.trim() == "env.appinfo.OS == 'Android'"
+private fun ModelRecord.isForAndroidRelease(): Boolean = filterExpression.isNullOrBlank() || isAndroidOnly()
+
+private fun ModelRecord.isAndroidOnly(): Boolean = filterExpression?.trim() == "env.appinfo.OS == 'Android'"
 
 /** `2.0a1` 처럼 알파 표시가 붙으면 같은 번호의 정식보다 낮다. */
 private data class ModelVersion(val major: Int, val minor: Int, val alpha: Int?) : Comparable<ModelVersion> {
@@ -100,3 +108,4 @@ private const val LEX = "lex"
 private const val VOCAB = "vocab"
 private const val SOURCE_VOCAB = "srcvocab"
 private const val TARGET_VOCAB = "trgvocab"
+private val FILE_TYPES = setOf(MODEL, LEX, VOCAB, SOURCE_VOCAB, TARGET_VOCAB)
