@@ -59,7 +59,13 @@ fun MyMusicView(
             val count = uiState.countOf(kind)
             SettingItemView(
                 title = kind.title,
-                description = if (count == 0) kind.emptyText else "${count}곡",
+                description = when {
+                    count == 0 -> kind.emptyText
+                    // 인기곡은 상한에서 자른 목록이다. 꽉 찼으면 곡 수가 아니라 순위표라고 알린다.
+                    kind == ListenedAudioMediaKind.TOP && count >= ListeningDigest.TOP_AUDIO_MEDIA_LIMIT ->
+                        "TOP ${ListeningDigest.TOP_AUDIO_MEDIA_LIMIT}"
+                    else -> "${count}곡"
+                },
                 // 볼 곡이 없으면 들어가도 빈 화면이다.
                 onClick = if (count == 0) null else ({ navigateToAudioMediaList(kind) }),
                 enabled = count != 0,

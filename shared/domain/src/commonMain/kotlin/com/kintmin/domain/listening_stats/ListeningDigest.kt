@@ -19,6 +19,7 @@ object ListeningDigest {
     /** "최근" 과 "한동안" 을 가르는 길이. */
     const val RECENT_DAYS = 30
 
+    /** 인기곡으로 보는 곡 수. */
     const val TOP_AUDIO_MEDIA_LIMIT = 50
 
     /** 오늘을 포함해 [RECENT_DAYS] 일의 시작. */
