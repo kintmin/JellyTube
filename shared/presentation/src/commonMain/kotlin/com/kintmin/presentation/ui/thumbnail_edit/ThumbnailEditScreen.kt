@@ -54,8 +54,8 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kintmin.presentation.platform.prefersStylusOnlyDrawing
 import com.kintmin.presentation.platform.rememberImagePicker
 import com.kintmin.presentation.platform.rememberToaster
-import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.platform.windowSize
+import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.common.BackNavigationIconButton
 import com.kintmin.presentation.ui.common.DetailTopAppBar
 import com.kintmin.presentation.ui.common.EditExitDialog

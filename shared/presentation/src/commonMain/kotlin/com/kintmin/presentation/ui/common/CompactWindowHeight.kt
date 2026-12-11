@@ -2,8 +2,8 @@ package com.kintmin.presentation.ui.common
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalDensity
-import com.kintmin.presentation.platform.windowSize
 import androidx.compose.ui.unit.dp
+import com.kintmin.presentation.platform.windowSize
 
 /** 이 높이(dp)보다 낮으면 가로 화면용 압축 배치를 쓴다. */
 private const val COMPACT_HEIGHT_DP = 480
