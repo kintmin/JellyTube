@@ -38,8 +38,11 @@ Firefox 번역 엔진(Bergamot)으로 바꿀 수 있는지 Android arm64 에서 
 
 ## 도입하려면 남은 것
 
-- **minSdk 26 에서 빌드되지 않는다.** 엔진의 경로 라이브러리가 Android 9(API 28)부터 있는 `iconv`·
-  `glob` 을 쓴다. 엔진 쪽을 고치거나 그 부분을 걷어내야 한다.
+- **minSdk 26 은 약한 심볼로 넘는다.** 엔진의 경로 라이브러리가 Android 9(API 28)부터 있는 `iconv`·
+  `glob` 을 링크하지만 번역 경로에서 부르지 않는다 — `iconv` 는 파일시스템이 UTF-8 이 아닐 때만
+  부르고(`PATHIE_ASSUME_UTF8_ON_UNIX` 로 고정), `glob` 은 엔진이 쓰지 않는다. NDK 의
+  `__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__` 로 API 26 빌드가 되고 결과가 API 28 빌드와 같았다.
+  Android 8 기기에서 실제로 돌려 보지는 않았다.
 - 빌드는 NDK 그대로 되지만 손댈 곳이 셋이다. clang 21 이 막는 sentencepiece 학습 코드 한 줄,
   ARM 정의가 엔진 하위 디렉터리에만 걸리는 것, 내장 PCRE2 가 Ninja 를 넘겨받지 못하는 것.
 - 언어 감지는 Bergamot 에 없다. ML Kit 언어 감지(APK 1.3MB)를 남길지, OS 의
