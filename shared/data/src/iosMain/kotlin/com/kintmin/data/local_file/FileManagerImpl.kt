@@ -110,35 +110,42 @@ internal class FileManagerImpl : FileManager {
 
     /**
      * 파라미터 이름은 Android SAF 개념이지만 문자열이라 iOS 는 `file://` 주소를 그대로 받는다.
-     * 선택기를 `asCopy` 로 열어서 들어오는 것은 이미 복사본이고, 보안 스코프를 열 필요가 없다.
+     * 들어오는 것은 시스템이 만든 앱 소유 사본(선택기 `asCopy` 의 tmp, 공유 시트의 `Documents/Inbox`)이라
+     * **옮긴다.** 선택기를 `asCopy = false` 로 바꾸면 사용자 원본을 옮기게 된다.
      */
     override suspend fun copyAudioFromContentUri(contentUriString: String): Result<CopiedAudioInfo> = suspendRunCatching {
         withContext(Dispatchers.IO) {
             val sourcePath = contentUriString.toLocalFilePath()
                 ?: error("파일 주소를 해석할 수 없습니다.")
 
-            val data = NSData.dataWithContentsOfFile(sourcePath)
-                ?: error("파일을 읽을 수 없습니다.")
-
             val ext = sourcePath.substringAfterLast('.', "").lowercase().ifBlank { DEFAULT_AUDIO_EXT }
             val fileName = NSUUID().UUIDString()
             val fileNameWithExt = "$fileName.$ext"
+            val targetPath = audioDir() + "/$fileNameWithExt"
 
-            if (!data.writeToFile(audioDir() + "/$fileNameWithExt", atomically = true)) {
+            if (!NSFileManager.defaultManager.moveItemAtPath(sourcePath, toPath = targetPath, error = null)) {
                 error("파일을 저장할 수 없습니다.")
             }
+            try {
+                // 대용량 WAV 도 힙에 통째로 올리지 않도록 매핑해서 해시한다.
+                val data = NSData.dataWithContentsOfFile(targetPath, options = NSDataReadingMappedIfSafe, error = null)
+                    ?: error("파일을 읽을 수 없습니다.")
 
-            val metadata = readAudioMetadata(audioDir() + "/$fileNameWithExt", fileName)
-            CopiedAudioInfo(
-                fileNameWithExt = fileNameWithExt,
-                sha256Hex = data.sha256Hex(),
-                // 저장용 이름(UUID)이 아니라 원본 파일명으로 떨어뜨린다.
-                title = metadata.title?.takeIf { it.isNotBlank() }
-                    ?: sourcePath.substringAfterLast('/').substringBeforeLast('.'),
-                artist = metadata.artist,
-                durationMs = metadata.durationMs,
-                imageFileNameWithExt = metadata.imageFileNameWithExt,
-            )
+                val metadata = readAudioMetadata(targetPath, fileName)
+                CopiedAudioInfo(
+                    fileNameWithExt = fileNameWithExt,
+                    sha256Hex = data.sha256Hex(),
+                    // 저장용 이름(UUID)이 아니라 원본 파일명으로 떨어뜨린다.
+                    title = metadata.title?.takeIf { it.isNotBlank() }
+                        ?: sourcePath.substringAfterLast('/').substringBeforeLast('.'),
+                    artist = metadata.artist,
+                    durationMs = metadata.durationMs,
+                    imageFileNameWithExt = metadata.imageFileNameWithExt,
+                )
+            } catch (e: Throwable) {
+                NSFileManager.defaultManager.removeItemAtPath(targetPath, error = null)
+                throw e
+            }
         }
     }
 
