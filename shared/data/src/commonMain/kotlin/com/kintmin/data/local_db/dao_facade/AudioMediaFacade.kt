@@ -7,6 +7,7 @@ import androidx.room.useWriterConnection
 import com.kintmin.data.local_db.dao.AudioEditProjectDao
 import com.kintmin.data.local_db.dao.KaraokePitchDao
 import com.kintmin.data.local_db.dao.AudioMediaDao
+import com.kintmin.data.local_db.dao.ListenEventDao
 import com.kintmin.data.local_db.dao.PlaylistDao
 import com.kintmin.data.local_db.dao.PlaylistTrackDao
 import com.kintmin.data.local_db.dao.StepDao
@@ -21,6 +22,7 @@ import com.kintmin.data.local_db.model.AudioMediaThumbnailEditEntity
 import com.kintmin.data.local_db.model.PlaylistThumbnailEditEntity
 import com.kintmin.data.local_db.model.displayImageFileNameWithExt
 import com.kintmin.data.local_db.model.clampText
+import com.kintmin.data.local_db.model.ListenEventEntity
 import com.kintmin.data.local_db.model.PlaylistEntity
 import com.kintmin.data.local_db.model.PlaylistTrackEntity
 import com.kintmin.data.local_db.model.StepEntity
@@ -30,6 +32,7 @@ import com.kintmin.domain.data_migration.model.MigrationRef
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
 import com.kintmin.domain.data_migration.model.MigrationThumbnailEdit
 import com.kintmin.domain.playlist.model.PlaylistType
+import kotlin.time.Clock
 
 class AudioMediaFacade constructor(
     private val db: JellyTubeDatabase,
@@ -40,6 +43,7 @@ class AudioMediaFacade constructor(
     private val thumbnailEditProjectDao: ThumbnailEditProjectDao,
     private val stepDao: StepDao,
     private val karaokePitchDao: KaraokePitchDao,
+    private val listenEventDao: ListenEventDao,
 ) {
 
     /** 여러 테이블을 한 읽기 트랜잭션에서 읽는다. 따로 읽으면 사이에 끼어든 쓰기로 소속이 없는 곡을 가리킬 수 있다. */
@@ -53,6 +57,7 @@ class AudioMediaFacade constructor(
                     editProjects = audioEditProjectDao.getAll().map { it.toMigration() },
                     karaokePitches = karaokePitchDao.getAll().map { it.toMigration() },
                     steps = stepDao.getAll().map { it.toMigration() },
+                    listenEvents = listenEventDao.getAll().map { it.toMigration() },
                     audioMediaThumbnailEdits = thumbnailEditProjectDao.getAllForAudioMedia().map {
                         MigrationThumbnailEdit(
                             targetId = it.audioMediaId,
@@ -79,6 +84,7 @@ class AudioMediaFacade constructor(
     suspend fun applyMigrationPlan(plan: MigrationPlan): Map<Int, Int> {
         return db.useWriterConnection { transactor ->
             transactor.immediateTransaction {
+                val now = Clock.System.now().toEpochMilliseconds()
                 val audioIdBySourceId = plan.newAudioMedias.associate { audio ->
                     audio.id to audioMediaDao.insertAudioMedia(
                         AudioMediaEntity(
@@ -93,7 +99,7 @@ class AudioMediaFacade constructor(
                             tjKaraokeNumber = audio.tjKaraokeNumber,
                             editedAudioFileNameWithExt = audio.editedAudioFileName,
                             editedAudioDurationSeconds = audio.editedAudioDurationSeconds,
-                            rawCreatedTime = audio.createdTimeMillis,
+                            rawCreatedTime = if (plan.keepsOriginalTime) audio.createdTimeMillis else now,
                         ).clampText()
                     ).toInt()
                 }
@@ -106,7 +112,7 @@ class AudioMediaFacade constructor(
                             description = playlist.description,
                             audioMediaCount = 0,
                             rawPlayTimeDuration = 0,
-                            rawCreatedTime = playlist.createdTimeMillis,
+                            rawCreatedTime = if (plan.keepsOriginalTime) playlist.createdTimeMillis else now,
                             imageFileNameWithExt = playlist.customImageFileName,
                             isCustomImage = playlist.customImageFileName != null,
                             sequence = nextSequence++,
@@ -127,6 +133,11 @@ class AudioMediaFacade constructor(
                         playlistId = addition.playlist.resolve(playlistIdBySourceId),
                         audioMediaIdList = audioMediaIdList,
                         shouldInsertAtTop = false,
+                        createdTimeByAudioMediaId = if (plan.keepsOriginalTime) {
+                            addition.createdTimeMillisByAudioMedia.mapKeys { it.key.resolve(audioIdBySourceId) }
+                        } else {
+                            emptyMap()
+                        },
                     )
                     addedAudioMediaIds += audioMediaIdList
                 }
@@ -180,6 +191,28 @@ class AudioMediaFacade constructor(
                 stepDao.insertAllIgnoringExisting(
                     plan.steps.map { StepEntity(rawCreatedTime = it.createdTimeMillis, stepSensor = it.stepSensor) }
                 )
+                if (plan.listenEvents.isNotEmpty()) {
+                    val events = plan.listenEvents.map { event ->
+                        ListenEventEntity(
+                            audioMediaId = event.audioMedia?.resolve(audioIdBySourceId),
+                            playlistId = event.playlist?.resolve(playlistIdBySourceId),
+                            startedAt = event.startedAtMillis,
+                            listenedMs = event.listenedMillis,
+                            startReason = event.startReason.name,
+                            isSecret = event.isSecret,
+                        )
+                    }
+                    // 시각이 같은 기록은 이미 있는 것이다. 같은 백업을 두 번 되돌려도 늘지 않는다.
+                    val insertedIds = listenEventDao.insertAllIgnoringExisting(events)
+                    // 지난번에 못 받은 곡이 이번에 들어왔으면, 그때 곡 없이 넣어 둔 기록에 잇는다.
+                    events.forEachIndexed { index, event ->
+                        val audioMediaId = event.audioMediaId
+                        if (insertedIds[index] == -1L && audioMediaId != null) {
+                            listenEventDao.fillMissingAudioMedia(event.startedAt, audioMediaId)
+                        }
+                    }
+                    listenEventDao.resyncSecret()
+                }
                 playlistIdBySourceId
             }
         }
@@ -542,6 +575,8 @@ class AudioMediaFacade constructor(
         val toAdd = audioMediaIdList.filter { toId !in linkedByAudioMedia.getValue(it) }
         if (toRemove.isNotEmpty()) deleteTrackWithSyncPlaylist(fromId, toRemove)
         if (toAdd.isNotEmpty()) addTrackWithSyncPlaylist(toId, toAdd, shouldInsertAtTop = false)
+        // 들은 기록도 곡을 따라 옮긴다. 읽는 자리마다 비밀 곡을 걸러내지 않기 위해서다.
+        if (toSecret) listenEventDao.setSecret(audioMediaIdList) else listenEventDao.releaseFromSecret(audioMediaIdList)
     }
 
     /** 비밀 플레이리스트에서 빠져 더 이상 비밀이 아닌 곡은 "전체" 로 돌아온다. 돌아오지 않으면 어디에도 보이지 않는다. */
@@ -674,6 +709,7 @@ class AudioMediaFacade constructor(
         playlistId: Int,
         audioMediaIdList: List<Int>,
         shouldInsertAtTop: Boolean,
+        createdTimeByAudioMediaId: Map<Int, Long> = emptyMap(),
     ): PlaylistEntity {
         val targetList = if (shouldInsertAtTop) {
             playlistTrackDao.increaseSequenceAll(playlistId = playlistId, offset = audioMediaIdList.size)
@@ -691,7 +727,7 @@ class AudioMediaFacade constructor(
                     playlistId = playlistId,
                     audioMediaId = audioMediaId,
                     sequence = nextSequence + index,
-                )
+                ).let { track -> createdTimeByAudioMediaId[audioMediaId]?.let { track.copy(rawCreatedTime = it) } ?: track }
             }
         }
 

@@ -55,7 +55,7 @@ class DataMigrationRepositoryImpl constructor(
                     val size = fileSystem.metadataOrNull(path.toPath())?.size ?: return@mapNotNull null
                     MigrationFileEntry(file, size)
                 }
-            MigrationExport(snapshot, files, downloadSettings = null)
+            MigrationExport(snapshot, files, downloadSettings = null, isDeviceMove = scope is MigrationScope.Everything)
         }
     }
 

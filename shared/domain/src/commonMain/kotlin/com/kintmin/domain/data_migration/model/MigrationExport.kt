@@ -6,4 +6,6 @@ data class MigrationExport(
     val files: List<MigrationFileEntry>,
     /** null 이면 설정을 옮기지 않는다. */
     val downloadSettings: MigrationDownloadSettings?,
+    /** 기기를 통째로 옮기는 전송인지. 플레이리스트나 곡을 골라 보낸 것이면 거짓이다. */
+    val isDeviceMove: Boolean = false,
 )

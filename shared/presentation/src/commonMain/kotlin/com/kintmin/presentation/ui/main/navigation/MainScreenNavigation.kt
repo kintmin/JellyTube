@@ -6,6 +6,7 @@ import androidx.navigation.NavOptions
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import com.kintmin.domain.listening_stats.model.ListenedAudioMediaKind
 import com.kintmin.presentation.navigation.EnumNavType
 import com.kintmin.presentation.ui.main.MainScreen
 import com.kintmin.presentation.ui.main.MainTabItem
@@ -39,6 +40,8 @@ fun NavGraphBuilder.mainScreen(
     navigateToPlaylistDownload: (url: String) -> Unit,
     navigateToBackupRestore: () -> Unit,
     navigateToListeningMode: () -> Unit,
+    navigateToMyMusicAudioList: (ListenedAudioMediaKind) -> Unit,
+    navigateToYearInListening: () -> Unit,
 ) {
     composable<MainScreenRoute>(typeMap = mainScreenTypeMap) { backStackEntry ->
         MainScreen(
@@ -52,6 +55,8 @@ fun NavGraphBuilder.mainScreen(
             navigateToPlaylistDownload = navigateToPlaylistDownload,
             navigateToBackupRestore = navigateToBackupRestore,
             navigateToListeningMode = navigateToListeningMode,
+            navigateToMyMusicAudioList = navigateToMyMusicAudioList,
+            navigateToYearInListening = navigateToYearInListening,
         )
     }
 }

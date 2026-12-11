@@ -1,4 +1,5 @@
 import Foundation
+import shared
 
 /// 재생 기록에 다는 이유. 이 엔진의 호출 자리를 가리키고, Media3 의 reason 과 1:1 이 아니다.
 enum PlaybackLogReason: String {
@@ -20,6 +21,24 @@ enum PlaybackLogReason: String {
     case queueEnd = "큐 끝"
     case queueCleared = "큐 비움"
     case noPlayableItem = "걸 수 있는 곡 없음"
+}
+
+extension PlaybackLogReason {
+    /// 곡을 거는 사유가 들은 기록에서 무엇인지. 곡을 걸지 않는 사유는 nil 이다.
+    var listeningReason: SwiftScheduleReason? {
+        switch self {
+        case .playlistStart: return .playlistStart
+        case .user, .remote, .interruptionEnded: return .userStarted
+        case .next, .remoteNext: return .next
+        case .previous, .remotePrevious: return .previous
+        case .removedCurrent: return .removedCurrent
+        case .autoAdvance: return .autoAdvance
+        case .seek: return .seek
+        case .replaced: return .replaced
+        case .outputConfigChanged: return .outputConfigChanged
+        case .interruption, .headphoneUnplugged, .queueEnd, .queueCleared, .noPlayableItem: return nil
+        }
+    }
 }
 
 struct MediaControllerItem: Identifiable, Equatable, Sendable {

@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.app_setting.model.PlaylistViewMode
+import com.kintmin.domain.listening_stats.model.ListenedAudioMediaKind
 import com.kintmin.presentation.animation.FloatingFieldVisibility
 import com.kintmin.presentation.platform.AppPermission
 import com.kintmin.presentation.platform.appUpdateInstaller
@@ -59,6 +60,9 @@ import com.kintmin.presentation.ui.common.AppUpdateDialog
 import com.kintmin.presentation.ui.common.floatingField
 import com.kintmin.presentation.ui.main.bottom_sheet.PlaylistReorderBottomSheet
 import com.kintmin.presentation.ui.main.floating_action.MainFloatingActionButton
+import com.kintmin.presentation.ui.main.my_music.MyMusicUiState
+import com.kintmin.presentation.ui.main.my_music.MyMusicView
+import com.kintmin.presentation.ui.main.my_music.MyMusicViewModel
 import com.kintmin.presentation.ui.main.notice.BackupNoticeBanner
 import com.kintmin.presentation.ui.main.notice.NotificationNoticeDialog
 import com.kintmin.presentation.ui.main.playlist.PlaylistEvent
@@ -91,17 +95,26 @@ fun MainScreen(
     navigateToPlaylistDownload: (url: String) -> Unit,
     navigateToBackupRestore: () -> Unit,
     navigateToListeningMode: () -> Unit,
+    navigateToMyMusicAudioList: (ListenedAudioMediaKind) -> Unit,
+    navigateToYearInListening: () -> Unit,
 ) {
     val toaster = rememberToaster()
     val mainViewModel = koinViewModel<MainViewModel>()
     val downloadViewModel = koinViewModel<YoutubeDownloadViewModel>()
     val playlistViewModel = koinViewModel<PlaylistViewModel>()
     val playerBarViewModel = koinViewModel<PlayerBarViewModel>()
+    val myMusicViewModel = koinViewModel<MyMusicViewModel>()
 
     val playlistUiState by playlistViewModel.uiState.collectAsState()
     val mainUiState by mainViewModel.uiState.collectAsState()
     val youtubeDownloadUiState by downloadViewModel.uiState.collectAsState()
     val currentMediaItem by playerBarViewModel.uiState.collectAsState()
+    // 탭을 볼 때만 모은다. 늘 모으면 재생 중 내내 통계를 다시 읽고, 날이 바뀌어도 기간이 어제에 머문다.
+    val myMusicUiState = if (mainUiState.tabItem == MainTabItem.MyMusic) {
+        myMusicViewModel.uiState.collectAsState().value
+    } else {
+        myMusicViewModel.uiState.value
+    }
 
     // 탭을 옮겨도 인스턴스를 유지하려고 탭 바깥에서 만든다. 홈으로 돌리는 이벤트도 여기서 받는다.
     val webViewHandle = rememberWebViewHandle()
@@ -158,6 +171,7 @@ fun MainScreen(
         playlist = playlistUiState.playlists,
         playlistViewMode = playlistUiState.viewMode,
         playerBar = currentMediaItem,
+        myMusic = myMusicUiState,
         currentUrl = youtubeDownloadUiState.currentUrl,
         webViewHandle = webViewHandle,
         isBackupNoticeVisible = mainUiState.isBackupNoticeVisible,
@@ -167,6 +181,8 @@ fun MainScreen(
         navigateToSecretPlaylist = navigateToSecretPlaylist,
         navigateToPlayerDetail = navigateToPlayerDetail,
         navigateToPlaylistDownload = navigateToPlaylistDownload,
+        navigateToMyMusicAudioList = navigateToMyMusicAudioList,
+        navigateToYearInListening = navigateToYearInListening,
         sendMainIntent = mainViewModel::sendIntent,
         sendYoutubeDownloadIntent = downloadViewModel::sendIntent,
         sendPlaylistIntent = playlistViewModel::sendIntent,
@@ -210,6 +226,7 @@ fun MainScreen(
     playlist: List<PlaylistItemUiState>,
     playlistViewMode: PlaylistViewMode = PlaylistViewMode.DEFAULT,
     playerBar: PlayerBarUiState,
+    myMusic: MyMusicUiState = MyMusicUiState(),
     currentUrl: String,
     webViewHandle: WebViewHandle = rememberWebViewHandle(),
     isBackupNoticeVisible: Boolean,
@@ -219,6 +236,8 @@ fun MainScreen(
     navigateToSecretPlaylist: () -> Unit,
     navigateToPlayerDetail: () -> Unit,
     navigateToPlaylistDownload: (url: String) -> Unit,
+    navigateToMyMusicAudioList: (ListenedAudioMediaKind) -> Unit = {},
+    navigateToYearInListening: () -> Unit = {},
     sendMainIntent: (MainIntent) -> Unit,
     sendYoutubeDownloadIntent: (YoutubeDownloadIntent) -> Unit,
     sendPlaylistIntent: (PlaylistIntent) -> Unit,
@@ -255,7 +274,7 @@ fun MainScreen(
         ) {
             Text(
                 // 음원추가 탭은 제목줄을 두지 않는다.
-                text = "플레이리스트",
+                text = if (selectedTab == MainTabItem.MyMusic) "나의 음악" else "플레이리스트",
                 fontSize = topAppBarRootTitleFontSize,
                 lineHeight = topAppBarRootTitleLineHeight,
                 maxLines = 1,
@@ -420,6 +439,13 @@ fun MainScreen(
                                     }
                                 },
                                 sidePlayerBar = playerBarView,
+                            )
+
+                            MainTabItem.MyMusic -> MyMusicView(
+                                modifier = Modifier.fillMaxSize(),
+                                uiState = myMusic,
+                                navigateToAudioMediaList = navigateToMyMusicAudioList,
+                                navigateToYearInListening = navigateToYearInListening,
                             )
 
                         }

@@ -11,4 +11,5 @@ data class MigrationSnapshot(
     val audioMediaThumbnailEdits: List<MigrationThumbnailEdit> = emptyList(),
     val playlistThumbnailEdits: List<MigrationThumbnailEdit> = emptyList(),
     val karaokePitches: List<MigrationKaraokePitch> = emptyList(),
+    val listenEvents: List<MigrationListenEvent> = emptyList(),
 )

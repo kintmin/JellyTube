@@ -3,6 +3,7 @@ package com.kintmin.presentation.di
 import com.kintmin.domain.audio_media.RefreshQueuedAudioMediaInfo
 import com.kintmin.presentation.navigation.AppViewModel
 import com.kintmin.presentation.playback_queue.RefreshQueuedAudioMediaInfoImpl
+import com.kintmin.presentation.listening_stats.ListeningRecorder
 import com.kintmin.presentation.playback_log.PlaybackLog
 import com.kintmin.presentation.repeat_range.RepeatRangeRunner
 import com.kintmin.presentation.secret_mode.ExternalSearchConsent
@@ -45,14 +46,19 @@ import com.kintmin.presentation.ui.setting.data_migration_share_playlist.Setting
 import com.kintmin.presentation.ui.setting.device_save_select.SettingDeviceSaveSelectViewModel
 import com.kintmin.presentation.ui.setting.file_share_receive.SettingFileShareReceiveViewModel
 import com.kintmin.presentation.ui.step.StepViewModel
+import com.kintmin.presentation.ui.main.my_music.MyMusicViewModel
+import com.kintmin.presentation.ui.my_music_audio_list.MyMusicAudioListViewModel
+import com.kintmin.presentation.ui.year_in_listening.YearInListeningViewModel
 import com.kintmin.presentation.ui.thumbnail_edit.ThumbnailEditViewModel
 import org.koin.core.module.Module
+import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 val presentationModule: Module = module {
     single { SleepTimerRunner(get(), get(), get()) }
     single { RepeatRangeRunner(get()) }
+    single { ListeningRecorder(get(), get()) }
     single { SecretModeRunner(get(), get(), get(), get(), get(), get()) }
     single<RefreshQueuedAudioMediaInfo> { RefreshQueuedAudioMediaInfoImpl(get(), get()) }
     // 지연 생성하면 첫 재생 로그가 자기 자신을 만들면서 찍혀, 비밀 곡 목록이 아직 비어 있다.
@@ -64,6 +70,9 @@ val presentationModule: Module = module {
     viewModelOf(::AppViewModel)
     viewModelOf(::ThumbnailEditViewModel)
     viewModelOf(::StepViewModel)
+    viewModelOf(::MyMusicViewModel)
+    viewModelOf(::MyMusicAudioListViewModel)
+    viewModel { YearInListeningViewModel(get()) }
     viewModelOf(::SettingViewModel)
     viewModelOf(::PlayerBarViewModel)
     viewModelOf(::SettingFileShareReceiveViewModel)
