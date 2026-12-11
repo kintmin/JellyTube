@@ -31,6 +31,7 @@ import com.kintmin.data.youtube.IosYoutubeTransferBridge
 import com.kintmin.data.youtube.YoutubeAudioDownloader
 import com.kintmin.domain.data_migration.repository.MigrationSendServerRepository
 import com.kintmin.domain.file_share.repository.PcFileShareServerRepository
+import io.ktor.client.HttpClient
 import kotlinx.cinterop.ExperimentalForeignApi
 import okio.Path
 import okio.Path.Companion.toPath
@@ -63,7 +64,10 @@ fun dataIosModule(
     // 브릿지 자체도 꺼낼 수 있어야 한다 — 끝난 전송 목록처럼 다운로더 밖의 일이 있다.
     single<IosYoutubeTransferBridge> { youtubeTransferBridge }
     single { LyricsTranslator(IosLyricsTranslationEngine(lyricsTranslatorBridge)) }
-    single<LyricsTransliterator> { LyricsTransliteratorImpl { openIpadicDictionary(cachesDirectory()) } }
+    single<LyricsTransliterator> {
+        val client = get<HttpClient>()
+        LyricsTransliteratorImpl { openIpadicDictionary(cachesDirectory(), client) }
+    }
 
     // PC 수신과 데이터 보내기가 한 서버를 같이 쓴다.
     single { createIosFileShareServerRepository(get(), get(), get()) }

@@ -89,4 +89,4 @@ graph TD
 [MIT](LICENSE)
 
 일본어 가사 읽는 법에 쓰는 형태소 사전은 IPADIC 에서 만들었고, 그 라이선스 전문을
-[`ipadic-COPYING.txt`](shared/data/src/commonMain/composeResources/files/ipadic-COPYING.txt) 로 앱에 함께 싣습니다.
+[`ipadic-COPYING.txt`](shared/data/src/commonMain/composeResources/files/ipadic-COPYING.txt) 로 앱과 사전을 내려받는 Release 에 함께 싣습니다.

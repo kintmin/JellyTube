@@ -1,0 +1,45 @@
+name: IPADIC
+
+# 일본어 읽는 법 사전은 앱에 싣지 않고 처음 쓸 때 받는다. develop 에 들어온 사전을 고정 태그 ipadic 의 Release 에
+# SHA-256 앞 12자리를 붙인 이름으로 더한다 — 앱이 그 이름과 해시를 고정해 받는다.
+on:
+  push:
+    branches: [develop]
+    paths:
+      - shared/data/dictionary/ipadic.bin.gzip
+      - .github/workflows/ipadic.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ipadic
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      # 앱의 새 버전 확인은 Release 목록 첫 쪽에서 mobile 릴리스를 찾아, 사전마다 Release 를 만들면 그 칸을
+      # 나눠 쓴다. 옛 앱이 옛 사전을 받아야 하므로 지난 파일은 지우지 않는다.
+      # "Latest" 는 mobile 릴리스의 자리다 — SideStore 소스와 README 가 releases/latest 로 찾는다.
+      - run: |
+          set -euo pipefail
+          id=$(sha256sum shared/data/dictionary/ipadic.bin.gzip | cut -c1-12)
+          name="ipadic-$id.bin.gzip"
+          if ! gh release view ipadic --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create ipadic --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "IPADIC" --notes "일본어 읽는 법 사전. 파일 이름 뒤가 SHA-256 앞 12자리다."
+          fi
+          if gh release view ipadic --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' | grep -qx "$name"; then
+            echo "$name 는 이미 있다"
+            exit 0
+          fi
+          mkdir dist
+          cp shared/data/dictionary/ipadic.bin.gzip "dist/$name"
+          cp shared/data/src/commonMain/composeResources/files/ipadic-COPYING.txt dist/
+          gh release upload ipadic "dist/$name" dist/ipadic-COPYING.txt --clobber --repo "$GITHUB_REPOSITORY"

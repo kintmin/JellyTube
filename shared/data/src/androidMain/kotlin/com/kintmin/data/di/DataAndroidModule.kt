@@ -31,6 +31,7 @@ import com.kintmin.data.youtube.YoutubeAudioDownloader
 import com.kintmin.domain.data_migration.repository.MigrationSendServerRepository
 import com.kintmin.domain.file_share.repository.PcFileShareServerRepository
 import com.kintmin.domain.user.repository.UserRepository
+import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -49,7 +50,8 @@ val dataAndroidModule: Module = module {
     single { LyricsTranslator(MlKitLyricsTranslationEngine()) }
     single<LyricsTransliterator> {
         val directory = androidContext().noBackupFilesDir.toOkioPath()
-        LyricsTransliteratorImpl { openIpadicDictionary(directory) }
+        val client = get<HttpClient>()
+        LyricsTransliteratorImpl { openIpadicDictionary(directory, client) }
     }
     single<AudioEditor> { AudioEditorImpl(androidContext()) }
     single<PitchEstimator> { AndroidPitchEstimator(androidContext()) }
