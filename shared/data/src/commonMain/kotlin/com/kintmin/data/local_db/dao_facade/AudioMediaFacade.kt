@@ -101,8 +101,10 @@ class AudioMediaFacade constructor(
                             editedAudioDurationSeconds = audio.editedAudioDurationSeconds,
                             rawCreatedTime = if (plan.keepsOriginalTime) audio.createdTimeMillis else now,
                             // 복원·이전에서 파일이 빠지면 이름만 비워져 온다. 시각은 파일과 같이 간다.
-                            lyricsEditedTime = audio.lyricsEditedTimeMillis.takeIf { audio.lyricFileName != null },
-                            audioEditedTime = audio.audioEditedTimeMillis.takeIf { audio.editedAudioFileName != null },
+                            lyricsEditedTime = audio.lyricsEditedTimeMillis
+                                .takeIf { plan.keepsOriginalTime && audio.lyricFileName != null },
+                            audioEditedTime = audio.audioEditedTimeMillis
+                                .takeIf { plan.keepsOriginalTime && audio.editedAudioFileName != null },
                         ).clampText()
                     ).toInt()
                 }

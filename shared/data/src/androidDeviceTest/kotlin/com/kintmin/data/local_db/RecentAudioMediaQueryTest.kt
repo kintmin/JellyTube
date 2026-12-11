@@ -140,16 +140,14 @@ class RecentAudioMediaQueryTest {
         assertEquals(userPlaylistId, db.playlistTrackDao().getFirstLandedPlaylist(id)?.id)
     }
 
-    @Test
-    fun 옮겨_올_때_파일이_빠진_곡은_고친_시각도_비운다() = runTest {
-        facade.ensureSystemPlaylists()
+    private fun editedSnapshot(): MigrationSnapshot {
         fun audio(id: Int, name: String, lyricFileName: String?, editedAudioFileName: String?) = MigrationAudioMedia(
             id = id, source = "https://youtu.be/$name", name = name, artist = "", description = "",
             rawAudioDurationSeconds = 10, audioFileName = "$name.m4a", imageFileName = null, lyricFileName = lyricFileName,
             tjKaraokeNumber = null, editedAudioFileName = editedAudioFileName, editedAudioDurationSeconds = null,
             createdTimeMillis = id.toLong(), lyricsEditedTimeMillis = 5_000, audioEditedTimeMillis = 5_000,
         )
-        val snapshot = MigrationSnapshot(
+        return MigrationSnapshot(
             audioMedias = listOf(
                 audio(101, "빠짐", lyricFileName = null, editedAudioFileName = null),
                 audio(102, "있음", lyricFileName = "있음.lrc", editedAudioFileName = "있음_edit.m4a"),
@@ -159,13 +157,31 @@ class RecentAudioMediaQueryTest {
             editProjects = emptyList(),
             steps = emptyList(),
         )
+    }
 
-        facade.applyMigrationPlan(MigrationPlanner.plan(snapshot, facade.fetchMigrationSnapshot()))
+    @Test
+    fun 옮겨_올_때_파일이_빠진_곡은_고친_시각도_비운다() = runTest {
+        facade.ensureSystemPlaylists()
+
+        facade.applyMigrationPlan(MigrationPlanner.plan(editedSnapshot(), facade.fetchMigrationSnapshot()))
 
         val byName = db.audioMediaDao().getAll().associateBy { it.name }
         assertNull(byName.getValue("빠짐").lyricsEditedTime)
         assertNull(byName.getValue("빠짐").audioEditedTime)
         assertEquals(5_000L, byName.getValue("있음").lyricsEditedTime)
         assertEquals(5_000L, byName.getValue("있음").audioEditedTime)
+    }
+
+    @Test
+    fun 남이_골라_보낸_곡은_보낸_쪽에서_고친_시각을_가져오지_않는다() = runTest {
+        facade.ensureSystemPlaylists()
+
+        facade.applyMigrationPlan(
+            MigrationPlanner.plan(editedSnapshot(), facade.fetchMigrationSnapshot(), keepsOriginalTime = false)
+        )
+
+        val received = db.audioMediaDao().getAll().single { it.name == "있음" }
+        assertNull(received.lyricsEditedTime)
+        assertNull(received.audioEditedTime)
     }
 }

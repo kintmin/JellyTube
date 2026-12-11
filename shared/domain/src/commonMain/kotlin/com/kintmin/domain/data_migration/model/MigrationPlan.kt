@@ -20,7 +20,7 @@ data class MigrationPlan(
     val listenEvents: List<MigrationListenEventAddition> = emptyList(),
     /**
      * 곡·플레이리스트를 만든 시각과 곡을 담은 시각을 보내는 쪽 것 그대로 둘지. 내 데이터를 옮기거나 되돌릴 때만
-     * 참이다 — 남이 골라 보낸 것은 받은 순간이 그 시각이다.
+     * 참이다 — 남이 골라 보낸 것은 받은 순간이 그 시각이다. 가사·음원을 고친 시각은 받는 사람이 고친 것이 아니므로 비운다.
      */
     val keepsOriginalTime: Boolean = true,
 )
