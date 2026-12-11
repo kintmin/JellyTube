@@ -1,5 +1,6 @@
 package com.kintmin.domain.step.usecase
 
+import com.kintmin.domain.step.model.LastStepSensor
 import com.kintmin.domain.step.repository.StepRepository
 import io.mockk.every
 import io.mockk.mockk
@@ -23,9 +24,18 @@ class GetLastStepSensorForTodayUseCaseTest {
     }
 
     @Test
-    fun `읽히면 그 값을 준다`() = runTest {
+    fun `읽히면 그 값을 칸과 함께 준다`() = runTest {
         every { stepRepository.getLastStepSensorForToday("20261130") } returns flowOf(123L)
+        every { stepRepository.getLastStepSensorSlotMillis() } returns flowOf(456L)
 
-        assertEquals(123L, useCase("20261130"))
+        assertEquals(LastStepSensor(stepSensor = 123L, slotStartMillis = 456L), useCase("20261130"))
+    }
+
+    @Test
+    fun `오늘 값이 없으면 칸이 있어도 null 을 준다`() = runTest {
+        every { stepRepository.getLastStepSensorForToday("20261130") } returns flowOf(null)
+        every { stepRepository.getLastStepSensorSlotMillis() } returns flowOf(456L)
+
+        assertNull(useCase("20261130"))
     }
 }

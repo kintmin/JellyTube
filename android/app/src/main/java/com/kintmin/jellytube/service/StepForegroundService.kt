@@ -24,6 +24,7 @@ import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.extension.toBasicIsoString
 import com.kintmin.domain.step.DailyResetMark
 import com.kintmin.domain.step.StepSlot
+import com.kintmin.domain.step.model.LastStepSensor
 import com.kintmin.domain.step.usecase.BackupStepSensorUseCase
 import com.kintmin.domain.step.usecase.GetLastStepSensorForTodayUseCase
 import com.kintmin.domain.step.usecase.GetStepCountUseCase
@@ -112,7 +113,7 @@ class StepForegroundService : Service(), KoinComponent {
     private val currentStep = MutableStateFlow(0)
     private val currentStepSensor = MutableStateFlow<Long?>(null)
 
-    private var todayLastSavedStepSensorWhenStarted: Long? = null
+    private var todayLastSavedStepSensorWhenStarted: LastStepSensor? = null
 
     private val timeZoneFlow = MutableStateFlow(TimeZone.currentSystemDefault())
 
@@ -296,7 +297,8 @@ class StepForegroundService : Service(), KoinComponent {
             prevStepSensor = prevStepSensor,
             newStepSensor = newStepSensor,
             currentMillis = currentMillis,
-            todayLastSavedStepSensor = todayLastSavedStepSensorWhenStarted,
+            todayLastSavedStepSensor = todayLastSavedStepSensorWhenStarted?.stepSensor,
+            todayLastSavedSlotMillis = todayLastSavedStepSensorWhenStarted?.slotStartMillis,
             bootMillis = bootMillis,
         ) { delta ->
             currentStep.update { it + delta }

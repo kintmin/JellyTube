@@ -36,6 +36,10 @@ class StepRepositoryImpl constructor(
         return datastoreUtil.getData(PreferencesKey.LastStepSensorDate)
     }
 
+    override fun getLastStepSensorSlotMillis(): Flow<Long?> {
+        return datastoreUtil.getData(PreferencesKey.LastStepSensorSlotMillis)
+    }
+
     override fun getAccelerateStep(): Flow<Int?> {
         return datastoreUtil.getData(PreferencesKey.AccelerateStep)
     }
@@ -46,6 +50,10 @@ class StepRepositoryImpl constructor(
 
     override suspend fun updateLastStepSensorDate(date: String): Result<Unit> {
         return datastoreUtil.updateData(PreferencesKey.LastStepSensorDate, date)
+    }
+
+    override suspend fun updateLastStepSensorSlotMillis(slotStartMillis: Long): Result<Unit> {
+        return datastoreUtil.updateData(PreferencesKey.LastStepSensorSlotMillis, slotStartMillis)
     }
 
     override suspend fun updateAccelerateStep(newStep: Int): Result<Unit> {
