@@ -48,8 +48,10 @@ Firefox 번역 엔진(Bergamot)으로 바꿀 수 있는지 Android arm64 에서 
   주소를 타입 포인터로 읽어 32비트 ARM 에서 SIGBUS 로 죽는 네 곳을 바이트 복사로 바꿨다. 고친 뒤
   A6 에서 번역이 됐고, en→ko 는 arm64 와 같은 결과, ja→en 은 한 줄의 단어가 달랐다(부동소수
   반올림 차이). 속도는 S8 의 약 2배 느리다(42줄 한 단계 8.4초).
-- **v7a 는 VFPv4 가 있어야 한다.** 없는 CPU(Cortex-A9 이하)에서는 엔진이 뜨지 않으므로 번역을
-  내주기 전에 기기를 가려야 한다.
+- **v7a 는 VFPv4 가 있어야 한다.** 없는 CPU(Cortex-A9 이하)에서는 엔진이 뜨지 않는다.
+- **그래서 v7a 는 번역 지원에서 뺀다.** 위의 엔진 패치를 계속 들고 가는 비용에 비해 32비트 기기가 적다.
+- **언어 감지는 ML Kit 을 남긴다.** OS 의 `TextClassifier.detectLanguage` 는 API 29 부터라 API 26~28 의
+  arm64 기기에서 감지가 사라진다.
 - 빌드는 NDK 그대로 되지만 손댈 곳이 셋이다. clang 21 이 막는 sentencepiece 학습 코드 한 줄,
   ARM 정의가 엔진 하위 디렉터리에만 걸리는 것, 내장 PCRE2 가 Ninja 를 넘겨받지 못하는 것.
 - 언어 감지는 Bergamot 에 없다. ML Kit 언어 감지(APK 1.3MB)를 남길지, OS 의
