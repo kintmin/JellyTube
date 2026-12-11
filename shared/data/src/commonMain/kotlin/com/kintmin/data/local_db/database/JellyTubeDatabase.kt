@@ -28,7 +28,7 @@ import com.kintmin.data.local_db.model.*
         ListenEventEntity::class,
     ],
     exportSchema = true,
-    version = 12,
+    version = 13,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -50,6 +50,8 @@ import com.kintmin.data.local_db.model.*
         AutoMigration(from = 10, to = 11),
         // 11 -> 12: 들은 기록을 담는 LISTEN_EVENT 테이블 추가(곡·플레이리스트 삭제 시 SET NULL)
         AutoMigration(from = 11, to = 12),
+        // 12 -> 13: AUDIO_MEDIA에 lyricsEditedTime, audioEditedTime 컬럼(nullable) 추가
+        AutoMigration(from = 12, to = 13),
     ],
 )
 @ConstructedBy(JellyTubeDatabaseConstructor::class)

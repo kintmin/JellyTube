@@ -11,6 +11,7 @@ import com.kintmin.domain.audio_media.model.ImageFileInfo
 import com.kintmin.domain.lyrics.model.LyricsVariant
 import com.kintmin.domain.youtube.model.YoutubePlaylist
 import kotlinx.coroutines.flow.Flow
+import kotlin.time.Instant
 
 interface AudioMediaRepository {
     /** [isSecret] 이면 받는 쪽 로그가 주소를 가린다. 담을 플레이리스트를 아는 호출자가 정한다. */
@@ -62,6 +63,15 @@ interface AudioMediaRepository {
     suspend fun saveLyrics(text: String, synced: Boolean): Result<String>
     suspend fun getLyrics(lyricFileFullPath: String): Result<String>
     suspend fun deleteLyrics(id: Int): Result<Unit>
+
+    /** 사용자가 가사를 붙이거나 고쳤다고 남긴다. 받을 때 자동으로 붙은 가사에는 부르지 않는다. */
+    suspend fun markLyricsEdited(id: Int): Result<Unit>
+
+    fun getRecentlyAddedListFlow(limit: Int): Flow<List<AudioMedia>>
+
+    fun getRecentlyLyricsEditedListFlow(since: Instant, limit: Int): Flow<List<AudioMedia>>
+
+    fun getRecentlyAudioEditedListFlow(since: Instant, limit: Int): Flow<List<AudioMedia>>
 
     /** 원본 가사 경로에서 파생한 변형(번역/음차) 파일을 저장한다. */
     suspend fun saveVariantLyrics(baseLyricFileFullPath: String, variant: LyricsVariant, text: String): Result<Unit>

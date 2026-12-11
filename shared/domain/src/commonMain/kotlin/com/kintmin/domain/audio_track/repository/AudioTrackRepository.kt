@@ -3,6 +3,7 @@ package com.kintmin.domain.audio_track.repository
 import com.kintmin.domain.audio_track.model.AddedAudioTrack
 import com.kintmin.domain.audio_track.model.AudioTrackAggregate
 import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
+import com.kintmin.domain.playlist.model.Playlist
 import kotlinx.coroutines.flow.Flow
 
 interface AudioTrackRepository {
@@ -20,6 +21,8 @@ interface AudioTrackRepository {
     fun getPlaylistIdListFlow(audioMediaId: Int): Flow<List<Int>>
 
     fun getSecretAudioMediaIdListFlow(): Flow<List<Int>>
+
+    suspend fun getFirstLandedPlaylist(audioMediaId: Int): Result<Playlist?>
 
     // 즐겨찾기 on/off. 미분류 동기화에 영향을 주지 않는 전용 경로.
     suspend fun setFavorite(audioMediaId: Int, isFavorite: Boolean): Result<Unit>

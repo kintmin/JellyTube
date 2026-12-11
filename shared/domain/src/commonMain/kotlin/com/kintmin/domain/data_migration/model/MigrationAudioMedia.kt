@@ -15,4 +15,6 @@ data class MigrationAudioMedia(
     val editedAudioFileName: String?,
     val editedAudioDurationSeconds: Long?,
     val createdTimeMillis: Long,
+    val lyricsEditedTimeMillis: Long? = null,
+    val audioEditedTimeMillis: Long? = null,
 )

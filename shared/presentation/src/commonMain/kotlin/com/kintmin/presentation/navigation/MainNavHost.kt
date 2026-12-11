@@ -182,6 +182,32 @@ fun MainNavHost(
             navigateToPlaylistDownload = { url ->
                 navController.navigateToPlaylistDownloadScreen(url, navOptions)
             },
+            navigateToFileShareReceive = {
+                navController.navigateToSettingFileShareReceiveScreen(navOptions)
+            },
+            navigateToDataMigrationReceive = {
+                navController.navigateToSettingDataMigrationReceiveScreen(navOptions)
+            },
+            navigateToDataMigrationSend = {
+                navController.navigateToSettingDataMigrationShareScreen(navOptions)
+            },
+            navigateToDeviceSave = {
+                navController.navigateToSettingDeviceSaveScreen(navOptions)
+            },
+            navigateToPlaylistTrack = { playlistId, audioMediaId, isBasePlaylist ->
+                navController.navigateToPlaylistDetailScreen(
+                    playlistId = playlistId,
+                    focusAudioMediaId = audioMediaId,
+                    navOptions = navOptions,
+                    isBasePlaylist = isBasePlaylist,
+                )
+            },
+            navigateToLyricsEdit = { audioMediaId ->
+                navController.navigateToLyricsEditScreen(audioMediaId, navOptions)
+            },
+            navigateToAudioEdit = { audioMediaId ->
+                navController.navigateToAudioEditScreen(audioMediaId, navOptions)
+            },
             navigateToBackupRestore = {
                 navController.navigateToSettingBackupRestoreScreen(navOptions)
             },
@@ -302,6 +328,9 @@ fun MainNavHost(
             navigateToAudioEdit = { audioMediaId ->
                 navController.navigateToAudioEditScreen(audioMediaId, navOptions)
             },
+            navigateToDeviceSave = { audioMediaId ->
+                navController.navigateToSettingDeviceSaveScreen(navOptions, preselectedMediaId = audioMediaId)
+            },
             navigateToKaraokePitch = { audioMediaId ->
                 navController.navigateToKaraokePitchScreen(audioMediaId, navOptions)
             },
@@ -365,18 +394,6 @@ fun MainNavHost(
             },
             navigateToAppLog = {
                 navController.navigateToAppLogScreen(navOptions)
-            },
-            navigateToFileShareReceive = {
-                navController.navigateToSettingFileShareReceiveScreen(navOptions)
-            },
-            navigateToDataMigrationSend = {
-                navController.navigateToSettingDataMigrationShareScreen(navOptions)
-            },
-            navigateToDataMigrationReceive = {
-                navController.navigateToSettingDataMigrationReceiveScreen(navOptions)
-            },
-            navigateToDeviceSave = {
-                navController.navigateToSettingDeviceSaveScreen(navOptions)
             },
             navigateToSecretPlaylistGuide = {
                 navController.navigateToSettingSecretPlaylistGuideScreen(navOptions)
@@ -469,8 +486,8 @@ fun MainNavHost(
 
             settingDeviceSaveScreen(
                 navigateToBack = { navController.popBackStack() },
-                navigateToDeviceSaveSelect = {
-                    navController.navigateToSettingDeviceSaveSelectScreen(navOptions)
+                navigateToDeviceSaveSelect = { preselectedMediaId ->
+                    navController.navigateToSettingDeviceSaveSelectScreen(navOptions, preselectedMediaId)
                 },
             )
 

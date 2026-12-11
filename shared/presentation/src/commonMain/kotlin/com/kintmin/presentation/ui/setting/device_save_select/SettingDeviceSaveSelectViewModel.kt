@@ -1,7 +1,9 @@
 package com.kintmin.presentation.ui.setting.device_save_select
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
 import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_media.model.AudioMediaExportSummary
@@ -12,6 +14,7 @@ import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.platform.DeviceSaveFlow
 import com.kintmin.presentation.platform.deviceSaveFlow
 import com.kintmin.presentation.ui.setting.device_save_select.list.toSettingDeviceSaveSelectListItemUiState
+import com.kintmin.presentation.ui.setting.device_save_select.navigation.SettingDeviceSaveSelectScreenRoute
 import com.kintmin.presentation.util.Debounce
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +27,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class SettingDeviceSaveSelectViewModel constructor(
+    savedStateHandle: SavedStateHandle,
     fetchAllAudioMediaListFlowUseCase: FetchAllAudioMediaListFlowUseCase,
     private val exportAudioMediaListToDeviceUseCase: ExportAudioMediaListToDeviceUseCase,
 ) : ViewModel() {
@@ -33,7 +37,9 @@ class SettingDeviceSaveSelectViewModel constructor(
     private val eventChannel = Channel<SettingDeviceSaveSelectEvent>(capacity = 8)
     val eventFlow = eventChannel.receiveAsFlow()
 
-    private val checkedItemIdList = MutableStateFlow(listOf<Int>())
+    private val checkedItemIdList = MutableStateFlow(
+        listOfNotNull(savedStateHandle.toRoute<SettingDeviceSaveSelectScreenRoute>().preselectedMediaId),
+    )
     private val selectedTargetList = MutableStateFlow(SettingDeviceSaveSelectUiState.DEFAULT_TARGET_LIST)
     private val isSaving = MutableStateFlow(false)
     private val searchText = MutableStateFlow("")

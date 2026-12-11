@@ -298,7 +298,7 @@ private fun DiscoveryStatusCard(
                 )
                 if (discoveryState == DiscoveryState.NOT_FOUND) {
                     Text(
-                        text = "휴대폰 앱의 설정 → PC에서 공유받기 → 파일 공유 받기 시작을 누른 뒤 새로고침해 주세요.",
+                        text = "휴대폰 앱의 가져오기 탭 → PC에서 받기 → 파일 공유 받기 시작을 누른 뒤 새로고침해 주세요.",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }

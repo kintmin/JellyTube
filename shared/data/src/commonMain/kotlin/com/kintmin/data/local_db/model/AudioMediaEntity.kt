@@ -33,6 +33,10 @@ data class AudioMediaEntity(
     /** 편집본 길이(초). [editedAudioFileNameWithExt]와 항상 같이 채우고 같이 비운다. */
     val editedAudioDurationSeconds: Long? = null,
     val rawCreatedTime: Long = Clock.System.now().toEpochMilliseconds(),
+    /** 사용자가 가사를 붙이거나 고친 시각. 받을 때 자동으로 붙은 가사는 남기지 않는다. 가사를 지우면 비운다. */
+    val lyricsEditedTime: Long? = null,
+    /** 편집본을 저장한 시각. [editedAudioFileNameWithExt]와 같이 채우고 같이 비운다. */
+    val audioEditedTime: Long? = null,
 )
 
 /**

@@ -58,6 +58,7 @@ class MainViewModelAppUpdateTest {
         markNotificationNoticeShownUseCase = mockk(relaxed = true),
         markBackupNoticeShownUseCase = mockk(relaxed = true),
         fetchBackupStatusFlowUseCase = mockk { every { this@mockk() } returns flowOf(BackupStatus(null, null, null, null)) },
+        fetchLibraryEmptyFlowUseCase = mockk { every { this@mockk() } returns flowOf(false) },
     )
 
     @Test

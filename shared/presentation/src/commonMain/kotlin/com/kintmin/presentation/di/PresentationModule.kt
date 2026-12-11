@@ -33,6 +33,7 @@ import com.kintmin.presentation.ui.playlist_detail.header.PlaylistDetailHeaderVi
 import com.kintmin.presentation.ui.playlist_detail.list.PlaylistDetailListViewModel
 import com.kintmin.presentation.ui.playlist_edit.list.PlaylistEditListViewModel
 import com.kintmin.presentation.ui.setting.SettingViewModel
+import com.kintmin.presentation.ui.audio_add.AudioAddViewModel
 import com.kintmin.presentation.ui.setting.app_log.AppLogViewModel
 import com.kintmin.presentation.ui.playlist_download.PlaylistDownloadViewModel
 import com.kintmin.presentation.ui.setting.backup_restore.SettingBackupRestoreViewModel
@@ -74,6 +75,7 @@ val presentationModule: Module = module {
     viewModelOf(::MyMusicAudioListViewModel)
     viewModel { YearInListeningViewModel(get()) }
     viewModelOf(::SettingViewModel)
+    viewModelOf(::AudioAddViewModel)
     viewModelOf(::PlayerBarViewModel)
     viewModelOf(::SettingFileShareReceiveViewModel)
     viewModelOf(::SettingDataMigrationSendViewModel)

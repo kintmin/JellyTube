@@ -123,7 +123,7 @@ fun SettingDataMigrationSendScreen(
             SettingStepCardView(
                 stepNumber = 1,
                 title = "받는 기기에서 가져오기 시작",
-                description = "받는 기기의 JellyTube에서 설정 → 다른 기기에서 데이터 가져오기를 엽니다.",
+                description = "받는 기기의 JellyTube에서 가져오기 탭 → 다른 폰과 옮기기 → 다른 폰의 곡을 받기를 엽니다.",
             )
             SettingStepCardView(
                 stepNumber = 2,

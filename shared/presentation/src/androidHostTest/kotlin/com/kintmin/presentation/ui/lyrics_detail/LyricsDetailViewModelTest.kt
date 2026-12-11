@@ -79,7 +79,7 @@ class LyricsDetailViewModelTest {
     @Test
     fun `가사 적용에 성공하면 해당 음원의 가사 뷰어로 보낸다`() = runTest {
         route = route(plainLyrics = "가사", syncedLyrics = "")
-        coEvery { applyLyrics.invoke(any(), any(), any(), any(), any(), any()) } returns Result.success("/lyrics/1.lrc")
+        coEvery { applyLyrics.invoke(any(), any(), any(), any(), any(), any(), any()) } returns Result.success("/lyrics/1.lrc")
         val viewModel = viewModel()
         val events = mutableListOf<LyricsDetailEvent>()
         val collector = launch(UnconfinedTestDispatcher(testScheduler)) {

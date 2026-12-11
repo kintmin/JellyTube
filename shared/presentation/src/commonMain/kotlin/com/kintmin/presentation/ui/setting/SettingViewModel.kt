@@ -3,24 +3,16 @@ package com.kintmin.presentation.ui.setting
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.app_setting.usecase.FetchIsStepEnabledFlowUseCase
-import com.kintmin.domain.app_setting.usecase.FetchShouldInsertAtTopOnDownloadFlowUseCase
 import com.kintmin.domain.app_setting.usecase.UpdateIsStepEnabledUseCase
-import com.kintmin.domain.app_setting.usecase.UpdatePlaylistIdOnDownloadUseCase
-import com.kintmin.domain.app_setting.usecase.UpdateShouldInsertAtTopOnDownloadUseCase
 import com.kintmin.domain.app_update.usecase.CheckAppUpdateUseCase
-import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
-import com.kintmin.domain.audio_media.usecase.ImportSharedAudioMediaUseCase
 import com.kintmin.domain.backup.model.BackupFolder
 import com.kintmin.domain.backup.model.BackupOutcome
 import com.kintmin.domain.backup.usecase.FetchBackupStatusFlowUseCase
 import com.kintmin.domain.backup.usecase.RegisterBackupFolderUseCase
-import com.kintmin.domain.playlist.model.PlaylistType
-import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
 import com.kintmin.domain.user.usecase.FetchUserIdUseCase
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.StartAnomalyDataCheck
 import com.kintmin.presentation.port.StepMeasurementController
-import com.kintmin.presentation.ui.common.DownloadPlaylistUiState
 import com.kintmin.presentation.ui.setting.backup_restore.isWarning
 import com.kintmin.presentation.ui.setting.backup_restore.toDescription
 import kotlinx.coroutines.channels.Channel
@@ -36,24 +28,16 @@ import kotlinx.coroutines.launch
 import kotlin.time.Clock
 
 class SettingViewModel constructor(
-    fetchShouldInsertAtTopOnDownloadFlowUseCase: FetchShouldInsertAtTopOnDownloadFlowUseCase,
-    fetchDownloadTargetPlaylistsFlowUseCase: FetchDownloadTargetPlaylistsFlowUseCase,
     fetchIsStepEnabledFlowUseCase: FetchIsStepEnabledFlowUseCase,
     fetchUserIdUseCase: FetchUserIdUseCase,
     private val fetchBackupStatusFlowUseCase: FetchBackupStatusFlowUseCase,
     private val registerBackupFolderUseCase: RegisterBackupFolderUseCase,
-    private val updateShouldInsertAtTopOnDownloadUseCase: UpdateShouldInsertAtTopOnDownloadUseCase,
-    private val updatePlaylistIdOnDownloadUseCase: UpdatePlaylistIdOnDownloadUseCase,
     private val updateIsStepEnabledUseCase: UpdateIsStepEnabledUseCase,
     private val executeAnomalyDataCheck: StartAnomalyDataCheck,
-    private val importSharedAudioMediaUseCase: ImportSharedAudioMediaUseCase,
     private val stepMeasurementController: StepMeasurementController,
     private val checkAppUpdateUseCase: CheckAppUpdateUseCase,
 ) : ViewModel() {
 
-    private val isPlaylistIdOnDownloadBottomSheetVisible = MutableStateFlow(false)
-    private val isImportPlaylistBottomSheetVisible = MutableStateFlow(false)
-    private val isImporting = MutableStateFlow(false)
     private val deviceId = MutableStateFlow<String?>(null)
     private val isCheckingAppUpdate = MutableStateFlow(false)
     private val eventChannel = Channel<SettingEvent>(Channel.BUFFERED)
@@ -61,36 +45,8 @@ class SettingViewModel constructor(
 
     private val isStepEnabledFlow = fetchIsStepEnabledFlowUseCase()
 
-    private var pendingImportUriStringList: List<String> = emptyList()
-
-    val uiState: StateFlow<SettingUiState> = combine(
-        fetchShouldInsertAtTopOnDownloadFlowUseCase(),
-        fetchDownloadTargetPlaylistsFlowUseCase(),
-        isPlaylistIdOnDownloadBottomSheetVisible,
-    ) { shouldInsertAtTopOnDownload, downloadTarget, isBottomSheetVisible ->
-        val selectablePlaylistList = downloadTarget.selectable.map { playlist ->
-            DownloadPlaylistUiState(
-                id = playlist.id,
-                name = if (playlist.type == PlaylistType.UNCATEGORIZED) PlaylistType.UNCATEGORIZED.defaultName else playlist.name,
-                isSelected = playlist.id == downloadTarget.targetId,
-            )
-        }
-
-        SettingUiState(
-            shouldInsertAtTopOnDownload = shouldInsertAtTopOnDownload,
-            playlistIdOnDownload = downloadTarget.targetId,
-            playlistIdOnDownloadName = selectablePlaylistList.firstOrNull { it.isSelected }?.name ?: PlaylistType.UNCATEGORIZED.defaultName,
-            selectablePlaylistList = selectablePlaylistList,
-            isPlaylistIdOnDownloadBottomSheetVisible = isBottomSheetVisible,
-        )
-    }.combine(isStepEnabledFlow) { state, isStepEnabled ->
-        state.copy(isStepEnabled = isStepEnabled)
-    }.combine(isImportPlaylistBottomSheetVisible) { state, isVisible ->
-        state.copy(isImportPlaylistBottomSheetVisible = isVisible)
-    }.combine(isImporting) { state, isImportingNow ->
-        state.copy(isImporting = isImportingNow)
-    }.combine(deviceId) { state, id ->
-        state.copy(deviceId = id)
+    val uiState: StateFlow<SettingUiState> = isStepEnabledFlow.combine(deviceId) { isStepEnabled, id ->
+        SettingUiState(isStepEnabled = isStepEnabled, deviceId = id)
     }.combine(fetchBackupStatusFlowUseCase()) { state, backupStatus ->
         state.copy(backupDescription = backupStatus.toDescription(), isBackupWarning = backupStatus.isWarning)
     }.combine(isCheckingAppUpdate) { state, isChecking ->
@@ -116,21 +72,6 @@ class SettingViewModel constructor(
     private fun handleIntent(intent: SettingIntent) {
         when (intent) {
             SettingIntent.OnInit -> Unit
-            SettingIntent.OnClickShouldInsertAtTopOnDownloadTile -> {
-                updateShouldInsertAtTopOnDownload(!uiState.value.shouldInsertAtTopOnDownload)
-            }
-            is SettingIntent.OnToggleShouldInsertAtTopOnDownload -> {
-                updateShouldInsertAtTopOnDownload(intent.value)
-            }
-            SettingIntent.OnClickPlaylistIdOnDownloadTile -> {
-                isPlaylistIdOnDownloadBottomSheetVisible.value = true
-            }
-            SettingIntent.OnDismissPlaylistIdOnDownloadBottomSheet -> {
-                isPlaylistIdOnDownloadBottomSheetVisible.value = false
-            }
-            is SettingIntent.OnSelectPlaylistIdOnDownload -> {
-                updatePlaylistIdOnDownload(intent.playlistId)
-            }
             SettingIntent.OnClickStepTile -> {
                 viewModelScope.launch {
                     eventChannel.send(SettingEvent.NavigateToStepScreen)
@@ -165,46 +106,9 @@ class SettingViewModel constructor(
                     eventChannel.send(SettingEvent.NavigateToAppLogScreen)
                 }
             }
-            SettingIntent.OnClickImportAudioTile -> {
-                viewModelScope.launch {
-                    eventChannel.send(SettingEvent.LaunchAudioFilePicker)
-                }
-            }
-            is SettingIntent.OnAudioFilesSelected -> {
-                if (intent.uriStrings.isEmpty()) return
-                pendingImportUriStringList = intent.uriStrings
-                isImportPlaylistBottomSheetVisible.value = true
-            }
-            is SettingIntent.OnSelectImportPlaylist -> {
-                importPendingAudioFiles(intent.playlistId)
-            }
-            SettingIntent.OnDismissImportPlaylistBottomSheet -> {
-                pendingImportUriStringList = emptyList()
-                isImportPlaylistBottomSheetVisible.value = false
-            }
-            SettingIntent.OnClickDeviceSaveTile -> {
-                viewModelScope.launch {
-                    eventChannel.send(SettingEvent.NavigateToDeviceSaveScreen)
-                }
-            }
             SettingIntent.OnClickSecretPlaylistGuideTile -> {
                 viewModelScope.launch {
                     eventChannel.send(SettingEvent.NavigateToSecretPlaylistGuideScreen)
-                }
-            }
-            SettingIntent.OnClickFileShareReceiveTile -> {
-                viewModelScope.launch {
-                    eventChannel.send(SettingEvent.NavigateToFileShareReceiveScreen)
-                }
-            }
-            SettingIntent.OnClickDataMigrationSendTile -> {
-                viewModelScope.launch {
-                    eventChannel.send(SettingEvent.NavigateToDataMigrationSendScreen)
-                }
-            }
-            SettingIntent.OnClickDataMigrationReceiveTile -> {
-                viewModelScope.launch {
-                    eventChannel.send(SettingEvent.NavigateToDataMigrationReceiveScreen)
                 }
             }
             SettingIntent.OnClickDeviceIdTile -> {
@@ -236,38 +140,6 @@ class SettingViewModel constructor(
         }
     }
 
-    private fun importPendingAudioFiles(playlistId: Int) {
-        val uriStringList = pendingImportUriStringList
-        pendingImportUriStringList = emptyList()
-        isImportPlaylistBottomSheetVisible.value = false
-        if (uriStringList.isEmpty()) return
-
-        viewModelScope.launch {
-            isImporting.value = true
-            var successCount = 0
-            val errorList = mutableListOf<String>()
-
-            uriStringList.forEach { uriString ->
-                importSharedAudioMediaUseCase(uriString, playlistIdOverride = playlistId)
-                    .onSuccess { successCount++ }
-                    .onFailure { throwable ->
-                        errorList += when (throwable) {
-                            is AlreadyDownloadedMedia -> "이미 저장된 파일입니다."
-                            else -> throwable.message ?: "알 수 없는 오류"
-                        }
-                    }
-            }
-            isImporting.value = false
-
-            if (successCount > 0) {
-                eventChannel.send(SettingEvent.ShowToast("${successCount}개 파일을 가져왔습니다."))
-            }
-            errorList.distinct().forEach { error ->
-                eventChannel.send(SettingEvent.ShowToast(error))
-            }
-        }
-    }
-
     private fun registerBackupFolder(folder: BackupFolder) {
         viewModelScope.launch {
             val result = registerBackupFolderUseCase(folder, Clock.System.now().toEpochMilliseconds())
@@ -278,19 +150,6 @@ class SettingViewModel constructor(
             }
             eventChannel.send(SettingEvent.ShowToast(message))
             eventChannel.send(SettingEvent.NavigateToBackupRestoreScreen)
-        }
-    }
-
-    private fun updateShouldInsertAtTopOnDownload(value: Boolean) {
-        viewModelScope.launch {
-            updateShouldInsertAtTopOnDownloadUseCase(value)
-        }
-    }
-
-    private fun updatePlaylistIdOnDownload(playlistId: Int) {
-        viewModelScope.launch {
-            updatePlaylistIdOnDownloadUseCase(playlistId)
-            isPlaylistIdOnDownloadBottomSheetVisible.value = false
         }
     }
 

@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.Lyrics
@@ -96,6 +97,7 @@ fun AudioMediaDetailScreen(
     navigateToLyricsViewer: (audioMediaId: Int) -> Unit,
     navigateToKaraokeSearch: (audioMediaId: Int, query: String) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
+    navigateToDeviceSave: (audioMediaId: Int) -> Unit,
     navigateToKaraokePitch: (audioMediaId: Int) -> Unit,
 ) {
     val mainViewModel = koinViewModel<AudioMediaDetailViewModel>()
@@ -122,6 +124,7 @@ fun AudioMediaDetailScreen(
         navigateToLyricsViewer = navigateToLyricsViewer,
         navigateToKaraokeSearch = navigateToKaraokeSearch,
         navigateToAudioEdit = navigateToAudioEdit,
+        navigateToDeviceSave = navigateToDeviceSave,
         navigateToKaraokePitch = navigateToKaraokePitch,
         data = data,
         sendIntent = mainViewModel::sendIntent,
@@ -139,6 +142,7 @@ fun AudioMediaDetailScreen(
     navigateToLyricsViewer: (audioMediaId: Int) -> Unit,
     navigateToKaraokeSearch: (audioMediaId: Int, query: String) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
+    navigateToDeviceSave: (audioMediaId: Int) -> Unit,
     navigateToKaraokePitch: (audioMediaId: Int) -> Unit,
     data: AudioMediaDetailUiState,
     sendIntent: (AudioMediaDetailIntent) -> Unit,
@@ -325,6 +329,12 @@ fun AudioMediaDetailScreen(
                             title = "노래방 음정",
                             onClick = { navigateToKaraokePitch(data.audioMediaId) },
                             isExperimental = true,
+                        )
+
+                        AudioMediaActionRowView(
+                            icon = Icons.Rounded.Alarm,
+                            title = "알람음 및 벨소리로 쓰기",
+                            onClick = { navigateToDeviceSave(data.audioMediaId) },
                         )
 
                         HorizontalDivider(
@@ -528,6 +538,7 @@ fun AudioMediaDetailScreenPreview() {
             navigateToLyricsViewer = {},
             navigateToKaraokeSearch = { _, _ -> },
             navigateToAudioEdit = {},
+            navigateToDeviceSave = {},
             navigateToKaraokePitch = {},
             data = AudioMediaDetailUiState.getMock(),
             sendIntent = {}
@@ -548,6 +559,7 @@ fun AudioMediaDetailScreenDeletingPreview() {
             navigateToLyricsViewer = {},
             navigateToKaraokeSearch = { _, _ -> },
             navigateToAudioEdit = {},
+            navigateToDeviceSave = {},
             navigateToKaraokePitch = {},
             data = AudioMediaDetailUiState.getMock().copy(isDeleting = true),
             sendIntent = {}
@@ -568,6 +580,7 @@ fun AudioMediaDetailScreenDeletedPreview() {
             navigateToLyricsViewer = {},
             navigateToKaraokeSearch = { _, _ -> },
             navigateToAudioEdit = {},
+            navigateToDeviceSave = {},
             navigateToKaraokePitch = {},
             data = AudioMediaDetailUiState.getDeletedMock(),
             sendIntent = {}

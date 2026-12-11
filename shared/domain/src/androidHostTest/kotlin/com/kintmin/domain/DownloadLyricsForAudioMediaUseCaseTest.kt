@@ -64,8 +64,8 @@ class DownloadLyricsForAudioMediaUseCaseTest {
     )
 
     private fun stubApplyAndVariant() {
-        coEvery { applyLyrics(any(), any(), any(), any(), any(), any()) } returns Result.success(lyricPath)
-        coEvery { createVariant(any(), any()) } returns Result.success(Unit)
+        coEvery { applyLyrics(any(), any(), any(), any(), any(), any(), any()) } returns Result.success(lyricPath)
+        coEvery { createVariant(any(), any(), any(), any()) } returns Result.success(Unit)
     }
 
     @Test
@@ -78,8 +78,8 @@ class DownloadLyricsForAudioMediaUseCaseTest {
         val r = useCase(audioMediaId = 1, title = "곡", targetDurationSeconds = 200.0)
 
         assertTrue(r.isSuccess)
-        coVerify(exactly = 1) { applyLyrics(any(), any(), any(), any(), any(), any()) }
-        coVerify(exactly = 0) { createVariant(any(), any()) }
+        coVerify(exactly = 1) { applyLyrics(any(), false, any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { createVariant(any(), any(), any(), any()) }
     }
 
     @Test
@@ -92,7 +92,7 @@ class DownloadLyricsForAudioMediaUseCaseTest {
         val r = useCase(audioMediaId = 1, title = "곡", targetDurationSeconds = 200.0)
 
         assertTrue(r.isSuccess)
-        coVerify(exactly = 0) { applyLyrics(any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { applyLyrics(any(), any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -105,8 +105,8 @@ class DownloadLyricsForAudioMediaUseCaseTest {
         val r = useCase(audioMediaId = 1, title = "곡", targetDurationSeconds = 200.0)
 
         assertTrue(r.isSuccess)
-        coVerify(exactly = 1) { createVariant(lyricPath, LyricsVariant.TRANSLATION) }
-        coVerify(exactly = 0) { createVariant(any(), LyricsVariant.TRANSLITERATION) }
+        coVerify(exactly = 1) { createVariant(any(), lyricPath, LyricsVariant.TRANSLATION, false) }
+        coVerify(exactly = 0) { createVariant(any(), any(), LyricsVariant.TRANSLITERATION, false) }
     }
 
     @Test
@@ -119,8 +119,8 @@ class DownloadLyricsForAudioMediaUseCaseTest {
         val r = useCase(audioMediaId = 1, title = "곡", targetDurationSeconds = 200.0)
 
         assertTrue(r.isSuccess)
-        coVerify(exactly = 1) { createVariant(lyricPath, LyricsVariant.TRANSLATION) }
-        coVerify(exactly = 1) { createVariant(lyricPath, LyricsVariant.TRANSLITERATION) }
+        coVerify(exactly = 1) { createVariant(any(), lyricPath, LyricsVariant.TRANSLATION, false) }
+        coVerify(exactly = 1) { createVariant(any(), lyricPath, LyricsVariant.TRANSLITERATION, false) }
     }
 
     @Test
@@ -133,7 +133,7 @@ class DownloadLyricsForAudioMediaUseCaseTest {
         val r = useCase(audioMediaId = 1, title = "곡", targetDurationSeconds = 341.0)
 
         assertTrue(r.isSuccess)
-        coVerify(exactly = 1) { applyLyrics(any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 1) { applyLyrics(any(), any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -146,7 +146,7 @@ class DownloadLyricsForAudioMediaUseCaseTest {
         val r = useCase(audioMediaId = 1, title = "Leo", targetDurationSeconds = 200.0)
 
         assertTrue(r.isSuccess)
-        coVerify(exactly = 0) { applyLyrics(any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { applyLyrics(any(), any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -159,7 +159,7 @@ class DownloadLyricsForAudioMediaUseCaseTest {
         val r = useCase(audioMediaId = 1, title = "Cleopatra", targetDurationSeconds = 200.0)
 
         assertTrue(r.isSuccess)
-        coVerify(exactly = 0) { applyLyrics(any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { applyLyrics(any(), any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -183,7 +183,7 @@ class DownloadLyricsForAudioMediaUseCaseTest {
         )
 
         assertTrue(r.isSuccess)
-        coVerify(exactly = 1) { applyLyrics(any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 1) { applyLyrics(any(), any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -196,7 +196,7 @@ class DownloadLyricsForAudioMediaUseCaseTest {
         val r = useCase(audioMediaId = 1, title = "Me Stop", targetDurationSeconds = 200.0)
 
         assertTrue(r.isSuccess)
-        coVerify(exactly = 0) { applyLyrics(any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { applyLyrics(any(), any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -212,7 +212,7 @@ class DownloadLyricsForAudioMediaUseCaseTest {
         val r = useCase(audioMediaId = 1, title = "Leo", targetDurationSeconds = 200.0)
 
         assertTrue(r.isSuccess)
-        coVerify(exactly = 1) { applyLyrics(any(), "right", any(), any(), any(), any()) }
+        coVerify(exactly = 1) { applyLyrics(any(), any(), "right", any(), any(), any(), any()) }
     }
 
     @Test
@@ -228,7 +228,7 @@ class DownloadLyricsForAudioMediaUseCaseTest {
         val r = useCase(audioMediaId = 1, title = "Leo", targetDurationSeconds = 200.0)
 
         assertTrue(r.isSuccess)
-        coVerify(exactly = 1) { applyLyrics(any(), "right", any(), any(), any(), any()) }
+        coVerify(exactly = 1) { applyLyrics(any(), any(), "right", any(), any(), any(), any()) }
     }
 
     @Test
@@ -241,7 +241,7 @@ class DownloadLyricsForAudioMediaUseCaseTest {
         val r = useCase(audioMediaId = 1, title = "곡", targetDurationSeconds = null)
 
         assertTrue(r.isSuccess)
-        coVerify(exactly = 0) { applyLyrics(any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { applyLyrics(any(), any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -251,7 +251,7 @@ class DownloadLyricsForAudioMediaUseCaseTest {
         val r = useCase(audioMediaId = 1, title = "곡", targetDurationSeconds = 200.0)
 
         assertTrue(r.isSuccess)
-        coVerify(exactly = 0) { applyLyrics(any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { applyLyrics(any(), any(), any(), any(), any(), any(), any()) }
     }
 
     @Test

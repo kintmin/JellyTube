@@ -95,6 +95,8 @@ import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
+import com.kintmin.domain.audio_media.usecase.FetchRecentAudioMediaFlowUseCase
+import com.kintmin.domain.audio_track.usecase.GetFirstLandedPlaylistUseCase
 
 val dataCommonModule: Module = module {
     single<HttpClient> { createHttpClient() }
@@ -230,6 +232,8 @@ val dataCommonModule: Module = module {
     factoryOf(::SortLyricsSearchResultsUseCase)
     factoryOf(::MatchLyricsTrackNameUseCase)
     factoryOf(::ApplyLyricsToAudioMediaUseCase)
+    factoryOf(::FetchRecentAudioMediaFlowUseCase)
+    factoryOf(::GetFirstLandedPlaylistUseCase)
     factoryOf(::DownloadLyricsForAudioMediaUseCase)
     factoryOf(::GetAudioMediaLyricsUseCase)
     factoryOf(::DeleteAudioMediaLyricsUseCase)
@@ -286,6 +290,7 @@ val dataCommonModule: Module = module {
     factoryOf(::DeletePlaylistUseCase)
     factoryOf(::DeletePlaylistWithTracksUseCase)
     factoryOf(::FetchAllPlaylistFlowUseCase)
+    factoryOf(::FetchLibraryEmptyFlowUseCase)
     factoryOf(::FetchPlaylistFlowUseCase)
     factoryOf(::GetPlaylistUseCase)
     factoryOf(::UpdatePlaylistDescriptionUseCase)

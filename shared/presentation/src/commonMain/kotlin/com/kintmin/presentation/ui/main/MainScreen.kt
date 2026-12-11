@@ -58,12 +58,14 @@ import com.kintmin.presentation.theme.topAppBarRootTitleFontSize
 import com.kintmin.presentation.theme.topAppBarRootTitleLineHeight
 import com.kintmin.presentation.ui.common.AppUpdateDialog
 import com.kintmin.presentation.ui.common.floatingField
+import com.kintmin.presentation.ui.audio_add.AudioAddView
 import com.kintmin.presentation.ui.main.bottom_sheet.PlaylistReorderBottomSheet
 import com.kintmin.presentation.ui.main.floating_action.MainFloatingActionButton
 import com.kintmin.presentation.ui.main.my_music.MyMusicUiState
 import com.kintmin.presentation.ui.main.my_music.MyMusicView
 import com.kintmin.presentation.ui.main.my_music.MyMusicViewModel
 import com.kintmin.presentation.ui.main.notice.BackupNoticeBanner
+import com.kintmin.presentation.ui.main.notice.EmptyLibraryNoticeBanner
 import com.kintmin.presentation.ui.main.notice.NotificationNoticeDialog
 import com.kintmin.presentation.ui.main.playlist.PlaylistEvent
 import com.kintmin.presentation.ui.main.playlist.PlaylistIntent
@@ -93,6 +95,13 @@ fun MainScreen(
     navigateToSecretPlaylist: () -> Unit,
     navigateToPlayerDetail: () -> Unit,
     navigateToPlaylistDownload: (url: String) -> Unit,
+    navigateToFileShareReceive: () -> Unit,
+    navigateToDataMigrationReceive: () -> Unit,
+    navigateToDataMigrationSend: () -> Unit,
+    navigateToDeviceSave: () -> Unit,
+    navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
+    navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
+    navigateToAudioEdit: (audioMediaId: Int) -> Unit,
     navigateToBackupRestore: () -> Unit,
     navigateToListeningMode: () -> Unit,
     navigateToMyMusicAudioList: (ListenedAudioMediaKind) -> Unit,
@@ -176,11 +185,19 @@ fun MainScreen(
         webViewHandle = webViewHandle,
         isBackupNoticeVisible = mainUiState.isBackupNoticeVisible,
         isBackupFolderUnavailable = mainUiState.isBackupFolderUnavailable,
+        isLibraryEmpty = mainUiState.isLibraryEmpty,
         navigateToBackupRestore = navigateToBackupRestore,
         navigateToSetting = navigateToSetting,
         navigateToSecretPlaylist = navigateToSecretPlaylist,
         navigateToPlayerDetail = navigateToPlayerDetail,
         navigateToPlaylistDownload = navigateToPlaylistDownload,
+        navigateToFileShareReceive = navigateToFileShareReceive,
+        navigateToDataMigrationReceive = navigateToDataMigrationReceive,
+        navigateToDataMigrationSend = navigateToDataMigrationSend,
+        navigateToDeviceSave = navigateToDeviceSave,
+        navigateToPlaylistTrack = navigateToPlaylistTrack,
+        navigateToLyricsEdit = navigateToLyricsEdit,
+        navigateToAudioEdit = navigateToAudioEdit,
         navigateToMyMusicAudioList = navigateToMyMusicAudioList,
         navigateToYearInListening = navigateToYearInListening,
         sendMainIntent = mainViewModel::sendIntent,
@@ -231,11 +248,19 @@ fun MainScreen(
     webViewHandle: WebViewHandle = rememberWebViewHandle(),
     isBackupNoticeVisible: Boolean,
     isBackupFolderUnavailable: Boolean = false,
+    isLibraryEmpty: Boolean = false,
     navigateToBackupRestore: () -> Unit,
     navigateToSetting: () -> Unit,
     navigateToSecretPlaylist: () -> Unit,
     navigateToPlayerDetail: () -> Unit,
     navigateToPlaylistDownload: (url: String) -> Unit,
+    navigateToFileShareReceive: () -> Unit,
+    navigateToDataMigrationReceive: () -> Unit,
+    navigateToDataMigrationSend: () -> Unit,
+    navigateToDeviceSave: () -> Unit,
+    navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
+    navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
+    navigateToAudioEdit: (audioMediaId: Int) -> Unit,
     navigateToMyMusicAudioList: (ListenedAudioMediaKind) -> Unit = {},
     navigateToYearInListening: () -> Unit = {},
     sendMainIntent: (MainIntent) -> Unit,
@@ -273,8 +298,12 @@ fun MainScreen(
             isHintRequested = hintSecretPlaylistEntry && selectedTab == MainTabItem.Playlist,
         ) {
             Text(
-                // 음원추가 탭은 제목줄을 두지 않는다.
-                text = if (selectedTab == MainTabItem.MyMusic) "나의 음악" else "플레이리스트",
+                // 유튜브 탭은 제목줄을 두지 않는다.
+                text = when (selectedTab) {
+                    MainTabItem.AddAudio -> "가져오기"
+                    MainTabItem.MyMusic -> "나의 음악"
+                    else -> "플레이리스트"
+                },
                 fontSize = topAppBarRootTitleFontSize,
                 lineHeight = topAppBarRootTitleLineHeight,
                 maxLines = 1,
@@ -291,7 +320,7 @@ fun MainScreen(
         }
     }
     val actions: @Composable RowScope.() -> Unit = {
-        if (selectedTab == MainTabItem.Playlist) {
+        if (selectedTab == MainTabItem.Playlist || selectedTab == MainTabItem.AddAudio) {
             // 순서 변경은 내 플레이리스트에만 걸리므로 그 섹션 머리말이 갖는다.
             // 상단바에는 화면 전체에 걸리는 것만 남긴다.
             IconButton(
@@ -412,18 +441,30 @@ fun MainScreen(
                                 isPlaybackPlaying = playerBar.isPlaying,
                                 nowPlayingImageFileFullPath = playerBar.imageFileFullPath,
                                 sendIntent = sendPlaylistIntent,
-                                header = if (isBackupNoticeVisible) {
-                                    {
-                                        // 위 여백은 목록의 contentPadding 이 이미 준다.
-                                        BackupNoticeBanner(
-                                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-                                            isFolderUnavailable = isBackupFolderUnavailable,
-                                            onClick = navigateToBackupRestore,
-                                            onDismiss = { sendMainIntent(MainIntent.DismissBackupNotice) },
-                                        )
+                                // 위 여백은 목록의 contentPadding 이 이미 준다.
+                                header = when {
+                                    isLibraryEmpty -> {
+                                        {
+                                            EmptyLibraryNoticeBanner(
+                                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                                                onClick = { onSelectTab(MainTabItem.AddAudio) },
+                                                onClickRestore = navigateToBackupRestore,
+                                            )
+                                        }
                                     }
-                                } else {
-                                    null
+
+                                    isBackupNoticeVisible -> {
+                                        {
+                                            BackupNoticeBanner(
+                                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                                                isFolderUnavailable = isBackupFolderUnavailable,
+                                                onClick = navigateToBackupRestore,
+                                                onDismiss = { sendMainIntent(MainIntent.DismissBackupNotice) },
+                                            )
+                                        }
+                                    }
+
+                                    else -> null
                                 },
                                 isSideBySide = isLandscape,
                                 sideTitleBar = {
@@ -439,6 +480,17 @@ fun MainScreen(
                                     }
                                 },
                                 sidePlayerBar = playerBarView,
+                            )
+
+                            MainTabItem.AddAudio -> AudioAddView(
+                                modifier = Modifier.fillMaxSize(),
+                                navigateToFileShareReceive = navigateToFileShareReceive,
+                                navigateToDataMigrationReceive = navigateToDataMigrationReceive,
+                                navigateToDataMigrationSend = navigateToDataMigrationSend,
+                                navigateToDeviceSave = navigateToDeviceSave,
+                                navigateToPlaylistTrack = navigateToPlaylistTrack,
+                                navigateToLyricsEdit = navigateToLyricsEdit,
+                                navigateToAudioEdit = navigateToAudioEdit,
                             )
 
                             MainTabItem.MyMusic -> MyMusicView(
@@ -475,6 +527,13 @@ fun MainScreenSearchTabPreview() {
             navigateToSecretPlaylist = {},
             navigateToPlayerDetail = {},
             navigateToPlaylistDownload = {},
+            navigateToFileShareReceive = {},
+            navigateToDataMigrationReceive = {},
+            navigateToDataMigrationSend = {},
+            navigateToDeviceSave = {},
+            navigateToPlaylistTrack = { _, _, _ -> },
+            navigateToLyricsEdit = {},
+            navigateToAudioEdit = {},
             sendMainIntent = {},
             sendYoutubeDownloadIntent = {},
             sendPlaylistIntent = {},
@@ -498,6 +557,13 @@ fun MainScreenPlayTabPreview() {
             navigateToSecretPlaylist = {},
             navigateToPlayerDetail = {},
             navigateToPlaylistDownload = {},
+            navigateToFileShareReceive = {},
+            navigateToDataMigrationReceive = {},
+            navigateToDataMigrationSend = {},
+            navigateToDeviceSave = {},
+            navigateToPlaylistTrack = { _, _, _ -> },
+            navigateToLyricsEdit = {},
+            navigateToAudioEdit = {},
             sendMainIntent = {},
             sendYoutubeDownloadIntent = {},
             sendPlaylistIntent = {},
@@ -521,6 +587,13 @@ fun MainScreenPlayTabBackupNoticePreview() {
             navigateToSecretPlaylist = {},
             navigateToPlayerDetail = {},
             navigateToPlaylistDownload = {},
+            navigateToFileShareReceive = {},
+            navigateToDataMigrationReceive = {},
+            navigateToDataMigrationSend = {},
+            navigateToDeviceSave = {},
+            navigateToPlaylistTrack = { _, _, _ -> },
+            navigateToLyricsEdit = {},
+            navigateToAudioEdit = {},
             sendMainIntent = {},
             sendYoutubeDownloadIntent = {},
             sendPlaylistIntent = {},

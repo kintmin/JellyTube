@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.main.tab_bar
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.VideoLibrary
@@ -35,13 +36,15 @@ private val MainTabItem.icon: ImageVector
     get() = when (this) {
         MainTabItem.Search -> Icons.Rounded.Search
         MainTabItem.Playlist -> Icons.Rounded.VideoLibrary
+        MainTabItem.AddAudio -> Icons.Rounded.Download
         MainTabItem.MyMusic -> Icons.Rounded.Equalizer
     }
 
 private val MainTabItem.label: String
     get() = when (this) {
-        MainTabItem.Search -> "음원추가"
+        MainTabItem.Search -> "유튜브"
         MainTabItem.Playlist -> "플레이리스트"
+        MainTabItem.AddAudio -> "가져오기"
         MainTabItem.MyMusic -> "나의 음악"
     }
 

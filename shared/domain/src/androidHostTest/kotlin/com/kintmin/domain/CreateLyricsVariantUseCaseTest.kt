@@ -24,6 +24,7 @@ class CreateLyricsVariantUseCaseTest {
         lyricsTranslationRepository = translationRepository,
         parseLyricsUseCase = ParseLyricsUseCase(),
         serializeLyricsUseCase = SerializeLyricsUseCase(),
+        appLog = mockk(relaxed = true),
     )
 
     @Test
@@ -39,7 +40,7 @@ class CreateLyricsVariantUseCaseTest {
             audioMediaRepository.saveVariantLyrics(path, LyricsVariant.TRANSLATION, capture(savedText))
         } returns Result.success(Unit)
 
-        val result = useCase(path, LyricsVariant.TRANSLATION)
+        val result = useCase(audioMediaId = 1, lyricFileFullPath = path, variant = LyricsVariant.TRANSLATION, isUserEdit = false)
 
         assertTrue(result.isSuccess)
         assertEquals("[00:01.00]안녕\n[00:03.00]세계", savedText.captured)
@@ -56,7 +57,7 @@ class CreateLyricsVariantUseCaseTest {
             audioMediaRepository.saveVariantLyrics(path, LyricsVariant.TRANSLITERATION, any())
         } returns Result.success(Unit)
 
-        val result = useCase(path, LyricsVariant.TRANSLITERATION)
+        val result = useCase(audioMediaId = 1, lyricFileFullPath = path, variant = LyricsVariant.TRANSLITERATION, isUserEdit = false)
 
         assertTrue(result.isSuccess)
         coVerify(exactly = 1) { translationRepository.transliterate("君") }
@@ -67,8 +68,33 @@ class CreateLyricsVariantUseCaseTest {
         val path = "/lyrics/empty.lrc"
         coEvery { audioMediaRepository.getLyrics(path) } returns Result.success("")
 
-        val result = useCase(path, LyricsVariant.TRANSLATION)
+        val result = useCase(audioMediaId = 1, lyricFileFullPath = path, variant = LyricsVariant.TRANSLATION, isUserEdit = false)
 
         assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun `사용자가 만든 번역은 가사를 고친 것으로 남긴다`() = runTest {
+        val path = "/lyrics/abc.lrc"
+        coEvery { audioMediaRepository.getLyrics(path) } returns Result.success("hello")
+        coEvery { translationRepository.translate(any()) } returns Result.success("안녕")
+        coEvery { audioMediaRepository.saveVariantLyrics(any(), any(), any()) } returns Result.success(Unit)
+        coEvery { audioMediaRepository.markLyricsEdited(7) } returns Result.success(Unit)
+
+        useCase(audioMediaId = 7, lyricFileFullPath = path, variant = LyricsVariant.TRANSLATION, isUserEdit = true)
+
+        coVerify(exactly = 1) { audioMediaRepository.markLyricsEdited(7) }
+    }
+
+    @Test
+    fun `받을 때 자동으로 만든 번역은 고친 것으로 남기지 않는다`() = runTest {
+        val path = "/lyrics/abc.lrc"
+        coEvery { audioMediaRepository.getLyrics(path) } returns Result.success("hello")
+        coEvery { translationRepository.translate(any()) } returns Result.success("안녕")
+        coEvery { audioMediaRepository.saveVariantLyrics(any(), any(), any()) } returns Result.success(Unit)
+
+        useCase(audioMediaId = 7, lyricFileFullPath = path, variant = LyricsVariant.TRANSLATION, isUserEdit = false)
+
+        coVerify(exactly = 0) { audioMediaRepository.markLyricsEdited(any()) }
     }
 }
