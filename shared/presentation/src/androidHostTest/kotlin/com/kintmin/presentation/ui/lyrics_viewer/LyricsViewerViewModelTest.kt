@@ -8,6 +8,7 @@ import com.kintmin.domain.lyrics.model.LyricsVariant
 import com.kintmin.domain.lyrics.usecase.DetectLyricsLanguageUseCase
 import com.kintmin.domain.lyrics.usecase.GetLyricsVariantUseCase
 import com.kintmin.domain.lyrics.usecase.GetPlaybackLyricsUseCase
+import com.kintmin.domain.lyrics.usecase.IsLyricsTranslationSupportedUseCase
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.port.StartLyricsVariantCreation
 import com.kintmin.presentation.port.model.MediaControlData
@@ -23,6 +24,7 @@ import com.kintmin.presentation.ui.lyrics_viewer.navigation.LyricsViewerScreenRo
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -80,6 +82,7 @@ class LyricsViewerViewModelTest {
     private val startVariantCreation = mockk<StartLyricsVariantCreation> {
         coEvery { this@mockk.invoke(any(), any(), any()) } coAnswers { variantCreation.await() }
     }
+    private var translationSupported = true
 
     private fun viewModel() = LyricsViewerViewModel(
         savedStateHandle = SavedStateHandle(),
@@ -94,6 +97,9 @@ class LyricsViewerViewModelTest {
         getLyricsVariantUseCase = mockk<GetLyricsVariantUseCase> {
             coEvery { this@mockk.invoke(any(), LyricsVariant.TRANSLATION) } returns Result.failure(IllegalStateException())
             coEvery { this@mockk.invoke(any(), LyricsVariant.TRANSLITERATION) } answers { transliterationFile }
+        },
+        isLyricsTranslationSupportedUseCase = mockk<IsLyricsTranslationSupportedUseCase> {
+            every { this@mockk.invoke() } answers { translationSupported }
         },
         executeLyricsVariantCreation = startVariantCreation,
         mediaControllerManager = controller,
@@ -191,6 +197,19 @@ class LyricsViewerViewModelTest {
                 variant = LyricsVariant.TRANSLATION,
             )
         }
+    }
+
+    @Test
+    fun `번역을 지원하지 않는 기기에서는 원문이 남는다고 알린다`() = runTest {
+        translationSupported = false
+        val viewModel = viewModel()
+
+        viewModel.sendIntent(LyricsViewerIntent.OnClickCreateTranslation)
+
+        assertEquals(
+            LyricsViewerEvent.ShowToast("이 기기는 번역을 지원하지 않아 원문이 그대로 남아요."),
+            viewModel.eventFlow.first(),
+        )
     }
 
     @Test

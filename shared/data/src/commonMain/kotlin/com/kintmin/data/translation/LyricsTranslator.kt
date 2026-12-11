@@ -7,6 +7,8 @@ internal class LyricsTranslator(
     private val engine: LyricsTranslationEngine,
 ) {
 
+    val isSupported: Boolean get() = engine.isSupported
+
     suspend fun translateToKorean(text: String): Result<String> = suspendRunCatching {
         val lines = text.split("\n")
         val targets = lines.withIndex().filter { it.value.isNotBlank() }

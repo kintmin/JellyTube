@@ -9,6 +9,8 @@ internal class LyricsTranslationRepositoryImpl(
     private val lyricsTransliterator: LyricsTransliterator,
 ) : LyricsTranslationRepository {
 
+    override fun isTranslationSupported(): Boolean = lyricsTranslator.isSupported
+
     override suspend fun translate(text: String): Result<String> =
         lyricsTranslator.translateToKorean(text)
 

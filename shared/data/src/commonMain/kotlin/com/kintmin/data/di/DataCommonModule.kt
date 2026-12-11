@@ -244,6 +244,7 @@ val dataCommonModule: Module = module {
     factoryOf(::SerializeLyricsUseCase)
     factoryOf(::DetectLyricsLanguageUseCase)
     factoryOf(::CreateLyricsVariantUseCase)
+    factoryOf(::IsLyricsTranslationSupportedUseCase)
     factoryOf(::GetLyricsVariantUseCase)
     factoryOf(::SplitLyricsByNewlineUseCase)
     factoryOf(::CheckAppUpdateUseCase)

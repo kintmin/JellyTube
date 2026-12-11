@@ -21,8 +21,8 @@ import com.kintmin.data.local_file.FileManagerImpl
 import com.kintmin.data.network.createLocalNetworkHttpClient
 import com.kintmin.data.network.data_source.MigrationDataSource
 import com.kintmin.data.network.data_source_impl.MigrationDataSourceImpl
+import com.kintmin.data.translation.BergamotLyricsTranslationEngine
 import com.kintmin.data.translation.LyricsTranslator
-import com.kintmin.data.translation.MlKitLyricsTranslationEngine
 import com.kintmin.data.transliteration.LyricsTransliterator
 import com.kintmin.data.transliteration.LyricsTransliteratorImpl
 import com.kintmin.data.transliteration.openIpadicDictionary
@@ -31,6 +31,7 @@ import com.kintmin.data.youtube.YoutubeAudioDownloader
 import com.kintmin.domain.data_migration.repository.MigrationSendServerRepository
 import com.kintmin.domain.file_share.repository.PcFileShareServerRepository
 import com.kintmin.domain.user.repository.UserRepository
+import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -46,10 +47,14 @@ val dataAndroidModule: Module = module {
     single<DeviceStatus> { DeviceStatusImpl(androidContext()) }
     single<FileManager> { FileManagerImpl(androidContext()) }
     single<BackupFolderAccess> { TreeBackupFolderAccess(androidContext()) }
-    single { LyricsTranslator(MlKitLyricsTranslationEngine()) }
+    single {
+        val directory = androidContext().noBackupFilesDir.toOkioPath() / "translation"
+        LyricsTranslator(BergamotLyricsTranslationEngine(directory, get()))
+    }
     single<LyricsTransliterator> {
         val directory = androidContext().noBackupFilesDir.toOkioPath()
-        LyricsTransliteratorImpl { openIpadicDictionary(directory) }
+        val client = get<HttpClient>()
+        LyricsTransliteratorImpl { openIpadicDictionary(directory, client) }
     }
     single<AudioEditor> { AudioEditorImpl(androidContext()) }
     single<PitchEstimator> { AndroidPitchEstimator(androidContext()) }

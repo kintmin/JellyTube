@@ -89,4 +89,8 @@ graph TD
 [MIT](LICENSE)
 
 일본어 가사 읽는 법에 쓰는 형태소 사전은 IPADIC 에서 만들었고, 그 라이선스 전문을
-[`ipadic-COPYING.txt`](shared/data/src/commonMain/composeResources/files/ipadic-COPYING.txt) 로 앱에 함께 싣습니다.
+[`ipadic-COPYING.txt`](shared/data/src/commonMain/composeResources/files/ipadic-COPYING.txt) 로 앱과 사전을 내려받는 Release 에 함께 싣습니다.
+
+Android 의 가사 번역은 Mozilla 의 Firefox 번역 엔진([mozilla/translations](https://github.com/mozilla/translations),
+MPL 2.0)을 [`shared/data/native/bergamot`](shared/data/native/bergamot) 의 레시피로 빌드해 쓰고, 번역 모델(MPL 2.0)은
+Firefox 와 같은 Mozilla 서버에서 받습니다.

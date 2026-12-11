@@ -5,6 +5,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import okio.ByteString.Companion.toByteString
 import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.nio.ByteBuffer
@@ -33,11 +34,16 @@ class LyricsTransliteratorTest {
     }
 
     @Test
-    fun crcConstant_matchesBundledDictionary() {
+    fun crcConstant_matchesRepositoryDictionary() {
         val compressed = RESOURCE.readBytes()
         val trailerCrc = ByteBuffer.wrap(compressed, compressed.size - 8, 4).order(ByteOrder.LITTLE_ENDIAN).int
 
         assertEquals(trailerCrc.toUInt().toString(16).padStart(8, '0'), IPADIC_CRC)
+    }
+
+    @Test
+    fun sha256Constant_matchesRepositoryDictionary() {
+        assertEquals(RESOURCE.readBytes().toByteString().sha256().hex(), IPADIC_SHA256)
     }
 
     @Test
@@ -46,7 +52,7 @@ class LyricsTransliteratorTest {
     }
 
     private companion object {
-        val RESOURCE = File("src/commonMain/composeResources/$IPADIC_RESOURCE")
+        val RESOURCE = File("dictionary/ipadic.bin.gzip")
 
         val DICTIONARY: MappedBytes by lazy {
             val directory = Files.createTempDirectory("ipadic").toOkioPath()
