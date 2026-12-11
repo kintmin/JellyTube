@@ -118,6 +118,10 @@ sealed interface PreferencesKey<T> {
         override val key = stringPreferencesKey("listeningModeSessionBootId")
     }
 
+    data object ListeningModeSessionProcessId : PreferencesKey<String> {
+        override val key = stringPreferencesKey("listeningModeSessionProcessId")
+    }
+
     data object AppUpdateLastCheckMillis : PreferencesKey<Long> {
         override val key = longPreferencesKey("appUpdateLastCheckMillis")
     }

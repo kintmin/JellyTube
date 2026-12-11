@@ -24,7 +24,7 @@ class StartListeningModeSessionUseCase constructor(
         val described = when {
             displays == null -> "알 수 없음"
             displays.isEmpty() -> "없음"
-            else -> displays.joinToString { "${it.name ?: "이름 없음"} ${it.width}x${it.height}" }
+            else -> displays.joinToString { "${it.width}x${it.height}" }
         }
         appLog.sendDebugLog(DebugLog(LogTag.LISTENING_MODE, "보임: 외부 화면=$described"))
 

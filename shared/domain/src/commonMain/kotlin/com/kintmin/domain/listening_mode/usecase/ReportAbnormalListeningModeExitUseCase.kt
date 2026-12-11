@@ -12,12 +12,10 @@ class ReportAbnormalListeningModeExitUseCase constructor(
     private val listeningModeSessionRepository: ListeningModeSessionRepository,
     private val appLog: AppLog,
 ) {
-    /** [launchedAtMillis] 뒤에 남은 표식은 복원된 감상모드가 이번 실행에서 남긴 것이다. */
-    suspend operator fun invoke(launchedAtMillis: Long) {
-        val session = listeningModeSessionRepository.getSession()
+    suspend operator fun invoke() {
+        val session = listeningModeSessionRepository.getPreviousProcessSession()
             .onFailure { appLog.sendErrorLog(ErrorLog(LogTag.LISTENING_MODE, "감상모드 표식을 읽지 못함", it)) }
             .getOrNull() ?: return
-        if (session.startedAtMillis >= launchedAtMillis) return
         val bootId = deviceStatusRepository.getBootId().getOrNull()
         val rebooted = if (session.bootId == null || bootId == null) "unknown" else (session.bootId != bootId).toString()
         appLog.sendErrorLog(
@@ -27,8 +25,7 @@ class ReportAbnormalListeningModeExitUseCase constructor(
                 extras = mapOf("rebooted" to rebooted, "startedAtMillis" to session.startedAtMillis.toString()),
             ),
         )
-        // 복원된 감상모드가 그 사이에 새 표식을 남겼을 수 있다.
-        listeningModeSessionRepository.clearSessionIfUnchanged(session)
+        listeningModeSessionRepository.clearPreviousProcessSession()
             .onFailure { appLog.sendErrorLog(ErrorLog(LogTag.LISTENING_MODE, "감상모드 표식을 지우지 못함", it)) }
     }
 }

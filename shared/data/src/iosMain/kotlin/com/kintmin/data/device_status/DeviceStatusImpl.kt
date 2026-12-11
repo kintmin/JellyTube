@@ -7,13 +7,10 @@ import com.kintmin.data.device_status.model.ExternalDisplayDto
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
-import kotlinx.cinterop.convert
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
-import kotlinx.cinterop.sizeOf
 import kotlinx.cinterop.toKString
 import kotlinx.cinterop.useContents
-import kotlinx.cinterop.value
 import platform.Foundation.NSBundle
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSFileSystemFreeSize
@@ -31,10 +28,7 @@ import platform.Network.nw_path_monitor_start
 import platform.Network.nw_path_status_satisfied
 import platform.Network.nw_path_uses_interface_type
 import platform.darwin.dispatch_queue_create
-import platform.darwin.sysctlbyname
 import platform.UIKit.UIScreen
-import platform.posix.size_tVar
-import platform.posix.timeval
 import platform.posix.uname
 import platform.posix.utsname
 import kotlin.concurrent.Volatile
@@ -107,21 +101,15 @@ class DeviceStatusImpl : DeviceStatus {
         )
     }
 
-    override fun getBootId(): Result<String> = runCatching {
-        memScoped {
-            val bootTime = alloc<timeval>()
-            val size = alloc<size_tVar>().apply { value = sizeOf<timeval>().convert() }
-            check(sysctlbyname("kern.boottime", bootTime.ptr, size.ptr, null, 0u) == 0) { "kern.boottime 을 읽지 못했습니다." }
-            bootTime.tv_sec.toString()
-        }
-    }
+    // kern.boottime 은 기기 시각을 맞출 때마다 다시 계산돼 같은 부팅에서도 바뀐다.
+    override fun getBootId(): Result<String?> = Result.success(null)
 
     // 첫 화면은 기기 화면이다.
     override fun getExternalDisplays(): Result<List<ExternalDisplayDto>> = runCatching {
         check(NSThread.isMainThread) { "UIScreen 은 메인 스레드에서만 읽는다." }
         UIScreen.screens.drop(1).map { screen ->
             (screen as UIScreen).nativeBounds.useContents {
-                ExternalDisplayDto(name = null, width = size.width.toInt(), height = size.height.toInt())
+                ExternalDisplayDto(width = size.width.toInt(), height = size.height.toInt())
             }
         }
     }

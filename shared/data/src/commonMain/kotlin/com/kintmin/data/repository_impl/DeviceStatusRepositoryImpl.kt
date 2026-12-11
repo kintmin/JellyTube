@@ -43,11 +43,11 @@ class DeviceStatusRepositoryImpl constructor(
         }
     }
 
-    override fun getBootId(): Result<String> = deviceStatus.getBootId()
+    override fun getBootId(): Result<String?> = deviceStatus.getBootId()
 
     override fun getExternalDisplays(): Result<List<ExternalDisplay>> {
         return deviceStatus.getExternalDisplays().map { displays ->
-            displays.map { ExternalDisplay(name = it.name, width = it.width, height = it.height) }
+            displays.map { ExternalDisplay(width = it.width, height = it.height) }
         }
     }
 }

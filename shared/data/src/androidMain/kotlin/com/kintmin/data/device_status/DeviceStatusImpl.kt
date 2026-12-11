@@ -79,14 +79,17 @@ class DeviceStatusImpl constructor(
         }
     }
 
-    override fun getBootId(): Result<String> = runCatching {
-        Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT).toString()
+    // 시스템 서버를 거치는 호출이고 프로세스 안에서는 바뀌지 않는다.
+    private val cachedBootId: Result<String?> by lazy {
+        runCatching { Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT).toString() }
     }
+
+    override fun getBootId(): Result<String?> = cachedBootId
 
     override fun getExternalDisplays(): Result<List<ExternalDisplayDto>> = runCatching {
         val displayManager = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
         displayManager.displays
             .filter { it.displayId != Display.DEFAULT_DISPLAY }
-            .map { ExternalDisplayDto(name = it.name, width = it.mode.physicalWidth, height = it.mode.physicalHeight) }
+            .map { ExternalDisplayDto(width = it.mode.physicalWidth, height = it.mode.physicalHeight) }
     }
 }

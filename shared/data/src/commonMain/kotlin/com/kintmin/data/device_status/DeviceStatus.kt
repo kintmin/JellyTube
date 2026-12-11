@@ -10,6 +10,6 @@ interface DeviceStatus {
     fun getSystemMemory(): Result<DeviceMemoryDto>
     fun getConnectionStatus(): Result<ConnectionStatusDto>
     fun getAppEnvironment(): Result<AppEnvironmentDto>
-    fun getBootId(): Result<String>
+    fun getBootId(): Result<String?>
     fun getExternalDisplays(): Result<List<ExternalDisplayDto>>
 }

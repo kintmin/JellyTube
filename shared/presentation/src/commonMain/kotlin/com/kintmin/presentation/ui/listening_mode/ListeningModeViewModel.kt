@@ -116,7 +116,6 @@ class ListeningModeViewModel constructor(
         when (intent) {
             ListeningModeIntent.OnRefresh -> refresh()
 
-            // 남기기와 지우기가 엇갈리면 가려진 뒤에 표식이 남아, 정상 종료가 비정상 종료로 올라간다.
             ListeningModeIntent.OnShown -> viewModelScope.launch {
                 sessionMutex.withLock { startListeningModeSessionUseCase(Clock.System.now().toEpochMilliseconds()) }
             }
