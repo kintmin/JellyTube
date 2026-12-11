@@ -1,5 +1,13 @@
 package com.kintmin.presentation.ui.main
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.ui.Alignment
+import com.kintmin.presentation.ui.common.isLandscapeWindow
+import com.kintmin.presentation.ui.main.tab_bar.MainBottomTabBar
+import com.kintmin.presentation.ui.main.tab_bar.MainTabRail
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,20 +16,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ShortNavigationBar
-import androidx.compose.material3.ShortNavigationBarItem
-import androidx.compose.material3.ShortNavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -29,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -36,21 +38,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kintmin.domain.app_setting.model.PlaylistViewMode
+import com.kintmin.domain.listening_stats.model.ListenedAudioMediaKind
 import com.kintmin.presentation.animation.FloatingFieldVisibility
 import com.kintmin.presentation.platform.AppPermission
 import com.kintmin.presentation.platform.appUpdateInstaller
 import com.kintmin.presentation.platform.rememberAppVersionName
 import com.kintmin.presentation.platform.rememberPermissionController
 import com.kintmin.presentation.platform.rememberToaster
+import com.kintmin.presentation.platform.WebViewHandle
 import com.kintmin.presentation.platform.rememberWebViewHandle
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
 import com.kintmin.presentation.theme.topAppBarHeight
 import com.kintmin.presentation.theme.topAppBarIconSize
 import com.kintmin.presentation.theme.topAppBarRootTitleFontSize
@@ -60,17 +61,22 @@ import com.kintmin.presentation.ui.common.floatingField
 import com.kintmin.presentation.ui.audio_add.AudioAddView
 import com.kintmin.presentation.ui.main.bottom_sheet.PlaylistReorderBottomSheet
 import com.kintmin.presentation.ui.main.floating_action.MainFloatingActionButton
+import com.kintmin.presentation.ui.main.my_music.MyMusicUiState
+import com.kintmin.presentation.ui.main.my_music.MyMusicView
+import com.kintmin.presentation.ui.main.my_music.MyMusicViewModel
 import com.kintmin.presentation.ui.main.notice.BackupNoticeBanner
 import com.kintmin.presentation.ui.main.notice.EmptyLibraryNoticeBanner
 import com.kintmin.presentation.ui.main.notice.NotificationNoticeDialog
 import com.kintmin.presentation.ui.main.playlist.PlaylistEvent
 import com.kintmin.presentation.ui.main.playlist.PlaylistIntent
+import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeSwitchDialog
 import com.kintmin.presentation.ui.main.playlist.PlaylistItemUiState
 import com.kintmin.presentation.ui.main.playlist.PlaylistView
 import com.kintmin.presentation.ui.main.playlist.PlaylistViewModel
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeDownloadEvent
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeDownloadIntent
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeDownloadViewModel
+import com.kintmin.presentation.ui.main.youtube_search.YOUTUBE_HOME_URL
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeUrlField
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeWebView
 import com.kintmin.presentation.ui.player_bar.PlayerBar
@@ -78,9 +84,6 @@ import com.kintmin.presentation.ui.player_bar.PlayerBarIntent
 import com.kintmin.presentation.ui.player_bar.PlayerBarUiState
 import com.kintmin.presentation.ui.player_bar.PlayerBarViewModel
 import org.koin.compose.viewmodel.koinViewModel
-
-private val NAV_ICON_SIZE = 22.dp
-private val NAV_LABEL_FONT_SIZE = 11.sp
 
 @Composable
 fun MainScreen(
@@ -100,17 +103,30 @@ fun MainScreen(
     navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
     navigateToBackupRestore: () -> Unit,
+    navigateToListeningMode: () -> Unit,
+    navigateToMyMusicAudioList: (ListenedAudioMediaKind) -> Unit,
+    navigateToYearInListening: () -> Unit,
 ) {
     val toaster = rememberToaster()
     val mainViewModel = koinViewModel<MainViewModel>()
     val downloadViewModel = koinViewModel<YoutubeDownloadViewModel>()
     val playlistViewModel = koinViewModel<PlaylistViewModel>()
     val playerBarViewModel = koinViewModel<PlayerBarViewModel>()
+    val myMusicViewModel = koinViewModel<MyMusicViewModel>()
 
     val playlistUiState by playlistViewModel.uiState.collectAsState()
     val mainUiState by mainViewModel.uiState.collectAsState()
     val youtubeDownloadUiState by downloadViewModel.uiState.collectAsState()
     val currentMediaItem by playerBarViewModel.uiState.collectAsState()
+    // 탭을 볼 때만 모은다. 늘 모으면 재생 중 내내 통계를 다시 읽고, 날이 바뀌어도 기간이 어제에 머문다.
+    val myMusicUiState = if (mainUiState.tabItem == MainTabItem.MyMusic) {
+        myMusicViewModel.uiState.collectAsState().value
+    } else {
+        myMusicViewModel.uiState.value
+    }
+
+    // 탭을 옮겨도 인스턴스를 유지하려고 탭 바깥에서 만든다. 홈으로 돌리는 이벤트도 여기서 받는다.
+    val webViewHandle = rememberWebViewHandle()
 
     val appVersion = rememberAppVersionName()
     val uriHandler = LocalUriHandler.current
@@ -130,10 +146,13 @@ fun MainScreen(
         downloadViewModel.eventFlow.collect { event ->
             when (event) {
                 is YoutubeDownloadEvent.ShowToast -> toaster.show(event.message)
+                YoutubeDownloadEvent.LoadYoutubeHome ->
+                    webViewHandle.loadUrl(YOUTUBE_HOME_URL, clearHistoryAfterLoad = true)
             }
         }
     }
 
+    var listeningModeSwitchTarget by remember { mutableStateOf<PlaylistItemUiState?>(null) }
     LaunchedEffect(Unit) {
         playlistViewModel.eventFlow.collect { event ->
             when (event) {
@@ -141,9 +160,19 @@ fun MainScreen(
                 is PlaylistEvent.NavigateToPlaylistEditScreen -> navigateToPlaylistEdit(event.playlistId)
                 is PlaylistEvent.NavigateToPlaylistAddScreen -> navigateToPlaylistAdd(event.playlistId, event.playlistName)
                 is PlaylistEvent.ShowToast -> toaster.show(event.message)
+                is PlaylistEvent.ConfirmListeningMode -> listeningModeSwitchTarget = event.data
+                PlaylistEvent.NavigateToListeningModeScreen -> navigateToListeningMode()
             }
         }
     }
+
+    ListeningModeSwitchDialog(
+        playlistName = listeningModeSwitchTarget?.name,
+        onConfirm = {
+            listeningModeSwitchTarget?.let { playlistViewModel.sendIntent(PlaylistIntent.OnConfirmListeningMode(it)) }
+        },
+        onDismiss = { listeningModeSwitchTarget = null },
+    )
 
     MainScreen(
         hintSecretPlaylistEntry = hintSecretPlaylistEntry,
@@ -151,7 +180,9 @@ fun MainScreen(
         playlist = playlistUiState.playlists,
         playlistViewMode = playlistUiState.viewMode,
         playerBar = currentMediaItem,
+        myMusic = myMusicUiState,
         currentUrl = youtubeDownloadUiState.currentUrl,
+        webViewHandle = webViewHandle,
         isBackupNoticeVisible = mainUiState.isBackupNoticeVisible,
         isBackupFolderUnavailable = mainUiState.isBackupFolderUnavailable,
         isLibraryEmpty = mainUiState.isLibraryEmpty,
@@ -167,6 +198,8 @@ fun MainScreen(
         navigateToPlaylistTrack = navigateToPlaylistTrack,
         navigateToLyricsEdit = navigateToLyricsEdit,
         navigateToAudioEdit = navigateToAudioEdit,
+        navigateToMyMusicAudioList = navigateToMyMusicAudioList,
+        navigateToYearInListening = navigateToYearInListening,
         sendMainIntent = mainViewModel::sendIntent,
         sendYoutubeDownloadIntent = downloadViewModel::sendIntent,
         sendPlaylistIntent = playlistViewModel::sendIntent,
@@ -210,7 +243,9 @@ fun MainScreen(
     playlist: List<PlaylistItemUiState>,
     playlistViewMode: PlaylistViewMode = PlaylistViewMode.DEFAULT,
     playerBar: PlayerBarUiState,
+    myMusic: MyMusicUiState = MyMusicUiState(),
     currentUrl: String,
+    webViewHandle: WebViewHandle = rememberWebViewHandle(),
     isBackupNoticeVisible: Boolean,
     isBackupFolderUnavailable: Boolean = false,
     isLibraryEmpty: Boolean = false,
@@ -226,14 +261,13 @@ fun MainScreen(
     navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
     navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
+    navigateToMyMusicAudioList: (ListenedAudioMediaKind) -> Unit = {},
+    navigateToYearInListening: () -> Unit = {},
     sendMainIntent: (MainIntent) -> Unit,
     sendYoutubeDownloadIntent: (YoutubeDownloadIntent) -> Unit,
     sendPlaylistIntent: (PlaylistIntent) -> Unit,
     sendPlayerBarIntent: (PlayerBarIntent) -> Unit,
 ) {
-    // 탭을 옮겨도 인스턴스를 유지하려고 여기서 만든다.
-    val webViewHandle = rememberWebViewHandle()
-
     var isSearchFieldVisible by rememberSaveable { mutableStateOf(false) }
     var searchInput by rememberSaveable { mutableStateOf("") }
     val tabSaveableStateHolder = rememberSaveableStateHolder()
@@ -247,235 +281,232 @@ fun MainScreen(
         keyboardController?.hide()
     }
 
+    // 검색 탭은 방향과 상관없이 상단바를 두지 않는다. 유튜브 페이지가 제 머리말을 가져 막대가 둘 겹쳐
+    // 보인다. 그 탭의 동작은 받기 버튼 위에 띄운다. 가로의 플레이리스트 탭은 제목줄을 왼쪽 기둥으로 옮긴다.
+    val isLandscape = isLandscapeWindow()
+    fun toggleSearchField() {
+        val showSearchBar = !isSearchFieldVisible
+        isSearchFieldVisible = showSearchBar
+        if (showSearchBar) {
+            searchInput = ""
+        }
+    }
+    val searchFieldToggleDescription = if (isSearchFieldVisible) "URL 입력창 닫기" else "URL 입력창 열기"
+
+    val title: @Composable () -> Unit = {
+        LongPressHintBox(
+            isHintRequested = hintSecretPlaylistEntry && selectedTab == MainTabItem.Playlist,
+        ) {
+            Text(
+                // 유튜브 탭은 제목줄을 두지 않는다.
+                text = when (selectedTab) {
+                    MainTabItem.AddAudio -> "가져오기"
+                    MainTabItem.MyMusic -> "나의 음악"
+                    else -> "플레이리스트"
+                },
+                fontSize = topAppBarRootTitleFontSize,
+                lineHeight = topAppBarRootTitleLineHeight,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = if (selectedTab == MainTabItem.Playlist) {
+                    // 숨은 입구다. 눌림 표시도 접근성 동작도 두지 않아 있는지 드러나지 않게 한다.
+                    Modifier.pointerInput(Unit) {
+                        detectTapGestures(onLongPress = { navigateToSecretPlaylist() })
+                    }
+                } else {
+                    Modifier
+                }
+            )
+        }
+    }
+    val actions: @Composable RowScope.() -> Unit = {
+        if (selectedTab == MainTabItem.Playlist || selectedTab == MainTabItem.AddAudio) {
+            // 순서 변경은 내 플레이리스트에만 걸리므로 그 섹션 머리말이 갖는다.
+            // 상단바에는 화면 전체에 걸리는 것만 남긴다.
+            IconButton(
+                onClick = navigateToSetting,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Settings,
+                    modifier = Modifier.size(topAppBarIconSize),
+                    contentDescription = "설정 화면으로 이동",
+                )
+            }
+        }
+    }
+    val playerBarView: @Composable () -> Unit = {
+        PlayerBar(
+            data = playerBar,
+            sendIntent = sendPlayerBarIntent,
+            onClickBar = navigateToPlayerDetail,
+        )
+    }
+    val onSelectTab: (MainTabItem) -> Unit = { sendMainIntent(MainIntent.ChangeTab(it)) }
+    // 탭 막대를 직접 누른 때만 온다. 딥링크·뒤로가기로 탭이 바뀌는 길은 여기를 지나지 않는다.
+    val onReselectTab: (MainTabItem) -> Unit = { tab ->
+        if (tab == MainTabItem.Search) sendYoutubeDownloadIntent(YoutubeDownloadIntent.OnClickYoutubeHome)
+    }
+    val reselectLabel = if (selectedTab == MainTabItem.Search) "유튜브 홈으로 이동" else null
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
-            val title = when (selectedTab) {
-                MainTabItem.Search -> "다운받을 유튜브 영상 검색하기"
-                MainTabItem.Playlist -> "플레이리스트"
-                MainTabItem.AddAudio -> "가져오기"
-            }
-            Column {
+            if (!isLandscape && selectedTab != MainTabItem.Search) {
                 TopAppBar(
                     expandedHeight = topAppBarHeight,
-                    title = {
-                        LongPressHintBox(
-                            isHintRequested = hintSecretPlaylistEntry && selectedTab == MainTabItem.Playlist,
-                        ) {
-                            Text(
-                                text = title,
-                                fontSize = topAppBarRootTitleFontSize,
-                                lineHeight = topAppBarRootTitleLineHeight,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = when (selectedTab) {
-                                    MainTabItem.Search -> Modifier
-                                    // 숨은 입구다. 눌림 표시도 접근성 동작도 두지 않아 있는지 드러나지 않게 한다.
-                                    MainTabItem.Playlist -> Modifier.pointerInput(Unit) {
-                                        detectTapGestures(onLongPress = { navigateToSecretPlaylist() })
-                                    }
-                                    MainTabItem.AddAudio -> Modifier
-                                }
-                            )
-                        }
-                    },
-                    actions = {
-                        if (selectedTab == MainTabItem.Search) {
-                            IconButton(
-                                onClick = {
-                                    sendYoutubeDownloadIntent(YoutubeDownloadIntent.OnChangeUrl("https://m.youtube.com/"))
-                                },
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Home,
-                                    modifier = Modifier.size(topAppBarIconSize),
-                                    contentDescription = "유튜브 홈으로 이동",
-                                )
-                            }
-                            IconButton(
-                                onClick = {
-                                    val showSearchBar = !isSearchFieldVisible
-                                    isSearchFieldVisible = showSearchBar
-                                    if (showSearchBar) {
-                                        searchInput = ""
-                                    }
-                                },
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Link,
-                                    modifier = Modifier.size(topAppBarIconSize),
-                                    contentDescription = if (isSearchFieldVisible) "URL 입력창 닫기" else "URL 입력창 열기",
-                                )
-                            }
-                        }
-                        if (selectedTab != MainTabItem.Search) {
-                            // 순서 변경은 내 플레이리스트에만 걸리므로 그 섹션 머리말이 갖는다.
-                            // 상단바에는 화면 전체에 걸리는 것만 남긴다.
-                            IconButton(
-                                onClick = navigateToSetting,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Settings,
-                                    modifier = Modifier.size(topAppBarIconSize),
-                                    contentDescription = "설정 화면으로 이동",
-                                )
-                            }
-                        }
-                    },
-                )
-            }
-        },
-        floatingActionButton = {
-            if (selectedTab == MainTabItem.Search) {
-                MainFloatingActionButton(
-                    currentUrl = currentUrl,
-                    onClickDownload = { url, playlistId ->
-                        sendYoutubeDownloadIntent(YoutubeDownloadIntent.OnClickDownload(url, playlistId))
-                    },
-                    navigateToPlaylistDownload = navigateToPlaylistDownload,
+                    title = title,
+                    actions = actions,
                 )
             }
         },
         bottomBar = {
-            Column {
-                PlayerBar(
-                    data = playerBar,
-                    sendIntent = sendPlayerBarIntent,
-                    onClickBar = navigateToPlayerDetail,
-                )
-                // NavigationBar(80dp)는 높이를 줄이면 아이템이 잘린다. 64dp 짜리는 별도 컴포넌트다.
-                // 아이템은 아이콘을 위에서부터 고정 배치해 내용이 줄면 그만큼 아래가 빈다. 그래서 조금만 줄인다.
-                ShortNavigationBar {
-                    // 이 테마는 선택·비선택 아이콘 토큰이 모두 gray100 이라 기본값으로 두면 두 상태가
-                    // 같은 색이 된다. 색을 가르고, 색 하나에만 기대지 않도록 굵기로 한 번 더 가른다.
-                    val navigationBarItemColors = ShortNavigationBarItemDefaults.colors().copy(
-                        selectedIconColor = MaterialTheme.colorScheme.onSurface,
-                        selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                        unselectedIconColor = contentMuted,
-                        unselectedTextColor = contentMuted,
-                    )
-                    ShortNavigationBarItem(
-                        icon = { Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(NAV_ICON_SIZE)) },
-                        label = {
-                            Text(
-                                text = "유튜브",
-                                fontSize = NAV_LABEL_FONT_SIZE,
-                                fontWeight = if (selectedTab == MainTabItem.Search) FontWeight.Bold else FontWeight.Normal,
-                            )
-                        },
-                        selected = selectedTab == MainTabItem.Search,
-                        onClick = { sendMainIntent(MainIntent.ChangeTab(MainTabItem.Search)) },
-                        colors = navigationBarItemColors,
-                    )
-                    ShortNavigationBarItem(
-                        icon = { Icon(Icons.Rounded.VideoLibrary, contentDescription = null, modifier = Modifier.size(NAV_ICON_SIZE)) },
-                        label = {
-                            Text(
-                                text = "플레이리스트",
-                                fontSize = NAV_LABEL_FONT_SIZE,
-                                fontWeight = if (selectedTab == MainTabItem.Playlist) FontWeight.Bold else FontWeight.Normal,
-                            )
-                        },
-                        selected = selectedTab == MainTabItem.Playlist,
-                        onClick = { sendMainIntent(MainIntent.ChangeTab(MainTabItem.Playlist)) },
-                        colors = navigationBarItemColors,
-                    )
-                    ShortNavigationBarItem(
-                        icon = { Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(NAV_ICON_SIZE)) },
-                        label = {
-                            Text(
-                                text = "가져오기",
-                                fontSize = NAV_LABEL_FONT_SIZE,
-                                fontWeight = if (selectedTab == MainTabItem.AddAudio) FontWeight.Bold else FontWeight.Normal,
-                            )
-                        },
-                        selected = selectedTab == MainTabItem.AddAudio,
-                        onClick = { sendMainIntent(MainIntent.ChangeTab(MainTabItem.AddAudio)) },
-                        colors = navigationBarItemColors,
+            if (!isLandscape) {
+                Column {
+                    playerBarView()
+                    MainBottomTabBar(
+                        selectedTab = selectedTab,
+                        onSelectTab = onSelectTab,
+                        onReselectTab = onReselectTab,
+                        reselectLabel = reselectLabel,
                     )
                 }
             }
         }
     ) { innerPadding ->
-        tabSaveableStateHolder.SaveableStateProvider(key = selectedTab.name) {
-            when (selectedTab) {
-                MainTabItem.Search -> Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                ) {
-                    YoutubeWebView(
-                        currentUrl = currentUrl,
-                        webViewHandle = webViewHandle,
-                        sendIntent = sendYoutubeDownloadIntent,
-                        onNavigateToPlaylist = {
-                            sendMainIntent(MainIntent.ChangeTab(MainTabItem.Playlist))
-                        },
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                    FloatingFieldVisibility(visible = isSearchFieldVisible) {
-                        YoutubeUrlField(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
-                                .floatingField(),
-                            value = searchInput,
-                            onValueChange = { searchInput = it },
-                            onSubmit = { submitSearchUrl() },
-                        )
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+        ) {
+            if (isLandscape) {
+                MainTabRail(
+                    selectedTab = selectedTab,
+                    onSelectTab = onSelectTab,
+                    onReselectTab = onReselectTab,
+                    reselectLabel = reselectLabel,
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Box(modifier = Modifier.weight(1f)) {
+                    tabSaveableStateHolder.SaveableStateProvider(key = selectedTab.name) {
+                        when (selectedTab) {
+                            MainTabItem.Search -> Box(modifier = Modifier.fillMaxSize()) {
+                                YoutubeWebView(
+                                    currentUrl = currentUrl,
+                                    webViewHandle = webViewHandle,
+                                    sendIntent = sendYoutubeDownloadIntent,
+                                    onNavigateToPlaylist = { onSelectTab(MainTabItem.Playlist) },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                                FloatingFieldVisibility(visible = isSearchFieldVisible) {
+                                    YoutubeUrlField(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                                            .floatingField(),
+                                        value = searchInput,
+                                        onValueChange = { searchInput = it },
+                                        onSubmit = { submitSearchUrl() },
+                                    )
+                                }
+                                // Scaffold 의 FAB 자리는 아래 막대 위라서, 재생바가 내용 안으로 들어오는 가로에서는 재생바를 덮는다.
+                                Column(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .padding(16.dp),
+                                    horizontalAlignment = Alignment.End,
+                                ) {
+                                    SmallFloatingActionButton(onClick = ::toggleSearchField) {
+                                        Icon(
+                                            imageVector = if (isSearchFieldVisible) Icons.Rounded.Close else Icons.Rounded.Link,
+                                            contentDescription = searchFieldToggleDescription,
+                                        )
+                                    }
+                                    MainFloatingActionButton(
+                                        currentUrl = currentUrl,
+                                        onClickDownload = { url, playlistId ->
+                                            sendYoutubeDownloadIntent(YoutubeDownloadIntent.OnClickDownload(url, playlistId))
+                                        },
+                                        navigateToPlaylistDownload = navigateToPlaylistDownload,
+                                    )
+                                }
+                            }
+
+                            // 백업 안내는 보관함을 보는 자리에 둔다 — 지킬 것이 거기 있다.
+                            MainTabItem.Playlist -> PlaylistView(
+                                modifier = Modifier.fillMaxSize(),
+                                data = playlist,
+                                viewMode = playlistViewMode,
+                                nowPlayingPlaylistId = playerBar.playlistId,
+                                isPlaybackPlaying = playerBar.isPlaying,
+                                nowPlayingImageFileFullPath = playerBar.imageFileFullPath,
+                                sendIntent = sendPlaylistIntent,
+                                // 위 여백은 목록의 contentPadding 이 이미 준다.
+                                header = when {
+                                    isLibraryEmpty -> {
+                                        {
+                                            EmptyLibraryNoticeBanner(
+                                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                                                onClick = { onSelectTab(MainTabItem.AddAudio) },
+                                                onClickRestore = navigateToBackupRestore,
+                                            )
+                                        }
+                                    }
+
+                                    isBackupNoticeVisible -> {
+                                        {
+                                            BackupNoticeBanner(
+                                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                                                isFolderUnavailable = isBackupFolderUnavailable,
+                                                onClick = navigateToBackupRestore,
+                                                onDismiss = { sendMainIntent(MainIntent.DismissBackupNotice) },
+                                            )
+                                        }
+                                    }
+
+                                    else -> null
+                                },
+                                isSideBySide = isLandscape,
+                                sideTitleBar = {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(topAppBarHeight)
+                                            .padding(start = 16.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Box(modifier = Modifier.weight(1f)) { title() }
+                                        actions()
+                                    }
+                                },
+                                sidePlayerBar = playerBarView,
+                            )
+
+                            MainTabItem.AddAudio -> AudioAddView(
+                                modifier = Modifier.fillMaxSize(),
+                                navigateToFileShareReceive = navigateToFileShareReceive,
+                                navigateToDataMigrationReceive = navigateToDataMigrationReceive,
+                                navigateToDataMigrationSend = navigateToDataMigrationSend,
+                                navigateToDeviceSave = navigateToDeviceSave,
+                                navigateToPlaylistTrack = navigateToPlaylistTrack,
+                                navigateToLyricsEdit = navigateToLyricsEdit,
+                                navigateToAudioEdit = navigateToAudioEdit,
+                            )
+
+                            MainTabItem.MyMusic -> MyMusicView(
+                                modifier = Modifier.fillMaxSize(),
+                                uiState = myMusic,
+                                navigateToAudioMediaList = navigateToMyMusicAudioList,
+                                navigateToYearInListening = navigateToYearInListening,
+                            )
+
+                        }
                     }
                 }
-
-                // 백업 안내는 보관함을 보는 자리에 둔다 — 지킬 것이 거기 있다.
-                MainTabItem.Playlist -> PlaylistView(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    data = playlist,
-                    viewMode = playlistViewMode,
-                    nowPlayingPlaylistId = playerBar.playlistId,
-                    isPlaybackPlaying = playerBar.isPlaying,
-                    nowPlayingImageFileFullPath = playerBar.imageFileFullPath,
-                    sendIntent = sendPlaylistIntent,
-                    // 위 여백은 목록의 contentPadding 이 이미 준다.
-                    header = when {
-                        isLibraryEmpty -> {
-                            {
-                                EmptyLibraryNoticeBanner(
-                                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-                                    onClick = { sendMainIntent(MainIntent.ChangeTab(MainTabItem.AddAudio)) },
-                                    onClickRestore = navigateToBackupRestore,
-                                )
-                            }
-                        }
-
-                        isBackupNoticeVisible -> {
-                            {
-                                BackupNoticeBanner(
-                                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-                                    isFolderUnavailable = isBackupFolderUnavailable,
-                                    onClick = navigateToBackupRestore,
-                                    onDismiss = { sendMainIntent(MainIntent.DismissBackupNotice) },
-                                )
-                            }
-                        }
-
-                        else -> null
-                    },
-                )
-
-                MainTabItem.AddAudio -> AudioAddView(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    navigateToFileShareReceive = navigateToFileShareReceive,
-                    navigateToDataMigrationReceive = navigateToDataMigrationReceive,
-                    navigateToDataMigrationSend = navigateToDataMigrationSend,
-                    navigateToDeviceSave = navigateToDeviceSave,
-                    navigateToPlaylistTrack = navigateToPlaylistTrack,
-                    navigateToLyricsEdit = navigateToLyricsEdit,
-                    navigateToAudioEdit = navigateToAudioEdit,
-                )
+                // 플레이리스트 탭은 재생바를 오른쪽 그리드 아래에만 둔다. 그 탭이 직접 그린다.
+                if (isLandscape && selectedTab != MainTabItem.Playlist) {
+                    playerBarView()
+                }
             }
         }
     }

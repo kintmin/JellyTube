@@ -128,7 +128,7 @@ class ImportMigrationDataUseCase constructor(
             val localFiles = redownloaded.values
                 .map { MigrationFile(MigrationFileKind.AUDIO, it.fileNameWithExt) }
                 .toSet()
-            val transferPlan = planWithout(source, target, choice, localFiles)
+            val transferPlan = planWithout(source, target, choice, localFiles, export.isDeviceMove)
 
             val unavailableFiles = transfer(endpoint, token, availableEntries, transferPlan, secretIds, onProgress)
 
@@ -148,6 +148,7 @@ class ImportMigrationDataUseCase constructor(
                 target,
                 choice,
                 localFiles,
+                export.isDeviceMove,
             )
 
             applyPlan
@@ -193,7 +194,9 @@ class ImportMigrationDataUseCase constructor(
         target: MigrationSnapshot,
         choice: MigrationChoice,
         localFiles: Set<MigrationFile>,
-    ) = MigrationPlanner.plan(source, target, choice).let { it.copy(requiredFiles = it.requiredFiles - localFiles) }
+        isDeviceMove: Boolean,
+    ) = MigrationPlanner.plan(source, target, choice, keepsOriginalTime = isDeviceMove)
+        .let { it.copy(requiredFiles = it.requiredFiles - localFiles) }
 
     /** 보내는 쪽 곡 id → 다시 받은 파일. 실패한 곡은 [failures] 에 더한다. */
     private suspend fun redownload(

@@ -8,6 +8,10 @@ import com.kintmin.domain.app_setting.model.ListeningModePlaybackBarStyle
 sealed interface ListeningModeIntent {
     data object OnRefresh : ListeningModeIntent
 
+    data object OnShown : ListeningModeIntent
+    data object OnHidden : ListeningModeIntent
+    data object OnEffectUnavailable : ListeningModeIntent
+
     /** 조작부가 아닌 빈 곳을 눌렀다. 조작부를 띄우거나 걷는다. */
     data object OnTapEmptyArea : ListeningModeIntent
 

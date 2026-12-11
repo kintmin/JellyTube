@@ -17,10 +17,15 @@ import com.kintmin.data.network.data_source_impl.KaraokeDataSourceImpl
 import com.kintmin.data.network.data_source_impl.GitHubReleaseDataSourceImpl
 import com.kintmin.data.network.data_source_impl.LyricsDataSourceImpl
 import com.kintmin.data.repository_impl.*
+import com.kintmin.data.karaoke_pitch.KaraokePitchRepositoryImpl
 import com.kintmin.domain.app_log.repository.AppLogRepository
 import com.kintmin.domain.app_log.usecase.*
 import com.kintmin.domain.app_setting.repository.AppSettingRepository
 import com.kintmin.domain.app_setting.usecase.*
+import com.kintmin.domain.listening_mode.repository.ListeningModeSessionRepository
+import com.kintmin.domain.listening_mode.usecase.EndListeningModeSessionUseCase
+import com.kintmin.domain.listening_mode.usecase.ReportAbnormalListeningModeExitUseCase
+import com.kintmin.domain.listening_mode.usecase.StartListeningModeSessionUseCase
 import com.kintmin.domain.audio_edit.repository.AudioEditRepository
 import com.kintmin.domain.audio_edit.usecase.*
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
@@ -41,6 +46,15 @@ import com.kintmin.domain.karaoke.repository.KaraokeRepository
 import com.kintmin.domain.app_update.repository.AppUpdateRepository
 import com.kintmin.domain.app_update.usecase.*
 import com.kintmin.domain.karaoke.usecase.*
+import com.kintmin.domain.karaoke_pitch.repository.KaraokePitchRepository
+import com.kintmin.domain.karaoke_pitch.usecase.AnalyzeKaraokePitchUseCase
+import com.kintmin.domain.karaoke_pitch.usecase.GetKaraokePitchStatusUseCase
+import com.kintmin.domain.karaoke_pitch.usecase.SaveKaraokePitchNotesUseCase
+import com.kintmin.domain.karaoke_pitch.usecase.SegmentPitchNotesUseCase
+import com.kintmin.domain.listening_stats.repository.ListeningStatsRepository
+import com.kintmin.domain.listening_stats.usecase.GetListenedAudioMediaListUseCase
+import com.kintmin.domain.listening_stats.usecase.GetMyMusicOverviewUseCase
+import com.kintmin.domain.listening_stats.usecase.GetYearInListeningUseCase
 import com.kintmin.domain.lyrics.repository.LyricsRepository
 import com.kintmin.domain.lyrics.repository.LyricsTranslationRepository
 import com.kintmin.domain.lyrics.usecase.*
@@ -100,13 +114,16 @@ val dataCommonModule: Module = module {
     single { get<JellyTubeDatabase>().playlistDao() }
     single { get<JellyTubeDatabase>().playlistTrackDao() }
     single { get<JellyTubeDatabase>().stepDao() }
+    single { get<JellyTubeDatabase>().listenEventDao() }
     single { get<JellyTubeDatabase>().audioEditProjectDao() }
+    single { get<JellyTubeDatabase>().karaokePitchDao() }
     single { get<JellyTubeDatabase>().thumbnailEditProjectDao() }
     singleOf(::AudioMediaFacade)
 
     singleOf(::AppLogRepositoryImpl) bind AppLogRepository::class
     singleOf(::SentryAppLog) bind AppLog::class
     singleOf(::AppSettingRepositoryImpl) bind AppSettingRepository::class
+    single<ListeningModeSessionRepository> { ListeningModeSessionRepositoryImpl(get()) }
     singleOf(::AudioEditRepositoryImpl) bind AudioEditRepository::class
     singleOf(::AudioMediaRepositoryImpl) bind AudioMediaRepository::class
     singleOf(::AudioPlaySettingRepositoryImpl) bind AudioPlaySettingRepository::class
@@ -114,9 +131,11 @@ val dataCommonModule: Module = module {
     singleOf(::BackupRepositoryImpl) bind BackupRepository::class
     singleOf(::DataMigrationRepositoryImpl) bind DataMigrationRepository::class
     singleOf(::DeviceStatusRepositoryImpl) bind DeviceStatusRepository::class
+    singleOf(::ListeningStatsRepositoryImpl) bind ListeningStatsRepository::class
     singleOf(::LyricsRepositoryImpl) bind LyricsRepository::class
     singleOf(::LyricsTranslationRepositoryImpl) bind LyricsTranslationRepository::class
     singleOf(::KaraokeRepositoryImpl) bind KaraokeRepository::class
+    single<KaraokePitchRepository> { KaraokePitchRepositoryImpl(client = get(), estimator = get(), karaokePitchDao = get()) }
     single<AppUpdateRepository> { AppUpdateRepositoryImpl(get(), get(), appInstallerExtension) }
     singleOf(::PlaylistRepositoryImpl) bind PlaylistRepository::class
     singleOf(::SecretModeRepositoryImpl) bind SecretModeRepository::class
@@ -137,6 +156,9 @@ val dataCommonModule: Module = module {
     factoryOf(::FetchPlaylistViewModeFlowUseCase)
     factoryOf(::UpdatePlaylistViewModeUseCase)
     factoryOf(::FetchListeningModeLayoutFlowUseCase)
+    factoryOf(::StartListeningModeSessionUseCase)
+    factoryOf(::EndListeningModeSessionUseCase)
+    factoryOf(::ReportAbnormalListeningModeExitUseCase)
     factoryOf(::UpdateListeningModeLayoutUseCase)
     factoryOf(::UpdatePlaylistIdOnDownloadUseCase)
     factoryOf(::FetchDownloadTargetPlaylistsFlowUseCase)
@@ -193,6 +215,7 @@ val dataCommonModule: Module = module {
     factoryOf(::ExportAudioMediaListToDeviceUseCase)
     factoryOf(::FetchAllAudioMediaListFlowUseCase)
     factoryOf(::FetchAudioFileSizeUseCase)
+    factoryOf(::FetchImageFileInfoUseCase)
     factoryOf(::ImportSharedAudioMediaUseCase)
     factoryOf(::ImportUploadedAudioMediaUseCase)
     factoryOf(::ValidateUploadedAudioFileNameUseCase)
@@ -229,6 +252,10 @@ val dataCommonModule: Module = module {
     factoryOf(::SearchKaraokeUseCase)
     factoryOf(::ApplyKaraokeNumberToAudioMediaUseCase)
     factoryOf(::DeleteAudioMediaKaraokeNumberUseCase)
+    factoryOf(::SegmentPitchNotesUseCase)
+    factoryOf(::GetKaraokePitchStatusUseCase)
+    factoryOf(::AnalyzeKaraokePitchUseCase)
+    factoryOf(::SaveKaraokePitchNotesUseCase)
     factoryOf(::FetchIsPlaybackRepeatingFlowUseCase)
     factoryOf(::FetchIsPlaybackShufflingFlowUseCase)
     factoryOf(::FetchPlaybackPitchSemitoneFlowUseCase)
@@ -277,6 +304,9 @@ val dataCommonModule: Module = module {
     factoryOf(::GetHalfHourlyStepsUseCase)
     factoryOf(::GetLastStepSensorForTodayUseCase)
     factoryOf(::GetMonthlyDailyStepsUseCase)
+    factoryOf(::GetMyMusicOverviewUseCase)
+    factoryOf(::GetListenedAudioMediaListUseCase)
+    factoryOf(::GetYearInListeningUseCase)
     factoryOf(::GetStepCountUseCase)
     factoryOf(::ReplaceStepSensorsUseCase)
     factoryOf(::ResetDataOncePerDayUseCase)

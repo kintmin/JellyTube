@@ -8,6 +8,7 @@ import com.kintmin.domain.audio_edit.model.AudioEditTimeline
 import com.kintmin.domain.audio_edit.model.AudioWaveform
 import com.kintmin.presentation.theme.accentContent
 import com.kintmin.presentation.theme.outlineSubtle
+import com.kintmin.presentation.ui.custom_ui.timeline.TimelineViewportState
 
 /** 조각이 있는 곳에만 파형 막대를 그린다. 옮긴 조각은 원본 시각으로 환산해 그 자리 파형을 쓴다. */
 internal fun DrawScope.drawWaveformBars(

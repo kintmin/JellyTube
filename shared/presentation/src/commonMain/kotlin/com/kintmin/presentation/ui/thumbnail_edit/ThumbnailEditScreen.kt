@@ -46,7 +46,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
@@ -55,9 +54,11 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kintmin.presentation.platform.prefersStylusOnlyDrawing
 import com.kintmin.presentation.platform.rememberImagePicker
 import com.kintmin.presentation.platform.rememberToaster
+import com.kintmin.presentation.platform.windowSize
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.common.BackNavigationIconButton
 import com.kintmin.presentation.ui.common.DetailTopAppBar
+import com.kintmin.presentation.ui.common.EditExitDialog
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailCanvasView
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailPixelSource
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailToolOverlay
@@ -67,7 +68,6 @@ import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailDrawin
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailEyedropperState
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailLayerTransformState
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailViewportState
-import com.kintmin.presentation.ui.thumbnail_edit.dialog.ThumbnailEditExitDialog
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailCanvasSizeLabel
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailColorTarget
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailEraserSettingsPanel
@@ -133,14 +133,15 @@ fun ThumbnailEditScreen(
         if (!data.isSaving) isShowExitDialog = true
     }
 
-    ThumbnailEditExitDialog(
+    EditExitDialog(
         isShow = isShowExitDialog,
         onDismiss = { isShowExitDialog = false },
-        onConfirmExit = navigateToBack,
+        onDiscard = navigateToBack,
+        onSave = { sendIntent(ThumbnailEditIntent.OnClickSave) },
     )
 
     // 가로에서는 모자라는 것이 높이다. 조작부를 위아래에서 걷어 옆으로 띄운다.
-    val windowSize = LocalWindowInfo.current.containerSize
+    val windowSize = windowSize()
     val isLandscape = windowSize.width > windowSize.height
 
     Scaffold(

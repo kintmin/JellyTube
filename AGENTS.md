@@ -214,6 +214,8 @@ Kotlin Multiplatform 앱. 하나의 공유 코어를 Android / iOS / Desktop 이
 - **Android 빌드와 iOS 앱 빌드는 Rust 를 요구한다** — 감상모드 이펙트의 렌더러를 빌드 때 소스에서
   만든다(`docs/DECISIONS.md`). rustup 과 해당 타깃, Android 는 `cargo-ndk` 가 있어야 하고 NDK 는
   빌드가 고정한 버전을 쓴다.
+  iOS 앱 빌드는 처음 한 번 노래방 음정의 ONNX Runtime 정적 라이브러리를 `ort` Release 에서 받아
+  고정 해시로 대조하므로 네트워크가 필요하다.
 - **macOS**: `./gradlew`. 프레임워크를 링크한 뒤 `xcodebuild` 로 앱을 빌드한다.
 - **검증 태스크의 판정은 `buildSrc` 에 둔다.** task action 이 빌드 스크립트의 함수나 최상위 값을
   참조하면 스크립트 객체를 직렬화할 수 없어 **configuration cache 가 빌드를 실패시킨다.** 값만

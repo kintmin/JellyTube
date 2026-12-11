@@ -1,13 +1,24 @@
 package com.kintmin.presentation.ui.playlist_edit
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.ButtonDefaults
@@ -20,12 +31,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.animation.FocusSpreadOverlay
 import com.kintmin.presentation.platform.rememberImagePicker
@@ -38,7 +55,9 @@ import com.kintmin.presentation.ui.common.BottomActionBar
 import com.kintmin.presentation.ui.common.BottomActionButton
 import com.kintmin.presentation.ui.common.ReorderableItem
 import com.kintmin.presentation.ui.common.SelectionTopAppBar
+import com.kintmin.presentation.ui.common.SideColumnWidth
 import com.kintmin.presentation.ui.common.dragToSelect
+import com.kintmin.presentation.ui.common.isLandscapeWindow
 import com.kintmin.presentation.ui.playlist_detail.dialog.RemoveAudioMediaFromPlaylistDialog
 import com.kintmin.presentation.ui.playlist_edit.dialog.DeleteFullAudioMediaListDialog
 import com.kintmin.presentation.ui.playlist_edit.header.PlaylistEditHeaderUiState
@@ -99,6 +118,7 @@ fun PlaylistEditScreen(
     focusAudioMediaId: Int? = null,
     sendIntent: (PlaylistEditListIntent) -> Unit,
 ) {
+    val isSideBySide = isLandscapeWindow()
     val scrollState = rememberLazyListState()
     val reorderState = rememberReorderState(
         listState = scrollState,
@@ -109,7 +129,7 @@ fun PlaylistEditScreen(
         listState = scrollState,
         focusId = focusAudioMediaId,
         ids = dataList.map { it.id },
-        indexOffset = 1,
+        indexOffset = if (isSideBySide) 0 else 1,
     )
 
     var isShowDialog by remember { mutableStateOf(false) }
@@ -130,6 +150,25 @@ fun PlaylistEditScreen(
         selectedMediaCount = checkedItemCount,
         isSecretPlaylist = headerData.isSecretPlaylist,
     )
+
+    val header: @Composable () -> Unit = {
+        PlaylistEditHeaderView(
+            data = headerData,
+            onClickPickImage = onClickPickImage,
+            onClickEditThumbnail = onClickEditThumbnail,
+            sendIntent = sendIntent,
+        )
+    }
+    val removeAction: @Composable () -> Unit = {
+        if (checkedItemCount > 0 && !isBasePlaylist) {
+            BottomActionBar {
+                BottomActionButton(
+                    text = "${checkedItemCount}곡 플레이리스트에서 빼기",
+                    onClick = { isShowRemoveDialog = true },
+                )
+            }
+        }
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -162,77 +201,126 @@ fun PlaylistEditScreen(
             )
         },
         bottomBar = {
-            if (checkedItemCount > 0 && !isBasePlaylist) {
-                BottomActionBar {
-                    BottomActionButton(
-                        text = "${checkedItemCount}곡 플레이리스트에서 빼기",
-                        onClick = { isShowRemoveDialog = true },
-                    )
-                }
-            }
+            if (!isSideBySide) removeAction()
         }
     ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding())
-                .dragToSelect(
-                    listState = scrollState,
-                    selectableIds = reorderState.items.map { it.id },
-                    checkedIds = dataList.filter { it.isChecked }.map { it.id }.toSet(),
-                    onCheckedIdsChange = { sendIntent(PlaylistEditListIntent.OnDragSelectItems(it)) },
-                ),
-            contentPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding()),
-            state = scrollState,
-        ) {
-            item(
-                key = -headerData.id,
+        val list: @Composable (Modifier, Dp) -> Unit = { modifier, bottomPadding ->
+            LazyColumn(
+                modifier = modifier
+                    .dragToSelect(
+                        listState = scrollState,
+                        selectableIds = reorderState.items.map { it.id },
+                        checkedIds = dataList.filter { it.isChecked }.map { it.id }.toSet(),
+                        onCheckedIdsChange = { sendIntent(PlaylistEditListIntent.OnDragSelectItems(it)) },
+                    ),
+                contentPadding = PaddingValues(bottom = bottomPadding),
+                state = scrollState,
             ) {
-                PlaylistEditHeaderView(
-                    data = headerData,
-                    onClickPickImage = onClickPickImage,
-                    onClickEditThumbnail = onClickEditThumbnail,
-                    sendIntent = sendIntent,
-                )
-            }
+                if (!isSideBySide) {
+                    item(
+                        key = -headerData.id,
+                    ) {
+                        header()
+                    }
+                }
 
-            itemsIndexed(
-                items = reorderState.items,
-                key = { _, item -> item.id },
-            ) { _, item ->
-                ReorderableItem(
-                    state = reorderState,
-                    id = item.id,
-                    modifier = Modifier.height(80.dp),
-                    onDragEnd = {
-                        if (!reorderState.isOrderChanged) return@ReorderableItem
-                        reorderState.getDraggingItemIndex()?.let {
-                            sendIntent(
-                                PlaylistEditListIntent.ReorderAudioItem(
-                                    reorderData = item,
-                                    targetData = dataList[it]
-                                ),
+                itemsIndexed(
+                    items = reorderState.items,
+                    key = { _, item -> item.id },
+                ) { _, item ->
+                    ReorderableItem(
+                        state = reorderState,
+                        id = item.id,
+                        modifier = Modifier.height(80.dp),
+                        onDragEnd = {
+                            if (!reorderState.isOrderChanged) return@ReorderableItem
+                            reorderState.getDraggingItemIndex()?.let {
+                                sendIntent(
+                                    PlaylistEditListIntent.ReorderAudioItem(
+                                        reorderData = item,
+                                        targetData = dataList[it]
+                                    ),
+                                )
+                            }
+                        },
+                    ) { dragHandleModifier ->
+                        PlaylistEditListItemView(
+                            data = item,
+                            modifier = Modifier.fillMaxSize(),
+                            sendIntent = sendIntent,
+                            dragHandleModifier = dragHandleModifier,
+                        )
+                        if (focusSpread.highlightedId == item.id) {
+                            FocusSpreadOverlay(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .clipToBounds(),
+                                progress = focusSpread.progress,
                             )
                         }
-                    },
-                ) { dragHandleModifier ->
-                    PlaylistEditListItemView(
-                        data = item,
-                        modifier = Modifier.fillMaxSize(),
-                        sendIntent = sendIntent,
-                        dragHandleModifier = dragHandleModifier,
-                    )
-                    if (focusSpread.highlightedId == item.id) {
-                        FocusSpreadOverlay(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .clipToBounds(),
-                            progress = focusSpread.progress,
-                        )
                     }
                 }
             }
         }
+
+        if (isSideBySide) {
+            val layoutDirection = LocalLayoutDirection.current
+            // 옆으로 선 내비게이션 바가 행 끝의 순서 손잡이를 덮지 않게 양옆을 비킨다.
+            val sidePadding = PaddingValues(
+                start = innerPadding.calculateStartPadding(layoutDirection),
+                top = innerPadding.calculateTopPadding(),
+                end = innerPadding.calculateEndPadding(layoutDirection),
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(sidePadding)
+                    // 아래 버튼이 내비게이션 바 폭을 한 번 더 비켜 가운데에서 밀려나지 않게 한다.
+                    .consumeWindowInsets(sidePadding),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .width(SideColumnWidth)
+                        .fillMaxHeight()
+                        // 가로에서 키보드가 올라오면 입력칸이 그 밑에 깔리므로 남는 높이 안으로 끌어 올린다.
+                        .imePadding()
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    header()
+                }
+                // 버튼은 목록 위에 띄운다. 마지막 곡이 버튼 밑에서 끌려 나오게 그 높이만큼 끝을 비운다.
+                var removeActionHeight by remember { mutableIntStateOf(0) }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                ) {
+                    // 버튼이 없을 때도 마지막 곡이 아래 제스처 바에 깔리지 않게 한다.
+                    list(
+                        Modifier.fillMaxSize(),
+                        maxOf(
+                            with(LocalDensity.current) { removeActionHeight.toDp() },
+                            innerPadding.calculateBottomPadding(),
+                        ),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .onSizeChanged { removeActionHeight = it.height },
+                    ) {
+                        removeAction()
+                    }
+                }
+            }
+            return@Scaffold
+        }
+
+        list(
+            Modifier
+                .fillMaxSize()
+                .padding(top = innerPadding.calculateTopPadding()),
+            innerPadding.calculateBottomPadding(),
+        )
     }
 }
 

@@ -1,0 +1,24 @@
+diff --git a/onnxruntime/core/session/interop_api.cc b/onnxruntime/core/session/interop_api.cc
+index 6f208c0..448fe08 100644
+--- a/onnxruntime/core/session/interop_api.cc
++++ b/onnxruntime/core/session/interop_api.cc
+@@ -410,6 +410,19 @@ ORT_API_STATUS_IMPL(OrtInteropAPI::DeinitGraphicsInteropForEpDevice, _In_ const
+   API_IMPL_END
+ }
+ 
++// 1.30 의 축소 분기에 빠져 있어 아래 테이블이 정적 링크에서 미정의 심볼이 된다
++ORT_API(void, OrtInteropAPI::ReleaseExternalResourceImporter, _Frees_ptr_opt_ OrtExternalResourceImporter* importer) {
++  ORT_UNUSED_PARAMETER(importer);
++}
++
++ORT_API(void, OrtInteropAPI::ReleaseExternalMemoryHandle, _Frees_ptr_opt_ OrtExternalMemoryHandle* handle) {
++  ORT_UNUSED_PARAMETER(handle);
++}
++
++ORT_API(void, OrtInteropAPI::ReleaseExternalSemaphoreHandle, _Frees_ptr_opt_ OrtExternalSemaphoreHandle* handle) {
++  ORT_UNUSED_PARAMETER(handle);
++}
++
+ #endif  // !defined(ORT_MINIMAL_BUILD)
+ 
+ static constexpr OrtInteropApi ort_interop_api = {

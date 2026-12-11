@@ -288,6 +288,8 @@ class RestoreBackupUseCaseTest {
         ).getOrThrow()
 
         val plan = repository.appliedPlan!!
+        // 내 백업을 되돌리는 것이라 만든 시각을 그대로 둔다.
+        assertTrue(plan.keepsOriginalTime)
         assertTrue(plan.newAudioMedias.isEmpty())
         assertTrue(MigrationTrackAddition(MigrationRef.Incoming(50), listOf(MigrationRef.Existing(7))) in plan.trackAdditions)
         coVerify(exactly = 0) { audioMediaRepository.downloadAudioFile(any()) }

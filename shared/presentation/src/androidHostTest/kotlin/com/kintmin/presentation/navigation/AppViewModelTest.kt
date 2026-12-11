@@ -7,6 +7,7 @@ import com.kintmin.domain.audio_play_setting.usecase.FetchPlaybackPitchSemitoneF
 import com.kintmin.domain.audio_play_setting.usecase.FetchPlaybackSpeedFlowUseCase
 import com.kintmin.domain.backup.usecase.BackupIfDueUseCase
 import com.kintmin.domain.data_migration.usecase.ClearStaleMigrationStagingUseCase
+import com.kintmin.domain.listening_mode.usecase.ReportAbnormalListeningModeExitUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.FetchPlaylistsByTypeUseCase
 import com.kintmin.domain.secret_mode.model.SecretModeEndReason
@@ -71,6 +72,7 @@ class AppViewModelTest {
     private val runningTaskMonitor = mockk<RunningTaskMonitor> {
         coEvery { runningTasks() } answers { this@AppViewModelTest.runningTasks.value }
     }
+    private val reportAbnormalListeningModeExitUseCase = mockk<ReportAbnormalListeningModeExitUseCase>(relaxed = true)
     private val appLog = mockk<AppLog>(relaxed = true)
 
     @Before
@@ -99,6 +101,7 @@ class AppViewModelTest {
             fetchSecretAudioMediaIdListFlowUseCase = fetchSecretAudioMediaIdListFlowUseCase,
             backupIfDueUseCase = mockk(),
             clearStaleMigrationStagingUseCase = mockk(),
+            reportAbnormalListeningModeExitUseCase = reportAbnormalListeningModeExitUseCase,
             runningTaskMonitor = mockk(),
             appLog = appLog,
         )
@@ -107,6 +110,13 @@ class AppViewModelTest {
         verify { manager.setShuffleMode(true) }
         verify { manager.setPlaybackSpeed(1.5f) }
         verify { manager.setPlaybackPitchSemitone(2) }
+    }
+
+    @Test
+    fun `앱이 뜨면 감상모드가 보이던 중에 끝났는지 점검한다`() {
+        createViewModel()
+
+        coVerify(exactly = 1) { reportAbnormalListeningModeExitUseCase() }
     }
 
     @Test
@@ -310,6 +320,7 @@ class AppViewModelTest {
         fetchSecretAudioMediaIdListFlowUseCase = fetchSecretAudioMediaIdListFlowUseCase,
         backupIfDueUseCase = backupIfDueUseCase,
         clearStaleMigrationStagingUseCase = clearStaleMigrationStagingUseCase,
+        reportAbnormalListeningModeExitUseCase = reportAbnormalListeningModeExitUseCase,
         runningTaskMonitor = runningTaskMonitor,
         appLog = appLog,
     ).also { if (secretScreensLeft) it.sendIntent(AppIntent.OnSecretScreensLeft) }

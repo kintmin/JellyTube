@@ -44,6 +44,8 @@ class OldBackupSecretIsolationTest {
             audioEditProjectDao = db.audioEditProjectDao(),
             thumbnailEditProjectDao = db.thumbnailEditProjectDao(),
             stepDao = db.stepDao(),
+            karaokePitchDao = db.karaokePitchDao(),
+            listenEventDao = db.listenEventDao(),
         )
     }
 
@@ -65,7 +67,7 @@ class OldBackupSecretIsolationTest {
     }
 
     @Test
-    fun `v1 백업의 비밀 곡은 전체와 즐겨찾기가 아니라 비밀 전체로 들어온다`() = runTest {
+    fun v1_백업의_비밀_곡은_전체와_즐겨찾기가_아니라_비밀_전체로_들어온다() = runTest {
         facade.ensureSystemPlaylists()
         val v1 = MigrationSnapshot(
             audioMedias = listOf(audio(101, "secret"), audio(102, "open")),

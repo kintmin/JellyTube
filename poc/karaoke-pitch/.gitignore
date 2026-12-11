@@ -1,0 +1,5 @@
+.venv/
+audio/
+models/
+out/
+ort/build/

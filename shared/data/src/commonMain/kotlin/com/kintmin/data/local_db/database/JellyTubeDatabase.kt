@@ -7,6 +7,8 @@ import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
 import com.kintmin.data.local_db.dao.AudioEditProjectDao
 import com.kintmin.data.local_db.dao.AudioMediaDao
+import com.kintmin.data.local_db.dao.KaraokePitchDao
+import com.kintmin.data.local_db.dao.ListenEventDao
 import com.kintmin.data.local_db.dao.PlaylistDao
 import com.kintmin.data.local_db.dao.PlaylistTrackDao
 import com.kintmin.data.local_db.dao.StepDao
@@ -22,9 +24,11 @@ import com.kintmin.data.local_db.model.*
         AudioEditProjectEntity::class,
         AudioMediaThumbnailEditEntity::class,
         PlaylistThumbnailEditEntity::class,
+        KaraokePitchEntity::class,
+        ListenEventEntity::class,
     ],
     exportSchema = true,
-    version = 11,
+    version = 13,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -42,8 +46,12 @@ import com.kintmin.data.local_db.model.*
         // 9 -> 10: 썸네일 편집 문서를 담는 AUDIO_MEDIA_THUMBNAIL_EDIT ·
         //  PLAYLIST_THUMBNAIL_EDIT 테이블 추가(각각 1:1, 삭제 시 CASCADE)
         AutoMigration(from = 9, to = 10),
-        // 10 -> 11: AUDIO_MEDIA에 lyricsEditedTime, audioEditedTime 컬럼(nullable) 추가
+        // 10 -> 11: 노래방 음정 결과를 담는 KARAOKE_PITCH 테이블 추가(AUDIO_MEDIA와 1:1, 삭제 시 CASCADE)
         AutoMigration(from = 10, to = 11),
+        // 11 -> 12: 들은 기록을 담는 LISTEN_EVENT 테이블 추가(곡·플레이리스트 삭제 시 SET NULL)
+        AutoMigration(from = 11, to = 12),
+        // 12 -> 13: AUDIO_MEDIA에 lyricsEditedTime, audioEditedTime 컬럼(nullable) 추가
+        AutoMigration(from = 12, to = 13),
     ],
 )
 @ConstructedBy(JellyTubeDatabaseConstructor::class)
@@ -53,8 +61,10 @@ abstract class JellyTubeDatabase : RoomDatabase() {
     abstract fun playlistDao(): PlaylistDao
     abstract fun playlistTrackDao(): PlaylistTrackDao
     abstract fun stepDao(): StepDao
+    abstract fun listenEventDao(): ListenEventDao
     abstract fun audioEditProjectDao(): AudioEditProjectDao
     abstract fun thumbnailEditProjectDao(): ThumbnailEditProjectDao
+    abstract fun karaokePitchDao(): KaraokePitchDao
 
     companion object {
 

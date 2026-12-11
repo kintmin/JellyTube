@@ -32,12 +32,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted
+import com.kintmin.presentation.platform.windowSize
 import com.kintmin.presentation.ui.common.JellyTubeDropdownMenu
 import com.kintmin.presentation.ui.common.floatingField
 
@@ -52,7 +52,7 @@ fun AppLogDateSelectorView(
     val density = LocalDensity.current
     // 메뉴는 시스템 바를 뺀 영역 안에서 자리를 잡는다.
     val systemBars = WindowInsets.systemBars
-    val windowHeight = LocalWindowInfo.current.containerSize.height - systemBars.getTop(density) - systemBars.getBottom(density)
+    val windowHeight = windowSize().height - systemBars.getTop(density) - systemBars.getBottom(density)
     var menuMaxHeight by remember { mutableStateOf(MENU_MAX_HEIGHT) }
 
     Box(modifier = modifier) {

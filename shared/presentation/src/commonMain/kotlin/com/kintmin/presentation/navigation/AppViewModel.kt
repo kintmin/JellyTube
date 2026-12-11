@@ -13,6 +13,7 @@ import com.kintmin.domain.audio_play_setting.usecase.FetchPlaybackPitchSemitoneF
 import com.kintmin.domain.audio_play_setting.usecase.FetchPlaybackSpeedFlowUseCase
 import com.kintmin.domain.backup.usecase.BackupIfDueUseCase
 import com.kintmin.domain.data_migration.usecase.ClearStaleMigrationStagingUseCase
+import com.kintmin.domain.listening_mode.usecase.ReportAbnormalListeningModeExitUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.EnsureSystemPlaylistsUseCase
 import com.kintmin.domain.playlist.usecase.FetchPlaylistsByTypeUseCase
@@ -57,6 +58,7 @@ class AppViewModel(
     private val fetchSecretAudioMediaIdListFlowUseCase: FetchSecretAudioMediaIdListFlowUseCase,
     private val backupIfDueUseCase: BackupIfDueUseCase,
     private val clearStaleMigrationStagingUseCase: ClearStaleMigrationStagingUseCase,
+    private val reportAbnormalListeningModeExitUseCase: ReportAbnormalListeningModeExitUseCase,
     private val runningTaskMonitor: RunningTaskMonitor,
     private val appLog: AppLog,
 ) : ViewModel() {
@@ -76,6 +78,7 @@ class AppViewModel(
             // 재생이 프로세스를 살려 둔 채 화면만 다시 뜬 것이라 끄지 않는다.
             if (!fetchSecretModeEnabledFlowUseCase().value) endSecretModeUseCase(SecretModeEndReason.APP_LAUNCH)
         }
+        viewModelScope.launch { reportAbnormalListeningModeExitUseCase() }
         applyPlaybackSettings()
         leaveSecretScreensWhenSecretModeEnds()
     }

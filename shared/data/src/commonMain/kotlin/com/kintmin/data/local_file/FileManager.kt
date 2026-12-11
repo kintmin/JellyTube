@@ -3,6 +3,7 @@ package com.kintmin.data.local_file
 import com.kintmin.data.local_file.model.CopiedAudioInfo
 import com.kintmin.data.local_file.model.ExportedAudioInfo
 import com.kintmin.domain.audio_media.model.AudioExportTarget
+import com.kintmin.domain.audio_media.model.ImageFileInfo
 
 interface FileManager {
     fun getFileNameWithExt(fileFullPath: String): Result<String>
@@ -41,6 +42,8 @@ interface FileManager {
     ): Result<ExportedAudioInfo>
 
     suspend fun getFileSizeBytes(fileFullPath: String): Result<Long>
+
+    suspend fun getImageFileInfo(fileFullPath: String): Result<ImageFileInfo>
 
     suspend fun deleteFileAtFullPath(fileFullPath: String): Result<Unit>
 

@@ -3,14 +3,18 @@ package com.kintmin.data.device_status
 import android.app.ActivityManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.hardware.display.DisplayManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Environment
 import android.os.StatFs
+import android.provider.Settings
+import android.view.Display
 import com.kintmin.data.device_status.model.AppEnvironmentDto
 import com.kintmin.data.device_status.model.ConnectionStatusDto
 import com.kintmin.data.device_status.model.DeviceMemoryDto
+import com.kintmin.data.device_status.model.ExternalDisplayDto
 
 class DeviceStatusImpl constructor(
     private val context: Context,
@@ -73,5 +77,19 @@ class DeviceStatusImpl constructor(
                 deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}",
             )
         }
+    }
+
+    // 시스템 서버를 거치는 호출이고 프로세스 안에서는 바뀌지 않는다.
+    private val cachedBootId: Result<String?> by lazy {
+        runCatching { Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT).toString() }
+    }
+
+    override fun getBootId(): Result<String?> = cachedBootId
+
+    override fun getExternalDisplays(): Result<List<ExternalDisplayDto>> = runCatching {
+        val displayManager = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+        displayManager.displays
+            .filter { it.displayId != Display.DEFAULT_DISPLAY }
+            .map { ExternalDisplayDto(width = it.mode.physicalWidth, height = it.mode.physicalHeight) }
     }
 }

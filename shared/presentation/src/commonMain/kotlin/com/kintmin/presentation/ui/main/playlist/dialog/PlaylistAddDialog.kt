@@ -1,7 +1,9 @@
 package com.kintmin.presentation.ui.main.playlist.dialog
 
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,7 +50,8 @@ fun PlaylistAddDialog(
             else -> null
         }
 
-        DialogColumn(title = "새 플레이리스트") {
+        // 가로에서 키보드가 올라오면 남는 높이가 입력칸 하나 남짓이다. 스크롤로 입력칸과 버튼에 닿게 한다.
+        DialogColumn(title = "새 플레이리스트", modifier = Modifier.verticalScroll(rememberScrollState())) {
             UnderlineTextField(
                 modifier = Modifier.focusRequester(focusRequester),
                 label = "제목",

@@ -7,6 +7,7 @@ import com.kintmin.domain.audio_media.model.AudioMediaExportStatus
 import com.kintmin.domain.audio_media.model.DownloadedAudioFile
 import com.kintmin.domain.audio_media.model.DownloadedMedia
 import com.kintmin.domain.audio_media.model.DownloadedYoutubeAudio
+import com.kintmin.domain.audio_media.model.ImageFileInfo
 import com.kintmin.domain.lyrics.model.LyricsVariant
 import com.kintmin.domain.youtube.model.YoutubePlaylist
 import kotlinx.coroutines.flow.Flow
@@ -100,6 +101,7 @@ interface AudioMediaRepository {
     suspend fun deleteOrphanAudioMedia(): Result<List<AudioMedia>>
 
     suspend fun getFileSizeBytes(fileFullPath: String): Result<Long>
+    suspend fun getImageFileInfo(fileFullPath: String): Result<ImageFileInfo>
     suspend fun deleteFileAtFullPath(fileFullPath: String): Result<Unit>
     suspend fun listAudioAndImageFileFullPaths(): Result<List<String>>
 

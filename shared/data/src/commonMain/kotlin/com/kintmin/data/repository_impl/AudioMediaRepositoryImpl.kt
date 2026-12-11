@@ -13,6 +13,7 @@ import com.kintmin.data.network.data_source.YoutubePlaylistDataSource
 import com.kintmin.data.youtube.YoutubeAudioDownloader
 import com.kintmin.data.youtube.YoutubeDownloadError
 import com.kintmin.data.youtube.model.toDomain
+import com.kintmin.domain.audio_media.model.ImageFileInfo
 import com.kintmin.domain.audio_media.model.AddedAudioMedia
 import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
 import com.kintmin.domain.audio_media.model.AudioExportTarget
@@ -483,6 +484,9 @@ internal class AudioMediaRepositoryImpl constructor(
 
     override suspend fun getFileSizeBytes(fileFullPath: String): Result<Long> =
         fileManager.getFileSizeBytes(fileFullPath)
+
+    override suspend fun getImageFileInfo(fileFullPath: String): Result<ImageFileInfo> =
+        fileManager.getImageFileInfo(fileFullPath)
 
     override suspend fun deleteFileAtFullPath(fileFullPath: String): Result<Unit> =
         fileManager.deleteFileAtFullPath(fileFullPath)

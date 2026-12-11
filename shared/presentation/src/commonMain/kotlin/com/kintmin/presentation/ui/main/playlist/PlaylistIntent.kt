@@ -13,7 +13,8 @@ sealed interface PlaylistIntent {
     /** 담긴 곡의 파일까지 지운다. 비밀 플레이리스트에서만 고를 수 있다. */
     data class OnClickDeletePlaylistWithTracks(val data: PlaylistItemUiState) : PlaylistIntent, ThrottledIntent
     data class OnClickAddPlaylist(val data: PlaylistItemUiState) : PlaylistIntent, ThrottledIntent
-    data class OnClickSetDownloadTarget(val data: PlaylistItemUiState) : PlaylistIntent
+    data class OnClickListeningMode(val data: PlaylistItemUiState) : PlaylistIntent, ThrottledIntent
+    data class OnConfirmListeningMode(val data: PlaylistItemUiState) : PlaylistIntent, ThrottledIntent
     data object OnClickShowReorderBottomSheet : PlaylistIntent
     data object OnDismissReorderBottomSheet : PlaylistIntent
     data class OnReorderPlaylist(val orderedIds: List<Int>) : PlaylistIntent

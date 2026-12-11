@@ -18,7 +18,9 @@ runs:
         targets: ${{ inputs.targets }}
     - uses: Swatinem/rust-cache@v2
       with:
-        workspaces: shared/presentation/native/effect
+        workspaces: |
+          shared/presentation/native/effect
+          shared/data/native/pitch
     - name: Install cargo-ndk
       if: inputs.android == 'true'
       shell: bash

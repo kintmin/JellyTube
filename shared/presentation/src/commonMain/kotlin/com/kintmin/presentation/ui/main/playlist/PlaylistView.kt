@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,14 +19,11 @@ import com.kintmin.domain.app_setting.model.PlaylistViewMode
 import com.kintmin.domain.playlist.PlaylistTextLimit
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.artworkAccentFallback
-import com.kintmin.presentation.ui.common.SectionHeader
 import com.kintmin.presentation.ui.common.rememberArtworkAccentColor
 import com.kintmin.presentation.ui.main.playlist.dialog.PlaylistAddDialog
-import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistAddButtonView
 import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistItemView
 import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistLibraryBlockView
-import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistReorderActionView
-import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistViewModeActionView
+import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistUserHeaderView
 
 @Composable
 fun PlaylistView(
@@ -37,6 +35,10 @@ fun PlaylistView(
     nowPlayingImageFileFullPath: String?,
     sendIntent: (PlaylistIntent) -> Unit,
     header: (@Composable () -> Unit)? = null,
+    // 가로에서는 제목줄과 재생바가 화면 막대가 아니라 이 뷰의 양쪽 단에 들어온다.
+    isSideBySide: Boolean = false,
+    sideTitleBar: @Composable () -> Unit = {},
+    sidePlayerBar: @Composable () -> Unit = {},
 ) {
     // 빛은 플레이리스트 표지가 아니라 지금 곡의 앨범아트 색이다. 재생바·곡 목록과 같은 색이 된다.
     val accentColor = rememberArtworkAccentColor(nowPlayingImageFileFullPath) ?: artworkAccentFallback
@@ -52,6 +54,74 @@ fun PlaylistView(
         existingNames = data.map { PlaylistTextLimit.clampTitle(it.name) },
         makePlaylist = { title -> sendIntent(PlaylistIntent.MakeNewPlaylist(title)) },
     )
+
+
+    val onClickAdd = { showAddDialog = true }
+    val libraryBlock: @Composable () -> Unit = {
+        PlaylistLibraryBlockView(
+            modifier = Modifier.fillMaxWidth(),
+            data = libraryItems,
+            nowPlayingPlaylistId = nowPlayingPlaylistId,
+            isPlaying = isPlaybackPlaying,
+            accentColor = accentColor,
+            sendIntent = sendIntent,
+        )
+    }
+    val userHeader: @Composable () -> Unit = {
+        PlaylistUserHeaderView(
+            viewMode = viewMode,
+            userItemCount = userItems.size,
+            sendIntent = sendIntent,
+            onClickAdd = onClickAdd,
+            // 가로에서는 오른쪽 단 맨 위라 위에 가를 것이 없다.
+            showDivider = !isSideBySide,
+        )
+    }
+    val userGridItems: LazyGridScope.() -> Unit = {
+        if (userItems.isEmpty()) {
+            item(key = "user-empty", span = { GridItemSpan(maxLineSpan) }) {
+                PlaylistEmptyView(
+                    modifier = Modifier,
+                    onClickAdd = onClickAdd,
+                )
+            }
+        } else {
+            items(
+                count = userItems.size,
+                key = { index -> userItems[index].id }
+            ) { index ->
+                PlaylistItemView(
+                    modifier = Modifier,
+                    data = userItems[index],
+                    viewMode = viewMode,
+                    isNowPlaying = userItems[index].id == nowPlayingPlaylistId,
+                    isPlaying = isPlaybackPlaying,
+                    accentColor = accentColor,
+                    sendIntent = sendIntent,
+                )
+            }
+        }
+    }
+
+    if (isSideBySide) {
+        PlaylistSideBySideView(
+            modifier = modifier,
+            viewMode = viewMode,
+            isLoaded = libraryItems.isNotEmpty(),
+            titleBar = sideTitleBar,
+            playerBar = sidePlayerBar,
+            sideContent = {
+                header?.invoke()
+                libraryBlock()
+            },
+            // 머리말의 동작(보기 방식·순서·새로 만들기)은 그것이 바꾸는 격자 위에 둔다.
+            gridContent = {
+                item(key = "user-header", span = { GridItemSpan(maxLineSpan) }) { userHeader() }
+                userGridItems()
+            },
+        )
+        return
+    }
 
     LazyVerticalGrid(
         modifier = modifier,
@@ -71,61 +141,11 @@ fun PlaylistView(
 
         // 머리말을 붙이지 않는다. 아래 머리말과 구분선이 이미 둘을 가르고,
         // 한 줄을 비워야 전체 항목이 처음 화면에 들어온다.
-        item(key = "library-block", span = { GridItemSpan(maxLineSpan) }) {
-            PlaylistLibraryBlockView(
-                modifier = Modifier.fillMaxWidth(),
-                data = libraryItems,
-                nowPlayingPlaylistId = nowPlayingPlaylistId,
-                isPlaying = isPlaybackPlaying,
-                accentColor = accentColor,
-                sendIntent = sendIntent,
-            )
-        }
+        item(key = "library-block", span = { GridItemSpan(maxLineSpan) }) { libraryBlock() }
 
-        item(key = "user-header", span = { GridItemSpan(maxLineSpan) }) {
-            SectionHeader(
-                text = "내 플레이리스트",
-                showDivider = true,
-                action = {
-                    // 빈 상태가 제 CTA 를 갖는다. 같은 명령으로 가는 버튼을 둘 보이지 않게 한다.
-                    if (userItems.isEmpty()) return@SectionHeader
-                    PlaylistViewModeActionView(
-                        selected = viewMode,
-                        onSelect = { sendIntent(PlaylistIntent.OnSelectViewMode(it)) },
-                    )
-                    // 바꿀 것이 없으면 빈 시트가 올라온다. 누를 수 없게 막는다.
-                    PlaylistReorderActionView(
-                        enabled = userItems.size > 1,
-                        onClick = { sendIntent(PlaylistIntent.OnClickShowReorderBottomSheet) },
-                    )
-                    PlaylistAddButtonView(text = "새로 만들기", onClick = { showAddDialog = true })
-                },
-            )
-        }
+        item(key = "user-header", span = { GridItemSpan(maxLineSpan) }) { userHeader() }
 
-        if (userItems.isEmpty()) {
-            item(key = "user-empty", span = { GridItemSpan(maxLineSpan) }) {
-                PlaylistEmptyView(
-                    modifier = Modifier,
-                    onClickAdd = { showAddDialog = true },
-                )
-            }
-        } else {
-            items(
-                count = userItems.size,
-                key = { index -> userItems[index].id }
-            ) { index ->
-                PlaylistItemView(
-                    modifier = Modifier,
-                    data = userItems[index],
-                    viewMode = viewMode,
-                    isNowPlaying = userItems[index].id == nowPlayingPlaylistId,
-                    isPlaying = isPlaybackPlaying,
-                    accentColor = accentColor,
-                    sendIntent = sendIntent,
-                )
-            }
-        }
+        userGridItems()
     }
 }
 

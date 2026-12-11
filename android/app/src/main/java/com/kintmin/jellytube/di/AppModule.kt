@@ -1,6 +1,7 @@
 package com.kintmin.jellytube.di
 
 import com.kintmin.domain.step.ScheduleDailyStepClosing
+import com.kintmin.jellytube.karaoke_player.KaraokePlayerImpl
 import com.kintmin.jellytube.audio_preview.AudioPreviewPlayerImpl
 import com.kintmin.jellytube.data_migration.NsdMigrationSourceDiscovery
 import com.kintmin.jellytube.push_notification.PushNotificationManager
@@ -27,6 +28,7 @@ import com.kintmin.presentation.port.FileShareServerController
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.port.MigrationReceiveKeepAlive
 import com.kintmin.presentation.port.BulkDownloadKeepAlive
+import com.kintmin.presentation.port.KaraokePlayer
 import com.kintmin.presentation.port.MigrationSourceDiscovery
 import com.kintmin.presentation.port.RunningTaskMonitor
 import com.kintmin.presentation.port.StepMeasurementController
@@ -45,6 +47,7 @@ val appModule: Module = module {
     single<PushNotificationManager> { PushNotificationManagerImpl(androidContext()) }
     single<PlaybackController> { PlaybackControllerImpl(androidContext(), get()) }
     single<AudioPreviewPlayer> { AudioPreviewPlayerImpl(androidContext()) }
+    factory<KaraokePlayer> { KaraokePlayerImpl(androidContext()) }
     single<StepMeasurementController> { StepMeasurementControllerImpl(androidContext()) }
     single<FileShareServerController> { FileShareServerControllerImpl(androidContext(), get(), get(), get(), get()) }
     single<ScheduleDailyStepClosing> { ScheduleDailyStepClosingImpl(androidContext()) }

@@ -22,3 +22,13 @@ fun Duration.to_hh_colon_mm_colon_ss_dot_sss() = toComponents { hours, minutes, 
         "$minutes:${seconds.toString().padStart(2, '0')}.$milliseconds"
     }
 }
+
+/** "4시간 38분" 형태. 초는 버린다. */
+fun Duration.toHourMinuteText(): String = toComponents { hours, minutes, _, _ ->
+    when {
+        hours == 0L && minutes == 0 -> "1분 미만"
+        hours == 0L -> "${minutes}분"
+        minutes == 0 -> "${hours}시간"
+        else -> "${hours}시간 ${minutes}분"
+    }
+}

@@ -43,6 +43,13 @@ object MigrationScopes {
             steps = if (scope is MigrationScope.Everything) snapshot.steps else emptyList(),
             audioMediaThumbnailEdits = snapshot.audioMediaThumbnailEdits.filter { it.targetId in audioMediaIds },
             playlistThumbnailEdits = snapshot.playlistThumbnailEdits.filter { it.targetId in playlistIds },
+            karaokePitches = snapshot.karaokePitches.filter { it.audioMediaId in audioMediaIds },
+            // 들은 기록도 기기를 옮길 때만 따라간다. 곡을 받았다고 남이 들은 횟수가 섞이면 안 된다.
+            listenEvents = when {
+                scope !is MigrationScope.Everything -> emptyList()
+                scope.includesSecret -> snapshot.listenEvents
+                else -> snapshot.listenEvents.filterNot { it.isSecret }
+            },
         )
     }
 
