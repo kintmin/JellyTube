@@ -66,7 +66,7 @@ fun dataIosModule(
     }
 
     // PC 수신과 데이터 보내기가 한 서버를 같이 쓴다.
-    single { createIosFileShareServerRepository(get(), get(), get()) }
+    single { createIosFileShareServerRepository(get(), get(), get(), get()) }
     single<PcFileShareServerRepository> { PlayableOnlyPcFileShareServerRepository(get<FileShareServerRepository>()) }
     single<MigrationSendServerRepository> { get<FileShareServerRepository>() }
 }

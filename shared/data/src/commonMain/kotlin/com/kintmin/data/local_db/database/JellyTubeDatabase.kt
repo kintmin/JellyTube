@@ -28,7 +28,7 @@ import com.kintmin.data.local_db.model.*
         ListenEventEntity::class,
     ],
     exportSchema = true,
-    version = 13,
+    version = 14,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -52,6 +52,8 @@ import com.kintmin.data.local_db.model.*
         AutoMigration(from = 11, to = 12),
         // 12 -> 13: AUDIO_MEDIA에 lyricsEditedTime, audioEditedTime 컬럼(nullable) 추가
         AutoMigration(from = 12, to = 13),
+        // 13 -> 14: AUDIO_MEDIA의 audioFileNameWithExt를 nullable로 바꾸고 externalAudioUri, externalAudioFileName 컬럼(nullable) 추가
+        AutoMigration(from = 13, to = 14),
     ],
 )
 @ConstructedBy(JellyTubeDatabaseConstructor::class)

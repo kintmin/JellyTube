@@ -19,6 +19,9 @@ interface DataMigrationRepository {
 
     fun resolveFilePath(file: MigrationFile): Result<String>
 
+    /** 보낼 파일을 읽을 위치. 그 자리에서 읽는 곡의 음원은 앱 폴더가 아니라 content URI 다. */
+    suspend fun resolveSendFilePath(file: MigrationFile): Result<String>
+
     // 받는 기기
 
     suspend fun fetchSnapshot(): Result<MigrationSnapshot>

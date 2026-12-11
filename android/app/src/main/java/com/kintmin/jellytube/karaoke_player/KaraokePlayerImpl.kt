@@ -4,7 +4,6 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
-import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -16,7 +15,6 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink
 import com.kintmin.domain.karaoke_pitch.model.PitchNote
 import com.kintmin.presentation.port.KaraokePlayer
 import com.kintmin.presentation.port.model.GuideToneMixer
-import java.io.File
 
 @OptIn(UnstableApi::class)
 internal class KaraokePlayerImpl(
@@ -45,7 +43,8 @@ internal class KaraokePlayerImpl(
         mixer.notes = notes
         if (this.audioFileFullPath != audioFileFullPath) {
             this.audioFileFullPath = audioFileFullPath
-            current.setMediaItem(MediaItem.fromUri(Uri.fromFile(File(audioFileFullPath))))
+            // 그 자리에서 읽는 곡은 content URI 다. ExoPlayer 는 스킴 없는 경로를 파일로 읽는다.
+            current.setMediaItem(MediaItem.fromUri(audioFileFullPath))
             current.prepare()
         } else if (current.playbackState == Player.STATE_IDLE) {
             // 재생 오류로 내려간 재생기는 다시 준비해야 소리가 난다.

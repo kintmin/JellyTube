@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_db.database.JellyTubeDatabase
+import com.kintmin.data.local_db.model.AudioMediaEntity
 import com.kintmin.data.local_file.DirectoryFileManager
 import com.kintmin.data.network.data_source.MigrationDataSource
 import com.kintmin.domain.data_migration.MigrationPlanner
@@ -69,7 +70,7 @@ class DataMigrationRepositoryImplTest {
             karaokePitchDao = db.karaokePitchDao(),
             listenEventDao = db.listenEventDao(),
         )
-        repository = DataMigrationRepositoryImpl(facade, DirectoryFileManager(root), FakeDataSource())
+        repository = DataMigrationRepositoryImpl(facade, db.audioMediaDao(), DirectoryFileManager(root), FakeDataSource())
     }
 
     @AfterTest
@@ -79,6 +80,28 @@ class DataMigrationRepositoryImplTest {
     }
 
     private val audioEntry = MigrationFileEntry(MigrationFile(MigrationFileKind.AUDIO, "a.m4a"), size = 4)
+
+    @Test
+    fun `그 자리에서 읽는 곡은 보낼 때만 원본을 가리키고 받는 자리는 앱 음원 폴더다`() = runTest {
+        val uri = "content://media/external/audio/media/7"
+        db.audioMediaDao().insertAudioMedia(
+            AudioMediaEntity(
+                source = "quickShare://sha256/abc",
+                name = "곡",
+                artist = "",
+                description = "",
+                audioFileNameWithExt = null,
+                externalAudioUri = uri,
+                externalAudioFileName = "곡.flac",
+            ),
+        )
+        val sent = facade.fetchMigrationSnapshot().audioMedias.single().audioFileName
+        val file = MigrationFile(MigrationFileKind.AUDIO, sent)
+
+        assertEquals("abc.flac", sent)
+        assertEquals(uri, repository.resolveSendFilePath(file).getOrThrow())
+        assertEquals((root / "audios" / "abc.flac").toString(), repository.resolveFilePath(file).getOrThrow())
+    }
 
     @Test
     fun `받아 둔 파일은 다시 받지 않는다`() = runTest {

@@ -1,5 +1,6 @@
 package com.kintmin.data.file_share
 
+import com.kintmin.data.local_file.FileManager
 import com.kintmin.data.file_share.migration.MigrationSessionHolder
 import com.kintmin.domain.audio_media.model.ImportedAudioMediaResult
 import com.kintmin.domain.audio_media.model.UploadedAudioFile
@@ -37,6 +38,7 @@ internal class FileShareServerRepository(
     uploadTempDir: String,
     receiveKeepAlive: ReceiveKeepAlive,
     private val advertiser: ServiceAdvertiser,
+    fileManager: FileManager,
 ) : PcFileShareServerRepository, MigrationSendServerRepository {
 
     private val lock = SynchronizedObject()
@@ -58,6 +60,7 @@ internal class FileShareServerRepository(
             uploadTempDir = uploadTempDir,
             receiveKeepAlive = receiveKeepAlive,
             currentMigrationSession = { MigrationSessionHolder.session.value },
+            fileManager = fileManager,
             migrationSendHandler = CurrentMigrationSendHandler(),
         )
     }
@@ -146,7 +149,7 @@ internal class FileShareServerRepository(
     private inner class CurrentMigrationSendHandler : MigrationSendHandler {
         override suspend fun export(): Result<MigrationExport> = migrationSendHandler?.export() ?: stopped(MIGRATION_SEND_STOPPED)
 
-        override fun resolveFilePath(file: MigrationFile) = migrationSendHandler?.resolveFilePath(file) ?: stopped(MIGRATION_SEND_STOPPED)
+        override suspend fun resolveFilePath(file: MigrationFile) = migrationSendHandler?.resolveFilePath(file) ?: stopped(MIGRATION_SEND_STOPPED)
     }
 
     private fun <T> stopped(message: String): Result<T> = Result.failure(IllegalStateException(message))

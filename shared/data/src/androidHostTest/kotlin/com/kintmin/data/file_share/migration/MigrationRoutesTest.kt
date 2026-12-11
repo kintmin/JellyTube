@@ -1,5 +1,6 @@
 package com.kintmin.data.file_share.migration
 
+import com.kintmin.data.file_share.pathFileManager
 import com.kintmin.data.file_share.KeepAliveByForegroundService
 import com.kintmin.data.file_share.fileShareModule
 import com.kintmin.domain.audio_media.usecase.ValidateUploadedAudioFileNameUseCase
@@ -72,8 +73,8 @@ class MigrationRoutesTest {
                 downloadSettings = null,
             ),
         )
-        every { resolvePathUseCase(audioFile) } returns Result.success(audioPath)
-        every { resolvePathUseCase(MigrationFile(MigrationFileKind.AUDIO, "secret.db")) } returns
+        coEvery { resolvePathUseCase(audioFile) } returns Result.success(audioPath)
+        coEvery { resolvePathUseCase(MigrationFile(MigrationFileKind.AUDIO, "secret.db")) } returns
             Result.success(tempFolder.newFile("secret.db").absolutePath)
 
         application {
@@ -92,6 +93,7 @@ class MigrationRoutesTest {
                 receiveKeepAlive = KeepAliveByForegroundService,
                 currentMigrationSession = { session },
                 migrationSendHandler = migrationSendHandler(),
+                fileManager = pathFileManager(),
             )
         }
         block()

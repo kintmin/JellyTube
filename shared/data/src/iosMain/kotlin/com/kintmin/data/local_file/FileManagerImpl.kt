@@ -3,6 +3,7 @@ package com.kintmin.data.local_file
 import com.kintmin.data.backup.BackupFiles
 import com.kintmin.data.local_file.model.CopiedAudioInfo
 import com.kintmin.data.local_file.model.ExportedAudioInfo
+import com.kintmin.data.local_file.model.ReferencedAudioInfo
 import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.domain.common.suspendRunCatching
 import kotlinx.cinterop.ByteVar
@@ -142,6 +143,10 @@ internal class FileManagerImpl : FileManager {
         }
     }
 
+    // iOS 는 앱 밖의 파일을 계속 읽으려면 파일마다 보안 스코프 북마크를 쥐어야 해서 들여온다.
+    override suspend fun referenceAudioFromContentUri(contentUriString: String): Result<ReferencedAudioInfo?> =
+        Result.success(null)
+
     override suspend fun saveUploadedAudio(sourceFileFullPath: String, originalFileName: String): Result<CopiedAudioInfo> = suspendRunCatching {
         withContext(Dispatchers.IO) {
             val uploadedName = UploadedAudioFileName(originalFileName)
@@ -182,6 +187,8 @@ internal class FileManagerImpl : FileManager {
     ): Result<ExportedAudioInfo> = unsupported()
 
     override suspend fun getFileSizeBytes(fileFullPath: String) = core.getFileSizeBytes(fileFullPath)
+
+    override fun openForReading(fileFullPath: String) = core.openForReading(fileFullPath)
 
     override suspend fun getImageFileInfo(fileFullPath: String) = core.getImageFileInfo(fileFullPath)
 

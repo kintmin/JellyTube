@@ -117,6 +117,7 @@ class RestoreBackupUseCaseTest {
 
         override suspend fun exportData(scope: MigrationScope) = error("복원에서 부르지 않는다")
         override fun resolveFilePath(file: MigrationFile) = Result.success("/${file.kind}/${file.name}")
+        override suspend fun resolveSendFilePath(file: MigrationFile): Result<String> = error("보내는 쪽에서만 부른다")
         override suspend fun fetchSnapshot() = Result.success(target)
         override fun isPlayableAudioFile(fileName: String) = error("복원에서 부르지 않는다")
         override suspend fun pair(endpoint: MigrationEndpoint, code: String) = error("복원에서 부르지 않는다")

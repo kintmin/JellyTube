@@ -165,6 +165,7 @@ fun AudioMediaDetailScreen(
         deleteAudioMediaList = { sendIntent(AudioMediaDetailIntent.OnClickDeleteAudioMedia) },
         audioMediaName = data.audioMediaName,
         canRedownload = data.webViewUrl != null,
+        keepsOriginal = data.isExternalAudio,
     )
 
     KaraokeUnlinkDialog(

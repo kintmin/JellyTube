@@ -101,7 +101,42 @@ class CleanupAnomalousDataUseCaseTest {
         coVerify { audioMediaRepository.deleteFileAtFullPath("/origin.webp") }
         coVerify { audioMediaRepository.deleteFileAtFullPath("/custom.webp") }
     }
+
+    @Test
+    fun `연결이 끊긴 곡이 기기 음원을 그 자리에서 읽던 곡이면 원본은 지우지 않는다`() = runTest {
+        every { audioEditRepository.observeSavingAudioMediaIds() } returns flowOf(emptySet())
+        coEvery { audioMediaRepository.deleteOrphanAudioMedia() } returns Result.success(listOf(externalMedia))
+
+        useCase()().getOrThrow()
+
+        coVerify(exactly = 0) { audioMediaRepository.deleteFileAtFullPath(externalMedia.audioFileFullPath) }
+        coVerify { audioMediaRepository.deleteFileAtFullPath("/edited.m4a") }
+    }
+
+    @Test
+    fun `연결이 끊긴 앱의 곡은 원본 파일도 지운다`() = runTest {
+        every { audioEditRepository.observeSavingAudioMediaIds() } returns flowOf(emptySet())
+        coEvery { audioMediaRepository.deleteOrphanAudioMedia() } returns Result.success(listOf(thumbnailChangedMedia))
+
+        useCase()().getOrThrow()
+
+        coVerify { audioMediaRepository.deleteFileAtFullPath("/audio.m4a") }
+    }
 }
+
+private val externalMedia = AudioMedia(
+    id = 2,
+    source = "source",
+    name = "name",
+    artist = "artist",
+    description = "",
+    audioDuration = null,
+    audioFileFullPath = "content://media/external/audio/media/1",
+    externalAudioFileName = "song.mp3",
+    imageFileFullPath = null,
+    editedAudioFileFullPath = "/edited.m4a",
+    createdTime = LocalDateTime(2026, 1, 1, 0, 0),
+)
 
 private val thumbnailChangedMedia = AudioMedia(
     id = 1,

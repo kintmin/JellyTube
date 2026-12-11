@@ -2,8 +2,10 @@ package com.kintmin.data.local_file
 
 import com.kintmin.data.local_file.model.CopiedAudioInfo
 import com.kintmin.data.local_file.model.ExportedAudioInfo
+import com.kintmin.data.local_file.model.ReferencedAudioInfo
 import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.domain.audio_media.model.ImageFileInfo
+import okio.Source
 
 interface FileManager {
     fun getFileNameWithExt(fileFullPath: String): Result<String>
@@ -31,6 +33,9 @@ interface FileManager {
 
     suspend fun copyAudioFromContentUri(contentUriString: String): Result<CopiedAudioInfo>
 
+    /** 복사하지 않고 그 자리에서 읽을 수 있으면 그 정보를, 아니면(Android 의 `MediaStore` 음원이 아니거나 권한이 없으면) null 이다. */
+    suspend fun referenceAudioFromContentUri(contentUriString: String): Result<ReferencedAudioInfo?>
+
     /** [sourceFileFullPath] 의 파일은 옮겨질 수 있다. 호출 뒤 그 경로를 다시 읽지 않는다. */
     suspend fun saveUploadedAudio(sourceFileFullPath: String, originalFileName: String): Result<CopiedAudioInfo>
 
@@ -42,6 +47,8 @@ interface FileManager {
     ): Result<ExportedAudioInfo>
 
     suspend fun getFileSizeBytes(fileFullPath: String): Result<Long>
+
+    fun openForReading(fileFullPath: String): Result<Source>
 
     suspend fun getImageFileInfo(fileFullPath: String): Result<ImageFileInfo>
 

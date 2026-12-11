@@ -9,6 +9,7 @@ import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.Path
 import okio.Path.Companion.toPath
+import okio.Source
 import okio.buffer
 import okio.use
 
@@ -101,6 +102,8 @@ internal class FileManagerCore(
         val metadata = fileSystem.metadataOrNull(fileFullPath.toPath()) ?: error("파일을 찾을 수 없습니다.")
         metadata.size ?: error("파일 용량을 읽을 수 없습니다.")
     }
+
+    fun openForReading(fileFullPath: String): Result<Source> = runCatching { fileSystem.source(fileFullPath.toPath()) }
 
     suspend fun getImageFileInfo(fileFullPath: String): Result<ImageFileInfo> = io {
         fileSystem.read(fileFullPath.toPath()) { ImageHeaderReader.read(this) } ?: error("그림 형식을 알 수 없습니다.")

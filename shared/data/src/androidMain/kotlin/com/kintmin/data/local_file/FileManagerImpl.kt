@@ -1,7 +1,9 @@
 package com.kintmin.data.local_file
 
+import android.Manifest
 import android.content.ContentValues
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
@@ -13,6 +15,7 @@ import android.provider.OpenableColumns
 import com.kintmin.data.backup.BackupFiles
 import com.kintmin.data.local_file.model.CopiedAudioInfo
 import com.kintmin.data.local_file.model.ExportedAudioInfo
+import com.kintmin.data.local_file.model.ReferencedAudioInfo
 import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.domain.common.suspendRunCatching
 import kotlinx.coroutines.Dispatchers
@@ -22,9 +25,12 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.UUID
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import okio.Path
 import okio.Path.Companion.toOkioPath
+import okio.Source
+import okio.source
 
 internal class FileManagerImpl(
     private val appContext: Context,
@@ -143,7 +149,7 @@ internal class FileManagerImpl(
 
             val sha256Hex = digest.digest().joinToString("") { "%02x".format(it) }
 
-            val metadata = extractAudioMetadata(targetFile, fileName)
+            val metadata = extractAudioMetadata(Uri.fromFile(targetFile), fileName)
 
             CopiedAudioInfo(
                 fileNameWithExt = fileNameWithExt,
@@ -177,7 +183,7 @@ internal class FileManagerImpl(
             }
             val sha256Hex = digest.digest().joinToString("") { "%02x".format(it) }
 
-            val metadata = extractAudioMetadata(targetFile, fileName)
+            val metadata = extractAudioMetadata(Uri.fromFile(targetFile), fileName)
 
             CopiedAudioInfo(
                 fileNameWithExt = fileNameWithExt,
@@ -190,10 +196,52 @@ internal class FileManagerImpl(
         }
     }
 
-    private suspend fun extractAudioMetadata(file: File, imageFileName: String): AudioMetadata {
+    override suspend fun referenceAudioFromContentUri(contentUriString: String): Result<ReferencedAudioInfo?> = suspendRunCatching {
+        withContext(Dispatchers.IO) {
+            if (!canReadMediaAudio()) return@withContext null
+            val uri = MediaStoreAudioUri.of(contentUriString)?.toUri() ?: return@withContext null
+            val contentResolver = appContext.contentResolver
+
+            val displayName = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+                ?: return@withContext null
+
+            val digest = MessageDigest.getInstance("SHA-256")
+            contentResolver.openInputStream(uri)?.use { input ->
+                val buffer = ByteArray(8192)
+                var bytesRead: Int
+                while (input.read(buffer).also { bytesRead = it } != -1) {
+                    digest.update(buffer, 0, bytesRead)
+                }
+            } ?: return@withContext null
+            val sha256Hex = digest.digest().joinToString("") { "%02x".format(it) }
+
+            val metadata = extractAudioMetadata(uri, UUID.randomUUID().toString())
+            ReferencedAudioInfo(
+                contentUri = uri.toString(),
+                fileName = displayName,
+                sha256Hex = sha256Hex,
+                title = metadata.title?.takeIf { it.isNotBlank() } ?: displayName.substringBeforeLast("."),
+                artist = metadata.artist?.takeIf { it.isNotBlank() },
+                durationMs = metadata.durationMs,
+                imageFileNameWithExt = metadata.imageFileNameWithExt,
+            )
+        }
+    }
+
+    private fun canReadMediaAudio(): Boolean {
+        val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_AUDIO
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+        return ContextCompat.checkSelfPermission(appContext, permission) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private suspend fun extractAudioMetadata(uri: Uri, imageFileName: String): AudioMetadata {
         val retriever = MediaMetadataRetriever()
         return suspendRunCatching {
-            retriever.setDataSource(file.absolutePath)
+            retriever.setDataSource(appContext, uri)
             val title = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
             val artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
             val durationMs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
@@ -518,7 +566,23 @@ internal class FileManagerImpl(
         else -> null
     }
 
-    override suspend fun getFileSizeBytes(fileFullPath: String) = core.getFileSizeBytes(fileFullPath)
+    override suspend fun getFileSizeBytes(fileFullPath: String): Result<Long> {
+        if (!fileFullPath.isContentUri()) return core.getFileSizeBytes(fileFullPath)
+        return suspendRunCatching {
+            withContext(Dispatchers.IO) {
+                appContext.contentResolver.query(fileFullPath.toUri(), arrayOf(OpenableColumns.SIZE), null, null, null)
+                    ?.use { cursor -> if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else null }
+                    ?: error("파일을 찾을 수 없습니다.")
+            }
+        }
+    }
+
+    override fun openForReading(fileFullPath: String): Result<Source> {
+        if (!fileFullPath.isContentUri()) return core.openForReading(fileFullPath)
+        return runCatching {
+            checkNotNull(appContext.contentResolver.openInputStream(fileFullPath.toUri())) { "파일을 열 수 없습니다." }.source()
+        }
+    }
 
     override suspend fun getImageFileInfo(fileFullPath: String) = core.getImageFileInfo(fileFullPath)
 

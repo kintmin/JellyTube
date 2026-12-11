@@ -1,5 +1,6 @@
 package com.kintmin.data.file_share
 
+import com.kintmin.data.local_file.FileManager
 import com.kintmin.data.file_share.migration.MigrationSession
 import com.kintmin.data.file_share.migration.migrationRoutes
 import com.kintmin.domain.data_migration.MigrationSendHandler
@@ -26,12 +27,13 @@ internal fun Application.fileShareModule(
     receiveKeepAlive: ReceiveKeepAlive,
     currentMigrationSession: () -> MigrationSession?,
     migrationSendHandler: MigrationSendHandler,
+    fileManager: FileManager,
 ) {
     installFileShareContentNegotiation()
     val stagedUploads = StagedUploads()
     monitor.subscribe(ApplicationStopped) { stagedUploads.clear() }
     routing {
-        migrationRoutes(currentMigrationSession, migrationSendHandler)
+        migrationRoutes(currentMigrationSession, migrationSendHandler, fileManager)
 
         pcUploadRoutes(currentMigrationSession) {
             pcUploadEndpoints(

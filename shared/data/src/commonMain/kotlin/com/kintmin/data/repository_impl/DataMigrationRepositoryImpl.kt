@@ -1,6 +1,8 @@
 package com.kintmin.data.repository_impl
 
+import com.kintmin.data.data_migration.ExternalAudioTransferFileName
 import com.kintmin.data.data_migration.isPlayableAudioExtension
+import com.kintmin.data.local_db.dao.AudioMediaDao
 import com.kintmin.data.data_migration.toExport
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_file.FileManager
@@ -40,6 +42,7 @@ import okio.buffer
 
 class DataMigrationRepositoryImpl constructor(
     private val audioMediaFacade: AudioMediaFacade,
+    private val audioMediaDao: AudioMediaDao,
     private val fileManager: FileManager,
     private val migrationDataSource: MigrationDataSource,
 ) : DataMigrationRepository {
@@ -51,8 +54,8 @@ class DataMigrationRepositoryImpl constructor(
             val snapshot = MigrationScopes.narrow(audioMediaFacade.fetchMigrationSnapshot(), scope)
             val files = MigrationFiles.referencedBy(snapshot.audioMedias, snapshot.playlists)
                 .mapNotNull { file ->
-                    val path = resolveFilePath(file).getOrNull() ?: return@mapNotNull null
-                    val size = fileSystem.metadataOrNull(path.toPath())?.size ?: return@mapNotNull null
+                    val path = resolveSendFilePath(file).getOrNull() ?: return@mapNotNull null
+                    val size = fileManager.getFileSizeBytes(path).getOrNull() ?: return@mapNotNull null
                     MigrationFileEntry(file, size)
                 }
             MigrationExport(snapshot, files, downloadSettings = null, isDeviceMove = scope is MigrationScope.Everything)
@@ -63,6 +66,16 @@ class DataMigrationRepositoryImpl constructor(
         MigrationFileKind.AUDIO -> fileManager.getAudioFileFullPath(file.name)
         MigrationFileKind.IMAGE -> fileManager.getImageFileFullPath(file.name)
         MigrationFileKind.LYRIC -> fileManager.getLyricFileFullPath(file.name)
+    }
+
+    override suspend fun resolveSendFilePath(file: MigrationFile): Result<String> {
+        if (file.kind == MigrationFileKind.AUDIO) {
+            val externalAudioUri = suspendRunCatching {
+                audioMediaDao.getDataBySource(ExternalAudioTransferFileName.sourceOf(file.name)).externalAudioUri
+            }.getOrNull()
+            if (externalAudioUri != null) return Result.success(externalAudioUri)
+        }
+        return resolveFilePath(file)
     }
 
     override suspend fun fetchSnapshot(): Result<MigrationSnapshot> = withContext(Dispatchers.IO) {
