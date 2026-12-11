@@ -6,7 +6,6 @@ import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.ErrorLog
 import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.datetime.TimeZone
 
 class GetStepCountUseCase constructor(
     private val stepRepository: StepRepository,
