@@ -57,7 +57,7 @@ import com.kintmin.presentation.ui.common.JellyTubeBottomSheet
 import com.kintmin.presentation.ui.common.keepScrollInsideSheet
 import com.kintmin.presentation.ui.common.SectionHeader
 import com.kintmin.presentation.ui.common.SideColumnWidth
-import com.kintmin.presentation.ui.common.isLandscapeWindow
+import com.kintmin.presentation.platform.isLandscapeWindow
 import com.kintmin.presentation.ui.common.imeAwareContentWindowInsets
 import com.kintmin.presentation.ui.common.UnderlineTextField
 import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistAddButtonView

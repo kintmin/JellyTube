@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.ui.Alignment
-import com.kintmin.presentation.ui.common.isLandscapeWindow
+import com.kintmin.presentation.platform.isLandscapeWindow
 import com.kintmin.presentation.ui.main.tab_bar.MainBottomTabBar
 import com.kintmin.presentation.ui.main.tab_bar.MainTabRail
 import androidx.compose.foundation.gestures.detectTapGestures
