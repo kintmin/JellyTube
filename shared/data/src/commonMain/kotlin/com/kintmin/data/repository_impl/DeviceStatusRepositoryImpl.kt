@@ -4,6 +4,7 @@ import com.kintmin.data.device_status.DeviceStatus
 import com.kintmin.domain.device.model.AppEnvironment
 import com.kintmin.domain.device.model.ConnectionStatus
 import com.kintmin.domain.device.model.DeviceMemory
+import com.kintmin.domain.device.model.ExternalDisplay
 import com.kintmin.domain.device.repository.DeviceStatusRepository
 
 class DeviceStatusRepositoryImpl constructor(
@@ -39,6 +40,14 @@ class DeviceStatusRepositoryImpl constructor(
                 osVersion = it.osVersion,
                 deviceModel = it.deviceModel,
             )
+        }
+    }
+
+    override fun getBootId(): Result<String?> = deviceStatus.getBootId()
+
+    override fun getExternalDisplays(): Result<List<ExternalDisplay>> {
+        return deviceStatus.getExternalDisplays().map { displays ->
+            displays.map { ExternalDisplay(width = it.width, height = it.height) }
         }
     }
 }

@@ -43,6 +43,7 @@ import com.kintmin.presentation.platform.ImmersiveLandscapeEffect
 import com.kintmin.presentation.platform.KeepScreenOnEffect
 import com.kintmin.presentation.platform.RainEffectSettings
 import com.kintmin.presentation.platform.RainEffectSurface
+import com.kintmin.presentation.platform.ScreenVisibleEffect
 import com.kintmin.presentation.platform.rememberBatteryState
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeTheme
@@ -89,6 +90,10 @@ fun ListeningModeScreen(
     sendIntent: (ListeningModeIntent) -> Unit,
 ) {
     PlaybackPollingEffect { sendIntent(ListeningModeIntent.OnRefresh) }
+    ScreenVisibleEffect(
+        onVisible = { sendIntent(ListeningModeIntent.OnShown) },
+        onHidden = { sendIntent(ListeningModeIntent.OnHidden) },
+    )
     ImmersiveLandscapeEffect()
     KeepScreenOnEffect(enabled = shouldKeepListeningModeAwake(data.isPlaying, rememberBatteryState()))
     // 편집 중의 뒤로 가기는 화면을 나가지 않고 편집만 끝낸다.
@@ -139,7 +144,10 @@ fun ListeningModeScreen(
                     settings = effectSettings,
                     glitch = glitch,
                     onCoverAspect = { coverAspect = it },
-                    onUnavailable = { isEffectUnavailable = true },
+                    onUnavailable = {
+                        isEffectUnavailable = true
+                        sendIntent(ListeningModeIntent.OnEffectUnavailable)
+                    },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
