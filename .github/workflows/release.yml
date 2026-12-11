@@ -351,6 +351,18 @@ jobs:
             EXPANDED_CODE_SIGN_IDENTITY=-
       - name: Verify the app links no library from the build machine
         run: .github/scripts/check-ios-linked-libraries.sh "$RUNNER_TEMP/JellyTube.xcarchive/Products/Applications/JellyTubeIos.app"
+      # 아카이브는 앱의 심볼을 지우므로, 이것이 없으면 Sentry 의 iOS 스택이 주소로만 남는다.
+      - name: Upload dSYMs to Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.JELLY_TUBE_SENTRY_AUTH_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$SENTRY_AUTH_TOKEN" ]]; then
+            echo "::warning::JELLY_TUBE_SENTRY_AUTH_TOKEN 이 없어 dSYM 을 올리지 않는다"
+            exit 0
+          fi
+          npx --yes @sentry/cli@3.8.2 debug-files upload --org kintmin-personal --project jellytube \
+            --wait "$RUNNER_TEMP/JellyTube.xcarchive/dSYMs"
       - name: Package the IPA
         run: |
           set -euo pipefail
