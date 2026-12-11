@@ -65,7 +65,9 @@ class ImportMigrationDataUseCase constructor(
         playlistRepository.ensureSystemPlaylists().getOrThrow()
         val export = dataMigrationRepository.fetchRemoteExport(endpoint, token).getOrThrow()
         val availableEntries = export.files.filter { MigrationFiles.isSafeName(it.file.name) }
+        // 옛 보내는 쪽은 걸음 기록을 싣는다. 받지 않는다.
         val available = MigrationFiles.keepAvailable(export.snapshot, availableEntries.map { it.file }.toSet())
+            .copy(steps = emptyList())
         val target = dataMigrationRepository.fetchSnapshot().getOrThrow()
         val secretIds = export.snapshot.secretAudioMediaIds()
 

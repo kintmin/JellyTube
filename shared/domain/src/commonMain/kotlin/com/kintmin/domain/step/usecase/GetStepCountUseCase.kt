@@ -18,14 +18,14 @@ class GetStepCountUseCase constructor(
         val lastStepSensor = suspendRunCatching {
             stepRepository.getLastStepSensorForToday(date).firstOrNull()
         }.getOrNull()
-        val steps = stepRepository.getStepDataListByDate(date)
+        val records = stepRepository.getStepDataListByDate(date)
             .onFailure { appLog.sendErrorLog(ErrorLog(LogTag.STEP_COUNT, "걸음 기록 읽기 실패: $date", it)) }
-            .getOrDefault(emptyList()).map {
-            it.stepSensor
-        }.toMutableList()
-        val resultStepList = lastStepSensor?.let {
-            steps + it
-        } ?: steps
+            .getOrDefault(emptyList())
+        val steps = records.map { it.stepSensor }
+        val resultStepList = lastStepSensor
+            ?.takeUnless { it.isBehind(records) }
+            ?.let { steps + it.stepSensor }
+            ?: steps
         return calculateStepCountUseCase(resultStepList)
     }
 }

@@ -7,12 +7,12 @@ import com.kintmin.data.local_db.model.StepEntity
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.extension.parseBasicIsoDate
 import com.kintmin.domain.extension.startOfDayMillis
+import com.kintmin.domain.step.model.LastStepSensor
 import com.kintmin.domain.step.model.StepData
 import com.kintmin.domain.step.repository.StepRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -25,11 +25,16 @@ class StepRepositoryImpl constructor(
     private val datastoreUtil: DatastoreUtil,
 ) : StepRepository {
 
-    override fun getLastStepSensorForToday(today: String): Flow<Long?> {
-        return combine(
-            datastoreUtil.getData(PreferencesKey.LastStepSensor),
-            datastoreUtil.getData(PreferencesKey.LastStepSensorDate),
-        ) { sensor, date -> if (date == today) sensor else null }
+    override fun getLastStepSensorForToday(today: String): Flow<LastStepSensor?> {
+        return datastoreUtil.getSnapshot {
+            val sensor = it[PreferencesKey.LastStepSensor.key]
+            val date = it[PreferencesKey.LastStepSensorDate.key]
+            if (date == today && sensor != null) {
+                LastStepSensor(sensor, it[PreferencesKey.LastStepSensorSavedMillis.key], it[PreferencesKey.LastStepSensorBootId.key])
+            } else {
+                null
+            }
+        }
     }
 
     override fun getLastStepSensorDate(): Flow<String?> {
@@ -48,8 +53,43 @@ class StepRepositoryImpl constructor(
         return datastoreUtil.updateData(PreferencesKey.LastStepSensorDate, date)
     }
 
+    override suspend fun updateLastStepSensorAt(
+        stepSensor: Long,
+        date: String,
+        savedAtMillis: Long,
+        bootId: String?,
+    ): Result<Unit> {
+        return datastoreUtil.edit {
+            it[PreferencesKey.LastStepSensor.key] = stepSensor
+            it[PreferencesKey.LastStepSensorDate.key] = date
+            it[PreferencesKey.LastStepSensorSavedMillis.key] = savedAtMillis
+            if (bootId == null) it.remove(PreferencesKey.LastStepSensorBootId.key) else it[PreferencesKey.LastStepSensorBootId.key] = bootId
+        }
+    }
+
     override suspend fun updateAccelerateStep(newStep: Int): Result<Unit> {
         return datastoreUtil.updateData(PreferencesKey.AccelerateStep, newStep)
+    }
+
+    override fun getStepDeviceId(): Flow<String?> {
+        return datastoreUtil.getData(PreferencesKey.StepDeviceId)
+    }
+
+    override suspend fun updateStepDeviceId(deviceId: String): Result<Unit> {
+        return datastoreUtil.updateData(PreferencesKey.StepDeviceId, deviceId)
+    }
+
+    override suspend fun clearStepDataForDevice(deviceId: String): Result<Unit> {
+        return suspendRunCatching {
+            withContext(Dispatchers.IO) { stepDao.deleteAll() }
+            datastoreUtil.edit {
+                it.remove(PreferencesKey.LastStepSensor.key)
+                it.remove(PreferencesKey.LastStepSensorDate.key)
+                it.remove(PreferencesKey.LastStepSensorSavedMillis.key)
+                it.remove(PreferencesKey.LastStepSensorBootId.key)
+                it[PreferencesKey.StepDeviceId.key] = deviceId
+            }.getOrThrow()
+        }
     }
 
     override suspend fun insertStepSensor(rawCreatedTime: Long, stepSensor: Long): Result<Unit> {

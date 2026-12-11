@@ -3,6 +3,7 @@ package com.kintmin.domain.step.usecase
 import com.kintmin.domain.extension.startOfDayMillis
 import com.kintmin.domain.extension.toBasicIsoString
 import com.kintmin.domain.extension.todayLocalDate
+import com.kintmin.domain.step.model.LastStepSensor
 import com.kintmin.domain.step.model.StepData
 import com.kintmin.domain.step.model.YearMonth
 import com.kintmin.domain.step.repository.StepRepository
@@ -38,7 +39,7 @@ class GetMonthlyDailyStepsUseCase constructor(
         yearMonth: YearMonth,
         today: LocalDate,
         allStepData: List<StepData>,
-        latestStepSensor: Long?,
+        latestStepSensor: LastStepSensor?,
         timeZone: TimeZone,
     ): Map<LocalDate, Int> {
         val dailyStepMap = mutableMapOf<LocalDate, Int>()
@@ -57,8 +58,8 @@ class GetMonthlyDailyStepsUseCase constructor(
                 .map { it.stepSensor }
                 .toMutableList()
 
-            if (date == today && latestStepSensor != null) {
-                sensors += latestStepSensor
+            if (date == today && latestStepSensor != null && !latestStepSensor.isBehind(stepDataList)) {
+                sensors += latestStepSensor.stepSensor
             }
 
             dailyStepMap[date] = calculateStepCountUseCase(sensors)

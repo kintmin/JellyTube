@@ -3,6 +3,7 @@ package com.kintmin.domain.step.usecase
 import com.kintmin.domain.extension.parseBasicIsoDate
 import com.kintmin.domain.extension.startOfDayMillis
 import com.kintmin.domain.step.StepSlot
+import com.kintmin.domain.step.model.LastStepSensor
 import com.kintmin.domain.step.model.StepData
 import com.kintmin.domain.step.repository.StepRepository
 import kotlinx.coroutines.flow.Flow
@@ -29,15 +30,15 @@ class GetHalfHourlyStepsUseCase constructor(
 
     private fun mergeLatestStepSensorIfNeeded(
         stepDataList: List<StepData>,
-        latestStepSensor: Long?,
+        latestStepSensor: LastStepSensor?,
     ): List<StepData> {
-        if (latestStepSensor == null) return stepDataList
+        if (latestStepSensor == null || latestStepSensor.isBehind(stepDataList)) return stepDataList
 
         return stepDataList.toMutableList().apply {
             add(
                 StepData(
                     rawCreatedTime = kotlin.time.Clock.System.now().toEpochMilliseconds(),
-                    stepSensor = latestStepSensor,
+                    stepSensor = latestStepSensor.stepSensor,
                 )
             )
         }

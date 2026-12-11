@@ -61,6 +61,18 @@ sealed interface PreferencesKey<T> {
         override val key = stringPreferencesKey("lastStepSensorDate")
     }
 
+    data object LastStepSensorSavedMillis : PreferencesKey<Long> {
+        override val key = longPreferencesKey("lastStepSensorSavedMillis")
+    }
+
+    data object LastStepSensorBootId : PreferencesKey<String> {
+        override val key = stringPreferencesKey("lastStepSensorBootId")
+    }
+
+    data object StepDeviceId : PreferencesKey<String> {
+        override val key = stringPreferencesKey("stepDeviceId")
+    }
+
     data object AccelerateStep : PreferencesKey<Int> {
         override val key = intPreferencesKey("accelerateStep")
     }

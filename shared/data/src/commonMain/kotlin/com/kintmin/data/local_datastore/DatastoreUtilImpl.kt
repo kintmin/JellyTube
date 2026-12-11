@@ -1,6 +1,7 @@
 package com.kintmin.data.local_datastore
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
@@ -29,6 +30,12 @@ class DatastoreUtilImpl(
         }
     }
 
+    override suspend fun edit(transform: (MutablePreferences) -> Unit): Result<Unit> {
+        return suspendRunCatching<Unit> {
+            dataStore.edit { transform(it) }
+        }
+    }
+
     /**
      * `dataStore.data` 는 **어느 키가 쓰이든** 스냅샷 전체를 다시 방출한다. 거르지 않으면 걸음
      * 센서처럼 잦은 쓰기가 무관한 설정의 구독자까지 매번 깨운다.
@@ -37,6 +44,10 @@ class DatastoreUtilImpl(
         return dataStore.data.map {
             it[preferencesKey.key]
         }.distinctUntilChanged()
+    }
+
+    override fun <R> getSnapshot(read: (Preferences) -> R): Flow<R> {
+        return dataStore.data.map(read).distinctUntilChanged()
     }
 }
 
