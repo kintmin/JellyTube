@@ -194,8 +194,9 @@ class AudioMediaFacade constructor(
                     val insertedIds = listenEventDao.insertAllIgnoringExisting(events)
                     // 지난번에 못 받은 곡이 이번에 들어왔으면, 그때 곡 없이 넣어 둔 기록에 잇는다.
                     events.forEachIndexed { index, event ->
-                        if (insertedIds[index] == -1L && (event.audioMediaId != null || event.playlistId != null)) {
-                            listenEventDao.fillMissingReferences(event.startedAt, event.audioMediaId, event.playlistId)
+                        val audioMediaId = event.audioMediaId
+                        if (insertedIds[index] == -1L && audioMediaId != null) {
+                            listenEventDao.fillMissingAudioMedia(event.startedAt, audioMediaId)
                         }
                     }
                     listenEventDao.resyncSecret()

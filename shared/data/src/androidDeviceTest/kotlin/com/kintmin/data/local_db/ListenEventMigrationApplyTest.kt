@@ -141,6 +141,20 @@ class ListenEventMigrationApplyTest {
     }
 
     @Test
+    fun 비밀에서_풀며_비운_플레이리스트_칸은_다시_받아도_채워지지_않는다() = runTest {
+        facade.ensureSystemPlaylists()
+        apply()
+        val event = db.listenEventDao().getAll().single { it.startedAt == 20L }
+        db.listenEventDao().releaseFromSecret(listOf(event.audioMediaId!!))
+        assertNull(db.listenEventDao().getAll().single { it.startedAt == 20L }.playlistId)
+
+        db.listenEventDao().insertAllIgnoringExisting(listOf(event.copy(id = 0)))
+        db.listenEventDao().fillMissingAudioMedia(20L, event.audioMediaId!!)
+
+        assertNull(db.listenEventDao().getAll().single { it.startedAt == 20L }.playlistId)
+    }
+
+    @Test
     fun 같은_기록을_두_번_받아도_늘지_않는다() = runTest {
         facade.ensureSystemPlaylists()
 

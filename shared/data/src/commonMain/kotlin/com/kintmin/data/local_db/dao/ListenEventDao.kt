@@ -28,15 +28,12 @@ interface ListenEventDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAllIgnoringExisting(entities: List<ListenEventEntity>): List<Long>
 
-    /** 곡이나 플레이리스트 없이 들어와 있던 기록에 뒤늦게 온 것을 잇는다. 이미 이어진 칸은 건드리지 않는다. */
-    @Query(
-        """
-UPDATE LISTEN_EVENT
-SET audioMediaId = COALESCE(audioMediaId, :audioMediaId), playlistId = COALESCE(playlistId, :playlistId)
-WHERE startedAt = :startedAt AND (audioMediaId IS NULL OR playlistId IS NULL)
-"""
-    )
-    suspend fun fillMissingReferences(startedAt: Long, audioMediaId: Int?, playlistId: Int?)
+    /**
+     * 곡 없이 들어와 있던 기록에 뒤늦게 온 곡을 잇는다. 플레이리스트 칸은 채우지 않는다 —
+     * 비밀에서 풀리며 일부러 비운 칸을 되살리면 일반 통계에 비밀 플레이리스트 이름이 뜬다.
+     */
+    @Query("UPDATE LISTEN_EVENT SET audioMediaId = :audioMediaId WHERE startedAt = :startedAt AND audioMediaId IS NULL")
+    suspend fun fillMissingAudioMedia(startedAt: Long, audioMediaId: Int)
 
     @Query("SELECT EXISTS(SELECT 1 FROM AUDIO_MEDIA WHERE id = :audioMediaId)")
     suspend fun existsAudioMedia(audioMediaId: Int): Boolean

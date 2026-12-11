@@ -96,8 +96,8 @@ val ListenedAudioMediaKind.title: String
 internal val ListenedAudioMediaKind.emptyText: String
     get() = when (this) {
         ListenedAudioMediaKind.TOP -> "최근 ${ListeningDigest.RECENT_DAYS}일 동안 들은 곡이 없습니다"
-        ListenedAudioMediaKind.STALE -> "들은 곡을 모두 최근에 들었습니다"
-        ListenedAudioMediaKind.UNHEARD -> "모든 곡을 한 번 이상 들었습니다"
+        ListenedAudioMediaKind.STALE -> "한동안 듣지 않은 곡이 없습니다"
+        ListenedAudioMediaKind.UNHEARD -> "아직 듣지 않은 곡이 없습니다"
     }
 
 @Preview
