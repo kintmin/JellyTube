@@ -25,12 +25,12 @@ internal class IosStartLyricsVariantCreation(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
-    override fun invoke(
+    override suspend fun invoke(
         audioMediaId: Int,
         lyricFileFullPath: String,
         variant: LyricsVariant,
     ) {
-        scope.launch {
+        val job = scope.launch {
             IosRunningTaskTracker.track(RunningTask.LYRICS_VARIANT) {
                 createLyricsVariantUseCase(lyricFileFullPath, variant)
             }
@@ -42,5 +42,6 @@ internal class IosStartLyricsVariantCreation(
                     IosLocalNotification.show(WorkResultNotice.LyricsVariantCreation.Failure(variant))
                 }
         }
+        job.join()
     }
 }
