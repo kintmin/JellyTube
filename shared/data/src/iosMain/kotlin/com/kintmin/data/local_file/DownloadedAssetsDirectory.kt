@@ -37,20 +37,25 @@ internal fun downloadedAssetsDirectory(appLog: AppLog): Path = memScoped {
         )
     }
     val directory = (url.path ?: error("Application Support 경로가 없습니다")).toPath()
-    moveFromCaches(directory)
+    directoryUrl(NSCachesDirectory).path?.toPath()?.let { caches ->
+        moveFromCaches(caches, directory).forEach { appLog.sendErrorLog(ErrorLog(TAG, "Caches 에서 옮기지 못했습니다", it)) }
+    }
     directory
 }
 
-// 예전에는 Caches 에 두었다. 이미 받아 둔 사용자가 다시 받지 않게 옮긴다.
-private fun moveFromCaches(directory: Path, fileSystem: FileSystem = FileSystem.SYSTEM) {
-    val caches = directoryUrl(NSCachesDirectory).path?.toPath() ?: return
-    val legacy = fileSystem.listOrNull(caches).orEmpty()
+/**
+ * 예전에는 Caches 에 두었다. 이미 받아 둔 사용자가 다시 받지 않게 옮긴다.
+ * 두 single 이 동시에 부를 수 있어 실패는 던지지 않고 돌려준다 — 못 옮기면 다시 받으면 된다.
+ */
+internal fun moveFromCaches(caches: Path, directory: Path, fileSystem: FileSystem = FileSystem.SYSTEM): List<Throwable> =
+    fileSystem.listOrNull(caches).orEmpty()
         .filter { it.name == KARAOKE_PITCH || (it.name.startsWith("ipadic-") && it.name.endsWith(".bin")) }
-    for (source in legacy) {
-        val target = directory / source.name
-        if (fileSystem.exists(target)) fileSystem.deleteRecursively(source) else fileSystem.atomicMove(source, target)
-    }
-}
+        .mapNotNull { source ->
+            runCatching {
+                val target = directory / source.name
+                if (fileSystem.exists(target)) fileSystem.deleteRecursively(source) else fileSystem.atomicMove(source, target)
+            }.exceptionOrNull()
+        }
 
 @OptIn(ExperimentalForeignApi::class)
 private fun directoryUrl(directory: NSSearchPathDirectory): NSURL =
