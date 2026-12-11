@@ -12,6 +12,7 @@ import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.port.StartLyricsVariantCreation
 import com.kintmin.presentation.port.model.MediaControlData
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -19,6 +20,7 @@ import io.mockk.unmockkStatic
 import io.mockk.verify
 import androidx.navigation.toRoute
 import com.kintmin.presentation.ui.lyrics_viewer.navigation.LyricsViewerScreenRoute
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -72,7 +74,12 @@ class LyricsViewerViewModelTest {
         every { audioMedia.name } returns "제목7"
     }
 
-    private val startVariantCreation = mockk<StartLyricsVariantCreation>(relaxed = true)
+    private val variantCreation = CompletableDeferred<Unit>()
+    private var transliterationFile: Result<List<LyricsLine>> = Result.failure(IllegalStateException())
+
+    private val startVariantCreation = mockk<StartLyricsVariantCreation> {
+        coEvery { this@mockk.invoke(any(), any(), any()) } coAnswers { variantCreation.await() }
+    }
 
     private fun viewModel() = LyricsViewerViewModel(
         savedStateHandle = SavedStateHandle(),
@@ -85,7 +92,8 @@ class LyricsViewerViewModelTest {
         deleteAudioMediaLyricsUseCase = mockk(relaxed = true),
         detectLyricsLanguageUseCase = mockk<DetectLyricsLanguageUseCase>(relaxed = true),
         getLyricsVariantUseCase = mockk<GetLyricsVariantUseCase> {
-            coEvery { this@mockk.invoke(any(), any()) } returns Result.failure(IllegalStateException())
+            coEvery { this@mockk.invoke(any(), LyricsVariant.TRANSLATION) } returns Result.failure(IllegalStateException())
+            coEvery { this@mockk.invoke(any(), LyricsVariant.TRANSLITERATION) } answers { transliterationFile }
         },
         executeLyricsVariantCreation = startVariantCreation,
         mediaControllerManager = controller,
@@ -176,12 +184,38 @@ class LyricsViewerViewModelTest {
         viewModel.sendIntent(LyricsViewerIntent.OnClickCreateTranslation)
 
         assertTrue(viewModel.uiState.value.isCreatingTranslation)
-        verify(exactly = 1) {
+        coVerify(exactly = 1) {
             startVariantCreation(
                 audioMediaId = audioMediaId,
                 lyricFileFullPath = any(),
                 variant = LyricsVariant.TRANSLATION,
             )
         }
+    }
+
+    @Test
+    fun `음차 작업이 끝나면 만드는 중을 풀고 만든 음차를 보인다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(LyricsViewerIntent.OnClickCreateTransliteration)
+        assertTrue(viewModel.uiState.value.isCreatingTransliteration)
+
+        transliterationFile = Result.success(
+            listOf(LyricsLine(timeMs = 1_000L, text = "첫 음차"), LyricsLine(timeMs = 5_000L, text = "둘째 음차")),
+        )
+        variantCreation.complete(Unit)
+
+        assertFalse(viewModel.uiState.value.isCreatingTransliteration)
+        assertEquals(listOf("첫 음차", "둘째 음차"), viewModel.uiState.value.transliterationLines)
+    }
+
+    @Test
+    fun `음차 작업이 실패해도 만드는 중을 풀어 다시 누를 수 있다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(LyricsViewerIntent.OnClickCreateTransliteration)
+
+        variantCreation.complete(Unit)
+
+        assertFalse(viewModel.uiState.value.isCreatingTransliteration)
+        assertEquals(null, viewModel.uiState.value.transliterationLines)
     }
 }
