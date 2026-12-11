@@ -71,6 +71,28 @@ class StepRepositoryImpl constructor(
         return datastoreUtil.updateData(PreferencesKey.AccelerateStep, newStep)
     }
 
+    override fun getStepDeviceId(): Flow<String?> {
+        return datastoreUtil.getData(PreferencesKey.StepDeviceId)
+    }
+
+    override suspend fun updateStepDeviceId(deviceId: String): Result<Unit> {
+        return datastoreUtil.updateData(PreferencesKey.StepDeviceId, deviceId)
+    }
+
+    override suspend fun clearStepDataForDevice(deviceId: String): Result<Unit> {
+        return withContext(Dispatchers.IO) {
+            suspendRunCatching { stepDao.deleteAll() }
+        }.mapCatching {
+            datastoreUtil.edit {
+                it.remove(PreferencesKey.LastStepSensor.key)
+                it.remove(PreferencesKey.LastStepSensorDate.key)
+                it.remove(PreferencesKey.LastStepSensorSlotMillis.key)
+                it.remove(PreferencesKey.LastStepSensorBootId.key)
+                it[PreferencesKey.StepDeviceId.key] = deviceId
+            }.getOrThrow()
+        }
+    }
+
     override suspend fun insertStepSensor(rawCreatedTime: Long, stepSensor: Long): Result<Unit> {
         return withContext(Dispatchers.IO) {
             suspendRunCatching {

@@ -315,6 +315,7 @@ val dataCommonModule: Module = module {
     factoryOf(::UpdateLastStepSensorUseCase)
     factoryOf(::UpdateLastStepSensorAtSlotUseCase)
     factoryOf(::FillLastStepSensorSlotUseCase)
+    factoryOf(::ClearStepDataFromOtherDeviceUseCase)
     factoryOf(::RegisterUserUseCase)
     factoryOf(::FetchUserIdUseCase)
 }

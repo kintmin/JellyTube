@@ -67,7 +67,7 @@ fun SettingDataMigrationShareScreen(
             SettingItemView(
                 title = "동기화",
                 icon = Icons.Rounded.Sync,
-                description = "이 기기의 곡, 플레이리스트, 즐겨찾기, 설정, 걸음 기록을 그대로 옮깁니다.",
+                description = "이 기기의 곡, 플레이리스트, 즐겨찾기, 설정을 그대로 옮깁니다.",
                 onClick = navigateToSync,
                 trailing = { SettingNavigateIcon(contentDescription = "동기화 시작 화면으로 이동") },
             )

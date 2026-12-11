@@ -39,8 +39,8 @@ object MigrationScopes {
             playlists = playlists,
             tracks = snapshot.tracks.filter { it.playlistId in playlistIds && it.audioMediaId in audioMediaIds },
             editProjects = snapshot.editProjects.filter { it.audioMediaId in audioMediaIds },
-            // 걸음 기록은 기기를 옮길 때만 따라간다.
-            steps = if (scope is MigrationScope.Everything) snapshot.steps else emptyList(),
+            // 걸음 기록은 보내지 않는다. 센서 값은 기기마다 따로 세어 받는 기기의 기록과 이을 수 없다.
+            steps = emptyList(),
             audioMediaThumbnailEdits = snapshot.audioMediaThumbnailEdits.filter { it.targetId in audioMediaIds },
             playlistThumbnailEdits = snapshot.playlistThumbnailEdits.filter { it.targetId in playlistIds },
             karaokePitches = snapshot.karaokePitches.filter { it.audioMediaId in audioMediaIds },

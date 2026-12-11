@@ -16,6 +16,7 @@ import android.hardware.SensorManager
 import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
+import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -25,6 +26,7 @@ import com.kintmin.domain.extension.toBasicIsoString
 import com.kintmin.domain.step.DailyResetMark
 import com.kintmin.domain.step.model.LastStepSensor
 import com.kintmin.domain.step.usecase.BackupStepSensorUseCase
+import com.kintmin.domain.step.usecase.ClearStepDataFromOtherDeviceUseCase
 import com.kintmin.domain.step.usecase.FillLastStepSensorSlotUseCase
 import com.kintmin.domain.step.usecase.GetLastStepSensorForTodayUseCase
 import com.kintmin.domain.step.usecase.GetStepCountUseCase
@@ -105,6 +107,7 @@ class StepForegroundService : Service(), KoinComponent {
     private val getStepCountUseCase: GetStepCountUseCase by inject()
     private val getLastStepSensorForTodayUseCase: GetLastStepSensorForTodayUseCase by inject()
     private val fillLastStepSensorSlotUseCase: FillLastStepSensorSlotUseCase by inject()
+    private val clearStepDataFromOtherDeviceUseCase: ClearStepDataFromOtherDeviceUseCase by inject()
     private val updateLastStepSensorAtSlotUseCase: UpdateLastStepSensorAtSlotUseCase by inject()
     private val appLog: AppLog by inject()
 
@@ -187,6 +190,14 @@ class StepForegroundService : Service(), KoinComponent {
                 .onFailure { appLog.sendErrorLog(ErrorLog(LogTag.STEP_COUNT, "걸음 설정 읽기 실패", it)) }
                 .getOrDefault(false)
             if (!isStepEnabled) {
+                stopSelf()
+                return@launch
+            }
+
+            // 앱마다·기기마다 다른 값이라 OS 기기 간 이전으로 따라온 데이터를 가린다.
+            @SuppressLint("HardwareIds")
+            val deviceId = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID)
+            if (deviceId != null && !clearStepDataFromOtherDeviceUseCase(deviceId)) {
                 stopSelf()
                 return@launch
             }

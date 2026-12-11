@@ -41,10 +41,10 @@ class MigrationScopesTest {
     )
 
     @Test
-    fun `비밀모드가 켜진 동기화는 스냅샷을 그대로 내보낸다`() {
+    fun `비밀모드가 켜진 동기화는 걸음 기록만 빼고 스냅샷을 그대로 내보낸다`() {
         val narrowed = MigrationScopes.narrow(snapshot, MigrationScope.Everything(includesSecret = true))
 
-        assertEquals(snapshot, narrowed)
+        assertEquals(snapshot.copy(steps = emptyList()), narrowed)
     }
 
     @Test
@@ -57,7 +57,7 @@ class MigrationScopesTest {
         assertTrue(narrowed.tracks.none { it.audioMediaId == 103 })
         assertEquals(listOf(101), narrowed.editProjects.map { it.audioMediaId })
         assertEquals(listOf(101), narrowed.karaokePitches.map { it.audioMediaId })
-        assertEquals(snapshot.steps, narrowed.steps)
+        assertEquals(emptyList<MigrationStep>(), narrowed.steps)
     }
 
     @Test

@@ -5,6 +5,9 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import com.kintmin.data.local_datastore.DatastoreUtilImpl
 import com.kintmin.domain.step.model.LastStepSensor
+import com.kintmin.data.local_db.dao.StepDao
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,12 +15,36 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StepRepositoryLastStepSensorTest {
 
     private val dataStore = InMemoryDataStore()
-    private val repository = StepRepositoryImpl(mockk(), DatastoreUtilImpl(dataStore))
+    private val stepDao = mockk<StepDao>(relaxed = true)
+    private val repository = StepRepositoryImpl(stepDao, DatastoreUtilImpl(dataStore))
+
+    @Test
+    fun `다른 기기 데이터를 지우면 기록과 마지막 센서 값을 지우고 식별자를 바꾼다`() = runTest {
+        repository.updateStepDeviceId("other")
+        repository.updateLastStepSensorAtSlot(74060L, "20261209", 1_000L, "A")
+
+        assertTrue(repository.clearStepDataForDevice("this").isSuccess)
+
+        coVerify(exactly = 1) { stepDao.deleteAll() }
+        assertNull(repository.getLastStepSensorForToday("20261209").first())
+        assertEquals("this", repository.getStepDeviceId().first())
+    }
+
+    @Test
+    fun `기록을 지우지 못하면 식별자를 바꾸지 않는다`() = runTest {
+        repository.updateStepDeviceId("other")
+        coEvery { stepDao.deleteAll() } throws IllegalStateException()
+
+        assertTrue(repository.clearStepDataForDevice("this").isFailure)
+
+        assertEquals("other", repository.getStepDeviceId().first())
+    }
 
     @Test
     fun `네 값을 한 번의 쓰기로 남기고 같은 값으로 읽는다`() = runTest {

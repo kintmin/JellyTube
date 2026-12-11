@@ -24,6 +24,7 @@ import com.kintmin.domain.data_migration.model.MigrationPreview
 import com.kintmin.domain.data_migration.model.MigrationProgress
 import com.kintmin.domain.data_migration.model.MigrationScope
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
+import com.kintmin.domain.data_migration.model.MigrationStep
 import com.kintmin.domain.data_migration.model.MigrationTrack
 import com.kintmin.domain.data_migration.model.MigrationStage
 import com.kintmin.domain.data_migration.model.MigrationStagingArea
@@ -110,6 +111,17 @@ class ImportMigrationDataUseCaseTest {
         val moveRepository = FakeRepository(picked.copy(isDeviceMove = true), emptyTarget)
         useCase(moveRepository)(endpoint, "token", {}, ACCEPT).getOrThrow()
         assertTrue(moveRepository.appliedPlan!!.keepsOriginalTime)
+    }
+
+    @Test
+    fun `옛 보내는 쪽이 실은 걸음 기록은 받지 않는다`() = runTest {
+        val move = export(listOf(audio(1, "https://youtu.be/a", "a.m4a")), listOf(entry("a.m4a")))
+        val withSteps = move.copy(snapshot = move.snapshot.copy(steps = listOf(MigrationStep(1_000L, 74060L))), isDeviceMove = true)
+        val repository = FakeRepository(withSteps, emptyTarget)
+
+        useCase(repository)(endpoint, "token", {}, ACCEPT).getOrThrow()
+
+        assertTrue(repository.appliedPlan!!.steps.isEmpty())
     }
 
     private fun useCase(repository: DataMigrationRepository) =
