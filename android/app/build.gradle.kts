@@ -274,8 +274,8 @@ androidComponents {
 }
 
 sentry {
-    org.set("kintmin-personal")
-    projectName.set("jellytube")
+    org.set(AppConfiguration.SENTRY_ORG)
+    projectName.set(AppConfiguration.SENTRY_PROJECT)
     // 토큰이 없는 클론에서도 release 빌드가 되도록, 그때는 mapping 을 올리지 않는다.
     val sentryAuthToken = findProperty(PropertyName.SENTRY_AUTH_TOKEN)?.toString()
     authToken.set(sentryAuthToken)
