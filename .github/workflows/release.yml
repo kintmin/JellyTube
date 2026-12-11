@@ -352,17 +352,29 @@ jobs:
       - name: Verify the app links no library from the build machine
         run: .github/scripts/check-ios-linked-libraries.sh "$RUNNER_TEMP/JellyTube.xcarchive/Products/Applications/JellyTubeIos.app"
       # 아카이브는 앱의 심볼을 지우므로, 이것이 없으면 Sentry 의 iOS 스택이 주소로만 남는다.
+      # 올리지 못해도 기호화만 빠질 뿐이라 릴리스를 막지 않는다.
       - name: Upload dSYMs to Sentry
+        if: github.event_name == 'push'
+        continue-on-error: true
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.JELLY_TUBE_SENTRY_AUTH_TOKEN }}
+          SENTRY_CLI_URL: https://github.com/getsentry/sentry-cli/releases/download/3.8.2/sentry-cli-Darwin-arm64
+          SENTRY_CLI_SHA256: c80d92b6d34eb64fe7402f56cc7968fbb15aab1c763254ad428b55cc98ec7dcf
         run: |
           set -euo pipefail
           if [[ -z "$SENTRY_AUTH_TOKEN" ]]; then
             echo "::warning::JELLY_TUBE_SENTRY_AUTH_TOKEN 이 없어 dSYM 을 올리지 않는다"
             exit 0
           fi
-          npx --yes @sentry/cli@3.8.2 debug-files upload --org kintmin-personal --project jellytube \
-            --wait "$RUNNER_TEMP/JellyTube.xcarchive/dSYMs"
+          config=buildSrc/src/main/java/com/kintmin/buildSrc/AppConfiguration.kt
+          org=$(sed -n 's/.*SENTRY_ORG = "\(.*\)".*/\1/p' "$config")
+          project=$(sed -n 's/.*SENTRY_PROJECT = "\(.*\)".*/\1/p' "$config")
+          [[ -n "$org" && -n "$project" ]] || { echo "::error::AppConfiguration 에서 Sentry org·project 를 읽지 못했다"; exit 1; }
+          cli="$RUNNER_TEMP/sentry-cli"
+          curl -sSfL -o "$cli" "$SENTRY_CLI_URL"
+          echo "$SENTRY_CLI_SHA256  $cli" | shasum -a 256 -c -
+          chmod +x "$cli"
+          "$cli" debug-files upload --org "$org" --project "$project" --wait "$RUNNER_TEMP/JellyTube.xcarchive/dSYMs"
       - name: Package the IPA
         run: |
           set -euo pipefail

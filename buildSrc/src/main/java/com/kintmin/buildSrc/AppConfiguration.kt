@@ -18,6 +18,9 @@ object AppConfiguration {
     const val VERSION_NAME = "2.1.6"
     // MSI 는 숫자 세 마디만 받고 앞 두 마디는 255 이하다. 올리지 않으면 업그레이드 설치가 안 된다.
     const val DESKTOP_VERSION_NAME = "1.0.2"
+    // iOS dSYM 은 Gradle 밖에서 올리므로 CI 가 이 두 줄을 읽는다.
+    const val SENTRY_ORG = "kintmin-personal"
+    const val SENTRY_PROJECT = "jellytube"
 }
 
 /**
