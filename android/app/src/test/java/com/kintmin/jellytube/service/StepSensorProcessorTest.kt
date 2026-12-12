@@ -1,6 +1,7 @@
 package com.kintmin.jellytube.service
 
 import com.kintmin.domain.step.StepSlot
+import com.kintmin.domain.step.usecase.CalculateStepCountUseCase
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
@@ -100,7 +101,7 @@ class StepSensorProcessorTest {
 
     @Test
     fun `prevSensor가 null이면(hasNoPrevSensor) forceBackup이 호출된다`() {
-        processor.updateStep(null, 100L, utcMillis(9, 15), todayLastSavedStepSensor = null, bootMillis = bootBeforeToday) {
+        processor.updateStep(null, 100L, utcMillis(9, 15), todayLastSavedStepSensor = null, todayLastSavedMillis = null, bootMillis = bootBeforeToday) {
             stepDeltaCalls.add(it)
         }
 
@@ -112,7 +113,7 @@ class StepSensorProcessorTest {
 
     @Test
     fun `재시작 케이스 - newSensor가 lastSaved 이상이면 차이만큼 delta가 호출된다`() {
-        processor.updateStep(null, 5350L, utcMillis(9, 15), todayLastSavedStepSensor = 5300L, bootMillis = bootBeforeToday) {
+        processor.updateStep(null, 5350L, utcMillis(9, 15), todayLastSavedStepSensor = 5300L, todayLastSavedMillis = null, bootMillis = bootBeforeToday) {
             stepDeltaCalls.add(it)
         }
 
@@ -122,17 +123,51 @@ class StepSensorProcessorTest {
 
     @Test
     fun `재부팅 케이스 - newSensor가 lastSaved 미만이면 newSensor 자체가 delta로 호출된다`() {
-        processor.updateStep(null, 100L, utcMillis(9, 15), todayLastSavedStepSensor = 5300L, bootMillis = bootBeforeToday) {
+        processor.updateStep(null, 100L, utcMillis(9, 15), todayLastSavedStepSensor = 5300L, todayLastSavedMillis = utcMillis(8, 40), bootMillis = bootBeforeToday) {
             stepDeltaCalls.add(it)
         }
 
         assertEquals(listOf(100), stepDeltaCalls)
-        assertEquals(1, forceBackupCalls.size)
+    }
+
+    @Test
+    fun `재부팅 케이스 - 덮어쓰기 전에 lastSaved 를 그 저장 시각에 남긴다`() {
+        processor.updateStep(null, 100L, utcMillis(9, 15), todayLastSavedStepSensor = 5300L, todayLastSavedMillis = utcMillis(8, 40), bootMillis = bootBeforeToday) {}
+
+        assertEquals(listOf(5300L to utcMillis(8, 40), 100L to utcMillis(9, 15)), forceBackupCalls)
+    }
+
+    @Test
+    fun `재부팅 케이스 - lastSaved 의 저장 시각을 모르면 지금 직전에 남긴다`() {
+        processor.updateStep(null, 100L, utcMillis(9, 15), todayLastSavedStepSensor = 5300L, todayLastSavedMillis = null, bootMillis = bootBeforeToday) {}
+
+        assertEquals(listOf(5300L to utcMillis(9, 15) - 1, 100L to utcMillis(9, 15)), forceBackupCalls)
+    }
+
+    @Test
+    fun `재부팅 뒤 그래프 합계가 알림 숫자와 같다`() {
+        // 마지막 칸의 10걸음(74050→74060)이 DataStore 에만 있던 채 재부팅됐다.
+        val rows = mutableListOf(utcMillis(0, 0) to 74042L, utcMillis(2, 0) to 74050L)
+        val notificationBeforeRestart = CalculateStepCountUseCase()(rows.map { it.second } + 74060L)
+        val restarted = StepSensorProcessor(
+            backupUnitMillis = backupUnit,
+            getTimeZone = { utc },
+            onBackupSensor = { sensor, saveMillis -> rows += saveMillis to sensor },
+            onDailyReset = {},
+        )
+        var delta = 0
+        restarted.updateStep(null, 0L, utcMillis(10, 3), todayLastSavedStepSensor = 74060L, todayLastSavedMillis = utcMillis(2, 40), bootMillis = utcMillis(5, 53)) {
+            delta += it
+        }
+
+        val graphTotal = CalculateStepCountUseCase()(rows.sortedBy { it.first }.map { it.second } + 0L)
+        assertEquals(notificationBeforeRestart + delta, graphTotal)
+        assertEquals(18, graphTotal)
     }
 
     @Test
     fun `lastSavedStepSensor가 null이면 delta 복원 없이 forceBackup만 호출된다`() {
-        processor.updateStep(null, 5350L, utcMillis(9, 15), todayLastSavedStepSensor = null, bootMillis = bootBeforeToday) {
+        processor.updateStep(null, 5350L, utcMillis(9, 15), todayLastSavedStepSensor = null, todayLastSavedMillis = null, bootMillis = bootBeforeToday) {
             stepDeltaCalls.add(it)
         }
 
@@ -142,7 +177,7 @@ class StepSensorProcessorTest {
 
     @Test
     fun `newSensor와 lastSaved가 같으면 delta가 0이라 stepDelta는 호출되지 않는다`() {
-        processor.updateStep(null, 5300L, utcMillis(9, 15), todayLastSavedStepSensor = 5300L, bootMillis = bootBeforeToday) {
+        processor.updateStep(null, 5300L, utcMillis(9, 15), todayLastSavedStepSensor = 5300L, todayLastSavedMillis = null, bootMillis = bootBeforeToday) {
             stepDeltaCalls.add(it)
         }
 
@@ -152,7 +187,7 @@ class StepSensorProcessorTest {
 
     @Test
     fun `prevSensor가 null이 아니면 lastSavedStepSensor가 있어도 delta 복원이 적용되지 않는다`() {
-        processor.updateStep(5000L, 5350L, utcMillis(9, 15), todayLastSavedStepSensor = 5300L, bootMillis = bootBeforeToday) {
+        processor.updateStep(5000L, 5350L, utcMillis(9, 15), todayLastSavedStepSensor = 5300L, todayLastSavedMillis = null, bootMillis = bootBeforeToday) {
             stepDeltaCalls.add(it)
         }
 
@@ -163,7 +198,7 @@ class StepSensorProcessorTest {
 
     @Test
     fun `정상 이벤트에서 stepDelta가 누적된다`() {
-        processor.updateStep(100L, 250L, utcMillis(9, 5), todayLastSavedStepSensor = null, bootMillis = bootBeforeToday) {
+        processor.updateStep(100L, 250L, utcMillis(9, 5), todayLastSavedStepSensor = null, todayLastSavedMillis = null, bootMillis = bootBeforeToday) {
             stepDeltaCalls.add(it)
         }
 
@@ -175,10 +210,10 @@ class StepSensorProcessorTest {
 
     @Test
     fun `같은 버킷 내 두 번 이벤트는 onBackupSensor가 1회만 호출된다`() {
-        processor.updateStep(100L, 110L, utcMillis(9, 5), todayLastSavedStepSensor = null, bootMillis = bootBeforeToday) {
+        processor.updateStep(100L, 110L, utcMillis(9, 5), todayLastSavedStepSensor = null, todayLastSavedMillis = null, bootMillis = bootBeforeToday) {
             stepDeltaCalls.add(it)
         }
-        processor.updateStep(110L, 120L, utcMillis(9, 10), todayLastSavedStepSensor = null, bootMillis = bootBeforeToday) {
+        processor.updateStep(110L, 120L, utcMillis(9, 10), todayLastSavedStepSensor = null, todayLastSavedMillis = null, bootMillis = bootBeforeToday) {
             stepDeltaCalls.add(it)
         }
 
@@ -187,13 +222,13 @@ class StepSensorProcessorTest {
 
     @Test
     fun `버킷이 바뀔 때마다 onBackupSensor가 호출된다`() {
-        processor.updateStep(100L, 110L, utcMillis(9, 5), todayLastSavedStepSensor = null, bootMillis = bootBeforeToday) {
+        processor.updateStep(100L, 110L, utcMillis(9, 5), todayLastSavedStepSensor = null, todayLastSavedMillis = null, bootMillis = bootBeforeToday) {
             stepDeltaCalls.add(it)
         }
-        processor.updateStep(110L, 120L, utcMillis(9, 35), todayLastSavedStepSensor = null, bootMillis = bootBeforeToday) {
+        processor.updateStep(110L, 120L, utcMillis(9, 35), todayLastSavedStepSensor = null, todayLastSavedMillis = null, bootMillis = bootBeforeToday) {
             stepDeltaCalls.add(it)
         }
-        processor.updateStep(120L, 130L, utcMillis(10, 5), todayLastSavedStepSensor = null, bootMillis = bootBeforeToday) {
+        processor.updateStep(120L, 130L, utcMillis(10, 5), todayLastSavedStepSensor = null, todayLastSavedMillis = null, bootMillis = bootBeforeToday) {
             stepDeltaCalls.add(it)
         }
 
@@ -203,7 +238,7 @@ class StepSensorProcessorTest {
     @Test
     fun `lastBackupUnitMillis가 null일 때 첫 버킷 변경 시 saveMillis는 currentUnitMillis다`() {
         val eventMillis = utcMillis(9, 35)
-        processor.updateStep(100L, 120L, eventMillis, todayLastSavedStepSensor = null, bootMillis = bootBeforeToday) {
+        processor.updateStep(100L, 120L, eventMillis, todayLastSavedStepSensor = null, todayLastSavedMillis = null, bootMillis = bootBeforeToday) {
             stepDeltaCalls.add(it)
         }
 
@@ -213,10 +248,10 @@ class StepSensorProcessorTest {
 
     @Test
     fun `backupStepSensor에 저장되는 값은 prevStepSensor다`() {
-        processor.updateStep(100L, 150L, utcMillis(9, 5), todayLastSavedStepSensor = null, bootMillis = bootBeforeToday) {
+        processor.updateStep(100L, 150L, utcMillis(9, 5), todayLastSavedStepSensor = null, todayLastSavedMillis = null, bootMillis = bootBeforeToday) {
             stepDeltaCalls.add(it)
         }
-        processor.updateStep(150L, 200L, utcMillis(9, 35), todayLastSavedStepSensor = null, bootMillis = bootBeforeToday) {
+        processor.updateStep(150L, 200L, utcMillis(9, 35), todayLastSavedStepSensor = null, todayLastSavedMillis = null, bootMillis = bootBeforeToday) {
             stepDeltaCalls.add(it)
         }
 
@@ -225,10 +260,10 @@ class StepSensorProcessorTest {
 
     @Test
     fun `saveMillis는 lastBackupUnitMillis에 backupUnit을 더한 값이다`() {
-        processor.updateStep(100L, 110L, utcMillis(9, 5), todayLastSavedStepSensor = null, bootMillis = bootBeforeToday) { // lastBackupUnitMillis = 09:00
+        processor.updateStep(100L, 110L, utcMillis(9, 5), todayLastSavedStepSensor = null, todayLastSavedMillis = null, bootMillis = bootBeforeToday) { // lastBackupUnitMillis = 09:00
             stepDeltaCalls.add(it)
         }
-        processor.updateStep(110L, 120L, utcMillis(9, 35), todayLastSavedStepSensor = null, bootMillis = bootBeforeToday) { // saveMillis = 09:00 + 30min = 09:30
+        processor.updateStep(110L, 120L, utcMillis(9, 35), todayLastSavedStepSensor = null, todayLastSavedMillis = null, bootMillis = bootBeforeToday) { // saveMillis = 09:00 + 30min = 09:30
             stepDeltaCalls.add(it)
         }
 
@@ -240,11 +275,11 @@ class StepSensorProcessorTest {
 
     @Test
     fun `forceBackup 직후 같은 버킷 이벤트에서 onBackupSensor가 호출되지 않는다`() {
-        processor.updateStep(null, 50L, utcMillis(9, 15), todayLastSavedStepSensor = null, bootMillis = bootBeforeToday) { // forceBackup, lastBackupUnitMillis = 09:30
+        processor.updateStep(null, 50L, utcMillis(9, 15), todayLastSavedStepSensor = null, todayLastSavedMillis = null, bootMillis = bootBeforeToday) { // forceBackup, lastBackupUnitMillis = 09:30
             stepDeltaCalls.add(it)
         }
 
-        processor.updateStep(50L, 80L, utcMillis(9, 20), todayLastSavedStepSensor = null, bootMillis = bootBeforeToday) { // 09:30 버킷 → skip
+        processor.updateStep(50L, 80L, utcMillis(9, 20), todayLastSavedStepSensor = null, todayLastSavedMillis = null, bootMillis = bootBeforeToday) { // 09:30 버킷 → skip
             stepDeltaCalls.add(it)
         }
 
@@ -253,13 +288,13 @@ class StepSensorProcessorTest {
 
     @Test
     fun `forceBackup 직후 다음 버킷 이벤트에서 onBackupSensor가 호출되고 prevStepSensor가 저장된다`() {
-        processor.updateStep(null, 50L, utcMillis(9, 15), todayLastSavedStepSensor = null, bootMillis = bootBeforeToday) { // forceBackup, lastBackupUnitMillis=09:00
+        processor.updateStep(null, 50L, utcMillis(9, 15), todayLastSavedStepSensor = null, todayLastSavedMillis = null, bootMillis = bootBeforeToday) { // forceBackup, lastBackupUnitMillis=09:00
             stepDeltaCalls.add(it)
         }
-        processor.updateStep(50L, 100L, utcMillis(9, 32), todayLastSavedStepSensor = null, bootMillis = bootBeforeToday) { // 09:30 버킷 → 저장, prevSensor=50
+        processor.updateStep(50L, 100L, utcMillis(9, 32), todayLastSavedStepSensor = null, todayLastSavedMillis = null, bootMillis = bootBeforeToday) { // 09:30 버킷 → 저장, prevSensor=50
             stepDeltaCalls.add(it)
         }
-        processor.updateStep(100L, 150L, utcMillis(10, 2), todayLastSavedStepSensor = null, bootMillis = bootBeforeToday) { // 10:00 버킷 → 저장, prevSensor=100
+        processor.updateStep(100L, 150L, utcMillis(10, 2), todayLastSavedStepSensor = null, todayLastSavedMillis = null, bootMillis = bootBeforeToday) { // 10:00 버킷 → 저장, prevSensor=100
             stepDeltaCalls.add(it)
         }
 
@@ -281,7 +316,7 @@ class StepSensorProcessorTest {
     @Test
     fun `서비스 재시작 시 자정 버킷이어도 onDailyReset은 호출되지 않는다`() {
         // 서비스의 DailyResetMark 는 시작 시 오늘로 초기화되므로 항상 no-op
-        processor.updateStep(null, 50L, utcMillis(0, 15), todayLastSavedStepSensor = null, bootMillis = bootBeforeToday) {
+        processor.updateStep(null, 50L, utcMillis(0, 15), todayLastSavedStepSensor = null, todayLastSavedMillis = null, bootMillis = bootBeforeToday) {
             stepDeltaCalls.add(it)
         }
 
@@ -300,7 +335,7 @@ class StepSensorProcessorTest {
 
     @Test
     fun `서비스 재시작 후 첫 이벤트는 prevSensor가 null(날짜 불일치 포함)이므로 forceBackup이 호출된다`() {
-        processor.updateStep(null, 2000L, utcMillis(9, 5), todayLastSavedStepSensor = null, bootMillis = bootBeforeToday) {
+        processor.updateStep(null, 2000L, utcMillis(9, 5), todayLastSavedStepSensor = null, todayLastSavedMillis = null, bootMillis = bootBeforeToday) {
             stepDeltaCalls.add(it)
         }
 
@@ -312,7 +347,7 @@ class StepSensorProcessorTest {
 
     @Test
     fun `기준점이 없고 부팅이 오늘이면 센서 누적값 전체가 delta로 호출된다`() {
-        processor.updateStep(null, 150L, utcMillis(9, 15), todayLastSavedStepSensor = null, bootMillis = bootToday) {
+        processor.updateStep(null, 150L, utcMillis(9, 15), todayLastSavedStepSensor = null, todayLastSavedMillis = null, bootMillis = bootToday) {
             stepDeltaCalls.add(it)
         }
 
@@ -322,7 +357,7 @@ class StepSensorProcessorTest {
 
     @Test
     fun `기준점이 없고 부팅이 오늘이어도 센서가 0이면 delta는 호출되지 않는다`() {
-        processor.updateStep(null, 0L, utcMillis(9, 15), todayLastSavedStepSensor = null, bootMillis = bootToday) {
+        processor.updateStep(null, 0L, utcMillis(9, 15), todayLastSavedStepSensor = null, todayLastSavedMillis = null, bootMillis = bootToday) {
             stepDeltaCalls.add(it)
         }
 
@@ -332,7 +367,7 @@ class StepSensorProcessorTest {
 
     @Test
     fun `기준점이 없고 부팅이 어제 이전이면 지난 날들의 걸음이 섞이지 않도록 delta가 호출되지 않는다`() {
-        processor.updateStep(null, 80166L, utcMillis(9, 15), todayLastSavedStepSensor = null, bootMillis = bootBeforeToday) {
+        processor.updateStep(null, 80166L, utcMillis(9, 15), todayLastSavedStepSensor = null, todayLastSavedMillis = null, bootMillis = bootBeforeToday) {
             stepDeltaCalls.add(it)
         }
 
@@ -347,7 +382,7 @@ class StepSensorProcessorTest {
      */
     @Test
     fun `강제종료 후 재시작으로 센서값이 기준점과 같으면 누적값이 더해지지 않는다`() {
-        processor.updateStep(null, 80166L, utcMillis(9, 15), todayLastSavedStepSensor = 80166L, bootMillis = bootBeforeToday) {
+        processor.updateStep(null, 80166L, utcMillis(9, 15), todayLastSavedStepSensor = 80166L, todayLastSavedMillis = null, bootMillis = bootBeforeToday) {
             stepDeltaCalls.add(it)
         }
 

@@ -1,6 +1,7 @@
 package com.kintmin.data.repository_impl
 
 import com.kintmin.data.local_datastore.DatastoreUtil
+import com.kintmin.data.local_datastore.PreferencesEntry
 import com.kintmin.data.local_datastore.PreferencesKey
 import com.kintmin.data.local_db.dao.StepDao
 import com.kintmin.data.local_db.model.StepEntity
@@ -36,12 +37,19 @@ class StepRepositoryImpl constructor(
         return datastoreUtil.getData(PreferencesKey.LastStepSensorDate)
     }
 
+    override fun getLastStepSensorSavedMillis(): Flow<Long?> {
+        return datastoreUtil.getData(PreferencesKey.LastStepSensorSavedMillis)
+    }
+
     override fun getAccelerateStep(): Flow<Int?> {
         return datastoreUtil.getData(PreferencesKey.AccelerateStep)
     }
 
-    override suspend fun updateLastStepSensor(newSensor: Long): Result<Unit> {
-        return datastoreUtil.updateData(PreferencesKey.LastStepSensor, newSensor)
+    override suspend fun updateLastStepSensor(newSensor: Long, savedMillis: Long): Result<Unit> {
+        return datastoreUtil.updateData(
+            PreferencesEntry(PreferencesKey.LastStepSensor, newSensor),
+            PreferencesEntry(PreferencesKey.LastStepSensorSavedMillis, savedMillis),
+        )
     }
 
     override suspend fun updateLastStepSensorDate(date: String): Result<Unit> {

@@ -8,6 +8,7 @@ import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
 import kotlinx.coroutines.flow.first
+import kotlin.time.Clock
 
 class UpdateLastStepSensorUseCase constructor(
     private val stepRepository: StepRepository,
@@ -25,7 +26,7 @@ class UpdateLastStepSensorUseCase constructor(
         } else {
             stepRepository.updateLastStepSensorDate(today)
         }
-        return stepRepository.updateLastStepSensor(lastStepSensor)
+        return stepRepository.updateLastStepSensor(lastStepSensor, Clock.System.now().toEpochMilliseconds())
             .mapCatching { dateResult.getOrThrow() }
             // 센서 값이 바뀔 때마다 불려, 실패가 이어지면 걸음마다 Issue 가 쌓인다.
             .onFailure { appLog.sendDebugLog(DebugLog(LogTag.STEP_COUNT, "마지막 걸음 센서 값 저장 실패: ${it.message ?: it::class.simpleName}")) }

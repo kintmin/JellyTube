@@ -304,6 +304,7 @@ val dataCommonModule: Module = module {
     factoryOf(::GetAccelerateStepUseCase)
     factoryOf(::GetHalfHourlyStepsUseCase)
     factoryOf(::GetLastStepSensorForTodayUseCase)
+    factoryOf(::GetLastStepSensorSavedMillisUseCase)
     factoryOf(::GetMonthlyDailyStepsUseCase)
     factoryOf(::GetMyMusicOverviewUseCase)
     factoryOf(::GetListenedAudioMediaListUseCase)
