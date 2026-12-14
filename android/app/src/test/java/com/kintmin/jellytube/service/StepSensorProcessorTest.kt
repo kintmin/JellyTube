@@ -132,25 +132,24 @@ class StepSensorProcessorTest {
 
     @Test
     fun `재부팅 케이스 - 덮어쓰기 전에 lastSaved 를 그 저장 시각에 남긴다`() {
-        processor.updateStep(null, 100L, utcMillis(9, 15), todayLastSavedStepSensor = 5300L, todayLastSavedMillis = utcMillis(8, 40), bootMillis = bootBeforeToday) {}
+        processor.updateStep(null, 100L, utcMillis(9, 15), todayLastSavedStepSensor = 5300L, todayLastSavedMillis = utcMillis(8, 40), bootMillis = utcMillis(9, 0)) {}
 
         assertEquals(listOf(5300L to utcMillis(8, 40), 100L to utcMillis(9, 15)), forceBackupCalls)
     }
 
     @Test
-    fun `재부팅 케이스 - lastSaved 의 저장 시각을 모르면 부팅 직전에 남긴다`() {
-        processor.updateStep(null, 100L, utcMillis(9, 15), todayLastSavedStepSensor = 5300L, todayLastSavedMillis = null, bootMillis = utcMillis(5, 53)) {}
+    fun `재부팅 케이스 - lastSaved 의 저장 시각을 모르면 남기지 않는다`() {
+        processor.updateStep(null, 100L, utcMillis(9, 15), todayLastSavedStepSensor = 5300L, todayLastSavedMillis = null, bootMillis = utcMillis(9, 0)) {}
 
-        assertEquals(listOf(5300L to utcMillis(5, 30) - 1, 100L to utcMillis(9, 15)), forceBackupCalls)
+        assertEquals(listOf(100L to utcMillis(9, 15)), forceBackupCalls)
     }
 
     @Test
-    fun `재부팅 케이스 - 같은 부팅에서 다시 시작해도 lastSaved 는 같은 시각에 남는다`() {
-        // 서비스는 bootMillis 를 두 시계를 따로 읽어 계산하므로 시작할 때마다 몇 ms 흔들린다.
-        processor.updateStep(null, 100L, utcMillis(9, 15), todayLastSavedStepSensor = 5300L, todayLastSavedMillis = null, bootMillis = utcMillis(5, 53)) {}
-        processor.updateStep(null, 120L, utcMillis(9, 20), todayLastSavedStepSensor = 5300L, todayLastSavedMillis = null, bootMillis = utcMillis(5, 53) + 3) {}
+    fun `재부팅 케이스 - 시계가 뒤로 보정돼 lastSaved 의 저장 시각이 부팅보다 뒤면 남기지 않는다`() {
+        // 재부팅 전 시계가 빨라 14:00 에 남겼고, 부팅 뒤 시계가 맞춰져 지금이 09:15 다.
+        processor.updateStep(null, 100L, utcMillis(9, 15), todayLastSavedStepSensor = 5300L, todayLastSavedMillis = utcMillis(14, 0), bootMillis = utcMillis(9, 0)) {}
 
-        assertEquals(forceBackupCalls[0], forceBackupCalls[2])
+        assertEquals(listOf(100L to utcMillis(9, 15)), forceBackupCalls)
     }
 
     @Test

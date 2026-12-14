@@ -40,13 +40,11 @@ class StepSensorProcessor(
                     if (newStepSensor >= todayLastSavedStepSensor) {
                         (newStepSensor - todayLastSavedStepSensor).toInt()  // 서비스 꺼짐 ~ 재시작: 센서 기반 복원
                     } else {
-                        // 마지막 칸의 걸음은 DB 에 없고 이 값에만 있다. 새 센서 값으로 덮어쓰이기 전에 남긴다.
-                        // 저장 시각을 남기기 전 버전의 값이면 언제 걸었는지 몰라 부팅 직전에 둔다.
-                        // 다시 시작해도 같은 행을 덮어쓰도록, 시작마다 몇 ms 흔들리는 bootMillis 를 칸으로 자른다.
-                        onBackupSensor(
-                            todayLastSavedStepSensor,
-                            todayLastSavedMillis ?: (truncateToUnitMillis(bootMillis, getTimeZone()) - 1),
-                        )
+                        // 마지막 칸의 걸음은 DB 에 없고 이 값에만 있다. 새 센서 값으로 덮어쓰이기 전에 저장 시각 그대로 남긴다.
+                        // 저장 시각이 없거나(옛 버전 값) 부팅보다 뒤면(재부팅 중 시계 보정) 언제 걸었는지 몰라 남기지 않는다.
+                        if (todayLastSavedMillis != null && todayLastSavedMillis < bootMillis) {
+                            onBackupSensor(todayLastSavedStepSensor, todayLastSavedMillis)
+                        }
                         newStepSensor.toInt()  // 센서 리셋(재부팅)으로 간주. 리셋 이후 누적값 전체를 delta로
                     }
                 }
