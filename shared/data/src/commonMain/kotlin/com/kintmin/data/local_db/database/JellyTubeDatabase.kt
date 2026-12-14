@@ -28,7 +28,7 @@ import com.kintmin.data.local_db.model.*
         ListenEventEntity::class,
     ],
     exportSchema = true,
-    version = 13,
+    version = 14,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -52,6 +52,10 @@ import com.kintmin.data.local_db.model.*
         AutoMigration(from = 11, to = 12),
         // 12 -> 13: AUDIO_MEDIA에 lyricsEditedTime, audioEditedTime 컬럼(nullable) 추가
         AutoMigration(from = 12, to = 13),
+        // 13 -> 14: 기기의 원본을 가리키는 곡. audioFileNameWithExt 를 nullable 로 바꿔 테이블을 다시 만들고,
+        //  deviceAudioUri·audioUnavailableTime 컬럼(nullable)과 source·deviceAudioUri 인덱스를 더한다.
+        //  외래키는 마이그레이션 뒤 onOpen 에서 켜지므로 옛 테이블을 지워도 CASCADE 가 걸리지 않는다.
+        AutoMigration(from = 13, to = 14),
     ],
 )
 @ConstructedBy(JellyTubeDatabaseConstructor::class)

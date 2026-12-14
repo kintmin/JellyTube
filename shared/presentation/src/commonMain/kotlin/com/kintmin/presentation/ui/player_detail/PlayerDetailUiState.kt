@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.player_detail
 
 import androidx.compose.runtime.Immutable
+import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_play_setting.model.SleepTimerAnnouncementOptions
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
@@ -174,7 +175,7 @@ data class PlayerDetailUiState(
             artist = "아티스트",
             description = "",
             audioDuration = 12.seconds,
-            audioFileFullPath = "/audio/$id.m4a",
+            audioFile = AudioFile.App("/audio/$id.m4a"),
             imageFileFullPath = null,
             createdTime = LocalDateTime(2026, 11, 19, 0, 0),
         )

@@ -1,5 +1,6 @@
 package com.kintmin.domain.audio_track
 
+import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_track.model.AudioTrack
 import com.kintmin.domain.audio_track.model.AudioTrackAggregate
@@ -56,7 +57,7 @@ class FetchAudioMediaListToAddTrackFlowUseCaseTest {
             artist = "",
             description = "",
             audioDuration = null,
-            audioFileFullPath = "$audioMediaId.m4a",
+            audioFile = AudioFile.App("$audioMediaId.m4a"),
             imageFileFullPath = null,
             createdTime = LocalDateTime(2026, 1, day, 0, 0),
         ),

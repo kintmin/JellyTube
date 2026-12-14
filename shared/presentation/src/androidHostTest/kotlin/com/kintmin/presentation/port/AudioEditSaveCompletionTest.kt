@@ -1,5 +1,6 @@
 package com.kintmin.presentation.port
 
+import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.presentation.port.model.WorkResultNotice
 import io.mockk.every
@@ -23,7 +24,7 @@ class AudioEditSaveCompletionTest {
         artist = "가수",
         description = "",
         audioDuration = 300.seconds,
-        audioFileFullPath = "/audio/origin.m4a",
+        audioFile = AudioFile.App("/audio/origin.m4a"),
         imageFileFullPath = null,
         editedAudioFileFullPath = "/audio/edited.m4a",
         editedAudioDuration = 120.seconds,

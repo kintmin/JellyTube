@@ -112,7 +112,7 @@ class SettingDeviceSaveSelectViewModel constructor(
         val audioMedia = audioMediaListFlow.value.firstOrNull { it.id in checkedItemIdList.value } ?: return
         val event = if (audioMedia.fitsRingtoneLength) {
             SettingDeviceSaveSelectEvent.ConfirmRingtoneShare(
-                fileFullPath = audioMedia.playbackFileFullPath,
+                fileFullPath = audioMedia.playbackLocation,
                 title = audioMedia.name,
                 artist = audioMedia.artist,
             )

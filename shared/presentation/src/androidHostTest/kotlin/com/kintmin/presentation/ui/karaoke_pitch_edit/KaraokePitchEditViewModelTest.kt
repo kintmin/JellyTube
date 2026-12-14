@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.karaoke_pitch_edit
 
+import com.kintmin.domain.audio_media.model.AudioFile
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
 import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
@@ -32,7 +33,7 @@ class KaraokePitchEditViewModelTest {
 
     private val aggregate = mockk<PlaylistTrackAggregate>(relaxed = true) {
         every { audioMedia.name } returns "제목"
-        every { audioMedia.audioFileFullPath } returns "song.m4a"
+        every { audioMedia.audioFile } returns AudioFile.App("song.m4a")
         every { audioMedia.audioDuration } returns 240.seconds
     }
 

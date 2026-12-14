@@ -97,7 +97,7 @@ class SleepTimerRunner(
         log("안내 음성 재생: id=${announcement.id}")
 
         announcementPlayer.play(
-            audioFileFullPath = announcement.playbackFileFullPath,
+            audioFileFullPath = announcement.playbackLocation,
             parts = listOf(AudioEditPart.Audio(startMs = 0, endMs = duration.inWholeMilliseconds)),
             startAtMs = 0,
         )

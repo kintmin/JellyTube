@@ -62,7 +62,7 @@ class AudioMediaDetailViewModel constructor(
 
     // 파일을 읽는 동안 화면이 멈추지 않도록 먼저 빈 값을 내고, 가리키는 파일이 바뀔 때만 다시 읽는다.
     private val audioFileSizeText: Flow<String> = detailFlow
-        .map { it?.firstOrNull()?.audioMedia?.playbackFileFullPath }
+        .map { it?.firstOrNull()?.audioMedia?.playbackLocation }
         .distinctUntilChanged()
         .map { path ->
             path?.let { fetchAudioFileSizeUseCase(it).getOrNull()?.toFileSizeText() ?: "알 수 없음" }

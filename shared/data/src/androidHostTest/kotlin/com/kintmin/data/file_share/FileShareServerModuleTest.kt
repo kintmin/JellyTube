@@ -1,5 +1,6 @@
 package com.kintmin.data.file_share
 
+import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.data.file_share.migration.MigrationSession
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
@@ -330,7 +331,7 @@ class FileShareServerModuleTest {
         artist = "a",
         description = "",
         audioDuration = null,
-        audioFileFullPath = "/a.m4a",
+        audioFile = AudioFile.App("/a.m4a"),
         imageFileFullPath = null,
         createdTime = LocalDateTime(2026, 1, 1, 0, 0),
     )

@@ -1,5 +1,6 @@
 package com.kintmin.domain
 
+import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.app_setting.usecase.FetchShouldInsertAtTopOnDownloadFlowUseCase
 import com.kintmin.domain.audio_media.model.AddedAudioMedia
 import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
@@ -85,7 +86,7 @@ class DownloadAudioMediaUseCaseTest {
             artist = "artist",
             description = "description",
             audioDuration = 200.seconds,
-            audioFileFullPath = "",
+            audioFile = AudioFile.App(""),
             imageFileFullPath = "",
             createdTime = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()),
         )

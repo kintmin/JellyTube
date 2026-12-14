@@ -98,7 +98,7 @@ internal fun List<PlaylistTrackAggregate>.toAudioMediaDetailUiState(): AudioMedi
             audioDurationSeconds = audioMedia.audioDuration?.toDouble(DurationUnit.SECONDS),
             audioMediaCreationTime = audioMedia.createdTime.toKoreanDateTimeStringWithoutSecond(),
             // 형식과 용량은 재생되는 파일 기준이다 — 재생 시간과 같은 파일을 가리켜야 한다
-            audioFileFormat = audioMedia.playbackFileFullPath
+            audioFileFormat = audioMedia.playbackLocation
                 .substringAfterLast('/')
                 .substringAfterLast('.', ""),
             audioFileSizeText = "",

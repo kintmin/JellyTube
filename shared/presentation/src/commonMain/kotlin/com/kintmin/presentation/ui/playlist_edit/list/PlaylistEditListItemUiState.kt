@@ -46,7 +46,7 @@ internal fun AudioTrackAggregate.toPlaylistEditListItemUiState(isChecked: Boolea
     artist = audioMedia.artist,
     audioDuration = audioMedia.playbackDuration,
     description = audioMedia.description,
-    audioFileFullPath = audioMedia.audioFileFullPath,
+    audioFileFullPath = audioMedia.audioFile.location,
     imageFileFullPath = audioMedia.displayImageFileFullPath,
     sequence = audioTrack.trackSequence,
     isChecked = isChecked,

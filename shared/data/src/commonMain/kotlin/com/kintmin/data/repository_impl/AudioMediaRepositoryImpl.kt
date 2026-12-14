@@ -8,6 +8,7 @@ import com.kintmin.data.local_db.model.AudioMediaEntity
 import com.kintmin.data.local_db.model.clampText
 import com.kintmin.data.local_file.AudioFileExtensionCorrector
 import com.kintmin.data.local_file.FileManager
+import com.kintmin.data.local_file.localAudioSource
 import com.kintmin.data.network.data_source.HttpDataSource
 import com.kintmin.data.network.data_source.YoutubePlaylistDataSource
 import com.kintmin.data.youtube.YoutubeAudioDownloader
@@ -369,7 +370,7 @@ internal class AudioMediaRepositoryImpl constructor(
         return withContext(Dispatchers.IO) {
             suspendRunCatching {
                 val copiedInfo = fileManager.copyAudioFromContentUri(contentUriString).getOrThrow()
-                val source = "quickShare://sha256/${copiedInfo.sha256Hex}"
+                val source = localAudioSource(copiedInfo.sha256Hex)
 
                 // 중복 파일 확인: 같은 SHA-256이 이미 저장된 경우 복사본을 삭제하고 에러 반환
                 suspendRunCatching { audioMediaDao.getDataBySource(source) }.onSuccess {
@@ -405,7 +406,7 @@ internal class AudioMediaRepositoryImpl constructor(
         return withContext(Dispatchers.IO) {
             suspendRunCatching {
                 val copiedInfo = fileManager.saveUploadedAudio(uploadedFileFullPath, originalFileName).getOrThrow()
-                val source = "fileShare://sha256/${copiedInfo.sha256Hex}"
+                val source = localAudioSource(copiedInfo.sha256Hex)
 
                 suspendRunCatching { audioMediaDao.getDataBySource(source) }.onSuccess {
                     deleteAudioFile(copiedInfo.fileNameWithExt)
@@ -454,7 +455,8 @@ internal class AudioMediaRepositoryImpl constructor(
 
             // 파일 삭제 실패해도 에러를 발생시키지 않는다
             coroutineScope {
-                launch { deleteAudioFile(data.audioFileNameWithExt) }
+                // 기기의 원본(파일명 없음)은 사용자가 다른 앱에서도 쓰는 파일이라 지우지 않는다.
+                data.audioFileNameWithExt?.let { launch { deleteAudioFile(it) } }
                 // 편집본은 원본과 같이 지워야 한다
                 data.editedAudioFileNameWithExt?.let {
                     launch {

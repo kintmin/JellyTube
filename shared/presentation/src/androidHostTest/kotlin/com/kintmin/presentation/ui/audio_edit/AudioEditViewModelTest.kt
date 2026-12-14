@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.audio_edit
 
+import com.kintmin.domain.audio_media.model.AudioFile
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
 import com.kintmin.domain.audio_edit.model.AudioEditClip
@@ -32,7 +33,7 @@ class AudioEditViewModelTest {
     private val aggregate = mockk<PlaylistTrackAggregate>(relaxed = true) {
         every { audioMedia.name } returns "제목3"
         // 비워 두면 파형 추출을 건너뛴다
-        every { audioMedia.audioFileFullPath } returns ""
+        every { audioMedia.audioFile } returns AudioFile.App("")
         every { audioMedia.editedAudioFileFullPath } returns null
         every { audioMedia.lyricFileFullPath } returns null
     }

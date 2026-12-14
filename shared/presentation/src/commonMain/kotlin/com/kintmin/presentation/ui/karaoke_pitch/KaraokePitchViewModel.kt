@@ -67,7 +67,7 @@ class KaraokePitchViewModel(
                 .map { aggregates -> aggregates.firstOrNull()?.audioMedia }
                 .filterNotNull()
                 .first()
-            audioFileFullPath = audioMedia.audioFileFullPath
+            audioFileFullPath = audioMedia.audioFile.location
             val lyrics = audioMedia.lyricFileFullPath
                 ?.let { getParsedLyricsUseCase(it) }
                 .orEmpty()

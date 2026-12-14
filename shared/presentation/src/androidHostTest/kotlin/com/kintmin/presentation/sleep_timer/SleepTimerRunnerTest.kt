@@ -1,5 +1,6 @@
 package com.kintmin.presentation.sleep_timer
 
+import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_play_setting.SleepTimerFadeOut
 import com.kintmin.log.AppLog
@@ -54,7 +55,7 @@ class SleepTimerRunnerTest {
         artist = "artist",
         description = "",
         audioDuration = ANNOUNCEMENT_DURATION,
-        audioFileFullPath = "/audio/goodnight.m4a",
+        audioFile = AudioFile.App("/audio/goodnight.m4a"),
         imageFileFullPath = null,
         createdTime = LocalDateTime(2026, 11, 19, 0, 0),
     )
@@ -177,7 +178,7 @@ class SleepTimerRunnerTest {
         runner.announcement = announcement
         runner.start(total = 30.minutes)
 
-        val changed = announcement.copy(id = 9, name = "좋은 꿈", audioFileFullPath = "/audio/dream.m4a")
+        val changed = announcement.copy(id = 9, name = "좋은 꿈", audioFile = AudioFile.App("/audio/dream.m4a"))
         runner.announcement = changed
         advanceTimeBy(30.minutes + 1.seconds)
         runCurrent()

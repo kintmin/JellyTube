@@ -12,8 +12,8 @@ data class AudioMedia(
     val description: String,
     /** 원본 길이. 편집본이 있어도 바뀌지 않는다(가사 검색의 길이 매칭이 이 값을 쓴다). */
     val audioDuration: Duration?,
-    /** 원본 파일 경로. 편집본이 있어도 바뀌지 않는다. */
-    val audioFileFullPath: String,
+    /** 원본. 편집본이 있어도 바뀌지 않는다. */
+    val audioFile: AudioFile,
     /** 받아 온 썸네일 경로(정본). 사용자가 바꿔도 지워지지 않는다. */
     val imageFileFullPath: String?,
     /** 사용자가 고른 썸네일 경로. null이면 정본을 쓴다. */
@@ -27,10 +27,14 @@ data class AudioMedia(
     val createdTime: LocalDateTime,
     val lyricsEditedTime: LocalDateTime? = null,
     val audioEditedTime: LocalDateTime? = null,
+    /** 기기의 원본을 열지 못한 것을 알게 된 시각. null 이면 끊긴 적이 없거나 다시 열렸다. */
+    val audioUnavailableTime: LocalDateTime? = null,
 ) {
 
-    /** 재생·내보내기에 쓸 경로. 편집본이 있으면 편집본, 없으면 원본. */
-    val playbackFileFullPath: String get() = editedAudioFileFullPath ?: audioFileFullPath
+    /** 재생·내보내기에 쓸 위치. 편집본이 있으면 편집본, 없으면 원본. */
+    val playbackLocation: String get() = editedAudioFileFullPath ?: audioFile.location
+
+    val isAudioUnavailable: Boolean get() = audioUnavailableTime != null
 
     /** 화면에 그릴 썸네일 경로. 고른 것이 있으면 그것, 없으면 정본. */
     val displayImageFileFullPath: String? get() = customImageFileFullPath ?: imageFileFullPath

@@ -1,5 +1,6 @@
 package com.kintmin.domain.audio_media
 
+import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.model.AudioMedia
 import kotlinx.datetime.LocalDateTime
 import org.junit.Assert.assertEquals
@@ -18,7 +19,7 @@ class AudioMediaDisplayImageTest {
         artist = "artist",
         description = "",
         audioDuration = null,
-        audioFileFullPath = "/audio.m4a",
+        audioFile = AudioFile.App("/audio.m4a"),
         imageFileFullPath = imageFileFullPath,
         customImageFileFullPath = customImageFileFullPath,
         createdTime = LocalDateTime(2026, 1, 1, 0, 0),

@@ -1,5 +1,6 @@
 package com.kintmin.presentation.port
 
+import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_media.model.DownloadedAudioMediaResult
 import io.mockk.mockk
@@ -17,7 +18,7 @@ class DownloadedMediaQueueTest {
         artist = "가수",
         description = "",
         audioDuration = null,
-        audioFileFullPath = "/a.m4a",
+        audioFile = AudioFile.App("/a.m4a"),
         imageFileFullPath = null,
         createdTime = LocalDateTime(2026, 1, 1, 0, 0),
     )

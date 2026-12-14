@@ -1,6 +1,7 @@
 package com.kintmin.data.local_db.model
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import kotlin.time.Clock
 
@@ -8,7 +9,13 @@ import kotlin.time.Clock
  * [source] 는 받은 주소 그대로이고 고유 제약이 없다. 같은 영상도 주소 모양이 달라 문자열로는
  * 같은 곡을 가릴 수 없어, 받을 때 도메인이 같은 곡 키로 가린다.
  */
-@Entity(tableName = "AUDIO_MEDIA")
+@Entity(
+    tableName = "AUDIO_MEDIA",
+    indices = [
+        Index(value = ["source"]),
+        Index(value = ["deviceAudioUri"], unique = true),
+    ],
+)
 data class AudioMediaEntity(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val source: String,
@@ -16,7 +23,8 @@ data class AudioMediaEntity(
     val artist: String,
     val description: String,
     val rawAudioDurationSeconds: Long? = null,
-    val audioFileNameWithExt: String,
+    /** 앱이 가진 원본 파일명. [deviceAudioUri] 와 둘 중 하나만 채운다. */
+    val audioFileNameWithExt: String?,
     val imageFileNameWithExt: String? = null,
     /**
      * 사용자가 고른 썸네일 파일명. null이면 받아 온 정본([imageFileNameWithExt])을 쓴다.
@@ -37,6 +45,10 @@ data class AudioMediaEntity(
     val lyricsEditedTime: Long? = null,
     /** 편집본을 저장한 시각. [editedAudioFileNameWithExt]와 같이 채우고 같이 비운다. */
     val audioEditedTime: Long? = null,
+    /** 기기에 있는 원본의 content URI. 원본을 앱이 갖지 않는 곡이다. */
+    val deviceAudioUri: String? = null,
+    /** 원본을 열지 못한 것을 마지막으로 알게 된 시각. 다시 열리면 비운다. */
+    val audioUnavailableTime: Long? = null,
 )
 
 /**

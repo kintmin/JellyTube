@@ -1,5 +1,6 @@
 package com.kintmin.domain.audio_media
 
+import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.model.AudioMedia
 import kotlinx.datetime.LocalDateTime
 import org.junit.Assert.assertFalse
@@ -21,7 +22,7 @@ class AudioMediaRingtoneLengthTest {
         artist = "artist",
         description = "",
         audioDuration = audioDuration,
-        audioFileFullPath = "/audio.m4a",
+        audioFile = AudioFile.App("/audio.m4a"),
         imageFileFullPath = null,
         editedAudioFileFullPath = editedAudioDuration?.let { "/edited.m4a" },
         editedAudioDuration = editedAudioDuration,

@@ -1,5 +1,6 @@
 package com.kintmin.domain
 
+import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_edit.model.AudioEditTimeline
 import com.kintmin.domain.audio_edit.repository.AudioEditRepository
 import com.kintmin.domain.audio_edit.usecase.ApplyAudioEditUseCase
@@ -44,7 +45,7 @@ class ApplyAudioEditUseCaseTest {
         artist = "아티스트",
         description = "",
         audioDuration = 300.seconds,
-        audioFileFullPath = "/audio/origin.m4a",
+        audioFile = AudioFile.App("/audio/origin.m4a"),
         imageFileFullPath = null,
         editedAudioFileFullPath = "/audio/edited.m4a",
         editedAudioDuration = 120.seconds,
@@ -107,7 +108,7 @@ class ApplyAudioEditUseCaseTest {
 
         assert(result.isSuccess)
         // 편집본이 있으면 재생·표시 길이는 편집본 기준, 원본 길이는 그대로 남는다
-        assert(result.getOrThrow().playbackFileFullPath == "/audio/edited.m4a")
+        assert(result.getOrThrow().playbackLocation == "/audio/edited.m4a")
         assert(result.getOrThrow().playbackDuration == 120.seconds)
         assert(result.getOrThrow().audioDuration == 300.seconds)
         coVerify(exactly = 1) { audioEditRepository.applyEditedAudio(AUDIO_MEDIA_ID, timeline) }
@@ -167,7 +168,7 @@ class ApplyAudioEditUseCaseTest {
         val result = revertAudioEditUseCase(audioMediaId = AUDIO_MEDIA_ID)
 
         assert(result.isSuccess)
-        assert(result.getOrThrow().playbackFileFullPath == "/audio/origin.m4a")
+        assert(result.getOrThrow().playbackLocation == "/audio/origin.m4a")
         assert(result.getOrThrow().playbackDuration == 300.seconds)
     }
 }

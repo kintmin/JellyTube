@@ -1,5 +1,6 @@
 package com.kintmin.domain.audio_media
 
+import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_edit.repository.AudioEditRepository
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
@@ -101,7 +102,21 @@ class CleanupAnomalousDataUseCaseTest {
         coVerify { audioMediaRepository.deleteFileAtFullPath("/origin.webp") }
         coVerify { audioMediaRepository.deleteFileAtFullPath("/custom.webp") }
     }
+
+    @Test
+    fun `연결이 끊긴 곡이 기기의 원본을 가리키면 원본은 지우지 않는다`() = runTest {
+        every { audioEditRepository.observeSavingAudioMediaIds() } returns flowOf(emptySet())
+        val deviceMedia = thumbnailChangedMedia.copy(audioFile = AudioFile.Device(DEVICE_URI))
+        coEvery { audioMediaRepository.deleteOrphanAudioMedia() } returns Result.success(listOf(deviceMedia))
+
+        useCase()().getOrThrow()
+
+        coVerify(exactly = 0) { audioMediaRepository.deleteFileAtFullPath(DEVICE_URI) }
+        coVerify { audioMediaRepository.deleteFileAtFullPath("/origin.webp") }
+    }
 }
+
+private const val DEVICE_URI = "content://media/external_primary/audio/media/7"
 
 private val thumbnailChangedMedia = AudioMedia(
     id = 1,
@@ -110,7 +125,7 @@ private val thumbnailChangedMedia = AudioMedia(
     artist = "artist",
     description = "",
     audioDuration = null,
-    audioFileFullPath = "/audio.m4a",
+    audioFile = AudioFile.App("/audio.m4a"),
     imageFileFullPath = "/origin.webp",
     customImageFileFullPath = "/custom.webp",
     createdTime = LocalDateTime(2026, 1, 1, 0, 0),

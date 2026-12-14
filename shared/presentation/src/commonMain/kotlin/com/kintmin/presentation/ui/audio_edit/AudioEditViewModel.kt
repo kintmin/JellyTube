@@ -97,7 +97,7 @@ class AudioEditViewModel constructor(
         _uiState.update { state ->
             state.copy(
                 audioMediaName = audioMedia.name,
-                originAudioFileFullPath = audioMedia.audioFileFullPath,
+                originAudioFileFullPath = audioMedia.audioFile.location,
                 hasEditedAudio = audioMedia.editedAudioFileFullPath != null,
                 // 싱크 가사(.lrc)만 편집으로 타임스탬프가 어긋난다
                 hasSyncedLyrics = audioMedia.lyricFileFullPath?.let(LyricsFile::isSynced) == true,
@@ -119,7 +119,7 @@ class AudioEditViewModel constructor(
     private fun loadSource(audioMedia: AudioMedia) {
         viewModelScope.launch {
             // DB 길이는 초 단위라 그대로 쓰면 끝 1초 미만을 편집할 수 없고, 길이가 없는 음원은 편집할 수 없다
-            val originDurationMs = measureAudioDurationUseCase(audioMedia.audioFileFullPath).getOrNull()
+            val originDurationMs = measureAudioDurationUseCase(audioMedia.audioFile.location).getOrNull()
                 ?: audioMedia.audioDuration?.inWholeMilliseconds
                 ?: 0L
             val initialTimeline = AudioEditTimeline.initial(originDurationMs)
@@ -140,9 +140,9 @@ class AudioEditViewModel constructor(
                 )
             }
 
-            if (audioMedia.audioFileFullPath.isNotBlank()) {
+            if (audioMedia.audioFile.location.isNotBlank()) {
                 extractWaveform(
-                    audioFileFullPath = audioMedia.audioFileFullPath,
+                    audioFileFullPath = audioMedia.audioFile.location,
                     bucketCount = (originDurationMs / WAVEFORM_BUCKET_MS)
                         .coerceIn(MIN_WAVEFORM_BUCKET_COUNT, MAX_WAVEFORM_BUCKET_COUNT)
                         .toInt(),

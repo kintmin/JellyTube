@@ -1,5 +1,6 @@
 package com.kintmin.domain
 
+import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.lyrics.model.LyricsLine
 import com.kintmin.domain.lyrics.usecase.GetParsedLyricsUseCase
@@ -36,7 +37,7 @@ class GetPlaybackLyricsUseCaseTest {
         artist = "",
         description = "",
         audioDuration = 300.seconds,
-        audioFileFullPath = "/audio/origin.m4a",
+        audioFile = AudioFile.App("/audio/origin.m4a"),
         imageFileFullPath = null,
         lyricFileFullPath = LYRIC_PATH,
         createdTime = LocalDateTime(2026, 11, 27, 0, 0),

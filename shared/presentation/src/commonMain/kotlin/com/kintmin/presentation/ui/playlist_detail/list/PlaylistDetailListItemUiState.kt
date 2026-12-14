@@ -55,7 +55,7 @@ internal fun AudioTrackAggregate.toPlaylistDetailListItemUiState() = PlaylistDet
     audioDuration = audioMedia.playbackDuration,
     description = audioMedia.description,
     source = audioMedia.source,
-    audioFileFullPath = audioMedia.playbackFileFullPath,
+    audioFileFullPath = audioMedia.playbackLocation,
     imageFileFullPath = audioMedia.displayImageFileFullPath,
     sequence = audioTrack.trackSequence,
 )

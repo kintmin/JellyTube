@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.playlist_detail.list
 
+import com.kintmin.domain.audio_media.model.AudioFile
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
 import com.kintmin.domain.audio_media.model.AudioMedia
@@ -118,7 +119,7 @@ class PlaylistDetailListViewModelTest {
             artist = "",
             description = "",
             audioDuration = null,
-            audioFileFullPath = "$id.m4a",
+            audioFile = AudioFile.App("$id.m4a"),
             imageFileFullPath = null,
             createdTime = ADDED_TIME,
         ),
