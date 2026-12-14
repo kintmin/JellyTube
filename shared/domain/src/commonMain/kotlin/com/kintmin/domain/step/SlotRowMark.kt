@@ -15,8 +15,9 @@ class SlotRowMark {
     private var liveRowMillis: Long? = null
 
     /** 고정행을 쓰고 slot행을 끊는다. 그 사이에 slot행 쓰기가 끼지 않는다. */
-    suspend fun <T> fix(block: suspend () -> T): T = mutex.withLock {
-        block().also { liveRowMillis = null }
+    suspend fun fix(block: suspend () -> Unit = {}) = mutex.withLock {
+        block()
+        liveRowMillis = null
     }
 
     internal suspend fun write(millis: Long, block: suspend (previousMillis: Long?) -> Result<Unit>): Result<Unit> =

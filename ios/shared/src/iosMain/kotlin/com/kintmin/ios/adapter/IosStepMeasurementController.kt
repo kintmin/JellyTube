@@ -76,7 +76,7 @@ internal class IosStepMeasurementController(
         isRunning = false
         liveDayStartMillis = null
         lastWrittenBoundaryMillis = null
-        scope.launch { slotRowMark.fix {} }
+        scope.launch { slotRowMark.fix() }
         pedometer.stopPedometerUpdates()
     }
 
