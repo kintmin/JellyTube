@@ -30,7 +30,7 @@ class WriteSlotRowUseCase constructor(
         }
         result
             .onSuccess { mark.liveRowMillis = millis }
-            // 센서 값이 바뀔 때마다 불려, 실패가 이어지면 걸음마다 Issue 가 쌓인다.
+            // 센서 값이 바뀔 때마다 불려 실패가 이어지면 걸음마다 Issue 가 쌓이므로 debug log(breadcrumb) 를 쓴다.
             .onFailure { appLog.sendDebugLog(DebugLog(LogTag.STEP_COUNT, "slot행 저장 실패: ${it.message ?: it::class.simpleName}")) }
     }
 }
