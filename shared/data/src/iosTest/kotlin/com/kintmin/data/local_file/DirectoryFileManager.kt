@@ -1,6 +1,8 @@
 package com.kintmin.data.local_file
 
 import com.kintmin.data.local_file.model.CopiedAudioInfo
+import com.kintmin.data.local_file.model.DeviceAudioFile
+import com.kintmin.data.local_file.model.DeviceAudioInfo
 import com.kintmin.data.local_file.model.ExportedAudioInfo
 import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.domain.audio_media.model.ImageFileInfo
@@ -25,6 +27,10 @@ internal class DirectoryFileManager(private val root: Path) : FileManager {
     override suspend fun saveLyrics(text: String, fileName: String, synced: Boolean): Result<String> = TODO()
     override suspend fun fetchLyrics(fileNameWithExt: String): Result<String> = TODO()
     override suspend fun copyAudioFromContentUri(contentUriString: String): Result<CopiedAudioInfo> = TODO()
+    override suspend fun listDeviceAudio(): Result<List<DeviceAudioFile>> = TODO()
+    override suspend fun resolveDeviceAudioUri(contentUriString: String): Result<String?> = TODO()
+    override suspend fun readDeviceAudio(uri: String): Result<DeviceAudioInfo> = TODO()
+    override suspend fun canReadDeviceAudio(uri: String): Boolean = TODO()
     override suspend fun saveUploadedAudio(sourceFileFullPath: String, originalFileName: String): Result<CopiedAudioInfo> = TODO()
     override suspend fun exportAudioToPublicStorage(
         sourceAudioFileFullPath: String,

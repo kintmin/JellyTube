@@ -17,6 +17,9 @@ import com.kintmin.data.youtube.model.toDomain
 import com.kintmin.domain.audio_media.model.ImageFileInfo
 import com.kintmin.domain.audio_media.model.AddedAudioMedia
 import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
+import com.kintmin.domain.audio_media.model.AudioFile
+import com.kintmin.domain.audio_media.model.DeviceAudioRegistration
+import com.kintmin.domain.audio_media.model.DeviceAudioFolder
 import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_media.model.AudioMediaExportStatus
@@ -369,6 +372,15 @@ internal class AudioMediaRepositoryImpl constructor(
     ): Result<AddedAudioMedia> {
         return withContext(Dispatchers.IO) {
             suspendRunCatching {
+                fileManager.resolveDeviceAudioUri(contentUriString).getOrNull()?.let { deviceUri ->
+                    return@suspendRunCatching when (
+                        val registration = registerDeviceAudio(deviceUri, playlistIdOnDownload, shouldInsertAtTopOnDownload).getOrThrow()
+                    ) {
+                        is DeviceAudioRegistration.Added -> registration.added
+                        DeviceAudioRegistration.Relinked, DeviceAudioRegistration.AlreadyExists -> throw AlreadyDownloadedMedia()
+                    }
+                }
+
                 val copiedInfo = fileManager.copyAudioFromContentUri(contentUriString).getOrThrow()
                 val source = localAudioSource(copiedInfo.sha256Hex)
 
@@ -395,6 +407,69 @@ internal class AudioMediaRepositoryImpl constructor(
                 added.toAddedAudioMedia(entity)
             }
         }
+    }
+
+    override suspend fun listDeviceAudioFolders(): Result<List<DeviceAudioFolder>> =
+        fileManager.listDeviceAudio().map { files ->
+            files.groupBy({ it.folder }, { it.uri })
+                .map { (folder, uris) -> DeviceAudioFolder(path = folder, audioUris = uris) }
+                .sortedBy { it.path.lowercase() }
+        }
+
+    override suspend fun registerDeviceAudio(
+        uri: String,
+        playlistIdOnDownload: Int?,
+        shouldInsertAtTopOnDownload: Boolean,
+    ): Result<DeviceAudioRegistration> = withContext(Dispatchers.IO) {
+        suspendRunCatching {
+            // 해시를 읽기 전에 거른다. 다시 등록할 때 폴더 대부분이 여기서 끝난다.
+            if (audioMediaDao.existsByDeviceAudioUri(uri)) return@suspendRunCatching DeviceAudioRegistration.AlreadyExists
+
+            val info = fileManager.readDeviceAudio(uri).getOrThrow()
+            val source = localAudioSource(info.sha256Hex)
+            val existing = audioMediaDao.findBySource(source)
+            if (existing != null) {
+                info.imageFileNameWithExt?.let { deleteImageFile(it) }
+                val oldUri = existing.deviceAudioUri
+                return@suspendRunCatching if (oldUri != null && !fileManager.canReadDeviceAudio(oldUri)) {
+                    audioMediaDao.relinkDeviceAudio(existing.id, uri)
+                    DeviceAudioRegistration.Relinked
+                } else {
+                    DeviceAudioRegistration.AlreadyExists
+                }
+            }
+
+            val entity = AudioMediaEntity(
+                source = source,
+                name = info.title ?: uri.substringAfterLast('/'),
+                artist = info.artist ?: "",
+                description = "",
+                rawAudioDurationSeconds = info.durationMs?.let { it / 1000 },
+                audioFileNameWithExt = null,
+                deviceAudioUri = uri,
+                imageFileNameWithExt = info.imageFileNameWithExt,
+            ).clampText()
+            val added = audioMediaFacade.addNewAudioMedia(
+                newAudioMedia = entity,
+                requestedPlaylistId = playlistIdOnDownload,
+                shouldInsertAtTopOnDownload = shouldInsertAtTopOnDownload,
+            )
+            DeviceAudioRegistration.Added(added.toAddedAudioMedia(entity))
+        }
+    }
+
+    override suspend fun markAudioUnavailable(id: Int): Result<Unit> = suspendRunCatching {
+        audioMediaDao.markAudioUnavailable(id, Clock.System.now().toEpochMilliseconds())
+    }
+
+    override suspend fun clearAudioUnavailable(id: Int): Result<Unit> = suspendRunCatching {
+        audioMediaDao.clearAudioUnavailable(id)
+    }
+
+    override suspend fun canReadAudio(audioMedia: AudioMedia): Boolean {
+        // 편집본은 앱 파일이라 원본을 잃어도 재생된다.
+        val device = audioMedia.audioFile as? AudioFile.Device ?: return true
+        return audioMedia.editedAudioFileFullPath != null || fileManager.canReadDeviceAudio(device.uri)
     }
 
     override suspend fun importUploadedAudio(

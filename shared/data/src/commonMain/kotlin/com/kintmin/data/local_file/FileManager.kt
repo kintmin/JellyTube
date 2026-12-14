@@ -1,6 +1,8 @@
 package com.kintmin.data.local_file
 
 import com.kintmin.data.local_file.model.CopiedAudioInfo
+import com.kintmin.data.local_file.model.DeviceAudioFile
+import com.kintmin.data.local_file.model.DeviceAudioInfo
 import com.kintmin.data.local_file.model.ExportedAudioInfo
 import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.domain.audio_media.model.ImageFileInfo
@@ -34,6 +36,20 @@ interface FileManager {
     /** [sourceFileFullPath] 의 파일은 옮겨질 수 있다. 호출 뒤 그 경로를 다시 읽지 않는다. */
     suspend fun saveUploadedAudio(sourceFileFullPath: String, originalFileName: String): Result<CopiedAudioInfo>
 
+    /** 앱이 MediaStore 로 읽을 수 있는 기기 음원 전부. 권한이 없으면 실패한다. */
+    suspend fun listDeviceAudio(): Result<List<DeviceAudioFile>>
+
+    /**
+     * 고르거나 공유받은 URI 를 앱이 계속 읽을 수 있는 MediaStore 음원 URI 로 바꾼다. 받은 URI 의 권한은
+     * 그 순간에만 유효하므로, 바꾸지 못하면(권한이 없거나 MediaStore 가 모르는 파일) null 이고 복사로 들인다.
+     */
+    suspend fun resolveDeviceAudioUri(contentUriString: String): Result<String?>
+
+    /** 원본을 앱으로 옮기지 않고 해시와 태그만 읽는다. 내장 그림은 앱 이미지로 저장한다. */
+    suspend fun readDeviceAudio(uri: String): Result<DeviceAudioInfo>
+
+    suspend fun canReadDeviceAudio(uri: String): Boolean
+
     suspend fun exportAudioToPublicStorage(
         sourceAudioFileFullPath: String,
         title: String,
@@ -41,6 +57,7 @@ interface FileManager {
         targetList: List<AudioExportTarget>,
     ): Result<ExportedAudioInfo>
 
+    /** 앱 파일 경로와 기기 원본 URI 를 모두 받는다. */
     suspend fun getFileSizeBytes(fileFullPath: String): Result<Long>
 
     suspend fun getImageFileInfo(fileFullPath: String): Result<ImageFileInfo>

@@ -3,6 +3,8 @@ package com.kintmin.domain.audio_media.repository
 import com.kintmin.domain.audio_media.model.AddedAudioMedia
 import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.domain.audio_media.model.AudioMedia
+import com.kintmin.domain.audio_media.model.DeviceAudioFolder
+import com.kintmin.domain.audio_media.model.DeviceAudioRegistration
 import com.kintmin.domain.audio_media.model.AudioMediaExportStatus
 import com.kintmin.domain.audio_media.model.DownloadedAudioFile
 import com.kintmin.domain.audio_media.model.DownloadedMedia
@@ -87,6 +89,20 @@ interface AudioMediaRepository {
         playlistIdOnDownload: Int?,
         shouldInsertAtTopOnDownload: Boolean,
     ): Result<AddedAudioMedia>
+
+    /** 기기 음원을 폴더별로 묶는다. Android 외에는 실패한다. */
+    suspend fun listDeviceAudioFolders(): Result<List<DeviceAudioFolder>>
+
+    /** 원본을 복사하지 않고 가리키는 곡으로 들인다. 원본은 읽기만 한다. */
+    suspend fun registerDeviceAudio(
+        uri: String,
+        playlistIdOnDownload: Int?,
+        shouldInsertAtTopOnDownload: Boolean,
+    ): Result<DeviceAudioRegistration>
+
+    suspend fun markAudioUnavailable(id: Int): Result<Unit>
+    suspend fun clearAudioUnavailable(id: Int): Result<Unit>
+    suspend fun canReadAudio(audioMedia: AudioMedia): Boolean
 
     suspend fun importUploadedAudio(
         uploadedFileFullPath: String,

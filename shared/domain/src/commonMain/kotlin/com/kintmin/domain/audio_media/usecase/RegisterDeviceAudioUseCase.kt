@@ -1,0 +1,43 @@
+package com.kintmin.domain.audio_media.usecase
+
+import com.kintmin.domain.app_setting.usecase.FetchPlaylistIdOnDownloadFlowUseCase
+import com.kintmin.domain.app_setting.usecase.FetchShouldInsertAtTopOnDownloadFlowUseCase
+import com.kintmin.domain.audio_media.model.DeviceAudioRegistration
+import com.kintmin.domain.audio_media.repository.AudioMediaRepository
+import com.kintmin.domain.common.suspendRunCatching
+import com.kintmin.domain.playlist.repository.PlaylistRepository
+import com.kintmin.domain.secret_mode.isSecretTarget
+import com.kintmin.log.AppLog
+import com.kintmin.log.model.DebugLog
+import com.kintmin.log.model.ErrorLog
+import com.kintmin.log.secret
+import kotlinx.coroutines.flow.first
+
+class RegisterDeviceAudioUseCase constructor(
+    private val audioMediaRepository: AudioMediaRepository,
+    private val fetchShouldInsertAtTopOnDownloadFlowUseCase: FetchShouldInsertAtTopOnDownloadFlowUseCase,
+    private val fetchPlaylistIdOnDownloadFlowUseCase: FetchPlaylistIdOnDownloadFlowUseCase,
+    private val playlistRepository: PlaylistRepository,
+    private val appLog: AppLog,
+) {
+
+    suspend operator fun invoke(uri: String, playlistIdOverride: Int? = null): Result<DeviceAudioRegistration> {
+        // 담을 곳을 확인하기 전에 실패하면 비밀 곡일 수 있어 가린다.
+        var isSecret = true
+        return suspendRunCatching {
+            val playlistId = playlistIdOverride ?: fetchPlaylistIdOnDownloadFlowUseCase().first()
+            isSecret = playlistRepository.isSecretTarget(playlistId, appLog)
+            audioMediaRepository.registerDeviceAudio(
+                uri = uri,
+                playlistIdOnDownload = playlistId,
+                shouldInsertAtTopOnDownload = fetchShouldInsertAtTopOnDownloadFlowUseCase().first(),
+            ).getOrThrow()
+        }
+            .onSuccess { log("등록: ${secret(uri, isSecret)} -> ${it::class.simpleName}") }
+            .onFailure { appLog.sendErrorLog(ErrorLog(LOG_TAG, "등록 실패: ${secret(uri, isSecret)}", it)) }
+    }
+
+    private fun log(message: String) = appLog.sendDebugLog(DebugLog(LOG_TAG, message))
+}
+
+private const val LOG_TAG = "RegisterDeviceAudio"

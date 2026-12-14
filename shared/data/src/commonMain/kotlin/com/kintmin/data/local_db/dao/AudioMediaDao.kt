@@ -18,6 +18,21 @@ interface AudioMediaDao {
     @Query("SELECT * FROM AUDIO_MEDIA WHERE source = :source")
     suspend fun getDataBySource(source: String): AudioMediaEntity
 
+    @Query("SELECT * FROM AUDIO_MEDIA WHERE source = :source LIMIT 1")
+    suspend fun findBySource(source: String): AudioMediaEntity?
+
+    @Query("SELECT EXISTS(SELECT 1 FROM AUDIO_MEDIA WHERE deviceAudioUri = :uri)")
+    suspend fun existsByDeviceAudioUri(uri: String): Boolean
+
+    @Query("UPDATE AUDIO_MEDIA SET deviceAudioUri = :uri, audioUnavailableTime = NULL WHERE id = :id")
+    suspend fun relinkDeviceAudio(id: Int, uri: String)
+
+    @Query("UPDATE AUDIO_MEDIA SET audioUnavailableTime = :time WHERE id = :id AND deviceAudioUri IS NOT NULL")
+    suspend fun markAudioUnavailable(id: Int, time: Long)
+
+    @Query("UPDATE AUDIO_MEDIA SET audioUnavailableTime = NULL WHERE id = :id")
+    suspend fun clearAudioUnavailable(id: Int)
+
     @Query("SELECT * FROM AUDIO_MEDIA")
     fun getAudioMediaListFlow(): Flow<List<AudioMediaEntity>>
 

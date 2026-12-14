@@ -2,6 +2,8 @@ package com.kintmin.data.local_file
 
 import com.kintmin.data.backup.BackupFiles
 import com.kintmin.data.local_file.model.CopiedAudioInfo
+import com.kintmin.data.local_file.model.DeviceAudioFile
+import com.kintmin.data.local_file.model.DeviceAudioInfo
 import com.kintmin.data.local_file.model.ExportedAudioInfo
 import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.domain.common.suspendRunCatching
@@ -187,6 +189,15 @@ internal class FileManagerImpl : FileManager {
         artist: String?,
         targetList: List<AudioExportTarget>,
     ): Result<ExportedAudioInfo> = unsupported()
+
+    // iOS 는 기기 원본을 가리키지 않고 복사로만 들인다.
+    override suspend fun listDeviceAudio(): Result<List<DeviceAudioFile>> = unsupported()
+
+    override suspend fun resolveDeviceAudioUri(contentUriString: String): Result<String?> = Result.success(null)
+
+    override suspend fun readDeviceAudio(uri: String): Result<DeviceAudioInfo> = unsupported()
+
+    override suspend fun canReadDeviceAudio(uri: String): Boolean = false
 
     override suspend fun getFileSizeBytes(fileFullPath: String) = core.getFileSizeBytes(fileFullPath)
 
