@@ -1,6 +1,7 @@
 package com.kintmin.domain.step
 
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * 이번 프로세스에서 slot행으로 쓴 행의 시각. 걸음을 세는 쪽이 하나를 들고 slot행 쓰기에 넘긴다.
@@ -9,12 +10,17 @@ import kotlinx.coroutines.sync.Mutex
  */
 class SlotRowMark {
 
-    internal val mutex = Mutex()
+    private val mutex = Mutex()
 
-    internal var liveRowMillis: Long? = null
+    private var liveRowMillis: Long? = null
 
-    /** 다음 slot행을 새 행으로 시작한다. 고정행을 넣은 뒤 부른다. */
-    fun split() {
-        liveRowMillis = null
+    /** 고정행을 쓰고 slot행을 끊는다. 그 사이에 slot행 쓰기가 끼지 않는다. */
+    suspend fun <T> fix(block: suspend () -> T): T = mutex.withLock {
+        block().also { liveRowMillis = null }
     }
+
+    internal suspend fun write(millis: Long, block: suspend (previousMillis: Long?) -> Result<Unit>): Result<Unit> =
+        mutex.withLock {
+            block(liveRowMillis).onSuccess { liveRowMillis = millis }
+        }
 }

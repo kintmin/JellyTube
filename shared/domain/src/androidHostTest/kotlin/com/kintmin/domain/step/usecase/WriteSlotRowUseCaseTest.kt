@@ -4,7 +4,11 @@ import com.kintmin.domain.step.SlotRowMark
 import com.kintmin.domain.step.model.StepData
 import com.kintmin.domain.step.repository.StepRepository
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -16,7 +20,8 @@ class WriteSlotRowUseCaseTest {
 
     private val utc = TimeZone.UTC
     private val rows = sortedMapOf<Long, StepData>()
-    private val useCase = WriteSlotRowUseCase(FakeRowRepository(rows), mockk(relaxed = true))
+    private val repository = FakeRowRepository(rows)
+    private val useCase = WriteSlotRowUseCase(repository, mockk(relaxed = true))
 
     private fun at(hour: Int, minute: Int, second: Int = 0): Long =
         LocalDateTime(2026, 12, 9, hour, minute, second, 0).toInstant(utc).toEpochMilliseconds()
@@ -50,8 +55,7 @@ class WriteSlotRowUseCaseTest {
     fun `끊은 뒤에는 고정행을 지우지 않는다`() = runTest {
         val mark = SlotRowMark()
         write(mark, at(9, 1), 100)
-        rows[at(9, 5)] = StepData(at(9, 5), 105, "Asia/Seoul") // 고정행
-        mark.split()
+        mark.fix { rows[at(9, 5)] = StepData(at(9, 5), 105, "Asia/Seoul") }
         write(mark, at(9, 10), 110)
         write(mark, at(9, 20), 120)
 
@@ -67,8 +71,31 @@ class WriteSlotRowUseCaseTest {
         assertEquals(listOf(74060L, 100L), sensors())
     }
 
+    @Test
+    fun `slot행을 쓰는 중에 고정행이 들어와도 그 뒤의 slot행은 끊긴다`() = runTest {
+        val mark = SlotRowMark()
+        write(mark, at(9, 1), 100)
+
+        val gate = CompletableDeferred<Unit>()
+        repository.gate = gate
+        launch { write(mark, at(9, 9), 109) }
+        runCurrent()
+        launch { mark.fix { rows[at(9, 10)] = StepData(at(9, 10), 110, "Asia/Seoul") } }
+        runCurrent()
+        repository.gate = null
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        write(mark, at(9, 12), 112)
+
+        assertEquals(listOf(at(9, 9), at(9, 10), at(9, 12)), rows.keys.toList())
+    }
+
     private class FakeRowRepository(private val rows: MutableMap<Long, StepData>) : StepRepository {
+        var gate: CompletableDeferred<Unit>? = null
+
         override suspend fun insertStepSensor(stepData: StepData): Result<Unit> {
+            gate?.await()
             rows[stepData.rawCreatedTime] = stepData
             return Result.success(Unit)
         }

@@ -32,8 +32,7 @@ class StepSensorProcessor(
         val todayLastRowMillis = getLastStepDataSinceUseCase(todayStartMillis).map { it?.rawCreatedTime }
 
         val rows = startFixedRows(firstStepSensor, nowMillis, bootMillis, todayStartMillis, todayLastRowMillis, timeZone.id)
-        rows.forEach { backupStepSensorUseCase(it.stepSensor, it.rawCreatedTime, it.timeZoneId) }
-        mark.split()
+        mark.fix { rows.forEach { backupStepSensorUseCase(it.stepSensor, it.rawCreatedTime, it.timeZoneId) } }
 
         return StepMeasureStart(
             todayLastRowMillis = todayLastRowMillis.getOrNull(),
@@ -46,8 +45,7 @@ class StepSensorProcessor(
     }
 
     suspend fun onClockChanged(stepSensor: Long, nowMillis: Long) {
-        backupStepSensorUseCase(stepSensor, nowMillis, getTimeZone().id)
-        mark.split()
+        mark.fix { backupStepSensorUseCase(stepSensor, nowMillis, getTimeZone().id) }
     }
 }
 
