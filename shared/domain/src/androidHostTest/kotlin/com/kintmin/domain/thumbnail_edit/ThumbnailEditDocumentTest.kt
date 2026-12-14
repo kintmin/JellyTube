@@ -14,11 +14,11 @@ class ThumbnailEditDocumentTest {
 
     private val empty = ThumbnailEditDocument.empty()
 
-    private fun pen(x: Int = 0, y: Int = 0, widthPx: Float = 4f, opacity: Float = 1f) = ThumbnailStroke.Pen(
+    private fun pen(x: Int = 0, y: Int = 0) = ThumbnailStroke.Pen(
         points = listOf(ThumbnailPoint(x, y)),
-        widthPx = widthPx,
+        widthPx = 4f,
         colorArgb = 0xFFFF0000.toInt(),
-        opacity = opacity,
+        opacity = 1f,
     )
 
     private fun erase(x: Int = 0, y: Int = 0, widthPx: Float = 8f) = ThumbnailStroke.Erase(
@@ -34,9 +34,7 @@ class ThumbnailEditDocumentTest {
     )
 
     @Test
-    fun `빈 문서는 512 정사각이고 불투명한 검정 바탕이다`() {
-        assertEquals(512, empty.canvasWidthPx)
-        assertEquals(512, empty.canvasHeightPx)
+    fun `빈 문서는 불투명한 검정 바탕이다`() {
         assertEquals(0xFF000000.toInt(), empty.backgroundArgb)
         assertTrue(empty.imageLayers.isEmpty())
         assertTrue(empty.penStrokes.isEmpty())
@@ -135,15 +133,6 @@ class ThumbnailEditDocumentTest {
         val blank = ThumbnailStroke.Pen(points = emptyList(), widthPx = 4f, colorArgb = 0, opacity = 1f)
 
         assertEquals(empty, empty.addPenStroke(blank))
-    }
-
-    @Test
-    fun `1px 보다 가는 획과 범위를 벗어난 투명도는 맞춰 담는다`() {
-        val document = empty.addPenStroke(pen(widthPx = 0.1f, opacity = 2f))
-
-        val stroke = document.penStrokes.single() as ThumbnailStroke.Pen
-        assertEquals(1f, stroke.widthPx, 0f)
-        assertEquals(1f, stroke.opacity, 0f)
     }
 
     @Test

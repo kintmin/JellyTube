@@ -45,7 +45,7 @@ class PitchNoteSheetTest {
 
     @Test
     fun `빈칸에 넣으면 기본 길이로 들어가고 다음 음표가 가까우면 그 앞에서 끊긴다`() {
-        assertEquals(PitchNote(5_000, 5_300, 62), sheet.insert(5_000, 62).notes[2])
+        assertEquals(PitchNote(5_000, 5_000 + PitchNoteSheet.NEW_NOTE_MS, 62), sheet.insert(5_000, 62).notes[2])
         assertEquals(PitchNote(1_800, 2_000, 62), sheet.insert(1_800, 62).notes[1])
     }
 

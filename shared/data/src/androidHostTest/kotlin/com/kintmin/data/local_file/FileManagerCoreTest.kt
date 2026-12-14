@@ -50,11 +50,11 @@ class FileManagerCoreTest {
 
     @Test
     fun `로그 파일은 보관 개수를 넘으면 오래된 것부터 지운다`() = runTest {
-        (1..MAX_LOG_FILE_COUNT + 2).forEach { day -> core.appendAppLog("2026-01-${day.toString().padStart(2, '0')}", "줄") }
+        val days = (1..MAX_LOG_FILE_COUNT + 2).map { day -> "2026-01-${day.toString().padStart(2, '0')}" }
+        days.forEach { day -> core.appendAppLog(day, "줄") }
 
         val dates = core.fetchAppLogDateList().getOrThrow()
-        assertEquals(MAX_LOG_FILE_COUNT, dates.size)
-        assertEquals("2026-01-16", dates.first())
+        assertEquals(days.takeLast(MAX_LOG_FILE_COUNT).reversed(), dates)
         assertEquals(dates.size, core.fetchAppLogFileFullPaths().getOrThrow().size)
     }
 

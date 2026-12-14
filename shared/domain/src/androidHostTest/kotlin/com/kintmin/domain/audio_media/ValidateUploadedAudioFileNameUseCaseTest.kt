@@ -70,12 +70,12 @@ class ValidateUploadedAudioFileNameUseCaseTest {
     }
 
     @Test
-    fun `확장자는 16자까지 받고 거부 메시지에 원문을 다 싣지 않는다`() {
-        assertEquals("song." + "a".repeat(16), accepted("song." + "a".repeat(16)))
+    fun `거부 메시지에 긴 확장자 원문을 다 싣지 않는다`() {
+        val extension = "x".repeat(500)
 
-        val error = useCase("song." + "x".repeat(500)).exceptionOrNull()
+        val error = useCase("song.$extension").exceptionOrNull()
 
         assertTrue(error is InvalidUploadedFileNameException)
-        assertTrue((error?.message?.length ?: 0) < 100)
+        assertFalse(error!!.message!!.contains(extension))
     }
 }

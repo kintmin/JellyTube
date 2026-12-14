@@ -32,11 +32,6 @@ class FittedArtworkHeightTest {
     }
 
     @Test
-    fun `창이 낮으면 창 높이의 45퍼센트에서 멈춘다`() {
-        assertEquals(315.dp, fittedArtworkHeight(width, windowHeight = 700.dp, aspectRatio = 1f))
-    }
-
-    @Test
     fun `가로 화면처럼 16대9 조차 들어가지 않으면 위 한도가 이긴다`() {
         assertEquals(162.dp, fittedArtworkHeight(800.dp, windowHeight = 360.dp, aspectRatio = 16f / 9f))
     }

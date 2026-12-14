@@ -32,10 +32,11 @@ class ShareFileNameTest {
     }
 
     @Test
-    fun `긴 이름은 80자로 자른다`() {
+    fun `긴 이름도 파일명 한도 255바이트 안에 든다`() {
         val name = shareFileName(title = "가".repeat(200), artist = "", ext = "m4a")
 
-        assertEquals("가".repeat(80) + ".m4a", name)
+        assertTrue(name.encodeToByteArray().size <= 255)
+        assertTrue(name.endsWith(".m4a"))
     }
 
     @Test

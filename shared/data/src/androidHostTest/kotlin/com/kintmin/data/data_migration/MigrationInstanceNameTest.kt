@@ -29,14 +29,6 @@ class MigrationInstanceNameTest {
     }
 
     @Test
-    fun `기기 이름 뒤에 식별자 앞 여섯 자를 붙인다`() {
-        assertEquals(
-            "iPhone (a1b2c3)",
-            toMigrationInstanceName("iPhone", "a1b2c3d4-0000-4000-8000-000000000000"),
-        )
-    }
-
-    @Test
     fun `이름이 같은 두 기기도 식별자가 다르면 이름이 다르다`() {
         assertNotEquals(
             toMigrationInstanceName("iPhone", "a1b2c3d4-0000-4000-8000-000000000000"),

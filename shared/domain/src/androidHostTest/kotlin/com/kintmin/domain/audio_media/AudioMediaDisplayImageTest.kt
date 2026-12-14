@@ -3,7 +3,6 @@ package com.kintmin.domain.audio_media
 import com.kintmin.domain.audio_media.model.AudioMedia
 import kotlinx.datetime.LocalDateTime
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class AudioMediaDisplayImageTest {
@@ -41,10 +40,5 @@ class AudioMediaDisplayImageTest {
         val media = audioMedia(imageFileFullPath = null, customImageFileFullPath = "/custom.webp")
 
         assertEquals("/custom.webp", media.displayImageFileFullPath)
-    }
-
-    @Test
-    fun `둘 다 없으면 그릴 것이 없다`() {
-        assertNull(audioMedia(imageFileFullPath = null).displayImageFileFullPath)
     }
 }

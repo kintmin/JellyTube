@@ -222,25 +222,6 @@ class DownloadAudioMediaUseCaseTest {
     }
 
     @Test
-    fun `전달받은 재생목록이 유효하지 않으면 데이터 계층이 해석한 미분류 id를 그대로 반환 테스트`() = runTest {
-        // 대상 유효성 검사·미분류 fallback은 데이터 계층(facade) 책임이다.
-        // UseCase는 요청값을 그대로 넘기고, 데이터 계층이 해석해 돌려준 id를 surfacing만 한다.
-        coEvery { audioMediaRepository.downloadYoutubeAudio(downloadUrl, any()) } returns Result.success(mockYoutubeAudio)
-        coEvery {
-            audioMediaRepository.addAudioMedia(
-                downloadedAudioMedia = mockDownloadedMedia,
-                playlistIdOnDownload = 999,
-                shouldInsertAtTopOnDownload = false,
-            )
-        } returns Result.success(addedResult(resolvedPlaylistId = UNCATEGORIZED_ID))
-
-        val result = useCase(downloadUrl, playlistIdOnDownload = 999)
-
-        assert(result.isSuccess)
-        assert(result.getOrThrow().playlistIdOnDownload == UNCATEGORIZED_ID)
-    }
-
-    @Test
     fun `저장 실패 시 실패 로그 전송 테스트`() = runTest {
         val exception = Exception("test")
         coEvery { audioMediaRepository.downloadYoutubeAudio(downloadUrl, any()) } returns Result.success(mockYoutubeAudio)

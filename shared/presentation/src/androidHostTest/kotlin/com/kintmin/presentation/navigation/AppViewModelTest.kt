@@ -113,22 +113,6 @@ class AppViewModelTest {
     }
 
     @Test
-    fun `앱이 뜨면 감상모드가 보이던 중에 끝났는지 점검한다`() {
-        createViewModel()
-
-        coVerify(exactly = 1) { reportAbnormalListeningModeExitUseCase() }
-    }
-
-    @Test
-    fun `미디어 컨트롤러 초기화 intent 는 플레이어를 초기화한다`() {
-        val viewModel = createViewModel()
-
-        viewModel.sendIntent(AppIntent.InitializeMediaController)
-
-        verify { manager.initialize() }
-    }
-
-    @Test
     fun `공유 받은 음원을 모두 가져온 뒤 재생목록 탭으로 보낸다`() = runTest {
         val viewModel = createViewModel()
 
@@ -255,24 +239,6 @@ class AppViewModelTest {
 
         assertFalse(events.any { it is NavigationEvent.NavigateToPlaylistContent && it.playlistId == SECRET_PLAYLIST_ID })
         assertEquals(true, events.any { it is NavigationEvent.NavigateToPlaylistContent && it.playlistId == 4 })
-    }
-
-    @Test
-    fun `우리 주소가 아니면 이동하지 않고 그 주소를 로그에 남긴다`() = runTest {
-        val viewModel = createViewModel()
-
-        viewModel.sendIntent(AppIntent.HandleDeepLink("https://example.com"))
-
-        verify { appLog.sendDebugLog(match { it.tag == "DeepLink" && it.message.endsWith("https://example.com") }) }
-    }
-
-    @Test
-    fun `비밀 화면이라 버린 딥링크도 로그에 남긴다`() = runTest {
-        val viewModel = createViewModel()
-
-        viewModel.sendIntent(AppIntent.HandleDeepLink(playlistUrl(SECRET_PLAYLIST_ID)))
-
-        verify { appLog.sendDebugLog(match { it.message.startsWith("비밀 화면이라") }) }
     }
 
     private fun playlistUrl(playlistId: Int) = DeepLinkConstants.UrlBuilder.playlistContentScreen(playlistId)

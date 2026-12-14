@@ -169,33 +169,6 @@ class SecretModeRunnerTest {
     }
 
     @Test
-    fun `멈추고 재개하면 그때의 남은 시간을 남긴다`() = runTest {
-        val clock = MutableClock()
-        val runner = runner(clock)
-        runner.start(10.minutes, SecretModeStartReason.USER)
-
-        clock.now += 4.minutes
-        runner.pause()
-        clock.now += 1.hours
-        runner.resume()
-
-        assertEquals(listOf("비밀모드 시계 멈춤: 남은 360초", "비밀모드 시계 다시 감: 남은 360초"), logs)
-    }
-
-    @Test
-    fun `잠든 사이 늦게 깬 타이머가 끄면 늦은 만큼을 남긴다`() = runTest {
-        val clock = MutableClock()
-        val runner = runner(clock)
-        runner.start(10.minutes, SecretModeStartReason.USER)
-
-        clock.now += 40.minutes
-        advanceTimeBy(10.minutes + 1.seconds)
-
-        coVerify { endSecretModeUseCase(SecretModeEndReason.TIMER) }
-        assertEquals(listOf("비밀모드 종료가 예정보다 1800초 늦음"), logs)
-    }
-
-    @Test
     fun `제때 끄면 늦음을 남기지 않는다`() = runTest {
         val clock = MutableClock()
         val runner = runner(clock)

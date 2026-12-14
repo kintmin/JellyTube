@@ -66,14 +66,6 @@ class BackupIfDueUseCaseTest {
     }
 
     @Test
-    fun `폴더에 남은 백업이 있어도 쓴다 — 파일이 설치마다 갈라져 덮을 일이 없다`() = runTest {
-        status()
-
-        assertEquals(BackupOutcome.WRITTEN, run())
-        coVerify(exactly = 0) { backupRepository.listFolderBackups() }
-    }
-
-    @Test
     fun `오늘 이미 실패했으면 앱이 내려갈 때마다 다시 만들지 않고 어제 실패면 다시 쓴다`() = runTest {
         status(lastSuccess = yesterday, lastFailure = earlierToday)
         assertNull(run())

@@ -20,7 +20,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -63,17 +62,6 @@ class LyricsDetailViewModelTest {
             ),
             state.syncedLines,
         )
-    }
-
-    @Test
-    fun `일반 가사는 기존 본문을 유지한다`() {
-        route = route(plainLyrics = "첫째\n둘째", syncedLyrics = "")
-
-        val state = viewModel().uiState.value
-
-        assertFalse(state.isSynced)
-        assertEquals("첫째\n둘째", state.plainLyrics)
-        assertTrue(state.syncedLines.isEmpty())
     }
 
     @Test

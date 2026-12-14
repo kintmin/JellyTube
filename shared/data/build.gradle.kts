@@ -106,7 +106,6 @@ kotlin {
                 implementation(libs.ktor.client.mock)
                 implementation(libs.mockk)
                 implementation(libs.ktor.server.test.host)
-                implementation("com.github.axet:TarsosDSP:2.4-1@jar")
             }
         }
 

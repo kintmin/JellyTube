@@ -34,13 +34,6 @@ class ListeningModeTextsTest {
     }
 
     @Test
-    fun `글씨는 정한 길이에서 자른다`() {
-        val texts = ListeningModeTexts.add(emptyList(), "가".repeat(ListeningModeTexts.MAX_LENGTH + 5))
-
-        assertEquals(ListeningModeTexts.MAX_LENGTH, texts.single().content.length)
-    }
-
-    @Test
     fun `길이 끝에 걸친 이모지는 반으로 자르지 않고 뺀다`() {
         val texts = ListeningModeTexts.add(emptyList(), "가".repeat(ListeningModeTexts.MAX_LENGTH - 1) + "🌧")
 

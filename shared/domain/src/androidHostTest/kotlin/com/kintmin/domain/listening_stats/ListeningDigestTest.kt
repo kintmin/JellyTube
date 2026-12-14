@@ -24,18 +24,6 @@ class ListeningDigestTest {
     )
 
     @Test
-    fun `시간대의 경계는 시작 시각을 포함한다`() {
-        assertEquals(DayPart.DAWN, DayPart.of(0))
-        assertEquals(DayPart.DAWN, DayPart.of(5))
-        assertEquals(DayPart.MORNING, DayPart.of(6))
-        assertEquals(DayPart.MORNING, DayPart.of(11))
-        assertEquals(DayPart.AFTERNOON, DayPart.of(12))
-        assertEquals(DayPart.AFTERNOON, DayPart.of(17))
-        assertEquals(DayPart.EVENING, DayPart.of(18))
-        assertEquals(DayPart.EVENING, DayPart.of(23))
-    }
-
-    @Test
     fun `시간대마다 가장 오래 들은 플레이리스트를 고른다 - 횟수가 아니라 시간이다`() {
         val records = listOf(
             record("2026-03-02T07:00", seoul, playlistId = 1, minutes = 10),

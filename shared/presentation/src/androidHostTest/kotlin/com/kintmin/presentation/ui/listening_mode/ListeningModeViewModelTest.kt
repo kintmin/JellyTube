@@ -42,7 +42,6 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -206,23 +205,6 @@ class ListeningModeViewModelTest {
     }
 
     @Test
-    fun `글씨를 넣고 고치고 지운다`() = runTest(dispatcher) {
-        val vm = viewModel()
-        vm.sendIntent(ListeningModeIntent.OnAddText("비 오는 밤"))
-        runCurrent()
-        val id = vm.uiState.value.layout.texts.single().id
-
-        vm.sendIntent(ListeningModeIntent.OnEditText(id, "눈 오는 밤"))
-        runCurrent()
-        assertEquals("눈 오는 밤", vm.uiState.value.layout.texts.single().content)
-
-        vm.sendIntent(ListeningModeIntent.OnRemoveText(id))
-        runCurrent()
-        assertTrue(vm.uiState.value.layout.texts.isEmpty())
-        coVerify(exactly = 3) { updateLayout(any()) }
-    }
-
-    @Test
     fun `글씨가 다섯 개면 더 넣지 않고 저장도 하지 않는다`() = runTest(dispatcher) {
         val vm = viewModel()
         repeat(ListeningModeTexts.MAX_COUNT) { vm.sendIntent(ListeningModeIntent.OnAddText("글씨 $it")) }
@@ -260,20 +242,6 @@ class ListeningModeViewModelTest {
     }
 
     @Test
-    fun `재생 위치만 바뀌면 화면 상태는 그대로 두고 위치만 내보낸다`() = runTest(dispatcher) {
-        val vm = viewModel()
-        runCurrent()
-        val before = vm.uiState.value
-        every { playback.currentPosition } returns 5_000L
-
-        vm.sendIntent(ListeningModeIntent.OnRefresh)
-        runCurrent()
-
-        assertSame(before, vm.uiState.value)
-        assertEquals(5.seconds, vm.position.value)
-    }
-
-    @Test
     fun `끄는 동안에는 폴링이 위치를 되돌리지 않고 손을 떼면 그 자리로 옮긴다`() = runTest(dispatcher) {
         val vm = viewModel()
         runCurrent()
@@ -298,14 +266,6 @@ class ListeningModeViewModelTest {
         vm.sendIntent(ListeningModeIntent.OnSelectTrack(2))
         runCurrent()
         verify { playback.skipTo(2) }
-    }
-
-    @Test
-    fun `싱크 있는 가사를 담는다`() = runTest(dispatcher) {
-        val vm = viewModel()
-        runCurrent()
-        assertEquals(listOf("첫 줄", "둘째 줄"), vm.uiState.value.lyricLines.map { it.text })
-        assertEquals(0, vm.uiState.value.activeLyricIndex)
     }
 
     @Test

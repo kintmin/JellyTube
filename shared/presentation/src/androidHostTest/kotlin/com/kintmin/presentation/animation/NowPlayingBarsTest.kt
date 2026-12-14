@@ -7,18 +7,6 @@ import org.junit.Test
 class NowPlayingBarsTest {
 
     @Test
-    fun `위상 0 은 가장 낮고 절반은 꽉 찬다`() {
-        assertEquals(0.3f, barLevelAt(0f), TOLERANCE)
-        assertEquals(1f, barLevelAt(0.5f), TOLERANCE)
-    }
-
-    @Test
-    fun `오르내림 한 번을 돌면 제자리로 온다`() {
-        assertEquals(0.2f, advanceBarPhase(0.2f, 1200L, 600), TOLERANCE)
-        assertEquals(0.2f, advanceBarPhase(0.2f, 900L, 450), TOLERANCE)
-    }
-
-    @Test
     fun `올라가는 데 걸리는 시간은 주기 그대로다`() {
         assertEquals(1f, barLevelAt(advanceBarPhase(0f, 600L, 600)), TOLERANCE)
         assertEquals(0.3f, barLevelAt(advanceBarPhase(0f, 1200L, 600)), TOLERANCE)

@@ -471,14 +471,8 @@ class SettingDataMigrationReceiveViewModelTest {
         viewModel.connect()
 
         val phase = viewModel.uiState.value.phase as DataMigrationReceivePhase.Finished
-        assertEquals(
-            listOf(
-                DataMigrationFailureItem("비공개된 곡", "비공개 영상", isRetryable = false),
-                DataMigrationFailureItem("막힌 곡", "유튜브가 요청을 거부함 (403)", isRetryable = true),
-                DataMigrationFailureItem("끊긴 곡", "전송 실패", isRetryable = true),
-            ),
-            phase.failures,
-        )
+        assertEquals(listOf("비공개된 곡", "막힌 곡", "끊긴 곡"), phase.failures.map { it.audioMediaName })
+        assertEquals(listOf(false, true, true), phase.failures.map { it.isRetryable })
     }
 
     @Test

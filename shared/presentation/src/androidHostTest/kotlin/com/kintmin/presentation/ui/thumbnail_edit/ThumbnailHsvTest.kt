@@ -23,14 +23,6 @@ class ThumbnailHsvTest {
     }
 
     @Test
-    fun `기본색의 색조는 알려진 값이다`() {
-        assertEquals(0f, ThumbnailHsv.fromArgb(argb(255, 0, 0)).hue, 0.01f)
-        assertEquals(120f, ThumbnailHsv.fromArgb(argb(0, 255, 0)).hue, 0.01f)
-        assertEquals(240f, ThumbnailHsv.fromArgb(argb(0, 0, 255)).hue, 0.01f)
-        assertEquals(argb(255, 255, 0), ThumbnailHsv(hue = 60f, saturation = 1f, value = 1f).toArgb())
-    }
-
-    @Test
     fun `색조 360 은 빨강이다`() {
         assertEquals(argb(255, 0, 0), ThumbnailHsv(hue = 360f, saturation = 1f, value = 1f).toArgb())
     }

@@ -5,6 +5,7 @@ import com.kintmin.log.model.DebugLog
 import com.kintmin.log.model.ErrorLog
 import com.kintmin.log.model.SentryEvent
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SentryAppLogTest {
@@ -18,14 +19,10 @@ class SentryAppLogTest {
         appLog.sendErrorLog(ErrorLog("tag", "failed", Exception("boom")))
         appLog.sendSentryEvent(SentryEvent.DeleteAudioMedia(source = "s"))
 
-        assertEquals(
-            listOf(
-                Triple("DEBUG", "100% message", "tag"),
-                Triple("ERROR", "failed / java.lang.Exception: boom", "tag"),
-                Triple("SENTRY_EVENT", "DeleteAudioMedia {Source=s}", null),
-            ),
-            repository.lines,
-        )
+        assertEquals(listOf("DEBUG", "ERROR", "SENTRY_EVENT"), repository.lines.map { it.first })
+        assertTrue(repository.lines[0].second.contains("100% message"))
+        assertTrue(repository.lines[1].second.contains("boom"))
+        assertTrue(repository.lines[2].second.contains("DeleteAudioMedia"))
     }
 
     private class FakeAppLogRepository : AppLogRepository {

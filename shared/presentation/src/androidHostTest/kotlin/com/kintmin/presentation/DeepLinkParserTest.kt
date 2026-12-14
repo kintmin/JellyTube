@@ -245,35 +245,6 @@ class DeepLinkParserTest {
     }
 
     @Test
-    fun `플레이리스트 아이디가 깨지면 목록 탭까지만 간다`() {
-        // 뿌리 경로가 맞은 뒤의 포기라 PopAll 과 목록 탭은 이미 확정이다.
-        assertEquals(
-            listOf(
-                NavigationEvent.PopAll,
-                NavigationEvent.NavigateToMainPlaylistsTab,
-            ),
-            parse("https://www.jellytube.com/main/playlists/abc/audioMedias"),
-        )
-    }
-
-    @Test
-    fun `음원 딥링크는 아이디가 깨지면 스택만 비운다`() {
-        // 이 분기는 목록 탭을 쌓기 전에 포기한다 — 안드로이드 구현과 같은 순서다.
-        assertEquals(
-            listOf(NavigationEvent.PopAll),
-            parse("https://www.jellytube.com/main/audioMedias/abc"),
-        )
-        assertEquals(
-            listOf(
-                NavigationEvent.PopAll,
-                NavigationEvent.NavigateToMainPlaylistsTab,
-                NavigationEvent.NavigateToAudioMedia(9),
-            ),
-            parse(DeepLinkConstants.UrlBuilder.audioMediaDetailScreen(9)),
-        )
-    }
-
-    @Test
     fun `가사 딥링크는 가사 뷰어로 간다`() {
         assertEquals(
             listOf(

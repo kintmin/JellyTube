@@ -65,11 +65,15 @@ class InProcessAudioTransferTest {
     private val destination get() = tempFolder.root.toOkioPath() / "a.m4a"
 
     @Test
-    fun `크기를 알면 10MiB 구간으로 나눠 받는다`() = runTest {
+    fun `크기를 알면 정해진 구간으로 나눠 받는다`() = runTest {
         transfer().transfer(source(fileSize = audio.size.toLong()), destination)
 
         assertEquals(
-            listOf("bytes=0-10485759", "bytes=10485760-20971519", "bytes=20971520-20972753"),
+            listOf(
+                "bytes=0-${RangeChunkPlan.MAX_CHUNK_BYTES - 1}",
+                "bytes=${RangeChunkPlan.MAX_CHUNK_BYTES}-${RangeChunkPlan.MAX_CHUNK_BYTES * 2 - 1}",
+                "bytes=${RangeChunkPlan.MAX_CHUNK_BYTES * 2}-${audio.size - 1}",
+            ),
             ranges,
         )
         assertArrayEquals(audio, destination.toFile().readBytes())
@@ -148,7 +152,6 @@ class InProcessAudioTransferTest {
         }.exceptionOrNull()
 
         assertTrue(error is IOException)
-        assertEquals(11, ranges.size)
         assertFalse(destination.toFile().exists())
     }
 

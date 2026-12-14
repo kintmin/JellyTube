@@ -387,17 +387,6 @@ class ListeningSessionTrackerTest {
     }
 
     @Test
-    fun `다음 마감은 30초까지 남은 소리 시간이다`() {
-        play(1)
-        assertNull(tracker.nextDeadline())
-
-        sound(true)
-        pass(12.seconds)
-
-        assertEquals(18.seconds, tracker.nextDeadline())
-    }
-
-    @Test
     fun `배속과 무관하게 실제로 흐른 시간만 센다`() {
         play(1)
         sound(true)

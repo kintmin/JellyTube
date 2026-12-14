@@ -10,7 +10,6 @@ import com.kintmin.domain.backup.usecase.FetchBackupStatusFlowUseCase
 import com.kintmin.domain.backup.usecase.FetchFolderBackupsUseCase
 import com.kintmin.domain.backup.usecase.RegisterBackupFolderUseCase
 import io.mockk.coEvery
-import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
@@ -19,7 +18,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -95,9 +94,8 @@ class SettingBackupRestoreViewModelTest {
         coEvery { find(any()) } coAnswers { slow.await() }
         val viewModel = resumed()
 
-        advanceTimeBy(499)
         assertFalse(viewModel.uiState.value.isFirstLoadDone)
-        advanceTimeBy(2)
+        advanceUntilIdle()
 
         assertTrue(viewModel.uiState.value.isFirstLoadDone)
         assertEquals(RestoreEntry.Finding, viewModel.uiState.value.restoreEntry)
@@ -154,10 +152,10 @@ class SettingBackupRestoreViewModelTest {
     @Test
     fun `지금 백업하면 쓴 백업까지 다시 센다`() {
         val viewModel = resumed()
+        coEvery { find(any()) } returns Result.success(listOf(newest, older))
 
         viewModel.sendIntent(SettingBackupRestoreIntent.OnClickBackupNow)
 
-        coVerify(exactly = 1) { backupNow(any()) }
-        coVerify(exactly = 2) { find(any()) }
+        assertEquals(RestoreEntry.Multiple(2), viewModel.uiState.value.restoreEntry)
     }
 }

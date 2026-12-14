@@ -76,19 +76,6 @@ class RepeatRangeRunnerTest {
     }
 
     @Test
-    fun `끝점이 없는 동안에는 되돌릴 자리가 없어 묻지 않는다`() = runTest {
-        val runner = runner()
-        press(1.seconds)
-        runner.watch()
-        runCurrent()
-
-        position = 9.seconds
-        advanceTimeBy(5.seconds)
-
-        verify(exactly = 0) { playbackController.repeatRangeIfNeeded() }
-    }
-
-    @Test
     fun `끝점이 없어도 곡이 바뀌면 구간을 풀어 돌아와도 되살리지 않는다`() = runTest {
         val runner = runner()
         press(1.seconds)

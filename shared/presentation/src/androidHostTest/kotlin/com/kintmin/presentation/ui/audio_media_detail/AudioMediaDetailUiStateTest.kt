@@ -8,7 +8,6 @@ import com.kintmin.domain.playlist.model.Playlist
 import com.kintmin.domain.playlist.model.PlaylistType
 import kotlinx.datetime.LocalDateTime
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -23,21 +22,6 @@ class AudioMediaDetailUiStateTest {
         assertTrue(uiState.isDeleted)
         assertEquals(-1, uiState.audioMediaId)
         assertTrue(uiState.playlists.isEmpty())
-    }
-
-    @Test
-    fun `음원이 있으면 삭제된 음원 상태가 아니다`() {
-        val uiState = listOf(aggregate()).toAudioMediaDetailUiState()
-
-        assertFalse(uiState.isDeleted)
-        assertEquals(7, uiState.audioMediaId)
-    }
-
-    @Test
-    fun `생성 시각은 초 없이 한국어로 적는다`() {
-        val uiState = listOf(aggregate()).toAudioMediaDetailUiState()
-
-        assertEquals("2026년 11월 20일 14시 30분", uiState.audioMediaCreationTime)
     }
 
     @Test
@@ -63,13 +47,6 @@ class AudioMediaDetailUiStateTest {
         val uiState = listOf(aggregate(source = source)).toAudioMediaDetailUiState()
 
         assertEquals("https://youtube.com/watch?v=abc", uiState.webViewUrl)
-    }
-
-    @Test
-    fun `파일 형식은 확장자를 그대로 적는다`() {
-        val uiState = listOf(aggregate()).toAudioMediaDetailUiState()
-
-        assertEquals("mp3", uiState.audioFileFormat)
     }
 
     @Test

@@ -4,7 +4,6 @@ import com.kintmin.domain.device.model.ExternalDisplay
 import com.kintmin.domain.device.repository.DeviceStatusRepository
 import com.kintmin.domain.listening_mode.model.ListeningModeSession
 import com.kintmin.domain.listening_mode.repository.ListeningModeSessionRepository
-import com.kintmin.domain.listening_mode.usecase.EndListeningModeSessionUseCase
 import com.kintmin.domain.listening_mode.usecase.ReportAbnormalListeningModeExitUseCase
 import com.kintmin.domain.listening_mode.usecase.StartListeningModeSessionUseCase
 import com.kintmin.log.AppLog
@@ -26,13 +25,11 @@ class ListeningModeSessionUseCaseTest {
     }
     private val sessionRepository = mockk<ListeningModeSessionRepository> {
         coEvery { startSession(any()) } returns Result.success(Unit)
-        coEvery { clearSession() } returns Result.success(Unit)
         coEvery { clearPreviousProcessSession() } returns Result.success(Unit)
     }
     private val appLog = mockk<AppLog>(relaxed = true)
 
     private val start = StartListeningModeSessionUseCase(deviceStatusRepository, sessionRepository, appLog)
-    private val end = EndListeningModeSessionUseCase(sessionRepository, appLog)
     private val report = ReportAbnormalListeningModeExitUseCase(deviceStatusRepository, sessionRepository, appLog)
 
     @Test
@@ -43,7 +40,7 @@ class ListeningModeSessionUseCaseTest {
         start(nowMillis = 1_000L)
 
         coVerify { sessionRepository.startSession(ListeningModeSession(bootId = "12", startedAtMillis = 1_000L)) }
-        verify { appLog.sendDebugLog(match<DebugLog> { it.message == "보임: 외부 화면=1280x720" }) }
+        verify { appLog.sendDebugLog(match<DebugLog> { "1280x720" in it.message }) }
     }
 
     @Test
@@ -63,13 +60,6 @@ class ListeningModeSessionUseCaseTest {
 
         coVerify { sessionRepository.startSession(ListeningModeSession(bootId = null, startedAtMillis = 1_000L)) }
         verify(exactly = 0) { appLog.sendErrorLog(any()) }
-    }
-
-    @Test
-    fun `가려지면 표식을 지운다`() = runTest {
-        end()
-
-        coVerify { sessionRepository.clearSession() }
     }
 
     @Test

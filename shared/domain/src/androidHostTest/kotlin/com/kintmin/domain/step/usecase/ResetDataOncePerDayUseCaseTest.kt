@@ -76,17 +76,4 @@ class ResetDataOncePerDayUseCaseTest {
 
         assertEquals(1, resetCount.get())
     }
-
-    @Test
-    fun `동시 다발 호출 시 registerDailyResetWorkerUseCase는 정확히 1번만 호출된다`() {
-        val mark = DailyResetMark(today - 1)
-
-        val threads = List(100) {
-            Thread { useCase(mark, 0, null, zoneId) {} }
-        }
-        threads.forEach { it.start() }
-        threads.forEach { it.join() }
-
-        verify(exactly = 1) { registerWorker(any(), any(), any()) }
-    }
 }

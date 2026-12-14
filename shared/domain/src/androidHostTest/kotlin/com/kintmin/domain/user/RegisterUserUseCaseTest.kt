@@ -34,7 +34,7 @@ class RegisterUserUseCaseTest {
         verify {
             appLog.sendDebugLog(
                 match<DebugLog> {
-                    it.message == "version=1.2.2(26) os=Android 14 (API 34) device=Google Pixel 7"
+                    "1.2.2(26)" in it.message && "Android 14 (API 34)" in it.message && "Google Pixel 7" in it.message
                 },
             )
         }

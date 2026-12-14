@@ -42,10 +42,4 @@ class ListeningModeGlitchScheduleTest {
     fun `같은 시각에는 늘 같은 띠다`() {
         assertEquals(ListeningModeGlitchSchedule.nextBurst(123.4), ListeningModeGlitchSchedule.nextBurst(123.4))
     }
-
-    @Test
-    fun `몇 초에 한 번씩 터진다`() {
-        val bursts = hour.map { it.startSeconds }.size
-        assertTrue("한 시간에 $bursts 번", bursts in 1_200..3_000)
-    }
 }

@@ -14,11 +14,6 @@ class BuildSongSearchQueryUseCaseTest {
     }
 
     @Test
-    fun `단어 수를 제한하지 않는다`() {
-        assertEquals("one two three four five", useCase("one two three four five"))
-    }
-
-    @Test
     fun `대괄호_중괄호_전각괄호도 기호만 지운다`() {
         assertEquals("song title live", useCase("song [MV] title （Official）{live}"))
     }

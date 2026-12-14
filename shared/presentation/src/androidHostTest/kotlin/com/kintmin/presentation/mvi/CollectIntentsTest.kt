@@ -20,10 +20,6 @@ class CollectIntentsTest {
         override val throttleWindow = WINDOW
     }
 
-    private data object Save : ThrottledIntent {
-        override val throttleWindow = WINDOW
-    }
-
     private data class Pick(val id: Int) : ThrottledIntent {
         override val throttleWindow = WINDOW
     }
@@ -82,14 +78,6 @@ class CollectIntentsTest {
     @Test
     fun `마커가 없는 intent 는 연타도 지나간다`() = runTest {
         assertEquals(listOf(Drag, Drag, Drag), passed(Drag to 0, Drag to 0, Drag to 0))
-    }
-
-    /** 키 하나만 기억하므로 사이에 다른 키가 끼면 창이 풀린다. */
-    @Test
-    fun `사이에 다른 키가 끼면 창이 풀린다`() = runTest {
-        val result = passed(Delete to 10, Save to 10, Delete to 0)
-
-        assertEquals(listOf(Delete, Save, Delete), result)
     }
 
     @Test

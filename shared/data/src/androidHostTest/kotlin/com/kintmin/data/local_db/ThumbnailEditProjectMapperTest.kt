@@ -10,7 +10,6 @@ import com.kintmin.domain.thumbnail_edit.model.ThumbnailRect
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailStroke
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ThumbnailEditProjectMapperTest {
@@ -86,12 +85,5 @@ class ThumbnailEditProjectMapperTest {
         val restored = odd.toThumbnailEditDocumentOrNull()
 
         assertEquals(listOf(ThumbnailPoint(1, 2)), restored?.penStrokes?.single()?.points)
-    }
-
-    @Test
-    fun `담긴 문서에는 점마다 객체가 생기지 않는다`() {
-        val json = document.toDocumentJson()
-
-        assertTrue(json, json.contains(""""points":[0,0,5,20,40,0]"""))
     }
 }

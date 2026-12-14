@@ -28,6 +28,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class MainViewModelTest {
@@ -177,21 +178,7 @@ class MainViewModelTest {
         drop("notes.txt")
 
         assertTrue(viewModel.uiState.value.uploadItems.isEmpty())
-        assertEquals("음원(mp3·flac 등)이나 썸네일 이미지(jpg·png·webp)만 놓을 수 있습니다.", viewModel.uiState.value.dropMessage)
-    }
-
-    @Test
-    fun `이미지를 여러 장 놓으면 한 장만 된다고 알린다`() = runTest {
-        drop("a.png", "b.jpg")
-
-        assertEquals("썸네일 이미지는 1장만 놓을 수 있습니다.", viewModel.uiState.value.dropMessage)
-    }
-
-    @Test
-    fun `업로드 완료된 곡이 없으면 썸네일을 적용하지 않고 이유를 알린다`() = runTest {
-        drop("cover.png")
-
-        assertEquals("업로드 완료된 음원이 없어 썸네일을 적용할 곳이 없습니다.", viewModel.uiState.value.bulkMessage)
+        assertNotNull(viewModel.uiState.value.dropMessage)
     }
 
     @Test

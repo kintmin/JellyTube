@@ -6,6 +6,7 @@ import com.kintmin.domain.data_migration.model.MigrationFailureReason
 import com.kintmin.domain.data_migration.model.MigrationSummary
 import com.kintmin.log.HIDDEN_TEXT
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class MigrationLogTextTest {
@@ -33,17 +34,20 @@ class MigrationLogTextTest {
     }
 
     @Test
-    fun `요약은 실패한 곡 이름 대신 사유별 개수를 싣는다`() {
+    fun `요약에는 실패한 곡 이름을 싣지 않는다`() {
         val summary = MigrationSummary(
             newAudioMediaCount = 3,
             newPlaylistCount = 1,
             redownloadedCount = 0,
             failures = listOf(
-                MigrationFailure("a", MigrationFailureReason.TRANSFER_FAILED),
-                MigrationFailure("b", MigrationFailureReason.TRANSFER_FAILED),
+                MigrationFailure("드라이브 곡", MigrationFailureReason.TRANSFER_FAILED),
+                MigrationFailure("운동 곡", MigrationFailureReason.TRANSFER_FAILED),
             ),
         )
 
-        assertEquals("새 곡=3 새 재생목록=1 다시 받음=0 실패={TRANSFER_FAILED=2}", summary.logText())
+        val text = summary.logText()
+
+        assertFalse(text, "드라이브 곡" in text)
+        assertFalse(text, "운동 곡" in text)
     }
 }

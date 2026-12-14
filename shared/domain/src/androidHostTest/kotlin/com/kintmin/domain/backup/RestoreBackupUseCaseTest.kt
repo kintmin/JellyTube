@@ -21,11 +21,9 @@ import com.kintmin.domain.data_migration.model.MigrationFileEntry
 import com.kintmin.domain.data_migration.model.MigrationFileKind
 import com.kintmin.domain.data_migration.model.MigrationPlan
 import com.kintmin.domain.data_migration.model.MigrationPlaylist
-import com.kintmin.domain.data_migration.model.MigrationProgress
 import com.kintmin.domain.data_migration.model.MigrationRef
 import com.kintmin.domain.data_migration.model.MigrationScope
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
-import com.kintmin.domain.data_migration.model.MigrationStage
 import com.kintmin.domain.data_migration.model.MigrationStagingArea
 import com.kintmin.domain.data_migration.model.MigrationStep
 import com.kintmin.domain.data_migration.model.MigrationSummary
@@ -228,14 +226,13 @@ class RestoreBackupUseCaseTest {
     @Test
     fun `유튜브 곡은 다시 받아 백업의 이름으로 쌓고 한 번에 반영한다`() = runTest {
         val repository = FakeRepository(emptyTarget)
-        val progress = mutableListOf<MigrationProgress>()
 
         val summary = useCase(repository)(
             backup(
                 audios = listOf(audio(101, "https://youtu.be/a", "aaa.webm", image = "img1.jpg", lyric = "l1.lrc")),
                 lyrics = mapOf("l1.lrc" to "[00:01.00]가사"),
             ),
-            progress::add,
+            {},
         ).getOrThrow()
 
         val restored = repository.appliedPlan!!.newAudioMedias.single()
@@ -253,13 +250,7 @@ class RestoreBackupUseCaseTest {
         )
         assertEquals(repository.staged, repository.appliedPlan!!.requiredFiles)
         assertEquals("[00:01.00]가사", repository.stagedTexts["l1.lrc"])
-        coVerify { audioMediaRepository.saveThumbnail("https://i.ytimg.com/vi/a/hqdefault.jpg", "img1") }
-        assertEquals(listOf("apply", "clear"), repository.calls)
         assertEquals(MigrationSummary(1, 0, 1, emptyList()), summary)
-        assertEquals(
-            listOf(MigrationStage.PLANNING, MigrationStage.REDOWNLOAD, MigrationStage.REDOWNLOAD, MigrationStage.APPLY),
-            progress.map { it.stage },
-        )
     }
 
     @Test

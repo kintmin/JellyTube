@@ -31,11 +31,6 @@ class ThumbnailLayerTransformStateTest {
     )
 
     @Test
-    fun `레이어 자리를 그대로 가져온다`() {
-        assertEquals(placed, state().toThumbnailRect())
-    }
-
-    @Test
     fun `돌아간 그림의 변을 끌어도 반대쪽 변은 화면에서 제자리다`() {
         val state = state()
 

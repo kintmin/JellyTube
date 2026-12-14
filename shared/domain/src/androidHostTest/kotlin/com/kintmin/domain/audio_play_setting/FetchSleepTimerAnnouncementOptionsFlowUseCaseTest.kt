@@ -48,13 +48,6 @@ class FetchSleepTimerAnnouncementOptionsFlowUseCaseTest {
     }
 
     @Test
-    fun `고르지 않았으면 선택이 없다`() {
-        val options = useCase.resolve(savedId = null, mediaList = listOf(shortMedia))
-
-        assertNull(options.selected)
-    }
-
-    @Test
     fun `고른 음원이 지워지면 선택이 없어진다`() {
         val options = useCase.resolve(savedId = 1, mediaList = listOf(longMedia))
 

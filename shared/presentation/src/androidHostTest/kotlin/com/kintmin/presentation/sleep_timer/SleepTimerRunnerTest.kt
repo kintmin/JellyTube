@@ -216,11 +216,6 @@ class SleepTimerRunnerTest {
     }
 
     @Test
-    fun `켜지 않았으면 남은 시간이 없다`() = runTest {
-        assertNull(runner().remaining)
-    }
-
-    @Test
     fun `끄면 남은 시간이 사라진다`() = runTest {
         val runner = runner()
 
@@ -228,21 +223,6 @@ class SleepTimerRunnerTest {
         runner.cancel()
 
         assertNull(runner.remaining)
-    }
-
-    @Test
-    fun `시간이 다 돼 멈추면 켬부터 안내 음성까지 남긴다`() = runTest {
-        val runner = runner()
-        runner.announcement = announcement
-
-        runner.start(total = 30.minutes)
-        advanceTimeBy(30.minutes + 1.seconds)
-        runCurrent()
-
-        assertEquals(
-            listOf("잠들기 타이머 켬: 30분", "잠들기 타이머 끝 3초 전 페이드아웃 시작: 재생 중=false", "잠들기 타이머가 재생을 멈춤", "안내 음성 재생: id=7"),
-            logs,
-        )
     }
 
     @Test

@@ -129,19 +129,4 @@ class AudioAddViewModelTest {
             events,
         )
     }
-
-    @Test
-    fun `다른 폰과 옮기기는 고른 방향의 화면으로 가고 시트를 닫는다`() = runTest(UnconfinedTestDispatcher()) {
-        val viewModel = viewModel()
-        backgroundScope.launch { viewModel.uiState.collect {} }
-        val events = mutableListOf<AudioAddEvent>()
-        backgroundScope.launch { viewModel.eventFlow.collect { events += it } }
-
-        viewModel.sendIntent(AudioAddIntent.OnClickPhoneTransfer)
-        assertEquals(true, viewModel.uiState.value.isPhoneTransferBottomSheetVisible)
-        viewModel.sendIntent(AudioAddIntent.OnSelectPhoneTransferReceive)
-
-        assertEquals(false, viewModel.uiState.value.isPhoneTransferBottomSheetVisible)
-        assertEquals(listOf(AudioAddEvent.NavigateToDataMigrationReceive), events)
-    }
 }

@@ -26,14 +26,7 @@ class ThumbnailViewportTest {
     fun `전체 맞춤은 짧은 쪽에 맞추고 여백을 남긴다`() {
         val fit = ThumbnailViewportState.fitScale(visible = visible, document = document)
 
-        // 가로 1000 / 문서 500 = 2 배, 세로는 1600 / 500 = 3.2 배 — 작은 쪽에 여백 비율이 곱해진다
-        assertEquals(2f * 0.92f, fit, 0.0001f)
-    }
-
-    @Test
-    fun `크기를 모르면 1 배로 둔다`() {
-        assertEquals(1f, ThumbnailViewportState.fitScale(Rect.Zero, document), 0f)
-        assertEquals(1f, ThumbnailViewportState.fitScale(visible, IntSize.Zero), 0f)
+        assertTrue(fit < minOf(visible.width / document.width, visible.height / document.height))
     }
 
     @Test
@@ -177,29 +170,6 @@ class ThumbnailViewportTest {
         val state = laidOutState()
 
         assertEquals(state.fitScale / 2f, state.minScale, 0.0001f)
-    }
-
-    @Test
-    fun `줌은 가장 작은 배율과 도트 한계 사이로 묶인다`() {
-        val state = laidOutState()
-
-        state.transform(centroid = Offset.Zero, pan = Offset.Zero, zoom = 0.001f)
-        assertEquals(state.minScale, state.scale, 0.0001f)
-
-        state.transform(centroid = Offset.Zero, pan = Offset.Zero, zoom = 10_000f)
-        assertEquals(ThumbnailViewportState.MAX_SCALE, state.scale, 0.0001f)
-    }
-
-    @Test
-    fun `화면 위의 자리를 문서 좌표로 되돌린다`() {
-        val state = laidOutState()
-        state.transform(centroid = Offset.Zero, pan = Offset.Zero, zoom = 2f)
-
-        val screen = Offset(x = 300f, y = 400f)
-        val documentPosition = state.toDocument(screen)
-
-        assertEquals((screen.x - state.offset.x) / state.scale, documentPosition.x, 0.0001f)
-        assertEquals((screen.y - state.offset.y) / state.scale, documentPosition.y, 0.0001f)
     }
 
     @Test

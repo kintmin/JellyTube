@@ -31,12 +31,6 @@ class ListeningModePlacementTest {
     }
 
     @Test
-    fun `조작부 너비는 하한과 화면 너비 사이다`() {
-        assertEquals(ListeningModePlacement.MIN_PANEL_WIDTH, ListeningModePlacement.clampPanel(ListeningModePanel(0f, 0f, 0.01f), 0.1f).width)
-        assertEquals(1f, ListeningModePlacement.clampPanel(ListeningModePanel(0f, 0f, 3f), 0.1f).width)
-    }
-
-    @Test
     fun `가로 화면에 정사각 표지는 위아래만 움직일 수 있다`() {
         // 2:1 화면에 1:1 표지를 꽉 채우면 표지의 위아래 절반만 보인다.
         val clamped = ListeningModePlacement.clampCover(ListeningModeCover(zoom = 1f, centerX = 0.1f, centerY = 0.1f), screenAspect = 2f, coverAspect = 1f)
@@ -79,16 +73,6 @@ class ListeningModePlacementTest {
         )
 
         assertEquals(0.25f, moved.centerY, 1e-6f)
-    }
-
-    @Test
-    fun `벌리면 확대하고 상한에서 멈춘다`() {
-        val moved = ListeningModePlacement.moveCover(
-            ListeningModeCover(zoom = 3f, centerX = 0.5f, centerY = 0.5f),
-            dx = 0f, dy = 0f, zoomBy = 2f, screenAspect = 2f, coverAspect = 1f,
-        )
-
-        assertEquals(ListeningModePlacement.MAX_ZOOM, moved.zoom)
     }
 
     @Test

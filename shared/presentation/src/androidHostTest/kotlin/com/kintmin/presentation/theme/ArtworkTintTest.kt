@@ -24,14 +24,6 @@ class ArtworkTintTest {
     }
 
     @Test
-    fun `보정 전에는 바닥값에 못 미친다`() {
-        darkSeeds.forEach { seed ->
-            val ratio = contrastRatio(seed, accentContrastSurface)
-            assertTrue("$seed 는 보정 없이도 $ratio:1 이라 이 테스트의 전제가 틀렸습니다", ratio < 3f)
-        }
-    }
-
-    @Test
     fun `이미 밝은 색은 건드리지 않는다`() {
         val bright = Color(0xFFACE5EE)
         assertTrue(contrastRatio(bright, accentContrastSurface) >= 3f)

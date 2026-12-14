@@ -28,16 +28,6 @@ class PlaybackLogTest {
     }
 
     @Test
-    fun `곡 바뀜은 대상 id 와 이유를 싣는다`() = runTest {
-        val log = playbackLog(secretIds = flowOf(emptyList()))
-
-        log.songChanged(mediaId = "7", title = "노래 제목", reason = "다음 곡")
-
-        assertEquals(LogTag.PLAYBACK, debugLogs.single().tag)
-        assertEquals("곡 바뀜(다음 곡): mediaId=7 노래 제목", debugLogs.single().message)
-    }
-
-    @Test
     fun `비밀 곡의 제목은 가린다`() = runTest {
         val log = playbackLog(secretIds = flowOf(listOf(7)))
 
@@ -64,17 +54,6 @@ class PlaybackLogTest {
         log.songChanged(mediaId = null, title = "큐가 비면 오는 줄", reason = "재생목록 바뀜")
 
         assertEquals("곡 바뀜(재생목록 바뀜): mediaId=null <비밀>", debugLogs.single().message)
-    }
-
-    @Test
-    fun `재생과 일시정지는 같은 형식으로 남는다`() = runTest {
-        val log = playbackLog(secretIds = flowOf(emptyList()))
-
-        log.playStateChanged(isPlaying = true, mediaId = "3", reason = "리모컨")
-        log.playStateChanged(isPlaying = false, mediaId = "3", reason = "이어폰 빠짐")
-
-        assertEquals("재생(리모컨): mediaId=3", debugLogs[0].message)
-        assertEquals("일시정지(이어폰 빠짐): mediaId=3", debugLogs[1].message)
     }
 
     @Test

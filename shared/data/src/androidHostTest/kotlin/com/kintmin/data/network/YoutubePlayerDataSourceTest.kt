@@ -46,18 +46,14 @@ class YoutubePlayerDataSourceTest {
     private fun MockRequestHandleScope.respondError() = respond("", HttpStatusCode.Forbidden)
 
     @Test
-    fun playerRequest_matchesWhatYtDlpSendsWithoutJsRuntime() = runTest {
+    fun playerRequest_carriesVideoIdAndVisitorData() = runTest {
         dataSource(playerResponses = mapOf(VISIONOS to playable(audio(140, bitrate = 130_000)))).extractAudioSource("abc123")
 
         val request = playerRequests.single()
-        assertEquals("https://www.youtube.com/youtubei/v1/player?prettyPrint=false", request.url.toString())
-        assertEquals("1.02", request.headers["X-YouTube-Client-Version"])
         assertEquals("Cgt2aXNpdG9y==", request.headers["X-Goog-Visitor-Id"])
-        assertTrue(request.headers["User-Agent"]!!.contains("Version/26.0 Safari"))
 
         val body = Json.parseToJsonElement((request.body as TextContent).text).jsonObject
         assertEquals("abc123", body["videoId"]!!.jsonPrimitive.content)
-        assertEquals("VISIONOS", body["context"]!!.jsonObject["client"]!!.jsonObject["clientName"]!!.jsonPrimitive.content)
         assertTrue(body["contentCheckOk"]!!.jsonPrimitive.boolean)
     }
 

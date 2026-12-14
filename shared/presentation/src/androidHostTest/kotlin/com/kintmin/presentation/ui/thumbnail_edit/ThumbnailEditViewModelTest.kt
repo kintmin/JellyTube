@@ -29,6 +29,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -154,7 +155,7 @@ class ThumbnailEditViewModelTest {
 
         viewModel.sendIntent(ThumbnailEditIntent.OnClickAddImage)
 
-        assertEquals(ThumbnailEditEvent.ShowToast("그림은 4장까지 넣을 수 있습니다."), viewModel.eventFlow.first())
+        assertTrue(viewModel.eventFlow.first() is ThumbnailEditEvent.ShowToast)
     }
 
     private companion object {

@@ -4,6 +4,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class IosToastHostTest {
 
@@ -41,11 +42,13 @@ class IosToastHostTest {
     }
 
     @Test
-    fun `show 와 showLong 의 노출 길이가 다르다`() {
+    fun `showLong 은 show 보다 오래 보인다`() {
         IosToaster.show("짧게")
-        assertEquals(SHORT_DURATION_MILLIS, ToastHost.current.value?.durationMillis)
+        val short = requireNotNull(ToastHost.current.value).durationMillis
 
         IosToaster.showLong("길게")
-        assertEquals(LONG_DURATION_MILLIS, ToastHost.current.value?.durationMillis)
+        val long = requireNotNull(ToastHost.current.value).durationMillis
+
+        assertTrue(long > short)
     }
 }

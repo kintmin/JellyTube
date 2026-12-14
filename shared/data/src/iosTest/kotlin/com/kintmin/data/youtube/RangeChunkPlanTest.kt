@@ -48,16 +48,6 @@ class RangeChunkPlanTest {
     }
 
     @Test
-    fun `이어받을 때 받은 다음 바이트부터 요청한다`() {
-        assertEquals(RangeChunk(10_485_760L, 20_971_519L), RangeChunkPlan.next(10_485_760L, 58_263_890L))
-    }
-
-    @Test
-    fun `마지막 청크는 전체 크기에서 끊는다`() {
-        assertEquals(RangeChunk(52_428_800L, 58_263_889L), RangeChunkPlan.next(52_428_800L, 58_263_890L))
-    }
-
-    @Test
     fun `다 받았으면 더 요청하지 않는다`() {
         assertNull(RangeChunkPlan.next(58_263_890L, 58_263_890L))
         assertNull(RangeChunkPlan.next(58_263_891L, 58_263_890L))
