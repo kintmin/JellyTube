@@ -14,8 +14,8 @@ fun DeviceAudioPermissionDialog(
 ) {
     JellyTubeConfirmDialog(
         showDialog = isShow,
-        title = "폴더를 등록하려면 권한이 필요합니다",
-        message = "설정에서 음악 및 오디오 권한을 허용해주세요. 권한 없이 파일 선택으로 가져온 곡은 앱에 한 벌 더 저장됩니다.",
+        title = "음악 및 오디오 권한이 필요합니다",
+        message = "기기의 곡을 앱에 복사하지 않고 그 자리에서 재생하려면 권한이 필요합니다. 설정에서 음악 및 오디오 권한을 허용해주세요.",
         dismissText = "나중에",
         confirmText = "설정 열기",
         onConfirm = onOpenSettings,

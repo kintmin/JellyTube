@@ -1,5 +1,7 @@
 package com.kintmin.presentation.ui.playlist_edit.list
 
+import com.kintmin.domain.audio_edit.model.EditedAudioSource
+import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_track.model.AudioTrackAggregate
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
 import kotlin.time.Duration
@@ -16,7 +18,10 @@ data class PlaylistEditListItemUiState(
     val sequence: Int,
     val isChecked: Boolean,
     val source: String,
+    val isDeviceAudio: Boolean = false,
 ) {
+    val canRedownload: Boolean get() = EditedAudioSource.webViewUrlOrNull(source) != null
+
     val subTitle: String get() = "$artist | $audioDurationString | $description"
 
     private val audioDurationString: String
@@ -51,4 +56,5 @@ internal fun AudioTrackAggregate.toPlaylistEditListItemUiState(isChecked: Boolea
     sequence = audioTrack.trackSequence,
     isChecked = isChecked,
     source = audioMedia.source,
+    isDeviceAudio = audioMedia.audioFile is AudioFile.Device,
 )

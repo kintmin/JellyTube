@@ -98,10 +98,16 @@ fun AudioAddView(
     LaunchedEffect(Unit) {
         viewModel.eventFlow.collect { event ->
             when (event) {
-                // 권한이 있으면 고른 파일이 복사되지 않는다. 거부해도 복사로 가져오므로 결과와 상관없이 연다.
+                // 권한 없이 열면 고른 파일이 조용히 복사돼 앱과 기기에 두 벌이 남는다.
                 AudioAddEvent.LaunchAudioFilePicker ->
                     if (isDeviceAudioLibrarySupported && !permissionController.isGranted(AppPermission.DeviceAudio)) {
-                        permissionController.request(listOf(AppPermission.DeviceAudio)) { audioFilePicker.launch() }
+                        permissionController.request(listOf(AppPermission.DeviceAudio)) { result ->
+                            if (result[AppPermission.DeviceAudio] == true) {
+                                audioFilePicker.launch()
+                            } else {
+                                isDeviceAudioPermissionDialogVisible = true
+                            }
+                        }
                     } else {
                         audioFilePicker.launch()
                     }

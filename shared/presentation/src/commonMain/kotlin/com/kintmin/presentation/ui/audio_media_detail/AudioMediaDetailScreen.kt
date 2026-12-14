@@ -168,8 +168,8 @@ fun AudioMediaDetailScreen(
         selectedMediaCount = 1,
         deleteAudioMediaList = { sendIntent(AudioMediaDetailIntent.OnClickDeleteAudioMedia) },
         audioMediaName = data.audioMediaName,
-        canRedownload = data.webViewUrl != null,
-        keepsDeviceOriginal = data.deviceAudioState != null,
+        deviceCount = if (data.deviceAudioState != null) 1 else 0,
+        redownloadableCount = if (data.webViewUrl != null) 1 else 0,
     )
 
     KaraokeUnlinkDialog(
