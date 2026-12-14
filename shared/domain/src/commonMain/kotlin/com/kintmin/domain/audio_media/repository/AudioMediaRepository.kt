@@ -90,6 +90,13 @@ interface AudioMediaRepository {
         shouldInsertAtTopOnDownload: Boolean,
     ): Result<AddedAudioMedia>
 
+    /** 고른 파일이 제자리에서 읽히는 기기 음원이면 가리키고, 아니면 복사로 들인다. */
+    suspend fun importPickedAudio(
+        contentUriString: String,
+        playlistIdOnDownload: Int?,
+        shouldInsertAtTopOnDownload: Boolean,
+    ): Result<DeviceAudioRegistration>
+
     /** 기기 음원을 폴더별로 묶는다. Android 외에는 실패한다. */
     suspend fun listDeviceAudioFolders(): Result<List<DeviceAudioFolder>>
 

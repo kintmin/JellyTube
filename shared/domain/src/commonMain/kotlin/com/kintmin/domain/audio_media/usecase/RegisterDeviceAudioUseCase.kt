@@ -21,17 +21,23 @@ class RegisterDeviceAudioUseCase constructor(
     private val appLog: AppLog,
 ) {
 
-    suspend operator fun invoke(uri: String, playlistIdOverride: Int? = null): Result<DeviceAudioRegistration> {
+    /** [isPickedFile] 이면 [uri] 는 파일 선택기가 준 주소라, 제자리에서 읽을 수 없으면 복사로 들인다. */
+    suspend operator fun invoke(
+        uri: String,
+        playlistIdOverride: Int? = null,
+        isPickedFile: Boolean = false,
+    ): Result<DeviceAudioRegistration> {
         // 담을 곳을 확인하기 전에 실패하면 비밀 곡일 수 있어 가린다.
         var isSecret = true
         return suspendRunCatching {
             val playlistId = playlistIdOverride ?: fetchPlaylistIdOnDownloadFlowUseCase().first()
             isSecret = playlistRepository.isSecretTarget(playlistId, appLog)
-            audioMediaRepository.registerDeviceAudio(
-                uri = uri,
-                playlistIdOnDownload = playlistId,
-                shouldInsertAtTopOnDownload = fetchShouldInsertAtTopOnDownloadFlowUseCase().first(),
-            ).getOrThrow()
+            val shouldInsertAtTop = fetchShouldInsertAtTopOnDownloadFlowUseCase().first()
+            if (isPickedFile) {
+                audioMediaRepository.importPickedAudio(uri, playlistId, shouldInsertAtTop).getOrThrow()
+            } else {
+                audioMediaRepository.registerDeviceAudio(uri, playlistId, shouldInsertAtTop).getOrThrow()
+            }
         }
             .onSuccess { log("등록: ${secret(uri, isSecret)} -> ${it::class.simpleName}") }
             .onFailure { appLog.sendErrorLog(ErrorLog(LOG_TAG, "등록 실패: ${secret(uri, isSecret)}", it)) }

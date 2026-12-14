@@ -371,15 +371,6 @@ internal class AudioMediaRepositoryImpl constructor(
     ): Result<AddedAudioMedia> {
         return withContext(Dispatchers.IO) {
             suspendRunCatching {
-                fileManager.resolveDeviceAudioUri(contentUriString).getOrNull()?.let { deviceUri ->
-                    return@suspendRunCatching when (
-                        val registration = registerDeviceAudio(deviceUri, playlistIdOnDownload, shouldInsertAtTopOnDownload).getOrThrow()
-                    ) {
-                        is DeviceAudioRegistration.Added -> registration.added
-                        is DeviceAudioRegistration.Relinked, DeviceAudioRegistration.AlreadyExists -> throw AlreadyDownloadedMedia()
-                    }
-                }
-
                 val copiedInfo = fileManager.copyAudioFromContentUri(contentUriString).getOrThrow()
                 val source = localAudioSource(copiedInfo.sha256Hex)
 
@@ -408,6 +399,21 @@ internal class AudioMediaRepositoryImpl constructor(
         }
     }
 
+    override suspend fun importPickedAudio(
+        contentUriString: String,
+        playlistIdOnDownload: Int?,
+        shouldInsertAtTopOnDownload: Boolean,
+    ): Result<DeviceAudioRegistration> = suspendRunCatching {
+        val deviceUri = fileManager.resolveDeviceAudioUri(contentUriString).getOrNull()
+        if (deviceUri != null) {
+            registerDeviceAudio(deviceUri, playlistIdOnDownload, shouldInsertAtTopOnDownload).getOrThrow()
+        } else {
+            DeviceAudioRegistration.Added(
+                importSharedAudio(contentUriString, playlistIdOnDownload, shouldInsertAtTopOnDownload).getOrThrow()
+            )
+        }
+    }
+
     override suspend fun listDeviceAudioFolders(): Result<List<DeviceAudioFolder>> =
         fileManager.listDeviceAudio().map { files ->
             files.groupBy({ it.folder }, { it.uri })
@@ -426,13 +432,12 @@ internal class AudioMediaRepositoryImpl constructor(
 
             val info = fileManager.readDeviceAudio(uri).getOrThrow()
             val source = localAudioSource(info.sha256Hex)
-            val existing = audioMediaDao.findBySource(source)
-            if (existing != null) {
+            val linked = audioMediaDao.findByDeviceAudioSha256(info.sha256Hex)
+            if (linked != null || audioMediaDao.findBySource(source) != null) {
                 info.imageFileNameWithExt?.let { deleteImageFile(it) }
-                val oldUri = existing.deviceAudioUri
-                return@suspendRunCatching if (oldUri != null && !fileManager.canReadDeviceAudio(oldUri)) {
-                    audioMediaDao.relinkDeviceAudio(existing.id, uri)
-                    DeviceAudioRegistration.Relinked(audioMediaDao.getDataById(existing.id).toDomain(fileManager).getOrThrow())
+                return@suspendRunCatching if (linked != null && linked.deviceAudioUri?.let { fileManager.canReadDeviceAudio(it) } == false) {
+                    audioMediaDao.relinkDeviceAudio(linked.id, uri)
+                    DeviceAudioRegistration.Relinked(audioMediaDao.getDataById(linked.id).toDomain(fileManager).getOrThrow())
                 } else {
                     DeviceAudioRegistration.AlreadyExists
                 }
@@ -446,6 +451,7 @@ internal class AudioMediaRepositoryImpl constructor(
                 rawAudioDurationSeconds = info.durationMs?.let { it / 1000 },
                 audioFileNameWithExt = null,
                 deviceAudioUri = uri,
+                deviceAudioSha256 = info.sha256Hex,
                 imageFileNameWithExt = info.imageFileNameWithExt,
             ).clampText()
             val added = audioMediaFacade.addNewAudioMedia(
@@ -461,13 +467,19 @@ internal class AudioMediaRepositoryImpl constructor(
         suspendRunCatching {
             val entity = audioMediaDao.getDataById(id)
             val fileName = entity.audioFileNameWithExt ?: throw IllegalStateException("이미 기기 파일을 가리키는 곡입니다.")
+            val fileFullPath = fileManager.getAudioFileFullPath(fileName).getOrThrow()
+            val sha256 = fileManager.computeSha256(fileFullPath).getOrThrow()
             val uri = fileManager.exportAudioToMusicFolder(
-                sourceAudioFileFullPath = fileManager.getAudioFileFullPath(fileName).getOrThrow(),
+                sourceAudioFileFullPath = fileFullPath,
                 title = entity.name,
                 artist = entity.artist.takeIf { it.isNotBlank() },
             ).getOrThrow()
+            // 음악 폴더에 이름과 크기가 같은 파일이 있으면 내보내기가 그것을 돌려준다. 그 파일을 이미 다른 곡이 가리킬 수 있다.
+            if (audioMediaDao.existsByDeviceAudioUri(uri)) {
+                throw IllegalStateException("같은 파일을 가리키는 곡이 이미 있어 옮기지 않았습니다.")
+            }
             // 행을 먼저 바꾼다. 앱 파일을 먼저 지우면 실패했을 때 곡이 아무 파일도 가리키지 않는다.
-            if (audioMediaDao.moveAudioToDevice(id, fileName, uri) == 0) {
+            if (audioMediaDao.moveAudioToDevice(id, fileName, uri, sha256) == 0) {
                 throw IllegalStateException("옮기는 사이에 곡이 바뀌었습니다.")
             }
             // 곡은 이미 옮겨졌다. 지우지 못한 앱 파일은 데이터 정리가 고아로 지운다.

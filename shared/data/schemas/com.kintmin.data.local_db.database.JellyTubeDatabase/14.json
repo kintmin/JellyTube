@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 14,
-    "identityHash": "3f9d0c2791e785b3ce285a996f81fdb5",
+    "identityHash": "017abb87db29429fca1072ebe31d4d17",
     "entities": [
       {
         "tableName": "AUDIO_MEDIA",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `source` TEXT NOT NULL, `name` TEXT NOT NULL, `artist` TEXT NOT NULL, `description` TEXT NOT NULL, `rawAudioDurationSeconds` INTEGER, `audioFileNameWithExt` TEXT, `imageFileNameWithExt` TEXT, `customImageFileNameWithExt` TEXT, `lyricFileNameWithExt` TEXT, `tjKaraokeNumber` TEXT, `editedAudioFileNameWithExt` TEXT, `editedAudioDurationSeconds` INTEGER, `rawCreatedTime` INTEGER NOT NULL, `lyricsEditedTime` INTEGER, `audioEditedTime` INTEGER, `deviceAudioUri` TEXT, `audioUnavailableTime` INTEGER)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `source` TEXT NOT NULL, `name` TEXT NOT NULL, `artist` TEXT NOT NULL, `description` TEXT NOT NULL, `rawAudioDurationSeconds` INTEGER, `audioFileNameWithExt` TEXT, `imageFileNameWithExt` TEXT, `customImageFileNameWithExt` TEXT, `lyricFileNameWithExt` TEXT, `tjKaraokeNumber` TEXT, `editedAudioFileNameWithExt` TEXT, `editedAudioDurationSeconds` INTEGER, `rawCreatedTime` INTEGER NOT NULL, `lyricsEditedTime` INTEGER, `audioEditedTime` INTEGER, `deviceAudioUri` TEXT, `audioUnavailableTime` INTEGER, `deviceAudioSha256` TEXT)",
         "fields": [
           {
             "fieldPath": "id",
@@ -103,6 +103,11 @@
             "fieldPath": "audioUnavailableTime",
             "columnName": "audioUnavailableTime",
             "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "deviceAudioSha256",
+            "columnName": "deviceAudioSha256",
+            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -129,6 +134,15 @@
             ],
             "orders": [],
             "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_AUDIO_MEDIA_deviceAudioUri` ON `${TABLE_NAME}` (`deviceAudioUri`)"
+          },
+          {
+            "name": "index_AUDIO_MEDIA_deviceAudioSha256",
+            "unique": false,
+            "columnNames": [
+              "deviceAudioSha256"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_AUDIO_MEDIA_deviceAudioSha256` ON `${TABLE_NAME}` (`deviceAudioSha256`)"
           }
         ]
       },
@@ -579,7 +593,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '3f9d0c2791e785b3ce285a996f81fdb5')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '017abb87db29429fca1072ebe31d4d17')"
     ]
   }
 }

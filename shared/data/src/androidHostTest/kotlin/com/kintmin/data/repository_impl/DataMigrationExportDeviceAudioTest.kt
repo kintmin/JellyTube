@@ -72,6 +72,6 @@ class DataMigrationExportDeviceAudioTest {
 
     private companion object {
         const val URI = "content://media/external/audio/media/1"
-        val DEVICE_NAME = DeviceAudioTransferName.build("fileShare://sha256/abc", URI)
+        val DEVICE_NAME = DeviceAudioTransferName.build("abc", URI)
     }
 }

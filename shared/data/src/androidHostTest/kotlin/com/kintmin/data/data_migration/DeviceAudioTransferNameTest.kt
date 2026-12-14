@@ -26,8 +26,8 @@ class DeviceAudioTransferNameTest {
     @Test
     fun `같은 URI 라도 내용이 다르면 이름이 다르다`() {
         assertNotEquals(
-            DeviceAudioTransferName.build("fileShare://sha256/aaa", URI),
-            DeviceAudioTransferName.build("fileShare://sha256/bbb", URI),
+            DeviceAudioTransferName.build("aaa", URI),
+            DeviceAudioTransferName.build("bbb", URI),
         )
     }
 
@@ -35,7 +35,12 @@ class DeviceAudioTransferNameTest {
     fun `앱 파일 이름은 기기 곡이 아니다`() {
         assertNull(DeviceAudioTransferName.uriOf("0f8e5c1a-uuid.m4a"))
     }
+
+    @Test
+    fun `device 로 시작해도 원본 주소로 풀리지 않으면 기기 곡이 아니다`() {
+        assertNull(DeviceAudioTransferName.uriOf("device.watch?v=abc.m4a"))
+    }
 }
 
-private const val SOURCE = "fileShare://sha256/deadbeef"
+private const val SOURCE = "deadbeef"
 private const val URI = "content://media/external_primary/audio/media/123"

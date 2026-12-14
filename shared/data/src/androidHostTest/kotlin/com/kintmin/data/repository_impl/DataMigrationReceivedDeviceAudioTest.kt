@@ -60,6 +60,6 @@ class DataMigrationReceivedDeviceAudioTest {
     )
 
     private companion object {
-        val NAME = DeviceAudioTransferName.build("fileShare://sha256/abc", "content://media/external/audio/media/1") + ".mp3"
+        val NAME = DeviceAudioTransferName.build("abc", "content://media/external/audio/media/1") + ".mp3"
     }
 }

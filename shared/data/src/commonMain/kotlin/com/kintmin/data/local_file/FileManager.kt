@@ -50,6 +50,9 @@ interface FileManager {
 
     suspend fun canReadDeviceAudio(uri: String): Boolean
 
+    /** 앱 파일 경로와 기기 원본 URI 를 모두 받는다. */
+    suspend fun computeSha256(location: String): Result<String>
+
     /** [sourceAudioFileFullPath] 는 기기 원본 URI 여도 된다. */
     suspend fun exportAudioToPublicStorage(
         sourceAudioFileFullPath: String,

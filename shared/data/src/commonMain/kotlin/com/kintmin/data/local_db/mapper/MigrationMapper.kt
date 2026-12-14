@@ -26,7 +26,10 @@ internal fun AudioMediaEntity.toMigration() = MigrationAudioMedia(
     description = description,
     rawAudioDurationSeconds = rawAudioDurationSeconds,
     audioFileName = audioFileNameWithExt
-        ?: DeviceAudioTransferName.build(source, checkNotNull(deviceAudioUri) { "원본이 없는 곡: id=$id" }),
+        ?: DeviceAudioTransferName.build(
+            sha256 = checkNotNull(deviceAudioSha256) { "원본 해시가 없는 곡: id=$id" },
+            uri = checkNotNull(deviceAudioUri) { "원본이 없는 곡: id=$id" },
+        ),
     // 이전은 보이던 썸네일 하나만 옮긴다. 받는 기기에서는 그것이 정본이 되어 되돌릴 자리가 없다.
     imageFileName = customImageFileNameWithExt ?: imageFileNameWithExt,
     lyricFileName = lyricFileNameWithExt,

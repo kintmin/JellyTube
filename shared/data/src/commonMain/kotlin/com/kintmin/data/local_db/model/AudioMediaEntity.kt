@@ -14,6 +14,7 @@ import kotlin.time.Clock
     indices = [
         Index(value = ["source"]),
         Index(value = ["deviceAudioUri"], unique = true),
+        Index(value = ["deviceAudioSha256"]),
     ],
 )
 data class AudioMediaEntity(
@@ -49,6 +50,11 @@ data class AudioMediaEntity(
     val deviceAudioUri: String? = null,
     /** 원본을 열지 못한 것을 마지막으로 알게 된 시각. 다시 열리면 비운다. */
     val audioUnavailableTime: Long? = null,
+    /**
+     * [deviceAudioUri] 가 가리키는 원본의 내용 해시. 원본을 잃은 곡을 같은 파일에 다시 잇는 열쇠다 —
+     * 기기로 옮긴 곡은 [source] 가 받은 주소라 거기서 내용을 알 수 없다.
+     */
+    val deviceAudioSha256: String? = null,
 )
 
 /**

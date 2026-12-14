@@ -13,21 +13,23 @@ import kotlin.io.encoding.Base64
 internal object DeviceAudioTransferName {
 
     private const val PREFIX = "device."
+    private const val CONTENT_SCHEME = "content://"
     private val base64 = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT)
 
     /** 확장자가 아직 없는 이름. */
-    fun build(source: String, uri: String): String =
-        "$PREFIX${source.substringAfterLast('/')}.${base64.encode(uri.encodeToByteArray())}"
+    fun build(sha256: String, uri: String): String =
+        "$PREFIX$sha256.${base64.encode(uri.encodeToByteArray())}"
 
     /** [build] 가 만든 이름에만 붙인다. 이미 붙어 있으면 그대로 둔다. */
     fun withExt(name: String, ext: String): String =
         if (name.removePrefix(PREFIX).split('.').size == 2) "$name.$ext" else name
 
-    /** 기기 곡의 이름이 아니면 null. */
+    /** 기기 곡의 이름이 아니면 null. 앱 파일도 `device.` 로 시작할 수 있어 풀린 값까지 본다. */
     fun uriOf(name: String): String? {
         if (!name.startsWith(PREFIX)) return null
         val parts = name.removePrefix(PREFIX).split('.')
         if (parts.size !in 2..3) return null
         return runCatching { base64.decode(parts[1]).decodeToString() }.getOrNull()
+            ?.takeIf { it.startsWith(CONTENT_SCHEME) }
     }
 }

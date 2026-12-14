@@ -335,16 +335,7 @@ internal class FileManagerImpl(
                 contentUri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null,
             )?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
 
-            val digest = MessageDigest.getInstance("SHA-256")
-            appContext.contentResolver.openInputStream(contentUri)?.use { input ->
-                val buffer = ByteArray(8192)
-                var bytesRead: Int
-                while (input.read(buffer).also { bytesRead = it } != -1) {
-                    digest.update(buffer, 0, bytesRead)
-                }
-            } ?: throw Exception("기기 음원을 열 수 없습니다.")
-            val sha256Hex = digest.digest().joinToString("") { "%02x".format(it) }
-
+            val sha256Hex = sha256Hex(uri)
             val metadata = extractAudioMetadata(uri, UUID.randomUUID().toString())
             DeviceAudioInfo(
                 sha256Hex = sha256Hex,
@@ -354,6 +345,23 @@ internal class FileManagerImpl(
                 imageFileNameWithExt = metadata.imageFileNameWithExt,
             )
         }
+    }
+
+    override suspend fun computeSha256(location: String): Result<String> = suspendRunCatching {
+        withContext(Dispatchers.IO) { sha256Hex(location) }
+    }
+
+    private fun sha256Hex(location: String): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val input = appContext.contentResolver.openInputStream(audioLocationUri(location)) ?: throw Exception("음원을 열 수 없습니다.")
+        input.use { stream ->
+            val buffer = ByteArray(8192)
+            var bytesRead: Int
+            while (stream.read(buffer).also { bytesRead = it } != -1) {
+                digest.update(buffer, 0, bytesRead)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     override suspend fun canReadDeviceAudio(uri: String): Boolean = withContext(Dispatchers.IO) {

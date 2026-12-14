@@ -4,7 +4,7 @@ import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
 import com.kintmin.domain.audio_media.model.DeviceAudioRegistration
 
 internal class ImportTally {
-    var addedCount = 0
+    private var addedCount = 0
     private var relinkedCount = 0
     private var existingCount = 0
     val errorList = mutableListOf<String>()

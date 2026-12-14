@@ -59,6 +59,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kintmin.presentation.platform.AppPermission
+import com.kintmin.presentation.platform.rememberPermissionController
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted
@@ -107,6 +109,7 @@ fun AudioMediaDetailScreen(
 
     val data by mainViewModel.uiState.collectAsState()
     val toaster = rememberToaster()
+    val permissionController = rememberPermissionController()
 
     LaunchedEffect(Unit) {
         mainViewModel.eventFlow.collect { event ->
@@ -130,7 +133,17 @@ fun AudioMediaDetailScreen(
         navigateToDeviceSave = navigateToDeviceSave,
         navigateToKaraokePitch = navigateToKaraokePitch,
         data = data,
-        sendIntent = mainViewModel::sendIntent,
+        sendIntent = { intent ->
+            // 음악 폴더에 쓰는 데 권한이 드는지는 OS 버전마다 다르고, 구현이 판단한다.
+            if (intent == AudioMediaDetailIntent.OnClickMoveToDevice && !permissionController.isGranted(AppPermission.MediaStorage)) {
+                permissionController.request(listOf(AppPermission.MediaStorage)) { result ->
+                    if (result[AppPermission.MediaStorage] == true) mainViewModel.sendIntent(intent)
+                    else toaster.show("저장 권한이 없어 기기로 옮길 수 없습니다.")
+                }
+            } else {
+                mainViewModel.sendIntent(intent)
+            }
+        },
     )
 }
 

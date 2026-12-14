@@ -10,7 +10,6 @@ import com.kintmin.domain.audio_media.model.DeviceAudioRegistration
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.port.model.toMediaControlData
 import com.kintmin.domain.audio_media.usecase.FetchRecentAudioMediaFlowUseCase
-import com.kintmin.domain.audio_media.usecase.ImportSharedAudioMediaUseCase
 import com.kintmin.domain.audio_media.usecase.FetchDeviceAudioFoldersUseCase
 import com.kintmin.domain.audio_media.usecase.RegisterDeviceAudioUseCase
 import com.kintmin.domain.audio_media.model.DeviceAudioFolder
@@ -42,7 +41,6 @@ class AudioAddViewModel(
     fetchRecentAudioMediaFlowUseCase: FetchRecentAudioMediaFlowUseCase,
     private val updateShouldInsertAtTopOnDownloadUseCase: UpdateShouldInsertAtTopOnDownloadUseCase,
     private val updatePlaylistIdOnDownloadUseCase: UpdatePlaylistIdOnDownloadUseCase,
-    private val importSharedAudioMediaUseCase: ImportSharedAudioMediaUseCase,
     private val registerDeviceAudioUseCase: RegisterDeviceAudioUseCase,
     private val fetchDeviceAudioFoldersUseCase: FetchDeviceAudioFoldersUseCase,
     private val getFirstLandedPlaylistUseCase: GetFirstLandedPlaylistUseCase,
@@ -190,17 +188,11 @@ class AudioAddViewModel(
                     isCancelled = true
                     break
                 }
-                if (pending.isDeviceFolder) {
-                    registerDeviceAudioUseCase(uriString, playlistIdOverride = playlistId)
-                        .onSuccess(tally::count)
-                        // 큐는 옛 주소를 들고 있어, 바꾸지 않으면 다음 차례에 다시 끊긴 곡으로 기록된다.
-                        .onSuccess { if (it is DeviceAudioRegistration.Relinked) replaceQueuedItem(it.relinked) }
-                        .onFailure(tally::fail)
-                } else {
-                    importSharedAudioMediaUseCase(uriString, playlistIdOverride = playlistId)
-                        .onSuccess { tally.addedCount++ }
-                        .onFailure(tally::fail)
-                }
+                registerDeviceAudioUseCase(uriString, playlistIdOverride = playlistId, isPickedFile = !pending.isDeviceFolder)
+                    .onSuccess(tally::count)
+                    // 큐는 옛 주소를 들고 있어, 바꾸지 않으면 다음 차례에 다시 끊긴 곡으로 기록된다.
+                    .onSuccess { if (it is DeviceAudioRegistration.Relinked) replaceQueuedItem(it.relinked) }
+                    .onFailure(tally::fail)
                 importProgress.update { it?.copy(doneCount = it.doneCount + 1) }
             }
             importProgress.value = null

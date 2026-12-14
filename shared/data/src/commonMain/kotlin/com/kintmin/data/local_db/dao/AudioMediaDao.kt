@@ -24,17 +24,21 @@ interface AudioMediaDao {
     @Query("SELECT EXISTS(SELECT 1 FROM AUDIO_MEDIA WHERE deviceAudioUri = :uri)")
     suspend fun existsByDeviceAudioUri(uri: String): Boolean
 
+    @Query("SELECT * FROM AUDIO_MEDIA WHERE deviceAudioSha256 = :sha256 LIMIT 1")
+    suspend fun findByDeviceAudioSha256(sha256: String): AudioMediaEntity?
+
     @Query("UPDATE AUDIO_MEDIA SET deviceAudioUri = :uri, audioUnavailableTime = NULL WHERE id = :id")
     suspend fun relinkDeviceAudio(id: Int, uri: String)
 
     /** 앱 파일이 그대로일 때만 바꾼다. 바뀐 행 수가 0 이면 앱 파일을 지우지 않는다. */
     @Query(
         """
-        UPDATE AUDIO_MEDIA SET audioFileNameWithExt = NULL, deviceAudioUri = :uri, audioUnavailableTime = NULL
+        UPDATE AUDIO_MEDIA SET audioFileNameWithExt = NULL, deviceAudioUri = :uri, deviceAudioSha256 = :sha256,
+            audioUnavailableTime = NULL
         WHERE id = :id AND audioFileNameWithExt = :audioFileNameWithExt
         """
     )
-    suspend fun moveAudioToDevice(id: Int, audioFileNameWithExt: String, uri: String): Int
+    suspend fun moveAudioToDevice(id: Int, audioFileNameWithExt: String, uri: String, sha256: String): Int
 
     @Query("UPDATE AUDIO_MEDIA SET audioUnavailableTime = :time WHERE id = :id AND deviceAudioUri IS NOT NULL AND audioUnavailableTime IS NULL")
     suspend fun markAudioUnavailable(id: Int, time: Long)

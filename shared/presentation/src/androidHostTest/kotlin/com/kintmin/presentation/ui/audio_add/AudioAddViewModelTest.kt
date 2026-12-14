@@ -2,7 +2,6 @@ package com.kintmin.presentation.ui.audio_add
 
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_media.usecase.FetchRecentAudioMediaFlowUseCase
-import com.kintmin.domain.audio_media.usecase.ImportSharedAudioMediaUseCase
 import com.kintmin.domain.audio_media.usecase.RegisterDeviceAudioUseCase
 import com.kintmin.domain.audio_media.usecase.FetchDeviceAudioFoldersUseCase
 import com.kintmin.domain.audio_media.model.DeviceAudioFolder
@@ -39,7 +38,6 @@ import org.junit.Test
 class AudioAddViewModelTest {
 
     private val files = listOf("content://a", "content://b", "content://c")
-    private val importAudio = mockk<ImportSharedAudioMediaUseCase>()
     private val registerAudio = mockk<RegisterDeviceAudioUseCase>()
     private val playbackController = mockk<PlaybackController>(relaxed = true)
     private val fetchFolders = mockk<FetchDeviceAudioFoldersUseCase>()
@@ -75,7 +73,6 @@ class AudioAddViewModelTest {
         fetchRecentAudioMediaFlowUseCase = fetchRecent,
         updateShouldInsertAtTopOnDownloadUseCase = mockk(relaxed = true),
         updatePlaylistIdOnDownloadUseCase = mockk(relaxed = true),
-        importSharedAudioMediaUseCase = importAudio,
         registerDeviceAudioUseCase = registerAudio,
         fetchDeviceAudioFoldersUseCase = fetchFolders,
         getFirstLandedPlaylistUseCase = getFirstLandedPlaylist,
@@ -85,14 +82,14 @@ class AudioAddViewModelTest {
     @Test
     fun `폴더를 고르면 그 폴더의 음원을 고른 곳에 등록하고 결과를 나눠 알린다`() = runTest(UnconfinedTestDispatcher()) {
         coEvery { fetchFolders() } returns Result.success(listOf(DeviceAudioFolder("Music/봄", files)))
-        coEvery { registerAudio("content://a", 7) } returns Result.success(DeviceAudioRegistration.Added(mockk()))
+        coEvery { registerAudio("content://a", 7, false) } returns Result.success(DeviceAudioRegistration.Added(mockk()))
         val relinked = AudioMedia(
             id = 5, source = "", name = "", artist = "", description = "", audioDuration = null,
             audioFile = AudioFile.Device("content://b"), imageFileFullPath = null,
             createdTime = LocalDateTime(2026, 1, 1, 0, 0),
         )
-        coEvery { registerAudio("content://b", 7) } returns Result.success(DeviceAudioRegistration.Relinked(relinked))
-        coEvery { registerAudio("content://c", 7) } returns Result.success(DeviceAudioRegistration.AlreadyExists)
+        coEvery { registerAudio("content://b", 7, false) } returns Result.success(DeviceAudioRegistration.Relinked(relinked))
+        coEvery { registerAudio("content://c", 7, false) } returns Result.success(DeviceAudioRegistration.AlreadyExists)
         val viewModel = viewModel()
         backgroundScope.launch { viewModel.uiState.collect {} }
         val events = mutableListOf<AudioAddEvent>()
@@ -104,7 +101,7 @@ class AudioAddViewModelTest {
         assertNull(viewModel.uiState.value.deviceFolderList)
         viewModel.sendIntent(AudioAddIntent.OnSelectImportPlaylist(7))
 
-        coVerify(exactly = 0) { importAudio(any(), any()) }
+        coVerify(exactly = 0) { registerAudio(any(), any(), true) }
         verify { playbackController.tryReplaceMediaItem(5, any()) }
         assertEquals(
             listOf(AudioAddEvent.ShowToast("1개 파일을 가져왔습니다. 1곡의 끊긴 원본을 다시 이었습니다. 1곡은 이미 있어 건너뛰었습니다.")),
@@ -126,8 +123,8 @@ class AudioAddViewModelTest {
 
     @Test
     fun `멈추면 들이던 파일까지만 들이고 남은 파일은 건드리지 않는다`() = runTest(UnconfinedTestDispatcher()) {
-        val firstFileGate = CompletableDeferred<Result<AudioMedia>>()
-        coEvery { importAudio("content://a", 7) } coAnswers { firstFileGate.await() }
+        val firstFileGate = CompletableDeferred<Result<DeviceAudioRegistration>>()
+        coEvery { registerAudio("content://a", 7, true) } coAnswers { firstFileGate.await() }
         val viewModel = viewModel()
         backgroundScope.launch { viewModel.uiState.collect {} }
         val events = mutableListOf<AudioAddEvent>()
@@ -138,16 +135,36 @@ class AudioAddViewModelTest {
         viewModel.sendIntent(AudioAddIntent.OnClickCancelImport)
         assertEquals(ImportProgress(doneCount = 0, totalCount = 3, isCancelRequested = true), viewModel.uiState.value.importProgress)
 
-        firstFileGate.complete(Result.success(mockk()))
+        firstFileGate.complete(Result.success(DeviceAudioRegistration.Added(mockk())))
 
-        coVerify(exactly = 1) { importAudio(any(), any()) }
+        coVerify(exactly = 1) { registerAudio(any(), any(), any()) }
         assertNull(viewModel.uiState.value.importProgress)
         assertEquals(listOf(AudioAddEvent.ShowToast("가져오기를 멈췄습니다. 1개 파일을 가져왔습니다.")), events)
     }
 
     @Test
+    fun `고른 파일로 끊긴 곡을 다시 이으면 재생 큐의 곡도 바꾸고 이었다고 알린다`() = runTest(UnconfinedTestDispatcher()) {
+        val relinked = AudioMedia(
+            id = 5, source = "", name = "", artist = "", description = "", audioDuration = null,
+            audioFile = AudioFile.Device("content://a"), imageFileFullPath = null,
+            createdTime = LocalDateTime(2026, 1, 1, 0, 0),
+        )
+        coEvery { registerAudio("content://a", 7, true) } returns Result.success(DeviceAudioRegistration.Relinked(relinked))
+        val viewModel = viewModel()
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        val events = mutableListOf<AudioAddEvent>()
+        backgroundScope.launch { viewModel.eventFlow.collect { events += it } }
+
+        viewModel.sendIntent(AudioAddIntent.OnAudioFilesSelected(listOf("content://a")))
+        viewModel.sendIntent(AudioAddIntent.OnSelectImportPlaylist(7))
+
+        verify { playbackController.tryReplaceMediaItem(5, any()) }
+        assertEquals(listOf(AudioAddEvent.ShowToast("1곡의 끊긴 원본을 다시 이었습니다.")), events)
+    }
+
+    @Test
     fun `가져오는 동안에는 파일 선택기를 다시 열지 않는다`() = runTest(UnconfinedTestDispatcher()) {
-        coEvery { importAudio(any(), any()) } coAnswers { CompletableDeferred<Result<AudioMedia>>().await() }
+        coEvery { registerAudio(any(), any(), any()) } coAnswers { CompletableDeferred<Result<DeviceAudioRegistration>>().await() }
         val viewModel = viewModel()
         val events = mutableListOf<AudioAddEvent>()
         backgroundScope.launch { viewModel.eventFlow.collect { events += it } }
