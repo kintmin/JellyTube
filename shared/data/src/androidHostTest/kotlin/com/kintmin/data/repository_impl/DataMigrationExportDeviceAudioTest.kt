@@ -9,6 +9,7 @@ import com.kintmin.domain.data_migration.model.MigrationFileKind
 import com.kintmin.domain.data_migration.model.MigrationScope
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -16,7 +17,9 @@ import org.junit.Test
 
 class DataMigrationExportDeviceAudioTest {
 
-    private val fileManager = mockk<FileManager>()
+    private val fileManager = mockk<FileManager> {
+        every { getAudioFileFullPath(any()) } answers { Result.success("/app/audio/${firstArg<String>()}") }
+    }
 
     private fun repository(vararg audios: MigrationAudioMedia) = DataMigrationRepositoryImpl(
         audioMediaFacade = mockk {

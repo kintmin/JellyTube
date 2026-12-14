@@ -52,7 +52,11 @@ class DataMigrationRepositoryImpl constructor(
         suspendRunCatching {
             val snapshot = MigrationScopes.narrow(audioMediaFacade.fetchMigrationSnapshot(), scope)
                 .let { it.copy(audioMedias = it.audioMedias.map { audio -> audio.withDeviceAudioExt() }) }
-            val files = MigrationFiles.referencedBy(snapshot.audioMedias, snapshot.playlists)
+            val files = MigrationFiles.referencedBy(
+                audioMedias = snapshot.audioMedias,
+                playlists = snapshot.playlists,
+                thumbnailEdits = snapshot.audioMediaThumbnailEdits + snapshot.playlistThumbnailEdits,
+            )
                 .mapNotNull { file ->
                     val path = resolveFilePath(file).getOrNull() ?: return@mapNotNull null
                     val size = if (DeviceAudioTransferName.uriOf(file.name) != null) {
@@ -73,9 +77,15 @@ class DataMigrationRepositoryImpl constructor(
         return copy(audioFileName = DeviceAudioTransferName.withExt(audioFileName, ext))
     }
 
-    override fun resolveFilePath(file: MigrationFile): Result<String> = when (file.kind) {
-        MigrationFileKind.AUDIO -> DeviceAudioTransferName.uriOf(file.name)?.let { Result.success(it) }
-            ?: fileManager.getAudioFileFullPath(file.name)
+    override fun resolveFilePath(file: MigrationFile): Result<String> {
+        val appPath = appFilePath(file)
+        val uri = DeviceAudioTransferName.uriOf(file.name).takeIf { file.kind == MigrationFileKind.AUDIO } ?: return appPath
+        // 받은 기기 곡은 보낸 쪽이 지은 이름 그대로 앱에 있다. 그 이름의 URI 는 이 기기의 다른 곡일 수 있다.
+        return if (appPath.getOrNull()?.let { fileSystem.exists(it.toPath()) } == true) appPath else Result.success(uri)
+    }
+
+    private fun appFilePath(file: MigrationFile): Result<String> = when (file.kind) {
+        MigrationFileKind.AUDIO -> fileManager.getAudioFileFullPath(file.name)
         MigrationFileKind.IMAGE -> fileManager.getImageFileFullPath(file.name)
         MigrationFileKind.LYRIC -> fileManager.getLyricFileFullPath(file.name)
     }
@@ -149,7 +159,7 @@ class DataMigrationRepositoryImpl constructor(
             val moved = mutableListOf<Path>()
             try {
                 plan.requiredFiles.forEach { file ->
-                    val destination = resolveFilePath(file).getOrThrow().toPath()
+                    val destination = appFilePath(file).getOrThrow().toPath()
                     // 이름이 UUID 라 이미 있으면 같은 파일이다. 남의 파일이므로 되돌릴 때 지우지 않는다.
                     if (fileSystem.exists(destination)) return@forEach
                     fileSystem.moveFile(stagedPath(area, file), destination)
