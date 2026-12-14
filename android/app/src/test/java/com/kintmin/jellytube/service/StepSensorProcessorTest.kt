@@ -138,10 +138,19 @@ class StepSensorProcessorTest {
     }
 
     @Test
-    fun `재부팅 케이스 - lastSaved 의 저장 시각을 모르면 지금 직전에 남긴다`() {
-        processor.updateStep(null, 100L, utcMillis(9, 15), todayLastSavedStepSensor = 5300L, todayLastSavedMillis = null, bootMillis = bootBeforeToday) {}
+    fun `재부팅 케이스 - lastSaved 의 저장 시각을 모르면 부팅 직전에 남긴다`() {
+        processor.updateStep(null, 100L, utcMillis(9, 15), todayLastSavedStepSensor = 5300L, todayLastSavedMillis = null, bootMillis = utcMillis(5, 53)) {}
 
-        assertEquals(listOf(5300L to utcMillis(9, 15) - 1, 100L to utcMillis(9, 15)), forceBackupCalls)
+        assertEquals(listOf(5300L to utcMillis(5, 30) - 1, 100L to utcMillis(9, 15)), forceBackupCalls)
+    }
+
+    @Test
+    fun `재부팅 케이스 - 같은 부팅에서 다시 시작해도 lastSaved 는 같은 시각에 남는다`() {
+        // 서비스는 bootMillis 를 두 시계를 따로 읽어 계산하므로 시작할 때마다 몇 ms 흔들린다.
+        processor.updateStep(null, 100L, utcMillis(9, 15), todayLastSavedStepSensor = 5300L, todayLastSavedMillis = null, bootMillis = utcMillis(5, 53)) {}
+        processor.updateStep(null, 120L, utcMillis(9, 20), todayLastSavedStepSensor = 5300L, todayLastSavedMillis = null, bootMillis = utcMillis(5, 53) + 3) {}
+
+        assertEquals(forceBackupCalls[0], forceBackupCalls[2])
     }
 
     @Test
