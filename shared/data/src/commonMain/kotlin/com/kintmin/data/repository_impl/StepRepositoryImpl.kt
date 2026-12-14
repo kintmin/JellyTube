@@ -38,17 +38,11 @@ class StepRepositoryImpl constructor(
         }
     }
 
-    override suspend fun replaceStepRow(oldRawCreatedTime: Long, stepData: StepData): Result<Unit> {
-        return withContext(Dispatchers.IO) {
-            suspendRunCatching { stepDao.replaceRow(oldRawCreatedTime, stepData.toEntity()) }
-        }
-    }
+    override suspend fun replaceStepRow(oldRawCreatedTime: Long, stepData: StepData): Result<Unit> =
+        suspendRunCatching { stepDao.replaceRow(oldRawCreatedTime, stepData.toEntity()) }
 
-    override suspend fun getLastStepDataSince(startMillis: Long): Result<StepData?> {
-        return withContext(Dispatchers.IO) {
-            suspendRunCatching { stepDao.getLastSince(startMillis)?.toStepData() }
-        }
-    }
+    override suspend fun getLastStepDataSince(startMillis: Long): Result<StepData?> =
+        suspendRunCatching { stepDao.getLastSince(startMillis)?.toStepData() }
 
     override suspend fun replaceStepSensors(
         startMillis: Long,
