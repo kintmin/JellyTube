@@ -18,6 +18,7 @@ import io.ktor.server.routing.RouteSelector
 import io.ktor.server.routing.RouteSelectorEvaluation
 import io.ktor.server.routing.RoutingResolveContext
 import io.ktor.server.routing.routing
+import kotlinx.io.RawSource
 
 internal fun Application.fileShareModule(
     pcUploadHandler: PcUploadHandler,
@@ -26,12 +27,13 @@ internal fun Application.fileShareModule(
     receiveKeepAlive: ReceiveKeepAlive,
     currentMigrationSession: () -> MigrationSession?,
     migrationSendHandler: MigrationSendHandler,
+    openDeviceAudio: (uri: String) -> RawSource?,
 ) {
     installFileShareContentNegotiation()
     val stagedUploads = StagedUploads()
     monitor.subscribe(ApplicationStopped) { stagedUploads.clear() }
     routing {
-        migrationRoutes(currentMigrationSession, migrationSendHandler)
+        migrationRoutes(currentMigrationSession, migrationSendHandler, openDeviceAudio)
 
         pcUploadRoutes(currentMigrationSession) {
             pcUploadEndpoints(

@@ -1,5 +1,6 @@
 package com.kintmin.data.repository_impl
 
+import com.kintmin.data.data_migration.DeviceAudioTransferName
 import com.kintmin.data.data_migration.isPlayableAudioExtension
 import com.kintmin.data.data_migration.toExport
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
@@ -9,6 +10,7 @@ import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.data_migration.MigrationFiles
 import com.kintmin.domain.data_migration.MigrationScopes
 import com.kintmin.domain.data_migration.model.MigrationApplyResult
+import com.kintmin.domain.data_migration.model.MigrationAudioMedia
 import com.kintmin.domain.data_migration.model.MigrationEndpoint
 import com.kintmin.domain.data_migration.model.MigrationExport
 import com.kintmin.domain.data_migration.model.MigrationFile
@@ -49,18 +51,31 @@ class DataMigrationRepositoryImpl constructor(
     override suspend fun exportData(scope: MigrationScope): Result<MigrationExport> = withContext(Dispatchers.IO) {
         suspendRunCatching {
             val snapshot = MigrationScopes.narrow(audioMediaFacade.fetchMigrationSnapshot(), scope)
+                .let { it.copy(audioMedias = it.audioMedias.map { audio -> audio.withDeviceAudioExt() }) }
             val files = MigrationFiles.referencedBy(snapshot.audioMedias, snapshot.playlists)
                 .mapNotNull { file ->
                     val path = resolveFilePath(file).getOrNull() ?: return@mapNotNull null
-                    val size = fileSystem.metadataOrNull(path.toPath())?.size ?: return@mapNotNull null
+                    val size = if (DeviceAudioTransferName.uriOf(file.name) != null) {
+                        fileManager.getFileSizeBytes(path).getOrNull()
+                    } else {
+                        fileSystem.metadataOrNull(path.toPath())?.size
+                    } ?: return@mapNotNull null
                     MigrationFileEntry(file, size)
                 }
             MigrationExport(snapshot, files, downloadSettings = null, isDeviceMove = scope is MigrationScope.Everything)
         }
     }
 
+    // 읽지 못하는 기기 원본은 확장자 없이 남고, 크기를 못 읽어 목록에서도 빠진다.
+    private suspend fun MigrationAudioMedia.withDeviceAudioExt(): MigrationAudioMedia {
+        val uri = DeviceAudioTransferName.uriOf(audioFileName) ?: return this
+        val ext = fileManager.getAudioFileExt(uri).getOrNull() ?: return this
+        return copy(audioFileName = DeviceAudioTransferName.withExt(audioFileName, ext))
+    }
+
     override fun resolveFilePath(file: MigrationFile): Result<String> = when (file.kind) {
-        MigrationFileKind.AUDIO -> fileManager.getAudioFileFullPath(file.name)
+        MigrationFileKind.AUDIO -> DeviceAudioTransferName.uriOf(file.name)?.let { Result.success(it) }
+            ?: fileManager.getAudioFileFullPath(file.name)
         MigrationFileKind.IMAGE -> fileManager.getImageFileFullPath(file.name)
         MigrationFileKind.LYRIC -> fileManager.getLyricFileFullPath(file.name)
     }

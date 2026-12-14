@@ -1,0 +1,74 @@
+package com.kintmin.data.repository_impl
+
+import com.kintmin.data.data_migration.DeviceAudioTransferName
+import com.kintmin.data.local_file.FileManager
+import com.kintmin.domain.data_migration.model.MigrationAudioMedia
+import com.kintmin.domain.data_migration.model.MigrationFile
+import com.kintmin.domain.data_migration.model.MigrationFileEntry
+import com.kintmin.domain.data_migration.model.MigrationFileKind
+import com.kintmin.domain.data_migration.model.MigrationScope
+import com.kintmin.domain.data_migration.model.MigrationSnapshot
+import io.mockk.coEvery
+import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class DataMigrationExportDeviceAudioTest {
+
+    private val fileManager = mockk<FileManager>()
+
+    private fun repository(vararg audios: MigrationAudioMedia) = DataMigrationRepositoryImpl(
+        audioMediaFacade = mockk {
+            coEvery { fetchMigrationSnapshot() } returns
+                MigrationSnapshot(audios.toList(), emptyList(), emptyList(), emptyList(), emptyList())
+        },
+        fileManager = fileManager,
+        migrationDataSource = mockk(),
+    )
+
+    @Test
+    fun `기기 곡은 원본의 확장자를 붙인 이름과 원본 크기로 싣고 그 이름이 원본 주소로 풀린다`() = runTest {
+        coEvery { fileManager.getAudioFileExt(URI) } returns Result.success("mp3")
+        coEvery { fileManager.getFileSizeBytes(URI) } returns Result.success(1234L)
+
+        val repository = repository(audio(DEVICE_NAME))
+        val export = repository.exportData(MigrationScope.Everything(includesSecret = true)).getOrThrow()
+
+        val sentName = "$DEVICE_NAME.mp3"
+        assertEquals(listOf(sentName), export.snapshot.audioMedias.map { it.audioFileName })
+        assertEquals(listOf(MigrationFileEntry(MigrationFile(MigrationFileKind.AUDIO, sentName), 1234L)), export.files)
+        assertEquals(URI, repository.resolveFilePath(MigrationFile(MigrationFileKind.AUDIO, sentName)).getOrThrow())
+    }
+
+    @Test
+    fun `읽지 못하는 기기 원본은 파일 목록에서 빠진다`() = runTest {
+        coEvery { fileManager.getAudioFileExt(URI) } returns Result.failure(Exception())
+        coEvery { fileManager.getFileSizeBytes(URI) } returns Result.failure(Exception())
+
+        val export = repository(audio(DEVICE_NAME)).exportData(MigrationScope.Everything(includesSecret = true)).getOrThrow()
+
+        assertEquals(emptyList<MigrationFileEntry>(), export.files)
+    }
+
+    private fun audio(fileName: String) = MigrationAudioMedia(
+        id = 1,
+        source = "fileShare://sha256/abc",
+        name = "곡",
+        artist = "",
+        description = "",
+        rawAudioDurationSeconds = null,
+        audioFileName = fileName,
+        imageFileName = null,
+        lyricFileName = null,
+        tjKaraokeNumber = null,
+        editedAudioFileName = null,
+        editedAudioDurationSeconds = null,
+        createdTimeMillis = 0L,
+    )
+
+    private companion object {
+        const val URI = "content://media/external/audio/media/1"
+        val DEVICE_NAME = DeviceAudioTransferName.build("fileShare://sha256/abc", URI)
+    }
+}

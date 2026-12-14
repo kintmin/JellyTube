@@ -42,6 +42,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.io.Buffer
 
 class MigrationRoutesTest {
 
@@ -62,17 +63,20 @@ class MigrationRoutesTest {
     private var session: MigrationSession? = MigrationSession(code = CODE, generateToken = { TOKEN })
 
     private val audioFile = MigrationFile(MigrationFileKind.AUDIO, "a.m4a")
+    private val deviceAudioFile = MigrationFile(MigrationFileKind.AUDIO, "device.abc.Y29udGVudA.mp3")
+    private var deviceAudioBytes: ByteArray? = byteArrayOf(4, 5)
 
     private fun serverTest(block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
         val audioPath = tempFolder.newFile("a.m4a").apply { writeBytes(byteArrayOf(1, 2, 3)) }.absolutePath
         coEvery { exportUseCase(any()) } returns Result.success(
             MigrationExport(
                 snapshot = MigrationSnapshot(emptyList(), emptyList(), emptyList(), emptyList(), emptyList()),
-                files = listOf(MigrationFileEntry(audioFile, size = 3)),
+                files = listOf(MigrationFileEntry(audioFile, size = 3), MigrationFileEntry(deviceAudioFile, size = 2)),
                 downloadSettings = null,
             ),
         )
         every { resolvePathUseCase(audioFile) } returns Result.success(audioPath)
+        every { resolvePathUseCase(deviceAudioFile) } returns Result.success(DEVICE_URI)
         every { resolvePathUseCase(MigrationFile(MigrationFileKind.AUDIO, "secret.db")) } returns
             Result.success(tempFolder.newFile("secret.db").absolutePath)
 
@@ -92,6 +96,9 @@ class MigrationRoutesTest {
                 receiveKeepAlive = KeepAliveByForegroundService,
                 currentMigrationSession = { session },
                 migrationSendHandler = migrationSendHandler(),
+                openDeviceAudio = { uri ->
+                    deviceAudioBytes?.takeIf { uri == DEVICE_URI }?.let { Buffer().apply { write(it) } }
+                },
             )
         }
         block()
@@ -178,6 +185,26 @@ class MigrationRoutesTest {
     }
 
     @Test
+    fun `기기 원본은 경로가 아니라 열어 준 스트림으로 내려준다`() = serverTest {
+        pair(CODE)
+        manifest(TOKEN)
+
+        val response = file("AUDIO", deviceAudioFile.name, TOKEN)
+
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertTrue(byteArrayOf(4, 5).contentEquals(response.bodyAsBytes()))
+    }
+
+    @Test
+    fun `기기 원본을 열지 못하면 410 이다`() = serverTest {
+        pair(CODE)
+        manifest(TOKEN)
+        deviceAudioBytes = null
+
+        assertEquals(HttpStatusCode.Gone, file("AUDIO", deviceAudioFile.name, TOKEN).status)
+    }
+
+    @Test
     fun `경로를 벗어나는 이름은 거부한다`() = serverTest {
         pair(CODE)
         manifest(TOKEN)
@@ -234,5 +261,6 @@ class MigrationRoutesTest {
     private companion object {
         const val CODE = "123456"
         const val TOKEN = "issued-token"
+        const val DEVICE_URI = "content://media/external/audio/media/1"
     }
 }

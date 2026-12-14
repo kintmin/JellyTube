@@ -1,5 +1,7 @@
 package com.kintmin.data.di
 
+import androidx.core.net.toUri
+import kotlinx.io.asSource
 import com.kintmin.data.audio_edit.AudioEditor
 import com.kintmin.data.audio_edit.AudioEditorImpl
 import com.kintmin.data.karaoke_pitch.AndroidPitchEstimator
@@ -77,6 +79,9 @@ val dataAndroidModule: Module = module {
             receiveKeepAlive = KeepAliveByForegroundService,
             advertiser = NsdAdvertiser(context, scope, get()) {
                 toMigrationInstanceName(localDeviceName(context), userRepository.getUserId().getOrNull())
+            },
+            openDeviceAudio = { uri ->
+                runCatching { context.contentResolver.openInputStream(uri.toUri())?.asSource() }.getOrNull()
             },
         )
     }

@@ -49,6 +49,7 @@ class LocalNetworkHttpClientTest {
                 receiveKeepAlive = KeepAliveByForegroundService,
                 currentMigrationSession = { session },
                 migrationSendHandler = handler,
+                openDeviceAudio = { null },
             )
         }
         server.startSuspend(wait = false)

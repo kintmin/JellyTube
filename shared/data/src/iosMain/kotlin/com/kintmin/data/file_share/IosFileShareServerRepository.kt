@@ -36,6 +36,8 @@ internal fun createIosFileShareServerRepository(
                 BonjourRegistration(scope, appLog, serviceType, advertised).let { AdvertisementRegistration(it::publish, it::stop) }
             },
         ),
+        // iOS 곡은 모두 앱 파일이다.
+        openDeviceAudio = { null },
     )
     NSNotificationCenter.defaultCenter.addObserverForName(
         name = UIApplicationWillEnterForegroundNotification,

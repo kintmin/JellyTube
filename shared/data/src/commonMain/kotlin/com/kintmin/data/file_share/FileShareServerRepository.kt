@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
+import kotlinx.io.RawSource
 
 /**
  * PC 수신과 데이터 보내기가 한 서버(한 포트)를 같이 쓴다. 둘 중 하나라도 켜져 있으면 서버가 떠 있다.
@@ -37,6 +38,7 @@ internal class FileShareServerRepository(
     uploadTempDir: String,
     receiveKeepAlive: ReceiveKeepAlive,
     private val advertiser: ServiceAdvertiser,
+    openDeviceAudio: (uri: String) -> RawSource?,
 ) : PcFileShareServerRepository, MigrationSendServerRepository {
 
     private val lock = SynchronizedObject()
@@ -59,6 +61,7 @@ internal class FileShareServerRepository(
             receiveKeepAlive = receiveKeepAlive,
             currentMigrationSession = { MigrationSessionHolder.session.value },
             migrationSendHandler = CurrentMigrationSendHandler(),
+            openDeviceAudio = openDeviceAudio,
         )
     }
 

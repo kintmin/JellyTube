@@ -26,6 +26,7 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
+import kotlinx.io.RawSource
 import kotlinx.io.files.SystemFileSystem
 
 /**
@@ -35,6 +36,7 @@ import kotlinx.io.files.SystemFileSystem
 internal fun Route.migrationRoutes(
     currentSession: () -> MigrationSession?,
     handler: MigrationSendHandler,
+    openDeviceAudio: (uri: String) -> RawSource?,
 ) {
     post(FileShareConstants.MIGRATION_PAIR_PATH) {
         val session = currentSession() ?: return@post call.respond(HttpStatusCode.NotFound)
@@ -78,15 +80,20 @@ internal fun Route.migrationRoutes(
         if (!session.isFileAllowed(kind, name)) return@get call.respond(HttpStatusCode.NotFound)
 
         // 세션 없음(404)과 구분해야 받는 쪽이 이 파일만 빼고 이어 간다.
-        val path = handler.resolveFilePath(MigrationFile(MigrationFileKind.valueOf(kind), name))
+        val location = handler.resolveFilePath(MigrationFile(MigrationFileKind.valueOf(kind), name))
             .getOrNull()
-            ?.let(::Path)
-            ?.takeIf { SystemFileSystem.metadataOrNull(it)?.isRegularFile == true }
             ?: return@get call.respond(HttpStatusCode.Gone)
-        val size = SystemFileSystem.metadataOrNull(path)?.size
+        // 기기 원본은 파일 경로가 없어 열어 줄 수 있는 쪽에 맡긴다. 크기는 목록이 이미 실었다.
+        val (rawSource, size) = if (location.startsWith(CONTENT_URI_PREFIX)) {
+            openDeviceAudio(location)?.let { it to null }
+        } else {
+            Path(location)
+                .takeIf { SystemFileSystem.metadataOrNull(it)?.isRegularFile == true }
+                ?.let { SystemFileSystem.source(it) to SystemFileSystem.metadataOrNull(it)?.size }
+        } ?: return@get call.respond(HttpStatusCode.Gone)
         call.respondBytesWriter(ContentType.Application.OctetStream, HttpStatusCode.OK, size) {
             withContext(Dispatchers.IO) {
-                SystemFileSystem.source(path).buffered().use { source ->
+                rawSource.buffered().use { source ->
                     val buffer = ByteArray(FILE_BUFFER_SIZE)
                     while (true) {
                         val read = source.readAtMostTo(buffer)
@@ -108,4 +115,5 @@ private suspend fun ApplicationCall.authorizedSession(currentSession: () -> Migr
 }
 
 private const val BEARER_PREFIX = "Bearer "
+private const val CONTENT_URI_PREFIX = "content://"
 private const val FILE_BUFFER_SIZE = 64 * 1024
