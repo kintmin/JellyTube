@@ -44,7 +44,7 @@ class StepSlotScheduleTest {
     }
 
     @Test
-    fun `오늘은 지나간 경계까지만 적고 마감하지 않는다`() {
+    fun `오늘은 지나간 경계와 지금까지 적고 마감하지 않는다`() {
         val now = dayStart + StepSlot.MILLIS * 3 + 1
         val points = StepSlotSchedule.forDay(dayStart, nowMillis = now)
 
@@ -54,9 +54,19 @@ class StepSlotScheduleTest {
                 dayStart + StepSlot.MILLIS,
                 dayStart + StepSlot.MILLIS * 2,
                 dayStart + StepSlot.MILLIS * 3,
+                now,
             ),
             points.map { it.rawCreatedTime },
         )
+        assertEquals(now, points.last().queryUntilMillis)
+    }
+
+    @Test
+    fun `지금이 경계와 같으면 한 번만 적는다`() {
+        val now = dayStart + StepSlot.MILLIS * 3
+        val points = StepSlotSchedule.forDay(dayStart, nowMillis = now)
+
+        assertEquals(listOf(now), points.map { it.rawCreatedTime }.filter { it == now })
     }
 
     @Test

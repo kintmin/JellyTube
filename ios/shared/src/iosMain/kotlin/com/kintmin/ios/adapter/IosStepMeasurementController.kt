@@ -106,7 +106,7 @@ internal class IosStepMeasurementController(
             replaceStepSensorsUseCase(range.first, range.last, stepDataList)
 
             if (dayOffset == 0) {
-                lastWrittenBoundaryMillis = points.lastOrNull { it.queryUntilMillis == it.rawCreatedTime }?.rawCreatedTime
+                lastWrittenBoundaryMillis = StepSlotSchedule.boundaries(dayStartMillis, dayStartMillis, nowMillis).lastOrNull()
             }
         }
     }
