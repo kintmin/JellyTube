@@ -459,7 +459,7 @@ internal class AudioMediaRepositoryImpl constructor(
     }
 
     override suspend fun moveAudioToDevice(id: Int): Result<Unit> = withContext(Dispatchers.IO) {
-        suspendRunCatching {
+        suspendRunCatching<Unit> {
             val entity = audioMediaDao.getDataById(id)
             val fileName = entity.audioFileNameWithExt ?: throw IllegalStateException("이미 기기 파일을 가리키는 곡입니다.")
             val uri = fileManager.exportAudioToMusicFolder(
@@ -473,7 +473,6 @@ internal class AudioMediaRepositoryImpl constructor(
             }
             // 곡은 이미 옮겨졌다. 지우지 못한 앱 파일은 데이터 정리가 고아로 지운다.
             deleteAudioFile(fileName)
-            Unit
         }
     }
 

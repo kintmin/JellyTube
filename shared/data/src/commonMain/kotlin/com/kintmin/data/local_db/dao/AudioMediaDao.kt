@@ -36,10 +36,11 @@ interface AudioMediaDao {
     )
     suspend fun moveAudioToDevice(id: Int, audioFileNameWithExt: String, uri: String): Int
 
-    @Query("UPDATE AUDIO_MEDIA SET audioUnavailableTime = :time WHERE id = :id AND deviceAudioUri IS NOT NULL")
+    @Query("UPDATE AUDIO_MEDIA SET audioUnavailableTime = :time WHERE id = :id AND deviceAudioUri IS NOT NULL AND audioUnavailableTime IS NULL")
     suspend fun markAudioUnavailable(id: Int, time: Long)
 
-    @Query("UPDATE AUDIO_MEDIA SET audioUnavailableTime = NULL WHERE id = :id")
+    // 곡이 바뀔 때마다 불린다. 바뀌는 행이 없으면 Room 이 곡 목록을 다시 읽지 않는다.
+    @Query("UPDATE AUDIO_MEDIA SET audioUnavailableTime = NULL WHERE id = :id AND audioUnavailableTime IS NOT NULL")
     suspend fun clearAudioUnavailable(id: Int)
 
     @Query("SELECT * FROM AUDIO_MEDIA")

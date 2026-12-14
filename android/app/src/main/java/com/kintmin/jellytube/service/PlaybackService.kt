@@ -12,13 +12,21 @@ import com.kintmin.domain.listening_stats.model.ListenStartReason
 import com.kintmin.jellytube.intent.mediaSessionPendingIntent
 import com.kintmin.presentation.listening_stats.ListeningRecorder
 import com.kintmin.presentation.playback_log.PlaybackLog
+import com.kintmin.presentation.playback_queue.UnavailableAudioRecorder
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+
+/** 기기 원본이 지워졌거나 권한을 잃었을 때 나는 오류. 이 곡만 넘기면 다음 곡은 재생된다. */
+private val SOURCE_MISSING_ERROR_CODES = setOf(
+    PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
+    PlaybackException.ERROR_CODE_IO_NO_PERMISSION,
+)
 
 class PlaybackService : MediaSessionService(), KoinComponent {
 
     private val playbackLog: PlaybackLog by inject()
     private val listeningRecorder: ListeningRecorder by inject()
+    private val unavailableAudioRecorder: UnavailableAudioRecorder by inject()
     private var mediaSession: MediaSession? = null
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = mediaSession
@@ -39,6 +47,18 @@ class PlaybackService : MediaSessionService(), KoinComponent {
                 addListener(object : Player.Listener {
                     override fun onPlayerError(error: PlaybackException) {
                         playbackLog.failed(error.errorCodeName, currentMediaItem?.mediaId, error)
+                        if (error.errorCode !in SOURCE_MISSING_ERROR_CODES) return
+                        val audioMediaId = currentMediaItem?.mediaId?.toIntOrNull()
+                        if (unavailableAudioRecorder.onSourceMissing(audioMediaId, mediaItemCount) && hasNextMediaItem()) {
+                            seekToNextMediaItem()
+                            prepare()
+                        }
+                    }
+
+                    override fun onPlaybackStateChanged(playbackState: Int) {
+                        if (playbackState == Player.STATE_READY) {
+                            unavailableAudioRecorder.onReady(currentMediaItem?.mediaId?.toIntOrNull())
+                        }
                     }
 
                     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
