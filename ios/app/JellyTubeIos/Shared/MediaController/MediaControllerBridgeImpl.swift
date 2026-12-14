@@ -106,7 +106,7 @@ final class MediaControllerBridgeImpl: IosMediaControllerBridge {
 }
 
 private extension IosMediaItem {
-    /// `fileFullPath` 는 URL 이 아니라 파일 경로다 — 원본(`playbackFileFullPath`)이 그렇다.
+    /// `fileFullPath` 는 URL 이 아니라 파일 경로다 — iOS 의 곡은 늘 앱 파일이라 `playbackLocation` 이 경로다.
     func toEngineItem() -> MediaControllerItem {
         MediaControllerItem(
             id: Int(mediaId) ?? 0,
