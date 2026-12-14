@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12 이상. 클라우드 백업에는 아무것도 싣지 않고, 기기 간 이전은 백업 파일 이름에 쓰는
-     설치 식별만 뺀다 — 옮긴 기기가 옛 기기의 백업을 덮지 않아야 한다. 이유는 docs/DECISIONS.md.
-     이전 규칙에 include 를 쓰면 적지 않은 것이 전부 빠지므로 exclude 만 쓴다. -->
+<!-- Android 12 이상. 클라우드 백업과 OS 기기 간 이전 모두 아무것도 싣지 않는다 — 이유는
+     docs/DECISIONS.md. 비워 두면 "규칙 없음 = 전부" 로 읽히므로 영역마다 적는다. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="." />
@@ -15,6 +14,14 @@
         <exclude domain="device_sharedpref" path="." />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="file" path="install_id/" />
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="device_sharedpref" path="." />
     </device-transfer>
 </data-extraction-rules>
