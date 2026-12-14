@@ -50,12 +50,20 @@ interface FileManager {
 
     suspend fun canReadDeviceAudio(uri: String): Boolean
 
+    /** [sourceAudioFileFullPath] 는 기기 원본 URI 여도 된다. */
     suspend fun exportAudioToPublicStorage(
         sourceAudioFileFullPath: String,
         title: String,
         artist: String?,
         targetList: List<AudioExportTarget>,
     ): Result<ExportedAudioInfo>
+
+    /** 음악 폴더에 넣고 그 MediaStore URI 를 돌려준다. 같은 이름·크기의 파일이 이미 있으면 그것을 돌려준다. */
+    suspend fun exportAudioToMusicFolder(
+        sourceAudioFileFullPath: String,
+        title: String,
+        artist: String?,
+    ): Result<String>
 
     /** 앱 파일 경로와 기기 원본 URI 를 모두 받는다. */
     suspend fun getFileSizeBytes(fileFullPath: String): Result<Long>

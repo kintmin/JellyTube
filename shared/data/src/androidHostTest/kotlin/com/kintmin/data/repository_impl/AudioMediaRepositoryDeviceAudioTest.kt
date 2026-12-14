@@ -11,6 +11,7 @@ import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
 import com.kintmin.domain.audio_media.model.DeviceAudioRegistration
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -100,6 +101,32 @@ class AudioMediaRepositoryDeviceAudioTest {
         coEvery { dao.existsByDeviceAudioUri(NEW_URI) } returns true
 
         assertTrue(repository.importSharedAudio(PICKED_URI, null, false).exceptionOrNull() is AlreadyDownloadedMedia)
+    }
+
+    @Test
+    fun `기기로 옮기면 곡이 새 파일을 가리킨 뒤에 앱 파일을 지운다`() = runTest {
+        coEvery { dao.getDataById(7) } returns deviceEntity(null).copy(audioFileNameWithExt = "a.m4a")
+        every { fileManager.getAudioFileFullPath("a.m4a") } returns Result.success("/audio/a.m4a")
+        coEvery { fileManager.exportAudioToMusicFolder("/audio/a.m4a", any(), any()) } returns Result.success(NEW_URI)
+        coEvery { dao.moveAudioToDevice(7, "a.m4a", NEW_URI) } returns 1
+
+        repository.moveAudioToDevice(7).getOrThrow()
+
+        coVerifyOrder {
+            dao.moveAudioToDevice(7, "a.m4a", NEW_URI)
+            fileManager.deleteFileAtFullPath("/audio/a.m4a")
+        }
+    }
+
+    @Test
+    fun `곡을 바꾸지 못하면 앱 파일을 남긴다`() = runTest {
+        coEvery { dao.getDataById(7) } returns deviceEntity(null).copy(audioFileNameWithExt = "a.m4a")
+        every { fileManager.getAudioFileFullPath("a.m4a") } returns Result.success("/audio/a.m4a")
+        coEvery { fileManager.exportAudioToMusicFolder(any(), any(), any()) } returns Result.success(NEW_URI)
+        coEvery { dao.moveAudioToDevice(any(), any(), any()) } returns 0
+
+        assertTrue(repository.moveAudioToDevice(7).isFailure)
+        coVerify(exactly = 0) { fileManager.deleteFileAtFullPath("/audio/a.m4a") }
     }
 
     private fun deviceEntity(uri: String?) = AudioMediaEntity(

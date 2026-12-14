@@ -27,6 +27,15 @@ interface AudioMediaDao {
     @Query("UPDATE AUDIO_MEDIA SET deviceAudioUri = :uri, audioUnavailableTime = NULL WHERE id = :id")
     suspend fun relinkDeviceAudio(id: Int, uri: String)
 
+    /** 앱 파일이 그대로일 때만 바꾼다. 바뀐 행 수가 0 이면 앱 파일을 지우지 않는다. */
+    @Query(
+        """
+        UPDATE AUDIO_MEDIA SET audioFileNameWithExt = NULL, deviceAudioUri = :uri, audioUnavailableTime = NULL
+        WHERE id = :id AND audioFileNameWithExt = :audioFileNameWithExt
+        """
+    )
+    suspend fun moveAudioToDevice(id: Int, audioFileNameWithExt: String, uri: String): Int
+
     @Query("UPDATE AUDIO_MEDIA SET audioUnavailableTime = :time WHERE id = :id AND deviceAudioUri IS NOT NULL")
     suspend fun markAudioUnavailable(id: Int, time: Long)
 

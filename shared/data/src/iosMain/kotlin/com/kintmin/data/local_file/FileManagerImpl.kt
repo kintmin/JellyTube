@@ -199,6 +199,8 @@ internal class FileManagerImpl : FileManager {
 
     override suspend fun canReadDeviceAudio(uri: String): Boolean = false
 
+    override suspend fun exportAudioToMusicFolder(sourceAudioFileFullPath: String, title: String, artist: String?): Result<String> = unsupported()
+
     override suspend fun getFileSizeBytes(fileFullPath: String) = core.getFileSizeBytes(fileFullPath)
 
     override suspend fun getImageFileInfo(fileFullPath: String) = core.getImageFileInfo(fileFullPath)

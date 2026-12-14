@@ -100,6 +100,9 @@ interface AudioMediaRepository {
         shouldInsertAtTopOnDownload: Boolean,
     ): Result<DeviceAudioRegistration>
 
+    /** 원본을 기기 음악 폴더로 옮기고 곡이 그것을 가리키게 한다. 편집본은 앱에 남는다. */
+    suspend fun moveAudioToDevice(id: Int): Result<Unit>
+
     suspend fun markAudioUnavailable(id: Int): Result<Unit>
     suspend fun clearAudioUnavailable(id: Int): Result<Unit>
     suspend fun canReadAudio(audioMedia: AudioMedia): Boolean

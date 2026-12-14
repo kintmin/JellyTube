@@ -458,6 +458,25 @@ internal class AudioMediaRepositoryImpl constructor(
         }
     }
 
+    override suspend fun moveAudioToDevice(id: Int): Result<Unit> = withContext(Dispatchers.IO) {
+        suspendRunCatching {
+            val entity = audioMediaDao.getDataById(id)
+            val fileName = entity.audioFileNameWithExt ?: throw IllegalStateException("이미 기기 파일을 가리키는 곡입니다.")
+            val uri = fileManager.exportAudioToMusicFolder(
+                sourceAudioFileFullPath = fileManager.getAudioFileFullPath(fileName).getOrThrow(),
+                title = entity.name,
+                artist = entity.artist.takeIf { it.isNotBlank() },
+            ).getOrThrow()
+            // 행을 먼저 바꾼다. 앱 파일을 먼저 지우면 실패했을 때 곡이 아무 파일도 가리키지 않는다.
+            if (audioMediaDao.moveAudioToDevice(id, fileName, uri) == 0) {
+                throw IllegalStateException("옮기는 사이에 곡이 바뀌었습니다.")
+            }
+            // 곡은 이미 옮겨졌다. 지우지 못한 앱 파일은 데이터 정리가 고아로 지운다.
+            deleteAudioFile(fileName)
+            Unit
+        }
+    }
+
     override suspend fun markAudioUnavailable(id: Int): Result<Unit> = suspendRunCatching {
         audioMediaDao.markAudioUnavailable(id, Clock.System.now().toEpochMilliseconds())
     }

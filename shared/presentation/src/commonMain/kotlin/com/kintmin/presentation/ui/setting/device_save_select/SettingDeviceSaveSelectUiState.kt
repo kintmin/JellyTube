@@ -13,7 +13,7 @@ data class SettingDeviceSaveSelectUiState(
 
     companion object {
 
-        val DEFAULT_TARGET_LIST = listOf(AudioExportTarget.MUSIC)
+        val DEFAULT_TARGET_LIST = listOf(AudioExportTarget.ALARM)
 
         fun getMock() = SettingDeviceSaveSelectUiState(
             audioMediaList = SettingDeviceSaveSelectListItemUiState.getMockList(),
@@ -25,7 +25,6 @@ data class SettingDeviceSaveSelectUiState(
 /** 용도 선택 칩에 표시할 이름. */
 internal val AudioExportTarget.displayName: String
     get() = when (this) {
-        AudioExportTarget.MUSIC -> "음악"
         AudioExportTarget.ALARM -> "알람음"
         AudioExportTarget.NOTIFICATION -> "알림음"
         AudioExportTarget.RINGTONE -> "벨소리"
