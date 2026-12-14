@@ -42,45 +42,45 @@ class StepSensorProcessorTest {
 
     @Test
     fun `오늘 마지막 행 뒤에 재부팅했으면 부팅 시각에 0 을 먼저 둔다`() {
-        val result = startFixedRows(100, at(9, 15), at(9, 0), todayStart, Result.success(at(8, 40)), "UTC")
+        val result = startFixedRows(100, at(9, 15), at(9, 0), todayStart, Result.success(at(8, 40)))
 
-        assertEquals(listOf(StepData(at(9, 0), 0), StepData(at(9, 15), 100, "UTC")), result)
+        assertEquals(listOf(StepData(at(9, 0), 0), StepData(at(9, 15), 100)), result)
     }
 
     @Test
     fun `재부팅하지 않았으면 현재 값만 둔다`() {
-        val result = startFixedRows(5350, at(9, 15), at(7, 0, day = 8), todayStart, Result.success(at(8, 40)), "UTC")
+        val result = startFixedRows(5350, at(9, 15), at(7, 0, day = 8), todayStart, Result.success(at(8, 40)))
 
-        assertEquals(listOf(StepData(at(9, 15), 5350, "UTC")), result)
+        assertEquals(listOf(StepData(at(9, 15), 5350)), result)
     }
 
     @Test
     fun `오늘 행이 없어도 부팅이 오늘이면 부팅 시각에 0 을 둔다`() {
-        val result = startFixedRows(150, at(9, 15), at(8, 0), todayStart, Result.success(null), "UTC")
+        val result = startFixedRows(150, at(9, 15), at(8, 0), todayStart, Result.success(null))
 
-        assertEquals(listOf(StepData(at(8, 0), 0), StepData(at(9, 15), 150, "UTC")), result)
+        assertEquals(listOf(StepData(at(8, 0), 0), StepData(at(9, 15), 150)), result)
     }
 
     @Test
     fun `오늘 행이 없고 부팅이 어제 이전이면 현재 값만 둔다`() {
-        val result = startFixedRows(80166, at(9, 15), at(20, 0, day = 8), todayStart, Result.success(null), "UTC")
+        val result = startFixedRows(80166, at(9, 15), at(20, 0, day = 8), todayStart, Result.success(null))
 
-        assertEquals(listOf(StepData(at(9, 15), 80166, "UTC")), result)
+        assertEquals(listOf(StepData(at(9, 15), 80166)), result)
     }
 
     @Test
     fun `시계가 뒤로 가 부팅 시각이 마지막 행보다 앞이면 0 을 두지 않는다`() {
         // 재부팅 전 시계가 빨라 14:00 에 남겼고, 부팅 뒤 시계가 맞춰져 지금이 09:15 다.
-        val result = startFixedRows(100, at(9, 15), at(9, 0), todayStart, Result.success(at(14, 0)), "UTC")
+        val result = startFixedRows(100, at(9, 15), at(9, 0), todayStart, Result.success(at(14, 0)))
 
-        assertEquals(listOf(StepData(at(9, 15), 100, "UTC")), result)
+        assertEquals(listOf(StepData(at(9, 15), 100)), result)
     }
 
     @Test
     fun `마지막 행을 읽지 못하면 0 을 두지 않는다`() {
-        val result = startFixedRows(100, at(9, 15), at(9, 0), todayStart, Result.failure(IllegalStateException()), "UTC")
+        val result = startFixedRows(100, at(9, 15), at(9, 0), todayStart, Result.failure(IllegalStateException()))
 
-        assertEquals(listOf(StepData(at(9, 15), 100, "UTC")), result)
+        assertEquals(listOf(StepData(at(9, 15), 100)), result)
     }
 
     // ─── 행이 쌓이는 모양 ─────────────────────────────────────────────
@@ -93,11 +93,11 @@ class StepSensorProcessorTest {
         process.onStepSensorChanged(120, at(9, 20))
 
         assertEquals(listOf(at(9, 5), at(9, 20)), rows.keys.toList())
-        assertEquals("UTC", rows.getValue(at(9, 5)).timeZoneId)
+        assertEquals(100L, rows.getValue(at(9, 5)).stepSensor)
     }
 
     @Test
-    fun `시계가 바뀌면 그 시각에 지역을 담은 고정행을 남기고 slot행을 끊는다`() = runTest {
+    fun `시계가 바뀌면 그 시각에 고정행을 남기고 slot행을 끊는다`() = runTest {
         val process = newProcess()
         process.start(100, at(9, 1), bootMillis = at(7, 0, day = 8))
         process.onStepSensorChanged(110, at(9, 5))
@@ -106,7 +106,7 @@ class StepSensorProcessorTest {
         process.onStepSensorChanged(130, at(9, 20))
 
         assertEquals(listOf(at(9, 1), at(9, 5), at(9, 10), at(9, 20)), rows.keys.toList())
-        assertEquals("UTC", rows.getValue(at(9, 10)).timeZoneId)
+        assertEquals(115L, rows.getValue(at(9, 10)).stepSensor)
     }
 
     @Test

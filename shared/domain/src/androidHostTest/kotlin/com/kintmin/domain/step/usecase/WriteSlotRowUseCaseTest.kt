@@ -55,12 +55,12 @@ class WriteSlotRowUseCaseTest {
     fun `끊은 뒤에는 고정행을 지우지 않는다`() = runTest {
         val mark = SlotRowMark()
         write(mark, at(9, 1), 100)
-        mark.fix { rows[at(9, 5)] = StepData(at(9, 5), 105, "Asia/Seoul") }
+        mark.fix { rows[at(9, 5)] = StepData(at(9, 5), 105) }
         write(mark, at(9, 10), 110)
         write(mark, at(9, 20), 120)
 
         assertEquals(listOf(at(9, 1), at(9, 5), at(9, 20)), rows.keys.toList())
-        assertEquals("Asia/Seoul", rows.getValue(at(9, 5)).timeZoneId)
+        assertEquals(105L, rows.getValue(at(9, 5)).stepSensor)
     }
 
     @Test
@@ -80,7 +80,7 @@ class WriteSlotRowUseCaseTest {
         repository.gate = gate
         launch { write(mark, at(9, 9), 109) }
         runCurrent()
-        launch { mark.fix { rows[at(9, 10)] = StepData(at(9, 10), 110, "Asia/Seoul") } }
+        launch { mark.fix { rows[at(9, 10)] = StepData(at(9, 10), 110) } }
         runCurrent()
         repository.gate = null
         gate.complete(Unit)

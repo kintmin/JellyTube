@@ -96,12 +96,10 @@ class StepRepositoryImpl constructor(
     private fun StepEntity.toStepData() = StepData(
         rawCreatedTime = rawCreatedTime,
         stepSensor = stepSensor,
-        timeZoneId = timeZoneId,
     )
 
     private fun StepData.toEntity() = StepEntity(
         rawCreatedTime = rawCreatedTime,
         stepSensor = stepSensor,
-        timeZoneId = timeZoneId,
     )
 }

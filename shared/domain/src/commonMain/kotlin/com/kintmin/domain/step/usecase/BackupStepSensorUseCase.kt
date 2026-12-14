@@ -11,9 +11,9 @@ class BackupStepSensorUseCase constructor(
     private val appLog: AppLog,
 ) {
 
-    suspend operator fun invoke(stepSensor: Long, rawCreatedTime: Long, timeZoneId: String? = null): Result<Unit> {
+    suspend operator fun invoke(stepSensor: Long, rawCreatedTime: Long): Result<Unit> {
         return stepRepository.insertStepSensor(
-            StepData(rawCreatedTime = rawCreatedTime, stepSensor = stepSensor, timeZoneId = timeZoneId),
+            StepData(rawCreatedTime = rawCreatedTime, stepSensor = stepSensor),
         ).onFailure { appLog.sendErrorLog(ErrorLog(LogTag.STEP_COUNT, "걸음 구간 저장 실패: $rawCreatedTime", it)) }
     }
 }

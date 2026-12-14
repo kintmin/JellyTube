@@ -75,5 +75,4 @@ internal fun KaraokePitchEntity.toMigration() = MigrationKaraokePitch(
 internal fun StepEntity.toMigration() = MigrationStep(
     createdTimeMillis = rawCreatedTime,
     stepSensor = stepSensor,
-    timeZoneId = timeZoneId,
 )

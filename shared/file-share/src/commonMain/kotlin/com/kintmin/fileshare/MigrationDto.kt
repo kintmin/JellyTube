@@ -126,7 +126,6 @@ data class MigrationEditProjectDto(
 data class MigrationStepDto(
     val createdTimeMillis: Long,
     val stepSensor: Long,
-    val timeZoneId: String? = null,
 )
 
 @Serializable

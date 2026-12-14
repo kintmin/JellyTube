@@ -41,7 +41,7 @@ class BackupCodecTest {
             playlists = listOf(MigrationPlaylist(10, "드라이브", "설명", null, 0, PlaylistType.USER, 3)),
             tracks = listOf(MigrationTrack(10, 1, 0)),
             editProjects = listOf(MigrationEditProject(1, "{\"version\":1}")),
-            steps = listOf(MigrationStep(1_000, 42), MigrationStep(2_000, 50, "Asia/Seoul")),
+            steps = listOf(MigrationStep(1_000, 42)),
         ),
         downloadSettings = MigrationDownloadSettings(shouldInsertAtTop = true, playlistId = 10),
         lyrics = mapOf("1.lrc" to "[00:01.00]가사"),
@@ -65,17 +65,6 @@ class BackupCodecTest {
         )
 
         assertNull(BackupCodec.decode(old).installId)
-    }
-
-    @Test
-    fun `지역이 없는 옛 걸음 기록도 읽힌다`() {
-        val old = gzip(
-            """{"backupVersion":${BackupCodec.FORMAT_VERSION},"createdAtMillis":5,
-            "snapshot":{"audioMedias":[],"playlists":[],"tracks":[],"editProjects":[],
-            "steps":[{"createdTimeMillis":1000,"stepSensor":42}]}}""",
-        )
-
-        assertEquals(listOf(MigrationStep(1_000, 42)), BackupCodec.decode(old).snapshot.steps)
     }
 
     @Test

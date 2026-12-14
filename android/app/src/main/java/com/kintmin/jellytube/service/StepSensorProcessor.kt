@@ -31,8 +31,8 @@ class StepSensorProcessor(
         val todayStartMillis = Instant.fromEpochMilliseconds(nowMillis).toLocalDateTime(timeZone).date.startOfDayMillis(timeZone)
         val todayLastRowMillis = getLastStepDataSinceUseCase(todayStartMillis).map { it?.rawCreatedTime }
 
-        val rows = startFixedRows(firstStepSensor, nowMillis, bootMillis, todayStartMillis, todayLastRowMillis, timeZone.id)
-        mark.fix { rows.forEach { backupStepSensorUseCase(it.stepSensor, it.rawCreatedTime, it.timeZoneId) } }
+        val rows = startFixedRows(firstStepSensor, nowMillis, bootMillis, todayStartMillis, todayLastRowMillis)
+        mark.fix { rows.forEach { backupStepSensorUseCase(it.stepSensor, it.rawCreatedTime) } }
 
         return StepMeasureStart(
             todayLastRowMillis = todayLastRowMillis.getOrNull(),
@@ -45,7 +45,7 @@ class StepSensorProcessor(
     }
 
     suspend fun onClockChanged(stepSensor: Long, nowMillis: Long) {
-        mark.fix { backupStepSensorUseCase(stepSensor, nowMillis, getTimeZone().id) }
+        mark.fix { backupStepSensorUseCase(stepSensor, nowMillis) }
     }
 }
 
@@ -66,13 +66,12 @@ internal fun startFixedRows(
     bootMillis: Long,
     todayStartMillis: Long,
     todayLastRowMillis: Result<Long?>,
-    timeZoneId: String,
 ): List<StepData> {
     val rebootedSinceLastRow = todayLastRowMillis.fold(
         onSuccess = { bootMillis > (it ?: todayStartMillis) },
         onFailure = { false },
     )
-    val firstRow = StepData(rawCreatedTime = nowMillis, stepSensor = firstStepSensor, timeZoneId = timeZoneId)
+    val firstRow = StepData(rawCreatedTime = nowMillis, stepSensor = firstStepSensor)
     return if (rebootedSinceLastRow) {
         listOf(StepData(rawCreatedTime = bootMillis, stepSensor = 0L), firstRow)
     } else {
