@@ -17,9 +17,9 @@ class DatastoreUtilImplTest {
         val util = DatastoreUtilImpl(
             FakeDataStore(
                 flowOf(
-                    preferences(speed = 1.0f, sensor = 10L),
-                    preferences(speed = 1.0f, sensor = 11L),
-                    preferences(speed = 1.0f, sensor = 12L),
+                    preferences(speed = 1.0f, other = 10L),
+                    preferences(speed = 1.0f, other = 11L),
+                    preferences(speed = 1.0f, other = 12L),
                 ),
             ),
         )
@@ -46,8 +46,8 @@ class DatastoreUtilImplTest {
         val util = DatastoreUtilImpl(
             FakeDataStore(
                 flowOf(
-                    preferences(sensor = 10L),
-                    preferences(sensor = 11L),
+                    preferences(other = 10L),
+                    preferences(other = 11L),
                 ),
             ),
         )
@@ -55,10 +55,10 @@ class DatastoreUtilImplTest {
         assertEquals(listOf(null), util.getData(PreferencesKey.PlaybackSpeed).toList())
     }
 
-    private fun preferences(speed: Float? = null, sensor: Long? = null): Preferences {
+    private fun preferences(speed: Float? = null, other: Long? = null): Preferences {
         val preferences = mutablePreferencesOf()
         if (speed != null) preferences[PreferencesKey.PlaybackSpeed.key] = speed
-        if (sensor != null) preferences[PreferencesKey.LastStepSensor.key] = sensor
+        if (other != null) preferences[PreferencesKey.AppUpdateLastCheckMillis.key] = other
         return preferences
     }
 }

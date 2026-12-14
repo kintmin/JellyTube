@@ -17,4 +17,10 @@ enum class SentryParamName {
     AudioMediaName,
     PlaylistId,
     PlaylistTitle,
+    StepSensor,
+    BootMillis,
+    TodayLastRowMillis,
+    InsertedBootZero,
+    TimeZoneId,
+    ClockChangeKind,
 }

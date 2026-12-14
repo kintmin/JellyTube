@@ -303,7 +303,7 @@ val dataCommonModule: Module = module {
     factoryOf(::CalculateStepCountUseCase)
     factoryOf(::GetAccelerateStepUseCase)
     factoryOf(::GetHalfHourlyStepsUseCase)
-    factoryOf(::GetLastStepSensorForTodayUseCase)
+    factoryOf(::GetLastStepDataSinceUseCase)
     factoryOf(::GetMonthlyDailyStepsUseCase)
     factoryOf(::GetMyMusicOverviewUseCase)
     factoryOf(::GetListenedAudioMediaListUseCase)
@@ -312,7 +312,7 @@ val dataCommonModule: Module = module {
     factoryOf(::ReplaceStepSensorsUseCase)
     factoryOf(::ResetDataOncePerDayUseCase)
     factoryOf(::UpdateAccelerateStepUseCase)
-    factoryOf(::UpdateLastStepSensorUseCase)
+    factoryOf(::WriteSlotRowUseCase)
     factoryOf(::RegisterUserUseCase)
     factoryOf(::FetchUserIdUseCase)
 }

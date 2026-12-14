@@ -2,10 +2,11 @@ package com.kintmin.ios.adapter
 
 import com.kintmin.domain.extension.startOfDayMillis
 import com.kintmin.domain.extension.todayLocalDate
+import com.kintmin.domain.step.SlotRowMark
 import com.kintmin.domain.step.model.StepData
 import com.kintmin.domain.step.usecase.BackupStepSensorUseCase
 import com.kintmin.domain.step.usecase.ReplaceStepSensorsUseCase
-import com.kintmin.domain.step.usecase.UpdateLastStepSensorUseCase
+import com.kintmin.domain.step.usecase.WriteSlotRowUseCase
 import com.kintmin.ios.step.StepSlotSchedule
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
@@ -38,7 +39,7 @@ private const val BACKFILL_DAYS = 7
 internal class IosStepMeasurementController(
     private val backupStepSensorUseCase: BackupStepSensorUseCase,
     private val replaceStepSensorsUseCase: ReplaceStepSensorsUseCase,
-    private val updateLastStepSensorUseCase: UpdateLastStepSensorUseCase,
+    private val writeSlotRowUseCase: WriteSlotRowUseCase,
     private val appLog: AppLog,
 ) : StepMeasurementController {
 
@@ -49,6 +50,8 @@ internal class IosStepMeasurementController(
 
     private var liveDayStartMillis: Long? = null
     private var lastWrittenBoundaryMillis: Long? = null
+
+    private val slotRowMark = SlotRowMark()
 
     override fun start() {
         if (isRunning) return
@@ -73,6 +76,7 @@ internal class IosStepMeasurementController(
         isRunning = false
         liveDayStartMillis = null
         lastWrittenBoundaryMillis = null
+        scope.launch { slotRowMark.fix() }
         pedometer.stopPedometerUpdates()
     }
 
@@ -102,7 +106,7 @@ internal class IosStepMeasurementController(
             replaceStepSensorsUseCase(range.first, range.last, stepDataList)
 
             if (dayOffset == 0) {
-                lastWrittenBoundaryMillis = points.lastOrNull { it.queryUntilMillis == it.rawCreatedTime }?.rawCreatedTime
+                lastWrittenBoundaryMillis = StepSlotSchedule.boundaries(dayStartMillis, dayStartMillis, nowMillis).lastOrNull()
             }
         }
     }
@@ -129,7 +133,7 @@ internal class IosStepMeasurementController(
             return
         }
 
-        updateLastStepSensorUseCase(cumulativeSinceDayStart)
+        writeSlotRowUseCase(slotRowMark, Clock.System.now().toEpochMilliseconds(), cumulativeSinceDayStart, timeZone)
         writeCrossedBoundaries(dayStartMillis)
     }
 
