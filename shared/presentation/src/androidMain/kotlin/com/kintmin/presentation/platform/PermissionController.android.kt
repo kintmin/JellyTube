@@ -28,6 +28,10 @@ private fun AppPermission.androidPermissionOrNull(): String? = when (this) {
     AppPermission.ActivityRecognition ->
         Manifest.permission.ACTIVITY_RECOGNITION
             .takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q }
+
+    AppPermission.DeviceAudio ->
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Manifest.permission.READ_MEDIA_AUDIO
+        else Manifest.permission.READ_EXTERNAL_STORAGE
 }
 
 private class AndroidPermissionController(

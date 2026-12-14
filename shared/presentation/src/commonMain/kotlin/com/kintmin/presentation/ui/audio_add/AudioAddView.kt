@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.MobileScreenShare
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.LibraryMusic
@@ -42,6 +43,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,10 +54,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kintmin.presentation.platform.AppPermission
+import com.kintmin.presentation.platform.SystemSettingsTarget
+import com.kintmin.presentation.platform.isDeviceAudioLibrarySupported
 import com.kintmin.presentation.platform.rememberAudioFilePicker
+import com.kintmin.presentation.platform.rememberPermissionController
+import com.kintmin.presentation.platform.rememberSystemSettingsOpener
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeButtonColors
 import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.ui.audio_add.device_folder.DeviceFolderBottomSheetView
+import com.kintmin.presentation.ui.audio_add.dialog.DeviceAudioPermissionDialog
 import com.kintmin.presentation.ui.common.AudioArtwork
 import com.kintmin.presentation.ui.common.DownloadPlaylistSelectorBottomSheet
 import com.kintmin.presentation.ui.common.JellyTubeBottomSheet
@@ -77,6 +88,9 @@ fun AudioAddView(
     val viewModel = koinViewModel<AudioAddViewModel>()
     val uiState by viewModel.uiState.collectAsState()
     val toaster = rememberToaster()
+    val permissionController = rememberPermissionController()
+    val systemSettingsOpener = rememberSystemSettingsOpener()
+    var isDeviceAudioPermissionDialogVisible by remember { mutableStateOf(false) }
     val audioFilePicker = rememberAudioFilePicker(startAtAudioRoot = true) { fileIdentifiers ->
         viewModel.sendIntent(AudioAddIntent.OnAudioFilesSelected(fileIdentifiers))
     }
@@ -84,7 +98,27 @@ fun AudioAddView(
     LaunchedEffect(Unit) {
         viewModel.eventFlow.collect { event ->
             when (event) {
-                AudioAddEvent.LaunchAudioFilePicker -> audioFilePicker.launch()
+                // 권한이 있으면 고른 파일이 복사되지 않는다. 거부해도 복사로 가져오므로 결과와 상관없이 연다.
+                AudioAddEvent.LaunchAudioFilePicker ->
+                    if (isDeviceAudioLibrarySupported && !permissionController.isGranted(AppPermission.DeviceAudio)) {
+                        permissionController.request(listOf(AppPermission.DeviceAudio)) { audioFilePicker.launch() }
+                    } else {
+                        audioFilePicker.launch()
+                    }
+
+                AudioAddEvent.RequestDeviceAudioPermission ->
+                    if (permissionController.isGranted(AppPermission.DeviceAudio)) {
+                        viewModel.sendIntent(AudioAddIntent.OnDeviceAudioPermissionGranted)
+                    } else {
+                        permissionController.request(listOf(AppPermission.DeviceAudio)) { result ->
+                            if (result[AppPermission.DeviceAudio] == true) {
+                                viewModel.sendIntent(AudioAddIntent.OnDeviceAudioPermissionGranted)
+                            } else {
+                                isDeviceAudioPermissionDialogVisible = true
+                            }
+                        }
+                    }
+
                 AudioAddEvent.NavigateToFileShareReceive -> navigateToFileShareReceive()
                 AudioAddEvent.NavigateToDataMigrationReceive -> navigateToDataMigrationReceive()
                 AudioAddEvent.NavigateToDataMigrationSend -> navigateToDataMigrationSend()
@@ -97,6 +131,17 @@ fun AudioAddView(
             }
         }
     }
+
+    DeviceAudioPermissionDialog(
+        isShow = isDeviceAudioPermissionDialogVisible,
+        onOpenSettings = {
+            isDeviceAudioPermissionDialogVisible = false
+            if (!systemSettingsOpener.open(SystemSettingsTarget.AppPermissions)) {
+                toaster.show("설정을 열 수 없습니다. 직접 설정 앱에서 허용해주세요.")
+            }
+        },
+        onDismiss = { isDeviceAudioPermissionDialogVisible = false },
+    )
 
     AudioAddView(
         uiState = uiState,
@@ -125,6 +170,13 @@ fun AudioAddView(
             onDismissRequest = { sendIntent(AudioAddIntent.OnDismissImportPlaylistBottomSheet) },
         )
     }
+    uiState.deviceFolderList?.let { folderList ->
+        DeviceFolderBottomSheetView(
+            folderList = folderList,
+            onSelectFolder = { sendIntent(AudioAddIntent.OnSelectDeviceFolder(it)) },
+            onDismissRequest = { sendIntent(AudioAddIntent.OnDismissDeviceFolderBottomSheet) },
+        )
+    }
     if (uiState.isPhoneTransferBottomSheetVisible) {
         PhoneTransferBottomSheet(sendIntent = sendIntent)
     }
@@ -141,6 +193,14 @@ fun AudioAddView(
         ) {
             DestinationView(uiState = uiState, sendIntent = sendIntent)
             ImportFileCardView(onClick = { sendIntent(AudioAddIntent.OnClickImportAudio) })
+            if (isDeviceAudioLibrarySupported) {
+                SmallEntryCardView(
+                    modifier = Modifier.fillMaxWidth(),
+                    icon = Icons.Rounded.CreateNewFolder,
+                    title = "기기 폴더 등록 (복사하지 않고 그 자리에서 재생)",
+                    onClick = { sendIntent(AudioAddIntent.OnClickRegisterDeviceFolder) },
+                )
+            }
             uiState.importProgress?.let { progress ->
                 ImportProgressView(
                     progress = progress,

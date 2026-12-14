@@ -15,7 +15,7 @@ class MoveAudioMediaToDeviceUseCase constructor(
     private val audioTrackRepository: AudioTrackRepository,
     private val appLog: AppLog,
 ) {
-    suspend operator fun invoke(audioMedia: AudioMedia): Result<Unit> {
+    suspend operator fun invoke(audioMedia: AudioMedia): Result<AudioMedia> {
         val isSecret = audioTrackRepository.secretAudioMediaJudge(appLog)(audioMedia.id)
         return suspendRunCatching {
             // 기기 음악 폴더는 다른 앱이 모두 읽는다.

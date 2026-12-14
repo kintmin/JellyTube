@@ -40,6 +40,7 @@ internal class DirectoryFileManager(private val root: Path) : FileManager {
     ): Result<ExportedAudioInfo> = TODO()
     override suspend fun exportAudioToMusicFolder(sourceAudioFileFullPath: String, title: String, artist: String?): Result<String> = TODO()
 
+    override suspend fun getAudioFileExt(location: String): Result<String> = TODO()
     override suspend fun getFileSizeBytes(fileFullPath: String): Result<Long> = TODO()
     override suspend fun getImageFileInfo(fileFullPath: String): Result<ImageFileInfo> = TODO()
     override suspend fun deleteFileAtFullPath(fileFullPath: String): Result<Unit> = TODO()

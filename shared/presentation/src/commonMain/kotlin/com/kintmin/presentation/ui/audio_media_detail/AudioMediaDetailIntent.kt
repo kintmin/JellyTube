@@ -6,4 +6,5 @@ sealed interface AudioMediaDetailIntent {
     data object OnClickDeleteAudioMedia : AudioMediaDetailIntent, ThrottledIntent
     data object OnClickUnlinkKaraokeNumber : AudioMediaDetailIntent, ThrottledIntent
     data object OnClickRevertAudioEdit : AudioMediaDetailIntent, ThrottledIntent
+    data object OnClickMoveToDevice : AudioMediaDetailIntent, ThrottledIntent
 }

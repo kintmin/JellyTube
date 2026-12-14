@@ -10,11 +10,20 @@ data class AudioAddUiState(
     val isPlaylistIdOnDownloadBottomSheetVisible: Boolean = false,
     val isImportPlaylistBottomSheetVisible: Boolean = false,
     val isPhoneTransferBottomSheetVisible: Boolean = false,
+    /** null 이면 폴더 고르기를 닫은 상태다. */
+    val deviceFolderList: List<DeviceFolderUiState>? = null,
     val importProgress: ImportProgress? = null,
     val recentlyAddedList: List<RecentAudioMediaUiState> = emptyList(),
     val recentlyLyricsEditedList: List<RecentAudioMediaUiState> = emptyList(),
     val recentlyAudioEditedList: List<RecentAudioMediaUiState> = emptyList(),
 )
+
+data class DeviceFolderUiState(
+    val path: String,
+    val audioCount: Int,
+) {
+    val name: String get() = path.substringAfterLast('/').ifEmpty { path }
+}
 
 data class ImportProgress(
     val doneCount: Int,

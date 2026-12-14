@@ -19,7 +19,7 @@ import org.junit.Test
 class MoveAudioMediaToDeviceUseCaseTest {
 
     private val audioMediaRepository = mockk<AudioMediaRepository> {
-        coEvery { moveAudioToDevice(any()) } returns Result.success(Unit)
+        coEvery { moveAudioToDevice(any()) } returns Result.success(mockk())
     }
     private val audioTrackRepository = mockk<AudioTrackRepository> {
         every { getSecretAudioMediaIdListFlow() } returns flowOf(listOf(SECRET_ID))

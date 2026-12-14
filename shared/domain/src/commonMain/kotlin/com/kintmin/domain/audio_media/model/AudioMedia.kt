@@ -34,6 +34,10 @@ data class AudioMedia(
     /** 재생·내보내기에 쓸 위치. 편집본이 있으면 편집본, 없으면 원본. */
     val playbackLocation: String get() = editedAudioFileFullPath ?: audioFile.location
 
+    /** 재생이 기기의 원본을 열 때만 값이 있다. 편집본은 앱 파일이라 원본을 잃어도 재생된다. */
+    val playbackDeviceUri: String?
+        get() = if (editedAudioFileFullPath == null) (audioFile as? AudioFile.Device)?.uri else null
+
     val isAudioUnavailable: Boolean get() = audioUnavailableTime != null
 
     /** 화면에 그릴 썸네일 경로. 고른 것이 있으면 그것, 없으면 정본. */

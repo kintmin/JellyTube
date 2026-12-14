@@ -65,6 +65,9 @@ interface FileManager {
         artist: String?,
     ): Result<String>
 
+    /** 확장자. 기기 원본 URI 는 확장자가 없어 형식을 따로 읽는다. */
+    suspend fun getAudioFileExt(location: String): Result<String>
+
     /** 앱 파일 경로와 기기 원본 URI 를 모두 받는다. */
     suspend fun getFileSizeBytes(fileFullPath: String): Result<Long>
 

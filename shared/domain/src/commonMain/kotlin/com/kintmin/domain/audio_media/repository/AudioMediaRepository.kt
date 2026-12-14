@@ -101,11 +101,11 @@ interface AudioMediaRepository {
     ): Result<DeviceAudioRegistration>
 
     /** 원본을 기기 음악 폴더로 옮기고 곡이 그것을 가리키게 한다. 편집본은 앱에 남는다. */
-    suspend fun moveAudioToDevice(id: Int): Result<Unit>
+    suspend fun moveAudioToDevice(id: Int): Result<AudioMedia>
 
     suspend fun markAudioUnavailable(id: Int): Result<Unit>
     suspend fun clearAudioUnavailable(id: Int): Result<Unit>
-    suspend fun canReadAudio(audioMedia: AudioMedia): Boolean
+    suspend fun canReadDeviceAudio(uri: String): Boolean
 
     suspend fun importUploadedAudio(
         uploadedFileFullPath: String,
@@ -120,6 +120,7 @@ interface AudioMediaRepository {
     suspend fun deleteOrphanAudioMedia(): Result<List<AudioMedia>>
 
     suspend fun getFileSizeBytes(fileFullPath: String): Result<Long>
+    suspend fun getAudioFileExt(location: String): Result<String>
     suspend fun getImageFileInfo(fileFullPath: String): Result<ImageFileInfo>
     suspend fun deleteFileAtFullPath(fileFullPath: String): Result<Unit>
     suspend fun listAudioAndImageFileFullPaths(): Result<List<String>>

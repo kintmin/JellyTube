@@ -17,7 +17,6 @@ import com.kintmin.data.youtube.model.toDomain
 import com.kintmin.domain.audio_media.model.ImageFileInfo
 import com.kintmin.domain.audio_media.model.AddedAudioMedia
 import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
-import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.model.DeviceAudioRegistration
 import com.kintmin.domain.audio_media.model.DeviceAudioFolder
 import com.kintmin.domain.audio_media.model.AudioExportTarget
@@ -458,8 +457,8 @@ internal class AudioMediaRepositoryImpl constructor(
         }
     }
 
-    override suspend fun moveAudioToDevice(id: Int): Result<Unit> = withContext(Dispatchers.IO) {
-        suspendRunCatching<Unit> {
+    override suspend fun moveAudioToDevice(id: Int): Result<AudioMedia> = withContext(Dispatchers.IO) {
+        suspendRunCatching {
             val entity = audioMediaDao.getDataById(id)
             val fileName = entity.audioFileNameWithExt ?: throw IllegalStateException("이미 기기 파일을 가리키는 곡입니다.")
             val uri = fileManager.exportAudioToMusicFolder(
@@ -473,8 +472,11 @@ internal class AudioMediaRepositoryImpl constructor(
             }
             // 곡은 이미 옮겨졌다. 지우지 못한 앱 파일은 데이터 정리가 고아로 지운다.
             deleteAudioFile(fileName)
+            audioMediaDao.getDataById(id).toDomain(fileManager).getOrThrow()
         }
     }
+
+    override suspend fun getAudioFileExt(location: String): Result<String> = fileManager.getAudioFileExt(location)
 
     override suspend fun markAudioUnavailable(id: Int): Result<Unit> = suspendRunCatching {
         audioMediaDao.markAudioUnavailable(id, Clock.System.now().toEpochMilliseconds())
@@ -484,11 +486,7 @@ internal class AudioMediaRepositoryImpl constructor(
         audioMediaDao.clearAudioUnavailable(id)
     }
 
-    override suspend fun canReadAudio(audioMedia: AudioMedia): Boolean {
-        // 편집본은 앱 파일이라 원본을 잃어도 재생된다.
-        val device = audioMedia.audioFile as? AudioFile.Device ?: return true
-        return audioMedia.editedAudioFileFullPath != null || fileManager.canReadDeviceAudio(device.uri)
-    }
+    override suspend fun canReadDeviceAudio(uri: String): Boolean = fileManager.canReadDeviceAudio(uri)
 
     override suspend fun importUploadedAudio(
         uploadedFileFullPath: String,

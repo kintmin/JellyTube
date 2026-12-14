@@ -3,6 +3,10 @@ package com.kintmin.presentation.ui.audio_add
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_media.usecase.FetchRecentAudioMediaFlowUseCase
 import com.kintmin.domain.audio_media.usecase.ImportSharedAudioMediaUseCase
+import com.kintmin.domain.audio_media.usecase.RegisterDeviceAudioUseCase
+import com.kintmin.domain.audio_media.usecase.FetchDeviceAudioFoldersUseCase
+import com.kintmin.domain.audio_media.model.DeviceAudioFolder
+import com.kintmin.domain.audio_media.model.DeviceAudioRegistration
 import com.kintmin.domain.audio_media.usecase.RecentAudioMedia
 import com.kintmin.domain.audio_track.usecase.GetFirstLandedPlaylistUseCase
 import com.kintmin.domain.playlist.model.DownloadTargetPlaylists
@@ -32,6 +36,8 @@ class AudioAddViewModelTest {
 
     private val files = listOf("content://a", "content://b", "content://c")
     private val importAudio = mockk<ImportSharedAudioMediaUseCase>()
+    private val registerAudio = mockk<RegisterDeviceAudioUseCase>()
+    private val fetchFolders = mockk<FetchDeviceAudioFoldersUseCase>()
     private val getFirstLandedPlaylist = mockk<GetFirstLandedPlaylistUseCase>()
     private val fetchRecent = mockk<FetchRecentAudioMediaFlowUseCase> {
         every { this@mockk(any()) } returns flowOf(RecentAudioMedia(emptyList(), emptyList(), emptyList()))
@@ -65,8 +71,34 @@ class AudioAddViewModelTest {
         updateShouldInsertAtTopOnDownloadUseCase = mockk(relaxed = true),
         updatePlaylistIdOnDownloadUseCase = mockk(relaxed = true),
         importSharedAudioMediaUseCase = importAudio,
+        registerDeviceAudioUseCase = registerAudio,
+        fetchDeviceAudioFoldersUseCase = fetchFolders,
         getFirstLandedPlaylistUseCase = getFirstLandedPlaylist,
     )
+
+    @Test
+    fun `폴더를 고르면 그 폴더의 음원을 고른 곳에 등록하고 결과를 나눠 알린다`() = runTest(UnconfinedTestDispatcher()) {
+        coEvery { fetchFolders() } returns Result.success(listOf(DeviceAudioFolder("Music/봄", files)))
+        coEvery { registerAudio("content://a", 7) } returns Result.success(DeviceAudioRegistration.Added(mockk()))
+        coEvery { registerAudio("content://b", 7) } returns Result.success(DeviceAudioRegistration.Relinked)
+        coEvery { registerAudio("content://c", 7) } returns Result.success(DeviceAudioRegistration.AlreadyExists)
+        val viewModel = viewModel()
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        val events = mutableListOf<AudioAddEvent>()
+        backgroundScope.launch { viewModel.eventFlow.collect { events += it } }
+
+        viewModel.sendIntent(AudioAddIntent.OnDeviceAudioPermissionGranted)
+        assertEquals(listOf(DeviceFolderUiState("Music/봄", 3)), viewModel.uiState.value.deviceFolderList)
+        viewModel.sendIntent(AudioAddIntent.OnSelectDeviceFolder("Music/봄"))
+        assertNull(viewModel.uiState.value.deviceFolderList)
+        viewModel.sendIntent(AudioAddIntent.OnSelectImportPlaylist(7))
+
+        coVerify(exactly = 0) { importAudio(any(), any()) }
+        assertEquals(
+            listOf(AudioAddEvent.ShowToast("1개 파일을 가져왔습니다. 1곡의 끊긴 원본을 다시 이었습니다. 1곡은 이미 있어 건너뛰었습니다.")),
+            events,
+        )
+    }
 
     @Test
     fun `가져오기 시트는 받을 때 담을 곳을 기본으로 골라 둔다`() = runTest(UnconfinedTestDispatcher()) {

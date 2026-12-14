@@ -21,6 +21,8 @@ data class PlaylistDetailListItemUiState(
     val audioFileFullPath: String,
     val imageFileFullPath: String?,
     val sequence: Int,
+    val playbackDeviceUri: String? = null,
+    val isAudioUnavailable: Boolean = false,
 ) {
     // 검색은 글자마다 목록 전체를 훑는다. 제목 분해를 그때마다 하지 않도록 곡마다 한 번만 한다.
     internal val searchParts: List<Korean> by lazy { mediaName.toKoreanParts() }
@@ -58,4 +60,6 @@ internal fun AudioTrackAggregate.toPlaylistDetailListItemUiState() = PlaylistDet
     audioFileFullPath = audioMedia.playbackLocation,
     imageFileFullPath = audioMedia.displayImageFileFullPath,
     sequence = audioTrack.trackSequence,
+    playbackDeviceUri = audioMedia.playbackDeviceUri,
+    isAudioUnavailable = audioMedia.isAudioUnavailable,
 )

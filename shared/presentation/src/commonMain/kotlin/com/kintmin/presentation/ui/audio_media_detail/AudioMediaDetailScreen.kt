@@ -67,6 +67,9 @@ import com.kintmin.presentation.theme.overlayContent
 import com.kintmin.presentation.theme.overlayScrim
 import com.kintmin.presentation.theme.topAppBarIconSize
 import com.kintmin.presentation.ui.audio_media_detail.dialog.AudioEditRevertDialog
+import com.kintmin.presentation.ui.audio_media_detail.dialog.MoveToDeviceDialog
+import com.kintmin.presentation.platform.isDeviceAudioLibrarySupported
+import androidx.compose.material.icons.rounded.PhoneAndroid
 import com.kintmin.presentation.ui.audio_media_detail.dialog.KaraokeUnlinkDialog
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionProgressIndicator
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionRowView
@@ -151,6 +154,7 @@ fun AudioMediaDetailScreen(
     var isMenuExpanded by remember { mutableStateOf(false) }
     var isShowKaraokeUnlinkDialog by remember { mutableStateOf(false) }
     var isShowAudioEditRevertDialog by remember { mutableStateOf(false) }
+    var isShowMoveToDeviceDialog by remember { mutableStateOf(false) }
     var isShowFullScreenImageViewer by remember { mutableStateOf(false) }
 
     FullScreenImageViewer(
@@ -177,6 +181,12 @@ fun AudioMediaDetailScreen(
         isShow = isShowAudioEditRevertDialog,
         onDismiss = { isShowAudioEditRevertDialog = false },
         onConfirmRevert = { sendIntent(AudioMediaDetailIntent.OnClickRevertAudioEdit) },
+    )
+
+    MoveToDeviceDialog(
+        isShow = isShowMoveToDeviceDialog,
+        onDismiss = { isShowMoveToDeviceDialog = false },
+        onConfirmMove = { sendIntent(AudioMediaDetailIntent.OnClickMoveToDevice) },
     )
 
     val isSideBySide = isLandscapeWindow()
@@ -336,6 +346,15 @@ fun AudioMediaDetailScreen(
                             title = "알람음 및 벨소리로 쓰기",
                             onClick = { navigateToDeviceSave(data.audioMediaId) },
                         )
+
+                        if (isDeviceAudioLibrarySupported && data.canMoveToDevice) {
+                            AudioMediaActionRowView(
+                                icon = Icons.Rounded.PhoneAndroid,
+                                title = "기기로 옮기기",
+                                description = "앱 용량을 줄입니다",
+                                onClick = { isShowMoveToDeviceDialog = true },
+                            )
+                        }
 
                         HorizontalDivider(
                             modifier = Modifier.padding(vertical = 20.dp, horizontal = 16.dp),

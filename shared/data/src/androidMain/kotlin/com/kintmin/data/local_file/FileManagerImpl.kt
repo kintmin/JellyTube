@@ -4,7 +4,6 @@ import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
@@ -28,7 +27,6 @@ import java.io.FileOutputStream
 import java.io.InputStream
 import java.security.MessageDigest
 import java.util.UUID
-import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import okio.Path
 import okio.Path.Companion.toOkioPath
@@ -297,7 +295,6 @@ internal class FileManagerImpl(
 
     override suspend fun resolveDeviceAudioUri(contentUriString: String): Result<String?> = suspendRunCatching {
         withContext(Dispatchers.IO) {
-            if (!hasDeviceAudioPermission()) return@withContext null
             val uri = contentUriString.toUri()
             val mediaUri = when {
                 uri.authority == MediaStore.AUTHORITY -> uri
@@ -307,6 +304,7 @@ internal class FileManagerImpl(
                 else -> null
             } ?: return@withContext null
             // 파일 테이블 URI 로 올 수도 있어 음원 URI 로 맞춘다. 같은 파일이 한 문자열로만 저장돼야 한다.
+            // 읽기 권한이 없으면 MediaStore 가 다른 앱의 파일을 보여 주지 않아 아래 조회에서 걸러진다.
             val id = runCatching { ContentUris.parseId(mediaUri) }.getOrNull()?.takeIf { it >= 0 } ?: return@withContext null
             val audioUri = ContentUris.withAppendedId(deviceAudioCollection(), id)
             val exists = appContext.contentResolver.query(
@@ -348,9 +346,6 @@ internal class FileManagerImpl(
         runCatching { appContext.contentResolver.openFileDescriptor(uri.toUri(), "r")?.close() != null }
             .getOrDefault(false)
     }
-
-    private fun hasDeviceAudioPermission(): Boolean =
-        ContextCompat.checkSelfPermission(appContext, DEVICE_AUDIO_PERMISSION) == PackageManager.PERMISSION_GRANTED
 
     /** 모든 저장소(SD 카드 포함)를 본다. 내보내기는 기본 저장소에만 쓰므로 [exportCollection] 과 다르다. */
     private fun deviceAudioCollection(): Uri =
@@ -658,6 +653,16 @@ internal class FileManagerImpl(
         "wma" -> "audio/x-ms-wma"
         "aiff" -> "audio/aiff"
         else -> null
+    }
+
+    override suspend fun getAudioFileExt(location: String): Result<String> = suspendRunCatching {
+        if (!location.startsWith("${ContentResolver.SCHEME_CONTENT}://")) {
+            return@suspendRunCatching location.substringAfterLast('/').substringAfterLast('.', "")
+        }
+        withContext(Dispatchers.IO) {
+            val (displayName, mimeType) = queryNameAndMime(location.toUri())
+            resolveAudioExt(mimeType, displayName)
+        }
     }
 
     override suspend fun getFileSizeBytes(fileFullPath: String): Result<Long> {

@@ -8,6 +8,10 @@ import com.kintmin.domain.audio_track.model.AudioTrack
 import com.kintmin.domain.audio_track.model.AudioTrackAggregate
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaListFlowUseCase
 import com.kintmin.presentation.ui.playlist_detail.navigation.PlaylistDetailScreenRoute
+import com.kintmin.domain.audio_media.usecase.CheckAudioPlayableUseCase
+import com.kintmin.presentation.port.PlaybackController
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -34,6 +38,8 @@ import org.junit.Test
 class PlaylistDetailListViewModelTest {
 
     private val audioListFlow = MutableSharedFlow<List<AudioTrackAggregate>>()
+    private val playbackController = mockk<PlaybackController>(relaxed = true)
+    private val checkAudioPlayable = mockk<CheckAudioPlayableUseCase>()
 
     // 검색어 debounce 를 가상 시간으로 넘기려면 ViewModel 과 테스트가 같은 스케줄러여야 한다.
     private lateinit var mainDispatcher: TestDispatcher
@@ -63,7 +69,8 @@ class PlaylistDetailListViewModelTest {
         deleteAudioTrackListUseCase = mockk(relaxed = true),
         deleteAudioMediaListUseCase = mockk(relaxed = true),
         updateTrackSequenceUseCase = mockk(relaxed = true),
-        mediaControllerManager = mockk(relaxed = true),
+        mediaControllerManager = playbackController,
+        checkAudioPlayableUseCase = checkAudioPlayable,
         appLog = mockk(relaxed = true),
     )
 
@@ -111,7 +118,34 @@ class PlaylistDetailListViewModelTest {
         assertEquals(listOf(1, 2), viewModel.uiState.value.audioList.map { it.id })
     }
 
-    private fun aggregate(id: Int, name: String) = AudioTrackAggregate(
+    @Test
+    fun `원본을 열 수 없는 곡을 누르면 재생하지 않고 알린다`() = runTest(UnconfinedTestDispatcher()) {
+        coEvery { checkAudioPlayable(1, DEVICE_URI) } returns false
+        val viewModel = createViewModel()
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        val events = mutableListOf<PlaylistDetailListEvent>()
+        backgroundScope.launch { viewModel.eventFlow.collect { events += it } }
+
+        audioListFlow.emit(listOf(aggregate(1, "밤양갱", AudioFile.Device(DEVICE_URI))))
+        viewModel.sendIntent(PlaylistDetailListIntent.OnClickAudioItem(viewModel.uiState.value.audioList.single()))
+
+        assertEquals(listOf(PlaylistDetailListEvent.ShowAudioUnavailable(1, "밤양갱")), events)
+        coVerify(exactly = 0) { playbackController.playFromPlaylist(any(), any(), any()) }
+    }
+
+    @Test
+    fun `원본을 열 수 있는 곡은 재생한다`() = runTest(UnconfinedTestDispatcher()) {
+        coEvery { checkAudioPlayable(1, DEVICE_URI) } returns true
+        val viewModel = createViewModel()
+        backgroundScope.launch { viewModel.uiState.collect {} }
+
+        audioListFlow.emit(listOf(aggregate(1, "밤양갱", AudioFile.Device(DEVICE_URI))))
+        viewModel.sendIntent(PlaylistDetailListIntent.OnClickAudioItem(viewModel.uiState.value.audioList.single()))
+
+        coVerify { playbackController.playFromPlaylist(7, 1, any()) }
+    }
+
+    private fun aggregate(id: Int, name: String, audioFile: AudioFile = AudioFile.App("$id.m4a")) = AudioTrackAggregate(
         audioMedia = AudioMedia(
             id = id,
             source = "",
@@ -119,7 +153,7 @@ class PlaylistDetailListViewModelTest {
             artist = "",
             description = "",
             audioDuration = null,
-            audioFile = AudioFile.App("$id.m4a"),
+            audioFile = audioFile,
             imageFileFullPath = null,
             createdTime = ADDED_TIME,
         ),
@@ -128,6 +162,7 @@ class PlaylistDetailListViewModelTest {
 
     private companion object {
         const val SEARCH_DEBOUNCE_PASSED_MILLIS = 300L
+        const val DEVICE_URI = "content://media/external/audio/media/1"
         val ADDED_TIME = LocalDateTime(2026, 1, 1, 0, 0)
     }
 }
