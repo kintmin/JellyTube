@@ -8,6 +8,7 @@ import com.kintmin.data.local_db.model.PlaylistEntity
 import com.kintmin.data.local_file.FileManager
 import com.kintmin.data.local_file.model.DeviceAudioInfo
 import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
+import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.model.DeviceAudioRegistration
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -62,8 +63,10 @@ class AudioMediaRepositoryDeviceAudioTest {
     fun `같은 내용의 곡이 원본을 잃었으면 이 파일로 다시 잇는다`() = runTest {
         coEvery { dao.findBySource(any()) } returns deviceEntity(OLD_URI)
         coEvery { fileManager.canReadDeviceAudio(OLD_URI) } returns false
+        coEvery { dao.getDataById(7) } returns deviceEntity(NEW_URI)
 
-        assertEquals(DeviceAudioRegistration.Relinked, register())
+        val relinked = register() as DeviceAudioRegistration.Relinked
+        assertEquals(AudioFile.Device(NEW_URI), relinked.relinked.audioFile)
         coVerify { dao.relinkDeviceAudio(7, NEW_URI) }
         coVerify { fileManager.deleteFileAtFullPath("/image/cover.webp") }
     }

@@ -1,9 +1,11 @@
 package com.kintmin.data.local_file
 
+import android.Manifest
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
@@ -12,6 +14,8 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import com.kintmin.data.backup.BackupFiles
 import com.kintmin.data.local_file.model.CopiedAudioInfo
 import com.kintmin.data.local_file.model.DeviceAudioFile
@@ -19,15 +23,14 @@ import com.kintmin.data.local_file.model.DeviceAudioInfo
 import com.kintmin.data.local_file.model.ExportedAudioInfo
 import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.domain.common.suspendRunCatching
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.security.MessageDigest
 import java.util.UUID
-import androidx.core.net.toUri
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import okio.Path
 import okio.Path.Companion.toOkioPath
 
@@ -274,7 +277,8 @@ internal class FileManagerImpl(
             appContext.contentResolver.query(
                 collection,
                 arrayOf(MediaStore.Audio.Media._ID, folderColumn),
-                null, null, null,
+                // 빼지 않으면 앱이 깐 알림음 폴더가 하나씩 따로 떠서 음악 폴더가 묻힌다.
+                "${MediaStore.Audio.Media.IS_MUSIC} != 0", null, null,
             )?.use { cursor ->
                 while (cursor.moveToNext()) {
                     val raw = cursor.getString(1) ?: continue
@@ -295,6 +299,8 @@ internal class FileManagerImpl(
 
     override suspend fun resolveDeviceAudioUri(contentUriString: String): Result<String?> = suspendRunCatching {
         withContext(Dispatchers.IO) {
+            // 선택기가 준 일시 허가는 MediaStore 주소에도 걸려 조회가 통과하지만, 앱을 다시 켜면 사라져 끊긴 곡이 된다.
+            if (!hasDeviceAudioPermission()) return@withContext null
             val uri = contentUriString.toUri()
             val mediaUri = when {
                 uri.authority == MediaStore.AUTHORITY -> uri
@@ -304,7 +310,6 @@ internal class FileManagerImpl(
                 else -> null
             } ?: return@withContext null
             // 파일 테이블 URI 로 올 수도 있어 음원 URI 로 맞춘다. 같은 파일이 한 문자열로만 저장돼야 한다.
-            // 읽기 권한이 없으면 MediaStore 가 다른 앱의 파일을 보여 주지 않아 아래 조회에서 걸러진다.
             val id = runCatching { ContentUris.parseId(mediaUri) }.getOrNull()?.takeIf { it >= 0 } ?: return@withContext null
             val audioUri = ContentUris.withAppendedId(deviceAudioCollection(), id)
             val exists = appContext.contentResolver.query(
@@ -312,6 +317,15 @@ internal class FileManagerImpl(
             )?.use { it.moveToFirst() } ?: false
             if (exists) audioUri.toString() else null
         }
+    }
+
+    private fun hasDeviceAudioPermission(): Boolean {
+        val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_AUDIO
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+        return ContextCompat.checkSelfPermission(appContext, permission) == PackageManager.PERMISSION_GRANTED
     }
 
     override suspend fun readDeviceAudio(uri: String): Result<DeviceAudioInfo> = suspendRunCatching {

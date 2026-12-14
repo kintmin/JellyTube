@@ -105,7 +105,7 @@ fun AudioMediaDetailInfoView(
                 value = when (state) {
                     AudioMediaDetailUiState.DeviceAudioState.Linked -> "기기 파일에 연결됨"
                     AudioMediaDetailUiState.DeviceAudioState.Unavailable ->
-                        "연결 끊김. 원본을 찾을 수 없습니다. 같은 폴더를 다시 등록하면 이어집니다."
+                        "연결 끊김. 원본을 찾을 수 없습니다. 파일이 든 폴더를 다시 등록하면 이어집니다."
                 },
                 valueColor = if (state == AudioMediaDetailUiState.DeviceAudioState.Unavailable) {
                     destructiveContent

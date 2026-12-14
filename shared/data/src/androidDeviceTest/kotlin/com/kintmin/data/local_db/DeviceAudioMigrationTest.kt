@@ -49,7 +49,7 @@ class DeviceAudioMigrationTest {
     }
 
     @Test
-    fun `곡 테이블을 다시 만들어도 곡에 딸린 행이 남는다`() = runTest {
+    fun 곡_테이블을_다시_만들어도_곡에_딸린_행이_남는다() = runTest {
         val db = Room.databaseBuilder<JellyTubeDatabase>(context, dbFile.path)
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.IO)

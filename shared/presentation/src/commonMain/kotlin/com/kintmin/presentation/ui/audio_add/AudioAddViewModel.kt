@@ -6,6 +6,9 @@ import com.kintmin.domain.app_setting.usecase.FetchShouldInsertAtTopOnDownloadFl
 import com.kintmin.domain.app_setting.usecase.UpdatePlaylistIdOnDownloadUseCase
 import com.kintmin.domain.app_setting.usecase.UpdateShouldInsertAtTopOnDownloadUseCase
 import com.kintmin.domain.audio_media.model.AudioMedia
+import com.kintmin.domain.audio_media.model.DeviceAudioRegistration
+import com.kintmin.presentation.port.PlaybackController
+import com.kintmin.presentation.port.model.toMediaControlData
 import com.kintmin.domain.audio_media.usecase.FetchRecentAudioMediaFlowUseCase
 import com.kintmin.domain.audio_media.usecase.ImportSharedAudioMediaUseCase
 import com.kintmin.domain.audio_media.usecase.FetchDeviceAudioFoldersUseCase
@@ -43,6 +46,7 @@ class AudioAddViewModel(
     private val registerDeviceAudioUseCase: RegisterDeviceAudioUseCase,
     private val fetchDeviceAudioFoldersUseCase: FetchDeviceAudioFoldersUseCase,
     private val getFirstLandedPlaylistUseCase: GetFirstLandedPlaylistUseCase,
+    private val playbackController: PlaybackController,
 ) : ViewModel() {
 
     private val isPlaylistIdOnDownloadBottomSheetVisible = MutableStateFlow(false)
@@ -189,6 +193,8 @@ class AudioAddViewModel(
                 if (pending.isDeviceFolder) {
                     registerDeviceAudioUseCase(uriString, playlistIdOverride = playlistId)
                         .onSuccess(tally::count)
+                        // 큐는 옛 주소를 들고 있어, 바꾸지 않으면 다음 차례에 다시 끊긴 곡으로 기록된다.
+                        .onSuccess { if (it is DeviceAudioRegistration.Relinked) replaceQueuedItem(it.relinked) }
                         .onFailure(tally::fail)
                 } else {
                     importSharedAudioMediaUseCase(uriString, playlistIdOverride = playlistId)
@@ -204,6 +210,10 @@ class AudioAddViewModel(
                 eventChannel.send(AudioAddEvent.ShowToast(error))
             }
         }
+    }
+
+    private fun replaceQueuedItem(audioMedia: AudioMedia) {
+        playbackController.tryReplaceMediaItem(mediaId = audioMedia.id, mediaItem = audioMedia.toMediaControlData())
     }
 
     private fun navigateToFirstLandedPlaylist(audioMediaId: Int) {

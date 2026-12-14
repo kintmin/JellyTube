@@ -376,7 +376,7 @@ internal class AudioMediaRepositoryImpl constructor(
                         val registration = registerDeviceAudio(deviceUri, playlistIdOnDownload, shouldInsertAtTopOnDownload).getOrThrow()
                     ) {
                         is DeviceAudioRegistration.Added -> registration.added
-                        DeviceAudioRegistration.Relinked, DeviceAudioRegistration.AlreadyExists -> throw AlreadyDownloadedMedia()
+                        is DeviceAudioRegistration.Relinked, DeviceAudioRegistration.AlreadyExists -> throw AlreadyDownloadedMedia()
                     }
                 }
 
@@ -432,7 +432,7 @@ internal class AudioMediaRepositoryImpl constructor(
                 val oldUri = existing.deviceAudioUri
                 return@suspendRunCatching if (oldUri != null && !fileManager.canReadDeviceAudio(oldUri)) {
                     audioMediaDao.relinkDeviceAudio(existing.id, uri)
-                    DeviceAudioRegistration.Relinked
+                    DeviceAudioRegistration.Relinked(audioMediaDao.getDataById(existing.id).toDomain(fileManager).getOrThrow())
                 } else {
                     DeviceAudioRegistration.AlreadyExists
                 }

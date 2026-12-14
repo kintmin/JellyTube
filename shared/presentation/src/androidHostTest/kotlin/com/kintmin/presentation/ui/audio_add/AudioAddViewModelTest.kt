@@ -16,6 +16,10 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.datetime.LocalDateTime
+import com.kintmin.domain.audio_media.model.AudioFile
+import io.mockk.verify
+import com.kintmin.presentation.port.PlaybackController
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -37,6 +41,7 @@ class AudioAddViewModelTest {
     private val files = listOf("content://a", "content://b", "content://c")
     private val importAudio = mockk<ImportSharedAudioMediaUseCase>()
     private val registerAudio = mockk<RegisterDeviceAudioUseCase>()
+    private val playbackController = mockk<PlaybackController>(relaxed = true)
     private val fetchFolders = mockk<FetchDeviceAudioFoldersUseCase>()
     private val getFirstLandedPlaylist = mockk<GetFirstLandedPlaylistUseCase>()
     private val fetchRecent = mockk<FetchRecentAudioMediaFlowUseCase> {
@@ -74,13 +79,19 @@ class AudioAddViewModelTest {
         registerDeviceAudioUseCase = registerAudio,
         fetchDeviceAudioFoldersUseCase = fetchFolders,
         getFirstLandedPlaylistUseCase = getFirstLandedPlaylist,
+        playbackController = playbackController,
     )
 
     @Test
     fun `폴더를 고르면 그 폴더의 음원을 고른 곳에 등록하고 결과를 나눠 알린다`() = runTest(UnconfinedTestDispatcher()) {
         coEvery { fetchFolders() } returns Result.success(listOf(DeviceAudioFolder("Music/봄", files)))
         coEvery { registerAudio("content://a", 7) } returns Result.success(DeviceAudioRegistration.Added(mockk()))
-        coEvery { registerAudio("content://b", 7) } returns Result.success(DeviceAudioRegistration.Relinked)
+        val relinked = AudioMedia(
+            id = 5, source = "", name = "", artist = "", description = "", audioDuration = null,
+            audioFile = AudioFile.Device("content://b"), imageFileFullPath = null,
+            createdTime = LocalDateTime(2026, 1, 1, 0, 0),
+        )
+        coEvery { registerAudio("content://b", 7) } returns Result.success(DeviceAudioRegistration.Relinked(relinked))
         coEvery { registerAudio("content://c", 7) } returns Result.success(DeviceAudioRegistration.AlreadyExists)
         val viewModel = viewModel()
         backgroundScope.launch { viewModel.uiState.collect {} }
@@ -94,6 +105,7 @@ class AudioAddViewModelTest {
         viewModel.sendIntent(AudioAddIntent.OnSelectImportPlaylist(7))
 
         coVerify(exactly = 0) { importAudio(any(), any()) }
+        verify { playbackController.tryReplaceMediaItem(5, any()) }
         assertEquals(
             listOf(AudioAddEvent.ShowToast("1개 파일을 가져왔습니다. 1곡의 끊긴 원본을 다시 이었습니다. 1곡은 이미 있어 건너뛰었습니다.")),
             events,

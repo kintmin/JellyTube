@@ -12,7 +12,7 @@ internal class ImportTally {
     fun count(registration: DeviceAudioRegistration) {
         when (registration) {
             is DeviceAudioRegistration.Added -> addedCount++
-            DeviceAudioRegistration.Relinked -> relinkedCount++
+            is DeviceAudioRegistration.Relinked -> relinkedCount++
             DeviceAudioRegistration.AlreadyExists -> existingCount++
         }
     }
