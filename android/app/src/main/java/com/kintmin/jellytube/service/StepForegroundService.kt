@@ -56,7 +56,9 @@ import org.koin.core.component.inject
 import kotlin.time.Clock
 
 /**
- * Known Issue: 자정에 Foreground가 안 켜져 있었다면, 당일 걸음수는 누락될 수 있음.
+ * Known Issue:
+ * - 자정에 Foreground가 안 켜져 있었다면, 당일 걸음수는 누락될 수 있음.
+ * - 앱 업데이트가 끝나고 서비스가 다시 뜨기 전에 재부팅되면, 서비스가 마지막으로 기록한 뒤의 걸음수는 누락될 수 있음.
  */
 @OptIn(FlowPreview::class)
 class StepForegroundService : Service(), KoinComponent {
