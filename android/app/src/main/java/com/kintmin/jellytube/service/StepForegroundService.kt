@@ -23,15 +23,15 @@ import com.kintmin.domain.app_setting.usecase.FetchIsStepEnabledFlowUseCase
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.extension.toBasicIsoString
 import com.kintmin.domain.step.DailyResetMark
-import com.kintmin.domain.step.StepSlot
 import com.kintmin.domain.step.usecase.BackupStepSensorUseCase
-import com.kintmin.domain.step.usecase.GetLastStepSensorForTodayUseCase
+import com.kintmin.domain.step.usecase.GetLastStepDataSinceUseCase
 import com.kintmin.domain.step.usecase.GetStepCountUseCase
 import com.kintmin.domain.step.usecase.ResetDataOncePerDayUseCase
-import com.kintmin.domain.step.usecase.UpdateLastStepSensorUseCase
+import com.kintmin.domain.step.usecase.WriteSlotRowUseCase
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.ErrorLog
+import com.kintmin.log.model.SentryEvent
 import com.kintmin.jellytube.push_notification.PushNotificationIds
 import com.kintmin.jellytube.push_notification.PushNotificationManager
 import com.kintmin.jellytube.push_notification.notifications.SensorStepNotification
@@ -42,8 +42,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.sample
@@ -101,8 +101,8 @@ class StepForegroundService : Service(), KoinComponent {
     private val fetchIsStepEnabledFlowUseCase: FetchIsStepEnabledFlowUseCase by inject()
 
     private val getStepCountUseCase: GetStepCountUseCase by inject()
-    private val getLastStepSensorForTodayUseCase: GetLastStepSensorForTodayUseCase by inject()
-    private val updateLastStepSensorUseCase: UpdateLastStepSensorUseCase by inject()
+    private val getLastStepDataSinceUseCase: GetLastStepDataSinceUseCase by inject()
+    private val writeSlotRowUseCase: WriteSlotRowUseCase by inject()
     private val appLog: AppLog by inject()
 
     private val foregroundServiceScope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
@@ -112,18 +112,18 @@ class StepForegroundService : Service(), KoinComponent {
     private val currentStep = MutableStateFlow(0)
     private val currentStepSensor = MutableStateFlow<Long?>(null)
 
-    private var todayLastSavedStepSensorWhenStarted: Long? = null
+    private val stepSensorEvents = Channel<Long>(Channel.UNLIMITED)
 
     private val timeZoneFlow = MutableStateFlow(TimeZone.currentSystemDefault())
 
-    private val stepSensorProcessor = StepSensorProcessor(
-        backupUnitMillis = StepSlot.MILLIS,
-        getTimeZone = { timeZoneFlow.value },
-        onBackupSensor = { sensor, saveMillis ->
-            foregroundServiceScope.launch { backupStepSensorUseCase(sensor, saveMillis) }
-        },
-        onDailyReset = { checkDailyReset() },
-    )
+    private val stepSensorProcessor by lazy {
+        StepSensorProcessor(
+            getTimeZone = { timeZoneFlow.value },
+            getLastStepDataSinceUseCase = getLastStepDataSinceUseCase,
+            backupStepSensorUseCase = backupStepSensorUseCase,
+            writeSlotRowUseCase = writeSlotRowUseCase,
+        )
+    }
 
     private val dateChangeBroadcastReceiver = DateChangeBroadcastReceiver().apply {
         setOnDateChangedListener(object : DateChangeBroadcastReceiver.OnDateChangedListener {
@@ -133,17 +133,13 @@ class StepForegroundService : Service(), KoinComponent {
 
             override fun onTimeChanged() {
                 // 사용자가 시간을 변경하거나, NTP 보정으로 인해 불리는 경우
-                currentStepSensor.value?.let {
-                    stepSensorProcessor.forceBackupWithCurrentTime(it, System.currentTimeMillis())
-                }
+                onClockChanged("TIME")
             }
 
             override fun onTimezoneChanged(timeZone: String) {
                 val tz = runCatching { TimeZone.of(timeZone) }.getOrDefault(TimeZone.currentSystemDefault())
                 timeZoneFlow.update { tz }
-                currentStepSensor.value?.let {
-                    stepSensorProcessor.forceBackupWithCurrentTime(it, System.currentTimeMillis())
-                }
+                onClockChanged("TIME_ZONE")
             }
         })
     }
@@ -179,9 +175,7 @@ class StepForegroundService : Service(), KoinComponent {
                 return@launch
             }
 
-            val today = Clock.System.now().toLocalDateTime(timeZoneFlow.value).date.toBasicIsoString()
-            todayLastSavedStepSensorWhenStarted = getLastStepSensorForTodayUseCase(today)
-            currentStep.update { getStepCountUseCase(today) }
+            currentStep.update { getStepCountUseCase(today()) }
 
             // getStepCountUseCase가 suspend되는 동안 자정이 지날 수 있음.
             // 날짜가 바뀐 경우 어제 걸음수를 오늘 걸음수로 사용하지 않도록 0으로 처리.
@@ -191,7 +185,7 @@ class StepForegroundService : Service(), KoinComponent {
                 registerStepResetReceiver()
                 registerLightDarkModeSwitchListener()
                 syncPushNotification()
-                syncLastStepSensor()
+                collectStepSensor()
             }.onFailure {
                 appLog.sendErrorLog(ErrorLog(LogTag.STEP_COUNT, "걸음 센서 등록 실패", it))
                 stopSelf()
@@ -272,13 +266,51 @@ class StepForegroundService : Service(), KoinComponent {
         }
     }
 
-    private fun syncLastStepSensor() {
+    /** 첫 값으로 시작 고정행을 넣고, 이후 값은 slot행으로 남긴다. 한 코루틴이 차례로 처리해 쓰기 순서가 섞이지 않는다. */
+    private fun collectStepSensor() {
         foregroundServiceScope.launch {
-            currentStepSensor.filterNotNull().collect {
-                updateLastStepSensorUseCase(it)
+            startMeasure(stepSensorEvents.receive())
+            for (stepSensor in stepSensorEvents) {
+                onStepSensorChanged(stepSensor)
             }
         }
     }
+
+    private suspend fun startMeasure(firstStepSensor: Long) {
+        val nowMillis = System.currentTimeMillis()
+        val bootMillis = nowMillis - SystemClock.elapsedRealtime()
+        val started = stepSensorProcessor.start(firstStepSensor, nowMillis, bootMillis)
+        currentStepSensor.update { firstStepSensor }
+        // 시작 고정행이 들어간 뒤라 DB 만으로 부팅 뒤 걸음까지 센다.
+        currentStep.update { getStepCountUseCase(today()) }
+        appLog.sendSentryEvent(
+            SentryEvent.StepMeasureStarted(
+                stepSensor = firstStepSensor,
+                bootMillis = bootMillis,
+                todayLastRowMillis = started.todayLastRowMillis,
+                insertedBootZero = started.insertedBootZero,
+                timeZoneId = timeZoneFlow.value.id,
+            )
+        )
+    }
+
+    private suspend fun onStepSensorChanged(stepSensor: Long) {
+        // 하루 초기화는 직전 센서 값으로 자정 행을 남기므로 값을 바꾸기 전에 본다.
+        checkDailyReset()
+        currentStepSensor.value?.let { prev -> currentStep.update { it + (stepSensor - prev).toInt() } }
+        currentStepSensor.update { stepSensor }
+        stepSensorProcessor.onStepSensorChanged(stepSensor, System.currentTimeMillis())
+    }
+
+    private fun onClockChanged(kind: String) {
+        val stepSensor = currentStepSensor.value ?: return
+        foregroundServiceScope.launch {
+            stepSensorProcessor.onClockChanged(stepSensor, System.currentTimeMillis())
+            appLog.sendSentryEvent(SentryEvent.StepClockChanged(kind, stepSensor, timeZoneFlow.value.id))
+        }
+    }
+
+    private fun today(): String = Clock.System.now().toLocalDateTime(timeZoneFlow.value).date.toBasicIsoString()
 
     private fun updateForegroundNotification() {
         pushNotificationManager.sendNotification(
@@ -289,25 +321,12 @@ class StepForegroundService : Service(), KoinComponent {
     }
 
     private fun updateStep(newStepSensor: Long) {
-        val prevStepSensor = currentStepSensor.value
-        val currentMillis = System.currentTimeMillis()
-        val bootMillis = currentMillis - SystemClock.elapsedRealtime()
-        stepSensorProcessor.updateStep(
-            prevStepSensor = prevStepSensor,
-            newStepSensor = newStepSensor,
-            currentMillis = currentMillis,
-            todayLastSavedStepSensor = todayLastSavedStepSensorWhenStarted,
-            bootMillis = bootMillis,
-        ) { delta ->
-            currentStep.update { it + delta }
-        }
-        currentStepSensor.update { newStepSensor }
+        stepSensorEvents.trySend(newStepSensor)
     }
 
     private fun checkDailyReset() {
         resetDataOncePerDayUseCase.invoke(dailyResetMark, currentStep.value, currentStepSensor.value, timeZoneFlow.value) {
             currentStep.update { 0 }
-            todayLastSavedStepSensorWhenStarted = null
         }
     }
 }

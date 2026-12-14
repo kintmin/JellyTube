@@ -1,109 +1,83 @@
 package com.kintmin.jellytube.service
 
 import com.kintmin.domain.extension.startOfDayMillis
-import kotlin.time.Instant
-import kotlinx.datetime.LocalDateTime
+import com.kintmin.domain.step.SlotRowMark
+import com.kintmin.domain.step.model.StepData
+import com.kintmin.domain.step.usecase.BackupStepSensorUseCase
+import com.kintmin.domain.step.usecase.GetLastStepDataSinceUseCase
+import com.kintmin.domain.step.usecase.WriteSlotRowUseCase
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 
+/**
+ * https://source.android.com/docs/core/interaction/sensors/sensor-types#step_counter
+ * https://source.android.com/docs/core/interaction/sensors/report-modes#on-change
+ *
+ * 걸음수 센서는 Reporting-mode: On-change 이고, 센서에 register할 때 무조건 1번 이벤트를 받는다.
+ * (변경으로 인한 트리거가 아닌 활성화로 인한 트리거) 그 첫 값이 [start] 로 간다.
+ */
 class StepSensorProcessor(
-    private val backupUnitMillis: Long,
     private val getTimeZone: () -> TimeZone,
-    private val onBackupSensor: (stepSensor: Long, saveMillis: Long) -> Unit,
-    private val onDailyReset: () -> Unit,
+    private val getLastStepDataSinceUseCase: GetLastStepDataSinceUseCase,
+    private val backupStepSensorUseCase: BackupStepSensorUseCase,
+    private val writeSlotRowUseCase: WriteSlotRowUseCase,
 ) {
 
-    var lastBackupUnitMillis: Long? = null
+    private val mark = SlotRowMark()
 
-    /**
-     * https://source.android.com/docs/core/interaction/sensors/sensor-types#step_counter
-     * https://source.android.com/docs/core/interaction/sensors/report-modes#on-change
-     *
-     * 걸음수 센서는 Reporting-mode: On-change 이고, 센서에 register할 때 무조건 1번 이벤트를 받는다.
-     * (변경으로 인한 트리거가 아닌 활성화로 인한 트리거)
-     */
-    fun updateStep(
-        prevStepSensor: Long?,
-        newStepSensor: Long,
-        currentMillis: Long,
-        todayLastSavedStepSensor: Long?,
-        bootMillis: Long,
-        onStepDelta: (Int) -> Unit,
-    ) {
-        // prevStepSensor는 in-memory 캐시로, 서비스 시작 직후에는 항상 null
-        val isNewlyStartedForeground = prevStepSensor == null
-        if (isNewlyStartedForeground) {
-            val delta = when {
-                todayLastSavedStepSensor != null -> {
-                    if (newStepSensor >= todayLastSavedStepSensor) {
-                        (newStepSensor - todayLastSavedStepSensor).toInt()  // 서비스 꺼짐 ~ 재시작: 센서 기반 복원
-                    } else {
-                        newStepSensor.toInt()  // 센서 리셋(재부팅)으로 간주. 리셋 이후 누적값 전체를 delta로
-                    }
-                }
-                // Known Issue: 오늘 기준점이 없다면 (자정에 Foreground가 안 켜져 있었다면), 당일 걸음수는 누락될 수 있음.
-                else -> {
-                    if (bootMillis >= todayStartMillis(currentMillis)) {
-                        newStepSensor.toInt()   // 부팅이 오늘이면, 부팅 이후 누적값 전체를 delta로 (부팅 전 걸음수는 누락)
-                    } else {
-                        0   // 기준점도 없고 부팅도 어제 이전이면 센서 누적값 중 오늘 몫을 알 수 없다. (완전 누락)
-                    }
-                }
-            }
-            if (delta > 0) onStepDelta(delta)
-            forceBackupWithCurrentTime(newStepSensor, currentMillis)
-        } else {
-            val stepDelta = (newStepSensor - prevStepSensor).toInt()
-            onStepDelta(stepDelta)
-            backupStepSensor(
-                stepSensor = prevStepSensor,
-                currentMillis = currentMillis,
-            )
-        }
-    }
-
-    fun forceBackupWithCurrentTime(stepSensor: Long, currentMillis: Long) {
-        onBackupSensor(stepSensor, currentMillis)
-
-        // 같은 버킷 내 중복 저장 방지 기준점을 현재 버킷으로 설정.
-        val currentUnitMillis = truncateToUnitMillis(currentMillis, getTimeZone())
-        lastBackupUnitMillis = currentUnitMillis
-    }
-
-    /** 버킷이 점프될 수 있다. */
-    fun backupStepSensor(stepSensor: Long, currentMillis: Long) {
+    suspend fun start(firstStepSensor: Long, nowMillis: Long, bootMillis: Long): StepMeasureStart {
         val timeZone = getTimeZone()
-        val currentUnitMillis = truncateToUnitMillis(currentMillis, timeZone)
-        val currentUnitLdt = Instant.fromEpochMilliseconds(currentUnitMillis).toLocalDateTime(timeZone)
+        val todayStartMillis = Instant.fromEpochMilliseconds(nowMillis).toLocalDateTime(timeZone).date.startOfDayMillis(timeZone)
+        val todayLastRowMillis = getLastStepDataSinceUseCase(todayStartMillis).map { it?.rawCreatedTime }
 
-        val lastBackup = lastBackupUnitMillis
-        if (lastBackup != null && currentUnitMillis <= lastBackup) return
+        val rows = startFixedRows(firstStepSensor, nowMillis, bootMillis, todayStartMillis, todayLastRowMillis, timeZone.id)
+        rows.forEach { backupStepSensorUseCase(it.stepSensor, it.rawCreatedTime, it.timeZoneId) }
+        mark.split()
 
-        val saveMillis = lastBackupUnitMillis?.let { it + backupUnitMillis } ?: currentUnitMillis
-
-        if (currentUnitLdt.hour == 0 && currentUnitLdt.minute == 0) {
-            onDailyReset()
-        } else {
-            onBackupSensor(stepSensor, saveMillis)
-        }
-
-        lastBackupUnitMillis = currentUnitMillis
+        return StepMeasureStart(
+            todayLastRowMillis = todayLastRowMillis.getOrNull(),
+            insertedBootZero = rows.size > 1,
+        )
     }
 
-    private fun todayStartMillis(currentMillis: Long): Long {
-        val timeZone = getTimeZone()
-        return Instant.fromEpochMilliseconds(currentMillis)
-            .toLocalDateTime(timeZone)
-            .date
-            .startOfDayMillis(timeZone)
+    suspend fun onStepSensorChanged(stepSensor: Long, nowMillis: Long) {
+        writeSlotRowUseCase(mark, nowMillis, stepSensor, getTimeZone())
     }
 
-    fun truncateToUnitMillis(millis: Long, timeZone: TimeZone): Long {
-        val unitMinutes = (backupUnitMillis / 60_000L).toInt()
-        val ldt = Instant.fromEpochMilliseconds(millis).toLocalDateTime(timeZone)
-        val truncatedMinute = (ldt.minute / unitMinutes) * unitMinutes
-        val truncatedLdt = LocalDateTime(ldt.year, ldt.month, ldt.day, ldt.hour, truncatedMinute, 0, 0)
-        return truncatedLdt.toInstant(timeZone).toEpochMilliseconds()
+    suspend fun onClockChanged(stepSensor: Long, nowMillis: Long) {
+        backupStepSensorUseCase(stepSensor, nowMillis, getTimeZone().id)
+        mark.split()
+    }
+}
+
+data class StepMeasureStart(
+    val todayLastRowMillis: Long?,
+    val insertedBootZero: Boolean,
+)
+
+/**
+ * 걸음수 센서는 재부팅할 때만 0 으로 돌아간다. 그래서 부팅 시각의 값은 0 이다.
+ * https://source.android.com/docs/core/interaction/sensors/sensor-types#step_counter
+ *
+ * 0 은 확실할 때만 둔다 — 있는 행 앞에 놓이면 그 행의 누적값이 통째로 걸음이 된다.
+ */
+internal fun startFixedRows(
+    firstStepSensor: Long,
+    nowMillis: Long,
+    bootMillis: Long,
+    todayStartMillis: Long,
+    todayLastRowMillis: Result<Long?>,
+    timeZoneId: String,
+): List<StepData> {
+    val rebootedSinceLastRow = todayLastRowMillis.fold(
+        onSuccess = { bootMillis > (it ?: todayStartMillis) },
+        onFailure = { false },
+    )
+    val firstRow = StepData(rawCreatedTime = nowMillis, stepSensor = firstStepSensor, timeZoneId = timeZoneId)
+    return if (rebootedSinceLastRow) {
+        listOf(StepData(rawCreatedTime = bootMillis, stepSensor = 0L), firstRow)
+    } else {
+        listOf(firstRow)
     }
 }

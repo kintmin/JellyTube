@@ -7,4 +7,5 @@ import androidx.room.PrimaryKey
 data class StepEntity(
     @PrimaryKey val rawCreatedTime: Long,
     val stepSensor: Long,
+    val timeZoneId: String? = null,
 )

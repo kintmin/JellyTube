@@ -12,7 +12,6 @@ import com.kintmin.domain.step.repository.StepRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -25,43 +24,29 @@ class StepRepositoryImpl constructor(
     private val datastoreUtil: DatastoreUtil,
 ) : StepRepository {
 
-    override fun getLastStepSensorForToday(today: String): Flow<Long?> {
-        return combine(
-            datastoreUtil.getData(PreferencesKey.LastStepSensor),
-            datastoreUtil.getData(PreferencesKey.LastStepSensorDate),
-        ) { sensor, date -> if (date == today) sensor else null }
-    }
-
-    override fun getLastStepSensorDate(): Flow<String?> {
-        return datastoreUtil.getData(PreferencesKey.LastStepSensorDate)
-    }
-
     override fun getAccelerateStep(): Flow<Int?> {
         return datastoreUtil.getData(PreferencesKey.AccelerateStep)
-    }
-
-    override suspend fun updateLastStepSensor(newSensor: Long): Result<Unit> {
-        return datastoreUtil.updateData(PreferencesKey.LastStepSensor, newSensor)
-    }
-
-    override suspend fun updateLastStepSensorDate(date: String): Result<Unit> {
-        return datastoreUtil.updateData(PreferencesKey.LastStepSensorDate, date)
     }
 
     override suspend fun updateAccelerateStep(newStep: Int): Result<Unit> {
         return datastoreUtil.updateData(PreferencesKey.AccelerateStep, newStep)
     }
 
-    override suspend fun insertStepSensor(rawCreatedTime: Long, stepSensor: Long): Result<Unit> {
+    override suspend fun insertStepSensor(stepData: StepData): Result<Unit> {
         return withContext(Dispatchers.IO) {
-            suspendRunCatching {
-                stepDao.insert(
-                    StepEntity(
-                        rawCreatedTime = rawCreatedTime,
-                        stepSensor = stepSensor,
-                    )
-                )
-            }
+            suspendRunCatching { stepDao.insert(stepData.toEntity()) }
+        }
+    }
+
+    override suspend fun replaceStepRow(oldRawCreatedTime: Long, stepData: StepData): Result<Unit> {
+        return withContext(Dispatchers.IO) {
+            suspendRunCatching { stepDao.replaceRow(oldRawCreatedTime, stepData.toEntity()) }
+        }
+    }
+
+    override suspend fun getLastStepDataSince(startMillis: Long): Result<StepData?> {
+        return withContext(Dispatchers.IO) {
+            suspendRunCatching { stepDao.getLastSince(startMillis)?.toStepData() }
         }
     }
 
@@ -75,9 +60,7 @@ class StepRepositoryImpl constructor(
                 stepDao.replaceBetween(
                     startUtc = startMillis,
                     endUtc = endMillis,
-                    entities = stepDataList.map {
-                        StepEntity(rawCreatedTime = it.rawCreatedTime, stepSensor = it.stepSensor)
-                    },
+                    entities = stepDataList.map { it.toEntity() },
                 )
             }
         }
@@ -119,5 +102,12 @@ class StepRepositoryImpl constructor(
     private fun StepEntity.toStepData() = StepData(
         rawCreatedTime = rawCreatedTime,
         stepSensor = stepSensor,
+        timeZoneId = timeZoneId,
+    )
+
+    private fun StepData.toEntity() = StepEntity(
+        rawCreatedTime = rawCreatedTime,
+        stepSensor = stepSensor,
+        timeZoneId = timeZoneId,
     )
 }

@@ -194,7 +194,7 @@ class AudioMediaFacade constructor(
                     )
                 }
                 stepDao.insertAllIgnoringExisting(
-                    plan.steps.map { StepEntity(rawCreatedTime = it.createdTimeMillis, stepSensor = it.stepSensor) }
+                    plan.steps.map { StepEntity(rawCreatedTime = it.createdTimeMillis, stepSensor = it.stepSensor, timeZoneId = it.timeZoneId) }
                 )
                 if (plan.listenEvents.isNotEmpty()) {
                     val events = plan.listenEvents.map { event ->

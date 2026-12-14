@@ -37,7 +37,7 @@ class MigrationDtoMapperTest {
             ),
             tracks = listOf(MigrationTrack(2, 1, 1)),
             editProjects = listOf(MigrationEditProject(1, "{}")),
-            steps = listOf(MigrationStep(8, 9)),
+            steps = listOf(MigrationStep(8, 9), MigrationStep(10, 11, "Asia/Seoul")),
         ),
         files = listOf(MigrationFileEntry(MigrationFile(MigrationFileKind.AUDIO, "a.m4a"), 10)),
         downloadSettings = MigrationDownloadSettings(shouldInsertAtTop = true, playlistId = 2),
