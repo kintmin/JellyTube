@@ -15,8 +15,6 @@ import com.kintmin.presentation.port.completeAudioEditSave
 import com.kintmin.presentation.port.model.WorkResultNotice
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
@@ -28,9 +26,8 @@ internal class IosStartAudioEditSave(
     private val saveEditedAudioAsNewMediaUseCase: SaveEditedAudioAsNewMediaUseCase,
     private val mediaControllerManager: PlaybackController,
     private val appLog: AppLog,
+    private val scope: CoroutineScope,
 ) : StartAudioEditSave {
-
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     override fun overwrite(audioMediaId: Int, timeline: AudioEditTimeline): Result<Unit> =
         launchSave(isOverwrite = true) { applyAudioEditUseCase(audioMediaId = audioMediaId, timeline = timeline) }

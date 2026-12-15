@@ -7,9 +7,7 @@ import com.kintmin.domain.listen_history.repository.ListenHistoryRepository
 import com.kintmin.domain.listen_history.rule.ListeningSessionTracker
 import com.kintmin.presentation.port.PlaybackController
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -23,7 +21,7 @@ class ListenHistoryRecorder(
     private val repository: ListenHistoryRepository,
     private val playbackController: PlaybackController,
     private val tracker: ListeningSessionTracker = ListeningSessionTracker(),
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
+    private val scope: CoroutineScope,
 ) {
 
     private val writes = Channel<ListeningWrite>(Channel.UNLIMITED)

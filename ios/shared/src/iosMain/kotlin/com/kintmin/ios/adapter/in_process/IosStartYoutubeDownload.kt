@@ -14,8 +14,6 @@ import com.kintmin.presentation.port.addDownloadedMedia
 import com.kintmin.presentation.port.model.RunningTask
 import com.kintmin.presentation.port.model.WorkResultNotice
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlin.time.DurationUnit
 
@@ -30,9 +28,8 @@ internal class IosStartYoutubeDownload(
     private val mediaControllerManager: PlaybackController,
     private val appLog: AppLog,
     private val downloadTargetStore: IosDownloadTargetStore,
+    private val scope: CoroutineScope,
 ) : StartYoutubeDownload {
-
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     override fun invoke(url: String, playlistId: Int) {
         downloadTargetStore.save(url, playlistId)

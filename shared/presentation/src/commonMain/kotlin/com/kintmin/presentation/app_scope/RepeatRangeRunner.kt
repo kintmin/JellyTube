@@ -2,9 +2,7 @@ package com.kintmin.presentation.app_scope
 
 import com.kintmin.presentation.port.PlaybackController
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
@@ -13,12 +11,10 @@ import kotlin.time.Duration.Companion.seconds
 /**
  * **화면이 아니라 앱에 하나만 있어야 한다.** 화면 폴링에 매달면 플레이어 화면을 닫거나 기기 화면이
  * 꺼지는 순간 끝점을 지나쳐 흘러간다.
- *
- * **[scope] 는 메인 디스패처여야 한다.** 재생 포트 구현이 양 플랫폼 모두 메인 스레드 전용이다.
  */
 class RepeatRangeRunner(
     private val playbackController: PlaybackController,
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
+    private val scope: CoroutineScope,
 ) {
 
     private var job: Job? = null

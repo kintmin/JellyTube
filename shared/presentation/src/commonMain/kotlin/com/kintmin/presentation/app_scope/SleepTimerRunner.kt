@@ -9,9 +9,7 @@ import com.kintmin.log.model.DebugLog
 import com.kintmin.presentation.port.AudioPreviewPlayer
 import com.kintmin.presentation.port.PlaybackController
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -22,15 +20,13 @@ import kotlin.time.TimeSource
 /**
  * **화면이 아니라 앱에 하나만 있어야 한다.** 화면에 매달면 화면을 떠나는 순간 타이머가 죽는다.
  * 앱에 하나로 두면 재생이 프로세스를 살려 두는 동안 같이 살아 있다.
- *
- * **[scope] 는 메인 디스패처여야 한다.** 재생 포트 구현이 양 플랫폼 모두 메인 스레드 전용이다.
  */
 class SleepTimerRunner(
     private val playbackController: PlaybackController,
     private val announcementPlayer: AudioPreviewPlayer,
     private val appLog: AppLog,
     private val timeSource: TimeSource = TimeSource.Monotonic,
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
+    private val scope: CoroutineScope,
 ) {
 
     private var schedule: SleepTimerSchedule? = null

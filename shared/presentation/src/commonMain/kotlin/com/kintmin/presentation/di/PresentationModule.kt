@@ -51,20 +51,29 @@ import com.kintmin.presentation.ui.setting.file_share_receive.SettingFileShareRe
 import com.kintmin.presentation.ui.step.StepViewModel
 import com.kintmin.presentation.ui.thumbnail_edit.ThumbnailEditViewModel
 import com.kintmin.presentation.ui.year_in_listening.YearInListeningViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
+import org.koin.core.qualifier.Qualifier
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
+/** 화면보다 오래 사는 일의 scope. 재생 포트 구현이 양 플랫폼 모두 메인 스레드 전용이라 메인이다. */
+val AppScope: Qualifier = named("AppScope")
+
 val presentationModule: Module = module {
-    single { SleepTimerRunner(get(), get(), get()) }
-    single { RepeatRangeRunner(get()) }
-    single { ListenHistoryRecorder(get(), get()) }
-    single { UnavailableAudioRecorder(get()) }
-    single { SecretModeRunner(get(), get(), get(), get(), get(), get()) }
-    single<RefreshQueuedAudioMediaInfo> { RefreshQueuedAudioMediaInfoImpl(get(), get()) }
+    single(AppScope) { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
+    single { SleepTimerRunner(get(), get(), get(), scope = get(AppScope)) }
+    single { RepeatRangeRunner(get(), get(AppScope)) }
+    single { ListenHistoryRecorder(get(), get(), scope = get(AppScope)) }
+    single { UnavailableAudioRecorder(get(), get(AppScope)) }
+    single { SecretModeRunner(get(), get(), get(), get(), get(), get(), scope = get(AppScope)) }
+    single<RefreshQueuedAudioMediaInfo> { RefreshQueuedAudioMediaInfoImpl(get(), get(), get(AppScope)) }
     // 지연 생성하면 첫 재생 로그가 자기 자신을 만들면서 찍혀, 비밀 곡 목록이 아직 비어 있다.
-    single(createdAtStart = true) { PlaybackLog(get(), get()) }
+    single(createdAtStart = true) { PlaybackLog(get(), get(), get(AppScope)) }
     factory { ListeningModeEntry(get(), get(), get()) }
 
     viewModelOf(::AppViewModel)

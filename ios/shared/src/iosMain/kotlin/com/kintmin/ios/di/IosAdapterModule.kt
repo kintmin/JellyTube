@@ -22,6 +22,7 @@ import com.kintmin.ios.bridge.IosMediaControllerBridge
 import com.kintmin.ios.bridge.IosMigrationSourceBrowserBridge
 import com.kintmin.ios.bridge.IosRainEffectBridge
 import com.kintmin.ios.storage.IosDownloadTargetStore
+import com.kintmin.presentation.di.AppScope
 import com.kintmin.presentation.platform.IosRainEffectViewFactory
 import com.kintmin.presentation.port.AudioPreviewPlayer
 import com.kintmin.presentation.port.BulkDownloadKeepAlive
@@ -51,14 +52,14 @@ internal fun iosAdapterModule(
     single<MigrationSourceDiscovery> { IosMigrationSourceDiscovery(migrationSourceBrowserBridge) }
     single<AudioPreviewPlayer> { IosAudioPreviewPlayer() }
     factory<KaraokePlayer> { IosKaraokePlayer(karaokePlayerBridge) }
-    single<StepMeasurementController> { IosStepMeasurementController(get(), get(), get(), get()) }
+    single<StepMeasurementController> { IosStepMeasurementController(get(), get(), get(), get(), get(AppScope)) }
     single<FileShareServerController> { IosFileShareServerController(get(), get(), get()) }
     single<ReceiveKeepAlive> { IosReceiveKeepAlive() }
     single { IosDownloadTargetStore() }
-    single<StartYoutubeDownload> { IosStartYoutubeDownload(get(), get(), get(), get(), get()) }
-    single<StartAnomalyDataCheck> { IosStartAnomalyDataCheck(get(), get()) }
-    single<StartLyricsVariantCreation> { IosStartLyricsVariantCreation(get(), get()) }
-    single<StartAudioEditSave> { IosStartAudioEditSave(get(), get(), get(), get()) }
+    single<StartYoutubeDownload> { IosStartYoutubeDownload(get(), get(), get(), get(), get(), get(AppScope)) }
+    single<StartAnomalyDataCheck> { IosStartAnomalyDataCheck(get(), get(), get(AppScope)) }
+    single<StartLyricsVariantCreation> { IosStartLyricsVariantCreation(get(), get(), get(AppScope)) }
+    single<StartAudioEditSave> { IosStartAudioEditSave(get(), get(), get(), get(), get(AppScope)) }
     single<MigrationReceiveKeepAlive> { IosMigrationReceiveKeepAlive() }
     single<BulkDownloadKeepAlive> { IosBulkDownloadKeepAlive() }
     single<DataMigrationSendController> { IosDataMigrationSendController(get(), get(), get()) }

@@ -7,6 +7,7 @@ import com.kintmin.domain.user.usecase.RegisterUserUseCase
 import com.kintmin.ios.notification.localNotificationDeepLinkOf
 import com.kintmin.ios.storage.IosDownloadTargetStore
 import com.kintmin.ios.storage.excludeAppDataFromIcloudBackup
+import com.kintmin.presentation.di.AppScope
 import com.kintmin.presentation.navigation.AppIntent
 import com.kintmin.presentation.navigation.AppViewModel
 import com.kintmin.presentation.navigation.JellyTubeApp
@@ -14,8 +15,6 @@ import com.kintmin.presentation.platform.IosLandscapeLock
 import com.kintmin.presentation.port.StartYoutubeDownload
 import com.kintmin.presentation.port.StepMeasurementController
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.mp.KoinPlatform
@@ -24,7 +23,7 @@ import platform.UIKit.UIViewController
 /** Compose 밖(`onOpenURL`)에서 온 이벤트를 화면과 같은 인스턴스로 넘겨야 해서 한 벌만 둔다. */
 private val appViewModel: AppViewModel by lazy { KoinPlatform.getKoin().get() }
 
-private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+private val appScope: CoroutineScope by lazy { KoinPlatform.getKoin().get(AppScope) }
 
 /** Koin 초기화 직후 한 번 부른다. */
 fun startApp() {

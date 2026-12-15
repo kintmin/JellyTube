@@ -12,8 +12,6 @@ import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
 import com.kintmin.presentation.port.StepMeasurementController
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.datetime.DateTimeUnit
@@ -40,9 +38,9 @@ internal class IosStepMeasurementController(
     private val replaceStepSensorsUseCase: ReplaceStepSensorsUseCase,
     private val writeSlotRowUseCase: WriteSlotRowUseCase,
     private val appLog: AppLog,
+    private val scope: CoroutineScope,
 ) : StepMeasurementController {
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val pedometer = CMPedometer()
 
     private var isRunning = false

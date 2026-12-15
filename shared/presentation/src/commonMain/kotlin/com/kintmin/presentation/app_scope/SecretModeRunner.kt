@@ -12,9 +12,7 @@ import com.kintmin.log.model.DebugLog
 import com.kintmin.presentation.port.PlaybackController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -25,8 +23,6 @@ import kotlin.time.Instant
 
 /**
  * **화면이 아니라 앱에 하나만 있어야 한다.** 화면을 떠나도 정한 시간이 지나면 꺼져야 한다.
- *
- * **[scope] 는 메인 디스패처여야 한다.** 재생 포트 구현이 양 플랫폼 모두 메인 스레드 전용이다.
  */
 class SecretModeRunner(
     private val playbackController: PlaybackController,
@@ -36,7 +32,7 @@ class SecretModeRunner(
     private val fetchSecretAudioMediaIdListFlowUseCase: FetchSecretAudioMediaIdListFlowUseCase,
     private val appLog: AppLog,
     private val clock: Clock = Clock.System,
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
+    private val scope: CoroutineScope,
 ) {
 
     // 기기가 깊이 잠들면 delay 도 단조 시계도 멈춘다. 종료 시각은 벽시계로 두고 앱이 다시 보일 때

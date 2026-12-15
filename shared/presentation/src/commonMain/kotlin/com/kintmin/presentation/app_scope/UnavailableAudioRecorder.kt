@@ -2,8 +2,6 @@ package com.kintmin.presentation.app_scope
 
 import com.kintmin.domain.audio_media.usecase.RecordAudioAvailabilityUseCase
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
@@ -12,7 +10,7 @@ import kotlinx.coroutines.launch
  */
 class UnavailableAudioRecorder(
     private val recordAudioAvailabilityUseCase: RecordAudioAvailabilityUseCase,
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
+    private val scope: CoroutineScope,
 ) {
     private var consecutiveMissingCount = 0
 

@@ -9,8 +9,6 @@ import com.kintmin.presentation.port.StartAnomalyDataCheck
 import com.kintmin.presentation.port.model.RunningTask
 import com.kintmin.presentation.port.model.WorkResultNotice
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 
@@ -21,9 +19,8 @@ import kotlinx.coroutines.sync.Mutex
 internal class IosStartAnomalyDataCheck(
     private val cleanupAnomalousDataUseCase: CleanupAnomalousDataUseCase,
     private val appLog: AppLog,
+    private val scope: CoroutineScope,
 ) : StartAnomalyDataCheck {
-
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     /**
      * `tryLock` 인 것은 기다리지 않고 "이미 돌고 있음"을 false 로 즉시 돌려주는 계약이라서다.

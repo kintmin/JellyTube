@@ -10,8 +10,6 @@ import com.kintmin.presentation.port.StartLyricsVariantCreation
 import com.kintmin.presentation.port.model.RunningTask
 import com.kintmin.presentation.port.model.WorkResultNotice
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
@@ -20,9 +18,8 @@ import kotlinx.coroutines.launch
 internal class IosStartLyricsVariantCreation(
     private val createLyricsVariantUseCase: CreateLyricsVariantUseCase,
     private val appLog: AppLog,
+    private val scope: CoroutineScope,
 ) : StartLyricsVariantCreation {
-
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     override suspend fun invoke(
         audioMediaId: Int,
