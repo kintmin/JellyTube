@@ -28,9 +28,10 @@ import com.kintmin.data.remote.client.migration.MigrationDataSource
 import com.kintmin.data.remote.client.migration.MigrationDataSourceImpl
 import com.kintmin.data.remote.client.youtube.transfer.IosYoutubeAudioDownloader
 import com.kintmin.data.remote.client.youtube.transfer.YoutubeAudioDownloader
-import com.kintmin.data.repository_impl.FileShareServerRepository
-import com.kintmin.data.repository_impl.PlayableOnlyPcFileShareServerRepository
-import com.kintmin.data.repository_impl.createIosFileShareServerRepository
+import com.kintmin.data.remote.server.createIosSharedFileShareServer
+import com.kintmin.data.remote.server.pc_upload.PlayableOnlyPcUploadHandler
+import com.kintmin.data.repository_impl.MigrationSendServerRepositoryImpl
+import com.kintmin.data.repository_impl.PcFileShareServerRepositoryImpl
 import com.kintmin.domain.data_migration.repository.MigrationSendServerRepository
 import com.kintmin.domain.file_share.repository.PcFileShareServerRepository
 import io.ktor.client.HttpClient
@@ -66,7 +67,7 @@ fun dataIosModule(
     }
 
     // PC 수신과 데이터 보내기가 한 서버를 같이 쓴다.
-    single { createIosFileShareServerRepository(get(), get(), get()) }
-    single<PcFileShareServerRepository> { PlayableOnlyPcFileShareServerRepository(get<FileShareServerRepository>()) }
-    single<MigrationSendServerRepository> { get<FileShareServerRepository>() }
+    single { createIosSharedFileShareServer(get(), get(), get()) }
+    single<PcFileShareServerRepository> { PcFileShareServerRepositoryImpl(get()) { PlayableOnlyPcUploadHandler(it) } }
+    single<MigrationSendServerRepository> { MigrationSendServerRepositoryImpl(get()) }
 }

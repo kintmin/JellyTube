@@ -1,10 +1,8 @@
-package com.kintmin.data.repository_impl
+package com.kintmin.data.remote.server
 
-import com.kintmin.data.remote.server.FileShareServer
 import com.kintmin.data.remote.server.advertisement.FileShareServerOwner
 import com.kintmin.data.remote.server.advertisement.ServiceAdvertiser
 import com.kintmin.data.remote.server.advertisement.advertisedServiceTypes
-import com.kintmin.data.remote.server.fileShareModule
 import com.kintmin.data.remote.server.migration.MigrationSessionHolder
 import com.kintmin.domain.audio_media.model.ImportedAudioMediaResult
 import com.kintmin.domain.audio_media.model.UploadedAudioFile
@@ -13,10 +11,8 @@ import com.kintmin.domain.data_migration.MigrationSendHandler
 import com.kintmin.domain.data_migration.model.DataMigrationSendStatus
 import com.kintmin.domain.data_migration.model.MigrationExport
 import com.kintmin.domain.data_migration.model.MigrationFile
-import com.kintmin.domain.data_migration.repository.MigrationSendServerRepository
 import com.kintmin.domain.file_share.PcUploadHandler
 import com.kintmin.domain.file_share.ReceiveKeepAlive
-import com.kintmin.domain.file_share.repository.PcFileShareServerRepository
 import com.kintmin.fileshare.FileShareConstants
 import com.kintmin.log.AppLog
 import io.ktor.network.selector.SelectorManager
@@ -38,23 +34,23 @@ import kotlin.time.Duration.Companion.seconds
 /**
  * PC 수신과 데이터 보내기가 한 서버(한 포트)를 같이 쓴다. 둘 중 하나라도 켜져 있으면 서버가 떠 있다.
  */
-internal class FileShareServerRepository(
+internal class SharedFileShareServer(
     private val scope: CoroutineScope,
     appLog: AppLog,
     uploadTempDir: String,
     receiveKeepAlive: ReceiveKeepAlive,
     private val advertiser: ServiceAdvertiser,
     openDeviceAudio: (uri: String) -> RawSource?,
-) : PcFileShareServerRepository, MigrationSendServerRepository {
+) {
 
     private val lock = SynchronizedObject()
 
     private val owners = MutableStateFlow<Set<FileShareServerOwner>>(emptySet())
 
-    private val _isRunning = MutableStateFlow(false)
-    override val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
+    private val _isPcUploadRunning = MutableStateFlow(false)
+    val isPcUploadRunning: StateFlow<Boolean> = _isPcUploadRunning.asStateFlow()
 
-    override val status: StateFlow<DataMigrationSendStatus> = MigrationSessionHolder.state
+    val migrationSendStatus: StateFlow<DataMigrationSendStatus> = MigrationSessionHolder.state
 
     private var pcUploadHandler: PcUploadHandler? = null
     private var migrationSendHandler: MigrationSendHandler? = null
@@ -71,21 +67,21 @@ internal class FileShareServerRepository(
         )
     }
 
-    override fun start(handler: PcUploadHandler) {
+    fun startPcUpload(handler: PcUploadHandler) {
         synchronized(lock) {
             pcUploadHandler = handler
             updateOwners(owners.value + FileShareServerOwner.PC_FILE_SHARE)
         }
     }
 
-    override fun stop() {
+    fun stopPcUpload() {
         synchronized(lock) {
             updateOwners(owners.value - FileShareServerOwner.PC_FILE_SHARE)
             pcUploadHandler = null
         }
     }
 
-    override fun open(handler: MigrationSendHandler) {
+    fun openMigrationSend(handler: MigrationSendHandler) {
         synchronized(lock) {
             migrationSendHandler = handler
             MigrationSessionHolder.open()
@@ -93,7 +89,7 @@ internal class FileShareServerRepository(
         }
     }
 
-    override fun close() {
+    fun closeMigrationSend() {
         synchronized(lock) {
             MigrationSessionHolder.close()
             updateOwners(owners.value - FileShareServerOwner.DATA_MIGRATION)
@@ -108,7 +104,7 @@ internal class FileShareServerRepository(
     fun resumeAfterSuspension() {
         scope.launch {
             if (owners.value.isEmpty()) return@launch
-            if (!isListening()) server.launch(onStartFailed = { _isRunning.value = false })
+            if (!isListening()) server.launch(onStartFailed = { _isPcUploadRunning.value = false })
             advertiser.refresh()
         }
     }
@@ -124,10 +120,10 @@ internal class FileShareServerRepository(
     private fun updateOwners(next: Set<FileShareServerOwner>) {
         val previous = owners.value
         owners.value = next
-        _isRunning.value = FileShareServerOwner.PC_FILE_SHARE in next
+        _isPcUploadRunning.value = FileShareServerOwner.PC_FILE_SHARE in next
         when {
             previous.isEmpty() && next.isNotEmpty() -> {
-                server.launch(onStartFailed = { _isRunning.value = false })
+                server.launch(onStartFailed = { _isPcUploadRunning.value = false })
                 advertiser.start(combine(owners, MigrationSessionHolder.state, ::advertisedServiceTypes))
             }
             previous.isNotEmpty() && next.isEmpty() -> {

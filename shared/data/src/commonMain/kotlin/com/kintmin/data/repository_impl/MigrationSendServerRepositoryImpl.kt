@@ -1,0 +1,18 @@
+package com.kintmin.data.repository_impl
+
+import com.kintmin.data.remote.server.SharedFileShareServer
+import com.kintmin.domain.data_migration.MigrationSendHandler
+import com.kintmin.domain.data_migration.model.DataMigrationSendStatus
+import com.kintmin.domain.data_migration.repository.MigrationSendServerRepository
+import kotlinx.coroutines.flow.StateFlow
+
+internal class MigrationSendServerRepositoryImpl(
+    private val server: SharedFileShareServer,
+) : MigrationSendServerRepository {
+
+    override val status: StateFlow<DataMigrationSendStatus> = server.migrationSendStatus
+
+    override fun open(handler: MigrationSendHandler) = server.openMigrationSend(handler)
+
+    override fun close() = server.closeMigrationSend()
+}

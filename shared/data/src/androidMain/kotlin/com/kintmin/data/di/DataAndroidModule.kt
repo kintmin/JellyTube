@@ -26,9 +26,11 @@ import com.kintmin.data.remote.client.migration.MigrationDataSourceImpl
 import com.kintmin.data.remote.client.youtube.transfer.InProcessYoutubeAudioDownloader
 import com.kintmin.data.remote.client.youtube.transfer.YoutubeAudioDownloader
 import com.kintmin.data.remote.server.KeepAliveByForegroundService
+import com.kintmin.data.remote.server.SharedFileShareServer
 import com.kintmin.data.remote.server.advertisement.NsdAdvertiser
 import com.kintmin.data.remote.server.advertisement.toMigrationInstanceName
-import com.kintmin.data.repository_impl.FileShareServerRepository
+import com.kintmin.data.repository_impl.MigrationSendServerRepositoryImpl
+import com.kintmin.data.repository_impl.PcFileShareServerRepositoryImpl
 import com.kintmin.domain.data_migration.repository.MigrationSendServerRepository
 import com.kintmin.domain.file_share.repository.PcFileShareServerRepository
 import com.kintmin.domain.user.repository.UserRepository
@@ -40,7 +42,6 @@ import kotlinx.io.asSource
 import okio.Path.Companion.toOkioPath
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
-import org.koin.dsl.binds
 import org.koin.dsl.module
 
 val dataAndroidModule: Module = module {
@@ -72,7 +73,7 @@ val dataAndroidModule: Module = module {
         val context = androidContext()
         val userRepository = get<UserRepository>()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        FileShareServerRepository(
+        SharedFileShareServer(
             scope = scope,
             appLog = get(),
             uploadTempDir = context.cacheDir.path,
@@ -85,5 +86,6 @@ val dataAndroidModule: Module = module {
             },
         )
     }
-        .binds(arrayOf(PcFileShareServerRepository::class, MigrationSendServerRepository::class))
+    single<PcFileShareServerRepository> { PcFileShareServerRepositoryImpl(get()) }
+    single<MigrationSendServerRepository> { MigrationSendServerRepositoryImpl(get()) }
 }
