@@ -1,4 +1,4 @@
-package com.kintmin.data.remote.karaoke
+package com.kintmin.data.remote.manana
 
 
 interface KaraokeDataSource {

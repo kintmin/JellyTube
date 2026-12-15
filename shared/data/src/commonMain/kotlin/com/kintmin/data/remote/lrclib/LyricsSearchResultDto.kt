@@ -1,4 +1,4 @@
-package com.kintmin.data.remote.lyrics
+package com.kintmin.data.remote.lrclib
 
 import kotlinx.serialization.Serializable
 

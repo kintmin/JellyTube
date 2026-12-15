@@ -6,7 +6,7 @@ import com.kintmin.data.bridge.IosYoutubeTransferBridge
 import com.kintmin.data.di.dataCommonModule
 import com.kintmin.domain.di.domainModule
 import com.kintmin.data.di.dataIosModule
-import com.kintmin.data.log.initSentry
+import com.kintmin.data.remote.sentry.initSentry
 import com.kintmin.ios.bridge.IosKaraokePlayerBridge
 import com.kintmin.ios.bridge.IosMediaControllerBridge
 import com.kintmin.ios.bridge.IosMigrationSourceBrowserBridge

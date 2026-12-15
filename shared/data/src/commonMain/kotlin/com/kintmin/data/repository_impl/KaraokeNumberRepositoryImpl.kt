@@ -1,7 +1,7 @@
 package com.kintmin.data.repository_impl
 
-import com.kintmin.data.remote.karaoke.KaraokeDataSource
-import com.kintmin.data.remote.karaoke.KaraokeSongDto
+import com.kintmin.data.remote.manana.KaraokeDataSource
+import com.kintmin.data.remote.manana.KaraokeSongDto
 import com.kintmin.domain.karaoke_number.model.KaraokeSong
 import com.kintmin.domain.karaoke_number.repository.KaraokeNumberRepository
 

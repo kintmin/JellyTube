@@ -1,4 +1,4 @@
-package com.kintmin.data.log
+package com.kintmin.data.remote.sentry
 
 import com.kintmin.domain.app_log.repository.AppLogRepository
 import com.kintmin.log.model.DebugLog

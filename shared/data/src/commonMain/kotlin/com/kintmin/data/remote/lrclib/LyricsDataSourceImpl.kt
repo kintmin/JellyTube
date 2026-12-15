@@ -1,4 +1,4 @@
-package com.kintmin.data.remote.lyrics
+package com.kintmin.data.remote.lrclib
 
 import com.kintmin.domain.common.suspendRunCatching
 import io.ktor.client.HttpClient

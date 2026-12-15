@@ -1,4 +1,4 @@
-package com.kintmin.data.log
+package com.kintmin.data.remote.sentry
 
 import io.sentry.kotlin.multiplatform.Sentry
 
