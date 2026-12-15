@@ -87,6 +87,7 @@ internal class FileManagerImpl : FileManager {
     }
 
     private val core = FileManagerCore(IosAppDirectories)
+    private val pickedFolders = PickedFolders()
 
     override fun getFileNameWithExt(fileFullPath: String) = core.getFileNameWithExt(fileFullPath)
 
@@ -147,17 +148,19 @@ internal class FileManagerImpl : FileManager {
                 val path = folder.path ?: error(FOLDER_UNAVAILABLE)
                 val names = NSFileManager.defaultManager.contentsOfDirectoryAtPath(path, error = null)
                     ?: error(FOLDER_UNAVAILABLE)
+                val folderKey = pickedFolders.register(folderId)
                 names.mapNotNull { (it as? String)?.let(::resolvedIcloudName) }
                     .filter { !it.startsWith('.') && isPlayableAudioExtension(it.substringAfterLast('.', "")) }
                     .sorted()
-                    .map { PickedFolderAudio(bookmark = folderId, fileName = it).encode() }
+                    .map { PickedFolderAudio(folderKey, fileName = it).encode() }
             }
         }
     }
 
     /** iCloud Drive 에만 있는 파일은 조율해서 읽는 동안 내려받는다. */
-    private fun copyPickedFolderAudio(picked: PickedFolderAudio, stagingDir: String): String =
-        withBookmarkedFolder(picked.bookmark, unavailable = { error(FOLDER_UNAVAILABLE) }) { folder, _ ->
+    private fun copyPickedFolderAudio(picked: PickedFolderAudio, stagingDir: String): String {
+        val bookmark = pickedFolders.bookmark(picked.folderKey) ?: error(FOLDER_UNAVAILABLE)
+        return withBookmarkedFolder(bookmark, unavailable = { error(FOLDER_UNAVAILABLE) }) { folder, _ ->
             val source = folder.URLByAppendingPathComponent(picked.fileName) ?: error("파일을 찾을 수 없습니다.")
             NSFileManager.defaultManager.createDirectoryAtPath(
                 stagingDir,
@@ -181,6 +184,7 @@ internal class FileManagerImpl : FileManager {
             }
             targetPath
         }
+    }
 
     private suspend fun importByMoving(sourcePath: String): CopiedAudioInfo {
         val ext = sourcePath.substringAfterLast('/').substringAfterLast('.', "").lowercase().ifBlank { DEFAULT_AUDIO_EXT }
