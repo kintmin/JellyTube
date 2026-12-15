@@ -25,7 +25,7 @@ import com.kintmin.domain.playback.usecase.UpdateSleepTimerMinutesUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.GetPlaylistUseCase
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.port.PlaybackController
+import com.kintmin.presentation.port.playback.PlaybackController
 import com.kintmin.presentation.app_scope.RepeatRangeRunner
 import com.kintmin.presentation.app_scope.SleepTimerRunner
 import com.kintmin.presentation.util.NextLyricLineTimer

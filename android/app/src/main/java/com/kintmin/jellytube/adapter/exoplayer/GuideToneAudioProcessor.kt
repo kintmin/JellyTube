@@ -6,7 +6,7 @@ import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.AudioProcessor.UnhandledAudioFormatException
 import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
-import com.kintmin.presentation.port.model.GuideToneMixer
+import com.kintmin.presentation.port.playback.GuideToneMixer
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 

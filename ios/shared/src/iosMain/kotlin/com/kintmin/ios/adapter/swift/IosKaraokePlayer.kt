@@ -4,8 +4,8 @@ import com.kintmin.domain.karaoke_pitch.model.PitchNote
 import com.kintmin.ios.bridge.IosGuideToneSource
 import com.kintmin.ios.bridge.IosKaraokeEngine
 import com.kintmin.ios.bridge.IosKaraokePlayerBridge
-import com.kintmin.presentation.port.KaraokePlayer
-import com.kintmin.presentation.port.model.GuideToneMixer
+import com.kintmin.presentation.port.playback.KaraokePlayer
+import com.kintmin.presentation.port.playback.GuideToneMixer
 
 internal class IosKaraokePlayer(
     private val bridge: IosKaraokePlayerBridge,

@@ -17,9 +17,9 @@ import com.kintmin.domain.data_migration.model.MigrationStage
 import com.kintmin.domain.data_migration.model.MigrationSummary
 import com.kintmin.domain.device.usecase.FetchConnectionStatusUseCase
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.port.BulkDownloadKeepAlive
-import com.kintmin.presentation.port.RunningTaskMonitor
-import com.kintmin.presentation.port.model.BulkDownloadTask
+import com.kintmin.presentation.port.background_work.BulkDownloadKeepAlive
+import com.kintmin.presentation.port.background_work.RunningTaskMonitor
+import com.kintmin.presentation.port.background_work.BulkDownloadTask
 import com.kintmin.presentation.component.toText
 import com.kintmin.presentation.ui.setting.backup_restore.toBackupReadMessage
 import com.kintmin.presentation.ui.setting.backup_restore.toDateTimeText

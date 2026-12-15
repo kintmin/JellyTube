@@ -6,7 +6,7 @@ import com.kintmin.jellytube.intent.IntentRequestCode
 import com.kintmin.jellytube.intent.workResultPendingIntent
 import com.kintmin.jellytube.push_notification.PushNotificationIdGenerator
 import com.kintmin.jellytube.push_notification.channels.TranslationResultChannel
-import com.kintmin.presentation.port.model.WorkResultNotice
+import com.kintmin.presentation.port.background_work.WorkResultNotice
 
 data class LyricsVariantResultNotification(
     val notice: WorkResultNotice.LyricsVariantCreation,

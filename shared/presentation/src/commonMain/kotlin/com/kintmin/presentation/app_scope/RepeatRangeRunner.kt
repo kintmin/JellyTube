@@ -1,6 +1,6 @@
 package com.kintmin.presentation.app_scope
 
-import com.kintmin.presentation.port.PlaybackController
+import com.kintmin.presentation.port.playback.PlaybackController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay

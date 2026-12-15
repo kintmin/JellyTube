@@ -1,7 +1,7 @@
 package com.kintmin.presentation.app_scope
 
 import com.kintmin.domain.playback.rule.RepeatRange
-import com.kintmin.presentation.port.PlaybackController
+import com.kintmin.presentation.port.playback.PlaybackController
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi

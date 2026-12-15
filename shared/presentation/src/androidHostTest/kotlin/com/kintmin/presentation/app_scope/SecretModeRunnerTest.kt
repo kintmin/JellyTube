@@ -9,8 +9,8 @@ import com.kintmin.domain.secret_mode.usecase.FetchSecretAudioMediaIdListFlowUse
 import com.kintmin.domain.secret_mode.usecase.StartSecretModeUseCase
 import com.kintmin.log.AppLog
 import com.kintmin.log.model.DebugLog
-import com.kintmin.presentation.port.PlaybackController
-import com.kintmin.presentation.port.model.MediaControlData
+import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.port.playback.MediaControlData
 import com.kintmin.presentation.testPlaylist
 import io.mockk.coVerify
 import io.mockk.every

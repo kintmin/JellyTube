@@ -12,8 +12,8 @@ import com.kintmin.domain.audio_track.usecase.DeleteAudioTrackListUseCase
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaListFlowUseCase
 import com.kintmin.domain.audio_track.usecase.UpdateTrackSequenceUseCase
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.port.PlaybackController
-import com.kintmin.presentation.port.model.MediaControlData
+import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.port.playback.MediaControlData
 import com.kintmin.presentation.extension.matchKorean
 import com.kintmin.presentation.extension.toKoreanParts
 import com.kintmin.presentation.ui.playlist_detail.navigation.PlaylistDetailScreenRoute

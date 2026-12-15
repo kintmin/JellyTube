@@ -5,7 +5,7 @@ import com.kintmin.domain.listen_history.model.ListenStartReason
 import com.kintmin.domain.listen_history.model.ListeningWrite
 import com.kintmin.domain.listen_history.repository.ListenHistoryRepository
 import com.kintmin.domain.listen_history.rule.ListeningSessionTracker
-import com.kintmin.presentation.port.PlaybackController
+import com.kintmin.presentation.port.playback.PlaybackController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel

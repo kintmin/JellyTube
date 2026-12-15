@@ -6,7 +6,7 @@ import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.kintmin.domain.lyrics.model.LyricsVariant
 import com.kintmin.jellytube.worker.LyricsVariantWorker
-import com.kintmin.presentation.port.StartLyricsVariantCreation
+import com.kintmin.presentation.port.background_work.StartLyricsVariantCreation
 import kotlinx.coroutines.flow.first
 
 class StartLyricsVariantCreationImpl(

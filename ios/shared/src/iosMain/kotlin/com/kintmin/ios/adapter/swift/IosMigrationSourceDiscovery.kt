@@ -5,8 +5,8 @@ import com.kintmin.domain.data_migration.model.MigrationEndpoint
 import com.kintmin.fileshare.FileShareConstants
 import com.kintmin.ios.bridge.IosBrowsedService
 import com.kintmin.ios.bridge.IosMigrationSourceBrowserBridge
-import com.kintmin.presentation.port.MigrationSourceDiscovery
-import com.kintmin.presentation.port.model.MigrationSource
+import com.kintmin.presentation.port.local_network.MigrationSourceDiscovery
+import com.kintmin.presentation.port.local_network.MigrationSource
 
 internal class IosMigrationSourceDiscovery(
     private val bridge: IosMigrationSourceBrowserBridge,

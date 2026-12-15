@@ -14,8 +14,8 @@ import com.kintmin.log.AppLog
 import com.kintmin.log.model.ErrorLog
 import com.kintmin.presentation.extension.toHourMinuteText
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.port.PlaybackController
-import com.kintmin.presentation.port.model.toMediaControlData
+import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.port.playback.toMediaControlData
 import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeEntry
 import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeEntryResult
 import com.kintmin.presentation.ui.playlist_detail.navigation.PlaylistDetailScreenRoute

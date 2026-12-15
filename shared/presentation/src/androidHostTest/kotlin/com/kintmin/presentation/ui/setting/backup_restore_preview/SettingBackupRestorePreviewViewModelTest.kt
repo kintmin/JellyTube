@@ -16,10 +16,10 @@ import com.kintmin.domain.data_migration.model.MigrationStage
 import com.kintmin.domain.data_migration.model.MigrationSummary
 import com.kintmin.domain.device.model.ConnectionStatus
 import com.kintmin.domain.device.usecase.FetchConnectionStatusUseCase
-import com.kintmin.presentation.port.BulkDownloadKeepAlive
-import com.kintmin.presentation.port.RunningTaskMonitor
-import com.kintmin.presentation.port.model.BulkDownloadTask
-import com.kintmin.presentation.port.model.RunningTask
+import com.kintmin.presentation.port.background_work.BulkDownloadKeepAlive
+import com.kintmin.presentation.port.background_work.RunningTaskMonitor
+import com.kintmin.presentation.port.background_work.BulkDownloadTask
+import com.kintmin.presentation.port.background_work.RunningTask
 import com.kintmin.presentation.ui.setting.backup_restore_preview.navigation.SettingBackupRestorePreviewScreenRoute
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageKind
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageStatus

@@ -1,7 +1,7 @@
 package com.kintmin.presentation.ui.setting.data_migration_receive
 
 import com.kintmin.presentation.mvi.ThrottledIntent
-import com.kintmin.presentation.port.model.MigrationSource
+import com.kintmin.presentation.port.local_network.MigrationSource
 
 sealed interface SettingDataMigrationReceiveIntent {
     data object OnClickSearch : SettingDataMigrationReceiveIntent

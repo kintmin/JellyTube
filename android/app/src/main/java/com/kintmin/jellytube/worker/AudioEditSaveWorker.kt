@@ -21,9 +21,9 @@ import com.kintmin.jellytube.push_notification.PushNotificationIdGenerator
 import com.kintmin.jellytube.push_notification.PushNotificationManager
 import com.kintmin.jellytube.push_notification.notifications.AudioEditSaveNotification
 import com.kintmin.jellytube.push_notification.notifications.AudioEditSaveResultNotification
-import com.kintmin.presentation.port.PlaybackController
-import com.kintmin.presentation.port.completeAudioEditSave
-import com.kintmin.presentation.port.model.WorkResultNotice
+import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.port.playback.completeAudioEditSave
+import com.kintmin.presentation.port.background_work.WorkResultNotice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent

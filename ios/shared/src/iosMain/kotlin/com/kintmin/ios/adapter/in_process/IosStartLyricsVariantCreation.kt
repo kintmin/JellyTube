@@ -6,9 +6,9 @@ import com.kintmin.ios.notification.IosLocalNotification
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.ErrorLog
-import com.kintmin.presentation.port.StartLyricsVariantCreation
-import com.kintmin.presentation.port.model.RunningTask
-import com.kintmin.presentation.port.model.WorkResultNotice
+import com.kintmin.presentation.port.background_work.StartLyricsVariantCreation
+import com.kintmin.presentation.port.background_work.RunningTask
+import com.kintmin.presentation.port.background_work.WorkResultNotice
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 

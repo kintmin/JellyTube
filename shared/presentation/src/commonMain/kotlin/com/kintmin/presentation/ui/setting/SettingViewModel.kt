@@ -11,8 +11,8 @@ import com.kintmin.domain.step.usecase.FetchIsStepEnabledFlowUseCase
 import com.kintmin.domain.step.usecase.UpdateIsStepEnabledUseCase
 import com.kintmin.domain.user.usecase.FetchUserIdUseCase
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.port.StartAnomalyDataCheck
-import com.kintmin.presentation.port.StepMeasurementController
+import com.kintmin.presentation.port.background_work.StartAnomalyDataCheck
+import com.kintmin.presentation.port.sensor.StepMeasurementController
 import com.kintmin.presentation.ui.setting.backup_restore.isWarning
 import com.kintmin.presentation.ui.setting.backup_restore.toDescription
 import kotlinx.coroutines.channels.Channel

@@ -11,7 +11,7 @@ import com.kintmin.domain.listen_history.model.ListeningWrite
 import com.kintmin.domain.listen_history.repository.ListenHistoryRepository
 import com.kintmin.domain.listen_history.rule.ListeningSessionTracker
 import com.kintmin.domain.playback.model.RepeatRangeState
-import com.kintmin.presentation.port.PlaybackController
+import com.kintmin.presentation.port.playback.PlaybackController
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred

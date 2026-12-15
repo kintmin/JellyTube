@@ -16,8 +16,8 @@ import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.lyrics.rule.LyricsFile
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.port.AudioPreviewPlayer
-import com.kintmin.presentation.port.StartAudioEditSave
+import com.kintmin.presentation.port.playback.AudioPreviewPlayer
+import com.kintmin.presentation.port.background_work.StartAudioEditSave
 import com.kintmin.presentation.ui.audio_edit.navigation.AudioEditScreenRoute
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay

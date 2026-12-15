@@ -24,12 +24,12 @@ import com.kintmin.domain.playlist.model.DownloadTargetPlaylists
 import com.kintmin.domain.playlist.model.Playlist
 import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
-import com.kintmin.presentation.port.MigrationReceiveKeepAlive
+import com.kintmin.presentation.port.background_work.MigrationReceiveKeepAlive
 import com.kintmin.presentation.app_scope.SecretModeRunner
-import com.kintmin.presentation.port.MigrationSourceDiscovery
-import com.kintmin.presentation.port.RunningTaskMonitor
-import com.kintmin.presentation.port.model.MigrationSource
-import com.kintmin.presentation.port.model.RunningTask
+import com.kintmin.presentation.port.local_network.MigrationSourceDiscovery
+import com.kintmin.presentation.port.background_work.RunningTaskMonitor
+import com.kintmin.presentation.port.local_network.MigrationSource
+import com.kintmin.presentation.port.background_work.RunningTask
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder

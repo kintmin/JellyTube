@@ -10,7 +10,7 @@ import com.kintmin.domain.step.usecase.WriteSlotRowUseCase
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
-import com.kintmin.presentation.port.StepMeasurementController
+import com.kintmin.presentation.port.sensor.StepMeasurementController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine

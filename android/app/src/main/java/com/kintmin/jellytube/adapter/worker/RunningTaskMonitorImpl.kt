@@ -6,8 +6,8 @@ import androidx.work.WorkManager
 import com.kintmin.domain.audio_edit.usecase.FetchSavingAudioMediaIdsFlowUseCase
 import com.kintmin.domain.pc_share.usecase.FetchPcFileShareServerRunningUseCase
 import com.kintmin.jellytube.adapter.service.BulkDownloadKeepAliveImpl
-import com.kintmin.presentation.port.RunningTaskMonitor
-import com.kintmin.presentation.port.model.RunningTask
+import com.kintmin.presentation.port.background_work.RunningTaskMonitor
+import com.kintmin.presentation.port.background_work.RunningTask
 import kotlinx.coroutines.flow.first
 
 class RunningTaskMonitorImpl(

@@ -11,8 +11,8 @@ import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
 import com.kintmin.log.model.ErrorLog
-import com.kintmin.presentation.port.MigrationSourceDiscovery
-import com.kintmin.presentation.port.model.MigrationSource
+import com.kintmin.presentation.port.local_network.MigrationSourceDiscovery
+import com.kintmin.presentation.port.local_network.MigrationSource
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine

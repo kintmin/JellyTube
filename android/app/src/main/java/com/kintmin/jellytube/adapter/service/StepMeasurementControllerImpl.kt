@@ -2,7 +2,7 @@ package com.kintmin.jellytube.adapter.service
 
 import android.content.Context
 import com.kintmin.jellytube.service.step.StepForegroundService
-import com.kintmin.presentation.port.StepMeasurementController
+import com.kintmin.presentation.port.sensor.StepMeasurementController
 
 class StepMeasurementControllerImpl(
     private val appContext: Context,

@@ -7,8 +7,8 @@ import com.kintmin.domain.pc_share.usecase.StopPcFileShareServerUseCase
 import com.kintmin.jellytube.push_notification.PushNotificationManager
 import com.kintmin.jellytube.push_notification.notifications.DownloadResultNotification
 import com.kintmin.jellytube.service.file_share.FileShareForegroundService
-import com.kintmin.presentation.port.FileShareServerController
-import com.kintmin.presentation.port.model.WorkResultNotice
+import com.kintmin.presentation.port.local_network.FileShareServerController
+import com.kintmin.presentation.port.background_work.WorkResultNotice
 import kotlinx.coroutines.flow.StateFlow
 
 class FileShareServerControllerImpl(

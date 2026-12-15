@@ -5,8 +5,8 @@ import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.playback.rule.SleepTimerFadeOut
 import com.kintmin.log.AppLog
 import com.kintmin.log.model.DebugLog
-import com.kintmin.presentation.port.AudioPreviewPlayer
-import com.kintmin.presentation.port.PlaybackController
+import com.kintmin.presentation.port.playback.AudioPreviewPlayer
+import com.kintmin.presentation.port.playback.PlaybackController
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify

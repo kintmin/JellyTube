@@ -13,8 +13,8 @@ import com.kintmin.domain.karaoke_pitch.usecase.AnalyzeKaraokePitchUseCase
 import com.kintmin.domain.karaoke_pitch.usecase.GetKaraokePitchStatusUseCase
 import com.kintmin.domain.lyrics.usecase.GetParsedLyricsUseCase
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.port.KaraokePlayer
-import com.kintmin.presentation.port.PlaybackController
+import com.kintmin.presentation.port.playback.KaraokePlayer
+import com.kintmin.presentation.port.playback.PlaybackController
 import com.kintmin.presentation.ui.karaoke_pitch.KaraokePitchUiState.Failure
 import com.kintmin.presentation.ui.karaoke_pitch.KaraokePitchUiState.Phase
 import com.kintmin.presentation.ui.karaoke_pitch.navigation.KaraokePitchScreenRoute

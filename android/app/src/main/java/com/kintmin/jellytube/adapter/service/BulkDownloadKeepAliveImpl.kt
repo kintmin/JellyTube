@@ -2,9 +2,9 @@ package com.kintmin.jellytube.adapter.service
 
 import android.content.Context
 import com.kintmin.jellytube.service.file_share.FileShareForegroundService
-import com.kintmin.presentation.port.BulkDownloadKeepAlive
-import com.kintmin.presentation.port.model.BulkDownloadTask
-import com.kintmin.presentation.port.model.RunningTask
+import com.kintmin.presentation.port.background_work.BulkDownloadKeepAlive
+import com.kintmin.presentation.port.background_work.BulkDownloadTask
+import com.kintmin.presentation.port.background_work.RunningTask
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 

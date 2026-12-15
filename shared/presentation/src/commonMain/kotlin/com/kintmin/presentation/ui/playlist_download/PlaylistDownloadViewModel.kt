@@ -13,9 +13,9 @@ import com.kintmin.domain.youtube.model.YoutubePlaylist
 import com.kintmin.domain.youtube.usecase.DownloadYoutubePlaylistUseCase
 import com.kintmin.domain.youtube.usecase.PreviewPlaylistDownloadUseCase
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.port.BulkDownloadKeepAlive
-import com.kintmin.presentation.port.RunningTaskMonitor
-import com.kintmin.presentation.port.model.BulkDownloadTask
+import com.kintmin.presentation.port.background_work.BulkDownloadKeepAlive
+import com.kintmin.presentation.port.background_work.RunningTaskMonitor
+import com.kintmin.presentation.port.background_work.BulkDownloadTask
 import com.kintmin.presentation.component.toText
 import com.kintmin.presentation.ui.playlist_download.navigation.PlaylistDownloadScreenRoute
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationFailureItem

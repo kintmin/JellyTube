@@ -20,8 +20,8 @@ import com.kintmin.presentation.extension.displayName
 import com.kintmin.presentation.extension.resolutionText
 import com.kintmin.presentation.extension.toFileSizeText
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.port.PlaybackController
-import com.kintmin.presentation.port.model.toMediaControlData
+import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.port.playback.toMediaControlData
 import com.kintmin.presentation.ui.audio_media_detail.navigation.AudioMediaDetailScreenRoute
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow

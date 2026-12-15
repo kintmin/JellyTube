@@ -12,8 +12,8 @@ import com.kintmin.presentation.AppIntent
 import com.kintmin.presentation.AppViewModel
 import com.kintmin.presentation.JellyTubeApp
 import com.kintmin.presentation.platform.IosLandscapeLock
-import com.kintmin.presentation.port.StartYoutubeDownload
-import com.kintmin.presentation.port.StepMeasurementController
+import com.kintmin.presentation.port.background_work.StartYoutubeDownload
+import com.kintmin.presentation.port.sensor.StepMeasurementController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch

@@ -17,9 +17,9 @@ import com.kintmin.domain.secret_mode.usecase.FetchSecretAudioMediaIdListFlowUse
 import com.kintmin.domain.secret_mode.usecase.FetchSecretModeEnabledFlowUseCase
 import com.kintmin.log.AppLog
 import com.kintmin.presentation.deeplink.DeepLinkConstants
-import com.kintmin.presentation.port.PlaybackController
-import com.kintmin.presentation.port.RunningTaskMonitor
-import com.kintmin.presentation.port.model.RunningTask
+import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.port.background_work.RunningTaskMonitor
+import com.kintmin.presentation.port.background_work.RunningTask
 import com.kintmin.presentation.testPlaylist
 import io.mockk.coEvery
 import io.mockk.coVerify

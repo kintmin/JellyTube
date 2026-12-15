@@ -14,8 +14,8 @@ import com.kintmin.domain.lyrics.usecase.GetPlaybackLyricsUseCase
 import com.kintmin.domain.lyrics.usecase.IsLyricsTranslationSupportedUseCase
 import com.kintmin.domain.lyrics.usecase.activeLyricIndex
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.port.StartLyricsVariantCreation
-import com.kintmin.presentation.port.PlaybackController
+import com.kintmin.presentation.port.background_work.StartLyricsVariantCreation
+import com.kintmin.presentation.port.playback.PlaybackController
 import com.kintmin.presentation.ui.lyrics_viewer.navigation.LyricsViewerScreenRoute
 import com.kintmin.presentation.util.NextLyricLineTimer
 import kotlinx.coroutines.channels.Channel

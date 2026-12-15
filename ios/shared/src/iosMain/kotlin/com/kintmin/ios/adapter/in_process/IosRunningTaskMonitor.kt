@@ -1,9 +1,9 @@
 package com.kintmin.ios.adapter.in_process
 
 import com.kintmin.domain.audio_edit.usecase.FetchSavingAudioMediaIdsFlowUseCase
-import com.kintmin.presentation.port.FileShareServerController
-import com.kintmin.presentation.port.RunningTaskMonitor
-import com.kintmin.presentation.port.model.RunningTask
+import com.kintmin.presentation.port.local_network.FileShareServerController
+import com.kintmin.presentation.port.background_work.RunningTaskMonitor
+import com.kintmin.presentation.port.background_work.RunningTask
 import kotlinx.coroutines.flow.first
 
 internal class IosRunningTaskMonitor(

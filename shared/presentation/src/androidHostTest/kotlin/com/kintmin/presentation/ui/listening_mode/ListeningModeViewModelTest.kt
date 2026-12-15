@@ -20,8 +20,8 @@ import com.kintmin.domain.lyrics.usecase.GetLyricsVariantUseCase
 import com.kintmin.domain.lyrics.usecase.GetPlaybackLyricsUseCase
 import com.kintmin.domain.playlist.model.Playlist
 import com.kintmin.domain.playlist.usecase.GetPlaylistUseCase
-import com.kintmin.presentation.port.PlaybackController
-import com.kintmin.presentation.port.model.MediaControlData
+import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.port.playback.MediaControlData
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every

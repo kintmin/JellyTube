@@ -3,7 +3,7 @@ package com.kintmin.jellytube.adapter.service
 import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import com.kintmin.presentation.port.model.MediaControlData
+import com.kintmin.presentation.port.playback.MediaControlData
 import java.io.File
 
 internal fun MediaControlData.toMediaItem() = MediaItem.Builder()

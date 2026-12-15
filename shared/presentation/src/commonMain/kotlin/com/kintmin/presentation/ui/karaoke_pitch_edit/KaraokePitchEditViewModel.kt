@@ -11,8 +11,8 @@ import com.kintmin.domain.karaoke_pitch.model.PitchNoteSheet
 import com.kintmin.domain.karaoke_pitch.usecase.GetKaraokePitchStatusUseCase
 import com.kintmin.domain.karaoke_pitch.usecase.SaveKaraokePitchNotesUseCase
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.port.KaraokePlayer
-import com.kintmin.presentation.port.PlaybackController
+import com.kintmin.presentation.port.playback.KaraokePlayer
+import com.kintmin.presentation.port.playback.PlaybackController
 import com.kintmin.presentation.ui.karaoke_pitch_edit.KaraokePitchEditHistory.Step
 import com.kintmin.presentation.ui.karaoke_pitch_edit.navigation.KaraokePitchEditScreenRoute
 import kotlinx.coroutines.CancellationException

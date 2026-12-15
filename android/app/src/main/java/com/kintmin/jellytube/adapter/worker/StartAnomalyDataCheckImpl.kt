@@ -5,7 +5,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.kintmin.jellytube.worker.AnomalyDataCheckWorker
-import com.kintmin.presentation.port.StartAnomalyDataCheck
+import com.kintmin.presentation.port.background_work.StartAnomalyDataCheck
 import kotlinx.coroutines.flow.first
 
 class StartAnomalyDataCheckImpl(

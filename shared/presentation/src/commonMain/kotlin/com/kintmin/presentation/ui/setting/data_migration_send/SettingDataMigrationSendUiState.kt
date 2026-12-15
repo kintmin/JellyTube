@@ -1,6 +1,6 @@
 package com.kintmin.presentation.ui.setting.data_migration_send
 
-import com.kintmin.presentation.port.model.RunningTask
+import com.kintmin.presentation.port.background_work.RunningTask
 import com.kintmin.presentation.ui.setting.data_migration_share.MigrationShareKind
 
 data class SettingDataMigrationSendUiState(

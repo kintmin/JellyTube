@@ -9,10 +9,10 @@ import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.ErrorLog
 import com.kintmin.presentation.platform.continueInBackgroundWhile
-import com.kintmin.presentation.port.PlaybackController
-import com.kintmin.presentation.port.StartAudioEditSave
-import com.kintmin.presentation.port.completeAudioEditSave
-import com.kintmin.presentation.port.model.WorkResultNotice
+import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.port.background_work.StartAudioEditSave
+import com.kintmin.presentation.port.playback.completeAudioEditSave
+import com.kintmin.presentation.port.background_work.WorkResultNotice
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch

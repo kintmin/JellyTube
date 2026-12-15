@@ -8,7 +8,7 @@ import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.karaoke_pitch.model.KaraokePitchStatus
 import com.kintmin.domain.karaoke_pitch.model.PitchNote
 import com.kintmin.domain.karaoke_pitch.usecase.GetKaraokePitchStatusUseCase
-import com.kintmin.presentation.port.KaraokePlayer
+import com.kintmin.presentation.port.playback.KaraokePlayer
 import com.kintmin.presentation.ui.karaoke_pitch_edit.navigation.KaraokePitchEditScreenRoute
 import io.mockk.coEvery
 import io.mockk.every

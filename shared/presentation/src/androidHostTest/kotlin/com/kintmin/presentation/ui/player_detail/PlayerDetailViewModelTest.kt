@@ -8,8 +8,8 @@ import com.kintmin.domain.lyrics.usecase.GetLyricsVariantUseCase
 import com.kintmin.domain.lyrics.usecase.GetPlaybackLyricsUseCase
 import com.kintmin.domain.playback.model.RepeatRangeState
 import com.kintmin.domain.playlist.model.PlaylistType
-import com.kintmin.presentation.port.PlaybackController
-import com.kintmin.presentation.port.model.MediaControlData
+import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.port.playback.MediaControlData
 import com.kintmin.presentation.app_scope.RepeatRangeRunner
 import com.kintmin.presentation.app_scope.SleepTimerRunner
 import io.mockk.coEvery

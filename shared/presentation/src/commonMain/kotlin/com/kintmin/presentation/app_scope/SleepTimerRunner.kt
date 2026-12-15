@@ -6,8 +6,8 @@ import com.kintmin.domain.playback.rule.SleepTimerFadeOut
 import com.kintmin.domain.playback.rule.SleepTimerSchedule
 import com.kintmin.log.AppLog
 import com.kintmin.log.model.DebugLog
-import com.kintmin.presentation.port.AudioPreviewPlayer
-import com.kintmin.presentation.port.PlaybackController
+import com.kintmin.presentation.port.playback.AudioPreviewPlayer
+import com.kintmin.presentation.port.playback.PlaybackController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay

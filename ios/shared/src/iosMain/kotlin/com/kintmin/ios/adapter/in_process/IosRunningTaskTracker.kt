@@ -1,6 +1,6 @@
 package com.kintmin.ios.adapter.in_process
 
-import com.kintmin.presentation.port.model.RunningTask
+import com.kintmin.presentation.port.background_work.RunningTask
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 

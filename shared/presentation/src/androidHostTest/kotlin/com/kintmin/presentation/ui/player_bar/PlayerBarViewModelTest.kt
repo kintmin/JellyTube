@@ -1,7 +1,7 @@
 package com.kintmin.presentation.ui.player_bar
 
-import com.kintmin.presentation.port.PlaybackController
-import com.kintmin.presentation.port.model.MediaControlData
+import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.port.playback.MediaControlData
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers

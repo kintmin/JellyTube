@@ -27,10 +27,10 @@ import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.app_scope.SecretModeRunner
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistUiState
 import com.kintmin.presentation.component.toText
-import com.kintmin.presentation.port.MigrationReceiveKeepAlive
-import com.kintmin.presentation.port.MigrationSourceDiscovery
-import com.kintmin.presentation.port.RunningTaskMonitor
-import com.kintmin.presentation.port.model.MigrationSource
+import com.kintmin.presentation.port.background_work.MigrationReceiveKeepAlive
+import com.kintmin.presentation.port.local_network.MigrationSourceDiscovery
+import com.kintmin.presentation.port.background_work.RunningTaskMonitor
+import com.kintmin.presentation.port.local_network.MigrationSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin

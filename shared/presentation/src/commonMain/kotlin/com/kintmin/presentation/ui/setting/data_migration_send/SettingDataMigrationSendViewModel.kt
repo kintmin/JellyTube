@@ -5,8 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.port.DataMigrationSendController
-import com.kintmin.presentation.port.RunningTaskMonitor
+import com.kintmin.presentation.port.local_network.DataMigrationSendController
+import com.kintmin.presentation.port.background_work.RunningTaskMonitor
 import com.kintmin.presentation.app_scope.SecretModeRunner
 import com.kintmin.domain.data_migration.model.DataMigrationSendStatus
 import com.kintmin.domain.data_migration.model.MigrationScope

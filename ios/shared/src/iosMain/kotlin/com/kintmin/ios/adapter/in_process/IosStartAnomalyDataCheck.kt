@@ -5,9 +5,9 @@ import com.kintmin.ios.notification.IosLocalNotification
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
-import com.kintmin.presentation.port.StartAnomalyDataCheck
-import com.kintmin.presentation.port.model.RunningTask
-import com.kintmin.presentation.port.model.WorkResultNotice
+import com.kintmin.presentation.port.background_work.StartAnomalyDataCheck
+import com.kintmin.presentation.port.background_work.RunningTask
+import com.kintmin.presentation.port.background_work.WorkResultNotice
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex

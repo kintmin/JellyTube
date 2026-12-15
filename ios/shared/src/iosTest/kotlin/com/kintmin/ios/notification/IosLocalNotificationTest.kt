@@ -1,6 +1,6 @@
 package com.kintmin.ios.notification
 
-import com.kintmin.presentation.port.model.WorkResultNotice
+import com.kintmin.presentation.port.background_work.WorkResultNotice
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

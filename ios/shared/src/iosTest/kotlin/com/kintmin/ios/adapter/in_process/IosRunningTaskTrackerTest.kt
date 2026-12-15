@@ -1,6 +1,6 @@
 package com.kintmin.ios.adapter.in_process
 
-import com.kintmin.presentation.port.model.RunningTask
+import com.kintmin.presentation.port.background_work.RunningTask
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

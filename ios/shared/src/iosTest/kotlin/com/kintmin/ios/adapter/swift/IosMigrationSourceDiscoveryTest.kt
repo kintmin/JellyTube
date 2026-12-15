@@ -5,7 +5,7 @@ import com.kintmin.fileshare.FileShareConstants
 import com.kintmin.ios.bridge.IosBrowsedService
 import com.kintmin.ios.bridge.IosMigrationSourceBrowserBridge
 import com.kintmin.ios.bridge.IosResolvedService
-import com.kintmin.presentation.port.model.MigrationSource
+import com.kintmin.presentation.port.local_network.MigrationSource
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals

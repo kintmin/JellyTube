@@ -15,8 +15,8 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import com.kintmin.domain.karaoke_pitch.model.PitchNote
-import com.kintmin.presentation.port.KaraokePlayer
-import com.kintmin.presentation.port.model.GuideToneMixer
+import com.kintmin.presentation.port.playback.KaraokePlayer
+import com.kintmin.presentation.port.playback.GuideToneMixer
 import java.io.File
 
 @OptIn(UnstableApi::class)

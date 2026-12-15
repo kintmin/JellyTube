@@ -3,7 +3,7 @@ package com.kintmin.ios.adapter.avfaudio
 import com.kintmin.domain.audio_edit.model.AudioEditFrameSpan
 import com.kintmin.domain.audio_edit.model.AudioEditPart
 import com.kintmin.domain.audio_edit.model.toFrameSpans
-import com.kintmin.presentation.port.AudioPreviewPlayer
+import com.kintmin.presentation.port.playback.AudioPreviewPlayer
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.ExperimentalForeignApi

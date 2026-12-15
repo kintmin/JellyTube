@@ -8,11 +8,11 @@ import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
 import com.kintmin.presentation.platform.continueInBackgroundWhile
-import com.kintmin.presentation.port.StartYoutubeDownload
-import com.kintmin.presentation.port.PlaybackController
-import com.kintmin.presentation.port.addDownloadedMedia
-import com.kintmin.presentation.port.model.RunningTask
-import com.kintmin.presentation.port.model.WorkResultNotice
+import com.kintmin.presentation.port.background_work.StartYoutubeDownload
+import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.port.playback.addDownloadedMedia
+import com.kintmin.presentation.port.background_work.RunningTask
+import com.kintmin.presentation.port.background_work.WorkResultNotice
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.time.DurationUnit

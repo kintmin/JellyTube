@@ -2,9 +2,9 @@ package com.kintmin.presentation.ui.setting.data_migration_send
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
-import com.kintmin.presentation.port.DataMigrationSendController
-import com.kintmin.presentation.port.RunningTaskMonitor
-import com.kintmin.presentation.port.model.RunningTask
+import com.kintmin.presentation.port.local_network.DataMigrationSendController
+import com.kintmin.presentation.port.background_work.RunningTaskMonitor
+import com.kintmin.presentation.port.background_work.RunningTask
 import com.kintmin.domain.secret_mode.usecase.FetchSecretModeEnabledFlowUseCase
 import com.kintmin.presentation.app_scope.SecretModeRunner
 import com.kintmin.presentation.ui.setting.data_migration_send.navigation.SettingDataMigrationSendScreenRoute

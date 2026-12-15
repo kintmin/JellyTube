@@ -20,7 +20,7 @@ import io.mockk.mockk
 import kotlinx.datetime.LocalDateTime
 import com.kintmin.domain.audio_media.model.AudioFile
 import io.mockk.verify
-import com.kintmin.presentation.port.PlaybackController
+import com.kintmin.presentation.port.playback.PlaybackController
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
