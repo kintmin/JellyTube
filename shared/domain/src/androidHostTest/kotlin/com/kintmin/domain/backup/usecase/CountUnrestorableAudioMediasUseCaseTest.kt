@@ -1,10 +1,10 @@
 package com.kintmin.domain.backup.usecase
 
-import com.kintmin.domain.data_migration.model.MigrationAudioMedia
-import com.kintmin.domain.data_migration.model.MigrationPlaylist
-import com.kintmin.domain.data_migration.model.MigrationSnapshot
-import com.kintmin.domain.data_migration.model.MigrationTrack
-import com.kintmin.domain.data_migration.repository.DataMigrationRepository
+import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
+import com.kintmin.domain.device_transfer.model.MigrationPlaylist
+import com.kintmin.domain.device_transfer.model.MigrationSnapshot
+import com.kintmin.domain.device_transfer.model.MigrationTrack
+import com.kintmin.domain.device_transfer.repository.DataMigrationRepository
 import com.kintmin.domain.playlist.model.PlaylistType
 import io.mockk.coEvery
 import io.mockk.mockk

@@ -1,7 +1,7 @@
 package com.kintmin.jellytube.di
 
-import com.kintmin.domain.pc_share.port.ReceiveKeepAlive
-import com.kintmin.domain.step.port.ScheduleDailyStepClosing
+import com.kintmin.domain.pc_file_share.port.ReceiveKeepAlive
+import com.kintmin.domain.step_count.port.ScheduleDailyStepClosing
 import com.kintmin.jellytube.adapter.exoplayer.AudioPreviewPlayerImpl
 import com.kintmin.jellytube.adapter.exoplayer.KaraokePlayerImpl
 import com.kintmin.jellytube.adapter.nsd.NsdMigrationSourceDiscovery

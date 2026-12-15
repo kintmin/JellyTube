@@ -1,11 +1,11 @@
 package com.kintmin.jellytube.adapter.service
 
 import android.content.Context
-import com.kintmin.domain.data_migration.model.DataMigrationSendStatus
-import com.kintmin.domain.data_migration.model.MigrationScope
-import com.kintmin.domain.data_migration.usecase.CloseMigrationSendUseCase
-import com.kintmin.domain.data_migration.usecase.FetchMigrationSendStatusUseCase
-import com.kintmin.domain.data_migration.usecase.OpenMigrationSendUseCase
+import com.kintmin.domain.device_transfer.model.DataMigrationSendStatus
+import com.kintmin.domain.device_transfer.model.MigrationScope
+import com.kintmin.domain.device_transfer.usecase.CloseMigrationSendUseCase
+import com.kintmin.domain.device_transfer.usecase.FetchMigrationSendStatusUseCase
+import com.kintmin.domain.device_transfer.usecase.OpenMigrationSendUseCase
 import com.kintmin.jellytube.service.file_share.FileShareForegroundService
 import com.kintmin.presentation.port.local_network.DataMigrationSendController
 import kotlinx.coroutines.flow.StateFlow

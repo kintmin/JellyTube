@@ -1,6 +1,6 @@
 package com.kintmin.presentation.ui.setting.data_migration_share_playlist.list
 
-import com.kintmin.domain.data_migration.rule.MigrationScopes
+import com.kintmin.domain.device_transfer.rule.MigrationScopes
 import com.kintmin.domain.playlist.model.Playlist
 
 data class SettingDataMigrationSharePlaylistListItemUiState(

@@ -1,6 +1,6 @@
 package com.kintmin.data.file_share.server.migration
 
-import com.kintmin.domain.data_migration.model.DataMigrationSendStatus
+import com.kintmin.domain.device_transfer.model.DataMigrationSendStatus
 import com.kintmin.fileshare.MigrationFinishRequest
 import org.junit.After
 import org.junit.Assert.assertEquals

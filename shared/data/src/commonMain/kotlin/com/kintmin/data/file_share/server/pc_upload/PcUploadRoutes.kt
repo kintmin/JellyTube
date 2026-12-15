@@ -6,8 +6,8 @@ import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
 import com.kintmin.domain.audio_media.model.ImportedAudioMediaResult
 import com.kintmin.domain.audio_media.model.UploadedAudioFile
 import com.kintmin.domain.common.suspendRunCatching
-import com.kintmin.domain.pc_share.port.PcUploadHandler
-import com.kintmin.domain.pc_share.port.ReceiveKeepAlive
+import com.kintmin.domain.pc_file_share.port.PcUploadHandler
+import com.kintmin.domain.pc_file_share.port.ReceiveKeepAlive
 import com.kintmin.fileshare.BulkArtistUpdateRequest
 import com.kintmin.fileshare.FileShareConstants
 import com.kintmin.fileshare.FileShareResponse

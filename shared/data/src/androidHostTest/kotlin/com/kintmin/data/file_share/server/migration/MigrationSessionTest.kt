@@ -1,6 +1,6 @@
 package com.kintmin.data.file_share.server.migration
 
-import com.kintmin.domain.data_migration.model.MigrationPairCode
+import com.kintmin.domain.device_transfer.model.MigrationPairCode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

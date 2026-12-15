@@ -1,16 +1,16 @@
 package com.kintmin.data.file_share
 
-import com.kintmin.domain.data_migration.model.MigrationAudioMedia
-import com.kintmin.domain.data_migration.model.MigrationDownloadSettings
-import com.kintmin.domain.data_migration.model.MigrationEditProject
-import com.kintmin.domain.data_migration.model.MigrationExport
-import com.kintmin.domain.data_migration.model.MigrationFile
-import com.kintmin.domain.data_migration.model.MigrationFileEntry
-import com.kintmin.domain.data_migration.model.MigrationFileKind
-import com.kintmin.domain.data_migration.model.MigrationPlaylist
-import com.kintmin.domain.data_migration.model.MigrationSnapshot
-import com.kintmin.domain.data_migration.model.MigrationStep
-import com.kintmin.domain.data_migration.model.MigrationTrack
+import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
+import com.kintmin.domain.device_transfer.model.MigrationDownloadSettings
+import com.kintmin.domain.device_transfer.model.MigrationEditProject
+import com.kintmin.domain.device_transfer.model.MigrationExport
+import com.kintmin.domain.device_transfer.model.MigrationFile
+import com.kintmin.domain.device_transfer.model.MigrationFileEntry
+import com.kintmin.domain.device_transfer.model.MigrationFileKind
+import com.kintmin.domain.device_transfer.model.MigrationPlaylist
+import com.kintmin.domain.device_transfer.model.MigrationSnapshot
+import com.kintmin.domain.device_transfer.model.MigrationStep
+import com.kintmin.domain.device_transfer.model.MigrationTrack
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.fileshare.MigrationFileDto
 import com.kintmin.fileshare.MigrationManifestDto

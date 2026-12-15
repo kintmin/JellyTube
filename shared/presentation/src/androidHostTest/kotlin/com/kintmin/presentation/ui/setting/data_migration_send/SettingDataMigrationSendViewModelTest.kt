@@ -9,8 +9,8 @@ import com.kintmin.domain.secret_mode.usecase.FetchSecretModeEnabledFlowUseCase
 import com.kintmin.presentation.app_scope.SecretModeRunner
 import com.kintmin.presentation.ui.setting.data_migration_send.navigation.SettingDataMigrationSendScreenRoute
 import com.kintmin.presentation.ui.setting.data_migration_share.MigrationShareKind
-import com.kintmin.domain.data_migration.model.DataMigrationSendStatus
-import com.kintmin.domain.data_migration.model.MigrationScope
+import com.kintmin.domain.device_transfer.model.DataMigrationSendStatus
+import com.kintmin.domain.device_transfer.model.MigrationScope
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk

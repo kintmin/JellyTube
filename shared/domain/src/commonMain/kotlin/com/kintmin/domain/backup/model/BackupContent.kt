@@ -1,7 +1,7 @@
 package com.kintmin.domain.backup.model
 
-import com.kintmin.domain.data_migration.model.MigrationDownloadSettings
-import com.kintmin.domain.data_migration.model.MigrationSnapshot
+import com.kintmin.domain.device_transfer.model.MigrationDownloadSettings
+import com.kintmin.domain.device_transfer.model.MigrationSnapshot
 
 /** 음원·이미지 파일은 싣지 않는다. 복원할 때 원본 주소에서 다시 받는다. */
 data class BackupContent(

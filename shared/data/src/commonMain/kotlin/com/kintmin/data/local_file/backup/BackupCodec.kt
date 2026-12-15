@@ -5,7 +5,7 @@ import com.kintmin.data.file_share.toDto
 import com.kintmin.domain.backup.model.BackupContent
 import com.kintmin.domain.backup.model.BackupFileInvalidException
 import com.kintmin.domain.backup.model.BackupVersionUnsupportedException
-import com.kintmin.domain.data_migration.model.MigrationDownloadSettings
+import com.kintmin.domain.device_transfer.model.MigrationDownloadSettings
 import com.kintmin.fileshare.MigrationDownloadSettingsDto
 import kotlinx.serialization.json.Json
 import okio.Buffer

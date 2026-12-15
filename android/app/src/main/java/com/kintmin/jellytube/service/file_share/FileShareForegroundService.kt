@@ -12,10 +12,10 @@ import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
-import com.kintmin.domain.data_migration.model.DataMigrationSendStatus
-import com.kintmin.domain.data_migration.usecase.CloseMigrationSendUseCase
-import com.kintmin.domain.data_migration.usecase.FetchMigrationSendStatusUseCase
-import com.kintmin.domain.pc_share.usecase.StopPcFileShareServerUseCase
+import com.kintmin.domain.device_transfer.model.DataMigrationSendStatus
+import com.kintmin.domain.device_transfer.usecase.CloseMigrationSendUseCase
+import com.kintmin.domain.device_transfer.usecase.FetchMigrationSendStatusUseCase
+import com.kintmin.domain.pc_file_share.usecase.StopPcFileShareServerUseCase
 import com.kintmin.jellytube.intent.IntentRequestCode
 import com.kintmin.jellytube.push_notification.PushNotificationIds
 import com.kintmin.jellytube.push_notification.notifications.BackupRestoreNotification

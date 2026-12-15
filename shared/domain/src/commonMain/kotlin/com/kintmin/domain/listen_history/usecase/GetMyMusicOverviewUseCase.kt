@@ -8,7 +8,7 @@ import com.kintmin.domain.listen_history.model.MyMusicOverview
 import com.kintmin.domain.listen_history.repository.ListenHistoryRepository
 import com.kintmin.domain.listen_history.rule.ListeningDigest
 import com.kintmin.domain.playlist.repository.PlaylistRepository
-import com.kintmin.domain.step.model.YearMonth
+import com.kintmin.domain.step_count.model.YearMonth
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.datetime.LocalDate

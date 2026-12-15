@@ -1,7 +1,7 @@
 package com.kintmin.ios.adapter.swift
 
 import com.kintmin.data.file_share.client.isCompatibleMigrationFormat
-import com.kintmin.domain.data_migration.model.MigrationEndpoint
+import com.kintmin.domain.device_transfer.model.MigrationEndpoint
 import com.kintmin.fileshare.FileShareConstants
 import com.kintmin.ios.bridge.IosBrowsedService
 import com.kintmin.ios.bridge.IosMigrationSourceBrowserBridge

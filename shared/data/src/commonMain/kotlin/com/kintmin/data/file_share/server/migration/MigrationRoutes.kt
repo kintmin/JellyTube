@@ -2,9 +2,9 @@ package com.kintmin.data.file_share.server.migration
 
 import com.kintmin.data.file_share.toManifestDto
 import com.kintmin.domain.common.suspendRunCatching
-import com.kintmin.domain.data_migration.model.MigrationFile
-import com.kintmin.domain.data_migration.model.MigrationFileKind
-import com.kintmin.domain.data_migration.port.MigrationSendHandler
+import com.kintmin.domain.device_transfer.model.MigrationFile
+import com.kintmin.domain.device_transfer.model.MigrationFileKind
+import com.kintmin.domain.device_transfer.port.MigrationSendHandler
 import com.kintmin.fileshare.FileShareConstants
 import com.kintmin.fileshare.MigrationFinishRequest
 import com.kintmin.fileshare.MigrationPairRequest

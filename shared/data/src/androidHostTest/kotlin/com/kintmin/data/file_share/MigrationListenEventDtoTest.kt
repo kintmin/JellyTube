@@ -1,9 +1,9 @@
 package com.kintmin.data.file_share
 
-import com.kintmin.domain.data_migration.model.MigrationExport
-import com.kintmin.domain.data_migration.model.MigrationListenEvent
-import com.kintmin.domain.data_migration.model.MigrationSnapshot
-import com.kintmin.domain.data_migration.model.MigrationTrack
+import com.kintmin.domain.device_transfer.model.MigrationExport
+import com.kintmin.domain.device_transfer.model.MigrationListenEvent
+import com.kintmin.domain.device_transfer.model.MigrationSnapshot
+import com.kintmin.domain.device_transfer.model.MigrationTrack
 import com.kintmin.domain.listen_history.model.ListenStartReason
 import com.kintmin.fileshare.MigrationManifestDto
 import com.kintmin.fileshare.MigrationSnapshotDto

@@ -1,6 +1,6 @@
 package com.kintmin.ios.di
 
-import com.kintmin.domain.pc_share.port.ReceiveKeepAlive
+import com.kintmin.domain.pc_file_share.port.ReceiveKeepAlive
 import com.kintmin.ios.adapter.avfaudio.IosAudioPreviewPlayer
 import com.kintmin.ios.adapter.coremotion.IosStepMeasurementController
 import com.kintmin.ios.adapter.in_process.IosBulkDownloadKeepAlive

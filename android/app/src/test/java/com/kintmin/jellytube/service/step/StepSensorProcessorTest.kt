@@ -1,11 +1,11 @@
 package com.kintmin.jellytube.service.step
 
-import com.kintmin.domain.step.model.StepData
-import com.kintmin.domain.step.repository.StepRepository
-import com.kintmin.domain.step.usecase.BackupStepSensorUseCase
-import com.kintmin.domain.step.usecase.CalculateStepCountUseCase
-import com.kintmin.domain.step.usecase.GetLastStepDataSinceUseCase
-import com.kintmin.domain.step.usecase.WriteSlotRowUseCase
+import com.kintmin.domain.step_count.model.StepData
+import com.kintmin.domain.step_count.repository.StepRepository
+import com.kintmin.domain.step_count.usecase.BackupStepSensorUseCase
+import com.kintmin.domain.step_count.usecase.CalculateStepCountUseCase
+import com.kintmin.domain.step_count.usecase.GetLastStepDataSinceUseCase
+import com.kintmin.domain.step_count.usecase.WriteSlotRowUseCase
 import io.mockk.mockk
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.test.runTest

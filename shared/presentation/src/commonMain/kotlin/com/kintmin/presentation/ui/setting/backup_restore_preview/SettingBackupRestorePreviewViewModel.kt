@@ -10,11 +10,11 @@ import com.kintmin.domain.backup.model.RestorePreview
 import com.kintmin.domain.backup.usecase.PreviewRestoreUseCase
 import com.kintmin.domain.backup.usecase.ReadFolderBackupUseCase
 import com.kintmin.domain.backup.usecase.RestoreBackupUseCase
-import com.kintmin.domain.data_migration.model.MigrationFailure
-import com.kintmin.domain.data_migration.model.MigrationFailureReason
-import com.kintmin.domain.data_migration.model.MigrationProgress
-import com.kintmin.domain.data_migration.model.MigrationStage
-import com.kintmin.domain.data_migration.model.MigrationSummary
+import com.kintmin.domain.device_transfer.model.MigrationFailure
+import com.kintmin.domain.device_transfer.model.MigrationFailureReason
+import com.kintmin.domain.device_transfer.model.MigrationProgress
+import com.kintmin.domain.device_transfer.model.MigrationStage
+import com.kintmin.domain.device_transfer.model.MigrationSummary
 import com.kintmin.domain.device.usecase.FetchConnectionStatusUseCase
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.background_work.BulkDownloadKeepAlive

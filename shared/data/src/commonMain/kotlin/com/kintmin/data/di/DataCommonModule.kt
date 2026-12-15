@@ -30,7 +30,7 @@ import com.kintmin.domain.audio_edit.repository.AudioEditRepository
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.backup.repository.BackupRepository
-import com.kintmin.domain.data_migration.repository.DataMigrationRepository
+import com.kintmin.domain.device_transfer.repository.DataMigrationRepository
 import com.kintmin.domain.device.repository.DeviceStatusRepository
 import com.kintmin.domain.karaoke_number.repository.KaraokeNumberRepository
 import com.kintmin.domain.karaoke_pitch.repository.KaraokePitchRepository
@@ -41,7 +41,7 @@ import com.kintmin.domain.lyrics.repository.LyricsTranslationRepository
 import com.kintmin.domain.playback.repository.PlaybackRepository
 import com.kintmin.domain.playlist.repository.PlaylistRepository
 import com.kintmin.domain.secret_mode.repository.SecretModeRepository
-import com.kintmin.domain.step.repository.StepRepository
+import com.kintmin.domain.step_count.repository.StepRepository
 import com.kintmin.domain.thumbnail_edit.repository.ThumbnailEditRepository
 import com.kintmin.domain.user.repository.UserRepository
 import com.kintmin.domain.youtube.repository.YoutubeRepository

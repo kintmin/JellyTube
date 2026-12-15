@@ -1,6 +1,6 @@
 package com.kintmin.data.file_share
 
-import com.kintmin.domain.data_migration.rule.MigrationFiles
+import com.kintmin.domain.device_transfer.rule.MigrationFiles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull

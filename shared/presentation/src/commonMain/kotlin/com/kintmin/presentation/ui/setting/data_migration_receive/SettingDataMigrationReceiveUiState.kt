@@ -1,6 +1,6 @@
 package com.kintmin.presentation.ui.setting.data_migration_receive
 
-import com.kintmin.domain.data_migration.model.MigrationPairCode
+import com.kintmin.domain.device_transfer.model.MigrationPairCode
 import com.kintmin.presentation.port.local_network.MigrationSource
 import com.kintmin.presentation.port.background_work.RunningTask
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistUiState

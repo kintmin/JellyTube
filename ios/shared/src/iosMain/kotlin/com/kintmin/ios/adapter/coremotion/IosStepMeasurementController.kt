@@ -2,11 +2,11 @@ package com.kintmin.ios.adapter.coremotion
 
 import com.kintmin.domain.common.startOfDayMillis
 import com.kintmin.domain.common.todayLocalDate
-import com.kintmin.domain.step.model.StepData
-import com.kintmin.domain.step.rule.SlotRowMark
-import com.kintmin.domain.step.usecase.BackupStepSensorUseCase
-import com.kintmin.domain.step.usecase.ReplaceStepSensorsUseCase
-import com.kintmin.domain.step.usecase.WriteSlotRowUseCase
+import com.kintmin.domain.step_count.model.StepData
+import com.kintmin.domain.step_count.rule.SlotRowMark
+import com.kintmin.domain.step_count.usecase.BackupStepSensorUseCase
+import com.kintmin.domain.step_count.usecase.ReplaceStepSensorsUseCase
+import com.kintmin.domain.step_count.usecase.WriteSlotRowUseCase
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog

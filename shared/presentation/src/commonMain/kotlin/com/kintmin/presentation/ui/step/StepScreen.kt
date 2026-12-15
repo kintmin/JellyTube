@@ -16,7 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.domain.step.model.YearMonth
+import com.kintmin.domain.step_count.model.YearMonth
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.component.DetailTopAppBar
 import kotlinx.datetime.LocalDate

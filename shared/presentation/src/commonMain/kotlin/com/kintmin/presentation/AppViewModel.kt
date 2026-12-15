@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.audio_media.usecase.ImportSharedAudioMediaUseCase
 import com.kintmin.domain.backup.usecase.BackupIfDueUseCase
-import com.kintmin.domain.data_migration.usecase.ClearStaleMigrationStagingUseCase
+import com.kintmin.domain.device_transfer.usecase.ClearStaleMigrationStagingUseCase
 import com.kintmin.domain.listening_mode.usecase.ReportAbnormalListeningModeExitUseCase
 import com.kintmin.domain.playback.usecase.FetchIsPlaybackRepeatingFlowUseCase
 import com.kintmin.domain.playback.usecase.FetchIsPlaybackShufflingFlowUseCase

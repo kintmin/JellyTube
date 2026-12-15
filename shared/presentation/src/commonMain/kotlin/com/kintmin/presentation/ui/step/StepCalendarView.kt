@@ -30,7 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.domain.step.model.YearMonth
+import com.kintmin.domain.step_count.model.YearMonth
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.accentDeep
 import kotlinx.datetime.DayOfWeek

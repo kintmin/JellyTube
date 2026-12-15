@@ -2,10 +2,10 @@ package com.kintmin.data.repository_impl
 
 import com.kintmin.data.file_share.DeviceAudioTransferName
 import com.kintmin.data.local_file.FileManager
-import com.kintmin.domain.data_migration.model.MigrationFile
-import com.kintmin.domain.data_migration.model.MigrationFileKind
-import com.kintmin.domain.data_migration.model.MigrationPlan
-import com.kintmin.domain.data_migration.model.MigrationStagingArea
+import com.kintmin.domain.device_transfer.model.MigrationFile
+import com.kintmin.domain.device_transfer.model.MigrationFileKind
+import com.kintmin.domain.device_transfer.model.MigrationPlan
+import com.kintmin.domain.device_transfer.model.MigrationStagingArea
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk

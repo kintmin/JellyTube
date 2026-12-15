@@ -3,7 +3,7 @@ package com.kintmin.presentation.ui.setting.data_migration_share_audio
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.audio_media.model.AudioMedia
-import com.kintmin.domain.data_migration.usecase.FetchShareableAudioMediaListFlowUseCase
+import com.kintmin.domain.device_transfer.usecase.FetchShareableAudioMediaListFlowUseCase
 import com.kintmin.presentation.extension.matchKorean
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.ui.setting.data_migration_share_audio.list.toSettingDataMigrationShareAudioListItemUiState

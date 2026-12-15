@@ -7,7 +7,7 @@ import androidx.work.WorkerParameters
 import com.kintmin.domain.common.parseBasicIsoDate
 import com.kintmin.domain.common.startOfDayMillis
 import com.kintmin.domain.common.toBasicIsoString
-import com.kintmin.domain.step.usecase.BackupStepSensorUseCase
+import com.kintmin.domain.step_count.usecase.BackupStepSensorUseCase
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus

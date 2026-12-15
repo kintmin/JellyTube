@@ -2,7 +2,7 @@ package com.kintmin.data.file_share.server.pc_upload
 
 import com.kintmin.domain.audio_media.model.ImportedAudioMediaResult
 import com.kintmin.domain.audio_media.model.UploadedAudioFile
-import com.kintmin.domain.pc_share.port.PcUploadHandler
+import com.kintmin.domain.pc_file_share.port.PcUploadHandler
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

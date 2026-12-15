@@ -5,7 +5,7 @@ import com.kintmin.data.file_share.server.advertisement.AdvertisementRegistratio
 import com.kintmin.data.file_share.server.advertisement.BonjourAdvertiser
 import com.kintmin.data.file_share.server.advertisement.BonjourRegistration
 import com.kintmin.data.file_share.server.advertisement.toMigrationInstanceName
-import com.kintmin.domain.pc_share.port.ReceiveKeepAlive
+import com.kintmin.domain.pc_file_share.port.ReceiveKeepAlive
 import com.kintmin.domain.user.repository.UserRepository
 import com.kintmin.log.AppLog
 import kotlinx.coroutines.CoroutineScope

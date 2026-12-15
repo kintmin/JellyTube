@@ -8,8 +8,8 @@ import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.local_network.DataMigrationSendController
 import com.kintmin.presentation.port.background_work.RunningTaskMonitor
 import com.kintmin.presentation.app_scope.SecretModeRunner
-import com.kintmin.domain.data_migration.model.DataMigrationSendStatus
-import com.kintmin.domain.data_migration.model.MigrationScope
+import com.kintmin.domain.device_transfer.model.DataMigrationSendStatus
+import com.kintmin.domain.device_transfer.model.MigrationScope
 import com.kintmin.domain.secret_mode.usecase.FetchSecretModeEnabledFlowUseCase
 import com.kintmin.presentation.ui.setting.data_migration_send.navigation.SettingDataMigrationSendScreenRoute
 import com.kintmin.presentation.ui.setting.data_migration_send.navigation.settingDataMigrationSendTypeMap

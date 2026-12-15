@@ -1,6 +1,6 @@
 package com.kintmin.presentation.port.local_network
 
-import com.kintmin.domain.data_migration.model.MigrationEndpoint
+import com.kintmin.domain.device_transfer.model.MigrationEndpoint
 import com.kintmin.presentation.port.local_network.MigrationSource
 
 /** 같은 네트워크에서 데이터를 보내는 기기를 찾는다. */

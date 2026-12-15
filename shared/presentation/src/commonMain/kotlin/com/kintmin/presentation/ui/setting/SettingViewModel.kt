@@ -7,8 +7,8 @@ import com.kintmin.domain.backup.model.BackupFolder
 import com.kintmin.domain.backup.model.BackupOutcome
 import com.kintmin.domain.backup.usecase.FetchBackupStatusFlowUseCase
 import com.kintmin.domain.backup.usecase.RegisterBackupFolderUseCase
-import com.kintmin.domain.step.usecase.FetchIsStepEnabledFlowUseCase
-import com.kintmin.domain.step.usecase.UpdateIsStepEnabledUseCase
+import com.kintmin.domain.step_count.usecase.FetchIsStepEnabledFlowUseCase
+import com.kintmin.domain.step_count.usecase.UpdateIsStepEnabledUseCase
 import com.kintmin.domain.user.usecase.FetchUserIdUseCase
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.background_work.StartAnomalyDataCheck

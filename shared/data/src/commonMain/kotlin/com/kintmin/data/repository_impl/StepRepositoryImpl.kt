@@ -7,8 +7,8 @@ import com.kintmin.data.local_db.model.StepEntity
 import com.kintmin.domain.common.parseBasicIsoDate
 import com.kintmin.domain.common.startOfDayMillis
 import com.kintmin.domain.common.suspendRunCatching
-import com.kintmin.domain.step.model.StepData
-import com.kintmin.domain.step.repository.StepRepository
+import com.kintmin.domain.step_count.model.StepData
+import com.kintmin.domain.step_count.repository.StepRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow

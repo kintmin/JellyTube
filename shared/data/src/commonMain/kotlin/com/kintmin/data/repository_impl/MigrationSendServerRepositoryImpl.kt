@@ -1,9 +1,9 @@
 package com.kintmin.data.repository_impl
 
 import com.kintmin.data.file_share.server.SharedFileShareServer
-import com.kintmin.domain.data_migration.model.DataMigrationSendStatus
-import com.kintmin.domain.data_migration.port.MigrationSendHandler
-import com.kintmin.domain.data_migration.repository.MigrationSendServerRepository
+import com.kintmin.domain.device_transfer.model.DataMigrationSendStatus
+import com.kintmin.domain.device_transfer.port.MigrationSendHandler
+import com.kintmin.domain.device_transfer.repository.MigrationSendServerRepository
 import kotlinx.coroutines.flow.StateFlow
 
 internal class MigrationSendServerRepositoryImpl(

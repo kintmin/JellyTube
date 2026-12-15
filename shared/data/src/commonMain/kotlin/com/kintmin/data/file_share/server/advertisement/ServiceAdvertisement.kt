@@ -1,6 +1,6 @@
 package com.kintmin.data.file_share.server.advertisement
 
-import com.kintmin.domain.data_migration.model.DataMigrationSendStatus
+import com.kintmin.domain.device_transfer.model.DataMigrationSendStatus
 import com.kintmin.fileshare.FileShareConstants
 import kotlinx.coroutines.flow.Flow
 

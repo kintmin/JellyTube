@@ -2,9 +2,9 @@ package com.kintmin.data.file_share.client
 
 import com.kintmin.data.device.localDeviceName
 import com.kintmin.data.repository_impl.asPairFailure
-import com.kintmin.domain.data_migration.model.MigrationPairRejectedException
-import com.kintmin.domain.data_migration.model.MigrationSourceBusyException
-import com.kintmin.domain.data_migration.model.MigrationSourceClosedException
+import com.kintmin.domain.device_transfer.model.MigrationPairRejectedException
+import com.kintmin.domain.device_transfer.model.MigrationSourceBusyException
+import com.kintmin.domain.device_transfer.model.MigrationSourceClosedException
 import com.kintmin.fileshare.FileShareConstants
 import com.kintmin.fileshare.MigrationPairRequest
 import io.ktor.client.HttpClient
