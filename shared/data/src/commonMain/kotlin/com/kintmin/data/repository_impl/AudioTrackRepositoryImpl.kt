@@ -32,6 +32,7 @@ class AudioTrackRepositoryImpl constructor(
         }
     }
 
+    /** 비밀 플레이리스트에서 빼는 것과 담는 것을 한 번에 한다. */
     override suspend fun releaseFromSecretAndAddTrack(
         playlistId: Int,
         audioMediaIdList: List<Int>
@@ -78,6 +79,7 @@ class AudioTrackRepositoryImpl constructor(
         }
     }
 
+    /** 미분류 동기화에 영향을 주지 않는 전용 경로다. */
     override suspend fun setFavorite(audioMediaId: Int, isFavorite: Boolean): Result<Unit> =
         withContext(Dispatchers.IO) {
             suspendRunCatching {
@@ -102,6 +104,7 @@ class AudioTrackRepositoryImpl constructor(
         }
     }
 
+    /** [orderedAudioMediaIds] 는 재생목록의 곡을 모두 담아야 한다. */
     override suspend fun reorderTracks(playlistId: Int, orderedAudioMediaIds: List<Int>): Result<Unit> =
         withContext(Dispatchers.IO) {
             suspendRunCatching { audioMediaFacade.reorderTracks(playlistId, orderedAudioMediaIds) }

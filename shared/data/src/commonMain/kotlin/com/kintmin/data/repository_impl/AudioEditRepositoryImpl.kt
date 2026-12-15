@@ -48,6 +48,7 @@ internal class AudioEditRepositoryImpl constructor(
 
     override fun observeSavingAudioMediaIds(): Flow<Set<Int>> = savingAudioMediaIds.asStateFlow()
 
+    /** 작업이 시작되기 전에도 중복 저장과 되돌리기를 막으려고, 저장을 맡기기 전에 미리 표시한다. */
     override fun reserveSaving(audioMediaId: Int): Boolean {
         val before = savingAudioMediaIds.getAndUpdate { it + audioMediaId }
         return audioMediaId !in before

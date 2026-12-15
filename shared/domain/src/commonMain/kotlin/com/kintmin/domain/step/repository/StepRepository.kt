@@ -11,7 +11,6 @@ interface StepRepository {
 
     suspend fun insertStepSensor(stepData: StepData): Result<Unit>
     suspend fun replaceStepRow(oldRawCreatedTime: Long, stepData: StepData): Result<Unit>
-    /** [startMillis]~[endMillis](양끝 포함)의 기록을 지우고 [stepDataList] 로 바꾼다. */
     suspend fun replaceStepSensors(startMillis: Long, endMillis: Long, stepDataList: List<StepData>): Result<Unit>
     suspend fun getLastStepDataSince(startMillis: Long): Result<StepData?>
     suspend fun getStepDataListByDate(date: String): Result<List<StepData>>

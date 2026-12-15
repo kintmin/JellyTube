@@ -48,6 +48,7 @@ internal class KaraokePitchRepositoryImpl(
         assets().filterNot(::isInstalled).sumOf { it.sizeBytes }
     }
 
+    /** [onProgress] 는 다른 스레드에서 불릴 수 있다. */
     override suspend fun estimatePitch(
         audioFileFullPath: String,
         onProgress: (KaraokePitchProgress) -> Unit,

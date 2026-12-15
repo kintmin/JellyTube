@@ -12,6 +12,7 @@ internal class MigrationSendServerRepositoryImpl(
 
     override val status: StateFlow<DataMigrationSendStatus> = server.migrationSendStatus
 
+    /** 이미 열려 있으면 새 코드로 다시 연다. */
     override fun open(handler: MigrationSendHandler) = server.openMigrationSend(handler)
 
     override fun close() = server.closeMigrationSend()

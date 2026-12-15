@@ -63,6 +63,7 @@ class BackupRepositoryImpl(
         datastoreUtil.updateData(PreferencesKey.BackupFolderLabel, folder.label).getOrThrow()
     }
 
+    /** 쓰다 실패해도 전에 있던 백업이 그대로 남아야 한다. */
     override suspend fun write(content: BackupContent): Result<Long> = writeLock.withLock {
         suspendRunCatching {
             val folderId = folderId() ?: throw BackupFolderNotRegisteredException()

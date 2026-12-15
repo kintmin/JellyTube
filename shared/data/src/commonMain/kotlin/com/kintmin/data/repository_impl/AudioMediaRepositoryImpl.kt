@@ -166,6 +166,7 @@ internal class AudioMediaRepositoryImpl constructor(
 
     private val downloadingSources = MutableStateFlow<Set<String>>(emptySet())
 
+    /** 받는 일은 화면·작업 하나보다 오래 살아서 앱에 하나인 여기서 센다. */
     override fun reserveDownload(source: String): Boolean = source !in downloadingSources.getAndUpdate { it + source }
 
     override fun releaseDownload(source: String) {
@@ -412,6 +413,7 @@ internal class AudioMediaRepositoryImpl constructor(
                 .sortedBy { it.path.lowercase() }
         }
 
+    /** 원본은 읽기만 한다. */
     override suspend fun registerDeviceAudio(
         uri: String,
         playlistIdOnDownload: Int?,
@@ -454,6 +456,7 @@ internal class AudioMediaRepositoryImpl constructor(
         }
     }
 
+    /** 편집본은 앱에 남긴다. */
     override suspend fun moveAudioToDevice(id: Int): Result<AudioMedia> = withContext(Dispatchers.IO) {
         suspendRunCatching {
             val entity = audioMediaDao.getDataById(id)

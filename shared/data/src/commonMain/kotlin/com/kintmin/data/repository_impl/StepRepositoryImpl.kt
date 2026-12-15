@@ -44,6 +44,7 @@ class StepRepositoryImpl constructor(
     override suspend fun getLastStepDataSince(startMillis: Long): Result<StepData?> =
         suspendRunCatching { stepDao.getLastSince(startMillis)?.toStepData() }
 
+    /** 구간은 양끝을 포함한다. */
     override suspend fun replaceStepSensors(
         startMillis: Long,
         endMillis: Long,

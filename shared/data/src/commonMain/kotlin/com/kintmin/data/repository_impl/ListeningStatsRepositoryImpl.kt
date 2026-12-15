@@ -27,6 +27,7 @@ class ListeningStatsRepositoryImpl constructor(
     private val fileManager: FileManager,
 ) : ListeningStatsRepository {
 
+    /** 곡이 이미 지워졌으면 적지 않고 null. */
     override suspend fun insertListen(write: ListeningWrite.Insert): Result<ListenKey?> =
         withContext(Dispatchers.IO) {
             suspendRunCatching {

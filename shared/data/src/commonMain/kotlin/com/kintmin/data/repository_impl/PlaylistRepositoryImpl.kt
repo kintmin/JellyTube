@@ -24,6 +24,7 @@ class PlaylistRepositoryImpl constructor(
     private val fileManager: FileManager,
 ) : PlaylistRepository {
 
+    /** 여러 번 불러도 시스템 플레이리스트는 한 벌만 남는다. */
     override suspend fun ensureSystemPlaylists(): Result<Unit> = withContext(Dispatchers.IO) {
         suspendRunCatching {
             audioMediaFacade.ensureSystemPlaylists()
@@ -50,6 +51,7 @@ class PlaylistRepositoryImpl constructor(
         }
     }
 
+    /** 없는 플레이리스트에서는 아무것도 내보내지 않는다. */
     override fun getPlaylistFlow(playlistId: Int): Flow<Playlist> {
         // 관찰 도중 플레이리스트가 삭제되면 쿼리가 0행을 반환한다.
         // 이 삭제 순간의 null emission 은 흘려보낸다 (화면은 곧 이탈).

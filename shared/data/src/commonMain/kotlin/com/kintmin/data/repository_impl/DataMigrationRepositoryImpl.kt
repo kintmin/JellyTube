@@ -100,6 +100,7 @@ class DataMigrationRepositoryImpl constructor(
         suspendRunCatching { audioMediaFacade.fetchMigrationSnapshot() }
     }
 
+    /** 확장자가 내용과 맞다는 전제다. */
     override fun isPlayableAudioFile(fileName: String): Boolean =
         isPlayableAudioExtension(fileName.substringAfterLast('.', missingDelimiterValue = ""))
 
@@ -179,6 +180,7 @@ class DataMigrationRepositoryImpl constructor(
         }
     }
 
+    /** [fileFullPath] 를 옮기므로 호출자는 그 경로를 다시 읽지 않는다. */
     override suspend fun stageLocalFile(area: MigrationStagingArea, fileFullPath: String, file: MigrationFile): Result<Unit> = withContext(Dispatchers.IO) {
         suspendRunCatching {
             val staged = stagedPath(area, file)
@@ -214,6 +216,10 @@ class DataMigrationRepositoryImpl constructor(
         suspendRunCatching { fileSystem.deleteRecursively(stagingRoot(area), mustExist = false) }
     }
 
+    /**
+     * 나이를 읽어 가서 지우기를 따로 부르게 하지 않는다 — 그 사이에 새로 받아 둔 파일을 지우게 된다.
+     * 영역이 아닌 옛 자리는 아무도 읽지 않으므로 [area] 와 무관하게 함께 비운다.
+     */
     override suspend fun clearStaleStaging(area: MigrationStagingArea, idleSinceMillis: Long): Result<Unit> = withContext(Dispatchers.IO) {
         suspendRunCatching {
             val base = fileManager.getMigrationStagingDirPath().getOrThrow().toPath()

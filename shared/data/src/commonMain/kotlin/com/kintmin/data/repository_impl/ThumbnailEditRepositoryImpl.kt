@@ -106,6 +106,7 @@ internal class ThumbnailEditRepositoryImpl constructor(
     /**
      * 그림을 먼저 붙이고 문서를 그다음에 저장한다. 문서가 먼저 들어가면 그림이 바뀌지 않은 채
      * 꾸민 기록만 남아, 다시 열었을 때 화면과 저장된 썸네일이 어긋난다.
+     * 확장자는 그림을 만든 쪽이 정한다 — 플랫폼마다 쓸 수 있는 인코더가 다르다.
      */
     override suspend fun applyDocument(
         target: ThumbnailEditTarget,

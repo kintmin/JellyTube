@@ -84,6 +84,7 @@ class DeviceStatusImpl constructor(
         runCatching { Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT).toString() }
     }
 
+    /** 기기가 다시 켜질 때마다 바뀌고, 같은 부팅 안에서는 앱을 다시 띄워도 같아야 한다. */
     override fun getBootId(): Result<String?> = cachedBootId
 
     override fun getExternalDisplays(): Result<List<ExternalDisplayDto>> = runCatching {
