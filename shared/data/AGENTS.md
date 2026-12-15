@@ -4,6 +4,21 @@
 
 ---
 
+## 폴더는 기구로 나눈다. 기능으로 나누지 않는다
+
+기능 단위는 `presentation`(화면)과 `domain`(비즈니스)의 몫이다. 이 모듈의 최상위 폴더는 데이터를
+**어디에 두고 어디서 가져오는가**다 — 기기 안(`local_*`), 기기 밖(`remote/`), 기기 자신(`device/`),
+기기에서 도는 계산(`engine/`).
+
+- `remote/` 안은 보내는 쪽(`client/`)과 받는 쪽(`server/`)으로 가른다. 두 쪽이 함께 쓰는 프로토콜은
+  `remote/` 루트다.
+- `engine/` 안은 엔진 하나가 한 칸이다.
+- Repository 구현은 무엇을 부리든 `repository_impl/` 이다.
+- 한 기구만 쓰는 부품은 그 기구 폴더에 둔다.
+- Swift 가 구현하는 인터페이스는 iosMain 의 `bridge/` 다. 규칙은 `ios/app/AGENTS.md` 와 같다.
+
+---
+
 ## 소스셋 우선순위
 
 **`commonMain` 이 기본이다. `androidMain`/`iosMain` 은 불가피할 때만 쓴다.**

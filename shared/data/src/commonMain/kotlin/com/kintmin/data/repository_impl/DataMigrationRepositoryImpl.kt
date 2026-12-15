@@ -1,11 +1,11 @@
 package com.kintmin.data.repository_impl
 
-import com.kintmin.data.data_migration.DeviceAudioTransferName
-import com.kintmin.data.data_migration.isPlayableAudioExtension
-import com.kintmin.data.data_migration.toExport
+import com.kintmin.data.device.isPlayableAudioExtension
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_file.FileManager
-import com.kintmin.data.network.data_source.MigrationDataSource
+import com.kintmin.data.remote.DeviceAudioTransferName
+import com.kintmin.data.remote.client.data_source.MigrationDataSource
+import com.kintmin.data.remote.toExport
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.data_migration.MigrationFiles
 import com.kintmin.domain.data_migration.MigrationScopes
@@ -18,12 +18,12 @@ import com.kintmin.domain.data_migration.model.MigrationFileEntry
 import com.kintmin.domain.data_migration.model.MigrationFileKind
 import com.kintmin.domain.data_migration.model.MigrationFileUnavailableException
 import com.kintmin.domain.data_migration.model.MigrationPairRejectedException
-import com.kintmin.domain.data_migration.model.MigrationSourceBusyException
-import com.kintmin.domain.data_migration.model.MigrationSourceClosedException
 import com.kintmin.domain.data_migration.model.MigrationPlan
 import com.kintmin.domain.data_migration.model.MigrationScope
 import com.kintmin.domain.data_migration.model.MigrationSessionExpiredException
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
+import com.kintmin.domain.data_migration.model.MigrationSourceBusyException
+import com.kintmin.domain.data_migration.model.MigrationSourceClosedException
 import com.kintmin.domain.data_migration.model.MigrationStagingArea
 import com.kintmin.domain.data_migration.model.MigrationSummary
 import com.kintmin.domain.data_migration.model.MigrationVersionMismatchException

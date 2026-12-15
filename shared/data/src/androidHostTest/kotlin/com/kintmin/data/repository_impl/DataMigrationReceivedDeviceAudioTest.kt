@@ -1,7 +1,7 @@
 package com.kintmin.data.repository_impl
 
-import com.kintmin.data.data_migration.DeviceAudioTransferName
 import com.kintmin.data.local_file.FileManager
+import com.kintmin.data.remote.DeviceAudioTransferName
 import com.kintmin.domain.data_migration.model.MigrationFile
 import com.kintmin.domain.data_migration.model.MigrationFileKind
 import com.kintmin.domain.data_migration.model.MigrationPlan
@@ -9,12 +9,12 @@ import com.kintmin.domain.data_migration.model.MigrationStagingArea
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-import java.io.File
-import java.nio.file.Files
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
+import java.nio.file.Files
 
 /** 기기 곡은 보낸 쪽이 지은 이름 그대로 받는 쪽 앱 파일이 된다. */
 class DataMigrationReceivedDeviceAudioTest {

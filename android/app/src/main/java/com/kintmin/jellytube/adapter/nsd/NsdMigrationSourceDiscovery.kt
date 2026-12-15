@@ -1,16 +1,16 @@
 package com.kintmin.jellytube.adapter.nsd
 
-import com.kintmin.log.AppLog
-import com.kintmin.log.LogTag
-import com.kintmin.log.model.ErrorLog
-import com.kintmin.log.model.DebugLog
 import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
-import com.kintmin.data.data_migration.isCompatibleMigrationFormat
+import com.kintmin.data.remote.isCompatibleMigrationFormat
 import com.kintmin.domain.data_migration.model.MigrationEndpoint
 import com.kintmin.fileshare.FileShareConstants
+import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
+import com.kintmin.log.model.DebugLog
+import com.kintmin.log.model.ErrorLog
 import com.kintmin.presentation.port.MigrationSourceDiscovery
 import com.kintmin.presentation.port.model.MigrationSource
 import kotlinx.coroutines.channels.Channel
@@ -20,8 +20,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.net.Inet4Address
 import java.util.Collections
 import kotlin.coroutines.resume
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 internal class NsdMigrationSourceDiscovery(
     context: Context,

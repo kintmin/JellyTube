@@ -1,16 +1,16 @@
 package com.kintmin.ios
 
+import com.kintmin.data.bridge.IosLyricsTranslatorBridge
+import com.kintmin.data.bridge.IosPitchEstimatorBridge
+import com.kintmin.data.bridge.IosYoutubeTransferBridge
 import com.kintmin.data.di.dataCommonModule
 import com.kintmin.data.di.dataIosModule
 import com.kintmin.data.log.initSentry
-import com.kintmin.data.youtube.IosYoutubeTransferBridge
-import com.kintmin.data.translation.IosLyricsTranslatorBridge
-import com.kintmin.data.karaoke_pitch.IosPitchEstimatorBridge
+import com.kintmin.ios.adapter.iosAdapterModule
 import com.kintmin.ios.bridge.IosKaraokePlayerBridge
 import com.kintmin.ios.bridge.IosMediaControllerBridge
 import com.kintmin.ios.bridge.IosMigrationSourceBrowserBridge
 import com.kintmin.ios.bridge.IosRainEffectBridge
-import com.kintmin.ios.adapter.iosAdapterModule
 import com.kintmin.presentation.di.presentationModule
 import org.koin.core.context.startKoin
 import platform.Foundation.NSBundle

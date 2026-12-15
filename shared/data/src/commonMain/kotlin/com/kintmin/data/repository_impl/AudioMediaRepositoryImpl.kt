@@ -9,22 +9,22 @@ import com.kintmin.data.local_db.model.clampText
 import com.kintmin.data.local_file.AudioFileExtensionCorrector
 import com.kintmin.data.local_file.FileManager
 import com.kintmin.data.local_file.localAudioSource
-import com.kintmin.data.network.data_source.HttpDataSource
-import com.kintmin.data.network.data_source.YoutubePlaylistDataSource
-import com.kintmin.data.youtube.YoutubeAudioDownloader
-import com.kintmin.data.youtube.YoutubeDownloadError
-import com.kintmin.data.youtube.model.toDomain
-import com.kintmin.domain.audio_media.model.ImageFileInfo
+import com.kintmin.data.remote.client.data_source.HttpDataSource
+import com.kintmin.data.remote.client.data_source.YoutubePlaylistDataSource
+import com.kintmin.data.remote.client.youtube.YoutubeAudioDownloader
+import com.kintmin.data.remote.client.youtube.YoutubeDownloadError
+import com.kintmin.data.remote.client.youtube.model.toDomain
 import com.kintmin.domain.audio_media.model.AddedAudioMedia
 import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
-import com.kintmin.domain.audio_media.model.DeviceAudioRegistration
-import com.kintmin.domain.audio_media.model.DeviceAudioFolder
 import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_media.model.AudioMediaExportStatus
+import com.kintmin.domain.audio_media.model.DeviceAudioFolder
+import com.kintmin.domain.audio_media.model.DeviceAudioRegistration
 import com.kintmin.domain.audio_media.model.DownloadedAudioFile
 import com.kintmin.domain.audio_media.model.DownloadedMedia
 import com.kintmin.domain.audio_media.model.DownloadedYoutubeAudio
+import com.kintmin.domain.audio_media.model.ImageFileInfo
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.lyrics.LyricsFile
@@ -43,10 +43,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 @OptIn(ExperimentalUuidApi::class)
 internal class AudioMediaRepositoryImpl constructor(

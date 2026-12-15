@@ -33,7 +33,7 @@ std::vector<std::string> toStrings(JNIEnv *env, jobjectArray array) {
 
 }  // namespace
 
-extern "C" JNIEXPORT jobjectArray JNICALL Java_com_kintmin_data_translation_BergamotNative_translate(
+extern "C" JNIEXPORT jobjectArray JNICALL Java_com_kintmin_data_engine_translation_BergamotNative_translate(
     JNIEnv *env, jclass, jobjectArray configs, jobjectArray lines) {
   try {
     std::vector<std::shared_ptr<TranslationModel>> models;

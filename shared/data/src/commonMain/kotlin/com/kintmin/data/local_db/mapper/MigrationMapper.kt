@@ -1,14 +1,14 @@
 package com.kintmin.data.local_db.mapper
 
 import com.kintmin.data.local_db.model.AudioEditProjectEntity
-import com.kintmin.data.local_db.model.KaraokePitchEntity
 import com.kintmin.data.local_db.model.AudioMediaEntity
-import com.kintmin.data.data_migration.DeviceAudioTransferName
-import com.kintmin.data.data_migration.toListenStartReason
+import com.kintmin.data.local_db.model.KaraokePitchEntity
 import com.kintmin.data.local_db.model.ListenEventEntity
 import com.kintmin.data.local_db.model.PlaylistEntity
 import com.kintmin.data.local_db.model.PlaylistTrackEntity
 import com.kintmin.data.local_db.model.StepEntity
+import com.kintmin.data.remote.DeviceAudioTransferName
+import com.kintmin.data.remote.toListenStartReason
 import com.kintmin.domain.data_migration.model.MigrationAudioMedia
 import com.kintmin.domain.data_migration.model.MigrationEditProject
 import com.kintmin.domain.data_migration.model.MigrationKaraokePitch
