@@ -35,7 +35,8 @@ iOS 쪽은 두 곳으로 나뉘고 **둘 다 "조립과 OS 호출" 만 한다 �
 |---|---|---|
 | 최상위 | public | **Swift 가 부르는** 함수와 그 인자 타입 — DI 초기화, 앱 시작, 화면 컨트롤러, 외부 진입 전달, 로그·기록 전달 |
 | `bridge/` | public | **Swift 가 구현하는** Kotlin 인터페이스와 그 거울 DTO |
-| `adapter/` | internal | **port 의 iOS 구현 전부**와 그 바인딩, 그리고 adapter 만 쓰는 부품 |
+| `adapter/` | internal | **port 의 iOS 구현 전부**와 adapter 만 쓰는 부품 |
+| `di/` | internal | Koin 모듈 정의. `startKoin` 을 부르는 진입점은 최상위다 |
 | 그 외 | internal | 진입점이 쓰는 iOS 내부 로직. 폴더는 기구 이름으로 짓는다 |
 
 **최상위와 `bridge/` 는 호출 방향으로 가른다.** Swift → Kotlin 은 최상위, Kotlin → Swift 는 `bridge/` 다.
@@ -65,8 +66,7 @@ Android 처럼 OS 기구로 나누지만, iOS 의 기구는 Android 의 서비�
 | `in_process/` | 맡아 줄 OS 기구가 없어 앱 프로세스가 코루틴과 백그라운드 유예로 버틴다 |
 
 `in_process/` 는 "기타" 칸이 아니다 — Android 에서 Worker·포그라운드 서비스가 맡는 일이 iOS 에서
-보장이 약해지는 자리이고, 아래 "Android 와 보장이 다른 것" 이 이 폴더의 이야기다. 바인딩 모듈만
-`adapter/` 바로 아래에 둔다.
+보장이 약해지는 자리이고, 아래 "Android 와 보장이 다른 것" 이 이 폴더의 이야기다.
 
 ---
 

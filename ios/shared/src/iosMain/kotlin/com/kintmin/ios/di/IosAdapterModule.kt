@@ -1,4 +1,4 @@
-package com.kintmin.ios.adapter
+package com.kintmin.ios.di
 
 import com.kintmin.ios.adapter.avfaudio.IosAudioPreviewPlayer
 import com.kintmin.ios.adapter.coremotion.IosStepMeasurementController

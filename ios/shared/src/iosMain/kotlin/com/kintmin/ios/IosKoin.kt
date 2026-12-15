@@ -6,11 +6,11 @@ import com.kintmin.data.bridge.IosYoutubeTransferBridge
 import com.kintmin.data.di.dataCommonModule
 import com.kintmin.data.di.dataIosModule
 import com.kintmin.data.log.initSentry
-import com.kintmin.ios.adapter.iosAdapterModule
 import com.kintmin.ios.bridge.IosKaraokePlayerBridge
 import com.kintmin.ios.bridge.IosMediaControllerBridge
 import com.kintmin.ios.bridge.IosMigrationSourceBrowserBridge
 import com.kintmin.ios.bridge.IosRainEffectBridge
+import com.kintmin.ios.di.iosAdapterModule
 import com.kintmin.presentation.di.presentationModule
 import org.koin.core.context.startKoin
 import platform.Foundation.NSBundle
