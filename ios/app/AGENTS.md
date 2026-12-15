@@ -52,6 +52,8 @@ iosMain 에 있다.
   모듈을 함수로 만든다.
 - **파일 이름이 Obj-C 클래스 이름을 정한다.** Swift 가 부르는 최상위 함수가 있는 파일은 이름을
   바꾸면 호출부가 깨진다. 패키지를 옮기는 것은 무관하다.
+- **앱 수명 동안 도는 일은 presentation DI 의 `AppScope` 를 주입받는다.** 직접 `CoroutineScope` 를
+  만들지 않는다 — 재생 포트가 메인 스레드 전용이라는 제약이 그 한 자리에 있다.
 - **앱 레벨 ViewModel 은 한 벌만** 둔다. iOS 는 단일 윈도우이고, Compose 밖에서 들어온 이벤트를
   화면과 **같은 인스턴스**로 넘겨야 한다. DI 가 서기 전에 만들어지지 않도록 지연 초기화한다.
 
@@ -61,7 +63,7 @@ Android 처럼 OS 기구로 나누지만, iOS 의 기구는 Android 의 서비�
 
 | 폴더 | 일을 하는 것 |
 |---|---|
-| `swift/` | Swift 엔진 — bridge 를 통해 넘긴다. Swift 쪽 `Bridge/<이름>/` 과 짝이다 |
+| `swift/` | Swift 엔진 — bridge 를 통해 넘긴다. 이 모듈이 선언한 bridge 의 Swift 쪽 `Bridge/<이름>/` 과 짝이다 |
 | Apple 프레임워크 이름(`avfaudio/` 등) | Kotlin 이 그 프레임워크를 직접 부른다 |
 | `in_process/` | 맡아 줄 OS 기구가 없어 앱 프로세스가 코루틴과 백그라운드 유예로 버틴다 |
 
@@ -126,14 +128,6 @@ final class SomethingBridgeImpl: SomethingBridge { ... }
 
 ## 진입 통로
 
-| 들어오는 것 | 받는 쪽 |
-|---|---|
-| 딥링크 | SwiftUI 의 URL 수신 |
-| 다른 앱의 "열기" | 같은 URL 수신에서 파일 URL 분기 |
-| 로컬 알림 탭 | 앱 델리게이트의 알림 콜백 |
-| 백그라운드 전송 완료 | 앱 델리게이트의 세션 이벤트 콜백 |
-
-**Rules**:
 - **주소 진입 통로는 하나다.** 다른 URL 수신 API 를 병행하지 않는다.
 - 알림 탭은 payload 를 **그대로** Kotlin 에 넘긴다. 알림 문구와 갈 화면은 공통 코드가 정하고,
   payload 를 쓰고 읽는 것도 Kotlin 한 자리다 — **Swift 는 키를 모른다.**

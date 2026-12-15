@@ -19,6 +19,7 @@
 - `server/` 안은 경로 묶음 하나와 광고가 한 칸씩이다. 여러 경로가 함께 쓰는 것은 `server/` 루트다.
 - `engine/` 안은 엔진 하나가 한 칸이다.
 - Repository 구현은 무엇을 부리든 `repository_impl/` 이다.
+- DI 등록은 `di/` 다. Repository 와 포트 구현만 등록하고 UseCase 는 등록하지 않는다 — `domain` 이 한다.
 - 한 기구만 쓰는 부품은 그 기구 폴더에 둔다.
 - Swift 가 구현하는 인터페이스는 iosMain 의 `bridge/` 다. 규칙은 `ios/app/AGENTS.md` 와 같다.
 

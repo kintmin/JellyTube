@@ -72,7 +72,7 @@ iOS 쪽 짝은 iOS 조립 모듈의 `adapter/` 다. 두 자리가 대응한다.
   `shared/presentation/AGENTS.md` 가 단일 진원지다.
 
 **Rules**:
-- 새 포트가 필요하면 인터페이스는 `presentation` 에, adapter 는 여기에 두고 DI 에 등록한다.
+- 새 포트가 필요하면 인터페이스는 그 구멍이 필요한 모듈에, adapter 는 여기에 두고 DI 에 등록한다.
 - **인자 전달로 해결되면 포트를 만들지 않는다.** 값 하나를 넘기면 되는 경우는 화면·그래프
   파라미터로 준다. 포트는 ViewModel 이 주입받아야 하거나 `Flow` 를 노출해야 할 때만 만든다.
 - 도메인 규칙은 포트가 아니다. 순수 판정 로직은 `shared:domain` 에 둔다.
