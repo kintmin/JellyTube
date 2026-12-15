@@ -219,12 +219,16 @@ class StepForegroundService : Service(), KoinComponent {
 
     private fun registerStepSensor(): Result<Unit> = runCatching {
         val sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
-        val stepSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
+        val stepSensor = checkNotNull(sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)) { "걸음수 센서가 없습니다." }
 
-        stepSensorListener = StepCounterSensorListener(
+        val listener = StepCounterSensorListener(
             updateStep = { stepsSinceLastReboot -> updateStep(stepsSinceLastReboot) },
         )
-        sensorManager.registerListener(stepSensorListener, stepSensor, SensorManager.SENSOR_DELAY_UI)
+        // 등록에 실패해도 예외 없이 false 만 돌려준다.
+        check(sensorManager.registerListener(listener, stepSensor, SensorManager.SENSOR_DELAY_UI)) {
+            "registerListener=false sensor=${stepSensor.name} vendor=${stepSensor.vendor}"
+        }
+        stepSensorListener = listener
     }
 
     private fun unregisterSensor() {
