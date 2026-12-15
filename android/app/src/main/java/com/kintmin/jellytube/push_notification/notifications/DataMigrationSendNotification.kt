@@ -8,7 +8,7 @@ import com.kintmin.jellytube.intent.IntentRequestCode
 import com.kintmin.jellytube.intent.bringAppToFrontPendingIntent
 import com.kintmin.jellytube.push_notification.PushNotificationIds
 import com.kintmin.jellytube.push_notification.channels.FileShareChannel
-import com.kintmin.jellytube.service.FileShareForegroundService
+import com.kintmin.jellytube.service.file_share.FileShareForegroundService
 
 /** 이전은 보내기 화면이 연다. 알림에서 끄면 화면이 모르는 새 서버가 내려가므로 끄는 동작을 두지 않는다. */
 data object DataMigrationSendNotification : PushNotification() {

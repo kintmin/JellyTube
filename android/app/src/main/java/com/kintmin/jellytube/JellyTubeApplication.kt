@@ -7,7 +7,7 @@ import com.kintmin.data.log.initSentry
 import com.kintmin.domain.user.usecase.RegisterUserUseCase
 import com.kintmin.jellytube.di.appModule
 import com.kintmin.jellytube.di.workerModule
-import com.kintmin.jellytube.worker.usecase.DailyBackupSchedule
+import com.kintmin.jellytube.worker.DailyBackupSchedule
 import com.kintmin.presentation.di.presentationModule
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.android.get

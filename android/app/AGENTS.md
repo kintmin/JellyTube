@@ -32,8 +32,11 @@ Android OS API 를 직접 쓰는 코드 — 백그라운드 실행, 프로세스
 | `BroadcastReceiver` | `receiver/` |
 | `Worker` / `CoroutineWorker` | `worker/` |
 | 알림 채널·알림 빌드 | `push_notification/` |
-| 미디어 세션·컨트롤러 바인딩 | `service_controller/` |
-| 딥링크 주소를 `Uri` 로 바꾸는 어댑터 | `deeplink/` |
+| port 의 Android 구현 | `adapter/` |
+
+**폴더는 OS 기구로 나눈다. 기능으로 나누지 않는다** — 기능 단위는 `presentation`(화면)과
+`domain`(비즈니스)의 몫이다. 기구 폴더 안에서 한 칸 더 나눌 때는 그 기구 하나(서비스 하나)가
+단위다.
 
 ### Adapter — port 의 Android 구현
 
@@ -84,7 +87,6 @@ iOS 쪽 짝은 iOS 조립 모듈의 `adapter/` 다. 두 자리가 대응한다.
 ## 딥링크 — 진입 통로만 이 모듈이다
 
 OS 가 주는 Intent 에서 **주소를 문자열로 꺼내** 공통 코드에 넘기는 것까지가 이 모듈의 일이다.
-`PendingIntent` 가 `Uri` 를 요구하는 자리를 메우는 어댑터도 여기 있다.
 
 **Rules**:
 - **파싱 분기를 이 모듈에 두지 않는다.** 두 플랫폼이 같은 주소에 다른 답을 내면 그 자체가 버그다.
@@ -119,6 +121,8 @@ Android 걸음 센서는 **부팅 뒤 누적값**을 주고 재부팅하면 0 �
 
 - Worker 는 `worker/`, 그 DI 는 Worker 전용 모듈이 가진다.
 - **Worker 는 UI 를 참조하지 않는다.**
+- **Worker 클래스의 패키지·이름을 바꾸지 않는다.** WorkManager 가 예약을 클래스 FQN 으로 저장하므로
+  이미 깔린 기기의 예약(특히 `KEEP` 주기 작업)이 옛 이름으로 남아 영영 실패한다.
 - enqueue 하는 쪽과 진행 상황을 읽는 쪽이 **같은 태그·고유 이름**을 써야 한다. 그 상수는
   enqueue 하는 adapter 가 단일 진원지다 — 읽는 쪽에 복제하면 조용히 어긋난다.
 

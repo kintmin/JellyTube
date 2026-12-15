@@ -5,8 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import androidx.core.net.toUri
-import com.kintmin.jellytube.deeplink.DeepLinkConstants
-import com.kintmin.presentation.deeplink.DeepLinkConstants.PlayerScreenEntry
+import com.kintmin.presentation.deeplink.DeepLinkConstants
 
 private const val TARGET_ACTIVITY_NAME = "com.kintmin.jellytube.MainActivity"
 
@@ -15,7 +14,7 @@ internal fun Context.mediaSessionPendingIntent() = PendingIntent.getActivity(
     IntentRequestCode.MEDIA_SESSION_NOTIFICATION,
     Intent().apply {
         action = Intent.ACTION_VIEW
-        data = DeepLinkConstants.UriBuilder.playerScreen(PlayerScreenEntry.Playlist)
+        data = DeepLinkConstants.UrlBuilder.playerScreen(DeepLinkConstants.PlayerScreenEntry.Playlist).toUri()
         component = ComponentName(
             packageName,
             TARGET_ACTIVITY_NAME,
@@ -29,7 +28,7 @@ internal fun Context.stepScreenPendingIntent() = PendingIntent.getActivity(
     IntentRequestCode.SENSOR_STEP_NOTIFICATION,
     Intent().apply {
         action = Intent.ACTION_VIEW
-        data = DeepLinkConstants.UriBuilder.stepScreen()
+        data = DeepLinkConstants.UrlBuilder.stepScreen().toUri()
         component = ComponentName(
             packageName,
             TARGET_ACTIVITY_NAME,

@@ -125,7 +125,7 @@
         </activity>
 
         <service
-            android:name=".service.PlaybackService"
+            android:name=".service.playback.PlaybackService"
             android:exported="true"
             android:foregroundServiceType="mediaPlayback">
             <intent-filter>
@@ -140,12 +140,12 @@
             tools:node="merge" />
 
         <service
-            android:name=".service.StepForegroundService"
+            android:name=".service.step.StepForegroundService"
             android:exported="false"
             android:foregroundServiceType="health" />
 
         <service
-            android:name=".service.FileShareForegroundService"
+            android:name=".service.file_share.FileShareForegroundService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 

@@ -7,7 +7,7 @@ import androidx.core.app.NotificationCompat
 import com.kintmin.jellytube.intent.IntentRequestCode
 import com.kintmin.jellytube.push_notification.PushNotificationIds
 import com.kintmin.jellytube.push_notification.channels.FileShareChannel
-import com.kintmin.jellytube.service.FileShareForegroundService
+import com.kintmin.jellytube.service.file_share.FileShareForegroundService
 
 data object FileShareServerNotification : PushNotification() {
 
