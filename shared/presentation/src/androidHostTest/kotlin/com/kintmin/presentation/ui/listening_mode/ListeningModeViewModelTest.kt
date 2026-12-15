@@ -46,6 +46,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ListeningModeViewModelTest {
@@ -105,7 +106,7 @@ class ListeningModeViewModelTest {
         val steps = mutableListOf<String>()
         coEvery { startSession(any()) } coAnswers {
             steps += "남기기 시작"
-            delay(100)
+            delay(100.milliseconds)
             steps += "남기기 끝"
         }
         coEvery { endSession() } coAnswers { steps += "지우기" }

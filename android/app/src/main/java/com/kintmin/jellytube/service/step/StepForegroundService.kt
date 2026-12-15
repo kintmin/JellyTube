@@ -54,6 +54,7 @@ import kotlinx.datetime.toLocalDateTime
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Known Issue:
@@ -262,7 +263,7 @@ class StepForegroundService : Service(), KoinComponent {
         foregroundServiceScope.launch {
             currentStep.onStart {
                 updateForegroundNotification()
-            }.sample(1000L).collect {
+            }.sample(1.seconds).collect {
                 updateForegroundNotification()
             }
         }

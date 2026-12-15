@@ -43,6 +43,7 @@ import com.kintmin.presentation.ui.custom_ui.zoomable.ZoomLimitMode
 import com.kintmin.presentation.ui.custom_ui.zoomable.ZoomableView
 import kotlinx.coroutines.delay
 import okio.Path.Companion.toPath
+import kotlin.time.Duration.Companion.seconds
 
 @Composable
 fun FullScreenImageViewer(
@@ -57,7 +58,7 @@ fun FullScreenImageViewer(
 
         LaunchedEffect(isShowCloseButton) {
             if (!isShowCloseButton) return@LaunchedEffect
-            delay(2_000)
+            delay(2.seconds)
             isShowCloseButton = false
         }
 

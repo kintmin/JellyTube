@@ -21,6 +21,7 @@ import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.create
 import platform.Foundation.dataUsingEncoding
 import platform.darwin.NSObject
+import kotlin.time.Duration.Companion.seconds
 
 /** NSObject 를 상속한 등록은 Kotlin 인터페이스를 함께 구현할 수 없어 두 동작만 묶는다. */
 internal class AdvertisementRegistration(
@@ -128,7 +129,7 @@ internal class BonjourRegistration(
         retryCount++
         retryJob?.cancel()
         retryJob = scope.launch {
-            delay(BONJOUR_RETRY_DELAY_MS)
+            delay(BONJOUR_RETRY_DELAY)
             register()
         }
     }
@@ -137,4 +138,4 @@ internal class BonjourRegistration(
 private fun String.toNSData(): NSData = NSString.create(string = this).dataUsingEncoding(NSUTF8StringEncoding)!!
 
 private const val BONJOUR_MAX_RETRIES = 3
-private const val BONJOUR_RETRY_DELAY_MS = 2_000L
+private val BONJOUR_RETRY_DELAY = 2.seconds

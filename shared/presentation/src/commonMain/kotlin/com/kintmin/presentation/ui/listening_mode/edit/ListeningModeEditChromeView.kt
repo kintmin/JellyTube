@@ -45,8 +45,9 @@ import com.kintmin.presentation.ui.listening_mode.glass.GlassPlateRegistry
 import com.kintmin.presentation.ui.listening_mode.glass.rememberGlassPlateRegistry
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.seconds
 
-private const val EDIT_HINT_MILLIS = 4_000L
+private val EDIT_HINT_DURATION = 4.seconds
 private val OPTIONS_TOP_PADDING = 12.dp
 
 private enum class OptionGroup { SHOWN, EFFECTS }
@@ -139,7 +140,7 @@ fun ListeningModeEditChromeView(
         // 조작부는 어디로든 옮겨지므로 안내를 고정해 두면 반드시 무언가를 가린다. 들어올 때만 잠깐 보인다.
         var showsHint by remember { mutableStateOf(true) }
         LaunchedEffect(Unit) {
-            delay(EDIT_HINT_MILLIS)
+            delay(EDIT_HINT_DURATION)
             showsHint = false
         }
         if (showsHint) {

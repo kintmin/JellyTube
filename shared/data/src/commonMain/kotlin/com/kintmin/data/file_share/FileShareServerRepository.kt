@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.io.RawSource
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * PC 수신과 데이터 보내기가 한 서버(한 포트)를 같이 쓴다. 둘 중 하나라도 켜져 있으면 서버가 떠 있다.
@@ -109,7 +110,7 @@ internal class FileShareServerRepository(
 
     private suspend fun isListening(): Boolean = suspendRunCatching {
         SelectorManager(Dispatchers.IO).use { selector ->
-            withTimeout(PROBE_TIMEOUT_MS) {
+            withTimeout(PROBE_TIMEOUT) {
                 aSocket(selector).tcp().connect(LOOPBACK_HOST, FileShareConstants.DEFAULT_PORT).close()
             }
         }
@@ -155,7 +156,7 @@ internal class FileShareServerRepository(
     private fun <T> stopped(message: String): Result<T> = Result.failure(IllegalStateException(message))
 }
 
-private const val PROBE_TIMEOUT_MS = 1_000L
+private val PROBE_TIMEOUT = 1.seconds
 private const val LOOPBACK_HOST = "127.0.0.1"
 private const val PC_FILE_SHARE_STOPPED = "PC 수신이 꺼져 있습니다."
 private const val MIGRATION_SEND_STOPPED = "데이터 보내기가 꺼져 있습니다."

@@ -7,6 +7,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 class DebounceTest {
 
@@ -23,9 +25,9 @@ class DebounceTest {
                     repeat(debounceRepeatCount) {
                         launch { debounce { ++callCount } }
                     }
-                    delay(10L)
+                    delay(10.milliseconds)
                     assertEquals(it, callCount)
-                    delay(600L)
+                    delay(600.milliseconds)
                     assertEquals(it + 1, callCount)
                 }
             }
@@ -56,10 +58,10 @@ class DebounceTest {
         var called = false
         val parentJob = launch { debounce { called = true } }
 
-        delay(100)
+        delay(100.milliseconds)
         parentJob.cancel()
 
-        delay(1000)
+        delay(1.seconds)
         assertEquals(false, called)
     }
 }

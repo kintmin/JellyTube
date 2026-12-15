@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlin.time.Duration.Companion.milliseconds
 
 fun dragSelectedIds(
     orderedIds: List<Int>,
@@ -74,7 +75,7 @@ fun Modifier.dragToSelect(
         while (isActive) {
             listState.scrollBy(autoScrollSpeed)
             idAt(session.pointerY)?.let { select(it) }
-            delay(AUTO_SCROLL_FRAME_MILLIS)
+            delay(AUTO_SCROLL_FRAME)
         }
     }
 
@@ -119,4 +120,4 @@ private class DragSelectSession {
 
 private val AUTO_SCROLL_EDGE = 64.dp
 private const val AUTO_SCROLL_DIVISOR = 4f
-private const val AUTO_SCROLL_FRAME_MILLIS = 16L
+private val AUTO_SCROLL_FRAME = 16.milliseconds

@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 class AudioEditViewModel constructor(
     savedStateHandle: SavedStateHandle,
@@ -57,7 +58,7 @@ class AudioEditViewModel constructor(
         const val MIN_WAVEFORM_BUCKET_COUNT = 400L
         const val MAX_WAVEFORM_BUCKET_COUNT = 100_000L
 
-        const val PREVIEW_POLLING_INTERVAL_MS = 100L
+        val PREVIEW_POLLING_INTERVAL = 100.milliseconds
     }
 
     private val audioMediaId = savedStateHandle.toRoute<AudioEditScreenRoute>().audioMediaId
@@ -179,7 +180,7 @@ class AudioEditViewModel constructor(
                         previewPositionMs = audioPreviewPlayer.currentPositionMs.takeIf { isPlaying },
                     )
                 }
-                delay(PREVIEW_POLLING_INTERVAL_MS)
+                delay(PREVIEW_POLLING_INTERVAL)
             }
         }
     }

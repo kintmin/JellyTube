@@ -179,7 +179,7 @@ class DownloadAudioMediaUseCaseTest {
         coEvery { audioMediaRepository.downloadYoutubeAudio(downloadUrl, any()) } returns Result.success(mockYoutubeAudio)
         coEvery { audioMediaRepository.saveThumbnail(any(), any()) } coAnswers {
             started.complete(Unit)
-            delay(1_000)
+            delay(1.seconds)
             Result.failure(Exception())
         }
         coEvery { audioMediaRepository.addAudioMedia(mockDownloadedMedia, UNCATEGORIZED_ID, false) } returns

@@ -9,6 +9,7 @@ import java.net.NetworkInterface
 import javax.jmdns.JmDNS
 import javax.jmdns.ServiceEvent
 import javax.jmdns.ServiceListener
+import kotlin.time.Duration.Companion.milliseconds
 
 data class DiscoveredDevice(
     val hostAddress: String,
@@ -27,7 +28,7 @@ suspend fun discoverDevice(timeoutMs: Long = 3_000L): DiscoveredDevice? = withCo
     println("[NsdDiscovery] discovery started timeoutMs=$timeoutMs serviceTypes=${serviceTypes.joinToString()}")
     val jmdnsList = mutableListOf<JmDNS>()
     try {
-        val result = withTimeoutOrNull(timeoutMs) {
+        val result = withTimeoutOrNull(timeoutMs.milliseconds) {
             kotlinx.coroutines.suspendCancellableCoroutine { cont ->
                 val listener = object : ServiceListener {
                     override fun serviceAdded(event: ServiceEvent) {

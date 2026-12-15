@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import kotlin.time.Duration.Companion.milliseconds
 
 class FileShareForegroundService : Service(), KoinComponent {
 
@@ -157,7 +158,7 @@ class FileShareForegroundService : Service(), KoinComponent {
         migrationWakeLockRenewJob?.cancel()
         migrationWakeLockRenewJob = serviceScope.launch {
             while (true) {
-                delay(MIGRATION_LOCK_RENEW_MS)
+                delay(MIGRATION_LOCK_RENEW_MS.milliseconds)
                 migrationWakeLock?.acquire(MIGRATION_LOCK_TIMEOUT_MS)
             }
         }

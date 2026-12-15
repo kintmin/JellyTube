@@ -13,8 +13,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
-/** 금방 끝나는 일에 잠깐 번쩍이지 않도록 [DELAY_MILLIS] 가 지나도 안 끝났을 때만 그린다. */
+/** 금방 끝나는 일에 잠깐 번쩍이지 않도록 [DELAY] 가 지나도 안 끝났을 때만 그린다. */
 @Composable
 fun DelayedProgressIndicator(
     modifier: Modifier = Modifier,
@@ -22,13 +23,13 @@ fun DelayedProgressIndicator(
 ) {
     var isVisible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        delay(DELAY_MILLIS)
+        delay(DELAY)
         isVisible = true
     }
     if (isVisible) CircularProgressIndicator(modifier = modifier, strokeWidth = strokeWidth)
 }
 
-private const val DELAY_MILLIS = 500L
+private val DELAY = 500.milliseconds
 
 @Preview
 @Composable

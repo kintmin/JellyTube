@@ -23,6 +23,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RefreshQueuedAudioMediaInfoImplTest {
@@ -46,7 +47,7 @@ class RefreshQueuedAudioMediaInfoImplTest {
             val readNow = ++reads
             flow {
                 val snapshot = stored
-                if (readNow == 1) delay(100)
+                if (readNow == 1) delay(100.milliseconds)
                 emit(listOf(aggregate(snapshot)))
             }
         }

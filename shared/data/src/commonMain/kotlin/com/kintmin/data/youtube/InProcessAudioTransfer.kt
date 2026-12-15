@@ -20,6 +20,7 @@ import okio.FileSystem
 import okio.Path
 import okio.buffer
 import okio.use
+import kotlin.time.Duration.Companion.seconds
 
 /** 앱 프로세스 안에서 받는다. 실패하면 받던 파일을 지운다. */
 internal class InProcessAudioTransfer(
@@ -101,7 +102,7 @@ internal class InProcessAudioTransfer(
             is IOException -> TransferRetryPlan.networkDelaySeconds(failures)
             else -> null
         } ?: throw e
-        delay((delaySeconds * 1000).toLong())
+        delay(delaySeconds.seconds)
     }
 
     /** 끊겨도 그때까지 받은 것이 남는다. */

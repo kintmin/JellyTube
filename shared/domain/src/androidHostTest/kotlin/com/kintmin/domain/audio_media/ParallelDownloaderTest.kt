@@ -9,6 +9,8 @@ import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 class ParallelDownloaderTest {
 
@@ -20,7 +22,7 @@ class ParallelDownloaderTest {
         ParallelDownloader.run((1..10).toList(), concurrency = 3) {
             running++
             maxRunning = maxOf(maxRunning, running)
-            delay(100)
+            delay(100.milliseconds)
             running--
         }
 
@@ -53,7 +55,7 @@ class ParallelDownloaderTest {
         val job = launch {
             ParallelDownloader.run((1..10).toList(), concurrency = 2) {
                 started += it
-                delay(1_000)
+                delay(1.seconds)
             }
         }
         runCurrent()

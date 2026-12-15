@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlin.time.Duration.Companion.milliseconds
 
 /** Android `Toast.LENGTH_SHORT` / `LENGTH_LONG` 과 같은 길이로 맞춘다. */
 internal const val SHORT_DURATION_MILLIS = 2_000L
@@ -79,7 +80,7 @@ actual fun PlatformToastHost() {
     LaunchedEffect(message?.id) {
         val current = message ?: return@LaunchedEffect
         lastText = current.text
-        delay(current.durationMillis)
+        delay(current.durationMillis.milliseconds)
         ToastHost.clear(current.id)
     }
 

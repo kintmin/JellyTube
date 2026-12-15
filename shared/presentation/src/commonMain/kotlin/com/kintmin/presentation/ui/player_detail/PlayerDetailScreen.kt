@@ -111,6 +111,7 @@ import kotlin.math.min
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import org.koin.compose.viewmodel.koinViewModel
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun PlayerDetailScreen(
@@ -180,7 +181,7 @@ fun PlayerDetailScreen(
     var shownFace by remember { mutableStateOf(targetFace) }
     LaunchedEffect(targetFace, artworkIsCurrent) {
         if (targetFace.face == PlayerArtworkFace.ARTWORK && !artworkIsCurrent) {
-            delay(ARTWORK_TRANSITION_MILLIS.toLong())
+            delay(ARTWORK_TRANSITION_MILLIS.milliseconds)
         }
         shownFace = targetFace
     }

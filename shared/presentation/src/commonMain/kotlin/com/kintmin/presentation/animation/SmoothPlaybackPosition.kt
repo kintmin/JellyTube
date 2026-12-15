@@ -16,6 +16,7 @@ import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 const val PLAYBACK_POLLING_INTERVAL_MILLIS = 300
 
@@ -56,7 +57,7 @@ fun PlaybackPollingEffect(
     fun start() = scope.launch {
         while (isActive) {
             tick()
-            delay(PLAYBACK_POLLING_INTERVAL_MILLIS.toLong())
+            delay(PLAYBACK_POLLING_INTERVAL_MILLIS.milliseconds)
         }
     }
     if (whileStarted) {

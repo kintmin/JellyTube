@@ -26,6 +26,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.IOException
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.milliseconds
 
 class InProcessAudioTransferTest {
 
@@ -197,7 +198,7 @@ class InProcessAudioTransferTest {
         GlobalScope.launch {
             channel.writeFully(bytes)
             channel.flush()
-            delay(10)
+            delay(10.milliseconds)
             channel.cancel(IOException("Connection reset"))
         }
     }

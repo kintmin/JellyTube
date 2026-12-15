@@ -20,6 +20,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.net.Inet4Address
 import java.util.Collections
 import kotlin.coroutines.resume
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration
 
 internal class NsdMigrationSourceDiscovery(
     context: Context,
@@ -63,10 +65,10 @@ internal class NsdMigrationSourceDiscovery(
             return emptyList()
         }
         try {
-            withTimeoutOrNull(DISCOVERY_TIMEOUT_MILLIS) {
+            withTimeoutOrNull(DISCOVERY_TIMEOUT) {
                 if (changes.receiveCatching().isClosed) return@withTimeoutOrNull
                 while (true) {
-                    val next = withTimeoutOrNull(SETTLE_MILLIS) { changes.receiveCatching() } ?: break
+                    val next = withTimeoutOrNull(SETTLE) { changes.receiveCatching() } ?: break
                     if (next.isClosed) break
                 }
             }
@@ -75,7 +77,7 @@ internal class NsdMigrationSourceDiscovery(
         }
         val resolved = linkedMapOf<String, NsdServiceInfo>()
         val sources = names.toList().distinct().sorted().map { name ->
-            val info = resolveInfo(name, VERSION_RESOLVE_TIMEOUT_MILLIS)?.also { resolved[name] = it }
+            val info = resolveInfo(name, VERSION_RESOLVE_TIMEOUT)?.also { resolved[name] = it }
             MigrationSource(name = name, isCompatible = isCompatibleMigrationFormat(info?.formatVersion()))
         }
         resolvedByName = resolved
@@ -86,16 +88,16 @@ internal class NsdMigrationSourceDiscovery(
         resolvedByName[source.name]?.let { return it.toEndpoint() }
         // 시간이 다 돼 손을 뗀 풀기는 취소할 수단이 없어 프레임워크 안에 살아 있다. 그동안 부르면
         // 곧바로 실패하므로, 그 풀기가 끝날 틈을 주고 한 번 더 묻는다.
-        val info = resolveInfo(source.name, RESOLVE_TIMEOUT_MILLIS)
+        val info = resolveInfo(source.name, RESOLVE_TIMEOUT)
             ?: run {
-                delay(RESOLVE_RETRY_DELAY_MILLIS)
-                resolveInfo(source.name, RESOLVE_TIMEOUT_MILLIS)
+                delay(RESOLVE_RETRY_DELAY)
+                resolveInfo(source.name, RESOLVE_TIMEOUT)
             }
         return info?.toEndpoint()
     }
 
     @Suppress("DEPRECATION")
-    private suspend fun resolveInfo(name: String, timeoutMillis: Long): NsdServiceInfo? = withTimeoutOrNull(timeoutMillis) {
+    private suspend fun resolveInfo(name: String, timeout: Duration): NsdServiceInfo? = withTimeoutOrNull(timeout) {
         suspendCancellableCoroutine { continuation ->
             val target = NsdServiceInfo().apply {
                 serviceName = name
@@ -133,9 +135,9 @@ private fun NsdServiceInfo.toEndpoint(): MigrationEndpoint? {
 }
 
 // 마지막 변화 뒤 이만큼 조용하면 끝낸다. 짧으면 늦게 보인 두 번째 기기를 놓치고 첫 기기에 자동으로 붙는다.
-private const val SETTLE_MILLIS = 3_000L
-private const val DISCOVERY_TIMEOUT_MILLIS = 10_000L
-private const val RESOLVE_TIMEOUT_MILLIS = 10_000L
-private const val RESOLVE_RETRY_DELAY_MILLIS = 1_000L
+private val SETTLE = 3.seconds
+private val DISCOVERY_TIMEOUT = 10.seconds
+private val RESOLVE_TIMEOUT = 10.seconds
+private val RESOLVE_RETRY_DELAY = 1.seconds
 // 버전을 못 읽어도 고르게 두므로 기다리지 않는다. 기기마다 차례로 풀어 목록이 늦게 뜨는 상한이다.
-private const val VERSION_RESOLVE_TIMEOUT_MILLIS = 2_000L
+private val VERSION_RESOLVE_TIMEOUT = 2.seconds

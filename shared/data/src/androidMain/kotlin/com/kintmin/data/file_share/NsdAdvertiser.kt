@@ -14,6 +14,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 
 internal class NsdAdvertiser(
     private val context: Context,
@@ -95,7 +96,7 @@ internal class NsdAdvertiser(
         }
         retryCount++
         scope.launch {
-            delay(RETRY_DELAY_MS)
+            delay(RETRY_DELAY)
             sync(targets)
         }
     }
@@ -110,6 +111,6 @@ internal class NsdAdvertiser(
 
     private companion object {
         const val MAX_RETRIES = 3
-        const val RETRY_DELAY_MS = 2_000L
+        val RETRY_DELAY = 2.seconds
     }
 }
