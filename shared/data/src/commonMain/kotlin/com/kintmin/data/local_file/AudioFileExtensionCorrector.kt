@@ -11,7 +11,7 @@ import okio.use
 /** 음원 파일 확장자를 내용에 맞춘다. DB 행이 생기기 전의 파일에만 쓴다. */
 internal class AudioFileExtensionCorrector(
     private val fileManager: FileManager,
-    private val fileSystem: FileSystem = FileSystem.SYSTEM,
+    private val fileSystem: FileSystem = systemFileSystem,
 ) {
 
     /** 바꿨으면 새 이름, 그대로면 null. */

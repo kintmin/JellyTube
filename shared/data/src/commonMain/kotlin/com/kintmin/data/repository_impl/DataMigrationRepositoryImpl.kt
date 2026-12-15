@@ -3,6 +3,7 @@ package com.kintmin.data.repository_impl
 import com.kintmin.data.device.isPlayableAudioExtension
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_file.FileManager
+import com.kintmin.data.local_file.systemFileSystem
 import com.kintmin.data.remote.DeviceAudioTransferName
 import com.kintmin.data.remote.client.migration.MigrationDataSource
 import com.kintmin.data.remote.toExport
@@ -46,7 +47,7 @@ class DataMigrationRepositoryImpl constructor(
     private val migrationDataSource: MigrationDataSource,
 ) : DataMigrationRepository {
 
-    private val fileSystem = FileSystem.SYSTEM
+    private val fileSystem = systemFileSystem
 
     override suspend fun exportData(scope: MigrationScope): Result<MigrationExport> = withContext(Dispatchers.IO) {
         suspendRunCatching {

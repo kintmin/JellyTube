@@ -7,6 +7,7 @@ import com.kintmin.data.local_file.backup.BackupCodec
 import com.kintmin.data.local_file.backup.BackupFileName
 import com.kintmin.data.local_file.backup.BackupFiles
 import com.kintmin.data.local_file.backup.BackupFolderAccess
+import com.kintmin.data.local_file.systemFileSystem
 import com.kintmin.domain.backup.model.BackupContent
 import com.kintmin.domain.backup.model.BackupFailureReason
 import com.kintmin.domain.backup.model.BackupFolder
@@ -37,7 +38,7 @@ class BackupRepositoryImpl(
     private val backupFolderAccess: BackupFolderAccess,
 ) : BackupRepository {
 
-    private val fileSystem = FileSystem.SYSTEM
+    private val fileSystem = systemFileSystem
 
     // 앱이 내려갈 때와 하루 예약 작업이 겹치면 같은 파일에 함께 쓴다.
     private val writeLock = Mutex()

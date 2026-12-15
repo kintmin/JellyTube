@@ -1,5 +1,6 @@
 package com.kintmin.data.engine.transliteration
 
+import com.kintmin.data.local_file.systemFileSystem
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.plugins.timeout
@@ -39,7 +40,7 @@ private const val DOWNLOAD_TIMEOUT_MILLIS = 5 * 60 * 1000L
 internal suspend fun extractDictionary(
     directory: Path,
     crc: String,
-    fileSystem: FileSystem = FileSystem.SYSTEM,
+    fileSystem: FileSystem = systemFileSystem,
     readCompressed: suspend () -> ByteArray,
 ): Path {
     val file = directory / "$FILE_PREFIX$crc.bin"

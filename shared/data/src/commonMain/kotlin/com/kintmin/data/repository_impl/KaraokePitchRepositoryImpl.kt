@@ -5,6 +5,7 @@ import com.kintmin.data.engine.pitch.ReleaseAsset
 import com.kintmin.data.local_db.converter.PitchNotesJson
 import com.kintmin.data.local_db.dao.KaraokePitchDao
 import com.kintmin.data.local_db.model.KaraokePitchEntity
+import com.kintmin.data.local_file.systemFileSystem
 import com.kintmin.domain.karaoke_pitch.model.KaraokePitchException
 import com.kintmin.domain.karaoke_pitch.model.KaraokePitchProgress
 import com.kintmin.domain.karaoke_pitch.model.PitchNote
@@ -32,7 +33,7 @@ internal class KaraokePitchRepositoryImpl(
     private val client: HttpClient,
     private val estimator: PitchEstimator,
     private val karaokePitchDao: KaraokePitchDao,
-    private val fileSystem: FileSystem = FileSystem.SYSTEM,
+    private val fileSystem: FileSystem = systemFileSystem,
 ) : KaraokePitchRepository {
 
     override suspend fun getSavedNotes(audioMediaId: Int): List<PitchNote>? = withContext(Dispatchers.IO) {

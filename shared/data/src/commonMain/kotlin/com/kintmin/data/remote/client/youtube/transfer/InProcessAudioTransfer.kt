@@ -1,5 +1,6 @@
 package com.kintmin.data.remote.client.youtube.transfer
 
+import com.kintmin.data.local_file.systemFileSystem
 import com.kintmin.data.remote.client.youtube.model.YoutubeAudioSourceDto
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeoutConfig
@@ -25,7 +26,7 @@ import kotlin.time.Duration.Companion.seconds
 /** 앱 프로세스 안에서 받는다. 실패하면 받던 파일을 지운다. */
 internal class InProcessAudioTransfer(
     private val client: HttpClient,
-    private val fileSystem: FileSystem = FileSystem.SYSTEM,
+    private val fileSystem: FileSystem = systemFileSystem,
 ) {
 
     suspend fun transfer(source: YoutubeAudioSourceDto, destination: Path) {
