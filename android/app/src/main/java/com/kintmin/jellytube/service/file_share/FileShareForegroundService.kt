@@ -1,6 +1,7 @@
 package com.kintmin.jellytube.service.file_share
 
 import android.annotation.SuppressLint
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -15,6 +16,7 @@ import com.kintmin.domain.data_migration.model.DataMigrationSendStatus
 import com.kintmin.domain.data_migration.usecase.CloseMigrationSendUseCase
 import com.kintmin.domain.data_migration.usecase.FetchMigrationSendStatusUseCase
 import com.kintmin.domain.file_share.usecase.StopPcFileShareServerUseCase
+import com.kintmin.jellytube.intent.IntentRequestCode
 import com.kintmin.jellytube.push_notification.PushNotificationIds
 import com.kintmin.jellytube.push_notification.notifications.BackupRestoreNotification
 import com.kintmin.jellytube.push_notification.notifications.PlaylistDownloadNotification
@@ -172,8 +174,8 @@ class FileShareForegroundService : Service(), KoinComponent {
     }
 
     companion object {
-        const val ACTION_STOP = "com.kintmin.jellytube.FILE_SHARE_STOP"
-        const val ACTION_REPOST_NOTIFICATION = "com.kintmin.jellytube.FILE_SHARE_REPOST_NOTIFICATION"
+        private const val ACTION_STOP = "com.kintmin.jellytube.FILE_SHARE_STOP"
+        private const val ACTION_REPOST_NOTIFICATION = "com.kintmin.jellytube.FILE_SHARE_REPOST_NOTIFICATION"
         private const val EXTRA_GENERATION = "generation"
         private const val NO_GENERATION = -1
 
@@ -227,5 +229,20 @@ class FileShareForegroundService : Service(), KoinComponent {
                 context.stopService(Intent(context, FileShareForegroundService::class.java))
             }
         }
+
+        fun stopPendingIntent(context: Context): PendingIntent =
+            actionPendingIntent(context, IntentRequestCode.FILE_SHARE_STOP_NOTIFICATION, ACTION_STOP)
+
+        // Android 14 부터는 ongoing 이어도 사용자가 지울 수 있다. 지워지면 서비스가 다시 띄운다.
+        fun repostNotificationPendingIntent(context: Context): PendingIntent =
+            actionPendingIntent(context, IntentRequestCode.DATA_MIGRATION_SEND_NOTIFICATION_DELETED, ACTION_REPOST_NOTIFICATION)
+
+        private fun actionPendingIntent(context: Context, requestCode: Int, action: String): PendingIntent =
+            PendingIntent.getService(
+                context,
+                requestCode,
+                Intent(context, FileShareForegroundService::class.java).setAction(action),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
     }
 }
