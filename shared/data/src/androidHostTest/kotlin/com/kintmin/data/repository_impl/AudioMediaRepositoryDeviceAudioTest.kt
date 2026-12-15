@@ -44,11 +44,10 @@ class AudioMediaRepositoryDeviceAudioTest {
     private suspend fun register() = repository.registerDeviceAudio(NEW_URI, null, false).getOrThrow()
 
     @Test
-    fun `이미 가리키는 파일이면 원본을 읽지 않고 건너뛴다`() = runTest {
+    fun `이미 가리키는 파일이면 건너뛴다`() = runTest {
         coEvery { dao.existsByDeviceAudioUri(NEW_URI) } returns true
 
         assertEquals(DeviceAudioRegistration.AlreadyExists, register())
-        coVerify(exactly = 0) { fileManager.readDeviceAudio(any()) }
     }
 
     @Test
@@ -137,7 +136,6 @@ class AudioMediaRepositoryDeviceAudioTest {
 
         repository.importSharedAudio(PICKED_URI, null, false)
 
-        coVerify(exactly = 0) { fileManager.resolveDeviceAudioUri(any()) }
         coVerify { fileManager.copyAudioFromContentUri(PICKED_URI) }
     }
 

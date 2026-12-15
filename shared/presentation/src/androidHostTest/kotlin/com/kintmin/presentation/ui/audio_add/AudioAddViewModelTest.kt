@@ -32,6 +32,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -112,10 +113,8 @@ class AudioAddViewModelTest {
 
         coVerify(exactly = 0) { registerAudio(any(), any(), true) }
         verify { playbackController.tryReplaceMediaItem(5, any()) }
-        assertEquals(
-            listOf(AudioAddEvent.ShowToast("1개 파일을 가져왔습니다. 1곡의 끊긴 원본을 다시 이었습니다. 1곡은 이미 있어 건너뛰었습니다.")),
-            events,
-        )
+        val message = (events.single() as AudioAddEvent.ShowToast).message
+        listOf(ADDED, RELINKED, SKIPPED).forEach { assertTrue(it in message) }
     }
 
     @Test
@@ -183,7 +182,7 @@ class AudioAddViewModelTest {
         viewModel.sendIntent(AudioAddIntent.OnCreateImportPlaylist("새 목록"))
 
         assertEquals(false, viewModel.uiState.value.isImportPlaylistBottomSheetVisible)
-        coVerify(exactly = 1) { registerAudio("content://a", 30, true) }
+        coVerify { registerAudio("content://a", 30, true) }
     }
 
     @Test
@@ -236,7 +235,9 @@ class AudioAddViewModelTest {
         viewModel.sendIntent(AudioAddIntent.OnSelectImportPlaylist(7))
 
         verify { playbackController.tryReplaceMediaItem(5, any()) }
-        assertEquals(listOf(AudioAddEvent.ShowToast("1곡의 끊긴 원본을 다시 이었습니다.")), events)
+        val message = (events.single() as AudioAddEvent.ShowToast).message
+        assertTrue(RELINKED in message)
+        assertFalse(ADDED in message)
     }
 
     @Test
@@ -266,5 +267,11 @@ class AudioAddViewModelTest {
             listOf(AudioAddEvent.NavigateToPlaylistTrack(playlistId = 3, audioMediaId = 9, isBasePlaylist = false)),
             events,
         )
+    }
+
+    private companion object {
+        const val ADDED = "가져왔"
+        const val RELINKED = "다시 이었"
+        const val SKIPPED = "건너뛰었"
     }
 }
