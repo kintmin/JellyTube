@@ -1,4 +1,4 @@
-package com.kintmin.jellytube.adapter
+package com.kintmin.jellytube.adapter.exoplayer
 
 import androidx.annotation.OptIn
 import androidx.media3.common.C

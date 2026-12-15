@@ -1,4 +1,4 @@
-package com.kintmin.jellytube.adapter
+package com.kintmin.jellytube.adapter.worker
 
 import android.content.Context
 import androidx.work.ExistingWorkPolicy

@@ -1,4 +1,4 @@
-package com.kintmin.jellytube.adapter
+package com.kintmin.jellytube.adapter.exoplayer
 
 import com.kintmin.data.local_file.audioLocationUri
 import android.content.Context

@@ -1,4 +1,4 @@
-package com.kintmin.jellytube.adapter
+package com.kintmin.jellytube.adapter.service
 
 import android.content.Context
 import com.kintmin.domain.file_share.usecase.FetchPcFileShareServerRunningUseCase

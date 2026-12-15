@@ -1,4 +1,4 @@
-package com.kintmin.jellytube.adapter
+package com.kintmin.jellytube.adapter.nsd
 
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag

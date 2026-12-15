@@ -1,4 +1,4 @@
-package com.kintmin.jellytube.adapter
+package com.kintmin.jellytube.adapter.service
 
 import android.content.ComponentName
 import android.content.Context
@@ -15,8 +15,6 @@ import com.kintmin.domain.audio_play_setting.PlaybackRange
 import com.kintmin.domain.audio_play_setting.RepeatRange
 import com.kintmin.domain.audio_play_setting.model.RepeatRangeState
 import com.kintmin.jellytube.service.playback.PlaybackService
-import com.kintmin.jellytube.adapter.toMediaControlData
-import com.kintmin.jellytube.adapter.toMediaItem
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.ErrorLog

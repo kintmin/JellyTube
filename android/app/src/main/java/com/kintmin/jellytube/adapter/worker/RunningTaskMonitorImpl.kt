@@ -1,14 +1,11 @@
-package com.kintmin.jellytube.adapter
+package com.kintmin.jellytube.adapter.worker
 
 import android.content.Context
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.kintmin.domain.audio_edit.usecase.FetchSavingAudioMediaIdsFlowUseCase
 import com.kintmin.domain.file_share.usecase.FetchPcFileShareServerRunningUseCase
-import com.kintmin.jellytube.adapter.BulkDownloadKeepAliveImpl
-import com.kintmin.jellytube.adapter.StartAnomalyDataCheckImpl
-import com.kintmin.jellytube.adapter.StartLyricsVariantCreationImpl
-import com.kintmin.jellytube.adapter.StartYoutubeDownloadImpl
+import com.kintmin.jellytube.adapter.service.BulkDownloadKeepAliveImpl
 import com.kintmin.presentation.port.RunningTaskMonitor
 import com.kintmin.presentation.port.model.RunningTask
 import kotlinx.coroutines.flow.first
