@@ -17,7 +17,7 @@ import com.kintmin.domain.secret_mode.usecase.FetchSecretModeEnabledFlowUseCase
 import com.kintmin.domain.secret_mode.usecase.FetchSecretModeMinutesFlowUseCase
 import com.kintmin.domain.secret_mode.usecase.UpdateSecretModeMinutesUseCase
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.secret_mode.SecretModeRunner
+import com.kintmin.presentation.app_scope.SecretModeRunner
 import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeEntry
 import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeEntryResult
 import com.kintmin.presentation.ui.main.playlist.PlaylistEvent

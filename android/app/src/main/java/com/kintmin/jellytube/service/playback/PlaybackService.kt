@@ -10,16 +10,16 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.kintmin.domain.listen_history.model.ListenStartReason
 import com.kintmin.jellytube.intent.mediaSessionPendingIntent
-import com.kintmin.presentation.listening_stats.ListeningRecorder
-import com.kintmin.presentation.playback_log.PlaybackLog
-import com.kintmin.presentation.playback_queue.UnavailableAudioRecorder
+import com.kintmin.presentation.app_scope.ListenHistoryRecorder
+import com.kintmin.presentation.app_scope.PlaybackLog
+import com.kintmin.presentation.app_scope.UnavailableAudioRecorder
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
 class PlaybackService : MediaSessionService(), KoinComponent {
 
     private val playbackLog: PlaybackLog by inject()
-    private val listeningRecorder: ListeningRecorder by inject()
+    private val listenHistoryRecorder: ListenHistoryRecorder by inject()
     private val unavailableAudioRecorder: UnavailableAudioRecorder by inject()
     private var mediaSession: MediaSession? = null
 
@@ -70,15 +70,15 @@ class PlaybackService : MediaSessionService(), KoinComponent {
 
                         val audioMediaId = mediaItem?.mediaId?.toIntOrNull()
                         if (audioMediaId == null) {
-                            listeningRecorder.onCleared()
+                            listenHistoryRecorder.onCleared()
                         } else {
                             val change = listeningItemChangeOf(reason)
-                            listeningRecorder.onItemChanged(audioMediaId, change.startReason, change.restartsIfSame)
+                            listenHistoryRecorder.onItemChanged(audioMediaId, change.startReason, change.restartsIfSame)
                         }
                     }
 
                     override fun onIsPlayingChanged(isPlaying: Boolean) {
-                        listeningRecorder.onSoundingChanged(isPlaying)
+                        listenHistoryRecorder.onSoundingChanged(isPlaying)
                     }
 
                     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -98,7 +98,7 @@ class PlaybackService : MediaSessionService(), KoinComponent {
         // https://developer.android.com/reference/androidx/media3/session/MediaSession.Callback
         val sessionPlayer = RestartDetectingPlayer(player) {
             player.currentMediaItem?.mediaId?.toIntOrNull()?.let {
-                listeningRecorder.onItemChanged(it, ListenStartReason.USER_SELECTED, restartsIfSame = true)
+                listenHistoryRecorder.onItemChanged(it, ListenStartReason.USER_SELECTED, restartsIfSame = true)
             }
         }
         mediaSession = MediaSession.Builder(this, sessionPlayer)
@@ -109,7 +109,7 @@ class PlaybackService : MediaSessionService(), KoinComponent {
     override fun onDestroy() {
         mediaSession?.run {
             // 내려가는 재생기는 마지막 사건을 알려 주지 않는다. 듣던 시간을 여기서 마감한다.
-            listeningRecorder.onCleared()
+            listenHistoryRecorder.onCleared()
             player.release()
             release()
             mediaSession = null

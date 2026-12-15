@@ -1,4 +1,4 @@
-package com.kintmin.presentation.repeat_range
+package com.kintmin.presentation.app_scope
 
 import com.kintmin.presentation.port.PlaybackController
 import kotlinx.coroutines.CoroutineScope

@@ -14,7 +14,7 @@ import com.kintmin.presentation.platform.KeepScreenOnEffect
 import com.kintmin.presentation.platform.PlatformToastHost
 import com.kintmin.presentation.platform.keepsReceivingInBackground
 import com.kintmin.presentation.port.FileShareServerController
-import com.kintmin.presentation.secret_mode.SecretModeRunner
+import com.kintmin.presentation.app_scope.SecretModeRunner
 import com.kintmin.presentation.theme.JellyTubeTheme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow

@@ -1,4 +1,4 @@
-package com.kintmin.presentation.listening_stats
+package com.kintmin.presentation.app_scope
 
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.listen_history.model.ListenKey
@@ -30,7 +30,7 @@ import kotlin.time.Instant
 
 /** 화면 없이 재생만 흘러가는 상황을 흉내 낸다. 시계는 테스트 스케줄러의 가상 시간이다. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class ListeningRecorderTest {
+class ListenHistoryRecorderTest {
 
     private class FakeRepository : ListenHistoryRepository {
         val inserts = mutableListOf<ListeningWrite.Insert>()
@@ -70,14 +70,14 @@ class ListeningRecorderTest {
         override fun now() = Instant.fromEpochMilliseconds(1_000_000)
     }
 
-    private fun TestScope.recorder() = ListeningRecorder(
+    private fun TestScope.recorder() = ListenHistoryRecorder(
         repository = repository,
         playbackController = playbackController,
         tracker = ListeningSessionTracker(testScheduler.timeSource, clock),
         scope = backgroundScope,
     )
 
-    private fun ListeningRecorder.play(audioMediaId: Int, reason: ListenStartReason = ListenStartReason.USER_SELECTED) {
+    private fun ListenHistoryRecorder.play(audioMediaId: Int, reason: ListenStartReason = ListenStartReason.USER_SELECTED) {
         onItemChanged(audioMediaId, reason, restartsIfSame = true)
         onSoundingChanged(true)
     }

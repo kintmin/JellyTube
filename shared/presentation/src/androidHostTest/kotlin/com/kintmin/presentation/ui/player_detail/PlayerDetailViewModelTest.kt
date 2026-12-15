@@ -10,8 +10,8 @@ import com.kintmin.domain.playback.model.RepeatRangeState
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.port.model.MediaControlData
-import com.kintmin.presentation.repeat_range.RepeatRangeRunner
-import com.kintmin.presentation.sleep_timer.SleepTimerRunner
+import com.kintmin.presentation.app_scope.RepeatRangeRunner
+import com.kintmin.presentation.app_scope.SleepTimerRunner
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk

@@ -1,7 +1,7 @@
 package com.kintmin.ios
 
 import com.kintmin.domain.listen_history.model.ListenStartReason
-import com.kintmin.presentation.listening_stats.ListeningRecorder
+import com.kintmin.presentation.app_scope.ListenHistoryRecorder
 import org.koin.mp.KoinPlatform
 
 /**
@@ -67,4 +67,4 @@ internal val SwiftScheduleReason.restartsIfSame: Boolean
     }
 
 // 기록 때문에 재생이 죽어선 안 된다. Koin 이 서기 전에 불릴 수 있다.
-private fun recorder(): ListeningRecorder? = runCatching { KoinPlatform.getKoin().get<ListeningRecorder>() }.getOrNull()
+private fun recorder(): ListenHistoryRecorder? = runCatching { KoinPlatform.getKoin().get<ListenHistoryRecorder>() }.getOrNull()

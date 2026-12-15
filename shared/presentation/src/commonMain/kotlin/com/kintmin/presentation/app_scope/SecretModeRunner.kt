@@ -1,4 +1,4 @@
-package com.kintmin.presentation.secret_mode
+package com.kintmin.presentation.app_scope
 
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.FetchPlaylistsByTypeUseCase

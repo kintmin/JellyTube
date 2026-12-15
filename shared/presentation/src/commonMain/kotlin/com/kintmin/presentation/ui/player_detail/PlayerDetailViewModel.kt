@@ -26,8 +26,8 @@ import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.GetPlaylistUseCase
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.PlaybackController
-import com.kintmin.presentation.repeat_range.RepeatRangeRunner
-import com.kintmin.presentation.sleep_timer.SleepTimerRunner
+import com.kintmin.presentation.app_scope.RepeatRangeRunner
+import com.kintmin.presentation.app_scope.SleepTimerRunner
 import com.kintmin.presentation.util.NextLyricLineTimer
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel

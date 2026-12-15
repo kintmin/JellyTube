@@ -1,4 +1,4 @@
-package com.kintmin.presentation.playback_queue
+package com.kintmin.presentation.app_scope
 
 import com.kintmin.domain.audio_media.usecase.RecordAudioAvailabilityUseCase
 import kotlinx.coroutines.CoroutineScope

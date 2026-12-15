@@ -1,14 +1,14 @@
 package com.kintmin.presentation.di
 
 import com.kintmin.domain.audio_media.port.RefreshQueuedAudioMediaInfo
-import com.kintmin.presentation.listening_stats.ListeningRecorder
+import com.kintmin.presentation.app_scope.ListenHistoryRecorder
+import com.kintmin.presentation.app_scope.PlaybackLog
+import com.kintmin.presentation.app_scope.RefreshQueuedAudioMediaInfoImpl
+import com.kintmin.presentation.app_scope.RepeatRangeRunner
+import com.kintmin.presentation.app_scope.SecretModeRunner
+import com.kintmin.presentation.app_scope.SleepTimerRunner
+import com.kintmin.presentation.app_scope.UnavailableAudioRecorder
 import com.kintmin.presentation.navigation.AppViewModel
-import com.kintmin.presentation.playback_log.PlaybackLog
-import com.kintmin.presentation.playback_queue.RefreshQueuedAudioMediaInfoImpl
-import com.kintmin.presentation.playback_queue.UnavailableAudioRecorder
-import com.kintmin.presentation.repeat_range.RepeatRangeRunner
-import com.kintmin.presentation.secret_mode.SecretModeRunner
-import com.kintmin.presentation.sleep_timer.SleepTimerRunner
 import com.kintmin.presentation.ui.audio_add.AudioAddViewModel
 import com.kintmin.presentation.ui.audio_edit.AudioEditViewModel
 import com.kintmin.presentation.ui.audio_media_detail.AudioMediaDetailViewModel
@@ -59,7 +59,7 @@ import org.koin.dsl.module
 val presentationModule: Module = module {
     single { SleepTimerRunner(get(), get(), get()) }
     single { RepeatRangeRunner(get()) }
-    single { ListeningRecorder(get(), get()) }
+    single { ListenHistoryRecorder(get(), get()) }
     single { UnavailableAudioRecorder(get()) }
     single { SecretModeRunner(get(), get(), get(), get(), get(), get()) }
     single<RefreshQueuedAudioMediaInfo> { RefreshQueuedAudioMediaInfoImpl(get(), get()) }

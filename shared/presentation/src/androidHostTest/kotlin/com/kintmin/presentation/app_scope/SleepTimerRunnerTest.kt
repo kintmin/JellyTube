@@ -1,4 +1,4 @@
-package com.kintmin.presentation.sleep_timer
+package com.kintmin.presentation.app_scope
 
 import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.model.AudioMedia

@@ -25,7 +25,7 @@ import com.kintmin.domain.playlist.model.Playlist
 import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
 import com.kintmin.presentation.port.MigrationReceiveKeepAlive
-import com.kintmin.presentation.secret_mode.SecretModeRunner
+import com.kintmin.presentation.app_scope.SecretModeRunner
 import com.kintmin.presentation.port.MigrationSourceDiscovery
 import com.kintmin.presentation.port.RunningTaskMonitor
 import com.kintmin.presentation.port.model.MigrationSource

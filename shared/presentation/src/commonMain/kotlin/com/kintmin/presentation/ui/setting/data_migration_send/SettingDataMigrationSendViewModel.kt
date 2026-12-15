@@ -7,7 +7,7 @@ import androidx.navigation.toRoute
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.DataMigrationSendController
 import com.kintmin.presentation.port.RunningTaskMonitor
-import com.kintmin.presentation.secret_mode.SecretModeRunner
+import com.kintmin.presentation.app_scope.SecretModeRunner
 import com.kintmin.domain.data_migration.model.DataMigrationSendStatus
 import com.kintmin.domain.data_migration.model.MigrationScope
 import com.kintmin.domain.secret_mode.usecase.FetchSecretModeEnabledFlowUseCase

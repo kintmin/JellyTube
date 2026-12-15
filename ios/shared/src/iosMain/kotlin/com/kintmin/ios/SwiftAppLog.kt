@@ -5,7 +5,7 @@ import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
 import com.kintmin.log.model.ErrorLog
 import com.kintmin.log.secret
-import com.kintmin.presentation.playback_log.PlaybackLog
+import com.kintmin.presentation.app_scope.PlaybackLog
 import org.koin.mp.KoinPlatform
 
 /**

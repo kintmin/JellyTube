@@ -1,4 +1,4 @@
-package com.kintmin.presentation.listening_stats
+package com.kintmin.presentation.app_scope
 
 import com.kintmin.domain.listen_history.model.ListenKey
 import com.kintmin.domain.listen_history.model.ListenStartReason
@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
  *
  * 재생기 콜백이 오는 메인 스레드에서, 사건이 일어난 그 자리에서 부른다 — 판정이 부른 순간의 시각을 쓴다.
  */
-class ListeningRecorder(
+class ListenHistoryRecorder(
     private val repository: ListenHistoryRepository,
     private val playbackController: PlaybackController,
     private val tracker: ListeningSessionTracker = ListeningSessionTracker(),

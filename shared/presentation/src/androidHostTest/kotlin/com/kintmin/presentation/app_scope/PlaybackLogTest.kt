@@ -1,4 +1,4 @@
-package com.kintmin.presentation.playback_log
+package com.kintmin.presentation.app_scope
 
 import com.kintmin.domain.secret_mode.usecase.FetchSecretAudioMediaIdListFlowUseCase
 import com.kintmin.log.AppLog

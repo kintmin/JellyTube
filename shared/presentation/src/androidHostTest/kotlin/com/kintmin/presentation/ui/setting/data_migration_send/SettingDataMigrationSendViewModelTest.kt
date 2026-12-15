@@ -6,7 +6,7 @@ import com.kintmin.presentation.port.DataMigrationSendController
 import com.kintmin.presentation.port.RunningTaskMonitor
 import com.kintmin.presentation.port.model.RunningTask
 import com.kintmin.domain.secret_mode.usecase.FetchSecretModeEnabledFlowUseCase
-import com.kintmin.presentation.secret_mode.SecretModeRunner
+import com.kintmin.presentation.app_scope.SecretModeRunner
 import com.kintmin.presentation.ui.setting.data_migration_send.navigation.SettingDataMigrationSendScreenRoute
 import com.kintmin.presentation.ui.setting.data_migration_share.MigrationShareKind
 import com.kintmin.domain.data_migration.model.DataMigrationSendStatus
