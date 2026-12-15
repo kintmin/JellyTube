@@ -34,9 +34,8 @@ Android OS API 를 직접 쓰는 코드 — 백그라운드 실행, 프로세스
 | 알림 채널·알림 빌드 | `push_notification/` |
 | port 의 Android 구현 | `adapter/` |
 
-**폴더는 OS 기구로 나눈다. 기능으로 나누지 않는다** — 기능 단위는 `presentation`(화면)과
-`domain`(비즈니스)의 몫이다. 기구 폴더 안에서 한 칸 더 나눌 때는 그 기구 하나(서비스 하나)가
-단위고, `adapter/` 안은 그 adapter 가 부리는 기구로 나눈다.
+**폴더는 OS 기구로 나눈다**(루트 `AGENTS.md` §9). 기구 폴더 안에서 한 칸 더 나눌 때는 그 기구
+하나(서비스 하나)가 단위고, `adapter/` 안은 그 adapter 가 부리는 기구로 나눈다.
 
 ### Adapter — port 의 Android 구현
 

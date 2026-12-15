@@ -33,7 +33,7 @@ iOS 쪽은 두 곳으로 나뉘고 **둘 다 "조립과 OS 호출" 만 한다 �
 
 | 자리 | 가시성 | 무엇 |
 |---|---|---|
-| 최상위 | public | **Swift 가 부르는** 함수와 그 인자 타입 — DI 초기화, 앱 시작, 화면 컨트롤러, 외부 진입 전달, 로그·기록 전달 |
+| 최상위 | public | **Swift 가 부르는** 함수와 그 인자 타입 |
 | `bridge/` | public | **Swift 가 구현하는** Kotlin 인터페이스와 그 거울 DTO |
 | `adapter/` | internal | **port 의 iOS 구현 전부**와 adapter 만 쓰는 부품 |
 | `di/` | internal | Koin 모듈 정의. `startKoin` 을 부르는 진입점은 최상위다 |
@@ -53,7 +53,7 @@ iosMain 에 있다.
 - **파일 이름이 Obj-C 클래스 이름을 정한다.** Swift 가 부르는 최상위 함수가 있는 파일은 이름을
   바꾸면 호출부가 깨진다. 패키지를 옮기는 것은 무관하다.
 - **앱 수명 동안 도는 일은 presentation DI 의 `AppScope` 를 주입받는다.** 직접 `CoroutineScope` 를
-  만들지 않는다 — 재생 포트가 메인 스레드 전용이라는 제약이 그 한 자리에 있다.
+  만들지 않는다 — 근거는 `shared/presentation/AGENTS.md` 의 폴더 절이다.
 - **앱 레벨 ViewModel 은 한 벌만** 둔다. iOS 는 단일 윈도우이고, Compose 밖에서 들어온 이벤트를
   화면과 **같은 인스턴스**로 넘겨야 한다. DI 가 서기 전에 만들어지지 않도록 지연 초기화한다.
 
@@ -81,8 +81,8 @@ Android 처럼 OS 기구로 나누지만, iOS 의 기구는 Android 의 서비�
 
 **폴더는 구현하는 bridge 하나가 한 칸이다.** `Bridge/` 아래 폴더 이름은 그 bridge 의 이름이고, 그
 엔진과 보조 타입도 같은 칸에 둔다. 기능 이름으로 묶지 않는다. 앱 전체에 걸리는 것(`Info.plist`,
-Bridging Header)은 루트다. Xcode 프로젝트는 폴더 동기화를 쓰지 않아 파일을 옮기면 그룹 경로도 함께
-바뀌어야 한다 — Xcode 에서 옮긴다.
+Bridging Header)은 루트다. Xcode 프로젝트는 폴더 동기화를 쓰지 않아 그룹 경로가 실제 경로를 따라오지
+않는다 — 어긋나면 macOS 의 `xcodebuild` 가 실패한다.
 
 ### 브릿지 패턴 — Swift 가 Kotlin 인터페이스를 구현한다
 
