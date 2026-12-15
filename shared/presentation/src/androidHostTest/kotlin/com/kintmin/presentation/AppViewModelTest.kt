@@ -1,5 +1,6 @@
-package com.kintmin.presentation.navigation
+package com.kintmin.presentation
 
+import com.kintmin.presentation.navigation.NavigationEvent
 import com.kintmin.domain.audio_media.usecase.ImportSharedAudioMediaUseCase
 import com.kintmin.domain.backup.usecase.BackupIfDueUseCase
 import com.kintmin.domain.data_migration.usecase.ClearStaleMigrationStagingUseCase

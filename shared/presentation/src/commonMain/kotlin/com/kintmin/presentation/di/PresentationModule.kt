@@ -8,7 +8,7 @@ import com.kintmin.presentation.app_scope.RepeatRangeRunner
 import com.kintmin.presentation.app_scope.SecretModeRunner
 import com.kintmin.presentation.app_scope.SleepTimerRunner
 import com.kintmin.presentation.app_scope.UnavailableAudioRecorder
-import com.kintmin.presentation.navigation.AppViewModel
+import com.kintmin.presentation.AppViewModel
 import com.kintmin.presentation.ui.audio_add.AudioAddViewModel
 import com.kintmin.presentation.ui.audio_edit.AudioEditViewModel
 import com.kintmin.presentation.ui.audio_media_detail.AudioMediaDetailViewModel

@@ -8,9 +8,9 @@ import com.kintmin.ios.notification.localNotificationDeepLinkOf
 import com.kintmin.ios.storage.IosDownloadTargetStore
 import com.kintmin.ios.storage.excludeAppDataFromIcloudBackup
 import com.kintmin.presentation.di.AppScope
-import com.kintmin.presentation.navigation.AppIntent
-import com.kintmin.presentation.navigation.AppViewModel
-import com.kintmin.presentation.navigation.JellyTubeApp
+import com.kintmin.presentation.AppIntent
+import com.kintmin.presentation.AppViewModel
+import com.kintmin.presentation.JellyTubeApp
 import com.kintmin.presentation.platform.IosLandscapeLock
 import com.kintmin.presentation.port.StartYoutubeDownload
 import com.kintmin.presentation.port.StepMeasurementController

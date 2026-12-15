@@ -1,5 +1,6 @@
-package com.kintmin.presentation.navigation
+package com.kintmin.presentation
 
+import com.kintmin.presentation.navigation.NavigationEvent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.audio_media.usecase.ImportSharedAudioMediaUseCase

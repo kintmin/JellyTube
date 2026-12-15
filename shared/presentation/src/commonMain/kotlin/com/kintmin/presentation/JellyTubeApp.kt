@@ -1,5 +1,7 @@
-package com.kintmin.presentation.navigation
+package com.kintmin.presentation
 
+import com.kintmin.presentation.navigation.MainNavHost
+import com.kintmin.presentation.navigation.NavigationEvent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface

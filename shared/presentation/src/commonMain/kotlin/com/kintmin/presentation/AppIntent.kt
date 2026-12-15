@@ -1,4 +1,4 @@
-package com.kintmin.presentation.navigation
+package com.kintmin.presentation
 
 sealed interface AppIntent {
     data object InitializeMediaController : AppIntent
