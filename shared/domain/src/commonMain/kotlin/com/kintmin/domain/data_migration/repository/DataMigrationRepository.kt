@@ -17,7 +17,7 @@ interface DataMigrationRepository {
 
     suspend fun exportData(scope: MigrationScope): Result<MigrationExport>
 
-    fun resolveFilePath(file: MigrationFile): Result<String>
+    suspend fun resolveFilePath(file: MigrationFile): Result<String>
 
     // 받는 기기
 

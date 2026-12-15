@@ -77,11 +77,16 @@ class DataMigrationRepositoryImpl constructor(
         return copy(audioFileName = DeviceAudioTransferName.withExt(audioFileName, ext))
     }
 
-    override fun resolveFilePath(file: MigrationFile): Result<String> {
+    override suspend fun resolveFilePath(file: MigrationFile): Result<String> {
         val appPath = appFilePath(file)
         val uri = DeviceAudioTransferName.uriOf(file.name).takeIf { file.kind == MigrationFileKind.AUDIO } ?: return appPath
-        // 받은 기기 곡은 보낸 쪽이 지은 이름 그대로 앱에 있다. 그 이름의 URI 는 이 기기의 다른 곡일 수 있다.
-        return if (appPath.getOrNull()?.let { fileSystem.exists(it.toPath()) } == true) appPath else Result.success(uri)
+        // 받은 기기 곡은 보낸 쪽이 지은 이름 그대로 앱에 있다. 그 이름의 URI 는 보낸 기기의 것이라, 이 기기의 곡이
+        // 가리키는 원본일 때만 연다. 받은 곡의 앱 파일이 없을 때 이 기기의 엉뚱한 곡을 보내지 않는다.
+        if (appPath.getOrNull()?.let { fileSystem.exists(it.toPath()) } == true) return appPath
+        return suspendRunCatching {
+            check(audioMediaFacade.existsDeviceAudio(uri)) { "보낼 파일이 없습니다: ${file.name}" }
+            uri
+        }
     }
 
     private fun appFilePath(file: MigrationFile): Result<String> = when (file.kind) {

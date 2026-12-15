@@ -26,7 +26,10 @@ class DataMigrationReceivedDeviceAudioTest {
         every { getMigrationStagingDirPath() } returns Result.success(File(root, "staging").path)
     }
     private val repository = DataMigrationRepositoryImpl(
-        audioMediaFacade = mockk { coEvery { applyMigrationPlan(any()) } returns emptyMap() },
+        audioMediaFacade = mockk {
+            coEvery { applyMigrationPlan(any()) } returns emptyMap()
+            coEvery { existsDeviceAudio(any()) } returns false
+        },
         fileManager = fileManager,
         migrationDataSource = mockk(),
     )
@@ -42,10 +45,15 @@ class DataMigrationReceivedDeviceAudioTest {
     }
 
     @Test
-    fun `앱에 있는 받은 기기 곡을 다시 보내면 그 앱 파일을 보낸다`() {
+    fun `앱에 있는 받은 기기 곡을 다시 보내면 그 앱 파일을 보낸다`() = runTest {
         val received = File(audioDir, NAME).apply { writeBytes(ByteArray(3)) }
 
         assertEquals(received.path, repository.resolveFilePath(MigrationFile(MigrationFileKind.AUDIO, NAME)).getOrThrow())
+    }
+
+    @Test
+    fun `받은 기기 곡의 앱 파일이 없으면 보낸 기기의 주소로 이 기기의 곡을 열지 않는다`() = runTest {
+        assertTrue(repository.resolveFilePath(MigrationFile(MigrationFileKind.AUDIO, NAME)).isFailure)
     }
 
     private fun plan() = MigrationPlan(

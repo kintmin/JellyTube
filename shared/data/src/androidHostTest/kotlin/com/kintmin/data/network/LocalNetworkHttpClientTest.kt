@@ -39,7 +39,7 @@ class LocalNetworkHttpClientTest {
                 ),
             )
 
-            override fun resolveFilePath(file: MigrationFile) = Result.success(audio.path)
+            override suspend fun resolveFilePath(file: MigrationFile) = Result.success(audio.path)
         }
         val server = embeddedServer(CIO, port = 0) {
             fileShareModule(

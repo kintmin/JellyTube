@@ -149,7 +149,7 @@ internal class FileShareServerRepository(
     private inner class CurrentMigrationSendHandler : MigrationSendHandler {
         override suspend fun export(): Result<MigrationExport> = migrationSendHandler?.export() ?: stopped(MIGRATION_SEND_STOPPED)
 
-        override fun resolveFilePath(file: MigrationFile) = migrationSendHandler?.resolveFilePath(file) ?: stopped(MIGRATION_SEND_STOPPED)
+        override suspend fun resolveFilePath(file: MigrationFile) = migrationSendHandler?.resolveFilePath(file) ?: stopped(MIGRATION_SEND_STOPPED)
     }
 
     private fun <T> stopped(message: String): Result<T> = Result.failure(IllegalStateException(message))

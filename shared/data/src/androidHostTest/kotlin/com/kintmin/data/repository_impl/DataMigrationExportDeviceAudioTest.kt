@@ -25,6 +25,7 @@ class DataMigrationExportDeviceAudioTest {
         audioMediaFacade = mockk {
             coEvery { fetchMigrationSnapshot() } returns
                 MigrationSnapshot(audios.toList(), emptyList(), emptyList(), emptyList(), emptyList())
+            coEvery { existsDeviceAudio(URI) } returns true
         },
         fileManager = fileManager,
         migrationDataSource = mockk(),

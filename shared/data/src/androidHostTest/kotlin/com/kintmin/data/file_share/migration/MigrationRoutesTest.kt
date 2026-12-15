@@ -75,9 +75,9 @@ class MigrationRoutesTest {
                 downloadSettings = null,
             ),
         )
-        every { resolvePathUseCase(audioFile) } returns Result.success(audioPath)
-        every { resolvePathUseCase(deviceAudioFile) } returns Result.success(DEVICE_URI)
-        every { resolvePathUseCase(MigrationFile(MigrationFileKind.AUDIO, "secret.db")) } returns
+        coEvery { resolvePathUseCase(audioFile) } returns Result.success(audioPath)
+        coEvery { resolvePathUseCase(deviceAudioFile) } returns Result.success(DEVICE_URI)
+        coEvery { resolvePathUseCase(MigrationFile(MigrationFileKind.AUDIO, "secret.db")) } returns
             Result.success(tempFolder.newFile("secret.db").absolutePath)
 
         application {
