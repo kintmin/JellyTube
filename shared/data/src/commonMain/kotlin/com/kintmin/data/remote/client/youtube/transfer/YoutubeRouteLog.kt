@@ -1,6 +1,6 @@
 package com.kintmin.data.remote.client.youtube.transfer
 
-import com.kintmin.data.remote.client.youtube.model.YoutubeAudioSourceDto
+import com.kintmin.data.remote.client.youtube.YoutubeAudioSourceDto
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog

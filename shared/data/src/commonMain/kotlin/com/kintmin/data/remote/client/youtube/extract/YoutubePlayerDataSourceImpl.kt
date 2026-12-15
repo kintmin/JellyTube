@@ -1,6 +1,6 @@
 package com.kintmin.data.remote.client.youtube.extract
 
-import com.kintmin.data.remote.client.youtube.model.YoutubeAudioSourceDto
+import com.kintmin.data.remote.client.youtube.YoutubeAudioSourceDto
 import com.kintmin.data.remote.client.youtube.transfer.HlsAudioRendition
 import com.kintmin.data.remote.client.youtube.transfer.HlsMediaPlaylist
 import com.kintmin.domain.common.suspendRunCatching

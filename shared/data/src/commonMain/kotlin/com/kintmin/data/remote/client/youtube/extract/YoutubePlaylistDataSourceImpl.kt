@@ -1,8 +1,5 @@
 package com.kintmin.data.remote.client.youtube.extract
 
-import com.kintmin.data.remote.client.youtube.model.UnavailableReason
-import com.kintmin.data.remote.client.youtube.model.YoutubePlaylistDto
-import com.kintmin.data.remote.client.youtube.model.YoutubePlaylistEntryDto
 import com.kintmin.domain.common.suspendRunCatching
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get

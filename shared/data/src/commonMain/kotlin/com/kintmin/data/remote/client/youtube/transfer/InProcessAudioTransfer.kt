@@ -1,7 +1,7 @@
 package com.kintmin.data.remote.client.youtube.transfer
 
 import com.kintmin.data.local_file.systemFileSystem
-import com.kintmin.data.remote.client.youtube.model.YoutubeAudioSourceDto
+import com.kintmin.data.remote.client.youtube.YoutubeAudioSourceDto
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeoutConfig
 import io.ktor.client.plugins.timeout

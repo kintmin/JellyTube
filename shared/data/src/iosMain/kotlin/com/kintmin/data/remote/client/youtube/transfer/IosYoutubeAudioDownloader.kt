@@ -3,11 +3,8 @@ package com.kintmin.data.remote.client.youtube.transfer
 import com.kintmin.data.bridge.IosYoutubeTransferBridge
 import com.kintmin.data.bridge.IosYoutubeTransferCallback
 import com.kintmin.data.bridge.IosYoutubeTransferRequest
+import com.kintmin.data.remote.client.youtube.YoutubeAudioSourceDto
 import com.kintmin.data.remote.client.youtube.extract.YoutubePlayerDataSource
-import com.kintmin.data.remote.client.youtube.model.PlayableAudioDownloadDto
-import com.kintmin.data.remote.client.youtube.model.YoutubeAudioSourceDto
-import com.kintmin.data.remote.client.youtube.model.YoutubeDownloadDto
-import com.kintmin.data.remote.client.youtube.model.withDefaults
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.youtube.YoutubeUrl
 import com.kintmin.log.AppLog

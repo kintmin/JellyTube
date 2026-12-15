@@ -1,4 +1,4 @@
-package com.kintmin.data.remote.client.youtube.model
+package com.kintmin.data.remote.client.youtube
 
 data class YoutubeAudioSourceDto(
     /** HLS 면 리다이렉트된 뒤의 미디어 재생목록 주소다. */

@@ -1,7 +1,5 @@
 package com.kintmin.data.remote.client.youtube.transfer
 
-import com.kintmin.data.remote.client.youtube.model.PlayableAudioDownloadDto
-import com.kintmin.data.remote.client.youtube.model.YoutubeDownloadDto
 
 /** 받은 파일은 `audioDownloadPath.<확장자>` 에 놓인다. 전송 주체가 플랫폼마다 달라 구현이 갈린다. */
 internal interface YoutubeAudioDownloader {

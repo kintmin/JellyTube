@@ -1,4 +1,4 @@
-package com.kintmin.data.remote.client.youtube.model
+package com.kintmin.data.remote.client.youtube.extract
 
 import com.kintmin.domain.audio_media.model.DownloadFailureCause
 import com.kintmin.domain.youtube.model.YoutubePlaylist

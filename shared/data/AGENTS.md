@@ -13,7 +13,8 @@
 - `remote/` 안은 보내는 쪽(`client/`)과 받는 쪽(`server/`)으로 가른다. **두 쪽이 함께 쓰는 것만**
   `remote/` 루트다 — 한쪽만 쓰면 그쪽으로 간다.
 - `client/` 안은 원격 상대 하나가 한 칸이다. DataSource 와 그 구현, 응답 Dto 가 같은 칸이다. 계층
-  (`data_source`·`impl`·`model`)으로 가르지 않는다.
+  (`data_source`·`impl`·`model`)으로 가르지 않는다. 한 상대를 다시 나눌 때도 같다 — 하위 칸이 함께
+  쓰는 것만 상대 칸의 루트다.
 - `server/` 안은 경로 묶음 하나와 광고가 한 칸씩이다. 여러 경로가 함께 쓰는 것은 `server/` 루트다.
 - `engine/` 안은 엔진 하나가 한 칸이다.
 - Repository 구현은 무엇을 부리든 `repository_impl/` 이다.

@@ -1,7 +1,5 @@
 package com.kintmin.data.remote.client.youtube.extract
 
-import com.kintmin.data.remote.client.youtube.model.UnavailableReason
-import com.kintmin.data.remote.client.youtube.model.YoutubePlaylistEntryDto
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond

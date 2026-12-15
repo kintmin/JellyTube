@@ -1,6 +1,6 @@
 package com.kintmin.data.remote.client.youtube.transfer
 
-import com.kintmin.data.remote.client.youtube.model.YoutubeAudioSourceDto
+import com.kintmin.data.remote.client.youtube.YoutubeAudioSourceDto
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope

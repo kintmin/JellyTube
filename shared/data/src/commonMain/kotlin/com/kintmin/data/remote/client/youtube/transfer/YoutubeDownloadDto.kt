@@ -1,4 +1,4 @@
-package com.kintmin.data.remote.client.youtube.model
+package com.kintmin.data.remote.client.youtube.transfer
 
 data class YoutubeDownloadDto(
     val title: String,
