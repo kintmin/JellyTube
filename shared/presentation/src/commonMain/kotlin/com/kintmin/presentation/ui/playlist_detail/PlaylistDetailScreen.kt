@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.animation.FocusSpreadOverlay
 import com.kintmin.presentation.platform.ReportFullyDrawnEffect
 import com.kintmin.presentation.platform.rememberToaster
-import com.kintmin.presentation.remember_state.rememberFocusSpreadState
+import com.kintmin.presentation.component.rememberListItemFocusState
 import com.kintmin.presentation.component.reorder.rememberReorderState
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.topAppBarDetailTitleFontSize
@@ -201,7 +201,7 @@ fun PlaylistDetailScreen(
         isSearchFieldVisible = false
         changeSearchInput("")
     }
-    val focusSpread = rememberFocusSpreadState(
+    val itemFocus = rememberListItemFocusState(
         listState = scrollState,
         focusId = focusAudioMediaId,
         ids = remember(audioPlayDataList) { audioPlayDataList.map { it.id } },
@@ -289,12 +289,12 @@ fun PlaylistDetailScreen(
                         isDragging = false,
                         sendIntent = sendPlaylistDetailListIntent,
                     )
-                    if (focusSpread.highlightedId == item.id) {
+                    if (itemFocus.highlightedId == item.id) {
                         FocusSpreadOverlay(
                             modifier = Modifier
                                 .matchParentSize()
                                 .clipToBounds(),
-                            progress = focusSpread.progress,
+                            progress = itemFocus.progress,
                         )
                     }
                 }
@@ -329,12 +329,12 @@ fun PlaylistDetailScreen(
                         isDragging = reorderState.draggingItemId == item.id,
                         sendIntent = sendPlaylistDetailListIntent,
                     )
-                    if (focusSpread.highlightedId == item.id) {
+                    if (itemFocus.highlightedId == item.id) {
                         FocusSpreadOverlay(
                             modifier = Modifier
                                 .matchParentSize()
                                 .clipToBounds(),
-                            progress = focusSpread.progress,
+                            progress = itemFocus.progress,
                         )
                     }
                 }

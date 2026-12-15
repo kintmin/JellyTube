@@ -1,4 +1,4 @@
-package com.kintmin.presentation.remember_state
+package com.kintmin.presentation.component
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.first
 
 /** [com.kintmin.presentation.animation.FocusSpreadOverlay] 를 [highlightedId] 의 행에 [progress] 로 그린다. */
 @Stable
-class FocusSpreadState {
+class ListItemFocusState {
     var highlightedId by mutableStateOf<Int?>(null)
         internal set
     var progress by mutableFloatStateOf(0f)
@@ -33,13 +33,13 @@ class FocusSpreadState {
  * 같은 id 는 화면을 다시 만들어도 되풀이하지 않는다. [indexOffset] 은 목록 앞의 머리 항목 수다.
  */
 @Composable
-fun rememberFocusSpreadState(
+fun rememberListItemFocusState(
     listState: LazyListState,
     focusId: Int?,
     ids: List<Int>,
     indexOffset: Int = 0,
-): FocusSpreadState {
-    val state = remember { FocusSpreadState() }
+): ListItemFocusState {
+    val state = remember { ListItemFocusState() }
     var consumedFocusId by rememberSaveable { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(focusId, ids) {

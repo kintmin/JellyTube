@@ -36,7 +36,7 @@ import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.artworkAccentFallback
 import com.kintmin.presentation.component.DetailTopAppBar
 import com.kintmin.presentation.component.SectionHeader
-import com.kintmin.presentation.remember_state.rememberArtworkAccentColor
+import com.kintmin.presentation.component.rememberArtworkAccentColor
 import com.kintmin.presentation.component.wheel_picker.NumberWheelPicker
 import com.kintmin.presentation.ui.main.bottom_sheet.PlaylistReorderBottomSheet
 import com.kintmin.presentation.ui.main.playlist.PlaylistEmptyView

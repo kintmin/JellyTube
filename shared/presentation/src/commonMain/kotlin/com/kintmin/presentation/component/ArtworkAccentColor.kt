@@ -1,4 +1,4 @@
-package com.kintmin.presentation.remember_state
+package com.kintmin.presentation.component
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect

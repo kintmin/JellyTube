@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.animation.FocusSpreadOverlay
 import com.kintmin.presentation.platform.rememberImagePicker
 import com.kintmin.presentation.platform.rememberToaster
-import com.kintmin.presentation.remember_state.rememberFocusSpreadState
+import com.kintmin.presentation.component.rememberListItemFocusState
 import com.kintmin.presentation.component.reorder.rememberReorderState
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.destructiveContent
@@ -129,7 +129,7 @@ fun PlaylistEditScreen(
         dataList = dataList,
         idOf = { it.id },
     )
-    val focusSpread = rememberFocusSpreadState(
+    val itemFocus = rememberListItemFocusState(
         listState = scrollState,
         focusId = focusAudioMediaId,
         ids = dataList.map { it.id },
@@ -256,12 +256,12 @@ fun PlaylistEditScreen(
                             sendIntent = sendIntent,
                             dragHandleModifier = dragHandleModifier,
                         )
-                        if (focusSpread.highlightedId == item.id) {
+                        if (itemFocus.highlightedId == item.id) {
                             FocusSpreadOverlay(
                                 modifier = Modifier
                                     .matchParentSize()
                                     .clipToBounds(),
-                                progress = focusSpread.progress,
+                                progress = itemFocus.progress,
                             )
                         }
                     }
