@@ -14,6 +14,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,15 +27,33 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.selectedFill
+import com.kintmin.presentation.ui.main.playlist.dialog.PlaylistAddDialog
 import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistAddButtonView
 
+/** 새로 만들면 시트를 다시 그리지 않는다. 호출자가 만든 재생목록을 고르고 시트를 닫는다. */
 @Composable
 fun DownloadPlaylistSelectorBottomSheet(
     playlistList: List<DownloadPlaylistUiState>,
     onSelectPlaylist: (playlistId: Int) -> Unit,
     onDismissRequest: () -> Unit,
-    onClickCreatePlaylist: (() -> Unit)? = null,
+    onCreatePlaylist: (title: String) -> Unit,
 ) {
+    var isCreateDialogVisible by remember { mutableStateOf(false) }
+    var isCreated by remember { mutableStateOf(false) }
+    if (isCreated) return
+    // M3 시트는 루트의 imePadding 때문에 위에 띄운 다이얼로그의 키보드를 따라 올라간다. 겹쳐 띄우지 않는다.
+    if (isCreateDialogVisible) {
+        PlaylistAddDialog(
+            showDialog = true,
+            onDismiss = { isCreateDialogVisible = false },
+            existingNames = playlistList.map { it.name },
+            makePlaylist = { title ->
+                isCreated = true
+                onCreatePlaylist(title)
+            },
+        )
+        return
+    }
     JellyTubeBottomSheet(onDismissRequest = onDismissRequest) {
         // 머리말을 Column 으로 감싸면 LazyColumn 이 높이 제약을 잃는다. 같은 리스트에 넣는다.
         LazyColumn(
@@ -50,9 +72,7 @@ fun DownloadPlaylistSelectorBottomSheet(
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
-                    onClickCreatePlaylist?.let { onClick ->
-                        PlaylistAddButtonView(text = "새로 만들기", onClick = onClick)
-                    }
+                    PlaylistAddButtonView(text = "새로 만들기", onClick = { isCreateDialogVisible = true })
                 }
             }
             items(
@@ -120,7 +140,7 @@ private fun DownloadPlaylistSelectorBottomSheetPreview() {
             ),
             onSelectPlaylist = {},
             onDismissRequest = {},
-            onClickCreatePlaylist = {},
+            onCreatePlaylist = {},
         )
     }
 }

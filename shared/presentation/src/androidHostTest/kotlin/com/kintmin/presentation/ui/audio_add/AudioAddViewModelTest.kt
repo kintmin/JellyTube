@@ -8,6 +8,7 @@ import com.kintmin.domain.audio_media.model.DeviceAudioFolder
 import com.kintmin.domain.audio_media.model.DeviceAudioRegistration
 import com.kintmin.domain.audio_media.usecase.RecentAudioMedia
 import com.kintmin.domain.audio_track.usecase.GetFirstLandedPlaylistUseCase
+import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist.model.DownloadTargetPlaylists
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.presentation.testPlaylist
@@ -42,6 +43,9 @@ class AudioAddViewModelTest {
     private val playbackController = mockk<PlaybackController>(relaxed = true)
     private val fetchFolders = mockk<FetchDeviceAudioFoldersUseCase>()
     private val getFirstLandedPlaylist = mockk<GetFirstLandedPlaylistUseCase>()
+    private val addNewPlaylist = mockk<AddNewPlaylistUseCase> {
+        coEvery { this@mockk(any()) } returns Result.success(30)
+    }
     private val fetchRecent = mockk<FetchRecentAudioMediaFlowUseCase> {
         every { this@mockk(any()) } returns flowOf(RecentAudioMedia(emptyList(), emptyList(), emptyList()))
     }
@@ -76,6 +80,7 @@ class AudioAddViewModelTest {
         registerDeviceAudioUseCase = registerAudio,
         fetchDeviceAudioFoldersUseCase = fetchFolders,
         getFirstLandedPlaylistUseCase = getFirstLandedPlaylist,
+        addNewPlaylistUseCase = addNewPlaylist,
         playbackController = playbackController,
     )
 
@@ -107,6 +112,35 @@ class AudioAddViewModelTest {
             listOf(AudioAddEvent.ShowToast("1개 파일을 가져왔습니다. 1곡의 끊긴 원본을 다시 이었습니다. 1곡은 이미 있어 건너뛰었습니다.")),
             events,
         )
+    }
+
+    @Test
+    fun `기기에 음원이 없어도 시트를 열고 파일을 직접 고르면 시트를 닫고 선택기를 연다`() = runTest(UnconfinedTestDispatcher()) {
+        coEvery { fetchFolders() } returns Result.success(emptyList())
+        val viewModel = viewModel()
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        val events = mutableListOf<AudioAddEvent>()
+        backgroundScope.launch { viewModel.eventFlow.collect { events += it } }
+
+        viewModel.sendIntent(AudioAddIntent.OnDeviceAudioPermissionGranted)
+        assertEquals(emptyList<DeviceFolderUiState>(), viewModel.uiState.value.deviceFolderList)
+        viewModel.sendIntent(AudioAddIntent.OnClickImportAudio)
+
+        assertNull(viewModel.uiState.value.deviceFolderList)
+        assertEquals(listOf<AudioAddEvent>(AudioAddEvent.LaunchAudioFilePicker), events)
+    }
+
+    @Test
+    fun `들일 곳으로 새로 만든 플레이리스트에 곡을 들인다`() = runTest(UnconfinedTestDispatcher()) {
+        coEvery { registerAudio("content://a", 30, true) } returns Result.success(DeviceAudioRegistration.Added(mockk()))
+        val viewModel = viewModel()
+        backgroundScope.launch { viewModel.uiState.collect {} }
+
+        viewModel.sendIntent(AudioAddIntent.OnAudioFilesSelected(listOf("content://a")))
+        viewModel.sendIntent(AudioAddIntent.OnCreateImportPlaylist("새 목록"))
+
+        assertEquals(false, viewModel.uiState.value.isImportPlaylistBottomSheetVisible)
+        coVerify(exactly = 1) { registerAudio("content://a", 30, true) }
     }
 
     @Test

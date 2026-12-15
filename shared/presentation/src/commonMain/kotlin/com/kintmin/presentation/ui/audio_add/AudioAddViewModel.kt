@@ -16,6 +16,7 @@ import com.kintmin.domain.audio_media.model.DeviceAudioFolder
 import com.kintmin.domain.audio_track.usecase.GetFirstLandedPlaylistUseCase
 import com.kintmin.domain.extension.todayLocalDate
 import com.kintmin.domain.playlist.model.PlaylistType
+import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.ui.common.DownloadPlaylistUiState
@@ -44,6 +45,7 @@ class AudioAddViewModel(
     private val registerDeviceAudioUseCase: RegisterDeviceAudioUseCase,
     private val fetchDeviceAudioFoldersUseCase: FetchDeviceAudioFoldersUseCase,
     private val getFirstLandedPlaylistUseCase: GetFirstLandedPlaylistUseCase,
+    private val addNewPlaylistUseCase: AddNewPlaylistUseCase,
     private val playbackController: PlaybackController,
 ) : ViewModel() {
 
@@ -117,7 +119,13 @@ class AudioAddViewModel(
             AudioAddIntent.OnClickPlaylistIdOnDownload -> isPlaylistIdOnDownloadBottomSheetVisible.value = true
             AudioAddIntent.OnDismissPlaylistIdOnDownloadBottomSheet -> isPlaylistIdOnDownloadBottomSheetVisible.value = false
             is AudioAddIntent.OnSelectPlaylistIdOnDownload -> updatePlaylistIdOnDownload(intent.playlistId)
+            is AudioAddIntent.OnCreatePlaylistIdOnDownload -> createPlaylist(
+                title = intent.title,
+                onCreated = ::updatePlaylistIdOnDownload,
+                onFailed = { isPlaylistIdOnDownloadBottomSheetVisible.value = false },
+            )
             AudioAddIntent.OnClickImportAudio -> {
+                deviceFolderList.value = null
                 if (importProgress.value == null) send(AudioAddEvent.LaunchAudioFilePicker)
             }
             is AudioAddIntent.OnAudioFilesSelected -> {
@@ -126,11 +134,19 @@ class AudioAddViewModel(
                 isImportPlaylistBottomSheetVisible.value = true
             }
             is AudioAddIntent.OnSelectImportPlaylist -> importPending(intent.playlistId)
+            is AudioAddIntent.OnCreateImportPlaylist -> createPlaylist(
+                title = intent.title,
+                onCreated = ::importPending,
+                onFailed = {
+                    pendingImport = null
+                    isImportPlaylistBottomSheetVisible.value = false
+                },
+            )
             AudioAddIntent.OnDismissImportPlaylistBottomSheet -> {
                 pendingImport = null
                 isImportPlaylistBottomSheetVisible.value = false
             }
-            AudioAddIntent.OnClickRegisterDeviceFolder -> {
+            AudioAddIntent.OnClickImportDeviceAudio -> {
                 if (importProgress.value == null) send(AudioAddEvent.RequestDeviceAudioPermission)
             }
             AudioAddIntent.OnDeviceAudioPermissionGranted -> loadDeviceFolders()
@@ -140,7 +156,7 @@ class AudioAddViewModel(
                 pendingImport = PendingImport(folder.audioUris, isDeviceFolder = true)
                 isImportPlaylistBottomSheetVisible.value = true
             }
-            AudioAddIntent.OnDismissDeviceFolderBottomSheet -> deviceFolderList.value = null
+            AudioAddIntent.OnDismissDeviceAudioImportBottomSheet -> deviceFolderList.value = null
             AudioAddIntent.OnClickCancelImport -> importProgress.update { it?.copy(isCancelRequested = true) }
             AudioAddIntent.OnClickFileShareReceive -> send(AudioAddEvent.NavigateToFileShareReceive)
             AudioAddIntent.OnClickPhoneTransfer -> isPhoneTransferBottomSheetVisible.value = true
@@ -160,14 +176,23 @@ class AudioAddViewModel(
         }
     }
 
+    // 폴더를 못 읽어도 시트는 연다. 파일을 직접 고르는 길이 그 안에 있다.
     private fun loadDeviceFolders() {
         viewModelScope.launch {
-            fetchDeviceAudioFoldersUseCase()
-                .onSuccess { folders ->
-                    if (folders.isEmpty()) eventChannel.send(AudioAddEvent.ShowToast("기기에서 음원을 찾지 못했습니다."))
-                    else deviceFolderList.value = folders
-                }
+            deviceFolderList.value = fetchDeviceAudioFoldersUseCase()
                 .onFailure { eventChannel.send(AudioAddEvent.ShowToast("기기 음원 목록을 읽지 못했습니다.")) }
+                .getOrDefault(emptyList())
+        }
+    }
+
+    private fun createPlaylist(title: String, onCreated: (playlistId: Int) -> Unit, onFailed: () -> Unit) {
+        viewModelScope.launch {
+            addNewPlaylistUseCase(title)
+                .onSuccess(onCreated)
+                .onFailure {
+                    onFailed()
+                    eventChannel.send(AudioAddEvent.ShowToast("플레이리스트를 만들지 못했습니다. 저장 공간을 확인하고 다시 시도해 주세요."))
+                }
         }
     }
 

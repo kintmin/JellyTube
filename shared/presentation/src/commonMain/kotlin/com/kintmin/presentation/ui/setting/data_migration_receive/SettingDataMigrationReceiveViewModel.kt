@@ -20,6 +20,7 @@ import com.kintmin.domain.data_migration.model.MigrationVersionMismatchException
 import com.kintmin.domain.data_migration.usecase.ClearMigrationStagingUseCase
 import com.kintmin.domain.data_migration.usecase.PairMigrationSourceUseCase
 import com.kintmin.domain.data_migration.usecase.ReceiveMigrationDataUseCase
+import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.secret_mode.SecretModeRunner
@@ -52,6 +53,7 @@ class SettingDataMigrationReceiveViewModel constructor(
     private val runningWorkMonitor: RunningTaskMonitor,
     private val migrationReceiveKeepAlive: MigrationReceiveKeepAlive,
     private val fetchDownloadTargetPlaylistsFlowUseCase: FetchDownloadTargetPlaylistsFlowUseCase,
+    private val addNewPlaylistUseCase: AddNewPlaylistUseCase,
     private val secretModeRunner: SecretModeRunner,
 ) : ViewModel() {
 
@@ -116,6 +118,7 @@ class SettingDataMigrationReceiveViewModel constructor(
                     },
                 )
             }
+            is SettingDataMigrationReceiveIntent.OnCreateDestinationPlaylist -> createDestinationPlaylist(intent.title)
             is SettingDataMigrationReceiveIntent.OnToggleAcceptSecret -> updateConfirming {
                 it.copy(acceptsSecret = intent.accepts)
             }
@@ -273,6 +276,25 @@ class SettingDataMigrationReceiveViewModel constructor(
 
     private fun decline() {
         pendingChoice?.complete(null)
+    }
+
+    private fun createDestinationPlaylist(title: String) {
+        viewModelScope.launch {
+            addNewPlaylistUseCase(title)
+                .onSuccess { playlistId ->
+                    updateConfirming { confirming ->
+                        confirming.copy(
+                            destinationCandidates = confirming.destinationCandidates.map { it.copy(isSelected = false) } +
+                                DownloadPlaylistUiState(id = playlistId, name = title, isSelected = true),
+                        )
+                    }
+                }
+                .onFailure {
+                    _eventFlow.send(
+                        SettingDataMigrationReceiveEvent.ShowToast("플레이리스트를 만들지 못했습니다. 저장 공간을 확인하고 다시 시도해 주세요."),
+                    )
+                }
+        }
     }
 
     private fun updateConfirming(transform: (DataMigrationReceivePhase.Confirming) -> DataMigrationReceivePhase.Confirming) {

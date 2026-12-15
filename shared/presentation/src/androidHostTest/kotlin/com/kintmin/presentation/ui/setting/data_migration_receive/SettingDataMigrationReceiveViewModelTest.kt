@@ -22,6 +22,7 @@ import com.kintmin.domain.data_migration.usecase.PairMigrationSourceUseCase
 import com.kintmin.domain.data_migration.usecase.ReceiveMigrationDataUseCase
 import com.kintmin.domain.playlist.model.DownloadTargetPlaylists
 import com.kintmin.domain.playlist.model.Playlist
+import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
 import com.kintmin.presentation.port.MigrationReceiveKeepAlive
 import com.kintmin.presentation.secret_mode.SecretModeRunner
@@ -95,6 +96,10 @@ class SettingDataMigrationReceiveViewModelTest {
 
     private val secretModeRunner = mockk<SecretModeRunner>(relaxUnitFun = true)
 
+    private val addNewPlaylist = mockk<AddNewPlaylistUseCase> {
+        coEvery { this@mockk(any()) } returns Result.success(30)
+    }
+
     private fun viewModel() = SettingDataMigrationReceiveViewModel(
         discovery,
         pair,
@@ -103,6 +108,7 @@ class SettingDataMigrationReceiveViewModelTest {
         monitor,
         PassThroughKeepAlive,
         downloadTargets,
+        addNewPlaylist,
         secretModeRunner,
     )
 
@@ -149,6 +155,28 @@ class SettingDataMigrationReceiveViewModelTest {
 
         assertEquals(setOf(14), choice?.mergingPlaylistSourceIds)
         assertEquals(9, choice?.audioMediaDestinationPlaylistId)
+    }
+
+    @Test
+    fun `확인 화면에서 새로 만든 플레이리스트가 담을 곳이 된다`() {
+        val preview = MigrationPreview(newAudioMediaCount = 1, playlists = emptyList(), needsAudioMediaDestination = true)
+        every { downloadTargets() } returns flowOf(
+            DownloadTargetPlaylists(targetId = 2, selectable = listOf(playlist(2, "미분류"))),
+        )
+        var choice: MigrationChoice? = null
+        coEvery { import(endpoint, "token", any(), any()) } coAnswers {
+            choice = arg<suspend (MigrationPreview) -> MigrationChoice?>(3)(preview)
+            Result.success(summary())
+        }
+        val viewModel = viewModel()
+        viewModel.connect()
+
+        viewModel.sendIntent(SettingDataMigrationReceiveIntent.OnCreateDestinationPlaylist("받은 곡"))
+        val phase = viewModel.uiState.value.phase as DataMigrationReceivePhase.Confirming
+        assertEquals(listOf("미분류", "받은 곡"), phase.destinationCandidates.map { it.name })
+        viewModel.sendIntent(SettingDataMigrationReceiveIntent.OnClickStartReceive)
+
+        assertEquals(30, choice?.audioMediaDestinationPlaylistId)
     }
 
     private val secretPreview = MigrationPreview(

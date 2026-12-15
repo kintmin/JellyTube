@@ -23,7 +23,6 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.MobileScreenShare
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Computer
-import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.LibraryMusic
@@ -63,7 +62,7 @@ import com.kintmin.presentation.platform.rememberSystemSettingsOpener
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeButtonColors
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.audio_add.device_folder.DeviceFolderBottomSheetView
+import com.kintmin.presentation.ui.audio_add.device_audio.DeviceAudioImportBottomSheetView
 import com.kintmin.presentation.ui.audio_add.dialog.DeviceAudioPermissionDialog
 import com.kintmin.presentation.ui.common.AudioArtwork
 import com.kintmin.presentation.ui.common.DownloadPlaylistSelectorBottomSheet
@@ -167,6 +166,7 @@ fun AudioAddView(
             playlistList = uiState.selectablePlaylistList,
             onSelectPlaylist = { sendIntent(AudioAddIntent.OnSelectPlaylistIdOnDownload(it)) },
             onDismissRequest = { sendIntent(AudioAddIntent.OnDismissPlaylistIdOnDownloadBottomSheet) },
+            onCreatePlaylist = { sendIntent(AudioAddIntent.OnCreatePlaylistIdOnDownload(it)) },
         )
     }
     if (uiState.isImportPlaylistBottomSheetVisible) {
@@ -174,13 +174,15 @@ fun AudioAddView(
             playlistList = uiState.selectablePlaylistList,
             onSelectPlaylist = { sendIntent(AudioAddIntent.OnSelectImportPlaylist(it)) },
             onDismissRequest = { sendIntent(AudioAddIntent.OnDismissImportPlaylistBottomSheet) },
+            onCreatePlaylist = { sendIntent(AudioAddIntent.OnCreateImportPlaylist(it)) },
         )
     }
     uiState.deviceFolderList?.let { folderList ->
-        DeviceFolderBottomSheetView(
+        DeviceAudioImportBottomSheetView(
             folderList = folderList,
+            onClickPickFiles = { sendIntent(AudioAddIntent.OnClickImportAudio) },
             onSelectFolder = { sendIntent(AudioAddIntent.OnSelectDeviceFolder(it)) },
-            onDismissRequest = { sendIntent(AudioAddIntent.OnDismissDeviceFolderBottomSheet) },
+            onDismissRequest = { sendIntent(AudioAddIntent.OnDismissDeviceAudioImportBottomSheet) },
         )
     }
     if (uiState.isPhoneTransferBottomSheetVisible) {
@@ -198,13 +200,17 @@ fun AudioAddView(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             DestinationView(uiState = uiState, sendIntent = sendIntent)
-            ImportFileCardView(onClick = { sendIntent(AudioAddIntent.OnClickImportAudio) })
             if (isDeviceAudioLibrarySupported) {
-                SmallEntryCardView(
-                    modifier = Modifier.fillMaxWidth(),
-                    icon = Icons.Rounded.CreateNewFolder,
-                    title = "기기 폴더 등록 (복사하지 않고 그 자리에서 재생)",
-                    onClick = { sendIntent(AudioAddIntent.OnClickRegisterDeviceFolder) },
+                ImportFileCardView(
+                    title = "기기 음악 가져오기",
+                    description = "폴더째 등록하거나 파일을 직접 고릅니다",
+                    onClick = { sendIntent(AudioAddIntent.OnClickImportDeviceAudio) },
+                )
+            } else {
+                ImportFileCardView(
+                    title = "파일 선택",
+                    description = "이 기기, Google Drive 등 클라우드",
+                    onClick = { sendIntent(AudioAddIntent.OnClickImportAudio) },
                 )
             }
             uiState.importProgress?.let { progress ->
@@ -278,7 +284,11 @@ private fun DestinationView(
 }
 
 @Composable
-private fun ImportFileCardView(onClick: () -> Unit) {
+private fun ImportFileCardView(
+    title: String,
+    description: String,
+    onClick: () -> Unit,
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -299,9 +309,9 @@ private fun ImportFileCardView(onClick: () -> Unit) {
             )
             Spacer(Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = "파일 선택", style = MaterialTheme.typography.titleMedium)
+                Text(text = title, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    text = "이 기기, Google Drive 등 클라우드",
+                    text = description,
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }

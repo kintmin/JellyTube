@@ -24,6 +24,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kintmin.presentation.platform.KeepScreenOnEffect
+import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.common.ConfirmStyle
 import com.kintmin.presentation.ui.common.DetailTopAppBar
@@ -44,11 +45,13 @@ fun SettingDataMigrationReceiveScreen(
 ) {
     val viewModel = koinViewModel<SettingDataMigrationReceiveViewModel>()
     val uiState by viewModel.uiState.collectAsState()
+    val toaster = rememberToaster()
 
     LaunchedEffect(Unit) {
         viewModel.eventFlow.collect { event ->
             when (event) {
                 SettingDataMigrationReceiveEvent.NavigateToBack -> navigateToBack()
+                is SettingDataMigrationReceiveEvent.ShowToast -> toaster.show(event.message)
             }
         }
     }
