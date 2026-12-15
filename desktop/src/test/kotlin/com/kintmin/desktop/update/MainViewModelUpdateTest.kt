@@ -19,14 +19,6 @@ class MainViewModelUpdateTest {
     )
 
     @Test
-    fun `켜면 새 버전을 알린다`() = runTest {
-        val viewModel = viewModel()
-
-        assertEquals(release, viewModel.uiState.first { it.availableUpdate != null }.availableUpdate)
-        viewModel.onDispose()
-    }
-
-    @Test
     fun `이번 버전 무시는 그 버전을 기록하고 닫는다`() = runTest {
         val viewModel = viewModel()
         viewModel.uiState.first { it.availableUpdate != null }

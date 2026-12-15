@@ -43,7 +43,7 @@ class ListeningModeSessionUseCaseTest {
         start(nowMillis = 1_000L)
 
         coVerify { sessionRepository.startSession(ListeningModeSession(bootId = "12", startedAtMillis = 1_000L)) }
-        verify { appLog.sendDebugLog(match<DebugLog> { it.message == "보임: 외부 화면=1280x720" }) }
+        verify { appLog.sendDebugLog(match<DebugLog> { "1280x720" in it.message }) }
     }
 
     @Test
@@ -79,7 +79,6 @@ class ListeningModeSessionUseCaseTest {
         report()
 
         verify(exactly = 0) { appLog.sendErrorLog(any()) }
-        coVerify(exactly = 0) { sessionRepository.clearPreviousProcessSession() }
     }
 
     @Test
@@ -89,7 +88,7 @@ class ListeningModeSessionUseCaseTest {
 
         report()
 
-        verify { appLog.sendErrorLog(match<ErrorLog> { it.message == "감상모드 중 비정상 종료" && it.extras["rebooted"] == "false" }) }
+        verify { appLog.sendErrorLog(match<ErrorLog> { it.extras["rebooted"] == "false" }) }
         coVerify { sessionRepository.clearPreviousProcessSession() }
     }
 

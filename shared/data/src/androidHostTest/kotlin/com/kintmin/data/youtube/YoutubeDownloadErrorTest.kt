@@ -4,6 +4,7 @@ import com.kintmin.domain.audio_media.model.DownloadFailureCause
 import com.kintmin.domain.audio_media.model.downloadFailureCause
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** 문구는 유튜브·Ktor·Swift 다운로더가 실제로 내는 것을 그대로 옮겼다. */
@@ -84,6 +85,6 @@ class YoutubeDownloadErrorTest {
     fun `가린 실패도 메시지에 원문을 남긴다`() {
         val raw = "Download failed: ERROR: [youtube] abc: Private video. Sign in if you've been granted access to this video"
 
-        assertEquals("받지 못함: PRIVATE / $raw", YoutubeDownloadError.classify(Exception(raw)).message)
+        assertTrue(YoutubeDownloadError.classify(Exception(raw)).message!!.contains(raw))
     }
 }

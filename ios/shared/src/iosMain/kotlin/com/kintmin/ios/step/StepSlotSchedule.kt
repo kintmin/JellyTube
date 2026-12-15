@@ -28,6 +28,9 @@ internal object StepSlotSchedule {
 
         if (dayEndMillis <= nowMillis) {
             points += StepWritePoint(dayEndMillis - 1, queryUntilMillis = dayEndMillis)
+        } else if (points.last().rawCreatedTime != nowMillis) {
+            // 소급이 오늘 구간을 통째로 다시 쓰므로, 지난 실행이 남긴 마지막 경계 뒤의 값도 여기서 다시 적는다.
+            points += StepWritePoint(nowMillis, queryUntilMillis = nowMillis)
         }
         return points
     }

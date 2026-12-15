@@ -106,13 +106,13 @@ class MigrationPlannerTest {
         assertEquals(listOf(101, 102), plan.newAudioMedias.map { it.id })
         assertEquals(listOf(14), plan.newPlaylists.map { it.id })
         assertEquals(
-            listOf(
+            setOf(
                 MigrationTrackAddition(Existing(1), listOf(Incoming(101), Incoming(102))),
                 MigrationTrackAddition(Existing(3), listOf(Incoming(102))),
                 MigrationTrackAddition(Incoming(14), listOf(Incoming(101))),
                 MigrationTrackAddition(Existing(2), listOf(Incoming(102))),
             ),
-            plan.trackAdditions,
+            plan.trackAdditions.toSet(),
         )
         assertEquals(listOf(MigrationEditProject(101, "{}")), plan.editProjects)
         assertEquals(listOf(MigrationStep(1L, 10L)), plan.steps)

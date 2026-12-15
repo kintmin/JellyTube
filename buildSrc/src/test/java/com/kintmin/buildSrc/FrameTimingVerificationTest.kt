@@ -29,7 +29,7 @@ class FrameTimingVerificationTest {
     private fun scrollJson(
         name: String = "scrollLongPlaylist",
         overruns: List<Double>,
-        frameCount: Int = 300,
+        frameCount: Int = MIN_FRAME_COUNT.toInt(),
     ) = """
         {"benchmarks":[{
           "name":"$name",
@@ -37,6 +37,8 @@ class FrameTimingVerificationTest {
           "sampledMetrics":{"frameOverrunMs":{"runs":[${overruns.joinToString { "[$it]" }}]}}
         }]}
     """.trimIndent()
+
+    private fun kindsOf(json: String) = verifyFrameTiming(resultFile(json), report).failures.map { it.kind }
 
     @Test
     fun `기준선 안이면 통과한다`() {
@@ -47,59 +49,36 @@ class FrameTimingVerificationTest {
 
     @Test
     fun `최대 초과량 중앙값이 기준을 넘으면 막는다`() {
-        val verdict = verifyFrameTiming(resultFile(scrollJson(overruns = listOf(13.0, 14.0, 15.0))), report)
+        val kinds = kindsOf(scrollJson(overruns = List(3) { OVERRUN_MEDIAN_LIMIT_MS + 1 }))
 
-        assertTrue(verdict.failures.any { "중앙값" in it })
-    }
-
-    @Test
-    fun `곡을 넘기는 측정은 더 큰 기준으로 본다`() {
-        val overruns = listOf(20.0, 20.0, 20.0)
-
-        val skip = verifyFrameTiming(resultFile(scrollJson("skipTracksWhilePlaying", overruns)), report)
-        val scroll = verifyFrameTiming(resultFile(scrollJson("scrollLongPlaylist", overruns)), report)
-
-        assertEquals(emptyList(), skip.failures)
-        assertTrue(scroll.failures.isNotEmpty())
+        assertTrue(FrameTimingFailure.Kind.OVERRUN_MEDIAN in kinds)
     }
 
     @Test
     fun `한 반복만 튀어도 막는다`() {
-        val verdict = verifyFrameTiming(resultFile(scrollJson(overruns = listOf(1.0, 2.0, 60.0))), report)
+        val kinds = kindsOf(scrollJson(overruns = listOf(1.0, 2.0, OVERRUN_SPIKE_LIMIT_MS + 1)))
 
-        assertTrue(verdict.failures.any { "튀어" in it })
+        assertEquals(listOf(FrameTimingFailure.Kind.OVERRUN_SPIKE), kinds)
     }
 
     @Test
     fun `프레임을 거의 그리지 않은 측정은 좋은 수치라도 막는다`() {
-        val verdict = verifyFrameTiming(
-            resultFile(scrollJson(overruns = listOf(0.1, 0.1, 0.1), frameCount = 20)),
-            report,
-        )
+        val kinds = kindsOf(scrollJson(overruns = listOf(0.1, 0.1, 0.1), frameCount = MIN_FRAME_COUNT.toInt() - 1))
 
-        assertTrue(verdict.failures.any { "프레임만 그렸다" in it })
+        assertEquals(listOf(FrameTimingFailure.Kind.TOO_FEW_FRAMES), kinds)
     }
 
     @Test
     fun `화면 열기 측정은 다 보이기까지의 시간으로 본다`() {
-        val json = """{"benchmarks":[{"name":"open","metrics":{"timeToFullDisplayMs":{"median":900}}}]}"""
+        val json = """{"benchmarks":[{"name":"open","metrics":{"timeToFullDisplayMs":{"median":${FULL_DISPLAY_LIMIT_MS + 1}}}}]}"""
 
-        val verdict = verifyFrameTiming(resultFile(json), report)
-
-        assertTrue(verdict.failures.any { "다 보이기까지" in it })
+        assertEquals(listOf(FrameTimingFailure.Kind.FULL_DISPLAY), kindsOf(json))
     }
 
     @Test
-    fun `판정할 측정이 없으면 통과가 아니라 그렇게 적는다`() {
-        val verdict = verifyFrameTiming(resultFile("""{"benchmarks":[]}"""), report)
+    fun `측정을 하나도 읽지 못하면 통과가 아니라 실패다`() {
+        val json = """{"benchmarks":[{"name":"open","metrics":{"unknownMetric":{"median":1}}}]}"""
 
-        assertEquals(listOf("판정할 측정이 없다."), verdict.lines)
-    }
-
-    @Test
-    fun `판정 결과를 파일로 남긴다`() {
-        verifyFrameTiming(resultFile(scrollJson(overruns = listOf(1.0, 2.0, 3.0))), report)
-
-        assertTrue(report.readText().contains("scrollLongPlaylist"))
+        assertEquals(listOf(FrameTimingFailure.Kind.NO_MEASUREMENT), kindsOf(json))
     }
 }

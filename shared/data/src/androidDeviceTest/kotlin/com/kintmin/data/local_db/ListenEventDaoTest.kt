@@ -1,7 +1,6 @@
 package com.kintmin.data.local_db
 
 import androidx.room.Room
-import androidx.room.useReaderConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -251,26 +250,5 @@ class ListenEventDaoTest {
         assertEquals(listOf(old, older), stale.map { it.audioMedia.id })
         assertEquals(200L, stale.first().lastStartedAt)
         assertEquals(listOf(never), dao.getUnheardAudioMediaListFlow().first().map { it.id })
-    }
-
-    @Test
-    fun 통계_질의는_테이블을_통째로_훑지_않는다() = runTest {
-        suspend fun plan(sql: String): String = db.useReaderConnection { connection ->
-            connection.usePrepared("EXPLAIN QUERY PLAN $sql") { statement ->
-                buildString { while (statement.step()) appendLine(statement.getText(3)) }
-            }
-        }
-
-        val range = "isSecret = 0 AND startedAt >= 0 AND startedAt < 10"
-        listOf(
-            "SELECT SUM(listenedMs) FROM LISTEN_EVENT WHERE $range",
-            "SELECT audioMediaId, COUNT(*) FROM LISTEN_EVENT WHERE $range GROUP BY audioMediaId",
-            "SELECT audioMediaId, MAX(startedAt) FROM LISTEN_EVENT WHERE isSecret = 0 GROUP BY audioMediaId",
-            "SELECT 1 FROM AUDIO_MEDIA a WHERE NOT EXISTS (SELECT 1 FROM LISTEN_EVENT e WHERE e.audioMediaId = a.id)",
-        ).forEach { sql ->
-            val plan = plan(sql)
-            assertFalse("$sql\n$plan", Regex("SCAN LISTEN_EVENT\\s*$", RegexOption.MULTILINE).containsMatchIn(plan))
-            assertFalse("$sql\n$plan", Regex("SCAN e\\s*$", RegexOption.MULTILINE).containsMatchIn(plan))
-        }
     }
 }

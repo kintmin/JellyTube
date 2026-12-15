@@ -87,20 +87,6 @@ class ApplyLyricsToAudioMediaUseCaseTest {
     }
 
     @Test
-    fun `번역_음차가 없으면 변형 파일을 저장하지 않는다`() = runTest {
-        val path = "/lyrics/abc.lrc"
-        coEvery { audioMediaRepository.saveLyrics(any(), any()) } returns Result.success(path)
-        coEvery {
-            audioMediaRepository.updateAudioMedia(any(), any(), any(), any(), any())
-        } returns Result.success(Unit)
-
-        val result = useCase(audioMediaId = 1, isUserEdit = false, plainLyrics = null, syncedLyrics = "[00:01.00] hi")
-
-        assertTrue(result.isSuccess)
-        coVerify(exactly = 0) { audioMediaRepository.saveVariantLyrics(any(), any(), any()) }
-    }
-
-    @Test
     fun `사용자가 붙인 가사는 고친 시각을 남긴다`() = runTest {
         coEvery { audioMediaRepository.saveLyrics(any(), any()) } returns Result.success("/lyrics/abc.lrc")
         coEvery { audioMediaRepository.updateAudioMedia(any(), any(), any(), any(), any()) } returns Result.success(Unit)

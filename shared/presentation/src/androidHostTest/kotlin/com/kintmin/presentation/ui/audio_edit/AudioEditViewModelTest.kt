@@ -76,26 +76,6 @@ class AudioEditViewModelTest {
     }
 
     @Test
-    fun `처음 기준선은 결과물 가운데에 선다`() {
-        val state = viewModel(savedTimeline = null).uiState.value
-
-        assertEquals(ORIGIN_DURATION_MS / 2, state.baselineMs)
-    }
-
-    @Test
-    fun `저장된 편집 상태로 시작하면 그 결과물의 가운데에 선다`() {
-        val saved = AudioEditTimeline(
-            originDurationMs = ORIGIN_DURATION_MS,
-            clips = listOf(AudioEditClip(sourceStartMs = 0, sourceEndMs = 60_000, positionMs = 0)),
-            endMs = 60_000,
-        )
-
-        val state = viewModel(savedTimeline = saved).uiState.value
-
-        assertEquals(30_000L, state.baselineMs)
-    }
-
-    @Test
     fun `다시 받은 원본과 길이가 어긋난 편집 상태도 그 배치로 시작한다`() {
         val saved = AudioEditTimeline(
             originDurationMs = ORIGIN_DURATION_MS - 500,

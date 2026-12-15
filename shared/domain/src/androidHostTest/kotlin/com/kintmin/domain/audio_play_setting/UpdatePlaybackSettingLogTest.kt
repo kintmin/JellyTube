@@ -18,12 +18,13 @@ class UpdatePlaybackSettingLogTest {
     private val failure = IllegalStateException("저장 실패")
 
     @Test
-    fun `속도를 바꾸면 디버그 로그를 남긴다`() = runTest {
+    fun `속도를 바꾸면 바꾼 값을 디버그 로그로 남긴다`() = runTest {
         coEvery { repository.updatePlaybackSpeed(1.5f) } returns Result.success(Unit)
 
         UpdatePlaybackSpeedUseCase(repository, appLog)(1.5f)
 
-        verify { appLog.sendDebugLog(match { it.tag == LogTag.PLAYBACK && it.message == "재생 속도 바꿈: speed=1.5" }) }
+        verify { appLog.sendDebugLog(match { it.tag == LogTag.PLAYBACK && "1.5" in it.message }) }
+        verify(exactly = 0) { appLog.sendErrorLog(any()) }
     }
 
     @Test
@@ -32,16 +33,18 @@ class UpdatePlaybackSettingLogTest {
 
         UpdatePlaybackSpeedUseCase(repository, appLog)(1.5f)
 
-        verify { appLog.sendErrorLog(match { it.tag == LogTag.PLAYBACK && it.message == "재생 속도 바꾸기 실패: speed=1.5" && it.throwable === failure }) }
+        verify { appLog.sendErrorLog(match { it.tag == LogTag.PLAYBACK && "1.5" in it.message && it.throwable === failure }) }
+        verify(exactly = 0) { appLog.sendDebugLog(any()) }
     }
 
     @Test
-    fun `음정을 바꾸면 디버그 로그를 남긴다`() = runTest {
+    fun `음정을 바꾸면 바꾼 값을 디버그 로그로 남긴다`() = runTest {
         coEvery { repository.updatePlaybackPitchSemitone(2) } returns Result.success(Unit)
 
         UpdatePlaybackPitchSemitoneUseCase(repository, appLog)(2)
 
-        verify { appLog.sendDebugLog(match { it.tag == LogTag.PLAYBACK && it.message == "음정 바꿈: semitone=2" }) }
+        verify { appLog.sendDebugLog(match { it.tag == LogTag.PLAYBACK && "2" in it.message }) }
+        verify(exactly = 0) { appLog.sendErrorLog(any()) }
     }
 
     @Test
@@ -50,6 +53,7 @@ class UpdatePlaybackSettingLogTest {
 
         UpdatePlaybackPitchSemitoneUseCase(repository, appLog)(2)
 
-        verify { appLog.sendErrorLog(match { it.tag == LogTag.PLAYBACK && it.message == "음정 바꾸기 실패: semitone=2" && it.throwable === failure }) }
+        verify { appLog.sendErrorLog(match { it.tag == LogTag.PLAYBACK && "2" in it.message && it.throwable === failure }) }
+        verify(exactly = 0) { appLog.sendDebugLog(any()) }
     }
 }

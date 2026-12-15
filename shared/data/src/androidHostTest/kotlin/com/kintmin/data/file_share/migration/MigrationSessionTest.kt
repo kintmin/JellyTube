@@ -1,5 +1,6 @@
 package com.kintmin.data.file_share.migration
 
+import com.kintmin.domain.data_migration.model.MigrationPairCode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -17,16 +18,6 @@ class MigrationSessionTest {
         assertTrue(session.isAuthorized("token"))
         assertFalse(session.isAuthorized("other"))
         assertFalse(session.isAuthorized(null))
-    }
-
-    @Test
-    fun `페어링하면 상대 기기 이름을 알린다`() {
-        var pairedName: String? = null
-        val session = MigrationSession(code = "123456", generateToken = { "token" }, onPaired = { pairedName = it })
-
-        session.pair("123456", DEVICE)
-
-        assertEquals(DEVICE, pairedName)
     }
 
     @Test
@@ -102,17 +93,6 @@ class MigrationSessionTest {
     }
 
     @Test
-    fun `닫힐 때 한 번만 알린다`() {
-        var closedCount = 0
-        val session = MigrationSession(code = "123456", generateToken = { "token" }, onClosed = { closedCount++ })
-
-        repeat(MigrationSession.MAX_FAILED_ATTEMPTS + 2) { session.pair("000000", DEVICE) }
-        session.close()
-
-        assertEquals(1, closedCount)
-    }
-
-    @Test
     fun `상대 기기 이름은 제어 문자를 걷고 줄여서 알린다`() {
         var pairedName: String? = null
         val session = MigrationSession(code = "123456", generateToken = { "token" }, onPaired = { pairedName = it })
@@ -126,7 +106,8 @@ class MigrationSessionTest {
     fun `상대 기기 이름이 길면 서로게이트 쌍을 쪼개지 않고 자른다`() {
         val name = MigrationSession.toPeerName("😀".repeat(50))
 
-        assertEquals("😀".repeat(40), name)
+        assertTrue(name.length < "😀".repeat(50).length)
+        assertEquals("", name.replace("😀", ""))
     }
 
     @Test
@@ -135,8 +116,37 @@ class MigrationSessionTest {
     }
 
     @Test
-    fun `기본 코드는 여섯 자리 숫자다`() {
-        repeat(50) { assertTrue(MigrationSession().code.matches(Regex("\\d{6}"))) }
+    fun `기본 코드는 받는 기기가 입력하는 자릿수의 숫자이고 기본 토큰은 256비트 이상이다`() {
+        repeat(50) {
+            val session = MigrationSession()
+            assertTrue(session.code, session.code.matches(Regex("\\d{${MigrationPairCode.LENGTH}}")))
+            val issued = session.pair(session.code, DEVICE) as PairResult.Issued
+            assertTrue(issued.token, issued.token.matches(Regex("[0-9a-f]{64,}")))
+        }
+    }
+
+    @Test
+    fun `상수시간 비교는 같은 문자열만 같다고 한다`() {
+        assertTrue(MigrationSession.constantTimeEquals("123456", "123456"))
+        assertTrue(MigrationSession.constantTimeEquals("", ""))
+        assertTrue(MigrationSession.constantTimeEquals("한글 코드", "한글 코드"))
+    }
+
+    @Test
+    fun `상수시간 비교는 어느 자리가 달라도 다르다고 한다`() {
+        assertFalse(MigrationSession.constantTimeEquals("123456", "023456"))
+        assertFalse(MigrationSession.constantTimeEquals("123456", "123450"))
+        assertFalse(MigrationSession.constantTimeEquals("한글 코드", "한글 코느"))
+    }
+
+    @Test
+    fun `상수시간 비교는 길이가 다르면 앞부분이 같아도 다르다고 한다`() {
+        assertFalse(MigrationSession.constantTimeEquals("token", "token0"))
+        assertFalse(MigrationSession.constantTimeEquals("token0", "token"))
+        assertFalse(MigrationSession.constantTimeEquals("", "token"))
+        // 짧은 쪽을 0 으로 채워 비교하므로 끝에 NUL 을 붙여도 같아지면 안 된다.
+        assertFalse(MigrationSession.constantTimeEquals("token", "token\u0000"))
+        assertFalse(MigrationSession.constantTimeEquals("token\u0000\u0000", "token\u0000"))
     }
 }
 

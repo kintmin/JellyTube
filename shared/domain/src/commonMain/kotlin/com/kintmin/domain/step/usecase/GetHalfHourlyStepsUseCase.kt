@@ -6,7 +6,7 @@ import com.kintmin.domain.step.StepSlot
 import com.kintmin.domain.step.model.StepData
 import com.kintmin.domain.step.repository.StepRepository
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.datetime.TimeZone
 
 class GetHalfHourlyStepsUseCase constructor(
@@ -15,32 +15,7 @@ class GetHalfHourlyStepsUseCase constructor(
 ) {
 
     operator fun invoke(date: String): Flow<List<Int>> {
-        return combine(
-            stepRepository.getStepDataListByDateFlow(date),
-            stepRepository.getLastStepSensorForToday(date),
-        ) { stepDataList, latestStepSensor ->
-            val mergedStepDataList = mergeLatestStepSensorIfNeeded(
-                stepDataList = stepDataList,
-                latestStepSensor = latestStepSensor,
-            )
-            calculateHalfHourlySteps(date, mergedStepDataList)
-        }
-    }
-
-    private fun mergeLatestStepSensorIfNeeded(
-        stepDataList: List<StepData>,
-        latestStepSensor: Long?,
-    ): List<StepData> {
-        if (latestStepSensor == null) return stepDataList
-
-        return stepDataList.toMutableList().apply {
-            add(
-                StepData(
-                    rawCreatedTime = kotlin.time.Clock.System.now().toEpochMilliseconds(),
-                    stepSensor = latestStepSensor,
-                )
-            )
-        }
+        return stepRepository.getStepDataListByDateFlow(date).map { calculateHalfHourlySteps(date, it) }
     }
 
     private fun calculateHalfHourlySteps(date: String, stepDataList: List<StepData>): List<Int> {

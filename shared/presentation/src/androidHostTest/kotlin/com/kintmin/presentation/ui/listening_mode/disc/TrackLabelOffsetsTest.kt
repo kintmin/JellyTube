@@ -19,10 +19,4 @@ class TrackLabelOffsetsTest {
         assertEquals(16f, top(0) - bottom(-1), 0.001f)
         assertEquals(24f, top(-1) - bottom(-2), 0.001f)
     }
-
-    @Test
-    fun `목록 끝이라 없는 곡은 건너뛴다`() {
-        val offsets = trackLabelCenterOffsets(mapOf(-1 to 30, 0 to 60), gaps)
-        assertEquals(setOf(-1, 0), offsets.keys)
-    }
 }

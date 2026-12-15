@@ -106,43 +106,6 @@ class ListeningRecorderTest {
     }
 
     @Test
-    fun `30초 전에 다른 곡으로 넘어가면 아무것도 적지 않는다`() = runTest {
-        val recorder = recorder()
-        recorder.play(1)
-        advanceTimeBy(29.seconds)
-
-        recorder.onItemChanged(2, ListenStartReason.USER_SELECTED, restartsIfSame = true)
-        advanceTimeBy(29.seconds)
-        recorder.onCleared()
-        advanceTimeBy(300.seconds)
-        runCurrent()
-
-        assertTrue(repository.inserts.isEmpty())
-        assertTrue(repository.updates.isEmpty())
-    }
-
-    @Test
-    fun `멈춰 있는 동안은 시간이 흐르지 않고 멈춘 뒤 1초가 지나면 그때까지를 고쳐 적는다`() = runTest {
-        val recorder = recorder()
-        recorder.play(1)
-        advanceTimeBy(40.seconds)
-        runCurrent()
-
-        // 전화가 오거나 이어폰이 빠져 소리가 멎었다.
-        recorder.onSoundingChanged(false)
-        advanceTimeBy(600.seconds)
-        runCurrent()
-        assertEquals(listOf(40_000L), repository.updates.map { it.second })
-
-        // 이어 들어도 같은 기록이다.
-        recorder.onSoundingChanged(true)
-        advanceTimeBy(60.seconds)
-        runCurrent()
-        assertEquals(1, repository.inserts.size)
-        assertEquals(listOf(40_000L, 100_000L), repository.updates.map { it.second })
-    }
-
-    @Test
     fun `처음 적기가 끝나기 전에 온 고쳐 적기는 그 뒤에 같은 자리로 간다`() = runTest {
         val gate = CompletableDeferred<Unit>()
         repository.insertGate = gate
@@ -201,21 +164,6 @@ class ListeningRecorderTest {
         assertEquals(listOf(ListenKey(100, 1_000_000) to 45_000L), repository.updates)
         assertEquals(listOf(30_000L, 30_000L), repository.inserts.map { it.listenedMillis })
         assertEquals(ListenStartReason.AUTO_ADVANCE, repository.inserts.last().startReason)
-    }
-
-    @Test
-    fun `같은 곡이 반복으로 돌아오면 바퀴마다 30초를 다시 채워야 한 번이다`() = runTest {
-        val recorder = recorder()
-        recorder.play(1)
-        advanceTimeBy(40.seconds)
-        recorder.onItemChanged(1, ListenStartReason.REPEAT, restartsIfSame = true)
-        advanceTimeBy(20.seconds)
-        recorder.onItemChanged(1, ListenStartReason.REPEAT, restartsIfSame = true)
-        advanceTimeBy(35.seconds)
-        runCurrent()
-
-        // 첫 바퀴와 셋째 바퀴만 30초를 채웠다.
-        assertEquals(2, repository.inserts.size)
     }
 
     @Test

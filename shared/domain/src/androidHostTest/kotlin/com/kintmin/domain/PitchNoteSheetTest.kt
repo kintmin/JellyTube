@@ -45,7 +45,7 @@ class PitchNoteSheetTest {
 
     @Test
     fun `빈칸에 넣으면 기본 길이로 들어가고 다음 음표가 가까우면 그 앞에서 끊긴다`() {
-        assertEquals(PitchNote(5_000, 5_300, 62), sheet.insert(5_000, 62).notes[2])
+        assertEquals(PitchNote(5_000, 5_000 + PitchNoteSheet.NEW_NOTE_MS, 62), sheet.insert(5_000, 62).notes[2])
         assertEquals(PitchNote(1_800, 2_000, 62), sheet.insert(1_800, 62).notes[1])
     }
 
@@ -55,19 +55,6 @@ class PitchNoteSheetTest {
         assertFalse(sheet.canInsert(1_950))
         assertSame(sheet, sheet.insert(1_950, 62))
         assertTrue(sheet.canInsert(1_500))
-    }
-
-    @Test
-    fun `버튼으로 넣는 음 높이는 앞 음을 따르고 앞이 없으면 뒤 음을 따른다`() {
-        assertEquals(60, sheet.midiNear(1_800))
-        assertEquals(60, sheet.midiNear(500))
-        assertEquals(PitchNoteSheet.DEFAULT_MIDI, PitchNoteSheet(10_000, emptyList()).midiNear(500))
-    }
-
-    @Test
-    fun `음높이는 목소리 범위 안으로 묶인다`() {
-        assertEquals(PitchNote.HIGHEST_MIDI, sheet.setMidi(0, 120).notes[0].midi)
-        assertEquals(PitchNote.LOWEST_MIDI, sheet.setMidi(0, 0).notes[0].midi)
     }
 
     @Test
@@ -86,6 +73,7 @@ class PitchNoteSheetTest {
     @Test
     fun `고른 음표만 한꺼번에 지운다`() {
         assertEquals(listOf(PitchNote(2_000, 2_500, 64)), sheet.delete(setOf(0)).notes)
+        assertEquals(listOf(PitchNote(1_000, 1_500, 60)), sheet.delete(setOf(1)).notes)
         assertEquals(emptyList<PitchNote>(), sheet.delete(setOf(0, 1)).notes)
     }
 

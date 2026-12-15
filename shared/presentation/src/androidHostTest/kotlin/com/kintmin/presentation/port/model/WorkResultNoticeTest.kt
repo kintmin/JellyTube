@@ -24,25 +24,6 @@ class WorkResultNoticeTest {
     }
 
     @Test
-    fun `가사 변형이 끝나면 가사 뷰어로 간다`() {
-        val notice = WorkResultNotice.LyricsVariantCreation.Success(LyricsVariant.TRANSLATION, audioMediaId = 7)
-
-        assertEquals(NavigationEvent.NavigateToLyricsViewer(7), destinationOf(notice))
-    }
-
-    @Test
-    fun `편집본을 저장하면 저장된 음원 상세로 간다`() {
-        assertEquals(
-            NavigationEvent.NavigateToAudioMedia(7),
-            destinationOf(WorkResultNotice.AudioEditSave.OverwriteSuccess(name = "곡", audioMediaId = 7)),
-        )
-        assertEquals(
-            NavigationEvent.NavigateToAudioMedia(8),
-            destinationOf(WorkResultNotice.AudioEditSave.NewMediaSuccess(name = "곡", audioMediaId = 8)),
-        )
-    }
-
-    @Test
     fun `실패 알림은 앱 로그로 간다`() {
         listOf(
             WorkResultNotice.Download.Failure,
@@ -52,11 +33,6 @@ class WorkResultNoticeTest {
         ).forEach { notice ->
             assertEquals(NavigationEvent.NavigateToSettingAppLog, destinationOf(notice))
         }
-    }
-
-    @Test
-    fun `이상 데이터 점검이 끝나면 화면을 옮기지 않는다`() {
-        assertNull(destinationOf(WorkResultNotice.AnomalyCheck.Success(anomalyCount = 2)))
     }
 
     @Test

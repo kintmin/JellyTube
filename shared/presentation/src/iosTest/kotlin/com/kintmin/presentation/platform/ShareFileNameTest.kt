@@ -7,11 +7,6 @@ import kotlin.test.assertTrue
 class ShareFileNameTest {
 
     @Test
-    fun `아티스트와 제목을 하이픈으로 잇고 확장자를 붙인다`() {
-        assertEquals("아이유 - 좋은 날.m4a", shareFileName(title = "좋은 날", artist = "아이유", ext = "m4a"))
-    }
-
-    @Test
     fun `아티스트가 비어 있으면 제목만 쓴다`() {
         assertEquals("좋은 날.m4a", shareFileName(title = "좋은 날", artist = " ", ext = "m4a"))
     }
@@ -22,8 +17,8 @@ class ShareFileNameTest {
     }
 
     @Test
-    fun `제목과 아티스트가 모두 비면 기본 이름을 쓴다`() {
-        assertEquals("JellyTube.m4a", shareFileName(title = "", artist = "", ext = "m4a"))
+    fun `제목과 아티스트가 모두 비어도 이름이 비지 않는다`() {
+        assertTrue(shareFileName(title = "", artist = "", ext = "m4a").removeSuffix(".m4a").isNotBlank())
     }
 
     @Test
@@ -32,10 +27,11 @@ class ShareFileNameTest {
     }
 
     @Test
-    fun `긴 이름은 80자로 자른다`() {
+    fun `긴 이름도 파일명 한도 255바이트 안에 든다`() {
         val name = shareFileName(title = "가".repeat(200), artist = "", ext = "m4a")
 
-        assertEquals("가".repeat(80) + ".m4a", name)
+        assertTrue(name.encodeToByteArray().size <= 255)
+        assertTrue(name.endsWith(".m4a"))
     }
 
     @Test

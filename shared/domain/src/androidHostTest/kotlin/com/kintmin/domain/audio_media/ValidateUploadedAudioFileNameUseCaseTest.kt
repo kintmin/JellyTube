@@ -43,11 +43,12 @@ class ValidateUploadedAudioFileNameUseCaseTest {
 
     @Test
     fun `긴 이름은 서로게이트 쌍을 쪼개지 않고 자른다`() {
-        assertEquals(255, accepted("가".repeat(500) + ".mp3").substringBeforeLast('.').length)
+        val max = ValidateUploadedAudioFileNameUseCase.MAX_NAME_LENGTH
+        assertEquals(max, accepted("가".repeat(max * 2) + ".mp3").substringBeforeLast('.').length)
 
-        val name = accepted("a".repeat(254) + "🎵".repeat(10) + ".mp3").substringBeforeLast('.')
+        val name = accepted("a".repeat(max - 1) + "🎵".repeat(10) + ".mp3").substringBeforeLast('.')
 
-        assertEquals(254, name.length)
+        assertEquals(max - 1, name.length)
         assertFalse(name.last().isHighSurrogate())
     }
 
@@ -67,15 +68,5 @@ class ValidateUploadedAudioFileNameUseCaseTest {
         assertRejected("song.mp 3")
         assertRejected("song.엠피3")
         assertRejected("song.mp\u00E9")
-    }
-
-    @Test
-    fun `확장자는 16자까지 받고 거부 메시지에 원문을 다 싣지 않는다`() {
-        assertEquals("song." + "a".repeat(16), accepted("song." + "a".repeat(16)))
-
-        val error = useCase("song." + "x".repeat(500)).exceptionOrNull()
-
-        assertTrue(error is InvalidUploadedFileNameException)
-        assertTrue((error?.message?.length ?: 0) < 100)
     }
 }

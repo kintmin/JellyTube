@@ -20,13 +20,8 @@ class ImageDownsampleIosTest {
     private val fileManager = FileManagerImpl()
 
     @Test
-    fun `4000px 이미지는 Android 처럼 2000px 로 줄여 저장한다`() = runTest {
-        assertEquals(2000, savedLongSide(width = 4000, height = 1000))
-    }
-
-    @Test
-    fun `상한 안의 이미지는 크기를 유지한다`() = runTest {
-        assertEquals(2000, savedLongSide(width = 500, height = 2000))
+    fun `큰 이미지는 Android 와 같은 규칙으로 줄여 저장한다`() = runTest {
+        assertEquals(ImageDownsample.targetLongSide(4000, 1000), savedLongSide(width = 4000, height = 1000))
     }
 
     private suspend fun savedLongSide(width: Int, height: Int): Int {

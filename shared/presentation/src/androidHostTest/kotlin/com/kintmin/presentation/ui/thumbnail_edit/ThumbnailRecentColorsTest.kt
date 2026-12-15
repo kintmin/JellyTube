@@ -22,13 +22,6 @@ class ThumbnailRecentColorsTest {
     }
 
     @Test
-    fun `맨 앞의 색을 다시 쓰면 그대로다`() {
-        val recent = listOf(color(1), color(2))
-
-        assertEquals(recent, recent.withRecentColor(color(1)))
-    }
-
-    @Test
     fun `넘치면 가장 오래된 것을 민다`() {
         val full = (1..THUMBNAIL_RECENT_COLOR_COUNT).map(::color)
 

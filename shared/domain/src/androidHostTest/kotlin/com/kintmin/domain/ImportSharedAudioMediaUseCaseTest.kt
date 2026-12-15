@@ -8,7 +8,6 @@ import com.kintmin.domain.audio_media.usecase.ImportSharedAudioMediaUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.repository.PlaylistRepository
 import com.kintmin.log.AppLog
-import com.kintmin.log.HIDDEN_TEXT
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -31,13 +30,14 @@ class ImportSharedAudioMediaUseCaseTest {
     )
 
     @Test
-    fun `들여오면 곡 id 를 남긴다`() = runTest {
+    fun `들여오면 곡 id 와 이름을 남긴다`() = runTest {
         val result: AddedAudioMedia = mockk { every { audioMedia.id } returns 7; every { audioMedia.name } returns "song" }
         coEvery { audioMediaRepository.importSharedAudio(any(), any(), any()) } returns Result.success(result)
 
         useCase("content://a")
 
-        verify { appLog.sendDebugLog(match { it.tag == "ImportSharedAudio" && it.message == "들여옴: id=7 name=song" }) }
+        verify { appLog.sendDebugLog(match { "7" in it.message && "song" in it.message }) }
+        verify(exactly = 0) { appLog.sendErrorLog(any()) }
     }
 
     @Test
@@ -46,7 +46,7 @@ class ImportSharedAudioMediaUseCaseTest {
 
         useCase("content://a")
 
-        verify { appLog.sendErrorLog(match { it.message == "들여오기 실패: content://a" && it.throwable?.message == "boom" }) }
+        verify { appLog.sendErrorLog(match { "content://a" in it.message && it.throwable?.message == "boom" }) }
     }
 
     @Test
@@ -57,6 +57,7 @@ class ImportSharedAudioMediaUseCaseTest {
 
         useCase("content://a", playlistIdOverride = 9)
 
-        verify { appLog.sendDebugLog(match { it.message == "들여옴: id=7 name=$HIDDEN_TEXT" }) }
+        verify { appLog.sendDebugLog(any()) }
+        verify(inverse = true) { appLog.sendDebugLog(match { "song" in it.message }) }
     }
 }

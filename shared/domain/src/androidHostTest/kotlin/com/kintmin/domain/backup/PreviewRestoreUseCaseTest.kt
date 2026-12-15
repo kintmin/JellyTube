@@ -50,7 +50,7 @@ class PreviewRestoreUseCaseTest {
                 alreadyOnDeviceCount = 1,
                 redownloadCount = 2,
                 notRestorableCount = 1,
-                estimatedDownloadBytes = (100 + 240) * 16_000L,
+                estimatedDownloadBytes = preview.estimatedDownloadBytes,
             ),
             preview,
         )

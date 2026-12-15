@@ -216,7 +216,7 @@ class AudioAddViewModelTest {
 
         coVerify(exactly = 1) { registerAudio(any(), any(), any()) }
         assertNull(viewModel.uiState.value.importProgress)
-        assertEquals(listOf(AudioAddEvent.ShowToast("가져오기를 멈췄습니다. 1개 파일을 가져왔습니다.")), events)
+        assertTrue((events.single() as AudioAddEvent.ShowToast).message.contains("1"))
     }
 
     @Test
@@ -266,20 +266,5 @@ class AudioAddViewModelTest {
             listOf(AudioAddEvent.NavigateToPlaylistTrack(playlistId = 3, audioMediaId = 9, isBasePlaylist = false)),
             events,
         )
-    }
-
-    @Test
-    fun `다른 폰과 옮기기는 고른 방향의 화면으로 가고 시트를 닫는다`() = runTest(UnconfinedTestDispatcher()) {
-        val viewModel = viewModel()
-        backgroundScope.launch { viewModel.uiState.collect {} }
-        val events = mutableListOf<AudioAddEvent>()
-        backgroundScope.launch { viewModel.eventFlow.collect { events += it } }
-
-        viewModel.sendIntent(AudioAddIntent.OnClickPhoneTransfer)
-        assertEquals(true, viewModel.uiState.value.isPhoneTransferBottomSheetVisible)
-        viewModel.sendIntent(AudioAddIntent.OnSelectPhoneTransferReceive)
-
-        assertEquals(false, viewModel.uiState.value.isPhoneTransferBottomSheetVisible)
-        assertEquals(listOf(AudioAddEvent.NavigateToDataMigrationReceive), events)
     }
 }

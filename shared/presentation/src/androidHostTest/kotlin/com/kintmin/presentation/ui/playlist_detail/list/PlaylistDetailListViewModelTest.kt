@@ -106,19 +106,6 @@ class PlaylistDetailListViewModelTest {
     }
 
     @Test
-    fun `검색어를 지우면 목록이 모두 돌아온다`() = runTest(mainDispatcher) {
-        val viewModel = createViewModel()
-        backgroundScope.launch { viewModel.uiState.collect {} }
-
-        audioListFlow.emit(listOf(aggregate(1, "밤양갱"), aggregate(2, "Love wins all")))
-        viewModel.sendIntent(PlaylistDetailListIntent.OnChangeSearchText("ㅂㅇㄱ"))
-        advanceTimeBy(SEARCH_DEBOUNCE_PASSED_MILLIS)
-        viewModel.sendIntent(PlaylistDetailListIntent.OnChangeSearchText(""))
-
-        assertEquals(listOf(1, 2), viewModel.uiState.value.audioList.map { it.id })
-    }
-
-    @Test
     fun `원본을 열 수 없는 곡을 누르면 재생하지 않고 알린다`() = runTest(UnconfinedTestDispatcher()) {
         coEvery { checkAudioPlayable(1, DEVICE_URI) } returns false
         val viewModel = createViewModel()

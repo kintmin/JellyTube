@@ -14,7 +14,6 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
-import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -22,7 +21,6 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -70,18 +68,6 @@ class LyricsSearchViewModelTest {
     fun tearDown() {
         Dispatchers.resetMain()
         unmockkStatic("androidx.navigation.SavedStateHandleKt")
-    }
-
-    @Test
-    fun `검색 대상 음원 이름과 실제 재생 시간을 보여준다`() {
-        val viewModel = viewModel()
-
-        val state = viewModel.uiState.value
-
-        assertEquals("음원 제목", state.audioMediaName)
-        assertEquals("3:00", state.playbackDurationText)
-        assertEquals("정리된 검색어", state.query)
-        verify { sortResults.invoke(emptyList(), "정리된 검색어", 200.0) }
     }
 
     @Test

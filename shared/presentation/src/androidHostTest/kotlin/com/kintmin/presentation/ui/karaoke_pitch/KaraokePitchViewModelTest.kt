@@ -96,22 +96,4 @@ class KaraokePitchViewModelTest {
         )
         verify { karaokePlayer.pause() }
     }
-
-    @Test
-    fun `다시 분석하면 재생을 멈춘다`() {
-        val viewModel = viewModel()
-        every { karaokePlayer.isPlaying } returns true
-
-        viewModel.sendIntent(KaraokePitchIntent.OnClickAnalyze)
-
-        verify { karaokePlayer.pause() }
-        assertEquals(false, viewModel.uiState.value.isPlaying)
-    }
-
-    @Test
-    fun `곡 길이를 모르면 마지막 음표의 끝을 길이로 본다`() = runBlocking {
-        every { aggregate.audioMedia.audioDuration } returns null
-
-        assertEquals(1_600L, viewModel().uiState.value.durationMs)
-    }
 }

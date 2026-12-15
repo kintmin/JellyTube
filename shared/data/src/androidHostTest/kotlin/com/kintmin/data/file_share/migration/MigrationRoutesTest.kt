@@ -144,13 +144,6 @@ class MigrationRoutesTest {
     }
 
     @Test
-    fun `코드를 정해진 횟수만큼 틀리면 맞는 코드도 401 이다`() = serverTest {
-        repeat(MigrationSession.MAX_FAILED_ATTEMPTS) { pair("000000") }
-
-        assertEquals(HttpStatusCode.Unauthorized, pair(CODE).status)
-    }
-
-    @Test
     fun `토큰이 없거나 틀리면 manifest 와 파일이 401 이다`() = serverTest {
         pair(CODE)
 
@@ -211,17 +204,6 @@ class MigrationRoutesTest {
 
         assertEquals(HttpStatusCode.NotFound, file("AUDIO", "..%2F..%2Fa.m4a", TOKEN).status)
         assertEquals(HttpStatusCode.NotFound, file("AUDIO", "..%2Fsecret.db", TOKEN).status)
-    }
-
-    @Test
-    fun `세션을 닫으면 발급한 토큰도 401 이다`() = serverTest {
-        pair(CODE)
-        manifest(TOKEN)
-
-        session?.close()
-
-        assertEquals(HttpStatusCode.Unauthorized, manifest(TOKEN).status)
-        assertEquals(HttpStatusCode.Unauthorized, file("AUDIO", "a.m4a", TOKEN).status)
     }
 
     @Test

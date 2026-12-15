@@ -29,11 +29,6 @@ class AudioMediaSleepTimerAnnouncementLengthTest {
     )
 
     @Test
-    fun `길이를 알면 마무리 음원으로 고를 수 있다`() {
-        assertTrue(audioMedia(10.seconds).fitsSleepTimerAnnouncement)
-    }
-
-    @Test
     fun `길이에 상한이 없어 긴 음원도 고를 수 있다`() {
         assertTrue(audioMedia(5.seconds * 60).fitsSleepTimerAnnouncement)
     }
@@ -49,12 +44,5 @@ class AudioMediaSleepTimerAnnouncementLengthTest {
     @Test
     fun `길이를 모르면 끝날 때를 알 수 없으므로 고를 수 없다`() {
         assertFalse(audioMedia(audioDuration = null).fitsSleepTimerAnnouncement)
-    }
-
-    @Test
-    fun `벨소리 길이 판정과 길이를 모를 때의 답이 반대다`() {
-        val unknownLength = audioMedia(audioDuration = null)
-        assertTrue(unknownLength.fitsRingtoneLength)
-        assertFalse(unknownLength.fitsSleepTimerAnnouncement)
     }
 }

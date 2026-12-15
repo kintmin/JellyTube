@@ -91,4 +91,32 @@ sealed class SentryEvent(val logName: SentryLogName, vararg val params: Pair<Sen
         SentryParamName.PlaylistTitle to playlistTitle,
         SentryParamName.AudioMediaCount to audioMediaCount.toString(),
     )
+
+    /** @param todayLastRowMillis null 이면 오늘 걸음 행이 없었다. 첫 연동도 여기에 든다. */
+    data class StepMeasureStarted(
+        val stepSensor: Long,
+        val bootMillis: Long,
+        val todayLastRowMillis: Long?,
+        val insertedBootZero: Boolean,
+        val timeZoneId: String,
+    ) : SentryEvent(
+        SentryLogName.StepMeasureStarted,
+        SentryParamName.StepSensor to stepSensor.toString(),
+        SentryParamName.BootMillis to bootMillis.toString(),
+        SentryParamName.TodayLastRowMillis to todayLastRowMillis?.toString(),
+        SentryParamName.InsertedBootZero to insertedBootZero.toString(),
+        SentryParamName.TimeZoneId to timeZoneId,
+    )
+
+    /** @param kind 시계가 바뀌었는지(TIME) 시간대가 바뀌었는지(TIME_ZONE). */
+    data class StepClockChanged(
+        val kind: String,
+        val stepSensor: Long,
+        val timeZoneId: String,
+    ) : SentryEvent(
+        SentryLogName.StepClockChanged,
+        SentryParamName.ClockChangeKind to kind,
+        SentryParamName.StepSensor to stepSensor.toString(),
+        SentryParamName.TimeZoneId to timeZoneId,
+    )
 }

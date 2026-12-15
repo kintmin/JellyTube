@@ -73,12 +73,12 @@ class SettingViewModelVersionTileTest {
     }
 
     @Test
-    fun `최신이면 토스트로 알린다`() = runTest {
+    fun `최신이면 최신이라고 알린다`() = runTest {
         val viewModel = viewModel(Result.success(null))
 
         viewModel.sendIntent(SettingIntent.OnClickVersionTile("2.1.0"))
 
-        assertEquals(SettingEvent.ShowToast("최신 버전입니다."), viewModel.eventFlow.first())
+        assertEquals(SettingEvent.ShowAlreadyLatest, viewModel.eventFlow.first())
     }
 
     @Test
@@ -96,7 +96,6 @@ class SettingViewModelVersionTileTest {
 
         viewModel.sendIntent(SettingIntent.OnClickVersionTile("2.0.0"))
 
-        val event = viewModel.eventFlow.first()
-        assertTrue(event is SettingEvent.ShowToast && event.message != "최신 버전입니다.")
+        assertEquals(SettingEvent.ShowAppUpdateCheckFailed, viewModel.eventFlow.first())
     }
 }

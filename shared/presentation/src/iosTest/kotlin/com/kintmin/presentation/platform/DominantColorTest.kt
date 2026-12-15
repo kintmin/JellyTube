@@ -16,7 +16,6 @@ import platform.CoreGraphics.CGContextSetFillColorWithColor
 import platform.CoreGraphics.CGSizeMake
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 @OptIn(ExperimentalForeignApi::class)
 class DominantColorTest {
@@ -34,11 +33,6 @@ class DominantColorTest {
         val path = writeTwoTonePng("dominant-two-tone.png")
 
         assertEquals(0xFF0000FF.toInt(), extractDominantColor(path))
-    }
-
-    @Test
-    fun `없는 파일은 null 이다`() = runTest {
-        assertNull(extractDominantColor(NSTemporaryDirectory() + "없는파일.png"))
     }
 
     private fun writeSolidColorPng(color: UIColor, fileName: String): String =

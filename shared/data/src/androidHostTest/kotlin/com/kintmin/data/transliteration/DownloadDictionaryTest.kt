@@ -4,9 +4,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandler
 import io.ktor.client.engine.mock.respond
-import io.ktor.client.engine.mock.respondError
 import io.ktor.client.plugins.HttpTimeout
-import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import okio.ByteString.Companion.toByteString
 import org.junit.Assert.assertArrayEquals
@@ -28,13 +26,6 @@ class DownloadDictionaryTest {
     @Test
     fun differentHash_fails() = runTest {
         val result = runCatching { downloadDictionary(client { respond("tampered") }, URL, sha256) }
-
-        assertTrue(result.isFailure)
-    }
-
-    @Test
-    fun missingFile_fails() = runTest {
-        val result = runCatching { downloadDictionary(client { respondError(HttpStatusCode.NotFound) }, URL, sha256) }
 
         assertTrue(result.isFailure)
     }

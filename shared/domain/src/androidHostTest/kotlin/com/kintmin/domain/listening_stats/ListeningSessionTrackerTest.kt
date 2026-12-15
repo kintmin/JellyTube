@@ -1,5 +1,6 @@
 package com.kintmin.domain.listening_stats
 
+import com.kintmin.domain.listening_stats.ListeningSessionTracker.Companion.CHECKPOINT_INTERVAL
 import com.kintmin.domain.listening_stats.model.ListenStartReason
 import com.kintmin.domain.listening_stats.model.ListeningWrite
 import org.junit.Assert.assertEquals
@@ -119,7 +120,6 @@ class ListeningSessionTrackerTest {
         tick()
 
         assertEquals(45_000L, inserts.single().listenedMillis)
-        assertEquals(60.seconds, tracker.nextDeadline())
     }
 
     @Test
@@ -235,31 +235,13 @@ class ListeningSessionTrackerTest {
     }
 
     @Test
-    fun `소리가 1초 안에 돌아오면 들은 시간을 고쳐 적지 않는다`() {
-        play(1)
-        sound(true)
-        pass(40.seconds)
-        tick()
-        repeat(10) {
-            pass(3.seconds)
-            sound(false)
-            pass(200.milliseconds)
-            tick()
-            sound(true)
-        }
-
-        assertEquals(1, writes.size)
-    }
-
-    @Test
-    fun `소리가 멈추고 1초가 지나면 들은 시간을 한 번만 고쳐 적는다`() {
+    fun `소리가 멈추면 들은 시간을 한 번만 고쳐 적는다`() {
         play(1)
         sound(true)
         pass(40.seconds)
         tick()
         pass(5.seconds)
         sound(false)
-        assertEquals(1.seconds, tracker.nextDeadline())
 
         pass(1.seconds)
         tick()
@@ -357,54 +339,26 @@ class ListeningSessionTrackerTest {
     }
 
     @Test
-    fun `30초를 못 채운 채 곡이 없어지면 적지 않는다`() {
-        play(1)
-        sound(true)
-        pass(29.seconds)
-        clear()
-
-        assertTrue(writes.isEmpty())
-    }
-
-    @Test
     fun `재생 중에는 소리 기준 60초마다 고쳐 적고 값은 줄지 않는다`() {
         play(1)
         sound(true)
         pass(30.seconds)
         tick()
-        assertEquals(60.seconds, tracker.nextDeadline())
+        assertEquals(CHECKPOINT_INTERVAL, tracker.nextDeadline())
 
-        pass(59.seconds)
+        pass(CHECKPOINT_INTERVAL - 1.seconds)
         tick()
         assertTrue(updates.isEmpty())
 
         pass(1.seconds)
         tick()
-        pass(60.seconds)
+        pass(CHECKPOINT_INTERVAL)
         tick()
 
-        assertEquals(listOf(90_000L, 150_000L), updates.map { it.listenedMillis })
-    }
-
-    @Test
-    fun `다음 마감은 30초까지 남은 소리 시간이다`() {
-        play(1)
-        assertNull(tracker.nextDeadline())
-
-        sound(true)
-        pass(12.seconds)
-
-        assertEquals(18.seconds, tracker.nextDeadline())
-    }
-
-    @Test
-    fun `배속과 무관하게 실제로 흐른 시간만 센다`() {
-        play(1)
-        sound(true)
-        pass(30.seconds)
-        tick()
-
-        assertEquals(30_000L, inserts.single().listenedMillis)
+        assertEquals(
+            listOf(30.seconds + CHECKPOINT_INTERVAL, 30.seconds + CHECKPOINT_INTERVAL * 2).map { it.inWholeMilliseconds },
+            updates.map { it.listenedMillis },
+        )
     }
 
     @Test

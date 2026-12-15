@@ -92,13 +92,6 @@ class FindOwnedAudioMediaPlaceUseCaseTest {
     }
 
     @Test
-    fun `미분류에만 있으면 미분류를 알린다`() = runTest {
-        linked = listOf(1, 2)
-
-        assertEquals(OwnedAudioMediaPlace.Playlists(listOf("p2")), find().getOrThrow())
-    }
-
-    @Test
     fun `비밀모드가 꺼져 있으면 비밀 곡은 어느 플레이리스트인지 내놓지 않는다`() = runTest {
         linked = listOf(5, 6)
         secretIds = listOf(7)

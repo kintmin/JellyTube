@@ -116,12 +116,6 @@ class MigrationListenEventTest {
         assertTrue(secret.createdTimeMillisByAudioMedia.isEmpty())
     }
 
-    @Test
-    fun `시각을 그대로 둘지는 계획을 세울 때 정하고 기본은 그대로다`() {
-        assertTrue(MigrationPlanner.plan(source, target).keepsOriginalTime)
-        assertFalse(MigrationPlanner.plan(source, target, keepsOriginalTime = false).keepsOriginalTime)
-    }
-
     private fun event(startedAt: Long, audioMediaId: Int?, playlistId: Int?, isSecret: Boolean = false) =
         MigrationListenEvent(startedAt, audioMediaId, playlistId, 60_000, ListenStartReason.USER_SELECTED, isSecret)
 

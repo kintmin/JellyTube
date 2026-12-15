@@ -12,4 +12,6 @@ sealed interface SettingEvent {
     data class ShowToast(val message: String) : SettingEvent
     data class CopyDeviceId(val deviceId: String) : SettingEvent
     data class ShowAppUpdateDialog(val release: AppRelease) : SettingEvent
+    data object ShowAlreadyLatest : SettingEvent
+    data object ShowAppUpdateCheckFailed : SettingEvent
 }

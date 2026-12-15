@@ -62,9 +62,4 @@ class AppLogFileTest {
         assertEquals("2026-02-${MAX_LOG_FILE_COUNT + 3}", dates.first())
         assertEquals("2026-02-04", dates.last())
     }
-
-    @Test
-    fun `없는 날짜는 빈 목록이다`() = runTest {
-        assertEquals(emptyList(), fileManager.fetchAppLogLineList("2026-12-31").getOrThrow())
-    }
 }

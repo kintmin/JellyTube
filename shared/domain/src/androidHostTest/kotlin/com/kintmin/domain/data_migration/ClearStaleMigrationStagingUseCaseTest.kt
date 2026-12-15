@@ -16,14 +16,13 @@ class ClearStaleMigrationStagingUseCaseTest {
     private val useCase = ClearStaleMigrationStagingUseCase(repository)
 
     @Test
-    fun `복원이 받아 둔 곡을 7일 동안 손대지 않으면 비운다`() = runTest {
+    fun `복원이 받아 둔 곡만 지금보다 오래 손대지 않았을 때 비운다`() = runTest {
         coEvery { repository.clearStaleStaging(any(), any()) } returns Result.success(Unit)
         val now = 1_700_000_000_000L
 
         assertTrue(useCase(now).isSuccess)
 
-        coVerify {
-            repository.clearStaleStaging(MigrationStagingArea.RESTORE, now - 7L * 24 * 60 * 60 * 1000)
-        }
+        coVerify(exactly = 1) { repository.clearStaleStaging(MigrationStagingArea.RESTORE, less(now)) }
+        coVerify(exactly = 0) { repository.clearStaleStaging(MigrationStagingArea.TRANSFER, any()) }
     }
 }

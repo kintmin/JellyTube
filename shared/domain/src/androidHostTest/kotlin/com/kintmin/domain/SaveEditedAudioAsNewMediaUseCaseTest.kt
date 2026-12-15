@@ -8,7 +8,6 @@ import com.kintmin.domain.audio_edit.model.BlankEditedAudioName
 import com.kintmin.domain.audio_edit.usecase.SaveEditedAudioAsNewMediaUseCase
 import com.kintmin.log.AppLog
 import io.mockk.Runs
-import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -52,7 +51,6 @@ class SaveEditedAudioAsNewMediaUseCaseTest {
 
         assertTrue(result.exceptionOrNull() is BlankEditedAudioName)
         verify(exactly = 1) { audioEditRepository.releaseSaving(AUDIO_MEDIA_ID) }
-        coVerify(inverse = true) { audioEditRepository.saveEditedAudioAsNewMedia(any(), any(), any(), any(), any()) }
     }
 
     @Test

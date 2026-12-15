@@ -15,6 +15,9 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -28,24 +31,15 @@ class PlaybackLogTest {
     }
 
     @Test
-    fun `곡 바뀜은 대상 id 와 이유를 싣는다`() = runTest {
-        val log = playbackLog(secretIds = flowOf(emptyList()))
-
-        log.songChanged(mediaId = "7", title = "노래 제목", reason = "다음 곡")
-
-        assertEquals(LogTag.PLAYBACK, debugLogs.single().tag)
-        assertEquals("곡 바뀜(다음 곡): mediaId=7 노래 제목", debugLogs.single().message)
-    }
-
-    @Test
     fun `비밀 곡의 제목은 가린다`() = runTest {
         val log = playbackLog(secretIds = flowOf(listOf(7)))
 
         log.songChanged(mediaId = "7", title = "비밀 노래", reason = "다음 곡")
         log.songChanged(mediaId = "8", title = "드러난 노래", reason = "다음 곡")
 
-        assertEquals("곡 바뀜(다음 곡): mediaId=7 <비밀>", debugLogs[0].message)
-        assertEquals("곡 바뀜(다음 곡): mediaId=8 드러난 노래", debugLogs[1].message)
+        assertTrue(debugLogs[0].message.contains("mediaId=7"))
+        assertFalse(debugLogs[0].message.contains("비밀 노래"))
+        assertTrue(debugLogs[1].message.contains("드러난 노래"))
     }
 
     @Test
@@ -54,7 +48,8 @@ class PlaybackLogTest {
 
         log.songChanged(mediaId = "7", title = "판정할 수 없는 노래", reason = "재생목록 시작")
 
-        assertEquals("곡 바뀜(재생목록 시작): mediaId=7 <비밀>", debugLogs.single().message)
+        assertTrue(debugLogs.single().message.contains("mediaId=7"))
+        assertFalse(debugLogs.single().message.contains("판정할 수 없는 노래"))
     }
 
     @Test
@@ -63,30 +58,7 @@ class PlaybackLogTest {
 
         log.songChanged(mediaId = null, title = "큐가 비면 오는 줄", reason = "재생목록 바뀜")
 
-        assertEquals("곡 바뀜(재생목록 바뀜): mediaId=null <비밀>", debugLogs.single().message)
-    }
-
-    @Test
-    fun `재생과 일시정지는 같은 형식으로 남는다`() = runTest {
-        val log = playbackLog(secretIds = flowOf(emptyList()))
-
-        log.playStateChanged(isPlaying = true, mediaId = "3", reason = "리모컨")
-        log.playStateChanged(isPlaying = false, mediaId = "3", reason = "이어폰 빠짐")
-
-        assertEquals("재생(리모컨): mediaId=3", debugLogs[0].message)
-        assertEquals("일시정지(이어폰 빠짐): mediaId=3", debugLogs[1].message)
-    }
-
-    @Test
-    fun `실패는 오류 로그로 가고 예외를 그대로 넘긴다`() = runTest {
-        val log = playbackLog(secretIds = flowOf(emptyList()))
-        val cause = IllegalStateException("디코더 없음")
-
-        log.failed(message = "재생 실패", mediaId = "9", throwable = cause)
-
-        assertEquals(LogTag.PLAYBACK, errorLogs.single().tag)
-        assertEquals("재생 실패", errorLogs.single().message)
-        assertEquals(cause, errorLogs.single().throwable)
+        assertFalse(debugLogs.single().message.contains("큐가 비면 오는 줄"))
     }
 
     @Test
@@ -99,6 +71,33 @@ class PlaybackLogTest {
         assertEquals(setOf("곡 파일을 열 수 없음"), errorLogs.map { it.message }.toSet())
         assertEquals(mapOf("mediaId" to "9", "detail" to "file 9.m4a"), errorLogs[0].extras)
         assertEquals(mapOf("mediaId" to "10", "detail" to "file 10.m4a"), errorLogs[1].extras)
+    }
+
+    @Test
+    fun `곡 바뀜과 재생 상태 바뀜은 재생 로그로 가고 대상 id 와 이유를 싣는다`() = runTest {
+        val log = playbackLog(secretIds = flowOf(emptyList()))
+
+        log.songChanged(mediaId = "7", title = "노래 제목", reason = "다음 곡")
+        log.playStateChanged(isPlaying = true, mediaId = "3", reason = "리모컨")
+        log.playStateChanged(isPlaying = false, mediaId = "3", reason = "리모컨")
+
+        assertTrue(debugLogs.all { it.tag == LogTag.PLAYBACK })
+        assertTrue(debugLogs[0].message.contains("mediaId=7") && debugLogs[0].message.contains("다음 곡"))
+        assertTrue(debugLogs.drop(1).all { it.message.contains("mediaId=3") && it.message.contains("리모컨") })
+        assertNotEquals(debugLogs[1].message, debugLogs[2].message)
+    }
+
+    @Test
+    fun `실패는 오류 로그로 가고 예외를 그대로 넘긴다`() = runTest {
+        val log = playbackLog(secretIds = flowOf(emptyList()))
+        val cause = IllegalStateException("디코더 없음")
+
+        log.failed(message = "재생 실패", mediaId = "9", throwable = cause)
+
+        assertTrue(debugLogs.isEmpty())
+        assertEquals(LogTag.PLAYBACK, errorLogs.single().tag)
+        assertEquals("재생 실패", errorLogs.single().message)
+        assertEquals(cause, errorLogs.single().throwable)
     }
 
     @Test

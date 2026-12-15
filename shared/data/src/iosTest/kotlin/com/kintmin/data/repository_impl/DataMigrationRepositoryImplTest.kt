@@ -169,7 +169,6 @@ class DataMigrationRepositoryImplTest {
 
         recording.moveFile(source, destination)
 
-        // 복사가 예외 없이 끊겨도 반쪽 파일이 목적지에 남지 않아야 한다 — 목적지에 직접 쓰지 않는다.
         assertEquals(listOf("$destination.part".toPath()), recording.openedSinks)
         assertTrue(byteArrayOf(1, 2, 3, 4).contentEquals(fileSystem.read(destination) { readByteArray() }))
         assertFalse(fileSystem.exists(source))

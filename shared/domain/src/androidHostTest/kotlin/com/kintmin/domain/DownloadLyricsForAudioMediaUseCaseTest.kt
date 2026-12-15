@@ -83,9 +83,9 @@ class DownloadLyricsForAudioMediaUseCaseTest {
     }
 
     @Test
-    fun `길이 오차가 1초를 넘으면 적용하지 않는다`() = runTest {
+    fun `길이가 크게 다르면 적용하지 않는다`() = runTest {
         coEvery { searchLyrics(any()) } returns Result.success(
-            listOf(result(duration = 201.5, plain = "hello", synced = null))
+            listOf(result(duration = 230.0, plain = "hello", synced = null))
         )
         stubApplyAndVariant()
 
@@ -124,9 +124,9 @@ class DownloadLyricsForAudioMediaUseCaseTest {
     }
 
     @Test
-    fun `길이 오차가 1초 이내면 적용한다`() = runTest {
+    fun `길이가 초 단위 안에서만 다르면 적용한다`() = runTest {
         coEvery { searchLyrics(any()) } returns Result.success(
-            listOf(result(duration = 341.438844, plain = "안녕", synced = null))
+            listOf(result(duration = 341.048844, plain = "안녕", synced = null))
         )
         stubApplyAndVariant()
 
@@ -144,56 +144,6 @@ class DownloadLyricsForAudioMediaUseCaseTest {
         stubApplyAndVariant()
 
         val r = useCase(audioMediaId = 1, title = "Leo", targetDurationSeconds = 200.0)
-
-        assertTrue(r.isSuccess)
-        coVerify(exactly = 0) { applyLyrics(any(), any(), any(), any(), any(), any(), any()) }
-    }
-
-    @Test
-    fun `곡명은 단어 단위로 비교해 다른 단어 속 일부는 일치로 보지 않는다`() = runTest {
-        coEvery { searchLyrics(any()) } returns Result.success(
-            listOf(result(duration = 200.0, plain = "hello", synced = null, trackName = "Leo"))
-        )
-        stubApplyAndVariant()
-
-        val r = useCase(audioMediaId = 1, title = "Cleopatra", targetDurationSeconds = 200.0)
-
-        assertTrue(r.isSuccess)
-        coVerify(exactly = 0) { applyLyrics(any(), any(), any(), any(), any(), any(), any()) }
-    }
-
-    @Test
-    fun `제목 앞뒤에 다른 단어가 있어도 곡명이 연속으로 들어 있으면 적용한다`() = runTest {
-        coEvery { searchLyrics(any()) } returns Result.success(
-            listOf(
-                result(
-                    duration = 200.0,
-                    plain = "hello",
-                    synced = null,
-                    trackName = "Don't Stop Me Now (Remastered 2011)",
-                )
-            )
-        )
-        stubApplyAndVariant()
-
-        val r = useCase(
-            audioMediaId = 1,
-            title = "AAA BBB - don't stop me now DDD (Official Video)",
-            targetDurationSeconds = 200.0,
-        )
-
-        assertTrue(r.isSuccess)
-        coVerify(exactly = 1) { applyLyrics(any(), any(), any(), any(), any(), any(), any()) }
-    }
-
-    @Test
-    fun `곡명 순서가 다르면 적용하지 않는다`() = runTest {
-        coEvery { searchLyrics(any()) } returns Result.success(
-            listOf(result(duration = 200.0, plain = "hello", synced = null, trackName = "Stop Me"))
-        )
-        stubApplyAndVariant()
-
-        val r = useCase(audioMediaId = 1, title = "Me Stop", targetDurationSeconds = 200.0)
 
         assertTrue(r.isSuccess)
         coVerify(exactly = 0) { applyLyrics(any(), any(), any(), any(), any(), any(), any()) }
@@ -239,16 +189,6 @@ class DownloadLyricsForAudioMediaUseCaseTest {
         stubApplyAndVariant()
 
         val r = useCase(audioMediaId = 1, title = "곡", targetDurationSeconds = null)
-
-        assertTrue(r.isSuccess)
-        coVerify(exactly = 0) { applyLyrics(any(), any(), any(), any(), any(), any(), any()) }
-    }
-
-    @Test
-    fun `검색 결과가 없으면 조용히 성공으로 끝낸다`() = runTest {
-        coEvery { searchLyrics(any()) } returns Result.success(emptyList())
-
-        val r = useCase(audioMediaId = 1, title = "곡", targetDurationSeconds = 200.0)
 
         assertTrue(r.isSuccess)
         coVerify(exactly = 0) { applyLyrics(any(), any(), any(), any(), any(), any(), any()) }

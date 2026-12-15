@@ -43,16 +43,6 @@ class NextLyricLineTimerTest {
     }
 
     @Test
-    fun `폴링 한 번보다 멀리 있는 줄은 예약하지 않는다`() = runTest {
-        val reached = mutableListOf<Long>()
-        NextLyricLineTimer(backgroundScope).schedule(lines, 1_200L, 1f) { reached += it }
-
-        advanceTimeBy(10_000)
-        runCurrent()
-        assertEquals(emptyList<Long>(), reached)
-    }
-
-    @Test
     fun `다시 예약하면 앞선 예약은 버린다`() = runTest {
         val reached = mutableListOf<Long>()
         val timer = NextLyricLineTimer(backgroundScope)

@@ -40,11 +40,6 @@ class AppSettingListeningModeLayoutTest {
     }
 
     @Test
-    fun `저장한 적이 없으면 기본 배치다`() = runTest {
-        assertEquals(ListeningModeLayout.DEFAULT, repository(stored = null).getListeningModeLayoutFlow().first())
-    }
-
-    @Test
     fun `읽을 수 없는 값이면 기본 배치로 떨어진다`() = runTest {
         assertEquals(ListeningModeLayout.DEFAULT, repository(stored = "{broken").getListeningModeLayoutFlow().first())
     }
@@ -83,7 +78,11 @@ class AppSettingListeningModeLayoutTest {
 
     @Test
     fun `모르는 이펙트 이름이면 기본 배치로 떨어진다`() = runTest {
-        val stored = saved(ListeningModeLayout.DEFAULT.copy(lyricsLineCount = 5)).replace("\"RAIN\"", "\"STORM\"")
+        val rain = ListeningModeLayout.DEFAULT.copy(
+            lyricsLineCount = 5,
+            effects = ListeningModeLayout.DEFAULT.effects.copy(weather = ListeningModeWeather.RAIN),
+        )
+        val stored = saved(rain).replace("\"RAIN\"", "\"STORM\"")
 
         assertEquals(ListeningModeLayout.DEFAULT, repository(stored).getListeningModeLayoutFlow().first())
     }

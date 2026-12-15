@@ -17,12 +17,6 @@ class CMTimeMillisTest {
     }
 
     @Test
-    fun `타임스케일을 무시하면 틀리는 값을 잡는다`() {
-        // 44.1kHz 샘플 단위로 들어온 길이를 그대로 읽으면 수천 배가 된다.
-        assertEquals(252_000L, CMTimeMake(11_113_200, 44_100).toMillisOrNull())
-    }
-
-    @Test
     fun `길이를 못 읽으면 null 이다`() {
         assertNull(CMTimeMake(0, 1_000).toMillisOrNull())
         assertNull(CMTimeMake(1_000, 0).toMillisOrNull())

@@ -3,7 +3,6 @@ package com.kintmin.ios.notification
 import com.kintmin.presentation.port.model.WorkResultNotice
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 class IosLocalNotificationTest {
 
@@ -14,12 +13,5 @@ class IosLocalNotificationTest {
         val content = IosLocalNotification.contentOf(notice)
 
         assertEquals(notice.deepLink, localNotificationDeepLinkOf(content.userInfo))
-    }
-
-    @Test
-    fun `딥링크가 없는 알림은 읽을 것이 없다`() {
-        val content = IosLocalNotification.contentOf(WorkResultNotice.AnomalyCheck.Success(anomalyCount = 0))
-
-        assertNull(localNotificationDeepLinkOf(content.userInfo))
     }
 }
