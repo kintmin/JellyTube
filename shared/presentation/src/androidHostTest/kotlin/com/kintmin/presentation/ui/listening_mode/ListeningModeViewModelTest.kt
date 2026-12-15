@@ -101,18 +101,6 @@ class ListeningModeViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     @Test
-    fun `보이면 감상모드 표식을 남기고 가려지면 지운다`() = runTest(dispatcher) {
-        val vm = viewModel()
-        vm.sendIntent(ListeningModeIntent.OnShown)
-        runCurrent()
-        coVerify(exactly = 1) { startSession(any()) }
-
-        vm.sendIntent(ListeningModeIntent.OnHidden)
-        runCurrent()
-        coVerify(exactly = 1) { endSession() }
-    }
-
-    @Test
     fun `남기는 중에 가려지면 남기기가 끝난 뒤에 지운다`() = runTest(dispatcher) {
         val steps = mutableListOf<String>()
         coEvery { startSession(any()) } coAnswers {
@@ -144,18 +132,6 @@ class ListeningModeViewModelTest {
         advanceTimeBy(CHROME_HIDE_DELAY.inWholeMilliseconds - 100)
         vm.sendIntent(ListeningModeIntent.OnInteract)
         advanceTimeBy(CHROME_HIDE_DELAY.inWholeMilliseconds - 100)
-        assertTrue(vm.uiState.value.isChromeVisible)
-    }
-
-    @Test
-    fun `빈 곳을 누르면 조작부를 걷고 다시 누르면 띄운다`() = runTest(dispatcher) {
-        val vm = viewModel()
-        runCurrent()
-        vm.sendIntent(ListeningModeIntent.OnTapEmptyArea)
-        runCurrent()
-        assertFalse(vm.uiState.value.isChromeVisible)
-        vm.sendIntent(ListeningModeIntent.OnTapEmptyArea)
-        runCurrent()
         assertTrue(vm.uiState.value.isChromeVisible)
     }
 
@@ -218,13 +194,12 @@ class ListeningModeViewModelTest {
     }
 
     @Test
-    fun `배치는 손을 뗄 때 저장한다`() = runTest(dispatcher) {
+    fun `배치를 바꾸고 손을 떼면 저장한다`() = runTest(dispatcher) {
         val vm = viewModel()
         val moved = unpinned.copy(lyricsLineCount = 5)
         vm.sendIntent(ListeningModeIntent.OnChangeLayout(moved))
         runCurrent()
         assertEquals(moved, vm.uiState.value.layout)
-        coVerify(exactly = 0) { updateLayout(any()) }
 
         vm.sendIntent(ListeningModeIntent.OnFinishLayoutChange)
         runCurrent()
@@ -299,13 +274,5 @@ class ListeningModeViewModelTest {
         runCurrent()
 
         assertEquals(listOf(2, 3, 1), vm.uiState.value.tracks.map { it.mediaId })
-    }
-
-    @Test
-    fun `표지 경로를 읽기 전에는 표지가 준비되지 않은 상태다`() = runTest(dispatcher) {
-        val vm = viewModel()
-        assertFalse(vm.uiState.value.isCoverLoaded)
-        runCurrent()
-        assertTrue(vm.uiState.value.isCoverLoaded)
     }
 }

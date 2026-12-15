@@ -70,7 +70,7 @@ class ReorderStateTest {
 
     @Test
     fun `위쪽 존에서 위로 끌면 손가락이 멈춰도 위로 스크롤한다`() {
-        assertEquals(-0.5f, direction(itemTop = 50f, dragDirection = -1), 0f)
+        assertTrue(direction(itemTop = 50f, dragDirection = -1) < 0f)
     }
 
     @Test

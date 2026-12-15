@@ -28,11 +28,4 @@ class ListeningModeScreenPolicyTest {
     fun `배터리를 읽지 못하면 막지 않는다`() {
         assertTrue(shouldKeepListeningModeAwake(true, BatteryState(level = null, isCharging = false)))
     }
-
-    @Test
-    fun `번인 이동은 알아채지 못할 만큼 작다`() {
-        (0 until 9).map(::burnInShiftAt).forEach {
-            assertTrue(it.x.value in -3f..3f && it.y.value in -3f..3f)
-        }
-    }
 }

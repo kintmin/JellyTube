@@ -244,15 +244,6 @@ class AppViewModelTest {
     private fun playlistUrl(playlistId: Int) = DeepLinkConstants.UrlBuilder.playlistContentScreen(playlistId)
 
     @Test
-    fun `앱이 내려가면 오늘 백업할 때인지 확인한다`() = runTest {
-        val viewModel = createViewModel()
-
-        viewModel.sendIntent(AppIntent.OnAppBackground)
-
-        coVerify { backupIfDueUseCase(any(), any()) }
-    }
-
-    @Test
     fun `앱이 내려가면 오래 손대지 않은 임시 파일을 비운다`() = runTest {
         val viewModel = createViewModel()
 

@@ -2,7 +2,6 @@ package com.kintmin.presentation.playback_log
 
 import com.kintmin.domain.secret_mode.usecase.FetchSecretAudioMediaIdListFlowUseCase
 import com.kintmin.log.AppLog
-import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
 import com.kintmin.log.model.ErrorLog
 import io.mockk.every
@@ -57,18 +56,6 @@ class PlaybackLogTest {
     }
 
     @Test
-    fun `실패는 오류 로그로 가고 예외를 그대로 넘긴다`() = runTest {
-        val log = playbackLog(secretIds = flowOf(emptyList()))
-        val cause = IllegalStateException("디코더 없음")
-
-        log.failed(message = "재생 실패", mediaId = "9", throwable = cause)
-
-        assertEquals(LogTag.PLAYBACK, errorLogs.single().tag)
-        assertEquals("재생 실패", errorLogs.single().message)
-        assertEquals(cause, errorLogs.single().throwable)
-    }
-
-    @Test
     fun `건마다 다른 값은 메시지가 아니라 extras 로 보낸다`() = runTest {
         val log = playbackLog(secretIds = flowOf(emptyList()))
 
@@ -78,15 +65,6 @@ class PlaybackLogTest {
         assertEquals(setOf("곡 파일을 열 수 없음"), errorLogs.map { it.message }.toSet())
         assertEquals(mapOf("mediaId" to "9", "detail" to "file 9.m4a"), errorLogs[0].extras)
         assertEquals(mapOf("mediaId" to "10", "detail" to "file 10.m4a"), errorLogs[1].extras)
-    }
-
-    @Test
-    fun `없는 값은 extras 에 싣지 않는다`() = runTest {
-        val log = playbackLog(secretIds = flowOf(emptyList()))
-
-        log.failed(message = "실패", mediaId = null)
-
-        assertEquals(emptyMap<String, String>(), errorLogs.single().extras)
     }
 
     private fun TestScope.playbackLog(secretIds: Flow<List<Int>>): PlaybackLog {

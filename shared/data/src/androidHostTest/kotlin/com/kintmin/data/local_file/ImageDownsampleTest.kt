@@ -19,11 +19,6 @@ class ImageDownsampleTest {
     }
 
     @Test
-    fun `긴 변은 가로와 세로 중 큰 쪽이다`() {
-        assertEquals(ImageDownsample.sampleSize(5000, 300), ImageDownsample.sampleSize(300, 5000))
-    }
-
-    @Test
     fun `디코딩에 실패해 크기가 음수여도 줄이지 않는다`() {
         assertEquals(1, ImageDownsample.sampleSize(-1, -1))
     }

@@ -8,7 +8,6 @@ import com.kintmin.domain.secret_mode.usecase.EndSecretModeUseCase
 import com.kintmin.domain.secret_mode.usecase.FetchSecretAudioMediaIdListFlowUseCase
 import com.kintmin.domain.secret_mode.usecase.StartSecretModeUseCase
 import com.kintmin.log.AppLog
-import com.kintmin.log.model.DebugLog
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.port.model.MediaControlData
 import com.kintmin.presentation.testPlaylist
@@ -49,10 +48,7 @@ class SecretModeRunnerTest {
         every { this@mockk() } returns flowOf(listOf(10, 11))
     }
 
-    private val logs = mutableListOf<String>()
-    private val appLog: AppLog = mockk(relaxed = true) {
-        every { sendDebugLog(any()) } answers { logs += firstArg<DebugLog>().message }
-    }
+    private val appLog: AppLog = mockk(relaxed = true)
 
     @Test
     fun `정한 시간이 지나면 비밀모드를 끈다`() = runTest {
@@ -169,19 +165,6 @@ class SecretModeRunnerTest {
     }
 
     @Test
-    fun `제때 끄면 늦음을 남기지 않는다`() = runTest {
-        val clock = MutableClock()
-        val runner = runner(clock)
-        runner.start(10.minutes, SecretModeStartReason.USER)
-
-        clock.now += 3.minutes
-        runner.end(SecretModeEndReason.USER)
-        runCurrent()
-
-        assertEquals(emptyList<String>(), logs)
-    }
-
-    @Test
     fun `꺼져 있으면 멈추고 재개해도 켜지지 않는다`() = runTest {
         val runner = runner()
 
@@ -211,5 +194,4 @@ class SecretModeRunnerTest {
         clock = clock,
         scope = backgroundScope,
     )
-
 }

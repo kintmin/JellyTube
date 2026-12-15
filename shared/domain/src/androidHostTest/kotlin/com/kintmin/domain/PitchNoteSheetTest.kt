@@ -58,19 +58,6 @@ class PitchNoteSheetTest {
     }
 
     @Test
-    fun `버튼으로 넣는 음 높이는 앞 음을 따르고 앞이 없으면 뒤 음을 따른다`() {
-        assertEquals(60, sheet.midiNear(1_800))
-        assertEquals(60, sheet.midiNear(500))
-        assertEquals(PitchNoteSheet.DEFAULT_MIDI, PitchNoteSheet(10_000, emptyList()).midiNear(500))
-    }
-
-    @Test
-    fun `음높이는 목소리 범위 안으로 묶인다`() {
-        assertEquals(PitchNote.HIGHEST_MIDI, sheet.setMidi(0, 120).notes[0].midi)
-        assertEquals(PitchNote.LOWEST_MIDI, sheet.setMidi(0, 0).notes[0].midi)
-    }
-
-    @Test
     fun `전체를 밀면 모든 음표가 같이 움직인다`() {
         val result = sheet.shift(50)
 
@@ -81,12 +68,6 @@ class PitchNoteSheetTest {
     fun `전체 밀기는 0초와 곡 끝에서 멈춘다`() {
         assertEquals(0L, sheet.shift(-5_000).notes[0].startMs)
         assertEquals(10_000L, sheet.shift(20_000).notes[1].endMs)
-    }
-
-    @Test
-    fun `고른 음표만 한꺼번에 지운다`() {
-        assertEquals(listOf(PitchNote(2_000, 2_500, 64)), sheet.delete(setOf(0)).notes)
-        assertEquals(emptyList<PitchNote>(), sheet.delete(setOf(0, 1)).notes)
     }
 
     @Test

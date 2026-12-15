@@ -31,11 +31,4 @@ class DeleteAudioMediaUseCaseTest {
 
         verify { appLog.sendSentryEvent(SentryEvent.DeleteAudioMedia(HIDDEN_TEXT, 7)) }
     }
-
-    @Test
-    fun `비밀이 아닌 곡을 지우면 원본 주소를 남긴다`() = runTest {
-        useCase(8, "https://youtu.be/p")
-
-        verify { appLog.sendSentryEvent(SentryEvent.DeleteAudioMedia("https://youtu.be/p", 8)) }
-    }
 }

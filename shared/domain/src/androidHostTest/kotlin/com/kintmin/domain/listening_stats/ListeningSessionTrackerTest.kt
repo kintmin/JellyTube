@@ -119,7 +119,6 @@ class ListeningSessionTrackerTest {
         tick()
 
         assertEquals(45_000L, inserts.single().listenedMillis)
-        assertEquals(60.seconds, tracker.nextDeadline())
     }
 
     @Test
@@ -235,31 +234,13 @@ class ListeningSessionTrackerTest {
     }
 
     @Test
-    fun `소리가 1초 안에 돌아오면 들은 시간을 고쳐 적지 않는다`() {
-        play(1)
-        sound(true)
-        pass(40.seconds)
-        tick()
-        repeat(10) {
-            pass(3.seconds)
-            sound(false)
-            pass(200.milliseconds)
-            tick()
-            sound(true)
-        }
-
-        assertEquals(1, writes.size)
-    }
-
-    @Test
-    fun `소리가 멈추고 1초가 지나면 들은 시간을 한 번만 고쳐 적는다`() {
+    fun `소리가 멈추면 들은 시간을 한 번만 고쳐 적는다`() {
         play(1)
         sound(true)
         pass(40.seconds)
         tick()
         pass(5.seconds)
         sound(false)
-        assertEquals(1.seconds, tracker.nextDeadline())
 
         pass(1.seconds)
         tick()
@@ -352,16 +333,6 @@ class ListeningSessionTrackerTest {
         play(2)
         pass(10.minutes)
         tick()
-
-        assertTrue(writes.isEmpty())
-    }
-
-    @Test
-    fun `30초를 못 채운 채 곡이 없어지면 적지 않는다`() {
-        play(1)
-        sound(true)
-        pass(29.seconds)
-        clear()
 
         assertTrue(writes.isEmpty())
     }

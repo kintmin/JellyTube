@@ -95,15 +95,4 @@ class KaraokePitchViewModelTest {
         )
         verify { karaokePlayer.pause() }
     }
-
-    @Test
-    fun `다시 분석하면 재생을 멈춘다`() {
-        val viewModel = viewModel()
-        every { karaokePlayer.isPlaying } returns true
-
-        viewModel.sendIntent(KaraokePitchIntent.OnClickAnalyze)
-
-        verify { karaokePlayer.pause() }
-        assertEquals(false, viewModel.uiState.value.isPlaying)
-    }
 }

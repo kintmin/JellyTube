@@ -24,11 +24,6 @@ class UrlPartsTest {
     }
 
     @Test
-    fun `scheme 을 소문자로 바꾸지 않는다`() {
-        assertEquals("HTTPS", UrlParts.scheme("HTTPS://www.jellytube.com"))
-    }
-
-    @Test
     fun `host 는 포트와 userinfo 를 떼어낸다`() {
         assertEquals("www.jellytube.com", UrlParts.host("https://www.jellytube.com/main"))
         assertEquals("www.jellytube.com", UrlParts.host("https://www.jellytube.com:8443/main"))

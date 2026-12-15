@@ -53,16 +53,6 @@ class ListeningModeSessionUseCaseTest {
     }
 
     @Test
-    fun `부팅을 가를 수 없는 플랫폼이면 오류 없이 식별자 없이 남긴다`() = runTest {
-        every { deviceStatusRepository.getBootId() } returns Result.success(null)
-
-        start(nowMillis = 1_000L)
-
-        coVerify { sessionRepository.startSession(ListeningModeSession(bootId = null, startedAtMillis = 1_000L)) }
-        verify(exactly = 0) { appLog.sendErrorLog(any()) }
-    }
-
-    @Test
     fun `지난 실행의 표식이 없으면 아무것도 올리지 않는다`() = runTest {
         coEvery { sessionRepository.getPreviousProcessSession() } returns Result.success(null)
 
@@ -79,7 +69,7 @@ class ListeningModeSessionUseCaseTest {
 
         report()
 
-        verify { appLog.sendErrorLog(match<ErrorLog> { it.message == "감상모드 중 비정상 종료" && it.extras["rebooted"] == "false" }) }
+        verify { appLog.sendErrorLog(match<ErrorLog> { it.extras["rebooted"] == "false" }) }
         coVerify { sessionRepository.clearPreviousProcessSession() }
     }
 

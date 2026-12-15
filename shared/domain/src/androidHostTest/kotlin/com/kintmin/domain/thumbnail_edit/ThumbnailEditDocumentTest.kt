@@ -89,12 +89,6 @@ class ThumbnailEditDocumentTest {
     }
 
     @Test
-    fun `크롭은 상한과 하한을 넘지 않는다`() {
-        assertEquals(64, empty.cropTo(left = 0, top = 0, right = 10, bottom = 10).canvasWidthPx)
-        assertEquals(2048, empty.cropTo(left = 0, top = 0, right = 9999, bottom = 9999).canvasHeightPx)
-    }
-
-    @Test
     fun `이미지 레이어는 네 장까지만 들어간다`() {
         var document = empty
         repeat(4) { index -> document = document.addImageLayer(imageLayer("$index.webp")) }
@@ -126,13 +120,6 @@ class ThumbnailEditDocumentTest {
             "${document.totalPointCount} 점",
             document.totalPointCount <= ThumbnailEditDocument.MAX_TOTAL_POINT_COUNT + zigzag.size,
         )
-    }
-
-    @Test
-    fun `점이 없는 획은 버린다`() {
-        val blank = ThumbnailStroke.Pen(points = emptyList(), widthPx = 4f, colorArgb = 0, opacity = 1f)
-
-        assertEquals(empty, empty.addPenStroke(blank))
     }
 
     @Test

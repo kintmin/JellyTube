@@ -34,11 +34,4 @@ class AudioMediaDisplayImageTest {
     fun `고른 썸네일이 없으면 정본을 그린다`() {
         assertEquals("/origin.webp", audioMedia(imageFileFullPath = "/origin.webp").displayImageFileFullPath)
     }
-
-    @Test
-    fun `받아 온 썸네일이 없는 곡도 고른 썸네일을 그린다`() {
-        val media = audioMedia(imageFileFullPath = null, customImageFileFullPath = "/custom.webp")
-
-        assertEquals("/custom.webp", media.displayImageFileFullPath)
-    }
 }

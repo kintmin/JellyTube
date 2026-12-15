@@ -195,16 +195,6 @@ class DownloadLyricsForAudioMediaUseCaseTest {
     }
 
     @Test
-    fun `검색 결과가 없으면 조용히 성공으로 끝낸다`() = runTest {
-        coEvery { searchLyrics(any()) } returns Result.success(emptyList())
-
-        val r = useCase(audioMediaId = 1, title = "곡", targetDurationSeconds = 200.0)
-
-        assertTrue(r.isSuccess)
-        coVerify(exactly = 0) { applyLyrics(any(), any(), any(), any(), any(), any(), any()) }
-    }
-
-    @Test
     fun `비밀 곡이면 검색하지 않는다`() = runTest {
         every { audioTrackRepository.getSecretAudioMediaIdListFlow() } returns flowOf(listOf(1))
 

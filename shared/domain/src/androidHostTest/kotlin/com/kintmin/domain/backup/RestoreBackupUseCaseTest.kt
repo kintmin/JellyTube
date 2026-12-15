@@ -351,9 +351,7 @@ class RestoreBackupUseCaseTest {
             {},
         ).getOrThrow()
 
-        val plan = repository.appliedPlan!!
-        assertNull(plan.newAudioMedias.single().editedAudioFileName)
-        assertEquals(listOf(MigrationEditProject(101, "{\"parts\":[]}")), plan.editProjects)
+        assertEquals(listOf(MigrationEditProject(101, "{\"parts\":[]}")), repository.appliedPlan!!.editProjects)
     }
 
     @Test

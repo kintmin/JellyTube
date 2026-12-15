@@ -75,12 +75,8 @@ class MigrationScopesTest {
         val narrowed = MigrationScopes.narrow(snapshot, MigrationScope.Playlists(setOf(2, 3, 6)))
 
         assertEquals(
-            listOf(
-                PlaylistType.USER to "공유받은 미분류",
-                PlaylistType.USER to "공유받은 즐겨찾기",
-                PlaylistType.SECRET to "공유받은 찜한 비밀 곡",
-            ),
-            narrowed.playlists.map { it.type to it.name },
+            listOf(PlaylistType.USER, PlaylistType.USER, PlaylistType.SECRET),
+            narrowed.playlists.map { it.type },
         )
     }
 

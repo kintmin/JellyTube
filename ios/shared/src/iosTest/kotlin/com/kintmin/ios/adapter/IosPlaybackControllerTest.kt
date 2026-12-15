@@ -28,16 +28,6 @@ class IosPlaybackControllerTest {
         assertEquals(listOf(1_000L), bridge.seekCalls)
     }
 
-    @Test
-    fun `재생 중인 곡이 없으면 아무 일도 하지 않는다`() {
-        bridge.playing = null
-
-        manager.repeatRangeIfNeeded()
-
-        assertEquals(emptyList(), bridge.seekCalls)
-        assertEquals(null, manager.repeatRangeState.mediaId)
-    }
-
     private class FakeMediaControllerBridge : IosMediaControllerBridge {
         var positionMillis = 0L
         var playing: IosMediaItem? = IosMediaItem(

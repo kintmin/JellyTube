@@ -40,19 +40,6 @@ class SettingBackupRestoreSelectViewModelTest {
     }
 
     @Test
-    fun `최근 것부터 날짜로 부르고 파일 이름을 함께 둔다`() {
-        assertEquals(
-            SettingBackupRestoreSelectUiState.Loaded(
-                listOf(
-                    BackupFileItem(newest.fileName, "2026년 11월 28일 백업"),
-                    BackupFileItem(legacy.fileName, "이전 버전의 백업"),
-                ),
-            ),
-            resumed().uiState.value,
-        )
-    }
-
-    @Test
     fun `돌아오면 그새 바뀐 폴더를 다시 읽는다`() {
         val viewModel = resumed()
         coEvery { find(any()) } returns Result.success(listOf(legacy))

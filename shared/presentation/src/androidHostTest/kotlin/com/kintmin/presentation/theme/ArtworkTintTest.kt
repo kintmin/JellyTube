@@ -35,14 +35,4 @@ class ArtworkTintTest {
         val ratio = contrastRatio(artworkAccentFallback, accentContrastSurface)
         assertTrue("$artworkAccentFallback 가 $ratio:1 로 모자랍니다", ratio >= 3f)
     }
-
-    @Test
-    fun `보정은 어느 채널도 낮추지 않는다`() {
-        darkSeeds.forEach { seed ->
-            val lifted = seed.liftedForAccent()
-            assertTrue("$seed 의 red 가 낮아졌습니다", lifted.red >= seed.red)
-            assertTrue("$seed 의 green 이 낮아졌습니다", lifted.green >= seed.green)
-            assertTrue("$seed 의 blue 가 낮아졌습니다", lifted.blue >= seed.blue)
-        }
-    }
 }

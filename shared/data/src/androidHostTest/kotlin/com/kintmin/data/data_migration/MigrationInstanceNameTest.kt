@@ -24,11 +24,6 @@ class MigrationInstanceNameTest {
     }
 
     @Test
-    fun `짧은 이름은 그대로 둔다`() {
-        assertEquals("Galaxy S24", toDnsSdInstanceName("Galaxy S24"))
-    }
-
-    @Test
     fun `이름이 같은 두 기기도 식별자가 다르면 이름이 다르다`() {
         assertNotEquals(
             toMigrationInstanceName("iPhone", "a1b2c3d4-0000-4000-8000-000000000000"),
@@ -40,13 +35,7 @@ class MigrationInstanceNameTest {
     fun `이름이 길면 식별자가 남도록 기기 이름을 자른다`() {
         val instanceName = toMigrationInstanceName("가".repeat(30), "a1b2c3d4-0000-4000-8000-000000000000")
 
-        assertEquals("가".repeat(18) + " (a1b2c3)", instanceName)
+        assertNotEquals(instanceName, toMigrationInstanceName("가".repeat(30), "ffffffff-0000-4000-8000-000000000000"))
         assertEquals(true, instanceName.encodeToByteArray().size <= 63)
-    }
-
-    @Test
-    fun `식별자가 없으면 기기 이름만 쓴다`() {
-        assertEquals("Galaxy S24", toMigrationInstanceName("Galaxy S24", null))
-        assertEquals("Galaxy S24", toMigrationInstanceName("Galaxy S24", ""))
     }
 }

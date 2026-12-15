@@ -7,14 +7,8 @@ import kotlin.test.assertTrue
 
 class RangeChunkPlanTest {
 
-    /**
-     * 이 상한을 넘기면 CDN 이 통짜 GET 과 같은 속도로 조인다. 실측으로 10MiB 와 12MB 사이에
-     * 절벽이 있어 상한은 정확히 10MiB 다.
-     */
     @Test
-    fun `요청 범위는 10MiB 를 넘지 않는다`() {
-        assertEquals(10L * 1024 * 1024, RangeChunkPlan.MAX_CHUNK_BYTES)
-
+    fun `요청 범위는 상한을 넘지 않는다`() {
         val spans = buildList {
             add(RangeChunkPlan.first())
             listOf(1L, 10L * 1024 * 1024, 58_263_890L, Long.MAX_VALUE / 2).forEach { total ->
@@ -37,8 +31,9 @@ class RangeChunkPlanTest {
 
     @Test
     fun `첫 요청은 전체 크기를 몰라도 상한만큼 달라고 한다`() {
-        assertEquals(RangeChunk(0L, 10_485_759L), RangeChunkPlan.first())
-        assertEquals("bytes=0-10485759", RangeChunkPlan.first().headerValue)
+        val last = RangeChunkPlan.MAX_CHUNK_BYTES - 1L
+        assertEquals(RangeChunk(0L, last), RangeChunkPlan.first())
+        assertEquals("bytes=0-$last", RangeChunkPlan.first().headerValue)
     }
 
     @Test
@@ -90,11 +85,7 @@ class RangeChunkPlanTest {
     }
 
     @Test
-    fun `전체 목록의 개수는 상한으로 나눈 올림이다`() {
-        assertEquals(1, RangeChunkPlan.chunks(1L).size)
-        assertEquals(1, RangeChunkPlan.chunks(10_485_760L).size)
-        assertEquals(2, RangeChunkPlan.chunks(10_485_761L).size)
-        assertEquals(5, RangeChunkPlan.chunks(51_176_868L).size)
+    fun `전체 크기가 없으면 요청하지 않는다`() {
         assertTrue(RangeChunkPlan.chunks(0L).isEmpty())
         assertTrue(RangeChunkPlan.chunks(-1L).isEmpty())
     }

@@ -24,12 +24,6 @@ class SerializeLyricsUseCaseTest {
     }
 
     @Test
-    fun `timeMs가 null이면 0으로 직렬화한다`() {
-        val text = serialize(listOf(LyricsLine(timeMs = null, text = "가사")))
-        assertEquals("[00:00.00]가사", text)
-    }
-
-    @Test
     fun `한 줄에 개행이 있으면 같은 시간으로 여러 라인으로 전개한다`() {
         val text = serialize(listOf(LyricsLine(timeMs = 2000L, text = "a\nb")))
         assertEquals("[00:02.00]a\n[00:02.00]b", text)

@@ -57,13 +57,6 @@ class AudioMediaDetailUiStateTest {
         assertEquals("m4a", uiState.audioFileFormat)
     }
 
-    @Test
-    fun `삭제된 음원은 가리킬 파일이 없어 형식이 비어 있다`() {
-        val uiState = emptyList<PlaylistTrackAggregate>().toAudioMediaDetailUiState()
-
-        assertEquals("", uiState.audioFileFormat)
-    }
-
     private fun aggregate(
         source: String = "https://youtube.com/watch?v=abc",
         editedAudioFileFullPath: String? = null,

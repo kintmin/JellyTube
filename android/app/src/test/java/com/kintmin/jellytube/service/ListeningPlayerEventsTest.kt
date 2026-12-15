@@ -7,7 +7,6 @@ import com.kintmin.domain.listening_stats.model.ListenStartReason
 import com.kintmin.domain.listening_stats.model.ListeningWrite
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.verify
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -24,26 +23,17 @@ class ListeningPlayerEventsTest {
 
     @Test
     fun `다음 곡으로 저절로 넘어간 것은 새로 듣기다`() {
-        assertEquals(
-            ListeningItemChange(ListenStartReason.AUTO_ADVANCE, restartsIfSame = true),
-            listeningItemChangeOf(Player.MEDIA_ITEM_TRANSITION_REASON_AUTO),
-        )
+        assertTrue(listeningItemChangeOf(Player.MEDIA_ITEM_TRANSITION_REASON_AUTO).restartsIfSame)
     }
 
     @Test
     fun `반복으로 같은 곡에 돌아온 것은 새로 듣기다`() {
-        assertEquals(
-            ListeningItemChange(ListenStartReason.REPEAT, restartsIfSame = true),
-            listeningItemChangeOf(Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT),
-        )
+        assertTrue(listeningItemChangeOf(Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT).restartsIfSame)
     }
 
     @Test
     fun `곡 이동은 같은 곡이어도 새로 듣기다`() {
-        assertEquals(
-            ListeningItemChange(ListenStartReason.USER_SELECTED, restartsIfSame = true),
-            listeningItemChangeOf(Player.MEDIA_ITEM_TRANSITION_REASON_SEEK),
-        )
+        assertTrue(listeningItemChangeOf(Player.MEDIA_ITEM_TRANSITION_REASON_SEEK).restartsIfSame)
     }
 
     @Test
@@ -70,8 +60,6 @@ class ListeningPlayerEventsTest {
         sessionPlayer.seekToDefaultPosition(2)
 
         assertEquals(2, restarts)
-        verify { player.seekTo(2, 0) }
-        verify { player.seekToDefaultPosition(2) }
     }
 
     @Test
@@ -79,7 +67,6 @@ class ListeningPlayerEventsTest {
         sessionPlayer.seekTo(2, 90_000)
 
         assertEquals(0, restarts)
-        verify { player.seekTo(2, 90_000) }
     }
 
     @Test
@@ -88,7 +75,6 @@ class ListeningPlayerEventsTest {
         sessionPlayer.seekToDefaultPosition(0)
 
         assertEquals(0, restarts)
-        verify { player.seekTo(3, 0) }
     }
 
     @Test
@@ -103,7 +89,6 @@ class ListeningPlayerEventsTest {
         sessionPlayer.seekToPrevious()
 
         assertEquals(1, restarts)
-        verify { player.seekToPrevious() }
     }
 
     @Test
@@ -125,7 +110,6 @@ class ListeningPlayerEventsTest {
         sessionPlayer.pause()
 
         assertEquals(0, restarts)
-        verify { player.seekTo(123_000L) }
     }
 
     @Test

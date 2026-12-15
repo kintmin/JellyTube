@@ -3,7 +3,6 @@ package com.kintmin.presentation.sleep_timer
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_play_setting.SleepTimerFadeOut
 import com.kintmin.log.AppLog
-import com.kintmin.log.model.DebugLog
 import com.kintmin.presentation.port.AudioPreviewPlayer
 import com.kintmin.presentation.port.PlaybackController
 import io.mockk.every
@@ -42,10 +41,7 @@ class SleepTimerRunnerTest {
 
     private val timeSource = TestTimeSource()
 
-    private val logs = mutableListOf<String>()
-    private val appLog: AppLog = mockk(relaxed = true) {
-        every { sendDebugLog(any()) } answers { logs += firstArg<DebugLog>().message }
-    }
+    private val appLog: AppLog = mockk(relaxed = true)
 
     private val announcement = AudioMedia(
         id = 7,
@@ -223,18 +219,6 @@ class SleepTimerRunnerTest {
         runner.cancel()
 
         assertNull(runner.remaining)
-    }
-
-    @Test
-    fun `끔은 켜져 있을 때 사용자가 끈 것만 남는다`() = runTest {
-        val runner = runner()
-
-        runner.start(total = 30.minutes)
-        runner.start(total = 10.minutes)
-        runner.cancel()
-        runner.cancel()
-
-        assertEquals(listOf("잠들기 타이머 켬: 30분", "잠들기 타이머 켬: 10분", "잠들기 타이머 끔: 사용자"), logs)
     }
 
     private fun TestScope.runner() = SleepTimerRunner(

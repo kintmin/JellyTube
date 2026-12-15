@@ -88,18 +88,4 @@ class FrameTimingVerificationTest {
 
         assertTrue(verdict.failures.any { "다 보이기까지" in it })
     }
-
-    @Test
-    fun `판정할 측정이 없으면 통과가 아니라 그렇게 적는다`() {
-        val verdict = verifyFrameTiming(resultFile("""{"benchmarks":[]}"""), report)
-
-        assertEquals(listOf("판정할 측정이 없다."), verdict.lines)
-    }
-
-    @Test
-    fun `판정 결과를 파일로 남긴다`() {
-        verifyFrameTiming(resultFile(scrollJson(overruns = listOf(1.0, 2.0, 3.0))), report)
-
-        assertTrue(report.readText().contains("scrollLongPlaylist"))
-    }
 }

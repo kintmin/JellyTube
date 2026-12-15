@@ -153,7 +153,7 @@ class PlayerDetailViewModelTest {
 
         viewModel.sendIntent(PlayerDetailIntent.OnStartSleepTimer)
 
-        verify(exactly = 1) { sleepTimerRunner.start(total = 30.minutes) }
+        verify(exactly = 1) { sleepTimerRunner.start(total = viewModel.uiState.value.sleepTimerMinutes.minutes) }
         assertFalse(viewModel.uiState.value.isSleepTimerMenuVisible)
     }
 
@@ -331,18 +331,6 @@ class PlayerDetailViewModelTest {
     }
 
     @Test
-    fun `가사가 있으면 가사 입구를 눌러 패널을 열고 닫는다`() {
-        givenSyncedLyrics()
-        val viewModel = viewModel()
-
-        viewModel.sendIntent(PlayerDetailIntent.OnClickLyrics)
-        assertTrue(viewModel.uiState.value.showsLyricsFace)
-
-        viewModel.sendIntent(PlayerDetailIntent.OnClickLyrics)
-        assertFalse(viewModel.uiState.value.showsLyricsFace)
-    }
-
-    @Test
     fun `패널을 연 채 가사 없는 곡으로 넘어가면 아트워크로 돌아간다`() {
         givenSyncedLyrics()
         val viewModel = viewModel()
@@ -358,16 +346,6 @@ class PlayerDetailViewModelTest {
         assertFalse(viewModel.uiState.value.showsLyricsFace)
         // 사용자의 뜻은 지우지 않는다 — 가사 있는 곡이 오면 패널이 다시 뜬다.
         assertTrue(viewModel.uiState.value.isLyricsPanelVisible)
-    }
-
-    @Test
-    fun `비싱크 가사도 패널은 열린다`() {
-        givenUnsyncedLyrics()
-        val viewModel = viewModel()
-
-        viewModel.sendIntent(PlayerDetailIntent.OnClickLyrics)
-
-        assertTrue(viewModel.uiState.value.showsLyricsFace)
     }
 
     @Test

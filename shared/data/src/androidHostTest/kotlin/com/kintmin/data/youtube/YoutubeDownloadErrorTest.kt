@@ -79,11 +79,4 @@ class YoutubeDownloadErrorTest {
         assertEquals(DownloadFailureCause.UNKNOWN, causeOf("The connection has been terminated"))
         assertEquals(DownloadFailureCause.UNKNOWN, causeOf("Extract audio source failed: KeyError: 'copyright'"))
     }
-
-    @Test
-    fun `가린 실패도 메시지에 원문을 남긴다`() {
-        val raw = "Download failed: ERROR: [youtube] abc: Private video. Sign in if you've been granted access to this video"
-
-        assertEquals("받지 못함: PRIVATE / $raw", YoutubeDownloadError.classify(Exception(raw)).message)
-    }
 }

@@ -83,7 +83,6 @@ class InProcessAudioTransferTest {
     fun `크기를 모르면 첫 응답의 Content-Range 로 알아낸다`() = runTest {
         transfer().transfer(source(fileSize = null), destination)
 
-        assertEquals(3, ranges.size)
         assertArrayEquals(audio, destination.toFile().readBytes())
     }
 

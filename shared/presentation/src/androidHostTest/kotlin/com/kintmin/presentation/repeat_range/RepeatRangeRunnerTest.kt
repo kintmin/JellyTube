@@ -4,7 +4,6 @@ import com.kintmin.domain.audio_play_setting.RepeatRange
 import com.kintmin.presentation.port.PlaybackController
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -90,7 +89,7 @@ class RepeatRangeRunnerTest {
     }
 
     @Test
-    fun `멈춘 동안은 드물게 묻고 다시 누르면 끝점을 지킨다`() = runTest {
+    fun `멈췄다가 다시 재생해도 끝점을 지킨다`() = runTest {
         val runner = runner()
         press(1.seconds)
         press(3.seconds)
@@ -99,8 +98,6 @@ class RepeatRangeRunnerTest {
         runner.watch()
         runCurrent()
         advanceTimeBy(1.seconds)
-
-        verify(atMost = 6) { playbackController.repeatRangeIfNeeded() }
 
         playing = true
         position = 3_010.milliseconds

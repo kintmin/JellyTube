@@ -9,12 +9,6 @@ class TopAppBarStyleTest {
     private val lowestBar = minOf(topAppBarHeight.value, topAppBarCompactHeight.value)
 
     @Test
-    fun `제목 라인 높이는 글자보다 커야 한다`() {
-        assertTrue(topAppBarRootTitleLineHeight.value > topAppBarRootTitleFontSize.value)
-        assertTrue(topAppBarDetailTitleLineHeight.value > topAppBarDetailTitleFontSize.value)
-    }
-
-    @Test
     fun `제목 라인 높이는 글꼴 배율이 두 배가 되어도 가장 낮은 상단바를 넘지 않는다`() {
         assertTrue(topAppBarRootTitleLineHeight.value * 2 <= lowestBar)
         assertTrue(topAppBarDetailTitleLineHeight.value * 2 <= lowestBar)

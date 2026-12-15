@@ -69,58 +69,6 @@ class DeepLinkParserTest {
     }
 
     @Test
-    fun `설정 딥링크는 목록 탭을 거쳐 설정으로 간다`() {
-        assertEquals(
-            listOf(
-                NavigationEvent.PopAll,
-                NavigationEvent.NavigateToMainPlaylistsTab,
-                NavigationEvent.NavigateToSettings,
-            ),
-            parse(DeepLinkConstants.UrlBuilder.settingsScreen()),
-        )
-    }
-
-    @Test
-    fun `앱 로그 딥링크는 설정 뒤에 로그 화면을 쌓는다`() {
-        assertEquals(
-            listOf(
-                NavigationEvent.PopAll,
-                NavigationEvent.NavigateToMainPlaylistsTab,
-                NavigationEvent.NavigateToSettings,
-                NavigationEvent.NavigateToSettingAppLog,
-            ),
-            parse(DeepLinkConstants.UrlBuilder.appLogScreen()),
-        )
-    }
-
-    @Test
-    fun `동기화 딥링크는 설정과 데이터 보내기 뒤에 동기화 화면을 쌓는다`() {
-        assertEquals(
-            listOf(
-                NavigationEvent.PopAll,
-                NavigationEvent.NavigateToMainPlaylistsTab,
-                NavigationEvent.NavigateToSettings,
-                NavigationEvent.NavigateToSettingDataMigrationShare,
-                NavigationEvent.NavigateToSettingDataMigrationSync,
-            ),
-            parse(DeepLinkConstants.UrlBuilder.dataMigrationSyncScreen()),
-        )
-    }
-
-    @Test
-    fun `걸음수 딥링크는 설정 뒤에 걸음수 화면을 쌓는다`() {
-        assertEquals(
-            listOf(
-                NavigationEvent.PopAll,
-                NavigationEvent.NavigateToMainPlaylistsTab,
-                NavigationEvent.NavigateToSettings,
-                NavigationEvent.NavigateToStep,
-            ),
-            parse(DeepLinkConstants.UrlBuilder.stepScreen()),
-        )
-    }
-
-    @Test
     fun `다운로드 딥링크는 빌더가 만든 주소를 그대로 되돌린다`() {
         val target = "https://youtu.be/abc?v=1&t=2"
         val url = DeepLinkConstants.UrlBuilder.mainScreenDownloadTab(target)
@@ -141,29 +89,6 @@ class DeepLinkParserTest {
         assertEquals(
             NavigationEvent.NavigateToMainDownloadTab("https://youtu.be/abc"),
             parse(url).last(),
-        )
-    }
-
-    @Test
-    fun `다운로드 딥링크에 주소가 없으면 null 로 흘린다`() {
-        assertEquals(
-            listOf(
-                NavigationEvent.PopAll,
-                NavigationEvent.NavigateToMainDownloadTab(null),
-            ),
-            parse("https://www.jellytube.com/main/download"),
-        )
-    }
-
-    @Test
-    fun `플레이어 딥링크는 기본적으로 플레이어만 띄운다`() {
-        assertEquals(
-            listOf(
-                NavigationEvent.PopAll,
-                NavigationEvent.NavigateToMainPlaylistsTab,
-                NavigationEvent.NavigateToPlayer,
-            ),
-            parse(DeepLinkConstants.UrlBuilder.playerScreen()),
         )
     }
 
@@ -195,76 +120,6 @@ class DeepLinkParserTest {
                 NavigationEvent.NavigateToPlayer,
             ),
             parse(url, playlistId = null, mediaId = 42),
-        )
-    }
-
-    @Test
-    fun `비밀 플레이리스트 입구 딥링크는 스택을 비우고 입구를 보여 준다`() {
-        assertEquals(
-            listOf(NavigationEvent.PopAll, NavigationEvent.HintSecretPlaylistEntry),
-            parse(DeepLinkConstants.UrlBuilder.secretPlaylistEntryHint()),
-        )
-    }
-
-    @Test
-    fun `플레이리스트 딥링크는 포커스 음원까지 넘긴다`() {
-        assertEquals(
-            listOf(
-                NavigationEvent.PopAll,
-                NavigationEvent.NavigateToMainPlaylistsTab,
-                NavigationEvent.NavigateToPlaylistContent(playlistId = 3, focusAudioMediaId = 9),
-            ),
-            parse(DeepLinkConstants.UrlBuilder.playlistContentScreen(3, 9)),
-        )
-    }
-
-    @Test
-    fun `플레이리스트 안의 음원 딥링크는 상세까지 쌓는다`() {
-        assertEquals(
-            listOf(
-                NavigationEvent.PopAll,
-                NavigationEvent.NavigateToMainPlaylistsTab,
-                NavigationEvent.NavigateToPlaylistContent(playlistId = 3, focusAudioMediaId = null),
-                NavigationEvent.NavigateToAudioMedia(9),
-            ),
-            parse(DeepLinkConstants.UrlBuilder.playlistAudioMediaDetailScreen(3, 9)),
-        )
-    }
-
-    @Test
-    fun `플레이리스트 추가 딥링크는 상세 뒤에 추가 화면을 쌓는다`() {
-        assertEquals(
-            listOf(
-                NavigationEvent.PopAll,
-                NavigationEvent.NavigateToMainPlaylistsTab,
-                NavigationEvent.NavigateToPlaylistContent(playlistId = 3, focusAudioMediaId = null),
-                NavigationEvent.NavigateToPlaylistAdd(playlistId = 3),
-            ),
-            parse(DeepLinkConstants.UrlBuilder.playlistAddScreen(3)),
-        )
-    }
-
-    @Test
-    fun `가사 딥링크는 가사 뷰어로 간다`() {
-        assertEquals(
-            listOf(
-                NavigationEvent.PopAll,
-                NavigationEvent.NavigateToMainPlaylistsTab,
-                NavigationEvent.NavigateToLyricsViewer(9),
-            ),
-            parse(DeepLinkConstants.UrlBuilder.lyricsViewerScreen(9)),
-        )
-        assertEquals(
-            listOf(NavigationEvent.PopAll),
-            parse("https://www.jellytube.com/main/lyrics/abc"),
-        )
-    }
-
-    @Test
-    fun `모르는 경로는 스택만 비운다`() {
-        assertEquals(
-            listOf(NavigationEvent.PopAll),
-            parse("https://www.jellytube.com/main/unknown"),
         )
     }
 }

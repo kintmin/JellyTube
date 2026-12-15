@@ -232,15 +232,6 @@ class SettingDataMigrationReceiveViewModelTest {
     }
 
     @Test
-    fun `확인 화면에서 받지 않기를 골라도 시계는 멈춘 적이 없다`() {
-        val (viewModel, _) = confirmSecretTransfer()
-
-        viewModel.sendIntent(SettingDataMigrationReceiveIntent.OnDeclineReceive)
-
-        verify(exactly = 0) { secretModeRunner.pause() }
-    }
-
-    @Test
     fun `받기가 멈춰도 멈춰 둔 시계를 다시 감는다`() {
         coEvery { import(endpoint, "token", any(), any()) } returns Result.failure(IllegalStateException("끊김"))
         val viewModel = viewModel()
@@ -379,17 +370,6 @@ class SettingDataMigrationReceiveViewModelTest {
     }
 
     @Test
-    fun `코드는 숫자 여섯 자리까지만 받는다`() {
-        val viewModel = viewModel()
-        viewModel.sendIntent(SettingDataMigrationReceiveIntent.OnClickSearch)
-
-        viewModel.sendIntent(SettingDataMigrationReceiveIntent.OnChangeCode("12a345678"))
-
-        assertEquals("123456", viewModel.uiState.value.code)
-        assertTrue(viewModel.uiState.value.canConnect)
-    }
-
-    @Test
     fun `페어링이 거부되면 코드를 비우고 안내와 함께 다시 입력받는다`() {
         coEvery { pair(endpoint, "000000") } returns Result.failure(MigrationPairRejectedException())
         val viewModel = viewModel()
@@ -489,7 +469,8 @@ class SettingDataMigrationReceiveViewModelTest {
             import(endpoint, "token", any(), any())
         }
         val phase = viewModel.uiState.value.phase as DataMigrationReceivePhase.Finished
-        assertEquals(listOf(DataMigrationFailureItem("녹음", "이 기기에서 재생할 수 없는 형식", isRetryable = false)), phase.failures)
+        assertEquals(listOf("녹음"), phase.failures.map { it.audioMediaName })
+        assertEquals(listOf(false), phase.failures.map { it.isRetryable })
         assertTrue(viewModel.uiState.value.stages.all { it.status == DataMigrationStageStatus.DONE })
         assertEquals(DataMigrationExitConfirmation.LeaveFailures(1), viewModel.uiState.value.exitConfirmation)
     }

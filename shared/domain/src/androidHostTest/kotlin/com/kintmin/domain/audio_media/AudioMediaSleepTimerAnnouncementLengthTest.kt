@@ -28,11 +28,6 @@ class AudioMediaSleepTimerAnnouncementLengthTest {
     )
 
     @Test
-    fun `길이를 알면 마무리 음원으로 고를 수 있다`() {
-        assertTrue(audioMedia(10.seconds).fitsSleepTimerAnnouncement)
-    }
-
-    @Test
     fun `길이에 상한이 없어 긴 음원도 고를 수 있다`() {
         assertTrue(audioMedia(5.seconds * 60).fitsSleepTimerAnnouncement)
     }

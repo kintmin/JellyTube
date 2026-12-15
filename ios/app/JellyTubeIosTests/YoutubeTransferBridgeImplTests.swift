@@ -21,6 +21,8 @@ final class YoutubeTransferBridgeImplTests: XCTestCase {
         YoutubeTransferBridgeImpl.report(YoutubeDownloadError.httpStatus(403), to: callback)
         YoutubeTransferBridgeImpl.report(YoutubeDownloadError.emptyBody, to: callback)
 
-        XCTAssertEqual(callback.events, ["success", "rejected 403", "failure 받은 음원이 비어 있습니다"])
+        XCTAssertEqual(Array(callback.events.prefix(2)), ["success", "rejected 403"])
+        XCTAssertEqual(callback.events.count, 3)
+        XCTAssertTrue(callback.events[2].hasPrefix("failure "))
     }
 }

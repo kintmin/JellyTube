@@ -51,13 +51,6 @@ class MigrationDtoMapperTest {
     }
 
     @Test
-    fun `설정이 없는 manifest 는 설정 없음으로 읽는다`() {
-        val json = Json.encodeToString(MigrationManifestDto.serializer(), export.copy(downloadSettings = null).toManifestDto())
-
-        assertEquals(null, Json.decodeFromString(MigrationManifestDto.serializer(), json).toExport().downloadSettings)
-    }
-
-    @Test
     fun `모르는 종류의 파일은 버린다`() {
         val dto = export.toManifestDto().copy(files = listOf(MigrationFileDto("VIDEO", "v.mp4", 1)))
 

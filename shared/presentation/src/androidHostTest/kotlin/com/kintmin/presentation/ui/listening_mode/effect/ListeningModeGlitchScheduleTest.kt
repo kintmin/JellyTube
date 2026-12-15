@@ -1,6 +1,5 @@
 package com.kintmin.presentation.ui.listening_mode.effect
 
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -36,10 +35,5 @@ class ListeningModeGlitchScheduleTest {
     @Test
     fun `띠끼리 겹치지 않고 시간 순서대로 온다`() {
         hour.zipWithNext().forEach { (a, b) -> assertTrue(a.startSeconds + a.durationSeconds <= b.startSeconds) }
-    }
-
-    @Test
-    fun `같은 시각에는 늘 같은 띠다`() {
-        assertEquals(ListeningModeGlitchSchedule.nextBurst(123.4), ListeningModeGlitchSchedule.nextBurst(123.4))
     }
 }

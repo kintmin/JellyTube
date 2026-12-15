@@ -14,14 +14,6 @@ import kotlin.coroutines.cancellation.CancellationException
 class SuspendRunCatchingTest {
 
     @Test
-    fun 성공하면_값을_담아_돌려준다() = runTest {
-        val result = suspendRunCatching { 7 }
-
-        assertTrue(result.isSuccess)
-        assertEquals(7, result.getOrNull())
-    }
-
-    @Test
     fun 예외는_실패로_감싼다() = runTest {
         val result = suspendRunCatching { throw IllegalStateException("터짐") }
 

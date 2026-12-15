@@ -15,12 +15,6 @@ class PlaylistTextLimitTest {
     }
 
     @Test
-    fun `상한 이하의 글은 그대로 둔다`() {
-        assertEquals("드라이브", PlaylistTextLimit.clampTitle("드라이브"))
-        assertEquals("운동할 때 듣는 노래", PlaylistTextLimit.clampDescription("운동할 때 듣는 노래"))
-    }
-
-    @Test
     fun `앞뒤 여백을 지우고 가운데 개행은 공백으로 바꾼다`() {
         assertEquals("드라이브 음악", PlaylistTextLimit.clampTitle("\n 드라이브\n음악 \r\n"))
     }

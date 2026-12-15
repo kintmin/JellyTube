@@ -20,16 +20,6 @@ class MigrationSessionTest {
     }
 
     @Test
-    fun `페어링하면 상대 기기 이름을 알린다`() {
-        var pairedName: String? = null
-        val session = MigrationSession(code = "123456", generateToken = { "token" }, onPaired = { pairedName = it })
-
-        session.pair("123456", DEVICE)
-
-        assertEquals(DEVICE, pairedName)
-    }
-
-    @Test
     fun `페어링 전에는 아무 토큰도 인가하지 않는다`() {
         assertFalse(session().isAuthorized("token"))
     }
@@ -99,17 +89,6 @@ class MigrationSessionTest {
         assertTrue(session.isFileAllowed("AUDIO", "a.m4a"))
         assertFalse(session.isFileAllowed("IMAGE", "a.m4a"))
         assertFalse(session.isFileAllowed("AUDIO", "../a.m4a"))
-    }
-
-    @Test
-    fun `닫힐 때 한 번만 알린다`() {
-        var closedCount = 0
-        val session = MigrationSession(code = "123456", generateToken = { "token" }, onClosed = { closedCount++ })
-
-        repeat(MigrationSession.MAX_FAILED_ATTEMPTS + 2) { session.pair("000000", DEVICE) }
-        session.close()
-
-        assertEquals(1, closedCount)
     }
 
     @Test

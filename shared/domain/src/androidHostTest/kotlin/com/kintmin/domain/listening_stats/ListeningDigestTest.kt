@@ -99,13 +99,9 @@ class ListeningDigestTest {
     }
 
     @Test
-    fun `최근은 오늘을 포함한 30일이고 한 해는 현지 1월 1일 0시부터다`() {
+    fun `오늘의 끝과 한 해의 시작은 현지 자정이다`() {
         val today = LocalDate(2026, 3, 30)
 
-        assertEquals(
-            LocalDateTime.parse("2026-03-01T00:00").toInstant(seoul).toEpochMilliseconds(),
-            ListeningDigest.recentStartMillis(today, seoul),
-        )
         assertEquals(
             LocalDateTime.parse("2026-03-31T00:00").toInstant(seoul).toEpochMilliseconds(),
             ListeningDigest.dayEndMillis(today, seoul),

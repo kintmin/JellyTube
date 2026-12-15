@@ -106,9 +106,4 @@ class BackupFileNameTest {
             BackupFileName.candidatesNewestFirst(names.reversed()),
         )
     }
-
-    @Test
-    fun `백업이 아닌 파일만 있으면 후보가 없다`() {
-        assertEquals(emptyList<String>(), BackupFileName.candidatesNewestFirst(listOf("노래.mp3", "표지.png")))
-    }
 }

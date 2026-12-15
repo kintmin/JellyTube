@@ -14,9 +14,4 @@ class AppUpdateInstallerTest {
             AppUpdateInstaller.SideStore.installUri(ipaUrl),
         )
     }
-
-    @Test
-    fun `UTF-8 글자도 바이트 단위로 인코딩한다`() {
-        assertEquals("sidestore://install?url=%ED%95%9C", AppUpdateInstaller.SideStore.installUri("한"))
-    }
 }

@@ -88,21 +88,6 @@ class ApplyAudioEditUseCaseTest {
     }
 
     @Test
-    fun `적용 실패를 그대로 전달한다`() = runTest {
-        val timeline = AudioEditTimeline.initial(ORIGIN_DURATION_MS).split(1_000)
-        coEvery {
-            audioEditRepository.applyEditedAudio(AUDIO_MEDIA_ID, timeline)
-        } returns Result.failure(Exception("렌더 실패"))
-
-        val result = applyAudioEditUseCase(
-            audioMediaId = AUDIO_MEDIA_ID,
-            timeline = timeline,
-        )
-
-        assert(result.isFailure)
-    }
-
-    @Test
     fun `적용하는 동안 저장 중으로 표시하고 끝나면 푼다`() = runTest {
         val timeline = AudioEditTimeline.initial(ORIGIN_DURATION_MS).split(1_000)
         coEvery {

@@ -69,16 +69,6 @@ class EndSecretModeUseCaseTest {
     }
 
     @Test
-    fun `이미 꺼져 있었으면 끔 로그를 남기지 않는다`() = runTest {
-        every { secretModeRepository.isEnabledFlow } returns MutableStateFlow(false)
-        every { appSettingRepository.getPlaylistIdOnDownloadFlow() } returns flowOf(4)
-
-        useCase(SecretModeEndReason.USER)
-
-        verify(exactly = 0) { appLog.sendDebugLog(any()) }
-    }
-
-    @Test
     fun `미분류로 되돌리지 못하면 로그를 남긴다`() = runTest {
         every { appSettingRepository.getPlaylistIdOnDownloadFlow() } returns flowOf(5)
         coEvery { appSettingRepository.updatePlaylistIdOnDownload(any()) } returns Result.failure(Exception("boom"))

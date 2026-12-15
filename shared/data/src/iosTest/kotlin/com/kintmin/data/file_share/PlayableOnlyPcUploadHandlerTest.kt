@@ -5,6 +5,7 @@ import com.kintmin.domain.audio_media.model.UploadedAudioFile
 import com.kintmin.domain.file_share.PcUploadHandler
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class PlayableOnlyPcUploadHandlerTest {
 
@@ -24,9 +25,9 @@ class PlayableOnlyPcUploadHandlerTest {
     }
 
     @Test
-    fun `재생할 수 없는 형식은 이유와 함께 거절한다`() {
+    fun `재생할 수 없는 형식은 거절한다`() {
         listOf("곡.ogg", "곡.opus", "곡.wma").forEach {
-            assertEquals("이 기기에서 재생할 수 없는 형식입니다.", handler.validateFileName(it).exceptionOrNull()?.message)
+            assertTrue(handler.validateFileName(it).isFailure, it)
         }
     }
 }

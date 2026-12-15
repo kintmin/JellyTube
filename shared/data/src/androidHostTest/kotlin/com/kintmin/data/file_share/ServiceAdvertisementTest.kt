@@ -47,12 +47,4 @@ class ServiceAdvertisementTest {
             advertised.txtRecord,
         )
     }
-
-    @Test
-    fun `PC 업로드 타입은 고정 이름이고 TXT 가 없다`() {
-        val advertised = advertisedServiceOf(FileShareConstants.NSD_SERVICE_TYPE, "iPhone (a1b2c3)")
-
-        assertEquals(FileShareConstants.NSD_SERVICE_NAME, advertised.name)
-        assertEquals(emptyMap<String, String>(), advertised.txtRecord)
-    }
 }

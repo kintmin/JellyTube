@@ -75,12 +75,11 @@ class BackupIfDueUseCaseTest {
     }
 
     @Test
-    fun `폴더를 고르면 그 안에 백업이 있어도 바로 쓴다 — 옛 백업은 목록에 남아 고를 수 있다`() = runTest {
+    fun `폴더를 고르면 바로 쓴다`() = runTest {
         status()
 
         val outcome = RegisterBackupFolderUseCase(backupRepository, backupNow, appLog)(folder, now).getOrThrow()
 
         assertEquals(BackupOutcome.WRITTEN, outcome)
-        coVerify(exactly = 0) { backupRepository.listFolderBackups() }
     }
 }

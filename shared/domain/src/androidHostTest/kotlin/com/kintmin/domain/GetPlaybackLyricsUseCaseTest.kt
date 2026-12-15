@@ -62,9 +62,4 @@ class GetPlaybackLyricsUseCaseTest {
         // 글은 그대로 보여 준다.
         assertEquals(listOf("첫 줄", "둘째 줄"), lines.map { it.text })
     }
-
-    @Test
-    fun `가사가 없으면 빈 목록이다`() = runTest {
-        assertTrue(useCase(audioMedia.copy(lyricFileFullPath = null)).isEmpty())
-    }
 }

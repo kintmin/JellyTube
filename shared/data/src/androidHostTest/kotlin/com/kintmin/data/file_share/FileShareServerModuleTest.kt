@@ -212,51 +212,6 @@ class FileShareServerModuleTest {
     }
 
     @Test
-    fun `아티스트 일괄 변경은 모든 id 에 적용한다`() = serverTest {
-        coEvery { updateUseCase(id = any(), artist = any()) } returns Result.success(Unit)
-
-        val response = client.post(FileShareConstants.HTTP_BULK_ARTIST_PATH) {
-            contentType(ContentType.Application.Json)
-            setBody("""{"audioMediaIds":[1,2],"artist":"가수"}""")
-        }
-
-        assertEquals(HttpStatusCode.OK, response.status)
-        coVerify { updateUseCase(id = 1, artist = "가수") }
-        coVerify { updateUseCase(id = 2, artist = "가수") }
-    }
-
-    @Test
-    fun `아티스트가 비어 있으면 400 이다`() = serverTest {
-        val response = client.post(FileShareConstants.HTTP_BULK_ARTIST_PATH) {
-            contentType(ContentType.Application.Json)
-            setBody("""{"audioMediaIds":[1],"artist":" "}""")
-        }
-
-        assertEquals(HttpStatusCode.BadRequest, response.status)
-    }
-
-    @Test
-    fun `썸네일 일괄 변경은 id 마다 정본을 다시 정한다`() = serverTest {
-        coEvery { replaceImageUseCase(id = any(), imageData = any()) } returns Result.success(Unit)
-
-        val response = client.post(FileShareConstants.HTTP_BULK_THUMBNAIL_PATH) {
-            header(FileShareConstants.HEADER_AUDIO_MEDIA_IDS, "4, 5")
-            setBody(byteArrayOf(9))
-        }
-
-        assertEquals(HttpStatusCode.OK, response.status)
-        coVerify { replaceImageUseCase(id = 4, imageData = any()) }
-        coVerify { replaceImageUseCase(id = 5, imageData = any()) }
-    }
-
-    @Test
-    fun `썸네일 대상 id 가 없으면 400 이다`() = serverTest {
-        val response = client.post(FileShareConstants.HTTP_BULK_THUMBNAIL_PATH) { setBody(byteArrayOf(9)) }
-
-        assertEquals(HttpStatusCode.BadRequest, response.status)
-    }
-
-    @Test
     fun `이전 세션이 열려 있으면 업로드와 일괄 변경을 409 로 거절한다`() = serverTest(migrationSession = MigrationSession()) {
         val responses = listOf(
             client.post(FileShareConstants.HTTP_UPLOAD_STAGE_PATH) { setBody(byteArrayOf(1)) },

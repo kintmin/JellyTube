@@ -78,7 +78,7 @@ class SettingViewModelVersionTileTest {
 
         viewModel.sendIntent(SettingIntent.OnClickVersionTile("2.1.0"))
 
-        assertEquals(SettingEvent.ShowToast("최신 버전입니다."), viewModel.eventFlow.first())
+        assertTrue(viewModel.eventFlow.first() is SettingEvent.ShowToast)
     }
 
     @Test

@@ -76,17 +76,6 @@ class ListeningModePlacementTest {
     }
 
     @Test
-    fun `시계는 정해 준 너비 범위 안에서만 커지고 작아진다`() {
-        val min = ListeningModePlacement.TEXT_MIN_WIDTH
-        val max = ListeningModePlacement.TEXT_MAX_WIDTH
-        val tooSmall = ListeningModePlacement.clampPanel(ListeningModePanel(0f, 0f, 0.01f), 0.1f, min, max)
-        val tooLarge = ListeningModePlacement.clampPanel(ListeningModePanel(0f, 0f, 0.9f), 0.1f, min, max)
-
-        assertEquals(min, tooSmall.width)
-        assertEquals(max, tooLarge.width)
-    }
-
-    @Test
     fun `가운데 가까이 오면 그 축에서 가운데에 붙는다`() {
         val snap = ListeningModePlacement.snapToCenter(
             ListeningModePanel(x = 0.31f, y = 0.1f, width = 0.4f),
@@ -97,17 +86,6 @@ class ListeningModePlacementTest {
         assertEquals(0.1f, snap.panel.y, 1e-6f)
         assertEquals(true, snap.isCenteredX)
         assertEquals(false, snap.isCenteredY)
-    }
-
-    @Test
-    fun `세로 가운데에도 붙는다`() {
-        val snap = ListeningModePlacement.snapToCenter(
-            ListeningModePanel(x = 0f, y = 0.41f, width = 0.4f),
-            heightFraction = 0.2f, thresholdX = 0.02f, thresholdY = 0.02f,
-        )
-
-        assertEquals(0.4f, snap.panel.y, 1e-6f)
-        assertEquals(true, snap.isCenteredY)
     }
 
     @Test

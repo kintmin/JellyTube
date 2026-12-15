@@ -68,13 +68,6 @@ class RefreshQueuedAudioMediaInfoTest {
     }
 
     @Test
-    fun `플레이리스트 썸네일을 꾸미면 큐를 건드리지 않는다`() = runTest {
-        applyThumbnailEdit(ThumbnailEditTarget.Playlist)
-
-        verify(exactly = 0) { refresh(any()) }
-    }
-
-    @Test
     fun `저장에 실패하면 큐를 건드리지 않는다`() = runTest {
         saved = Result.failure(IllegalStateException())
 

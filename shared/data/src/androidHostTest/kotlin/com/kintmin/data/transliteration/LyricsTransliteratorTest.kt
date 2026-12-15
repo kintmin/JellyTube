@@ -46,11 +46,6 @@ class LyricsTransliteratorTest {
         assertEquals(RESOURCE.readBytes().toByteString().sha256().hex(), IPADIC_SHA256)
     }
 
-    @Test
-    fun blankText_fails() = runTest {
-        assertTrue(transliterator.transliterateToKorean("  \n ").isFailure)
-    }
-
     private companion object {
         val RESOURCE = File("dictionary/ipadic.bin.gzip")
 

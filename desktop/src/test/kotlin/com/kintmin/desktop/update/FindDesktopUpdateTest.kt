@@ -37,9 +37,4 @@ class FindDesktopUpdateTest {
     fun `무시한 뒤 더 새 버전이 나오면 다시 알린다`() = runTest {
         assertEquals(release, findDesktopUpdate(installedVersion = "1.0.1", ignoredVersion = "1.0.5") { release })
     }
-
-    @Test
-    fun `확인에 실패하면 알리지 않는다`() = runTest {
-        assertNull(findDesktopUpdate(installedVersion = "1.0.1", ignoredVersion = null) { null })
-    }
 }

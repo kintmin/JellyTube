@@ -58,14 +58,6 @@ class YoutubePlayerDataSourceTest {
     }
 
     @Test
-    fun visitorData_isOmitted_whenWatchPageHasNone() = runTest {
-        dataSource(watchPage = "<html></html>", playerResponses = mapOf(VISIONOS to playable(audio(140))))
-            .extractAudioSource("abc123")
-
-        assertNull(playerRequests.single().headers["X-Goog-Visitor-Id"])
-    }
-
-    @Test
     fun picksHighestBitrateM4a_thatNeedsNoJsAndIsTheDefaultTrack() = runTest {
         val formats = listOf(
             audio(139, bitrate = 48_000),

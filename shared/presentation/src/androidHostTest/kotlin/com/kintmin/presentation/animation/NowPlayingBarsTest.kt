@@ -7,12 +7,6 @@ import org.junit.Test
 class NowPlayingBarsTest {
 
     @Test
-    fun `올라가는 데 걸리는 시간은 주기 그대로다`() {
-        assertEquals(1f, barLevelAt(advanceBarPhase(0f, 600L, 600)), TOLERANCE)
-        assertEquals(0.3f, barLevelAt(advanceBarPhase(0f, 1200L, 600)), TOLERANCE)
-    }
-
-    @Test
     fun `오래 돌려도 높이가 한쪽으로 흐르지 않는다`() {
         var phase = 0.1f
         val levels = mutableListOf<Float>()

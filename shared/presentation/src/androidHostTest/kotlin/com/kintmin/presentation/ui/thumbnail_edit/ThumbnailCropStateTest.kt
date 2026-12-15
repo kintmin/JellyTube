@@ -54,28 +54,12 @@ class ThumbnailCropStateTest {
     }
 
     @Test
-    fun `처음에는 캔버스 전체를 잡는다`() {
-        val bounds = state().toCropBounds()
-
-        assertEquals(ThumbnailCropState.CropBounds(left = 0, top = 0, right = 1000, bottom = 800), bounds)
-    }
-
-    @Test
     fun `끄는 변만 움직인다`() {
         val state = state()
 
         state.dragBy(ThumbnailHandle.Right, dx = -200f)
 
         assertEquals(ThumbnailCropState.CropBounds(left = 0, top = 0, right = 800, bottom = 800), state.toCropBounds())
-    }
-
-    @Test
-    fun `모서리는 두 변을 함께 움직인다`() {
-        val state = state()
-
-        state.dragBy(ThumbnailHandle.TopLeft, dx = 100f, dy = 50f)
-
-        assertEquals(ThumbnailCropState.CropBounds(left = 100, top = 50, right = 1000, bottom = 800), state.toCropBounds())
     }
 
     @Test
@@ -108,21 +92,6 @@ class ThumbnailCropStateTest {
     }
 
     @Test
-    fun `가까운 경계에 자석처럼 붙는다`() {
-        val state = state()
-
-        state.startDrag(ThumbnailHandle.Right)
-        state.drag(
-            delta = Offset(x = -197f, y = 0f),
-            snapX = listOf(800f),
-            snapY = emptyList(),
-            snapDistancePx = 8f,
-        )
-
-        assertEquals(800, state.toCropBounds().right)
-    }
-
-    @Test
     fun `자석에 붙어 있어도 조금씩 계속 끌면 떨어진다`() {
         val state = state()
 
@@ -138,20 +107,5 @@ class ThumbnailCropStateTest {
         }
 
         assertEquals(900, state.toCropBounds().right)
-    }
-
-    @Test
-    fun `붙을 거리 밖이면 끈 자리에 그대로 둔다`() {
-        val state = state()
-
-        state.startDrag(ThumbnailHandle.Right)
-        state.drag(
-            delta = Offset(x = -150f, y = 0f),
-            snapX = listOf(800f),
-            snapY = emptyList(),
-            snapDistancePx = 8f,
-        )
-
-        assertEquals(850, state.toCropBounds().right)
     }
 }

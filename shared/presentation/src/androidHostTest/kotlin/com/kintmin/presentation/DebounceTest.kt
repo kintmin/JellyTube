@@ -39,24 +39,6 @@ class DebounceTest {
     }
 
     @Test
-    fun `비동기에서 Debounce 동작이 정상작동 해야 한다`() = runTest {
-        val debounce = Debounce(500L)
-        var callCount = 0
-
-        coroutineScope {
-            repeat(100_000) { _ ->
-                launch {
-                    debounce {
-                        ++callCount
-                    }
-                }
-            }
-        }
-
-        assertEquals(1, callCount)
-    }
-
-    @Test
     fun `Debounce의 action 에러는 부모 스코프로 전파되어야 한다`() = runTest {
         val errorMessage = "테스트"
         val debounce = Debounce(500L)

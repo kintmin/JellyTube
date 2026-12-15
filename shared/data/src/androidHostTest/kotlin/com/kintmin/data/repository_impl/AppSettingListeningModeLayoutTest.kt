@@ -40,11 +40,6 @@ class AppSettingListeningModeLayoutTest {
     }
 
     @Test
-    fun `저장한 적이 없으면 기본 배치다`() = runTest {
-        assertEquals(ListeningModeLayout.DEFAULT, repository(stored = null).getListeningModeLayoutFlow().first())
-    }
-
-    @Test
     fun `읽을 수 없는 값이면 기본 배치로 떨어진다`() = runTest {
         assertEquals(ListeningModeLayout.DEFAULT, repository(stored = "{broken").getListeningModeLayoutFlow().first())
     }

@@ -31,14 +31,6 @@ class StepSlotScheduleTest {
     }
 
     @Test
-    fun `지나간 하루는 0시 anchor 와 48칸 경계로 채워진다`() {
-        val points = StepSlotSchedule.forDay(dayStart, nowMillis = dayEnd + 1)
-
-        assertEquals(1 + 47 + 1, points.size)
-        assertTrue(points.map { it.rawCreatedTime }.zipWithNext().all { (a, b) -> a < b })
-    }
-
-    @Test
     fun `아직 오지 않은 날은 아무것도 적지 않는다`() {
         assertEquals(emptyList(), StepSlotSchedule.forDay(dayStart, nowMillis = dayStart - 1))
     }

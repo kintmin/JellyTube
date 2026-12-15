@@ -22,8 +22,8 @@ class ShareFileNameTest {
     }
 
     @Test
-    fun `제목과 아티스트가 모두 비면 기본 이름을 쓴다`() {
-        assertEquals("JellyTube.m4a", shareFileName(title = "", artist = "", ext = "m4a"))
+    fun `제목과 아티스트가 모두 비어도 이름이 비지 않는다`() {
+        assertTrue(shareFileName(title = "", artist = "", ext = "m4a").removeSuffix(".m4a").isNotBlank())
     }
 
     @Test

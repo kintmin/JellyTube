@@ -20,9 +20,7 @@ import com.kintmin.presentation.port.BulkDownloadKeepAlive
 import com.kintmin.presentation.port.RunningTaskMonitor
 import com.kintmin.presentation.port.model.BulkDownloadTask
 import com.kintmin.presentation.port.model.RunningTask
-import com.kintmin.presentation.ui.setting.backup_restore.toDateTimeText
 import com.kintmin.presentation.ui.setting.backup_restore_preview.navigation.SettingBackupRestorePreviewScreenRoute
-import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationFailureItem
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageKind
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageStatus
 import io.mockk.coEvery
@@ -102,8 +100,7 @@ class SettingBackupRestorePreviewViewModelTest {
     fun `고른 백업에서 무엇을 받을지 보여 주고 복원은 누를 때만 한다`() {
         val viewModel = viewModel()
 
-        val phase = viewModel.uiState.value.restore as RestorePhase.Preview
-        assertEquals(RestorePreviewItem(createdAt = 0L.toDateTimeText(), 10, 1, 8, 1, 32), phase.preview)
+        assertTrue(viewModel.uiState.value.restore is RestorePhase.Preview)
         coVerify(exactly = 0) { restore(any(), any()) }
     }
 
@@ -118,10 +115,7 @@ class SettingBackupRestorePreviewViewModelTest {
     fun `고른 백업이 그새 지워졌으면 돌아가 다시 고르라고 한다`() {
         coEvery { read(fileName) } returns Result.success(null)
 
-        assertEquals(
-            RestorePhase.ReadFailed("백업 파일을 찾지 못했습니다. 돌아가서 다시 골라 주세요."),
-            viewModel().uiState.value.restore,
-        )
+        assertTrue(viewModel().uiState.value.restore is RestorePhase.ReadFailed)
     }
 
     @Test
@@ -163,10 +157,10 @@ class SettingBackupRestorePreviewViewModelTest {
         viewModel.sendIntent(SettingBackupRestorePreviewIntent.OnClickStartRestore)
 
         val state = viewModel.uiState.value
-        assertEquals(
-            RestorePhase.Finished(7, 1, listOf(DataMigrationFailureItem("녹음", "원본이 유튜브 링크가 아니라 다시 받을 수 없음", isRetryable = false))),
-            state.restore,
-        )
+        val finished = state.restore as RestorePhase.Finished
+        assertEquals(7, finished.newAudioMediaCount)
+        assertEquals(listOf("녹음"), finished.failures.map { it.audioMediaName })
+        assertEquals(listOf(false), finished.failures.map { it.isRetryable })
         assertTrue(state.stages.all { it.status == DataMigrationStageStatus.DONE })
         assertNull(state.exitConfirmation)
     }

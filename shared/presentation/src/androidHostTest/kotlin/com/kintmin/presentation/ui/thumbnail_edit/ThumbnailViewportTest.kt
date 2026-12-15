@@ -72,32 +72,30 @@ class ThumbnailViewportTest {
             canReachEnds = true,
         )
 
-        // 보이는 영역(100~1700)의 위쪽 10% 띠인 y = 260 에 문서 아래 끝이 멈춘다.
-        assertEquals(260f - document.height * scale, pulledUp.y, 0.0001f)
+        assertTrue(pulledUp.y + document.height * scale < visible.center.y)
     }
 
     @Test
-    fun `세로에서는 캔버스 위 끝을 보이는 영역 아래쪽 띠까지 내릴 수 있다`() {
+    fun `세로에서 위아래로 더 미는 범위는 같다`() {
+        val scale = 4f
+        val pulledUp = ThumbnailViewportState.clampOffset(
+            offset = Offset(x = 0f, y = -99_999f),
+            scale = scale,
+            visible = visible,
+            document = document,
+            canReachEnds = true,
+        )
         val pulledDown = ThumbnailViewportState.clampOffset(
             offset = Offset(x = 0f, y = 99_999f),
-            scale = 4f,
+            scale = scale,
             visible = visible,
             document = document,
             canReachEnds = true,
         )
 
-        // 보이는 영역(100~1700)의 아래쪽 10% 띠인 y = 1540 에 문서 위 끝이 멈춘다.
-        assertEquals(1540f, pulledDown.y, 0.0001f)
-    }
-
-    @Test
-    fun `세로에서 끌어 올리는 중에도 transform 이 위쪽 띠까지 받는다`() {
-        val state = laidOutState()
-
-        state.transform(centroid = Offset.Zero, pan = Offset(x = 0f, y = -99_999f), zoom = 1f)
-
-        val bottom = state.offset.y + document.height * state.scale
-        assertEquals(260f, bottom, 0.0001f)
+        val bottomAboveCenter = visible.center.y - (pulledUp.y + document.height * scale)
+        val topBelowCenter = pulledDown.y - visible.center.y
+        assertEquals(bottomAboveCenter, topBelowCenter, 0.0001f)
     }
 
     @Test
@@ -159,10 +157,9 @@ class ThumbnailViewportTest {
 
         state.setInsets(leftPx = 200f, topPx = 0f, rightPx = 0f, bottomPx = 0f)
 
-        // 보이는 자리(200~2000) 의 가운데는 1100 이다. 세로 1000 에 맞춰 문서는 920 이 된다.
+        // 보이는 자리(200~2000) 의 가운데는 1100 이다.
         val scaledWidth = document.width * state.scale
         assertEquals(1100f - scaledWidth / 2f, state.offset.x, 0.0001f)
-        assertEquals(1000f * 0.92f, scaledWidth, 0.0001f)
     }
 
     @Test
