@@ -1,7 +1,6 @@
 package com.kintmin.presentation.ui.audio_add.device_audio
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -37,14 +36,11 @@ fun DeviceAudioImportBottomSheetView(
         // 머리말을 Column 으로 감싸면 LazyColumn 이 높이 제약을 잃는다. 같은 리스트에 넣는다.
         LazyColumn(modifier = Modifier.fillMaxWidth().keepScrollInsideSheet()) {
             item(key = "header") {
-                Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
-                    Text(text = "기기 음악 가져오기", style = MaterialTheme.typography.titleLarge)
-                    Text(
-                        text = "복사하지 않고 그 자리의 파일을 재생합니다. 새 파일은 같은 폴더를 다시 등록해 들입니다.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text(
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                    text = "기기 음악 가져오기",
+                    style = MaterialTheme.typography.titleLarge,
+                )
             }
             item(key = "pick_files") {
                 ListItem(
