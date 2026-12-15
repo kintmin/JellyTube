@@ -20,8 +20,8 @@ import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCa
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.port.model.toMediaControlData
-import com.kintmin.presentation.ui.common.DownloadPlaylistUiState
-import com.kintmin.presentation.ui.common.relativeDateLabel
+import com.kintmin.presentation.component.DownloadPlaylistUiState
+import com.kintmin.presentation.ui.audio_add.relativeDateLabel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow

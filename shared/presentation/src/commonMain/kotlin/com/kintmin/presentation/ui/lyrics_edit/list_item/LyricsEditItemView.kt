@@ -40,8 +40,8 @@ import com.kintmin.presentation.extension.toLyricsTimeLabel
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted
 import com.kintmin.presentation.theme.destructiveContent
-import com.kintmin.presentation.ui.common.JellyTubeDropdownMenu
-import com.kintmin.presentation.ui.common.UnderlineTextField
+import com.kintmin.presentation.component.JellyTubeDropdownMenu
+import com.kintmin.presentation.component.UnderlineTextField
 import com.kintmin.presentation.ui.lyrics_edit.LyricsEditUiState.EditRow
 
 @Composable

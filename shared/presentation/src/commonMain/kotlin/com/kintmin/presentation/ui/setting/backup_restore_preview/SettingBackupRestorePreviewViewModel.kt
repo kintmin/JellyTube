@@ -20,7 +20,7 @@ import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.BulkDownloadKeepAlive
 import com.kintmin.presentation.port.RunningTaskMonitor
 import com.kintmin.presentation.port.model.BulkDownloadTask
-import com.kintmin.presentation.ui.common.toText
+import com.kintmin.presentation.component.toText
 import com.kintmin.presentation.ui.setting.backup_restore.toBackupReadMessage
 import com.kintmin.presentation.ui.setting.backup_restore.toDateTimeText
 import com.kintmin.presentation.ui.setting.backup_restore_preview.navigation.SettingBackupRestorePreviewScreenRoute

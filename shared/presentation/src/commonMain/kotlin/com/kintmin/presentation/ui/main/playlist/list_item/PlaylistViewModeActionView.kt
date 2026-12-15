@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.domain.playlist.model.PlaylistViewMode
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentSubtle
-import com.kintmin.presentation.ui.common.JellyTubeDropdownMenu
+import com.kintmin.presentation.component.JellyTubeDropdownMenu
 
 /** 아이콘은 다음이 아니라 지금 보기 방식을 그린다. 고르는 것은 펼친 메뉴에서 이름을 보고 한다. */
 @Composable

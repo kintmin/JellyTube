@@ -31,10 +31,10 @@ import com.kintmin.domain.audio_media.rule.AudioMediaTextLimit
 import com.kintmin.domain.common.flattenNewlines
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.destructiveContent
-import com.kintmin.presentation.ui.common.DialogButtonRow
-import com.kintmin.presentation.ui.common.DialogColumn
-import com.kintmin.presentation.ui.common.JellyTubeDialog
-import com.kintmin.presentation.ui.common.UnderlineTextField
+import com.kintmin.presentation.component.DialogButtonRow
+import com.kintmin.presentation.component.DialogColumn
+import com.kintmin.presentation.component.JellyTubeDialog
+import com.kintmin.presentation.component.UnderlineTextField
 
 private enum class SaveMode { Overwrite, NewMedia }
 

@@ -34,7 +34,7 @@ import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.selectedFill
-import com.kintmin.presentation.ui.common.JellyTubeDialog
+import com.kintmin.presentation.component.JellyTubeDialog
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.datetime.LocalDateTime
 

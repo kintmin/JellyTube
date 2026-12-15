@@ -79,16 +79,16 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionUnlinkButton
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaDescriptionView
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaDetailInfoView
-import com.kintmin.presentation.ui.common.BottomActionBar
-import com.kintmin.presentation.ui.common.BottomActionButton
-import com.kintmin.presentation.ui.common.DetailTopAppBar
-import com.kintmin.presentation.ui.common.FittedArtwork
-import com.kintmin.presentation.ui.common.FullScreenImageViewer
-import com.kintmin.presentation.ui.common.SideColumnWidth
-import com.kintmin.presentation.ui.common.fittedArtworkHeight
-import com.kintmin.presentation.ui.common.JellyTubeDropdownMenu
-import com.kintmin.presentation.ui.common.SectionHeader
-import com.kintmin.presentation.ui.common.isLandscapeWindow
+import com.kintmin.presentation.component.BottomActionBar
+import com.kintmin.presentation.component.BottomActionButton
+import com.kintmin.presentation.component.DetailTopAppBar
+import com.kintmin.presentation.component.FittedArtwork
+import com.kintmin.presentation.component.FullScreenImageViewer
+import com.kintmin.presentation.component.SideColumnWidth
+import com.kintmin.presentation.component.fittedArtworkHeight
+import com.kintmin.presentation.component.JellyTubeDropdownMenu
+import com.kintmin.presentation.component.SectionHeader
+import com.kintmin.presentation.component.isLandscapeWindow
 import com.kintmin.presentation.ui.playlist_edit.dialog.DeleteFullAudioMediaListDialog
 import org.koin.compose.viewmodel.koinViewModel
 

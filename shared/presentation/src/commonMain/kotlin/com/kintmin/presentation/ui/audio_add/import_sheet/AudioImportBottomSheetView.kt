@@ -22,9 +22,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.audio_add.DeviceFolderUiState
-import com.kintmin.presentation.ui.common.JellyTubeBottomSheet
-import com.kintmin.presentation.ui.common.SectionHeader
-import com.kintmin.presentation.ui.common.keepScrollInsideSheet
+import com.kintmin.presentation.component.JellyTubeBottomSheet
+import com.kintmin.presentation.component.SectionHeader
+import com.kintmin.presentation.component.keepScrollInsideSheet
 
 /**
  * [isDeviceFolderListSupported] 이면 기기 폴더를 골라 그 자리의 파일을 가리키고, 아니면 고른 폴더를

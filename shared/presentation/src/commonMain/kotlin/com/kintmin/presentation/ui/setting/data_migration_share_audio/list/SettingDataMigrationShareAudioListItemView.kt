@@ -22,8 +22,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.AudioArtwork
-import com.kintmin.presentation.ui.common.SelectionCheckIndicator
+import com.kintmin.presentation.component.AudioArtwork
+import com.kintmin.presentation.component.SelectionCheckIndicator
 
 @Composable
 fun SettingDataMigrationShareAudioListItemView(

@@ -3,8 +3,8 @@ package com.kintmin.presentation.ui.karaoke_pitch.view
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.PointerInputScope
-import com.kintmin.presentation.ui.custom_ui.timeline.TimelineViewportState
-import com.kintmin.presentation.ui.custom_ui.timeline.panAndZoom
+import com.kintmin.presentation.component.timeline.TimelineViewportState
+import com.kintmin.presentation.component.timeline.panAndZoom
 
 /**
  * 짧게 누르면 그 시각으로 옮기고, 끌면 화면 이동, 두 손가락이면 확대/축소한다.

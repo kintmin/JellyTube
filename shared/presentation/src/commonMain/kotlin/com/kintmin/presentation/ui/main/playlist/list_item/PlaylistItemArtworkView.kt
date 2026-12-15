@@ -24,7 +24,7 @@ import com.kintmin.presentation.animation.playingHalo
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.artworkAccentFallback
 import com.kintmin.presentation.theme.overlayScrimStrong
-import com.kintmin.presentation.ui.common.AudioArtwork
+import com.kintmin.presentation.component.AudioArtwork
 
 @Composable
 fun PlaylistItemArtworkView(

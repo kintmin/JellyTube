@@ -50,16 +50,16 @@ import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionRowView
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionUnlinkButton
 import com.kintmin.presentation.ui.audio_media_information_edit.dialog.RemoveLinkedPlaylistDialog
-import com.kintmin.presentation.ui.common.DetailTopAppBar
-import com.kintmin.presentation.ui.common.EditableArtwork
-import com.kintmin.presentation.ui.common.JellyTubeBottomSheet
-import com.kintmin.presentation.ui.common.SectionHeader
-import com.kintmin.presentation.ui.common.SideColumnWidth
-import com.kintmin.presentation.ui.common.UnderlineTextField
-import com.kintmin.presentation.ui.common.fittedArtworkHeight
-import com.kintmin.presentation.ui.common.imeAwareContentWindowInsets
-import com.kintmin.presentation.ui.common.isLandscapeWindow
-import com.kintmin.presentation.ui.common.keepScrollInsideSheet
+import com.kintmin.presentation.component.DetailTopAppBar
+import com.kintmin.presentation.component.EditableArtwork
+import com.kintmin.presentation.component.JellyTubeBottomSheet
+import com.kintmin.presentation.component.SectionHeader
+import com.kintmin.presentation.component.SideColumnWidth
+import com.kintmin.presentation.component.UnderlineTextField
+import com.kintmin.presentation.component.fittedArtworkHeight
+import com.kintmin.presentation.component.imeAwareContentWindowInsets
+import com.kintmin.presentation.component.isLandscapeWindow
+import com.kintmin.presentation.component.keepScrollInsideSheet
 import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistAddButtonView
 import org.koin.compose.viewmodel.koinViewModel
 

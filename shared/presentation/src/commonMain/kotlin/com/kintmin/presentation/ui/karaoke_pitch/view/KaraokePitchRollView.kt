@@ -43,8 +43,8 @@ import com.kintmin.presentation.theme.accentMid
 import com.kintmin.presentation.theme.contentMuted
 import com.kintmin.presentation.theme.outlineSubtle
 import com.kintmin.presentation.theme.subtleFill
-import com.kintmin.presentation.ui.custom_ui.timeline.TimelineViewportState
-import com.kintmin.presentation.ui.custom_ui.timeline.rememberTimelineViewportState
+import com.kintmin.presentation.component.timeline.TimelineViewportState
+import com.kintmin.presentation.component.timeline.rememberTimelineViewportState
 
 private val BLACK_KEYS = setOf(1, 3, 6, 8, 10)
 

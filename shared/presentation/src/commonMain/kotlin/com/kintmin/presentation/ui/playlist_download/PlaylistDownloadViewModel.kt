@@ -16,7 +16,7 @@ import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.BulkDownloadKeepAlive
 import com.kintmin.presentation.port.RunningTaskMonitor
 import com.kintmin.presentation.port.model.BulkDownloadTask
-import com.kintmin.presentation.ui.common.toText
+import com.kintmin.presentation.component.toText
 import com.kintmin.presentation.ui.playlist_download.navigation.PlaylistDownloadScreenRoute
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationFailureItem
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageItem

@@ -22,8 +22,8 @@ import com.kintmin.domain.karaoke_pitch.model.KaraokePitchProgress
 import com.kintmin.presentation.extension.toFileSizeText
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.ui.common.DelayedProgressIndicator
-import com.kintmin.presentation.ui.common.EmptyStateView
+import com.kintmin.presentation.component.DelayedProgressIndicator
+import com.kintmin.presentation.component.EmptyStateView
 import com.kintmin.presentation.ui.karaoke_pitch.KaraokePitchUiState.Failure
 import com.kintmin.presentation.ui.karaoke_pitch.KaraokePitchUiState.Phase
 import kotlin.math.roundToInt

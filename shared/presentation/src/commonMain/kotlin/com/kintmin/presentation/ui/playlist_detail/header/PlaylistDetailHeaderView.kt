@@ -42,8 +42,8 @@ import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentSubtle
 import com.kintmin.presentation.theme.overlayContent
 import com.kintmin.presentation.theme.overlayScrim
-import com.kintmin.presentation.ui.common.AudioArtwork
-import com.kintmin.presentation.ui.common.FullScreenImageViewer
+import com.kintmin.presentation.component.AudioArtwork
+import com.kintmin.presentation.component.FullScreenImageViewer
 
 @Composable
 fun PlaylistDetailHeaderView(

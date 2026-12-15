@@ -23,12 +23,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.remember_state.rememberReorderState
+import com.kintmin.presentation.component.reorder.rememberReorderState
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.ui.common.JellyTubeBottomSheet
-import com.kintmin.presentation.ui.common.keepScrollInsideSheet
-import com.kintmin.presentation.ui.common.ReorderableItem
+import com.kintmin.presentation.component.JellyTubeBottomSheet
+import com.kintmin.presentation.component.keepScrollInsideSheet
+import com.kintmin.presentation.component.reorder.ReorderableItem
 import com.kintmin.presentation.ui.main.playlist.PlaylistItemUiState
 
 private val ITEM_HEIGHT = 56.dp

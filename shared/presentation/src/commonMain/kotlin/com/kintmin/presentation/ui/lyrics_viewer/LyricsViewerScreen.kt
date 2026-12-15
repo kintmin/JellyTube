@@ -41,8 +41,8 @@ import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.destructiveContent
 import com.kintmin.presentation.theme.topAppBarIconSize
-import com.kintmin.presentation.ui.common.DetailTopAppBar
-import com.kintmin.presentation.ui.common.JellyTubeDropdownMenu
+import com.kintmin.presentation.component.DetailTopAppBar
+import com.kintmin.presentation.component.JellyTubeDropdownMenu
 import com.kintmin.presentation.ui.lyrics_viewer.dialog.LyricsDeleteDialog
 import com.kintmin.presentation.ui.lyrics_viewer.list_item.LyricsViewerLineView
 import com.kintmin.presentation.ui.player_bar.PlayerBar

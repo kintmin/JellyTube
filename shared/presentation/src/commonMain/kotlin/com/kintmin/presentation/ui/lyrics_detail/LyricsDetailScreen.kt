@@ -18,9 +18,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.BottomActionBar
-import com.kintmin.presentation.ui.common.BottomActionButton
-import com.kintmin.presentation.ui.common.DetailTopAppBar
+import com.kintmin.presentation.component.BottomActionBar
+import com.kintmin.presentation.component.BottomActionButton
+import com.kintmin.presentation.component.DetailTopAppBar
 import com.kintmin.presentation.ui.lyrics_detail.list_item.LyricsDetailLineView
 import org.koin.compose.viewmodel.koinViewModel
 

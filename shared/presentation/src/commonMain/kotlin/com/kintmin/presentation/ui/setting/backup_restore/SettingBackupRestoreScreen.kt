@@ -17,7 +17,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.kintmin.presentation.platform.rememberBackupFolderPicker
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.DetailTopAppBar
+import com.kintmin.presentation.component.DetailTopAppBar
 import com.kintmin.presentation.ui.setting.backup_restore.view.BackupSectionView
 import com.kintmin.presentation.ui.setting.backup_restore.view.RestoreSectionView
 import org.koin.compose.viewmodel.koinViewModel

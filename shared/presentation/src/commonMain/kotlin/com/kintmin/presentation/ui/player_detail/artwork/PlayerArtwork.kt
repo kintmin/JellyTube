@@ -21,7 +21,7 @@ import coil3.size.Scale
 import com.kintmin.presentation.theme.artworkBackdropFallback
 import com.kintmin.presentation.theme.darken
 import com.kintmin.presentation.theme.lighten
-import com.kintmin.presentation.ui.common.artworkDominantColorArgb
+import com.kintmin.presentation.remember_state.artworkDominantColorArgb
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import okio.Path.Companion.toPath

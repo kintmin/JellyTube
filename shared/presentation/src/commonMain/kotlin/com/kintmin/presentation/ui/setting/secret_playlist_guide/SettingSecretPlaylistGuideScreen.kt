@@ -31,9 +31,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.BottomActionBar
-import com.kintmin.presentation.ui.common.BottomActionButton
-import com.kintmin.presentation.ui.common.DetailTopAppBar
+import com.kintmin.presentation.component.BottomActionBar
+import com.kintmin.presentation.component.BottomActionButton
+import com.kintmin.presentation.component.DetailTopAppBar
 import com.kintmin.presentation.ui.setting.section.SettingNoticeCardView
 
 @Composable

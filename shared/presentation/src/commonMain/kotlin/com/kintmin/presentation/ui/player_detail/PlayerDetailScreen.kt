@@ -87,7 +87,7 @@ import com.kintmin.presentation.theme.overlayContent
 import com.kintmin.presentation.theme.overlayContentMuted
 import com.kintmin.presentation.theme.overlayContentSecondary
 import com.kintmin.presentation.theme.overlayScrimSoft
-import com.kintmin.presentation.ui.common.PlaybackToggleButton
+import com.kintmin.presentation.component.PlaybackToggleButton
 import com.kintmin.presentation.ui.player_detail.artwork.ARTWORK_TRANSITION_MILLIS
 import com.kintmin.presentation.ui.player_detail.artwork.PlayerArtworkView
 import com.kintmin.presentation.ui.player_detail.artwork.isFor

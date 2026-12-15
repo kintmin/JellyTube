@@ -21,10 +21,10 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.domain.listening_mode.rule.ListeningModeTexts
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.destructiveContent
-import com.kintmin.presentation.ui.common.DialogButtonRow
-import com.kintmin.presentation.ui.common.DialogColumn
-import com.kintmin.presentation.ui.common.JellyTubeDialog
-import com.kintmin.presentation.ui.common.UnderlineTextField
+import com.kintmin.presentation.component.DialogButtonRow
+import com.kintmin.presentation.component.DialogColumn
+import com.kintmin.presentation.component.JellyTubeDialog
+import com.kintmin.presentation.component.UnderlineTextField
 
 /** 고칠 글씨. [id] 가 null 이면 새로 넣는다. */
 data class ListeningModeTextDialogTarget(val id: Long?, val content: String)

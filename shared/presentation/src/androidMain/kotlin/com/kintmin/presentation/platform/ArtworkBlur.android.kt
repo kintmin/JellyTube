@@ -1,9 +1,9 @@
 package com.kintmin.presentation.platform
 
 import android.graphics.Bitmap
-import com.kintmin.presentation.ui.common.boxBlur
-import com.kintmin.presentation.ui.common.premultiplyArgb
-import com.kintmin.presentation.ui.common.unpremultiplyArgb
+import com.kintmin.presentation.platform.boxBlur
+import com.kintmin.presentation.platform.premultiplyArgb
+import com.kintmin.presentation.platform.unpremultiplyArgb
 
 internal actual fun blurArtworkBitmap(input: Bitmap, radius: Int): Bitmap {
     // HARDWARE 비트맵은 픽셀을 꺼낼 수 없다.

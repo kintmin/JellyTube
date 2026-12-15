@@ -40,9 +40,9 @@ import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted
 import com.kintmin.presentation.theme.topAppBarIconSize
-import com.kintmin.presentation.ui.common.DetailTopAppBar
-import com.kintmin.presentation.ui.common.EmptyStateView
-import com.kintmin.presentation.ui.common.FloatingSearchFieldHeight
+import com.kintmin.presentation.component.DetailTopAppBar
+import com.kintmin.presentation.component.EmptyStateView
+import com.kintmin.presentation.component.FloatingSearchFieldHeight
 import com.kintmin.presentation.ui.setting.app_log.date_selector.AppLogDateSelectorView
 import org.koin.compose.viewmodel.koinViewModel
 

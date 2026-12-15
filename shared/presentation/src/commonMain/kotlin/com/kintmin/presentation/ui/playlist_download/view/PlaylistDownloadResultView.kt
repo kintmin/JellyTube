@@ -19,7 +19,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeButtonColors
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.FailureListView
+import com.kintmin.presentation.component.FailureListView
 import com.kintmin.presentation.ui.playlist_download.PlaylistDownloadPhase
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationFailureItem
 

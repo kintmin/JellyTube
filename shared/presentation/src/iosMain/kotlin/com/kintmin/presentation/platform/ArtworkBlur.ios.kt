@@ -1,6 +1,6 @@
 package com.kintmin.presentation.platform
 
-import com.kintmin.presentation.ui.common.boxBlur
+import com.kintmin.presentation.platform.boxBlur
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType

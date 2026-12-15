@@ -26,10 +26,10 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kintmin.presentation.platform.KeepScreenOnEffect
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.ConfirmStyle
-import com.kintmin.presentation.ui.common.DetailTopAppBar
-import com.kintmin.presentation.ui.common.JellyTubeConfirmDialog
-import com.kintmin.presentation.ui.common.imeAwareContentWindowInsets
+import com.kintmin.presentation.component.ConfirmStyle
+import com.kintmin.presentation.component.DetailTopAppBar
+import com.kintmin.presentation.component.JellyTubeConfirmDialog
+import com.kintmin.presentation.component.imeAwareContentWindowInsets
 import com.kintmin.presentation.ui.setting.data_migration_receive.view.DataMigrationConfirmView
 import com.kintmin.presentation.ui.setting.data_migration_receive.view.DataMigrationConnectView
 import com.kintmin.presentation.ui.setting.data_migration_receive.view.DataMigrationResultView

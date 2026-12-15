@@ -3,8 +3,8 @@ package com.kintmin.presentation.ui.playlist_edit.dialog
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.ConfirmStyle
-import com.kintmin.presentation.ui.common.JellyTubeConfirmDialog
+import com.kintmin.presentation.component.ConfirmStyle
+import com.kintmin.presentation.component.JellyTubeConfirmDialog
 
 /**
  * 음원 파일 삭제 확인. [audioMediaName] 을 주면 단건으로, 주지 않으면 [selectedMediaCount] 건으로 묻는다.

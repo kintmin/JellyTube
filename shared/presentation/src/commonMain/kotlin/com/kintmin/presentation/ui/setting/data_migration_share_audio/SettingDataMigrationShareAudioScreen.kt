@@ -24,12 +24,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.BottomActionBar
-import com.kintmin.presentation.ui.common.BottomActionButton
-import com.kintmin.presentation.ui.common.CollapsibleSearchField
-import com.kintmin.presentation.ui.common.FloatingSearchFieldHeight
-import com.kintmin.presentation.ui.common.SearchToggleButton
-import com.kintmin.presentation.ui.common.SelectionTopAppBar
+import com.kintmin.presentation.component.BottomActionBar
+import com.kintmin.presentation.component.BottomActionButton
+import com.kintmin.presentation.component.CollapsibleSearchField
+import com.kintmin.presentation.component.FloatingSearchFieldHeight
+import com.kintmin.presentation.component.SearchToggleButton
+import com.kintmin.presentation.component.SelectionTopAppBar
 import com.kintmin.presentation.ui.setting.data_migration_share_audio.list.SettingDataMigrationShareAudioListItemView
 import org.koin.compose.viewmodel.koinViewModel
 

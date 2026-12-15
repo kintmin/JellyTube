@@ -3,8 +3,8 @@ package com.kintmin.presentation.ui.audio_media_detail.dialog
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.ConfirmStyle
-import com.kintmin.presentation.ui.common.JellyTubeConfirmDialog
+import com.kintmin.presentation.component.ConfirmStyle
+import com.kintmin.presentation.component.JellyTubeConfirmDialog
 
 @Composable
 fun KaraokeUnlinkDialog(

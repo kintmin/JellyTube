@@ -1,6 +1,6 @@
 package com.kintmin.presentation.ui.main.floating_action
 
-import com.kintmin.presentation.ui.common.DownloadPlaylistUiState
+import com.kintmin.presentation.component.DownloadPlaylistUiState
 
 data class MainFloatingActionUiState(
     val playlistIdOnDownload: Int? = null,

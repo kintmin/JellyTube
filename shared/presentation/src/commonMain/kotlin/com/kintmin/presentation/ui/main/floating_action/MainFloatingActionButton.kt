@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import org.koin.compose.viewmodel.koinViewModel
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.DownloadPlaylistSelectorBottomSheet
+import com.kintmin.presentation.component.DownloadPlaylistSelectorBottomSheet
 import com.kintmin.presentation.ui.main.floating_action.dialog.DownloadChoiceDialog
 
 @Composable

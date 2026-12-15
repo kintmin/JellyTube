@@ -47,7 +47,7 @@ import com.kintmin.presentation.platform.ScreenVisibleEffect
 import com.kintmin.presentation.platform.rememberBatteryState
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.AudioArtwork
+import com.kintmin.presentation.component.AudioArtwork
 import com.kintmin.presentation.ui.listening_mode.chrome.ListeningModeChromeView
 import com.kintmin.presentation.ui.listening_mode.disc.ListeningModeDiscView
 import com.kintmin.presentation.ui.listening_mode.edit.ListeningModeEditChromeView

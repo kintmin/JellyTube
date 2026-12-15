@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kintmin.domain.playback.rule.PlaybackRange
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.JellyTubeDialog
+import com.kintmin.presentation.component.JellyTubeDialog
 import kotlin.math.roundToInt
 
 @Composable

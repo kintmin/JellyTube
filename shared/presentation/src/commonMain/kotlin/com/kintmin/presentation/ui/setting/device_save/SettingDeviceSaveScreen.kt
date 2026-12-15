@@ -27,7 +27,7 @@ import com.kintmin.presentation.platform.rememberSystemSettingsOpener
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.ui.common.DetailTopAppBar
+import com.kintmin.presentation.component.DetailTopAppBar
 import com.kintmin.presentation.ui.setting.device_save.ringtone.SettingDeviceSaveRingtoneScreen
 import com.kintmin.presentation.ui.setting.section.SettingActionGuideCardView
 

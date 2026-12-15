@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.ui.common.SelectionCheckIndicator
+import com.kintmin.presentation.component.SelectionCheckIndicator
 
 @Composable
 fun SettingDataMigrationSharePlaylistListItemView(

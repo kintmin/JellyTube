@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.SectionHeader
+import com.kintmin.presentation.component.SectionHeader
 import com.kintmin.presentation.ui.setting.backup_restore.BackupFileItem
 import com.kintmin.presentation.ui.setting.backup_restore.RestoreEntry
 import com.kintmin.presentation.ui.setting.section.SettingItemView

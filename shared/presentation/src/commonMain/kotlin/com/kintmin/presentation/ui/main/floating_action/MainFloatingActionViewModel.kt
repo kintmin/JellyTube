@@ -9,7 +9,7 @@ import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCa
 import com.kintmin.domain.youtube.model.YoutubeUrlKind
 import com.kintmin.domain.youtube.rule.YoutubeUrl
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.ui.common.DownloadPlaylistUiState
+import com.kintmin.presentation.component.DownloadPlaylistUiState
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted

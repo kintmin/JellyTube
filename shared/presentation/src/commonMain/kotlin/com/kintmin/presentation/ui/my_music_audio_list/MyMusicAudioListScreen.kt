@@ -30,9 +30,9 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.domain.listen_history.model.ListenedAudioMediaKind
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.ui.common.AudioArtwork
-import com.kintmin.presentation.ui.common.DetailTopAppBar
-import com.kintmin.presentation.ui.common.EmptyStateView
+import com.kintmin.presentation.component.AudioArtwork
+import com.kintmin.presentation.component.DetailTopAppBar
+import com.kintmin.presentation.component.EmptyStateView
 import com.kintmin.presentation.ui.main.my_music.title
 import kotlinx.datetime.number
 import org.koin.compose.viewmodel.koinViewModel

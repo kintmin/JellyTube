@@ -37,10 +37,10 @@ import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.topAppBarCompactHeight
 import com.kintmin.presentation.theme.topAppBarHeight
 import com.kintmin.presentation.theme.topAppBarIconSize
-import com.kintmin.presentation.ui.common.DetailTopAppBar
-import com.kintmin.presentation.ui.common.JellyTubeDropdownMenu
-import com.kintmin.presentation.ui.common.isCompactWindowHeight
-import com.kintmin.presentation.ui.custom_ui.timeline.rememberTimelineViewportState
+import com.kintmin.presentation.component.DetailTopAppBar
+import com.kintmin.presentation.component.JellyTubeDropdownMenu
+import com.kintmin.presentation.component.isCompactWindowHeight
+import com.kintmin.presentation.component.timeline.rememberTimelineViewportState
 import com.kintmin.presentation.ui.karaoke_pitch.KaraokePitchUiState.Phase
 import com.kintmin.presentation.ui.karaoke_pitch.dialog.KaraokePitchAnalysisExitDialog
 import com.kintmin.presentation.ui.karaoke_pitch.dialog.KaraokePitchReanalyzeDialog
