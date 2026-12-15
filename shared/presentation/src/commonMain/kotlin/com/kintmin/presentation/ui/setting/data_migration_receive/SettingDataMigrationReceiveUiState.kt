@@ -1,6 +1,6 @@
 package com.kintmin.presentation.ui.setting.data_migration_receive
 
-import com.kintmin.fileshare.FileShareConstants.MIGRATION_CODE_LENGTH
+import com.kintmin.domain.data_migration.model.MigrationPairCode
 import com.kintmin.presentation.port.model.MigrationSource
 import com.kintmin.presentation.port.model.RunningTask
 import com.kintmin.presentation.ui.common.DownloadPlaylistUiState
@@ -12,7 +12,7 @@ data class SettingDataMigrationReceiveUiState(
     val code: String = "",
     val stages: List<DataMigrationStageItem> = emptyList(),
 ) {
-    val canConnect: Boolean get() = code.length == MIGRATION_CODE_LENGTH && phase is DataMigrationReceivePhase.CodeInput
+    val canConnect: Boolean get() = code.length == MigrationPairCode.LENGTH && phase is DataMigrationReceivePhase.CodeInput
 
     /** 연결이 살아 있어 화면이 꺼지면 안 되는 동안. 받는 사람이 고르는 확인 화면도 그렇다. */
     val isRunning: Boolean

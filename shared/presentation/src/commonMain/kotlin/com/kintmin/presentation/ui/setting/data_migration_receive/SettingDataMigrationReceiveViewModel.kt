@@ -8,6 +8,7 @@ import com.kintmin.domain.data_migration.model.MigrationDeclinedException
 import com.kintmin.domain.data_migration.model.MigrationEndpoint
 import com.kintmin.domain.data_migration.model.MigrationFailure
 import com.kintmin.domain.data_migration.model.MigrationFailureReason
+import com.kintmin.domain.data_migration.model.MigrationPairCode
 import com.kintmin.domain.data_migration.model.MigrationPairRejectedException
 import com.kintmin.domain.data_migration.model.MigrationPreview
 import com.kintmin.domain.data_migration.model.MigrationProgress
@@ -21,7 +22,6 @@ import com.kintmin.domain.data_migration.usecase.ClearMigrationStagingUseCase
 import com.kintmin.domain.data_migration.usecase.PairMigrationSourceUseCase
 import com.kintmin.domain.data_migration.usecase.ReceiveMigrationDataUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
-import com.kintmin.fileshare.FileShareConstants.MIGRATION_CODE_LENGTH
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.secret_mode.SecretModeRunner
 import com.kintmin.presentation.ui.common.DownloadPlaylistUiState
@@ -92,7 +92,7 @@ class SettingDataMigrationReceiveViewModel constructor(
                 discover { resolve(intent.source) }
             }
             is SettingDataMigrationReceiveIntent.OnChangeCode -> _uiState.update { state ->
-                state.copy(code = intent.code.filter(Char::isDigit).take(MIGRATION_CODE_LENGTH))
+                state.copy(code = intent.code.filter(Char::isDigit).take(MigrationPairCode.LENGTH))
             }
             SettingDataMigrationReceiveIntent.OnClickConnect -> connect()
             SettingDataMigrationReceiveIntent.OnClickRetry -> if (token != null) run() else search()

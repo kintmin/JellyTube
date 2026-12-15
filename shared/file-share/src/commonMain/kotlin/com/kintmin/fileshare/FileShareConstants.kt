@@ -21,8 +21,6 @@ object FileShareConstants {
 
     /** 데이터 이전 페어링 HTTP POST endpoint. 화면에 띄운 코드를 토큰으로 바꾼다 */
     const val MIGRATION_PAIR_PATH = "/migration/pair"
-    /** 데이터 이전 페어링 코드의 숫자 자릿수. 보내는 기기가 만들고 받는 기기가 입력한다 */
-    const val MIGRATION_CODE_LENGTH = 6
     /** 데이터 이전 manifest HTTP GET endpoint */
     const val MIGRATION_MANIFEST_PATH = "/migration/manifest"
     /** 데이터 이전 파일 HTTP GET endpoint. 뒤에 `/{kind}/{name}` 이 붙는다 */
