@@ -82,13 +82,13 @@ import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaDetailInfoV
 import com.kintmin.presentation.component.BottomActionBar
 import com.kintmin.presentation.component.BottomActionButton
 import com.kintmin.presentation.component.DetailTopAppBar
-import com.kintmin.presentation.component.FittedArtwork
-import com.kintmin.presentation.component.FullScreenImageViewer
-import com.kintmin.presentation.component.SideColumnWidth
-import com.kintmin.presentation.component.fittedArtworkHeight
+import com.kintmin.presentation.component.artwork.FittedArtwork
+import com.kintmin.presentation.component.artwork.FullScreenImageViewer
+import com.kintmin.presentation.component.window.SideColumnWidth
+import com.kintmin.presentation.component.artwork.fittedArtworkHeight
 import com.kintmin.presentation.component.JellyTubeDropdownMenu
-import com.kintmin.presentation.component.SectionHeader
-import com.kintmin.presentation.component.isLandscapeWindow
+import com.kintmin.presentation.component.list.SectionHeader
+import com.kintmin.presentation.component.window.isLandscapeWindow
 import com.kintmin.presentation.ui.playlist_edit.dialog.DeleteFullAudioMediaListDialog
 import org.koin.compose.viewmodel.koinViewModel
 

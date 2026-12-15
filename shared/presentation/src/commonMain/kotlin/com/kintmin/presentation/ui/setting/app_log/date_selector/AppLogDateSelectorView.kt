@@ -39,7 +39,7 @@ import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted
 import com.kintmin.presentation.platform.windowSize
 import com.kintmin.presentation.component.JellyTubeDropdownMenu
-import com.kintmin.presentation.component.floatingField
+import com.kintmin.presentation.component.text_field.floatingField
 
 @Composable
 fun AppLogDateSelectorView(

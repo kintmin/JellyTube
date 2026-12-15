@@ -54,9 +54,9 @@ import com.kintmin.presentation.theme.topAppBarIconSize
 import com.kintmin.presentation.theme.topAppBarRootTitleFontSize
 import com.kintmin.presentation.theme.topAppBarRootTitleLineHeight
 import com.kintmin.presentation.ui.audio_add.AudioAddView
-import com.kintmin.presentation.component.AppUpdateDialog
-import com.kintmin.presentation.component.floatingField
-import com.kintmin.presentation.component.isLandscapeWindow
+import com.kintmin.presentation.component.dialog.AppUpdateDialog
+import com.kintmin.presentation.component.text_field.floatingField
+import com.kintmin.presentation.component.window.isLandscapeWindow
 import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeSwitchDialog
 import com.kintmin.presentation.ui.main.bottom_sheet.PlaylistReorderBottomSheet
 import com.kintmin.presentation.ui.main.floating_action.MainFloatingActionButton

@@ -19,7 +19,7 @@ import com.kintmin.domain.playlist.model.PlaylistViewMode
 import com.kintmin.domain.playlist.rule.PlaylistTextLimit
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.artworkAccentFallback
-import com.kintmin.presentation.component.rememberArtworkAccentColor
+import com.kintmin.presentation.component.artwork.rememberArtworkAccentColor
 import com.kintmin.presentation.ui.main.playlist.dialog.PlaylistAddDialog
 import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistItemView
 import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistLibraryBlockView

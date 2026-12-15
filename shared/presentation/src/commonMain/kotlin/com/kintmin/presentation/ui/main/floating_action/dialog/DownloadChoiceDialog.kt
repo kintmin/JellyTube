@@ -17,8 +17,8 @@ import com.kintmin.presentation.theme.JellyTubeButtonColors
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.dialogActionsSpacing
 import com.kintmin.presentation.theme.dialogButtonSpacing
-import com.kintmin.presentation.component.DialogColumn
-import com.kintmin.presentation.component.JellyTubeDialog
+import com.kintmin.presentation.component.dialog.DialogColumn
+import com.kintmin.presentation.component.dialog.JellyTubeDialog
 
 /** 재생목록에서 연 영상은 그 곡만 받을지 재생목록 전체를 받을지 묻는다. 고르는 버튼이 둘이라 취소를 따로 둔다. */
 @Composable

@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.component.BottomActionBar
 import com.kintmin.presentation.component.BottomActionButton
-import com.kintmin.presentation.component.EmptyStateView
+import com.kintmin.presentation.component.list.EmptyStateView
 import com.kintmin.presentation.component.SelectionTopAppBar
 import com.kintmin.presentation.ui.setting.data_migration_share_playlist.list.SettingDataMigrationSharePlaylistListItemView
 import org.koin.compose.viewmodel.koinViewModel

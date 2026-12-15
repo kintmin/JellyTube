@@ -26,9 +26,9 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.component.BottomActionBar
 import com.kintmin.presentation.component.BottomActionButton
-import com.kintmin.presentation.component.CollapsibleSearchField
-import com.kintmin.presentation.component.FloatingSearchFieldHeight
-import com.kintmin.presentation.component.SearchToggleButton
+import com.kintmin.presentation.component.text_field.CollapsibleSearchField
+import com.kintmin.presentation.component.text_field.FloatingSearchFieldHeight
+import com.kintmin.presentation.component.text_field.SearchToggleButton
 import com.kintmin.presentation.component.SelectionTopAppBar
 import com.kintmin.presentation.ui.setting.data_migration_share_audio.list.SettingDataMigrationShareAudioListItemView
 import org.koin.compose.viewmodel.koinViewModel

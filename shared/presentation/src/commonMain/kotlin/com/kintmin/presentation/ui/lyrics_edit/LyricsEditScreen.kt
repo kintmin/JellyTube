@@ -40,7 +40,7 @@ import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.component.BottomActionBar
 import com.kintmin.presentation.component.BottomActionButton
 import com.kintmin.presentation.component.DetailTopAppBar
-import com.kintmin.presentation.component.EditExitDialog
+import com.kintmin.presentation.component.dialog.EditExitDialog
 import com.kintmin.presentation.ui.lyrics_edit.bottom_sheet.TimePickerBottomSheet
 import com.kintmin.presentation.ui.lyrics_edit.list_item.LyricsEditItemView
 import kotlinx.coroutines.launch

@@ -25,9 +25,9 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kintmin.presentation.platform.KeepScreenOnEffect
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.ConfirmStyle
+import com.kintmin.presentation.component.dialog.ConfirmStyle
 import com.kintmin.presentation.component.DetailTopAppBar
-import com.kintmin.presentation.component.JellyTubeConfirmDialog
+import com.kintmin.presentation.component.dialog.JellyTubeConfirmDialog
 import com.kintmin.presentation.ui.setting.data_migration_send.view.DataMigrationSendStatusView
 import com.kintmin.presentation.ui.setting.section.SettingNoticeCardView
 import com.kintmin.presentation.ui.setting.section.SettingRunningTaskView

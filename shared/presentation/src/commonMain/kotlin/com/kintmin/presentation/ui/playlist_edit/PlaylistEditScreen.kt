@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.animation.FocusSpreadOverlay
 import com.kintmin.presentation.platform.rememberImagePicker
 import com.kintmin.presentation.platform.rememberToaster
-import com.kintmin.presentation.component.rememberListItemFocusState
+import com.kintmin.presentation.component.list.rememberListItemFocusState
 import com.kintmin.presentation.component.reorder.rememberReorderState
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.destructiveContent
@@ -55,9 +55,9 @@ import com.kintmin.presentation.component.BottomActionBar
 import com.kintmin.presentation.component.BottomActionButton
 import com.kintmin.presentation.component.reorder.ReorderableItem
 import com.kintmin.presentation.component.SelectionTopAppBar
-import com.kintmin.presentation.component.SideColumnWidth
-import com.kintmin.presentation.component.dragToSelect
-import com.kintmin.presentation.component.isLandscapeWindow
+import com.kintmin.presentation.component.window.SideColumnWidth
+import com.kintmin.presentation.component.list.dragToSelect
+import com.kintmin.presentation.component.window.isLandscapeWindow
 import com.kintmin.presentation.ui.playlist_detail.dialog.RemoveAudioMediaFromPlaylistDialog
 import com.kintmin.presentation.ui.playlist_edit.dialog.DeleteFullAudioMediaListDialog
 import com.kintmin.presentation.ui.playlist_edit.header.PlaylistEditHeaderUiState

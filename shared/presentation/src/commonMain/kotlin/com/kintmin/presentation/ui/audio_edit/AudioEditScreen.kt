@@ -48,12 +48,12 @@ import com.kintmin.presentation.theme.topAppBarHeight
 import com.kintmin.presentation.ui.audio_edit.controls.AudioEditCompactControlsView
 import com.kintmin.presentation.ui.audio_edit.controls.AudioEditControlsView
 import com.kintmin.presentation.ui.audio_edit.dialog.AudioEditSaveDialog
-import com.kintmin.presentation.component.EditExitDialog
+import com.kintmin.presentation.component.dialog.EditExitDialog
 import com.kintmin.presentation.ui.audio_edit.waveform.TimelineGrab
 import com.kintmin.presentation.ui.audio_edit.waveform.TimelineRulerView
 import com.kintmin.presentation.ui.audio_edit.waveform.TimelineWaveformView
 import com.kintmin.presentation.component.BackNavigationIconButton
-import com.kintmin.presentation.component.isCompactWindowHeight
+import com.kintmin.presentation.component.window.isCompactWindowHeight
 import com.kintmin.presentation.component.BottomActionBar
 import com.kintmin.presentation.component.BottomActionButton
 import com.kintmin.presentation.component.timeline.rememberTimelineViewportState

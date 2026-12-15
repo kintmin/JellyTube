@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.topAppBarHeight
 import com.kintmin.presentation.component.BackNavigationIconButton
-import com.kintmin.presentation.component.SideColumnWidth
+import com.kintmin.presentation.component.window.SideColumnWidth
 
 /** 가로 화면. 표지와 이름을 왼쪽 기둥에 세우고, 재생 조작은 곡 목록 위에 고정한다. */
 @Composable

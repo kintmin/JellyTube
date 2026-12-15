@@ -24,8 +24,8 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.domain.common.flattenNewlines
 import com.kintmin.domain.playlist.rule.PlaylistTextLimit
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.EditableArtwork
-import com.kintmin.presentation.component.UnderlineTextField
+import com.kintmin.presentation.component.artwork.EditableArtwork
+import com.kintmin.presentation.component.text_field.UnderlineTextField
 import com.kintmin.presentation.ui.playlist_edit.list.PlaylistEditListIntent
 
 @Composable

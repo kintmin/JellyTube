@@ -49,9 +49,9 @@ import com.kintmin.presentation.theme.contentMuted
 import com.kintmin.presentation.theme.destructiveContent
 import com.kintmin.presentation.theme.overlayContent
 import com.kintmin.presentation.theme.overlayScrimStrong
-import com.kintmin.presentation.component.AudioArtwork
+import com.kintmin.presentation.component.artwork.AudioArtwork
 import com.kintmin.presentation.component.JellyTubeDropdownMenu
-import com.kintmin.presentation.component.rememberArtworkAccentColor
+import com.kintmin.presentation.component.artwork.rememberArtworkAccentColor
 import com.kintmin.presentation.ui.playlist_detail.dialog.RemoveAudioMediaFromPlaylistDialog
 
 @Composable

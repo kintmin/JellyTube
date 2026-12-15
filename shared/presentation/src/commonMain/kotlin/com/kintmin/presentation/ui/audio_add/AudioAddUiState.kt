@@ -1,7 +1,7 @@
 package com.kintmin.presentation.ui.audio_add
 
 import com.kintmin.domain.playlist.model.PlaylistType
-import com.kintmin.presentation.component.DownloadPlaylistUiState
+import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistUiState
 
 data class AudioAddUiState(
     val shouldInsertAtTopOnDownload: Boolean = false,

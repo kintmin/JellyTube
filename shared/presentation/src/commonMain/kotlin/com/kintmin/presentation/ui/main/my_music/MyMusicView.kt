@@ -19,8 +19,8 @@ import com.kintmin.domain.listen_history.model.ListenedAudioMediaKind
 import com.kintmin.domain.listen_history.rule.ListeningDigest
 import com.kintmin.presentation.extension.toListenedText
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.EmptyStateView
-import com.kintmin.presentation.component.SectionHeader
+import com.kintmin.presentation.component.list.EmptyStateView
+import com.kintmin.presentation.component.list.SectionHeader
 import com.kintmin.presentation.ui.setting.section.SettingItemView
 import com.kintmin.presentation.ui.setting.section.SettingNavigateIcon
 

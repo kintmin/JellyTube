@@ -42,8 +42,8 @@ import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.topAppBarCompactHeight
 import com.kintmin.presentation.theme.topAppBarHeight
 import com.kintmin.presentation.component.DetailTopAppBar
-import com.kintmin.presentation.component.EditExitDialog
-import com.kintmin.presentation.component.isCompactWindowHeight
+import com.kintmin.presentation.component.dialog.EditExitDialog
+import com.kintmin.presentation.component.window.isCompactWindowHeight
 import com.kintmin.presentation.component.timeline.TimelineEdgeAutoScroller
 import com.kintmin.presentation.component.timeline.TimelineViewportState
 import com.kintmin.presentation.component.timeline.rememberTimelineEdgeAutoScroller

@@ -58,7 +58,7 @@ import com.kintmin.presentation.platform.windowSize
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.component.BackNavigationIconButton
 import com.kintmin.presentation.component.DetailTopAppBar
-import com.kintmin.presentation.component.EditExitDialog
+import com.kintmin.presentation.component.dialog.EditExitDialog
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailCanvasView
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailPixelSource
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailToolOverlay

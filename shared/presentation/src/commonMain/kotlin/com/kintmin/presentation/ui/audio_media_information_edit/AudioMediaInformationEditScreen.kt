@@ -51,15 +51,15 @@ import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionRowVi
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionUnlinkButton
 import com.kintmin.presentation.ui.audio_media_information_edit.dialog.RemoveLinkedPlaylistDialog
 import com.kintmin.presentation.component.DetailTopAppBar
-import com.kintmin.presentation.component.EditableArtwork
-import com.kintmin.presentation.component.JellyTubeBottomSheet
-import com.kintmin.presentation.component.SectionHeader
-import com.kintmin.presentation.component.SideColumnWidth
-import com.kintmin.presentation.component.UnderlineTextField
-import com.kintmin.presentation.component.fittedArtworkHeight
-import com.kintmin.presentation.component.imeAwareContentWindowInsets
-import com.kintmin.presentation.component.isLandscapeWindow
-import com.kintmin.presentation.component.keepScrollInsideSheet
+import com.kintmin.presentation.component.artwork.EditableArtwork
+import com.kintmin.presentation.component.bottom_sheet.JellyTubeBottomSheet
+import com.kintmin.presentation.component.list.SectionHeader
+import com.kintmin.presentation.component.window.SideColumnWidth
+import com.kintmin.presentation.component.text_field.UnderlineTextField
+import com.kintmin.presentation.component.artwork.fittedArtworkHeight
+import com.kintmin.presentation.component.window.imeAwareContentWindowInsets
+import com.kintmin.presentation.component.window.isLandscapeWindow
+import com.kintmin.presentation.component.bottom_sheet.keepScrollInsideSheet
 import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistAddButtonView
 import org.koin.compose.viewmodel.koinViewModel
 

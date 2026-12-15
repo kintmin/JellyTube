@@ -65,10 +65,10 @@ import com.kintmin.presentation.theme.JellyTubeButtonColors
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.audio_add.import_sheet.AudioImportBottomSheetView
 import com.kintmin.presentation.ui.audio_add.dialog.DeviceAudioPermissionDialog
-import com.kintmin.presentation.component.AudioArtwork
-import com.kintmin.presentation.component.DownloadPlaylistSelectorBottomSheet
-import com.kintmin.presentation.component.JellyTubeBottomSheet
-import com.kintmin.presentation.component.SectionHeader
+import com.kintmin.presentation.component.artwork.AudioArtwork
+import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistSelectorBottomSheet
+import com.kintmin.presentation.component.bottom_sheet.JellyTubeBottomSheet
+import com.kintmin.presentation.component.list.SectionHeader
 import com.kintmin.presentation.ui.setting.section.SettingItemView
 import com.kintmin.presentation.ui.setting.section.SettingNavigateIcon
 import com.kintmin.presentation.ui.setting.section.SettingSwitchView

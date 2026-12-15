@@ -31,10 +31,10 @@ import com.kintmin.presentation.platform.KeepScreenOnEffect
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.component.BottomActionBar
 import com.kintmin.presentation.component.BottomActionButton
-import com.kintmin.presentation.component.ConfirmStyle
+import com.kintmin.presentation.component.dialog.ConfirmStyle
 import com.kintmin.presentation.component.DetailTopAppBar
-import com.kintmin.presentation.component.EmptyStateView
-import com.kintmin.presentation.component.JellyTubeConfirmDialog
+import com.kintmin.presentation.component.list.EmptyStateView
+import com.kintmin.presentation.component.dialog.JellyTubeConfirmDialog
 import com.kintmin.presentation.ui.playlist_download.view.PlaylistDownloadPreviewView
 import com.kintmin.presentation.ui.playlist_download.view.PlaylistDownloadResultView
 import com.kintmin.presentation.ui.setting.data_migration_receive.view.DataMigrationStageListView

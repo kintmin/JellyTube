@@ -41,8 +41,8 @@ import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted
 import com.kintmin.presentation.theme.topAppBarIconSize
 import com.kintmin.presentation.component.DetailTopAppBar
-import com.kintmin.presentation.component.EmptyStateView
-import com.kintmin.presentation.component.FloatingSearchFieldHeight
+import com.kintmin.presentation.component.list.EmptyStateView
+import com.kintmin.presentation.component.text_field.FloatingSearchFieldHeight
 import com.kintmin.presentation.ui.setting.app_log.date_selector.AppLogDateSelectorView
 import org.koin.compose.viewmodel.koinViewModel
 

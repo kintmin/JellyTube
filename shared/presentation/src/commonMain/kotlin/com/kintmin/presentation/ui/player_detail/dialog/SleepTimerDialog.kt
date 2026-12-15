@@ -28,7 +28,7 @@ import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
 import com.kintmin.presentation.theme.JellyTubeButtonColors
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.subtleFill
-import com.kintmin.presentation.component.JellyTubeDialog
+import com.kintmin.presentation.component.dialog.JellyTubeDialog
 import com.kintmin.presentation.component.wheel_picker.NumberWheelPicker
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes

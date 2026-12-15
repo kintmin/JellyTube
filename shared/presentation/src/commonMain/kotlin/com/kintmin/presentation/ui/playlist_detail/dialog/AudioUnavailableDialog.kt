@@ -3,7 +3,7 @@ package com.kintmin.presentation.ui.playlist_detail.dialog
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.JellyTubeConfirmDialog
+import com.kintmin.presentation.component.dialog.JellyTubeConfirmDialog
 
 /** [mediaName] 이 null 이면 닫혀 있다. */
 @Composable

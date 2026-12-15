@@ -45,7 +45,7 @@ import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.platform.textClipEntry
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.component.AppUpdateDialog
+import com.kintmin.presentation.component.dialog.AppUpdateDialog
 import com.kintmin.presentation.component.DetailTopAppBar
 import com.kintmin.presentation.ui.setting.dialog.MotionPermissionDialog
 import com.kintmin.presentation.ui.setting.section.SettingItemView

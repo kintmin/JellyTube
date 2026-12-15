@@ -19,10 +19,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.kintmin.domain.common.flattenNewlines
 import com.kintmin.domain.playlist.rule.PlaylistTextLimit
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.DialogButtonRow
-import com.kintmin.presentation.component.DialogColumn
-import com.kintmin.presentation.component.JellyTubeDialog
-import com.kintmin.presentation.component.UnderlineTextField
+import com.kintmin.presentation.component.dialog.DialogButtonRow
+import com.kintmin.presentation.component.dialog.DialogColumn
+import com.kintmin.presentation.component.dialog.JellyTubeDialog
+import com.kintmin.presentation.component.text_field.UnderlineTextField
 
 @Composable
 fun PlaylistAddDialog(

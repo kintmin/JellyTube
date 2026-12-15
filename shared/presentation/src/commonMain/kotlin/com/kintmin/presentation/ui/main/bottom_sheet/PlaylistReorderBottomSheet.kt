@@ -26,8 +26,8 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.component.reorder.rememberReorderState
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.component.JellyTubeBottomSheet
-import com.kintmin.presentation.component.keepScrollInsideSheet
+import com.kintmin.presentation.component.bottom_sheet.JellyTubeBottomSheet
+import com.kintmin.presentation.component.bottom_sheet.keepScrollInsideSheet
 import com.kintmin.presentation.component.reorder.ReorderableItem
 import com.kintmin.presentation.ui.main.playlist.PlaylistItemUiState
 

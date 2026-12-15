@@ -3,7 +3,7 @@ package com.kintmin.presentation.ui.setting.data_migration_receive
 import com.kintmin.domain.data_migration.model.MigrationPairCode
 import com.kintmin.presentation.port.model.MigrationSource
 import com.kintmin.presentation.port.model.RunningTask
-import com.kintmin.presentation.component.DownloadPlaylistUiState
+import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistUiState
 
 data class SettingDataMigrationReceiveUiState(
     val phase: DataMigrationReceivePhase = DataMigrationReceivePhase.Idle,

@@ -3,8 +3,8 @@ package com.kintmin.presentation.ui.lyrics_viewer.dialog
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.ConfirmStyle
-import com.kintmin.presentation.component.JellyTubeConfirmDialog
+import com.kintmin.presentation.component.dialog.ConfirmStyle
+import com.kintmin.presentation.component.dialog.JellyTubeConfirmDialog
 
 @Composable
 fun LyricsDeleteDialog(

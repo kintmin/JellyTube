@@ -20,8 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.JellyTubeBottomSheet
-import com.kintmin.presentation.component.keepScrollInsideSheet
+import com.kintmin.presentation.component.bottom_sheet.JellyTubeBottomSheet
+import com.kintmin.presentation.component.bottom_sheet.keepScrollInsideSheet
 import com.kintmin.presentation.component.wheel_picker.NumberWheelPicker
 import com.kintmin.presentation.component.wheel_picker.WheelPickerHighlight
 

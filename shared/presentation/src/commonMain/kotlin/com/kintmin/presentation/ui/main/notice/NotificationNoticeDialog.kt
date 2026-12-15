@@ -5,9 +5,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.DialogButtonRow
-import com.kintmin.presentation.component.DialogColumn
-import com.kintmin.presentation.component.JellyTubeDialog
+import com.kintmin.presentation.component.dialog.DialogButtonRow
+import com.kintmin.presentation.component.dialog.DialogColumn
+import com.kintmin.presentation.component.dialog.JellyTubeDialog
 
 /**
  * 권한 창을 바로 띄우지 않고 무엇이 좋아지는지를 먼저 말한다 — **한 번 거절되면 OS 가 그 창을

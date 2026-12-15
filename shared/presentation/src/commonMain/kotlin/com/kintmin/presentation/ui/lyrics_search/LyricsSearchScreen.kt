@@ -33,11 +33,11 @@ import com.kintmin.presentation.theme.topAppBarHeight
 import com.kintmin.presentation.component.BackNavigationIconButton
 import com.kintmin.presentation.component.BottomActionBar
 import com.kintmin.presentation.component.BottomActionButton
-import com.kintmin.presentation.component.EmptyStateView
-import com.kintmin.presentation.component.FloatingSearchFieldHeight
-import com.kintmin.presentation.component.JellyTubeConfirmDialog
-import com.kintmin.presentation.component.SearchField
-import com.kintmin.presentation.component.floatingField
+import com.kintmin.presentation.component.list.EmptyStateView
+import com.kintmin.presentation.component.text_field.FloatingSearchFieldHeight
+import com.kintmin.presentation.component.dialog.JellyTubeConfirmDialog
+import com.kintmin.presentation.component.text_field.SearchField
+import com.kintmin.presentation.component.text_field.floatingField
 import com.kintmin.presentation.ui.lyrics_search.list_item.LyricsSearchItemView
 import org.koin.compose.viewmodel.koinViewModel
 

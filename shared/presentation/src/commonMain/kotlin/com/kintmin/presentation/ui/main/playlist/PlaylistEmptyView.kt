@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.EmptyStateView
+import com.kintmin.presentation.component.list.EmptyStateView
 
 // 격자 항목은 뷰포트 높이를 알 수 없어 남은 공간을 채울 수 없다. 머리말과 하단 바를 뺀
 // 자리의 가운데쯤에 오도록 잡은 값이다.

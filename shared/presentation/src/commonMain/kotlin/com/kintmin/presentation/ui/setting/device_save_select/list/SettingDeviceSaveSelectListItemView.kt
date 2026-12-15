@@ -22,8 +22,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.AudioArtwork
-import com.kintmin.presentation.component.SelectionCheckIndicator
+import com.kintmin.presentation.component.artwork.AudioArtwork
+import com.kintmin.presentation.component.list.SelectionCheckIndicator
 import com.kintmin.presentation.ui.setting.device_save_select.SettingDeviceSaveSelectIntent
 
 @Composable
