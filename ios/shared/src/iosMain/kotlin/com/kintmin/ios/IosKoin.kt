@@ -4,6 +4,7 @@ import com.kintmin.data.bridge.IosLyricsTranslatorBridge
 import com.kintmin.data.bridge.IosPitchEstimatorBridge
 import com.kintmin.data.bridge.IosYoutubeTransferBridge
 import com.kintmin.data.di.dataCommonModule
+import com.kintmin.domain.di.domainModule
 import com.kintmin.data.di.dataIosModule
 import com.kintmin.data.log.initSentry
 import com.kintmin.ios.bridge.IosKaraokePlayerBridge
@@ -40,6 +41,7 @@ fun initIosKoin(
     startKoin {
         modules(
             dataCommonModule,
+            domainModule,
             dataIosModule(youtubeTransferBridge, lyricsTranslatorBridge, pitchEstimatorBridge),
             presentationModule,
             iosAdapterModule(mediaControllerBridge, migrationSourceBrowserBridge, rainEffectBridge, karaokePlayerBridge),

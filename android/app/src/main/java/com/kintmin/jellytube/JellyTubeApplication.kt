@@ -3,6 +3,7 @@ package com.kintmin.jellytube
 import android.app.Application
 import com.kintmin.data.di.dataAndroidModule
 import com.kintmin.data.di.dataCommonModule
+import com.kintmin.domain.di.domainModule
 import com.kintmin.data.log.initSentry
 import com.kintmin.domain.user.usecase.RegisterUserUseCase
 import com.kintmin.jellytube.di.appModule
@@ -34,6 +35,7 @@ class JellyTubeApplication : Application() {
             workManagerFactory()
             modules(
                 dataCommonModule,
+                domainModule,
                 dataAndroidModule,
                 presentationModule,
                 appModule,
