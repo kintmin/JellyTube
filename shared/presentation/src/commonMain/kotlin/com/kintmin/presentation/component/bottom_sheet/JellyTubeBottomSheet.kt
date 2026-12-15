@@ -16,7 +16,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.platform.PlatformBottomSheetSystemBarEffect
+import com.kintmin.presentation.platform.screen.PlatformBottomSheetSystemBarEffect
 import com.kintmin.presentation.theme.JellyTubeTheme
 
 /** 중간 높이에 멈추지 않는다 — 멈추면 같은 시트가 내용 길이에 따라 반만 뜨기도 한다. */

@@ -23,7 +23,7 @@ import com.kintmin.log.model.DebugLog
 import com.kintmin.log.model.ErrorLog
 import com.kintmin.presentation.deeplink.DeepLinkParser
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.platform.continueInBackgroundWhile
+import com.kintmin.presentation.platform.device.continueInBackgroundWhile
 import com.kintmin.presentation.port.playback.PlaybackController
 import com.kintmin.presentation.port.background_work.RunningTaskMonitor
 import com.kintmin.presentation.port.background_work.RunningTask

@@ -34,7 +34,7 @@ import coil3.compose.AsyncImagePainter
 import coil3.compose.LocalPlatformContext
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
-import com.kintmin.presentation.platform.PlatformFullScreenDialog
+import com.kintmin.presentation.platform.screen.PlatformFullScreenDialog
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.artworkBackdropFallback
 import com.kintmin.presentation.theme.overlayContent

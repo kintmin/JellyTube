@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.kintmin.presentation.platform.KeepScreenOnEffect
+import com.kintmin.presentation.platform.screen.KeepScreenOnEffect
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.component.BottomActionBar
 import com.kintmin.presentation.component.BottomActionButton

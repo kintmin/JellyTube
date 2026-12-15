@@ -23,7 +23,7 @@ import com.kintmin.ios.bridge.IosMigrationSourceBrowserBridge
 import com.kintmin.ios.bridge.IosRainEffectBridge
 import com.kintmin.ios.storage.IosDownloadTargetStore
 import com.kintmin.presentation.di.AppScope
-import com.kintmin.presentation.platform.IosRainEffectViewFactory
+import com.kintmin.presentation.platform.effect.IosRainEffectViewFactory
 import com.kintmin.presentation.port.playback.AudioPreviewPlayer
 import com.kintmin.presentation.port.background_work.BulkDownloadKeepAlive
 import com.kintmin.presentation.port.local_network.DataMigrationSendController

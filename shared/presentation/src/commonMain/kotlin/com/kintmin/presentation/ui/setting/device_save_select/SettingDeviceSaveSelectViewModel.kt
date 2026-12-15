@@ -11,8 +11,8 @@ import com.kintmin.domain.audio_media.usecase.ExportAudioMediaListToDeviceUseCas
 import com.kintmin.domain.audio_media.usecase.FetchAllAudioMediaListFlowUseCase
 import com.kintmin.presentation.extension.matchKorean
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.platform.DeviceSaveFlow
-import com.kintmin.presentation.platform.deviceSaveFlow
+import com.kintmin.presentation.platform.device.DeviceSaveFlow
+import com.kintmin.presentation.platform.device.deviceSaveFlow
 import com.kintmin.presentation.ui.setting.device_save_select.list.toSettingDeviceSaveSelectListItemUiState
 import com.kintmin.presentation.ui.setting.device_save_select.navigation.SettingDeviceSaveSelectScreenRoute
 import com.kintmin.presentation.util.Debounce

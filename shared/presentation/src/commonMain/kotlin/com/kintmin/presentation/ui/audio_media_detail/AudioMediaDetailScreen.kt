@@ -59,8 +59,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kintmin.presentation.platform.AppPermission
-import com.kintmin.presentation.platform.rememberPermissionController
+import com.kintmin.presentation.platform.device.AppPermission
+import com.kintmin.presentation.platform.device.rememberPermissionController
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted
@@ -70,7 +70,7 @@ import com.kintmin.presentation.theme.overlayScrim
 import com.kintmin.presentation.theme.topAppBarIconSize
 import com.kintmin.presentation.ui.audio_media_detail.dialog.AudioEditRevertDialog
 import com.kintmin.presentation.ui.audio_media_detail.dialog.MoveToDeviceDialog
-import com.kintmin.presentation.platform.isDeviceAudioLibrarySupported
+import com.kintmin.presentation.platform.device.isDeviceAudioLibrarySupported
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import com.kintmin.presentation.ui.audio_media_detail.dialog.KaraokeUnlinkDialog
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionProgressIndicator

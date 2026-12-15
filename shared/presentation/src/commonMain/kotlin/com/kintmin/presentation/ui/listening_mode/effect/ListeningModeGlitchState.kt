@@ -6,7 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.kintmin.presentation.platform.RainEffectGlitch
+import com.kintmin.presentation.platform.effect.RainEffectGlitch
 import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds

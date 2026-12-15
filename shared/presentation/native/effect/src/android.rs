@@ -23,7 +23,7 @@ impl Drop for Renderer {
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_create(
+pub extern "system" fn Java_com_kintmin_presentation_platform_effect_RainEffectNative_create(
     env: JNIEnv,
     _class: JClass,
     surface: JObject,
@@ -71,7 +71,7 @@ pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_c
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_resize(
+pub extern "system" fn Java_com_kintmin_presentation_platform_effect_RainEffectNative_resize(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -83,7 +83,7 @@ pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_r
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_setView(
+pub extern "system" fn Java_com_kintmin_presentation_platform_effect_RainEffectNative_setView(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -98,7 +98,7 @@ pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_s
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_setGlass(
+pub extern "system" fn Java_com_kintmin_presentation_platform_effect_RainEffectNative_setGlass(
     env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -113,7 +113,7 @@ pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_s
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_render(
+pub extern "system" fn Java_com_kintmin_presentation_platform_effect_RainEffectNative_render(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -124,7 +124,7 @@ pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_r
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_setEffects(
+pub extern "system" fn Java_com_kintmin_presentation_platform_effect_RainEffectNative_setEffects(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -138,7 +138,7 @@ pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_s
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_setGlitch(
+pub extern "system" fn Java_com_kintmin_presentation_platform_effect_RainEffectNative_setGlitch(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,
@@ -154,7 +154,7 @@ pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_s
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_kintmin_presentation_platform_RainEffectNative_destroy(
+pub extern "system" fn Java_com_kintmin_presentation_platform_effect_RainEffectNative_destroy(
     _env: JNIEnv,
     _class: JClass,
     handle: jlong,

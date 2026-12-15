@@ -34,8 +34,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.platform.AppLogShareResult
-import com.kintmin.presentation.platform.rememberAppLogSharer
+import com.kintmin.presentation.platform.share.AppLogShareResult
+import com.kintmin.presentation.platform.share.rememberAppLogSharer
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted

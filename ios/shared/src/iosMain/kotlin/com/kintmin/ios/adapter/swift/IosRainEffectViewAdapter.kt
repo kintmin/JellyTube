@@ -2,10 +2,10 @@ package com.kintmin.ios.adapter.swift
 
 import com.kintmin.ios.bridge.IosRainEffectBridge
 import com.kintmin.ios.bridge.IosRainEffectListener
-import com.kintmin.presentation.platform.IosRainEffectView
-import com.kintmin.presentation.platform.IosRainEffectViewFactory
-import com.kintmin.presentation.platform.RainEffectGlitch
-import com.kintmin.presentation.platform.RainEffectSettings
+import com.kintmin.presentation.platform.effect.IosRainEffectView
+import com.kintmin.presentation.platform.effect.IosRainEffectViewFactory
+import com.kintmin.presentation.platform.effect.RainEffectGlitch
+import com.kintmin.presentation.platform.effect.RainEffectSettings
 import platform.UIKit.UIView
 
 internal class IosRainEffectViewAdapter(

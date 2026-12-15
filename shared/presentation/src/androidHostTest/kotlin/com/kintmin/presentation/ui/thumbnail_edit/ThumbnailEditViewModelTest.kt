@@ -9,9 +9,9 @@ import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditSession
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailImageLayer
 import com.kintmin.domain.thumbnail_edit.usecase.FetchThumbnailEditSessionUseCase
 import com.kintmin.domain.thumbnail_edit.usecase.ImportThumbnailImageUseCase
-import com.kintmin.presentation.platform.EncodedThumbnailImage
-import com.kintmin.presentation.platform.decodeThumbnailImageBytes
-import com.kintmin.presentation.platform.encodeThumbnailImage
+import com.kintmin.presentation.platform.image.EncodedThumbnailImage
+import com.kintmin.presentation.platform.image.decodeThumbnailImageBytes
+import com.kintmin.presentation.platform.image.encodeThumbnailImage
 import com.kintmin.presentation.ui.thumbnail_edit.navigation.ThumbnailEditRouteTarget
 import com.kintmin.presentation.ui.thumbnail_edit.navigation.ThumbnailEditScreenRoute
 import io.mockk.coEvery
@@ -159,6 +159,6 @@ class ThumbnailEditViewModelTest {
     }
 
     private companion object {
-        const val CODEC = "com.kintmin.presentation.platform.ThumbnailImageCodec_androidKt"
+        const val CODEC = "com.kintmin.presentation.platform.image.ThumbnailImageCodec_androidKt"
     }
 }

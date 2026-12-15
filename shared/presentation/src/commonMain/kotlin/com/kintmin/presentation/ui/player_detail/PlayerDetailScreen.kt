@@ -80,7 +80,7 @@ import androidx.compose.ui.unit.sp
 import com.kintmin.presentation.animation.PlaybackPollingEffect
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
 import com.kintmin.presentation.platform.rememberToaster
-import com.kintmin.presentation.platform.windowSize
+import com.kintmin.presentation.platform.screen.windowSize
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.artworkBackdropFallback
 import com.kintmin.presentation.theme.overlayContent

@@ -14,9 +14,9 @@ import com.kintmin.domain.thumbnail_edit.usecase.ApplyThumbnailEditUseCase
 import com.kintmin.domain.thumbnail_edit.usecase.FetchThumbnailEditSessionUseCase
 import com.kintmin.domain.thumbnail_edit.usecase.ImportThumbnailImageUseCase
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.platform.decodeThumbnailImage
-import com.kintmin.presentation.platform.decodeThumbnailImageBytes
-import com.kintmin.presentation.platform.encodeThumbnailImage
+import com.kintmin.presentation.platform.image.decodeThumbnailImage
+import com.kintmin.presentation.platform.image.decodeThumbnailImageBytes
+import com.kintmin.presentation.platform.image.encodeThumbnailImage
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailColorTarget
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.renderThumbnailDocument
 import com.kintmin.presentation.ui.thumbnail_edit.navigation.ThumbnailEditScreenRoute

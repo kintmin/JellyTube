@@ -7,7 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
-import com.kintmin.presentation.platform.extractDominantColor
+import com.kintmin.presentation.platform.image.extractDominantColor
 import com.kintmin.presentation.theme.liftedForAccent
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock

@@ -1,6 +1,6 @@
 package com.kintmin.presentation.ui.listening_mode
 
-import com.kintmin.presentation.platform.BatteryState
+import com.kintmin.presentation.platform.device.BatteryState
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

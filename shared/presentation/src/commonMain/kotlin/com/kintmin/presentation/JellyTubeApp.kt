@@ -12,9 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation.compose.rememberNavController
-import com.kintmin.presentation.platform.KeepScreenOnEffect
+import com.kintmin.presentation.platform.screen.KeepScreenOnEffect
 import com.kintmin.presentation.platform.PlatformToastHost
-import com.kintmin.presentation.platform.keepsReceivingInBackground
+import com.kintmin.presentation.platform.device.keepsReceivingInBackground
 import com.kintmin.presentation.port.local_network.FileShareServerController
 import com.kintmin.presentation.app_scope.SecretModeRunner
 import com.kintmin.presentation.theme.JellyTubeTheme

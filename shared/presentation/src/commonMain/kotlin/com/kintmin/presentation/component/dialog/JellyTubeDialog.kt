@@ -22,7 +22,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.platform.PlatformFullScreenDialog
+import com.kintmin.presentation.platform.screen.PlatformFullScreenDialog
 
 @Composable
 fun JellyTubeDialog(

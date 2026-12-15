@@ -40,7 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.animation.FocusSpreadOverlay
-import com.kintmin.presentation.platform.ReportFullyDrawnEffect
+import com.kintmin.presentation.platform.screen.ReportFullyDrawnEffect
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.component.list.rememberListItemFocusState
 import com.kintmin.presentation.component.reorder.rememberReorderState

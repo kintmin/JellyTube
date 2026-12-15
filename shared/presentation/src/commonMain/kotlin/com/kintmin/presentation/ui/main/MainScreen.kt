@@ -41,11 +41,11 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.domain.listen_history.model.ListenedAudioMediaKind
 import com.kintmin.domain.playlist.model.PlaylistViewMode
 import com.kintmin.presentation.animation.FloatingFieldVisibility
-import com.kintmin.presentation.platform.AppPermission
+import com.kintmin.presentation.platform.device.AppPermission
 import com.kintmin.presentation.platform.WebViewHandle
-import com.kintmin.presentation.platform.appUpdateInstaller
-import com.kintmin.presentation.platform.rememberAppVersionName
-import com.kintmin.presentation.platform.rememberPermissionController
+import com.kintmin.presentation.platform.device.appUpdateInstaller
+import com.kintmin.presentation.platform.device.rememberAppVersionName
+import com.kintmin.presentation.platform.device.rememberPermissionController
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.platform.rememberWebViewHandle
 import com.kintmin.presentation.theme.JellyTubeTheme

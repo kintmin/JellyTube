@@ -20,10 +20,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.platform.DeviceSaveFlow
-import com.kintmin.presentation.platform.SystemSettingsTarget
-import com.kintmin.presentation.platform.deviceSaveFlow
-import com.kintmin.presentation.platform.rememberSystemSettingsOpener
+import com.kintmin.presentation.platform.device.DeviceSaveFlow
+import com.kintmin.presentation.platform.device.SystemSettingsTarget
+import com.kintmin.presentation.platform.device.deviceSaveFlow
+import com.kintmin.presentation.platform.device.rememberSystemSettingsOpener
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted

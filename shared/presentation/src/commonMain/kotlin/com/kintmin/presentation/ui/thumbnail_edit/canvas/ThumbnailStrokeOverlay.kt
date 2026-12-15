@@ -17,7 +17,7 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailPoint
-import com.kintmin.presentation.platform.isStylusButtonPressed
+import com.kintmin.presentation.platform.device.isStylusButtonPressed
 
 /**
  * 손가락이나 펜이 지나간 자리를 모은다. 긋는 동안에는 [preview] 로만 보이고, 손을 뗄 때 한 번

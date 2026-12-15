@@ -15,8 +15,8 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.platform.AppUpdateInstaller
-import com.kintmin.presentation.platform.appUpdateInstaller
+import com.kintmin.presentation.platform.device.AppUpdateInstaller
+import com.kintmin.presentation.platform.device.appUpdateInstaller
 import com.kintmin.presentation.theme.JellyTubeButtonColors
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.dialogActionsSpacing
