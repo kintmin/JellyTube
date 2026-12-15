@@ -165,9 +165,9 @@ class SettingViewModel constructor(
         viewModelScope.launch {
             val event = checkAppUpdateUseCase(currentVersionName).fold(
                 onSuccess = { release ->
-                    if (release == null) SettingEvent.ShowToast("최신 버전입니다.") else SettingEvent.ShowAppUpdateDialog(release)
+                    if (release == null) SettingEvent.ShowAlreadyLatest else SettingEvent.ShowAppUpdateDialog(release)
                 },
-                onFailure = { SettingEvent.ShowToast("새 버전을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.") },
+                onFailure = { SettingEvent.ShowAppUpdateCheckFailed },
             )
             isCheckingAppUpdate.value = false
             eventChannel.send(event)

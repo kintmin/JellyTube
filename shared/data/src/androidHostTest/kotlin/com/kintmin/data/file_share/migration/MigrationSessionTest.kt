@@ -1,5 +1,6 @@
 package com.kintmin.data.file_share.migration
 
+import com.kintmin.fileshare.FileShareConstants.MIGRATION_CODE_LENGTH
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -115,10 +116,10 @@ class MigrationSessionTest {
     }
 
     @Test
-    fun `기본 코드는 받는 기기가 입력하는 여섯 자리 숫자이고 기본 토큰은 256비트 이상이다`() {
+    fun `기본 코드는 받는 기기가 입력하는 자릿수의 숫자이고 기본 토큰은 256비트 이상이다`() {
         repeat(50) {
             val session = MigrationSession()
-            assertTrue(session.code, session.code.matches(Regex("\\d{6}")))
+            assertTrue(session.code, session.code.matches(Regex("\\d{$MIGRATION_CODE_LENGTH}")))
             val issued = session.pair(session.code, DEVICE) as PairResult.Issued
             assertTrue(issued.token, issued.token.matches(Regex("[0-9a-f]{64,}")))
         }

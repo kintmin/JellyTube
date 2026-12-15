@@ -35,6 +35,7 @@ kotlin {
         commonMain.dependencies {
             // 소비하는 쪽이 Composable 을 작성하므로 CMP 아티팩트는 api 로 노출한다.
             api(project(":shared:domain"))
+            implementation(project(":shared:file-share"))
             api(libs.compose.runtime)
             api(libs.compose.foundation)
             api(libs.compose.ui)
