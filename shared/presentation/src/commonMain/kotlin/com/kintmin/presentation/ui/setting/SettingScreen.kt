@@ -100,6 +100,9 @@ fun SettingScreen(
                 is SettingEvent.ShowToast ->
                     toaster.show(event.message)
                 is SettingEvent.ShowAppUpdateDialog -> availableUpdate = event.release
+                SettingEvent.ShowAlreadyLatest -> toaster.show("최신 버전입니다.")
+                SettingEvent.ShowAppUpdateCheckFailed ->
+                    toaster.show("새 버전을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.")
                 is SettingEvent.CopyDeviceId -> {
                     clipboard.setClipEntry(textClipEntry(event.deviceId))
                     toaster.show("기기 식별자를 복사했습니다.")

@@ -8,6 +8,7 @@ import com.kintmin.domain.data_migration.model.MigrationDeclinedException
 import com.kintmin.domain.data_migration.model.MigrationEndpoint
 import com.kintmin.domain.data_migration.model.MigrationFailure
 import com.kintmin.domain.data_migration.model.MigrationFailureReason
+import com.kintmin.domain.data_migration.model.MigrationPairCode
 import com.kintmin.domain.data_migration.model.MigrationPairRejectedException
 import com.kintmin.domain.data_migration.model.MigrationPreview
 import com.kintmin.domain.data_migration.model.MigrationProgress
@@ -91,7 +92,7 @@ class SettingDataMigrationReceiveViewModel constructor(
                 discover { resolve(intent.source) }
             }
             is SettingDataMigrationReceiveIntent.OnChangeCode -> _uiState.update { state ->
-                state.copy(code = intent.code.filter(Char::isDigit).take(SettingDataMigrationReceiveUiState.CODE_LENGTH))
+                state.copy(code = intent.code.filter(Char::isDigit).take(MigrationPairCode.LENGTH))
             }
             SettingDataMigrationReceiveIntent.OnClickConnect -> connect()
             SettingDataMigrationReceiveIntent.OnClickRetry -> if (token != null) run() else search()

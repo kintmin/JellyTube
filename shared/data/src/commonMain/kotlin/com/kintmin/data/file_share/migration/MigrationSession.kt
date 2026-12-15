@@ -1,5 +1,6 @@
 package com.kintmin.data.file_share.migration
 
+import com.kintmin.domain.data_migration.model.MigrationPairCode
 import com.kintmin.fileshare.MigrationFinishRequest
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
@@ -10,7 +11,7 @@ import kotlin.uuid.Uuid
  * 데이터 이전 한 번의 인가 상태. 화면에 띄운 [code] 를 맞힌 기기 하나에만 토큰을 준다.
  * 토큰을 주소에 묶지 않는다. 받는 기기의 IP 가 바뀌어도 같은 토큰으로 이어 받는다.
  *
- * 코드를 [MAX_FAILED_ATTEMPTS] 번 틀리면 세션이 닫힌다. 6자리는 무차별 대입에 약해서
+ * 코드를 [MAX_FAILED_ATTEMPTS] 번 틀리면 세션이 닫힌다. 짧은 숫자 코드는 무차별 대입에 약해서
  * 시도 횟수로 막는다. 닫힌 세션은 다시 열 수 없다 — 새 세션(새 코드)을 만든다.
  */
 class MigrationSession(
@@ -101,13 +102,12 @@ class MigrationSession(
         // Uuid.random() 은 두 플랫폼 모두 암호학적으로 안전한 난수다.
         @OptIn(ExperimentalUuidApi::class)
         private fun generateCode(): String =
-            Uuid.random().toLongs { _, low -> (low.toULong() % CODE_SPACE).toString().padStart(CODE_LENGTH, '0') }
+            Uuid.random().toLongs { _, low -> (low.toULong() % CODE_SPACE).toString().padStart(MigrationPairCode.LENGTH, '0') }
 
         @OptIn(ExperimentalUuidApi::class)
         private fun generateToken(): String = Uuid.random().toHexString() + Uuid.random().toHexString()
 
-        private const val CODE_LENGTH = 6
-        private val CODE_SPACE = 1_000_000uL
+        private val CODE_SPACE = (1..MigrationPairCode.LENGTH).fold(1uL) { space, _ -> space * 10uL }
 
         /** 받는 기기가 보낸 이름이라 보내는 화면에 그대로 띄우지 않는다. */
         internal fun toPeerName(deviceName: String): String {
