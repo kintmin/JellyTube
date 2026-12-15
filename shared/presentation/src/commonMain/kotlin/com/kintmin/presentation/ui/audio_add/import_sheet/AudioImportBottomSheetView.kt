@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.audio_add.device_audio
+package com.kintmin.presentation.ui.audio_add.import_sheet
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AudioFile
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -25,11 +26,17 @@ import com.kintmin.presentation.ui.common.JellyTubeBottomSheet
 import com.kintmin.presentation.ui.common.SectionHeader
 import com.kintmin.presentation.ui.common.keepScrollInsideSheet
 
+/**
+ * [isDeviceFolderListSupported] 이면 기기 폴더를 골라 그 자리의 파일을 가리키고, 아니면 고른 폴더를
+ * 복사로 들인다.
+ */
 @Composable
-fun DeviceAudioImportBottomSheetView(
+fun AudioImportBottomSheetView(
+    isDeviceFolderListSupported: Boolean,
     folderList: List<DeviceFolderUiState>,
     onClickPickFiles: () -> Unit,
     onSelectFolder: (path: String) -> Unit,
+    onClickPickFolder: () -> Unit,
     onDismissRequest: () -> Unit,
 ) {
     JellyTubeBottomSheet(onDismissRequest = onDismissRequest) {
@@ -38,7 +45,7 @@ fun DeviceAudioImportBottomSheetView(
             item(key = "header") {
                 Text(
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                    text = "기기 음악 가져오기",
+                    text = if (isDeviceFolderListSupported) "기기 음악 가져오기" else "음악 가져오기",
                     style = MaterialTheme.typography.titleLarge,
                 )
             }
@@ -47,9 +54,25 @@ fun DeviceAudioImportBottomSheetView(
                     modifier = Modifier.clickable(onClick = onClickPickFiles),
                     leadingContent = { Icon(imageVector = Icons.Rounded.AudioFile, contentDescription = null) },
                     headlineContent = { Text(text = "파일 직접 고르기") },
-                    supportingContent = { Text(text = "Google Drive 등 클라우드의 파일은 복사해서 들입니다") },
+                    supportingContent = if (isDeviceFolderListSupported) {
+                        { Text(text = "Google Drive 등 클라우드의 파일은 복사해서 들입니다") }
+                    } else {
+                        null
+                    },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 )
+            }
+            if (!isDeviceFolderListSupported) {
+                item(key = "pick_folder") {
+                    ListItem(
+                        modifier = Modifier.clickable(onClick = onClickPickFolder),
+                        leadingContent = { Icon(imageVector = Icons.Rounded.FolderOpen, contentDescription = null) },
+                        headlineContent = { Text(text = "폴더째 가져오기") },
+                        supportingContent = { Text(text = "폴더 바로 안의 음원을 복사해서 들입니다") },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    )
+                }
+                return@LazyColumn
             }
             item(key = "folder_header") {
                 SectionHeader(text = "폴더째 등록")
@@ -82,9 +105,10 @@ fun DeviceAudioImportBottomSheetView(
 
 @Preview
 @Composable
-private fun DeviceAudioImportBottomSheetViewPreview() {
+private fun AudioImportBottomSheetViewPreview() {
     JellyTubeTheme {
-        DeviceAudioImportBottomSheetView(
+        AudioImportBottomSheetView(
+            isDeviceFolderListSupported = true,
             folderList = listOf(
                 DeviceFolderUiState(path = "Music", audioCount = 120),
                 DeviceFolderUiState(path = "Music/앨범/봄", audioCount = 12),
@@ -92,6 +116,7 @@ private fun DeviceAudioImportBottomSheetViewPreview() {
             ),
             onClickPickFiles = {},
             onSelectFolder = {},
+            onClickPickFolder = {},
             onDismissRequest = {},
         )
     }

@@ -6,6 +6,7 @@ import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_db.model.AudioMediaEntity
 import com.kintmin.data.local_db.model.PlaylistEntity
 import com.kintmin.data.local_file.FileManager
+import com.kintmin.data.local_file.model.CopiedAudioInfo
 import com.kintmin.data.local_file.model.DeviceAudioInfo
 import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.model.DeviceAudioRegistration
@@ -117,6 +118,16 @@ class AudioMediaRepositoryDeviceAudioTest {
         coEvery { dao.getDataById(7) } returns deviceEntity(NEW_URI)
 
         assertTrue(repository.importPickedAudio(PICKED_URI, null, false).getOrThrow() is DeviceAudioRegistration.Relinked)
+    }
+
+    @Test
+    fun `복사로 들인 파일이 이미 있는 곡이면 건너뛴 것으로 돌려준다`() = runTest {
+        coEvery { fileManager.resolveDeviceAudioUri(PICKED_URI) } returns Result.success(null)
+        coEvery { fileManager.copyAudioFromContentUri(PICKED_URI) } returns
+            Result.success(CopiedAudioInfo("a.m4a", SHA, "곡", null, null, null))
+        coEvery { dao.getDataBySource(any()) } returns deviceEntity(null)
+
+        assertEquals(DeviceAudioRegistration.AlreadyExists, repository.importPickedAudio(PICKED_URI, null, false).getOrThrow())
     }
 
     @Test

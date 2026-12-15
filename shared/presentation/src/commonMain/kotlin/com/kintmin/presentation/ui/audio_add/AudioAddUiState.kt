@@ -10,8 +10,8 @@ data class AudioAddUiState(
     val isPlaylistIdOnDownloadBottomSheetVisible: Boolean = false,
     val isImportPlaylistBottomSheetVisible: Boolean = false,
     val isPhoneTransferBottomSheetVisible: Boolean = false,
-    /** null 이면 기기 음악 가져오기 시트를 닫은 상태다. */
-    val deviceFolderList: List<DeviceFolderUiState>? = null,
+    val isImportBottomSheetVisible: Boolean = false,
+    val deviceFolderList: List<DeviceFolderUiState> = emptyList(),
     val importProgress: ImportProgress? = null,
     val recentlyAddedList: List<RecentAudioMediaUiState> = emptyList(),
     val recentlyLyricsEditedList: List<RecentAudioMediaUiState> = emptyList(),

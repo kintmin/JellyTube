@@ -26,6 +26,11 @@ private class OpenMultipleAudioDocuments : ActivityResultContracts.OpenMultipleD
 
 private val AUDIO_MIME_TYPES = arrayOf("audio/*")
 
+// Android 는 고른 폴더를 복사하지 않고 기기 폴더 목록에서 등록한다. 이 선택기를 여는 진입점이 없다.
+@Composable
+actual fun rememberAudioFolderPicker(onPicked: (folderId: String) -> Unit): FilePickerLauncher =
+    remember { FilePickerLauncher {} }
+
 @Composable
 actual fun rememberAudioFilePicker(
     startAtAudioRoot: Boolean,

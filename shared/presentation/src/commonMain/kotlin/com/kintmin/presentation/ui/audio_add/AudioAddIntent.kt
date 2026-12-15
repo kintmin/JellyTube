@@ -15,9 +15,12 @@ sealed interface AudioAddIntent {
     data object OnDismissImportPlaylistBottomSheet : AudioAddIntent
     data object OnClickCancelImport : AudioAddIntent
     data object OnClickImportDeviceAudio : AudioAddIntent, ThrottledIntent
+    data object OnClickOpenImportSheet : AudioAddIntent, ThrottledIntent
+    data object OnClickImportFolder : AudioAddIntent, ThrottledIntent
+    data class OnAudioFolderSelected(val folderId: String) : AudioAddIntent
     data object OnDeviceAudioPermissionGranted : AudioAddIntent
     data class OnSelectDeviceFolder(val path: String) : AudioAddIntent
-    data object OnDismissDeviceAudioImportBottomSheet : AudioAddIntent
+    data object OnDismissImportBottomSheet : AudioAddIntent
     data object OnClickFileShareReceive : AudioAddIntent, ThrottledIntent
     data object OnClickPhoneTransfer : AudioAddIntent
     data object OnDismissPhoneTransferBottomSheet : AudioAddIntent

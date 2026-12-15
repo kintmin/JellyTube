@@ -408,11 +408,15 @@ internal class AudioMediaRepositoryImpl constructor(
         if (deviceUri != null) {
             registerDeviceAudio(deviceUri, playlistIdOnDownload, shouldInsertAtTopOnDownload).getOrThrow()
         } else {
-            DeviceAudioRegistration.Added(
-                importSharedAudio(contentUriString, playlistIdOnDownload, shouldInsertAtTopOnDownload).getOrThrow()
+            importSharedAudio(contentUriString, playlistIdOnDownload, shouldInsertAtTopOnDownload).fold(
+                onSuccess = { DeviceAudioRegistration.Added(it) },
+                onFailure = { if (it is AlreadyDownloadedMedia) DeviceAudioRegistration.AlreadyExists else throw it },
             )
         }
     }
+
+    override suspend fun listPickedFolderAudio(folderId: String): Result<List<String>> =
+        fileManager.listPickedFolderAudio(folderId)
 
     override suspend fun listDeviceAudioFolders(): Result<List<DeviceAudioFolder>> =
         fileManager.listDeviceAudio().map { files ->

@@ -57,12 +57,13 @@ import com.kintmin.presentation.platform.AppPermission
 import com.kintmin.presentation.platform.SystemSettingsTarget
 import com.kintmin.presentation.platform.isDeviceAudioLibrarySupported
 import com.kintmin.presentation.platform.rememberAudioFilePicker
+import com.kintmin.presentation.platform.rememberAudioFolderPicker
 import com.kintmin.presentation.platform.rememberPermissionController
 import com.kintmin.presentation.platform.rememberSystemSettingsOpener
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeButtonColors
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.audio_add.device_audio.DeviceAudioImportBottomSheetView
+import com.kintmin.presentation.ui.audio_add.import_sheet.AudioImportBottomSheetView
 import com.kintmin.presentation.ui.audio_add.dialog.DeviceAudioPermissionDialog
 import com.kintmin.presentation.ui.common.AudioArtwork
 import com.kintmin.presentation.ui.common.DownloadPlaylistSelectorBottomSheet
@@ -93,6 +94,9 @@ fun AudioAddView(
     val audioFilePicker = rememberAudioFilePicker(startAtAudioRoot = true) { fileIdentifiers ->
         viewModel.sendIntent(AudioAddIntent.OnAudioFilesSelected(fileIdentifiers))
     }
+    val audioFolderPicker = rememberAudioFolderPicker { folderId ->
+        viewModel.sendIntent(AudioAddIntent.OnAudioFolderSelected(folderId))
+    }
 
     LaunchedEffect(Unit) {
         viewModel.eventFlow.collect { event ->
@@ -110,6 +114,8 @@ fun AudioAddView(
                     } else {
                         audioFilePicker.launch()
                     }
+
+                AudioAddEvent.LaunchAudioFolderPicker -> audioFolderPicker.launch()
 
                 AudioAddEvent.RequestDeviceAudioPermission ->
                     if (permissionController.isGranted(AppPermission.DeviceAudio)) {
@@ -177,12 +183,14 @@ fun AudioAddView(
             onCreatePlaylist = { sendIntent(AudioAddIntent.OnCreateImportPlaylist(it)) },
         )
     }
-    uiState.deviceFolderList?.let { folderList ->
-        DeviceAudioImportBottomSheetView(
-            folderList = folderList,
+    if (uiState.isImportBottomSheetVisible) {
+        AudioImportBottomSheetView(
+            isDeviceFolderListSupported = isDeviceAudioLibrarySupported,
+            folderList = uiState.deviceFolderList,
             onClickPickFiles = { sendIntent(AudioAddIntent.OnClickImportAudio) },
             onSelectFolder = { sendIntent(AudioAddIntent.OnSelectDeviceFolder(it)) },
-            onDismissRequest = { sendIntent(AudioAddIntent.OnDismissDeviceAudioImportBottomSheet) },
+            onClickPickFolder = { sendIntent(AudioAddIntent.OnClickImportFolder) },
+            onDismissRequest = { sendIntent(AudioAddIntent.OnDismissImportBottomSheet) },
         )
     }
     if (uiState.isPhoneTransferBottomSheetVisible) {
@@ -208,9 +216,9 @@ fun AudioAddView(
                 )
             } else {
                 ImportFileCardView(
-                    title = "파일 선택",
-                    description = "이 기기, Google Drive 등 클라우드",
-                    onClick = { sendIntent(AudioAddIntent.OnClickImportAudio) },
+                    title = "음악 가져오기",
+                    description = "파일이나 폴더째 복사해서 들입니다",
+                    onClick = { sendIntent(AudioAddIntent.OnClickOpenImportSheet) },
                 )
             }
             uiState.importProgress?.let { progress ->

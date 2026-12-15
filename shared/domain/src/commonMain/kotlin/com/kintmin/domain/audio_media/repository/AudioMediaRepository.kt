@@ -97,6 +97,9 @@ interface AudioMediaRepository {
         shouldInsertAtTopOnDownload: Boolean,
     ): Result<DeviceAudioRegistration>
 
+    /** 사용자가 고른 폴더 바로 안의 음원. 각 값은 [importPickedAudio] 가 복사로 들인다. iOS 외에는 실패한다. */
+    suspend fun listPickedFolderAudio(folderId: String): Result<List<String>>
+
     /** 기기 음원을 폴더별로 묶는다. Android 외에는 실패한다. */
     suspend fun listDeviceAudioFolders(): Result<List<DeviceAudioFolder>>
 

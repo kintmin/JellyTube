@@ -50,6 +50,12 @@ actual fun rememberAudioFilePicker(
     }
 }
 
+@Composable
+actual fun rememberAudioFolderPicker(onPicked: (folderId: String) -> Unit): FilePickerLauncher {
+    val currentOnPicked by rememberUpdatedState(onPicked)
+    return rememberFolderPicker { url -> url.securityScopedBookmark()?.let(currentOnPicked) }
+}
+
 private class AudioDocumentPickerDelegate(
     private val onPicked: (List<String>) -> Unit,
 ) : NSObject(), UIDocumentPickerDelegateProtocol {

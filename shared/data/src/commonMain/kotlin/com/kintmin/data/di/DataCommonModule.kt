@@ -221,6 +221,7 @@ val dataCommonModule: Module = module {
     factoryOf(::RegisterDeviceAudioUseCase)
     factoryOf(::MoveAudioMediaToDeviceUseCase)
     factoryOf(::FetchDeviceAudioFoldersUseCase)
+    factoryOf(::FetchPickedFolderAudioUseCase)
     factoryOf(::CheckAudioPlayableUseCase)
     factoryOf(::RecordAudioAvailabilityUseCase)
     factoryOf(::ImportUploadedAudioMediaUseCase)

@@ -4,6 +4,7 @@ import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_media.usecase.FetchRecentAudioMediaFlowUseCase
 import com.kintmin.domain.audio_media.usecase.RegisterDeviceAudioUseCase
 import com.kintmin.domain.audio_media.usecase.FetchDeviceAudioFoldersUseCase
+import com.kintmin.domain.audio_media.usecase.FetchPickedFolderAudioUseCase
 import com.kintmin.domain.audio_media.model.DeviceAudioFolder
 import com.kintmin.domain.audio_media.model.DeviceAudioRegistration
 import com.kintmin.domain.audio_media.usecase.RecentAudioMedia
@@ -32,6 +33,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -42,6 +44,7 @@ class AudioAddViewModelTest {
     private val registerAudio = mockk<RegisterDeviceAudioUseCase>()
     private val playbackController = mockk<PlaybackController>(relaxed = true)
     private val fetchFolders = mockk<FetchDeviceAudioFoldersUseCase>()
+    private val fetchPickedFolder = mockk<FetchPickedFolderAudioUseCase>()
     private val getFirstLandedPlaylist = mockk<GetFirstLandedPlaylistUseCase>()
     private val addNewPlaylist = mockk<AddNewPlaylistUseCase> {
         coEvery { this@mockk(any()) } returns Result.success(30)
@@ -79,6 +82,7 @@ class AudioAddViewModelTest {
         updatePlaylistIdOnDownloadUseCase = mockk(relaxed = true),
         registerDeviceAudioUseCase = registerAudio,
         fetchDeviceAudioFoldersUseCase = fetchFolders,
+        fetchPickedFolderAudioUseCase = fetchPickedFolder,
         getFirstLandedPlaylistUseCase = getFirstLandedPlaylist,
         addNewPlaylistUseCase = addNewPlaylist,
         playbackController = playbackController,
@@ -103,7 +107,7 @@ class AudioAddViewModelTest {
         viewModel.sendIntent(AudioAddIntent.OnDeviceAudioPermissionGranted)
         assertEquals(listOf(DeviceFolderUiState("Music/봄", 3)), viewModel.uiState.value.deviceFolderList)
         viewModel.sendIntent(AudioAddIntent.OnSelectDeviceFolder("Music/봄"))
-        assertNull(viewModel.uiState.value.deviceFolderList)
+        assertEquals(false, viewModel.uiState.value.isImportBottomSheetVisible)
         viewModel.sendIntent(AudioAddIntent.OnSelectImportPlaylist(7))
 
         coVerify(exactly = 0) { registerAudio(any(), any(), true) }
@@ -123,11 +127,50 @@ class AudioAddViewModelTest {
         backgroundScope.launch { viewModel.eventFlow.collect { events += it } }
 
         viewModel.sendIntent(AudioAddIntent.OnDeviceAudioPermissionGranted)
-        assertEquals(emptyList<DeviceFolderUiState>(), viewModel.uiState.value.deviceFolderList)
+        assertEquals(true, viewModel.uiState.value.isImportBottomSheetVisible)
         viewModel.sendIntent(AudioAddIntent.OnClickImportAudio)
 
-        assertNull(viewModel.uiState.value.deviceFolderList)
+        assertEquals(false, viewModel.uiState.value.isImportBottomSheetVisible)
         assertEquals(listOf<AudioAddEvent>(AudioAddEvent.LaunchAudioFilePicker), events)
+    }
+
+    @Test
+    fun `고른 폴더의 음원을 고른 곳에 하나씩 복사로 들이며 진행을 보인다`() = runTest(UnconfinedTestDispatcher()) {
+        coEvery { fetchPickedFolder("folder") } returns Result.success(listOf("a", "b"))
+        val gate = CompletableDeferred<Result<DeviceAudioRegistration>>()
+        coEvery { registerAudio("a", 7, true) } coAnswers { gate.await() }
+        coEvery { registerAudio("b", 7, true) } returns Result.success(DeviceAudioRegistration.AlreadyExists)
+        val viewModel = viewModel()
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        val events = mutableListOf<AudioAddEvent>()
+        backgroundScope.launch { viewModel.eventFlow.collect { events += it } }
+
+        viewModel.sendIntent(AudioAddIntent.OnClickOpenImportSheet)
+        viewModel.sendIntent(AudioAddIntent.OnClickImportFolder)
+        assertEquals(false, viewModel.uiState.value.isImportBottomSheetVisible)
+        viewModel.sendIntent(AudioAddIntent.OnAudioFolderSelected("folder"))
+        viewModel.sendIntent(AudioAddIntent.OnSelectImportPlaylist(7))
+        assertEquals(ImportProgress(doneCount = 0, totalCount = 2), viewModel.uiState.value.importProgress)
+
+        gate.complete(Result.success(DeviceAudioRegistration.Added(mockk())))
+
+        assertNull(viewModel.uiState.value.importProgress)
+        assertEquals(AudioAddEvent.LaunchAudioFolderPicker, events.first())
+        assertTrue(events.last() is AudioAddEvent.ShowToast)
+    }
+
+    @Test
+    fun `고른 폴더에 음원이 없으면 받을 곳을 묻지 않고 알린다`() = runTest(UnconfinedTestDispatcher()) {
+        coEvery { fetchPickedFolder("folder") } returns Result.success(emptyList())
+        val viewModel = viewModel()
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        val events = mutableListOf<AudioAddEvent>()
+        backgroundScope.launch { viewModel.eventFlow.collect { events += it } }
+
+        viewModel.sendIntent(AudioAddIntent.OnAudioFolderSelected("folder"))
+
+        assertEquals(false, viewModel.uiState.value.isImportPlaylistBottomSheetVisible)
+        assertTrue(events.single() is AudioAddEvent.ShowToast)
     }
 
     @Test

@@ -28,6 +28,8 @@ internal class DirectoryFileManager(private val root: Path) : FileManager {
     override suspend fun fetchLyrics(fileNameWithExt: String): Result<String> = TODO()
     override suspend fun copyAudioFromContentUri(contentUriString: String): Result<CopiedAudioInfo> = TODO()
     override suspend fun listDeviceAudio(): Result<List<DeviceAudioFile>> = TODO()
+    override suspend fun listPickedFolderAudio(folderId: String): Result<List<String>> = TODO()
+    override suspend fun computeSha256(location: String): Result<String> = TODO()
     override suspend fun resolveDeviceAudioUri(contentUriString: String): Result<String?> = TODO()
     override suspend fun readDeviceAudio(uri: String): Result<DeviceAudioInfo> = TODO()
     override suspend fun canReadDeviceAudio(uri: String): Boolean = TODO()

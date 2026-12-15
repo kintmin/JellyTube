@@ -11,6 +11,7 @@ import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.port.model.toMediaControlData
 import com.kintmin.domain.audio_media.usecase.FetchRecentAudioMediaFlowUseCase
 import com.kintmin.domain.audio_media.usecase.FetchDeviceAudioFoldersUseCase
+import com.kintmin.domain.audio_media.usecase.FetchPickedFolderAudioUseCase
 import com.kintmin.domain.audio_media.usecase.RegisterDeviceAudioUseCase
 import com.kintmin.domain.audio_media.model.DeviceAudioFolder
 import com.kintmin.domain.audio_track.usecase.GetFirstLandedPlaylistUseCase
@@ -44,6 +45,7 @@ class AudioAddViewModel(
     private val updatePlaylistIdOnDownloadUseCase: UpdatePlaylistIdOnDownloadUseCase,
     private val registerDeviceAudioUseCase: RegisterDeviceAudioUseCase,
     private val fetchDeviceAudioFoldersUseCase: FetchDeviceAudioFoldersUseCase,
+    private val fetchPickedFolderAudioUseCase: FetchPickedFolderAudioUseCase,
     private val getFirstLandedPlaylistUseCase: GetFirstLandedPlaylistUseCase,
     private val addNewPlaylistUseCase: AddNewPlaylistUseCase,
     private val playbackController: PlaybackController,
@@ -52,7 +54,8 @@ class AudioAddViewModel(
     private val isPlaylistIdOnDownloadBottomSheetVisible = MutableStateFlow(false)
     private val isImportPlaylistBottomSheetVisible = MutableStateFlow(false)
     private val isPhoneTransferBottomSheetVisible = MutableStateFlow(false)
-    private val deviceFolderList = MutableStateFlow<List<DeviceAudioFolder>?>(null)
+    private val isImportBottomSheetVisible = MutableStateFlow(false)
+    private val deviceFolderList = MutableStateFlow<List<DeviceAudioFolder>>(emptyList())
     private val importProgress = MutableStateFlow<ImportProgress?>(null)
     private val eventChannel = Channel<AudioAddEvent>(Channel.BUFFERED)
     val eventFlow: Flow<AudioAddEvent> = eventChannel.receiveAsFlow()
@@ -63,13 +66,15 @@ class AudioAddViewModel(
         isPlaylistIdOnDownloadBottomSheetVisible,
         isImportPlaylistBottomSheetVisible,
         isPhoneTransferBottomSheetVisible,
+        isImportBottomSheetVisible,
         deviceFolderList,
-    ) { isTargetSheetVisible, isImportSheetVisible, isPhoneTransferSheetVisible, folders ->
+    ) { isTargetSheetVisible, isImportPlaylistSheetVisible, isPhoneTransferSheetVisible, isImportSheetVisible, folders ->
         AudioAddUiState(
             isPlaylistIdOnDownloadBottomSheetVisible = isTargetSheetVisible,
-            isImportPlaylistBottomSheetVisible = isImportSheetVisible,
+            isImportPlaylistBottomSheetVisible = isImportPlaylistSheetVisible,
             isPhoneTransferBottomSheetVisible = isPhoneTransferSheetVisible,
-            deviceFolderList = folders?.map { DeviceFolderUiState(path = it.path, audioCount = it.audioUris.size) },
+            isImportBottomSheetVisible = isImportSheetVisible,
+            deviceFolderList = folders.map { DeviceFolderUiState(path = it.path, audioCount = it.audioUris.size) },
         )
     }
 
@@ -125,9 +130,17 @@ class AudioAddViewModel(
                 onFailed = { isPlaylistIdOnDownloadBottomSheetVisible.value = false },
             )
             AudioAddIntent.OnClickImportAudio -> {
-                deviceFolderList.value = null
+                isImportBottomSheetVisible.value = false
                 if (importProgress.value == null) send(AudioAddEvent.LaunchAudioFilePicker)
             }
+            AudioAddIntent.OnClickOpenImportSheet -> {
+                if (importProgress.value == null) isImportBottomSheetVisible.value = true
+            }
+            AudioAddIntent.OnClickImportFolder -> {
+                isImportBottomSheetVisible.value = false
+                if (importProgress.value == null) send(AudioAddEvent.LaunchAudioFolderPicker)
+            }
+            is AudioAddIntent.OnAudioFolderSelected -> loadPickedFolder(intent.folderId)
             is AudioAddIntent.OnAudioFilesSelected -> {
                 if (intent.uriStrings.isEmpty() || importProgress.value != null) return
                 pendingImport = PendingImport(intent.uriStrings, isDeviceFolder = false)
@@ -151,12 +164,12 @@ class AudioAddViewModel(
             }
             AudioAddIntent.OnDeviceAudioPermissionGranted -> loadDeviceFolders()
             is AudioAddIntent.OnSelectDeviceFolder -> {
-                val folder = deviceFolderList.value?.firstOrNull { it.path == intent.path } ?: return
-                deviceFolderList.value = null
+                val folder = deviceFolderList.value.firstOrNull { it.path == intent.path } ?: return
+                isImportBottomSheetVisible.value = false
                 pendingImport = PendingImport(folder.audioUris, isDeviceFolder = true)
                 isImportPlaylistBottomSheetVisible.value = true
             }
-            AudioAddIntent.OnDismissDeviceAudioImportBottomSheet -> deviceFolderList.value = null
+            AudioAddIntent.OnDismissImportBottomSheet -> isImportBottomSheetVisible.value = false
             AudioAddIntent.OnClickCancelImport -> importProgress.update { it?.copy(isCancelRequested = true) }
             AudioAddIntent.OnClickFileShareReceive -> send(AudioAddEvent.NavigateToFileShareReceive)
             AudioAddIntent.OnClickPhoneTransfer -> isPhoneTransferBottomSheetVisible.value = true
@@ -182,6 +195,23 @@ class AudioAddViewModel(
             deviceFolderList.value = fetchDeviceAudioFoldersUseCase()
                 .onFailure { eventChannel.send(AudioAddEvent.ShowToast("기기 음원 목록을 읽지 못했습니다.")) }
                 .getOrDefault(emptyList())
+            isImportBottomSheetVisible.value = true
+        }
+    }
+
+    private fun loadPickedFolder(folderId: String) {
+        if (importProgress.value != null) return
+        viewModelScope.launch {
+            fetchPickedFolderAudioUseCase(folderId)
+                .onSuccess { audioList ->
+                    if (audioList.isEmpty()) {
+                        eventChannel.send(AudioAddEvent.ShowToast("폴더에 들일 수 있는 음원이 없습니다."))
+                    } else {
+                        pendingImport = PendingImport(audioList, isDeviceFolder = false)
+                        isImportPlaylistBottomSheetVisible.value = true
+                    }
+                }
+                .onFailure { eventChannel.send(AudioAddEvent.ShowToast(it.message ?: "폴더를 읽지 못했습니다.")) }
         }
     }
 

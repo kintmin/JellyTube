@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.audio_add
 
 sealed interface AudioAddEvent {
     data object LaunchAudioFilePicker : AudioAddEvent
+    data object LaunchAudioFolderPicker : AudioAddEvent
     data object RequestDeviceAudioPermission : AudioAddEvent
     data object NavigateToFileShareReceive : AudioAddEvent
     data object NavigateToDataMigrationReceive : AudioAddEvent

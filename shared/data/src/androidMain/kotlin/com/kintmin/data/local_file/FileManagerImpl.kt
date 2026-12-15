@@ -264,6 +264,10 @@ internal class FileManagerImpl(
         return displayName?.substringAfterLast(".", "")?.ifBlank { null } ?: "mp3"
     }
 
+    // Android 는 고른 폴더를 복사하지 않고 MediaStore 의 기기 폴더로 등록한다.
+    override suspend fun listPickedFolderAudio(folderId: String): Result<List<String>> =
+        Result.failure(UnsupportedOperationException("Android 는 기기 폴더로 등록합니다."))
+
     override suspend fun listDeviceAudio(): Result<List<DeviceAudioFile>> = suspendRunCatching {
         withContext(Dispatchers.IO) {
             val collection = deviceAudioCollection()
