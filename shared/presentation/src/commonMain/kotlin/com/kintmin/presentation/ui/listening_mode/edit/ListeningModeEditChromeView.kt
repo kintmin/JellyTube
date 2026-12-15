@@ -32,10 +32,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kintmin.domain.app_setting.model.ListeningModeEffects
-import com.kintmin.domain.app_setting.model.ListeningModeLayout
-import com.kintmin.domain.app_setting.model.ListeningModePin
-import com.kintmin.domain.app_setting.model.ListeningModePlaybackBarStyle
+import com.kintmin.domain.listening_mode.model.ListeningModeEffects
+import com.kintmin.domain.listening_mode.model.ListeningModeLayout
+import com.kintmin.domain.listening_mode.model.ListeningModePin
+import com.kintmin.domain.listening_mode.model.ListeningModePlaybackBarStyle
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.overlayContent
 import com.kintmin.presentation.theme.overlayContentSecondary
@@ -43,8 +43,8 @@ import com.kintmin.presentation.ui.listening_mode.chrome.GlassButton
 import com.kintmin.presentation.ui.listening_mode.glass.GlassPlate
 import com.kintmin.presentation.ui.listening_mode.glass.GlassPlateRegistry
 import com.kintmin.presentation.ui.listening_mode.glass.rememberGlassPlateRegistry
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 
 private val EDIT_HINT_DURATION = 4.seconds

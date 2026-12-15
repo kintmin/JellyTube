@@ -30,4 +30,9 @@ interface AudioTrackRepository {
     suspend fun updateTrackSequence(playlistId: Int, audioMediaId: Int, oldSequence: Int, newSequence: Int): Result<Unit>
 
     suspend fun reorderTracks(playlistId: Int, orderedAudioMediaIds: List<Int>): Result<Unit>
+
+    fun getShouldInsertAtTopOnDownloadFlow(): Flow<Boolean>
+    suspend fun updateShouldInsertAtTopOnDownload(value: Boolean): Result<Unit>
+    fun getPlaylistIdOnDownloadFlow(): Flow<Int?>
+    suspend fun updatePlaylistIdOnDownload(playlistId: Int): Result<Unit>
 }

@@ -1,8 +1,5 @@
 package com.kintmin.domain.audio_media.usecase
 
-import com.kintmin.domain.app_setting.usecase.FetchShouldInsertAtTopOnDownloadFlowUseCase
-import com.kintmin.domain.audio_media.SourceKey
-import com.kintmin.domain.audio_media.findSameSong
 import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
 import com.kintmin.domain.audio_media.model.AlreadyDownloadingMedia
 import com.kintmin.domain.audio_media.model.AudioMedia
@@ -10,12 +7,15 @@ import com.kintmin.domain.audio_media.model.DownloadedAudioMediaResult
 import com.kintmin.domain.audio_media.model.DownloadedMedia
 import com.kintmin.domain.audio_media.model.DownloadedYoutubeAudio
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
+import com.kintmin.domain.audio_media.rule.SourceKey
+import com.kintmin.domain.audio_media.rule.findSameSong
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
+import com.kintmin.domain.audio_track.usecase.FetchShouldInsertAtTopOnDownloadFlowUseCase
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.device.repository.DeviceStatusRepository
 import com.kintmin.domain.playlist.repository.PlaylistRepository
-import com.kintmin.domain.secret_mode.isSecretTarget
-import com.kintmin.domain.secret_mode.secretAudioMediaJudge
+import com.kintmin.domain.secret_mode.rule.isSecretTarget
+import com.kintmin.domain.secret_mode.rule.secretAudioMediaJudge
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog

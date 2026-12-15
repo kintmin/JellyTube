@@ -1,6 +1,6 @@
 package com.kintmin.domain.listening_mode.usecase
 
-import com.kintmin.domain.listening_mode.repository.ListeningModeSessionRepository
+import com.kintmin.domain.listening_mode.repository.ListeningModeRepository
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
@@ -8,7 +8,7 @@ import com.kintmin.log.model.ErrorLog
 
 /** 백그라운드로 간 뒤 시스템이 프로세스를 끝내는 것은 정상이라, 나갈 때만이 아니라 가려질 때도 지운다. */
 class EndListeningModeSessionUseCase constructor(
-    private val listeningModeSessionRepository: ListeningModeSessionRepository,
+    private val listeningModeSessionRepository: ListeningModeRepository,
     private val appLog: AppLog,
 ) {
     suspend operator fun invoke() {

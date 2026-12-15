@@ -1,6 +1,6 @@
 package com.kintmin.domain.thumbnail_edit.usecase
 
-import com.kintmin.domain.audio_media.RefreshQueuedAudioMediaInfo
+import com.kintmin.domain.audio_media.port.RefreshQueuedAudioMediaInfo
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditTarget
 import com.kintmin.domain.thumbnail_edit.repository.ThumbnailEditRepository

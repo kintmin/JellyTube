@@ -1,8 +1,8 @@
 package com.kintmin.domain.step.usecase
 
-import com.kintmin.domain.step.SlotRowMark
 import com.kintmin.domain.step.model.StepData
 import com.kintmin.domain.step.repository.StepRepository
+import com.kintmin.domain.step.rule.SlotRowMark
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
@@ -111,6 +111,8 @@ class WriteSlotRowUseCaseTest {
         override suspend fun getLastStepDataSince(startMillis: Long): Result<StepData?> = TODO()
         override suspend fun getStepDataListByDate(date: String): Result<List<StepData>> = TODO()
         override fun getStepDataListByDateFlow(date: String): Flow<List<StepData>> = TODO()
+        override fun getIsStepEnabledFlow(): Flow<Boolean> = TODO()
+        override suspend fun updateIsStepEnabled(value: Boolean): Result<Unit> = TODO()
         override fun getStepDataListInRangeFlow(startMillis: Long, endMillis: Long): Flow<List<StepData>> = TODO()
     }
 }

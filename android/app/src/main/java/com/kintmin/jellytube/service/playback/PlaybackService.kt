@@ -8,7 +8,7 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
-import com.kintmin.domain.listening_stats.model.ListenStartReason
+import com.kintmin.domain.listen_history.model.ListenStartReason
 import com.kintmin.jellytube.intent.mediaSessionPendingIntent
 import com.kintmin.presentation.listening_stats.ListeningRecorder
 import com.kintmin.presentation.playback_log.PlaybackLog

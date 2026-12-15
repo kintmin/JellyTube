@@ -1,7 +1,7 @@
 package com.kintmin.domain.backup.usecase
 
-import com.kintmin.domain.app_setting.repository.AppSettingRepository
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
+import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.backup.model.BackupContent
 import com.kintmin.domain.backup.model.BackupFailureReason
 import com.kintmin.domain.backup.model.BackupFolderNotRegisteredException
@@ -22,7 +22,7 @@ class BackupNowUseCase(
     private val backupRepository: BackupRepository,
     private val dataMigrationRepository: DataMigrationRepository,
     private val audioMediaRepository: AudioMediaRepository,
-    private val appSettingRepository: AppSettingRepository,
+    private val audioTrackRepository: AudioTrackRepository,
     private val recordBackupFailureUseCase: RecordBackupFailureUseCase,
     private val appLog: AppLog,
 ) {
@@ -42,8 +42,8 @@ class BackupNowUseCase(
         val content = BackupContent(
             snapshot = snapshot,
             downloadSettings = MigrationDownloadSettings(
-                shouldInsertAtTop = appSettingRepository.getShouldInsertAtTopOnDownloadFlow().first(),
-                playlistId = appSettingRepository.getPlaylistIdOnDownloadFlow().first(),
+                shouldInsertAtTop = audioTrackRepository.getShouldInsertAtTopOnDownloadFlow().first(),
+                playlistId = audioTrackRepository.getPlaylistIdOnDownloadFlow().first(),
             ),
             lyrics = lyrics,
             createdAtMillis = nowMillis,

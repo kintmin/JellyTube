@@ -5,7 +5,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
-import com.kintmin.domain.step.ScheduleDailyStepClosing
+import com.kintmin.domain.step.port.ScheduleDailyStepClosing
 import com.kintmin.jellytube.worker.DailyResetImmediatelyWorker
 
 class ScheduleDailyStepClosingImpl(

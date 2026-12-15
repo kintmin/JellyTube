@@ -1,8 +1,8 @@
 package com.kintmin.ios.adapter.swift
 
-import com.kintmin.domain.audio_play_setting.PlaybackRange
-import com.kintmin.domain.audio_play_setting.RepeatRange
-import com.kintmin.domain.audio_play_setting.model.RepeatRangeState
+import com.kintmin.domain.playback.model.RepeatRangeState
+import com.kintmin.domain.playback.rule.PlaybackRange
+import com.kintmin.domain.playback.rule.RepeatRange
 import com.kintmin.ios.bridge.IosMediaControllerBridge
 import com.kintmin.ios.bridge.IosMediaItem
 import com.kintmin.presentation.port.PlaybackController

@@ -36,8 +36,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.kintmin.domain.app_setting.ListeningModePlacement
-import com.kintmin.domain.app_setting.model.ListeningModeScreenEffect
+import com.kintmin.domain.listening_mode.model.ListeningModeScreenEffect
+import com.kintmin.domain.listening_mode.rule.ListeningModePlacement
 import com.kintmin.presentation.animation.PlaybackPollingEffect
 import com.kintmin.presentation.platform.ImmersiveLandscapeEffect
 import com.kintmin.presentation.platform.KeepScreenOnEffect
@@ -56,10 +56,10 @@ import com.kintmin.presentation.ui.listening_mode.glass.rememberGlassPlateRegist
 import com.kintmin.presentation.ui.listening_mode.panels.ListeningModePanelsView
 import com.kintmin.presentation.ui.listening_mode.texts.ListeningModeTextDialog
 import com.kintmin.presentation.ui.listening_mode.texts.ListeningModeTextDialogTarget
+import org.koin.compose.viewmodel.koinViewModel
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import org.koin.compose.viewmodel.koinViewModel
 
 /** 띠가 지나갈 때 글씨가 밀리는 몫. 배경만큼 밀면 읽던 글씨가 통째로 튄다. */
 private const val GLITCH_TEXT_SHIFT = 0.3f

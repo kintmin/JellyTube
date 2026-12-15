@@ -1,15 +1,15 @@
 package com.kintmin.domain.step.usecase
 
-import com.kintmin.domain.step.DailyResetMark
-import com.kintmin.domain.step.ScheduleDailyStepClosing
+import com.kintmin.domain.step.port.ScheduleDailyStepClosing
+import com.kintmin.domain.step.rule.DailyResetMark
 import io.mockk.mockk
 import io.mockk.verify
-import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Clock
 
 class ResetDataOncePerDayUseCaseTest {
 

@@ -1,6 +1,6 @@
 package com.kintmin.presentation.ui.secret_playlist
 
-import com.kintmin.domain.app_setting.model.PlaylistViewMode
+import com.kintmin.domain.playlist.model.PlaylistViewMode
 import com.kintmin.domain.secret_mode.repository.SecretModeRepository
 import com.kintmin.presentation.ui.main.playlist.PlaylistItemUiState
 import kotlin.time.Duration

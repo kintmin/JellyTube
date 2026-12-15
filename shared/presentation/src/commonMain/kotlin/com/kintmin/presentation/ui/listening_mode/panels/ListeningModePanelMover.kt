@@ -9,9 +9,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.kintmin.domain.app_setting.ListeningModePlacement
-import com.kintmin.domain.app_setting.model.ListeningModePanel
-import com.kintmin.domain.app_setting.model.ListeningModeSnap
+import com.kintmin.domain.listening_mode.model.ListeningModePanel
+import com.kintmin.domain.listening_mode.model.ListeningModeSnap
+import com.kintmin.domain.listening_mode.rule.ListeningModePlacement
 
 /** 조작부의 가운데가 화면 가운데에서 이만큼 안이면 가운데에 붙는다. */
 private val CENTER_SNAP = 12.dp

@@ -1,10 +1,10 @@
 package com.kintmin.presentation.listening_stats
 
-import com.kintmin.domain.listening_stats.ListeningSessionTracker
-import com.kintmin.domain.listening_stats.model.ListenKey
-import com.kintmin.domain.listening_stats.model.ListenStartReason
-import com.kintmin.domain.listening_stats.model.ListeningWrite
-import com.kintmin.domain.listening_stats.repository.ListeningStatsRepository
+import com.kintmin.domain.listen_history.model.ListenKey
+import com.kintmin.domain.listen_history.model.ListenStartReason
+import com.kintmin.domain.listen_history.model.ListeningWrite
+import com.kintmin.domain.listen_history.repository.ListenHistoryRepository
+import com.kintmin.domain.listen_history.rule.ListeningSessionTracker
 import com.kintmin.presentation.port.PlaybackController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
  * 재생기 콜백이 오는 메인 스레드에서, 사건이 일어난 그 자리에서 부른다 — 판정이 부른 순간의 시각을 쓴다.
  */
 class ListeningRecorder(
-    private val repository: ListeningStatsRepository,
+    private val repository: ListenHistoryRepository,
     private val playbackController: PlaybackController,
     private val tracker: ListeningSessionTracker = ListeningSessionTracker(),
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),

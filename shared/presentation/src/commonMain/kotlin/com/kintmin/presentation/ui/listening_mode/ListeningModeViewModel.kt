@@ -2,14 +2,14 @@ package com.kintmin.presentation.ui.listening_mode
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.kintmin.domain.app_setting.ListeningModeTexts
-import com.kintmin.domain.app_setting.model.ListeningModeLayout
-import com.kintmin.domain.app_setting.usecase.FetchListeningModeLayoutFlowUseCase
-import com.kintmin.domain.app_setting.usecase.UpdateListeningModeLayoutUseCase
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
+import com.kintmin.domain.listening_mode.model.ListeningModeLayout
+import com.kintmin.domain.listening_mode.rule.ListeningModeTexts
 import com.kintmin.domain.listening_mode.usecase.EndListeningModeSessionUseCase
+import com.kintmin.domain.listening_mode.usecase.FetchListeningModeLayoutFlowUseCase
 import com.kintmin.domain.listening_mode.usecase.StartListeningModeSessionUseCase
+import com.kintmin.domain.listening_mode.usecase.UpdateListeningModeLayoutUseCase
 import com.kintmin.domain.lyrics.model.LyricsLine
 import com.kintmin.domain.lyrics.model.LyricsVariant
 import com.kintmin.domain.lyrics.usecase.GetLyricsVariantUseCase
@@ -22,9 +22,6 @@ import com.kintmin.log.model.DebugLog
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.platform.continueInBackgroundWhile
 import com.kintmin.presentation.port.PlaybackController
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -44,6 +41,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /** 손대지 않으면 조작부가 사라지기까지의 시간. */
 internal val CHROME_HIDE_DELAY = 3.seconds

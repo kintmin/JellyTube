@@ -3,7 +3,7 @@ package com.kintmin.data.local_db.model
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import com.kintmin.domain.playlist.PlaylistTextLimit
+import com.kintmin.domain.playlist.rule.PlaylistTextLimit
 import kotlin.time.Clock
 
 @Entity(tableName = "PLAYLIST")

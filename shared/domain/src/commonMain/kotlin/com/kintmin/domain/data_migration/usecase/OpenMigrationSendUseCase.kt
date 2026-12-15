@@ -1,9 +1,9 @@
 package com.kintmin.domain.data_migration.usecase
 
-import com.kintmin.domain.data_migration.MigrationSendHandler
 import com.kintmin.domain.data_migration.model.MigrationExport
 import com.kintmin.domain.data_migration.model.MigrationFile
 import com.kintmin.domain.data_migration.model.MigrationScope
+import com.kintmin.domain.data_migration.port.MigrationSendHandler
 import com.kintmin.domain.data_migration.repository.MigrationSendServerRepository
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag

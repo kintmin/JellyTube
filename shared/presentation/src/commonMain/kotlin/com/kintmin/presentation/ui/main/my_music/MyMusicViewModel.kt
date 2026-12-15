@@ -2,9 +2,9 @@ package com.kintmin.presentation.ui.main.my_music
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.kintmin.domain.listening_stats.model.DayPart
-import com.kintmin.domain.listening_stats.model.MyMusicOverview
-import com.kintmin.domain.listening_stats.usecase.GetMyMusicOverviewUseCase
+import com.kintmin.domain.listen_history.model.DayPart
+import com.kintmin.domain.listen_history.model.MyMusicOverview
+import com.kintmin.domain.listen_history.usecase.GetMyMusicOverviewUseCase
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emitAll

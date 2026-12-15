@@ -18,7 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.domain.app_setting.ListeningModeTexts
+import com.kintmin.domain.listening_mode.rule.ListeningModeTexts
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.destructiveContent
 import com.kintmin.presentation.ui.common.DialogButtonRow

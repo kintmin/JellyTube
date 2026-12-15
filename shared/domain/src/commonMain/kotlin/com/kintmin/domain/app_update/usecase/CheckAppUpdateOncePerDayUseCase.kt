@@ -1,8 +1,8 @@
 package com.kintmin.domain.app_update.usecase
 
-import com.kintmin.domain.app_update.AppVersionName
 import com.kintmin.domain.app_update.model.AppRelease
 import com.kintmin.domain.app_update.repository.AppUpdateRepository
+import com.kintmin.domain.app_update.rule.AppVersionName
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant

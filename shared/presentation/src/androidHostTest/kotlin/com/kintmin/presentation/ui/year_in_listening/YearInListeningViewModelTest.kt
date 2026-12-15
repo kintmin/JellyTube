@@ -1,8 +1,8 @@
 package com.kintmin.presentation.ui.year_in_listening
 
-import com.kintmin.domain.listening_stats.model.ListeningSummary
-import com.kintmin.domain.listening_stats.model.YearInListening
-import com.kintmin.domain.listening_stats.usecase.GetYearInListeningUseCase
+import com.kintmin.domain.listen_history.model.ListeningSummary
+import com.kintmin.domain.listen_history.model.YearInListening
+import com.kintmin.domain.listen_history.usecase.GetYearInListeningUseCase
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers

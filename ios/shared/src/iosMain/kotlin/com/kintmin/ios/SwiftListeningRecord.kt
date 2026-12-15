@@ -1,6 +1,6 @@
 package com.kintmin.ios
 
-import com.kintmin.domain.listening_stats.model.ListenStartReason
+import com.kintmin.domain.listen_history.model.ListenStartReason
 import com.kintmin.presentation.listening_stats.ListeningRecorder
 import org.koin.mp.KoinPlatform
 

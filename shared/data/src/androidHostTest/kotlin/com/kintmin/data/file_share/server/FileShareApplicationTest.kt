@@ -10,7 +10,7 @@ import com.kintmin.domain.audio_media.usecase.ImportUploadedAudioMediaUseCase
 import com.kintmin.domain.audio_media.usecase.ReplaceAudioMediaImageUseCase
 import com.kintmin.domain.audio_media.usecase.UpdateAudioMediaUseCase
 import com.kintmin.domain.audio_media.usecase.ValidateUploadedAudioFileNameUseCase
-import com.kintmin.domain.file_share.usecase.CreatePcUploadHandlerUseCase
+import com.kintmin.domain.pc_share.usecase.CreatePcUploadHandlerUseCase
 import com.kintmin.fileshare.FileShareConstants
 import com.kintmin.fileshare.UploadCommitRequest
 import com.kintmin.log.AppLog

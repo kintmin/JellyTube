@@ -1,5 +1,7 @@
 package com.kintmin.data.repository_impl
 
+import com.kintmin.data.local_datastore.DatastoreUtil
+import com.kintmin.data.local_datastore.PreferencesKey
 import com.kintmin.data.local_db.dao.PlaylistDao
 import com.kintmin.data.local_db.dao.ThumbnailEditProjectDao
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
@@ -8,20 +10,22 @@ import com.kintmin.data.local_file.FileManager
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.playlist.model.Playlist
 import com.kintmin.domain.playlist.model.PlaylistType
+import com.kintmin.domain.playlist.model.PlaylistViewMode
 import com.kintmin.domain.playlist.repository.PlaylistRepository
+import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import kotlin.time.Clock
 
 class PlaylistRepositoryImpl constructor(
     private val audioMediaFacade: AudioMediaFacade,
     private val playlistDao: PlaylistDao,
     private val thumbnailEditProjectDao: ThumbnailEditProjectDao,
     private val fileManager: FileManager,
+    private val datastoreUtil: DatastoreUtil,
 ) : PlaylistRepository {
 
     /** 여러 번 불러도 시스템 플레이리스트는 한 벌만 남는다. */
@@ -133,5 +137,16 @@ class PlaylistRepositoryImpl constructor(
                 audioMediaFacade.updatePlaylistSequences(orderedPlaylistIds)
             }
         }
+    }
+
+    override fun getPlaylistViewModeFlow(): Flow<PlaylistViewMode> {
+        return datastoreUtil.getData(PreferencesKey.PlaylistViewMode).map { name ->
+            // 저장된 이름이 없거나 더 이상 없는 값이면 기본으로 떨어진다.
+            PlaylistViewMode.entries.firstOrNull { it.name == name } ?: PlaylistViewMode.DEFAULT
+        }
+    }
+
+    override suspend fun updatePlaylistViewMode(value: PlaylistViewMode): Result<Unit> {
+        return datastoreUtil.updateData(PreferencesKey.PlaylistViewMode, value.name)
     }
 }

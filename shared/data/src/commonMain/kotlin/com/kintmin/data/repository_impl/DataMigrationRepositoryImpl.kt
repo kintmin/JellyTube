@@ -8,8 +8,6 @@ import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_file.FileManager
 import com.kintmin.data.local_file.systemFileSystem
 import com.kintmin.domain.common.suspendRunCatching
-import com.kintmin.domain.data_migration.MigrationFiles
-import com.kintmin.domain.data_migration.MigrationScopes
 import com.kintmin.domain.data_migration.model.MigrationApplyResult
 import com.kintmin.domain.data_migration.model.MigrationAudioMedia
 import com.kintmin.domain.data_migration.model.MigrationEndpoint
@@ -29,6 +27,8 @@ import com.kintmin.domain.data_migration.model.MigrationStagingArea
 import com.kintmin.domain.data_migration.model.MigrationSummary
 import com.kintmin.domain.data_migration.model.MigrationVersionMismatchException
 import com.kintmin.domain.data_migration.repository.DataMigrationRepository
+import com.kintmin.domain.data_migration.rule.MigrationFiles
+import com.kintmin.domain.data_migration.rule.MigrationScopes
 import com.kintmin.fileshare.FileShareConstants
 import io.ktor.client.plugins.ClientRequestException
 import io.ktor.http.HttpStatusCode

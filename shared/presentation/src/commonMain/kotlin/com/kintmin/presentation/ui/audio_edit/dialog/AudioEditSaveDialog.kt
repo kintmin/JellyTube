@@ -27,8 +27,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.domain.audio_media.AudioMediaTextLimit
-import com.kintmin.domain.extension.flattenNewlines
+import com.kintmin.domain.audio_media.rule.AudioMediaTextLimit
+import com.kintmin.domain.common.flattenNewlines
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.destructiveContent
 import com.kintmin.presentation.ui.common.DialogButtonRow

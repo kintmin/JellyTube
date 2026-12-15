@@ -1,7 +1,7 @@
 package com.kintmin.data.local_file
 
-import com.kintmin.domain.audio_media.format.AudioContainer
-import com.kintmin.domain.audio_media.format.AudioContainerSniffer
+import com.kintmin.domain.audio_media.model.AudioContainer
+import com.kintmin.domain.audio_media.rule.AudioContainerSniffer
 import okio.FileSystem
 import okio.Path
 import okio.Path.Companion.toPath

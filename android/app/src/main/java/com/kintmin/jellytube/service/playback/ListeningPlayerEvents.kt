@@ -4,7 +4,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import com.kintmin.domain.listening_stats.model.ListenStartReason
+import com.kintmin.domain.listen_history.model.ListenStartReason
 
 /** 현재 곡이 바뀐 사건이 들은 기록에서 무엇인지. [restartsIfSame] 은 같은 곡이 다시 걸렸을 때 새로 듣기인지다. */
 data class ListeningItemChange(val startReason: ListenStartReason, val restartsIfSame: Boolean)

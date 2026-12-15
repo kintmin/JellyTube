@@ -1,6 +1,6 @@
 package com.kintmin.domain.step.usecase
 
-import com.kintmin.domain.extension.startOfDayMillis
+import com.kintmin.domain.common.startOfDayMillis
 import com.kintmin.domain.step.model.StepData
 import com.kintmin.domain.step.model.YearMonth
 import com.kintmin.domain.step.repository.StepRepository

@@ -2,9 +2,9 @@ package com.kintmin.presentation.ui.year_in_listening
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.kintmin.domain.extension.todayLocalDate
-import com.kintmin.domain.listening_stats.model.YearInListening
-import com.kintmin.domain.listening_stats.usecase.GetYearInListeningUseCase
+import com.kintmin.domain.common.todayLocalDate
+import com.kintmin.domain.listen_history.model.YearInListening
+import com.kintmin.domain.listen_history.usecase.GetYearInListeningUseCase
 import com.kintmin.presentation.extension.toListenedText
 import com.kintmin.presentation.mvi.collectIntents
 import kotlinx.coroutines.ExperimentalCoroutinesApi

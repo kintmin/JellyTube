@@ -1,5 +1,7 @@
 package com.kintmin.data.repository_impl
 
+import com.kintmin.data.local_datastore.DatastoreUtil
+import com.kintmin.data.local_datastore.PreferencesKey
 import com.kintmin.data.local_db.dao.AudioMediaDao
 import com.kintmin.data.local_db.dao_facade.AddNewAudioMediaResult
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
@@ -9,11 +11,8 @@ import com.kintmin.data.local_db.model.clampText
 import com.kintmin.data.local_file.AudioFileExtensionCorrector
 import com.kintmin.data.local_file.FileManager
 import com.kintmin.data.remote.HttpDataSource
-import com.kintmin.data.remote.youtube.extract.YoutubePlaylistDataSource
-import com.kintmin.data.remote.youtube.extract.toDomain
 import com.kintmin.data.remote.youtube.transfer.YoutubeAudioDownloader
 import com.kintmin.data.remote.youtube.transfer.YoutubeDownloadError
-import com.kintmin.domain.audio_media.FileAudioSource
 import com.kintmin.domain.audio_media.model.AddedAudioMedia
 import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
 import com.kintmin.domain.audio_media.model.AudioExportTarget
@@ -26,11 +25,15 @@ import com.kintmin.domain.audio_media.model.DownloadedMedia
 import com.kintmin.domain.audio_media.model.DownloadedYoutubeAudio
 import com.kintmin.domain.audio_media.model.ImageFileInfo
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
+import com.kintmin.domain.audio_media.rule.FileAudioSource
 import com.kintmin.domain.common.suspendRunCatching
-import com.kintmin.domain.lyrics.LyricsFile
 import com.kintmin.domain.lyrics.model.LyricsVariant
-import com.kintmin.domain.youtube.YoutubeUrl
-import com.kintmin.domain.youtube.model.YoutubePlaylist
+import com.kintmin.domain.lyrics.rule.LyricsFile
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
@@ -42,11 +45,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.coroutines.cancellation.CancellationException
-import kotlin.time.Clock
-import kotlin.time.Instant
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
 
 @OptIn(ExperimentalUuidApi::class)
 internal class AudioMediaRepositoryImpl constructor(
@@ -55,7 +53,7 @@ internal class AudioMediaRepositoryImpl constructor(
     private val httpDataSource: HttpDataSource,
     private val fileManager: FileManager,
     private val youtubeAudioDownloader: YoutubeAudioDownloader,
-    private val youtubePlaylistDataSource: YoutubePlaylistDataSource,
+    private val datastoreUtil: DatastoreUtil,
 ) : AudioMediaRepository {
 
     override suspend fun downloadYoutubeAudio(downloadUrl: String, isSecret: Boolean): Result<DownloadedYoutubeAudio> {
@@ -94,14 +92,6 @@ internal class AudioMediaRepositoryImpl constructor(
                     uploader = downloadDto.uploader,
                     description = downloadDto.description,
                 )
-            }
-        }
-
-    override suspend fun fetchYoutubePlaylist(playlistUrl: String): Result<YoutubePlaylist> =
-        withContext(Dispatchers.IO) {
-            suspendRunCatching {
-                val playlistId = YoutubeUrl.playlistIdOf(playlistUrl) ?: error("Not a playlist URL: $playlistUrl")
-                youtubePlaylistDataSource.fetchPlaylist(playlistId).getOrThrow().toDomain()
             }
         }
 
@@ -635,4 +625,12 @@ internal class AudioMediaRepositoryImpl constructor(
         fileManager.getLyricFileFullPath(fileNameWithExt).mapCatching {
             fileManager.deleteFileAtFullPath(it).getOrThrow()
         }
+
+    override fun getHasShownNotificationNoticeFlow(): Flow<Boolean> {
+        return datastoreUtil.getData(PreferencesKey.HasShownNotificationNotice).map { it ?: false }
+    }
+
+    override suspend fun markNotificationNoticeShown(): Result<Unit> {
+        return datastoreUtil.updateData(PreferencesKey.HasShownNotificationNotice, true)
+    }
 }

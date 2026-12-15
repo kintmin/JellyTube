@@ -1,9 +1,9 @@
 package com.kintmin.domain.step.usecase
 
-import com.kintmin.domain.step.SlotRowMark
-import com.kintmin.domain.step.StepSlot
 import com.kintmin.domain.step.model.StepData
 import com.kintmin.domain.step.repository.StepRepository
+import com.kintmin.domain.step.rule.SlotRowMark
+import com.kintmin.domain.step.rule.StepSlot
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog

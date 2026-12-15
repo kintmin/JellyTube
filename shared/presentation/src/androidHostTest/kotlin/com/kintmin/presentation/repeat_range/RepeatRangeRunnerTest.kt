@@ -1,6 +1,6 @@
 package com.kintmin.presentation.repeat_range
 
-import com.kintmin.domain.audio_play_setting.RepeatRange
+import com.kintmin.domain.playback.rule.RepeatRange
 import com.kintmin.presentation.port.PlaybackController
 import io.mockk.every
 import io.mockk.mockk

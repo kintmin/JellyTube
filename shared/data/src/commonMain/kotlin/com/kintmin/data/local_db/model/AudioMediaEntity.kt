@@ -3,7 +3,7 @@ package com.kintmin.data.local_db.model
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import com.kintmin.domain.audio_media.AudioMediaTextLimit
+import com.kintmin.domain.audio_media.rule.AudioMediaTextLimit
 import kotlin.time.Clock
 
 /**

@@ -1,8 +1,8 @@
 package com.kintmin.data.repository_impl
 
 import com.kintmin.data.file_share.server.SharedFileShareServer
-import com.kintmin.domain.file_share.PcUploadHandler
-import com.kintmin.domain.file_share.repository.PcFileShareServerRepository
+import com.kintmin.domain.pc_share.port.PcUploadHandler
+import com.kintmin.domain.pc_share.repository.PcFileShareServerRepository
 import kotlinx.coroutines.flow.StateFlow
 
 /** [restrictHandler] 는 플랫폼이 받지 않을 업로드를 서버 단계에서 거르게 감싼다. */

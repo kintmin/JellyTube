@@ -1,6 +1,5 @@
 package com.kintmin.domain.step.usecase
 
-
 class CalculateStepCountUseCase constructor() {
 
     operator fun invoke(stepSensors: List<Long>): Int {

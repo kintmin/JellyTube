@@ -16,8 +16,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
-import com.kintmin.domain.extension.flattenNewlines
-import com.kintmin.domain.playlist.PlaylistTextLimit
+import com.kintmin.domain.common.flattenNewlines
+import com.kintmin.domain.playlist.rule.PlaylistTextLimit
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.common.DialogButtonRow
 import com.kintmin.presentation.ui.common.DialogColumn

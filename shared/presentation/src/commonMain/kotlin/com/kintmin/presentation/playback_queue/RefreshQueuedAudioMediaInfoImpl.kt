@@ -1,6 +1,6 @@
 package com.kintmin.presentation.playback_queue
 
-import com.kintmin.domain.audio_media.RefreshQueuedAudioMediaInfo
+import com.kintmin.domain.audio_media.port.RefreshQueuedAudioMediaInfo
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.port.model.toMediaControlData

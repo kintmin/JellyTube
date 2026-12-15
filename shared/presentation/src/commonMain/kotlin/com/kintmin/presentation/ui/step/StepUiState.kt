@@ -1,6 +1,6 @@
 package com.kintmin.presentation.ui.step
 
-import com.kintmin.domain.step.StepSlot
+import com.kintmin.domain.step.rule.StepSlot
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime

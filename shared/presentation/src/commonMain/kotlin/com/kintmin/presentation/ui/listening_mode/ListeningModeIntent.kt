@@ -1,9 +1,9 @@
 package com.kintmin.presentation.ui.listening_mode
 
-import com.kintmin.domain.app_setting.model.ListeningModeEffects
-import com.kintmin.domain.app_setting.model.ListeningModeLayout
-import com.kintmin.domain.app_setting.model.ListeningModePin
-import com.kintmin.domain.app_setting.model.ListeningModePlaybackBarStyle
+import com.kintmin.domain.listening_mode.model.ListeningModeEffects
+import com.kintmin.domain.listening_mode.model.ListeningModeLayout
+import com.kintmin.domain.listening_mode.model.ListeningModePin
+import com.kintmin.domain.listening_mode.model.ListeningModePlaybackBarStyle
 
 sealed interface ListeningModeIntent {
     data object OnRefresh : ListeningModeIntent

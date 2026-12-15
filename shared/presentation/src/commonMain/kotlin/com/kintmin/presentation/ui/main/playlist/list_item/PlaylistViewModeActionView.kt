@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.domain.app_setting.model.PlaylistViewMode
+import com.kintmin.domain.playlist.model.PlaylistViewMode
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentSubtle
 import com.kintmin.presentation.ui.common.JellyTubeDropdownMenu

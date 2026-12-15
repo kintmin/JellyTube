@@ -11,11 +11,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntSize
-import com.kintmin.domain.app_setting.ListeningModePlacement
-import com.kintmin.domain.app_setting.ListeningModeTexts
-import com.kintmin.domain.app_setting.model.ListeningModeLayout
-import com.kintmin.domain.app_setting.model.ListeningModePanel
-import com.kintmin.domain.app_setting.model.ListeningModeText
+import com.kintmin.domain.listening_mode.model.ListeningModeLayout
+import com.kintmin.domain.listening_mode.model.ListeningModePanel
+import com.kintmin.domain.listening_mode.model.ListeningModeText
+import com.kintmin.domain.listening_mode.rule.ListeningModePlacement
+import com.kintmin.domain.listening_mode.rule.ListeningModeTexts
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.listening_mode.edit.ListeningModeEditablePanel
 import com.kintmin.presentation.ui.listening_mode.panels.ListeningModePanelMover

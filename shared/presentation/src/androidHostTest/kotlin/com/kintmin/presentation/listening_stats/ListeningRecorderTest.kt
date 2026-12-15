@@ -1,16 +1,16 @@
 package com.kintmin.presentation.listening_stats
 
 import com.kintmin.domain.audio_media.model.AudioMedia
-import com.kintmin.domain.audio_play_setting.model.RepeatRangeState
-import com.kintmin.domain.listening_stats.ListeningSessionTracker
-import com.kintmin.domain.listening_stats.model.ListenKey
-import com.kintmin.domain.listening_stats.model.ListenRecord
-import com.kintmin.domain.listening_stats.model.ListenStartReason
-import com.kintmin.domain.listening_stats.model.ListenedAudioMedia
-import com.kintmin.domain.listening_stats.model.ListenedPlaylist
-import com.kintmin.domain.listening_stats.model.ListeningSummary
-import com.kintmin.domain.listening_stats.model.ListeningWrite
-import com.kintmin.domain.listening_stats.repository.ListeningStatsRepository
+import com.kintmin.domain.listen_history.model.ListenKey
+import com.kintmin.domain.listen_history.model.ListenRecord
+import com.kintmin.domain.listen_history.model.ListenStartReason
+import com.kintmin.domain.listen_history.model.ListenedAudioMedia
+import com.kintmin.domain.listen_history.model.ListenedPlaylist
+import com.kintmin.domain.listen_history.model.ListeningSummary
+import com.kintmin.domain.listen_history.model.ListeningWrite
+import com.kintmin.domain.listen_history.repository.ListenHistoryRepository
+import com.kintmin.domain.listen_history.rule.ListeningSessionTracker
+import com.kintmin.domain.playback.model.RepeatRangeState
 import com.kintmin.presentation.port.PlaybackController
 import io.mockk.every
 import io.mockk.mockk
@@ -32,7 +32,7 @@ import kotlin.time.Instant
 @OptIn(ExperimentalCoroutinesApi::class)
 class ListeningRecorderTest {
 
-    private class FakeRepository : ListeningStatsRepository {
+    private class FakeRepository : ListenHistoryRepository {
         val inserts = mutableListOf<ListeningWrite.Insert>()
         val updates = mutableListOf<Pair<ListenKey, Long>>()
         var insertGate: CompletableDeferred<Unit>? = null

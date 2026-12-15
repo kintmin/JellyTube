@@ -3,22 +3,19 @@ package com.kintmin.domain.audio_media.repository
 import com.kintmin.domain.audio_media.model.AddedAudioMedia
 import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.domain.audio_media.model.AudioMedia
+import com.kintmin.domain.audio_media.model.AudioMediaExportStatus
 import com.kintmin.domain.audio_media.model.DeviceAudioFolder
 import com.kintmin.domain.audio_media.model.DeviceAudioRegistration
-import com.kintmin.domain.audio_media.model.AudioMediaExportStatus
 import com.kintmin.domain.audio_media.model.DownloadedAudioFile
 import com.kintmin.domain.audio_media.model.DownloadedMedia
 import com.kintmin.domain.audio_media.model.DownloadedYoutubeAudio
 import com.kintmin.domain.audio_media.model.ImageFileInfo
 import com.kintmin.domain.lyrics.model.LyricsVariant
-import com.kintmin.domain.youtube.model.YoutubePlaylist
-import kotlinx.coroutines.flow.Flow
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.Flow
 
 interface AudioMediaRepository {
     suspend fun downloadYoutubeAudio(downloadUrl: String, isSecret: Boolean): Result<DownloadedYoutubeAudio>
-
-    suspend fun fetchYoutubePlaylist(playlistUrl: String): Result<YoutubePlaylist>
 
     suspend fun saveThumbnail(thumbnailUrl: String, fileName: String): Result<String>
 
@@ -117,4 +114,7 @@ interface AudioMediaRepository {
         artist: String,
         targetList: List<AudioExportTarget>,
     ): Result<AudioMediaExportStatus>
+
+    fun getHasShownNotificationNoticeFlow(): Flow<Boolean>
+    suspend fun markNotificationNoticeShown(): Result<Unit>
 }

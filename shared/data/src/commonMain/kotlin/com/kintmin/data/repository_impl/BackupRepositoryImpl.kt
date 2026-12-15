@@ -16,11 +16,14 @@ import com.kintmin.domain.backup.model.BackupStatus
 import com.kintmin.domain.backup.model.FolderBackup
 import com.kintmin.domain.backup.repository.BackupRepository
 import com.kintmin.domain.common.suspendRunCatching
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -28,8 +31,6 @@ import kotlinx.datetime.TimeZone
 import okio.FileSystem
 import okio.Path
 import okio.Path.Companion.toPath
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
 
 @OptIn(ExperimentalUuidApi::class)
 class BackupRepositoryImpl(
@@ -127,4 +128,16 @@ class BackupRepositoryImpl(
 
     private fun installIdPath(): Path =
         fileManager.getInstallIdDirPath().getOrThrow().toPath() / BackupFiles.INSTALL_ID_FILE_NAME
+
+    override fun getHasShownBackupNoticeFlow(): Flow<Boolean> {
+        return datastoreUtil.getData(PreferencesKey.HasShownBackupNotice).map { it ?: false }
+    }
+
+    override suspend fun markBackupNoticeShown(): Result<Unit> {
+        return datastoreUtil.updateData(PreferencesKey.HasShownBackupNotice, true)
+    }
+
+    override suspend fun resetBackupNoticeShown(): Result<Unit> {
+        return datastoreUtil.updateData(PreferencesKey.HasShownBackupNotice, false)
+    }
 }

@@ -1,5 +1,7 @@
 package com.kintmin.data.repository_impl
 
+import com.kintmin.data.local_datastore.DatastoreUtil
+import com.kintmin.data.local_datastore.PreferencesKey
 import com.kintmin.data.local_db.dao.PlaylistTrackDao
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_db.mapper.toDomain
@@ -21,6 +23,7 @@ class AudioTrackRepositoryImpl constructor(
     private val audioMediaFacade: AudioMediaFacade,
     private val playlistTrackDao: PlaylistTrackDao,
     private val fileManager: FileManager,
+    private val datastoreUtil: DatastoreUtil,
 ) : AudioTrackRepository {
 
     override suspend fun addCustomAudioTrack(
@@ -109,4 +112,22 @@ class AudioTrackRepositoryImpl constructor(
         withContext(Dispatchers.IO) {
             suspendRunCatching { audioMediaFacade.reorderTracks(playlistId, orderedAudioMediaIds) }
         }
+
+    override fun getShouldInsertAtTopOnDownloadFlow(): Flow<Boolean> {
+        return datastoreUtil.getData(PreferencesKey.ShouldInsertAtTopOnDownload).map {
+            it ?: false
+        }
+    }
+
+    override suspend fun updateShouldInsertAtTopOnDownload(value: Boolean): Result<Unit> {
+        return datastoreUtil.updateData(PreferencesKey.ShouldInsertAtTopOnDownload, value)
+    }
+
+    override fun getPlaylistIdOnDownloadFlow(): Flow<Int?> {
+        return datastoreUtil.getData(PreferencesKey.PlaylistIdOnDownload)
+    }
+
+    override suspend fun updatePlaylistIdOnDownload(playlistId: Int): Result<Unit> {
+        return datastoreUtil.updateData(PreferencesKey.PlaylistIdOnDownload, playlistId)
+    }
 }

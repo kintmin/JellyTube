@@ -1,7 +1,7 @@
 package com.kintmin.ios.adapter.coremotion
 
-import com.kintmin.domain.step.StepSlot
 import com.kintmin.domain.step.model.StepData
+import com.kintmin.domain.step.rule.StepSlot
 import com.kintmin.domain.step.usecase.CalculateStepCountUseCase
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -2,7 +2,7 @@ package com.kintmin.presentation.ui.lyrics_search
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
-import com.kintmin.domain.common_usecase.BuildSongSearchQueryUseCase
+import com.kintmin.domain.audio_media.usecase.BuildSongSearchQueryUseCase
 import com.kintmin.domain.lyrics.usecase.SearchLyricsUseCase
 import com.kintmin.domain.lyrics.usecase.SortLyricsSearchResultsUseCase
 import com.kintmin.domain.secret_mode.usecase.IsSecretAudioMediaUseCase

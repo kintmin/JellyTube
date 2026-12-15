@@ -1,11 +1,11 @@
 package com.kintmin.presentation.ui.main.my_music
 
-import com.kintmin.domain.listening_stats.model.DayPart
-import com.kintmin.domain.listening_stats.model.ListenedAudioMediaKind
-import com.kintmin.domain.listening_stats.model.ListenedPlaylist
-import com.kintmin.domain.listening_stats.model.ListeningSummary
-import com.kintmin.domain.listening_stats.model.MyMusicOverview
-import com.kintmin.domain.listening_stats.usecase.GetMyMusicOverviewUseCase
+import com.kintmin.domain.listen_history.model.DayPart
+import com.kintmin.domain.listen_history.model.ListenedAudioMediaKind
+import com.kintmin.domain.listen_history.model.ListenedPlaylist
+import com.kintmin.domain.listen_history.model.ListeningSummary
+import com.kintmin.domain.listen_history.model.MyMusicOverview
+import com.kintmin.domain.listen_history.usecase.GetMyMusicOverviewUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.presentation.testPlaylist
 import io.mockk.every

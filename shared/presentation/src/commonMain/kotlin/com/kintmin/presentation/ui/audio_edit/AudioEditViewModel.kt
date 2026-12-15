@@ -14,7 +14,7 @@ import com.kintmin.domain.audio_edit.usecase.ReleaseAudioEditSaveUseCase
 import com.kintmin.domain.audio_edit.usecase.ReserveAudioEditSaveUseCase
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
-import com.kintmin.domain.lyrics.LyricsFile
+import com.kintmin.domain.lyrics.rule.LyricsFile
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.AudioPreviewPlayer
 import com.kintmin.presentation.port.StartAudioEditSave

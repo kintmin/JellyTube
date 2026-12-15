@@ -1,8 +1,8 @@
 package com.kintmin.data.local_file
 
-import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.audio_media.model.ImageFileInfo
-import com.kintmin.domain.lyrics.LyricsFile
+import com.kintmin.domain.common.suspendRunCatching
+import com.kintmin.domain.lyrics.rule.LyricsFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext

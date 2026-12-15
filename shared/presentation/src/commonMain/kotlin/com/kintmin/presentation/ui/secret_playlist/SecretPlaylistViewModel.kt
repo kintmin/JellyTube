@@ -2,15 +2,15 @@ package com.kintmin.presentation.ui.secret_playlist
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.kintmin.domain.app_setting.usecase.FetchPlaylistViewModeFlowUseCase
-import com.kintmin.domain.app_setting.usecase.UpdatePlaylistViewModeUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist.usecase.DeletePlaylistUseCase
 import com.kintmin.domain.playlist.usecase.DeletePlaylistWithTracksUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
+import com.kintmin.domain.playlist.usecase.FetchPlaylistViewModeFlowUseCase
 import com.kintmin.domain.playlist.usecase.FetchPlaylistsByTypeUseCase
 import com.kintmin.domain.playlist.usecase.UpdatePlaylistSequenceUseCase
+import com.kintmin.domain.playlist.usecase.UpdatePlaylistViewModeUseCase
 import com.kintmin.domain.secret_mode.model.SecretModeEndReason
 import com.kintmin.domain.secret_mode.model.SecretModeStartReason
 import com.kintmin.domain.secret_mode.usecase.FetchSecretModeEnabledFlowUseCase

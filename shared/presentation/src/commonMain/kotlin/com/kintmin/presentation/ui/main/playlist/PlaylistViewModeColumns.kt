@@ -2,7 +2,7 @@ package com.kintmin.presentation.ui.main.playlist
 
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.ui.unit.dp
-import com.kintmin.domain.app_setting.model.PlaylistViewMode
+import com.kintmin.domain.playlist.model.PlaylistViewMode
 
 val PlaylistViewMode.columnCount: Int
     get() = when (this) {

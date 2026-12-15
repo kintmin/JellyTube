@@ -26,4 +26,8 @@ interface BackupRepository {
     suspend fun recordSuccess(atMillis: Long): Result<Unit>
 
     suspend fun recordFailure(atMillis: Long, reason: BackupFailureReason): Result<Unit>
+
+    fun getHasShownBackupNoticeFlow(): Flow<Boolean>
+    suspend fun markBackupNoticeShown(): Result<Unit>
+    suspend fun resetBackupNoticeShown(): Result<Unit>
 }

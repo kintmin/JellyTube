@@ -7,12 +7,12 @@ import com.kintmin.data.file_share.server.migration.MigrationSessionHolder
 import com.kintmin.domain.audio_media.model.ImportedAudioMediaResult
 import com.kintmin.domain.audio_media.model.UploadedAudioFile
 import com.kintmin.domain.common.suspendRunCatching
-import com.kintmin.domain.data_migration.MigrationSendHandler
 import com.kintmin.domain.data_migration.model.DataMigrationSendStatus
 import com.kintmin.domain.data_migration.model.MigrationExport
 import com.kintmin.domain.data_migration.model.MigrationFile
-import com.kintmin.domain.file_share.PcUploadHandler
-import com.kintmin.domain.file_share.ReceiveKeepAlive
+import com.kintmin.domain.data_migration.port.MigrationSendHandler
+import com.kintmin.domain.pc_share.port.PcUploadHandler
+import com.kintmin.domain.pc_share.port.ReceiveKeepAlive
 import com.kintmin.fileshare.FileShareConstants
 import com.kintmin.log.AppLog
 import io.ktor.network.selector.SelectorManager

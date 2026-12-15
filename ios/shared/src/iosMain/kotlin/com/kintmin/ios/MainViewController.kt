@@ -2,7 +2,7 @@ package com.kintmin.ios
 
 import androidx.compose.ui.window.ComposeUIViewController
 import com.kintmin.data.bridge.IosYoutubeTransferBridge
-import com.kintmin.domain.app_setting.usecase.FetchIsStepEnabledFlowUseCase
+import com.kintmin.domain.step.usecase.FetchIsStepEnabledFlowUseCase
 import com.kintmin.domain.user.usecase.RegisterUserUseCase
 import com.kintmin.ios.notification.localNotificationDeepLinkOf
 import com.kintmin.ios.storage.IosDownloadTargetStore

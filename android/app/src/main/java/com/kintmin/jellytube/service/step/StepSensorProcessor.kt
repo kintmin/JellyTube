@@ -1,8 +1,8 @@
 package com.kintmin.jellytube.service.step
 
-import com.kintmin.domain.extension.startOfDayMillis
-import com.kintmin.domain.step.SlotRowMark
+import com.kintmin.domain.common.startOfDayMillis
 import com.kintmin.domain.step.model.StepData
+import com.kintmin.domain.step.rule.SlotRowMark
 import com.kintmin.domain.step.usecase.BackupStepSensorUseCase
 import com.kintmin.domain.step.usecase.GetLastStepDataSinceUseCase
 import com.kintmin.domain.step.usecase.WriteSlotRowUseCase

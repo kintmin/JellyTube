@@ -6,7 +6,6 @@ import com.kintmin.data.file_share.client.MigrationDataSource
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_file.DirectoryFileManager
-import com.kintmin.domain.data_migration.MigrationPlanner
 import com.kintmin.domain.data_migration.model.MigrationAudioMedia
 import com.kintmin.domain.data_migration.model.MigrationEndpoint
 import com.kintmin.domain.data_migration.model.MigrationFile
@@ -17,6 +16,7 @@ import com.kintmin.domain.data_migration.model.MigrationRef
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
 import com.kintmin.domain.data_migration.model.MigrationStagingArea
 import com.kintmin.domain.data_migration.model.MigrationTrackAddition
+import com.kintmin.domain.data_migration.rule.MigrationPlanner
 import com.kintmin.fileshare.MigrationManifestDto
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO

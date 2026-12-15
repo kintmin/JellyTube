@@ -1,6 +1,6 @@
 package com.kintmin.data.local_db.model
 
-import com.kintmin.domain.audio_media.AudioMediaTextLimit
+import com.kintmin.domain.audio_media.rule.AudioMediaTextLimit
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

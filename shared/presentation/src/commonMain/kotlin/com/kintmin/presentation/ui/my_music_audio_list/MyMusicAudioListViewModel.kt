@@ -4,7 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
-import com.kintmin.domain.listening_stats.usecase.GetListenedAudioMediaListUseCase
+import com.kintmin.domain.listen_history.usecase.GetListenedAudioMediaListUseCase
 import com.kintmin.presentation.ui.my_music_audio_list.navigation.MyMusicAudioListScreenRoute
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

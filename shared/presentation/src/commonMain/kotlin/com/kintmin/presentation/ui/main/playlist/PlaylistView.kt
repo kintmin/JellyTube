@@ -15,8 +15,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.domain.app_setting.model.PlaylistViewMode
-import com.kintmin.domain.playlist.PlaylistTextLimit
+import com.kintmin.domain.playlist.model.PlaylistViewMode
+import com.kintmin.domain.playlist.rule.PlaylistTextLimit
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.artworkAccentFallback
 import com.kintmin.presentation.ui.common.rememberArtworkAccentColor

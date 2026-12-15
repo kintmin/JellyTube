@@ -1,6 +1,6 @@
 package com.kintmin.presentation.ui.my_music_audio_list
 
-import com.kintmin.domain.listening_stats.model.ListenedAudioMediaKind
+import com.kintmin.domain.listen_history.model.ListenedAudioMediaKind
 import kotlinx.datetime.LocalDate
 
 data class MyMusicAudioListUiState(

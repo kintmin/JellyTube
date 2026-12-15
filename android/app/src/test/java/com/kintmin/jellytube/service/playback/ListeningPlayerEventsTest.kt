@@ -2,9 +2,9 @@ package com.kintmin.jellytube.service.playback
 
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
-import com.kintmin.domain.listening_stats.ListeningSessionTracker
-import com.kintmin.domain.listening_stats.model.ListenStartReason
-import com.kintmin.domain.listening_stats.model.ListeningWrite
+import com.kintmin.domain.listen_history.model.ListenStartReason
+import com.kintmin.domain.listen_history.model.ListeningWrite
+import com.kintmin.domain.listen_history.rule.ListeningSessionTracker
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify

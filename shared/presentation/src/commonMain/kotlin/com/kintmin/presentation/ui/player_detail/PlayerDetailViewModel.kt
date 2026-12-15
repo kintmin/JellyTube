@@ -3,18 +3,6 @@ package com.kintmin.presentation.ui.player_detail
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.audio_media.model.AudioMedia
-import com.kintmin.domain.audio_play_setting.usecase.FetchIsPlaybackRepeatingFlowUseCase
-import com.kintmin.domain.audio_play_setting.usecase.FetchIsPlaybackShufflingFlowUseCase
-import com.kintmin.domain.audio_play_setting.usecase.FetchPlaybackPitchSemitoneFlowUseCase
-import com.kintmin.domain.audio_play_setting.usecase.FetchPlaybackSpeedFlowUseCase
-import com.kintmin.domain.audio_play_setting.usecase.FetchSleepTimerAnnouncementOptionsFlowUseCase
-import com.kintmin.domain.audio_play_setting.usecase.FetchSleepTimerMinutesFlowUseCase
-import com.kintmin.domain.audio_play_setting.usecase.UpdateIsPlaybackShufflingUseCase
-import com.kintmin.domain.audio_play_setting.usecase.UpdatePlaybackPitchSemitoneUseCase
-import com.kintmin.domain.audio_play_setting.usecase.UpdatePlaybackRepeatingUseCase
-import com.kintmin.domain.audio_play_setting.usecase.UpdatePlaybackSpeedUseCase
-import com.kintmin.domain.audio_play_setting.usecase.UpdateSleepTimerAnnouncementMediaIdUseCase
-import com.kintmin.domain.audio_play_setting.usecase.UpdateSleepTimerMinutesUseCase
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.audio_track.usecase.ToggleFavoriteUseCase
 import com.kintmin.domain.lyrics.model.LyricsLine
@@ -22,6 +10,18 @@ import com.kintmin.domain.lyrics.model.LyricsVariant
 import com.kintmin.domain.lyrics.usecase.GetLyricsVariantUseCase
 import com.kintmin.domain.lyrics.usecase.GetPlaybackLyricsUseCase
 import com.kintmin.domain.lyrics.usecase.activeLyricIndex
+import com.kintmin.domain.playback.usecase.FetchIsPlaybackRepeatingFlowUseCase
+import com.kintmin.domain.playback.usecase.FetchIsPlaybackShufflingFlowUseCase
+import com.kintmin.domain.playback.usecase.FetchPlaybackPitchSemitoneFlowUseCase
+import com.kintmin.domain.playback.usecase.FetchPlaybackSpeedFlowUseCase
+import com.kintmin.domain.playback.usecase.FetchSleepTimerAnnouncementOptionsFlowUseCase
+import com.kintmin.domain.playback.usecase.FetchSleepTimerMinutesFlowUseCase
+import com.kintmin.domain.playback.usecase.UpdateIsPlaybackShufflingUseCase
+import com.kintmin.domain.playback.usecase.UpdatePlaybackPitchSemitoneUseCase
+import com.kintmin.domain.playback.usecase.UpdatePlaybackRepeatingUseCase
+import com.kintmin.domain.playback.usecase.UpdatePlaybackSpeedUseCase
+import com.kintmin.domain.playback.usecase.UpdateSleepTimerAnnouncementMediaIdUseCase
+import com.kintmin.domain.playback.usecase.UpdateSleepTimerMinutesUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.GetPlaylistUseCase
 import com.kintmin.presentation.mvi.collectIntents
@@ -29,11 +29,6 @@ import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.repeat_range.RepeatRangeRunner
 import com.kintmin.presentation.sleep_timer.SleepTimerRunner
 import com.kintmin.presentation.util.NextLyricLineTimer
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.DurationUnit
-import kotlin.time.toDuration
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -47,6 +42,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.DurationUnit
+import kotlin.time.toDuration
 
 class PlayerDetailViewModel constructor(
     private val mediaControllerManager: PlaybackController,

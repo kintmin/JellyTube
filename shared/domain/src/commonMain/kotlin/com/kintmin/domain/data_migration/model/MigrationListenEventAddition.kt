@@ -1,6 +1,6 @@
 package com.kintmin.domain.data_migration.model
 
-import com.kintmin.domain.listening_stats.model.ListenStartReason
+import com.kintmin.domain.listen_history.model.ListenStartReason
 
 /**
  * 받는 기기에 넣을 들은 기록. 받는 쪽에 자리가 없는 곡·플레이리스트는 비워 둔다 — 지워진 것과 같은 모양이다.

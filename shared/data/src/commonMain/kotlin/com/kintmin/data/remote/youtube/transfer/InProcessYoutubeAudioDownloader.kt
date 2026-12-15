@@ -3,7 +3,7 @@ package com.kintmin.data.remote.youtube.transfer
 import com.kintmin.data.remote.youtube.YoutubeAudioSourceDto
 import com.kintmin.data.remote.youtube.extract.YoutubePlayerDataSource
 import com.kintmin.domain.common.suspendRunCatching
-import com.kintmin.domain.youtube.YoutubeUrl
+import com.kintmin.domain.youtube.rule.YoutubeUrl
 import com.kintmin.log.AppLog
 import okio.Path.Companion.toPath
 

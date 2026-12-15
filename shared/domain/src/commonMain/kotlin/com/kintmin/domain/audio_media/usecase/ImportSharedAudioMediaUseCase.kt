@@ -1,12 +1,12 @@
 package com.kintmin.domain.audio_media.usecase
 
-import com.kintmin.domain.app_setting.usecase.FetchPlaylistIdOnDownloadFlowUseCase
-import com.kintmin.domain.app_setting.usecase.FetchShouldInsertAtTopOnDownloadFlowUseCase
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
+import com.kintmin.domain.audio_track.usecase.FetchPlaylistIdOnDownloadFlowUseCase
+import com.kintmin.domain.audio_track.usecase.FetchShouldInsertAtTopOnDownloadFlowUseCase
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.playlist.repository.PlaylistRepository
-import com.kintmin.domain.secret_mode.isSecretTarget
+import com.kintmin.domain.secret_mode.rule.isSecretTarget
 import com.kintmin.log.AppLog
 import com.kintmin.log.model.DebugLog
 import com.kintmin.log.model.ErrorLog

@@ -1,10 +1,10 @@
 package com.kintmin.domain.audio_media.usecase
 
-import com.kintmin.domain.app_setting.usecase.FetchPlaylistIdOnDownloadFlowUseCase
-import com.kintmin.domain.app_setting.usecase.FetchShouldInsertAtTopOnDownloadFlowUseCase
 import com.kintmin.domain.audio_media.model.ImportedAudioMediaResult
 import com.kintmin.domain.audio_media.model.UploadedAudioFile
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
+import com.kintmin.domain.audio_track.usecase.FetchPlaylistIdOnDownloadFlowUseCase
+import com.kintmin.domain.audio_track.usecase.FetchShouldInsertAtTopOnDownloadFlowUseCase
 import kotlinx.coroutines.flow.first
 
 class ImportUploadedAudioMediaUseCase constructor(

@@ -1,0 +1,36 @@
+package com.kintmin.domain.audio_media.model
+
+import kotlinx.datetime.LocalDateTime
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class AudioMediaDisplayImageTest {
+
+    private fun audioMedia(
+        imageFileFullPath: String?,
+        customImageFileFullPath: String? = null,
+    ) = AudioMedia(
+        id = 1,
+        source = "source",
+        name = "name",
+        artist = "artist",
+        description = "",
+        audioDuration = null,
+        audioFile = AudioFile.App("/audio.m4a"),
+        imageFileFullPath = imageFileFullPath,
+        customImageFileFullPath = customImageFileFullPath,
+        createdTime = LocalDateTime(2026, 1, 1, 0, 0),
+    )
+
+    @Test
+    fun `고른 썸네일이 있으면 그것을 그린다`() {
+        val media = audioMedia(imageFileFullPath = "/origin.webp", customImageFileFullPath = "/custom.webp")
+
+        assertEquals("/custom.webp", media.displayImageFileFullPath)
+    }
+
+    @Test
+    fun `고른 썸네일이 없으면 정본을 그린다`() {
+        assertEquals("/origin.webp", audioMedia(imageFileFullPath = "/origin.webp").displayImageFileFullPath)
+    }
+}

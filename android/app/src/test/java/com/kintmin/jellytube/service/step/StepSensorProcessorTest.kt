@@ -156,6 +156,8 @@ class StepSensorProcessorTest {
         override suspend fun replaceStepSensors(startMillis: Long, endMillis: Long, stepDataList: List<StepData>): Result<Unit> = TODO()
         override suspend fun getStepDataListByDate(date: String): Result<List<StepData>> = TODO()
         override fun getStepDataListByDateFlow(date: String): Flow<List<StepData>> = TODO()
+        override fun getIsStepEnabledFlow(): Flow<Boolean> = TODO()
+        override suspend fun updateIsStepEnabled(value: Boolean): Result<Unit> = TODO()
         override fun getStepDataListInRangeFlow(startMillis: Long, endMillis: Long): Flow<List<StepData>> = TODO()
     }
 }

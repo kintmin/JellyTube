@@ -2,9 +2,9 @@ package com.kintmin.presentation.ui.step
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.kintmin.domain.extension.toBasicIsoString
-import com.kintmin.domain.step.StepSlot
+import com.kintmin.domain.common.toBasicIsoString
 import com.kintmin.domain.step.model.YearMonth
+import com.kintmin.domain.step.rule.StepSlot
 import com.kintmin.domain.step.usecase.GetHalfHourlyStepsUseCase
 import com.kintmin.domain.step.usecase.GetMonthlyDailyStepsUseCase
 import com.kintmin.presentation.mvi.collectIntents

@@ -2,11 +2,11 @@ package com.kintmin.presentation.platform
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.kintmin.domain.app_setting.model.ListeningModeCamera
-import com.kintmin.domain.app_setting.model.ListeningModeCover
-import com.kintmin.domain.app_setting.model.ListeningModeEffects
-import com.kintmin.domain.app_setting.model.ListeningModeScreenEffect
-import com.kintmin.domain.app_setting.model.ListeningModeWeather
+import com.kintmin.domain.listening_mode.model.ListeningModeCamera
+import com.kintmin.domain.listening_mode.model.ListeningModeCover
+import com.kintmin.domain.listening_mode.model.ListeningModeEffects
+import com.kintmin.domain.listening_mode.model.ListeningModeScreenEffect
+import com.kintmin.domain.listening_mode.model.ListeningModeWeather
 
 /** 두 플랫폼의 렌더러가 이 값을 받아 그린다. */
 internal const val RAIN_EFFECT_FRAMES_PER_SECOND = 30

@@ -1,7 +1,7 @@
 package com.kintmin.domain.data_migration.repository
 
-import com.kintmin.domain.data_migration.MigrationSendHandler
 import com.kintmin.domain.data_migration.model.DataMigrationSendStatus
+import com.kintmin.domain.data_migration.port.MigrationSendHandler
 import kotlinx.coroutines.flow.StateFlow
 
 interface MigrationSendServerRepository {

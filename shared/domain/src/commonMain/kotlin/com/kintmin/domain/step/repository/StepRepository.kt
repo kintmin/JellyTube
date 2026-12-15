@@ -16,4 +16,7 @@ interface StepRepository {
     suspend fun getStepDataListByDate(date: String): Result<List<StepData>>
     fun getStepDataListByDateFlow(date: String): Flow<List<StepData>>
     fun getStepDataListInRangeFlow(startMillis: Long, endMillis: Long): Flow<List<StepData>>
+
+    fun getIsStepEnabledFlow(): Flow<Boolean>
+    suspend fun updateIsStepEnabled(value: Boolean): Result<Unit>
 }

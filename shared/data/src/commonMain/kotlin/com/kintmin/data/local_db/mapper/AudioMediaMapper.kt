@@ -4,7 +4,7 @@ import com.kintmin.data.local_db.model.AudioMediaEntity
 import com.kintmin.data.local_file.FileManager
 import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.model.AudioMedia
-import com.kintmin.domain.extension.toLocalDateTime
+import com.kintmin.domain.common.toLocalDateTime
 import kotlin.time.Duration.Companion.seconds
 
 internal fun AudioMediaEntity.toDomain(fileManager: FileManager) = runCatching {

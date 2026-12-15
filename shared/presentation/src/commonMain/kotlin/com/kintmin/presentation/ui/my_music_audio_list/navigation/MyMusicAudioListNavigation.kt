@@ -4,7 +4,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptions
 import androidx.navigation.compose.composable
-import com.kintmin.domain.listening_stats.model.ListenedAudioMediaKind
+import com.kintmin.domain.listen_history.model.ListenedAudioMediaKind
 import com.kintmin.presentation.ui.my_music_audio_list.MyMusicAudioListScreen
 import kotlinx.serialization.Serializable
 

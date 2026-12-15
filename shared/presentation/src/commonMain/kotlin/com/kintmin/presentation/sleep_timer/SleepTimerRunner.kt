@@ -2,8 +2,8 @@ package com.kintmin.presentation.sleep_timer
 
 import com.kintmin.domain.audio_edit.model.AudioEditPart
 import com.kintmin.domain.audio_media.model.AudioMedia
-import com.kintmin.domain.audio_play_setting.SleepTimerFadeOut
-import com.kintmin.domain.audio_play_setting.SleepTimerSchedule
+import com.kintmin.domain.playback.rule.SleepTimerFadeOut
+import com.kintmin.domain.playback.rule.SleepTimerSchedule
 import com.kintmin.log.AppLog
 import com.kintmin.log.model.DebugLog
 import com.kintmin.presentation.port.AudioPreviewPlayer

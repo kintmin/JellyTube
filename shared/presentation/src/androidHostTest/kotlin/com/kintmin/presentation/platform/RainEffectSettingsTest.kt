@@ -1,14 +1,14 @@
 package com.kintmin.presentation.platform
 
-import com.kintmin.domain.app_setting.model.ListeningModeCamera
-import com.kintmin.domain.app_setting.model.ListeningModeEffects
-import com.kintmin.domain.app_setting.model.ListeningModeScreenEffect
-import com.kintmin.domain.app_setting.model.ListeningModeWeather
-import java.io.File
+import com.kintmin.domain.listening_mode.model.ListeningModeCamera
+import com.kintmin.domain.listening_mode.model.ListeningModeEffects
+import com.kintmin.domain.listening_mode.model.ListeningModeScreenEffect
+import com.kintmin.domain.listening_mode.model.ListeningModeWeather
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class RainEffectSettingsTest {
 

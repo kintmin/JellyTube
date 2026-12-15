@@ -1,8 +1,8 @@
 package com.kintmin.ios.adapter.in_process
 
-import com.kintmin.domain.file_share.usecase.FetchPcFileShareServerRunningUseCase
-import com.kintmin.domain.file_share.usecase.StartPcFileShareServerUseCase
-import com.kintmin.domain.file_share.usecase.StopPcFileShareServerUseCase
+import com.kintmin.domain.pc_share.usecase.FetchPcFileShareServerRunningUseCase
+import com.kintmin.domain.pc_share.usecase.StartPcFileShareServerUseCase
+import com.kintmin.domain.pc_share.usecase.StopPcFileShareServerUseCase
 import com.kintmin.ios.notification.IosLocalNotification
 import com.kintmin.presentation.port.FileShareServerController
 import com.kintmin.presentation.port.model.WorkResultNotice

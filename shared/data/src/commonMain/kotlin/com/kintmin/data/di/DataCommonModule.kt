@@ -25,30 +25,29 @@ import com.kintmin.data.remote.youtube.transfer.InProcessAudioTransfer
 import com.kintmin.data.remote.youtube.transfer.InProcessYoutubeAudioDownloader
 import com.kintmin.data.repository_impl.*
 import com.kintmin.domain.app_log.repository.AppLogRepository
-import com.kintmin.domain.app_setting.repository.AppSettingRepository
 import com.kintmin.domain.app_update.repository.AppUpdateRepository
 import com.kintmin.domain.audio_edit.repository.AudioEditRepository
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
-import com.kintmin.domain.audio_play_setting.repository.AudioPlaySettingRepository
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.backup.repository.BackupRepository
 import com.kintmin.domain.data_migration.repository.DataMigrationRepository
 import com.kintmin.domain.device.repository.DeviceStatusRepository
 import com.kintmin.domain.karaoke.repository.KaraokeRepository
 import com.kintmin.domain.karaoke_pitch.repository.KaraokePitchRepository
-import com.kintmin.domain.listening_mode.repository.ListeningModeSessionRepository
-import com.kintmin.domain.listening_stats.repository.ListeningStatsRepository
+import com.kintmin.domain.listen_history.repository.ListenHistoryRepository
+import com.kintmin.domain.listening_mode.repository.ListeningModeRepository
 import com.kintmin.domain.lyrics.repository.LyricsRepository
 import com.kintmin.domain.lyrics.repository.LyricsTranslationRepository
+import com.kintmin.domain.playback.repository.PlaybackRepository
 import com.kintmin.domain.playlist.repository.PlaylistRepository
 import com.kintmin.domain.secret_mode.repository.SecretModeRepository
 import com.kintmin.domain.step.repository.StepRepository
 import com.kintmin.domain.thumbnail_edit.repository.ThumbnailEditRepository
 import com.kintmin.domain.user.repository.UserRepository
+import com.kintmin.domain.youtube.repository.YoutubeRepository
 import com.kintmin.log.AppLog
 import io.ktor.client.HttpClient
 import org.koin.core.module.Module
-import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
@@ -77,16 +76,16 @@ val dataCommonModule: Module = module {
 
     singleOf(::AppLogRepositoryImpl) bind AppLogRepository::class
     singleOf(::SentryAppLog) bind AppLog::class
-    singleOf(::AppSettingRepositoryImpl) bind AppSettingRepository::class
-    single<ListeningModeSessionRepository> { ListeningModeSessionRepositoryImpl(get()) }
+    single<ListeningModeRepository> { ListeningModeRepositoryImpl(get(), get()) }
     singleOf(::AudioEditRepositoryImpl) bind AudioEditRepository::class
     singleOf(::AudioMediaRepositoryImpl) bind AudioMediaRepository::class
-    singleOf(::AudioPlaySettingRepositoryImpl) bind AudioPlaySettingRepository::class
+    singleOf(::YoutubeRepositoryImpl) bind YoutubeRepository::class
+    singleOf(::PlaybackRepositoryImpl) bind PlaybackRepository::class
     singleOf(::AudioTrackRepositoryImpl) bind AudioTrackRepository::class
     singleOf(::BackupRepositoryImpl) bind BackupRepository::class
     singleOf(::DataMigrationRepositoryImpl) bind DataMigrationRepository::class
     singleOf(::DeviceStatusRepositoryImpl) bind DeviceStatusRepository::class
-    singleOf(::ListeningStatsRepositoryImpl) bind ListeningStatsRepository::class
+    singleOf(::ListenHistoryRepositoryImpl) bind ListenHistoryRepository::class
     singleOf(::LyricsRepositoryImpl) bind LyricsRepository::class
     singleOf(::LyricsTranslationRepositoryImpl) bind LyricsTranslationRepository::class
     singleOf(::KaraokeRepositoryImpl) bind KaraokeRepository::class

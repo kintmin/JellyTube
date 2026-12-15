@@ -1,8 +1,8 @@
 package com.kintmin.domain.step.usecase
 
-import com.kintmin.domain.extension.toBasicIsoString
-import com.kintmin.domain.step.DailyResetMark
-import com.kintmin.domain.step.ScheduleDailyStepClosing
+import com.kintmin.domain.common.toBasicIsoString
+import com.kintmin.domain.step.port.ScheduleDailyStepClosing
+import com.kintmin.domain.step.rule.DailyResetMark
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime

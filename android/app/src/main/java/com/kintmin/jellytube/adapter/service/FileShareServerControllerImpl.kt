@@ -1,9 +1,9 @@
 package com.kintmin.jellytube.adapter.service
 
 import android.content.Context
-import com.kintmin.domain.file_share.usecase.FetchPcFileShareServerRunningUseCase
-import com.kintmin.domain.file_share.usecase.StartPcFileShareServerUseCase
-import com.kintmin.domain.file_share.usecase.StopPcFileShareServerUseCase
+import com.kintmin.domain.pc_share.usecase.FetchPcFileShareServerRunningUseCase
+import com.kintmin.domain.pc_share.usecase.StartPcFileShareServerUseCase
+import com.kintmin.domain.pc_share.usecase.StopPcFileShareServerUseCase
 import com.kintmin.jellytube.push_notification.PushNotificationManager
 import com.kintmin.jellytube.push_notification.notifications.DownloadResultNotification
 import com.kintmin.jellytube.service.file_share.FileShareForegroundService

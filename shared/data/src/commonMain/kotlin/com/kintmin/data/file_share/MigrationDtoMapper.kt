@@ -14,7 +14,7 @@ import com.kintmin.domain.data_migration.model.MigrationSnapshot
 import com.kintmin.domain.data_migration.model.MigrationStep
 import com.kintmin.domain.data_migration.model.MigrationThumbnailEdit
 import com.kintmin.domain.data_migration.model.MigrationTrack
-import com.kintmin.domain.listening_stats.model.ListenStartReason
+import com.kintmin.domain.listen_history.model.ListenStartReason
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.fileshare.FileShareConstants
 import com.kintmin.fileshare.MigrationAudioMediaDto

@@ -1,6 +1,6 @@
 package com.kintmin.ios.adapter.coremotion
 
-import com.kintmin.domain.step.StepSlot
+import com.kintmin.domain.step.rule.StepSlot
 
 /** @param queryUntilMillis 그날 0시부터 이 시각까지의 누적을 적는다. null 이면 0 을 적는다. */
 internal data class StepWritePoint(

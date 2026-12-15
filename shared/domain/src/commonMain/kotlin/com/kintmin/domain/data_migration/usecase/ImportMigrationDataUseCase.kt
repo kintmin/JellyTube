@@ -1,17 +1,11 @@
 package com.kintmin.domain.data_migration.usecase
 
-import com.kintmin.domain.app_setting.repository.AppSettingRepository
 import com.kintmin.domain.audio_media.model.DownloadedAudioFile
 import com.kintmin.domain.audio_media.model.downloadFailureCause
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
+import com.kintmin.domain.audio_media.rule.SourceKey
+import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.common.suspendRunCatching
-import com.kintmin.domain.data_migration.MigrationFiles
-import com.kintmin.domain.data_migration.MigrationPlanner
-import com.kintmin.domain.data_migration.MigrationScopes
-import com.kintmin.domain.audio_media.SourceKey
-import com.kintmin.domain.data_migration.applyMigratedDownloadSettings
-import com.kintmin.domain.data_migration.logText
-import com.kintmin.domain.data_migration.secretAudioMediaIds
 import com.kintmin.domain.data_migration.model.MigrationAudioMedia
 import com.kintmin.domain.data_migration.model.MigrationChoice
 import com.kintmin.domain.data_migration.model.MigrationDeclinedException
@@ -31,9 +25,15 @@ import com.kintmin.domain.data_migration.model.MigrationStage
 import com.kintmin.domain.data_migration.model.MigrationStagingArea
 import com.kintmin.domain.data_migration.model.MigrationSummary
 import com.kintmin.domain.data_migration.repository.DataMigrationRepository
+import com.kintmin.domain.data_migration.rule.MigrationFiles
+import com.kintmin.domain.data_migration.rule.MigrationPlanner
+import com.kintmin.domain.data_migration.rule.MigrationScopes
+import com.kintmin.domain.data_migration.rule.applyMigratedDownloadSettings
+import com.kintmin.domain.data_migration.rule.logText
+import com.kintmin.domain.data_migration.rule.secretAudioMediaIds
 import com.kintmin.domain.device.repository.DeviceStatusRepository
 import com.kintmin.domain.playlist.repository.PlaylistRepository
-import com.kintmin.domain.youtube.YoutubeUrl
+import com.kintmin.domain.youtube.rule.YoutubeUrl
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
@@ -49,7 +49,7 @@ import kotlinx.coroutines.withContext
 class ImportMigrationDataUseCase constructor(
     private val dataMigrationRepository: DataMigrationRepository,
     private val playlistRepository: PlaylistRepository,
-    private val appSettingRepository: AppSettingRepository,
+    private val audioTrackRepository: AudioTrackRepository,
     private val audioMediaRepository: AudioMediaRepository,
     private val deviceStatusRepository: DeviceStatusRepository,
     private val appLog: AppLog,
@@ -167,7 +167,7 @@ class ImportMigrationDataUseCase constructor(
         // 반영이 끝났다. 다시 받은 파일은 이미 행이 가리키므로 여기부터는 실패해도 기록만 한다.
         dataMigrationRepository.clearStaging(MigrationStagingArea.TRANSFER).onFailure { logError("임시 공간 정리 실패", it) }
         export.downloadSettings?.let { settings ->
-            suspendRunCatching { appSettingRepository.applyMigratedDownloadSettings(settings, applyPlan, applied, target) }
+            suspendRunCatching { audioTrackRepository.applyMigratedDownloadSettings(settings, applyPlan, applied, target) }
                 .onFailure { logError("다운로드 설정 반영 실패", it) }
         }
         MigrationSummary(

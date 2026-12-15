@@ -1,15 +1,15 @@
 package com.kintmin.data.local_datastore.converter
 
-import com.kintmin.domain.app_setting.model.ListeningModeCamera
-import com.kintmin.domain.app_setting.model.ListeningModeCover
-import com.kintmin.domain.app_setting.model.ListeningModeEffects
-import com.kintmin.domain.app_setting.model.ListeningModeLayout
-import com.kintmin.domain.app_setting.model.ListeningModePanel
-import com.kintmin.domain.app_setting.model.ListeningModePin
-import com.kintmin.domain.app_setting.model.ListeningModePlaybackBarStyle
-import com.kintmin.domain.app_setting.model.ListeningModeScreenEffect
-import com.kintmin.domain.app_setting.model.ListeningModeText
-import com.kintmin.domain.app_setting.model.ListeningModeWeather
+import com.kintmin.domain.listening_mode.model.ListeningModeCamera
+import com.kintmin.domain.listening_mode.model.ListeningModeCover
+import com.kintmin.domain.listening_mode.model.ListeningModeEffects
+import com.kintmin.domain.listening_mode.model.ListeningModeLayout
+import com.kintmin.domain.listening_mode.model.ListeningModePanel
+import com.kintmin.domain.listening_mode.model.ListeningModePin
+import com.kintmin.domain.listening_mode.model.ListeningModePlaybackBarStyle
+import com.kintmin.domain.listening_mode.model.ListeningModeScreenEffect
+import com.kintmin.domain.listening_mode.model.ListeningModeText
+import com.kintmin.domain.listening_mode.model.ListeningModeWeather
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 

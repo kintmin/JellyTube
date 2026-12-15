@@ -5,9 +5,9 @@ import com.kintmin.data.file_share.server.migration.migrationRoutes
 import com.kintmin.data.file_share.server.pc_upload.StagedUploads
 import com.kintmin.data.file_share.server.pc_upload.pcUploadEndpoints
 import com.kintmin.domain.common.suspendRunCatching
-import com.kintmin.domain.data_migration.MigrationSendHandler
-import com.kintmin.domain.file_share.PcUploadHandler
-import com.kintmin.domain.file_share.ReceiveKeepAlive
+import com.kintmin.domain.data_migration.port.MigrationSendHandler
+import com.kintmin.domain.pc_share.port.PcUploadHandler
+import com.kintmin.domain.pc_share.port.ReceiveKeepAlive
 import com.kintmin.fileshare.FileShareResponse
 import com.kintmin.log.AppLog
 import io.ktor.http.HttpStatusCode

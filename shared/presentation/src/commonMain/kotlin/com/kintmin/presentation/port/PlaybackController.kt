@@ -1,6 +1,6 @@
 package com.kintmin.presentation.port
 
-import com.kintmin.domain.audio_play_setting.model.RepeatRangeState
+import com.kintmin.domain.playback.model.RepeatRangeState
 import com.kintmin.presentation.port.model.MediaControlData
 import kotlin.time.Duration
 

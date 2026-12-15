@@ -4,7 +4,7 @@ import com.kintmin.domain.data_migration.model.MigrationExport
 import com.kintmin.domain.data_migration.model.MigrationListenEvent
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
 import com.kintmin.domain.data_migration.model.MigrationTrack
-import com.kintmin.domain.listening_stats.model.ListenStartReason
+import com.kintmin.domain.listen_history.model.ListenStartReason
 import com.kintmin.fileshare.MigrationManifestDto
 import com.kintmin.fileshare.MigrationSnapshotDto
 import kotlinx.serialization.json.Json

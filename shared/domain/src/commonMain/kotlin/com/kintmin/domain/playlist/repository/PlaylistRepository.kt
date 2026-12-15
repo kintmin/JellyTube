@@ -2,6 +2,7 @@ package com.kintmin.domain.playlist.repository
 
 import com.kintmin.domain.playlist.model.Playlist
 import com.kintmin.domain.playlist.model.PlaylistType
+import com.kintmin.domain.playlist.model.PlaylistViewMode
 import kotlinx.coroutines.flow.Flow
 
 interface PlaylistRepository {
@@ -30,4 +31,7 @@ interface PlaylistRepository {
     suspend fun deletePlaylist(id: Int): Result<Unit>
 
     suspend fun updatePlaylistSequences(orderedPlaylistIds: List<Int>): Result<Unit>
+
+    fun getPlaylistViewModeFlow(): Flow<PlaylistViewMode>
+    suspend fun updatePlaylistViewMode(value: PlaylistViewMode): Result<Unit>
 }

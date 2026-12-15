@@ -31,7 +31,7 @@ import com.kintmin.data.remote.youtube.transfer.YoutubeAudioDownloader
 import com.kintmin.data.repository_impl.MigrationSendServerRepositoryImpl
 import com.kintmin.data.repository_impl.PcFileShareServerRepositoryImpl
 import com.kintmin.domain.data_migration.repository.MigrationSendServerRepository
-import com.kintmin.domain.file_share.repository.PcFileShareServerRepository
+import com.kintmin.domain.pc_share.repository.PcFileShareServerRepository
 import com.kintmin.domain.user.repository.UserRepository
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope

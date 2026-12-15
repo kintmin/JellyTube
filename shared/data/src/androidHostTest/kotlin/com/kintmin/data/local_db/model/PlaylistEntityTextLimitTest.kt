@@ -1,6 +1,6 @@
 package com.kintmin.data.local_db.model
 
-import com.kintmin.domain.playlist.PlaylistTextLimit
+import com.kintmin.domain.playlist.rule.PlaylistTextLimit
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
