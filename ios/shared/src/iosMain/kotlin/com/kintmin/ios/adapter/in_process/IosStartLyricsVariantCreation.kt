@@ -1,4 +1,4 @@
-package com.kintmin.ios.adapter
+package com.kintmin.ios.adapter.in_process
 
 import com.kintmin.domain.lyrics.model.LyricsVariant
 import com.kintmin.domain.lyrics.usecase.CreateLyricsVariantUseCase

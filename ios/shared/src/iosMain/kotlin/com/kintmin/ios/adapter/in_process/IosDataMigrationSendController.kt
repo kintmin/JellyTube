@@ -1,4 +1,4 @@
-package com.kintmin.ios.adapter
+package com.kintmin.ios.adapter.in_process
 
 import com.kintmin.domain.data_migration.model.DataMigrationSendStatus
 import com.kintmin.domain.data_migration.model.MigrationScope

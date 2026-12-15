@@ -1,4 +1,4 @@
-package com.kintmin.ios.adapter
+package com.kintmin.ios.adapter.in_process
 
 import com.kintmin.domain.file_share.ReceiveKeepAlive
 import com.kintmin.presentation.platform.continueInBackgroundWhile

@@ -1,4 +1,4 @@
-package com.kintmin.ios.adapter
+package com.kintmin.ios.adapter.swift
 
 import com.kintmin.domain.data_migration.model.MigrationEndpoint
 import com.kintmin.fileshare.FileShareConstants

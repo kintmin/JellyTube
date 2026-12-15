@@ -1,4 +1,4 @@
-package com.kintmin.ios.adapter
+package com.kintmin.ios.adapter.swift
 
 import com.kintmin.domain.karaoke_pitch.model.PitchNote
 import com.kintmin.ios.bridge.IosGuideToneSource

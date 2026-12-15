@@ -1,4 +1,4 @@
-package com.kintmin.ios.adapter
+package com.kintmin.ios.adapter.avfaudio
 
 import com.kintmin.domain.audio_edit.model.AudioEditFrameSpan
 import com.kintmin.domain.audio_edit.model.AudioEditPart

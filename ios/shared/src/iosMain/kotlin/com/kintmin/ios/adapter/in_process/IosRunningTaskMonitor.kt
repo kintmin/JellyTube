@@ -1,4 +1,4 @@
-package com.kintmin.ios.adapter
+package com.kintmin.ios.adapter.in_process
 
 import com.kintmin.domain.audio_edit.usecase.FetchSavingAudioMediaIdsFlowUseCase
 import com.kintmin.presentation.port.FileShareServerController

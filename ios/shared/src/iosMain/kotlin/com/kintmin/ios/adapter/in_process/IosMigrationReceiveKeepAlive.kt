@@ -1,4 +1,4 @@
-package com.kintmin.ios.adapter
+package com.kintmin.ios.adapter.in_process
 
 import com.kintmin.presentation.platform.continueInBackgroundWhile
 import com.kintmin.presentation.port.MigrationReceiveKeepAlive

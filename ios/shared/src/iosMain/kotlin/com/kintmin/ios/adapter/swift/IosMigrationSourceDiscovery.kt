@@ -1,4 +1,4 @@
-package com.kintmin.ios.adapter
+package com.kintmin.ios.adapter.swift
 
 import com.kintmin.data.data_migration.isCompatibleMigrationFormat
 import com.kintmin.domain.data_migration.model.MigrationEndpoint

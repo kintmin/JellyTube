@@ -1,5 +1,21 @@
 package com.kintmin.ios.adapter
 
+import com.kintmin.ios.adapter.avfaudio.IosAudioPreviewPlayer
+import com.kintmin.ios.adapter.coremotion.IosStepMeasurementController
+import com.kintmin.ios.adapter.in_process.IosBulkDownloadKeepAlive
+import com.kintmin.ios.adapter.in_process.IosDataMigrationSendController
+import com.kintmin.ios.adapter.in_process.IosFileShareServerController
+import com.kintmin.ios.adapter.in_process.IosMigrationReceiveKeepAlive
+import com.kintmin.ios.adapter.in_process.IosReceiveKeepAlive
+import com.kintmin.ios.adapter.in_process.IosRunningTaskMonitor
+import com.kintmin.ios.adapter.in_process.IosStartAnomalyDataCheck
+import com.kintmin.ios.adapter.in_process.IosStartAudioEditSave
+import com.kintmin.ios.adapter.in_process.IosStartLyricsVariantCreation
+import com.kintmin.ios.adapter.in_process.IosStartYoutubeDownload
+import com.kintmin.ios.adapter.swift.IosKaraokePlayer
+import com.kintmin.ios.adapter.swift.IosMigrationSourceDiscovery
+import com.kintmin.ios.adapter.swift.IosPlaybackController
+import com.kintmin.ios.adapter.swift.IosRainEffectViewAdapter
 import com.kintmin.domain.file_share.ReceiveKeepAlive
 import com.kintmin.ios.bridge.IosKaraokePlayerBridge
 import com.kintmin.ios.bridge.IosMediaControllerBridge

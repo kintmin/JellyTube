@@ -43,8 +43,8 @@ bridge 인터페이스는 **그것을 부르는 모듈**이 선언한다 — `sh
 iosMain 에 있다.
 
 **Rules**:
-- **adapter 는 한 자리에 모은다.** Swift 브릿지에 기대는지 여부로 나누지 않는다 — 브릿지를 쓰는
-  것도 그냥 adapter다. 가르는 선은 **Swift 가 보는가**뿐이다.
+- **adapter 는 모두 `adapter/` 에 둔다.** 브릿지를 쓰는 것도 그냥 adapter 다 — `adapter/` 밖과
+  가르는 선은 **Swift 가 보는가**뿐이다.
 - **진입점이 직접 부르는 것은 `adapter/` 에 두지 않는다.** adapter 만 쓰는 부품은 `adapter/` 에 둔다.
   진입점이 `adapter/` 를 import 하는 모양이 되면 신호다.
 - DI 바인딩은 **한 자리**다. 진입점에 인라인으로 모듈을 두지 않는다 — 브릿지를 넘겨야 하면
@@ -54,14 +54,19 @@ iosMain 에 있다.
 - **앱 레벨 ViewModel 은 한 벌만** 둔다. iOS 는 단일 윈도우이고, Compose 밖에서 들어온 이벤트를
   화면과 **같은 인스턴스**로 넘겨야 한다. DI 가 서기 전에 만들어지지 않도록 지연 초기화한다.
 
-### Android 처럼 OS 기구별로 나누지 않는 이유
+### `adapter/` 안은 그 일을 누가 하는가로 나눈다
 
-Android 는 서비스·워커·리시버로 갈린다. OS 가 생명주기를 쥐고 Manifest 등록이 필요한 **실체**가
-Kotlin 쪽에 있기 때문이다. iOS 는 그 역할을 Swift 가 가져갔고 Kotlin 에는 얇은 껍데기만 남아,
-대부분의 adapter 가 플랫폼 기구 없이 코루틴 스코프만 쓴다. 기구 축으로 나누면 몇 칸만 차고
-나머지가 "기타" 로 몰린다.
+Android 처럼 OS 기구로 나누지만, iOS 의 기구는 Android 의 서비스·워커와 다르다.
 
-Android 의 서비스·워커에 대응하는 실체는 Swift 쪽 bridge 구현이다.
+| 폴더 | 일을 하는 것 |
+|---|---|
+| `swift/` | Swift 엔진 — bridge 를 통해 넘긴다. Swift 쪽 `Bridge/<이름>/` 과 짝이다 |
+| Apple 프레임워크 이름(`avfaudio/` 등) | Kotlin 이 그 프레임워크를 직접 부른다 |
+| `in_process/` | 맡아 줄 OS 기구가 없어 앱 프로세스가 코루틴과 백그라운드 유예로 버틴다 |
+
+`in_process/` 는 "기타" 칸이 아니다 — Android 에서 Worker·포그라운드 서비스가 맡는 일이 iOS 에서
+보장이 약해지는 자리이고, 아래 "Android 와 보장이 다른 것" 이 이 폴더의 이야기다. 바인딩 모듈만
+`adapter/` 바로 아래에 둔다.
 
 ---
 

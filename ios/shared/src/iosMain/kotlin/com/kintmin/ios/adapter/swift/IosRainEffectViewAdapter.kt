@@ -1,4 +1,4 @@
-package com.kintmin.ios.adapter
+package com.kintmin.ios.adapter.swift
 
 import com.kintmin.ios.bridge.IosRainEffectBridge
 import com.kintmin.ios.bridge.IosRainEffectListener

@@ -1,4 +1,4 @@
-package com.kintmin.ios.adapter
+package com.kintmin.ios.adapter.in_process
 
 import com.kintmin.domain.file_share.usecase.FetchPcFileShareServerRunningUseCase
 import com.kintmin.domain.file_share.usecase.StartPcFileShareServerUseCase
