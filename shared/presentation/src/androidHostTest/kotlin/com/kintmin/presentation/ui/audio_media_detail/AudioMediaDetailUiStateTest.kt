@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.audio_media_detail
 
+import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_edit.model.EditedAudioSource
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_track.model.AudioTrack
@@ -68,7 +69,7 @@ class AudioMediaDetailUiStateTest {
             artist = "아이유",
             description = "",
             audioDuration = 222.seconds,
-            audioFileFullPath = "/audio/7.mp3",
+            audioFile = AudioFile.App("/audio/7.mp3"),
             imageFileFullPath = null,
             editedAudioFileFullPath = editedAudioFileFullPath,
             editedAudioDuration = editedAudioFileFullPath?.let { 111.seconds },

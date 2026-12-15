@@ -874,6 +874,9 @@ class AudioMediaFacade constructor(
             shouldInsertAtTop = false,
         )
     }
+
+    /** 이 기기의 곡이 가리키는 원본이면 true. */
+    suspend fun existsDeviceAudio(uri: String): Boolean = audioMediaDao.existsByDeviceAudioUri(uri)
 }
 
 data class AddNewAudioMediaResult(

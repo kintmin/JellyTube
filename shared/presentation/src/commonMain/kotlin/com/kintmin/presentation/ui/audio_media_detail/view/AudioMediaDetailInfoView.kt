@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted
 import com.kintmin.presentation.theme.accentContent
+import com.kintmin.presentation.theme.destructiveContent
 import com.kintmin.presentation.ui.audio_media_detail.AudioMediaDetailUiState
 
 /**
@@ -95,6 +96,23 @@ fun AudioMediaDetailInfoView(
                     value = data.audioFileSizeText,
                 )
             }
+        }
+
+        data.deviceAudioState?.let { state ->
+            MetaField(
+                modifier = Modifier.padding(top = 12.dp, start = 16.dp, end = 16.dp),
+                label = "원본",
+                value = when (state) {
+                    AudioMediaDetailUiState.DeviceAudioState.Linked -> "기기 파일에 연결됨"
+                    AudioMediaDetailUiState.DeviceAudioState.Unavailable ->
+                        "연결 끊김. 원본을 찾을 수 없습니다. 파일이 든 폴더를 다시 등록하면 이어집니다."
+                },
+                valueColor = if (state == AudioMediaDetailUiState.DeviceAudioState.Unavailable) {
+                    destructiveContent
+                } else {
+                    MaterialTheme.colorScheme.onBackground
+                },
+            )
         }
 
         if (data.imageFileFormat.isNotEmpty()) {
@@ -183,6 +201,21 @@ fun AudioMediaDetailInfoViewPreview() {
     JellyTubeTheme {
         AudioMediaDetailInfoView(
             data = AudioMediaDetailUiState.getMock(),
+            onClickSource = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+fun AudioMediaDetailInfoViewDeviceUnavailablePreview() {
+    JellyTubeTheme {
+        AudioMediaDetailInfoView(
+            data = AudioMediaDetailUiState.getMock().copy(
+                deviceAudioState = AudioMediaDetailUiState.DeviceAudioState.Unavailable,
+                webViewUrl = null,
+                source = "fileShare://sha256/a1b2c3",
+            ),
             onClickSource = {},
         )
     }

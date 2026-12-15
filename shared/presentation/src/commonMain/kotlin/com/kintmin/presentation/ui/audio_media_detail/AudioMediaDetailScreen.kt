@@ -59,6 +59,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kintmin.presentation.platform.AppPermission
+import com.kintmin.presentation.platform.rememberPermissionController
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted
@@ -67,6 +69,9 @@ import com.kintmin.presentation.theme.overlayContent
 import com.kintmin.presentation.theme.overlayScrim
 import com.kintmin.presentation.theme.topAppBarIconSize
 import com.kintmin.presentation.ui.audio_media_detail.dialog.AudioEditRevertDialog
+import com.kintmin.presentation.ui.audio_media_detail.dialog.MoveToDeviceDialog
+import com.kintmin.presentation.platform.isDeviceAudioLibrarySupported
+import androidx.compose.material.icons.rounded.PhoneAndroid
 import com.kintmin.presentation.ui.audio_media_detail.dialog.KaraokeUnlinkDialog
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionProgressIndicator
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionRowView
@@ -104,6 +109,7 @@ fun AudioMediaDetailScreen(
 
     val data by mainViewModel.uiState.collectAsState()
     val toaster = rememberToaster()
+    val permissionController = rememberPermissionController()
 
     LaunchedEffect(Unit) {
         mainViewModel.eventFlow.collect { event ->
@@ -127,7 +133,17 @@ fun AudioMediaDetailScreen(
         navigateToDeviceSave = navigateToDeviceSave,
         navigateToKaraokePitch = navigateToKaraokePitch,
         data = data,
-        sendIntent = mainViewModel::sendIntent,
+        sendIntent = { intent ->
+            // 음악 폴더에 쓰는 데 권한이 드는지는 OS 버전마다 다르고, 구현이 판단한다.
+            if (intent == AudioMediaDetailIntent.OnClickMoveToDevice && !permissionController.isGranted(AppPermission.MediaStorage)) {
+                permissionController.request(listOf(AppPermission.MediaStorage)) { result ->
+                    if (result[AppPermission.MediaStorage] == true) mainViewModel.sendIntent(intent)
+                    else toaster.show("저장 권한이 없어 기기로 옮길 수 없습니다.")
+                }
+            } else {
+                mainViewModel.sendIntent(intent)
+            }
+        },
     )
 }
 
@@ -151,6 +167,7 @@ fun AudioMediaDetailScreen(
     var isMenuExpanded by remember { mutableStateOf(false) }
     var isShowKaraokeUnlinkDialog by remember { mutableStateOf(false) }
     var isShowAudioEditRevertDialog by remember { mutableStateOf(false) }
+    var isShowMoveToDeviceDialog by remember { mutableStateOf(false) }
     var isShowFullScreenImageViewer by remember { mutableStateOf(false) }
 
     FullScreenImageViewer(
@@ -164,7 +181,8 @@ fun AudioMediaDetailScreen(
         selectedMediaCount = 1,
         deleteAudioMediaList = { sendIntent(AudioMediaDetailIntent.OnClickDeleteAudioMedia) },
         audioMediaName = data.audioMediaName,
-        canRedownload = data.webViewUrl != null,
+        deviceCount = if (data.deviceAudioState != null) 1 else 0,
+        redownloadableCount = if (data.webViewUrl != null) 1 else 0,
     )
 
     KaraokeUnlinkDialog(
@@ -177,6 +195,12 @@ fun AudioMediaDetailScreen(
         isShow = isShowAudioEditRevertDialog,
         onDismiss = { isShowAudioEditRevertDialog = false },
         onConfirmRevert = { sendIntent(AudioMediaDetailIntent.OnClickRevertAudioEdit) },
+    )
+
+    MoveToDeviceDialog(
+        isShow = isShowMoveToDeviceDialog,
+        onDismiss = { isShowMoveToDeviceDialog = false },
+        onConfirmMove = { sendIntent(AudioMediaDetailIntent.OnClickMoveToDevice) },
     )
 
     val isSideBySide = isLandscapeWindow()
@@ -336,6 +360,15 @@ fun AudioMediaDetailScreen(
                             title = "알람음 및 벨소리로 쓰기",
                             onClick = { navigateToDeviceSave(data.audioMediaId) },
                         )
+
+                        if (isDeviceAudioLibrarySupported && data.canMoveToDevice) {
+                            AudioMediaActionRowView(
+                                icon = Icons.Rounded.PhoneAndroid,
+                                title = "기기로 옮기기",
+                                description = "앱 용량을 줄입니다",
+                                onClick = { isShowMoveToDeviceDialog = true },
+                            )
+                        }
 
                         HorizontalDivider(
                             modifier = Modifier.padding(vertical = 20.dp, horizontal = 16.dp),

@@ -68,6 +68,7 @@ import com.kintmin.presentation.ui.playlist_detail.header.PlaylistDetailHeaderVi
 import com.kintmin.presentation.ui.playlist_detail.header.PlaylistDetailHeaderViewModel
 import com.kintmin.presentation.ui.playlist_detail.header.PlaylistDetailPlaybackTogglesView
 import com.kintmin.presentation.ui.playlist_detail.list.PlaylistDetailListEmptyView
+import com.kintmin.presentation.ui.playlist_detail.dialog.AudioUnavailableDialog
 import com.kintmin.presentation.ui.playlist_detail.list.PlaylistDetailListEvent
 import com.kintmin.presentation.ui.playlist_detail.list.PlaylistDetailListIntent
 import com.kintmin.presentation.ui.playlist_detail.list.PlaylistDetailListItemUiState
@@ -98,6 +99,7 @@ fun PlaylistDetailScreen(
 
     val toaster = rememberToaster()
     var isShowListeningModeSwitchDialog by remember { mutableStateOf(false) }
+    var unavailableAudio by remember { mutableStateOf<PlaylistDetailListEvent.ShowAudioUnavailable?>(null) }
 
     LaunchedEffect(Unit) {
         headerViewModel.eventFlow.collect { event ->
@@ -127,9 +129,19 @@ fun PlaylistDetailScreen(
                     event.focusAudioMediaId,
                 )
                 is PlaylistDetailListEvent.ShowToast -> toaster.show(event.message)
+                is PlaylistDetailListEvent.ShowAudioUnavailable -> unavailableAudio = event
             }
         }
     }
+
+    AudioUnavailableDialog(
+        mediaName = unavailableAudio?.mediaName,
+        onClickDetail = {
+            unavailableAudio?.let { navigateToAudioDetailScreen(it.audioMediaId) }
+            unavailableAudio = null
+        },
+        onDismiss = { unavailableAudio = null },
+    )
 
     PlaylistDetailScreen(
         playlistId = playlistId,

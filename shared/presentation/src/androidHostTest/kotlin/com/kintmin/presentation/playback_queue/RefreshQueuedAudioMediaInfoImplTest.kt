@@ -1,5 +1,6 @@
 package com.kintmin.presentation.playback_queue
 
+import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
@@ -102,7 +103,7 @@ class RefreshQueuedAudioMediaInfoImplTest {
         artist = artist,
         description = "",
         audioDuration = 222.seconds,
-        audioFileFullPath = "/audio/7.mp3",
+        audioFile = AudioFile.App("/audio/7.mp3"),
         imageFileFullPath = image,
         createdTime = LocalDateTime(2026, 11, 20, 14, 30),
     )

@@ -1,5 +1,6 @@
 package com.kintmin.jellytube.audio_preview
 
+import com.kintmin.data.local_file.audioLocationUri
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.OptIn
@@ -39,7 +40,7 @@ internal class AudioPreviewPlayerImpl constructor(
         val currentPlayer = player ?: ExoPlayer.Builder(appContext).build().also { player = it }
         partStartMsList = parts.runningFold(0L) { startMs, part -> startMs + part.durationMs }.dropLast(1)
 
-        val sourceUri = Uri.fromFile(File(audioFileFullPath))
+        val sourceUri = audioLocationUri(audioFileFullPath)
         val mediaSourceFactory = DefaultMediaSourceFactory(appContext)
         currentPlayer.setMediaSources(
             parts.map { part -> part.toMediaSource(sourceUri, mediaSourceFactory) }

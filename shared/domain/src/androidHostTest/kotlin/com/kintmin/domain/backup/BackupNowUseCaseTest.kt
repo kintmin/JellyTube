@@ -41,7 +41,7 @@ class BackupNowUseCaseTest {
         coEvery { recordFailure(any(), any()) } returns Result.success(Unit)
     }
     private val dataMigrationRepository = mockk<DataMigrationRepository> {
-        every { resolveFilePath(any()) } answers { Result.success("/lyrics/${firstArg<MigrationFile>().name}") }
+        coEvery { resolveFilePath(any()) } answers { Result.success("/lyrics/${firstArg<MigrationFile>().name}") }
     }
     private val audioMediaRepository = mockk<AudioMediaRepository> {
         coEvery { getLyrics("/lyrics/l1.lrc") } returns Result.success("가사")

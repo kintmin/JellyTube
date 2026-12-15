@@ -79,42 +79,28 @@ class MainFloatingActionViewModelTest {
     }
 
     @Test
-    fun `새로 만들기를 누르면 시트를 닫고 다이얼로그만 띄운다`() = runTest {
+    fun `만들면 만든 플레이리스트를 받을 곳으로 삼고 시트를 닫는다`() = runTest {
         val viewModel = viewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         viewModel.sendIntent(MainFloatingActionIntent.OnClickPlaylistButton)
 
-        viewModel.sendIntent(MainFloatingActionIntent.OnClickCreatePlaylist)
-
-        assertFalse(viewModel.uiState.value.isPlaylistBottomSheetVisible)
-        assertTrue(viewModel.uiState.value.isCreatePlaylistDialogVisible)
-    }
-
-    @Test
-    fun `만들지 않고 닫으면 시트로 돌아간다`() = runTest {
-        val viewModel = viewModel()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
-        viewModel.sendIntent(MainFloatingActionIntent.OnClickCreatePlaylist)
-
-        viewModel.sendIntent(MainFloatingActionIntent.OnDismissCreatePlaylistDialog)
-
-        assertFalse(viewModel.uiState.value.isCreatePlaylistDialogVisible)
-        assertTrue(viewModel.uiState.value.isPlaylistBottomSheetVisible)
-    }
-
-    @Test
-    fun `만들면 시트로 돌아가지 않고 만든 플레이리스트를 받을 곳으로 삼는다`() = runTest {
-        val viewModel = viewModel()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
-        viewModel.sendIntent(MainFloatingActionIntent.OnClickCreatePlaylist)
-
-        // 다이얼로그는 만들기를 알린 뒤 스스로 닫는다
         viewModel.sendIntent(MainFloatingActionIntent.OnCreatePlaylist("새 목록"))
-        viewModel.sendIntent(MainFloatingActionIntent.OnDismissCreatePlaylistDialog)
 
-        assertFalse(viewModel.uiState.value.isCreatePlaylistDialogVisible)
         assertFalse(viewModel.uiState.value.isPlaylistBottomSheetVisible)
         coVerify(exactly = 1) { updatePlaylistIdOnDownload(42) }
+    }
+
+    @Test
+    fun `만들지 못해도 시트를 닫는다`() = runTest {
+        coEvery { addNewPlaylist(any()) } returns Result.failure(IllegalStateException())
+        val viewModel = viewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        viewModel.sendIntent(MainFloatingActionIntent.OnClickPlaylistButton)
+
+        viewModel.sendIntent(MainFloatingActionIntent.OnCreatePlaylist("새 목록"))
+
+        assertFalse(viewModel.uiState.value.isPlaylistBottomSheetVisible)
+        coVerify(exactly = 0) { updatePlaylistIdOnDownload(any()) }
     }
 
     @Test

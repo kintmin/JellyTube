@@ -17,3 +17,7 @@ expect fun rememberAudioFilePicker(
     startAtAudioRoot: Boolean = false,
     onPicked: (fileIdentifiers: List<String>) -> Unit,
 ): FilePickerLauncher
+
+/** 폴더를 하나 고른다. 결과는 그 폴더를 다시 여는 데 쓰는 플랫폼 식별자다. */
+@Composable
+expect fun rememberAudioFolderPicker(onPicked: (folderId: String) -> Unit): FilePickerLauncher

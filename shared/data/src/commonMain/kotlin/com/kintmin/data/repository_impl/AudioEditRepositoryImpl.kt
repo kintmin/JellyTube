@@ -5,6 +5,7 @@ import com.kintmin.data.local_db.dao.AudioEditProjectDao
 import com.kintmin.data.local_db.dao.AudioMediaDao
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_db.mapper.toAudioEditTimelineOrNull
+import com.kintmin.data.local_db.mapper.toAudioFile
 import com.kintmin.data.local_db.mapper.toDomain
 import com.kintmin.data.local_db.mapper.toTimelineJson
 import com.kintmin.data.local_db.model.AudioMediaEntity
@@ -86,9 +87,7 @@ internal class AudioEditRepositoryImpl constructor(
     ): Result<AudioMedia> = withContext(Dispatchers.IO) {
         suspendRunCatching {
             val entity = audioMediaDao.getDataById(audioMediaId)
-            val sourceFileFullPath = fileManager
-                .getAudioFileFullPath(fileNameWithExt = entity.audioFileNameWithExt)
-                .getOrThrow()
+            val sourceFileFullPath = entity.toAudioFile(fileManager).location
 
             val editedFileNameWithExt = "${Uuid.random()}.$EDITED_AUDIO_EXT"
             val editedFileFullPath = fileManager
@@ -167,9 +166,7 @@ internal class AudioEditRepositoryImpl constructor(
     ): Result<AudioMedia> = withContext(Dispatchers.IO) {
         suspendRunCatching {
             val originEntity = audioMediaDao.getDataById(audioMediaId)
-            val sourceFileFullPath = fileManager
-                .getAudioFileFullPath(fileNameWithExt = originEntity.audioFileNameWithExt)
-                .getOrThrow()
+            val sourceFileFullPath = originEntity.toAudioFile(fileManager).location
 
             val newFileName = Uuid.random().toString()
             val newFileNameWithExt = "$newFileName.$EDITED_AUDIO_EXT"

@@ -1,5 +1,6 @@
 package com.kintmin.data.repository_impl
 
+import com.kintmin.data.data_migration.DeviceAudioTransferName
 import com.kintmin.data.data_migration.isPlayableAudioExtension
 import com.kintmin.data.data_migration.toExport
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
@@ -9,6 +10,7 @@ import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.data_migration.MigrationFiles
 import com.kintmin.domain.data_migration.MigrationScopes
 import com.kintmin.domain.data_migration.model.MigrationApplyResult
+import com.kintmin.domain.data_migration.model.MigrationAudioMedia
 import com.kintmin.domain.data_migration.model.MigrationEndpoint
 import com.kintmin.domain.data_migration.model.MigrationExport
 import com.kintmin.domain.data_migration.model.MigrationFile
@@ -49,17 +51,45 @@ class DataMigrationRepositoryImpl constructor(
     override suspend fun exportData(scope: MigrationScope): Result<MigrationExport> = withContext(Dispatchers.IO) {
         suspendRunCatching {
             val snapshot = MigrationScopes.narrow(audioMediaFacade.fetchMigrationSnapshot(), scope)
-            val files = MigrationFiles.referencedBy(snapshot.audioMedias, snapshot.playlists)
+                .let { it.copy(audioMedias = it.audioMedias.map { audio -> audio.withDeviceAudioExt() }) }
+            val files = MigrationFiles.referencedBy(
+                audioMedias = snapshot.audioMedias,
+                playlists = snapshot.playlists,
+                thumbnailEdits = snapshot.audioMediaThumbnailEdits + snapshot.playlistThumbnailEdits,
+            )
                 .mapNotNull { file ->
                     val path = resolveFilePath(file).getOrNull() ?: return@mapNotNull null
-                    val size = fileSystem.metadataOrNull(path.toPath())?.size ?: return@mapNotNull null
+                    val size = if (DeviceAudioTransferName.uriOf(file.name) != null) {
+                        fileManager.getFileSizeBytes(path).getOrNull()
+                    } else {
+                        fileSystem.metadataOrNull(path.toPath())?.size
+                    } ?: return@mapNotNull null
                     MigrationFileEntry(file, size)
                 }
             MigrationExport(snapshot, files, downloadSettings = null, isDeviceMove = scope is MigrationScope.Everything)
         }
     }
 
-    override fun resolveFilePath(file: MigrationFile): Result<String> = when (file.kind) {
+    // 읽지 못하는 기기 원본은 확장자 없이 남고, 크기를 못 읽어 목록에서도 빠진다.
+    private suspend fun MigrationAudioMedia.withDeviceAudioExt(): MigrationAudioMedia {
+        val uri = DeviceAudioTransferName.uriOf(audioFileName) ?: return this
+        val ext = fileManager.getAudioFileExt(uri).getOrNull() ?: return this
+        return copy(audioFileName = DeviceAudioTransferName.withExt(audioFileName, ext))
+    }
+
+    override suspend fun resolveFilePath(file: MigrationFile): Result<String> {
+        val appPath = appFilePath(file)
+        val uri = DeviceAudioTransferName.uriOf(file.name).takeIf { file.kind == MigrationFileKind.AUDIO } ?: return appPath
+        // 받은 기기 곡은 보낸 쪽이 지은 이름 그대로 앱에 있다. 그 이름의 URI 는 보낸 기기의 것이라, 이 기기의 곡이
+        // 가리키는 원본일 때만 연다. 받은 곡의 앱 파일이 없을 때 이 기기의 엉뚱한 곡을 보내지 않는다.
+        if (appPath.getOrNull()?.let { fileSystem.exists(it.toPath()) } == true) return appPath
+        return suspendRunCatching {
+            check(audioMediaFacade.existsDeviceAudio(uri)) { "보낼 파일이 없습니다: ${file.name}" }
+            uri
+        }
+    }
+
+    private fun appFilePath(file: MigrationFile): Result<String> = when (file.kind) {
         MigrationFileKind.AUDIO -> fileManager.getAudioFileFullPath(file.name)
         MigrationFileKind.IMAGE -> fileManager.getImageFileFullPath(file.name)
         MigrationFileKind.LYRIC -> fileManager.getLyricFileFullPath(file.name)
@@ -134,7 +164,7 @@ class DataMigrationRepositoryImpl constructor(
             val moved = mutableListOf<Path>()
             try {
                 plan.requiredFiles.forEach { file ->
-                    val destination = resolveFilePath(file).getOrThrow().toPath()
+                    val destination = appFilePath(file).getOrThrow().toPath()
                     // 이름이 UUID 라 이미 있으면 같은 파일이다. 남의 파일이므로 되돌릴 때 지우지 않는다.
                     if (fileSystem.exists(destination)) return@forEach
                     fileSystem.moveFile(stagedPath(area, file), destination)

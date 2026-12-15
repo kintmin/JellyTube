@@ -1,5 +1,6 @@
 package com.kintmin.domain.audio_play_setting
 
+import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_play_setting.usecase.FetchSleepTimerAnnouncementOptionsFlowUseCase
 import io.mockk.mockk
@@ -21,7 +22,7 @@ class FetchSleepTimerAnnouncementOptionsFlowUseCaseTest {
         artist = "artist",
         description = "",
         audioDuration = audioDuration,
-        audioFileFullPath = "/audio$id.m4a",
+        audioFile = AudioFile.App("/audio$id.m4a"),
         imageFileFullPath = null,
         createdTime = LocalDateTime(2026, 1, 1, 0, 0),
     )

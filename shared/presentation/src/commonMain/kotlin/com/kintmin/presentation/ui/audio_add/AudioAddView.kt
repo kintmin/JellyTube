@@ -42,6 +42,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,10 +53,18 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kintmin.presentation.platform.AppPermission
+import com.kintmin.presentation.platform.SystemSettingsTarget
+import com.kintmin.presentation.platform.isDeviceAudioLibrarySupported
 import com.kintmin.presentation.platform.rememberAudioFilePicker
+import com.kintmin.presentation.platform.rememberAudioFolderPicker
+import com.kintmin.presentation.platform.rememberPermissionController
+import com.kintmin.presentation.platform.rememberSystemSettingsOpener
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeButtonColors
 import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.ui.audio_add.import_sheet.AudioImportBottomSheetView
+import com.kintmin.presentation.ui.audio_add.dialog.DeviceAudioPermissionDialog
 import com.kintmin.presentation.ui.common.AudioArtwork
 import com.kintmin.presentation.ui.common.DownloadPlaylistSelectorBottomSheet
 import com.kintmin.presentation.ui.common.JellyTubeBottomSheet
@@ -77,14 +88,48 @@ fun AudioAddView(
     val viewModel = koinViewModel<AudioAddViewModel>()
     val uiState by viewModel.uiState.collectAsState()
     val toaster = rememberToaster()
+    val permissionController = rememberPermissionController()
+    val systemSettingsOpener = rememberSystemSettingsOpener()
+    var isDeviceAudioPermissionDialogVisible by remember { mutableStateOf(false) }
     val audioFilePicker = rememberAudioFilePicker(startAtAudioRoot = true) { fileIdentifiers ->
         viewModel.sendIntent(AudioAddIntent.OnAudioFilesSelected(fileIdentifiers))
+    }
+    val audioFolderPicker = rememberAudioFolderPicker { folderId ->
+        viewModel.sendIntent(AudioAddIntent.OnAudioFolderSelected(folderId))
     }
 
     LaunchedEffect(Unit) {
         viewModel.eventFlow.collect { event ->
             when (event) {
-                AudioAddEvent.LaunchAudioFilePicker -> audioFilePicker.launch()
+                // 권한 없이 열면 고른 파일이 조용히 복사돼 앱과 기기에 두 벌이 남는다.
+                AudioAddEvent.LaunchAudioFilePicker ->
+                    if (isDeviceAudioLibrarySupported && !permissionController.isGranted(AppPermission.DeviceAudio)) {
+                        permissionController.request(listOf(AppPermission.DeviceAudio)) { result ->
+                            if (result[AppPermission.DeviceAudio] == true) {
+                                audioFilePicker.launch()
+                            } else {
+                                isDeviceAudioPermissionDialogVisible = true
+                            }
+                        }
+                    } else {
+                        audioFilePicker.launch()
+                    }
+
+                AudioAddEvent.LaunchAudioFolderPicker -> audioFolderPicker.launch()
+
+                AudioAddEvent.RequestDeviceAudioPermission ->
+                    if (permissionController.isGranted(AppPermission.DeviceAudio)) {
+                        viewModel.sendIntent(AudioAddIntent.OnDeviceAudioPermissionGranted)
+                    } else {
+                        permissionController.request(listOf(AppPermission.DeviceAudio)) { result ->
+                            if (result[AppPermission.DeviceAudio] == true) {
+                                viewModel.sendIntent(AudioAddIntent.OnDeviceAudioPermissionGranted)
+                            } else {
+                                isDeviceAudioPermissionDialogVisible = true
+                            }
+                        }
+                    }
+
                 AudioAddEvent.NavigateToFileShareReceive -> navigateToFileShareReceive()
                 AudioAddEvent.NavigateToDataMigrationReceive -> navigateToDataMigrationReceive()
                 AudioAddEvent.NavigateToDataMigrationSend -> navigateToDataMigrationSend()
@@ -97,6 +142,17 @@ fun AudioAddView(
             }
         }
     }
+
+    DeviceAudioPermissionDialog(
+        isShow = isDeviceAudioPermissionDialogVisible,
+        onOpenSettings = {
+            isDeviceAudioPermissionDialogVisible = false
+            if (!systemSettingsOpener.open(SystemSettingsTarget.AppPermissions)) {
+                toaster.show("설정을 열 수 없습니다. 직접 설정 앱에서 허용해주세요.")
+            }
+        },
+        onDismiss = { isDeviceAudioPermissionDialogVisible = false },
+    )
 
     AudioAddView(
         uiState = uiState,
@@ -116,6 +172,7 @@ fun AudioAddView(
             playlistList = uiState.selectablePlaylistList,
             onSelectPlaylist = { sendIntent(AudioAddIntent.OnSelectPlaylistIdOnDownload(it)) },
             onDismissRequest = { sendIntent(AudioAddIntent.OnDismissPlaylistIdOnDownloadBottomSheet) },
+            onCreatePlaylist = { sendIntent(AudioAddIntent.OnCreatePlaylistIdOnDownload(it)) },
         )
     }
     if (uiState.isImportPlaylistBottomSheetVisible) {
@@ -123,6 +180,17 @@ fun AudioAddView(
             playlistList = uiState.selectablePlaylistList,
             onSelectPlaylist = { sendIntent(AudioAddIntent.OnSelectImportPlaylist(it)) },
             onDismissRequest = { sendIntent(AudioAddIntent.OnDismissImportPlaylistBottomSheet) },
+            onCreatePlaylist = { sendIntent(AudioAddIntent.OnCreateImportPlaylist(it)) },
+        )
+    }
+    if (uiState.isImportBottomSheetVisible) {
+        AudioImportBottomSheetView(
+            isDeviceFolderListSupported = isDeviceAudioLibrarySupported,
+            folderList = uiState.deviceFolderList,
+            onClickPickFiles = { sendIntent(AudioAddIntent.OnClickImportAudio) },
+            onSelectFolder = { sendIntent(AudioAddIntent.OnSelectDeviceFolder(it)) },
+            onClickPickFolder = { sendIntent(AudioAddIntent.OnClickImportFolder) },
+            onDismissRequest = { sendIntent(AudioAddIntent.OnDismissImportBottomSheet) },
         )
     }
     if (uiState.isPhoneTransferBottomSheetVisible) {
@@ -140,7 +208,19 @@ fun AudioAddView(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             DestinationView(uiState = uiState, sendIntent = sendIntent)
-            ImportFileCardView(onClick = { sendIntent(AudioAddIntent.OnClickImportAudio) })
+            if (isDeviceAudioLibrarySupported) {
+                ImportFileCardView(
+                    title = "기기 음악 가져오기",
+                    description = "폴더째 등록하거나 파일을 직접 고릅니다",
+                    onClick = { sendIntent(AudioAddIntent.OnClickImportDeviceAudio) },
+                )
+            } else {
+                ImportFileCardView(
+                    title = "음악 가져오기",
+                    description = "파일이나 폴더째 복사해서 들입니다",
+                    onClick = { sendIntent(AudioAddIntent.OnClickOpenImportSheet) },
+                )
+            }
             uiState.importProgress?.let { progress ->
                 ImportProgressView(
                     progress = progress,
@@ -212,7 +292,11 @@ private fun DestinationView(
 }
 
 @Composable
-private fun ImportFileCardView(onClick: () -> Unit) {
+private fun ImportFileCardView(
+    title: String,
+    description: String,
+    onClick: () -> Unit,
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -233,9 +317,9 @@ private fun ImportFileCardView(onClick: () -> Unit) {
             )
             Spacer(Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = "파일 선택", style = MaterialTheme.typography.titleMedium)
+                Text(text = title, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    text = "이 기기, Google Drive 등 클라우드",
+                    text = description,
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }

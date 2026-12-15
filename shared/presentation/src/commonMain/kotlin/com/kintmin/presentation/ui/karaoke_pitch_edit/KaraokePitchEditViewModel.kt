@@ -173,7 +173,7 @@ class KaraokePitchEditViewModel(
             .map { aggregates -> aggregates.firstOrNull()?.audioMedia }
             .filterNotNull()
             .first()
-        audioFileFullPath = audioMedia.audioFileFullPath
+        audioFileFullPath = audioMedia.audioFile.location
         val notes = try {
             (getKaraokePitchStatusUseCase(audioMediaId) as? KaraokePitchStatus.Analyzed)?.notes
         } catch (e: CancellationException) {

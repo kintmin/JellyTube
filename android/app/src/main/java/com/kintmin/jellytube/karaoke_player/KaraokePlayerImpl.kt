@@ -1,5 +1,6 @@
 package com.kintmin.jellytube.karaoke_player
 
+import com.kintmin.data.local_file.audioLocationUri
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
@@ -45,7 +46,7 @@ internal class KaraokePlayerImpl(
         mixer.notes = notes
         if (this.audioFileFullPath != audioFileFullPath) {
             this.audioFileFullPath = audioFileFullPath
-            current.setMediaItem(MediaItem.fromUri(Uri.fromFile(File(audioFileFullPath))))
+            current.setMediaItem(MediaItem.fromUri(audioLocationUri(audioFileFullPath)))
             current.prepare()
         } else if (current.playbackState == Player.STATE_IDLE) {
             // 재생 오류로 내려간 재생기는 다시 준비해야 소리가 난다.

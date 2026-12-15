@@ -1,5 +1,6 @@
 package com.kintmin.domain
 
+import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_edit.model.AudioEditTimeline
 import com.kintmin.domain.audio_edit.repository.AudioEditRepository
 import com.kintmin.domain.audio_edit.usecase.ApplyAudioEditUseCase
@@ -42,7 +43,7 @@ class ApplyAudioEditUseCaseTest {
         artist = "아티스트",
         description = "",
         audioDuration = 300.seconds,
-        audioFileFullPath = "/audio/origin.m4a",
+        audioFile = AudioFile.App("/audio/origin.m4a"),
         imageFileFullPath = null,
         editedAudioFileFullPath = "/audio/edited.m4a",
         editedAudioDuration = 120.seconds,

@@ -1,6 +1,7 @@
 package com.kintmin.domain.audio_media.usecase
 
 import com.kintmin.domain.audio_edit.repository.AudioEditRepository
+import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.playlist.repository.PlaylistRepository
@@ -29,7 +30,8 @@ class CleanupAnomalousDataUseCase constructor(
 
         // 커밋 후 orphan row가 참조하던 파일 삭제
         orphanMediaList.forEach { media ->
-            deleteFileSafely(media.audioFileFullPath)
+            // 기기의 원본은 사용자가 다른 앱에서도 쓰는 파일이라 지우지 않는다.
+            (media.audioFile as? AudioFile.App)?.let { deleteFileSafely(it.fullPath) }
             media.editedAudioFileFullPath?.let { deleteFileSafely(it) }
             media.imageFileFullPath?.let { deleteFileSafely(it) }
             media.customImageFileFullPath?.let { deleteFileSafely(it) }
@@ -49,7 +51,7 @@ class CleanupAnomalousDataUseCase constructor(
         // 화이트리스트 = 남아있는 모든 음원의 오디오(원본+편집본)/이미지 전체경로 ∪ 플레이리스트 커스텀 이미지 ∪ 썸네일 편집 문서가 가리키는 그림
         val referencedFileFullPaths = buildSet {
             audioMediaRepository.getAudioMediaListFlow().first().forEach { media ->
-                add(media.audioFileFullPath)
+                (media.audioFile as? AudioFile.App)?.let { add(it.fullPath) }
                 // 편집본도 오디오 디렉토리에 있어 파일 목록에 잡힌다. 빠뜨리면 정리 때 삭제된다.
                 media.editedAudioFileFullPath?.let { add(it) }
                 // 정본은 썸네일을 바꿔도 되돌릴 수 있게 남겨 두는 것이라 참조가 없어 보여도 지우지 않는다.

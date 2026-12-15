@@ -3,6 +3,8 @@ package com.kintmin.domain.audio_media.repository
 import com.kintmin.domain.audio_media.model.AddedAudioMedia
 import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.domain.audio_media.model.AudioMedia
+import com.kintmin.domain.audio_media.model.DeviceAudioFolder
+import com.kintmin.domain.audio_media.model.DeviceAudioRegistration
 import com.kintmin.domain.audio_media.model.AudioMediaExportStatus
 import com.kintmin.domain.audio_media.model.DownloadedAudioFile
 import com.kintmin.domain.audio_media.model.DownloadedMedia
@@ -88,6 +90,29 @@ interface AudioMediaRepository {
         shouldInsertAtTopOnDownload: Boolean,
     ): Result<AddedAudioMedia>
 
+    /** 고른 파일이 제자리에서 다시 읽히는 기기 음원이면 그 주소, 아니면 null. */
+    suspend fun resolveDeviceAudioUri(contentUriString: String): Result<String?>
+
+    /** 사용자가 고른 폴더 바로 안의 음원. 각 값은 [importSharedAudio] 가 복사로 들인다. iOS 외에는 실패한다. */
+    suspend fun listPickedFolderAudio(folderId: String): Result<List<String>>
+
+    /** 기기 음원을 폴더별로 묶는다. Android 외에는 실패한다. */
+    suspend fun listDeviceAudioFolders(): Result<List<DeviceAudioFolder>>
+
+    /** 원본을 복사하지 않고 가리키는 곡으로 들인다. 원본은 읽기만 한다. */
+    suspend fun registerDeviceAudio(
+        uri: String,
+        playlistIdOnDownload: Int?,
+        shouldInsertAtTopOnDownload: Boolean,
+    ): Result<DeviceAudioRegistration>
+
+    /** 원본을 기기 음악 폴더로 옮기고 곡이 그것을 가리키게 한다. 편집본은 앱에 남는다. */
+    suspend fun moveAudioToDevice(id: Int): Result<AudioMedia>
+
+    suspend fun markAudioUnavailable(id: Int): Result<Unit>
+    suspend fun clearAudioUnavailable(id: Int): Result<Unit>
+    suspend fun canReadDeviceAudio(uri: String): Boolean
+
     suspend fun importUploadedAudio(
         uploadedFileFullPath: String,
         originalFileName: String,
@@ -101,6 +126,7 @@ interface AudioMediaRepository {
     suspend fun deleteOrphanAudioMedia(): Result<List<AudioMedia>>
 
     suspend fun getFileSizeBytes(fileFullPath: String): Result<Long>
+    suspend fun getAudioFileExt(location: String): Result<String>
     suspend fun getImageFileInfo(fileFullPath: String): Result<ImageFileInfo>
     suspend fun deleteFileAtFullPath(fileFullPath: String): Result<Unit>
     suspend fun listAudioAndImageFileFullPaths(): Result<List<String>>

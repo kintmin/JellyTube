@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenuItem
@@ -45,6 +47,7 @@ import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.artworkAccentFallback
 import com.kintmin.presentation.theme.contentMuted
 import com.kintmin.presentation.theme.destructiveContent
+import com.kintmin.presentation.theme.overlayContent
 import com.kintmin.presentation.theme.overlayScrimStrong
 import com.kintmin.presentation.ui.common.AudioArtwork
 import com.kintmin.presentation.ui.common.JellyTubeDropdownMenu
@@ -127,6 +130,21 @@ fun PlaylistDetailListItemView(
                     placeholderIconSize = 16.dp,
                 ) {
 
+                    if (data.isAudioUnavailable && !isNowPlaying) {
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .background(overlayScrimStrong),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.LinkOff,
+                                contentDescription = "원본 연결 끊김",
+                                tint = overlayContent,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
                     if (isNowPlaying) {
                         // 기둥 색이 바로 이 그림에서 나온 색이라, 색을 끌어올린 기준과 같은 scrim 을
                         // 깔아야 임의의 앨범아트 위에서도 대비가 지켜진다.

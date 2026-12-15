@@ -30,7 +30,7 @@ class ExportAudioMediaListToDeviceUseCase constructor(
 
         audioMediaList.forEach { audioMedia ->
             audioMediaRepository.exportAudioMediaToDevice(
-                audioFileFullPath = audioMedia.playbackFileFullPath,
+                audioFileFullPath = audioMedia.playbackLocation,
                 title = audioMedia.name,
                 artist = audioMedia.artist,
                 targetList = targetList,

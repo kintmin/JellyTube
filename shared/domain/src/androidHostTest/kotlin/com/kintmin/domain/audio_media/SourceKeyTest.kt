@@ -34,7 +34,6 @@ class SourceKeyTest {
     @Test
     fun `유튜브 영상 주소가 아니면 원문이 그대로 키다`() {
         listOf(
-            "quickShare://sha256/deadbeef",
             "fileShare://sha256/deadbeef",
             "https://notyoutube.com/watch?v=abc123",
             "https://www.youtube.com/watch",

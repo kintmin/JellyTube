@@ -139,6 +139,10 @@ fun DataMigrationConfirmView(
         playlistList = phase.destinationCandidates,
         onSelectPlaylist = { sendIntent(SettingDataMigrationReceiveIntent.OnSelectDestinationPlaylist(it)) },
         onDismissRequest = { isDestinationSheetVisible = false },
+        onCreatePlaylist = { title ->
+            isDestinationSheetVisible = false
+            sendIntent(SettingDataMigrationReceiveIntent.OnCreateDestinationPlaylist(title))
+        },
     )
 }
 

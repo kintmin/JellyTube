@@ -20,7 +20,7 @@ class OpenMigrationSendUseCase(
             override suspend fun export(): Result<MigrationExport> = exportMigrationData(scope)
                 .onFailure { appLog.sendErrorLog(ErrorLog(LogTag.DEVICE_TRANSFER, "이전 보내기 목록 만들기 실패", it)) }
 
-            override fun resolveFilePath(file: MigrationFile): Result<String> = resolveMigrationFilePath(file)
+            override suspend fun resolveFilePath(file: MigrationFile): Result<String> = resolveMigrationFilePath(file)
         },
     )
 }

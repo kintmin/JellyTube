@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
 import com.kintmin.presentation.theme.JellyTubeTheme
@@ -179,7 +180,7 @@ private fun previewAnnouncement(id: Int, name: String) = AudioMedia(
     artist = "아티스트",
     description = "",
     audioDuration = 12.seconds,
-    audioFileFullPath = "/audio/$id.m4a",
+    audioFile = AudioFile.App("/audio/$id.m4a"),
     imageFileFullPath = null,
     createdTime = LocalDateTime(2026, 11, 19, 0, 0),
 )

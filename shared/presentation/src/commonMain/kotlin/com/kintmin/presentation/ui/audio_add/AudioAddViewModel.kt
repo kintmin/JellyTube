@@ -5,13 +5,19 @@ import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.app_setting.usecase.FetchShouldInsertAtTopOnDownloadFlowUseCase
 import com.kintmin.domain.app_setting.usecase.UpdatePlaylistIdOnDownloadUseCase
 import com.kintmin.domain.app_setting.usecase.UpdateShouldInsertAtTopOnDownloadUseCase
-import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
 import com.kintmin.domain.audio_media.model.AudioMedia
+import com.kintmin.domain.audio_media.model.DeviceAudioRegistration
+import com.kintmin.presentation.port.PlaybackController
+import com.kintmin.presentation.port.model.toMediaControlData
 import com.kintmin.domain.audio_media.usecase.FetchRecentAudioMediaFlowUseCase
-import com.kintmin.domain.audio_media.usecase.ImportSharedAudioMediaUseCase
+import com.kintmin.domain.audio_media.usecase.FetchDeviceAudioFoldersUseCase
+import com.kintmin.domain.audio_media.usecase.FetchPickedFolderAudioUseCase
+import com.kintmin.domain.audio_media.usecase.RegisterDeviceAudioUseCase
+import com.kintmin.domain.audio_media.model.DeviceAudioFolder
 import com.kintmin.domain.audio_track.usecase.GetFirstLandedPlaylistUseCase
 import com.kintmin.domain.extension.todayLocalDate
 import com.kintmin.domain.playlist.model.PlaylistType
+import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.ui.common.DownloadPlaylistUiState
@@ -37,28 +43,38 @@ class AudioAddViewModel(
     fetchRecentAudioMediaFlowUseCase: FetchRecentAudioMediaFlowUseCase,
     private val updateShouldInsertAtTopOnDownloadUseCase: UpdateShouldInsertAtTopOnDownloadUseCase,
     private val updatePlaylistIdOnDownloadUseCase: UpdatePlaylistIdOnDownloadUseCase,
-    private val importSharedAudioMediaUseCase: ImportSharedAudioMediaUseCase,
+    private val registerDeviceAudioUseCase: RegisterDeviceAudioUseCase,
+    private val fetchDeviceAudioFoldersUseCase: FetchDeviceAudioFoldersUseCase,
+    private val fetchPickedFolderAudioUseCase: FetchPickedFolderAudioUseCase,
     private val getFirstLandedPlaylistUseCase: GetFirstLandedPlaylistUseCase,
+    private val addNewPlaylistUseCase: AddNewPlaylistUseCase,
+    private val playbackController: PlaybackController,
 ) : ViewModel() {
 
     private val isPlaylistIdOnDownloadBottomSheetVisible = MutableStateFlow(false)
     private val isImportPlaylistBottomSheetVisible = MutableStateFlow(false)
     private val isPhoneTransferBottomSheetVisible = MutableStateFlow(false)
+    private val isImportBottomSheetVisible = MutableStateFlow(false)
+    private val deviceFolderList = MutableStateFlow<List<DeviceAudioFolder>>(emptyList())
     private val importProgress = MutableStateFlow<ImportProgress?>(null)
     private val eventChannel = Channel<AudioAddEvent>(Channel.BUFFERED)
     val eventFlow: Flow<AudioAddEvent> = eventChannel.receiveAsFlow()
 
-    private var pendingImportUriStringList: List<String> = emptyList()
+    private var pendingImport: PendingImport? = null
 
     private val isSheetVisibleFlow = combine(
         isPlaylistIdOnDownloadBottomSheetVisible,
         isImportPlaylistBottomSheetVisible,
         isPhoneTransferBottomSheetVisible,
-    ) { isTargetSheetVisible, isImportSheetVisible, isPhoneTransferSheetVisible ->
+        isImportBottomSheetVisible,
+        deviceFolderList,
+    ) { isTargetSheetVisible, isImportPlaylistSheetVisible, isPhoneTransferSheetVisible, isImportSheetVisible, folders ->
         AudioAddUiState(
             isPlaylistIdOnDownloadBottomSheetVisible = isTargetSheetVisible,
-            isImportPlaylistBottomSheetVisible = isImportSheetVisible,
+            isImportPlaylistBottomSheetVisible = isImportPlaylistSheetVisible,
             isPhoneTransferBottomSheetVisible = isPhoneTransferSheetVisible,
+            isImportBottomSheetVisible = isImportSheetVisible,
+            deviceFolderList = folders.map { DeviceFolderUiState(path = it.path, audioCount = it.audioUris.size) },
         )
     }
 
@@ -108,19 +124,52 @@ class AudioAddViewModel(
             AudioAddIntent.OnClickPlaylistIdOnDownload -> isPlaylistIdOnDownloadBottomSheetVisible.value = true
             AudioAddIntent.OnDismissPlaylistIdOnDownloadBottomSheet -> isPlaylistIdOnDownloadBottomSheetVisible.value = false
             is AudioAddIntent.OnSelectPlaylistIdOnDownload -> updatePlaylistIdOnDownload(intent.playlistId)
+            is AudioAddIntent.OnCreatePlaylistIdOnDownload -> createPlaylist(
+                title = intent.title,
+                onCreated = ::updatePlaylistIdOnDownload,
+                onFailed = { isPlaylistIdOnDownloadBottomSheetVisible.value = false },
+            )
             AudioAddIntent.OnClickImportAudio -> {
+                isImportBottomSheetVisible.value = false
                 if (importProgress.value == null) send(AudioAddEvent.LaunchAudioFilePicker)
             }
+            AudioAddIntent.OnClickOpenImportSheet -> {
+                if (importProgress.value == null) isImportBottomSheetVisible.value = true
+            }
+            AudioAddIntent.OnClickImportFolder -> {
+                isImportBottomSheetVisible.value = false
+                if (importProgress.value == null) send(AudioAddEvent.LaunchAudioFolderPicker)
+            }
+            is AudioAddIntent.OnAudioFolderSelected -> loadPickedFolder(intent.folderId)
             is AudioAddIntent.OnAudioFilesSelected -> {
                 if (intent.uriStrings.isEmpty() || importProgress.value != null) return
-                pendingImportUriStringList = intent.uriStrings
+                pendingImport = PendingImport(intent.uriStrings, isDeviceFolder = false)
                 isImportPlaylistBottomSheetVisible.value = true
             }
-            is AudioAddIntent.OnSelectImportPlaylist -> importPendingAudioFiles(intent.playlistId)
+            is AudioAddIntent.OnSelectImportPlaylist -> importPending(intent.playlistId)
+            is AudioAddIntent.OnCreateImportPlaylist -> createPlaylist(
+                title = intent.title,
+                onCreated = ::importPending,
+                onFailed = {
+                    pendingImport = null
+                    isImportPlaylistBottomSheetVisible.value = false
+                },
+            )
             AudioAddIntent.OnDismissImportPlaylistBottomSheet -> {
-                pendingImportUriStringList = emptyList()
+                pendingImport = null
                 isImportPlaylistBottomSheetVisible.value = false
             }
+            AudioAddIntent.OnClickImportDeviceAudio -> {
+                if (importProgress.value == null) send(AudioAddEvent.RequestDeviceAudioPermission)
+            }
+            AudioAddIntent.OnDeviceAudioPermissionGranted -> loadDeviceFolders()
+            is AudioAddIntent.OnSelectDeviceFolder -> {
+                val folder = deviceFolderList.value.firstOrNull { it.path == intent.path } ?: return
+                isImportBottomSheetVisible.value = false
+                pendingImport = PendingImport(folder.audioUris, isDeviceFolder = true)
+                isImportPlaylistBottomSheetVisible.value = true
+            }
+            AudioAddIntent.OnDismissImportBottomSheet -> isImportBottomSheetVisible.value = false
             AudioAddIntent.OnClickCancelImport -> importProgress.update { it?.copy(isCancelRequested = true) }
             AudioAddIntent.OnClickFileShareReceive -> send(AudioAddEvent.NavigateToFileShareReceive)
             AudioAddIntent.OnClickPhoneTransfer -> isPhoneTransferBottomSheetVisible.value = true
@@ -140,44 +189,78 @@ class AudioAddViewModel(
         }
     }
 
-    // 취소는 파일 사이에서만 받는다. 파일 하나를 들이는 중에 끊으면 반쯤 들어온 곡이 남을 수 있다.
-    private fun importPendingAudioFiles(playlistId: Int) {
-        val uriStringList = pendingImportUriStringList
-        pendingImportUriStringList = emptyList()
-        isImportPlaylistBottomSheetVisible.value = false
-        if (uriStringList.isEmpty() || importProgress.value != null) return
-
-        importProgress.value = ImportProgress(doneCount = 0, totalCount = uriStringList.size)
+    // 폴더를 못 읽어도 시트는 연다. 파일을 직접 고르는 길이 그 안에 있다.
+    private fun loadDeviceFolders() {
         viewModelScope.launch {
-            var successCount = 0
-            var isCancelled = false
-            val errorList = mutableListOf<String>()
+            deviceFolderList.value = fetchDeviceAudioFoldersUseCase()
+                .onFailure { eventChannel.send(AudioAddEvent.ShowToast("기기 음원 목록을 읽지 못했습니다.")) }
+                .getOrDefault(emptyList())
+            isImportBottomSheetVisible.value = true
+        }
+    }
 
-            for (uriString in uriStringList) {
+    private fun loadPickedFolder(folderId: String) {
+        if (importProgress.value != null) return
+        viewModelScope.launch {
+            fetchPickedFolderAudioUseCase(folderId)
+                .onSuccess { audioList ->
+                    if (audioList.isEmpty()) {
+                        eventChannel.send(AudioAddEvent.ShowToast("폴더에 들일 수 있는 음원이 없습니다."))
+                    } else {
+                        pendingImport = PendingImport(audioList, isDeviceFolder = false)
+                        isImportPlaylistBottomSheetVisible.value = true
+                    }
+                }
+                .onFailure { eventChannel.send(AudioAddEvent.ShowToast(it.message ?: "폴더를 읽지 못했습니다.")) }
+        }
+    }
+
+    private fun createPlaylist(title: String, onCreated: (playlistId: Int) -> Unit, onFailed: () -> Unit) {
+        viewModelScope.launch {
+            addNewPlaylistUseCase(title)
+                .onSuccess(onCreated)
+                .onFailure {
+                    onFailed()
+                    eventChannel.send(AudioAddEvent.ShowToast("플레이리스트를 만들지 못했습니다. 저장 공간을 확인하고 다시 시도해 주세요."))
+                }
+        }
+    }
+
+    // 취소는 파일 사이에서만 받는다. 파일 하나를 들이는 중에 끊으면 반쯤 들어온 곡이 남을 수 있다.
+    private fun importPending(playlistId: Int) {
+        val pending = pendingImport
+        pendingImport = null
+        isImportPlaylistBottomSheetVisible.value = false
+        if (pending == null || pending.uriStrings.isEmpty() || importProgress.value != null) return
+
+        importProgress.value = ImportProgress(doneCount = 0, totalCount = pending.uriStrings.size)
+        viewModelScope.launch {
+            val tally = ImportTally()
+            var isCancelled = false
+
+            for (uriString in pending.uriStrings) {
                 if (importProgress.value?.isCancelRequested == true) {
                     isCancelled = true
                     break
                 }
-                importSharedAudioMediaUseCase(uriString, playlistIdOverride = playlistId)
-                    .onSuccess { successCount++ }
-                    .onFailure { throwable ->
-                        errorList += when (throwable) {
-                            is AlreadyDownloadedMedia -> "이미 저장된 파일입니다."
-                            else -> throwable.message ?: "알 수 없는 오류"
-                        }
-                    }
+                registerDeviceAudioUseCase(uriString, playlistIdOverride = playlistId, isPickedFile = !pending.isDeviceFolder)
+                    .onSuccess(tally::count)
+                    // 큐는 옛 주소를 들고 있어, 바꾸지 않으면 다음 차례에 다시 끊긴 곡으로 기록된다.
+                    .onSuccess { if (it is DeviceAudioRegistration.Relinked) replaceQueuedItem(it.relinked) }
+                    .onFailure(tally::fail)
                 importProgress.update { it?.copy(doneCount = it.doneCount + 1) }
             }
             importProgress.value = null
 
-            when {
-                isCancelled -> eventChannel.send(AudioAddEvent.ShowToast("가져오기를 멈췄습니다. ${successCount}개 파일을 가져왔습니다."))
-                successCount > 0 -> eventChannel.send(AudioAddEvent.ShowToast("${successCount}개 파일을 가져왔습니다."))
-            }
-            errorList.distinct().forEach { error ->
+            tally.summary(isCancelled)?.let { eventChannel.send(AudioAddEvent.ShowToast(it)) }
+            tally.errorList.distinct().forEach { error ->
                 eventChannel.send(AudioAddEvent.ShowToast(error))
             }
         }
+    }
+
+    private fun replaceQueuedItem(audioMedia: AudioMedia) {
+        playbackController.tryReplaceMediaItem(mediaId = audioMedia.id, mediaItem = audioMedia.toMediaControlData())
     }
 
     private fun navigateToFirstLandedPlaylist(audioMediaId: Int) {
@@ -212,6 +295,8 @@ class AudioAddViewModel(
         }
     }
 }
+
+private class PendingImport(val uriStrings: List<String>, val isDeviceFolder: Boolean)
 
 private fun AudioMedia.toRecentUiState(time: LocalDateTime?, today: LocalDate) = RecentAudioMediaUiState(
     id = id,

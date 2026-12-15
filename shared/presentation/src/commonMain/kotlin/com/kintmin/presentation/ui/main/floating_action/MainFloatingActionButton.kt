@@ -32,7 +32,6 @@ import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.common.DownloadPlaylistSelectorBottomSheet
 import com.kintmin.presentation.ui.main.floating_action.dialog.DownloadChoiceDialog
-import com.kintmin.presentation.ui.main.playlist.dialog.PlaylistAddDialog
 
 @Composable
 fun MainFloatingActionButton(
@@ -79,17 +78,9 @@ fun MainFloatingActionButton(
             onDismissRequest = {
                 sendIntent(MainFloatingActionIntent.OnDismissPlaylistBottomSheet)
             },
-            onClickCreatePlaylist = {
-                sendIntent(MainFloatingActionIntent.OnClickCreatePlaylist)
-            },
+            onCreatePlaylist = { title -> sendIntent(MainFloatingActionIntent.OnCreatePlaylist(title)) },
         )
     }
-    PlaylistAddDialog(
-        showDialog = uiState.isCreatePlaylistDialogVisible,
-        onDismiss = { sendIntent(MainFloatingActionIntent.OnDismissCreatePlaylistDialog) },
-        existingNames = uiState.selectablePlaylistList.map { it.name },
-        makePlaylist = { title -> sendIntent(MainFloatingActionIntent.OnCreatePlaylist(title)) },
-    )
     DownloadChoiceDialog(
         showDialog = uiState.downloadChoiceUrl != null,
         onChooseSingle = { sendIntent(MainFloatingActionIntent.OnChooseSingleDownload) },

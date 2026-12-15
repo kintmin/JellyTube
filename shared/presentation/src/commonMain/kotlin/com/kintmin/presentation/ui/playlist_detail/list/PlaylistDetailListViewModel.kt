@@ -6,6 +6,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.kintmin.domain.audio_media.usecase.CheckAudioPlayableUseCase
 import com.kintmin.domain.audio_media.usecase.DeleteAudioMediaListUseCase
 import com.kintmin.domain.audio_track.usecase.DeleteAudioTrackListUseCase
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaListFlowUseCase
@@ -36,6 +37,7 @@ class PlaylistDetailListViewModel constructor(
     private val deleteAudioMediaListUseCase: DeleteAudioMediaListUseCase,
     private val updateTrackSequenceUseCase: UpdateTrackSequenceUseCase,
     private val mediaControllerManager: PlaybackController,
+    private val checkAudioPlayableUseCase: CheckAudioPlayableUseCase,
     private val appLog: AppLog,
 ) : ViewModel() {
 
@@ -78,7 +80,7 @@ class PlaylistDetailListViewModel constructor(
             is PlaylistDetailListIntent.OnReorderAudioMedia -> {
                 updateTrackSequence(intent.reorderData, intent.targetData)
             }
-            is PlaylistDetailListIntent.OnClickAudioItem -> playAudioMediaById(intent.data.id)
+            is PlaylistDetailListIntent.OnClickAudioItem -> playAudioMedia(intent.data)
             is PlaylistDetailListIntent.OnClickShowDetailAudioMedia -> {
                 triggerEvent(PlaylistDetailListEvent.NavigateToAudioDetailScreen(intent.data.id))
             }
@@ -137,8 +139,14 @@ class PlaylistDetailListViewModel constructor(
         }
     }
 
-    private fun playAudioMediaById(id: Int) {
+    // 직접 누른 곡은 건너뛰지 않는다. 큐에 넣기 전에 원본을 열어 보고 못 열면 알린다.
+    private fun playAudioMedia(data: PlaylistDetailListItemUiState) {
         viewModelScope.launch {
+            if (!checkAudioPlayableUseCase(data.id, data.playbackDeviceUri)) {
+                eventChannel.send(PlaylistDetailListEvent.ShowAudioUnavailable(data.id, data.mediaName))
+                return@launch
+            }
+            val id = data.id
             val mediaControlDataList = fullAudioListFlow.value.orEmpty().map {
                 MediaControlData(
                     mediaId = it.id.toString(),

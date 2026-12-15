@@ -8,6 +8,7 @@ import com.kintmin.data.local_db.model.AudioMediaEntity
 import com.kintmin.data.local_db.model.clampText
 import com.kintmin.data.local_file.AudioFileExtensionCorrector
 import com.kintmin.data.local_file.FileManager
+import com.kintmin.data.local_file.localAudioSource
 import com.kintmin.data.network.data_source.HttpDataSource
 import com.kintmin.data.network.data_source.YoutubePlaylistDataSource
 import com.kintmin.data.youtube.YoutubeAudioDownloader
@@ -16,6 +17,8 @@ import com.kintmin.data.youtube.model.toDomain
 import com.kintmin.domain.audio_media.model.ImageFileInfo
 import com.kintmin.domain.audio_media.model.AddedAudioMedia
 import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
+import com.kintmin.domain.audio_media.model.DeviceAudioRegistration
+import com.kintmin.domain.audio_media.model.DeviceAudioFolder
 import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_media.model.AudioMediaExportStatus
@@ -369,10 +372,10 @@ internal class AudioMediaRepositoryImpl constructor(
         return withContext(Dispatchers.IO) {
             suspendRunCatching {
                 val copiedInfo = fileManager.copyAudioFromContentUri(contentUriString).getOrThrow()
-                val source = "quickShare://sha256/${copiedInfo.sha256Hex}"
+                val source = localAudioSource(copiedInfo.sha256Hex)
 
                 // 중복 파일 확인: 같은 SHA-256이 이미 저장된 경우 복사본을 삭제하고 에러 반환
-                suspendRunCatching { audioMediaDao.getDataBySource(source) }.onSuccess {
+                if (isStoredContent(source, copiedInfo.sha256Hex)) {
                     deleteAudioFile(copiedInfo.fileNameWithExt)
                     throw AlreadyDownloadedMedia()
                 }
@@ -396,6 +399,102 @@ internal class AudioMediaRepositoryImpl constructor(
         }
     }
 
+    override suspend fun resolveDeviceAudioUri(contentUriString: String): Result<String?> =
+        fileManager.resolveDeviceAudioUri(contentUriString)
+
+    override suspend fun listPickedFolderAudio(folderId: String): Result<List<String>> =
+        fileManager.listPickedFolderAudio(folderId)
+
+    override suspend fun listDeviceAudioFolders(): Result<List<DeviceAudioFolder>> =
+        fileManager.listDeviceAudio().map { files ->
+            files.groupBy({ it.folder }, { it.uri })
+                .map { (folder, uris) -> DeviceAudioFolder(path = folder, audioUris = uris) }
+                .sortedBy { it.path.lowercase() }
+        }
+
+    override suspend fun registerDeviceAudio(
+        uri: String,
+        playlistIdOnDownload: Int?,
+        shouldInsertAtTopOnDownload: Boolean,
+    ): Result<DeviceAudioRegistration> = withContext(Dispatchers.IO) {
+        suspendRunCatching {
+            // 해시를 읽기 전에 거른다. 다시 등록할 때 폴더 대부분이 여기서 끝난다.
+            if (audioMediaDao.existsByDeviceAudioUri(uri)) return@suspendRunCatching DeviceAudioRegistration.AlreadyExists
+
+            val info = fileManager.readDeviceAudio(uri).getOrThrow()
+            val source = localAudioSource(info.sha256Hex)
+            val linked = audioMediaDao.findByDeviceAudioSha256(info.sha256Hex)
+            if (linked != null || audioMediaDao.findBySource(source) != null) {
+                info.imageFileNameWithExt?.let { deleteImageFile(it) }
+                return@suspendRunCatching if (linked != null && linked.deviceAudioUri?.let { fileManager.canReadDeviceAudio(it) } == false) {
+                    audioMediaDao.relinkDeviceAudio(linked.id, uri)
+                    DeviceAudioRegistration.Relinked(audioMediaDao.getDataById(linked.id).toDomain(fileManager).getOrThrow())
+                } else {
+                    DeviceAudioRegistration.AlreadyExists
+                }
+            }
+
+            val entity = AudioMediaEntity(
+                source = source,
+                name = info.title ?: uri.substringAfterLast('/'),
+                artist = info.artist ?: "",
+                description = "",
+                rawAudioDurationSeconds = info.durationMs?.let { it / 1000 },
+                audioFileNameWithExt = null,
+                deviceAudioUri = uri,
+                deviceAudioSha256 = info.sha256Hex,
+                imageFileNameWithExt = info.imageFileNameWithExt,
+            ).clampText()
+            val added = audioMediaFacade.addNewAudioMedia(
+                newAudioMedia = entity,
+                requestedPlaylistId = playlistIdOnDownload,
+                shouldInsertAtTopOnDownload = shouldInsertAtTopOnDownload,
+            )
+            DeviceAudioRegistration.Added(added.toAddedAudioMedia(entity))
+        }
+    }
+
+    override suspend fun moveAudioToDevice(id: Int): Result<AudioMedia> = withContext(Dispatchers.IO) {
+        suspendRunCatching {
+            val entity = audioMediaDao.getDataById(id)
+            val fileName = entity.audioFileNameWithExt ?: throw IllegalStateException("이미 기기 파일을 가리키는 곡입니다.")
+            val fileFullPath = fileManager.getAudioFileFullPath(fileName).getOrThrow()
+            val sha256 = fileManager.computeSha256(fileFullPath).getOrThrow()
+            val uri = fileManager.exportAudioToMusicFolder(
+                sourceAudioFileFullPath = fileFullPath,
+                title = entity.name,
+                artist = entity.artist.takeIf { it.isNotBlank() },
+            ).getOrThrow()
+            // 음악 폴더에 이름과 크기가 같은 파일이 있으면 내보내기가 그것을 돌려준다. 그 파일을 이미 다른 곡이 가리키거나,
+            // 내용이 다른 파일일 수 있다. 앱 파일을 지우고 나면 되돌릴 수 없으므로 내용까지 맞춰 본다.
+            if (audioMediaDao.existsByDeviceAudioUri(uri)) {
+                throw IllegalStateException("같은 파일을 가리키는 곡이 이미 있어 옮기지 않았습니다.")
+            }
+            if (fileManager.computeSha256(uri).getOrThrow() != sha256) {
+                throw IllegalStateException("음악 폴더에 이름이 같은 다른 파일이 있어 옮기지 않았습니다.")
+            }
+            // 행을 먼저 바꾼다. 앱 파일을 먼저 지우면 실패했을 때 곡이 아무 파일도 가리키지 않는다.
+            if (audioMediaDao.moveAudioToDevice(id, fileName, uri, sha256) == 0) {
+                throw IllegalStateException("옮기는 사이에 곡이 바뀌었습니다.")
+            }
+            // 곡은 이미 옮겨졌다. 지우지 못한 앱 파일은 데이터 정리가 고아로 지운다.
+            deleteAudioFile(fileName)
+            audioMediaDao.getDataById(id).toDomain(fileManager).getOrThrow()
+        }
+    }
+
+    override suspend fun getAudioFileExt(location: String): Result<String> = fileManager.getAudioFileExt(location)
+
+    override suspend fun markAudioUnavailable(id: Int): Result<Unit> = suspendRunCatching {
+        audioMediaDao.markAudioUnavailable(id, Clock.System.now().toEpochMilliseconds())
+    }
+
+    override suspend fun clearAudioUnavailable(id: Int): Result<Unit> = suspendRunCatching {
+        audioMediaDao.clearAudioUnavailable(id)
+    }
+
+    override suspend fun canReadDeviceAudio(uri: String): Boolean = fileManager.canReadDeviceAudio(uri)
+
     override suspend fun importUploadedAudio(
         uploadedFileFullPath: String,
         originalFileName: String,
@@ -405,9 +504,9 @@ internal class AudioMediaRepositoryImpl constructor(
         return withContext(Dispatchers.IO) {
             suspendRunCatching {
                 val copiedInfo = fileManager.saveUploadedAudio(uploadedFileFullPath, originalFileName).getOrThrow()
-                val source = "fileShare://sha256/${copiedInfo.sha256Hex}"
+                val source = localAudioSource(copiedInfo.sha256Hex)
 
-                suspendRunCatching { audioMediaDao.getDataBySource(source) }.onSuccess {
+                if (isStoredContent(source, copiedInfo.sha256Hex)) {
                     deleteAudioFile(copiedInfo.fileNameWithExt)
                     throw AlreadyDownloadedMedia()
                 }
@@ -454,7 +553,8 @@ internal class AudioMediaRepositoryImpl constructor(
 
             // 파일 삭제 실패해도 에러를 발생시키지 않는다
             coroutineScope {
-                launch { deleteAudioFile(data.audioFileNameWithExt) }
+                // 기기의 원본(파일명 없음)은 사용자가 다른 앱에서도 쓰는 파일이라 지우지 않는다.
+                data.audioFileNameWithExt?.let { launch { deleteAudioFile(it) } }
                 // 편집본은 원본과 같이 지워야 한다
                 data.editedAudioFileNameWithExt?.let {
                     launch {
@@ -513,6 +613,11 @@ internal class AudioMediaRepositoryImpl constructor(
     }
 
     // 저장 파일명(WithExt)과 카테고리를 아는 호출부에서만 사용한다. 카테고리별 디렉토리로 경로를 해석해 삭제한다.
+    /** 기기로 옮긴 곡은 출처가 받은 주소로 남아, 출처만으로는 같은 내용을 찾지 못한다. */
+    private suspend fun isStoredContent(source: String, sha256: String): Boolean =
+        suspendRunCatching { audioMediaDao.getDataBySource(source) }.isSuccess ||
+            audioMediaDao.findByDeviceAudioSha256(sha256) != null
+
     private suspend fun deleteAudioFile(fileNameWithExt: String): Result<Unit> =
         fileManager.getAudioFileFullPath(fileNameWithExt).mapCatching {
             fileManager.deleteFileAtFullPath(it).getOrThrow()

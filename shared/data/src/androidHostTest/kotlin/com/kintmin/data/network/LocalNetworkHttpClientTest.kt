@@ -39,7 +39,7 @@ class LocalNetworkHttpClientTest {
                 ),
             )
 
-            override fun resolveFilePath(file: MigrationFile) = Result.success(audio.path)
+            override suspend fun resolveFilePath(file: MigrationFile) = Result.success(audio.path)
         }
         val server = embeddedServer(CIO, port = 0) {
             fileShareModule(
@@ -49,6 +49,7 @@ class LocalNetworkHttpClientTest {
                 receiveKeepAlive = KeepAliveByForegroundService,
                 currentMigrationSession = { session },
                 migrationSendHandler = handler,
+                openDeviceAudio = { null },
             )
         }
         server.startSuspend(wait = false)

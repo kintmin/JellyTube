@@ -18,6 +18,35 @@ interface AudioMediaDao {
     @Query("SELECT * FROM AUDIO_MEDIA WHERE source = :source")
     suspend fun getDataBySource(source: String): AudioMediaEntity
 
+    @Query("SELECT * FROM AUDIO_MEDIA WHERE source = :source LIMIT 1")
+    suspend fun findBySource(source: String): AudioMediaEntity?
+
+    @Query("SELECT EXISTS(SELECT 1 FROM AUDIO_MEDIA WHERE deviceAudioUri = :uri)")
+    suspend fun existsByDeviceAudioUri(uri: String): Boolean
+
+    @Query("SELECT * FROM AUDIO_MEDIA WHERE deviceAudioSha256 = :sha256 LIMIT 1")
+    suspend fun findByDeviceAudioSha256(sha256: String): AudioMediaEntity?
+
+    @Query("UPDATE AUDIO_MEDIA SET deviceAudioUri = :uri, audioUnavailableTime = NULL WHERE id = :id")
+    suspend fun relinkDeviceAudio(id: Int, uri: String)
+
+    /** 앱 파일이 그대로일 때만 바꾼다. 바뀐 행 수가 0 이면 앱 파일을 지우지 않는다. */
+    @Query(
+        """
+        UPDATE AUDIO_MEDIA SET audioFileNameWithExt = NULL, deviceAudioUri = :uri, deviceAudioSha256 = :sha256,
+            audioUnavailableTime = NULL
+        WHERE id = :id AND audioFileNameWithExt = :audioFileNameWithExt
+        """
+    )
+    suspend fun moveAudioToDevice(id: Int, audioFileNameWithExt: String, uri: String, sha256: String): Int
+
+    @Query("UPDATE AUDIO_MEDIA SET audioUnavailableTime = :time WHERE id = :id AND deviceAudioUri IS NOT NULL AND audioUnavailableTime IS NULL")
+    suspend fun markAudioUnavailable(id: Int, time: Long)
+
+    // 곡이 바뀔 때마다 불린다. 바뀌는 행이 없으면 Room 이 곡 목록을 다시 읽지 않는다.
+    @Query("UPDATE AUDIO_MEDIA SET audioUnavailableTime = NULL WHERE id = :id AND audioUnavailableTime IS NOT NULL")
+    suspend fun clearAudioUnavailable(id: Int)
+
     @Query("SELECT * FROM AUDIO_MEDIA")
     fun getAudioMediaListFlow(): Flow<List<AudioMediaEntity>>
 

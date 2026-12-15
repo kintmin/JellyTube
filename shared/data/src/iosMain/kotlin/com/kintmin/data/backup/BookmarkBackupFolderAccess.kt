@@ -2,8 +2,8 @@ package com.kintmin.data.backup
 
 import com.kintmin.data.local_file.toByteArray
 import com.kintmin.data.local_file.toNSData
+import com.kintmin.data.local_file.withBookmarkedFolder
 import com.kintmin.domain.backup.model.BackupFolderUnavailableException
-import kotlinx.cinterop.BooleanVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCObjectVar
 import kotlinx.cinterop.alloc
@@ -24,7 +24,6 @@ import platform.Foundation.NSFileNoSuchFileError
 import platform.Foundation.NSFileReadNoSuchFileError
 import platform.Foundation.NSURL
 import platform.Foundation.base64EncodedStringWithOptions
-import platform.Foundation.create
 import platform.Foundation.dataWithContentsOfURL
 import platform.Foundation.writeToURL
 
@@ -77,23 +76,8 @@ internal class BookmarkBackupFolderAccess : BackupFolderAccess {
         }
     }
 
-    private inline fun <T> withFolder(folderId: String, block: (folder: NSURL, isStale: Boolean) -> T): T = memScoped {
-        val bookmark = NSData.create(base64EncodedString = folderId, options = 0u) ?: throw BackupFolderUnavailableException()
-        val stale = alloc<BooleanVar>()
-        val folder = NSURL.URLByResolvingBookmarkData(
-            bookmarkData = bookmark,
-            options = 0u,
-            relativeToURL = null,
-            bookmarkDataIsStale = stale.ptr,
-            error = null,
-        ) ?: throw BackupFolderUnavailableException()
-        if (!folder.startAccessingSecurityScopedResource()) throw BackupFolderUnavailableException()
-        try {
-            block(folder, stale.value)
-        } finally {
-            folder.stopAccessingSecurityScopedResource()
-        }
-    }
+    private inline fun <T> withFolder(folderId: String, block: (folder: NSURL, isStale: Boolean) -> T): T =
+        withBookmarkedFolder(folderId, unavailable = { throw BackupFolderUnavailableException() }, block = block)
 
     /** 다른 앱의 파일 제공자(iCloud Drive 등)가 가진 폴더라 조율해서 쓴다. 원자적으로 써서 실패하면 전 파일이 남는다. */
     private fun writeCoordinated(target: NSURL, data: NSData) = memScoped {
