@@ -1,6 +1,6 @@
 package com.kintmin.data.remote.server.migration
 
-import com.kintmin.data.remote.server.KeepAliveByForegroundService
+import com.kintmin.data.remote.server.PassThroughReceiveKeepAlive
 import com.kintmin.data.remote.server.fileShareModule
 import com.kintmin.domain.audio_media.usecase.ValidateUploadedAudioFileNameUseCase
 import com.kintmin.domain.data_migration.MigrationSendHandler
@@ -93,7 +93,7 @@ class MigrationRoutesTest {
                 ).invoke {},
                 appLog = mockk(relaxed = true),
                 uploadTempDir = tempFolder.root.path,
-                receiveKeepAlive = KeepAliveByForegroundService,
+                receiveKeepAlive = PassThroughReceiveKeepAlive,
                 currentMigrationSession = { session },
                 migrationSendHandler = migrationSendHandler(),
                 openDeviceAudio = { uri ->

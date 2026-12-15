@@ -25,7 +25,6 @@ import com.kintmin.data.remote.client.migration.MigrationDataSource
 import com.kintmin.data.remote.client.migration.MigrationDataSourceImpl
 import com.kintmin.data.remote.client.youtube.transfer.InProcessYoutubeAudioDownloader
 import com.kintmin.data.remote.client.youtube.transfer.YoutubeAudioDownloader
-import com.kintmin.data.remote.server.KeepAliveByForegroundService
 import com.kintmin.data.remote.server.SharedFileShareServer
 import com.kintmin.data.remote.server.advertisement.NsdAdvertiser
 import com.kintmin.data.remote.server.advertisement.toMigrationInstanceName
@@ -77,7 +76,7 @@ val dataAndroidModule: Module = module {
             scope = scope,
             appLog = get(),
             uploadTempDir = context.cacheDir.path,
-            receiveKeepAlive = KeepAliveByForegroundService,
+            receiveKeepAlive = get(),
             advertiser = NsdAdvertiser(context, scope, get()) {
                 toMigrationInstanceName(localDeviceName(context), userRepository.getUserId().getOrNull())
             },

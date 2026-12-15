@@ -1,5 +1,6 @@
 package com.kintmin.jellytube.di
 
+import com.kintmin.domain.file_share.ReceiveKeepAlive
 import com.kintmin.domain.step.ScheduleDailyStepClosing
 import com.kintmin.jellytube.adapter.exoplayer.KaraokePlayerImpl
 import com.kintmin.jellytube.adapter.exoplayer.AudioPreviewPlayerImpl
@@ -9,6 +10,7 @@ import com.kintmin.jellytube.push_notification.PushNotificationManagerImpl
 import com.kintmin.jellytube.adapter.service.DataMigrationSendControllerImpl
 import com.kintmin.jellytube.adapter.service.FileShareServerControllerImpl
 import com.kintmin.jellytube.adapter.service.MigrationReceiveKeepAliveImpl
+import com.kintmin.jellytube.adapter.service.ReceiveKeepAliveImpl
 import com.kintmin.jellytube.adapter.service.BulkDownloadKeepAliveImpl
 import com.kintmin.jellytube.adapter.service.PlaybackControllerImpl
 import com.kintmin.jellytube.adapter.service.StepMeasurementControllerImpl
@@ -57,6 +59,7 @@ val appModule: Module = module {
     single<StartAudioEditSave> { StartAudioEditSaveImpl(androidContext()) }
     single<MigrationSourceDiscovery> { NsdMigrationSourceDiscovery(androidContext(), get()) }
     single<MigrationReceiveKeepAlive> { MigrationReceiveKeepAliveImpl(androidContext()) }
+    single<ReceiveKeepAlive> { ReceiveKeepAliveImpl }
     single { BulkDownloadKeepAliveImpl(androidContext()) }
     single<BulkDownloadKeepAlive> { get<BulkDownloadKeepAliveImpl>() }
     single<DataMigrationSendController> { DataMigrationSendControllerImpl(androidContext(), get(), get(), get()) }

@@ -198,7 +198,7 @@ Kotlin Multiplatform 앱. 하나의 공유 코어를 Android / iOS / Desktop 이
 | `shared/presentation` | Compose Multiplatform UI 와 UI 상태(MVI). 두 플랫폼이 이것을 그대로 쓴다 |
 | `shared/log` | 로깅 API 만. 구현은 `shared:data` |
 | `shared/file-share` | 파일 공유 프로토콜 상수·DTO. 의존성 그래프의 잎 |
-| `android/app` | Android 진입점·조립과 **모든 OS 기능** |
+| `android/app` | Android 진입점·조립과 **OS 가 수명주기를 쥐는 기능** |
 | `android/benchmark` | 기기에서 도는 시작 시간 측정과 Baseline Profile 생성. 앱 코드를 담지 않는다 |
 | `ios/shared` + `ios/app` | iOS 진입점·조립(Kotlin)과 Xcode 앱·Swift 브릿지 |
 | `desktop` | Compose Desktop. 파일 공유의 보내는 쪽 |
@@ -206,6 +206,15 @@ Kotlin Multiplatform 앱. 하나의 공유 코어를 Android / iOS / Desktop 이
 
 **의존성 방향**: `domain` 은 `log` 외에 아무것도 의존하지 않는다. 구현은 앱·조립 모듈이 DI 로
 주입하고, 이 방향은 빌드 의존성으로 강제된다. 모듈별 상세는 각 `AGENTS.md` 다.
+
+**플랫폼 코드의 자리는 무엇을 부리느냐로 정한다.** 공유 모듈에도 플랫폼 소스셋이 있어 둘 수 있는
+자리가 여럿이다.
+- OS 가 수명주기를 쥐는 것 — 서비스·워커·리시버·알림·백그라운드 유예 — 은 앱 모듈(`android/app`,
+  `ios/shared`)이다.
+- 플랫폼 API 로 값을 읽고 쓰고 끝나는 것 — 파일·DB 드라이버·네트워크·기기 정보·계산 엔진 — 은
+  `shared:data` 의 플랫폼 소스셋이다.
+- port 구현도 같다. **port 가 어디 선언됐는지가 아니라 구현이 무엇을 부리는지**로 자리가 정해진다.
+  `presentation` 의 port 는 `data` 가 볼 수 없으므로 앱 모듈뿐이다.
 
 **공유에는 릴리스 노트 비용이 붙는다**: 어느 변경이 어느 배포 단위(mobile·desktop)의 사용자용
 "바뀐 점" 으로 가는지는 CI 가 빌드 의존 그래프에서 유도한다 — 경로 목록을 두지 않는다. 그래서

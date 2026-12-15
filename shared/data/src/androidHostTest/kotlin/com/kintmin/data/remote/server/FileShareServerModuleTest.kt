@@ -82,7 +82,7 @@ class FileShareServerModuleTest {
         ).invoke { imported += it },
         appLog = routeAppLog,
         uploadTempDir = tempFolder.root.path,
-        receiveKeepAlive = KeepAliveByForegroundService,
+        receiveKeepAlive = PassThroughReceiveKeepAlive,
         currentMigrationSession = { migrationSession },
         migrationSendHandler = mockk(),
         openDeviceAudio = { null },
