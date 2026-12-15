@@ -13,6 +13,7 @@ import com.kintmin.data.remote.youtube.extract.YoutubePlaylistDataSource
 import com.kintmin.data.remote.youtube.extract.toDomain
 import com.kintmin.data.remote.youtube.transfer.YoutubeAudioDownloader
 import com.kintmin.data.remote.youtube.transfer.YoutubeDownloadError
+import com.kintmin.domain.audio_media.FileAudioSource
 import com.kintmin.domain.audio_media.model.AddedAudioMedia
 import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
 import com.kintmin.domain.audio_media.model.AudioExportTarget
@@ -371,7 +372,7 @@ internal class AudioMediaRepositoryImpl constructor(
         return withContext(Dispatchers.IO) {
             suspendRunCatching {
                 val copiedInfo = fileManager.copyAudioFromContentUri(contentUriString).getOrThrow()
-                val source = localAudioSource(copiedInfo.sha256Hex)
+                val source = FileAudioSource.build(copiedInfo.sha256Hex)
 
                 // 중복 파일 확인: 같은 SHA-256이 이미 저장된 경우 복사본을 삭제하고 에러 반환
                 if (isStoredContent(source, copiedInfo.sha256Hex)) {
@@ -421,7 +422,7 @@ internal class AudioMediaRepositoryImpl constructor(
             if (audioMediaDao.existsByDeviceAudioUri(uri)) return@suspendRunCatching DeviceAudioRegistration.AlreadyExists
 
             val info = fileManager.readDeviceAudio(uri).getOrThrow()
-            val source = localAudioSource(info.sha256Hex)
+            val source = FileAudioSource.build(info.sha256Hex)
             val linked = audioMediaDao.findByDeviceAudioSha256(info.sha256Hex)
             if (linked != null || audioMediaDao.findBySource(source) != null) {
                 info.imageFileNameWithExt?.let { deleteImageFile(it) }
@@ -503,7 +504,7 @@ internal class AudioMediaRepositoryImpl constructor(
         return withContext(Dispatchers.IO) {
             suspendRunCatching {
                 val copiedInfo = fileManager.saveUploadedAudio(uploadedFileFullPath, originalFileName).getOrThrow()
-                val source = localAudioSource(copiedInfo.sha256Hex)
+                val source = FileAudioSource.build(copiedInfo.sha256Hex)
 
                 if (isStoredContent(source, copiedInfo.sha256Hex)) {
                     deleteAudioFile(copiedInfo.fileNameWithExt)
