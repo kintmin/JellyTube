@@ -40,11 +40,15 @@ Android OS API 를 직접 쓰는 코드 — 백그라운드 실행, 프로세스
 
 ### Adapter — port 의 Android 구현
 
-`shared:presentation` 이 **인터페이스만** 선언하고 구현을 이 모듈에 둔다. `presentation` 은 KMP
-모듈이라 Android API 를 직접 쓸 수 없고, 이 모듈은 이미 `presentation` 을 의존하므로 순환이
-생기지 않는다.
+공유 모듈(`presentation`·`domain`)이 **인터페이스만** 선언하고 구현을 이 모듈에 둔다. 공유 모듈은
+KMP 라 Android API 를 직접 쓸 수 없고, 이 모듈은 이미 그것들을 의존하므로 순환이 생기지 않는다.
 
 iOS 쪽 짝은 iOS 조립 모듈의 `adapter/` 다. 두 자리가 대응한다.
+
+- **port 를 구현하면 무엇을 부리든 `adapter/` 다.** Worker 를 넣는 코드도 서비스를 켜는 코드도
+  `worker/`·`service/` 가 아니다 — 그 두 자리는 OS 가 생명주기를 쥔 컴포넌트 자리다.
+- **adapter 가 아니면 `adapter/` 에 두지 않는다.** 아무 port 도 구현하지 않고 진입점이 직접
+  부르는 것은 그 기구 자리에 둔다.
 
 ### port 와 adapter — 말을 섞지 않는다
 
@@ -101,7 +105,8 @@ OS 가 주는 Intent 에서 **주소를 문자열로 꺼내** 공통 코드에 �
 ## Services
 
 - **포그라운드 서비스는 OS 가 강제하기 전에 유효한 알림으로 `startForeground()` 를 부른다.**
-- 외부에서 켜고 끌 수 있는 서비스는 `companion object` 에 시작·중지 헬퍼를 노출한다.
+- 외부에서 켜고 끄거나 명령을 보낼 수 있는 서비스는 `companion object` 에 시작·중지 헬퍼와 그
+  명령의 `PendingIntent` 를 노출한다. action 문자열은 서비스 밖으로 내보내지 않는다.
 - **`shared:presentation` 에서 서비스를 직접 시작하지 않는다.** Composable 이 컨텍스트로
   서비스를 켜는 구조는 금지다. 컨트롤러 포트를 ViewModel 에 주입해 거기서 제어한다. 이 모듈
   소속인 액티비티는 서비스 헬퍼를 직접 불러도 된다.

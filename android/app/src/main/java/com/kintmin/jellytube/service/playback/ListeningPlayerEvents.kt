@@ -1,7 +1,9 @@
 package com.kintmin.jellytube.service.playback
 
+import androidx.annotation.OptIn
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import com.kintmin.domain.listening_stats.model.ListenStartReason
 
 /** 현재 곡이 바뀐 사건이 들은 기록에서 무엇인지. [restartsIfSame] 은 같은 곡이 다시 걸렸을 때 새로 듣기인지다. */
@@ -23,6 +25,7 @@ fun listeningItemChangeOf(@Player.MediaItemTransitionReason transitionReason: In
  *
  * 위치만 옮기는 명령(`seekTo(ms)`, 앞뒤로 감기)은 일부러 다루지 않는다 — 탐색바와 구간 반복이 쓰는 길이다.
  */
+@OptIn(UnstableApi::class)
 class RestartDetectingPlayer(player: Player, private val onRestart: () -> Unit) : ForwardingPlayer(player) {
 
     override fun seekTo(mediaItemIndex: Int, positionMs: Long) {
