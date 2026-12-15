@@ -16,12 +16,6 @@ import com.kintmin.presentation.playback_queue.UnavailableAudioRecorder
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
-/** 기기 원본이 지워졌거나 권한을 잃었을 때 나는 오류. 이 곡만 넘기면 다음 곡은 재생된다. */
-private val SOURCE_MISSING_ERROR_CODES = setOf(
-    PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
-    PlaybackException.ERROR_CODE_IO_NO_PERMISSION,
-)
-
 class PlaybackService : MediaSessionService(), KoinComponent {
 
     private val playbackLog: PlaybackLog by inject()
@@ -47,8 +41,11 @@ class PlaybackService : MediaSessionService(), KoinComponent {
                 addListener(object : Player.Listener {
                     override fun onPlayerError(error: PlaybackException) {
                         playbackLog.failed(error.errorCodeName, currentMediaItem?.mediaId, error)
-                        if (error.errorCode !in SOURCE_MISSING_ERROR_CODES) return
-                        val audioMediaId = currentMediaItem?.mediaId?.toIntOrNull()
+                        if (!isSourceMissing(error.errorCode, error.cause)) return
+                        val audioMediaId = unavailableAudioMediaId(
+                            mediaId = currentMediaItem?.mediaId,
+                            sourceUri = currentMediaItem?.localConfiguration?.uri?.toString(),
+                        )
                         if (unavailableAudioRecorder.onSourceMissing(audioMediaId, mediaItemCount) && hasNextMediaItem()) {
                             seekToNextMediaItem()
                             prepare()

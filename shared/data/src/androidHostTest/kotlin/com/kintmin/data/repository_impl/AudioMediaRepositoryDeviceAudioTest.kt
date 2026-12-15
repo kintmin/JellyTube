@@ -8,6 +8,7 @@ import com.kintmin.data.local_db.model.PlaylistEntity
 import com.kintmin.data.local_file.FileManager
 import com.kintmin.data.local_file.model.CopiedAudioInfo
 import com.kintmin.data.local_file.model.DeviceAudioInfo
+import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
 import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.model.DeviceAudioRegistration
 import io.mockk.coEvery
@@ -100,38 +101,7 @@ class AudioMediaRepositoryDeviceAudioTest {
     }
 
     @Test
-    fun `고른 파일이 기기 원본으로 바뀌면 복사하지 않는다`() = runTest {
-        coEvery { fileManager.resolveDeviceAudioUri(PICKED_URI) } returns Result.success(NEW_URI)
-
-        repository.importPickedAudio(PICKED_URI, null, false).getOrThrow()
-
-        coVerify(exactly = 0) { fileManager.copyAudioFromContentUri(any()) }
-        assertEquals(NEW_URI, addedEntity.captured.deviceAudioUri)
-    }
-
-    @Test
-    fun `고른 파일로 끊긴 곡을 다시 이으면 이었다고 돌려준다`() = runTest {
-        coEvery { fileManager.resolveDeviceAudioUri(PICKED_URI) } returns Result.success(NEW_URI)
-        coEvery { dao.findByDeviceAudioSha256(SHA) } returns deviceEntity(OLD_URI)
-        coEvery { fileManager.canReadDeviceAudio(OLD_URI) } returns false
-        coEvery { dao.getDataById(7) } returns deviceEntity(NEW_URI)
-
-        assertTrue(repository.importPickedAudio(PICKED_URI, null, false).getOrThrow() is DeviceAudioRegistration.Relinked)
-    }
-
-    @Test
-    fun `복사로 들인 파일이 이미 있는 곡이면 건너뛴 것으로 돌려준다`() = runTest {
-        coEvery { fileManager.resolveDeviceAudioUri(PICKED_URI) } returns Result.success(null)
-        coEvery { fileManager.copyAudioFromContentUri(PICKED_URI) } returns
-            Result.success(CopiedAudioInfo("a.m4a", SHA, "곡", null, null, null))
-        coEvery { dao.getDataBySource(any()) } returns deviceEntity(null)
-
-        assertEquals(DeviceAudioRegistration.AlreadyExists, repository.importPickedAudio(PICKED_URI, null, false).getOrThrow())
-    }
-
-    @Test
     fun `공유로 받은 파일은 기기 원본이어도 복사로 들인다`() = runTest {
-        coEvery { fileManager.resolveDeviceAudioUri(any()) } returns Result.success(NEW_URI)
         coEvery { dao.getDataBySource(any()) } throws IllegalStateException()
 
         repository.importSharedAudio(PICKED_URI, null, false)
@@ -144,7 +114,7 @@ class AudioMediaRepositoryDeviceAudioTest {
         coEvery { dao.getDataById(7) } returns deviceEntity(null).copy(audioFileNameWithExt = "a.m4a")
         every { fileManager.getAudioFileFullPath("a.m4a") } returns Result.success("/audio/a.m4a")
         coEvery { fileManager.exportAudioToMusicFolder("/audio/a.m4a", any(), any()) } returns Result.success(NEW_URI)
-        coEvery { fileManager.computeSha256("/audio/a.m4a") } returns Result.success(SHA)
+        coEvery { fileManager.computeSha256(any()) } returns Result.success(SHA)
         coEvery { dao.moveAudioToDevice(7, "a.m4a", NEW_URI, SHA) } returns 1
 
         repository.moveAudioToDevice(7).getOrThrow()
@@ -178,6 +148,32 @@ class AudioMediaRepositoryDeviceAudioTest {
         assertTrue(repository.moveAudioToDevice(7).isFailure)
         coVerify(exactly = 0) { dao.moveAudioToDevice(any(), any(), any(), any()) }
         coVerify(exactly = 0) { fileManager.deleteFileAtFullPath("/audio/a.m4a") }
+    }
+
+    @Test
+    fun `음악 폴더의 같은 이름 파일이 내용이 다르면 옮기지 않고 앱 파일을 남긴다`() = runTest {
+        coEvery { dao.getDataById(7) } returns deviceEntity(null).copy(audioFileNameWithExt = "a.m4a")
+        every { fileManager.getAudioFileFullPath("a.m4a") } returns Result.success("/audio/a.m4a")
+        coEvery { fileManager.computeSha256("/audio/a.m4a") } returns Result.success(SHA)
+        coEvery { fileManager.exportAudioToMusicFolder(any(), any(), any()) } returns Result.success(NEW_URI)
+        coEvery { fileManager.computeSha256(NEW_URI) } returns Result.success("other")
+
+        assertTrue(repository.moveAudioToDevice(7).isFailure)
+        coVerify(exactly = 0) { dao.moveAudioToDevice(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { fileManager.deleteFileAtFullPath("/audio/a.m4a") }
+    }
+
+    @Test
+    fun `기기로 옮긴 곡과 내용이 같은 파일을 공유로 받으면 이미 있는 곡이다`() = runTest {
+        coEvery { fileManager.copyAudioFromContentUri(PICKED_URI) } returns
+            Result.success(CopiedAudioInfo("copy.m4a", SHA, "곡", null, null, null))
+        every { fileManager.getAudioFileFullPath("copy.m4a") } returns Result.success("/audio/copy.m4a")
+        coEvery { dao.getDataBySource(any()) } throws IllegalStateException()
+        coEvery { dao.findByDeviceAudioSha256(SHA) } returns deviceEntity(OLD_URI).copy(source = "https://youtu.be/x")
+
+        assertTrue(repository.importSharedAudio(PICKED_URI, null, false).exceptionOrNull() is AlreadyDownloadedMedia)
+        coVerify(exactly = 0) { facade.addNewAudioMedia(any(), any(), any()) }
+        coVerify { fileManager.deleteFileAtFullPath("/audio/copy.m4a") }
     }
 
     private fun deviceEntity(uri: String?) = AudioMediaEntity(

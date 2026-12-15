@@ -375,7 +375,7 @@ internal class AudioMediaRepositoryImpl constructor(
                 val source = localAudioSource(copiedInfo.sha256Hex)
 
                 // 중복 파일 확인: 같은 SHA-256이 이미 저장된 경우 복사본을 삭제하고 에러 반환
-                suspendRunCatching { audioMediaDao.getDataBySource(source) }.onSuccess {
+                if (isStoredContent(source, copiedInfo.sha256Hex)) {
                     deleteAudioFile(copiedInfo.fileNameWithExt)
                     throw AlreadyDownloadedMedia()
                 }
@@ -399,21 +399,8 @@ internal class AudioMediaRepositoryImpl constructor(
         }
     }
 
-    override suspend fun importPickedAudio(
-        contentUriString: String,
-        playlistIdOnDownload: Int?,
-        shouldInsertAtTopOnDownload: Boolean,
-    ): Result<DeviceAudioRegistration> = suspendRunCatching {
-        val deviceUri = fileManager.resolveDeviceAudioUri(contentUriString).getOrNull()
-        if (deviceUri != null) {
-            registerDeviceAudio(deviceUri, playlistIdOnDownload, shouldInsertAtTopOnDownload).getOrThrow()
-        } else {
-            importSharedAudio(contentUriString, playlistIdOnDownload, shouldInsertAtTopOnDownload).fold(
-                onSuccess = { DeviceAudioRegistration.Added(it) },
-                onFailure = { if (it is AlreadyDownloadedMedia) DeviceAudioRegistration.AlreadyExists else throw it },
-            )
-        }
-    }
+    override suspend fun resolveDeviceAudioUri(contentUriString: String): Result<String?> =
+        fileManager.resolveDeviceAudioUri(contentUriString)
 
     override suspend fun listPickedFolderAudio(folderId: String): Result<List<String>> =
         fileManager.listPickedFolderAudio(folderId)
@@ -478,9 +465,13 @@ internal class AudioMediaRepositoryImpl constructor(
                 title = entity.name,
                 artist = entity.artist.takeIf { it.isNotBlank() },
             ).getOrThrow()
-            // 음악 폴더에 이름과 크기가 같은 파일이 있으면 내보내기가 그것을 돌려준다. 그 파일을 이미 다른 곡이 가리킬 수 있다.
+            // 음악 폴더에 이름과 크기가 같은 파일이 있으면 내보내기가 그것을 돌려준다. 그 파일을 이미 다른 곡이 가리키거나,
+            // 내용이 다른 파일일 수 있다. 앱 파일을 지우고 나면 되돌릴 수 없으므로 내용까지 맞춰 본다.
             if (audioMediaDao.existsByDeviceAudioUri(uri)) {
                 throw IllegalStateException("같은 파일을 가리키는 곡이 이미 있어 옮기지 않았습니다.")
+            }
+            if (fileManager.computeSha256(uri).getOrThrow() != sha256) {
+                throw IllegalStateException("음악 폴더에 이름이 같은 다른 파일이 있어 옮기지 않았습니다.")
             }
             // 행을 먼저 바꾼다. 앱 파일을 먼저 지우면 실패했을 때 곡이 아무 파일도 가리키지 않는다.
             if (audioMediaDao.moveAudioToDevice(id, fileName, uri, sha256) == 0) {
@@ -515,7 +506,7 @@ internal class AudioMediaRepositoryImpl constructor(
                 val copiedInfo = fileManager.saveUploadedAudio(uploadedFileFullPath, originalFileName).getOrThrow()
                 val source = localAudioSource(copiedInfo.sha256Hex)
 
-                suspendRunCatching { audioMediaDao.getDataBySource(source) }.onSuccess {
+                if (isStoredContent(source, copiedInfo.sha256Hex)) {
                     deleteAudioFile(copiedInfo.fileNameWithExt)
                     throw AlreadyDownloadedMedia()
                 }
@@ -622,6 +613,11 @@ internal class AudioMediaRepositoryImpl constructor(
     }
 
     // 저장 파일명(WithExt)과 카테고리를 아는 호출부에서만 사용한다. 카테고리별 디렉토리로 경로를 해석해 삭제한다.
+    /** 기기로 옮긴 곡은 출처가 받은 주소로 남아, 출처만으로는 같은 내용을 찾지 못한다. */
+    private suspend fun isStoredContent(source: String, sha256: String): Boolean =
+        suspendRunCatching { audioMediaDao.getDataBySource(source) }.isSuccess ||
+            audioMediaDao.findByDeviceAudioSha256(sha256) != null
+
     private suspend fun deleteAudioFile(fileNameWithExt: String): Result<Unit> =
         fileManager.getAudioFileFullPath(fileNameWithExt).mapCatching {
             fileManager.deleteFileAtFullPath(it).getOrThrow()

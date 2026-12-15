@@ -2,6 +2,7 @@ package com.kintmin.domain.audio_media.usecase
 
 import com.kintmin.domain.app_setting.usecase.FetchPlaylistIdOnDownloadFlowUseCase
 import com.kintmin.domain.app_setting.usecase.FetchShouldInsertAtTopOnDownloadFlowUseCase
+import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
 import com.kintmin.domain.audio_media.model.DeviceAudioRegistration
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.common.suspendRunCatching
@@ -33,10 +34,14 @@ class RegisterDeviceAudioUseCase constructor(
             val playlistId = playlistIdOverride ?: fetchPlaylistIdOnDownloadFlowUseCase().first()
             isSecret = playlistRepository.isSecretTarget(playlistId, appLog)
             val shouldInsertAtTop = fetchShouldInsertAtTopOnDownloadFlowUseCase().first()
-            if (isPickedFile) {
-                audioMediaRepository.importPickedAudio(uri, playlistId, shouldInsertAtTop).getOrThrow()
+            val deviceUri = if (isPickedFile) audioMediaRepository.resolveDeviceAudioUri(uri).getOrNull() else uri
+            if (deviceUri != null) {
+                audioMediaRepository.registerDeviceAudio(deviceUri, playlistId, shouldInsertAtTop).getOrThrow()
             } else {
-                audioMediaRepository.registerDeviceAudio(uri, playlistId, shouldInsertAtTop).getOrThrow()
+                audioMediaRepository.importSharedAudio(uri, playlistId, shouldInsertAtTop).fold(
+                    onSuccess = { DeviceAudioRegistration.Added(it) },
+                    onFailure = { if (it is AlreadyDownloadedMedia) DeviceAudioRegistration.AlreadyExists else throw it },
+                )
             }
         }
             .onSuccess { log("등록: ${secret(uri, isSecret)} -> ${it::class.simpleName}") }

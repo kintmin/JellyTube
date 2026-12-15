@@ -277,17 +277,18 @@ internal class FileManagerImpl(
                 @Suppress("DEPRECATION")
                 MediaStore.Audio.Media.DATA
             }
+            val volumeColumn = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) MediaStore.Audio.Media.VOLUME_NAME else folderColumn
             val files = mutableListOf<DeviceAudioFile>()
             appContext.contentResolver.query(
                 collection,
-                arrayOf(MediaStore.Audio.Media._ID, folderColumn),
+                arrayOf(MediaStore.Audio.Media._ID, folderColumn, volumeColumn),
                 // 빼지 않으면 앱이 깐 알림음 폴더가 하나씩 따로 떠서 음악 폴더가 묻힌다.
                 "${MediaStore.Audio.Media.IS_MUSIC} != 0", null, null,
             )?.use { cursor ->
                 while (cursor.moveToNext()) {
                     val raw = cursor.getString(1) ?: continue
                     val folder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        raw.trimEnd('/')
+                        deviceAudioFolderName(volumeName = cursor.getString(2), relativePath = raw)
                     } else {
                         File(raw).parent ?: continue
                     }
@@ -405,8 +406,10 @@ internal class FileManagerImpl(
         artist: String?,
     ): Result<String> = suspendRunCatching {
         withContext(Dispatchers.IO) {
-            exportToPublicDirs(sourceAudioFileFullPath, title, artist, listOf(Environment.DIRECTORY_MUSIC))
-                .itemUris.single().toString()
+            val exported = exportToPublicDirs(sourceAudioFileFullPath, title, artist, listOf(Environment.DIRECTORY_MUSIC))
+                .itemUris.single()
+            // 내보내기는 기본 저장소 컬렉션 주소를 준다. 등록·해석과 같은 문자열이어야 같은 파일로 알아본다.
+            ContentUris.withAppendedId(deviceAudioCollection(), ContentUris.parseId(exported)).toString()
         }
     }
 
