@@ -1,7 +1,7 @@
 package com.kintmin.data.remote.server.migration
 
 import com.kintmin.data.remote.server.PassThroughReceiveKeepAlive
-import com.kintmin.data.remote.server.fileShareModule
+import com.kintmin.data.remote.server.fileShareApplication
 import com.kintmin.domain.audio_media.usecase.ValidateUploadedAudioFileNameUseCase
 import com.kintmin.domain.data_migration.MigrationSendHandler
 import com.kintmin.domain.data_migration.model.MigrationExport
@@ -81,7 +81,7 @@ class MigrationRoutesTest {
             Result.success(tempFolder.newFile("secret.db").absolutePath)
 
         application {
-            fileShareModule(
+            fileShareApplication(
                 pcUploadHandler = CreatePcUploadHandlerUseCase(
                     importUploadedAudioMedia = mockk(),
                     validateUploadedAudioFileName = ValidateUploadedAudioFileNameUseCase(),

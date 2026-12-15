@@ -56,7 +56,7 @@ internal class SharedFileShareServer(
     private var migrationSendHandler: MigrationSendHandler? = null
 
     private val server = FileShareServer(scope, appLog) {
-        fileShareModule(
+        fileShareApplication(
             pcUploadHandler = CurrentPcUploadHandler(),
             appLog = appLog,
             uploadTempDir = uploadTempDir,

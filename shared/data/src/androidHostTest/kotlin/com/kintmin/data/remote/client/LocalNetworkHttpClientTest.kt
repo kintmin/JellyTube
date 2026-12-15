@@ -2,7 +2,7 @@ package com.kintmin.data.remote.client
 
 import com.kintmin.data.remote.client.migration.MigrationDataSourceImpl
 import com.kintmin.data.remote.server.PassThroughReceiveKeepAlive
-import com.kintmin.data.remote.server.fileShareModule
+import com.kintmin.data.remote.server.fileShareApplication
 import com.kintmin.data.remote.server.migration.MigrationSession
 import com.kintmin.domain.data_migration.MigrationSendHandler
 import com.kintmin.domain.data_migration.model.MigrationExport
@@ -42,7 +42,7 @@ class LocalNetworkHttpClientTest {
             override suspend fun resolveFilePath(file: MigrationFile) = Result.success(audio.path)
         }
         val server = embeddedServer(CIO, port = 0) {
-            fileShareModule(
+            fileShareApplication(
                 pcUploadHandler = mockk(),
                 appLog = mockk(relaxed = true),
                 uploadTempDir = tempFolder.root.path,

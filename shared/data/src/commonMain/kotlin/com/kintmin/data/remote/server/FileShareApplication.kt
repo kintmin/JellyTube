@@ -43,7 +43,7 @@ suspend fun ApplicationCall.discardBody() {
     suspendRunCatching { receiveChannel().discard() }
 }
 
-internal fun Application.fileShareModule(
+internal fun Application.fileShareApplication(
     pcUploadHandler: PcUploadHandler,
     appLog: AppLog,
     uploadTempDir: String,

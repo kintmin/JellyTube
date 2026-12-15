@@ -51,7 +51,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 
-class FileShareServerModuleTest {
+class FileShareApplicationTest {
 
     @get:Rule
     val tempFolder = TemporaryFolder()
@@ -66,11 +66,11 @@ class FileShareServerModuleTest {
         migrationSession: MigrationSession? = null,
         block: suspend ApplicationTestBuilder.() -> Unit,
     ) = testApplication {
-        application { testFileShareModule(migrationSession) }
+        application { testFileShareApplication(migrationSession) }
         block()
     }
 
-    private fun Application.testFileShareModule(migrationSession: MigrationSession?) = fileShareModule(
+    private fun Application.testFileShareApplication(migrationSession: MigrationSession?) = fileShareApplication(
         pcUploadHandler = CreatePcUploadHandlerUseCase(
             importUploadedAudioMedia = importUseCase,
             validateUploadedAudioFileName = ValidateUploadedAudioFileNameUseCase(),
@@ -172,7 +172,7 @@ class FileShareServerModuleTest {
     @Test
     fun `반영하지 않은 채 서버가 멈추면 받아 둔 임시 파일을 지운다`() {
         testApplication {
-            application { testFileShareModule(migrationSession = null) }
+            application { testFileShareApplication(migrationSession = null) }
             stage("song.mp3", byteArrayOf(1))
             assertEquals(1, tempFolder.root.listFiles()!!.size)
         }
