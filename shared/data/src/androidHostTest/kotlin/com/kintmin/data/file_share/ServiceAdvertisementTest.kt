@@ -3,6 +3,7 @@ package com.kintmin.data.file_share
 import com.kintmin.domain.data_migration.model.DataMigrationSendStatus
 import com.kintmin.fileshare.FileShareConstants
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class ServiceAdvertisementTest {
@@ -49,10 +50,10 @@ class ServiceAdvertisementTest {
     }
 
     @Test
-    fun `PC 업로드 타입은 고정 이름이고 TXT 가 없다`() {
-        val advertised = advertisedServiceOf(FileShareConstants.NSD_SERVICE_TYPE, "iPhone (a1b2c3)")
+    fun `PC 업로드 타입은 기기 이름과 TXT 를 싣지 않는다`() {
+        val advertised = advertisedServiceOf(FileShareConstants.NSD_SERVICE_TYPE, "Kim's iPhone (a1b2c3)")
 
-        assertEquals(FileShareConstants.NSD_SERVICE_NAME, advertised.name)
+        assertFalse("Kim" in advertised.name)
         assertEquals(emptyMap<String, String>(), advertised.txtRecord)
     }
 }

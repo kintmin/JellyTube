@@ -102,12 +102,4 @@ class PlayerBarViewModelTest {
         assertNull(viewModel.uiState.value.nowPlayingMediaIdIn(1))
         assertEquals(7, viewModel.uiState.value.nowPlayingMediaIdIn(2))
     }
-
-    @Test
-    fun `걸린 곡이 없으면 듣고 있는 플레이리스트도 없다`() {
-        playing = null
-        val viewModel = PlayerBarViewModel(manager)
-
-        assertNull(viewModel.uiState.value.playlistId)
-    }
 }

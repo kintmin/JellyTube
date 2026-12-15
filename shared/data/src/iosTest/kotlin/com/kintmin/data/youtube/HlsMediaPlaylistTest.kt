@@ -2,6 +2,7 @@ package com.kintmin.data.youtube
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -51,13 +52,15 @@ class HlsMediaPlaylistTest {
 
     @Test
     fun `끝이 없거나 VOD 가 아니거나 마스터거나 조각이 없으면 받지 않는다`() {
-        assertEquals("no_endlist", HlsMediaPlaylist.parse(youtube.replace("#EXT-X-ENDLIST", ""), base).unsupportedReason)
-        assertEquals("playlist_type:EVENT", HlsMediaPlaylist.parse(youtube.replace("VOD", "EVENT"), base).unsupportedReason)
-        assertEquals(
-            "master_playlist",
+        val reasons = listOf(
+            HlsMediaPlaylist.parse(youtube.replace("#EXT-X-ENDLIST", ""), base).unsupportedReason,
+            HlsMediaPlaylist.parse(youtube.replace("VOD", "EVENT"), base).unsupportedReason,
             HlsMediaPlaylist.parse("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nv.m3u8\n", base).unsupportedReason,
+            HlsMediaPlaylist.parse("#EXTM3U\n#EXT-X-ENDLIST\n", base).unsupportedReason,
         )
-        assertEquals("no_segments", HlsMediaPlaylist.parse("#EXTM3U\n#EXT-X-ENDLIST\n", base).unsupportedReason)
+
+        reasons.forEach { assertNotNull(it) }
+        assertEquals(reasons.size, reasons.toSet().size, "로그에서 사유를 가를 수 없다: $reasons")
     }
 
     @Test

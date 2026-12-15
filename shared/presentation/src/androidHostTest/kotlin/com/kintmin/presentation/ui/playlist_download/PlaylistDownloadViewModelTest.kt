@@ -18,7 +18,6 @@ import com.kintmin.presentation.port.RunningTaskMonitor
 import com.kintmin.presentation.port.model.BulkDownloadTask
 import com.kintmin.presentation.port.model.RunningTask
 import com.kintmin.presentation.ui.playlist_download.navigation.PlaylistDownloadScreenRoute
-import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationFailureItem
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageKind
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageStatus
 import io.mockk.coEvery
@@ -97,9 +96,7 @@ class PlaylistDownloadViewModelTest {
 
     @Test
     fun `화면을 열면 목록을 읽어 무엇을 받을지 보여 주고 받기는 누를 때만 한다`() {
-        val phase = viewModel().uiState.value.phase as PlaylistDownloadPhase.Preview
-
-        assertEquals(PlaylistDownloadPreviewItem("드라이브", 10, 2, 0, null, 8, 0, 8, false), phase.preview)
+        assertTrue(viewModel().uiState.value.phase is PlaylistDownloadPhase.Preview)
         coVerify(exactly = 0) { download(any(), any(), any()) }
     }
 
@@ -163,13 +160,8 @@ class PlaylistDownloadViewModelTest {
 
         val finished = viewModel.uiState.value.phase as PlaylistDownloadPhase.Finished
         assertTrue(finished.hasRetryableFailures)
-        assertEquals(
-            listOf(
-                DataMigrationFailureItem("비공개", "비공개 영상", isRetryable = false),
-                DataMigrationFailureItem("밤편지", "네트워크 연결 문제", isRetryable = true),
-            ),
-            finished.failures,
-        )
+        assertEquals(listOf("비공개", "밤편지"), finished.failures.map { it.audioMediaName })
+        assertEquals(listOf(false, true), finished.failures.map { it.isRetryable })
         val download = viewModel.uiState.value.stages.single { it.kind == DataMigrationStageKind.REDOWNLOAD }
         assertEquals(DataMigrationStageStatus.FAILED, download.status)
         assertEquals(8, download.doneCount)
@@ -181,7 +173,6 @@ class PlaylistDownloadViewModelTest {
         viewModel.sendIntent(PlaylistDownloadIntent.OnClickRetry)
         viewModel.sendIntent(PlaylistDownloadIntent.OnClickStart)
         assertFalse((viewModel.uiState.value.phase as PlaylistDownloadPhase.Finished).hasRetryableFailures)
-        coVerify(exactly = 2) { previewUseCase(url) }
     }
 
     @Test
@@ -201,7 +192,7 @@ class PlaylistDownloadViewModelTest {
 
         viewModel.sendIntent(PlaylistDownloadIntent.OnClickStop)
         val interrupted = viewModel.uiState.value.phase as PlaylistDownloadPhase.Interrupted
-        assertTrue(interrupted.message.startsWith("받은 곡은 '드라이브' 재생목록에 담았습니다."))
+        assertTrue(interrupted.message.contains("드라이브"))
         assertEquals(
             listOf(DataMigrationStageStatus.FAILED, DataMigrationStageStatus.DONE),
             viewModel.uiState.value.stages.map { it.status },

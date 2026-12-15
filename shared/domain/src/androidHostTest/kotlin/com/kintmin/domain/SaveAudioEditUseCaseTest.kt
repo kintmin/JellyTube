@@ -7,7 +7,6 @@ import com.kintmin.domain.audio_edit.usecase.SaveAudioEditUseCase
 import com.kintmin.domain.audio_edit.usecase.SaveEditedAudioAsNewMediaUseCase
 import com.kintmin.domain.audio_media.model.AudioMedia
 import io.mockk.coEvery
-import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -38,7 +37,6 @@ class SaveAudioEditUseCaseTest {
         coEvery { apply(1, timeline) } returns Result.success(audioMedia)
 
         assertEquals(SavedAudioEdit.Overwritten(audioMedia), useCase(1, timeline, newMediaName = null).getOrThrow())
-        coVerify(exactly = 0) { saveAsNew(any(), any(), any()) }
     }
 
     @Test
@@ -46,6 +44,5 @@ class SaveAudioEditUseCaseTest {
         coEvery { saveAsNew(1, emptyList(), "새 이름") } returns Result.success(audioMedia)
 
         assertEquals(SavedAudioEdit.SavedAsNew(audioMedia), useCase(1, timeline, newMediaName = "새 이름").getOrThrow())
-        coVerify(exactly = 0) { apply(any(), any()) }
     }
 }

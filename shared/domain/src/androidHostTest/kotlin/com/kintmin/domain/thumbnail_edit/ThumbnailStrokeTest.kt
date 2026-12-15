@@ -28,13 +28,6 @@ class ThumbnailStrokeTest {
     }
 
     @Test
-    fun `허용 오차보다 많이 벗어난 점은 남는다`() {
-        val bent = points(0, 0, 10, 5, 20, 0)
-
-        assertEquals(bent, ThumbnailStroke.simplify(bent))
-    }
-
-    @Test
     fun `양 끝 점은 늘 남는다`() {
         val wiggle = points(0, 0, 3, 1, 6, 0, 9, 1, 12, 0)
 

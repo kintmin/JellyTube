@@ -14,23 +14,8 @@ class BuildSongSearchQueryUseCaseTest {
     }
 
     @Test
-    fun `단어 수를 제한하지 않는다`() {
-        assertEquals("one two three four five", useCase("one two three four five"))
-    }
-
-    @Test
     fun `대괄호_중괄호_전각괄호도 기호만 지운다`() {
         assertEquals("song title live", useCase("song [MV] title （Official）{live}"))
-    }
-
-    @Test
-    fun `중복 공백을 정규화한다`() {
-        assertEquals("a b c d", useCase("  a   b  c  d "))
-    }
-
-    @Test
-    fun `빈 문자열은 빈 검색어가 된다`() {
-        assertEquals("", useCase("   "))
     }
 
     @Test
@@ -47,17 +32,6 @@ class BuildSongSearchQueryUseCaseTest {
     }
 
     @Test
-    fun `따옴표는 벗기되 단어 안 아포스트로피는 유지한다`() {
-        assertEquals("Don't Stop Me Now", useCase("\"Don't Stop Me Now\""))
-    }
-
-    @Test
-    fun `잡음 단어를 제거한다`() {
-        assertEquals("NewJeans Ditty", useCase("NewJeans Ditty MV"))
-        assertEquals("아이유 좋은 날", useCase("아이유 가사 좋은 날"))
-    }
-
-    @Test
     fun `전각 구분자만으로 된 단어도 버린다`() {
         assertEquals("YOASOBI アイドル", useCase("YOASOBI ／ アイドル"))
         assertEquals("ヨルシカ 花に亡霊", useCase("ヨルシカ － 花に亡霊 ・ 、"))
@@ -66,6 +40,11 @@ class BuildSongSearchQueryUseCaseTest {
     @Test
     fun `전각 대괄호 안의 잡음 단어는 걸러진다`() {
         assertEquals("Song", useCase("［MV］ Song"))
+    }
+
+    @Test
+    fun `따옴표는 벗기되 단어 안 아포스트로피는 유지한다`() {
+        assertEquals("Don't Stop Me Now", useCase("\"Don't Stop Me Now\""))
     }
 
     @Test

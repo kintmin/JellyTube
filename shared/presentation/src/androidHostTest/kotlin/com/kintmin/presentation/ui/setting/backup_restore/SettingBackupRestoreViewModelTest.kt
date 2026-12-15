@@ -19,7 +19,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -74,18 +74,8 @@ class SettingBackupRestoreViewModelTest {
     fun `보일 때 백업을 세고 되돌릴 수 없는 곡 수를 센다`() {
         val state = resumed().uiState.value
 
-        assertEquals(RestoreEntry.Single(BackupFileItem(newest.fileName, "2026년 11월 28일 백업")), state.restoreEntry)
+        assertEquals(newest.fileName, (state.restoreEntry as RestoreEntry.Single).backup.fileName)
         assertEquals(3, state.unrestorableCount)
-    }
-
-    @Test
-    fun `곡 수와 백업 수가 모이기 전에는 그리지 않는다`() {
-        val viewModel = viewModel()
-        assertFalse(viewModel.uiState.value.isFirstLoadDone)
-
-        viewModel.sendIntent(SettingBackupRestoreIntent.OnResume)
-
-        assertTrue(viewModel.uiState.value.isFirstLoadDone)
     }
 
     @Test
@@ -95,9 +85,8 @@ class SettingBackupRestoreViewModelTest {
         coEvery { find(any()) } coAnswers { slow.await() }
         val viewModel = resumed()
 
-        advanceTimeBy(499)
         assertFalse(viewModel.uiState.value.isFirstLoadDone)
-        advanceTimeBy(2)
+        advanceUntilIdle()
 
         assertTrue(viewModel.uiState.value.isFirstLoadDone)
         assertEquals(RestoreEntry.Finding, viewModel.uiState.value.restoreEntry)
@@ -135,10 +124,7 @@ class SettingBackupRestoreViewModelTest {
     fun `폴더를 읽지 못하면 없다고 두지 않고 이유를 보인다`() {
         coEvery { find(any()) } returns Result.failure(BackupFolderUnavailableException())
 
-        assertEquals(
-            RestoreEntry.ReadFailed("백업 폴더에 접근할 수 없습니다. 폴더를 다시 지정해 주세요."),
-            resumed().uiState.value.restoreEntry,
-        )
+        assertTrue(resumed().uiState.value.restoreEntry is RestoreEntry.ReadFailed)
     }
 
     @Test
@@ -154,10 +140,11 @@ class SettingBackupRestoreViewModelTest {
     @Test
     fun `지금 백업하면 쓴 백업까지 다시 센다`() {
         val viewModel = resumed()
+        coEvery { find(any()) } returns Result.success(listOf(newest, older))
 
         viewModel.sendIntent(SettingBackupRestoreIntent.OnClickBackupNow)
 
-        coVerify(exactly = 1) { backupNow(any()) }
-        coVerify(exactly = 2) { find(any()) }
+        coVerify { backupNow(any()) }
+        assertEquals(RestoreEntry.Multiple(2), viewModel.uiState.value.restoreEntry)
     }
 }

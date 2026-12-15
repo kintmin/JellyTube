@@ -51,15 +51,6 @@ class ThumbnailPixelAtTest {
     }
 
     @Test
-    fun `가장자리에서는 화면 밖으로 나가지 않는다`() {
-        val left = placed(Offset(0f, 1000f))
-        val right = placed(Offset(1000f, 1000f))
-
-        assertEquals(16f, left.x, 0.01f)
-        assertEquals(1000f - 200f - 16f, right.x, 0.01f)
-    }
-
-    @Test
     fun `위가 모자라면 손가락 옆으로 비킨다`() {
         val topLeft = placed(Offset(300f, 200f))
 

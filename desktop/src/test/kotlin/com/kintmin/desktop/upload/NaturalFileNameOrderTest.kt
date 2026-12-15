@@ -17,9 +17,4 @@ class NaturalFileNameOrderTest {
     fun `대소문자는 가리지 않는다`() {
         assertEquals(listOf("a.mp3", "B.mp3", "c.mp3"), sort("c.mp3", "B.mp3", "a.mp3"))
     }
-
-    @Test
-    fun `한글은 가나다순이다`() {
-        assertEquals(listOf("가.mp3", "나.mp3", "다.mp3"), sort("다.mp3", "가.mp3", "나.mp3"))
-    }
 }

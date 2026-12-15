@@ -24,6 +24,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -179,7 +180,8 @@ class SecretModeRunnerTest {
         clock.now += 1.hours
         runner.resume()
 
-        assertEquals(listOf("비밀모드 시계 멈춤: 남은 360초", "비밀모드 시계 다시 감: 남은 360초"), logs)
+        assertEquals(2, logs.size)
+        assertTrue(logs.all { it.contains(6.minutes.inWholeSeconds.toString()) })
     }
 
     @Test
@@ -192,7 +194,7 @@ class SecretModeRunnerTest {
         advanceTimeBy(10.minutes + 1.seconds)
 
         coVerify { endSecretModeUseCase(SecretModeEndReason.TIMER) }
-        assertEquals(listOf("비밀모드 종료가 예정보다 1800초 늦음"), logs)
+        assertTrue(logs.single().contains(30.minutes.inWholeSeconds.toString()))
     }
 
     @Test
@@ -201,10 +203,10 @@ class SecretModeRunnerTest {
         val runner = runner(clock)
         runner.start(10.minutes, SecretModeStartReason.USER)
 
-        clock.now += 3.minutes
-        runner.end(SecretModeEndReason.USER)
-        runCurrent()
+        clock.now += 10.minutes
+        advanceTimeBy(10.minutes + 1.seconds)
 
+        coVerify { endSecretModeUseCase(SecretModeEndReason.TIMER) }
         assertEquals(emptyList<String>(), logs)
     }
 
@@ -238,5 +240,4 @@ class SecretModeRunnerTest {
         clock = clock,
         scope = backgroundScope,
     )
-
 }

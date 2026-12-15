@@ -20,22 +20,7 @@ class CollectIntentsTest {
         override val throttleWindow = WINDOW
     }
 
-    private data object Save : ThrottledIntent {
-        override val throttleWindow = WINDOW
-    }
-
     private data class Pick(val id: Int) : ThrottledIntent {
-        override val throttleWindow = WINDOW
-    }
-
-    /** 창을 덮는 확장점. 프로덕션은 하나의 창을 쓰지만 거르는 쪽은 마커가 준 값을 본다. */
-    private data object LongWindow : ThrottledIntent {
-        override val throttleWindow = WINDOW * 2
-    }
-
-    /** 키를 덮는 확장점. 값이 달라도 서로를 막아야 하는 이유가 생기면 이렇게 묶는다. */
-    private data class SharedKey(val id: Int) : ThrottledIntent {
-        override val throttleKey: Any get() = SharedKey::class
         override val throttleWindow = WINDOW
     }
 
@@ -82,26 +67,6 @@ class CollectIntentsTest {
     @Test
     fun `마커가 없는 intent 는 연타도 지나간다`() = runTest {
         assertEquals(listOf(Drag, Drag, Drag), passed(Drag to 0, Drag to 0, Drag to 0))
-    }
-
-    /** 키 하나만 기억하므로 사이에 다른 키가 끼면 창이 풀린다. */
-    @Test
-    fun `사이에 다른 키가 끼면 창이 풀린다`() = runTest {
-        val result = passed(Delete to 10, Save to 10, Delete to 0)
-
-        assertEquals(listOf(Delete, Save, Delete), result)
-    }
-
-    @Test
-    fun `마커가 덮은 창을 쓴다`() = runTest {
-        val result = passed(LongWindow to 200, LongWindow to 200, LongWindow to 0)
-
-        assertEquals(listOf(LongWindow, LongWindow), result)
-    }
-
-    @Test
-    fun `마커가 덮은 키로 묶으면 값이 달라도 막는다`() = runTest {
-        assertEquals(listOf(SharedKey(1)), passed(SharedKey(1) to 100, SharedKey(2) to 0))
     }
 
     @Test

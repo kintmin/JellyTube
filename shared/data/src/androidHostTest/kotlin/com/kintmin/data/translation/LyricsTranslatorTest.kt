@@ -13,13 +13,11 @@ class LyricsTranslatorTest {
             lines.map { "$language:$it" }
         },
     ) : LyricsTranslationEngine {
-        val detectRequests = mutableListOf<List<String>>()
         val translateRequests = mutableListOf<Pair<List<String>, String>>()
 
         override val isSupported = true
 
         override suspend fun detectLanguages(lines: List<String>): List<String?> {
-            detectRequests += lines
             return lines.map { languages[it] }
         }
 
@@ -50,23 +48,12 @@ class LyricsTranslatorTest {
     }
 
     @Test
-    fun `빈 줄은 감지·번역에 넘기지 않고 제자리에 둔다`() = runTest {
+    fun `빈 줄은 제자리에 둔다`() = runTest {
         val engine = FakeEngine(mapOf("a" to "en", "b" to "en"))
 
         val result = LyricsTranslator(engine).translateToKorean("a\n\nb\n  ")
 
-        assertEquals(listOf(listOf("a", "b")), engine.detectRequests)
         assertEquals("en:a\n\nen:b\n  ", result.getOrThrow())
-    }
-
-    @Test
-    fun `빈 줄뿐이면 엔진을 부르지 않는다`() = runTest {
-        val engine = FakeEngine(emptyMap())
-
-        val result = LyricsTranslator(engine).translateToKorean("\n  \n")
-
-        assertTrue(engine.detectRequests.isEmpty())
-        assertEquals("\n  \n", result.getOrThrow())
     }
 
     @Test

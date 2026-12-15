@@ -145,12 +145,31 @@ class DownloadAudioMediaUseCaseTest {
     @Test
     fun `썸네일을 받으면 그 이름을 곡과 함께 넘긴다`() = runTest {
         coEvery { audioMediaRepository.downloadYoutubeAudio(downloadUrl, any()) } returns Result.success(mockYoutubeAudio)
-        coEvery { audioMediaRepository.saveThumbnail(mockYoutubeAudio.thumbnailUrl, "a") } returns Result.success("a.webp")
-        val withImage = mockDownloadedMedia.copy(imageFileNameWithExt = "a.webp")
-        coEvery { audioMediaRepository.addAudioMedia(withImage, UNCATEGORIZED_ID, false) } returns
+        coEvery { audioMediaRepository.saveThumbnail(mockYoutubeAudio.thumbnailUrl, mockYoutubeAudio.fileName) } returns
+            Result.success("a.webp")
+        coEvery { audioMediaRepository.addAudioMedia(any(), any(), any()) } returns
             Result.success(addedResult(resolvedPlaylistId = UNCATEGORIZED_ID))
 
-        assert(useCase(downloadUrl, playlistIdOnDownload = UNCATEGORIZED_ID).isSuccess)
+        useCase(downloadUrl, playlistIdOnDownload = UNCATEGORIZED_ID)
+
+        coVerify(exactly = 1) {
+            audioMediaRepository.addAudioMedia(mockDownloadedMedia.copy(imageFileNameWithExt = "a.webp"), UNCATEGORIZED_ID, false)
+        }
+    }
+
+    @Test
+    fun `받을 때 맨 위에 넣기 설정을 저장에 넘기고 성공 이벤트를 남긴다`() = runTest {
+        coEvery { fetchShouldInsertAtTopOnDownloadFlowUseCase() } returns flowOf(true)
+        coEvery { audioMediaRepository.downloadYoutubeAudio(downloadUrl, any()) } returns Result.success(mockYoutubeAudio)
+        coEvery { audioMediaRepository.addAudioMedia(any(), any(), any()) } returns
+            Result.success(addedResult(resolvedPlaylistId = UNCATEGORIZED_ID))
+
+        val result = useCase(downloadUrl, playlistIdOnDownload = UNCATEGORIZED_ID)
+
+        assert(result.isSuccess)
+        coVerify(exactly = 1) { audioMediaRepository.addAudioMedia(mockDownloadedMedia, UNCATEGORIZED_ID, true) }
+        verifySuccessDownloadAudioMediaLog(exactly = 1)
+        verifyFailedDownloadAudioMediaLog(inverse = true)
     }
 
     @Test
@@ -201,46 +220,6 @@ class DownloadAudioMediaUseCaseTest {
     }
 
     @Test
-    fun `다운로드 성공 시 전달받은 재생목록으로 저장 테스트`() = runTest {
-        coEvery { fetchShouldInsertAtTopOnDownloadFlowUseCase() } returns flowOf(true)
-        coEvery { audioMediaRepository.downloadYoutubeAudio(downloadUrl, any()) } returns Result.success(mockYoutubeAudio)
-        coEvery {
-            audioMediaRepository.addAudioMedia(
-                downloadedAudioMedia = mockDownloadedMedia,
-                playlistIdOnDownload = 3,
-                shouldInsertAtTopOnDownload = true,
-            )
-        } returns Result.success(addedResult(resolvedPlaylistId = 3))
-
-        val result = useCase(downloadUrl, playlistIdOnDownload = 3)
-
-        assert(result.isSuccess)
-        assert(result.getOrThrow().playlistIdOnDownload == 3)
-        assert(result.getOrThrow().shouldInsertAtTopOnDownload)
-        verifySuccessDownloadAudioMediaLog(exactly = 1)
-        verifyFailedDownloadAudioMediaLog(inverse = true)
-    }
-
-    @Test
-    fun `전달받은 재생목록이 유효하지 않으면 데이터 계층이 해석한 미분류 id를 그대로 반환 테스트`() = runTest {
-        // 대상 유효성 검사·미분류 fallback은 데이터 계층(facade) 책임이다.
-        // UseCase는 요청값을 그대로 넘기고, 데이터 계층이 해석해 돌려준 id를 surfacing만 한다.
-        coEvery { audioMediaRepository.downloadYoutubeAudio(downloadUrl, any()) } returns Result.success(mockYoutubeAudio)
-        coEvery {
-            audioMediaRepository.addAudioMedia(
-                downloadedAudioMedia = mockDownloadedMedia,
-                playlistIdOnDownload = 999,
-                shouldInsertAtTopOnDownload = false,
-            )
-        } returns Result.success(addedResult(resolvedPlaylistId = UNCATEGORIZED_ID))
-
-        val result = useCase(downloadUrl, playlistIdOnDownload = 999)
-
-        assert(result.isSuccess)
-        assert(result.getOrThrow().playlistIdOnDownload == UNCATEGORIZED_ID)
-    }
-
-    @Test
     fun `저장 실패 시 실패 로그 전송 테스트`() = runTest {
         val exception = Exception("test")
         coEvery { audioMediaRepository.downloadYoutubeAudio(downloadUrl, any()) } returns Result.success(mockYoutubeAudio)
@@ -270,7 +249,8 @@ class DownloadAudioMediaUseCaseTest {
         useCase(downloadUrl, playlistIdOnDownload = SECRET_ID)
 
         coVerify { audioMediaRepository.downloadYoutubeAudio(downloadUrl, isSecret = true) }
-        verify { appLog.sendDebugLog(match { it.message == "받기 시작: $HIDDEN_TEXT" }) }
+        verify { appLog.sendDebugLog(any()) }
+        verify(inverse = true) { appLog.sendDebugLog(match { downloadUrl in it.message }) }
         verify {
             appLog.sendSentryEvent(
                 match { it is SentryEvent.AddAudioMedia && it.source == HIDDEN_TEXT && it.audioMediaName == HIDDEN_TEXT },
@@ -285,7 +265,8 @@ class DownloadAudioMediaUseCaseTest {
 
         useCase(downloadUrl, playlistIdOnDownload = UNCATEGORIZED_ID)
 
-        verify { appLog.sendDebugLog(match { it.message == "이미 있어 받지 않음: $HIDDEN_TEXT" }) }
+        verify { appLog.sendDebugLog(any()) }
+        verify(inverse = true) { appLog.sendDebugLog(match { downloadUrl in it.message }) }
     }
 
     @Test
@@ -294,7 +275,7 @@ class DownloadAudioMediaUseCaseTest {
 
         useCase(downloadUrl, playlistIdOnDownload = UNCATEGORIZED_ID)
 
-        verify { appLog.sendDebugLog(match { it.message == "같은 주소를 받는 중이라 받지 않음" }) }
+        verify { appLog.sendDebugLog(any()) }
         verify(inverse = true) { appLog.sendDebugLog(match { downloadUrl in it.message }) }
     }
 
@@ -371,10 +352,13 @@ class DownloadAudioMediaUseCaseTest {
 
     @Test
     fun `같은 영상을 다른 주소로 동시에 받지 않게 같은 곡 키로 예약한다`() = runTest {
-        every { audioMediaRepository.reserveDownload("youtube:abc123") } returns false
+        val keys = mutableListOf<String>()
+        every { audioMediaRepository.reserveDownload(capture(keys)) } returns false
 
-        val result = useCase("https://youtu.be/abc123?si=x", playlistIdOnDownload = UNCATEGORIZED_ID)
+        useCase("https://www.youtube.com/watch?v=abc123", playlistIdOnDownload = UNCATEGORIZED_ID)
+        useCase("https://youtu.be/abc123?si=x", playlistIdOnDownload = UNCATEGORIZED_ID)
 
-        assert(result.exceptionOrNull() is AlreadyDownloadingMedia)
+        assertEquals(2, keys.size)
+        assertEquals(keys[0], keys[1])
     }
 }

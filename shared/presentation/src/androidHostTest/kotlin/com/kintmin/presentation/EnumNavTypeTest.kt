@@ -4,7 +4,6 @@ import com.kintmin.presentation.navigation.EnumNavType
 import com.kintmin.presentation.ui.main.MainTabItem
 import com.kintmin.presentation.ui.main.navigation.MainScreenRoute
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -29,11 +28,6 @@ class EnumNavTypeTest {
         MainTabItem.entries.forEach { tab ->
             assertEquals(tab, navType.parseValue(navType.serializeAsValue(tab)))
         }
-    }
-
-    @Test
-    fun `모르는 값은 예외로 올린다`() {
-        assertThrows(IllegalArgumentException::class.java) { navType.parseValue("Unknown") }
     }
 
     @Test

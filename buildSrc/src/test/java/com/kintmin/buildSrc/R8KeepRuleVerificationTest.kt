@@ -6,7 +6,6 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertTrue
 
 /**
  * 입력은 AGP 가 만드는 merged manifest 와 R8 이 만드는 usage.txt·configuration.txt 다 — 어느 것도
@@ -47,11 +46,11 @@ class R8KeepRuleVerificationTest {
         val manifest = manifest("$appNamespace.JellyTubeApplication")
         val usage = file("usage.txt", "$appNamespace.JellyTubeApplication\n")
 
-        val error = assertFailsWith<IllegalStateException> {
+        val error = assertFailsWith<R8KeepRuleViolation> {
             verifyManifestClassesSurvived(manifest, usage, report, appNamespace)
         }
 
-        assertTrue("클래스 전체가 지워졌다" in error.message!!)
+        assertEquals(setOf(R8KeepRuleViolation.Kind.CLASS_REMOVED), error.kinds)
     }
 
     @Test
@@ -59,11 +58,11 @@ class R8KeepRuleVerificationTest {
         val manifest = manifest("$appNamespace.JellyTubeApplication")
         val usage = file("usage.txt", "$appNamespace.JellyTubeApplication:\n    void <init>()\n")
 
-        val error = assertFailsWith<IllegalStateException> {
+        val error = assertFailsWith<R8KeepRuleViolation> {
             verifyManifestClassesSurvived(manifest, usage, report, appNamespace)
         }
 
-        assertTrue("기본 생성자가 지워졌다" in error.message!!)
+        assertEquals(setOf(R8KeepRuleViolation.Kind.CONSTRUCTOR_REMOVED), error.kinds)
     }
 
     @Test
@@ -81,11 +80,11 @@ class R8KeepRuleVerificationTest {
         val manifest = manifest("com.other.Thing")
         val usage = file("usage.txt", "")
 
-        val error = assertFailsWith<IllegalStateException> {
+        val error = assertFailsWith<R8KeepRuleViolation> {
             verifyManifestClassesSurvived(manifest, usage, report, appNamespace)
         }
 
-        assertTrue("읽는 규칙이 깨졌다" in error.message!!)
+        assertEquals(setOf(R8KeepRuleViolation.Kind.NO_APP_CLASS_READ), error.kinds)
     }
 
     @Test
@@ -115,11 +114,11 @@ class R8KeepRuleVerificationTest {
         val configuration = file("configuration.txt", "$rule\n")
         val reviewed = file("r8-wildcard-keeps.txt", "")
 
-        val error = assertFailsWith<IllegalStateException> {
+        val error = assertFailsWith<R8KeepRuleViolation> {
             verifyWildcardKeepsAreReviewed(configuration, reviewed, report)
         }
 
-        assertTrue("새로 들어왔다" in error.message!!)
+        assertEquals(setOf(R8KeepRuleViolation.Kind.ADDED), error.kinds)
     }
 
     @Test
@@ -127,11 +126,11 @@ class R8KeepRuleVerificationTest {
         val configuration = file("configuration.txt", "")
         val reviewed = file("r8-wildcard-keeps.txt", "# 판정: 해롭지 않다\n$rule\n")
 
-        val error = assertFailsWith<IllegalStateException> {
+        val error = assertFailsWith<R8KeepRuleViolation> {
             verifyWildcardKeepsAreReviewed(configuration, reviewed, report)
         }
 
-        assertTrue("더 이상 없다" in error.message!!)
+        assertEquals(setOf(R8KeepRuleViolation.Kind.GONE), error.kinds)
     }
 
     @Test
@@ -139,11 +138,11 @@ class R8KeepRuleVerificationTest {
         val configuration = file("configuration.txt", "$rule\n")
         val reviewed = file("r8-wildcard-keeps.txt", "# 나중에 보자\n$rule\n")
 
-        val error = assertFailsWith<IllegalStateException> {
+        val error = assertFailsWith<R8KeepRuleViolation> {
             verifyWildcardKeepsAreReviewed(configuration, reviewed, report)
         }
 
-        assertTrue("판정이 없다" in error.message!!)
+        assertEquals(setOf(R8KeepRuleViolation.Kind.UNJUDGED), error.kinds)
     }
 
     @Test

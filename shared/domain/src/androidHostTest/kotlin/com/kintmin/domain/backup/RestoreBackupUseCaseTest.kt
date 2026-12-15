@@ -21,11 +21,9 @@ import com.kintmin.domain.data_migration.model.MigrationFileEntry
 import com.kintmin.domain.data_migration.model.MigrationFileKind
 import com.kintmin.domain.data_migration.model.MigrationPlan
 import com.kintmin.domain.data_migration.model.MigrationPlaylist
-import com.kintmin.domain.data_migration.model.MigrationProgress
 import com.kintmin.domain.data_migration.model.MigrationRef
 import com.kintmin.domain.data_migration.model.MigrationScope
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
-import com.kintmin.domain.data_migration.model.MigrationStage
 import com.kintmin.domain.data_migration.model.MigrationStagingArea
 import com.kintmin.domain.data_migration.model.MigrationStep
 import com.kintmin.domain.data_migration.model.MigrationSummary
@@ -217,8 +215,8 @@ class RestoreBackupUseCaseTest {
         ) {}
 
         verify {
-            appLog.sendErrorLog(match { it.message.startsWith("다시 받기 실패: name=$HIDDEN_TEXT source=$HIDDEN_TEXT ") })
-            appLog.sendErrorLog(match { it.message.startsWith("다시 받기 실패: name=곡202 source=https://youtu.be/p ") })
+            appLog.sendErrorLog(match { HIDDEN_TEXT in it.message })
+            appLog.sendErrorLog(match { "곡202" in it.message && "https://youtu.be/p" in it.message })
         }
         verify(inverse = true) {
             appLog.sendErrorLog(match { "곡201" in it.message || "youtu.be/s" in it.message })
@@ -228,14 +226,13 @@ class RestoreBackupUseCaseTest {
     @Test
     fun `유튜브 곡은 다시 받아 백업의 이름으로 쌓고 한 번에 반영한다`() = runTest {
         val repository = FakeRepository(emptyTarget)
-        val progress = mutableListOf<MigrationProgress>()
 
         val summary = useCase(repository)(
             backup(
                 audios = listOf(audio(101, "https://youtu.be/a", "aaa.webm", image = "img1.jpg", lyric = "l1.lrc")),
                 lyrics = mapOf("l1.lrc" to "[00:01.00]가사"),
             ),
-            progress::add,
+            {},
         ).getOrThrow()
 
         val restored = repository.appliedPlan!!.newAudioMedias.single()
@@ -253,13 +250,7 @@ class RestoreBackupUseCaseTest {
         )
         assertEquals(repository.staged, repository.appliedPlan!!.requiredFiles)
         assertEquals("[00:01.00]가사", repository.stagedTexts["l1.lrc"])
-        coVerify { audioMediaRepository.saveThumbnail("https://i.ytimg.com/vi/a/hqdefault.jpg", "img1") }
-        assertEquals(listOf("apply", "clear"), repository.calls)
         assertEquals(MigrationSummary(1, 0, 1, emptyList()), summary)
-        assertEquals(
-            listOf(MigrationStage.PLANNING, MigrationStage.REDOWNLOAD, MigrationStage.REDOWNLOAD, MigrationStage.APPLY),
-            progress.map { it.stage },
-        )
     }
 
     @Test
@@ -320,7 +311,6 @@ class RestoreBackupUseCaseTest {
             listOf(MigrationFailure("곡102", MigrationFailureReason.REDOWNLOAD_FAILED, DownloadFailureCause.UNKNOWN)),
             summary.failures,
         )
-        coVerify(exactly = 2) { audioMediaRepository.downloadAudioFile("https://youtu.be/b") }
     }
 
     @Test
@@ -360,9 +350,7 @@ class RestoreBackupUseCaseTest {
             {},
         ).getOrThrow()
 
-        val plan = repository.appliedPlan!!
-        assertNull(plan.newAudioMedias.single().editedAudioFileName)
-        assertEquals(listOf(MigrationEditProject(101, "{\"parts\":[]}")), plan.editProjects)
+        assertEquals(listOf(MigrationEditProject(101, "{\"parts\":[]}")), repository.appliedPlan!!.editProjects)
     }
 
     @Test

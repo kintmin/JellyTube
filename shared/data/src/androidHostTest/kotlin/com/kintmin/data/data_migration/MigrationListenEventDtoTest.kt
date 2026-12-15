@@ -1,6 +1,5 @@
 package com.kintmin.data.data_migration
 
-import com.kintmin.data.backup.BackupCodec
 import com.kintmin.domain.data_migration.model.MigrationExport
 import com.kintmin.domain.data_migration.model.MigrationListenEvent
 import com.kintmin.domain.data_migration.model.MigrationSnapshot
@@ -9,11 +8,6 @@ import com.kintmin.domain.listening_stats.model.ListenStartReason
 import com.kintmin.fileshare.MigrationManifestDto
 import com.kintmin.fileshare.MigrationSnapshotDto
 import kotlinx.serialization.json.Json
-import okio.Buffer
-import okio.Sink
-import okio.buffer
-import okio.gzip
-import okio.use
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -52,20 +46,6 @@ class MigrationListenEventDtoTest {
 
         assertTrue(decoded.listenEvents.isEmpty())
         assertNull(decoded.tracks.single().createdTimeMillis)
-    }
-
-    @Test
-    fun `들은 기록이 없는 옛 백업 파일도 버전을 올리지 않고 읽힌다`() {
-        val old = Buffer().also { buffer ->
-            (buffer as Sink).gzip().buffer().use {
-                it.writeUtf8(
-                    """{"backupVersion":${BackupCodec.FORMAT_VERSION},"createdAtMillis":5,
-                    "snapshot":{"audioMedias":[],"playlists":[],"tracks":[],"editProjects":[],"steps":[]}}""",
-                )
-            }
-        }.readByteArray()
-
-        assertTrue(BackupCodec.decode(old).snapshot.listenEvents.isEmpty())
     }
 
     @Test

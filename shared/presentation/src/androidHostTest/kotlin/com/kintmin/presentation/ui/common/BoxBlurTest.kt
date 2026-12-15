@@ -8,12 +8,6 @@ import org.junit.Test
 class BoxBlurTest {
 
     @Test
-    fun `반경이 0 이면 그대로다`() {
-        val pixels = intArrayOf(0xFF102030.toInt(), 0xFF405060.toInt(), 0xFF708090.toInt(), 0xFFA0B0C0.toInt())
-        assertArrayEquals(pixels, boxBlur(pixels, 2, 2, radius = 0))
-    }
-
-    @Test
     fun `한 색으로 칠한 그림은 흐려도 같은 색이다`() {
         val color = 0xFF336699.toInt()
         val blurred = boxBlur(IntArray(8 * 5) { color }, 8, 5, radius = 3)

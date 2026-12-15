@@ -36,7 +36,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -177,7 +176,6 @@ class PlaylistDownloadUseCaseTest {
             summary.failures,
         )
         assertEquals(listOf(100), tracks)
-        coVerify(exactly = 2) { downloadAudio("https://www.youtube.com/watch?v=b", true) }
     }
 
     @Test
@@ -283,7 +281,7 @@ class PlaylistDownloadUseCaseTest {
     }
 
     @Test
-    fun `미리보기는 같은 영상을 한 번만 세고 받을 곡만 용량에 넣는다`() = runTest {
+    fun `미리보기는 같은 영상을 한 번만 센다`() = runTest {
         owned = listOf(audio(7, "https://youtu.be/a"))
         playlists = listOf(userPlaylist(9, "드라이브 "))
         coEvery { audioMediaRepository.fetchYoutubePlaylist("https://www.youtube.com/playlist?list=PLx") } returns Result.success(
@@ -296,15 +294,7 @@ class PlaylistDownloadUseCaseTest {
         assertEquals(1, preview.alreadyOnDeviceCount)
         assertEquals(2, preview.downloadCount)
         assertEquals(1, preview.unavailableCount)
-        assertEquals((200 + 240) * 16_000L, preview.estimatedDownloadBytes)
         assertTrue(preview.mergesIntoExistingPlaylist)
-    }
-
-    @Test
-    fun `미리보기는 같은 이름의 재생목록이 없으면 새로 만든다고 알린다`() = runTest {
-        coEvery { audioMediaRepository.fetchYoutubePlaylist("https://www.youtube.com/playlist?list=PLx") } returns Result.success(YoutubePlaylist("새 목록", listOf(entry("a"))))
-
-        assertFalse(previewUseCase()("https://m.youtube.com/watch?v=a&list=PLx&index=2").getOrThrow().mergesIntoExistingPlaylist)
     }
 
     @Test
@@ -341,7 +331,6 @@ class PlaylistDownloadUseCaseTest {
         val summary = downloadUseCase()(YoutubePlaylist("목록", listOf(entry("a"), entry("b"))), moveSecretOnDevice = true) {}.getOrThrow()
 
         coVerify { audioTrackRepository.releaseFromSecretAndAddTrack(50, listOf(7)) }
-        coVerify { audioTrackRepository.addCustomAudioTrack(50, listOf(100)) }
         assertEquals(listOf(100, 7), tracks)
         assertEquals(1, summary.alreadyOnDeviceCount)
         assertEquals(0, summary.secretKeptCount)

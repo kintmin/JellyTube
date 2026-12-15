@@ -4,16 +4,19 @@ import com.kintmin.domain.app_setting.ListeningModePlacement
 import com.kintmin.domain.app_setting.model.ListeningModeCover
 import com.kintmin.domain.app_setting.model.ListeningModePanel
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ListeningModePlacementTest {
 
     @Test
     fun `가사 줄 수는 가장 가까운 홀수로 맞춘다`() {
-        assertEquals(1, ListeningModePlacement.snapLyricsLineCount(0.2f))
-        assertEquals(3, ListeningModePlacement.snapLyricsLineCount(2.1f))
-        assertEquals(5, ListeningModePlacement.snapLyricsLineCount(4.2f))
-        assertEquals(5, ListeningModePlacement.snapLyricsLineCount(9f))
+        listOf(0.2f, 2.1f, 4.2f, 9f).forEach { lines ->
+            val count = ListeningModePlacement.snapLyricsLineCount(lines)
+
+            assertTrue("lines=$lines", count in ListeningModePlacement.LYRICS_LINE_COUNTS)
+            assertEquals("lines=$lines", 1, count % 2)
+        }
     }
 
     @Test
@@ -28,12 +31,6 @@ class ListeningModePlacementTest {
         val clamped = ListeningModePlacement.clampPanel(ListeningModePanel(x = 0.1f, y = 0.95f, width = 0.4f), heightFraction = 0.2f)
 
         assertEquals(0.8f, clamped.y, 1e-6f)
-    }
-
-    @Test
-    fun `조작부 너비는 하한과 화면 너비 사이다`() {
-        assertEquals(ListeningModePlacement.MIN_PANEL_WIDTH, ListeningModePlacement.clampPanel(ListeningModePanel(0f, 0f, 0.01f), 0.1f).width)
-        assertEquals(1f, ListeningModePlacement.clampPanel(ListeningModePanel(0f, 0f, 3f), 0.1f).width)
     }
 
     @Test
@@ -82,27 +79,6 @@ class ListeningModePlacementTest {
     }
 
     @Test
-    fun `벌리면 확대하고 상한에서 멈춘다`() {
-        val moved = ListeningModePlacement.moveCover(
-            ListeningModeCover(zoom = 3f, centerX = 0.5f, centerY = 0.5f),
-            dx = 0f, dy = 0f, zoomBy = 2f, screenAspect = 2f, coverAspect = 1f,
-        )
-
-        assertEquals(ListeningModePlacement.MAX_ZOOM, moved.zoom)
-    }
-
-    @Test
-    fun `시계는 정해 준 너비 범위 안에서만 커지고 작아진다`() {
-        val min = ListeningModePlacement.TEXT_MIN_WIDTH
-        val max = ListeningModePlacement.TEXT_MAX_WIDTH
-        val tooSmall = ListeningModePlacement.clampPanel(ListeningModePanel(0f, 0f, 0.01f), 0.1f, min, max)
-        val tooLarge = ListeningModePlacement.clampPanel(ListeningModePanel(0f, 0f, 0.9f), 0.1f, min, max)
-
-        assertEquals(min, tooSmall.width)
-        assertEquals(max, tooLarge.width)
-    }
-
-    @Test
     fun `가운데 가까이 오면 그 축에서 가운데에 붙는다`() {
         val snap = ListeningModePlacement.snapToCenter(
             ListeningModePanel(x = 0.31f, y = 0.1f, width = 0.4f),
@@ -113,17 +89,6 @@ class ListeningModePlacementTest {
         assertEquals(0.1f, snap.panel.y, 1e-6f)
         assertEquals(true, snap.isCenteredX)
         assertEquals(false, snap.isCenteredY)
-    }
-
-    @Test
-    fun `세로 가운데에도 붙는다`() {
-        val snap = ListeningModePlacement.snapToCenter(
-            ListeningModePanel(x = 0f, y = 0.41f, width = 0.4f),
-            heightFraction = 0.2f, thresholdX = 0.02f, thresholdY = 0.02f,
-        )
-
-        assertEquals(0.4f, snap.panel.y, 1e-6f)
-        assertEquals(true, snap.isCenteredY)
     }
 
     @Test

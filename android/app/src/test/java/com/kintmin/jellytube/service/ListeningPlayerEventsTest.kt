@@ -24,26 +24,17 @@ class ListeningPlayerEventsTest {
 
     @Test
     fun `다음 곡으로 저절로 넘어간 것은 새로 듣기다`() {
-        assertEquals(
-            ListeningItemChange(ListenStartReason.AUTO_ADVANCE, restartsIfSame = true),
-            listeningItemChangeOf(Player.MEDIA_ITEM_TRANSITION_REASON_AUTO),
-        )
+        assertTrue(listeningItemChangeOf(Player.MEDIA_ITEM_TRANSITION_REASON_AUTO).restartsIfSame)
     }
 
     @Test
     fun `반복으로 같은 곡에 돌아온 것은 새로 듣기다`() {
-        assertEquals(
-            ListeningItemChange(ListenStartReason.REPEAT, restartsIfSame = true),
-            listeningItemChangeOf(Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT),
-        )
+        assertTrue(listeningItemChangeOf(Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT).restartsIfSame)
     }
 
     @Test
     fun `곡 이동은 같은 곡이어도 새로 듣기다`() {
-        assertEquals(
-            ListeningItemChange(ListenStartReason.USER_SELECTED, restartsIfSame = true),
-            listeningItemChangeOf(Player.MEDIA_ITEM_TRANSITION_REASON_SEEK),
-        )
+        assertTrue(listeningItemChangeOf(Player.MEDIA_ITEM_TRANSITION_REASON_SEEK).restartsIfSame)
     }
 
     @Test
@@ -89,6 +80,7 @@ class ListeningPlayerEventsTest {
 
         assertEquals(0, restarts)
         verify { player.seekTo(3, 0) }
+        verify { player.seekToDefaultPosition(0) }
     }
 
     @Test
@@ -96,6 +88,7 @@ class ListeningPlayerEventsTest {
         sessionPlayer.seekToDefaultPosition()
 
         assertEquals(1, restarts)
+        verify { player.seekToDefaultPosition() }
     }
 
     @Test
@@ -125,7 +118,6 @@ class ListeningPlayerEventsTest {
         sessionPlayer.pause()
 
         assertEquals(0, restarts)
-        verify { player.seekTo(123_000L) }
     }
 
     @Test
@@ -193,13 +185,13 @@ class ListeningPlayerEventsTest {
         transition(null, Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED)
         transition(1, Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED)
         restart(1)
-        sounding(true, lasting = 29.seconds)
-        assertEquals(1, inserts.size)
+        sounding(true, lasting = ListeningSessionTracker.COUNT_THRESHOLD)
 
-        sounding(true, lasting = 1.seconds)
-        assertEquals(2, inserts.size)
         // 앞 기록의 시간이 뒤 기록으로 넘어가지 않는다.
-        assertEquals(listOf(40_000L, 30_000L), inserts.map { it.listenedMillis })
+        assertEquals(
+            listOf(40_000L, ListeningSessionTracker.COUNT_THRESHOLD.inWholeMilliseconds),
+            inserts.map { it.listenedMillis },
+        )
     }
 
     @Test

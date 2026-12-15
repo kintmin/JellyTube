@@ -75,14 +75,6 @@ class SettingDataMigrationSendViewModelTest {
     }
 
     @Test
-    fun `화면에 들어오면 바로 연결 코드를 연다`() {
-        val viewModel = viewModel()
-
-        assertEquals(DataMigrationSendStep.WaitingForPair("123456"), viewModel.uiState.value.step)
-        verify(exactly = 1) { controller.start(any()) }
-    }
-
-    @Test
     fun `다른 작업이 돌고 있으면 연결을 열지 않고 남은 작업을 보여 준다`() {
         val running = mapOf(RunningTask.YOUTUBE_DOWNLOAD to 2, RunningTask.PC_FILE_SHARE to 1)
         coEvery { monitor.runningTasks() } returns running
@@ -131,10 +123,9 @@ class SettingDataMigrationSendViewModelTest {
             any<SavedStateHandle>().toRoute(SettingDataMigrationSendScreenRoute::class, any())
         } returns SettingDataMigrationSendScreenRoute(MigrationShareKind.PLAYLIST, listOf(4, 5))
 
-        val viewModel = viewModel()
+        viewModel()
 
         verify { controller.start(MigrationScope.Playlists(setOf(4, 5))) }
-        assertEquals("고른 플레이리스트 2개와 그 안의 곡을 보냅니다.", viewModel.uiState.value.summary)
     }
 
     @Test

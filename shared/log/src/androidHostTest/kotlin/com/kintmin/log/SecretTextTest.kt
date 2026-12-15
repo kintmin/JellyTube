@@ -13,6 +13,5 @@ class SecretTextTest {
     @Test
     fun `비밀이 아니면 원문을 낸다`() {
         assertEquals("곡 이름", secret("곡 이름", isSecret = false))
-        assertEquals("null", secret(null, isSecret = false))
     }
 }

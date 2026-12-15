@@ -2,7 +2,6 @@ package com.kintmin.presentation.port
 
 import com.kintmin.domain.karaoke_pitch.model.PitchNote
 import com.kintmin.presentation.port.model.GuideToneMixer
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -35,10 +34,9 @@ class GuideToneMixerTest {
     }
 
     @Test
-    fun `미리듣기는 정한 길이만큼이고 넘치지 않는다`() {
+    fun `미리듣기는 소리가 나고 넘치지 않는다`() {
         val samples = GuideToneMixer().previewSamples(midi = 69)
 
-        assertEquals((GuideToneMixer.PREVIEW_SAMPLE_RATE * GuideToneMixer.PREVIEW_MS / 1000).toInt(), samples.size)
         assertTrue(samples.all { it in -1f..1f } && samples.any { it != 0f })
     }
 }

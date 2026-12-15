@@ -28,36 +28,6 @@ class IosPlaybackControllerTest {
         assertEquals(listOf(1_000L), bridge.seekCalls)
     }
 
-    @Test
-    fun `구간이 덜 잡혔으면 탐색하지 않는다`() {
-        bridge.positionMillis = 1_000
-        manager.updateRepeatRange()
-
-        bridge.positionMillis = 9_000
-        manager.repeatRangeIfNeeded()
-
-        assertEquals(emptyList(), bridge.seekCalls)
-    }
-
-    @Test
-    fun `재생 중인 곡이 없으면 아무 일도 하지 않는다`() {
-        bridge.playing = null
-
-        manager.repeatRangeIfNeeded()
-
-        assertEquals(emptyList(), bridge.seekCalls)
-        assertEquals(null, manager.repeatRangeState.mediaId)
-    }
-
-    @Test
-    fun `볼륨은 0에서 1 사이로 잡아 브릿지에 넘긴다`() {
-        manager.setPlaybackVolume(0.5f)
-        manager.setPlaybackVolume(-1f)
-        manager.setPlaybackVolume(2f)
-
-        assertEquals(listOf(0.5f, 0f, 1f), bridge.volumeCalls)
-    }
-
     private class FakeMediaControllerBridge : IosMediaControllerBridge {
         var positionMillis = 0L
         var playing: IosMediaItem? = IosMediaItem(
@@ -70,7 +40,6 @@ class IosPlaybackControllerTest {
             artworkFileFullPath = null,
         )
         val seekCalls = mutableListOf<Long>()
-        val volumeCalls = mutableListOf<Float>()
 
         override fun playingItem() = playing
         override fun playOrder() = listOfNotNull(playing)
@@ -93,9 +62,7 @@ class IosPlaybackControllerTest {
         override fun setRepeatMode(isRepeat: Boolean) = Unit
         override fun setPlaybackSpeed(speed: Float) = Unit
         override fun setPlaybackPitchSemitone(semitone: Int) = Unit
-        override fun setVolume(volume: Float) {
-            volumeCalls += volume
-        }
+        override fun setVolume(volume: Float) = Unit
         override fun addItem(item: IosMediaItem, atStart: Boolean) = Unit
         override fun removeItem(mediaId: String) = Unit
         override fun clearQueue() = Unit

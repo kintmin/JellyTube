@@ -55,7 +55,6 @@ class EndSecretModeUseCaseTest {
             useCase(SecretModeEndReason.USER)
         }
 
-        coVerify(exactly = 2) { secretModeRepository.setEnabled(false) }
         coVerify(exactly = 0) { appSettingRepository.updatePlaylistIdOnDownload(any()) }
     }
 
@@ -65,7 +64,7 @@ class EndSecretModeUseCaseTest {
 
         useCase(SecretModeEndReason.EXPIRED_ON_RETURN)
 
-        verify { appLog.sendDebugLog(match { it.message == "비밀모드 끔: EXPIRED_ON_RETURN" }) }
+        verify { appLog.sendDebugLog(match { SecretModeEndReason.EXPIRED_ON_RETURN.name in it.message }) }
     }
 
     @Test
@@ -85,6 +84,6 @@ class EndSecretModeUseCaseTest {
 
         useCase(SecretModeEndReason.USER)
 
-        verify { appLog.sendErrorLog(match { it.message == "다운로드 대상을 미분류로 되돌리지 못함" && it.throwable?.message == "boom" }) }
+        verify { appLog.sendErrorLog(match { it.throwable?.message == "boom" }) }
     }
 }

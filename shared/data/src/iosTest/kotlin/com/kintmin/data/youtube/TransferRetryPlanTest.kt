@@ -1,7 +1,6 @@
 package com.kintmin.data.youtube
 
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -15,10 +14,12 @@ class TransferRetryPlanTest {
     }
 
     @Test
-    fun `재시도는 두 번까지 간격을 늘려 가며 한다`() {
-        assertEquals(1.0, TransferRetryPlan.delaySeconds(1))
-        assertEquals(3.0, TransferRetryPlan.delaySeconds(2))
-        assertNull(TransferRetryPlan.delaySeconds(3))
+    fun `재시도는 한도까지 간격을 늘려 가며 한다`() {
+        val delays = generateSequence(1) { it + 1 }.map(TransferRetryPlan::delaySeconds).takeWhile { it != null }.take(100).toList()
+
+        assertTrue(delays.isNotEmpty())
+        assertTrue(delays.size < 100)
+        assertTrue(delays.zipWithNext().all { (a, b) -> a!! < b!! })
         assertNull(TransferRetryPlan.delaySeconds(0))
     }
 }

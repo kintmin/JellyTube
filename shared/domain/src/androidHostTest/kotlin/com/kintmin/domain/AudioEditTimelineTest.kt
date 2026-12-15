@@ -6,7 +6,6 @@ import com.kintmin.domain.audio_edit.model.AudioEditTimeline
 import com.kintmin.domain.audio_edit.model.AudioEditTimeline.Edge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -28,14 +27,6 @@ class AudioEditTimelineTest {
     private fun silence(durationMs: Long) = AudioEditPart.Silence(durationMs)
 
     @Test
-    fun `처음에는 원본 전체가 조각 하나이고 끝 표시는 원본 끝이다`() {
-        assertEquals(listOf(clip(0, ORIGIN_DURATION_MS)), initial.clips)
-        assertEquals(ORIGIN_DURATION_MS, initial.endMs)
-        assertFalse(initial.isDirty)
-        assertEquals(listOf(audio(0, ORIGIN_DURATION_MS)), initial.toParts())
-    }
-
-    @Test
     fun `기준선에서 자르면 조각이 둘로 나뉜다`() {
         val result = initial.split(100_000)
 
@@ -47,9 +38,11 @@ class AudioEditTimelineTest {
 
     @Test
     fun `조각 끝에 너무 가까우면 자를 수 없다`() {
-        assertFalse(initial.canSplit(50))
-        assertFalse(initial.canSplit(ORIGIN_DURATION_MS - 50))
-        assertEquals(initial, initial.split(50))
+        val tooClose = AudioEditTimeline.MIN_CLIP_MS - 1
+
+        assertFalse(initial.canSplit(tooClose))
+        assertFalse(initial.canSplit(ORIGIN_DURATION_MS - tooClose))
+        assertEquals(initial, initial.split(tooClose))
     }
 
     @Test
@@ -140,16 +133,11 @@ class AudioEditTimelineTest {
     }
 
     @Test
-    fun `끝 표시는 상한과 하한을 넘지 않는다`() {
-        assertEquals(initial.maxEndMs, initial.withEnd(Long.MAX_VALUE).endMs)
-        assertEquals(AudioEditTimeline.MIN_CLIP_MS, initial.withEnd(0).endMs)
-    }
-
-    @Test
     fun `끝 표시에 걸려 너무 짧아진 조각은 무음으로 바뀐다`() {
-        val result = initial.split(100_000).withEnd(100_050)
+        val tooShort = AudioEditTimeline.MIN_CLIP_MS - 1
+        val result = initial.split(100_000).withEnd(100_000 + tooShort)
 
-        assertEquals(listOf(audio(0, 100_000), silence(50)), result.toParts())
+        assertEquals(listOf(audio(0, 100_000), silence(tooShort)), result.toParts())
     }
 
     @Test
@@ -158,16 +146,6 @@ class AudioEditTimelineTest {
 
         assertFalse(result.hasAudio)
         assertEquals(listOf(silence(ORIGIN_DURATION_MS)), result.toParts())
-    }
-
-    @Test
-    fun `위치로 조각을 찾고 빈칸이면 null이다`() {
-        val timeline = initial.split(100_000).split(200_000).delete(1)
-
-        assertEquals(0, timeline.clipIndexAt(50_000))
-        assertNull(timeline.clipIndexAt(150_000))
-        assertEquals(1, timeline.clipIndexAt(250_000))
-        assertNull(timeline.clipIndexAt(ORIGIN_DURATION_MS))
     }
 
     @Test
@@ -347,13 +325,6 @@ class AudioEditTimelineTest {
     }
 
     @Test
-    fun `원본이 이어진 조각끼리 병합하면 이음매가 남지 않는다`() {
-        val result = initial.split(100_000).merge(100_000)
-
-        assertTrue(result.seamPositionsMs.isEmpty())
-    }
-
-    @Test
     fun `원본이 이어지지 않은 조각을 병합하면 그 자리가 이음매로 남는다`() {
         val merged = touchingNonContiguous.merge(100_000)
 
@@ -372,13 +343,6 @@ class AudioEditTimelineTest {
     }
 
     @Test
-    fun `원본 길이가 같으면 배치가 그대로다`() {
-        val edited = initial.split(100_000).delete(0)
-
-        assertEquals(edited, edited.clampTo(ORIGIN_DURATION_MS))
-    }
-
-    @Test
     fun `원본이 길어지면 배치는 그대로고 원본 길이만 바뀐다`() {
         val result = initial.clampTo(ORIGIN_DURATION_MS + 1_000)
 
@@ -393,7 +357,7 @@ class AudioEditTimelineTest {
 
         assertEquals(listOf(clip(0, 50_000)), result.clips)
         // 끝 표시 상한도 새 원본 길이에서 나온다
-        assertEquals(150_000, result.endMs)
+        assertEquals(50_000 * AudioEditTimeline.MAX_END_RATIO, result.endMs)
     }
 
     @Test

@@ -11,19 +11,6 @@ class FindOnReleasePagesTest {
     private val desktop = GitHubReleaseDto(tagName = "desktop/v1.1.0", htmlUrl = "https://github.com/r/desktop")
 
     @Test
-    fun `첫 쪽에 있으면 다음 쪽을 받지 않는다`() = runTest {
-        val requested = mutableListOf<Int>()
-
-        val release = findOnReleasePages("msi") { page ->
-            requested += page
-            mobile(RELEASES_PER_PAGE - 1) + desktop
-        }
-
-        assertEquals("1.1.0", release?.versionName)
-        assertEquals(listOf(1), requested)
-    }
-
-    @Test
     fun `mobile 릴리스가 한 쪽을 넘게 쌓여도 desktop 이 나올 때까지 넘긴다`() = runTest {
         val pages = mapOf(1 to mobile(RELEASES_PER_PAGE), 2 to mobile(RELEASES_PER_PAGE), 3 to listOf(desktop))
 

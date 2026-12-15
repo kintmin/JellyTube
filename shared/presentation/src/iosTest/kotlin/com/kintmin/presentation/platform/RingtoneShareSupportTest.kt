@@ -7,15 +7,11 @@ import kotlin.test.assertTrue
 class RingtoneShareSupportTest {
 
     @Test
-    fun `26 이상은 지원한다`() {
+    fun `주 버전이 26 이상이면 지원하고 그 아래는 지원하지 않는다`() {
         assertTrue(isRingtoneShareSupported("26.0"))
         assertTrue(isRingtoneShareSupported("27.2.1"))
-    }
-
-    @Test
-    fun `26 미만은 지원하지 않는다`() {
-        assertFalse(isRingtoneShareSupported("18.6.2"))
         assertFalse(isRingtoneShareSupported("25.9"))
+        assertFalse(isRingtoneShareSupported("18.6.2"))
     }
 
     @Test

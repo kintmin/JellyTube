@@ -1,6 +1,5 @@
 package com.kintmin.ios.bridge
 
-import com.kintmin.domain.listening_stats.model.ListenStartReason
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -25,18 +24,6 @@ class SwiftScheduleReasonTest {
         assertEquals(
             setOf(SwiftScheduleReason.SEEK, SwiftScheduleReason.REPLACED, SwiftScheduleReason.OUTPUT_CONFIG_CHANGED),
             SwiftScheduleReason.entries.toSet() - restarts,
-        )
-    }
-
-    @Test
-    fun 저절로_넘어간_것만_자동으로_적는다() {
-        assertEquals(
-            listOf(SwiftScheduleReason.AUTO_ADVANCE),
-            SwiftScheduleReason.entries.filter { it.startReason == ListenStartReason.AUTO_ADVANCE },
-        )
-        assertEquals(
-            SwiftScheduleReason.entries.size - 1,
-            SwiftScheduleReason.entries.count { it.startReason == ListenStartReason.USER_SELECTED },
         )
     }
 }

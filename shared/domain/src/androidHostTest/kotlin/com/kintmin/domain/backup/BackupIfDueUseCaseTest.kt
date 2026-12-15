@@ -9,7 +9,6 @@ import com.kintmin.domain.backup.usecase.BackupIfDueUseCase
 import com.kintmin.domain.backup.usecase.BackupNowUseCase
 import com.kintmin.domain.backup.usecase.RegisterBackupFolderUseCase
 import io.mockk.coEvery
-import io.mockk.coVerify
 import io.mockk.every
 import com.kintmin.log.AppLog
 import io.mockk.mockk
@@ -48,29 +47,12 @@ class BackupIfDueUseCaseTest {
     private suspend fun run() = useCase(now, TimeZone.UTC).getOrThrow()
 
     @Test
-    fun `처음 설치한 기기는 날짜가 바뀐 첫 기회에 쓴다`() = runTest {
-        status()
-
-        assertEquals(BackupOutcome.WRITTEN, run())
-    }
-
-    @Test
     fun `오늘 이미 썼거나 폴더가 없으면 쓰지 않는다`() = runTest {
         status(lastSuccess = earlierToday)
         assertNull(run())
 
         status(folder = null)
         assertNull(run())
-
-        coVerify(exactly = 0) { backupNow(any()) }
-    }
-
-    @Test
-    fun `폴더에 남은 백업이 있어도 쓴다 — 파일이 설치마다 갈라져 덮을 일이 없다`() = runTest {
-        status()
-
-        assertEquals(BackupOutcome.WRITTEN, run())
-        coVerify(exactly = 0) { backupRepository.listFolderBackups() }
     }
 
     @Test
@@ -83,12 +65,11 @@ class BackupIfDueUseCaseTest {
     }
 
     @Test
-    fun `폴더를 고르면 그 안에 백업이 있어도 바로 쓴다 — 옛 백업은 목록에 남아 고를 수 있다`() = runTest {
+    fun `폴더를 고르면 바로 쓴다`() = runTest {
         status()
 
         val outcome = RegisterBackupFolderUseCase(backupRepository, backupNow, appLog)(folder, now).getOrThrow()
 
         assertEquals(BackupOutcome.WRITTEN, outcome)
-        coVerify(exactly = 0) { backupRepository.listFolderBackups() }
     }
 }

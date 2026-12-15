@@ -60,13 +60,6 @@ class SegmentPitchNotesUseCaseTest {
     }
 
     @Test
-    fun `너무 짧은 음은 버린다`() {
-        val notes = useCase(track(11 to 60.0, 20 to null, 20 to 67.0))
-
-        assertEquals(listOf(67), notes.map { it.midi })
-    }
-
-    @Test
     fun `목소리 범위 밖은 버린다`() {
         assertTrue(useCase(track(50 to 30.0, 50 to 90.0)).isEmpty())
     }

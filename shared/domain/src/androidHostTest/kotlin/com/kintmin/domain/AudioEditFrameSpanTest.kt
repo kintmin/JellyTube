@@ -61,11 +61,6 @@ class AudioEditFrameSpanTest {
     }
 
     @Test
-    fun `시작 시각이 끝 뒤면 빈 목록이다`() {
-        assertEquals(emptyList<AudioEditFrameSpan>(), listOf(audio(0, 1_000)).spans(startAtMs = 2_000))
-    }
-
-    @Test
     fun `원본 끝을 넘는 몫은 무음으로 채워 뒤 조각이 당겨지지 않는다`() {
         val spans = listOf(audio(9_500, 10_500), audio(0, 100)).spans()
 

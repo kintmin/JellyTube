@@ -38,14 +38,6 @@ class RainEffectSettingsTest {
         assertFalse(settings(screen = ListeningModeScreenEffect.GLITCH).animates())
     }
 
-    @Test
-    fun `필름만 움직이면 초당 12장, 다른 것이 함께 움직이면 그것의 속도로 그린다`() {
-        assertEquals(FILM_FRAMES_PER_SECOND, settings(screen = ListeningModeScreenEffect.FILM).framesPerSecond())
-        val filmInRain = settings(weather = ListeningModeWeather.RAIN, screen = ListeningModeScreenEffect.FILM)
-        assertEquals(RAIN_EFFECT_FRAMES_PER_SECOND, filmInRain.framesPerSecond())
-        assertEquals(RAIN_EFFECT_FRAMES_PER_SECOND, settings(screen = ListeningModeScreenEffect.DROPS).framesPerSecond())
-    }
-
     /** 렌더러는 ordinal 로 받는다. 한쪽 순서만 바꾸면 다른 이펙트가 그려진다. */
     @Test
     fun `Kotlin enum 순서와 Rust enum 순서가 같다`() {

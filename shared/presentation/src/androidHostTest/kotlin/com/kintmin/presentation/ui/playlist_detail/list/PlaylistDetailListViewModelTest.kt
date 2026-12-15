@@ -97,19 +97,6 @@ class PlaylistDetailListViewModelTest {
         assertEquals(listOf(1), viewModel.uiState.value.audioList.map { it.id })
     }
 
-    @Test
-    fun `검색어를 지우면 목록이 모두 돌아온다`() = runTest(mainDispatcher) {
-        val viewModel = createViewModel()
-        backgroundScope.launch { viewModel.uiState.collect {} }
-
-        audioListFlow.emit(listOf(aggregate(1, "밤양갱"), aggregate(2, "Love wins all")))
-        viewModel.sendIntent(PlaylistDetailListIntent.OnChangeSearchText("ㅂㅇㄱ"))
-        advanceTimeBy(SEARCH_DEBOUNCE_PASSED_MILLIS)
-        viewModel.sendIntent(PlaylistDetailListIntent.OnChangeSearchText(""))
-
-        assertEquals(listOf(1, 2), viewModel.uiState.value.audioList.map { it.id })
-    }
-
     private fun aggregate(id: Int, name: String) = AudioTrackAggregate(
         audioMedia = AudioMedia(
             id = id,

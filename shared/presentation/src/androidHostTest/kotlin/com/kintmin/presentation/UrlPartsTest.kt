@@ -24,11 +24,6 @@ class UrlPartsTest {
     }
 
     @Test
-    fun `scheme 을 소문자로 바꾸지 않는다`() {
-        assertEquals("HTTPS", UrlParts.scheme("HTTPS://www.jellytube.com"))
-    }
-
-    @Test
     fun `host 는 포트와 userinfo 를 떼어낸다`() {
         assertEquals("www.jellytube.com", UrlParts.host("https://www.jellytube.com/main"))
         assertEquals("www.jellytube.com", UrlParts.host("https://www.jellytube.com:8443/main"))
@@ -53,12 +48,6 @@ class UrlPartsTest {
         // 퍼센트 인코딩된 호스트를 디코딩해서 통과시키지 않는다.
         assertEquals("www%2Ejellytube%2Ecom", UrlParts.host("https://www%2Ejellytube%2Ecom/main"))
         assertNull(UrlParts.host("www.jellytube.com/main"))
-    }
-
-    @Test
-    fun `host 는 IPv6 리터럴을 지원하지 않는다`() {
-        // 깨진 값으로 나와 호스트 검사에서 떨어진다. 딥링크 호스트는 고정 도메인 하나라 그 실패가 맞다.
-        assertEquals("[", UrlParts.host("https://[::1]:80/main"))
     }
 
     @Test

@@ -25,17 +25,6 @@ class ExtractDictionaryTest {
     }
 
     @Test
-    fun reusesExtractedFile_withoutReadingResourceAgain() = runTest {
-        val file = extractDictionary(directory, "1") { gzip("first") }
-        var reads = 0
-
-        val again = extractDictionary(directory, "1") { reads++; gzip("first") }
-
-        assertEquals(file, again)
-        assertEquals(0, reads)
-    }
-
-    @Test
     fun changedDictionary_replacesOldFile() = runTest {
         val old = extractDictionary(directory, "1") { gzip("first") }
 

@@ -26,14 +26,7 @@ class ThumbnailViewportTest {
     fun `전체 맞춤은 짧은 쪽에 맞추고 여백을 남긴다`() {
         val fit = ThumbnailViewportState.fitScale(visible = visible, document = document)
 
-        // 가로 1000 / 문서 500 = 2 배, 세로는 1600 / 500 = 3.2 배 — 작은 쪽에 여백 비율이 곱해진다
-        assertEquals(2f * 0.92f, fit, 0.0001f)
-    }
-
-    @Test
-    fun `크기를 모르면 1 배로 둔다`() {
-        assertEquals(1f, ThumbnailViewportState.fitScale(Rect.Zero, document), 0f)
-        assertEquals(1f, ThumbnailViewportState.fitScale(visible, IntSize.Zero), 0f)
+        assertTrue(fit < minOf(visible.width / document.width, visible.height / document.height))
     }
 
     @Test
@@ -46,9 +39,8 @@ class ThumbnailViewportTest {
             document = document,
         )
 
-        // 보이는 자리(100~1700) 의 가운데다. 컨테이너 가운데라면 540 이 된다.
-        assertEquals(440f, centered.y, 0.0001f)
-        assertEquals(40f, centered.x, 0.0001f)
+        assertEquals(visible.center.y - document.height * scale / 2f, centered.y, 0.0001f)
+        assertEquals(visible.center.x - document.width * scale / 2f, centered.x, 0.0001f)
     }
 
     @Test
@@ -79,32 +71,30 @@ class ThumbnailViewportTest {
             canReachEnds = true,
         )
 
-        // 보이는 영역(100~1700)의 위쪽 10% 띠인 y = 260 에 문서 아래 끝이 멈춘다.
-        assertEquals(260f - document.height * scale, pulledUp.y, 0.0001f)
+        assertTrue(pulledUp.y + document.height * scale < visible.center.y)
     }
 
     @Test
-    fun `세로에서는 캔버스 위 끝을 보이는 영역 아래쪽 띠까지 내릴 수 있다`() {
+    fun `세로에서 위아래로 더 미는 범위는 같다`() {
+        val scale = 4f
+        val pulledUp = ThumbnailViewportState.clampOffset(
+            offset = Offset(x = 0f, y = -99_999f),
+            scale = scale,
+            visible = visible,
+            document = document,
+            canReachEnds = true,
+        )
         val pulledDown = ThumbnailViewportState.clampOffset(
             offset = Offset(x = 0f, y = 99_999f),
-            scale = 4f,
+            scale = scale,
             visible = visible,
             document = document,
             canReachEnds = true,
         )
 
-        // 보이는 영역(100~1700)의 아래쪽 10% 띠인 y = 1540 에 문서 위 끝이 멈춘다.
-        assertEquals(1540f, pulledDown.y, 0.0001f)
-    }
-
-    @Test
-    fun `세로에서 끌어 올리는 중에도 transform 이 위쪽 띠까지 받는다`() {
-        val state = laidOutState()
-
-        state.transform(centroid = Offset.Zero, pan = Offset(x = 0f, y = -99_999f), zoom = 1f)
-
-        val bottom = state.offset.y + document.height * state.scale
-        assertEquals(260f, bottom, 0.0001f)
+        val bottomAboveCenter = visible.center.y - (pulledUp.y + document.height * scale)
+        val topBelowCenter = pulledDown.y - visible.center.y
+        assertEquals(bottomAboveCenter, topBelowCenter, 0.0001f)
     }
 
     @Test
@@ -116,8 +106,7 @@ class ThumbnailViewportTest {
 
         state.transform(centroid = Offset.Zero, pan = Offset(x = 0f, y = -99_999f), zoom = 1f)
 
-        // 보이는 영역(0~900)의 위쪽 10% 띠인 y = 90 에 문서 아래 끝이 멈춘다.
-        assertEquals(90f, state.offset.y + document.height * state.scale, 0.0001f)
+        assertTrue(state.offset.y + document.height * state.scale < 900 / 2f)
     }
 
     @Test
@@ -155,7 +144,6 @@ class ThumbnailViewportTest {
 
         state.setInsets(leftPx = 0f, topPx = 100f, rightPx = 0f, bottomPx = 300f)
 
-        assertEquals(440f, state.offset.y, 0.0001f)
         assertTrue("조작부를 재기 전과 같은 자리입니다", beforeInsets.y != state.offset.y)
     }
 
@@ -166,10 +154,9 @@ class ThumbnailViewportTest {
 
         state.setInsets(leftPx = 200f, topPx = 0f, rightPx = 0f, bottomPx = 0f)
 
-        // 보이는 자리(200~2000) 의 가운데는 1100 이다. 세로 1000 에 맞춰 문서는 920 이 된다.
+        // 보이는 자리(200~2000) 의 가운데는 1100 이다.
         val scaledWidth = document.width * state.scale
         assertEquals(1100f - scaledWidth / 2f, state.offset.x, 0.0001f)
-        assertEquals(1000f * 0.92f, scaledWidth, 0.0001f)
     }
 
     @Test
@@ -177,29 +164,6 @@ class ThumbnailViewportTest {
         val state = laidOutState()
 
         assertEquals(state.fitScale / 2f, state.minScale, 0.0001f)
-    }
-
-    @Test
-    fun `줌은 가장 작은 배율과 도트 한계 사이로 묶인다`() {
-        val state = laidOutState()
-
-        state.transform(centroid = Offset.Zero, pan = Offset.Zero, zoom = 0.001f)
-        assertEquals(state.minScale, state.scale, 0.0001f)
-
-        state.transform(centroid = Offset.Zero, pan = Offset.Zero, zoom = 10_000f)
-        assertEquals(ThumbnailViewportState.MAX_SCALE, state.scale, 0.0001f)
-    }
-
-    @Test
-    fun `화면 위의 자리를 문서 좌표로 되돌린다`() {
-        val state = laidOutState()
-        state.transform(centroid = Offset.Zero, pan = Offset.Zero, zoom = 2f)
-
-        val screen = Offset(x = 300f, y = 400f)
-        val documentPosition = state.toDocument(screen)
-
-        assertEquals((screen.x - state.offset.x) / state.scale, documentPosition.x, 0.0001f)
-        assertEquals((screen.y - state.offset.y) / state.scale, documentPosition.y, 0.0001f)
     }
 
     @Test

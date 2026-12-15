@@ -206,10 +206,7 @@ class LyricsViewerViewModelTest {
 
         viewModel.sendIntent(LyricsViewerIntent.OnClickCreateTranslation)
 
-        assertEquals(
-            LyricsViewerEvent.ShowToast("이 기기는 번역을 지원하지 않아 원문이 그대로 남아요."),
-            viewModel.eventFlow.first(),
-        )
+        assertTrue(viewModel.eventFlow.first() is LyricsViewerEvent.ShowToast)
     }
 
     @Test

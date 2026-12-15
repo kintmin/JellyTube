@@ -35,20 +35,20 @@ class RepeatRangeTest {
     }
 
     @Test
-    fun `시작점을 찍고 0점5초 안에 다시 누르면 위치가 멀어도 구간이 풀린다`() {
+    fun `시작점을 찍고 곧바로 다시 누르면 위치가 멀어도 구간이 풀린다`() {
         press(3_000.milliseconds)
 
-        press(9_000.milliseconds, after = 499.milliseconds)
+        press(9_000.milliseconds, after = 1.milliseconds)
 
         assertNull(repeatRange.stateFor("1").startDuration)
         assertNull(repeatRange.stateFor("1").endDuration)
     }
 
     @Test
-    fun `0점5초가 지나 누르면 위치가 가까워도 끝점으로 잡는다`() {
+    fun `한참 지나 누르면 위치가 가까워도 끝점으로 잡는다`() {
         press(3_000.milliseconds)
 
-        press(3_100.milliseconds, after = 500.milliseconds)
+        press(3_100.milliseconds)
 
         assertEquals(3_100.milliseconds, repeatRange.stateFor("1").endDuration)
     }
