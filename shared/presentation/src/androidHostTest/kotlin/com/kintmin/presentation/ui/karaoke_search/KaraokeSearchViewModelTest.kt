@@ -6,7 +6,6 @@ import com.kintmin.domain.audio_media.usecase.BuildSongSearchQueryUseCase
 import com.kintmin.domain.karaoke_number.usecase.ApplyKaraokeNumberToAudioMediaUseCase
 import com.kintmin.domain.karaoke_number.usecase.SearchKaraokeUseCase
 import com.kintmin.domain.secret_mode.usecase.IsSecretAudioMediaUseCase
-import com.kintmin.presentation.secret_mode.ExternalSearchConsent
 import com.kintmin.presentation.ui.karaoke_search.navigation.KaraokeSearchScreenRoute
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -47,7 +46,7 @@ class KaraokeSearchViewModelTest {
         searchKaraokeUseCase = searchKaraoke,
         buildSongSearchQueryUseCase = buildQuery,
         applyKaraokeNumberToAudioMediaUseCase = applyNumber,
-        externalSearchConsent = ExternalSearchConsent(isSecret),
+        isSecretAudioMediaUseCase = isSecret,
     )
 
     @Before

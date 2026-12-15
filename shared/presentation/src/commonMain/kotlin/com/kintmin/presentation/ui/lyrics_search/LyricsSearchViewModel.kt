@@ -10,7 +10,8 @@ import com.kintmin.domain.lyrics.usecase.SearchLyricsUseCase
 import com.kintmin.domain.lyrics.usecase.SortLyricsSearchResultsUseCase
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.secret_mode.ExternalSearchConsent
+import com.kintmin.domain.secret_mode.rule.ExternalSearchConsent
+import com.kintmin.domain.secret_mode.usecase.IsSecretAudioMediaUseCase
 import com.kintmin.presentation.ui.lyrics_search.navigation.LyricsSearchScreenRoute
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -28,7 +29,7 @@ class LyricsSearchViewModel constructor(
     private val searchLyricsUseCase: SearchLyricsUseCase,
     private val buildSongSearchQueryUseCase: BuildSongSearchQueryUseCase,
     private val sortLyricsSearchResultsUseCase: SortLyricsSearchResultsUseCase,
-    private val externalSearchConsent: ExternalSearchConsent,
+    private val isSecretAudioMediaUseCase: IsSecretAudioMediaUseCase,
 ) : ViewModel() {
 
     private val route = savedStateHandle.toRoute<LyricsSearchScreenRoute>()
@@ -54,11 +55,13 @@ class LyricsSearchViewModel constructor(
     private val eventChannel = Channel<LyricsSearchEvent>(Channel.BUFFERED)
     val eventFlow: Flow<LyricsSearchEvent> = eventChannel.receiveAsFlow()
 
+    private val externalSearchConsent = ExternalSearchConsent()
+
     private var searchJob: Job? = null
 
     init {
         viewModelScope.launch {
-            externalSearchConsent.prepare(audioMediaId)
+            externalSearchConsent.prepare(isSecretAudioMediaUseCase(audioMediaId))
             startSearch(initialQuery)
         }
     }
