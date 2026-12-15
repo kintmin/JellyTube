@@ -1,4 +1,4 @@
-package com.kintmin.presentation
+package com.kintmin.presentation.deeplink
 
 import com.kintmin.presentation.deeplink.UrlParts
 import org.junit.Assert.assertEquals

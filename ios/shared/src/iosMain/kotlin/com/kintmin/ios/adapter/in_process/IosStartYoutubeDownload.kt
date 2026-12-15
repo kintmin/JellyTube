@@ -25,7 +25,7 @@ import kotlin.time.DurationUnit
 internal class IosStartYoutubeDownload(
     private val downloadAudioMediaUseCase: DownloadAudioMediaUseCase,
     private val downloadLyricsForAudioMediaUseCase: DownloadLyricsForAudioMediaUseCase,
-    private val mediaControllerManager: PlaybackController,
+    private val playbackController: PlaybackController,
     private val appLog: AppLog,
     private val downloadTargetStore: IosDownloadTargetStore,
     private val scope: CoroutineScope,
@@ -60,7 +60,7 @@ internal class IosStartYoutubeDownload(
                         ),
                     )
 
-                    mediaControllerManager.addDownloadedMedia(result)
+                    playbackController.addDownloadedMedia(result)
                 }
                 .onFailure { throwable ->
                     downloadTargetStore.remove(url)

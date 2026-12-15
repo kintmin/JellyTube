@@ -1,4 +1,4 @@
-package com.kintmin.presentation
+package com.kintmin.presentation.extension
 
 import com.kintmin.presentation.extension.matchKorean
 import org.junit.Assert.assertFalse

@@ -48,7 +48,7 @@ class AudioMediaDetailViewModel constructor(
     private val deleteAudioMediaUseCase: DeleteAudioMediaUseCase,
     private val deleteAudioMediaKaraokeNumberUseCase: DeleteAudioMediaKaraokeNumberUseCase,
     private val revertAudioEditUseCase: RevertAudioEditUseCase,
-    private val mediaControllerManager: PlaybackController,
+    private val playbackController: PlaybackController,
 ) : ViewModel() {
 
     private val audioMediaId = savedStateHandle.toRoute<AudioMediaDetailScreenRoute>().audioMediaId
@@ -153,7 +153,7 @@ class AudioMediaDetailViewModel constructor(
             moveAudioMediaToDeviceUseCase(audioMedia)
                 .onSuccess { moved ->
                     // 큐가 지운 앱 파일을 가리키고 있다.
-                    mediaControllerManager.tryReplaceMediaItem(mediaId = moved.id, mediaItem = moved.toMediaControlData())
+                    playbackController.tryReplaceMediaItem(mediaId = moved.id, mediaItem = moved.toMediaControlData())
                     eventChannel.send(AudioMediaDetailEvent.ShowToast("기기 음악 폴더로 옮겼습니다."))
                 }
                 .onFailure { throwable ->
@@ -192,7 +192,7 @@ class AudioMediaDetailViewModel constructor(
         viewModelScope.launch {
             revertAudioEditUseCase(audioMediaId).onSuccess { audioMedia ->
                 // 재생 큐는 같은 플레이리스트를 다시 재생할 때 갱신되지 않아 직접 교체해야 한다
-                mediaControllerManager.tryReplaceMediaItem(
+                playbackController.tryReplaceMediaItem(
                     mediaId = audioMedia.id,
                     mediaItem = audioMedia.toMediaControlData(),
                 )

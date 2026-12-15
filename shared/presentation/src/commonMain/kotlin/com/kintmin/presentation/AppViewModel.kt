@@ -46,7 +46,7 @@ import kotlin.time.Clock
  * 전환) `ThrottledIntent` 를 붙이지 않는다 — 같은 링크를 다시 여는 것을 연타로 보면 안 된다.
  */
 class AppViewModel(
-    private val mediaControllerManager: PlaybackController,
+    private val playbackController: PlaybackController,
     private val importSharedAudioMediaUseCase: ImportSharedAudioMediaUseCase,
     private val ensureSystemPlaylistsUseCase: EnsureSystemPlaylistsUseCase,
     private val fetchIsPlaybackRepeatingFlowUseCase: FetchIsPlaybackRepeatingFlowUseCase,
@@ -96,10 +96,10 @@ class AppViewModel(
             .flatMapTo(HashSet()) { type -> fetchPlaylistsByTypeUseCase(type).first().map { it.id } }
 
     private fun applyPlaybackSettings() {
-        fetchIsPlaybackRepeatingFlowUseCase().onEach(mediaControllerManager::setRepeatMode).launchIn(viewModelScope)
-        fetchIsPlaybackShufflingFlowUseCase().onEach(mediaControllerManager::setShuffleMode).launchIn(viewModelScope)
-        fetchPlaybackSpeedFlowUseCase().onEach(mediaControllerManager::setPlaybackSpeed).launchIn(viewModelScope)
-        fetchPlaybackPitchSemitoneFlowUseCase().onEach(mediaControllerManager::setPlaybackPitchSemitone).launchIn(viewModelScope)
+        fetchIsPlaybackRepeatingFlowUseCase().onEach(playbackController::setRepeatMode).launchIn(viewModelScope)
+        fetchIsPlaybackShufflingFlowUseCase().onEach(playbackController::setShuffleMode).launchIn(viewModelScope)
+        fetchPlaybackSpeedFlowUseCase().onEach(playbackController::setPlaybackSpeed).launchIn(viewModelScope)
+        fetchPlaybackPitchSemitoneFlowUseCase().onEach(playbackController::setPlaybackPitchSemitone).launchIn(viewModelScope)
     }
 
     private val intents = Channel<AppIntent>(Channel.UNLIMITED)
@@ -148,7 +148,7 @@ class AppViewModel(
     }
 
     private fun initializeMediaController() {
-        mediaControllerManager.initialize()
+        playbackController.initialize()
     }
 
     /** 앱 밖에서 들어온 주소를 받는 유일한 입구. 우리 주소가 아니면 조용히 아무 일도 하지 않는다. */
@@ -158,8 +158,8 @@ class AppViewModel(
             awaitSecretScreensLeft()
             DeepLinkParser.parse(
                 url = url,
-                playingPlaylistId = mediaControllerManager.currentPlaylistId,
-                playingMediaId = mediaControllerManager.playingMediaItem?.mediaId?.toIntOrNull(),
+                playingPlaylistId = playbackController.currentPlaylistId,
+                playingMediaId = playbackController.playingMediaItem?.mediaId?.toIntOrNull(),
             ).let { events ->
                 if (events.isEmpty()) log("우리 주소가 아니거나 형식이 틀림: $url")
                 // 비밀 플레이리스트 뒤에 쌓이는 곡 상세도 그 플레이리스트의 것이다. 거기서부터 버린다.

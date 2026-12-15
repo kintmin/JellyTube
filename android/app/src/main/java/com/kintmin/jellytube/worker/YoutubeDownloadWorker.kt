@@ -34,7 +34,7 @@ class YoutubeDownloadWorker(
 
     private val downloadAudioMediaUseCase: DownloadAudioMediaUseCase by inject()
     private val downloadLyricsForAudioMediaUseCase: DownloadLyricsForAudioMediaUseCase by inject()
-    private val mediaControllerManager: PlaybackController by inject()
+    private val playbackController: PlaybackController by inject()
     private val pushNotificationManager: PushNotificationManager by inject()
     private val appLog: AppLog by inject()
 
@@ -86,7 +86,7 @@ class YoutubeDownloadWorker(
                         )
                     )
                 )
-                withContext(Dispatchers.Main) { mediaControllerManager.addDownloadedMedia(result) }
+                withContext(Dispatchers.Main) { playbackController.addDownloadedMedia(result) }
             }
             return Result.success()
         }.onFailure {

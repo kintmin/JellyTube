@@ -36,7 +36,7 @@ class AudioEditSaveWorker(
 
     private val saveAudioEditUseCase: SaveAudioEditUseCase by inject()
     private val releaseAudioEditSaveUseCase: ReleaseAudioEditSaveUseCase by inject()
-    private val mediaControllerManager: PlaybackController by inject()
+    private val playbackController: PlaybackController by inject()
     private val pushNotificationManager: PushNotificationManager by inject()
     private val appLog: AppLog by inject()
 
@@ -82,7 +82,7 @@ class AudioEditSaveWorker(
         return result.fold(
             onSuccess = { saved ->
                 val notice = withContext(Dispatchers.Main) {
-                    mediaControllerManager.completeAudioEditSave(
+                    playbackController.completeAudioEditSave(
                         audioMedia = saved.audioMedia,
                         isOverwrite = saved is SavedAudioEdit.Overwritten,
                     )

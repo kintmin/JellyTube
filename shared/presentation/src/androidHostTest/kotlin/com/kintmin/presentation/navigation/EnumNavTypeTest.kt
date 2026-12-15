@@ -1,4 +1,4 @@
-package com.kintmin.presentation
+package com.kintmin.presentation.navigation
 
 import com.kintmin.presentation.navigation.EnumNavType
 import com.kintmin.presentation.ui.main.MainTabItem

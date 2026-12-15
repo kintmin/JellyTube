@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 internal class IosStartAudioEditSave(
     private val applyAudioEditUseCase: ApplyAudioEditUseCase,
     private val saveEditedAudioAsNewMediaUseCase: SaveEditedAudioAsNewMediaUseCase,
-    private val mediaControllerManager: PlaybackController,
+    private val playbackController: PlaybackController,
     private val appLog: AppLog,
     private val scope: CoroutineScope,
 ) : StartAudioEditSave {
@@ -50,7 +50,7 @@ internal class IosStartAudioEditSave(
 
             result
                 .onSuccess { audioMedia ->
-                    runCatching { IosLocalNotification.show(mediaControllerManager.completeAudioEditSave(audioMedia, isOverwrite)) }
+                    runCatching { IosLocalNotification.show(playbackController.completeAudioEditSave(audioMedia, isOverwrite)) }
                         .onFailure { log(it) }
                 }
                 .onFailure { throwable ->

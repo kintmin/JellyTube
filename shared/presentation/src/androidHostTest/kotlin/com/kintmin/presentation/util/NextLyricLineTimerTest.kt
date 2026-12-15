@@ -1,4 +1,4 @@
-package com.kintmin.presentation
+package com.kintmin.presentation.util
 
 import com.kintmin.domain.lyrics.model.LyricsLine
 import com.kintmin.presentation.util.NextLyricLineTimer

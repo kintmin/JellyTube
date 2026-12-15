@@ -1,4 +1,4 @@
-package com.kintmin.presentation
+package com.kintmin.presentation.util
 
 import com.kintmin.presentation.util.Debounce
 import kotlinx.coroutines.coroutineScope

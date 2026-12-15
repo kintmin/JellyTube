@@ -102,7 +102,7 @@ class LyricsViewerViewModelTest {
             every { this@mockk.invoke() } answers { translationSupported }
         },
         executeLyricsVariantCreation = startVariantCreation,
-        mediaControllerManager = controller,
+        playbackController = controller,
     )
 
     @Before

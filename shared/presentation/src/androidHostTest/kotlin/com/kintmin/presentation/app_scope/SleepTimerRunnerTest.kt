@@ -34,7 +34,7 @@ class SleepTimerRunnerTest {
     /** 페이드가 끝나 일시정지된 상태를 기본으로 둔다. 끊기를 보는 테스트만 true 로 바꾼다. */
     private var isMainPlaying = false
 
-    private val mediaControllerManager: PlaybackController = mockk(relaxed = true) {
+    private val playbackController: PlaybackController = mockk(relaxed = true) {
         every { isPlaying } answers { isMainPlaying }
         every { setPlaybackVolume(any()) } answers { volumes += firstArg<Float>() }
     }
@@ -69,7 +69,7 @@ class SleepTimerRunnerTest {
         runCurrent()
 
         assertEquals(emptyList<Float>(), volumes)
-        verify(exactly = 0) { mediaControllerManager.pause() }
+        verify(exactly = 0) { playbackController.pause() }
     }
 
     @Test
@@ -83,7 +83,7 @@ class SleepTimerRunnerTest {
         val ramp = volumes.dropLast(1)
         assertEquals(SleepTimerFadeOut.TICK_COUNT, ramp.size)
         ramp.zipWithNext { previous, next -> assertTrue(next < previous) }
-        verify(exactly = 1) { mediaControllerManager.pause() }
+        verify(exactly = 1) { playbackController.pause() }
     }
 
     @Test
@@ -108,7 +108,7 @@ class SleepTimerRunnerTest {
         runCurrent()
 
         assertEquals(1f, volumes.last(), 0.0001f)
-        verify(exactly = 0) { mediaControllerManager.pause() }
+        verify(exactly = 0) { playbackController.pause() }
     }
 
     @Test
@@ -121,7 +121,7 @@ class SleepTimerRunnerTest {
         runCurrent()
 
         verifyOrder {
-            mediaControllerManager.pause()
+            playbackController.pause()
             announcementPlayer.play("/audio/goodnight.m4a", any(), 0)
         }
     }
@@ -205,7 +205,7 @@ class SleepTimerRunnerTest {
         runner.start(total = 30.minutes)
         advanceTimeBy(10.minutes)
         runCurrent()
-        every { mediaControllerManager.playingMediaItem } returns null
+        every { playbackController.playingMediaItem } returns null
         timeSource += 10.minutes
 
         assertEquals(20.minutes, runner.remaining)
@@ -213,7 +213,7 @@ class SleepTimerRunnerTest {
         advanceTimeBy(20.minutes + 1.seconds)
         runCurrent()
 
-        verify(exactly = 1) { mediaControllerManager.pause() }
+        verify(exactly = 1) { playbackController.pause() }
     }
 
     @Test
@@ -256,7 +256,7 @@ class SleepTimerRunnerTest {
     }
 
     private fun TestScope.runner() = SleepTimerRunner(
-        playbackController = mediaControllerManager,
+        playbackController = playbackController,
         announcementPlayer = announcementPlayer,
         appLog = appLog,
         timeSource = timeSource,

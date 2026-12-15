@@ -13,7 +13,7 @@ import kotlin.time.Duration.Companion.seconds
 
 class AudioEditSaveCompletionTest {
 
-    private val mediaControllerManager: PlaybackController = mockk {
+    private val playbackController: PlaybackController = mockk {
         every { tryReplaceMediaItem(any(), any()) } returns Result.success(Unit)
     }
 
@@ -33,11 +33,11 @@ class AudioEditSaveCompletionTest {
 
     @Test
     fun `덮어쓰면 다시 재생해도 갱신되지 않는 재생 큐의 항목을 편집본으로 바꾼다`() {
-        val notice = mediaControllerManager.completeAudioEditSave(audioMedia, isOverwrite = true)
+        val notice = playbackController.completeAudioEditSave(audioMedia, isOverwrite = true)
 
         assertEquals(WorkResultNotice.AudioEditSave.OverwriteSuccess("곡", 7), notice)
         verify(exactly = 1) {
-            mediaControllerManager.tryReplaceMediaItem(
+            playbackController.tryReplaceMediaItem(
                 mediaId = 7,
                 mediaItem = match { it.mediaFileUri == "/audio/edited.m4a" && it.mediaDurationMs == 120_000L },
             )
@@ -46,9 +46,9 @@ class AudioEditSaveCompletionTest {
 
     @Test
     fun `새 음원으로 저장하면 재생 큐를 건드리지 않는다`() {
-        val notice = mediaControllerManager.completeAudioEditSave(audioMedia, isOverwrite = false)
+        val notice = playbackController.completeAudioEditSave(audioMedia, isOverwrite = false)
 
         assertEquals(WorkResultNotice.AudioEditSave.NewMediaSuccess("곡", 7), notice)
-        verify(exactly = 0) { mediaControllerManager.tryReplaceMediaItem(any(), any()) }
+        verify(exactly = 0) { playbackController.tryReplaceMediaItem(any(), any()) }
     }
 }

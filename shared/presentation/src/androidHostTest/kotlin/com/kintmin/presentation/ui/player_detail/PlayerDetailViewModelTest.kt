@@ -534,7 +534,7 @@ class PlayerDetailViewModelTest {
     }
 
     private fun viewModel() = PlayerDetailViewModel(
-        mediaControllerManager = manager,
+        playbackController = manager,
         sleepTimerRunner = sleepTimerRunner,
         repeatRangeRunner = repeatRangeRunner,
         fetchIsPlaybackRepeatingFlowUseCase = mockk(relaxed = true),

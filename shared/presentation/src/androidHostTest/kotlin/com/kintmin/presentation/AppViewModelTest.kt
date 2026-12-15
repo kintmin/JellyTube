@@ -89,7 +89,7 @@ class AppViewModelTest {
     @Test
     fun `저장한 재생 설정은 화면을 열지 않아도 앱이 뜨면 플레이어에 건다`() {
         AppViewModel(
-            mediaControllerManager = manager,
+            playbackController = manager,
             importSharedAudioMediaUseCase = mockk(),
             ensureSystemPlaylistsUseCase = mockk(relaxed = true),
             fetchIsPlaybackRepeatingFlowUseCase = mockk { every { this@mockk() } returns flowOf(true) },
@@ -303,7 +303,7 @@ class AppViewModelTest {
     }
 
     private fun createViewModel(secretScreensLeft: Boolean = true) = AppViewModel(
-        mediaControllerManager = manager,
+        playbackController = manager,
         importSharedAudioMediaUseCase = importSharedAudioMediaUseCase,
         ensureSystemPlaylistsUseCase = mockk(relaxed = true),
         fetchIsPlaybackRepeatingFlowUseCase = mockk { every { this@mockk() } returns flowOf(false) },

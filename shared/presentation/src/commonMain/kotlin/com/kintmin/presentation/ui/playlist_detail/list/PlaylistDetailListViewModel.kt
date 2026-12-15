@@ -36,7 +36,7 @@ class PlaylistDetailListViewModel constructor(
     private val deleteAudioTrackListUseCase: DeleteAudioTrackListUseCase,
     private val deleteAudioMediaListUseCase: DeleteAudioMediaListUseCase,
     private val updateTrackSequenceUseCase: UpdateTrackSequenceUseCase,
-    private val mediaControllerManager: PlaybackController,
+    private val playbackController: PlaybackController,
     private val checkAudioPlayableUseCase: CheckAudioPlayableUseCase,
     private val appLog: AppLog,
 ) : ViewModel() {
@@ -158,7 +158,7 @@ class PlaylistDetailListViewModel constructor(
                     mediaArtworkFileUri = it.imageFileFullPath,
                 )
             }
-            mediaControllerManager.playFromPlaylist(playlistId, id, mediaControlDataList)
+            playbackController.playFromPlaylist(playlistId, id, mediaControlDataList)
                 .onFailure { appLog.sendErrorLog(ErrorLog("PlaylistDetailList", "재생 시작 실패: playlistId=$playlistId mediaId=$id", it)) }
         }
     }

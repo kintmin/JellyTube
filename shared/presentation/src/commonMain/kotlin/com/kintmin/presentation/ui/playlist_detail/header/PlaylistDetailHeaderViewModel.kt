@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
 
 class PlaylistDetailHeaderViewModel constructor(
     savedStateHandle: SavedStateHandle,
-    private val mediaControllerManager: PlaybackController,
+    private val playbackController: PlaybackController,
     fetchPlaylistFlowUseCase: FetchPlaylistFlowUseCase,
     fetchIsPlaybackRepeatingFlowUseCase: FetchIsPlaybackRepeatingFlowUseCase,
     fetchIsPlaybackShufflingFlowUseCase: FetchIsPlaybackShufflingFlowUseCase,
@@ -106,7 +106,7 @@ class PlaylistDetailHeaderViewModel constructor(
     private fun playbackPlaylist() {
         viewModelScope.launch {
             val mediaControlDataList = fetchAudioMediaListFlowUseCase(playlistId).first().map { it.audioMedia.toMediaControlData() }
-            mediaControllerManager.playFromPlaylist(playlistId, null, mediaControlDataList)
+            playbackController.playFromPlaylist(playlistId, null, mediaControlDataList)
                 .onFailure { appLog.sendErrorLog(ErrorLog("PlaylistDetailHeader", "재생 시작 실패: playlistId=$playlistId", it)) }
         }
     }

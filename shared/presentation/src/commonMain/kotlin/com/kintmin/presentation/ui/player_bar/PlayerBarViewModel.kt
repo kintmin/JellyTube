@@ -15,10 +15,10 @@ import kotlin.time.DurationUnit
 import kotlin.time.toDuration
 
 class PlayerBarViewModel constructor(
-    private val mediaControllerManager: PlaybackController,
+    private val playbackController: PlaybackController,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(buildUiState(mediaControllerManager.playingMediaItem))
+    private val _uiState = MutableStateFlow(buildUiState(playbackController.playingMediaItem))
 
     val uiState: StateFlow<PlayerBarUiState> = _uiState.asStateFlow()
 
@@ -33,31 +33,31 @@ class PlayerBarViewModel constructor(
     private fun handleIntent(intent: PlayerBarIntent) {
         when (intent) {
             PlayerBarIntent.OnClickPlayOrPauseButton -> {
-                if (mediaControllerManager.isPlaying) {
-                    mediaControllerManager.pause()
+                if (playbackController.isPlaying) {
+                    playbackController.pause()
                 } else {
-                    mediaControllerManager.resume()
+                    playbackController.resume()
                 }
                 _uiState.update {
-                    it.copy(isPlaying = mediaControllerManager.isPlaying)
+                    it.copy(isPlaying = playbackController.isPlaying)
                 }
             }
 
             PlayerBarIntent.OnRefreshMediaData -> {
-                val currentDuration = mediaControllerManager.currentPosition?.toDuration(DurationUnit.MILLISECONDS)
+                val currentDuration = playbackController.currentPosition?.toDuration(DurationUnit.MILLISECONDS)
 
-                val playingMediaItem = mediaControllerManager.playingMediaItem
+                val playingMediaItem = playbackController.playingMediaItem
                 val isSameMedia = uiState.value.id == (playingMediaItem?.mediaId ?: "") &&
                     uiState.value.playbackDuration == (playingMediaItem?.mediaDurationMs ?: 0L).milliseconds &&
                     uiState.value.playlistId == currentPlaylistIdOf(playingMediaItem) &&
                     uiState.value.title == (playingMediaItem?.mediaTitle ?: "") &&
                     uiState.value.imageFileFullPath == playingMediaItem?.mediaArtworkFileUri
-                val isChangePlaying = mediaControllerManager.isPlaying != uiState.value.isPlaying || currentDuration == null
+                val isChangePlaying = playbackController.isPlaying != uiState.value.isPlaying || currentDuration == null
                 if (!isSameMedia) {
                     _uiState.update { buildUiState(playingMediaItem) }
                 } else if (isChangePlaying) {
                     _uiState.update {
-                        it.copy(isPlaying = mediaControllerManager.isPlaying)
+                        it.copy(isPlaying = playbackController.isPlaying)
                     }
                 } else {
                     _uiState.update {
@@ -72,12 +72,12 @@ class PlayerBarViewModel constructor(
         id = item?.mediaId ?: "",
         playlistId = currentPlaylistIdOf(item),
         title = item?.mediaTitle ?: "",
-        currentDuration = (mediaControllerManager.currentPosition ?: 0).milliseconds,
+        currentDuration = (playbackController.currentPosition ?: 0).milliseconds,
         playbackDuration = (item?.mediaDurationMs ?: 0L).milliseconds,
         imageFileFullPath = item?.mediaArtworkFileUri,
-        isPlaying = mediaControllerManager.isPlaying,
+        isPlaying = playbackController.isPlaying,
     )
 
     // 큐의 곡을 모두 지워도 포트는 플레이리스트를 쥐고 있다. 걸린 곡이 없으면 듣는 플레이리스트도 없다.
-    private fun currentPlaylistIdOf(item: MediaControlData?) = mediaControllerManager.currentPlaylistId.takeIf { item != null }
+    private fun currentPlaylistIdOf(item: MediaControlData?) = playbackController.currentPlaylistId.takeIf { item != null }
 }

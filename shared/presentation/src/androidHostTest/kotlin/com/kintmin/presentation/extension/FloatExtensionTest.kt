@@ -1,4 +1,4 @@
-package com.kintmin.presentation
+package com.kintmin.presentation.extension
 
 import com.kintmin.presentation.extension.toFixed
 import org.junit.Assert.assertEquals

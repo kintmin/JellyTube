@@ -69,7 +69,7 @@ class PlaylistDetailListViewModelTest {
         deleteAudioTrackListUseCase = mockk(relaxed = true),
         deleteAudioMediaListUseCase = mockk(relaxed = true),
         updateTrackSequenceUseCase = mockk(relaxed = true),
-        mediaControllerManager = playbackController,
+        playbackController = playbackController,
         checkAudioPlayableUseCase = checkAudioPlayable,
         appLog = mockk(relaxed = true),
     )
