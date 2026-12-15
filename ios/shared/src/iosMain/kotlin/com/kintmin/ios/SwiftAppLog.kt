@@ -1,4 +1,4 @@
-package com.kintmin.ios.bridge
+package com.kintmin.ios
 
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag

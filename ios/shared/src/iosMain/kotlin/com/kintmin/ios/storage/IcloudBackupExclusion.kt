@@ -1,4 +1,4 @@
-package com.kintmin.ios
+package com.kintmin.ios.storage
 
 import com.kintmin.log.AppLog
 import com.kintmin.log.model.ErrorLog

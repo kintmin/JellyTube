@@ -1,4 +1,4 @@
-package com.kintmin.ios.step
+package com.kintmin.ios.adapter
 
 import com.kintmin.domain.step.StepSlot
 import com.kintmin.domain.step.model.StepData

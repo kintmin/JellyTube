@@ -4,7 +4,8 @@ import androidx.compose.ui.window.ComposeUIViewController
 import com.kintmin.data.youtube.IosYoutubeTransferBridge
 import com.kintmin.domain.app_setting.usecase.FetchIsStepEnabledFlowUseCase
 import com.kintmin.domain.user.usecase.RegisterUserUseCase
-import com.kintmin.ios.download.IosDownloadTargetStore
+import com.kintmin.ios.storage.IosDownloadTargetStore
+import com.kintmin.ios.storage.excludeAppDataFromIcloudBackup
 import com.kintmin.ios.notification.localNotificationDeepLinkOf
 import com.kintmin.presentation.navigation.AppIntent
 import com.kintmin.presentation.navigation.AppViewModel

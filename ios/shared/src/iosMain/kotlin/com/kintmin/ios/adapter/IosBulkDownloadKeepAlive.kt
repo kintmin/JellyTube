@@ -1,6 +1,5 @@
 package com.kintmin.ios.adapter
 
-import com.kintmin.ios.task.IosRunningTaskTracker
 import com.kintmin.presentation.platform.continueInBackgroundWhile
 import com.kintmin.presentation.port.BulkDownloadKeepAlive
 import com.kintmin.presentation.port.model.BulkDownloadTask

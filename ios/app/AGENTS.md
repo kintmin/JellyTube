@@ -33,15 +33,19 @@ iOS 쪽은 두 곳으로 나뉘고 **둘 다 "조립과 OS 호출" 만 한다 �
 
 | 자리 | 가시성 | 무엇 |
 |---|---|---|
-| 최상위 | public | **Swift 가 부르는** 함수 — DI 초기화, 앱 시작, 화면 컨트롤러, 외부 진입 전달 |
+| 최상위 | public | **Swift 가 부르는** 함수와 그 인자 타입 — DI 초기화, 앱 시작, 화면 컨트롤러, 외부 진입 전달, 로그·기록 전달 |
 | `bridge/` | public | **Swift 가 구현하는** Kotlin 인터페이스와 그 거울 DTO |
-| `adapter/` | internal | **port 의 iOS 구현 전부**와 그 바인딩 |
-| 그 외 | internal | adapter 가 아닌 iOS 내부 로직 |
+| `adapter/` | internal | **port 의 iOS 구현 전부**와 그 바인딩, 그리고 adapter 만 쓰는 부품 |
+| 그 외 | internal | 진입점이 쓰는 iOS 내부 로직. 폴더는 기구 이름으로 짓는다 |
+
+**최상위와 `bridge/` 는 호출 방향으로 가른다.** Swift → Kotlin 은 최상위, Kotlin → Swift 는 `bridge/` 다.
+bridge 인터페이스는 **그것을 부르는 모듈**이 선언한다 — `shared:data` 가 Swift 를 직접 부르면 그
+iosMain 에 있다.
 
 **Rules**:
 - **adapter 는 한 자리에 모은다.** Swift 브릿지에 기대는지 여부로 나누지 않는다 — 브릿지를 쓰는
   것도 그냥 adapter다. 가르는 선은 **Swift 가 보는가**뿐이다.
-- **adapter 가 아니면 `adapter/` 에 두지 않는다.** 아무 port 도 구현하지 않는 내부 기구가 그렇다.
+- **진입점이 직접 부르는 것은 `adapter/` 에 두지 않는다.** adapter 만 쓰는 부품은 `adapter/` 에 둔다.
   진입점이 `adapter/` 를 import 하는 모양이 되면 신호다.
 - DI 바인딩은 **한 자리**다. 진입점에 인라인으로 모듈을 두지 않는다 — 브릿지를 넘겨야 하면
   모듈을 함수로 만든다.
@@ -57,7 +61,7 @@ Kotlin 쪽에 있기 때문이다. iOS 는 그 역할을 Swift 가 가져갔고 
 대부분의 adapter 가 플랫폼 기구 없이 코루틴 스코프만 쓴다. 기구 축으로 나누면 몇 칸만 차고
 나머지가 "기타" 로 몰린다.
 
-**기능별 분류를 찾는다면 Swift 쪽을 봐야 한다** — 거기가 Android 의 서비스·워커에 대응하는 자리다.
+Android 의 서비스·워커에 대응하는 실체는 Swift 쪽 bridge 구현이다.
 
 ---
 
@@ -67,6 +71,11 @@ Kotlin 쪽에 있기 때문이다. iOS 는 그 역할을 Swift 가 가져갔고 
    SwiftUI 수명주기에 묶여야만 동작하는 API. 그런 API 는 **루트 뷰에 붙여 두어야** 요청이
    끝난다 — 떼면 영영 완료되지 않는다.
 2. **Kotlin 으로 쓰면 더 나빠지는 네이티브 엔진** — 오디오 재생 엔진, 백그라운드 전송 세션.
+
+**폴더는 구현하는 bridge 하나가 한 칸이다.** `Bridge/` 아래 폴더 이름은 그 bridge 의 이름이고, 그
+엔진과 보조 타입도 같은 칸에 둔다. 기능 이름으로 묶지 않는다. 앱 전체에 걸리는 것(`Info.plist`,
+Bridging Header)은 루트다. Xcode 프로젝트는 폴더 동기화를 쓰지 않아 파일을 옮기면 그룹 경로도 함께
+바뀌어야 한다 — Xcode 에서 옮긴다.
 
 ### 브릿지 패턴 — Swift 가 Kotlin 인터페이스를 구현한다
 

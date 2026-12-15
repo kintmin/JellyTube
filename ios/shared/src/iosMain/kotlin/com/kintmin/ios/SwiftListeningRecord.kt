@@ -1,4 +1,4 @@
-package com.kintmin.ios.bridge
+package com.kintmin.ios
 
 import com.kintmin.domain.listening_stats.model.ListenStartReason
 import com.kintmin.presentation.listening_stats.ListeningRecorder

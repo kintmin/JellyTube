@@ -1,4 +1,4 @@
-package com.kintmin.ios.bridge
+package com.kintmin.ios
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

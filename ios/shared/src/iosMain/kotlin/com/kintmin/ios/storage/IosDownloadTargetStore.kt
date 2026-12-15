@@ -1,4 +1,4 @@
-package com.kintmin.ios.download
+package com.kintmin.ios.storage
 
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi

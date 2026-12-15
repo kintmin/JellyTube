@@ -5,7 +5,7 @@ import com.kintmin.ios.bridge.IosKaraokePlayerBridge
 import com.kintmin.ios.bridge.IosMediaControllerBridge
 import com.kintmin.ios.bridge.IosMigrationSourceBrowserBridge
 import com.kintmin.ios.bridge.IosRainEffectBridge
-import com.kintmin.ios.download.IosDownloadTargetStore
+import com.kintmin.ios.storage.IosDownloadTargetStore
 import com.kintmin.presentation.platform.IosRainEffectViewFactory
 import com.kintmin.presentation.port.AudioPreviewPlayer
 import com.kintmin.presentation.port.DataMigrationSendController

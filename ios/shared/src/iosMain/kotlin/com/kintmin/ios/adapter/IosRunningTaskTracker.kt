@@ -1,4 +1,4 @@
-package com.kintmin.ios.task
+package com.kintmin.ios.adapter
 
 import com.kintmin.presentation.port.model.RunningTask
 import kotlinx.coroutines.flow.MutableStateFlow

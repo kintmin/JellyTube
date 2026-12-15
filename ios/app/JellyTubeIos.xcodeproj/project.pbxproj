@@ -88,8 +88,8 @@
 			children = (
 				4A0000000000000000000007 /* JellyTubeIosApp.swift */,
 				4A0000000000000000000090 /* Info.plist */,
-				C9E4F40C2FD13000009FB07B /* YoutubeTransfer */,
-				4A0000000000000000000046 /* Shared */,
+				4A00000000000000000000F4 /* JellyTubeIos-Bridging-Header.h */,
+				4A0000000000000000000046 /* Bridge */,
 				4A0000000000000000000009 /* Assets.xcassets */,
 			);
 			path = JellyTubeIos;
@@ -113,16 +113,18 @@
 			path = YoutubeTransfer;
 			sourceTree = "<group>";
 		};
-		4A0000000000000000000046 /* Shared */ = {
+		4A0000000000000000000046 /* Bridge */ = {
 			isa = PBXGroup;
 			children = (
+				4A00000000000000000000FC /* KaraokePlayer */,
+				4A00000000000000000000C2 /* LyricsTranslator */,
 				4A0000000000000000000086 /* MediaController */,
-				4A00000000000000000000B2 /* Migration */,
-				4A00000000000000000000C2 /* Translation */,
+				4A00000000000000000000B2 /* MigrationSourceBrowser */,
+				4A00000000000000000000FA /* PitchEstimator */,
 				4A00000000000000000000F2 /* RainEffect */,
-				4A00000000000000000000FA /* KaraokePitch */,
+				C9E4F40C2FD13000009FB07B /* YoutubeTransfer */,
 			);
-			path = Shared;
+			path = Bridge;
 			sourceTree = "<group>";
 		};
 		4A0000000000000000000086 /* MediaController */ = {
@@ -136,36 +138,42 @@
 			path = MediaController;
 			sourceTree = "<group>";
 		};
-		4A00000000000000000000B2 /* Migration */ = {
+		4A00000000000000000000B2 /* MigrationSourceBrowser */ = {
 			isa = PBXGroup;
 			children = (
 				4A00000000000000000000B0 /* MigrationSourceBrowserBridgeImpl.swift */,
 			);
-			path = Migration;
+			path = MigrationSourceBrowser;
 			sourceTree = "<group>";
 		};
-		4A00000000000000000000FA /* KaraokePitch */ = {
+		4A00000000000000000000FA /* PitchEstimator */ = {
 			isa = PBXGroup;
 			children = (
 				4A00000000000000000000F6 /* PitchEstimatorBridgeImpl.swift */,
-				4A00000000000000000000F8 /* KaraokePlayerBridgeImpl.swift */,
 			);
-			path = KaraokePitch;
+			path = PitchEstimator;
 			sourceTree = "<group>";
 		};
-		4A00000000000000000000C2 /* Translation */ = {
+		4A00000000000000000000FC /* KaraokePlayer */ = {
+			isa = PBXGroup;
+			children = (
+				4A00000000000000000000F8 /* KaraokePlayerBridgeImpl.swift */,
+			);
+			path = KaraokePlayer;
+			sourceTree = "<group>";
+		};
+		4A00000000000000000000C2 /* LyricsTranslator */ = {
 			isa = PBXGroup;
 			children = (
 				4A00000000000000000000C0 /* LyricsTranslatorBridgeImpl.swift */,
 			);
-			path = Translation;
+			path = LyricsTranslator;
 			sourceTree = "<group>";
 		};
 		4A00000000000000000000F2 /* RainEffect */ = {
 			isa = PBXGroup;
 			children = (
 				4A00000000000000000000F0 /* RainEffectBridgeImpl.swift */,
-				4A00000000000000000000F4 /* JellyTubeIos-Bridging-Header.h */,
 			);
 			path = RainEffect;
 			sourceTree = "<group>";
@@ -432,7 +440,7 @@
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
-				SWIFT_OBJC_BRIDGING_HEADER = "JellyTubeIos/Shared/RainEffect/JellyTubeIos-Bridging-Header.h";
+				SWIFT_OBJC_BRIDGING_HEADER = "JellyTubeIos/JellyTubeIos-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -488,7 +496,7 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_COMPILATION_MODE = wholemodule;
-				SWIFT_OBJC_BRIDGING_HEADER = "JellyTubeIos/Shared/RainEffect/JellyTubeIos-Bridging-Header.h";
+				SWIFT_OBJC_BRIDGING_HEADER = "JellyTubeIos/JellyTubeIos-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
