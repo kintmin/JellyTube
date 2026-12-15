@@ -20,7 +20,7 @@ import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.platform.device.continueInBackgroundWhile
+import com.kintmin.presentation.platform.continueInBackgroundWhile
 import com.kintmin.presentation.port.playback.PlaybackController
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job

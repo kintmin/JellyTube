@@ -8,7 +8,7 @@ import com.kintmin.ios.notification.IosLocalNotification
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.ErrorLog
-import com.kintmin.presentation.platform.device.continueInBackgroundWhile
+import com.kintmin.presentation.platform.continueInBackgroundWhile
 import com.kintmin.presentation.port.playback.PlaybackController
 import com.kintmin.presentation.port.background_work.StartAudioEditSave
 import com.kintmin.presentation.port.playback.completeAudioEditSave

@@ -1,4 +1,4 @@
-package com.kintmin.presentation.component
+package com.kintmin.presentation.extension
 
 import com.kintmin.domain.audio_media.model.DownloadFailureCause
 

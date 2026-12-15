@@ -1,6 +1,6 @@
-package com.kintmin.desktop.update
+package com.kintmin.desktop
 
-import com.kintmin.desktop.MainViewModel
+import com.kintmin.desktop.update.DesktopRelease
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

@@ -1,4 +1,4 @@
-package com.kintmin.data.local_db
+package com.kintmin.data.local_db.mapper
 
 import com.kintmin.data.local_db.mapper.toAudioFile
 import com.kintmin.data.local_db.model.AudioMediaEntity

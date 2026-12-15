@@ -1,4 +1,4 @@
-package com.kintmin.presentation.platform.device
+package com.kintmin.presentation.platform
 
 /** 유예는 길어야 수십 초라 긴 작업의 주된 수단이 아니다. 잠깐 다른 앱을 보고 오는 동안 하던 일을 마치는 정도다. */
 actual suspend fun <T> continueInBackgroundWhile(block: suspend () -> T): T =

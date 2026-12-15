@@ -1,4 +1,4 @@
-package com.kintmin.data.local_db
+package com.kintmin.data.local_db.dao
 
 import androidx.room.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver

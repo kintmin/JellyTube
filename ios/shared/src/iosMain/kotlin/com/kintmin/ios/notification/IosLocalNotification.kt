@@ -8,7 +8,7 @@ import platform.UserNotifications.UNUserNotificationCenter
 
 private const val DEEP_LINK_KEY = "deepLink"
 
-fun localNotificationDeepLinkOf(userInfo: Map<Any?, *>): String? = userInfo[DEEP_LINK_KEY] as? String
+internal fun localNotificationDeepLinkOf(userInfo: Map<Any?, *>): String? = userInfo[DEEP_LINK_KEY] as? String
 
 /** 작업이 끝났을 때 한 번 띄우는 로컬 알림. 권한이 없으면 시스템이 조용히 버린다. */
 internal object IosLocalNotification {
