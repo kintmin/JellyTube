@@ -4,16 +4,19 @@ import com.kintmin.domain.app_setting.ListeningModePlacement
 import com.kintmin.domain.app_setting.model.ListeningModeCover
 import com.kintmin.domain.app_setting.model.ListeningModePanel
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ListeningModePlacementTest {
 
     @Test
     fun `가사 줄 수는 가장 가까운 홀수로 맞춘다`() {
-        assertEquals(1, ListeningModePlacement.snapLyricsLineCount(0.2f))
-        assertEquals(3, ListeningModePlacement.snapLyricsLineCount(2.1f))
-        assertEquals(5, ListeningModePlacement.snapLyricsLineCount(4.2f))
-        assertEquals(5, ListeningModePlacement.snapLyricsLineCount(9f))
+        listOf(0.2f, 2.1f, 4.2f, 9f).forEach { lines ->
+            val count = ListeningModePlacement.snapLyricsLineCount(lines)
+
+            assertTrue("lines=$lines", count in ListeningModePlacement.LYRICS_LINE_COUNTS)
+            assertEquals("lines=$lines", 1, count % 2)
+        }
     }
 
     @Test

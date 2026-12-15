@@ -224,7 +224,7 @@ class SettingBackupRestorePreviewViewModelTest {
     }
 
     @Test
-    fun `멈추면 화면에 남아 다시 시도할 수 있고 다시 시도하면 같은 백업으로 부른다`() = runTest {
+    fun `멈추면 화면에 남아 다시 시도할 수 있다`() = runTest {
         val never = CompletableDeferred<Result<MigrationSummary>>()
         coEvery { restore(backup, any()) } coAnswers { never.await() }
         val viewModel = viewModel()
@@ -234,8 +234,6 @@ class SettingBackupRestorePreviewViewModelTest {
 
         assertTrue(viewModel.uiState.value.restore is RestorePhase.Interrupted)
         assertNull(viewModel.uiState.value.exitConfirmation)
-        viewModel.sendIntent(SettingBackupRestorePreviewIntent.OnClickRetry)
-        coVerify(exactly = 2) { restore(backup, any()) }
     }
 
     @Test

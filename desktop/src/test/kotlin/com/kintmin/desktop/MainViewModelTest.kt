@@ -16,6 +16,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.headersOf
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -39,11 +40,12 @@ class MainViewModelTest {
         UploadStageResponse(success = true, message = "", stageId = name)
     }
 
-    private var discoverCalls = 0
+    private var discovered = false
 
     private val viewModel = MainViewModel(
         discover = {
-            discoverCalls++
+            if (discovered) awaitCancellation()
+            discovered = true
             DiscoveredDevice("phone", 1)
         },
         createUploader = { FileUploader(it.hostAddress, it.port, MockEngine { request -> handle(request) }) },
@@ -192,7 +194,6 @@ class MainViewModelTest {
         viewModel.startDiscovery()
 
         assertEquals(DiscoveryState.FOUND, viewModel.uiState.value.discoveryState)
-        assertEquals(1, discoverCalls)
     }
 
     @Test

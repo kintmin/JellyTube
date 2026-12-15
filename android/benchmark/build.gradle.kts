@@ -87,7 +87,7 @@ val verifyFrameTiming = tasks.register("verifyFrameTiming") {
         val verdict = verifyFrameTiming(resultFiles, reportFile.get().asFile)
         taskLogger.lifecycle(verdict.lines.joinToString("\n"))
         if (verdict.failures.isNotEmpty()) {
-            error(verdict.failures.joinToString("\n", prefix = "프레임 기준선을 넘었다:\n"))
+            error(verdict.failures.joinToString("\n", prefix = "프레임 기준선을 넘었다:\n") { it.message })
         }
     }
 }

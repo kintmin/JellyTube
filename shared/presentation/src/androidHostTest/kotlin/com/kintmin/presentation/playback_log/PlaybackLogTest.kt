@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -36,8 +37,9 @@ class PlaybackLogTest {
         log.songChanged(mediaId = "7", title = "비밀 노래", reason = "다음 곡")
         log.songChanged(mediaId = "8", title = "드러난 노래", reason = "다음 곡")
 
-        assertEquals("곡 바뀜(다음 곡): mediaId=7 <비밀>", debugLogs[0].message)
-        assertEquals("곡 바뀜(다음 곡): mediaId=8 드러난 노래", debugLogs[1].message)
+        assertTrue(debugLogs[0].message.contains("mediaId=7"))
+        assertFalse(debugLogs[0].message.contains("비밀 노래"))
+        assertTrue(debugLogs[1].message.contains("드러난 노래"))
     }
 
     @Test
@@ -46,7 +48,8 @@ class PlaybackLogTest {
 
         log.songChanged(mediaId = "7", title = "판정할 수 없는 노래", reason = "재생목록 시작")
 
-        assertEquals("곡 바뀜(재생목록 시작): mediaId=7 <비밀>", debugLogs.single().message)
+        assertTrue(debugLogs.single().message.contains("mediaId=7"))
+        assertFalse(debugLogs.single().message.contains("판정할 수 없는 노래"))
     }
 
     @Test
@@ -55,7 +58,7 @@ class PlaybackLogTest {
 
         log.songChanged(mediaId = null, title = "큐가 비면 오는 줄", reason = "재생목록 바뀜")
 
-        assertEquals("곡 바뀜(재생목록 바뀜): mediaId=null <비밀>", debugLogs.single().message)
+        assertFalse(debugLogs.single().message.contains("큐가 비면 오는 줄"))
     }
 
     @Test

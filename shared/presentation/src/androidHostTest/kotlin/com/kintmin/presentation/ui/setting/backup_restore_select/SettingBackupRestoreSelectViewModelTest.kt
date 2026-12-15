@@ -2,7 +2,6 @@ package com.kintmin.presentation.ui.setting.backup_restore_select
 
 import com.kintmin.domain.backup.model.FolderBackup
 import com.kintmin.domain.backup.usecase.FetchFolderBackupsUseCase
-import com.kintmin.presentation.ui.setting.backup_restore.BackupFileItem
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -49,8 +48,8 @@ class SettingBackupRestoreSelectViewModelTest {
         viewModel.sendIntent(SettingBackupRestoreSelectIntent.OnResume)
 
         assertEquals(
-            SettingBackupRestoreSelectUiState.Loaded(listOf(BackupFileItem(legacy.fileName, "이전 버전의 백업"))),
-            viewModel.uiState.value,
+            listOf(legacy.fileName),
+            (viewModel.uiState.value as SettingBackupRestoreSelectUiState.Loaded).backups.map { it.fileName },
         )
     }
 

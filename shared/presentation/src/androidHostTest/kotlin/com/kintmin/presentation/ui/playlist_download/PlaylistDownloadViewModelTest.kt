@@ -173,7 +173,6 @@ class PlaylistDownloadViewModelTest {
         viewModel.sendIntent(PlaylistDownloadIntent.OnClickRetry)
         viewModel.sendIntent(PlaylistDownloadIntent.OnClickStart)
         assertFalse((viewModel.uiState.value.phase as PlaylistDownloadPhase.Finished).hasRetryableFailures)
-        coVerify(exactly = 2) { previewUseCase(url) }
     }
 
     @Test

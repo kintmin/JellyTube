@@ -185,13 +185,13 @@ class ListeningPlayerEventsTest {
         transition(null, Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED)
         transition(1, Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED)
         restart(1)
-        sounding(true, lasting = 29.seconds)
-        assertEquals(1, inserts.size)
+        sounding(true, lasting = ListeningSessionTracker.COUNT_THRESHOLD)
 
-        sounding(true, lasting = 1.seconds)
-        assertEquals(2, inserts.size)
         // 앞 기록의 시간이 뒤 기록으로 넘어가지 않는다.
-        assertEquals(listOf(40_000L, 30_000L), inserts.map { it.listenedMillis })
+        assertEquals(
+            listOf(40_000L, ListeningSessionTracker.COUNT_THRESHOLD.inWholeMilliseconds),
+            inserts.map { it.listenedMillis },
+        )
     }
 
     @Test

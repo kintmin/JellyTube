@@ -78,7 +78,11 @@ class AppSettingListeningModeLayoutTest {
 
     @Test
     fun `모르는 이펙트 이름이면 기본 배치로 떨어진다`() = runTest {
-        val stored = saved(ListeningModeLayout.DEFAULT.copy(lyricsLineCount = 5)).replace("\"RAIN\"", "\"STORM\"")
+        val rain = ListeningModeLayout.DEFAULT.copy(
+            lyricsLineCount = 5,
+            effects = ListeningModeLayout.DEFAULT.effects.copy(weather = ListeningModeWeather.RAIN),
+        )
+        val stored = saved(rain).replace("\"RAIN\"", "\"STORM\"")
 
         assertEquals(ListeningModeLayout.DEFAULT, repository(stored).getListeningModeLayoutFlow().first())
     }

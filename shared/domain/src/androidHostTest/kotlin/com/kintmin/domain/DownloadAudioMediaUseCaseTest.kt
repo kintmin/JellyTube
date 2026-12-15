@@ -249,7 +249,8 @@ class DownloadAudioMediaUseCaseTest {
         useCase(downloadUrl, playlistIdOnDownload = SECRET_ID)
 
         coVerify { audioMediaRepository.downloadYoutubeAudio(downloadUrl, isSecret = true) }
-        verify { appLog.sendDebugLog(match { it.message == "받기 시작: $HIDDEN_TEXT" }) }
+        verify { appLog.sendDebugLog(any()) }
+        verify(inverse = true) { appLog.sendDebugLog(match { downloadUrl in it.message }) }
         verify {
             appLog.sendSentryEvent(
                 match { it is SentryEvent.AddAudioMedia && it.source == HIDDEN_TEXT && it.audioMediaName == HIDDEN_TEXT },

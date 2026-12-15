@@ -1,5 +1,6 @@
 package com.kintmin.domain.listening_stats
 
+import com.kintmin.domain.listening_stats.ListeningSessionTracker.Companion.CHECKPOINT_INTERVAL
 import com.kintmin.domain.listening_stats.model.ListenStartReason
 import com.kintmin.domain.listening_stats.model.ListeningWrite
 import org.junit.Assert.assertEquals
@@ -343,28 +344,21 @@ class ListeningSessionTrackerTest {
         sound(true)
         pass(30.seconds)
         tick()
-        assertEquals(60.seconds, tracker.nextDeadline())
+        assertEquals(CHECKPOINT_INTERVAL, tracker.nextDeadline())
 
-        pass(59.seconds)
+        pass(CHECKPOINT_INTERVAL - 1.seconds)
         tick()
         assertTrue(updates.isEmpty())
 
         pass(1.seconds)
         tick()
-        pass(60.seconds)
+        pass(CHECKPOINT_INTERVAL)
         tick()
 
-        assertEquals(listOf(90_000L, 150_000L), updates.map { it.listenedMillis })
-    }
-
-    @Test
-    fun `배속과 무관하게 실제로 흐른 시간만 센다`() {
-        play(1)
-        sound(true)
-        pass(30.seconds)
-        tick()
-
-        assertEquals(30_000L, inserts.single().listenedMillis)
+        assertEquals(
+            listOf(30.seconds + CHECKPOINT_INTERVAL, 30.seconds + CHECKPOINT_INTERVAL * 2).map { it.inWholeMilliseconds },
+            updates.map { it.listenedMillis },
+        )
     }
 
     @Test

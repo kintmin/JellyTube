@@ -15,9 +15,12 @@ class NowPlayingBarsTest {
             levels += barLevelAt(phase)
         }
 
-        assertTrue(levels.all { it in 0.3f..1f })
-        assertTrue(levels.max() > 0.95f)
-        assertTrue(levels.min() < 0.35f)
+        val lowest = barLevelAt(0f)
+        val highest = barLevelAt(0.5f)
+        val margin = (highest - lowest) * 0.1f
+        assertTrue(levels.all { it in lowest..highest })
+        assertTrue(levels.max() > highest - margin)
+        assertTrue(levels.min() < lowest + margin)
     }
 
     @Test

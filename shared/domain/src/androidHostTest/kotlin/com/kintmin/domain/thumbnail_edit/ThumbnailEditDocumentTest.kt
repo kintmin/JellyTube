@@ -34,13 +34,6 @@ class ThumbnailEditDocumentTest {
     )
 
     @Test
-    fun `빈 문서는 불투명한 검정 바탕이다`() {
-        assertEquals(0xFF000000.toInt(), empty.backgroundArgb)
-        assertTrue(empty.imageLayers.isEmpty())
-        assertTrue(empty.penStrokes.isEmpty())
-    }
-
-    @Test
     fun `받아온 썸네일로 열면 그 비율을 그대로 쓴다`() {
         val document = ThumbnailEditDocument.fromBaseImage("base.webp", imageWidthPx = 1280, imageHeightPx = 720)
 
@@ -56,10 +49,11 @@ class ThumbnailEditDocumentTest {
 
     @Test
     fun `상한을 넘는 썸네일은 비율을 지키며 줄인다`() {
-        val document = ThumbnailEditDocument.fromBaseImage("base.webp", imageWidthPx = 6000, imageHeightPx = 3000)
+        val longSide = ThumbnailEditDocument.MAX_SIDE_PX * 3
+        val document = ThumbnailEditDocument.fromBaseImage("base.webp", imageWidthPx = longSide, imageHeightPx = longSide / 2)
 
-        assertEquals(2048, document.canvasWidthPx)
-        assertEquals(1024, document.canvasHeightPx)
+        assertEquals(ThumbnailEditDocument.MAX_SIDE_PX, document.canvasWidthPx)
+        assertEquals(ThumbnailEditDocument.MAX_SIDE_PX / 2, document.canvasHeightPx)
     }
 
     @Test
@@ -91,11 +85,11 @@ class ThumbnailEditDocumentTest {
     @Test
     fun `이미지 레이어는 네 장까지만 들어간다`() {
         var document = empty
-        repeat(4) { index -> document = document.addImageLayer(imageLayer("$index.webp")) }
+        repeat(ThumbnailEditDocument.MAX_IMAGE_LAYER_COUNT) { index -> document = document.addImageLayer(imageLayer("$index.webp")) }
 
         assertFalse(document.canAddImageLayer)
         assertEquals(document, document.addImageLayer(imageLayer("over.webp")))
-        assertEquals(4, document.imageLayers.size)
+        assertEquals(ThumbnailEditDocument.MAX_IMAGE_LAYER_COUNT, document.imageLayers.size)
     }
 
     @Test

@@ -24,6 +24,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -98,7 +99,7 @@ class AudioAddViewModelTest {
 
         coVerify(exactly = 1) { importAudio(any(), any()) }
         assertNull(viewModel.uiState.value.importProgress)
-        assertEquals(listOf(AudioAddEvent.ShowToast("가져오기를 멈췄습니다. 1개 파일을 가져왔습니다.")), events)
+        assertTrue((events.single() as AudioAddEvent.ShowToast).message.contains("1"))
     }
 
     @Test

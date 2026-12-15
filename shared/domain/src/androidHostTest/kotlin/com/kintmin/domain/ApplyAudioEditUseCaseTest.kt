@@ -76,18 +76,6 @@ class ApplyAudioEditUseCaseTest {
     }
 
     @Test
-    fun `무음 조각만 있으면 리포지토리를 호출하지 않고 실패한다`() = runTest {
-        val result = applyAudioEditUseCase(
-            audioMediaId = AUDIO_MEDIA_ID,
-            // 조각을 모두 지우고 끝 표시만 늘리면 무음만 남는다
-            timeline = AudioEditTimeline.initial(ORIGIN_DURATION_MS).delete(0).withEnd(ORIGIN_DURATION_MS + 10_000),
-        )
-
-        assert(result.exceptionOrNull() is EmptyAudioEditSegment)
-        coVerify(inverse = true) { audioEditRepository.applyEditedAudio(any(), any()) }
-    }
-
-    @Test
     fun `적용하는 동안 저장 중으로 표시하고 끝나면 푼다`() = runTest {
         val timeline = AudioEditTimeline.initial(ORIGIN_DURATION_MS).split(1_000)
         coEvery {

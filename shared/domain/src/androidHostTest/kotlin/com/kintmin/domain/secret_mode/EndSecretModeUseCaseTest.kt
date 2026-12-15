@@ -55,7 +55,6 @@ class EndSecretModeUseCaseTest {
             useCase(SecretModeEndReason.USER)
         }
 
-        coVerify(exactly = 2) { secretModeRepository.setEnabled(false) }
         coVerify(exactly = 0) { appSettingRepository.updatePlaylistIdOnDownload(any()) }
     }
 

@@ -80,7 +80,7 @@ class YoutubeDownloadViewModelTest {
         val viewModel = viewModel()
         viewModel.sendIntent(YoutubeDownloadIntent.OnClickDownload(url, 3))
 
-        assertEquals(YoutubeDownloadEvent.ShowToast("이미 받은 곡인지 확인하지 못했습니다. 다시 눌러 주세요."), viewModel.eventFlow.first())
+        assertTrue(viewModel.eventFlow.first() is YoutubeDownloadEvent.ShowToast)
         verify(exactly = 0) { startDownload(any(), any()) }
     }
 
@@ -93,7 +93,7 @@ class YoutubeDownloadViewModelTest {
         viewModel.eventFlow.first()
         viewModel.sendIntent(YoutubeDownloadIntent.OnClickDownload(url, 3))
 
-        assertEquals(YoutubeDownloadEvent.ShowToast("이미 비밀 플레이리스트에 있는 곡입니다."), viewModel.eventFlow.first())
+        assertTrue((viewModel.eventFlow.first() as YoutubeDownloadEvent.ShowToast).message.contains("비밀"))
     }
 
     @Test

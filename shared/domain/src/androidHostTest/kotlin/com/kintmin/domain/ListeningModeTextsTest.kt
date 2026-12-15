@@ -9,13 +9,13 @@ import org.junit.Test
 class ListeningModeTextsTest {
 
     @Test
-    fun `글씨는 다섯 개를 넘게 넣을 수 없다`() {
-        val five = (1..5).fold(emptyList<ListeningModeText>()) { acc, i ->
+    fun `글씨는 상한을 넘게 넣을 수 없다`() {
+        val full = (1..ListeningModeTexts.MAX_COUNT).fold(emptyList<ListeningModeText>()) { acc, i ->
             ListeningModeTexts.add(acc, "글씨 $i")
         }
 
-        assertEquals(5, five.size)
-        assertEquals(five, ListeningModeTexts.add(five, "여섯 번째"))
+        assertEquals(ListeningModeTexts.MAX_COUNT, full.size)
+        assertEquals(full, ListeningModeTexts.add(full, "하나 더"))
     }
 
     @Test

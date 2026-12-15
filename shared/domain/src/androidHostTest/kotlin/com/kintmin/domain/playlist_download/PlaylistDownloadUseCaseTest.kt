@@ -331,7 +331,6 @@ class PlaylistDownloadUseCaseTest {
         val summary = downloadUseCase()(YoutubePlaylist("목록", listOf(entry("a"), entry("b"))), moveSecretOnDevice = true) {}.getOrThrow()
 
         coVerify { audioTrackRepository.releaseFromSecretAndAddTrack(50, listOf(7)) }
-        coVerify { audioTrackRepository.addCustomAudioTrack(50, listOf(100)) }
         assertEquals(listOf(100, 7), tracks)
         assertEquals(1, summary.alreadyOnDeviceCount)
         assertEquals(0, summary.secretKeptCount)

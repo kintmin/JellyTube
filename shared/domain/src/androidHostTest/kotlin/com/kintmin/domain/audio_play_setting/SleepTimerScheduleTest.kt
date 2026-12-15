@@ -27,7 +27,7 @@ class SleepTimerScheduleTest {
 
     @Test
     fun `설정한 시간이 페이드 길이보다 짧으면 기다리지 않고 바로 페이드한다`() {
-        assertEquals(Duration.ZERO, schedule(2.seconds).delayUntilFadeOut())
+        assertEquals(Duration.ZERO, schedule(SleepTimerFadeOut.DURATION - 1.seconds).delayUntilFadeOut())
     }
 
     @Test

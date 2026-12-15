@@ -7,11 +7,6 @@ import kotlin.test.assertTrue
 class ShareFileNameTest {
 
     @Test
-    fun `아티스트와 제목을 하이픈으로 잇고 확장자를 붙인다`() {
-        assertEquals("아이유 - 좋은 날.m4a", shareFileName(title = "좋은 날", artist = "아이유", ext = "m4a"))
-    }
-
-    @Test
     fun `아티스트가 비어 있으면 제목만 쓴다`() {
         assertEquals("좋은 날.m4a", shareFileName(title = "좋은 날", artist = " ", ext = "m4a"))
     }

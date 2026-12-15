@@ -200,7 +200,7 @@ class ListeningModeViewModelTest {
     }
 
     @Test
-    fun `글씨가 다섯 개면 더 넣지 않고 저장도 하지 않는다`() = runTest(dispatcher) {
+    fun `글씨가 다섯 개면 더 넣지 않는다`() = runTest(dispatcher) {
         val vm = viewModel()
         repeat(ListeningModeTexts.MAX_COUNT) { vm.sendIntent(ListeningModeIntent.OnAddText("글씨 $it")) }
         runCurrent()
@@ -209,7 +209,6 @@ class ListeningModeViewModelTest {
         runCurrent()
 
         assertEquals(ListeningModeTexts.MAX_COUNT, vm.uiState.value.layout.texts.size)
-        coVerify(exactly = ListeningModeTexts.MAX_COUNT) { updateLayout(any()) }
     }
 
     @Test

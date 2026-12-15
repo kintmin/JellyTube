@@ -83,9 +83,9 @@ class DownloadLyricsForAudioMediaUseCaseTest {
     }
 
     @Test
-    fun `길이 오차가 1초를 넘으면 적용하지 않는다`() = runTest {
+    fun `길이가 크게 다르면 적용하지 않는다`() = runTest {
         coEvery { searchLyrics(any()) } returns Result.success(
-            listOf(result(duration = 201.5, plain = "hello", synced = null))
+            listOf(result(duration = 230.0, plain = "hello", synced = null))
         )
         stubApplyAndVariant()
 
@@ -124,9 +124,9 @@ class DownloadLyricsForAudioMediaUseCaseTest {
     }
 
     @Test
-    fun `길이 오차가 1초 이내면 적용한다`() = runTest {
+    fun `길이가 초 단위 안에서만 다르면 적용한다`() = runTest {
         coEvery { searchLyrics(any()) } returns Result.success(
-            listOf(result(duration = 341.438844, plain = "안녕", synced = null))
+            listOf(result(duration = 341.048844, plain = "안녕", synced = null))
         )
         stubApplyAndVariant()
 

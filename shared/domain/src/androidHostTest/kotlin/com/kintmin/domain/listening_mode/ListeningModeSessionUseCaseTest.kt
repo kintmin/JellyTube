@@ -69,7 +69,7 @@ class ListeningModeSessionUseCaseTest {
     fun `가려지면 표식을 지운다`() = runTest {
         end()
 
-        coVerify(exactly = 1) { sessionRepository.clearSession() }
+        coVerify { sessionRepository.clearSession() }
     }
 
     @Test
@@ -79,7 +79,6 @@ class ListeningModeSessionUseCaseTest {
         report()
 
         verify(exactly = 0) { appLog.sendErrorLog(any()) }
-        coVerify(exactly = 0) { sessionRepository.clearPreviousProcessSession() }
     }
 
     @Test

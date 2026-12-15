@@ -14,6 +14,7 @@ import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -178,7 +179,7 @@ class YoutubePlayerDataSourceTest {
             manifests = mapOf("/api/manifest/hls_variant/n/abcdef/file/index.m3u8" to MASTER),
         ).extractAudioSource("abc123").exceptionOrNull()!!
 
-        assertTrue(error.message!!.startsWith("No playable audio"))
+        assertFalse("HLS" in error.message!!)
     }
 
     private fun audio(

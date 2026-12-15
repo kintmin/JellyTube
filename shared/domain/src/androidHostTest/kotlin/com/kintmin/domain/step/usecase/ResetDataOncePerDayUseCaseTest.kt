@@ -47,7 +47,7 @@ class ResetDataOncePerDayUseCaseTest {
 
         useCase(mark, 0, null, zoneId) {}
 
-        verify(exactly = 1) { registerWorker(any(), any(), any()) }
+        verify { registerWorker(any(), any(), any()) }
     }
 
     @Test

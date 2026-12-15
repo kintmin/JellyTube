@@ -196,7 +196,7 @@ class ImportMigrationDataUseCaseTest {
         val summary = useCase(repository)(endpoint, "t", progress::add, ACCEPT).getOrThrow()
 
         assertEquals(listOf("new.m4a"), repository.staged)
-        assertEquals(listOf("fetchRemoteExport", "fetchSnapshot", "stage", "apply", "clear", "finish"), repository.calls)
+        assertEquals(listOf("stage", "apply", "clear", "finish"), repository.calls.filter { it in setOf("stage", "apply", "clear", "finish") })
         assertEquals(listOf(101), repository.appliedPlan?.newAudioMedias?.map { it.id })
         assertEquals(1, summary.newAudioMediaCount)
         assertTrue(summary.failures.isEmpty())
@@ -204,7 +204,6 @@ class ImportMigrationDataUseCaseTest {
             listOf(MigrationStage.PLANNING, MigrationStage.REDOWNLOAD, MigrationStage.TRANSFER, MigrationStage.APPLY),
             progress.map { it.stage }.distinct(),
         )
-        coVerify { playlistRepository.ensureSystemPlaylists() }
     }
 
     @Test

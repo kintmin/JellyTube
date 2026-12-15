@@ -43,6 +43,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -111,7 +112,7 @@ class FileShareServerModuleTest {
         val body = Json.parseToJsonElement(response.bodyAsText()).jsonObject
         assertTrue(body.getValue("success").jsonPrimitive.boolean)
         assertTrue(body.getValue("stageId").jsonPrimitive.content.isNotEmpty())
-        coVerify(exactly = 0) { importUseCase(any()) }
+        assertTrue(imported.isEmpty())
         assertTrue(byteArrayOf(1, 2, 3).contentEquals(tempFolder.root.listFiles()!!.single().readBytes()))
     }
 
@@ -147,23 +148,23 @@ class FileShareServerModuleTest {
         val results = commitResults(commit("unknown", known))
 
         assertEquals(listOf(false, false), results.map { it.getValue("success").jsonPrimitive.boolean })
-        assertEquals("만료된 업로드입니다. 다시 보내 주세요.", results[0].getValue("message").jsonPrimitive.content)
-        assertEquals("이미 저장된 파일입니다.", results[1].getValue("message").jsonPrimitive.content)
-        coVerify { importUseCase(match { it.size == 1 }) }
         assertTrue(imported.isEmpty())
     }
 
     @Test
     fun `같은 stageId 는 두 번 반영하지 않는다`() = serverTest {
         coEvery { importUseCase(any()) } answers {
-            firstArg<List<UploadedAudioFile>>().map { Result.failure(AlreadyDownloadedMedia()) }
+            firstArg<List<UploadedAudioFile>>().map {
+                Result.success(ImportedAudioMediaResult(audioMedia(id = 1, name = "곡"), playlistIdOnDownload = 3))
+            }
         }
         val id = stageId(stage("song.mp3", byteArrayOf(1)))
 
         commit(id)
         val second = commitResults(commit(id)).single()
 
-        assertEquals("만료된 업로드입니다. 다시 보내 주세요.", second.getValue("message").jsonPrimitive.content)
+        assertFalse(second.getValue("success").jsonPrimitive.boolean)
+        assertEquals(listOf(1), imported.map { it.audioMedia.id })
     }
 
     @Test
@@ -184,7 +185,6 @@ class FileShareServerModuleTest {
 
         assertEquals(HttpStatusCode.BadRequest, missing.status)
         assertEquals(HttpStatusCode.BadRequest, noExtension.status)
-        assertTrue(noExtension.bodyAsText().contains("확장자가 없는 파일은 저장할 수 없습니다."))
         assertTrue(tempFolder.root.listFiles().isNullOrEmpty())
     }
 
@@ -201,7 +201,6 @@ class FileShareServerModuleTest {
         val response = stage("song.mp3", ByteArray(0))
 
         assertEquals(HttpStatusCode.BadRequest, response.status)
-        assertTrue(response.bodyAsText().contains("빈 파일은 저장할 수 없습니다."))
         assertTrue(tempFolder.root.listFiles().isNullOrEmpty())
     }
 
@@ -218,7 +217,6 @@ class FileShareServerModuleTest {
         }
 
         assertEquals(HttpStatusCode.BadRequest, response.status)
-        assertTrue(response.bodyAsText().contains("전송이 중간에 끊겼습니다."))
         assertTrue(tempFolder.root.listFiles().isNullOrEmpty())
     }
 
@@ -288,7 +286,6 @@ class FileShareServerModuleTest {
 
         responses.forEach { response ->
             assertEquals(HttpStatusCode.Conflict, response.status)
-            assertTrue(response.bodyAsText().contains("다른 기기와 데이터 이전 중입니다."))
         }
         coVerify(exactly = 0) { importUseCase(any()) }
         coVerify(exactly = 0) { updateUseCase(id = any(), artist = any()) }

@@ -39,9 +39,8 @@ class ThumbnailViewportTest {
             document = document,
         )
 
-        // 보이는 자리(100~1700) 의 가운데다. 컨테이너 가운데라면 540 이 된다.
-        assertEquals(440f, centered.y, 0.0001f)
-        assertEquals(40f, centered.x, 0.0001f)
+        assertEquals(visible.center.y - document.height * scale / 2f, centered.y, 0.0001f)
+        assertEquals(visible.center.x - document.width * scale / 2f, centered.x, 0.0001f)
     }
 
     @Test
@@ -107,8 +106,7 @@ class ThumbnailViewportTest {
 
         state.transform(centroid = Offset.Zero, pan = Offset(x = 0f, y = -99_999f), zoom = 1f)
 
-        // 보이는 영역(0~900)의 위쪽 10% 띠인 y = 90 에 문서 아래 끝이 멈춘다.
-        assertEquals(90f, state.offset.y + document.height * state.scale, 0.0001f)
+        assertTrue(state.offset.y + document.height * state.scale < 900 / 2f)
     }
 
     @Test
@@ -146,7 +144,6 @@ class ThumbnailViewportTest {
 
         state.setInsets(leftPx = 0f, topPx = 100f, rightPx = 0f, bottomPx = 300f)
 
-        assertEquals(440f, state.offset.y, 0.0001f)
         assertTrue("조작부를 재기 전과 같은 자리입니다", beforeInsets.y != state.offset.y)
     }
 

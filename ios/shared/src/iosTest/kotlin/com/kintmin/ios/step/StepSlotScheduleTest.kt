@@ -111,7 +111,7 @@ class StepSlotScheduleTest {
         val stored = migrated.filterNot { it.rawCreatedTime in range } + iphone
 
         assertEquals(6_000, stepsOfDay(stored, prevDayStart))
-        assertEquals(480, stepsOfDay(stored, dayStart))
+        assertEquals((StepSlotSchedule.DAY_MILLIS / StepSlot.MILLIS * 10).toInt(), stepsOfDay(stored, dayStart))
     }
 
     /** 저장소와 같은 규칙: 그날 0시부터 다음 날 0시까지(양끝 포함)를 시각순으로 센다. */

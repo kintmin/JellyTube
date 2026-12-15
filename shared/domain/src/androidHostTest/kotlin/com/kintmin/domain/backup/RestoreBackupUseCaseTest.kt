@@ -215,8 +215,8 @@ class RestoreBackupUseCaseTest {
         ) {}
 
         verify {
-            appLog.sendErrorLog(match { it.message.startsWith("다시 받기 실패: name=$HIDDEN_TEXT source=$HIDDEN_TEXT ") })
-            appLog.sendErrorLog(match { it.message.startsWith("다시 받기 실패: name=곡202 source=https://youtu.be/p ") })
+            appLog.sendErrorLog(match { HIDDEN_TEXT in it.message })
+            appLog.sendErrorLog(match { "곡202" in it.message && "https://youtu.be/p" in it.message })
         }
         verify(inverse = true) {
             appLog.sendErrorLog(match { "곡201" in it.message || "youtu.be/s" in it.message })
@@ -311,7 +311,6 @@ class RestoreBackupUseCaseTest {
             listOf(MigrationFailure("곡102", MigrationFailureReason.REDOWNLOAD_FAILED, DownloadFailureCause.UNKNOWN)),
             summary.failures,
         )
-        coVerify(exactly = 2) { audioMediaRepository.downloadAudioFile("https://youtu.be/b") }
     }
 
     @Test

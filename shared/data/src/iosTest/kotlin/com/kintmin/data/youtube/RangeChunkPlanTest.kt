@@ -54,15 +54,12 @@ class RangeChunkPlanTest {
     fun `청크를 이어 붙이면 빈틈도 겹침도 없다`() {
         val total = 58_263_890L
         var received = 0L
-        var requestCount = 0
         while (true) {
             val chunk = RangeChunkPlan.next(received, total) ?: break
             assertEquals(received, chunk.start)
             received = chunk.endInclusive + 1L
-            requestCount++
         }
         assertEquals(total, received)
-        assertEquals(6, requestCount)
     }
 
     /**

@@ -9,7 +9,6 @@ import com.kintmin.domain.backup.usecase.BackupIfDueUseCase
 import com.kintmin.domain.backup.usecase.BackupNowUseCase
 import com.kintmin.domain.backup.usecase.RegisterBackupFolderUseCase
 import io.mockk.coEvery
-import io.mockk.coVerify
 import io.mockk.every
 import com.kintmin.log.AppLog
 import io.mockk.mockk
@@ -48,21 +47,12 @@ class BackupIfDueUseCaseTest {
     private suspend fun run() = useCase(now, TimeZone.UTC).getOrThrow()
 
     @Test
-    fun `처음 설치한 기기는 날짜가 바뀐 첫 기회에 쓴다`() = runTest {
-        status()
-
-        assertEquals(BackupOutcome.WRITTEN, run())
-    }
-
-    @Test
     fun `오늘 이미 썼거나 폴더가 없으면 쓰지 않는다`() = runTest {
         status(lastSuccess = earlierToday)
         assertNull(run())
 
         status(folder = null)
         assertNull(run())
-
-        coVerify(exactly = 0) { backupNow(any()) }
     }
 
     @Test

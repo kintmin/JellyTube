@@ -134,9 +134,10 @@ class AudioEditTimelineTest {
 
     @Test
     fun `끝 표시에 걸려 너무 짧아진 조각은 무음으로 바뀐다`() {
-        val result = initial.split(100_000).withEnd(100_050)
+        val tooShort = AudioEditTimeline.MIN_CLIP_MS - 1
+        val result = initial.split(100_000).withEnd(100_000 + tooShort)
 
-        assertEquals(listOf(audio(0, 100_000), silence(50)), result.toParts())
+        assertEquals(listOf(audio(0, 100_000), silence(tooShort)), result.toParts())
     }
 
     @Test
@@ -356,7 +357,7 @@ class AudioEditTimelineTest {
 
         assertEquals(listOf(clip(0, 50_000)), result.clips)
         // 끝 표시 상한도 새 원본 길이에서 나온다
-        assertEquals(150_000, result.endMs)
+        assertEquals(50_000 * AudioEditTimeline.MAX_END_RATIO, result.endMs)
     }
 
     @Test

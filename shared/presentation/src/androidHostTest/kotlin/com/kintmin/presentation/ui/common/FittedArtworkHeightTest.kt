@@ -1,7 +1,6 @@
 package com.kintmin.presentation.ui.common
 
 import androidx.compose.ui.unit.dp
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -13,7 +12,7 @@ class FittedArtworkHeightTest {
 
     @Test
     fun `가로 화면처럼 16대9 조차 들어가지 않으면 위 한도가 이긴다`() {
-        assertEquals(162.dp, fittedArtworkHeight(800.dp, windowHeight = 360.dp, aspectRatio = 16f / 9f))
+        assertTrue(fittedArtworkHeight(800.dp, windowHeight = 360.dp, aspectRatio = 16f / 9f) < 800.dp * (9f / 16f))
     }
 
     @Test

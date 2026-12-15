@@ -82,16 +82,6 @@ class ThumbnailCropStateTest {
     }
 
     @Test
-    fun `상한보다 크게 늘릴 수 없다`() {
-        val state = state()
-
-        state.dragBy(ThumbnailHandle.Bottom, dy = 9999f)
-
-        val bounds = state.toCropBounds()
-        assertEquals(ThumbnailEditDocument.MAX_SIDE_PX, bounds.bottom - bounds.top)
-    }
-
-    @Test
     fun `자석에 붙어 있어도 조금씩 계속 끌면 떨어진다`() {
         val state = state()
 

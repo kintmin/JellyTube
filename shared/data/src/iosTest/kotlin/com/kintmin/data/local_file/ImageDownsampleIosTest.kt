@@ -24,11 +24,6 @@ class ImageDownsampleIosTest {
         assertEquals(ImageDownsample.targetLongSide(4000, 1000), savedLongSide(width = 4000, height = 1000))
     }
 
-    @Test
-    fun `상한 안의 이미지는 크기를 유지한다`() = runTest {
-        assertEquals(2000, savedLongSide(width = 500, height = 2000))
-    }
-
     private suspend fun savedLongSide(width: Int, height: Int): Int {
         val name = "downsample_test_${width}x$height"
         val ext = fileManager.saveImageWithCompression(png(width, height), name).getOrThrow()

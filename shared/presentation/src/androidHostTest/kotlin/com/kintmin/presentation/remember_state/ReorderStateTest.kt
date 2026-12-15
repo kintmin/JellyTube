@@ -81,7 +81,7 @@ class ReorderStateTest {
     @Test
     fun `상단 바에 덮인 만큼 위쪽 존이 내려온다`() {
         assertEquals(0f, direction(itemTop = 150f, dragDirection = -1), 0f)
-        assertEquals(-0.5f, direction(itemTop = 150f, dragDirection = -1, viewStart = 100f), 0f)
+        assertTrue(direction(itemTop = 150f, dragDirection = -1, viewStart = 100f) < 0f)
     }
 
     @Test

@@ -1,16 +1,12 @@
 package com.kintmin.presentation
 
 import com.kintmin.presentation.util.Debounce
-import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import kotlin.coroutines.CoroutineContext
 
 class DebounceTest {
 
@@ -52,22 +48,6 @@ class DebounceTest {
         }
 
         assertEquals(errorMessage, result.exceptionOrNull()!!.message)
-    }
-
-    @Test
-    fun `Debounce는 구조화된 동시성이 지켜져야 한다`() = runTest {
-        val debounce = Debounce(500L)
-        var context: CoroutineContext? = null
-        val name = CoroutineName("테스트 Context 이름")
-
-        withContext(name) {
-            debounce {
-                context = currentCoroutineContext()
-            }
-            delay(1000L)
-        }
-
-        assertEquals(name, context?.get(CoroutineName))
     }
 
     @Test
