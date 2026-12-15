@@ -2,12 +2,12 @@ package com.kintmin.data.repository_impl
 
 import com.kintmin.data.remote.karaoke.KaraokeDataSource
 import com.kintmin.data.remote.karaoke.KaraokeSongDto
-import com.kintmin.domain.karaoke.model.KaraokeSong
-import com.kintmin.domain.karaoke.repository.KaraokeRepository
+import com.kintmin.domain.karaoke_number.model.KaraokeSong
+import com.kintmin.domain.karaoke_number.repository.KaraokeNumberRepository
 
-internal class KaraokeRepositoryImpl(
+internal class KaraokeNumberRepositoryImpl(
     private val karaokeDataSource: KaraokeDataSource,
-) : KaraokeRepository {
+) : KaraokeNumberRepository {
 
     override suspend fun searchBySongTitle(title: String): Result<List<KaraokeSong>> =
         karaokeDataSource.searchBySongTitle(title).map { list -> list.map { it.toDomain() } }

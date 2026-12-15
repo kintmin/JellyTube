@@ -8,7 +8,7 @@ import com.kintmin.domain.audio_track.usecase.*
 import com.kintmin.domain.backup.usecase.*
 import com.kintmin.domain.data_migration.usecase.*
 import com.kintmin.domain.device.usecase.*
-import com.kintmin.domain.karaoke.usecase.*
+import com.kintmin.domain.karaoke_number.usecase.*
 import com.kintmin.domain.karaoke_pitch.usecase.*
 import com.kintmin.domain.listen_history.usecase.*
 import com.kintmin.domain.listening_mode.usecase.*

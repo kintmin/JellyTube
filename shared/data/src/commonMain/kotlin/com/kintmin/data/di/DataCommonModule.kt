@@ -32,7 +32,7 @@ import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.backup.repository.BackupRepository
 import com.kintmin.domain.data_migration.repository.DataMigrationRepository
 import com.kintmin.domain.device.repository.DeviceStatusRepository
-import com.kintmin.domain.karaoke.repository.KaraokeRepository
+import com.kintmin.domain.karaoke_number.repository.KaraokeNumberRepository
 import com.kintmin.domain.karaoke_pitch.repository.KaraokePitchRepository
 import com.kintmin.domain.listen_history.repository.ListenHistoryRepository
 import com.kintmin.domain.listening_mode.repository.ListeningModeRepository
@@ -88,7 +88,7 @@ val dataCommonModule: Module = module {
     singleOf(::ListenHistoryRepositoryImpl) bind ListenHistoryRepository::class
     singleOf(::LyricsRepositoryImpl) bind LyricsRepository::class
     singleOf(::LyricsTranslationRepositoryImpl) bind LyricsTranslationRepository::class
-    singleOf(::KaraokeRepositoryImpl) bind KaraokeRepository::class
+    singleOf(::KaraokeNumberRepositoryImpl) bind KaraokeNumberRepository::class
     single<KaraokePitchRepository> { KaraokePitchRepositoryImpl(client = get(), estimator = get(), karaokePitchDao = get()) }
     single<AppUpdateRepository> { AppUpdateRepositoryImpl(get(), get(), appInstallerExtension) }
     singleOf(::PlaylistRepositoryImpl) bind PlaylistRepository::class

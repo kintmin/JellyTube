@@ -1,4 +1,4 @@
-package com.kintmin.domain.karaoke.usecase
+package com.kintmin.domain.karaoke_number.usecase
 
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.log.AppLog

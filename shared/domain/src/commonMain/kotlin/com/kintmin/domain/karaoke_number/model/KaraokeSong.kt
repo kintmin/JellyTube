@@ -1,4 +1,4 @@
-package com.kintmin.domain.karaoke.model
+package com.kintmin.domain.karaoke_number.model
 
 /**
  * 노래방 검색 결과 한 곡.

@@ -3,8 +3,8 @@ package com.kintmin.presentation.ui.karaoke_search
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
 import com.kintmin.domain.audio_media.usecase.BuildSongSearchQueryUseCase
-import com.kintmin.domain.karaoke.usecase.ApplyKaraokeNumberToAudioMediaUseCase
-import com.kintmin.domain.karaoke.usecase.SearchKaraokeUseCase
+import com.kintmin.domain.karaoke_number.usecase.ApplyKaraokeNumberToAudioMediaUseCase
+import com.kintmin.domain.karaoke_number.usecase.SearchKaraokeUseCase
 import com.kintmin.domain.secret_mode.usecase.IsSecretAudioMediaUseCase
 import com.kintmin.presentation.secret_mode.ExternalSearchConsent
 import com.kintmin.presentation.ui.karaoke_search.navigation.KaraokeSearchScreenRoute
