@@ -8,7 +8,7 @@ set -euo pipefail
 
 ORT_VERSION=1.30.0
 HERE=$(cd "$(dirname "$0")" && pwd)
-ROOT=$(cd "$HERE/../../.." && pwd)
+ROOT=$(cd "$HERE/../../../.." && pwd)
 SRC=${ORT_SRC:-$HERE/build/src}
 
 fetch() {
