@@ -115,6 +115,16 @@ class MigrationSessionTest {
     }
 
     @Test
+    fun `기본 코드는 받는 기기가 입력하는 여섯 자리 숫자이고 기본 토큰은 256비트 이상이다`() {
+        repeat(50) {
+            val session = MigrationSession()
+            assertTrue(session.code, session.code.matches(Regex("\\d{6}")))
+            val issued = session.pair(session.code, DEVICE) as PairResult.Issued
+            assertTrue(issued.token, issued.token.matches(Regex("[0-9a-f]{64,}")))
+        }
+    }
+
+    @Test
     fun `상수시간 비교는 같은 문자열만 같다고 한다`() {
         assertTrue(MigrationSession.constantTimeEquals("123456", "123456"))
         assertTrue(MigrationSession.constantTimeEquals("", ""))

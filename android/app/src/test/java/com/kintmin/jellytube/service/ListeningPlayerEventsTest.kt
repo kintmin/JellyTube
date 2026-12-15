@@ -7,6 +7,7 @@ import com.kintmin.domain.listening_stats.model.ListenStartReason
 import com.kintmin.domain.listening_stats.model.ListeningWrite
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -60,6 +61,8 @@ class ListeningPlayerEventsTest {
         sessionPlayer.seekToDefaultPosition(2)
 
         assertEquals(2, restarts)
+        verify { player.seekTo(2, 0) }
+        verify { player.seekToDefaultPosition(2) }
     }
 
     @Test
@@ -67,6 +70,7 @@ class ListeningPlayerEventsTest {
         sessionPlayer.seekTo(2, 90_000)
 
         assertEquals(0, restarts)
+        verify { player.seekTo(2, 90_000) }
     }
 
     @Test
@@ -75,6 +79,8 @@ class ListeningPlayerEventsTest {
         sessionPlayer.seekToDefaultPosition(0)
 
         assertEquals(0, restarts)
+        verify { player.seekTo(3, 0) }
+        verify { player.seekToDefaultPosition(0) }
     }
 
     @Test
@@ -82,6 +88,7 @@ class ListeningPlayerEventsTest {
         sessionPlayer.seekToDefaultPosition()
 
         assertEquals(1, restarts)
+        verify { player.seekToDefaultPosition() }
     }
 
     @Test
@@ -89,6 +96,7 @@ class ListeningPlayerEventsTest {
         sessionPlayer.seekToPrevious()
 
         assertEquals(1, restarts)
+        verify { player.seekToPrevious() }
     }
 
     @Test

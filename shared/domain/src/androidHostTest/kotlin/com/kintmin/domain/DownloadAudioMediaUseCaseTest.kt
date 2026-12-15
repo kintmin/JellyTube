@@ -143,6 +143,36 @@ class DownloadAudioMediaUseCaseTest {
     }
 
     @Test
+    fun `썸네일을 받으면 그 이름을 곡과 함께 넘긴다`() = runTest {
+        coEvery { audioMediaRepository.downloadYoutubeAudio(downloadUrl, any()) } returns Result.success(mockYoutubeAudio)
+        coEvery { audioMediaRepository.saveThumbnail(mockYoutubeAudio.thumbnailUrl, mockYoutubeAudio.fileName) } returns
+            Result.success("a.webp")
+        coEvery { audioMediaRepository.addAudioMedia(any(), any(), any()) } returns
+            Result.success(addedResult(resolvedPlaylistId = UNCATEGORIZED_ID))
+
+        useCase(downloadUrl, playlistIdOnDownload = UNCATEGORIZED_ID)
+
+        coVerify(exactly = 1) {
+            audioMediaRepository.addAudioMedia(mockDownloadedMedia.copy(imageFileNameWithExt = "a.webp"), UNCATEGORIZED_ID, false)
+        }
+    }
+
+    @Test
+    fun `받을 때 맨 위에 넣기 설정을 저장에 넘기고 성공 이벤트를 남긴다`() = runTest {
+        coEvery { fetchShouldInsertAtTopOnDownloadFlowUseCase() } returns flowOf(true)
+        coEvery { audioMediaRepository.downloadYoutubeAudio(downloadUrl, any()) } returns Result.success(mockYoutubeAudio)
+        coEvery { audioMediaRepository.addAudioMedia(any(), any(), any()) } returns
+            Result.success(addedResult(resolvedPlaylistId = UNCATEGORIZED_ID))
+
+        val result = useCase(downloadUrl, playlistIdOnDownload = UNCATEGORIZED_ID)
+
+        assert(result.isSuccess)
+        coVerify(exactly = 1) { audioMediaRepository.addAudioMedia(mockDownloadedMedia, UNCATEGORIZED_ID, true) }
+        verifySuccessDownloadAudioMediaLog(exactly = 1)
+        verifyFailedDownloadAudioMediaLog(inverse = true)
+    }
+
+    @Test
     fun `음원을 받은 뒤에 취소돼도 행을 만들어 파일만 남지 않게 한다`() = runTest {
         val started = CompletableDeferred<Unit>()
         coEvery { audioMediaRepository.downloadYoutubeAudio(downloadUrl, any()) } returns Result.success(mockYoutubeAudio)

@@ -158,6 +158,22 @@ class DataMigrationRepositoryImplTest {
         assertTrue(fileSystem.exists(source))
     }
 
+    @Test
+    fun `바로 옮길 수 없으면 임시 이름으로 복사한 뒤 바꿔 끼운다`() {
+        val source = root / "staging" / "staged.m4a"
+        val destination = root / "audios" / "a.m4a"
+        fileSystem.createDirectories(source.parent!!)
+        fileSystem.createDirectories(destination.parent!!)
+        fileSystem.write(source) { write(byteArrayOf(1, 2, 3, 4)) }
+        val recording = RecordingSinkFileSystem(fileSystem)
+
+        recording.moveFile(source, destination)
+
+        assertEquals(listOf("$destination.part".toPath()), recording.openedSinks)
+        assertTrue(byteArrayOf(1, 2, 3, 4).contentEquals(fileSystem.read(destination) { readByteArray() }))
+        assertFalse(fileSystem.exists(source))
+    }
+
     /** 다른 볼륨이라 바로 옮기지 못하고, 복사는 한 바이트 쓰고 실패한다. */
     private class FailingCopyFileSystem(delegate: FileSystem) : ForwardingFileSystem(delegate) {
         override fun atomicMove(source: Path, target: Path) = throw IOException("다른 볼륨")
@@ -170,6 +186,21 @@ class DataMigrationRepositoryImplTest {
                     throw IOException("저장 공간 부족")
                 }
             }
+        }
+    }
+
+    /** 볼륨이 다르면 바로 옮기지 못한다. 같은 폴더 안에서 이름을 바꿔 끼우는 것은 된다. */
+    private class RecordingSinkFileSystem(delegate: FileSystem) : ForwardingFileSystem(delegate) {
+        val openedSinks = mutableListOf<Path>()
+
+        override fun atomicMove(source: Path, target: Path) {
+            if (source.parent != target.parent) throw IOException("다른 볼륨")
+            super.atomicMove(source, target)
+        }
+
+        override fun sink(file: Path, mustCreate: Boolean): Sink {
+            openedSinks += file
+            return super.sink(file, mustCreate)
         }
     }
 

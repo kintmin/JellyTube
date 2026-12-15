@@ -8,6 +8,7 @@ import com.kintmin.domain.secret_mode.usecase.EndSecretModeUseCase
 import com.kintmin.domain.secret_mode.usecase.FetchSecretAudioMediaIdListFlowUseCase
 import com.kintmin.domain.secret_mode.usecase.StartSecretModeUseCase
 import com.kintmin.log.AppLog
+import com.kintmin.log.model.DebugLog
 import com.kintmin.presentation.port.PlaybackController
 import com.kintmin.presentation.port.model.MediaControlData
 import com.kintmin.presentation.testPlaylist
@@ -23,6 +24,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -48,7 +50,10 @@ class SecretModeRunnerTest {
         every { this@mockk() } returns flowOf(listOf(10, 11))
     }
 
-    private val appLog: AppLog = mockk(relaxed = true)
+    private val logs = mutableListOf<String>()
+    private val appLog: AppLog = mockk(relaxed = true) {
+        every { sendDebugLog(any()) } answers { logs += firstArg<DebugLog>().message }
+    }
 
     @Test
     fun `정한 시간이 지나면 비밀모드를 끈다`() = runTest {
@@ -162,6 +167,47 @@ class SecretModeRunnerTest {
 
         advanceTimeBy(2.seconds)
         coVerify { endSecretModeUseCase(SecretModeEndReason.TIMER) }
+    }
+
+    @Test
+    fun `멈추고 재개하면 그때의 남은 시간을 남긴다`() = runTest {
+        val clock = MutableClock()
+        val runner = runner(clock)
+        runner.start(10.minutes, SecretModeStartReason.USER)
+
+        clock.now += 4.minutes
+        runner.pause()
+        clock.now += 1.hours
+        runner.resume()
+
+        assertEquals(2, logs.size)
+        assertTrue(logs.all { it.contains(6.minutes.inWholeSeconds.toString()) })
+    }
+
+    @Test
+    fun `잠든 사이 늦게 깬 타이머가 끄면 늦은 만큼을 남긴다`() = runTest {
+        val clock = MutableClock()
+        val runner = runner(clock)
+        runner.start(10.minutes, SecretModeStartReason.USER)
+
+        clock.now += 40.minutes
+        advanceTimeBy(10.minutes + 1.seconds)
+
+        coVerify { endSecretModeUseCase(SecretModeEndReason.TIMER) }
+        assertTrue(logs.single().contains(30.minutes.inWholeSeconds.toString()))
+    }
+
+    @Test
+    fun `제때 끄면 늦음을 남기지 않는다`() = runTest {
+        val clock = MutableClock()
+        val runner = runner(clock)
+        runner.start(10.minutes, SecretModeStartReason.USER)
+
+        clock.now += 10.minutes
+        advanceTimeBy(10.minutes + 1.seconds)
+
+        coVerify { endSecretModeUseCase(SecretModeEndReason.TIMER) }
+        assertEquals(emptyList<String>(), logs)
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.kintmin.presentation.sleep_timer
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_play_setting.SleepTimerFadeOut
 import com.kintmin.log.AppLog
+import com.kintmin.log.model.DebugLog
 import com.kintmin.presentation.port.AudioPreviewPlayer
 import com.kintmin.presentation.port.PlaybackController
 import io.mockk.every
@@ -41,7 +42,10 @@ class SleepTimerRunnerTest {
 
     private val timeSource = TestTimeSource()
 
-    private val appLog: AppLog = mockk(relaxed = true)
+    private val logs = mutableListOf<String>()
+    private val appLog: AppLog = mockk(relaxed = true) {
+        every { sendDebugLog(any()) } answers { logs += firstArg<DebugLog>().message }
+    }
 
     private val announcement = AudioMedia(
         id = 7,
@@ -219,6 +223,35 @@ class SleepTimerRunnerTest {
         runner.cancel()
 
         assertNull(runner.remaining)
+    }
+
+    @Test
+    fun `시간이 다 돼 멈추면 켬부터 안내 음성까지 남긴다`() = runTest {
+        val runner = runner()
+        runner.announcement = announcement
+
+        runner.start(total = 30.minutes)
+        advanceTimeBy(30.minutes + 1.seconds)
+        runCurrent()
+
+        assertEquals(4, logs.size)
+        assertTrue(logs.first().contains("30"))
+        assertTrue(logs.last().contains(announcement.id.toString()))
+    }
+
+    @Test
+    fun `끔은 켜져 있을 때 사용자가 끈 것만 남는다`() = runTest {
+        val runner = runner()
+
+        runner.start(total = 30.minutes)
+        runner.start(total = 10.minutes)
+        assertEquals(2, logs.size)
+
+        runner.cancel()
+        assertEquals(3, logs.size)
+
+        runner.cancel()
+        assertEquals(3, logs.size)
     }
 
     private fun TestScope.runner() = SleepTimerRunner(

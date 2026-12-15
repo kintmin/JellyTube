@@ -181,6 +181,25 @@ class ListeningModeViewModelTest {
     }
 
     @Test
+    fun `글씨를 넣고 고치고 지우면 그때마다 저장한다`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.sendIntent(ListeningModeIntent.OnAddText("비 오는 밤"))
+        runCurrent()
+        val id = vm.uiState.value.layout.texts.single().id
+        coVerify { updateLayout(vm.uiState.value.layout) }
+
+        vm.sendIntent(ListeningModeIntent.OnEditText(id, "눈 오는 밤"))
+        runCurrent()
+        assertEquals("눈 오는 밤", vm.uiState.value.layout.texts.single().content)
+        coVerify { updateLayout(vm.uiState.value.layout) }
+
+        vm.sendIntent(ListeningModeIntent.OnRemoveText(id))
+        runCurrent()
+        assertTrue(vm.uiState.value.layout.texts.isEmpty())
+        coVerify { updateLayout(vm.uiState.value.layout) }
+    }
+
+    @Test
     fun `글씨가 다섯 개면 더 넣지 않고 저장도 하지 않는다`() = runTest(dispatcher) {
         val vm = viewModel()
         repeat(ListeningModeTexts.MAX_COUNT) { vm.sendIntent(ListeningModeIntent.OnAddText("글씨 $it")) }

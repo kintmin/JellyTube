@@ -71,6 +71,13 @@ class PitchNoteSheetTest {
     }
 
     @Test
+    fun `고른 음표만 한꺼번에 지운다`() {
+        assertEquals(listOf(PitchNote(2_000, 2_500, 64)), sheet.delete(setOf(0)).notes)
+        assertEquals(listOf(PitchNote(1_000, 1_500, 60)), sheet.delete(setOf(1)).notes)
+        assertEquals(emptyList<PitchNote>(), sheet.delete(setOf(0, 1)).notes)
+    }
+
+    @Test
     fun `사각형에 시간과 높이가 함께 걸린 음표만 고른다`() {
         assertEquals(setOf(0, 1), sheet.indicesIn(1_400, 2_100, 60, 64))
         assertEquals(setOf(1), sheet.indicesIn(2_100, 1_400, 64, 62))

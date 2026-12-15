@@ -5,28 +5,37 @@ import com.kintmin.domain.data_migration.model.MigrationFailure
 import com.kintmin.domain.data_migration.model.MigrationFailureReason
 import com.kintmin.domain.data_migration.model.MigrationSummary
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MigrationLogTextTest {
 
+    private val audio = MigrationAudioMedia(
+        id = 1,
+        source = "https://y/secret",
+        name = "나만 듣는 노래",
+        artist = "",
+        description = "",
+        rawAudioDurationSeconds = 200,
+        audioFileName = "a.webm",
+        imageFileName = null,
+        lyricFileName = null,
+        tjKaraokeNumber = null,
+        editedAudioFileName = null,
+        editedAudioDurationSeconds = null,
+        createdTimeMillis = 0,
+    )
+
+    @Test
+    fun `비밀이 아닌 곡이면 로그에 이름과 원본 주소를 싣는다`() {
+        val text = audio.logText(emptySet())
+
+        assertTrue(text, "나만 듣는 노래" in text)
+        assertTrue(text, "https://y/secret" in text)
+    }
+
     @Test
     fun `비밀 곡이면 로그에 이름과 원본 주소를 싣지 않는다`() {
-        val audio = MigrationAudioMedia(
-            id = 1,
-            source = "https://y/secret",
-            name = "나만 듣는 노래",
-            artist = "",
-            description = "",
-            rawAudioDurationSeconds = 200,
-            audioFileName = "a.webm",
-            imageFileName = null,
-            lyricFileName = null,
-            tjKaraokeNumber = null,
-            editedAudioFileName = null,
-            editedAudioDurationSeconds = null,
-            createdTimeMillis = 0,
-        )
-
         val text = audio.logText(setOf(1))
 
         assertFalse(text, "나만 듣는 노래" in text)

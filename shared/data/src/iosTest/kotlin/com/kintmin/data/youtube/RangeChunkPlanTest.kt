@@ -9,6 +9,8 @@ class RangeChunkPlanTest {
 
     @Test
     fun `요청 범위는 상한을 넘지 않는다`() {
+        assertTrue(RangeChunkPlan.MAX_CHUNK_BYTES <= 10L * 1024 * 1024, "CDN 이 조이는 10MiB 를 넘는다")
+
         val spans = buildList {
             add(RangeChunkPlan.first())
             listOf(1L, 10L * 1024 * 1024, 58_263_890L, Long.MAX_VALUE / 2).forEach { total ->

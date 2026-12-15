@@ -7,8 +7,10 @@ import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
 import org.junit.After
@@ -50,5 +52,14 @@ class SettingBackupRestoreSelectViewModelTest {
             SettingBackupRestoreSelectUiState.Loaded(listOf(BackupFileItem(legacy.fileName, "이전 버전의 백업"))),
             viewModel.uiState.value,
         )
+    }
+
+    @Test
+    fun `고른 백업을 미리 보러 간다`() = runTest {
+        val viewModel = resumed()
+
+        viewModel.sendIntent(SettingBackupRestoreSelectIntent.OnClickBackup(legacy.fileName))
+
+        assertEquals(SettingBackupRestoreSelectEvent.NavigateToRestorePreview(legacy.fileName), viewModel.eventFlow.first())
     }
 }

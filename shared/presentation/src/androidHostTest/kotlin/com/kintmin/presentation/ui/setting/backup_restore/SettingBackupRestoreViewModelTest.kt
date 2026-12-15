@@ -10,6 +10,7 @@ import com.kintmin.domain.backup.usecase.FetchBackupStatusFlowUseCase
 import com.kintmin.domain.backup.usecase.FetchFolderBackupsUseCase
 import com.kintmin.domain.backup.usecase.RegisterBackupFolderUseCase
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
@@ -143,6 +144,7 @@ class SettingBackupRestoreViewModelTest {
 
         viewModel.sendIntent(SettingBackupRestoreIntent.OnClickBackupNow)
 
+        coVerify { backupNow(any()) }
         assertEquals(RestoreEntry.Multiple(2), viewModel.uiState.value.restoreEntry)
     }
 }

@@ -52,10 +52,15 @@ class HlsMediaPlaylistTest {
 
     @Test
     fun `끝이 없거나 VOD 가 아니거나 마스터거나 조각이 없으면 받지 않는다`() {
-        assertNotNull(HlsMediaPlaylist.parse(youtube.replace("#EXT-X-ENDLIST", ""), base).unsupportedReason)
-        assertNotNull(HlsMediaPlaylist.parse(youtube.replace("VOD", "EVENT"), base).unsupportedReason)
-        assertNotNull(HlsMediaPlaylist.parse("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nv.m3u8\n", base).unsupportedReason)
-        assertNotNull(HlsMediaPlaylist.parse("#EXTM3U\n#EXT-X-ENDLIST\n", base).unsupportedReason)
+        val reasons = listOf(
+            HlsMediaPlaylist.parse(youtube.replace("#EXT-X-ENDLIST", ""), base).unsupportedReason,
+            HlsMediaPlaylist.parse(youtube.replace("VOD", "EVENT"), base).unsupportedReason,
+            HlsMediaPlaylist.parse("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nv.m3u8\n", base).unsupportedReason,
+            HlsMediaPlaylist.parse("#EXTM3U\n#EXT-X-ENDLIST\n", base).unsupportedReason,
+        )
+
+        reasons.forEach { assertNotNull(it) }
+        assertEquals(reasons.size, reasons.toSet().size, "로그에서 사유를 가를 수 없다: $reasons")
     }
 
     @Test

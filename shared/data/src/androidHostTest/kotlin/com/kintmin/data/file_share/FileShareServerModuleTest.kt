@@ -12,6 +12,7 @@ import com.kintmin.domain.audio_media.usecase.ValidateUploadedAudioFileNameUseCa
 import com.kintmin.domain.file_share.usecase.CreatePcUploadHandlerUseCase
 import com.kintmin.fileshare.FileShareConstants
 import com.kintmin.fileshare.UploadCommitRequest
+import com.kintmin.log.AppLog
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -32,6 +33,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import io.mockk.verify
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.json.Json
@@ -56,6 +58,7 @@ class FileShareServerModuleTest {
     private val updateUseCase = mockk<UpdateAudioMediaUseCase>()
     private val replaceImageUseCase = mockk<ReplaceAudioMediaImageUseCase>()
     private val imported = mutableListOf<ImportedAudioMediaResult>()
+    private val routeAppLog = mockk<AppLog>(relaxed = true)
 
     private fun serverTest(
         migrationSession: MigrationSession? = null,
@@ -75,7 +78,7 @@ class FileShareServerModuleTest {
             audioTrackRepository = mockk { every { getSecretAudioMediaIdListFlow() } returns flowOf(emptyList()) },
             appLog = mockk(relaxed = true),
         ).invoke { imported += it },
-        appLog = mockk(relaxed = true),
+        appLog = routeAppLog,
         uploadTempDir = tempFolder.root.path,
         receiveKeepAlive = KeepAliveByForegroundService,
         currentMigrationSession = { migrationSession },
@@ -186,6 +189,14 @@ class FileShareServerModuleTest {
     }
 
     @Test
+    fun `받기를 거절하면 로그를 남기되 파일 이름은 싣지 않는다`() = serverTest {
+        stage("비밀곡.mp3", ByteArray(0))
+
+        verify { routeAppLog.sendDebugLog(match { "비밀곡" !in it.message }) }
+        verify(exactly = 0) { routeAppLog.sendDebugLog(match { "비밀곡" in it.message }) }
+    }
+
+    @Test
     fun `빈 본문은 받아 두지 않고 400 이다`() = serverTest {
         val response = stage("song.mp3", ByteArray(0))
 
@@ -209,6 +220,52 @@ class FileShareServerModuleTest {
         assertEquals(HttpStatusCode.BadRequest, response.status)
         assertTrue(response.bodyAsText().contains("전송이 중간에 끊겼습니다."))
         assertTrue(tempFolder.root.listFiles().isNullOrEmpty())
+    }
+
+    @Test
+    fun `아티스트 일괄 변경은 모든 id 에 적용한다`() = serverTest {
+        coEvery { updateUseCase(id = any(), artist = any()) } returns Result.success(Unit)
+
+        val response = client.post(FileShareConstants.HTTP_BULK_ARTIST_PATH) {
+            contentType(ContentType.Application.Json)
+            setBody("""{"audioMediaIds":[1,2],"artist":"가수"}""")
+        }
+
+        assertEquals(HttpStatusCode.OK, response.status)
+        coVerify { updateUseCase(id = 1, artist = "가수") }
+        coVerify { updateUseCase(id = 2, artist = "가수") }
+    }
+
+    @Test
+    fun `아티스트가 비어 있으면 아무 곡도 바꾸지 않고 400 이다`() = serverTest {
+        val response = client.post(FileShareConstants.HTTP_BULK_ARTIST_PATH) {
+            contentType(ContentType.Application.Json)
+            setBody("""{"audioMediaIds":[1],"artist":" "}""")
+        }
+
+        assertEquals(HttpStatusCode.BadRequest, response.status)
+        coVerify(exactly = 0) { updateUseCase(id = any(), artist = any()) }
+    }
+
+    @Test
+    fun `썸네일 일괄 변경은 헤더의 id 마다 적용한다`() = serverTest {
+        coEvery { replaceImageUseCase(id = any(), imageData = any()) } returns Result.success(Unit)
+
+        val response = client.post(FileShareConstants.HTTP_BULK_THUMBNAIL_PATH) {
+            header(FileShareConstants.HEADER_AUDIO_MEDIA_IDS, "4, 5")
+            setBody(byteArrayOf(9))
+        }
+
+        assertEquals(HttpStatusCode.OK, response.status)
+        coVerify { replaceImageUseCase(id = 4, imageData = any()) }
+        coVerify { replaceImageUseCase(id = 5, imageData = any()) }
+    }
+
+    @Test
+    fun `썸네일 대상 id 가 없으면 400 이다`() = serverTest {
+        val response = client.post(FileShareConstants.HTTP_BULK_THUMBNAIL_PATH) { setBody(byteArrayOf(9)) }
+
+        assertEquals(HttpStatusCode.BadRequest, response.status)
     }
 
     @Test

@@ -30,6 +30,26 @@ class ImportSharedAudioMediaUseCaseTest {
     )
 
     @Test
+    fun `들여오면 곡 id 와 이름을 남긴다`() = runTest {
+        val result: AddedAudioMedia = mockk { every { audioMedia.id } returns 7; every { audioMedia.name } returns "song" }
+        coEvery { audioMediaRepository.importSharedAudio(any(), any(), any()) } returns Result.success(result)
+
+        useCase("content://a")
+
+        verify { appLog.sendDebugLog(match { "7" in it.message && "song" in it.message }) }
+        verify(exactly = 0) { appLog.sendErrorLog(any()) }
+    }
+
+    @Test
+    fun `실패하면 주소와 원인을 남긴다`() = runTest {
+        coEvery { audioMediaRepository.importSharedAudio(any(), any(), any()) } returns Result.failure(Exception("boom"))
+
+        useCase("content://a")
+
+        verify { appLog.sendErrorLog(match { "content://a" in it.message && it.throwable?.message == "boom" }) }
+    }
+
+    @Test
     fun `비밀 플레이리스트로 들여오면 이름과 주소를 가린다`() = runTest {
         coEvery { playlistRepository.getPlaylist(9) } returns Result.success(mockk { every { type } returns PlaylistType.SECRET })
         val result: AddedAudioMedia = mockk { every { audioMedia.id } returns 7; every { audioMedia.name } returns "song" }

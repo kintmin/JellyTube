@@ -26,6 +26,23 @@ class BuildSongSearchQueryUseCaseTest {
     }
 
     @Test
+    fun `전각 대괄호와 일본식 괄호도 기호만 지운다`() {
+        assertEquals("YOASOBI アイドル", useCase("【MV】YOASOBI「アイドル」Official Music Video"))
+        assertEquals("米津玄師 Lemon", useCase("米津玄師『Lemon』"))
+    }
+
+    @Test
+    fun `전각 구분자만으로 된 단어도 버린다`() {
+        assertEquals("YOASOBI アイドル", useCase("YOASOBI ／ アイドル"))
+        assertEquals("ヨルシカ 花に亡霊", useCase("ヨルシカ － 花に亡霊 ・ 、"))
+    }
+
+    @Test
+    fun `전각 대괄호 안의 잡음 단어는 걸러진다`() {
+        assertEquals("Song", useCase("［MV］ Song"))
+    }
+
+    @Test
     fun `따옴표는 벗기되 단어 안 아포스트로피는 유지한다`() {
         assertEquals("Don't Stop Me Now", useCase("\"Don't Stop Me Now\""))
     }
