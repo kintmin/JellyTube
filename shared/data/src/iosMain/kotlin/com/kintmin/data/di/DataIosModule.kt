@@ -15,6 +15,10 @@ import com.kintmin.data.engine.translation.LyricsTranslator
 import com.kintmin.data.engine.transliteration.LyricsTransliterator
 import com.kintmin.data.engine.transliteration.LyricsTransliteratorImpl
 import com.kintmin.data.engine.transliteration.openIpadicDictionary
+import com.kintmin.data.file_share.client.MigrationDataSource
+import com.kintmin.data.file_share.client.MigrationDataSourceImpl
+import com.kintmin.data.file_share.server.createIosSharedFileShareServer
+import com.kintmin.data.file_share.server.pc_upload.PlayableOnlyPcUploadHandler
 import com.kintmin.data.local_datastore.createIosPreferencesDataStore
 import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_db.database.createIosJellyTubeDatabase
@@ -24,12 +28,8 @@ import com.kintmin.data.local_file.KARAOKE_PITCH
 import com.kintmin.data.local_file.backup.BackupFolderAccess
 import com.kintmin.data.local_file.backup.BookmarkBackupFolderAccess
 import com.kintmin.data.local_file.downloadedAssetsDirectory
-import com.kintmin.data.remote.client.migration.MigrationDataSource
-import com.kintmin.data.remote.client.migration.MigrationDataSourceImpl
-import com.kintmin.data.remote.client.youtube.transfer.IosYoutubeAudioDownloader
-import com.kintmin.data.remote.client.youtube.transfer.YoutubeAudioDownloader
-import com.kintmin.data.remote.server.createIosSharedFileShareServer
-import com.kintmin.data.remote.server.pc_upload.PlayableOnlyPcUploadHandler
+import com.kintmin.data.remote.youtube.transfer.IosYoutubeAudioDownloader
+import com.kintmin.data.remote.youtube.transfer.YoutubeAudioDownloader
 import com.kintmin.data.repository_impl.MigrationSendServerRepositoryImpl
 import com.kintmin.data.repository_impl.PcFileShareServerRepositoryImpl
 import com.kintmin.domain.data_migration.repository.MigrationSendServerRepository

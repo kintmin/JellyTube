@@ -1,7 +1,7 @@
 package com.kintmin.data.repository_impl
 
-import com.kintmin.data.remote.client.github.GitHubReleaseDataSource
-import com.kintmin.data.remote.client.github.GitHubReleaseDto
+import com.kintmin.data.remote.github.GitHubReleaseDataSource
+import com.kintmin.data.remote.github.GitHubReleaseDto
 import com.kintmin.domain.app_update.model.AppRelease
 import io.mockk.coEvery
 import io.mockk.mockk

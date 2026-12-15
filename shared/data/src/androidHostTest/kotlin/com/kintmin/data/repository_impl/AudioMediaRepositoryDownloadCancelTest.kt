@@ -1,8 +1,8 @@
 package com.kintmin.data.repository_impl
 
 import com.kintmin.data.local_file.FileManager
-import com.kintmin.data.remote.client.youtube.transfer.YoutubeAudioDownloader
-import com.kintmin.data.remote.client.youtube.transfer.YoutubeDownloadDto
+import com.kintmin.data.remote.youtube.transfer.YoutubeAudioDownloader
+import com.kintmin.data.remote.youtube.transfer.YoutubeDownloadDto
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every

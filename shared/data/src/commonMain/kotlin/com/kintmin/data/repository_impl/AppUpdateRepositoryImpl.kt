@@ -2,8 +2,8 @@ package com.kintmin.data.repository_impl
 
 import com.kintmin.data.local_datastore.DatastoreUtil
 import com.kintmin.data.local_datastore.PreferencesKey
-import com.kintmin.data.remote.client.github.GitHubReleaseDataSource
-import com.kintmin.data.remote.client.github.GitHubReleaseDto
+import com.kintmin.data.remote.github.GitHubReleaseDataSource
+import com.kintmin.data.remote.github.GitHubReleaseDto
 import com.kintmin.domain.app_update.AppVersionName
 import com.kintmin.domain.app_update.model.AppRelease
 import com.kintmin.domain.app_update.repository.AppUpdateRepository

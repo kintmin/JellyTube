@@ -8,11 +8,11 @@ import com.kintmin.data.local_db.model.AudioMediaEntity
 import com.kintmin.data.local_db.model.clampText
 import com.kintmin.data.local_file.AudioFileExtensionCorrector
 import com.kintmin.data.local_file.FileManager
-import com.kintmin.data.remote.client.HttpDataSource
-import com.kintmin.data.remote.client.youtube.extract.YoutubePlaylistDataSource
-import com.kintmin.data.remote.client.youtube.extract.toDomain
-import com.kintmin.data.remote.client.youtube.transfer.YoutubeAudioDownloader
-import com.kintmin.data.remote.client.youtube.transfer.YoutubeDownloadError
+import com.kintmin.data.remote.HttpDataSource
+import com.kintmin.data.remote.youtube.extract.YoutubePlaylistDataSource
+import com.kintmin.data.remote.youtube.extract.toDomain
+import com.kintmin.data.remote.youtube.transfer.YoutubeAudioDownloader
+import com.kintmin.data.remote.youtube.transfer.YoutubeDownloadError
 import com.kintmin.domain.audio_media.model.AddedAudioMedia
 import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
 import com.kintmin.domain.audio_media.model.AudioExportTarget

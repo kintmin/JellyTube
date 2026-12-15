@@ -1,7 +1,7 @@
 package com.kintmin.data.repository_impl
 
-import com.kintmin.data.remote.client.lyrics.LyricsDataSource
-import com.kintmin.data.remote.client.lyrics.LyricsSearchResultDto
+import com.kintmin.data.remote.lyrics.LyricsDataSource
+import com.kintmin.data.remote.lyrics.LyricsSearchResultDto
 import com.kintmin.domain.lyrics.model.LyricsSearchResult
 import com.kintmin.domain.lyrics.repository.LyricsRepository
 

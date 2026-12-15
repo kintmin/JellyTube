@@ -2,7 +2,7 @@ package com.kintmin.data.engine.translation
 
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.kintmin.data.remote.client.createHttpClient
+import com.kintmin.data.remote.createHttpClient
 import kotlinx.coroutines.test.runTest
 import okio.Path.Companion.toOkioPath
 import org.junit.Assert.assertEquals

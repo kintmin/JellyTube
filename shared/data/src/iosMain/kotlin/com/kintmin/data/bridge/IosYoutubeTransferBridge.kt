@@ -1,6 +1,6 @@
 package com.kintmin.data.bridge
 
-import com.kintmin.data.remote.client.youtube.transfer.YoutubeDownloadDto
+import com.kintmin.data.remote.youtube.transfer.YoutubeDownloadDto
 
 /** background `URLSession` 전송. 전송은 OS 데몬이 하므로 앱이 내려가 있어도 이어진다. */
 interface IosYoutubeTransferBridge {

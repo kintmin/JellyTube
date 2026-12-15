@@ -1,7 +1,7 @@
 package com.kintmin.data.local_file.backup
 
-import com.kintmin.data.remote.toDomain
-import com.kintmin.data.remote.toDto
+import com.kintmin.data.file_share.toDomain
+import com.kintmin.data.file_share.toDto
 import com.kintmin.domain.backup.model.BackupContent
 import com.kintmin.domain.backup.model.BackupFileInvalidException
 import com.kintmin.domain.backup.model.BackupVersionUnsupportedException

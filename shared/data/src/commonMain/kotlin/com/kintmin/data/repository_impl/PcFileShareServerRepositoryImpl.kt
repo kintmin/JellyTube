@@ -1,6 +1,6 @@
 package com.kintmin.data.repository_impl
 
-import com.kintmin.data.remote.server.SharedFileShareServer
+import com.kintmin.data.file_share.server.SharedFileShareServer
 import com.kintmin.domain.file_share.PcUploadHandler
 import com.kintmin.domain.file_share.repository.PcFileShareServerRepository
 import kotlinx.coroutines.flow.StateFlow

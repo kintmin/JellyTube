@@ -4,7 +4,7 @@ import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
-import com.kintmin.data.remote.client.migration.isCompatibleMigrationFormat
+import com.kintmin.data.file_share.client.isCompatibleMigrationFormat
 import com.kintmin.domain.data_migration.model.MigrationEndpoint
 import com.kintmin.fileshare.FileShareConstants
 import com.kintmin.log.AppLog

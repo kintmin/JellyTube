@@ -1,6 +1,6 @@
 package com.kintmin.data.repository_impl
 
-import com.kintmin.data.remote.server.SharedFileShareServer
+import com.kintmin.data.file_share.server.SharedFileShareServer
 import com.kintmin.domain.data_migration.MigrationSendHandler
 import com.kintmin.domain.data_migration.model.DataMigrationSendStatus
 import com.kintmin.domain.data_migration.repository.MigrationSendServerRepository

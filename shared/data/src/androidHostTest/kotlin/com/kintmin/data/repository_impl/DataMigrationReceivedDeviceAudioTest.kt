@@ -1,7 +1,7 @@
 package com.kintmin.data.repository_impl
 
+import com.kintmin.data.file_share.DeviceAudioTransferName
 import com.kintmin.data.local_file.FileManager
-import com.kintmin.data.remote.DeviceAudioTransferName
 import com.kintmin.domain.data_migration.model.MigrationFile
 import com.kintmin.domain.data_migration.model.MigrationFileKind
 import com.kintmin.domain.data_migration.model.MigrationPlan
