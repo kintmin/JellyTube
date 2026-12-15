@@ -15,6 +15,7 @@ import com.kintmin.data.engine.transliteration.LyricsTransliteratorImpl
 import com.kintmin.data.engine.transliteration.openIpadicDictionary
 import com.kintmin.data.file_share.client.MigrationDataSource
 import com.kintmin.data.file_share.client.MigrationDataSourceImpl
+import com.kintmin.data.file_share.client.createLocalNetworkHttpClient
 import com.kintmin.data.file_share.server.SharedFileShareServer
 import com.kintmin.data.file_share.server.advertisement.NsdAdvertiser
 import com.kintmin.data.file_share.server.advertisement.toMigrationInstanceName
@@ -25,7 +26,6 @@ import com.kintmin.data.local_file.FileManager
 import com.kintmin.data.local_file.FileManagerImpl
 import com.kintmin.data.local_file.backup.BackupFolderAccess
 import com.kintmin.data.local_file.backup.TreeBackupFolderAccess
-import com.kintmin.data.remote.createLocalNetworkHttpClient
 import com.kintmin.data.remote.youtube.transfer.InProcessYoutubeAudioDownloader
 import com.kintmin.data.remote.youtube.transfer.YoutubeAudioDownloader
 import com.kintmin.data.repository_impl.MigrationSendServerRepositoryImpl

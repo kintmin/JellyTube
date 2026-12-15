@@ -1,5 +1,23 @@
 package com.kintmin.data.remote
 
 import io.ktor.client.HttpClient
+import io.ktor.client.HttpClientConfig
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.serialization.json.Json
 
 internal expect fun createHttpClient(): HttpClient
+
+internal fun HttpClientConfig<*>.installHttpDefaults() {
+    install(ContentNegotiation) {
+        json(Json { ignoreUnknownKeys = true })
+    }
+    install(HttpTimeout) {
+        connectTimeoutMillis = TIMEOUT_MILLIS
+        requestTimeoutMillis = TIMEOUT_MILLIS
+        socketTimeoutMillis = TIMEOUT_MILLIS
+    }
+}
+
+private const val TIMEOUT_MILLIS = 30 * 1000L

@@ -1,6 +1,5 @@
-package com.kintmin.data.remote
+package com.kintmin.data.file_share.client
 
-import com.kintmin.data.file_share.client.MigrationDataSourceImpl
 import com.kintmin.data.file_share.server.PassThroughReceiveKeepAlive
 import com.kintmin.data.file_share.server.fileShareApplication
 import com.kintmin.data.file_share.server.migration.MigrationSession
