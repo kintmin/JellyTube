@@ -6,8 +6,8 @@ import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_db.model.AudioMediaEntity
 import com.kintmin.data.local_db.model.PlaylistEntity
 import com.kintmin.data.local_file.FileManager
-import com.kintmin.data.local_file.model.CopiedAudioInfo
-import com.kintmin.data.local_file.model.DeviceAudioInfo
+import com.kintmin.data.local_file.model.CopiedAudioDto
+import com.kintmin.data.local_file.model.DeviceAudioMetadataDto
 import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
 import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.model.DeviceAudioRegistration
@@ -36,7 +36,7 @@ class AudioMediaRepositoryDeviceAudioTest {
             AddNewAudioMediaResult(audioMediaId = 1, totalPlaylist = totalPlaylist, totalPlaylistId = 1, resolvedPlaylistId = 1)
     }
     private val fileManager = mockk<FileManager>(relaxed = true) {
-        coEvery { readDeviceAudio(NEW_URI) } returns Result.success(DeviceAudioInfo(SHA, "곡", "가수", 1000, "cover.webp"))
+        coEvery { readDeviceAudio(NEW_URI) } returns Result.success(DeviceAudioMetadataDto(SHA, "곡", "가수", 1000, "cover.webp"))
         every { getImageFileFullPath(any()) } answers { Result.success("/image/${firstArg<String>()}") }
         coEvery { deleteFileAtFullPath(any()) } returns Result.success(Unit)
     }
@@ -166,7 +166,7 @@ class AudioMediaRepositoryDeviceAudioTest {
     @Test
     fun `기기로 옮긴 곡과 내용이 같은 파일을 공유로 받으면 이미 있는 곡이다`() = runTest {
         coEvery { fileManager.copyAudioFromContentUri(PICKED_URI) } returns
-            Result.success(CopiedAudioInfo("copy.m4a", SHA, "곡", null, null, null))
+            Result.success(CopiedAudioDto("copy.m4a", SHA, "곡", null, null, null))
         every { fileManager.getAudioFileFullPath("copy.m4a") } returns Result.success("/audio/copy.m4a")
         coEvery { dao.getDataBySource(any()) } throws IllegalStateException()
         coEvery { dao.findByDeviceAudioSha256(SHA) } returns deviceEntity(OLD_URI).copy(source = "https://youtu.be/x")

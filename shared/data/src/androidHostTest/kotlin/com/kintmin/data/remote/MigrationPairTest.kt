@@ -1,7 +1,7 @@
 package com.kintmin.data.remote
 
 import com.kintmin.data.device.localDeviceName
-import com.kintmin.data.remote.client.data_source_impl.MigrationDataSourceImpl
+import com.kintmin.data.remote.client.migration.MigrationDataSourceImpl
 import com.kintmin.data.repository_impl.asPairFailure
 import com.kintmin.domain.data_migration.model.MigrationPairRejectedException
 import com.kintmin.domain.data_migration.model.MigrationSourceBusyException

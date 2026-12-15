@@ -10,8 +10,11 @@
 **어디에 두고 어디서 가져오는가**다 — 기기 안(`local_*`), 기기 밖(`remote/`), 기기 자신(`device/`),
 기기에서 도는 계산(`engine/`).
 
-- `remote/` 안은 보내는 쪽(`client/`)과 받는 쪽(`server/`)으로 가른다. 두 쪽이 함께 쓰는 프로토콜은
-  `remote/` 루트다.
+- `remote/` 안은 보내는 쪽(`client/`)과 받는 쪽(`server/`)으로 가른다. **두 쪽이 함께 쓰는 것만**
+  `remote/` 루트다 — 한쪽만 쓰면 그쪽으로 간다.
+- `client/` 안은 원격 상대 하나가 한 칸이다. DataSource 와 그 구현, 응답 Dto 가 같은 칸이다. 계층
+  (`data_source`·`impl`·`model`)으로 가르지 않는다.
+- `server/` 안은 경로 묶음 하나와 광고가 한 칸씩이다. 여러 경로가 함께 쓰는 것은 `server/` 루트다.
 - `engine/` 안은 엔진 하나가 한 칸이다.
 - Repository 구현은 무엇을 부리든 `repository_impl/` 이다.
 - 한 기구만 쓰는 부품은 그 기구 폴더에 둔다.
@@ -130,7 +133,8 @@ PC 수신과 기기 간 데이터 이전이 쓰는 **받는 서버는 이 모듈
   사용자 앱이 크래시한다. 절차와 체크리스트는 `room-entity-migration` 스킬에 있다.
 - entity 는 **이 모듈 밖으로 내보내지 않는다** — 매퍼에서 도메인 모델로 바꿔서만 나간다.
 - entity 는 `local_db/model/`, DAO 는 `local_db/dao/`, 여러 DAO 를 묶는 facade 는
-  `local_db/dao_facade/`.
+  `local_db/dao_facade/`. `model/` 에는 테이블과 맞는 Entity 와 조합 Dto 만 둔다 — 넣기 전에 다듬는
+  규칙은 그 Entity 파일에, 컬럼 하나의 저장 형식은 `local_db/converter/` 에 둔다.
 - **관찰 중 삭제될 수 있는 단일 행 쿼리는 nullable 로 선언한다.** Room 은 테이블이 바뀌면
   재쿼리하는데, 반환형이 non-null 단일 객체면 결과가 0행일 때 예외를 던진다. 관찰 도중 그 행이
   지워질 수 있으면(재생·상세 화면에서 삭제) nullable 로 선언하고 소비 측에서 삭제 순간의 null 을

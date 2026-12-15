@@ -3,10 +3,10 @@ package com.kintmin.data.local_file
 import com.kintmin.data.device.isPlayableAudioExtension
 import com.kintmin.data.local_file.backup.BackupFiles
 import com.kintmin.data.local_file.backup.resolvedIcloudName
-import com.kintmin.data.local_file.model.CopiedAudioInfo
-import com.kintmin.data.local_file.model.DeviceAudioFile
-import com.kintmin.data.local_file.model.DeviceAudioInfo
-import com.kintmin.data.local_file.model.ExportedAudioInfo
+import com.kintmin.data.local_file.model.CopiedAudioDto
+import com.kintmin.data.local_file.model.DeviceAudioFileDto
+import com.kintmin.data.local_file.model.DeviceAudioMetadataDto
+import com.kintmin.data.local_file.model.ExportedAudioDto
 import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.domain.common.suspendRunCatching
 import kotlinx.cinterop.ByteVar
@@ -127,7 +127,7 @@ internal class FileManagerImpl : FileManager {
      * **옮긴다.** 선택기를 `asCopy = false` 로 바꾸면 사용자 원본을 옮기게 된다.
      * 고른 폴더 안의 음원([PickedFolderAudio])은 사용자 원본이라 임시 폴더로 복사한 뒤 그 사본을 옮긴다.
      */
-    override suspend fun copyAudioFromContentUri(contentUriString: String): Result<CopiedAudioInfo> = suspendRunCatching {
+    override suspend fun copyAudioFromContentUri(contentUriString: String): Result<CopiedAudioDto> = suspendRunCatching {
         withContext(Dispatchers.IO) {
             val picked = PickedFolderAudio.decode(contentUriString)
                 ?: return@withContext importByMoving(
@@ -186,7 +186,7 @@ internal class FileManagerImpl : FileManager {
         }
     }
 
-    private suspend fun importByMoving(sourcePath: String): CopiedAudioInfo {
+    private suspend fun importByMoving(sourcePath: String): CopiedAudioDto {
         val ext = sourcePath.substringAfterLast('/').substringAfterLast('.', "").lowercase().ifBlank { DEFAULT_AUDIO_EXT }
         val fileName = NSUUID().UUIDString()
         val fileNameWithExt = "$fileName.$ext"
@@ -201,7 +201,7 @@ internal class FileManagerImpl : FileManager {
                 ?: error("파일을 읽을 수 없습니다.")
 
             val metadata = readAudioMetadata(targetPath, fileName)
-            CopiedAudioInfo(
+            CopiedAudioDto(
                 fileNameWithExt = fileNameWithExt,
                 sha256Hex = data.sha256Hex(),
                 // 저장용 이름(UUID)이 아니라 원본 파일명으로 떨어뜨린다.
@@ -217,7 +217,7 @@ internal class FileManagerImpl : FileManager {
         }
     }
 
-    override suspend fun saveUploadedAudio(sourceFileFullPath: String, originalFileName: String): Result<CopiedAudioInfo> = suspendRunCatching {
+    override suspend fun saveUploadedAudio(sourceFileFullPath: String, originalFileName: String): Result<CopiedAudioDto> = suspendRunCatching {
         withContext(Dispatchers.IO) {
             val uploadedName = UploadedAudioFileName(originalFileName)
             val fileName = NSUUID().UUIDString()
@@ -234,7 +234,7 @@ internal class FileManagerImpl : FileManager {
                     ?: error("파일을 읽을 수 없습니다.")
 
                 val metadata = readAudioMetadata(targetPath, fileName)
-                CopiedAudioInfo(
+                CopiedAudioDto(
                     fileNameWithExt = fileNameWithExt,
                     sha256Hex = data.sha256Hex(),
                     title = metadata.title?.takeIf { it.isNotBlank() } ?: uploadedName.fallbackTitle,
@@ -254,14 +254,14 @@ internal class FileManagerImpl : FileManager {
         title: String,
         artist: String?,
         targetList: List<AudioExportTarget>,
-    ): Result<ExportedAudioInfo> = unsupported()
+    ): Result<ExportedAudioDto> = unsupported()
 
     // iOS 는 기기 원본을 가리키지 않고 복사로만 들인다.
-    override suspend fun listDeviceAudio(): Result<List<DeviceAudioFile>> = unsupported()
+    override suspend fun listDeviceAudio(): Result<List<DeviceAudioFileDto>> = unsupported()
 
     override suspend fun resolveDeviceAudioUri(contentUriString: String): Result<String?> = Result.success(null)
 
-    override suspend fun readDeviceAudio(uri: String): Result<DeviceAudioInfo> = unsupported()
+    override suspend fun readDeviceAudio(uri: String): Result<DeviceAudioMetadataDto> = unsupported()
 
     override suspend fun canReadDeviceAudio(uri: String): Boolean = false
 

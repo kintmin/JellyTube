@@ -24,10 +24,10 @@ import com.kintmin.data.local_file.KARAOKE_PITCH
 import com.kintmin.data.local_file.backup.BackupFolderAccess
 import com.kintmin.data.local_file.backup.BookmarkBackupFolderAccess
 import com.kintmin.data.local_file.downloadedAssetsDirectory
-import com.kintmin.data.remote.client.data_source.MigrationDataSource
-import com.kintmin.data.remote.client.data_source_impl.MigrationDataSourceImpl
-import com.kintmin.data.remote.client.youtube.IosYoutubeAudioDownloader
-import com.kintmin.data.remote.client.youtube.YoutubeAudioDownloader
+import com.kintmin.data.remote.client.migration.MigrationDataSource
+import com.kintmin.data.remote.client.migration.MigrationDataSourceImpl
+import com.kintmin.data.remote.client.youtube.transfer.IosYoutubeAudioDownloader
+import com.kintmin.data.remote.client.youtube.transfer.YoutubeAudioDownloader
 import com.kintmin.data.repository_impl.FileShareServerRepository
 import com.kintmin.data.repository_impl.PlayableOnlyPcFileShareServerRepository
 import com.kintmin.data.repository_impl.createIosFileShareServerRepository

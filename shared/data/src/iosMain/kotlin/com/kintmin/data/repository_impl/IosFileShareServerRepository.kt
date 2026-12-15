@@ -1,11 +1,11 @@
 package com.kintmin.data.repository_impl
 
 import com.kintmin.data.device.localDeviceName
-import com.kintmin.data.remote.server.AdvertisementRegistration
-import com.kintmin.data.remote.server.BonjourAdvertiser
-import com.kintmin.data.remote.server.BonjourRegistration
-import com.kintmin.data.remote.server.PlayableOnlyPcUploadHandler
-import com.kintmin.data.remote.toMigrationInstanceName
+import com.kintmin.data.remote.server.advertisement.AdvertisementRegistration
+import com.kintmin.data.remote.server.advertisement.BonjourAdvertiser
+import com.kintmin.data.remote.server.advertisement.BonjourRegistration
+import com.kintmin.data.remote.server.advertisement.toMigrationInstanceName
+import com.kintmin.data.remote.server.pc_upload.PlayableOnlyPcUploadHandler
 import com.kintmin.domain.file_share.PcUploadHandler
 import com.kintmin.domain.file_share.ReceiveKeepAlive
 import com.kintmin.domain.file_share.repository.PcFileShareServerRepository

@@ -1,6 +1,6 @@
 package com.kintmin.ios.adapter.swift
 
-import com.kintmin.data.remote.isCompatibleMigrationFormat
+import com.kintmin.data.remote.client.migration.isCompatibleMigrationFormat
 import com.kintmin.domain.data_migration.model.MigrationEndpoint
 import com.kintmin.fileshare.FileShareConstants
 import com.kintmin.ios.bridge.IosBrowsedService

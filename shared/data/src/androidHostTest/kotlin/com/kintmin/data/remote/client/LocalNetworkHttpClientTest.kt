@@ -1,6 +1,6 @@
 package com.kintmin.data.remote.client
 
-import com.kintmin.data.remote.client.data_source_impl.MigrationDataSourceImpl
+import com.kintmin.data.remote.client.migration.MigrationDataSourceImpl
 import com.kintmin.data.remote.server.KeepAliveByForegroundService
 import com.kintmin.data.remote.server.fileShareModule
 import com.kintmin.data.remote.server.migration.MigrationSession

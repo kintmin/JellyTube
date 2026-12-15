@@ -1,9 +1,9 @@
 package com.kintmin.data.repository_impl
 
 import com.kintmin.data.remote.server.FileShareServer
-import com.kintmin.data.remote.server.FileShareServerOwner
-import com.kintmin.data.remote.server.ServiceAdvertiser
-import com.kintmin.data.remote.server.advertisedServiceTypes
+import com.kintmin.data.remote.server.advertisement.FileShareServerOwner
+import com.kintmin.data.remote.server.advertisement.ServiceAdvertiser
+import com.kintmin.data.remote.server.advertisement.advertisedServiceTypes
 import com.kintmin.data.remote.server.fileShareModule
 import com.kintmin.data.remote.server.migration.MigrationSessionHolder
 import com.kintmin.domain.audio_media.model.ImportedAudioMediaResult
