@@ -24,6 +24,7 @@ import com.kintmin.presentation.port.playback.PlaybackController
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -65,7 +66,6 @@ class AudioAddViewModelTest {
     }
 
     private fun viewModel() = AudioAddViewModel(
-        fetchShouldInsertAtTopOnDownloadFlowUseCase = mockk { every { this@mockk() } returns flowOf(false) },
         fetchDownloadTargetPlaylistsFlowUseCase = mockk {
             every { this@mockk() } returns flowOf(
                 DownloadTargetPlaylists(
@@ -79,8 +79,6 @@ class AudioAddViewModelTest {
             )
         },
         fetchRecentAudioMediaFlowUseCase = fetchRecent,
-        updateShouldInsertAtTopOnDownloadUseCase = mockk(relaxed = true),
-        updatePlaylistIdOnDownloadUseCase = mockk(relaxed = true),
         registerDeviceAudioUseCase = registerAudio,
         fetchDeviceAudioFoldersUseCase = fetchFolders,
         fetchPickedFolderAudioUseCase = fetchPickedFolder,
@@ -88,6 +86,18 @@ class AudioAddViewModelTest {
         addNewPlaylistUseCase = addNewPlaylist,
         playbackController = playbackController,
     )
+
+    @Test
+    fun `최근 곡이 오기 전에는 빈 목록이 아니라 불러오는 중이다`() = runTest(UnconfinedTestDispatcher()) {
+        val recent = MutableSharedFlow<RecentAudioMedia>()
+        every { fetchRecent(any()) } returns recent
+        val viewModel = viewModel()
+        backgroundScope.launch { viewModel.uiState.collect {} }
+
+        assertNull(viewModel.uiState.value.recentlyAddedList)
+        recent.emit(RecentAudioMedia(emptyList(), emptyList(), emptyList()))
+        assertEquals(emptyList<RecentAudioMediaUiState>(), viewModel.uiState.value.recentlyAddedList)
+    }
 
     @Test
     fun `폴더를 고르면 그 폴더의 음원을 고른 곳에 등록하고 결과를 나눠 알린다`() = runTest(UnconfinedTestDispatcher()) {

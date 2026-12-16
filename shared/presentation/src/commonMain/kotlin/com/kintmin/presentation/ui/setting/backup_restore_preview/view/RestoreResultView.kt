@@ -30,7 +30,7 @@ fun RestoreResultView(phase: RestorePhase) {
                 val title = if (phase.failures.isEmpty()) "모두 복원했습니다" else "일부 곡을 복원하지 못했습니다"
                 Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = titleColor)
                 Text(
-                    text = "새 음원 ${phase.newAudioMediaCount}곡과 새 재생목록 ${phase.newPlaylistCount}개를 들여왔습니다.",
+                    text = "새 음원 ${phase.newAudioMediaCount}곡과 새 플레이리스트 ${phase.newPlaylistCount}개를 들여왔습니다.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 if (phase.failures.isNotEmpty()) {

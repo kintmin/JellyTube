@@ -2,25 +2,58 @@ package com.kintmin.presentation.ui.setting.file_share_receive
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kintmin.domain.audio_track.usecase.UpdatePlaylistIdOnDownloadUseCase
+import com.kintmin.domain.playlist.model.PlaylistType
+import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
+import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
+import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistUiState
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.local_network.FileShareServerController
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class SettingFileShareReceiveViewModel constructor(
+    fetchDownloadTargetPlaylistsFlowUseCase: FetchDownloadTargetPlaylistsFlowUseCase,
     private val fileShareServerController: FileShareServerController,
+    private val updatePlaylistIdOnDownloadUseCase: UpdatePlaylistIdOnDownloadUseCase,
+    private val addNewPlaylistUseCase: AddNewPlaylistUseCase,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(SettingFileShareReceiveUiState())
-    val uiState: StateFlow<SettingFileShareReceiveUiState> = _uiState.asStateFlow()
+    private val isPlaylistBottomSheetVisible = MutableStateFlow(false)
+    private val eventChannel = Channel<SettingFileShareReceiveEvent>(Channel.BUFFERED)
+    val eventFlow: Flow<SettingFileShareReceiveEvent> = eventChannel.receiveAsFlow()
 
-    init {
-        observeServerStatus()
-    }
+    val uiState: StateFlow<SettingFileShareReceiveUiState> = combine(
+        fileShareServerController.isRunning,
+        fetchDownloadTargetPlaylistsFlowUseCase(),
+        isPlaylistBottomSheetVisible,
+    ) { isRunning, downloadTarget, isSheetVisible ->
+        val selectablePlaylistList = downloadTarget.selectable.map { playlist ->
+            DownloadPlaylistUiState(
+                id = playlist.id,
+                name = if (playlist.type == PlaylistType.UNCATEGORIZED) PlaylistType.UNCATEGORIZED.defaultName else playlist.name,
+                isSelected = playlist.id == downloadTarget.targetId,
+            )
+        }
+        SettingFileShareReceiveUiState(
+            serverStatus = if (isRunning) ServerStatus.RUNNING else ServerStatus.STOPPED,
+            playlistIdOnDownloadName = selectablePlaylistList.firstOrNull { it.isSelected }?.name
+                ?: PlaylistType.UNCATEGORIZED.defaultName,
+            selectablePlaylistList = selectablePlaylistList,
+            isPlaylistBottomSheetVisible = isSheetVisible,
+        )
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        SettingFileShareReceiveUiState(),
+    )
 
     private val intents = Channel<SettingFileShareReceiveIntent>(Channel.UNLIMITED)
 
@@ -34,6 +67,10 @@ class SettingFileShareReceiveViewModel constructor(
         when (intent) {
             SettingFileShareReceiveIntent.OnClickStartServer -> startServer()
             SettingFileShareReceiveIntent.OnClickStopServer -> fileShareServerController.stop()
+            SettingFileShareReceiveIntent.OnClickPlaylistIdOnDownload -> isPlaylistBottomSheetVisible.value = true
+            SettingFileShareReceiveIntent.OnDismissPlaylistBottomSheet -> isPlaylistBottomSheetVisible.value = false
+            is SettingFileShareReceiveIntent.OnSelectPlaylistIdOnDownload -> updatePlaylistIdOnDownload(intent.playlistId)
+            is SettingFileShareReceiveIntent.OnCreatePlaylistIdOnDownload -> createPlaylist(intent.title)
         }
     }
 
@@ -47,14 +84,23 @@ class SettingFileShareReceiveViewModel constructor(
         fileShareServerController.start()
     }
 
-    private fun observeServerStatus() {
+    private fun updatePlaylistIdOnDownload(playlistId: Int) {
         viewModelScope.launch {
-            fileShareServerController.isRunning.collect { isRunning ->
-                _uiState.update {
-                    it.copy(serverStatus = if (isRunning) ServerStatus.RUNNING else ServerStatus.STOPPED)
+            updatePlaylistIdOnDownloadUseCase(playlistId)
+            isPlaylistBottomSheetVisible.value = false
+        }
+    }
+
+    private fun createPlaylist(title: String) {
+        viewModelScope.launch {
+            addNewPlaylistUseCase(title)
+                .onSuccess(::updatePlaylistIdOnDownload)
+                .onFailure {
+                    isPlaylistBottomSheetVisible.value = false
+                    eventChannel.send(
+                        SettingFileShareReceiveEvent.ShowToast("플레이리스트를 만들지 못했습니다. 저장 공간을 확인하고 다시 시도해 주세요."),
+                    )
                 }
-            }
         }
     }
 }
-

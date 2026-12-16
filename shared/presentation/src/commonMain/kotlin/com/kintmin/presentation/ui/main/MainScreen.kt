@@ -446,7 +446,7 @@ fun MainScreen(
                                         {
                                             EmptyLibraryNoticeBanner(
                                                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-                                                onClick = { onSelectTab(MainTabItem.AddAudio) },
+                                                onClickImport = { onSelectTab(MainTabItem.AddAudio) },
                                                 onClickRestore = navigateToBackupRestore,
                                             )
                                         }
@@ -457,7 +457,7 @@ fun MainScreen(
                                             BackupNoticeBanner(
                                                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
                                                 isFolderUnavailable = isBackupFolderUnavailable,
-                                                onClick = navigateToBackupRestore,
+                                                onClickChooseFolder = navigateToBackupRestore,
                                                 onDismiss = { sendMainIntent(MainIntent.DismissBackupNotice) },
                                             )
                                         }

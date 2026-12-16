@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -40,6 +42,7 @@ import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.presentation.designsystem.component.BottomActionBar
 import com.kintmin.presentation.designsystem.component.BottomActionButton
 import com.kintmin.presentation.designsystem.component.JellyTubeChipDefaults
+import com.kintmin.presentation.designsystem.component.list.EmptyStateView
 import com.kintmin.presentation.designsystem.component.text_field.CollapsibleSearchField
 import com.kintmin.presentation.designsystem.component.text_field.FloatingSearchFieldHeight
 import com.kintmin.presentation.designsystem.component.text_field.SearchToggleButton
@@ -218,6 +221,17 @@ fun SettingDeviceSaveSelectScreen(
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding()),
         ) {
+            val audioMediaList = uiState.audioMediaList.orEmpty()
+            if (uiState.audioMediaList?.isEmpty() == true) {
+                EmptyStateView(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = searchFieldInset + 48.dp),
+                    icon = if (uiState.isFilteredBySearch) Icons.Rounded.SearchOff else Icons.Rounded.LibraryMusic,
+                    title = if (uiState.isFilteredBySearch) "검색어와 일치하는 곡이 없습니다" else "아직 담긴 곡이 없습니다",
+                    description = if (uiState.isFilteredBySearch) null else "가져오기 탭에서 곡을 먼저 가져와 주세요",
+                )
+            }
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
@@ -226,12 +240,12 @@ fun SettingDeviceSaveSelectScreen(
                 ),
             ) {
                 items(
-                    count = uiState.audioMediaList.size,
-                    key = { index -> uiState.audioMediaList[index].id },
+                    count = audioMediaList.size,
+                    key = { index -> audioMediaList[index].id },
                 ) { index ->
                     SettingDeviceSaveSelectListItemView(
                         modifier = Modifier.height(56.dp),
-                        data = uiState.audioMediaList[index],
+                        data = audioMediaList[index],
                         sendIntent = sendIntent,
                     )
                 }

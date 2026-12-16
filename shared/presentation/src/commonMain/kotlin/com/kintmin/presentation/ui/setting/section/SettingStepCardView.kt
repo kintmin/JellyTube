@@ -27,6 +27,7 @@ fun SettingStepCardView(
     stepNumber: Int,
     title: String,
     description: String,
+    action: (@Composable () -> Unit)? = null,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -34,7 +35,8 @@ fun SettingStepCardView(
         colors = JellyTubeCardDefaults.cardColors(),
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            // 버튼의 48dp 터치 영역이 글자 아래에 이미 여백을 만들어, 그만큼 아래 여백을 덜어 단계 사이 간격을 맞춘다.
+            modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = if (action == null) 16.dp else 4.dp),
             verticalAlignment = Alignment.Top,
         ) {
             Box(
@@ -58,6 +60,7 @@ fun SettingStepCardView(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
+                action?.invoke()
             }
         }
     }

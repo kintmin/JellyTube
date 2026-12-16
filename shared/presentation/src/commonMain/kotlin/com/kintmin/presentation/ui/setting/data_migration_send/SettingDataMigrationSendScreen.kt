@@ -110,27 +110,29 @@ fun SettingDataMigrationSendScreen(
             }
 
             SettingNoticeCardView(
-                icon = Icons.Rounded.Outbox,
-                title = "보낼 것",
-                text = uiState.summary,
-            )
-
-            SettingNoticeCardView(
                 icon = Icons.Rounded.Wifi,
                 title = "같은 Wi-Fi 네트워크 필요",
                 text = "이 기기와 데이터를 받을 기기가 같은 Wi-Fi에 연결되어 있어야 합니다.",
             )
 
-            SettingStepCardView(
-                stepNumber = 1,
-                title = "받는 기기에서 가져오기 시작",
-                description = "받는 기기의 JellyTube에서 가져오기 탭 → 다른 폰과 옮기기 → 다른 폰의 곡을 받기를 엽니다.",
+            SettingNoticeCardView(
+                icon = Icons.Rounded.Outbox,
+                title = "보낼 것",
+                text = uiState.summary,
             )
-            SettingStepCardView(
-                stepNumber = 2,
-                title = "연결 코드 입력",
-                description = "위의 6자리 코드를 받는 기기에 입력합니다. 받는 기기가 다 받을 때까지 이 화면을 열어 두세요.",
-            )
+
+            if (uiState.step is DataMigrationSendStep.WaitingForPair) {
+                SettingStepCardView(
+                    stepNumber = 1,
+                    title = "받는 기기에서 받기 화면 열기",
+                    description = "받는 기기의 JellyTube에서 가져오기 탭 → 다른 폰과 옮기기 → 다른 폰의 곡을 받기를 엽니다.",
+                )
+                SettingStepCardView(
+                    stepNumber = 2,
+                    title = "연결 코드 입력",
+                    description = "위의 6자리 코드를 받는 기기에 입력합니다.",
+                )
+            }
         }
     }
 }

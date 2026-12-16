@@ -46,11 +46,13 @@ class SettingViewModelVersionTileTest {
     private fun viewModel(checkAppUpdate: CheckAppUpdateUseCase) = SettingViewModel(
         fetchIsStepEnabledFlowUseCase = mockk { every { this@mockk() } returns flowOf(false) },
         fetchUserIdUseCase = mockk { coEvery { this@mockk() } returns Result.success("id") },
+        fetchShouldInsertAtTopOnDownloadFlowUseCase = mockk { every { this@mockk() } returns flowOf(false) },
         fetchBackupStatusFlowUseCase = mockk {
             every { this@mockk() } returns flowOf(BackupStatus(null, null, null, null))
         },
         registerBackupFolderUseCase = mockk(relaxed = true),
         updateIsStepEnabledUseCase = mockk(relaxed = true),
+        updateShouldInsertAtTopOnDownloadUseCase = mockk(relaxed = true),
         executeAnomalyDataCheck = mockk(relaxed = true),
         stepMeasurementController = mockk(relaxed = true),
         checkAppUpdateUseCase = checkAppUpdate,
