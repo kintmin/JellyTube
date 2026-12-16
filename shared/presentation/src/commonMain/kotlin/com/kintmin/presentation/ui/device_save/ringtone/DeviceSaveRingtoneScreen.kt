@@ -32,9 +32,9 @@ import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppB
 import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
-import com.kintmin.presentation.ui.setting.section.SettingActionGuideCardView
-import com.kintmin.presentation.ui.setting.section.SettingNoticeCardView
-import com.kintmin.presentation.ui.setting.section.SettingWarningBannerView
+import com.kintmin.presentation.ui.device_save.ActionGuideCardView
+import com.kintmin.presentation.designsystem.component.card.NoticeCard
+import com.kintmin.presentation.designsystem.component.card.WarningBanner
 
 private const val GARAGEBAND_RINGTONE_GUIDE_URL = "https://support.apple.com/en-us/120692"
 
@@ -103,19 +103,19 @@ private fun RingtoneGuideView(onClickGoToSelect: () -> Unit) {
         }
     }
 
-    SettingWarningBannerView(
+    WarningBanner(
         title = "등록하면 기기의 기본 벨소리가 바뀝니다",
         message = "알람에만 쓰려면 등록 직후 나오는 화면에서 원래 벨소리를 다시 선택해주세요.",
     )
 
-    SettingActionGuideCardView(
+    ActionGuideCardView(
         icon = Icons.Rounded.NotificationsActive,
         title = "벨소리로 등록할 음원 고르러 가기",
         descriptionList = listOf("30초 미만의 음원만 등록할 수 있습니다"),
         onClick = onClickGoToSelect,
     )
 
-    SettingNoticeCardView(
+    NoticeCard(
         text = "알람음은 시계 앱 → 알람 → 사운드의 '벨소리' 목록에서 등록한 음원을 선택해주세요.",
     )
 }
@@ -124,7 +124,7 @@ private fun RingtoneGuideView(onClickGoToSelect: () -> Unit) {
 private fun RingtoneNeedsNewerOsView() {
     val uriHandler = LocalUriHandler.current
 
-    SettingNoticeCardView(
+    NoticeCard(
         text = "이 기능은 iOS 26 이상에서 쓸 수 있습니다. " +
             "설정 > 일반 > 소프트웨어 업데이트에서 업데이트해주세요.",
     )

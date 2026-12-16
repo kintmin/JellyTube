@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.setting.section
+package com.kintmin.presentation.ui.device_save
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -26,7 +26,7 @@ import com.kintmin.presentation.designsystem.component.JellyTubeCardDefaults
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 @Composable
-fun SettingActionGuideCardView(
+fun ActionGuideCardView(
     icon: ImageVector,
     title: String,
     descriptionList: List<String>,
@@ -82,9 +82,9 @@ fun SettingActionGuideCardView(
 
 @Preview
 @Composable
-private fun SettingActionGuideCardViewPreview() {
+private fun ActionGuideCardViewPreview() {
     JellyTubeTheme {
-        SettingActionGuideCardView(
+        ActionGuideCardView(
             icon = Icons.Rounded.SaveAlt,
             title = "기기에 파일 저장하러 가기",
             descriptionList = listOf(

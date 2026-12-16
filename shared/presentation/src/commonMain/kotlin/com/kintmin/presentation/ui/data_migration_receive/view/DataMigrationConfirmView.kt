@@ -13,6 +13,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,14 +27,14 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistSelectorBottomSheet
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistUiState
 import com.kintmin.presentation.designsystem.component.AccentTextButton
+import com.kintmin.presentation.designsystem.component.JellyTubeSelectionControlDefaults
+import com.kintmin.presentation.designsystem.component.card.NoticeCard
+import com.kintmin.presentation.designsystem.component.list.ActionRow
 import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.data_migration_receive.DataMigrationConfirmPlaylistItem
-import com.kintmin.presentation.ui.data_migration_receive.DataMigrationReceivePhase
 import com.kintmin.presentation.ui.data_migration_receive.DataMigrationReceiveIntent
-import com.kintmin.presentation.ui.setting.section.SettingItemView
-import com.kintmin.presentation.ui.setting.section.SettingNoticeCardView
-import com.kintmin.presentation.ui.setting.section.SettingSwitchView
+import com.kintmin.presentation.ui.data_migration_receive.DataMigrationReceivePhase
 
 /** 파일을 받기 전에 무엇이 들어오는지 보이고 받는 방식을 정한다. */
 @Composable
@@ -69,7 +70,7 @@ fun DataMigrationConfirmView(
         }
 
         if (phase.isStorageShort) {
-            SettingNoticeCardView(
+            NoticeCard(
                 icon = Icons.Rounded.Warning,
                 title = "이 기기에 남은 공간이 모자랍니다",
                 text = "받을 용량은 약 ${phase.receiveMegabytes} MB 인데 남은 공간은 ${phase.availableMegabytes} MB 입니다. " +
@@ -78,14 +79,14 @@ fun DataMigrationConfirmView(
         }
 
         if (phase.secretPlaylistCount > 0) {
-            SettingNoticeCardView(
+            NoticeCard(
                 icon = Icons.Rounded.Lock,
                 title = "비밀 플레이리스트 ${phase.secretPlaylistCount}개가 함께 왔습니다",
                 text = "보내는 기기에서 비밀모드를 켜고 보냈습니다. 함께 받으면 비밀 플레이리스트로 " +
                     "들어오고, 설정 > 비밀모드를 켤 때만 보입니다. 받지 않으면 비밀 플레이리스트는 " +
                     "빼고 나머지만 들어옵니다.",
             )
-            SettingItemView(
+            ActionRow(
                 title = "비밀 플레이리스트도 함께 받기",
                 description = if (phase.acceptsSecret) {
                     "비밀 플레이리스트로 들어옵니다"
@@ -96,11 +97,12 @@ fun DataMigrationConfirmView(
                     sendIntent(DataMigrationReceiveIntent.OnToggleAcceptSecret(!phase.acceptsSecret))
                 },
                 trailing = {
-                    SettingSwitchView(
+                    Switch(
                         checked = phase.acceptsSecret,
                         onCheckedChange = {
                             sendIntent(DataMigrationReceiveIntent.OnToggleAcceptSecret(it))
                         },
+                        colors = JellyTubeSelectionControlDefaults.switchColors(),
                     )
                 },
             )
@@ -114,7 +116,7 @@ fun DataMigrationConfirmView(
         }
 
         if (phase.destinationCandidates.isNotEmpty()) {
-            SettingItemView(
+            ActionRow(
                 title = "받은 곡을 담을 플레이리스트",
                 description = phase.destinationCandidates.firstOrNull { it.isSelected }?.name ?: "미분류",
                 onClick = { isDestinationSheetVisible = true },

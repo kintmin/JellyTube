@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.setting.section
+package com.kintmin.presentation.ui.data_migration_send.view
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,7 +19,7 @@ import com.kintmin.presentation.port.background_work.RunningTask
 
 /** 데이터 이전 전에 끝나 있어야 하는 작업이 남아 있을 때 보여 준다. */
 @Composable
-fun SettingRunningTaskView(
+fun RunningTaskView(
     runningTasks: Map<RunningTask, Int>,
     onClickRecheck: () -> Unit,
 ) {
@@ -50,9 +50,9 @@ fun SettingRunningTaskView(
 
 @Preview
 @Composable
-private fun SettingRunningTaskViewPreview() {
+private fun RunningTaskViewPreview() {
     JellyTubeTheme {
-        SettingRunningTaskView(
+        RunningTaskView(
             runningTasks = mapOf(RunningTask.YOUTUBE_DOWNLOAD to 2, RunningTask.PC_FILE_SHARE to 1),
             onClickRecheck = {},
         )

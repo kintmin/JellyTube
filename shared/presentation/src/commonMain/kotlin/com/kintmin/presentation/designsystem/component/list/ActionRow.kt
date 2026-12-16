@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.setting.section
+package com.kintmin.presentation.designsystem.component.list
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,14 +27,14 @@ import com.kintmin.presentation.designsystem.theme.color.DISABLED_CONTENT_ALPHA
 import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 
 /**
- * 설정 화면의 한 항목. [onClick]이 null이면 정보 표시용으로 클릭되지 않는다.
+ * 목록의 한 항목. [onClick]이 null이면 정보 표시용으로 클릭되지 않는다.
  * [description]은 제목 아래 보조 문구(현재 값 또는 설명)로 표시하고,
  * [trailing]에는 Switch·진행 표시·이동 화살표 등을 넣는다.
  * [isDescriptionWarning]은 들어가 보지 않아도 알아야 하는 상태에만 쓴다.
  * [enabled]가 false면 아이콘과 문구를 흐리게 그린다. [trailing]은 진행 표시가 들어올 수 있어 흐리지 않는다.
  */
 @Composable
-fun SettingItemView(
+fun ActionRow(
     title: String,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
@@ -87,7 +87,7 @@ fun SettingItemView(
 
 /** 다른 화면으로 이동하는 항목의 trailing 화살표. */
 @Composable
-fun SettingNavigateIcon(contentDescription: String?) {
+fun ActionRowNavigateIcon(contentDescription: String?) {
     Icon(
         imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
         contentDescription = contentDescription,
@@ -97,9 +97,9 @@ fun SettingNavigateIcon(contentDescription: String?) {
 
 @Preview
 @Composable
-fun SettingItemViewPreview() {
+fun ActionRowPreview() {
     JellyTubeTheme {
-        SettingItemView(
+        ActionRow(
             title = "버전",
             icon = Icons.Rounded.Info,
             description = "1.2.2",
@@ -110,28 +110,28 @@ fun SettingItemViewPreview() {
 
 @Preview
 @Composable
-fun SettingItemViewWarningPreview() {
+fun ActionRowWarningPreview() {
     JellyTubeTheme {
-        SettingItemView(
+        ActionRow(
             title = "백업 및 복원",
             icon = Icons.Rounded.Info,
             description = "백업 폴더를 지정하세요",
             isDescriptionWarning = true,
             onClick = {},
-            trailing = { SettingNavigateIcon(contentDescription = null) },
+            trailing = { ActionRowNavigateIcon(contentDescription = null) },
         )
     }
 }
 
 @Preview
 @Composable
-fun SettingNavigateItemViewPreview() {
+fun ActionRowNavigatePreview() {
     JellyTubeTheme {
-        SettingItemView(
+        ActionRow(
             title = "PC에서 받기",
             icon = Icons.Rounded.Computer,
             onClick = {},
-            trailing = { SettingNavigateIcon(contentDescription = null) },
+            trailing = { ActionRowNavigateIcon(contentDescription = null) },
         )
     }
 }

@@ -22,9 +22,9 @@ import com.kintmin.presentation.designsystem.component.list.SectionHeader
 import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
-import com.kintmin.presentation.ui.setting.section.SettingItemView
-import com.kintmin.presentation.ui.setting.section.SettingNavigateIcon
-import com.kintmin.presentation.ui.setting.section.SettingNoticeCardView
+import com.kintmin.presentation.designsystem.component.list.ActionRow
+import com.kintmin.presentation.designsystem.component.list.ActionRowNavigateIcon
+import com.kintmin.presentation.designsystem.component.card.NoticeCard
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -67,32 +67,32 @@ fun DataMigrationShareScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             SectionHeader(text = "기기를 바꿀 때")
-            SettingItemView(
+            ActionRow(
                 title = "기기 옮기기",
                 icon = Icons.Rounded.PhonelinkSetup,
                 description = "곡, 플레이리스트, 즐겨찾기, 설정, 걸음 기록까지 전부 보냅니다. 받는 기기에 있던 것은 그대로 두고 합칩니다.",
                 onClick = navigateToSync,
-                trailing = { SettingNavigateIcon(contentDescription = "기기 옮기기 시작 화면으로 이동") },
+                trailing = { ActionRowNavigateIcon(contentDescription = "기기 옮기기 시작 화면으로 이동") },
             )
             SectionHeader(text = "골라서 보낼 때", showDivider = true)
-            SettingItemView(
+            ActionRow(
                 title = "플레이리스트 보내기",
                 icon = Icons.Rounded.LibraryMusic,
                 description = "고른 플레이리스트와 그 안의 곡만 보냅니다.",
                 onClick = navigateToPlaylistSelect,
-                trailing = { SettingNavigateIcon(contentDescription = "플레이리스트 선택 화면으로 이동") },
+                trailing = { ActionRowNavigateIcon(contentDescription = "플레이리스트 선택 화면으로 이동") },
             )
-            SettingItemView(
+            ActionRow(
                 title = "곡 보내기",
                 icon = Icons.Rounded.MusicNote,
                 description = "고른 곡만 보냅니다. 받는 기기가 담을 플레이리스트를 정합니다.",
                 onClick = navigateToAudioMediaSelect,
-                trailing = { SettingNavigateIcon(contentDescription = "곡 선택 화면으로 이동") },
+                trailing = { ActionRowNavigateIcon(contentDescription = "곡 선택 화면으로 이동") },
             )
 
             if (!uiState.showsSecretNotice) return@Column
             Column(modifier = Modifier.padding(horizontal = screenHorizontalMargin)) {
-                SettingNoticeCardView(
+                NoticeCard(
                     icon = Icons.Rounded.Lock,
                     title = "비밀 플레이리스트도 함께 갑니다",
                     text = "비밀모드가 켜져 있어 비밀 플레이리스트 ${uiState.secretPlaylistCount}개가 보낼 것에 들어갑니다. " +

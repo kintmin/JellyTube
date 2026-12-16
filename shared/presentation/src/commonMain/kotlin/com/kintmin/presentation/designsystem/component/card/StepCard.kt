@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.setting.section
+package com.kintmin.presentation.designsystem.component.card
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -23,7 +23,7 @@ import com.kintmin.presentation.designsystem.component.JellyTubeCardDefaults
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 @Composable
-fun SettingStepCardView(
+fun StepCard(
     stepNumber: Int,
     title: String,
     description: String,
@@ -68,9 +68,9 @@ fun SettingStepCardView(
 
 @Preview
 @Composable
-private fun SettingStepCardViewPreview() {
+private fun StepCardPreview() {
     JellyTubeTheme {
-        SettingStepCardView(
+        StepCard(
             stepNumber = 1,
             title = "같은 Wi-Fi에 연결",
             description = "두 기기가 같은 Wi-Fi에 연결되어 있어야 합니다.",

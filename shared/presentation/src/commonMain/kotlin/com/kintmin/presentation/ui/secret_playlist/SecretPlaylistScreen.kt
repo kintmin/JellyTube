@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -34,7 +35,9 @@ import com.kintmin.presentation.component.artwork.artworkAccentFallback
 import com.kintmin.presentation.component.artwork.rememberArtworkAccentColor
 import com.kintmin.presentation.component.dialog.PlaylistAddDialog
 import com.kintmin.presentation.designsystem.component.AccentTextButton
+import com.kintmin.presentation.designsystem.component.JellyTubeSelectionControlDefaults
 import com.kintmin.presentation.designsystem.component.NumberWheelPicker
+import com.kintmin.presentation.designsystem.component.list.ActionRow
 import com.kintmin.presentation.designsystem.component.list.SectionHeader
 import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
@@ -55,8 +58,6 @@ import com.kintmin.presentation.ui.player_bar.PlayerBarIntent
 import com.kintmin.presentation.ui.player_bar.PlayerBarUiState
 import com.kintmin.presentation.ui.player_bar.PlayerBarViewModel
 import com.kintmin.presentation.ui.player_detail.dialog.PlaybackOptionChipRow
-import com.kintmin.presentation.ui.setting.section.SettingItemView
-import com.kintmin.presentation.ui.setting.section.SettingSwitchView
 import kotlin.time.Duration.Companion.minutes
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -181,16 +182,17 @@ fun SecretPlaylistScreen(
             contentPadding = PaddingValues(vertical = 8.dp),
         ) {
             item(key = "secret-mode", span = { GridItemSpan(maxLineSpan) }) {
-                SettingItemView(
+                ActionRow(
                     title = "비밀모드",
                     icon = Icons.Rounded.Lock,
                     description = uiState.remaining?.let { "${it.to_hh_colon_mm_colon_ss()} 뒤에 꺼집니다" }
                         ?: "켜면 ${uiState.minutes}분 동안 비밀 플레이리스트가 보입니다",
                     onClick = { sendIntent(SecretPlaylistIntent.OnToggleSecretMode(!uiState.isEnabled)) },
                     trailing = {
-                        SettingSwitchView(
+                        Switch(
                             checked = uiState.isEnabled,
                             onCheckedChange = { sendIntent(SecretPlaylistIntent.OnToggleSecretMode(it)) },
+                            colors = JellyTubeSelectionControlDefaults.switchColors(),
                         )
                     },
                 )

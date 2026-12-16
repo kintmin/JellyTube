@@ -28,7 +28,7 @@ import com.kintmin.presentation.port.local_network.MigrationSource
 import com.kintmin.presentation.ui.data_migration_receive.DataMigrationReceivePhase
 import com.kintmin.presentation.ui.data_migration_receive.DataMigrationReceiveIntent
 import com.kintmin.presentation.ui.data_migration_receive.DataMigrationReceiveUiState
-import com.kintmin.presentation.ui.setting.section.SettingStatusTextView
+import com.kintmin.presentation.designsystem.component.StatusText
 
 /** 연결 전 단계(탐색 → 기기 선택 → 코드 입력 → 연결)를 그린다. */
 @Composable
@@ -50,8 +50,8 @@ fun DataMigrationConnectView(
         ) {
             when (val phase = uiState.phase) {
                 is DataMigrationReceivePhase.Blocked -> {
-                    SettingStatusTextView("아직 끝나지 않은 작업이 있습니다. 모두 끝난 뒤에 데이터를 옮길 수 있습니다.")
-                    phase.runningTasks.forEach { (task, count) -> SettingStatusTextView("${task.label} ${count}건") }
+                    StatusText("아직 끝나지 않은 작업이 있습니다. 모두 끝난 뒤에 데이터를 옮길 수 있습니다.")
+                    phase.runningTasks.forEach { (task, count) -> StatusText("${task.label} ${count}건") }
                     // 페어링 뒤 막혔으면 보내는 기기가 광고를 내린 뒤라 다시 찾으면 못 찾는다.
                     Button(onClick = { sendIntent(DataMigrationReceiveIntent.OnClickRetry) }) {
                         Text("다시 확인")
@@ -59,10 +59,10 @@ fun DataMigrationConnectView(
                 }
                 DataMigrationReceivePhase.Searching -> {
                     CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color, modifier = Modifier.size(32.dp))
-                    SettingStatusTextView(uiState.source?.let { "${it.name}에 연결하는 중입니다." } ?: "보내는 기기를 찾는 중입니다.")
+                    StatusText(uiState.source?.let { "${it.name}에 연결하는 중입니다." } ?: "보내는 기기를 찾는 중입니다.")
                 }
                 is DataMigrationReceivePhase.SelectSource -> {
-                    SettingStatusTextView("데이터를 보낼 기기를 골라 주세요.")
+                    StatusText("데이터를 보낼 기기를 골라 주세요.")
                     phase.sources.forEach { source ->
                         OutlinedButton(
                             colors = JellyTubeButtonColors.secondary(),
@@ -78,7 +78,7 @@ fun DataMigrationConnectView(
                     }
                 }
                 DataMigrationReceivePhase.NotFound -> {
-                    SettingStatusTextView(
+                    StatusText(
                         "기기를 찾지 못했습니다. 보내는 기기에서 보내기 화면이 열려 있는지, 같은 Wi-Fi인지, " +
                             "설정 → 개인정보 보호 → 로컬 네트워크에서 JellyTube가 켜져 있는지 확인해 주세요.",
                     )
@@ -87,7 +87,7 @@ fun DataMigrationConnectView(
                     }
                 }
                 is DataMigrationReceivePhase.CodeInput -> {
-                    SettingStatusTextView("${uiState.source?.name ?: "보내는 기기"} 화면에 보이는 6자리 코드를 입력해 주세요.")
+                    StatusText("${uiState.source?.name ?: "보내는 기기"} 화면에 보이는 6자리 코드를 입력해 주세요.")
                     OutlinedTextField(
                         value = uiState.code,
                         onValueChange = { sendIntent(DataMigrationReceiveIntent.OnChangeCode(it)) },
@@ -114,10 +114,10 @@ fun DataMigrationConnectView(
                 }
                 DataMigrationReceivePhase.Pairing -> {
                     CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color, modifier = Modifier.size(32.dp))
-                    SettingStatusTextView("연결하는 중입니다.")
+                    StatusText("연결하는 중입니다.")
                 }
                 else -> {
-                    SettingStatusTextView("같은 Wi-Fi의 보내는 기기를 찾습니다.")
+                    StatusText("같은 Wi-Fi의 보내는 기기를 찾습니다.")
                     Button(onClick = { sendIntent(DataMigrationReceiveIntent.OnClickSearch) }) {
                         Text("기기 찾기")
                     }

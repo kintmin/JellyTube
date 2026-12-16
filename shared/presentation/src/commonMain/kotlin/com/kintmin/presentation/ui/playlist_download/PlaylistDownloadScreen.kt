@@ -40,7 +40,7 @@ import com.kintmin.presentation.platform.screen.KeepScreenOnEffect
 import com.kintmin.presentation.ui.playlist_download.view.PlaylistDownloadPreviewView
 import com.kintmin.presentation.ui.playlist_download.view.PlaylistDownloadResultView
 import com.kintmin.presentation.ui.data_migration_receive.view.DataMigrationStageListView
-import com.kintmin.presentation.ui.setting.section.SettingWarningBannerView
+import com.kintmin.presentation.designsystem.component.card.WarningBanner
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -145,7 +145,7 @@ fun PlaylistDownloadScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (uiState.isRunning) {
-                SettingWarningBannerView(
+                WarningBanner(
                     title = "화면을 켜 두세요",
                     message = "앱을 나가면 받기가 멈출 수 있습니다. 멈추면 '다시 받기'로 받은 곡부터 이어 받습니다.",
                 )

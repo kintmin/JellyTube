@@ -21,7 +21,7 @@ import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.designsystem.theme.PairingCodeStyle
 import com.kintmin.presentation.ui.data_migration_send.DataMigrationSendStep
 import com.kintmin.presentation.ui.data_migration_send.DataMigrationSendIntent
-import com.kintmin.presentation.ui.setting.section.SettingStatusTextView
+import com.kintmin.presentation.designsystem.component.StatusText
 
 @Composable
 fun DataMigrationSendStatusView(
@@ -47,36 +47,36 @@ fun DataMigrationSendStatusView(
                 // 화면이 따로 그린다.
                 is DataMigrationSendStep.Blocked -> Unit
                 is DataMigrationSendStep.WaitingForPair -> {
-                    SettingStatusTextView("연결 코드")
+                    StatusText("연결 코드")
                     Text(
                         text = step.code,
                         style = PairingCodeStyle,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
-                    SettingStatusTextView("받는 기기에 이 코드를 입력해 주세요.")
+                    StatusText("받는 기기에 이 코드를 입력해 주세요.")
                 }
                 is DataMigrationSendStep.Sending -> {
                     CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color, modifier = Modifier.size(32.dp))
-                    SettingStatusTextView("연결된 기기: ${step.peerName}")
-                    SettingStatusTextView(
+                    StatusText("연결된 기기: ${step.peerName}")
+                    StatusText(
                         "받는 기기가 받을 것을 고른 뒤 파일을 받습니다. 고르는 동안은 멈춘 것처럼 보입니다.",
                     )
                 }
                 is DataMigrationSendStep.Finished -> {
-                    SettingStatusTextView("받는 기기가 받기를 마쳤습니다.")
-                    SettingStatusTextView("새 음원 ${step.newAudioMediaCount}곡을 옮겼습니다.")
+                    StatusText("받는 기기가 받기를 마쳤습니다.")
+                    StatusText("새 음원 ${step.newAudioMediaCount}곡을 옮겼습니다.")
                     if (step.failedCount > 0) {
-                        SettingStatusTextView(
+                        StatusText(
                             "옮기지 못한 곡이 ${step.failedCount}곡 있습니다. 받는 기기에서 다시 시도하려면 이 화면을 열어 두세요.",
                         )
                     }
                 }
                 DataMigrationSendStep.Locked -> {
-                    SettingStatusTextView("코드를 여러 번 잘못 입력해 연결을 막았습니다.")
+                    StatusText("코드를 여러 번 잘못 입력해 연결을 막았습니다.")
                     RenewCodeButton(sendIntent)
                 }
                 DataMigrationSendStep.Disconnected -> {
-                    SettingStatusTextView("보내기 연결이 끊겼습니다. 새 코드를 받아 받는 기기에서 다시 연결해 주세요.")
+                    StatusText("보내기 연결이 끊겼습니다. 새 코드를 받아 받는 기기에서 다시 연결해 주세요.")
                     RenewCodeButton(sendIntent)
                 }
             }

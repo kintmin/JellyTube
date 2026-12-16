@@ -35,9 +35,9 @@ import com.kintmin.presentation.ui.data_migration_receive.view.DataMigrationConf
 import com.kintmin.presentation.ui.data_migration_receive.view.DataMigrationConnectView
 import com.kintmin.presentation.ui.data_migration_receive.view.DataMigrationResultView
 import com.kintmin.presentation.ui.data_migration_receive.view.DataMigrationStageListView
-import com.kintmin.presentation.ui.setting.section.SettingNoticeCardView
-import com.kintmin.presentation.ui.setting.section.SettingStepCardView
-import com.kintmin.presentation.ui.setting.section.SettingWarningBannerView
+import com.kintmin.presentation.designsystem.component.card.NoticeCard
+import com.kintmin.presentation.designsystem.component.card.StepCard
+import com.kintmin.presentation.designsystem.component.card.WarningBanner
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -113,7 +113,7 @@ fun DataMigrationReceiveScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (uiState.isRunning) {
-                SettingWarningBannerView(
+                WarningBanner(
                     title = "화면을 잠그거나 앱을 나가지 마세요",
                     message = "잠그거나 다른 앱으로 가면 전송이 멈춥니다. 멈추면 '다시 시도'로 받은 데까지 이어 받습니다.",
                 )
@@ -139,17 +139,17 @@ fun DataMigrationReceiveScreen(
                 }
                 else -> {
                     DataMigrationConnectView(uiState = uiState, sendIntent = sendIntent)
-                    SettingNoticeCardView(
+                    NoticeCard(
                         icon = Icons.Rounded.Wifi,
                         title = "같은 Wi-Fi 네트워크 필요",
                         text = "보내는 기기와 이 기기가 같은 Wi-Fi에 연결되어 있어야 합니다. 처음 찾을 때 로컬 네트워크 접근을 허용해 주세요.",
                     )
-                    SettingStepCardView(
+                    StepCard(
                         stepNumber = 1,
                         title = "보내는 기기에서 시작",
                         description = "보내는 기기의 JellyTube에서 가져오기 탭 → 다른 폰과 옮기기 → 이 폰의 곡을 보내기를 엽니다.",
                     )
-                    SettingStepCardView(
+                    StepCard(
                         stepNumber = 2,
                         title = "코드 입력 후 받을 방식 정하기",
                         description = "연결되면 무엇이 들어오는지 보여 줍니다. 이름이 겹치는 플레이리스트는 합칠지 따로 만들지 그때 고릅니다.",

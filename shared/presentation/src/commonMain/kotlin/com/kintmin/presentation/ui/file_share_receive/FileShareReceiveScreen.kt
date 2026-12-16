@@ -55,10 +55,10 @@ import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.platform.keepsReceivingInBackground
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.platform.share.rememberLinkSharer
-import com.kintmin.presentation.ui.setting.section.SettingItemView
-import com.kintmin.presentation.ui.setting.section.SettingNavigateIcon
-import com.kintmin.presentation.ui.setting.section.SettingNoticeCardView
-import com.kintmin.presentation.ui.setting.section.SettingStepCardView
+import com.kintmin.presentation.designsystem.component.list.ActionRow
+import com.kintmin.presentation.designsystem.component.list.ActionRowNavigateIcon
+import com.kintmin.presentation.designsystem.component.card.NoticeCard
+import com.kintmin.presentation.designsystem.component.card.StepCard
 import org.koin.compose.viewmodel.koinViewModel
 
 private const val DESKTOP_APP_NAME = "JellyTube File Share"
@@ -192,16 +192,16 @@ fun FileShareReceiveScreen(
             }
 
             Card(shape = MaterialTheme.shapes.medium, colors = JellyTubeCardDefaults.cardColors()) {
-                SettingItemView(
+                ActionRow(
                     title = "받을 플레이리스트",
                     icon = Icons.Rounded.LibraryMusic,
                     description = uiState.playlistIdOnDownloadName,
                     onClick = { sendIntent(FileShareReceiveIntent.OnClickPlaylistIdOnDownload) },
-                    trailing = { SettingNavigateIcon(contentDescription = "받을 플레이리스트 바꾸기") },
+                    trailing = { ActionRowNavigateIcon(contentDescription = "받을 플레이리스트 바꾸기") },
                 )
             }
 
-            SettingStepCardView(
+            StepCard(
                 stepNumber = 1,
                 title = "PC에 $DESKTOP_APP_NAME 설치",
                 description = "링크를 PC로 보내 설치 파일을 받으세요. 메신저나 메일로 보내거나 복사할 수 있습니다.",
@@ -224,19 +224,19 @@ fun FileShareReceiveScreen(
                     }
                 },
             )
-            SettingStepCardView(
+            StepCard(
                 stepNumber = 2,
                 title = "아래 버튼으로 받기 시작",
                 description = "PC 앱을 켜면 이 기기를 저절로 찾습니다.",
             )
-            SettingStepCardView(
+            StepCard(
                 stepNumber = 3,
                 title = "PC 앱에 파일 끌어 놓기",
                 description = "끌어다 놓은 순서대로 받을 플레이리스트에 담깁니다.",
             )
 
             if (!keepsReceivingInBackground) {
-                SettingNoticeCardView(
+                NoticeCard(
                     icon = Icons.Rounded.Warning,
                     title = "앱을 나가면 연결이 끊길 수 있음",
                     text = "다른 앱으로 전환하거나 기기를 잠그면 파일을 받지 못합니다. 받는 동안에는 JellyTube를 켜 두세요. 공유를 받는 동안에는 화면이 저절로 꺼지지 않습니다.",

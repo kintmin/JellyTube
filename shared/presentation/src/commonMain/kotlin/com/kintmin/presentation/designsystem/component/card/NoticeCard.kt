@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.setting.section
+package com.kintmin.presentation.designsystem.component.card
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -28,7 +28,7 @@ import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /** [onClick] 이 있으면 누를 수 있다는 표시로 끝에 이동 화살표를 붙인다. */
 @Composable
-fun SettingNoticeCardView(
+fun NoticeCard(
     text: String,
     icon: ImageVector? = null,
     title: String? = null,
@@ -73,9 +73,9 @@ fun SettingNoticeCardView(
 
 @Preview
 @Composable
-private fun SettingNoticeCardViewPreview() {
+private fun NoticeCardPreview() {
     JellyTubeTheme {
-        SettingNoticeCardView(
+        NoticeCard(
             icon = Icons.Rounded.Wifi,
             title = "같은 Wi-Fi 에 연결해 주세요",
             text = "보내는 기기와 받는 기기가 같은 네트워크에 있어야 합니다.",

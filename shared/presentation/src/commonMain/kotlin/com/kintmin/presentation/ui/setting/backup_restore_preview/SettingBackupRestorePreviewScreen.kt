@@ -42,8 +42,8 @@ import com.kintmin.presentation.platform.screen.KeepScreenOnEffect
 import com.kintmin.presentation.ui.setting.backup_restore_preview.view.RestorePreviewView
 import com.kintmin.presentation.ui.setting.backup_restore_preview.view.RestoreResultView
 import com.kintmin.presentation.ui.data_migration_receive.view.DataMigrationStageRows
-import com.kintmin.presentation.ui.setting.section.SettingNoticeCardView
-import com.kintmin.presentation.ui.setting.section.SettingWarningBannerView
+import com.kintmin.presentation.designsystem.component.card.NoticeCard
+import com.kintmin.presentation.designsystem.component.card.WarningBanner
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -127,20 +127,20 @@ fun SettingBackupRestorePreviewScreen(
                 RestorePhase.Loading -> Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                     DelayedProgressIndicator(modifier = Modifier.size(32.dp))
                 }
-                is RestorePhase.ReadFailed -> SettingNoticeCardView(
+                is RestorePhase.ReadFailed -> NoticeCard(
                     icon = Icons.Rounded.Warning,
                     title = "백업을 읽지 못했습니다",
                     text = phase.message,
                 )
                 is RestorePhase.Preview -> RestorePreviewView(preview = phase.preview)
-                is RestorePhase.Blocked -> SettingNoticeCardView(
+                is RestorePhase.Blocked -> NoticeCard(
                     icon = Icons.Rounded.Warning,
                     title = "아직 끝나지 않은 작업이 있습니다",
                     text = (listOf("모두 끝난 뒤에 복원할 수 있습니다.") + phase.runningTasks.map { (task, count) -> "${task.label} ${count}건" })
                         .joinToString("\n"),
                 )
                 RestorePhase.Running -> {
-                    SettingWarningBannerView(
+                    WarningBanner(
                         title = "화면을 켜 두세요",
                         message = "앱을 나가면 받기가 멈출 수 있습니다. 멈추면 '다시 시도'로 받아 둔 곡부터 이어 받습니다.",
                     )

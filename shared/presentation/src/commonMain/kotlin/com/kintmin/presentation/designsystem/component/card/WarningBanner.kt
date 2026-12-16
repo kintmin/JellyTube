@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.setting.section
+package com.kintmin.presentation.designsystem.component.card
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,7 +23,7 @@ import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /** 놓치면 작업이 망가지는 안내. */
 @Composable
-fun SettingWarningBannerView(
+fun WarningBanner(
     title: String,
     message: String,
     modifier: Modifier = Modifier,
@@ -56,9 +56,9 @@ fun SettingWarningBannerView(
 
 @Preview
 @Composable
-private fun SettingWarningBannerViewPreview() {
+private fun WarningBannerPreview() {
     JellyTubeTheme {
-        SettingWarningBannerView(
+        WarningBanner(
             title = "이 화면을 켜 두세요",
             message = "화면을 잠그거나 앱을 나가면 전송이 멈춥니다.",
         )

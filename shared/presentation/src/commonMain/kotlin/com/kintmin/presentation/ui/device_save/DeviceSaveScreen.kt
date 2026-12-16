@@ -28,7 +28,7 @@ import com.kintmin.presentation.platform.device.deviceSaveFlow
 import com.kintmin.presentation.platform.device.rememberSystemSettingsOpener
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.ui.device_save.ringtone.DeviceSaveRingtoneScreen
-import com.kintmin.presentation.ui.setting.section.SettingActionGuideCardView
+import com.kintmin.presentation.ui.device_save.ActionGuideCardView
 
 @Composable
 fun DeviceSaveScreen(
@@ -90,7 +90,7 @@ fun DeviceSaveScreen(
         ) {
             // 저장하기 전에는 알람음·벨소리 목록에 나타나지 않는다. 그 순서를 단계 머리말이 말한다.
             StepGroup(title = "1단계: 기기에 저장") {
-                SettingActionGuideCardView(
+                ActionGuideCardView(
                     icon = Icons.Rounded.SaveAlt,
                     title = "기기에 파일 저장하러 가기",
                     descriptionList = listOf(
@@ -102,7 +102,7 @@ fun DeviceSaveScreen(
             }
 
             StepGroup(title = "2단계: 저장한 음원으로 설정") {
-                SettingActionGuideCardView(
+                ActionGuideCardView(
                     icon = Icons.Rounded.AccessAlarm,
                     title = "알람음으로 설정하러 가기",
                     descriptionList = listOf(
@@ -112,7 +112,7 @@ fun DeviceSaveScreen(
                     onClick = onClickGoToAlarm,
                 )
 
-                SettingActionGuideCardView(
+                ActionGuideCardView(
                     icon = Icons.Rounded.NotificationsActive,
                     title = "알림음 및 벨소리 설정하러 가기",
                     descriptionList = listOf(
@@ -147,7 +147,7 @@ private fun StepGroup(
 private fun StepGroupPreview() {
     JellyTubeTheme {
         StepGroup(title = "1단계: 기기에 저장") {
-            SettingActionGuideCardView(
+            ActionGuideCardView(
                 icon = Icons.Rounded.SaveAlt,
                 title = "기기에 파일 저장하러 가기",
                 descriptionList = listOf("저장할 때 알람음, 알림음, 벨소리 중 쓸 용도를 고릅니다"),

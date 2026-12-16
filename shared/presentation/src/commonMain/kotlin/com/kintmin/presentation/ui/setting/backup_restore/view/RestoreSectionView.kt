@@ -15,9 +15,9 @@ import com.kintmin.presentation.designsystem.component.list.SectionHeader
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.setting.backup_restore.BackupFileItem
 import com.kintmin.presentation.ui.setting.backup_restore.RestoreEntry
-import com.kintmin.presentation.ui.setting.section.SettingItemView
-import com.kintmin.presentation.ui.setting.section.SettingNavigateIcon
-import com.kintmin.presentation.ui.setting.section.SettingNoticeCardView
+import com.kintmin.presentation.designsystem.component.list.ActionRow
+import com.kintmin.presentation.designsystem.component.list.ActionRowNavigateIcon
+import com.kintmin.presentation.designsystem.component.card.NoticeCard
 
 /** 들어갈 백업이 없으면 누를 수 없게 두고 이유를 설명에 쓴다. 고칠 길은 위의 백업 위치다. */
 @Composable
@@ -42,21 +42,21 @@ fun RestoreSectionView(
     val canOpen = entry is RestoreEntry.Single || entry is RestoreEntry.Multiple
     Column {
         SectionHeader(text = "복원", showDivider = true)
-        SettingItemView(
+        ActionRow(
             title = "백업에서 복원",
             icon = Icons.Rounded.Restore,
             description = description,
             isDescriptionWarning = entry is RestoreEntry.ReadFailed,
             onClick = onClickRestore.takeIf { canOpen },
             trailing = if (canOpen) {
-                { SettingNavigateIcon(contentDescription = "복원 화면으로 이동") }
+                { ActionRowNavigateIcon(contentDescription = "복원 화면으로 이동") }
             } else {
                 null
             },
         )
         if (unrestorableCount > 0) {
             Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
-                SettingNoticeCardView(
+                NoticeCard(
                     icon = Icons.Rounded.Warning,
                     title = "${unrestorableCount}곡은 되돌릴 수 없습니다",
                     text = "직접 가져온 파일처럼 유튜브 원본이 없는 곡입니다.\n기기를 바꿀 때는 기기 간 이전으로 옮겨 주세요.",

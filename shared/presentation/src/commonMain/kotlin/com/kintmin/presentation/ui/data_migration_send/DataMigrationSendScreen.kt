@@ -30,10 +30,10 @@ import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.platform.screen.KeepScreenOnEffect
 import com.kintmin.presentation.ui.data_migration_send.view.DataMigrationSendStatusView
-import com.kintmin.presentation.ui.setting.section.SettingNoticeCardView
-import com.kintmin.presentation.ui.setting.section.SettingRunningTaskView
-import com.kintmin.presentation.ui.setting.section.SettingStepCardView
-import com.kintmin.presentation.ui.setting.section.SettingWarningBannerView
+import com.kintmin.presentation.designsystem.component.card.NoticeCard
+import com.kintmin.presentation.ui.data_migration_send.view.RunningTaskView
+import com.kintmin.presentation.designsystem.component.card.StepCard
+import com.kintmin.presentation.designsystem.component.card.WarningBanner
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -95,39 +95,39 @@ fun DataMigrationSendScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (uiState.keepsScreenOn) {
-                SettingWarningBannerView(
+                WarningBanner(
                     title = "받는 기기가 다 받을 때까지 이 화면을 켜 두세요",
                     message = "이 화면을 나가거나 앱을 종료하면 받는 기기의 전송이 실패합니다.",
                 )
             }
 
             when (val step = uiState.step) {
-                is DataMigrationSendStep.Blocked -> SettingRunningTaskView(
+                is DataMigrationSendStep.Blocked -> RunningTaskView(
                     runningTasks = step.runningTasks,
                     onClickRecheck = { sendIntent(DataMigrationSendIntent.OnClickRecheck) },
                 )
                 else -> DataMigrationSendStatusView(step = step, sendIntent = sendIntent)
             }
 
-            SettingNoticeCardView(
+            NoticeCard(
                 icon = Icons.Rounded.Wifi,
                 title = "같은 Wi-Fi 네트워크 필요",
                 text = "이 기기와 데이터를 받을 기기가 같은 Wi-Fi에 연결되어 있어야 합니다.",
             )
 
-            SettingNoticeCardView(
+            NoticeCard(
                 icon = Icons.Rounded.Outbox,
                 title = "보낼 것",
                 text = uiState.summary,
             )
 
             if (uiState.step is DataMigrationSendStep.WaitingForPair) {
-                SettingStepCardView(
+                StepCard(
                     stepNumber = 1,
                     title = "받는 기기에서 받기 화면 열기",
                     description = "받는 기기의 JellyTube에서 가져오기 탭 → 다른 폰과 옮기기 → 다른 폰의 곡을 받기를 엽니다.",
                 )
-                SettingStepCardView(
+                StepCard(
                     stepNumber = 2,
                     title = "연결 코드 입력",
                     description = "위의 6자리 코드를 받는 기기에 입력합니다.",
