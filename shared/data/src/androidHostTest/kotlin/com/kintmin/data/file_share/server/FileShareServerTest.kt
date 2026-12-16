@@ -29,7 +29,7 @@ class FileShareServerTest {
                 val startFailed = CompletableDeferred<Unit>()
                 val server = FileShareServer(scope, mockk(relaxed = true), port = occupied.localPort) {}
 
-                server.launch(onStartFailed = { startFailed.complete(Unit) })
+                server.launch(onStopped = { startFailed.complete(Unit) })
 
                 withTimeout(5.seconds) { startFailed.await() }
                 // 엔진 안의 예외가 처리되지 않으면 실패를 알린 뒤에 다른 스레드에서 터진다.

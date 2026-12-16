@@ -7,11 +7,11 @@ import io.ktor.server.application.Application
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.embeddedServer
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -26,13 +26,16 @@ internal class FileShareServer(
 ) {
     private var serving: Job? = null
 
-    /** 떠 있으면 내리고 다시 띄운다. [whileServing] 은 서버가 떠 있는 동안 돈다. */
-    fun launch(onStartFailed: () -> Unit = {}, whileServing: suspend () -> Unit = {}) {
+    /**
+     * 떠 있으면 내리고 다시 띄운다. [whileServing] 은 서버가 떠 있는 동안 돈다.
+     * [onStopped] 는 [stop] 없이 서버가 멈췄을 때 — 뜨지 못했거나 뜬 뒤 엔진이 죽었을 때 — 불린다.
+     */
+    fun launch(onStopped: () -> Unit = {}, whileServing: suspend () -> Unit = {}) {
         val previous = serving
         serving = scope.launch {
             // 앞 서버가 포트를 놓기 전에 새로 띄우면 바인드에 실패한다.
             previous?.cancelAndJoin()
-            serve(onStartFailed, whileServing)
+            serve(onStopped, whileServing)
         }
     }
 
@@ -41,10 +44,12 @@ internal class FileShareServer(
         serving = null
     }
 
-    private suspend fun serve(onStartFailed: () -> Unit, whileServing: suspend () -> Unit) {
+    private suspend fun serve(onStopped: () -> Unit, whileServing: suspend () -> Unit) {
         // 엔진은 바인드 실패 같은 예외를 자기 루트 코루틴에서 던진다. 받을 곳이 없으면 앱이 죽는다.
+        val engineFailed = CompletableDeferred<Unit>()
         val engineErrors = CoroutineExceptionHandler { _, e ->
             appLog.sendErrorLog(ErrorLog(LOG_TAG, "파일 공유 서버 엔진이 멈췄습니다", e))
+            engineFailed.complete(Unit)
         }
         val server = scope.embeddedServer(CIO, port = port, parentCoroutineContext = engineErrors) { module() }
         try {
@@ -55,15 +60,18 @@ internal class FileShareServer(
             // 엔진 자신의 실패도 CancellationException 으로 온다. 우리가 취소된 것인지는 예외가 아니라 이 코루틴으로 가른다.
             currentCoroutineContext().ensureActive()
             if (e !is CancellationException) appLog.sendErrorLog(ErrorLog(LOG_TAG, "파일 공유 서버를 띄우지 못했습니다", e))
-            onStartFailed()
+            onStopped()
             return
         }
         try {
             whileServing()
-            awaitCancellation()
+            engineFailed.await()
         } finally {
             withContext(NonCancellable) { server.stopSuspend(STOP_GRACE_MS, STOP_TIMEOUT_MS) }
         }
+        // 내리는 사이 다시 띄웠으면 이 알림은 새 서버의 것이 아니다.
+        currentCoroutineContext().ensureActive()
+        onStopped()
     }
 
     private companion object {

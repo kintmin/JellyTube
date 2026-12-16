@@ -15,6 +15,7 @@ import androidx.core.app.ServiceCompat
 import com.kintmin.domain.device_transfer.model.DataMigrationSendStatus
 import com.kintmin.domain.device_transfer.usecase.CloseMigrationSendUseCase
 import com.kintmin.domain.device_transfer.usecase.FetchMigrationSendStatusUseCase
+import com.kintmin.domain.pc_file_share.usecase.FetchPcFileShareServerRunningUseCase
 import com.kintmin.domain.pc_file_share.usecase.StopPcFileShareServerUseCase
 import com.kintmin.jellytube.intent.IntentRequestCode
 import com.kintmin.jellytube.push_notification.PushNotificationIds
@@ -44,6 +45,7 @@ import kotlin.time.Duration.Companion.milliseconds
 class FileShareForegroundService : Service(), KoinComponent {
 
     private val fetchMigrationSendStatusUseCase: FetchMigrationSendStatusUseCase by inject()
+    private val fetchPcFileShareServerRunningUseCase: FetchPcFileShareServerRunningUseCase by inject()
     private val stopPcFileShareServerUseCase: StopPcFileShareServerUseCase by inject()
     private val closeMigrationSendUseCase: CloseMigrationSendUseCase by inject()
     private val appLog: AppLog by inject()
@@ -82,6 +84,7 @@ class FileShareForegroundService : Service(), KoinComponent {
         runCatching { startForegroundWith(notification) }.onSuccess {
             isForeground = true
             holdLocksWhileMigrating()
+            releaseOwnersWhoseServerStopped()
         }.onFailure {
             appLog.sendErrorLog(ErrorLog("FileShareForegroundService", "포그라운드 시작 실패", it))
             stopSelf()
@@ -116,6 +119,25 @@ class FileShareForegroundService : Service(), KoinComponent {
      * 기기가 파일을 받아 가는 동안(또는 이 기기가 받는 동안) 멈추지 않도록 둘을 잡는다. 완료 뒤에도
      * 실패한 곡을 다시 받을 수 있어 세션이 닫힐 때까지 놓지 않는다.
      */
+    /**
+     * 서버가 스스로 멈추면(포트를 다른 앱이 쥐는 등) 그 기능은 끝났다. 알림이 남지 않게 owner 를 뺀다.
+     * 켜고 끄는 쪽과 같은 메인 스레드에서 보아야 막 다시 켠 owner 를 빼지 않는다.
+     */
+    private fun releaseOwnersWhoseServerStopped() {
+        serviceScope.launch(Dispatchers.Main) {
+            fetchPcFileShareServerRunningUseCase().collect { running ->
+                if (!running && Owner.PC_FILE_SHARE in owners.value) stopService(this@FileShareForegroundService, Owner.PC_FILE_SHARE)
+            }
+        }
+        serviceScope.launch(Dispatchers.Main) {
+            fetchMigrationSendStatusUseCase().collect { status ->
+                if (status == DataMigrationSendStatus.Idle && Owner.DATA_MIGRATION in owners.value) {
+                    stopService(this@FileShareForegroundService, Owner.DATA_MIGRATION)
+                }
+            }
+        }
+    }
+
     private fun holdLocksWhileMigrating() {
         if (migrationLockJob?.isActive == true) return
         migrationLockJob = serviceScope.launch {
