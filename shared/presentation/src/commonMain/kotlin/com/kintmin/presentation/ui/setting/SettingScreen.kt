@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Description
@@ -20,40 +20,38 @@ import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.kintmin.domain.app_update.model.AppRelease
+import com.kintmin.presentation.component.dialog.AppUpdateDialog
+import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.platform.device.AppPermission
 import com.kintmin.presentation.platform.device.SystemSettingsTarget
 import com.kintmin.presentation.platform.device.appUpdateInstaller
 import com.kintmin.presentation.platform.device.rememberAppVersionName
-import com.kintmin.presentation.platform.picker.rememberBackupFolderPicker
 import com.kintmin.presentation.platform.device.rememberPermissionController
 import com.kintmin.presentation.platform.device.rememberSystemSettingsOpener
+import com.kintmin.presentation.platform.picker.rememberBackupFolderPicker
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.platform.textClipEntry
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.component.dialog.AppUpdateDialog
-import com.kintmin.presentation.component.DetailTopAppBar
 import com.kintmin.presentation.ui.setting.dialog.MotionPermissionDialog
 import com.kintmin.presentation.ui.setting.section.SettingItemView
 import com.kintmin.presentation.ui.setting.section.SettingNavigateIcon
 import com.kintmin.presentation.ui.setting.section.SettingSectionView
 import com.kintmin.presentation.ui.setting.section.SettingSwitchView
 import org.koin.compose.viewmodel.koinViewModel
-
 
 @Composable
 fun SettingScreen(
@@ -274,7 +272,7 @@ fun SettingScreen(
                             modifier = Modifier.size(20.dp),
                             imageVector = Icons.Rounded.ContentCopy,
                             contentDescription = "기기 식별자 복사",
-                            tint = contentMuted,
+                            tint = JellyTubeTheme.colors.contentMuted,
                         )
                     },
                 )

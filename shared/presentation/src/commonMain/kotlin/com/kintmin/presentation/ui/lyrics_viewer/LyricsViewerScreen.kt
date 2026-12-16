@@ -37,12 +37,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.animation.FollowActiveLyricLine
 import com.kintmin.presentation.animation.PlaybackPollingEffect
+import com.kintmin.presentation.designsystem.component.JellyTubeDropdownMenu
+import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.platform.rememberToaster
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.destructiveContent
-import com.kintmin.presentation.theme.topAppBarIconSize
-import com.kintmin.presentation.component.DetailTopAppBar
-import com.kintmin.presentation.component.JellyTubeDropdownMenu
 import com.kintmin.presentation.ui.lyrics_viewer.dialog.LyricsDeleteDialog
 import com.kintmin.presentation.ui.lyrics_viewer.list_item.LyricsViewerLineView
 import com.kintmin.presentation.ui.player_bar.PlayerBar
@@ -122,7 +122,7 @@ fun LyricsViewerScreen(
                     IconButton(onClick = { menuExpanded = true }) {
                         Icon(
                             imageVector = Icons.Rounded.MoreVert,
-                            modifier = Modifier.size(topAppBarIconSize),
+                            modifier = Modifier.size(JellyTubeTopAppBarDefaults.iconSize),
                             contentDescription = "더보기",
                         )
                     }
@@ -175,7 +175,7 @@ fun LyricsViewerScreen(
                         )
                         DropdownMenuItem(
                             text = { Text("삭제하기") },
-                            colors = MenuDefaults.itemColors(textColor = destructiveContent),
+                            colors = MenuDefaults.itemColors(textColor = JellyTubeTheme.colors.destructiveContent),
                             onClick = {
                                 menuExpanded = false
                                 showDeleteDialog = true
@@ -222,7 +222,7 @@ fun LyricsViewerScreen(
                     Text(
                         text = "표시할 가사가 없습니다.",
                         style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }
@@ -233,7 +233,7 @@ fun LyricsViewerScreen(
                         .padding(innerPadding)
                         .fillMaxSize(),
                     state = listState,
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 24.dp),
+                    contentPadding = PaddingValues(horizontal = screenHorizontalMargin, vertical = 24.dp),
                 ) {
                     itemsIndexed(data.lines) { index, line ->
                         LyricsViewerLineView(

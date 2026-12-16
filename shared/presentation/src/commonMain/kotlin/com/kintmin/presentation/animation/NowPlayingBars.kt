@@ -16,8 +16,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.artworkAccentFallback
+import com.kintmin.presentation.component.artwork.artworkAccentFallback
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 private val BAR_WIDTH = 3.dp
 private val BAR_GAP = 2.dp

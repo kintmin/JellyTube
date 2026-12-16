@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
+import com.kintmin.presentation.ui.thumbnail_edit.CROP_GUIDE_ALPHA
 
 /**
  * 자르는 범위와 그 핸들. **핸들 근처에서 시작한 끌기만 가져간다** — 그 밖에서는 아무것도
@@ -94,12 +95,12 @@ private fun DrawScope.drawCropFrame(frame: Rect, frameColor: Color, handleColor:
         val x = frame.left + frame.width * step / 3f
         val y = frame.top + frame.height * step / 3f
         drawLine(
-            color = frameColor.copy(alpha = 0.3f),
+            color = frameColor.copy(alpha = CROP_GUIDE_ALPHA),
             start = Offset(x = x, y = frame.top),
             end = Offset(x = x, y = frame.bottom),
         )
         drawLine(
-            color = frameColor.copy(alpha = 0.3f),
+            color = frameColor.copy(alpha = CROP_GUIDE_ALPHA),
             start = Offset(x = frame.left, y = y),
             end = Offset(x = frame.right, y = y),
         )

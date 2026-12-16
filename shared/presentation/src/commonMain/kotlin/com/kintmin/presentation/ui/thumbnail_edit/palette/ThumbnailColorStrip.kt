@@ -13,7 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Colorize
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -26,9 +25,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.thumbnailCursorCore
-import com.kintmin.presentation.theme.thumbnailCursorEdge
+import com.kintmin.presentation.designsystem.theme.JellyTubeIconButtonColors
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.ui.thumbnail_edit.thumbnailCursorCore
+import com.kintmin.presentation.ui.thumbnail_edit.thumbnailCursorEdge
 
 /**
  * 현재색, 최근 색, 스포이드를 한 줄에 둔다. 칩 여섯 개가 폭 264dp 부터 맞는다.
@@ -57,16 +57,12 @@ internal fun ThumbnailColorStrip(
             if (color == null) EmptySlot() else RecentSwatch(argb = color, onClick = { onClickRecent(color) })
         }
 
-        // 켜졌을 때만 칠한다. 꺼진 채로 칠해 두면 도구 바의 '선택됨' 과 같은 색이라 늘 켜진 것으로 읽힌다.
+        // 꺼진 채로 칠해 두면 도구 바의 '선택됨' 과 같은 색이라 늘 켜진 것으로 읽힌다.
         IconToggleButton(
             checked = isPicking,
             onCheckedChange = { onToggleEyedropper() },
             modifier = Modifier.size(SLOT_DP.dp),
-            colors = IconButtonDefaults.iconToggleButtonColors(
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            ),
+            colors = JellyTubeIconButtonColors.toggle(),
         ) {
             Icon(imageVector = Icons.Rounded.Colorize, contentDescription = "스포이드")
         }
@@ -90,7 +86,7 @@ private fun CurrentSwatch(argb: Int, onClick: (() -> Unit)?) {
                 .size(SWATCH_DP.dp)
                 .clip(CircleShape)
                 .background(color)
-                .border(width = 3.dp, color = MaterialTheme.colorScheme.onSurfaceVariant, shape = CircleShape),
+                .border(width = 3.dp, color = MaterialTheme.colorScheme.onSurface, shape = CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             if (onClick != null) {
@@ -120,7 +116,7 @@ private fun RecentSwatch(argb: Int, onClick: () -> Unit) {
                 .size(SWATCH_DP.dp)
                 .clip(CircleShape)
                 .background(Color(argb))
-                .border(width = 1.dp, color = MaterialTheme.colorScheme.onSurfaceVariant, shape = CircleShape),
+                .border(width = 1.dp, color = MaterialTheme.colorScheme.onSurface, shape = CircleShape),
         )
     }
 }

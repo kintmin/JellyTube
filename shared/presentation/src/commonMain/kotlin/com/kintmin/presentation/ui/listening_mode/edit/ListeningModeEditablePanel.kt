@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material3.Icon
@@ -35,10 +34,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kintmin.domain.listening_mode.model.ListeningModePanel
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.overlayContent
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.listening_mode.glass.GlassPlate
 import com.kintmin.presentation.ui.listening_mode.glass.rememberGlassPlateRegistry
 
@@ -104,10 +101,10 @@ fun ListeningModeEditablePanel(
             Text(
                 text = label,
                 color = MaterialTheme.colorScheme.surface,
-                fontSize = 12.sp,
+                style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier
                     .offset(y = (-30).dp)
-                    .background(outline, RoundedCornerShape(12.dp))
+                    .background(outline, MaterialTheme.shapes.medium)
                     .padding(horizontal = 10.dp, vertical = 3.dp),
             )
             Box(
@@ -163,8 +160,8 @@ private fun ListeningModeEditablePanelPreview() {
             onGestureEnd = {},
             onHeightChanged = {},
         ) {
-            GlassPlate(registry = rememberGlassPlateRegistry(), key = "preview", cornerRadius = 26.dp) {
-                Text(modifier = Modifier.padding(16.dp), text = "재생바", color = overlayContent)
+            GlassPlate(registry = rememberGlassPlateRegistry(), key = "preview", shape = MaterialTheme.shapes.extraLarge) {
+                Text(modifier = Modifier.padding(16.dp), text = "재생바", color = JellyTubeTheme.colors.overlayContent)
             }
         }
     }

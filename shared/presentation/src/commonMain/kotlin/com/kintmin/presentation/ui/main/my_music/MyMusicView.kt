@@ -17,10 +17,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.listen_history.model.ListenedAudioMediaKind
 import com.kintmin.domain.listen_history.rule.ListeningDigest
+import com.kintmin.presentation.designsystem.component.list.EmptyStateView
+import com.kintmin.presentation.designsystem.component.list.SectionHeader
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.extension.toListenedText
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.list.EmptyStateView
-import com.kintmin.presentation.component.list.SectionHeader
 import com.kintmin.presentation.ui.setting.section.SettingItemView
 import com.kintmin.presentation.ui.setting.section.SettingNavigateIcon
 
@@ -48,7 +49,7 @@ fun MyMusicView(
             )
         } else {
             MonthSummaryCard(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+                modifier = Modifier.padding(horizontal = screenHorizontalMargin, vertical = 16.dp),
                 listenedText = uiState.monthListened.toListenedText(),
                 audioMediaCount = uiState.monthAudioMediaCount,
             )
@@ -76,7 +77,7 @@ fun MyMusicView(
         if (!uiState.hasNoRecord) {
             SectionHeader(text = "시간대별 취향", showDivider = true)
             DayPartFavoriteCard(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = screenHorizontalMargin, vertical = 8.dp),
                 favorites = uiState.dayPartFavorites,
             )
 

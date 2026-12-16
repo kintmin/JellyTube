@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -20,10 +21,9 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.component.list.SelectionCheckIndicator
+import com.kintmin.presentation.designsystem.component.JellyTubeCardDefaults
+import com.kintmin.presentation.designsystem.component.list.SelectionCheckIndicator
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 @Composable
 fun SettingDataMigrationSharePlaylistListItemView(
@@ -31,7 +31,7 @@ fun SettingDataMigrationSharePlaylistListItemView(
     data: SettingDataMigrationSharePlaylistListItemUiState,
     onClick: () -> Unit,
 ) {
-    Card(modifier, shape = RectangleShape) {
+    Card(modifier, shape = RectangleShape, colors = JellyTubeCardDefaults.cardColors()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -55,22 +55,20 @@ fun SettingDataMigrationSharePlaylistListItemView(
                             imageVector = Icons.Rounded.Lock,
                             contentDescription = "비밀 플레이리스트",
                             modifier = Modifier.size(14.dp),
-                            tint = contentMuted,
+                            tint = JellyTubeTheme.colors.contentMuted,
                         )
                     }
                     Text(
                         text = data.name,
-                        fontSize = 14.sp,
-                        lineHeight = 14.sp,
+                        style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Text(
                     text = data.subTitle,
-                    fontSize = 10.sp,
-                    lineHeight = 10.sp,
-                    color = contentMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = JellyTubeTheme.colors.contentMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

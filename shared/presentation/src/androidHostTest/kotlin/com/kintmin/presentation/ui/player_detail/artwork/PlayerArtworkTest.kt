@@ -1,7 +1,7 @@
 package com.kintmin.presentation.ui.player_detail.artwork
 
 import androidx.compose.animation.core.Transition
-import com.kintmin.presentation.theme.artworkBackdropFallback
+import com.kintmin.presentation.component.artwork.artworkBackdropFallback
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

@@ -17,9 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentDisabled
-import com.kintmin.presentation.theme.contentSubtle
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /** 색을 한 단계 낮춰 같은 머리말에 놓인 만들기가 주, 순서가 보조로 읽히게 한다. */
 @Composable
@@ -39,7 +37,7 @@ fun PlaylistReorderActionView(
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val reorderColor = if (enabled) contentSubtle else contentDisabled
+        val reorderColor = if (enabled) JellyTubeTheme.colors.contentSubtle else JellyTubeTheme.colors.contentDisabled
         Icon(
             modifier = Modifier.size(18.dp),
             imageVector = Icons.Rounded.SwapVert,

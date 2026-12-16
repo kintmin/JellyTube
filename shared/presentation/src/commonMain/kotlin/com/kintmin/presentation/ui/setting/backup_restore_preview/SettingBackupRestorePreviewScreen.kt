@@ -30,15 +30,15 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.kintmin.presentation.designsystem.component.BottomActionBar
+import com.kintmin.presentation.designsystem.component.BottomActionButton
+import com.kintmin.presentation.designsystem.component.DelayedProgressIndicator
+import com.kintmin.presentation.designsystem.component.dialog.ConfirmStyle
+import com.kintmin.presentation.designsystem.component.dialog.JellyTubeConfirmDialog
+import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.platform.screen.KeepScreenOnEffect
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.component.BottomActionBar
-import com.kintmin.presentation.component.BottomActionButton
-import com.kintmin.presentation.component.dialog.ConfirmStyle
-import com.kintmin.presentation.component.DelayedProgressIndicator
-import com.kintmin.presentation.component.DetailTopAppBar
-import com.kintmin.presentation.component.dialog.JellyTubeConfirmDialog
 import com.kintmin.presentation.ui.setting.backup_restore_preview.view.RestorePreviewView
 import com.kintmin.presentation.ui.setting.backup_restore_preview.view.RestoreResultView
 import com.kintmin.presentation.ui.setting.data_migration_receive.view.DataMigrationStageRows
@@ -120,7 +120,7 @@ fun SettingBackupRestorePreviewScreen(
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding())
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = screenHorizontalMargin, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             when (val phase = uiState.restore) {
@@ -152,7 +152,7 @@ fun SettingBackupRestorePreviewScreen(
                             "보관함에 반영하는 중입니다. 곧 끝납니다."
                         },
                         style = MaterialTheme.typography.bodyMedium,
-                        color = contentMuted,
+                        color = JellyTubeTheme.colors.contentMuted,
                     )
                 }
                 is RestorePhase.Interrupted, is RestorePhase.Finished -> {

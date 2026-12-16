@@ -48,8 +48,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailImageLayer
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailLayerBlend
-import com.kintmin.presentation.theme.DISABLED_CONTENT_ALPHA
-import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.component.JellyTubeChipDefaults
+import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.color.DISABLED_CONTENT_ALPHA
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailSnapTracker
 import com.kintmin.presentation.ui.thumbnail_edit.palette.ThumbnailColorPalette
 import com.kintmin.presentation.ui.thumbnail_edit.palette.hexOf
@@ -89,7 +91,7 @@ fun ThumbnailLayerSettingsPanel(
     Surface(
         modifier = modifier.padding(horizontal = 16.dp),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.colorScheme.surface,
         tonalElevation = 3.dp,
     ) {
         Column(
@@ -167,6 +169,7 @@ fun ThumbnailLayerSettingsPanel(
                         selected = layer.blend == blend,
                         onClick = { onLayerChange(layer.copy(blend = blend)) },
                         label = { Text(text = blend.label()) },
+                        colors = JellyTubeChipDefaults.filterChipColors(),
                     )
                 }
             }
@@ -181,17 +184,9 @@ fun ThumbnailLayerSettingsPanel(
                     Icon(imageVector = Icons.AutoMirrored.Rounded.RotateRight, contentDescription = null)
                     Text(modifier = Modifier.padding(start = 8.dp), text = "90° 돌리기")
                 }
-                TextButton(onClick = onDeleteLayer) {
-                    Icon(
-                        imageVector = Icons.Rounded.Delete,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
-                    )
-                    Text(
-                        modifier = Modifier.padding(start = 8.dp),
-                        text = "삭제",
-                        color = MaterialTheme.colorScheme.error,
-                    )
+                TextButton(onClick = onDeleteLayer, colors = JellyTubeButtonColors.destructiveText()) {
+                    Icon(imageVector = Icons.Rounded.Delete, contentDescription = null)
+                    Text(modifier = Modifier.padding(start = 8.dp), text = "삭제")
                 }
             }
         }
@@ -360,12 +355,12 @@ private fun AddImageStackItem(
             imageVector = Icons.Rounded.AddPhotoAlternate,
             contentDescription = null,
             modifier = Modifier.size(20.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = MaterialTheme.colorScheme.onSurface,
         )
         Text(
             text = "사진",
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurface,
         )
     }
 }
@@ -378,7 +373,7 @@ private fun PanelHint(text: String) {
             .padding(16.dp),
         text = text,
         style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MaterialTheme.colorScheme.onSurface,
         textAlign = TextAlign.Center,
     )
 }

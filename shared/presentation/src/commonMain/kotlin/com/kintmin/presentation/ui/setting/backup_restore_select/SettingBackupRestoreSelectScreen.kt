@@ -20,10 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.DelayedProgressIndicator
-import com.kintmin.presentation.component.DetailTopAppBar
-import com.kintmin.presentation.component.list.SectionHeader
+import com.kintmin.presentation.designsystem.component.DelayedProgressIndicator
+import com.kintmin.presentation.designsystem.component.list.SectionHeader
+import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.setting.section.SettingItemView
 import com.kintmin.presentation.ui.setting.section.SettingNavigateIcon
 import com.kintmin.presentation.ui.setting.section.SettingNoticeCardView

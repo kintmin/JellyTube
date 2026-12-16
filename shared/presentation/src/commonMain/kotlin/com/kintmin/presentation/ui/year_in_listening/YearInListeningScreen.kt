@@ -17,10 +17,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.DetailTopAppBar
-import com.kintmin.presentation.component.list.EmptyStateView
-import com.kintmin.presentation.component.list.SectionHeader
+import com.kintmin.presentation.designsystem.component.list.EmptyStateView
+import com.kintmin.presentation.designsystem.component.list.SectionHeader
+import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -69,13 +70,13 @@ fun YearInListeningScreen(
                 )
                 else -> {
                     YearSummaryCard(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = screenHorizontalMargin, vertical = 8.dp),
                         uiState = uiState,
                     )
 
                     SectionHeader(text = "달마다 들은 시간", showDivider = true)
                     MonthlyListenedChart(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = screenHorizontalMargin, vertical = 8.dp),
                         listenedByMonth = uiState.listenedByMonth,
                     )
 

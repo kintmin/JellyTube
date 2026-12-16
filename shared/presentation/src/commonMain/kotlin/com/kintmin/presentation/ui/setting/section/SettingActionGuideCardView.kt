@@ -22,7 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.component.JellyTubeCardDefaults
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 @Composable
 fun SettingActionGuideCardView(
@@ -33,6 +34,7 @@ fun SettingActionGuideCardView(
 ) {
     Card(
         shape = MaterialTheme.shapes.medium,
+        colors = JellyTubeCardDefaults.cardColors(),
     ) {
         Column(
             modifier = Modifier
@@ -56,7 +58,7 @@ fun SettingActionGuideCardView(
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = MaterialTheme.colorScheme.onSurface,
                 )
             }
             Spacer(Modifier.height(8.dp))
@@ -65,12 +67,12 @@ fun SettingActionGuideCardView(
                     Text(
                         text = "· ",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
                         text = description,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }

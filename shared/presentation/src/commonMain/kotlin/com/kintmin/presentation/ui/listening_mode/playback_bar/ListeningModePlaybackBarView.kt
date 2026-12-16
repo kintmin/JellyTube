@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -30,16 +31,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kintmin.presentation.animation.animatePlaybackSeconds
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.overlayContent
-import com.kintmin.presentation.theme.overlayContentFaint
-import com.kintmin.presentation.theme.overlayScrim
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -53,6 +49,7 @@ fun ListeningModePlaybackBarView(
     onFinishSeek: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = JellyTubeTheme.colors
     val totalSeconds = duration.inWholeSeconds.coerceAtLeast(1L).toFloat()
     var isDragging by remember { mutableStateOf(false) }
     var dragSeconds by remember { mutableFloatStateOf(0f) }
@@ -70,7 +67,7 @@ fun ListeningModePlaybackBarView(
     ) {
         Text(
             text = shownWholeSeconds.seconds.to_hh_colon_mm_colon_ss(),
-            style = TextStyle(color = overlayContent, fontSize = 13.sp, shadow = Shadow(overlayScrim, blurRadius = 6f)),
+            style = MaterialTheme.typography.bodySmall.copy(color = colors.overlayContent, shadow = Shadow(colors.overlayScrim, blurRadius = 6f)),
         )
         Spacer(modifier = Modifier.width(14.dp))
         Box(
@@ -101,7 +98,7 @@ fun ListeningModePlaybackBarView(
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val y = size.height / 2
-                drawLine(overlayContentFaint, Offset(0f, y), Offset(size.width, y), LINE_WIDTH.toPx(), StrokeCap.Round)
+                drawLine(colors.overlayContentFaint, Offset(0f, y), Offset(size.width, y), LINE_WIDTH.toPx(), StrokeCap.Round)
             }
             // 위치는 다시 그리지 않고 레이어를 옮겨 나타낸다 — Android 9 이하의 Compose 레이어는 다시 그릴 때마다 다음
             // 프레임을 한 번 더 그리게 해서, 위치를 따라 다시 그리면 화면 갱신을 줄여도 매 프레임 그려진다.
@@ -114,10 +111,10 @@ fun ListeningModePlaybackBarView(
                     .then(moveToPosition),
             ) {
                 val y = size.height / 2
-                drawLine(overlayContent, Offset(-size.width, y), Offset(0f, y), LINE_WIDTH.toPx(), StrokeCap.Round)
+                drawLine(colors.overlayContent, Offset(-size.width, y), Offset(0f, y), LINE_WIDTH.toPx(), StrokeCap.Round)
             }
             Canvas(modifier = moveToPosition) {
-                drawCircle(overlayContent, radius = (if (isDragging) 6.dp else 4.dp).toPx(), center = Offset(0f, size.height / 2))
+                drawCircle(colors.overlayContent, radius = (if (isDragging) 6.dp else 4.dp).toPx(), center = Offset(0f, size.height / 2))
             }
         }
     }

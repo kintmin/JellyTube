@@ -23,14 +23,15 @@ import com.kintmin.domain.device_transfer.usecase.PairMigrationSourceUseCase
 import com.kintmin.domain.device_transfer.usecase.ReceiveMigrationDataUseCase
 import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
-import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.app_scope.SecretModeRunner
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistUiState
+import com.kintmin.presentation.component.list.FailureItem
 import com.kintmin.presentation.extension.toText
+import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.background_work.MigrationReceiveKeepAlive
-import com.kintmin.presentation.port.local_network.MigrationSourceDiscovery
 import com.kintmin.presentation.port.background_work.RunningTaskMonitor
 import com.kintmin.presentation.port.local_network.MigrationSource
+import com.kintmin.presentation.port.local_network.MigrationSourceDiscovery
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -403,7 +404,7 @@ class SettingDataMigrationReceiveViewModel constructor(
         resumeSecretMode()
     }
 
-    private fun MigrationFailure.toItem() = DataMigrationFailureItem(
+    private fun MigrationFailure.toItem() = FailureItem(
         audioMediaName = audioMediaName,
         reason = downloadCause?.takeIf { it != DownloadFailureCause.UNKNOWN }?.toText() ?: reason.toText(),
         isRetryable = isRetryable,

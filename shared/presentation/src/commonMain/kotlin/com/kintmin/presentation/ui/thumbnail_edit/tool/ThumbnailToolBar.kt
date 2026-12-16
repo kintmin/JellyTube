@@ -10,9 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.CleaningServices
@@ -32,7 +31,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.extraLargeInset
 
 /**
  * 캔버스 위에 떠 있는 도구 바. **자리는 사용자가 옮기지 않는다** — 스스로 움직이는 팔레트는
@@ -56,9 +56,8 @@ fun ThumbnailToolBar(
         modifier = modifier.padding(
             if (isVertical) PaddingValues(8.dp) else PaddingValues(horizontal = 16.dp, vertical = 8.dp)
         ),
-        // 하이라이트가 이 모양 안에서 같은 중심으로 둥글어야 해서 값으로 쓴다.
-        shape = RoundedCornerShape(TOOL_BAR_CORNER_DP.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surface,
         tonalElevation = 3.dp,
     ) {
         val entries = @Composable {
@@ -165,14 +164,14 @@ private fun ToolBarEntry(
     val contentColor = if (isSelected) {
         MaterialTheme.colorScheme.onSecondaryContainer
     } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
+        MaterialTheme.colorScheme.onSurface
     }
     Column(
         modifier = Modifier
             // 이름이 모두 이 폭 안에 들어가 칸이 가지런하고, 48dp 터치 하한도 이걸로 선다.
             // 하한으로 두는 것은 글꼴을 키운 기기에서 글자가 잘리는 대신 칸이 넓어지게 하려는 것이다.
             .widthIn(min = ENTRY_WIDTH_DP.dp)
-            .clip(RoundedCornerShape(TOOL_BAR_CORNER_DP.dp - TOOL_BAR_INSET_DP.dp))
+            .clip(extraLargeInset(TOOL_BAR_INSET_DP.dp))
             .background(
                 if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
             )
@@ -211,9 +210,6 @@ private const val ENTRY_WIDTH_DP = 56f
 
 /** 바의 안쪽 여백. 하이라이트의 모서리를 바와 같은 중심으로 두는 데에도 쓴다. */
 private const val TOOL_BAR_INSET_DP = 4f
-
-/** 테마의 extraLarge 와 같은 값. 바와 하이라이트가 어긋나지 않게 한 자리에서 꺼내 쓴다. */
-private const val TOOL_BAR_CORNER_DP = 28f
 
 @Preview
 @Composable

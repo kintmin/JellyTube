@@ -23,14 +23,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.DetailTopAppBar
-import com.kintmin.presentation.component.list.EmptyStateView
-import com.kintmin.presentation.component.text_field.FloatingSearchFieldHeight
-import com.kintmin.presentation.component.dialog.JellyTubeConfirmDialog
-import com.kintmin.presentation.component.text_field.SearchField
-import com.kintmin.presentation.component.text_field.floatingField
+import com.kintmin.presentation.designsystem.component.dialog.JellyTubeConfirmDialog
+import com.kintmin.presentation.designsystem.component.list.EmptyStateView
+import com.kintmin.presentation.designsystem.component.text_field.FloatingSearchFieldHeight
+import com.kintmin.presentation.designsystem.component.text_field.SearchField
+import com.kintmin.presentation.designsystem.component.text_field.floatingField
+import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.ui.karaoke_search.list_item.KaraokeSearchItemView
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -94,8 +94,8 @@ fun KaraokeSearchScreen(
                                 Text(
                                     modifier = Modifier.padding(top = 12.dp),
                                     text = "검색 중…",
-                                    fontSize = 14.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                 )
                             }
                         }
@@ -129,7 +129,7 @@ fun KaraokeSearchScreen(
             SearchField(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .padding(horizontal = screenHorizontalMargin, vertical = 8.dp)
                     .floatingField(),
                 value = data.query,
                 placeholder = "노래 제목으로 검색",

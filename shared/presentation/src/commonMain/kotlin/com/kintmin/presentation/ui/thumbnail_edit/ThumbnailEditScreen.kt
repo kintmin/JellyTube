@@ -51,14 +51,16 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.kintmin.presentation.component.dialog.EditExitDialog
+import com.kintmin.presentation.designsystem.component.JellyTubeChipDefaults
+import com.kintmin.presentation.designsystem.component.top_app_bar.BackNavigationIconButton
+import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.platform.device.prefersStylusOnlyDrawing
 import com.kintmin.presentation.platform.picker.rememberImagePicker
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.platform.screen.windowSize
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.BackNavigationIconButton
-import com.kintmin.presentation.component.DetailTopAppBar
-import com.kintmin.presentation.component.dialog.EditExitDialog
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailCanvasView
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailPixelSource
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailToolOverlay
@@ -290,9 +292,7 @@ fun ThumbnailEditScreen(
                                 modifier = Modifier.size(FilterChipDefaults.IconSize),
                             )
                         },
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        ),
+                        colors = JellyTubeChipDefaults.filterChipColors(containerColor = MaterialTheme.colorScheme.surface),
                     )
                 }
             }
@@ -432,6 +432,7 @@ private fun EditActions(
     TextButton(
         onClick = { sendIntent(ThumbnailEditIntent.OnClickSave) },
         enabled = !data.isLoading && !data.isSaving,
+        colors = JellyTubeButtonColors.text(),
     ) {
         Text(text = if (data.isSaving) "저장 중" else "저장")
     }
@@ -446,7 +447,7 @@ private fun FloatingChrome(
     Surface(
         modifier = Modifier.padding(8.dp),
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.colorScheme.surface,
         tonalElevation = 3.dp,
         content = content,
     )

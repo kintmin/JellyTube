@@ -1,7 +1,5 @@
 package com.kintmin.presentation.component.artwork
 
-import com.kintmin.presentation.component.dialog.DiscardEditedThumbnailDialog
-import com.kintmin.presentation.component.JellyTubeDropdownMenu
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -27,9 +25,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.overlayContent
-import com.kintmin.presentation.theme.overlayScrim
+import com.kintmin.presentation.component.dialog.DiscardEditedThumbnailDialog
+import com.kintmin.presentation.designsystem.component.JellyTubeDropdownMenu
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /**
  * 눌러서 썸네일을 바꿀 수 있는 아트워크. 크기·모양·바닥색은 [modifier] 가 정한다.
@@ -84,11 +82,11 @@ fun EditableArtwork(
                 modifier = Modifier
                     .size(32.dp)
                     .background(
-                        color = overlayScrim,
+                        color = JellyTubeTheme.colors.overlayScrim,
                         shape = CircleShape,
                     )
                     .padding(6.dp),
-                tint = overlayContent,
+                tint = JellyTubeTheme.colors.overlayContent,
             )
             JellyTubeDropdownMenu(
                 expanded = isMenuExpanded,

@@ -28,9 +28,10 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeButtonColors
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.DetailTopAppBar
+import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.ui.setting.section.SettingActionGuideCardView
 import com.kintmin.presentation.ui.setting.section.SettingNoticeCardView
 
@@ -57,7 +58,7 @@ fun SettingDeviceSaveRingtoneScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = screenHorizontalMargin, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (isOsSupported) {

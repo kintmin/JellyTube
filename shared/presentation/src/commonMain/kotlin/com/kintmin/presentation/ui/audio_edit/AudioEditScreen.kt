@@ -8,12 +8,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -28,35 +26,29 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.kintmin.presentation.component.dialog.EditExitDialog
+import com.kintmin.presentation.designsystem.component.BottomActionBar
+import com.kintmin.presentation.designsystem.component.BottomActionButton
+import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
+import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
+import com.kintmin.presentation.gesture.timeline.rememberTimelineViewportState
+import com.kintmin.presentation.layout.isCompactWindowHeight
 import com.kintmin.presentation.platform.rememberToaster
-import com.kintmin.presentation.theme.JellyTubeButtonColors
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.attention
-import com.kintmin.presentation.theme.topAppBarCompactHeight
-import com.kintmin.presentation.theme.topAppBarDetailTitleFontSize
-import com.kintmin.presentation.theme.topAppBarDetailTitleLineHeight
-import com.kintmin.presentation.theme.topAppBarHeight
 import com.kintmin.presentation.ui.audio_edit.controls.AudioEditCompactControlsView
 import com.kintmin.presentation.ui.audio_edit.controls.AudioEditControlsView
 import com.kintmin.presentation.ui.audio_edit.dialog.AudioEditSaveDialog
-import com.kintmin.presentation.component.dialog.EditExitDialog
 import com.kintmin.presentation.ui.audio_edit.waveform.TimelineGrab
 import com.kintmin.presentation.ui.audio_edit.waveform.TimelineRulerView
 import com.kintmin.presentation.ui.audio_edit.waveform.TimelineWaveformView
-import com.kintmin.presentation.component.BackNavigationIconButton
-import com.kintmin.presentation.component.window.isCompactWindowHeight
-import com.kintmin.presentation.component.BottomActionBar
-import com.kintmin.presentation.component.BottomActionButton
-import com.kintmin.presentation.component.timeline.rememberTimelineViewportState
 import kotlin.time.Duration.Companion.milliseconds
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -89,7 +81,6 @@ fun AudioEditScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AudioEditScreen(
     navigateToBack: () -> Unit,
@@ -134,32 +125,19 @@ fun AudioEditScreen(
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "음원 편집",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = data.audioMediaName,
-                            fontSize = topAppBarDetailTitleFontSize,
-                            lineHeight = topAppBarDetailTitleLineHeight,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                },
+            DetailTopAppBar(
+                title = data.audioMediaName,
+                overline = "음원 편집",
+                onClickBack = onBackPressed,
                 // 압축 배치에서는 평소 높이도 파형 자리를 많이 뺏어 더 낮춘다
-                expandedHeight = if (isCompactHeight) topAppBarCompactHeight else topAppBarHeight,
+                expandedHeight = if (isCompactHeight) JellyTubeTopAppBarDefaults.compactHeight else JellyTubeTopAppBarDefaults.height,
                 actions = {
                     if (isCompactHeight) {
                         // 저장하면 얼마나 길어지는지 저장 버튼 옆에서 바로 보이게 한다
                         Text(
                             text = durationSummary,
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                         TextButton(
                             colors = JellyTubeButtonColors.text(),
@@ -169,9 +147,6 @@ fun AudioEditScreen(
                             Text(text = if (data.isSaving) "저장 중…" else "저장")
                         }
                     }
-                },
-                navigationIcon = {
-                    BackNavigationIconButton(onClick = onBackPressed)
                 },
             )
         },
@@ -242,7 +217,7 @@ fun AudioEditScreen(
                 Text(
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
                     text = durationSummary,
-                    fontSize = 15.sp,
+                    style = MaterialTheme.typography.bodyLarge,
                 )
             }
 

@@ -4,12 +4,12 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.PointerInputScope
 import com.kintmin.domain.audio_edit.model.AudioEditTimeline
-import com.kintmin.presentation.component.timeline.EDGE_TOUCH_RADIUS
-import com.kintmin.presentation.component.timeline.TimelineEdgeAutoScroller
-import com.kintmin.presentation.component.timeline.TimelineViewportState
-import com.kintmin.presentation.component.timeline.edgeTouchRadiusPx
-import com.kintmin.presentation.component.timeline.panAndZoom
-import com.kintmin.presentation.component.timeline.trackTimelineGrab
+import com.kintmin.presentation.gesture.timeline.EDGE_TOUCH_RADIUS
+import com.kintmin.presentation.gesture.timeline.TimelineEdgeAutoScroller
+import com.kintmin.presentation.gesture.timeline.TimelineViewportState
+import com.kintmin.presentation.gesture.timeline.edgeTouchRadiusPx
+import com.kintmin.presentation.gesture.timeline.panAndZoom
+import com.kintmin.presentation.gesture.timeline.trackTimelineGrab
 import kotlin.math.abs
 
 /** 손가락을 내린 뒤 어떤 제스처인지 갈린 결과. */

@@ -7,10 +7,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.audio_edit.model.AudioEditTimeline
-import com.kintmin.presentation.theme.accentLight
-import com.kintmin.presentation.theme.overlayContent
-import com.kintmin.presentation.theme.overlayScrim
-import com.kintmin.presentation.component.timeline.TimelineViewportState
+import com.kintmin.presentation.designsystem.theme.color.JellyTubeColors
+import com.kintmin.presentation.gesture.timeline.TimelineViewportState
+import com.kintmin.presentation.ui.audio_edit.GRABBED_CLIP_HIGHLIGHT_ALPHA
 
 /**
  * 파형에서 꾹 눌러 잡은 대상. 손가락을 떼면 null이 된다.
@@ -29,6 +28,7 @@ data class TimelineGrab(
  * - 길이 조절: 잡은 경계에 위아래를 관통하는 세로선을 긋는다(손잡이 강조는 [drawClipGrips])
  */
 internal fun DrawScope.drawGrabHighlight(
+    colors: JellyTubeColors,
     viewport: TimelineViewportState,
     timeline: AudioEditTimeline,
     grab: TimelineGrab?,
@@ -49,13 +49,13 @@ internal fun DrawScope.drawGrabHighlight(
 
                 if (group == grabbedGroup) {
                     drawRoundRect(
-                        color = overlayContent.copy(alpha = 0.12f),
+                        color = colors.overlayContent.copy(alpha = GRABBED_CLIP_HIGHLIGHT_ALPHA),
                         topLeft = Offset(x = left, y = 0f),
                         size = clipSize,
                         cornerRadius = clipCorner,
                     )
                     drawRoundRect(
-                        color = accentLight,
+                        color = colors.accentLight,
                         topLeft = Offset(x = left, y = 0f),
                         size = clipSize,
                         cornerRadius = clipCorner,
@@ -63,7 +63,7 @@ internal fun DrawScope.drawGrabHighlight(
                     )
                 } else {
                     drawRoundRect(
-                        color = overlayScrim,
+                        color = colors.overlayScrim,
                         topLeft = Offset(x = left, y = 0f),
                         size = clipSize,
                         cornerRadius = clipCorner,
@@ -78,7 +78,7 @@ internal fun DrawScope.drawGrabHighlight(
                 AudioEditTimeline.Edge.End -> grabbedClip.positionEndMs
             }
             drawRect(
-                color = overlayContent,
+                color = colors.overlayContent,
                 topLeft = Offset(x = viewport.xOf(edgeMs) - 1.dp.toPx(), y = 0f),
                 size = Size(width = 2.dp.toPx(), height = size.height),
             )

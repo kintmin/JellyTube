@@ -28,7 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /** 0~255 를 치는 칸. 슬라이더와 같은 값을 보여 주고, 치면 슬라이더가 따라간다. */
 @Composable
@@ -63,7 +63,7 @@ internal fun ThumbnailHexField(
         Text(
             text = "#",
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurface,
         )
         ThumbnailColorTextField(
             text = hexOf(argb),
@@ -133,7 +133,7 @@ private fun ThumbnailColorTextField(
             Box(
                 modifier = Modifier
                     .background(
-                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        color = MaterialTheme.colorScheme.surfaceDim,
                         shape = MaterialTheme.shapes.small,
                     ),
                 contentAlignment = Alignment.Center,

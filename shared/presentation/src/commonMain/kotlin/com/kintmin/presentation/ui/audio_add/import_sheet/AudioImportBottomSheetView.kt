@@ -11,20 +11,19 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.component.JellyTubeBottomSheet
+import com.kintmin.presentation.designsystem.component.keepScrollInsideSheet
+import com.kintmin.presentation.designsystem.component.list.JellyTubeListItemDefaults
+import com.kintmin.presentation.designsystem.component.list.SectionHeader
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.audio_add.DeviceFolderUiState
-import com.kintmin.presentation.component.bottom_sheet.JellyTubeBottomSheet
-import com.kintmin.presentation.component.list.SectionHeader
-import com.kintmin.presentation.component.bottom_sheet.keepScrollInsideSheet
 
 /**
  * [isDeviceFolderListSupported] 이면 기기 폴더를 골라 그 자리의 파일을 가리키고, 아니면 고른 폴더를
@@ -59,7 +58,7 @@ fun AudioImportBottomSheetView(
                     } else {
                         null
                     },
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    colors = JellyTubeListItemDefaults.colors(),
                 )
             }
             if (!isDeviceFolderListSupported) {
@@ -69,7 +68,7 @@ fun AudioImportBottomSheetView(
                         leadingContent = { Icon(imageVector = Icons.Rounded.FolderOpen, contentDescription = null) },
                         headlineContent = { Text(text = "폴더째 가져오기") },
                         supportingContent = { Text(text = "폴더 바로 안의 음원을 복사해서 들입니다") },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        colors = JellyTubeListItemDefaults.colors(),
                     )
                 }
                 return@LazyColumn
@@ -83,7 +82,7 @@ fun AudioImportBottomSheetView(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                         text = "기기에서 음원을 찾지 못했습니다.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }
@@ -96,7 +95,7 @@ fun AudioImportBottomSheetView(
                         Text(text = folder.path, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     },
                     trailingContent = { Text(text = "${folder.audioCount}곡", style = MaterialTheme.typography.labelLarge) },
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    colors = JellyTubeListItemDefaults.colors(),
                 )
             }
         }

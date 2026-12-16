@@ -22,7 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.component.JellyTubeCardDefaults
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageItem
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageKind
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageStatus
@@ -33,7 +34,7 @@ fun DataMigrationStageListView(
     stages: List<DataMigrationStageItem>,
     label: (DataMigrationStageKind) -> String = { it.label },
 ) {
-    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, colors = JellyTubeCardDefaults.cardColors()) {
         DataMigrationStageRows(stages = stages, label = label, modifier = Modifier.padding(16.dp))
     }
 }
@@ -63,7 +64,7 @@ private fun StageRow(stage: DataMigrationStageItem, label: String) {
                 modifier = Modifier.weight(1f),
             )
             stage.countText()?.let {
-                Text(text = it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(text = it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
             }
         }
         if (stage.status == DataMigrationStageStatus.IN_PROGRESS && stage.totalCount > 0) {

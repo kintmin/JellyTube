@@ -12,13 +12,13 @@ import com.kintmin.domain.youtube.model.PlaylistDownloadSummary
 import com.kintmin.domain.youtube.model.YoutubePlaylist
 import com.kintmin.domain.youtube.usecase.DownloadYoutubePlaylistUseCase
 import com.kintmin.domain.youtube.usecase.PreviewPlaylistDownloadUseCase
+import com.kintmin.presentation.component.list.FailureItem
+import com.kintmin.presentation.extension.toText
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.background_work.BulkDownloadKeepAlive
-import com.kintmin.presentation.port.background_work.RunningTaskMonitor
 import com.kintmin.presentation.port.background_work.BulkDownloadTask
-import com.kintmin.presentation.extension.toText
+import com.kintmin.presentation.port.background_work.RunningTaskMonitor
 import com.kintmin.presentation.ui.playlist_download.navigation.PlaylistDownloadScreenRoute
-import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationFailureItem
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageItem
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageKind
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageStatus
@@ -146,7 +146,7 @@ class PlaylistDownloadViewModel(
                     downloadedCount = summary.downloadedCount,
                     alreadyOnDeviceCount = summary.alreadyOnDeviceCount,
                     secretKeptCount = summary.secretKeptCount,
-                    failures = summary.failures.map { DataMigrationFailureItem(it.title, it.cause.toText(), it.isRetryable) },
+                    failures = summary.failures.map { FailureItem(it.title, it.cause.toText(), it.isRetryable) },
                     hasRetryableFailures = summary.failures.any { it.isRetryable },
                 ),
                 stages = state.stages.map {

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material3.MaterialTheme
@@ -28,11 +27,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.listen_history.model.ListenedAudioMediaKind
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
 import com.kintmin.presentation.component.artwork.AudioArtwork
-import com.kintmin.presentation.component.DetailTopAppBar
-import com.kintmin.presentation.component.list.EmptyStateView
+import com.kintmin.presentation.designsystem.component.list.EmptyStateView
+import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.ui.main.my_music.title
 import kotlinx.datetime.number
 import org.koin.compose.viewmodel.koinViewModel
@@ -95,12 +94,12 @@ private fun MyMusicAudioItemView(
             .fillMaxWidth()
             .heightIn(min = 64.dp)
             .clickable(onClickLabel = "곡 정보 보기", role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = screenHorizontalMargin, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         AudioArtwork(
-            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)),
+            modifier = Modifier.size(48.dp).clip(MaterialTheme.shapes.small),
             imageFileFullPath = item.imageFileFullPath,
         )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -116,7 +115,7 @@ private fun MyMusicAudioItemView(
                 Text(
                     text = meta,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = contentMuted,
+                    color = JellyTubeTheme.colors.contentMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

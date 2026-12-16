@@ -36,23 +36,22 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kintmin.presentation.animation.rememberExtrapolatedPositionMs
-import com.kintmin.presentation.platform.rememberToaster
-import com.kintmin.presentation.theme.JellyTubeButtonColors
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.topAppBarCompactHeight
-import com.kintmin.presentation.theme.topAppBarHeight
-import com.kintmin.presentation.component.DetailTopAppBar
 import com.kintmin.presentation.component.dialog.EditExitDialog
-import com.kintmin.presentation.component.window.isCompactWindowHeight
-import com.kintmin.presentation.component.timeline.TimelineEdgeAutoScroller
-import com.kintmin.presentation.component.timeline.TimelineViewportState
-import com.kintmin.presentation.component.timeline.rememberTimelineEdgeAutoScroller
-import com.kintmin.presentation.component.timeline.rememberTimelineViewportState
+import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
+import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.gesture.timeline.TimelineEdgeAutoScroller
+import com.kintmin.presentation.gesture.timeline.TimelineViewportState
+import com.kintmin.presentation.gesture.timeline.rememberTimelineEdgeAutoScroller
+import com.kintmin.presentation.gesture.timeline.rememberTimelineViewportState
+import com.kintmin.presentation.layout.isCompactWindowHeight
+import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchControlsView
+import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchPlayPauseButton
+import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchRollView
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchTimeLabel
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchVolumeMenuButton
-import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchRollView
-import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchPlayPauseButton
 import com.kintmin.presentation.ui.karaoke_pitch.view.PitchRollAxis
 import com.kintmin.presentation.ui.karaoke_pitch.view.SelectionRect
 import com.kintmin.presentation.ui.karaoke_pitch_edit.view.KaraokePitchEditNoteRow
@@ -125,7 +124,7 @@ fun KaraokePitchEditScreen(
             DetailTopAppBar(
                 title = "음표 편집",
                 onClickBack = onBackPressed,
-                expandedHeight = if (isCompactHeight) topAppBarCompactHeight else topAppBarHeight,
+                expandedHeight = if (isCompactHeight) JellyTubeTopAppBarDefaults.compactHeight else JellyTubeTopAppBarDefaults.height,
                 actions = { EditActions(data = data, sendIntent = sendIntent) },
             )
         },

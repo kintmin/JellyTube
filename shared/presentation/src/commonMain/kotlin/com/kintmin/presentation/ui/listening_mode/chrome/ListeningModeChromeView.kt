@@ -10,11 +10,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBackIosNew
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,11 +23,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.overlayContent
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.PillShape
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.ui.listening_mode.glass.GlassPlate
 import com.kintmin.presentation.ui.listening_mode.glass.GlassPlateRegistry
 import com.kintmin.presentation.ui.listening_mode.glass.rememberGlassPlateRegistry
@@ -51,7 +50,7 @@ fun ListeningModeChromeView(
             Icon(
                 imageVector = Icons.Rounded.ArrowBackIosNew,
                 contentDescription = "뒤로가기",
-                tint = overlayContent,
+                tint = JellyTubeTheme.colors.overlayContent,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -61,10 +60,10 @@ fun ListeningModeChromeView(
             onClick = onClickEdit,
             modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
         ) {
-            Row(modifier = Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(imageVector = Icons.Rounded.Tune, contentDescription = null, tint = overlayContent, modifier = Modifier.size(18.dp))
+            Row(modifier = Modifier.padding(horizontal = screenHorizontalMargin), verticalAlignment = Alignment.CenterVertically) {
+                Icon(imageVector = Icons.Rounded.Tune, contentDescription = null, tint = JellyTubeTheme.colors.overlayContent, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(text = "배치 편집", color = overlayContent, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text(text = "배치 편집", color = JellyTubeTheme.colors.overlayContent, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
             }
         }
     }
@@ -77,16 +76,15 @@ internal fun GlassButton(
     key: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = GLASS_BUTTON_HEIGHT / 2,
     content: @Composable BoxScope.() -> Unit,
 ) {
     GlassPlate(
         registry = registry,
         key = key,
-        cornerRadius = cornerRadius,
+        shape = PillShape,
         modifier = modifier
             .height(GLASS_BUTTON_HEIGHT)
-            .clip(RoundedCornerShape(cornerRadius))
+            .clip(PillShape)
             .clickable(role = Role.Button, onClick = onClick),
     ) {
         Box(modifier = Modifier.align(Alignment.Center), contentAlignment = Alignment.Center, content = content)

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
@@ -22,13 +21,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.glassPlateBorder
-import com.kintmin.presentation.theme.overlayContent
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.PillShape
+import com.kintmin.presentation.ui.listening_mode.glassPlateBorder
 
 /** 켜고 끄는 것은 [Role.Checkbox], 하나만 고르는 것은 [Role.RadioButton] 이다. */
 @Composable
@@ -39,7 +36,7 @@ fun ListeningModeOptionChip(
     leadingIcon: ImageVector? = null,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(18.dp)
+    val shape = PillShape
     Row(
         modifier = Modifier
             .minimumInteractiveComponentSize()
@@ -47,18 +44,18 @@ fun ListeningModeOptionChip(
             .height(36.dp)
             .clip(shape)
             .then(
-                if (selected) Modifier.background(overlayContent, shape) else Modifier.border(1.dp, glassPlateBorder, shape),
+                if (selected) Modifier.background(JellyTubeTheme.colors.overlayContent, shape) else Modifier.border(1.dp, glassPlateBorder, shape),
             )
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val content = if (selected) MaterialTheme.colorScheme.background else overlayContent
+        val content = if (selected) MaterialTheme.colorScheme.background else JellyTubeTheme.colors.overlayContent
         val icon = if (selected) Icons.Rounded.Check else leadingIcon
         if (icon != null) {
             Icon(imageVector = icon, contentDescription = null, tint = content, modifier = Modifier.size(16.dp))
             Spacer(modifier = Modifier.width(4.dp))
         }
-        Text(text = label, color = content, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Text(text = label, color = content, style = MaterialTheme.typography.labelLarge)
     }
 }
 

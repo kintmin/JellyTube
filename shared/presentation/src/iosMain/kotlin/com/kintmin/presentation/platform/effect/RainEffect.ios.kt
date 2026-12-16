@@ -13,7 +13,7 @@ import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitView
 import com.kintmin.domain.listening_mode.model.ListeningModeCover
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
-import com.kintmin.presentation.theme.artworkBackdropFallback
+import com.kintmin.presentation.component.artwork.artworkBackdropFallback
 import org.koin.compose.koinInject
 
 @OptIn(ExperimentalComposeUiApi::class)

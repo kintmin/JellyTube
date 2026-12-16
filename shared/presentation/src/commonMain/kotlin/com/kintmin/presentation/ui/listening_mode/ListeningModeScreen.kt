@@ -39,15 +39,15 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kintmin.domain.listening_mode.model.ListeningModeScreenEffect
 import com.kintmin.domain.listening_mode.rule.ListeningModePlacement
 import com.kintmin.presentation.animation.PlaybackPollingEffect
-import com.kintmin.presentation.platform.screen.ImmersiveLandscapeEffect
-import com.kintmin.presentation.platform.screen.KeepScreenOnEffect
+import com.kintmin.presentation.component.artwork.AudioArtwork
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.platform.device.rememberBatteryState
 import com.kintmin.presentation.platform.effect.RainEffectSettings
 import com.kintmin.presentation.platform.effect.RainEffectSurface
-import com.kintmin.presentation.platform.screen.ScreenVisibleEffect
-import com.kintmin.presentation.platform.device.rememberBatteryState
 import com.kintmin.presentation.platform.rememberToaster
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.artwork.AudioArtwork
+import com.kintmin.presentation.platform.screen.ImmersiveLandscapeEffect
+import com.kintmin.presentation.platform.screen.KeepScreenOnEffect
+import com.kintmin.presentation.platform.screen.ScreenVisibleEffect
 import com.kintmin.presentation.ui.listening_mode.chrome.ListeningModeChromeView
 import com.kintmin.presentation.ui.listening_mode.disc.ListeningModeDiscView
 import com.kintmin.presentation.ui.listening_mode.edit.ListeningModeEditChromeView
@@ -56,10 +56,10 @@ import com.kintmin.presentation.ui.listening_mode.glass.rememberGlassPlateRegist
 import com.kintmin.presentation.ui.listening_mode.panels.ListeningModePanelsView
 import com.kintmin.presentation.ui.listening_mode.texts.ListeningModeTextDialog
 import com.kintmin.presentation.ui.listening_mode.texts.ListeningModeTextDialogTarget
-import org.koin.compose.viewmodel.koinViewModel
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import org.koin.compose.viewmodel.koinViewModel
 
 /** 띠가 지나갈 때 글씨가 밀리는 몫. 배경만큼 밀면 읽던 글씨가 통째로 튄다. */
 private const val GLITCH_TEXT_SHIFT = 0.3f

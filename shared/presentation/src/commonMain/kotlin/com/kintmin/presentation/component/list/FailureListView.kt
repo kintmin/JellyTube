@@ -8,12 +8,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationFailureItem
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+
+data class FailureItem(
+    val audioMediaName: String,
+    val reason: String,
+    val isRetryable: Boolean,
+)
 
 /** 실패한 곡을 다시 하면 받을 수 있는 쪽과 다시 해도 받을 수 없는 쪽으로 나눠 보인다. 무엇을 다시 해 볼지가 거기서 갈린다. */
 @Composable
-fun FailureListView(failures: List<DataMigrationFailureItem>) {
+fun FailureListView(failures: List<FailureItem>) {
     val (retryable, permanent) = failures.partition { it.isRetryable }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FailureGroup("다시 하면 받을 수 있는 곡 ${retryable.size}곡", retryable)
@@ -22,7 +27,7 @@ fun FailureListView(failures: List<DataMigrationFailureItem>) {
 }
 
 @Composable
-private fun FailureGroup(title: String, failures: List<DataMigrationFailureItem>) {
+private fun FailureGroup(title: String, failures: List<FailureItem>) {
     if (failures.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
@@ -41,9 +46,9 @@ private fun FailureListViewPreview() {
     JellyTubeTheme {
         FailureListView(
             listOf(
-                DataMigrationFailureItem("밤편지", "네트워크 연결 문제", isRetryable = true),
-                DataMigrationFailureItem("[Private video]", "비공개 영상", isRetryable = false),
-                DataMigrationFailureItem("커버곡", "저작권 신고로 내려간 영상", isRetryable = false),
+                FailureItem("밤편지", "네트워크 연결 문제", isRetryable = true),
+                FailureItem("[Private video]", "비공개 영상", isRetryable = false),
+                FailureItem("커버곡", "저작권 신고로 내려간 영상", isRetryable = false),
             ),
         )
     }

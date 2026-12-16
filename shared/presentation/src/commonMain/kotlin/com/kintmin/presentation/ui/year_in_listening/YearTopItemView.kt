@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,9 +19,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
 import com.kintmin.presentation.component.artwork.AudioArtwork
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 
 @Composable
 internal fun YearTopItemView(rank: Int, item: YearTopItemUiState) {
@@ -30,7 +29,7 @@ internal fun YearTopItemView(rank: Int, item: YearTopItemUiState) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .padding(horizontal = screenHorizontalMargin, vertical = 6.dp)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -39,12 +38,12 @@ internal fun YearTopItemView(rank: Int, item: YearTopItemUiState) {
             modifier = Modifier.width(20.dp),
             text = "$rank",
             style = MaterialTheme.typography.titleMedium,
-            color = contentMuted,
+            color = JellyTubeTheme.colors.contentMuted,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
         AudioArtwork(
-            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)),
+            modifier = Modifier.size(44.dp).clip(MaterialTheme.shapes.small),
             imageFileFullPath = item.imageFileFullPath,
         )
         Text(
@@ -58,7 +57,7 @@ internal fun YearTopItemView(rank: Int, item: YearTopItemUiState) {
         Text(
             text = item.valueText,
             style = MaterialTheme.typography.bodyMedium,
-            color = contentMuted,
+            color = JellyTubeTheme.colors.contentMuted,
         )
     }
 }

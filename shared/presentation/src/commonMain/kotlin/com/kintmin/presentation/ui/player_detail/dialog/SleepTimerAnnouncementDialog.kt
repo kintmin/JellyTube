@@ -28,13 +28,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.model.AudioMedia
+import com.kintmin.presentation.designsystem.component.dialog.JellyTubeDialog
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.selectedFill
-import com.kintmin.presentation.component.dialog.JellyTubeDialog
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.datetime.LocalDateTime
 
@@ -50,8 +48,8 @@ fun SleepTimerAnnouncementDialog(
         PlaybackDialogColumn(title = "마무리 음원") {
             Text(
                 text = "길이를 아는 음원만 고를 수 있습니다",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 6.dp),
             )
             Spacer(modifier = Modifier.height(16.dp))
@@ -80,8 +78,8 @@ fun SleepTimerAnnouncementDialog(
                     item {
                         Text(
                             text = "고를 수 있는 음원이 없습니다. 길이를 아는 음원을 먼저 추가해 주세요.",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.padding(vertical = 16.dp),
                         )
                     }
@@ -105,7 +103,7 @@ private fun SleepTimerAnnouncementRow(
             // selectable 보다 먼저 잘라야 눌림 표시도 둥글게 번진다.
             .clip(MaterialTheme.shapes.medium)
             .background(
-                if (isSelected) selectedFill else Color.Transparent,
+                if (isSelected) JellyTubeTheme.colors.selectedFill else Color.Transparent,
             )
             .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
@@ -115,7 +113,7 @@ private fun SleepTimerAnnouncementRow(
             Text(
                 text = name,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 15.sp,
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -123,8 +121,8 @@ private fun SleepTimerAnnouncementRow(
             if (description.isNotEmpty()) {
                 Text(
                     text = description,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

@@ -23,13 +23,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.kintmin.presentation.designsystem.component.NumberWheelPicker
+import com.kintmin.presentation.designsystem.component.dialog.JellyTubeDialog
+import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
-import com.kintmin.presentation.theme.JellyTubeButtonColors
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.subtleFill
-import com.kintmin.presentation.component.dialog.JellyTubeDialog
-import com.kintmin.presentation.component.wheel_picker.NumberWheelPicker
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -53,7 +51,7 @@ fun SleepTimerDialog(
                 text = remaining?.let { "${it.to_hh_colon_mm_colon_ss()} 뒤에 멈춥니다" }
                     ?: "정한 시간이 지나면 천천히 작아지며 멈춥니다",
                 color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 13.sp,
+                style = MaterialTheme.typography.labelMedium,
                 fontWeight = if (remaining == null) FontWeight.Normal else FontWeight.Bold,
                 modifier = Modifier.padding(top = 6.dp),
             )
@@ -85,7 +83,7 @@ fun SleepTimerDialog(
                     .heightIn(min = 48.dp)
                     // clickable 보다 먼저 잘라야 눌림 표시도 둥글게 번진다.
                     .clip(MaterialTheme.shapes.medium)
-                    .background(subtleFill)
+                    .background(JellyTubeTheme.colors.subtleFill)
                     .clickable(onClick = onClickAnnouncement)
                     .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -93,13 +91,13 @@ fun SleepTimerDialog(
                 Text(
                     text = "마무리 음원",
                     color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 14.sp,
+                    style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f),
                 )
                 Text(
                     text = announcementName ?: "없음",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodyMedium,
                 )
                 Icon(
                     modifier = Modifier
@@ -107,7 +105,7 @@ fun SleepTimerDialog(
                         .size(18.dp),
                     imageVector = Icons.AutoMirrored.Rounded.NavigateNext,
                     contentDescription = "마무리 음원 고르기",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = MaterialTheme.colorScheme.onSurface,
                 )
             }
 

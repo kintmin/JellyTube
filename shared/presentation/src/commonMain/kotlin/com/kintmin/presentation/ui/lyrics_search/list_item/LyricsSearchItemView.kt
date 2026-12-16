@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,8 +16,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.ui.lyrics_search.LyricsSearchUiState
 
 @Composable
@@ -29,7 +28,7 @@ fun LyricsSearchItemView(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .padding(horizontal = screenHorizontalMargin, vertical = 6.dp)
             .clip(MaterialTheme.shapes.medium)
             .background(MaterialTheme.colorScheme.surface)
             .clickable { onClick() }
@@ -40,9 +39,8 @@ fun LyricsSearchItemView(
         ) {
             Text(
                 text = item.trackName.ifBlank { "제목 없음" },
-                fontSize = 18.sp,
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                lineHeight = 22.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -50,8 +48,7 @@ fun LyricsSearchItemView(
                 Text(
                     modifier = Modifier.padding(top = 4.dp),
                     text = item.artistName,
-                    fontSize = 14.sp,
-                    lineHeight = 18.sp,
+                    style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -60,9 +57,8 @@ fun LyricsSearchItemView(
                 Text(
                     modifier = Modifier.padding(top = 2.dp),
                     text = "앨범명: ${item.albumName}",
-                    fontSize = 14.sp,
-                    lineHeight = 18.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -71,17 +67,15 @@ fun LyricsSearchItemView(
                 Text(
                     modifier = Modifier.padding(top = 2.dp),
                     text = "재생시간: ${item.durationText}",
-                    fontSize = 14.sp,
-                    lineHeight = 18.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
             }
             if (item.plainLyricsPreview.isNotBlank()) {
                 Text(
                     modifier = Modifier.padding(top = 8.dp),
                     text = item.plainLyricsPreview,
-                    fontSize = 14.sp,
-                    lineHeight = 18.sp,
+                    style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -92,13 +86,12 @@ fun LyricsSearchItemView(
             Text(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(MaterialTheme.shapes.small)
                     .background(MaterialTheme.colorScheme.primary)
                     .padding(horizontal = 8.dp, vertical = 2.dp),
                 text = "SYNC",
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                lineHeight = 12.sp,
                 color = MaterialTheme.colorScheme.onPrimary,
             )
         }

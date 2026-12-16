@@ -9,8 +9,8 @@ import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailPoint
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailRect
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailStroke
-import com.kintmin.presentation.theme.thumbnailCursorCore
-import com.kintmin.presentation.theme.thumbnailCursorEdge
+import com.kintmin.presentation.ui.thumbnail_edit.thumbnailCursorCore
+import com.kintmin.presentation.ui.thumbnail_edit.thumbnailCursorEdge
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailEraserStyle
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailPenStyle
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailTool

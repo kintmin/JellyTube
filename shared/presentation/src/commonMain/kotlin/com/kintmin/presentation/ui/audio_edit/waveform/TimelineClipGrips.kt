@@ -10,12 +10,11 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.audio_edit.model.AudioEditTimeline
-import com.kintmin.presentation.theme.accentLight
-import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.theme.overlayContent
-import com.kintmin.presentation.component.timeline.EDGE_TOUCH_RADIUS
-import com.kintmin.presentation.component.timeline.TimelineViewportState
-import com.kintmin.presentation.component.timeline.edgeTouchRadiusPx
+import com.kintmin.presentation.designsystem.theme.color.JellyTubeColors
+import com.kintmin.presentation.gesture.timeline.EDGE_TOUCH_RADIUS
+import com.kintmin.presentation.gesture.timeline.TimelineViewportState
+import com.kintmin.presentation.gesture.timeline.edgeTouchRadiusPx
+import com.kintmin.presentation.ui.audio_edit.MERGE_SEAM_ALPHA
 
 /**
  * 선택한 조각 양 끝의 손잡이와 가운데 이동 표시.
@@ -27,6 +26,7 @@ import com.kintmin.presentation.component.timeline.edgeTouchRadiusPx
  * 손잡이나 이동 표시를 그릴 자리가 없으면 생략한다.
  */
 internal fun DrawScope.drawClipGrips(
+    colors: JellyTubeColors,
     viewport: TimelineViewportState,
     timeline: AudioEditTimeline,
     selectedClipIndex: Int?,
@@ -59,7 +59,7 @@ internal fun DrawScope.drawClipGrips(
         val width = if (isGrabbed) grabbedGripWidth else gripWidth
         val height = if (isGrabbed) grabbedGripHeight else gripHeight
         drawRoundRect(
-            color = if (isGrabbed) overlayContent else accentLight,
+            color = if (isGrabbed) colors.overlayContent else colors.accentLight,
             topLeft = Offset(
                 x = if (edge == AudioEditTimeline.Edge.Start) edgeX else edgeX - width,
                 y = (size.height - height) / 2f,
@@ -79,7 +79,7 @@ internal fun DrawScope.drawClipGrips(
         with(moveHandlePainter) {
             draw(
                 size = Size(moveHandleSize, moveHandleSize),
-                colorFilter = ColorFilter.tint(if (isMoving) overlayContent else accentLight),
+                colorFilter = ColorFilter.tint(if (isMoving) colors.overlayContent else colors.accentLight),
             )
         }
     }
@@ -92,6 +92,7 @@ internal fun DrawScope.drawClipGrips(
  * 원본에서 이어진 조각끼리 병합하면 아예 한 조각이 되어 이음매가 없다.
  */
 internal fun DrawScope.drawMergeSeams(
+    colors: JellyTubeColors,
     viewport: TimelineViewportState,
     timeline: AudioEditTimeline,
 ) {
@@ -100,7 +101,7 @@ internal fun DrawScope.drawMergeSeams(
         val x = viewport.xOf(seamMs)
         if (x < 0f || x > size.width) return@forEach
         drawLine(
-            color = contentMuted.copy(alpha = 0.7f),
+            color = colors.contentMuted.copy(alpha = MERGE_SEAM_ALPHA),
             start = Offset(x = x, y = 0f),
             end = Offset(x = x, y = size.height),
             strokeWidth = 1.dp.toPx(),

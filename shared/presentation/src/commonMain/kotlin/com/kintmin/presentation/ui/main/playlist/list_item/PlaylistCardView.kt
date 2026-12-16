@@ -24,10 +24,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kintmin.domain.playlist.rule.PlaylistTextLimit
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.artworkAccentFallback
+import com.kintmin.presentation.component.artwork.artworkAccentFallback
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.main.playlist.PlaylistItemUiState
 
 private val MENU_TOUCH_SIZE = 48.dp
@@ -69,8 +68,7 @@ fun PlaylistCardView(
             Text(
                 modifier = Modifier.padding(top = 8.dp),
                 text = data.name,
-                style = MaterialTheme.typography.titleSmall,
-                fontSize = if (isCompact) 13.sp else 15.sp,
+                style = if (isCompact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 2,
@@ -80,7 +78,7 @@ fun PlaylistCardView(
                 PlaylistSummaryView(
                     modifier = Modifier.weight(1f),
                     data = data,
-                    fontSize = if (isCompact) 11.sp else TextUnit.Unspecified,
+                    fontSize = if (isCompact) MaterialTheme.typography.labelSmall.fontSize else TextUnit.Unspecified,
                 )
                 // 줄 높이를 차지하지 않고 48dp 터치 영역은 그 밖으로 넘친다. 높이를 잡으면 요약 줄이 부풀어 제목과 벌어진다.
                 // 옆으로 넘치는 폭은 여백까지다. 더 넘치면 옆 칸이 그 자리의 터치를 먹는다.

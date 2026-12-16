@@ -19,8 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.audio_edit.AudioEditIntent
 import com.kintmin.presentation.ui.audio_edit.AudioEditUiState
 import com.kintmin.presentation.ui.audio_edit.waveform.TimelineGrab
@@ -50,8 +49,8 @@ fun AudioEditCompactControlsView(
 
                 else -> data.gestureHint(grab).orEmpty()
             },
-            fontSize = 12.sp,
-            color = if (hasAudio) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (hasAudio) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

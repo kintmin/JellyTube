@@ -7,6 +7,7 @@ import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -16,11 +17,9 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kintmin.presentation.ui.main.MainTabItem
 
 private val NAV_ICON_SIZE = 22.dp
-private val NAV_LABEL_FONT_SIZE = 11.sp
 
 /** 선택된 탭을 다시 누르는 동작은 눈에 보이지 않는다. 화면 낭독기에는 이름을 붙여 동작으로 알린다. */
 internal fun Modifier.reselectAction(isSelected: Boolean, label: String?, onReselect: () -> Unit): Modifier =
@@ -57,7 +56,7 @@ internal fun TabIcon(tab: MainTabItem) {
 internal fun TabLabel(tab: MainTabItem, selected: Boolean) {
     Text(
         text = tab.label,
-        fontSize = NAV_LABEL_FONT_SIZE,
+        style = MaterialTheme.typography.labelSmall,
         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
     )
 }

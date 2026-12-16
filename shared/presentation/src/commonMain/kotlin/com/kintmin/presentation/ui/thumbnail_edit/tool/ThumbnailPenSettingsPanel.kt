@@ -10,7 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.thumbnail_edit.palette.ThumbnailColorPalette
 import com.kintmin.presentation.ui.thumbnail_edit.palette.ThumbnailColorStrip
 import kotlin.math.roundToInt
@@ -31,7 +31,7 @@ fun ThumbnailPenSettingsPanel(
     Surface(
         modifier = modifier.padding(horizontal = 16.dp),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.colorScheme.surface,
         tonalElevation = 3.dp,
     ) {
         Column(

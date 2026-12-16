@@ -41,22 +41,21 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.domain.listen_history.model.ListenedAudioMediaKind
 import com.kintmin.domain.playlist.model.PlaylistViewMode
 import com.kintmin.presentation.animation.FloatingFieldVisibility
-import com.kintmin.presentation.platform.device.AppPermission
+import com.kintmin.presentation.component.dialog.AppUpdateDialog
+import com.kintmin.presentation.designsystem.component.text_field.floatingField
+import com.kintmin.presentation.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.TopAppBarRootTitleStyle
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
+import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.platform.WebViewHandle
+import com.kintmin.presentation.platform.device.AppPermission
 import com.kintmin.presentation.platform.device.appUpdateInstaller
 import com.kintmin.presentation.platform.device.rememberAppVersionName
 import com.kintmin.presentation.platform.device.rememberPermissionController
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.platform.rememberWebViewHandle
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.topAppBarHeight
-import com.kintmin.presentation.theme.topAppBarIconSize
-import com.kintmin.presentation.theme.topAppBarRootTitleFontSize
-import com.kintmin.presentation.theme.topAppBarRootTitleLineHeight
 import com.kintmin.presentation.ui.audio_add.AudioAddView
-import com.kintmin.presentation.component.dialog.AppUpdateDialog
-import com.kintmin.presentation.component.text_field.floatingField
-import com.kintmin.presentation.component.window.isLandscapeWindow
 import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeSwitchDialog
 import com.kintmin.presentation.ui.main.bottom_sheet.PlaylistReorderBottomSheet
 import com.kintmin.presentation.ui.main.floating_action.MainFloatingActionButton
@@ -304,8 +303,7 @@ fun MainScreen(
                     MainTabItem.MyMusic -> "나의 음악"
                     else -> "플레이리스트"
                 },
-                fontSize = topAppBarRootTitleFontSize,
-                lineHeight = topAppBarRootTitleLineHeight,
+                style = TopAppBarRootTitleStyle,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = if (selectedTab == MainTabItem.Playlist) {
@@ -328,7 +326,7 @@ fun MainScreen(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Settings,
-                    modifier = Modifier.size(topAppBarIconSize),
+                    modifier = Modifier.size(JellyTubeTopAppBarDefaults.iconSize),
                     contentDescription = "설정 화면으로 이동",
                 )
             }
@@ -353,9 +351,10 @@ fun MainScreen(
         topBar = {
             if (!isLandscape && selectedTab != MainTabItem.Search) {
                 TopAppBar(
-                    expandedHeight = topAppBarHeight,
+                    expandedHeight = JellyTubeTopAppBarDefaults.height,
                     title = title,
                     actions = actions,
+                    colors = JellyTubeTopAppBarDefaults.colors(),
                 )
             }
         },
@@ -402,7 +401,7 @@ fun MainScreen(
                                     YoutubeUrlField(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                                            .padding(horizontal = screenHorizontalMargin, vertical = 8.dp)
                                             .floatingField(),
                                         value = searchInput,
                                         onValueChange = { searchInput = it },
@@ -471,7 +470,7 @@ fun MainScreen(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(topAppBarHeight)
+                                            .height(JellyTubeTopAppBarDefaults.height)
                                             .padding(start = 16.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {

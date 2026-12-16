@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,10 +26,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.selectedFill
-import com.kintmin.presentation.ui.main.playlist.dialog.PlaylistAddDialog
-import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistAddButtonView
+import com.kintmin.presentation.component.dialog.PlaylistAddDialog
+import com.kintmin.presentation.designsystem.component.AccentTextButton
+import com.kintmin.presentation.designsystem.component.JellyTubeBottomSheet
+import com.kintmin.presentation.designsystem.component.keepScrollInsideSheet
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /** 새로 만들면 시트를 다시 그리지 않는다. 호출자가 만든 재생목록을 고르고 시트를 닫는다. */
 @Composable
@@ -72,7 +74,7 @@ fun DownloadPlaylistSelectorBottomSheet(
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
-                    PlaylistAddButtonView(text = "새로 만들기", onClick = { isCreateDialogVisible = true })
+                    AccentTextButton(text = "새로 만들기", onClick = { isCreateDialogVisible = true }, icon = Icons.Rounded.Add)
                 }
             }
             items(
@@ -85,7 +87,7 @@ fun DownloadPlaylistSelectorBottomSheet(
                         .height(56.dp)
                         // 짙은 남색 배경은 회색 시트 위에서 탁하게 가라앉는다
                         .background(
-                            if (item.isSelected) selectedFill else Color.Transparent,
+                            if (item.isSelected) JellyTubeTheme.colors.selectedFill else Color.Transparent,
                         )
                         .selectable(
                             selected = item.isSelected,

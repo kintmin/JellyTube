@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -17,11 +18,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.overlayContent
-import com.kintmin.presentation.theme.overlayContentSecondary
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.PillShape
+import com.kintmin.presentation.ui.listening_mode.FAR_TRACK_LABEL_ALPHA
 import com.kintmin.presentation.ui.listening_mode.ListeningModeTrackUiState
+import com.kintmin.presentation.ui.listening_mode.NEAR_TRACK_LABEL_ALPHA
 import com.kintmin.presentation.ui.listening_mode.glass.GlassPlate
 import com.kintmin.presentation.ui.listening_mode.glass.GlassPlateRegistry
 import com.kintmin.presentation.ui.listening_mode.glass.rememberGlassPlateRegistry
@@ -39,10 +40,10 @@ fun ListeningModeTrackLabelView(
         GlassPlate(
             registry = glassRegistry,
             key = "disc-label-$distance-${track.mediaId}",
-            cornerRadius = 14.dp,
+            shape = PillShape,
             modifier = Modifier
                 .widthIn(max = 190.dp)
-                .alpha(if (distance == 0) 1f else if (distance == 1) 0.65f else 0.4f)
+                .alpha(if (distance == 0) 1f else if (distance == 1) NEAR_TRACK_LABEL_ALPHA else FAR_TRACK_LABEL_ALPHA)
                 .clip(CircleShape)
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         ) {
@@ -52,8 +53,8 @@ fun ListeningModeTrackLabelView(
             ) {
                 Text(
                     text = track.title,
-                    color = overlayContent,
-                    fontSize = if (distance == 0) 13.sp else 12.sp,
+                    color = JellyTubeTheme.colors.overlayContent,
+                    style = if (distance == 0) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
                     fontWeight = if (distance == 0) FontWeight.Bold else FontWeight.Normal,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -62,8 +63,8 @@ fun ListeningModeTrackLabelView(
                 if (distance == 0) {
                     Text(
                         text = track.artist,
-                        color = overlayContentSecondary,
-                        fontSize = 11.sp,
+                        color = JellyTubeTheme.colors.overlayContentSecondary,
+                        style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

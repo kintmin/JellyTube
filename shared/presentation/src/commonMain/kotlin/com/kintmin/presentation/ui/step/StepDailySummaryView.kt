@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,8 +15,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.accentContent
+import com.kintmin.presentation.designsystem.theme.CardShape
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 @Composable
 fun StepDailySummaryView(
@@ -29,7 +28,7 @@ fun StepDailySummaryView(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(CardShape)
             .background(MaterialTheme.colorScheme.surface)
             .heightIn(min = 116.dp)
             .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -47,12 +46,12 @@ fun StepDailySummaryView(
                 Text(
                     text = "최종 걸음수",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = "${totalSteps}걸음",
                     style = MaterialTheme.typography.titleLarge,
-                    color = accentContent,
+                    color = JellyTubeTheme.colors.accentContent,
                     fontWeight = FontWeight.Bold,
                 )
             }
@@ -61,7 +60,7 @@ fun StepDailySummaryView(
                 Text(
                     text = "가장 많이 걸은 시간대",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = peakHourRangeText,

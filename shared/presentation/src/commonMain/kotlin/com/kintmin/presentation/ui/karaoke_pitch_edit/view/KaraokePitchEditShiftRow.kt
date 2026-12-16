@@ -31,12 +31,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeButtonColors
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
-import kotlinx.coroutines.delay
+import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 
 private const val FINE_STEP_MS = 1L
 private const val COARSE_STEP_MS = 10L
@@ -56,7 +56,7 @@ fun KaraokePitchEditShiftRow(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = screenHorizontalMargin, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         // 양 끝 글자 폭이 달라 가운데 글자를 남은 칸 가운데에 두면 화면 가운데에서 벗어난다
@@ -72,7 +72,7 @@ fun KaraokePitchEditShiftRow(
                     .padding(horizontal = 96.dp),
                 text = "가이드음이 먼저 들리면 뒤로",
                 style = MaterialTheme.typography.bodySmall,
-                color = contentMuted,
+                color = JellyTubeTheme.colors.contentMuted,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -85,7 +85,7 @@ fun KaraokePitchEditShiftRow(
                     else -> "그대로"
                 },
                 style = MaterialTheme.typography.labelLarge,
-                color = contentMuted,
+                color = JellyTubeTheme.colors.contentMuted,
             )
         }
         Row(

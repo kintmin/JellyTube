@@ -1,14 +1,14 @@
 package com.kintmin.presentation.ui.playlist_edit
 
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -21,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
@@ -37,27 +36,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.animation.FocusSpreadOverlay
+import com.kintmin.presentation.component.list.rememberListItemFocusState
+import com.kintmin.presentation.designsystem.component.BottomActionBar
+import com.kintmin.presentation.designsystem.component.BottomActionButton
+import com.kintmin.presentation.designsystem.component.top_app_bar.SelectionTopAppBar
+import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.gesture.dragToSelect
+import com.kintmin.presentation.gesture.reorder.ReorderableItem
+import com.kintmin.presentation.gesture.reorder.rememberReorderState
+import com.kintmin.presentation.layout.SideColumnWidth
+import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.platform.picker.rememberImagePicker
 import com.kintmin.presentation.platform.rememberToaster
-import com.kintmin.presentation.component.list.rememberListItemFocusState
-import com.kintmin.presentation.component.reorder.rememberReorderState
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.destructiveContent
-import com.kintmin.presentation.component.BottomActionBar
-import com.kintmin.presentation.component.BottomActionButton
-import com.kintmin.presentation.component.reorder.ReorderableItem
-import com.kintmin.presentation.component.SelectionTopAppBar
-import com.kintmin.presentation.component.window.SideColumnWidth
-import com.kintmin.presentation.component.list.dragToSelect
-import com.kintmin.presentation.component.window.isLandscapeWindow
 import com.kintmin.presentation.ui.playlist_detail.dialog.RemoveAudioMediaFromPlaylistDialog
 import com.kintmin.presentation.ui.playlist_edit.dialog.DeleteFullAudioMediaListDialog
 import com.kintmin.presentation.ui.playlist_edit.header.PlaylistEditHeaderUiState
@@ -189,7 +188,7 @@ fun PlaylistEditScreen(
                         // 휴지통만 두면 "플레이리스트에서 빼기" 로 읽힐 수 있어 글자로 못 박는다.
                         TextButton(
                             modifier = Modifier.padding(end = 4.dp),
-                            colors = ButtonDefaults.textButtonColors(contentColor = destructiveContent),
+                            colors = JellyTubeButtonColors.destructiveText(),
                             onClick = { isShowDialog = true },
                         ) {
                             Icon(

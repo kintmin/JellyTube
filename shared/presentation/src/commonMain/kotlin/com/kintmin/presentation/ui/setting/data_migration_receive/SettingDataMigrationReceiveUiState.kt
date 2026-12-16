@@ -1,9 +1,10 @@
 package com.kintmin.presentation.ui.setting.data_migration_receive
 
 import com.kintmin.domain.device_transfer.model.MigrationPairCode
-import com.kintmin.presentation.port.local_network.MigrationSource
-import com.kintmin.presentation.port.background_work.RunningTask
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistUiState
+import com.kintmin.presentation.component.list.FailureItem
+import com.kintmin.presentation.port.background_work.RunningTask
+import com.kintmin.presentation.port.local_network.MigrationSource
 
 data class SettingDataMigrationReceiveUiState(
     val phase: DataMigrationReceivePhase = DataMigrationReceivePhase.Idle,
@@ -90,7 +91,7 @@ sealed interface DataMigrationReceivePhase {
         val newAudioMediaCount: Int,
         val newPlaylistCount: Int,
         val redownloadedCount: Int,
-        val failures: List<DataMigrationFailureItem>,
+        val failures: List<FailureItem>,
         /** 함께 받은 비밀 플레이리스트 수. 받은 뒤에는 비밀모드를 켜야 보이므로 그것을 알린다. */
         val secretPlaylistCount: Int = 0,
     ) : DataMigrationReceivePhase
@@ -125,12 +126,6 @@ data class DataMigrationConfirmPlaylistItem(
     val isConflicting: Boolean,
     /** 그 플레이리스트에 합친다. 기본은 따로 만들기다. */
     val isMerging: Boolean,
-)
-
-data class DataMigrationFailureItem(
-    val audioMediaName: String,
-    val reason: String,
-    val isRetryable: Boolean,
 )
 
 sealed interface DataMigrationExitConfirmation {

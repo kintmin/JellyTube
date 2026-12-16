@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,9 +20,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.listen_history.model.DayPart
 import com.kintmin.domain.listen_history.rule.ListeningDigest
+import com.kintmin.presentation.designsystem.theme.CardShape
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.extension.toListenedText
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
 
 internal val DayPart.label: String
     get() = when (this) {
@@ -44,7 +43,7 @@ internal fun DayPartFavoriteCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(CardShape)
             .background(MaterialTheme.colorScheme.surface)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -52,7 +51,7 @@ internal fun DayPartFavoriteCard(
         Text(
             text = "최근 ${ListeningDigest.RECENT_DAYS}일 동안 시간대마다 가장 오래 들은 플레이리스트",
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurface,
         )
         favorites.forEach { favorite ->
             Row(
@@ -69,14 +68,14 @@ internal fun DayPartFavoriteCard(
                     Text(
                         text = favorite.dayPart.hourRangeText,
                         style = MaterialTheme.typography.labelMedium,
-                        color = contentMuted,
+                        color = JellyTubeTheme.colors.contentMuted,
                     )
                 }
                 Text(
                     modifier = Modifier.weight(1f),
                     text = favorite.playlistName ?: "들은 기록 없음",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = if (favorite.playlistName == null) contentMuted else MaterialTheme.colorScheme.onSurface,
+                    color = if (favorite.playlistName == null) JellyTubeTheme.colors.contentMuted else MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -85,7 +84,7 @@ internal fun DayPartFavoriteCard(
                         modifier = Modifier.padding(start = 12.dp),
                         text = favorite.listened.toListenedText(),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = contentMuted,
+                        color = JellyTubeTheme.colors.contentMuted,
                     )
                 }
             }

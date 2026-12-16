@@ -9,10 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.theme.accentDark
-import com.kintmin.presentation.theme.emptyTrack
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.ui.setting.accentDark
 
 @Composable
 fun SettingSwitchView(
@@ -26,8 +24,8 @@ fun SettingSwitchView(
             checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
             checkedTrackColor = accentDark,
             checkedBorderColor = Color.Transparent,
-            uncheckedThumbColor = contentMuted,
-            uncheckedTrackColor = emptyTrack,
+            uncheckedThumbColor = JellyTubeTheme.colors.contentMuted,
+            uncheckedTrackColor = JellyTubeTheme.colors.emptyTrack,
             uncheckedBorderColor = Color.Transparent,
         ),
     )

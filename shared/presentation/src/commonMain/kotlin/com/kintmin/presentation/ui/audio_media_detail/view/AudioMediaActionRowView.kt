@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material3.CircularProgressIndicator
@@ -25,14 +27,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ContentCut
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentDisabled
-import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.theme.contentSubtle
-import com.kintmin.presentation.component.ExperimentalTag
+import com.kintmin.presentation.designsystem.component.ExperimentalTag
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /**
  * 이 음원에 딸린 기능 한 줄(가사·노래방 번호·편집본). [onClick] 이 null 이면 눌리지 않는다.
@@ -67,7 +63,7 @@ fun AudioMediaActionRowView(
             modifier = Modifier.size(22.dp),
             imageVector = icon,
             contentDescription = null,
-            tint = if (enabled) contentSubtle else contentDisabled,
+            tint = if (enabled) JellyTubeTheme.colors.contentSubtle else JellyTubeTheme.colors.contentDisabled,
         )
         Column(
             modifier = Modifier.weight(1f),
@@ -80,9 +76,8 @@ fun AudioMediaActionRowView(
                 Text(
                     modifier = Modifier.weight(1f, fill = false),
                     text = title,
-                    fontSize = 16.sp,
-                    lineHeight = 20.sp,
-                    color = if (enabled) MaterialTheme.colorScheme.onBackground else contentDisabled,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (enabled) MaterialTheme.colorScheme.onBackground else JellyTubeTheme.colors.contentDisabled,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -91,9 +86,8 @@ fun AudioMediaActionRowView(
             if (description != null) {
                 Text(
                     text = description,
-                    fontSize = 14.sp,
-                    lineHeight = 18.sp,
-                    color = contentMuted,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = JellyTubeTheme.colors.contentMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -109,7 +103,7 @@ fun AudioMediaActionRowView(
                 onClick != null -> Icon(
                     imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                     contentDescription = null,
-                    tint = contentMuted,
+                    tint = JellyTubeTheme.colors.contentMuted,
                 )
             }
         }
@@ -130,7 +124,7 @@ fun AudioMediaActionUnlinkButton(
         Icon(
             imageVector = Icons.Rounded.Close,
             contentDescription = contentDescription,
-            tint = if (enabled) contentMuted else contentDisabled,
+            tint = if (enabled) JellyTubeTheme.colors.contentMuted else JellyTubeTheme.colors.contentDisabled,
         )
     }
 }

@@ -4,8 +4,8 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.component.timeline.TimelineEdgeAutoScroller
-import com.kintmin.presentation.component.timeline.TimelineViewportState
+import com.kintmin.presentation.gesture.timeline.TimelineEdgeAutoScroller
+import com.kintmin.presentation.gesture.timeline.TimelineViewportState
 import kotlin.math.abs
 
 /** 이 거리 안에서 누르면 기준선 대신 끝 표시를 잡는다. */

@@ -11,9 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.extension.toLyricsTimeLabel
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
 import com.kintmin.presentation.ui.lyrics_detail.LyricsDetailUiState
 
 @Composable
@@ -29,7 +28,7 @@ fun LyricsDetailLineView(
             modifier = Modifier.alignByBaseline(),
             text = line.timeMs.toLyricsTimeLabel(),
             style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Monospace),
-            color = contentMuted,
+            color = JellyTubeTheme.colors.contentMuted,
         )
         Text(
             modifier = Modifier

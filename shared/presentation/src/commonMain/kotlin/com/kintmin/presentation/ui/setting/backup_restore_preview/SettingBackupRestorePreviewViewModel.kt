@@ -10,21 +10,21 @@ import com.kintmin.domain.backup.model.RestorePreview
 import com.kintmin.domain.backup.usecase.PreviewRestoreUseCase
 import com.kintmin.domain.backup.usecase.ReadFolderBackupUseCase
 import com.kintmin.domain.backup.usecase.RestoreBackupUseCase
+import com.kintmin.domain.device.usecase.FetchConnectionStatusUseCase
 import com.kintmin.domain.device_transfer.model.MigrationFailure
 import com.kintmin.domain.device_transfer.model.MigrationFailureReason
 import com.kintmin.domain.device_transfer.model.MigrationProgress
 import com.kintmin.domain.device_transfer.model.MigrationStage
 import com.kintmin.domain.device_transfer.model.MigrationSummary
-import com.kintmin.domain.device.usecase.FetchConnectionStatusUseCase
+import com.kintmin.presentation.component.list.FailureItem
+import com.kintmin.presentation.extension.toText
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.background_work.BulkDownloadKeepAlive
-import com.kintmin.presentation.port.background_work.RunningTaskMonitor
 import com.kintmin.presentation.port.background_work.BulkDownloadTask
-import com.kintmin.presentation.extension.toText
+import com.kintmin.presentation.port.background_work.RunningTaskMonitor
 import com.kintmin.presentation.ui.setting.backup_restore.toBackupReadMessage
 import com.kintmin.presentation.ui.setting.backup_restore.toDateTimeText
 import com.kintmin.presentation.ui.setting.backup_restore_preview.navigation.SettingBackupRestorePreviewScreenRoute
-import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationFailureItem
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageItem
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageKind
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageStatus
@@ -243,7 +243,7 @@ class SettingBackupRestorePreviewViewModel(
         totalCount = totalCount,
     )
 
-    private fun MigrationFailure.toItem() = DataMigrationFailureItem(
+    private fun MigrationFailure.toItem() = FailureItem(
         audioMediaName = audioMediaName,
         reason = downloadCause?.takeIf { it != DownloadFailureCause.UNKNOWN }?.toText() ?: reason.toText(),
         isRetryable = isRetryable,

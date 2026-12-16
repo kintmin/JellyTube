@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,8 +40,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.accentContent
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.PillShape
+import com.kintmin.presentation.designsystem.theme.topOnly
+import com.kintmin.presentation.ui.step.UNSELECTED_BAR_ALPHA
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
@@ -83,7 +84,7 @@ fun StepHourlyChartView(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
+            .clip(MaterialTheme.shapes.extraLarge)
             .background(MaterialTheme.colorScheme.surface)
             .padding(horizontal = 8.dp, vertical = 20.dp)
             .onSizeChanged { size ->
@@ -160,9 +161,9 @@ fun StepHourlyChartView(
                                 .fillMaxWidth()
                                 .padding(horizontal = 1.5.dp)
                                 .height(barHeight)
-                                .clip(RoundedCornerShape(topStart = 999.dp, topEnd = 999.dp))
+                                .clip(PillShape.topOnly())
                                 .background(
-                                    if (selected) accentContent else accentContent.copy(alpha = 0.78f),
+                                    if (selected) JellyTubeTheme.colors.accentContent else JellyTubeTheme.colors.accentContent.copy(alpha = UNSELECTED_BAR_ALPHA),
                                 ),
                         )
                     }
@@ -197,7 +198,7 @@ fun StepHourlyChartView(
 
                         Text(
                             text = label,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurface,
                             style = MaterialTheme.typography.labelMedium,
                             maxLines = 1,
                             modifier = Modifier
@@ -276,7 +277,7 @@ private fun SelectedSlotTooltip(
             modifier = Modifier
                 .widthIn(min = 120.dp, max = maxBubbleWidth)
                 .height(40.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(MaterialTheme.shapes.medium)
                 .background(bubbleColor)
                 .padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center,
