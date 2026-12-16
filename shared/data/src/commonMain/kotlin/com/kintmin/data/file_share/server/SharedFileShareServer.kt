@@ -41,6 +41,7 @@ internal class SharedFileShareServer(
     receiveKeepAlive: ReceiveKeepAlive,
     private val advertiser: ServiceAdvertiser,
     openDeviceAudio: (uri: String) -> RawSource?,
+    private val port: Int = FileShareConstants.DEFAULT_PORT,
 ) {
 
     private val lock = SynchronizedObject()
@@ -54,8 +55,9 @@ internal class SharedFileShareServer(
 
     private var pcUploadHandler: PcUploadHandler? = null
     private var migrationSendHandler: MigrationSendHandler? = null
+    private var serverGeneration = 0
 
-    private val server = FileShareServer(scope, appLog) {
+    private val server = FileShareServer(scope, appLog, port) {
         fileShareApplication(
             pcUploadHandler = CurrentPcUploadHandler(),
             appLog = appLog,
@@ -104,7 +106,7 @@ internal class SharedFileShareServer(
     fun resumeAfterSuspension() {
         scope.launch {
             if (owners.value.isEmpty()) return@launch
-            if (!isListening()) server.launch(onStartFailed = { _isPcUploadRunning.value = false })
+            if (!isListening()) synchronized(lock) { launchServer() }
             advertiser.refresh()
         }
     }
@@ -112,7 +114,7 @@ internal class SharedFileShareServer(
     private suspend fun isListening(): Boolean = suspendRunCatching {
         SelectorManager(Dispatchers.IO).use { selector ->
             withTimeout(PROBE_TIMEOUT) {
-                aSocket(selector).tcp().connect(LOOPBACK_HOST, FileShareConstants.DEFAULT_PORT).close()
+                aSocket(selector).tcp().connect(LOOPBACK_HOST, port).close()
             }
         }
     }.isSuccess
@@ -123,13 +125,30 @@ internal class SharedFileShareServer(
         _isPcUploadRunning.value = FileShareServerOwner.PC_FILE_SHARE in next
         when {
             previous.isEmpty() && next.isNotEmpty() -> {
-                server.launch(onStartFailed = { _isPcUploadRunning.value = false })
+                launchServer()
                 advertiser.start(combine(owners, MigrationSessionHolder.state, ::advertisedServiceTypes))
             }
             previous.isNotEmpty() && next.isEmpty() -> {
                 advertiser.stop()
                 server.stop()
             }
+        }
+    }
+
+    // 남겨 두면 광고가 포트를 쥔 다른 앱으로 손님을 보내고, 다시 켜도 이미 켜진 것으로 보여 서버를 띄우지 않는다.
+    private fun launchServer() {
+        val generation = ++serverGeneration
+        server.launch(onStopped = { onServerStopped(generation) })
+    }
+
+    private fun onServerStopped(generation: Int) {
+        synchronized(lock) {
+            // 내리는 사이 다시 켰으면 앞 서버의 알림이다.
+            if (generation != serverGeneration || owners.value.isEmpty()) return
+            MigrationSessionHolder.close()
+            updateOwners(emptySet())
+            pcUploadHandler = null
+            migrationSendHandler = null
         }
     }
 
