@@ -346,8 +346,8 @@ fun PlayerDetailScreen(
                                     Badge(
                                         // 48dp 버튼이 아니라 가운데 24dp 아이콘의 모서리에 붙인다.
                                         modifier = Modifier.offset(x = (-12).dp, y = 12.dp),
-                                        containerColor = MaterialTheme.colorScheme.tertiary,
-                                        contentColor = MaterialTheme.colorScheme.onTertiary,
+                                        containerColor = MaterialTheme.colorScheme.primary,
+                                        contentColor = MaterialTheme.colorScheme.onPrimary,
                                     ) {
                                         Text(text = "$minutes")
                                     }
