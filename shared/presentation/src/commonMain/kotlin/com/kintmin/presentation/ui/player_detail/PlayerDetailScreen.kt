@@ -399,9 +399,13 @@ fun PlayerDetailScreen(
             }
 
             val seekBar = @Composable {
+                // 줄 높이를 글자 스타일과 떼어 둔다 — 스타일이 바뀌어도 재생바와 버튼 자리가 움직이지 않게.
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(24.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = currentSeconds.seconds.to_hh_colon_mm_colon_ss(),
@@ -421,8 +425,8 @@ fun PlayerDetailScreen(
                     currentPositionSeconds = (data.currentDuration.inWholeMilliseconds / 1000f)
                         .coerceAtMost(playbackSeconds.toFloat()),
                     isPlaying = data.isPlaying,
-                    repeatRangeStartSeconds = data.repeatRangeStartDuration?.inWholeSeconds,
-                    repeatRangeEndSeconds = data.repeatRangeEndDuration?.inWholeSeconds,
+                    repeatRangeStartSeconds = data.repeatRangeStartDuration?.let { it.inWholeMilliseconds / 1000f },
+                    repeatRangeEndSeconds = data.repeatRangeEndDuration?.let { it.inWholeMilliseconds / 1000f },
                     onValueChange = { sendIntent(PlayerDetailIntent.OnChangeTimeSlider(it)) },
                     onValueChangeFinished = { sendIntent(PlayerDetailIntent.OnChangeFinishTimeSlider) },
                 )
@@ -496,8 +500,11 @@ fun PlayerDetailScreen(
 
             val footer = @Composable { modifier: Modifier ->
                 // 양 끝을 같은 폭으로 잡아야 가운데 글자가 화면 중앙에 선다.
+                // 줄 높이를 글자 스타일과 떼어 둔다 — 스타일이 바뀌어도 위의 버튼 자리가 움직이지 않게.
                 Row(
-                    modifier = modifier.fillMaxWidth(),
+                    modifier = modifier
+                        .fillMaxWidth()
+                        .height(40.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     PlaybackValueView(

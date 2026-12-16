@@ -32,7 +32,7 @@ class RepeatRangeRunnerTest {
         every { repeatRangeState } answers { repeatRange.stateFor(playingMediaId) }
         every { isPlaying } answers { playing }
         every { repeatRangeIfNeeded() } answers {
-            repeatRange.rewindTarget(playingMediaId, position)?.let { seekedTo += it; position = it }
+            repeatRange.returnTarget(playingMediaId, position)?.let { seekedTo += it; position = it }
         }
     }
 

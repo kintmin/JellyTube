@@ -78,7 +78,7 @@ internal class IosPlaybackController(
 
     override fun repeatRangeIfNeeded() {
         val mediaId = bridge.playingItem()?.mediaId ?: return
-        val target = repeatRange.rewindTarget(mediaId, bridge.currentPositionMillis().milliseconds)
+        val target = repeatRange.returnTarget(mediaId, bridge.currentPositionMillis().milliseconds)
             ?: return
         bridge.seek(target.inWholeMilliseconds)
     }
