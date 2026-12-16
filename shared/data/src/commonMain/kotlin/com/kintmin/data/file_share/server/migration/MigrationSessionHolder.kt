@@ -38,11 +38,12 @@ object MigrationSessionHolder {
         opened
     }
 
+    /** 잠겨 세션이 이미 비었어도 대기로 돌린다. */
     fun close() {
         synchronized(lock) {
-            val current = _session.value ?: return
+            val current = _session.value
             _session.value = null
-            current.close()
+            current?.close()
             _state.value = DataMigrationSendStatus.Idle
         }
     }

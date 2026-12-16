@@ -128,7 +128,7 @@ fun SettingItemViewWarningPreview() {
 fun SettingNavigateItemViewPreview() {
     JellyTubeTheme {
         SettingItemView(
-            title = "PC에서 공유받기",
+            title = "PC에서 받기",
             icon = Icons.Rounded.Computer,
             onClick = {},
             trailing = { SettingNavigateIcon(contentDescription = null) },

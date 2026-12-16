@@ -70,7 +70,7 @@ fun DownloadPlaylistSelectorBottomSheet(
                 ) {
                     Text(
                         modifier = Modifier.weight(1f),
-                        text = "받을 재생목록",
+                        text = "받을 플레이리스트",
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                     )

@@ -46,8 +46,8 @@ class SettingDeviceSaveSelectViewModel constructor(
 
     private val changeSearchTextDebounce = Debounce(200L)
 
-    private val audioMediaListFlow: StateFlow<List<AudioMedia>> = fetchAllAudioMediaListFlowUseCase()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    private val audioMediaListFlow: StateFlow<List<AudioMedia>?> = fetchAllAudioMediaListFlowUseCase()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     val uiState: StateFlow<SettingDeviceSaveSelectUiState> = combine(
         audioMediaListFlow,
@@ -58,8 +58,9 @@ class SettingDeviceSaveSelectViewModel constructor(
     ) { audioMediaList, checkedIds, keyword, targetList, isSavingNow ->
         SettingDeviceSaveSelectUiState(
             audioMediaList = audioMediaList
-                .filter { it.name.matchKorean(keyword) }
-                .map { it.toSettingDeviceSaveSelectListItemUiState(isChecked = it.id in checkedIds) },
+                ?.filter { it.name.matchKorean(keyword) }
+                ?.map { it.toSettingDeviceSaveSelectListItemUiState(isChecked = it.id in checkedIds) },
+            isFilteredBySearch = keyword.isNotEmpty(),
             checkedItemCount = checkedIds.size,
             selectedTargetList = targetList,
             isSaving = isSavingNow,
@@ -109,7 +110,7 @@ class SettingDeviceSaveSelectViewModel constructor(
     }
 
     private fun requestRingtoneShare() {
-        val audioMedia = audioMediaListFlow.value.firstOrNull { it.id in checkedItemIdList.value } ?: return
+        val audioMedia = audioMediaListFlow.value.orEmpty().firstOrNull { it.id in checkedItemIdList.value } ?: return
         val event = if (audioMedia.fitsRingtoneLength) {
             SettingDeviceSaveSelectEvent.ConfirmRingtoneShare(
                 fileFullPath = audioMedia.playbackLocation,
@@ -133,7 +134,7 @@ class SettingDeviceSaveSelectViewModel constructor(
         val targetList = selectedTargetList.value
         if (targetIdList.isEmpty() || targetList.isEmpty()) return
 
-        val exportTargetMediaList = audioMediaListFlow.value.filter { it.id in targetIdList }
+        val exportTargetMediaList = audioMediaListFlow.value.orEmpty().filter { it.id in targetIdList }
         if (exportTargetMediaList.isEmpty()) return
 
         viewModelScope.launch {

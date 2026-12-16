@@ -34,6 +34,7 @@ import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.ui.setting.section.SettingActionGuideCardView
 import com.kintmin.presentation.ui.setting.section.SettingNoticeCardView
+import com.kintmin.presentation.ui.setting.section.SettingWarningBannerView
 
 private const val GARAGEBAND_RINGTONE_GUIDE_URL = "https://support.apple.com/en-us/120692"
 
@@ -102,24 +103,20 @@ private fun RingtoneGuideView(onClickGoToSelect: () -> Unit) {
         }
     }
 
+    SettingWarningBannerView(
+        title = "등록하면 기기의 기본 벨소리가 바뀝니다",
+        message = "알람에만 쓰려면 등록 직후 나오는 화면에서 원래 벨소리를 다시 선택해주세요.",
+    )
+
     SettingActionGuideCardView(
         icon = Icons.Rounded.NotificationsActive,
         title = "벨소리로 등록할 음원 고르러 가기",
-        descriptionList = listOf(
-            "30초 미만의 음원만 등록할 수 있습니다",
-            "더 긴 음원은 음원 편집으로 줄일 수 있습니다",
-            "공유 화면 아래쪽 '더 보기'를 눌러 '벨소리로 사용'을 선택해주세요",
-        ),
+        descriptionList = listOf("30초 미만의 음원만 등록할 수 있습니다"),
         onClick = onClickGoToSelect,
     )
 
     SettingNoticeCardView(
-        text = "등록하면 기기의 기본 벨소리가 바뀝니다. 알람에만 쓰려면 " +
-            "등록 직후 나오는 화면에서 원래 벨소리를 다시 선택해주세요.",
-    )
-    SettingNoticeCardView(
-        text = "알람음으로 쓰려면 시계 앱 → 알람 → 사운드의 '벨소리' 목록에서 " +
-            "등록한 음원을 선택해주세요. 시계 앱은 직접 열어야 합니다.",
+        text = "알람음은 시계 앱 → 알람 → 사운드의 '벨소리' 목록에서 등록한 음원을 선택해주세요.",
     )
 }
 

@@ -53,6 +53,6 @@ fun SettingFooterView(text: String) {
 @Composable
 private fun SettingFooterViewPreview() {
     JellyTubeTheme {
-        SettingFooterView(text = "하루 한 번 곡 목록, 재생목록, 가사, 걸음수를 저장합니다. 음원 파일은 싣지 않습니다.")
+        SettingFooterView(text = "하루 한 번 곡 목록, 플레이리스트, 가사, 걸음수를 저장합니다. 음원 파일은 싣지 않습니다.")
     }
 }

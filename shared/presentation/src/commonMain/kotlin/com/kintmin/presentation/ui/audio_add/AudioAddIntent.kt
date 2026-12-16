@@ -3,11 +3,6 @@ package com.kintmin.presentation.ui.audio_add
 import com.kintmin.presentation.mvi.ThrottledIntent
 
 sealed interface AudioAddIntent {
-    data class OnSelectInsertAtTopOnDownload(val value: Boolean) : AudioAddIntent
-    data object OnClickPlaylistIdOnDownload : AudioAddIntent
-    data object OnDismissPlaylistIdOnDownloadBottomSheet : AudioAddIntent
-    data class OnSelectPlaylistIdOnDownload(val playlistId: Int) : AudioAddIntent
-    data class OnCreatePlaylistIdOnDownload(val title: String) : AudioAddIntent, ThrottledIntent
     data object OnClickImportAudio : AudioAddIntent, ThrottledIntent
     data class OnAudioFilesSelected(val uriStrings: List<String>) : AudioAddIntent
     data class OnSelectImportPlaylist(val playlistId: Int) : AudioAddIntent

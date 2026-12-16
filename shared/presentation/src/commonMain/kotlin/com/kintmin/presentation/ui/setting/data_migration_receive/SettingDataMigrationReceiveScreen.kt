@@ -152,7 +152,7 @@ fun SettingDataMigrationReceiveScreen(
                     SettingStepCardView(
                         stepNumber = 2,
                         title = "코드 입력 후 받을 방식 정하기",
-                        description = "연결되면 무엇이 들어오는지 보여 줍니다. 이름이 겹치는 재생목록은 합칠지 따로 만들지 그때 고릅니다.",
+                        description = "연결되면 무엇이 들어오는지 보여 줍니다. 이름이 겹치는 플레이리스트는 합칠지 따로 만들지 그때 고릅니다.",
                     )
                 }
             }

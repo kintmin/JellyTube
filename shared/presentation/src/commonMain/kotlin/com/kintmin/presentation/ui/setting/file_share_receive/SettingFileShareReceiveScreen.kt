@@ -9,17 +9,22 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,7 +33,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -38,15 +45,26 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistSelectorBottomSheet
 import com.kintmin.presentation.designsystem.component.BottomActionBar
 import com.kintmin.presentation.designsystem.component.BottomActionButton
+import com.kintmin.presentation.designsystem.component.JellyTubeCardDefaults
 import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.platform.keepsReceivingInBackground
+import com.kintmin.presentation.platform.rememberToaster
+import com.kintmin.presentation.platform.share.rememberLinkSharer
+import com.kintmin.presentation.ui.setting.section.SettingItemView
+import com.kintmin.presentation.ui.setting.section.SettingNavigateIcon
 import com.kintmin.presentation.ui.setting.section.SettingNoticeCardView
 import com.kintmin.presentation.ui.setting.section.SettingStepCardView
 import org.koin.compose.viewmodel.koinViewModel
+
+private const val DESKTOP_APP_NAME = "JellyTube File Share"
+
+// 데스크톱 릴리스는 버전마다 태그가 달라 고정 다운로드 주소가 없다. 검색 결과는 최신 것이 맨 위다.
+private const val DESKTOP_DOWNLOAD_URL = "https://github.com/kintmin/JellyTube/releases?q=desktop&expanded=true"
 
 @Composable
 fun SettingFileShareReceiveScreen(
@@ -54,10 +72,23 @@ fun SettingFileShareReceiveScreen(
 ) {
     val viewModel = koinViewModel<SettingFileShareReceiveViewModel>()
     val uiState by viewModel.uiState.collectAsState()
+    val linkSharer = rememberLinkSharer()
+    val toaster = rememberToaster()
+
+    LaunchedEffect(Unit) {
+        viewModel.eventFlow.collect { event ->
+            when (event) {
+                is SettingFileShareReceiveEvent.ShowToast -> toaster.show(event.message)
+            }
+        }
+    }
 
     SettingFileShareReceiveScreen(
         uiState = uiState,
         navigateToBack = navigateToBack,
+        onClickShareDownloadLink = {
+            if (!linkSharer.share(DESKTOP_DOWNLOAD_URL)) toaster.show("공유 화면을 열 수 없습니다.")
+        },
         sendIntent = viewModel::sendIntent,
     )
 }
@@ -67,14 +98,23 @@ fun SettingFileShareReceiveScreen(
 fun SettingFileShareReceiveScreen(
     uiState: SettingFileShareReceiveUiState,
     navigateToBack: () -> Unit,
+    onClickShareDownloadLink: () -> Unit,
     sendIntent: (SettingFileShareReceiveIntent) -> Unit,
 ) {
+    if (uiState.isPlaylistBottomSheetVisible) {
+        DownloadPlaylistSelectorBottomSheet(
+            playlistList = uiState.selectablePlaylistList,
+            onSelectPlaylist = { sendIntent(SettingFileShareReceiveIntent.OnSelectPlaylistIdOnDownload(it)) },
+            onDismissRequest = { sendIntent(SettingFileShareReceiveIntent.OnDismissPlaylistBottomSheet) },
+            onCreatePlaylist = { sendIntent(SettingFileShareReceiveIntent.OnCreatePlaylistIdOnDownload(it)) },
+        )
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             DetailTopAppBar(
-                title = "PC에서 공유받기",
+                title = "PC에서 받기",
                 onClickBack = navigateToBack,
             )
         },
@@ -123,7 +163,7 @@ fun SettingFileShareReceiveScreen(
                     ) {
                         FlowNode(
                             icon = Icons.Rounded.Computer,
-                            label = "PC JellyTube",
+                            label = "PC",
                             modifier = Modifier.weight(1f),
                         )
                         FlowArrow()
@@ -141,7 +181,7 @@ fun SettingFileShareReceiveScreen(
                     }
                     Text(
                         text = when (uiState.serverStatus) {
-                            ServerStatus.STOPPED -> "PC의 JellyTube에서 이 기기로 음원을 보냅니다.\n아래 버튼으로 받기를 시작해 주세요."
+                            ServerStatus.STOPPED -> "PC의 ${DESKTOP_APP_NAME}에서 이 기기로 음원을 보냅니다.\nPC와 이 기기를 같은 Wi-Fi에 연결해 주세요."
                             ServerStatus.RUNNING -> "받을 준비가 됐습니다.\nPC에서 파일을 보내 주세요."
                         },
                         style = MaterialTheme.typography.bodyMedium,
@@ -151,10 +191,48 @@ fun SettingFileShareReceiveScreen(
                 }
             }
 
-            SettingNoticeCardView(
-                icon = Icons.Rounded.Wifi,
-                title = "같은 Wi-Fi 네트워크 필요",
-                text = "PC와 이 기기가 같은 Wi-Fi에 연결되어 있어야 합니다.",
+            Card(shape = MaterialTheme.shapes.medium, colors = JellyTubeCardDefaults.cardColors()) {
+                SettingItemView(
+                    title = "받을 플레이리스트",
+                    icon = Icons.Rounded.LibraryMusic,
+                    description = uiState.playlistIdOnDownloadName,
+                    onClick = { sendIntent(SettingFileShareReceiveIntent.OnClickPlaylistIdOnDownload) },
+                    trailing = { SettingNavigateIcon(contentDescription = "받을 플레이리스트 바꾸기") },
+                )
+            }
+
+            SettingStepCardView(
+                stepNumber = 1,
+                title = "PC에 $DESKTOP_APP_NAME 설치",
+                description = "링크를 PC로 보내 설치 파일을 받으세요. 메신저나 메일로 보내거나 복사할 수 있습니다.",
+                action = {
+                    TextButton(
+                        // 글자 버튼의 안쪽 여백만큼 당겨 아이콘이 본문 시작선에 선다.
+                        modifier = Modifier.offset(x = (-12).dp),
+                        // 음원 상세의 출처 링크와 같은 강조색이다. primary 는 어두운 면 위 글자로 대비가 모자란다.
+                        colors = ButtonDefaults.textButtonColors(contentColor = JellyTubeTheme.colors.accentContent),
+                        contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
+                        onClick = onClickShareDownloadLink,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Share,
+                            contentDescription = null,
+                            modifier = Modifier.size(ButtonDefaults.IconSize),
+                        )
+                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                        Text("PC 다운로드 링크 보내기")
+                    }
+                },
+            )
+            SettingStepCardView(
+                stepNumber = 2,
+                title = "아래 버튼으로 받기 시작",
+                description = "PC 앱을 켜면 이 기기를 저절로 찾습니다.",
+            )
+            SettingStepCardView(
+                stepNumber = 3,
+                title = "PC 앱에 파일 끌어 놓기",
+                description = "끌어다 놓은 순서대로 받을 플레이리스트에 담깁니다.",
             )
 
             if (!keepsReceivingInBackground) {
@@ -164,22 +242,6 @@ fun SettingFileShareReceiveScreen(
                     text = "다른 앱으로 전환하거나 기기를 잠그면 파일을 받지 못합니다. 받는 동안에는 JellyTube를 켜 두세요. 공유를 받는 동안에는 화면이 저절로 꺼지지 않습니다.",
                 )
             }
-
-            SettingStepCardView(
-                stepNumber = 1,
-                title = "파일 공유 받기 시작",
-                description = "아래 버튼을 눌러 파일 수신 서버를 시작합니다. 서버가 켜져 있는 동안 PC에서 파일을 전송할 수 있습니다.",
-            )
-            SettingStepCardView(
-                stepNumber = 2,
-                title = "PC에서 JellyTube 앱 실행",
-                description = "PC에서 JellyTube 파일 공유 앱을 실행합니다. 이 기기를 자동으로 검색합니다.",
-            )
-            SettingStepCardView(
-                stepNumber = 3,
-                title = "파일 드래그 앤 드롭",
-                description = "PC 앱에 음원 파일을 끌어다 놓으면 자동으로 이 기기의 라이브러리에 추가됩니다.",
-            )
 
             Spacer(Modifier.height(innerPadding.calculateBottomPadding()))
         }
@@ -256,6 +318,7 @@ private fun SettingFileShareReceiveScreenIdlePreview() {
         SettingFileShareReceiveScreen(
             uiState = SettingFileShareReceiveUiState(),
             navigateToBack = {},
+            onClickShareDownloadLink = {},
             sendIntent = {},
         )
     }
@@ -268,6 +331,7 @@ private fun SettingFileShareReceiveScreenRunningPreview() {
         SettingFileShareReceiveScreen(
             uiState = SettingFileShareReceiveUiState(serverStatus = ServerStatus.RUNNING),
             navigateToBack = {},
+            onClickShareDownloadLink = {},
             sendIntent = {},
         )
     }

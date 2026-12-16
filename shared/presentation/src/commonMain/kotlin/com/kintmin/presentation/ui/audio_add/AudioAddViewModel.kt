@@ -9,10 +9,7 @@ import com.kintmin.domain.audio_media.usecase.FetchDeviceAudioFoldersUseCase
 import com.kintmin.domain.audio_media.usecase.FetchPickedFolderAudioUseCase
 import com.kintmin.domain.audio_media.usecase.FetchRecentAudioMediaFlowUseCase
 import com.kintmin.domain.audio_media.usecase.RegisterDeviceAudioUseCase
-import com.kintmin.domain.audio_track.usecase.FetchShouldInsertAtTopOnDownloadFlowUseCase
 import com.kintmin.domain.audio_track.usecase.GetFirstLandedPlaylistUseCase
-import com.kintmin.domain.audio_track.usecase.UpdatePlaylistIdOnDownloadUseCase
-import com.kintmin.domain.audio_track.usecase.UpdateShouldInsertAtTopOnDownloadUseCase
 import com.kintmin.domain.common.todayLocalDate
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
@@ -38,11 +35,8 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 
 class AudioAddViewModel(
-    fetchShouldInsertAtTopOnDownloadFlowUseCase: FetchShouldInsertAtTopOnDownloadFlowUseCase,
     fetchDownloadTargetPlaylistsFlowUseCase: FetchDownloadTargetPlaylistsFlowUseCase,
     fetchRecentAudioMediaFlowUseCase: FetchRecentAudioMediaFlowUseCase,
-    private val updateShouldInsertAtTopOnDownloadUseCase: UpdateShouldInsertAtTopOnDownloadUseCase,
-    private val updatePlaylistIdOnDownloadUseCase: UpdatePlaylistIdOnDownloadUseCase,
     private val registerDeviceAudioUseCase: RegisterDeviceAudioUseCase,
     private val fetchDeviceAudioFoldersUseCase: FetchDeviceAudioFoldersUseCase,
     private val fetchPickedFolderAudioUseCase: FetchPickedFolderAudioUseCase,
@@ -51,7 +45,6 @@ class AudioAddViewModel(
     private val playbackController: PlaybackController,
 ) : ViewModel() {
 
-    private val isPlaylistIdOnDownloadBottomSheetVisible = MutableStateFlow(false)
     private val isImportPlaylistBottomSheetVisible = MutableStateFlow(false)
     private val isPhoneTransferBottomSheetVisible = MutableStateFlow(false)
     private val isImportBottomSheetVisible = MutableStateFlow(false)
@@ -63,14 +56,12 @@ class AudioAddViewModel(
     private var pendingImport: PendingImport? = null
 
     private val isSheetVisibleFlow = combine(
-        isPlaylistIdOnDownloadBottomSheetVisible,
         isImportPlaylistBottomSheetVisible,
         isPhoneTransferBottomSheetVisible,
         isImportBottomSheetVisible,
         deviceFolderList,
-    ) { isTargetSheetVisible, isImportPlaylistSheetVisible, isPhoneTransferSheetVisible, isImportSheetVisible, folders ->
+    ) { isImportPlaylistSheetVisible, isPhoneTransferSheetVisible, isImportSheetVisible, folders ->
         AudioAddUiState(
-            isPlaylistIdOnDownloadBottomSheetVisible = isTargetSheetVisible,
             isImportPlaylistBottomSheetVisible = isImportPlaylistSheetVisible,
             isPhoneTransferBottomSheetVisible = isPhoneTransferSheetVisible,
             isImportBottomSheetVisible = isImportSheetVisible,
@@ -79,13 +70,12 @@ class AudioAddViewModel(
     }
 
     val uiState: StateFlow<AudioAddUiState> = combine(
-        fetchShouldInsertAtTopOnDownloadFlowUseCase(),
         fetchDownloadTargetPlaylistsFlowUseCase(),
         isSheetVisibleFlow,
         importProgress,
         // 일주일의 경계는 구독할 때마다 다시 잡는다. 메인 화면의 ViewModel 은 앱이 떠 있는 내내 산다.
         flow { emitAll(fetchRecentAudioMediaFlowUseCase()) },
-    ) { shouldInsertAtTopOnDownload, downloadTarget, sheetState, progress, recent ->
+    ) { downloadTarget, sheetState, progress, recent ->
         val today = todayLocalDate()
         val selectablePlaylistList = downloadTarget.selectable.map { playlist ->
             DownloadPlaylistUiState(
@@ -95,9 +85,6 @@ class AudioAddViewModel(
             )
         }
         sheetState.copy(
-            shouldInsertAtTopOnDownload = shouldInsertAtTopOnDownload,
-            playlistIdOnDownloadName = selectablePlaylistList.firstOrNull { it.isSelected }?.name
-                ?: PlaylistType.UNCATEGORIZED.defaultName,
             selectablePlaylistList = selectablePlaylistList,
             importProgress = progress,
             recentlyAddedList = recent.added.map { it.toRecentUiState(it.createdTime, today) },
@@ -120,15 +107,6 @@ class AudioAddViewModel(
 
     private fun handleIntent(intent: AudioAddIntent) {
         when (intent) {
-            is AudioAddIntent.OnSelectInsertAtTopOnDownload -> updateShouldInsertAtTopOnDownload(intent.value)
-            AudioAddIntent.OnClickPlaylistIdOnDownload -> isPlaylistIdOnDownloadBottomSheetVisible.value = true
-            AudioAddIntent.OnDismissPlaylistIdOnDownloadBottomSheet -> isPlaylistIdOnDownloadBottomSheetVisible.value = false
-            is AudioAddIntent.OnSelectPlaylistIdOnDownload -> updatePlaylistIdOnDownload(intent.playlistId)
-            is AudioAddIntent.OnCreatePlaylistIdOnDownload -> createPlaylist(
-                title = intent.title,
-                onCreated = ::updatePlaylistIdOnDownload,
-                onFailed = { isPlaylistIdOnDownloadBottomSheetVisible.value = false },
-            )
             AudioAddIntent.OnClickImportAudio -> {
                 isImportBottomSheetVisible.value = false
                 if (importProgress.value == null) send(AudioAddEvent.LaunchAudioFilePicker)
@@ -267,7 +245,7 @@ class AudioAddViewModel(
         viewModelScope.launch {
             val playlist = getFirstLandedPlaylistUseCase(audioMediaId).getOrNull()
             if (playlist == null) {
-                eventChannel.send(AudioAddEvent.ShowToast("곡이 담긴 재생목록을 찾지 못했습니다."))
+                eventChannel.send(AudioAddEvent.ShowToast("곡이 담긴 플레이리스트를 찾지 못했습니다."))
                 return@launch
             }
             eventChannel.send(
@@ -284,16 +262,6 @@ class AudioAddViewModel(
         viewModelScope.launch { eventChannel.send(event) }
     }
 
-    private fun updateShouldInsertAtTopOnDownload(value: Boolean) {
-        viewModelScope.launch { updateShouldInsertAtTopOnDownloadUseCase(value) }
-    }
-
-    private fun updatePlaylistIdOnDownload(playlistId: Int) {
-        viewModelScope.launch {
-            updatePlaylistIdOnDownloadUseCase(playlistId)
-            isPlaylistIdOnDownloadBottomSheetVisible.value = false
-        }
-    }
 }
 
 private class PendingImport(val uriStrings: List<String>, val isDeviceFolder: Boolean)

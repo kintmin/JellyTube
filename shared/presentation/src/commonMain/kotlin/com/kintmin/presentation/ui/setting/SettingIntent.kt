@@ -14,6 +14,7 @@ sealed interface SettingIntent {
     data object OnClickDeviceIdTile : SettingIntent
     data class OnClickVersionTile(val currentVersionName: String) : SettingIntent
     data class OnToggleIsStepEnabled(val value: Boolean) : SettingIntent
+    data class OnToggleInsertAtTopOnDownload(val value: Boolean) : SettingIntent
     data object OnActivityRecognitionGranted : SettingIntent
     data object OnActivityRecognitionDenied : SettingIntent
 }

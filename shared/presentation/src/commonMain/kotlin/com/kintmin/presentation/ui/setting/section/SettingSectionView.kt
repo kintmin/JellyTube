@@ -32,7 +32,7 @@ fun SettingSectionViewPreview() {
     JellyTubeTheme {
         SettingSectionView(title = "다운로드") {
             SettingItemView(
-                title = "받을 재생목록",
+                title = "받을 플레이리스트",
                 description = "미분류",
                 onClick = {},
             )
