@@ -93,23 +93,6 @@ fun AudioMediaDetailInfoView(
             }
         }
 
-        data.deviceAudioState?.let { state ->
-            MetaField(
-                modifier = Modifier.padding(top = 12.dp, start = 16.dp, end = 16.dp),
-                label = "원본",
-                value = when (state) {
-                    AudioMediaDetailUiState.DeviceAudioState.Linked -> "기기 파일에 연결됨"
-                    AudioMediaDetailUiState.DeviceAudioState.Unavailable ->
-                        "연결 끊김. 원본을 찾을 수 없습니다. 파일이 든 폴더를 다시 등록하면 이어집니다."
-                },
-                valueColor = if (state == AudioMediaDetailUiState.DeviceAudioState.Unavailable) {
-                    JellyTubeTheme.colors.destructiveContent
-                } else {
-                    MaterialTheme.colorScheme.onBackground
-                },
-            )
-        }
-
         if (data.imageFileFormat.isNotEmpty()) {
             Row(
                 modifier = Modifier
@@ -128,6 +111,23 @@ fun AudioMediaDetailInfoView(
                     value = data.imageResolution,
                 )
             }
+        }
+
+        data.deviceAudioState?.let { state ->
+            MetaField(
+                modifier = Modifier.padding(top = 12.dp, start = 16.dp, end = 16.dp),
+                label = "원본",
+                value = when (state) {
+                    AudioMediaDetailUiState.DeviceAudioState.Linked -> "기기 파일에 연결됨"
+                    AudioMediaDetailUiState.DeviceAudioState.Unavailable ->
+                        "연결 끊김. 원본을 찾을 수 없습니다. 파일이 든 폴더를 다시 등록하면 이어집니다."
+                },
+                valueColor = if (state == AudioMediaDetailUiState.DeviceAudioState.Unavailable) {
+                    JellyTubeTheme.colors.destructiveContent
+                } else {
+                    MaterialTheme.colorScheme.onBackground
+                },
+            )
         }
 
         if (data.webViewUrl != null) {
