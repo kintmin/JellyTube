@@ -60,6 +60,7 @@ class SettingDeviceSaveSelectViewModel constructor(
             audioMediaList = audioMediaList
                 ?.filter { it.name.matchKorean(keyword) }
                 ?.map { it.toSettingDeviceSaveSelectListItemUiState(isChecked = it.id in checkedIds) },
+            isFilteredBySearch = keyword.isNotEmpty(),
             checkedItemCount = checkedIds.size,
             selectedTargetList = targetList,
             isSaving = isSavingNow,

@@ -227,9 +227,9 @@ fun SettingDeviceSaveSelectScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = searchFieldInset + 48.dp),
-                    icon = if (searchText.isEmpty()) Icons.Rounded.LibraryMusic else Icons.Rounded.SearchOff,
-                    title = if (searchText.isEmpty()) "아직 담긴 곡이 없습니다" else "검색어와 일치하는 곡이 없습니다",
-                    description = if (searchText.isEmpty()) "가져오기 탭에서 곡을 먼저 가져와 주세요" else null,
+                    icon = if (uiState.isFilteredBySearch) Icons.Rounded.SearchOff else Icons.Rounded.LibraryMusic,
+                    title = if (uiState.isFilteredBySearch) "검색어와 일치하는 곡이 없습니다" else "아직 담긴 곡이 없습니다",
+                    description = if (uiState.isFilteredBySearch) null else "가져오기 탭에서 곡을 먼저 가져와 주세요",
                 )
             }
             LazyColumn(
