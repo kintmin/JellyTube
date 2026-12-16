@@ -47,7 +47,7 @@ fun RestorePreviewView(preview: RestorePreviewItem) {
             SettingNoticeCardView(
                 icon = Icons.Rounded.Info,
                 title = "백업의 곡이 이 기기에 모두 있습니다",
-                text = "복원하면 빠진 재생목록 소속과 걸음수만 맞춥니다.",
+                text = "복원하면 빠진 플레이리스트 소속과 걸음수만 맞춥니다.",
             )
         }
         if (preview.notRestorableCount > 0) {
@@ -60,7 +60,7 @@ fun RestorePreviewView(preview: RestorePreviewItem) {
         SettingNoticeCardView(
             icon = Icons.Rounded.Info,
             title = "이미 있는 것은 그대로 둡니다",
-            text = "같은 이름의 재생목록은 하나로 합칩니다. 편집한 음원과 직접 바꾼 재생목록 표지는 원본으로 돌아옵니다.",
+            text = "같은 이름의 플레이리스트는 하나로 합칩니다. 편집한 음원과 직접 바꾼 플레이리스트 표지는 원본으로 돌아옵니다.",
         )
     }
 }

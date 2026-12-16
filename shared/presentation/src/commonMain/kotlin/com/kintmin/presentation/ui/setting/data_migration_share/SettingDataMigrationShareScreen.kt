@@ -10,7 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.PhonelinkSetup
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kintmin.presentation.designsystem.component.list.SectionHeader
 import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
@@ -65,13 +66,15 @@ fun SettingDataMigrationShareScreen(
                 .padding(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            SectionHeader(text = "기기를 바꿀 때")
             SettingItemView(
-                title = "동기화",
-                icon = Icons.Rounded.Sync,
-                description = "이 기기의 곡, 플레이리스트, 즐겨찾기, 설정, 걸음 기록을 그대로 옮깁니다.",
+                title = "기기 옮기기",
+                icon = Icons.Rounded.PhonelinkSetup,
+                description = "곡, 플레이리스트, 즐겨찾기, 설정, 걸음 기록까지 전부 보냅니다. 받는 기기에 있던 것은 그대로 두고 합칩니다.",
                 onClick = navigateToSync,
-                trailing = { SettingNavigateIcon(contentDescription = "동기화 시작 화면으로 이동") },
+                trailing = { SettingNavigateIcon(contentDescription = "기기 옮기기 시작 화면으로 이동") },
             )
+            SectionHeader(text = "골라서 보낼 때", showDivider = true)
             SettingItemView(
                 title = "플레이리스트 보내기",
                 icon = Icons.Rounded.LibraryMusic,

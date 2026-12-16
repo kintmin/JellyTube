@@ -4,7 +4,8 @@ import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.presentation.ui.setting.device_save_select.list.SettingDeviceSaveSelectListItemUiState
 
 data class SettingDeviceSaveSelectUiState(
-    val audioMediaList: List<SettingDeviceSaveSelectListItemUiState> = emptyList(),
+    /** null 이면 아직 불러오는 중이다. 빈 목록과 갈라야 빈 화면이 먼저 깜빡이지 않는다. */
+    val audioMediaList: List<SettingDeviceSaveSelectListItemUiState>? = null,
     val checkedItemCount: Int = 0,
     val selectedTargetList: List<AudioExportTarget> = DEFAULT_TARGET_LIST,
     val isSaving: Boolean = false,

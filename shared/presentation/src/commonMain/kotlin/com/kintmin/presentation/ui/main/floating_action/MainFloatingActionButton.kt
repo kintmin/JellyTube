@@ -62,7 +62,7 @@ fun MainFloatingActionButton(
     )
 }
 
-/** 받을 재생목록 이름을 버튼에서 빼지 않는다. 숨기면 어디로 받는지 모른 채 누르게 된다. */
+/** 받을 플레이리스트 이름을 버튼에서 빼지 않는다. 숨기면 어디로 받는지 모른 채 누르게 된다. */
 @Composable
 fun MainFloatingActionButton(
     uiState: MainFloatingActionUiState,
@@ -141,7 +141,7 @@ fun MainFloatingActionButton(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.ArrowDropDown,
-                    contentDescription = "받을 재생목록 바꾸기",
+                    contentDescription = "받을 플레이리스트 바꾸기",
                 )
             }
         }

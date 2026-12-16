@@ -59,8 +59,7 @@ fun DataMigrationSendStatusView(
                     CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color, modifier = Modifier.size(32.dp))
                     SettingStatusTextView("연결된 기기: ${step.peerName}")
                     SettingStatusTextView(
-                        "받는 기기가 목록을 받아 무엇을 받을지 확인한 뒤 파일을 받습니다. " +
-                            "확인하는 동안에는 겉보기에 멈춘 것처럼 보일 수 있습니다.",
+                        "받는 기기가 받을 것을 고른 뒤 파일을 받습니다. 고르는 동안은 멈춘 것처럼 보입니다.",
                     )
                 }
                 is DataMigrationSendStep.Finished -> {

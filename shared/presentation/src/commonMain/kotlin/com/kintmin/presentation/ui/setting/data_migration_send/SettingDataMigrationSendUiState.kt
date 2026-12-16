@@ -14,7 +14,7 @@ data class SettingDataMigrationSendUiState(
     val keepsScreenOn: Boolean get() = step is DataMigrationSendStep.WaitingForPair || isSending
 
     val title: String get() = when (kind) {
-        MigrationShareKind.SYNC -> "다른 기기와 동기화"
+        MigrationShareKind.SYNC -> "기기 옮기기"
         MigrationShareKind.PLAYLIST -> "플레이리스트 보내기"
         MigrationShareKind.AUDIO_MEDIA -> "곡 보내기"
     }

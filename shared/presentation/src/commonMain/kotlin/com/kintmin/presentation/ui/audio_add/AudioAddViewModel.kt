@@ -267,7 +267,7 @@ class AudioAddViewModel(
         viewModelScope.launch {
             val playlist = getFirstLandedPlaylistUseCase(audioMediaId).getOrNull()
             if (playlist == null) {
-                eventChannel.send(AudioAddEvent.ShowToast("곡이 담긴 재생목록을 찾지 못했습니다."))
+                eventChannel.send(AudioAddEvent.ShowToast("곡이 담긴 플레이리스트를 찾지 못했습니다."))
                 return@launch
             }
             eventChannel.send(

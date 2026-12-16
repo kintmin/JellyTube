@@ -1,6 +1,5 @@
 package com.kintmin.presentation.ui.audio_add
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -230,20 +229,25 @@ fun AudioAddView(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                SmallEntryCardView(
+                EntryCardView(
                     modifier = Modifier.weight(1f),
                     icon = Icons.Rounded.Computer,
                     title = "PC에서 받기",
                     onClick = { sendIntent(AudioAddIntent.OnClickFileShareReceive) },
                 )
-                SmallEntryCardView(
+                EntryCardView(
                     modifier = Modifier.weight(1f),
                     icon = Icons.AutoMirrored.Rounded.MobileScreenShare,
                     title = "다른 폰과 옮기기",
                     onClick = { sendIntent(AudioAddIntent.OnClickPhoneTransfer) },
                 )
             }
-            DeviceSaveCardView(onClick = { sendIntent(AudioAddIntent.OnClickDeviceSave) })
+            EntryCardView(
+                modifier = Modifier.fillMaxWidth(),
+                icon = Icons.Rounded.Alarm,
+                title = "알람음 및 벨소리로 쓰기",
+                onClick = { sendIntent(AudioAddIntent.OnClickDeviceSave) },
+            )
         }
 
         RecentShelfView(
@@ -271,11 +275,11 @@ private fun DestinationView(
 ) {
     Card(shape = MaterialTheme.shapes.medium, colors = JellyTubeCardDefaults.cardColors()) {
         SettingItemView(
-            title = "받을 재생목록",
+            title = "받을 플레이리스트",
             icon = Icons.Rounded.LibraryMusic,
             description = uiState.playlistIdOnDownloadName,
             onClick = { sendIntent(AudioAddIntent.OnClickPlaylistIdOnDownload) },
-            trailing = { SettingNavigateIcon(contentDescription = "받을 재생목록 바꾸기") },
+            trailing = { SettingNavigateIcon(contentDescription = "받을 플레이리스트 바꾸기") },
         )
         SettingItemView(
             title = "맨 위에 추가",
@@ -331,7 +335,7 @@ private fun ImportFileCardView(
 }
 
 @Composable
-private fun SmallEntryCardView(
+private fun EntryCardView(
     icon: ImageVector,
     title: String,
     onClick: () -> Unit,
@@ -355,38 +359,6 @@ private fun SmallEntryCardView(
                 style = MaterialTheme.typography.labelLarge,
                 maxLines = 2,
             )
-        }
-    }
-}
-
-@Composable
-private fun DeviceSaveCardView(onClick: () -> Unit) {
-    OutlinedCard(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary),
-        onClick = onClick,
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Alarm,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.tertiary,
-                modifier = Modifier.size(28.dp),
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = "알람음 및 벨소리로 쓰기", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = "저장한 곡을 알람음, 알림음, 벨소리로 쓸 수 있습니다",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-            Icon(imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
         }
     }
 }

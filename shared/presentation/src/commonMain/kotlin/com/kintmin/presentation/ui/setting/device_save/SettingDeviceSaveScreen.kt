@@ -94,9 +94,8 @@ fun SettingDeviceSaveScreen(
                     icon = Icons.Rounded.SaveAlt,
                     title = "기기에 파일 저장하러 가기",
                     descriptionList = listOf(
-                        "음악 앱과 파일 관리자에서 바로 볼 수 있습니다",
-                        "다른 앱에서도 저장한 음원을 쓸 수 있습니다",
-                        "저장할 때 알람음, 알림음, 벨소리 중 쓸 용도를 고를 수 있습니다",
+                        "저장할 때 알람음, 알림음, 벨소리 중 쓸 용도를 고릅니다",
+                        "음악 앱과 파일 관리자에도 보입니다",
                     ),
                     onClick = onClickGoToSave,
                 )
@@ -107,8 +106,7 @@ fun SettingDeviceSaveScreen(
                     icon = Icons.Rounded.AccessAlarm,
                     title = "알람음으로 설정하러 가기",
                     descriptionList = listOf(
-                        "원하는 알람을 고르고 알람음 설정으로 이동해주세요",
-                        "알람음 목록에서 기기에 저장한 JellyTube 음원을 선택해주세요",
+                        "알람음 목록에서 저장한 JellyTube 음원을 선택해주세요",
                         "짧은 음원은 다시 울림을 계속 반복으로 설정해주세요",
                     ),
                     onClick = onClickGoToAlarm,
@@ -118,8 +116,7 @@ fun SettingDeviceSaveScreen(
                     icon = Icons.Rounded.NotificationsActive,
                     title = "알림음 및 벨소리 설정하러 가기",
                     descriptionList = listOf(
-                        "소리 설정에서 전화 벨소리와 기본 알림음을 바꿀 수 있습니다",
-                        "목록에서 기기에 저장한 JellyTube 음원을 선택해주세요",
+                        "목록에서 저장한 JellyTube 음원을 선택해주세요",
                     ),
                     onClick = onClickGoToSoundSetting,
                 )
@@ -153,7 +150,7 @@ private fun StepGroupPreview() {
             SettingActionGuideCardView(
                 icon = Icons.Rounded.SaveAlt,
                 title = "기기에 파일 저장하러 가기",
-                descriptionList = listOf("음악 앱과 파일 관리자에서 바로 볼 수 있습니다"),
+                descriptionList = listOf("저장할 때 알람음, 알림음, 벨소리 중 쓸 용도를 고릅니다"),
                 onClick = {},
             )
         }

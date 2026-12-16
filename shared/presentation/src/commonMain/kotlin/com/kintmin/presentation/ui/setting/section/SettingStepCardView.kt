@@ -27,6 +27,7 @@ fun SettingStepCardView(
     stepNumber: Int,
     title: String,
     description: String,
+    action: (@Composable () -> Unit)? = null,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -58,6 +59,7 @@ fun SettingStepCardView(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
+                action?.invoke()
             }
         }
     }
