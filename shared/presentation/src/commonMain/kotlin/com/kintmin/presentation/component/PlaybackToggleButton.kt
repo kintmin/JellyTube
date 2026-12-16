@@ -24,8 +24,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 private val TOGGLE_DOT_SIZE = 4.dp
 
@@ -42,7 +41,7 @@ fun PlaybackToggleButton(
     label: String,
     isOn: Boolean,
     iconSize: Dp = 20.dp,
-    offColor: Color = contentMuted,
+    offColor: Color = JellyTubeTheme.colors.contentMuted,
     onClick: () -> Unit,
 ) {
     val color by animateColorAsState(

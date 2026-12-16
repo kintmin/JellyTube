@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailStroke
-import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -84,7 +84,7 @@ fun ThumbnailCanvasView(
     Box(
         modifier = modifier
             .clipToBounds()
-            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .background(MaterialTheme.colorScheme.background)
             .onSizeChanged { viewport.onLayout(containerSize = it, documentSize = documentSize) }
             .pointerInput(viewport, allowOneFingerPan, yieldsToStylus) {
                 detectThumbnailCanvasTransform(

@@ -22,7 +22,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.component.JellyTubeCardDefaults
+import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageItem
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageKind
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageStatus
@@ -33,7 +35,7 @@ fun DataMigrationStageListView(
     stages: List<DataMigrationStageItem>,
     label: (DataMigrationStageKind) -> String = { it.label },
 ) {
-    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, colors = JellyTubeCardDefaults.cardColors()) {
         DataMigrationStageRows(stages = stages, label = label, modifier = Modifier.padding(16.dp))
     }
 }
@@ -63,11 +65,12 @@ private fun StageRow(stage: DataMigrationStageItem, label: String) {
                 modifier = Modifier.weight(1f),
             )
             stage.countText()?.let {
-                Text(text = it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(text = it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
             }
         }
         if (stage.status == DataMigrationStageStatus.IN_PROGRESS && stage.totalCount > 0) {
             LinearProgressIndicator(
+                color = JellyTubeProgressIndicatorDefaults.color,
                 progress = { stage.progressFraction() },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -83,9 +86,9 @@ private fun StageIcon(status: DataMigrationStageStatus) {
     when (status) {
         DataMigrationStageStatus.PENDING ->
             Icon(Icons.Rounded.RadioButtonUnchecked, null, modifier, tint = MaterialTheme.colorScheme.outline)
-        DataMigrationStageStatus.IN_PROGRESS -> CircularProgressIndicator(modifier = modifier.padding(2.dp), strokeWidth = 2.dp)
+        DataMigrationStageStatus.IN_PROGRESS -> CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color, modifier = modifier.padding(2.dp), strokeWidth = 2.dp)
         DataMigrationStageStatus.DONE ->
-            Icon(Icons.Rounded.CheckCircle, null, modifier, tint = MaterialTheme.colorScheme.primary)
+            Icon(Icons.Rounded.CheckCircle, null, modifier, tint = MaterialTheme.colorScheme.tertiary)
         DataMigrationStageStatus.FAILED ->
             Icon(Icons.Rounded.Error, null, modifier, tint = MaterialTheme.colorScheme.error)
     }

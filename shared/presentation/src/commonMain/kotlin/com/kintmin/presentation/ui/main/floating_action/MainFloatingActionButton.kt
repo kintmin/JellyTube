@@ -27,11 +27,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import org.koin.compose.viewmodel.koinViewModel
-import com.kintmin.presentation.platform.rememberToaster
-import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistSelectorBottomSheet
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.platform.rememberToaster
+import com.kintmin.presentation.ui.main.FAB_CONTAINER_ALPHA
+import com.kintmin.presentation.ui.main.FAB_DIVIDER_ALPHA
 import com.kintmin.presentation.ui.main.floating_action.dialog.DownloadChoiceDialog
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun MainFloatingActionButton(
@@ -91,7 +93,7 @@ fun MainFloatingActionButton(
     Surface(
         modifier = Modifier.padding(bottom = 48.dp),
         shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = FAB_CONTAINER_ALPHA),
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         shadowElevation = 6.dp,
     ) {
@@ -126,7 +128,7 @@ fun MainFloatingActionButton(
             }
             VerticalDivider(
                 modifier = Modifier.padding(vertical = 14.dp),
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.3f),
+                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = FAB_DIVIDER_ALPHA),
             )
             Box(
                 modifier = Modifier

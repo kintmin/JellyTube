@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -29,12 +28,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.audio_media.rule.AudioMediaTextLimit
 import com.kintmin.domain.common.flattenNewlines
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.destructiveContent
-import com.kintmin.presentation.component.dialog.DialogButtonRow
-import com.kintmin.presentation.component.dialog.DialogColumn
-import com.kintmin.presentation.component.dialog.JellyTubeDialog
-import com.kintmin.presentation.component.text_field.UnderlineTextField
+import com.kintmin.presentation.designsystem.component.JellyTubeSelectionControlDefaults
+import com.kintmin.presentation.designsystem.component.dialog.DialogButtonRow
+import com.kintmin.presentation.designsystem.component.dialog.DialogColumn
+import com.kintmin.presentation.designsystem.component.dialog.JellyTubeDialog
+import com.kintmin.presentation.designsystem.component.text_field.UnderlineTextField
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 private enum class SaveMode { Overwrite, NewMedia }
 
@@ -110,7 +109,7 @@ fun AudioEditSaveDialog(
                     modifier = Modifier.padding(top = 12.dp),
                     text = "이 음원에는 시간이 맞춰진 가사가 있습니다. 길이가 바뀌면 가사 표시 시점이 어긋나므로 가사를 다시 맞춰야 합니다.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = destructiveContent,
+                    color = JellyTubeTheme.colors.destructiveContent,
                 )
             }
 
@@ -141,7 +140,7 @@ private fun SaveModeRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 8.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(MaterialTheme.shapes.small)
             .selectable(
                 selected = isSelected,
                 onClick = onClick,
@@ -154,6 +153,7 @@ private fun SaveModeRow(
             selected = isSelected,
             onClick = null,
             modifier = Modifier.padding(12.dp),
+            colors = JellyTubeSelectionControlDefaults.radioButtonColors(),
         )
         Column(modifier = Modifier.padding(start = 4.dp)) {
             Text(

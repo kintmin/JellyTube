@@ -14,11 +14,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.PairingCodeStyle
 import com.kintmin.presentation.ui.setting.data_migration_send.DataMigrationSendStep
 import com.kintmin.presentation.ui.setting.data_migration_send.SettingDataMigrationSendIntent
 import com.kintmin.presentation.ui.setting.section.SettingStatusTextView
@@ -42,7 +42,7 @@ fun DataMigrationSendStatusView(
         ) {
             when (step) {
                 DataMigrationSendStep.Starting -> {
-                    CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                    CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color, modifier = Modifier.size(32.dp))
                 }
                 // 화면이 따로 그린다.
                 is DataMigrationSendStep.Blocked -> Unit
@@ -50,15 +50,13 @@ fun DataMigrationSendStatusView(
                     SettingStatusTextView("연결 코드")
                     Text(
                         text = step.code,
-                        fontSize = 40.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 8.sp,
+                        style = PairingCodeStyle,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
                     SettingStatusTextView("받는 기기에 이 코드를 입력해 주세요.")
                 }
                 is DataMigrationSendStep.Sending -> {
-                    CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                    CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color, modifier = Modifier.size(32.dp))
                     SettingStatusTextView("연결된 기기: ${step.peerName}")
                     SettingStatusTextView(
                         "받는 기기가 목록을 받아 무엇을 받을지 확인한 뒤 파일을 받습니다. " +

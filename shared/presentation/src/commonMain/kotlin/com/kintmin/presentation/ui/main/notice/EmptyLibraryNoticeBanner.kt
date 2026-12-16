@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -24,7 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 // 닫기가 없다 — 곡이 하나라도 들어오면 저절로 사라진다.
 @Composable
@@ -62,7 +62,7 @@ fun EmptyLibraryNoticeBanner(
         // 곡이 없을 때는 백업 배너를 띄우지 않으므로, 다시 설치한 사람이 되돌릴 길은 여기가 잇는다.
         TextButton(
             modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
-            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSecondaryContainer),
+            colors = JellyTubeButtonColors.textOnSecondaryContainer(),
             onClick = onClickRestore,
         ) {
             Text(text = "전에 백업해 둔 곡 되돌리기")

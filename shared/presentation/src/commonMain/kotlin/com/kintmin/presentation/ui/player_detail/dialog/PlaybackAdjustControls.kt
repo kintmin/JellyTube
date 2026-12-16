@@ -15,7 +15,6 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -32,10 +31,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.selectedFill
-import com.kintmin.presentation.theme.subtleFill
+import com.kintmin.presentation.designsystem.theme.JellyTubeIconButtonColors
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.ui.player_detail.ADJUST_INACTIVE_TRACK_ALPHA
+import com.kintmin.presentation.ui.player_detail.ADJUST_LABEL_ALPHA
 
 @Composable
 internal fun PlaybackDialogColumn(
@@ -51,7 +50,7 @@ internal fun PlaybackDialogColumn(
         Text(
             text = title,
             color = MaterialTheme.colorScheme.onSurface,
-            fontSize = 18.sp,
+            style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
         )
         content()
@@ -67,10 +66,7 @@ internal fun PlaybackStepButton(
     FilledTonalIconButton(
         modifier = Modifier.size(36.dp),
         onClick = onClick,
-        colors = IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = selectedFill,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ),
+        colors = JellyTubeIconButtonColors.tonalStep(),
     ) {
         Icon(
             modifier = Modifier.size(16.dp),
@@ -138,7 +134,7 @@ private fun PlaybackOptionChip(
             Text(
                 modifier = Modifier.fillMaxWidth(),
                 text = label,
-                fontSize = 12.sp,
+                style = MaterialTheme.typography.labelMedium,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                 textAlign = TextAlign.Center,
             )
@@ -146,8 +142,8 @@ private fun PlaybackOptionChip(
         // 테두리를 두면 고른 칸과 안 고른 칸의 차이가 테두리에 묻힌다. 채움으로만 가른다.
         border = null,
         colors = FilterChipDefaults.filterChipColors(
-            containerColor = subtleFill,
-            labelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+            containerColor = JellyTubeTheme.colors.subtleFill,
+            labelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = ADJUST_LABEL_ALPHA),
             selectedContainerColor = MaterialTheme.colorScheme.primary,
             selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
         ),
@@ -171,7 +167,7 @@ internal fun PlaybackAdjustSlider(
     val colors = SliderDefaults.colors(
         thumbColor = MaterialTheme.colorScheme.onSurface,
         activeTrackColor = MaterialTheme.colorScheme.onSurface,
-        inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f),
+        inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = ADJUST_INACTIVE_TRACK_ALPHA),
     )
     Slider(
         modifier = modifier,

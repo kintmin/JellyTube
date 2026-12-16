@@ -17,8 +17,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.step_count.model.YearMonth
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.DetailTopAppBar
+import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
 import org.koin.compose.viewmodel.koinViewModel
@@ -79,7 +80,7 @@ fun StepScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(innerPadding)
-                .padding(horizontal = 16.dp, vertical = 16.dp),
+                .padding(horizontal = screenHorizontalMargin, vertical = 16.dp),
         ) {
             StepDailySummaryView(
                 dateText = dateText,

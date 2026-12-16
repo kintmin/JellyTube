@@ -1,10 +1,13 @@
 package com.kintmin.presentation.ui.main.playlist.list_item
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.kintmin.domain.playlist.model.PlaylistViewMode
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.list.SectionHeader
+import com.kintmin.presentation.designsystem.component.AccentTextButton
+import com.kintmin.presentation.designsystem.component.list.SectionHeader
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.main.playlist.PlaylistIntent
 
 @Composable
@@ -30,7 +33,7 @@ fun PlaylistUserHeaderView(
                 enabled = userItemCount > 1,
                 onClick = { sendIntent(PlaylistIntent.OnClickShowReorderBottomSheet) },
             )
-            PlaylistAddButtonView(text = "새로 만들기", onClick = onClickAdd)
+            AccentTextButton(text = "새로 만들기", onClick = onClickAdd, icon = Icons.Rounded.Add)
         },
     )
 }

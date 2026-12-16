@@ -21,11 +21,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.theme.accentContent
-import com.kintmin.presentation.theme.destructiveContent
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.ui.audio_media_detail.AudioMediaDetailUiState
 
 /**
@@ -42,19 +39,17 @@ fun AudioMediaDetailInfoView(
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(horizontal = screenHorizontalMargin),
             text = data.audioMediaName,
-            fontSize = 24.sp,
-            lineHeight = 30.sp,
+            style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
         )
         if (data.artist.isNotBlank()) {
             Text(
                 modifier = Modifier.padding(top = 4.dp, start = 16.dp, end = 16.dp),
                 text = data.artist,
-                fontSize = 16.sp,
-                lineHeight = 20.sp,
-                color = contentMuted,
+                style = MaterialTheme.typography.bodyLarge,
+                color = JellyTubeTheme.colors.contentMuted,
             )
         }
 
@@ -108,7 +103,7 @@ fun AudioMediaDetailInfoView(
                         "연결 끊김. 원본을 찾을 수 없습니다. 파일이 든 폴더를 다시 등록하면 이어집니다."
                 },
                 valueColor = if (state == AudioMediaDetailUiState.DeviceAudioState.Unavailable) {
-                    destructiveContent
+                    JellyTubeTheme.colors.destructiveContent
                 } else {
                     MaterialTheme.colorScheme.onBackground
                 },
@@ -142,7 +137,7 @@ fun AudioMediaDetailInfoView(
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .clickable { onClickSource(data.webViewUrl) }
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                    .padding(horizontal = screenHorizontalMargin, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -151,13 +146,13 @@ fun AudioMediaDetailInfoView(
                     modifier = Modifier.weight(1f),
                     label = "출처",
                     value = data.webViewUrl,
-                    valueColor = accentContent,
+                    valueColor = JellyTubeTheme.colors.accentContent,
                 )
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
-                    tint = accentContent,
+                    tint = JellyTubeTheme.colors.accentContent,
                 )
             }
         } else if (data.source.isNotBlank()) {
@@ -180,14 +175,12 @@ private fun MetaField(
     Column(modifier = modifier) {
         Text(
             text = label,
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
-            color = contentMuted,
+            style = MaterialTheme.typography.bodySmall,
+            color = JellyTubeTheme.colors.contentMuted,
         )
         Text(
             text = value,
-            fontSize = 16.sp,
-            lineHeight = 20.sp,
+            style = MaterialTheme.typography.bodyLarge,
             color = valueColor,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

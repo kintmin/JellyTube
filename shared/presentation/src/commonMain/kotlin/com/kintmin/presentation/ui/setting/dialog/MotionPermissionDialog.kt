@@ -2,8 +2,8 @@ package com.kintmin.presentation.ui.setting.dialog
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.dialog.JellyTubeConfirmDialog
+import com.kintmin.presentation.designsystem.component.dialog.JellyTubeConfirmDialog
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /**
  * 걸음수 권한이 거부·제한됐을 때. 한 번 거부되면 OS 가 권한 창을 다시 띄워 주지 않아

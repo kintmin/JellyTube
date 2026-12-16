@@ -15,8 +15,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.main.playlist.PlaylistItemUiState
 
 @Composable
@@ -33,14 +32,14 @@ fun PlaylistSummaryView(
                     .size(14.dp),
                 imageVector = Icons.Rounded.Download,
                 contentDescription = "기본 다운로드 플레이리스트",
-                tint = contentMuted,
+                tint = JellyTubeTheme.colors.contentMuted,
             )
         }
         Text(
             text = data.summaryString,
             style = MaterialTheme.typography.bodySmall,
             fontSize = fontSize,
-            color = contentMuted,
+            color = JellyTubeTheme.colors.contentMuted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

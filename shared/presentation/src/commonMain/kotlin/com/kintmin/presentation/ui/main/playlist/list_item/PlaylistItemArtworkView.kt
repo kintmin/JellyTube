@@ -21,10 +21,9 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.animation.NowPlayingBars
 import com.kintmin.presentation.animation.animatePlayingGlow
 import com.kintmin.presentation.animation.playingHalo
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.artworkAccentFallback
-import com.kintmin.presentation.theme.overlayScrimStrong
 import com.kintmin.presentation.component.artwork.AudioArtwork
+import com.kintmin.presentation.component.artwork.artworkAccentFallback
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 @Composable
 fun PlaylistItemArtworkView(
@@ -54,7 +53,7 @@ fun PlaylistItemArtworkView(
                 .padding(6.dp)
                 .size(28.dp)
                 .clip(CircleShape)
-                .background(overlayScrimStrong)
+                .background(JellyTubeTheme.colors.overlayScrimStrong)
                 // 기둥은 Canvas 라 스크린리더에 아무것도 남기지 않는다.
                 .semantics { contentDescription = if (isPlaying) "재생 중" else "일시정지" },
             isPlaying = isPlaying,

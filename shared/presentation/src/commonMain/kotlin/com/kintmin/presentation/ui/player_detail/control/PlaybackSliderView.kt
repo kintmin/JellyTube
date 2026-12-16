@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -24,10 +23,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.animation.animatePlaybackSeconds
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.artworkBackdropFallback
-import com.kintmin.presentation.theme.overlayContent
-import com.kintmin.presentation.theme.overlayContentFaint
+import com.kintmin.presentation.component.artwork.artworkBackdropFallback
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.PillShape
+import com.kintmin.presentation.ui.player_detail.REPEAT_RANGE_FILL_ALPHA
 
 private val TRACK_HEIGHT = 4.dp
 private val PIN_WIDTH = 2.dp
@@ -69,9 +68,9 @@ fun PlaybackSliderView(
                 onValueChangeFinished()
             },
             colors = SliderDefaults.colors(
-                thumbColor = overlayContent,
-                activeTrackColor = overlayContent,
-                inactiveTrackColor = overlayContentFaint,
+                thumbColor = JellyTubeTheme.colors.overlayContent,
+                activeTrackColor = JellyTubeTheme.colors.overlayContent,
+                inactiveTrackColor = JellyTubeTheme.colors.overlayContentFaint,
             ),
         )
         RepeatRangeBand(
@@ -119,8 +118,8 @@ private fun RepeatRangeBand(
             .offset(x = startOffset)
             .width(bandWidth)
             .height(TRACK_HEIGHT)
-            .clip(RoundedCornerShape(TRACK_HEIGHT / 2))
-            .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f)),
+            .clip(PillShape)
+            .background(MaterialTheme.colorScheme.tertiary.copy(alpha = REPEAT_RANGE_FILL_ALPHA)),
     )
 }
 

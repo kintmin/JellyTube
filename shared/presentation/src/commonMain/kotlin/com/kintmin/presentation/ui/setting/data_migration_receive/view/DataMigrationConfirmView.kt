@@ -14,7 +14,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,10 +23,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeButtonColors
-import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistSelectorBottomSheet
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistUiState
+import com.kintmin.presentation.designsystem.component.AccentTextButton
+import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationConfirmPlaylistItem
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationReceivePhase
 import com.kintmin.presentation.ui.setting.data_migration_receive.SettingDataMigrationReceiveIntent
@@ -162,12 +162,8 @@ private fun MergeChoiceSection(
             style = MaterialTheme.typography.bodySmall,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(onClick = { sendIntent(SettingDataMigrationReceiveIntent.OnClickMergeAll(true)) }) {
-                Text("전부 합치기")
-            }
-            TextButton(onClick = { sendIntent(SettingDataMigrationReceiveIntent.OnClickMergeAll(false)) }) {
-                Text("전부 따로 만들기")
-            }
+            AccentTextButton(text = "전부 합치기", onClick = { sendIntent(SettingDataMigrationReceiveIntent.OnClickMergeAll(true)) })
+            AccentTextButton(text = "전부 따로 만들기", onClick = { sendIntent(SettingDataMigrationReceiveIntent.OnClickMergeAll(false)) })
         }
         conflictingPlaylists.forEach { playlist ->
             DataMigrationConfirmPlaylistRowView(

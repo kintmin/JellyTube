@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,10 +20,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kintmin.presentation.designsystem.theme.CardShape
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.topOnly
 import com.kintmin.presentation.extension.toListenedText
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.accentContent
-import com.kintmin.presentation.theme.contentMuted
 import kotlin.time.Duration
 
 @Composable
@@ -37,7 +36,7 @@ internal fun MonthlyListenedChart(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(CardShape)
             .background(MaterialTheme.colorScheme.surface)
             .padding(horizontal = 12.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -70,8 +69,8 @@ internal fun MonthlyListenedChart(
                             .fillMaxWidth()
                             // 조금이라도 들은 달은 빈 달과 구별되게 한다.
                             .fillMaxHeight(if (listened > Duration.ZERO) fraction.coerceAtLeast(0.03f) else 0f)
-                            .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                            .background(if (index + 1 == peakMonth) accentContent else MaterialTheme.colorScheme.outlineVariant),
+                            .clip(MaterialTheme.shapes.extraSmall.topOnly())
+                            .background(if (index + 1 == peakMonth) JellyTubeTheme.colors.accentContent else MaterialTheme.colorScheme.outlineVariant),
                     )
                 }
             }
@@ -82,7 +81,7 @@ internal fun MonthlyListenedChart(
                     modifier = Modifier.weight(1f).clearAndSetSemantics {},
                     text = "${index + 1}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = contentMuted,
+                    color = JellyTubeTheme.colors.contentMuted,
                     textAlign = TextAlign.Center,
                 )
             }

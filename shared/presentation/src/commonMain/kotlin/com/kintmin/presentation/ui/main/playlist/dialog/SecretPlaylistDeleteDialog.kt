@@ -4,10 +4,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.dialog.DialogChoiceButtonRow
-import com.kintmin.presentation.component.dialog.DialogColumn
-import com.kintmin.presentation.component.dialog.JellyTubeDialog
+import com.kintmin.presentation.designsystem.component.dialog.DialogChoiceButtonRow
+import com.kintmin.presentation.designsystem.component.dialog.DialogColumn
+import com.kintmin.presentation.designsystem.component.dialog.JellyTubeDialog
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /**
  * 곡을 남기면 미분류로 돌아가 "전체" 에도 나타난다 — 비밀로 담아 둔 것이 한 번에 드러나므로

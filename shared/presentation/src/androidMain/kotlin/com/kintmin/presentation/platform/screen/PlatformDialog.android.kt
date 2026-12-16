@@ -64,7 +64,7 @@ actual fun PlatformBottomSheetSystemBarEffect(lightNavigationBarIcons: Boolean) 
     val window = (LocalView.current.parent as? DialogWindowProvider)?.window
     SideEffect {
         window ?: return@SideEffect
-        window.navigationBarColor = AndroidColor.BLACK
+        window.navigationBarColor = bottomSheetNavigationBarArgb
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightNavigationBars = lightNavigationBarIcons
         }

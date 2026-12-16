@@ -12,7 +12,7 @@ import com.kintmin.domain.listening_mode.model.ListeningModeCamera
 import com.kintmin.domain.listening_mode.model.ListeningModeEffects
 import com.kintmin.domain.listening_mode.model.ListeningModeScreenEffect
 import com.kintmin.domain.listening_mode.model.ListeningModeWeather
-import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 private val WEATHER_LABELS = listOf(
     ListeningModeWeather.NONE to "없음",

@@ -1,7 +1,5 @@
 package com.kintmin.presentation
 
-import com.kintmin.presentation.navigation.MainNavHost
-import com.kintmin.presentation.navigation.NavigationEvent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
@@ -12,12 +10,14 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation.compose.rememberNavController
-import com.kintmin.presentation.platform.screen.KeepScreenOnEffect
+import com.kintmin.presentation.app_scope.SecretModeRunner
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.navigation.MainNavHost
+import com.kintmin.presentation.navigation.NavigationEvent
 import com.kintmin.presentation.platform.PlatformToastHost
 import com.kintmin.presentation.platform.keepsReceivingInBackground
+import com.kintmin.presentation.platform.screen.KeepScreenOnEffect
 import com.kintmin.presentation.port.local_network.FileShareServerController
-import com.kintmin.presentation.app_scope.SecretModeRunner
-import com.kintmin.presentation.theme.JellyTubeTheme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import org.koin.compose.koinInject

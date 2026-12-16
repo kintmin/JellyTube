@@ -2,8 +2,8 @@ package com.kintmin.presentation.ui.setting.device_save_select.dialog
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.dialog.JellyTubeConfirmDialog
+import com.kintmin.presentation.designsystem.component.dialog.JellyTubeConfirmDialog
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 @Composable
 fun RingtoneDefaultChangeDialog(

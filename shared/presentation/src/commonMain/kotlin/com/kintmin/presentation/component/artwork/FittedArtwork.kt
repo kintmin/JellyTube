@@ -24,10 +24,9 @@ import coil3.request.ImageRequest
 import coil3.request.transformations
 import coil3.size.Size
 import coil3.transform.Transformation
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.platform.image.blurArtworkBitmap
 import com.kintmin.presentation.platform.screen.windowSize
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.overlayScrimSoft
 import okio.Path.Companion.toPath
 
 /**
@@ -62,7 +61,7 @@ fun FittedArtwork(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.matchParentSize(),
             )
-            Box(modifier = Modifier.matchParentSize().background(overlayScrimSoft))
+            Box(modifier = Modifier.matchParentSize().background(JellyTubeTheme.colors.overlayScrimSoft))
         }
         AsyncImage(
             model = ImageRequest.Builder(platformContext)

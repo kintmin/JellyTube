@@ -23,13 +23,14 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.kintmin.presentation.platform.screen.KeepScreenOnEffect
+import com.kintmin.presentation.designsystem.component.dialog.ConfirmStyle
+import com.kintmin.presentation.designsystem.component.dialog.JellyTubeConfirmDialog
+import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
+import com.kintmin.presentation.layout.imeAwareContentWindowInsets
 import com.kintmin.presentation.platform.rememberToaster
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.dialog.ConfirmStyle
-import com.kintmin.presentation.component.DetailTopAppBar
-import com.kintmin.presentation.component.dialog.JellyTubeConfirmDialog
-import com.kintmin.presentation.component.window.imeAwareContentWindowInsets
+import com.kintmin.presentation.platform.screen.KeepScreenOnEffect
 import com.kintmin.presentation.ui.setting.data_migration_receive.view.DataMigrationConfirmView
 import com.kintmin.presentation.ui.setting.data_migration_receive.view.DataMigrationConnectView
 import com.kintmin.presentation.ui.setting.data_migration_receive.view.DataMigrationResultView
@@ -108,7 +109,7 @@ fun SettingDataMigrationReceiveScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = screenHorizontalMargin, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (uiState.isRunning) {

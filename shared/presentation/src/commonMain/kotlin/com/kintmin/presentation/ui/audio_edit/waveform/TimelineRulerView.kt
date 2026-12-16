@@ -19,24 +19,20 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.kintmin.presentation.designsystem.theme.ChartLabelStyle
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss_dot_sss
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.attention
-import com.kintmin.presentation.theme.contentDisabled
-import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.theme.onAttention
-import com.kintmin.presentation.theme.overlayContent
-import com.kintmin.presentation.component.timeline.TimelineViewportState
-import com.kintmin.presentation.component.timeline.rememberTimelineEdgeAutoScroller
-import com.kintmin.presentation.component.timeline.rememberTimelineViewportState
+import com.kintmin.presentation.gesture.timeline.TimelineViewportState
+import com.kintmin.presentation.gesture.timeline.rememberTimelineEdgeAutoScroller
+import com.kintmin.presentation.gesture.timeline.rememberTimelineViewportState
+import com.kintmin.presentation.ui.audio_edit.attention
+import com.kintmin.presentation.ui.audio_edit.onAttention
 import kotlin.time.Duration.Companion.milliseconds
 
 /** 눈금 간격 후보. 라벨이 겹치지 않을 만큼 넓은 것 중 가장 촘촘한 것을 고른다. */
@@ -60,7 +56,9 @@ fun TimelineRulerView(
     onBaselineChanged: (Long) -> Unit,
     onEndChanged: (Long) -> Unit,
 ) {
+    val colors = JellyTubeTheme.colors
     val textMeasurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
     val cutPainter = rememberVectorPainter(Icons.Rounded.ContentCut)
     val mergePainter = rememberVectorPainter(Icons.Rounded.Merge)
     // 끝 라벨 뒤를 배경색으로 덮어 눈금 라벨과 겹쳐도 읽히게 한다
@@ -98,7 +96,7 @@ fun TimelineRulerView(
         while (tickMs <= viewport.visibleEndMs) {
             val x = viewport.xOf(tickMs)
             drawRect(
-                color = contentMuted,
+                color = colors.contentMuted,
                 topLeft = Offset(x = x, y = size.height * 0.6f),
                 size = Size(width = 1.dp.toPx(), height = size.height * 0.4f),
             )
@@ -106,7 +104,7 @@ fun TimelineRulerView(
                 textMeasurer = textMeasurer,
                 text = formatTickLabel(tickMs, intervalMs),
                 topLeft = Offset(x = x + 3.dp.toPx(), y = 2.dp.toPx()),
-                style = TextStyle(color = contentDisabled, fontSize = 10.sp),
+                style = ChartLabelStyle.copy(color = colors.contentFaint),
             )
             tickMs += intervalMs
         }
@@ -132,7 +130,7 @@ fun TimelineRulerView(
         // 손잡이 왼쪽에 두되, 화면 왼쪽 밖으로 나가면 오른쪽에 붙인다.
         val endLabel = textMeasurer.measure(
             text = "끝 ${endMs.milliseconds.to_hh_colon_mm_colon_ss()}",
-            style = TextStyle(color = attention, fontSize = 11.sp, fontWeight = FontWeight.Bold),
+            style = labelStyle.copy(color = attention),
         )
         val labelGap = 4.dp.toPx()
         val labelLeftX = endX - armLength - labelGap - endLabel.size.width
@@ -149,7 +147,7 @@ fun TimelineRulerView(
         val baselineX = viewport.xOf(baselineMs)
         val baselineLabel = textMeasurer.measure(
             text = baselineMs.milliseconds.to_hh_colon_mm_colon_ss_dot_sss(),
-            style = TextStyle(color = onAttention, fontSize = 11.sp, fontWeight = FontWeight.Bold),
+            style = labelStyle.copy(color = onAttention),
         )
         val actionPainter = when {
             canMerge -> mergePainter
@@ -164,12 +162,12 @@ fun TimelineRulerView(
         // 기준선이 화면 밖에 있어도 시각은 읽히도록 가장자리에 붙인다
         val bubbleLeft = (baselineX - bubbleWidth / 2f).coerceIn(0f, (size.width - bubbleWidth).coerceAtLeast(0f))
         drawRect(
-            color = overlayContent,
+            color = colors.overlayContent,
             topLeft = Offset(x = baselineX - 1.dp.toPx(), y = bubbleHeight),
             size = Size(width = 2.dp.toPx(), height = size.height - bubbleHeight),
         )
         drawRoundRect(
-            color = overlayContent,
+            color = colors.overlayContent,
             topLeft = Offset(x = bubbleLeft, y = 0f),
             size = Size(width = bubbleWidth, height = bubbleHeight),
             cornerRadius = CornerRadius(bubbleHeight / 2f),

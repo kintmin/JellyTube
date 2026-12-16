@@ -6,8 +6,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.list.SectionHeader
+import com.kintmin.presentation.designsystem.component.list.SectionHeader
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /**
  * 설정 화면의 한 섹션. 섹션 제목 헤더 아래에 항목들을 세로로 배치한다.

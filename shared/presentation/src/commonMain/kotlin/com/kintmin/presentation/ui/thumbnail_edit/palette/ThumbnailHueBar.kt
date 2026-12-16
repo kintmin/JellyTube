@@ -18,9 +18,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.thumbnailCursorCore
-import com.kintmin.presentation.theme.thumbnailCursorEdge
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.ui.thumbnail_edit.thumbnailCursorCore
+import com.kintmin.presentation.ui.thumbnail_edit.thumbnailCursorEdge
 
 /** 색조를 고르는 바. 손가락이 닿을 높이는 크게 두고 그려지는 띠는 그보다 얇다. */
 @Composable

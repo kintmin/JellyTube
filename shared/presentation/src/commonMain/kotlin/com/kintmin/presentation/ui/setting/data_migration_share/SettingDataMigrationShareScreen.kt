@@ -18,8 +18,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.DetailTopAppBar
+import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.ui.setting.section.SettingItemView
 import com.kintmin.presentation.ui.setting.section.SettingNavigateIcon
 import com.kintmin.presentation.ui.setting.section.SettingNoticeCardView
@@ -87,7 +88,7 @@ fun SettingDataMigrationShareScreen(
             )
 
             if (!uiState.showsSecretNotice) return@Column
-            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+            Column(modifier = Modifier.padding(horizontal = screenHorizontalMargin)) {
                 SettingNoticeCardView(
                     icon = Icons.Rounded.Lock,
                     title = "비밀 플레이리스트도 함께 갑니다",

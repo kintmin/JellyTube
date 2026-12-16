@@ -17,10 +17,9 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.platform.PlatformWebView
 import com.kintmin.presentation.platform.WebViewHandle
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentSubtle
 
 internal const val YOUTUBE_HOME_URL = "https://m.youtube.com/"
 
@@ -34,7 +33,7 @@ fun YoutubeWebView(
 ) {
     if (LocalInspectionMode.current) {
         Box(
-            modifier = modifier.background(contentSubtle),
+            modifier = modifier.background(JellyTubeTheme.colors.contentSubtle),
             contentAlignment = Alignment.Center,
         ) {
             Text("WebView Preview")
@@ -78,7 +77,7 @@ private fun WebViewCreationFailedView(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = modifier.background(contentSubtle),
+        modifier = modifier.background(JellyTubeTheme.colors.contentSubtle),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {

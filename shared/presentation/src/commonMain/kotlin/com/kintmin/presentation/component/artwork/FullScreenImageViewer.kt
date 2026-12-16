@@ -34,16 +34,14 @@ import coil3.compose.AsyncImagePainter
 import coil3.compose.LocalPlatformContext
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
-import com.kintmin.presentation.platform.screen.PlatformFullScreenDialog
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.artworkBackdropFallback
-import com.kintmin.presentation.theme.overlayContent
 import com.kintmin.presentation.component.artwork.ZoomContentAlignment
 import com.kintmin.presentation.component.artwork.ZoomLimitMode
 import com.kintmin.presentation.component.artwork.ZoomableView
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.platform.screen.PlatformFullScreenDialog
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import okio.Path.Companion.toPath
-import kotlin.time.Duration.Companion.seconds
 
 @Composable
 fun FullScreenImageViewer(
@@ -149,7 +147,7 @@ private fun FullScreenImageViewerContent(
                 Icon(
                     imageVector = Icons.Rounded.Close,
                     contentDescription = "닫기",
-                    tint = overlayContent,
+                    tint = JellyTubeTheme.colors.overlayContent,
                 )
             }
         }
@@ -173,12 +171,12 @@ private fun FullScreenImageViewerPreview() {
                 Icon(
                     imageVector = Icons.Rounded.LibraryMusic,
                     contentDescription = null,
-                    tint = overlayContent,
+                    tint = JellyTubeTheme.colors.overlayContent,
                     modifier = Modifier.size(72.dp),
                 )
                 Text(
                     text = "Full Screen Image Viewer",
-                    color = overlayContent,
+                    color = JellyTubeTheme.colors.overlayContent,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(24.dp),
                 )
             }

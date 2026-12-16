@@ -1,7 +1,7 @@
 package com.kintmin.presentation.ui.setting.backup_restore_preview
 
+import com.kintmin.presentation.component.list.FailureItem
 import com.kintmin.presentation.port.background_work.RunningTask
-import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationFailureItem
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageItem
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageKind
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageStatus
@@ -64,7 +64,7 @@ sealed interface RestorePhase {
     data class Finished(
         val newAudioMediaCount: Int,
         val newPlaylistCount: Int,
-        val failures: List<DataMigrationFailureItem>,
+        val failures: List<FailureItem>,
     ) : RestorePhase
 }
 

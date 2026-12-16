@@ -22,11 +22,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.DISABLED_CONTENT_ALPHA
-import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.theme.contentSubtle
-import com.kintmin.presentation.theme.destructiveContent
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.color.DISABLED_CONTENT_ALPHA
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 
 /**
  * 설정 화면의 한 항목. [onClick]이 null이면 정보 표시용으로 클릭되지 않는다.
@@ -53,7 +51,7 @@ fun SettingItemView(
             .then(
                 if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier
             )
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = screenHorizontalMargin, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -63,7 +61,7 @@ fun SettingItemView(
                 modifier = Modifier.size(22.dp).alpha(contentAlpha),
                 imageVector = icon,
                 contentDescription = null,
-                tint = contentSubtle,
+                tint = JellyTubeTheme.colors.contentSubtle,
             )
         }
         Column(
@@ -79,7 +77,7 @@ fun SettingItemView(
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = if (isDescriptionWarning) destructiveContent else contentMuted,
+                    color = if (isDescriptionWarning) JellyTubeTheme.colors.destructiveContent else JellyTubeTheme.colors.contentMuted,
                 )
             }
         }
@@ -93,7 +91,7 @@ fun SettingNavigateIcon(contentDescription: String?) {
     Icon(
         imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
         contentDescription = contentDescription,
-        tint = contentMuted,
+        tint = JellyTubeTheme.colors.contentMuted,
     )
 }
 

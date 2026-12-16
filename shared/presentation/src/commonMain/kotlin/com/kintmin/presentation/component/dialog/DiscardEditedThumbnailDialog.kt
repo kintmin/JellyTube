@@ -2,7 +2,9 @@ package com.kintmin.presentation.component.dialog
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
-import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.component.dialog.ConfirmStyle
+import com.kintmin.presentation.designsystem.component.dialog.JellyTubeConfirmDialog
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /** 꾸민 썸네일을 다른 그림으로 바꾸면 꾸민 기록이 사라진다. 복구할 수 없어 Destructive 다. */
 @Composable

@@ -29,10 +29,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.presentation.animation.NowPlayingBars
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.artworkAccentFallback
-import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.theme.contentSubtle
+import com.kintmin.presentation.component.artwork.artworkAccentFallback
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.ui.main.playlist.PlaylistIntent
 import com.kintmin.presentation.ui.main.playlist.PlaylistItemUiState
 
@@ -85,7 +84,7 @@ private fun PlaylistLibraryRowView(
             .height(ROW_HEIGHT)
             // ink 는 가장자리까지, 내용만 안쪽으로. 설정 화면 항목과 같다.
             .clickable { sendIntent(PlaylistIntent.OnClickPlaylistItem(data)) }
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = screenHorizontalMargin),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // 썸네일이 없는 행이라 아이콘 자리에 막대를 세운다. 막대는 스스로 번진다.
@@ -103,13 +102,13 @@ private fun PlaylistLibraryRowView(
                 imageVector = data.type.libraryIcon(),
                 contentDescription = null,
                 modifier = Modifier.size(22.dp),
-                tint = contentSubtle,
+                tint = JellyTubeTheme.colors.contentSubtle,
             )
         }
         Text(
             modifier = Modifier
                 .weight(1f)
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = screenHorizontalMargin),
             text = data.name,
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.SemiBold,
@@ -120,7 +119,7 @@ private fun PlaylistLibraryRowView(
         Text(
             text = data.countString,
             style = MaterialTheme.typography.bodySmall,
-            color = contentMuted,
+            color = JellyTubeTheme.colors.contentMuted,
             maxLines = 1,
         )
         Icon(
@@ -129,7 +128,7 @@ private fun PlaylistLibraryRowView(
                 .size(20.dp),
             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
             contentDescription = null,
-            tint = contentMuted,
+            tint = JellyTubeTheme.colors.contentMuted,
         )
     }
 }

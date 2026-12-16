@@ -10,7 +10,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,10 +20,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.artworkBackdropFallback
-import com.kintmin.presentation.theme.overlayContentSecondary
+import com.kintmin.presentation.component.artwork.artworkBackdropFallback
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /**
  * 양 끝에 서는 값의 폭. **좌우가 같아야 가운데 것이 화면 중앙에 온다.**
@@ -57,17 +54,16 @@ fun PlaybackValueView(
             modifier = Modifier.size(16.dp),
             imageVector = imageVector,
             contentDescription = contentDescription,
-            tint = overlayContentSecondary,
+            tint = JellyTubeTheme.colors.overlayContentSecondary,
         )
         Text(
             text = label,
-            color = overlayContentSecondary,
-            fontSize = 14.sp,
+            color = JellyTubeTheme.colors.overlayContentSecondary,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             softWrap = false,
             // 숫자 폭을 같게 해 값이 바뀔 때 폭이 흔들리지 않게 한다.
-            style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+            style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
         )
     }
 }

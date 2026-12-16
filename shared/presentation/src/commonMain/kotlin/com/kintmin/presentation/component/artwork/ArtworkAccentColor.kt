@@ -7,8 +7,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import com.kintmin.presentation.extension.contrastRatio
+import com.kintmin.presentation.extension.lighten
 import com.kintmin.presentation.platform.image.extractDominantColor
-import com.kintmin.presentation.theme.liftedForAccent
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -56,4 +57,27 @@ fun rememberArtworkAccentColor(imageFileFullPath: String?): Color? {
         }
     }
     return accent
+}
+
+/** 의미를 지닌 그래픽의 대비 바닥값. */
+private const val GRAPHIC_CONTRAST_FLOOR = 3f
+
+/** 흰색 쪽으로 끌어올리는 단계. 작을수록 원래 색조에 가깝게 멈춘다. */
+private const val LIFT_STEP = 0.02f
+
+/**
+ * 대표색은 "가장 많이 쓰인 색" 일 뿐 밝기가 보장되지 않아, 그대로 강조색으로 쓰면 어두운
+ * 앨범아트에서 진행 표시가 바닥에 묻는다. 색조를 두고 흰색 쪽으로만 끌어올려
+ * [accentContrastSurface] 와의 대비 바닥값을 넘긴 첫 색을 돌려준다.
+ */
+fun Color.liftedForAccent(): Color {
+    var factor = 0f
+    while (factor < 1f) {
+        val candidate = lighten(factor)
+        if (contrastRatio(candidate, accentContrastSurface) >= GRAPHIC_CONTRAST_FLOOR) {
+            return candidate
+        }
+        factor += LIFT_STEP
+    }
+    return lighten(1f)
 }

@@ -21,11 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
+import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.port.local_network.MigrationSource
-import com.kintmin.presentation.theme.JellyTubeButtonColors
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.theme.destructiveContent
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationReceivePhase
 import com.kintmin.presentation.ui.setting.data_migration_receive.SettingDataMigrationReceiveIntent
 import com.kintmin.presentation.ui.setting.data_migration_receive.SettingDataMigrationReceiveUiState
@@ -59,7 +58,7 @@ fun DataMigrationConnectView(
                     }
                 }
                 DataMigrationReceivePhase.Searching -> {
-                    CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                    CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color, modifier = Modifier.size(32.dp))
                     SettingStatusTextView(uiState.source?.let { "${it.name}에 연결하는 중입니다." } ?: "보내는 기기를 찾는 중입니다.")
                 }
                 is DataMigrationReceivePhase.SelectSource -> {
@@ -99,11 +98,11 @@ fun DataMigrationConnectView(
                         // 기본 primary·error 는 이 파란 카드 위에서 3:1 에 못 미친다. 카드 위 글자 계열로 맞춘다.
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            unfocusedBorderColor = contentMuted,
+                            unfocusedBorderColor = JellyTubeTheme.colors.contentMuted,
                             cursorColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            errorBorderColor = destructiveContent,
-                            errorCursorColor = destructiveContent,
-                            errorSupportingTextColor = destructiveContent,
+                            errorBorderColor = JellyTubeTheme.colors.destructiveContent,
+                            errorCursorColor = JellyTubeTheme.colors.destructiveContent,
+                            errorSupportingTextColor = JellyTubeTheme.colors.destructiveContent,
                         ),
                     )
                     Button(
@@ -114,7 +113,7 @@ fun DataMigrationConnectView(
                     }
                 }
                 DataMigrationReceivePhase.Pairing -> {
-                    CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                    CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color, modifier = Modifier.size(32.dp))
                     SettingStatusTextView("연결하는 중입니다.")
                 }
                 else -> {

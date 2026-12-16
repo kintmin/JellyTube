@@ -17,10 +17,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.theme.destructiveContent
-import com.kintmin.presentation.component.JellyTubeDropdownMenu
+import com.kintmin.presentation.designsystem.component.JellyTubeDropdownMenu
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.main.playlist.PlaylistIntent
 import com.kintmin.presentation.ui.main.playlist.PlaylistItemUiState
 
@@ -39,7 +37,7 @@ fun PlaylistItemMenuView(
                 modifier = Modifier.size(20.dp),
                 imageVector = Icons.Rounded.MoreVert,
                 contentDescription = "더보기",
-                tint = contentMuted,
+                tint = JellyTubeTheme.colors.contentMuted,
             )
         }
 
@@ -73,7 +71,7 @@ fun PlaylistItemMenuView(
             )
             DropdownMenuItem(
                 text = { Text("삭제하기") },
-                colors = MenuDefaults.itemColors(textColor = destructiveContent),
+                colors = MenuDefaults.itemColors(textColor = JellyTubeTheme.colors.destructiveContent),
                 onClick = {
                     isDropDownExpanded = false
                     onClickDelete()

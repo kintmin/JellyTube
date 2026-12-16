@@ -15,14 +15,14 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import com.kintmin.presentation.designsystem.component.dialog.DialogButtonRow
+import com.kintmin.presentation.designsystem.component.dialog.DialogColumn
+import com.kintmin.presentation.designsystem.component.dialog.JellyTubeDialog
+import com.kintmin.presentation.designsystem.component.dialog.JellyTubeDialogDefaults
+import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.platform.device.AppUpdateInstaller
 import com.kintmin.presentation.platform.device.appUpdateInstaller
-import com.kintmin.presentation.theme.JellyTubeButtonColors
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.dialogActionsSpacing
-import com.kintmin.presentation.theme.dialogButtonSpacing
-import com.kintmin.presentation.theme.dialogConfirmButtonPadding
-import com.kintmin.presentation.theme.dialogDismissButtonPadding
 
 /**
  * [versionName] 이 null 이면 닫혀 있다. [onIgnore] 를 주면 "이번 버전 무시" 버튼이 생긴다.
@@ -90,20 +90,20 @@ private fun AppUpdateButtonBar(
     Layout(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = dialogActionsSpacing),
+            .padding(top = JellyTubeDialogDefaults.actionsSpacing),
         content = {
-            TextButton(onClick = onIgnore) {
+            TextButton(onClick = onIgnore, colors = JellyTubeButtonColors.text()) {
                 Text(text = "이번 버전 무시")
             }
             OutlinedButton(
-                contentPadding = dialogDismissButtonPadding,
+                contentPadding = JellyTubeDialogDefaults.dismissButtonPadding,
                 colors = JellyTubeButtonColors.secondary(),
                 onClick = onDismiss,
             ) {
                 Text(text = "닫기")
             }
             Button(
-                contentPadding = dialogConfirmButtonPadding,
+                contentPadding = JellyTubeDialogDefaults.confirmButtonPadding,
                 onClick = {
                     onDownload()
                     onDismiss()
@@ -113,7 +113,7 @@ private fun AppUpdateButtonBar(
             }
         },
     ) { measurables, constraints ->
-        val gap = dialogButtonSpacing.roundToPx()
+        val gap = JellyTubeDialogDefaults.buttonSpacing.roundToPx()
         val looseConstraints = Constraints(maxWidth = constraints.maxWidth)
         val (ignore, dismiss, download) = measurables.map { it.measure(looseConstraints) }
         val width = constraints.maxWidth

@@ -18,10 +18,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeButtonColors
-import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.component.list.FailureItem
 import com.kintmin.presentation.component.list.FailureListView
-import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationFailureItem
+import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.color.RESULT_DIVIDER_ALPHA
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationReceivePhase
 
 /** 끝났거나 멈춘 뒤의 결과와 다음 행동. */
@@ -69,7 +70,7 @@ fun DataMigrationResultView(
                     }
                     if (phase.failures.isNotEmpty()) {
                         // 기본 구분선 색은 색이 깔린 카드 위에서 떠 보여 카드 글자색을 옅게 쓴다.
-                        HorizontalDivider(color = LocalContentColor.current.copy(alpha = 0.3f))
+                        HorizontalDivider(color = LocalContentColor.current.copy(alpha = RESULT_DIVIDER_ALPHA))
                         FailureListView(phase.failures)
                     }
                 }
@@ -95,9 +96,9 @@ private fun DataMigrationResultViewFailuresPreview() {
                 newPlaylistCount = 2,
                 redownloadedCount = 1,
                 failures = listOf(
-                    DataMigrationFailureItem("녹음 파일", "이 기기에서 재생할 수 없는 형식", isRetryable = false),
-                    DataMigrationFailureItem("라이브 클립", "원본에서 다시 받을 수 없음", isRetryable = false),
-                    DataMigrationFailureItem("커버곡", "전송 실패", isRetryable = true),
+                    FailureItem("녹음 파일", "이 기기에서 재생할 수 없는 형식", isRetryable = false),
+                    FailureItem("라이브 클립", "원본에서 다시 받을 수 없음", isRetryable = false),
+                    FailureItem("커버곡", "전송 실패", isRetryable = true),
                 ),
             ),
             onClickRetry = {},

@@ -18,10 +18,10 @@ import coil3.compose.asPainter
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.size.Scale
-import com.kintmin.presentation.theme.artworkBackdropFallback
-import com.kintmin.presentation.theme.darken
-import com.kintmin.presentation.theme.lighten
+import com.kintmin.presentation.component.artwork.artworkBackdropFallback
 import com.kintmin.presentation.component.artwork.artworkDominantColorArgb
+import com.kintmin.presentation.extension.darken
+import com.kintmin.presentation.extension.lighten
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import okio.Path.Companion.toPath

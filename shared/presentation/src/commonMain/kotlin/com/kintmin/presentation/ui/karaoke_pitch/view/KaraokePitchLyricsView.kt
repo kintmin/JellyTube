@@ -21,8 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.domain.lyrics.model.LyricsLine
 import com.kintmin.domain.lyrics.usecase.activeLyricIndex
 import com.kintmin.presentation.animation.rememberLyricLineTransition
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import kotlin.math.roundToInt
 
 private val LINE_GAP = 6.dp
@@ -50,7 +49,7 @@ fun KaraokePitchLyricsView(
             Text(
                 text = if (hasLyricsFile) "시각이 없는 가사라 음정과 함께 흐르지 않습니다" else "가사가 없습니다",
                 style = MaterialTheme.typography.bodyMedium,
-                color = contentMuted,
+                color = JellyTubeTheme.colors.contentMuted,
             )
             return@Column
         }
@@ -62,7 +61,7 @@ fun KaraokePitchLyricsView(
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        val nextStyle = MaterialTheme.typography.bodyMedium.copy(color = contentMuted)
+        val nextStyle = MaterialTheme.typography.bodyMedium.copy(color = JellyTubeTheme.colors.contentMuted)
 
         LyricsWindow(
             modifier = Modifier.fillMaxWidth(),

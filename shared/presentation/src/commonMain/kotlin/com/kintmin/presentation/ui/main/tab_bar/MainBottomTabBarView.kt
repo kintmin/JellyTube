@@ -7,8 +7,7 @@ import androidx.compose.material3.ShortNavigationBarItemDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.main.MainTabItem
 
 /** 세로 화면의 아래 탭 막대. */
@@ -27,8 +26,8 @@ fun MainBottomTabBar(
         val colors = ShortNavigationBarItemDefaults.colors().copy(
             selectedIconColor = MaterialTheme.colorScheme.onSurface,
             selectedTextColor = MaterialTheme.colorScheme.onSurface,
-            unselectedIconColor = contentMuted,
-            unselectedTextColor = contentMuted,
+            unselectedIconColor = JellyTubeTheme.colors.contentMuted,
+            unselectedTextColor = JellyTubeTheme.colors.contentMuted,
         )
         MainTabItem.entries.forEach { tab ->
             val isSelected = tab == selectedTab

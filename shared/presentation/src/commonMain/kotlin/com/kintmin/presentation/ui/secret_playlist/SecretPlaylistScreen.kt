@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -29,22 +30,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
-import com.kintmin.presentation.ui.main.playlist.columnCount
-import com.kintmin.presentation.platform.rememberToaster
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.artworkAccentFallback
-import com.kintmin.presentation.component.DetailTopAppBar
-import com.kintmin.presentation.component.list.SectionHeader
+import com.kintmin.presentation.component.artwork.artworkAccentFallback
 import com.kintmin.presentation.component.artwork.rememberArtworkAccentColor
-import com.kintmin.presentation.component.wheel_picker.NumberWheelPicker
+import com.kintmin.presentation.component.dialog.PlaylistAddDialog
+import com.kintmin.presentation.designsystem.component.AccentTextButton
+import com.kintmin.presentation.designsystem.component.NumberWheelPicker
+import com.kintmin.presentation.designsystem.component.list.SectionHeader
+import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
+import com.kintmin.presentation.platform.rememberToaster
+import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeSwitchDialog
 import com.kintmin.presentation.ui.main.bottom_sheet.PlaylistReorderBottomSheet
 import com.kintmin.presentation.ui.main.playlist.PlaylistEmptyView
 import com.kintmin.presentation.ui.main.playlist.PlaylistIntent
-import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeSwitchDialog
 import com.kintmin.presentation.ui.main.playlist.PlaylistItemUiState
-import com.kintmin.presentation.ui.main.playlist.dialog.PlaylistAddDialog
-import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistAddButtonView
+import com.kintmin.presentation.ui.main.playlist.columnCount
 import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistItemView
 import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistLibraryBlockView
 import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistReorderActionView
@@ -56,8 +57,8 @@ import com.kintmin.presentation.ui.player_bar.PlayerBarViewModel
 import com.kintmin.presentation.ui.player_detail.dialog.PlaybackOptionChipRow
 import com.kintmin.presentation.ui.setting.section.SettingItemView
 import com.kintmin.presentation.ui.setting.section.SettingSwitchView
-import org.koin.compose.viewmodel.koinViewModel
 import kotlin.time.Duration.Companion.minutes
+import org.koin.compose.viewmodel.koinViewModel
 
 private val SecretModeMinuteOptions = listOf(15, 30, 45, 60, 90)
 
@@ -253,7 +254,7 @@ fun SecretPlaylistScreen(
                                 )
                             },
                         )
-                        PlaylistAddButtonView(text = "새로 만들기", onClick = { showAddDialog = true })
+                        AccentTextButton(text = "새로 만들기", onClick = { showAddDialog = true }, icon = Icons.Rounded.Add)
                     },
                 )
             }

@@ -19,7 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.component.JellyTubeCardDefaults
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 @Composable
 fun SettingStepCardView(
@@ -30,6 +31,7 @@ fun SettingStepCardView(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
+        colors = JellyTubeCardDefaults.cardColors(),
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -54,7 +56,7 @@ fun SettingStepCardView(
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
             }
         }

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -36,12 +35,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kintmin.presentation.designsystem.component.JellyTubeDropdownMenu
+import com.kintmin.presentation.designsystem.component.text_field.UnderlineTextField
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.PillShape
 import com.kintmin.presentation.extension.toLyricsTimeLabel
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.theme.destructiveContent
-import com.kintmin.presentation.component.JellyTubeDropdownMenu
-import com.kintmin.presentation.component.text_field.UnderlineTextField
 import com.kintmin.presentation.ui.lyrics_edit.LyricsEditUiState.EditRow
 
 @Composable
@@ -77,7 +75,7 @@ fun LyricsEditItemView(
                 .fillMaxHeight()
                 .background(
                     color = if (row.isModified) MaterialTheme.colorScheme.tertiary else Color.Transparent,
-                    shape = RoundedCornerShape(2.dp),
+                    shape = PillShape,
                 ),
         )
 
@@ -128,12 +126,12 @@ fun LyricsEditItemView(
                             "음차".takeIf { showTransliteration },
                         ).joinToString(" · "),
                         style = MaterialTheme.typography.labelLarge,
-                        color = contentMuted,
+                        color = JellyTubeTheme.colors.contentMuted,
                     )
                     Icon(
                         imageVector = if (isVariantExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                         contentDescription = if (isVariantExpanded) "접기" else "펼치기",
-                        tint = contentMuted,
+                        tint = JellyTubeTheme.colors.contentMuted,
                     )
                 }
             }
@@ -186,7 +184,7 @@ fun LyricsEditItemView(
 
         Box(modifier = Modifier.align(Alignment.Top)) {
             IconButton(onClick = { menuExpanded = true }) {
-                Icon(Icons.Rounded.MoreVert, contentDescription = "줄 메뉴", tint = contentMuted)
+                Icon(Icons.Rounded.MoreVert, contentDescription = "줄 메뉴", tint = JellyTubeTheme.colors.contentMuted)
             }
             JellyTubeDropdownMenu(
                 expanded = menuExpanded,
@@ -201,7 +199,7 @@ fun LyricsEditItemView(
                 )
                 DropdownMenuItem(
                     text = { Text("줄 삭제") },
-                    colors = MenuDefaults.itemColors(textColor = destructiveContent),
+                    colors = MenuDefaults.itemColors(textColor = JellyTubeTheme.colors.destructiveContent),
                     onClick = {
                         menuExpanded = false
                         onDeleteRow(row.id)

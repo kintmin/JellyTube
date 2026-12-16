@@ -6,8 +6,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -26,25 +26,20 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kintmin.domain.karaoke_pitch.model.PitchNote
 import com.kintmin.domain.karaoke_pitch.model.PitchNoteSheet
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.accentContent
-import com.kintmin.presentation.theme.accentDeep
-import com.kintmin.presentation.theme.accentLight
-import com.kintmin.presentation.theme.accentMid
-import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.theme.outlineSubtle
-import com.kintmin.presentation.theme.subtleFill
-import com.kintmin.presentation.component.timeline.TimelineViewportState
-import com.kintmin.presentation.component.timeline.rememberTimelineViewportState
+import com.kintmin.presentation.designsystem.theme.ChartLabelStyle
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.color.JellyTubeColors
+import com.kintmin.presentation.gesture.timeline.TimelineViewportState
+import com.kintmin.presentation.gesture.timeline.rememberTimelineViewportState
+import com.kintmin.presentation.ui.karaoke_pitch.NOTE_SELECTION_FILL_ALPHA
+import com.kintmin.presentation.ui.karaoke_pitch.PAST_NOTE_ALPHA
 
 private val BLACK_KEYS = setOf(1, 3, 6, 8, 10)
 
@@ -77,6 +72,7 @@ fun KaraokePitchRollView(
     isRangeSticky: Boolean = false,
     rowHeight: Dp? = null,
 ) {
+    val colors = JellyTubeTheme.colors
     val selectedIndex = selectedIndices.singleOrNull()
     val currentGestures by rememberUpdatedState(gestures)
     val lastRange = remember { mutableStateOf(visiblePitchRange(notes, viewport.visibleStartMs, viewport.visibleEndMs)) }
@@ -93,7 +89,7 @@ fun KaraokePitchRollView(
     val high by animateFloatAsState(shownRange.second, label = "pitchRangeHigh")
     val axis = { PitchRollAxis(low = low, high = high, heightPx = heightPx) }
     val textMeasurer = rememberTextMeasurer()
-    val labelStyle = TextStyle(fontSize = 10.sp, color = contentMuted)
+    val labelStyle = ChartLabelStyle.copy(color = colors.contentMuted)
     val surface = MaterialTheme.colorScheme.surface
 
     Canvas(
@@ -116,10 +112,10 @@ fun KaraokePitchRollView(
         for (midi in low.toInt() - 1..high.toInt() + 1) {
             val top = yOf(midi)
             if (isShaded && midi.mod(12) in BLACK_KEYS) {
-                drawRect(color = subtleFill, topLeft = Offset(0f, top), size = Size(size.width, rowHeight))
+                drawRect(color = colors.subtleFill, topLeft = Offset(0f, top), size = Size(size.width, rowHeight))
             }
             if (midi.mod(12) == 0) {
-                drawLine(outlineSubtle, Offset(0f, top + rowHeight), Offset(size.width, top + rowHeight), 1.dp.toPx())
+                drawLine(colors.outlineSubtle, Offset(0f, top + rowHeight), Offset(size.width, top + rowHeight), 1.dp.toPx())
                 drawText(textMeasurer, "C${midi / 12 - 1}", Offset(4.dp.toPx(), top), labelStyle)
             }
         }
@@ -140,23 +136,23 @@ fun KaraokePitchRollView(
             val corner = CornerRadius(minOf(barHeight / 2, 4.dp.toPx()))
             val isPast = note.endMs <= now
             drawRoundRect(
-                color = if (isActive) accentLight else accentDeep.copy(alpha = if (isPast) 0.5f else 1f),
+                color = if (isActive) colors.accentLight else colors.accentDeep.copy(alpha = if (isPast) PAST_NOTE_ALPHA else 1f),
                 topLeft = topLeft,
                 size = barSize,
                 cornerRadius = corner,
             )
             if (isActive || isSelected) {
                 val strokeWidth = if (isSelected) 3.dp.toPx() else 2.dp.toPx()
-                drawRoundRect(accentContent, topLeft, barSize, corner, style = Stroke(width = strokeWidth))
+                drawRoundRect(colors.accentContent, topLeft, barSize, corner, style = Stroke(width = strokeWidth))
             }
-            if (index == selectedIndex) drawNoteHandles(left, right, yOf(note.midi), rowHeight)
+            if (index == selectedIndex) drawNoteHandles(colors = colors, left, right, yOf(note.midi), rowHeight)
         }
 
         val grabbedNote = selectedIndex?.let { notes.getOrNull(it) }
         if (grabbedNote != null && grabbedEdge != null) {
             val edgeMs = if (grabbedEdge == PitchNoteSheet.Edge.Start) grabbedNote.startMs else grabbedNote.endMs
             drawRect(
-                color = accentContent,
+                color = colors.accentContent,
                 topLeft = Offset(viewport.xOf(edgeMs) - 1.dp.toPx(), 0f),
                 size = Size(2.dp.toPx(), size.height),
             )
@@ -171,11 +167,11 @@ fun KaraokePitchRollView(
                 viewport.xOf(maxOf(box.fromMs, box.toMs)) - topLeft.x,
                 yOf(minOf(box.fromMidi, box.toMidi)) + rowHeight - topLeft.y,
             )
-            drawRect(accentContent.copy(alpha = 0.15f), topLeft, boxSize)
-            drawRect(accentContent, topLeft, boxSize, style = Stroke(width = 1.dp.toPx()))
+            drawRect(colors.accentContent.copy(alpha = NOTE_SELECTION_FILL_ALPHA), topLeft, boxSize)
+            drawRect(colors.accentContent, topLeft, boxSize, style = Stroke(width = 1.dp.toPx()))
         }
 
-        drawPlayhead(viewport.xOf(now))
+        drawPlayhead(colors = colors, viewport.xOf(now))
     }
 }
 
@@ -186,7 +182,7 @@ data class SelectionRect(val fromMs: Long, val toMs: Long, val fromMidi: Int, va
  * 고른 음표 양 끝의 손잡이. 막대보다 위아래로 삐져나와, 막대가 얇아도 잡을 곳이 보인다.
  * 막대가 짧으면 손잡이를 막대 바깥에 붙여, 손잡이가 막대를 덮어 음표가 보이지 않는 일을 막는다.
  */
-private fun DrawScope.drawNoteHandles(left: Float, right: Float, rowTop: Float, rowHeight: Float) {
+private fun DrawScope.drawNoteHandles(colors: JellyTubeColors, left: Float, right: Float, rowTop: Float, rowHeight: Float) {
     val width = 6.dp.toPx()
     val overhang = 6.dp.toPx()
     val handleSize = Size(width, rowHeight + overhang * 2)
@@ -197,7 +193,7 @@ private fun DrawScope.drawNoteHandles(left: Float, right: Float, rowTop: Float, 
         if (isShort) right else right - width / 2,
     ).forEach { x ->
         drawRoundRect(
-            color = accentContent,
+            color = colors.accentContent,
             topLeft = Offset(x, rowTop - overhang),
             size = handleSize,
             cornerRadius = corner,
@@ -205,12 +201,12 @@ private fun DrawScope.drawNoteHandles(left: Float, right: Float, rowTop: Float, 
     }
 }
 
-private fun DrawScope.drawPlayhead(x: Float) {
+private fun DrawScope.drawPlayhead(colors: JellyTubeColors, x: Float) {
     val halfWidth = 1.dp.toPx()
     // 0초와 끝에서 선의 절반이 화면 밖으로 잘리지 않게 안쪽으로 붙인다.
     val left = (x - halfWidth).coerceIn(0f, size.width - halfWidth * 2)
     drawRect(
-        color = accentMid,
+        color = colors.accentMid,
         topLeft = Offset(left, 0f),
         size = Size(2.dp.toPx(), size.height),
     )

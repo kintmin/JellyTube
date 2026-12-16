@@ -21,14 +21,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -58,37 +59,33 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.kintmin.presentation.component.artwork.FittedArtwork
+import com.kintmin.presentation.component.artwork.FullScreenImageViewer
+import com.kintmin.presentation.component.artwork.fittedArtworkHeight
+import com.kintmin.presentation.designsystem.component.BottomActionBar
+import com.kintmin.presentation.designsystem.component.BottomActionButton
+import com.kintmin.presentation.designsystem.component.JellyTubeDropdownMenu
+import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
+import com.kintmin.presentation.designsystem.component.list.SectionHeader
+import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
+import com.kintmin.presentation.designsystem.theme.topOnly
+import com.kintmin.presentation.layout.SideColumnWidth
+import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.platform.device.AppPermission
+import com.kintmin.presentation.platform.device.isDeviceAudioLibrarySupported
 import com.kintmin.presentation.platform.device.rememberPermissionController
 import com.kintmin.presentation.platform.rememberToaster
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.theme.destructiveContent
-import com.kintmin.presentation.theme.overlayContent
-import com.kintmin.presentation.theme.overlayScrim
-import com.kintmin.presentation.theme.topAppBarIconSize
 import com.kintmin.presentation.ui.audio_media_detail.dialog.AudioEditRevertDialog
-import com.kintmin.presentation.ui.audio_media_detail.dialog.MoveToDeviceDialog
-import com.kintmin.presentation.platform.device.isDeviceAudioLibrarySupported
-import androidx.compose.material.icons.rounded.PhoneAndroid
 import com.kintmin.presentation.ui.audio_media_detail.dialog.KaraokeUnlinkDialog
+import com.kintmin.presentation.ui.audio_media_detail.dialog.MoveToDeviceDialog
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionProgressIndicator
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionRowView
-import androidx.compose.material.icons.rounded.GraphicEq
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionUnlinkButton
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaDescriptionView
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaDetailInfoView
-import com.kintmin.presentation.component.BottomActionBar
-import com.kintmin.presentation.component.BottomActionButton
-import com.kintmin.presentation.component.DetailTopAppBar
-import com.kintmin.presentation.component.artwork.FittedArtwork
-import com.kintmin.presentation.component.artwork.FullScreenImageViewer
-import com.kintmin.presentation.component.window.SideColumnWidth
-import com.kintmin.presentation.component.artwork.fittedArtworkHeight
-import com.kintmin.presentation.component.JellyTubeDropdownMenu
-import com.kintmin.presentation.component.list.SectionHeader
-import com.kintmin.presentation.component.window.isLandscapeWindow
 import com.kintmin.presentation.ui.playlist_edit.dialog.DeleteFullAudioMediaListDialog
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -227,6 +224,7 @@ fun AudioMediaDetailScreen(
                             contentAlignment = Alignment.Center,
                         ) {
                             CircularProgressIndicator(
+                                color = JellyTubeProgressIndicatorDefaults.color,
                                 modifier = Modifier.size(18.dp),
                                 strokeWidth = 2.dp,
                             )
@@ -236,7 +234,7 @@ fun AudioMediaDetailScreen(
                             IconButton(onClick = { isMenuExpanded = true }) {
                                 Icon(
                                     imageVector = Icons.Rounded.MoreVert,
-                                    modifier = Modifier.size(topAppBarIconSize),
+                                    modifier = Modifier.size(JellyTubeTopAppBarDefaults.iconSize),
                                     contentDescription = "더보기",
                                 )
                             }
@@ -246,7 +244,7 @@ fun AudioMediaDetailScreen(
                             ) {
                                 DropdownMenuItem(
                                     text = { Text("음원 파일 삭제") },
-                                    colors = MenuDefaults.itemColors(textColor = destructiveContent),
+                                    colors = MenuDefaults.itemColors(textColor = JellyTubeTheme.colors.destructiveContent),
                                     onClick = {
                                         isMenuExpanded = false
                                         isShowDialog = true
@@ -267,7 +265,7 @@ fun AudioMediaDetailScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                        .clip(MaterialTheme.shapes.large.topOnly())
                         .background(MaterialTheme.colorScheme.background)
                         .padding(top = 20.dp)
                 ) {
@@ -278,7 +276,7 @@ fun AudioMediaDetailScreen(
 
                     if (!data.isDeleted) {
                         HorizontalDivider(
-                            modifier = Modifier.padding(vertical = 20.dp, horizontal = 16.dp),
+                            modifier = Modifier.padding(vertical = 20.dp, horizontal = screenHorizontalMargin),
                             color = MaterialTheme.colorScheme.outlineVariant,
                         )
 
@@ -371,7 +369,7 @@ fun AudioMediaDetailScreen(
                         }
 
                         HorizontalDivider(
-                            modifier = Modifier.padding(vertical = 20.dp, horizontal = 16.dp),
+                            modifier = Modifier.padding(vertical = 20.dp, horizontal = screenHorizontalMargin),
                             color = MaterialTheme.colorScheme.outlineVariant,
                         )
                     }
@@ -382,8 +380,8 @@ fun AudioMediaDetailScreen(
                             Text(
                                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
                                 text = "아직 추가된 플레이리스트가 없습니다.",
-                                fontSize = 16.sp,
-                                color = contentMuted,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = JellyTubeTheme.colors.contentMuted,
                             )
                         }
                     }
@@ -402,21 +400,21 @@ fun AudioMediaDetailScreen(
                         .clickable {
                             navigateToPlaylistDetailScreen(data.playlists[index].playlistId, data.audioMediaId)
                         }
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                        .padding(horizontal = screenHorizontalMargin, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         modifier = Modifier.weight(1f),
                         text = data.playlists[index].playlistName,
-                        fontSize = 16.sp,
+                        style = MaterialTheme.typography.bodyLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         modifier = Modifier.padding(start = 12.dp),
                         text = "${data.playlists[index].playlistAddedTime} 추가",
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }
@@ -430,7 +428,7 @@ fun AudioMediaDetailScreen(
                             .padding(bottom = 24.dp),
                     ) {
                         HorizontalDivider(
-                            modifier = Modifier.padding(vertical = 20.dp, horizontal = 16.dp),
+                            modifier = Modifier.padding(vertical = 20.dp, horizontal = screenHorizontalMargin),
                             color = MaterialTheme.colorScheme.outlineVariant,
                         )
                         AudioMediaDescriptionView(description = data.audioMediaDescription)
@@ -447,11 +445,11 @@ fun AudioMediaDetailScreen(
                         .padding(end = 16.dp, bottom = 16.dp)
                         .size(32.dp)
                         .background(
-                            color = overlayScrim,
+                            color = JellyTubeTheme.colors.overlayScrim,
                             shape = CircleShape,
                         )
                         .padding(6.dp),
-                    tint = overlayContent,
+                    tint = JellyTubeTheme.colors.overlayContent,
                 )
             }
         }

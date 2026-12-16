@@ -22,8 +22,7 @@ import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import okio.Path.Companion.toPath
 
 /** 그림이 없으면 음표를 그린다. 크기·모양·바닥색은 [modifier] 가 정한다. */
@@ -32,7 +31,7 @@ fun AudioArtwork(
     imageFileFullPath: String?,
     modifier: Modifier = Modifier,
     placeholderIconSize: Dp = 24.dp,
-    placeholderTint: Color = contentMuted,
+    placeholderTint: Color = JellyTubeTheme.colors.contentMuted,
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     Box(

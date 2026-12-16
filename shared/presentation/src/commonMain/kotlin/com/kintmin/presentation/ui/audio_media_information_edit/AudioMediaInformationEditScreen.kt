@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,23 +45,24 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.audio_media.rule.AudioMediaTextLimit
 import com.kintmin.domain.common.flattenNewlines
+import com.kintmin.presentation.component.artwork.EditableArtwork
+import com.kintmin.presentation.component.artwork.fittedArtworkHeight
+import com.kintmin.presentation.designsystem.component.AccentTextButton
+import com.kintmin.presentation.designsystem.component.JellyTubeBottomSheet
+import com.kintmin.presentation.designsystem.component.keepScrollInsideSheet
+import com.kintmin.presentation.designsystem.component.list.SectionHeader
+import com.kintmin.presentation.designsystem.component.text_field.UnderlineTextField
+import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
+import com.kintmin.presentation.layout.SideColumnWidth
+import com.kintmin.presentation.layout.imeAwareContentWindowInsets
+import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.platform.picker.rememberImagePicker
 import com.kintmin.presentation.platform.rememberToaster
-import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionRowView
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionUnlinkButton
 import com.kintmin.presentation.ui.audio_media_information_edit.dialog.RemoveLinkedPlaylistDialog
-import com.kintmin.presentation.component.DetailTopAppBar
-import com.kintmin.presentation.component.artwork.EditableArtwork
-import com.kintmin.presentation.component.bottom_sheet.JellyTubeBottomSheet
-import com.kintmin.presentation.component.list.SectionHeader
-import com.kintmin.presentation.component.window.SideColumnWidth
-import com.kintmin.presentation.component.text_field.UnderlineTextField
-import com.kintmin.presentation.component.artwork.fittedArtworkHeight
-import com.kintmin.presentation.component.window.imeAwareContentWindowInsets
-import com.kintmin.presentation.component.window.isLandscapeWindow
-import com.kintmin.presentation.component.bottom_sheet.keepScrollInsideSheet
-import com.kintmin.presentation.ui.main.playlist.list_item.PlaylistAddButtonView
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -166,7 +168,7 @@ fun AudioMediaInformationEditScreen(
         }
         val infoItems: LazyListScope.() -> Unit = {
             item {
-                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                Column(modifier = Modifier.padding(horizontal = screenHorizontalMargin)) {
                     UnderlineTextField(
                         label = "제목",
                         value = audioMediaName,
@@ -207,9 +209,10 @@ fun AudioMediaInformationEditScreen(
                 SectionHeader(
                     text = "연결된 플레이리스트",
                     action = {
-                        PlaylistAddButtonView(
+                        AccentTextButton(
                             text = "추가",
                             onClick = { sendIntent(AudioMediaInformationEditIntent.OnClickShowAddPlaylistBottomSheet) },
+                            icon = Icons.Rounded.Add,
                         )
                     },
                 )

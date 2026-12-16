@@ -4,6 +4,7 @@ import androidx.compose.animation.core.EaseIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -22,7 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -40,26 +41,25 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.animation.FocusSpreadOverlay
-import com.kintmin.presentation.platform.screen.ReportFullyDrawnEffect
-import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.component.list.rememberListItemFocusState
-import com.kintmin.presentation.component.reorder.rememberReorderState
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.topAppBarDetailTitleFontSize
-import com.kintmin.presentation.theme.topAppBarDetailTitleLineHeight
-import com.kintmin.presentation.theme.topAppBarHeight
-import com.kintmin.presentation.component.BackNavigationIconButton
-import com.kintmin.presentation.component.window.isLandscapeWindow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.lazy.LazyListScope
-import com.kintmin.presentation.component.text_field.CollapsibleSearchField
-import com.kintmin.presentation.component.reorder.ReorderableItem
-import com.kintmin.presentation.component.text_field.SearchToggleButton
+import com.kintmin.presentation.designsystem.component.text_field.CollapsibleSearchField
+import com.kintmin.presentation.designsystem.component.text_field.SearchToggleButton
+import com.kintmin.presentation.designsystem.component.top_app_bar.BackNavigationIconButton
+import com.kintmin.presentation.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.TopAppBarDetailTitleStyle
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
+import com.kintmin.presentation.gesture.reorder.ReorderableItem
+import com.kintmin.presentation.gesture.reorder.rememberReorderState
+import com.kintmin.presentation.layout.isLandscapeWindow
+import com.kintmin.presentation.platform.rememberToaster
+import com.kintmin.presentation.platform.screen.ReportFullyDrawnEffect
+import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeSwitchDialog
 import com.kintmin.presentation.ui.player_bar.PlayerBar
 import com.kintmin.presentation.ui.player_bar.PlayerBarIntent
 import com.kintmin.presentation.ui.player_bar.PlayerBarUiState
 import com.kintmin.presentation.ui.player_bar.PlayerBarViewModel
-import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeSwitchDialog
+import com.kintmin.presentation.ui.playlist_detail.dialog.AudioUnavailableDialog
 import com.kintmin.presentation.ui.playlist_detail.header.PlaylistDetailActionButtonsView
 import com.kintmin.presentation.ui.playlist_detail.header.PlaylistDetailHeaderEvent
 import com.kintmin.presentation.ui.playlist_detail.header.PlaylistDetailHeaderIntent
@@ -68,7 +68,6 @@ import com.kintmin.presentation.ui.playlist_detail.header.PlaylistDetailHeaderVi
 import com.kintmin.presentation.ui.playlist_detail.header.PlaylistDetailHeaderViewModel
 import com.kintmin.presentation.ui.playlist_detail.header.PlaylistDetailPlaybackTogglesView
 import com.kintmin.presentation.ui.playlist_detail.list.PlaylistDetailListEmptyView
-import com.kintmin.presentation.ui.playlist_detail.dialog.AudioUnavailableDialog
 import com.kintmin.presentation.ui.playlist_detail.list.PlaylistDetailListEvent
 import com.kintmin.presentation.ui.playlist_detail.list.PlaylistDetailListIntent
 import com.kintmin.presentation.ui.playlist_detail.list.PlaylistDetailListItemUiState
@@ -188,7 +187,7 @@ fun PlaylistDetailScreen(
         topInset = if (isSideBySide) {
             0.dp
         } else {
-            WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + topAppBarHeight
+            WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + JellyTubeTopAppBarDefaults.height
         },
     )
     var isSearchFieldVisible by rememberSaveable { mutableStateOf(false) }
@@ -358,12 +357,11 @@ fun PlaylistDetailScreen(
             if (isSideBySide) return@Scaffold
             val progress = topBarProgress.value
             TopAppBar(
-                expandedHeight = topAppBarHeight,
+                expandedHeight = JellyTubeTopAppBarDefaults.height,
                 title = {
                     Text(
                         headerData.name,
-                        fontSize = topAppBarDetailTitleFontSize,
-                        lineHeight = topAppBarDetailTitleLineHeight,
+                        style = TopAppBarDetailTitleStyle,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = progress)
@@ -373,7 +371,7 @@ fun PlaylistDetailScreen(
                     BackNavigationIconButton(onClick = { navigateToBack() })
                 },
                 actions = { searchToggle() },
-                colors = TopAppBarDefaults.topAppBarColors(
+                colors = JellyTubeTopAppBarDefaults.colors(
                     containerColor = MaterialTheme.colorScheme.background.copy(alpha = progress)
                 )
             )
@@ -402,7 +400,7 @@ fun PlaylistDetailScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                            .padding(horizontal = screenHorizontalMargin, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         PlaylistDetailPlaybackTogglesView(

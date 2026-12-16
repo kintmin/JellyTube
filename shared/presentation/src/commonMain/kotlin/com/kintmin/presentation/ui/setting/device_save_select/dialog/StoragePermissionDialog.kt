@@ -2,8 +2,8 @@ package com.kintmin.presentation.ui.setting.device_save_select.dialog
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.dialog.JellyTubeConfirmDialog
+import com.kintmin.presentation.designsystem.component.dialog.JellyTubeConfirmDialog
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /** "다시 묻지 않음" 으로 거부되면 OS 가 권한 창을 띄우지 않아 설정으로 보내는 것이 유일한 길이다. */
 @Composable

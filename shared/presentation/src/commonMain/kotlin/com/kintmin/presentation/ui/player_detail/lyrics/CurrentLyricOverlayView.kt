@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,13 +27,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.artworkBackdropFallback
-import com.kintmin.presentation.theme.overlayContent
-import com.kintmin.presentation.theme.overlayContentSecondary
-import com.kintmin.presentation.theme.overlayScrimSoft
-import com.kintmin.presentation.theme.overlayScrimStrong
+import com.kintmin.presentation.component.artwork.artworkBackdropFallback
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
@@ -85,8 +81,8 @@ fun CurrentLyricOverlayView(
                 .background(
                     Brush.verticalGradient(
                         0f to Color.Transparent,
-                        0.35f to overlayScrimSoft,
-                        1f to overlayScrimStrong,
+                        0.35f to JellyTubeTheme.colors.overlayScrimSoft,
+                        1f to JellyTubeTheme.colors.overlayScrimStrong,
                     ),
                 )
                 .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -96,9 +92,8 @@ fun CurrentLyricOverlayView(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = shownLine,
-                    color = overlayContent,
-                    fontSize = 16.sp,
-                    lineHeight = 20.sp,
+                    color = JellyTubeTheme.colors.overlayContent,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = if (shownTranslation == null) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
@@ -107,9 +102,8 @@ fun CurrentLyricOverlayView(
                 shownTranslation?.let { translationText ->
                     Text(
                         text = translationText,
-                        color = overlayContentSecondary,
-                        fontSize = 13.sp,
-                        lineHeight = 16.sp,
+                        color = JellyTubeTheme.colors.overlayContentSecondary,
+                        style = MaterialTheme.typography.bodySmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,

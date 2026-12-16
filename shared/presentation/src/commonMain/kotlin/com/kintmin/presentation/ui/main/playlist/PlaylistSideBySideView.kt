@@ -17,8 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.playlist.model.PlaylistViewMode
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.window.SideColumnWidth
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.layout.SideColumnWidth
 
 /** 가로 화면. 왼쪽 기둥에 제목줄과 라이브러리를 세우고, 오른쪽 단은 내 플레이리스트에 높이를 다 준다. */
 @Composable

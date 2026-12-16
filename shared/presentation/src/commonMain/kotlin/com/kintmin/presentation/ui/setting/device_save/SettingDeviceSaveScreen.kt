@@ -20,14 +20,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.platform.device.DeviceSaveFlow
 import com.kintmin.presentation.platform.device.SystemSettingsTarget
 import com.kintmin.presentation.platform.device.deviceSaveFlow
 import com.kintmin.presentation.platform.device.rememberSystemSettingsOpener
 import com.kintmin.presentation.platform.rememberToaster
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.component.DetailTopAppBar
 import com.kintmin.presentation.ui.setting.device_save.ringtone.SettingDeviceSaveRingtoneScreen
 import com.kintmin.presentation.ui.setting.section.SettingActionGuideCardView
 
@@ -140,7 +139,7 @@ private fun StepGroup(
         Text(
             text = title,
             style = MaterialTheme.typography.labelLarge,
-            color = contentMuted,
+            color = JellyTubeTheme.colors.contentMuted,
         )
         content()
     }

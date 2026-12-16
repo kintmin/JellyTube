@@ -33,7 +33,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
@@ -48,27 +47,30 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kintmin.presentation.component.artwork.AudioArtwork
+import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistSelectorBottomSheet
+import com.kintmin.presentation.designsystem.component.JellyTubeBottomSheet
+import com.kintmin.presentation.designsystem.component.JellyTubeCardDefaults
+import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
+import com.kintmin.presentation.designsystem.component.list.JellyTubeListItemDefaults
+import com.kintmin.presentation.designsystem.component.list.SectionHeader
+import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.platform.device.AppPermission
 import com.kintmin.presentation.platform.device.SystemSettingsTarget
 import com.kintmin.presentation.platform.device.isDeviceAudioLibrarySupported
-import com.kintmin.presentation.platform.picker.rememberAudioFilePicker
-import com.kintmin.presentation.platform.picker.rememberAudioFolderPicker
 import com.kintmin.presentation.platform.device.rememberPermissionController
 import com.kintmin.presentation.platform.device.rememberSystemSettingsOpener
+import com.kintmin.presentation.platform.picker.rememberAudioFilePicker
+import com.kintmin.presentation.platform.picker.rememberAudioFolderPicker
 import com.kintmin.presentation.platform.rememberToaster
-import com.kintmin.presentation.theme.JellyTubeButtonColors
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.audio_add.import_sheet.AudioImportBottomSheetView
 import com.kintmin.presentation.ui.audio_add.dialog.DeviceAudioPermissionDialog
-import com.kintmin.presentation.component.artwork.AudioArtwork
-import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistSelectorBottomSheet
-import com.kintmin.presentation.component.bottom_sheet.JellyTubeBottomSheet
-import com.kintmin.presentation.component.list.SectionHeader
+import com.kintmin.presentation.ui.audio_add.import_sheet.AudioImportBottomSheetView
 import com.kintmin.presentation.ui.setting.section.SettingItemView
 import com.kintmin.presentation.ui.setting.section.SettingNavigateIcon
 import com.kintmin.presentation.ui.setting.section.SettingSwitchView
@@ -204,7 +206,7 @@ fun AudioAddView(
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(horizontal = screenHorizontalMargin),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             DestinationView(uiState = uiState, sendIntent = sendIntent)
@@ -267,7 +269,7 @@ private fun DestinationView(
     uiState: AudioAddUiState,
     sendIntent: (AudioAddIntent) -> Unit,
 ) {
-    Card(shape = MaterialTheme.shapes.medium) {
+    Card(shape = MaterialTheme.shapes.medium, colors = JellyTubeCardDefaults.cardColors()) {
         SettingItemView(
             title = "받을 재생목록",
             icon = Icons.Rounded.LibraryMusic,
@@ -381,7 +383,7 @@ private fun DeviceSaveCardView(onClick: () -> Unit) {
                 Text(
                     text = "저장한 곡을 알람음, 알림음, 벨소리로 쓸 수 있습니다",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
             }
             Icon(imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
@@ -445,7 +447,7 @@ private fun RecentCardView(
             Text(
                 text = item.description,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -470,7 +472,7 @@ private fun PhoneTransferBottomSheet(sendIntent: (AudioAddIntent) -> Unit) {
                     modifier = Modifier.clickable { sendIntent(intent) },
                     leadingContent = { Icon(imageVector = icon, contentDescription = null) },
                     headlineContent = { Text(title) },
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    colors = JellyTubeListItemDefaults.colors(),
                 )
             }
         }
@@ -499,6 +501,7 @@ private fun ImportProgressView(
             }
         }
         LinearProgressIndicator(
+            color = JellyTubeProgressIndicatorDefaults.color,
             modifier = Modifier.fillMaxWidth(),
             progress = { progress.doneCount.toFloat() / progress.totalCount },
         )

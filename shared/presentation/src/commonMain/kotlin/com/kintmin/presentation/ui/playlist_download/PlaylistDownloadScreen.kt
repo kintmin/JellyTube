@@ -1,8 +1,8 @@
 package com.kintmin.presentation.ui.playlist_download
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -27,14 +27,16 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.kintmin.presentation.designsystem.component.BottomActionBar
+import com.kintmin.presentation.designsystem.component.BottomActionButton
+import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
+import com.kintmin.presentation.designsystem.component.dialog.ConfirmStyle
+import com.kintmin.presentation.designsystem.component.dialog.JellyTubeConfirmDialog
+import com.kintmin.presentation.designsystem.component.list.EmptyStateView
+import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.platform.screen.KeepScreenOnEffect
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.BottomActionBar
-import com.kintmin.presentation.component.BottomActionButton
-import com.kintmin.presentation.component.dialog.ConfirmStyle
-import com.kintmin.presentation.component.DetailTopAppBar
-import com.kintmin.presentation.component.list.EmptyStateView
-import com.kintmin.presentation.component.dialog.JellyTubeConfirmDialog
 import com.kintmin.presentation.ui.playlist_download.view.PlaylistDownloadPreviewView
 import com.kintmin.presentation.ui.playlist_download.view.PlaylistDownloadResultView
 import com.kintmin.presentation.ui.setting.data_migration_receive.view.DataMigrationStageListView
@@ -120,7 +122,7 @@ fun PlaylistDownloadScreen(
             PlaylistDownloadPhase.Reading -> {
                 Box(modifier = Modifier.padding(innerPadding).fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        CircularProgressIndicator()
+                        CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color)
                         Text(modifier = Modifier.padding(top = 12.dp), text = "재생목록을 읽고 있습니다...")
                     }
                 }
@@ -139,7 +141,7 @@ fun PlaylistDownloadScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = screenHorizontalMargin, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (uiState.isRunning) {
@@ -167,7 +169,7 @@ fun PlaylistDownloadScreen(
                         Text(
                             text = "받던 곡까지 마치고 멈추는 중입니다. 받은 곡은 재생목록에 담습니다.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
                 }

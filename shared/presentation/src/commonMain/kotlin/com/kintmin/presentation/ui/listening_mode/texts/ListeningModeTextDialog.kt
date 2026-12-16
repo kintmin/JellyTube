@@ -19,12 +19,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.listening_mode.rule.ListeningModeTexts
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.destructiveContent
-import com.kintmin.presentation.component.dialog.DialogButtonRow
-import com.kintmin.presentation.component.dialog.DialogColumn
-import com.kintmin.presentation.component.dialog.JellyTubeDialog
-import com.kintmin.presentation.component.text_field.UnderlineTextField
+import com.kintmin.presentation.designsystem.component.dialog.DialogButtonRow
+import com.kintmin.presentation.designsystem.component.dialog.DialogColumn
+import com.kintmin.presentation.designsystem.component.dialog.JellyTubeDialog
+import com.kintmin.presentation.designsystem.component.text_field.UnderlineTextField
+import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /** 고칠 글씨. [id] 가 null 이면 새로 넣는다. */
 data class ListeningModeTextDialogTarget(val id: Long?, val content: String)
@@ -75,8 +75,9 @@ fun ListeningModeTextDialog(
                                 onRemove()
                                 onDismiss()
                             },
+                            colors = JellyTubeButtonColors.destructiveText(),
                         ) {
-                            Text(text = "지우기", color = destructiveContent, maxLines = 1)
+                            Text(text = "지우기", maxLines = 1)
                         }
                     }
                 },

@@ -37,22 +37,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.audio_media.model.AudioExportTarget
+import com.kintmin.presentation.designsystem.component.BottomActionBar
+import com.kintmin.presentation.designsystem.component.BottomActionButton
+import com.kintmin.presentation.designsystem.component.JellyTubeChipDefaults
+import com.kintmin.presentation.designsystem.component.text_field.CollapsibleSearchField
+import com.kintmin.presentation.designsystem.component.text_field.FloatingSearchFieldHeight
+import com.kintmin.presentation.designsystem.component.text_field.SearchToggleButton
+import com.kintmin.presentation.designsystem.component.text_field.floatingField
+import com.kintmin.presentation.designsystem.component.top_app_bar.SelectionTopAppBar
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.platform.device.AppPermission
 import com.kintmin.presentation.platform.device.DeviceSaveFlow
 import com.kintmin.presentation.platform.device.SystemSettingsTarget
 import com.kintmin.presentation.platform.device.deviceSaveFlow
-import com.kintmin.presentation.platform.share.rememberAudioFileSharer
 import com.kintmin.presentation.platform.device.rememberPermissionController
 import com.kintmin.presentation.platform.device.rememberSystemSettingsOpener
 import com.kintmin.presentation.platform.rememberToaster
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.component.BottomActionBar
-import com.kintmin.presentation.component.BottomActionButton
-import com.kintmin.presentation.component.text_field.CollapsibleSearchField
-import com.kintmin.presentation.component.text_field.FloatingSearchFieldHeight
-import com.kintmin.presentation.component.text_field.SearchToggleButton
-import com.kintmin.presentation.component.SelectionTopAppBar
-import com.kintmin.presentation.component.text_field.floatingField
+import com.kintmin.presentation.platform.share.rememberAudioFileSharer
 import com.kintmin.presentation.ui.setting.device_save_select.dialog.RingtoneDefaultChangeDialog
 import com.kintmin.presentation.ui.setting.device_save_select.dialog.RingtoneTooLongDialog
 import com.kintmin.presentation.ui.setting.device_save_select.dialog.StoragePermissionDialog
@@ -253,7 +255,7 @@ private fun ExportTargetSelector(
 ) {
     Column(
         modifier = Modifier
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = screenHorizontalMargin)
             .fillMaxWidth()
             .floatingField(MaterialTheme.shapes.large)
             .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.large)
@@ -262,12 +264,12 @@ private fun ExportTargetSelector(
         Text(
             text = "어떤 용도로 쓸지 고르세요",
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
             text = "고른 용도마다 복사본이 하나씩 생깁니다",
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.height(8.dp))
         FlowRow(
@@ -295,6 +297,7 @@ private fun ExportTargetSelector(
                     } else {
                         null
                     },
+                    colors = JellyTubeChipDefaults.filterChipColors(),
                 )
             }
         }
