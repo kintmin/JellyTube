@@ -1,38 +1,39 @@
 package com.kintmin.data.di
 
-import com.kintmin.data.audio_edit.AudioEditor
-import com.kintmin.data.audio_edit.AudioEditorImpl
-import com.kintmin.data.karaoke_pitch.IosPitchEstimator
-import com.kintmin.data.karaoke_pitch.IosPitchEstimatorBridge
-import com.kintmin.data.karaoke_pitch.PitchEstimator
-import com.kintmin.data.backup.BackupFolderAccess
-import com.kintmin.data.backup.BookmarkBackupFolderAccess
-import com.kintmin.data.data_migration.localDeviceName
-import com.kintmin.data.device_status.DeviceStatus
-import com.kintmin.data.device_status.DeviceStatusImpl
-import com.kintmin.data.file_share.FileShareServerRepository
-import com.kintmin.data.file_share.PlayableOnlyPcFileShareServerRepository
-import com.kintmin.data.file_share.createIosFileShareServerRepository
+import com.kintmin.data.bridge.IosLyricsTranslatorBridge
+import com.kintmin.data.bridge.IosPitchEstimatorBridge
+import com.kintmin.data.bridge.IosYoutubeTransferBridge
+import com.kintmin.data.device.DeviceStatus
+import com.kintmin.data.device.DeviceStatusImpl
+import com.kintmin.data.device.localDeviceName
+import com.kintmin.data.engine.audio_editor.AudioEditor
+import com.kintmin.data.engine.audio_editor.AudioEditorImpl
+import com.kintmin.data.engine.pitch.IosPitchEstimator
+import com.kintmin.data.engine.pitch.PitchEstimator
+import com.kintmin.data.engine.translation.IosLyricsTranslationEngine
+import com.kintmin.data.engine.translation.LyricsTranslator
+import com.kintmin.data.engine.transliteration.LyricsTransliterator
+import com.kintmin.data.engine.transliteration.LyricsTransliteratorImpl
+import com.kintmin.data.engine.transliteration.openIpadicDictionary
+import com.kintmin.data.file_share.client.MigrationDataSource
+import com.kintmin.data.file_share.client.MigrationDataSourceImpl
+import com.kintmin.data.file_share.server.createIosSharedFileShareServer
+import com.kintmin.data.file_share.server.pc_upload.PlayableOnlyPcUploadHandler
 import com.kintmin.data.local_datastore.createIosPreferencesDataStore
 import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_db.database.createIosJellyTubeDatabase
 import com.kintmin.data.local_file.FileManager
 import com.kintmin.data.local_file.FileManagerImpl
 import com.kintmin.data.local_file.KARAOKE_PITCH
+import com.kintmin.data.local_file.backup.BackupFolderAccess
+import com.kintmin.data.local_file.backup.BookmarkBackupFolderAccess
 import com.kintmin.data.local_file.downloadedAssetsDirectory
-import com.kintmin.data.network.data_source.MigrationDataSource
-import com.kintmin.data.network.data_source_impl.MigrationDataSourceImpl
-import com.kintmin.data.translation.IosLyricsTranslationEngine
-import com.kintmin.data.translation.IosLyricsTranslatorBridge
-import com.kintmin.data.translation.LyricsTranslator
-import com.kintmin.data.transliteration.LyricsTransliterator
-import com.kintmin.data.transliteration.LyricsTransliteratorImpl
-import com.kintmin.data.transliteration.openIpadicDictionary
-import com.kintmin.data.youtube.IosYoutubeAudioDownloader
-import com.kintmin.data.youtube.IosYoutubeTransferBridge
-import com.kintmin.data.youtube.YoutubeAudioDownloader
-import com.kintmin.domain.data_migration.repository.MigrationSendServerRepository
-import com.kintmin.domain.file_share.repository.PcFileShareServerRepository
+import com.kintmin.data.remote.youtube.transfer.IosYoutubeAudioDownloader
+import com.kintmin.data.remote.youtube.transfer.YoutubeAudioDownloader
+import com.kintmin.data.repository_impl.MigrationSendServerRepositoryImpl
+import com.kintmin.data.repository_impl.PcFileShareServerRepositoryImpl
+import com.kintmin.domain.device_transfer.repository.MigrationSendServerRepository
+import com.kintmin.domain.pc_file_share.repository.PcFileShareServerRepository
 import io.ktor.client.HttpClient
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -66,7 +67,7 @@ fun dataIosModule(
     }
 
     // PC 수신과 데이터 보내기가 한 서버를 같이 쓴다.
-    single { createIosFileShareServerRepository(get(), get(), get()) }
-    single<PcFileShareServerRepository> { PlayableOnlyPcFileShareServerRepository(get<FileShareServerRepository>()) }
-    single<MigrationSendServerRepository> { get<FileShareServerRepository>() }
+    single { createIosSharedFileShareServer(get(), get(), get()) }
+    single<PcFileShareServerRepository> { PcFileShareServerRepositoryImpl(get()) { PlayableOnlyPcUploadHandler(it) } }
+    single<MigrationSendServerRepository> { MigrationSendServerRepositoryImpl(get()) }
 }

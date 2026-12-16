@@ -4,11 +4,10 @@ import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.ListenableWorker
 import androidx.work.WorkerParameters
-import com.kintmin.domain.extension.parseBasicIsoDate
-import com.kintmin.domain.extension.startOfDayMillis
-import com.kintmin.domain.extension.toBasicIsoString
-import com.kintmin.domain.step.usecase.BackupStepSensorUseCase
-import kotlin.time.Clock
+import com.kintmin.domain.common.parseBasicIsoDate
+import com.kintmin.domain.common.startOfDayMillis
+import com.kintmin.domain.common.toBasicIsoString
+import com.kintmin.domain.step_count.usecase.BackupStepSensorUseCase
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
@@ -16,6 +15,7 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import kotlin.time.Clock
 
 class DailyResetImmediatelyWorker(
     context: Context,

@@ -11,8 +11,8 @@ import com.kintmin.domain.karaoke_pitch.model.PitchNoteSheet
 import com.kintmin.domain.karaoke_pitch.usecase.GetKaraokePitchStatusUseCase
 import com.kintmin.domain.karaoke_pitch.usecase.SaveKaraokePitchNotesUseCase
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.port.KaraokePlayer
-import com.kintmin.presentation.port.PlaybackController
+import com.kintmin.presentation.port.playback.KaraokePlayer
+import com.kintmin.presentation.port.playback.PlaybackController
 import com.kintmin.presentation.ui.karaoke_pitch_edit.KaraokePitchEditHistory.Step
 import com.kintmin.presentation.ui.karaoke_pitch_edit.navigation.KaraokePitchEditScreenRoute
 import kotlinx.coroutines.CancellationException
@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 /** 보기 화면처럼 원본 음원에 맞춘다. 음표의 시각이 원본 기준이다. */
 class KaraokePitchEditViewModel(
@@ -275,7 +276,7 @@ class KaraokePitchEditViewModel(
                 val positionMs = karaokePlayer.currentPositionMs
                 _uiState.update { it.copy(isPlaying = isPlaying, positionMs = positionMs ?: it.positionMs) }
             }
-            delay(POSITION_POLLING_INTERVAL_MS)
+            delay(POSITION_POLLING_INTERVAL)
         }
     }
 
@@ -303,7 +304,7 @@ class KaraokePitchEditViewModel(
     }
 
     private companion object {
-        const val POSITION_POLLING_INTERVAL_MS = 100L
+        val POSITION_POLLING_INTERVAL = 100.milliseconds
         const val RESTART_NEAR_END_MS = 500L
     }
 }

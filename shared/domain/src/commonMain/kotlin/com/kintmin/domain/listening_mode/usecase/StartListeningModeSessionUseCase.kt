@@ -2,7 +2,7 @@ package com.kintmin.domain.listening_mode.usecase
 
 import com.kintmin.domain.device.repository.DeviceStatusRepository
 import com.kintmin.domain.listening_mode.model.ListeningModeSession
-import com.kintmin.domain.listening_mode.repository.ListeningModeSessionRepository
+import com.kintmin.domain.listening_mode.repository.ListeningModeRepository
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
@@ -14,7 +14,7 @@ import com.kintmin.log.model.ErrorLog
  */
 class StartListeningModeSessionUseCase constructor(
     private val deviceStatusRepository: DeviceStatusRepository,
-    private val listeningModeSessionRepository: ListeningModeSessionRepository,
+    private val listeningModeSessionRepository: ListeningModeRepository,
     private val appLog: AppLog,
 ) {
     suspend operator fun invoke(nowMillis: Long) {

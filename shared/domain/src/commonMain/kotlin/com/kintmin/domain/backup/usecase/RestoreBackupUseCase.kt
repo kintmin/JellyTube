@@ -1,31 +1,31 @@
 package com.kintmin.domain.backup.usecase
 
-import com.kintmin.domain.app_setting.repository.AppSettingRepository
-import com.kintmin.domain.audio_media.ParallelDownloader
 import com.kintmin.domain.audio_media.model.downloadFailureCause
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
+import com.kintmin.domain.audio_media.rule.ParallelDownloader
+import com.kintmin.domain.audio_media.rule.SourceKey
+import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.backup.model.BackupContent
 import com.kintmin.domain.backup.repository.BackupRepository
 import com.kintmin.domain.common.suspendRunCatching
-import com.kintmin.domain.data_migration.MigrationFiles
-import com.kintmin.domain.data_migration.MigrationPlanner
-import com.kintmin.domain.audio_media.SourceKey
-import com.kintmin.domain.data_migration.applyMigratedDownloadSettings
-import com.kintmin.domain.data_migration.logText
-import com.kintmin.domain.data_migration.secretAudioMediaIds
-import com.kintmin.domain.data_migration.model.MigrationAudioMedia
-import com.kintmin.domain.data_migration.model.MigrationFailure
-import com.kintmin.domain.data_migration.model.MigrationFailureReason
-import com.kintmin.domain.data_migration.model.MigrationFile
-import com.kintmin.domain.data_migration.model.MigrationFileKind
-import com.kintmin.domain.data_migration.model.MigrationProgress
-import com.kintmin.domain.data_migration.model.MigrationSnapshot
-import com.kintmin.domain.data_migration.model.MigrationStage
-import com.kintmin.domain.data_migration.model.MigrationStagingArea
-import com.kintmin.domain.data_migration.model.MigrationSummary
-import com.kintmin.domain.data_migration.repository.DataMigrationRepository
+import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
+import com.kintmin.domain.device_transfer.model.MigrationFailure
+import com.kintmin.domain.device_transfer.model.MigrationFailureReason
+import com.kintmin.domain.device_transfer.model.MigrationFile
+import com.kintmin.domain.device_transfer.model.MigrationFileKind
+import com.kintmin.domain.device_transfer.model.MigrationProgress
+import com.kintmin.domain.device_transfer.model.MigrationSnapshot
+import com.kintmin.domain.device_transfer.model.MigrationStage
+import com.kintmin.domain.device_transfer.model.MigrationStagingArea
+import com.kintmin.domain.device_transfer.model.MigrationSummary
+import com.kintmin.domain.device_transfer.repository.DataMigrationRepository
+import com.kintmin.domain.device_transfer.rule.MigrationFiles
+import com.kintmin.domain.device_transfer.rule.MigrationPlanner
+import com.kintmin.domain.device_transfer.rule.applyMigratedDownloadSettings
+import com.kintmin.domain.device_transfer.rule.logText
+import com.kintmin.domain.device_transfer.rule.secretAudioMediaIds
 import com.kintmin.domain.playlist.repository.PlaylistRepository
-import com.kintmin.domain.youtube.YoutubeUrl
+import com.kintmin.domain.youtube.rule.YoutubeUrl
 import com.kintmin.log.AppLog
 import com.kintmin.log.model.DebugLog
 import com.kintmin.log.model.ErrorLog
@@ -37,7 +37,7 @@ import kotlinx.coroutines.withContext
 class RestoreBackupUseCase(
     private val dataMigrationRepository: DataMigrationRepository,
     private val playlistRepository: PlaylistRepository,
-    private val appSettingRepository: AppSettingRepository,
+    private val audioTrackRepository: AudioTrackRepository,
     private val audioMediaRepository: AudioMediaRepository,
     private val backupRepository: BackupRepository,
     private val appLog: AppLog,
@@ -93,7 +93,7 @@ class RestoreBackupUseCase(
             // 반영이 끝났다. 여기부터는 실패해도 기록만 한다.
             dataMigrationRepository.clearStaging(MigrationStagingArea.RESTORE).onFailure { logError("임시 공간 정리 실패", it) }
             backup.downloadSettings?.let { settings ->
-                suspendRunCatching { appSettingRepository.applyMigratedDownloadSettings(settings, plan, applied, target) }
+                suspendRunCatching { audioTrackRepository.applyMigratedDownloadSettings(settings, plan, applied, target) }
                     .onFailure { logError("다운로드 설정 반영 실패", it) }
             }
             adoptInstallIdIfFirstBackup(backup.installId)

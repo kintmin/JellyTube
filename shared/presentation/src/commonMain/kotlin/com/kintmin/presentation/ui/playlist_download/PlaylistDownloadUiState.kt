@@ -1,6 +1,6 @@
 package com.kintmin.presentation.ui.playlist_download
 
-import com.kintmin.presentation.port.model.RunningTask
+import com.kintmin.presentation.port.background_work.RunningTask
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationFailureItem
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageItem
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageKind

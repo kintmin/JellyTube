@@ -27,12 +27,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.domain.listening_stats.model.ListenedAudioMediaKind
+import com.kintmin.domain.listen_history.model.ListenedAudioMediaKind
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.ui.common.AudioArtwork
-import com.kintmin.presentation.ui.common.DetailTopAppBar
-import com.kintmin.presentation.ui.common.EmptyStateView
+import com.kintmin.presentation.component.artwork.AudioArtwork
+import com.kintmin.presentation.component.DetailTopAppBar
+import com.kintmin.presentation.component.list.EmptyStateView
 import com.kintmin.presentation.ui.main.my_music.title
 import kotlinx.datetime.number
 import org.koin.compose.viewmodel.koinViewModel

@@ -2,7 +2,7 @@ package com.kintmin.domain.audio_media.usecase
 
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
-import com.kintmin.domain.secret_mode.secretAudioMediaJudge
+import com.kintmin.domain.secret_mode.rule.secretAudioMediaJudge
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.ErrorLog

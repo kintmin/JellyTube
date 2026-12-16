@@ -25,12 +25,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.DetailTopAppBar
-import com.kintmin.presentation.ui.common.EmptyStateView
-import com.kintmin.presentation.ui.common.FloatingSearchFieldHeight
-import com.kintmin.presentation.ui.common.JellyTubeConfirmDialog
-import com.kintmin.presentation.ui.common.SearchField
-import com.kintmin.presentation.ui.common.floatingField
+import com.kintmin.presentation.component.DetailTopAppBar
+import com.kintmin.presentation.component.list.EmptyStateView
+import com.kintmin.presentation.component.text_field.FloatingSearchFieldHeight
+import com.kintmin.presentation.component.dialog.JellyTubeConfirmDialog
+import com.kintmin.presentation.component.text_field.SearchField
+import com.kintmin.presentation.component.text_field.floatingField
 import com.kintmin.presentation.ui.karaoke_search.list_item.KaraokeSearchItemView
 import org.koin.compose.viewmodel.koinViewModel
 

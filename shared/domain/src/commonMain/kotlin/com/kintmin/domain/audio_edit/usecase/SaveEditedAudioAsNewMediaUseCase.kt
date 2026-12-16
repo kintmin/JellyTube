@@ -1,12 +1,12 @@
 package com.kintmin.domain.audio_edit.usecase
 
-import com.kintmin.domain.app_setting.usecase.FetchPlaylistIdOnDownloadFlowUseCase
-import com.kintmin.domain.app_setting.usecase.FetchShouldInsertAtTopOnDownloadFlowUseCase
 import com.kintmin.domain.audio_edit.model.AudioEditPart
 import com.kintmin.domain.audio_edit.model.BlankEditedAudioName
 import com.kintmin.domain.audio_edit.model.EmptyAudioEditSegment
 import com.kintmin.domain.audio_edit.repository.AudioEditRepository
 import com.kintmin.domain.audio_media.model.AudioMedia
+import com.kintmin.domain.audio_track.usecase.FetchPlaylistIdOnDownloadFlowUseCase
+import com.kintmin.domain.audio_track.usecase.FetchShouldInsertAtTopOnDownloadFlowUseCase
 import com.kintmin.log.AppLog
 import com.kintmin.log.model.DebugLog
 import kotlinx.coroutines.flow.first

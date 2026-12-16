@@ -2,7 +2,6 @@ package com.kintmin.presentation.ui.main
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
-import com.kintmin.domain.app_setting.usecase.HomeNoticeShown
 import com.kintmin.domain.app_update.model.AppRelease
 import com.kintmin.domain.app_update.usecase.CheckAppUpdateOncePerDayUseCase
 import com.kintmin.domain.app_update.usecase.IgnoreAppUpdateUseCase
@@ -54,9 +53,10 @@ class MainViewModelAppUpdateTest {
             coEvery { this@mockk(any(), any(), any()) } returns result
         },
         ignoreAppUpdateUseCase = ignore,
-        fetchHomeNoticeShownUseCase = mockk { every { this@mockk() } returns flowOf(HomeNoticeShown(notification = true, backup = true)) },
+        fetchNotificationNoticeShownFlowUseCase = mockk { every { this@mockk() } returns flowOf(true) },
         markNotificationNoticeShownUseCase = mockk(relaxed = true),
         markBackupNoticeShownUseCase = mockk(relaxed = true),
+        fetchBackupNoticeShownFlowUseCase = mockk { every { this@mockk() } returns flowOf(true) },
         fetchBackupStatusFlowUseCase = mockk { every { this@mockk() } returns flowOf(BackupStatus(null, null, null, null)) },
         fetchLibraryEmptyFlowUseCase = mockk { every { this@mockk() } returns flowOf(false) },
     )

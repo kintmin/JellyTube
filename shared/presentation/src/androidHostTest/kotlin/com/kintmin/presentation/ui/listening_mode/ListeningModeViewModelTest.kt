@@ -1,27 +1,27 @@
 package com.kintmin.presentation.ui.listening_mode
 
-import com.kintmin.domain.app_setting.ListeningModeTexts
-import com.kintmin.domain.app_setting.model.ListeningModeCamera
-import com.kintmin.domain.app_setting.model.ListeningModeEffects
-import com.kintmin.domain.app_setting.model.ListeningModeLayout
-import com.kintmin.domain.app_setting.model.ListeningModePin
-import com.kintmin.domain.app_setting.model.ListeningModePlaybackBarStyle
-import com.kintmin.domain.app_setting.model.ListeningModeScreenEffect
-import com.kintmin.domain.app_setting.model.ListeningModeWeather
-import com.kintmin.domain.app_setting.usecase.FetchListeningModeLayoutFlowUseCase
-import com.kintmin.domain.app_setting.usecase.UpdateListeningModeLayoutUseCase
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
+import com.kintmin.domain.listening_mode.model.ListeningModeCamera
+import com.kintmin.domain.listening_mode.model.ListeningModeEffects
+import com.kintmin.domain.listening_mode.model.ListeningModeLayout
+import com.kintmin.domain.listening_mode.model.ListeningModePin
+import com.kintmin.domain.listening_mode.model.ListeningModePlaybackBarStyle
+import com.kintmin.domain.listening_mode.model.ListeningModeScreenEffect
+import com.kintmin.domain.listening_mode.model.ListeningModeWeather
+import com.kintmin.domain.listening_mode.rule.ListeningModeTexts
 import com.kintmin.domain.listening_mode.usecase.EndListeningModeSessionUseCase
+import com.kintmin.domain.listening_mode.usecase.FetchListeningModeLayoutFlowUseCase
 import com.kintmin.domain.listening_mode.usecase.StartListeningModeSessionUseCase
+import com.kintmin.domain.listening_mode.usecase.UpdateListeningModeLayoutUseCase
 import com.kintmin.domain.lyrics.model.LyricsLine
 import com.kintmin.domain.lyrics.usecase.GetLyricsVariantUseCase
 import com.kintmin.domain.lyrics.usecase.GetPlaybackLyricsUseCase
 import com.kintmin.domain.playlist.model.Playlist
 import com.kintmin.domain.playlist.usecase.GetPlaylistUseCase
-import com.kintmin.presentation.port.PlaybackController
-import com.kintmin.presentation.port.model.MediaControlData
+import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.port.playback.MediaControlData
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -45,6 +45,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -105,7 +106,7 @@ class ListeningModeViewModelTest {
         val steps = mutableListOf<String>()
         coEvery { startSession(any()) } coAnswers {
             steps += "남기기 시작"
-            delay(100)
+            delay(100.milliseconds)
             steps += "남기기 끝"
         }
         coEvery { endSession() } coAnswers { steps += "지우기" }

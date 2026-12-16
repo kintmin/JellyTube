@@ -2,14 +2,14 @@ package com.kintmin.presentation.ui.main.floating_action
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.kintmin.domain.app_setting.usecase.UpdatePlaylistIdOnDownloadUseCase
+import com.kintmin.domain.audio_track.usecase.UpdatePlaylistIdOnDownloadUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
-import com.kintmin.domain.youtube.YoutubeUrl
-import com.kintmin.domain.youtube.YoutubeUrlKind
+import com.kintmin.domain.youtube.model.YoutubeUrlKind
+import com.kintmin.domain.youtube.rule.YoutubeUrl
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.ui.common.DownloadPlaylistUiState
+import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistUiState
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted

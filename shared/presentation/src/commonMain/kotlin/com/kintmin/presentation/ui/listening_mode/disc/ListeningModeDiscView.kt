@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.min
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.vinylDisc
 import com.kintmin.presentation.theme.vinylRim
-import com.kintmin.presentation.ui.common.AudioArtwork
+import com.kintmin.presentation.component.artwork.AudioArtwork
 import com.kintmin.presentation.ui.listening_mode.ListeningModeTrackUiState
 import com.kintmin.presentation.ui.listening_mode.glass.GlassPlateRegistry
 import com.kintmin.presentation.ui.listening_mode.glass.rememberGlassPlateRegistry

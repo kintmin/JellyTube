@@ -1,6 +1,6 @@
 package com.kintmin.presentation.ui.main.playlist
 
-import com.kintmin.domain.app_setting.model.PlaylistViewMode
+import com.kintmin.domain.playlist.model.PlaylistViewMode
 
 data class PlaylistUiState(
     val playlists: List<PlaylistItemUiState> = emptyList(),

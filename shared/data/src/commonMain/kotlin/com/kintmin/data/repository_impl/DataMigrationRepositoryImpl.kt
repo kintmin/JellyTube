@@ -1,33 +1,34 @@
 package com.kintmin.data.repository_impl
 
-import com.kintmin.data.data_migration.DeviceAudioTransferName
-import com.kintmin.data.data_migration.isPlayableAudioExtension
-import com.kintmin.data.data_migration.toExport
+import com.kintmin.data.device.isPlayableAudioExtension
+import com.kintmin.data.file_share.DeviceAudioTransferName
+import com.kintmin.data.file_share.client.MigrationDataSource
+import com.kintmin.data.file_share.toExport
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_file.FileManager
-import com.kintmin.data.network.data_source.MigrationDataSource
+import com.kintmin.data.local_file.systemFileSystem
 import com.kintmin.domain.common.suspendRunCatching
-import com.kintmin.domain.data_migration.MigrationFiles
-import com.kintmin.domain.data_migration.MigrationScopes
-import com.kintmin.domain.data_migration.model.MigrationApplyResult
-import com.kintmin.domain.data_migration.model.MigrationAudioMedia
-import com.kintmin.domain.data_migration.model.MigrationEndpoint
-import com.kintmin.domain.data_migration.model.MigrationExport
-import com.kintmin.domain.data_migration.model.MigrationFile
-import com.kintmin.domain.data_migration.model.MigrationFileEntry
-import com.kintmin.domain.data_migration.model.MigrationFileKind
-import com.kintmin.domain.data_migration.model.MigrationFileUnavailableException
-import com.kintmin.domain.data_migration.model.MigrationPairRejectedException
-import com.kintmin.domain.data_migration.model.MigrationSourceBusyException
-import com.kintmin.domain.data_migration.model.MigrationSourceClosedException
-import com.kintmin.domain.data_migration.model.MigrationPlan
-import com.kintmin.domain.data_migration.model.MigrationScope
-import com.kintmin.domain.data_migration.model.MigrationSessionExpiredException
-import com.kintmin.domain.data_migration.model.MigrationSnapshot
-import com.kintmin.domain.data_migration.model.MigrationStagingArea
-import com.kintmin.domain.data_migration.model.MigrationSummary
-import com.kintmin.domain.data_migration.model.MigrationVersionMismatchException
-import com.kintmin.domain.data_migration.repository.DataMigrationRepository
+import com.kintmin.domain.device_transfer.model.MigrationApplyResult
+import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
+import com.kintmin.domain.device_transfer.model.MigrationEndpoint
+import com.kintmin.domain.device_transfer.model.MigrationExport
+import com.kintmin.domain.device_transfer.model.MigrationFile
+import com.kintmin.domain.device_transfer.model.MigrationFileEntry
+import com.kintmin.domain.device_transfer.model.MigrationFileKind
+import com.kintmin.domain.device_transfer.model.MigrationFileUnavailableException
+import com.kintmin.domain.device_transfer.model.MigrationPairRejectedException
+import com.kintmin.domain.device_transfer.model.MigrationPlan
+import com.kintmin.domain.device_transfer.model.MigrationScope
+import com.kintmin.domain.device_transfer.model.MigrationSessionExpiredException
+import com.kintmin.domain.device_transfer.model.MigrationSnapshot
+import com.kintmin.domain.device_transfer.model.MigrationSourceBusyException
+import com.kintmin.domain.device_transfer.model.MigrationSourceClosedException
+import com.kintmin.domain.device_transfer.model.MigrationStagingArea
+import com.kintmin.domain.device_transfer.model.MigrationSummary
+import com.kintmin.domain.device_transfer.model.MigrationVersionMismatchException
+import com.kintmin.domain.device_transfer.repository.DataMigrationRepository
+import com.kintmin.domain.device_transfer.rule.MigrationFiles
+import com.kintmin.domain.device_transfer.rule.MigrationScopes
 import com.kintmin.fileshare.FileShareConstants
 import io.ktor.client.plugins.ClientRequestException
 import io.ktor.http.HttpStatusCode
@@ -46,7 +47,7 @@ class DataMigrationRepositoryImpl constructor(
     private val migrationDataSource: MigrationDataSource,
 ) : DataMigrationRepository {
 
-    private val fileSystem = FileSystem.SYSTEM
+    private val fileSystem = systemFileSystem
 
     override suspend fun exportData(scope: MigrationScope): Result<MigrationExport> = withContext(Dispatchers.IO) {
         suspendRunCatching {
@@ -99,6 +100,7 @@ class DataMigrationRepositoryImpl constructor(
         suspendRunCatching { audioMediaFacade.fetchMigrationSnapshot() }
     }
 
+    /** 확장자가 내용과 맞다는 전제다. */
     override fun isPlayableAudioFile(fileName: String): Boolean =
         isPlayableAudioExtension(fileName.substringAfterLast('.', missingDelimiterValue = ""))
 
@@ -178,6 +180,7 @@ class DataMigrationRepositoryImpl constructor(
         }
     }
 
+    /** [fileFullPath] 를 옮기므로 호출자는 그 경로를 다시 읽지 않는다. */
     override suspend fun stageLocalFile(area: MigrationStagingArea, fileFullPath: String, file: MigrationFile): Result<Unit> = withContext(Dispatchers.IO) {
         suspendRunCatching {
             val staged = stagedPath(area, file)
@@ -213,6 +216,10 @@ class DataMigrationRepositoryImpl constructor(
         suspendRunCatching { fileSystem.deleteRecursively(stagingRoot(area), mustExist = false) }
     }
 
+    /**
+     * 나이를 읽어 가서 지우기를 따로 부르게 하지 않는다 — 그 사이에 새로 받아 둔 파일을 지우게 된다.
+     * 영역이 아닌 옛 자리는 아무도 읽지 않으므로 [area] 와 무관하게 함께 비운다.
+     */
     override suspend fun clearStaleStaging(area: MigrationStagingArea, idleSinceMillis: Long): Result<Unit> = withContext(Dispatchers.IO) {
         suspendRunCatching {
             val base = fileManager.getMigrationStagingDirPath().getOrThrow().toPath()

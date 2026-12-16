@@ -2,17 +2,17 @@ package com.kintmin.presentation.ui.setting
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.kintmin.domain.app_setting.usecase.FetchIsStepEnabledFlowUseCase
-import com.kintmin.domain.app_setting.usecase.UpdateIsStepEnabledUseCase
 import com.kintmin.domain.app_update.usecase.CheckAppUpdateUseCase
 import com.kintmin.domain.backup.model.BackupFolder
 import com.kintmin.domain.backup.model.BackupOutcome
 import com.kintmin.domain.backup.usecase.FetchBackupStatusFlowUseCase
 import com.kintmin.domain.backup.usecase.RegisterBackupFolderUseCase
+import com.kintmin.domain.step_count.usecase.FetchIsStepEnabledFlowUseCase
+import com.kintmin.domain.step_count.usecase.UpdateIsStepEnabledUseCase
 import com.kintmin.domain.user.usecase.FetchUserIdUseCase
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.port.StartAnomalyDataCheck
-import com.kintmin.presentation.port.StepMeasurementController
+import com.kintmin.presentation.port.background_work.StartAnomalyDataCheck
+import com.kintmin.presentation.port.sensor.StepMeasurementController
 import com.kintmin.presentation.ui.setting.backup_restore.isWarning
 import com.kintmin.presentation.ui.setting.backup_restore.toDescription
 import kotlinx.coroutines.channels.Channel

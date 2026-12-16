@@ -21,11 +21,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.domain.extension.flattenNewlines
-import com.kintmin.domain.playlist.PlaylistTextLimit
-import com.kintmin.presentation.ui.common.EditableArtwork
-import com.kintmin.presentation.ui.common.UnderlineTextField
+import com.kintmin.domain.common.flattenNewlines
+import com.kintmin.domain.playlist.rule.PlaylistTextLimit
 import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.component.artwork.EditableArtwork
+import com.kintmin.presentation.component.text_field.UnderlineTextField
 import com.kintmin.presentation.ui.playlist_edit.list.PlaylistEditListIntent
 
 @Composable

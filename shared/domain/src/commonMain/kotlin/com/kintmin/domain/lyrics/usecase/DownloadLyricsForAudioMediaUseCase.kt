@@ -1,12 +1,12 @@
 package com.kintmin.domain.lyrics.usecase
 
+import com.kintmin.domain.audio_media.usecase.BuildSongSearchQueryUseCase
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.common.suspendRunCatching
-import com.kintmin.domain.common_usecase.BuildSongSearchQueryUseCase
-import com.kintmin.domain.secret_mode.secretAudioMediaJudge
+import com.kintmin.domain.lyrics.model.LyricsVariant
+import com.kintmin.domain.secret_mode.rule.secretAudioMediaJudge
 import com.kintmin.log.AppLog
 import com.kintmin.log.model.DebugLog
-import com.kintmin.domain.lyrics.model.LyricsVariant
 import kotlin.math.abs
 
 /**

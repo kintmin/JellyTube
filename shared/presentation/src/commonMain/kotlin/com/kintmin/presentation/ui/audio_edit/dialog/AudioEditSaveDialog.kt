@@ -27,14 +27,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.domain.audio_media.AudioMediaTextLimit
-import com.kintmin.domain.extension.flattenNewlines
+import com.kintmin.domain.audio_media.rule.AudioMediaTextLimit
+import com.kintmin.domain.common.flattenNewlines
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.destructiveContent
-import com.kintmin.presentation.ui.common.DialogButtonRow
-import com.kintmin.presentation.ui.common.DialogColumn
-import com.kintmin.presentation.ui.common.JellyTubeDialog
-import com.kintmin.presentation.ui.common.UnderlineTextField
+import com.kintmin.presentation.component.dialog.DialogButtonRow
+import com.kintmin.presentation.component.dialog.DialogColumn
+import com.kintmin.presentation.component.dialog.JellyTubeDialog
+import com.kintmin.presentation.component.text_field.UnderlineTextField
 
 private enum class SaveMode { Overwrite, NewMedia }
 

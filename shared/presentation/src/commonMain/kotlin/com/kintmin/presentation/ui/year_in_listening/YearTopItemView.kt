@@ -22,7 +22,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.ui.common.AudioArtwork
+import com.kintmin.presentation.component.artwork.AudioArtwork
 
 @Composable
 internal fun YearTopItemView(rank: Int, item: YearTopItemUiState) {

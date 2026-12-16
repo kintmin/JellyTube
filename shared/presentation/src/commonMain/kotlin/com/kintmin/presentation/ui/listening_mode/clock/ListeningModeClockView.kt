@@ -17,6 +17,7 @@ import kotlin.time.Clock
 import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val MILLIS_PER_MINUTE = 60_000L
 
@@ -34,7 +35,7 @@ fun ListeningModeClockView(modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) {
         while (true) {
             // 분이 바뀌는 순간에 맞춰 깬다. 그 사이에는 다시 그릴 것이 없다.
-            delay(MILLIS_PER_MINUTE - Clock.System.now().toEpochMilliseconds() % MILLIS_PER_MINUTE)
+            delay((MILLIS_PER_MINUTE - Clock.System.now().toEpochMilliseconds() % MILLIS_PER_MINUTE).milliseconds)
             text = nowClockText()
         }
     }

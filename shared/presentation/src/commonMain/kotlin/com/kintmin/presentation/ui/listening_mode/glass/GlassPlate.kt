@@ -21,7 +21,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.platform.RainEffectGlass
+import com.kintmin.presentation.platform.effect.RainEffectGlass
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.glassPlateBorder
 import com.kintmin.presentation.theme.glassPlateFill

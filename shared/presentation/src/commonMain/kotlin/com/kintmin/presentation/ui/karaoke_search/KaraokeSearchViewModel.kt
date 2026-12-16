@@ -4,12 +4,13 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
-import com.kintmin.domain.common_usecase.BuildSongSearchQueryUseCase
-import com.kintmin.domain.karaoke.model.KaraokeSong
-import com.kintmin.domain.karaoke.usecase.ApplyKaraokeNumberToAudioMediaUseCase
-import com.kintmin.domain.karaoke.usecase.SearchKaraokeUseCase
+import com.kintmin.domain.audio_media.usecase.BuildSongSearchQueryUseCase
+import com.kintmin.domain.karaoke_number.model.KaraokeSong
+import com.kintmin.domain.karaoke_number.usecase.ApplyKaraokeNumberToAudioMediaUseCase
+import com.kintmin.domain.karaoke_number.usecase.SearchKaraokeUseCase
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.secret_mode.ExternalSearchConsent
+import com.kintmin.domain.secret_mode.rule.ExternalSearchConsent
+import com.kintmin.domain.secret_mode.usecase.IsSecretAudioMediaUseCase
 import com.kintmin.presentation.ui.karaoke_search.navigation.KaraokeSearchScreenRoute
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -26,7 +27,7 @@ class KaraokeSearchViewModel constructor(
     private val searchKaraokeUseCase: SearchKaraokeUseCase,
     buildSongSearchQueryUseCase: BuildSongSearchQueryUseCase,
     private val applyKaraokeNumberToAudioMediaUseCase: ApplyKaraokeNumberToAudioMediaUseCase,
-    private val externalSearchConsent: ExternalSearchConsent,
+    private val isSecretAudioMediaUseCase: IsSecretAudioMediaUseCase,
 ) : ViewModel() {
     private val route = savedStateHandle.toRoute<KaraokeSearchScreenRoute>()
     private val audioMediaId = route.audioMediaId
@@ -42,11 +43,13 @@ class KaraokeSearchViewModel constructor(
     private val eventChannel = Channel<KaraokeSearchEvent>(Channel.BUFFERED)
     val eventFlow: Flow<KaraokeSearchEvent> = eventChannel.receiveAsFlow()
 
+    private val externalSearchConsent = ExternalSearchConsent()
+
     private var searchJob: Job? = null
 
     init {
         viewModelScope.launch {
-            externalSearchConsent.prepare(audioMediaId)
+            externalSearchConsent.prepare(isSecretAudioMediaUseCase(audioMediaId))
             startSearch(initialQuery)
         }
     }

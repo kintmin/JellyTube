@@ -3,6 +3,7 @@ package com.kintmin.data.local_db.model
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.kintmin.domain.audio_media.rule.AudioMediaTextLimit
 import kotlin.time.Clock
 
 /**
@@ -64,3 +65,10 @@ data class AudioMediaEntity(
  */
 internal val AudioMediaEntity.displayImageFileNameWithExt: String?
     get() = customImageFileNameWithExt ?: imageFileNameWithExt
+
+/** 유튜브·파일 태그·다른 기기 어느 출처도 길이를 보장하지 않아 넣기 전에 자른다. */
+internal fun AudioMediaEntity.clampText(): AudioMediaEntity = copy(
+    name = AudioMediaTextLimit.clampName(name),
+    artist = AudioMediaTextLimit.clampArtist(artist),
+    description = AudioMediaTextLimit.clampDescription(description),
+)

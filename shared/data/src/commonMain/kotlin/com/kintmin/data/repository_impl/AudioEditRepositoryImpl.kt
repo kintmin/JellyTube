@@ -1,6 +1,6 @@
 package com.kintmin.data.repository_impl
 
-import com.kintmin.data.audio_edit.AudioEditor
+import com.kintmin.data.engine.audio_editor.AudioEditor
 import com.kintmin.data.local_db.dao.AudioEditProjectDao
 import com.kintmin.data.local_db.dao.AudioMediaDao
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
@@ -9,15 +9,15 @@ import com.kintmin.data.local_db.mapper.toAudioFile
 import com.kintmin.data.local_db.mapper.toDomain
 import com.kintmin.data.local_db.mapper.toTimelineJson
 import com.kintmin.data.local_db.model.AudioMediaEntity
-import com.kintmin.data.local_db.model.displayImageFileNameWithExt
 import com.kintmin.data.local_db.model.clampText
+import com.kintmin.data.local_db.model.displayImageFileNameWithExt
 import com.kintmin.data.local_file.FileManager
+import com.kintmin.domain.audio_edit.model.AudioEditAlreadySaving
 import com.kintmin.domain.audio_edit.model.AudioEditPart
 import com.kintmin.domain.audio_edit.model.AudioEditTimeline
 import com.kintmin.domain.audio_edit.model.AudioWaveform
 import com.kintmin.domain.audio_edit.model.EditedAudioSource
 import com.kintmin.domain.audio_edit.repository.AudioEditRepository
-import com.kintmin.domain.audio_edit.model.AudioEditAlreadySaving
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.common.suspendRunCatching
 import kotlinx.coroutines.Dispatchers
@@ -48,6 +48,7 @@ internal class AudioEditRepositoryImpl constructor(
 
     override fun observeSavingAudioMediaIds(): Flow<Set<Int>> = savingAudioMediaIds.asStateFlow()
 
+    /** 작업이 시작되기 전에도 중복 저장과 되돌리기를 막으려고, 저장을 맡기기 전에 미리 표시한다. */
     override fun reserveSaving(audioMediaId: Int): Boolean {
         val before = savingAudioMediaIds.getAndUpdate { it + audioMediaId }
         return audioMediaId !in before

@@ -16,23 +16,23 @@ import android.provider.MediaStore
 import android.provider.OpenableColumns
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
-import com.kintmin.data.backup.BackupFiles
-import com.kintmin.data.local_file.model.CopiedAudioInfo
-import com.kintmin.data.local_file.model.DeviceAudioFile
-import com.kintmin.data.local_file.model.DeviceAudioInfo
-import com.kintmin.data.local_file.model.ExportedAudioInfo
+import com.kintmin.data.local_file.backup.BackupFiles
+import com.kintmin.data.local_file.model.CopiedAudioDto
+import com.kintmin.data.local_file.model.DeviceAudioFileDto
+import com.kintmin.data.local_file.model.DeviceAudioMetadataDto
+import com.kintmin.data.local_file.model.ExportedAudioDto
 import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.domain.common.suspendRunCatching
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okio.Path
+import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.security.MessageDigest
 import java.util.UUID
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import okio.Path
-import okio.Path.Companion.toOkioPath
 
 internal class FileManagerImpl(
     private val appContext: Context,
@@ -113,7 +113,7 @@ internal class FileManagerImpl(
 
     override suspend fun fetchLyrics(fileNameWithExt: String) = core.fetchLyrics(fileNameWithExt)
 
-    override suspend fun copyAudioFromContentUri(contentUriString: String): Result<CopiedAudioInfo> = suspendRunCatching {
+    override suspend fun copyAudioFromContentUri(contentUriString: String): Result<CopiedAudioDto> = suspendRunCatching {
         withContext(Dispatchers.IO) {
             val uri = contentUriString.toUri()
             val contentResolver = appContext.contentResolver
@@ -141,7 +141,7 @@ internal class FileManagerImpl(
 
             val metadata = extractAudioMetadata(targetFile.absolutePath, fileName)
 
-            CopiedAudioInfo(
+            CopiedAudioDto(
                 fileNameWithExt = fileNameWithExt,
                 sha256Hex = sha256Hex,
                 title = metadata.title?.takeIf { it.isNotBlank() } ?: displayName?.substringBeforeLast("."),
@@ -167,7 +167,7 @@ internal class FileManagerImpl(
             } else null to null
         } ?: (null to null)
 
-    override suspend fun saveUploadedAudio(sourceFileFullPath: String, originalFileName: String): Result<CopiedAudioInfo> = suspendRunCatching {
+    override suspend fun saveUploadedAudio(sourceFileFullPath: String, originalFileName: String): Result<CopiedAudioDto> = suspendRunCatching {
         withContext(Dispatchers.IO) {
             val uploadedName = UploadedAudioFileName(originalFileName)
             val fileName = UUID.randomUUID().toString()
@@ -190,7 +190,7 @@ internal class FileManagerImpl(
 
             val metadata = extractAudioMetadata(targetFile.absolutePath, fileName)
 
-            CopiedAudioInfo(
+            CopiedAudioDto(
                 fileNameWithExt = fileNameWithExt,
                 sha256Hex = sha256Hex,
                 title = metadata.title?.takeIf { it.isNotBlank() } ?: uploadedName.fallbackTitle,
@@ -268,7 +268,7 @@ internal class FileManagerImpl(
     override suspend fun listPickedFolderAudio(folderId: String): Result<List<String>> =
         Result.failure(UnsupportedOperationException("Android 는 기기 폴더로 등록합니다."))
 
-    override suspend fun listDeviceAudio(): Result<List<DeviceAudioFile>> = suspendRunCatching {
+    override suspend fun listDeviceAudio(): Result<List<DeviceAudioFileDto>> = suspendRunCatching {
         withContext(Dispatchers.IO) {
             val collection = deviceAudioCollection()
             val folderColumn = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -278,7 +278,7 @@ internal class FileManagerImpl(
                 MediaStore.Audio.Media.DATA
             }
             val volumeColumn = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) MediaStore.Audio.Media.VOLUME_NAME else folderColumn
-            val files = mutableListOf<DeviceAudioFile>()
+            val files = mutableListOf<DeviceAudioFileDto>()
             appContext.contentResolver.query(
                 collection,
                 arrayOf(MediaStore.Audio.Media._ID, folderColumn, volumeColumn),
@@ -292,7 +292,7 @@ internal class FileManagerImpl(
                     } else {
                         File(raw).parent ?: continue
                     }
-                    files += DeviceAudioFile(
+                    files += DeviceAudioFileDto(
                         uri = ContentUris.withAppendedId(collection, cursor.getLong(0)).toString(),
                         folder = folder,
                     )
@@ -333,7 +333,7 @@ internal class FileManagerImpl(
         return ContextCompat.checkSelfPermission(appContext, permission) == PackageManager.PERMISSION_GRANTED
     }
 
-    override suspend fun readDeviceAudio(uri: String): Result<DeviceAudioInfo> = suspendRunCatching {
+    override suspend fun readDeviceAudio(uri: String): Result<DeviceAudioMetadataDto> = suspendRunCatching {
         withContext(Dispatchers.IO) {
             val contentUri = uri.toUri()
             val displayName = appContext.contentResolver.query(
@@ -342,7 +342,7 @@ internal class FileManagerImpl(
 
             val sha256Hex = sha256Hex(uri)
             val metadata = extractAudioMetadata(uri, UUID.randomUUID().toString())
-            DeviceAudioInfo(
+            DeviceAudioMetadataDto(
                 sha256Hex = sha256Hex,
                 title = metadata.title?.takeIf { it.isNotBlank() } ?: displayName?.substringBeforeLast("."),
                 artist = metadata.artist?.takeIf { it.isNotBlank() },
@@ -388,12 +388,12 @@ internal class FileManagerImpl(
         title: String,
         artist: String?,
         targetList: List<AudioExportTarget>,
-    ): Result<ExportedAudioInfo> = suspendRunCatching {
+    ): Result<ExportedAudioDto> = suspendRunCatching {
         withContext(Dispatchers.IO) {
             val dirTypes = targetList.distinct().map(::exportDirType)
             if (dirTypes.isEmpty()) throw Exception("내보낼 용도를 하나 이상 선택해야 합니다.")
             val exported = exportToPublicDirs(sourceAudioFileFullPath, title, artist, dirTypes)
-            ExportedAudioInfo(
+            ExportedAudioDto(
                 displayNameWithExt = exported.displayNameWithExt,
                 alreadyExported = !exported.insertedAny,
             )

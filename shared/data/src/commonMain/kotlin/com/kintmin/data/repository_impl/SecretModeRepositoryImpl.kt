@@ -13,6 +13,7 @@ class SecretModeRepositoryImpl constructor(
     private val datastoreUtil: DatastoreUtil,
 ) : SecretModeRepository {
 
+    // 메모리에만 둔다 — 앱이 다시 뜨면 꺼진 상태다.
     private val isEnabled = MutableStateFlow(false)
     override val isEnabledFlow: StateFlow<Boolean> = isEnabled.asStateFlow()
 

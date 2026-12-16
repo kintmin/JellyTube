@@ -1,46 +1,46 @@
 package com.kintmin.data.di
 
 import androidx.core.net.toUri
-import kotlinx.io.asSource
-import com.kintmin.data.audio_edit.AudioEditor
-import com.kintmin.data.audio_edit.AudioEditorImpl
-import com.kintmin.data.karaoke_pitch.AndroidPitchEstimator
-import com.kintmin.data.karaoke_pitch.PitchEstimator
-import com.kintmin.data.backup.BackupFolderAccess
-import com.kintmin.data.backup.TreeBackupFolderAccess
-import com.kintmin.data.data_migration.localDeviceName
-import com.kintmin.data.data_migration.toMigrationInstanceName
-import com.kintmin.data.device_status.DeviceStatus
-import com.kintmin.data.device_status.DeviceStatusImpl
-import com.kintmin.data.file_share.FileShareServerRepository
-import com.kintmin.data.file_share.KeepAliveByForegroundService
-import com.kintmin.data.file_share.NsdAdvertiser
+import com.kintmin.data.device.DeviceStatus
+import com.kintmin.data.device.DeviceStatusImpl
+import com.kintmin.data.device.localDeviceName
+import com.kintmin.data.engine.audio_editor.AudioEditor
+import com.kintmin.data.engine.audio_editor.AudioEditorImpl
+import com.kintmin.data.engine.pitch.AndroidPitchEstimator
+import com.kintmin.data.engine.pitch.PitchEstimator
+import com.kintmin.data.engine.translation.BergamotLyricsTranslationEngine
+import com.kintmin.data.engine.translation.LyricsTranslator
+import com.kintmin.data.engine.transliteration.LyricsTransliterator
+import com.kintmin.data.engine.transliteration.LyricsTransliteratorImpl
+import com.kintmin.data.engine.transliteration.openIpadicDictionary
+import com.kintmin.data.file_share.client.MigrationDataSource
+import com.kintmin.data.file_share.client.MigrationDataSourceImpl
+import com.kintmin.data.file_share.client.createLocalNetworkHttpClient
+import com.kintmin.data.file_share.server.SharedFileShareServer
+import com.kintmin.data.file_share.server.advertisement.NsdAdvertiser
+import com.kintmin.data.file_share.server.advertisement.toMigrationInstanceName
 import com.kintmin.data.local_datastore.createAndroidPreferencesDataStore
 import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_db.database.createAndroidJellyTubeDatabase
 import com.kintmin.data.local_file.FileManager
 import com.kintmin.data.local_file.FileManagerImpl
-import com.kintmin.data.network.createLocalNetworkHttpClient
-import com.kintmin.data.network.data_source.MigrationDataSource
-import com.kintmin.data.network.data_source_impl.MigrationDataSourceImpl
-import com.kintmin.data.translation.BergamotLyricsTranslationEngine
-import com.kintmin.data.translation.LyricsTranslator
-import com.kintmin.data.transliteration.LyricsTransliterator
-import com.kintmin.data.transliteration.LyricsTransliteratorImpl
-import com.kintmin.data.transliteration.openIpadicDictionary
-import com.kintmin.data.youtube.InProcessYoutubeAudioDownloader
-import com.kintmin.data.youtube.YoutubeAudioDownloader
-import com.kintmin.domain.data_migration.repository.MigrationSendServerRepository
-import com.kintmin.domain.file_share.repository.PcFileShareServerRepository
+import com.kintmin.data.local_file.backup.BackupFolderAccess
+import com.kintmin.data.local_file.backup.TreeBackupFolderAccess
+import com.kintmin.data.remote.youtube.transfer.InProcessYoutubeAudioDownloader
+import com.kintmin.data.remote.youtube.transfer.YoutubeAudioDownloader
+import com.kintmin.data.repository_impl.MigrationSendServerRepositoryImpl
+import com.kintmin.data.repository_impl.PcFileShareServerRepositoryImpl
+import com.kintmin.domain.device_transfer.repository.MigrationSendServerRepository
+import com.kintmin.domain.pc_file_share.repository.PcFileShareServerRepository
 import com.kintmin.domain.user.repository.UserRepository
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.io.asSource
 import okio.Path.Companion.toOkioPath
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
-import org.koin.dsl.binds
 import org.koin.dsl.module
 
 val dataAndroidModule: Module = module {
@@ -72,11 +72,11 @@ val dataAndroidModule: Module = module {
         val context = androidContext()
         val userRepository = get<UserRepository>()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        FileShareServerRepository(
+        SharedFileShareServer(
             scope = scope,
             appLog = get(),
             uploadTempDir = context.cacheDir.path,
-            receiveKeepAlive = KeepAliveByForegroundService,
+            receiveKeepAlive = get(),
             advertiser = NsdAdvertiser(context, scope, get()) {
                 toMigrationInstanceName(localDeviceName(context), userRepository.getUserId().getOrNull())
             },
@@ -85,5 +85,6 @@ val dataAndroidModule: Module = module {
             },
         )
     }
-        .binds(arrayOf(PcFileShareServerRepository::class, MigrationSendServerRepository::class))
+    single<PcFileShareServerRepository> { PcFileShareServerRepositoryImpl(get()) }
+    single<MigrationSendServerRepository> { MigrationSendServerRepositoryImpl(get()) }
 }

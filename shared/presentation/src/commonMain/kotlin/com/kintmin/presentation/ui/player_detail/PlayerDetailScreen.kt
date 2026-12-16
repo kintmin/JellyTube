@@ -80,14 +80,14 @@ import androidx.compose.ui.unit.sp
 import com.kintmin.presentation.animation.PlaybackPollingEffect
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
 import com.kintmin.presentation.platform.rememberToaster
-import com.kintmin.presentation.platform.windowSize
+import com.kintmin.presentation.platform.screen.windowSize
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.artworkBackdropFallback
 import com.kintmin.presentation.theme.overlayContent
 import com.kintmin.presentation.theme.overlayContentMuted
 import com.kintmin.presentation.theme.overlayContentSecondary
 import com.kintmin.presentation.theme.overlayScrimSoft
-import com.kintmin.presentation.ui.common.PlaybackToggleButton
+import com.kintmin.presentation.component.PlaybackToggleButton
 import com.kintmin.presentation.ui.player_detail.artwork.ARTWORK_TRANSITION_MILLIS
 import com.kintmin.presentation.ui.player_detail.artwork.PlayerArtworkView
 import com.kintmin.presentation.ui.player_detail.artwork.isFor
@@ -111,6 +111,7 @@ import kotlin.math.min
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import org.koin.compose.viewmodel.koinViewModel
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun PlayerDetailScreen(
@@ -180,7 +181,7 @@ fun PlayerDetailScreen(
     var shownFace by remember { mutableStateOf(targetFace) }
     LaunchedEffect(targetFace, artworkIsCurrent) {
         if (targetFace.face == PlayerArtworkFace.ARTWORK && !artworkIsCurrent) {
-            delay(ARTWORK_TRANSITION_MILLIS.toLong())
+            delay(ARTWORK_TRANSITION_MILLIS.milliseconds)
         }
         shownFace = targetFace
     }

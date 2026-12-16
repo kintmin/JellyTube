@@ -15,12 +15,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.domain.listening_stats.ListeningDigest
-import com.kintmin.domain.listening_stats.model.ListenedAudioMediaKind
+import com.kintmin.domain.listen_history.model.ListenedAudioMediaKind
+import com.kintmin.domain.listen_history.rule.ListeningDigest
 import com.kintmin.presentation.extension.toListenedText
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.EmptyStateView
-import com.kintmin.presentation.ui.common.SectionHeader
+import com.kintmin.presentation.component.list.EmptyStateView
+import com.kintmin.presentation.component.list.SectionHeader
 import com.kintmin.presentation.ui.setting.section.SettingItemView
 import com.kintmin.presentation.ui.setting.section.SettingNavigateIcon
 

@@ -19,10 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.BottomActionBar
-import com.kintmin.presentation.ui.common.BottomActionButton
-import com.kintmin.presentation.ui.common.EmptyStateView
-import com.kintmin.presentation.ui.common.SelectionTopAppBar
+import com.kintmin.presentation.component.BottomActionBar
+import com.kintmin.presentation.component.BottomActionButton
+import com.kintmin.presentation.component.list.EmptyStateView
+import com.kintmin.presentation.component.SelectionTopAppBar
 import com.kintmin.presentation.ui.setting.data_migration_share_playlist.list.SettingDataMigrationSharePlaylistListItemView
 import org.koin.compose.viewmodel.koinViewModel
 

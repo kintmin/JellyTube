@@ -11,8 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.DelayedProgressIndicator
-import com.kintmin.presentation.ui.common.SectionHeader
+import com.kintmin.presentation.component.DelayedProgressIndicator
+import com.kintmin.presentation.component.list.SectionHeader
 import com.kintmin.presentation.ui.setting.backup_restore.SettingBackupRestoreUiState
 import com.kintmin.presentation.ui.setting.section.SettingFooterView
 import com.kintmin.presentation.ui.setting.section.SettingItemView

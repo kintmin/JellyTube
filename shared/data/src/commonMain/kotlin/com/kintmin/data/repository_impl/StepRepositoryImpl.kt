@@ -4,11 +4,11 @@ import com.kintmin.data.local_datastore.DatastoreUtil
 import com.kintmin.data.local_datastore.PreferencesKey
 import com.kintmin.data.local_db.dao.StepDao
 import com.kintmin.data.local_db.model.StepEntity
+import com.kintmin.domain.common.parseBasicIsoDate
+import com.kintmin.domain.common.startOfDayMillis
 import com.kintmin.domain.common.suspendRunCatching
-import com.kintmin.domain.extension.parseBasicIsoDate
-import com.kintmin.domain.extension.startOfDayMillis
-import com.kintmin.domain.step.model.StepData
-import com.kintmin.domain.step.repository.StepRepository
+import com.kintmin.domain.step_count.model.StepData
+import com.kintmin.domain.step_count.repository.StepRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
@@ -44,6 +44,7 @@ class StepRepositoryImpl constructor(
     override suspend fun getLastStepDataSince(startMillis: Long): Result<StepData?> =
         suspendRunCatching { stepDao.getLastSince(startMillis)?.toStepData() }
 
+    /** 구간은 양끝을 포함한다. */
     override suspend fun replaceStepSensors(
         startMillis: Long,
         endMillis: Long,
@@ -102,4 +103,14 @@ class StepRepositoryImpl constructor(
         rawCreatedTime = rawCreatedTime,
         stepSensor = stepSensor,
     )
+
+    override fun getIsStepEnabledFlow(): Flow<Boolean> {
+        return datastoreUtil.getData(PreferencesKey.IsStepEnabled).map {
+            it ?: false
+        }
+    }
+
+    override suspend fun updateIsStepEnabled(value: Boolean): Result<Unit> {
+        return datastoreUtil.updateData(PreferencesKey.IsStepEnabled, value)
+    }
 }

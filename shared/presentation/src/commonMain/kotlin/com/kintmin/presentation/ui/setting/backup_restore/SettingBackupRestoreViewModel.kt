@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 
 class SettingBackupRestoreViewModel(
     fetchBackupStatusFlowUseCase: FetchBackupStatusFlowUseCase,
@@ -78,7 +79,7 @@ class SettingBackupRestoreViewModel(
         viewModelScope.launch {
             countUnrestorableAudioMediasUseCase().onSuccess { count -> _uiState.update { it.copy(unrestorableCount = count) } }
             if (_uiState.value.isFirstLoadDone) return@launch
-            withTimeoutOrNull(FIRST_LOAD_BACKUP_WAIT_MILLIS) { find.join() }
+            withTimeoutOrNull(FIRST_LOAD_BACKUP_WAIT) { find.join() }
             _uiState.update { it.copy(isFirstLoadDone = true) }
         }
     }
@@ -153,6 +154,6 @@ class SettingBackupRestoreViewModel(
 
     private companion object {
         // 이보다 짧게 비었다 나타나는 것은 화면 전환에 묻힌다.
-        const val FIRST_LOAD_BACKUP_WAIT_MILLIS = 500L
+        val FIRST_LOAD_BACKUP_WAIT = 500.milliseconds
     }
 }

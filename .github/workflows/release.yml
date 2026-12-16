@@ -164,6 +164,11 @@ jobs:
           :shared:domain:testAndroidHostTest :shared:data:testAndroidHostTest
           :shared:presentation:testAndroidHostTest :shared:log:testAndroidHostTest
           :android:app:testDebugUnitTest :desktop:test
+      # 플랫폼마다 컴파일하면 통과해도 commonMain 이 한 플랫폼에만 있는 선언을 쓰면 이것만 깨진다 —
+      # IDE 가 commonMain 을 읽는 기준이 이 컴파일이다.
+      - name: Compile commonMain against its shared metadata
+        if: ${{ !cancelled() }}
+        run: ./gradlew compileCommonMainKotlinMetadata
       # 서명 키는 필요 없다. R8 까지만 돌리고 패키징은 하지 않는다.
       - name: Verify R8 kept the classes the manifest names
         if: ${{ !cancelled() }}

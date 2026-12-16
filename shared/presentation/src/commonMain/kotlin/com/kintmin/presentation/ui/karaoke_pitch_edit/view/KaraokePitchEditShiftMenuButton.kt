@@ -20,7 +20,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeButtonColors
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.JellyTubeDropdownMenu
+import com.kintmin.presentation.component.JellyTubeDropdownMenu
 
 /** 낮은 창에서 전체 밀기를 버튼 뒤의 창에 넣는다. 곡마다 한 번 맞추는 일이라 음표 화면 높이를 내줄 만하지 않다. */
 @Composable

@@ -1,8 +1,8 @@
 package com.kintmin.domain.audio_media.usecase
 
-import com.kintmin.domain.audio_media.findSameSong
 import com.kintmin.domain.audio_media.model.OwnedAudioMediaPlace
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
+import com.kintmin.domain.audio_media.rule.findSameSong
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.playlist.repository.PlaylistRepository

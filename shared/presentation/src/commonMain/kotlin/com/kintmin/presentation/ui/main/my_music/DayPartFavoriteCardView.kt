@@ -19,8 +19,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.domain.listening_stats.ListeningDigest
-import com.kintmin.domain.listening_stats.model.DayPart
+import com.kintmin.domain.listen_history.model.DayPart
+import com.kintmin.domain.listen_history.rule.ListeningDigest
 import com.kintmin.presentation.extension.toListenedText
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted

@@ -32,7 +32,7 @@ import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentDisabled
 import com.kintmin.presentation.theme.contentMuted
 import com.kintmin.presentation.theme.contentSubtle
-import com.kintmin.presentation.ui.common.ExperimentalTag
+import com.kintmin.presentation.component.ExperimentalTag
 
 /**
  * 이 음원에 딸린 기능 한 줄(가사·노래방 번호·편집본). [onClick] 이 null 이면 눌리지 않는다.

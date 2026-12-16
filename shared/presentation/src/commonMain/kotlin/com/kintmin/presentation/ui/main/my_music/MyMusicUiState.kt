@@ -1,7 +1,7 @@
 package com.kintmin.presentation.ui.main.my_music
 
-import com.kintmin.domain.listening_stats.model.DayPart
-import com.kintmin.domain.listening_stats.model.ListenedAudioMediaKind
+import com.kintmin.domain.listen_history.model.DayPart
+import com.kintmin.domain.listen_history.model.ListenedAudioMediaKind
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes

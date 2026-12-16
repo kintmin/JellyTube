@@ -12,8 +12,8 @@ import com.kintmin.domain.audio_track.usecase.DeleteAudioTrackListUseCase
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaListFlowUseCase
 import com.kintmin.domain.audio_track.usecase.UpdateTrackSequenceUseCase
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.port.PlaybackController
-import com.kintmin.presentation.port.model.MediaControlData
+import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.port.playback.MediaControlData
 import com.kintmin.presentation.extension.matchKorean
 import com.kintmin.presentation.extension.toKoreanParts
 import com.kintmin.presentation.ui.playlist_detail.navigation.PlaylistDetailScreenRoute
@@ -36,7 +36,7 @@ class PlaylistDetailListViewModel constructor(
     private val deleteAudioTrackListUseCase: DeleteAudioTrackListUseCase,
     private val deleteAudioMediaListUseCase: DeleteAudioMediaListUseCase,
     private val updateTrackSequenceUseCase: UpdateTrackSequenceUseCase,
-    private val mediaControllerManager: PlaybackController,
+    private val playbackController: PlaybackController,
     private val checkAudioPlayableUseCase: CheckAudioPlayableUseCase,
     private val appLog: AppLog,
 ) : ViewModel() {
@@ -158,7 +158,7 @@ class PlaylistDetailListViewModel constructor(
                     mediaArtworkFileUri = it.imageFileFullPath,
                 )
             }
-            mediaControllerManager.playFromPlaylist(playlistId, id, mediaControlDataList)
+            playbackController.playFromPlaylist(playlistId, id, mediaControlDataList)
                 .onFailure { appLog.sendErrorLog(ErrorLog("PlaylistDetailList", "재생 시작 실패: playlistId=$playlistId mediaId=$id", it)) }
         }
     }

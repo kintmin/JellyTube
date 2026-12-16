@@ -2,15 +2,15 @@ package com.kintmin.presentation.ui.setting.data_migration_send
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
-import com.kintmin.presentation.port.DataMigrationSendController
-import com.kintmin.presentation.port.RunningTaskMonitor
-import com.kintmin.presentation.port.model.RunningTask
+import com.kintmin.presentation.port.local_network.DataMigrationSendController
+import com.kintmin.presentation.port.background_work.RunningTaskMonitor
+import com.kintmin.presentation.port.background_work.RunningTask
 import com.kintmin.domain.secret_mode.usecase.FetchSecretModeEnabledFlowUseCase
-import com.kintmin.presentation.secret_mode.SecretModeRunner
+import com.kintmin.presentation.app_scope.SecretModeRunner
 import com.kintmin.presentation.ui.setting.data_migration_send.navigation.SettingDataMigrationSendScreenRoute
 import com.kintmin.presentation.ui.setting.data_migration_share.MigrationShareKind
-import com.kintmin.domain.data_migration.model.DataMigrationSendStatus
-import com.kintmin.domain.data_migration.model.MigrationScope
+import com.kintmin.domain.device_transfer.model.DataMigrationSendStatus
+import com.kintmin.domain.device_transfer.model.MigrationScope
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk

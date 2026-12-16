@@ -36,13 +36,14 @@ import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted
 import kotlinx.coroutines.delay
 import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val FINE_STEP_MS = 1L
 private const val COARSE_STEP_MS = 10L
 
-/** 누르고 있으면 이만큼 기다린 뒤 [REPEAT_INTERVAL_MS] 마다 되풀이한다. */
-private const val REPEAT_DELAY_MS = 400L
-private const val REPEAT_INTERVAL_MS = 80L
+/** 누르고 있으면 이만큼 기다린 뒤 [REPEAT_INTERVAL] 마다 되풀이한다. */
+private val REPEAT_DELAY = 400.milliseconds
+private val REPEAT_INTERVAL = 80.milliseconds
 
 /** 모델이 원곡보다 조금 이르거나 늦게 잡은 곡을 맞춘다. 판정 기준을 함께 적어 어느 쪽인지 고민하지 않게 한다. */
 @Composable
@@ -119,11 +120,11 @@ private fun ShiftButton(
     LaunchedEffect(isPressed) {
         if (!isPressed) return@LaunchedEffect
         hasRepeated = false
-        delay(REPEAT_DELAY_MS)
+        delay(REPEAT_DELAY)
         hasRepeated = true
         while (true) {
             currentOnShift()
-            delay(REPEAT_INTERVAL_MS)
+            delay(REPEAT_INTERVAL)
         }
     }
 

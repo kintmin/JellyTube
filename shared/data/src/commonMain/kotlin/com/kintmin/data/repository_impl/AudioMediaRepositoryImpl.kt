@@ -1,5 +1,7 @@
 package com.kintmin.data.repository_impl
 
+import com.kintmin.data.local_datastore.DatastoreUtil
+import com.kintmin.data.local_datastore.PreferencesKey
 import com.kintmin.data.local_db.dao.AudioMediaDao
 import com.kintmin.data.local_db.dao_facade.AddNewAudioMediaResult
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
@@ -8,29 +10,30 @@ import com.kintmin.data.local_db.model.AudioMediaEntity
 import com.kintmin.data.local_db.model.clampText
 import com.kintmin.data.local_file.AudioFileExtensionCorrector
 import com.kintmin.data.local_file.FileManager
-import com.kintmin.data.local_file.localAudioSource
-import com.kintmin.data.network.data_source.HttpDataSource
-import com.kintmin.data.network.data_source.YoutubePlaylistDataSource
-import com.kintmin.data.youtube.YoutubeAudioDownloader
-import com.kintmin.data.youtube.YoutubeDownloadError
-import com.kintmin.data.youtube.model.toDomain
-import com.kintmin.domain.audio_media.model.ImageFileInfo
+import com.kintmin.data.remote.HttpDataSource
+import com.kintmin.data.remote.youtube.transfer.YoutubeAudioDownloader
+import com.kintmin.data.remote.youtube.transfer.YoutubeDownloadError
 import com.kintmin.domain.audio_media.model.AddedAudioMedia
 import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
-import com.kintmin.domain.audio_media.model.DeviceAudioRegistration
-import com.kintmin.domain.audio_media.model.DeviceAudioFolder
 import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_media.model.AudioMediaExportStatus
+import com.kintmin.domain.audio_media.model.DeviceAudioFolder
+import com.kintmin.domain.audio_media.model.DeviceAudioRegistration
 import com.kintmin.domain.audio_media.model.DownloadedAudioFile
 import com.kintmin.domain.audio_media.model.DownloadedMedia
 import com.kintmin.domain.audio_media.model.DownloadedYoutubeAudio
+import com.kintmin.domain.audio_media.model.ImageFileInfo
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
+import com.kintmin.domain.audio_media.rule.FileAudioSource
 import com.kintmin.domain.common.suspendRunCatching
-import com.kintmin.domain.lyrics.LyricsFile
 import com.kintmin.domain.lyrics.model.LyricsVariant
-import com.kintmin.domain.youtube.YoutubeUrl
-import com.kintmin.domain.youtube.model.YoutubePlaylist
+import com.kintmin.domain.lyrics.rule.LyricsFile
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
@@ -42,11 +45,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.coroutines.cancellation.CancellationException
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
-import kotlin.time.Clock
-import kotlin.time.Instant
 
 @OptIn(ExperimentalUuidApi::class)
 internal class AudioMediaRepositoryImpl constructor(
@@ -55,7 +53,7 @@ internal class AudioMediaRepositoryImpl constructor(
     private val httpDataSource: HttpDataSource,
     private val fileManager: FileManager,
     private val youtubeAudioDownloader: YoutubeAudioDownloader,
-    private val youtubePlaylistDataSource: YoutubePlaylistDataSource,
+    private val datastoreUtil: DatastoreUtil,
 ) : AudioMediaRepository {
 
     override suspend fun downloadYoutubeAudio(downloadUrl: String, isSecret: Boolean): Result<DownloadedYoutubeAudio> {
@@ -94,14 +92,6 @@ internal class AudioMediaRepositoryImpl constructor(
                     uploader = downloadDto.uploader,
                     description = downloadDto.description,
                 )
-            }
-        }
-
-    override suspend fun fetchYoutubePlaylist(playlistUrl: String): Result<YoutubePlaylist> =
-        withContext(Dispatchers.IO) {
-            suspendRunCatching {
-                val playlistId = YoutubeUrl.playlistIdOf(playlistUrl) ?: error("Not a playlist URL: $playlistUrl")
-                youtubePlaylistDataSource.fetchPlaylist(playlistId).getOrThrow().toDomain()
             }
         }
 
@@ -166,6 +156,7 @@ internal class AudioMediaRepositoryImpl constructor(
 
     private val downloadingSources = MutableStateFlow<Set<String>>(emptySet())
 
+    /** 받는 일은 화면·작업 하나보다 오래 살아서 앱에 하나인 여기서 센다. */
     override fun reserveDownload(source: String): Boolean = source !in downloadingSources.getAndUpdate { it + source }
 
     override fun releaseDownload(source: String) {
@@ -372,7 +363,7 @@ internal class AudioMediaRepositoryImpl constructor(
         return withContext(Dispatchers.IO) {
             suspendRunCatching {
                 val copiedInfo = fileManager.copyAudioFromContentUri(contentUriString).getOrThrow()
-                val source = localAudioSource(copiedInfo.sha256Hex)
+                val source = FileAudioSource.build(copiedInfo.sha256Hex)
 
                 // 중복 파일 확인: 같은 SHA-256이 이미 저장된 경우 복사본을 삭제하고 에러 반환
                 if (isStoredContent(source, copiedInfo.sha256Hex)) {
@@ -412,6 +403,7 @@ internal class AudioMediaRepositoryImpl constructor(
                 .sortedBy { it.path.lowercase() }
         }
 
+    /** 원본은 읽기만 한다. */
     override suspend fun registerDeviceAudio(
         uri: String,
         playlistIdOnDownload: Int?,
@@ -422,7 +414,7 @@ internal class AudioMediaRepositoryImpl constructor(
             if (audioMediaDao.existsByDeviceAudioUri(uri)) return@suspendRunCatching DeviceAudioRegistration.AlreadyExists
 
             val info = fileManager.readDeviceAudio(uri).getOrThrow()
-            val source = localAudioSource(info.sha256Hex)
+            val source = FileAudioSource.build(info.sha256Hex)
             val linked = audioMediaDao.findByDeviceAudioSha256(info.sha256Hex)
             if (linked != null || audioMediaDao.findBySource(source) != null) {
                 info.imageFileNameWithExt?.let { deleteImageFile(it) }
@@ -454,6 +446,7 @@ internal class AudioMediaRepositoryImpl constructor(
         }
     }
 
+    /** 편집본은 앱에 남긴다. */
     override suspend fun moveAudioToDevice(id: Int): Result<AudioMedia> = withContext(Dispatchers.IO) {
         suspendRunCatching {
             val entity = audioMediaDao.getDataById(id)
@@ -504,7 +497,7 @@ internal class AudioMediaRepositoryImpl constructor(
         return withContext(Dispatchers.IO) {
             suspendRunCatching {
                 val copiedInfo = fileManager.saveUploadedAudio(uploadedFileFullPath, originalFileName).getOrThrow()
-                val source = localAudioSource(copiedInfo.sha256Hex)
+                val source = FileAudioSource.build(copiedInfo.sha256Hex)
 
                 if (isStoredContent(source, copiedInfo.sha256Hex)) {
                     deleteAudioFile(copiedInfo.fileNameWithExt)
@@ -632,4 +625,12 @@ internal class AudioMediaRepositoryImpl constructor(
         fileManager.getLyricFileFullPath(fileNameWithExt).mapCatching {
             fileManager.deleteFileAtFullPath(it).getOrThrow()
         }
+
+    override fun getHasShownNotificationNoticeFlow(): Flow<Boolean> {
+        return datastoreUtil.getData(PreferencesKey.HasShownNotificationNotice).map { it ?: false }
+    }
+
+    override suspend fun markNotificationNoticeShown(): Result<Unit> {
+        return datastoreUtil.updateData(PreferencesKey.HasShownNotificationNotice, true)
+    }
 }

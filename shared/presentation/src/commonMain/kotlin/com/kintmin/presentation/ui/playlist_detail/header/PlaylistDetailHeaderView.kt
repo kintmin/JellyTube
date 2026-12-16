@@ -37,13 +37,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kintmin.domain.playlist.PlaylistTextLimit
+import com.kintmin.domain.playlist.rule.PlaylistTextLimit
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentSubtle
 import com.kintmin.presentation.theme.overlayContent
 import com.kintmin.presentation.theme.overlayScrim
-import com.kintmin.presentation.ui.common.AudioArtwork
-import com.kintmin.presentation.ui.common.FullScreenImageViewer
+import com.kintmin.presentation.component.artwork.AudioArtwork
+import com.kintmin.presentation.component.artwork.FullScreenImageViewer
 
 @Composable
 fun PlaylistDetailHeaderView(

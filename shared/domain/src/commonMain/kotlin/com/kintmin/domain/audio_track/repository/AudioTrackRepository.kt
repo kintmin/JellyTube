@@ -10,7 +10,6 @@ interface AudioTrackRepository {
 
     suspend fun addCustomAudioTrack(playlistId: Int, audioMediaIdList: List<Int>): Result<AddedAudioTrack>
 
-    /** 비밀 플레이리스트에서 모두 빼고 담는 것을 한 번에 한다. */
     suspend fun releaseFromSecretAndAddTrack(playlistId: Int, audioMediaIdList: List<Int>): Result<Unit>
 
     suspend fun deleteCustomAudioTrack(playlistId: Int, audioMediaIdList: List<Int>): Result<Unit>
@@ -24,13 +23,16 @@ interface AudioTrackRepository {
 
     suspend fun getFirstLandedPlaylist(audioMediaId: Int): Result<Playlist?>
 
-    // 즐겨찾기 on/off. 미분류 동기화에 영향을 주지 않는 전용 경로.
     suspend fun setFavorite(audioMediaId: Int, isFavorite: Boolean): Result<Unit>
 
     suspend fun getPlaylistTrackCount(playlistId: Int): Result<Int>
 
     suspend fun updateTrackSequence(playlistId: Int, audioMediaId: Int, oldSequence: Int, newSequence: Int): Result<Unit>
 
-    /** 재생목록의 곡을 [orderedAudioMediaIds] 순서대로 한 번에 다시 매긴다. 재생목록의 곡을 모두 담아야 한다. */
     suspend fun reorderTracks(playlistId: Int, orderedAudioMediaIds: List<Int>): Result<Unit>
+
+    fun getShouldInsertAtTopOnDownloadFlow(): Flow<Boolean>
+    suspend fun updateShouldInsertAtTopOnDownload(value: Boolean): Result<Unit>
+    fun getPlaylistIdOnDownloadFlow(): Flow<Int?>
+    suspend fun updatePlaylistIdOnDownload(playlistId: Int): Result<Unit>
 }

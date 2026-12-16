@@ -26,8 +26,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeButtonColors
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.DownloadPlaylistSelectorBottomSheet
-import com.kintmin.presentation.ui.common.DownloadPlaylistUiState
+import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistSelectorBottomSheet
+import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistUiState
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationConfirmPlaylistItem
 import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationReceivePhase
 import com.kintmin.presentation.ui.setting.data_migration_receive.SettingDataMigrationReceiveIntent

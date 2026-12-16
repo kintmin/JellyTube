@@ -27,10 +27,10 @@ import com.kintmin.data.local_db.model.PlaylistEntity
 import com.kintmin.data.local_db.model.PlaylistTrackEntity
 import com.kintmin.data.local_db.model.StepEntity
 import com.kintmin.domain.common.suspendRunCatching
-import com.kintmin.domain.data_migration.model.MigrationPlan
-import com.kintmin.domain.data_migration.model.MigrationRef
-import com.kintmin.domain.data_migration.model.MigrationSnapshot
-import com.kintmin.domain.data_migration.model.MigrationThumbnailEdit
+import com.kintmin.domain.device_transfer.model.MigrationPlan
+import com.kintmin.domain.device_transfer.model.MigrationRef
+import com.kintmin.domain.device_transfer.model.MigrationSnapshot
+import com.kintmin.domain.device_transfer.model.MigrationThumbnailEdit
 import com.kintmin.domain.playlist.model.PlaylistType
 import kotlin.time.Clock
 

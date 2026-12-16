@@ -2,7 +2,7 @@ package com.kintmin.presentation.ui.setting.data_migration_share_playlist
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.kintmin.domain.data_migration.usecase.FetchShareablePlaylistListFlowUseCase
+import com.kintmin.domain.device_transfer.usecase.FetchShareablePlaylistListFlowUseCase
 import com.kintmin.domain.playlist.model.Playlist
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.ui.setting.data_migration_share_playlist.list.toSettingDataMigrationSharePlaylistListItemUiState

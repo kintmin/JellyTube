@@ -24,7 +24,7 @@ import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.artworkAccentFallback
 import com.kintmin.presentation.theme.fadeMaskOpaque
 import com.kintmin.presentation.theme.overlayScrimStrong
-import com.kintmin.presentation.ui.common.AudioArtwork
+import com.kintmin.presentation.component.artwork.AudioArtwork
 import kotlin.math.pow
 
 private const val FADE_START = 0.55f

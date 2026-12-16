@@ -1,7 +1,7 @@
 package com.kintmin.presentation.ui.listening_mode.entry
 
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaListFlowUseCase
-import com.kintmin.presentation.port.PlaybackController
+import com.kintmin.presentation.port.playback.PlaybackController
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify

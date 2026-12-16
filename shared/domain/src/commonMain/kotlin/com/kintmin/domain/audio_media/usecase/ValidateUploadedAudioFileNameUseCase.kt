@@ -1,7 +1,7 @@
 package com.kintmin.domain.audio_media.usecase
 
 import com.kintmin.domain.audio_media.model.InvalidUploadedFileNameException
-import com.kintmin.domain.extension.clampLength
+import com.kintmin.domain.common.clampLength
 
 /**
  * PC 업로드 헤더의 파일 이름을 저장할 형태로 바꾼다. 확장자는 저장 파일명(`<UUID>.<ext>`)에 그대로 들어가므로

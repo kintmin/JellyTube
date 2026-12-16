@@ -19,10 +19,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.kintmin.domain.app_setting.ListeningModePlacement
-import com.kintmin.domain.app_setting.model.ListeningModeLayout
-import com.kintmin.domain.app_setting.model.ListeningModePanel
-import com.kintmin.domain.app_setting.model.ListeningModePlaybackBarStyle
+import com.kintmin.domain.listening_mode.model.ListeningModeLayout
+import com.kintmin.domain.listening_mode.model.ListeningModePanel
+import com.kintmin.domain.listening_mode.model.ListeningModePlaybackBarStyle
+import com.kintmin.domain.listening_mode.rule.ListeningModePlacement
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.overlayContentSecondary
 import com.kintmin.presentation.ui.listening_mode.ListeningModeIntent

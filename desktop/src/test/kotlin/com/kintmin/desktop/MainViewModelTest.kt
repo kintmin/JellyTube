@@ -30,6 +30,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration
 
 class MainViewModelTest {
 
@@ -61,7 +64,7 @@ class MainViewModelTest {
     @Test
     fun `늦게 받아진 곡이 있어도 반영은 이름순이다`() = runTest {
         onStage = { name ->
-            delay(if (name == "2.mp3") 300 else 0)
+            delay(if (name == "2.mp3") 300.milliseconds else Duration.ZERO)
             UploadStageResponse(success = true, message = "", stageId = name)
         }
 
@@ -76,7 +79,7 @@ class MainViewModelTest {
     @Test
     fun `뒤 묶음이 먼저 받아져도 앞 묶음 뒤에 반영한다`() = runTest {
         onStage = { name ->
-            delay(if (name == "slow.mp3") 300 else 0)
+            delay(if (name == "slow.mp3") 300.milliseconds else Duration.ZERO)
             UploadStageResponse(success = true, message = "", stageId = name)
         }
 
@@ -115,7 +118,7 @@ class MainViewModelTest {
             when {
                 name == "a.mp3" && attempt == 1 -> UploadStageResponse(success = false, message = "실패")
                 else -> {
-                    delay(if (name == "a.mp3") 600 else 200)
+                    delay((if (name == "a.mp3") 600 else 200).milliseconds)
                     completed += name
                     UploadStageResponse(success = true, message = "", stageId = name)
                 }
@@ -128,7 +131,7 @@ class MainViewModelTest {
         viewModel.uiState.first { s -> s.uploadItems.any { it.file.name == "b.mp3" && it.status == UploadStatus.SUCCESS } }
 
         viewModel.onRemoveItem(a.id)
-        withContext(Dispatchers.Default) { delay(800) }
+        withContext(Dispatchers.Default) { delay(800.milliseconds) }
 
         assertEquals(listOf("b.mp3"), completed)
     }
@@ -136,7 +139,7 @@ class MainViewModelTest {
     @Test
     fun `보내는 중에 지운 곡은 취소되고 반영하지 않는다`() = runTest {
         onStage = { name ->
-            delay(if (name == "long.mp3") 60_000 else 0)
+            delay(if (name == "long.mp3") 60.seconds else Duration.ZERO)
             UploadStageResponse(success = true, message = "", stageId = name)
         }
 
@@ -185,7 +188,7 @@ class MainViewModelTest {
     @Test
     fun `업로드 중에는 기기를 다시 찾지 않는다`() = runTest {
         onStage = { name ->
-            delay(60_000)
+            delay(60.seconds)
             UploadStageResponse(success = true, message = "", stageId = name)
         }
         drop("long.mp3")
@@ -216,7 +219,7 @@ class MainViewModelTest {
     @Test
     fun `업로드 중에는 목록을 비우지 않는다`() = runTest {
         onStage = { name ->
-            delay(60_000)
+            delay(60.seconds)
             UploadStageResponse(success = true, message = "", stageId = name)
         }
         drop("long.mp3")

@@ -59,8 +59,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kintmin.presentation.platform.AppPermission
-import com.kintmin.presentation.platform.rememberPermissionController
+import com.kintmin.presentation.platform.device.AppPermission
+import com.kintmin.presentation.platform.device.rememberPermissionController
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.contentMuted
@@ -70,7 +70,7 @@ import com.kintmin.presentation.theme.overlayScrim
 import com.kintmin.presentation.theme.topAppBarIconSize
 import com.kintmin.presentation.ui.audio_media_detail.dialog.AudioEditRevertDialog
 import com.kintmin.presentation.ui.audio_media_detail.dialog.MoveToDeviceDialog
-import com.kintmin.presentation.platform.isDeviceAudioLibrarySupported
+import com.kintmin.presentation.platform.device.isDeviceAudioLibrarySupported
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import com.kintmin.presentation.ui.audio_media_detail.dialog.KaraokeUnlinkDialog
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionProgressIndicator
@@ -79,16 +79,16 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionUnlinkButton
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaDescriptionView
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaDetailInfoView
-import com.kintmin.presentation.ui.common.BottomActionBar
-import com.kintmin.presentation.ui.common.BottomActionButton
-import com.kintmin.presentation.ui.common.DetailTopAppBar
-import com.kintmin.presentation.ui.common.FittedArtwork
-import com.kintmin.presentation.ui.common.FullScreenImageViewer
-import com.kintmin.presentation.ui.common.SideColumnWidth
-import com.kintmin.presentation.ui.common.fittedArtworkHeight
-import com.kintmin.presentation.ui.common.JellyTubeDropdownMenu
-import com.kintmin.presentation.ui.common.SectionHeader
-import com.kintmin.presentation.ui.common.isLandscapeWindow
+import com.kintmin.presentation.component.BottomActionBar
+import com.kintmin.presentation.component.BottomActionButton
+import com.kintmin.presentation.component.DetailTopAppBar
+import com.kintmin.presentation.component.artwork.FittedArtwork
+import com.kintmin.presentation.component.artwork.FullScreenImageViewer
+import com.kintmin.presentation.component.window.SideColumnWidth
+import com.kintmin.presentation.component.artwork.fittedArtworkHeight
+import com.kintmin.presentation.component.JellyTubeDropdownMenu
+import com.kintmin.presentation.component.list.SectionHeader
+import com.kintmin.presentation.component.window.isLandscapeWindow
 import com.kintmin.presentation.ui.playlist_edit.dialog.DeleteFullAudioMediaListDialog
 import org.koin.compose.viewmodel.koinViewModel
 

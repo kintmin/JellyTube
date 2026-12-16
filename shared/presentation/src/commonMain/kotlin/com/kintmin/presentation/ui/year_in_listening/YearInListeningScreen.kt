@@ -18,9 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.DetailTopAppBar
-import com.kintmin.presentation.ui.common.EmptyStateView
-import com.kintmin.presentation.ui.common.SectionHeader
+import com.kintmin.presentation.component.DetailTopAppBar
+import com.kintmin.presentation.component.list.EmptyStateView
+import com.kintmin.presentation.component.list.SectionHeader
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable

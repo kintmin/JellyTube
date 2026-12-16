@@ -1,6 +1,6 @@
 package com.kintmin.presentation.ui.listening_mode
 
-import com.kintmin.presentation.platform.BatteryState
+import com.kintmin.presentation.platform.device.BatteryState
 
 /** Android 가 배터리 부족을 처음 알리는 수준이다. */
 internal const val KEEP_AWAKE_MIN_BATTERY = 15

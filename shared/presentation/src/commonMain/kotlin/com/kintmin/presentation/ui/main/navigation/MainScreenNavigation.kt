@@ -6,13 +6,13 @@ import androidx.navigation.NavOptions
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
-import com.kintmin.domain.listening_stats.model.ListenedAudioMediaKind
+import com.kintmin.domain.listen_history.model.ListenedAudioMediaKind
 import com.kintmin.presentation.navigation.EnumNavType
 import com.kintmin.presentation.ui.main.MainScreen
 import com.kintmin.presentation.ui.main.MainTabItem
+import kotlinx.serialization.Serializable
 import kotlin.reflect.KType
 import kotlin.reflect.typeOf
-import kotlinx.serialization.Serializable
 
 @Serializable
 data class MainScreenRoute(

@@ -1,7 +1,7 @@
 package com.kintmin.domain.listening_mode.usecase
 
 import com.kintmin.domain.device.repository.DeviceStatusRepository
-import com.kintmin.domain.listening_mode.repository.ListeningModeSessionRepository
+import com.kintmin.domain.listening_mode.repository.ListeningModeRepository
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.ErrorLog
@@ -9,7 +9,7 @@ import com.kintmin.log.model.ErrorLog
 /** 앱이 시작할 때 한 번 부른다. 감상모드가 보이던 중에 프로세스가 끝났으면 실패로 올린다. */
 class ReportAbnormalListeningModeExitUseCase constructor(
     private val deviceStatusRepository: DeviceStatusRepository,
-    private val listeningModeSessionRepository: ListeningModeSessionRepository,
+    private val listeningModeSessionRepository: ListeningModeRepository,
     private val appLog: AppLog,
 ) {
     suspend operator fun invoke() {

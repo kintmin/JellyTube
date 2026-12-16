@@ -14,8 +14,8 @@ import com.kintmin.domain.lyrics.usecase.GetPlaybackLyricsUseCase
 import com.kintmin.domain.lyrics.usecase.IsLyricsTranslationSupportedUseCase
 import com.kintmin.domain.lyrics.usecase.activeLyricIndex
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.port.StartLyricsVariantCreation
-import com.kintmin.presentation.port.PlaybackController
+import com.kintmin.presentation.port.background_work.StartLyricsVariantCreation
+import com.kintmin.presentation.port.playback.PlaybackController
 import com.kintmin.presentation.ui.lyrics_viewer.navigation.LyricsViewerScreenRoute
 import com.kintmin.presentation.util.NextLyricLineTimer
 import kotlinx.coroutines.channels.Channel
@@ -39,7 +39,7 @@ class LyricsViewerViewModel constructor(
     private val getLyricsVariantUseCase: GetLyricsVariantUseCase,
     private val isLyricsTranslationSupportedUseCase: IsLyricsTranslationSupportedUseCase,
     private val executeLyricsVariantCreation: StartLyricsVariantCreation,
-    private val mediaControllerManager: PlaybackController,
+    private val playbackController: PlaybackController,
 ) : ViewModel() {
 
     private val audioMediaId = savedStateHandle.toRoute<LyricsViewerScreenRoute>().audioMediaId
@@ -136,7 +136,7 @@ class LyricsViewerViewModel constructor(
     private fun seekToLine(index: Int) {
         if (!isThisMediaPlaying()) return
         val timeMs = parsedLines.getOrNull(index)?.timeMs ?: return
-        mediaControllerManager.seek(timeMs.milliseconds)
+        playbackController.seek(timeMs.milliseconds)
         refreshPosition()
     }
 
@@ -194,8 +194,8 @@ class LyricsViewerViewModel constructor(
     // 컨트롤러가 연결돼 있으면 미재생 상태에서도 currentPosition 이 0 을 반환한다.
     // 이 곡이 실제로 재생 중인지 먼저 보지 않으면 첫 줄 timeMs=0 이 잘못 하이라이트된다.
     private fun isThisMediaPlaying(): Boolean =
-        mediaControllerManager.isPlaying &&
-            mediaControllerManager.playingMediaItem?.mediaId == audioMediaId.toString()
+        playbackController.isPlaying &&
+            playbackController.playingMediaItem?.mediaId == audioMediaId.toString()
 
     private fun refreshPosition() {
         nextLyricLineTimer.cancel()
@@ -208,7 +208,7 @@ class LyricsViewerViewModel constructor(
             return
         }
 
-        val positionMs = mediaControllerManager.currentPosition ?: return
+        val positionMs = playbackController.currentPosition ?: return
         applyPosition(positionMs)
     }
 
@@ -218,7 +218,7 @@ class LyricsViewerViewModel constructor(
         if (index != _uiState.value.activeIndex || canSeek != _uiState.value.canSeek) {
             _uiState.update { it.copy(activeIndex = index, canSeek = canSeek) }
         }
-        nextLyricLineTimer.schedule(parsedLines, positionMs, mediaControllerManager.playbackSpeed) { reachedMs ->
+        nextLyricLineTimer.schedule(parsedLines, positionMs, playbackController.playbackSpeed) { reachedMs ->
             if (isThisMediaPlaying()) applyPosition(reachedMs)
         }
     }

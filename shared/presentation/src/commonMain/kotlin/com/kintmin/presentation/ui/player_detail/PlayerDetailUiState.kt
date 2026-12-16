@@ -3,12 +3,12 @@ package com.kintmin.presentation.ui.player_detail
 import androidx.compose.runtime.Immutable
 import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.model.AudioMedia
-import com.kintmin.domain.audio_play_setting.model.SleepTimerAnnouncementOptions
+import com.kintmin.domain.playback.model.SleepTimerAnnouncementOptions
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
+import kotlinx.datetime.LocalDateTime
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.datetime.LocalDateTime
 
 /** 세 면이 한 자리를 돌려 쓴다. */
 enum class PlayerArtworkFace { ARTWORK, LYRICS, LYRICS_MISSING }

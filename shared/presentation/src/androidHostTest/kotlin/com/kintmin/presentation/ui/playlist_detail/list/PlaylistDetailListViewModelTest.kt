@@ -9,7 +9,7 @@ import com.kintmin.domain.audio_track.model.AudioTrackAggregate
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaListFlowUseCase
 import com.kintmin.presentation.ui.playlist_detail.navigation.PlaylistDetailScreenRoute
 import com.kintmin.domain.audio_media.usecase.CheckAudioPlayableUseCase
-import com.kintmin.presentation.port.PlaybackController
+import com.kintmin.presentation.port.playback.PlaybackController
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -69,7 +69,7 @@ class PlaylistDetailListViewModelTest {
         deleteAudioTrackListUseCase = mockk(relaxed = true),
         deleteAudioMediaListUseCase = mockk(relaxed = true),
         updateTrackSequenceUseCase = mockk(relaxed = true),
-        mediaControllerManager = playbackController,
+        playbackController = playbackController,
         checkAudioPlayableUseCase = checkAudioPlayable,
         appLog = mockk(relaxed = true),
     )

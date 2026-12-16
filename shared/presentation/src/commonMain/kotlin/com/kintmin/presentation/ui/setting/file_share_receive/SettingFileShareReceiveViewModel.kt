@@ -3,7 +3,7 @@ package com.kintmin.presentation.ui.setting.file_share_receive
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.port.FileShareServerController
+import com.kintmin.presentation.port.local_network.FileShareServerController
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

@@ -6,22 +6,22 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.audio_edit.usecase.ObserveAudioEditSavingUseCase
 import com.kintmin.domain.audio_edit.usecase.RevertAudioEditUseCase
-import com.kintmin.domain.audio_media.usecase.DeleteAudioMediaUseCase
 import com.kintmin.domain.audio_media.model.ImageFileInfo
-import com.kintmin.domain.audio_media.usecase.FetchAudioFileSizeUseCase
+import com.kintmin.domain.audio_media.usecase.DeleteAudioMediaUseCase
 import com.kintmin.domain.audio_media.usecase.FetchAudioFileExtUseCase
-import com.kintmin.domain.audio_media.usecase.MoveAudioMediaToDeviceUseCase
+import com.kintmin.domain.audio_media.usecase.FetchAudioFileSizeUseCase
 import com.kintmin.domain.audio_media.usecase.FetchImageFileInfoUseCase
+import com.kintmin.domain.audio_media.usecase.MoveAudioMediaToDeviceUseCase
 import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
-import com.kintmin.domain.karaoke.usecase.DeleteAudioMediaKaraokeNumberUseCase
+import com.kintmin.domain.karaoke_number.usecase.DeleteAudioMediaKaraokeNumberUseCase
 import com.kintmin.presentation.extension.aspectRatio
 import com.kintmin.presentation.extension.displayName
-import com.kintmin.presentation.extension.toFileSizeText
 import com.kintmin.presentation.extension.resolutionText
+import com.kintmin.presentation.extension.toFileSizeText
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.port.PlaybackController
-import com.kintmin.presentation.port.model.toMediaControlData
+import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.port.playback.toMediaControlData
 import com.kintmin.presentation.ui.audio_media_detail.navigation.AudioMediaDetailScreenRoute
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -48,7 +48,7 @@ class AudioMediaDetailViewModel constructor(
     private val deleteAudioMediaUseCase: DeleteAudioMediaUseCase,
     private val deleteAudioMediaKaraokeNumberUseCase: DeleteAudioMediaKaraokeNumberUseCase,
     private val revertAudioEditUseCase: RevertAudioEditUseCase,
-    private val mediaControllerManager: PlaybackController,
+    private val playbackController: PlaybackController,
 ) : ViewModel() {
 
     private val audioMediaId = savedStateHandle.toRoute<AudioMediaDetailScreenRoute>().audioMediaId
@@ -153,7 +153,7 @@ class AudioMediaDetailViewModel constructor(
             moveAudioMediaToDeviceUseCase(audioMedia)
                 .onSuccess { moved ->
                     // 큐가 지운 앱 파일을 가리키고 있다.
-                    mediaControllerManager.tryReplaceMediaItem(mediaId = moved.id, mediaItem = moved.toMediaControlData())
+                    playbackController.tryReplaceMediaItem(mediaId = moved.id, mediaItem = moved.toMediaControlData())
                     eventChannel.send(AudioMediaDetailEvent.ShowToast("기기 음악 폴더로 옮겼습니다."))
                 }
                 .onFailure { throwable ->
@@ -192,7 +192,7 @@ class AudioMediaDetailViewModel constructor(
         viewModelScope.launch {
             revertAudioEditUseCase(audioMediaId).onSuccess { audioMedia ->
                 // 재생 큐는 같은 플레이리스트를 다시 재생할 때 갱신되지 않아 직접 교체해야 한다
-                mediaControllerManager.tryReplaceMediaItem(
+                playbackController.tryReplaceMediaItem(
                     mediaId = audioMedia.id,
                     mediaItem = audioMedia.toMediaControlData(),
                 )

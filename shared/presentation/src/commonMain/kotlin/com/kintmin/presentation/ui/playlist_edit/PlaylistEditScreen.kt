@@ -45,19 +45,19 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.animation.FocusSpreadOverlay
-import com.kintmin.presentation.platform.rememberImagePicker
+import com.kintmin.presentation.platform.picker.rememberImagePicker
 import com.kintmin.presentation.platform.rememberToaster
-import com.kintmin.presentation.remember_state.rememberFocusSpreadState
-import com.kintmin.presentation.remember_state.rememberReorderState
+import com.kintmin.presentation.component.list.rememberListItemFocusState
+import com.kintmin.presentation.component.reorder.rememberReorderState
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.destructiveContent
-import com.kintmin.presentation.ui.common.BottomActionBar
-import com.kintmin.presentation.ui.common.BottomActionButton
-import com.kintmin.presentation.ui.common.ReorderableItem
-import com.kintmin.presentation.ui.common.SelectionTopAppBar
-import com.kintmin.presentation.ui.common.SideColumnWidth
-import com.kintmin.presentation.ui.common.dragToSelect
-import com.kintmin.presentation.ui.common.isLandscapeWindow
+import com.kintmin.presentation.component.BottomActionBar
+import com.kintmin.presentation.component.BottomActionButton
+import com.kintmin.presentation.component.reorder.ReorderableItem
+import com.kintmin.presentation.component.SelectionTopAppBar
+import com.kintmin.presentation.component.window.SideColumnWidth
+import com.kintmin.presentation.component.list.dragToSelect
+import com.kintmin.presentation.component.window.isLandscapeWindow
 import com.kintmin.presentation.ui.playlist_detail.dialog.RemoveAudioMediaFromPlaylistDialog
 import com.kintmin.presentation.ui.playlist_edit.dialog.DeleteFullAudioMediaListDialog
 import com.kintmin.presentation.ui.playlist_edit.header.PlaylistEditHeaderUiState
@@ -129,7 +129,7 @@ fun PlaylistEditScreen(
         dataList = dataList,
         idOf = { it.id },
     )
-    val focusSpread = rememberFocusSpreadState(
+    val itemFocus = rememberListItemFocusState(
         listState = scrollState,
         focusId = focusAudioMediaId,
         ids = dataList.map { it.id },
@@ -256,12 +256,12 @@ fun PlaylistEditScreen(
                             sendIntent = sendIntent,
                             dragHandleModifier = dragHandleModifier,
                         )
-                        if (focusSpread.highlightedId == item.id) {
+                        if (itemFocus.highlightedId == item.id) {
                             FocusSpreadOverlay(
                                 modifier = Modifier
                                     .matchParentSize()
                                     .clipToBounds(),
-                                progress = focusSpread.progress,
+                                progress = itemFocus.progress,
                             )
                         }
                     }

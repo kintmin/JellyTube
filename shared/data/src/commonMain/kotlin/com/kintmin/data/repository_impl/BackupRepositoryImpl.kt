@@ -1,12 +1,13 @@
 package com.kintmin.data.repository_impl
 
-import com.kintmin.data.backup.BackupCodec
-import com.kintmin.data.backup.BackupFileName
-import com.kintmin.data.backup.BackupFiles
-import com.kintmin.data.backup.BackupFolderAccess
 import com.kintmin.data.local_datastore.DatastoreUtil
 import com.kintmin.data.local_datastore.PreferencesKey
 import com.kintmin.data.local_file.FileManager
+import com.kintmin.data.local_file.backup.BackupCodec
+import com.kintmin.data.local_file.backup.BackupFileName
+import com.kintmin.data.local_file.backup.BackupFiles
+import com.kintmin.data.local_file.backup.BackupFolderAccess
+import com.kintmin.data.local_file.systemFileSystem
 import com.kintmin.domain.backup.model.BackupContent
 import com.kintmin.domain.backup.model.BackupFailureReason
 import com.kintmin.domain.backup.model.BackupFolder
@@ -15,11 +16,14 @@ import com.kintmin.domain.backup.model.BackupStatus
 import com.kintmin.domain.backup.model.FolderBackup
 import com.kintmin.domain.backup.repository.BackupRepository
 import com.kintmin.domain.common.suspendRunCatching
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -27,8 +31,6 @@ import kotlinx.datetime.TimeZone
 import okio.FileSystem
 import okio.Path
 import okio.Path.Companion.toPath
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
 
 @OptIn(ExperimentalUuidApi::class)
 class BackupRepositoryImpl(
@@ -37,7 +39,7 @@ class BackupRepositoryImpl(
     private val backupFolderAccess: BackupFolderAccess,
 ) : BackupRepository {
 
-    private val fileSystem = FileSystem.SYSTEM
+    private val fileSystem = systemFileSystem
 
     // 앱이 내려갈 때와 하루 예약 작업이 겹치면 같은 파일에 함께 쓴다.
     private val writeLock = Mutex()
@@ -62,6 +64,7 @@ class BackupRepositoryImpl(
         datastoreUtil.updateData(PreferencesKey.BackupFolderLabel, folder.label).getOrThrow()
     }
 
+    /** 쓰다 실패해도 전에 있던 백업이 그대로 남아야 한다. */
     override suspend fun write(content: BackupContent): Result<Long> = writeLock.withLock {
         suspendRunCatching {
             val folderId = folderId() ?: throw BackupFolderNotRegisteredException()
@@ -125,4 +128,16 @@ class BackupRepositoryImpl(
 
     private fun installIdPath(): Path =
         fileManager.getInstallIdDirPath().getOrThrow().toPath() / BackupFiles.INSTALL_ID_FILE_NAME
+
+    override fun getHasShownBackupNoticeFlow(): Flow<Boolean> {
+        return datastoreUtil.getData(PreferencesKey.HasShownBackupNotice).map { it ?: false }
+    }
+
+    override suspend fun markBackupNoticeShown(): Result<Unit> {
+        return datastoreUtil.updateData(PreferencesKey.HasShownBackupNotice, true)
+    }
+
+    override suspend fun resetBackupNoticeShown(): Result<Unit> {
+        return datastoreUtil.updateData(PreferencesKey.HasShownBackupNotice, false)
+    }
 }

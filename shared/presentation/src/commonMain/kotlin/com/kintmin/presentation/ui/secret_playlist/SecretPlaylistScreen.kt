@@ -34,10 +34,10 @@ import com.kintmin.presentation.ui.main.playlist.columnCount
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.artworkAccentFallback
-import com.kintmin.presentation.ui.common.DetailTopAppBar
-import com.kintmin.presentation.ui.common.SectionHeader
-import com.kintmin.presentation.ui.common.rememberArtworkAccentColor
-import com.kintmin.presentation.ui.common.wheel_picker.NumberWheelPicker
+import com.kintmin.presentation.component.DetailTopAppBar
+import com.kintmin.presentation.component.list.SectionHeader
+import com.kintmin.presentation.component.artwork.rememberArtworkAccentColor
+import com.kintmin.presentation.component.wheel_picker.NumberWheelPicker
 import com.kintmin.presentation.ui.main.bottom_sheet.PlaylistReorderBottomSheet
 import com.kintmin.presentation.ui.main.playlist.PlaylistEmptyView
 import com.kintmin.presentation.ui.main.playlist.PlaylistIntent

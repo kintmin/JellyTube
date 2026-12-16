@@ -1,6 +1,6 @@
 package com.kintmin.domain.lyrics.usecase
 
-import com.kintmin.domain.common_usecase.BuildSongSearchQueryUseCase
+import com.kintmin.domain.audio_media.usecase.BuildSongSearchQueryUseCase
 
 /** 가사 검색 결과의 곡명이 제목 안에 들어 있는지 판정한다. */
 class MatchLyricsTrackNameUseCase(

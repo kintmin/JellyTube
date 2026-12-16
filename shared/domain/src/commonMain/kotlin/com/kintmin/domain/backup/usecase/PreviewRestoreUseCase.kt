@@ -1,12 +1,12 @@
 package com.kintmin.domain.backup.usecase
 
-import com.kintmin.domain.audio_media.DownloadSizeEstimate
+import com.kintmin.domain.audio_media.rule.DownloadSizeEstimate
+import com.kintmin.domain.audio_media.rule.SourceKey
 import com.kintmin.domain.backup.model.BackupContent
 import com.kintmin.domain.backup.model.RestorePreview
 import com.kintmin.domain.common.suspendRunCatching
-import com.kintmin.domain.audio_media.SourceKey
-import com.kintmin.domain.data_migration.repository.DataMigrationRepository
-import com.kintmin.domain.youtube.YoutubeUrl
+import com.kintmin.domain.device_transfer.repository.DataMigrationRepository
+import com.kintmin.domain.youtube.rule.YoutubeUrl
 
 class PreviewRestoreUseCase(
     private val dataMigrationRepository: DataMigrationRepository,

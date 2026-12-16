@@ -37,11 +37,11 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.theme.JellyTubeButtonColors
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.BottomActionBar
-import com.kintmin.presentation.ui.common.BottomActionButton
-import com.kintmin.presentation.ui.common.DetailTopAppBar
-import com.kintmin.presentation.ui.common.EditExitDialog
-import com.kintmin.presentation.ui.common.wheel_picker.TimePickerBottomSheet
+import com.kintmin.presentation.component.BottomActionBar
+import com.kintmin.presentation.component.BottomActionButton
+import com.kintmin.presentation.component.DetailTopAppBar
+import com.kintmin.presentation.component.dialog.EditExitDialog
+import com.kintmin.presentation.ui.lyrics_edit.bottom_sheet.TimePickerBottomSheet
 import com.kintmin.presentation.ui.lyrics_edit.list_item.LyricsEditItemView
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel

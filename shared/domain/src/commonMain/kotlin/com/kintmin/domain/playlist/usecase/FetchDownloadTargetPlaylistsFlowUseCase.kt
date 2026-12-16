@@ -1,6 +1,6 @@
 package com.kintmin.domain.playlist.usecase
 
-import com.kintmin.domain.app_setting.usecase.FetchPlaylistIdOnDownloadFlowUseCase
+import com.kintmin.domain.audio_track.usecase.FetchPlaylistIdOnDownloadFlowUseCase
 import com.kintmin.domain.playlist.model.DownloadTargetPlaylists
 import com.kintmin.domain.playlist.model.Playlist
 import com.kintmin.domain.playlist.model.PlaylistType

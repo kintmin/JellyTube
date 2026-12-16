@@ -2,9 +2,9 @@ package com.kintmin.presentation.ui.main.playlist.list_item
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
-import com.kintmin.domain.app_setting.model.PlaylistViewMode
+import com.kintmin.domain.playlist.model.PlaylistViewMode
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.SectionHeader
+import com.kintmin.presentation.component.list.SectionHeader
 import com.kintmin.presentation.ui.main.playlist.PlaylistIntent
 
 @Composable

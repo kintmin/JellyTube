@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kintmin.domain.app_setting.model.ListeningModePanel
+import com.kintmin.domain.listening_mode.model.ListeningModePanel
 import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.theme.overlayContent
 import com.kintmin.presentation.ui.listening_mode.glass.GlassPlate

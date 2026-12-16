@@ -7,9 +7,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.PillTextField
-import com.kintmin.presentation.ui.common.PillTextFieldTrailingButton
-import com.kintmin.presentation.ui.common.SearchField
+import com.kintmin.presentation.component.text_field.PillTextField
+import com.kintmin.presentation.component.text_field.PillTextFieldTrailingButton
+import com.kintmin.presentation.component.text_field.SearchField
 
 /** SearchField 와 같은 pill 이다. 지우기 대신 보내기를 두므로 따로 둔다. */
 @Composable

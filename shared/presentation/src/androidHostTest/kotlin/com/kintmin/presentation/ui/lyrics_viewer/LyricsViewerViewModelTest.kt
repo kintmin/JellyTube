@@ -9,9 +9,9 @@ import com.kintmin.domain.lyrics.usecase.DetectLyricsLanguageUseCase
 import com.kintmin.domain.lyrics.usecase.GetLyricsVariantUseCase
 import com.kintmin.domain.lyrics.usecase.GetPlaybackLyricsUseCase
 import com.kintmin.domain.lyrics.usecase.IsLyricsTranslationSupportedUseCase
-import com.kintmin.presentation.port.PlaybackController
-import com.kintmin.presentation.port.StartLyricsVariantCreation
-import com.kintmin.presentation.port.model.MediaControlData
+import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.port.background_work.StartLyricsVariantCreation
+import com.kintmin.presentation.port.playback.MediaControlData
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -102,7 +102,7 @@ class LyricsViewerViewModelTest {
             every { this@mockk.invoke() } answers { translationSupported }
         },
         executeLyricsVariantCreation = startVariantCreation,
-        mediaControllerManager = controller,
+        playbackController = controller,
     )
 
     @Before
