@@ -8,7 +8,7 @@ import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_media.model.AudioMediaExportSummary
 import com.kintmin.domain.audio_media.usecase.ExportAudioMediaListToDeviceUseCase
-import com.kintmin.domain.audio_media.usecase.FetchAllAudioMediaListFlowUseCase
+import com.kintmin.domain.audio_media.usecase.FetchVisibleAudioMediaListFlowUseCase
 import com.kintmin.presentation.extension.matchKorean
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.platform.device.DeviceSaveFlow
@@ -28,7 +28,7 @@ import kotlinx.coroutines.launch
 
 class SettingDeviceSaveSelectViewModel constructor(
     savedStateHandle: SavedStateHandle,
-    fetchAllAudioMediaListFlowUseCase: FetchAllAudioMediaListFlowUseCase,
+    fetchVisibleAudioMediaListFlowUseCase: FetchVisibleAudioMediaListFlowUseCase,
     private val exportAudioMediaListToDeviceUseCase: ExportAudioMediaListToDeviceUseCase,
 ) : ViewModel() {
 
@@ -46,7 +46,7 @@ class SettingDeviceSaveSelectViewModel constructor(
 
     private val changeSearchTextDebounce = Debounce(200L)
 
-    private val audioMediaListFlow: StateFlow<List<AudioMedia>?> = fetchAllAudioMediaListFlowUseCase()
+    private val audioMediaListFlow: StateFlow<List<AudioMedia>?> = fetchVisibleAudioMediaListFlowUseCase()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     val uiState: StateFlow<SettingDeviceSaveSelectUiState> = combine(
