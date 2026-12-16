@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Warning
@@ -34,6 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -43,14 +45,18 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistSelectorBottomSheet
 import com.kintmin.presentation.designsystem.component.BottomActionBar
 import com.kintmin.presentation.designsystem.component.BottomActionButton
+import com.kintmin.presentation.designsystem.component.JellyTubeCardDefaults
 import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.platform.keepsReceivingInBackground
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.platform.share.rememberLinkSharer
+import com.kintmin.presentation.ui.setting.section.SettingItemView
+import com.kintmin.presentation.ui.setting.section.SettingNavigateIcon
 import com.kintmin.presentation.ui.setting.section.SettingNoticeCardView
 import com.kintmin.presentation.ui.setting.section.SettingStepCardView
 import org.koin.compose.viewmodel.koinViewModel
@@ -68,6 +74,14 @@ fun SettingFileShareReceiveScreen(
     val uiState by viewModel.uiState.collectAsState()
     val linkSharer = rememberLinkSharer()
     val toaster = rememberToaster()
+
+    LaunchedEffect(Unit) {
+        viewModel.eventFlow.collect { event ->
+            when (event) {
+                is SettingFileShareReceiveEvent.ShowToast -> toaster.show(event.message)
+            }
+        }
+    }
 
     SettingFileShareReceiveScreen(
         uiState = uiState,
@@ -87,12 +101,20 @@ fun SettingFileShareReceiveScreen(
     onClickShareDownloadLink: () -> Unit,
     sendIntent: (SettingFileShareReceiveIntent) -> Unit,
 ) {
+    if (uiState.isPlaylistBottomSheetVisible) {
+        DownloadPlaylistSelectorBottomSheet(
+            playlistList = uiState.selectablePlaylistList,
+            onSelectPlaylist = { sendIntent(SettingFileShareReceiveIntent.OnSelectPlaylistIdOnDownload(it)) },
+            onDismissRequest = { sendIntent(SettingFileShareReceiveIntent.OnDismissPlaylistBottomSheet) },
+            onCreatePlaylist = { sendIntent(SettingFileShareReceiveIntent.OnCreatePlaylistIdOnDownload(it)) },
+        )
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             DetailTopAppBar(
-                title = "PC에서 공유받기",
+                title = "PC에서 받기",
                 onClickBack = navigateToBack,
             )
         },
@@ -169,6 +191,16 @@ fun SettingFileShareReceiveScreen(
                 }
             }
 
+            Card(shape = MaterialTheme.shapes.medium, colors = JellyTubeCardDefaults.cardColors()) {
+                SettingItemView(
+                    title = "받을 플레이리스트",
+                    icon = Icons.Rounded.LibraryMusic,
+                    description = uiState.playlistIdOnDownloadName,
+                    onClick = { sendIntent(SettingFileShareReceiveIntent.OnClickPlaylistIdOnDownload) },
+                    trailing = { SettingNavigateIcon(contentDescription = "받을 플레이리스트 바꾸기") },
+                )
+            }
+
             SettingStepCardView(
                 stepNumber = 1,
                 title = "PC에 $DESKTOP_APP_NAME 설치",
@@ -200,7 +232,7 @@ fun SettingFileShareReceiveScreen(
             SettingStepCardView(
                 stepNumber = 3,
                 title = "PC 앱에 파일 끌어 놓기",
-                description = "끌어다 놓은 순서대로 이 기기의 라이브러리에 담깁니다.",
+                description = "끌어다 놓은 순서대로 받을 플레이리스트에 담깁니다.",
             )
 
             if (!keepsReceivingInBackground) {

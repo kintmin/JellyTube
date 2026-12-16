@@ -115,6 +115,12 @@ fun SettingDataMigrationSendScreen(
                 text = "이 기기와 데이터를 받을 기기가 같은 Wi-Fi에 연결되어 있어야 합니다.",
             )
 
+            SettingNoticeCardView(
+                icon = Icons.Rounded.Outbox,
+                title = "보낼 것",
+                text = uiState.summary,
+            )
+
             if (uiState.step is DataMigrationSendStep.WaitingForPair) {
                 SettingStepCardView(
                     stepNumber = 1,
@@ -127,12 +133,6 @@ fun SettingDataMigrationSendScreen(
                     description = "위의 6자리 코드를 받는 기기에 입력합니다.",
                 )
             }
-
-            SettingNoticeCardView(
-                icon = Icons.Rounded.Outbox,
-                title = "보낼 것",
-                text = uiState.summary,
-            )
         }
     }
 }

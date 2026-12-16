@@ -26,7 +26,6 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Upload
-import androidx.compose.material.icons.rounded.VerticalAlignTop
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -53,8 +52,8 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.component.artwork.AudioArtwork
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistSelectorBottomSheet
 import com.kintmin.presentation.designsystem.component.JellyTubeBottomSheet
-import com.kintmin.presentation.designsystem.component.JellyTubeCardDefaults
 import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
+import com.kintmin.presentation.designsystem.component.list.EmptyStateView
 import com.kintmin.presentation.designsystem.component.list.JellyTubeListItemDefaults
 import com.kintmin.presentation.designsystem.component.list.SectionHeader
 import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
@@ -70,9 +69,6 @@ import com.kintmin.presentation.platform.picker.rememberAudioFolderPicker
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.ui.audio_add.dialog.DeviceAudioPermissionDialog
 import com.kintmin.presentation.ui.audio_add.import_sheet.AudioImportBottomSheetView
-import com.kintmin.presentation.ui.setting.section.SettingItemView
-import com.kintmin.presentation.ui.setting.section.SettingNavigateIcon
-import com.kintmin.presentation.ui.setting.section.SettingSwitchView
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -168,14 +164,6 @@ fun AudioAddView(
     sendIntent: (AudioAddIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (uiState.isPlaylistIdOnDownloadBottomSheetVisible) {
-        DownloadPlaylistSelectorBottomSheet(
-            playlistList = uiState.selectablePlaylistList,
-            onSelectPlaylist = { sendIntent(AudioAddIntent.OnSelectPlaylistIdOnDownload(it)) },
-            onDismissRequest = { sendIntent(AudioAddIntent.OnDismissPlaylistIdOnDownloadBottomSheet) },
-            onCreatePlaylist = { sendIntent(AudioAddIntent.OnCreatePlaylistIdOnDownload(it)) },
-        )
-    }
     if (uiState.isImportPlaylistBottomSheetVisible) {
         DownloadPlaylistSelectorBottomSheet(
             playlistList = uiState.selectablePlaylistList,
@@ -208,7 +196,6 @@ fun AudioAddView(
             modifier = Modifier.padding(horizontal = screenHorizontalMargin),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            DestinationView(uiState = uiState, sendIntent = sendIntent)
             if (isDeviceAudioLibrarySupported) {
                 ImportFileCardView(
                     title = "기기 음악 가져오기",
@@ -250,9 +237,18 @@ fun AudioAddView(
             )
         }
 
+        // 최근 추가에는 기간이 없어, 이것이 비면 라이브러리에 곡이 없는 것이다.
+        if (uiState.recentlyAddedList?.isEmpty() == true) {
+            EmptyStateView(
+                modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
+                icon = Icons.Rounded.LibraryMusic,
+                title = "아직 담긴 곡이 없습니다",
+                description = "위에서 가져올 곳을 골라 첫 곡을 담아 보세요",
+            )
+        }
         RecentShelfView(
             title = "최근 추가된 곡",
-            itemList = uiState.recentlyAddedList,
+            itemList = uiState.recentlyAddedList.orEmpty(),
             onClickItem = { sendIntent(AudioAddIntent.OnClickRecentlyAdded(it)) },
         )
         RecentShelfView(
@@ -264,35 +260,6 @@ fun AudioAddView(
             title = "일주일 안에 편집한 음원",
             itemList = uiState.recentlyAudioEditedList,
             onClickItem = { sendIntent(AudioAddIntent.OnClickRecentlyAudioEdited(it)) },
-        )
-    }
-}
-
-@Composable
-private fun DestinationView(
-    uiState: AudioAddUiState,
-    sendIntent: (AudioAddIntent) -> Unit,
-) {
-    Card(shape = MaterialTheme.shapes.medium, colors = JellyTubeCardDefaults.cardColors()) {
-        SettingItemView(
-            title = "받을 플레이리스트",
-            icon = Icons.Rounded.LibraryMusic,
-            description = uiState.playlistIdOnDownloadName,
-            onClick = { sendIntent(AudioAddIntent.OnClickPlaylistIdOnDownload) },
-            trailing = { SettingNavigateIcon(contentDescription = "받을 플레이리스트 바꾸기") },
-        )
-        SettingItemView(
-            title = "맨 위에 추가",
-            icon = Icons.Rounded.VerticalAlignTop,
-            onClick = {
-                sendIntent(AudioAddIntent.OnSelectInsertAtTopOnDownload(!uiState.shouldInsertAtTopOnDownload))
-            },
-            trailing = {
-                SettingSwitchView(
-                    checked = uiState.shouldInsertAtTopOnDownload,
-                    onCheckedChange = { sendIntent(AudioAddIntent.OnSelectInsertAtTopOnDownload(it)) },
-                )
-            },
         )
     }
 }

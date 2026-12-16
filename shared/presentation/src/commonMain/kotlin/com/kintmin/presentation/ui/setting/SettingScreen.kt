@@ -17,6 +17,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsOff
+import androidx.compose.material.icons.rounded.VerticalAlignTop
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
@@ -202,6 +203,18 @@ fun SettingScreen(
             }
 
             SettingSectionView(title = "플레이리스트") {
+                SettingItemView(
+                    title = "맨 위에 추가",
+                    icon = Icons.Rounded.VerticalAlignTop,
+                    description = "새로 받은 곡을 플레이리스트 맨 위에 넣습니다",
+                    onClick = { sendIntent(SettingIntent.OnToggleInsertAtTopOnDownload(!uiState.shouldInsertAtTopOnDownload)) },
+                    trailing = {
+                        SettingSwitchView(
+                            checked = uiState.shouldInsertAtTopOnDownload,
+                            onCheckedChange = { sendIntent(SettingIntent.OnToggleInsertAtTopOnDownload(it)) },
+                        )
+                    },
+                )
                 SettingItemView(
                     title = "비밀 플레이리스트",
                     icon = Icons.Rounded.Lock,

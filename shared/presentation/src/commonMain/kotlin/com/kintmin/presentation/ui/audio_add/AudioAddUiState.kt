@@ -1,19 +1,16 @@
 package com.kintmin.presentation.ui.audio_add
 
-import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistUiState
 
 data class AudioAddUiState(
-    val shouldInsertAtTopOnDownload: Boolean = false,
-    val playlistIdOnDownloadName: String = PlaylistType.UNCATEGORIZED.defaultName,
     val selectablePlaylistList: List<DownloadPlaylistUiState> = emptyList(),
-    val isPlaylistIdOnDownloadBottomSheetVisible: Boolean = false,
     val isImportPlaylistBottomSheetVisible: Boolean = false,
     val isPhoneTransferBottomSheetVisible: Boolean = false,
     val isImportBottomSheetVisible: Boolean = false,
     val deviceFolderList: List<DeviceFolderUiState> = emptyList(),
     val importProgress: ImportProgress? = null,
-    val recentlyAddedList: List<RecentAudioMediaUiState> = emptyList(),
+    /** null 은 아직 불러오는 중이다. 빈 목록과 가르지 않으면 첫 프레임에 빈 화면이 깜빡인다. */
+    val recentlyAddedList: List<RecentAudioMediaUiState>? = null,
     val recentlyLyricsEditedList: List<RecentAudioMediaUiState> = emptyList(),
     val recentlyAudioEditedList: List<RecentAudioMediaUiState> = emptyList(),
 )

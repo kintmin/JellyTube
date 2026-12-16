@@ -3,6 +3,8 @@ package com.kintmin.presentation.ui.setting
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.app_update.usecase.CheckAppUpdateUseCase
+import com.kintmin.domain.audio_track.usecase.FetchShouldInsertAtTopOnDownloadFlowUseCase
+import com.kintmin.domain.audio_track.usecase.UpdateShouldInsertAtTopOnDownloadUseCase
 import com.kintmin.domain.backup.model.BackupFolder
 import com.kintmin.domain.backup.model.BackupOutcome
 import com.kintmin.domain.backup.usecase.FetchBackupStatusFlowUseCase
@@ -30,9 +32,11 @@ import kotlin.time.Clock
 class SettingViewModel constructor(
     fetchIsStepEnabledFlowUseCase: FetchIsStepEnabledFlowUseCase,
     fetchUserIdUseCase: FetchUserIdUseCase,
+    fetchShouldInsertAtTopOnDownloadFlowUseCase: FetchShouldInsertAtTopOnDownloadFlowUseCase,
     private val fetchBackupStatusFlowUseCase: FetchBackupStatusFlowUseCase,
     private val registerBackupFolderUseCase: RegisterBackupFolderUseCase,
     private val updateIsStepEnabledUseCase: UpdateIsStepEnabledUseCase,
+    private val updateShouldInsertAtTopOnDownloadUseCase: UpdateShouldInsertAtTopOnDownloadUseCase,
     private val executeAnomalyDataCheck: StartAnomalyDataCheck,
     private val stepMeasurementController: StepMeasurementController,
     private val checkAppUpdateUseCase: CheckAppUpdateUseCase,
@@ -51,6 +55,8 @@ class SettingViewModel constructor(
         state.copy(backupDescription = backupStatus.toDescription(), isBackupWarning = backupStatus.isWarning)
     }.combine(isCheckingAppUpdate) { state, isChecking ->
         state.copy(isCheckingAppUpdate = isChecking)
+    }.combine(fetchShouldInsertAtTopOnDownloadFlowUseCase()) { state, shouldInsertAtTop ->
+        state.copy(shouldInsertAtTopOnDownload = shouldInsertAtTop)
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000),
@@ -118,6 +124,9 @@ class SettingViewModel constructor(
                 }
             }
             is SettingIntent.OnClickVersionTile -> checkAppUpdate(intent.currentVersionName)
+            is SettingIntent.OnToggleInsertAtTopOnDownload -> viewModelScope.launch {
+                updateShouldInsertAtTopOnDownloadUseCase(intent.value)
+            }
             is SettingIntent.OnToggleIsStepEnabled -> {
                 if (intent.value) {
                     viewModelScope.launch {
