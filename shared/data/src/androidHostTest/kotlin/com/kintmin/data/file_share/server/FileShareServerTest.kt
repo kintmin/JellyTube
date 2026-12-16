@@ -13,6 +13,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.net.ServerSocket
 import java.util.Collections
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 class FileShareServerTest {
 
@@ -29,9 +31,9 @@ class FileShareServerTest {
 
                 server.launch(onStartFailed = { startFailed.complete(Unit) })
 
-                withTimeout(5_000) { startFailed.await() }
+                withTimeout(5.seconds) { startFailed.await() }
                 // 엔진 안의 예외가 처리되지 않으면 실패를 알린 뒤에 다른 스레드에서 터진다.
-                delay(500)
+                delay(500.milliseconds)
                 assertEquals(emptyList<Throwable>(), uncaught.toList())
             }
         } finally {
