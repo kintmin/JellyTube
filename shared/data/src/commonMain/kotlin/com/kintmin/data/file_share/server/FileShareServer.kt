@@ -69,7 +69,6 @@ internal class FileShareServer(
         } finally {
             withContext(NonCancellable) { server.stopSuspend(STOP_GRACE_MS, STOP_TIMEOUT_MS) }
         }
-        // 내리는 사이 다시 띄웠으면 이 알림은 새 서버의 것이 아니다.
         currentCoroutineContext().ensureActive()
         onStopped()
     }

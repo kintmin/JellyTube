@@ -55,6 +55,7 @@ internal class SharedFileShareServer(
 
     private var pcUploadHandler: PcUploadHandler? = null
     private var migrationSendHandler: MigrationSendHandler? = null
+    private var serverGeneration = 0
 
     private val server = FileShareServer(scope, appLog, port) {
         fileShareApplication(
@@ -105,7 +106,7 @@ internal class SharedFileShareServer(
     fun resumeAfterSuspension() {
         scope.launch {
             if (owners.value.isEmpty()) return@launch
-            if (!isListening()) server.launch(onStopped = ::onServerStopped)
+            if (!isListening()) synchronized(lock) { launchServer() }
             advertiser.refresh()
         }
     }
@@ -124,7 +125,7 @@ internal class SharedFileShareServer(
         _isPcUploadRunning.value = FileShareServerOwner.PC_FILE_SHARE in next
         when {
             previous.isEmpty() && next.isNotEmpty() -> {
-                server.launch(onStopped = ::onServerStopped)
+                launchServer()
                 advertiser.start(combine(owners, MigrationSessionHolder.state, ::advertisedServiceTypes))
             }
             previous.isNotEmpty() && next.isEmpty() -> {
@@ -135,9 +136,15 @@ internal class SharedFileShareServer(
     }
 
     // 남겨 두면 광고가 포트를 쥔 다른 앱으로 손님을 보내고, 다시 켜도 이미 켜진 것으로 보여 서버를 띄우지 않는다.
-    private fun onServerStopped() {
+    private fun launchServer() {
+        val generation = ++serverGeneration
+        server.launch(onStopped = { onServerStopped(generation) })
+    }
+
+    private fun onServerStopped(generation: Int) {
         synchronized(lock) {
-            if (owners.value.isEmpty()) return
+            // 내리는 사이 다시 켰으면 앞 서버의 알림이다.
+            if (generation != serverGeneration || owners.value.isEmpty()) return
             MigrationSessionHolder.close()
             updateOwners(emptySet())
             pcUploadHandler = null

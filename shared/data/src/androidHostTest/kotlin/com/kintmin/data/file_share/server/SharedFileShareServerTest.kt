@@ -15,7 +15,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.ServerSocket
@@ -43,7 +42,7 @@ class SharedFileShareServerTest {
             server.startPcUpload(mockk(relaxed = true))
 
             withTimeout(5.seconds) { server.isPcUploadRunning.first { !it } }
-            assertFalse(advertiser.isAdvertising)
+            awaitAdvertising(false)
         }
     }
 
@@ -60,7 +59,7 @@ class SharedFileShareServerTest {
 
         withTimeout(5.seconds) { while (!canConnect(port)) delay(50.milliseconds) }
         assertTrue(server.isPcUploadRunning.value)
-        assertTrue(advertiser.isAdvertising)
+        awaitAdvertising(true)
     }
 
     @Test
@@ -72,7 +71,7 @@ class SharedFileShareServerTest {
 
             val status = withTimeout(5.seconds) { server.migrationSendStatus.first { it !is DataMigrationSendStatus.WaitingForPair } }
             assertEquals(DataMigrationSendStatus.Idle, status)
-            assertFalse(advertiser.isAdvertising)
+            awaitAdvertising(false)
         }
     }
 
@@ -85,6 +84,11 @@ class SharedFileShareServerTest {
         openDeviceAudio = { null },
         port = port,
     )
+
+    // 상태가 바뀐 뒤에 광고를 내리므로 상태만 보고 바로 읽으면 앞지른다.
+    private suspend fun awaitAdvertising(expected: Boolean) {
+        withTimeout(5.seconds) { while (advertiser.isAdvertising != expected) delay(10.milliseconds) }
+    }
 
     private fun canConnect(port: Int): Boolean = runCatching { Socket("127.0.0.1", port).close() }.isSuccess
 

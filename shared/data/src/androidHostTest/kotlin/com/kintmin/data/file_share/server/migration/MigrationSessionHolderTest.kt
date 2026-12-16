@@ -48,6 +48,16 @@ class MigrationSessionHolderTest {
     }
 
     @Test
+    fun `잠긴 뒤에 닫아도 대기 상태로 돌아간다`() {
+        val session = MigrationSessionHolder.open()
+        repeat(MigrationSession.MAX_FAILED_ATTEMPTS) { session.pair("x", "iPhone") }
+
+        MigrationSessionHolder.close()
+
+        assertEquals(DataMigrationSendStatus.Idle, MigrationSessionHolder.state.value)
+    }
+
+    @Test
     fun `닫으면 대기 상태로 돌아가고 이전 세션의 알림은 무시한다`() {
         val old = MigrationSessionHolder.open()
         old.pair(old.code, "iPhone")

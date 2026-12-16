@@ -121,17 +121,18 @@ class FileShareForegroundService : Service(), KoinComponent {
      */
     /**
      * 서버가 스스로 멈추면(포트를 다른 앱이 쥐는 등) 그 기능은 끝났다. 알림이 남지 않게 owner 를 뺀다.
-     * 켜고 끄는 쪽과 같은 메인 스레드에서 보아야 막 다시 켠 owner 를 빼지 않는다.
+     * 서버가 owner 보다 먼저 멈출 수 있어 owner 가 바뀔 때도 본다. 켜고 끄는 쪽과 같은 메인 스레드에서
+     * 지금 값으로 다시 보아야 막 다시 켠 owner 를 빼지 않는다.
      */
     private fun releaseOwnersWhoseServerStopped() {
+        val pcRunning = fetchPcFileShareServerRunningUseCase()
+        val migrationStatus = fetchMigrationSendStatusUseCase()
         serviceScope.launch(Dispatchers.Main) {
-            fetchPcFileShareServerRunningUseCase().collect { running ->
-                if (!running && Owner.PC_FILE_SHARE in owners.value) stopService(this@FileShareForegroundService, Owner.PC_FILE_SHARE)
-            }
-        }
-        serviceScope.launch(Dispatchers.Main) {
-            fetchMigrationSendStatusUseCase().collect { status ->
-                if (status == DataMigrationSendStatus.Idle && Owner.DATA_MIGRATION in owners.value) {
+            combine(pcRunning, migrationStatus, owners) { _, _, _ -> }.collect {
+                if (!pcRunning.value && Owner.PC_FILE_SHARE in owners.value) {
+                    stopService(this@FileShareForegroundService, Owner.PC_FILE_SHARE)
+                }
+                if (migrationStatus.value == DataMigrationSendStatus.Idle && Owner.DATA_MIGRATION in owners.value) {
                     stopService(this@FileShareForegroundService, Owner.DATA_MIGRATION)
                 }
             }
