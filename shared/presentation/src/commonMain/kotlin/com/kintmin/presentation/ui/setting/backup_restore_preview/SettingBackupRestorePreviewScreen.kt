@@ -41,7 +41,7 @@ import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.platform.screen.KeepScreenOnEffect
 import com.kintmin.presentation.ui.setting.backup_restore_preview.view.RestorePreviewView
 import com.kintmin.presentation.ui.setting.backup_restore_preview.view.RestoreResultView
-import com.kintmin.presentation.ui.setting.data_migration_receive.view.DataMigrationStageRows
+import com.kintmin.presentation.ui.data_migration_receive.view.DataMigrationStageRows
 import com.kintmin.presentation.ui.setting.section.SettingNoticeCardView
 import com.kintmin.presentation.ui.setting.section.SettingWarningBannerView
 import org.koin.compose.viewmodel.koinViewModel

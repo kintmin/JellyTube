@@ -18,8 +18,8 @@ import com.kintmin.presentation.port.background_work.RunningTaskMonitor
 import com.kintmin.presentation.port.background_work.BulkDownloadTask
 import com.kintmin.presentation.port.background_work.RunningTask
 import com.kintmin.presentation.ui.playlist_download.navigation.PlaylistDownloadScreenRoute
-import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageKind
-import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageStatus
+import com.kintmin.presentation.ui.data_migration_receive.DataMigrationStageKind
+import com.kintmin.presentation.ui.data_migration_receive.DataMigrationStageStatus
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every

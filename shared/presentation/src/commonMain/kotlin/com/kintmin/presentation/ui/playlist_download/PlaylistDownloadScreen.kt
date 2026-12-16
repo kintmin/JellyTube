@@ -39,7 +39,7 @@ import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.platform.screen.KeepScreenOnEffect
 import com.kintmin.presentation.ui.playlist_download.view.PlaylistDownloadPreviewView
 import com.kintmin.presentation.ui.playlist_download.view.PlaylistDownloadResultView
-import com.kintmin.presentation.ui.setting.data_migration_receive.view.DataMigrationStageListView
+import com.kintmin.presentation.ui.data_migration_receive.view.DataMigrationStageListView
 import com.kintmin.presentation.ui.setting.section.SettingWarningBannerView
 import org.koin.compose.viewmodel.koinViewModel
 
