@@ -37,6 +37,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kintmin.presentation.component.dialog.EditExitDialog
 import com.kintmin.presentation.designsystem.component.BottomActionBar
 import com.kintmin.presentation.designsystem.component.BottomActionButton
+import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
 import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
 import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
@@ -170,7 +171,7 @@ fun LyricsEditScreen(
                     .fillMaxSize(),
                 contentAlignment = Alignment.Center,
             ) {
-                CircularProgressIndicator()
+                CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color)
             }
             return@Scaffold
         }

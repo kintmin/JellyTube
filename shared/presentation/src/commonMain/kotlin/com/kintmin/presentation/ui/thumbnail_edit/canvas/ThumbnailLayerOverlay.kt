@@ -48,7 +48,7 @@ fun BoxScope.ThumbnailLayerOverlay(
 
     if (selected != null) transformState.sync(selected.dstRect)
 
-    val frameColor = MaterialTheme.colorScheme.primary
+    val frameColor = MaterialTheme.colorScheme.tertiary
 
     Canvas(
         modifier = Modifier

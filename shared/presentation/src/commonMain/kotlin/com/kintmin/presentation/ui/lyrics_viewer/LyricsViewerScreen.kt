@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.animation.FollowActiveLyricLine
 import com.kintmin.presentation.animation.PlaybackPollingEffect
 import com.kintmin.presentation.designsystem.component.JellyTubeDropdownMenu
+import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
 import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
 import com.kintmin.presentation.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
@@ -208,7 +209,7 @@ fun LyricsViewerScreen(
                         .fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator()
+                    CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color)
                 }
             }
 

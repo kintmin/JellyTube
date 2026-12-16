@@ -26,7 +26,7 @@ fun DelayedProgressIndicator(
         delay(DELAY)
         isVisible = true
     }
-    if (isVisible) CircularProgressIndicator(modifier = modifier, strokeWidth = strokeWidth)
+    if (isVisible) CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color, modifier = modifier, strokeWidth = strokeWidth)
 }
 
 private val DELAY = 500.milliseconds

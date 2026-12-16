@@ -65,6 +65,7 @@ import com.kintmin.presentation.component.artwork.fittedArtworkHeight
 import com.kintmin.presentation.designsystem.component.BottomActionBar
 import com.kintmin.presentation.designsystem.component.BottomActionButton
 import com.kintmin.presentation.designsystem.component.JellyTubeDropdownMenu
+import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
 import com.kintmin.presentation.designsystem.component.list.SectionHeader
 import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
 import com.kintmin.presentation.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
@@ -223,6 +224,7 @@ fun AudioMediaDetailScreen(
                             contentAlignment = Alignment.Center,
                         ) {
                             CircularProgressIndicator(
+                                color = JellyTubeProgressIndicatorDefaults.color,
                                 modifier = Modifier.size(18.dp),
                                 strokeWidth = 2.dp,
                             )

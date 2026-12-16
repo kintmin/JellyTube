@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
 import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.port.local_network.MigrationSource
@@ -57,7 +58,7 @@ fun DataMigrationConnectView(
                     }
                 }
                 DataMigrationReceivePhase.Searching -> {
-                    CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                    CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color, modifier = Modifier.size(32.dp))
                     SettingStatusTextView(uiState.source?.let { "${it.name}에 연결하는 중입니다." } ?: "보내는 기기를 찾는 중입니다.")
                 }
                 is DataMigrationReceivePhase.SelectSource -> {
@@ -112,7 +113,7 @@ fun DataMigrationConnectView(
                     }
                 }
                 DataMigrationReceivePhase.Pairing -> {
-                    CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                    CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color, modifier = Modifier.size(32.dp))
                     SettingStatusTextView("연결하는 중입니다.")
                 }
                 else -> {

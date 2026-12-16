@@ -55,6 +55,7 @@ import com.kintmin.presentation.component.artwork.AudioArtwork
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistSelectorBottomSheet
 import com.kintmin.presentation.designsystem.component.JellyTubeBottomSheet
 import com.kintmin.presentation.designsystem.component.JellyTubeCardDefaults
+import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
 import com.kintmin.presentation.designsystem.component.list.JellyTubeListItemDefaults
 import com.kintmin.presentation.designsystem.component.list.SectionHeader
 import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
@@ -500,6 +501,7 @@ private fun ImportProgressView(
             }
         }
         LinearProgressIndicator(
+            color = JellyTubeProgressIndicatorDefaults.color,
             modifier = Modifier.fillMaxWidth(),
             progress = { progress.doneCount.toFloat() / progress.totalCount },
         )

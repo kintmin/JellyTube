@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.designsystem.theme.PairingCodeStyle
 import com.kintmin.presentation.ui.setting.data_migration_send.DataMigrationSendStep
@@ -41,7 +42,7 @@ fun DataMigrationSendStatusView(
         ) {
             when (step) {
                 DataMigrationSendStep.Starting -> {
-                    CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                    CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color, modifier = Modifier.size(32.dp))
                 }
                 // 화면이 따로 그린다.
                 is DataMigrationSendStep.Blocked -> Unit
@@ -55,7 +56,7 @@ fun DataMigrationSendStatusView(
                     SettingStatusTextView("받는 기기에 이 코드를 입력해 주세요.")
                 }
                 is DataMigrationSendStep.Sending -> {
-                    CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                    CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color, modifier = Modifier.size(32.dp))
                     SettingStatusTextView("연결된 기기: ${step.peerName}")
                     SettingStatusTextView(
                         "받는 기기가 목록을 받아 무엇을 받을지 확인한 뒤 파일을 받습니다. " +

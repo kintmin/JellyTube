@@ -37,6 +37,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kintmin.presentation.animation.rememberExtrapolatedPositionMs
 import com.kintmin.presentation.component.dialog.EditExitDialog
+import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
 import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
 import com.kintmin.presentation.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
 import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
@@ -136,7 +137,7 @@ fun KaraokePitchEditScreen(
                     .padding(innerPadding),
                 contentAlignment = Alignment.Center,
             ) {
-                CircularProgressIndicator()
+                CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color)
             }
             return@Scaffold
         }

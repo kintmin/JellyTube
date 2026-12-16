@@ -20,6 +20,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.karaoke_pitch.model.KaraokePitchProgress
 import com.kintmin.presentation.designsystem.component.DelayedProgressIndicator
+import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
 import com.kintmin.presentation.designsystem.component.list.EmptyStateView
 import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
@@ -88,9 +89,9 @@ private fun AnalyzingView(modifier: Modifier, progress: KaraokePitchProgress?, o
             style = MaterialTheme.typography.titleMedium,
         )
         if (fraction != null) {
-            LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+            LinearProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color, progress = { fraction }, modifier = Modifier.fillMaxWidth())
         } else {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            LinearProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color, modifier = Modifier.fillMaxWidth())
         }
         Text(
             text = "몇 분 걸릴 수 있습니다. 화면을 떠나면 분석이 멈춥니다.",

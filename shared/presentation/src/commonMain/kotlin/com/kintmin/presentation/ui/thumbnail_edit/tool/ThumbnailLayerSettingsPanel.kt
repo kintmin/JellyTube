@@ -286,7 +286,7 @@ private fun BackgroundStackItem(
             .border(
                 width = if (isSelected) 3.dp else 1.dp,
                 color = if (isSelected) {
-                    MaterialTheme.colorScheme.primary
+                    MaterialTheme.colorScheme.tertiary
                 } else {
                     MaterialTheme.colorScheme.outlineVariant
                 },
@@ -312,7 +312,7 @@ private fun LayerStackItem(
             .border(
                 width = if (isSelected) 3.dp else 1.dp,
                 color = if (isSelected) {
-                    MaterialTheme.colorScheme.primary
+                    MaterialTheme.colorScheme.tertiary
                 } else {
                     MaterialTheme.colorScheme.outlineVariant
                 },

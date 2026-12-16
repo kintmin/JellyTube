@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
 import com.kintmin.presentation.designsystem.component.list.EmptyStateView
 import com.kintmin.presentation.designsystem.component.text_field.FloatingSearchFieldHeight
 import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
@@ -138,7 +139,7 @@ private fun AppLogContentView(
                 .padding(top = topInset),
             contentAlignment = Alignment.Center,
         ) {
-            CircularProgressIndicator()
+            CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color)
         }
         return
     }
@@ -186,7 +187,7 @@ private fun AppLogContentView(
                         .height(56.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator()
+                    CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color)
                 }
             }
         }
@@ -225,7 +226,7 @@ private fun AppLogLineView(line: AppLogLineUiState) {
                     Text(
                         text = tag,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.tertiary,
                     )
                 }
             }

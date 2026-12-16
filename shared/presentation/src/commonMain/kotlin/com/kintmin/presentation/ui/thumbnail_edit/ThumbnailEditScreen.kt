@@ -53,6 +53,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kintmin.presentation.component.dialog.EditExitDialog
 import com.kintmin.presentation.designsystem.component.JellyTubeChipDefaults
+import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
 import com.kintmin.presentation.designsystem.component.top_app_bar.BackNavigationIconButton
 import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
 import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
@@ -168,7 +169,7 @@ fun ThumbnailEditScreen(
             contentAlignment = Alignment.Center,
         ) {
             if (data.isLoading) {
-                CircularProgressIndicator()
+                CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color)
                 return@Box
             }
 

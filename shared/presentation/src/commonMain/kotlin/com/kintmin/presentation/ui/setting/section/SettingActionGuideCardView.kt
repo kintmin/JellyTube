@@ -46,7 +46,7 @@ fun SettingActionGuideCardView(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.size(24.dp),
                 )
                 Spacer(Modifier.width(12.dp))

@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.designsystem.component.ExperimentalTag
+import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /**
@@ -133,6 +134,7 @@ fun AudioMediaActionUnlinkButton(
 @Composable
 fun AudioMediaActionProgressIndicator() {
     CircularProgressIndicator(
+        color = JellyTubeProgressIndicatorDefaults.color,
         modifier = Modifier.size(18.dp),
         strokeWidth = 2.dp,
     )

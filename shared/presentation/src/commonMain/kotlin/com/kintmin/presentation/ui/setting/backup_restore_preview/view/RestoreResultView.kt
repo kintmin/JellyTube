@@ -19,7 +19,7 @@ import com.kintmin.presentation.ui.setting.backup_restore_preview.RestorePhase
 @Composable
 fun RestoreResultView(phase: RestorePhase) {
     val isFailure = phase is RestorePhase.Interrupted || (phase is RestorePhase.Finished && phase.failures.isNotEmpty())
-    val titleColor = if (isFailure) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    val titleColor = if (isFailure) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (phase) {
             is RestorePhase.Interrupted -> {

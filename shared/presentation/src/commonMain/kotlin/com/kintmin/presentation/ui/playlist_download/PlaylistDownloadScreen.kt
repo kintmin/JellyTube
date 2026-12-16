@@ -29,6 +29,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kintmin.presentation.designsystem.component.BottomActionBar
 import com.kintmin.presentation.designsystem.component.BottomActionButton
+import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
 import com.kintmin.presentation.designsystem.component.dialog.ConfirmStyle
 import com.kintmin.presentation.designsystem.component.dialog.JellyTubeConfirmDialog
 import com.kintmin.presentation.designsystem.component.list.EmptyStateView
@@ -121,7 +122,7 @@ fun PlaylistDownloadScreen(
             PlaylistDownloadPhase.Reading -> {
                 Box(modifier = Modifier.padding(innerPadding).fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        CircularProgressIndicator()
+                        CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color)
                         Text(modifier = Modifier.padding(top = 12.dp), text = "재생목록을 읽고 있습니다...")
                     }
                 }

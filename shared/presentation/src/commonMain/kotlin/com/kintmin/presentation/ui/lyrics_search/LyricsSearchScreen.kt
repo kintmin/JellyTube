@@ -24,6 +24,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.designsystem.component.BottomActionBar
 import com.kintmin.presentation.designsystem.component.BottomActionButton
+import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
 import com.kintmin.presentation.designsystem.component.dialog.JellyTubeConfirmDialog
 import com.kintmin.presentation.designsystem.component.list.EmptyStateView
 import com.kintmin.presentation.designsystem.component.text_field.FloatingSearchFieldHeight
@@ -120,7 +121,7 @@ fun LyricsSearchScreen(
                                     .padding(top = 48.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                CircularProgressIndicator()
+                                CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color)
                                 Text(
                                     modifier = Modifier.padding(top = 12.dp),
                                     text = "검색 중…",

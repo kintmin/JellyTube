@@ -48,7 +48,7 @@ fun BoxScope.ThumbnailCropOverlay(
     val snapX = document.imageLayers.flatMap { listOf(it.dstRect.left, it.dstRect.right) }
     val snapY = document.imageLayers.flatMap { listOf(it.dstRect.top, it.dstRect.bottom) }
 
-    val handleColor = MaterialTheme.colorScheme.primary
+    val handleColor = MaterialTheme.colorScheme.tertiary
     val frameColor = MaterialTheme.colorScheme.onSurface
 
     Canvas(
