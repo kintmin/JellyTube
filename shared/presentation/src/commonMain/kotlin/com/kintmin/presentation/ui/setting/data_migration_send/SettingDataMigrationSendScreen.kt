@@ -109,6 +109,12 @@ fun SettingDataMigrationSendScreen(
                 else -> DataMigrationSendStatusView(step = step, sendIntent = sendIntent)
             }
 
+            SettingNoticeCardView(
+                icon = Icons.Rounded.Wifi,
+                title = "같은 Wi-Fi 네트워크 필요",
+                text = "이 기기와 데이터를 받을 기기가 같은 Wi-Fi에 연결되어 있어야 합니다.",
+            )
+
             if (uiState.step is DataMigrationSendStep.WaitingForPair) {
                 SettingStepCardView(
                     stepNumber = 1,
@@ -126,12 +132,6 @@ fun SettingDataMigrationSendScreen(
                 icon = Icons.Rounded.Outbox,
                 title = "보낼 것",
                 text = uiState.summary,
-            )
-
-            SettingNoticeCardView(
-                icon = Icons.Rounded.Wifi,
-                title = "같은 Wi-Fi 네트워크 필요",
-                text = "이 기기와 데이터를 받을 기기가 같은 Wi-Fi에 연결되어 있어야 합니다.",
             )
         }
     }

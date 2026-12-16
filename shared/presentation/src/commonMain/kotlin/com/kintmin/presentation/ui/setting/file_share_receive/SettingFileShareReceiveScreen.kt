@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -45,7 +46,6 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.designsystem.component.BottomActionBar
 import com.kintmin.presentation.designsystem.component.BottomActionButton
 import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
-import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.platform.keepsReceivingInBackground
@@ -175,7 +175,10 @@ fun SettingFileShareReceiveScreen(
                 description = "링크를 PC로 보내 설치 파일을 받으세요. 메신저나 메일로 보내거나 복사할 수 있습니다.",
                 action = {
                     TextButton(
-                        colors = JellyTubeButtonColors.text(),
+                        // 글자 버튼의 안쪽 여백만큼 당겨 아이콘이 본문 시작선에 선다.
+                        modifier = Modifier.offset(x = (-12).dp),
+                        // 음원 상세의 출처 링크와 같은 강조색이다. primary 는 어두운 면 위 글자로 대비가 모자란다.
+                        colors = ButtonDefaults.textButtonColors(contentColor = JellyTubeTheme.colors.accentContent),
                         contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
                         onClick = onClickShareDownloadLink,
                     ) {
