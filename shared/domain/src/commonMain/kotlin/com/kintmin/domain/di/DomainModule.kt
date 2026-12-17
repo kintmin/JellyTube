@@ -194,6 +194,7 @@ val domainModule: Module = module {
     factoryOf(::GetMyMusicOverviewUseCase)
     factoryOf(::GetListenedAudioMediaListUseCase)
     factoryOf(::GetYearInListeningUseCase)
+    factoryOf(::GetAudioMediaListeningUseCase)
     factoryOf(::GetStepCountUseCase)
     factoryOf(::ReplaceStepSensorsUseCase)
     factoryOf(::ResetDataOncePerDayUseCase)

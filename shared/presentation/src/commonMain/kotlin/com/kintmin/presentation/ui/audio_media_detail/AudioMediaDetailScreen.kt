@@ -86,6 +86,7 @@ import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionRowVi
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionUnlinkButton
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaDescriptionView
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaDetailInfoView
+import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaListeningView
 import com.kintmin.presentation.ui.playlist_edit.dialog.DeleteFullAudioMediaListDialog
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -368,6 +369,19 @@ fun AudioMediaDetailScreen(
                             )
                         }
 
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 20.dp, horizontal = screenHorizontalMargin),
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
+
+                        // 파일 정보가 아니라 감상 통계라 위 격자와 구역을 가른다.
+                        SectionHeader(text = "감상 기록")
+                        if (data.isLoaded) {
+                            AudioMediaListeningView(
+                                playCount = data.playCount,
+                                listenedText = data.listenedText,
+                            )
+                        }
                         HorizontalDivider(
                             modifier = Modifier.padding(vertical = 20.dp, horizontal = screenHorizontalMargin),
                             color = MaterialTheme.colorScheme.outlineVariant,

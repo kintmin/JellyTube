@@ -8,6 +8,11 @@ data class ListenSummaryDto(
     val audioMediaCount: Int,
 )
 
+data class AudioMediaListeningDto(
+    val listenedMs: Long,
+    val playCount: Int,
+)
+
 data class ListenedAudioMediaDto(
     @Embedded val audioMedia: AudioMediaEntity,
     val playCount: Int,

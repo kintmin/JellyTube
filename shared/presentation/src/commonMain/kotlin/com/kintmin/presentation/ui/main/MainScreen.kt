@@ -38,6 +38,9 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kintmin.domain.listen_history.model.ListenedAudioMediaKind
 import com.kintmin.domain.playlist.model.PlaylistViewMode
 import com.kintmin.presentation.animation.FloatingFieldVisibility
@@ -345,6 +348,13 @@ fun MainScreen(
         if (tab == MainTabItem.Search) sendYoutubeDownloadIntent(YoutubeDownloadIntent.OnClickYoutubeHome)
     }
     val reselectLabel = if (selectedTab == MainTabItem.Search) "유튜브 홈으로 이동" else null
+    // 유튜브 탭은 웹 히스토리를 먼저 소비하므로 그 탭의 웹뷰가 직접 받는다.
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = selectedTab == MainTabItem.AddAudio || selectedTab == MainTabItem.MyMusic,
+    ) {
+        onSelectTab(MainTabItem.Playlist)
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),

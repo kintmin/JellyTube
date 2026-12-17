@@ -1,6 +1,7 @@
 package com.kintmin.domain.listen_history.repository
 
 import com.kintmin.domain.audio_media.model.AudioMedia
+import com.kintmin.domain.listen_history.model.AudioMediaListening
 import com.kintmin.domain.listen_history.model.ListenKey
 import com.kintmin.domain.listen_history.model.ListenRecord
 import com.kintmin.domain.listen_history.model.ListenedAudioMedia
@@ -28,4 +29,6 @@ interface ListenHistoryRepository {
     fun getTopPlaylistListFlow(startMillis: Long, endMillis: Long, limit: Int): Flow<List<ListenedPlaylist>>
 
     fun getRecordListFlow(startMillis: Long, endMillis: Long): Flow<List<ListenRecord>>
+
+    fun getAudioMediaListeningFlow(audioMediaId: Int): Flow<AudioMediaListening>
 }

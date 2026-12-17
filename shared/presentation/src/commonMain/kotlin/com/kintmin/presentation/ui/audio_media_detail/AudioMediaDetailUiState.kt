@@ -39,6 +39,8 @@ data class AudioMediaDetailUiState(
     /** 비밀 곡과 이미 기기 원본을 가리키는 곡은 옮기지 않는다. */
     val canMoveToDevice: Boolean = false,
     val playlists: List<Playlist>,
+    val playCount: Int = 0,
+    val listenedText: String = "",
     /** 편집본을 백그라운드에서 저장하고 있는지. 저장 중에는 되돌리면 결과가 뒤엉켜 막는다. */
     val isAudioEditSaving: Boolean = false,
     /** 조회 결과가 비어 이 화면이 가리킬 음원이 없는 상태. [audioMediaId] 가 -1 이라 액션을 막아야 한다. */

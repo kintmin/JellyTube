@@ -1,6 +1,7 @@
 package com.kintmin.presentation.app_scope
 
 import com.kintmin.domain.audio_media.model.AudioMedia
+import com.kintmin.domain.listen_history.model.AudioMediaListening
 import com.kintmin.domain.listen_history.model.ListenKey
 import com.kintmin.domain.listen_history.model.ListenRecord
 import com.kintmin.domain.listen_history.model.ListenStartReason
@@ -57,6 +58,7 @@ class ListenHistoryRecorderTest {
         override fun getUnheardAudioMediaListFlow(): Flow<List<AudioMedia>> = error("쓰지 않는다")
         override fun getTopPlaylistListFlow(startMillis: Long, endMillis: Long, limit: Int): Flow<List<ListenedPlaylist>> = error("쓰지 않는다")
         override fun getRecordListFlow(startMillis: Long, endMillis: Long): Flow<List<ListenRecord>> = error("쓰지 않는다")
+        override fun getAudioMediaListeningFlow(audioMediaId: Int): Flow<AudioMediaListening> = error("쓰지 않는다")
     }
 
     private val repository = FakeRepository()
