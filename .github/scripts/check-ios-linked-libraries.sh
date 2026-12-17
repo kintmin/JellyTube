@@ -13,8 +13,10 @@ done
 
 status=0
 for binary in "${binaries[@]}"; do
-  # 첫 줄은 파일 이름이다.
-  libraries=$(otool -L "$binary" | tail -n +2 | awk '{print $1}')
+  # 동적 라이브러리는 otool -L 에 자기 install name 도 싣는다. 부르는 것이 아니라 빼고, dyld 는 부르는 쪽의
+  # 경로로 찾는다. 첫 줄은 파일 이름이다.
+  own_id=$(otool -D "$binary" | tail -n +2 | awk '{print $1}')
+  libraries=$(otool -L "$binary" | tail -n +2 | awk '{print $1}' | { grep -vxF -- "$own_id" || true; })
   [[ -n "$libraries" ]] || { echo "::error::$binary 가 부르는 라이브러리를 읽지 못했다"; exit 1; }
   while read -r library; do
     case "$library" in
