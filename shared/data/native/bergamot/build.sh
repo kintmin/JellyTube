@@ -44,7 +44,9 @@ android() {
   # 내장 PCRE2 는 ExternalProject 라 이 값이 없으면 플랫폼 기본 생성기로 따로 설정된다.
   export CMAKE_GENERATOR=Ninja
   # marian 이 CMAKE_CXX_FLAGS 를 덮어쓰고 ARM 정의를 제 디렉터리에만 걸어, 엔진 쪽 소스가 x86 경로로 빠진다.
+  # ruy 가 고정한 cpuinfo 의 clog 가 CMake 3.1 을 선언해, POLICY_VERSION_MINIMUM 없이는 CMake 4 가 설정을 거부한다.
   cmake -S "$SRC/inference" -B "$b" -G Ninja \
+    -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
     -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
     -DANDROID_ABI="$abi" -DANDROID_PLATFORM="android-$(min_sdk)" -DCMAKE_BUILD_TYPE=Release \
     -DBUILD_ARCH=armv8-a -DGIT_SUBMODULE=OFF -DCOMPILE_TESTS=OFF \
