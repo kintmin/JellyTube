@@ -142,7 +142,7 @@ class PlaybackControllerImpl(
     override fun repeatRangeIfNeeded() {
         val mediaController = getMediaController() ?: return
         val mediaId = mediaController.currentMediaItem?.mediaId ?: return
-        val target = repeatRange.rewindTarget(mediaId, mediaController.currentPosition.milliseconds)
+        val target = repeatRange.returnTarget(mediaId, mediaController.currentPosition.milliseconds)
             ?: return
         mediaController.seekTo(target.inWholeMilliseconds)
     }

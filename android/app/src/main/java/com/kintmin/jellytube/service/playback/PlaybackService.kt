@@ -13,6 +13,7 @@ import com.kintmin.jellytube.intent.mediaSessionPendingIntent
 import com.kintmin.presentation.app_scope.ListenHistoryRecorder
 import com.kintmin.presentation.app_scope.PlaybackLog
 import com.kintmin.presentation.app_scope.UnavailableAudioRecorder
+import com.kintmin.presentation.port.playback.PlaybackController
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -20,6 +21,7 @@ class PlaybackService : MediaSessionService(), KoinComponent {
 
     private val playbackLog: PlaybackLog by inject()
     private val listenHistoryRecorder: ListenHistoryRecorder by inject()
+    private val playbackController: PlaybackController by inject()
     private val unavailableAudioRecorder: UnavailableAudioRecorder by inject()
     private var mediaSession: MediaSession? = null
 
@@ -97,6 +99,9 @@ class PlaybackService : MediaSessionService(), KoinComponent {
 
         // https://developer.android.com/reference/androidx/media3/session/MediaSession.Callback
         val sessionPlayer = RestartDetectingPlayer(player) {
+            // 알림·잠금 화면·이어폰의 이전 버튼은 앱 화면을 거치지 않는다. 곡 처음으로 가면 구간이 시작점으로
+            // 되돌려 이전 곡으로 넘어갈 수 없으니 여기서 푼다.
+            playbackController.clearRepeatRange()
             player.currentMediaItem?.mediaId?.toIntOrNull()?.let {
                 listenHistoryRecorder.onItemChanged(it, ListenStartReason.USER_SELECTED, restartsIfSame = true)
             }

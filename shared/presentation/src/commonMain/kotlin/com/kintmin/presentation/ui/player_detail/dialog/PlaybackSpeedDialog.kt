@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.playback.rule.PlaybackRange
+import com.kintmin.presentation.designsystem.component.JellyTubeSlider
 import com.kintmin.presentation.designsystem.component.dialog.JellyTubeDialog
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.extension.toFixed
@@ -50,7 +51,7 @@ fun PlaybackSpeedDialog(
                     contentDescription = "재생 속도 낮추기",
                     onClick = { selectedSpeed.previousPlaybackSpeed()?.let(onSelectSpeed) },
                 )
-                PlaybackAdjustSlider(
+                JellyTubeSlider(
                     modifier = Modifier.weight(1f),
                     value = selectedSpeed.coerceIn(MinPlaybackSpeed, MaxPlaybackSpeed),
                     onValueChange = { value ->

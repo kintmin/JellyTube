@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.playback.rule.PlaybackRange
+import com.kintmin.presentation.designsystem.component.JellyTubeSlider
 import com.kintmin.presentation.designsystem.component.dialog.JellyTubeDialog
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import kotlin.math.roundToInt
@@ -49,7 +50,7 @@ fun PlaybackPitchDialog(
                     contentDescription = "피치 낮추기",
                     onClick = { selectedSemitone.previousPitchSemitone()?.let(onSelectSemitone) },
                 )
-                PlaybackAdjustSlider(
+                JellyTubeSlider(
                     modifier = Modifier.weight(1f),
                     value = selectedSemitone.toFloat(),
                     onValueChange = { value ->

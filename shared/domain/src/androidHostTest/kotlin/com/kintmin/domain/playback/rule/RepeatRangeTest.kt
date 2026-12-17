@@ -89,16 +89,33 @@ class RepeatRangeTest {
         press(1_000.milliseconds)
         press(3_000.milliseconds)
 
-        assertEquals(1_000.milliseconds, repeatRange.rewindTarget("1", 3_000.milliseconds))
-        assertEquals(1_000.milliseconds, repeatRange.rewindTarget("1", 3_001.milliseconds))
-        assertNull(repeatRange.rewindTarget("1", 2_999.milliseconds))
+        assertEquals(1_000.milliseconds, repeatRange.returnTarget("1", 3_000.milliseconds))
+        assertEquals(1_000.milliseconds, repeatRange.returnTarget("1", 3_001.milliseconds))
+        assertNull(repeatRange.returnTarget("1", 2_999.milliseconds))
+    }
+
+    @Test
+    fun `시작점보다 앞이면 시작점으로 옮긴다`() {
+        press(10_000.milliseconds)
+        press(20_000.milliseconds)
+
+        assertEquals(10_000.milliseconds, repeatRange.returnTarget("1", 0.milliseconds))
+        assertNull(repeatRange.returnTarget("1", 10_000.milliseconds))
+    }
+
+    @Test
+    fun `시작점으로 옮긴 자리가 조금 앞이어도 다시 옮기지 않는다`() {
+        press(10_000.milliseconds)
+        press(20_000.milliseconds)
+
+        assertNull(repeatRange.returnTarget("1", 9_999.milliseconds))
     }
 
     @Test
     fun `구간이 덜 잡혔으면 되돌리지 않는다`() {
         press(1_000.milliseconds)
 
-        assertNull(repeatRange.rewindTarget("1", 9_000.milliseconds))
+        assertNull(repeatRange.returnTarget("1", 9_000.milliseconds))
     }
 
     @Test
