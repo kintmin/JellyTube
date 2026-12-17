@@ -1,0 +1,113 @@
+name: Release publish test
+
+# 임시: release.yml 의 mobile 올리기 단계를 가짜 파일로 배포 레포에 돌려 보고 지운다. PR 전에 뺀다.
+on:
+  push:
+    branches: ['ci/릴리스를-공개-배포-레포에-올린다']
+    paths: [.github/workflows/release-publish-test.yml]
+
+permissions:
+  contents: read
+
+env:
+  PUBLIC_REPO: kintmin/jellytube-releases
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      TAG: test/v0.0.0
+      VERSION: 0.0.0
+      PREVIOUS: mobile/v2.1.6
+      GH_TOKEN: ${{ secrets.PUBLIC_RELEASE_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # release-needed job 과 같은 조회를 GITHUB_TOKEN 으로 한다.
+      - name: Read the tag and the release with GITHUB_TOKEN
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/$PREVIOUS" -q .sha 2>/dev/null || true)
+          echo "tagged=$tagged"
+          [[ "$tagged" == 8c73dcc3236c6c7835b3bbc8183e65d63fba88a0 ]]
+          gh release view "$PREVIOUS" --repo "$PUBLIC_REPO" >/dev/null && echo "배포 레포를 GITHUB_TOKEN 으로 읽는다"
+          ! gh release view "$TAG" --repo "$PUBLIC_REPO" >/dev/null 2>&1
+      - name: Fake artifacts
+        run: |
+          mkdir dist
+          echo apk > dist/JellyTube_0.0.0_0_release.apk
+          echo ipa > dist/JellyTube_0.0.0_0_release.ipa
+          printf -- '- 테스트\n' > dist/whatsnew-mobile.txt
+      # 아래 두 단계는 release.yml 의 mobile-release 와 같다. 다른 점: --latest=false, previous 고정.
+      - name: Create the release
+        run: |
+          set -euo pipefail
+          [[ -n "$GH_TOKEN" ]] || { echo "::error::PUBLIC_RELEASE_TOKEN 없음"; exit 1; }
+          cp ios/app/JellyTubeIos/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png dist/JellyTube-icon.png
+          { printf '## 바뀐 점\n\n'; cat dist/whatsnew-mobile.txt; } > notes.md
+          gh release create "$TAG" dist/* --repo "$PUBLIC_REPO" --latest=false --title "JellyTube $VERSION" --notes-file notes.md
+      - name: Attach the SideStore source
+        run: |
+          set -euo pipefail
+          config=buildSrc/src/main/java/com/kintmin/buildSrc/AppConfiguration.kt
+          code=$(sed -n 's/^ *const val VERSION_CODE = \([0-9]*\)$/\1/p' "$config")
+          pbxproj=ios/app/JellyTubeIos.xcodeproj/project.pbxproj
+          bundle_id=$(sed -n 's/.*PRODUCT_BUNDLE_IDENTIFIER = \(.*\);/\1/p' "$pbxproj" | grep -v 'Tests$' | sort -u)
+          min_os=$(sed -n 's/.*IPHONEOS_DEPLOYMENT_TARGET = \(.*\);/\1/p' "$pbxproj" | sort -uV | tail -n1)
+          [[ -n "$code" && -n "$bundle_id" && -n "$min_os" ]] || { echo "::error::source.json 에 넣을 값을 읽지 못했다"; exit 1; }
+          release=$(gh release view "$TAG" --repo "$PUBLIC_REPO" --json publishedAt,assets)
+          previous=$PREVIOUS
+          old='[]'
+          if [[ -n "$previous" ]] && gh release download "$previous" --repo "$PUBLIC_REPO" --pattern source.json --output previous.json 2>/dev/null; then
+            old=$(jq -c '.apps[0].versions // []' previous.json)
+          fi
+          jq -n \
+            --argjson release "$release" --argjson old "$old" \
+            --arg repo "$PUBLIC_REPO" \
+            --arg version "$VERSION" --arg code "$code" \
+            --arg notes "$(cat dist/whatsnew-mobile.txt)" \
+            --arg bundle_id "$bundle_id" --arg min_os "$min_os" '
+            ($release.assets[] | select(.name | endswith(".ipa"))) as $ipa |
+            ($release.assets[] | select(.name == "JellyTube-icon.png")) as $icon | {
+              name: "JellyTube",
+              identifier: "com.kintmin.jellytube.source",
+              sourceURL: "https://github.com/\($repo)/releases/latest/download/source.json",
+              apps: [{
+                name: "JellyTube",
+                bundleIdentifier: $bundle_id,
+                developerName: "kintmin",
+                localizedDescription: "JellyTube",
+                iconURL: $icon.url,
+                versions: ([{
+                  version: $version,
+                  buildVersion: $code,
+                  date: $release.publishedAt,
+                  localizedDescription: $notes,
+                  downloadURL: $ipa.url,
+                  size: $ipa.size,
+                  minOSVersion: $min_os
+                }] + ($old | map(select(.version != $version)))),
+                appPermissions: { entitlements: [], privacy: {} }
+              }],
+              news: []
+            }' > source.json
+          gh release upload "$TAG" source.json --repo "$PUBLIC_REPO"
+      - name: Check what was published
+        run: |
+          set -euo pipefail
+          gh release download "$TAG" --repo "$PUBLIC_REPO" --pattern source.json --output published.json
+          jq '{sourceURL, icon: .apps[0].iconURL, versions: [.apps[0].versions[] | {version, downloadURL}]}' published.json
+          jq -e --arg r "$PUBLIC_REPO" '
+            (.sourceURL | contains($r)) and (.apps[0].iconURL | contains($r)) and
+            ([.apps[0].versions[].downloadURL | contains($r)] | all) and
+            ([.apps[0].versions[].version] == ["0.0.0", "2.1.6"])' published.json
+          curl -sfL -o /dev/null "$(jq -r '.apps[0].iconURL' published.json)" && echo "아이콘이 받아진다"
+          gh release view "$TAG" --repo "$PUBLIC_REPO" --json tagName,assets -q '{tagName, assets: [.assets[].name]}'
+          latest=$(gh api "repos/$PUBLIC_REPO/releases/latest" -q .tag_name)
+          echo "Latest=$latest"; [[ "$latest" == "$PREVIOUS" ]]
+      - name: Delete the test release
+        if: always()
+        run: gh release delete "$TAG" --repo "$PUBLIC_REPO" --cleanup-tag --yes || true
