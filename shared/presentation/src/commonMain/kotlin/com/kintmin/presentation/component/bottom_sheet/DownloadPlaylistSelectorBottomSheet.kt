@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
@@ -30,6 +31,7 @@ import com.kintmin.presentation.component.dialog.PlaylistAddDialog
 import com.kintmin.presentation.designsystem.component.AccentTextButton
 import com.kintmin.presentation.designsystem.component.JellyTubeBottomSheet
 import com.kintmin.presentation.designsystem.component.keepScrollInsideSheet
+import com.kintmin.presentation.designsystem.component.list.SectionHeader
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /** 새로 만들면 시트를 다시 그리지 않는다. 호출자가 만든 재생목록을 고르고 시트를 닫는다. */
@@ -77,42 +79,56 @@ fun DownloadPlaylistSelectorBottomSheet(
                     AccentTextButton(text = "새로 만들기", onClick = { isCreateDialogVisible = true }, icon = Icons.Rounded.Add)
                 }
             }
-            items(
-                items = playlistList,
-                key = { item -> item.id },
-            ) { item ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp)
-                        // 짙은 남색 배경은 회색 시트 위에서 탁하게 가라앉는다
-                        .background(
-                            if (item.isSelected) JellyTubeTheme.colors.selectedFill else Color.Transparent,
-                        )
-                        .selectable(
-                            selected = item.isSelected,
-                            role = Role.RadioButton,
-                            onClick = { onSelectPlaylist(item.id) },
-                        )
-                        .padding(start = 16.dp, end = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        modifier = Modifier.weight(1f),
-                        text = item.name,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (item.isSelected) {
-                        Icon(
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                }
+            val (secretList, generalList) = playlistList.partition { it.isSecret }
+            // 켜 둔 사람은 대개 비밀 플레이리스트를 찾으러 왔다. 비밀 구역을 위에 둔다.
+            if (secretList.isNotEmpty()) {
+                item(key = "secret-header") { SectionHeader(text = "비밀 플레이리스트") }
+                playlistItems(secretList, onSelectPlaylist)
+                item(key = "general-header") { SectionHeader(text = "플레이리스트", showDivider = true) }
+            }
+            playlistItems(generalList, onSelectPlaylist)
+        }
+    }
+}
+
+private fun LazyListScope.playlistItems(
+    playlistList: List<DownloadPlaylistUiState>,
+    onSelectPlaylist: (playlistId: Int) -> Unit,
+) {
+    items(
+        items = playlistList,
+        key = { item -> item.id },
+    ) { item ->
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+                // 짙은 남색 배경은 회색 시트 위에서 탁하게 가라앉는다
+                .background(
+                    if (item.isSelected) JellyTubeTheme.colors.selectedFill else Color.Transparent,
+                )
+                .selectable(
+                    selected = item.isSelected,
+                    role = Role.RadioButton,
+                    onClick = { onSelectPlaylist(item.id) },
+                )
+                .padding(start = 16.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                modifier = Modifier.weight(1f),
+                text = item.name,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (item.isSelected) {
+                Icon(
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
             }
         }
     }
@@ -128,16 +144,25 @@ private fun DownloadPlaylistSelectorBottomSheetPreview() {
                     id = 1,
                     name = "미분류",
                     isSelected = true,
+                    isSecret = false,
                 ),
                 DownloadPlaylistUiState(
                     id = 2,
                     name = "운동할 때 듣는 음악",
                     isSelected = false,
+                    isSecret = false,
                 ),
                 DownloadPlaylistUiState(
                     id = 3,
                     name = "출퇴근 플레이리스트",
                     isSelected = false,
+                    isSecret = false,
+                ),
+                DownloadPlaylistUiState(
+                    id = 4,
+                    name = "혼자 듣는 노래",
+                    isSelected = false,
+                    isSecret = true,
                 ),
             ),
             onSelectPlaylist = {},

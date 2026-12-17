@@ -4,7 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
 import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.model.AudioMedia
-import com.kintmin.domain.audio_media.usecase.FetchAllAudioMediaListFlowUseCase
+import com.kintmin.domain.audio_media.usecase.FetchVisibleAudioMediaListFlowUseCase
 import com.kintmin.presentation.ui.device_save_select.navigation.DeviceSaveSelectScreenRoute
 import io.mockk.every
 import io.mockk.mockk
@@ -53,7 +53,7 @@ class DeviceSaveSelectViewModelTest {
         val audioMediaListFlow = MutableSharedFlow<List<AudioMedia>>()
         val viewModel = DeviceSaveSelectViewModel(
             savedStateHandle = SavedStateHandle(),
-            fetchAllAudioMediaListFlowUseCase = mockk<FetchAllAudioMediaListFlowUseCase> {
+            fetchVisibleAudioMediaListFlowUseCase = mockk<FetchVisibleAudioMediaListFlowUseCase> {
                 every { this@mockk.invoke() } returns audioMediaListFlow
             },
             exportAudioMediaListToDeviceUseCase = mockk(relaxed = true),
@@ -71,7 +71,7 @@ class DeviceSaveSelectViewModelTest {
     fun `검색을 지워도 목록이 다시 걸러지기 전까지는 검색으로 비었다고 말한다`() = runTest(UnconfinedTestDispatcher()) {
         val viewModel = DeviceSaveSelectViewModel(
             savedStateHandle = SavedStateHandle(),
-            fetchAllAudioMediaListFlowUseCase = mockk<FetchAllAudioMediaListFlowUseCase> {
+            fetchVisibleAudioMediaListFlowUseCase = mockk<FetchVisibleAudioMediaListFlowUseCase> {
                 every { this@mockk.invoke() } returns flowOf(listOf(audioMedia(id = 1, name = "봄")))
             },
             exportAudioMediaListToDeviceUseCase = mockk(relaxed = true),

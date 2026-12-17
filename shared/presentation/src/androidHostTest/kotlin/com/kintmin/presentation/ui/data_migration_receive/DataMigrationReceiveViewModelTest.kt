@@ -22,6 +22,7 @@ import com.kintmin.domain.device_transfer.usecase.PairMigrationSourceUseCase
 import com.kintmin.domain.device_transfer.usecase.ReceiveMigrationDataUseCase
 import com.kintmin.domain.playlist.model.DownloadTargetPlaylists
 import com.kintmin.domain.playlist.model.Playlist
+import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
 import com.kintmin.presentation.port.background_work.MigrationReceiveKeepAlive
@@ -319,6 +320,7 @@ class DataMigrationReceiveViewModelTest {
     private fun playlist(id: Int, name: String) = mockk<Playlist> {
         every { this@mockk.id } returns id
         every { this@mockk.name } returns name
+        every { this@mockk.type } returns PlaylistType.USER
     }
 
     @Test

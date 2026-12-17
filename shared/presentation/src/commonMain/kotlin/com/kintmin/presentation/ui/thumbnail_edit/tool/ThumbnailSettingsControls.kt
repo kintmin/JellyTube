@@ -5,12 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import com.kintmin.presentation.designsystem.component.JellyTubeSliderDefaults
+import com.kintmin.presentation.designsystem.component.JellyTubeSlider
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /**
@@ -44,8 +43,7 @@ internal fun LabeledSlider(
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
-        Slider(
-            colors = JellyTubeSliderDefaults.colors(),
+        JellyTubeSlider(
             modifier = Modifier.fillMaxWidth(),
             value = value,
             onValueChange = onValueChange,

@@ -6,14 +6,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.component.JellyTubeSliderDefaults
+import com.kintmin.presentation.designsystem.component.JellyTubeSlider
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /** R·G·B 슬라이더 세 줄. 같은 줄의 칸에 숫자를 쳐도 된다. */
@@ -64,8 +63,7 @@ private fun ChannelRow(
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        Slider(
-            colors = JellyTubeSliderDefaults.colors(),
+        JellyTubeSlider(
             modifier = Modifier.weight(1f),
             value = value.toFloat(),
             onValueChange = { onValueChange(it.toInt()) },

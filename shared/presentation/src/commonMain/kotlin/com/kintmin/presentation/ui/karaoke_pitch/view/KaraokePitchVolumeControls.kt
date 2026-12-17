@@ -17,7 +17,6 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -32,7 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.designsystem.component.JellyTubeDropdownMenu
-import com.kintmin.presentation.designsystem.component.JellyTubeSliderDefaults
+import com.kintmin.presentation.designsystem.component.JellyTubeSlider
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /** 낮은 창에서 슬라이더를 버튼 뒤의 창에 넣는다. 자주 바꾸는 값이 아니라 음표 화면 높이를 내줄 만하지 않다. */
@@ -111,8 +110,7 @@ internal fun KaraokePitchVolumeRow(label: String, volume: Float, onChange: (Floa
             style = MaterialTheme.typography.labelLarge,
             color = JellyTubeTheme.colors.contentMuted,
         )
-        Slider(
-            colors = JellyTubeSliderDefaults.colors(),
+        JellyTubeSlider(
             modifier = Modifier.weight(1f),
             value = volume,
             onValueChange = onChange,

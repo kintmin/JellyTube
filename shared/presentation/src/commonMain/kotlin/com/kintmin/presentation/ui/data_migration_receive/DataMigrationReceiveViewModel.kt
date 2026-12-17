@@ -255,7 +255,12 @@ class DataMigrationReceiveViewModel constructor(
                 receiveBytesWithoutSecret = preview.receiveBytesWithoutSecret,
                 availableStorageBytes = preview.availableStorageBytes,
                 destinationCandidates = targets?.selectable.orEmpty().map {
-                    DownloadPlaylistUiState(id = it.id, name = it.name, isSelected = it.id == targets?.targetId)
+                    DownloadPlaylistUiState(
+                        id = it.id,
+                        name = it.name,
+                        isSelected = it.id == targets?.targetId,
+                        isSecret = it.type.isSecret,
+                    )
                 },
             ),
         )
@@ -287,7 +292,7 @@ class DataMigrationReceiveViewModel constructor(
                     updateConfirming { confirming ->
                         confirming.copy(
                             destinationCandidates = confirming.destinationCandidates.map { it.copy(isSelected = false) } +
-                                DownloadPlaylistUiState(id = playlistId, name = title, isSelected = true),
+                                DownloadPlaylistUiState(id = playlistId, name = title, isSelected = true, isSecret = false),
                         )
                     }
                 }
