@@ -2,6 +2,7 @@ package com.kintmin.ios
 
 import com.kintmin.domain.listen_history.model.ListenStartReason
 import com.kintmin.presentation.app_scope.ListenHistoryRecorder
+import com.kintmin.presentation.port.playback.PlaybackController
 import org.koin.mp.KoinPlatform
 
 /**
@@ -11,6 +12,9 @@ import org.koin.mp.KoinPlatform
  * 엔진이 사건을 겪은 그 자리에서 메인 스레드로 부른다 — 기록이 부른 순간의 시각을 쓴다.
  */
 fun swiftListeningItemScheduled(mediaId: Int, reason: SwiftScheduleReason) {
+    // 리모컨의 이전 버튼은 앱 화면을 거치지 않는다. 곡 처음으로 가면 구간이 시작점으로 되돌려 이전 곡으로
+    // 넘어갈 수 없으니 여기서 푼다.
+    if (reason.clearsRepeatRange) playbackController()?.clearRepeatRange()
     recorder()?.onItemChanged(mediaId, reason.startReason, reason.restartsIfSame)
 }
 
@@ -65,6 +69,12 @@ internal val SwiftScheduleReason.restartsIfSame: Boolean
         SwiftScheduleReason.REPLACED,
         SwiftScheduleReason.OUTPUT_CONFIG_CHANGED -> false
     }
+
+internal val SwiftScheduleReason.clearsRepeatRange: Boolean
+    get() = this == SwiftScheduleReason.PREVIOUS
+
+private fun playbackController(): PlaybackController? =
+    runCatching { KoinPlatform.getKoin().get<PlaybackController>() }.getOrNull()
 
 // 기록 때문에 재생이 죽어선 안 된다. Koin 이 서기 전에 불릴 수 있다.
 private fun recorder(): ListenHistoryRecorder? = runCatching { KoinPlatform.getKoin().get<ListenHistoryRecorder>() }.getOrNull()

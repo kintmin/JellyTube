@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -399,11 +400,11 @@ fun PlayerDetailScreen(
             }
 
             val seekBar = @Composable {
-                // 줄 높이를 글자 스타일과 떼어 둔다 — 스타일이 바뀌어도 재생바와 버튼 자리가 움직이지 않게.
+                // 줄 높이를 글자 스타일과 떼어 둔다 — 스타일이 바뀌어도 재생바와 버튼 자리가 움직이지 않게. 큰 글자에서는 늘어난다.
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(24.dp),
+                        .heightIn(min = 24.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -500,11 +501,11 @@ fun PlayerDetailScreen(
 
             val footer = @Composable { modifier: Modifier ->
                 // 양 끝을 같은 폭으로 잡아야 가운데 글자가 화면 중앙에 선다.
-                // 줄 높이를 글자 스타일과 떼어 둔다 — 스타일이 바뀌어도 위의 버튼 자리가 움직이지 않게.
+                // 줄 높이를 글자 스타일과 떼어 둔다 — 스타일이 바뀌어도 위의 버튼 자리가 움직이지 않게. 큰 글자에서는 늘어난다.
                 Row(
                     modifier = modifier
                         .fillMaxWidth()
-                        .height(40.dp),
+                        .heightIn(min = 40.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     PlaybackValueView(

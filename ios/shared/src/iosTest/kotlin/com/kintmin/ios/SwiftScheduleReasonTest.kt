@@ -6,6 +6,14 @@ import kotlin.test.assertEquals
 class SwiftScheduleReasonTest {
 
     @Test
+    fun 이전_곡_버튼만_구간_반복을_푼다() {
+        assertEquals(
+            setOf(SwiftScheduleReason.PREVIOUS),
+            SwiftScheduleReason.entries.filter { it.clearsRepeatRange }.toSet(),
+        )
+    }
+
+    @Test
     fun 같은_곡이_다시_걸렸을_때_새로_듣기인_사유와_이어_듣기인_사유() {
         val restarts = SwiftScheduleReason.entries.filter { it.restartsIfSame }.toSet()
 

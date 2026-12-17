@@ -17,6 +17,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import io.mockk.verifyOrder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -183,13 +184,15 @@ class PlayerDetailViewModelTest {
     // ---- 이전·다음 ----
 
     @Test
-    fun `이전을 눌러도 구간반복을 지우지 않는다`() {
+    fun `이전을 누르면 구간반복을 먼저 지운다`() {
         val viewModel = viewModel()
 
         viewModel.sendIntent(PlayerDetailIntent.OnClickPreviousMediaButton)
 
-        verify(exactly = 1) { manager.playPrevious() }
-        verify(exactly = 0) { manager.clearRepeatRange() }
+        verifyOrder {
+            manager.clearRepeatRange()
+            manager.playPrevious()
+        }
     }
 
     @Test
