@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CleaningServices
@@ -57,8 +56,6 @@ import com.kintmin.presentation.ui.setting.dialog.MotionPermissionDialog
 import com.kintmin.presentation.ui.setting.section.SettingSectionView
 import org.koin.compose.viewmodel.koinViewModel
 
-private const val OSS_LICENSES_URL = "https://github.com/kintmin/jellytube-releases/blob/main/LICENSES.md"
-
 @Composable
 fun SettingScreen(
     navigateToBack: () -> Unit,
@@ -66,6 +63,7 @@ fun SettingScreen(
     navigateToAppLog: () -> Unit,
     navigateToSecretPlaylistGuide: () -> Unit,
     navigateToBackupRestore: () -> Unit,
+    navigateToOssLicenses: () -> Unit,
 ) {
     val viewModel = koinViewModel<SettingViewModel>()
     val uiState by viewModel.uiState.collectAsState()
@@ -100,6 +98,7 @@ fun SettingScreen(
                 SettingEvent.NavigateToAppLogScreen -> navigateToAppLog()
                 SettingEvent.NavigateToSecretPlaylistGuideScreen -> navigateToSecretPlaylistGuide()
                 SettingEvent.NavigateToBackupRestoreScreen -> navigateToBackupRestore()
+                SettingEvent.NavigateToOssLicensesScreen -> navigateToOssLicenses()
                 SettingEvent.LaunchBackupFolderPicker -> backupFolderPicker.launch()
                 is SettingEvent.ShowToast ->
                     toaster.show(event.message)
@@ -159,7 +158,6 @@ fun SettingScreen(
                 toaster.show("설정을 열 수 없습니다. 직접 설정 앱에서 허용해주세요.")
             }
         },
-        onClickOssLicensesTile = { uriHandler.openUri(OSS_LICENSES_URL) },
         sendIntent = viewModel::sendIntent,
     )
 }
@@ -175,7 +173,6 @@ fun SettingScreen(
     isNotificationGranted: Boolean,
     navigateToBack: () -> Unit,
     onClickNotificationTile: () -> Unit,
-    onClickOssLicensesTile: () -> Unit,
     sendIntent: (SettingIntent) -> Unit,
 ) {
     Scaffold(
@@ -301,15 +298,8 @@ fun SettingScreen(
                 ActionRow(
                     title = "오픈소스 라이선스",
                     icon = Icons.Rounded.Gavel,
-                    onClick = onClickOssLicensesTile,
-                    trailing = {
-                        Icon(
-                            modifier = Modifier.size(20.dp),
-                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                            contentDescription = "브라우저에서 열기",
-                            tint = JellyTubeTheme.colors.contentMuted,
-                        )
-                    },
+                    onClick = { sendIntent(SettingIntent.OnClickOssLicensesTile) },
+                    trailing = { ActionRowNavigateIcon(contentDescription = "오픈소스 라이선스 화면으로 이동") },
                 )
             }
         }
@@ -326,7 +316,6 @@ fun SettingScreenPreview() {
             isNotificationGranted = true,
             navigateToBack = {},
             onClickNotificationTile = {},
-            onClickOssLicensesTile = {},
             sendIntent = {},
         )
     }

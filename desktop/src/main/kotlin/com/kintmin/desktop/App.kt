@@ -41,6 +41,6 @@ fun App(onCloseRequest: () -> Unit) {
     }
 }
 
-private const val OSS_LICENSES_URL = "https://github.com/kintmin/jellytube-releases/blob/main/LICENSES.md"
+private const val OSS_LICENSES_URL = "https://kintmin.github.io/jellytube-releases/LICENSES.html"
 private const val MIN_WINDOW_WIDTH = 480
 private const val MIN_WINDOW_HEIGHT = 560

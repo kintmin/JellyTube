@@ -17,13 +17,13 @@ ROOT = Path(__file__).resolve().parent.parent
 GRADLE_EXPORTS = {
     "Android": (":android:app:exportLibraryDefinitionsRelease", "android/app"),
     "iOS": (":ios:shared:exportLibraryDefinitions", "ios/shared"),
-    "데스크톱": (":desktop:exportLibraryDefinitions", "desktop"),
+    "Desktop": (":desktop:exportLibraryDefinitions", "desktop"),
 }
 
 # 앱에 링크되는 Rust 라이브러리와 그 빌드 대상.
 RUST_CRATES = {
-    "shared/presentation/native/effect/Cargo.toml": "감상모드 이펙트 렌더러",
-    "shared/data/native/pitch/Cargo.toml": "노래방 음정 엔진",
+    "shared/presentation/native/effect/Cargo.toml": "Listening mode effect renderer",
+    "shared/data/native/pitch/Cargo.toml": "Karaoke pitch engine",
 }
 RUST_TARGETS = ["aarch64-linux-android", "armv7-linux-androideabi", "aarch64-apple-ios"]
 
@@ -34,38 +34,37 @@ PREFERRED = ["MIT", "Apache-2.0", "BSD-3-Clause", "BSD-2-Clause", "ISC", "Zlib"]
 NATIVE = [
     {
         "name": "Mozilla translations (inference)",
-        "where": "Android 가사 번역 엔진",
+        "where": "Lyrics translation engine (Android)",
         "license": "MPL-2.0",
-        "note": "고치지 않은 원본을 빌드해 싣습니다. 소스는 "
-        "[커밋 69c16b73](https://github.com/mozilla/translations/tree/69c16b73f5e907466799d79e14b8df2241479c41/inference) "
-        "에 있습니다.",
+        "note": "Built from unmodified source. The source is available at "
+        "[commit 69c16b73](https://github.com/mozilla/translations/tree/69c16b73f5e907466799d79e14b8df2241479c41/inference).",
     },
-    {"name": "Marian", "where": "번역 엔진 안", "license": "MIT",
+    {"name": "Marian", "where": "Inside the translation engine", "license": "MIT",
      "note": "Copyright (c) 2016 Marcin Junczys-Dowmunt, the University of Edinburgh, Adam Mickiewicz University"},
-    {"name": "SentencePiece", "where": "번역 엔진 안", "license": "Apache-2.0", "note": "Copyright Google Inc."},
-    {"name": "ssplit-cpp", "where": "번역 엔진 안", "license": "Apache-2.0", "note": "Copyright 2019 University of Edinburgh"},
-    {"name": "PCRE2", "where": "번역 엔진 안", "license": "BSD-3-Clause",
+    {"name": "SentencePiece", "where": "Inside the translation engine", "license": "Apache-2.0", "note": "Copyright Google Inc."},
+    {"name": "ssplit-cpp", "where": "Inside the translation engine", "license": "Apache-2.0", "note": "Copyright 2019 University of Edinburgh"},
+    {"name": "PCRE2", "where": "Inside the translation engine", "license": "BSD-3-Clause",
      "note": "Copyright (c) 1997-2021 University of Cambridge, Copyright (c) 2009-2021 Zoltan Herczeg"},
-    {"name": "ruy", "where": "번역 엔진 안", "license": "Apache-2.0", "note": "Copyright Google LLC"},
-    {"name": "cpuinfo", "where": "번역 엔진 안", "license": "BSD-2-Clause",
+    {"name": "ruy", "where": "Inside the translation engine", "license": "Apache-2.0", "note": "Copyright Google LLC"},
+    {"name": "cpuinfo", "where": "Inside the translation engine", "license": "BSD-2-Clause",
      "note": "Copyright (c) 2019 Google LLC, Copyright (c) 2017-2018 Facebook Inc., Copyright (C) 2012-2017 Georgia Institute of Technology, Copyright (C) 2010-2012 Marat Dukhan"},
-    {"name": "simd_utils", "where": "번역 엔진 안", "license": "BSD-2-Clause", "note": "Copyright (c) 2019, JishinMaster"},
+    {"name": "simd_utils", "where": "Inside the translation engine", "license": "BSD-2-Clause", "note": "Copyright (c) 2019, JishinMaster"},
     {
         "name": "ONNX Runtime 1.30.0",
-        "where": "노래방 음정 추정",
+        "where": "Karaoke pitch detection",
         "license": "MIT",
-        "note": "Copyright (c) Microsoft Corporation. 함께 실린 구성요소의 고지는 "
-        "[ThirdPartyNotices](https://github.com/microsoft/onnxruntime/blob/v1.30.0/ThirdPartyNotices.txt) 입니다.",
+        "note": "Copyright (c) Microsoft Corporation. Notices for its bundled components are in "
+        "[ThirdPartyNotices](https://github.com/microsoft/onnxruntime/blob/v1.30.0/ThirdPartyNotices.txt).",
     },
     {
-        "name": "RMVPE 음정 추정 모델",
-        "where": "노래방 음정 추정",
+        "name": "RMVPE pitch estimation model",
+        "where": "Karaoke pitch detection",
         "license": "MIT, Apache-2.0",
-        "note": "가중치는 RVC-Project 의 rmvpe.pt(MIT), 구조는 RMVPE(Apache-2.0)입니다. "
-        "ORT 형식으로 바꾸고 int8 로 줄였습니다.",
+        "note": "Weights: rmvpe.pt by RVC-Project (MIT). Architecture: RMVPE (Apache-2.0). "
+        "Converted to ORT format and quantized to int8.",
     },
-    {"name": "IPADIC", "where": "가사 일본어 읽기", "license": "IPADIC", "note": "아래 전문을 보세요."},
-    {"name": "Sentry Cocoa", "where": "iOS 오류 보고", "license": "MIT", "note": "Copyright (c) 2015 Sentry"},
+    {"name": "IPADIC", "where": "Japanese lyrics readings", "license": "IPADIC", "note": "See the full text below."},
+    {"name": "Sentry Cocoa", "where": "Crash reporting (iOS)", "license": "MIT", "note": "Copyright (c) 2015 Sentry"},
 ]
 
 
@@ -145,13 +144,13 @@ def main(output):
 
     texts = {}
     out = [
-        "# 오픈소스 라이선스",
+        "# Open Source Licenses",
         "",
-        "JellyTube 앱(Android, iOS)과 JellyTube 파일 공유(Windows, macOS)에 들어간 오픈소스 구성요소와 그 라이선스입니다.",
+        "Open source components included in the JellyTube app (Android, iOS) and JellyTube File Share (Windows, macOS), and their licenses.",
         "",
-        "## 엔진과 데이터",
+        "## Engines and Data",
         "",
-        "| 이름 | 쓰는 곳 | 라이선스 | 고지 |",
+        "| Name | Used for | License | Notice |",
         "|---|---|---|---|",
     ]
     for item in NATIVE:
@@ -160,8 +159,8 @@ def main(output):
             if spdx_id not in ("IPADIC", "MPL-2.0"):
                 texts.setdefault(spdx_id, None)
 
-    out += ["", "## Kotlin 과 Java 라이브러리", "",
-            "| 이름 | 버전 | 라이선스 | 저작권자 | 들어간 앱 |", "|---|---|---|---|---|"]
+    out += ["", "## Kotlin and Java Libraries", "",
+            "| Name | Version | License | Copyright holders | Included in |", "|---|---|---|---|---|"]
     for unique_id, lib in sorted(libraries.items(), key=lambda kv: kv[1]["name"].lower()):
         names = []
         for key in lib.get("licenses", []):
@@ -180,8 +179,8 @@ def main(output):
         out.append(f"| {cell(name)}<br>`{unique_id}` | {version} | {', '.join(names)} | {cell(owners)} "
                    f"| {', '.join(lib['platforms'])} |")
 
-    out += ["", "## Rust 라이브러리", "",
-            "| 이름 | 버전 | 라이선스 | 저작권자 | 쓰는 곳 |", "|---|---|---|---|---|"]
+    out += ["", "## Rust Libraries", "",
+            "| Name | Version | License | Copyright holders | Used for |", "|---|---|---|---|---|"]
     for (name, version), crate in sorted(crates.items()):
         chosen = choose(crate["license"])
         for spdx_id in chosen:
@@ -191,8 +190,8 @@ def main(output):
         out.append(f"| {link} | {version} | {' AND '.join(chosen)} | {cell(owners)} "
                    f"| {', '.join(sorted(crate['purposes']))} |")
 
-    out += ["", "## 라이선스 전문", "",
-            "MPL-2.0 의 전문은 <https://www.mozilla.org/MPL/2.0/> 입니다.", ""]
+    out += ["", "## License Texts", "",
+            "The full text of MPL-2.0 is at <https://www.mozilla.org/MPL/2.0/>.", ""]
     for spdx_id in sorted(texts):
         out += [f"### {spdx_id}", "", "```", (texts[spdx_id] or spdx_text(spdx_id)).strip(), "```", ""]
     ipadic = (ROOT / "shared/data/src/commonMain/composeResources/files/ipadic-COPYING.txt").read_text(encoding="utf-8")

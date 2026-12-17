@@ -24,6 +24,7 @@ fun NavGraphBuilder.settingGraph(
     navigateToAppLog: () -> Unit,
     navigateToSecretPlaylistGuide: () -> Unit,
     navigateToBackupRestore: () -> Unit,
+    navigateToOssLicenses: () -> Unit,
     settingDestination: NavGraphBuilder.() -> Unit,
 ) {
     navigation<SettingGraph>(startDestination = SettingScreenRoute) {
@@ -34,6 +35,7 @@ fun NavGraphBuilder.settingGraph(
                 navigateToAppLog = navigateToAppLog,
                 navigateToSecretPlaylistGuide = navigateToSecretPlaylistGuide,
                 navigateToBackupRestore = navigateToBackupRestore,
+                navigateToOssLicenses = navigateToOssLicenses,
             )
         }
 
