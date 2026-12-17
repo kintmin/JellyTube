@@ -94,6 +94,7 @@ val domainModule: Module = module {
     factoryOf(::FindOwnedAudioMediaPlaceUseCase)
     factoryOf(::ExportAudioMediaListToDeviceUseCase)
     factoryOf(::FetchAllAudioMediaListFlowUseCase)
+    factoryOf(::FetchVisibleAudioMediaListFlowUseCase)
     factoryOf(::FetchAudioFileSizeUseCase)
     factoryOf(::FetchAudioFileExtUseCase)
     factoryOf(::FetchImageFileInfoUseCase)

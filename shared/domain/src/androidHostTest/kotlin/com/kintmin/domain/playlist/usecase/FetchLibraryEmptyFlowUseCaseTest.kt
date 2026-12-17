@@ -21,15 +21,20 @@ class FetchLibraryEmptyFlowUseCaseTest {
     }
 
     @Test
-    fun `전체와 비밀 전체가 모두 비었으면 빈 보관함이다`() = runTest {
+    fun `전체가 비었으면 빈 보관함이다`() = runTest {
         assertTrue(libraryEmpty(testPlaylist(1, PlaylistType.TOTAL), testPlaylist(2, PlaylistType.SECRET_TOTAL)))
     }
 
     @Test
-    fun `비밀 곡만 있어도 빈 보관함이 아니다`() = runTest {
-        assertFalse(
+    fun `비밀 곡만 있으면 빈 보관함이다`() = runTest {
+        assertTrue(
             libraryEmpty(testPlaylist(1, PlaylistType.TOTAL), testPlaylist(2, PlaylistType.SECRET_TOTAL, audioMediaCount = 3)),
         )
+    }
+
+    @Test
+    fun `전체에 곡이 있으면 빈 보관함이 아니다`() = runTest {
+        assertFalse(libraryEmpty(testPlaylist(1, PlaylistType.TOTAL, audioMediaCount = 1)))
     }
 
     @Test
