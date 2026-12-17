@@ -15,6 +15,9 @@ on:
 permissions:
   contents: read
 
+env:
+  PUBLIC_REPO: kintmin/jellytube-releases
+
 concurrency:
   group: bergamot
   cancel-in-progress: false
@@ -33,7 +36,7 @@ jobs:
         run: |
           id=$(shared/data/native/bergamot/build.sh id)
           echo "id=$id" >> "$GITHUB_OUTPUT"
-          if gh release view bergamot --json assets -q '.assets[].name' 2>/dev/null | grep -qx "$id-SHA256SUMS"; then
+          if gh release view bergamot --repo "$PUBLIC_REPO" --json assets -q '.assets[].name' 2>/dev/null | grep -qx "$id-SHA256SUMS"; then
             echo "$id 는 이미 있다"
           else
             echo "missing=true" >> "$GITHUB_OUTPUT"
@@ -62,10 +65,9 @@ jobs:
   publish:
     needs: [check, android]
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     env:
-      GH_TOKEN: ${{ github.token }}
+      # GITHUB_TOKEN 은 이 레포에만 쓸 수 있어, 배포 레포에 쓰는 fine-grained PAT 를 쓴다.
+      GH_TOKEN: ${{ secrets.PUBLIC_RELEASE_TOKEN }}
       ID: ${{ needs.check.outputs.id }}
     steps:
       - uses: actions/download-artifact@v4
@@ -76,11 +78,12 @@ jobs:
       # "Latest" 는 mobile 릴리스의 자리다 — SideStore 소스와 README 가 releases/latest 로 찾는다.
       - run: |
           set -euo pipefail
+          [[ -n "$GH_TOKEN" ]] || { echo "::error::PUBLIC_RELEASE_TOKEN 시크릿이 없다. $PUBLIC_REPO 에 Contents 쓰기 권한을 준 fine-grained PAT 다."; exit 1; }
           mkdir dist
           cp artifacts/bergamot-android-arm64-v8a/libjellytube_translate.so "dist/$ID-libjellytube_translate-arm64-v8a.so"
           (cd dist && shasum -a 256 * > "$ID-SHA256SUMS")
-          if ! gh release view bergamot --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create bergamot --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+          if ! gh release view bergamot --repo "$PUBLIC_REPO" >/dev/null 2>&1; then
+            gh release create bergamot --repo "$PUBLIC_REPO" --prerelease --latest=false \
               --title "Bergamot" --notes-file - <<'EOF'
           가사 번역 엔진. 파일 이름 앞부분이 shared/data/native/bergamot/build.sh id 다.
           엔진은 MPL 2.0 이고, 소스는 mozilla/translations 의 inference 를 그 레시피가 고정한 커밋으로 받은 것이다.
@@ -88,5 +91,5 @@ jobs:
           fi
           # SHA256SUMS 를 마지막에 올린다 — check job 이 그 파일로 다 올라갔는지를 판단한다. 그 전에 끊긴 실행을
           # 다시 돌리면 .so 가 이미 있어, 덮어쓰지 않으면 이 id 는 끝내 올라가지 않는다.
-          gh release upload bergamot dist/*.so --clobber --repo "$GITHUB_REPOSITORY"
-          gh release upload bergamot "dist/$ID-SHA256SUMS" --repo "$GITHUB_REPOSITORY"
+          gh release upload bergamot dist/*.so --clobber --repo "$PUBLIC_REPO"
+          gh release upload bergamot "dist/$ID-SHA256SUMS" --repo "$PUBLIC_REPO"
