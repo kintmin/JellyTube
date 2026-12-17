@@ -76,10 +76,7 @@ fun MyMusicView(
 
         if (!uiState.hasNoRecord) {
             SectionHeader(text = "시간대별 취향", showDivider = true)
-            DayPartFavoriteCard(
-                modifier = Modifier.padding(horizontal = screenHorizontalMargin, vertical = 8.dp),
-                favorites = uiState.dayPartFavorites,
-            )
+            DayPartFavoriteList(favorites = uiState.dayPartFavorites)
 
             SectionHeader(text = "돌아보기", showDivider = true)
             ActionRow(
