@@ -126,7 +126,7 @@ class DownloadYoutubePlaylistUseCase(
     }
 
     private suspend fun ownedIdByKey(): Map<String, Int> =
-        audioMediaRepository.getAudioMediaListFlow().first().associate { SourceKey.of(it.source) to it.id }
+        audioMediaRepository.getAudioMediaListIncludingSecret().getOrThrow().associate { SourceKey.of(it.source) to it.id }
 
     /** 받는 사이 같은 주소로 들어온 곡이 있으면 받지 않고 그 곡을 쓴다. 두 번째 값은 새로 받았는지다. */
     private suspend fun acquire(entry: YoutubePlaylistEntry): Pair<AudioMedia, Boolean> {
@@ -155,7 +155,7 @@ class DownloadYoutubePlaylistUseCase(
         val canMove = moveSecretOnDevice && secretModeRepository.isEnabledFlow.value
         val keptIds = if (canMove) emptySet() else secretIds
         val name = PlaylistTextLimit.clampTitle(title)
-        val existing = playlistRepository.getAllPlaylistFlow().first().findYoutubeMergeTarget(title)
+        val existing = playlistRepository.getGeneralPlaylistFlow().first().findYoutubeMergeTarget(title)
         val youtubeOrder = audioMediaIds.distinct().filter { it !in keptIds }
         if (existing == null && youtubeOrder.isEmpty()) return Added(null, keptIds)
         val playlistId = existing?.id ?: addNewPlaylistUseCase(name).getOrThrow()

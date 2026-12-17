@@ -24,9 +24,9 @@ import com.kintmin.presentation.designsystem.component.DelayedProgressIndicator
 import com.kintmin.presentation.designsystem.component.list.SectionHeader
 import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.setting.section.SettingItemView
-import com.kintmin.presentation.ui.setting.section.SettingNavigateIcon
-import com.kintmin.presentation.ui.setting.section.SettingNoticeCardView
+import com.kintmin.presentation.designsystem.component.list.ActionRow
+import com.kintmin.presentation.designsystem.component.list.ActionRowNavigateIcon
+import com.kintmin.presentation.designsystem.component.card.NoticeCard
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -91,11 +91,11 @@ fun SettingBackupRestoreSelectScreen(
                     }
                     SectionHeader(text = "최근 백업부터")
                     uiState.backups.forEach { backup ->
-                        SettingItemView(
+                        ActionRow(
                             title = backup.title,
                             description = backup.fileName,
                             onClick = { sendIntent(SettingBackupRestoreSelectIntent.OnClickBackup(backup.fileName)) },
-                            trailing = { SettingNavigateIcon(contentDescription = null) },
+                            trailing = { ActionRowNavigateIcon(contentDescription = null) },
                         )
                     }
                 }
@@ -107,7 +107,7 @@ fun SettingBackupRestoreSelectScreen(
 @Composable
 private fun Notice(title: String, text: String) {
     Box(modifier = Modifier.padding(16.dp)) {
-        SettingNoticeCardView(icon = Icons.Rounded.Warning, title = title, text = text)
+        NoticeCard(icon = Icons.Rounded.Warning, title = title, text = text)
     }
 }
 

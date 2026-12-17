@@ -3,6 +3,7 @@ package com.kintmin.domain.audio_media.repository
 import com.kintmin.domain.audio_media.model.AddedAudioMedia
 import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.domain.audio_media.model.AudioMedia
+import com.kintmin.domain.audio_media.model.AudioMediaListBySecret
 import com.kintmin.domain.audio_media.model.AudioMediaExportStatus
 import com.kintmin.domain.audio_media.model.DeviceAudioFolder
 import com.kintmin.domain.audio_media.model.DeviceAudioRegistration
@@ -29,7 +30,8 @@ interface AudioMediaRepository {
     fun reserveDownload(source: String): Boolean
 
     fun releaseDownload(source: String)
-    fun getAudioMediaListFlow(): Flow<List<AudioMedia>>
+    fun getAudioMediaListBySecretFlow(): Flow<AudioMediaListBySecret>
+    suspend fun getAudioMediaListIncludingSecret(): Result<List<AudioMedia>>
     suspend fun updateAudioMedia(
         id: Int,
         name: String? = null,

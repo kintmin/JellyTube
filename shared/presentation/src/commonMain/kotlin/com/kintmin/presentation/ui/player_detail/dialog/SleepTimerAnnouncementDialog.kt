@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.presentation.designsystem.component.dialog.JellyTubeDialog
+import com.kintmin.presentation.designsystem.component.list.SectionHeader
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
 import kotlin.time.Duration.Companion.seconds
@@ -40,7 +42,8 @@ import kotlinx.datetime.LocalDateTime
 fun SleepTimerAnnouncementDialog(
     showDialog: Boolean,
     selectedMediaId: Int?,
-    selectableMediaList: List<AudioMedia>,
+    secretMediaList: List<AudioMedia>,
+    generalMediaList: List<AudioMedia>,
     onDismiss: () -> Unit,
     onSelect: (Int?) -> Unit,
 ) {
@@ -66,15 +69,16 @@ fun SleepTimerAnnouncementDialog(
                         onClick = { onSelect(null) },
                     )
                 }
-                items(selectableMediaList, key = { it.id }) { media ->
-                    SleepTimerAnnouncementRow(
-                        name = media.name,
-                        description = media.playbackDuration?.to_hh_colon_mm_colon_ss().orEmpty(),
-                        isSelected = selectedMediaId == media.id,
-                        onClick = { onSelect(media.id) },
-                    )
+                // 켜 둔 사람은 대개 비밀 음원을 찾으러 왔다. 비밀 구역을 위에 둔다.
+                if (secretMediaList.isNotEmpty()) {
+                    item(key = "secret-header") { SectionHeader(text = "비밀 음원") }
+                    announcementItems(secretMediaList, selectedMediaId, onSelect)
+                    if (generalMediaList.isNotEmpty()) {
+                        item(key = "general-header") { SectionHeader(text = "음원", showDivider = true) }
+                    }
                 }
-                if (selectableMediaList.isEmpty()) {
+                announcementItems(generalMediaList, selectedMediaId, onSelect)
+                if (secretMediaList.isEmpty() && generalMediaList.isEmpty()) {
                     item {
                         Text(
                             text = "고를 수 있는 음원이 없습니다. 길이를 아는 음원을 먼저 추가해 주세요.",
@@ -86,6 +90,21 @@ fun SleepTimerAnnouncementDialog(
                 }
             }
         }
+    }
+}
+
+private fun LazyListScope.announcementItems(
+    mediaList: List<AudioMedia>,
+    selectedMediaId: Int?,
+    onSelect: (Int?) -> Unit,
+) {
+    items(mediaList, key = { it.id }) { media ->
+        SleepTimerAnnouncementRow(
+            name = media.name,
+            description = media.playbackDuration?.to_hh_colon_mm_colon_ss().orEmpty(),
+            isSelected = selectedMediaId == media.id,
+            onClick = { onSelect(media.id) },
+        )
     }
 }
 
@@ -147,7 +166,8 @@ private fun SleepTimerAnnouncementDialogPreview() {
         SleepTimerAnnouncementDialog(
             showDialog = true,
             selectedMediaId = 2,
-            selectableMediaList = listOf(
+            secretMediaList = listOf(previewAnnouncement(id = 3, name = "혼자 듣는 자장가")),
+            generalMediaList = listOf(
                 previewAnnouncement(id = 1, name = "잘 자요"),
                 previewAnnouncement(id = 2, name = "좋은 꿈 꾸세요"),
             ),
@@ -164,7 +184,8 @@ private fun SleepTimerAnnouncementDialogEmptyPreview() {
         SleepTimerAnnouncementDialog(
             showDialog = true,
             selectedMediaId = null,
-            selectableMediaList = emptyList(),
+            secretMediaList = emptyList(),
+            generalMediaList = emptyList(),
             onDismiss = {},
             onSelect = {},
         )

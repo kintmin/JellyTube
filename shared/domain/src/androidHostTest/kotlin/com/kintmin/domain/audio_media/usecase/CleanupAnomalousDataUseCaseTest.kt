@@ -23,10 +23,11 @@ class CleanupAnomalousDataUseCaseTest {
         coEvery { deleteOrphanAudioMedia() } returns Result.success(emptyList())
         coEvery { listAudioAndImageFileFullPaths() } returns Result.success(emptyList())
         coEvery { deleteFileAtFullPath(any()) } returns Result.success(Unit)
-        every { getAudioMediaListFlow() } returns flowOf(emptyList())
+        coEvery { getAudioMediaListIncludingSecret() } returns Result.success(emptyList())
     }
     private val playlistRepository = mockk<PlaylistRepository> {
-        every { getAllPlaylistFlow() } returns flowOf(emptyList())
+        every { getGeneralPlaylistFlow() } returns flowOf(emptyList())
+        every { getSecretPlaylistFlow() } returns flowOf(emptyList())
     }
     private val audioEditRepository = mockk<AudioEditRepository>()
     private val thumbnailEditRepository = mockk<ThumbnailEditRepository> {
@@ -55,7 +56,7 @@ class CleanupAnomalousDataUseCaseTest {
     @Test
     fun `썸네일을 바꾼 곡은 정본과 고른 파일을 둘 다 남긴다`() = runTest {
         every { audioEditRepository.observeSavingAudioMediaIds() } returns flowOf(emptySet())
-        every { audioMediaRepository.getAudioMediaListFlow() } returns flowOf(listOf(thumbnailChangedMedia))
+        coEvery { audioMediaRepository.getAudioMediaListIncludingSecret() } returns Result.success(listOf(thumbnailChangedMedia))
         coEvery { audioMediaRepository.listAudioAndImageFileFullPaths() } returns
             Result.success(listOf("/audio.m4a", "/origin.webp", "/custom.webp", "/주인없는.webp"))
 

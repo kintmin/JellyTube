@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.VerticalAlignTop
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -36,6 +37,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.kintmin.domain.app_update.model.AppRelease
 import com.kintmin.presentation.component.dialog.AppUpdateDialog
+import com.kintmin.presentation.designsystem.component.JellyTubeSelectionControlDefaults
+import com.kintmin.presentation.designsystem.component.list.ActionRow
+import com.kintmin.presentation.designsystem.component.list.ActionRowNavigateIcon
 import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.platform.device.AppPermission
@@ -48,10 +52,7 @@ import com.kintmin.presentation.platform.picker.rememberBackupFolderPicker
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.platform.textClipEntry
 import com.kintmin.presentation.ui.setting.dialog.MotionPermissionDialog
-import com.kintmin.presentation.ui.setting.section.SettingItemView
-import com.kintmin.presentation.ui.setting.section.SettingNavigateIcon
 import com.kintmin.presentation.ui.setting.section.SettingSectionView
-import com.kintmin.presentation.ui.setting.section.SettingSwitchView
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -189,7 +190,7 @@ fun SettingScreen(
             SettingSectionView(title = "알림", showDivider = false) {
                 // 알림을 묻는 것은 처음 한 번뿐이라, 그 뒤로 켜고 끄는 길은 여기가 유일하다.
                 // 꺼진 것은 사용자의 선택일 수 있어 경고색을 쓰지 않는다 — 훑을 때는 아이콘이 가른다.
-                SettingItemView(
+                ActionRow(
                     title = "받기 완료 알림",
                     icon = if (isNotificationGranted) Icons.Rounded.Notifications else Icons.Rounded.NotificationsOff,
                     description = if (isNotificationGranted) {
@@ -198,84 +199,86 @@ fun SettingScreen(
                         "꺼져 있습니다. 눌러서 켤 수 있습니다"
                     },
                     onClick = onClickNotificationTile,
-                    trailing = { SettingNavigateIcon(contentDescription = "알림 설정 열기") },
+                    trailing = { ActionRowNavigateIcon(contentDescription = "알림 설정 열기") },
                 )
             }
 
             SettingSectionView(title = "플레이리스트") {
-                SettingItemView(
+                ActionRow(
                     title = "맨 위에 추가",
                     icon = Icons.Rounded.VerticalAlignTop,
                     description = "새로 받은 곡을 플레이리스트 맨 위에 넣습니다",
                     onClick = { sendIntent(SettingIntent.OnToggleInsertAtTopOnDownload(!uiState.shouldInsertAtTopOnDownload)) },
                     trailing = {
-                        SettingSwitchView(
+                        Switch(
                             checked = uiState.shouldInsertAtTopOnDownload,
                             onCheckedChange = { sendIntent(SettingIntent.OnToggleInsertAtTopOnDownload(it)) },
+                            colors = JellyTubeSelectionControlDefaults.switchColors(),
                         )
                     },
                 )
-                SettingItemView(
+                ActionRow(
                     title = "비밀 플레이리스트",
                     icon = Icons.Rounded.Lock,
                     onClick = { sendIntent(SettingIntent.OnClickSecretPlaylistGuideTile) },
-                    trailing = { SettingNavigateIcon(contentDescription = "비밀 플레이리스트 설명 화면으로 이동") },
+                    trailing = { ActionRowNavigateIcon(contentDescription = "비밀 플레이리스트 설명 화면으로 이동") },
                 )
             }
 
             SettingSectionView(title = "문제 해결") {
-                SettingItemView(
+                ActionRow(
                     title = "백업 및 복원",
                     icon = Icons.Rounded.Backup,
                     description = uiState.backupDescription,
                     isDescriptionWarning = uiState.isBackupWarning,
                     onClick = { sendIntent(SettingIntent.OnClickBackupRestoreTile) },
-                    trailing = { SettingNavigateIcon(contentDescription = "백업 및 복원 화면으로 이동") },
+                    trailing = { ActionRowNavigateIcon(contentDescription = "백업 및 복원 화면으로 이동") },
                 )
-                SettingItemView(
+                ActionRow(
                     title = "이상 데이터 점검 및 제거",
                     icon = Icons.Rounded.CleaningServices,
                     description = "음원 추가 오류 시 권장",
                     onClick = { sendIntent(SettingIntent.OnClickAnomalyDataCheckTile) },
                 )
-                SettingItemView(
+                ActionRow(
                     title = "앱 로그 보기",
                     icon = Icons.Rounded.Description,
                     onClick = { sendIntent(SettingIntent.OnClickAppLogTile) },
-                    trailing = { SettingNavigateIcon(contentDescription = "앱 로그 화면으로 이동") },
+                    trailing = { ActionRowNavigateIcon(contentDescription = "앱 로그 화면으로 이동") },
                 )
             }
 
             SettingSectionView(title = "걸음수") {
-                SettingItemView(
+                ActionRow(
                     title = "걸음수 이용",
                     icon = Icons.Rounded.DirectionsWalk,
                     onClick = { sendIntent(SettingIntent.OnToggleIsStepEnabled(!uiState.isStepEnabled)) },
                     trailing = {
-                        SettingSwitchView(
+                        Switch(
                             checked = uiState.isStepEnabled,
                             onCheckedChange = { isChecked ->
                                 sendIntent(SettingIntent.OnToggleIsStepEnabled(isChecked))
                             },
+                            colors = JellyTubeSelectionControlDefaults.switchColors(),
                         )
                     },
                 )
-                SettingItemView(
+                ActionRow(
                     title = "걸음수 현황 보기",
                     icon = Icons.Rounded.BarChart,
                     onClick = { sendIntent(SettingIntent.OnClickStepTile) },
-                    trailing = { SettingNavigateIcon(contentDescription = "걸음수 현황 화면으로 이동") },
+                    trailing = { ActionRowNavigateIcon(contentDescription = "걸음수 현황 화면으로 이동") },
                 )
             }
 
             SettingSectionView(title = "앱 정보") {
-                SettingItemView(
+                ActionRow(
                     title = "버전",
                     icon = Icons.Rounded.Info,
                     description = if (uiState.isCheckingAppUpdate) "새 버전 확인 중…" else appVersion,
                     onClick = { sendIntent(SettingIntent.OnClickVersionTile(appVersion)) },
                 )
-                SettingItemView(
+                ActionRow(
                     title = "기기 식별자",
                     icon = Icons.Rounded.Info,
                     description = uiState.deviceId ?: "확인 중",

@@ -16,7 +16,10 @@ import org.junit.Test
 class FetchLibraryEmptyFlowUseCaseTest {
 
     private suspend fun libraryEmpty(vararg playlists: Playlist): Boolean {
-        val repository = mockk<PlaylistRepository> { every { getAllPlaylistFlow() } returns flowOf(playlists.toList()) }
+        val repository = mockk<PlaylistRepository> {
+            every { getGeneralPlaylistFlow() } returns flowOf(playlists.filterNot { it.type.isSecret })
+            every { getSecretPlaylistFlow() } returns flowOf(playlists.filter { it.type.isSecret })
+        }
         return FetchLibraryEmptyFlowUseCase(repository)().first()
     }
 

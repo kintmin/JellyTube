@@ -41,13 +41,13 @@ import com.kintmin.presentation.ui.setting.app_log.AppLogViewModel
 import com.kintmin.presentation.ui.setting.backup_restore.SettingBackupRestoreViewModel
 import com.kintmin.presentation.ui.setting.backup_restore_preview.SettingBackupRestorePreviewViewModel
 import com.kintmin.presentation.ui.setting.backup_restore_select.SettingBackupRestoreSelectViewModel
-import com.kintmin.presentation.ui.setting.data_migration_receive.SettingDataMigrationReceiveViewModel
-import com.kintmin.presentation.ui.setting.data_migration_send.SettingDataMigrationSendViewModel
-import com.kintmin.presentation.ui.setting.data_migration_share.SettingDataMigrationShareViewModel
-import com.kintmin.presentation.ui.setting.data_migration_share_audio.SettingDataMigrationShareAudioViewModel
-import com.kintmin.presentation.ui.setting.data_migration_share_playlist.SettingDataMigrationSharePlaylistViewModel
-import com.kintmin.presentation.ui.setting.device_save_select.SettingDeviceSaveSelectViewModel
-import com.kintmin.presentation.ui.setting.file_share_receive.SettingFileShareReceiveViewModel
+import com.kintmin.presentation.ui.data_migration_receive.DataMigrationReceiveViewModel
+import com.kintmin.presentation.ui.data_migration_send.DataMigrationSendViewModel
+import com.kintmin.presentation.ui.data_migration_share.DataMigrationShareViewModel
+import com.kintmin.presentation.ui.data_migration_share_audio.DataMigrationShareAudioViewModel
+import com.kintmin.presentation.ui.data_migration_share_playlist.DataMigrationSharePlaylistViewModel
+import com.kintmin.presentation.ui.device_save_select.DeviceSaveSelectViewModel
+import com.kintmin.presentation.ui.file_share_receive.FileShareReceiveViewModel
 import com.kintmin.presentation.ui.step.StepViewModel
 import com.kintmin.presentation.ui.thumbnail_edit.ThumbnailEditViewModel
 import com.kintmin.presentation.ui.year_in_listening.YearInListeningViewModel
@@ -85,17 +85,17 @@ val presentationModule: Module = module {
     viewModelOf(::SettingViewModel)
     viewModelOf(::AudioAddViewModel)
     viewModelOf(::PlayerBarViewModel)
-    viewModelOf(::SettingFileShareReceiveViewModel)
-    viewModelOf(::SettingDataMigrationSendViewModel)
-    viewModelOf(::SettingDataMigrationShareViewModel)
-    viewModelOf(::SettingDataMigrationSharePlaylistViewModel)
-    viewModelOf(::SettingDataMigrationShareAudioViewModel)
-    viewModelOf(::SettingDataMigrationReceiveViewModel)
+    viewModelOf(::FileShareReceiveViewModel)
+    viewModelOf(::DataMigrationSendViewModel)
+    viewModelOf(::DataMigrationShareViewModel)
+    viewModelOf(::DataMigrationSharePlaylistViewModel)
+    viewModelOf(::DataMigrationShareAudioViewModel)
+    viewModelOf(::DataMigrationReceiveViewModel)
     viewModelOf(::SettingBackupRestoreViewModel)
     viewModelOf(::SettingBackupRestoreSelectViewModel)
     viewModelOf(::SettingBackupRestorePreviewViewModel)
     viewModelOf(::PlaylistDownloadViewModel)
-    viewModelOf(::SettingDeviceSaveSelectViewModel)
+    viewModelOf(::DeviceSaveSelectViewModel)
     viewModelOf(::AppLogViewModel)
     viewModelOf(::PlayerDetailViewModel)
     viewModelOf(::ListeningModeViewModel)

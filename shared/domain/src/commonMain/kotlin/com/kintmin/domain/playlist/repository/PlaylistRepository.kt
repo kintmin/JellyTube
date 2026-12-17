@@ -12,7 +12,8 @@ interface PlaylistRepository {
 
     suspend fun getPlaylist(playlistId: Int): Result<Playlist>
 
-    fun getAllPlaylistFlow(): Flow<List<Playlist>>
+    fun getGeneralPlaylistFlow(): Flow<List<Playlist>>
+    fun getSecretPlaylistFlow(): Flow<List<Playlist>>
     fun getPlaylistFlow(playlistId: Int): Flow<Playlist>
 
     suspend fun updatePlaylist(
