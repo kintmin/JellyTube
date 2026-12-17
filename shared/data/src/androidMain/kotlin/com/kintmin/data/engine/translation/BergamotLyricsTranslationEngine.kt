@@ -165,9 +165,9 @@ internal class BergamotLyricsTranslationEngine(
         const val ENGINE_ARCH = "aarch64"
 
         /** `bergamot.yml` 이 `bergamot` Release 에 올린 엔진. 이름 앞부분은 `bergamot/build.sh id` 다. */
-        const val ENGINE_NAME = "4b94230ff5d8-libjellytube_translate-arm64-v8a.so"
-        const val ENGINE_SHA256 = "10e2ef230d481e0f4488c523f6f2ed29132ec5c19345507bb1956c219d49eeb0"
-        const val ENGINE_SIZE = 8_176_160L
+        const val ENGINE_NAME = "f9baf7040516-libjellytube_translate-arm64-v8a.so"
+        const val ENGINE_SHA256 = "9baf5c70324345d68b6459e6cf4f656943b907d6ae80a0715e61321fb00b64a9"
+        const val ENGINE_SIZE = 8_171_680L
         const val ENGINE_URL = "https://github.com/kintmin/jellytube-releases/releases/download/bergamot/$ENGINE_NAME"
 
         const val BUFFER_SIZE = 64 * 1024
