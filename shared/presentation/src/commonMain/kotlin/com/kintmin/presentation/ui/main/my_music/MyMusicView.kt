@@ -22,8 +22,8 @@ import com.kintmin.presentation.designsystem.component.list.SectionHeader
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.extension.toListenedText
-import com.kintmin.presentation.ui.setting.section.SettingItemView
-import com.kintmin.presentation.ui.setting.section.SettingNavigateIcon
+import com.kintmin.presentation.designsystem.component.list.ActionRow
+import com.kintmin.presentation.designsystem.component.list.ActionRowNavigateIcon
 
 @Composable
 fun MyMusicView(
@@ -58,7 +58,7 @@ fun MyMusicView(
         SectionHeader(text = "다시 만나보세요")
         ListenedAudioMediaKind.entries.forEach { kind ->
             val count = uiState.countOf(kind)
-            SettingItemView(
+            ActionRow(
                 title = kind.title,
                 description = when {
                     count == 0 -> kind.emptyText
@@ -70,7 +70,7 @@ fun MyMusicView(
                 // 볼 곡이 없으면 들어가도 빈 화면이다.
                 onClick = if (count == 0) null else ({ navigateToAudioMediaList(kind) }),
                 enabled = count != 0,
-                trailing = if (count == 0) null else ({ SettingNavigateIcon(contentDescription = null) }),
+                trailing = if (count == 0) null else ({ ActionRowNavigateIcon(contentDescription = null) }),
             )
         }
 
@@ -82,11 +82,11 @@ fun MyMusicView(
             )
 
             SectionHeader(text = "돌아보기", showDivider = true)
-            SettingItemView(
+            ActionRow(
                 title = "연간 결산",
                 description = "한 해 동안 들은 시간과 많이 들은 곡",
                 onClick = navigateToYearInListening,
-                trailing = { SettingNavigateIcon(contentDescription = null) },
+                trailing = { ActionRowNavigateIcon(contentDescription = null) },
             )
         }
         Spacer(modifier = Modifier.height(16.dp))

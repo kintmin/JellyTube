@@ -15,8 +15,8 @@ import com.kintmin.presentation.designsystem.component.list.SectionHeader
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.setting.backup_restore.SettingBackupRestoreUiState
 import com.kintmin.presentation.ui.setting.section.SettingFooterView
-import com.kintmin.presentation.ui.setting.section.SettingItemView
-import com.kintmin.presentation.ui.setting.section.SettingNavigateIcon
+import com.kintmin.presentation.designsystem.component.list.ActionRow
+import com.kintmin.presentation.designsystem.component.list.ActionRowNavigateIcon
 
 /** 백업은 매일 저절로 돌아 이 구역의 항목은 보조 동작이다. */
 @Composable
@@ -27,7 +27,7 @@ fun BackupSectionView(
 ) {
     Column {
         SectionHeader(text = "백업")
-        SettingItemView(
+        ActionRow(
             title = "백업 위치",
             icon = Icons.Rounded.Folder,
             description = uiState.folderLabel ?: "아직 고르지 않았습니다",
@@ -35,10 +35,10 @@ fun BackupSectionView(
             onClick = onClickPickFolder,
             enabled = !uiState.isBackingUp,
             trailing = {
-                SettingNavigateIcon(contentDescription = if (uiState.folderLabel == null) "백업 폴더 고르기" else "백업 폴더 바꾸기")
+                ActionRowNavigateIcon(contentDescription = if (uiState.folderLabel == null) "백업 폴더 고르기" else "백업 폴더 바꾸기")
             },
         )
-        SettingItemView(
+        ActionRow(
             title = "지금 백업",
             icon = Icons.Rounded.Backup,
             description = uiState.backupDescription,
