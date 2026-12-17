@@ -61,7 +61,7 @@ class DownloadAudioMediaUseCaseTest {
     @Before
     fun setup() {
         coEvery { fetchShouldInsertAtTopOnDownloadFlowUseCase() } returns flowOf(false)
-        every { audioMediaRepository.getAudioMediaListFlow() } answers { flowOf(owned) }
+        coEvery { audioMediaRepository.getAudioMediaListIncludingSecret() } answers { Result.success(owned) }
         every { audioMediaRepository.reserveDownload(any()) } returns true
         every { audioMediaRepository.releaseDownload(any()) } just Runs
         coEvery { playlistRepository.getPlaylist(any()) } returns Result.success(testPlaylist(UNCATEGORIZED_ID, PlaylistType.USER))

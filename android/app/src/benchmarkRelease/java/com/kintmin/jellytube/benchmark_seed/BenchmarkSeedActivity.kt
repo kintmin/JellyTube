@@ -66,7 +66,7 @@ class BenchmarkSeedActivity : ComponentActivity() {
 
         playlistRepository.ensureSystemPlaylists().getOrThrow()
 
-        val playlists = playlistRepository.getAllPlaylistFlow().first()
+        val playlists = playlistRepository.getGeneralPlaylistFlow().first()
         val seeded = playlists.find { it.name == PLAYLIST_NAME }
         val playlistId = seeded?.id
             ?: playlistRepository.addPlaylist(PLAYLIST_NAME, PlaylistType.USER).getOrThrow()

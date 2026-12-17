@@ -21,7 +21,8 @@ class FindOwnedAudioMediaPlaceUseCase(
         val isSecret = owned.id in audioTrackRepository.getSecretAudioMediaIdListFlow().first()
         if (isSecret && !secretModeRepository.isEnabledFlow.value) return@suspendRunCatching OwnedAudioMediaPlace.Secret
         val linked = audioTrackRepository.getPlaylistIdListFlow(owned.id).first().toSet()
-        val places = playlistRepository.getAllPlaylistFlow().first()
+        val playlists = if (isSecret) playlistRepository.getSecretPlaylistFlow() else playlistRepository.getGeneralPlaylistFlow()
+        val places = playlists.first()
             .filter { it.id in linked && !it.type.containsEveryTrack }
             .sortedByDescending { it.id == playlistIdOnDownload }
         OwnedAudioMediaPlace.Playlists(places.map { it.name })

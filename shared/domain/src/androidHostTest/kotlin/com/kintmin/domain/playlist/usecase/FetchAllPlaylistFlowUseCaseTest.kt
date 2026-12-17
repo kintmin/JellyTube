@@ -18,7 +18,8 @@ class FetchAllPlaylistFlowUseCaseTest {
     private val isSecretModeEnabled = MutableStateFlow(false)
     private val useCase = FetchAllPlaylistFlowUseCase(
         playlistRepository = mockk<PlaylistRepository> {
-            every { getAllPlaylistFlow() } returns flowOf(listOf(testPlaylist(1, PlaylistType.TOTAL), testPlaylist(5, PlaylistType.SECRET)))
+            every { getGeneralPlaylistFlow() } returns flowOf(listOf(testPlaylist(1, PlaylistType.TOTAL)))
+            every { getSecretPlaylistFlow() } returns flowOf(listOf(testPlaylist(5, PlaylistType.SECRET)))
         },
         fetchSecretModeEnabledFlowUseCase = mockk<FetchSecretModeEnabledFlowUseCase> { every { this@mockk() } returns isSecretModeEnabled },
     )

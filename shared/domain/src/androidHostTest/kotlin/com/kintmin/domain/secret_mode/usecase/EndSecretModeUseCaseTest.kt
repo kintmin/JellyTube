@@ -29,9 +29,8 @@ class EndSecretModeUseCaseTest {
         coEvery { updatePlaylistIdOnDownload(any()) } returns Result.success(Unit)
     }
     private val playlistRepository: PlaylistRepository = mockk {
-        every { getAllPlaylistFlow() } returns flowOf(
-            listOf(testPlaylist(2, PlaylistType.UNCATEGORIZED), testPlaylist(4, PlaylistType.USER), testPlaylist(5, PlaylistType.SECRET)),
-        )
+        every { getGeneralPlaylistFlow() } returns flowOf(listOf(testPlaylist(2, PlaylistType.UNCATEGORIZED), testPlaylist(4, PlaylistType.USER)))
+        every { getSecretPlaylistFlow() } returns flowOf(listOf(testPlaylist(5, PlaylistType.SECRET)))
     }
     private val appLog: AppLog = mockk(relaxed = true)
     private val useCase = EndSecretModeUseCase(secretModeRepository, audioTrackRepository, playlistRepository, appLog)

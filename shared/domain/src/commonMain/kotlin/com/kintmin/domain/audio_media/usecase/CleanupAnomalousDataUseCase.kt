@@ -50,7 +50,7 @@ class CleanupAnomalousDataUseCase constructor(
         // 2) DB 어디에도 매칭되지 않는 고아 파일 삭제
         // 화이트리스트 = 남아있는 모든 음원의 오디오(원본+편집본)/이미지 전체경로 ∪ 플레이리스트 커스텀 이미지 ∪ 썸네일 편집 문서가 가리키는 그림
         val referencedFileFullPaths = buildSet {
-            audioMediaRepository.getAudioMediaListFlow().first().forEach { media ->
+            audioMediaRepository.getAudioMediaListIncludingSecret().getOrThrow().forEach { media ->
                 (media.audioFile as? AudioFile.App)?.let { add(it.fullPath) }
                 // 편집본도 오디오 디렉토리에 있어 파일 목록에 잡힌다. 빠뜨리면 정리 때 삭제된다.
                 media.editedAudioFileFullPath?.let { add(it) }
@@ -58,7 +58,8 @@ class CleanupAnomalousDataUseCase constructor(
                 media.imageFileFullPath?.let { add(it) }
                 media.customImageFileFullPath?.let { add(it) }
             }
-            playlistRepository.getAllPlaylistFlow().first().forEach { playlist ->
+            // 플레이리스트는 일반과 비밀 사이를 오가지 않아 따로 읽어도 빠지는 것이 없다.
+            (playlistRepository.getGeneralPlaylistFlow().first() + playlistRepository.getSecretPlaylistFlow().first()).forEach { playlist ->
                 playlist.imageFileFullPath?.let { add(it) }
             }
             // 읽지 못하면 참조를 알 수 없으므로 정리를 멈춘다. 모르는 채로 지우면 문서의 레이어가 사라진다.

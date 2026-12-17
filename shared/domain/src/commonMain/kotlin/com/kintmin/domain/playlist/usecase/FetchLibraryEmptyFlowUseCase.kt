@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.map
 class FetchLibraryEmptyFlowUseCase(
     private val playlistRepository: PlaylistRepository,
 ) {
-    operator fun invoke(): Flow<Boolean> = playlistRepository.getAllPlaylistFlow()
+    operator fun invoke(): Flow<Boolean> = playlistRepository.getGeneralPlaylistFlow()
         .map { playlists ->
             // '전체' 가 아직 없으면 읽기 전이다. 그때는 비었다고 하지 않는다.
             val total = playlists.firstOrNull { it.type == PlaylistType.TOTAL }

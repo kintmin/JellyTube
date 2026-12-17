@@ -72,10 +72,13 @@ class PlaylistDownloadUseCaseTest {
 
     private val youtubeRepository = mockk<YoutubeRepository>()
     private val audioMediaRepository = mockk<AudioMediaRepository> {
-        every { getAudioMediaListFlow() } answers { flowOf(owned) }
+        coEvery { getAudioMediaListIncludingSecret() } answers { Result.success(owned) }
+        every { getGeneralAudioMediaListFlow() } answers { flowOf(owned.filterNot { it.id in secretIds }) }
+        every { getSecretAudioMediaListFlow() } answers { flowOf(owned.filter { it.id in secretIds }) }
     }
     private val playlistRepository = mockk<PlaylistRepository> {
-        every { getAllPlaylistFlow() } answers { flowOf(playlists) }
+        every { getGeneralPlaylistFlow() } answers { flowOf(playlists.filterNot { it.type.isSecret }) }
+        every { getSecretPlaylistFlow() } answers { flowOf(playlists.filter { it.type.isSecret }) }
     }
     private val addNewPlaylist = mockk<AddNewPlaylistUseCase> {
         coEvery { this@mockk(any()) } returns Result.success(50)
@@ -128,7 +131,7 @@ class PlaylistDownloadUseCaseTest {
     )
 
     private fun previewUseCase() = PreviewPlaylistDownloadUseCase(
-        youtubeRepository, audioMediaRepository, audioTrackRepository, playlistRepository, secretModeRepository, mockk<AppLog>(relaxed = true),
+        youtubeRepository, audioMediaRepository, playlistRepository, secretModeRepository,
     )
 
     @Test

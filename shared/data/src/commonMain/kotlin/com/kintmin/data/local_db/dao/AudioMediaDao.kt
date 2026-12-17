@@ -47,8 +47,11 @@ interface AudioMediaDao {
     @Query("UPDATE AUDIO_MEDIA SET audioUnavailableTime = NULL WHERE id = :id AND audioUnavailableTime IS NOT NULL")
     suspend fun clearAudioUnavailable(id: Int)
 
-    @Query("SELECT * FROM AUDIO_MEDIA")
-    fun getAudioMediaListFlow(): Flow<List<AudioMediaEntity>>
+    @Query("SELECT * FROM AUDIO_MEDIA WHERE id NOT IN ($SECRET_AUDIO_MEDIA_IDS)")
+    fun getGeneralAudioMediaListFlow(): Flow<List<AudioMediaEntity>>
+
+    @Query("SELECT * FROM AUDIO_MEDIA WHERE id IN ($SECRET_AUDIO_MEDIA_IDS)")
+    fun getSecretAudioMediaListFlow(): Flow<List<AudioMediaEntity>>
 
     @Query("SELECT * FROM AUDIO_MEDIA")
     suspend fun getAll(): List<AudioMediaEntity>
@@ -191,3 +194,6 @@ LIMIT :limit
     @Query("DELETE FROM AUDIO_MEDIA WHERE id = :id")
     suspend fun deleteById(id: Int)
 }
+// 곡에는 비밀 칸이 없다. '비밀 전체' 에 담겨 있으면 비밀 곡이다.
+private const val SECRET_AUDIO_MEDIA_IDS =
+    "SELECT audioMediaId FROM PLAYLIST_TRACK WHERE playlistId IN (SELECT id FROM PLAYLIST WHERE type = 'SECRET_TOTAL')"

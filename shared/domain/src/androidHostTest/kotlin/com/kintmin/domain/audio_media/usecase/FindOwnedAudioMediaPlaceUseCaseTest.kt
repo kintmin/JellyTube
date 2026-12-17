@@ -8,6 +8,7 @@ import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.repository.PlaylistRepository
 import com.kintmin.domain.secret_mode.repository.SecretModeRepository
 import com.kintmin.domain.playlist.model.testPlaylist
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,7 +36,7 @@ class FindOwnedAudioMediaPlaceUseCaseTest {
     private val secretModeEnabled = MutableStateFlow(false)
 
     private val audioMediaRepository = mockk<AudioMediaRepository> {
-        every { getAudioMediaListFlow() } returns flowOf(
+        coEvery { getAudioMediaListIncludingSecret() } returns Result.success(
             listOf(mockk<AudioMedia> {
                 every { id } returns 7
                 every { source } returns "https://youtu.be/a?si=x"
@@ -47,7 +48,8 @@ class FindOwnedAudioMediaPlaceUseCaseTest {
         every { getSecretAudioMediaIdListFlow() } answers { flowOf(secretIds) }
     }
     private val playlistRepository = mockk<PlaylistRepository> {
-        every { getAllPlaylistFlow() } returns flowOf(playlists)
+        every { getGeneralPlaylistFlow() } returns flowOf(playlists.filterNot { it.type.isSecret })
+        every { getSecretPlaylistFlow() } returns flowOf(playlists.filter { it.type.isSecret })
     }
     private val secretModeRepository = mockk<SecretModeRepository> {
         every { isEnabledFlow } returns secretModeEnabled

@@ -650,7 +650,7 @@ fun PlayerDetailScreen(
                 showDialog = data.isSleepTimerMenuVisible,
                 minutes = data.sleepTimerMinutes,
                 remaining = data.sleepTimerRemaining,
-                announcementName = data.sleepTimerAnnouncement.selected?.name,
+                announcementName = data.sleepTimerAnnouncement.let { if (it.isSelectedHidden) "고른 음원" else it.selected?.name },
                 onDismiss = { sendIntent(PlayerDetailIntent.OnDismissSleepTimerMenu) },
                 onSelectMinutes = { sendIntent(PlayerDetailIntent.OnSelectSleepTimerMinutes(it)) },
                 onClickAnnouncement = { sendIntent(PlayerDetailIntent.OnClickSleepTimerAnnouncementButton) },
@@ -660,7 +660,8 @@ fun PlayerDetailScreen(
             SleepTimerAnnouncementDialog(
                 showDialog = data.isSleepTimerAnnouncementMenuVisible,
                 selectedMediaId = data.sleepTimerAnnouncement.selected?.id,
-                selectableMediaList = data.sleepTimerAnnouncement.selectable,
+                secretMediaList = data.sleepTimerAnnouncement.secretSelectable,
+                generalMediaList = data.sleepTimerAnnouncement.generalSelectable,
                 onDismiss = { sendIntent(PlayerDetailIntent.OnDismissSleepTimerAnnouncementMenu) },
                 onSelect = { sendIntent(PlayerDetailIntent.OnSelectSleepTimerAnnouncement(it)) },
             )

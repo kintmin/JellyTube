@@ -159,7 +159,7 @@ data class PlayerDetailUiState(
             sleepTimerMinutes = 30,
             sleepTimerAnnouncement = SleepTimerAnnouncementOptions(
                 selected = mockAnnouncement(id = 1, name = "잘 자요"),
-                selectable = listOf(
+                generalSelectable = listOf(
                     mockAnnouncement(id = 1, name = "잘 자요"),
                     mockAnnouncement(id = 2, name = "좋은 꿈 꾸세요"),
                 ),
