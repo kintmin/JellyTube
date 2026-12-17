@@ -25,9 +25,9 @@ import com.kintmin.presentation.port.background_work.RunningTaskMonitor
 import com.kintmin.presentation.ui.setting.backup_restore.toBackupReadMessage
 import com.kintmin.presentation.ui.setting.backup_restore.toDateTimeText
 import com.kintmin.presentation.ui.setting.backup_restore_preview.navigation.SettingBackupRestorePreviewScreenRoute
-import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageItem
-import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageKind
-import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageStatus
+import com.kintmin.presentation.ui.data_migration_receive.DataMigrationStageItem
+import com.kintmin.presentation.ui.data_migration_receive.DataMigrationStageKind
+import com.kintmin.presentation.ui.data_migration_receive.DataMigrationStageStatus
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel

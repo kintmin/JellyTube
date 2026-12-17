@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.kintmin.presentation.designsystem.component.list.ActionRow
 import com.kintmin.presentation.designsystem.component.list.SectionHeader
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
@@ -31,7 +32,7 @@ fun SettingSectionView(
 fun SettingSectionViewPreview() {
     JellyTubeTheme {
         SettingSectionView(title = "다운로드") {
-            SettingItemView(
+            ActionRow(
                 title = "받을 플레이리스트",
                 description = "미분류",
                 onClick = {},

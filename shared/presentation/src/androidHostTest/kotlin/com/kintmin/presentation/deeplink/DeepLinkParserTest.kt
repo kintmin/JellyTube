@@ -122,4 +122,17 @@ class DeepLinkParserTest {
             parse(url, playlistId = null, mediaId = 42),
         )
     }
+
+    @Test
+    fun `동기화 딥링크는 설정을 거치지 않고 공유를 여는 곡 추가 탭 위에 쌓는다`() {
+        assertEquals(
+            listOf(
+                NavigationEvent.PopAll,
+                NavigationEvent.NavigateToMainAddAudioTab,
+                NavigationEvent.NavigateToDataMigrationShare,
+                NavigationEvent.NavigateToDataMigrationSync,
+            ),
+            parse(DeepLinkConstants.UrlBuilder.dataMigrationSyncScreen()),
+        )
+    }
 }

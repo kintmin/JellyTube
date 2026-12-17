@@ -2,9 +2,9 @@ package com.kintmin.presentation.ui.setting.backup_restore_preview
 
 import com.kintmin.presentation.component.list.FailureItem
 import com.kintmin.presentation.port.background_work.RunningTask
-import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageItem
-import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageKind
-import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageStatus
+import com.kintmin.presentation.ui.data_migration_receive.DataMigrationStageItem
+import com.kintmin.presentation.ui.data_migration_receive.DataMigrationStageKind
+import com.kintmin.presentation.ui.data_migration_receive.DataMigrationStageStatus
 
 data class SettingBackupRestorePreviewUiState(
     val restore: RestorePhase = RestorePhase.Loading,
