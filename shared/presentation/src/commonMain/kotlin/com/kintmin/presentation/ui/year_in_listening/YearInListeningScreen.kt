@@ -74,7 +74,7 @@ fun YearInListeningScreen(
                         uiState = uiState,
                     )
 
-                    SectionHeader(text = "달마다 들은 시간", showDivider = true)
+                    SectionHeader(text = "달마다 감상 시간", showDivider = true)
                     MonthlyListenedChart(
                         modifier = Modifier.padding(horizontal = screenHorizontalMargin, vertical = 8.dp),
                         listenedByMonth = uiState.listenedByMonth,

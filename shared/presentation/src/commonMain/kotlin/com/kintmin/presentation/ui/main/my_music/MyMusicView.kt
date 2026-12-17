@@ -81,7 +81,7 @@ fun MyMusicView(
             SectionHeader(text = "돌아보기", showDivider = true)
             ActionRow(
                 title = "연간 결산",
-                description = "한 해 동안 들은 시간과 많이 들은 곡",
+                description = "한 해의 감상 시간과 많이 들은 곡",
                 onClick = navigateToYearInListening,
                 trailing = { ActionRowNavigateIcon(contentDescription = null) },
             )

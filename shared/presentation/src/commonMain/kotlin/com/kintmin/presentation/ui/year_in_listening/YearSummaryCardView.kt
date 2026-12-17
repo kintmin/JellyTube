@@ -34,7 +34,7 @@ internal fun YearSummaryCard(
     ) {
         Column(modifier = Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = "들은 시간",
+                text = "감상 시간",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
