@@ -21,9 +21,8 @@ class EndSecretModeUseCase constructor(
         if (secretModeRepository.isEnabledFlow.value) log("비밀모드 끔: ${reason.name}")
         secretModeRepository.setEnabled(false)
         val savedId = audioTrackRepository.getPlaylistIdOnDownloadFlow().first()
-        val playlists = playlistRepository.getAllPlaylistFlow().first()
-        if (playlists.none { it.id == savedId && it.type == PlaylistType.SECRET }) return Result.success(Unit)
-        val uncategorizedId = playlists.firstOrNull { it.type == PlaylistType.UNCATEGORIZED }?.id
+        if (playlistRepository.getSecretPlaylistFlow().first().none { it.id == savedId && it.type == PlaylistType.SECRET }) return Result.success(Unit)
+        val uncategorizedId = playlistRepository.getGeneralPlaylistFlow().first().firstOrNull { it.type == PlaylistType.UNCATEGORIZED }?.id
             ?: return Result.success(Unit).also { log("미분류 플레이리스트가 없어 다운로드 대상이 비밀 플레이리스트로 남음") }
         return audioTrackRepository.updatePlaylistIdOnDownload(uncategorizedId)
             .onSuccess { log("다운로드 대상을 비밀 플레이리스트에서 미분류로 되돌림") }

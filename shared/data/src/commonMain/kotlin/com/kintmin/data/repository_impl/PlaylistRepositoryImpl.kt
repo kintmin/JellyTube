@@ -6,6 +6,7 @@ import com.kintmin.data.local_db.dao.PlaylistDao
 import com.kintmin.data.local_db.dao.ThumbnailEditProjectDao
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_db.mapper.toDomain
+import com.kintmin.data.local_db.model.PlaylistEntity
 import com.kintmin.data.local_file.FileManager
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.playlist.model.Playlist
@@ -47,13 +48,12 @@ class PlaylistRepositoryImpl constructor(
         }
     }
 
-    override fun getAllPlaylistFlow(): Flow<List<Playlist>> {
-        return playlistDao.getPlaylistListFlow().map { playlistList ->
-            playlistList.map {
-                it.toDomain(fileManager).getOrThrow()
-            }
-        }
-    }
+    override fun getGeneralPlaylistFlow(): Flow<List<Playlist>> = playlistDao.getGeneralPlaylistListFlow().toDomainList()
+
+    override fun getSecretPlaylistFlow(): Flow<List<Playlist>> = playlistDao.getSecretPlaylistListFlow().toDomainList()
+
+    private fun Flow<List<PlaylistEntity>>.toDomainList(): Flow<List<Playlist>> =
+        map { playlistList -> playlistList.map { it.toDomain(fileManager).getOrThrow() } }
 
     /** 없는 플레이리스트에서는 아무것도 내보내지 않는다. */
     override fun getPlaylistFlow(playlistId: Int): Flow<Playlist> {

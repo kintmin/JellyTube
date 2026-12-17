@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import com.kintmin.data.local_db.model.AudioMediaEntity
+import com.kintmin.data.local_db.model.AudioMediaWithSecretDto
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -47,8 +48,9 @@ interface AudioMediaDao {
     @Query("UPDATE AUDIO_MEDIA SET audioUnavailableTime = NULL WHERE id = :id AND audioUnavailableTime IS NOT NULL")
     suspend fun clearAudioUnavailable(id: Int)
 
-    @Query("SELECT * FROM AUDIO_MEDIA")
-    fun getAudioMediaListFlow(): Flow<List<AudioMediaEntity>>
+    // 일반과 비밀을 한 쿼리로 읽는다. 따로 관찰하면 곡이 옮겨 가는 사이 한 곡이 양쪽에 겹치거나 빠진다.
+    @Query("SELECT *, id IN ($SECRET_AUDIO_MEDIA_IDS) AS isSecret FROM AUDIO_MEDIA")
+    fun getAudioMediaWithSecretListFlow(): Flow<List<AudioMediaWithSecretDto>>
 
     @Query("SELECT * FROM AUDIO_MEDIA")
     suspend fun getAll(): List<AudioMediaEntity>
@@ -191,3 +193,6 @@ LIMIT :limit
     @Query("DELETE FROM AUDIO_MEDIA WHERE id = :id")
     suspend fun deleteById(id: Int)
 }
+// 곡에는 비밀 칸이 없다. '비밀 전체' 에 담겨 있으면 비밀 곡이다.
+private const val SECRET_AUDIO_MEDIA_IDS =
+    "SELECT audioMediaId FROM PLAYLIST_TRACK WHERE playlistId IN (SELECT id FROM PLAYLIST WHERE type = 'SECRET_TOTAL')"

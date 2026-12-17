@@ -42,7 +42,7 @@ class GetMyMusicOverviewUseCase constructor(
             ),
             countByKind,
             listenHistoryRepository.getRecordListFlow(recentStart, dayEnd),
-            playlistRepository.getAllPlaylistFlow(),
+            playlistRepository.getGeneralPlaylistFlow(),
         ) { hasAnyRecord, monthSummary, counts, records, playlists ->
             val playlistById = playlists.associateBy { it.id }
             MyMusicOverview(

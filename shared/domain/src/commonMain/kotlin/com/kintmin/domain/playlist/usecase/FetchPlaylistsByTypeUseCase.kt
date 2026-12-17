@@ -11,5 +11,6 @@ class FetchPlaylistsByTypeUseCase constructor(
     private val playlistRepository: PlaylistRepository,
 ) {
     operator fun invoke(type: PlaylistType): Flow<List<Playlist>> =
-        playlistRepository.getAllPlaylistFlow().map { list -> list.filter { it.type == type } }
+        (if (type.isSecret) playlistRepository.getSecretPlaylistFlow() else playlistRepository.getGeneralPlaylistFlow())
+            .map { list -> list.filter { it.type == type } }
 }

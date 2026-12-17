@@ -91,6 +91,24 @@ class SecretPlaylistQueryTest {
     }
 
     @Test
+    fun 일반_쿼리에는_비밀이_나오지_않고_비밀_쿼리에는_비밀만_나온다() = runTest {
+        facade.ensureSystemPlaylists()
+        val open = addAudioMedia("open")
+        val secret = addAudioMedia("secret")
+        facade.addPlaylist(title = "드림", type = PlaylistType.USER)
+        val secretPlaylistId = facade.addPlaylist(title = "비밀", type = PlaylistType.SECRET)
+        facade.addTrack(playlistId = secretPlaylistId, audioMediaIdList = listOf(secret))
+
+        val bySecret = db.audioMediaDao().getAudioMediaWithSecretListFlow().first().associate { it.audioMedia.id to it.isSecret }
+        assertEquals(mapOf(open to false, secret to true), bySecret)
+        // 모든 종류가 하나씩 있다. 쿼리의 가름이 isSecret 과 어긋나면 여기서 갈린다.
+        val generalTypes = db.playlistDao().getGeneralPlaylistListFlow().first().map { PlaylistType.valueOf(it.type) }
+        val secretTypes = db.playlistDao().getSecretPlaylistListFlow().first().map { PlaylistType.valueOf(it.type) }
+        assertEquals(PlaylistType.entries.filterNot { it.isSecret }.toSet(), generalTypes.toSet())
+        assertEquals(PlaylistType.entries.filter { it.isSecret }.toSet(), secretTypes.toSet())
+    }
+
+    @Test
     fun 비밀에_담으면_전체에서_빠져_비밀_전체로_옮겨진다() = runTest {
         facade.ensureSystemPlaylists()
         val visible = addAudioMedia("visible", 100)
