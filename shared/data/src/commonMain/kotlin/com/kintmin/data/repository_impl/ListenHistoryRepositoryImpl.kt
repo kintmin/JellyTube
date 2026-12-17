@@ -7,6 +7,7 @@ import com.kintmin.data.local_file.FileManager
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.common.toLocalDateTime
+import com.kintmin.domain.listen_history.model.AudioMediaListening
 import com.kintmin.domain.listen_history.model.ListenKey
 import com.kintmin.domain.listen_history.model.ListenRecord
 import com.kintmin.domain.listen_history.model.ListenedAudioMedia
@@ -22,7 +23,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.milliseconds
 
-/** 읽는 쪽의 구간은 모두 `[startMillis, endMillis)` 이고, 비밀 곡의 기록은 나오지 않는다. */
+/** 읽는 쪽의 구간은 모두 `[startMillis, endMillis)` 이고, 곡 하나의 기록을 빼면 비밀 곡의 기록은 나오지 않는다. */
 class ListenHistoryRepositoryImpl constructor(
     private val listenEventDao: ListenEventDao,
     private val fileManager: FileManager,
@@ -89,6 +90,11 @@ class ListenHistoryRepositoryImpl constructor(
     override fun getRecordListFlow(startMillis: Long, endMillis: Long): Flow<List<ListenRecord>> =
         listenEventDao.getRecordListFlow(startMillis, endMillis)
             .map { list -> list.map { ListenRecord(it.startedAt, it.playlistId, it.listenedMs) } }
+            .flowOn(Dispatchers.IO)
+
+    override fun getAudioMediaListeningFlow(audioMediaId: Int): Flow<AudioMediaListening> =
+        listenEventDao.getAudioMediaListeningFlow(audioMediaId)
+            .map { AudioMediaListening(playCount = it.playCount, listened = it.listenedMs.milliseconds) }
             .flowOn(Dispatchers.IO)
 
     private fun ListenedAudioMediaDto.toListenedAudioMedia() = ListenedAudioMedia(

@@ -156,6 +156,24 @@ class ListenEventDaoTest {
     }
 
     @Test
+    fun 곡_하나의_기록은_그_곡만_세고_비밀_곡도_센다() = runTest {
+        facade.ensureSystemPlaylists()
+        val open = addAudioMedia("open")
+        val secretPlaylist = facade.addPlaylist(title = "비밀", type = PlaylistType.SECRET)
+        val secret = addAudioMedia("secret", playlistId = secretPlaylist)
+        listen(open, startedAt = 1_000, listenedMs = 40_000)
+        listen(open, startedAt = 2_000, listenedMs = 50_000)
+        listen(secret, startedAt = 3_000, playlistId = secretPlaylist, listenedMs = 60_000)
+
+        val openListening = dao.getAudioMediaListeningFlow(open).first()
+        assertEquals(2, openListening.playCount)
+        assertEquals(90_000L, openListening.listenedMs)
+        val secretListening = dao.getAudioMediaListeningFlow(secret).first()
+        assertEquals(1, secretListening.playCount)
+        assertEquals(60_000L, secretListening.listenedMs)
+    }
+
+    @Test
     fun 비밀_곡의_기록은_일반_통계_어디에도_나오지_않는다() = runTest {
         facade.ensureSystemPlaylists()
         val open = addAudioMedia("open")

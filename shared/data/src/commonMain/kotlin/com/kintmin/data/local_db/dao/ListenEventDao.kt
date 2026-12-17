@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import com.kintmin.data.local_db.model.AudioMediaEntity
+import com.kintmin.data.local_db.model.AudioMediaListeningDto
 import com.kintmin.data.local_db.model.ListenEventEntity
 import com.kintmin.data.local_db.model.ListenRecordDto
 import com.kintmin.data.local_db.model.ListenSummaryDto
@@ -14,8 +15,8 @@ import com.kintmin.data.local_db.model.ListenedPlaylistDto
 import kotlinx.coroutines.flow.Flow
 
 /**
- * 읽는 질의는 모두 비밀이 아닌 기록만 본다. 비밀 곡의 기록은 곡이 비밀로 드나드는 순간
- * [setSecret] · [releaseFromSecret] 이 옮겨 두므로 읽는 자리에서 곡을 다시 대조하지 않는다.
+ * 읽는 질의는 [getAudioMediaListeningFlow] 를 빼고 모두 비밀이 아닌 기록만 본다. 비밀 곡의 기록은 곡이
+ * 비밀로 드나드는 순간 [setSecret] · [releaseFromSecret] 이 옮겨 두므로 읽는 자리에서 곡을 다시 대조하지 않는다.
  */
 @Dao
 interface ListenEventDao {
@@ -186,4 +187,14 @@ WHERE isSecret = 0 AND startedAt >= :startMillis AND startedAt < :endMillis
 """
     )
     fun getRecordListFlow(startMillis: Long, endMillis: Long): Flow<List<ListenRecordDto>>
+
+    /** 곡 하나의 기록이라 비밀 곡도 센다 — 그 곡에 닿았다면 비밀모드가 켜져 있다. */
+    @Query(
+        """
+SELECT COALESCE(SUM(listenedMs), 0) AS listenedMs, COUNT(*) AS playCount
+FROM LISTEN_EVENT
+WHERE audioMediaId = :audioMediaId
+"""
+    )
+    fun getAudioMediaListeningFlow(audioMediaId: Int): Flow<AudioMediaListeningDto>
 }
