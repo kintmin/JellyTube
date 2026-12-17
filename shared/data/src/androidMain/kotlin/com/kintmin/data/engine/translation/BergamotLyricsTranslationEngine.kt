@@ -168,7 +168,7 @@ internal class BergamotLyricsTranslationEngine(
         const val ENGINE_NAME = "4b94230ff5d8-libjellytube_translate-arm64-v8a.so"
         const val ENGINE_SHA256 = "10e2ef230d481e0f4488c523f6f2ed29132ec5c19345507bb1956c219d49eeb0"
         const val ENGINE_SIZE = 8_176_160L
-        const val ENGINE_URL = "https://github.com/kintmin/JellyTube/releases/download/bergamot/$ENGINE_NAME"
+        const val ENGINE_URL = "https://github.com/kintmin/jellytube-releases/releases/download/bergamot/$ENGINE_NAME"
 
         const val BUFFER_SIZE = 64 * 1024
 

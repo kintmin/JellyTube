@@ -16,6 +16,9 @@ on:
 permissions:
   contents: read
 
+env:
+  PUBLIC_REPO: kintmin/jellytube-releases
+
 concurrency:
   group: ort
   cancel-in-progress: false
@@ -34,7 +37,7 @@ jobs:
         run: |
           id=$(shared/data/native/ort/build.sh id)
           echo "id=$id" >> "$GITHUB_OUTPUT"
-          if gh release view ort --json assets -q '.assets[].name' 2>/dev/null | grep -qx "$id-SHA256SUMS"; then
+          if gh release view ort --repo "$PUBLIC_REPO" --json assets -q '.assets[].name' 2>/dev/null | grep -qx "$id-SHA256SUMS"; then
             echo "$id 는 이미 있다"
           else
             echo "missing=true" >> "$GITHUB_OUTPUT"
@@ -85,10 +88,9 @@ jobs:
   publish:
     needs: [check, android, ios]
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     env:
-      GH_TOKEN: ${{ github.token }}
+      # GITHUB_TOKEN 은 이 레포에만 쓸 수 있어, 배포 레포에 쓰는 fine-grained PAT 를 쓴다.
+      GH_TOKEN: ${{ secrets.PUBLIC_RELEASE_TOKEN }}
       ID: ${{ needs.check.outputs.id }}
     steps:
       - uses: actions/download-artifact@v4
@@ -99,15 +101,16 @@ jobs:
       # "Latest" 는 mobile 릴리스의 자리다 — SideStore 소스와 README 가 releases/latest 로 찾는다.
       - run: |
           set -euo pipefail
+          [[ -n "$GH_TOKEN" ]] || { echo "::error::PUBLIC_RELEASE_TOKEN 시크릿이 없다. $PUBLIC_REPO 에 Contents 쓰기 권한을 준 fine-grained PAT 다."; exit 1; }
           mkdir dist
           cp artifacts/ort-android-arm64-v8a/libonnxruntime.so "dist/$ID-libonnxruntime-arm64-v8a.so"
           cp artifacts/ort-android-armeabi-v7a/libonnxruntime.so "dist/$ID-libonnxruntime-armeabi-v7a.so"
           cp artifacts/ort-ios/onnxruntime.xcframework.zip "dist/$ID-onnxruntime.xcframework.zip"
           (cd dist && shasum -a 256 * > "$ID-SHA256SUMS")
-          if ! gh release view ort --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create ort --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+          if ! gh release view ort --repo "$PUBLIC_REPO" >/dev/null 2>&1; then
+            gh release create ort --repo "$PUBLIC_REPO" --prerelease --latest=false \
               --title "ONNX Runtime" --notes "노래방 음정용 축소 빌드. 파일 이름 앞부분이 shared/data/native/ort/build.sh id 다."
           fi
           # SHA256SUMS 를 마지막에 올린다 — check job 이 그 파일로 다 올라갔는지를 판단한다.
-          gh release upload ort dist/*.so dist/*.zip --repo "$GITHUB_REPOSITORY"
-          gh release upload ort "dist/$ID-SHA256SUMS" --repo "$GITHUB_REPOSITORY"
+          gh release upload ort dist/*.so dist/*.zip --repo "$PUBLIC_REPO"
+          gh release upload ort "dist/$ID-SHA256SUMS" --repo "$PUBLIC_REPO"

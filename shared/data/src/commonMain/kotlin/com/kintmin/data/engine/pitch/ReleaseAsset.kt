@@ -7,7 +7,7 @@ internal data class ReleaseAsset(
     val sizeBytes: Long,
 ) {
 
-    val url: String get() = "https://github.com/kintmin/JellyTube/releases/download/ort/$name"
+    val url: String get() = "https://github.com/kintmin/jellytube-releases/releases/download/ort/$name"
 
     companion object {
 

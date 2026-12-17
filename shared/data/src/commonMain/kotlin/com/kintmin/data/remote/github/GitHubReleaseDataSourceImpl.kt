@@ -21,4 +21,4 @@ internal class GitHubReleaseDataSourceImpl(
     }
 }
 
-private const val RELEASES_URL = "https://api.github.com/repos/kintmin/JellyTube/releases"
+private const val RELEASES_URL = "https://api.github.com/repos/kintmin/jellytube-releases/releases"

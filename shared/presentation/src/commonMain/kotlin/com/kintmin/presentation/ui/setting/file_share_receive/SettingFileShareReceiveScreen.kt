@@ -64,7 +64,7 @@ import org.koin.compose.viewmodel.koinViewModel
 private const val DESKTOP_APP_NAME = "JellyTube File Share"
 
 // 데스크톱 릴리스는 버전마다 태그가 달라 고정 다운로드 주소가 없다. 검색 결과는 최신 것이 맨 위다.
-private const val DESKTOP_DOWNLOAD_URL = "https://github.com/kintmin/JellyTube/releases?q=desktop&expanded=true"
+private const val DESKTOP_DOWNLOAD_URL = "https://github.com/kintmin/jellytube-releases/releases?q=desktop&expanded=true"
 
 @Composable
 fun SettingFileShareReceiveScreen(
