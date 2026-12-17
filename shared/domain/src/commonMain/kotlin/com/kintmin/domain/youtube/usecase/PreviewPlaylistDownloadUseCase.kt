@@ -22,8 +22,9 @@ class PreviewPlaylistDownloadUseCase(
     suspend operator fun invoke(url: String): Result<PlaylistDownloadPreview> = suspendRunCatching {
         val playlistId = requireNotNull(YoutubeUrl.playlistIdOf(url)) { "재생목록 주소가 아닙니다: $url" }
         val playlist = youtubeRepository.fetchYoutubePlaylist(YoutubeUrl.playlistPageUrlOf(playlistId)).getOrThrow()
-        val generalByKey = audioMediaRepository.getGeneralAudioMediaListFlow().first().associateBy { SourceKey.of(it.source) }
-        val secretByKey = audioMediaRepository.getSecretAudioMediaListFlow().first().associateBy { SourceKey.of(it.source) }
+        val onDevice = audioMediaRepository.getAudioMediaListBySecretFlow().first()
+        val generalByKey = onDevice.general.associateBy { SourceKey.of(it.source) }
+        val secretByKey = onDevice.secret.associateBy { SourceKey.of(it.source) }
         val entries = playlist.entries.distinctBy { it.videoId }
         val (owned, notOwned) = entries.partition { SourceKey.of(it.url).let { key -> key in generalByKey || key in secretByKey } }
         val (toDownload, unavailable) = notOwned.partition { it.isAvailable }

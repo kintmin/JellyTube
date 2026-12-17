@@ -17,6 +17,7 @@ import com.kintmin.domain.audio_media.model.AddedAudioMedia
 import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
 import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.domain.audio_media.model.AudioMedia
+import com.kintmin.domain.audio_media.model.AudioMediaListBySecret
 import com.kintmin.domain.audio_media.model.AudioMediaExportStatus
 import com.kintmin.domain.audio_media.model.DeviceAudioFolder
 import com.kintmin.domain.audio_media.model.DeviceAudioRegistration
@@ -163,18 +164,19 @@ internal class AudioMediaRepositoryImpl constructor(
         downloadingSources.update { it - source }
     }
 
-    override fun getGeneralAudioMediaListFlow(): Flow<List<AudioMedia>> = audioMediaDao.getGeneralAudioMediaListFlow().toDomainList()
-
-    override fun getSecretAudioMediaListFlow(): Flow<List<AudioMedia>> = audioMediaDao.getSecretAudioMediaListFlow().toDomainList()
+    override fun getAudioMediaListBySecretFlow(): Flow<AudioMediaListBySecret> =
+        audioMediaDao.getAudioMediaWithSecretListFlow().map { list ->
+            val (secret, general) = list.partition { it.isSecret }
+            AudioMediaListBySecret(
+                general = general.map { it.audioMedia.toDomain(fileManager).getOrThrow() },
+                secret = secret.map { it.audioMedia.toDomain(fileManager).getOrThrow() },
+            )
+        }
 
     // 일반·비밀을 따로 읽어 합치면 그 사이에 비밀로 옮겨진 곡이 양쪽에서 빠질 수 있다.
     override suspend fun getAudioMediaListIncludingSecret(): Result<List<AudioMedia>> = withContext(Dispatchers.IO) {
         suspendRunCatching { audioMediaDao.getAll().map { it.toDomain(fileManager).getOrThrow() } }
     }
-
-    private fun Flow<List<AudioMediaEntity>>.toDomainList(): Flow<List<AudioMedia>> =
-        map { audioMediaList -> audioMediaList.map { it.toDomain(fileManager).getOrThrow() } }
-
     override suspend fun setCustomImage(id: Int, imageData: ByteArray): Result<Unit> =
         saveImageAndSwap(imageData) { fileNameWithExt -> audioMediaFacade.applyCustomImage(id, fileNameWithExt) }
 

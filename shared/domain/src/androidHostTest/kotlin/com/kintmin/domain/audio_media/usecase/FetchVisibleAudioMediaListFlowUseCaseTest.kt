@@ -1,6 +1,7 @@
 package com.kintmin.domain.audio_media.usecase
 
 import com.kintmin.domain.audio_media.model.AudioMedia
+import com.kintmin.domain.audio_media.model.AudioMediaListBySecret
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.secret_mode.repository.SecretModeRepository
 import io.mockk.every
@@ -18,8 +19,9 @@ class FetchVisibleAudioMediaListFlowUseCaseTest {
 
     private suspend fun visibleIds(): List<Int> {
         val audioMediaRepository = mockk<AudioMediaRepository> {
-            every { getGeneralAudioMediaListFlow() } returns flowOf(listOf(1, 3).map(::audioMedia))
-            every { getSecretAudioMediaListFlow() } returns flowOf(listOf(audioMedia(2)))
+            every { getAudioMediaListBySecretFlow() } returns flowOf(
+                AudioMediaListBySecret(general = listOf(1, 3).map(::audioMedia), secret = listOf(audioMedia(2))),
+            )
         }
         val secretModeRepository = mockk<SecretModeRepository> { every { isEnabledFlow } returns secretModeEnabled }
         return FetchVisibleAudioMediaListFlowUseCase(audioMediaRepository, secretModeRepository)()

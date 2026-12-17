@@ -99,8 +99,8 @@ class SecretPlaylistQueryTest {
         val secretPlaylistId = facade.addPlaylist(title = "비밀", type = PlaylistType.SECRET)
         facade.addTrack(playlistId = secretPlaylistId, audioMediaIdList = listOf(secret))
 
-        assertEquals(listOf(open), db.audioMediaDao().getGeneralAudioMediaListFlow().first().map { it.id })
-        assertEquals(listOf(secret), db.audioMediaDao().getSecretAudioMediaListFlow().first().map { it.id })
+        val bySecret = db.audioMediaDao().getAudioMediaWithSecretListFlow().first().associate { it.audioMedia.id to it.isSecret }
+        assertEquals(mapOf(open to false, secret to true), bySecret)
         // 모든 종류가 하나씩 있다. 쿼리의 가름이 isSecret 과 어긋나면 여기서 갈린다.
         val generalTypes = db.playlistDao().getGeneralPlaylistListFlow().first().map { PlaylistType.valueOf(it.type) }
         val secretTypes = db.playlistDao().getSecretPlaylistListFlow().first().map { PlaylistType.valueOf(it.type) }

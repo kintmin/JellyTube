@@ -2,6 +2,7 @@ package com.kintmin.domain.youtube.usecase
 
 import com.kintmin.domain.youtube.repository.YoutubeRepository
 import com.kintmin.domain.audio_media.model.AudioMedia
+import com.kintmin.domain.audio_media.model.AudioMediaListBySecret
 import com.kintmin.domain.audio_media.model.DownloadFailureCause
 import com.kintmin.domain.audio_media.model.DownloadedAudioMediaResult
 import com.kintmin.domain.audio_media.model.MediaDownloadException
@@ -73,8 +74,10 @@ class PlaylistDownloadUseCaseTest {
     private val youtubeRepository = mockk<YoutubeRepository>()
     private val audioMediaRepository = mockk<AudioMediaRepository> {
         coEvery { getAudioMediaListIncludingSecret() } answers { Result.success(owned) }
-        every { getGeneralAudioMediaListFlow() } answers { flowOf(owned.filterNot { it.id in secretIds }) }
-        every { getSecretAudioMediaListFlow() } answers { flowOf(owned.filter { it.id in secretIds }) }
+        every { getAudioMediaListBySecretFlow() } answers {
+            val (secret, general) = owned.partition { it.id in secretIds }
+            flowOf(AudioMediaListBySecret(general = general, secret = secret))
+        }
     }
     private val playlistRepository = mockk<PlaylistRepository> {
         every { getGeneralPlaylistFlow() } answers { flowOf(playlists.filterNot { it.type.isSecret }) }

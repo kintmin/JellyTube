@@ -14,11 +14,9 @@ class FetchSleepTimerAnnouncementOptionsFlowUseCase(
 ) {
     operator fun invoke(): Flow<SleepTimerAnnouncementOptions> = combine(
         fetchSleepTimerAnnouncementMediaIdFlowUseCase(),
-        audioMediaRepository.getGeneralAudioMediaListFlow(),
-        audioMediaRepository.getSecretAudioMediaListFlow(),
+        audioMediaRepository.getAudioMediaListBySecretFlow(),
         secretModeRepository.isEnabledFlow,
-        ::resolve,
-    )
+    ) { savedId, lists, isSecretModeEnabled -> resolve(savedId, lists.general, lists.secret, isSecretModeEnabled) }
 
     internal fun resolve(
         savedId: Int?,
