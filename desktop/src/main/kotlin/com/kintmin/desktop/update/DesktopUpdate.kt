@@ -80,6 +80,6 @@ object DesktopUpdate {
 // 설치본을 만든 jpackage 가 패키지 버전을 넣는다. 개발 실행(:desktop:run)에는 없다.
 private const val VERSION_PROPERTY = "jpackage.app-version"
 private const val IGNORED_VERSION_KEY = "ignoredUpdateVersion"
-private const val RELEASES_URL = "https://api.github.com/repos/kintmin/JellyTube/releases"
+private const val RELEASES_URL = "https://api.github.com/repos/kintmin/jellytube-releases/releases"
 // GitHub API 가 한 쪽에 주는 최대 개수다.
 internal const val RELEASES_PER_PAGE = 100

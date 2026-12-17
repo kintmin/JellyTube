@@ -22,4 +22,4 @@ internal class LyricsDataSourceImpl(
 }
 
 private const val LRCLIB_SEARCH_URL = "https://lrclib.net/api/search"
-private const val USER_AGENT = "JellyTube (https://github.com/kintmin/JellyTube)"
+private const val USER_AGENT = "JellyTube (https://github.com/kintmin/jellytube-releases)"
