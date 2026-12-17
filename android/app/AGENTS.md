@@ -32,16 +32,22 @@ Android OS API 를 직접 쓰는 코드 — 백그라운드 실행, 프로세스
 | `BroadcastReceiver` | `receiver/` |
 | `Worker` / `CoroutineWorker` | `worker/` |
 | 알림 채널·알림 빌드 | `push_notification/` |
-| 미디어 세션·컨트롤러 바인딩 | `service_controller/` |
-| 딥링크 주소를 `Uri` 로 바꾸는 어댑터 | `deeplink/` |
+| port 의 Android 구현 | `adapter/` |
+
+**폴더는 OS 기구로 나눈다**(루트 `AGENTS.md` §9). 기구 폴더 안에서 한 칸 더 나눌 때는 그 기구
+하나(서비스 하나)가 단위고, `adapter/` 안은 그 adapter 가 부리는 기구로 나눈다.
 
 ### Adapter — port 의 Android 구현
 
-`shared:presentation` 이 **인터페이스만** 선언하고 구현을 이 모듈에 둔다. `presentation` 은 KMP
-모듈이라 Android API 를 직접 쓸 수 없고, 이 모듈은 이미 `presentation` 을 의존하므로 순환이
-생기지 않는다.
+공유 모듈(`presentation`·`domain`)이 **인터페이스만** 선언하고 구현을 이 모듈에 둔다. 공유 모듈은
+KMP 라 Android API 를 직접 쓸 수 없고, 이 모듈은 이미 그것들을 의존하므로 순환이 생기지 않는다.
 
 iOS 쪽 짝은 iOS 조립 모듈의 `adapter/` 다. 두 자리가 대응한다.
+
+- **port 를 구현하면 무엇을 부리든 `adapter/` 다.** Worker 를 넣는 코드도 서비스를 켜는 코드도
+  `worker/`·`service/` 가 아니다 — 그 두 자리는 OS 가 생명주기를 쥔 컴포넌트 자리다.
+- **adapter 가 아니면 `adapter/` 에 두지 않는다.** 아무 port 도 구현하지 않고 진입점이 직접
+  부르는 것은 그 기구 자리에 둔다.
 
 ### port 와 adapter — 말을 섞지 않는다
 
@@ -65,7 +71,7 @@ iOS 쪽 짝은 iOS 조립 모듈의 `adapter/` 다. 두 자리가 대응한다.
   `shared/presentation/AGENTS.md` 가 단일 진원지다.
 
 **Rules**:
-- 새 포트가 필요하면 인터페이스는 `presentation` 에, adapter 는 여기에 두고 DI 에 등록한다.
+- 새 포트가 필요하면 인터페이스는 그 구멍이 필요한 모듈에, adapter 는 여기에 두고 DI 에 등록한다.
 - **인자 전달로 해결되면 포트를 만들지 않는다.** 값 하나를 넘기면 되는 경우는 화면·그래프
   파라미터로 준다. 포트는 ViewModel 이 주입받아야 하거나 `Flow` 를 노출해야 할 때만 만든다.
 - 도메인 규칙은 포트가 아니다. 순수 판정 로직은 `shared:domain` 에 둔다.
@@ -84,7 +90,6 @@ iOS 쪽 짝은 iOS 조립 모듈의 `adapter/` 다. 두 자리가 대응한다.
 ## 딥링크 — 진입 통로만 이 모듈이다
 
 OS 가 주는 Intent 에서 **주소를 문자열로 꺼내** 공통 코드에 넘기는 것까지가 이 모듈의 일이다.
-`PendingIntent` 가 `Uri` 를 요구하는 자리를 메우는 어댑터도 여기 있다.
 
 **Rules**:
 - **파싱 분기를 이 모듈에 두지 않는다.** 두 플랫폼이 같은 주소에 다른 답을 내면 그 자체가 버그다.
@@ -99,7 +104,8 @@ OS 가 주는 Intent 에서 **주소를 문자열로 꺼내** 공통 코드에 �
 ## Services
 
 - **포그라운드 서비스는 OS 가 강제하기 전에 유효한 알림으로 `startForeground()` 를 부른다.**
-- 외부에서 켜고 끌 수 있는 서비스는 `companion object` 에 시작·중지 헬퍼를 노출한다.
+- 외부에서 켜고 끄거나 명령을 보낼 수 있는 서비스는 `companion object` 에 시작·중지 헬퍼와 그
+  명령의 `PendingIntent` 를 노출한다. action 문자열은 서비스 밖으로 내보내지 않는다.
 - **`shared:presentation` 에서 서비스를 직접 시작하지 않는다.** Composable 이 컨텍스트로
   서비스를 켜는 구조는 금지다. 컨트롤러 포트를 ViewModel 에 주입해 거기서 제어한다. 이 모듈
   소속인 액티비티는 서비스 헬퍼를 직접 불러도 된다.
@@ -119,6 +125,8 @@ Android 걸음 센서는 **부팅 뒤 누적값**을 주고 재부팅하면 0 �
 
 - Worker 는 `worker/`, 그 DI 는 Worker 전용 모듈이 가진다.
 - **Worker 는 UI 를 참조하지 않는다.**
+- **Worker 클래스의 패키지·이름을 바꾸지 않는다.** WorkManager 가 예약을 클래스 FQN 으로 저장하므로
+  이미 깔린 기기의 예약(특히 `KEEP` 주기 작업)이 옛 이름으로 남아 영영 실패한다.
 - enqueue 하는 쪽과 진행 상황을 읽는 쪽이 **같은 태그·고유 이름**을 써야 한다. 그 상수는
   enqueue 하는 adapter 가 단일 진원지다 — 읽는 쪽에 복제하면 조용히 어긋난다.
 

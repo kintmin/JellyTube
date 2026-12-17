@@ -6,13 +6,14 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.kintmin.domain.audio_media.usecase.CheckAudioPlayableUseCase
 import com.kintmin.domain.audio_media.usecase.DeleteAudioMediaListUseCase
 import com.kintmin.domain.audio_track.usecase.DeleteAudioTrackListUseCase
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaListFlowUseCase
 import com.kintmin.domain.audio_track.usecase.UpdateTrackSequenceUseCase
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.port.PlaybackController
-import com.kintmin.presentation.port.model.MediaControlData
+import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.port.playback.MediaControlData
 import com.kintmin.presentation.extension.matchKorean
 import com.kintmin.presentation.extension.toKoreanParts
 import com.kintmin.presentation.ui.playlist_detail.navigation.PlaylistDetailScreenRoute
@@ -35,7 +36,8 @@ class PlaylistDetailListViewModel constructor(
     private val deleteAudioTrackListUseCase: DeleteAudioTrackListUseCase,
     private val deleteAudioMediaListUseCase: DeleteAudioMediaListUseCase,
     private val updateTrackSequenceUseCase: UpdateTrackSequenceUseCase,
-    private val mediaControllerManager: PlaybackController,
+    private val playbackController: PlaybackController,
+    private val checkAudioPlayableUseCase: CheckAudioPlayableUseCase,
     private val appLog: AppLog,
 ) : ViewModel() {
 
@@ -78,7 +80,7 @@ class PlaylistDetailListViewModel constructor(
             is PlaylistDetailListIntent.OnReorderAudioMedia -> {
                 updateTrackSequence(intent.reorderData, intent.targetData)
             }
-            is PlaylistDetailListIntent.OnClickAudioItem -> playAudioMediaById(intent.data.id)
+            is PlaylistDetailListIntent.OnClickAudioItem -> playAudioMedia(intent.data)
             is PlaylistDetailListIntent.OnClickShowDetailAudioMedia -> {
                 triggerEvent(PlaylistDetailListEvent.NavigateToAudioDetailScreen(intent.data.id))
             }
@@ -137,8 +139,14 @@ class PlaylistDetailListViewModel constructor(
         }
     }
 
-    private fun playAudioMediaById(id: Int) {
+    // 직접 누른 곡은 건너뛰지 않는다. 큐에 넣기 전에 원본을 열어 보고 못 열면 알린다.
+    private fun playAudioMedia(data: PlaylistDetailListItemUiState) {
         viewModelScope.launch {
+            if (!checkAudioPlayableUseCase(data.id, data.playbackDeviceUri)) {
+                eventChannel.send(PlaylistDetailListEvent.ShowAudioUnavailable(data.id, data.mediaName))
+                return@launch
+            }
+            val id = data.id
             val mediaControlDataList = fullAudioListFlow.value.orEmpty().map {
                 MediaControlData(
                     mediaId = it.id.toString(),
@@ -150,7 +158,7 @@ class PlaylistDetailListViewModel constructor(
                     mediaArtworkFileUri = it.imageFileFullPath,
                 )
             }
-            mediaControllerManager.playFromPlaylist(playlistId, id, mediaControlDataList)
+            playbackController.playFromPlaylist(playlistId, id, mediaControlDataList)
                 .onFailure { appLog.sendErrorLog(ErrorLog("PlaylistDetailList", "재생 시작 실패: playlistId=$playlistId mediaId=$id", it)) }
         }
     }

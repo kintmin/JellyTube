@@ -23,13 +23,13 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.NavigateBefore
 import androidx.compose.material.icons.automirrored.rounded.NavigateNext
@@ -69,7 +69,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,17 +76,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kintmin.presentation.animation.PlaybackPollingEffect
+import com.kintmin.presentation.component.PlaybackToggleButton
+import com.kintmin.presentation.component.artwork.artworkBackdropFallback
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
 import com.kintmin.presentation.platform.rememberToaster
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.artworkBackdropFallback
-import com.kintmin.presentation.theme.overlayContent
-import com.kintmin.presentation.theme.overlayContentMuted
-import com.kintmin.presentation.theme.overlayContentSecondary
-import com.kintmin.presentation.theme.overlayScrimSoft
-import com.kintmin.presentation.ui.common.PlaybackToggleButton
+import com.kintmin.presentation.platform.screen.windowSize
 import com.kintmin.presentation.ui.player_detail.artwork.ARTWORK_TRANSITION_MILLIS
 import com.kintmin.presentation.ui.player_detail.artwork.PlayerArtworkView
 import com.kintmin.presentation.ui.player_detail.artwork.isFor
@@ -108,6 +103,7 @@ import com.kintmin.presentation.ui.player_detail.lyrics.PlayerLyricsMissingView
 import com.kintmin.presentation.ui.player_detail.lyrics.PlayerLyricsPanelView
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import org.koin.compose.viewmodel.koinViewModel
@@ -180,7 +176,7 @@ fun PlayerDetailScreen(
     var shownFace by remember { mutableStateOf(targetFace) }
     LaunchedEffect(targetFace, artworkIsCurrent) {
         if (targetFace.face == PlayerArtworkFace.ARTWORK && !artworkIsCurrent) {
-            delay(ARTWORK_TRANSITION_MILLIS.toLong())
+            delay(ARTWORK_TRANSITION_MILLIS.milliseconds)
         }
         shownFace = targetFace
     }
@@ -190,7 +186,7 @@ fun PlayerDetailScreen(
         ) { it?.gradientColors?.get(index) ?: artworkBackdropFallback[index] }.value
     }
 
-    val windowSize = LocalWindowInfo.current.containerSize
+    val windowSize = windowSize()
     val density = LocalDensity.current
 
     Scaffold(
@@ -214,7 +210,7 @@ fun PlayerDetailScreen(
                     Icon(
                         imageVector = Icons.Rounded.ArrowBackIosNew,
                         contentDescription = "뒤로가기",
-                        tint = overlayContentSecondary,
+                        tint = JellyTubeTheme.colors.overlayContentSecondary,
                     )
                 }
             }
@@ -229,8 +225,8 @@ fun PlayerDetailScreen(
                             .fillMaxWidth()
                             .basicMarquee(),
                         text = data.title,
-                        color = overlayContent,
-                        fontSize = 17.sp,
+                        color = JellyTubeTheme.colors.overlayContent,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -241,8 +237,8 @@ fun PlayerDetailScreen(
                             .fillMaxWidth()
                             .basicMarquee(),
                         text = data.artist,
-                        color = overlayContentMuted,
-                        fontSize = 12.sp,
+                        color = JellyTubeTheme.colors.overlayContentMuted,
+                        style = MaterialTheme.typography.bodySmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,
@@ -255,7 +251,7 @@ fun PlayerDetailScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.Subject,
                         contentDescription = "음원 정보",
-                        tint = overlayContentSecondary,
+                        tint = JellyTubeTheme.colors.overlayContentSecondary,
                     )
                 }
             }
@@ -273,8 +269,8 @@ fun PlayerDetailScreen(
                     // 면 밖을 누르면 늘 아트워크로 돌아간다 — 가사 줄과 가사 찾기가 탭을 먼저 받는다.
                     val artworkModifier = Modifier
                         .fillMaxSize()
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(overlayScrimSoft)
+                        .clip(MaterialTheme.shapes.extraSmall)
+                        .background(JellyTubeTheme.colors.overlayScrimSoft)
                         .clickable { sendIntent(PlayerDetailIntent.OnClickLyrics) }
 
                     when (slot.face) {
@@ -297,7 +293,7 @@ fun PlayerDetailScreen(
                                     modifier = Modifier.size(22.dp),
                                     imageVector = Icons.Rounded.OpenInFull,
                                     contentDescription = "가사 크게 보기",
-                                    tint = overlayContentSecondary,
+                                    tint = JellyTubeTheme.colors.overlayContentSecondary,
                                 )
                             }
                         }
@@ -338,7 +334,7 @@ fun PlayerDetailScreen(
                                 modifier = Modifier.size(24.dp),
                                 imageVector = if (data.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                                 contentDescription = if (data.isFavorite) "찜 켜짐" else "찜 꺼짐",
-                                tint = if (data.isFavorite) overlayContent else overlayContentMuted,
+                                tint = if (data.isFavorite) JellyTubeTheme.colors.overlayContent else JellyTubeTheme.colors.overlayContentMuted,
                             )
                         }
                     }
@@ -351,8 +347,8 @@ fun PlayerDetailScreen(
                                     Badge(
                                         // 48dp 버튼이 아니라 가운데 24dp 아이콘의 모서리에 붙인다.
                                         modifier = Modifier.offset(x = (-12).dp, y = 12.dp),
-                                        containerColor = MaterialTheme.colorScheme.tertiary,
-                                        contentColor = MaterialTheme.colorScheme.onTertiary,
+                                        containerColor = MaterialTheme.colorScheme.primary,
+                                        contentColor = MaterialTheme.colorScheme.onPrimary,
                                     ) {
                                         Text(text = "$minutes")
                                     }
@@ -366,7 +362,7 @@ fun PlayerDetailScreen(
                                     contentDescription = data.sleepTimerRemainingMinutes
                                         ?.let { "잠들기 타이머 켜짐, ${it}분 남음" }
                                         ?: "잠들기 타이머",
-                                    tint = overlayContentSecondary,
+                                    tint = JellyTubeTheme.colors.overlayContentSecondary,
                                 )
                             }
                         }
@@ -377,7 +373,7 @@ fun PlayerDetailScreen(
                                 modifier = Modifier.size(24.dp),
                                 imageVector = Icons.Rounded.Wallpaper,
                                 contentDescription = "감상모드",
-                                tint = overlayContentMuted,
+                                tint = JellyTubeTheme.colors.overlayContentMuted,
                             )
                         }
                     }
@@ -389,7 +385,7 @@ fun PlayerDetailScreen(
                                 modifier = Modifier.size(24.dp),
                                 imageVector = Icons.Rounded.Lyrics,
                                 contentDescription = if (showsLyrics) "가사 닫기" else "가사 보기",
-                                tint = if (showsLyrics) overlayContent else overlayContentMuted,
+                                tint = if (showsLyrics) JellyTubeTheme.colors.overlayContent else JellyTubeTheme.colors.overlayContentMuted,
                             )
                         }
                     }
@@ -404,19 +400,23 @@ fun PlayerDetailScreen(
             }
 
             val seekBar = @Composable {
+                // 줄 높이를 글자 스타일과 떼어 둔다 — 스타일이 바뀌어도 재생바와 버튼 자리가 움직이지 않게. 큰 글자에서는 늘어난다.
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 24.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = currentSeconds.seconds.to_hh_colon_mm_colon_ss(),
-                        color = overlayContentSecondary,
-                        fontSize = 13.sp,
+                        color = JellyTubeTheme.colors.overlayContentSecondary,
+                        style = MaterialTheme.typography.bodySmall,
                     )
                     Text(
                         text = playbackSeconds.seconds.to_hh_colon_mm_colon_ss(),
-                        color = overlayContentSecondary,
-                        fontSize = 13.sp,
+                        color = JellyTubeTheme.colors.overlayContentSecondary,
+                        style = MaterialTheme.typography.bodySmall,
                     )
                 }
 
@@ -426,8 +426,8 @@ fun PlayerDetailScreen(
                     currentPositionSeconds = (data.currentDuration.inWholeMilliseconds / 1000f)
                         .coerceAtMost(playbackSeconds.toFloat()),
                     isPlaying = data.isPlaying,
-                    repeatRangeStartSeconds = data.repeatRangeStartDuration?.inWholeSeconds,
-                    repeatRangeEndSeconds = data.repeatRangeEndDuration?.inWholeSeconds,
+                    repeatRangeStartSeconds = data.repeatRangeStartDuration?.let { it.inWholeMilliseconds / 1000f },
+                    repeatRangeEndSeconds = data.repeatRangeEndDuration?.let { it.inWholeMilliseconds / 1000f },
                     onValueChange = { sendIntent(PlayerDetailIntent.OnChangeTimeSlider(it)) },
                     onValueChangeFinished = { sendIntent(PlayerDetailIntent.OnChangeFinishTimeSlider) },
                 )
@@ -444,7 +444,7 @@ fun PlayerDetailScreen(
                             label = "셔플",
                             isOn = data.isShuffling,
                             iconSize = 24.dp,
-                            offColor = overlayContentMuted,
+                            offColor = JellyTubeTheme.colors.overlayContentMuted,
                             onClick = { sendIntent(PlayerDetailIntent.OnClickShuffleButton) },
                         )
                     }
@@ -453,7 +453,7 @@ fun PlayerDetailScreen(
                             modifier = Modifier.size(48.dp),
                             imageVector = Icons.AutoMirrored.Rounded.NavigateBefore,
                             contentDescription = "이전 음원",
-                            tint = overlayContent,
+                            tint = JellyTubeTheme.colors.overlayContent,
                         )
                     }
                     Spacer(modifier = Modifier.width(12.dp))
@@ -462,7 +462,7 @@ fun PlayerDetailScreen(
                             .size(72.dp)
                             .border(
                                 width = 2.dp,
-                                color = overlayContentSecondary,
+                                color = JellyTubeTheme.colors.overlayContentSecondary,
                                 shape = CircleShape,
                             ),
                         onClick = { sendIntent(PlayerDetailIntent.OnClickPlayOrPauseButton) },
@@ -471,7 +471,7 @@ fun PlayerDetailScreen(
                             modifier = Modifier.size(38.dp),
                             imageVector = if (data.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                             contentDescription = if (data.isPlaying) "일시정지" else "재생",
-                            tint = overlayContent,
+                            tint = JellyTubeTheme.colors.overlayContent,
                         )
                     }
                     Spacer(modifier = Modifier.width(12.dp))
@@ -483,7 +483,7 @@ fun PlayerDetailScreen(
                             modifier = Modifier.size(48.dp),
                             imageVector = Icons.AutoMirrored.Rounded.NavigateNext,
                             contentDescription = "다음 음원",
-                            tint = if (data.hasNext) overlayContent else overlayContentMuted,
+                            tint = if (data.hasNext) JellyTubeTheme.colors.overlayContent else JellyTubeTheme.colors.overlayContentMuted,
                         )
                     }
                     Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -492,7 +492,7 @@ fun PlayerDetailScreen(
                             label = "반복",
                             isOn = data.isRepeating,
                             iconSize = 24.dp,
-                            offColor = overlayContentMuted,
+                            offColor = JellyTubeTheme.colors.overlayContentMuted,
                             onClick = { sendIntent(PlayerDetailIntent.OnClickRepeatButton) },
                         )
                     }
@@ -501,8 +501,11 @@ fun PlayerDetailScreen(
 
             val footer = @Composable { modifier: Modifier ->
                 // 양 끝을 같은 폭으로 잡아야 가운데 글자가 화면 중앙에 선다.
+                // 줄 높이를 글자 스타일과 떼어 둔다 — 스타일이 바뀌어도 위의 버튼 자리가 움직이지 않게. 큰 글자에서는 늘어난다.
                 Row(
-                    modifier = modifier.fillMaxWidth(),
+                    modifier = modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 40.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     PlaybackValueView(
@@ -525,13 +528,13 @@ fun PlayerDetailScreen(
                             modifier = Modifier.size(16.dp),
                             imageVector = Icons.Rounded.LibraryMusic,
                             contentDescription = null,
-                            tint = overlayContentSecondary,
+                            tint = JellyTubeTheme.colors.overlayContentSecondary,
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = if (data.playlistName.isBlank()) "플레이리스트에서 재생중" else "${data.playlistName}에서 재생중",
-                            color = overlayContentSecondary,
-                            fontSize = 14.sp,
+                            color = JellyTubeTheme.colors.overlayContentSecondary,
+                            style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -647,7 +650,7 @@ fun PlayerDetailScreen(
                 showDialog = data.isSleepTimerMenuVisible,
                 minutes = data.sleepTimerMinutes,
                 remaining = data.sleepTimerRemaining,
-                announcementName = data.sleepTimerAnnouncement.selected?.name,
+                announcementName = data.sleepTimerAnnouncement.let { if (it.isSelectedHidden) "고른 음원" else it.selected?.name },
                 onDismiss = { sendIntent(PlayerDetailIntent.OnDismissSleepTimerMenu) },
                 onSelectMinutes = { sendIntent(PlayerDetailIntent.OnSelectSleepTimerMinutes(it)) },
                 onClickAnnouncement = { sendIntent(PlayerDetailIntent.OnClickSleepTimerAnnouncementButton) },
@@ -657,7 +660,8 @@ fun PlayerDetailScreen(
             SleepTimerAnnouncementDialog(
                 showDialog = data.isSleepTimerAnnouncementMenuVisible,
                 selectedMediaId = data.sleepTimerAnnouncement.selected?.id,
-                selectableMediaList = data.sleepTimerAnnouncement.selectable,
+                secretMediaList = data.sleepTimerAnnouncement.secretSelectable,
+                generalMediaList = data.sleepTimerAnnouncement.generalSelectable,
                 onDismiss = { sendIntent(PlayerDetailIntent.OnDismissSleepTimerAnnouncementMenu) },
                 onSelect = { sendIntent(PlayerDetailIntent.OnSelectSleepTimerAnnouncement(it)) },
             )

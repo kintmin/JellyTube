@@ -24,10 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.artworkBackdropFallback
-import com.kintmin.presentation.theme.overlayContentMuted
-import com.kintmin.presentation.theme.overlayScrimSoft
+import com.kintmin.presentation.component.artwork.artworkBackdropFallback
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /** 배경 그라데이션과 같은 [transition] 을 받아야 그림과 배경이 같은 프레임에 바뀐다. */
 @Composable
@@ -60,7 +58,7 @@ fun PlayerArtworkView(
                         imageVector = Icons.Rounded.LibraryMusic,
                         contentDescription = null,
                         modifier = Modifier.size(100.dp),
-                        tint = overlayContentMuted,
+                        tint = JellyTubeTheme.colors.overlayContentMuted,
                     )
                     else -> Image(
                         painter = painter,
@@ -83,7 +81,7 @@ private fun PlayerArtworkViewPreview() {
             transition = updateTransition(PlayerArtwork(null, null, artworkBackdropFallback)),
             modifier = Modifier
                 .size(300.dp)
-                .background(overlayScrimSoft),
+                .background(JellyTubeTheme.colors.overlayScrimSoft),
         )
     }
 }

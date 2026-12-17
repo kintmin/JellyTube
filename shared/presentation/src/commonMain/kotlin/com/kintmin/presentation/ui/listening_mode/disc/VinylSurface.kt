@@ -7,10 +7,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.vinylDisc
-import com.kintmin.presentation.theme.vinylGroove
-import com.kintmin.presentation.theme.vinylRim
-import com.kintmin.presentation.theme.vinylSheen
+import com.kintmin.presentation.ui.listening_mode.vinylDisc
+import com.kintmin.presentation.ui.listening_mode.vinylGroove
+import com.kintmin.presentation.ui.listening_mode.vinylGrooveFaint
+import com.kintmin.presentation.ui.listening_mode.vinylRim
+import com.kintmin.presentation.ui.listening_mode.vinylSheen
 
 /** 홈 사이 간격. 실제 판보다 훨씬 성기지만 이 크기에서 결로 읽히는 간격이다. */
 private val GROOVE_SPACING = 2.5.dp
@@ -51,7 +52,7 @@ internal fun Modifier.vinylSurface(labelRatio: Float): Modifier = drawWithCache 
     onDrawBehind {
         drawCircle(vinylDisc, radius, center)
         grooveRadii.forEachIndexed { i, r ->
-            drawCircle(if (i % 2 == 0) vinylGroove else vinylGroove.copy(alpha = vinylGroove.alpha / 2), r, center, style = grooveStroke)
+            drawCircle(if (i % 2 == 0) vinylGroove else vinylGrooveFaint, r, center, style = grooveStroke)
         }
         drawCircle(sheen, radius, center)
         drawCircle(vinylRim, radius - rimStroke.width / 2, center, style = rimStroke)

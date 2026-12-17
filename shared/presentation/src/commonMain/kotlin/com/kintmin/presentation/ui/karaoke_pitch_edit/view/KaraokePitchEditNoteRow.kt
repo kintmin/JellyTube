@@ -25,10 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.karaoke_pitch.model.PitchNote
+import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss_dot_sss
-import com.kintmin.presentation.theme.JellyTubeButtonColors
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
 import kotlin.time.Duration.Companion.milliseconds
 
 private val NOTE_NAMES = listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
@@ -53,7 +53,7 @@ fun KaraokePitchEditNoteRow(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = screenHorizontalMargin),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -62,7 +62,7 @@ fun KaraokePitchEditNoteRow(
                 modifier = Modifier.weight(1f),
                 text = "음표를 눌러 고릅니다. 빈 곳을 길게 누르면 더하고, 누른 채 끌면 여러 개를 고릅니다.",
                 style = MaterialTheme.typography.bodySmall,
-                color = contentMuted,
+                color = JellyTubeTheme.colors.contentMuted,
             )
             OutlinedButton(
                 onClick = onClickInsert,
@@ -91,7 +91,7 @@ fun KaraokePitchEditNoteRow(
                     text = "${selectedNote.startMs.milliseconds.to_hh_colon_mm_colon_ss_dot_sss()} ~ " +
                         selectedNote.endMs.milliseconds.to_hh_colon_mm_colon_ss_dot_sss(),
                     style = MaterialTheme.typography.labelSmall,
-                    color = contentMuted,
+                    color = JellyTubeTheme.colors.contentMuted,
                 )
             }
         } else {

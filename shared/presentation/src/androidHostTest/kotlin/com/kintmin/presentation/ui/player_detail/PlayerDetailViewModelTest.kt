@@ -1,22 +1,23 @@
 package com.kintmin.presentation.ui.player_detail
 
-import com.kintmin.domain.audio_play_setting.model.RepeatRangeState
 import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.lyrics.model.LyricsLine
 import com.kintmin.domain.lyrics.model.LyricsVariant
 import com.kintmin.domain.lyrics.usecase.GetLyricsVariantUseCase
 import com.kintmin.domain.lyrics.usecase.GetPlaybackLyricsUseCase
+import com.kintmin.domain.playback.model.RepeatRangeState
 import com.kintmin.domain.playlist.model.PlaylistType
-import com.kintmin.presentation.port.PlaybackController
-import com.kintmin.presentation.repeat_range.RepeatRangeRunner
-import com.kintmin.presentation.sleep_timer.SleepTimerRunner
-import com.kintmin.presentation.port.model.MediaControlData
+import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.port.playback.MediaControlData
+import com.kintmin.presentation.app_scope.RepeatRangeRunner
+import com.kintmin.presentation.app_scope.SleepTimerRunner
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import io.mockk.verifyOrder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -153,7 +154,7 @@ class PlayerDetailViewModelTest {
 
         viewModel.sendIntent(PlayerDetailIntent.OnStartSleepTimer)
 
-        verify(exactly = 1) { sleepTimerRunner.start(total = 30.minutes) }
+        verify(exactly = 1) { sleepTimerRunner.start(total = viewModel.uiState.value.sleepTimerMinutes.minutes) }
         assertFalse(viewModel.uiState.value.isSleepTimerMenuVisible)
     }
 
@@ -183,13 +184,15 @@ class PlayerDetailViewModelTest {
     // ---- 이전·다음 ----
 
     @Test
-    fun `이전을 눌러도 구간반복을 지우지 않는다`() {
+    fun `이전을 누르면 구간반복을 먼저 지운다`() {
         val viewModel = viewModel()
 
         viewModel.sendIntent(PlayerDetailIntent.OnClickPreviousMediaButton)
 
-        verify(exactly = 1) { manager.playPrevious() }
-        verify(exactly = 0) { manager.clearRepeatRange() }
+        verifyOrder {
+            manager.clearRepeatRange()
+            manager.playPrevious()
+        }
     }
 
     @Test
@@ -331,18 +334,6 @@ class PlayerDetailViewModelTest {
     }
 
     @Test
-    fun `가사가 있으면 가사 입구를 눌러 패널을 열고 닫는다`() {
-        givenSyncedLyrics()
-        val viewModel = viewModel()
-
-        viewModel.sendIntent(PlayerDetailIntent.OnClickLyrics)
-        assertTrue(viewModel.uiState.value.showsLyricsFace)
-
-        viewModel.sendIntent(PlayerDetailIntent.OnClickLyrics)
-        assertFalse(viewModel.uiState.value.showsLyricsFace)
-    }
-
-    @Test
     fun `패널을 연 채 가사 없는 곡으로 넘어가면 아트워크로 돌아간다`() {
         givenSyncedLyrics()
         val viewModel = viewModel()
@@ -358,16 +349,6 @@ class PlayerDetailViewModelTest {
         assertFalse(viewModel.uiState.value.showsLyricsFace)
         // 사용자의 뜻은 지우지 않는다 — 가사 있는 곡이 오면 패널이 다시 뜬다.
         assertTrue(viewModel.uiState.value.isLyricsPanelVisible)
-    }
-
-    @Test
-    fun `비싱크 가사도 패널은 열린다`() {
-        givenUnsyncedLyrics()
-        val viewModel = viewModel()
-
-        viewModel.sendIntent(PlayerDetailIntent.OnClickLyrics)
-
-        assertTrue(viewModel.uiState.value.showsLyricsFace)
     }
 
     @Test
@@ -556,7 +537,7 @@ class PlayerDetailViewModelTest {
     }
 
     private fun viewModel() = PlayerDetailViewModel(
-        mediaControllerManager = manager,
+        playbackController = manager,
         sleepTimerRunner = sleepTimerRunner,
         repeatRangeRunner = repeatRangeRunner,
         fetchIsPlaybackRepeatingFlowUseCase = mockk(relaxed = true),

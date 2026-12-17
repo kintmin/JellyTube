@@ -27,7 +27,7 @@ object EditedAudioSource {
      *
      * 편집본의 편집본처럼 출처가 중첩돼도(`editedAudio://A?from=editedAudio://B?from=https://...`)
      * 마지막 구분자 뒤를 보기 때문에 최종 원본 주소를 찾아낸다.
-     * 기기에서 가져온 음원(`fileShare://`, `quickShare://`)은 열 곳이 없어 null이다.
+     * 파일로 들어온 음원(`fileShare://`)은 열 곳이 없어 null이다.
      */
     fun webViewUrlOrNull(source: String): String? {
         val originSource = if (isEditedAudio(source)) {

@@ -39,6 +39,19 @@ interface StepDao {
     )
     fun getEntitiesBetweenFlow(startUtc: Long, endUtc: Long): Flow<List<StepEntity>>
 
+    @Query("SELECT * FROM STEP WHERE rawCreatedTime >= :startUtc ORDER BY rawCreatedTime DESC LIMIT 1")
+    suspend fun getLastSince(startUtc: Long): StepEntity?
+
+    @Query("DELETE FROM STEP WHERE rawCreatedTime = :rawCreatedTime")
+    suspend fun deleteAt(rawCreatedTime: Long)
+
+    /** slot행을 옮겨 쓰는 사이에 화면이 그 행이 빠진 상태를 보지 않게 한 번에 바꾼다. */
+    @Transaction
+    suspend fun replaceRow(oldRawCreatedTime: Long, entity: StepEntity) {
+        deleteAt(oldRawCreatedTime)
+        insert(entity)
+    }
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(entities: List<StepEntity>)
 

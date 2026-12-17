@@ -2,15 +2,15 @@ package com.kintmin.presentation.ui.main.playlist
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.kintmin.domain.app_setting.model.PlaylistViewMode
-import com.kintmin.domain.app_setting.usecase.FetchPlaylistViewModeFlowUseCase
-import com.kintmin.domain.app_setting.usecase.UpdatePlaylistViewModeUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
+import com.kintmin.domain.playlist.model.PlaylistViewMode
 import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist.usecase.DeletePlaylistUseCase
 import com.kintmin.domain.playlist.usecase.FetchAllPlaylistFlowUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
+import com.kintmin.domain.playlist.usecase.FetchPlaylistViewModeFlowUseCase
 import com.kintmin.domain.playlist.usecase.UpdatePlaylistSequenceUseCase
+import com.kintmin.domain.playlist.usecase.UpdatePlaylistViewModeUseCase
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeEntry
 import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeEntryResult

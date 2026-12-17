@@ -22,12 +22,9 @@ fun NavGraphBuilder.settingGraph(
     navigateToBack: () -> Unit,
     navigateToStep: () -> Unit,
     navigateToAppLog: () -> Unit,
-    navigateToFileShareReceive: () -> Unit,
-    navigateToDataMigrationSend: () -> Unit,
-    navigateToDataMigrationReceive: () -> Unit,
-    navigateToDeviceSave: () -> Unit,
     navigateToSecretPlaylistGuide: () -> Unit,
     navigateToBackupRestore: () -> Unit,
+    navigateToOssLicenses: () -> Unit,
     settingDestination: NavGraphBuilder.() -> Unit,
 ) {
     navigation<SettingGraph>(startDestination = SettingScreenRoute) {
@@ -36,12 +33,9 @@ fun NavGraphBuilder.settingGraph(
                 navigateToBack = navigateToBack,
                 navigateToStep = navigateToStep,
                 navigateToAppLog = navigateToAppLog,
-                navigateToFileShareReceive = navigateToFileShareReceive,
-                navigateToDataMigrationSend = navigateToDataMigrationSend,
-                navigateToDataMigrationReceive = navigateToDataMigrationReceive,
-                navigateToDeviceSave = navigateToDeviceSave,
                 navigateToSecretPlaylistGuide = navigateToSecretPlaylistGuide,
                 navigateToBackupRestore = navigateToBackupRestore,
+                navigateToOssLicenses = navigateToOssLicenses,
             )
         }
 

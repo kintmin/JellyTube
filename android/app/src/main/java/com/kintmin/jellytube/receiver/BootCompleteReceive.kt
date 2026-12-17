@@ -3,7 +3,7 @@ package com.kintmin.jellytube.receiver
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.kintmin.jellytube.service.StepForegroundService
+import com.kintmin.jellytube.service.step.StepForegroundService
 
 /**
  * 참고사항: ACTION_BOOT_COMPLETED 백그라운드에서도 Foreground 실행 가능

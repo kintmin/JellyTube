@@ -14,9 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.thumbnailCursorCore
-import com.kintmin.presentation.theme.thumbnailCursorEdge
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.ui.thumbnail_edit.thumbnailCursorCore
+import com.kintmin.presentation.ui.thumbnail_edit.thumbnailCursorEdge
 import kotlin.math.roundToInt
 
 /**
@@ -36,7 +36,7 @@ fun ThumbnailEraserSettingsPanel(
     Surface(
         modifier = modifier.padding(horizontal = 16.dp),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.colorScheme.surface,
         tonalElevation = 3.dp,
     ) {
         Row(

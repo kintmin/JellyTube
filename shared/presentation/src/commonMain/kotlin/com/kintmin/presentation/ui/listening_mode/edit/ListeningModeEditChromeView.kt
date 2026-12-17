@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,22 +32,20 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kintmin.domain.app_setting.model.ListeningModeEffects
-import com.kintmin.domain.app_setting.model.ListeningModeLayout
-import com.kintmin.domain.app_setting.model.ListeningModePin
-import com.kintmin.domain.app_setting.model.ListeningModePlaybackBarStyle
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.overlayContent
-import com.kintmin.presentation.theme.overlayContentSecondary
+import com.kintmin.domain.listening_mode.model.ListeningModeEffects
+import com.kintmin.domain.listening_mode.model.ListeningModeLayout
+import com.kintmin.domain.listening_mode.model.ListeningModePin
+import com.kintmin.domain.listening_mode.model.ListeningModePlaybackBarStyle
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.listening_mode.chrome.GlassButton
 import com.kintmin.presentation.ui.listening_mode.glass.GlassPlate
 import com.kintmin.presentation.ui.listening_mode.glass.GlassPlateRegistry
 import com.kintmin.presentation.ui.listening_mode.glass.rememberGlassPlateRegistry
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
-private const val EDIT_HINT_MILLIS = 4_000L
+private val EDIT_HINT_DURATION = 4.seconds
 private val OPTIONS_TOP_PADDING = 12.dp
 
 private enum class OptionGroup { SHOWN, EFFECTS }
@@ -74,7 +73,7 @@ fun ListeningModeEditChromeView(
         GlassPlate(
             registry = glassRegistry,
             key = "edit-options",
-            cornerRadius = 26.dp,
+            shape = MaterialTheme.shapes.extraLarge,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = OPTIONS_TOP_PADDING)
@@ -101,7 +100,7 @@ fun ListeningModeEditChromeView(
                     Icon(
                         imageVector = Icons.Rounded.DragIndicator,
                         contentDescription = "편집 도구 옮기기",
-                        tint = overlayContentSecondary,
+                        tint = JellyTubeTheme.colors.overlayContentSecondary,
                         modifier = Modifier.size(20.dp),
                     )
                     ListeningModeOptionChip(label = "표시", selected = group == OptionGroup.SHOWN, role = Role.Tab) {
@@ -131,29 +130,29 @@ fun ListeningModeEditChromeView(
             Text(
                 modifier = Modifier.padding(horizontal = 20.dp),
                 text = "완료",
-                color = overlayContent,
-                fontSize = 14.sp,
+                color = JellyTubeTheme.colors.overlayContent,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
             )
         }
         // 조작부는 어디로든 옮겨지므로 안내를 고정해 두면 반드시 무언가를 가린다. 들어올 때만 잠깐 보인다.
         var showsHint by remember { mutableStateOf(true) }
         LaunchedEffect(Unit) {
-            delay(EDIT_HINT_MILLIS)
+            delay(EDIT_HINT_DURATION)
             showsHint = false
         }
         if (showsHint) {
             GlassPlate(
                 registry = glassRegistry,
                 key = "edit-hint",
-                cornerRadius = 16.dp,
+                shape = MaterialTheme.shapes.large,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
             ) {
                 Text(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                     text = "빈 곳을 끌면 표지가 움직이고, 두 손가락으로 벌리면 확대됩니다",
-                    color = overlayContent,
-                    fontSize = 12.sp,
+                    color = JellyTubeTheme.colors.overlayContent,
+                    style = MaterialTheme.typography.bodySmall,
                 )
             }
         }

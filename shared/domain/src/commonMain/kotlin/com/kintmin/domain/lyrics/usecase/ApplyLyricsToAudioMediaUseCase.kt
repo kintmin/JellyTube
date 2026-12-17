@@ -24,6 +24,8 @@ class ApplyLyricsToAudioMediaUseCase(
 ) {
     suspend operator fun invoke(
         audioMediaId: Int,
+        /** 받을 때 자동으로 붙인 가사는 false — 그때 남기면 받은 곡이 모두 '최근 고친 가사' 에 뜬다. */
+        isUserEdit: Boolean,
         plainLyrics: String?,
         syncedLyrics: String?,
         translationLyrics: String? = null,
@@ -49,6 +51,11 @@ class ApplyLyricsToAudioMediaUseCase(
             id = audioMediaId,
             lyricFileFullPath = lyricFileFullPath,
         ).getOrThrow()
+        // 가사는 이미 바뀌었다. 시각을 못 남겼다고 저장을 실패로 돌리면 아래 정리도 건너뛴다.
+        if (isUserEdit) {
+            audioMediaRepository.markLyricsEdited(audioMediaId)
+                .onFailure { appLog.sendErrorLog(ErrorLog(LOG_TAG, "고친 시각 기록 실패: id=$audioMediaId", it)) }
+        }
 
         // 원본 파일명이 바뀐 경우 옛 변형 파일을 정리한다. 삭제 실패는 무시한다.
         previousLyricFileFullPath?.takeIf { it != lyricFileFullPath }?.let { old ->

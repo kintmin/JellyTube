@@ -69,34 +69,40 @@ import com.kintmin.presentation.ui.setting.backup_restore_preview.navigation.nav
 import com.kintmin.presentation.ui.setting.backup_restore_preview.navigation.settingBackupRestorePreviewScreen
 import com.kintmin.presentation.ui.setting.backup_restore_select.navigation.navigateToSettingBackupRestoreSelectScreen
 import com.kintmin.presentation.ui.setting.backup_restore_select.navigation.settingBackupRestoreSelectScreen
-import com.kintmin.presentation.ui.setting.data_migration_receive.navigation.navigateToSettingDataMigrationReceiveScreen
-import com.kintmin.presentation.ui.setting.data_migration_receive.navigation.settingDataMigrationReceiveScreen
-import com.kintmin.presentation.ui.setting.data_migration_send.navigation.navigateToSettingDataMigrationSendScreen
-import com.kintmin.presentation.ui.setting.data_migration_send.navigation.settingDataMigrationSendScreen
-import com.kintmin.presentation.ui.setting.data_migration_share.MigrationShareKind
-import com.kintmin.presentation.ui.setting.data_migration_share.navigation.navigateToSettingDataMigrationShareScreen
-import com.kintmin.presentation.ui.setting.data_migration_share.navigation.settingDataMigrationShareScreen
-import com.kintmin.presentation.ui.setting.data_migration_share_audio.navigation.navigateToSettingDataMigrationShareAudioScreen
-import com.kintmin.presentation.ui.setting.data_migration_share_audio.navigation.settingDataMigrationShareAudioScreen
-import com.kintmin.presentation.ui.setting.data_migration_share_playlist.navigation.navigateToSettingDataMigrationSharePlaylistScreen
-import com.kintmin.presentation.ui.setting.data_migration_share_playlist.navigation.settingDataMigrationSharePlaylistScreen
-import com.kintmin.presentation.ui.setting.device_save.navigation.navigateToSettingDeviceSaveScreen
-import com.kintmin.presentation.ui.setting.device_save.navigation.settingDeviceSaveScreen
-import com.kintmin.presentation.ui.setting.device_save_select.navigation.navigateToSettingDeviceSaveSelectScreen
-import com.kintmin.presentation.ui.setting.device_save_select.navigation.settingDeviceSaveSelectScreen
-import com.kintmin.presentation.ui.setting.file_share_receive.navigation.navigateToSettingFileShareReceiveScreen
-import com.kintmin.presentation.ui.setting.file_share_receive.navigation.settingFileShareReceiveScreen
+import com.kintmin.presentation.ui.data_migration_receive.navigation.navigateToDataMigrationReceiveScreen
+import com.kintmin.presentation.ui.data_migration_receive.navigation.dataMigrationReceiveScreen
+import com.kintmin.presentation.ui.data_migration_send.navigation.navigateToDataMigrationSendScreen
+import com.kintmin.presentation.ui.data_migration_send.navigation.dataMigrationSendScreen
+import com.kintmin.presentation.ui.data_migration_share.MigrationShareKind
+import com.kintmin.presentation.ui.data_migration_share.navigation.navigateToDataMigrationShareScreen
+import com.kintmin.presentation.ui.data_migration_share.navigation.dataMigrationShareScreen
+import com.kintmin.presentation.ui.data_migration_share_audio.navigation.navigateToDataMigrationShareAudioScreen
+import com.kintmin.presentation.ui.data_migration_share_audio.navigation.dataMigrationShareAudioScreen
+import com.kintmin.presentation.ui.data_migration_share_playlist.navigation.navigateToDataMigrationSharePlaylistScreen
+import com.kintmin.presentation.ui.data_migration_share_playlist.navigation.dataMigrationSharePlaylistScreen
+import com.kintmin.presentation.ui.device_save.navigation.navigateToDeviceSaveScreen
+import com.kintmin.presentation.ui.device_save.navigation.deviceSaveScreen
+import com.kintmin.presentation.ui.device_save_select.navigation.navigateToDeviceSaveSelectScreen
+import com.kintmin.presentation.ui.device_save_select.navigation.deviceSaveSelectScreen
+import com.kintmin.presentation.ui.file_share_receive.navigation.navigateToFileShareReceiveScreen
+import com.kintmin.presentation.ui.file_share_receive.navigation.fileShareReceiveScreen
 import com.kintmin.presentation.ui.setting.navigation.navigateToSettingScreen
+import com.kintmin.presentation.ui.setting.oss_licenses.navigation.navigateToSettingOssLicensesScreen
+import com.kintmin.presentation.ui.setting.oss_licenses.navigation.settingOssLicensesScreen
 import com.kintmin.presentation.ui.setting.secret_playlist_guide.navigation.navigateToSettingSecretPlaylistGuideScreen
 import com.kintmin.presentation.ui.setting.secret_playlist_guide.navigation.settingSecretPlaylistGuideScreen
 import com.kintmin.presentation.ui.setting.navigation.settingGraph
+import com.kintmin.presentation.ui.my_music_audio_list.navigation.myMusicAudioListScreen
+import com.kintmin.presentation.ui.my_music_audio_list.navigation.navigateToMyMusicAudioListScreen
 import com.kintmin.presentation.ui.step.navigation.navigateToStepScreen
+import com.kintmin.presentation.ui.year_in_listening.navigation.navigateToYearInListeningScreen
+import com.kintmin.presentation.ui.year_in_listening.navigation.yearInListeningScreen
 import com.kintmin.presentation.ui.step.navigation.stepScreen
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 
-val navOptions = navOptions {
+private val singleTopRestoring = navOptions {
     launchSingleTop = true
     restoreState = true
 }
@@ -156,40 +162,83 @@ fun MainNavHost(
             navigateToPlaylistDetail = { playlistId, isBasePlaylist ->
                 navController.navigateToPlaylistDetailScreen(
                     playlistId = playlistId,
-                    navOptions = navOptions,
+                    navOptions = singleTopRestoring,
                     isBasePlaylist = isBasePlaylist,
                 )
             },
             navigateToPlaylistEdit = { playlistId ->
-                navController.navigateToPlaylistEditScreen(playlistId, null, navOptions)
+                navController.navigateToPlaylistEditScreen(playlistId, null, singleTopRestoring)
             },
             navigateToPlaylistAdd = { playlistId, playlistName ->
-                navController.navigateToPlaylistAddScreen(playlistId, navOptions, playlistName)
+                navController.navigateToPlaylistAddScreen(playlistId, singleTopRestoring, playlistName)
             },
             navigateToSetting = {
-                navController.navigateToSettingScreen(navOptions)
+                navController.navigateToSettingScreen(singleTopRestoring)
             },
             navigateToSecretPlaylist = {
-                navController.navigateToSecretPlaylistScreen(navOptions)
+                navController.navigateToSecretPlaylistScreen(singleTopRestoring)
             },
             navigateToPlayerDetail = {
-                navController.navigateToPlayerDetailScreen(navOptions)
+                navController.navigateToPlayerDetailScreen(singleTopRestoring)
             },
             navigateToPlaylistDownload = { url ->
-                navController.navigateToPlaylistDownloadScreen(url, navOptions)
+                navController.navigateToPlaylistDownloadScreen(url, singleTopRestoring)
+            },
+            navigateToFileShareReceive = {
+                navController.navigateToFileShareReceiveScreen(singleTopRestoring)
+            },
+            navigateToDataMigrationReceive = {
+                navController.navigateToDataMigrationReceiveScreen(singleTopRestoring)
+            },
+            navigateToDataMigrationSend = {
+                navController.navigateToDataMigrationShareScreen(singleTopRestoring)
+            },
+            navigateToDeviceSave = {
+                navController.navigateToDeviceSaveScreen(singleTopRestoring)
+            },
+            navigateToPlaylistTrack = { playlistId, audioMediaId, isBasePlaylist ->
+                navController.navigateToPlaylistDetailScreen(
+                    playlistId = playlistId,
+                    focusAudioMediaId = audioMediaId,
+                    navOptions = singleTopRestoring,
+                    isBasePlaylist = isBasePlaylist,
+                )
+            },
+            navigateToLyricsEdit = { audioMediaId ->
+                navController.navigateToLyricsEditScreen(audioMediaId, singleTopRestoring)
+            },
+            navigateToAudioEdit = { audioMediaId ->
+                navController.navigateToAudioEditScreen(audioMediaId, singleTopRestoring)
             },
             navigateToBackupRestore = {
-                navController.navigateToSettingBackupRestoreScreen(navOptions)
+                navController.navigateToSettingBackupRestoreScreen(singleTopRestoring)
             },
             navigateToListeningMode = {
-                navController.navigateToListeningModeScreen(navOptions)
+                navController.navigateToListeningModeScreen(singleTopRestoring)
             },
+            navigateToMyMusicAudioList = { kind ->
+                navController.navigateToMyMusicAudioListScreen(kind, singleTopRestoring)
+            },
+            navigateToYearInListening = {
+                navController.navigateToYearInListeningScreen(singleTopRestoring)
+            },
+        )
+
+        myMusicAudioListScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToAudioMediaDetail = { audioMediaId ->
+                navController.navigateToAudioMediaDetailScreen(audioMediaId, singleTopRestoring)
+            },
+        )
+
+        yearInListeningScreen(
+            navigateToBack = { navController.popBackStack() },
         )
         playlistDownloadScreen(
             navigateToBack = { navController.popBackStack() },
             navigateToPlaylist = { playlistId ->
                 navController.popBackStack()
-                navController.navigateToPlaylistDetailScreen(playlistId = playlistId, navOptions = navOptions)
+                navController.navigateToPlaylistDetailScreen(playlistId = playlistId, navOptions = singleTopRestoring)
             },
         )
         secretPlaylistScreen(
@@ -197,42 +246,42 @@ fun MainNavHost(
             navigateToPlaylistDetail = { playlistId ->
                 navController.navigateToPlaylistDetailScreen(
                     playlistId = playlistId,
-                    navOptions = navOptions,
+                    navOptions = singleTopRestoring,
                     isBasePlaylist = false,
                 )
             },
             navigateToPlaylistEdit = { playlistId ->
-                navController.navigateToPlaylistEditScreen(playlistId, null, navOptions)
+                navController.navigateToPlaylistEditScreen(playlistId, null, singleTopRestoring)
             },
             navigateToPlaylistAdd = { playlistId, playlistName ->
-                navController.navigateToPlaylistAddScreen(playlistId, navOptions, playlistName)
+                navController.navigateToPlaylistAddScreen(playlistId, singleTopRestoring, playlistName)
             },
             navigateToPlayerDetail = {
-                navController.navigateToPlayerDetailScreen(navOptions)
+                navController.navigateToPlayerDetailScreen(singleTopRestoring)
             },
             navigateToListeningMode = {
-                navController.navigateToListeningModeScreen(navOptions)
+                navController.navigateToListeningModeScreen(singleTopRestoring)
             },
         )
         playlistDetail(
             navigateToBack = { navController.popBackStack() },
             navigateToAddAudioMediaScreen = { playlistId, playlistName ->
-                navController.navigateToPlaylistAddScreen(playlistId, navOptions, playlistName)
+                navController.navigateToPlaylistAddScreen(playlistId, singleTopRestoring, playlistName)
             },
             navigateToPlaylistEditScreen = { playlistId, focusAudioMediaId ->
-                navController.navigateToPlaylistEditScreen(playlistId, focusAudioMediaId, navOptions)
+                navController.navigateToPlaylistEditScreen(playlistId, focusAudioMediaId, singleTopRestoring)
             },
             navigateToAudioDetailScreen = { audioMediaId ->
-                navController.navigateToAudioMediaDetailScreen(audioMediaId, navOptions)
+                navController.navigateToAudioMediaDetailScreen(audioMediaId, singleTopRestoring)
             },
             navigateToAudioEditScreen = { audioMediaId ->
-                navController.navigateToAudioMediaInformationEditScreen(audioMediaId, navOptions)
+                navController.navigateToAudioMediaInformationEditScreen(audioMediaId, singleTopRestoring)
             },
             navigateToPlayerDetail = {
-                navController.navigateToPlayerDetailScreen(navOptions)
+                navController.navigateToPlayerDetailScreen(singleTopRestoring)
             },
             navigateToListeningMode = {
-                navController.navigateToListeningModeScreen(navOptions)
+                navController.navigateToListeningModeScreen(singleTopRestoring)
             },
         )
         playlistEdit(
@@ -241,7 +290,7 @@ fun MainNavHost(
                 navController.navigateToThumbnailEditScreen(
                     target = ThumbnailEditTarget.Playlist,
                     targetId = playlistId,
-                    navOptions = navOptions,
+                    navOptions = singleTopRestoring,
                 )
             },
         )
@@ -251,12 +300,12 @@ fun MainNavHost(
         audioMediaDetailScreen(
             navigateToBack = { navController.popBackStack() },
             navigationToAudioMediaInformationEditScreen = { audioMediaId ->
-                navController.navigateToAudioMediaInformationEditScreen(audioMediaId, navOptions)
+                navController.navigateToAudioMediaInformationEditScreen(audioMediaId, singleTopRestoring)
             },
             navigateToMainSearchTab = { url ->
                 navController.navigateToMainScreen(
                     MainTabItem.Search,
-                    navOptions,
+                    singleTopRestoring,
                     url,
                 )
             },
@@ -268,21 +317,24 @@ fun MainNavHost(
                     audioMediaId,
                     query,
                     durationSeconds,
-                    navOptions,
+                    singleTopRestoring,
                     playbackDurationSeconds,
                 )
             },
             navigateToLyricsViewer = { audioMediaId ->
-                navController.navigateToLyricsViewerScreen(audioMediaId, navOptions)
+                navController.navigateToLyricsViewerScreen(audioMediaId, singleTopRestoring)
             },
             navigateToKaraokeSearch = { audioMediaId, query ->
-                navController.navigateToKaraokeSearchScreen(audioMediaId, query, navOptions)
+                navController.navigateToKaraokeSearchScreen(audioMediaId, query, singleTopRestoring)
             },
             navigateToAudioEdit = { audioMediaId ->
-                navController.navigateToAudioEditScreen(audioMediaId, navOptions)
+                navController.navigateToAudioEditScreen(audioMediaId, singleTopRestoring)
+            },
+            navigateToDeviceSave = { audioMediaId ->
+                navController.navigateToDeviceSaveScreen(singleTopRestoring, preselectedMediaId = audioMediaId)
             },
             navigateToKaraokePitch = { audioMediaId ->
-                navController.navigateToKaraokePitchScreen(audioMediaId, navOptions)
+                navController.navigateToKaraokePitchScreen(audioMediaId, singleTopRestoring)
             },
         )
         audioMediaInformationEdit(
@@ -291,7 +343,7 @@ fun MainNavHost(
                 navController.navigateToThumbnailEditScreen(
                     target = ThumbnailEditTarget.AudioMedia,
                     targetId = audioMediaId,
-                    navOptions = navOptions,
+                    navOptions = singleTopRestoring,
                 )
             },
         )
@@ -304,7 +356,7 @@ fun MainNavHost(
         karaokePitchScreen(
             navigateToBack = { navController.popBackStack() },
             navigateToNoteEdit = { route ->
-                navController.navigateToKaraokePitchEditScreen(route, navOptions)
+                navController.navigateToKaraokePitchEditScreen(route, singleTopRestoring)
             },
         )
         karaokePitchEditScreen(
@@ -313,7 +365,7 @@ fun MainNavHost(
         lyricsSearchScreen(
             navigateToBack = { navController.popBackStack() },
             navigateToLyricsEdit = { audioMediaId ->
-                navController.navigateToLyricsEditScreen(audioMediaId, navOptions)
+                navController.navigateToLyricsEditScreen(audioMediaId, singleTopRestoring)
             },
             navigateToLyricsDetail = { audioMediaId, trackName, artistName, plainLyrics, syncedLyrics ->
                 navController.navigateToLyricsDetailScreen(
@@ -322,7 +374,7 @@ fun MainNavHost(
                     artistName = artistName,
                     plainLyrics = plainLyrics,
                     syncedLyrics = syncedLyrics,
-                    navOptions = navOptions,
+                    navOptions = singleTopRestoring,
                 )
             },
         )
@@ -330,7 +382,7 @@ fun MainNavHost(
             navigateToBack = { navController.popBackStack() },
             navigateToLyricsViewer = { audioMediaId ->
                 navController.popBackStack<LyricsSearchScreenRoute>(inclusive = true)
-                navController.navigateToLyricsViewerScreen(audioMediaId, navOptions)
+                navController.navigateToLyricsViewerScreen(audioMediaId, singleTopRestoring)
             },
         )
         karaokeSearchScreen(
@@ -340,28 +392,19 @@ fun MainNavHost(
         settingGraph(
             navigateToBack = { navController.popBackStack() },
             navigateToStep = {
-                navController.navigateToStepScreen(navOptions)
+                navController.navigateToStepScreen(singleTopRestoring)
             },
             navigateToAppLog = {
-                navController.navigateToAppLogScreen(navOptions)
-            },
-            navigateToFileShareReceive = {
-                navController.navigateToSettingFileShareReceiveScreen(navOptions)
-            },
-            navigateToDataMigrationSend = {
-                navController.navigateToSettingDataMigrationShareScreen(navOptions)
-            },
-            navigateToDataMigrationReceive = {
-                navController.navigateToSettingDataMigrationReceiveScreen(navOptions)
-            },
-            navigateToDeviceSave = {
-                navController.navigateToSettingDeviceSaveScreen(navOptions)
+                navController.navigateToAppLogScreen(singleTopRestoring)
             },
             navigateToSecretPlaylistGuide = {
-                navController.navigateToSettingSecretPlaylistGuideScreen(navOptions)
+                navController.navigateToSettingSecretPlaylistGuideScreen(singleTopRestoring)
             },
             navigateToBackupRestore = {
-                navController.navigateToSettingBackupRestoreScreen(navOptions)
+                navController.navigateToSettingBackupRestoreScreen(singleTopRestoring)
+            },
+            navigateToOssLicenses = {
+                navController.navigateToSettingOssLicensesScreen(singleTopRestoring)
             },
         ) {
             appLogScreen(
@@ -372,60 +415,13 @@ fun MainNavHost(
                 navigateToBack = { navController.popBackStack() },
             )
 
-            settingFileShareReceiveScreen(
-                navigateToBack = { navController.popBackStack() },
-            )
-
-            settingDataMigrationShareScreen(
-                navigateToBack = { navController.popBackStack() },
-                navigateToSync = {
-                    navController.navigateToSettingDataMigrationSendScreen(MigrationShareKind.SYNC, navOptions)
-                },
-                navigateToPlaylistSelect = {
-                    navController.navigateToSettingDataMigrationSharePlaylistScreen(navOptions)
-                },
-                navigateToAudioMediaSelect = {
-                    navController.navigateToSettingDataMigrationShareAudioScreen(navOptions)
-                },
-            )
-
-            settingDataMigrationSharePlaylistScreen(
-                navigateToBack = { navController.popBackStack() },
-                navigateToSend = { playlistIdList ->
-                    navController.navigateToSettingDataMigrationSendScreen(
-                        kind = MigrationShareKind.PLAYLIST,
-                        navOptions = navOptions,
-                        idList = playlistIdList,
-                    )
-                },
-            )
-
-            settingDataMigrationShareAudioScreen(
-                navigateToBack = { navController.popBackStack() },
-                navigateToSend = { audioMediaIdList ->
-                    navController.navigateToSettingDataMigrationSendScreen(
-                        kind = MigrationShareKind.AUDIO_MEDIA,
-                        navOptions = navOptions,
-                        idList = audioMediaIdList,
-                    )
-                },
-            )
-
-            settingDataMigrationSendScreen(
-                navigateToBack = { navController.popBackStack() },
-            )
-
-            settingDataMigrationReceiveScreen(
-                navigateToBack = { navController.popBackStack() },
-            )
-
             settingBackupRestoreScreen(
                 navigateToBack = { navController.popBackStack() },
                 navigateToRestoreSelect = {
-                    navController.navigateToSettingBackupRestoreSelectScreen(navOptions)
+                    navController.navigateToSettingBackupRestoreSelectScreen(singleTopRestoring)
                 },
                 navigateToRestorePreview = { fileName ->
-                    navController.navigateToSettingBackupRestorePreviewScreen(fileName, navOptions)
+                    navController.navigateToSettingBackupRestorePreviewScreen(fileName, singleTopRestoring)
                 },
                 navigateToDataMigrationSync = {
                     onDeepLink(DeepLinkConstants.UrlBuilder.dataMigrationSyncScreen())
@@ -435,7 +431,7 @@ fun MainNavHost(
             settingBackupRestoreSelectScreen(
                 navigateToBack = { navController.popBackStack() },
                 navigateToRestorePreview = { fileName ->
-                    navController.navigateToSettingBackupRestorePreviewScreen(fileName, navOptions)
+                    navController.navigateToSettingBackupRestorePreviewScreen(fileName, singleTopRestoring)
                 },
             )
 
@@ -446,11 +442,8 @@ fun MainNavHost(
                 },
             )
 
-            settingDeviceSaveScreen(
+            settingOssLicensesScreen(
                 navigateToBack = { navController.popBackStack() },
-                navigateToDeviceSaveSelect = {
-                    navController.navigateToSettingDeviceSaveSelectScreen(navOptions)
-                },
             )
 
             settingSecretPlaylistGuideScreen(
@@ -459,22 +452,76 @@ fun MainNavHost(
                     onDeepLink(DeepLinkConstants.UrlBuilder.secretPlaylistEntryHint())
                 },
             )
-
-            settingDeviceSaveSelectScreen(
-                navigateToBack = { navController.popBackStack() },
-                navigateToAudioEdit = { audioMediaId ->
-                    navController.navigateToAudioEditScreen(audioMediaId, navOptions)
-                },
-            )
         }
+
+        fileShareReceiveScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+
+        dataMigrationShareScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToSync = {
+                navController.navigateToDataMigrationSendScreen(MigrationShareKind.SYNC, singleTopRestoring)
+            },
+            navigateToPlaylistSelect = {
+                navController.navigateToDataMigrationSharePlaylistScreen(singleTopRestoring)
+            },
+            navigateToAudioMediaSelect = {
+                navController.navigateToDataMigrationShareAudioScreen(singleTopRestoring)
+            },
+        )
+
+        dataMigrationSharePlaylistScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToSend = { playlistIdList ->
+                navController.navigateToDataMigrationSendScreen(
+                    kind = MigrationShareKind.PLAYLIST,
+                    navOptions = singleTopRestoring,
+                    idList = playlistIdList,
+                )
+            },
+        )
+
+        dataMigrationShareAudioScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToSend = { audioMediaIdList ->
+                navController.navigateToDataMigrationSendScreen(
+                    kind = MigrationShareKind.AUDIO_MEDIA,
+                    navOptions = singleTopRestoring,
+                    idList = audioMediaIdList,
+                )
+            },
+        )
+
+        dataMigrationSendScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+
+        dataMigrationReceiveScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+
+        deviceSaveScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToDeviceSaveSelect = { preselectedMediaId ->
+                navController.navigateToDeviceSaveSelectScreen(singleTopRestoring, preselectedMediaId)
+            },
+        )
+
+        deviceSaveSelectScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToAudioEdit = { audioMediaId ->
+                navController.navigateToAudioEditScreen(audioMediaId, singleTopRestoring)
+            },
+        )
 
         playerDetailScreen(
             navigateToBack = { navController.popBackStack() },
             navigateToAudioMediaDetail = { audioMediaId ->
-                navController.navigateToAudioMediaDetailScreen(audioMediaId, navOptions)
+                navController.navigateToAudioMediaDetailScreen(audioMediaId, singleTopRestoring)
             },
             navigateToAudioMediaInformationEdit = { audioMediaId ->
-                navController.navigateToAudioMediaInformationEditScreen(audioMediaId, navOptions)
+                navController.navigateToAudioMediaInformationEditScreen(audioMediaId, singleTopRestoring)
             },
             navigateToPlayingPlaylist = { playlistId, audioMediaId ->
                 onDeepLink(DeepLinkConstants.UrlBuilder.playlistContentScreen(playlistId, audioMediaId))
@@ -484,15 +531,15 @@ fun MainNavHost(
                     audioMediaId,
                     query,
                     durationSeconds,
-                    navOptions,
+                    singleTopRestoring,
                     playbackDurationSeconds,
                 )
             },
             navigateToLyricsViewer = { audioMediaId ->
-                navController.navigateToLyricsViewerScreen(audioMediaId, navOptions)
+                navController.navigateToLyricsViewerScreen(audioMediaId, singleTopRestoring)
             },
             navigateToListeningMode = {
-                navController.navigateToListeningModeScreen(navOptions)
+                navController.navigateToListeningModeScreen(singleTopRestoring)
             },
         )
         listeningModeScreen(
@@ -501,10 +548,10 @@ fun MainNavHost(
         lyricsViewerScreen(
             navigateToBack = { navController.popBackStack() },
             navigateToLyricsEdit = { audioMediaId ->
-                navController.navigateToLyricsEditScreen(audioMediaId, navOptions)
+                navController.navigateToLyricsEditScreen(audioMediaId, singleTopRestoring)
             },
             navigateToPlayerDetail = {
-                navController.navigateToPlayerDetailScreen(navOptions)
+                navController.navigateToPlayerDetailScreen(singleTopRestoring)
             },
         )
         lyricsEditScreen(
@@ -541,24 +588,30 @@ private fun consumeNavigationEvent(
             navController.navigateToMainOnly()
         }
         NavigationEvent.NavigateToSettings -> {
-            navController.navigateToSettingScreen(navOptions)
+            navController.navigateToSettingScreen(singleTopRestoring)
         }
         NavigationEvent.NavigateToSettingAppLog -> {
-            navController.navigateToAppLogScreen(navOptions)
+            navController.navigateToAppLogScreen(singleTopRestoring)
         }
-        NavigationEvent.NavigateToSettingDataMigrationShare -> {
-            navController.navigateToSettingDataMigrationShareScreen(navOptions)
+        NavigationEvent.NavigateToMainAddAudioTab -> {
+            navController.navigateToMainScreen(
+                MainTabItem.AddAudio,
+                singleTopRestoring,
+            )
         }
-        NavigationEvent.NavigateToSettingDataMigrationSync -> {
-            navController.navigateToSettingDataMigrationSendScreen(MigrationShareKind.SYNC, navOptions)
+        NavigationEvent.NavigateToDataMigrationShare -> {
+            navController.navigateToDataMigrationShareScreen(singleTopRestoring)
+        }
+        NavigationEvent.NavigateToDataMigrationSync -> {
+            navController.navigateToDataMigrationSendScreen(MigrationShareKind.SYNC, singleTopRestoring)
         }
         NavigationEvent.NavigateToStep -> {
-            navController.navigateToStepScreen(navOptions)
+            navController.navigateToStepScreen(singleTopRestoring)
         }
         is NavigationEvent.NavigateToMainDownloadTab -> {
             navController.navigateToMainScreen(
                 MainTabItem.Search,
-                navOptions,
+                singleTopRestoring,
                 navigationEvent.targetUrl,
             )
         }
@@ -573,36 +626,36 @@ private fun consumeNavigationEvent(
         NavigationEvent.NavigateToMainPlaylistsTab -> {
             navController.navigateToMainScreen(
                 MainTabItem.Playlist,
-                navOptions,
+                singleTopRestoring,
             )
         }
         is NavigationEvent.NavigateToPlaylistContent -> {
             navController.navigateToPlaylistDetailScreen(
                 navigationEvent.playlistId,
                 navigationEvent.focusAudioMediaId,
-                navOptions,
+                singleTopRestoring,
             )
         }
         is NavigationEvent.NavigateToPlaylistAdd -> {
             navController.navigateToPlaylistAddScreen(
                 navigationEvent.playlistId,
-                navOptions,
+                singleTopRestoring,
             )
         }
         is NavigationEvent.NavigateToAudioMedia -> {
             navController.navigateToAudioMediaDetailScreen(
                 navigationEvent.audioMediaId,
-                navOptions,
+                singleTopRestoring,
             )
         }
         is NavigationEvent.NavigateToLyricsViewer -> {
             navController.navigateToLyricsViewerScreen(
                 navigationEvent.audioMediaId,
-                navOptions,
+                singleTopRestoring,
             )
         }
         NavigationEvent.NavigateToPlayer -> {
-            navController.navigateToPlayerDetailScreen(navOptions)
+            navController.navigateToPlayerDetailScreen(singleTopRestoring)
         }
     }
 }

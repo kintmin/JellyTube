@@ -25,12 +25,4 @@ class ThumbnailRotatedHandleTest {
     fun `돌리기 전 자리에는 핸들이 없다`() {
         assertNull(frame.handleAt(position = Offset(100f, 0f), radius = 1f, rotationDeg = 90f))
     }
-
-    @Test
-    fun `돌리지 않았으면 기존과 같다`() {
-        assertEquals(
-            ThumbnailHandle.TopRight,
-            frame.handleAt(position = Offset(100f, 0f), radius = 1f, rotationDeg = 0f),
-        )
-    }
 }

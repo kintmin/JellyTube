@@ -6,8 +6,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.SectionHeader
+import com.kintmin.presentation.designsystem.component.list.ActionRow
+import com.kintmin.presentation.designsystem.component.list.SectionHeader
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /**
  * 설정 화면의 한 섹션. 섹션 제목 헤더 아래에 항목들을 세로로 배치한다.
@@ -31,8 +32,8 @@ fun SettingSectionView(
 fun SettingSectionViewPreview() {
     JellyTubeTheme {
         SettingSectionView(title = "다운로드") {
-            SettingItemView(
-                title = "다운로드 시 재생목록",
+            ActionRow(
+                title = "받을 플레이리스트",
                 description = "미분류",
                 onClick = {},
             )

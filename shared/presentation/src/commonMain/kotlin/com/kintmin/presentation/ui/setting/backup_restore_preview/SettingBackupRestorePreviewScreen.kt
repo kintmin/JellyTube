@@ -30,20 +30,20 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.kintmin.presentation.platform.KeepScreenOnEffect
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.ui.common.BottomActionBar
-import com.kintmin.presentation.ui.common.BottomActionButton
-import com.kintmin.presentation.ui.common.ConfirmStyle
-import com.kintmin.presentation.ui.common.DelayedProgressIndicator
-import com.kintmin.presentation.ui.common.DetailTopAppBar
-import com.kintmin.presentation.ui.common.JellyTubeConfirmDialog
+import com.kintmin.presentation.designsystem.component.BottomActionBar
+import com.kintmin.presentation.designsystem.component.BottomActionButton
+import com.kintmin.presentation.designsystem.component.DelayedProgressIndicator
+import com.kintmin.presentation.designsystem.component.dialog.ConfirmStyle
+import com.kintmin.presentation.designsystem.component.dialog.JellyTubeConfirmDialog
+import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
+import com.kintmin.presentation.platform.screen.KeepScreenOnEffect
 import com.kintmin.presentation.ui.setting.backup_restore_preview.view.RestorePreviewView
 import com.kintmin.presentation.ui.setting.backup_restore_preview.view.RestoreResultView
-import com.kintmin.presentation.ui.setting.data_migration_receive.view.DataMigrationStageRows
-import com.kintmin.presentation.ui.setting.section.SettingNoticeCardView
-import com.kintmin.presentation.ui.setting.section.SettingWarningBannerView
+import com.kintmin.presentation.ui.data_migration_receive.view.DataMigrationStageRows
+import com.kintmin.presentation.designsystem.component.card.NoticeCard
+import com.kintmin.presentation.designsystem.component.card.WarningBanner
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -120,27 +120,27 @@ fun SettingBackupRestorePreviewScreen(
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding())
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = screenHorizontalMargin, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             when (val phase = uiState.restore) {
                 RestorePhase.Loading -> Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                     DelayedProgressIndicator(modifier = Modifier.size(32.dp))
                 }
-                is RestorePhase.ReadFailed -> SettingNoticeCardView(
+                is RestorePhase.ReadFailed -> NoticeCard(
                     icon = Icons.Rounded.Warning,
                     title = "백업을 읽지 못했습니다",
                     text = phase.message,
                 )
                 is RestorePhase.Preview -> RestorePreviewView(preview = phase.preview)
-                is RestorePhase.Blocked -> SettingNoticeCardView(
+                is RestorePhase.Blocked -> NoticeCard(
                     icon = Icons.Rounded.Warning,
                     title = "아직 끝나지 않은 작업이 있습니다",
                     text = (listOf("모두 끝난 뒤에 복원할 수 있습니다.") + phase.runningTasks.map { (task, count) -> "${task.label} ${count}건" })
                         .joinToString("\n"),
                 )
                 RestorePhase.Running -> {
-                    SettingWarningBannerView(
+                    WarningBanner(
                         title = "화면을 켜 두세요",
                         message = "앱을 나가면 받기가 멈출 수 있습니다. 멈추면 '다시 시도'로 받아 둔 곡부터 이어 받습니다.",
                     )
@@ -152,7 +152,7 @@ fun SettingBackupRestorePreviewScreen(
                             "보관함에 반영하는 중입니다. 곧 끝납니다."
                         },
                         style = MaterialTheme.typography.bodyMedium,
-                        color = contentMuted,
+                        color = JellyTubeTheme.colors.contentMuted,
                     )
                 }
                 is RestorePhase.Interrupted, is RestorePhase.Finished -> {

@@ -31,18 +31,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeButtonColors
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
-import kotlinx.coroutines.delay
+import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 
 private const val FINE_STEP_MS = 1L
 private const val COARSE_STEP_MS = 10L
 
-/** 누르고 있으면 이만큼 기다린 뒤 [REPEAT_INTERVAL_MS] 마다 되풀이한다. */
-private const val REPEAT_DELAY_MS = 400L
-private const val REPEAT_INTERVAL_MS = 80L
+/** 누르고 있으면 이만큼 기다린 뒤 [REPEAT_INTERVAL] 마다 되풀이한다. */
+private val REPEAT_DELAY = 400.milliseconds
+private val REPEAT_INTERVAL = 80.milliseconds
 
 /** 모델이 원곡보다 조금 이르거나 늦게 잡은 곡을 맞춘다. 판정 기준을 함께 적어 어느 쪽인지 고민하지 않게 한다. */
 @Composable
@@ -55,7 +56,7 @@ fun KaraokePitchEditShiftRow(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = screenHorizontalMargin, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         // 양 끝 글자 폭이 달라 가운데 글자를 남은 칸 가운데에 두면 화면 가운데에서 벗어난다
@@ -71,7 +72,7 @@ fun KaraokePitchEditShiftRow(
                     .padding(horizontal = 96.dp),
                 text = "가이드음이 먼저 들리면 뒤로",
                 style = MaterialTheme.typography.bodySmall,
-                color = contentMuted,
+                color = JellyTubeTheme.colors.contentMuted,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -84,7 +85,7 @@ fun KaraokePitchEditShiftRow(
                     else -> "그대로"
                 },
                 style = MaterialTheme.typography.labelLarge,
-                color = contentMuted,
+                color = JellyTubeTheme.colors.contentMuted,
             )
         }
         Row(
@@ -119,11 +120,11 @@ private fun ShiftButton(
     LaunchedEffect(isPressed) {
         if (!isPressed) return@LaunchedEffect
         hasRepeated = false
-        delay(REPEAT_DELAY_MS)
+        delay(REPEAT_DELAY)
         hasRepeated = true
         while (true) {
             currentOnShift()
-            delay(REPEAT_INTERVAL_MS)
+            delay(REPEAT_INTERVAL)
         }
     }
 

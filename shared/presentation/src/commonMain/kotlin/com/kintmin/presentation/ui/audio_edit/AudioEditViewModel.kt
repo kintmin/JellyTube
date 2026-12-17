@@ -14,10 +14,10 @@ import com.kintmin.domain.audio_edit.usecase.ReleaseAudioEditSaveUseCase
 import com.kintmin.domain.audio_edit.usecase.ReserveAudioEditSaveUseCase
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
-import com.kintmin.domain.lyrics.LyricsFile
+import com.kintmin.domain.lyrics.rule.LyricsFile
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.port.AudioPreviewPlayer
-import com.kintmin.presentation.port.StartAudioEditSave
+import com.kintmin.presentation.port.playback.AudioPreviewPlayer
+import com.kintmin.presentation.port.background_work.StartAudioEditSave
 import com.kintmin.presentation.ui.audio_edit.navigation.AudioEditScreenRoute
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 class AudioEditViewModel constructor(
     savedStateHandle: SavedStateHandle,
@@ -57,7 +58,7 @@ class AudioEditViewModel constructor(
         const val MIN_WAVEFORM_BUCKET_COUNT = 400L
         const val MAX_WAVEFORM_BUCKET_COUNT = 100_000L
 
-        const val PREVIEW_POLLING_INTERVAL_MS = 100L
+        val PREVIEW_POLLING_INTERVAL = 100.milliseconds
     }
 
     private val audioMediaId = savedStateHandle.toRoute<AudioEditScreenRoute>().audioMediaId
@@ -97,7 +98,7 @@ class AudioEditViewModel constructor(
         _uiState.update { state ->
             state.copy(
                 audioMediaName = audioMedia.name,
-                originAudioFileFullPath = audioMedia.audioFileFullPath,
+                originAudioFileFullPath = audioMedia.audioFile.location,
                 hasEditedAudio = audioMedia.editedAudioFileFullPath != null,
                 // 싱크 가사(.lrc)만 편집으로 타임스탬프가 어긋난다
                 hasSyncedLyrics = audioMedia.lyricFileFullPath?.let(LyricsFile::isSynced) == true,
@@ -119,7 +120,7 @@ class AudioEditViewModel constructor(
     private fun loadSource(audioMedia: AudioMedia) {
         viewModelScope.launch {
             // DB 길이는 초 단위라 그대로 쓰면 끝 1초 미만을 편집할 수 없고, 길이가 없는 음원은 편집할 수 없다
-            val originDurationMs = measureAudioDurationUseCase(audioMedia.audioFileFullPath).getOrNull()
+            val originDurationMs = measureAudioDurationUseCase(audioMedia.audioFile.location).getOrNull()
                 ?: audioMedia.audioDuration?.inWholeMilliseconds
                 ?: 0L
             val initialTimeline = AudioEditTimeline.initial(originDurationMs)
@@ -140,9 +141,9 @@ class AudioEditViewModel constructor(
                 )
             }
 
-            if (audioMedia.audioFileFullPath.isNotBlank()) {
+            if (audioMedia.audioFile.location.isNotBlank()) {
                 extractWaveform(
-                    audioFileFullPath = audioMedia.audioFileFullPath,
+                    audioFileFullPath = audioMedia.audioFile.location,
                     bucketCount = (originDurationMs / WAVEFORM_BUCKET_MS)
                         .coerceIn(MIN_WAVEFORM_BUCKET_COUNT, MAX_WAVEFORM_BUCKET_COUNT)
                         .toInt(),
@@ -179,7 +180,7 @@ class AudioEditViewModel constructor(
                         previewPositionMs = audioPreviewPlayer.currentPositionMs.takeIf { isPlaying },
                     )
                 }
-                delay(PREVIEW_POLLING_INTERVAL_MS)
+                delay(PREVIEW_POLLING_INTERVAL)
             }
         }
     }

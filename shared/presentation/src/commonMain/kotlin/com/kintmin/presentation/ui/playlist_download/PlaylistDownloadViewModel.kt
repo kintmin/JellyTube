@@ -5,23 +5,23 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.device.usecase.FetchConnectionStatusUseCase
-import com.kintmin.domain.playlist_download.model.PlaylistDownloadPreview
-import com.kintmin.domain.playlist_download.model.PlaylistDownloadProgress
-import com.kintmin.domain.playlist_download.model.PlaylistDownloadStage
-import com.kintmin.domain.playlist_download.model.PlaylistDownloadSummary
-import com.kintmin.domain.playlist_download.usecase.DownloadYoutubePlaylistUseCase
-import com.kintmin.domain.playlist_download.usecase.PreviewPlaylistDownloadUseCase
+import com.kintmin.domain.youtube.model.PlaylistDownloadPreview
+import com.kintmin.domain.youtube.model.PlaylistDownloadProgress
+import com.kintmin.domain.youtube.model.PlaylistDownloadStage
+import com.kintmin.domain.youtube.model.PlaylistDownloadSummary
 import com.kintmin.domain.youtube.model.YoutubePlaylist
+import com.kintmin.domain.youtube.usecase.DownloadYoutubePlaylistUseCase
+import com.kintmin.domain.youtube.usecase.PreviewPlaylistDownloadUseCase
+import com.kintmin.presentation.component.list.FailureItem
+import com.kintmin.presentation.extension.toText
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.port.BulkDownloadKeepAlive
-import com.kintmin.presentation.port.RunningTaskMonitor
-import com.kintmin.presentation.port.model.BulkDownloadTask
-import com.kintmin.presentation.ui.common.toText
+import com.kintmin.presentation.port.background_work.BulkDownloadKeepAlive
+import com.kintmin.presentation.port.background_work.BulkDownloadTask
+import com.kintmin.presentation.port.background_work.RunningTaskMonitor
 import com.kintmin.presentation.ui.playlist_download.navigation.PlaylistDownloadScreenRoute
-import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationFailureItem
-import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageItem
-import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageKind
-import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageStatus
+import com.kintmin.presentation.ui.data_migration_receive.DataMigrationStageItem
+import com.kintmin.presentation.ui.data_migration_receive.DataMigrationStageKind
+import com.kintmin.presentation.ui.data_migration_receive.DataMigrationStageStatus
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
@@ -146,7 +146,7 @@ class PlaylistDownloadViewModel(
                     downloadedCount = summary.downloadedCount,
                     alreadyOnDeviceCount = summary.alreadyOnDeviceCount,
                     secretKeptCount = summary.secretKeptCount,
-                    failures = summary.failures.map { DataMigrationFailureItem(it.title, it.cause.toText(), it.isRetryable) },
+                    failures = summary.failures.map { FailureItem(it.title, it.cause.toText(), it.isRetryable) },
                     hasRetryableFailures = summary.failures.any { it.isRetryable },
                 ),
                 stages = state.stages.map {

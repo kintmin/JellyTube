@@ -1,7 +1,7 @@
 package com.kintmin.presentation.ui.listening_mode
 
-import com.kintmin.domain.app_setting.model.ListeningModeLayout
-import com.kintmin.domain.app_setting.model.ListeningModePin
+import com.kintmin.domain.listening_mode.model.ListeningModeLayout
+import com.kintmin.domain.listening_mode.model.ListeningModePin
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 

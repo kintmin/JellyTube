@@ -27,12 +27,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import org.koin.compose.viewmodel.koinViewModel
+import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistSelectorBottomSheet
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.platform.rememberToaster
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.DownloadPlaylistSelectorBottomSheet
+import com.kintmin.presentation.ui.main.FAB_CONTAINER_ALPHA
+import com.kintmin.presentation.ui.main.FAB_DIVIDER_ALPHA
 import com.kintmin.presentation.ui.main.floating_action.dialog.DownloadChoiceDialog
-import com.kintmin.presentation.ui.main.playlist.dialog.PlaylistAddDialog
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun MainFloatingActionButton(
@@ -61,7 +62,7 @@ fun MainFloatingActionButton(
     )
 }
 
-/** 받을 재생목록 이름을 버튼에서 빼지 않는다. 숨기면 어디로 받는지 모른 채 누르게 된다. */
+/** 받을 플레이리스트 이름을 버튼에서 빼지 않는다. 숨기면 어디로 받는지 모른 채 누르게 된다. */
 @Composable
 fun MainFloatingActionButton(
     uiState: MainFloatingActionUiState,
@@ -79,17 +80,9 @@ fun MainFloatingActionButton(
             onDismissRequest = {
                 sendIntent(MainFloatingActionIntent.OnDismissPlaylistBottomSheet)
             },
-            onClickCreatePlaylist = {
-                sendIntent(MainFloatingActionIntent.OnClickCreatePlaylist)
-            },
+            onCreatePlaylist = { title -> sendIntent(MainFloatingActionIntent.OnCreatePlaylist(title)) },
         )
     }
-    PlaylistAddDialog(
-        showDialog = uiState.isCreatePlaylistDialogVisible,
-        onDismiss = { sendIntent(MainFloatingActionIntent.OnDismissCreatePlaylistDialog) },
-        existingNames = uiState.selectablePlaylistList.map { it.name },
-        makePlaylist = { title -> sendIntent(MainFloatingActionIntent.OnCreatePlaylist(title)) },
-    )
     DownloadChoiceDialog(
         showDialog = uiState.downloadChoiceUrl != null,
         onChooseSingle = { sendIntent(MainFloatingActionIntent.OnChooseSingleDownload) },
@@ -100,7 +93,7 @@ fun MainFloatingActionButton(
     Surface(
         modifier = Modifier.padding(bottom = 48.dp),
         shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = FAB_CONTAINER_ALPHA),
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         shadowElevation = 6.dp,
     ) {
@@ -135,7 +128,7 @@ fun MainFloatingActionButton(
             }
             VerticalDivider(
                 modifier = Modifier.padding(vertical = 14.dp),
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.3f),
+                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = FAB_DIVIDER_ALPHA),
             )
             Box(
                 modifier = Modifier
@@ -148,7 +141,7 @@ fun MainFloatingActionButton(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.ArrowDropDown,
-                    contentDescription = "받을 재생목록 바꾸기",
+                    contentDescription = "받을 플레이리스트 바꾸기",
                 )
             }
         }

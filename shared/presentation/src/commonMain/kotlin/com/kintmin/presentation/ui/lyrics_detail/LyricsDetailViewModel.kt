@@ -68,6 +68,7 @@ class LyricsDetailViewModel constructor(
             _uiState.update { it.copy(isApplying = true) }
             val result = applyLyricsToAudioMediaUseCase(
                 audioMediaId = route.audioMediaId,
+                isUserEdit = true,
                 plainLyrics = route.plainLyrics.ifBlank { null },
                 syncedLyrics = route.syncedLyrics.ifBlank { null },
             )

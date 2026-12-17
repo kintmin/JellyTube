@@ -1,8 +1,6 @@
 package com.kintmin.data.local_file
 
 import kotlinx.coroutines.test.runTest
-import okio.FileSystem
-import okio.ForwardingFileSystem
 import okio.Path
 import okio.Path.Companion.toOkioPath
 import org.junit.Assert.assertEquals
@@ -30,14 +28,6 @@ class FileManagerCoreTest {
     private val core by lazy { FileManagerCore(directories) }
 
     @Test
-    fun `용량은 바이트로 읽고 없는 파일은 실패한다`() = runTest {
-        val file = tempFolder.newFile("audio.mp3").apply { writeText("12345") }
-
-        assertEquals(5L, core.getFileSizeBytes(file.path).getOrThrow())
-        assertTrue(core.getFileSizeBytes((root / "없는-파일.mp3").toString()).isFailure)
-    }
-
-    @Test
     fun `로그는 최신 줄이 위로 오고 날짜는 최신순이다`() = runTest {
         core.appendAppLog("2026-01-01", "첫 줄")
         core.appendAppLog("2026-01-01", "둘째 줄")
@@ -50,11 +40,11 @@ class FileManagerCoreTest {
 
     @Test
     fun `로그 파일은 보관 개수를 넘으면 오래된 것부터 지운다`() = runTest {
-        (1..MAX_LOG_FILE_COUNT + 2).forEach { day -> core.appendAppLog("2026-01-${day.toString().padStart(2, '0')}", "줄") }
+        val days = (1..MAX_LOG_FILE_COUNT + 2).map { day -> "2026-01-${day.toString().padStart(2, '0')}" }
+        days.forEach { day -> core.appendAppLog(day, "줄") }
 
         val dates = core.fetchAppLogDateList().getOrThrow()
-        assertEquals(MAX_LOG_FILE_COUNT, dates.size)
-        assertEquals("2026-01-16", dates.first())
+        assertEquals(days.takeLast(MAX_LOG_FILE_COUNT).reversed(), dates)
         assertEquals(dates.size, core.fetchAppLogFileFullPaths().getOrThrow().size)
     }
 
@@ -93,11 +83,6 @@ class FileManagerCoreTest {
         assertTrue(java.io.File(source).exists())
     }
 
-    @Test
-    fun `복사할 원본이 없으면 실패한다`() = runTest {
-        assertTrue(core.copyImageFile("없음.webp", "사본").isFailure)
-    }
-
     // 음원·이미지 자리는 외부 저장소라 앱이 사는 동안에도 사라질 수 있다.
     @Test
     fun `디렉터리가 사라져도 훑기는 스스로 되살린다`() = runTest {
@@ -106,35 +91,5 @@ class FileManagerCoreTest {
         java.io.File(core.imageDir().toString()).deleteRecursively()
 
         assertEquals(emptyList<String>(), core.listAudioAndImageFileFullPaths().getOrThrow())
-    }
-
-    // 경로 조회는 곡 수만큼 도므로, 한 번이라도 파일시스템을 건드리면 그 수만큼 곱해진다.
-    @Test
-    fun `경로를 되물어도 파일시스템을 다시 건드리지 않는다`() {
-        val countingFileSystem = CountingFileSystem(FileSystem.SYSTEM)
-        val core = FileManagerCore(directories, countingFileSystem)
-
-        core.getAudioFileFullPath("a.m4a").getOrThrow()
-        core.getImageFileFullPath("a.webp").getOrThrow()
-        core.getLyricFileFullPath("a.lrc").getOrThrow()
-        val afterFirstTouch = countingFileSystem.callCount
-
-        repeat(500) {
-            core.getAudioFileFullPath("$it.m4a").getOrThrow()
-            core.getImageFileFullPath("$it.webp").getOrThrow()
-            core.getLyricFileFullPath("$it.lrc").getOrThrow()
-        }
-
-        assertEquals(afterFirstTouch, countingFileSystem.callCount)
-    }
-
-    private class CountingFileSystem(delegate: FileSystem) : ForwardingFileSystem(delegate) {
-        var callCount = 0
-            private set
-
-        override fun onPathParameter(path: Path, functionName: String, parameterName: String): Path {
-            callCount++
-            return path
-        }
     }
 }

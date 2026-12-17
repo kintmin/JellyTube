@@ -19,11 +19,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.karaoke_pitch.model.KaraokePitchProgress
+import com.kintmin.presentation.designsystem.component.DelayedProgressIndicator
+import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
+import com.kintmin.presentation.designsystem.component.list.EmptyStateView
+import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.extension.toFileSizeText
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.ui.common.DelayedProgressIndicator
-import com.kintmin.presentation.ui.common.EmptyStateView
 import com.kintmin.presentation.ui.karaoke_pitch.KaraokePitchUiState.Failure
 import com.kintmin.presentation.ui.karaoke_pitch.KaraokePitchUiState.Phase
 import kotlin.math.roundToInt
@@ -82,23 +83,23 @@ private fun AnalyzingView(modifier: Modifier, progress: KaraokePitchProgress?, o
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(imageVector = Icons.Rounded.GraphicEq, contentDescription = null, tint = contentMuted)
+        Icon(imageVector = Icons.Rounded.GraphicEq, contentDescription = null, tint = JellyTubeTheme.colors.contentMuted)
         Text(
             text = fraction?.let { "$label ${(it * 100).roundToInt()}%" } ?: label,
             style = MaterialTheme.typography.titleMedium,
         )
         if (fraction != null) {
-            LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+            LinearProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color, progress = { fraction }, modifier = Modifier.fillMaxWidth())
         } else {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            LinearProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color, modifier = Modifier.fillMaxWidth())
         }
         Text(
             text = "몇 분 걸릴 수 있습니다. 화면을 떠나면 분석이 멈춥니다.",
             style = MaterialTheme.typography.bodyMedium,
-            color = contentMuted,
+            color = JellyTubeTheme.colors.contentMuted,
             textAlign = TextAlign.Center,
         )
-        OutlinedButton(onClick = onClickCancel) { Text("취소") }
+        OutlinedButton(onClick = onClickCancel, colors = JellyTubeButtonColors.secondary()) { Text("취소") }
     }
 }
 

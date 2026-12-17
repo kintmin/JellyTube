@@ -1,6 +1,6 @@
 package com.kintmin.domain.audio_media.usecase
 
-import com.kintmin.domain.audio_media.RefreshQueuedAudioMediaInfo
+import com.kintmin.domain.audio_media.port.RefreshQueuedAudioMediaInfo
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 
 /**

@@ -13,8 +13,8 @@ import com.kintmin.domain.karaoke_pitch.usecase.AnalyzeKaraokePitchUseCase
 import com.kintmin.domain.karaoke_pitch.usecase.GetKaraokePitchStatusUseCase
 import com.kintmin.domain.lyrics.usecase.GetParsedLyricsUseCase
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.port.KaraokePlayer
-import com.kintmin.presentation.port.PlaybackController
+import com.kintmin.presentation.port.playback.KaraokePlayer
+import com.kintmin.presentation.port.playback.PlaybackController
 import com.kintmin.presentation.ui.karaoke_pitch.KaraokePitchUiState.Failure
 import com.kintmin.presentation.ui.karaoke_pitch.KaraokePitchUiState.Phase
 import com.kintmin.presentation.ui.karaoke_pitch.navigation.KaraokePitchScreenRoute
@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 분석과 재생은 편집본이 있어도 원본으로 한다. 가사의 시각이 원본 기준이라 편집본에 겹치면 어긋난다.
@@ -67,7 +68,7 @@ class KaraokePitchViewModel(
                 .map { aggregates -> aggregates.firstOrNull()?.audioMedia }
                 .filterNotNull()
                 .first()
-            audioFileFullPath = audioMedia.audioFileFullPath
+            audioFileFullPath = audioMedia.audioFile.location
             val lyrics = audioMedia.lyricFileFullPath
                 ?.let { getParsedLyricsUseCase(it) }
                 .orEmpty()
@@ -207,7 +208,7 @@ class KaraokePitchViewModel(
                 val positionMs = karaokePlayer.currentPositionMs
                 _uiState.update { it.copy(isPlaying = isPlaying, positionMs = positionMs ?: it.positionMs) }
             }
-            delay(POSITION_POLLING_INTERVAL_MS)
+            delay(POSITION_POLLING_INTERVAL)
         }
     }
 
@@ -226,7 +227,7 @@ class KaraokePitchViewModel(
     }
 
     private companion object {
-        const val POSITION_POLLING_INTERVAL_MS = 100L
+        val POSITION_POLLING_INTERVAL = 100.milliseconds
         const val RESTART_NEAR_END_MS = 500L
     }
 

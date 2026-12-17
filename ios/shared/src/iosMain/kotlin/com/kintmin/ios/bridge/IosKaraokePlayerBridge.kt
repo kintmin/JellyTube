@@ -1,6 +1,6 @@
 package com.kintmin.ios.bridge
 
-import com.kintmin.presentation.port.model.GuideToneMixer
+import com.kintmin.presentation.port.playback.GuideToneMixer
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.FloatVar

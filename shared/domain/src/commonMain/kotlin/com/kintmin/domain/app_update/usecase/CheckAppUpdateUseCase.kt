@@ -1,8 +1,8 @@
 package com.kintmin.domain.app_update.usecase
 
-import com.kintmin.domain.app_update.AppVersionName
 import com.kintmin.domain.app_update.model.AppRelease
 import com.kintmin.domain.app_update.repository.AppUpdateRepository
+import com.kintmin.domain.app_update.rule.AppVersionName
 
 class CheckAppUpdateUseCase(
     private val appUpdateRepository: AppUpdateRepository,

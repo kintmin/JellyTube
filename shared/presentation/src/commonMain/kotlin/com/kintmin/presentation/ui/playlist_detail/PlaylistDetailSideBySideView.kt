@@ -20,10 +20,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.topAppBarHeight
-import com.kintmin.presentation.ui.common.BackNavigationIconButton
-import com.kintmin.presentation.ui.common.SideColumnWidth
+import com.kintmin.presentation.designsystem.component.top_app_bar.BackNavigationIconButton
+import com.kintmin.presentation.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.layout.SideColumnWidth
 
 /** 가로 화면. 표지와 이름을 왼쪽 기둥에 세우고, 재생 조작은 곡 목록 위에 고정한다. */
 @Composable
@@ -41,13 +41,13 @@ fun PlaylistDetailSideBySideView(
             modifier = Modifier
                 .width(SideColumnWidth)
                 .fillMaxHeight()
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .background(MaterialTheme.colorScheme.surfaceDim)
                 .verticalScroll(rememberScrollState()),
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(topAppBarHeight),
+                    .height(JellyTubeTopAppBarDefaults.height),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BackNavigationIconButton(onClick = navigateToBack)

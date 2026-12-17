@@ -2,14 +2,14 @@ package com.kintmin.presentation.ui.main.floating_action
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.kintmin.domain.app_setting.usecase.UpdatePlaylistIdOnDownloadUseCase
+import com.kintmin.domain.audio_track.usecase.UpdatePlaylistIdOnDownloadUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
-import com.kintmin.domain.youtube.YoutubeUrl
-import com.kintmin.domain.youtube.YoutubeUrlKind
+import com.kintmin.domain.youtube.model.YoutubeUrlKind
+import com.kintmin.domain.youtube.rule.YoutubeUrl
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.ui.common.DownloadPlaylistUiState
+import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistUiState
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -26,7 +26,6 @@ class MainFloatingActionViewModel constructor(
 ) : ViewModel() {
 
     private val isPlaylistBottomSheetVisible = MutableStateFlow(false)
-    private val isCreatePlaylistDialogVisible = MutableStateFlow(false)
     private val pendingDownloadChoice = MutableStateFlow<PendingDownloadChoice?>(null)
 
     private val eventChannel = Channel<MainFloatingActionEvent>(Channel.BUFFERED)
@@ -35,14 +34,14 @@ class MainFloatingActionViewModel constructor(
     val uiState: StateFlow<MainFloatingActionUiState> = combine(
         fetchDownloadTargetPlaylistsFlowUseCase(),
         isPlaylistBottomSheetVisible,
-        isCreatePlaylistDialogVisible,
         pendingDownloadChoice,
-    ) { downloadTarget, isBottomSheetVisible, isCreateDialogVisible, pendingChoice ->
+    ) { downloadTarget, isBottomSheetVisible, pendingChoice ->
         val selectablePlaylistList = downloadTarget.selectable.map { playlist ->
             DownloadPlaylistUiState(
                 id = playlist.id,
                 name = if (playlist.type == PlaylistType.UNCATEGORIZED) PlaylistType.UNCATEGORIZED.defaultName else playlist.name,
                 isSelected = playlist.id == downloadTarget.targetId,
+                isSecret = playlist.type.isSecret,
             )
         }
 
@@ -53,7 +52,6 @@ class MainFloatingActionViewModel constructor(
             isDownloadTargetReady = downloadTarget.targetId != null,
             selectablePlaylistList = selectablePlaylistList,
             isPlaylistBottomSheetVisible = isBottomSheetVisible,
-            isCreatePlaylistDialogVisible = isCreateDialogVisible,
             downloadChoiceUrl = pendingChoice?.url,
         )
     }.stateIn(
@@ -84,21 +82,7 @@ class MainFloatingActionViewModel constructor(
             is MainFloatingActionIntent.OnSelectPlaylist -> {
                 updatePlaylistIdOnDownload(intent.playlistId)
             }
-            // M3 시트는 루트의 imePadding 때문에 위에 띄운 다이얼로그의 키보드를 따라 올라간다. 겹쳐 띄우지 않는다.
-            MainFloatingActionIntent.OnClickCreatePlaylist -> {
-                isPlaylistBottomSheetVisible.value = false
-                isCreatePlaylistDialogVisible.value = true
-            }
-            MainFloatingActionIntent.OnDismissCreatePlaylistDialog -> {
-                if (isCreatePlaylistDialogVisible.value) {
-                    isCreatePlaylistDialogVisible.value = false
-                    isPlaylistBottomSheetVisible.value = true
-                }
-            }
-            is MainFloatingActionIntent.OnCreatePlaylist -> {
-                isCreatePlaylistDialogVisible.value = false
-                createPlaylistAsDownloadTarget(intent.title)
-            }
+            is MainFloatingActionIntent.OnCreatePlaylist -> createPlaylistAsDownloadTarget(intent.title)
             MainFloatingActionIntent.OnChooseSingleDownload -> {
                 pendingDownloadChoice.value?.let { send(MainFloatingActionEvent.Download(it.url, it.playlistId)) }
                 pendingDownloadChoice.value = null
@@ -125,6 +109,7 @@ class MainFloatingActionViewModel constructor(
             addNewPlaylistUseCase(title)
                 .onSuccess { playlistId -> updatePlaylistIdOnDownload(playlistId) }
                 .onFailure {
+                    isPlaylistBottomSheetVisible.value = false
                     eventChannel.send(
                         MainFloatingActionEvent.ShowToast("플레이리스트를 만들지 못했습니다. 저장 공간을 확인하고 다시 시도해 주세요."),
                     )

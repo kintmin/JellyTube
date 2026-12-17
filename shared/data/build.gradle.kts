@@ -86,7 +86,6 @@ kotlin {
             implementation(libs.ktor.client.cio)
             implementation(libs.androidx.datastore.preferences)
             implementation(libs.koin.android)
-            implementation(libs.mlkit.translate)
             implementation(libs.mlkit.language.id)
             implementation(libs.androidx.media3.transformer)
         }
@@ -107,7 +106,6 @@ kotlin {
                 implementation(libs.ktor.client.mock)
                 implementation(libs.mockk)
                 implementation(libs.ktor.server.test.host)
-                implementation("com.github.axet:TarsosDSP:2.4-1@jar")
             }
         }
 

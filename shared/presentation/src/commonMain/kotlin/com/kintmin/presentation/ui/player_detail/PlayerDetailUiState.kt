@@ -1,13 +1,14 @@
 package com.kintmin.presentation.ui.player_detail
 
 import androidx.compose.runtime.Immutable
+import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.model.AudioMedia
-import com.kintmin.domain.audio_play_setting.model.SleepTimerAnnouncementOptions
+import com.kintmin.domain.playback.model.SleepTimerAnnouncementOptions
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
+import kotlinx.datetime.LocalDateTime
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.datetime.LocalDateTime
 
 /** 세 면이 한 자리를 돌려 쓴다. */
 enum class PlayerArtworkFace { ARTWORK, LYRICS, LYRICS_MISSING }
@@ -158,7 +159,7 @@ data class PlayerDetailUiState(
             sleepTimerMinutes = 30,
             sleepTimerAnnouncement = SleepTimerAnnouncementOptions(
                 selected = mockAnnouncement(id = 1, name = "잘 자요"),
-                selectable = listOf(
+                generalSelectable = listOf(
                     mockAnnouncement(id = 1, name = "잘 자요"),
                     mockAnnouncement(id = 2, name = "좋은 꿈 꾸세요"),
                 ),
@@ -174,7 +175,7 @@ data class PlayerDetailUiState(
             artist = "아티스트",
             description = "",
             audioDuration = 12.seconds,
-            audioFileFullPath = "/audio/$id.m4a",
+            audioFile = AudioFile.App("/audio/$id.m4a"),
             imageFileFullPath = null,
             createdTime = LocalDateTime(2026, 11, 19, 0, 0),
         )

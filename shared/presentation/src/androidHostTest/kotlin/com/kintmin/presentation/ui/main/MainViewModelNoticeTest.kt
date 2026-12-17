@@ -2,14 +2,12 @@ package com.kintmin.presentation.ui.main
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
-import com.kintmin.domain.app_setting.usecase.FetchHomeNoticeShownUseCase
-import com.kintmin.domain.app_setting.usecase.HomeNoticeShown
-import com.kintmin.domain.app_setting.usecase.MarkBackupNoticeShownUseCase
-import com.kintmin.domain.app_setting.usecase.MarkNotificationNoticeShownUseCase
+import com.kintmin.domain.audio_media.usecase.MarkNotificationNoticeShownUseCase
 import com.kintmin.domain.backup.model.BackupFailureReason
 import com.kintmin.domain.backup.model.BackupFolder
 import com.kintmin.domain.backup.model.BackupStatus
 import com.kintmin.domain.backup.usecase.FetchBackupStatusFlowUseCase
+import com.kintmin.domain.backup.usecase.MarkBackupNoticeShownUseCase
 import com.kintmin.presentation.ui.main.navigation.MainScreenRoute
 import io.mockk.coVerify
 import io.mockk.every
@@ -52,20 +50,21 @@ class MainViewModelNoticeTest {
     }
 
     private fun viewModel(
-        shown: HomeNoticeShown = HomeNoticeShown(notification = false, backup = false),
+        isNotificationNoticeShown: Boolean = false,
+        isBackupNoticeShown: Boolean = false,
         backupStatus: BackupStatus = BackupStatus(null, null, null, null),
     ) = MainViewModel(
         savedStateHandle = SavedStateHandle(),
         checkAppUpdateOncePerDayUseCase = mockk(),
         ignoreAppUpdateUseCase = mockk(),
-        fetchHomeNoticeShownUseCase = mockk<FetchHomeNoticeShownUseCase> {
-            every { this@mockk() } returns flowOf(shown)
-        },
+        fetchNotificationNoticeShownFlowUseCase = mockk { every { this@mockk() } returns flowOf(isNotificationNoticeShown) },
         markNotificationNoticeShownUseCase = markNotification,
         markBackupNoticeShownUseCase = markBackup,
+        fetchBackupNoticeShownFlowUseCase = mockk { every { this@mockk() } returns flowOf(isBackupNoticeShown) },
         fetchBackupStatusFlowUseCase = mockk<FetchBackupStatusFlowUseCase> {
             every { this@mockk() } returns flowOf(backupStatus)
         },
+        fetchLibraryEmptyFlowUseCase = mockk { every { this@mockk() } returns flowOf(false) },
     )
 
     @Test
@@ -90,7 +89,7 @@ class MainViewModelNoticeTest {
 
     @Test
     fun `한 번 물었으면 권한이 없어도 다시 묻지 않는다`() {
-        val viewModel = viewModel(shown = HomeNoticeShown(notification = true, backup = false))
+        val viewModel = viewModel(isNotificationNoticeShown = true)
 
         viewModel.sendIntent(MainIntent.CheckNotificationNotice(isGranted = false))
 
@@ -116,7 +115,7 @@ class MainViewModelNoticeTest {
     @Test
     fun `폴더가 있거나 이미 알렸으면 배너를 보이지 않는다`() {
         assertFalse(viewModel(backupStatus = BackupStatus(folder, 1_000, null, null)).uiState.value.isBackupNoticeVisible)
-        assertFalse(viewModel(shown = HomeNoticeShown(notification = false, backup = true)).uiState.value.isBackupNoticeVisible)
+        assertFalse(viewModel(isBackupNoticeShown = true).uiState.value.isBackupNoticeVisible)
     }
 
     @Test

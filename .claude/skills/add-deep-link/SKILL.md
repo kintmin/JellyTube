@@ -23,7 +23,8 @@ description: JellyTube에 새 딥링크 목적지를 규약대로 추가한다. 
    파라미터로 받는다.
 4. **그래프** — 그 명령을 받으면 해당 화면으로 이동하도록 소비 지점에 연결한다.
 5. **플랫폼 진입 통로** — 외부 인터셉트가 필요할 때만. Android 는 Manifest 의 intent-filter,
-   `PendingIntent` 에서 열어야 하면 앱 모듈의 `Uri` 어댑터에 한 줄.
+   `PendingIntent` 에서 열어야 하면 앱 모듈 `intent/` 에 공통 빌더 결과를 넘기는 `PendingIntent`
+   함수를 하나 더한다.
 
 > **2·3·4 가 가장 많이 빠진다.** 1 만 더하고 끝내면 주소를 만들 수는 있지만 열리지 않는다.
 

@@ -6,12 +6,12 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.audio_edit.model.AudioEditTimeline
 import com.kintmin.domain.audio_edit.model.AudioWaveform
-import com.kintmin.presentation.theme.accentContent
-import com.kintmin.presentation.theme.outlineSubtle
-import com.kintmin.presentation.ui.custom_ui.timeline.TimelineViewportState
+import com.kintmin.presentation.designsystem.theme.color.JellyTubeColors
+import com.kintmin.presentation.gesture.timeline.TimelineViewportState
 
 /** 조각이 있는 곳에만 파형 막대를 그린다. 옮긴 조각은 원본 시각으로 환산해 그 자리 파형을 쓴다. */
 internal fun DrawScope.drawWaveformBars(
+    colors: JellyTubeColors,
     viewport: TimelineViewportState,
     waveform: AudioWaveform,
     timeline: AudioEditTimeline,
@@ -38,7 +38,7 @@ internal fun DrawScope.drawWaveformBars(
             }
             if (clip != null && peak == AudioWaveform.NOT_READ) {
                 drawRect(
-                    color = outlineSubtle,
+                    color = colors.outlineSubtle,
                     topLeft = Offset(x = x, y = centerY - 1.dp.toPx() / 2f),
                     size = Size(width = barWidth, height = 1.dp.toPx()),
                 )
@@ -47,7 +47,7 @@ internal fun DrawScope.drawWaveformBars(
                 val barHeight = (peak.toFloat() / AudioWaveform.FULL_SCALE_PEAK).coerceAtMost(1f) *
                     size.height * 0.9f
                 drawRect(
-                    color = accentContent,
+                    color = colors.accentContent,
                     topLeft = Offset(x = x, y = centerY - barHeight / 2f),
                     size = Size(width = barWidth * 0.7f, height = barHeight.coerceAtLeast(1f)),
                 )

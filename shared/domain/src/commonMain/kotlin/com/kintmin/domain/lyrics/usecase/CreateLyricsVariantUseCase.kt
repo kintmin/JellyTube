@@ -4,6 +4,8 @@ import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.lyrics.model.LyricsVariant
 import com.kintmin.domain.lyrics.repository.LyricsTranslationRepository
+import com.kintmin.log.AppLog
+import com.kintmin.log.model.ErrorLog
 
 /**
  * 원본 가사로부터 번역/음차 변형 파일을 생성해 저장한다.
@@ -15,10 +17,14 @@ class CreateLyricsVariantUseCase(
     private val lyricsTranslationRepository: LyricsTranslationRepository,
     private val parseLyricsUseCase: ParseLyricsUseCase,
     private val serializeLyricsUseCase: SerializeLyricsUseCase,
+    private val appLog: AppLog,
 ) {
     suspend operator fun invoke(
+        audioMediaId: Int,
         lyricFileFullPath: String,
         variant: LyricsVariant,
+        /** 받을 때 자동으로 만든 것은 false — 받은 곡이 모두 '고친 가사' 에 뜨지 않게 한다. */
+        isUserEdit: Boolean,
     ): Result<Unit> = suspendRunCatching {
         val rawLyrics = audioMediaRepository.getLyrics(lyricFileFullPath).getOrThrow()
         val parsedLines = parseLyricsUseCase(rawLyrics)
@@ -47,5 +53,10 @@ class CreateLyricsVariantUseCase(
         }
 
         audioMediaRepository.saveVariantLyrics(lyricFileFullPath, variant, outputText).getOrThrow()
+        if (isUserEdit) {
+            audioMediaRepository.markLyricsEdited(audioMediaId).onFailure {
+                appLog.sendErrorLog(ErrorLog("CreateLyricsVariant", "고친 시각 기록 실패: id=$audioMediaId", it))
+            }
+        }
     }
 }

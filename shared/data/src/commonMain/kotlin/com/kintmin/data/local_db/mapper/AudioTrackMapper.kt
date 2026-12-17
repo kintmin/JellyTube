@@ -6,8 +6,8 @@ import com.kintmin.data.local_db.model.PlaylistTrackWithMediaDto
 import com.kintmin.data.local_file.FileManager
 import com.kintmin.domain.audio_track.model.AudioTrack
 import com.kintmin.domain.audio_track.model.AudioTrackAggregate
-import com.kintmin.domain.extension.toLocalDateTime
 import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
+import com.kintmin.domain.common.toLocalDateTime
 
 internal fun PlaylistTrackFullDto.toDomain(fileManager: FileManager) = runCatching {
     PlaylistTrackAggregate(

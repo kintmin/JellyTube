@@ -19,8 +19,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.artworkAccentFallback
+import com.kintmin.presentation.component.artwork.artworkAccentFallback
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 // 격자 카드의 안쪽 여백과 같다. 카드는 내용을 자르지 않아 작은 격자의 좁은 여백에서도 잘리지 않는다.
 private val HALO_SPREAD = 12.dp

@@ -1,37 +1,39 @@
 package com.kintmin.jellytube.di
 
-import com.kintmin.domain.step.ScheduleDailyStepClosing
-import com.kintmin.jellytube.karaoke_player.KaraokePlayerImpl
-import com.kintmin.jellytube.audio_preview.AudioPreviewPlayerImpl
-import com.kintmin.jellytube.data_migration.NsdMigrationSourceDiscovery
+import com.kintmin.domain.pc_file_share.port.ReceiveKeepAlive
+import com.kintmin.domain.step_count.port.ScheduleDailyStepClosing
+import com.kintmin.jellytube.adapter.exoplayer.AudioPreviewPlayerImpl
+import com.kintmin.jellytube.adapter.exoplayer.KaraokePlayerImpl
+import com.kintmin.jellytube.adapter.nsd.NsdMigrationSourceDiscovery
+import com.kintmin.jellytube.adapter.service.BulkDownloadKeepAliveImpl
+import com.kintmin.jellytube.adapter.service.DataMigrationSendControllerImpl
+import com.kintmin.jellytube.adapter.service.FileShareServerControllerImpl
+import com.kintmin.jellytube.adapter.service.MigrationReceiveKeepAliveImpl
+import com.kintmin.jellytube.adapter.service.PlaybackControllerImpl
+import com.kintmin.jellytube.adapter.service.ReceiveKeepAliveImpl
+import com.kintmin.jellytube.adapter.service.StepMeasurementControllerImpl
+import com.kintmin.jellytube.adapter.worker.RunningTaskMonitorImpl
+import com.kintmin.jellytube.adapter.worker.ScheduleDailyStepClosingImpl
+import com.kintmin.jellytube.adapter.worker.StartAnomalyDataCheckImpl
+import com.kintmin.jellytube.adapter.worker.StartAudioEditSaveImpl
+import com.kintmin.jellytube.adapter.worker.StartLyricsVariantCreationImpl
+import com.kintmin.jellytube.adapter.worker.StartYoutubeDownloadImpl
 import com.kintmin.jellytube.push_notification.PushNotificationManager
 import com.kintmin.jellytube.push_notification.PushNotificationManagerImpl
-import com.kintmin.jellytube.service_controller.DataMigrationSendControllerImpl
-import com.kintmin.jellytube.service_controller.FileShareServerControllerImpl
-import com.kintmin.jellytube.service_controller.MigrationReceiveKeepAliveImpl
-import com.kintmin.jellytube.service_controller.BulkDownloadKeepAliveImpl
-import com.kintmin.jellytube.service_controller.PlaybackControllerImpl
-import com.kintmin.jellytube.service_controller.StepMeasurementControllerImpl
-import com.kintmin.jellytube.worker.RunningTaskMonitorImpl
-import com.kintmin.jellytube.worker.usecase.StartAnomalyDataCheckImpl
-import com.kintmin.jellytube.worker.usecase.StartAudioEditSaveImpl
-import com.kintmin.jellytube.worker.usecase.StartLyricsVariantCreationImpl
-import com.kintmin.jellytube.worker.usecase.StartYoutubeDownloadImpl
-import com.kintmin.jellytube.worker.usecase.ScheduleDailyStepClosingImpl
-import com.kintmin.presentation.port.AudioPreviewPlayer
-import com.kintmin.presentation.port.DataMigrationSendController
-import com.kintmin.presentation.port.StartAnomalyDataCheck
-import com.kintmin.presentation.port.StartAudioEditSave
-import com.kintmin.presentation.port.StartLyricsVariantCreation
-import com.kintmin.presentation.port.StartYoutubeDownload
-import com.kintmin.presentation.port.FileShareServerController
-import com.kintmin.presentation.port.PlaybackController
-import com.kintmin.presentation.port.MigrationReceiveKeepAlive
-import com.kintmin.presentation.port.BulkDownloadKeepAlive
-import com.kintmin.presentation.port.KaraokePlayer
-import com.kintmin.presentation.port.MigrationSourceDiscovery
-import com.kintmin.presentation.port.RunningTaskMonitor
-import com.kintmin.presentation.port.StepMeasurementController
+import com.kintmin.presentation.port.playback.AudioPreviewPlayer
+import com.kintmin.presentation.port.background_work.BulkDownloadKeepAlive
+import com.kintmin.presentation.port.local_network.DataMigrationSendController
+import com.kintmin.presentation.port.local_network.FileShareServerController
+import com.kintmin.presentation.port.playback.KaraokePlayer
+import com.kintmin.presentation.port.background_work.MigrationReceiveKeepAlive
+import com.kintmin.presentation.port.local_network.MigrationSourceDiscovery
+import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.port.background_work.RunningTaskMonitor
+import com.kintmin.presentation.port.background_work.StartAnomalyDataCheck
+import com.kintmin.presentation.port.background_work.StartAudioEditSave
+import com.kintmin.presentation.port.background_work.StartLyricsVariantCreation
+import com.kintmin.presentation.port.background_work.StartYoutubeDownload
+import com.kintmin.presentation.port.sensor.StepMeasurementController
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
@@ -57,6 +59,7 @@ val appModule: Module = module {
     single<StartAudioEditSave> { StartAudioEditSaveImpl(androidContext()) }
     single<MigrationSourceDiscovery> { NsdMigrationSourceDiscovery(androidContext(), get()) }
     single<MigrationReceiveKeepAlive> { MigrationReceiveKeepAliveImpl(androidContext()) }
+    single<ReceiveKeepAlive> { ReceiveKeepAliveImpl }
     single { BulkDownloadKeepAliveImpl(androidContext()) }
     single<BulkDownloadKeepAlive> { get<BulkDownloadKeepAliveImpl>() }
     single<DataMigrationSendController> { DataMigrationSendControllerImpl(androidContext(), get(), get(), get()) }

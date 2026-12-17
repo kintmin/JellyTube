@@ -1,9 +1,14 @@
 package com.kintmin.data.local_file
 
-import com.kintmin.data.local_file.model.CopiedAudioInfo
-import com.kintmin.data.local_file.model.ExportedAudioInfo
+import com.kintmin.data.local_file.model.CopiedAudioDto
+import com.kintmin.data.local_file.model.DeviceAudioFileDto
+import com.kintmin.data.local_file.model.DeviceAudioMetadataDto
+import com.kintmin.data.local_file.model.ExportedAudioDto
 import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.domain.audio_media.model.ImageFileInfo
+
+/** 날짜 파일이 이 개수를 넘으면 오래된 것부터 지운다. */
+internal const val MAX_LOG_FILE_COUNT = 14
 
 interface FileManager {
     fun getFileNameWithExt(fileFullPath: String): Result<String>
@@ -29,18 +34,50 @@ interface FileManager {
     suspend fun saveLyrics(text: String, fileName: String, synced: Boolean): Result<String>
     suspend fun fetchLyrics(fileNameWithExt: String): Result<String>
 
-    suspend fun copyAudioFromContentUri(contentUriString: String): Result<CopiedAudioInfo>
+    suspend fun copyAudioFromContentUri(contentUriString: String): Result<CopiedAudioDto>
+
+    /** 사용자가 고른 폴더(bookmark) 바로 안의 음원. 돌려준 값은 [copyAudioFromContentUri] 가 받는다. iOS 만 한다. */
+    suspend fun listPickedFolderAudio(folderId: String): Result<List<String>>
 
     /** [sourceFileFullPath] 의 파일은 옮겨질 수 있다. 호출 뒤 그 경로를 다시 읽지 않는다. */
-    suspend fun saveUploadedAudio(sourceFileFullPath: String, originalFileName: String): Result<CopiedAudioInfo>
+    suspend fun saveUploadedAudio(sourceFileFullPath: String, originalFileName: String): Result<CopiedAudioDto>
 
+    /** 앱이 MediaStore 로 읽을 수 있는 기기 음원 전부. 권한이 없으면 실패한다. */
+    suspend fun listDeviceAudio(): Result<List<DeviceAudioFileDto>>
+
+    /**
+     * 고르거나 공유받은 URI 를 앱이 계속 읽을 수 있는 MediaStore 음원 URI 로 바꾼다. 받은 URI 의 권한은
+     * 그 순간에만 유효하므로, 바꾸지 못하면(권한이 없거나 MediaStore 가 모르는 파일) null 이고 복사로 들인다.
+     */
+    suspend fun resolveDeviceAudioUri(contentUriString: String): Result<String?>
+
+    /** 원본을 앱으로 옮기지 않고 해시와 태그만 읽는다. 내장 그림은 앱 이미지로 저장한다. */
+    suspend fun readDeviceAudio(uri: String): Result<DeviceAudioMetadataDto>
+
+    suspend fun canReadDeviceAudio(uri: String): Boolean
+
+    /** 앱 파일 경로와 기기 원본 URI 를 모두 받는다. */
+    suspend fun computeSha256(location: String): Result<String>
+
+    /** [sourceAudioFileFullPath] 는 기기 원본 URI 여도 된다. */
     suspend fun exportAudioToPublicStorage(
         sourceAudioFileFullPath: String,
         title: String,
         artist: String?,
         targetList: List<AudioExportTarget>,
-    ): Result<ExportedAudioInfo>
+    ): Result<ExportedAudioDto>
 
+    /** 음악 폴더에 넣고 그 MediaStore URI 를 돌려준다. 같은 이름·크기의 파일이 이미 있으면 그것을 돌려준다. */
+    suspend fun exportAudioToMusicFolder(
+        sourceAudioFileFullPath: String,
+        title: String,
+        artist: String?,
+    ): Result<String>
+
+    /** 확장자. 기기 원본 URI 는 확장자가 없어 형식을 따로 읽는다. */
+    suspend fun getAudioFileExt(location: String): Result<String>
+
+    /** 앱 파일 경로와 기기 원본 URI 를 모두 받는다. */
     suspend fun getFileSizeBytes(fileFullPath: String): Result<Long>
 
     suspend fun getImageFileInfo(fileFullPath: String): Result<ImageFileInfo>

@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenuItem
@@ -39,16 +41,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kintmin.presentation.animation.NowPlayingBars
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.artworkAccentFallback
-import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.theme.destructiveContent
-import com.kintmin.presentation.theme.overlayScrimStrong
-import com.kintmin.presentation.ui.common.AudioArtwork
-import com.kintmin.presentation.ui.common.JellyTubeDropdownMenu
-import com.kintmin.presentation.ui.common.rememberArtworkAccentColor
+import com.kintmin.presentation.component.artwork.AudioArtwork
+import com.kintmin.presentation.component.artwork.artworkAccentFallback
+import com.kintmin.presentation.component.artwork.rememberArtworkAccentColor
+import com.kintmin.presentation.designsystem.component.JellyTubeCardDefaults
+import com.kintmin.presentation.designsystem.component.JellyTubeDropdownMenu
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.playlist_detail.dialog.RemoveAudioMediaFromPlaylistDialog
 
 @Composable
@@ -72,6 +71,7 @@ fun PlaylistDetailListItemView(
     Card(
         modifier,
         shape = RectangleShape,
+        colors = JellyTubeCardDefaults.cardColors(),
     ) {
         RemoveAudioMediaFromPlaylistDialog(
             showDialog = isShowRemoveDialog,
@@ -127,13 +127,28 @@ fun PlaylistDetailListItemView(
                     placeholderIconSize = 16.dp,
                 ) {
 
+                    if (data.isAudioUnavailable && !isNowPlaying) {
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .background(JellyTubeTheme.colors.overlayScrimStrong),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.LinkOff,
+                                contentDescription = "원본 연결 끊김",
+                                tint = JellyTubeTheme.colors.overlayContent,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
                     if (isNowPlaying) {
                         // 기둥 색이 바로 이 그림에서 나온 색이라, 색을 끌어올린 기준과 같은 scrim 을
                         // 깔아야 임의의 앨범아트 위에서도 대비가 지켜진다.
                         Box(
                             modifier = Modifier
                                 .matchParentSize()
-                                .background(overlayScrimStrong),
+                                .background(JellyTubeTheme.colors.overlayScrimStrong),
                         )
                         // 기둥은 Canvas 라 스크린리더에 아무것도 남기지 않는다.
                         NowPlayingBars(
@@ -156,15 +171,13 @@ fun PlaylistDetailListItemView(
                 ) {
                     Text(
                         text = data.mediaName,
-                        fontSize = 14.sp,
-                        lineHeight = 14.sp,
+                        style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = data.subTitle,
-                        fontSize = 10.sp,
-                        lineHeight = 10.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -177,7 +190,7 @@ fun PlaylistDetailListItemView(
                         Icon(
                             imageVector = Icons.Rounded.MoreVert,
                             contentDescription = "더보기",
-                            tint = contentMuted,
+                            tint = JellyTubeTheme.colors.contentMuted,
                         )
                     }
 
@@ -210,7 +223,7 @@ fun PlaylistDetailListItemView(
                         if (canRemoveTrack) {
                             DropdownMenuItem(
                                 text = { Text("플레이리스트에서 빼기") },
-                                colors = MenuDefaults.itemColors(textColor = destructiveContent),
+                                colors = MenuDefaults.itemColors(textColor = JellyTubeTheme.colors.destructiveContent),
                                 onClick = {
                                     isMenuExpanded = false
                                     isShowRemoveDialog = true

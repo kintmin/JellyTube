@@ -20,10 +20,10 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.AudioArtwork
-import com.kintmin.presentation.ui.common.SelectionCheckIndicator
+import com.kintmin.presentation.component.artwork.AudioArtwork
+import com.kintmin.presentation.designsystem.component.JellyTubeCardDefaults
+import com.kintmin.presentation.designsystem.component.list.SelectionCheckIndicator
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.playlist_add.PlaylistAddIntent
 
 @Composable
@@ -35,6 +35,7 @@ fun PlaylistAddListItemView(
     Card(
         modifier,
         shape = RectangleShape,
+        colors = JellyTubeCardDefaults.cardColors(),
     ) {
         Row(modifier = Modifier
             .fillMaxWidth()
@@ -61,15 +62,13 @@ fun PlaylistAddListItemView(
             ) {
                 Text(
                     text = data.mediaName,
-                    fontSize = 14.sp,
-                    lineHeight = 14.sp,
+                    style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = data.subTitle,
-                    fontSize = 10.sp,
-                    lineHeight = 10.sp,
+                    style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

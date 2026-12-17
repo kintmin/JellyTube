@@ -1,6 +1,7 @@
 package com.kintmin.domain.audio_media.usecase
 
 import com.kintmin.domain.audio_edit.repository.AudioEditRepository
+import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.playlist.repository.PlaylistRepository
@@ -29,7 +30,8 @@ class CleanupAnomalousDataUseCase constructor(
 
         // 커밋 후 orphan row가 참조하던 파일 삭제
         orphanMediaList.forEach { media ->
-            deleteFileSafely(media.audioFileFullPath)
+            // 기기의 원본은 사용자가 다른 앱에서도 쓰는 파일이라 지우지 않는다.
+            (media.audioFile as? AudioFile.App)?.let { deleteFileSafely(it.fullPath) }
             media.editedAudioFileFullPath?.let { deleteFileSafely(it) }
             media.imageFileFullPath?.let { deleteFileSafely(it) }
             media.customImageFileFullPath?.let { deleteFileSafely(it) }
@@ -48,15 +50,16 @@ class CleanupAnomalousDataUseCase constructor(
         // 2) DB 어디에도 매칭되지 않는 고아 파일 삭제
         // 화이트리스트 = 남아있는 모든 음원의 오디오(원본+편집본)/이미지 전체경로 ∪ 플레이리스트 커스텀 이미지 ∪ 썸네일 편집 문서가 가리키는 그림
         val referencedFileFullPaths = buildSet {
-            audioMediaRepository.getAudioMediaListFlow().first().forEach { media ->
-                add(media.audioFileFullPath)
+            audioMediaRepository.getAudioMediaListIncludingSecret().getOrThrow().forEach { media ->
+                (media.audioFile as? AudioFile.App)?.let { add(it.fullPath) }
                 // 편집본도 오디오 디렉토리에 있어 파일 목록에 잡힌다. 빠뜨리면 정리 때 삭제된다.
                 media.editedAudioFileFullPath?.let { add(it) }
                 // 정본은 썸네일을 바꿔도 되돌릴 수 있게 남겨 두는 것이라 참조가 없어 보여도 지우지 않는다.
                 media.imageFileFullPath?.let { add(it) }
                 media.customImageFileFullPath?.let { add(it) }
             }
-            playlistRepository.getAllPlaylistFlow().first().forEach { playlist ->
+            // 플레이리스트는 일반과 비밀 사이를 오가지 않아 따로 읽어도 빠지는 것이 없다.
+            (playlistRepository.getGeneralPlaylistFlow().first() + playlistRepository.getSecretPlaylistFlow().first()).forEach { playlist ->
                 playlist.imageFileFullPath?.let { add(it) }
             }
             // 읽지 못하면 참조를 알 수 없으므로 정리를 멈춘다. 모르는 채로 지우면 문서의 레이어가 사라진다.

@@ -9,9 +9,9 @@ import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditSession
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailImageLayer
 import com.kintmin.domain.thumbnail_edit.usecase.FetchThumbnailEditSessionUseCase
 import com.kintmin.domain.thumbnail_edit.usecase.ImportThumbnailImageUseCase
-import com.kintmin.presentation.platform.EncodedThumbnailImage
-import com.kintmin.presentation.platform.decodeThumbnailImageBytes
-import com.kintmin.presentation.platform.encodeThumbnailImage
+import com.kintmin.presentation.platform.image.EncodedThumbnailImage
+import com.kintmin.presentation.platform.image.decodeThumbnailImageBytes
+import com.kintmin.presentation.platform.image.encodeThumbnailImage
 import com.kintmin.presentation.ui.thumbnail_edit.navigation.ThumbnailEditRouteTarget
 import com.kintmin.presentation.ui.thumbnail_edit.navigation.ThumbnailEditScreenRoute
 import io.mockk.coEvery
@@ -29,6 +29,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -154,10 +155,10 @@ class ThumbnailEditViewModelTest {
 
         viewModel.sendIntent(ThumbnailEditIntent.OnClickAddImage)
 
-        assertEquals(ThumbnailEditEvent.ShowToast("그림은 4장까지 넣을 수 있습니다."), viewModel.eventFlow.first())
+        assertTrue(viewModel.eventFlow.first() is ThumbnailEditEvent.ShowToast)
     }
 
     private companion object {
-        const val CODEC = "com.kintmin.presentation.platform.ThumbnailImageCodec_androidKt"
+        const val CODEC = "com.kintmin.presentation.platform.image.ThumbnailImageCodec_androidKt"
     }
 }

@@ -34,15 +34,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.platform.AppLogShareResult
-import com.kintmin.presentation.platform.rememberAppLogSharer
+import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
+import com.kintmin.presentation.designsystem.component.list.EmptyStateView
+import com.kintmin.presentation.designsystem.component.text_field.FloatingSearchFieldHeight
+import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.platform.rememberToaster
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.theme.topAppBarIconSize
-import com.kintmin.presentation.ui.common.DetailTopAppBar
-import com.kintmin.presentation.ui.common.EmptyStateView
-import com.kintmin.presentation.ui.common.FloatingSearchFieldHeight
+import com.kintmin.presentation.platform.share.AppLogShareResult
+import com.kintmin.presentation.platform.share.rememberAppLogSharer
 import com.kintmin.presentation.ui.setting.app_log.date_selector.AppLogDateSelectorView
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -96,7 +97,7 @@ fun AppLogScreen(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.Send,
-                            modifier = Modifier.size(topAppBarIconSize),
+                            modifier = Modifier.size(JellyTubeTopAppBarDefaults.iconSize),
                             contentDescription = "로그 전송",
                         )
                     }
@@ -113,7 +114,7 @@ fun AppLogScreen(
 
             if (uiState.logDateList.isNotEmpty()) {
                 AppLogDateSelectorView(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = screenHorizontalMargin, vertical = 8.dp),
                     dateList = uiState.logDateList,
                     selectedDate = uiState.selectedLogDate,
                     onSelectDate = { date -> sendIntent(AppLogIntent.OnClickLogDate(date)) },
@@ -138,7 +139,7 @@ private fun AppLogContentView(
                 .padding(top = topInset),
             contentAlignment = Alignment.Center,
         ) {
-            CircularProgressIndicator()
+            CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color)
         }
         return
     }
@@ -165,7 +166,7 @@ private fun AppLogContentView(
         ) { index, line ->
             if (index > 0) {
                 HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(horizontal = screenHorizontalMargin),
                     color = MaterialTheme.colorScheme.outlineVariant,
                 )
             }
@@ -186,7 +187,7 @@ private fun AppLogContentView(
                         .height(56.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator()
+                    CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color)
                 }
             }
         }
@@ -198,7 +199,7 @@ private fun AppLogLineView(line: AppLogLineUiState) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = screenHorizontalMargin, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (line.time != null) {
@@ -209,7 +210,7 @@ private fun AppLogLineView(line: AppLogLineUiState) {
                 Text(
                     text = line.time,
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
-                    color = contentMuted,
+                    color = JellyTubeTheme.colors.contentMuted,
                 )
                 line.type?.let { type ->
                     Text(
@@ -225,7 +226,7 @@ private fun AppLogLineView(line: AppLogLineUiState) {
                     Text(
                         text = tag,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.tertiary,
                     )
                 }
             }

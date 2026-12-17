@@ -23,6 +23,7 @@ kotlin {
             api(project(":shared:log"))
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.datetime)
+            implementation(libs.koin.core)
         }
         getByName("androidHostTest") {
             dependencies {

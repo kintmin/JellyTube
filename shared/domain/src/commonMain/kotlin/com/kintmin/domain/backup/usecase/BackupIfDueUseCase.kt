@@ -1,8 +1,8 @@
 package com.kintmin.domain.backup.usecase
 
-import com.kintmin.domain.backup.BackupSchedule
 import com.kintmin.domain.backup.model.BackupOutcome
 import com.kintmin.domain.backup.repository.BackupRepository
+import com.kintmin.domain.backup.rule.BackupSchedule
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
 

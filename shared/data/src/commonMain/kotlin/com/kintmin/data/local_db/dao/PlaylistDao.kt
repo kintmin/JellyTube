@@ -24,8 +24,11 @@ interface PlaylistDao {
     suspend fun getMaxSequence(): Int
 
     // 정렬하지 않았다면 sequence가 0이기 때문에 id 조건 필요
-    @Query("SELECT * FROM PLAYLIST ORDER BY sequence, id")
-    fun getPlaylistListFlow(): Flow<List<PlaylistEntity>>
+    @Query("SELECT * FROM PLAYLIST WHERE type NOT LIKE 'SECRET%' ORDER BY sequence, id")
+    fun getGeneralPlaylistListFlow(): Flow<List<PlaylistEntity>>
+
+    @Query("SELECT * FROM PLAYLIST WHERE type LIKE 'SECRET%' ORDER BY sequence, id")
+    fun getSecretPlaylistListFlow(): Flow<List<PlaylistEntity>>
 
     @Query("SELECT * FROM PLAYLIST ORDER BY sequence, id")
     suspend fun getAll(): List<PlaylistEntity>

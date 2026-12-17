@@ -7,6 +7,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.time.Duration.Companion.milliseconds
 
 class Debounce(private val debounceTimeMillis: Long) {
 
@@ -19,7 +20,7 @@ class Debounce(private val debounceTimeMillis: Long) {
         mutex.withLock {
             debounceJob?.cancel()
             debounceJob = CoroutineScope(currentCoroutineContext()).launch {
-                delay(debounceTimeMillis)
+                delay(debounceTimeMillis.milliseconds)
                 action()
             }
         }

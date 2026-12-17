@@ -1,12 +1,16 @@
 package com.kintmin.presentation.ui.listening_mode
 
-import com.kintmin.domain.app_setting.model.ListeningModeEffects
-import com.kintmin.domain.app_setting.model.ListeningModeLayout
-import com.kintmin.domain.app_setting.model.ListeningModePin
-import com.kintmin.domain.app_setting.model.ListeningModePlaybackBarStyle
+import com.kintmin.domain.listening_mode.model.ListeningModeEffects
+import com.kintmin.domain.listening_mode.model.ListeningModeLayout
+import com.kintmin.domain.listening_mode.model.ListeningModePin
+import com.kintmin.domain.listening_mode.model.ListeningModePlaybackBarStyle
 
 sealed interface ListeningModeIntent {
     data object OnRefresh : ListeningModeIntent
+
+    data object OnShown : ListeningModeIntent
+    data object OnHidden : ListeningModeIntent
+    data object OnEffectUnavailable : ListeningModeIntent
 
     /** 조작부가 아닌 빈 곳을 눌렀다. 조작부를 띄우거나 걷는다. */
     data object OnTapEmptyArea : ListeningModeIntent

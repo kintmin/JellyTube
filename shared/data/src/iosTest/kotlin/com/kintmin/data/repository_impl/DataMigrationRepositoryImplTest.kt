@@ -2,21 +2,21 @@ package com.kintmin.data.repository_impl
 
 import androidx.room.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.kintmin.data.file_share.client.MigrationDataSource
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_file.DirectoryFileManager
-import com.kintmin.data.network.data_source.MigrationDataSource
-import com.kintmin.domain.data_migration.MigrationPlanner
-import com.kintmin.domain.data_migration.model.MigrationAudioMedia
-import com.kintmin.domain.data_migration.model.MigrationEndpoint
-import com.kintmin.domain.data_migration.model.MigrationFile
-import com.kintmin.domain.data_migration.model.MigrationFileEntry
-import com.kintmin.domain.data_migration.model.MigrationFileKind
-import com.kintmin.domain.data_migration.model.MigrationFileUnavailableException
-import com.kintmin.domain.data_migration.model.MigrationRef
-import com.kintmin.domain.data_migration.model.MigrationSnapshot
-import com.kintmin.domain.data_migration.model.MigrationStagingArea
-import com.kintmin.domain.data_migration.model.MigrationTrackAddition
+import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
+import com.kintmin.domain.device_transfer.model.MigrationEndpoint
+import com.kintmin.domain.device_transfer.model.MigrationFile
+import com.kintmin.domain.device_transfer.model.MigrationFileEntry
+import com.kintmin.domain.device_transfer.model.MigrationFileKind
+import com.kintmin.domain.device_transfer.model.MigrationFileUnavailableException
+import com.kintmin.domain.device_transfer.model.MigrationRef
+import com.kintmin.domain.device_transfer.model.MigrationSnapshot
+import com.kintmin.domain.device_transfer.model.MigrationStagingArea
+import com.kintmin.domain.device_transfer.model.MigrationTrackAddition
+import com.kintmin.domain.device_transfer.rule.MigrationPlanner
 import com.kintmin.fileshare.MigrationManifestDto
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -67,6 +67,7 @@ class DataMigrationRepositoryImplTest {
             thumbnailEditProjectDao = db.thumbnailEditProjectDao(),
             stepDao = db.stepDao(),
             karaokePitchDao = db.karaokePitchDao(),
+            listenEventDao = db.listenEventDao(),
         )
         repository = DataMigrationRepositoryImpl(facade, DirectoryFileManager(root), FakeDataSource())
     }
@@ -168,7 +169,6 @@ class DataMigrationRepositoryImplTest {
 
         recording.moveFile(source, destination)
 
-        // 복사가 예외 없이 끊겨도 반쪽 파일이 목적지에 남지 않아야 한다 — 목적지에 직접 쓰지 않는다.
         assertEquals(listOf("$destination.part".toPath()), recording.openedSinks)
         assertTrue(byteArrayOf(1, 2, 3, 4).contentEquals(fileSystem.read(destination) { readByteArray() }))
         assertFalse(fileSystem.exists(source))

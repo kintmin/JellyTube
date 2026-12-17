@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11 이하. 이 구간에는 OS 기기 간 이전이 없어 이 규칙이 클라우드 백업만 지배한다.
-     아무것도 싣지 않는다 — 이유는 docs/DECISIONS.md. 비워 두면 "규칙 없음 = 전부" 로 읽히므로
-     영역마다 적는다. -->
+<!-- Android 11 이하. 클라우드 백업과 OS 기기 간 이전이 모두 이 규칙을 따른다. 아무것도 싣지
+     않는다 — 이유는 docs/DECISIONS.md. 비워 두면 "규칙 없음 = 전부" 로 읽히므로 영역마다 적는다. -->
 <full-backup-content>
     <exclude domain="root" path="." />
     <exclude domain="file" path="." />

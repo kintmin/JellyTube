@@ -15,7 +15,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-# taku910/mecab 의 mecab-ipadic. 배포물에 고지가 붙어야 해서 그 COPYING 을 사전 옆에 같이 싣는다(ipadic-COPYING.txt).
+# taku910/mecab 의 mecab-ipadic. 배포물에 고지가 붙어야 해서 그 COPYING(ipadic-COPYING.txt)을 앱과 사전의 Release 에 같이 싣는다.
 IPADIC_COMMIT = "61b90ba6e669dc2d7d533d4a80d206f3b31d52b1"
 IPADIC_BASE = f"https://raw.githubusercontent.com/taku910/mecab/{IPADIC_COMMIT}/mecab-ipadic"
 LEXICON_FILES = [
@@ -24,7 +24,7 @@ LEXICON_FILES = [
     "Noun.number", "Noun.org", "Noun.others", "Noun.place", "Noun.proper", "Noun.verbal",
     "Others", "Postp-col", "Postp", "Prefix", "Suffix", "Symbol", "Verb",
 ]
-OUTPUT = Path(__file__).resolve().parent.parent / "shared/data/src/commonMain/composeResources/files/ipadic.bin.gzip"
+OUTPUT = Path(__file__).resolve().parent.parent / "shared/data/dictionary/ipadic.bin.gzip"
 MAGIC = b"JTIPADIC"
 VERSION = 1
 FLAG_ATTACH = 1

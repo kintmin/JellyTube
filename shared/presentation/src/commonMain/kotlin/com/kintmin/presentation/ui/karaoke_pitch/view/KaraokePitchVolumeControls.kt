@@ -17,7 +17,6 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -31,9 +30,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.ui.common.JellyTubeDropdownMenu
+import com.kintmin.presentation.designsystem.component.JellyTubeDropdownMenu
+import com.kintmin.presentation.designsystem.component.JellyTubeSlider
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /** 낮은 창에서 슬라이더를 버튼 뒤의 창에 넣는다. 자주 바꾸는 값이 아니라 음표 화면 높이를 내줄 만하지 않다. */
 @Composable
@@ -50,7 +49,7 @@ fun KaraokePitchVolumeMenuButton(
 
     Box {
         IconButton(onClick = { isShowVolume = true }) {
-            Icon(imageVector = Icons.Rounded.Tune, contentDescription = "볼륨 조절", tint = contentMuted)
+            Icon(imageVector = Icons.Rounded.Tune, contentDescription = "볼륨 조절", tint = JellyTubeTheme.colors.contentMuted)
         }
         JellyTubeDropdownMenu(
             expanded = isShowVolume,
@@ -101,7 +100,7 @@ internal fun KaraokePitchVolumeRow(label: String, volume: Float, onChange: (Floa
                 modifier = Modifier.size(20.dp),
                 imageVector = if (isMuted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
                 contentDescription = if (isMuted) "$label 소리 켜기" else "$label 소리 끄기",
-                tint = contentMuted,
+                tint = JellyTubeTheme.colors.contentMuted,
             )
         }
         // 두 줄의 슬라이더 시작을 맞추려고 라벨 폭을 고정한다.
@@ -109,9 +108,9 @@ internal fun KaraokePitchVolumeRow(label: String, volume: Float, onChange: (Floa
             modifier = Modifier.width(56.dp),
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            color = contentMuted,
+            color = JellyTubeTheme.colors.contentMuted,
         )
-        Slider(
+        JellyTubeSlider(
             modifier = Modifier.weight(1f),
             value = volume,
             onValueChange = onChange,

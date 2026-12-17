@@ -15,9 +15,11 @@ sealed interface NavigationEvent {
 
     data object NavigateToSettings : NavigationEvent
     data object NavigateToSettingAppLog : NavigationEvent
-    data object NavigateToSettingDataMigrationShare : NavigationEvent
-    data object NavigateToSettingDataMigrationSync : NavigationEvent
     data object NavigateToStep : NavigationEvent
+
+    data object NavigateToMainAddAudioTab : NavigationEvent
+    data object NavigateToDataMigrationShare : NavigationEvent
+    data object NavigateToDataMigrationSync : NavigationEvent
 
     data object NavigateToPlayer : NavigationEvent
 

@@ -9,6 +9,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.skie)
     alias(libs.plugins.sentry.kmp)
+    alias(libs.plugins.aboutlibraries)
 }
 
 /**
@@ -23,6 +24,8 @@ kotlin {
         iosTarget.binaries.framework {
             // Swift 의 `import shared` 를 유지한다.
             baseName = "shared"
+            // 앱 실행 파일에 함께 링크돼야 아카이브가 심볼을 지우고 dSYM 이 하나로 모인다.
+            isStatic = true
             // Swift 가 직접 구현·호출하는 타입이 있는 모듈만 export 한다.
             // export 하지 않으면 코드는 프레임워크에 들어가지만 헤더에 나오지 않는다.
             export(project(":shared:domain"))
@@ -112,7 +115,7 @@ sentryKmp {
 // 래퍼가 그 안에서 모듈을 `shared.` 로 부르므로 Swift 6.4 부터 컴파일이 깨진다. Swift 가 쓰지 않는 타입이다.
 skie {
     features {
-        group("com.kintmin.domain.audio_media.ParallelDownloader") {
+        group("com.kintmin.domain.audio_media.rule.ParallelDownloader") {
             SuspendInterop.Enabled(false)
         }
     }

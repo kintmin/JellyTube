@@ -24,11 +24,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kintmin.domain.audio_edit.model.AudioEditTimeline
+import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss_dot_sss
-import com.kintmin.presentation.theme.JellyTubeButtonColors
-import com.kintmin.presentation.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.audio_edit.AudioEditIntent
 import com.kintmin.presentation.ui.audio_edit.AudioEditUiState
 import com.kintmin.presentation.ui.audio_edit.waveform.TimelineGrab
@@ -71,10 +71,10 @@ fun AudioEditControlsView(
             Text(
                 modifier = Modifier
                     .align(Alignment.End)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = screenHorizontalMargin, vertical = 8.dp),
                 text = "파형 불러오는 중 $percent%",
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface,
             )
         }
 
@@ -82,7 +82,7 @@ fun AudioEditControlsView(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp),
+                .padding(horizontal = screenHorizontalMargin, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Button(
@@ -133,10 +133,10 @@ fun AudioEditControlsView(
 
         data.gestureHint(grab)?.let { hint ->
             Text(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                modifier = Modifier.padding(horizontal = screenHorizontalMargin, vertical = 12.dp),
                 text = hint,
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
             )
         }
 
@@ -144,7 +144,7 @@ fun AudioEditControlsView(
             Text(
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 text = NO_AUDIO_MESSAGE,
-                fontSize = 15.sp,
+                style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.error,
             )
         }

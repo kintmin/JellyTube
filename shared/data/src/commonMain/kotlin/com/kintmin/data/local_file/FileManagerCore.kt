@@ -1,8 +1,8 @@
 package com.kintmin.data.local_file
 
-import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.audio_media.model.ImageFileInfo
-import com.kintmin.domain.lyrics.LyricsFile
+import com.kintmin.domain.common.suspendRunCatching
+import com.kintmin.domain.lyrics.rule.LyricsFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
@@ -30,7 +30,7 @@ internal interface AppDirectories {
 
 internal class FileManagerCore(
     private val directories: AppDirectories,
-    private val fileSystem: FileSystem = FileSystem.SYSTEM,
+    private val fileSystem: FileSystem = systemFileSystem,
 ) {
     // 경로를 조립해 받은 쪽이 거기에 쓰기도 하므로, 자리를 처음 쓸 때 디렉터리를 보장해 둔다.
     private val audio by lazy { directories.audio().ensured() }

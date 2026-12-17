@@ -21,18 +21,12 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.domain.audio_edit.model.AudioEditClip
 import com.kintmin.domain.audio_edit.model.AudioEditTimeline
 import com.kintmin.domain.audio_edit.model.AudioWaveform
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.accentContainer
-import com.kintmin.presentation.theme.accentContent
-import com.kintmin.presentation.theme.accentDeep
-import com.kintmin.presentation.theme.accentLight
-import com.kintmin.presentation.theme.accentMid
-import com.kintmin.presentation.theme.emptyTrack
-import com.kintmin.presentation.theme.overlayContent
-import com.kintmin.presentation.theme.overlayScrim
-import com.kintmin.presentation.ui.custom_ui.timeline.TimelineViewportState
-import com.kintmin.presentation.ui.custom_ui.timeline.rememberTimelineEdgeAutoScroller
-import com.kintmin.presentation.ui.custom_ui.timeline.rememberTimelineViewportState
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.gesture.timeline.TimelineViewportState
+import com.kintmin.presentation.gesture.timeline.rememberTimelineEdgeAutoScroller
+import com.kintmin.presentation.gesture.timeline.rememberTimelineViewportState
+import com.kintmin.presentation.ui.audio_edit.UNSELECTED_CLIP_BORDER_ALPHA
+import com.kintmin.presentation.ui.audio_edit.accentContainer
 
 /**
  * 편집 타임라인의 파형 영역. 조각을 고르고, 화면을 옮기고, 경계를 끌고, 조각을 옮기는 곳이다.
@@ -58,6 +52,7 @@ fun TimelineWaveformView(
     onClipMoved: (index: Int, positionMs: Long) -> Unit,
     onGrabChanged: (TimelineGrab?) -> Unit,
 ) {
+    val colors = JellyTubeTheme.colors
     val currentTimeline by rememberUpdatedState(timeline)
     val currentSelectedClipIndex by rememberUpdatedState(selectedClipIndex)
     val currentOnClipSelected by rememberUpdatedState(onClipSelected)
@@ -96,7 +91,7 @@ fun TimelineWaveformView(
         val trackRight = endX.coerceAtMost(size.width)
         if (trackRight > trackLeft) {
             drawRect(
-                color = emptyTrack,
+                color = colors.emptyTrack,
                 topLeft = Offset(x = trackLeft, y = 0f),
                 size = Size(width = trackRight - trackLeft, height = size.height),
             )
@@ -113,13 +108,13 @@ fun TimelineWaveformView(
             val isSelected = selectedClipIndex in group
             val clipSize = Size(width = (right - left).coerceAtLeast(1f), height = size.height)
             drawRoundRect(
-                color = if (isSelected) accentDeep else accentContainer,
+                color = if (isSelected) colors.accentDeep else accentContainer,
                 topLeft = Offset(x = left, y = 0f),
                 size = clipSize,
                 cornerRadius = clipCorner,
             )
             drawRoundRect(
-                color = if (isSelected) accentLight else accentContent.copy(alpha = 0.5f),
+                color = if (isSelected) colors.accentLight else colors.accentContent.copy(alpha = UNSELECTED_CLIP_BORDER_ALPHA),
                 topLeft = Offset(x = left, y = 0f),
                 size = clipSize,
                 cornerRadius = clipCorner,
@@ -127,22 +122,23 @@ fun TimelineWaveformView(
             )
         }
 
-        drawWaveformBars(viewport = viewport, waveform = waveform, timeline = timeline)
-        drawMergeSeams(viewport = viewport, timeline = timeline)
+        drawWaveformBars(colors = colors, viewport = viewport, waveform = waveform, timeline = timeline)
+        drawMergeSeams(colors = colors, viewport = viewport, timeline = timeline)
         drawClipGrips(
+            colors = colors,
             viewport = viewport,
             timeline = timeline,
             selectedClipIndex = selectedClipIndex,
             grab = grab,
             moveHandlePainter = moveHandlePainter,
         )
-        drawGrabHighlight(viewport = viewport, timeline = timeline, grab = grab)
+        drawGrabHighlight(colors = colors, viewport = viewport, timeline = timeline, grab = grab)
 
         // 결과물 끝 뒤는 저장되지 않는다
         if (endX < size.width) {
             val dimLeft = endX.coerceAtLeast(0f)
             drawRect(
-                color = overlayScrim,
+                color = colors.overlayScrim,
                 topLeft = Offset(x = dimLeft, y = 0f),
                 size = Size(width = size.width - dimLeft, height = size.height),
             )
@@ -150,7 +146,7 @@ fun TimelineWaveformView(
 
         // 기준선
         drawRect(
-            color = overlayContent,
+            color = colors.overlayContent,
             topLeft = Offset(x = viewport.xOf(baselineMs) - 1.dp.toPx(), y = 0f),
             size = Size(width = 2.dp.toPx(), height = size.height),
         )
@@ -158,7 +154,7 @@ fun TimelineWaveformView(
         // 미리듣기선
         previewPositionMs?.let { positionMs ->
             drawRect(
-                color = accentMid,
+                color = colors.accentMid,
                 topLeft = Offset(x = viewport.xOf(positionMs) - 1.dp.toPx(), y = 0f),
                 size = Size(width = 2.dp.toPx(), height = size.height),
             )

@@ -13,7 +13,7 @@ ORT_DIR=target/ort
 if [ "$(cat "$ORT_DIR/installed" 2>/dev/null)" != "$ORT_ZIP" ]; then
   rm -rf "$ORT_DIR"
   mkdir -p "$ORT_DIR"
-  curl -fsSL --retry 3 -o "$ORT_DIR/ort.zip" "https://github.com/kintmin/JellyTube/releases/download/ort/$ORT_ZIP"
+  curl -fsSL --retry 3 -o "$ORT_DIR/ort.zip" "https://github.com/kintmin/jellytube-releases/releases/download/ort/$ORT_ZIP"
   echo "$ORT_SHA256  $ORT_DIR/ort.zip" | shasum -a 256 -c -
   unzip -q "$ORT_DIR/ort.zip" -d "$ORT_DIR"
   rm "$ORT_DIR/ort.zip"

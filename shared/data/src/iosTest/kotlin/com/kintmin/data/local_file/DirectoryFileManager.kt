@@ -1,7 +1,9 @@
 package com.kintmin.data.local_file
 
-import com.kintmin.data.local_file.model.CopiedAudioInfo
-import com.kintmin.data.local_file.model.ExportedAudioInfo
+import com.kintmin.data.local_file.model.CopiedAudioDto
+import com.kintmin.data.local_file.model.DeviceAudioFileDto
+import com.kintmin.data.local_file.model.DeviceAudioMetadataDto
+import com.kintmin.data.local_file.model.ExportedAudioDto
 import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.domain.audio_media.model.ImageFileInfo
 import okio.FileSystem
@@ -24,14 +26,23 @@ internal class DirectoryFileManager(private val root: Path) : FileManager {
     override suspend fun copyImageFile(sourceFileNameWithExt: String, targetFileName: String): Result<String> = TODO()
     override suspend fun saveLyrics(text: String, fileName: String, synced: Boolean): Result<String> = TODO()
     override suspend fun fetchLyrics(fileNameWithExt: String): Result<String> = TODO()
-    override suspend fun copyAudioFromContentUri(contentUriString: String): Result<CopiedAudioInfo> = TODO()
-    override suspend fun saveUploadedAudio(sourceFileFullPath: String, originalFileName: String): Result<CopiedAudioInfo> = TODO()
+    override suspend fun copyAudioFromContentUri(contentUriString: String): Result<CopiedAudioDto> = TODO()
+    override suspend fun listDeviceAudio(): Result<List<DeviceAudioFileDto>> = TODO()
+    override suspend fun listPickedFolderAudio(folderId: String): Result<List<String>> = TODO()
+    override suspend fun computeSha256(location: String): Result<String> = TODO()
+    override suspend fun resolveDeviceAudioUri(contentUriString: String): Result<String?> = TODO()
+    override suspend fun readDeviceAudio(uri: String): Result<DeviceAudioMetadataDto> = TODO()
+    override suspend fun canReadDeviceAudio(uri: String): Boolean = TODO()
+    override suspend fun saveUploadedAudio(sourceFileFullPath: String, originalFileName: String): Result<CopiedAudioDto> = TODO()
     override suspend fun exportAudioToPublicStorage(
         sourceAudioFileFullPath: String,
         title: String,
         artist: String?,
         targetList: List<AudioExportTarget>,
-    ): Result<ExportedAudioInfo> = TODO()
+    ): Result<ExportedAudioDto> = TODO()
+    override suspend fun exportAudioToMusicFolder(sourceAudioFileFullPath: String, title: String, artist: String?): Result<String> = TODO()
+
+    override suspend fun getAudioFileExt(location: String): Result<String> = TODO()
     override suspend fun getFileSizeBytes(fileFullPath: String): Result<Long> = TODO()
     override suspend fun getImageFileInfo(fileFullPath: String): Result<ImageFileInfo> = TODO()
     override suspend fun deleteFileAtFullPath(fileFullPath: String): Result<Unit> = TODO()

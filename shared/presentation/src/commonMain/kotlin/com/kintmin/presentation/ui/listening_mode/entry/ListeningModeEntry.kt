@@ -3,8 +3,8 @@ package com.kintmin.presentation.ui.listening_mode.entry
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaListFlowUseCase
 import com.kintmin.log.AppLog
 import com.kintmin.log.model.ErrorLog
-import com.kintmin.presentation.port.PlaybackController
-import com.kintmin.presentation.port.model.toMediaControlData
+import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.port.playback.toMediaControlData
 import kotlinx.coroutines.flow.first
 
 enum class ListeningModeEntryResult { ENTER, ASK, FAILED }

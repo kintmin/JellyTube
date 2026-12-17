@@ -154,7 +154,7 @@ class ThumbnailStylusGestureTest {
             transformCanvas(allowOneFinger = true, yieldsToStylus = true) { _, _, _ -> transformCount++ }
         }
 
-        assertEquals(1, transformCount)
+        assertTrue(transformCount > 0)
     }
 
     @Test

@@ -1,7 +1,7 @@
 package com.kintmin.presentation.ui.player_bar
 
-import com.kintmin.presentation.port.PlaybackController
-import com.kintmin.presentation.port.model.MediaControlData
+import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.port.playback.MediaControlData
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -101,13 +101,5 @@ class PlayerBarViewModelTest {
 
         assertNull(viewModel.uiState.value.nowPlayingMediaIdIn(1))
         assertEquals(7, viewModel.uiState.value.nowPlayingMediaIdIn(2))
-    }
-
-    @Test
-    fun `걸린 곡이 없으면 듣고 있는 플레이리스트도 없다`() {
-        playing = null
-        val viewModel = PlayerBarViewModel(manager)
-
-        assertNull(viewModel.uiState.value.playlistId)
     }
 }

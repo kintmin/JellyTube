@@ -66,6 +66,7 @@ kotlin {
             implementation(libs.androidx.activity.compose)       // ActivityResult / BackHandler
             implementation(libs.androidx.core.ktx)
             implementation(libs.androidx.palette.ktx)
+            implementation(libs.androidx.window)                 // 창 크기
         }
 
         getByName("androidHostTest").dependencies {

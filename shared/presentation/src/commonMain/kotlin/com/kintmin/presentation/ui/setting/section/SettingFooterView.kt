@@ -16,8 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /**
  * 섹션 끝에 붙는 설명. 항목 줄과 헷갈리지 않게 제목 없이 한 단계 작은 글자로 쓰고,
@@ -38,14 +37,14 @@ fun SettingFooterView(text: String) {
                 imageVector = Icons.Outlined.Info,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
-                tint = contentMuted,
+                tint = JellyTubeTheme.colors.contentMuted,
             )
         }
         Text(
             modifier = Modifier.weight(1f),
             text = text,
             style = MaterialTheme.typography.bodySmall,
-            color = contentMuted,
+            color = JellyTubeTheme.colors.contentMuted,
         )
     }
 }
@@ -54,6 +53,6 @@ fun SettingFooterView(text: String) {
 @Composable
 private fun SettingFooterViewPreview() {
     JellyTubeTheme {
-        SettingFooterView(text = "하루 한 번 곡 목록, 재생목록, 가사, 걸음수를 저장합니다. 음원 파일은 싣지 않습니다.")
+        SettingFooterView(text = "하루 한 번 곡 목록, 플레이리스트, 가사, 걸음수를 저장합니다. 음원 파일은 싣지 않습니다.")
     }
 }

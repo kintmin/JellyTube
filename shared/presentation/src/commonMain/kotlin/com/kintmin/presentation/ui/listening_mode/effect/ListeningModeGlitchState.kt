@@ -6,9 +6,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.kintmin.presentation.platform.RainEffectGlitch
+import com.kintmin.presentation.platform.effect.RainEffectGlitch
 import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.seconds
 
 /** 지금 보이는 깨진 띠. 띠 사이에는 null 이고, 그동안은 다시 그릴 것이 없어 깨지도 않는다. */
 @Composable
@@ -21,9 +22,9 @@ fun rememberListeningModeGlitch(enabled: Boolean): RainEffectGlitch? {
         fun elapsedSeconds() = start.elapsedNow().inWholeMilliseconds / 1000.0
         while (true) {
             ListeningModeGlitchSchedule.nextBurst(elapsedSeconds()).forEach { band ->
-                delay(((band.startSeconds - elapsedSeconds()) * 1000).toLong().coerceAtLeast(0L))
+                delay((band.startSeconds - elapsedSeconds()).seconds)
                 current = band.glitch
-                delay((band.durationSeconds * 1000).toLong())
+                delay(band.durationSeconds.seconds)
                 current = null
             }
         }

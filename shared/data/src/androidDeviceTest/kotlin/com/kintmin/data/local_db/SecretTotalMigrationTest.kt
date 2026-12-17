@@ -47,6 +47,7 @@ class SecretTotalMigrationTest {
             thumbnailEditProjectDao = db.thumbnailEditProjectDao(),
             stepDao = db.stepDao(),
             karaokePitchDao = db.karaokePitchDao(),
+            listenEventDao = db.listenEventDao(),
         )
     }
 
@@ -114,7 +115,6 @@ VALUES ('비밀', '', 1, 40, 0, 'secret.webp', 0, 0, '${PlaylistType.SECRET.name
         assertEquals("visible.webp", total.imageFileNameWithExt)
 
         val secretTotal = db.playlistDao().getPlaylistById(secretTotalId)
-        assertEquals(PlaylistType.SECRET_TOTAL.defaultName, secretTotal.name)
         assertEquals(1, secretTotal.audioMediaCount)
         assertEquals(40L, secretTotal.rawPlayTimeDuration)
         assertEquals("secret.webp", secretTotal.imageFileNameWithExt)

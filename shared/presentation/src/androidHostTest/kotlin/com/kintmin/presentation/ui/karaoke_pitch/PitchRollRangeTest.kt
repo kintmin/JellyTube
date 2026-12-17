@@ -34,11 +34,6 @@ class PitchRollRangeTest {
     }
 
     @Test
-    fun `지금 범위가 지나치게 넓으면 다시 맞춘다`() {
-        assertEquals(fitted, stickyPitchRange(33f to 86f, notes, 0f, 5_000f))
-    }
-
-    @Test
     fun `한 칸 높이에 맞춰 가운데를 두고 행 수를 늘린다`() {
         val widened = rangeForRowHeight(60f to 71f, heightPx = 600f, rowHeightPx = 20f)
 

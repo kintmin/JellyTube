@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -20,7 +19,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.component.JellyTubeCardDefaults
+import com.kintmin.presentation.designsystem.component.JellyTubeSelectionControlDefaults
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 @Composable
 fun PlaylistDownloadSecretMoveView(
@@ -28,11 +29,11 @@ fun PlaylistDownloadSecretMoveView(
     moveSecretOnDevice: Boolean?,
     onSelect: (Boolean) -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, colors = JellyTubeCardDefaults.cardColors()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("비밀 플레이리스트에 있는 곡 ${titles.size}곡", style = MaterialTheme.typography.titleSmall)
             titles.forEach {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
             }
             Column(modifier = Modifier.selectableGroup()) {
                 ChoiceRow(
@@ -63,15 +64,20 @@ private fun ChoiceRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 8.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(MaterialTheme.shapes.small)
             .selectable(selected = isSelected, onClick = onClick, role = Role.RadioButton)
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioButton(selected = isSelected, onClick = null, modifier = Modifier.padding(12.dp))
+        RadioButton(
+            selected = isSelected,
+            onClick = null,
+            modifier = Modifier.padding(12.dp),
+            colors = JellyTubeSelectionControlDefaults.radioButtonColors(),
+        )
         Column(modifier = Modifier.padding(start = 4.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }

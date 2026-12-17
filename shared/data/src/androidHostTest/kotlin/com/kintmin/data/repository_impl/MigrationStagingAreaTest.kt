@@ -1,8 +1,8 @@
 package com.kintmin.data.repository_impl
 
-import com.kintmin.domain.data_migration.model.MigrationFile
-import com.kintmin.domain.data_migration.model.MigrationFileKind
-import com.kintmin.domain.data_migration.model.MigrationStagingArea
+import com.kintmin.domain.device_transfer.model.MigrationFile
+import com.kintmin.domain.device_transfer.model.MigrationFileKind
+import com.kintmin.domain.device_transfer.model.MigrationStagingArea
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest

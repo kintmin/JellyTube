@@ -1,10 +1,10 @@
 package com.kintmin.presentation.ui.playlist_download
 
-import com.kintmin.presentation.port.model.RunningTask
-import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationFailureItem
-import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageItem
-import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageKind
-import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationStageStatus
+import com.kintmin.presentation.component.list.FailureItem
+import com.kintmin.presentation.port.background_work.RunningTask
+import com.kintmin.presentation.ui.data_migration_receive.DataMigrationStageItem
+import com.kintmin.presentation.ui.data_migration_receive.DataMigrationStageKind
+import com.kintmin.presentation.ui.data_migration_receive.DataMigrationStageStatus
 
 data class PlaylistDownloadUiState(
     val phase: PlaylistDownloadPhase = PlaylistDownloadPhase.Reading,
@@ -73,7 +73,7 @@ sealed interface PlaylistDownloadPhase {
         val downloadedCount: Int,
         val alreadyOnDeviceCount: Int,
         val secretKeptCount: Int,
-        val failures: List<DataMigrationFailureItem>,
+        val failures: List<FailureItem>,
         /** 비공개·삭제된 곡은 다시 받아도 받을 수 없어 세지 않는다. */
         val hasRetryableFailures: Boolean,
     ) : PlaylistDownloadPhase

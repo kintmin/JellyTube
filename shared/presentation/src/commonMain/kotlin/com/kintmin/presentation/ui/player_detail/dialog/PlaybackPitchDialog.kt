@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,10 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kintmin.domain.audio_play_setting.PlaybackRange
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.JellyTubeDialog
+import com.kintmin.domain.playback.rule.PlaybackRange
+import com.kintmin.presentation.designsystem.component.JellyTubeSlider
+import com.kintmin.presentation.designsystem.component.dialog.JellyTubeDialog
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import kotlin.math.roundToInt
 
 @Composable
@@ -36,10 +35,9 @@ fun PlaybackPitchDialog(
             Text(
                 text = selectedSemitone.toPitchSemitoneText(),
                 color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
                 // 끌 때마다 바뀌는 글자다. 비례폭이면 가운데 정렬이 좌우로 흔들린다.
-                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
             )
             Spacer(modifier = Modifier.height(16.dp))
             Row(
@@ -52,7 +50,7 @@ fun PlaybackPitchDialog(
                     contentDescription = "피치 낮추기",
                     onClick = { selectedSemitone.previousPitchSemitone()?.let(onSelectSemitone) },
                 )
-                PlaybackAdjustSlider(
+                JellyTubeSlider(
                     modifier = Modifier.weight(1f),
                     value = selectedSemitone.toFloat(),
                     onValueChange = { value ->

@@ -25,11 +25,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.artworkBackdropFallback
-import com.kintmin.presentation.theme.overlayContentMuted
-import com.kintmin.presentation.theme.overlayContentSecondary
+import com.kintmin.presentation.component.artwork.artworkBackdropFallback
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /**
  * 가사 면의 빈 상태. 가사 찾기로 보내는 것은 [onClickSearch] 뿐이고, 이 뷰 밖의 면을 누르면
@@ -47,8 +44,8 @@ fun PlayerLyricsMissingView(
     ) {
         Text(
             text = "이 곡에는 가사가 없습니다",
-            color = overlayContentMuted,
-            fontSize = 16.sp,
+            color = JellyTubeTheme.colors.overlayContentMuted,
+            style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(4.dp))
@@ -64,13 +61,13 @@ fun PlayerLyricsMissingView(
                 modifier = Modifier.size(16.dp),
                 imageVector = Icons.Rounded.Search,
                 contentDescription = null,
-                tint = overlayContentSecondary,
+                tint = JellyTubeTheme.colors.overlayContentSecondary,
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = "가사 찾기",
-                color = overlayContentSecondary,
-                fontSize = 14.sp,
+                color = JellyTubeTheme.colors.overlayContentSecondary,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
             )
         }

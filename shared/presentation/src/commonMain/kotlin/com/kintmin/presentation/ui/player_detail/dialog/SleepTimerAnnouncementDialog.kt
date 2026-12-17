@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
@@ -28,12 +29,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.model.AudioMedia
+import com.kintmin.presentation.designsystem.component.dialog.JellyTubeDialog
+import com.kintmin.presentation.designsystem.component.list.SectionHeader
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.selectedFill
-import com.kintmin.presentation.ui.common.JellyTubeDialog
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.datetime.LocalDateTime
 
@@ -41,7 +42,8 @@ import kotlinx.datetime.LocalDateTime
 fun SleepTimerAnnouncementDialog(
     showDialog: Boolean,
     selectedMediaId: Int?,
-    selectableMediaList: List<AudioMedia>,
+    secretMediaList: List<AudioMedia>,
+    generalMediaList: List<AudioMedia>,
     onDismiss: () -> Unit,
     onSelect: (Int?) -> Unit,
 ) {
@@ -49,8 +51,8 @@ fun SleepTimerAnnouncementDialog(
         PlaybackDialogColumn(title = "마무리 음원") {
             Text(
                 text = "길이를 아는 음원만 고를 수 있습니다",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 6.dp),
             )
             Spacer(modifier = Modifier.height(16.dp))
@@ -67,26 +69,42 @@ fun SleepTimerAnnouncementDialog(
                         onClick = { onSelect(null) },
                     )
                 }
-                items(selectableMediaList, key = { it.id }) { media ->
-                    SleepTimerAnnouncementRow(
-                        name = media.name,
-                        description = media.playbackDuration?.to_hh_colon_mm_colon_ss().orEmpty(),
-                        isSelected = selectedMediaId == media.id,
-                        onClick = { onSelect(media.id) },
-                    )
+                // 켜 둔 사람은 대개 비밀 음원을 찾으러 왔다. 비밀 구역을 위에 둔다.
+                if (secretMediaList.isNotEmpty()) {
+                    item(key = "secret-header") { SectionHeader(text = "비밀 음원") }
+                    announcementItems(secretMediaList, selectedMediaId, onSelect)
+                    if (generalMediaList.isNotEmpty()) {
+                        item(key = "general-header") { SectionHeader(text = "음원", showDivider = true) }
+                    }
                 }
-                if (selectableMediaList.isEmpty()) {
+                announcementItems(generalMediaList, selectedMediaId, onSelect)
+                if (secretMediaList.isEmpty() && generalMediaList.isEmpty()) {
                     item {
                         Text(
                             text = "고를 수 있는 음원이 없습니다. 길이를 아는 음원을 먼저 추가해 주세요.",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.padding(vertical = 16.dp),
                         )
                     }
                 }
             }
         }
+    }
+}
+
+private fun LazyListScope.announcementItems(
+    mediaList: List<AudioMedia>,
+    selectedMediaId: Int?,
+    onSelect: (Int?) -> Unit,
+) {
+    items(mediaList, key = { it.id }) { media ->
+        SleepTimerAnnouncementRow(
+            name = media.name,
+            description = media.playbackDuration?.to_hh_colon_mm_colon_ss().orEmpty(),
+            isSelected = selectedMediaId == media.id,
+            onClick = { onSelect(media.id) },
+        )
     }
 }
 
@@ -104,7 +122,7 @@ private fun SleepTimerAnnouncementRow(
             // selectable 보다 먼저 잘라야 눌림 표시도 둥글게 번진다.
             .clip(MaterialTheme.shapes.medium)
             .background(
-                if (isSelected) selectedFill else Color.Transparent,
+                if (isSelected) JellyTubeTheme.colors.selectedFill else Color.Transparent,
             )
             .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
@@ -114,7 +132,7 @@ private fun SleepTimerAnnouncementRow(
             Text(
                 text = name,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 15.sp,
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -122,8 +140,8 @@ private fun SleepTimerAnnouncementRow(
             if (description.isNotEmpty()) {
                 Text(
                     text = description,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -148,7 +166,8 @@ private fun SleepTimerAnnouncementDialogPreview() {
         SleepTimerAnnouncementDialog(
             showDialog = true,
             selectedMediaId = 2,
-            selectableMediaList = listOf(
+            secretMediaList = listOf(previewAnnouncement(id = 3, name = "혼자 듣는 자장가")),
+            generalMediaList = listOf(
                 previewAnnouncement(id = 1, name = "잘 자요"),
                 previewAnnouncement(id = 2, name = "좋은 꿈 꾸세요"),
             ),
@@ -165,7 +184,8 @@ private fun SleepTimerAnnouncementDialogEmptyPreview() {
         SleepTimerAnnouncementDialog(
             showDialog = true,
             selectedMediaId = null,
-            selectableMediaList = emptyList(),
+            secretMediaList = emptyList(),
+            generalMediaList = emptyList(),
             onDismiss = {},
             onSelect = {},
         )
@@ -179,7 +199,7 @@ private fun previewAnnouncement(id: Int, name: String) = AudioMedia(
     artist = "아티스트",
     description = "",
     audioDuration = 12.seconds,
-    audioFileFullPath = "/audio/$id.m4a",
+    audioFile = AudioFile.App("/audio/$id.m4a"),
     imageFileFullPath = null,
     createdTime = LocalDateTime(2026, 11, 19, 0, 0),
 )

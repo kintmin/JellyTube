@@ -35,12 +35,14 @@ object DeepLinkParser {
 
                 when (pathSegments.getOrNull(2)) {
                     DeepLinkConstants.Path.APP_LOG -> intents += NavigationEvent.NavigateToSettingAppLog
-                    DeepLinkConstants.Path.DATA_MIGRATION_SHARE -> {
-                        intents += NavigationEvent.NavigateToSettingDataMigrationShare
-                        if (pathSegments.getOrNull(3) == DeepLinkConstants.Path.SYNC) {
-                            intents += NavigationEvent.NavigateToSettingDataMigrationSync
-                        }
-                    }
+                }
+            }
+
+            DeepLinkConstants.Path.DATA_MIGRATION_SHARE -> {
+                intents += NavigationEvent.NavigateToMainAddAudioTab
+                intents += NavigationEvent.NavigateToDataMigrationShare
+                if (pathSegments.getOrNull(2) == DeepLinkConstants.Path.SYNC) {
+                    intents += NavigationEvent.NavigateToDataMigrationSync
                 }
             }
 

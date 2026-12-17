@@ -1,7 +1,11 @@
 package com.kintmin.data.local_file
 
+import android.Manifest
+import android.content.ContentResolver
+import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
@@ -10,21 +14,25 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.provider.OpenableColumns
-import com.kintmin.data.backup.BackupFiles
-import com.kintmin.data.local_file.model.CopiedAudioInfo
-import com.kintmin.data.local_file.model.ExportedAudioInfo
+import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
+import com.kintmin.data.local_file.backup.BackupFiles
+import com.kintmin.data.local_file.model.CopiedAudioDto
+import com.kintmin.data.local_file.model.DeviceAudioFileDto
+import com.kintmin.data.local_file.model.DeviceAudioMetadataDto
+import com.kintmin.data.local_file.model.ExportedAudioDto
 import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.domain.common.suspendRunCatching
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okio.Path
+import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.InputStream
 import java.security.MessageDigest
 import java.util.UUID
-import androidx.core.net.toUri
-import okio.Path
-import okio.Path.Companion.toOkioPath
 
 internal class FileManagerImpl(
     private val appContext: Context,
@@ -105,24 +113,12 @@ internal class FileManagerImpl(
 
     override suspend fun fetchLyrics(fileNameWithExt: String) = core.fetchLyrics(fileNameWithExt)
 
-    override suspend fun copyAudioFromContentUri(contentUriString: String): Result<CopiedAudioInfo> = suspendRunCatching {
+    override suspend fun copyAudioFromContentUri(contentUriString: String): Result<CopiedAudioDto> = suspendRunCatching {
         withContext(Dispatchers.IO) {
             val uri = contentUriString.toUri()
             val contentResolver = appContext.contentResolver
 
-            val (displayName, mimeType) = contentResolver.query(
-                uri,
-                arrayOf(OpenableColumns.DISPLAY_NAME, MediaStore.MediaColumns.MIME_TYPE),
-                null, null, null,
-            )?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    val mimeIdx = cursor.getColumnIndex(MediaStore.MediaColumns.MIME_TYPE)
-                    val name = if (nameIdx >= 0) cursor.getString(nameIdx) else null
-                    val mime = if (mimeIdx >= 0) cursor.getString(mimeIdx) else null
-                    name to mime
-                } else null to null
-            } ?: (null to null)
+            val (displayName, mimeType) = queryNameAndMime(uri)
 
             val targetExt = resolveAudioExt(mimeType, displayName)
             val fileName = UUID.randomUUID().toString()
@@ -143,9 +139,9 @@ internal class FileManagerImpl(
 
             val sha256Hex = digest.digest().joinToString("") { "%02x".format(it) }
 
-            val metadata = extractAudioMetadata(targetFile, fileName)
+            val metadata = extractAudioMetadata(targetFile.absolutePath, fileName)
 
-            CopiedAudioInfo(
+            CopiedAudioDto(
                 fileNameWithExt = fileNameWithExt,
                 sha256Hex = sha256Hex,
                 title = metadata.title?.takeIf { it.isNotBlank() } ?: displayName?.substringBeforeLast("."),
@@ -156,7 +152,22 @@ internal class FileManagerImpl(
         }
     }
 
-    override suspend fun saveUploadedAudio(sourceFileFullPath: String, originalFileName: String): Result<CopiedAudioInfo> = suspendRunCatching {
+    private fun queryNameAndMime(uri: Uri): Pair<String?, String?> =
+        appContext.contentResolver.query(
+            uri,
+            arrayOf(OpenableColumns.DISPLAY_NAME, MediaStore.MediaColumns.MIME_TYPE),
+            null, null, null,
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                val mimeIdx = cursor.getColumnIndex(MediaStore.MediaColumns.MIME_TYPE)
+                val name = if (nameIdx >= 0) cursor.getString(nameIdx) else null
+                val mime = if (mimeIdx >= 0) cursor.getString(mimeIdx) else null
+                name to mime
+            } else null to null
+        } ?: (null to null)
+
+    override suspend fun saveUploadedAudio(sourceFileFullPath: String, originalFileName: String): Result<CopiedAudioDto> = suspendRunCatching {
         withContext(Dispatchers.IO) {
             val uploadedName = UploadedAudioFileName(originalFileName)
             val fileName = UUID.randomUUID().toString()
@@ -177,9 +188,9 @@ internal class FileManagerImpl(
             }
             val sha256Hex = digest.digest().joinToString("") { "%02x".format(it) }
 
-            val metadata = extractAudioMetadata(targetFile, fileName)
+            val metadata = extractAudioMetadata(targetFile.absolutePath, fileName)
 
-            CopiedAudioInfo(
+            CopiedAudioDto(
                 fileNameWithExt = fileNameWithExt,
                 sha256Hex = sha256Hex,
                 title = metadata.title?.takeIf { it.isNotBlank() } ?: uploadedName.fallbackTitle,
@@ -190,10 +201,10 @@ internal class FileManagerImpl(
         }
     }
 
-    private suspend fun extractAudioMetadata(file: File, imageFileName: String): AudioMetadata {
+    private suspend fun extractAudioMetadata(location: String, imageFileName: String): AudioMetadata {
         val retriever = MediaMetadataRetriever()
         return suspendRunCatching {
-            retriever.setDataSource(file.absolutePath)
+            retriever.setAudioSource(appContext, location)
             val title = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
             val artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
             val durationMs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
@@ -253,57 +264,212 @@ internal class FileManagerImpl(
         return displayName?.substringAfterLast(".", "")?.ifBlank { null } ?: "mp3"
     }
 
+    // Android 는 고른 폴더를 복사하지 않고 MediaStore 의 기기 폴더로 등록한다.
+    override suspend fun listPickedFolderAudio(folderId: String): Result<List<String>> =
+        Result.failure(UnsupportedOperationException("Android 는 기기 폴더로 등록합니다."))
+
+    override suspend fun listDeviceAudio(): Result<List<DeviceAudioFileDto>> = suspendRunCatching {
+        withContext(Dispatchers.IO) {
+            val collection = deviceAudioCollection()
+            val folderColumn = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                MediaStore.Audio.Media.RELATIVE_PATH
+            } else {
+                @Suppress("DEPRECATION")
+                MediaStore.Audio.Media.DATA
+            }
+            val volumeColumn = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) MediaStore.Audio.Media.VOLUME_NAME else folderColumn
+            val files = mutableListOf<DeviceAudioFileDto>()
+            appContext.contentResolver.query(
+                collection,
+                arrayOf(MediaStore.Audio.Media._ID, folderColumn, volumeColumn),
+                // 빼지 않으면 앱이 깐 알림음 폴더가 하나씩 따로 떠서 음악 폴더가 묻힌다.
+                "${MediaStore.Audio.Media.IS_MUSIC} != 0", null, null,
+            )?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val raw = cursor.getString(1) ?: continue
+                    val folder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        deviceAudioFolderName(volumeName = cursor.getString(2), relativePath = raw)
+                    } else {
+                        File(raw).parent ?: continue
+                    }
+                    files += DeviceAudioFileDto(
+                        uri = ContentUris.withAppendedId(collection, cursor.getLong(0)).toString(),
+                        folder = folder,
+                    )
+                }
+            } ?: throw Exception("기기 음원 목록을 읽을 수 없습니다.")
+            files
+        }
+    }
+
+    override suspend fun resolveDeviceAudioUri(contentUriString: String): Result<String?> = suspendRunCatching {
+        withContext(Dispatchers.IO) {
+            // 선택기가 준 일시 허가는 MediaStore 주소에도 걸려 조회가 통과하지만, 앱을 다시 켜면 사라져 끊긴 곡이 된다.
+            if (!hasDeviceAudioPermission()) return@withContext null
+            val uri = contentUriString.toUri()
+            val mediaUri = when {
+                uri.authority == MediaStore.AUTHORITY -> uri
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ->
+                    // 문서 제공자가 MediaStore 에 없는 파일(.nomedia 폴더·SD 카드 일부)을 주면 던진다.
+                    runCatching { MediaStore.getMediaUri(appContext, uri) }.getOrNull()
+                else -> null
+            } ?: return@withContext null
+            // 파일 테이블 URI 로 올 수도 있어 음원 URI 로 맞춘다. 같은 파일이 한 문자열로만 저장돼야 한다.
+            val id = runCatching { ContentUris.parseId(mediaUri) }.getOrNull()?.takeIf { it >= 0 } ?: return@withContext null
+            val audioUri = ContentUris.withAppendedId(deviceAudioCollection(), id)
+            val exists = appContext.contentResolver.query(
+                audioUri, arrayOf(MediaStore.Audio.Media._ID), null, null, null,
+            )?.use { it.moveToFirst() } ?: false
+            if (exists) audioUri.toString() else null
+        }
+    }
+
+    private fun hasDeviceAudioPermission(): Boolean {
+        val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_AUDIO
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+        return ContextCompat.checkSelfPermission(appContext, permission) == PackageManager.PERMISSION_GRANTED
+    }
+
+    override suspend fun readDeviceAudio(uri: String): Result<DeviceAudioMetadataDto> = suspendRunCatching {
+        withContext(Dispatchers.IO) {
+            val contentUri = uri.toUri()
+            val displayName = appContext.contentResolver.query(
+                contentUri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null,
+            )?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+
+            val sha256Hex = sha256Hex(uri)
+            val metadata = extractAudioMetadata(uri, UUID.randomUUID().toString())
+            DeviceAudioMetadataDto(
+                sha256Hex = sha256Hex,
+                title = metadata.title?.takeIf { it.isNotBlank() } ?: displayName?.substringBeforeLast("."),
+                artist = metadata.artist?.takeIf { it.isNotBlank() },
+                durationMs = metadata.durationMs,
+                imageFileNameWithExt = metadata.imageFileNameWithExt,
+            )
+        }
+    }
+
+    override suspend fun computeSha256(location: String): Result<String> = suspendRunCatching {
+        withContext(Dispatchers.IO) { sha256Hex(location) }
+    }
+
+    private fun sha256Hex(location: String): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val input = appContext.contentResolver.openInputStream(audioLocationUri(location)) ?: throw Exception("음원을 열 수 없습니다.")
+        input.use { stream ->
+            val buffer = ByteArray(8192)
+            var bytesRead: Int
+            while (stream.read(buffer).also { bytesRead = it } != -1) {
+                digest.update(buffer, 0, bytesRead)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    override suspend fun canReadDeviceAudio(uri: String): Boolean = withContext(Dispatchers.IO) {
+        runCatching { appContext.contentResolver.openFileDescriptor(uri.toUri(), "r")?.close() != null }
+            .getOrDefault(false)
+    }
+
+    /** 모든 저장소(SD 카드 포함)를 본다. 내보내기는 기본 저장소에만 쓰므로 [exportCollection] 과 다르다. */
+    private fun deviceAudioCollection(): Uri =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+        } else {
+            @Suppress("DEPRECATION")
+            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+        }
+
     override suspend fun exportAudioToPublicStorage(
         sourceAudioFileFullPath: String,
         title: String,
         artist: String?,
         targetList: List<AudioExportTarget>,
-    ): Result<ExportedAudioInfo> = suspendRunCatching {
+    ): Result<ExportedAudioDto> = suspendRunCatching {
         withContext(Dispatchers.IO) {
-            val distinctTargetList = targetList.distinct()
-            if (distinctTargetList.isEmpty()) throw Exception("내보낼 용도를 하나 이상 선택해야 합니다.")
-
-            val sourceFile = File(sourceAudioFileFullPath)
-            if (!sourceFile.isFile) throw Exception("내보낼 음원 파일을 찾을 수 없습니다.")
-
-            val ext = sourceFile.extension.ifBlank { "mp3" }
-            val mimeType = resolveExportMimeType(ext)
-            val sourceSize = sourceFile.length()
-            val fileNameBase = buildExportFileNameBase(title, artist)
-
-            // 파일명은 첫 대상 기준으로 한 번만 확정해 모든 대상에 같은 이름을 쓴다.
-            // 용도별로 이름이 갈리면 사용자가 목록마다 다른 이름을 보게 된다.
-            val displayNameWithExt = ExportFileName.resolve(
-                fileNameBase = fileNameBase,
-                ext = ext,
-                sourceSize = sourceSize,
-                existingSizes = findExportedFileSizes(exportDirType(distinctTargetList.first())),
-                maxConflictRetry = MAX_EXPORT_NAME_CONFLICT_RETRY,
-            )
-
-            var exportedAny = false
-            distinctTargetList.forEach { target ->
-                val dirType = exportDirType(target)
-                // 용도별로 따로 검사해서, 일부만 지워진 상태에서도 빠진 것만 채운다.
-                if (findExportedFileSize(dirType, displayNameWithExt) == sourceSize) return@forEach
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    insertExportedAudio(sourceFile, dirType, displayNameWithExt, mimeType)
-                } else {
-                    insertExportedAudioLegacy(sourceFile, dirType, displayNameWithExt, mimeType, target)
-                }
-                exportedAny = true
-            }
-
-            ExportedAudioInfo(
-                displayNameWithExt = displayNameWithExt,
-                alreadyExported = !exportedAny,
+            val dirTypes = targetList.distinct().map(::exportDirType)
+            if (dirTypes.isEmpty()) throw Exception("내보낼 용도를 하나 이상 선택해야 합니다.")
+            val exported = exportToPublicDirs(sourceAudioFileFullPath, title, artist, dirTypes)
+            ExportedAudioDto(
+                displayNameWithExt = exported.displayNameWithExt,
+                alreadyExported = !exported.insertedAny,
             )
         }
     }
 
+    override suspend fun exportAudioToMusicFolder(
+        sourceAudioFileFullPath: String,
+        title: String,
+        artist: String?,
+    ): Result<String> = suspendRunCatching {
+        withContext(Dispatchers.IO) {
+            val exported = exportToPublicDirs(sourceAudioFileFullPath, title, artist, listOf(Environment.DIRECTORY_MUSIC))
+                .itemUris.single()
+            // 내보내기는 기본 저장소 컬렉션 주소를 준다. 등록·해석과 같은 문자열이어야 같은 파일로 알아본다.
+            ContentUris.withAppendedId(deviceAudioCollection(), ContentUris.parseId(exported)).toString()
+        }
+    }
+
+    private class ExportSource(val ext: String, val size: Long, val open: () -> InputStream)
+
+    private class ExportedItems(val displayNameWithExt: String, val insertedAny: Boolean, val itemUris: List<Uri>)
+
+    private fun openExportSource(location: String): ExportSource {
+        if (!location.startsWith("${ContentResolver.SCHEME_CONTENT}://")) {
+            val file = File(location)
+            if (!file.isFile) throw Exception("내보낼 음원 파일을 찾을 수 없습니다.")
+            return ExportSource(file.extension.ifBlank { "mp3" }, file.length()) { FileInputStream(file) }
+        }
+        val uri = location.toUri()
+        val contentResolver = appContext.contentResolver
+        val (displayName, mimeType) = queryNameAndMime(uri)
+        val size = contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length }?.takeIf { it >= 0 }
+            ?: throw Exception("내보낼 음원을 찾을 수 없습니다.")
+        return ExportSource(resolveAudioExt(mimeType, displayName), size) {
+            contentResolver.openInputStream(uri) ?: throw Exception("내보낼 음원을 열 수 없습니다.")
+        }
+    }
+
+    private fun exportToPublicDirs(
+        sourceLocation: String,
+        title: String,
+        artist: String?,
+        dirTypes: List<String>,
+    ): ExportedItems {
+        val source = openExportSource(sourceLocation)
+        val mimeType = resolveExportMimeType(source.ext)
+
+        // 파일명은 첫 대상 기준으로 한 번만 확정해 모든 대상에 같은 이름을 쓴다.
+        // 용도별로 이름이 갈리면 사용자가 목록마다 다른 이름을 보게 된다.
+        val displayNameWithExt = ExportFileName.resolve(
+            fileNameBase = buildExportFileNameBase(title, artist),
+            ext = source.ext,
+            sourceSize = source.size,
+            existingSizes = findExportedFileSizes(dirTypes.first()),
+            maxConflictRetry = MAX_EXPORT_NAME_CONFLICT_RETRY,
+        )
+
+        var insertedAny = false
+        val itemUris = dirTypes.map { dirType ->
+            // 용도별로 따로 검사해서, 일부만 지워진 상태에서도 빠진 것만 채운다.
+            findExportedItem(dirType, displayNameWithExt)
+                ?.takeIf { it.second == source.size }
+                ?.let { return@map it.first }
+
+            insertedAny = true
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                insertExportedAudio(source, dirType, displayNameWithExt, mimeType)
+            } else {
+                insertExportedAudioLegacy(source, dirType, displayNameWithExt, mimeType)
+            }
+        }
+        return ExportedItems(displayNameWithExt, insertedAny, itemUris)
+    }
+
     private fun exportDirType(target: AudioExportTarget): String = when (target) {
-        AudioExportTarget.MUSIC -> Environment.DIRECTORY_MUSIC
         AudioExportTarget.ALARM -> Environment.DIRECTORY_ALARMS
         AudioExportTarget.NOTIFICATION -> Environment.DIRECTORY_NOTIFICATIONS
         AudioExportTarget.RINGTONE -> Environment.DIRECTORY_RINGTONES
@@ -326,11 +492,11 @@ internal class FileManagerImpl(
      * IS_PENDING을 0으로 내리는 시점에 그 스캔이 돌아서 MediaScannerConnection 호출도 필요 없다.
      */
     private fun insertExportedAudio(
-        sourceFile: File,
+        source: ExportSource,
         dirType: String,
         displayNameWithExt: String,
         mimeType: String?,
-    ) {
+    ): Uri {
         val contentResolver = appContext.contentResolver
         val pendingValues = ContentValues().apply {
             put(MediaStore.Audio.Media.DISPLAY_NAME, displayNameWithExt)
@@ -344,7 +510,7 @@ internal class FileManagerImpl(
 
         runCatching {
             contentResolver.openOutputStream(itemUri, "w")?.use { output ->
-                FileInputStream(sourceFile).use { input -> input.copyTo(output) }
+                source.open().use { input -> input.copyTo(output) }
             } ?: throw Exception("공용 저장소 파일을 열 수 없습니다.")
         }.onFailure { throwable ->
             // IS_PENDING으로 남은 항목은 사용자에게 0바이트 파일로 보이고 다음 중복 판정도 망친다.
@@ -358,6 +524,7 @@ internal class FileManagerImpl(
             null,
             null,
         )
+        return itemUri
     }
 
     /**
@@ -366,19 +533,18 @@ internal class FileManagerImpl(
      */
     @Suppress("DEPRECATION")
     private fun insertExportedAudioLegacy(
-        sourceFile: File,
+        source: ExportSource,
         dirType: String,
         displayNameWithExt: String,
         mimeType: String?,
-        target: AudioExportTarget,
-    ) {
+    ): Uri {
         val targetDir = Environment.getExternalStoragePublicDirectory(dirType).resolve(EXPORT_DIR_NAME)
         if (!targetDir.exists() && !targetDir.mkdirs()) {
             throw Exception("공용 저장소 디렉토리를 만들 수 없습니다: ${targetDir.absolutePath}")
         }
         val targetFile = targetDir.resolve(displayNameWithExt)
 
-        FileInputStream(sourceFile).use { input ->
+        source.open().use { input ->
             FileOutputStream(targetFile).use { output -> input.copyTo(output) }
         }
 
@@ -388,13 +554,13 @@ internal class FileManagerImpl(
             mimeType?.let { put(MediaStore.Audio.Media.MIME_TYPE, it) }
             // 28 이하에선 이 컬럼들이 실제로 먹는다. 29+와 동작을 맞추기 위해 복사한 디렉토리에
             // 대응하는 플래그만 1로 넣는다 — 전부 1로 넣으면 음악 앱에 같은 곡이 여러 번 뜬다.
-            put(MediaStore.Audio.Media.IS_MUSIC, if (target == AudioExportTarget.MUSIC) 1 else 0)
-            put(MediaStore.Audio.Media.IS_ALARM, if (target == AudioExportTarget.ALARM) 1 else 0)
-            put(MediaStore.Audio.Media.IS_NOTIFICATION, if (target == AudioExportTarget.NOTIFICATION) 1 else 0)
-            put(MediaStore.Audio.Media.IS_RINGTONE, if (target == AudioExportTarget.RINGTONE) 1 else 0)
+            put(MediaStore.Audio.Media.IS_MUSIC, if (dirType == Environment.DIRECTORY_MUSIC) 1 else 0)
+            put(MediaStore.Audio.Media.IS_ALARM, if (dirType == Environment.DIRECTORY_ALARMS) 1 else 0)
+            put(MediaStore.Audio.Media.IS_NOTIFICATION, if (dirType == Environment.DIRECTORY_NOTIFICATIONS) 1 else 0)
+            put(MediaStore.Audio.Media.IS_RINGTONE, if (dirType == Environment.DIRECTORY_RINGTONES) 1 else 0)
         }
 
-        appContext.contentResolver.insert(exportCollection(), values)
+        return appContext.contentResolver.insert(exportCollection(), values)
             ?: throw Exception("MediaStore에 항목을 등록할 수 없습니다: ${targetFile.absolutePath}")
     }
 
@@ -470,7 +636,7 @@ internal class FileManagerImpl(
     }
 
     /** 대상 디렉토리에 같은 이름의 항목이 있으면 그 크기를, 없으면 null을 돌려준다. */
-    private fun findExportedFileSize(dirType: String, displayNameWithExt: String): Long? {
+    private fun findExportedItem(dirType: String, displayNameWithExt: String): Pair<Uri, Long>? {
         val selection: String
         val selectionArgs: Array<String>
 
@@ -489,12 +655,12 @@ internal class FileManagerImpl(
 
         return appContext.contentResolver.query(
             exportCollection(),
-            arrayOf(MediaStore.Audio.Media.SIZE),
+            arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.SIZE),
             selection,
             selectionArgs,
             null,
         )?.use { cursor ->
-            if (cursor.moveToFirst()) cursor.getLong(0) else null
+            if (cursor.moveToFirst()) ContentUris.withAppendedId(exportCollection(), cursor.getLong(0)) to cursor.getLong(1) else null
         }
     }
 
@@ -518,7 +684,26 @@ internal class FileManagerImpl(
         else -> null
     }
 
-    override suspend fun getFileSizeBytes(fileFullPath: String) = core.getFileSizeBytes(fileFullPath)
+    override suspend fun getAudioFileExt(location: String): Result<String> = suspendRunCatching {
+        if (!location.startsWith("${ContentResolver.SCHEME_CONTENT}://")) {
+            return@suspendRunCatching location.substringAfterLast('/').substringAfterLast('.', "")
+        }
+        withContext(Dispatchers.IO) {
+            val (displayName, mimeType) = queryNameAndMime(location.toUri())
+            resolveAudioExt(mimeType, displayName)
+        }
+    }
+
+    override suspend fun getFileSizeBytes(fileFullPath: String): Result<Long> {
+        if (!fileFullPath.startsWith("${ContentResolver.SCHEME_CONTENT}://")) return core.getFileSizeBytes(fileFullPath)
+        return suspendRunCatching {
+            withContext(Dispatchers.IO) {
+                appContext.contentResolver.openAssetFileDescriptor(fileFullPath.toUri(), "r")?.use { it.length }
+                    ?.takeIf { it >= 0 }
+                    ?: throw Exception("파일 용량을 읽을 수 없습니다.")
+            }
+        }
+    }
 
     override suspend fun getImageFileInfo(fileFullPath: String) = core.getImageFileInfo(fileFullPath)
 

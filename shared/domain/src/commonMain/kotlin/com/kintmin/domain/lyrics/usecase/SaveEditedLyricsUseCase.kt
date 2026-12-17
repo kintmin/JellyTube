@@ -20,6 +20,7 @@ class SaveEditedLyricsUseCase(
 
         return applyLyricsToAudioMediaUseCase(
             audioMediaId = audioMediaId,
+            isUserEdit = true,
             plainLyrics = null,
             syncedLyrics = serialize { it.text },
             translationLyrics = if (hasTranslation) serialize { it.translation } else null,

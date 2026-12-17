@@ -16,9 +16,9 @@ import com.kintmin.log.model.ErrorLog
 import com.kintmin.jellytube.push_notification.PushNotificationManager
 import com.kintmin.jellytube.push_notification.notifications.DownloadNotification
 import com.kintmin.jellytube.push_notification.notifications.DownloadResultNotification
-import com.kintmin.presentation.port.PlaybackController
-import com.kintmin.presentation.port.addDownloadedMedia
-import com.kintmin.presentation.port.model.WorkResultNotice
+import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.port.playback.addDownloadedMedia
+import com.kintmin.presentation.port.background_work.WorkResultNotice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -34,7 +34,7 @@ class YoutubeDownloadWorker(
 
     private val downloadAudioMediaUseCase: DownloadAudioMediaUseCase by inject()
     private val downloadLyricsForAudioMediaUseCase: DownloadLyricsForAudioMediaUseCase by inject()
-    private val mediaControllerManager: PlaybackController by inject()
+    private val playbackController: PlaybackController by inject()
     private val pushNotificationManager: PushNotificationManager by inject()
     private val appLog: AppLog by inject()
 
@@ -86,7 +86,7 @@ class YoutubeDownloadWorker(
                         )
                     )
                 )
-                withContext(Dispatchers.Main) { mediaControllerManager.addDownloadedMedia(result) }
+                withContext(Dispatchers.Main) { playbackController.addDownloadedMedia(result) }
             }
             return Result.success()
         }.onFailure {

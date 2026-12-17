@@ -4,15 +4,18 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
-import com.kintmin.domain.app_setting.usecase.FetchHomeNoticeShownUseCase
-import com.kintmin.domain.app_setting.usecase.MarkBackupNoticeShownUseCase
-import com.kintmin.domain.app_setting.usecase.MarkNotificationNoticeShownUseCase
 import com.kintmin.domain.app_update.usecase.CheckAppUpdateOncePerDayUseCase
 import com.kintmin.domain.app_update.usecase.IgnoreAppUpdateUseCase
+import com.kintmin.domain.audio_media.usecase.FetchNotificationNoticeShownFlowUseCase
+import com.kintmin.domain.audio_media.usecase.MarkNotificationNoticeShownUseCase
+import com.kintmin.domain.backup.usecase.FetchBackupNoticeShownFlowUseCase
 import com.kintmin.domain.backup.usecase.FetchBackupStatusFlowUseCase
+import com.kintmin.domain.backup.usecase.MarkBackupNoticeShownUseCase
+import com.kintmin.domain.playlist.usecase.FetchLibraryEmptyFlowUseCase
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.ui.main.navigation.MainScreenRoute
 import com.kintmin.presentation.ui.main.navigation.mainScreenTypeMap
+import kotlin.time.Clock
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,16 +24,17 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.time.Clock
 
 class MainViewModel constructor(
     savedStateHandle: SavedStateHandle,
     private val checkAppUpdateOncePerDayUseCase: CheckAppUpdateOncePerDayUseCase,
     private val ignoreAppUpdateUseCase: IgnoreAppUpdateUseCase,
-    private val fetchHomeNoticeShownUseCase: FetchHomeNoticeShownUseCase,
+    private val fetchNotificationNoticeShownFlowUseCase: FetchNotificationNoticeShownFlowUseCase,
     private val markNotificationNoticeShownUseCase: MarkNotificationNoticeShownUseCase,
     private val markBackupNoticeShownUseCase: MarkBackupNoticeShownUseCase,
+    fetchBackupNoticeShownFlowUseCase: FetchBackupNoticeShownFlowUseCase,
     fetchBackupStatusFlowUseCase: FetchBackupStatusFlowUseCase,
+    fetchLibraryEmptyFlowUseCase: FetchLibraryEmptyFlowUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(
         MainUiState(tabItem = savedStateHandle.toRoute<MainScreenRoute>(mainScreenTypeMap).tabItem)
@@ -39,12 +43,15 @@ class MainViewModel constructor(
 
     init {
         viewModelScope.launch {
-            combine(fetchHomeNoticeShownUseCase(), fetchBackupStatusFlowUseCase()) { shown, backup ->
-                val visible = !shown.backup && (backup.folder == null || backup.isFolderUnavailable)
+            combine(fetchBackupNoticeShownFlowUseCase(), fetchBackupStatusFlowUseCase()) { isShown, backup ->
+                val visible = !isShown && (backup.folder == null || backup.isFolderUnavailable)
                 visible to backup.isFolderUnavailable
             }.collect { (visible, isFolderUnavailable) ->
                 _uiState.update { it.copy(isBackupNoticeVisible = visible, isBackupFolderUnavailable = isFolderUnavailable) }
             }
+        }
+        viewModelScope.launch {
+            fetchLibraryEmptyFlowUseCase().collect { isEmpty -> _uiState.update { it.copy(isLibraryEmpty = isEmpty) } }
         }
     }
 
@@ -78,7 +85,7 @@ class MainViewModel constructor(
      */
     private fun checkNotificationNotice(isGranted: Boolean) {
         viewModelScope.launch {
-            if (fetchHomeNoticeShownUseCase().first().notification) return@launch
+            if (fetchNotificationNoticeShownFlowUseCase().first()) return@launch
             if (isGranted) {
                 markNotificationNoticeShownUseCase()
             } else {

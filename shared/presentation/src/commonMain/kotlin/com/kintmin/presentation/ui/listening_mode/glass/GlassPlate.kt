@@ -5,7 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -18,14 +19,12 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.platform.RainEffectGlass
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.glassPlateBorder
-import com.kintmin.presentation.theme.glassPlateFill
-import com.kintmin.presentation.theme.overlayContent
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.platform.effect.RainEffectGlass
+import com.kintmin.presentation.ui.listening_mode.glassPlateBorder
+import com.kintmin.presentation.ui.listening_mode.glassPlateFill
 
 /** 화면에 떠 있는 유리 판들의 자리. 렌더러가 그 아래를 흐리게 그린다. */
 @Stable
@@ -59,18 +58,21 @@ fun rememberGlassPlateRegistry(): GlassPlateRegistry = remember { GlassPlateRegi
 fun GlassPlate(
     registry: GlassPlateRegistry,
     key: String,
-    cornerRadius: Dp,
+    shape: CornerBasedShape,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val radiusPx = with(LocalDensity.current) { cornerRadius.toPx() }
-    val shape = RoundedCornerShape(cornerRadius)
+    val density = LocalDensity.current
     DisposableEffect(registry, key) {
         onDispose { registry.remove(key) }
     }
     Box(
         modifier = modifier
-            .onGloballyPositioned { registry.put(key, it.boundsInRoot(), radiusPx) }
+            .onGloballyPositioned {
+                val bounds = it.boundsInRoot()
+                // 렌더러는 모서리 하나의 반지름만 받는다. 유리 판은 네 모서리가 같다.
+                registry.put(key, bounds, shape.topStart.toPx(bounds.size, density))
+            }
             .background(glassPlateFill, shape)
             .border(1.dp, glassPlateBorder, shape),
         content = content,
@@ -81,8 +83,8 @@ fun GlassPlate(
 @Composable
 private fun GlassPlatePreview() {
     JellyTubeTheme {
-        GlassPlate(registry = rememberGlassPlateRegistry(), key = "preview", cornerRadius = 18.dp) {
-            Text(modifier = Modifier.padding(16.dp), text = "유리 판", color = overlayContent)
+        GlassPlate(registry = rememberGlassPlateRegistry(), key = "preview", shape = MaterialTheme.shapes.large) {
+            Text(modifier = Modifier.padding(16.dp), text = "유리 판", color = JellyTubeTheme.colors.overlayContent)
         }
     }
 }

@@ -20,11 +20,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.animation.NowPlayingBars
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.artworkAccentFallback
-import com.kintmin.presentation.theme.fadeMaskOpaque
-import com.kintmin.presentation.theme.overlayScrimStrong
-import com.kintmin.presentation.ui.common.AudioArtwork
+import com.kintmin.presentation.component.artwork.AudioArtwork
+import com.kintmin.presentation.component.artwork.artworkAccentFallback
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.ui.main.fadeMaskOpaque
 import kotlin.math.pow
 
 private const val FADE_START = 0.55f
@@ -71,7 +70,7 @@ fun PlaylistFadedArtworkView(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .background(overlayScrimStrong),
+                    .background(JellyTubeTheme.colors.overlayScrimStrong),
             )
         }
         if (isNowPlaying) {

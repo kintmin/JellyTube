@@ -88,8 +88,8 @@
 			children = (
 				4A0000000000000000000007 /* JellyTubeIosApp.swift */,
 				4A0000000000000000000090 /* Info.plist */,
-				C9E4F40C2FD13000009FB07B /* YoutubeTransfer */,
-				4A0000000000000000000046 /* Shared */,
+				4A00000000000000000000F4 /* JellyTubeIos-Bridging-Header.h */,
+				4A0000000000000000000046 /* Bridge */,
 				4A0000000000000000000009 /* Assets.xcassets */,
 			);
 			path = JellyTubeIos;
@@ -113,16 +113,18 @@
 			path = YoutubeTransfer;
 			sourceTree = "<group>";
 		};
-		4A0000000000000000000046 /* Shared */ = {
+		4A0000000000000000000046 /* Bridge */ = {
 			isa = PBXGroup;
 			children = (
+				4A00000000000000000000FC /* KaraokePlayer */,
+				4A00000000000000000000C2 /* LyricsTranslator */,
 				4A0000000000000000000086 /* MediaController */,
-				4A00000000000000000000B2 /* Migration */,
-				4A00000000000000000000C2 /* Translation */,
+				4A00000000000000000000B2 /* MigrationSourceBrowser */,
+				4A00000000000000000000FA /* PitchEstimator */,
 				4A00000000000000000000F2 /* RainEffect */,
-				4A00000000000000000000FA /* KaraokePitch */,
+				C9E4F40C2FD13000009FB07B /* YoutubeTransfer */,
 			);
-			path = Shared;
+			path = Bridge;
 			sourceTree = "<group>";
 		};
 		4A0000000000000000000086 /* MediaController */ = {
@@ -136,36 +138,42 @@
 			path = MediaController;
 			sourceTree = "<group>";
 		};
-		4A00000000000000000000B2 /* Migration */ = {
+		4A00000000000000000000B2 /* MigrationSourceBrowser */ = {
 			isa = PBXGroup;
 			children = (
 				4A00000000000000000000B0 /* MigrationSourceBrowserBridgeImpl.swift */,
 			);
-			path = Migration;
+			path = MigrationSourceBrowser;
 			sourceTree = "<group>";
 		};
-		4A00000000000000000000FA /* KaraokePitch */ = {
+		4A00000000000000000000FA /* PitchEstimator */ = {
 			isa = PBXGroup;
 			children = (
 				4A00000000000000000000F6 /* PitchEstimatorBridgeImpl.swift */,
-				4A00000000000000000000F8 /* KaraokePlayerBridgeImpl.swift */,
 			);
-			path = KaraokePitch;
+			path = PitchEstimator;
 			sourceTree = "<group>";
 		};
-		4A00000000000000000000C2 /* Translation */ = {
+		4A00000000000000000000FC /* KaraokePlayer */ = {
+			isa = PBXGroup;
+			children = (
+				4A00000000000000000000F8 /* KaraokePlayerBridgeImpl.swift */,
+			);
+			path = KaraokePlayer;
+			sourceTree = "<group>";
+		};
+		4A00000000000000000000C2 /* LyricsTranslator */ = {
 			isa = PBXGroup;
 			children = (
 				4A00000000000000000000C0 /* LyricsTranslatorBridgeImpl.swift */,
 			);
-			path = Translation;
+			path = LyricsTranslator;
 			sourceTree = "<group>";
 		};
 		4A00000000000000000000F2 /* RainEffect */ = {
 			isa = PBXGroup;
 			children = (
 				4A00000000000000000000F0 /* RainEffectBridgeImpl.swift */,
-				4A00000000000000000000F4 /* JellyTubeIos-Bridging-Header.h */,
 			);
 			path = RainEffect;
 			sourceTree = "<group>";
@@ -387,7 +395,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 39;
+				CURRENT_PROJECT_VERSION = 40;
 				ENABLE_PREVIEWS = YES;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
@@ -403,11 +411,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.1.6;
-				HEADER_SEARCH_PATHS = (
-					"$(SRCROOT)/../../shared/presentation/native/effect/include",
-					"$(SRCROOT)/../../shared/data/native/pitch/include",
-				);
+				MARKETING_VERSION = 2.2.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-framework",
@@ -436,7 +440,7 @@
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
-				SWIFT_OBJC_BRIDGING_HEADER = "JellyTubeIos/Shared/RainEffect/JellyTubeIos-Bridging-Header.h";
+				SWIFT_OBJC_BRIDGING_HEADER = "JellyTubeIos/JellyTubeIos-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -447,7 +451,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 39;
+				CURRENT_PROJECT_VERSION = 40;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(SRCROOT)/../../ios/shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
@@ -462,11 +466,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.1.6;
-				HEADER_SEARCH_PATHS = (
-					"$(SRCROOT)/../../shared/presentation/native/effect/include",
-					"$(SRCROOT)/../../shared/data/native/pitch/include",
-				);
+				MARKETING_VERSION = 2.2.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-framework",
@@ -496,7 +496,7 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_COMPILATION_MODE = wholemodule;
-				SWIFT_OBJC_BRIDGING_HEADER = "JellyTubeIos/Shared/RainEffect/JellyTubeIos-Bridging-Header.h";
+				SWIFT_OBJC_BRIDGING_HEADER = "JellyTubeIos/JellyTubeIos-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -552,6 +552,10 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/../../shared/presentation/native/effect/include",
+					"$(SRCROOT)/../../shared/data/native/pitch/include",
+				);
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -606,6 +610,10 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/../../shared/presentation/native/effect/include",
+					"$(SRCROOT)/../../shared/data/native/pitch/include",
+				);
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -620,14 +628,14 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 39;
+				CURRENT_PROJECT_VERSION = 40;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(SRCROOT)/../../ios/shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
 				);
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 2.1.6;
+				MARKETING_VERSION = 2.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.kintmin.JellyTubeIosTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -644,14 +652,14 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 39;
+				CURRENT_PROJECT_VERSION = 40;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(SRCROOT)/../../ios/shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
 				);
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 2.1.6;
+				MARKETING_VERSION = 2.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.kintmin.JellyTubeIosTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -711,7 +719,7 @@
 		C9E5000000000000000000A2 /* Sentry */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = C9E5000000000000000000A1 /* XCRemoteSwiftPackageReference "sentry-cocoa" */;
-			productName = "Sentry-Dynamic";
+			productName = Sentry;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

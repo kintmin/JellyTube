@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.NavigateBefore
 import androidx.compose.material.icons.automirrored.rounded.NavigateNext
@@ -30,9 +29,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.domain.step.model.YearMonth
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.accentDeep
+import com.kintmin.domain.step_count.model.YearMonth
+import com.kintmin.presentation.designsystem.theme.CardShape
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
@@ -67,7 +66,7 @@ fun StepCalendarView(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(CardShape)
             .background(MaterialTheme.colorScheme.surface)
             .pointerInput(currentMonth) {
                 detectHorizontalDragGestures(
@@ -133,7 +132,7 @@ fun StepCalendarView(
                     modifier = Modifier.weight(1f),
                     text = day,
                     textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.labelMedium,
                 )
             }
@@ -152,7 +151,7 @@ fun StepCalendarView(
                     val isSelected = date == selectedDate
                     val dayColor = when (date?.dayOfWeek) {
                         DayOfWeek.SUNDAY -> MaterialTheme.colorScheme.error
-                        DayOfWeek.SATURDAY -> accentDeep
+                        DayOfWeek.SATURDAY -> JellyTubeTheme.colors.accentDeep
                         else -> MaterialTheme.colorScheme.onSurface
                     }
                     val daySteps = date?.let { dailyStepsByDate[it] ?: 0 }
@@ -162,7 +161,7 @@ fun StepCalendarView(
                             .weight(1f)
                             .height(46.dp)
                             .padding(horizontal = 2.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(MaterialTheme.shapes.small)
                             .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
                             .let {
                                 if (date != null) {
@@ -185,7 +184,7 @@ fun StepCalendarView(
                             Text(
                                 modifier = Modifier.padding(top = 2.dp),
                                 text = "${daySteps ?: 0}",
-                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
                                 style = MaterialTheme.typography.labelSmall,
                                 maxLines = 1,
                             )

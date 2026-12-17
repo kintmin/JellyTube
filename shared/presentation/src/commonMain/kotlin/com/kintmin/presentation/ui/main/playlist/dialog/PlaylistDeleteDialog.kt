@@ -2,9 +2,9 @@ package com.kintmin.presentation.ui.main.playlist.dialog
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.ConfirmStyle
-import com.kintmin.presentation.ui.common.JellyTubeConfirmDialog
+import com.kintmin.presentation.designsystem.component.dialog.ConfirmStyle
+import com.kintmin.presentation.designsystem.component.dialog.JellyTubeConfirmDialog
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 @Composable
 fun PlaylistDeleteDialog(

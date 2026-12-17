@@ -36,17 +36,18 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.kintmin.domain.app_setting.ListeningModePlacement
-import com.kintmin.domain.app_setting.model.ListeningModeScreenEffect
+import com.kintmin.domain.listening_mode.model.ListeningModeScreenEffect
+import com.kintmin.domain.listening_mode.rule.ListeningModePlacement
 import com.kintmin.presentation.animation.PlaybackPollingEffect
-import com.kintmin.presentation.platform.ImmersiveLandscapeEffect
-import com.kintmin.presentation.platform.KeepScreenOnEffect
-import com.kintmin.presentation.platform.RainEffectSettings
-import com.kintmin.presentation.platform.RainEffectSurface
-import com.kintmin.presentation.platform.rememberBatteryState
+import com.kintmin.presentation.component.artwork.AudioArtwork
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.platform.device.rememberBatteryState
+import com.kintmin.presentation.platform.effect.RainEffectSettings
+import com.kintmin.presentation.platform.effect.RainEffectSurface
 import com.kintmin.presentation.platform.rememberToaster
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.AudioArtwork
+import com.kintmin.presentation.platform.screen.ImmersiveLandscapeEffect
+import com.kintmin.presentation.platform.screen.KeepScreenOnEffect
+import com.kintmin.presentation.platform.screen.ScreenVisibleEffect
 import com.kintmin.presentation.ui.listening_mode.chrome.ListeningModeChromeView
 import com.kintmin.presentation.ui.listening_mode.disc.ListeningModeDiscView
 import com.kintmin.presentation.ui.listening_mode.edit.ListeningModeEditChromeView
@@ -89,6 +90,10 @@ fun ListeningModeScreen(
     sendIntent: (ListeningModeIntent) -> Unit,
 ) {
     PlaybackPollingEffect { sendIntent(ListeningModeIntent.OnRefresh) }
+    ScreenVisibleEffect(
+        onVisible = { sendIntent(ListeningModeIntent.OnShown) },
+        onHidden = { sendIntent(ListeningModeIntent.OnHidden) },
+    )
     ImmersiveLandscapeEffect()
     KeepScreenOnEffect(enabled = shouldKeepListeningModeAwake(data.isPlaying, rememberBatteryState()))
     // 편집 중의 뒤로 가기는 화면을 나가지 않고 편집만 끝낸다.
@@ -139,7 +144,10 @@ fun ListeningModeScreen(
                     settings = effectSettings,
                     glitch = glitch,
                     onCoverAspect = { coverAspect = it },
-                    onUnavailable = { isEffectUnavailable = true },
+                    onUnavailable = {
+                        isEffectUnavailable = true
+                        sendIntent(ListeningModeIntent.OnEffectUnavailable)
+                    },
                     modifier = Modifier.fillMaxSize(),
                 )
             }

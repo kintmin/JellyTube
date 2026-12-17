@@ -13,6 +13,9 @@ App Store·Play 스토어에 올리는 **광고가 붙은 공개 버전.** 권�
 
 덜어내기로 정한 것은 유튜브 받기와 가사 자동 붙이기다. 나머지는 아직 정하지 않았다.
 
+**개인용의 지난 버전을 위한 정리는 싣지 않는다.** 스토어 버전은 새로 깔리는 앱이라 치울 것이 없다 —
+예전 번역 엔진(ML Kit)이 언어마다 받아 둔 모델을 지우는 일이 그렇다.
+
 ## 왜 지금 없나
 
 **광고를 붙이면 무료 앱이어도 상업적 이용이다.** 그런데 지금 앱이 기대는 외부 데이터 중 상업적
@@ -56,11 +59,57 @@ App Store·Play 스토어에 올리는 **광고가 붙은 공개 버전.** 권�
 - 노래방 번호도 5.2.2 에 걸리지만, 번호 검색 앱들이 통과해 온 것으로 보아 실제로 문제 삼지 않는
   편이다.
 - **Google Play 는 미리 막기보다 권리자의 신고로 움직인다.** 위험은 심사보다 신고 뒤의 삭제다.
+- **Google Play 는 앱이 Play 밖의 방법으로 스스로를 업데이트하는 것을 금지한다**(기기 및 네트워크
+  악용 정책). 개인용의 새 버전 알림은 설치 파일을 내려받게 하므로 스토어 버전에서 뺀다.
+- 2026년 12월에 release 병합 매니페스트를 보았을 때 **Play 가 신고서를 요구하는 민감 권한은
+  없었다** — 모든 파일 접근·패키지 목록 조회·앱 설치 요청·정확한 알람·위치·접근성이 그렇다.
+- **포그라운드 서비스는 유형마다 Play Console 에 용도와 시연 동영상을 낸다**(targetSdk 34 이상).
+  재생·기기 간 이전·걸음 측정은 정당한 용도다.
+- **오디오 편집 저장은 `dataSync` 가 아니라 `mediaProcessing` 유형이 맞다.** `dataSync` 는 전송용
+  이고 Android 15 부터 하루 6시간 제한이 붙는다. 유형이 용도와 어긋나면 신고에서 걸릴 수 있다.
+- 데이터 보안 양식에 오류 보고(Sentry)와 ML Kit 가 Google 에 보내는 사용 통계를 적는다.
+- **16KB 페이지 크기는 확인하지 않았다.** NDK 30 은 기본으로 16KB 정렬이지만, 직접 빌드하는
+  Rust 라이브러리와 미리 빌드돼 들어오는 네이티브 라이브러리가 모두 맞는지는 release APK 를
+  만들어 봐야 안다.
 
 ### 유튜브 받기
 
 - YouTube 약관과 **App Store 지침 5.2.3** 이 허락 없이 제3자 출처의 미디어를 받는 것을 막는다.
   스토어 버전에서 뺀다.
+
+### 걸음 수
+
+- 스토어 버전에 넣을지 정하지 않았다.
+- **넣으면 `ACTIVITY_RECOGNITION` 은 뺄 수 없다.** 하드웨어 걸음 센서(`TYPE_STEP_COUNTER`)는
+  Android 10 부터 이 런타임 권한이 없으면 등록은 되지만 값을 주지 않는다. 가속도계로 직접 세면
+  권한 없이 되지만 배터리와 정확도를 잃고, Health Connect 에서 읽으면 별도 신고서가 붙어 더
+  까다롭다.
+- `FOREGROUND_SERVICE_HEALTH` 는 설치 때 허용되는 일반 권한이다. 다만 Android 14 부터 health 유형
+  서비스를 시작하려면 `ACTIVITY_RECOGNITION`·`BODY_SENSORS`(Android 16 은 Health Connect 권한)·
+  `HIGH_SAMPLING_RATE_SENSORS` 중 하나가 있어야 하고, 지금은 `ACTIVITY_RECOGNITION` 이 이 조건을
+  겸한다.
+- 둘 다 Play 의 신고서 대상 권한은 아니다. 대신 건강 앱 신고, 데이터 보안 양식의 피트니스 정보,
+  개인정보처리방침이 필요하다.
+- 빼면 스토어 버전의 매니페스트에서 두 권한과 걸음 서비스를 함께 지운다.
+
+### 빌드를 가르는 자리
+
+- **공유 모듈에서는 버전을 가를 수 없다.** `shared:presentation`·`shared:data` 가 쓰는 AGP KMP
+  라이브러리 플러그인은 product flavor·buildType·BuildConfig 를 지원하지 않고, iOS 에는 flavor
+  라는 개념이 없다. 플랫폼을 가리는 `expect val` 은 버전을 가리는 데 쓸 수 없다.
+- **Android 는 앱 모듈의 flavor 로 가른다.** 진입점·서비스·Worker·매니페스트·DI 조립이 모두 앱
+  모듈에 있어, 스토어용 앱 모듈을 따로 두면 이것을 복제하거나 앱 모듈을 라이브러리로 떼어내야
+  한다. 새 모듈은 릴리스 노트를 빌드 의존 그래프에서 유도하는 비용도 진다.
+- 공유 UI 에는 "스토어 버전인가" 를 값으로 넘겨 진입점을 감춘다.
+- **화면을 감추는 것으로는 부족하다.** 가사 자동 붙이기처럼 화면 밖에서 도는 기능이 있다. 스토어
+  flavor 는 DI 바인딩 자체를 바꾼다 — 참조가 끊긴 구현은 R8 이 지우므로, 덜어낸 기능의 코드와
+  네트워크 호출이 APK 에 남지 않는다.
+- 개인용이 남으므로 스토어 버전은 applicationId 를 따로 쓴다. 그러면 App Links 확인에 스토어
+  버전의 서명 인증서(Play 앱 서명)를 따로 올려야 한다. 빠져도 심사에서 막히지는 않고 링크가
+  브라우저로 열릴 뿐이다.
+- **iOS 는 정하지 않았다.** Xcode 설정으로 번들 ID 를 나누고 시작할 때 버전을 넘기면 간단하지만
+  유튜브 받기 코드가 바이너리에 남는다 — **App Store 지침 2.3.1** 은 숨긴 기능을 금지한다.
+  빌드에서 빼려면 다른 DI 로 프레임워크를 만드는 iOS 전용 모듈이 필요하다.
 
 ### 출처
 
@@ -69,4 +118,9 @@ App Store·Play 스토어에 올리는 **광고가 붙은 공개 버전.** 권�
 - LRCLIB API 문서: <https://lrclib.net/docs>
 - App Store 심사 지침: <https://developer.apple.com/app-store/review/guidelines/>
 - Google Play 지식재산권 정책: <https://support.google.com/googleplay/android-developer/answer/9888072>
+- Google Play 기기 및 네트워크 악용 정책: <https://support.google.com/googleplay/android-developer/answer/9888379>
+- Google Play 포그라운드 서비스 요건: <https://support.google.com/googleplay/android-developer/answer/13392821>
+- 포그라운드 서비스 유형별 요건: <https://developer.android.com/develop/background-work/services/fgs/service-types>
+- 신체 활동 인식 권한(Android 10): <https://developer.android.com/about/versions/10/privacy/changes#physical-activity-recognition>
+- 16KB 페이지 크기: <https://developer.android.com/guide/practices/page-sizes>
 - 제3자 가사 기능 반려 증언: <https://finer.featurebase.app/p/lyrics-lrclib-integration>

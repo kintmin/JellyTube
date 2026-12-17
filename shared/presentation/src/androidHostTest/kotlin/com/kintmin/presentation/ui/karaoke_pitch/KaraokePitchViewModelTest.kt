@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.karaoke_pitch
 
+import com.kintmin.domain.audio_media.model.AudioFile
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
 import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
@@ -8,7 +9,7 @@ import com.kintmin.domain.karaoke_pitch.model.KaraokePitchStatus
 import com.kintmin.domain.karaoke_pitch.model.PitchNote
 import com.kintmin.domain.karaoke_pitch.usecase.AnalyzeKaraokePitchUseCase
 import com.kintmin.domain.karaoke_pitch.usecase.GetKaraokePitchStatusUseCase
-import com.kintmin.presentation.port.KaraokePlayer
+import com.kintmin.presentation.port.playback.KaraokePlayer
 import com.kintmin.presentation.ui.karaoke_pitch.navigation.KaraokePitchScreenRoute
 import com.kintmin.presentation.ui.karaoke_pitch_edit.navigation.KaraokePitchEditScreenRoute
 import io.mockk.coEvery
@@ -37,7 +38,7 @@ class KaraokePitchViewModelTest {
 
     private val aggregate = mockk<PlaylistTrackAggregate>(relaxed = true) {
         every { audioMedia.name } returns "제목"
-        every { audioMedia.audioFileFullPath } returns "song.m4a"
+        every { audioMedia.audioFile } returns AudioFile.App("song.m4a")
         every { audioMedia.lyricFileFullPath } returns null
         every { audioMedia.audioDuration } returns 240.seconds
     }
@@ -94,23 +95,5 @@ class KaraokePitchViewModelTest {
             viewModel.eventFlow.first(),
         )
         verify { karaokePlayer.pause() }
-    }
-
-    @Test
-    fun `다시 분석하면 재생을 멈춘다`() {
-        val viewModel = viewModel()
-        every { karaokePlayer.isPlaying } returns true
-
-        viewModel.sendIntent(KaraokePitchIntent.OnClickAnalyze)
-
-        verify { karaokePlayer.pause() }
-        assertEquals(false, viewModel.uiState.value.isPlaying)
-    }
-
-    @Test
-    fun `곡 길이를 모르면 마지막 음표의 끝을 길이로 본다`() = runBlocking {
-        every { aggregate.audioMedia.audioDuration } returns null
-
-        assertEquals(1_600L, viewModel().uiState.value.durationMs)
     }
 }

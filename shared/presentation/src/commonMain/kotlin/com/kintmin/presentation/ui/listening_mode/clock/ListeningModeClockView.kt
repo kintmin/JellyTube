@@ -11,9 +11,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.listening_mode.sized_text.ListeningModeSizedTextView
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -34,7 +35,7 @@ fun ListeningModeClockView(modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) {
         while (true) {
             // 분이 바뀌는 순간에 맞춰 깬다. 그 사이에는 다시 그릴 것이 없다.
-            delay(MILLIS_PER_MINUTE - Clock.System.now().toEpochMilliseconds() % MILLIS_PER_MINUTE)
+            delay((MILLIS_PER_MINUTE - Clock.System.now().toEpochMilliseconds() % MILLIS_PER_MINUTE).milliseconds)
             text = nowClockText()
         }
     }

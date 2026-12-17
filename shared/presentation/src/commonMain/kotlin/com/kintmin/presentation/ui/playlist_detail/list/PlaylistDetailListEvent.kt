@@ -5,4 +5,5 @@ sealed interface PlaylistDetailListEvent {
     data class NavigateToAudioEditScreen(val audioMediaId: Int): PlaylistDetailListEvent
     data class NavigateToPlaylistEditScreen(val focusAudioMediaId: Int): PlaylistDetailListEvent
     data class ShowToast(val message: String): PlaylistDetailListEvent
+    data class ShowAudioUnavailable(val audioMediaId: Int, val mediaName: String): PlaylistDetailListEvent
 }

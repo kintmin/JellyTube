@@ -7,32 +7,29 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.overlayContent
-import com.kintmin.presentation.theme.overlayContentSecondary
-import com.kintmin.presentation.theme.overlayScrim
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.LyricsActiveLineStyle
+import com.kintmin.presentation.ui.listening_mode.FAR_LINE_ALPHA
 import com.kintmin.presentation.ui.listening_mode.ListeningModeLyricLineUiState
+import com.kintmin.presentation.ui.listening_mode.NEAR_LINE_ALPHA
 import kotlin.math.abs
 
 private val LINE_HEIGHT = 32.dp
 private val TRANSLATION_HEIGHT = 24.dp
-private val ACTIVE_FONT_SIZE = 18.sp
-// 지금 줄은 넘치면 이만큼까지 글자를 줄여 맞추고, 그래도 넘치면 자른다.
-private val ACTIVE_MIN_FONT_SIZE = 12.6.sp
-private val CONTEXT_FONT_SIZE = 15.sp
-private val TRANSLATION_FONT_SIZE = 13.sp
+// 지금 줄은 넘치면 이 비율까지 글자를 줄여 맞추고, 그래도 넘치면 자른다.
+private const val ACTIVE_MIN_FONT_SCALE = 0.7f
 
-private val textShadow = Shadow(color = overlayScrim, blurRadius = 6f)
+private val textShadow: Shadow
+    @Composable @ReadOnlyComposable get() = Shadow(color = JellyTubeTheme.colors.overlayScrim, blurRadius = 6f)
 
 /** 곡에 번역이 하나라도 있으면 번역 칸을 늘 남긴다 — 줄마다 생겼다 사라지면 위아래가 튄다. */
 @Composable
@@ -61,7 +58,7 @@ fun ListeningModeLyricsView(
                     line?.translation?.let {
                         BasicText(
                             text = it,
-                            style = TextStyle(color = overlayContentSecondary, fontSize = TRANSLATION_FONT_SIZE, shadow = textShadow),
+                            style = MaterialTheme.typography.bodyMedium.copy(color = JellyTubeTheme.colors.overlayContentSecondary, shadow = textShadow),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -77,17 +74,19 @@ private fun LyricLineText(text: String, distance: Int) {
     if (distance == 0) {
         BasicText(
             text = text,
-            style = TextStyle(color = overlayContent, fontWeight = FontWeight.Bold, shadow = textShadow),
+            style = LyricsActiveLineStyle.copy(color = JellyTubeTheme.colors.overlayContent, shadow = textShadow),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            autoSize = TextAutoSize.StepBased(minFontSize = ACTIVE_MIN_FONT_SIZE, maxFontSize = ACTIVE_FONT_SIZE),
+            autoSize = TextAutoSize.StepBased(
+                minFontSize = LyricsActiveLineStyle.fontSize * ACTIVE_MIN_FONT_SCALE,
+                maxFontSize = LyricsActiveLineStyle.fontSize,
+            ),
         )
     } else {
         BasicText(
             text = text,
-            style = TextStyle(
-                color = overlayContent.copy(alpha = if (distance == 1) 0.6f else 0.35f),
-                fontSize = CONTEXT_FONT_SIZE,
+            style = MaterialTheme.typography.bodyLarge.copy(
+                color = JellyTubeTheme.colors.overlayContent.copy(alpha = if (distance == 1) NEAR_LINE_ALPHA else FAR_LINE_ALPHA),
                 shadow = textShadow,
             ),
             maxLines = 1,

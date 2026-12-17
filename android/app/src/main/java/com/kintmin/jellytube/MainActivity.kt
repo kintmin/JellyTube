@@ -9,10 +9,10 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import com.kintmin.jellytube.service.StepForegroundService
-import com.kintmin.presentation.navigation.AppIntent
-import com.kintmin.presentation.navigation.AppViewModel
-import com.kintmin.presentation.navigation.JellyTubeApp
+import com.kintmin.jellytube.service.step.StepForegroundService
+import com.kintmin.presentation.AppIntent
+import com.kintmin.presentation.AppViewModel
+import com.kintmin.presentation.JellyTubeApp
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 private const val SPLASH_FADE_MILLIS = 200L

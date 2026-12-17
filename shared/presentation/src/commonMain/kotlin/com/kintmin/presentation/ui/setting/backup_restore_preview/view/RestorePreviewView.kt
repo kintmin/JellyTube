@@ -18,9 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.setting.backup_restore_preview.RestorePreviewItem
-import com.kintmin.presentation.ui.setting.section.SettingNoticeCardView
+import com.kintmin.presentation.designsystem.component.card.NoticeCard
 
 @Composable
 fun RestorePreviewView(preview: RestorePreviewItem) {
@@ -44,23 +44,23 @@ fun RestorePreviewView(preview: RestorePreviewItem) {
             }
         }
         if (preview.redownloadCount == 0) {
-            SettingNoticeCardView(
+            NoticeCard(
                 icon = Icons.Rounded.Info,
                 title = "백업의 곡이 이 기기에 모두 있습니다",
-                text = "복원하면 빠진 재생목록 소속과 걸음수만 맞춥니다.",
+                text = "복원하면 빠진 플레이리스트 소속과 걸음수만 맞춥니다.",
             )
         }
         if (preview.notRestorableCount > 0) {
-            SettingNoticeCardView(
+            NoticeCard(
                 icon = Icons.Rounded.Warning,
                 title = "${preview.notRestorableCount}곡은 복원할 수 없습니다",
                 text = "직접 가져온 파일처럼 원본이 유튜브 링크가 아닌 곡입니다.",
             )
         }
-        SettingNoticeCardView(
+        NoticeCard(
             icon = Icons.Rounded.Info,
             title = "이미 있는 것은 그대로 둡니다",
-            text = "같은 이름의 재생목록은 하나로 합칩니다. 편집한 음원과 직접 바꾼 재생목록 표지는 원본으로 돌아옵니다.",
+            text = "같은 이름의 플레이리스트는 하나로 합칩니다. 편집한 음원과 직접 바꾼 플레이리스트 표지는 원본으로 돌아옵니다.",
         )
     }
 }

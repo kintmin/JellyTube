@@ -34,14 +34,16 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.kintmin.presentation.component.dialog.EditExitDialog
+import com.kintmin.presentation.designsystem.component.BottomActionBar
+import com.kintmin.presentation.designsystem.component.BottomActionButton
+import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
+import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.platform.rememberToaster
-import com.kintmin.presentation.theme.JellyTubeButtonColors
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.BottomActionBar
-import com.kintmin.presentation.ui.common.BottomActionButton
-import com.kintmin.presentation.ui.common.DetailTopAppBar
-import com.kintmin.presentation.ui.common.EditExitDialog
-import com.kintmin.presentation.ui.common.wheel_picker.TimePickerBottomSheet
+import com.kintmin.presentation.ui.lyrics_edit.bottom_sheet.TimePickerBottomSheet
 import com.kintmin.presentation.ui.lyrics_edit.list_item.LyricsEditItemView
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
@@ -169,7 +171,7 @@ fun LyricsEditScreen(
                     .fillMaxSize(),
                 contentAlignment = Alignment.Center,
             ) {
-                CircularProgressIndicator()
+                CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color)
             }
             return@Scaffold
         }
@@ -183,7 +185,7 @@ fun LyricsEditScreen(
                 OutlinedButton(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(horizontal = screenHorizontalMargin, vertical = 8.dp),
                     colors = JellyTubeButtonColors.secondary(),
                     onClick = { sendIntent(LyricsEditIntent.OnSplitByNewline) },
                 ) {

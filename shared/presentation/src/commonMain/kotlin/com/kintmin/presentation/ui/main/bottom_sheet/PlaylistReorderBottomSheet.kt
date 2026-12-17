@@ -23,12 +23,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.remember_state.rememberReorderState
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.ui.common.JellyTubeBottomSheet
-import com.kintmin.presentation.ui.common.keepScrollInsideSheet
-import com.kintmin.presentation.ui.common.ReorderableItem
+import com.kintmin.presentation.designsystem.component.JellyTubeBottomSheet
+import com.kintmin.presentation.designsystem.component.keepScrollInsideSheet
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.gesture.reorder.ReorderableItem
+import com.kintmin.presentation.gesture.reorder.rememberReorderState
 import com.kintmin.presentation.ui.main.playlist.PlaylistItemUiState
 
 private val ITEM_HEIGHT = 56.dp
@@ -144,7 +143,7 @@ private fun PlaylistReorderItemView(
                 .padding(12.dp),
             imageVector = Icons.Rounded.Reorder,
             contentDescription = "끌어서 순서 변경",
-            tint = contentMuted,
+            tint = JellyTubeTheme.colors.contentMuted,
         )
     }
 }

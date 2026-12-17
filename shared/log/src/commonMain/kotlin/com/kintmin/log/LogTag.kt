@@ -15,4 +15,5 @@ object LogTag {
     const val STEP_COUNT = "StepCount"
     const val DEVICE_TRANSFER = "DeviceTransfer"
     const val SERVICE_ADVERTISE = "ServiceAdvertise"
+    const val LISTENING_MODE = "ListeningMode"
 }

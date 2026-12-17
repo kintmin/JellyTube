@@ -1,12 +1,12 @@
 package com.kintmin.domain.lyrics.usecase
 
+import com.kintmin.domain.audio_media.usecase.BuildSongSearchQueryUseCase
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.common.suspendRunCatching
-import com.kintmin.domain.common_usecase.BuildSongSearchQueryUseCase
-import com.kintmin.domain.secret_mode.secretAudioMediaJudge
+import com.kintmin.domain.lyrics.model.LyricsVariant
+import com.kintmin.domain.secret_mode.rule.secretAudioMediaJudge
 import com.kintmin.log.AppLog
 import com.kintmin.log.model.DebugLog
-import com.kintmin.domain.lyrics.model.LyricsVariant
 import kotlin.math.abs
 
 /**
@@ -55,6 +55,7 @@ class DownloadLyricsForAudioMediaUseCase(
 
         val lyricFileFullPath = applyLyricsToAudioMedia(
             audioMediaId = audioMediaId,
+            isUserEdit = false,
             plainLyrics = picked.plainLyrics,
             syncedLyrics = picked.syncedLyrics,
         ).getOrThrow()
@@ -64,11 +65,11 @@ class DownloadLyricsForAudioMediaUseCase(
         val language = detectLyricsLanguage(parseLyrics(sourceLyrics))
 
         if (!language.hasKorean) {
-            createLyricsVariant(lyricFileFullPath, LyricsVariant.TRANSLATION)
+            createLyricsVariant(audioMediaId, lyricFileFullPath, LyricsVariant.TRANSLATION, isUserEdit = false)
                 .onFailure { log("번역 만들기 실패: id=$audioMediaId ${it.message ?: it::class.simpleName}") }
         }
         if (language.hasJapanese) {
-            createLyricsVariant(lyricFileFullPath, LyricsVariant.TRANSLITERATION)
+            createLyricsVariant(audioMediaId, lyricFileFullPath, LyricsVariant.TRANSLITERATION, isUserEdit = false)
                 .onFailure { log("음차 만들기 실패: id=$audioMediaId ${it.message ?: it::class.simpleName}") }
         }
     }.onFailure {

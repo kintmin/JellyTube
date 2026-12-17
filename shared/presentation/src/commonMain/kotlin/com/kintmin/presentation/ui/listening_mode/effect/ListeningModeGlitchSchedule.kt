@@ -1,6 +1,6 @@
 package com.kintmin.presentation.ui.listening_mode.effect
 
-import com.kintmin.presentation.platform.RainEffectGlitch
+import com.kintmin.presentation.platform.effect.RainEffectGlitch
 import kotlin.math.floor
 import kotlin.random.Random
 

@@ -8,4 +8,6 @@ enum class SentryLogName {
     DeleteAudioMedia,
     AddPlaylist,
     DeletePlaylist,
+    StepMeasureStarted,
+    StepClockChanged,
 }

@@ -1,20 +1,28 @@
 package com.kintmin.data.local_file
 
-import com.kintmin.data.backup.BackupFiles
-import com.kintmin.data.local_file.model.CopiedAudioInfo
-import com.kintmin.data.local_file.model.ExportedAudioInfo
+import com.kintmin.data.device.isPlayableAudioExtension
+import com.kintmin.data.local_file.backup.BackupFiles
+import com.kintmin.data.local_file.backup.resolvedIcloudName
+import com.kintmin.data.local_file.model.CopiedAudioDto
+import com.kintmin.data.local_file.model.DeviceAudioFileDto
+import com.kintmin.data.local_file.model.DeviceAudioMetadataDto
+import com.kintmin.data.local_file.model.ExportedAudioDto
 import com.kintmin.domain.audio_media.model.AudioExportTarget
 import com.kintmin.domain.common.suspendRunCatching
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.ObjCObjectVar
 import kotlinx.cinterop.UByteVar
 import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.alloc
 import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.get
 import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.usePinned
+import kotlinx.cinterop.value
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
@@ -44,8 +52,11 @@ import platform.Foundation.NSData
 import platform.Foundation.NSDataReadingMappedIfSafe
 import platform.Foundation.NSDictionary
 import platform.Foundation.NSDocumentDirectory
+import platform.Foundation.NSError
+import platform.Foundation.NSFileCoordinator
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSNumber
+import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
 import platform.Foundation.NSUUID
 import platform.Foundation.NSUserDomainMask
@@ -72,9 +83,11 @@ internal class FileManagerImpl : FileManager {
         const val IMAGE_COMPRESSION_QUALITY = 0.6
 
         const val DEFAULT_AUDIO_EXT = "mp3"
+        const val FOLDER_UNAVAILABLE = "폴더를 열 수 없습니다. 폴더를 다시 골라 주세요."
     }
 
     private val core = FileManagerCore(IosAppDirectories)
+    private val pickedFolders = PickedFolders()
 
     override fun getFileNameWithExt(fileFullPath: String) = core.getFileNameWithExt(fileFullPath)
 
@@ -110,26 +123,85 @@ internal class FileManagerImpl : FileManager {
 
     /**
      * 파라미터 이름은 Android SAF 개념이지만 문자열이라 iOS 는 `file://` 주소를 그대로 받는다.
-     * 선택기를 `asCopy` 로 열어서 들어오는 것은 이미 복사본이고, 보안 스코프를 열 필요가 없다.
+     * 들어오는 것은 시스템이 만든 앱 소유 사본(선택기 `asCopy` 의 tmp, 공유 시트의 `Documents/Inbox`)이라
+     * **옮긴다.** 선택기를 `asCopy = false` 로 바꾸면 사용자 원본을 옮기게 된다.
+     * 고른 폴더 안의 음원([PickedFolderAudio])은 사용자 원본이라 임시 폴더로 복사한 뒤 그 사본을 옮긴다.
      */
-    override suspend fun copyAudioFromContentUri(contentUriString: String): Result<CopiedAudioInfo> = suspendRunCatching {
+    override suspend fun copyAudioFromContentUri(contentUriString: String): Result<CopiedAudioDto> = suspendRunCatching {
         withContext(Dispatchers.IO) {
-            val sourcePath = contentUriString.toLocalFilePath()
-                ?: error("파일 주소를 해석할 수 없습니다.")
+            val picked = PickedFolderAudio.decode(contentUriString)
+                ?: return@withContext importByMoving(
+                    contentUriString.toLocalFilePath() ?: error("파일 주소를 해석할 수 없습니다."),
+                )
+            val stagingDir = NSTemporaryDirectory() + NSUUID().UUIDString()
+            try {
+                importByMoving(copyPickedFolderAudio(picked, stagingDir))
+            } finally {
+                NSFileManager.defaultManager.removeItemAtPath(stagingDir, error = null)
+            }
+        }
+    }
 
-            val data = NSData.dataWithContentsOfFile(sourcePath)
+    override suspend fun listPickedFolderAudio(folderId: String): Result<List<String>> = suspendRunCatching {
+        withContext(Dispatchers.IO) {
+            withBookmarkedFolder(folderId, unavailable = { error(FOLDER_UNAVAILABLE) }) { folder, _ ->
+                val path = folder.path ?: error(FOLDER_UNAVAILABLE)
+                val names = NSFileManager.defaultManager.contentsOfDirectoryAtPath(path, error = null)
+                    ?: error(FOLDER_UNAVAILABLE)
+                val folderKey = pickedFolders.register(folderId)
+                names.mapNotNull { (it as? String)?.let(::resolvedIcloudName) }
+                    .filter { !it.startsWith('.') && isPlayableAudioExtension(it.substringAfterLast('.', "")) }
+                    .sorted()
+                    .map { PickedFolderAudio(folderKey, fileName = it).encode() }
+            }
+        }
+    }
+
+    /** iCloud Drive 에만 있는 파일은 조율해서 읽는 동안 내려받는다. */
+    private fun copyPickedFolderAudio(picked: PickedFolderAudio, stagingDir: String): String {
+        val bookmark = pickedFolders.bookmark(picked.folderKey) ?: error(FOLDER_UNAVAILABLE)
+        return withBookmarkedFolder(bookmark, unavailable = { error(FOLDER_UNAVAILABLE) }) { folder, _ ->
+            val source = folder.URLByAppendingPathComponent(picked.fileName) ?: error("파일을 찾을 수 없습니다.")
+            NSFileManager.defaultManager.createDirectoryAtPath(
+                stagingDir,
+                withIntermediateDirectories = true,
+                attributes = null,
+                error = null,
+            )
+            val targetPath = "$stagingDir/${picked.fileName}"
+            memScoped {
+                val coordinatorError = alloc<ObjCObjectVar<NSError?>>()
+                var copied = false
+                NSFileCoordinator(filePresenter = null).coordinateReadingItemAtURL(
+                    url = source,
+                    options = 0u,
+                    error = coordinatorError.ptr,
+                ) { url ->
+                    copied = url != null &&
+                        NSFileManager.defaultManager.copyItemAtURL(url, toURL = NSURL.fileURLWithPath(targetPath), error = null)
+                }
+                if (!copied) error(coordinatorError.value?.localizedDescription ?: "파일을 복사할 수 없습니다.")
+            }
+            targetPath
+        }
+    }
+
+    private suspend fun importByMoving(sourcePath: String): CopiedAudioDto {
+        val ext = sourcePath.substringAfterLast('/').substringAfterLast('.', "").lowercase().ifBlank { DEFAULT_AUDIO_EXT }
+        val fileName = NSUUID().UUIDString()
+        val fileNameWithExt = "$fileName.$ext"
+        val targetPath = audioDir() + "/$fileNameWithExt"
+
+        if (!NSFileManager.defaultManager.moveItemAtPath(sourcePath, toPath = targetPath, error = null)) {
+            error("파일을 저장할 수 없습니다.")
+        }
+        return try {
+            // 대용량 WAV 도 힙에 통째로 올리지 않도록 매핑해서 해시한다.
+            val data = NSData.dataWithContentsOfFile(targetPath, options = NSDataReadingMappedIfSafe, error = null)
                 ?: error("파일을 읽을 수 없습니다.")
 
-            val ext = sourcePath.substringAfterLast('.', "").lowercase().ifBlank { DEFAULT_AUDIO_EXT }
-            val fileName = NSUUID().UUIDString()
-            val fileNameWithExt = "$fileName.$ext"
-
-            if (!data.writeToFile(audioDir() + "/$fileNameWithExt", atomically = true)) {
-                error("파일을 저장할 수 없습니다.")
-            }
-
-            val metadata = readAudioMetadata(audioDir() + "/$fileNameWithExt", fileName)
-            CopiedAudioInfo(
+            val metadata = readAudioMetadata(targetPath, fileName)
+            CopiedAudioDto(
                 fileNameWithExt = fileNameWithExt,
                 sha256Hex = data.sha256Hex(),
                 // 저장용 이름(UUID)이 아니라 원본 파일명으로 떨어뜨린다.
@@ -139,10 +211,13 @@ internal class FileManagerImpl : FileManager {
                 durationMs = metadata.durationMs,
                 imageFileNameWithExt = metadata.imageFileNameWithExt,
             )
+        } catch (e: Throwable) {
+            NSFileManager.defaultManager.removeItemAtPath(targetPath, error = null)
+            throw e
         }
     }
 
-    override suspend fun saveUploadedAudio(sourceFileFullPath: String, originalFileName: String): Result<CopiedAudioInfo> = suspendRunCatching {
+    override suspend fun saveUploadedAudio(sourceFileFullPath: String, originalFileName: String): Result<CopiedAudioDto> = suspendRunCatching {
         withContext(Dispatchers.IO) {
             val uploadedName = UploadedAudioFileName(originalFileName)
             val fileName = NSUUID().UUIDString()
@@ -159,7 +234,7 @@ internal class FileManagerImpl : FileManager {
                     ?: error("파일을 읽을 수 없습니다.")
 
                 val metadata = readAudioMetadata(targetPath, fileName)
-                CopiedAudioInfo(
+                CopiedAudioDto(
                     fileNameWithExt = fileNameWithExt,
                     sha256Hex = data.sha256Hex(),
                     title = metadata.title?.takeIf { it.isNotBlank() } ?: uploadedName.fallbackTitle,
@@ -179,7 +254,23 @@ internal class FileManagerImpl : FileManager {
         title: String,
         artist: String?,
         targetList: List<AudioExportTarget>,
-    ): Result<ExportedAudioInfo> = unsupported()
+    ): Result<ExportedAudioDto> = unsupported()
+
+    // iOS 는 기기 원본을 가리키지 않고 복사로만 들인다.
+    override suspend fun listDeviceAudio(): Result<List<DeviceAudioFileDto>> = unsupported()
+
+    override suspend fun resolveDeviceAudioUri(contentUriString: String): Result<String?> = Result.success(null)
+
+    override suspend fun readDeviceAudio(uri: String): Result<DeviceAudioMetadataDto> = unsupported()
+
+    override suspend fun canReadDeviceAudio(uri: String): Boolean = false
+
+    override suspend fun computeSha256(location: String): Result<String> = unsupported()
+
+    override suspend fun exportAudioToMusicFolder(sourceAudioFileFullPath: String, title: String, artist: String?): Result<String> = unsupported()
+
+    override suspend fun getAudioFileExt(location: String): Result<String> =
+        Result.success(location.substringAfterLast('/').substringAfterLast('.', ""))
 
     override suspend fun getFileSizeBytes(fileFullPath: String) = core.getFileSizeBytes(fileFullPath)
 

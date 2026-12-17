@@ -1,7 +1,7 @@
 package com.kintmin.presentation.ui.setting.backup_restore
 
 import com.kintmin.domain.backup.model.BackupStatus
-import com.kintmin.domain.extension.toLocalDateTime
+import com.kintmin.domain.common.toLocalDateTime
 import com.kintmin.presentation.extension.toKoreanDateTimeStringWithoutSecond
 
 fun BackupStatus.toDescription(): String {

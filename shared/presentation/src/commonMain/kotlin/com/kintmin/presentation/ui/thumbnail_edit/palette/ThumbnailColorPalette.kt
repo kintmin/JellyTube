@@ -21,7 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /**
  * 색을 직접 고르는 뷰. **세로는 한 열, 가로는 두 열이다** — 세로는 폭이, 가로는 높이가 모자란다.

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -25,6 +24,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.kintmin.presentation.designsystem.theme.PillShape
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -79,7 +80,7 @@ actual fun PlatformToastHost() {
     LaunchedEffect(message?.id) {
         val current = message ?: return@LaunchedEffect
         lastText = current.text
-        delay(current.durationMillis)
+        delay(current.durationMillis.milliseconds)
         ToastHost.clear(current.id)
     }
 
@@ -97,7 +98,7 @@ actual fun PlatformToastHost() {
             exit = fadeOut(),
         ) {
             Surface(
-                shape = RoundedCornerShape(percent = 50),
+                shape = PillShape,
                 color = MaterialTheme.colorScheme.inverseSurface,
                 contentColor = MaterialTheme.colorScheme.inverseOnSurface,
                 tonalElevation = 6.dp,

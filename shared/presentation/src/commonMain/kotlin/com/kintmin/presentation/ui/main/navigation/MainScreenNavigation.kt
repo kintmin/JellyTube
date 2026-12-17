@@ -6,12 +6,13 @@ import androidx.navigation.NavOptions
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import com.kintmin.domain.listen_history.model.ListenedAudioMediaKind
 import com.kintmin.presentation.navigation.EnumNavType
 import com.kintmin.presentation.ui.main.MainScreen
 import com.kintmin.presentation.ui.main.MainTabItem
+import kotlinx.serialization.Serializable
 import kotlin.reflect.KType
 import kotlin.reflect.typeOf
-import kotlinx.serialization.Serializable
 
 @Serializable
 data class MainScreenRoute(
@@ -37,8 +38,17 @@ fun NavGraphBuilder.mainScreen(
     navigateToSecretPlaylist: () -> Unit,
     navigateToPlayerDetail: () -> Unit,
     navigateToPlaylistDownload: (url: String) -> Unit,
+    navigateToFileShareReceive: () -> Unit,
+    navigateToDataMigrationReceive: () -> Unit,
+    navigateToDataMigrationSend: () -> Unit,
+    navigateToDeviceSave: () -> Unit,
+    navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
+    navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
+    navigateToAudioEdit: (audioMediaId: Int) -> Unit,
     navigateToBackupRestore: () -> Unit,
     navigateToListeningMode: () -> Unit,
+    navigateToMyMusicAudioList: (ListenedAudioMediaKind) -> Unit,
+    navigateToYearInListening: () -> Unit,
 ) {
     composable<MainScreenRoute>(typeMap = mainScreenTypeMap) { backStackEntry ->
         MainScreen(
@@ -50,8 +60,17 @@ fun NavGraphBuilder.mainScreen(
             navigateToSecretPlaylist = navigateToSecretPlaylist,
             navigateToPlayerDetail = navigateToPlayerDetail,
             navigateToPlaylistDownload = navigateToPlaylistDownload,
+            navigateToFileShareReceive = navigateToFileShareReceive,
+            navigateToDataMigrationReceive = navigateToDataMigrationReceive,
+            navigateToDataMigrationSend = navigateToDataMigrationSend,
+            navigateToDeviceSave = navigateToDeviceSave,
+            navigateToPlaylistTrack = navigateToPlaylistTrack,
+            navigateToLyricsEdit = navigateToLyricsEdit,
+            navigateToAudioEdit = navigateToAudioEdit,
             navigateToBackupRestore = navigateToBackupRestore,
             navigateToListeningMode = navigateToListeningMode,
+            navigateToMyMusicAudioList = navigateToMyMusicAudioList,
+            navigateToYearInListening = navigateToYearInListening,
         )
     }
 }

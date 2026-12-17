@@ -19,12 +19,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.kintmin.domain.app_setting.ListeningModePlacement
-import com.kintmin.domain.app_setting.model.ListeningModeLayout
-import com.kintmin.domain.app_setting.model.ListeningModePanel
-import com.kintmin.domain.app_setting.model.ListeningModePlaybackBarStyle
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.overlayContentSecondary
+import com.kintmin.domain.listening_mode.model.ListeningModeLayout
+import com.kintmin.domain.listening_mode.model.ListeningModePanel
+import com.kintmin.domain.listening_mode.model.ListeningModePlaybackBarStyle
+import com.kintmin.domain.listening_mode.rule.ListeningModePlacement
+import com.kintmin.presentation.designsystem.theme.CardShape
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.PillShape
 import com.kintmin.presentation.ui.listening_mode.ListeningModeIntent
 import com.kintmin.presentation.ui.listening_mode.ListeningModeUiState
 import com.kintmin.presentation.ui.listening_mode.clock.ListeningModeClockView
@@ -90,7 +91,7 @@ fun ListeningModePanelsView(
                 onHeightChanged = { lyricsHeight = it },
                 modifier = Modifier.observeInteraction(onInteract),
             ) {
-                GlassPlate(registry = glassRegistry, key = "lyrics", cornerRadius = 18.dp, modifier = Modifier.fillMaxWidth()) {
+                GlassPlate(registry = glassRegistry, key = "lyrics", shape = CardShape, modifier = Modifier.fillMaxWidth()) {
                     ListeningModeLyricsView(
                         lines = data.lyricLines,
                         activeIndex = data.activeLyricIndex,
@@ -129,7 +130,7 @@ fun ListeningModePanelsView(
                     GlassPlate(
                         registry = glassRegistry,
                         key = "playback-bar",
-                        cornerRadius = PLAYBACK_BAR_HEIGHT / 2,
+                        shape = PillShape,
                         modifier = Modifier.fillMaxWidth().height(PLAYBACK_BAR_HEIGHT),
                     ) {
                         ListeningModePlaybackBarView(
@@ -182,14 +183,15 @@ fun ListeningModePanelsView(
 /** 가운데에 붙은 동안 그 축의 가운데 선을 보여 붙었다는 것을 알린다. */
 @Composable
 private fun CenterGuides(isCenteredX: Boolean, isCenteredY: Boolean) {
+    val colors = JellyTubeTheme.colors
     Canvas(modifier = Modifier.fillMaxSize()) {
         val dash = PathEffect.dashPathEffect(floatArrayOf(10.dp.toPx(), 8.dp.toPx()))
         val stroke = 1.5.dp.toPx()
         if (isCenteredX) {
-            drawLine(overlayContentSecondary, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), stroke, pathEffect = dash)
+            drawLine(colors.overlayContentSecondary, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), stroke, pathEffect = dash)
         }
         if (isCenteredY) {
-            drawLine(overlayContentSecondary, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), stroke, pathEffect = dash)
+            drawLine(colors.overlayContentSecondary, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), stroke, pathEffect = dash)
         }
     }
 }

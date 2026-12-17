@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,10 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.accentContent
-import com.kintmin.presentation.theme.contentMuted
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 
 private const val COLLAPSED_LINE_COUNT = 4
 
@@ -41,19 +40,17 @@ fun AudioMediaDescriptionView(
 
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(horizontal = screenHorizontalMargin),
             text = "설명",
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
-            color = contentMuted,
+            style = MaterialTheme.typography.bodySmall,
+            color = JellyTubeTheme.colors.contentMuted,
         )
         // 선택 핸들을 끄는 제스처가 클릭으로 읽히지 않도록 펼치기 버튼은 이 컨테이너 밖에 둔다.
         SelectionContainer {
             Text(
                 modifier = Modifier.padding(top = 8.dp, start = 16.dp, end = 16.dp),
                 text = description,
-                fontSize = 16.sp,
-                lineHeight = 24.sp,
+                style = MaterialTheme.typography.bodyLarge,
                 maxLines = if (isExpanded) Int.MAX_VALUE else COLLAPSED_LINE_COUNT,
                 overflow = TextOverflow.Ellipsis,
                 // 펼친 뒤에는 넘치지 않으므로 그때 갱신하면 접는 길이 사라진다.
@@ -66,20 +63,20 @@ fun AudioMediaDescriptionView(
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .clickable { isExpanded = !isExpanded }
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = screenHorizontalMargin),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
                     text = if (isExpanded) "접기" else "더 보기",
-                    fontSize = 14.sp,
-                    color = accentContent,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = JellyTubeTheme.colors.accentContent,
                 )
                 Icon(
                     imageVector = if (isExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
-                    tint = accentContent,
+                    tint = JellyTubeTheme.colors.accentContent,
                 )
             }
         }

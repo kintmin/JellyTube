@@ -53,14 +53,6 @@ sealed interface PreferencesKey<T> {
         override val key = intPreferencesKey("playlistIdOnDownload")
     }
 
-    data object LastStepSensor : PreferencesKey<Long> {
-        override val key = longPreferencesKey("lastStepSensor")
-    }
-
-    data object LastStepSensorDate : PreferencesKey<String> {
-        override val key = stringPreferencesKey("lastStepSensorDate")
-    }
-
     data object AccelerateStep : PreferencesKey<Int> {
         override val key = intPreferencesKey("accelerateStep")
     }
@@ -107,6 +99,19 @@ sealed interface PreferencesKey<T> {
 
     data object HasShownBackupNotice : PreferencesKey<Boolean> {
         override val key = booleanPreferencesKey("hasShownBackupNotice")
+    }
+
+    /** 있으면 감상모드가 보이는 중이다. */
+    data object ListeningModeSessionStartedAtMillis : PreferencesKey<Long> {
+        override val key = longPreferencesKey("listeningModeSessionStartedAtMillis")
+    }
+
+    data object ListeningModeSessionBootId : PreferencesKey<String> {
+        override val key = stringPreferencesKey("listeningModeSessionBootId")
+    }
+
+    data object ListeningModeSessionProcessId : PreferencesKey<String> {
+        override val key = stringPreferencesKey("listeningModeSessionProcessId")
     }
 
     data object AppUpdateLastCheckMillis : PreferencesKey<Long> {

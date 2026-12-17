@@ -2,13 +2,13 @@ package com.kintmin.presentation.ui.playlist_edit.dialog
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.ConfirmStyle
-import com.kintmin.presentation.ui.common.JellyTubeConfirmDialog
+import com.kintmin.presentation.designsystem.component.dialog.ConfirmStyle
+import com.kintmin.presentation.designsystem.component.dialog.JellyTubeConfirmDialog
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /**
  * 음원 파일 삭제 확인. [audioMediaName] 을 주면 단건으로, 주지 않으면 [selectedMediaCount] 건으로 묻는다.
- * [canRedownload] 가 false 면 다시 받을 곳이 없다고 알린다 — 기기에서 가져온 음원이 그렇다.
+ * [deviceCount] 는 기기 파일에 연결된 곡 수, [redownloadableCount] 는 유튜브에서 다시 받을 수 있는 곡 수다.
  */
 @Composable
 fun DeleteFullAudioMediaListDialog(
@@ -17,30 +17,48 @@ fun DeleteFullAudioMediaListDialog(
     selectedMediaCount: Int,
     deleteAudioMediaList: () -> Unit,
     audioMediaName: String? = null,
-    canRedownload: Boolean = true,
+    deviceCount: Int = 0,
+    redownloadableCount: Int = selectedMediaCount,
 ) {
     JellyTubeConfirmDialog(
         showDialog = isShow,
         title = "음원 파일 삭제",
-        message = buildString {
-            if (audioMediaName != null) {
-                // 이름이 사용자 입력이라 조사를 붙이면 받침에서 비문이 된다.
-                append("'$audioMediaName' 음원 파일을 지웁니다.")
-            } else {
-                append("음원 파일 ${selectedMediaCount}개를 지웁니다.")
-            }
-            append("\n모든 플레이리스트에서 사라집니다.")
-            if (canRedownload) {
-                append("\n다시 다운로드해야 재생할 수 있습니다.")
-            } else {
-                append("\n기기에서 가져온 음원이라 다시 받을 수 없습니다.")
-            }
-        },
+        message = deleteAudioMediaMessage(selectedMediaCount, deviceCount, redownloadableCount, audioMediaName),
         confirmText = "삭제",
         confirmStyle = ConfirmStyle.Destructive,
         onConfirm = deleteAudioMediaList,
         onDismiss = onDismiss,
     )
+}
+
+internal fun deleteAudioMediaMessage(
+    count: Int,
+    deviceCount: Int,
+    redownloadableCount: Int,
+    audioMediaName: String?,
+): String = buildString {
+    val isAllDevice = deviceCount == count
+    // 이름이 사용자 입력이라 조사를 붙이면 받침에서 비문이 된다.
+    append(
+        when {
+            audioMediaName != null && isAllDevice -> "'$audioMediaName' 곡을 앱에서 지웁니다."
+            audioMediaName != null -> "'$audioMediaName' 음원 파일을 지웁니다."
+            isAllDevice -> "${count}곡을 앱에서 지웁니다."
+            else -> "음원 파일 ${count}개를 지웁니다."
+        },
+    )
+    append("\n모든 플레이리스트에서 사라집니다.")
+    when {
+        isAllDevice -> append("\n기기의 원본 파일은 남아 있어, 그 폴더를 다시 등록하면 돌아옵니다.")
+        deviceCount > 0 -> append("\n기기에 연결된 ${deviceCount}곡은 원본 파일이 남아, 그 폴더를 다시 등록하면 돌아옵니다.")
+    }
+    val notRedownloadableCount = count - deviceCount - redownloadableCount
+    when {
+        isAllDevice -> Unit
+        notRedownloadableCount == 0 -> append("\n다시 다운로드해야 재생할 수 있습니다.")
+        audioMediaName != null -> append("\n유튜브에서 받은 곡이 아니라 다시 받을 수 없습니다.")
+        else -> append("\n유튜브에서 받지 않은 ${notRedownloadableCount}곡은 다시 받을 수 없습니다.")
+    }
 }
 
 @Preview
@@ -80,7 +98,23 @@ fun DeleteNotRedownloadableAudioMediaDialogPreview() {
             selectedMediaCount = 1,
             deleteAudioMediaList = {},
             audioMediaName = "PC 에서 받은 녹음",
-            canRedownload = false,
+            redownloadableCount = 0,
+        )
+    }
+}
+
+@Preview
+@Composable
+fun DeleteDeviceAudioMediaDialogPreview() {
+    JellyTubeTheme {
+        DeleteFullAudioMediaListDialog(
+            isShow = true,
+            onDismiss = {},
+            selectedMediaCount = 1,
+            deleteAudioMediaList = {},
+            audioMediaName = "밤편지",
+            deviceCount = 1,
+            redownloadableCount = 0,
         )
     }
 }

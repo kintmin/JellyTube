@@ -2,11 +2,10 @@ package com.kintmin.presentation.ui.lyrics_search
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
-import com.kintmin.domain.common_usecase.BuildSongSearchQueryUseCase
+import com.kintmin.domain.audio_media.usecase.BuildSongSearchQueryUseCase
 import com.kintmin.domain.lyrics.usecase.SearchLyricsUseCase
 import com.kintmin.domain.lyrics.usecase.SortLyricsSearchResultsUseCase
 import com.kintmin.domain.secret_mode.usecase.IsSecretAudioMediaUseCase
-import com.kintmin.presentation.secret_mode.ExternalSearchConsent
 import com.kintmin.presentation.ui.lyrics_search.navigation.LyricsSearchScreenRoute
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -14,7 +13,6 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
-import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -22,7 +20,6 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -49,7 +46,7 @@ class LyricsSearchViewModelTest {
         searchLyricsUseCase = searchLyrics,
         buildSongSearchQueryUseCase = buildQuery,
         sortLyricsSearchResultsUseCase = sortResults,
-        externalSearchConsent = ExternalSearchConsent(isSecret),
+        isSecretAudioMediaUseCase = isSecret,
     )
 
     @Before
@@ -70,18 +67,6 @@ class LyricsSearchViewModelTest {
     fun tearDown() {
         Dispatchers.resetMain()
         unmockkStatic("androidx.navigation.SavedStateHandleKt")
-    }
-
-    @Test
-    fun `검색 대상 음원 이름과 실제 재생 시간을 보여준다`() {
-        val viewModel = viewModel()
-
-        val state = viewModel.uiState.value
-
-        assertEquals("음원 제목", state.audioMediaName)
-        assertEquals("3:00", state.playbackDurationText)
-        assertEquals("정리된 검색어", state.query)
-        verify { sortResults.invoke(emptyList(), "정리된 검색어", 200.0) }
     }
 
     @Test

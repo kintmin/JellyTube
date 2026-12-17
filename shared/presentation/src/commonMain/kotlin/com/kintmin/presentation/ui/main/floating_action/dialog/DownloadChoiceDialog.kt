@@ -13,12 +13,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import com.kintmin.presentation.theme.JellyTubeButtonColors
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.dialogActionsSpacing
-import com.kintmin.presentation.theme.dialogButtonSpacing
-import com.kintmin.presentation.ui.common.DialogColumn
-import com.kintmin.presentation.ui.common.JellyTubeDialog
+import com.kintmin.presentation.designsystem.component.dialog.DialogColumn
+import com.kintmin.presentation.designsystem.component.dialog.JellyTubeDialog
+import com.kintmin.presentation.designsystem.component.dialog.JellyTubeDialogDefaults
+import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /** 재생목록에서 연 영상은 그 곡만 받을지 재생목록 전체를 받을지 묻는다. 고르는 버튼이 둘이라 취소를 따로 둔다. */
 @Composable
@@ -37,12 +36,12 @@ fun DownloadChoiceDialog(
             Row(
                 modifier = Modifier
                     .align(Alignment.End)
-                    .padding(top = dialogActionsSpacing),
+                    .padding(top = JellyTubeDialogDefaults.actionsSpacing),
             ) {
-                TextButton(onClick = onDismiss) { Text("취소") }
-                Spacer(modifier = Modifier.width(dialogButtonSpacing))
+                TextButton(onClick = onDismiss, colors = JellyTubeButtonColors.text()) { Text("취소") }
+                Spacer(modifier = Modifier.width(JellyTubeDialogDefaults.buttonSpacing))
                 OutlinedButton(onClick = onChooseSingle, colors = JellyTubeButtonColors.secondary()) { Text("이 곡만") }
-                Spacer(modifier = Modifier.width(dialogButtonSpacing))
+                Spacer(modifier = Modifier.width(JellyTubeDialogDefaults.buttonSpacing))
                 Button(onClick = onChoosePlaylist) { Text("전체 받기") }
             }
         }

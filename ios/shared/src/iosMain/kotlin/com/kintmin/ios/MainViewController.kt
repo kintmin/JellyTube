@@ -1,20 +1,20 @@
 package com.kintmin.ios
 
 import androidx.compose.ui.window.ComposeUIViewController
-import com.kintmin.data.youtube.IosYoutubeTransferBridge
-import com.kintmin.domain.app_setting.usecase.FetchIsStepEnabledFlowUseCase
+import com.kintmin.data.bridge.IosYoutubeTransferBridge
+import com.kintmin.domain.step_count.usecase.FetchIsStepEnabledFlowUseCase
 import com.kintmin.domain.user.usecase.RegisterUserUseCase
-import com.kintmin.ios.download.IosDownloadTargetStore
 import com.kintmin.ios.notification.localNotificationDeepLinkOf
-import com.kintmin.presentation.navigation.AppIntent
-import com.kintmin.presentation.navigation.AppViewModel
-import com.kintmin.presentation.navigation.JellyTubeApp
-import com.kintmin.presentation.platform.IosLandscapeLock
-import com.kintmin.presentation.port.StartYoutubeDownload
-import com.kintmin.presentation.port.StepMeasurementController
+import com.kintmin.ios.storage.IosDownloadTargetStore
+import com.kintmin.ios.storage.excludeAppDataFromIcloudBackup
+import com.kintmin.presentation.di.AppScope
+import com.kintmin.presentation.AppIntent
+import com.kintmin.presentation.AppViewModel
+import com.kintmin.presentation.JellyTubeApp
+import com.kintmin.presentation.platform.screen.IosLandscapeLock
+import com.kintmin.presentation.port.background_work.StartYoutubeDownload
+import com.kintmin.presentation.port.sensor.StepMeasurementController
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.mp.KoinPlatform
@@ -23,7 +23,7 @@ import platform.UIKit.UIViewController
 /** Compose 밖(`onOpenURL`)에서 온 이벤트를 화면과 같은 인스턴스로 넘겨야 해서 한 벌만 둔다. */
 private val appViewModel: AppViewModel by lazy { KoinPlatform.getKoin().get() }
 
-private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+private val appScope: CoroutineScope by lazy { KoinPlatform.getKoin().get(AppScope) }
 
 /** Koin 초기화 직후 한 번 부른다. */
 fun startApp() {
@@ -66,7 +66,6 @@ fun mainViewController(): UIViewController = ComposeUIViewController {
         navigationEventFlow = appViewModel.eventFlow,
         mustLeaveSecretScreens = appViewModel.mustLeaveSecretScreens,
         onSecretScreensLeft = { appViewModel.sendIntent(AppIntent.OnSecretScreensLeft) },
-        // iOS 에는 대응하는 빌드 변형이 없다.
         onDeepLink = { url -> appViewModel.sendIntent(AppIntent.HandleDeepLink(url)) },
         onAppBackground = { appViewModel.sendIntent(AppIntent.OnAppBackground) },
     )

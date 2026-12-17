@@ -36,14 +36,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kintmin.domain.playlist.PlaylistTextLimit
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentSubtle
-import com.kintmin.presentation.theme.overlayContent
-import com.kintmin.presentation.theme.overlayScrim
-import com.kintmin.presentation.ui.common.AudioArtwork
-import com.kintmin.presentation.ui.common.FullScreenImageViewer
+import com.kintmin.domain.playlist.rule.PlaylistTextLimit
+import com.kintmin.presentation.component.artwork.AudioArtwork
+import com.kintmin.presentation.component.artwork.FullScreenImageViewer
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 @Composable
 fun PlaylistDetailHeaderView(
@@ -63,7 +59,7 @@ fun PlaylistDetailHeaderView(
 
     Box(
         modifier = Modifier
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            .background(MaterialTheme.colorScheme.surfaceDim),
     ) {
         Column(
             modifier = Modifier
@@ -89,7 +85,7 @@ fun PlaylistDetailHeaderView(
                                 .align(Alignment.BottomEnd)
                                 .padding(12.dp)
                                 .clip(CircleShape)
-                                .background(overlayScrim)
+                                .background(JellyTubeTheme.colors.overlayScrim)
                                 .clickable(role = Role.Button) {
                                     sendIntent(PlaylistDetailHeaderIntent.OnClickListeningMode)
                                 }
@@ -100,13 +96,13 @@ fun PlaylistDetailHeaderView(
                                 modifier = Modifier.size(18.dp),
                                 imageVector = Icons.Rounded.Wallpaper,
                                 contentDescription = null,
-                                tint = overlayContent,
+                                tint = JellyTubeTheme.colors.overlayContent,
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "감상모드",
                                 style = MaterialTheme.typography.labelLarge,
-                                color = overlayContent,
+                                color = JellyTubeTheme.colors.overlayContent,
                             )
                         }
                     }
@@ -131,7 +127,7 @@ fun PlaylistDetailHeaderView(
                         Text(
                             modifier = Modifier.padding(bottom = 4.dp),
                             text = headerData.name,
-                            fontSize = 20.sp,
+                            style = MaterialTheme.typography.titleLarge,
                             maxLines = 3,
                             overflow = TextOverflow.Ellipsis,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -155,8 +151,7 @@ fun PlaylistDetailHeaderView(
                     Text(
                         modifier = Modifier.padding(bottom = 16.dp),
                         text = headerData.description,
-                        fontSize = 12.sp,
-                        lineHeight = 15.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         overflow = TextOverflow.Ellipsis,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
@@ -176,7 +171,7 @@ private fun PlaylistSummaryItem(icon: ImageVector, text: String) {
             modifier = Modifier.size(14.dp),
             imageVector = icon,
             contentDescription = null,
-            tint = contentSubtle,
+            tint = JellyTubeTheme.colors.contentSubtle,
         )
         Spacer(modifier = Modifier.width(4.dp))
         Text(

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,11 +20,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.artworkBackdropFallback
-import com.kintmin.presentation.theme.overlayContentFaint
-import com.kintmin.presentation.theme.overlayContentMuted
+import com.kintmin.presentation.component.artwork.artworkBackdropFallback
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.PillShape
 
 private val LINK_WIDTH = 9.dp
 private val LINK_HEIGHT = 2.dp
@@ -62,8 +59,8 @@ fun RepeatRangeMarkView(
             modifier = Modifier
                 .width(LINK_WIDTH)
                 .height(LINK_HEIGHT)
-                .clip(RoundedCornerShape(LINK_HEIGHT / 2))
-                .background(if (isLinked) MaterialTheme.colorScheme.tertiary else overlayContentFaint),
+                .clip(PillShape)
+                .background(if (isLinked) MaterialTheme.colorScheme.tertiary else JellyTubeTheme.colors.overlayContentFaint),
         )
         RangeLetter(letter = "B", isOn = isEndSelected)
     }
@@ -73,9 +70,8 @@ fun RepeatRangeMarkView(
 private fun RangeLetter(letter: String, isOn: Boolean) {
     Text(
         text = letter,
-        color = if (isOn) MaterialTheme.colorScheme.tertiary else overlayContentMuted,
-        fontSize = 14.sp,
-        lineHeight = 14.sp,
+        color = if (isOn) MaterialTheme.colorScheme.tertiary else JellyTubeTheme.colors.overlayContentMuted,
+        style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.Bold,
     )
 }
@@ -95,7 +91,7 @@ private fun RepeatRangeMarkViewPreview() {
             RepeatRangeMarkView(isStartSelected = true, isEndSelected = false, onClick = {})
             RepeatRangeMarkView(isStartSelected = true, isEndSelected = true, onClick = {})
             // 옆에 설 아이콘과 무게가 맞는지 같이 본다.
-            Box(modifier = Modifier.size(24.dp).background(overlayContentMuted))
+            Box(modifier = Modifier.size(24.dp).background(JellyTubeTheme.colors.overlayContentMuted))
         }
     }
 }

@@ -33,18 +33,15 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kintmin.presentation.animation.rememberExtrapolatedPositionMs
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.topAppBarCompactHeight
-import com.kintmin.presentation.theme.topAppBarHeight
-import com.kintmin.presentation.theme.topAppBarIconSize
-import com.kintmin.presentation.ui.common.DetailTopAppBar
-import com.kintmin.presentation.ui.common.JellyTubeDropdownMenu
-import com.kintmin.presentation.ui.common.isCompactWindowHeight
-import com.kintmin.presentation.ui.custom_ui.timeline.rememberTimelineViewportState
+import com.kintmin.presentation.designsystem.component.JellyTubeDropdownMenu
+import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.gesture.timeline.rememberTimelineViewportState
+import com.kintmin.presentation.layout.isCompactWindowHeight
 import com.kintmin.presentation.ui.karaoke_pitch.KaraokePitchUiState.Phase
 import com.kintmin.presentation.ui.karaoke_pitch.dialog.KaraokePitchAnalysisExitDialog
 import com.kintmin.presentation.ui.karaoke_pitch.dialog.KaraokePitchReanalyzeDialog
-import com.kintmin.presentation.ui.karaoke_pitch_edit.navigation.KaraokePitchEditScreenRoute
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchAnalysisView
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchCompactControlsView
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchControlsView
@@ -52,6 +49,7 @@ import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchLyricsView
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchRollView
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchTimeLabel
 import com.kintmin.presentation.ui.karaoke_pitch.view.karaokePitchRollGestures
+import com.kintmin.presentation.ui.karaoke_pitch_edit.navigation.KaraokePitchEditScreenRoute
 import org.koin.compose.viewmodel.koinViewModel
 
 /** 노래방처럼 음을 짚을 수 있게 한 화면에 이만큼만 보여 준다. 편집 화면처럼 넘겨 가며 본다. */
@@ -126,13 +124,13 @@ fun KaraokePitchScreen(
             DetailTopAppBar(
                 title = data.title.ifEmpty { "노래방 음정" },
                 onClickBack = onBackPressed,
-                expandedHeight = if (isCompactHeight) topAppBarCompactHeight else topAppBarHeight,
+                expandedHeight = if (isCompactHeight) JellyTubeTopAppBarDefaults.compactHeight else JellyTubeTopAppBarDefaults.height,
                 isExperimental = true,
                 actions = {
                     if (data.phase is Phase.Analyzed) {
                         IconButton(onClick = { sendIntent(KaraokePitchIntent.OnClickNoteEdit) }) {
                             Icon(
-                                modifier = Modifier.size(topAppBarIconSize),
+                                modifier = Modifier.size(JellyTubeTopAppBarDefaults.iconSize),
                                 imageVector = Icons.Rounded.Edit,
                                 contentDescription = "음표 편집",
                             )
@@ -140,7 +138,7 @@ fun KaraokePitchScreen(
                         var isMenuExpanded by remember { mutableStateOf(false) }
                         IconButton(onClick = { isMenuExpanded = true }) {
                             Icon(
-                                modifier = Modifier.size(topAppBarIconSize),
+                                modifier = Modifier.size(JellyTubeTopAppBarDefaults.iconSize),
                                 imageVector = Icons.Rounded.MoreVert,
                                 contentDescription = "더보기",
                             )

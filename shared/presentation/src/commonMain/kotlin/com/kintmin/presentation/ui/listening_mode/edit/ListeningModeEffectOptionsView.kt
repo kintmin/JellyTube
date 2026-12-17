@@ -8,11 +8,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.domain.app_setting.model.ListeningModeCamera
-import com.kintmin.domain.app_setting.model.ListeningModeEffects
-import com.kintmin.domain.app_setting.model.ListeningModeScreenEffect
-import com.kintmin.domain.app_setting.model.ListeningModeWeather
-import com.kintmin.presentation.theme.JellyTubeTheme
+import com.kintmin.domain.listening_mode.model.ListeningModeCamera
+import com.kintmin.domain.listening_mode.model.ListeningModeEffects
+import com.kintmin.domain.listening_mode.model.ListeningModeScreenEffect
+import com.kintmin.domain.listening_mode.model.ListeningModeWeather
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 private val WEATHER_LABELS = listOf(
     ListeningModeWeather.NONE to "없음",

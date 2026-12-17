@@ -30,17 +30,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kintmin.presentation.animation.GLOW_MAX_ALPHA
 import com.kintmin.presentation.animation.PlaybackPollingEffect
 import com.kintmin.presentation.animation.animatePlaybackSeconds
 import com.kintmin.presentation.animation.animatePlayingGlow
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.artworkAccentFallback
-import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.theme.emptyTrack
-import com.kintmin.presentation.ui.common.AudioArtwork
-import com.kintmin.presentation.ui.common.rememberArtworkAccentColor
+import com.kintmin.presentation.component.artwork.AudioArtwork
+import com.kintmin.presentation.component.artwork.artworkAccentFallback
+import com.kintmin.presentation.component.artwork.rememberArtworkAccentColor
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 private val BAR_HEIGHT = 64.dp
 private val ARTWORK_SIZE = 48.dp
@@ -65,6 +62,7 @@ fun PlayerBar(
     sendIntent: (PlayerBarIntent) -> Unit,
     onClickBar: () -> Unit = {},
 ) {
+    val colors = JellyTubeTheme.colors
     PlaybackPollingEffect(whileStarted = true) { sendIntent(PlayerBarIntent.OnRefreshMediaData) }
 
     if (data.id == "") return
@@ -79,7 +77,7 @@ fun PlayerBar(
             modifier = Modifier
                 .height(BAR_HEIGHT)
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .background(MaterialTheme.colorScheme.surfaceDim)
                 .clickable(
                     enabled = data.id.isNotBlank(),
                     onClick = onClickBar,
@@ -104,7 +102,7 @@ fun PlayerBar(
             ) {
                 Text(
                     text = data.title,
-                    fontSize = 14.sp,
+                    style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     color = MaterialTheme.colorScheme.onSurface,
                     overflow = TextOverflow.Ellipsis,
@@ -115,7 +113,7 @@ fun PlayerBar(
                     // 폴링마다 다시 그려지는 숫자라 비례폭이면 초마다 글자가 밀린다.
                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                     maxLines = 1,
-                    color = contentMuted,
+                    color = colors.contentMuted,
                 )
             }
             IconButton(
@@ -142,6 +140,7 @@ fun PlayerBar(
 /** 프레임마다 바뀌는 재생 위치를 여기서만 읽는다. 바깥에서 읽으면 재생바 전체가 매 프레임 다시 그려진다. */
 @Composable
 private fun PlayerBarProgress(data: PlayerBarUiState) {
+    val colors = JellyTubeTheme.colors
     val playbackSeconds = data.playbackDuration.inWholeMilliseconds / 1000f
     val currentSeconds = animatePlaybackSeconds(
         targetSeconds = data.currentDuration.inWholeMilliseconds / 1000f,
@@ -156,7 +155,7 @@ private fun PlayerBarProgress(data: PlayerBarUiState) {
             .fillMaxWidth()
             .height(PROGRESS_HEIGHT),
     ) {
-        drawRect(color = emptyTrack)
+        drawRect(color = colors.emptyTrack)
 
         val playedRatio = if (playbackSeconds > 0f) (currentSeconds.value / playbackSeconds).coerceIn(0f, 1f) else 0f
         val playedWidth = size.width * playedRatio

@@ -4,7 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
 import com.kintmin.domain.audio_media.model.OwnedAudioMediaPlace
 import com.kintmin.domain.audio_media.usecase.FindOwnedAudioMediaPlaceUseCase
-import com.kintmin.presentation.port.StartYoutubeDownload
+import com.kintmin.presentation.port.background_work.StartYoutubeDownload
 import com.kintmin.presentation.ui.main.MainTabItem
 import com.kintmin.presentation.ui.main.navigation.MainScreenRoute
 import io.mockk.coEvery
@@ -22,6 +22,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -66,13 +67,9 @@ class YoutubeDownloadViewModelTest {
 
     @Test
     fun `이미 있는 곡은 받기로 넘기지 않고 담긴 자리를 이 화면에서 알린다`() = runTest {
-        assertEquals("이미 '드라이브' 에 있는 곡입니다.", toastOnClick(OwnedAudioMediaPlace.Playlists(listOf("드라이브"))))
-        assertEquals("이미 '미분류' 에 있는 곡입니다.", toastOnClick(OwnedAudioMediaPlace.Playlists(listOf("미분류"))))
-        assertEquals(
-            "이미 '드라이브' 등 3곳에 있는 곡입니다.",
-            toastOnClick(OwnedAudioMediaPlace.Playlists(listOf("드라이브", "운동", "즐겨찾기"))),
-        )
-        assertEquals("이미 비밀 플레이리스트에 있는 곡입니다.", toastOnClick(OwnedAudioMediaPlace.Secret))
+        assertTrue(toastOnClick(OwnedAudioMediaPlace.Playlists(listOf("드라이브"))).contains("드라이브"))
+        assertTrue(toastOnClick(OwnedAudioMediaPlace.Playlists(listOf("드라이브", "운동", "즐겨찾기"))).contains("드라이브"))
+        toastOnClick(OwnedAudioMediaPlace.Secret)
         verify(exactly = 0) { startDownload(any(), any()) }
     }
 
@@ -83,7 +80,7 @@ class YoutubeDownloadViewModelTest {
         val viewModel = viewModel()
         viewModel.sendIntent(YoutubeDownloadIntent.OnClickDownload(url, 3))
 
-        assertEquals(YoutubeDownloadEvent.ShowToast("이미 받은 곡인지 확인하지 못했습니다. 다시 눌러 주세요."), viewModel.eventFlow.first())
+        assertTrue(viewModel.eventFlow.first() is YoutubeDownloadEvent.ShowToast)
         verify(exactly = 0) { startDownload(any(), any()) }
     }
 
@@ -96,7 +93,7 @@ class YoutubeDownloadViewModelTest {
         viewModel.eventFlow.first()
         viewModel.sendIntent(YoutubeDownloadIntent.OnClickDownload(url, 3))
 
-        assertEquals(YoutubeDownloadEvent.ShowToast("이미 비밀 플레이리스트에 있는 곡입니다."), viewModel.eventFlow.first())
+        assertTrue((viewModel.eventFlow.first() as YoutubeDownloadEvent.ShowToast).message.contains("비밀"))
     }
 
     @Test

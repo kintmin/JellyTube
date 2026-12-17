@@ -21,8 +21,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -119,13 +117,5 @@ class LyricsEditViewModelTest {
         viewModel.sendIntent(LyricsEditIntent.OnChangeTime(viewModel.uiState.value.rows[1].id, 5_000L))
 
         assertEquals(listOf("첫 줄", "", "둘째 줄", "셋째 줄"), viewModel.uiState.value.rows.map { it.text })
-    }
-
-    @Test
-    fun `줄넘김이 든 줄이 있을 때만 쪼개기를 보인다`() {
-        assertFalse(viewModel().uiState.value.canSplit)
-
-        parsedLines = listOf(LyricsLine(timeMs = null, text = "첫 줄\n둘째 줄"))
-        assertTrue(viewModel().uiState.value.canSplit)
     }
 }

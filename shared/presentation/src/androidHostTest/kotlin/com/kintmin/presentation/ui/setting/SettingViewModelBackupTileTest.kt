@@ -42,17 +42,14 @@ class SettingViewModelBackupTileTest {
     }
 
     private fun viewModel() = SettingViewModel(
-        fetchShouldInsertAtTopOnDownloadFlowUseCase = mockk(relaxed = true),
-        fetchDownloadTargetPlaylistsFlowUseCase = mockk(relaxed = true),
         fetchIsStepEnabledFlowUseCase = mockk(relaxed = true),
         fetchUserIdUseCase = mockk { coEvery { this@mockk() } returns Result.success("id") },
+        fetchShouldInsertAtTopOnDownloadFlowUseCase = mockk { every { this@mockk() } returns flowOf(false) },
         fetchBackupStatusFlowUseCase = status,
         registerBackupFolderUseCase = register,
-        updateShouldInsertAtTopOnDownloadUseCase = mockk(relaxed = true),
-        updatePlaylistIdOnDownloadUseCase = mockk(relaxed = true),
         updateIsStepEnabledUseCase = mockk(relaxed = true),
+        updateShouldInsertAtTopOnDownloadUseCase = mockk(relaxed = true),
         executeAnomalyDataCheck = mockk(relaxed = true),
-        importSharedAudioMediaUseCase = mockk(relaxed = true),
         stepMeasurementController = mockk(relaxed = true),
         checkAppUpdateUseCase = mockk(relaxed = true),
     )

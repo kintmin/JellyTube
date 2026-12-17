@@ -9,12 +9,12 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.karaoke_pitch.model.PitchNote
 import com.kintmin.domain.karaoke_pitch.model.PitchNoteSheet
-import com.kintmin.presentation.ui.custom_ui.timeline.EDGE_TOUCH_RADIUS
-import com.kintmin.presentation.ui.custom_ui.timeline.TimelineEdgeAutoScroller
-import com.kintmin.presentation.ui.custom_ui.timeline.TimelineViewportState
-import com.kintmin.presentation.ui.custom_ui.timeline.edgeTouchRadiusPx
-import com.kintmin.presentation.ui.custom_ui.timeline.panAndZoom
-import com.kintmin.presentation.ui.custom_ui.timeline.trackTimelineGrab
+import com.kintmin.presentation.gesture.timeline.EDGE_TOUCH_RADIUS
+import com.kintmin.presentation.gesture.timeline.TimelineEdgeAutoScroller
+import com.kintmin.presentation.gesture.timeline.TimelineViewportState
+import com.kintmin.presentation.gesture.timeline.edgeTouchRadiusPx
+import com.kintmin.presentation.gesture.timeline.panAndZoom
+import com.kintmin.presentation.gesture.timeline.trackTimelineGrab
 import com.kintmin.presentation.ui.karaoke_pitch.view.PitchRollAxis
 import kotlin.math.abs
 

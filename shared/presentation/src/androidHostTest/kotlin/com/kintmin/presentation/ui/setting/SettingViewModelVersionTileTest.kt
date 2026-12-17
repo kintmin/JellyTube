@@ -3,7 +3,6 @@ package com.kintmin.presentation.ui.setting
 import com.kintmin.domain.app_update.model.AppRelease
 import com.kintmin.domain.app_update.usecase.CheckAppUpdateUseCase
 import com.kintmin.domain.backup.model.BackupStatus
-import com.kintmin.domain.playlist.model.DownloadTargetPlaylists
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -45,21 +44,16 @@ class SettingViewModelVersionTileTest {
 
     // uiState 는 이 흐름들이 모두 한 번씩 내보내야 만들어진다.
     private fun viewModel(checkAppUpdate: CheckAppUpdateUseCase) = SettingViewModel(
-        fetchShouldInsertAtTopOnDownloadFlowUseCase = mockk { every { this@mockk() } returns flowOf(false) },
-        fetchDownloadTargetPlaylistsFlowUseCase = mockk {
-            every { this@mockk() } returns flowOf(DownloadTargetPlaylists(targetId = null, selectable = emptyList()))
-        },
         fetchIsStepEnabledFlowUseCase = mockk { every { this@mockk() } returns flowOf(false) },
         fetchUserIdUseCase = mockk { coEvery { this@mockk() } returns Result.success("id") },
+        fetchShouldInsertAtTopOnDownloadFlowUseCase = mockk { every { this@mockk() } returns flowOf(false) },
         fetchBackupStatusFlowUseCase = mockk {
             every { this@mockk() } returns flowOf(BackupStatus(null, null, null, null))
         },
         registerBackupFolderUseCase = mockk(relaxed = true),
-        updateShouldInsertAtTopOnDownloadUseCase = mockk(relaxed = true),
-        updatePlaylistIdOnDownloadUseCase = mockk(relaxed = true),
         updateIsStepEnabledUseCase = mockk(relaxed = true),
+        updateShouldInsertAtTopOnDownloadUseCase = mockk(relaxed = true),
         executeAnomalyDataCheck = mockk(relaxed = true),
-        importSharedAudioMediaUseCase = mockk(relaxed = true),
         stepMeasurementController = mockk(relaxed = true),
         checkAppUpdateUseCase = checkAppUpdate,
     )
@@ -81,12 +75,12 @@ class SettingViewModelVersionTileTest {
     }
 
     @Test
-    fun `최신이면 토스트로 알린다`() = runTest {
+    fun `최신이면 최신이라고 알린다`() = runTest {
         val viewModel = viewModel(Result.success(null))
 
         viewModel.sendIntent(SettingIntent.OnClickVersionTile("2.1.0"))
 
-        assertEquals(SettingEvent.ShowToast("최신 버전입니다."), viewModel.eventFlow.first())
+        assertEquals(SettingEvent.ShowAlreadyLatest, viewModel.eventFlow.first())
     }
 
     @Test
@@ -104,7 +98,6 @@ class SettingViewModelVersionTileTest {
 
         viewModel.sendIntent(SettingIntent.OnClickVersionTile("2.0.0"))
 
-        val event = viewModel.eventFlow.first()
-        assertTrue(event is SettingEvent.ShowToast && event.message != "최신 버전입니다.")
+        assertEquals(SettingEvent.ShowAppUpdateCheckFailed, viewModel.eventFlow.first())
     }
 }

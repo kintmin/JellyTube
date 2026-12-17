@@ -1,7 +1,7 @@
 package com.kintmin.domain.audio_media.usecase
 
 import com.kintmin.domain.audio_media.model.InvalidUploadedFileNameException
-import com.kintmin.domain.extension.clampLength
+import com.kintmin.domain.common.clampLength
 
 /**
  * PC 업로드 헤더의 파일 이름을 저장할 형태로 바꾼다. 확장자는 저장 파일명(`<UUID>.<ext>`)에 그대로 들어가므로
@@ -30,7 +30,7 @@ class ValidateUploadedAudioFileNameUseCase {
 
     private fun invalid(message: String) = Result.failure<String>(InvalidUploadedFileNameException(message))
 
-    private companion object {
+    internal companion object {
         const val MAX_EXTENSION_LENGTH = 16
         const val MAX_NAME_LENGTH = 255
         const val UNKNOWN_NAME_MESSAGE = "파일 이름을 알 수 없어 저장할 수 없습니다."

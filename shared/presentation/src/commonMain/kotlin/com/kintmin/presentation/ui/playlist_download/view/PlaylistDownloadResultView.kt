@@ -17,11 +17,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeButtonColors
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.FailureListView
+import com.kintmin.presentation.component.list.FailureItem
+import com.kintmin.presentation.component.list.FailureListView
+import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.color.RESULT_DIVIDER_ALPHA
 import com.kintmin.presentation.ui.playlist_download.PlaylistDownloadPhase
-import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationFailureItem
 
 /** 끝났거나 멈춘 뒤의 결과. 주 행동은 화면 아래에 있고, 실패한 곡 다시 받기만 여기 둔다. */
 @Composable
@@ -60,7 +61,7 @@ fun PlaylistDownloadResultView(
                     }
                     if (phase.failures.isNotEmpty()) {
                         // 기본 구분선 색은 색이 깔린 카드 위에서 떠 보여 카드 글자색을 옅게 쓴다.
-                        HorizontalDivider(color = LocalContentColor.current.copy(alpha = 0.3f))
+                        HorizontalDivider(color = LocalContentColor.current.copy(alpha = RESULT_DIVIDER_ALPHA))
                         FailureListView(phase.failures)
                     }
                     if (phase.hasRetryableFailures) {
@@ -86,8 +87,8 @@ private fun PlaylistDownloadResultViewFailuresPreview() {
                     alreadyOnDeviceCount = 5,
                     secretKeptCount = 1,
                     failures = listOf(
-                        DataMigrationFailureItem("[Private video]", "비공개 영상", isRetryable = false),
-                        DataMigrationFailureItem("밤편지", "받지 못함", isRetryable = true),
+                        FailureItem("[Private video]", "비공개 영상", isRetryable = false),
+                        FailureItem("밤편지", "받지 못함", isRetryable = true),
                     ),
                     hasRetryableFailures = true,
                 ),

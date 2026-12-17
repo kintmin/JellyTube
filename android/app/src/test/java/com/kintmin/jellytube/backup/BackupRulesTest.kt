@@ -1,6 +1,5 @@
 package com.kintmin.jellytube.backup
 
-import com.kintmin.data.backup.BackupFiles
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.w3c.dom.Element
@@ -30,13 +29,9 @@ class BackupRulesTest {
     }
 
     @Test
-    fun `기기 간 이전은 설치 식별만 빼고 전부 옮긴다`() {
-        // include 를 하나라도 쓰면 적지 않은 것이 전부 빠진다.
+    fun `Android 12 이상 OS 기기 이전도 아무것도 싣지 않는다`() {
         assertEquals(nothing, rules("data_extraction_rules.xml", "include", section = "device-transfer"))
-        assertEquals(
-            listOf("file" to "${BackupFiles.INSTALL_ID_DIR_NAME}/"),
-            rules("data_extraction_rules.xml", "exclude", section = "device-transfer"),
-        )
+        assertEquals(everyDomainExcluded, rules("data_extraction_rules.xml", "exclude", section = "device-transfer"))
     }
 
     private fun rules(fileName: String, tag: String, section: String? = null): List<Pair<String, String>> {

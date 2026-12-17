@@ -4,7 +4,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.PrimaryKey
 
-/** 원본 음원에서 읽은 노래 음표. 음원 하나에 최대 하나다(1:1). 모양은 [com.kintmin.data.karaoke_pitch.PitchNotesJson] 이 정한다. */
+/** 원본 음원에서 읽은 노래 음표. 음원 하나에 최대 하나다(1:1). 모양은 [com.kintmin.data.local_db.converter.PitchNotesJson] 이 정한다. */
 @Entity(
     tableName = "KARAOKE_PITCH",
     foreignKeys = [

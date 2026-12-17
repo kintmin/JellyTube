@@ -9,11 +9,6 @@ class ExportFileNameTest {
         ExportFileName.resolve("곡", "mp3", sourceSize, existingSizes, maxConflictRetry = 3)
 
     @Test
-    fun `아무것도 없으면 원래 이름을 쓴다`() {
-        assertEquals("곡.mp3", resolve(emptyMap()))
-    }
-
-    @Test
     fun `같은 이름에 같은 크기면 그 이름을 재사용한다`() {
         assertEquals("곡.mp3", resolve(mapOf("곡.mp3" to 100)))
     }

@@ -3,18 +3,6 @@ package com.kintmin.presentation.ui.player_detail
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.audio_media.model.AudioMedia
-import com.kintmin.domain.audio_play_setting.usecase.FetchIsPlaybackRepeatingFlowUseCase
-import com.kintmin.domain.audio_play_setting.usecase.FetchIsPlaybackShufflingFlowUseCase
-import com.kintmin.domain.audio_play_setting.usecase.FetchPlaybackPitchSemitoneFlowUseCase
-import com.kintmin.domain.audio_play_setting.usecase.FetchPlaybackSpeedFlowUseCase
-import com.kintmin.domain.audio_play_setting.usecase.FetchSleepTimerAnnouncementOptionsFlowUseCase
-import com.kintmin.domain.audio_play_setting.usecase.FetchSleepTimerMinutesFlowUseCase
-import com.kintmin.domain.audio_play_setting.usecase.UpdateIsPlaybackShufflingUseCase
-import com.kintmin.domain.audio_play_setting.usecase.UpdatePlaybackPitchSemitoneUseCase
-import com.kintmin.domain.audio_play_setting.usecase.UpdatePlaybackRepeatingUseCase
-import com.kintmin.domain.audio_play_setting.usecase.UpdatePlaybackSpeedUseCase
-import com.kintmin.domain.audio_play_setting.usecase.UpdateSleepTimerAnnouncementMediaIdUseCase
-import com.kintmin.domain.audio_play_setting.usecase.UpdateSleepTimerMinutesUseCase
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.audio_track.usecase.ToggleFavoriteUseCase
 import com.kintmin.domain.lyrics.model.LyricsLine
@@ -22,18 +10,25 @@ import com.kintmin.domain.lyrics.model.LyricsVariant
 import com.kintmin.domain.lyrics.usecase.GetLyricsVariantUseCase
 import com.kintmin.domain.lyrics.usecase.GetPlaybackLyricsUseCase
 import com.kintmin.domain.lyrics.usecase.activeLyricIndex
+import com.kintmin.domain.playback.usecase.FetchIsPlaybackRepeatingFlowUseCase
+import com.kintmin.domain.playback.usecase.FetchIsPlaybackShufflingFlowUseCase
+import com.kintmin.domain.playback.usecase.FetchPlaybackPitchSemitoneFlowUseCase
+import com.kintmin.domain.playback.usecase.FetchPlaybackSpeedFlowUseCase
+import com.kintmin.domain.playback.usecase.FetchSleepTimerAnnouncementOptionsFlowUseCase
+import com.kintmin.domain.playback.usecase.FetchSleepTimerMinutesFlowUseCase
+import com.kintmin.domain.playback.usecase.UpdateIsPlaybackShufflingUseCase
+import com.kintmin.domain.playback.usecase.UpdatePlaybackPitchSemitoneUseCase
+import com.kintmin.domain.playback.usecase.UpdatePlaybackRepeatingUseCase
+import com.kintmin.domain.playback.usecase.UpdatePlaybackSpeedUseCase
+import com.kintmin.domain.playback.usecase.UpdateSleepTimerAnnouncementMediaIdUseCase
+import com.kintmin.domain.playback.usecase.UpdateSleepTimerMinutesUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.GetPlaylistUseCase
 import com.kintmin.presentation.mvi.collectIntents
-import com.kintmin.presentation.port.PlaybackController
-import com.kintmin.presentation.repeat_range.RepeatRangeRunner
-import com.kintmin.presentation.sleep_timer.SleepTimerRunner
+import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.app_scope.RepeatRangeRunner
+import com.kintmin.presentation.app_scope.SleepTimerRunner
 import com.kintmin.presentation.util.NextLyricLineTimer
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.DurationUnit
-import kotlin.time.toDuration
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -47,9 +42,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.DurationUnit
+import kotlin.time.toDuration
 
 class PlayerDetailViewModel constructor(
-    private val mediaControllerManager: PlaybackController,
+    private val playbackController: PlaybackController,
     private val sleepTimerRunner: SleepTimerRunner,
     private val repeatRangeRunner: RepeatRangeRunner,
     fetchIsPlaybackRepeatingFlowUseCase: FetchIsPlaybackRepeatingFlowUseCase,
@@ -74,25 +74,25 @@ class PlayerDetailViewModel constructor(
     private val eventChannel = Channel<PlayerDetailEvent>(Channel.BUFFERED)
     val eventFlow: Flow<PlayerDetailEvent> = eventChannel.receiveAsFlow()
 
-    private val _uiState = mediaControllerManager.playingMediaItem.let {
+    private val _uiState = playbackController.playingMediaItem.let {
         MutableStateFlow(
             PlayerDetailUiState(
                 id = it?.mediaId ?: "",
-                playlistId = mediaControllerManager.currentPlaylistId,
+                playlistId = playbackController.currentPlaylistId,
                 playlistName = "",
                 title = it?.mediaTitle ?: "",
                 artist = it?.mediaArtist ?: "",
-                currentDuration = (mediaControllerManager.currentPosition ?: 0).milliseconds,
+                currentDuration = (playbackController.currentPosition ?: 0).milliseconds,
                 playbackDuration = (it?.mediaDurationMs ?: 0L).milliseconds,
                 imageFileFullPath = it?.mediaArtworkFileUri,
-                isPlaying = mediaControllerManager.isPlaying,
+                isPlaying = playbackController.isPlaying,
                 isShuffling = false,
                 isRepeating = false,
-                hasNext = mediaControllerManager.hasNext,
-                playbackSpeed = mediaControllerManager.playbackSpeed,
-                playbackPitchSemitone = mediaControllerManager.playbackPitchSemitone,
-                repeatRangeStartDuration = mediaControllerManager.repeatRangeState.startDuration,
-                repeatRangeEndDuration = mediaControllerManager.repeatRangeState.endDuration,
+                hasNext = playbackController.hasNext,
+                playbackSpeed = playbackController.playbackSpeed,
+                playbackPitchSemitone = playbackController.playbackPitchSemitone,
+                repeatRangeStartDuration = playbackController.repeatRangeState.startDuration,
+                repeatRangeEndDuration = playbackController.repeatRangeState.endDuration,
                 sleepTimerRemaining = sleepTimerRunner.remaining,
             )
         )
@@ -110,7 +110,7 @@ class PlayerDetailViewModel constructor(
     private val nextLyricLineTimer = NextLyricLineTimer(viewModelScope)
 
     init {
-        refreshPlaylistName(mediaControllerManager.currentPlaylistId)
+        refreshPlaylistName(playbackController.currentPlaylistId)
         observeAudioMediaDetail()
         viewModelScope.launch {
             fetchIsPlaybackRepeatingFlowUseCase().collect {
@@ -156,30 +156,30 @@ class PlayerDetailViewModel constructor(
     private fun handleIntent(intent: PlayerDetailIntent) {
         when (intent) {
             PlayerDetailIntent.OnClickPlayOrPauseButton -> {
-                if (mediaControllerManager.isPlaying) {
-                    mediaControllerManager.pause()
+                if (playbackController.isPlaying) {
+                    playbackController.pause()
                 } else {
-                    mediaControllerManager.resume()
+                    playbackController.resume()
                 }
                 _uiState.update {
-                    it.copy(isPlaying = mediaControllerManager.isPlaying)
+                    it.copy(isPlaying = playbackController.isPlaying)
                 }
             }
 
             PlayerDetailIntent.OnClickPreviousMediaButton -> {
                 viewModelScope.launch {
-                    // 곡 처음으로만 돌아갈 수 있어 구간을 직접 지우지 않는다. 곡이 바뀌면 구간이 스스로 풀린다.
-                    mediaControllerManager.playPrevious()
+                    playbackController.clearRepeatRange()
                     refreshRepeatRangeState()
+                    playbackController.playPrevious()
                     refreshMediaData()
                 }
             }
 
             PlayerDetailIntent.OnClickNextMediaButton -> {
                 viewModelScope.launch {
-                    mediaControllerManager.clearRepeatRange()
+                    playbackController.clearRepeatRange()
                     refreshRepeatRangeState()
-                    mediaControllerManager.playNext()
+                    playbackController.playNext()
                     refreshMediaData()
                 }
             }
@@ -199,7 +199,7 @@ class PlayerDetailViewModel constructor(
             }
 
             PlayerDetailIntent.OnClickRepeatRangeButton -> {
-                mediaControllerManager.updateRepeatRange()
+                playbackController.updateRepeatRange()
                 repeatRangeRunner.watch()
                 refreshRepeatRangeState()
             }
@@ -254,7 +254,7 @@ class PlayerDetailViewModel constructor(
                 // 새 가사를 읽기 전까지는 이전 곡 가사가 떠 있다. 그 줄의 타임코드로 새 곡을 옮기지 않는다.
                 if (!uiState.value.isLyricsKnown) return
                 val timeMs = parsedLyricLines.getOrNull(intent.index)?.timeMs ?: return
-                mediaControllerManager.seek(timeMs.milliseconds)
+                playbackController.seek(timeMs.milliseconds)
                 refreshActiveLyricIndex()
             }
 
@@ -317,7 +317,7 @@ class PlayerDetailViewModel constructor(
                     _uiState.update {
                         it.copy(playbackSpeed = intent.speed)
                     }
-                    mediaControllerManager.setPlaybackSpeed(intent.speed)
+                    playbackController.setPlaybackSpeed(intent.speed)
                 }
             }
 
@@ -335,7 +335,7 @@ class PlayerDetailViewModel constructor(
                     _uiState.update {
                         it.copy(playbackPitchSemitone = intent.semitone)
                     }
-                    mediaControllerManager.setPlaybackPitchSemitone(intent.semitone)
+                    playbackController.setPlaybackPitchSemitone(intent.semitone)
                 }
             }
 
@@ -348,7 +348,7 @@ class PlayerDetailViewModel constructor(
 
             PlayerDetailIntent.OnChangeFinishTimeSlider -> {
                 isHandlingSlider = false
-                mediaControllerManager.seek(uiState.value.currentDuration)
+                playbackController.seek(uiState.value.currentDuration)
                 refreshActiveLyricIndex()
             }
 
@@ -409,19 +409,19 @@ class PlayerDetailViewModel constructor(
     private fun refreshMediaData() {
         if (isHandlingSlider) return
 
-        val currentDuration = mediaControllerManager.currentPosition?.toDuration(DurationUnit.MILLISECONDS) ?: return
-        val currentPlayingItem = mediaControllerManager.playingMediaItem
-        val currentPlaylistId = mediaControllerManager.currentPlaylistId
+        val currentDuration = playbackController.currentPosition?.toDuration(DurationUnit.MILLISECONDS) ?: return
+        val currentPlayingItem = playbackController.playingMediaItem
+        val currentPlaylistId = playbackController.currentPlaylistId
         val isSamePlaylist = uiState.value.playlistId == currentPlaylistId
         val isSameMedia = uiState.value.id == currentPlayingItem?.mediaId
 
-        val repeatRangeState = mediaControllerManager.repeatRangeState
+        val repeatRangeState = playbackController.repeatRangeState
         if (isSameMedia && isSamePlaylist) {
             _uiState.update {
                 it.copy(
                     currentDuration = currentDuration,
-                    isPlaying = mediaControllerManager.isPlaying,
-                    hasNext = mediaControllerManager.hasNext,
+                    isPlaying = playbackController.isPlaying,
+                    hasNext = playbackController.hasNext,
                     repeatRangeStartDuration = repeatRangeState.startDuration,
                     repeatRangeEndDuration = repeatRangeState.endDuration,
                     sleepTimerRemaining = sleepTimerRunner.remaining,
@@ -438,13 +438,13 @@ class PlayerDetailViewModel constructor(
                 playlistName = if (isSamePlaylist) uiState.value.playlistName else "",
                 title = currentPlayingItem?.mediaTitle ?: "",
                 artist = currentPlayingItem?.mediaArtist ?: "",
-                currentDuration = (mediaControllerManager.currentPosition ?: 0).milliseconds,
+                currentDuration = (playbackController.currentPosition ?: 0).milliseconds,
                 playbackDuration = (currentPlayingItem?.mediaDurationMs ?: 0L).milliseconds,
                 imageFileFullPath = currentPlayingItem?.mediaArtworkFileUri,
-                isPlaying = mediaControllerManager.isPlaying,
+                isPlaying = playbackController.isPlaying,
                 isShuffling = uiState.value.isShuffling,
                 isRepeating = uiState.value.isRepeating,
-                hasNext = mediaControllerManager.hasNext,
+                hasNext = playbackController.hasNext,
                 playbackSpeed = uiState.value.playbackSpeed,
                 playbackPitchSemitone = uiState.value.playbackPitchSemitone,
                 // 같은 곡이면 즐겨찾기 상태 유지, 곡이 바뀌면 observeFavorite의 flow가 새 값으로 갱신
@@ -566,7 +566,7 @@ class PlayerDetailViewModel constructor(
         nextLyricLineTimer.cancel()
         // 이전 곡 가사가 떠 있는 동안은 새 곡의 위치로 활성 줄을 다시 잡지 않는다 — 엉뚱한 줄이 뛴다.
         if (!uiState.value.isLyricsKnown) return
-        val positionMs = mediaControllerManager.currentPosition ?: return
+        val positionMs = playbackController.currentPosition ?: return
         applyActiveLyricIndex(positionMs)
     }
 
@@ -575,14 +575,14 @@ class PlayerDetailViewModel constructor(
         if (index != _uiState.value.activeLyricIndex) {
             _uiState.update { it.copy(activeLyricIndex = index) }
         }
-        if (!mediaControllerManager.isPlaying) return
-        nextLyricLineTimer.schedule(parsedLyricLines, positionMs, mediaControllerManager.playbackSpeed) { reachedMs ->
-            if (mediaControllerManager.isPlaying) applyActiveLyricIndex(reachedMs)
+        if (!playbackController.isPlaying) return
+        nextLyricLineTimer.schedule(parsedLyricLines, positionMs, playbackController.playbackSpeed) { reachedMs ->
+            if (playbackController.isPlaying) applyActiveLyricIndex(reachedMs)
         }
     }
 
     private fun refreshRepeatRangeState() {
-        val repeatRangeState = mediaControllerManager.repeatRangeState
+        val repeatRangeState = playbackController.repeatRangeState
         _uiState.update {
             it.copy(
                 repeatRangeStartDuration = repeatRangeState.startDuration,

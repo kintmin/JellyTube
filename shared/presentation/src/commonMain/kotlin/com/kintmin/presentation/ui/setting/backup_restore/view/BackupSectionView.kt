@@ -10,13 +10,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.common.DelayedProgressIndicator
-import com.kintmin.presentation.ui.common.SectionHeader
+import com.kintmin.presentation.designsystem.component.DelayedProgressIndicator
+import com.kintmin.presentation.designsystem.component.list.SectionHeader
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.setting.backup_restore.SettingBackupRestoreUiState
 import com.kintmin.presentation.ui.setting.section.SettingFooterView
-import com.kintmin.presentation.ui.setting.section.SettingItemView
-import com.kintmin.presentation.ui.setting.section.SettingNavigateIcon
+import com.kintmin.presentation.designsystem.component.list.ActionRow
+import com.kintmin.presentation.designsystem.component.list.ActionRowNavigateIcon
 
 /** 백업은 매일 저절로 돌아 이 구역의 항목은 보조 동작이다. */
 @Composable
@@ -27,7 +27,7 @@ fun BackupSectionView(
 ) {
     Column {
         SectionHeader(text = "백업")
-        SettingItemView(
+        ActionRow(
             title = "백업 위치",
             icon = Icons.Rounded.Folder,
             description = uiState.folderLabel ?: "아직 고르지 않았습니다",
@@ -35,10 +35,10 @@ fun BackupSectionView(
             onClick = onClickPickFolder,
             enabled = !uiState.isBackingUp,
             trailing = {
-                SettingNavigateIcon(contentDescription = if (uiState.folderLabel == null) "백업 폴더 고르기" else "백업 폴더 바꾸기")
+                ActionRowNavigateIcon(contentDescription = if (uiState.folderLabel == null) "백업 폴더 고르기" else "백업 폴더 바꾸기")
             },
         )
-        SettingItemView(
+        ActionRow(
             title = "지금 백업",
             icon = Icons.Rounded.Backup,
             description = uiState.backupDescription,
@@ -51,7 +51,7 @@ fun BackupSectionView(
                 null
             },
         )
-        SettingFooterView(text = "하루 한 번 곡 목록, 재생목록, 가사, 걸음수를 저장합니다.\n음원 파일은 저장하지 않습니다.")
+        SettingFooterView(text = "하루 한 번 곡 목록, 플레이리스트, 가사, 걸음수를 저장합니다.\n음원 파일은 저장하지 않습니다.")
     }
 }
 

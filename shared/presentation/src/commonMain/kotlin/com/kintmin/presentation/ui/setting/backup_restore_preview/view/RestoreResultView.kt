@@ -10,28 +10,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.ui.common.FailureListView
+import com.kintmin.presentation.component.list.FailureItem
+import com.kintmin.presentation.component.list.FailureListView
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.setting.backup_restore_preview.RestorePhase
-import com.kintmin.presentation.ui.setting.data_migration_receive.DataMigrationFailureItem
 
 /** 끝났거나 멈춘 뒤의 결과. 다음 행동은 하단 바가 갖는다. */
 @Composable
 fun RestoreResultView(phase: RestorePhase) {
     val isFailure = phase is RestorePhase.Interrupted || (phase is RestorePhase.Finished && phase.failures.isNotEmpty())
-    val titleColor = if (isFailure) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    val titleColor = if (isFailure) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (phase) {
             is RestorePhase.Interrupted -> {
                 Text("복원이 멈췄습니다", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = titleColor)
-                Text(phase.message, style = MaterialTheme.typography.bodyMedium, color = contentMuted)
+                Text(phase.message, style = MaterialTheme.typography.bodyMedium, color = JellyTubeTheme.colors.contentMuted)
             }
             is RestorePhase.Finished -> {
                 val title = if (phase.failures.isEmpty()) "모두 복원했습니다" else "일부 곡을 복원하지 못했습니다"
                 Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = titleColor)
                 Text(
-                    text = "새 음원 ${phase.newAudioMediaCount}곡과 새 재생목록 ${phase.newPlaylistCount}개를 들여왔습니다.",
+                    text = "새 음원 ${phase.newAudioMediaCount}곡과 새 플레이리스트 ${phase.newPlaylistCount}개를 들여왔습니다.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 if (phase.failures.isNotEmpty()) {
@@ -40,7 +39,7 @@ fun RestoreResultView(phase: RestorePhase) {
                     Text(
                         text = "같은 백업으로 다시 복원하면 실패한 곡만 다시 받습니다.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = contentMuted,
+                        color = JellyTubeTheme.colors.contentMuted,
                     )
                 }
             }
@@ -59,8 +58,8 @@ private fun RestoreResultViewFailuresPreview() {
                     newAudioMediaCount = 420,
                     newPlaylistCount = 6,
                     failures = listOf(
-                        DataMigrationFailureItem("녹음 파일", "원본이 유튜브 링크가 아니라 다시 받을 수 없음", isRetryable = false),
-                        DataMigrationFailureItem("비공개된 영상", "비공개 영상", isRetryable = false),
+                        FailureItem("녹음 파일", "원본이 유튜브 링크가 아니라 다시 받을 수 없음", isRetryable = false),
+                        FailureItem("비공개된 영상", "비공개 영상", isRetryable = false),
                     ),
                 ),
             )

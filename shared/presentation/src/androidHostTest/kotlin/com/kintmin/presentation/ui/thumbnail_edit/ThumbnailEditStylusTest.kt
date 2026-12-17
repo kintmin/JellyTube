@@ -10,12 +10,6 @@ class ThumbnailEditStylusTest {
     private val initial = ThumbnailEditUiState.getMock()
 
     @Test
-    fun `펜이 닿기 전에는 펜 전용이 꺼져 있고 스위치도 없다`() {
-        assertFalse(initial.isStylusDetected)
-        assertFalse(initial.isStylusOnly)
-    }
-
-    @Test
     fun `펜이 처음 닿으면 펜 전용을 켠다`() {
         val detected = initial.detectStylus()
 

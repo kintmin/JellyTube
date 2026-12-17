@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -13,13 +14,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kintmin.domain.app_setting.ListeningModeTexts
-import com.kintmin.domain.app_setting.model.ListeningModeLayout
-import com.kintmin.domain.app_setting.model.ListeningModePin
-import com.kintmin.domain.app_setting.model.ListeningModePlaybackBarStyle
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.overlayContentSecondary
+import com.kintmin.domain.listening_mode.model.ListeningModeLayout
+import com.kintmin.domain.listening_mode.model.ListeningModePin
+import com.kintmin.domain.listening_mode.model.ListeningModePlaybackBarStyle
+import com.kintmin.domain.listening_mode.rule.ListeningModeTexts
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 private val SHOWN_PINS = listOf(
     ListeningModePin.LYRICS to "가사",
@@ -69,7 +68,7 @@ fun ListeningModeShownOptionsView(
 
 @Composable
 internal fun OptionLabel(text: String) {
-    Text(text = text, color = overlayContentSecondary, fontSize = 12.sp, modifier = Modifier.width(48.dp))
+    Text(text = text, color = JellyTubeTheme.colors.overlayContentSecondary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(48.dp))
 }
 
 @Preview

@@ -3,9 +3,9 @@ package com.kintmin.presentation.ui.setting.app_log.date_selector
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -32,14 +32,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
-import com.kintmin.presentation.ui.common.JellyTubeDropdownMenu
-import com.kintmin.presentation.ui.common.floatingField
+import com.kintmin.presentation.designsystem.component.JellyTubeDropdownMenu
+import com.kintmin.presentation.designsystem.component.text_field.floatingField
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.platform.screen.windowSize
 
 @Composable
 fun AppLogDateSelectorView(
@@ -52,7 +51,7 @@ fun AppLogDateSelectorView(
     val density = LocalDensity.current
     // 메뉴는 시스템 바를 뺀 영역 안에서 자리를 잡는다.
     val systemBars = WindowInsets.systemBars
-    val windowHeight = LocalWindowInfo.current.containerSize.height - systemBars.getTop(density) - systemBars.getBottom(density)
+    val windowHeight = windowSize().height - systemBars.getTop(density) - systemBars.getBottom(density)
     var menuMaxHeight by remember { mutableStateOf(MENU_MAX_HEIGHT) }
 
     Box(modifier = modifier) {
@@ -72,7 +71,7 @@ fun AppLogDateSelectorView(
                     .padding(end = 8.dp)
                     .size(20.dp),
                 imageVector = Icons.Rounded.CalendarToday,
-                tint = contentMuted,
+                tint = JellyTubeTheme.colors.contentMuted,
                 contentDescription = null,
             )
             Text(
@@ -83,7 +82,7 @@ fun AppLogDateSelectorView(
             )
             Icon(
                 imageVector = Icons.Rounded.ArrowDropDown,
-                tint = contentMuted,
+                tint = JellyTubeTheme.colors.contentMuted,
                 contentDescription = null,
             )
         }

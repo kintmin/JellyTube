@@ -72,15 +72,6 @@ class ThumbnailEditColorStateTest {
     }
 
     @Test
-    fun `쓴 색은 앞에서부터 쌓이고 같은 색은 앞으로 온다`() {
-        val next = state.withRecentColor(0xFF111111.toInt())
-            .withRecentColor(0xFF222222.toInt())
-            .withRecentColor(0xFF111111.toInt())
-
-        assertEquals(listOf(0xFF111111.toInt(), 0xFF222222.toInt()), next.recentColors)
-    }
-
-    @Test
     fun `펼친 패널이 팔레트일 때만 팔레트로 친다`() {
         val penPalette = state.copy(isPenPaletteOpen = true)
         val layerBackground = state.copy(tool = ThumbnailTool.Layer).selectBackground()

@@ -25,10 +25,10 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.thumbnailCursorCore
-import com.kintmin.presentation.theme.thumbnailCursorEdge
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.thumbnail_edit.palette.hexOf
+import com.kintmin.presentation.ui.thumbnail_edit.thumbnailCursorCore
+import com.kintmin.presentation.ui.thumbnail_edit.thumbnailCursorEdge
 
 /**
  * 손가락 밑을 확대해 보여 주는 원. **한 픽셀을 [ZOOM_DP] 로 키우므로** 1px 펜의 선도 짚을 수 있다.
@@ -91,7 +91,7 @@ fun ThumbnailLoupe(
         Surface(
             modifier = Modifier.padding(bottom = 6.dp),
             shape = MaterialTheme.shapes.small,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = MaterialTheme.colorScheme.surface,
             tonalElevation = 3.dp,
         ) {
             Text(

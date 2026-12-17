@@ -1,18 +1,13 @@
 package com.kintmin.presentation.ui.main
 
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.height
-import androidx.compose.material3.SmallFloatingActionButton
-import androidx.compose.ui.Alignment
-import com.kintmin.presentation.ui.common.isLandscapeWindow
-import com.kintmin.presentation.ui.main.tab_bar.MainBottomTabBar
-import com.kintmin.presentation.ui.main.tab_bar.MainTabRail
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -23,6 +18,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -34,43 +30,55 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.domain.app_setting.model.PlaylistViewMode
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import com.kintmin.domain.listen_history.model.ListenedAudioMediaKind
+import com.kintmin.domain.playlist.model.PlaylistViewMode
 import com.kintmin.presentation.animation.FloatingFieldVisibility
-import com.kintmin.presentation.platform.AppPermission
-import com.kintmin.presentation.platform.appUpdateInstaller
-import com.kintmin.presentation.platform.rememberAppVersionName
-import com.kintmin.presentation.platform.rememberPermissionController
-import com.kintmin.presentation.platform.rememberToaster
+import com.kintmin.presentation.component.dialog.AppUpdateDialog
+import com.kintmin.presentation.designsystem.component.text_field.floatingField
+import com.kintmin.presentation.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.designsystem.theme.TopAppBarRootTitleStyle
+import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
+import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.platform.WebViewHandle
+import com.kintmin.presentation.platform.device.AppPermission
+import com.kintmin.presentation.platform.device.appUpdateInstaller
+import com.kintmin.presentation.platform.device.rememberAppVersionName
+import com.kintmin.presentation.platform.device.rememberPermissionController
+import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.platform.rememberWebViewHandle
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.topAppBarHeight
-import com.kintmin.presentation.theme.topAppBarIconSize
-import com.kintmin.presentation.theme.topAppBarRootTitleFontSize
-import com.kintmin.presentation.theme.topAppBarRootTitleLineHeight
-import com.kintmin.presentation.ui.common.AppUpdateDialog
-import com.kintmin.presentation.ui.common.floatingField
+import com.kintmin.presentation.ui.audio_add.AudioAddView
+import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeSwitchDialog
 import com.kintmin.presentation.ui.main.bottom_sheet.PlaylistReorderBottomSheet
 import com.kintmin.presentation.ui.main.floating_action.MainFloatingActionButton
+import com.kintmin.presentation.ui.main.my_music.MyMusicUiState
+import com.kintmin.presentation.ui.main.my_music.MyMusicView
+import com.kintmin.presentation.ui.main.my_music.MyMusicViewModel
 import com.kintmin.presentation.ui.main.notice.BackupNoticeBanner
+import com.kintmin.presentation.ui.main.notice.EmptyLibraryNoticeBanner
 import com.kintmin.presentation.ui.main.notice.NotificationNoticeDialog
 import com.kintmin.presentation.ui.main.playlist.PlaylistEvent
 import com.kintmin.presentation.ui.main.playlist.PlaylistIntent
-import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeSwitchDialog
 import com.kintmin.presentation.ui.main.playlist.PlaylistItemUiState
 import com.kintmin.presentation.ui.main.playlist.PlaylistView
 import com.kintmin.presentation.ui.main.playlist.PlaylistViewModel
+import com.kintmin.presentation.ui.main.tab_bar.MainBottomTabBar
+import com.kintmin.presentation.ui.main.tab_bar.MainTabRail
+import com.kintmin.presentation.ui.main.youtube_search.YOUTUBE_HOME_URL
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeDownloadEvent
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeDownloadIntent
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeDownloadViewModel
-import com.kintmin.presentation.ui.main.youtube_search.YOUTUBE_HOME_URL
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeUrlField
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeWebView
 import com.kintmin.presentation.ui.player_bar.PlayerBar
@@ -89,19 +97,35 @@ fun MainScreen(
     navigateToSecretPlaylist: () -> Unit,
     navigateToPlayerDetail: () -> Unit,
     navigateToPlaylistDownload: (url: String) -> Unit,
+    navigateToFileShareReceive: () -> Unit,
+    navigateToDataMigrationReceive: () -> Unit,
+    navigateToDataMigrationSend: () -> Unit,
+    navigateToDeviceSave: () -> Unit,
+    navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
+    navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
+    navigateToAudioEdit: (audioMediaId: Int) -> Unit,
     navigateToBackupRestore: () -> Unit,
     navigateToListeningMode: () -> Unit,
+    navigateToMyMusicAudioList: (ListenedAudioMediaKind) -> Unit,
+    navigateToYearInListening: () -> Unit,
 ) {
     val toaster = rememberToaster()
     val mainViewModel = koinViewModel<MainViewModel>()
     val downloadViewModel = koinViewModel<YoutubeDownloadViewModel>()
     val playlistViewModel = koinViewModel<PlaylistViewModel>()
     val playerBarViewModel = koinViewModel<PlayerBarViewModel>()
+    val myMusicViewModel = koinViewModel<MyMusicViewModel>()
 
     val playlistUiState by playlistViewModel.uiState.collectAsState()
     val mainUiState by mainViewModel.uiState.collectAsState()
     val youtubeDownloadUiState by downloadViewModel.uiState.collectAsState()
     val currentMediaItem by playerBarViewModel.uiState.collectAsState()
+    // 탭을 볼 때만 모은다. 늘 모으면 재생 중 내내 통계를 다시 읽고, 날이 바뀌어도 기간이 어제에 머문다.
+    val myMusicUiState = if (mainUiState.tabItem == MainTabItem.MyMusic) {
+        myMusicViewModel.uiState.collectAsState().value
+    } else {
+        myMusicViewModel.uiState.value
+    }
 
     // 탭을 옮겨도 인스턴스를 유지하려고 탭 바깥에서 만든다. 홈으로 돌리는 이벤트도 여기서 받는다.
     val webViewHandle = rememberWebViewHandle()
@@ -158,15 +182,26 @@ fun MainScreen(
         playlist = playlistUiState.playlists,
         playlistViewMode = playlistUiState.viewMode,
         playerBar = currentMediaItem,
+        myMusic = myMusicUiState,
         currentUrl = youtubeDownloadUiState.currentUrl,
         webViewHandle = webViewHandle,
         isBackupNoticeVisible = mainUiState.isBackupNoticeVisible,
         isBackupFolderUnavailable = mainUiState.isBackupFolderUnavailable,
+        isLibraryEmpty = mainUiState.isLibraryEmpty,
         navigateToBackupRestore = navigateToBackupRestore,
         navigateToSetting = navigateToSetting,
         navigateToSecretPlaylist = navigateToSecretPlaylist,
         navigateToPlayerDetail = navigateToPlayerDetail,
         navigateToPlaylistDownload = navigateToPlaylistDownload,
+        navigateToFileShareReceive = navigateToFileShareReceive,
+        navigateToDataMigrationReceive = navigateToDataMigrationReceive,
+        navigateToDataMigrationSend = navigateToDataMigrationSend,
+        navigateToDeviceSave = navigateToDeviceSave,
+        navigateToPlaylistTrack = navigateToPlaylistTrack,
+        navigateToLyricsEdit = navigateToLyricsEdit,
+        navigateToAudioEdit = navigateToAudioEdit,
+        navigateToMyMusicAudioList = navigateToMyMusicAudioList,
+        navigateToYearInListening = navigateToYearInListening,
         sendMainIntent = mainViewModel::sendIntent,
         sendYoutubeDownloadIntent = downloadViewModel::sendIntent,
         sendPlaylistIntent = playlistViewModel::sendIntent,
@@ -210,15 +245,26 @@ fun MainScreen(
     playlist: List<PlaylistItemUiState>,
     playlistViewMode: PlaylistViewMode = PlaylistViewMode.DEFAULT,
     playerBar: PlayerBarUiState,
+    myMusic: MyMusicUiState = MyMusicUiState(),
     currentUrl: String,
     webViewHandle: WebViewHandle = rememberWebViewHandle(),
     isBackupNoticeVisible: Boolean,
     isBackupFolderUnavailable: Boolean = false,
+    isLibraryEmpty: Boolean = false,
     navigateToBackupRestore: () -> Unit,
     navigateToSetting: () -> Unit,
     navigateToSecretPlaylist: () -> Unit,
     navigateToPlayerDetail: () -> Unit,
     navigateToPlaylistDownload: (url: String) -> Unit,
+    navigateToFileShareReceive: () -> Unit,
+    navigateToDataMigrationReceive: () -> Unit,
+    navigateToDataMigrationSend: () -> Unit,
+    navigateToDeviceSave: () -> Unit,
+    navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
+    navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
+    navigateToAudioEdit: (audioMediaId: Int) -> Unit,
+    navigateToMyMusicAudioList: (ListenedAudioMediaKind) -> Unit = {},
+    navigateToYearInListening: () -> Unit = {},
     sendMainIntent: (MainIntent) -> Unit,
     sendYoutubeDownloadIntent: (YoutubeDownloadIntent) -> Unit,
     sendPlaylistIntent: (PlaylistIntent) -> Unit,
@@ -254,10 +300,13 @@ fun MainScreen(
             isHintRequested = hintSecretPlaylistEntry && selectedTab == MainTabItem.Playlist,
         ) {
             Text(
-                // 음원추가 탭은 제목줄을 두지 않는다.
-                text = "플레이리스트",
-                fontSize = topAppBarRootTitleFontSize,
-                lineHeight = topAppBarRootTitleLineHeight,
+                // 유튜브 탭은 제목줄을 두지 않는다.
+                text = when (selectedTab) {
+                    MainTabItem.AddAudio -> "가져오기"
+                    MainTabItem.MyMusic -> "나의 음악"
+                    else -> "플레이리스트"
+                },
+                style = TopAppBarRootTitleStyle,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = if (selectedTab == MainTabItem.Playlist) {
@@ -272,7 +321,7 @@ fun MainScreen(
         }
     }
     val actions: @Composable RowScope.() -> Unit = {
-        if (selectedTab == MainTabItem.Playlist) {
+        if (selectedTab == MainTabItem.Playlist || selectedTab == MainTabItem.AddAudio) {
             // 순서 변경은 내 플레이리스트에만 걸리므로 그 섹션 머리말이 갖는다.
             // 상단바에는 화면 전체에 걸리는 것만 남긴다.
             IconButton(
@@ -280,7 +329,7 @@ fun MainScreen(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Settings,
-                    modifier = Modifier.size(topAppBarIconSize),
+                    modifier = Modifier.size(JellyTubeTopAppBarDefaults.iconSize),
                     contentDescription = "설정 화면으로 이동",
                 )
             }
@@ -299,15 +348,23 @@ fun MainScreen(
         if (tab == MainTabItem.Search) sendYoutubeDownloadIntent(YoutubeDownloadIntent.OnClickYoutubeHome)
     }
     val reselectLabel = if (selectedTab == MainTabItem.Search) "유튜브 홈으로 이동" else null
+    // 유튜브 탭은 웹 히스토리를 먼저 소비하므로 그 탭의 웹뷰가 직접 받는다.
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = selectedTab == MainTabItem.AddAudio || selectedTab == MainTabItem.MyMusic,
+    ) {
+        onSelectTab(MainTabItem.Playlist)
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             if (!isLandscape && selectedTab != MainTabItem.Search) {
                 TopAppBar(
-                    expandedHeight = topAppBarHeight,
+                    expandedHeight = JellyTubeTopAppBarDefaults.height,
                     title = title,
                     actions = actions,
+                    colors = JellyTubeTopAppBarDefaults.colors(),
                 )
             }
         },
@@ -354,7 +411,7 @@ fun MainScreen(
                                     YoutubeUrlField(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                                            .padding(horizontal = screenHorizontalMargin, vertical = 8.dp)
                                             .floatingField(),
                                         value = searchInput,
                                         onValueChange = { searchInput = it },
@@ -393,25 +450,37 @@ fun MainScreen(
                                 isPlaybackPlaying = playerBar.isPlaying,
                                 nowPlayingImageFileFullPath = playerBar.imageFileFullPath,
                                 sendIntent = sendPlaylistIntent,
-                                header = if (isBackupNoticeVisible) {
-                                    {
-                                        // 위 여백은 목록의 contentPadding 이 이미 준다.
-                                        BackupNoticeBanner(
-                                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-                                            isFolderUnavailable = isBackupFolderUnavailable,
-                                            onClick = navigateToBackupRestore,
-                                            onDismiss = { sendMainIntent(MainIntent.DismissBackupNotice) },
-                                        )
+                                // 위 여백은 목록의 contentPadding 이 이미 준다.
+                                header = when {
+                                    isLibraryEmpty -> {
+                                        {
+                                            EmptyLibraryNoticeBanner(
+                                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                                                onClickImport = { onSelectTab(MainTabItem.AddAudio) },
+                                                onClickRestore = navigateToBackupRestore,
+                                            )
+                                        }
                                     }
-                                } else {
-                                    null
+
+                                    isBackupNoticeVisible -> {
+                                        {
+                                            BackupNoticeBanner(
+                                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                                                isFolderUnavailable = isBackupFolderUnavailable,
+                                                onClickChooseFolder = navigateToBackupRestore,
+                                                onDismiss = { sendMainIntent(MainIntent.DismissBackupNotice) },
+                                            )
+                                        }
+                                    }
+
+                                    else -> null
                                 },
                                 isSideBySide = isLandscape,
                                 sideTitleBar = {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(topAppBarHeight)
+                                            .height(JellyTubeTopAppBarDefaults.height)
                                             .padding(start = 16.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
@@ -420,6 +489,24 @@ fun MainScreen(
                                     }
                                 },
                                 sidePlayerBar = playerBarView,
+                            )
+
+                            MainTabItem.AddAudio -> AudioAddView(
+                                modifier = Modifier.fillMaxSize(),
+                                navigateToFileShareReceive = navigateToFileShareReceive,
+                                navigateToDataMigrationReceive = navigateToDataMigrationReceive,
+                                navigateToDataMigrationSend = navigateToDataMigrationSend,
+                                navigateToDeviceSave = navigateToDeviceSave,
+                                navigateToPlaylistTrack = navigateToPlaylistTrack,
+                                navigateToLyricsEdit = navigateToLyricsEdit,
+                                navigateToAudioEdit = navigateToAudioEdit,
+                            )
+
+                            MainTabItem.MyMusic -> MyMusicView(
+                                modifier = Modifier.fillMaxSize(),
+                                uiState = myMusic,
+                                navigateToAudioMediaList = navigateToMyMusicAudioList,
+                                navigateToYearInListening = navigateToYearInListening,
                             )
 
                         }
@@ -449,6 +536,13 @@ fun MainScreenSearchTabPreview() {
             navigateToSecretPlaylist = {},
             navigateToPlayerDetail = {},
             navigateToPlaylistDownload = {},
+            navigateToFileShareReceive = {},
+            navigateToDataMigrationReceive = {},
+            navigateToDataMigrationSend = {},
+            navigateToDeviceSave = {},
+            navigateToPlaylistTrack = { _, _, _ -> },
+            navigateToLyricsEdit = {},
+            navigateToAudioEdit = {},
             sendMainIntent = {},
             sendYoutubeDownloadIntent = {},
             sendPlaylistIntent = {},
@@ -472,6 +566,13 @@ fun MainScreenPlayTabPreview() {
             navigateToSecretPlaylist = {},
             navigateToPlayerDetail = {},
             navigateToPlaylistDownload = {},
+            navigateToFileShareReceive = {},
+            navigateToDataMigrationReceive = {},
+            navigateToDataMigrationSend = {},
+            navigateToDeviceSave = {},
+            navigateToPlaylistTrack = { _, _, _ -> },
+            navigateToLyricsEdit = {},
+            navigateToAudioEdit = {},
             sendMainIntent = {},
             sendYoutubeDownloadIntent = {},
             sendPlaylistIntent = {},
@@ -495,6 +596,13 @@ fun MainScreenPlayTabBackupNoticePreview() {
             navigateToSecretPlaylist = {},
             navigateToPlayerDetail = {},
             navigateToPlaylistDownload = {},
+            navigateToFileShareReceive = {},
+            navigateToDataMigrationReceive = {},
+            navigateToDataMigrationSend = {},
+            navigateToDeviceSave = {},
+            navigateToPlaylistTrack = { _, _, _ -> },
+            navigateToLyricsEdit = {},
+            navigateToAudioEdit = {},
             sendMainIntent = {},
             sendYoutubeDownloadIntent = {},
             sendPlaylistIntent = {},

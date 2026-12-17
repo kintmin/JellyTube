@@ -21,9 +21,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.theme.JellyTubeButtonColors
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentMuted
+import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /** 시간은 롤 위에 떠 있는 [KaraokePitchTimeLabel] 이 보인다. 여기 두면 한 줄을 더 차지한다. */
 @Composable
@@ -93,10 +92,10 @@ private fun MuteTextButton(label: String, volume: Float, onClick: () -> Unit) {
             modifier = Modifier.size(18.dp),
             imageVector = if (isMuted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
             contentDescription = null,
-            tint = contentMuted,
+            tint = JellyTubeTheme.colors.contentMuted,
         )
         Spacer(Modifier.width(4.dp))
-        Text(text = label, color = contentMuted)
+        Text(text = label, color = JellyTubeTheme.colors.contentMuted)
     }
 }
 

@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 폴링 사이에 오는 다음 가사 줄을 그 시각에 알린다. 폴링 한 번 안에 오는 줄만 예약하므로,
@@ -29,7 +30,7 @@ class NextLyricLineTimer(private val scope: CoroutineScope) {
         val waitMs = ceil((nextMs - positionMs) / playbackSpeed.toDouble()).toLong()
         if (waitMs > PLAYBACK_POLLING_INTERVAL_MILLIS) return
         job = scope.launch {
-            delay(waitMs)
+            delay(waitMs.milliseconds)
             onReach(nextMs)
         }
     }

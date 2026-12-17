@@ -20,10 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.domain.app_setting.model.PlaylistViewMode
-import com.kintmin.presentation.theme.JellyTubeTheme
-import com.kintmin.presentation.theme.contentSubtle
-import com.kintmin.presentation.ui.common.JellyTubeDropdownMenu
+import com.kintmin.domain.playlist.model.PlaylistViewMode
+import com.kintmin.presentation.designsystem.component.JellyTubeDropdownMenu
+import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /** 아이콘은 다음이 아니라 지금 보기 방식을 그린다. 고르는 것은 펼친 메뉴에서 이름을 보고 한다. */
 @Composable
@@ -39,7 +38,7 @@ fun PlaylistViewModeActionView(
                 modifier = Modifier.size(20.dp),
                 imageVector = selected.icon(),
                 contentDescription = "보기 방식: ${selected.label()}",
-                tint = contentSubtle,
+                tint = JellyTubeTheme.colors.contentSubtle,
             )
         }
 

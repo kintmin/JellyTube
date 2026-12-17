@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.audio_media_detail
 
 import com.kintmin.domain.audio_edit.model.EditedAudioSource
+import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
 import com.kintmin.presentation.extension.toDotDateTimeString
 import com.kintmin.presentation.extension.toKoreanDateTimeStringWithoutSecond
@@ -33,7 +34,13 @@ data class AudioMediaDetailUiState(
     val hasLyrics: Boolean,
     val tjKaraokeNumber: String?,
     val hasEditedAudio: Boolean,
+    /** 원본이 기기에 있을 때만 값이 있다. */
+    val deviceAudioState: DeviceAudioState? = null,
+    /** 비밀 곡과 이미 기기 원본을 가리키는 곡은 옮기지 않는다. */
+    val canMoveToDevice: Boolean = false,
     val playlists: List<Playlist>,
+    val playCount: Int = 0,
+    val listenedText: String = "",
     /** 편집본을 백그라운드에서 저장하고 있는지. 저장 중에는 되돌리면 결과가 뒤엉켜 막는다. */
     val isAudioEditSaving: Boolean = false,
     /** 조회 결과가 비어 이 화면이 가리킬 음원이 없는 상태. [audioMediaId] 가 -1 이라 액션을 막아야 한다. */
@@ -43,6 +50,8 @@ data class AudioMediaDetailUiState(
     /** DB 의 첫 방출 전에는 false. 그 사이의 빈 [playlists] 를 "추가된 플레이리스트 없음" 으로 그리지 않는다. */
     val isLoaded: Boolean = true,
 ) {
+    enum class DeviceAudioState { Linked, Unavailable }
+
     data class Playlist(
         val playlistId: Int,
         val playlistName: String,
@@ -98,7 +107,7 @@ internal fun List<PlaylistTrackAggregate>.toAudioMediaDetailUiState(): AudioMedi
             audioDurationSeconds = audioMedia.audioDuration?.toDouble(DurationUnit.SECONDS),
             audioMediaCreationTime = audioMedia.createdTime.toKoreanDateTimeStringWithoutSecond(),
             // 형식과 용량은 재생되는 파일 기준이다 — 재생 시간과 같은 파일을 가리켜야 한다
-            audioFileFormat = audioMedia.playbackFileFullPath
+            audioFileFormat = audioMedia.playbackLocation
                 .substringAfterLast('/')
                 .substringAfterLast('.', ""),
             audioFileSizeText = "",
@@ -108,6 +117,12 @@ internal fun List<PlaylistTrackAggregate>.toAudioMediaDetailUiState(): AudioMedi
             hasLyrics = audioMedia.lyricFileFullPath != null,
             tjKaraokeNumber = audioMedia.tjKaraokeNumber,
             hasEditedAudio = audioMedia.editedAudioFileFullPath != null,
+            deviceAudioState = when {
+                audioMedia.audioFile !is AudioFile.Device -> null
+                audioMedia.isAudioUnavailable -> AudioMediaDetailUiState.DeviceAudioState.Unavailable
+                else -> AudioMediaDetailUiState.DeviceAudioState.Linked
+            },
+            canMoveToDevice = audioMedia.audioFile is AudioFile.App && none { it.playlist.type.isSecret },
             playlists = this.map { dataList ->
                 AudioMediaDetailUiState.Playlist(
                     playlistId = dataList.playlist.id,

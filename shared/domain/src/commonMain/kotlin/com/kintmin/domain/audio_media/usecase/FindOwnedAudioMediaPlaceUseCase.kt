@@ -1,8 +1,8 @@
 package com.kintmin.domain.audio_media.usecase
 
-import com.kintmin.domain.audio_media.findSameSong
 import com.kintmin.domain.audio_media.model.OwnedAudioMediaPlace
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
+import com.kintmin.domain.audio_media.rule.findSameSong
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.playlist.repository.PlaylistRepository
@@ -21,7 +21,8 @@ class FindOwnedAudioMediaPlaceUseCase(
         val isSecret = owned.id in audioTrackRepository.getSecretAudioMediaIdListFlow().first()
         if (isSecret && !secretModeRepository.isEnabledFlow.value) return@suspendRunCatching OwnedAudioMediaPlace.Secret
         val linked = audioTrackRepository.getPlaylistIdListFlow(owned.id).first().toSet()
-        val places = playlistRepository.getAllPlaylistFlow().first()
+        val playlists = if (isSecret) playlistRepository.getSecretPlaylistFlow() else playlistRepository.getGeneralPlaylistFlow()
+        val places = playlists.first()
             .filter { it.id in linked && !it.type.containsEveryTrack }
             .sortedByDescending { it.id == playlistIdOnDownload }
         OwnedAudioMediaPlace.Playlists(places.map { it.name })
