@@ -13,6 +13,7 @@ import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.DirectionsWalk
+import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Notifications
@@ -62,6 +63,7 @@ fun SettingScreen(
     navigateToAppLog: () -> Unit,
     navigateToSecretPlaylistGuide: () -> Unit,
     navigateToBackupRestore: () -> Unit,
+    navigateToOssLicenses: () -> Unit,
 ) {
     val viewModel = koinViewModel<SettingViewModel>()
     val uiState by viewModel.uiState.collectAsState()
@@ -96,6 +98,7 @@ fun SettingScreen(
                 SettingEvent.NavigateToAppLogScreen -> navigateToAppLog()
                 SettingEvent.NavigateToSecretPlaylistGuideScreen -> navigateToSecretPlaylistGuide()
                 SettingEvent.NavigateToBackupRestoreScreen -> navigateToBackupRestore()
+                SettingEvent.NavigateToOssLicensesScreen -> navigateToOssLicenses()
                 SettingEvent.LaunchBackupFolderPicker -> backupFolderPicker.launch()
                 is SettingEvent.ShowToast ->
                     toaster.show(event.message)
@@ -291,6 +294,12 @@ fun SettingScreen(
                             tint = JellyTubeTheme.colors.contentMuted,
                         )
                     },
+                )
+                ActionRow(
+                    title = "오픈소스 라이선스",
+                    icon = Icons.Rounded.Gavel,
+                    onClick = { sendIntent(SettingIntent.OnClickOssLicensesTile) },
+                    trailing = { ActionRowNavigateIcon(contentDescription = "오픈소스 라이선스 화면으로 이동") },
                 )
             }
         }

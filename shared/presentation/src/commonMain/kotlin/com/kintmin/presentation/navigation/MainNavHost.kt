@@ -87,6 +87,8 @@ import com.kintmin.presentation.ui.device_save_select.navigation.deviceSaveSelec
 import com.kintmin.presentation.ui.file_share_receive.navigation.navigateToFileShareReceiveScreen
 import com.kintmin.presentation.ui.file_share_receive.navigation.fileShareReceiveScreen
 import com.kintmin.presentation.ui.setting.navigation.navigateToSettingScreen
+import com.kintmin.presentation.ui.setting.oss_licenses.navigation.navigateToSettingOssLicensesScreen
+import com.kintmin.presentation.ui.setting.oss_licenses.navigation.settingOssLicensesScreen
 import com.kintmin.presentation.ui.setting.secret_playlist_guide.navigation.navigateToSettingSecretPlaylistGuideScreen
 import com.kintmin.presentation.ui.setting.secret_playlist_guide.navigation.settingSecretPlaylistGuideScreen
 import com.kintmin.presentation.ui.setting.navigation.settingGraph
@@ -401,6 +403,9 @@ fun MainNavHost(
             navigateToBackupRestore = {
                 navController.navigateToSettingBackupRestoreScreen(singleTopRestoring)
             },
+            navigateToOssLicenses = {
+                navController.navigateToSettingOssLicensesScreen(singleTopRestoring)
+            },
         ) {
             appLogScreen(
                 navigateToBack = { navController.popBackStack() },
@@ -435,6 +440,10 @@ fun MainNavHost(
                 navigateToBackupRestore = {
                     navController.popBackStack(SettingBackupRestoreScreenRoute, inclusive = false)
                 },
+            )
+
+            settingOssLicensesScreen(
+                navigateToBack = { navController.popBackStack() },
             )
 
             settingSecretPlaylistGuideScreen(

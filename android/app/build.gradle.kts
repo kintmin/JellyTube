@@ -21,6 +21,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.sentry.android)
     alias(libs.plugins.androidx.baselineprofile)
+    alias(libs.plugins.aboutlibraries)
 }
 
 android {

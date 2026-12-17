@@ -5,6 +5,7 @@ import com.kintmin.domain.app_update.model.AppRelease
 sealed interface SettingEvent {
     data object NavigateToStepScreen : SettingEvent
     data object NavigateToAppLogScreen : SettingEvent
+    data object NavigateToOssLicensesScreen : SettingEvent
     data object NavigateToBackupRestoreScreen : SettingEvent
     data object LaunchBackupFolderPicker : SettingEvent
     data object NavigateToSecretPlaylistGuideScreen : SettingEvent

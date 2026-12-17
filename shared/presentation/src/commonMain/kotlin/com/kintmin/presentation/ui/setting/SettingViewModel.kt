@@ -112,6 +112,11 @@ class SettingViewModel constructor(
                     eventChannel.send(SettingEvent.NavigateToAppLogScreen)
                 }
             }
+            SettingIntent.OnClickOssLicensesTile -> {
+                viewModelScope.launch {
+                    eventChannel.send(SettingEvent.NavigateToOssLicensesScreen)
+                }
+            }
             SettingIntent.OnClickSecretPlaylistGuideTile -> {
                 viewModelScope.launch {
                     eventChannel.send(SettingEvent.NavigateToSecretPlaylistGuideScreen)
