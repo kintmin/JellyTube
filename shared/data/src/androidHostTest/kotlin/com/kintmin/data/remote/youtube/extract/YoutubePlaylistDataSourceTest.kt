@@ -70,6 +70,72 @@ class YoutubePlaylistDataSourceTest {
     }
 
     @Test
+    fun `lockup 으로 온 영상을 이어지는 페이지까지 읽고 목록 밖의 추천은 넣지 않는다`() = runTest {
+        val page = page(
+            """
+            {"metadata":{"playlistMetadataRenderer":{"title":"Official Music Video"}},
+             "contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{"contents":[
+               {"itemSectionRenderer":{"contents":[
+                 ${lockup("a", "곡 \"A\"", badgeText = "4:07")},
+                 ${lockup("b", "긴 곡", badgeText = "1:02:03")},
+                 ${lockup("c", "멤버십", badgeText = "3:00", membersOnly = true)},
+                 ${lockup("d", "라이브", badgeText = "LIVE")}
+               ]}},
+               {"continuationItemViewModel":{"continuationCommand":{"innertubeCommand":{"continuationCommand":{"token":"NEXT","request":"CONTINUATION_REQUEST_TYPE_BROWSE"}}}}}
+             ]}}}}]}},
+             "sidebar":{"playlistSidebarRenderer":{"items":[${lockup("sidebar", "사이드바 영상", badgeText = "1:00")}]}}}
+            """,
+        )
+        val next = """
+            {"onResponseReceivedActions":[{"appendContinuationItemsAction":{"continuationItems":[
+              ${lockup("e", "다음 곡", badgeText = "2:30")},
+              {"itemSectionRenderer":{"contents":[{"horizontalShelfViewModel":{
+                "header":{"sectionHeaderViewModel":{"headline":{"content":"Related playlists"}}},
+                "items":[
+                  ${lockup("PLrelated", "추천 재생목록", contentType = "LOCKUP_CONTENT_TYPE_PLAYLIST")},
+                  ${lockup("related", "추천 영상", badgeText = "3:00")},
+                  {"continuationItemViewModel":{"continuationCommand":{"innertubeCommand":{"continuationCommand":{"token":"SHELF","request":"CONTINUATION_REQUEST_TYPE_BROWSE"}}}}}
+                ]}}]}}
+            ]}}]}
+        """
+
+        val playlist = dataSource(page, listOf(next)).fetchPlaylist("PL1").getOrThrow()
+
+        assertEquals("Official Music Video", playlist.title)
+        assertEquals(
+            listOf(
+                YoutubePlaylistEntryDto("a", "곡 \"A\"", 247, null),
+                YoutubePlaylistEntryDto("b", "긴 곡", 3723, null),
+                YoutubePlaylistEntryDto("c", "멤버십", 180, UnavailableReason.MEMBERS),
+                YoutubePlaylistEntryDto("d", "라이브", null, null),
+                YoutubePlaylistEntryDto("e", "다음 곡", 150, null),
+            ),
+            playlist.entries,
+        )
+        assertEquals("NEXT", bodyOf(browseRequests.single())["continuation"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `Shorts 로 온 영상도 곡으로 읽는다`() = runTest {
+        val page = page(
+            """
+            {"metadata":{"playlistMetadataRenderer":{"title":"Short videos"}},
+             "contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{"contents":[
+               {"itemSectionRenderer":{"contents":[{"richGridRenderer":{"contents":[
+                 {"richItemRenderer":{"content":{"shortsLockupViewModel":{
+                   "onTap":{"innertubeCommand":{"reelWatchEndpoint":{"videoId":"s1","playlistId":"UUSH1"}}},
+                   "overlayMetadata":{"primaryText":{"content":"짧은 곡"}}}}}}
+               ]}}]}}
+             ]}}}}]}}}
+            """,
+        )
+
+        val playlist = dataSource(page).fetchPlaylist("UUSH1").getOrThrow()
+
+        assertEquals(listOf(YoutubePlaylistEntryDto("s1", "짧은 곡", null, null)), playlist.entries)
+    }
+
+    @Test
     fun `페이지가 숨긴 볼 수 없는 영상까지 다시 불러 받을 수 없는 곡으로 읽는다`() = runTest {
         val page = page(
             """
@@ -109,4 +175,25 @@ class YoutubePlaylistDataSourceTest {
         lengthSeconds?.let { """"lengthSeconds":"$it"""" },
         badges?.let { """"badges":$it""" },
     ).joinToString(",", """{"playlistVideoRenderer":{""", "}}")
+
+    private fun lockup(
+        id: String,
+        title: String,
+        badgeText: String? = null,
+        membersOnly: Boolean = false,
+        contentType: String = "LOCKUP_CONTENT_TYPE_VIDEO",
+    ): String {
+        val thumbnailBadges = badgeText?.let {
+            """[{"thumbnailBottomOverlayViewModel":{"badges":[{"thumbnailBadgeViewModel":{"text":"$it","badgeStyle":"THUMBNAIL_OVERLAY_BADGE_STYLE_DEFAULT"}}]}}]"""
+        } ?: "[]"
+        val membersBadge = if (membersOnly) """,{"badges":[{"badgeViewModel":{"badgeText":"Members only","badgeStyle":"BADGE_MEMBERS_ONLY"}}]}""" else ""
+        return """
+            {"lockupViewModel":{
+              "contentImage":{"thumbnailViewModel":{"overlays":$thumbnailBadges}},
+              "metadata":{"lockupMetadataViewModel":{
+                "title":{"content":${Json.encodeToString(title)}},
+                "metadata":{"contentMetadataViewModel":{"metadataRows":[{"metadataParts":[{"text":{"content":"채널"}}]}$membersBadge]}}}},
+              "contentId":"$id","contentType":"$contentType"}}
+        """
+    }
 }
