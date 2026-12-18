@@ -24,6 +24,7 @@ import com.kintmin.domain.youtube.model.YoutubePlaylist
 import com.kintmin.domain.youtube.model.YoutubePlaylistEntry
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
+import com.kintmin.log.model.DebugLog
 import com.kintmin.log.model.ErrorLog
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -133,8 +134,13 @@ class PlaylistDownloadUseCaseTest {
 
     private fun downloadUseCase() = DownloadYoutubePlaylistUseCase(
         audioMediaRepository, audioTrackRepository, playlistRepository, secretModeRepository, addNewPlaylist, downloadAudio,
-        downloadLyrics, mockk<AppLog>(relaxed = true),
+        downloadLyrics, downloadLog,
     )
+
+    private val debugLogs = mutableListOf<DebugLog>()
+    private val downloadLog = mockk<AppLog>(relaxed = true) {
+        every { sendDebugLog(any()) } answers { debugLogs += firstArg<DebugLog>() }
+    }
 
     private val previewLog = mockk<AppLog>(relaxed = true)
 
@@ -373,6 +379,7 @@ class PlaylistDownloadUseCaseTest {
         val summary = downloadUseCase()(YoutubePlaylist("목록", listOf(entry("a"), entry("b"))), moveSecretOnDevice = true) {}.getOrThrow()
 
         coVerify { audioTrackRepository.releaseFromSecretAndAddTrack(50, listOf(7)) }
+        assertTrue(debugLogs.any { it.tag == LogTag.DOWNLOAD && "audioMediaIds=[7]" in it.message })
         assertEquals(listOf(100, 7), tracks)
         assertEquals(1, summary.alreadyOnDeviceCount)
         assertEquals(0, summary.secretKeptCount)
