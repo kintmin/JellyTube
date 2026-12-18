@@ -23,9 +23,17 @@ class PreviewPlaylistDownloadUseCase(
     private val appLog: AppLog,
 ) {
     /** 영상이 섞인 주소도 재생목록 페이지 주소로 바꿔 읽는다. */
-    suspend operator fun invoke(url: String): Result<PlaylistDownloadPreview> = suspendRunCatching {
-        val playlistId = requireNotNull(YoutubeUrl.playlistIdOf(url)) { "재생목록 주소가 아닙니다: $url" }
-        val playlist = youtubeRepository.fetchYoutubePlaylist(YoutubeUrl.playlistPageUrlOf(playlistId)).getOrThrow()
+    suspend operator fun invoke(url: String): Result<PlaylistDownloadPreview> {
+        val pageUrl = YoutubeUrl.playlistIdOf(url)?.let(YoutubeUrl::playlistPageUrlOf)
+        return preview(pageUrl).onFailure {
+            // 원문 대신 재생목록 주소만 싣는다. 공유 주소에는 비밀 곡일 수 있는 영상 id 가 섞인다.
+            val extras = pageUrl?.let { mapOf("url" to it) }.orEmpty()
+            appLog.sendErrorLog(ErrorLog(LogTag.DOWNLOAD, "재생목록 읽기 실패", it, extras))
+        }
+    }
+
+    private suspend fun preview(pageUrl: String?): Result<PlaylistDownloadPreview> = suspendRunCatching {
+        val playlist = youtubeRepository.fetchYoutubePlaylist(requireNotNull(pageUrl) { "재생목록 주소가 아닙니다" }).getOrThrow()
         val onDevice = audioMediaRepository.getAudioMediaListBySecretFlow().first()
         val generalByKey = onDevice.general.associateBy { SourceKey.of(it.source) }
         val secretByKey = onDevice.secret.associateBy { SourceKey.of(it.source) }
@@ -45,8 +53,5 @@ class PreviewPlaylistDownloadUseCase(
             mergesIntoExistingPlaylist = playlistRepository.getGeneralPlaylistFlow().first()
                 .findYoutubeMergeTarget(playlist.title) != null,
         )
-    }.onFailure {
-        // 주소를 가리지 않는다. 재생목록은 드러난 플레이리스트로만 받는다.
-        appLog.sendErrorLog(ErrorLog(LogTag.DOWNLOAD, "재생목록 읽기 실패", it, extras = mapOf("url" to url)))
     }
 }
