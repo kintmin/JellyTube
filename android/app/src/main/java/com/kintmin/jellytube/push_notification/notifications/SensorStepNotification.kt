@@ -18,7 +18,7 @@ data class SensorStepNotification(
     // 찾지 못해 레이아웃 inflate 에 실패하고, 포그라운드 서비스 알림이면 시스템이 앱을 죽인다.
     override fun buildNotification(context: Context): Notification =
         NotificationCompat.Builder(context, channel.id)
-            .setContentTitle("걸음수 %,d".format(stepSensorStepCount))
+            .setContentTitle("%,d걸음".format(stepSensorStepCount))
             .setSmallIcon(android.R.drawable.stat_notify_sync)
             .setGroup(channel.id)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
