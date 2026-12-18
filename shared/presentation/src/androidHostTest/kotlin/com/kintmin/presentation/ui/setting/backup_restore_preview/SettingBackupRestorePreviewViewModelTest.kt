@@ -55,12 +55,12 @@ class SettingBackupRestorePreviewViewModelTest {
         lyrics = emptyMap(),
         createdAtMillis = 0,
     )
-    private val preview = RestorePreview(0, 10, 1, 8, 1, 32_000_000)
+    private val preview = RestorePreview(0, 10, 1, 8, 0, 0, 1, 32_000_000)
     private val read = mockk<ReadFolderBackupUseCase> {
         coEvery { this@mockk(fileName) } returns Result.success(backup)
     }
     private val previewRestore = mockk<PreviewRestoreUseCase> {
-        coEvery { this@mockk(backup) } returns Result.success(preview)
+        coEvery { this@mockk(backup, any()) } returns Result.success(preview)
     }
     private val restore = mockk<RestoreBackupUseCase>()
     private val connection = mockk<FetchConnectionStatusUseCase> {
@@ -135,9 +135,39 @@ class SettingBackupRestorePreviewViewModelTest {
     }
 
     @Test
+    fun `기기 파일에 이을 곡이 있으면 음원 읽기 권한을 물은 뒤에 복원한다`() = runTest {
+        coEvery { previewRestore(backup, any()) } returns Result.success(preview.copy(deviceAudioCount = 2))
+        coEvery { restore(backup, any()) } returns Result.success(MigrationSummary(8, 0, 8, emptyList()))
+        val viewModel = viewModel()
+
+        viewModel.sendIntent(SettingBackupRestorePreviewIntent.OnClickStartRestore)
+
+        assertEquals(SettingBackupRestorePreviewEvent.RequestDeviceAudioPermission, viewModel.eventFlow.first())
+        coVerify(exactly = 0) { restore(any(), any()) }
+
+        viewModel.sendIntent(SettingBackupRestorePreviewIntent.OnDeviceAudioPermissionAnswered)
+
+        coVerify(exactly = 1) { restore(backup, any()) }
+    }
+
+    @Test
+    fun `기기 파일을 잇지 못하면 받을 곡이 있으면 Wi-Fi 가 아닐 때 먼저 묻는다`() {
+        every { connection() } returns Result.success(ConnectionStatus(true, isWifi = false, isCellular = true, 0, 0))
+        coEvery { previewRestore(backup, any()) } returns
+            Result.success(preview.copy(redownloadCount = 0, deviceAudioCount = 2, deviceAudioRedownloadableCount = 1))
+        val viewModel = viewModel()
+
+        viewModel.sendIntent(SettingBackupRestorePreviewIntent.OnClickStartRestore)
+        viewModel.sendIntent(SettingBackupRestorePreviewIntent.OnDeviceAudioPermissionAnswered)
+
+        assertTrue((viewModel.uiState.value.restore as RestorePhase.Preview).askCellular)
+        coVerify(exactly = 0) { restore(any(), any()) }
+    }
+
+    @Test
     fun `다시 받을 곡이 없으면 Wi-Fi 가 아니어도 묻지 않는다`() {
         every { connection() } returns Result.success(ConnectionStatus(true, isWifi = false, isCellular = true, 0, 0))
-        coEvery { previewRestore(backup) } returns Result.success(preview.copy(alreadyOnDeviceCount = 9, redownloadCount = 0))
+        coEvery { previewRestore(backup, any()) } returns Result.success(preview.copy(alreadyOnDeviceCount = 9, redownloadCount = 0))
         coEvery { restore(backup, any()) } returns Result.success(MigrationSummary(0, 0, 0, emptyList()))
         val viewModel = viewModel()
 

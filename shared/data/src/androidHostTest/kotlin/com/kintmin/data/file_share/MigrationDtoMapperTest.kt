@@ -1,5 +1,6 @@
 package com.kintmin.data.file_share
 
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationDownloadSettings
 import com.kintmin.domain.device_transfer.model.MigrationEditProject
@@ -25,7 +26,7 @@ class MigrationDtoMapperTest {
             audioMedias = listOf(
                 MigrationAudioMedia(
                     id = 1, source = "https://youtu.be/a", name = "곡", artist = "가수", description = "설명",
-                    rawAudioDurationSeconds = 100, audioFileName = "a.m4a", imageFileName = "a.jpg",
+                    rawAudioDurationSeconds = 100, audioFile = MigrationAudioFile.App("a.m4a"), imageFileName = "a.jpg",
                     lyricFileName = "a.lrc", tjKaraokeNumber = "123", editedAudioFileName = "e.m4a",
                     editedAudioDurationSeconds = 90, createdTimeMillis = 5,
                     lyricsEditedTimeMillis = 11, audioEditedTimeMillis = 12,

@@ -27,6 +27,7 @@ import com.kintmin.data.local_db.model.PlaylistEntity
 import com.kintmin.data.local_db.model.PlaylistTrackEntity
 import com.kintmin.data.local_db.model.StepEntity
 import com.kintmin.domain.common.suspendRunCatching
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationPlan
 import com.kintmin.domain.device_transfer.model.MigrationRef
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
@@ -93,7 +94,9 @@ class AudioMediaFacade constructor(
                             artist = audio.artist,
                             description = audio.description,
                             rawAudioDurationSeconds = audio.rawAudioDurationSeconds,
-                            audioFileNameWithExt = audio.audioFileName,
+                            audioFileNameWithExt = audio.appAudioFile?.name,
+                            deviceAudioUri = (audio.audioFile as? MigrationAudioFile.Device)?.uri,
+                            deviceAudioSha256 = (audio.audioFile as? MigrationAudioFile.Device)?.sha256,
                             imageFileNameWithExt = audio.imageFileName,
                             lyricFileNameWithExt = audio.lyricFileName,
                             tjKaraokeNumber = audio.tjKaraokeNumber,

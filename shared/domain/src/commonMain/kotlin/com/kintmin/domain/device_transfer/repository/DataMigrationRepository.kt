@@ -1,6 +1,8 @@
 package com.kintmin.domain.device_transfer.repository
 
 import com.kintmin.domain.device_transfer.model.MigrationApplyResult
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
+import com.kintmin.domain.device_transfer.model.MigrationDeviceAudioMatch
 import com.kintmin.domain.device_transfer.model.MigrationEndpoint
 import com.kintmin.domain.device_transfer.model.MigrationExport
 import com.kintmin.domain.device_transfer.model.MigrationFile
@@ -36,6 +38,8 @@ interface DataMigrationRepository {
     suspend fun applyPlan(area: MigrationStagingArea, plan: MigrationPlan): Result<MigrationApplyResult>
 
     suspend fun stageLocalFile(area: MigrationStagingArea, fileFullPath: String, file: MigrationFile): Result<Unit>
+
+    suspend fun matchDeviceAudio(area: MigrationStagingArea, deviceAudio: MigrationAudioFile.Device): Result<MigrationDeviceAudioMatch?>
 
     suspend fun stageText(area: MigrationStagingArea, file: MigrationFile, text: String): Result<Unit>
 

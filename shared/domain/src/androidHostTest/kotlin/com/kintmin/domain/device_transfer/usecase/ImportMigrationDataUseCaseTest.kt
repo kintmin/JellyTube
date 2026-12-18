@@ -5,6 +5,7 @@ import com.kintmin.domain.audio_media.model.DownloadedAudioFile
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.device_transfer.model.MigrationApplyResult
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationChoice
 import com.kintmin.domain.device_transfer.model.MigrationDeclinedException
@@ -79,7 +80,7 @@ class ImportMigrationDataUseCaseTest {
 
     private fun audio(id: Int, source: String, audioFile: String, edited: String? = null) = MigrationAudioMedia(
         id = id, source = source, name = "곡$id", artist = "", description = "", rawAudioDurationSeconds = 1,
-        audioFileName = audioFile, imageFileName = null, lyricFileName = null, tjKaraokeNumber = null,
+        audioFile = MigrationAudioFile.App(audioFile), imageFileName = null, lyricFileName = null, tjKaraokeNumber = null,
         editedAudioFileName = edited, editedAudioDurationSeconds = edited?.let { 1 }, createdTimeMillis = id.toLong(),
     )
 
@@ -165,6 +166,7 @@ class ImportMigrationDataUseCaseTest {
 
         override suspend fun stageLocalFile(area: MigrationStagingArea, fileFullPath: String, file: MigrationFile) = error("이전에서 부르지 않는다")
         override suspend fun stageText(area: MigrationStagingArea, file: MigrationFile, text: String) = error("이전에서 부르지 않는다")
+        override suspend fun matchDeviceAudio(area: MigrationStagingArea, deviceAudio: MigrationAudioFile.Device) = error("이전에서 부르지 않는다")
         override suspend fun fetchStagedFiles(area: MigrationStagingArea) = error("이전에서 부르지 않는다")
 
         override suspend fun clearStaleStaging(area: MigrationStagingArea, idleSinceMillis: Long) = error("이전에서 부르지 않는다")
@@ -354,7 +356,7 @@ class ImportMigrationDataUseCaseTest {
         assertEquals(listOf("ok.m4a"), repository.staged)
         val applied = repository.appliedPlan!!.newAudioMedias
         assertEquals(listOf(101, 104), applied.map { it.id })
-        assertEquals("re.m4a", applied.first { it.id == 101 }.audioFileName)
+        assertEquals(MigrationAudioFile.App("re.m4a"), applied.first { it.id == 101 }.audioFile)
         assertEquals(42L, applied.first { it.id == 101 }.rawAudioDurationSeconds)
         assertEquals(1, summary.redownloadedCount)
         assertEquals(

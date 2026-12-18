@@ -1,5 +1,6 @@
 package com.kintmin.domain.device_transfer.rule
 
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationEditProject
 import com.kintmin.domain.device_transfer.model.MigrationKaraokePitch
@@ -108,7 +109,7 @@ class MigrationScopesTest {
         artist = "",
         description = "",
         rawAudioDurationSeconds = 100,
-        audioFileName = "$id.m4a",
+        audioFile = MigrationAudioFile.App("$id.m4a"),
         imageFileName = null,
         lyricFileName = null,
         tjKaraokeNumber = null,

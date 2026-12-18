@@ -1,5 +1,6 @@
 package com.kintmin.domain.device_transfer.rule
 
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationFailure
 import com.kintmin.domain.device_transfer.model.MigrationFailureReason
@@ -17,7 +18,7 @@ class MigrationLogTextTest {
         artist = "",
         description = "",
         rawAudioDurationSeconds = 200,
-        audioFileName = "a.webm",
+        audioFile = MigrationAudioFile.App("a.webm"),
         imageFileName = null,
         lyricFileName = null,
         tjKaraokeNumber = null,

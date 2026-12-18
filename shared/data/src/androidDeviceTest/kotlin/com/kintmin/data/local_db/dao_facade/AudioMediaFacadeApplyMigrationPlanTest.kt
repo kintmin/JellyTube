@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_db.model.AudioMediaEntity
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -80,7 +82,7 @@ class AudioMediaFacadeApplyMigrationPlanTest {
             audioMedias = listOf(
                 MigrationAudioMedia(
                     id = 1, source = "https://example.com/song", name = "곡", artist = "", description = "",
-                    rawAudioDurationSeconds = 10, audioFileName = "song.m4a", imageFileName = null,
+                    rawAudioDurationSeconds = 10, audioFile = MigrationAudioFile.App("song.m4a"), imageFileName = null,
                     lyricFileName = null, tjKaraokeNumber = null, editedAudioFileName = null,
                     editedAudioDurationSeconds = null, createdTimeMillis = 0,
                 ),
@@ -107,5 +109,31 @@ class AudioMediaFacadeApplyMigrationPlanTest {
         assertEquals(1, db.playlistDao().getPlaylistById(idOf(PlaylistType.FAVORITE)).audioMediaCount)
         assertEquals(emptyList<Int>(), trackIds(idOf(PlaylistType.UNCATEGORIZED)))
         assertEquals(0, db.playlistDao().getPlaylistById(idOf(PlaylistType.UNCATEGORIZED)).audioMediaCount)
+    }
+
+    @Test
+    fun 기기_파일을_가리키는_곡은_앱_파일이_아니라_그_파일을_가리키는_행이_된다() = runTest {
+        facade.ensureSystemPlaylists()
+        val deviceAudio = MigrationAudioFile.Device("content://media/external/audio/media/1", "abc")
+        val source = MigrationSnapshot(
+            audioMedias = listOf(
+                MigrationAudioMedia(
+                    id = 1, source = "fileShare://sha256/abc", name = "곡", artist = "", description = "",
+                    rawAudioDurationSeconds = 10, audioFile = deviceAudio, imageFileName = null,
+                    lyricFileName = null, tjKaraokeNumber = null, editedAudioFileName = null,
+                    editedAudioDurationSeconds = null, createdTimeMillis = 0,
+                ),
+            ),
+            playlists = emptyList(),
+            tracks = emptyList(),
+            editProjects = emptyList(),
+            steps = emptyList(),
+        )
+
+        facade.applyMigrationPlan(MigrationPlanner.plan(source, facade.fetchMigrationSnapshot()))
+
+        val row = db.audioMediaDao().findByDeviceAudioSha256("abc")!!
+        assertEquals(deviceAudio.uri, row.deviceAudioUri)
+        assertNull(row.audioFileNameWithExt)
     }
 }

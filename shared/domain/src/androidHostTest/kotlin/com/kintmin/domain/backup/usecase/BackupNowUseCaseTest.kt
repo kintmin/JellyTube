@@ -10,6 +10,7 @@ import com.kintmin.domain.backup.model.BackupFolderUnavailableException
 import com.kintmin.domain.backup.model.BackupOutcome
 import com.kintmin.domain.backup.model.BackupStatus
 import com.kintmin.domain.backup.repository.BackupRepository
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationDownloadSettings
 import com.kintmin.domain.device_transfer.model.MigrationFile
@@ -58,7 +59,7 @@ class BackupNowUseCaseTest {
 
     private fun audio(id: Int, lyric: String? = null) = MigrationAudioMedia(
         id = id, source = "https://youtu.be/$id", name = "곡$id", artist = "", description = "", rawAudioDurationSeconds = 1,
-        audioFileName = "$id.m4a", imageFileName = null, lyricFileName = lyric, tjKaraokeNumber = null,
+        audioFile = MigrationAudioFile.App("$id.m4a"), imageFileName = null, lyricFileName = lyric, tjKaraokeNumber = null,
         editedAudioFileName = null, editedAudioDurationSeconds = null, createdTimeMillis = id.toLong(),
     )
 

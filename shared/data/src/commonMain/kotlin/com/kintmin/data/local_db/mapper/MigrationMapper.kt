@@ -1,6 +1,5 @@
 package com.kintmin.data.local_db.mapper
 
-import com.kintmin.data.file_share.DeviceAudioTransferName
 import com.kintmin.data.file_share.toListenStartReason
 import com.kintmin.data.local_db.model.AudioEditProjectEntity
 import com.kintmin.data.local_db.model.AudioMediaEntity
@@ -10,6 +9,7 @@ import com.kintmin.data.local_db.model.PlaylistEntity
 import com.kintmin.data.local_db.model.PlaylistTrackEntity
 import com.kintmin.data.local_db.model.StepEntity
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationEditProject
 import com.kintmin.domain.device_transfer.model.MigrationKaraokePitch
 import com.kintmin.domain.device_transfer.model.MigrationListenEvent
@@ -25,10 +25,10 @@ internal fun AudioMediaEntity.toMigration() = MigrationAudioMedia(
     artist = artist,
     description = description,
     rawAudioDurationSeconds = rawAudioDurationSeconds,
-    audioFileName = audioFileNameWithExt
-        ?: DeviceAudioTransferName.build(
-            sha256 = checkNotNull(deviceAudioSha256) { "원본 해시가 없는 곡: id=$id" },
+    audioFile = audioFileNameWithExt?.let(MigrationAudioFile::App)
+        ?: MigrationAudioFile.Device(
             uri = checkNotNull(deviceAudioUri) { "원본이 없는 곡: id=$id" },
+            sha256 = checkNotNull(deviceAudioSha256) { "원본 해시가 없는 곡: id=$id" },
         ),
     // 이전은 보이던 썸네일 하나만 옮긴다. 받는 기기에서는 그것이 정본이 되어 되돌릴 자리가 없다.
     imageFileName = customImageFileNameWithExt ?: imageFileNameWithExt,

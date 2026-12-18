@@ -9,7 +9,9 @@ import com.kintmin.domain.backup.model.BackupContent
 import com.kintmin.domain.backup.model.BackupStatus
 import com.kintmin.domain.backup.repository.BackupRepository
 import com.kintmin.domain.device_transfer.model.MigrationApplyResult
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
+import com.kintmin.domain.device_transfer.model.MigrationDeviceAudioMatch
 import com.kintmin.domain.device_transfer.model.MigrationDownloadSettings
 import com.kintmin.domain.device_transfer.model.MigrationEditProject
 import com.kintmin.domain.device_transfer.model.MigrationEndpoint
@@ -86,7 +88,7 @@ class RestoreBackupUseCaseTest {
         edited: String? = null,
     ) = MigrationAudioMedia(
         id = id, source = source, name = "곡$id", artist = "", description = "", rawAudioDurationSeconds = 1,
-        audioFileName = audioFile, imageFileName = image, lyricFileName = lyric, tjKaraokeNumber = null,
+        audioFile = MigrationAudioFile.App(audioFile), imageFileName = image, lyricFileName = lyric, tjKaraokeNumber = null,
         editedAudioFileName = edited, editedAudioDurationSeconds = edited?.let { 1 }, createdTimeMillis = id.toLong(),
     )
 
@@ -106,6 +108,8 @@ class RestoreBackupUseCaseTest {
         private val failApply: Boolean = false,
         /** 반영이 커밋된 직후, 돌아오기 전에 부른다. */
         private val afterApplyCommitted: () -> Unit = {},
+        /** 이 기기에서 찾을 수 있는 기기 파일. */
+        private val deviceFiles: Map<MigrationAudioFile.Device, MigrationDeviceAudioMatch> = emptyMap(),
     ) : DataMigrationRepository {
         val calls = mutableListOf<String>()
         val staged = mutableSetOf<MigrationFile>()
@@ -130,6 +134,13 @@ class RestoreBackupUseCaseTest {
             check(area == MigrationStagingArea.RESTORE)
             staged += file
             return Result.success(Unit)
+        }
+
+        override suspend fun matchDeviceAudio(area: MigrationStagingArea, deviceAudio: MigrationAudioFile.Device): Result<MigrationDeviceAudioMatch?> {
+            check(area == MigrationStagingArea.RESTORE)
+            val match = deviceFiles[deviceAudio]
+            match?.imageFileName?.let { staged += MigrationFile(MigrationFileKind.IMAGE, it) }
+            return Result.success(match)
         }
 
         override suspend fun stageText(area: MigrationStagingArea, file: MigrationFile, text: String): Result<Unit> {
@@ -235,7 +246,7 @@ class RestoreBackupUseCaseTest {
         ).getOrThrow()
 
         val restored = repository.appliedPlan!!.newAudioMedias.single()
-        assertEquals("aaa.m4a", restored.audioFileName)
+        assertEquals(MigrationAudioFile.App("aaa.m4a"), restored.audioFile)
         assertEquals("img1.webp", restored.imageFileName)
         assertEquals("l1.lrc", restored.lyricFileName)
         assertEquals(200L, restored.rawAudioDurationSeconds)
@@ -264,6 +275,54 @@ class RestoreBackupUseCaseTest {
     }
 
     @Test
+    fun `기기에 같은 파일이 있으면 받지 않고 그 파일을 가리키는 곡으로 들인다`() = runTest {
+        val deviceAudio = MigrationAudioFile.Device("content://media/external/audio/media/1", "abc")
+        val repository = FakeRepository(emptyTarget, deviceFiles = mapOf(deviceAudio to MigrationDeviceAudioMatch("art.jpg")))
+
+        val summary = useCase(repository)(
+            backup(
+                audios = listOf(audio(101, "fileShare://sha256/abc", "device.abc.Y29udGVudA", image = "gone.jpg", lyric = "l1.lrc").copy(audioFile = deviceAudio)),
+                lyrics = mapOf("l1.lrc" to "[00:01.00]가사"),
+            ),
+            {},
+        ).getOrThrow()
+
+        val plan = repository.appliedPlan!!
+        val restored = plan.newAudioMedias.single()
+        assertEquals(deviceAudio, restored.audioFile)
+        assertEquals("art.jpg", restored.imageFileName)
+        assertEquals("l1.lrc", restored.lyricFileName)
+        assertTrue(summary.failures.isEmpty())
+        coVerify(exactly = 0) { audioMediaRepository.downloadAudioFile(any()) }
+    }
+
+    @Test
+    fun `기기로 옮긴 유튜브 곡은 같은 파일이 없으면 다시 받아 앱 파일로 들인다`() = runTest {
+        val repository = FakeRepository(emptyTarget)
+        val deviceAudio = MigrationAudioFile.Device("content://media/external/audio/media/1", "abc")
+
+        useCase(repository)(backup(listOf(audio(101, "https://youtu.be/a", "device.abc.Y29udGVudA").copy(audioFile = deviceAudio))), {})
+            .getOrThrow()
+
+        val restored = repository.appliedPlan!!.newAudioMedias.single()
+        assertTrue(restored.appAudioFile in repository.appliedPlan!!.requiredFiles)
+    }
+
+    @Test
+    fun `기기 파일을 찾지 못한 곡은 유튜브 곡이 아니면 들이지 않고 그 사유를 남긴다`() = runTest {
+        val repository = FakeRepository(emptyTarget)
+        val deviceAudio = MigrationAudioFile.Device("content://media/external/audio/media/1", "abc")
+
+        val summary = useCase(repository)(
+            backup(listOf(audio(101, "fileShare://sha256/abc", "device.abc.Y29udGVudA").copy(audioFile = deviceAudio))),
+            {},
+        ).getOrThrow()
+
+        assertEquals(listOf(MigrationFailure("곡101", MigrationFailureReason.DEVICE_AUDIO_NOT_FOUND)), summary.failures)
+        assertTrue(repository.appliedPlan!!.newAudioMedias.isEmpty())
+    }
+
+    @Test
     fun `이미 있는 곡은 받지 않고 기존 곡을 재생목록에 넣는다`() = runTest {
         val target = emptyTarget.copy(audioMedias = listOf(audio(7, "https://www.youtube.com/watch?v=a", "mine.m4a")))
         val repository = FakeRepository(target)
@@ -286,12 +345,36 @@ class RestoreBackupUseCaseTest {
     }
 
     @Test
+    fun `내용이 같은 기기 곡이 이미 있으면 받지 않고 그 곡을 재생목록에 넣는다`() = runTest {
+        val existing = audio(7, "fileShare://sha256/abc", "unused")
+            .copy(audioFile = MigrationAudioFile.Device("content://media/external/audio/media/9", "abc"))
+        val repository = FakeRepository(emptyTarget.copy(audioMedias = listOf(existing)))
+
+        useCase(repository)(
+            backup(
+                audios = listOf(
+                    audio(101, "https://youtu.be/a", "unused")
+                        .copy(audioFile = MigrationAudioFile.Device("content://media/external/audio/media/1", "abc")),
+                ),
+                playlists = listOf(MigrationPlaylist(50, "드라이브", "", null, 0, PlaylistType.USER, 0)),
+                tracks = listOf(MigrationTrack(50, 101, 0)),
+            ),
+            {},
+        ).getOrThrow()
+
+        val plan = repository.appliedPlan!!
+        assertTrue(plan.newAudioMedias.isEmpty())
+        assertTrue(MigrationTrackAddition(MigrationRef.Incoming(50), listOf(MigrationRef.Existing(7))) in plan.trackAdditions)
+        coVerify(exactly = 0) { audioMediaRepository.downloadAudioFile(any()) }
+    }
+
+    @Test
     fun `임시 공간에 쌓여 있는 곡은 다시 받지 않는다`() = runTest {
         val repository = FakeRepository(emptyTarget, alreadyStaged = setOf(MigrationFile(MigrationFileKind.AUDIO, "aaa.m4a")))
 
         useCase(repository)(backup(listOf(audio(101, "https://youtu.be/a", "aaa.webm"))), {}).getOrThrow()
 
-        assertEquals("aaa.m4a", repository.appliedPlan!!.newAudioMedias.single().audioFileName)
+        assertEquals(MigrationAudioFile.App("aaa.m4a"), repository.appliedPlan!!.newAudioMedias.single().audioFile)
         coVerify(exactly = 0) { audioMediaRepository.downloadAudioFile(any()) }
     }
 
