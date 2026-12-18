@@ -21,9 +21,9 @@ fun PlaylistDeleteDialog(
         message = buildString {
             append("'$playlistName' 플레이리스트를 지웁니다.")
             if (audioMediaCount > 0) {
-                // 곡이 다른 USER 플레이리스트에도 들어 있으면 담지 않은 곡으로 가지 않고 거기 남는다.
+                // 곡이 다른 USER 플레이리스트에도 들어 있으면 미분류로 가지 않고 거기 남는다.
                 append("\n담긴 ${audioMediaCount}곡은 지워지지 않습니다.")
-                append("\n다른 플레이리스트에 없는 곡은 '담지 않은 곡' 에 모입니다.")
+                append("\n다른 플레이리스트에 없는 곡은 미분류로 갑니다.")
             }
         },
         confirmText = "삭제",

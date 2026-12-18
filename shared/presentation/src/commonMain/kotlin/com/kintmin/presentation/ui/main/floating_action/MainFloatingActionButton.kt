@@ -164,7 +164,7 @@ fun MainFloatingActionButtonPreview() {
     JellyTubeTheme {
         MainFloatingActionButton(
             uiState = MainFloatingActionUiState(
-                playlistIdOnDownloadName = "담지 않은 곡",
+                playlistIdOnDownloadName = "미분류",
                 isDownloadTargetReady = true,
             ),
             currentUrl = "https://m.youtube.com/watch?v=test",

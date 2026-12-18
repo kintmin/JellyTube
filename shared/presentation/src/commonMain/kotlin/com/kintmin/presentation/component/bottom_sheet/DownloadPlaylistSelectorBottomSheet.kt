@@ -179,7 +179,7 @@ private fun DownloadPlaylistSelectorBottomSheetPreview() {
             playlistList = listOf(
                 DownloadPlaylistUiState(
                     id = 1,
-                    name = "담지 않은 곡",
+                    name = "미분류",
                     isSelected = true,
                     isSecret = false,
                     isUncategorized = true,

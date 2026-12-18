@@ -34,7 +34,7 @@ fun SettingSectionViewPreview() {
         SettingSectionView(title = "다운로드") {
             ActionRow(
                 title = "받을 플레이리스트",
-                description = "담지 않은 곡",
+                description = "미분류",
                 onClick = {},
             )
         }

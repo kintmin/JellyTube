@@ -2,7 +2,7 @@ package com.kintmin.domain.playlist.model
 
 /**
  * 플레이리스트 종류.
- * - TOTAL(전체), UNCATEGORIZED(담지 않은 곡), FAVORITE(즐겨찾기): 시스템이 관리하는 플레이리스트.
+ * - TOTAL(전체), UNCATEGORIZED(미분류), FAVORITE(즐겨찾기): 시스템이 관리하는 플레이리스트.
  * - KARAOKE: 노래방 번호가 붙은 드러난 곡. 번호를 붙이고 떼는 것만으로 채워지고 비워진다.
  * - USER: 사용자가 만든 일반 플레이리스트.
  * - SECRET: 비밀모드에서 사용자가 만든 플레이리스트. 비밀 화면 밖에는 보이지 않는다.
@@ -14,7 +14,7 @@ package com.kintmin.domain.playlist.model
  */
 enum class PlaylistType(val defaultName: String) {
     TOTAL("전체"),
-    UNCATEGORIZED("담지 않은 곡"),
+    UNCATEGORIZED("미분류"),
     FAVORITE("즐겨찾기"),
     KARAOKE("노래방 연동"),
     USER(""),

@@ -107,8 +107,8 @@ fun SettingSecretPlaylistGuideScreen(
             NoticeCard(
                 icon = Icons.Rounded.VisibilityOff,
                 title = "담으면 달라지는 것",
-                text = "담은 곡은 '전체', '담지 않은 곡', 다른 플레이리스트에서 빠지고 찜도 풀립니다. " +
-                    "비밀에서 다시 빼면 '담지 않은 곡' 에 모입니다.",
+                text = "담은 곡은 '전체', '미분류', 다른 플레이리스트에서 빠지고 찜도 풀립니다. " +
+                    "비밀에서 다시 빼면 미분류로 갑니다.",
             )
             NoticeCard(
                 icon = Icons.Rounded.MobileScreenShare,

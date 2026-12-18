@@ -151,7 +151,7 @@ fun PlaylistLibraryBlockPreview() {
             data = listOf(
                 PlaylistItemUiState.getMock(id = 1, type = PlaylistType.TOTAL).copy(name = "전체"),
                 PlaylistItemUiState.getMock(id = 2, type = PlaylistType.FAVORITE).copy(name = "즐겨찾기", audioMediaCount = 12),
-                PlaylistItemUiState.getMock(id = 3, type = PlaylistType.UNCATEGORIZED).copy(name = "담지 않은 곡", audioMediaCount = 0),
+                PlaylistItemUiState.getMock(id = 3, type = PlaylistType.UNCATEGORIZED).copy(name = "미분류", audioMediaCount = 0),
             ),
             nowPlayingPlaylistId = 2,
             isPlaying = true,
