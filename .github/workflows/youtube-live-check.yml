@@ -32,9 +32,10 @@ jobs:
         run: >-
           ./gradlew :shared:data:testAndroidHostTest
           --tests 'com.kintmin.data.remote.youtube.YoutubeLiveCheckTest' --rerun
-      # 봇 확인에 걸린 판정 불가는 건너뜀이라 job 이 성공해도 알려야 한다.
+      # 봇 확인에 걸린 판정 불가는 건너뜀이라 job 이 성공해도 알려야 한다. 시간 초과는 GitHub 이 취소로
+      # 처리하므로 !cancelled() 로는 알리지 못한다.
       - name: Notify
-        if: ${{ !cancelled() }}
+        if: always()
         env:
           MAIL_PASSWORD: ${{ secrets.JELLY_TUBE_MAIL_PASSWORD }}
           MAIL_RECIPIENTS: ${{ secrets.JELLY_TUBE_MAIL_RECIPIENTS }}

@@ -32,7 +32,7 @@ def main():
 
     if not paths:
         print("[JellyTube] 유튜브 추출 확인 실패")
-        print("❌ 테스트 결과가 없습니다. 테스트를 돌리기 전 빌드 단계에서 실패했습니다.")
+        print("❌ 테스트 결과가 없습니다. 테스트 전에 빌드가 실패했거나, 시간 초과·취소로 끝나기 전에 결과를 남기지 못했습니다.")
         print(run_url)
         return
     if not failed and not inconclusive:
