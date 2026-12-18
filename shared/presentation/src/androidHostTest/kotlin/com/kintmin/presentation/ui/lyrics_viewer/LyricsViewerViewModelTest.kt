@@ -103,6 +103,7 @@ class LyricsViewerViewModelTest {
         },
         executeLyricsVariantCreation = startVariantCreation,
         playbackController = controller,
+        notificationNotice = mockk(relaxed = true),
     )
 
     @Before

@@ -194,12 +194,12 @@ fun SettingScreen(
                 // 알림을 묻는 것은 처음 한 번뿐이라, 그 뒤로 켜고 끄는 길은 여기가 유일하다.
                 // 꺼진 것은 사용자의 선택일 수 있어 경고색을 쓰지 않는다 — 훑을 때는 아이콘이 가른다.
                 ActionRow(
-                    title = "받기 완료 알림",
+                    title = "작업 완료 알림",
                     icon = if (isNotificationGranted) Icons.Rounded.Notifications else Icons.Rounded.NotificationsOff,
                     description = if (isNotificationGranted) {
-                        "받기가 끝나면 알려 드립니다"
+                        "받기나 편집 저장이 끝나면 알려 드립니다"
                     } else {
-                        "꺼져 있습니다. 눌러서 켤 수 있습니다"
+                        "꺼져 있어 앱을 보고 있을 때만 알려 드립니다. 눌러서 켤 수 있습니다"
                     },
                     onClick = onClickNotificationTile,
                     trailing = { ActionRowNavigateIcon(contentDescription = "알림 설정 열기") },

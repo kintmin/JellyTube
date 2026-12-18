@@ -13,6 +13,7 @@ import com.kintmin.domain.lyrics.usecase.GetLyricsVariantUseCase
 import com.kintmin.domain.lyrics.usecase.GetPlaybackLyricsUseCase
 import com.kintmin.domain.lyrics.usecase.IsLyricsTranslationSupportedUseCase
 import com.kintmin.domain.lyrics.usecase.activeLyricIndex
+import com.kintmin.presentation.app_scope.NotificationNotice
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.background_work.StartLyricsVariantCreation
 import com.kintmin.presentation.port.playback.PlaybackController
@@ -40,6 +41,7 @@ class LyricsViewerViewModel constructor(
     private val isLyricsTranslationSupportedUseCase: IsLyricsTranslationSupportedUseCase,
     private val executeLyricsVariantCreation: StartLyricsVariantCreation,
     private val playbackController: PlaybackController,
+    private val notificationNotice: NotificationNotice,
 ) : ViewModel() {
 
     private val audioMediaId = savedStateHandle.toRoute<LyricsViewerScreenRoute>().audioMediaId
@@ -153,6 +155,7 @@ class LyricsViewerViewModel constructor(
                 LyricsVariant.TRANSLITERATION -> it.copy(isCreatingTransliteration = true)
             }
         }
+        notificationNotice.onResultWorkStarted()
         viewModelScope.launch {
             executeLyricsVariantCreation(
                 audioMediaId = audioMediaId,
@@ -171,8 +174,8 @@ class LyricsViewerViewModel constructor(
         val message = when (variant) {
             LyricsVariant.TRANSLATION if !isLyricsTranslationSupportedUseCase() ->
                 "이 기기는 번역을 지원하지 않아 원문이 그대로 남아요."
-            LyricsVariant.TRANSLATION -> "번역을 시작했어요. 완료되면 알림으로 알려드릴게요."
-            LyricsVariant.TRANSLITERATION -> "음차 번역을 시작했어요. 완료되면 알림으로 알려드릴게요."
+            LyricsVariant.TRANSLATION -> "번역을 시작했어요. 완료되면 알려드릴게요."
+            LyricsVariant.TRANSLITERATION -> "음차 번역을 시작했어요. 완료되면 알려드릴게요."
         }
         viewModelScope.launch {
             eventChannel.send(LyricsViewerEvent.ShowToast(message))

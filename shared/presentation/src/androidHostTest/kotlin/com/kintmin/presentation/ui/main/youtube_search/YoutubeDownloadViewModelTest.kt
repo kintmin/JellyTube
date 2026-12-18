@@ -49,7 +49,7 @@ class YoutubeDownloadViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = YoutubeDownloadViewModel(SavedStateHandle(), startDownload, findPlace)
+    private fun viewModel() = YoutubeDownloadViewModel(SavedStateHandle(), startDownload, findPlace, mockk(relaxed = true))
 
     private suspend fun toastOnClick(place: OwnedAudioMediaPlace?): String {
         this.place = place

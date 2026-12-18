@@ -2,6 +2,8 @@ package com.kintmin.ios.notification
 
 import com.kintmin.presentation.port.background_work.WorkResultNotice
 import platform.Foundation.NSUUID
+import platform.UserNotifications.UNAuthorizationStatusAuthorized
+import platform.UserNotifications.UNAuthorizationStatusProvisional
 import platform.UserNotifications.UNMutableNotificationContent
 import platform.UserNotifications.UNNotificationRequest
 import platform.UserNotifications.UNUserNotificationCenter
@@ -21,6 +23,18 @@ internal object IosLocalNotification {
         )
         UNUserNotificationCenter.currentNotificationCenter()
             .addNotificationRequest(request, withCompletionHandler = null)
+    }
+
+    /** 알림을 띄울 수 없으면 [fallback] 으로 넘긴다. 권한이 없어도 요청은 오류 없이 버려져 결과로는 알 수 없다. */
+    fun show(notice: WorkResultNotice, fallback: (WorkResultNotice) -> Unit) {
+        UNUserNotificationCenter.currentNotificationCenter().getNotificationSettingsWithCompletionHandler { settings ->
+            val status = settings?.authorizationStatus
+            if (status == UNAuthorizationStatusAuthorized || status == UNAuthorizationStatusProvisional) {
+                show(notice)
+            } else {
+                fallback(notice)
+            }
+        }
     }
 
     fun contentOf(notice: WorkResultNotice) = UNMutableNotificationContent().apply {

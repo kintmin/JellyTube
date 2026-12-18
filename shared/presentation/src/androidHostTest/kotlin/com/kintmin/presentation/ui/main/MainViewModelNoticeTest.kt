@@ -2,7 +2,6 @@ package com.kintmin.presentation.ui.main
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
-import com.kintmin.domain.audio_media.usecase.MarkNotificationNoticeShownUseCase
 import com.kintmin.domain.backup.model.BackupFailureReason
 import com.kintmin.domain.backup.model.BackupFolder
 import com.kintmin.domain.backup.model.BackupStatus
@@ -30,7 +29,6 @@ import org.junit.Test
 class MainViewModelNoticeTest {
 
     private val folder = BackupFolder("content://tree/1", "Download/JellyTube")
-    private val markNotification = mockk<MarkNotificationNoticeShownUseCase>(relaxed = true)
     private val markBackup = mockk<MarkBackupNoticeShownUseCase>(relaxed = true)
 
     @Before
@@ -50,15 +48,12 @@ class MainViewModelNoticeTest {
     }
 
     private fun viewModel(
-        isNotificationNoticeShown: Boolean = false,
         isBackupNoticeShown: Boolean = false,
         backupStatus: BackupStatus = BackupStatus(null, null, null, null),
     ) = MainViewModel(
         savedStateHandle = SavedStateHandle(),
         checkAppUpdateOncePerDayUseCase = mockk(),
         ignoreAppUpdateUseCase = mockk(),
-        fetchNotificationNoticeShownFlowUseCase = mockk { every { this@mockk() } returns flowOf(isNotificationNoticeShown) },
-        markNotificationNoticeShownUseCase = markNotification,
         markBackupNoticeShownUseCase = markBackup,
         fetchBackupNoticeShownFlowUseCase = mockk { every { this@mockk() } returns flowOf(isBackupNoticeShown) },
         fetchBackupStatusFlowUseCase = mockk<FetchBackupStatusFlowUseCase> {
@@ -66,46 +61,6 @@ class MainViewModelNoticeTest {
         },
         fetchLibraryEmptyFlowUseCase = mockk { every { this@mockk() } returns flowOf(false) },
     )
-
-    @Test
-    fun `아직 묻지 않았고 알림이 꺼져 있으면 먼저 설명한다`() {
-        val viewModel = viewModel()
-
-        viewModel.sendIntent(MainIntent.CheckNotificationNotice(isGranted = false))
-
-        assertTrue(viewModel.uiState.value.isNotificationNoticeVisible)
-    }
-
-    @Test
-    fun `이미 허용돼 있으면 묻지 않고 물어본 것으로 적는다`() {
-        val viewModel = viewModel()
-
-        viewModel.sendIntent(MainIntent.CheckNotificationNotice(isGranted = true))
-
-        // 나중에 사용자가 알림을 꺼도 다시 묻지 않는다. 끈 것은 사용자의 선택이다.
-        assertFalse(viewModel.uiState.value.isNotificationNoticeVisible)
-        coVerify { markNotification() }
-    }
-
-    @Test
-    fun `한 번 물었으면 권한이 없어도 다시 묻지 않는다`() {
-        val viewModel = viewModel(isNotificationNoticeShown = true)
-
-        viewModel.sendIntent(MainIntent.CheckNotificationNotice(isGranted = false))
-
-        assertFalse(viewModel.uiState.value.isNotificationNoticeVisible)
-    }
-
-    @Test
-    fun `닫으면 다시 묻지 않도록 적는다`() {
-        val viewModel = viewModel()
-        viewModel.sendIntent(MainIntent.CheckNotificationNotice(isGranted = false))
-
-        viewModel.sendIntent(MainIntent.CloseNotificationNotice)
-
-        assertFalse(viewModel.uiState.value.isNotificationNoticeVisible)
-        coVerify { markNotification() }
-    }
 
     @Test
     fun `백업 폴더가 없고 아직 알리지 않았으면 배너를 보인다`() {

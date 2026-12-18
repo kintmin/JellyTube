@@ -10,8 +10,8 @@ import com.kintmin.jellytube.push_notification.channels.DownloadResultChannel
 import com.kintmin.presentation.port.background_work.WorkResultNotice
 
 data class DownloadResultNotification(
-    val notice: WorkResultNotice.Download,
-) : PushNotification() {
+    override val notice: WorkResultNotice.Download,
+) : WorkResultPushNotification() {
 
     override val id = PushNotificationIdGenerator.random()
     override val channel = DownloadResultChannel
