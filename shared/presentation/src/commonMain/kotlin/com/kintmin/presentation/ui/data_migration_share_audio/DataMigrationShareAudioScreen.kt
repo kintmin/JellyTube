@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Deselect
 import androidx.compose.material.icons.rounded.SelectAll
@@ -30,6 +31,7 @@ import com.kintmin.presentation.designsystem.component.text_field.FloatingSearch
 import com.kintmin.presentation.designsystem.component.text_field.SearchToggleButton
 import com.kintmin.presentation.designsystem.component.top_app_bar.SelectionTopAppBar
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.gesture.dragToSelect
 import com.kintmin.presentation.ui.data_migration_share_audio.list.DataMigrationShareAudioListItemView
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -110,8 +112,18 @@ fun DataMigrationShareAudioScreen(
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding()),
         ) {
+            val listState = rememberLazyListState()
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .dragToSelect(
+                        listState = listState,
+                        selectableIds = uiState.audioMediaList.map { it.id },
+                        // 검색으로 가려진 곡의 선택도 끌기 전 상태로 넘겨야 끈 뒤에 남는다.
+                        checkedIds = uiState.checkedAudioMediaIdList.toSet(),
+                        onCheckedIdsChange = { sendIntent(DataMigrationShareAudioIntent.OnDragSelectItems(it)) },
+                    ),
+                state = listState,
                 contentPadding = PaddingValues(
                     top = searchFieldInset,
                     bottom = innerPadding.calculateBottomPadding(),

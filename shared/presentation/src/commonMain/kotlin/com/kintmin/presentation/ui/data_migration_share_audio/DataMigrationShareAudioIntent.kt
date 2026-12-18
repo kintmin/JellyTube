@@ -6,6 +6,8 @@ sealed interface DataMigrationShareAudioIntent {
 
     data class OnClickAudioItem(val audioMediaId: Int) : DataMigrationShareAudioIntent
 
+    data class OnDragSelectItems(val checkedIds: Set<Int>) : DataMigrationShareAudioIntent
+
     data object OnClickSelectAll : DataMigrationShareAudioIntent
 
     data object OnClickClearCheckedList : DataMigrationShareAudioIntent
