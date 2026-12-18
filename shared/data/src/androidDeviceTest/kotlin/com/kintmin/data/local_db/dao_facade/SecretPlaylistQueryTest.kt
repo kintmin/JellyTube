@@ -297,6 +297,24 @@ class SecretPlaylistQueryTest {
     }
 
     @Test
+    fun 비밀에서_빼고_미분류에_담으면_비밀_자리에서_빠지고_미분류와_전체에_한_번씩_담긴다() = runTest {
+        facade.ensureSystemPlaylists()
+        val other = addAudioMedia("other")
+        val song = addAudioMedia("song")
+        val secret = facade.addPlaylist(title = "비밀", type = PlaylistType.SECRET)
+        facade.addTrack(playlistId = secret, audioMediaIdList = listOf(song))
+        val uncategorized = db.playlistDao().getPlaylistIdByType(PlaylistType.UNCATEGORIZED.name)!!
+
+        facade.releaseFromSecretAndAddTrack(playlistId = uncategorized, audioMediaIdList = listOf(song), shouldInsertAtTop = true)
+
+        assertEquals(emptyList<Int>(), trackIds(secret))
+        assertEquals(emptyList<Int>(), trackIds(secretTotalId()))
+        assertEquals(listOf(song, other), trackIds(uncategorized))
+        assertEquals(2, db.playlistDao().getPlaylistById(uncategorized).audioMediaCount)
+        assertTrue(song in trackIds(totalId()))
+    }
+
+    @Test
     fun 비밀에서_빼고_담기는_비밀_플레이리스트로는_하지_않는다() = runTest {
         facade.ensureSystemPlaylists()
         val song = addAudioMedia("song")

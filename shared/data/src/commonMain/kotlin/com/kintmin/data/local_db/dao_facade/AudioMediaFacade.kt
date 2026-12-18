@@ -512,15 +512,14 @@ class AudioMediaFacade constructor(
     }
 
     /** 돌려주는 값은 비밀 플레이리스트에 담느라 다른 플레이리스트에서 빠진 곡 수다. */
-    suspend fun addTrack(playlistId: Int, audioMediaIdList: List<Int>): Int {
+    suspend fun addTrack(playlistId: Int, audioMediaIdList: List<Int>, shouldInsertAtTop: Boolean = false): Int {
         if (isAutoManagedPlaylist(playlistId)) {
             error("시스템이 채우는 플레이리스트에는 추가할 수 없다.")
         }
 
         return db.useWriterConnection { transactor ->
             transactor.immediateTransaction {
-                // shouldInsertAtTop은 다운로드 시에만 사용하기 때문에 false 고정
-                addTrackWithSyncPlaylist(playlistId, audioMediaIdList, shouldInsertAtTop = false)
+                addTrackWithSyncPlaylist(playlistId, audioMediaIdList, shouldInsertAtTop)
                 syncUncategorizedPlaylistWhenAddTrack(audioMediaIdList)
                 if (playlistTypeOf(playlistId) == PlaylistType.SECRET) {
                     moveBetweenTotals(audioMediaIdList, toSecret = true)
@@ -532,11 +531,15 @@ class AudioMediaFacade constructor(
         }
     }
 
-    /** 비밀 플레이리스트에서 모두 빼고 [playlistId] 에 담는다. 나눠 하면 담기가 실패할 때 비밀에서만 빠진 곡이 드러난다. */
-    suspend fun releaseFromSecretAndAddTrack(playlistId: Int, audioMediaIdList: List<Int>) {
+    /**
+     * 비밀 플레이리스트에서 모두 빼고 [playlistId] 에 담는다. 나눠 하면 담기가 실패할 때 비밀에서만 빠진 곡이 드러난다.
+     * '미분류' 면 따로 담지 않는다 — 빠진 곡은 어느 내 플레이리스트에도 없어 저절로 '미분류' 로 간다.
+     */
+    suspend fun releaseFromSecretAndAddTrack(playlistId: Int, audioMediaIdList: List<Int>, shouldInsertAtTop: Boolean = false) {
         // 비밀 쪽으로 담으면 '전체' 로 되돌린 곡이 비밀 플레이리스트에 들어가 격리가 깨진다.
         val type = playlistTypeOf(playlistId)
-        require(type != null && !type.isAutoManaged && !type.isSecret) { "드러난 플레이리스트에만 담는다: $type" }
+        val isUncategorized = type == PlaylistType.UNCATEGORIZED
+        require(type != null && (isUncategorized || !type.isAutoManaged) && !type.isSecret) { "드러난 플레이리스트에만 담는다: $type" }
         db.useWriterConnection { transactor ->
             transactor.immediateTransaction {
                 audioMediaIdList
@@ -546,8 +549,12 @@ class AudioMediaFacade constructor(
                     .forEach { (secretId, ids) -> deleteTrackWithSyncPlaylist(secretId, ids) }
                 restoreToTotalWhenNoLongerSecret(audioMediaIdList)
                 unlinkSecretFavoriteWhenNoLongerSecret(audioMediaIdList)
-                addTrackWithSyncPlaylist(playlistId, audioMediaIdList, shouldInsertAtTop = false)
-                syncUncategorizedPlaylistWhenAddTrack(audioMediaIdList)
+                if (isUncategorized) {
+                    syncUncategorizedPlaylistWhenDeleteTrack(audioMediaIdList, shouldInsertAtTop)
+                } else {
+                    addTrackWithSyncPlaylist(playlistId, audioMediaIdList, shouldInsertAtTop)
+                    syncUncategorizedPlaylistWhenAddTrack(audioMediaIdList)
+                }
             }
         }
     }
@@ -900,7 +907,7 @@ class AudioMediaFacade constructor(
         deleteTrackWithSyncPlaylist(uncategorizedId, targetAudioMediaIdList)
     }
 
-    private suspend fun syncUncategorizedPlaylistWhenDeleteTrack(audioMediaIdList: List<Int>) {
+    private suspend fun syncUncategorizedPlaylistWhenDeleteTrack(audioMediaIdList: List<Int>, shouldInsertAtTop: Boolean = false) {
         // 시스템 플레이리스트는 "분류"로 치지 않는다(즐겨찾기·노래방 연동은 미분류와 직교).
         // USER 플레이리스트가 하나도 남지 않았으면 미분류로 되돌린다.
         val systemIds = systemPlaylistIds()
@@ -916,11 +923,10 @@ class AudioMediaFacade constructor(
         if (targetAudioMediaIdList.isEmpty()) return
 
         val uncategorizedId = requireSystemPlaylistId(PlaylistType.UNCATEGORIZED)
-        // shouldInsertAtTop은 다운로드 시에만 사용하기 때문에 false 고정
         addTrackWithSyncPlaylist(
             playlistId = uncategorizedId,
             audioMediaIdList = targetAudioMediaIdList,
-            shouldInsertAtTop = false,
+            shouldInsertAtTop = shouldInsertAtTop,
         )
     }
 

@@ -2,12 +2,13 @@ package com.kintmin.presentation.ui.main.youtube_search
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
-import com.kintmin.domain.audio_media.model.OwnedAudioMediaPlace
-import com.kintmin.domain.audio_media.usecase.FindOwnedAudioMediaPlaceUseCase
+import com.kintmin.domain.audio_media.model.OwnedAudioMediaPlacement
+import com.kintmin.domain.audio_media.usecase.PlaceOwnedAudioMediaOnDownloadUseCase
 import com.kintmin.presentation.port.background_work.StartYoutubeDownload
 import com.kintmin.presentation.ui.main.MainTabItem
 import com.kintmin.presentation.ui.main.navigation.MainScreenRoute
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -22,6 +23,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -30,10 +33,13 @@ import org.junit.Test
 class YoutubeDownloadViewModelTest {
 
     private val url = "https://www.youtube.com/watch?v=a"
-    private var place: OwnedAudioMediaPlace? = null
+    private var placement: OwnedAudioMediaPlacement? = null
+    private val needsRelease = OwnedAudioMediaPlacement.NeedsSecretRelease("밤편지", listOf("비밀"), "드라이브")
     private val startDownload = mockk<StartYoutubeDownload>(relaxed = true)
-    private val findPlace = mockk<FindOwnedAudioMediaPlaceUseCase> {
-        coEvery { this@mockk(url, 3) } answers { Result.success(place) }
+    private val place = mockk<PlaceOwnedAudioMediaOnDownloadUseCase> {
+        coEvery { this@mockk(url, 3, false) } answers { Result.success(placement) }
+        coEvery { this@mockk(url, 3, true) } returns
+            Result.success(OwnedAudioMediaPlacement.Added("드라이브", isReleasedFromSecret = true, isUnlinkedFromOpenPlaylists = false))
     }
 
     @Before
@@ -49,51 +55,86 @@ class YoutubeDownloadViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = YoutubeDownloadViewModel(SavedStateHandle(), startDownload, findPlace)
+    private fun viewModel() = YoutubeDownloadViewModel(SavedStateHandle(), startDownload, place)
 
-    private suspend fun toastOnClick(place: OwnedAudioMediaPlace?): String {
-        this.place = place
-        val viewModel = viewModel()
-        viewModel.sendIntent(YoutubeDownloadIntent.OnClickDownload(url, 3))
-        return (viewModel.eventFlow.first() as YoutubeDownloadEvent.ShowToast).message
-    }
+    private fun YoutubeDownloadViewModel.click() = sendIntent(YoutubeDownloadIntent.OnClickDownload(url, 3))
 
     @Test
     fun `받은 적 없는 곡만 받기로 넘긴다`() {
-        viewModel().sendIntent(YoutubeDownloadIntent.OnClickDownload(url, 3))
+        viewModel().click()
 
         verify(exactly = 1) { startDownload(url, 3) }
     }
 
     @Test
-    fun `이미 있는 곡은 받기로 넘기지 않고 담긴 자리를 이 화면에서 알린다`() = runTest {
-        assertTrue(toastOnClick(OwnedAudioMediaPlace.Playlists(listOf("드라이브"))).contains("드라이브"))
-        assertTrue(toastOnClick(OwnedAudioMediaPlace.Playlists(listOf("드라이브", "운동", "즐겨찾기"))).contains("드라이브"))
-        toastOnClick(OwnedAudioMediaPlace.Secret)
-        verify(exactly = 0) { startDownload(any(), any()) }
-    }
-
-    @Test
-    fun `이미 받은 곡인지 확인하지 못하면 받기로 넘기지 않고 다시 누르게 한다`() = runTest {
-        coEvery { findPlace(url, 3) } returns Result.failure(IllegalStateException("db"))
-
+    fun `이미 있는 곡은 받기로 넘기지 않고 이 화면에서 결과를 알린다`() = runTest {
+        placement = OwnedAudioMediaPlacement.AlreadyInTarget("드라이브")
         val viewModel = viewModel()
-        viewModel.sendIntent(YoutubeDownloadIntent.OnClickDownload(url, 3))
+
+        viewModel.click()
 
         assertTrue(viewModel.eventFlow.first() is YoutubeDownloadEvent.ShowToast)
         verify(exactly = 0) { startDownload(any(), any()) }
     }
 
     @Test
-    fun `이미 있는 곡을 다시 누르면 같은 자리를 다시 알린다`() = runTest {
-        place = OwnedAudioMediaPlace.Secret
+    fun `이미 받은 곡인지 확인하지 못하면 받기로 넘기지 않고 다시 누르게 한다`() = runTest {
+        coEvery { place(url, 3, false) } returns Result.failure(IllegalStateException("db"))
         val viewModel = viewModel()
 
-        viewModel.sendIntent(YoutubeDownloadIntent.OnClickDownload(url, 3))
-        viewModel.eventFlow.first()
-        viewModel.sendIntent(YoutubeDownloadIntent.OnClickDownload(url, 3))
+        viewModel.click()
 
-        assertTrue((viewModel.eventFlow.first() as YoutubeDownloadEvent.ShowToast).message.contains("비밀"))
+        assertTrue(viewModel.eventFlow.first() is YoutubeDownloadEvent.ShowToast)
+        verify(exactly = 0) { startDownload(any(), any()) }
+    }
+
+    @Test
+    fun `이미 있는 곡을 다시 누르면 받는 중이라 하지 않고 같은 결과를 다시 알린다`() = runTest {
+        placement = OwnedAudioMediaPlacement.SecretLocked
+        val viewModel = viewModel()
+
+        viewModel.click()
+        val first = viewModel.eventFlow.first()
+        viewModel.click()
+
+        assertEquals(first, viewModel.eventFlow.first())
+    }
+
+    @Test
+    fun `비밀에서 빼야 하면 묻고 고르기 전에는 빼지 않는다`() = runTest {
+        placement = needsRelease
+        val viewModel = viewModel()
+
+        viewModel.click()
+
+        assertNotNull(viewModel.uiState.value.pendingSecretRelease)
+        coVerify(exactly = 0) { place(any(), any(), true) }
+    }
+
+    @Test
+    fun `빼고 담기를 고르면 비밀에서 빼 담고 결과를 알린다`() = runTest {
+        placement = needsRelease
+        val viewModel = viewModel()
+
+        viewModel.click()
+        viewModel.sendIntent(YoutubeDownloadIntent.OnConfirmSecretRelease)
+
+        assertNull(viewModel.uiState.value.pendingSecretRelease)
+        coVerify(exactly = 1) { place(url, 3, true) }
+        assertTrue(viewModel.eventFlow.first() is YoutubeDownloadEvent.ShowToast)
+    }
+
+    @Test
+    fun `취소하면 비밀에서 빼지 않는다`() = runTest {
+        placement = needsRelease
+        val viewModel = viewModel()
+
+        viewModel.click()
+        viewModel.sendIntent(YoutubeDownloadIntent.OnDismissSecretRelease)
+        viewModel.sendIntent(YoutubeDownloadIntent.OnConfirmSecretRelease)
+
+        assertNull(viewModel.uiState.value.pendingSecretRelease)
+        coVerify(exactly = 0) { place(any(), any(), true) }
     }
 
     @Test

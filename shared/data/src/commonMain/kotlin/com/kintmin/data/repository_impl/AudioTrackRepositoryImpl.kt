@@ -28,20 +28,22 @@ class AudioTrackRepositoryImpl constructor(
 
     override suspend fun addCustomAudioTrack(
         playlistId: Int,
-        audioMediaIdList: List<Int>
+        audioMediaIdList: List<Int>,
+        shouldInsertAtTop: Boolean,
     ): Result<AddedAudioTrack> = withContext(Dispatchers.IO) {
         suspendRunCatching {
-            AddedAudioTrack(unlinkedAudioMediaCount = audioMediaFacade.addTrack(playlistId, audioMediaIdList))
+            AddedAudioTrack(unlinkedAudioMediaCount = audioMediaFacade.addTrack(playlistId, audioMediaIdList, shouldInsertAtTop))
         }
     }
 
     /** 비밀 플레이리스트에서 빼는 것과 담는 것을 한 번에 한다. */
     override suspend fun releaseFromSecretAndAddTrack(
         playlistId: Int,
-        audioMediaIdList: List<Int>
+        audioMediaIdList: List<Int>,
+        shouldInsertAtTop: Boolean,
     ): Result<Unit> = withContext(Dispatchers.IO) {
         suspendRunCatching<Unit> {
-            audioMediaFacade.releaseFromSecretAndAddTrack(playlistId, audioMediaIdList)
+            audioMediaFacade.releaseFromSecretAndAddTrack(playlistId, audioMediaIdList, shouldInsertAtTop)
         }
     }
 
