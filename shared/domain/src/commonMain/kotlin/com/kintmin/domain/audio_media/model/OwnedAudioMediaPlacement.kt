@@ -18,6 +18,12 @@ sealed interface OwnedAudioMediaPlacement {
         val targetPlaylistName: String,
     ) : OwnedAudioMediaPlacement
 
+    /** 담으면 드러난 플레이리스트에서 모두 빠진다. */
+    data class NeedsSecretMove(
+        val audioMediaName: String,
+        val targetPlaylistName: String,
+    ) : OwnedAudioMediaPlacement
+
     /** 비밀모드가 꺼져 있어 비밀 곡을 건드릴 수 없다. */
     data object SecretLocked : OwnedAudioMediaPlacement
 }

@@ -147,7 +147,18 @@ class YoutubeDownloadViewModelTest {
 
         viewModel.click()
 
-        assertNotNull(viewModel.uiState.value.pendingSecretRelease)
+        assertNotNull(viewModel.uiState.value.pendingSecretChange)
+        coVerify(exactly = 0) { place(any(), any(), true) }
+    }
+
+    @Test
+    fun `일반 곡을 비밀 플레이리스트로 옮겨야 하면 담기 전에 묻는다`() = runTest {
+        placement = OwnedAudioMediaPlacement.NeedsSecretMove("밤편지", "비밀")
+        val viewModel = viewModel()
+
+        viewModel.click()
+
+        assertTrue(viewModel.uiState.value.pendingSecretChange is PendingSecretChange.Move)
         coVerify(exactly = 0) { place(any(), any(), true) }
     }
 
@@ -157,9 +168,9 @@ class YoutubeDownloadViewModelTest {
         val viewModel = viewModel()
 
         viewModel.click()
-        viewModel.sendIntent(YoutubeDownloadIntent.OnConfirmSecretRelease)
+        viewModel.sendIntent(YoutubeDownloadIntent.OnConfirmSecretChange)
 
-        assertNull(viewModel.uiState.value.pendingSecretRelease)
+        assertNull(viewModel.uiState.value.pendingSecretChange)
         coVerify(exactly = 1) { place(url, 3, true) }
         assertTrue(viewModel.eventFlow.first() is YoutubeDownloadEvent.ShowToast)
     }
@@ -170,10 +181,10 @@ class YoutubeDownloadViewModelTest {
         val viewModel = viewModel()
 
         viewModel.click()
-        viewModel.sendIntent(YoutubeDownloadIntent.OnDismissSecretRelease)
-        viewModel.sendIntent(YoutubeDownloadIntent.OnConfirmSecretRelease)
+        viewModel.sendIntent(YoutubeDownloadIntent.OnDismissSecretChange)
+        viewModel.sendIntent(YoutubeDownloadIntent.OnConfirmSecretChange)
 
-        assertNull(viewModel.uiState.value.pendingSecretRelease)
+        assertNull(viewModel.uiState.value.pendingSecretChange)
         coVerify(exactly = 0) { place(any(), any(), true) }
     }
 

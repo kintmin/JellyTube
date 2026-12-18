@@ -79,12 +79,12 @@ class PlaceOwnedAudioMediaOnDownloadUseCaseTest {
         every { sendDebugLog(capture(captured)) } answers { debugLogs += captured.captured }
     }
 
-    private suspend fun place(downloadUrl: String = url, target: Int? = mine, releaseFromSecret: Boolean = false) =
+    private suspend fun place(downloadUrl: String = url, target: Int? = mine, confirmed: Boolean = false) =
         PlaceOwnedAudioMediaOnDownloadUseCase(
             audioMediaRepository, audioTrackRepository,
             FetchAllPlaylistFlowUseCase(playlistRepository, FetchSecretModeEnabledFlowUseCase(secretModeRepository)),
             secretModeRepository, appLog,
-        )(downloadUrl, target, releaseFromSecret)
+        )(downloadUrl, target, confirmed)
 
     private fun verifyNothingWritten() {
         coVerify(exactly = 0) { audioTrackRepository.addCustomAudioTrack(any(), any(), any()) }
@@ -162,11 +162,29 @@ class PlaceOwnedAudioMediaOnDownloadUseCaseTest {
         secretIds = listOf(7)
         secretModeEnabled.value = true
 
-        val result = place(target = uncategorized, releaseFromSecret = true).getOrThrow()
+        val result = place(target = uncategorized, confirmed = true).getOrThrow()
 
         assertTrue((result as OwnedAudioMediaPlacement.Added).isReleasedFromSecret)
         coVerify { audioTrackRepository.releaseFromSecretAndAddTrack(uncategorized, listOf(7), true) }
         assertEquals(LogTag.DOWNLOAD, debugLogs.single().tag)
+    }
+
+    @Test
+    fun `비밀모드가 켜져 있어도 일반 곡은 묻기 전에 비밀 플레이리스트에 담지 않는다`() = runTest {
+        linked = listOf(total, mine)
+        secretModeEnabled.value = true
+
+        assertEquals(OwnedAudioMediaPlacement.NeedsSecretMove("밤편지", "p$secretPlaylist"), place(target = secretPlaylist).getOrThrow())
+        verifyNothingWritten()
+    }
+
+    @Test
+    fun `일반 곡을 비밀에 담기로 고르면 비밀 플레이리스트에 담는다`() = runTest {
+        linked = listOf(total, mine)
+        secretModeEnabled.value = true
+
+        assertTrue(place(target = secretPlaylist, confirmed = true).getOrThrow() is OwnedAudioMediaPlacement.Added)
+        coVerify { audioTrackRepository.addCustomAudioTrack(secretPlaylist, listOf(7), true) }
     }
 
     @Test

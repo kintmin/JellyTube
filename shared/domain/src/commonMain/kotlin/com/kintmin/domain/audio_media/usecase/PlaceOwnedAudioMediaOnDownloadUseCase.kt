@@ -24,11 +24,11 @@ class PlaceOwnedAudioMediaOnDownloadUseCase(
     private val secretModeRepository: SecretModeRepository,
     private val appLog: AppLog,
 ) {
-    /** 받은 적 없는 곡이면 null 이다. 비밀 곡은 [releaseFromSecret] 일 때만 드러난 곳에 담는다. */
+    /** 받은 적 없는 곡이면 null 이다. 비밀과 드러난 곳 사이를 넘는 담기는 [confirmed] 일 때만 한다. */
     suspend operator fun invoke(
         downloadUrl: String,
         playlistIdOnDownload: Int?,
-        releaseFromSecret: Boolean = false,
+        confirmed: Boolean = false,
     ): Result<OwnedAudioMediaPlacement?> = suspendRunCatching {
         val owned = audioMediaRepository.findSameSong(downloadUrl) ?: return@suspendRunCatching null
         // 비밀 곡인지 확인하지 못하면 실패다 — 짐작하면 없는 비밀을 알리거나 비밀 곡을 드러난 곳에 담는다.
@@ -49,7 +49,7 @@ class PlaceOwnedAudioMediaOnDownloadUseCase(
             target.id in linked -> OwnedAudioMediaPlacement.AlreadyInTarget(target.name)
 
             isSecret && !target.type.isSecret -> {
-                if (!releaseFromSecret) {
+                if (!confirmed) {
                     return@suspendRunCatching OwnedAudioMediaPlacement.NeedsSecretRelease(
                         audioMediaName = owned.name,
                         secretPlaylistNames = playlists.filter { it.id in linked && it.type == PlaylistType.SECRET }.map { it.name },
@@ -60,6 +60,11 @@ class PlaceOwnedAudioMediaOnDownloadUseCase(
                 log("이미 있는 비밀 곡을 비밀에서 빼 받을 곳에 담음: $targetLog")
                 OwnedAudioMediaPlacement.Added(target.name, isReleasedFromSecret = true, isUnlinkedFromOpenPlaylists = false)
             }
+
+            !isSecret && target.type.isSecret && !confirmed -> OwnedAudioMediaPlacement.NeedsSecretMove(
+                audioMediaName = owned.name,
+                targetPlaylistName = target.name,
+            )
 
             target.type == PlaylistType.UNCATEGORIZED -> OwnedAudioMediaPlacement.AlreadyClassified(
                 playlists.filter { it.id in linked && it.type == PlaylistType.USER }.map { it.name },

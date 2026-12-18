@@ -56,8 +56,8 @@ class YoutubeDownloadViewModel constructor(
             YoutubeDownloadIntent.OnClickYoutubeHome -> viewModelScope.launch {
                 eventChannel.send(YoutubeDownloadEvent.LoadYoutubeHome)
             }
-            YoutubeDownloadIntent.OnConfirmSecretRelease -> releaseFromSecret()
-            YoutubeDownloadIntent.OnDismissSecretRelease -> _uiState.update { it.copy(pendingSecretRelease = null) }
+            YoutubeDownloadIntent.OnConfirmSecretChange -> confirmSecretChange()
+            YoutubeDownloadIntent.OnDismissSecretChange -> _uiState.update { it.copy(pendingSecretChange = null) }
         }
     }
 
@@ -78,32 +78,34 @@ class YoutubeDownloadViewModel constructor(
         }
     }
 
-    private fun releaseFromSecret() {
-        val pending = _uiState.value.pendingSecretRelease ?: return
-        _uiState.update { it.copy(pendingSecretRelease = null) }
+    private fun confirmSecretChange() {
+        val pending = _uiState.value.pendingSecretChange ?: return
+        _uiState.update { it.copy(pendingSecretChange = null) }
         viewModelScope.launch {
-            show(placeOwnedAudioMediaOnDownloadUseCase(pending.url, pending.playlistId, releaseFromSecret = true), pending.url, pending.playlistId)
+            show(placeOwnedAudioMediaOnDownloadUseCase(pending.url, pending.playlistId, confirmed = true), pending.url, pending.playlistId)
         }
     }
 
     private suspend fun show(placed: Result<OwnedAudioMediaPlacement?>, url: String, playlistId: Int) {
         // 확인하지 못한 채 받기로 넘기면 이미 있던 곡은 받기가 조용히 끝나 아무것도 알리지 못한다.
         val placement = placed.getOrNull() ?: return eventChannel.send(YoutubeDownloadEvent.ShowToast("받지 못했습니다. 다시 눌러 주세요."))
-        if (placement is OwnedAudioMediaPlacement.NeedsSecretRelease) {
-            _uiState.update {
-                it.copy(
-                    pendingSecretRelease = PendingSecretRelease(
-                        url = url,
-                        playlistId = playlistId,
-                        audioMediaName = placement.audioMediaName,
-                        secretPlaylistNames = placement.secretPlaylistNames,
-                        targetPlaylistName = placement.targetPlaylistName,
-                    ),
-                )
-            }
-            return
+        val pending = when (placement) {
+            is OwnedAudioMediaPlacement.NeedsSecretRelease -> PendingSecretChange.Release(
+                url = url,
+                playlistId = playlistId,
+                audioMediaName = placement.audioMediaName,
+                secretPlaylistNames = placement.secretPlaylistNames,
+                targetPlaylistName = placement.targetPlaylistName,
+            )
+            is OwnedAudioMediaPlacement.NeedsSecretMove -> PendingSecretChange.Move(
+                url = url,
+                playlistId = playlistId,
+                audioMediaName = placement.audioMediaName,
+                targetPlaylistName = placement.targetPlaylistName,
+            )
+            else -> return eventChannel.send(YoutubeDownloadEvent.ShowToast(placement.toMessage()))
         }
-        eventChannel.send(YoutubeDownloadEvent.ShowToast(placement.toMessage()))
+        _uiState.update { it.copy(pendingSecretChange = pending) }
     }
 
     private fun OwnedAudioMediaPlacement.toMessage(): String = when (this) {
@@ -117,7 +119,8 @@ class YoutubeDownloadViewModel constructor(
             playlistNames.toPlaceText()?.let { "이미 $it 에 있는 곡이라 미분류에 담지 않았습니다." } ?: "이미 저장된 곡입니다."
         // 비밀모드가 꺼져 있으면 비밀에 있다는 것도 화면에 내지 않는다. 까닭은 앱 로그에만 남긴다.
         OwnedAudioMediaPlacement.SecretLocked -> "받지 못했습니다. 앱 로그에서 원인을 확인할 수 있습니다."
-        is OwnedAudioMediaPlacement.NeedsSecretRelease -> error("확인을 거쳐야 하는 결과다")
+        is OwnedAudioMediaPlacement.NeedsSecretRelease,
+        is OwnedAudioMediaPlacement.NeedsSecretMove -> error("확인을 거쳐야 하는 결과다")
     }
 }
 
