@@ -21,6 +21,7 @@ import com.kintmin.domain.device_transfer.model.MigrationVersionMismatchExceptio
 import com.kintmin.domain.device_transfer.usecase.ClearMigrationStagingUseCase
 import com.kintmin.domain.device_transfer.usecase.PairMigrationSourceUseCase
 import com.kintmin.domain.device_transfer.usecase.ReceiveMigrationDataUseCase
+import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
 import com.kintmin.presentation.app_scope.SecretModeRunner
@@ -260,6 +261,7 @@ class DataMigrationReceiveViewModel constructor(
                         name = it.name,
                         isSelected = it.id == targets?.targetId,
                         isSecret = it.type.isSecret,
+                        isUncategorized = it.type == PlaylistType.UNCATEGORIZED,
                     )
                 },
             ),
@@ -292,7 +294,13 @@ class DataMigrationReceiveViewModel constructor(
                     updateConfirming { confirming ->
                         confirming.copy(
                             destinationCandidates = confirming.destinationCandidates.map { it.copy(isSelected = false) } +
-                                DownloadPlaylistUiState(id = playlistId, name = title, isSelected = true, isSecret = false),
+                                DownloadPlaylistUiState(
+                                    id = playlistId,
+                                    name = title,
+                                    isSelected = true,
+                                    isSecret = false,
+                                    isUncategorized = false,
+                                ),
                         )
                     }
                 }

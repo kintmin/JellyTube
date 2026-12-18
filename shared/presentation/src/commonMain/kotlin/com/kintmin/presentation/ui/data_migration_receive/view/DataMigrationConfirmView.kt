@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistSelectorBottomSheet
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistUiState
 import com.kintmin.presentation.designsystem.component.AccentTextButton
@@ -118,7 +119,7 @@ fun DataMigrationConfirmView(
         if (phase.destinationCandidates.isNotEmpty()) {
             ActionRow(
                 title = "받은 곡을 담을 플레이리스트",
-                description = phase.destinationCandidates.firstOrNull { it.isSelected }?.name ?: "미분류",
+                description = phase.destinationCandidates.firstOrNull { it.isSelected }?.name ?: PlaylistType.UNCATEGORIZED.defaultName,
                 onClick = { isDestinationSheetVisible = true },
             )
         }
@@ -190,7 +191,7 @@ private fun DataMigrationConfirmViewPreview() {
                     DataMigrationConfirmPlaylistItem(2, "공유받은 즐겨찾기", 4, isSecret = false, isConflicting = false, isMerging = false),
                 ),
                 secretPlaylistCount = 1,
-                destinationCandidates = listOf(DownloadPlaylistUiState(1, "미분류", isSelected = true, isSecret = false)),
+                destinationCandidates = listOf(DownloadPlaylistUiState(1, "담지 않은 곡", isSelected = true, isSecret = false, isUncategorized = true)),
                 receiveBytesWithoutSecret = 120_000_000,
                 availableStorageBytes = 80_000_000,
             ),

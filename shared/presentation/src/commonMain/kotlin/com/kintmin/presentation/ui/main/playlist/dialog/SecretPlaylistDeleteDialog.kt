@@ -10,7 +10,7 @@ import com.kintmin.presentation.designsystem.component.dialog.JellyTubeDialog
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 
 /**
- * 곡을 남기면 미분류로 돌아가 "전체" 에도 나타난다 — 비밀로 담아 둔 것이 한 번에 드러나므로
+ * 곡을 남기면 담지 않은 곡으로 돌아가 "전체" 에도 나타난다 — 비밀로 담아 둔 것이 한 번에 드러나므로
  * 묻지 않고 지우지 않는다.
  */
 @Composable
@@ -32,7 +32,7 @@ fun SecretPlaylistDeleteDialog(
                 text = buildString {
                     append("'$playlistName' 플레이리스트를 지웁니다.")
                     if (audioMediaCount > 0) {
-                        append("\n\n담긴 ${audioMediaCount}곡을 남기면 미분류로 가고 '전체' 에도 나타납니다.")
+                        append("\n\n담긴 ${audioMediaCount}곡을 남기면 '담지 않은 곡' 과 '전체' 에 나타납니다.")
                         append("\n곡까지 지우면 파일이 함께 삭제되며 되돌릴 수 없습니다.")
                     }
                 },

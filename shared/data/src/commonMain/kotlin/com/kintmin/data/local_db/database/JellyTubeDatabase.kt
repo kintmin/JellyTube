@@ -28,7 +28,7 @@ import com.kintmin.data.local_db.model.*
         ListenEventEntity::class,
     ],
     exportSchema = true,
-    version = 14,
+    version = 15,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -56,6 +56,7 @@ import com.kintmin.data.local_db.model.*
         //  deviceAudioUri·audioUnavailableTime·deviceAudioSha256 컬럼(nullable)과 그 인덱스, source 인덱스를 더한다.
         //  외래키는 마이그레이션 뒤 onOpen 에서 켜지므로 옛 테이블을 지워도 CASCADE 가 걸리지 않는다.
         AutoMigration(from = 13, to = 14),
+        // 14 -> 15 는 MIGRATION_14_15 참고
     ],
 )
 @ConstructedBy(JellyTubeDatabaseConstructor::class)

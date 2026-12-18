@@ -71,3 +71,11 @@ WHERE type IN ('$total', '$secretTotal')
 """,
     )
 }
+
+/** v14 → v15: 시스템 플레이리스트 이름은 만들 때만 정해지므로, 바뀐 이름을 기존 행에도 쓴다. 스키마는 그대로다. */
+val MIGRATION_14_15 = object : Migration(14, 15) {
+    override fun migrate(connection: SQLiteConnection) {
+        val uncategorized = PlaylistType.UNCATEGORIZED
+        connection.execSQL("UPDATE PLAYLIST SET name = '${uncategorized.defaultName}' WHERE type = '${uncategorized.name}'")
+    }
+}

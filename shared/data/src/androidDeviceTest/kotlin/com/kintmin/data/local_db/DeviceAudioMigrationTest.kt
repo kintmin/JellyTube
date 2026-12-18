@@ -7,7 +7,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_db.database.MIGRATION_3_4
+import com.kintmin.data.local_db.database.MIGRATION_14_15
 import com.kintmin.data.local_db.database.MIGRATION_8_9
+import com.kintmin.domain.playlist.model.PlaylistType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -19,8 +21,8 @@ import org.junit.runner.RunWith
 import java.io.File
 
 /**
- * v13 → v14 는 AUDIO_MEDIA 를 다시 만든다. 그 테이블을 CASCADE 로 가리키는 자식 행이 옛 테이블을
- * 지울 때 함께 지워지지 않는지 본다. v13 모양은 `schemas/…/13.json` 의 CREATE 문 그대로다.
+ * v13 DB 를 지금 버전까지 올린다. v13 모양은 `schemas/…/13.json` 의 CREATE 문 그대로다.
+ * v13 → v14 는 AUDIO_MEDIA 를 다시 만들므로 CASCADE 로 가리키는 자식 행이 남는지 본다.
  */
 @RunWith(AndroidJUnit4::class)
 class DeviceAudioMigrationTest {
@@ -35,6 +37,8 @@ class DeviceAudioMigrationTest {
         BundledSQLiteDriver().open(dbFile.path).apply {
             V13_SCHEMA.forEach { execSQL(it) }
             execSQL("INSERT INTO PLAYLIST (id, name, description, audioMediaCount, rawPlayTimeDuration, rawCreatedTime, isCustomImage, sequence, type) VALUES (1, '전체', '', 1, 0, 0, 0, 0, 'TOTAL')")
+            execSQL("INSERT INTO PLAYLIST (id, name, description, audioMediaCount, rawPlayTimeDuration, rawCreatedTime, isCustomImage, sequence, type) VALUES (2, '미분류', '', 0, 0, 0, 0, 0, 'UNCATEGORIZED')")
+            execSQL("INSERT INTO PLAYLIST (id, name, description, audioMediaCount, rawPlayTimeDuration, rawCreatedTime, isCustomImage, sequence, type) VALUES (3, '미분류', '', 0, 0, 0, 0, 0, 'USER')")
             execSQL("INSERT INTO AUDIO_MEDIA (id, source, name, artist, description, audioFileNameWithExt, rawCreatedTime) VALUES (7, 'https://example.com/a', '곡', '', '', 'a.m4a', 0)")
             execSQL("INSERT INTO PLAYLIST_TRACK (playlistId, audioMediaId, sequence, rawCreatedTime) VALUES (1, 7, 0, 0)")
             execSQL("INSERT INTO AUDIO_EDIT_PROJECT (audioMediaId, timelineJson) VALUES (7, '{}')")
@@ -48,19 +52,30 @@ class DeviceAudioMigrationTest {
         dbFile.delete()
     }
 
+    private fun openMigrated() = Room.databaseBuilder<JellyTubeDatabase>(context, dbFile.path)
+        .setDriver(BundledSQLiteDriver())
+        .setQueryCoroutineContext(Dispatchers.IO)
+        .addMigrations(MIGRATION_3_4, MIGRATION_8_9, MIGRATION_14_15)
+        .build()
+
     @Test
     fun 곡_테이블을_다시_만들어도_곡에_딸린_행이_남는다() = runTest {
-        val db = Room.databaseBuilder<JellyTubeDatabase>(context, dbFile.path)
-            .setDriver(BundledSQLiteDriver())
-            .setQueryCoroutineContext(Dispatchers.IO)
-            .addMigrations(MIGRATION_3_4, MIGRATION_8_9)
-            .build()
+        val db = openMigrated()
 
         val audio = db.audioMediaDao().getDataById(7)
         assertEquals("a.m4a", audio.audioFileNameWithExt)
         assertNull(audio.deviceAudioUri)
         assertEquals(1, db.playlistTrackDao().getAll().count { it.audioMediaId == 7 })
         assertEquals(1, db.audioEditProjectDao().getAll().count { it.audioMediaId == 7 })
+        db.close()
+    }
+
+    @Test
+    fun 담지_않은_곡의_옛_이름은_새_이름이_되고_같은_이름의_내_플레이리스트는_그대로다() = runTest {
+        val db = openMigrated()
+
+        assertEquals(PlaylistType.UNCATEGORIZED.defaultName, db.playlistDao().getPlaylistById(2).name)
+        assertEquals("미분류", db.playlistDao().getPlaylistById(3).name)
         db.close()
     }
 }

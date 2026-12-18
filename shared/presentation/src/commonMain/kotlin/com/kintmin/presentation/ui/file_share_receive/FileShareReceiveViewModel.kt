@@ -41,6 +41,7 @@ class FileShareReceiveViewModel constructor(
                 name = if (playlist.type == PlaylistType.UNCATEGORIZED) PlaylistType.UNCATEGORIZED.defaultName else playlist.name,
                 isSelected = playlist.id == downloadTarget.targetId,
                 isSecret = playlist.type.isSecret,
+                isUncategorized = playlist.type == PlaylistType.UNCATEGORIZED,
             )
         }
         FileShareReceiveUiState(

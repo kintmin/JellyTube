@@ -42,7 +42,7 @@ data class AudioMediaInformationEditUiState(
             source = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
             audioMediaDescription = "",
             playlists = listOf(
-                Playlist(playlistId = 1, playlistName = "미분류", isBasePlaylist = true),
+                Playlist(playlistId = 1, playlistName = "담지 않은 곡", isBasePlaylist = true),
                 Playlist(playlistId = 2, playlistName = "운동할 때 듣는 음악"),
                 Playlist(playlistId = 3, playlistName = "출퇴근 플레이리스트"),
             ),
