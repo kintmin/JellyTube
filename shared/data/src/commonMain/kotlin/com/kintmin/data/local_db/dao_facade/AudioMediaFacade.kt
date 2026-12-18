@@ -281,6 +281,7 @@ class AudioMediaFacade constructor(
         }
     }
 
+    // 비밀모드는 보지 않는다 — 받을 곳은 요청할 때 정해졌고, 받는 사이 꺼졌다고 비밀로 받던 곡을 드러난 곳에 두면 안 된다.
     private suspend fun resolveDownloadTargetId(requestedPlaylistId: Int?): Int {
         val type = requestedPlaylistId?.let { playlistDao.getTypeById(it) }
             ?.let { runCatching { PlaylistType.valueOf(it) }.getOrNull() }

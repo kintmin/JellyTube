@@ -8,7 +8,9 @@ import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.model.testPlaylist
 import com.kintmin.domain.playlist.repository.PlaylistRepository
+import com.kintmin.domain.playlist.usecase.FetchAllPlaylistFlowUseCase
 import com.kintmin.domain.secret_mode.repository.SecretModeRepository
+import com.kintmin.domain.secret_mode.usecase.FetchSecretModeEnabledFlowUseCase
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
@@ -79,7 +81,9 @@ class PlaceOwnedAudioMediaOnDownloadUseCaseTest {
 
     private suspend fun place(downloadUrl: String = url, target: Int? = mine, releaseFromSecret: Boolean = false) =
         PlaceOwnedAudioMediaOnDownloadUseCase(
-            audioMediaRepository, audioTrackRepository, playlistRepository, secretModeRepository, appLog,
+            audioMediaRepository, audioTrackRepository,
+            FetchAllPlaylistFlowUseCase(playlistRepository, FetchSecretModeEnabledFlowUseCase(secretModeRepository)),
+            secretModeRepository, appLog,
         )(downloadUrl, target, releaseFromSecret)
 
     private fun verifyNothingWritten() {

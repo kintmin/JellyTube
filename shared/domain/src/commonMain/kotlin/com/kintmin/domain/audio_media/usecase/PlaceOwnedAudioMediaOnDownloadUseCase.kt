@@ -6,7 +6,8 @@ import com.kintmin.domain.audio_media.rule.findSameSong
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.playlist.model.PlaylistType
-import com.kintmin.domain.playlist.repository.PlaylistRepository
+import com.kintmin.domain.playlist.rule.resolveDownloadTarget
+import com.kintmin.domain.playlist.usecase.FetchAllPlaylistFlowUseCase
 import com.kintmin.domain.secret_mode.repository.SecretModeRepository
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
@@ -19,7 +20,7 @@ import kotlinx.coroutines.flow.first
 class PlaceOwnedAudioMediaOnDownloadUseCase(
     private val audioMediaRepository: AudioMediaRepository,
     private val audioTrackRepository: AudioTrackRepository,
-    private val playlistRepository: PlaylistRepository,
+    private val fetchAllPlaylistFlowUseCase: FetchAllPlaylistFlowUseCase,
     private val secretModeRepository: SecretModeRepository,
     private val appLog: AppLog,
 ) {
@@ -38,11 +39,9 @@ class PlaceOwnedAudioMediaOnDownloadUseCase(
             return@suspendRunCatching OwnedAudioMediaPlacement.SecretLocked
         }
 
-        val playlists = playlistRepository.getGeneralPlaylistFlow().first() +
-            if (isSecretModeEnabled) playlistRepository.getSecretPlaylistFlow().first() else emptyList()
-        // 고를 수 없는 곳이 받을 곳이면 새로 받을 때처럼 '미분류' 로 떨어진다.
-        val target = playlists.firstOrNull { it.id == playlistIdOnDownload && it.type.canBeDownloadTarget }
-            ?: playlists.first { it.type == PlaylistType.UNCATEGORIZED }
+        val playlists = fetchAllPlaylistFlowUseCase().first()
+        val targets = resolveDownloadTarget(playlistIdOnDownload, playlists)
+        val target = targets.selectable.first { it.id == targets.targetId }
         val linked = audioTrackRepository.getPlaylistIdListFlow(owned.id).first().toSet()
         val targetLog = "audioMediaId=${owned.id} → ${secret(target.name, target.type.isSecret)}"
 
