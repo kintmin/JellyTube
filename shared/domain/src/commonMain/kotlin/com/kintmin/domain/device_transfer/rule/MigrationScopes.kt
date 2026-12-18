@@ -63,7 +63,7 @@ object MigrationScopes {
      */
     private fun MigrationPlaylist.asSharedPlaylist(): MigrationPlaylist = when (type) {
         PlaylistType.USER, PlaylistType.SECRET -> this
-        PlaylistType.TOTAL, PlaylistType.UNCATEGORIZED, PlaylistType.FAVORITE ->
+        PlaylistType.TOTAL, PlaylistType.UNCATEGORIZED, PlaylistType.FAVORITE, PlaylistType.KARAOKE ->
             copy(type = PlaylistType.USER, name = sharedNameOf(type, name))
         // 비밀 곡이 비밀모드 밖으로 나가지 않게 종류는 비밀로 남는다.
         PlaylistType.SECRET_FAVORITE, PlaylistType.SECRET_TOTAL ->

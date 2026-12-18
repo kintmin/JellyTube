@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -129,15 +130,28 @@ class RecentAudioMediaQueryTest {
     }
 
     @Test
-    fun 즐겨찾기는_다른_데에_담긴_적이_없을_때만_고른다() = runTest {
+    fun 처음_담긴_곳은_먼저_담긴_분류_아닌_곳보다_내_플레이리스트를_고른다() = runTest {
         facade.ensureSystemPlaylists()
         val favoriteId = db.playlistDao().getPlaylistIdByType(PlaylistType.FAVORITE.name)!!
+        val karaokeId = db.playlistDao().getPlaylistIdByType(PlaylistType.KARAOKE.name)!!
         val userPlaylistId = facade.addPlaylist(title = "내 목록", type = PlaylistType.USER)
         val id = addAudioMedia("곡")
         facade.addTrack(playlistId = favoriteId, audioMediaIdList = listOf(id))
+        facade.setKaraokeNumber(id, "12345")
         facade.addTrack(playlistId = userPlaylistId, audioMediaIdList = listOf(id))
 
         assertEquals(userPlaylistId, db.playlistTrackDao().getFirstLandedPlaylist(id)?.id)
+        assertTrue(karaokeId in db.playlistTrackDao().getLinkedPlaylistIdList(id))
+    }
+
+    @Test
+    fun 내_플레이리스트에_담지_않은_곡은_미분류를_고른다() = runTest {
+        facade.ensureSystemPlaylists()
+        val id = addAudioMedia("곡")
+        facade.setKaraokeNumber(id, "12345")
+
+        val uncategorizedId = db.playlistDao().getPlaylistIdByType(PlaylistType.UNCATEGORIZED.name)!!
+        assertEquals(uncategorizedId, db.playlistTrackDao().getFirstLandedPlaylist(id)?.id)
     }
 
     private fun editedSnapshot(): MigrationSnapshot {

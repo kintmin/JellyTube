@@ -215,7 +215,7 @@ internal class AudioMediaRepositoryImpl constructor(
     override suspend fun updateKaraokeNumber(id: Int, tjKaraokeNumber: String): Result<Unit> {
         return withContext(Dispatchers.IO) {
             suspendRunCatching {
-                audioMediaDao.updateKaraokeNumber(id, tjKaraokeNumber)
+                audioMediaFacade.setKaraokeNumber(id, tjKaraokeNumber)
             }
         }
     }
@@ -223,7 +223,7 @@ internal class AudioMediaRepositoryImpl constructor(
     override suspend fun clearKaraokeNumber(id: Int): Result<Unit> {
         return withContext(Dispatchers.IO) {
             suspendRunCatching {
-                audioMediaDao.clearKaraokeNumber(id)
+                audioMediaFacade.setKaraokeNumber(id, tjKaraokeNumber = null)
             }
         }
     }
