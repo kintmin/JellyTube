@@ -97,20 +97,35 @@ internal class YoutubePlaylistDataSourceImpl(
     }
 }
 
-/** [element] 안의 영상을 [into] 에 더하고 다음 페이지의 continuation 토큰을 돌려준다. */
+/**
+ * [element] 안의 영상을 [into] 에 더하고 다음 페이지의 continuation 토큰을 돌려준다.
+ * 머리말·사이드바는 보지 않고, 목록 끝에 붙는 추천 선반(`…Shelf…`)에는 들어가지 않는다 — 선반의 영상과 토큰은
+ * 재생목록의 것이 아니다.
+ */
 private fun collect(element: JsonElement, into: MutableList<YoutubePlaylistEntryDto>): String? {
+    val response = element as? JsonObject ?: return null
     var continuation: String? = null
-    forEachObject(element) { key, value ->
-        when (key) {
-            "playlistVideoRenderer" -> entryOf(value)?.let(into::add)
-            "lockupViewModel" -> lockupEntryOf(value)?.let(into::add)
-            "continuationItemRenderer", "continuationItemViewModel" -> continuation = continuation ?: continuationTokenOf(value)
+    for (root in LIST_ROOTS) {
+        forEachObject(response[root] ?: continue, skip = { it.contains("Shelf") }) { key, value ->
+            when (key) {
+                "playlistVideoRenderer" -> entryOf(value)?.let(into::add)
+                "lockupViewModel" -> lockupEntryOf(value)?.let(into::add)
+                "shortsLockupViewModel" -> shortsEntryOf(value)?.let(into::add)
+                "continuationItemRenderer", "continuationItemViewModel" -> continuation = continuation ?: continuationTokenOf(value)
+            }
         }
     }
     return continuation
 }
 
-/** 마지막 페이지에는 추천 재생목록 선반이 같은 lockup 으로 붙는다. */
+/** Shorts 는 길이를 주지 않는다. */
+private fun shortsEntryOf(shorts: JsonObject): YoutubePlaylistEntryDto? {
+    val id = shorts.objectAt("onTap", "innertubeCommand", "reelWatchEndpoint")?.string("videoId") ?: return null
+    val title = shorts.objectAt("overlayMetadata", "primaryText")?.string("content").orEmpty()
+    return YoutubePlaylistEntryDto(id = id, title = title, durationSeconds = null, unavailableReason = UNAVAILABLE_TITLES[title])
+}
+
+/** 추천 선반 밖에도 재생목록이 아닌 lockup 이 올 수 있어 영상만 받는다. */
 private fun lockupEntryOf(lockup: JsonObject): YoutubePlaylistEntryDto? {
     if (lockup.string("contentType") != LOCKUP_CONTENT_TYPE_VIDEO) return null
     val id = lockup.string("contentId") ?: return null
@@ -170,7 +185,10 @@ private fun hasMembersOnlyBadge(renderer: JsonObject): Boolean {
 
 private fun continuationTokenOf(renderer: JsonObject): String? {
     var token: String? = null
-    forEachObject(renderer) { key, value -> if (key == "continuationCommand") token = token ?: value.string("token") }
+    forEachObject(renderer) { key, value ->
+        val isBrowse = value.string("request").let { it == null || it == CONTINUATION_REQUEST_BROWSE }
+        if (key == "continuationCommand" && isBrowse) token = token ?: value.string("token")
+    }
     return token
 }
 
@@ -195,13 +213,19 @@ private fun textOf(element: JsonElement?): String? {
     return runs.joinToString("") { (it as? JsonObject)?.string("text").orEmpty() }
 }
 
-private fun forEachObject(element: JsonElement, action: (key: String, value: JsonObject) -> Unit) {
+/** [skip] 이 참인 키 아래로는 들어가지 않는다. */
+private fun forEachObject(
+    element: JsonElement,
+    skip: (key: String) -> Boolean = { false },
+    action: (key: String, value: JsonObject) -> Unit,
+) {
     when (element) {
         is JsonObject -> element.forEach { (key, value) ->
+            if (skip(key)) return@forEach
             if (value is JsonObject) action(key, value)
-            forEachObject(value, action)
+            forEachObject(value, skip, action)
         }
-        is JsonArray -> element.forEach { forEachObject(it, action) }
+        is JsonArray -> element.forEach { forEachObject(it, skip, action) }
         else -> Unit
     }
 }
@@ -251,4 +275,8 @@ private val CLIENT_VERSION_REGEX = Regex("\"INNERTUBE_CLIENT_VERSION\":\"([^\"]+
 private val UNAVAILABLE_TITLES = mapOf("[Private video]" to UnavailableReason.PRIVATE, "[Deleted video]" to UnavailableReason.DELETED)
 private val MEMBERS_BADGE_STYLES = setOf("BADGE_STYLE_TYPE_MEMBERS_ONLY", "BADGE_STYLE_TYPE_PREMIUM")
 private const val LOCKUP_CONTENT_TYPE_VIDEO = "LOCKUP_CONTENT_TYPE_VIDEO"
+private const val CONTINUATION_REQUEST_BROWSE = "CONTINUATION_REQUEST_TYPE_BROWSE"
+
+// 첫 페이지의 목록은 `contents`, 이어지는 페이지는 `onResponseReceivedActions`, 예전 형식의 이어지는 페이지는 `continuationContents` 에 온다.
+private val LIST_ROOTS = listOf("contents", "onResponseReceivedActions", "continuationContents")
 private const val LOCKUP_MEMBERS_BADGE_STYLE = "BADGE_MEMBERS_ONLY"

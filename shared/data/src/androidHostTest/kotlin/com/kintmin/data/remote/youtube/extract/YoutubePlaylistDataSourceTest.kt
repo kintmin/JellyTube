@@ -70,7 +70,7 @@ class YoutubePlaylistDataSourceTest {
     }
 
     @Test
-    fun `lockup 으로 온 영상을 이어지는 페이지까지 읽고 추천 재생목록은 넣지 않는다`() = runTest {
+    fun `lockup 으로 온 영상을 이어지는 페이지까지 읽고 목록 밖의 추천은 넣지 않는다`() = runTest {
         val page = page(
             """
             {"metadata":{"playlistMetadataRenderer":{"title":"Official Music Video"}},
@@ -82,7 +82,8 @@ class YoutubePlaylistDataSourceTest {
                  ${lockup("d", "라이브", badgeText = "LIVE")}
                ]}},
                {"continuationItemViewModel":{"continuationCommand":{"innertubeCommand":{"continuationCommand":{"token":"NEXT","request":"CONTINUATION_REQUEST_TYPE_BROWSE"}}}}}
-             ]}}}}]}}}
+             ]}}}}]}},
+             "sidebar":{"playlistSidebarRenderer":{"items":[${lockup("sidebar", "사이드바 영상", badgeText = "1:00")}]}}}
             """,
         )
         val next = """
@@ -90,7 +91,11 @@ class YoutubePlaylistDataSourceTest {
               ${lockup("e", "다음 곡", badgeText = "2:30")},
               {"itemSectionRenderer":{"contents":[{"horizontalShelfViewModel":{
                 "header":{"sectionHeaderViewModel":{"headline":{"content":"Related playlists"}}},
-                "items":[${lockup("PLrelated", "추천 재생목록", contentType = "LOCKUP_CONTENT_TYPE_PLAYLIST")}]}}]}}
+                "items":[
+                  ${lockup("PLrelated", "추천 재생목록", contentType = "LOCKUP_CONTENT_TYPE_PLAYLIST")},
+                  ${lockup("related", "추천 영상", badgeText = "3:00")},
+                  {"continuationItemViewModel":{"continuationCommand":{"innertubeCommand":{"continuationCommand":{"token":"SHELF","request":"CONTINUATION_REQUEST_TYPE_BROWSE"}}}}}
+                ]}}]}}
             ]}}]}
         """
 
@@ -108,6 +113,26 @@ class YoutubePlaylistDataSourceTest {
             playlist.entries,
         )
         assertEquals("NEXT", bodyOf(browseRequests.single())["continuation"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `Shorts 로 온 영상도 곡으로 읽는다`() = runTest {
+        val page = page(
+            """
+            {"metadata":{"playlistMetadataRenderer":{"title":"Short videos"}},
+             "contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{"contents":[
+               {"itemSectionRenderer":{"contents":[{"richGridRenderer":{"contents":[
+                 {"richItemRenderer":{"content":{"shortsLockupViewModel":{
+                   "onTap":{"innertubeCommand":{"reelWatchEndpoint":{"videoId":"s1","playlistId":"UUSH1"}}},
+                   "overlayMetadata":{"primaryText":{"content":"짧은 곡"}}}}}}
+               ]}}]}}
+             ]}}}}]}}}
+            """,
+        )
+
+        val playlist = dataSource(page).fetchPlaylist("UUSH1").getOrThrow()
+
+        assertEquals(listOf(YoutubePlaylistEntryDto("s1", "짧은 곡", null, null)), playlist.entries)
     }
 
     @Test
