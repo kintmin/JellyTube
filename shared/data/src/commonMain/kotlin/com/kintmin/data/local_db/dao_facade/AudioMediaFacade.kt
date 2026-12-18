@@ -134,13 +134,17 @@ class AudioMediaFacade constructor(
                 val addedAudioMediaIds = mutableSetOf<Int>()
                 plan.trackAdditions.forEach { addition ->
                     val playlistId = addition.playlist.resolve(playlistIdBySourceId)
-                    var audioMediaIdList = addition.audioMedias.map { it.resolve(audioIdBySourceId) }
+                    val resolvedIdList = addition.audioMedias.map { it.resolve(audioIdBySourceId) }
+                    addedAudioMediaIds += resolvedIdList
+                    // 계획은 곡을 다시 받기 전의 상태로 세운다. 그 사이 담긴 곡을 또 넘기면 집계가 두 번 더해진다.
+                    val linked = playlistTrackDao.getLinkedAudioMediaIdList(playlistId).toSet()
+                    var audioMediaIdList = resolvedIdList.filter { it !in linked }
                     // 이미 있던 곡은 받는 쪽 번호를 따른다. 보내는 쪽에만 번호가 있으면 담지 않는다.
                     if (playlistTypeOf(playlistId) == PlaylistType.KARAOKE) {
                         val numbered = audioMediaDao.filterKaraokeNumbered(audioMediaIdList).toSet()
                         audioMediaIdList = audioMediaIdList.filter { it in numbered }
-                        if (audioMediaIdList.isEmpty()) return@forEach
                     }
+                    if (audioMediaIdList.isEmpty()) return@forEach
                     addTrackWithSyncPlaylist(
                         playlistId = playlistId,
                         audioMediaIdList = audioMediaIdList,
@@ -151,12 +155,15 @@ class AudioMediaFacade constructor(
                             emptyMap()
                         },
                     )
-                    addedAudioMediaIds += audioMediaIdList
                 }
-                if (plan.uncategorizedRemovals.isNotEmpty()) {
+                val uncategorizedId = requireSystemPlaylistId(PlaylistType.UNCATEGORIZED)
+                // 뺄 때도 같다 — 그 사이 빠진 곡을 넘기면 집계가 두 번 빠진다.
+                val uncategorizedLinked = playlistTrackDao.getLinkedAudioMediaIdList(uncategorizedId).toSet()
+                val uncategorizedRemovals = plan.uncategorizedRemovals.filter { it in uncategorizedLinked }
+                if (uncategorizedRemovals.isNotEmpty()) {
                     deleteTrackWithSyncPlaylist(
-                        playlistId = requireSystemPlaylistId(PlaylistType.UNCATEGORIZED),
-                        audioMediaIdList = plan.uncategorizedRemovals,
+                        playlistId = uncategorizedId,
+                        audioMediaIdList = uncategorizedRemovals,
                     )
                 }
                 // 이전·복원은 addTrack 을 거치지 않으므로 비밀 곡의 격리를 여기서 지킨다. 드러난

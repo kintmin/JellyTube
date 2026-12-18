@@ -1,0 +1,111 @@
+package com.kintmin.data.local_db.dao_facade
+
+import androidx.room.Room
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.kintmin.data.local_db.database.JellyTubeDatabase
+import com.kintmin.data.local_db.model.AudioMediaEntity
+import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
+import com.kintmin.domain.device_transfer.model.MigrationPlaylist
+import com.kintmin.domain.device_transfer.model.MigrationSnapshot
+import com.kintmin.domain.device_transfer.model.MigrationTrack
+import com.kintmin.domain.device_transfer.rule.MigrationPlanner
+import com.kintmin.domain.playlist.model.PlaylistType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** 실기기/에뮬레이터에서 실행한다(Room + BundledSQLiteDriver). */
+@RunWith(AndroidJUnit4::class)
+class AudioMediaFacadeApplyMigrationPlanTest {
+
+    private lateinit var db: JellyTubeDatabase
+    private lateinit var facade: AudioMediaFacade
+
+    @Before
+    fun setup() {
+        db = Room.inMemoryDatabaseBuilder<JellyTubeDatabase>(
+            context = ApplicationProvider.getApplicationContext()
+        )
+            .setDriver(BundledSQLiteDriver())
+            .setQueryCoroutineContext(Dispatchers.IO)
+            .build()
+
+        facade = AudioMediaFacade(
+            db = db,
+            audioMediaDao = db.audioMediaDao(),
+            playlistDao = db.playlistDao(),
+            playlistTrackDao = db.playlistTrackDao(),
+            audioEditProjectDao = db.audioEditProjectDao(),
+            thumbnailEditProjectDao = db.thumbnailEditProjectDao(),
+            stepDao = db.stepDao(),
+            karaokePitchDao = db.karaokePitchDao(),
+            listenEventDao = db.listenEventDao(),
+        )
+    }
+
+    @After
+    fun tearDown() {
+        db.close()
+    }
+
+    private suspend fun idOf(type: PlaylistType): Int = db.playlistDao().getPlaylistIdByType(type.name)!!
+
+    private suspend fun trackIds(playlistId: Int): List<Int> =
+        db.playlistTrackDao().getPlaylistTrackWithMediaListFlow(playlistId).first().map { it.audioMediaEntity.id }
+
+    @Test
+    fun 계획을_세운_뒤_반영하기_전에_바뀐_소속은_다시_세지_않는다() = runTest {
+        facade.ensureSystemPlaylists()
+        val song = facade.addNewAudioMedia(
+            newAudioMedia = AudioMediaEntity(
+                source = "https://example.com/song",
+                name = "곡",
+                artist = "",
+                description = "",
+                rawAudioDurationSeconds = 10,
+                audioFileNameWithExt = "song.m4a",
+            ),
+            requestedPlaylistId = null,
+            shouldInsertAtTopOnDownload = false,
+        ).audioMediaId
+        // 보내는 쪽에서는 같은 곡이 찜돼 있고 내 플레이리스트에 담겨 있다.
+        val source = MigrationSnapshot(
+            audioMedias = listOf(
+                MigrationAudioMedia(
+                    id = 1, source = "https://example.com/song", name = "곡", artist = "", description = "",
+                    rawAudioDurationSeconds = 10, audioFileName = "song.m4a", imageFileName = null,
+                    lyricFileName = null, tjKaraokeNumber = null, editedAudioFileName = null,
+                    editedAudioDurationSeconds = null, createdTimeMillis = 0,
+                ),
+            ),
+            playlists = listOf(
+                MigrationPlaylist(1, "전체", "", null, 0, PlaylistType.TOTAL, 0),
+                MigrationPlaylist(2, "즐겨찾기", "", null, 0, PlaylistType.FAVORITE, 0),
+                MigrationPlaylist(3, "내 목록", "", null, 1, PlaylistType.USER, 0),
+            ),
+            tracks = listOf(MigrationTrack(1, 1, 1), MigrationTrack(2, 1, 1), MigrationTrack(3, 1, 1)),
+            editProjects = emptyList(),
+            steps = emptyList(),
+        )
+        val plan = MigrationPlanner.plan(source, facade.fetchMigrationSnapshot())
+
+        // 곡을 다시 받는 동안 사용자가 찜하고 내 플레이리스트에 담았다.
+        facade.setFavorite(song, isFavorite = true)
+        val userPlaylistId = facade.addPlaylist(title = "내 목록", type = PlaylistType.USER)
+        facade.addTrack(playlistId = userPlaylistId, audioMediaIdList = listOf(song))
+
+        facade.applyMigrationPlan(plan)
+
+        assertEquals(listOf(song), trackIds(idOf(PlaylistType.FAVORITE)))
+        assertEquals(1, db.playlistDao().getPlaylistById(idOf(PlaylistType.FAVORITE)).audioMediaCount)
+        assertEquals(emptyList<Int>(), trackIds(idOf(PlaylistType.UNCATEGORIZED)))
+        assertEquals(0, db.playlistDao().getPlaylistById(idOf(PlaylistType.UNCATEGORIZED)).audioMediaCount)
+    }
+}
