@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
 import com.kintmin.domain.audio_media.model.OwnedAudioMediaPlace
 import com.kintmin.domain.audio_media.usecase.FindOwnedAudioMediaPlaceUseCase
+import com.kintmin.presentation.app_scope.NotificationNotice
 import com.kintmin.presentation.port.background_work.StartYoutubeDownload
 import com.kintmin.presentation.ui.main.MainTabItem
 import com.kintmin.presentation.ui.main.navigation.MainScreenRoute
@@ -49,7 +50,9 @@ class YoutubeDownloadViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = YoutubeDownloadViewModel(SavedStateHandle(), startDownload, findPlace)
+    private val notificationNotice = mockk<NotificationNotice>(relaxed = true)
+
+    private fun viewModel() = YoutubeDownloadViewModel(SavedStateHandle(), startDownload, findPlace, notificationNotice)
 
     private suspend fun toastOnClick(place: OwnedAudioMediaPlace?): String {
         this.place = place
@@ -63,6 +66,16 @@ class YoutubeDownloadViewModelTest {
         viewModel().sendIntent(YoutubeDownloadIntent.OnClickDownload(url, 3))
 
         verify(exactly = 1) { startDownload(url, 3) }
+    }
+
+    @Test
+    fun `받기로 넘긴 경우에만 끝났을 때 알릴지 묻는다`() = runTest {
+        toastOnClick(OwnedAudioMediaPlace.Secret)
+        verify(exactly = 0) { notificationNotice.onResultWorkStarted() }
+
+        place = null
+        viewModel().sendIntent(YoutubeDownloadIntent.OnClickDownload(url, 3))
+        verify(exactly = 1) { notificationNotice.onResultWorkStarted() }
     }
 
     @Test

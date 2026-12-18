@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.main.notice
+package com.kintmin.presentation.component.dialog
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,9 +26,9 @@ fun NotificationNoticeDialog(
         onDismiss = onDismiss,
         dismissOnClickOutside = false,
     ) {
-        DialogColumn(title = "받기가 끝나면 알려 드릴까요?") {
+        DialogColumn(title = "끝나면 알려 드릴까요?") {
             Text(
-                text = "음원을 받는 동안 다른 일을 하셔도 됩니다. 다 받으면 알림으로 알려 드려요.",
+                text = "음원 받기나 편집 저장처럼 시간이 걸리는 일은 뒤에서 합니다. 다른 일을 하셔도 끝나면 알림으로 알려 드려요.",
                 style = MaterialTheme.typography.bodyMedium,
             )
             DialogButtonRow(

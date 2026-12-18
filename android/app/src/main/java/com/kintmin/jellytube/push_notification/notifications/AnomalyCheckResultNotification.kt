@@ -9,8 +9,8 @@ import com.kintmin.jellytube.push_notification.channels.AnomalyCheckResultChanne
 import com.kintmin.presentation.port.background_work.WorkResultNotice
 
 data class AnomalyCheckResultNotification(
-    val notice: WorkResultNotice.AnomalyCheck,
-) : PushNotification() {
+    override val notice: WorkResultNotice.AnomalyCheck,
+) : WorkResultPushNotification() {
 
     override val id = PushNotificationIdGenerator.random()
     override val channel = AnomalyCheckResultChannel

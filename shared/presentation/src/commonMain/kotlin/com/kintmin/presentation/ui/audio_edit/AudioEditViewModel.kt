@@ -15,6 +15,7 @@ import com.kintmin.domain.audio_edit.usecase.ReserveAudioEditSaveUseCase
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.lyrics.rule.LyricsFile
+import com.kintmin.presentation.app_scope.NotificationNotice
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.playback.AudioPreviewPlayer
 import com.kintmin.presentation.port.background_work.StartAudioEditSave
@@ -46,6 +47,7 @@ class AudioEditViewModel constructor(
     private val releaseAudioEditSaveUseCase: ReleaseAudioEditSaveUseCase,
     private val executeAudioEditSave: StartAudioEditSave,
     private val audioPreviewPlayer: AudioPreviewPlayer,
+    private val notificationNotice: NotificationNotice,
 ) : ViewModel() {
 
     private companion object {
@@ -277,7 +279,7 @@ class AudioEditViewModel constructor(
     }
 
     /**
-     * 렌더가 수십 초 걸려 백그라운드 작업에 맡기고 화면을 닫는다. 끝나면 알림으로 알려준다.
+     * 렌더가 수십 초 걸려 백그라운드 작업에 맡기고 화면을 닫는다. 끝나면 알려준다.
      */
     private fun enqueueSave(enqueue: (AudioEditUiState) -> Result<Unit>) {
         val state = _uiState.value
@@ -292,8 +294,9 @@ class AudioEditViewModel constructor(
         audioPreviewPlayer.pause()
         enqueue(state)
             .onSuccess {
+                notificationNotice.onResultWorkStarted()
                 viewModelScope.launch {
-                    eventChannel.send(AudioEditEvent.ShowToast("저장을 시작했어요. 완료되면 알림으로 알려드릴게요."))
+                    eventChannel.send(AudioEditEvent.ShowToast("저장을 시작했어요. 완료되면 알려드릴게요."))
                     eventChannel.send(AudioEditEvent.NavigateToBack)
                 }
             }

@@ -8,6 +8,7 @@ import com.kintmin.ios.notification.IosLocalNotification
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.ErrorLog
+import com.kintmin.presentation.app_scope.WorkResultToasts
 import com.kintmin.presentation.platform.continueInBackgroundWhile
 import com.kintmin.presentation.port.playback.PlaybackController
 import com.kintmin.presentation.port.background_work.StartAudioEditSave
@@ -26,6 +27,7 @@ internal class IosStartAudioEditSave(
     private val saveEditedAudioAsNewMediaUseCase: SaveEditedAudioAsNewMediaUseCase,
     private val playbackController: PlaybackController,
     private val appLog: AppLog,
+    private val workResultToasts: WorkResultToasts,
     private val scope: CoroutineScope,
 ) : StartAudioEditSave {
 
@@ -50,12 +52,12 @@ internal class IosStartAudioEditSave(
 
             result
                 .onSuccess { audioMedia ->
-                    runCatching { IosLocalNotification.show(playbackController.completeAudioEditSave(audioMedia, isOverwrite)) }
+                    runCatching { IosLocalNotification.show(playbackController.completeAudioEditSave(audioMedia, isOverwrite), workResultToasts::show) }
                         .onFailure { log(it) }
                 }
                 .onFailure { throwable ->
                     log(throwable)
-                    IosLocalNotification.show(WorkResultNotice.AudioEditSave.Failure)
+                    IosLocalNotification.show(WorkResultNotice.AudioEditSave.Failure, workResultToasts::show)
                 }
         }
         return Result.success(Unit)

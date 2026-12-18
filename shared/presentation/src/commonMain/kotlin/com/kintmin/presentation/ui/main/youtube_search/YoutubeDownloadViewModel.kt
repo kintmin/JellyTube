@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.audio_media.model.OwnedAudioMediaPlace
 import com.kintmin.domain.audio_media.usecase.FindOwnedAudioMediaPlaceUseCase
+import com.kintmin.presentation.app_scope.NotificationNotice
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.background_work.StartYoutubeDownload
 import com.kintmin.presentation.ui.main.navigation.MainScreenRoute
@@ -22,6 +23,7 @@ class YoutubeDownloadViewModel constructor(
     savedStateHandle: SavedStateHandle,
     private val executeYoutubeDownload: StartYoutubeDownload,
     private val findOwnedAudioMediaPlaceUseCase: FindOwnedAudioMediaPlaceUseCase,
+    private val notificationNotice: NotificationNotice,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -72,6 +74,7 @@ class YoutubeDownloadViewModel constructor(
             val place = found.getOrNull()
             if (found.isSuccess && place == null) {
                 executeYoutubeDownload(youtubeUrl, playlistId)
+                notificationNotice.onResultWorkStarted()
                 return@launch
             }
             // 다시 누르면 받는 중이라는 말 대신 같은 자리를 다시 알린다.

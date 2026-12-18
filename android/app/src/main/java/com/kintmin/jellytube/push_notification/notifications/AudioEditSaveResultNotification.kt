@@ -10,8 +10,8 @@ import com.kintmin.jellytube.push_notification.channels.AudioEditSaveResultChann
 import com.kintmin.presentation.port.background_work.WorkResultNotice
 
 data class AudioEditSaveResultNotification(
-    val notice: WorkResultNotice.AudioEditSave,
-) : PushNotification() {
+    override val notice: WorkResultNotice.AudioEditSave,
+) : WorkResultPushNotification() {
 
     override val id = PushNotificationIdGenerator.random()
     override val channel = AudioEditSaveResultChannel

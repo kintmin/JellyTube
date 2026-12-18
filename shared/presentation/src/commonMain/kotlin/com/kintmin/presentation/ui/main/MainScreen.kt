@@ -44,6 +44,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kintmin.domain.listen_history.model.ListenedAudioMediaKind
 import com.kintmin.domain.playlist.model.PlaylistViewMode
 import com.kintmin.presentation.animation.FloatingFieldVisibility
+import com.kintmin.presentation.app_scope.NotificationNotice
 import com.kintmin.presentation.component.dialog.AppUpdateDialog
 import com.kintmin.presentation.designsystem.component.text_field.floatingField
 import com.kintmin.presentation.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
@@ -52,10 +53,8 @@ import com.kintmin.presentation.designsystem.theme.TopAppBarRootTitleStyle
 import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.platform.WebViewHandle
-import com.kintmin.presentation.platform.device.AppPermission
 import com.kintmin.presentation.platform.device.appUpdateInstaller
 import com.kintmin.presentation.platform.device.rememberAppVersionName
-import com.kintmin.presentation.platform.device.rememberPermissionController
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.platform.rememberWebViewHandle
 import com.kintmin.presentation.ui.audio_add.AudioAddView
@@ -67,7 +66,6 @@ import com.kintmin.presentation.ui.main.my_music.MyMusicView
 import com.kintmin.presentation.ui.main.my_music.MyMusicViewModel
 import com.kintmin.presentation.ui.main.notice.BackupNoticeBanner
 import com.kintmin.presentation.ui.main.notice.EmptyLibraryNoticeBanner
-import com.kintmin.presentation.ui.main.notice.NotificationNoticeDialog
 import com.kintmin.presentation.ui.main.playlist.PlaylistEvent
 import com.kintmin.presentation.ui.main.playlist.PlaylistIntent
 import com.kintmin.presentation.ui.main.playlist.PlaylistItemUiState
@@ -85,6 +83,7 @@ import com.kintmin.presentation.ui.player_bar.PlayerBar
 import com.kintmin.presentation.ui.player_bar.PlayerBarIntent
 import com.kintmin.presentation.ui.player_bar.PlayerBarUiState
 import com.kintmin.presentation.ui.player_bar.PlayerBarViewModel
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -134,14 +133,6 @@ fun MainScreen(
     val uriHandler = LocalUriHandler.current
     LaunchedEffect(Unit) {
         mainViewModel.sendIntent(MainIntent.CheckAppUpdate(appVersion))
-    }
-
-    val permissionController = rememberPermissionController()
-    LaunchedEffect(Unit) {
-        // 알림은 OS 권한 창을 바로 띄우지 않고 먼저 말을 건다.
-        mainViewModel.sendIntent(
-            MainIntent.CheckNotificationNotice(permissionController.isGranted(AppPermission.Notification)),
-        )
     }
 
     LaunchedEffect(Unit) {
@@ -220,21 +211,14 @@ fun MainScreen(
         )
     }
 
-    // 첫 화면에 모달이 겹치지 않게 한 번에 하나만 그린다. 새 버전은 닫은 뒤에 이어서 뜬다.
-    if (mainUiState.isNotificationNoticeVisible) {
-        NotificationNoticeDialog(
-            showDialog = true,
-            onAllow = { permissionController.request(listOf(AppPermission.Notification)) },
-            onDismiss = { mainViewModel.sendIntent(MainIntent.CloseNotificationNotice) },
-        )
-    } else {
-        AppUpdateDialog(
-            versionName = mainUiState.availableUpdate?.versionName,
-            onDownload = { mainUiState.availableUpdate?.let { uriHandler.openUri(appUpdateInstaller.installUri(it.downloadUrl)) } },
-            onDismiss = { mainViewModel.sendIntent(MainIntent.DismissAppUpdate) },
-            onIgnore = { mainViewModel.sendIntent(MainIntent.IgnoreAppUpdate) },
-        )
-    }
+    // 첫 받기에 뜬 알림 질문과 겹치지 않게 한다. 새 버전은 그 질문을 닫은 뒤에 이어서 뜬다.
+    val isNotificationNoticeVisible by koinInject<NotificationNotice>().isVisible.collectAsState()
+    AppUpdateDialog(
+        versionName = mainUiState.availableUpdate?.versionName?.takeUnless { isNotificationNoticeVisible },
+        onDownload = { mainUiState.availableUpdate?.let { uriHandler.openUri(appUpdateInstaller.installUri(it.downloadUrl)) } },
+        onDismiss = { mainViewModel.sendIntent(MainIntent.DismissAppUpdate) },
+        onIgnore = { mainViewModel.sendIntent(MainIntent.IgnoreAppUpdate) },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

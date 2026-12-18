@@ -9,8 +9,8 @@ import com.kintmin.jellytube.push_notification.channels.TranslationResultChannel
 import com.kintmin.presentation.port.background_work.WorkResultNotice
 
 data class LyricsVariantResultNotification(
-    val notice: WorkResultNotice.LyricsVariantCreation,
-) : PushNotification() {
+    override val notice: WorkResultNotice.LyricsVariantCreation,
+) : WorkResultPushNotification() {
 
     override val id = PushNotificationIdGenerator.random()
     override val channel = TranslationResultChannel
