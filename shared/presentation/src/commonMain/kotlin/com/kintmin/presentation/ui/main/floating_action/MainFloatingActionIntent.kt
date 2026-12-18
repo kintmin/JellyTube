@@ -13,4 +13,6 @@ sealed interface MainFloatingActionIntent {
     data object OnChooseSingleDownload : MainFloatingActionIntent
     data object OnChoosePlaylistDownload : MainFloatingActionIntent
     data object OnDismissDownloadChoice : MainFloatingActionIntent
+
+    data class OnChangeUrl(val url: String) : MainFloatingActionIntent
 }

@@ -30,7 +30,8 @@ fun DownloadChoiceDialog(
     JellyTubeDialog(showDialog = showDialog, onDismiss = onDismiss) {
         DialogColumn(title = "재생목록 전체를 받을까요?") {
             Text(
-                text = "재생목록에서 연 영상입니다. 이 곡만 받거나, 재생목록의 곡을 모두 받아 같은 이름의 재생목록에 담을 수 있습니다.",
+                text = "이 곡만 받거나, 곡을 모두 받아 같은 이름의 재생목록에 담을 수 있습니다. " +
+                    "'이 곡만'을 고르면 이 재생목록에서는 다시 묻지 않습니다.",
                 style = MaterialTheme.typography.bodyMedium,
             )
             Row(
