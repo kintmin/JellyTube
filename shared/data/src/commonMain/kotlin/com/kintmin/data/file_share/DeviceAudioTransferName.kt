@@ -1,5 +1,6 @@
 package com.kintmin.data.file_share
 
+import com.kintmin.domain.device_transfer.model.MigrationDeviceAudio
 import kotlin.io.encoding.Base64
 
 /**
@@ -23,6 +24,17 @@ internal object DeviceAudioTransferName {
     /** [build] 가 만든 이름에만 붙인다. 이미 붙어 있으면 그대로 둔다. */
     fun withExt(name: String, ext: String): String =
         if (name.removePrefix(PREFIX).split('.').size == 2) "$name.$ext" else name
+
+    /**
+     * 확장자가 없는 [build] 이름만 기기 원본이다. 백업은 이 이름을 그대로 쓰고, 기기 간 이전으로 받은 곡은
+     * 확장자가 붙은 이름으로 앱 파일이 된다.
+     */
+    fun deviceAudioOf(name: String): MigrationDeviceAudio? {
+        val uri = uriOf(name) ?: return null
+        val parts = name.removePrefix(PREFIX).split('.')
+        if (parts.size != 2) return null
+        return MigrationDeviceAudio(uri = uri, sha256 = parts[0])
+    }
 
     /** 기기 곡의 이름이 아니면 null. 앱 파일도 `device.` 로 시작할 수 있어 풀린 값까지 본다. */
     fun uriOf(name: String): String? {

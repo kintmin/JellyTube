@@ -10,6 +10,7 @@ import com.kintmin.data.local_db.model.PlaylistEntity
 import com.kintmin.data.local_db.model.PlaylistTrackEntity
 import com.kintmin.data.local_db.model.StepEntity
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
+import com.kintmin.domain.device_transfer.model.MigrationDeviceAudio
 import com.kintmin.domain.device_transfer.model.MigrationEditProject
 import com.kintmin.domain.device_transfer.model.MigrationKaraokePitch
 import com.kintmin.domain.device_transfer.model.MigrationListenEvent
@@ -39,6 +40,9 @@ internal fun AudioMediaEntity.toMigration() = MigrationAudioMedia(
     createdTimeMillis = rawCreatedTime,
     lyricsEditedTimeMillis = lyricsEditedTime,
     audioEditedTimeMillis = audioEditedTime,
+    deviceAudio = deviceAudioUri?.let { uri ->
+        MigrationDeviceAudio(uri = uri, sha256 = checkNotNull(deviceAudioSha256) { "원본 해시가 없는 곡: id=$id" })
+    },
 )
 
 internal fun PlaylistEntity.toMigration() = MigrationPlaylist(

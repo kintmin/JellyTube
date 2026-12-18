@@ -38,16 +38,26 @@ fun RestorePreviewView(preview: RestorePreviewItem) {
                     CountLine("원본에서 다시 받음", "${preview.redownloadCount}곡")
                     CountLine("받을 용량", "약 ${preview.estimatedMegabytes} MB")
                 }
+                if (preview.deviceAudioCount > 0) {
+                    CountLine("기기 파일에 다시 연결", "${preview.deviceAudioCount}곡")
+                }
                 if (preview.notRestorableCount > 0) {
                     CountLine("다시 받을 수 없음", "${preview.notRestorableCount}곡")
                 }
             }
         }
-        if (preview.redownloadCount == 0) {
+        if (preview.redownloadCount == 0 && preview.deviceAudioCount == 0) {
             NoticeCard(
                 icon = Icons.Rounded.Info,
                 title = "백업의 곡이 이 기기에 모두 있습니다",
                 text = "복원하면 빠진 플레이리스트 소속과 걸음수만 맞춥니다.",
+            )
+        }
+        if (preview.deviceAudioCount > 0) {
+            NoticeCard(
+                icon = Icons.Rounded.Info,
+                title = "${preview.deviceAudioCount}곡은 이 기기의 파일에 다시 연결합니다",
+                text = "같은 파일이 이 기기에 남아 있을 때만 이어집니다. 찾지 못하면 유튜브에서 받은 곡은 다시 받고, 나머지는 복원되지 않습니다.",
             )
         }
         if (preview.notRestorableCount > 0) {
@@ -78,7 +88,7 @@ private fun CountLine(label: String, value: String) {
 private fun RestorePreviewViewPreview() {
     JellyTubeTheme {
         Surface {
-            RestorePreviewView(preview = RestorePreviewItem("2026년 11월 20일 21시 4분", 452, 12, 431, 9, 1_650))
+            RestorePreviewView(preview = RestorePreviewItem("2026년 11월 20일 21시 4분", 452, 12, 431, 6, 3, 1_650))
         }
     }
 }

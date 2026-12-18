@@ -10,6 +10,7 @@ import com.kintmin.domain.device_transfer.model.MigrationChoice
 import com.kintmin.domain.device_transfer.model.MigrationDeclinedException
 import com.kintmin.domain.device_transfer.model.MigrationDownloadSettings
 import com.kintmin.domain.device_transfer.model.MigrationEditProject
+import com.kintmin.domain.device_transfer.model.MigrationDeviceAudio
 import com.kintmin.domain.device_transfer.model.MigrationEndpoint
 import com.kintmin.domain.device_transfer.model.MigrationExport
 import com.kintmin.domain.device_transfer.model.MigrationFailure
@@ -165,6 +166,7 @@ class ImportMigrationDataUseCaseTest {
 
         override suspend fun stageLocalFile(area: MigrationStagingArea, fileFullPath: String, file: MigrationFile) = error("이전에서 부르지 않는다")
         override suspend fun stageText(area: MigrationStagingArea, file: MigrationFile, text: String) = error("이전에서 부르지 않는다")
+        override suspend fun matchDeviceAudio(area: MigrationStagingArea, deviceAudio: MigrationDeviceAudio) = error("이전에서 부르지 않는다")
         override suspend fun fetchStagedFiles(area: MigrationStagingArea) = error("이전에서 부르지 않는다")
 
         override suspend fun clearStaleStaging(area: MigrationStagingArea, idleSinceMillis: Long) = error("이전에서 부르지 않는다")

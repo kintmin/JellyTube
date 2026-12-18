@@ -10,6 +10,8 @@ import com.kintmin.domain.backup.model.BackupStatus
 import com.kintmin.domain.backup.repository.BackupRepository
 import com.kintmin.domain.device_transfer.model.MigrationApplyResult
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
+import com.kintmin.domain.device_transfer.model.MigrationDeviceAudio
+import com.kintmin.domain.device_transfer.model.MigrationDeviceAudioMatch
 import com.kintmin.domain.device_transfer.model.MigrationDownloadSettings
 import com.kintmin.domain.device_transfer.model.MigrationEditProject
 import com.kintmin.domain.device_transfer.model.MigrationEndpoint
@@ -106,6 +108,8 @@ class RestoreBackupUseCaseTest {
         private val failApply: Boolean = false,
         /** 반영이 커밋된 직후, 돌아오기 전에 부른다. */
         private val afterApplyCommitted: () -> Unit = {},
+        /** 이 기기에서 찾을 수 있는 기기 파일. */
+        private val deviceFiles: Map<MigrationDeviceAudio, MigrationDeviceAudioMatch> = emptyMap(),
     ) : DataMigrationRepository {
         val calls = mutableListOf<String>()
         val staged = mutableSetOf<MigrationFile>()
@@ -130,6 +134,13 @@ class RestoreBackupUseCaseTest {
             check(area == MigrationStagingArea.RESTORE)
             staged += file
             return Result.success(Unit)
+        }
+
+        override suspend fun matchDeviceAudio(area: MigrationStagingArea, deviceAudio: MigrationDeviceAudio): Result<MigrationDeviceAudioMatch?> {
+            check(area == MigrationStagingArea.RESTORE)
+            val match = deviceFiles[deviceAudio]
+            match?.imageFileName?.let { staged += MigrationFile(MigrationFileKind.IMAGE, it) }
+            return Result.success(match)
         }
 
         override suspend fun stageText(area: MigrationStagingArea, file: MigrationFile, text: String): Result<Unit> {
@@ -261,6 +272,56 @@ class RestoreBackupUseCaseTest {
         assertEquals(listOf(MigrationFailure("곡101", MigrationFailureReason.NOT_RESTORABLE)), summary.failures)
         assertTrue(repository.appliedPlan!!.newAudioMedias.isEmpty())
         coVerify(exactly = 0) { audioMediaRepository.downloadAudioFile(any()) }
+    }
+
+    @Test
+    fun `기기에 같은 파일이 있으면 받지 않고 그 파일을 가리키는 곡으로 들인다`() = runTest {
+        val deviceAudio = MigrationDeviceAudio("content://media/external/audio/media/1", "abc")
+        val repository = FakeRepository(emptyTarget, deviceFiles = mapOf(deviceAudio to MigrationDeviceAudioMatch("art.jpg")))
+
+        val summary = useCase(repository)(
+            backup(
+                audios = listOf(audio(101, "fileShare://sha256/abc", "device.abc.Y29udGVudA", image = "gone.jpg", lyric = "l1.lrc").copy(deviceAudio = deviceAudio)),
+                lyrics = mapOf("l1.lrc" to "[00:01.00]가사"),
+            ),
+            {},
+        ).getOrThrow()
+
+        val plan = repository.appliedPlan!!
+        val restored = plan.newAudioMedias.single()
+        assertEquals(deviceAudio, restored.deviceAudio)
+        assertEquals("art.jpg", restored.imageFileName)
+        assertEquals("l1.lrc", restored.lyricFileName)
+        assertTrue(plan.requiredFiles.none { it.kind == MigrationFileKind.AUDIO })
+        assertTrue(summary.failures.isEmpty())
+        coVerify(exactly = 0) { audioMediaRepository.downloadAudioFile(any()) }
+    }
+
+    @Test
+    fun `기기로 옮긴 유튜브 곡은 같은 파일이 없으면 다시 받아 앱 파일로 들인다`() = runTest {
+        val repository = FakeRepository(emptyTarget)
+        val deviceAudio = MigrationDeviceAudio("content://media/external/audio/media/1", "abc")
+
+        useCase(repository)(backup(listOf(audio(101, "https://youtu.be/a", "device.abc.Y29udGVudA").copy(deviceAudio = deviceAudio))), {})
+            .getOrThrow()
+
+        val restored = repository.appliedPlan!!.newAudioMedias.single()
+        assertNull(restored.deviceAudio)
+        assertTrue(MigrationFile(MigrationFileKind.AUDIO, restored.audioFileName) in repository.appliedPlan!!.requiredFiles)
+    }
+
+    @Test
+    fun `기기 파일을 찾지 못한 곡은 유튜브 곡이 아니면 들이지 않고 그 사유를 남긴다`() = runTest {
+        val repository = FakeRepository(emptyTarget)
+        val deviceAudio = MigrationDeviceAudio("content://media/external/audio/media/1", "abc")
+
+        val summary = useCase(repository)(
+            backup(listOf(audio(101, "fileShare://sha256/abc", "device.abc.Y29udGVudA").copy(deviceAudio = deviceAudio))),
+            {},
+        ).getOrThrow()
+
+        assertEquals(listOf(MigrationFailure("곡101", MigrationFailureReason.DEVICE_AUDIO_NOT_FOUND)), summary.failures)
+        assertTrue(repository.appliedPlan!!.newAudioMedias.isEmpty())
     }
 
     @Test

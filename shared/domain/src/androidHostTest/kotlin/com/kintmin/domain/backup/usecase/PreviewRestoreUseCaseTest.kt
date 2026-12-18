@@ -3,6 +3,7 @@ package com.kintmin.domain.backup.usecase
 import com.kintmin.domain.backup.model.BackupContent
 import com.kintmin.domain.backup.model.RestorePreview
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
+import com.kintmin.domain.device_transfer.model.MigrationDeviceAudio
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
 import com.kintmin.domain.device_transfer.repository.DataMigrationRepository
 import io.mockk.coEvery
@@ -48,10 +49,34 @@ class PreviewRestoreUseCaseTest {
                 totalCount = 4,
                 alreadyOnDeviceCount = 1,
                 redownloadCount = 2,
+                deviceAudioCount = 0,
                 notRestorableCount = 1,
                 estimatedDownloadBytes = preview.estimatedDownloadBytes,
             ),
             preview,
         )
+    }
+
+    @Test
+    fun `기기 파일을 가리키던 곡은 원본 주소와 무관하게 다시 연결할 곡으로 센다`() = runTest {
+        val repository = mockk<DataMigrationRepository> {
+            coEvery { fetchSnapshot() } returns Result.success(snapshot())
+        }
+        val deviceAudio = MigrationDeviceAudio("content://media/external/audio/media/1", "abc")
+        val backup = BackupContent(
+            snapshot = snapshot(
+                audio(1, "https://youtu.be/a", 100).copy(deviceAudio = deviceAudio),
+                audio(2, "fileShare://sha256/abc", 100).copy(deviceAudio = deviceAudio.copy(sha256 = "def")),
+            ),
+            downloadSettings = null,
+            lyrics = emptyMap(),
+            createdAtMillis = 9,
+        )
+
+        val preview = PreviewRestoreUseCase(repository)(backup).getOrThrow()
+
+        assertEquals(2, preview.deviceAudioCount)
+        assertEquals(0, preview.redownloadCount)
+        assertEquals(0, preview.notRestorableCount)
     }
 }

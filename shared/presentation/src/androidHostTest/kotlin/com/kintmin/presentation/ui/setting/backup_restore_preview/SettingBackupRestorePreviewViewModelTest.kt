@@ -55,7 +55,7 @@ class SettingBackupRestorePreviewViewModelTest {
         lyrics = emptyMap(),
         createdAtMillis = 0,
     )
-    private val preview = RestorePreview(0, 10, 1, 8, 1, 32_000_000)
+    private val preview = RestorePreview(0, 10, 1, 8, 0, 1, 32_000_000)
     private val read = mockk<ReadFolderBackupUseCase> {
         coEvery { this@mockk(fileName) } returns Result.success(backup)
     }
@@ -130,6 +130,22 @@ class SettingBackupRestorePreviewViewModelTest {
         coVerify(exactly = 0) { restore(any(), any()) }
 
         viewModel.sendIntent(SettingBackupRestorePreviewIntent.OnConfirmCellularRestore)
+
+        coVerify(exactly = 1) { restore(backup, any()) }
+    }
+
+    @Test
+    fun `기기 파일에 이을 곡이 있으면 음원 읽기 권한을 물은 뒤에 복원한다`() = runTest {
+        coEvery { previewRestore(backup) } returns Result.success(preview.copy(deviceAudioCount = 2))
+        coEvery { restore(backup, any()) } returns Result.success(MigrationSummary(8, 0, 8, emptyList()))
+        val viewModel = viewModel()
+
+        viewModel.sendIntent(SettingBackupRestorePreviewIntent.OnClickStartRestore)
+
+        assertEquals(SettingBackupRestorePreviewEvent.RequestDeviceAudioPermission, viewModel.eventFlow.first())
+        coVerify(exactly = 0) { restore(any(), any()) }
+
+        viewModel.sendIntent(SettingBackupRestorePreviewIntent.OnDeviceAudioPermissionAnswered)
 
         coVerify(exactly = 1) { restore(backup, any()) }
     }

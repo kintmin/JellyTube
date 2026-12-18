@@ -1,9 +1,11 @@
 package com.kintmin.data.local_file.backup
 
+import com.kintmin.data.file_share.DeviceAudioTransferName
 import com.kintmin.domain.backup.model.BackupContent
 import com.kintmin.domain.backup.model.BackupFileInvalidException
 import com.kintmin.domain.backup.model.BackupVersionUnsupportedException
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
+import com.kintmin.domain.device_transfer.model.MigrationDeviceAudio
 import com.kintmin.domain.device_transfer.model.MigrationDownloadSettings
 import com.kintmin.domain.device_transfer.model.MigrationEditProject
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
@@ -51,6 +53,23 @@ class BackupCodecTest {
     @Test
     fun `쓴 그대로 읽힌다`() {
         assertEquals(content, BackupCodec.decode(BackupCodec.encode(content)))
+    }
+
+    @Test
+    fun `기기 파일을 가리키던 곡은 다시 읽어도 그 파일을 안다`() {
+        val deviceAudio = MigrationDeviceAudio("content://media/external_primary/audio/media/123", "deadbeef")
+        val audio = audio(1).copy(audioFileName = DeviceAudioTransferName.build(deviceAudio.sha256, deviceAudio.uri), deviceAudio = deviceAudio)
+        val written = content.copy(snapshot = content.snapshot.copy(audioMedias = listOf(audio)))
+
+        assertEquals(deviceAudio, BackupCodec.decode(BackupCodec.encode(written)).snapshot.audioMedias.single().deviceAudio)
+    }
+
+    @Test
+    fun `다른 기기에서 받아 앱 파일이 된 곡은 기기 파일로 읽지 않는다`() {
+        val name = DeviceAudioTransferName.withExt(DeviceAudioTransferName.build("deadbeef", "content://media/external_primary/audio/media/123"), "mp3")
+        val written = content.copy(snapshot = content.snapshot.copy(audioMedias = listOf(audio(1).copy(audioFileName = name))))
+
+        assertNull(BackupCodec.decode(BackupCodec.encode(written)).snapshot.audioMedias.single().deviceAudio)
     }
 
     @Test

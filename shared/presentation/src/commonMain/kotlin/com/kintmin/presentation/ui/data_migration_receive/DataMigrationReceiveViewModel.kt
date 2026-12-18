@@ -429,6 +429,8 @@ class DataMigrationReceiveViewModel constructor(
         MigrationFailureReason.MISSING_ON_SENDER -> "보내는 기기에 음원 파일이 없음"
         MigrationFailureReason.TRANSFER_FAILED -> "전송 실패"
         MigrationFailureReason.NOT_RESTORABLE -> "원본이 유튜브 링크가 아니라 다시 받을 수 없음"
+        // 받은 곡은 앱 파일이 되어 기기 파일을 찾지 않는다. 사유가 공유돼 when 이 요구한다.
+        MigrationFailureReason.DEVICE_AUDIO_NOT_FOUND -> "이 기기에서 원본 파일을 찾지 못함"
     }
 
     private fun Throwable.toMessage(): String = when (this) {

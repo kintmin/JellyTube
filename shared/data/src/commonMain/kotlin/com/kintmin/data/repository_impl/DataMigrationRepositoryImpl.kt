@@ -10,6 +10,8 @@ import com.kintmin.data.local_file.systemFileSystem
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.device_transfer.model.MigrationApplyResult
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
+import com.kintmin.domain.device_transfer.model.MigrationDeviceAudio
+import com.kintmin.domain.device_transfer.model.MigrationDeviceAudioMatch
 import com.kintmin.domain.device_transfer.model.MigrationEndpoint
 import com.kintmin.domain.device_transfer.model.MigrationExport
 import com.kintmin.domain.device_transfer.model.MigrationFile
@@ -186,6 +188,39 @@ class DataMigrationRepositoryImpl constructor(
             val staged = stagedPath(area, file)
             fileSystem.createDirectories(staged.parent!!)
             fileSystem.moveFile(fileFullPath.toPath(), staged)
+        }
+    }
+
+    /**
+     * 그 URI 를 이미 이 기기의 다른 곡이 가리키면 잇지 않는다 — URI 는 곡마다 하나여야 한다.
+     * 읽을 수 없는 것은 실패가 아니라 찾지 못한 것이다. 권한이 없거나 파일이 없다.
+     */
+    override suspend fun matchDeviceAudio(
+        area: MigrationStagingArea,
+        deviceAudio: MigrationDeviceAudio,
+    ): Result<MigrationDeviceAudioMatch?> = withContext(Dispatchers.IO) {
+        suspendRunCatching {
+            if (audioMediaFacade.existsDeviceAudio(deviceAudio.uri)) return@suspendRunCatching null
+            if (!fileManager.canReadDeviceAudio(deviceAudio.uri)) return@suspendRunCatching null
+            val info = fileManager.readDeviceAudio(deviceAudio.uri).getOrThrow()
+            val imagePath = info.imageFileNameWithExt?.let { fileManager.getImageFileFullPath(it).getOrThrow().toPath() }
+            try {
+                if (info.sha256Hex != deviceAudio.sha256) {
+                    imagePath?.let { fileSystem.delete(it, mustExist = false) }
+                    return@suspendRunCatching null
+                }
+                // 그림은 반영할 때 다른 파일과 함께 옮겨지도록 임시 공간에 둔다. 앱 자리에 두면 복원이 멈췄을 때 고아가 된다.
+                val imageFile = info.imageFileNameWithExt?.let { MigrationFile(MigrationFileKind.IMAGE, it) }
+                if (imagePath != null && imageFile != null) {
+                    val staged = stagedPath(area, imageFile)
+                    fileSystem.createDirectories(staged.parent!!)
+                    fileSystem.moveFile(imagePath, staged)
+                }
+                MigrationDeviceAudioMatch(imageFileName = imageFile?.name)
+            } catch (e: IOException) {
+                imagePath?.let { fileSystem.delete(it, mustExist = false) }
+                throw e
+            }
         }
     }
 

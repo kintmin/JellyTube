@@ -75,7 +75,8 @@ class SettingBackupRestorePreviewViewModel(
 
     private fun handleIntent(intent: SettingBackupRestorePreviewIntent) {
         when (intent) {
-            SettingBackupRestorePreviewIntent.OnClickStartRestore -> startRestore()
+            SettingBackupRestorePreviewIntent.OnClickStartRestore -> askDeviceAudioPermission()
+            SettingBackupRestorePreviewIntent.OnDeviceAudioPermissionAnswered -> startRestore()
             SettingBackupRestorePreviewIntent.OnConfirmCellularRestore -> run()
             SettingBackupRestorePreviewIntent.OnDismissCellularRestore -> updatePreview { it.copy(askCellular = false) }
             SettingBackupRestorePreviewIntent.OnClickStop -> stop()
@@ -100,6 +101,11 @@ class SettingBackupRestorePreviewViewModel(
                 updateRestore(RestorePhase.Preview(it.toItem()))
             }
             .onFailure { updateRestore(RestorePhase.ReadFailed(it.toBackupReadMessage())) }
+    }
+
+    private fun askDeviceAudioPermission() {
+        val preview = (_uiState.value.restore as? RestorePhase.Preview)?.preview ?: return
+        if (preview.deviceAudioCount > 0) send(SettingBackupRestorePreviewEvent.RequestDeviceAudioPermission) else startRestore()
     }
 
     /** Wi-Fi 가 아니면 막지 않고 한 번 묻는다. 연결 상태를 모르면 묻지 않는다. */
@@ -153,7 +159,7 @@ class SettingBackupRestorePreviewViewModel(
 
     /** 다시 받기 단계는 실패한 곡도 끝난 곡으로 세며 진행했으므로, 끝나면 실제로 받은 곡 수로 바꾼다. */
     private fun finish(summary: MigrationSummary) {
-        val redownloadFailedCount = summary.failures.count { it.reason != MigrationFailureReason.NOT_RESTORABLE }
+        val redownloadFailedCount = summary.failures.count { it.reason == MigrationFailureReason.REDOWNLOAD_FAILED }
         _uiState.update { state ->
             state.copy(
                 restore = RestorePhase.Finished(
@@ -228,6 +234,7 @@ class SettingBackupRestorePreviewViewModel(
         totalCount = totalCount,
         alreadyOnDeviceCount = alreadyOnDeviceCount,
         redownloadCount = redownloadCount,
+        deviceAudioCount = deviceAudioCount,
         notRestorableCount = notRestorableCount,
         estimatedMegabytes = estimatedDownloadBytes / MEGABYTE,
     )
@@ -251,6 +258,7 @@ class SettingBackupRestorePreviewViewModel(
 
     private fun MigrationFailureReason.toText(): String = when (this) {
         MigrationFailureReason.NOT_RESTORABLE -> "원본이 유튜브 링크가 아니라 다시 받을 수 없음"
+        MigrationFailureReason.DEVICE_AUDIO_NOT_FOUND -> "이 기기에서 원본 파일을 찾지 못함"
         MigrationFailureReason.REDOWNLOAD_FAILED -> "원본에서 다시 받지 못함"
         MigrationFailureReason.UNSUPPORTED_FORMAT -> "이 기기에서 재생할 수 없는 형식"
         // 되돌리기에는 보내는 기기가 없다. 사유가 공유돼 when 이 요구한다.

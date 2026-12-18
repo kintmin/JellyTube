@@ -17,4 +17,6 @@ data class MigrationAudioMedia(
     val createdTimeMillis: Long,
     val lyricsEditedTimeMillis: Long? = null,
     val audioEditedTimeMillis: Long? = null,
+    /** 있으면 [audioFileName] 은 앱 파일이 아니다. 기기 간 이전으로 받은 곡은 앱 파일이 되므로 비운다. */
+    val deviceAudio: MigrationDeviceAudio? = null,
 )
