@@ -35,6 +35,11 @@ jobs:
         run: >-
           ./gradlew :shared:data:testAndroidHostTest
           --tests 'com.kintmin.data.remote.youtube.YoutubeLiveCheckTest' --rerun
-      - name: Show results
-        if: always()
-        run: grep -ho '<testcase name="[^"]*"\|<failure message="[^"]*\|<skipped' shared/data/build/test-results/testAndroidHostTest/TEST-*YoutubeLiveCheckTest.xml
+      - name: Show the mail it would send
+        if: ${{ !cancelled() }}
+        run: |
+          shopt -s nullglob
+          python3 .github/scripts/youtube-live-check-report.py \
+            "https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            shared/data/build/test-results/testAndroidHostTest/TEST-*YoutubeLiveCheckTest.xml
+          echo "(메일 내용 끝 — 비어 있으면 보내지 않는다)"

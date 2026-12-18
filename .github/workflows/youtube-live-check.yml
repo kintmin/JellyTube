@@ -1,7 +1,7 @@
 name: YouTube Live Check
 
 # 매일 실제 유튜브에 앱의 추출기를 돌려, 유튜브가 응답을 바꾼 것을 사용자보다 먼저 안다.
-# 실패하면 JELLY_TUBE_MAIL_RECIPIENTS 시크릿의 dev 받는 사람에게 메일로 알린다.
+# 실패하거나 판정할 수 없으면(봇 확인) JELLY_TUBE_MAIL_RECIPIENTS 시크릿의 dev 받는 사람에게 메일로 알린다.
 on:
   schedule:
     - cron: '0 0 * * *' # 한국 시간 오전 9시
@@ -32,14 +32,16 @@ jobs:
         run: >-
           ./gradlew :shared:data:testAndroidHostTest
           --tests 'com.kintmin.data.remote.youtube.YoutubeLiveCheckTest' --rerun
+      # 봇 확인에 걸린 판정 불가는 건너뜀이라 job 이 성공해도 알려야 한다.
       - name: Notify
-        if: failure()
+        if: ${{ !cancelled() }}
         env:
           MAIL_PASSWORD: ${{ secrets.JELLY_TUBE_MAIL_PASSWORD }}
           MAIL_RECIPIENTS: ${{ secrets.JELLY_TUBE_MAIL_RECIPIENTS }}
         run: |
-          failures=$(grep -ho '<failure message="[^"]*' shared/data/build/test-results/testAndroidHostTest/TEST-*YoutubeLiveCheckTest.xml 2>/dev/null \
-            | sed -e 's/^<failure message="/- /' -e 's/&quot;/"/g' -e "s/&apos;/'/g" -e 's/&lt;/</g' -e 's/&gt;/>/g' -e 's/&#10;/ /g' -e 's/&amp;/\&/g' || true)
-          .github/scripts/send-mail.sh dev "[JellyTube] 유튜브 추출 확인 실패" "앱의 추출기가 실제 유튜브에서 실패했습니다.
-          ${failures:-- 테스트 결과가 없습니다. 빌드 단계에서 실패했습니다.}
-          https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          shopt -s nullglob
+          report=$(python3 .github/scripts/youtube-live-check-report.py \
+            "https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            shared/data/build/test-results/testAndroidHostTest/TEST-*YoutubeLiveCheckTest.xml)
+          [[ -n "$report" ]] || exit 0
+          .github/scripts/send-mail.sh dev "$(head -n 1 <<< "$report")" "$(tail -n +2 <<< "$report")"
