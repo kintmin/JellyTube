@@ -44,6 +44,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kintmin.domain.listen_history.model.ListenedAudioMediaKind
 import com.kintmin.domain.playlist.model.PlaylistViewMode
 import com.kintmin.presentation.animation.FloatingFieldVisibility
+import com.kintmin.presentation.app_scope.NotificationNotice
 import com.kintmin.presentation.component.dialog.AppUpdateDialog
 import com.kintmin.presentation.designsystem.component.text_field.floatingField
 import com.kintmin.presentation.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
@@ -82,6 +83,7 @@ import com.kintmin.presentation.ui.player_bar.PlayerBar
 import com.kintmin.presentation.ui.player_bar.PlayerBarIntent
 import com.kintmin.presentation.ui.player_bar.PlayerBarUiState
 import com.kintmin.presentation.ui.player_bar.PlayerBarViewModel
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -209,8 +211,10 @@ fun MainScreen(
         )
     }
 
+    // 첫 받기에 뜬 알림 질문과 겹치지 않게 한다. 새 버전은 그 질문을 닫은 뒤에 이어서 뜬다.
+    val isNotificationNoticeVisible by koinInject<NotificationNotice>().isVisible.collectAsState()
     AppUpdateDialog(
-        versionName = mainUiState.availableUpdate?.versionName,
+        versionName = mainUiState.availableUpdate?.versionName?.takeUnless { isNotificationNoticeVisible },
         onDownload = { mainUiState.availableUpdate?.let { uriHandler.openUri(appUpdateInstaller.installUri(it.downloadUrl)) } },
         onDismiss = { mainViewModel.sendIntent(MainIntent.DismissAppUpdate) },
         onIgnore = { mainViewModel.sendIntent(MainIntent.IgnoreAppUpdate) },

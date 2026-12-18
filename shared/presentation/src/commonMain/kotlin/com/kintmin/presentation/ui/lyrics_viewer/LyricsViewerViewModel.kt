@@ -155,7 +155,9 @@ class LyricsViewerViewModel constructor(
                 LyricsVariant.TRANSLITERATION -> it.copy(isCreatingTransliteration = true)
             }
         }
-        notificationNotice.onResultWorkStarted()
+        val isUnsupported = variant == LyricsVariant.TRANSLATION && !isLyricsTranslationSupportedUseCase()
+        // 원문이 그대로 남는 결과를 알리려고 한 번뿐인 질문을 쓰지 않는다.
+        if (!isUnsupported) notificationNotice.onResultWorkStarted()
         viewModelScope.launch {
             executeLyricsVariantCreation(
                 audioMediaId = audioMediaId,
@@ -172,8 +174,7 @@ class LyricsViewerViewModel constructor(
             }
         }
         val message = when (variant) {
-            LyricsVariant.TRANSLATION if !isLyricsTranslationSupportedUseCase() ->
-                "이 기기는 번역을 지원하지 않아 원문이 그대로 남아요."
+            LyricsVariant.TRANSLATION if isUnsupported -> "이 기기는 번역을 지원하지 않아 원문이 그대로 남아요."
             LyricsVariant.TRANSLATION -> "번역을 시작했어요. 완료되면 알려드릴게요."
             LyricsVariant.TRANSLITERATION -> "음차 번역을 시작했어요. 완료되면 알려드릴게요."
         }

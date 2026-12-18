@@ -10,7 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.navigation.compose.rememberNavController
 import com.kintmin.presentation.app_scope.NotificationNotice
 import com.kintmin.presentation.app_scope.SecretModeRunner
@@ -75,20 +75,19 @@ private fun WorkResultNoticeHost() {
     val notificationNotice = koinInject<NotificationNotice>()
     LaunchedEffect(Unit) {
         notificationNotice.askRequests.collect {
+            // 묻는 것은 OS 권한 창이라 권한만 본다. 권한을 주고 표시만 꺼 둔 것은 사용자의 선택이다.
             notificationNotice.ask(permissionController.isGranted(AppPermission.Notification))
         }
     }
 
     val toaster = rememberToaster()
     val workResultToasts = koinInject<WorkResultToasts>()
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LifecycleStartEffect(Unit) {
+        workResultToasts.onAppVisibilityChanged(true)
+        onStopOrDispose { workResultToasts.onAppVisibilityChanged(false) }
+    }
     LaunchedEffect(Unit) {
-        workResultToasts.notices.collect { notice ->
-            // Android 의 토스트는 앱을 내려도 뜬다. 보고 있지 않을 때 끝난 것은 버린다.
-            if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-                toaster.showLong("${notice.title}\n${notice.body}")
-            }
-        }
+        workResultToasts.notices.collect { notice -> toaster.showLong("${notice.title}\n${notice.body}") }
     }
 
     val isNoticeVisible by notificationNotice.isVisible.collectAsState()

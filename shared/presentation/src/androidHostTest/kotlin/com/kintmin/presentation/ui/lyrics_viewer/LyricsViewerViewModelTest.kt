@@ -9,6 +9,7 @@ import com.kintmin.domain.lyrics.usecase.DetectLyricsLanguageUseCase
 import com.kintmin.domain.lyrics.usecase.GetLyricsVariantUseCase
 import com.kintmin.domain.lyrics.usecase.GetPlaybackLyricsUseCase
 import com.kintmin.domain.lyrics.usecase.IsLyricsTranslationSupportedUseCase
+import com.kintmin.presentation.app_scope.NotificationNotice
 import com.kintmin.presentation.port.playback.PlaybackController
 import com.kintmin.presentation.port.background_work.StartLyricsVariantCreation
 import com.kintmin.presentation.port.playback.MediaControlData
@@ -83,6 +84,7 @@ class LyricsViewerViewModelTest {
         coEvery { this@mockk.invoke(any(), any(), any()) } coAnswers { variantCreation.await() }
     }
     private var translationSupported = true
+    private val notificationNotice = mockk<NotificationNotice>(relaxed = true)
 
     private fun viewModel() = LyricsViewerViewModel(
         savedStateHandle = SavedStateHandle(),
@@ -103,7 +105,7 @@ class LyricsViewerViewModelTest {
         },
         executeLyricsVariantCreation = startVariantCreation,
         playbackController = controller,
-        notificationNotice = mockk(relaxed = true),
+        notificationNotice = notificationNotice,
     )
 
     @Before
@@ -208,6 +210,25 @@ class LyricsViewerViewModelTest {
         viewModel.sendIntent(LyricsViewerIntent.OnClickCreateTranslation)
 
         assertTrue(viewModel.eventFlow.first() is LyricsViewerEvent.ShowToast)
+    }
+
+    @Test
+    fun `번역을 시작하면 끝났을 때 알릴지 묻는다`() {
+        val viewModel = viewModel()
+
+        viewModel.sendIntent(LyricsViewerIntent.OnClickCreateTranslation)
+
+        verify { notificationNotice.onResultWorkStarted() }
+    }
+
+    @Test
+    fun `번역을 지원하지 않는 기기에서는 알릴지 묻지 않는다`() {
+        translationSupported = false
+        val viewModel = viewModel()
+
+        viewModel.sendIntent(LyricsViewerIntent.OnClickCreateTranslation)
+
+        verify(exactly = 0) { notificationNotice.onResultWorkStarted() }
     }
 
     @Test

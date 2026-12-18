@@ -13,6 +13,8 @@ import platform.UserNotifications.UNAuthorizationOptionBadge
 import platform.UserNotifications.UNAuthorizationOptionSound
 import platform.UserNotifications.UNAuthorizationStatusAuthorized
 import platform.UserNotifications.UNAuthorizationStatusProvisional
+import platform.UserNotifications.UNNotificationSettingEnabled
+import platform.UserNotifications.UNNotificationSettings
 import platform.UserNotifications.UNUserNotificationCenter
 import platform.darwin.DISPATCH_TIME_NOW
 import platform.darwin.NSEC_PER_MSEC
@@ -20,6 +22,8 @@ import platform.darwin.dispatch_after
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_time
 import platform.darwin.dispatch_get_main_queue
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 
 /**
  * [PermissionController.isGranted] 는 동기인데 `UNUserNotificationCenter` 조회는 비동기다.
@@ -29,13 +33,13 @@ import platform.darwin.dispatch_get_main_queue
 private object NotificationAuthorization {
 
     var isAuthorized: Boolean = false
+    var canShow: Boolean = false
 
     fun refresh() {
         UNUserNotificationCenter.currentNotificationCenter()
             .getNotificationSettingsWithCompletionHandler { settings ->
-                val status = settings?.authorizationStatus
-                isAuthorized = status == UNAuthorizationStatusAuthorized ||
-                    status == UNAuthorizationStatusProvisional
+                isAuthorized = settings?.isAuthorized() == true
+                canShow = settings?.canShow() == true
             }
     }
 
@@ -47,9 +51,26 @@ private object NotificationAuthorization {
         UNUserNotificationCenter.currentNotificationCenter()
             .requestAuthorizationWithOptions(options) { granted, _ ->
                 isAuthorized = granted
+                refresh()
                 onMainQueue { onResult(granted) }
             }
     }
+}
+
+private fun UNNotificationSettings.isAuthorized(): Boolean =
+    authorizationStatus == UNAuthorizationStatusAuthorized || authorizationStatus == UNAuthorizationStatusProvisional
+
+/** 허용돼 있어도 배너·잠금 화면·알림 센터가 모두 꺼져 있으면 보이는 자리가 없다. */
+private fun UNNotificationSettings.canShow(): Boolean = isAuthorized() && (
+    alertSetting == UNNotificationSettingEnabled ||
+        lockScreenSetting == UNNotificationSettingEnabled ||
+        notificationCenterSetting == UNNotificationSettingEnabled
+    )
+
+/** 작업 결과를 알림으로 보낼지 대신 앱 안에서 알릴지를 iOS 조립 모듈이 설정 화면과 같은 기준으로 가른다. */
+suspend fun fetchCanShowNotifications(): Boolean = suspendCoroutine { continuation ->
+    UNUserNotificationCenter.currentNotificationCenter()
+        .getNotificationSettingsWithCompletionHandler { settings -> continuation.resume(settings?.canShow() == true) }
 }
 
 /**
@@ -120,6 +141,8 @@ private class IosPermissionController : PermissionController {
         AppPermission.Notification -> NotificationAuthorization.isAuthorized
         AppPermission.ActivityRecognition -> MotionAuthorization.isAuthorized
     }
+
+    override fun canShowNotifications(): Boolean = NotificationAuthorization.canShow
 
     override fun request(
         permissions: List<AppPermission>,
