@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.audio_media_detail.view
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,29 +15,38 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
+import com.kintmin.presentation.platform.rememberToaster
+import com.kintmin.presentation.platform.textClipEntry
 import com.kintmin.presentation.ui.audio_media_detail.AudioMediaDetailUiState
+import kotlinx.coroutines.launch
 
 /**
- * 음원의 제목과 메타 정보. [onClickSource] 는 출처를 열 수 있을 때만 쓰인다.
+ * 음원의 제목과 메타 정보. [onClickSource] 는 출처를 열 수 있을 때만 쓰인다. 길게 누르면 그 주소를 복사한다.
  *
  * 출처는 웹 주소일 때만 누를 수 있다. 눌릴 수 없는 출처에 clickable 을 붙이면 눌러도 아무 일이
  * 일어나지 않는 자리가 생긴다.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AudioMediaDetailInfoView(
     data: AudioMediaDetailUiState,
     onClickSource: (url: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val clipboard = LocalClipboard.current
+    val toaster = rememberToaster()
+    val scope = rememberCoroutineScope()
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
             modifier = Modifier.padding(horizontal = screenHorizontalMargin),
@@ -136,7 +146,15 @@ fun AudioMediaDetailInfoView(
                     .padding(top = 12.dp)
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .clickable { onClickSource(data.webViewUrl) }
+                    .combinedClickable(
+                        onClick = { onClickSource(data.webViewUrl) },
+                        onLongClick = {
+                            scope.launch {
+                                clipboard.setClipEntry(textClipEntry(data.webViewUrl))
+                                toaster.show("출처를 복사했습니다.")
+                            }
+                        },
+                    )
                     .padding(horizontal = screenHorizontalMargin, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
