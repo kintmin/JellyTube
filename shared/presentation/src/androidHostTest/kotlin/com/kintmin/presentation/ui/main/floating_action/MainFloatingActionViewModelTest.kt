@@ -133,6 +133,44 @@ class MainFloatingActionViewModelTest {
     }
 
     @Test
+    fun `이 곡만 고른 뒤 같은 재생목록의 다른 영상은 묻지 않고 받는다`() = runTest {
+        val viewModel = viewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        viewModel.sendIntent(MainFloatingActionIntent.OnClickDownload("https://m.youtube.com/watch?v=a&list=PLx", 7))
+        viewModel.sendIntent(MainFloatingActionIntent.OnChooseSingleDownload)
+        viewModel.eventFlow.first()
+
+        val next = "https://m.youtube.com/watch?v=b&list=PLx&index=2"
+        viewModel.sendIntent(MainFloatingActionIntent.OnChangeUrl(next))
+        viewModel.sendIntent(MainFloatingActionIntent.OnClickDownload(next, 7))
+
+        assertNull(viewModel.uiState.value.downloadChoiceUrl)
+        assertEquals(MainFloatingActionEvent.Download(next, 7), viewModel.eventFlow.first())
+    }
+
+    @Test
+    fun `이 곡만 고른 재생목록을 떠났다가 돌아오면 다시 묻는다`() = runTest {
+        listOf(
+            "https://m.youtube.com/",
+            "https://m.youtube.com/watch?v=z",
+            "https://m.youtube.com/watch?v=z&list=PLy",
+        ).forEach { elsewhere ->
+            val viewModel = viewModel()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+            viewModel.sendIntent(MainFloatingActionIntent.OnClickDownload("https://m.youtube.com/watch?v=a&list=PLx", 7))
+            viewModel.sendIntent(MainFloatingActionIntent.OnChooseSingleDownload)
+            viewModel.eventFlow.first()
+
+            viewModel.sendIntent(MainFloatingActionIntent.OnChangeUrl(elsewhere))
+            val back = "https://m.youtube.com/watch?v=b&list=PLx"
+            viewModel.sendIntent(MainFloatingActionIntent.OnChangeUrl(back))
+            viewModel.sendIntent(MainFloatingActionIntent.OnClickDownload(back, 7))
+
+            assertEquals(elsewhere, back, viewModel.uiState.value.downloadChoiceUrl)
+        }
+    }
+
+    @Test
     fun `재생목록에서 연 영상에서 재생목록을 고르면 재생목록 받기로 간다`() = runTest {
         val viewModel = viewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
