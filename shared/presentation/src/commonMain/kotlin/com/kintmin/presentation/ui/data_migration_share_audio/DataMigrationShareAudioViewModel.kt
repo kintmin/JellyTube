@@ -60,6 +60,8 @@ class DataMigrationShareAudioViewModel constructor(
         when (intent) {
             is DataMigrationShareAudioIntent.OnChangeSearchText -> changeSearchText(intent.searchText)
             is DataMigrationShareAudioIntent.OnClickAudioItem -> checkItem(intent.audioMediaId)
+            is DataMigrationShareAudioIntent.OnDragSelectItems ->
+                checkedAudioMediaIdList.update { intent.checkedIds.toList() }
             DataMigrationShareAudioIntent.OnClickSelectAll -> selectAll()
             DataMigrationShareAudioIntent.OnClickClearCheckedList ->
                 checkedAudioMediaIdList.update { emptyList() }

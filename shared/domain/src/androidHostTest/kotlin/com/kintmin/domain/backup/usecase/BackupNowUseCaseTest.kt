@@ -10,6 +10,7 @@ import com.kintmin.domain.backup.model.BackupFolderUnavailableException
 import com.kintmin.domain.backup.model.BackupOutcome
 import com.kintmin.domain.backup.model.BackupStatus
 import com.kintmin.domain.backup.repository.BackupRepository
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationDownloadSettings
 import com.kintmin.domain.device_transfer.model.MigrationFile
@@ -35,7 +36,7 @@ class BackupNowUseCaseTest {
     private val backupRepository = mockk<BackupRepository> {
         every { getStatusFlow() } returns flowOf(BackupStatus(folder, null, null, null))
         coEvery { write(capture(written)) } returns Result.success(100)
-        coEvery { recordSuccess(any()) } returns Result.success(Unit)
+        coEvery { recordSuccess(any(), any()) } returns Result.success(Unit)
         coEvery { recordFailure(any(), any()) } returns Result.success(Unit)
         coEvery { resetBackupNoticeShown() } returns Result.success(Unit)
     }
@@ -58,7 +59,7 @@ class BackupNowUseCaseTest {
 
     private fun audio(id: Int, lyric: String? = null) = MigrationAudioMedia(
         id = id, source = "https://youtu.be/$id", name = "곡$id", artist = "", description = "", rawAudioDurationSeconds = 1,
-        audioFileName = "$id.m4a", imageFileName = null, lyricFileName = lyric, tjKaraokeNumber = null,
+        audioFile = MigrationAudioFile.App("$id.m4a"), imageFileName = null, lyricFileName = lyric, tjKaraokeNumber = null,
         editedAudioFileName = null, editedAudioDurationSeconds = null, createdTimeMillis = id.toLong(),
     )
 
@@ -71,7 +72,7 @@ class BackupNowUseCaseTest {
 
         assertEquals(BackupOutcome.SKIPPED_EMPTY, useCase(1_000).getOrThrow())
         coVerify(exactly = 0) { backupRepository.write(any()) }
-        coVerify(exactly = 0) { backupRepository.recordSuccess(any()) }
+        coVerify(exactly = 0) { backupRepository.recordSuccess(any(), any()) }
     }
 
     @Test
@@ -84,7 +85,7 @@ class BackupNowUseCaseTest {
         assertEquals(MigrationDownloadSettings(shouldInsertAtTop = true, playlistId = 5), written.captured.downloadSettings)
         assertEquals(1_000L, written.captured.createdAtMillis)
         assertNull(written.captured.installId)
-        coVerify { backupRepository.recordSuccess(1_000) }
+        coVerify { backupRepository.recordSuccess(1_000, 100) }
     }
 
     @Test
@@ -94,7 +95,7 @@ class BackupNowUseCaseTest {
 
         assertTrue(useCase(1_000).exceptionOrNull() is BackupFolderUnavailableException)
         coVerify { backupRepository.recordFailure(1_000, BackupFailureReason.FOLDER_UNAVAILABLE) }
-        coVerify(exactly = 0) { backupRepository.recordSuccess(any()) }
+        coVerify(exactly = 0) { backupRepository.recordSuccess(any(), any()) }
     }
 
     @Test

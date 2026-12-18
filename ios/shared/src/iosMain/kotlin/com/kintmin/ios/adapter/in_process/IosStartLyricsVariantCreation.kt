@@ -6,6 +6,7 @@ import com.kintmin.ios.notification.IosLocalNotification
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.ErrorLog
+import com.kintmin.presentation.app_scope.WorkResultToasts
 import com.kintmin.presentation.port.background_work.StartLyricsVariantCreation
 import com.kintmin.presentation.port.background_work.RunningTask
 import com.kintmin.presentation.port.background_work.WorkResultNotice
@@ -18,6 +19,7 @@ import kotlinx.coroutines.launch
 internal class IosStartLyricsVariantCreation(
     private val createLyricsVariantUseCase: CreateLyricsVariantUseCase,
     private val appLog: AppLog,
+    private val workResultToasts: WorkResultToasts,
     private val scope: CoroutineScope,
 ) : StartLyricsVariantCreation {
 
@@ -31,11 +33,11 @@ internal class IosStartLyricsVariantCreation(
                 createLyricsVariantUseCase(audioMediaId, lyricFileFullPath, variant, isUserEdit = true)
             }
                 .onSuccess {
-                    IosLocalNotification.show(WorkResultNotice.LyricsVariantCreation.Success(variant, audioMediaId))
+                    IosLocalNotification.show(WorkResultNotice.LyricsVariantCreation.Success(variant, audioMediaId), workResultToasts::show)
                 }
                 .onFailure { throwable ->
                     appLog.sendErrorLog(ErrorLog(LogTag.LYRICS, "가사 변형 만들기 실패", throwable))
-                    IosLocalNotification.show(WorkResultNotice.LyricsVariantCreation.Failure(variant))
+                    IosLocalNotification.show(WorkResultNotice.LyricsVariantCreation.Failure(variant), workResultToasts::show)
                 }
         }
         job.join()

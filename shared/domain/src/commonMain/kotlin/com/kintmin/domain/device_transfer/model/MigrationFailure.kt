@@ -16,6 +16,7 @@ data class MigrationFailure(
             MigrationFailureReason.MISSING_ON_SENDER,
             MigrationFailureReason.UNSUPPORTED_FORMAT,
             MigrationFailureReason.NOT_RESTORABLE,
+            MigrationFailureReason.DEVICE_AUDIO_NOT_FOUND,
             -> false
         }
 }

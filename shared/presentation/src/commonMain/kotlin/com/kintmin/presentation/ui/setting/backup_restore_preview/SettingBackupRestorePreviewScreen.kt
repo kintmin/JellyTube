@@ -38,6 +38,8 @@ import com.kintmin.presentation.designsystem.component.dialog.JellyTubeConfirmDi
 import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
+import com.kintmin.presentation.platform.device.AppPermission
+import com.kintmin.presentation.platform.device.rememberPermissionController
 import com.kintmin.presentation.platform.screen.KeepScreenOnEffect
 import com.kintmin.presentation.ui.setting.backup_restore_preview.view.RestorePreviewView
 import com.kintmin.presentation.ui.setting.backup_restore_preview.view.RestoreResultView
@@ -53,12 +55,22 @@ fun SettingBackupRestorePreviewScreen(
 ) {
     val viewModel = koinViewModel<SettingBackupRestorePreviewViewModel>()
     val uiState by viewModel.uiState.collectAsState()
+    val permissionController = rememberPermissionController()
 
     LaunchedEffect(Unit) {
         viewModel.eventFlow.collect { event ->
             when (event) {
                 SettingBackupRestorePreviewEvent.NavigateToBack -> navigateToBack()
                 SettingBackupRestorePreviewEvent.NavigateToBackupRestore -> navigateToBackupRestore()
+                // 이미 허용돼 있으면 request 가 결과를 부르지 않는다.
+                SettingBackupRestorePreviewEvent.RequestDeviceAudioPermission ->
+                    if (permissionController.isGranted(AppPermission.DeviceAudio)) {
+                        viewModel.sendIntent(SettingBackupRestorePreviewIntent.OnDeviceAudioPermissionAnswered)
+                    } else {
+                        permissionController.request(listOf(AppPermission.DeviceAudio)) {
+                            viewModel.sendIntent(SettingBackupRestorePreviewIntent.OnDeviceAudioPermissionAnswered)
+                        }
+                    }
             }
         }
     }

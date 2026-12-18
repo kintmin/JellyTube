@@ -56,10 +56,10 @@ internal fun iosAdapterModule(
     single<FileShareServerController> { IosFileShareServerController(get(), get(), get()) }
     single<ReceiveKeepAlive> { IosReceiveKeepAlive() }
     single { IosDownloadTargetStore() }
-    single<StartYoutubeDownload> { IosStartYoutubeDownload(get(), get(), get(), get(), get(), get(AppScope)) }
-    single<StartAnomalyDataCheck> { IosStartAnomalyDataCheck(get(), get(), get(AppScope)) }
-    single<StartLyricsVariantCreation> { IosStartLyricsVariantCreation(get(), get(), get(AppScope)) }
-    single<StartAudioEditSave> { IosStartAudioEditSave(get(), get(), get(), get(), get(AppScope)) }
+    single<StartYoutubeDownload> { IosStartYoutubeDownload(get(), get(), get(), get(), get(), get(), get(AppScope)) }
+    single<StartAnomalyDataCheck> { IosStartAnomalyDataCheck(get(), get(), get(), get(AppScope)) }
+    single<StartLyricsVariantCreation> { IosStartLyricsVariantCreation(get(), get(), get(), get(AppScope)) }
+    single<StartAudioEditSave> { IosStartAudioEditSave(get(), get(), get(), get(), get(), get(AppScope)) }
     single<MigrationReceiveKeepAlive> { IosMigrationReceiveKeepAlive() }
     single<BulkDownloadKeepAlive> { IosBulkDownloadKeepAlive() }
     single<DataMigrationSendController> { IosDataMigrationSendController(get(), get(), get()) }

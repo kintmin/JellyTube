@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Deselect
 import androidx.compose.material.icons.rounded.LibraryMusic
@@ -23,6 +24,7 @@ import com.kintmin.presentation.designsystem.component.BottomActionButton
 import com.kintmin.presentation.designsystem.component.list.EmptyStateView
 import com.kintmin.presentation.designsystem.component.top_app_bar.SelectionTopAppBar
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.gesture.dragToSelect
 import com.kintmin.presentation.ui.data_migration_share_playlist.list.DataMigrationSharePlaylistListItemView
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -91,10 +93,18 @@ fun DataMigrationSharePlaylistScreen(
             )
             return@Scaffold
         }
+        val listState = rememberLazyListState()
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding()),
+                .padding(top = innerPadding.calculateTopPadding())
+                .dragToSelect(
+                    listState = listState,
+                    selectableIds = uiState.playlistList.map { it.id },
+                    checkedIds = uiState.checkedPlaylistIdList.toSet(),
+                    onCheckedIdsChange = { sendIntent(DataMigrationSharePlaylistIntent.OnDragSelectItems(it)) },
+                ),
+            state = listState,
             contentPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding()),
         ) {
             items(

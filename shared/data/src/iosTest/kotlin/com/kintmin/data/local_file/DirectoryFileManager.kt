@@ -33,6 +33,7 @@ internal class DirectoryFileManager(private val root: Path) : FileManager {
     override suspend fun resolveDeviceAudioUri(contentUriString: String): Result<String?> = TODO()
     override suspend fun readDeviceAudio(uri: String): Result<DeviceAudioMetadataDto> = TODO()
     override suspend fun canReadDeviceAudio(uri: String): Boolean = TODO()
+    override suspend fun extractDeviceAudioImage(uri: String): Result<String?> = TODO()
     override suspend fun saveUploadedAudio(sourceFileFullPath: String, originalFileName: String): Result<CopiedAudioDto> = TODO()
     override suspend fun exportAudioToPublicStorage(
         sourceAudioFileFullPath: String,

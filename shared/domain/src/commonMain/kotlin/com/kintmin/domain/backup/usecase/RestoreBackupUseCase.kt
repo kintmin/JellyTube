@@ -7,7 +7,9 @@ import com.kintmin.domain.audio_media.rule.SourceKey
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.backup.model.BackupContent
 import com.kintmin.domain.backup.repository.BackupRepository
+import com.kintmin.domain.backup.rule.withExistingDeviceAudioSources
 import com.kintmin.domain.common.suspendRunCatching
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationFailure
 import com.kintmin.domain.device_transfer.model.MigrationFailureReason
@@ -50,15 +52,31 @@ class RestoreBackupUseCase(
         // 계획은 이 기기에 시스템 플레이리스트가 다 있어야 세울 수 있다.
         playlistRepository.ensureSystemPlaylists().getOrThrow()
         val target = dataMigrationRepository.fetchSnapshot().getOrThrow()
-        val source = backup.snapshot.withoutUnrecoverableFiles()
+        val source = backup.snapshot.withoutUnrecoverableFiles().withExistingDeviceAudioSources(target)
         val secretIds = source.secretAudioMediaIds()
         val newAudios = MigrationPlanner.plan(source, target).newAudioMedias
-
-        val (redownloadable, notRestorable) = newAudios.partition { YoutubeUrl.videoIdOf(it.source) != null }
-        notRestorable.forEach { log("원본이 유튜브가 아니라 복원하지 않음: ${it.logText(secretIds)}") }
-        val failures = notRestorable.map { MigrationFailure(it.name, MigrationFailureReason.NOT_RESTORABLE) }.toMutableList()
-
         val staged = dataMigrationRepository.fetchStagedFiles(MigrationStagingArea.RESTORE).getOrThrow()
+
+        // 기기에 같은 파일이 있으면 다시 받지 않고 잇는다. 찾지 못한 곡은 다시 받을 수 있을 때만 받는다.
+        // 곡마다 파일을 끝까지 읽어 오래 걸리므로 진행을 알린다.
+        val deviceAudios = newAudios.filter { it.audioFile is MigrationAudioFile.Device }
+        val linked = deviceAudios.mapIndexedNotNull { index, audio ->
+            linkDeviceAudio(audio, secretIds, staged, backup.lyrics)
+                .also { onProgress(MigrationProgress(MigrationStage.PLANNING, doneCount = index + 1, totalCount = deviceAudios.size)) }
+                ?.let { audio.id to it }
+        }.toMap()
+        val (redownloadable, notRestorable) = newAudios.filter { it.id !in linked }
+            .partition { YoutubeUrl.videoIdOf(it.source) != null }
+        val failures = notRestorable.map { audio ->
+            if (audio.audioFile is MigrationAudioFile.Device) {
+                log("기기에서 원본 파일을 찾지 못해 복원하지 않음: ${audio.logText(secretIds)}")
+                MigrationFailure(audio.name, MigrationFailureReason.DEVICE_AUDIO_NOT_FOUND)
+            } else {
+                log("원본이 유튜브가 아니라 복원하지 않음: ${audio.logText(secretIds)}")
+                MigrationFailure(audio.name, MigrationFailureReason.NOT_RESTORABLE)
+            }
+        }.toMutableList()
+
         val total = redownloadable.size
         onProgress(MigrationProgress(MigrationStage.REDOWNLOAD, doneCount = 0, totalCount = total))
         val results = ParallelDownloader.run(
@@ -66,7 +84,7 @@ class RestoreBackupUseCase(
             shouldRetry = { it.downloadFailureCause.isRetryable },
             onDone = { onProgress(MigrationProgress(MigrationStage.REDOWNLOAD, doneCount = it, totalCount = total)) },
         ) { audio -> restore(audio, secretIds, staged, backup.lyrics) }
-        val restored = mutableMapOf<Int, MigrationAudioMedia>()
+        val restored = linked.toMutableMap()
         redownloadable.zip(results).forEach { (audio, result) ->
             result
                 .onSuccess { restored[audio.id] = it }
@@ -101,7 +119,7 @@ class RestoreBackupUseCase(
         MigrationSummary(
             newAudioMediaCount = plan.newAudioMedias.size,
             newPlaylistCount = plan.newPlaylists.size,
-            redownloadedCount = restored.size,
+            redownloadedCount = restored.size - linked.size,
             failures = failures,
         ).also { log("복원 완료: ${it.logText()}") }
     }.onFailure {
@@ -117,13 +135,32 @@ class RestoreBackupUseCase(
         }.onFailure { logError("설치 값 이어받기 실패", it) }
     }
 
+    /** 이어지지 않으면 null. */
+    private suspend fun linkDeviceAudio(
+        audio: MigrationAudioMedia,
+        secretIds: Set<Int>,
+        staged: Set<MigrationFile>,
+        lyrics: Map<String, String>,
+    ): MigrationAudioMedia? {
+        val deviceAudio = audio.audioFile as? MigrationAudioFile.Device ?: return null
+        val match = dataMigrationRepository.matchDeviceAudio(MigrationStagingArea.RESTORE, deviceAudio)
+            .getOrElse { error ->
+                logError("기기 원본 확인 실패: ${audio.logText(secretIds)}", error)
+                return null
+            } ?: return null
+        return audio.copy(
+            imageFileName = match.imageFileName ?: audio.imageFileName?.let { stageThumbnail(audio, secretIds, it, staged) },
+            lyricFileName = audio.lyricFileName?.let { stageLyric(it, lyrics, staged) },
+        )
+    }
+
     private suspend fun restore(
         audio: MigrationAudioMedia,
         secretIds: Set<Int>,
         staged: Set<MigrationFile>,
         lyrics: Map<String, String>,
     ): MigrationAudioMedia {
-        val base = baseNameOf(audio.audioFileName) ?: "restore-${audio.id}"
+        val base = audio.appAudioFile?.name?.let(::baseNameOf) ?: "restore-${audio.id}"
         val stagedAudio = staged.firstOrNull { it.kind == MigrationFileKind.AUDIO && it.baseName == base }
         var duration = audio.rawAudioDurationSeconds
         val audioFileName = stagedAudio?.name ?: run {
@@ -142,7 +179,7 @@ class RestoreBackupUseCase(
             name
         }
         return audio.copy(
-            audioFileName = audioFileName,
+            audioFile = MigrationAudioFile.App(audioFileName),
             rawAudioDurationSeconds = duration,
             imageFileName = audio.imageFileName?.let { stageThumbnail(audio, secretIds, it, staged) },
             lyricFileName = audio.lyricFileName?.let { stageLyric(it, lyrics, staged) },

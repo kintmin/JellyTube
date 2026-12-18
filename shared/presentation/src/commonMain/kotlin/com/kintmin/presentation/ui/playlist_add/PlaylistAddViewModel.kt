@@ -61,7 +61,7 @@ class PlaylistAddViewModel constructor(
                     isChecked = data.audioMedia.id in checkedIds
                 )
             },
-            checkedItemCount = checkedIds.size,
+            checkedItemIds = checkedIds.toSet(),
             playlistName = playlistName,
             isSecretTarget = isSecretTarget,
         )

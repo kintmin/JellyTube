@@ -18,4 +18,7 @@ enum class MigrationFailureReason {
 
     /** 백업에는 음원 파일이 없는데 원본 주소가 유튜브가 아니라 다시 받을 수 없다. */
     NOT_RESTORABLE,
+
+    /** 기기 파일을 가리키던 곡인데 이 기기에서 같은 파일을 찾지 못했고, 원본 주소도 유튜브가 아니다. */
+    DEVICE_AUDIO_NOT_FOUND,
 }

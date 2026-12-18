@@ -5,8 +5,8 @@ import com.kintmin.domain.audio_edit.model.BlankEditedAudioName
 import com.kintmin.domain.audio_edit.model.EmptyAudioEditSegment
 import com.kintmin.domain.audio_edit.repository.AudioEditRepository
 import com.kintmin.domain.audio_media.model.AudioMedia
-import com.kintmin.domain.audio_track.usecase.FetchPlaylistIdOnDownloadFlowUseCase
 import com.kintmin.domain.audio_track.usecase.FetchShouldInsertAtTopOnDownloadFlowUseCase
+import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
 import com.kintmin.log.AppLog
 import com.kintmin.log.model.DebugLog
 import kotlinx.coroutines.flow.first
@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.first
 class SaveEditedAudioAsNewMediaUseCase constructor(
     private val audioEditRepository: AudioEditRepository,
     private val fetchShouldInsertAtTopOnDownloadFlowUseCase: FetchShouldInsertAtTopOnDownloadFlowUseCase,
-    private val fetchPlaylistIdOnDownloadFlowUseCase: FetchPlaylistIdOnDownloadFlowUseCase,
+    private val fetchDownloadTargetPlaylistsFlowUseCase: FetchDownloadTargetPlaylistsFlowUseCase,
     private val appLog: AppLog,
 ) {
     suspend operator fun invoke(
@@ -38,7 +38,7 @@ class SaveEditedAudioAsNewMediaUseCase constructor(
                 audioMediaId = audioMediaId,
                 parts = parts,
                 name = name.trim(),
-                playlistIdOnDownload = fetchPlaylistIdOnDownloadFlowUseCase().first(),
+                playlistIdOnDownload = fetchDownloadTargetPlaylistsFlowUseCase().first().targetId,
                 shouldInsertAtTopOnDownload = fetchShouldInsertAtTopOnDownloadFlowUseCase().first(),
             )
 

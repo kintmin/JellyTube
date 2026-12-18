@@ -25,14 +25,14 @@ class AnomalyDataCheckWorker(
     override suspend fun doWork(): Result {
         cleanupAnomalousDataUseCase()
             .onSuccess { anomalyCount ->
-                pushNotificationManager.sendNotification(
+                pushNotificationManager.sendWorkResult(
                     AnomalyCheckResultNotification(WorkResultNotice.AnomalyCheck.Success(anomalyCount)),
                 )
                 return Result.success()
             }
             .onFailure {
                 appLog.sendDebugLog(DebugLog(LogTag.AUDIO_MEDIA, "이상 데이터 점검 실패"))
-                pushNotificationManager.sendNotification(
+                pushNotificationManager.sendWorkResult(
                     AnomalyCheckResultNotification(WorkResultNotice.AnomalyCheck.Failure),
                 )
             }

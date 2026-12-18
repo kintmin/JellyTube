@@ -56,6 +56,7 @@ class SettingViewModelVersionTileTest {
         executeAnomalyDataCheck = mockk(relaxed = true),
         stepMeasurementController = mockk(relaxed = true),
         checkAppUpdateUseCase = checkAppUpdate,
+        notificationNotice = mockk(relaxed = true),
     )
 
     @Test

@@ -1,5 +1,6 @@
 package com.kintmin.domain.device_transfer.rule
 
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationFile
 import com.kintmin.domain.device_transfer.model.MigrationFileKind
@@ -16,9 +17,10 @@ class MigrationFilesTest {
 
     private val audio = MigrationAudioMedia(
         id = 1, source = "s", name = "곡", artist = "", description = "", rawAudioDurationSeconds = 100,
-        audioFileName = "a.m4a", imageFileName = "a.jpg", lyricFileName = "a.lrc", tjKaraokeNumber = null,
+        audioFile = MigrationAudioFile.App("a.m4a"), imageFileName = "a.jpg", lyricFileName = "a.lrc", tjKaraokeNumber = null,
         editedAudioFileName = "e.m4a", editedAudioDurationSeconds = 90, createdTimeMillis = 0,
     )
+    private val deviceAudio = audio.copy(audioFile = MigrationAudioFile.Device("content://media/external/audio/media/1", "abc"))
     private val playlist = MigrationPlaylist(2, "A", "", "p.jpg", 1, PlaylistType.USER, 0)
     private val snapshot = MigrationSnapshot(listOf(audio), listOf(playlist), emptyList(), emptyList(), emptyList())
 
@@ -46,6 +48,20 @@ class MigrationFilesTest {
         val all = MigrationFiles.referencedBy(snapshot.audioMedias, snapshot.playlists)
 
         assertEquals(snapshot, MigrationFiles.keepAvailable(snapshot, all))
+    }
+
+    @Test
+    fun `기기 파일을 가리키는 곡은 옮겨 올 음원을 요구하지 않는다`() {
+        val device = deviceAudio.copy(editedAudioFileName = null, editedAudioDurationSeconds = null)
+
+        assertTrue(MigrationFiles.referencedBy(listOf(device), emptyList()).none { it.kind == MigrationFileKind.AUDIO })
+    }
+
+    @Test
+    fun `기기 파일을 가리키는 곡은 받은 파일이 없으므로 이전에서 뺀다`() {
+        val all = MigrationFiles.referencedBy(snapshot.audioMedias, snapshot.playlists)
+
+        assertTrue(MigrationFiles.keepAvailable(snapshot.copy(audioMedias = listOf(deviceAudio)), all).audioMedias.isEmpty())
     }
 
     @Test

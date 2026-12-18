@@ -5,6 +5,9 @@ import com.kintmin.presentation.mvi.ThrottledIntent
 sealed interface SettingBackupRestorePreviewIntent {
     data object OnClickStartRestore : SettingBackupRestorePreviewIntent
 
+    /** 허용 여부와 무관하게 복원을 이어 간다. 거부하면 기기 파일을 찾지 못한 곡으로 처리된다. */
+    data object OnDeviceAudioPermissionAnswered : SettingBackupRestorePreviewIntent
+
     /** Wi-Fi 가 아닌데도 복원하겠다고 했다. */
     data object OnConfirmCellularRestore : SettingBackupRestorePreviewIntent
     data object OnDismissCellularRestore : SettingBackupRestorePreviewIntent

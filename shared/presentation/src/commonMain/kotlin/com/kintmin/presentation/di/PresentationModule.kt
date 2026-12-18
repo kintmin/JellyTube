@@ -2,12 +2,14 @@ package com.kintmin.presentation.di
 
 import com.kintmin.domain.audio_media.port.RefreshQueuedAudioMediaInfo
 import com.kintmin.presentation.app_scope.ListenHistoryRecorder
+import com.kintmin.presentation.app_scope.NotificationNotice
 import com.kintmin.presentation.app_scope.PlaybackLog
 import com.kintmin.presentation.app_scope.RefreshQueuedAudioMediaInfoImpl
 import com.kintmin.presentation.app_scope.RepeatRangeRunner
 import com.kintmin.presentation.app_scope.SecretModeRunner
 import com.kintmin.presentation.app_scope.SleepTimerRunner
 import com.kintmin.presentation.app_scope.UnavailableAudioRecorder
+import com.kintmin.presentation.app_scope.WorkResultToasts
 import com.kintmin.presentation.AppViewModel
 import com.kintmin.presentation.ui.audio_add.AudioAddViewModel
 import com.kintmin.presentation.ui.audio_edit.AudioEditViewModel
@@ -72,6 +74,8 @@ val presentationModule: Module = module {
     single { UnavailableAudioRecorder(get(), get(AppScope)) }
     single { SecretModeRunner(get(), get(), get(), get(), get(), get(), scope = get(AppScope)) }
     single<RefreshQueuedAudioMediaInfo> { RefreshQueuedAudioMediaInfoImpl(get(), get(), get(AppScope)) }
+    single { NotificationNotice(get(), get(), get(AppScope)) }
+    single { WorkResultToasts() }
     // 지연 생성하면 첫 재생 로그가 자기 자신을 만들면서 찍혀, 비밀 곡 목록이 아직 비어 있다.
     single(createdAtStart = true) { PlaybackLog(get(), get(), get(AppScope)) }
     factory { ListeningModeEntry(get(), get(), get()) }

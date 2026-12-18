@@ -1,5 +1,6 @@
 package com.kintmin.data.file_share
 
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationDownloadSettings
 import com.kintmin.domain.device_transfer.model.MigrationEditProject
@@ -107,6 +108,7 @@ private fun MigrationThumbnailEditDto.toDomain() = MigrationThumbnailEdit(
     imageFileNames = imageFileNames,
 )
 
+// 기기 원본은 형식에 따로 적지 않고 음원 이름에 담는다. 옛 백업도 같은 이름이다.
 private fun MigrationAudioMedia.toDto() = MigrationAudioMediaDto(
     id = id,
     source = source,
@@ -114,7 +116,10 @@ private fun MigrationAudioMedia.toDto() = MigrationAudioMediaDto(
     artist = artist,
     description = description,
     rawAudioDurationSeconds = rawAudioDurationSeconds,
-    audioFileName = audioFileName,
+    audioFileName = when (val file = audioFile) {
+        is MigrationAudioFile.App -> file.name
+        is MigrationAudioFile.Device -> DeviceAudioTransferName.build(file.sha256, file.uri)
+    },
     imageFileName = imageFileName,
     lyricFileName = lyricFileName,
     tjKaraokeNumber = tjKaraokeNumber,
@@ -132,7 +137,7 @@ private fun MigrationAudioMediaDto.toDomain() = MigrationAudioMedia(
     artist = artist,
     description = description,
     rawAudioDurationSeconds = rawAudioDurationSeconds,
-    audioFileName = audioFileName,
+    audioFile = DeviceAudioTransferName.deviceAudioOf(audioFileName) ?: MigrationAudioFile.App(audioFileName),
     imageFileName = imageFileName,
     lyricFileName = lyricFileName,
     tjKaraokeNumber = tjKaraokeNumber,

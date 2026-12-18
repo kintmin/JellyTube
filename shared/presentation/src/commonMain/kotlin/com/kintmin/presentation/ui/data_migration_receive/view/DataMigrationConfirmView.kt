@@ -190,7 +190,7 @@ private fun DataMigrationConfirmViewPreview() {
                     DataMigrationConfirmPlaylistItem(2, "공유받은 즐겨찾기", 4, isSecret = false, isConflicting = false, isMerging = false),
                 ),
                 secretPlaylistCount = 1,
-                destinationCandidates = listOf(DownloadPlaylistUiState(1, "미분류", isSelected = true, isSecret = false)),
+                destinationCandidates = listOf(DownloadPlaylistUiState(1, "미분류", isSelected = true, isSecret = false, isUncategorized = true)),
                 receiveBytesWithoutSecret = 120_000_000,
                 availableStorageBytes = 80_000_000,
             ),

@@ -6,6 +6,7 @@ import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_db.model.AudioMediaEntity
 import com.kintmin.data.local_db.model.StepEntity
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationEditProject
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
@@ -57,7 +58,7 @@ class AudioMediaFacadeMigrationTest {
 
     private fun audio(id: Int, source: String) = MigrationAudioMedia(
         id = id, source = source, name = "곡$id", artist = "", description = "", rawAudioDurationSeconds = 100,
-        audioFileName = "$id.m4a", imageFileName = "$id.jpg", lyricFileName = null, tjKaraokeNumber = null,
+        audioFile = MigrationAudioFile.App("$id.m4a"), imageFileName = "$id.jpg", lyricFileName = null, tjKaraokeNumber = null,
         editedAudioFileName = null, editedAudioDurationSeconds = null, createdTimeMillis = id.toLong(),
     )
 

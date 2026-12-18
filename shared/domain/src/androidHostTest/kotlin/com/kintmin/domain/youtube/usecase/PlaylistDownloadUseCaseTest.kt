@@ -23,10 +23,14 @@ import com.kintmin.domain.youtube.model.PlaylistDownloadFailure
 import com.kintmin.domain.youtube.model.YoutubePlaylist
 import com.kintmin.domain.youtube.model.YoutubePlaylistEntry
 import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
+import com.kintmin.log.model.DebugLog
+import com.kintmin.log.model.ErrorLog
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -130,11 +134,18 @@ class PlaylistDownloadUseCaseTest {
 
     private fun downloadUseCase() = DownloadYoutubePlaylistUseCase(
         audioMediaRepository, audioTrackRepository, playlistRepository, secretModeRepository, addNewPlaylist, downloadAudio,
-        downloadLyrics, mockk<AppLog>(relaxed = true),
+        downloadLyrics, downloadLog,
     )
 
+    private val debugLogs = mutableListOf<DebugLog>()
+    private val downloadLog = mockk<AppLog>(relaxed = true) {
+        every { sendDebugLog(any()) } answers { debugLogs += firstArg<DebugLog>() }
+    }
+
+    private val previewLog = mockk<AppLog>(relaxed = true)
+
     private fun previewUseCase() = PreviewPlaylistDownloadUseCase(
-        youtubeRepository, audioMediaRepository, playlistRepository, secretModeRepository,
+        youtubeRepository, audioMediaRepository, playlistRepository, secretModeRepository, previewLog,
     )
 
     @Test
@@ -304,6 +315,37 @@ class PlaylistDownloadUseCaseTest {
     }
 
     @Test
+    fun `재생목록을 읽지 못하면 붙여 넣은 원문 대신 재생목록 주소와 원인을 오류 로그로 보낸다`() = runTest {
+        val error = IllegalStateException("No playlist entries in page")
+        coEvery { youtubeRepository.fetchYoutubePlaylist(any()) } returns Result.failure(error)
+
+        val result = previewUseCase()("https://youtu.be/secretVideo?list=PLx&si=sharer")
+
+        assertTrue(result.isFailure)
+        verify {
+            previewLog.sendErrorLog(
+                match {
+                    it.tag == LogTag.DOWNLOAD && it.throwable === error &&
+                        it.extras["url"] == "https://www.youtube.com/playlist?list=PLx"
+                },
+            )
+        }
+    }
+
+    @Test
+    fun `재생목록 주소가 아니면 붙여 넣은 원문을 로그 어디에도 싣지 않는다`() = runTest {
+        val logs = mutableListOf<ErrorLog>()
+        every { previewLog.sendErrorLog(capture(logs)) } returns Unit
+
+        val result = previewUseCase()("https://youtu.be/secretVideo?si=sharer")
+
+        assertTrue(result.isFailure)
+        val log = logs.single()
+        assertTrue(log.extras.isEmpty())
+        assertTrue("secretVideo" !in log.throwable?.message.orEmpty())
+    }
+
+    @Test
     fun `미리보기는 받아 둔 곡이 비공개가 돼도 이미 있는 곡으로 센다`() = runTest {
         owned = listOf(audio(7, "https://youtu.be/a"))
         coEvery { youtubeRepository.fetchYoutubePlaylist("https://www.youtube.com/playlist?list=PLx") } returns
@@ -337,6 +379,7 @@ class PlaylistDownloadUseCaseTest {
         val summary = downloadUseCase()(YoutubePlaylist("목록", listOf(entry("a"), entry("b"))), moveSecretOnDevice = true) {}.getOrThrow()
 
         coVerify { audioTrackRepository.releaseFromSecretAndAddTrack(50, listOf(7)) }
+        assertTrue(debugLogs.any { it.tag == LogTag.DOWNLOAD && "audioMediaIds=[7]" in it.message })
         assertEquals(listOf(100, 7), tracks)
         assertEquals(1, summary.alreadyOnDeviceCount)
         assertEquals(0, summary.secretKeptCount)

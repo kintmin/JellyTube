@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.main.floating_action
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +24,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -53,6 +55,10 @@ fun MainFloatingActionButton(
                 is MainFloatingActionEvent.ShowToast -> toaster.show(event.message)
             }
         }
+    }
+
+    LaunchedEffect(currentUrl) {
+        viewModel.sendIntent(MainFloatingActionIntent.OnChangeUrl(currentUrl))
     }
 
     MainFloatingActionButton(
@@ -90,8 +96,12 @@ fun MainFloatingActionButton(
         onDismiss = { sendIntent(MainFloatingActionIntent.OnDismissDownloadChoice) },
     )
 
+    // 받을 곳을 읽기 전 글자로 먼저 그리면 버튼 폭이 바뀌며 깜박인다. 자리는 남겨 위 버튼이 밀리지 않게 한다.
+    val contentAlpha by animateFloatAsState(if (uiState.isDownloadTargetReady) 1f else 0f)
     Surface(
-        modifier = Modifier.padding(bottom = 48.dp),
+        modifier = Modifier
+            .padding(bottom = 48.dp)
+            .graphicsLayer { alpha = contentAlpha },
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = FAB_CONTAINER_ALPHA),
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,

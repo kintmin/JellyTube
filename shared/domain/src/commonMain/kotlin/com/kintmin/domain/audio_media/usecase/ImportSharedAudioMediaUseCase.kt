@@ -2,10 +2,10 @@ package com.kintmin.domain.audio_media.usecase
 
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
-import com.kintmin.domain.audio_track.usecase.FetchPlaylistIdOnDownloadFlowUseCase
 import com.kintmin.domain.audio_track.usecase.FetchShouldInsertAtTopOnDownloadFlowUseCase
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.playlist.repository.PlaylistRepository
+import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
 import com.kintmin.domain.secret_mode.rule.isSecretTarget
 import com.kintmin.log.AppLog
 import com.kintmin.log.model.DebugLog
@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.first
 class ImportSharedAudioMediaUseCase constructor(
     private val audioMediaRepository: AudioMediaRepository,
     private val fetchShouldInsertAtTopOnDownloadFlowUseCase: FetchShouldInsertAtTopOnDownloadFlowUseCase,
-    private val fetchPlaylistIdOnDownloadFlowUseCase: FetchPlaylistIdOnDownloadFlowUseCase,
+    private val fetchDownloadTargetPlaylistsFlowUseCase: FetchDownloadTargetPlaylistsFlowUseCase,
     private val playlistRepository: PlaylistRepository,
     private val appLog: AppLog,
 ) {
@@ -28,7 +28,7 @@ class ImportSharedAudioMediaUseCase constructor(
         // 담을 곳을 확인하기 전에 실패하면 비밀 곡일 수 있어 가린다.
         var isSecret = true
         return suspendRunCatching {
-            val playlistId = playlistIdOverride ?: fetchPlaylistIdOnDownloadFlowUseCase().first()
+            val playlistId = playlistIdOverride ?: fetchDownloadTargetPlaylistsFlowUseCase().first().targetId
             isSecret = playlistRepository.isSecretTarget(playlistId, appLog)
             audioMediaRepository.importSharedAudio(
                 contentUriString = contentUriString,

@@ -164,6 +164,8 @@ internal class AudioMediaRepositoryImpl constructor(
         downloadingSources.update { it - source }
     }
 
+    override fun isDownloading(source: String): Boolean = source in downloadingSources.value
+
     override fun getAudioMediaListBySecretFlow(): Flow<AudioMediaListBySecret> =
         audioMediaDao.getAudioMediaWithSecretListFlow().map { list ->
             val (secret, general) = list.partition { it.isSecret }
@@ -215,7 +217,7 @@ internal class AudioMediaRepositoryImpl constructor(
     override suspend fun updateKaraokeNumber(id: Int, tjKaraokeNumber: String): Result<Unit> {
         return withContext(Dispatchers.IO) {
             suspendRunCatching {
-                audioMediaDao.updateKaraokeNumber(id, tjKaraokeNumber)
+                audioMediaFacade.setKaraokeNumber(id, tjKaraokeNumber)
             }
         }
     }
@@ -223,7 +225,7 @@ internal class AudioMediaRepositoryImpl constructor(
     override suspend fun clearKaraokeNumber(id: Int): Result<Unit> {
         return withContext(Dispatchers.IO) {
             suspendRunCatching {
-                audioMediaDao.clearKaraokeNumber(id)
+                audioMediaFacade.setKaraokeNumber(id, tjKaraokeNumber = null)
             }
         }
     }

@@ -1,14 +1,8 @@
 package com.kintmin.data.repository_impl
 
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.emptyPreferences
 import com.kintmin.data.local_datastore.DatastoreUtilImpl
+import com.kintmin.data.local_datastore.InMemoryDataStore
 import com.kintmin.domain.listening_mode.model.ListeningModeSession
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -71,16 +65,5 @@ class ListeningModeRepositoryImplTest {
         currentProcess.clearPreviousProcessSession()
 
         assertEquals(renewed, ListeningModeRepositoryImpl(dataStore, DatastoreUtilImpl(dataStore), processId = "next").getPreviousProcessSession().getOrThrow())
-    }
-
-    // 파일 DataStore 는 Windows 에서 임시 파일 이름 바꾸기가 실패해 쓰기가 들쭉날쭉하다.
-    private class InMemoryDataStore : DataStore<Preferences> {
-        private val state = MutableStateFlow(emptyPreferences())
-        private val mutex = Mutex()
-
-        override val data: Flow<Preferences> = state
-
-        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
-            mutex.withLock { transform(state.value).also { state.value = it } }
     }
 }

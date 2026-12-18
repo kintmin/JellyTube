@@ -265,6 +265,8 @@ internal class FileManagerImpl : FileManager {
 
     override suspend fun canReadDeviceAudio(uri: String): Boolean = false
 
+    override suspend fun extractDeviceAudioImage(uri: String): Result<String?> = unsupported()
+
     override suspend fun computeSha256(location: String): Result<String> = unsupported()
 
     override suspend fun exportAudioToMusicFolder(sourceAudioFileFullPath: String, title: String, artist: String?): Result<String> = unsupported()

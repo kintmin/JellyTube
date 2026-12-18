@@ -28,6 +28,9 @@ class MainFloatingActionViewModel constructor(
     private val isPlaylistBottomSheetVisible = MutableStateFlow(false)
     private val pendingDownloadChoice = MutableStateFlow<PendingDownloadChoice?>(null)
 
+    /** "이 곡만" 을 고른 재생목록. 그 재생목록을 떠나기 전까지는 다시 묻지 않는다. */
+    private var singleOnlyPlaylistId: String? = null
+
     private val eventChannel = Channel<MainFloatingActionEvent>(Channel.BUFFERED)
     val eventFlow = eventChannel.receiveAsFlow()
 
@@ -42,6 +45,7 @@ class MainFloatingActionViewModel constructor(
                 name = if (playlist.type == PlaylistType.UNCATEGORIZED) PlaylistType.UNCATEGORIZED.defaultName else playlist.name,
                 isSelected = playlist.id == downloadTarget.targetId,
                 isSecret = playlist.type.isSecret,
+                isUncategorized = playlist.type == PlaylistType.UNCATEGORIZED,
             )
         }
 
@@ -84,7 +88,10 @@ class MainFloatingActionViewModel constructor(
             }
             is MainFloatingActionIntent.OnCreatePlaylist -> createPlaylistAsDownloadTarget(intent.title)
             MainFloatingActionIntent.OnChooseSingleDownload -> {
-                pendingDownloadChoice.value?.let { send(MainFloatingActionEvent.Download(it.url, it.playlistId)) }
+                pendingDownloadChoice.value?.let {
+                    singleOnlyPlaylistId = YoutubeUrl.playlistIdOf(it.url)
+                    send(MainFloatingActionEvent.Download(it.url, it.playlistId))
+                }
                 pendingDownloadChoice.value = null
             }
             MainFloatingActionIntent.OnChoosePlaylistDownload -> {
@@ -93,6 +100,9 @@ class MainFloatingActionViewModel constructor(
             }
             MainFloatingActionIntent.OnDismissDownloadChoice -> {
                 pendingDownloadChoice.value = null
+            }
+            is MainFloatingActionIntent.OnChangeUrl -> {
+                if (YoutubeUrl.playlistIdOf(intent.url) != singleOnlyPlaylistId) singleOnlyPlaylistId = null
             }
         }
     }
@@ -121,7 +131,12 @@ class MainFloatingActionViewModel constructor(
         when (YoutubeUrl.kindOf(url)) {
             YoutubeUrlKind.VIDEO -> send(MainFloatingActionEvent.Download(url, playlistId))
             YoutubeUrlKind.PLAYLIST -> send(MainFloatingActionEvent.NavigateToPlaylistDownload(url))
-            YoutubeUrlKind.VIDEO_IN_PLAYLIST -> pendingDownloadChoice.value = PendingDownloadChoice(url, playlistId)
+            YoutubeUrlKind.VIDEO_IN_PLAYLIST ->
+                if (YoutubeUrl.playlistIdOf(url) == singleOnlyPlaylistId) {
+                    send(MainFloatingActionEvent.Download(url, playlistId))
+                } else {
+                    pendingDownloadChoice.value = PendingDownloadChoice(url, playlistId)
+                }
             YoutubeUrlKind.NOT_DOWNLOADABLE -> send(MainFloatingActionEvent.ShowToast("다운받을 영상이나 재생목록을 골라주세요."))
         }
     }

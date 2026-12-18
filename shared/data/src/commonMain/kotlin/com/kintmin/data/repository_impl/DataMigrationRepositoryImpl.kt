@@ -9,7 +9,9 @@ import com.kintmin.data.local_file.FileManager
 import com.kintmin.data.local_file.systemFileSystem
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.device_transfer.model.MigrationApplyResult
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
+import com.kintmin.domain.device_transfer.model.MigrationDeviceAudioMatch
 import com.kintmin.domain.device_transfer.model.MigrationEndpoint
 import com.kintmin.domain.device_transfer.model.MigrationExport
 import com.kintmin.domain.device_transfer.model.MigrationFile
@@ -71,11 +73,11 @@ class DataMigrationRepositoryImpl constructor(
         }
     }
 
-    // 읽지 못하는 기기 원본은 확장자 없이 남고, 크기를 못 읽어 목록에서도 빠진다.
+    // 받는 쪽에서는 보낸 기기 파일이 앱 파일이 된다. 확장자를 읽지 못하면 보낼 파일이 없어 받는 쪽이 그 곡을 뺀다.
     private suspend fun MigrationAudioMedia.withDeviceAudioExt(): MigrationAudioMedia {
-        val uri = DeviceAudioTransferName.uriOf(audioFileName) ?: return this
-        val ext = fileManager.getAudioFileExt(uri).getOrNull() ?: return this
-        return copy(audioFileName = DeviceAudioTransferName.withExt(audioFileName, ext))
+        val device = audioFile as? MigrationAudioFile.Device ?: return this
+        val ext = fileManager.getAudioFileExt(device.uri).getOrNull() ?: return this
+        return copy(audioFile = MigrationAudioFile.App(DeviceAudioTransferName.withExt(DeviceAudioTransferName.build(device.sha256, device.uri), ext)))
     }
 
     override suspend fun resolveFilePath(file: MigrationFile): Result<String> {
@@ -186,6 +188,37 @@ class DataMigrationRepositoryImpl constructor(
             val staged = stagedPath(area, file)
             fileSystem.createDirectories(staged.parent!!)
             fileSystem.moveFile(fileFullPath.toPath(), staged)
+        }
+    }
+
+    /**
+     * 그 URI 를 이미 이 기기의 다른 곡이 가리키면 잇지 않는다 — URI 는 곡마다 하나여야 한다.
+     * 읽을 수 없는 것은 실패가 아니라 찾지 못한 것이다. 권한이 없거나 파일이 없다.
+     */
+    override suspend fun matchDeviceAudio(
+        area: MigrationStagingArea,
+        deviceAudio: MigrationAudioFile.Device,
+    ): Result<MigrationDeviceAudioMatch?> = withContext(Dispatchers.IO) {
+        suspendRunCatching {
+            if (audioMediaFacade.existsDeviceAudio(deviceAudio.uri)) return@suspendRunCatching null
+            if (!fileManager.canReadDeviceAudio(deviceAudio.uri)) return@suspendRunCatching null
+            if (fileManager.computeSha256(deviceAudio.uri).getOrThrow() != deviceAudio.sha256) return@suspendRunCatching null
+            // 그림을 꺼내지 못해도 음원은 잇는다.
+            val imageFile = fileManager.extractDeviceAudioImage(deviceAudio.uri).getOrNull()
+                ?.let { MigrationFile(MigrationFileKind.IMAGE, it) }
+                ?: return@suspendRunCatching MigrationDeviceAudioMatch(imageFileName = null)
+            // 그림은 반영할 때 다른 파일과 함께 옮겨지도록 임시 공간에 둔다. 앱 자리에 두면 복원이 멈췄을 때 고아가 된다.
+            var imagePath: Path? = null
+            try {
+                imagePath = fileManager.getImageFileFullPath(imageFile.name).getOrThrow().toPath()
+                val staged = stagedPath(area, imageFile)
+                fileSystem.createDirectories(staged.parent!!)
+                fileSystem.moveFile(imagePath, staged)
+            } catch (e: Throwable) {
+                imagePath?.let { fileSystem.delete(it, mustExist = false) }
+                throw e
+            }
+            MigrationDeviceAudioMatch(imageFileName = imageFile.name)
         }
     }
 

@@ -5,4 +5,5 @@ data class DownloadPlaylistUiState(
     val name: String,
     val isSelected: Boolean,
     val isSecret: Boolean,
+    val isUncategorized: Boolean,
 )

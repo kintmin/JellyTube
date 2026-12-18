@@ -65,7 +65,7 @@ fun PlaylistAddScreen(
         navigateToBack = navigateToBack,
         playlistName = uiState.playlistName,
         dataList = uiState.audioList,
-        checkedItemCount = uiState.checkedItemCount,
+        checkedItemIds = uiState.checkedItemIds,
         isSecretTarget = uiState.isSecretTarget,
         sendIntent = mainViewModel::sendIntent,
     )
@@ -77,10 +77,11 @@ fun PlaylistAddScreen(
     navigateToBack: () -> Unit,
     playlistName: String,
     dataList: List<PlaylistAddListItemUiState>?,
-    checkedItemCount: Int,
+    checkedItemIds: Set<Int>,
     isSecretTarget: Boolean,
     sendIntent: (PlaylistAddIntent) -> Unit,
 ) {
+    val checkedItemCount = checkedItemIds.size
     var showSecretConfirmDialog by rememberSaveable { mutableStateOf(false) }
 
     JellyTubeConfirmDialog(
@@ -169,7 +170,8 @@ fun PlaylistAddScreen(
                         .dragToSelect(
                             listState = listState,
                             selectableIds = items.map { it.id },
-                            checkedIds = items.filter { it.isChecked }.map { it.id }.toSet(),
+                            // 검색으로 가려진 곡의 선택도 끌기 전 상태로 넘겨야 끈 뒤에 남는다.
+                            checkedIds = checkedItemIds,
                             onCheckedIdsChange = { sendIntent(PlaylistAddIntent.OnDragSelectItems(it)) },
                         ),
                     state = listState,
@@ -210,7 +212,7 @@ fun PlaylistAddScreenPreview() {
             navigateToBack = {},
             playlistName = "드라이브할 때",
             dataList = PlaylistAddListItemUiState.getMockList(),
-            checkedItemCount = PlaylistAddListItemUiState.getMockList().count { it.isChecked },
+            checkedItemIds = PlaylistAddListItemUiState.getMockList().filter { it.isChecked }.map { it.id }.toSet(),
             isSecretTarget = false,
             sendIntent = {},
         )

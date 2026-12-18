@@ -4,6 +4,8 @@ import com.kintmin.domain.backup.model.BackupFailureReason
 import com.kintmin.domain.backup.model.BackupFolder
 import com.kintmin.domain.backup.model.BackupStatus
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -26,5 +28,11 @@ class BackupStatusTextTest {
     fun `폴더가 있고 실패 기록이 없으면 알릴 것이 없다`() {
         assertFalse(BackupStatus(folder, 1_000, null, null).isWarning)
         assertFalse(BackupStatus(folder, null, null, null).isWarning)
+    }
+
+    @Test
+    fun `마지막 백업이 성공했으면 그 용량을 보이고 실패했으면 감춘다`() {
+        assertNotNull(BackupStatus(folder, 2_000, 1_000, BackupFailureReason.WRITE_FAILED, lastSuccessBytes = 48_200).toSizeText())
+        assertNull(BackupStatus(folder, 1_000, 2_000, BackupFailureReason.WRITE_FAILED, lastSuccessBytes = 48_200).toSizeText())
     }
 }

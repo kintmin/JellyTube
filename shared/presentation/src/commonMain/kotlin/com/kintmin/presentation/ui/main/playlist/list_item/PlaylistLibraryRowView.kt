@@ -12,6 +12,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -137,6 +138,7 @@ private fun PlaylistType.libraryIcon(): ImageVector = when (this) {
     PlaylistType.TOTAL, PlaylistType.SECRET_TOTAL -> Icons.Rounded.LibraryMusic
     PlaylistType.FAVORITE, PlaylistType.SECRET_FAVORITE -> Icons.Rounded.Favorite
     PlaylistType.UNCATEGORIZED -> Icons.Rounded.Folder
+    PlaylistType.KARAOKE -> Icons.Rounded.Mic
     PlaylistType.USER, PlaylistType.SECRET -> Icons.Rounded.LibraryMusic
 }
 

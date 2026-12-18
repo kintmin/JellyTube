@@ -9,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.app.NotificationManagerCompat
 
 /**
  * OS 버전에 따라 실제로 필요한 권한 문자열. 필요 없으면 null.
@@ -44,6 +45,9 @@ private class AndroidPermissionController(
         val androidPermission = permission.androidPermissionOrNull() ?: return true
         return context.checkSelfPermission(androidPermission) == PackageManager.PERMISSION_GRANTED
     }
+
+    // 12 이하에는 알림 권한이 없어, 앱 알림을 통째로 끈 것은 이것으로만 보인다.
+    override fun canShowNotifications(): Boolean = NotificationManagerCompat.from(context).areNotificationsEnabled()
 
     override fun request(
         permissions: List<AppPermission>,

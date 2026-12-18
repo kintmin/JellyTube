@@ -2,6 +2,7 @@ package com.kintmin.data.repository_impl
 
 import com.kintmin.data.file_share.DeviceAudioTransferName
 import com.kintmin.data.local_file.FileManager
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationFile
 import com.kintmin.domain.device_transfer.model.MigrationFileEntry
@@ -36,11 +37,11 @@ class DataMigrationExportDeviceAudioTest {
         coEvery { fileManager.getAudioFileExt(URI) } returns Result.success("mp3")
         coEvery { fileManager.getFileSizeBytes(URI) } returns Result.success(1234L)
 
-        val repository = repository(audio(DEVICE_NAME))
+        val repository = repository(audio(MigrationAudioFile.Device(URI, "abc")))
         val export = repository.exportData(MigrationScope.Everything(includesSecret = true)).getOrThrow()
 
         val sentName = "$DEVICE_NAME.mp3"
-        assertEquals(listOf(sentName), export.snapshot.audioMedias.map { it.audioFileName })
+        assertEquals(listOf(MigrationAudioFile.App(sentName)), export.snapshot.audioMedias.map { it.audioFile })
         assertEquals(listOf(MigrationFileEntry(MigrationFile(MigrationFileKind.AUDIO, sentName), 1234L)), export.files)
         assertEquals(URI, repository.resolveFilePath(MigrationFile(MigrationFileKind.AUDIO, sentName)).getOrThrow())
     }
@@ -50,19 +51,19 @@ class DataMigrationExportDeviceAudioTest {
         coEvery { fileManager.getAudioFileExt(URI) } returns Result.failure(Exception())
         coEvery { fileManager.getFileSizeBytes(URI) } returns Result.failure(Exception())
 
-        val export = repository(audio(DEVICE_NAME)).exportData(MigrationScope.Everything(includesSecret = true)).getOrThrow()
+        val export = repository(audio(MigrationAudioFile.Device(URI, "abc"))).exportData(MigrationScope.Everything(includesSecret = true)).getOrThrow()
 
         assertEquals(emptyList<MigrationFileEntry>(), export.files)
     }
 
-    private fun audio(fileName: String) = MigrationAudioMedia(
+    private fun audio(file: MigrationAudioFile) = MigrationAudioMedia(
         id = 1,
         source = "fileShare://sha256/abc",
         name = "곡",
         artist = "",
         description = "",
         rawAudioDurationSeconds = null,
-        audioFileName = fileName,
+        audioFile = file,
         imageFileName = null,
         lyricFileName = null,
         tjKaraokeNumber = null,

@@ -8,7 +8,7 @@ data class MigrationAudioMedia(
     val artist: String,
     val description: String,
     val rawAudioDurationSeconds: Long?,
-    val audioFileName: String,
+    val audioFile: MigrationAudioFile,
     val imageFileName: String?,
     val lyricFileName: String?,
     val tjKaraokeNumber: String?,
@@ -17,4 +17,8 @@ data class MigrationAudioMedia(
     val createdTimeMillis: Long,
     val lyricsEditedTimeMillis: Long? = null,
     val audioEditedTimeMillis: Long? = null,
-)
+) {
+    /** 임시 공간을 거쳐 옮겨 올 음원. 기기 파일을 가리키는 곡은 옮길 파일이 없다. */
+    val appAudioFile: MigrationFile?
+        get() = (audioFile as? MigrationAudioFile.App)?.let { MigrationFile(MigrationFileKind.AUDIO, it.name) }
+}

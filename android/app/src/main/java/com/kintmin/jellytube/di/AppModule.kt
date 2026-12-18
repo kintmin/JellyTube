@@ -46,7 +46,7 @@ import org.koin.dsl.module
  */
 val appModule: Module = module {
 
-    single<PushNotificationManager> { PushNotificationManagerImpl(androidContext()) }
+    single<PushNotificationManager> { PushNotificationManagerImpl(androidContext(), get()) }
     single<PlaybackController> { PlaybackControllerImpl(androidContext(), get()) }
     single<AudioPreviewPlayer> { AudioPreviewPlayerImpl(androidContext()) }
     factory<KaraokePlayer> { KaraokePlayerImpl(androidContext()) }

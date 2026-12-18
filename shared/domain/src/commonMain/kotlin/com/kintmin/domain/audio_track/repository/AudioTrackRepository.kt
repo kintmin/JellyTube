@@ -8,9 +8,9 @@ import kotlinx.coroutines.flow.Flow
 
 interface AudioTrackRepository {
 
-    suspend fun addCustomAudioTrack(playlistId: Int, audioMediaIdList: List<Int>): Result<AddedAudioTrack>
+    suspend fun addCustomAudioTrack(playlistId: Int, audioMediaIdList: List<Int>, shouldInsertAtTop: Boolean = false): Result<AddedAudioTrack>
 
-    suspend fun releaseFromSecretAndAddTrack(playlistId: Int, audioMediaIdList: List<Int>): Result<Unit>
+    suspend fun releaseFromSecretAndAddTrack(playlistId: Int, audioMediaIdList: List<Int>, shouldInsertAtTop: Boolean = false): Result<Unit>
 
     suspend fun deleteCustomAudioTrack(playlistId: Int, audioMediaIdList: List<Int>): Result<Unit>
 

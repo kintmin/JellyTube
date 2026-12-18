@@ -6,6 +6,7 @@ import com.kintmin.data.file_share.client.MigrationDataSource
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_file.DirectoryFileManager
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationEndpoint
 import com.kintmin.domain.device_transfer.model.MigrationFile
@@ -208,7 +209,7 @@ class DataMigrationRepositoryImplTest {
         audioMedias = listOf(
             MigrationAudioMedia(
                 id = 101, source = "s", name = "곡", artist = "", description = "", rawAudioDurationSeconds = 1,
-                audioFileName = "a.m4a", imageFileName = null, lyricFileName = null, tjKaraokeNumber = null,
+                audioFile = MigrationAudioFile.App("a.m4a"), imageFileName = null, lyricFileName = null, tjKaraokeNumber = null,
                 editedAudioFileName = null, editedAudioDurationSeconds = null, createdTimeMillis = 0,
             ),
         ),

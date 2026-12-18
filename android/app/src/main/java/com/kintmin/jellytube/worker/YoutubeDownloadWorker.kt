@@ -54,7 +54,7 @@ class YoutubeDownloadWorker(
         }
 
         if (foregroundResult.isFailure) {
-            pushNotificationManager.sendNotification(DownloadResultNotification(WorkResultNotice.Download.Failure))
+            pushNotificationManager.sendWorkResult(DownloadResultNotification(WorkResultNotice.Download.Failure))
             appLog.sendErrorLog(ErrorLog(LogTag.DOWNLOAD, "포그라운드 서비스 시작 실패", foregroundResult.exceptionOrNull()))
             return Result.failure()
         }
@@ -76,7 +76,7 @@ class YoutubeDownloadWorker(
                     )
                 }
 
-                pushNotificationManager.sendNotification(
+                pushNotificationManager.sendWorkResult(
                     DownloadResultNotification(
                         WorkResultNotice.Download.Success(
                             artist = result.audioMedia.artist,
@@ -93,7 +93,7 @@ class YoutubeDownloadWorker(
             pushNotificationManager.cancelNotification(downloadNotification.id)
 
             val errorMessage = it.message.toString()
-            WorkResultNotice.Download.failureOf(it)?.let { notice -> pushNotificationManager.sendNotification(DownloadResultNotification(notice)) }
+            WorkResultNotice.Download.failureOf(it)?.let { notice -> pushNotificationManager.sendWorkResult(DownloadResultNotification(notice)) }
             appLog.sendDebugLog(DebugLog(LogTag.DOWNLOAD, errorMessage))
         }
 
