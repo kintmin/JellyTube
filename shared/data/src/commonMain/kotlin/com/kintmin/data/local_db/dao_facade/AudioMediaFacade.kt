@@ -773,6 +773,10 @@ class AudioMediaFacade constructor(
         shouldInsertAtTop: Boolean,
         createdTimeByAudioMediaId: Map<Int, Long> = emptyMap(),
     ): PlaylistEntity {
+        // 이미 담긴 곡은 넘기지 않는다 — 행은 REPLACE 로 하나만 남아도 집계는 넘긴 개수만큼 더해진다.
+        val linked = playlistTrackDao.getLinkedAudioMediaIdList(playlistId).toSet()
+        val audioMediaIdList = audioMediaIdList.distinct().filter { it !in linked }
+        if (audioMediaIdList.isEmpty()) return playlistDao.getPlaylistById(playlistId)
         val targetList = if (shouldInsertAtTop) {
             playlistTrackDao.increaseSequenceAll(playlistId = playlistId, offset = audioMediaIdList.size)
             audioMediaIdList.withIndex().map { (index, audioMediaId) ->
