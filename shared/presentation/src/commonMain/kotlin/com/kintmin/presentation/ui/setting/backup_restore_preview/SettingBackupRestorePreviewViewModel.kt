@@ -19,6 +19,7 @@ import com.kintmin.domain.device_transfer.model.MigrationSummary
 import com.kintmin.presentation.component.list.FailureItem
 import com.kintmin.presentation.extension.toText
 import com.kintmin.presentation.mvi.collectIntents
+import com.kintmin.presentation.platform.device.isDeviceAudioLibrarySupported
 import com.kintmin.presentation.port.background_work.BulkDownloadKeepAlive
 import com.kintmin.presentation.port.background_work.BulkDownloadTask
 import com.kintmin.presentation.port.background_work.RunningTaskMonitor
@@ -95,7 +96,7 @@ class SettingBackupRestorePreviewViewModel(
             updateRestore(RestorePhase.ReadFailed("백업 파일을 찾지 못했습니다. 돌아가서 다시 골라 주세요."))
             return
         }
-        previewRestoreUseCase(backup)
+        previewRestoreUseCase(backup, canLinkDeviceAudio = isDeviceAudioLibrarySupported)
             .onSuccess {
                 pendingBackup = backup
                 updateRestore(RestorePhase.Preview(it.toItem()))
@@ -112,7 +113,8 @@ class SettingBackupRestorePreviewViewModel(
     private fun startRestore() {
         val preview = (_uiState.value.restore as? RestorePhase.Preview)?.preview ?: return
         val isWifi = fetchConnectionStatusUseCase().getOrNull()?.isWifi ?: true
-        if (isWifi || preview.redownloadCount == 0) run() else updatePreview { it.copy(askCellular = true) }
+        val mayDownload = preview.redownloadCount > 0 || preview.deviceAudioRedownloadableCount > 0
+        if (isWifi || !mayDownload) run() else updatePreview { it.copy(askCellular = true) }
     }
 
     private fun run() {
@@ -235,6 +237,7 @@ class SettingBackupRestorePreviewViewModel(
         alreadyOnDeviceCount = alreadyOnDeviceCount,
         redownloadCount = redownloadCount,
         deviceAudioCount = deviceAudioCount,
+        deviceAudioRedownloadableCount = deviceAudioRedownloadableCount,
         notRestorableCount = notRestorableCount,
         estimatedMegabytes = estimatedDownloadBytes / MEGABYTE,
     )

@@ -345,6 +345,30 @@ class RestoreBackupUseCaseTest {
     }
 
     @Test
+    fun `내용이 같은 기기 곡이 이미 있으면 받지 않고 그 곡을 재생목록에 넣는다`() = runTest {
+        val existing = audio(7, "fileShare://sha256/abc", "unused")
+            .copy(audioFile = MigrationAudioFile.Device("content://media/external/audio/media/9", "abc"))
+        val repository = FakeRepository(emptyTarget.copy(audioMedias = listOf(existing)))
+
+        useCase(repository)(
+            backup(
+                audios = listOf(
+                    audio(101, "https://youtu.be/a", "unused")
+                        .copy(audioFile = MigrationAudioFile.Device("content://media/external/audio/media/1", "abc")),
+                ),
+                playlists = listOf(MigrationPlaylist(50, "드라이브", "", null, 0, PlaylistType.USER, 0)),
+                tracks = listOf(MigrationTrack(50, 101, 0)),
+            ),
+            {},
+        ).getOrThrow()
+
+        val plan = repository.appliedPlan!!
+        assertTrue(plan.newAudioMedias.isEmpty())
+        assertTrue(MigrationTrackAddition(MigrationRef.Incoming(50), listOf(MigrationRef.Existing(7))) in plan.trackAdditions)
+        coVerify(exactly = 0) { audioMediaRepository.downloadAudioFile(any()) }
+    }
+
+    @Test
     fun `임시 공간에 쌓여 있는 곡은 다시 받지 않는다`() = runTest {
         val repository = FakeRepository(emptyTarget, alreadyStaged = setOf(MigrationFile(MigrationFileKind.AUDIO, "aaa.m4a")))
 

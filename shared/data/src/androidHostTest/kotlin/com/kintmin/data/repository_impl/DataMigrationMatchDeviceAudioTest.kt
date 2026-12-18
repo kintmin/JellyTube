@@ -2,7 +2,6 @@ package com.kintmin.data.repository_impl
 
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_file.FileManager
-import com.kintmin.data.local_file.model.DeviceAudioMetadataDto
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationStagingArea
 import io.mockk.coEvery
@@ -32,9 +31,10 @@ class DataMigrationMatchDeviceAudioTest {
     private val repository = DataMigrationRepositoryImpl(facade, fileManager, migrationDataSource = mockk())
 
     private fun readsAs(sha256: String) {
-        coEvery { fileManager.readDeviceAudio(deviceAudio.uri) } answers {
+        coEvery { fileManager.computeSha256(deviceAudio.uri) } returns Result.success(sha256)
+        coEvery { fileManager.extractDeviceAudioImage(deviceAudio.uri) } answers {
             File(imageDir, ART).writeBytes(ByteArray(3))
-            Result.success(DeviceAudioMetadataDto(sha256, "제목", null, 1_000, ART))
+            Result.success(ART)
         }
     }
 
@@ -54,6 +54,15 @@ class DataMigrationMatchDeviceAudioTest {
         readsAs("other")
 
         assertNull(repository.matchDeviceAudio(MigrationStagingArea.RESTORE, deviceAudio).getOrThrow())
+        assertFalse(File(imageDir, ART).exists())
+    }
+
+    @Test
+    fun `꺼낸 그림을 옮기지 못하면 그림을 지우고 실패한다`() = runTest {
+        readsAs("abc")
+        every { fileManager.getMigrationStagingDirPath() } returns Result.failure(IllegalStateException())
+
+        assertTrue(repository.matchDeviceAudio(MigrationStagingArea.RESTORE, deviceAudio).isFailure)
         assertFalse(File(imageDir, ART).exists())
     }
 

@@ -1,5 +1,6 @@
 package com.kintmin.domain.backup.usecase
 
+import com.kintmin.domain.audio_media.rule.DownloadSizeEstimate
 import com.kintmin.domain.backup.model.BackupContent
 import com.kintmin.domain.backup.model.RestorePreview
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
@@ -41,7 +42,7 @@ class PreviewRestoreUseCaseTest {
             createdAtMillis = 9,
         )
 
-        val preview = PreviewRestoreUseCase(repository)(backup).getOrThrow()
+        val preview = PreviewRestoreUseCase(repository)(backup, canLinkDeviceAudio = true).getOrThrow()
 
         assertEquals(
             RestorePreview(
@@ -50,6 +51,7 @@ class PreviewRestoreUseCaseTest {
                 alreadyOnDeviceCount = 1,
                 redownloadCount = 2,
                 deviceAudioCount = 0,
+                deviceAudioRedownloadableCount = 0,
                 notRestorableCount = 1,
                 estimatedDownloadBytes = preview.estimatedDownloadBytes,
             ),
@@ -57,26 +59,48 @@ class PreviewRestoreUseCaseTest {
         )
     }
 
-    @Test
-    fun `기기 파일을 가리키던 곡은 원본 주소와 무관하게 다시 연결할 곡으로 센다`() = runTest {
-        val repository = mockk<DataMigrationRepository> {
-            coEvery { fetchSnapshot() } returns Result.success(snapshot())
-        }
-        val deviceAudio = MigrationAudioFile.Device("content://media/external/audio/media/1", "abc")
-        val backup = BackupContent(
-            snapshot = snapshot(
-                audio(1, "https://youtu.be/a", 100).copy(audioFile = deviceAudio),
-                audio(2, "fileShare://sha256/abc", 100).copy(audioFile = deviceAudio.copy(sha256 = "def")),
-            ),
-            downloadSettings = null,
-            lyrics = emptyMap(),
-            createdAtMillis = 9,
-        )
+    private val deviceAudio = MigrationAudioFile.Device("content://media/external/audio/media/1", "abc")
+    private val deviceBackup = BackupContent(
+        snapshot = snapshot(
+            audio(1, "https://youtu.be/a", 100).copy(audioFile = deviceAudio),
+            audio(2, "fileShare://sha256/def", 100).copy(audioFile = deviceAudio.copy(sha256 = "def")),
+        ),
+        downloadSettings = null,
+        lyrics = emptyMap(),
+        createdAtMillis = 9,
+    )
 
-        val preview = PreviewRestoreUseCase(repository)(backup).getOrThrow()
+    private fun repositoryWith(vararg target: MigrationAudioMedia) = mockk<DataMigrationRepository> {
+        coEvery { fetchSnapshot() } returns Result.success(snapshot(*target))
+    }
+
+    @Test
+    fun `기기 파일을 가리키던 곡은 다시 연결할 곡으로 세고 잇지 못하면 받을 곡은 받을 용량에 넣는다`() = runTest {
+        val preview = PreviewRestoreUseCase(repositoryWith())(deviceBackup, canLinkDeviceAudio = true).getOrThrow()
 
         assertEquals(2, preview.deviceAudioCount)
+        assertEquals(1, preview.deviceAudioRedownloadableCount)
         assertEquals(0, preview.redownloadCount)
         assertEquals(0, preview.notRestorableCount)
+        assertEquals(DownloadSizeEstimate.bytesFor(100), preview.estimatedDownloadBytes)
+    }
+
+    @Test
+    fun `기기 파일에 이을 수 없는 기기에서는 원본 주소로만 가른다`() = runTest {
+        val preview = PreviewRestoreUseCase(repositoryWith())(deviceBackup, canLinkDeviceAudio = false).getOrThrow()
+
+        assertEquals(0, preview.deviceAudioCount)
+        assertEquals(1, preview.redownloadCount)
+        assertEquals(1, preview.notRestorableCount)
+    }
+
+    @Test
+    fun `내용이 같은 기기 곡이 이미 있으면 이미 있는 곡으로 센다`() = runTest {
+        val existing = audio(7, "fileShare://sha256/abc", 100).copy(audioFile = deviceAudio.copy(uri = "content://media/external/audio/media/9"))
+
+        val preview = PreviewRestoreUseCase(repositoryWith(existing))(deviceBackup, canLinkDeviceAudio = true).getOrThrow()
+
+        assertEquals(1, preview.alreadyOnDeviceCount)
+        assertEquals(1, preview.deviceAudioCount)
     }
 }

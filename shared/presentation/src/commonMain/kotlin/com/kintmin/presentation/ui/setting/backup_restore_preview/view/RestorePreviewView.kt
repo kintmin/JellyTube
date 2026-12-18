@@ -36,7 +36,10 @@ fun RestorePreviewView(preview: RestorePreviewItem) {
                 CountLine("이미 이 기기에 있음", "${preview.alreadyOnDeviceCount}곡")
                 if (preview.redownloadCount > 0) {
                     CountLine("원본에서 다시 받음", "${preview.redownloadCount}곡")
-                    CountLine("받을 용량", "약 ${preview.estimatedMegabytes} MB")
+                }
+                if (preview.redownloadCount > 0 || preview.deviceAudioRedownloadableCount > 0) {
+                    val prefix = if (preview.deviceAudioRedownloadableCount > 0) "최대 약" else "약"
+                    CountLine("받을 용량", "$prefix ${preview.estimatedMegabytes} MB")
                 }
                 if (preview.deviceAudioCount > 0) {
                     CountLine("기기 파일에 다시 연결", "${preview.deviceAudioCount}곡")
@@ -88,7 +91,7 @@ private fun CountLine(label: String, value: String) {
 private fun RestorePreviewViewPreview() {
     JellyTubeTheme {
         Surface {
-            RestorePreviewView(preview = RestorePreviewItem("2026년 11월 20일 21시 4분", 452, 12, 431, 6, 3, 1_650))
+            RestorePreviewView(preview = RestorePreviewItem("2026년 11월 20일 21시 4분", 452, 12, 431, 6, 2, 3, 1_650))
         }
     }
 }

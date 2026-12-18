@@ -202,25 +202,23 @@ class DataMigrationRepositoryImpl constructor(
         suspendRunCatching {
             if (audioMediaFacade.existsDeviceAudio(deviceAudio.uri)) return@suspendRunCatching null
             if (!fileManager.canReadDeviceAudio(deviceAudio.uri)) return@suspendRunCatching null
-            val info = fileManager.readDeviceAudio(deviceAudio.uri).getOrThrow()
-            val imagePath = info.imageFileNameWithExt?.let { fileManager.getImageFileFullPath(it).getOrThrow().toPath() }
+            if (fileManager.computeSha256(deviceAudio.uri).getOrThrow() != deviceAudio.sha256) return@suspendRunCatching null
+            // 그림을 꺼내지 못해도 음원은 잇는다.
+            val imageFile = fileManager.extractDeviceAudioImage(deviceAudio.uri).getOrNull()
+                ?.let { MigrationFile(MigrationFileKind.IMAGE, it) }
+                ?: return@suspendRunCatching MigrationDeviceAudioMatch(imageFileName = null)
+            // 그림은 반영할 때 다른 파일과 함께 옮겨지도록 임시 공간에 둔다. 앱 자리에 두면 복원이 멈췄을 때 고아가 된다.
+            var imagePath: Path? = null
             try {
-                if (info.sha256Hex != deviceAudio.sha256) {
-                    imagePath?.let { fileSystem.delete(it, mustExist = false) }
-                    return@suspendRunCatching null
-                }
-                // 그림은 반영할 때 다른 파일과 함께 옮겨지도록 임시 공간에 둔다. 앱 자리에 두면 복원이 멈췄을 때 고아가 된다.
-                val imageFile = info.imageFileNameWithExt?.let { MigrationFile(MigrationFileKind.IMAGE, it) }
-                if (imagePath != null && imageFile != null) {
-                    val staged = stagedPath(area, imageFile)
-                    fileSystem.createDirectories(staged.parent!!)
-                    fileSystem.moveFile(imagePath, staged)
-                }
-                MigrationDeviceAudioMatch(imageFileName = imageFile?.name)
-            } catch (e: IOException) {
+                imagePath = fileManager.getImageFileFullPath(imageFile.name).getOrThrow().toPath()
+                val staged = stagedPath(area, imageFile)
+                fileSystem.createDirectories(staged.parent!!)
+                fileSystem.moveFile(imagePath, staged)
+            } catch (e: Throwable) {
                 imagePath?.let { fileSystem.delete(it, mustExist = false) }
                 throw e
             }
+            MigrationDeviceAudioMatch(imageFileName = imageFile.name)
         }
     }
 

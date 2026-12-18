@@ -7,7 +7,10 @@ data class RestorePreview(
     val redownloadCount: Int,
     /** 기기 파일을 가리키던 곡. 이 기기에 같은 파일이 있으면 잇고, 없으면 원본 주소가 유튜브일 때만 다시 받는다. */
     val deviceAudioCount: Int,
+    /** [deviceAudioCount] 중 잇지 못하면 다시 받는 곡. */
+    val deviceAudioRedownloadableCount: Int,
     /** 원본이 유튜브 주소가 아니라 다시 받을 수 없는 곡. */
     val notRestorableCount: Int,
+    /** 기기 곡을 하나도 잇지 못했을 때까지 넣은 최대치. */
     val estimatedDownloadBytes: Long,
 )

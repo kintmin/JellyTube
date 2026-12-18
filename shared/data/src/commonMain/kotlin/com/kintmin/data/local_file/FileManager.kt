@@ -56,6 +56,9 @@ interface FileManager {
 
     suspend fun canReadDeviceAudio(uri: String): Boolean
 
+    /** 내장 그림을 앱 이미지로 저장하고 그 이름을 돌려준다. 그림이 없으면 null. */
+    suspend fun extractDeviceAudioImage(uri: String): Result<String?>
+
     /** 앱 파일 경로와 기기 원본 URI 를 모두 받는다. */
     suspend fun computeSha256(location: String): Result<String>
 

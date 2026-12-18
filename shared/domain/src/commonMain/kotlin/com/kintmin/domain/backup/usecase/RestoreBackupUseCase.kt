@@ -7,6 +7,7 @@ import com.kintmin.domain.audio_media.rule.SourceKey
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.backup.model.BackupContent
 import com.kintmin.domain.backup.repository.BackupRepository
+import com.kintmin.domain.backup.rule.withExistingDeviceAudioSources
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
@@ -51,14 +52,18 @@ class RestoreBackupUseCase(
         // 계획은 이 기기에 시스템 플레이리스트가 다 있어야 세울 수 있다.
         playlistRepository.ensureSystemPlaylists().getOrThrow()
         val target = dataMigrationRepository.fetchSnapshot().getOrThrow()
-        val source = backup.snapshot.withoutUnrecoverableFiles()
+        val source = backup.snapshot.withoutUnrecoverableFiles().withExistingDeviceAudioSources(target)
         val secretIds = source.secretAudioMediaIds()
         val newAudios = MigrationPlanner.plan(source, target).newAudioMedias
         val staged = dataMigrationRepository.fetchStagedFiles(MigrationStagingArea.RESTORE).getOrThrow()
 
         // 기기에 같은 파일이 있으면 다시 받지 않고 잇는다. 찾지 못한 곡은 다시 받을 수 있을 때만 받는다.
-        val linked = newAudios.mapNotNull { audio ->
-            linkDeviceAudio(audio, secretIds, staged, backup.lyrics)?.let { audio.id to it }
+        // 곡마다 파일을 끝까지 읽어 오래 걸리므로 진행을 알린다.
+        val deviceAudios = newAudios.filter { it.audioFile is MigrationAudioFile.Device }
+        val linked = deviceAudios.mapIndexedNotNull { index, audio ->
+            linkDeviceAudio(audio, secretIds, staged, backup.lyrics)
+                .also { onProgress(MigrationProgress(MigrationStage.PLANNING, doneCount = index + 1, totalCount = deviceAudios.size)) }
+                ?.let { audio.id to it }
         }.toMap()
         val (redownloadable, notRestorable) = newAudios.filter { it.id !in linked }
             .partition { YoutubeUrl.videoIdOf(it.source) != null }

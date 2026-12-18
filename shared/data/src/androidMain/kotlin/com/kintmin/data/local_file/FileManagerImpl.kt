@@ -352,6 +352,10 @@ internal class FileManagerImpl(
         }
     }
 
+    override suspend fun extractDeviceAudioImage(uri: String): Result<String?> = suspendRunCatching {
+        withContext(Dispatchers.IO) { extractAudioMetadata(uri, UUID.randomUUID().toString()).imageFileNameWithExt }
+    }
+
     override suspend fun computeSha256(location: String): Result<String> = suspendRunCatching {
         withContext(Dispatchers.IO) { sha256Hex(location) }
     }
