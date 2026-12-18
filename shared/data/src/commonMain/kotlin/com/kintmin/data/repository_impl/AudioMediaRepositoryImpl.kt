@@ -164,6 +164,8 @@ internal class AudioMediaRepositoryImpl constructor(
         downloadingSources.update { it - source }
     }
 
+    override fun isDownloading(source: String): Boolean = source in downloadingSources.value
+
     override fun getAudioMediaListBySecretFlow(): Flow<AudioMediaListBySecret> =
         audioMediaDao.getAudioMediaWithSecretListFlow().map { list ->
             val (secret, general) = list.partition { it.isSecret }

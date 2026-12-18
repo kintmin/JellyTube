@@ -92,6 +92,7 @@ val domainModule: Module = module {
     factoryOf(::DeleteAudioMediaUseCase)
     factoryOf(::DownloadAudioMediaUseCase)
     factoryOf(::PlaceOwnedAudioMediaOnDownloadUseCase)
+    factoryOf(::IsAudioMediaDownloadingUseCase)
     factoryOf(::ExportAudioMediaListToDeviceUseCase)
     factoryOf(::FetchVisibleAudioMediaListFlowUseCase)
     factoryOf(::FetchAudioFileSizeUseCase)

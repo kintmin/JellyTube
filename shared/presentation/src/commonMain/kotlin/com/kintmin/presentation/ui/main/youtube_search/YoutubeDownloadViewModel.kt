@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.audio_media.model.OwnedAudioMediaPlacement
+import com.kintmin.domain.audio_media.usecase.IsAudioMediaDownloadingUseCase
 import com.kintmin.domain.audio_media.usecase.PlaceOwnedAudioMediaOnDownloadUseCase
 import com.kintmin.presentation.app_scope.NotificationNotice
 import com.kintmin.presentation.mvi.collectIntents
@@ -23,6 +24,7 @@ class YoutubeDownloadViewModel constructor(
     savedStateHandle: SavedStateHandle,
     private val executeYoutubeDownload: StartYoutubeDownload,
     private val placeOwnedAudioMediaOnDownloadUseCase: PlaceOwnedAudioMediaOnDownloadUseCase,
+    private val isAudioMediaDownloadingUseCase: IsAudioMediaDownloadingUseCase,
     private val notificationNotice: NotificationNotice,
 ) : ViewModel() {
 
@@ -35,8 +37,6 @@ class YoutubeDownloadViewModel constructor(
 
     private val eventChannel = Channel<YoutubeDownloadEvent>(Channel.BUFFERED)
     val eventFlow = eventChannel.receiveAsFlow()
-
-    private val _clickedUrlSet = mutableSetOf<String>()
 
     private val intents = Channel<YoutubeDownloadIntent>(Channel.UNLIMITED)
 
@@ -63,23 +63,17 @@ class YoutubeDownloadViewModel constructor(
 
     /** 이미 있는 곡은 받기로 넘기지 않고 이 화면에서 담는다. 넘기면 결과가 잠금화면에도 뜨는 알림으로 간다. */
     private fun startDownload(youtubeUrl: String, playlistId: Int) {
-        if (_clickedUrlSet.contains(youtubeUrl)) {
-            viewModelScope.launch {
-                eventChannel.send(YoutubeDownloadEvent.ShowToast("저장중이거나 저장완료된 영상입니다."))
-            }
-            return
-        }
-
-        _clickedUrlSet.add(youtubeUrl)
         viewModelScope.launch {
+            // 받는 중인지는 곡이 없을 때만 본다 — 받기가 끝난 곡은 받을 곳을 바꿔 다시 누르면 거기 담아야 한다.
             val placed = placeOwnedAudioMediaOnDownloadUseCase(youtubeUrl, playlistId)
             if (placed.isSuccess && placed.getOrNull() == null) {
+                if (isAudioMediaDownloadingUseCase(youtubeUrl)) {
+                    return@launch eventChannel.send(YoutubeDownloadEvent.ShowToast("저장중인 영상입니다."))
+                }
                 executeYoutubeDownload(youtubeUrl, playlistId)
                 notificationNotice.onResultWorkStarted()
                 return@launch
             }
-            // 다시 누르면 받는 중이라는 말 대신 지금 놓인 자리를 다시 알린다.
-            _clickedUrlSet.remove(youtubeUrl)
             show(placed, youtubeUrl, playlistId)
         }
     }

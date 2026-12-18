@@ -30,6 +30,9 @@ interface AudioMediaRepository {
     fun reserveDownload(source: String): Boolean
 
     fun releaseDownload(source: String)
+
+    fun isDownloading(source: String): Boolean
+
     fun getAudioMediaListBySecretFlow(): Flow<AudioMediaListBySecret>
     suspend fun getAudioMediaListIncludingSecret(): Result<List<AudioMedia>>
     suspend fun updateAudioMedia(

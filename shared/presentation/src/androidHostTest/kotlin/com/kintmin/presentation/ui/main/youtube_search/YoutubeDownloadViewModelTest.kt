@@ -3,6 +3,7 @@ package com.kintmin.presentation.ui.main.youtube_search
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
 import com.kintmin.domain.audio_media.model.OwnedAudioMediaPlacement
+import com.kintmin.domain.audio_media.usecase.IsAudioMediaDownloadingUseCase
 import com.kintmin.domain.audio_media.usecase.PlaceOwnedAudioMediaOnDownloadUseCase
 import com.kintmin.presentation.app_scope.NotificationNotice
 import com.kintmin.presentation.port.background_work.StartYoutubeDownload
@@ -56,9 +57,11 @@ class YoutubeDownloadViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private var downloading = false
+    private val isDownloading = mockk<IsAudioMediaDownloadingUseCase> { every { this@mockk(url) } answers { downloading } }
     private val notificationNotice = mockk<NotificationNotice>(relaxed = true)
 
-    private fun viewModel() = YoutubeDownloadViewModel(SavedStateHandle(), startDownload, place, notificationNotice)
+    private fun viewModel() = YoutubeDownloadViewModel(SavedStateHandle(), startDownload, place, isDownloading, notificationNotice)
 
     private fun YoutubeDownloadViewModel.click() = sendIntent(YoutubeDownloadIntent.OnClickDownload(url, 3))
 
@@ -66,6 +69,29 @@ class YoutubeDownloadViewModelTest {
     fun `받은 적 없는 곡만 받기로 넘긴다`() {
         viewModel().click()
 
+        verify(exactly = 1) { startDownload(url, 3) }
+    }
+
+    @Test
+    fun `받는 중인 곡을 다시 누르면 받기로 넘기지 않고 받는 중이라 알린다`() = runTest {
+        downloading = true
+        val viewModel = viewModel()
+
+        viewModel.click()
+
+        assertTrue(viewModel.eventFlow.first() is YoutubeDownloadEvent.ShowToast)
+        verify(exactly = 0) { startDownload(any(), any()) }
+    }
+
+    @Test
+    fun `받기가 끝난 곡은 같은 화면에서 다시 눌러도 받는 중이라 하지 않고 받을 곳에 담는다`() = runTest {
+        val viewModel = viewModel()
+        viewModel.click()
+        placement = OwnedAudioMediaPlacement.Added("운동", isReleasedFromSecret = false, isUnlinkedFromOpenPlaylists = false)
+
+        viewModel.click()
+
+        assertTrue((viewModel.eventFlow.first() as YoutubeDownloadEvent.ShowToast).message.contains("운동"))
         verify(exactly = 1) { startDownload(url, 3) }
     }
 
