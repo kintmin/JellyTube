@@ -1,6 +1,7 @@
 package com.kintmin.presentation.port.background_work
 
 import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
+import com.kintmin.domain.audio_media.model.AlreadyDownloadingMedia
 import com.kintmin.domain.lyrics.model.LyricsVariant
 import com.kintmin.presentation.deeplink.DeepLinkParser
 import com.kintmin.presentation.navigation.NavigationEvent
@@ -36,8 +37,9 @@ class WorkResultNoticeTest {
     }
 
     @Test
-    fun `이미 있는 곡이라 받지 않았으면 실패로 알리지 않는다`() {
+    fun `이미 있거나 받는 중인 곡이라 받지 않았으면 실패로 알리지 않는다`() {
         assertNull(WorkResultNotice.Download.failureOf(AlreadyDownloadedMedia()))
+        assertNull(WorkResultNotice.Download.failureOf(AlreadyDownloadingMedia()))
         assertEquals(WorkResultNotice.Download.Failure, WorkResultNotice.Download.failureOf(IllegalStateException("429")))
     }
 }

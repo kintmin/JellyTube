@@ -1,6 +1,7 @@
 package com.kintmin.presentation.port.background_work
 
 import com.kintmin.domain.audio_media.model.AlreadyDownloadedMedia
+import com.kintmin.domain.audio_media.model.AlreadyDownloadingMedia
 import com.kintmin.domain.lyrics.model.LyricsVariant
 import com.kintmin.presentation.deeplink.DeepLinkConstants
 
@@ -30,8 +31,12 @@ sealed interface WorkResultNotice {
         }
 
         companion object {
-            /** 이미 있는 곡은 실패가 아니라 알리지 않는다. 누를 때 그 화면에서 알렸고, 받는 사이 다른 받기가 먼저 들인 것이다. */
-            fun failureOf(error: Throwable): Download? = if (error is AlreadyDownloadedMedia) null else Failure
+            /**
+             * 이미 있거나 받는 중인 곡은 실패가 아니라 알리지 않는다. 누를 때 그 화면에서 알렸고, 받는 사이 다른 받기가
+             * 먼저 들였거나 아직 받고 있는 것이다 — 받기 작업이 받는 중으로 잡히기 전에 다시 누르면 이렇게 온다.
+             */
+            fun failureOf(error: Throwable): Download? =
+                if (error is AlreadyDownloadedMedia || error is AlreadyDownloadingMedia) null else Failure
         }
     }
 

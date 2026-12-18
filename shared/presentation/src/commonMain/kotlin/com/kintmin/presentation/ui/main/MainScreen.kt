@@ -77,6 +77,7 @@ import com.kintmin.presentation.ui.main.youtube_search.YOUTUBE_HOME_URL
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeDownloadEvent
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeDownloadIntent
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeDownloadViewModel
+import com.kintmin.presentation.ui.main.youtube_search.dialog.SecretChangeOnDownloadDialog
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeUrlField
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeWebView
 import com.kintmin.presentation.ui.player_bar.PlayerBar
@@ -165,6 +166,12 @@ fun MainScreen(
             listeningModeSwitchTarget?.let { playlistViewModel.sendIntent(PlaylistIntent.OnConfirmListeningMode(it)) }
         },
         onDismiss = { listeningModeSwitchTarget = null },
+    )
+
+    SecretChangeOnDownloadDialog(
+        pending = youtubeDownloadUiState.pendingSecretChange,
+        onConfirm = { downloadViewModel.sendIntent(YoutubeDownloadIntent.OnConfirmSecretChange) },
+        onDismiss = { downloadViewModel.sendIntent(YoutubeDownloadIntent.OnDismissSecretChange) },
     )
 
     MainScreen(

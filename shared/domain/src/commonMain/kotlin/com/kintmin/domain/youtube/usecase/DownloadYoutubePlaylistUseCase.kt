@@ -165,7 +165,10 @@ class DownloadYoutubePlaylistUseCase(
         if (toAdd.isNotEmpty()) {
             val (moving, plain) = toAdd.partition { it in secretIds }
             if (plain.isNotEmpty()) audioTrackRepository.addCustomAudioTrack(playlistId, plain).getOrThrow()
-            if (moving.isNotEmpty()) audioTrackRepository.releaseFromSecretAndAddTrack(playlistId, moving).getOrThrow()
+            if (moving.isNotEmpty()) {
+                audioTrackRepository.releaseFromSecretAndAddTrack(playlistId, moving).getOrThrow()
+                log("이미 있는 비밀 곡을 비밀에서 빼 재생목록에 담음: playlistId=$playlistId audioMediaIds=$moving")
+            }
             val target = PlaylistMergeOrder.of(before, youtubeOrder)
             if (target != before + toAdd) audioTrackRepository.reorderTracks(playlistId, target).getOrThrow()
         }

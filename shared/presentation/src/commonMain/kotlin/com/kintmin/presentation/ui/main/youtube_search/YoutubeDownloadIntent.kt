@@ -7,4 +7,6 @@ sealed interface YoutubeDownloadIntent {
     data class OnChangeUrl(val url: String): YoutubeDownloadIntent
     data class OnShowToast(val message: String): YoutubeDownloadIntent
     data object OnClickYoutubeHome : YoutubeDownloadIntent, ThrottledIntent
+    data object OnConfirmSecretChange : YoutubeDownloadIntent
+    data object OnDismissSecretChange : YoutubeDownloadIntent
 }

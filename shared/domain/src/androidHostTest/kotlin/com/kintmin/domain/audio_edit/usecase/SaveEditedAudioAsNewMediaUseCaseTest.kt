@@ -3,14 +3,18 @@ package com.kintmin.domain.audio_edit.usecase
 import com.kintmin.domain.audio_edit.model.AudioEditPart
 import com.kintmin.domain.audio_edit.model.BlankEditedAudioName
 import com.kintmin.domain.audio_edit.repository.AudioEditRepository
-import com.kintmin.domain.audio_track.usecase.FetchPlaylistIdOnDownloadFlowUseCase
 import com.kintmin.domain.audio_track.usecase.FetchShouldInsertAtTopOnDownloadFlowUseCase
+import com.kintmin.domain.playlist.model.DownloadTargetPlaylists
+import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
 import com.kintmin.log.AppLog
 import io.mockk.Runs
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -26,13 +30,13 @@ class SaveEditedAudioAsNewMediaUseCaseTest {
 
     private val audioEditRepository: AudioEditRepository = mockk()
     private val fetchShouldInsertAtTopOnDownloadFlowUseCase: FetchShouldInsertAtTopOnDownloadFlowUseCase = mockk()
-    private val fetchPlaylistIdOnDownloadFlowUseCase: FetchPlaylistIdOnDownloadFlowUseCase = mockk()
+    private val fetchDownloadTargetPlaylistsFlowUseCase: FetchDownloadTargetPlaylistsFlowUseCase = mockk()
     private val appLog: AppLog = mockk(relaxed = true)
 
     private val useCase = SaveEditedAudioAsNewMediaUseCase(
         audioEditRepository = audioEditRepository,
         fetchShouldInsertAtTopOnDownloadFlowUseCase = fetchShouldInsertAtTopOnDownloadFlowUseCase,
-        fetchPlaylistIdOnDownloadFlowUseCase = fetchPlaylistIdOnDownloadFlowUseCase,
+        fetchDownloadTargetPlaylistsFlowUseCase = fetchDownloadTargetPlaylistsFlowUseCase,
         appLog = appLog,
     )
 
@@ -53,8 +57,19 @@ class SaveEditedAudioAsNewMediaUseCaseTest {
     }
 
     @Test
+    fun `저장된 값이 아니라 지금 고를 수 있는 받을 곳에 넣는다`() = runTest {
+        every { fetchDownloadTargetPlaylistsFlowUseCase() } returns flowOf(DownloadTargetPlaylists(2, emptyList()))
+        every { fetchShouldInsertAtTopOnDownloadFlowUseCase() } returns flowOf(false)
+        coEvery { audioEditRepository.saveEditedAudioAsNewMedia(any(), any(), any(), any(), any()) } returns Result.failure(Exception())
+
+        useCase(audioMediaId = AUDIO_MEDIA_ID, parts = parts, name = "편집본")
+
+        coVerify { audioEditRepository.saveEditedAudioAsNewMedia(any(), any(), any(), playlistIdOnDownload = 2, any()) }
+    }
+
+    @Test
     fun `설정을 읽다 예외가 나도 저장 중 표시를 푼다`() = runTest {
-        every { fetchPlaylistIdOnDownloadFlowUseCase() } throws IllegalStateException("설정 읽기 실패")
+        every { fetchDownloadTargetPlaylistsFlowUseCase() } throws IllegalStateException("설정 읽기 실패")
 
         try {
             useCase(audioMediaId = AUDIO_MEDIA_ID, parts = parts, name = "편집본")
