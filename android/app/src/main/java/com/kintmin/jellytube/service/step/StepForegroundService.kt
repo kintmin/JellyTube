@@ -3,13 +3,11 @@ package com.kintmin.jellytube.service.step
 import android.Manifest.permission
 import android.annotation.SuppressLint
 import android.app.Service
-import android.content.ComponentCallbacks
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.content.pm.ServiceInfo
-import android.content.res.Configuration
 import android.hardware.Sensor
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
@@ -146,14 +144,6 @@ class StepForegroundService : Service(), KoinComponent {
         })
     }
 
-    private val lightDarkModeSwitchListener = object : ComponentCallbacks {
-        override fun onConfigurationChanged(newConfig: Configuration) {
-            updateForegroundNotification()
-        }
-
-        override fun onLowMemory() {}
-    }
-
     override fun onBind(p0: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -185,7 +175,6 @@ class StepForegroundService : Service(), KoinComponent {
 
             registerStepSensor().onSuccess {
                 registerStepResetReceiver()
-                registerLightDarkModeSwitchListener()
                 syncPushNotification()
                 collectStepSensor()
             }.onFailure {
@@ -198,7 +187,6 @@ class StepForegroundService : Service(), KoinComponent {
     override fun onDestroy() {
         unregisterSensor()
         unregisterStepResetReceiver()
-        unregisterLightDarkModeSwitchListener()
         foregroundServiceScope.coroutineContext.cancelChildren()
 
         super.onDestroy()
@@ -252,14 +240,6 @@ class StepForegroundService : Service(), KoinComponent {
 
     private fun unregisterStepResetReceiver() {
         runCatching { unregisterReceiver(dateChangeBroadcastReceiver) }
-    }
-
-    private fun registerLightDarkModeSwitchListener() {
-        runCatching { registerComponentCallbacks(lightDarkModeSwitchListener) }
-    }
-
-    private fun unregisterLightDarkModeSwitchListener() {
-        runCatching { unregisterComponentCallbacks(lightDarkModeSwitchListener) }
     }
 
     private fun syncPushNotification() {
