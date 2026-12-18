@@ -165,6 +165,23 @@ class YoutubePlaylistDataSourceTest {
         assertTrue(error.message!!.contains("The playlist does not exist."))
     }
 
+    @Test
+    fun `곡을 하나도 읽지 못하면 빈 목록이 아니라 유튜브 경고와 다른 실패로 돌려준다`() = runTest {
+        val page = page("""{"contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{}}}]}}}""")
+
+        assertTrue(dataSource(page).fetchPlaylist("PL1").exceptionOrNull() is NoPlaylistEntriesException)
+    }
+
+    @Test
+    fun `정상 재생목록에도 붙는 안내 알림은 곡을 못 읽은 원인으로 쓰지 않는다`() = runTest {
+        val page = page(
+            """{"alerts":[{"alertWithButtonRenderer":{"type":"INFO","text":{"simpleText":"Unavailable videos are hidden"}}}],
+              "contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{}}}]}}}""",
+        )
+
+        assertTrue(dataSource(page).fetchPlaylist("PL1").exceptionOrNull() is NoPlaylistEntriesException)
+    }
+
     private fun page(initialData: String) =
         """<script>ytcfg.set({"INNERTUBE_CLIENT_VERSION":"2.20260101.00.00","VISITOR_DATA":"Cgt2aXNpdG9y"});</script>""" +
             """<script nonce="x">var ytInitialData = ${initialData.trimIndent()};</script><script>var other = {};</script>"""

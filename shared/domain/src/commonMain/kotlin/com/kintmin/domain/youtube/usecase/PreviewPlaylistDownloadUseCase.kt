@@ -10,6 +10,9 @@ import com.kintmin.domain.youtube.model.PlaylistDownloadPreview
 import com.kintmin.domain.youtube.repository.YoutubeRepository
 import com.kintmin.domain.youtube.rule.YoutubeUrl
 import com.kintmin.domain.youtube.rule.findYoutubeMergeTarget
+import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
+import com.kintmin.log.model.ErrorLog
 import kotlinx.coroutines.flow.first
 
 class PreviewPlaylistDownloadUseCase(
@@ -17,11 +20,20 @@ class PreviewPlaylistDownloadUseCase(
     private val audioMediaRepository: AudioMediaRepository,
     private val playlistRepository: PlaylistRepository,
     private val secretModeRepository: SecretModeRepository,
+    private val appLog: AppLog,
 ) {
     /** 영상이 섞인 주소도 재생목록 페이지 주소로 바꿔 읽는다. */
-    suspend operator fun invoke(url: String): Result<PlaylistDownloadPreview> = suspendRunCatching {
-        val playlistId = requireNotNull(YoutubeUrl.playlistIdOf(url)) { "재생목록 주소가 아닙니다: $url" }
-        val playlist = youtubeRepository.fetchYoutubePlaylist(YoutubeUrl.playlistPageUrlOf(playlistId)).getOrThrow()
+    suspend operator fun invoke(url: String): Result<PlaylistDownloadPreview> {
+        val pageUrl = YoutubeUrl.playlistIdOf(url)?.let(YoutubeUrl::playlistPageUrlOf)
+        return preview(pageUrl).onFailure {
+            // 원문 대신 재생목록 주소만 싣는다. 공유 주소에는 비밀 곡일 수 있는 영상 id 가 섞인다.
+            val extras = pageUrl?.let { mapOf("url" to it) }.orEmpty()
+            appLog.sendErrorLog(ErrorLog(LogTag.DOWNLOAD, "재생목록 읽기 실패", it, extras))
+        }
+    }
+
+    private suspend fun preview(pageUrl: String?): Result<PlaylistDownloadPreview> = suspendRunCatching {
+        val playlist = youtubeRepository.fetchYoutubePlaylist(requireNotNull(pageUrl) { "재생목록 주소가 아닙니다" }).getOrThrow()
         val onDevice = audioMediaRepository.getAudioMediaListBySecretFlow().first()
         val generalByKey = onDevice.general.associateBy { SourceKey.of(it.source) }
         val secretByKey = onDevice.secret.associateBy { SourceKey.of(it.source) }

@@ -23,10 +23,13 @@ import com.kintmin.domain.youtube.model.PlaylistDownloadFailure
 import com.kintmin.domain.youtube.model.YoutubePlaylist
 import com.kintmin.domain.youtube.model.YoutubePlaylistEntry
 import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
+import com.kintmin.log.model.ErrorLog
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -133,8 +136,10 @@ class PlaylistDownloadUseCaseTest {
         downloadLyrics, mockk<AppLog>(relaxed = true),
     )
 
+    private val previewLog = mockk<AppLog>(relaxed = true)
+
     private fun previewUseCase() = PreviewPlaylistDownloadUseCase(
-        youtubeRepository, audioMediaRepository, playlistRepository, secretModeRepository,
+        youtubeRepository, audioMediaRepository, playlistRepository, secretModeRepository, previewLog,
     )
 
     @Test
@@ -301,6 +306,37 @@ class PlaylistDownloadUseCaseTest {
         assertEquals(2, preview.downloadCount)
         assertEquals(1, preview.unavailableCount)
         assertTrue(preview.mergesIntoExistingPlaylist)
+    }
+
+    @Test
+    fun `재생목록을 읽지 못하면 붙여 넣은 원문 대신 재생목록 주소와 원인을 오류 로그로 보낸다`() = runTest {
+        val error = IllegalStateException("No playlist entries in page")
+        coEvery { youtubeRepository.fetchYoutubePlaylist(any()) } returns Result.failure(error)
+
+        val result = previewUseCase()("https://youtu.be/secretVideo?list=PLx&si=sharer")
+
+        assertTrue(result.isFailure)
+        verify {
+            previewLog.sendErrorLog(
+                match {
+                    it.tag == LogTag.DOWNLOAD && it.throwable === error &&
+                        it.extras["url"] == "https://www.youtube.com/playlist?list=PLx"
+                },
+            )
+        }
+    }
+
+    @Test
+    fun `재생목록 주소가 아니면 붙여 넣은 원문을 로그 어디에도 싣지 않는다`() = runTest {
+        val logs = mutableListOf<ErrorLog>()
+        every { previewLog.sendErrorLog(capture(logs)) } returns Unit
+
+        val result = previewUseCase()("https://youtu.be/secretVideo?si=sharer")
+
+        assertTrue(result.isFailure)
+        val log = logs.single()
+        assertTrue(log.extras.isEmpty())
+        assertTrue("secretVideo" !in log.throwable?.message.orEmpty())
     }
 
     @Test

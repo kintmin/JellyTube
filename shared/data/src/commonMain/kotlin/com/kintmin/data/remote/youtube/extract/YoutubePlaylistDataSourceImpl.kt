@@ -27,6 +27,9 @@ import kotlinx.serialization.json.putJsonObject
  *
  * 화면 구조가 바뀌어도 버티도록 렌더러를 경로가 아니라 이름으로 찾는다.
  */
+/** 유튜브의 경고와 다른 타입이어야 수집기에서 응답 모양이 바뀐 고장이 따로 묶인다. */
+internal class NoPlaylistEntriesException : IllegalStateException("No playlist entries in page")
+
 internal class YoutubePlaylistDataSourceImpl(
     private val client: HttpClient,
 ) : YoutubePlaylistDataSource {
@@ -51,7 +54,8 @@ internal class YoutubePlaylistDataSourceImpl(
             continuation = collect(fetchContinuation(continuation, clientVersion, visitorData), entries)
             pageCount++
         }
-        if (entries.isEmpty()) alertOf(initialData)?.let { error(it) }
+        // 빈 목록을 돌려주면 응답 모양이 바뀌었을 때 에러 없이 0곡이 되어 아무도 모른다.
+        if (entries.isEmpty()) throw alertOf(initialData)?.let(::IllegalStateException) ?: NoPlaylistEntriesException()
 
         YoutubePlaylistDto(title = titleOf(initialData).orEmpty(), entries = entries)
     }
@@ -196,11 +200,12 @@ private fun titleOf(initialData: JsonElement): String? =
     initialData.objectAt("metadata", "playlistMetadataRenderer")?.string("title")
         ?: initialData.objectAt("header", "playlistHeaderRenderer")?.let { textOf(it["title"]) }
 
-/** 없는 재생목록이면 영상 대신 이 경고만 온다. */
+/** 없는 재생목록이면 영상 대신 이 경고만 온다. 정상 재생목록에도 INFO 알림이 붙어 ERROR 만 본다. */
 private fun alertOf(initialData: JsonElement): String? {
     var alert: String? = null
     forEachObject((initialData as? JsonObject)?.get("alerts") ?: return null) { key, value ->
-        if (key == "alertRenderer" || key == "alertWithButtonRenderer") alert = alert ?: textOf(value["text"])
+        val isAlert = key == "alertRenderer" || key == "alertWithButtonRenderer"
+        if (isAlert && value.string("type") == ALERT_TYPE_ERROR) alert = alert ?: textOf(value["text"])
     }
     return alert
 }
@@ -278,5 +283,6 @@ private const val LOCKUP_CONTENT_TYPE_VIDEO = "LOCKUP_CONTENT_TYPE_VIDEO"
 private const val CONTINUATION_REQUEST_BROWSE = "CONTINUATION_REQUEST_TYPE_BROWSE"
 
 // 첫 페이지의 목록은 `contents`, 이어지는 페이지는 `onResponseReceivedActions`, 예전 형식의 이어지는 페이지는 `continuationContents` 에 온다.
+private const val ALERT_TYPE_ERROR = "ERROR"
 private val LIST_ROOTS = listOf("contents", "onResponseReceivedActions", "continuationContents")
 private const val LOCKUP_MEMBERS_BADGE_STYLE = "BADGE_MEMBERS_ONLY"
