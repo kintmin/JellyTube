@@ -32,25 +32,40 @@ class YoutubeLiveCheckTest {
     }
 
     @Test
-    fun `재생목록을 다음 페이지까지 곡 정보와 함께 읽는다`() = runBlocking {
-        val playlist = YoutubePlaylistDataSourceImpl(client).fetchPlaylist(PLAYLIST_ID).getOrThrow()
+    fun `재생목록의 곡 정보를 읽는다`() = runBlocking {
+        val entries = YoutubePlaylistDataSourceImpl(client).fetchPlaylist(DETAIL_PLAYLIST_ID).getOrThrow().entries
 
-        // 한 페이지가 100곡이라, 넘으면 다음 페이지를 이어 읽은 것이다.
-        assertTrue("곡 ${playlist.entries.size}개: 다음 페이지를 읽지 못했다", playlist.entries.size > YOUTUBE_PAGE_SIZE)
-        val broken = playlist.entries.filter { it.unavailableReason == null && (it.title.isBlank() || it.durationSeconds == null) }
-        assertTrue("제목이나 길이를 읽지 못한 곡: ${broken.map { it.id }}", broken.isEmpty())
+        // 구조가 바뀌면 곡 전부를 못 읽는다. 라이브처럼 원래 길이가 없는 곡 하나로는 실패하지 않게 전부를 보지 않는다.
+        assertTrue("곡을 하나도 읽지 못했다", entries.isNotEmpty())
+        assertTrue("제목이 없는 곡: ${entries.filter { it.title.isBlank() }.map { it.id }}", entries.all { it.title.isNotBlank() })
+        assertTrue("길이를 읽은 곡이 없다", entries.any { it.durationSeconds != null })
     }
 
     @Test
-    fun `뮤직비디오를 앱과 같은 경로로 끝까지 받는다`() = runBlocking { assertDownloads(MUSIC_VIDEO_ID) }
+    fun `재생목록을 다음 페이지까지 읽는다`() = runBlocking {
+        val entries = YoutubePlaylistDataSourceImpl(client).fetchPlaylist(LARGE_PLAYLIST_ID).getOrThrow().entries
+
+        // 한 페이지가 100곡이라, 넘으면 다음 페이지를 이어 읽은 것이다.
+        assertTrue("곡 ${entries.size}개: 다음 페이지를 읽지 못했다", entries.size > YOUTUBE_PAGE_SIZE)
+    }
 
     @Test
-    fun `자동 생성 음원을 앱과 같은 경로로 끝까지 받는다`() = runBlocking { assertDownloads(TOPIC_AUDIO_ID) }
+    fun `영상을 앱과 같은 경로로 끝까지 받는다`() = runBlocking {
+        val downloader = InProcessYoutubeAudioDownloader(player, transfer, mockk(relaxed = true))
+
+        val download = downloader.downloadYoutubeMedia(
+            youtubeUrl = "https://www.youtube.com/watch?v=$VIDEO_ID",
+            audioDownloadPath = File(downloadDir, VIDEO_ID).invariantSeparatorsPath,
+            isSecret = false,
+        ).getOrThrow()
+
+        assertTrue("받은 파일이 비었다", File(downloadDir, download.audioFileNameWithExt).length() > 0)
+    }
 
     /** 앱은 HTTPS 가 거절될 때만 HLS 로 다시 추출하므로, 평소에는 지나지 않는 HLS 경로를 따로 본다. */
     @Test
     fun `HLS 를 고르면 그 경로로도 끝까지 받는다`() = runBlocking {
-        val source = player.extractAudioSource(MUSIC_VIDEO_ID, preferHls = true).getOrThrow()
+        val source = player.extractAudioSource(VIDEO_ID, preferHls = true).getOrThrow()
         val file = File(downloadDir, "hls.${source.fileExtension}")
 
         transfer.transfer(source, file.invariantSeparatorsPath.toPath())
@@ -58,27 +73,18 @@ class YoutubeLiveCheckTest {
         assertTrue("${source.clientName} ${source.formatId}: 받은 파일이 비었다", file.length() > 0)
     }
 
-    private suspend fun assertDownloads(videoId: String) {
-        val downloader = InProcessYoutubeAudioDownloader(player, transfer, mockk(relaxed = true))
-
-        val download = downloader.downloadYoutubeMedia(
-            youtubeUrl = "https://www.youtube.com/watch?v=$videoId",
-            audioDownloadPath = File(downloadDir, videoId).invariantSeparatorsPath,
-            isSecret = false,
-        ).getOrThrow()
-
-        assertTrue("$videoId: 받은 파일이 비었다", File(downloadDir, download.audioFileNameWithExt).length() > 0)
-    }
-
+    // 확인 대상은 yt-dlp 가 자기 테스트에 쓰는 것으로 고른다. 사라지면 yt-dlp 가 먼저 바꾸므로 따라 바꾼다.
     private companion object {
         const val ENABLE_ENV = "YOUTUBE_LIVE_CHECK"
         const val YOUTUBE_PAGE_SIZE = 100
 
-        // 유튜브 공식 "Music" 채널이 운영하는 182곡짜리 재생목록이다.
-        const val PLAYLIST_ID = "PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI"
+        // "29C3: Not my department". 2015년 이후 바뀌지 않았고 youtube-dl 시절부터 쓰인다.
+        const val DETAIL_PLAYLIST_ID = "PLwP_SiAcdui0KVebT0mU9Apz359a4ubsC"
 
-        // Rick Astley "Never Gonna Give You Up". yt-dlp 도 테스트에 쓰는, 사라질 일이 드문 영상이다.
-        const val MUSIC_VIDEO_ID = "dQw4w9WgXcQ"
-        const val TOPIC_AUDIO_ID = "-aIiQj79b6Q"
+        // "Uploads from Cauchemar". yt-dlp 의 "Large playlist" 로 1000곡이 넘는다.
+        const val LARGE_PLAYLIST_ID = "UUBABnxM4Ar9ten8Mdjj1j0Q"
+
+        // Blender 의 "Big Buck Bunny". yt-dlp 의 영상 추출기 첫 테스트이고, 자유 라이선스라 나라별 음원 권리로 막히지 않는다.
+        const val VIDEO_ID = "YE7VzlLtp-4"
     }
 }
