@@ -74,6 +74,7 @@ import com.kintmin.presentation.ui.main.playlist.PlaylistViewModel
 import com.kintmin.presentation.ui.main.tab_bar.MainBottomTabBar
 import com.kintmin.presentation.ui.main.tab_bar.MainTabRail
 import com.kintmin.presentation.ui.main.youtube_search.YOUTUBE_HOME_URL
+import com.kintmin.presentation.ui.main.youtube_search.YoutubeCurrentUrlBar
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeDownloadEvent
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeDownloadIntent
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeDownloadViewModel
@@ -392,15 +393,24 @@ fun MainScreen(
                                     modifier = Modifier.fillMaxSize(),
                                 )
                                 FloatingFieldVisibility(visible = isSearchFieldVisible) {
-                                    YoutubeUrlField(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = screenHorizontalMargin, vertical = 8.dp)
-                                            .floatingField(),
-                                        value = searchInput,
-                                        onValueChange = { searchInput = it },
-                                        onSubmit = { submitSearchUrl() },
-                                    )
+                                    Column {
+                                        YoutubeUrlField(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = screenHorizontalMargin, vertical = 8.dp)
+                                                .floatingField(),
+                                            value = searchInput,
+                                            onValueChange = { searchInput = it },
+                                            onSubmit = { submitSearchUrl() },
+                                        )
+                                        YoutubeCurrentUrlBar(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(start = screenHorizontalMargin, end = screenHorizontalMargin, bottom = 8.dp)
+                                                .floatingField(),
+                                            url = currentUrl,
+                                        )
+                                    }
                                 }
                                 // Scaffold 의 FAB 자리는 아래 막대 위라서, 재생바가 내용 안으로 들어오는 가로에서는 재생바를 덮는다.
                                 Column(
