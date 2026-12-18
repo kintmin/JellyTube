@@ -190,6 +190,12 @@ LIMIT :limit
     @Query("UPDATE AUDIO_MEDIA SET tjKaraokeNumber = NULL WHERE id = :id")
     suspend fun clearKaraokeNumber(id: Int)
 
+    @Query("SELECT id FROM AUDIO_MEDIA WHERE tjKaraokeNumber IS NOT NULL ORDER BY rawCreatedTime, id")
+    suspend fun getKaraokeNumberedIdList(): List<Int>
+
+    @Query("SELECT id FROM AUDIO_MEDIA WHERE id IN (:idList) AND tjKaraokeNumber IS NOT NULL")
+    suspend fun filterKaraokeNumbered(idList: List<Int>): List<Int>
+
     @Query("DELETE FROM AUDIO_MEDIA WHERE id = :id")
     suspend fun deleteById(id: Int)
 }

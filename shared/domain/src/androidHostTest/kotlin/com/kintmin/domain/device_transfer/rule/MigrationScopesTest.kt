@@ -61,6 +61,23 @@ class MigrationScopesTest {
     }
 
     @Test
+    fun `동기화는 노래방 연동을 보내지 않는다`() {
+        val withKaraoke = snapshot.copy(
+            playlists = snapshot.playlists + playlist(7, PlaylistType.KARAOKE),
+            tracks = snapshot.tracks + MigrationTrack(7, 101, 1),
+        )
+
+        listOf(true, false).forEach { includesSecret ->
+            val narrowed = MigrationScopes.narrow(withKaraoke, MigrationScope.Everything(includesSecret))
+
+            assertTrue(narrowed.playlists.none { it.type == PlaylistType.KARAOKE })
+            assertTrue(narrowed.tracks.none { it.playlistId == 7 })
+            // 번호는 곡에 딸려 가서 받는 기기가 노래방 연동을 다시 채운다.
+            assertTrue(narrowed.audioMedias.any { it.id == 101 })
+        }
+    }
+
+    @Test
     fun `플레이리스트 공유는 고른 것과 그 안의 곡만 내보내고 걸음 기록은 두고 간다`() {
         val narrowed = MigrationScopes.narrow(snapshot, MigrationScope.Playlists(setOf(4)))
 

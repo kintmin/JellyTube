@@ -17,8 +17,10 @@ object MigrationScopes {
 
     fun narrow(snapshot: MigrationSnapshot, scope: MigrationScope): MigrationSnapshot {
         val playlists = when (scope) {
-            is MigrationScope.Everything ->
-                if (scope.includesSecret) snapshot.playlists else snapshot.playlists.filterNot { it.type.isSecret }
+            // 노래방 연동은 받는 기기가 곡의 번호로 다시 채운다. 보내면 그 종류를 모르는 옛 앱이 내 플레이리스트로 만든다.
+            is MigrationScope.Everything -> snapshot.playlists
+                .filterNot { it.type == PlaylistType.KARAOKE }
+                .filterNot { !scope.includesSecret && it.type.isSecret }
             is MigrationScope.Playlists ->
                 snapshot.playlists.filter { it.id in scope.playlistIds }.map { it.asSharedPlaylist() }
             is MigrationScope.AudioMedias -> emptyList()
@@ -63,7 +65,7 @@ object MigrationScopes {
      */
     private fun MigrationPlaylist.asSharedPlaylist(): MigrationPlaylist = when (type) {
         PlaylistType.USER, PlaylistType.SECRET -> this
-        PlaylistType.TOTAL, PlaylistType.UNCATEGORIZED, PlaylistType.FAVORITE ->
+        PlaylistType.TOTAL, PlaylistType.UNCATEGORIZED, PlaylistType.FAVORITE, PlaylistType.KARAOKE ->
             copy(type = PlaylistType.USER, name = sharedNameOf(type, name))
         // 비밀 곡이 비밀모드 밖으로 나가지 않게 종류는 비밀로 남는다.
         PlaylistType.SECRET_FAVORITE, PlaylistType.SECRET_TOTAL ->
