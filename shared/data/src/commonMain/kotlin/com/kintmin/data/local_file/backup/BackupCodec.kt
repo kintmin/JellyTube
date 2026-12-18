@@ -1,6 +1,5 @@
 package com.kintmin.data.local_file.backup
 
-import com.kintmin.data.file_share.DeviceAudioTransferName
 import com.kintmin.data.file_share.toDomain
 import com.kintmin.data.file_share.toDto
 import com.kintmin.domain.backup.model.BackupContent
@@ -53,10 +52,7 @@ internal object BackupCodec {
             throw BackupFileInvalidException(e)
         }
         return BackupContent(
-            // 기기 원본은 형식에 따로 적지 않고 음원 이름에 담겨 있다. 옛 백업도 같은 이름이다.
-            snapshot = dto.snapshot.toDomain().let { snapshot ->
-                snapshot.copy(audioMedias = snapshot.audioMedias.map { it.copy(deviceAudio = DeviceAudioTransferName.deviceAudioOf(it.audioFileName)) })
-            },
+            snapshot = dto.snapshot.toDomain(),
             downloadSettings = dto.downloadSettings?.let { MigrationDownloadSettings(it.shouldInsertAtTop, it.playlistId) },
             lyrics = dto.lyrics,
             createdAtMillis = dto.createdAtMillis,

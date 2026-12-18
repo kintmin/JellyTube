@@ -1,6 +1,7 @@
 package com.kintmin.data.repository_impl
 
 import com.kintmin.data.local_file.FileManager
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationFile
 import com.kintmin.domain.device_transfer.model.MigrationFileKind
@@ -44,7 +45,7 @@ class DataMigrationExportThumbnailEditTest {
         artist = "",
         description = "",
         rawAudioDurationSeconds = null,
-        audioFileName = "a.m4a",
+        audioFile = MigrationAudioFile.App("a.m4a"),
         imageFileName = null,
         lyricFileName = null,
         tjKaraokeNumber = null,

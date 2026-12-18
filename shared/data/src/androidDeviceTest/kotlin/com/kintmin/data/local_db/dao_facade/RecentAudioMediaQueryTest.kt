@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_db.model.AudioMediaEntity
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
@@ -157,7 +158,7 @@ class RecentAudioMediaQueryTest {
     private fun editedSnapshot(): MigrationSnapshot {
         fun audio(id: Int, name: String, lyricFileName: String?, editedAudioFileName: String?) = MigrationAudioMedia(
             id = id, source = "https://youtu.be/$name", name = name, artist = "", description = "",
-            rawAudioDurationSeconds = 10, audioFileName = "$name.m4a", imageFileName = null, lyricFileName = lyricFileName,
+            rawAudioDurationSeconds = 10, audioFile = MigrationAudioFile.App("$name.m4a"), imageFileName = null, lyricFileName = lyricFileName,
             tjKaraokeNumber = null, editedAudioFileName = editedAudioFileName, editedAudioDurationSeconds = null,
             createdTimeMillis = id.toLong(), lyricsEditedTimeMillis = 5_000, audioEditedTimeMillis = 5_000,
         )

@@ -6,6 +6,7 @@ import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.audio_media.rule.SourceKey
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.common.suspendRunCatching
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationChoice
 import com.kintmin.domain.device_transfer.model.MigrationDeclinedException
@@ -103,10 +104,10 @@ class ImportMigrationDataUseCase constructor(
         missingOnSender.forEach { log("보내는 기기에 음원 파일이 없음: ${it.logText(secretIds)}") }
 
         val unplayable = MigrationPlanner.plan(accepted, target, choice).newAudioMedias
-            .filterNot { dataMigrationRepository.isPlayableAudioFile(it.audioFileName) }
+            .filter { it.appAudioFile?.name?.let(dataMigrationRepository::isPlayableAudioFile) == false }
         val (redownloadable, unsupported) = unplayable.partition { YoutubeUrl.videoIdOf(it.source) != null }
         unsupported.forEach {
-            val size = sizeByFile[MigrationFile(MigrationFileKind.AUDIO, it.audioFileName)]
+            val size = it.appAudioFile?.let(sizeByFile::get)
             log("재생할 수 없는 형식이라 들여오지 않음: ${it.logText(secretIds, size)}")
         }
         val failures = (
@@ -134,7 +135,7 @@ class ImportMigrationDataUseCase constructor(
 
             // 받지 못한 파일이 음원이면 그 곡을 빼고, 썸네일·가사·편집본이면 그 값만 비운다.
             transferPlan.newAudioMedias
-                .filter { MigrationFile(MigrationFileKind.AUDIO, it.audioFileName) in unavailableFiles }
+                .filter { it.appAudioFile in unavailableFiles }
                 .forEach {
                     excludedKeys += SourceKey.of(it.source)
                     failures += MigrationFailure(it.name, MigrationFailureReason.TRANSFER_FAILED)
@@ -253,7 +254,7 @@ class ImportMigrationDataUseCase constructor(
             dataMigrationRepository.stageFile(MigrationStagingArea.TRANSFER, endpoint, token, entry) { received -> report(index, before + received) }
                 .onFailure { error ->
                     if (error !is MigrationFileUnavailableException) throw error
-                    val owner = plan.newAudioMedias.firstOrNull { MigrationFile(MigrationFileKind.AUDIO, it.audioFileName) == entry.file }
+                    val owner = plan.newAudioMedias.firstOrNull { it.appAudioFile == entry.file }
                     log("파일 받기 실패: ${entry.file} size=${entry.size} ${owner?.logText(secretIds).orEmpty()} ${error.message ?: error::class.simpleName}")
                     unavailable += entry.file
                 }
@@ -264,7 +265,7 @@ class ImportMigrationDataUseCase constructor(
     }
 
     private fun MigrationAudioMedia.withAudioFile(file: DownloadedAudioFile) = copy(
-        audioFileName = file.fileNameWithExt,
+        audioFile = MigrationAudioFile.App(file.fileNameWithExt),
         rawAudioDurationSeconds = file.durationSeconds ?: rawAudioDurationSeconds,
     )
 

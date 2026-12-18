@@ -9,8 +9,8 @@ import com.kintmin.data.local_file.FileManager
 import com.kintmin.data.local_file.systemFileSystem
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.device_transfer.model.MigrationApplyResult
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
-import com.kintmin.domain.device_transfer.model.MigrationDeviceAudio
 import com.kintmin.domain.device_transfer.model.MigrationDeviceAudioMatch
 import com.kintmin.domain.device_transfer.model.MigrationEndpoint
 import com.kintmin.domain.device_transfer.model.MigrationExport
@@ -73,11 +73,11 @@ class DataMigrationRepositoryImpl constructor(
         }
     }
 
-    // 읽지 못하는 기기 원본은 확장자 없이 남고, 크기를 못 읽어 목록에서도 빠진다.
+    // 받는 쪽에서는 보낸 기기 파일이 앱 파일이 된다. 확장자를 읽지 못하면 보낼 파일이 없어 받는 쪽이 그 곡을 뺀다.
     private suspend fun MigrationAudioMedia.withDeviceAudioExt(): MigrationAudioMedia {
-        val uri = DeviceAudioTransferName.uriOf(audioFileName) ?: return this
-        val ext = fileManager.getAudioFileExt(uri).getOrNull() ?: return this
-        return copy(audioFileName = DeviceAudioTransferName.withExt(audioFileName, ext))
+        val device = audioFile as? MigrationAudioFile.Device ?: return this
+        val ext = fileManager.getAudioFileExt(device.uri).getOrNull() ?: return this
+        return copy(audioFile = MigrationAudioFile.App(DeviceAudioTransferName.withExt(DeviceAudioTransferName.build(device.sha256, device.uri), ext)))
     }
 
     override suspend fun resolveFilePath(file: MigrationFile): Result<String> {
@@ -197,7 +197,7 @@ class DataMigrationRepositoryImpl constructor(
      */
     override suspend fun matchDeviceAudio(
         area: MigrationStagingArea,
-        deviceAudio: MigrationDeviceAudio,
+        deviceAudio: MigrationAudioFile.Device,
     ): Result<MigrationDeviceAudioMatch?> = withContext(Dispatchers.IO) {
         suspendRunCatching {
             if (audioMediaFacade.existsDeviceAudio(deviceAudio.uri)) return@suspendRunCatching null

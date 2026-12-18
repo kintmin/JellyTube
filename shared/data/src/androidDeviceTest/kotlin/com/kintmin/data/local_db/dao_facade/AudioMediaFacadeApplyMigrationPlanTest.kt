@@ -6,8 +6,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_db.model.AudioMediaEntity
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
-import com.kintmin.domain.device_transfer.model.MigrationDeviceAudio
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
 import com.kintmin.domain.device_transfer.model.MigrationTrack
@@ -82,7 +82,7 @@ class AudioMediaFacadeApplyMigrationPlanTest {
             audioMedias = listOf(
                 MigrationAudioMedia(
                     id = 1, source = "https://example.com/song", name = "곡", artist = "", description = "",
-                    rawAudioDurationSeconds = 10, audioFileName = "song.m4a", imageFileName = null,
+                    rawAudioDurationSeconds = 10, audioFile = MigrationAudioFile.App("song.m4a"), imageFileName = null,
                     lyricFileName = null, tjKaraokeNumber = null, editedAudioFileName = null,
                     editedAudioDurationSeconds = null, createdTimeMillis = 0,
                 ),
@@ -114,14 +114,14 @@ class AudioMediaFacadeApplyMigrationPlanTest {
     @Test
     fun 기기_파일을_가리키는_곡은_앱_파일이_아니라_그_파일을_가리키는_행이_된다() = runTest {
         facade.ensureSystemPlaylists()
-        val deviceAudio = MigrationDeviceAudio("content://media/external/audio/media/1", "abc")
+        val deviceAudio = MigrationAudioFile.Device("content://media/external/audio/media/1", "abc")
         val source = MigrationSnapshot(
             audioMedias = listOf(
                 MigrationAudioMedia(
                     id = 1, source = "fileShare://sha256/abc", name = "곡", artist = "", description = "",
-                    rawAudioDurationSeconds = 10, audioFileName = "device.abc.Y29udGVudA", imageFileName = null,
+                    rawAudioDurationSeconds = 10, audioFile = deviceAudio, imageFileName = null,
                     lyricFileName = null, tjKaraokeNumber = null, editedAudioFileName = null,
-                    editedAudioDurationSeconds = null, createdTimeMillis = 0, deviceAudio = deviceAudio,
+                    editedAudioDurationSeconds = null, createdTimeMillis = 0,
                 ),
             ),
             playlists = emptyList(),

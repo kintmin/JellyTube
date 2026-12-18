@@ -8,6 +8,7 @@ import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.backup.model.BackupContent
 import com.kintmin.domain.backup.repository.BackupRepository
 import com.kintmin.domain.common.suspendRunCatching
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationFailure
 import com.kintmin.domain.device_transfer.model.MigrationFailureReason
@@ -62,7 +63,7 @@ class RestoreBackupUseCase(
         val (redownloadable, notRestorable) = newAudios.filter { it.id !in linked }
             .partition { YoutubeUrl.videoIdOf(it.source) != null }
         val failures = notRestorable.map { audio ->
-            if (audio.deviceAudio != null) {
+            if (audio.audioFile is MigrationAudioFile.Device) {
                 log("기기에서 원본 파일을 찾지 못해 복원하지 않음: ${audio.logText(secretIds)}")
                 MigrationFailure(audio.name, MigrationFailureReason.DEVICE_AUDIO_NOT_FOUND)
             } else {
@@ -98,10 +99,7 @@ class RestoreBackupUseCase(
                     .map { restored[it.id] ?: it },
             ),
             target,
-        ).let { plan ->
-            // 이은 곡의 음원은 기기에 있다. 임시 공간에서 옮겨 올 파일이 아니다.
-            plan.copy(requiredFiles = plan.requiredFiles - linked.values.map { MigrationFile(MigrationFileKind.AUDIO, it.audioFileName) }.toSet())
-        }
+        )
         // 반영과 그 뒤 정리는 한 덩어리로 끝낸다. 커밋 뒤에 끊기면 DB 는 바뀌었는데 설정과 임시 공간이 그대로 남는다.
         withContext(NonCancellable) {
             val applied = dataMigrationRepository.applyPlan(MigrationStagingArea.RESTORE, plan).getOrThrow()
@@ -132,14 +130,14 @@ class RestoreBackupUseCase(
         }.onFailure { logError("설치 값 이어받기 실패", it) }
     }
 
-    /** 이어지지 않으면 null. 기기 파일을 가리키는 행은 받은 파일이 아니므로 이은 곡만 [MigrationAudioMedia.deviceAudio] 를 남긴다. */
+    /** 이어지지 않으면 null. */
     private suspend fun linkDeviceAudio(
         audio: MigrationAudioMedia,
         secretIds: Set<Int>,
         staged: Set<MigrationFile>,
         lyrics: Map<String, String>,
     ): MigrationAudioMedia? {
-        val deviceAudio = audio.deviceAudio ?: return null
+        val deviceAudio = audio.audioFile as? MigrationAudioFile.Device ?: return null
         val match = dataMigrationRepository.matchDeviceAudio(MigrationStagingArea.RESTORE, deviceAudio)
             .getOrElse { error ->
                 logError("기기 원본 확인 실패: ${audio.logText(secretIds)}", error)
@@ -157,7 +155,7 @@ class RestoreBackupUseCase(
         staged: Set<MigrationFile>,
         lyrics: Map<String, String>,
     ): MigrationAudioMedia {
-        val base = baseNameOf(audio.audioFileName) ?: "restore-${audio.id}"
+        val base = audio.appAudioFile?.name?.let(::baseNameOf) ?: "restore-${audio.id}"
         val stagedAudio = staged.firstOrNull { it.kind == MigrationFileKind.AUDIO && it.baseName == base }
         var duration = audio.rawAudioDurationSeconds
         val audioFileName = stagedAudio?.name ?: run {
@@ -176,8 +174,7 @@ class RestoreBackupUseCase(
             name
         }
         return audio.copy(
-            audioFileName = audioFileName,
-            deviceAudio = null,
+            audioFile = MigrationAudioFile.App(audioFileName),
             rawAudioDurationSeconds = duration,
             imageFileName = audio.imageFileName?.let { stageThumbnail(audio, secretIds, it, staged) },
             lyricFileName = audio.lyricFileName?.let { stageLyric(it, lyrics, staged) },

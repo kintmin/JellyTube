@@ -4,8 +4,8 @@ import com.kintmin.data.file_share.DeviceAudioTransferName
 import com.kintmin.domain.backup.model.BackupContent
 import com.kintmin.domain.backup.model.BackupFileInvalidException
 import com.kintmin.domain.backup.model.BackupVersionUnsupportedException
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
-import com.kintmin.domain.device_transfer.model.MigrationDeviceAudio
 import com.kintmin.domain.device_transfer.model.MigrationDownloadSettings
 import com.kintmin.domain.device_transfer.model.MigrationEditProject
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
@@ -29,7 +29,7 @@ class BackupCodecTest {
 
     private fun audio(id: Int) = MigrationAudioMedia(
         id = id, source = "https://youtu.be/video$id", name = "노래 제목 $id", artist = "가수 $id",
-        description = "설명", rawAudioDurationSeconds = 240, audioFileName = "${uuid(id)}.m4a",
+        description = "설명", rawAudioDurationSeconds = 240, audioFile = MigrationAudioFile.App("${uuid(id)}.m4a"),
         imageFileName = "${uuid(id + 1_000_000)}.webp", lyricFileName = "$id.lrc", tjKaraokeNumber = "12345",
         editedAudioFileName = null, editedAudioDurationSeconds = null, createdTimeMillis = 1_700_000_000_000 + id,
     )
@@ -57,19 +57,19 @@ class BackupCodecTest {
 
     @Test
     fun `기기 파일을 가리키던 곡은 다시 읽어도 그 파일을 안다`() {
-        val deviceAudio = MigrationDeviceAudio("content://media/external_primary/audio/media/123", "deadbeef")
-        val audio = audio(1).copy(audioFileName = DeviceAudioTransferName.build(deviceAudio.sha256, deviceAudio.uri), deviceAudio = deviceAudio)
+        val deviceAudio = MigrationAudioFile.Device("content://media/external_primary/audio/media/123", "deadbeef")
+        val audio = audio(1).copy(audioFile = deviceAudio)
         val written = content.copy(snapshot = content.snapshot.copy(audioMedias = listOf(audio)))
 
-        assertEquals(deviceAudio, BackupCodec.decode(BackupCodec.encode(written)).snapshot.audioMedias.single().deviceAudio)
+        assertEquals(deviceAudio, BackupCodec.decode(BackupCodec.encode(written)).snapshot.audioMedias.single().audioFile)
     }
 
     @Test
     fun `다른 기기에서 받아 앱 파일이 된 곡은 기기 파일로 읽지 않는다`() {
         val name = DeviceAudioTransferName.withExt(DeviceAudioTransferName.build("deadbeef", "content://media/external_primary/audio/media/123"), "mp3")
-        val written = content.copy(snapshot = content.snapshot.copy(audioMedias = listOf(audio(1).copy(audioFileName = name))))
+        val written = content.copy(snapshot = content.snapshot.copy(audioMedias = listOf(audio(1).copy(audioFile = MigrationAudioFile.App(name)))))
 
-        assertNull(BackupCodec.decode(BackupCodec.encode(written)).snapshot.audioMedias.single().deviceAudio)
+        assertEquals(MigrationAudioFile.App(name), BackupCodec.decode(BackupCodec.encode(written)).snapshot.audioMedias.single().audioFile)
     }
 
     @Test

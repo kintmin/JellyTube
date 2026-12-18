@@ -3,7 +3,7 @@ package com.kintmin.data.repository_impl
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_file.FileManager
 import com.kintmin.data.local_file.model.DeviceAudioMetadataDto
-import com.kintmin.domain.device_transfer.model.MigrationDeviceAudio
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationStagingArea
 import io.mockk.coEvery
 import io.mockk.every
@@ -22,7 +22,7 @@ class DataMigrationMatchDeviceAudioTest {
 
     private val root = Files.createTempDirectory("migration").toFile().apply { deleteOnExit() }
     private val imageDir = File(root, "image").apply { mkdirs() }
-    private val deviceAudio = MigrationDeviceAudio("content://media/external/audio/media/1", "abc")
+    private val deviceAudio = MigrationAudioFile.Device("content://media/external/audio/media/1", "abc")
     private val facade = mockk<AudioMediaFacade> { coEvery { existsDeviceAudio(any()) } returns false }
     private val fileManager = mockk<FileManager> {
         every { getImageFileFullPath(any()) } answers { Result.success(File(imageDir, firstArg<String>()).path) }

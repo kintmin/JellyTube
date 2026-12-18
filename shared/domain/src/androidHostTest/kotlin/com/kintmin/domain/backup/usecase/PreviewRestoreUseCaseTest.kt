@@ -2,8 +2,8 @@ package com.kintmin.domain.backup.usecase
 
 import com.kintmin.domain.backup.model.BackupContent
 import com.kintmin.domain.backup.model.RestorePreview
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
-import com.kintmin.domain.device_transfer.model.MigrationDeviceAudio
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
 import com.kintmin.domain.device_transfer.repository.DataMigrationRepository
 import io.mockk.coEvery
@@ -16,7 +16,7 @@ class PreviewRestoreUseCaseTest {
 
     private fun audio(id: Int, source: String, durationSeconds: Long?) = MigrationAudioMedia(
         id = id, source = source, name = "곡$id", artist = "", description = "", rawAudioDurationSeconds = durationSeconds,
-        audioFileName = "$id.m4a", imageFileName = null, lyricFileName = null, tjKaraokeNumber = null,
+        audioFile = MigrationAudioFile.App("$id.m4a"), imageFileName = null, lyricFileName = null, tjKaraokeNumber = null,
         editedAudioFileName = null, editedAudioDurationSeconds = null, createdTimeMillis = id.toLong(),
     )
 
@@ -62,11 +62,11 @@ class PreviewRestoreUseCaseTest {
         val repository = mockk<DataMigrationRepository> {
             coEvery { fetchSnapshot() } returns Result.success(snapshot())
         }
-        val deviceAudio = MigrationDeviceAudio("content://media/external/audio/media/1", "abc")
+        val deviceAudio = MigrationAudioFile.Device("content://media/external/audio/media/1", "abc")
         val backup = BackupContent(
             snapshot = snapshot(
-                audio(1, "https://youtu.be/a", 100).copy(deviceAudio = deviceAudio),
-                audio(2, "fileShare://sha256/abc", 100).copy(deviceAudio = deviceAudio.copy(sha256 = "def")),
+                audio(1, "https://youtu.be/a", 100).copy(audioFile = deviceAudio),
+                audio(2, "fileShare://sha256/abc", 100).copy(audioFile = deviceAudio.copy(sha256 = "def")),
             ),
             downloadSettings = null,
             lyrics = emptyMap(),

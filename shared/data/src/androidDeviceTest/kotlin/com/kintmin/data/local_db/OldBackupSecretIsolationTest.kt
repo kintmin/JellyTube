@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_db.database.JellyTubeDatabase
+import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
@@ -56,7 +57,7 @@ class OldBackupSecretIsolationTest {
 
     private fun audio(id: Int, name: String) = MigrationAudioMedia(
         id = id, source = "https://youtu.be/$name", name = name, artist = "", description = "",
-        rawAudioDurationSeconds = 10, audioFileName = "$name.m4a", imageFileName = null, lyricFileName = null,
+        rawAudioDurationSeconds = 10, audioFile = MigrationAudioFile.App("$name.m4a"), imageFileName = null, lyricFileName = null,
         tjKaraokeNumber = null, editedAudioFileName = null, editedAudioDurationSeconds = null, createdTimeMillis = id.toLong(),
     )
 

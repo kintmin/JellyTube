@@ -20,7 +20,7 @@ object MigrationFiles {
             edit.imageFileNames.forEach { add(MigrationFile(MigrationFileKind.IMAGE, it)) }
         }
         audioMedias.forEach { audio ->
-            add(MigrationFile(MigrationFileKind.AUDIO, audio.audioFileName))
+            audio.appAudioFile?.let(::add)
             audio.editedAudioFileName?.let { add(MigrationFile(MigrationFileKind.AUDIO, it)) }
             audio.imageFileName?.let { add(MigrationFile(MigrationFileKind.IMAGE, it)) }
             audio.lyricFileName?.let { add(MigrationFile(MigrationFileKind.LYRIC, it)) }
@@ -39,7 +39,7 @@ object MigrationFiles {
 
         return snapshot.copy(
             audioMedias = snapshot.audioMedias
-                .filter { MigrationFile(MigrationFileKind.AUDIO, it.audioFileName) in available }
+                .filter { it.appAudioFile in available }
                 .map { audio ->
                     val editedAudioFileName = audio.editedAudioFileName.ifAvailable(MigrationFileKind.AUDIO)
                     audio.copy(
