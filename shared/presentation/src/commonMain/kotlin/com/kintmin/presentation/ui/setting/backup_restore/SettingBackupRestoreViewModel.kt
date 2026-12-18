@@ -47,7 +47,7 @@ class SettingBackupRestoreViewModel(
                 _uiState.update {
                     it.copy(
                         folderLabel = status.folder?.label,
-                        backupDescription = status.toDescription(),
+                        backupDescription = listOfNotNull(status.toDescription(), status.toSizeText()).joinToString("\n"),
                         isBackupFailing = status.isFailing,
                     )
                 }

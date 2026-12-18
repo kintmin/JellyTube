@@ -23,7 +23,7 @@ interface BackupRepository {
 
     suspend fun adoptInstallId(installId: String): Result<Unit>
 
-    suspend fun recordSuccess(atMillis: Long): Result<Unit>
+    suspend fun recordSuccess(atMillis: Long, bytes: Long): Result<Unit>
 
     suspend fun recordFailure(atMillis: Long, reason: BackupFailureReason): Result<Unit>
 

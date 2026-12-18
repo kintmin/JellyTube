@@ -12,7 +12,7 @@ data class SettingBackupRestoreUiState(
     companion object {
         fun getMock() = SettingBackupRestoreUiState(
             folderLabel = "Download/JellyTube",
-            backupDescription = "마지막 백업 2026년 11월 20일 21시 4분",
+            backupDescription = "마지막 백업 2026년 11월 20일 21시 4분\n용량 48.2KB",
             unrestorableCount = 9,
             restoreEntry = RestoreEntry.Multiple(3),
             isFirstLoadDone = true,

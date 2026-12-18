@@ -45,17 +45,21 @@ class BackupRepositoryImpl(
     private val writeLock = Mutex()
 
     override fun getStatusFlow(): Flow<BackupStatus> = combine(
-        datastoreUtil.getData(PreferencesKey.BackupFolderId),
-        datastoreUtil.getData(PreferencesKey.BackupFolderLabel),
+        combine(
+            datastoreUtil.getData(PreferencesKey.BackupFolderId),
+            datastoreUtil.getData(PreferencesKey.BackupFolderLabel),
+        ) { folderId, folderLabel -> folderId?.let { BackupFolder(it, folderLabel.orEmpty()) } },
         datastoreUtil.getData(PreferencesKey.BackupLastSuccessMillis),
+        datastoreUtil.getData(PreferencesKey.BackupLastSuccessBytes),
         datastoreUtil.getData(PreferencesKey.BackupLastFailureMillis),
         datastoreUtil.getData(PreferencesKey.BackupLastFailureReason),
-    ) { folderId, folderLabel, lastSuccess, lastFailure, failureReason ->
+    ) { folder, lastSuccess, lastSuccessBytes, lastFailure, failureReason ->
         BackupStatus(
-            folder = folderId?.let { BackupFolder(it, folderLabel.orEmpty()) },
+            folder = folder,
             lastSuccessMillis = lastSuccess,
             lastFailureMillis = lastFailure,
             lastFailureReason = failureReason?.let { name -> BackupFailureReason.entries.firstOrNull { it.name == name } },
+            lastSuccessBytes = lastSuccessBytes,
         )
     }
 
@@ -116,8 +120,10 @@ class BackupRepositoryImpl(
         }
     }
 
-    override suspend fun recordSuccess(atMillis: Long): Result<Unit> =
-        datastoreUtil.updateData(PreferencesKey.BackupLastSuccessMillis, atMillis)
+    override suspend fun recordSuccess(atMillis: Long, bytes: Long): Result<Unit> = suspendRunCatching {
+        datastoreUtil.updateData(PreferencesKey.BackupLastSuccessBytes, bytes).getOrThrow()
+        datastoreUtil.updateData(PreferencesKey.BackupLastSuccessMillis, atMillis).getOrThrow()
+    }
 
     override suspend fun recordFailure(atMillis: Long, reason: BackupFailureReason): Result<Unit> = suspendRunCatching {
         datastoreUtil.updateData(PreferencesKey.BackupLastFailureReason, reason.name).getOrThrow()
