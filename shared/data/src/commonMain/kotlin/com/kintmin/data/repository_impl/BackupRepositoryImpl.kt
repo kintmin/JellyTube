@@ -1,6 +1,7 @@
 package com.kintmin.data.repository_impl
 
 import com.kintmin.data.local_datastore.DatastoreUtil
+import com.kintmin.data.local_datastore.PreferencesEntry
 import com.kintmin.data.local_datastore.PreferencesKey
 import com.kintmin.data.local_file.FileManager
 import com.kintmin.data.local_file.backup.BackupCodec
@@ -63,10 +64,12 @@ class BackupRepositoryImpl(
         )
     }
 
-    override suspend fun registerFolder(folder: BackupFolder): Result<Unit> = suspendRunCatching {
-        datastoreUtil.updateData(PreferencesKey.BackupFolderId, folder.id).getOrThrow()
-        datastoreUtil.updateData(PreferencesKey.BackupFolderLabel, folder.label).getOrThrow()
-    }
+    /** 성공 시각은 남긴다. 복원이 그것으로 이 설치가 백업한 적이 있는지 가린다. */
+    override suspend fun registerFolder(folder: BackupFolder): Result<Unit> = datastoreUtil.updateData(
+        PreferencesEntry(PreferencesKey.BackupFolderId, folder.id),
+        PreferencesEntry(PreferencesKey.BackupFolderLabel, folder.label),
+        PreferencesEntry(PreferencesKey.BackupLastSuccessBytes, null),
+    )
 
     /** 쓰다 실패해도 전에 있던 백업이 그대로 남아야 한다. */
     override suspend fun write(content: BackupContent): Result<Long> = writeLock.withLock {
@@ -120,10 +123,10 @@ class BackupRepositoryImpl(
         }
     }
 
-    override suspend fun recordSuccess(atMillis: Long, bytes: Long): Result<Unit> = suspendRunCatching {
-        datastoreUtil.updateData(PreferencesKey.BackupLastSuccessBytes, bytes).getOrThrow()
-        datastoreUtil.updateData(PreferencesKey.BackupLastSuccessMillis, atMillis).getOrThrow()
-    }
+    override suspend fun recordSuccess(atMillis: Long, bytes: Long): Result<Unit> = datastoreUtil.updateData(
+        PreferencesEntry(PreferencesKey.BackupLastSuccessMillis, atMillis),
+        PreferencesEntry(PreferencesKey.BackupLastSuccessBytes, bytes),
+    )
 
     override suspend fun recordFailure(atMillis: Long, reason: BackupFailureReason): Result<Unit> = suspendRunCatching {
         datastoreUtil.updateData(PreferencesKey.BackupLastFailureReason, reason.name).getOrThrow()
