@@ -103,10 +103,48 @@ private fun collect(element: JsonElement, into: MutableList<YoutubePlaylistEntry
     forEachObject(element) { key, value ->
         when (key) {
             "playlistVideoRenderer" -> entryOf(value)?.let(into::add)
-            "continuationItemRenderer" -> continuation = continuation ?: continuationTokenOf(value)
+            "lockupViewModel" -> lockupEntryOf(value)?.let(into::add)
+            "continuationItemRenderer", "continuationItemViewModel" -> continuation = continuation ?: continuationTokenOf(value)
         }
     }
     return continuation
+}
+
+/** 마지막 페이지에는 추천 재생목록 선반이 같은 lockup 으로 붙는다. */
+private fun lockupEntryOf(lockup: JsonObject): YoutubePlaylistEntryDto? {
+    if (lockup.string("contentType") != LOCKUP_CONTENT_TYPE_VIDEO) return null
+    val id = lockup.string("contentId") ?: return null
+    val title = lockup.objectAt("metadata", "lockupMetadataViewModel", "title")?.string("content").orEmpty()
+    return YoutubePlaylistEntryDto(
+        id = id,
+        title = title,
+        durationSeconds = lockupDurationSecondsOf(lockup),
+        unavailableReason = UNAVAILABLE_TITLES[title] ?: if (hasLockupMembersOnlyBadge(lockup)) UnavailableReason.MEMBERS else null,
+    )
+}
+
+/** 길이는 썸네일 배지의 `4:07`·`1:02:03` 글자뿐이다. 라이브·예정 배지는 숫자가 아니라 null 이다. */
+private fun lockupDurationSecondsOf(lockup: JsonObject): Long? {
+    var seconds: Long? = null
+    forEachObject(lockup["contentImage"] ?: return null) { key, badge ->
+        if (key == "thumbnailBadgeViewModel" && seconds == null) seconds = badge.string("text")?.let(::clockSecondsOf)
+    }
+    return seconds
+}
+
+private fun clockSecondsOf(text: String): Long? {
+    val parts = text.split(':').map { it.toLongOrNull() ?: return null }
+    if (parts.size !in 2..3) return null
+    return parts.fold(0L) { total, part -> total * 60 + part }
+}
+
+/** yt-dlp 의 `_extract_lockup_view_model` 이 구독 전용으로 읽는 배지. */
+private fun hasLockupMembersOnlyBadge(lockup: JsonObject): Boolean {
+    var found = false
+    forEachObject(lockup["metadata"] ?: return false) { key, badge ->
+        if (key == "badgeViewModel" && badge.string("badgeStyle") == LOCKUP_MEMBERS_BADGE_STYLE) found = true
+    }
+    return found
 }
 
 private fun entryOf(renderer: JsonObject): YoutubePlaylistEntryDto? {
@@ -212,3 +250,5 @@ private val CLIENT_VERSION_REGEX = Regex("\"INNERTUBE_CLIENT_VERSION\":\"([^\"]+
 
 private val UNAVAILABLE_TITLES = mapOf("[Private video]" to UnavailableReason.PRIVATE, "[Deleted video]" to UnavailableReason.DELETED)
 private val MEMBERS_BADGE_STYLES = setOf("BADGE_STYLE_TYPE_MEMBERS_ONLY", "BADGE_STYLE_TYPE_PREMIUM")
+private const val LOCKUP_CONTENT_TYPE_VIDEO = "LOCKUP_CONTENT_TYPE_VIDEO"
+private const val LOCKUP_MEMBERS_BADGE_STYLE = "BADGE_MEMBERS_ONLY"
