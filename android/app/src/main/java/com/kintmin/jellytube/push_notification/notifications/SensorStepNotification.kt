@@ -14,8 +14,6 @@ data class SensorStepNotification(
     override val id = PushNotificationIds.SENSOR_STEP
     override val channel = StepSensorChannel
 
-    // 커스텀 레이아웃(RemoteViews)을 쓰지 않는다. Android 16 은 업데이트 직후 SystemUI 가 앱 리소스를
-    // 찾지 못해 레이아웃 inflate 에 실패하고, 포그라운드 서비스 알림이면 시스템이 앱을 죽인다.
     override fun buildNotification(context: Context): Notification =
         NotificationCompat.Builder(context, channel.id)
             .setContentTitle("%,d걸음".format(stepSensorStepCount))
