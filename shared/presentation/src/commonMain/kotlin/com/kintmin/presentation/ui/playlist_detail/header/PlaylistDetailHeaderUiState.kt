@@ -1,5 +1,7 @@
 package com.kintmin.presentation.ui.playlist_detail.header
 
+import com.kintmin.domain.playlist.model.PlaylistType
+
 data class PlaylistDetailHeaderUiState(
     val id: Int,
     val imageFileFullPath: String?,
@@ -15,6 +17,7 @@ data class PlaylistDetailHeaderUiState(
     /** 곡을 뺄 때 어디로 가는지 달라진다 — 비밀에서 빠지면 드러나는 곳으로 간다. */
     val isSecretPlaylist: Boolean = false,
     val hasTracks: Boolean = false,
+    val type: PlaylistType? = null,
 ) {
     companion object {
         fun getMock(id: Int = 0): PlaylistDetailHeaderUiState {

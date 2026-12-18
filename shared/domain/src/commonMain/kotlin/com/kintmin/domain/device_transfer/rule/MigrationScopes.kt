@@ -17,10 +17,8 @@ object MigrationScopes {
 
     fun narrow(snapshot: MigrationSnapshot, scope: MigrationScope): MigrationSnapshot {
         val playlists = when (scope) {
-            // 노래방 연동은 받는 기기가 곡의 번호로 다시 채운다. 보내면 그 종류를 모르는 옛 앱이 내 플레이리스트로 만든다.
-            is MigrationScope.Everything -> snapshot.playlists
-                .filterNot { it.type == PlaylistType.KARAOKE }
-                .filterNot { !scope.includesSecret && it.type.isSecret }
+            is MigrationScope.Everything ->
+                if (scope.includesSecret) snapshot.playlists else snapshot.playlists.filterNot { it.type.isSecret }
             is MigrationScope.Playlists ->
                 snapshot.playlists.filter { it.id in scope.playlistIds }.map { it.asSharedPlaylist() }
             is MigrationScope.AudioMedias -> emptyList()

@@ -257,6 +257,7 @@ fun PlaylistDetailScreen(
                     modifier = Modifier,
                     searchText = searchInput,
                     isBasePlaylist = isBasePlaylist,
+                    playlistType = headerData.type,
                     onClickAdd = {
                         sendPlaylistDetailHeaderIntent(PlaylistDetailHeaderIntent.OnClickAdd)
                     },

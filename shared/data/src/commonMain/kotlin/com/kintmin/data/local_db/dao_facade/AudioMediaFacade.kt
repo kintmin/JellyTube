@@ -133,9 +133,16 @@ class AudioMediaFacade constructor(
 
                 val addedAudioMediaIds = mutableSetOf<Int>()
                 plan.trackAdditions.forEach { addition ->
-                    val audioMediaIdList = addition.audioMedias.map { it.resolve(audioIdBySourceId) }
+                    val playlistId = addition.playlist.resolve(playlistIdBySourceId)
+                    var audioMediaIdList = addition.audioMedias.map { it.resolve(audioIdBySourceId) }
+                    // 이미 있던 곡은 받는 쪽 번호를 따른다. 보내는 쪽에만 번호가 있으면 담지 않는다.
+                    if (playlistTypeOf(playlistId) == PlaylistType.KARAOKE) {
+                        val numbered = audioMediaDao.filterKaraokeNumbered(audioMediaIdList).toSet()
+                        audioMediaIdList = audioMediaIdList.filter { it in numbered }
+                        if (audioMediaIdList.isEmpty()) return@forEach
+                    }
                     addTrackWithSyncPlaylist(
-                        playlistId = addition.playlist.resolve(playlistIdBySourceId),
+                        playlistId = playlistId,
                         audioMediaIdList = audioMediaIdList,
                         shouldInsertAtTop = false,
                         createdTimeByAudioMediaId = if (plan.keepsOriginalTime) {
@@ -160,7 +167,7 @@ class AudioMediaFacade constructor(
                     moveBetweenTotals(secretAudioMediaIds, toSecret = true)
                     unlinkFromOpenPlaylists(secretAudioMediaIds)
                 }
-                // 이전·복원으로 들어온 곡의 번호는 노래방 연동에 담긴 채로 오지 않는다.
+                // 노래방 연동이 없던 버전에서 온 곡은 번호만 가지고 온다.
                 syncKaraokePlaylist(audioIdBySourceId.values.toList())
 
                 plan.editProjects.forEach { project ->

@@ -68,6 +68,7 @@ class PlaylistDetailHeaderViewModel constructor(
                 canRemoveTrack = !playlist.type.isAutoManaged,
                 isSecretPlaylist = playlist.type.isSecret,
                 hasTracks = playlist.audioMediaCount > 0,
+                type = playlist.type,
             )
         }.stateIn(
             viewModelScope, SharingStarted.WhileSubscribed(5000), PlaylistDetailHeaderUiState(

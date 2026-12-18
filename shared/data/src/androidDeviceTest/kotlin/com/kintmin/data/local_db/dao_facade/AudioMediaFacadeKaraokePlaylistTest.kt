@@ -6,6 +6,13 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_db.model.AudioMediaEntity
+import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
+import com.kintmin.domain.device_transfer.model.MigrationListenEvent
+import com.kintmin.domain.device_transfer.model.MigrationPlaylist
+import com.kintmin.domain.device_transfer.model.MigrationSnapshot
+import com.kintmin.domain.device_transfer.model.MigrationTrack
+import com.kintmin.domain.device_transfer.rule.MigrationPlanner
+import com.kintmin.domain.listen_history.model.ListenStartReason
 import com.kintmin.domain.playlist.model.PlaylistType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -50,8 +57,12 @@ class AudioMediaFacadeKaraokePlaylistTest {
         db.close()
     }
 
-    private fun entity(name: String, tjKaraokeNumber: String? = null) = AudioMediaEntity(
-        source = "https://example.com/$name",
+    private fun entity(
+        name: String,
+        tjKaraokeNumber: String? = null,
+        source: String = "https://example.com/$name",
+    ) = AudioMediaEntity(
+        source = source,
         name = name,
         artist = "아티스트",
         description = "",
@@ -139,5 +150,46 @@ class AudioMediaFacadeKaraokePlaylistTest {
 
         assertEquals(listOf(numbered), trackIds(karaokeId()))
         assertEquals(1, db.playlistDao().getPlaylistById(karaokeId()).audioMediaCount)
+    }
+
+    private fun migrationAudio(id: Int, tjKaraokeNumber: String?) = MigrationAudioMedia(
+        id = id, source = "https://example.com/sent$id", name = "곡$id", artist = "", description = "",
+        rawAudioDurationSeconds = 10, audioFileName = "$id.m4a", imageFileName = null, lyricFileName = null,
+        tjKaraokeNumber = tjKaraokeNumber, editedAudioFileName = null, editedAudioDurationSeconds = null,
+        createdTimeMillis = id.toLong(),
+    )
+
+    @Test
+    fun 옮겨_오면_보낸_쪽_순서와_들은_기록을_잇고_받는_쪽에_번호가_있는_곡만_담는다() = runTest {
+        facade.ensureSystemPlaylists()
+        // 받는 기기에 이미 있는 곡이다. 보내는 쪽에만 번호가 있다.
+        facade.addNewAudioMedia(
+            newAudioMedia = entity("existing", source = "https://example.com/sent203"),
+            requestedPlaylistId = null,
+            shouldInsertAtTopOnDownload = false,
+        )
+        val source = MigrationSnapshot(
+            audioMedias = listOf(migrationAudio(201, "111"), migrationAudio(202, "222"), migrationAudio(203, "333")),
+            playlists = listOf(
+                MigrationPlaylist(1, "전체", "", null, 0, PlaylistType.TOTAL, 0),
+                MigrationPlaylist(7, "노래방 연동", "", null, 0, PlaylistType.KARAOKE, 0),
+            ),
+            tracks = listOf(
+                MigrationTrack(1, 201, 1), MigrationTrack(1, 202, 2), MigrationTrack(1, 203, 3),
+                MigrationTrack(7, 202, 1), MigrationTrack(7, 203, 2), MigrationTrack(7, 201, 3),
+            ),
+            editProjects = emptyList(),
+            steps = emptyList(),
+            listenEvents = listOf(
+                MigrationListenEvent(1_000, 202, 7, 5_000, ListenStartReason.USER_SELECTED, isSecret = false),
+            ),
+        )
+
+        facade.applyMigrationPlan(MigrationPlanner.plan(source, facade.fetchMigrationSnapshot()))
+
+        val idByName = db.audioMediaDao().getAll().associate { it.name to it.id }
+        assertEquals(listOf(idByName.getValue("곡202"), idByName.getValue("곡201")), trackIds(karaokeId()))
+        assertEquals(2, db.playlistDao().getPlaylistById(karaokeId()).audioMediaCount)
+        assertEquals(karaokeId(), db.listenEventDao().getAll().single().playlistId)
     }
 }
