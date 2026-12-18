@@ -165,6 +165,13 @@ class YoutubePlaylistDataSourceTest {
         assertTrue(error.message!!.contains("The playlist does not exist."))
     }
 
+    @Test
+    fun `곡을 하나도 읽지 못하면 빈 목록이 아니라 실패로 돌려준다`() = runTest {
+        val page = page("""{"contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{}}}]}}}""")
+
+        assertTrue(dataSource(page).fetchPlaylist("PL1").isFailure)
+    }
+
     private fun page(initialData: String) =
         """<script>ytcfg.set({"INNERTUBE_CLIENT_VERSION":"2.20260101.00.00","VISITOR_DATA":"Cgt2aXNpdG9y"});</script>""" +
             """<script nonce="x">var ytInitialData = ${initialData.trimIndent()};</script><script>var other = {};</script>"""

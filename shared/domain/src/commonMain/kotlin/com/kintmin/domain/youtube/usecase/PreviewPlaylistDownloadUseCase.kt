@@ -10,6 +10,9 @@ import com.kintmin.domain.youtube.model.PlaylistDownloadPreview
 import com.kintmin.domain.youtube.repository.YoutubeRepository
 import com.kintmin.domain.youtube.rule.YoutubeUrl
 import com.kintmin.domain.youtube.rule.findYoutubeMergeTarget
+import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
+import com.kintmin.log.model.ErrorLog
 import kotlinx.coroutines.flow.first
 
 class PreviewPlaylistDownloadUseCase(
@@ -17,6 +20,7 @@ class PreviewPlaylistDownloadUseCase(
     private val audioMediaRepository: AudioMediaRepository,
     private val playlistRepository: PlaylistRepository,
     private val secretModeRepository: SecretModeRepository,
+    private val appLog: AppLog,
 ) {
     /** 영상이 섞인 주소도 재생목록 페이지 주소로 바꿔 읽는다. */
     suspend operator fun invoke(url: String): Result<PlaylistDownloadPreview> = suspendRunCatching {
@@ -41,5 +45,8 @@ class PreviewPlaylistDownloadUseCase(
             mergesIntoExistingPlaylist = playlistRepository.getGeneralPlaylistFlow().first()
                 .findYoutubeMergeTarget(playlist.title) != null,
         )
+    }.onFailure {
+        // 주소를 가리지 않는다. 재생목록은 드러난 플레이리스트로만 받는다.
+        appLog.sendErrorLog(ErrorLog(LogTag.DOWNLOAD, "재생목록 읽기 실패", it, extras = mapOf("url" to url)))
     }
 }

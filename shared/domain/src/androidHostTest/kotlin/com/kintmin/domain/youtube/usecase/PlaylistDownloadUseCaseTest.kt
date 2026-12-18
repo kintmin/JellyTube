@@ -23,10 +23,12 @@ import com.kintmin.domain.youtube.model.PlaylistDownloadFailure
 import com.kintmin.domain.youtube.model.YoutubePlaylist
 import com.kintmin.domain.youtube.model.YoutubePlaylistEntry
 import com.kintmin.log.AppLog
+import com.kintmin.log.LogTag
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -133,8 +135,10 @@ class PlaylistDownloadUseCaseTest {
         downloadLyrics, mockk<AppLog>(relaxed = true),
     )
 
+    private val previewLog = mockk<AppLog>(relaxed = true)
+
     private fun previewUseCase() = PreviewPlaylistDownloadUseCase(
-        youtubeRepository, audioMediaRepository, playlistRepository, secretModeRepository,
+        youtubeRepository, audioMediaRepository, playlistRepository, secretModeRepository, previewLog,
     )
 
     @Test
@@ -301,6 +305,20 @@ class PlaylistDownloadUseCaseTest {
         assertEquals(2, preview.downloadCount)
         assertEquals(1, preview.unavailableCount)
         assertTrue(preview.mergesIntoExistingPlaylist)
+    }
+
+    @Test
+    fun `재생목록을 읽지 못하면 그 주소와 원인을 오류 로그로 보낸다`() = runTest {
+        val error = IllegalStateException("No playlist entries in page")
+        coEvery { youtubeRepository.fetchYoutubePlaylist(any()) } returns Result.failure(error)
+        val url = "https://youtu.be/a?list=PLx&si=s"
+
+        val result = previewUseCase()(url)
+
+        assertTrue(result.isFailure)
+        verify {
+            previewLog.sendErrorLog(match { it.tag == LogTag.DOWNLOAD && it.throwable === error && it.extras["url"] == url })
+        }
     }
 
     @Test

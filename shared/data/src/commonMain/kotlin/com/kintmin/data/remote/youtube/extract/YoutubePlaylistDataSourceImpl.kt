@@ -51,7 +51,8 @@ internal class YoutubePlaylistDataSourceImpl(
             continuation = collect(fetchContinuation(continuation, clientVersion, visitorData), entries)
             pageCount++
         }
-        if (entries.isEmpty()) alertOf(initialData)?.let { error(it) }
+        // 빈 목록을 돌려주면 응답 모양이 바뀌었을 때 에러 없이 0곡이 되어 아무도 모른다.
+        if (entries.isEmpty()) error(alertOf(initialData) ?: "No playlist entries in page")
 
         YoutubePlaylistDto(title = titleOf(initialData).orEmpty(), entries = entries)
     }
