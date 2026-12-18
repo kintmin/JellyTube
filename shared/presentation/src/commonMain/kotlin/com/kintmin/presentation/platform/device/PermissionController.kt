@@ -22,6 +22,9 @@ interface PermissionController {
     /** 이미 허용됐거나 이 플랫폼·OS 버전에서 필요하지 않으면 true. */
     fun isGranted(permission: AppPermission): Boolean
 
+    /** 알림이 실제로 보이는지. 권한이 있어도 사용자가 앱 알림이나 표시 자리를 모두 꺼 두면 false 다. */
+    fun canShowNotifications(): Boolean
+
     /**
      * 아직 허용되지 않은 것만 골라 요청한다. 요청할 것이 없으면 아무 일도 하지 않고
      * [onResult] 도 부르지 않는다.

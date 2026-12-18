@@ -12,6 +12,7 @@ import com.kintmin.domain.backup.usecase.RegisterBackupFolderUseCase
 import com.kintmin.domain.step_count.usecase.FetchIsStepEnabledFlowUseCase
 import com.kintmin.domain.step_count.usecase.UpdateIsStepEnabledUseCase
 import com.kintmin.domain.user.usecase.FetchUserIdUseCase
+import com.kintmin.presentation.app_scope.NotificationNotice
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.background_work.StartAnomalyDataCheck
 import com.kintmin.presentation.port.sensor.StepMeasurementController
@@ -40,6 +41,7 @@ class SettingViewModel constructor(
     private val executeAnomalyDataCheck: StartAnomalyDataCheck,
     private val stepMeasurementController: StepMeasurementController,
     private val checkAppUpdateUseCase: CheckAppUpdateUseCase,
+    private val notificationNotice: NotificationNotice,
 ) : ViewModel() {
 
     private val deviceId = MutableStateFlow<String?>(null)
@@ -99,9 +101,10 @@ class SettingViewModel constructor(
             SettingIntent.OnClickAnomalyDataCheckTile -> {
                 viewModelScope.launch {
                     val started = executeAnomalyDataCheck()
+                    if (started) notificationNotice.onResultWorkStarted()
                     eventChannel.send(
                         SettingEvent.ShowToast(
-                            if (started) "이상 데이터 점검을 시작합니다.\n완료 시 알림이 도착합니다."
+                            if (started) "이상 데이터 점검을 시작합니다.\n완료되면 알려 드립니다."
                             else "이상 데이터 점검중입니다.",
                         )
                     )

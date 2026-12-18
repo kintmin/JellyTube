@@ -1,5 +1,7 @@
 package com.kintmin.ios.notification
 
+import com.kintmin.presentation.platform.continueInBackgroundWhile
+import com.kintmin.presentation.platform.device.fetchCanShowNotifications
 import com.kintmin.presentation.port.background_work.WorkResultNotice
 import platform.Foundation.NSUUID
 import platform.UserNotifications.UNMutableNotificationContent
@@ -21,6 +23,14 @@ internal object IosLocalNotification {
         )
         UNUserNotificationCenter.currentNotificationCenter()
             .addNotificationRequest(request, withCompletionHandler = null)
+    }
+
+    /**
+     * 알림을 띄울 수 없으면 [fallback] 으로 넘긴다. 권한이 없어도 요청은 오류 없이 버려져 결과로는 알 수 없다.
+     * 설정 조회는 비동기라 유예 안에서 기다린다 — 밖에서 기다리면 서스펜드된 동안 멈춰 돌아와서야 알린다.
+     */
+    suspend fun show(notice: WorkResultNotice, fallback: (WorkResultNotice) -> Unit) {
+        if (continueInBackgroundWhile { fetchCanShowNotifications() }) show(notice) else fallback(notice)
     }
 
     fun contentOf(notice: WorkResultNotice) = UNMutableNotificationContent().apply {

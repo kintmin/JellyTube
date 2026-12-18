@@ -1,6 +1,7 @@
 package com.kintmin.data.repository_impl
 
 import com.kintmin.data.local_datastore.DatastoreUtil
+import com.kintmin.data.local_datastore.PreferencesEntry
 import com.kintmin.data.local_datastore.PreferencesKey
 import com.kintmin.data.local_file.FileManager
 import com.kintmin.data.local_file.backup.BackupCodec
@@ -45,24 +46,30 @@ class BackupRepositoryImpl(
     private val writeLock = Mutex()
 
     override fun getStatusFlow(): Flow<BackupStatus> = combine(
-        datastoreUtil.getData(PreferencesKey.BackupFolderId),
-        datastoreUtil.getData(PreferencesKey.BackupFolderLabel),
+        combine(
+            datastoreUtil.getData(PreferencesKey.BackupFolderId),
+            datastoreUtil.getData(PreferencesKey.BackupFolderLabel),
+        ) { folderId, folderLabel -> folderId?.let { BackupFolder(it, folderLabel.orEmpty()) } },
         datastoreUtil.getData(PreferencesKey.BackupLastSuccessMillis),
+        datastoreUtil.getData(PreferencesKey.BackupLastSuccessBytes),
         datastoreUtil.getData(PreferencesKey.BackupLastFailureMillis),
         datastoreUtil.getData(PreferencesKey.BackupLastFailureReason),
-    ) { folderId, folderLabel, lastSuccess, lastFailure, failureReason ->
+    ) { folder, lastSuccess, lastSuccessBytes, lastFailure, failureReason ->
         BackupStatus(
-            folder = folderId?.let { BackupFolder(it, folderLabel.orEmpty()) },
+            folder = folder,
             lastSuccessMillis = lastSuccess,
             lastFailureMillis = lastFailure,
             lastFailureReason = failureReason?.let { name -> BackupFailureReason.entries.firstOrNull { it.name == name } },
+            lastSuccessBytes = lastSuccessBytes,
         )
     }
 
-    override suspend fun registerFolder(folder: BackupFolder): Result<Unit> = suspendRunCatching {
-        datastoreUtil.updateData(PreferencesKey.BackupFolderId, folder.id).getOrThrow()
-        datastoreUtil.updateData(PreferencesKey.BackupFolderLabel, folder.label).getOrThrow()
-    }
+    /** 성공 시각은 남긴다. 복원이 그것으로 이 설치가 백업한 적이 있는지 가린다. */
+    override suspend fun registerFolder(folder: BackupFolder): Result<Unit> = datastoreUtil.updateData(
+        PreferencesEntry(PreferencesKey.BackupFolderId, folder.id),
+        PreferencesEntry(PreferencesKey.BackupFolderLabel, folder.label),
+        PreferencesEntry(PreferencesKey.BackupLastSuccessBytes, null),
+    )
 
     /** 쓰다 실패해도 전에 있던 백업이 그대로 남아야 한다. */
     override suspend fun write(content: BackupContent): Result<Long> = writeLock.withLock {
@@ -116,8 +123,10 @@ class BackupRepositoryImpl(
         }
     }
 
-    override suspend fun recordSuccess(atMillis: Long): Result<Unit> =
-        datastoreUtil.updateData(PreferencesKey.BackupLastSuccessMillis, atMillis)
+    override suspend fun recordSuccess(atMillis: Long, bytes: Long): Result<Unit> = datastoreUtil.updateData(
+        PreferencesEntry(PreferencesKey.BackupLastSuccessMillis, atMillis),
+        PreferencesEntry(PreferencesKey.BackupLastSuccessBytes, bytes),
+    )
 
     override suspend fun recordFailure(atMillis: Long, reason: BackupFailureReason): Result<Unit> = suspendRunCatching {
         datastoreUtil.updateData(PreferencesKey.BackupLastFailureReason, reason.name).getOrThrow()

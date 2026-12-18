@@ -37,7 +37,7 @@ class LyricsVariantWorker(
 
         return createLyricsVariantUseCase(audioMediaId, lyricFileFullPath, variant, isUserEdit = true).fold(
             onSuccess = {
-                pushNotificationManager.sendNotification(
+                pushNotificationManager.sendWorkResult(
                     LyricsVariantResultNotification(
                         WorkResultNotice.LyricsVariantCreation.Success(variant, audioMediaId),
                     )
@@ -46,7 +46,7 @@ class LyricsVariantWorker(
             },
             onFailure = { error ->
                 appLog.sendErrorLog(ErrorLog(LogTag.LYRICS, "가사 변형 만들기 실패", error))
-                pushNotificationManager.sendNotification(
+                pushNotificationManager.sendWorkResult(
                     LyricsVariantResultNotification(WorkResultNotice.LyricsVariantCreation.Failure(variant)),
                 )
                 Result.failure()

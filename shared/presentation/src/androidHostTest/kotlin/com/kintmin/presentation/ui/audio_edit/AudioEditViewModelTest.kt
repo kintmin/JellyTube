@@ -57,6 +57,7 @@ class AudioEditViewModelTest {
         releaseAudioEditSaveUseCase = mockk(relaxed = true),
         executeAudioEditSave = mockk(relaxed = true),
         audioPreviewPlayer = mockk(relaxed = true),
+        notificationNotice = mockk(relaxed = true),
     )
 
     @Before

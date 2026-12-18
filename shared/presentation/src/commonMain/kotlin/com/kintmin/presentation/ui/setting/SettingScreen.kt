@@ -79,12 +79,12 @@ fun SettingScreen(
         viewModel.sendIntent(SettingIntent.OnBackupFolderPicked(folderId, label))
     }
     // 첫 프레임부터 지금 상태로 그린다. 꺼진 것으로 두고 시작하면 켜 둔 사용자에게 틀린 안내가 스친다.
-    var isNotificationGranted by remember {
-        mutableStateOf(permissionController.isGranted(AppPermission.Notification))
+    var canShowNotifications by remember {
+        mutableStateOf(permissionController.canShowNotifications())
     }
     // 설정에서 알림을 켜고 돌아오면 바로 반영돼야 한다.
     LifecycleResumeEffect(Unit) {
-        isNotificationGranted = permissionController.isGranted(AppPermission.Notification)
+        canShowNotifications = permissionController.canShowNotifications()
         onPauseOrDispose { }
     }
 
@@ -151,7 +151,7 @@ fun SettingScreen(
     SettingScreen(
         uiState = uiState,
         appVersion = appVersion,
-        isNotificationGranted = isNotificationGranted,
+        canShowNotifications = canShowNotifications,
         navigateToBack = navigateToBack,
         onClickNotificationTile = {
             if (!systemSettingsOpener.open(SystemSettingsTarget.AppPermissions)) {
@@ -170,7 +170,7 @@ fun SettingScreen(
 fun SettingScreen(
     uiState: SettingUiState,
     appVersion: String,
-    isNotificationGranted: Boolean,
+    canShowNotifications: Boolean,
     navigateToBack: () -> Unit,
     onClickNotificationTile: () -> Unit,
     sendIntent: (SettingIntent) -> Unit,
@@ -194,12 +194,12 @@ fun SettingScreen(
                 // 알림을 묻는 것은 처음 한 번뿐이라, 그 뒤로 켜고 끄는 길은 여기가 유일하다.
                 // 꺼진 것은 사용자의 선택일 수 있어 경고색을 쓰지 않는다 — 훑을 때는 아이콘이 가른다.
                 ActionRow(
-                    title = "받기 완료 알림",
-                    icon = if (isNotificationGranted) Icons.Rounded.Notifications else Icons.Rounded.NotificationsOff,
-                    description = if (isNotificationGranted) {
-                        "받기가 끝나면 알려 드립니다"
+                    title = "작업 완료 알림",
+                    icon = if (canShowNotifications) Icons.Rounded.Notifications else Icons.Rounded.NotificationsOff,
+                    description = if (canShowNotifications) {
+                        "받기나 편집 저장이 끝나면 알려 드립니다"
                     } else {
-                        "꺼져 있습니다. 눌러서 켤 수 있습니다"
+                        "꺼져 있어 앱을 보고 있을 때만 알려 드립니다. 눌러서 켤 수 있습니다"
                     },
                     onClick = onClickNotificationTile,
                     trailing = { ActionRowNavigateIcon(contentDescription = "알림 설정 열기") },
@@ -313,7 +313,7 @@ fun SettingScreenPreview() {
         SettingScreen(
             uiState = SettingUiState(),
             appVersion = "1.2.2",
-            isNotificationGranted = true,
+            canShowNotifications = true,
             navigateToBack = {},
             onClickNotificationTile = {},
             sendIntent = {},

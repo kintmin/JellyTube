@@ -53,8 +53,6 @@ class MainViewModelAppUpdateTest {
             coEvery { this@mockk(any(), any(), any()) } returns result
         },
         ignoreAppUpdateUseCase = ignore,
-        fetchNotificationNoticeShownFlowUseCase = mockk { every { this@mockk() } returns flowOf(true) },
-        markNotificationNoticeShownUseCase = mockk(relaxed = true),
         markBackupNoticeShownUseCase = mockk(relaxed = true),
         fetchBackupNoticeShownFlowUseCase = mockk { every { this@mockk() } returns flowOf(true) },
         fetchBackupStatusFlowUseCase = mockk { every { this@mockk() } returns flowOf(BackupStatus(null, null, null, null)) },

@@ -5,6 +5,7 @@ import com.kintmin.ios.notification.IosLocalNotification
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
+import com.kintmin.presentation.app_scope.WorkResultToasts
 import com.kintmin.presentation.port.background_work.StartAnomalyDataCheck
 import com.kintmin.presentation.port.background_work.RunningTask
 import com.kintmin.presentation.port.background_work.WorkResultNotice
@@ -19,6 +20,7 @@ import kotlinx.coroutines.sync.Mutex
 internal class IosStartAnomalyDataCheck(
     private val cleanupAnomalousDataUseCase: CleanupAnomalousDataUseCase,
     private val appLog: AppLog,
+    private val workResultToasts: WorkResultToasts,
     private val scope: CoroutineScope,
 ) : StartAnomalyDataCheck {
 
@@ -35,11 +37,11 @@ internal class IosStartAnomalyDataCheck(
             try {
                 IosRunningTaskTracker.track(RunningTask.ANOMALY_DATA_CHECK) { cleanupAnomalousDataUseCase() }
                     .onSuccess { anomalyCount ->
-                        IosLocalNotification.show(WorkResultNotice.AnomalyCheck.Success(anomalyCount))
+                        IosLocalNotification.show(WorkResultNotice.AnomalyCheck.Success(anomalyCount), workResultToasts::show)
                     }
                     .onFailure {
                         appLog.sendDebugLog(DebugLog(LogTag.AUDIO_MEDIA, "이상 데이터 점검 실패"))
-                        IosLocalNotification.show(WorkResultNotice.AnomalyCheck.Failure)
+                        IosLocalNotification.show(WorkResultNotice.AnomalyCheck.Failure, workResultToasts::show)
                     }
             } finally {
                 runGate.unlock()

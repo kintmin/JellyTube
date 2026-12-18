@@ -6,8 +6,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.app_update.usecase.CheckAppUpdateOncePerDayUseCase
 import com.kintmin.domain.app_update.usecase.IgnoreAppUpdateUseCase
-import com.kintmin.domain.audio_media.usecase.FetchNotificationNoticeShownFlowUseCase
-import com.kintmin.domain.audio_media.usecase.MarkNotificationNoticeShownUseCase
 import com.kintmin.domain.backup.usecase.FetchBackupNoticeShownFlowUseCase
 import com.kintmin.domain.backup.usecase.FetchBackupStatusFlowUseCase
 import com.kintmin.domain.backup.usecase.MarkBackupNoticeShownUseCase
@@ -21,7 +19,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -29,8 +26,6 @@ class MainViewModel constructor(
     savedStateHandle: SavedStateHandle,
     private val checkAppUpdateOncePerDayUseCase: CheckAppUpdateOncePerDayUseCase,
     private val ignoreAppUpdateUseCase: IgnoreAppUpdateUseCase,
-    private val fetchNotificationNoticeShownFlowUseCase: FetchNotificationNoticeShownFlowUseCase,
-    private val markNotificationNoticeShownUseCase: MarkNotificationNoticeShownUseCase,
     private val markBackupNoticeShownUseCase: MarkBackupNoticeShownUseCase,
     fetchBackupNoticeShownFlowUseCase: FetchBackupNoticeShownFlowUseCase,
     fetchBackupStatusFlowUseCase: FetchBackupStatusFlowUseCase,
@@ -67,8 +62,6 @@ class MainViewModel constructor(
         when (intent) {
             is MainIntent.ChangeTab -> updateTabItem(intent.tab)
             is MainIntent.CheckAppUpdate -> checkAppUpdate(intent.currentVersionName)
-            is MainIntent.CheckNotificationNotice -> checkNotificationNotice(intent.isGranted)
-            MainIntent.CloseNotificationNotice -> closeNotificationNotice()
             MainIntent.DismissBackupNotice -> dismissBackupNotice()
             MainIntent.IgnoreAppUpdate -> ignoreAppUpdate()
             MainIntent.DismissAppUpdate -> _uiState.update { it.copy(availableUpdate = null) }
@@ -77,26 +70,6 @@ class MainViewModel constructor(
 
     private fun updateTabItem(newTabItem: MainTabItem) {
         _uiState.update { it.copy(tabItem = newTabItem) }
-    }
-
-    /**
-     * 이미 허용돼 있으면 묻지 않고 물어본 것으로 적는다 — 그래야 사용자가 나중에 알림을 꺼도
-     * 다시 묻지 않는다. 끈 것은 사용자의 선택이고, 되돌리는 길은 설정에 둔다.
-     */
-    private fun checkNotificationNotice(isGranted: Boolean) {
-        viewModelScope.launch {
-            if (fetchNotificationNoticeShownFlowUseCase().first()) return@launch
-            if (isGranted) {
-                markNotificationNoticeShownUseCase()
-            } else {
-                _uiState.update { it.copy(isNotificationNoticeVisible = true) }
-            }
-        }
-    }
-
-    private fun closeNotificationNotice() {
-        _uiState.update { it.copy(isNotificationNoticeVisible = false) }
-        viewModelScope.launch { markNotificationNoticeShownUseCase() }
     }
 
     private fun dismissBackupNotice() {

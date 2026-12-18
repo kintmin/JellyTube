@@ -7,6 +7,7 @@ import com.kintmin.ios.notification.IosLocalNotification
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
+import com.kintmin.presentation.app_scope.WorkResultToasts
 import com.kintmin.presentation.platform.continueInBackgroundWhile
 import com.kintmin.presentation.port.background_work.StartYoutubeDownload
 import com.kintmin.presentation.port.playback.PlaybackController
@@ -28,6 +29,7 @@ internal class IosStartYoutubeDownload(
     private val playbackController: PlaybackController,
     private val appLog: AppLog,
     private val downloadTargetStore: IosDownloadTargetStore,
+    private val workResultToasts: WorkResultToasts,
     private val scope: CoroutineScope,
 ) : StartYoutubeDownload {
 
@@ -58,6 +60,7 @@ internal class IosStartYoutubeDownload(
                             playlistId = result.playlistIdOnDownload,
                             audioMediaId = result.audioMedia.id,
                         ),
+                        workResultToasts::show,
                     )
 
                     playbackController.addDownloadedMedia(result)
@@ -67,7 +70,7 @@ internal class IosStartYoutubeDownload(
                     appLog.sendDebugLog(
                         DebugLog(LogTag.DOWNLOAD, throwable.message.orEmpty()),
                     )
-                    WorkResultNotice.Download.failureOf(throwable)?.let { IosLocalNotification.show(it) }
+                    WorkResultNotice.Download.failureOf(throwable)?.let { IosLocalNotification.show(it, workResultToasts::show) }
                 }
         }
     }

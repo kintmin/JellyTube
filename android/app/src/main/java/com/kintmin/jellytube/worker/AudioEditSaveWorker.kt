@@ -87,7 +87,7 @@ class AudioEditSaveWorker(
                         isOverwrite = saved is SavedAudioEdit.Overwritten,
                     )
                 }
-                pushNotificationManager.sendNotification(AudioEditSaveResultNotification(notice))
+                pushNotificationManager.sendWorkResult(AudioEditSaveResultNotification(notice))
                 Result.success()
             },
             onFailure = { error ->
@@ -99,7 +99,7 @@ class AudioEditSaveWorker(
 
     private suspend fun notifyFailure(message: String, throwable: Throwable? = null) {
         appLog.sendErrorLog(ErrorLog(LogTag.AUDIO_EDIT, message, throwable))
-        pushNotificationManager.sendNotification(AudioEditSaveResultNotification(WorkResultNotice.AudioEditSave.Failure))
+        pushNotificationManager.sendWorkResult(AudioEditSaveResultNotification(WorkResultNotice.AudioEditSave.Failure))
     }
 
     companion object {

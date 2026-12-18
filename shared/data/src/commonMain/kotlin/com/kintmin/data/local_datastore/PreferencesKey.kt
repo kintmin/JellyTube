@@ -83,6 +83,10 @@ sealed interface PreferencesKey<T> {
         override val key = longPreferencesKey("backupLastSuccessMillis")
     }
 
+    data object BackupLastSuccessBytes : PreferencesKey<Long> {
+        override val key = longPreferencesKey("backupLastSuccessBytes")
+    }
+
     data object BackupLastFailureMillis : PreferencesKey<Long> {
         override val key = longPreferencesKey("backupLastFailureMillis")
     }

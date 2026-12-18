@@ -57,7 +57,7 @@ class BackupNowUseCase(
             recordBackupFailureUseCase(nowMillis, reason)
             throw error
         }
-        backupRepository.recordSuccess(nowMillis).getOrThrow()
+        backupRepository.recordSuccess(nowMillis, writtenBytes).getOrThrow()
         log("백업 완료: ${writtenBytes}B")
         BackupOutcome.WRITTEN
     }.onFailure {
