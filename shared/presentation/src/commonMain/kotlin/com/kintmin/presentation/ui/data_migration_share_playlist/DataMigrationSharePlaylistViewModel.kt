@@ -51,6 +51,8 @@ class DataMigrationSharePlaylistViewModel constructor(
     private fun handleIntent(intent: DataMigrationSharePlaylistIntent) {
         when (intent) {
             is DataMigrationSharePlaylistIntent.OnClickPlaylistItem -> checkItem(intent.playlistId)
+            is DataMigrationSharePlaylistIntent.OnDragSelectItems ->
+                checkedPlaylistIdList.update { intent.checkedIds.toList() }
             DataMigrationSharePlaylistIntent.OnClickSelectAll -> selectAll()
             DataMigrationSharePlaylistIntent.OnClickClearCheckedList ->
                 checkedPlaylistIdList.update { emptyList() }
