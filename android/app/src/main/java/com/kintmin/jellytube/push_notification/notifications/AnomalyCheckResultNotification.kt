@@ -20,7 +20,6 @@ data class AnomalyCheckResultNotification(
             .setContentTitle(notice.title)
             .setContentText(notice.body)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
-            .setGroup(channel.id)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setAutoCancel(true)
             .setContentIntent(context.workResultPendingIntent(IntentRequestCode.APP_LOG_NOTIFICATION, notice.deepLink))
