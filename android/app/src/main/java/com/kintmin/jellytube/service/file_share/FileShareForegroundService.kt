@@ -19,10 +19,12 @@ import com.kintmin.domain.pc_file_share.usecase.FetchPcFileShareServerRunningUse
 import com.kintmin.domain.pc_file_share.usecase.StopPcFileShareServerUseCase
 import com.kintmin.jellytube.intent.IntentRequestCode
 import com.kintmin.jellytube.push_notification.PushNotificationIds
+import com.kintmin.jellytube.push_notification.PushNotificationManager
 import com.kintmin.jellytube.push_notification.notifications.BackupRestoreNotification
 import com.kintmin.jellytube.push_notification.notifications.DataMigrationReceiveNotification
 import com.kintmin.jellytube.push_notification.notifications.DataMigrationSendNotification
 import com.kintmin.jellytube.push_notification.notifications.FileShareServerNotification
+import com.kintmin.jellytube.push_notification.notifications.GroupSummaryNotification
 import com.kintmin.jellytube.push_notification.notifications.PlaylistDownloadNotification
 import com.kintmin.jellytube.push_notification.notifications.PushNotification
 import com.kintmin.log.AppLog
@@ -48,6 +50,7 @@ class FileShareForegroundService : Service(), KoinComponent {
     private val fetchPcFileShareServerRunningUseCase: FetchPcFileShareServerRunningUseCase by inject()
     private val stopPcFileShareServerUseCase: StopPcFileShareServerUseCase by inject()
     private val closeMigrationSendUseCase: CloseMigrationSendUseCase by inject()
+    private val pushNotificationManager: PushNotificationManager by inject()
     private val appLog: AppLog by inject()
 
     private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -101,6 +104,9 @@ class FileShareForegroundService : Service(), KoinComponent {
             notification.createNotification(this),
             @SuppressLint("InlinedApi") ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
         )
+        pushNotificationManager.sendNotification(
+            GroupSummaryNotification(PushNotificationIds.FILE_SHARE_GROUP_SUMMARY, notification.channel),
+        )
     }
 
     override fun onDestroy() {
@@ -111,6 +117,7 @@ class FileShareForegroundService : Service(), KoinComponent {
         }
         releaseMigrationLocks()
         serviceScope.coroutineContext.cancelChildren()
+        pushNotificationManager.cancelNotification(PushNotificationIds.FILE_SHARE_GROUP_SUMMARY)
         super.onDestroy()
     }
 

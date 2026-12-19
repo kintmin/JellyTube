@@ -16,6 +16,7 @@ data object DataMigrationReceiveNotification : PushNotification() {
             .setContentTitle("데이터 이전 받는 중")
             .setContentText("다른 기기에서 데이터를 가져오고 있습니다.")
             .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setGroup(channel.id)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setOngoing(true)
             .setContentIntent(context.bringAppToFrontPendingIntent())

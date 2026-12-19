@@ -20,7 +20,6 @@ data class LyricsVariantResultNotification(
             .setContentTitle(notice.title)
             .setContentText(notice.body)
             .setSmallIcon(android.R.drawable.stat_notify_chat)
-            .setGroup(channel.id)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setAutoCancel(true)
             .setContentIntent(

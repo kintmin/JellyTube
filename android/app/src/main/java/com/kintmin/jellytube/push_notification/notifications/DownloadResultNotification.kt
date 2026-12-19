@@ -21,7 +21,6 @@ data class DownloadResultNotification(
             .setContentTitle(notice.title)
             .setContentText(notice.body)
             .setSmallIcon(R.drawable.ic_stat_music_note)
-            .setGroup(channel.id)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setAutoCancel(true)
             .setContentIntent(
