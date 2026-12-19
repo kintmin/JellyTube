@@ -18,7 +18,6 @@ import com.kintmin.domain.device_transfer.usecase.FetchMigrationSendStatusUseCas
 import com.kintmin.domain.pc_file_share.usecase.FetchPcFileShareServerRunningUseCase
 import com.kintmin.domain.pc_file_share.usecase.StopPcFileShareServerUseCase
 import com.kintmin.jellytube.intent.IntentRequestCode
-import com.kintmin.jellytube.push_notification.PushNotificationGroupSummaryIds
 import com.kintmin.jellytube.push_notification.PushNotificationIds
 import com.kintmin.jellytube.push_notification.PushNotificationManager
 import com.kintmin.jellytube.push_notification.notifications.BackupRestoreNotification
@@ -106,7 +105,7 @@ class FileShareForegroundService : Service(), KoinComponent {
             @SuppressLint("InlinedApi") ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
         )
         pushNotificationManager.sendNotification(
-            GroupSummaryNotification(PushNotificationGroupSummaryIds.FILE_SHARE, notification.channel),
+            GroupSummaryNotification(PushNotificationIds.FILE_SHARE_GROUP_SUMMARY, notification.channel),
         )
     }
 
@@ -118,7 +117,7 @@ class FileShareForegroundService : Service(), KoinComponent {
         }
         releaseMigrationLocks()
         serviceScope.coroutineContext.cancelChildren()
-        pushNotificationManager.cancelNotification(PushNotificationGroupSummaryIds.FILE_SHARE)
+        pushNotificationManager.cancelNotification(PushNotificationIds.FILE_SHARE_GROUP_SUMMARY)
         super.onDestroy()
     }
 

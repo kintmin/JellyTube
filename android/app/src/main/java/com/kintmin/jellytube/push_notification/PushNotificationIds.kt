@@ -4,12 +4,8 @@ object PushNotificationIds {
     const val DOWNLOAD = 1
     const val SENSOR_STEP = 3
     const val FILE_SHARE_SERVER = 4
-}
-
-/** 알림 id 와 같은 공간을 쓰므로 PushNotificationIds 와 겹치지 않게 둔다. */
-object PushNotificationGroupSummaryIds {
-    const val STEP = 5
-    const val FILE_SHARE = 6
+    const val STEP_GROUP_SUMMARY = 5
+    const val FILE_SHARE_GROUP_SUMMARY = 6
 }
 
 object PushNotificationIdGenerator {
