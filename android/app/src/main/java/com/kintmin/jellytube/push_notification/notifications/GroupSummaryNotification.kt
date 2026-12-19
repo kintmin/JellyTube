@@ -5,7 +5,7 @@ import androidx.core.app.NotificationCompat
 import com.kintmin.jellytube.R
 import com.kintmin.jellytube.push_notification.channels.PushNotificationChannel
 
-/** Android 16 은 요약 없는 그룹을 다른 알림과 강제로 묶는다. 자식이 하나면 화면에는 자식만 보인다. */
+/** 요약 없는 그룹은 OS 가 다른 알림과 강제로 묶을 수 있다. 자식이 하나면 화면에는 자식만 보인다. */
 data class GroupSummaryNotification(
     override val id: Int,
     override val channel: PushNotificationChannel,
