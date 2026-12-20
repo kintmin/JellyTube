@@ -75,8 +75,18 @@ class DeviceStatusImpl constructor(
                 appVersion = "${packageInfo.versionName}($versionCode)",
                 osVersion = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
                 deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}",
+                lastExitReason = getLastExitReason(),
             )
         }
+    }
+
+    // toString 만 숨은 subreason 까지 담는다. 못 읽어도 나머지 환경 정보는 남긴다.
+    private fun getLastExitReason(): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        return runCatching {
+            val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            activityManager.getHistoricalProcessExitReasons(context.packageName, 0, 1).firstOrNull()?.toString()
+        }.getOrNull()
     }
 
     // 시스템 서버를 거치는 호출이고 프로세스 안에서는 바뀌지 않는다.
