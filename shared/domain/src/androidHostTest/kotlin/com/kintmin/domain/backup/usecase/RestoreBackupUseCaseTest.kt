@@ -1,5 +1,7 @@
 package com.kintmin.domain.backup.usecase
 
+import org.junit.Assume.assumeTrue
+import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.audio_media.model.DownloadFailureCause
 import com.kintmin.domain.audio_media.model.DownloadedAudioFile
 import com.kintmin.domain.audio_media.model.MediaDownloadException
@@ -214,6 +216,7 @@ class RestoreBackupUseCaseTest {
 
     @Test
     fun `비밀모드 없이 복원해도 비밀 곡의 이름과 주소는 로그에서 가리고 나머지는 남긴다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         coEvery { audioMediaRepository.downloadAudioFile(any()) } returns Result.failure(Exception("boom"))
 
         useCase(FakeRepository(emptyTarget))(
@@ -235,6 +238,7 @@ class RestoreBackupUseCaseTest {
 
     @Test
     fun `유튜브 곡은 다시 받아 백업의 이름으로 쌓고 한 번에 반영한다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         val repository = FakeRepository(emptyTarget)
 
         val summary = useCase(repository)(
@@ -298,6 +302,7 @@ class RestoreBackupUseCaseTest {
 
     @Test
     fun `기기로 옮긴 유튜브 곡은 같은 파일이 없으면 다시 받아 앱 파일로 들인다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         val repository = FakeRepository(emptyTarget)
         val deviceAudio = MigrationAudioFile.Device("content://media/external/audio/media/1", "abc")
 
@@ -370,6 +375,7 @@ class RestoreBackupUseCaseTest {
 
     @Test
     fun `임시 공간에 쌓여 있는 곡은 다시 받지 않는다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         val repository = FakeRepository(emptyTarget, alreadyStaged = setOf(MigrationFile(MigrationFileKind.AUDIO, "aaa.m4a")))
 
         useCase(repository)(backup(listOf(audio(101, "https://youtu.be/a", "aaa.webm"))), {}).getOrThrow()
@@ -380,6 +386,7 @@ class RestoreBackupUseCaseTest {
 
     @Test
     fun `다시 받지 못한 곡만 빼고 나머지는 반영한다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         coEvery { audioMediaRepository.downloadAudioFile("https://youtu.be/b") } returns Result.failure(IllegalStateException("429"))
         val repository = FakeRepository(emptyTarget)
 
@@ -397,6 +404,7 @@ class RestoreBackupUseCaseTest {
 
     @Test
     fun `다시 해도 받을 수 없는 곡은 다시 시도하지 않고 원인을 남긴다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         coEvery { audioMediaRepository.downloadAudioFile("https://youtu.be/b") } returns
             Result.failure(MediaDownloadException(DownloadFailureCause.PRIVATE))
         val repository = FakeRepository(emptyTarget)
@@ -412,6 +420,7 @@ class RestoreBackupUseCaseTest {
 
     @Test
     fun `썸네일을 받지 못해도 곡은 들이고 이미지만 비운다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         coEvery { audioMediaRepository.saveThumbnail(any(), any()) } returns Result.failure(IllegalStateException("404"))
         val repository = FakeRepository(emptyTarget)
 
@@ -422,6 +431,7 @@ class RestoreBackupUseCaseTest {
 
     @Test
     fun `편집본은 복원하지 않아도 편집 배치는 돌아온다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         val repository = FakeRepository(emptyTarget)
 
         useCase(repository)(
@@ -437,6 +447,7 @@ class RestoreBackupUseCaseTest {
 
     @Test
     fun `편집본과 커스텀 플레이리스트 이미지는 복원하지 않는다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         val repository = FakeRepository(emptyTarget)
 
         useCase(repository)(

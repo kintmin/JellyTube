@@ -1,5 +1,7 @@
 package com.kintmin.jellytube.di
 
+import com.kintmin.presentation.port.sensor.UnavailableStepMeasurementController
+import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.pc_file_share.port.ReceiveKeepAlive
 import com.kintmin.domain.step_count.port.ScheduleDailyStepClosing
 import com.kintmin.jellytube.adapter.exoplayer.AudioPreviewPlayerImpl
@@ -50,10 +52,16 @@ val appModule: Module = module {
     single<PlaybackController> { PlaybackControllerImpl(androidContext(), get()) }
     single<AudioPreviewPlayer> { AudioPreviewPlayerImpl(androidContext()) }
     factory<KaraokePlayer> { KaraokePlayerImpl(androidContext()) }
-    single<StepMeasurementController> { StepMeasurementControllerImpl(androidContext()) }
+    if (EditionFeatures.STEP_COUNT) {
+        single<StepMeasurementController> { StepMeasurementControllerImpl(androidContext()) }
+    } else {
+        single<StepMeasurementController> { UnavailableStepMeasurementController }
+    }
     single<FileShareServerController> { FileShareServerControllerImpl(androidContext(), get(), get(), get(), get()) }
     single<ScheduleDailyStepClosing> { ScheduleDailyStepClosingImpl(androidContext()) }
-    single<StartYoutubeDownload> { StartYoutubeDownloadImpl(androidContext()) }
+    if (EditionFeatures.YOUTUBE) {
+        single<StartYoutubeDownload> { StartYoutubeDownloadImpl(androidContext()) }
+    }
     single<StartAnomalyDataCheck> { StartAnomalyDataCheckImpl(androidContext()) }
     single<StartLyricsVariantCreation> { StartLyricsVariantCreationImpl(androidContext()) }
     single<StartAudioEditSave> { StartAudioEditSaveImpl(androidContext()) }

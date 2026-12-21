@@ -1,5 +1,6 @@
 package com.kintmin.domain.di
 
+import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.app_log.usecase.*
 import com.kintmin.domain.app_update.usecase.*
 import com.kintmin.domain.audio_edit.usecase.*
@@ -85,12 +86,14 @@ val domainModule: Module = module {
     factoryOf(::PreviewRestoreUseCase)
     factoryOf(::RestoreBackupUseCase)
     factoryOf(::FetchConnectionStatusUseCase)
-    factoryOf(::PreviewPlaylistDownloadUseCase)
-    factoryOf(::DownloadYoutubePlaylistUseCase)
+    if (EditionFeatures.YOUTUBE) {
+        factoryOf(::PreviewPlaylistDownloadUseCase)
+        factoryOf(::DownloadYoutubePlaylistUseCase)
+        factoryOf(::DownloadAudioMediaUseCase)
+    }
     factoryOf(::CleanupAnomalousDataUseCase)
     factoryOf(::DeleteAudioMediaListUseCase)
     factoryOf(::DeleteAudioMediaUseCase)
-    factoryOf(::DownloadAudioMediaUseCase)
     factoryOf(::PlaceOwnedAudioMediaOnDownloadUseCase)
     factoryOf(::IsAudioMediaDownloadingUseCase)
     factoryOf(::ExportAudioMediaListToDeviceUseCase)
@@ -138,8 +141,9 @@ val domainModule: Module = module {
     factoryOf(::CheckAppUpdateUseCase)
     factoryOf(::CheckAppUpdateOncePerDayUseCase)
     factoryOf(::IgnoreAppUpdateUseCase)
-    factoryOf(::CheckStoreUpdateUseCase)
-    factoryOf(::SearchKaraokeUseCase)
+    if (EditionFeatures.KARAOKE_NUMBER_SEARCH) {
+        factoryOf(::SearchKaraokeUseCase)
+    }
     factoryOf(::ApplyKaraokeNumberToAudioMediaUseCase)
     factoryOf(::DeleteAudioMediaKaraokeNumberUseCase)
     factoryOf(::SegmentPitchNotesUseCase)

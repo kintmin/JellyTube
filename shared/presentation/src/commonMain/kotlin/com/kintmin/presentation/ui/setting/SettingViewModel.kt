@@ -2,9 +2,9 @@ package com.kintmin.presentation.ui.setting
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kintmin.domain.app_update.model.AppRelease
+import com.kintmin.domain.app_update.model.StoreUpdate
 import com.kintmin.domain.app_update.usecase.CheckAppUpdateUseCase
-import com.kintmin.domain.app_update.usecase.CheckStoreUpdateUseCase
-import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.audio_track.usecase.FetchShouldInsertAtTopOnDownloadFlowUseCase
 import com.kintmin.domain.audio_track.usecase.UpdateShouldInsertAtTopOnDownloadUseCase
 import com.kintmin.domain.backup.model.BackupFolder
@@ -43,7 +43,6 @@ class SettingViewModel constructor(
     private val executeAnomalyDataCheck: StartAnomalyDataCheck,
     private val stepMeasurementController: StepMeasurementController,
     private val checkAppUpdateUseCase: CheckAppUpdateUseCase,
-    private val checkStoreUpdateUseCase: CheckStoreUpdateUseCase,
     private val notificationNotice: NotificationNotice,
 ) : ViewModel() {
 
@@ -183,22 +182,16 @@ class SettingViewModel constructor(
         if (isCheckingAppUpdate.value) return
         isCheckingAppUpdate.value = true
         viewModelScope.launch {
-            // 스토어에서 받은 앱은 그 스토어가 업데이트한다. 스스로 설치 파일을 받게 하면 Play 정책 위반이다.
-            val event = if (EditionFeatures.APP_UPDATE_FROM_GITHUB) {
-                checkAppUpdateUseCase(currentVersionName).fold(
-                    onSuccess = { release ->
-                        if (release == null) SettingEvent.ShowAlreadyLatest else SettingEvent.ShowAppUpdateDialog(release)
-                    },
-                    onFailure = { SettingEvent.ShowAppUpdateCheckFailed },
-                )
-            } else {
-                checkStoreUpdateUseCase().fold(
-                    onSuccess = { update ->
-                        if (update == null) SettingEvent.ShowAlreadyLatest else SettingEvent.OpenStoreForUpdate(update.storePageUrl)
-                    },
-                    onFailure = { SettingEvent.ShowAppUpdateCheckFailed },
-                )
-            }
+            val event = checkAppUpdateUseCase(currentVersionName).fold(
+                onSuccess = { update ->
+                    when (update) {
+                        null -> SettingEvent.ShowAlreadyLatest
+                        is AppRelease -> SettingEvent.ShowAppUpdateDialog(update)
+                        is StoreUpdate -> SettingEvent.OpenStoreForUpdate(update.storePageUrl)
+                    }
+                },
+                onFailure = { SettingEvent.ShowAppUpdateCheckFailed },
+            )
             isCheckingAppUpdate.value = false
             eventChannel.send(event)
         }

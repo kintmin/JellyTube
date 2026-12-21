@@ -1,9 +1,10 @@
 package com.kintmin.domain.app_update.repository
 
-import com.kintmin.domain.app_update.model.AppRelease
+import com.kintmin.domain.app_update.model.AppUpdate
 
 interface AppUpdateRepository {
-    suspend fun fetchLatestRelease(): Result<AppRelease?>
+    /** 설치 파일 릴리스는 지금 버전과 상관없이 최신 것을, 스토어는 새 버전이 있을 때만 준다. */
+    suspend fun fetchLatestUpdate(): Result<AppUpdate?>
 
     suspend fun getLastCheckMillis(): Long?
 

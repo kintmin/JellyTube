@@ -1,6 +1,8 @@
 package com.kintmin.presentation.ui.setting
 
 import com.kintmin.domain.app_update.model.AppRelease
+import com.kintmin.domain.app_update.model.AppUpdate
+import com.kintmin.domain.app_update.model.StoreUpdate
 import com.kintmin.domain.app_update.usecase.CheckAppUpdateUseCase
 import com.kintmin.domain.backup.model.BackupStatus
 import io.mockk.coEvery
@@ -39,7 +41,7 @@ class SettingViewModelVersionTileTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(result: Result<AppRelease?>) =
+    private fun viewModel(result: Result<AppUpdate?>) =
         viewModel(mockk<CheckAppUpdateUseCase> { coEvery { this@mockk(any()) } returns result })
 
     // uiState 는 이 흐름들이 모두 한 번씩 내보내야 만들어진다.
@@ -56,13 +58,12 @@ class SettingViewModelVersionTileTest {
         executeAnomalyDataCheck = mockk(relaxed = true),
         stepMeasurementController = mockk(relaxed = true),
         checkAppUpdateUseCase = checkAppUpdate,
-        checkStoreUpdateUseCase = mockk(),
         notificationNotice = mockk(relaxed = true),
     )
 
     @Test
     fun `확인하는 동안 진행 중으로 보이고 다시 눌러도 한 번만 확인한다`() = runTest(UnconfinedTestDispatcher()) {
-        val gate = CompletableDeferred<Result<AppRelease?>>()
+        val gate = CompletableDeferred<Result<AppUpdate?>>()
         val checkAppUpdate = mockk<CheckAppUpdateUseCase> { coEvery { this@mockk(any()) } coAnswers { gate.await() } }
         val viewModel = viewModel(checkAppUpdate)
         backgroundScope.launch { viewModel.uiState.collect {} }
@@ -92,6 +93,15 @@ class SettingViewModelVersionTileTest {
         viewModel.sendIntent(SettingIntent.OnClickVersionTile("2.0.0"))
 
         assertEquals(SettingEvent.ShowAppUpdateDialog(release), viewModel.eventFlow.first())
+    }
+
+    @Test
+    fun `스토어에 새 버전이 있으면 스토어 페이지를 연다`() = runTest {
+        val viewModel = viewModel(Result.success(StoreUpdate("https://store/app")))
+
+        viewModel.sendIntent(SettingIntent.OnClickVersionTile("2.0.0"))
+
+        assertEquals(SettingEvent.OpenStoreForUpdate("https://store/app"), viewModel.eventFlow.first())
     }
 
     @Test

@@ -1,5 +1,8 @@
 package com.kintmin.data.remote.store
 
+import com.kintmin.data.remote.app_update.AppUpdateDataSource
+import com.kintmin.domain.app_update.model.AppUpdate
+import com.kintmin.domain.app_update.model.StoreUpdate
 import com.kintmin.domain.app_update.rule.AppVersionName
 import com.kintmin.domain.common.suspendRunCatching
 import io.ktor.client.HttpClient
@@ -16,9 +19,9 @@ import platform.Foundation.currentLocale
 /** App Store 의 공개 조회 API 로 스토어에 올라간 버전을 읽는다. 스토어 캐시 때문에 출시 직후에는 늦게 바뀐다. */
 internal class AppStoreUpdateDataSource(
     private val client: HttpClient,
-) : StoreUpdateDataSource {
+) : AppUpdateDataSource {
 
-    override suspend fun fetchUpdatePageUrl(): Result<String?> = suspendRunCatching {
+    override suspend fun fetchLatestUpdate(): Result<AppUpdate?> = suspendRunCatching {
         val bundle = NSBundle.mainBundle
         val currentVersion = bundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String
         val body = client.get(LOOKUP_URL) {
@@ -29,7 +32,7 @@ internal class AppStoreUpdateDataSource(
         // 응답을 JSON 이 아니라 text/javascript 로 내려 주므로 내용 협상에 맡기지 않고 직접 읽는다.
         val response = lookupJson.decodeFromString<AppStoreLookupResponse>(body)
         val latest = response.results.firstOrNull() ?: return@suspendRunCatching null
-        if (currentVersion == null || AppVersionName.isNewer(latest.version, currentVersion)) latest.trackViewUrl else null
+        if (currentVersion == null || AppVersionName.isNewer(latest.version, currentVersion)) StoreUpdate(latest.trackViewUrl) else null
     }
 }
 

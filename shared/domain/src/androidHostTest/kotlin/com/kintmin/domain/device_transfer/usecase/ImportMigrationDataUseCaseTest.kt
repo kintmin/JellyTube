@@ -1,5 +1,7 @@
 package com.kintmin.domain.device_transfer.usecase
 
+import org.junit.Assume.assumeTrue
+import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.audio_media.model.DownloadFailureCause
 import com.kintmin.domain.audio_media.model.DownloadedAudioFile
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
@@ -333,6 +335,7 @@ class ImportMigrationDataUseCaseTest {
 
     @Test
     fun `재생할 수 없는 유튜브 곡은 다시 받고 그 밖의 곡은 실패 사유와 함께 뺀다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         coEvery { audioMediaRepository.downloadAudioFile("https://youtu.be/yt") } returns
             Result.success(DownloadedAudioFile("re.m4a", "/audios/re.m4a", durationSeconds = 42))
         coEvery { audioMediaRepository.downloadAudioFile("https://youtu.be/fail") } returns
@@ -412,6 +415,7 @@ class ImportMigrationDataUseCaseTest {
 
     @Test
     fun `연결이 끊기면 반영하지 않고 멈추며 다시 받은 파일을 지운다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         coEvery { audioMediaRepository.downloadAudioFile(any()) } returns
             Result.success(DownloadedAudioFile("re.m4a", "/audios/re.m4a", durationSeconds = 42))
         val repository = FakeRepository(
@@ -451,6 +455,7 @@ class ImportMigrationDataUseCaseTest {
 
     @Test
     fun `취소는 실패로 기록하지 않고 그대로 올리며 다시 받은 파일은 지운다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         coEvery { audioMediaRepository.downloadAudioFile("https://youtu.be/a") } returns
             Result.success(DownloadedAudioFile("re.m4a", "/audios/re.m4a", durationSeconds = 42))
         coEvery { audioMediaRepository.downloadAudioFile("https://youtu.be/b") } throws CancellationException("나가기")

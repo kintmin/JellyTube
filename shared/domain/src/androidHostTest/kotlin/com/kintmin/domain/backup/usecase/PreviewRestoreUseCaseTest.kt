@@ -1,5 +1,7 @@
 package com.kintmin.domain.backup.usecase
 
+import org.junit.Assume.assumeTrue
+import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.audio_media.rule.DownloadSizeEstimate
 import com.kintmin.domain.backup.model.BackupContent
 import com.kintmin.domain.backup.model.RestorePreview
@@ -26,6 +28,7 @@ class PreviewRestoreUseCaseTest {
 
     @Test
     fun `같은 곡은 한 번만 세고 이미 있는 곡과 복원할 수 없는 곡을 가른다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         val repository = mockk<DataMigrationRepository> {
             coEvery { fetchSnapshot() } returns Result.success(snapshot(audio(7, "https://www.youtube.com/watch?v=a", 100)))
         }
@@ -76,6 +79,7 @@ class PreviewRestoreUseCaseTest {
 
     @Test
     fun `기기 파일을 가리키던 곡은 다시 연결할 곡으로 세고 잇지 못하면 받을 곡은 받을 용량에 넣는다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         val preview = PreviewRestoreUseCase(repositoryWith())(deviceBackup, canLinkDeviceAudio = true).getOrThrow()
 
         assertEquals(2, preview.deviceAudioCount)
@@ -87,6 +91,7 @@ class PreviewRestoreUseCaseTest {
 
     @Test
     fun `기기 파일에 이을 수 없는 기기에서는 원본 주소로만 가른다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         val preview = PreviewRestoreUseCase(repositoryWith())(deviceBackup, canLinkDeviceAudio = false).getOrThrow()
 
         assertEquals(0, preview.deviceAudioCount)

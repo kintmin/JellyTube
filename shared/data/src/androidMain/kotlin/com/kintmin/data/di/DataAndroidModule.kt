@@ -40,7 +40,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.io.asSource
 import okio.Path.Companion.toOkioPath
 import com.kintmin.data.remote.store.PlayStoreUpdateDataSource
-import com.kintmin.data.remote.store.StoreUpdateDataSource
+import com.kintmin.data.remote.app_update.AppUpdateDataSource
+import com.kintmin.domain.edition.rule.EditionFeatures
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -49,7 +50,9 @@ val dataAndroidModule: Module = module {
     single { createAndroidPreferencesDataStore(androidContext()) }
     single<JellyTubeDatabase> { createAndroidJellyTubeDatabase(androidContext()) }
     single<DeviceStatus> { DeviceStatusImpl(androidContext()) }
-    single<StoreUpdateDataSource> { PlayStoreUpdateDataSource(androidContext()) }
+    if (!EditionFeatures.APP_UPDATE_FROM_GITHUB) {
+        single<AppUpdateDataSource> { PlayStoreUpdateDataSource(androidContext()) }
+    }
     single<FileManager> { FileManagerImpl(androidContext()) }
     single<BackupFolderAccess> { TreeBackupFolderAccess(androidContext()) }
     single {
@@ -63,8 +66,10 @@ val dataAndroidModule: Module = module {
     }
     single<AudioEditor> { AudioEditorImpl(androidContext()) }
     single<PitchEstimator> { AndroidPitchEstimator(androidContext()) }
-    // WorkManager 가 앱을 살려 두므로 앱 프로세스 안에서 받는다.
-    single<YoutubeAudioDownloader> { get<InProcessYoutubeAudioDownloader>() }
+    if (EditionFeatures.YOUTUBE) {
+        // WorkManager 가 앱을 살려 두므로 앱 프로세스 안에서 받는다.
+        single<YoutubeAudioDownloader> { get<InProcessYoutubeAudioDownloader>() }
+    }
     single<MigrationDataSource> {
         val context = androidContext()
         MigrationDataSourceImpl(createLocalNetworkHttpClient()) { localDeviceName(context) }

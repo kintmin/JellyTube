@@ -1,5 +1,7 @@
 package com.kintmin.domain.lyrics.usecase
 
+import org.junit.Assume.assumeTrue
+import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.audio_media.usecase.BuildSongSearchQueryUseCase
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.lyrics.model.LyricsSearchResult
@@ -62,6 +64,7 @@ class DownloadLyricsForAudioMediaUseCaseTest {
 
     @Test
     fun `길이가 같은 한글 가사면 적용하고 변형은 만들지 않는다`() = runTest {
+        assumeTrue(EditionFeatures.LYRICS_AUTO_ATTACH)
         coEvery { searchLyrics(any()) } returns Result.success(
             listOf(result(duration = 200.0, plain = "안녕", synced = "[00:01.00] 안녕하세요"))
         )
@@ -89,6 +92,7 @@ class DownloadLyricsForAudioMediaUseCaseTest {
 
     @Test
     fun `한글이 없으면 번역 변형을 생성한다`() = runTest {
+        assumeTrue(EditionFeatures.LYRICS_AUTO_ATTACH)
         coEvery { searchLyrics(any()) } returns Result.success(
             listOf(result(duration = 200.0, plain = "hello world", synced = null))
         )
@@ -103,6 +107,7 @@ class DownloadLyricsForAudioMediaUseCaseTest {
 
     @Test
     fun `일본어면 번역과 음차 변형을 모두 생성한다`() = runTest {
+        assumeTrue(EditionFeatures.LYRICS_AUTO_ATTACH)
         coEvery { searchLyrics(any()) } returns Result.success(
             listOf(result(duration = 200.0, plain = null, synced = "[00:01.00] こんにちは"))
         )
@@ -117,6 +122,7 @@ class DownloadLyricsForAudioMediaUseCaseTest {
 
     @Test
     fun `길이가 초 단위 안에서만 다르면 적용한다`() = runTest {
+        assumeTrue(EditionFeatures.LYRICS_AUTO_ATTACH)
         coEvery { searchLyrics(any()) } returns Result.success(
             listOf(result(duration = 341.048844, plain = "안녕", synced = null))
         )
@@ -143,6 +149,7 @@ class DownloadLyricsForAudioMediaUseCaseTest {
 
     @Test
     fun `최상위가 곡명이 다르면 조건을 만족하는 다음 결과를 적용한다`() = runTest {
+        assumeTrue(EditionFeatures.LYRICS_AUTO_ATTACH)
         coEvery { searchLyrics(any()) } returns Result.success(
             listOf(
                 result(duration = 200.0, plain = "wrong", synced = null, trackName = "Daydreaming"),
@@ -159,6 +166,7 @@ class DownloadLyricsForAudioMediaUseCaseTest {
 
     @Test
     fun `가사 본문이 없는 결과는 건너뛰고 다음 결과를 적용한다`() = runTest {
+        assumeTrue(EditionFeatures.LYRICS_AUTO_ATTACH)
         coEvery { searchLyrics(any()) } returns Result.success(
             listOf(
                 result(duration = 200.0, plain = null, synced = null, trackName = "Leo"),
