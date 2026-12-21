@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.main.MainTabItem
+import com.kintmin.presentation.ui.main.visibleMainTabItems
 
 /** 세로 화면의 아래 탭 막대. */
 @Composable
@@ -29,7 +30,7 @@ fun MainBottomTabBar(
             unselectedIconColor = JellyTubeTheme.colors.contentMuted,
             unselectedTextColor = JellyTubeTheme.colors.contentMuted,
         )
-        MainTabItem.entries.forEach { tab ->
+        visibleMainTabItems.forEach { tab ->
             val isSelected = tab == selectedTab
             ShortNavigationBarItem(
                 modifier = Modifier.reselectAction(isSelected, reselectLabel) { onReselectTab(tab) },

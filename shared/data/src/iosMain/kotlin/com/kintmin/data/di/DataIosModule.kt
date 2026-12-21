@@ -1,5 +1,7 @@
 package com.kintmin.data.di
 
+import com.kintmin.data.remote.store.AppStoreUpdateDataSource
+import com.kintmin.data.remote.store.StoreUpdateDataSource
 import com.kintmin.data.bridge.IosLyricsTranslatorBridge
 import com.kintmin.data.bridge.IosPitchEstimatorBridge
 import com.kintmin.data.bridge.IosYoutubeTransferBridge
@@ -51,6 +53,7 @@ fun dataIosModule(
     single { createIosPreferencesDataStore() }
     single<JellyTubeDatabase> { createIosJellyTubeDatabase() }
     single<DeviceStatus> { DeviceStatusImpl() }
+    single<StoreUpdateDataSource> { AppStoreUpdateDataSource(get()) }
     single<AudioEditor> { AudioEditorImpl() }
     single<PitchEstimator> { IosPitchEstimator(pitchEstimatorBridge, downloadedAssetsDirectory(get()) / KARAOKE_PITCH) }
     single<FileManager> { FileManagerImpl() }

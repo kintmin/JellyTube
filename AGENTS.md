@@ -242,6 +242,9 @@ Kotlin Multiplatform 앱. 하나의 공유 코어를 Android / iOS / Desktop 이
   iOS 앱 빌드는 처음 한 번 노래방 음정의 ONNX Runtime 정적 라이브러리를 `ort` Release 에서 받아
   고정 해시로 대조하므로 네트워크가 필요하다.
 - **macOS**: `./gradlew`. 프레임워크를 링크한 뒤 `xcodebuild` 로 앱을 빌드한다.
+- **출시 버전(개인용·스토어)은 Gradle 속성 `jellytube.edition` 하나가 정한다.** 덜어낼 기능은
+  `shared:domain` 의 출시 버전 상수 한 곳에서 가르고 플랫폼마다 따로 두지 않는다. 그 상수는 빌드가
+  만들어 넣으므로 손으로 고치지 않는다. 스토어 빌드는 `-Pjellytube.edition=store` 다.
 - **검증 태스크의 판정은 `buildSrc` 에 둔다.** task action 이 빌드 스크립트의 함수나 최상위 값을
   참조하면 스크립트 객체를 직렬화할 수 없어 **configuration cache 가 빌드를 실패시킨다.** 값만
   쓰는 경우는 설정 단계에서 지역 변수로 꺼내도 되지만, 함수는 옮겨야 한다. 그리고 빌드 스크립트의

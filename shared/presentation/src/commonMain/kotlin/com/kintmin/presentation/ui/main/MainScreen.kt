@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.listen_history.model.ListenedAudioMediaKind
 import com.kintmin.domain.playlist.model.PlaylistViewMode
 import com.kintmin.presentation.animation.FloatingFieldVisibility
@@ -133,8 +134,11 @@ fun MainScreen(
 
     val appVersion = rememberAppVersionName()
     val uriHandler = LocalUriHandler.current
-    LaunchedEffect(Unit) {
-        mainViewModel.sendIntent(MainIntent.CheckAppUpdate(appVersion))
+    // 스토어에서 받은 앱의 새 버전은 그 스토어가 알린다.
+    if (EditionFeatures.APP_UPDATE_FROM_GITHUB) {
+        LaunchedEffect(Unit) {
+            mainViewModel.sendIntent(MainIntent.CheckAppUpdate(appVersion))
+        }
     }
 
     LaunchedEffect(Unit) {

@@ -23,9 +23,11 @@ import com.kintmin.data.remote.youtube.extract.YoutubePlaylistDataSource
 import com.kintmin.data.remote.youtube.extract.YoutubePlaylistDataSourceImpl
 import com.kintmin.data.remote.youtube.transfer.InProcessAudioTransfer
 import com.kintmin.data.remote.youtube.transfer.InProcessYoutubeAudioDownloader
+import com.kintmin.data.repository_impl.StoreUpdateRepositoryImpl
 import com.kintmin.data.repository_impl.*
 import com.kintmin.domain.app_log.repository.AppLogRepository
 import com.kintmin.domain.app_update.repository.AppUpdateRepository
+import com.kintmin.domain.app_update.repository.StoreUpdateRepository
 import com.kintmin.domain.audio_edit.repository.AudioEditRepository
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
@@ -91,6 +93,7 @@ val dataCommonModule: Module = module {
     singleOf(::KaraokeNumberRepositoryImpl) bind KaraokeNumberRepository::class
     single<KaraokePitchRepository> { KaraokePitchRepositoryImpl(client = get(), estimator = get(), karaokePitchDao = get()) }
     single<AppUpdateRepository> { AppUpdateRepositoryImpl(get(), get(), appInstallerExtension) }
+    singleOf(::StoreUpdateRepositoryImpl) bind StoreUpdateRepository::class
     singleOf(::PlaylistRepositoryImpl) bind PlaylistRepository::class
     singleOf(::SecretModeRepositoryImpl) bind SecretModeRepository::class
     singleOf(::StepRepositoryImpl) bind StepRepository::class

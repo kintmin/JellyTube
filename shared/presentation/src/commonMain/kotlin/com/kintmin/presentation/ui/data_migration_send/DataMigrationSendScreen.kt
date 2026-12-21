@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.data_migration_send
 
+import com.kintmin.domain.edition.rule.EditionFeatures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -125,7 +126,7 @@ fun DataMigrationSendScreen(
                 StepCard(
                     stepNumber = 1,
                     title = "받는 기기에서 받기 화면 열기",
-                    description = "받는 기기의 JellyTube에서 가져오기 탭 → 다른 폰과 옮기기 → 다른 폰의 곡을 받기를 엽니다.",
+                    description = "받는 기기의 ${EditionFeatures.APP_NAME}에서 가져오기 탭 → 다른 폰과 옮기기 → 다른 폰의 곡을 받기를 엽니다.",
                 )
                 StepCard(
                     stepNumber = 2,

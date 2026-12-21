@@ -54,11 +54,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kintmin.domain.audio_media.rule.RedownloadSource
+import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.presentation.component.artwork.FittedArtwork
 import com.kintmin.presentation.component.artwork.FullScreenImageViewer
 import com.kintmin.presentation.component.artwork.fittedArtworkHeight
@@ -79,6 +82,7 @@ import com.kintmin.presentation.platform.device.isDeviceAudioLibrarySupported
 import com.kintmin.presentation.platform.device.rememberPermissionController
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.ui.audio_media_detail.dialog.AudioEditRevertDialog
+import com.kintmin.presentation.ui.audio_media_detail.dialog.KaraokeNumberInputDialog
 import com.kintmin.presentation.ui.audio_media_detail.dialog.KaraokeUnlinkDialog
 import com.kintmin.presentation.ui.audio_media_detail.dialog.MoveToDeviceDialog
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionProgressIndicator
@@ -164,6 +168,8 @@ fun AudioMediaDetailScreen(
     var isShowDialog by remember { mutableStateOf(false) }
     var isMenuExpanded by remember { mutableStateOf(false) }
     var isShowKaraokeUnlinkDialog by remember { mutableStateOf(false) }
+    var isShowKaraokeNumberInputDialog by remember { mutableStateOf(false) }
+    val uriHandler = LocalUriHandler.current
     var isShowAudioEditRevertDialog by remember { mutableStateOf(false) }
     var isShowMoveToDeviceDialog by remember { mutableStateOf(false) }
     var isShowFullScreenImageViewer by remember { mutableStateOf(false) }
@@ -180,7 +186,13 @@ fun AudioMediaDetailScreen(
         deleteAudioMediaList = { sendIntent(AudioMediaDetailIntent.OnClickDeleteAudioMedia) },
         audioMediaName = data.audioMediaName,
         deviceCount = if (data.deviceAudioState != null) 1 else 0,
-        redownloadableCount = if (data.webViewUrl != null) 1 else 0,
+        redownloadableCount = if (data.webViewUrl != null && RedownloadSource.isRedownloadable(data.webViewUrl)) 1 else 0,
+    )
+
+    KaraokeNumberInputDialog(
+        isShow = isShowKaraokeNumberInputDialog,
+        onDismiss = { isShowKaraokeNumberInputDialog = false },
+        onSubmit = { sendIntent(AudioMediaDetailIntent.OnSubmitKaraokeNumber(it)) },
     )
 
     KaraokeUnlinkDialog(
@@ -272,7 +284,10 @@ fun AudioMediaDetailScreen(
                 ) {
                     AudioMediaDetailInfoView(
                         data = data,
-                        onClickSource = { url -> navigateToMainSearchTab(url) },
+                        // 유튜브 탭이 없는 출시 버전에서는 출처를 브라우저로 연다.
+                        onClickSource = { url ->
+                            if (EditionFeatures.YOUTUBE) navigateToMainSearchTab(url) else uriHandler.openUri(url)
+                        },
                     )
 
                     if (!data.isDeleted) {
@@ -300,10 +315,17 @@ fun AudioMediaDetailScreen(
                         )
 
                         if (data.tjKaraokeNumber == null) {
+                            // 검색이 없는 출시 버전에서는 번호를 직접 넣는다.
                             AudioMediaActionRowView(
                                 icon = Icons.Rounded.Mic,
-                                title = "TJ 노래방 번호 찾기",
-                                onClick = { navigateToKaraokeSearch(data.audioMediaId, data.audioMediaName) },
+                                title = if (EditionFeatures.KARAOKE_NUMBER_SEARCH) "TJ 노래방 번호 찾기" else "TJ 노래방 번호 입력",
+                                onClick = {
+                                    if (EditionFeatures.KARAOKE_NUMBER_SEARCH) {
+                                        navigateToKaraokeSearch(data.audioMediaId, data.audioMediaName)
+                                    } else {
+                                        isShowKaraokeNumberInputDialog = true
+                                    }
+                                },
                             )
                         } else {
                             AudioMediaActionRowView(

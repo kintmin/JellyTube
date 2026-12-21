@@ -3,6 +3,7 @@ package com.kintmin.domain.lyrics.usecase
 import com.kintmin.domain.audio_media.usecase.BuildSongSearchQueryUseCase
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.common.suspendRunCatching
+import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.lyrics.model.LyricsVariant
 import com.kintmin.domain.secret_mode.rule.secretAudioMediaJudge
 import com.kintmin.log.AppLog
@@ -37,6 +38,7 @@ class DownloadLyricsForAudioMediaUseCase(
         title: String,
         targetDurationSeconds: Double?,
     ): Result<Unit> = suspendRunCatching {
+        if (!EditionFeatures.LYRICS_AUTO_ATTACH) return@suspendRunCatching
         // 검색어가 곡 제목이라, 묻는 것 자체가 숨긴 것을 기기 밖으로 내보내는 일이 된다.
         if (audioTrackRepository.secretAudioMediaJudge(appLog)(audioMediaId)) {
             return@suspendRunCatching log("비밀 곡이라 가사를 찾지 않음: id=$audioMediaId")

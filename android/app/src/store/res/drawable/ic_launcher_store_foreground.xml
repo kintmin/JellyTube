@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 원본은 store/icon/layers/waveform.svg 다. 모노크롬(테마 아이콘)도 이 모양을 쓴다. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.28125"
+        android:scaleY="0.28125"
+        android:translateX="18"
+        android:translateY="18">
+        <path
+            android:fillColor="#ACE5EE"
+            android:pathData="M49,144C62,145 71,136 79,119C90,96 99,77 116,76C136,75 141,98 151,126C159,150 167,158 179,151C190,145 199,129 206,122C209,119 213,122 211,126C201,146 193,170 175,178C155,187 143,173 135,151C127,129 124,106 113,105C100,104 93,121 82,134C72,147 60,152 49,149C45,148 45,144 49,144Z" />
+    </group>
+</vector>

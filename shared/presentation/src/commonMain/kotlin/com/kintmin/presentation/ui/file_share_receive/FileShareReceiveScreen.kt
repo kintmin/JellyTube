@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.file_share_receive
 
+import com.kintmin.domain.edition.rule.EditionFeatures
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -176,7 +177,7 @@ fun FileShareReceiveScreen(
                         FlowArrow()
                         FlowNode(
                             icon = Icons.Rounded.MusicNote,
-                            label = "JellyTube",
+                            label = EditionFeatures.APP_NAME,
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -240,7 +241,7 @@ fun FileShareReceiveScreen(
                 NoticeCard(
                     icon = Icons.Rounded.Warning,
                     title = "앱을 나가면 연결이 끊길 수 있음",
-                    text = "다른 앱으로 전환하거나 기기를 잠그면 파일을 받지 못합니다. 받는 동안에는 JellyTube를 켜 두세요. 공유를 받는 동안에는 화면이 저절로 꺼지지 않습니다.",
+                    text = "다른 앱으로 전환하거나 기기를 잠그면 파일을 받지 못합니다. 받는 동안에는 이 앱을 켜 두세요. 공유를 받는 동안에는 화면이 저절로 꺼지지 않습니다.",
                 )
             }
 

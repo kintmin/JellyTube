@@ -14,5 +14,6 @@ sealed interface SettingEvent {
     data class CopyDeviceId(val deviceId: String) : SettingEvent
     data class ShowAppUpdateDialog(val release: AppRelease) : SettingEvent
     data object ShowAlreadyLatest : SettingEvent
+    data class OpenStoreForUpdate(val storePageUrl: String) : SettingEvent
     data object ShowAppUpdateCheckFailed : SettingEvent
 }

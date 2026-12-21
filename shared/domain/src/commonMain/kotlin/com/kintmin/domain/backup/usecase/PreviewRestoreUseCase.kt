@@ -9,7 +9,7 @@ import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.repository.DataMigrationRepository
-import com.kintmin.domain.youtube.rule.YoutubeUrl
+import com.kintmin.domain.audio_media.rule.RedownloadSource
 
 class PreviewRestoreUseCase(
     private val dataMigrationRepository: DataMigrationRepository,
@@ -37,5 +37,5 @@ class PreviewRestoreUseCase(
         )
     }
 
-    private val MigrationAudioMedia.isRedownloadable get() = YoutubeUrl.videoIdOf(source) != null
+    private val MigrationAudioMedia.isRedownloadable get() = RedownloadSource.isRedownloadable(source)
 }

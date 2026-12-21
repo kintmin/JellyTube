@@ -138,6 +138,7 @@ val domainModule: Module = module {
     factoryOf(::CheckAppUpdateUseCase)
     factoryOf(::CheckAppUpdateOncePerDayUseCase)
     factoryOf(::IgnoreAppUpdateUseCase)
+    factoryOf(::CheckStoreUpdateUseCase)
     factoryOf(::SearchKaraokeUseCase)
     factoryOf(::ApplyKaraokeNumberToAudioMediaUseCase)
     factoryOf(::DeleteAudioMediaKaraokeNumberUseCase)

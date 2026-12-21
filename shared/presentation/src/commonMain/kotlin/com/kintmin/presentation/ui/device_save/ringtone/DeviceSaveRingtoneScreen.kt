@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.device_save.ringtone
 
+import com.kintmin.domain.edition.rule.EditionFeatures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -95,7 +96,7 @@ private fun RingtoneGuideView(onClickGoToSelect: () -> Unit) {
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
             )
             Text(
-                text = "JellyTube 음원을 벨소리로 등록하면\n시계 앱 알람음으로도 쓸 수 있습니다",
+                text = "${EditionFeatures.APP_NAME} 음원을 벨소리로 등록하면\n시계 앱 알람음으로도 쓸 수 있습니다",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                 textAlign = TextAlign.Center,

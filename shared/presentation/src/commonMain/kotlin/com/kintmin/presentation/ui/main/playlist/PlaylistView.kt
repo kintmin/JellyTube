@@ -60,7 +60,7 @@ fun PlaylistView(
     val libraryBlock: @Composable () -> Unit = {
         PlaylistLibraryBlockView(
             modifier = Modifier.fillMaxWidth(),
-            data = libraryItems,
+            data = libraryItems.filterNot { it.isHiddenInLibrary },
             nowPlayingPlaylistId = nowPlayingPlaylistId,
             isPlaying = isPlaybackPlaying,
             accentColor = accentColor,

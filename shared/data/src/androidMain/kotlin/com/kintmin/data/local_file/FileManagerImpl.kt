@@ -1,5 +1,6 @@
 package com.kintmin.data.local_file
 
+import com.kintmin.domain.edition.rule.EditionFeatures
 import android.Manifest
 import android.content.ContentResolver
 import android.content.ContentUris
@@ -40,7 +41,7 @@ internal class FileManagerImpl(
 
     private companion object {
 
-        const val EXPORT_DIR_NAME = "JellyTube"
+        const val EXPORT_DIR_NAME = EditionFeatures.APP_NAME
 
         /**
          * 내보낼 파일명 base의 최대 바이트.

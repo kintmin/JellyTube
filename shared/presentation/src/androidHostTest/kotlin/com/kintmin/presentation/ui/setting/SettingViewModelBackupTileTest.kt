@@ -52,6 +52,7 @@ class SettingViewModelBackupTileTest {
         executeAnomalyDataCheck = mockk(relaxed = true),
         stepMeasurementController = mockk(relaxed = true),
         checkAppUpdateUseCase = mockk(relaxed = true),
+        checkStoreUpdateUseCase = mockk(),
         notificationNotice = mockk(relaxed = true),
     )
 
