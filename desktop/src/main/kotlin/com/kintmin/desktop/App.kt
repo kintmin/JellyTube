@@ -21,7 +21,7 @@ import java.awt.Dimension
 fun App(onCloseRequest: () -> Unit) {
     Window(
         onCloseRequest = onCloseRequest,
-        title = "JellyTube 파일 공유",
+        title = "소릿결 파일 공유",
         icon = painterResource(Res.drawable.icon),
         state = rememberWindowState(size = DpSize(1040.dp, 720.dp)),
     ) {

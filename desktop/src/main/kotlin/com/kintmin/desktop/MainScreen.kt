@@ -182,7 +182,7 @@ private fun MainScreenContent(
         ) {
             val header: @Composable () -> Unit = {
                 Text(
-                    text = "JellyTube 파일 공유",
+                    text = "소릿결 파일 공유",
                     style = MaterialTheme.typography.headlineSmall,
                 )
                 DiscoveryStatusCard(

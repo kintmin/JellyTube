@@ -62,7 +62,7 @@ import com.kintmin.presentation.designsystem.component.card.NoticeCard
 import com.kintmin.presentation.designsystem.component.card.StepCard
 import org.koin.compose.viewmodel.koinViewModel
 
-private const val DESKTOP_APP_NAME = "JellyTube File Share"
+private const val DESKTOP_APP_NAME = "Soundgrain File Share"
 
 // 데스크톱 릴리스는 버전마다 태그가 달라 고정 다운로드 주소가 없다. 검색 결과는 최신 것이 맨 위다.
 // 릴리스 검색은 태그가 아니라 제목·본문을 찾는다 — 검색어는 release.yml 이 붙이는 데스크톱 릴리스 제목에서 왔다.

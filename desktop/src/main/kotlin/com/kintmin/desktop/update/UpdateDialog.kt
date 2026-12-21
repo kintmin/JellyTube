@@ -22,7 +22,7 @@ fun UpdateDialog(
         title = { Text("새 버전이 있습니다") },
         text = {
             Text(
-                text = "JellyTube 파일 공유 $versionName 이 나왔습니다.\n받은 설치 파일을 열어 업데이트해 주세요.",
+                text = "소릿결 파일 공유 $versionName 이 나왔습니다.\n받은 설치 파일을 열어 업데이트해 주세요.",
                 style = MaterialTheme.typography.bodyMedium,
             )
         },
