@@ -23,9 +23,14 @@ class RegisterUserUseCaseTest {
     private val useCase = RegisterUserUseCase(userRepository, deviceStatusRepository, appLog)
 
     @Test
-    fun `앱 버전·OS·기기를 로그에 남긴다`() = runTest {
+    fun `앱 버전·OS·기기·직전 종료 사유를 로그에 남긴다`() = runTest {
         every { deviceStatusRepository.getAppEnvironment() } returns Result.success(
-            AppEnvironment(appVersion = "1.2.2(26)", osVersion = "Android 14 (API 34)", deviceModel = "Google Pixel 7"),
+            AppEnvironment(
+                appVersion = "1.2.2(26)",
+                osVersion = "Android 14 (API 34)",
+                deviceModel = "Google Pixel 7",
+                lastExitReason = "reason=13 (OTHER KILLS BY SYSTEM)",
+            ),
         )
 
         useCase()
@@ -33,7 +38,8 @@ class RegisterUserUseCaseTest {
         verify {
             appLog.sendDebugLog(
                 match<DebugLog> {
-                    "1.2.2(26)" in it.message && "Android 14 (API 34)" in it.message && "Google Pixel 7" in it.message
+                    "1.2.2(26)" in it.message && "Android 14 (API 34)" in it.message && "Google Pixel 7" in it.message &&
+                        "reason=13 (OTHER KILLS BY SYSTEM)" in it.message
                 },
             )
         }

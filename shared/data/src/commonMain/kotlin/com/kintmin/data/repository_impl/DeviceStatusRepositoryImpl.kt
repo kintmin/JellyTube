@@ -39,6 +39,7 @@ class DeviceStatusRepositoryImpl constructor(
                 appVersion = it.appVersion,
                 osVersion = it.osVersion,
                 deviceModel = it.deviceModel,
+                lastExitReason = it.lastExitReason,
             )
         }
     }

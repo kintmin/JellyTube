@@ -9,6 +9,7 @@ import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Environment
 import android.os.StatFs
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.Display
 import com.kintmin.data.device.model.AppEnvironmentDto
@@ -75,8 +76,22 @@ class DeviceStatusImpl constructor(
                 appVersion = "${packageInfo.versionName}($versionCode)",
                 osVersion = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
                 deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}",
+                lastExitReason = getLastExitReason(),
             )
         }
+    }
+
+    // toString 만 숨은 subreason 까지 담는다. 못 읽어도 나머지 환경 정보는 남긴다.
+    // 기기 전체가 꺼지면 기록이 남지 않아, 재부팅 뒤 첫 실행에는 이번 종료와 무관한 예전 기록이 나온다.
+    private fun getLastExitReason(): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        return runCatching {
+            val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            val info = activityManager.getHistoricalProcessExitReasons(context.packageName, 0, 1).firstOrNull()
+                ?: return@runCatching null
+            val bootTime = System.currentTimeMillis() - SystemClock.elapsedRealtime()
+            "beforeBoot=${info.timestamp < bootTime} $info"
+        }.getOrNull()
     }
 
     // 시스템 서버를 거치는 호출이고 프로세스 안에서는 바뀌지 않는다.
