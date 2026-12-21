@@ -18,7 +18,6 @@ data class PlaylistItemUiState(
     val isDownloadTarget: Boolean = false,
 ) {
     val isBasePlaylist: Boolean get() = type.isSystem
-    // 노래방 연동은 번호를 붙여 본 사람만 쓴다. 해외 사용자에게는 뜻이 없는 줄이라 비어 있으면 감춘다.
     val isHiddenInLibrary: Boolean get() = type == PlaylistType.KARAOKE && audioMediaCount == 0
     val summaryString: String get() = "${audioMediaCount}곡 · ${playlistDuration.to_hh_colon_mm_colon_ss()}"
     val countString: String get() = if (audioMediaCount == 0) "비어 있음" else "${audioMediaCount}곡"

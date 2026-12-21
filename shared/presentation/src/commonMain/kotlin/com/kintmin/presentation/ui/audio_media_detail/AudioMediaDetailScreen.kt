@@ -284,7 +284,6 @@ fun AudioMediaDetailScreen(
                 ) {
                     AudioMediaDetailInfoView(
                         data = data,
-                        // 유튜브 탭이 없는 출시 버전에서는 출처를 브라우저로 연다.
                         onClickSource = { url ->
                             if (EditionFeatures.YOUTUBE) navigateToMainSearchTab(url) else uriHandler.openUri(url)
                         },
@@ -315,7 +314,6 @@ fun AudioMediaDetailScreen(
                         )
 
                         if (data.tjKaraokeNumber == null) {
-                            // 검색이 없는 출시 버전에서는 번호를 직접 넣는다.
                             AudioMediaActionRowView(
                                 icon = Icons.Rounded.Mic,
                                 title = if (EditionFeatures.KARAOKE_NUMBER_SEARCH) "TJ 노래방 번호 찾기" else "TJ 노래방 번호 입력",
