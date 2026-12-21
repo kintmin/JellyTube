@@ -182,7 +182,7 @@ private fun MainScreenContent(
         ) {
             val header: @Composable () -> Unit = {
                 Text(
-                    text = "소릿결 파일 공유",
+                    text = "Soundgrain File Share",
                     style = MaterialTheme.typography.headlineSmall,
                 )
                 DiscoveryStatusCard(

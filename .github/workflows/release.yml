@@ -640,7 +640,7 @@ jobs:
         run: |
           set -euo pipefail
           notes=$(cat dist/whatsnew-desktop.txt)
-          .github/scripts/send-mail.sh desktop "[소릿결 파일 공유] 새 버전 $VERSION" "소릿결 파일 공유 $VERSION 이 나왔습니다.
+          .github/scripts/send-mail.sh desktop "[Soundgrain File Share] 새 버전 $VERSION" "Soundgrain File Share $VERSION 이 나왔습니다.
 
           받는 곳: https://github.com/$PUBLIC_REPO/releases/tag/$TAG
           Windows 는 MSI 나 EXE, macOS 는 DMG 를 받아 설치해 주세요.
