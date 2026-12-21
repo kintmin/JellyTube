@@ -19,7 +19,6 @@ data class DownloadNotification(
             .setContentText("잠시만 기다려 주세요.")
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setOngoing(true)
-            .setGroup(channel.id)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setProgress(maxCount, currentCount, true)
             .build()

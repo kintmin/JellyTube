@@ -16,7 +16,6 @@ class AudioEditSaveNotification(
             .setContentText("잠시만 기다려 주세요.")
             .setSmallIcon(android.R.drawable.stat_notify_sync)
             .setOngoing(true)
-            .setGroup(channel.id)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setProgress(0, 0, true)
             .build()
