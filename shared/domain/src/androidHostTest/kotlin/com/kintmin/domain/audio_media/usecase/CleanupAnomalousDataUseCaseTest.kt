@@ -50,6 +50,15 @@ class CleanupAnomalousDataUseCaseTest {
     )
 
     @Test
+    fun `멜로디 음원을 정리하지 못해도 나머지 정리 결과는 알린다`() = runTest {
+        every { audioEditRepository.observeSavingAudioMediaIds() } returns flowOf(emptySet())
+        coEvery { audioMediaRepository.listAudioAndImageFileFullPaths() } returns Result.success(listOf("/주인없는.webp"))
+        coEvery { melodyProjectRepository.deleteUnusedMaterials() } returns Result.failure(IllegalStateException())
+
+        assertEquals(1, useCase()().getOrThrow())
+    }
+
+    @Test
     fun `편집본을 저장하는 중이면 참조 없는 파일을 지우지 않는다`() = runTest {
         every { audioEditRepository.observeSavingAudioMediaIds() } returns flowOf(setOf(7))
         coEvery { audioMediaRepository.listAudioAndImageFileFullPaths() } returns Result.success(listOf("/rendering.m4a"))

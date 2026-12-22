@@ -24,6 +24,8 @@ class MelodyMixerAudioLayerTest {
 
     /** 왼쪽은 [hz], 오른쪽은 무음인 3초짜리 음원. */
     private class Tone(override val sampleRate: Int, private val hz: Double) : MelodyPcm {
+        override val durationMs = 3_000L
+
         fun at(seconds: Double): Double = 0.5 * sin(2 * PI * hz * seconds)
 
         override fun read(startFrame: Long, out: FloatArray, frameCount: Int) {

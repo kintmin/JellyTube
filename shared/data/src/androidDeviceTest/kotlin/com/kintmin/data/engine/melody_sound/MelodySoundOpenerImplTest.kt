@@ -86,6 +86,7 @@ class MelodySoundOpenerImplTest {
     fun 모노_음원을_원하는_자리부터_읽고_없는_자리는_무음이다(): Unit = runBlocking {
         opened(rampWav()) { pcm ->
             assertEquals(22_050, pcm.sampleRate)
+            assertEquals(1_000L, pcm.durationMs)
             assertEquals(List(5) { (10_000 + it) / 32768f }, pcm.left(10_000, 5))
             assertEquals(listOf(0f, 0f, 0f, 1 / 32768f), pcm.left(-2, 4))
             assertEquals(listOf((RAMP_FRAMES - 1) / 32768f, 0f, 0f), pcm.left(RAMP_FRAMES - 1L, 3))

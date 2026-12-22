@@ -18,6 +18,7 @@ class MelodyStreamTest {
     fun `듣는 사이 음원이 닫혀도 나머지 레이어는 이어서 들린다`() {
         val closed = object : MelodyPcm {
             override val sampleRate = 48_000
+            override val durationMs = 1_000L
             override fun read(startFrame: Long, out: FloatArray, frameCount: Int) = error("닫힌 음원")
         }
         val score = MelodyScore(

@@ -52,17 +52,22 @@ private class AudioFilePcm(private val file: AVAudioFile) : MelodyPcm {
     private val block = FloatArray(BLOCK_FRAMES.toInt() * 2)
     private var isClosed = false
 
+    /** `length` 는 추정값일 수 있어, 그 앞에서 소리가 끝나면 끝난 자리로 고친다. */
+    private var endFrame = file.length
+
     override val sampleRate: Int = file.processingFormat.sampleRate.toInt()
+
+    override val durationMs: Long get() = locked { endFrame * 1000 / sampleRate }
 
     override fun read(startFrame: Long, out: FloatArray, frameCount: Int) = locked {
         check(!isClosed) { "닫힌 음원입니다." }
         out.fill(0f, 0, frameCount * 2)
         var frame = maxOf(startFrame, 0)
-        val endFrame = minOf(startFrame + frameCount, file.length)
-        while (frame < endFrame) {
+        while (frame < minOf(startFrame + frameCount, endFrame)) {
             if (frame !in blockStart until blockStart + blockFrames) load(frame)
             val from = (frame - blockStart).toInt()
-            val count = minOf(endFrame - frame, (blockFrames - from).toLong()).toInt()
+            if (blockFrames == 0) break
+            val count = minOf(startFrame + frameCount - frame, (blockFrames - from).toLong()).toInt()
             block.copyInto(out, ((frame - startFrame) * 2).toInt(), from * 2, (from + count) * 2)
             frame += count
         }
@@ -73,10 +78,13 @@ private class AudioFilePcm(private val file: AVAudioFile) : MelodyPcm {
     private fun load(frame: Long) {
         blockFrames = 0
         if (file.framePosition != frame) file.framePosition = frame
-        val count = minOf(BLOCK_FRAMES.toLong(), file.length - frame).toUInt()
+        val count = minOf(BLOCK_FRAMES.toLong(), endFrame - frame).toUInt()
         throwingNSError("음원을 읽지 못했습니다.") { error -> file.readIntoBuffer(buffer, frameCount = count, error = error) }
         val frames = buffer.frameLength.toInt()
-        check(frames > 0) { "음원을 끝까지 읽지 못했습니다." }
+        if (frames == 0) {
+            endFrame = frame
+            return
+        }
         val channels = buffer.floatChannelData!!
         val samples = FloatArray(frames * channelCount) { channels[it % channelCount]!![it / channelCount] }
         writeStereo(samples, channelCount, frames, block, 0)

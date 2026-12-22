@@ -56,6 +56,7 @@ class MelodyEditViewModelTest {
     private val melodyPlayer = mockk<MelodyPlayer>(relaxed = true)
 
     private var storedScore = MelodyScore()
+    private var subscribersAtCleanup: Int? = null
     private val sounds = mutableMapOf<MelodyMaterial, Flow<MelodySound>>()
 
     private fun viewModel() = MelodyEditViewModel(
@@ -77,6 +78,7 @@ class MelodyEditViewModelTest {
         },
         fetchAudioMediaDetailFlowUseCase = mockk(relaxed = true),
         openMelodySoundUseCase = mockk<OpenMelodySoundUseCase> { every { this@mockk.invoke(any()) } answers { sounds.getValue(firstArg()) } },
+        deleteUnusedMelodyMaterialsUseCase = mockk { coEvery { this@mockk.invoke() } answers { subscribersAtCleanup = sounds.values.sumOf { (it as MutableStateFlow).subscriptionCount.value }; Result.success(0) } },
         updateMelodyScoreUseCase = mockk<UpdateMelodyScoreUseCase> {
             coEvery { this@mockk.invoke(3, any()) } answers {
                 writes += secondArg<MelodyScore>()
@@ -249,6 +251,7 @@ class MelodyEditViewModelTest {
         assertEquals(null, pcmOf.captured(material))
 
         store.clear()
-        assertEquals(0, sound.subscriptionCount.value)
+        // 쓰는 중인 복사본은 치우지 않으므로 놓은 뒤에 치워야 한다.
+        assertEquals(0, subscribersAtCleanup)
     }
 }

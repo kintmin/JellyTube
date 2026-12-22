@@ -12,6 +12,7 @@ import com.kintmin.domain.melody_studio.model.MelodyProject
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.domain.melody_studio.model.MelodySound
 import com.kintmin.domain.melody_studio.port.MelodyPcm
+import com.kintmin.domain.melody_studio.usecase.DeleteUnusedMelodyMaterialsUseCase
 import com.kintmin.domain.melody_studio.usecase.FetchMelodyProjectFlowUseCase
 import com.kintmin.domain.melody_studio.usecase.FetchSavingMelodyProjectIdsFlowUseCase
 import com.kintmin.domain.melody_studio.usecase.OpenMelodySoundUseCase
@@ -40,6 +41,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -52,6 +54,7 @@ class MelodyEditViewModel(
     private val fetchSavingMelodyProjectIdsFlowUseCase: FetchSavingMelodyProjectIdsFlowUseCase,
     private val fetchAudioMediaDetailFlowUseCase: FetchAudioMediaDetailFlowUseCase,
     private val openMelodySoundUseCase: OpenMelodySoundUseCase,
+    private val deleteUnusedMelodyMaterialsUseCase: DeleteUnusedMelodyMaterialsUseCase,
     private val updateMelodyScoreUseCase: UpdateMelodyScoreUseCase,
     private val reserveMelodySaveUseCase: ReserveMelodySaveUseCase,
     private val releaseMelodySaveUseCase: ReleaseMelodySaveUseCase,
@@ -413,6 +416,12 @@ class MelodyEditViewModel(
     override fun onCleared() {
         store()
         melodyPlayer.release()
+        // 실행 취소로 돌아올 수 없게 된 뒤에 치운다. 음원을 놓기 전에는 쓰는 중으로 본다.
+        autoSaveScope.launch {
+            autoSave?.join()
+            soundJobs.values.joinAll()
+            deleteUnusedMelodyMaterialsUseCase()
+        }
         super.onCleared()
     }
 

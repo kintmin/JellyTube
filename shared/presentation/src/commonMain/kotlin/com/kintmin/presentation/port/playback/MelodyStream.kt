@@ -57,6 +57,8 @@ private class QuietPcm(private val pcm: MelodyPcm) : MelodyPcm {
 
     override val sampleRate: Int get() = pcm.sampleRate
 
+    override val durationMs: Long get() = pcm.durationMs
+
     override fun read(startFrame: Long, out: FloatArray, frameCount: Int) {
         runCatching { pcm.read(startFrame, out, frameCount) }.onFailure { out.fill(0f, 0, frameCount * 2) }
     }

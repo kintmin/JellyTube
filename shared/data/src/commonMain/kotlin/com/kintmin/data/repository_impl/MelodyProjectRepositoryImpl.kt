@@ -15,9 +15,11 @@ import com.kintmin.data.local_file.FileManager
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.common.suspendRunCatching
 import com.kintmin.domain.melody_studio.model.EmptyMelody
+import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
 import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.melody_studio.model.MelodyMaterialMissing
 import com.kintmin.domain.melody_studio.model.MelodyMaterialOutOfSpace
+import com.kintmin.domain.melody_studio.model.MelodyMaterialShortened
 import com.kintmin.domain.melody_studio.model.MelodyProject
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.domain.melody_studio.model.MelodySound
@@ -36,8 +38,10 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
@@ -54,6 +58,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 
@@ -68,13 +73,13 @@ internal class MelodyProjectRepositoryImpl constructor(
 
     private val savingProjectIds = MutableStateFlow<Set<Int>>(emptySet())
 
-    /**
-     * 이 프로세스가 복사하거나 연 음원. 아직 저장되지 않았거나 실행 취소로 돌아올 수 있는데,
-     * 어느 프로젝트도 가리키지 않아 정리가 고아로 본다. 끝내 쓰지 않은 것은 다음 실행의 정리가 거둔다.
-     */
-    private val recentCopies = MutableStateFlow(emptySet<String>())
+    /** 복사했지만 아직 레이어로 열지 않은 음원. 어느 프로젝트도 가리키지 않아 정리가 고아로 본다. */
+    private val importedCopies = MutableStateFlow(emptySet<String>())
 
-    /** 복사가 끝나고 [recentCopies] 에 오르기 전에 정리가 지나가지 않게 한다. */
+    /** 열려 있는 복사본과 연 횟수. 레이어를 지웠어도 실행 취소로 돌아올 수 있다. */
+    private val openCopies = MutableStateFlow(emptyMap<String, Int>())
+
+    /** 복사가 끝나고 [importedCopies] 에 오르기 전에 정리가 지나가지 않게 한다. */
     private val copyMutex = Mutex()
 
     private val soundScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -115,20 +120,16 @@ internal class MelodyProjectRepositoryImpl constructor(
         suspendRunCatching { melodyProjectDao.updateName(projectId, name, now()) }
 
     override suspend fun deleteProject(projectId: Int): Result<Unit> = suspendRunCatching {
-        val copies = melodyProjectDao.getById(projectId)?.toDomainOrNull()?.score?.copiedFileNames.orEmpty()
         melodyProjectDao.deleteById(projectId)
         // 실패해도 다음 정리가 치운다.
-        if (copies.isNotEmpty()) {
-            recentCopies.update { it - copies }
-            deleteUnusedMaterials()
-        }
+        deleteUnusedMaterials()
     }
 
     override suspend fun importMaterial(contentUri: String): Result<MelodyMaterial> = suspendRunCatching {
         fileManager.resolveDeviceAudioUri(contentUri).getOrThrow()?.let { return@suspendRunCatching MelodyMaterial.DeviceAudio(it) }
         copyMutex.withLock {
             val fileName = fileManager.copyMelodyMaterial(contentUri).getOrThrow()
-            recentCopies.update { it + fileName }
+            importedCopies.update { it + fileName }
             MelodyMaterial.CopiedAudio(fileName)
         }
     }
@@ -138,7 +139,7 @@ internal class MelodyProjectRepositoryImpl constructor(
             // 읽지 못하는 프로젝트가 있으면 무엇을 가리키는지 알 수 없으므로 멈춘다.
             val used = melodyProjectDao.getAll()
                 .flatMap { checkNotNull(it.toDomainOrNull()) { "프로젝트를 읽을 수 없습니다." }.score.copiedFileNames }
-                .toSet() + recentCopies.value
+                .toSet() + importedCopies.value + openCopies.value.keys
             val unused = fileManager.listMelodyMaterialFullPaths().getOrThrow()
                 .filterNot { fileManager.getFileNameWithExt(it).getOrThrow() in used }
             unused.forEach { fileManager.deleteFileAtFullPath(it).getOrThrow() }
@@ -151,7 +152,6 @@ internal class MelodyProjectRepositoryImpl constructor(
 
     /** 화면과 곡 저장이 같은 음원을 열면 한 번만 푼다. */
     override fun openSound(material: MelodyMaterial): Flow<MelodySound> = flow {
-        if (material is MelodyMaterial.CopiedAudio) recentCopies.update { it + material.fileNameWithExt }
         val sound = soundsMutex.withLock {
             sounds.getOrPut(material) {
                 soundOf(material).shareIn(
@@ -161,7 +161,24 @@ internal class MelodyProjectRepositoryImpl constructor(
                 )
             }
         }
-        emitAll(sound)
+        if (material is MelodyMaterial.CopiedAudio) {
+            holdingCopy(material.fileNameWithExt) { emitAll(sound) }
+        } else {
+            emitAll(sound)
+        }
+    }
+
+    private suspend fun holdingCopy(fileName: String, block: suspend () -> Unit) {
+        openCopies.update { it + (fileName to (it[fileName] ?: 0) + 1) }
+        importedCopies.update { it - fileName }
+        try {
+            block()
+        } finally {
+            openCopies.update { opened ->
+                val left = opened.getValue(fileName) - 1
+                if (left > 0) opened + (fileName to left) else opened - fileName
+            }
+        }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -184,19 +201,32 @@ internal class MelodyProjectRepositoryImpl constructor(
         is MelodyMaterial.CopiedAudio -> flowOf(fileManager.getMelodyMaterialFullPath(material.fileNameWithExt).getOrNull())
     }
 
-    /** 음원을 모두 연 채로 [block] 을 돌린다. 하나라도 열 수 없으면 던진다. */
+    /**
+     * 음원을 모두 연 채로 [block] 을 돌린다. 하나라도 열 수 없으면 던진다.
+     * 도는 사이 곡의 편집본이 바뀌면 옛 소리는 닫혀 실패하므로, 새 소리로 처음부터 다시 돌린다.
+     */
     private suspend fun <T> withSounds(materials: Set<MelodyMaterial>, block: suspend ((MelodyMaterial) -> MelodyPcm?) -> T): T =
         coroutineScope {
             val holders = CoroutineScope(coroutineContext + Job(coroutineContext.job))
             try {
-                val pcms = materials
-                    .map { material -> material to openSound(material).stateIn(holders) }
-                    .associate { (material, sound) -> material to pcmOf(sound.first { it.isSettled }) }
-                block(pcms::get)
+                val sounds = materials.associateWith { openSound(it).stateIn(holders) }
+                var result: Result<T>
+                do {
+                    val pcms = sounds.mapValues { (_, sound) -> pcmOf(sound.first { it.isSettled }) }
+                    result = suspendRunCatching { block(pcms::get) }
+                } while (result.isFailure && isReplaced(sounds, pcms))
+                result.getOrThrow()
             } finally {
                 holders.cancel()
             }
         }
+
+    /** 옛 소리가 닫히고 나서 바뀐 상태가 도착하기까지 잠깐 기다린다. */
+    private suspend fun isReplaced(sounds: Map<MelodyMaterial, StateFlow<MelodySound>>, pcms: Map<MelodyMaterial, MelodyPcm>): Boolean {
+        if (sounds.isEmpty()) return false
+        val changes = sounds.map { (material, sound) -> sound.map { (it as? MelodySound.Playable)?.pcm !== pcms[material] } }
+        return withTimeoutOrNull(REPLACE_WAIT_MS) { combine(changes) { it.any { changed -> changed } }.first { it } } ?: false
+    }
 
     private val MelodySound.isSettled: Boolean get() = this !is MelodySound.Preparing && (this !is MelodySound.Playable || isComplete)
 
@@ -274,6 +304,9 @@ internal class MelodyProjectRepositoryImpl constructor(
         if (score.isSilent) throw EmptyMelody()
 
         return withSounds(score.materials) { pcmOf ->
+            val isShortened = score.layers.filterIsInstance<MelodyAudioLayer>()
+                .any { !it.isMuted && it.exceeds(pcmOf(it.material)!!.durationMs) }
+            if (isShortened) throw MelodyMaterialShortened()
             val mixer = MelodyMixer(score.layers, score.bpm.toDouble(), SAMPLE_RATE, pcmOf)
             val rendered = Rendered(
                 uniqueId = Uuid.random().toString(),
@@ -308,5 +341,6 @@ internal class MelodyProjectRepositoryImpl constructor(
 
         /** 화면을 닫고 저장 작업이 시작하는 사이에 풀어 둔 음원을 버리지 않는다. */
         const val HANDOVER_MS = 5_000L
+        const val REPLACE_WAIT_MS = 1_000L
     }
 }

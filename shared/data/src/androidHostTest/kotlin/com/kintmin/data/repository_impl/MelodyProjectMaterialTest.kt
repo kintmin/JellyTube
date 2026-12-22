@@ -13,6 +13,7 @@ import com.kintmin.domain.audio_edit.model.AudioEditTimeline
 import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
 import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.melody_studio.model.MelodyMaterialMissing
+import com.kintmin.domain.melody_studio.model.MelodyMaterialShortened
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.domain.melody_studio.model.MelodySound
 import com.kintmin.domain.melody_studio.port.MelodyPcm
@@ -45,6 +46,7 @@ class MelodyProjectMaterialTest {
     private var decoded = CompletableDeferred(Unit)
     private val brokenLocations = mutableSetOf<String>()
     private var isEncoded = false
+    private var duringEncode: suspend (render: (FloatArray, Int) -> Unit) -> Result<Unit> = { Result.success(Unit) }
 
     private val opener = object : MelodySoundOpener {
         override fun open(location: String): Flow<MelodySound> = flow {
@@ -52,9 +54,10 @@ class MelodyProjectMaterialTest {
             opened += location
             openLocations.value += location
             try {
-                emit(MelodySound.Playable(silence, isComplete = false))
+                val pcm = FakePcm { location in openLocations.value }
+                emit(MelodySound.Playable(pcm, isComplete = false))
                 decoded.await()
-                emit(MelodySound.Playable(silence, isComplete = true))
+                emit(MelodySound.Playable(pcm, isComplete = true))
                 awaitCancellation()
             } finally {
                 openLocations.value -= location
@@ -92,18 +95,17 @@ class MelodyProjectMaterialTest {
                 frameCount: Long,
                 render: (out: FloatArray, frameCount: Int) -> Unit,
             ): Result<Unit> {
-                isEncoded = true
-                return Result.success(Unit)
+                return duringEncode(render).also { isEncoded = it.isSuccess }
             }
         },
         melodySoundOpener = opener,
     )
 
-    private fun project(id: Int, vararg materials: MelodyMaterial) = MelodyProjectEntity(
+    private fun project(id: Int, vararg materials: MelodyMaterial, durationMs: Long = 1_000) = MelodyProjectEntity(
         id = id,
         name = "새 멜로디",
         scoreJson = MelodyScoreJson.encode(
-            MelodyScore(layers = materials.map { MelodyAudioLayer(it, AudioEditTimeline.initial(1_000)) }),
+            MelodyScore(layers = materials.map { MelodyAudioLayer(it, AudioEditTimeline.initial(durationMs)) }),
         ),
         createdTime = 0,
         changedTime = 0,
@@ -164,10 +166,48 @@ class MelodyProjectMaterialTest {
     }
 
     @Test
+    fun `저장하는 사이 곡의 편집본이 바뀌면 새 소리로 다시 저장한다`() = runTest {
+        projects += project(1, MelodyMaterial.AppAudio(SONG_ID))
+        duringEncode = { render ->
+            if (song.value?.audioMedia?.editedAudioFileNameWithExt == null) {
+                song.value = AudioMediaWithSecretDto(entity.copy(editedAudioFileNameWithExt = "edited.m4a"), isSecret = false)
+                openLocations.first { "/audio/song.m4a" !in it }
+            }
+            runCatching { render(FloatArray(2), 1) }
+        }
+
+        save(1)
+
+        assertTrue(isEncoded)
+        assertEquals("/audio/edited.m4a", opened.last())
+    }
+
+    @Test
+    fun `저장하는 사이 비밀 곡이 되면 저장하지 않는다`() = runTest {
+        projects += project(1, MelodyMaterial.AppAudio(SONG_ID))
+        duringEncode = { render ->
+            song.value = AudioMediaWithSecretDto(entity, isSecret = true)
+            openLocations.first { it.isEmpty() }
+            runCatching { render(FloatArray(2), 1) }
+        }
+
+        assertTrue(save(1).exceptionOrNull() is MelodyMaterialMissing)
+        assertFalse(isEncoded)
+    }
+
+    @Test
+    fun `얹은 곡이 배치보다 짧아졌으면 소리가 빠진 채 저장하지 않는다`() = runTest {
+        projects += project(1, MelodyMaterial.AppAudio(SONG_ID), durationMs = 60_000)
+
+        assertTrue(save(1).exceptionOrNull() is MelodyMaterialShortened)
+        assertFalse(isEncoded)
+    }
+
+    @Test
     fun `정리는 어느 프로젝트도 쓰지 않는 복사본만 지운다`() = runTest {
         projects += project(1, MelodyMaterial.CopiedAudio("used.mp3"))
         copies += setOf("used.mp3", "unused.mp3", "undoable.mp3")
-        repository.openSound(MelodyMaterial.CopiedAudio("undoable.mp3")).first()
+        repository.openSound(MelodyMaterial.CopiedAudio("undoable.mp3")).stateIn(backgroundScope)
         repository.importMaterial("content://picked").getOrThrow()
 
         repository.deleteUnusedMaterials().getOrThrow()
@@ -202,9 +242,14 @@ class MelodyProjectMaterialTest {
             id = SONG_ID, source = "source", name = "곡", artist = "", description = "",
             rawAudioDurationSeconds = 1, audioFileNameWithExt = "song.m4a",
         )
-        val silence = object : MelodyPcm {
-            override val sampleRate = 48_000
-            override fun read(startFrame: Long, out: FloatArray, frameCount: Int) = out.fill(0f)
-        }
+    }
+}
+
+private class FakePcm(private val isOpen: () -> Boolean) : MelodyPcm {
+    override val sampleRate = 48_000
+    override val durationMs = 1_000L
+    override fun read(startFrame: Long, out: FloatArray, frameCount: Int) {
+        check(isOpen()) { "닫힌 음원" }
+        out.fill(0f)
     }
 }
