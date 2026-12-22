@@ -279,12 +279,15 @@ internal class FileManagerImpl(
                 MediaStore.Audio.Media.DATA
             }
             val volumeColumn = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) MediaStore.Audio.Media.VOLUME_NAME else folderColumn
+            // 31 부터 Recordings 폴더의 녹음은 IS_MUSIC 이 아니다.
+            val recordingSelection =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) " OR ${MediaStore.Audio.Media.IS_RECORDING} != 0" else ""
             val files = mutableListOf<DeviceAudioFileDto>()
             appContext.contentResolver.query(
                 collection,
                 arrayOf(MediaStore.Audio.Media._ID, folderColumn, volumeColumn),
                 // 빼지 않으면 앱이 깐 알림음 폴더가 하나씩 따로 떠서 음악 폴더가 묻힌다.
-                "${MediaStore.Audio.Media.IS_MUSIC} != 0", null, null,
+                "${MediaStore.Audio.Media.IS_MUSIC} != 0$recordingSelection", null, null,
             )?.use { cursor ->
                 while (cursor.moveToNext()) {
                     val raw = cursor.getString(1) ?: continue
