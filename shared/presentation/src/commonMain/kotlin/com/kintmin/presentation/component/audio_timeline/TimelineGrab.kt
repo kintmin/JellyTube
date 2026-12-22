@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.audio_edit.waveform
+package com.kintmin.presentation.component.audio_timeline
 
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -9,7 +9,6 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.domain.audio_edit.model.AudioEditTimeline
 import com.kintmin.designsystem.theme.color.JellyTubeColors
 import com.kintmin.presentation.gesture.timeline.TimelineViewportState
-import com.kintmin.presentation.ui.audio_edit.GRABBED_CLIP_HIGHLIGHT_ALPHA
 
 /**
  * 파형에서 꾹 눌러 잡은 대상. 손가락을 떼면 null이 된다.

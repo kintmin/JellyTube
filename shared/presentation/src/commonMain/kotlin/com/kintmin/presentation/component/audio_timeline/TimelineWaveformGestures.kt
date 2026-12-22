@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.audio_edit.waveform
+package com.kintmin.presentation.component.audio_timeline
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown

@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.audio_edit.AudioEditIntent
 import com.kintmin.presentation.ui.audio_edit.AudioEditUiState
-import com.kintmin.presentation.ui.audio_edit.waveform.TimelineGrab
+import com.kintmin.presentation.component.audio_timeline.TimelineGrab
 
 @Composable
 fun AudioEditCompactControlsView(

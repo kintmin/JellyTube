@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.audio_edit
+package com.kintmin.presentation.component.audio_timeline
 
 import com.kintmin.designsystem.theme.color.JellyTubePalette
 

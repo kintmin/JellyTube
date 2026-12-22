@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.audio_edit.waveform
+package com.kintmin.presentation.component.audio_timeline
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,8 +25,6 @@ import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.gesture.timeline.TimelineViewportState
 import com.kintmin.presentation.gesture.timeline.rememberTimelineEdgeAutoScroller
 import com.kintmin.presentation.gesture.timeline.rememberTimelineViewportState
-import com.kintmin.presentation.ui.audio_edit.UNSELECTED_CLIP_BORDER_ALPHA
-import com.kintmin.presentation.ui.audio_edit.accentContainer
 
 /**
  * 편집 타임라인의 파형 영역. 조각을 고르고, 화면을 옮기고, 경계를 끌고, 조각을 옮기는 곳이다.

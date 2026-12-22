@@ -19,6 +19,7 @@ import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.lyrics.rule.LyricsFile
 import com.kintmin.presentation.app_scope.NotificationNotice
+import com.kintmin.presentation.component.audio_timeline.waveformBucketCount
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.playback.AudioPreviewPlayer
 import com.kintmin.presentation.port.playback.PlaybackController
@@ -61,14 +62,6 @@ class AudioEditViewModel constructor(
 ) : ViewModel() {
 
     private companion object {
-
-        /**
-         * 파형 한 칸의 길이. 그릴 때 화면 폭에 맞춰 묶는다.
-         * 최대 확대(화면 폭 1초)에서도 칸이 충분하고, 1시간짜리 음원도 7만 칸 정도라 가볍다.
-         */
-        const val WAVEFORM_BUCKET_MS = 50L
-        const val MIN_WAVEFORM_BUCKET_COUNT = 400L
-        const val MAX_WAVEFORM_BUCKET_COUNT = 100_000L
 
         val PREVIEW_POLLING_INTERVAL = 100.milliseconds
     }
@@ -166,9 +159,7 @@ class AudioEditViewModel constructor(
             if (audioMedia.audioFile.location.isNotBlank()) {
                 extractWaveform(
                     audioFileFullPath = audioMedia.audioFile.location,
-                    bucketCount = (originDurationMs / WAVEFORM_BUCKET_MS)
-                        .coerceIn(MIN_WAVEFORM_BUCKET_COUNT, MAX_WAVEFORM_BUCKET_COUNT)
-                        .toInt(),
+                    bucketCount = waveformBucketCount(originDurationMs),
                 )
             }
         }
