@@ -52,7 +52,7 @@ class AudioAddViewModelTest {
         coEvery { this@mockk(any()) } returns Result.success(30)
     }
     private val fetchRecent = mockk<FetchRecentAudioMediaFlowUseCase> {
-        every { this@mockk(any()) } returns flowOf(RecentAudioMedia(emptyList(), emptyList(), emptyList()))
+        every { this@mockk(any()) } returns flowOf(RecentAudioMedia(emptyList(), emptyList(), emptyList(), emptyList()))
     }
 
     @Before
@@ -95,7 +95,7 @@ class AudioAddViewModelTest {
         backgroundScope.launch { viewModel.uiState.collect {} }
 
         assertNull(viewModel.uiState.value.recentlyAddedList)
-        recent.emit(RecentAudioMedia(emptyList(), emptyList(), emptyList()))
+        recent.emit(RecentAudioMedia(emptyList(), emptyList(), emptyList(), emptyList()))
         assertEquals(emptyList<RecentAudioMediaUiState>(), viewModel.uiState.value.recentlyAddedList)
     }
 

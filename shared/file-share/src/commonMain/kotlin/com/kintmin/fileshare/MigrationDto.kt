@@ -76,6 +76,7 @@ data class MigrationAudioMediaDto(
     val createdTimeMillis: Long,
     val lyricsEditedTimeMillis: Long? = null,
     val audioEditedTimeMillis: Long? = null,
+    val thumbnailEditedTimeMillis: Long? = null,
 )
 
 @Serializable

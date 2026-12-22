@@ -77,6 +77,14 @@ internal class AudioEditRepositoryImpl constructor(
             }
         }
 
+    override suspend fun saveEditTimeline(audioMediaId: Int, timeline: AudioEditTimeline): Result<Unit> {
+        // 저장이 끝나면 그 편집 상태가 이것을 덮는다
+        if (audioMediaId in savingAudioMediaIds.value) return Result.failure(AudioEditAlreadySaving())
+        return withContext(Dispatchers.IO) {
+            suspendRunCatching { audioMediaFacade.saveAudioEditTimeline(audioMediaId, timeline.toTimelineJson()) }
+        }
+    }
+
     override suspend fun applyEditedAudio(
         audioMediaId: Int,
         timeline: AudioEditTimeline,

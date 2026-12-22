@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_db.model.AudioMediaEntity
+import com.kintmin.data.local_db.model.displayImageFileNameWithExt
 import com.kintmin.domain.playlist.model.PlaylistType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
@@ -116,6 +117,29 @@ class AudioMediaFacadeCustomImageTest {
             assertEquals("PC가보낸것.webp", after.imageFileNameWithExt)
             assertNull(after.customImageFileNameWithExt)
         }
+    }
+
+    @Test
+    fun 옮겨_온_곡의_원본을_나누면_보이는_썸네일은_그대로고_되돌리면_원본으로_간다() = runTest {
+        val id = addAudioMedia("옮겨온곡", imageFileNameWithExt = "꾸민결과.webp")
+        val playlistId = playlistWithFirstTrack(id)
+
+        facade.separateOriginalImage(id, "원본.webp")
+        assertEquals("꾸민결과.webp", db.audioMediaDao().getDataById(id).displayImageFileNameWithExt)
+
+        assertEquals(listOf("꾸민결과.webp"), facade.clearCustomImage(id))
+        assertEquals("원본.webp", db.audioMediaDao().getDataById(id).displayImageFileNameWithExt)
+        assertEquals("원본.webp", db.playlistDao().getPlaylistById(playlistId).imageFileNameWithExt)
+    }
+
+    @Test
+    fun 고른_사진을_꾸민_곡은_바탕이_정본과_달라도_정본을_바꾸지_않는다() = runTest {
+        val id = addAudioMedia("a")
+        facade.applyCustomImage(id, "꾸민결과.webp")
+
+        facade.separateOriginalImage(id, "고른사진.webp")
+
+        assertEquals("a.webp", db.audioMediaDao().getDataById(id).imageFileNameWithExt)
     }
 
     @Test

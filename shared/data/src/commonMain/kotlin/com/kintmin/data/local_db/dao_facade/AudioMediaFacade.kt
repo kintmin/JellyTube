@@ -86,6 +86,8 @@ class AudioMediaFacade constructor(
         return db.useWriterConnection { transactor ->
             transactor.immediateTransaction {
                 val now = Clock.System.now().toEpochMilliseconds()
+                val editProjectAudioIds = plan.editProjects.map { it.audioMediaId }.toSet()
+                val thumbnailEditAudioIds = plan.audioMediaThumbnailEdits.map { it.targetId }.toSet()
                 val audioIdBySourceId = plan.newAudioMedias.associate { audio ->
                     audio.id to audioMediaDao.insertAudioMedia(
                         AudioMediaEntity(
@@ -107,7 +109,12 @@ class AudioMediaFacade constructor(
                             lyricsEditedTime = audio.lyricsEditedTimeMillis
                                 .takeIf { plan.keepsOriginalTime && audio.lyricFileName != null },
                             audioEditedTime = audio.audioEditedTimeMillis
-                                .takeIf { plan.keepsOriginalTime && audio.editedAudioFileName != null },
+                                .takeIf {
+                                    plan.keepsOriginalTime &&
+                                        (audio.editedAudioFileName != null || audio.id in editProjectAudioIds)
+                                },
+                            thumbnailEditedTime = audio.thumbnailEditedTimeMillis
+                                .takeIf { plan.keepsOriginalTime && audio.id in thumbnailEditAudioIds },
                         ).clampText()
                     ).toInt()
                 }
@@ -319,7 +326,7 @@ class AudioMediaFacade constructor(
     suspend fun applyCustomImage(audioMediaId: Int, customImageFileNameWithExt: String): List<String> =
         updateImageWithSyncPlaylist(audioMediaId) { before ->
             audioMediaDao.applyCustomImage(audioMediaId, customImageFileNameWithExt)
-            thumbnailEditProjectDao.deleteByAudioMediaId(audioMediaId)
+            deleteThumbnailEditDocument(audioMediaId)
             listOfNotNull(before.customImageFileNameWithExt)
         }
 
@@ -327,16 +334,50 @@ class AudioMediaFacade constructor(
         updateImageWithSyncPlaylist(audioMediaId) { before ->
             audioMediaDao.clearCustomImage(audioMediaId)
             // 기본 썸네일로 돌아간 자리에 옛 합성이 다시 열리면 안 된다.
-            thumbnailEditProjectDao.deleteByAudioMediaId(audioMediaId)
+            deleteThumbnailEditDocument(audioMediaId)
             listOfNotNull(before.customImageFileNameWithExt)
         }
+
+    /**
+     * 옮겨 온 곡은 꾸민 결과가 정본 자리에 들어 있다. 문서의 바탕이던 원본을 정본으로, 꾸민 결과를 고른
+     * 썸네일로 나눠 [clearCustomImage] 가 원본으로 가게 한다. 보이는 썸네일은 바뀌지 않는다.
+     */
+    suspend fun separateOriginalImage(audioMediaId: Int, originalImageFileNameWithExt: String) {
+        db.useWriterConnection { transactor ->
+            transactor.immediateTransaction {
+                val before = audioMediaDao.getDataById(audioMediaId)
+                val editedImage = before.imageFileNameWithExt
+                if (before.customImageFileNameWithExt != null || editedImage == null) return@immediateTransaction
+                if (editedImage == originalImageFileNameWithExt) return@immediateTransaction
+                audioMediaDao.replaceImage(audioMediaId, originalImageFileNameWithExt)
+                audioMediaDao.applyCustomImage(audioMediaId, editedImage)
+            }
+        }
+    }
+
+    /** 썸네일은 그대로 두고 편집 문서만 남긴다. */
+    suspend fun saveThumbnailEditDocument(audioMediaId: Int, documentJson: String) {
+        db.useWriterConnection { transactor ->
+            transactor.immediateTransaction {
+                audioMediaDao.updateThumbnailEditedTime(audioMediaId, Clock.System.now().toEpochMilliseconds())
+                thumbnailEditProjectDao.upsert(
+                    AudioMediaThumbnailEditEntity(audioMediaId = audioMediaId, documentJson = documentJson)
+                )
+            }
+        }
+    }
+
+    private suspend fun deleteThumbnailEditDocument(audioMediaId: Int) {
+        thumbnailEditProjectDao.deleteByAudioMediaId(audioMediaId)
+        audioMediaDao.updateThumbnailEditedTime(audioMediaId, null)
+    }
 
     /** 정본을 다시 정한다. 옛 정본과 가리고 있던 선택이 함께 떨어져 나간다. */
     suspend fun replaceImage(audioMediaId: Int, imageFileNameWithExt: String): List<String> =
         updateImageWithSyncPlaylist(audioMediaId) { before ->
             audioMediaDao.replaceImage(audioMediaId, imageFileNameWithExt)
             // 문서의 바탕이 가리키던 정본이 이 호출로 지워진다.
-            thumbnailEditProjectDao.deleteByAudioMediaId(audioMediaId)
+            deleteThumbnailEditDocument(audioMediaId)
             listOfNotNull(before.imageFileNameWithExt, before.customImageFileNameWithExt)
         }
 
@@ -384,6 +425,18 @@ class AudioMediaFacade constructor(
                         audioEditedTime = Clock.System.now().toEpochMilliseconds(),
                     )
                 }
+                audioEditProjectDao.upsert(
+                    AudioEditProjectEntity(audioMediaId = audioMediaId, timelineJson = timelineJson)
+                )
+            }
+        }
+    }
+
+    /** 재생되는 음원은 그대로 두고 편집 상태만 남긴다. */
+    suspend fun saveAudioEditTimeline(audioMediaId: Int, timelineJson: String) {
+        db.useWriterConnection { transactor ->
+            transactor.immediateTransaction {
+                audioMediaDao.updateAudioEditedTime(audioMediaId, Clock.System.now().toEpochMilliseconds())
                 audioEditProjectDao.upsert(
                     AudioEditProjectEntity(audioMediaId = audioMediaId, timelineJson = timelineJson)
                 )
@@ -502,6 +555,8 @@ class AudioMediaFacade constructor(
         return db.useWriterConnection { transactor ->
             transactor.immediateTransaction {
                 val playlist = playlistDao.getPlaylistById(playlistId)
+                // 임시 저장한 문서는 고른 사진이 없어도 있을 수 있다.
+                thumbnailEditProjectDao.deleteByPlaylistId(playlistId)
                 if (!playlist.isCustomImage) return@immediateTransaction null
 
                 val firstTrackImage = suspendRunCatching {
@@ -509,7 +564,6 @@ class AudioMediaFacade constructor(
                 }.getOrNull()?.audioMediaEntity?.displayImageFileNameWithExt
 
                 playlistDao.updatePlaylistImage(playlistId, firstTrackImage, isCustomImage = false)
-                thumbnailEditProjectDao.deleteByPlaylistId(playlistId)
                 playlist.imageFileNameWithExt
             }
         }

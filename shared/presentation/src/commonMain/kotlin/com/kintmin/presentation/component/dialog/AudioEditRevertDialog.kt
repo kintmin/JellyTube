@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.audio_media_detail.dialog
+package com.kintmin.presentation.component.dialog
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
@@ -15,7 +15,8 @@ fun AudioEditRevertDialog(
     JellyTubeConfirmDialog(
         showDialog = isShow,
         title = "원본으로 되돌리기",
-        message = "편집본을 지우고 원본 음원으로 되돌립니다. 원본은 그대로 남아있어 다시 편집할 수 있습니다.",
+        message = "적용한 편집본과 임시 저장을 포함해 모든 변경사항이 사라지고, 다시 가져올 수 없습니다. " +
+            "원본 음원은 그대로 남습니다.",
         confirmText = "되돌리기",
         confirmStyle = ConfirmStyle.Destructive,
         onConfirm = onConfirmRevert,

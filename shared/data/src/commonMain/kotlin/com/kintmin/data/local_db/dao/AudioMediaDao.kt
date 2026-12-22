@@ -145,6 +145,13 @@ WHERE id = :id
     @Query("UPDATE AUDIO_MEDIA SET lyricsEditedTime = :lyricsEditedTime WHERE id = :id")
     suspend fun updateLyricsEditedTime(id: Int, lyricsEditedTime: Long)
 
+    @Query("UPDATE AUDIO_MEDIA SET audioEditedTime = :audioEditedTime WHERE id = :id")
+    suspend fun updateAudioEditedTime(id: Int, audioEditedTime: Long)
+
+    /** 편집 문서를 지울 때는 null 로 비운다. */
+    @Query("UPDATE AUDIO_MEDIA SET thumbnailEditedTime = :thumbnailEditedTime WHERE id = :id")
+    suspend fun updateThumbnailEditedTime(id: Int, thumbnailEditedTime: Long?)
+
     // '전체' 에 담긴 곡만 본다. 비밀 곡은 '비밀 전체' 로 옮겨져 있어 저절로 빠진다.
     @Query(
         """
@@ -183,6 +190,19 @@ LIMIT :limit
 """
     )
     fun getRecentlyAudioEditedListFlow(since: Long, limit: Int): Flow<List<AudioMediaEntity>>
+
+    @Query(
+        """
+SELECT AUDIO_MEDIA.*
+FROM AUDIO_MEDIA
+JOIN PLAYLIST_TRACK ON PLAYLIST_TRACK.audioMediaId = AUDIO_MEDIA.id
+WHERE PLAYLIST_TRACK.playlistId IN (SELECT id FROM PLAYLIST WHERE type = 'TOTAL')
+    AND AUDIO_MEDIA.thumbnailEditedTime >= :since
+ORDER BY AUDIO_MEDIA.thumbnailEditedTime DESC
+LIMIT :limit
+"""
+    )
+    fun getRecentlyThumbnailEditedListFlow(since: Long, limit: Int): Flow<List<AudioMediaEntity>>
 
     @Query("UPDATE AUDIO_MEDIA SET tjKaraokeNumber = :tjKaraokeNumber WHERE id = :id")
     suspend fun updateKaraokeNumber(id: Int, tjKaraokeNumber: String)

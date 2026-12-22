@@ -7,7 +7,6 @@ import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_db.mapper.toDocumentJson
 import com.kintmin.data.local_db.mapper.toThumbnailEditDocumentOrNull
 import com.kintmin.data.local_db.mapper.toThumbnailImageFileNames
-import com.kintmin.data.local_db.model.AudioMediaThumbnailEditEntity
 import com.kintmin.data.local_db.model.PlaylistThumbnailEditEntity
 import com.kintmin.data.local_db.model.displayImageFileNameWithExt
 import com.kintmin.data.local_file.FileManager
@@ -56,12 +55,18 @@ internal class ThumbnailEditRepositoryImpl constructor(
             }
             val document = documentJson?.toThumbnailEditDocumentOrNull()
 
-            val baseImageFileNameWithExt = when (target) {
-                ThumbnailEditTarget.AudioMedia ->
-                    audioMediaDao.getDataById(targetId).displayImageFileNameWithExt
+            if (target == ThumbnailEditTarget.AudioMedia) {
+                document?.baseImageFileNameWithExt
+                    ?.takeIf { hasImageFile(it) }
+                    ?.let { audioMediaFacade.separateOriginalImage(targetId, it) }
+            }
 
-                ThumbnailEditTarget.Playlist ->
-                    playlistDao.getPlaylistById(targetId).imageFileNameWithExt
+            val (baseImageFileNameWithExt, isCustomImage) = when (target) {
+                ThumbnailEditTarget.AudioMedia -> audioMediaDao.getDataById(targetId)
+                    .let { it.displayImageFileNameWithExt to (it.customImageFileNameWithExt != null) }
+
+                ThumbnailEditTarget.Playlist -> playlistDao.getPlaylistById(targetId)
+                    .let { it.imageFileNameWithExt to it.isCustomImage }
             }
 
             val fileNames = buildSet {
@@ -75,6 +80,10 @@ internal class ThumbnailEditRepositoryImpl constructor(
                 imageFullPaths = fileNames.mapNotNull { fileName ->
                     fileManager.getImageFileFullPath(fileName).getOrNull()?.let { fileName to it }
                 }.toMap(),
+                isCustomImage = isCustomImage,
+                // 옮겨 온 곡인데 원본 파일이 없으면 정본이 꾸민 결과라 되돌릴 곳이 없다.
+                canRestoreOriginal = target == ThumbnailEditTarget.Playlist || isCustomImage || document == null ||
+                    document.baseImageFileNameWithExt == baseImageFileNameWithExt,
             )
         }
     }
@@ -126,6 +135,14 @@ internal class ThumbnailEditRepositoryImpl constructor(
         }
     }
 
+    override suspend fun saveDocument(
+        target: ThumbnailEditTarget,
+        targetId: Int,
+        document: ThumbnailEditDocument,
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        suspendRunCatching { upsertDocument(target = target, targetId = targetId, document = document) }
+    }
+
     private suspend fun applyToAudioMedia(
         audioMediaId: Int,
         imageData: ByteArray,
@@ -167,15 +184,20 @@ internal class ThumbnailEditRepositoryImpl constructor(
     ) {
         val documentJson = document.toDocumentJson()
         when (target) {
-            ThumbnailEditTarget.AudioMedia -> thumbnailEditProjectDao.upsert(
-                AudioMediaThumbnailEditEntity(audioMediaId = targetId, documentJson = documentJson)
-            )
+            ThumbnailEditTarget.AudioMedia -> audioMediaFacade.saveThumbnailEditDocument(targetId, documentJson)
 
             ThumbnailEditTarget.Playlist -> thumbnailEditProjectDao.upsert(
                 PlaylistThumbnailEditEntity(playlistId = targetId, documentJson = documentJson)
             )
         }
     }
+
+    override suspend fun saveToGallery(imageData: ByteArray, ext: String): Result<Unit> =
+        fileManager.saveImageToGallery(
+            imageData = imageData,
+            fileNameWithExt = "thumbnail_${Clock.System.now().toEpochMilliseconds()}.$ext",
+            mimeType = "image/$ext",
+        )
 
     override suspend fun listReferencedImageFileFullPaths(): Result<List<String>> = withContext(Dispatchers.IO) {
         suspendRunCatching {
@@ -186,6 +208,10 @@ internal class ThumbnailEditRepositoryImpl constructor(
                 .mapNotNull { fileManager.getImageFileFullPath(it).getOrNull() }
         }
     }
+
+    private suspend fun hasImageFile(fileNameWithExt: String): Boolean =
+        fileManager.getImageFileFullPath(fileNameWithExt).getOrNull()
+            ?.let { fileManager.getFileSizeBytes(it).isSuccess } == true
 
     // 파일이 남아도 이상 데이터 정리가 거둬 가므로 지우기 실패로 작업 전체를 실패시키지 않는다.
     private suspend fun deleteImageFile(imageFileNameWithExt: String?) {
