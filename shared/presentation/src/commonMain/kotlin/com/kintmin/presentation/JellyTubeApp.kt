@@ -16,7 +16,7 @@ import com.kintmin.presentation.app_scope.NotificationNotice
 import com.kintmin.presentation.app_scope.SecretModeRunner
 import com.kintmin.presentation.app_scope.WorkResultToasts
 import com.kintmin.presentation.component.dialog.NotificationNoticeDialog
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.navigation.MainNavHost
 import com.kintmin.presentation.navigation.NavigationEvent
 import com.kintmin.presentation.platform.PlatformToastHost

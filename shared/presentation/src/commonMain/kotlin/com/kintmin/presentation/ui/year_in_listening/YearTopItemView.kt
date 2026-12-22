@@ -20,8 +20,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.component.artwork.AudioArtwork
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.screenHorizontalMargin
 
 @Composable
 internal fun YearTopItemView(rank: Int, item: YearTopItemUiState) {

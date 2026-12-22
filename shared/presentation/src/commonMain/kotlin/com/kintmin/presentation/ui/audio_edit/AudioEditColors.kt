@@ -1,6 +1,6 @@
 package com.kintmin.presentation.ui.audio_edit
 
-import com.kintmin.presentation.designsystem.theme.color.JellyTubePalette
+import com.kintmin.designsystem.theme.color.JellyTubePalette
 
 internal val accentContainer = JellyTubePalette.deepSea80
 

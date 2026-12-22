@@ -45,11 +45,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.animation.FocusSpreadOverlay
 import com.kintmin.presentation.component.list.rememberListItemFocusState
-import com.kintmin.presentation.designsystem.component.BottomActionBar
-import com.kintmin.presentation.designsystem.component.BottomActionButton
-import com.kintmin.presentation.designsystem.component.top_app_bar.SelectionTopAppBar
-import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.component.core.BottomActionBar
+import com.kintmin.presentation.component.core.BottomActionButton
+import com.kintmin.presentation.component.core.top_app_bar.SelectionTopAppBar
+import com.kintmin.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.gesture.dragToSelect
 import com.kintmin.presentation.gesture.reorder.ReorderableItem
 import com.kintmin.presentation.gesture.reorder.rememberReorderState

@@ -26,8 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.designsystem.theme.JellyTubeTheme
 
 // 닫기 버튼 48dp 와 끝 여백 4dp. 글이 그 밑으로 들어가지 않게 비운다.
 private val DismissButtonSpace = 52.dp

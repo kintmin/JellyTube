@@ -17,9 +17,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.playback.rule.PlaybackRange
-import com.kintmin.presentation.designsystem.component.JellyTubeSlider
-import com.kintmin.presentation.designsystem.component.dialog.JellyTubeDialog
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.component.core.JellyTubeSlider
+import com.kintmin.presentation.component.core.dialog.JellyTubeDialog
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import kotlin.math.roundToInt
 
 @Composable

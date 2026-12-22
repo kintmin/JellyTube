@@ -25,7 +25,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.component.artwork.artworkBackdropFallback
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.JellyTubeTheme
 
 /** 배경 그라데이션과 같은 [transition] 을 받아야 그림과 배경이 같은 프레임에 바뀐다. */
 @Composable

@@ -3,8 +3,8 @@ package com.kintmin.presentation.ui.audio_media_detail.dialog
 import com.kintmin.domain.edition.rule.EditionFeatures
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
-import com.kintmin.presentation.designsystem.component.dialog.JellyTubeConfirmDialog
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.component.core.dialog.JellyTubeConfirmDialog
+import com.kintmin.designsystem.theme.JellyTubeTheme
 
 @Composable
 fun MoveToDeviceDialog(

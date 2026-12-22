@@ -24,11 +24,11 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.kintmin.presentation.designsystem.component.dialog.ConfirmStyle
-import com.kintmin.presentation.designsystem.component.dialog.JellyTubeConfirmDialog
-import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
+import com.kintmin.presentation.component.core.dialog.ConfirmStyle
+import com.kintmin.presentation.component.core.dialog.JellyTubeConfirmDialog
+import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.layout.imeAwareContentWindowInsets
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.platform.screen.KeepScreenOnEffect
@@ -36,9 +36,9 @@ import com.kintmin.presentation.ui.data_migration_receive.view.DataMigrationConf
 import com.kintmin.presentation.ui.data_migration_receive.view.DataMigrationConnectView
 import com.kintmin.presentation.ui.data_migration_receive.view.DataMigrationResultView
 import com.kintmin.presentation.ui.data_migration_receive.view.DataMigrationStageListView
-import com.kintmin.presentation.designsystem.component.card.NoticeCard
-import com.kintmin.presentation.designsystem.component.card.StepCard
-import com.kintmin.presentation.designsystem.component.card.WarningBanner
+import com.kintmin.presentation.component.core.card.NoticeCard
+import com.kintmin.presentation.component.core.card.StepCard
+import com.kintmin.presentation.component.core.card.WarningBanner
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable

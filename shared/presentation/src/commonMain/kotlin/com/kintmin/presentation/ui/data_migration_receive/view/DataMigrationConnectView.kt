@@ -22,14 +22,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
-import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.component.JellyTubeProgressIndicatorDefaults
+import com.kintmin.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.port.local_network.MigrationSource
 import com.kintmin.presentation.ui.data_migration_receive.DataMigrationReceivePhase
 import com.kintmin.presentation.ui.data_migration_receive.DataMigrationReceiveIntent
 import com.kintmin.presentation.ui.data_migration_receive.DataMigrationReceiveUiState
-import com.kintmin.presentation.designsystem.component.StatusText
+import com.kintmin.presentation.component.core.StatusText
 
 /** 연결 전 단계(탐색 → 기기 선택 → 코드 입력 → 연결)를 그린다. */
 @Composable

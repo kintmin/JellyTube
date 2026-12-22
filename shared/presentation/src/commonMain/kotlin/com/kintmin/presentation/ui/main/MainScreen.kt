@@ -47,11 +47,11 @@ import com.kintmin.domain.playlist.model.PlaylistViewMode
 import com.kintmin.presentation.animation.FloatingFieldVisibility
 import com.kintmin.presentation.app_scope.NotificationNotice
 import com.kintmin.presentation.component.dialog.AppUpdateDialog
-import com.kintmin.presentation.designsystem.component.text_field.floatingField
-import com.kintmin.presentation.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.designsystem.theme.TopAppBarRootTitleStyle
-import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
+import com.kintmin.presentation.component.core.text_field.floatingField
+import com.kintmin.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.TopAppBarRootTitleStyle
+import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.platform.WebViewHandle
 import com.kintmin.presentation.platform.device.appUpdateInstaller

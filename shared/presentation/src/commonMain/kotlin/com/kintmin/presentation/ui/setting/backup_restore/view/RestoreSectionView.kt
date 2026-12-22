@@ -11,13 +11,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.component.list.SectionHeader
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.component.core.list.SectionHeader
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.setting.backup_restore.BackupFileItem
 import com.kintmin.presentation.ui.setting.backup_restore.RestoreEntry
-import com.kintmin.presentation.designsystem.component.list.ActionRow
-import com.kintmin.presentation.designsystem.component.list.ActionRowNavigateIcon
-import com.kintmin.presentation.designsystem.component.card.NoticeCard
+import com.kintmin.presentation.component.core.list.ActionRow
+import com.kintmin.presentation.component.core.list.ActionRowNavigateIcon
+import com.kintmin.presentation.component.core.card.NoticeCard
 
 /** 들어갈 백업이 없으면 누를 수 없게 두고 이유를 설명에 쓴다. 고칠 길은 위의 백업 위치다. */
 @Composable

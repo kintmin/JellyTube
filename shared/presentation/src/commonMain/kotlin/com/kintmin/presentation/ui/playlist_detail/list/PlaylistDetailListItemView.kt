@@ -45,9 +45,9 @@ import com.kintmin.presentation.animation.NowPlayingBars
 import com.kintmin.presentation.component.artwork.AudioArtwork
 import com.kintmin.presentation.component.artwork.artworkAccentFallback
 import com.kintmin.presentation.component.artwork.rememberArtworkAccentColor
-import com.kintmin.presentation.designsystem.component.JellyTubeCardDefaults
-import com.kintmin.presentation.designsystem.component.JellyTubeDropdownMenu
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.component.JellyTubeCardDefaults
+import com.kintmin.presentation.component.core.JellyTubeDropdownMenu
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.playlist_detail.dialog.RemoveAudioMediaFromPlaylistDialog
 
 @Composable

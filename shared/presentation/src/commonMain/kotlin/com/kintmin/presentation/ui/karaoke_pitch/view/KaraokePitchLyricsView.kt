@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.domain.lyrics.model.LyricsLine
 import com.kintmin.domain.lyrics.usecase.activeLyricIndex
 import com.kintmin.presentation.animation.rememberLyricLineTransition
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import kotlin.math.roundToInt
 
 private val LINE_GAP = 6.dp

@@ -10,13 +10,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.component.DelayedProgressIndicator
-import com.kintmin.presentation.designsystem.component.list.SectionHeader
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.component.core.DelayedProgressIndicator
+import com.kintmin.presentation.component.core.list.SectionHeader
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.setting.backup_restore.SettingBackupRestoreUiState
 import com.kintmin.presentation.ui.setting.section.SettingFooterView
-import com.kintmin.presentation.designsystem.component.list.ActionRow
-import com.kintmin.presentation.designsystem.component.list.ActionRowNavigateIcon
+import com.kintmin.presentation.component.core.list.ActionRow
+import com.kintmin.presentation.component.core.list.ActionRowNavigateIcon
 
 /** 백업은 매일 저절로 돌아 이 구역의 항목은 보조 동작이다. */
 @Composable

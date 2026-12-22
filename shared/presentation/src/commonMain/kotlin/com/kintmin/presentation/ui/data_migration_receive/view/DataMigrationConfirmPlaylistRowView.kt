@@ -19,8 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.component.JellyTubeSelectionControlDefaults
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.component.JellyTubeSelectionControlDefaults
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.data_migration_receive.DataMigrationConfirmPlaylistItem
 
 /** 이름이 겹치는 플레이리스트 한 줄. 체크하면 이 기기의 같은 이름에 합친다. */

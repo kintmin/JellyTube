@@ -11,9 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.component.SummaryStat
-import com.kintmin.presentation.designsystem.theme.CardShape
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.component.core.SummaryStat
+import com.kintmin.designsystem.theme.CardShape
+import com.kintmin.designsystem.theme.JellyTubeTheme
 
 @Composable
 internal fun MonthSummaryCard(

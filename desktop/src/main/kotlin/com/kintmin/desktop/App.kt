@@ -1,9 +1,5 @@
 package com.kintmin.desktop
 
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalUriHandler
@@ -12,6 +8,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.MenuBar
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.rememberWindowState
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.desktop.resources.Res
 import com.kintmin.desktop.resources.icon
 import org.jetbrains.compose.resources.painterResource
@@ -35,7 +32,7 @@ fun App(onCloseRequest: () -> Unit) {
                 Item("오픈소스 라이선스", onClick = { uriHandler.openUri(OSS_LICENSES_URL) })
             }
         }
-        MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
+        JellyTubeTheme {
             MainScreen()
         }
     }

@@ -15,12 +15,12 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.component.dialog.DialogButtonRow
-import com.kintmin.presentation.designsystem.component.dialog.DialogColumn
-import com.kintmin.presentation.designsystem.component.dialog.JellyTubeDialog
-import com.kintmin.presentation.designsystem.component.dialog.JellyTubeDialogDefaults
-import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.component.core.dialog.DialogButtonRow
+import com.kintmin.presentation.component.core.dialog.DialogColumn
+import com.kintmin.presentation.component.core.dialog.JellyTubeDialog
+import com.kintmin.presentation.component.core.dialog.JellyTubeDialogDefaults
+import com.kintmin.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.platform.device.AppUpdateInstaller
 import com.kintmin.presentation.platform.device.appUpdateInstaller
 

@@ -19,11 +19,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.karaoke_pitch.model.KaraokePitchProgress
-import com.kintmin.presentation.designsystem.component.DelayedProgressIndicator
-import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
-import com.kintmin.presentation.designsystem.component.list.EmptyStateView
-import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.component.core.DelayedProgressIndicator
+import com.kintmin.designsystem.component.JellyTubeProgressIndicatorDefaults
+import com.kintmin.presentation.component.core.list.EmptyStateView
+import com.kintmin.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.extension.toFileSizeText
 import com.kintmin.presentation.ui.karaoke_pitch.KaraokePitchUiState.Failure
 import com.kintmin.presentation.ui.karaoke_pitch.KaraokePitchUiState.Phase

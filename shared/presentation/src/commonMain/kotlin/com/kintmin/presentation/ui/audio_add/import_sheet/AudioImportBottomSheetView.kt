@@ -18,11 +18,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.component.JellyTubeBottomSheet
-import com.kintmin.presentation.designsystem.component.keepScrollInsideSheet
-import com.kintmin.presentation.designsystem.component.list.JellyTubeListItemDefaults
-import com.kintmin.presentation.designsystem.component.list.SectionHeader
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.component.core.JellyTubeBottomSheet
+import com.kintmin.presentation.component.core.keepScrollInsideSheet
+import com.kintmin.designsystem.component.list.JellyTubeListItemDefaults
+import com.kintmin.presentation.component.core.list.SectionHeader
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.audio_add.DeviceFolderUiState
 
 /**

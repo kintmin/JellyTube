@@ -35,10 +35,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.component.JellyTubeDropdownMenu
-import com.kintmin.presentation.designsystem.component.text_field.UnderlineTextField
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.designsystem.theme.PillShape
+import com.kintmin.presentation.component.core.JellyTubeDropdownMenu
+import com.kintmin.presentation.component.core.text_field.UnderlineTextField
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.PillShape
 import com.kintmin.presentation.extension.toLyricsTimeLabel
 import com.kintmin.presentation.ui.lyrics_edit.LyricsEditUiState.EditRow
 

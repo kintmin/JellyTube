@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.animation.NowPlayingBars
 import com.kintmin.presentation.component.artwork.AudioArtwork
 import com.kintmin.presentation.component.artwork.artworkAccentFallback
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.main.fadeMaskOpaque
 import kotlin.math.pow
 

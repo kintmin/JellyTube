@@ -27,20 +27,20 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.kintmin.presentation.designsystem.component.BottomActionBar
-import com.kintmin.presentation.designsystem.component.BottomActionButton
-import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
-import com.kintmin.presentation.designsystem.component.dialog.ConfirmStyle
-import com.kintmin.presentation.designsystem.component.dialog.JellyTubeConfirmDialog
-import com.kintmin.presentation.designsystem.component.list.EmptyStateView
-import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
+import com.kintmin.presentation.component.core.BottomActionBar
+import com.kintmin.presentation.component.core.BottomActionButton
+import com.kintmin.designsystem.component.JellyTubeProgressIndicatorDefaults
+import com.kintmin.presentation.component.core.dialog.ConfirmStyle
+import com.kintmin.presentation.component.core.dialog.JellyTubeConfirmDialog
+import com.kintmin.presentation.component.core.list.EmptyStateView
+import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.platform.screen.KeepScreenOnEffect
 import com.kintmin.presentation.ui.playlist_download.view.PlaylistDownloadPreviewView
 import com.kintmin.presentation.ui.playlist_download.view.PlaylistDownloadResultView
 import com.kintmin.presentation.ui.data_migration_receive.view.DataMigrationStageListView
-import com.kintmin.presentation.designsystem.component.card.WarningBanner
+import com.kintmin.presentation.component.core.card.WarningBanner
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable

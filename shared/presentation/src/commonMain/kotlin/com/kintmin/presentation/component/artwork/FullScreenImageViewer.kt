@@ -37,7 +37,7 @@ import coil3.request.ImageRequest
 import com.kintmin.presentation.component.artwork.ZoomContentAlignment
 import com.kintmin.presentation.component.artwork.ZoomLimitMode
 import com.kintmin.presentation.component.artwork.ZoomableView
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.platform.screen.PlatformFullScreenDialog
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay

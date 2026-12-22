@@ -30,9 +30,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.component.JellyTubeDropdownMenu
-import com.kintmin.presentation.designsystem.component.JellyTubeSlider
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.component.core.JellyTubeDropdownMenu
+import com.kintmin.presentation.component.core.JellyTubeSlider
+import com.kintmin.designsystem.theme.JellyTubeTheme
 
 /** 낮은 창에서 슬라이더를 버튼 뒤의 창에 넣는다. 자주 바꾸는 값이 아니라 음표 화면 높이를 내줄 만하지 않다. */
 @Composable

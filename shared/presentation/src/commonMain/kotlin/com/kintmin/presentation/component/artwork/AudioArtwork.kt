@@ -22,7 +22,7 @@ import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import okio.Path.Companion.toPath
 
 /** 그림이 없으면 음표를 그린다. 크기·모양·바닥색은 [modifier] 가 정한다. */

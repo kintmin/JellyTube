@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.audio_edit.model.AudioEditTimeline
-import com.kintmin.presentation.designsystem.theme.color.JellyTubeColors
+import com.kintmin.designsystem.theme.color.JellyTubeColors
 import com.kintmin.presentation.gesture.timeline.EDGE_TOUCH_RADIUS
 import com.kintmin.presentation.gesture.timeline.TimelineViewportState
 import com.kintmin.presentation.gesture.timeline.edgeTouchRadiusPx
