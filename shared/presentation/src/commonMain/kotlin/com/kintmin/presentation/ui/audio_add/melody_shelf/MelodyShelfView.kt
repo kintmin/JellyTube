@@ -34,7 +34,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
+import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
@@ -42,6 +44,7 @@ import com.kintmin.presentation.component.core.JellyTubeDropdownMenu
 import com.kintmin.presentation.component.core.dialog.ConfirmStyle
 import com.kintmin.presentation.component.core.dialog.JellyTubeConfirmDialog
 import com.kintmin.presentation.component.core.list.SectionHeader
+import com.kintmin.presentation.component.drawLayerClips
 import com.kintmin.presentation.component.drawLayerNotes
 
 /** 곡으로 저장하지 않은 프로젝트들. 앨범 그림 대신 레이어 배치를 그려 아직 곡이 아님을 보인다. */
@@ -140,14 +143,14 @@ private fun ScoreThumbnail(score: MelodyScore, modifier: Modifier = Modifier) {
         val endMs = maxOf(score.endMs, score.msOf(MelodyScore.TICKS_PER_BAR))
         val laneHeight = size.height / score.layers.size.coerceAtLeast(MIN_LANES)
         score.layers.forEachIndexed { index, layer ->
-            if (layer !is MelodyNoteLayer) return@forEachIndexed
-            drawLayerNotes(
-                layer = layer,
-                color = colors.accentMid,
-                xOf = { tick -> size.width * score.msOf(tick) / endMs },
-                top = laneHeight * index,
-                height = laneHeight,
-            )
+            val top = laneHeight * index
+            when (layer) {
+                is MelodyNoteLayer ->
+                    drawLayerNotes(layer, colors.accentMid, { tick -> size.width * score.msOf(tick) / endMs }, top, laneHeight)
+
+                is MelodyAudioLayer ->
+                    drawLayerClips(layer, colors.accentMid, { ms -> size.width * ms / endMs }, top, laneHeight)
+            }
         }
     }
 }
@@ -162,6 +165,7 @@ private fun MelodyShelfViewPreview() {
         layers = listOf(
             MelodyNoteLayer(MelodyInstrument.LEAD, listOf(64, 67, 69, 67).mapIndexed { i, midi -> MelodyNote(i * 480, 480, midi) }),
             MelodyNoteLayer(MelodyInstrument.BASS, listOf(MelodyNote(0, 960, 40), MelodyNote(960, 960, 45))),
+            MelodyAudioLayer.initial(MelodyMaterial.AppAudio(1), durationMs = 1_500),
         ),
     )
     JellyTubeTheme {

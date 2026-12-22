@@ -16,7 +16,12 @@ data class MelodyAudioLayer(
     fun exceeds(durationMs: Long): Boolean =
         timeline.toParts().any { it is AudioEditPart.Audio && it.endMs > durationMs + DURATION_TOLERANCE_MS }
 
-    private companion object {
-        const val DURATION_TOLERANCE_MS = 1_000L
+    companion object {
+        /** 짧은 효과음도 이만큼 뒤까지 옮길 수 있다. */
+        const val GUARANTEED_END_MS = 10 * 60_000L
+        private const val DURATION_TOLERANCE_MS = 1_000L
+
+        fun initial(material: MelodyMaterial, durationMs: Long) =
+            MelodyAudioLayer(material, AudioEditTimeline.initial(durationMs, GUARANTEED_END_MS))
     }
 }

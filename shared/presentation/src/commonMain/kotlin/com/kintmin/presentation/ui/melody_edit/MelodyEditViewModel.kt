@@ -4,18 +4,18 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.kintmin.domain.audio_edit.model.AudioEditTimeline
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
-import com.kintmin.domain.melody_studio.model.MelodyMaterial
+import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
+import com.kintmin.domain.melody_studio.model.MelodyLayer
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyProject
 import com.kintmin.domain.melody_studio.model.MelodyScore
-import com.kintmin.domain.melody_studio.model.MelodySound
-import com.kintmin.domain.melody_studio.port.MelodyPcm
+import com.kintmin.domain.melody_studio.usecase.CreateMelodyAudioLayerUseCase
 import com.kintmin.domain.melody_studio.usecase.DeleteUnusedMelodyMaterialsUseCase
 import com.kintmin.domain.melody_studio.usecase.FetchMelodyProjectFlowUseCase
 import com.kintmin.domain.melody_studio.usecase.FetchSavingMelodyProjectIdsFlowUseCase
-import com.kintmin.domain.melody_studio.usecase.OpenMelodySoundUseCase
 import com.kintmin.domain.melody_studio.usecase.ReleaseMelodySaveUseCase
 import com.kintmin.domain.melody_studio.usecase.ReserveMelodySaveUseCase
 import com.kintmin.domain.melody_studio.usecase.UpdateMelodyScoreUseCase
@@ -25,6 +25,7 @@ import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.background_work.StartMelodySave
 import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.ui.melody_edit.material.MelodyMaterialLoader
 import com.kintmin.presentation.ui.melody_edit.navigation.MelodyEditScreenRoute
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -41,11 +42,9 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlin.concurrent.Volatile
 import kotlin.time.Duration.Companion.milliseconds
 
 class MelodyEditViewModel(
@@ -53,7 +52,8 @@ class MelodyEditViewModel(
     private val fetchMelodyProjectFlowUseCase: FetchMelodyProjectFlowUseCase,
     private val fetchSavingMelodyProjectIdsFlowUseCase: FetchSavingMelodyProjectIdsFlowUseCase,
     private val fetchAudioMediaDetailFlowUseCase: FetchAudioMediaDetailFlowUseCase,
-    private val openMelodySoundUseCase: OpenMelodySoundUseCase,
+    private val materialLoader: MelodyMaterialLoader,
+    private val createMelodyAudioLayerUseCase: CreateMelodyAudioLayerUseCase,
     private val deleteUnusedMelodyMaterialsUseCase: DeleteUnusedMelodyMaterialsUseCase,
     private val updateMelodyScoreUseCase: UpdateMelodyScoreUseCase,
     private val reserveMelodySaveUseCase: ReserveMelodySaveUseCase,
@@ -87,16 +87,16 @@ class MelodyEditViewModel(
     /** 먼저 맡긴 옛 악보가 나중에 써지지 않게 한다. */
     private val autoSaveMutex = Mutex()
 
-    /** 한 번 연 음원은 화면을 나갈 때까지 열어 둔다. 레이어를 지웠다가 실행 취소하면 다시 풀지 않는다. */
-    private val soundJobs = mutableMapOf<MelodyMaterial, Job>()
-
-    /** 소리 스레드가 읽는다. */
-    @Volatile
-    private var sounds: Map<MelodyMaterial, MelodySound> = emptyMap()
+    /** 곡이나 파일을 고르고 돌아오면 이 레이어의 음원을 바꾼다. null 이면 새 레이어를 만든다. */
+    private var replacedLayerIndex: Int? = null
 
     init {
         viewModelScope.launch { observeProject() }
-        viewModelScope.launch { _uiState.map { it.score.materials }.distinctUntilChanged().collect(::openSounds) }
+        viewModelScope.launch {
+            // 레이어를 지워도 놓지 않는다. 실행 취소하면 다시 풀지 않고 이어 쓴다.
+            _uiState.map { it.score.materials }.distinctUntilChanged().collect { materialLoader.load(viewModelScope, it) }
+        }
+        viewModelScope.launch { materialLoader.states.collect { materials -> _uiState.update { it.copy(materials = materials) } } }
         viewModelScope.launch { observeEditedAudio() }
         viewModelScope.launch {
             fetchSavingMelodyProjectIdsFlowUseCase().collect { ids -> _uiState.update { it.copy(isSaving = projectId in ids) } }
@@ -130,12 +130,39 @@ class MelodyEditViewModel(
                 )
             }
 
+            is MelodyEditIntent.OnClickAppSong -> {
+                replacedLayerIndex = intent.replacedLayerIndex
+                _uiState.update { it.copy(isSongPickerShown = true) }
+            }
+
+            is MelodyEditIntent.OnClickAudioFile -> {
+                replacedLayerIndex = intent.replacedLayerIndex
+                eventChannel.trySend(MelodyEditEvent.LaunchAudioFilePicker)
+            }
+
+            MelodyEditIntent.OnDismissSongPicker -> _uiState.update { it.copy(isSongPickerShown = false) }
+
+            is MelodyEditIntent.OnSelectSong -> {
+                _uiState.update { it.copy(isSongPickerShown = false) }
+                placeAudio(listOf(intent.audioMediaId), createMelodyAudioLayerUseCase::fromSong)
+            }
+
+            is MelodyEditIntent.OnPickAudioFiles -> placeAudio(intent.contentUris, createMelodyAudioLayerUseCase::fromFile)
+
+            is MelodyEditIntent.OnToggleMute -> edit {
+                it.withLayer(intent.index) { layer -> layer.with(isMuted = !layer.isMuted) }
+            }
+
+            is MelodyEditIntent.OnChangeVolume -> edit(isGesture = true) {
+                it.withLayer(intent.index) { layer -> layer.with(volume = intent.volume) }
+            }
+
             is MelodyEditIntent.OnDeleteLayer -> edit {
                 it.copy(score = it.score.copy(layers = it.score.layers.filterIndexed { index, _ -> index != intent.index }))
             }
 
             is MelodyEditIntent.OnOpenLayer ->
-                _uiState.update { it.copy(openedLayerIndex = intent.index, selectedNoteIndex = null) }
+                _uiState.update { it.copy(openedLayerIndex = intent.index, selectedNoteIndex = null, selectedClipIndex = null) }
 
             MelodyEditIntent.OnCloseLayer -> _uiState.update { it.copy(openedLayerIndex = null, selectedNoteIndex = null) }
 
@@ -153,6 +180,34 @@ class MelodyEditViewModel(
             MelodyEditIntent.OnGrabEnded -> history.endGesture()
 
             MelodyEditIntent.OnClickDeleteNote -> _uiState.value.selectedNoteIndex?.let(::deleteNote)
+
+            is MelodyEditIntent.OnSelectClip -> _uiState.update { it.copy(selectedClipIndex = intent.index) }
+            is MelodyEditIntent.OnDragClipEdge -> editTimeline(isGesture = true) { it.resizeEdge(intent.index, intent.edge, intent.ms) }
+            is MelodyEditIntent.OnDragClip -> editTimeline(isGesture = true) { it.move(intent.index, intent.positionMs) }
+            is MelodyEditIntent.OnDragTimelineEnd -> editTimeline(isGesture = true) { it.withEnd(intent.ms) }
+
+            MelodyEditIntent.OnClickSplitOrMerge -> {
+                val positionMs = _uiState.value.positionMs
+                editTimeline { if (it.canMerge(positionMs)) it.merge(positionMs) else it.split(positionMs) }
+                // 조각의 순번이 밀려 이전 선택이 다른 조각을 가리킬 수 있다.
+                _uiState.update { it.copy(selectedClipIndex = null) }
+            }
+
+            MelodyEditIntent.OnClickDeleteClip -> {
+                val index = _uiState.value.selectedClipIndex ?: return
+                editTimeline { it.delete(index) }
+                _uiState.update { it.copy(selectedClipIndex = null) }
+            }
+
+            MelodyEditIntent.OnClickFitToSource -> {
+                val durationMs = _uiState.value.openedAudioLayer?.let { _uiState.value.materials[it.material]?.durationMs } ?: return
+                editTimeline { it.clampTo(durationMs) }
+                _uiState.update { it.copy(selectedClipIndex = null) }
+            }
+
+            MelodyEditIntent.OnClickBlockedSave -> _uiState.value.saveBlocker?.let {
+                eventChannel.trySend(MelodyEditEvent.ShowToast("${it.message}.\n그 레이어를 고치거나 지우면 저장할 수 있습니다."))
+            }
 
             MelodyEditIntent.OnClickUndo -> history.undo(_uiState.value.score)?.let(::restore)
             MelodyEditIntent.OnClickRedo -> history.redo(_uiState.value.score)?.let(::restore)
@@ -183,16 +238,6 @@ class MelodyEditViewModel(
         _uiState.update { it.copy(isLoading = false, score = project.score) }
     }
 
-    private fun openSounds(materials: Set<MelodyMaterial>) {
-        for (material in materials) {
-            soundJobs.getOrPut(material) {
-                viewModelScope.launch { openMelodySoundUseCase(material).collect { sounds = sounds + (material to it) } }
-            }
-        }
-    }
-
-    private fun pcmOf(material: MelodyMaterial): MelodyPcm? = (sounds[material] as? MelodySound.Playable)?.pcm
-
     @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun observeEditedAudio() {
         fetchMelodyProjectFlowUseCase(projectId)
@@ -208,6 +253,61 @@ class MelodyEditViewModel(
                     }
             }
             .collect { hasAudioEdit -> _uiState.update { it.copy(hasAudioEdit = hasAudioEdit) } }
+    }
+
+    /** 고른 음원마다 레이어를 하나씩 만든다. [replacedLayerIndex] 가 있으면 첫 음원을 그 레이어에 잇고 배치는 남긴다. */
+    private fun <T> placeAudio(picked: List<T>, create: suspend (T) -> Result<MelodyAudioLayer>) {
+        if (_uiState.value.isAddingAudio || picked.isEmpty()) return
+        val replacedIndex = replacedLayerIndex
+        val replaced = replacedIndex?.let(_uiState.value.score.layers::getOrNull) as? MelodyAudioLayer
+        replacedLayerIndex = null
+        _uiState.update { it.copy(isAddingAudio = true) }
+        viewModelScope.launch {
+            for (item in if (replaced != null) picked.take(1) else picked) {
+                if (replaced == null && !_uiState.value.canAddLayer) {
+                    eventChannel.send(MelodyEditEvent.ShowToast("레이어는 ${MelodyScore.MAX_LAYER_COUNT}개까지라 나머지는 넣지 않았습니다."))
+                    break
+                }
+                create(item)
+                    .onSuccess { layer ->
+                        if (replaced != null) reconnect(replacedIndex, replaced, layer)
+                        else edit { it.copy(score = it.score.copy(layers = it.score.layers + layer)) }
+                    }
+                    .onFailure { eventChannel.send(MelodyEditEvent.ShowToast("음원을 가져오지 못했습니다.")) }
+            }
+            _uiState.update { it.copy(isAddingAudio = false) }
+        }
+    }
+
+    private fun reconnect(index: Int, replaced: MelodyAudioLayer, picked: MelodyAudioLayer) = edit { state ->
+        state.withLayer(index) { layer ->
+            // 음원을 복사하는 사이 레이어가 지워지거나 밀렸을 수 있다.
+            if (layer !is MelodyAudioLayer || layer.material != replaced.material) return@withLayer layer
+            val fitted = layer.timeline.clampTo(picked.timeline.originDurationMs)
+            layer.copy(material = picked.material, timeline = if (fitted.hasAudio) fitted else picked.timeline)
+        }
+    }
+
+    private fun editTimeline(isGesture: Boolean = false, transform: (AudioEditTimeline) -> AudioEditTimeline) {
+        val index = _uiState.value.openedLayerIndex ?: return
+        edit(isGesture) { state ->
+            state.withLayer(index) { layer ->
+                if (layer !is MelodyAudioLayer) return@withLayer layer
+                // 원본이 길어졌으면 늘어난 뒤쪽도 끌어낼 수 있게 한다.
+                val durationMs = state.materials[layer.material]?.durationMs ?: 0
+                val timeline = if (durationMs > layer.timeline.originDurationMs) layer.timeline.clampTo(durationMs) else layer.timeline
+                layer.copy(timeline = transform(timeline))
+            }
+        }
+    }
+
+    private fun MelodyEditUiState.withLayer(index: Int, transform: (MelodyLayer) -> MelodyLayer) = copy(
+        score = score.copy(layers = score.layers.mapIndexed { i, layer -> if (i == index) transform(layer) else layer }),
+    )
+
+    private fun MelodyLayer.with(volume: Float = this.volume, isMuted: Boolean = this.isMuted): MelodyLayer = when (this) {
+        is MelodyNoteLayer -> copy(volume = volume, isMuted = isMuted)
+        is MelodyAudioLayer -> copy(volume = volume, isMuted = isMuted)
     }
 
     private fun tapNote(index: Int) {
@@ -293,6 +393,7 @@ class MelodyEditViewModel(
                 score = score,
                 openedLayerIndex = state.openedLayerIndex?.takeIf { it in score.layers.indices },
                 selectedNoteIndex = null,
+                selectedClipIndex = null,
             ),
         )
     }
@@ -351,7 +452,7 @@ class MelodyEditViewModel(
         if (!isSeekingWhilePlaying) return
         isSeekingWhilePlaying = false
         val state = _uiState.value
-        melodyPlayer.play(state.score, state.positionMs, ::pcmOf)
+        melodyPlayer.play(state.score, state.positionMs, materialLoader::pcmOf)
     }
 
     private fun togglePlayback() {
@@ -364,7 +465,7 @@ class MelodyEditViewModel(
         // 마지막 음 뒤에서 누르면 처음부터 듣는 것으로 본다.
         val startAtMs = state.positionMs.takeIf { it < state.score.endMs } ?: 0L
         if (playbackController.isPlaying) playbackController.pause()
-        melodyPlayer.play(state.score, startAtMs, ::pcmOf)
+        melodyPlayer.play(state.score, startAtMs, materialLoader::pcmOf)
         _uiState.update { it.copy(isPlaying = true, positionMs = startAtMs) }
     }
 
@@ -389,7 +490,7 @@ class MelodyEditViewModel(
 
     /** 소리를 만드는 데 수십 초가 걸려 백그라운드 작업에 맡기고 화면을 닫는다. */
     private fun saveAsSong(newMediaName: String?) {
-        if (!_uiState.value.canSave) return
+        if (!_uiState.value.canSave || _uiState.value.saveBlocker != null) return
         viewModelScope.launch {
             // 백그라운드 작업은 저장된 악보를 읽는다.
             store()
@@ -419,7 +520,7 @@ class MelodyEditViewModel(
         // 실행 취소로 돌아올 수 없게 된 뒤에 치운다. 음원을 놓기 전에는 쓰는 중으로 본다.
         autoSaveScope.launch {
             autoSave?.join()
-            soundJobs.values.joinAll()
+            materialLoader.awaitReleased()
             deleteUnusedMelodyMaterialsUseCase()
         }
         super.onCleared()

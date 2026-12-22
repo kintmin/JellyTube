@@ -60,7 +60,8 @@ internal object MelodyScoreJson {
                 } else {
                     MelodyAudioLayer(
                         material = layer.audio.toMaterial(),
-                        timeline = checkNotNull(layer.audio.timeline.toString().toAudioEditTimelineOrNull()),
+                        timeline = checkNotNull(layer.audio.timeline.toString().toAudioEditTimelineOrNull())
+                            .copy(guaranteedEndMs = MelodyAudioLayer.GUARANTEED_END_MS),
                         volume = layer.volume,
                         isMuted = layer.isMuted,
                     )
@@ -73,15 +74,16 @@ internal object MelodyScoreJson {
         val timeline = json.parseToJsonElement(timeline.toTimelineJson())
         return when (val material = material) {
             is MelodyMaterial.AppAudio -> StoredAudio(audioMediaId = material.audioMediaId, timeline = timeline)
-            is MelodyMaterial.DeviceAudio -> StoredAudio(deviceUri = material.uri, timeline = timeline)
-            is MelodyMaterial.CopiedAudio -> StoredAudio(copiedFileNameWithExt = material.fileNameWithExt, timeline = timeline)
+            is MelodyMaterial.DeviceAudio -> StoredAudio(deviceUri = material.uri, title = material.title, timeline = timeline)
+            is MelodyMaterial.CopiedAudio ->
+                StoredAudio(copiedFileNameWithExt = material.fileNameWithExt, title = material.title, timeline = timeline)
         }
     }
 
     private fun StoredAudio.toMaterial(): MelodyMaterial = when {
         audioMediaId != null -> MelodyMaterial.AppAudio(audioMediaId)
-        deviceUri != null -> MelodyMaterial.DeviceAudio(deviceUri)
-        else -> MelodyMaterial.CopiedAudio(copiedFileNameWithExt!!)
+        deviceUri != null -> MelodyMaterial.DeviceAudio(deviceUri, title.orEmpty())
+        else -> MelodyMaterial.CopiedAudio(copiedFileNameWithExt!!, title.orEmpty())
     }
 
     @Serializable
@@ -108,6 +110,8 @@ internal object MelodyScoreJson {
         val audioMediaId: Int? = null,
         val deviceUri: String? = null,
         val copiedFileNameWithExt: String? = null,
+        /** 앱의 곡에는 남기지 않는다. 나중에 비밀 곡이 될 수 있다. */
+        val title: String? = null,
         val timeline: JsonElement,
     )
 }

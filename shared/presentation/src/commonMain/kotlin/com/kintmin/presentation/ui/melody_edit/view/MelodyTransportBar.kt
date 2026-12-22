@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Merge
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -52,6 +54,33 @@ internal fun MelodyTransportBar(
         )
         TextButton(onClick = onClickBpm, colors = JellyTubeButtonColors.text()) {
             Text("BPM ${data.score.bpm}")
+        }
+    }
+}
+
+/** 듣는 자리에서 자르거나 붙이고, 고른 조각을 지운다. */
+@Composable
+internal fun MelodyAudioToolRow(
+    data: MelodyEditUiState,
+    sendIntent: (MelodyEditIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier = modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        TextButton(
+            onClick = { sendIntent(MelodyEditIntent.OnClickSplitOrMerge) },
+            enabled = data.canSplit || data.canMerge,
+            colors = JellyTubeButtonColors.text(),
+        ) {
+            Icon(imageVector = if (data.canMerge) Icons.Rounded.Merge else Icons.Rounded.ContentCut, contentDescription = null)
+            Text(modifier = Modifier.padding(start = 4.dp), text = if (data.canMerge) "병합" else "자르기")
+        }
+        TextButton(
+            onClick = { sendIntent(MelodyEditIntent.OnClickDeleteClip) },
+            enabled = data.selectedClipIndex != null,
+            colors = JellyTubeButtonColors.text(),
+        ) {
+            Icon(imageVector = Icons.Rounded.DeleteOutline, contentDescription = null)
+            Text(modifier = Modifier.padding(start = 4.dp), text = "조각 삭제")
         }
     }
 }
@@ -104,5 +133,13 @@ private fun MelodyTransportBarPreview() {
 private fun MelodyNoteToolRowPreview() {
     JellyTubeTheme {
         MelodyNoteToolRow(modifier = Modifier.fillMaxWidth(), data = MelodyEditUiState.getMock(), sendIntent = {})
+    }
+}
+
+@Preview
+@Composable
+private fun MelodyAudioToolRowPreview() {
+    JellyTubeTheme {
+        MelodyAudioToolRow(data = MelodyEditUiState.getMock().copy(openedLayerIndex = 2, selectedClipIndex = 0), sendIntent = {})
     }
 }

@@ -7,8 +7,8 @@ sealed interface MelodyMaterial {
     data class AppAudio(val audioMediaId: Int) : MelodyMaterial
 
     /** 기기에 있는 원본의 content URI. */
-    data class DeviceAudio(val uri: String) : MelodyMaterial
+    data class DeviceAudio(val uri: String, val title: String) : MelodyMaterial
 
     /** 프로젝트가 복사해 가진 파일. 곡 목록에는 나오지 않는다. */
-    data class CopiedAudio(val fileNameWithExt: String) : MelodyMaterial
+    data class CopiedAudio(val fileNameWithExt: String, val title: String) : MelodyMaterial
 }

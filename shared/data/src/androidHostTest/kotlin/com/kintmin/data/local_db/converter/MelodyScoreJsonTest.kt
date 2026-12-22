@@ -32,11 +32,12 @@ class MelodyScoreJsonTest {
             originDurationMs = 3_000,
             clips = listOf(AudioEditClip(0, 500, positionMs = 100), AudioEditClip(1_000, 2_000, positionMs = 600, isLinkedToPrevious = true)),
             endMs = 1_800,
+            guaranteedEndMs = MelodyAudioLayer.GUARANTEED_END_MS,
         )
         val materials = listOf(
             MelodyMaterial.AppAudio(7),
-            MelodyMaterial.DeviceAudio("content://media/external/audio/media/3"),
-            MelodyMaterial.CopiedAudio("a.mp3"),
+            MelodyMaterial.DeviceAudio("content://media/external/audio/media/3", "녹음"),
+            MelodyMaterial.CopiedAudio("a.mp3", "효과음"),
         )
         val score = MelodyScore(layers = materials.map { MelodyAudioLayer(it, timeline, volume = 0.3f, isMuted = true) })
 

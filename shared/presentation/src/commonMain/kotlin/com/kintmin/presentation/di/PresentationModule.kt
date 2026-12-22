@@ -16,6 +16,8 @@ import com.kintmin.presentation.ui.audio_add.AudioAddViewModel
 import com.kintmin.presentation.ui.audio_add.melody_shelf.MelodyShelfViewModel
 import com.kintmin.presentation.ui.audio_edit.AudioEditViewModel
 import com.kintmin.presentation.ui.melody_edit.MelodyEditViewModel
+import com.kintmin.presentation.ui.melody_edit.material.MelodyMaterialLoader
+import com.kintmin.presentation.ui.melody_edit.song_picker.MelodySongPickerViewModel
 import com.kintmin.presentation.ui.audio_media_detail.AudioMediaDetailViewModel
 import com.kintmin.presentation.ui.audio_media_information_edit.AudioMediaInformationEditViewModel
 import com.kintmin.presentation.ui.karaoke_pitch.KaraokePitchViewModel
@@ -59,6 +61,7 @@ import com.kintmin.presentation.ui.year_in_listening.YearInListeningViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
@@ -122,9 +125,11 @@ val presentationModule: Module = module {
         viewModelOf(::KaraokeSearchViewModel)
     }
     viewModelOf(::MelodyShelfViewModel)
+    factoryOf(::MelodyMaterialLoader)
+    viewModelOf(::MelodySongPickerViewModel)
     viewModel {
         MelodyEditViewModel(
-            get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
+            get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
             autoSaveScope = get(AppScope),
         )
     }

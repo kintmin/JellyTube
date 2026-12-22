@@ -20,6 +20,7 @@ import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.melody_studio.model.MelodyMaterialMissing
 import com.kintmin.domain.melody_studio.model.MelodyMaterialOutOfSpace
 import com.kintmin.domain.melody_studio.model.MelodyMaterialShortened
+import com.kintmin.domain.melody_studio.model.MelodyMaterialSource
 import com.kintmin.domain.melody_studio.model.MelodyProject
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.domain.melody_studio.model.MelodySound
@@ -126,11 +127,13 @@ internal class MelodyProjectRepositoryImpl constructor(
     }
 
     override suspend fun importMaterial(contentUri: String): Result<MelodyMaterial> = suspendRunCatching {
-        fileManager.resolveDeviceAudioUri(contentUri).getOrThrow()?.let { return@suspendRunCatching MelodyMaterial.DeviceAudio(it) }
+        // iOS 는 복사할 때 받은 파일을 옮기므로 이름을 먼저 읽는다.
+        val title = fileManager.getAudioTitle(contentUri).getOrThrow()
+        fileManager.resolveDeviceAudioUri(contentUri).getOrThrow()?.let { return@suspendRunCatching MelodyMaterial.DeviceAudio(it, title) }
         copyMutex.withLock {
             val fileName = fileManager.copyMelodyMaterial(contentUri).getOrThrow()
             importedCopies.update { it + fileName }
-            MelodyMaterial.CopiedAudio(fileName)
+            MelodyMaterial.CopiedAudio(fileName, title)
         }
     }
 
@@ -183,7 +186,7 @@ internal class MelodyProjectRepositoryImpl constructor(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun soundOf(material: MelodyMaterial): Flow<MelodySound> =
-        locationOf(material).distinctUntilChanged().transformLatest { location ->
+        observeMaterialSource(material).map { it?.location }.distinctUntilChanged().transformLatest { location ->
             if (location == null) {
                 emit(MelodySound.Disconnected)
             } else {
@@ -191,14 +194,16 @@ internal class MelodyProjectRepositoryImpl constructor(
             }
         }
 
-    /** 쓸 수 없으면 null. 비밀 곡이 된 곡도 사라진 것과 똑같이 다룬다. */
-    private fun locationOf(material: MelodyMaterial): Flow<String?> = when (material) {
+    override fun observeMaterialSource(material: MelodyMaterial): Flow<MelodyMaterialSource?> = when (material) {
         is MelodyMaterial.AppAudio -> audioMediaDao.getAudioMediaWithSecretFlow(material.audioMediaId).map { found ->
-            found?.takeUnless { it.isSecret }?.audioMedia?.toDomain(fileManager)?.getOrNull()?.playbackLocation
-        }
+            found?.takeUnless { it.isSecret }?.audioMedia?.toDomain(fileManager)?.getOrNull()
+                ?.let { MelodyMaterialSource(it.name, it.playbackLocation) }
+        }.distinctUntilChanged()
 
-        is MelodyMaterial.DeviceAudio -> flowOf(material.uri)
-        is MelodyMaterial.CopiedAudio -> flowOf(fileManager.getMelodyMaterialFullPath(material.fileNameWithExt).getOrNull())
+        is MelodyMaterial.DeviceAudio -> flowOf(MelodyMaterialSource(material.title, material.uri))
+        is MelodyMaterial.CopiedAudio -> flowOf(
+            fileManager.getMelodyMaterialFullPath(material.fileNameWithExt).getOrNull()?.let { MelodyMaterialSource(material.title, it) },
+        )
     }
 
     /**

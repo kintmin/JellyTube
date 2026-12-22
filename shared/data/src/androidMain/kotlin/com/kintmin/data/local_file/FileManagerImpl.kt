@@ -153,6 +153,10 @@ internal class FileManagerImpl(
         }
     }
 
+    override suspend fun getAudioTitle(contentUriString: String): Result<String> = suspendRunCatching {
+        withContext(Dispatchers.IO) { queryNameAndMime(contentUriString.toUri()).first.orEmpty().substringBeforeLast(".") }
+    }
+
     override suspend fun copyMelodyMaterial(contentUriString: String): Result<String> = suspendRunCatching {
         withContext(Dispatchers.IO) {
             val uri = contentUriString.toUri()

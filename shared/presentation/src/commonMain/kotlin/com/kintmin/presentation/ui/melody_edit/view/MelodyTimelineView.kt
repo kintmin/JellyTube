@@ -30,6 +30,18 @@ internal fun MelodyTimelineView(data: MelodyEditUiState, sendIntent: (MelodyEdit
     LaunchedEffect(data.positionMs) { viewport.follow(data.positionMs) }
 
     val openedLayer = data.openedLayer
+    val openedAudioLayer = data.openedAudioLayer
+    if (openedAudioLayer != null) {
+        MelodyAudioLayerView(
+            modifier = modifier,
+            data = data,
+            layer = openedAudioLayer,
+            viewport = viewport,
+            positionMs = positionMs,
+            sendIntent = sendIntent,
+        )
+        return
+    }
     Column(modifier = modifier) {
         MelodyRulerView(
             modifier = Modifier.padding(start = if (openedLayer != null) ROLL_KEY_WIDTH else LAYER_HEADER_WIDTH),
