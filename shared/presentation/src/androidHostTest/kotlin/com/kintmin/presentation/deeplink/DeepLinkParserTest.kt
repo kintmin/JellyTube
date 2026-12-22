@@ -1,5 +1,6 @@
 package com.kintmin.presentation.deeplink
 
+import org.junit.Assume.assumeFalse
 import org.junit.Assume.assumeTrue
 import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.presentation.deeplink.DeepLinkConstants
@@ -94,6 +95,18 @@ class DeepLinkParserTest {
             NavigationEvent.NavigateToMainDownloadTab("https://youtu.be/abc"),
             parse(url).last(),
         )
+    }
+
+    @Test
+    fun `유튜브를 덜어낸 출시 버전에서 받기 딥링크는 보던 화면을 건드리지 않는다`() {
+        assumeFalse(EditionFeatures.YOUTUBE)
+        assertEquals(emptyList<NavigationEvent>(), parse(DeepLinkConstants.UrlBuilder.mainScreenDownloadTab("https://youtu.be/abc")))
+    }
+
+    @Test
+    fun `걸음 수를 덜어낸 출시 버전에서 걸음 딥링크는 보던 화면을 건드리지 않는다`() {
+        assumeFalse(EditionFeatures.STEP_COUNT)
+        assertEquals(emptyList<NavigationEvent>(), parse(DeepLinkConstants.UrlBuilder.stepScreen()))
     }
 
     @Test

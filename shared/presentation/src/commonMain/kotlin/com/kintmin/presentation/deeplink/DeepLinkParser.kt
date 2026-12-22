@@ -47,13 +47,15 @@ object DeepLinkParser {
                 }
             }
 
-            DeepLinkConstants.Path.STEP -> if (EditionFeatures.STEP_COUNT) {
+            DeepLinkConstants.Path.STEP -> {
+                if (!EditionFeatures.STEP_COUNT) return emptyList()
                 intents += NavigationEvent.NavigateToMainPlaylistsTab
                 intents += NavigationEvent.NavigateToSettings
                 intents += NavigationEvent.NavigateToStep
             }
 
-            DeepLinkConstants.Path.DOWNLOAD -> if (EditionFeatures.YOUTUBE) {
+            DeepLinkConstants.Path.DOWNLOAD -> {
+                if (!EditionFeatures.YOUTUBE) return emptyList()
                 intents += NavigationEvent.NavigateToMainDownloadTab(targetUrlOf(url))
             }
 

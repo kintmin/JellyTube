@@ -31,7 +31,8 @@ internal class AppStoreUpdateDataSource(
         }.bodyAsText()
         // 응답을 JSON 이 아니라 text/javascript 로 내려 주므로 내용 협상에 맡기지 않고 직접 읽는다.
         val response = lookupJson.decodeFromString<AppStoreLookupResponse>(body)
-        val latest = response.results.firstOrNull() ?: return@suspendRunCatching null
+        // 기기 지역의 스토어에 앱이 없으면 결과가 비는데, 그것을 "새 버전 없음" 으로 읽으면 안 된다.
+        val latest = response.results.firstOrNull() ?: error("App Store 조회 결과가 없다")
         if (currentVersion == null || AppVersionName.isNewer(latest.version, currentVersion)) StoreUpdate(latest.trackViewUrl) else null
     }
 }
