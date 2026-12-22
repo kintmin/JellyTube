@@ -46,6 +46,19 @@ class CreateLyricsVariantUseCaseTest {
     }
 
     @Test
+    fun `원문과 같은 줄은 타임태그만 남기고 비운다`() = runTest {
+        val path = "/lyrics/abc.lrc"
+        coEvery { audioMediaRepository.getLyrics(path) } returns Result.success("[00:01.00]사랑해\n[00:03.00]baby")
+        coEvery { translationRepository.translate(any()) } returns Result.success("I love you\nbaby")
+        val savedText = slot<String>()
+        coEvery { audioMediaRepository.saveVariantLyrics(any(), any(), capture(savedText)) } returns Result.success(Unit)
+
+        useCase(audioMediaId = 1, lyricFileFullPath = path, variant = LyricsVariant.TRANSLATION, isUserEdit = false)
+
+        assertEquals("[00:01.00]I love you\n[00:03.00]", savedText.captured)
+    }
+
+    @Test
     fun `음차 변환은 transliterate 엔진을 호출한다`() = runTest {
         val path = "/lyrics/xyz.lrc"
         coEvery { audioMediaRepository.getLyrics(path) } returns Result.success("[00:00.50]君")

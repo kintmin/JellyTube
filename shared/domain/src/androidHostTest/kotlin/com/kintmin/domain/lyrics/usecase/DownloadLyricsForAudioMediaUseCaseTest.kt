@@ -21,6 +21,7 @@ class DownloadLyricsForAudioMediaUseCaseTest {
     private val searchLyrics = mockk<SearchLyricsUseCase>()
     private val applyLyrics = mockk<ApplyLyricsToAudioMediaUseCase>()
     private val createVariant = mockk<CreateLyricsVariantUseCase>()
+    private var availableVariants = emptySet<LyricsVariant>()
     private val audioTrackRepository = mockk<AudioTrackRepository> {
         every { getSecretAudioMediaIdListFlow() } returns flowOf(emptyList())
     }
@@ -37,7 +38,7 @@ class DownloadLyricsForAudioMediaUseCaseTest {
         matchLyricsTrackName = matchTrackName,
         applyLyricsToAudioMedia = applyLyrics,
         parseLyrics = ParseLyricsUseCase(),
-        detectLyricsLanguage = DetectLyricsLanguageUseCase(),
+        getAvailableLyricsVariants = mockk { coEvery { this@mockk(any()) } answers { availableVariants } },
         createLyricsVariant = createVariant,
         appLog = mockk(relaxed = true),
     )
@@ -63,7 +64,7 @@ class DownloadLyricsForAudioMediaUseCaseTest {
     }
 
     @Test
-    fun `길이가 같은 한글 가사면 적용하고 변형은 만들지 않는다`() = runTest {
+    fun `만들 만한 변형이 없으면 가사만 적용한다`() = runTest {
         assumeTrue(EditionFeatures.LYRICS_AUTO_ATTACH)
         coEvery { searchLyrics(any()) } returns Result.success(
             listOf(result(duration = 200.0, plain = "안녕", synced = "[00:01.00] 안녕하세요"))
@@ -91,8 +92,9 @@ class DownloadLyricsForAudioMediaUseCaseTest {
     }
 
     @Test
-    fun `한글이 없으면 번역 변형을 생성한다`() = runTest {
+    fun `번역만 만들 만하면 번역만 생성한다`() = runTest {
         assumeTrue(EditionFeatures.LYRICS_AUTO_ATTACH)
+        availableVariants = setOf(LyricsVariant.TRANSLATION)
         coEvery { searchLyrics(any()) } returns Result.success(
             listOf(result(duration = 200.0, plain = "hello world", synced = null))
         )
@@ -106,8 +108,9 @@ class DownloadLyricsForAudioMediaUseCaseTest {
     }
 
     @Test
-    fun `일본어면 번역과 음차 변형을 모두 생성한다`() = runTest {
+    fun `번역과 음차를 만들 만하면 모두 생성한다`() = runTest {
         assumeTrue(EditionFeatures.LYRICS_AUTO_ATTACH)
+        availableVariants = setOf(LyricsVariant.TRANSLATION, LyricsVariant.TRANSLITERATION)
         coEvery { searchLyrics(any()) } returns Result.success(
             listOf(result(duration = 200.0, plain = null, synced = "[00:01.00] こんにちは"))
         )

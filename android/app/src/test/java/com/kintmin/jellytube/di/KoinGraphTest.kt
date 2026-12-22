@@ -25,6 +25,7 @@ class KoinGraphTest {
                 Context::class,
                 SavedStateHandle::class,
                 WorkerParameters::class,
+                Function0::class,
                 Function1::class,
             ) + DATA_TYPES.map { Class.forName(it).kotlin },
         )

@@ -12,10 +12,15 @@ internal class LyricsTranslationRepositoryImpl(
     /** 못 하면 [translate] 가 원문을 그대로 돌려준다. */
     override fun isTranslationSupported(): Boolean = lyricsTranslator.isSupported
 
-    override suspend fun translate(text: String): Result<String> =
-        lyricsTranslator.translateToKorean(text)
+    override suspend fun getUserLanguage(): String = lyricsTranslator.userLanguage()
+
+    override suspend fun detectLanguage(text: String): Result<String?> = lyricsTranslator.detectLanguage(text)
+
+    override suspend fun translate(text: String): Result<String> = lyricsTranslator.translate(text)
 
     /** 줄 구조는 보존한다. */
     override suspend fun transliterate(text: String): Result<String> =
-        lyricsTransliterator.transliterateToKorean(text)
+        lyricsTransliterator.transliterate(text, toHangul = getUserLanguage() == KOREAN)
 }
+
+private const val KOREAN = "ko"

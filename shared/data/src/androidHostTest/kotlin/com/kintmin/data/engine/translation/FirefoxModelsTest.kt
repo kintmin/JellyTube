@@ -7,6 +7,13 @@ import org.junit.Test
 class FirefoxModelsTest {
 
     @Test
+    fun 영어가_끼면_바로_번역하고_아니면_영어를_거친다() {
+        assertEquals(listOf("en" to "ja"), modelPairs("en", "ja"))
+        assertEquals(listOf("ko" to "en"), modelPairs("ko", "en"))
+        assertEquals(listOf("ko" to "en", "en" to "ja"), modelPairs("ko", "ja"))
+    }
+
+    @Test
     fun android_전용과_필터_없는_레코드만_고르고_다른_채널은_거른다() {
         val records = modelSet("2.0", filter = "env.appinfo.OS != 'Android' || env.channel != 'release'") +
             modelSet("2.0a1", filter = "env.channel == 'default' || env.channel == 'nightly'") +

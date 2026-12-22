@@ -32,7 +32,7 @@ import kotlin.coroutines.resumeWithException
 
 /**
  * 감지는 ML Kit, 번역은 Firefox 번역 엔진(Bergamot)이 한다. 엔진은 우리 Release 에서, 모델은 Firefox 가 받는
- * Mozilla 서버에서 처음 쓸 때 받는다. 한국어로 가는 모델이 영어에서만 있어 다른 언어는 영어를 거친다.
+ * Mozilla 서버에서 처음 쓸 때 받는다.
  */
 internal class BergamotLyricsTranslationEngine(
     private val directory: Path,
@@ -46,23 +46,23 @@ internal class BergamotLyricsTranslationEngine(
 
     override val isSupported: Boolean = System.getProperty("os.arch") == ENGINE_ARCH
 
-    override suspend fun detectLanguages(lines: List<String>): List<String?> =
+    override suspend fun supportsTarget(language: String): Boolean = language in FIREFOX_TARGET_LANGUAGES
+
+    override suspend fun detectLanguages(texts: List<String>): List<String?> =
         LanguageIdentification.getClient().use { identifier ->
-            lines.map { line ->
-                identifier.identifyLanguage(line).await()
+            texts.map { text ->
+                identifier.identifyLanguage(text).await()
                     .takeUnless { it == LanguageIdentifier.UNDETERMINED_LANGUAGE_TAG }
             }
         }
 
-    override suspend fun translateToKorean(lines: List<String>, sourceLanguage: String): List<String> =
+    override suspend fun translate(lines: List<String>, source: String, target: String): List<String> =
         mutex.withLock {
             withContext(Dispatchers.IO) {
                 directory.parent?.let { fileSystem.deleteRecursively(it / ML_KIT_MODELS, mustExist = false) }
                 if (!isSupported) return@withContext lines
-                val source = FIREFOX_LANGUAGES[sourceLanguage] ?: sourceLanguage
-                val pairs = if (source == ENGLISH) listOf(ENGLISH to KOREAN) else listOf(source to ENGLISH, ENGLISH to KOREAN)
-                // 앞 쌍이 없으면 뒤 쌍(영어→한국어)을 받지 않는다.
-                val configs = pairs.map { (from, to) ->
+                // 앞 쌍이 없으면 뒤 쌍을 받지 않는다.
+                val configs = modelPairs(source, target).map { (from, to) ->
                     installedModel(from, to) ?: installModel(from, to) ?: return@withContext lines
                 }
                 loadEngine()
@@ -149,12 +149,6 @@ internal class BergamotLyricsTranslationEngine(
     }
 
     private companion object {
-        const val ENGLISH = "en"
-        const val KOREAN = "ko"
-
-        /** ML Kit 언어 감지가 주는 코드 중 Firefox 와 다른 것. 중국어는 간체 모델만 Android 판이 있다. */
-        val FIREFOX_LANGUAGES = mapOf("zh" to "zh-Hans", "no" to "nb", "fil" to "tl")
-
         // 예전 번역 엔진(ML Kit)이 언어마다 받아 둔 모델. 그 엔진을 빼서 지울 주체가 없다.
         const val ML_KIT_MODELS = "com.google.mlkit.translate.models"
 

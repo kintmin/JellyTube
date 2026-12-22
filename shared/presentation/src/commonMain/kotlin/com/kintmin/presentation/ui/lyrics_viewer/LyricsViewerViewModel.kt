@@ -8,7 +8,7 @@ import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.lyrics.model.LyricsLine
 import com.kintmin.domain.lyrics.model.LyricsVariant
 import com.kintmin.domain.lyrics.usecase.DeleteAudioMediaLyricsUseCase
-import com.kintmin.domain.lyrics.usecase.DetectLyricsLanguageUseCase
+import com.kintmin.domain.lyrics.usecase.GetAvailableLyricsVariantsUseCase
 import com.kintmin.domain.lyrics.usecase.GetLyricsVariantUseCase
 import com.kintmin.domain.lyrics.usecase.GetPlaybackLyricsUseCase
 import com.kintmin.domain.lyrics.usecase.IsLyricsTranslationSupportedUseCase
@@ -36,7 +36,7 @@ class LyricsViewerViewModel constructor(
     private val fetchAudioMediaDetailFlowUseCase: FetchAudioMediaDetailFlowUseCase,
     private val getPlaybackLyricsUseCase: GetPlaybackLyricsUseCase,
     private val deleteAudioMediaLyricsUseCase: DeleteAudioMediaLyricsUseCase,
-    private val detectLyricsLanguageUseCase: DetectLyricsLanguageUseCase,
+    private val getAvailableLyricsVariantsUseCase: GetAvailableLyricsVariantsUseCase,
     private val getLyricsVariantUseCase: GetLyricsVariantUseCase,
     private val isLyricsTranslationSupportedUseCase: IsLyricsTranslationSupportedUseCase,
     private val executeLyricsVariantCreation: StartLyricsVariantCreation,
@@ -92,8 +92,6 @@ class LyricsViewerViewModel constructor(
                     } else {
                         parsedLines = getPlaybackLyricsUseCase(audioMedia)
 
-                        val language = detectLyricsLanguageUseCase(parsedLines)
-
                         val translationLines = getLyricsVariantUseCase(path, LyricsVariant.TRANSLATION)
                             .getOrNull()?.map { line -> line.text }
                         val transliterationLines = getLyricsVariantUseCase(path, LyricsVariant.TRANSLITERATION)
@@ -108,8 +106,15 @@ class LyricsViewerViewModel constructor(
                                 isLoading = false,
                                 translationLines = translationLines,
                                 transliterationLines = transliterationLines,
-                                showTranslateMenu = !language.hasKorean,
-                                showTransliterateMenu = language.hasJapanese,
+                            )
+                        }
+
+                        // 언어 감지가 가사를 늦게 보이게 하지 않도록 메뉴는 따로 켠다.
+                        val variants = getAvailableLyricsVariantsUseCase(parsedLines)
+                        _uiState.update {
+                            it.copy(
+                                showTranslateMenu = LyricsVariant.TRANSLATION in variants,
+                                showTransliterateMenu = LyricsVariant.TRANSLITERATION in variants,
                             )
                         }
                     }

@@ -31,7 +31,7 @@ class BergamotLyricsTranslationEngineTest {
 
     @Test
     fun 영어_가사를_줄마다_한국어로_번역한다() = runTest(timeout = 10.minutes) {
-        val korean = engine.translateToKorean(listOf("I wanna go to the moon", "Hold my hand 🌙"), "en")
+        val korean = engine.translate(listOf("I wanna go to the moon", "Hold my hand 🌙"), "en", "ko")
 
         println("영어→한국어: $korean")
         assertEquals(2, korean.size)
@@ -40,14 +40,30 @@ class BergamotLyricsTranslationEngineTest {
 
     @Test
     fun 일본어_가사는_영어를_거쳐_한국어로_번역한다() = runTest(timeout = 10.minutes) {
-        val korean = engine.translateToKorean(listOf("君の名前を呼んでいた", "明日はきっと笑えるから"), "ja")
+        val korean = engine.translate(listOf("君の名前を呼んでいた", "明日はきっと笑えるから"), "ja", "ko")
 
         println("일본어→한국어: $korean")
         assertTrue("줄마다 한글이 있어야 한다", korean.all { line -> line.any { it in '가'..'힣' } })
     }
 
     @Test
+    fun 한국어_가사를_영어로_번역한다() = runTest(timeout = 10.minutes) {
+        val english = engine.translate(listOf("너의 이름을 부르고 있었어", "내일은 분명 웃을 수 있을 거야"), "ko", "en")
+
+        println("한국어→영어: $english")
+        assertTrue("줄마다 영어여야 한다", english.all { line -> line.any { it in 'a'..'z' } && line.none { it in '가'..'힣' } })
+    }
+
+    @Test
+    fun 한국어_가사는_영어를_거쳐_일본어로_번역한다() = runTest(timeout = 10.minutes) {
+        val japanese = engine.translate(listOf("너의 이름을 부르고 있었어", "내일은 분명 웃을 수 있을 거야"), "ko", "ja")
+
+        println("한국어→일본어: $japanese")
+        assertTrue("줄마다 가나가 있어야 한다", japanese.all { line -> line.any { it in 'ぁ'..'ヿ' } })
+    }
+
+    @Test
     fun 번역하지_못하는_언어는_원문을_돌려준다() = runTest(timeout = 1.minutes) {
-        assertEquals(listOf("hello"), engine.translateToKorean(listOf("hello"), "xx"))
+        assertEquals(listOf("hello"), engine.translate(listOf("hello"), "xx", "ko"))
     }
 }

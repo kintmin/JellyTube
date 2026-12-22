@@ -39,10 +39,11 @@ class CreateLyricsVariantUseCase(
                 lyricsTranslationRepository.transliterate(sourceText).getOrThrow()
         }
 
-        // 엔진 결과를 원본 줄 순서에 맞춰 정렬한다. (줄 수가 어긋나면 원본 텍스트로 대체)
+        // 엔진 결과를 원본 줄 순서에 맞춰 정렬한다. (줄 수가 어긋나면 비운다)
         val convertedLines = convertedText.split("\n")
+        // 원문과 같은 줄은 화면에 같은 글이 두 번 나오지 않게 비운다.
         val variantLines = parsedLines.mapIndexed { index, line ->
-            line.copy(text = convertedLines.getOrElse(index) { line.text })
+            line.copy(text = convertedLines.getOrNull(index)?.takeIf { it.trim() != line.text }.orEmpty())
         }
 
         val synced = parsedLines.any { it.timeMs != null }

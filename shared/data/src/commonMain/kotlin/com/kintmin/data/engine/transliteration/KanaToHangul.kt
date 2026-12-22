@@ -42,11 +42,6 @@ internal object KanaToHangul {
         return result.toString()
     }
 
-    /** 장음 기호(U+30FC)는 그대로 둔다. */
-    private fun toHiragana(text: String): String = buildString(text.length) {
-        for (ch in text) append(if (ch in 'ァ'..'ヶ') ch - 0x60 else ch)
-    }
-
     private fun Char.isHangulSyllable() = this in '가'..'힣'
 
     private fun Char.vowelIndex() = (code - HANGUL_BASE) % 588 / 28

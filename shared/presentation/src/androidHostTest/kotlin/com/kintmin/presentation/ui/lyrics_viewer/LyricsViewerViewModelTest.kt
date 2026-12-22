@@ -5,7 +5,7 @@ import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.lyrics.model.LyricsLine
 import com.kintmin.domain.lyrics.model.LyricsVariant
-import com.kintmin.domain.lyrics.usecase.DetectLyricsLanguageUseCase
+import com.kintmin.domain.lyrics.usecase.GetAvailableLyricsVariantsUseCase
 import com.kintmin.domain.lyrics.usecase.GetLyricsVariantUseCase
 import com.kintmin.domain.lyrics.usecase.GetPlaybackLyricsUseCase
 import com.kintmin.domain.lyrics.usecase.IsLyricsTranslationSupportedUseCase
@@ -95,7 +95,9 @@ class LyricsViewerViewModelTest {
             coEvery { this@mockk.invoke(any()) } answers { parsedLines }
         },
         deleteAudioMediaLyricsUseCase = mockk(relaxed = true),
-        detectLyricsLanguageUseCase = mockk<DetectLyricsLanguageUseCase>(relaxed = true),
+        getAvailableLyricsVariantsUseCase = mockk<GetAvailableLyricsVariantsUseCase> {
+            coEvery { this@mockk.invoke(any()) } returns emptySet()
+        },
         getLyricsVariantUseCase = mockk<GetLyricsVariantUseCase> {
             coEvery { this@mockk.invoke(any(), LyricsVariant.TRANSLATION) } returns Result.failure(IllegalStateException())
             coEvery { this@mockk.invoke(any(), LyricsVariant.TRANSLITERATION) } answers { transliterationFile }
