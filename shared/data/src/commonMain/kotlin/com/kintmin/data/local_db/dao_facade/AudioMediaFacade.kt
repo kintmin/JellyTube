@@ -338,6 +338,23 @@ class AudioMediaFacade constructor(
             listOfNotNull(before.customImageFileNameWithExt)
         }
 
+    /**
+     * 옮겨 온 곡은 꾸민 결과가 정본 자리에 들어 있다. 문서의 바탕이던 원본을 정본으로, 꾸민 결과를 고른
+     * 썸네일로 나눠 [clearCustomImage] 가 원본으로 가게 한다. 보이는 썸네일은 바뀌지 않는다.
+     */
+    suspend fun separateOriginalImage(audioMediaId: Int, originalImageFileNameWithExt: String) {
+        db.useWriterConnection { transactor ->
+            transactor.immediateTransaction {
+                val before = audioMediaDao.getDataById(audioMediaId)
+                val editedImage = before.imageFileNameWithExt
+                if (before.customImageFileNameWithExt != null || editedImage == null) return@immediateTransaction
+                if (editedImage == originalImageFileNameWithExt) return@immediateTransaction
+                audioMediaDao.replaceImage(audioMediaId, originalImageFileNameWithExt)
+                audioMediaDao.applyCustomImage(audioMediaId, editedImage)
+            }
+        }
+    }
+
     /** 썸네일은 그대로 두고 편집 문서만 남긴다. */
     suspend fun saveThumbnailEditDocument(audioMediaId: Int, documentJson: String) {
         db.useWriterConnection { transactor ->

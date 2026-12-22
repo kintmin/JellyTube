@@ -30,7 +30,7 @@ internal fun AudioMediaEntity.toMigration() = MigrationAudioMedia(
             uri = checkNotNull(deviceAudioUri) { "원본이 없는 곡: id=$id" },
             sha256 = checkNotNull(deviceAudioSha256) { "원본 해시가 없는 곡: id=$id" },
         ),
-    // 이전은 보이던 썸네일 하나만 옮긴다. 받는 기기에서는 그것이 정본이 되어 되돌릴 자리가 없다.
+    // 이전은 보이던 썸네일 하나만 옮긴다. 받는 기기에서는 그것이 정본이 되고, 원본은 꾸민 문서의 바탕으로만 남는다.
     imageFileName = customImageFileNameWithExt ?: imageFileNameWithExt,
     lyricFileName = lyricFileNameWithExt,
     tjKaraokeNumber = tjKaraokeNumber,

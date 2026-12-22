@@ -16,4 +16,5 @@ class ThumbnailEditSession(
     val imageFullPaths: Map<String, String>,
     /** 보이는 그림이 사용자가 고르거나 꾸민 것인지. 아니면 받아온 썸네일이나 첫 곡의 그림이다. */
     val isCustomImage: Boolean,
+    val canRestoreOriginal: Boolean,
 )

@@ -55,6 +55,12 @@ internal class ThumbnailEditRepositoryImpl constructor(
             }
             val document = documentJson?.toThumbnailEditDocumentOrNull()
 
+            if (target == ThumbnailEditTarget.AudioMedia) {
+                document?.baseImageFileNameWithExt
+                    ?.takeIf { hasImageFile(it) }
+                    ?.let { audioMediaFacade.separateOriginalImage(targetId, it) }
+            }
+
             val (baseImageFileNameWithExt, isCustomImage) = when (target) {
                 ThumbnailEditTarget.AudioMedia -> audioMediaDao.getDataById(targetId)
                     .let { it.displayImageFileNameWithExt to (it.customImageFileNameWithExt != null) }
@@ -75,6 +81,9 @@ internal class ThumbnailEditRepositoryImpl constructor(
                     fileManager.getImageFileFullPath(fileName).getOrNull()?.let { fileName to it }
                 }.toMap(),
                 isCustomImage = isCustomImage,
+                // 옮겨 온 곡인데 원본 파일이 없으면 정본이 꾸민 결과라 되돌릴 곳이 없다.
+                canRestoreOriginal = target == ThumbnailEditTarget.Playlist || isCustomImage || document == null ||
+                    document.baseImageFileNameWithExt == baseImageFileNameWithExt,
             )
         }
     }
@@ -199,6 +208,10 @@ internal class ThumbnailEditRepositoryImpl constructor(
                 .mapNotNull { fileManager.getImageFileFullPath(it).getOrNull() }
         }
     }
+
+    private suspend fun hasImageFile(fileNameWithExt: String): Boolean =
+        fileManager.getImageFileFullPath(fileNameWithExt).getOrNull()
+            ?.let { fileManager.getFileSizeBytes(it).isSuccess } == true
 
     // 파일이 남아도 이상 데이터 정리가 거둬 가므로 지우기 실패로 작업 전체를 실패시키지 않는다.
     private suspend fun deleteImageFile(imageFileNameWithExt: String?) {

@@ -4,14 +4,19 @@ import com.kintmin.data.local_db.dao.AudioMediaDao
 import com.kintmin.data.local_db.dao.PlaylistDao
 import com.kintmin.data.local_db.dao.ThumbnailEditProjectDao
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
+import com.kintmin.data.local_db.mapper.toDocumentJson
+import com.kintmin.data.local_db.model.AudioMediaEntity
+import com.kintmin.data.local_db.model.AudioMediaThumbnailEditEntity
 import com.kintmin.data.local_db.model.PlaylistEntity
 import com.kintmin.data.local_file.FileManager
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
+import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditSession
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditTarget
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -20,6 +25,7 @@ class ThumbnailEditRepositoryImplTest {
     private val audioMediaFacade = mockk<AudioMediaFacade> {
         coEvery { saveThumbnailEditDocument(any(), any()) } returns Unit
     }
+    private val audioMediaDao = mockk<AudioMediaDao>()
     private val playlistDao = mockk<PlaylistDao>(relaxed = true)
     private val thumbnailEditProjectDao = mockk<ThumbnailEditProjectDao>(relaxed = true)
     private val fileManager = mockk<FileManager>(relaxed = true) {
@@ -30,7 +36,7 @@ class ThumbnailEditRepositoryImplTest {
 
     private val repository = ThumbnailEditRepositoryImpl(
         thumbnailEditProjectDao = thumbnailEditProjectDao,
-        audioMediaDao = mockk<AudioMediaDao>(),
+        audioMediaDao = audioMediaDao,
         playlistDao = playlistDao,
         audioMediaFacade = audioMediaFacade,
         fileManager = fileManager,
@@ -90,6 +96,40 @@ class ThumbnailEditRepositoryImplTest {
         ).getOrThrow()
 
         coVerify(exactly = 0) { fileManager.deleteFileAtFullPath("/img/옛표지.webp") }
+    }
+
+    private suspend fun openSession(image: String, base: String): ThumbnailEditSession {
+        coEvery { thumbnailEditProjectDao.getByAudioMediaId(1) } returns
+            AudioMediaThumbnailEditEntity(audioMediaId = 1, documentJson = documentWithBase(base).toDocumentJson())
+        coEvery { audioMediaDao.getDataById(1) } returns AudioMediaEntity(
+            id = 1, source = "", name = "", artist = "", description = "",
+            rawAudioDurationSeconds = null, audioFileNameWithExt = "a.m4a", imageFileNameWithExt = image,
+        )
+        return repository.fetchEditSession(ThumbnailEditTarget.AudioMedia, 1).getOrThrow()
+    }
+
+    @Test
+    fun `옮겨 온 곡을 열 때 원본 파일이 있으면 정본과 나눈다`() = runTest {
+        coEvery { fileManager.getFileSizeBytes("/img/원본.webp") } returns Result.success(1)
+        coEvery { audioMediaFacade.separateOriginalImage(any(), any()) } returns Unit
+
+        openSession(image = "꾸민결과.webp", base = "원본.webp")
+
+        coVerify { audioMediaFacade.separateOriginalImage(1, "원본.webp") }
+    }
+
+    @Test
+    fun `옮겨 온 곡의 원본 파일이 없으면 되돌릴 수 없다고 알린다`() = runTest {
+        coEvery { fileManager.getFileSizeBytes(any()) } returns Result.failure(IllegalStateException())
+
+        assertFalse(openSession(image = "꾸민결과.webp", base = "원본.webp").canRestoreOriginal)
+    }
+
+    @Test
+    fun `이 기기에서 임시 저장만 한 곡은 되돌릴 수 있다`() = runTest {
+        coEvery { fileManager.getFileSizeBytes(any()) } returns Result.failure(IllegalStateException())
+
+        assertTrue(openSession(image = "원본.webp", base = "원본.webp").canRestoreOriginal)
     }
 
     @Test

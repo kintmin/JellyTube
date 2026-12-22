@@ -210,11 +210,13 @@ class ThumbnailEditViewModel constructor(
      * 손실이 쌓이지 않게 한다. 보관하는 크기는 캔버스 상한과 같아 확대해도 흐려지지 않는다.
      */
     private fun importImage(imageData: ByteArray) {
+        if (_uiState.value.isLoading) return
         if (!_uiState.value.document.canAddImageLayer) {
             viewModelScope.launch { _eventChannel.send(imageLimitToast()) }
             return
         }
 
+        val startedHistory = history
         viewModelScope.launch {
             val bitmap = decodeThumbnailImageBytes(
                 imageData = imageData,
@@ -229,6 +231,8 @@ class ThumbnailEditViewModel constructor(
             importThumbnailImageUseCase(imageData = encoded.bytes, ext = encoded.ext)
                 .onFailure { _eventChannel.send(ThumbnailEditEvent.ShowToast("그림을 들여오지 못했습니다.")) }
                 .onSuccess { imported ->
+                    // 들이는 사이 원본으로 되돌렸으면 버린다. 되돌린 문서에 지운 편집이 다시 붙는다.
+                    if (history !== startedHistory) return@launch
                     _uiState.update { it.copy(images = it.images + (imported.fileNameWithExt to bitmap)) }
                     editDocument { document ->
                         document.addImageLayer(
@@ -282,11 +286,13 @@ class ThumbnailEditViewModel constructor(
     /**
      * 문서를 바꾸고 되돌릴 자리를 남긴다. 바뀐 것이 없으면 기록하지 않는다.
      * [isGesture] 이면 끝날 때까지의 변경이 한 단계로 묶인다.
+     * 불러오는 중에는 받지 않는다. 원본으로 되돌리며 지운 문서가 되돌릴 자리로 남는다.
      */
     private fun editDocument(
         isGesture: Boolean = false,
         transform: (ThumbnailEditDocument) -> ThumbnailEditDocument,
     ) {
+        if (_uiState.value.isLoading) return
         val current = _uiState.value.document
         val next = transform(current)
         if (next == current) return
@@ -296,6 +302,7 @@ class ThumbnailEditViewModel constructor(
     }
 
     private fun changeBackgroundColor(argb: Int) {
+        if (_uiState.value.isLoading) return
         val current = _uiState.value.document
         // 바탕이 투명하면 jpg 로 담길 때 검게 변한다. 팔레트가 무엇을 주든 불투명으로 둔다.
         val next = current.withBackground(argb or ThumbnailEditDocument.OPAQUE_BLACK_ARGB)
@@ -364,6 +371,7 @@ class ThumbnailEditViewModel constructor(
                             document = document,
                             images = images,
                             hasSavedChange = session.document != null || session.isCustomImage,
+                            canRestoreOriginal = session.canRestoreOriginal,
                         )
                     }
                 }
@@ -376,7 +384,7 @@ class ThumbnailEditViewModel constructor(
      */
     private fun save() {
         val state = _uiState.value
-        if (state.isLoading || state.isSaving) return
+        if (!state.canSave) return
 
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true) }
@@ -443,7 +451,7 @@ class ThumbnailEditViewModel constructor(
 
     private fun saveToDevice() {
         val state = _uiState.value
-        if (!state.canSaveToDevice) return
+        if (!state.canSave) return
 
         viewModelScope.launch {
             _uiState.update { it.copy(isSavingToDevice = true) }

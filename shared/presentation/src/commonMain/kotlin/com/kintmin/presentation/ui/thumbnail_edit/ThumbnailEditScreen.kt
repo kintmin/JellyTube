@@ -131,19 +131,19 @@ fun ThumbnailEditScreen(
     var isShowExitDialog by remember { mutableStateOf(false) }
     var isShowRevertDialog by remember { mutableStateOf(false) }
 
-    // 저장 중에 나가면 그림과 문서 중 한쪽만 저장된 채 끊긴다. 끝날 때까지 뒤로가기를 삼킨다.
+    // 저장 중에 나가면 저장이 끊긴다. 끝날 때까지 뒤로가기를 삼킨다.
     val onBackPressed = {
         when {
-            data.isSaving -> Unit
+            data.isBusy -> Unit
             data.isDirty -> isShowExitDialog = true
             else -> navigateToBack()
         }
     }
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = data.isDirty || data.isSaving,
+        isBackEnabled = data.isDirty || data.isBusy,
     ) {
-        if (!data.isSaving) isShowExitDialog = true
+        if (!data.isBusy) isShowExitDialog = true
     }
 
     EditExitDialog(
@@ -168,7 +168,7 @@ fun ThumbnailEditScreen(
             canRevert = data.canRevert,
             onClickSaveDraft = { sendIntent(ThumbnailEditIntent.OnSaveDraft(isExiting = false)) },
             onClickRevert = { isShowRevertDialog = true },
-            canSaveToDevice = data.canSaveToDevice,
+            canSaveToDevice = data.canSave,
             onClickSaveToDevice = onClickSaveToDevice,
         )
     }
@@ -462,10 +462,10 @@ private fun EditActions(
     }
     TextButton(
         onClick = { sendIntent(ThumbnailEditIntent.OnClickSave) },
-        enabled = !data.isLoading && !data.isSaving,
+        enabled = data.canSave,
         colors = JellyTubeButtonColors.text(),
     ) {
-        Text(text = if (data.isSaving) "저장 중" else "저장")
+        Text(text = if (data.isBusy) "저장 중" else "저장")
     }
 }
 
