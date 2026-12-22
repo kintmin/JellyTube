@@ -10,10 +10,10 @@ import com.kintmin.domain.karaoke_pitch.model.PitchNote
 import com.kintmin.domain.karaoke_pitch.model.PitchNoteSheet
 import com.kintmin.domain.karaoke_pitch.usecase.GetKaraokePitchStatusUseCase
 import com.kintmin.domain.karaoke_pitch.usecase.SaveKaraokePitchNotesUseCase
+import com.kintmin.presentation.mvi.EditHistory
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.playback.KaraokePlayer
 import com.kintmin.presentation.port.playback.PlaybackController
-import com.kintmin.presentation.ui.karaoke_pitch_edit.KaraokePitchEditHistory.Step
 import com.kintmin.presentation.ui.karaoke_pitch_edit.navigation.KaraokePitchEditScreenRoute
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
@@ -45,7 +45,7 @@ class KaraokePitchEditViewModel(
     private var audioFileFullPath: String? = null
     private var hasStartedPlayback = false
     private var savedNotes: List<PitchNote> = emptyList()
-    private val history = KaraokePitchEditHistory()
+    private val history = EditHistory<Step>()
 
     private val _uiState = MutableStateFlow(
         KaraokePitchEditUiState.getEmpty().copy(
@@ -302,6 +302,9 @@ class KaraokePitchEditViewModel(
         karaokePlayer.release()
         super.onCleared()
     }
+
+    /** [shiftedMs] 도 함께 되돌려야 화면의 밀린 값이 음표와 맞는다. */
+    private data class Step(val notes: List<PitchNote>, val shiftedMs: Long)
 
     private companion object {
         val POSITION_POLLING_INTERVAL = 100.milliseconds

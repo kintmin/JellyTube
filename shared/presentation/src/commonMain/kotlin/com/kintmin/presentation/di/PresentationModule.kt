@@ -13,7 +13,9 @@ import com.kintmin.presentation.app_scope.UnavailableAudioRecorder
 import com.kintmin.presentation.app_scope.WorkResultToasts
 import com.kintmin.presentation.AppViewModel
 import com.kintmin.presentation.ui.audio_add.AudioAddViewModel
+import com.kintmin.presentation.ui.audio_add.melody_shelf.MelodyShelfViewModel
 import com.kintmin.presentation.ui.audio_edit.AudioEditViewModel
+import com.kintmin.presentation.ui.melody_edit.MelodyEditViewModel
 import com.kintmin.presentation.ui.audio_media_detail.AudioMediaDetailViewModel
 import com.kintmin.presentation.ui.audio_media_information_edit.AudioMediaInformationEditViewModel
 import com.kintmin.presentation.ui.karaoke_pitch.KaraokePitchViewModel
@@ -118,6 +120,13 @@ val presentationModule: Module = module {
     viewModelOf(::LyricsSearchViewModel)
     if (EditionFeatures.KARAOKE_NUMBER_SEARCH) {
         viewModelOf(::KaraokeSearchViewModel)
+    }
+    viewModelOf(::MelodyShelfViewModel)
+    viewModel {
+        MelodyEditViewModel(
+            get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
+            autoSaveScope = get(AppScope),
+        )
     }
     viewModelOf(::KaraokePitchViewModel)
     viewModelOf(::KaraokePitchEditViewModel)

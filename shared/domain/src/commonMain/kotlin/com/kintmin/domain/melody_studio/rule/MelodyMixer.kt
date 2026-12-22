@@ -11,7 +11,10 @@ class MelodyMixer(layers: List<MelodyNoteLayer>, bpm: Double, sampleRate: Int) {
 
     private val channels = layers
         .filterNot { it.isMuted }
-        .map { Channel(ChipSynth(it.patch, it.notes, bpm, sampleRate), it.volume) }
+        .map { Channel(ChipSynth(it.instrument.patch, it.notes, bpm, sampleRate), it.volume) }
+
+    /** 마지막 음의 여운까지 담는 길이. */
+    val lengthFrames: Long = channels.maxOfOrNull { it.synth.lengthFrames } ?: 0L
 
     fun seekTo(frame: Long) {
         for (channel in channels) channel.synth.seekTo(frame)

@@ -22,6 +22,8 @@ import com.kintmin.presentation.deeplink.DeepLinkConstants
 import com.kintmin.presentation.ui.audio_edit.navigation.audioEditScreen
 import com.kintmin.presentation.ui.audio_edit.navigation.navigateToAudioEditScreen
 import com.kintmin.presentation.ui.karaoke_pitch.navigation.karaokePitchScreen
+import com.kintmin.presentation.ui.melody_edit.navigation.melodyEditScreen
+import com.kintmin.presentation.ui.melody_edit.navigation.navigateToMelodyEditScreen
 import com.kintmin.presentation.ui.karaoke_pitch_edit.navigation.karaokePitchEditScreen
 import com.kintmin.presentation.ui.karaoke_pitch_edit.navigation.navigateToKaraokePitchEditScreen
 import com.kintmin.presentation.ui.karaoke_pitch.navigation.navigateToKaraokePitchScreen
@@ -211,6 +213,9 @@ fun MainNavHost(
             navigateToAudioEdit = { audioMediaId ->
                 navController.navigateToAudioEditScreen(audioMediaId, singleTopRestoring)
             },
+            navigateToMelodyEdit = { projectId ->
+                navController.navigateToMelodyEditScreen(projectId, singleTopRestoring)
+            },
             navigateToBackupRestore = {
                 navController.navigateToSettingBackupRestoreScreen(singleTopRestoring)
             },
@@ -334,6 +339,9 @@ fun MainNavHost(
             navigateToAudioEdit = { audioMediaId ->
                 navController.navigateToAudioEditScreen(audioMediaId, singleTopRestoring)
             },
+            navigateToMelodyEdit = { projectId ->
+                navController.navigateToMelodyEditScreen(projectId, singleTopRestoring)
+            },
             navigateToDeviceSave = { audioMediaId ->
                 navController.navigateToDeviceSaveScreen(singleTopRestoring, preselectedMediaId = audioMediaId)
             },
@@ -355,6 +363,9 @@ fun MainNavHost(
             navigateToBack = { navController.popBackStack() },
         )
         audioEditScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        melodyEditScreen(
             navigateToBack = { navController.popBackStack() },
         )
         karaokePitchScreen(

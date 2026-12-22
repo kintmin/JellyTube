@@ -101,6 +101,7 @@ fun PlaylistEditScreen(
         checkedItemCount = uiState.checkedItemCount,
         checkedDeviceCount = uiState.checkedDeviceCount,
         checkedRedownloadableCount = uiState.checkedRedownloadableCount,
+        checkedMelodyProjectCount = uiState.checkedMelodyProjectCount,
         focusAudioMediaId = focusAudioMediaId,
         sendIntent = mainViewModel::sendIntent,
     )
@@ -118,6 +119,7 @@ fun PlaylistEditScreen(
     checkedItemCount: Int,
     checkedDeviceCount: Int = 0,
     checkedRedownloadableCount: Int = checkedItemCount,
+    checkedMelodyProjectCount: Int = 0,
     focusAudioMediaId: Int? = null,
     sendIntent: (PlaylistEditListIntent) -> Unit,
 ) {
@@ -145,6 +147,8 @@ fun PlaylistEditScreen(
         deleteAudioMediaList = { sendIntent(PlaylistEditListIntent.OnClickFullDeleteAudioMediaList) },
         deviceCount = checkedDeviceCount,
         redownloadableCount = checkedRedownloadableCount,
+        melodyProjectCount = checkedMelodyProjectCount,
+        isSecret = headerData.isSecretPlaylist,
     )
 
     RemoveAudioMediaFromPlaylistDialog(

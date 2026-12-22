@@ -1,0 +1,70 @@
+package com.kintmin.presentation.ui.melody_edit.view
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.animation.rememberExtrapolatedPositionMs
+import com.kintmin.presentation.gesture.timeline.rememberTimelineEdgeAutoScroller
+import com.kintmin.presentation.gesture.timeline.rememberTimelineViewportState
+import com.kintmin.presentation.ui.melody_edit.MelodyEditIntent
+import com.kintmin.presentation.ui.melody_edit.MelodyEditUiState
+
+/** 기본 빠르기로 두 마디. 16분음표 칸도 손가락으로 누를 수 있다. */
+private const val INITIAL_VISIBLE_MS = 4_000L
+
+/** 마디 눈금과 그 아래의 레이어 목록 또는 음표 칸. 둘을 오가도 보던 자리와 확대는 그대로다. */
+@Composable
+internal fun MelodyTimelineView(data: MelodyEditUiState, sendIntent: (MelodyEditIntent) -> Unit, modifier: Modifier = Modifier) {
+    val viewport = rememberTimelineViewportState(initialVisibleMs = INITIAL_VISIBLE_MS, maxVisibleRatio = 1f)
+    val autoScroller = rememberTimelineEdgeAutoScroller(viewport)
+    val positionMs = rememberExtrapolatedPositionMs(data.positionMs, data.isPlaying)
+    SideEffect { viewport.updateContent(data.timelineMs) }
+    LaunchedEffect(data.isPlaying) {
+        if (data.isPlaying) viewport.resumeFollow()
+    }
+    LaunchedEffect(data.positionMs) { viewport.follow(data.positionMs) }
+
+    val openedLayer = data.openedLayer
+    Column(modifier = modifier) {
+        MelodyRulerView(
+            modifier = Modifier.padding(start = if (openedLayer != null) ROLL_KEY_WIDTH else LAYER_HEADER_WIDTH),
+            viewport = viewport,
+            score = data.score,
+            positionMs = positionMs,
+            onSeek = { sendIntent(MelodyEditIntent.OnSeek(it)) },
+        )
+        if (openedLayer != null) {
+            MelodyRollView(
+                modifier = Modifier.weight(1f),
+                data = data,
+                layer = openedLayer,
+                rowsState = rememberMelodyRollRowsState(data.openedLayerIndex ?: 0, openedLayer),
+                viewport = viewport,
+                autoScroller = autoScroller,
+                positionMs = positionMs,
+                sendIntent = sendIntent,
+            )
+        } else {
+            MelodyLayerListView(
+                modifier = Modifier.weight(1f),
+                data = data,
+                viewport = viewport,
+                positionMs = positionMs,
+                sendIntent = sendIntent,
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun MelodyTimelineViewPreview() {
+    JellyTubeTheme {
+        MelodyTimelineView(data = MelodyEditUiState.getMock(), sendIntent = {})
+    }
+}

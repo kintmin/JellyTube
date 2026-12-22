@@ -1,7 +1,6 @@
 package com.kintmin.domain.melody_studio.rule
 
-import com.kintmin.domain.melody_studio.model.ChipPatch
-import com.kintmin.domain.melody_studio.model.ChipWaveform
+import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNote.Companion.TICKS_PER_BEAT
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
@@ -13,10 +12,9 @@ import kotlin.math.abs
 class MelodyMixerTest {
 
     private val sampleRate = 48_000
-    private val lead = ChipPatch(ChipWaveform.PULSE_50)
 
-    private fun layer(vararg notes: MelodyNote, patch: ChipPatch = lead, isMuted: Boolean = false) =
-        MelodyNoteLayer(patch, notes.toList(), isMuted = isMuted)
+    private fun layer(vararg notes: MelodyNote, isMuted: Boolean = false) =
+        MelodyNoteLayer(MelodyInstrument.LEAD, notes.toList(), isMuted = isMuted)
 
     private fun render(layers: List<MelodyNoteLayer>, seconds: Double, bpm: Double = 60.0, from: Double = 0.0): FloatArray {
         val frames = (seconds * sampleRate).toInt()
@@ -84,8 +82,19 @@ class MelodyMixerTest {
     @Test
     fun `레이어를 가득 겹쳐도 최대 음량을 넘지 않는다`() {
         val chord = (0 until 8).map { MelodyNote(0, TICKS_PER_BEAT, 60 + it, velocity = 127) }
-        val layers = List(8) { layer(*chord.toTypedArray(), patch = lead.copy(gainDb = 0.0)) }
+        val layers = List(8) { layer(*chord.toTypedArray()) }
 
         assertTrue(render(layers, seconds = 1.0).peak(0.0, 1.0) <= 1f)
+    }
+
+    @Test
+    fun `길이는 마지막 음의 여운까지 담는다`() {
+        val layers = listOf(MelodyNoteLayer(MelodyInstrument.DRUMS, listOf(MelodyNote(TICKS_PER_BEAT, TICKS_PER_BEAT / 4, 49))))
+        val length = MelodyMixer(layers, 60.0, sampleRate).lengthFrames.toDouble() / sampleRate
+
+        val afterEnd = render(layers, seconds = 1.0, from = length)
+        assertTrue(render(layers, seconds = 0.1, from = 1.5).peak(0.0, 0.1) > 0.001f)
+        assertTrue(length > 1.5)
+        assertTrue(afterEnd.peak(0.0, 1.0) < 0.001f)
     }
 }

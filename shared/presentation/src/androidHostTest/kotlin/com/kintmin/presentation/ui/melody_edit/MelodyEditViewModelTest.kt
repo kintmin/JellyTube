@@ -1,0 +1,183 @@
+package com.kintmin.presentation.ui.melody_edit
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModelStore
+import androidx.navigation.toRoute
+import com.kintmin.domain.melody_studio.model.MelodyInstrument
+import com.kintmin.domain.melody_studio.model.MelodyNote
+import com.kintmin.domain.melody_studio.model.MelodyProject
+import com.kintmin.domain.melody_studio.model.MelodyScore
+import com.kintmin.domain.melody_studio.usecase.FetchMelodyProjectFlowUseCase
+import com.kintmin.domain.melody_studio.usecase.FetchSavingMelodyProjectIdsFlowUseCase
+import com.kintmin.domain.melody_studio.usecase.ReserveMelodySaveUseCase
+import com.kintmin.domain.melody_studio.usecase.UpdateMelodyScoreUseCase
+import com.kintmin.presentation.port.background_work.StartMelodySave
+import com.kintmin.presentation.ui.melody_edit.navigation.MelodyEditScreenRoute
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDateTime
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class MelodyEditViewModelTest {
+
+    private val dispatcher = UnconfinedTestDispatcher()
+
+    /** 저장된 악보와 곡으로 저장을 시작한 때를 일어난 순서대로 담는다. */
+    private val writes = mutableListOf<Any>()
+    private var updateResult = Result.success(Unit)
+
+    private fun viewModel() = MelodyEditViewModel(
+        savedStateHandle = SavedStateHandle(),
+        fetchMelodyProjectFlowUseCase = mockk<FetchMelodyProjectFlowUseCase> {
+            every { this@mockk.invoke(any()) } returns flowOf(
+                MelodyProject(
+                    id = 3,
+                    name = "새 멜로디 1",
+                    score = MelodyScore(),
+                    createdTime = LocalDateTime(2026, 12, 22, 0, 0),
+                    changedTime = LocalDateTime(2026, 12, 22, 0, 0),
+                    audioMediaId = null,
+                ),
+            )
+        },
+        fetchSavingMelodyProjectIdsFlowUseCase = mockk<FetchSavingMelodyProjectIdsFlowUseCase> {
+            every { this@mockk.invoke() } returns flowOf(emptySet())
+        },
+        fetchAudioMediaDetailFlowUseCase = mockk(relaxed = true),
+        updateMelodyScoreUseCase = mockk<UpdateMelodyScoreUseCase> {
+            coEvery { this@mockk.invoke(3, any()) } answers {
+                writes += secondArg<MelodyScore>()
+                updateResult
+            }
+        },
+        reserveMelodySaveUseCase = mockk<ReserveMelodySaveUseCase> {
+            every { this@mockk.invoke(any()) } returns Result.success(Unit)
+        },
+        releaseMelodySaveUseCase = mockk(relaxed = true),
+        startMelodySave = mockk<StartMelodySave> {
+            every { start(any(), any()) } answers {
+                writes += "start"
+                Result.success(Unit)
+            }
+        },
+        melodyPlayer = mockk(relaxed = true),
+        playbackController = mockk(relaxed = true),
+        notificationNotice = mockk(relaxed = true),
+        autoSaveScope = CoroutineScope(dispatcher),
+    )
+
+    private val MelodyEditViewModel.notes: List<MelodyNote> get() = uiState.value.score.layers.single().notes
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+        // 라우트 역직렬화가 android.os.Bundle 을 거쳐 호스트 테스트의 스텁에서 터진다.
+        mockkStatic("androidx.navigation.SavedStateHandleKt")
+        every { any<SavedStateHandle>().toRoute(MelodyEditScreenRoute::class, any()) } returns MelodyEditScreenRoute(projectId = 3)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+        unmockkStatic("androidx.navigation.SavedStateHandleKt")
+    }
+
+    @Test
+    fun `화면이 바로 사라져도 마지막 음표까지 저장한다`() {
+        val viewModel = viewModel()
+        val store = ViewModelStore().apply { put("melody", viewModel) }
+        viewModel.sendIntent(MelodyEditIntent.OnAddLayer(MelodyInstrument.LEAD))
+        viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = 0, midi = 60))
+
+        store.clear()
+
+        assertEquals(viewModel.uiState.value.score, writes.last())
+    }
+
+    @Test
+    fun `고치지 않았으면 나갈 때 저장하지 않는다`() {
+        val store = ViewModelStore().apply { put("melody", viewModel()) }
+
+        store.clear()
+
+        assertEquals(emptyList<Any>(), writes)
+    }
+
+    @Test
+    fun `자동 저장에 실패한 악보는 다음에 다시 저장한다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(MelodyEditIntent.OnAddLayer(MelodyInstrument.LEAD))
+        updateResult = Result.failure(IllegalStateException())
+        viewModel.sendIntent(MelodyEditIntent.OnStop)
+        writes.clear()
+
+        viewModel.sendIntent(MelodyEditIntent.OnStop)
+
+        assertEquals(listOf(viewModel.uiState.value.score), writes)
+    }
+
+    @Test
+    fun `곡으로 저장하기 전에 지금 악보를 먼저 저장한다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(MelodyEditIntent.OnAddLayer(MelodyInstrument.LEAD))
+        viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = 0, midi = 60))
+
+        viewModel.sendIntent(MelodyEditIntent.OnConfirmSave("내 곡"))
+
+        assertEquals(listOf(viewModel.uiState.value.score, "start"), writes)
+    }
+
+    @Test
+    fun `악보를 저장하지 못하면 옛 악보로 곡을 만들지 않는다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(MelodyEditIntent.OnAddLayer(MelodyInstrument.LEAD))
+        viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = 0, midi = 60))
+        updateResult = Result.failure(IllegalStateException())
+
+        viewModel.sendIntent(MelodyEditIntent.OnConfirmSave("내 곡"))
+
+        assertEquals(false, "start" in writes)
+    }
+
+    @Test
+    fun `음표는 누르거나 끈 자리에서 격자에 붙는다`() {
+        val viewModel = viewModel()
+        val grid = viewModel.uiState.value.grid.tick
+        viewModel.sendIntent(MelodyEditIntent.OnAddLayer(MelodyInstrument.LEAD))
+
+        viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = grid + grid - 1, midi = 60))
+        assertEquals(MelodyNote(startTick = grid, lengthTick = grid, midi = 60), viewModel.notes.single())
+
+        viewModel.sendIntent(MelodyEditIntent.OnDragNote(index = 0, startTick = grid * 3 - 1, midi = 62))
+        viewModel.sendIntent(MelodyEditIntent.OnDragNoteEnd(index = 0, endTick = 0))
+        assertEquals(MelodyNote(startTick = grid * 3, lengthTick = grid, midi = 62), viewModel.notes.single())
+    }
+
+    @Test
+    fun `끌기 하나는 한 번에 되돌린다`() {
+        val viewModel = viewModel()
+        val grid = viewModel.uiState.value.grid.tick
+        viewModel.sendIntent(MelodyEditIntent.OnAddLayer(MelodyInstrument.LEAD))
+        viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = 0, midi = 60))
+        (1..5).forEach { viewModel.sendIntent(MelodyEditIntent.OnDragNote(index = 0, startTick = grid * it, midi = 60 + it)) }
+        viewModel.sendIntent(MelodyEditIntent.OnGrabEnded)
+
+        viewModel.sendIntent(MelodyEditIntent.OnClickUndo)
+
+        assertEquals(MelodyNote(startTick = 0, lengthTick = grid, midi = 60), viewModel.notes.single())
+    }
+}

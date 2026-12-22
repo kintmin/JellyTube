@@ -1,0 +1,177 @@
+package com.kintmin.presentation.ui.melody_edit
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Redo
+import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import com.kintmin.designsystem.component.JellyTubeProgressIndicatorDefaults
+import com.kintmin.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
+import com.kintmin.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.layout.isCompactWindowHeight
+import com.kintmin.presentation.platform.rememberToaster
+import com.kintmin.presentation.ui.melody_edit.dialog.MelodyBpmDialog
+import com.kintmin.presentation.ui.melody_edit.dialog.MelodySaveDialog
+import com.kintmin.presentation.ui.melody_edit.view.MelodyNoteToolRow
+import com.kintmin.presentation.ui.melody_edit.view.MelodyTimelineView
+import com.kintmin.presentation.ui.melody_edit.view.MelodyTransportBar
+import org.koin.compose.viewmodel.koinViewModel
+
+@Composable
+fun MelodyEditScreen(
+    navigateToBack: () -> Unit,
+) {
+    val viewModel = koinViewModel<MelodyEditViewModel>()
+    val data by viewModel.uiState.collectAsState()
+    val toaster = rememberToaster()
+
+    LaunchedEffect(Unit) {
+        viewModel.eventFlow.collect { event ->
+            when (event) {
+                is MelodyEditEvent.ShowToast -> toaster.show(event.message)
+                MelodyEditEvent.NavigateToBack -> navigateToBack()
+            }
+        }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.sendIntent(MelodyEditIntent.OnStop) }
+
+    MelodyEditScreen(
+        navigateToBack = navigateToBack,
+        data = data,
+        sendIntent = viewModel::sendIntent,
+    )
+}
+
+@Composable
+fun MelodyEditScreen(
+    navigateToBack: () -> Unit,
+    data: MelodyEditUiState,
+    sendIntent: (MelodyEditIntent) -> Unit,
+) {
+    var isShowBpmDialog by remember { mutableStateOf(false) }
+    var isShowSaveDialog by remember { mutableStateOf(false) }
+    val isCompactHeight = isCompactWindowHeight()
+    val openedLayer = data.openedLayer
+
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = openedLayer != null,
+    ) {
+        sendIntent(MelodyEditIntent.OnCloseLayer)
+    }
+
+    MelodyBpmDialog(
+        isShow = isShowBpmDialog,
+        bpm = data.score.bpm,
+        onDismiss = { isShowBpmDialog = false },
+        onConfirm = {
+            isShowBpmDialog = false
+            sendIntent(MelodyEditIntent.OnChangeBpm(it))
+        },
+    )
+    MelodySaveDialog(
+        isShow = isShowSaveDialog,
+        defaultName = data.name,
+        hasOriginalSong = data.hasOriginalSong,
+        hasEditedAudio = data.hasEditedAudio,
+        onDismiss = { isShowSaveDialog = false },
+        onConfirm = {
+            isShowSaveDialog = false
+            sendIntent(MelodyEditIntent.OnConfirmSave(it))
+        },
+    )
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        topBar = {
+            DetailTopAppBar(
+                title = openedLayer?.instrument?.label ?: data.name,
+                overline = if (openedLayer != null) data.name else null,
+                onClickBack = { if (openedLayer != null) sendIntent(MelodyEditIntent.OnCloseLayer) else navigateToBack() },
+                expandedHeight = if (isCompactHeight) JellyTubeTopAppBarDefaults.compactHeight else JellyTubeTopAppBarDefaults.height,
+                actions = { EditActions(data = data, onClickSave = { isShowSaveDialog = true }, sendIntent = sendIntent) },
+            )
+        },
+    ) { innerPadding ->
+        if (data.isLoading) {
+            Box(modifier = Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color)
+            }
+            return@Scaffold
+        }
+        Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+            MelodyTimelineView(modifier = Modifier.weight(1f), data = data, sendIntent = sendIntent)
+            // 낮은 창에서는 음표 칸을 넓게 두려고 도구를 한 줄에 모은다.
+            if (isCompactHeight) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    MelodyTransportBar(data = data, onClickBpm = { isShowBpmDialog = true }, sendIntent = sendIntent)
+                    if (openedLayer != null) {
+                        MelodyNoteToolRow(modifier = Modifier.weight(1f), data = data, sendIntent = sendIntent)
+                    }
+                }
+            } else {
+                if (openedLayer != null) MelodyNoteToolRow(data = data, sendIntent = sendIntent)
+                MelodyTransportBar(data = data, onClickBpm = { isShowBpmDialog = true }, sendIntent = sendIntent)
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditActions(data: MelodyEditUiState, onClickSave: () -> Unit, sendIntent: (MelodyEditIntent) -> Unit) {
+    IconButton(onClick = { sendIntent(MelodyEditIntent.OnClickUndo) }, enabled = data.canUndo) {
+        Icon(imageVector = Icons.AutoMirrored.Rounded.Undo, contentDescription = "되돌리기")
+    }
+    IconButton(onClick = { sendIntent(MelodyEditIntent.OnClickRedo) }, enabled = data.canRedo) {
+        Icon(imageVector = Icons.AutoMirrored.Rounded.Redo, contentDescription = "다시하기")
+    }
+    TextButton(onClick = onClickSave, enabled = data.canSave, colors = JellyTubeButtonColors.text()) {
+        Text(if (data.isSaving) "저장 중" else "곡으로 저장")
+    }
+}
+
+@Preview
+@Composable
+private fun MelodyEditScreenLayerListPreview() {
+    JellyTubeTheme {
+        MelodyEditScreen(navigateToBack = {}, data = MelodyEditUiState.getMock(), sendIntent = {})
+    }
+}
+
+@Preview
+@Composable
+private fun MelodyEditScreenRollPreview() {
+    JellyTubeTheme {
+        MelodyEditScreen(
+            navigateToBack = {},
+            data = MelodyEditUiState.getMock().copy(openedLayerIndex = 0, selectedNoteIndex = 1),
+            sendIntent = {},
+        )
+    }
+}

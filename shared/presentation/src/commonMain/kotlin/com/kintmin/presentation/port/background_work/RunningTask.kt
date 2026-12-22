@@ -6,6 +6,7 @@ enum class RunningTask(val label: String) {
     LYRICS_VARIANT("가사 번역·음차"),
     ANOMALY_DATA_CHECK("이상 데이터 점검"),
     AUDIO_EDIT_SAVE("음원 편집 저장"),
+    MELODY_SAVE("멜로디 저장"),
     PC_FILE_SHARE("PC 연결"),
     BACKUP_RESTORE("백업 복원"),
     PLAYLIST_DOWNLOAD("재생목록 받기"),

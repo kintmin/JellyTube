@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.domain.melody_studio.rule.MelodyAudioSource
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.platform.textClipEntry
@@ -177,7 +178,7 @@ fun AudioMediaDetailInfoView(
             MetaField(
                 modifier = Modifier.padding(top = 12.dp, start = 16.dp, end = 16.dp),
                 label = "출처",
-                value = data.source,
+                value = if (MelodyAudioSource.isMelody(data.source)) "멜로디 만들기" else data.source,
             )
         }
     }

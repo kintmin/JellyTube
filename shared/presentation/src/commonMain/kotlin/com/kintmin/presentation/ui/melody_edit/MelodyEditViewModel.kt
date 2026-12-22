@@ -1,0 +1,374 @@
+package com.kintmin.presentation.ui.melody_edit
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
+import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
+import com.kintmin.domain.melody_studio.model.MelodyNote
+import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
+import com.kintmin.domain.melody_studio.model.MelodyProject
+import com.kintmin.domain.melody_studio.model.MelodyScore
+import com.kintmin.domain.melody_studio.usecase.FetchMelodyProjectFlowUseCase
+import com.kintmin.domain.melody_studio.usecase.FetchSavingMelodyProjectIdsFlowUseCase
+import com.kintmin.domain.melody_studio.usecase.ReleaseMelodySaveUseCase
+import com.kintmin.domain.melody_studio.usecase.ReserveMelodySaveUseCase
+import com.kintmin.domain.melody_studio.usecase.UpdateMelodyScoreUseCase
+import com.kintmin.presentation.app_scope.NotificationNotice
+import com.kintmin.presentation.mvi.EditHistory
+import com.kintmin.presentation.mvi.collectIntents
+import com.kintmin.presentation.port.background_work.StartMelodySave
+import com.kintmin.presentation.port.playback.MelodyPlayer
+import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.ui.melody_edit.navigation.MelodyEditScreenRoute
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlin.time.Duration.Companion.milliseconds
+
+class MelodyEditViewModel(
+    savedStateHandle: SavedStateHandle,
+    private val fetchMelodyProjectFlowUseCase: FetchMelodyProjectFlowUseCase,
+    private val fetchSavingMelodyProjectIdsFlowUseCase: FetchSavingMelodyProjectIdsFlowUseCase,
+    private val fetchAudioMediaDetailFlowUseCase: FetchAudioMediaDetailFlowUseCase,
+    private val updateMelodyScoreUseCase: UpdateMelodyScoreUseCase,
+    private val reserveMelodySaveUseCase: ReserveMelodySaveUseCase,
+    private val releaseMelodySaveUseCase: ReleaseMelodySaveUseCase,
+    private val startMelodySave: StartMelodySave,
+    private val melodyPlayer: MelodyPlayer,
+    private val playbackController: PlaybackController,
+    private val notificationNotice: NotificationNotice,
+    /** 화면을 나가면서 시작한 자동 저장이 화면과 함께 취소되면 마지막 음표를 잃는다. */
+    private val autoSaveScope: CoroutineScope,
+) : ViewModel() {
+
+    private val projectId = savedStateHandle.toRoute<MelodyEditScreenRoute>().projectId
+
+    private val _uiState = MutableStateFlow(MelodyEditUiState())
+    val uiState: StateFlow<MelodyEditUiState> = _uiState.asStateFlow()
+
+    private val eventChannel = Channel<MelodyEditEvent>(Channel.BUFFERED)
+    val eventFlow: Flow<MelodyEditEvent> = eventChannel.receiveAsFlow()
+
+    private val history = EditHistory<MelodyScore>()
+
+    /** 저장을 맡긴 마지막 악보. 실패하면 비워 다음 기회에 다시 저장한다. */
+    private var storedScore: MelodyScore? = null
+    private var autoSaveTimer: Job? = null
+    private var autoSave: Job? = null
+
+    /** 먼저 맡긴 옛 악보가 나중에 써지지 않게 한다. */
+    private val autoSaveMutex = Mutex()
+
+    init {
+        viewModelScope.launch { observeProject() }
+        viewModelScope.launch { observeEditedAudio() }
+        viewModelScope.launch {
+            fetchSavingMelodyProjectIdsFlowUseCase().collect { ids -> _uiState.update { it.copy(isSaving = projectId in ids) } }
+        }
+        viewModelScope.launch { pollPosition() }
+    }
+
+    private val intents = Channel<MelodyEditIntent>(Channel.UNLIMITED)
+
+    init {
+        intents.collectIntents(viewModelScope, ::handleIntent)
+    }
+
+    fun sendIntent(intent: MelodyEditIntent) {
+        intents.trySend(intent)
+    }
+
+    private fun handleIntent(intent: MelodyEditIntent) {
+        when (intent) {
+            MelodyEditIntent.OnClickPlayPause -> togglePlayback()
+            is MelodyEditIntent.OnSeek -> seek(intent.positionMs)
+            is MelodyEditIntent.OnChangeBpm -> edit { it.copy(score = it.score.copy(bpm = intent.bpm)) }
+
+            is MelodyEditIntent.OnAddLayer -> edit {
+                if (!it.canAddLayer) return@edit it
+                it.copy(
+                    score = it.score.copy(layers = it.score.layers + MelodyNoteLayer(intent.instrument)),
+                    openedLayerIndex = it.score.layers.size,
+                    selectedNoteIndex = null,
+                )
+            }
+
+            is MelodyEditIntent.OnDeleteLayer -> edit {
+                it.copy(score = it.score.copy(layers = it.score.layers.filterIndexed { index, _ -> index != intent.index }))
+            }
+
+            is MelodyEditIntent.OnOpenLayer ->
+                _uiState.update { it.copy(openedLayerIndex = intent.index, selectedNoteIndex = null) }
+
+            MelodyEditIntent.OnCloseLayer -> _uiState.update { it.copy(openedLayerIndex = null, selectedNoteIndex = null) }
+
+            is MelodyEditIntent.OnSelectGrid -> _uiState.update { it.copy(grid = intent.grid) }
+            is MelodyEditIntent.OnTapKey -> preview(intent.midi)
+            is MelodyEditIntent.OnTapNote -> tapNote(intent.index)
+            is MelodyEditIntent.OnTapEmpty -> insertNote(intent.tick, intent.midi)
+            is MelodyEditIntent.OnDragNote -> dragNote(intent)
+
+            is MelodyEditIntent.OnDragNoteEnd -> editNote(intent.index) { note, grid ->
+                val endTick = nearestGridTick(intent.endTick, grid)
+                note.copy(lengthTick = (endTick - note.startTick).coerceAtLeast(grid))
+            }
+
+            MelodyEditIntent.OnGrabEnded -> history.endGesture()
+
+            MelodyEditIntent.OnClickDeleteNote -> _uiState.value.selectedNoteIndex?.let(::deleteNote)
+
+            MelodyEditIntent.OnClickUndo -> history.undo(_uiState.value.score)?.let(::restore)
+            MelodyEditIntent.OnClickRedo -> history.redo(_uiState.value.score)?.let(::restore)
+
+            MelodyEditIntent.OnStop -> {
+                if (_uiState.value.isPlaying) pause()
+                store()
+            }
+
+            is MelodyEditIntent.OnConfirmSave -> saveAsSong(intent.newMediaName)
+        }
+    }
+
+    private suspend fun observeProject() {
+        fetchMelodyProjectFlowUseCase(projectId).collect { project ->
+            if (project == null) {
+                if (_uiState.value.isLoading) eventChannel.send(MelodyEditEvent.ShowToast("프로젝트를 열지 못했습니다."))
+                eventChannel.send(MelodyEditEvent.NavigateToBack)
+                return@collect
+            }
+            _uiState.update { it.copy(name = project.name, hasOriginalSong = project.audioMediaId != null) }
+            if (_uiState.value.isLoading) open(project)
+        }
+    }
+
+    private fun open(project: MelodyProject) {
+        storedScore = project.score
+        _uiState.update { it.copy(isLoading = false, score = project.score) }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun observeEditedAudio() {
+        fetchMelodyProjectFlowUseCase(projectId)
+            .map { it?.audioMediaId }
+            .distinctUntilChanged()
+            .flatMapLatest { audioMediaId ->
+                if (audioMediaId == null) return@flatMapLatest flowOf(false)
+                fetchAudioMediaDetailFlowUseCase(audioMediaId)
+                    .map { it.firstOrNull()?.audioMedia?.editedAudioFileFullPath != null }
+            }
+            .collect { hasEditedAudio -> _uiState.update { it.copy(hasEditedAudio = hasEditedAudio) } }
+    }
+
+    private fun tapNote(index: Int) {
+        val layer = _uiState.value.openedLayer ?: return
+        val note = layer.notes.getOrNull(index) ?: return
+        if (layer.instrument.isDrums) {
+            deleteNote(index)
+        } else {
+            _uiState.update { it.copy(selectedNoteIndex = index) }
+            preview(note.midi)
+        }
+    }
+
+    private fun insertNote(tick: Int, midi: Int) {
+        val isInserted = editLayer { layer, state ->
+            val grid = state.grid.tick
+            val note = MelodyNote(startTick = tick / grid * grid, lengthTick = grid, midi = midi)
+            state.copy(selectedNoteIndex = layer.notes.size.takeUnless { layer.instrument.isDrums }) to
+                layer.copy(notes = layer.notes + note)
+        }
+        if (isInserted) preview(midi)
+    }
+
+    private fun dragNote(intent: MelodyEditIntent.OnDragNote) {
+        val previousMidi = _uiState.value.openedLayer?.notes?.getOrNull(intent.index)?.midi
+        editNote(intent.index) { note, grid ->
+            note.copy(startTick = nearestGridTick(intent.startTick, grid), midi = intent.midi)
+        }
+        if (previousMidi != null && previousMidi != intent.midi) preview(intent.midi)
+    }
+
+    private fun deleteNote(index: Int) {
+        editLayer { layer, state ->
+            state.copy(selectedNoteIndex = null) to layer.copy(notes = layer.notes.filterIndexed { i, _ -> i != index })
+        }
+    }
+
+    private fun nearestGridTick(tick: Int, grid: Int): Int = ((tick + grid / 2) / grid * grid).coerceAtLeast(0)
+
+    private fun editNote(index: Int, transform: (note: MelodyNote, grid: Int) -> MelodyNote) {
+        editLayer(isGesture = true) { layer, state ->
+            state to layer.copy(
+                notes = layer.notes.mapIndexed { i, note -> if (i == index) transform(note, state.grid.tick) else note },
+            )
+        }
+    }
+
+    private fun editLayer(
+        isGesture: Boolean = false,
+        transform: (MelodyNoteLayer, MelodyEditUiState) -> Pair<MelodyEditUiState, MelodyNoteLayer>,
+    ): Boolean = edit(isGesture) { state ->
+        val layerIndex = state.openedLayerIndex ?: return@edit state
+        val layer = state.openedLayer ?: return@edit state
+        val (newState, newLayer) = transform(layer, state)
+        newState.copy(
+            score = state.score.copy(
+                layers = state.score.layers.mapIndexed { i, it -> if (i == layerIndex) newLayer else it },
+            ),
+        )
+    }
+
+    /** 악보가 바뀌었을 때만 되돌릴 자리를 남기고 소리와 저장에 반영한다. */
+    private fun edit(isGesture: Boolean = false, transform: (MelodyEditUiState) -> MelodyEditUiState): Boolean {
+        val before = _uiState.value
+        if (before.isLoading) return false
+        val after = transform(before)
+        if (after.score == before.score) return false
+        if (isGesture) history.recordOnce(before.score) else history.record(before.score)
+        publish(after)
+        return true
+    }
+
+    private fun restore(score: MelodyScore) {
+        val state = _uiState.value
+        publish(
+            state.copy(
+                score = score,
+                openedLayerIndex = state.openedLayerIndex?.takeIf { it in score.layers.indices },
+                selectedNoteIndex = null,
+            ),
+        )
+    }
+
+    private fun publish(state: MelodyEditUiState) {
+        val previousBpm = _uiState.value.score.bpm
+        val bpm = state.score.bpm
+        if (bpm != previousBpm && _uiState.value.isPlaying) pause()
+        _uiState.update {
+            state.copy(
+                canUndo = history.canUndo,
+                canRedo = history.canRedo,
+                isPlaying = it.isPlaying,
+                // 빠르기가 바뀌어도 같은 박에 머문다.
+                positionMs = it.positionMs * previousBpm / bpm,
+            )
+        }
+        if (_uiState.value.isPlaying) melodyPlayer.setScore(state.score)
+        autoSaveTimer?.cancel()
+        autoSaveTimer = viewModelScope.launch {
+            delay(AUTO_SAVE_DELAY)
+            store()
+        }
+    }
+
+    private fun store() {
+        autoSaveTimer?.cancel()
+        val state = _uiState.value
+        if (state.isLoading || state.score == storedScore) return
+        storedScore = state.score
+        autoSave = autoSaveScope.launch {
+            autoSaveMutex.withLock { updateMelodyScoreUseCase(projectId, state.score) }.onFailure {
+                storedScore = null
+                eventChannel.trySend(MelodyEditEvent.ShowToast("멜로디를 저장하지 못했습니다. 저장 공간을 확인해 주세요."))
+            }
+        }
+    }
+
+    /** 재생 중에는 고친 음표가 이미 곡 안에서 들린다. */
+    private fun preview(midi: Int) {
+        val instrument = _uiState.value.openedLayer?.instrument ?: return
+        if (!_uiState.value.isPlaying) melodyPlayer.previewNote(instrument, midi)
+    }
+
+    private fun seek(positionMs: Long) {
+        val state = _uiState.value
+        val clamped = positionMs.coerceIn(0, state.timelineMs)
+        _uiState.update { it.copy(positionMs = clamped) }
+        if (state.isPlaying) melodyPlayer.play(state.score, clamped)
+    }
+
+    private fun togglePlayback() {
+        val state = _uiState.value
+        if (state.isPlaying) {
+            pause()
+            return
+        }
+        if (state.score.isSilent) return
+        // 마지막 음 뒤에서 누르면 처음부터 듣는 것으로 본다.
+        val startAtMs = state.positionMs.takeIf { it < state.score.msOf(state.score.endTick) } ?: 0L
+        if (playbackController.isPlaying) playbackController.pause()
+        melodyPlayer.play(state.score, startAtMs)
+        _uiState.update { it.copy(isPlaying = true, positionMs = startAtMs) }
+    }
+
+    private fun pause() {
+        // 위치는 폴링 간격만큼 늦으므로 멈춘 자리를 재생기에서 직접 읽는다.
+        val positionMs = melodyPlayer.currentPositionMs
+        melodyPlayer.pause()
+        _uiState.update { it.copy(isPlaying = false, positionMs = positionMs ?: it.positionMs) }
+    }
+
+    private suspend fun pollPosition() {
+        while (true) {
+            if (_uiState.value.isPlaying) {
+                val isPlaying = melodyPlayer.isPlaying
+                val positionMs = melodyPlayer.currentPositionMs
+                _uiState.update { it.copy(isPlaying = isPlaying, positionMs = positionMs ?: it.positionMs) }
+            }
+            delay(POSITION_POLLING_INTERVAL)
+        }
+    }
+
+    /** 소리를 만드는 데 수십 초가 걸려 백그라운드 작업에 맡기고 화면을 닫는다. */
+    private fun saveAsSong(newMediaName: String?) {
+        if (!_uiState.value.canSave) return
+        viewModelScope.launch {
+            // 백그라운드 작업은 저장된 악보를 읽는다.
+            store()
+            autoSave?.join()
+            if (storedScore != _uiState.value.score) return@launch
+
+            reserveMelodySaveUseCase(projectId).onFailure {
+                eventChannel.send(MelodyEditEvent.ShowToast(it.message.toString()))
+                return@launch
+            }
+            startMelodySave.start(projectId, newMediaName)
+                .onSuccess {
+                    notificationNotice.onResultWorkStarted()
+                    eventChannel.send(MelodyEditEvent.ShowToast("저장을 시작했어요. 완료되면 알려드릴게요."))
+                    eventChannel.send(MelodyEditEvent.NavigateToBack)
+                }
+                .onFailure {
+                    releaseMelodySaveUseCase(projectId)
+                    eventChannel.send(MelodyEditEvent.ShowToast(it.message ?: "저장을 시작하지 못했습니다."))
+                }
+        }
+    }
+
+    override fun onCleared() {
+        store()
+        melodyPlayer.release()
+        super.onCleared()
+    }
+
+    private companion object {
+        val AUTO_SAVE_DELAY = 1_000.milliseconds
+        val POSITION_POLLING_INTERVAL = 100.milliseconds
+    }
+}

@@ -43,6 +43,7 @@ import com.kintmin.domain.listen_history.repository.ListenHistoryRepository
 import com.kintmin.domain.listening_mode.repository.ListeningModeRepository
 import com.kintmin.domain.lyrics.repository.LyricsRepository
 import com.kintmin.domain.lyrics.repository.LyricsTranslationRepository
+import com.kintmin.domain.melody_studio.repository.MelodyProjectRepository
 import com.kintmin.domain.playback.repository.PlaybackRepository
 import com.kintmin.domain.playlist.repository.PlaylistRepository
 import com.kintmin.domain.secret_mode.repository.SecretModeRepository
@@ -88,6 +89,7 @@ val dataCommonModule: Module = module {
     single { get<JellyTubeDatabase>().listenEventDao() }
     single { get<JellyTubeDatabase>().audioEditProjectDao() }
     single { get<JellyTubeDatabase>().karaokePitchDao() }
+    single { get<JellyTubeDatabase>().melodyProjectDao() }
     single { get<JellyTubeDatabase>().thumbnailEditProjectDao() }
     singleOf(::AudioMediaFacade)
 
@@ -106,6 +108,7 @@ val dataCommonModule: Module = module {
     singleOf(::LyricsTranslationRepositoryImpl) bind LyricsTranslationRepository::class
     singleOf(::KaraokeNumberRepositoryImpl) bind KaraokeNumberRepository::class
     single<KaraokePitchRepository> { KaraokePitchRepositoryImpl(client = get(), estimator = get(), karaokePitchDao = get()) }
+    singleOf(::MelodyProjectRepositoryImpl) bind MelodyProjectRepository::class
     singleOf(::AppUpdateRepositoryImpl) bind AppUpdateRepository::class
     singleOf(::PlaylistRepositoryImpl) bind PlaylistRepository::class
     singleOf(::SecretModeRepositoryImpl) bind SecretModeRepository::class

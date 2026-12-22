@@ -17,6 +17,7 @@ import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.karaoke_number.usecase.ApplyKaraokeNumberToAudioMediaUseCase
 import com.kintmin.domain.karaoke_number.usecase.DeleteAudioMediaKaraokeNumberUseCase
 import com.kintmin.domain.listen_history.usecase.GetAudioMediaListeningUseCase
+import com.kintmin.domain.melody_studio.usecase.FetchMelodyProjectIdByAudioMediaIdFlowUseCase
 import com.kintmin.presentation.extension.aspectRatio
 import com.kintmin.presentation.extension.displayName
 import com.kintmin.presentation.extension.resolutionText
@@ -45,6 +46,7 @@ class AudioMediaDetailViewModel constructor(
     fetchAudioMediaDetailFlowUseCase: FetchAudioMediaDetailFlowUseCase,
     observeAudioEditSavingUseCase: ObserveAudioEditSavingUseCase,
     getAudioMediaListeningUseCase: GetAudioMediaListeningUseCase,
+    fetchMelodyProjectIdByAudioMediaIdFlowUseCase: FetchMelodyProjectIdByAudioMediaIdFlowUseCase,
     private val fetchAudioFileSizeUseCase: FetchAudioFileSizeUseCase,
     private val fetchAudioFileExtUseCase: FetchAudioFileExtUseCase,
     private val moveAudioMediaToDeviceUseCase: MoveAudioMediaToDeviceUseCase,
@@ -90,11 +92,16 @@ class AudioMediaDetailViewModel constructor(
 
     val uiState: StateFlow<AudioMediaDetailUiState> = combine(
         detailFlow.filterNotNull(),
-        combine(observeAudioEditSavingUseCase(audioMediaId), getAudioMediaListeningUseCase(audioMediaId), ::Pair),
+        combine(
+            observeAudioEditSavingUseCase(audioMediaId),
+            getAudioMediaListeningUseCase(audioMediaId),
+            fetchMelodyProjectIdByAudioMediaIdFlowUseCase().map { it[audioMediaId] },
+            ::Triple,
+        ),
         combine(isDeleting, isMovingToDevice, ::Pair),
         audioFileInfo,
         imageFileInfo,
-    ) { detail, (isAudioEditSaving, listening), (isDeleting, isMovingToDevice), (audioFileExt, audioFileSizeText), (imagePath, imageInfo) ->
+    ) { detail, (isAudioEditSaving, listening, melodyProjectId), (isDeleting, isMovingToDevice), (audioFileExt, audioFileSizeText), (imagePath, imageInfo) ->
         val state = detail.toAudioMediaDetailUiState()
         if (state.imageFileFullPath != imagePath) return@combine null
         state.copy(
@@ -105,6 +112,7 @@ class AudioMediaDetailViewModel constructor(
             audioFileSizeText = audioFileSizeText,
             canMoveToDevice = state.canMoveToDevice && !isMovingToDevice,
             isAudioEditSaving = isAudioEditSaving,
+            melodyProjectId = melodyProjectId,
             playCount = listening.playCount,
             listenedText = listening.listened.toListenedText(),
             isDeleting = isDeleting,

@@ -29,6 +29,8 @@ internal class ChipSynth(
     private val tailFrames = (sampleRate *
         if (patch.waveform == ChipWaveform.DRUM_KIT) ChipVoice.LONGEST_DRUM_SECONDS else patch.releaseMs / 1000.0).toLong()
 
+    val lengthFrames: Long = this.notes.maxOfOrNull { it.endFrame + tailFrames } ?: 0L
+
     private val gain = 10.0.pow(patch.gainDb / 20) * OUTPUT_LEVEL * sqrt(2.0)
     private val leftGain = gain * cos((patch.pan + 100) / 400.0 * PI)
     private val rightGain = gain * sin((patch.pan + 100) / 400.0 * PI)
