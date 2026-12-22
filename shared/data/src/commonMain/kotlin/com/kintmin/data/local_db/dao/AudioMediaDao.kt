@@ -52,6 +52,9 @@ interface AudioMediaDao {
     @Query("SELECT *, id IN ($SECRET_AUDIO_MEDIA_IDS) AS isSecret FROM AUDIO_MEDIA")
     fun getAudioMediaWithSecretListFlow(): Flow<List<AudioMediaWithSecretDto>>
 
+    @Query("SELECT *, id IN ($SECRET_AUDIO_MEDIA_IDS) AS isSecret FROM AUDIO_MEDIA WHERE id = :id")
+    fun getAudioMediaWithSecretFlow(id: Int): Flow<AudioMediaWithSecretDto?>
+
     @Query("SELECT * FROM AUDIO_MEDIA")
     suspend fun getAll(): List<AudioMediaEntity>
 

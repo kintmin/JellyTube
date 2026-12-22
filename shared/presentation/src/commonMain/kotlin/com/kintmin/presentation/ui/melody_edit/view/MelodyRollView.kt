@@ -177,7 +177,7 @@ private fun RollCanvas(
 private fun MelodyRollViewPreview() {
     JellyTubeTheme {
         val data = MelodyEditUiState.getMock().copy(openedLayerIndex = 0, selectedNoteIndex = 2)
-        val layer = data.score.layers.first()
+        val layer = data.openedLayer ?: return@JellyTubeTheme
         val viewport = rememberTimelineViewportState(initialVisibleMs = 4_000, maxVisibleRatio = 1f)
             .apply { updateContent(data.timelineMs); updateWidth(800f) }
         MelodyRollView(

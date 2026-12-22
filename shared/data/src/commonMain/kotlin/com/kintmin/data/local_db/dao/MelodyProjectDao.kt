@@ -29,6 +29,9 @@ ORDER BY changedTime DESC
     @Query("SELECT * FROM MELODY_PROJECT WHERE audioMediaId IS NOT NULL")
     fun getLinkedListFlow(): Flow<List<MelodyProjectEntity>>
 
+    @Query("SELECT * FROM MELODY_PROJECT")
+    suspend fun getAll(): List<MelodyProjectEntity>
+
     @Insert
     suspend fun insert(entity: MelodyProjectEntity): Long
 

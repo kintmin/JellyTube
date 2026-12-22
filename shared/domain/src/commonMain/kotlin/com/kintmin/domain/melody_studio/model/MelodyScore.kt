@@ -5,12 +5,21 @@ import com.kintmin.domain.melody_studio.model.MelodyNote.Companion.TICKS_PER_BEA
 /** 프로젝트에 담기는 내용 전부. */
 data class MelodyScore(
     val bpm: Int = DEFAULT_BPM,
-    val layers: List<MelodyNoteLayer> = emptyList(),
+    val layers: List<MelodyLayer> = emptyList(),
 ) {
-    val endTick: Int get() = layers.maxOfOrNull { layer -> layer.notes.maxOfOrNull { it.endTick } ?: 0 } ?: 0
+    val endMs: Long
+        get() = layers.maxOfOrNull { layer ->
+            when (layer) {
+                is MelodyNoteLayer -> msOf(layer.notes.maxOfOrNull { it.endTick } ?: 0)
+                is MelodyAudioLayer -> if (layer.hasSound) layer.timeline.endMs else 0
+            }
+        } ?: 0
 
     /** 저장해도 들릴 것이 없다. */
-    val isSilent: Boolean get() = layers.all { it.isMuted || it.volume == 0f || it.notes.isEmpty() }
+    val isSilent: Boolean get() = layers.all { it.isMuted || it.volume == 0f || !it.hasSound }
+
+    val materials: Set<MelodyMaterial>
+        get() = layers.filterIsInstance<MelodyAudioLayer>().map { it.material }.toSet()
 
     fun msOf(tick: Int): Long = tick * 60_000L / (bpm * TICKS_PER_BEAT)
 

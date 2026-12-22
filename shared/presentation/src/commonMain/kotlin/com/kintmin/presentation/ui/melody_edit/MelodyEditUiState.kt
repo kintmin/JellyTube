@@ -30,16 +30,16 @@ data class MelodyEditUiState(
     val hasOriginalSong: Boolean = false,
     val hasAudioEdit: Boolean = false,
 ) {
-    val openedLayer: MelodyNoteLayer? get() = openedLayerIndex?.let(score.layers::getOrNull)
+    val openedLayer: MelodyNoteLayer? get() = openedLayerIndex?.let(score.layers::getOrNull) as? MelodyNoteLayer
 
     val canAddLayer: Boolean get() = score.layers.size < MelodyScore.MAX_LAYER_COUNT
 
     val canSave: Boolean get() = !isLoading && !isSaving && !score.isSilent
 
-    /** 마지막 음표 뒤로 몇 마디를 비워, 이어서 찍을 자리가 늘 있게 한다. */
+    /** 마지막 소리 뒤로 몇 마디를 비워, 이어서 찍을 자리가 늘 있게 한다. */
     val timelineMs: Long
         get() {
-            val usedBars = (score.endTick + MelodyScore.TICKS_PER_BAR - 1) / MelodyScore.TICKS_PER_BAR
+            val usedBars = (score.tickAt(score.endMs) + MelodyScore.TICKS_PER_BAR - 1) / MelodyScore.TICKS_PER_BAR
             return score.msOf(maxOf(usedBars + SPARE_BARS, MIN_BARS) * MelodyScore.TICKS_PER_BAR)
         }
 

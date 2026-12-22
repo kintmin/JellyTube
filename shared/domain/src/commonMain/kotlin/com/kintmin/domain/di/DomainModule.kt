@@ -78,6 +78,7 @@ val domainModule: Module = module {
     factoryOf(::ReserveMelodySaveUseCase)
     factoryOf(::ReleaseMelodySaveUseCase)
     factoryOf(::SaveMelodyProjectUseCase)
+    factoryOf(::OpenMelodySoundUseCase)
     factoryOf(::OpenMigrationSendUseCase)
     factoryOf(::CloseMigrationSendUseCase)
     factoryOf(::FetchMigrationSendStatusUseCase)

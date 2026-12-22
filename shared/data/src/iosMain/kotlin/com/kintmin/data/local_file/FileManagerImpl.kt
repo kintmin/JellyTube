@@ -128,19 +128,40 @@ internal class FileManagerImpl : FileManager {
      * 고른 폴더 안의 음원([PickedFolderAudio])은 사용자 원본이라 임시 폴더로 복사한 뒤 그 사본을 옮긴다.
      */
     override suspend fun copyAudioFromContentUri(contentUriString: String): Result<CopiedAudioDto> = suspendRunCatching {
+        withContext(Dispatchers.IO) { withLocalCopy(contentUriString) { importByMoving(it) } }
+    }
+
+    override suspend fun copyMelodyMaterial(contentUriString: String): Result<String> = suspendRunCatching {
         withContext(Dispatchers.IO) {
-            val picked = PickedFolderAudio.decode(contentUriString)
-                ?: return@withContext importByMoving(
-                    contentUriString.toLocalFilePath() ?: error("파일 주소를 해석할 수 없습니다."),
-                )
-            val stagingDir = NSTemporaryDirectory() + NSUUID().UUIDString()
-            try {
-                importByMoving(copyPickedFolderAudio(picked, stagingDir))
-            } finally {
-                NSFileManager.defaultManager.removeItemAtPath(stagingDir, error = null)
+            withLocalCopy(contentUriString) { sourcePath ->
+                val fileNameWithExt = "${NSUUID().UUIDString()}.${audioExtOf(sourcePath)}"
+                val targetPath = getMelodyMaterialFullPath(fileNameWithExt).getOrThrow()
+                if (!NSFileManager.defaultManager.moveItemAtPath(sourcePath, toPath = targetPath, error = null)) {
+                    error("파일을 저장할 수 없습니다.")
+                }
+                fileNameWithExt
             }
         }
     }
+
+    override fun getMelodyMaterialFullPath(fileNameWithExt: String) = core.getMelodyMaterialFullPath(fileNameWithExt)
+
+    override suspend fun listMelodyMaterialFullPaths() = core.listMelodyMaterialFullPaths()
+
+    /** 고른 음원을 앱이 옮겨도 되는 파일로 만들어 [block] 에 넘긴다. */
+    private inline fun <T> withLocalCopy(contentUriString: String, block: (path: String) -> T): T {
+        val picked = PickedFolderAudio.decode(contentUriString)
+            ?: return block(contentUriString.toLocalFilePath() ?: error("파일 주소를 해석할 수 없습니다."))
+        val stagingDir = NSTemporaryDirectory() + NSUUID().UUIDString()
+        try {
+            return block(copyPickedFolderAudio(picked, stagingDir))
+        } finally {
+            NSFileManager.defaultManager.removeItemAtPath(stagingDir, error = null)
+        }
+    }
+
+    private fun audioExtOf(path: String): String =
+        path.substringAfterLast('/').substringAfterLast('.', "").lowercase().ifBlank { DEFAULT_AUDIO_EXT }
 
     override suspend fun listPickedFolderAudio(folderId: String): Result<List<String>> = suspendRunCatching {
         withContext(Dispatchers.IO) {
@@ -187,7 +208,7 @@ internal class FileManagerImpl : FileManager {
     }
 
     private suspend fun importByMoving(sourcePath: String): CopiedAudioDto {
-        val ext = sourcePath.substringAfterLast('/').substringAfterLast('.', "").lowercase().ifBlank { DEFAULT_AUDIO_EXT }
+        val ext = audioExtOf(sourcePath)
         val fileName = NSUUID().UUIDString()
         val fileNameWithExt = "$fileName.$ext"
         val targetPath = audioDir() + "/$fileNameWithExt"
@@ -353,6 +374,7 @@ private object IosAppDirectories : AppDirectories {
     override fun lyric() = documents() / AppDirectories.LYRIC_DIR_NAME
     override fun log() = documents() / AppDirectories.LOG_DIR_NAME
     override fun migrationStaging() = documents() / AppDirectories.MIGRATION_STAGING_DIR_NAME
+    override fun melodyMaterial() = documents() / AppDirectories.MELODY_MATERIAL_DIR_NAME
     override fun installId() = documents() / BackupFiles.INSTALL_ID_DIR_NAME
 
     private fun documents(): Path {

@@ -1,14 +1,20 @@
 package com.kintmin.presentation.port.playback
 
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
+import com.kintmin.domain.melody_studio.port.MelodyPcm
 import com.kintmin.domain.melody_studio.rule.MelodyMixer
 import kotlin.concurrent.Volatile
 
 /** 재생기의 소리 스레드가 [render] 로 출력 버퍼를 이어 채운다. [setScore] 는 다른 스레드에서 불러도 된다. */
-class MelodyStream(score: MelodyScore, startAtMs: Long) {
+class MelodyStream(
+    score: MelodyScore,
+    startAtMs: Long,
+    private val pcmOf: (MelodyMaterial) -> MelodyPcm?,
+) {
 
     @Volatile
     private var requested = score
@@ -34,14 +40,24 @@ class MelodyStream(score: MelodyScore, startAtMs: Long) {
     }
 
     private fun mixerOf(score: MelodyScore) =
-        MelodyMixer(score.layers, score.bpm.toDouble(), SAMPLE_RATE).also { it.seekTo(frame) }
+        MelodyMixer(score.layers, score.bpm.toDouble(), SAMPLE_RATE) { pcmOf(it)?.let(::QuietPcm) }.also { it.seekTo(frame) }
 
     companion object {
         const val SAMPLE_RATE = 48_000
 
         fun ofNote(instrument: MelodyInstrument, midi: Int): MelodyStream {
             val note = MelodyNote(startTick = 0, lengthTick = MelodyNote.TICKS_PER_BEAT / 2, midi = midi)
-            return MelodyStream(MelodyScore(layers = listOf(MelodyNoteLayer(instrument, listOf(note)))), startAtMs = 0)
+            return MelodyStream(MelodyScore(layers = listOf(MelodyNoteLayer(instrument, listOf(note)))), startAtMs = 0, pcmOf = { null })
         }
+    }
+}
+
+/** 재생하는 사이 음원이 닫히면 소리 스레드가 죽지 않고 그 레이어만 조용해진다. 저장은 빠진 소리를 알아야 하므로 감싸지 않는다. */
+private class QuietPcm(private val pcm: MelodyPcm) : MelodyPcm {
+
+    override val sampleRate: Int get() = pcm.sampleRate
+
+    override fun read(startFrame: Long, out: FloatArray, frameCount: Int) {
+        runCatching { pcm.read(startFrame, out, frameCount) }.onFailure { out.fill(0f, 0, frameCount * 2) }
     }
 }

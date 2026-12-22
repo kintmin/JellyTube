@@ -63,6 +63,7 @@ internal fun MelodyLayerListView(
     val scrollState = rememberScrollState()
     Column(modifier = modifier.verticalScroll(scrollState)) {
         data.score.layers.forEachIndexed { index, layer ->
+            if (layer !is MelodyNoteLayer) return@forEachIndexed
             Row(modifier = Modifier.height(LAYER_HEIGHT)) {
                 LayerHeader(
                     layer = layer,

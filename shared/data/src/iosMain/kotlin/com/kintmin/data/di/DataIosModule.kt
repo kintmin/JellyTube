@@ -11,6 +11,8 @@ import com.kintmin.data.device.DeviceStatusImpl
 import com.kintmin.data.device.localDeviceName
 import com.kintmin.data.engine.aac_encoder.AacEncoder
 import com.kintmin.data.engine.aac_encoder.AacEncoderImpl
+import com.kintmin.data.engine.melody_sound.MelodySoundOpener
+import com.kintmin.data.engine.melody_sound.MelodySoundOpenerImpl
 import com.kintmin.data.engine.audio_editor.AudioEditor
 import com.kintmin.data.engine.audio_editor.AudioEditorImpl
 import com.kintmin.data.engine.pitch.IosPitchEstimator
@@ -61,6 +63,7 @@ fun dataIosModule(
     }
     single<AudioEditor> { AudioEditorImpl() }
     single<AacEncoder> { AacEncoderImpl() }
+    single<MelodySoundOpener> { MelodySoundOpenerImpl() }
     single<PitchEstimator> { IosPitchEstimator(pitchEstimatorBridge, downloadedAssetsDirectory(get()) / KARAOKE_PITCH) }
     single<FileManager> { FileManagerImpl() }
     single<BackupFolderAccess> { BookmarkBackupFolderAccess() }

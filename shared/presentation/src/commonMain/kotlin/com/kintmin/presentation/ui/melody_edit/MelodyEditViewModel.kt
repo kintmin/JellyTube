@@ -5,12 +5,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyProject
 import com.kintmin.domain.melody_studio.model.MelodyScore
+import com.kintmin.domain.melody_studio.model.MelodySound
+import com.kintmin.domain.melody_studio.port.MelodyPcm
 import com.kintmin.domain.melody_studio.usecase.FetchMelodyProjectFlowUseCase
 import com.kintmin.domain.melody_studio.usecase.FetchSavingMelodyProjectIdsFlowUseCase
+import com.kintmin.domain.melody_studio.usecase.OpenMelodySoundUseCase
 import com.kintmin.domain.melody_studio.usecase.ReleaseMelodySaveUseCase
 import com.kintmin.domain.melody_studio.usecase.ReserveMelodySaveUseCase
 import com.kintmin.domain.melody_studio.usecase.UpdateMelodyScoreUseCase
@@ -39,6 +43,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.concurrent.Volatile
 import kotlin.time.Duration.Companion.milliseconds
 
 class MelodyEditViewModel(
@@ -46,6 +51,7 @@ class MelodyEditViewModel(
     private val fetchMelodyProjectFlowUseCase: FetchMelodyProjectFlowUseCase,
     private val fetchSavingMelodyProjectIdsFlowUseCase: FetchSavingMelodyProjectIdsFlowUseCase,
     private val fetchAudioMediaDetailFlowUseCase: FetchAudioMediaDetailFlowUseCase,
+    private val openMelodySoundUseCase: OpenMelodySoundUseCase,
     private val updateMelodyScoreUseCase: UpdateMelodyScoreUseCase,
     private val reserveMelodySaveUseCase: ReserveMelodySaveUseCase,
     private val releaseMelodySaveUseCase: ReleaseMelodySaveUseCase,
@@ -78,8 +84,16 @@ class MelodyEditViewModel(
     /** 먼저 맡긴 옛 악보가 나중에 써지지 않게 한다. */
     private val autoSaveMutex = Mutex()
 
+    /** 한 번 연 음원은 화면을 나갈 때까지 열어 둔다. 레이어를 지웠다가 실행 취소하면 다시 풀지 않는다. */
+    private val soundJobs = mutableMapOf<MelodyMaterial, Job>()
+
+    /** 소리 스레드가 읽는다. */
+    @Volatile
+    private var sounds: Map<MelodyMaterial, MelodySound> = emptyMap()
+
     init {
         viewModelScope.launch { observeProject() }
+        viewModelScope.launch { _uiState.map { it.score.materials }.distinctUntilChanged().collect(::openSounds) }
         viewModelScope.launch { observeEditedAudio() }
         viewModelScope.launch {
             fetchSavingMelodyProjectIdsFlowUseCase().collect { ids -> _uiState.update { it.copy(isSaving = projectId in ids) } }
@@ -165,6 +179,16 @@ class MelodyEditViewModel(
         storedScore = project.score
         _uiState.update { it.copy(isLoading = false, score = project.score) }
     }
+
+    private fun openSounds(materials: Set<MelodyMaterial>) {
+        for (material in materials) {
+            soundJobs.getOrPut(material) {
+                viewModelScope.launch { openMelodySoundUseCase(material).collect { sounds = sounds + (material to it) } }
+            }
+        }
+    }
+
+    private fun pcmOf(material: MelodyMaterial): MelodyPcm? = (sounds[material] as? MelodySound.Playable)?.pcm
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun observeEditedAudio() {
@@ -324,7 +348,7 @@ class MelodyEditViewModel(
         if (!isSeekingWhilePlaying) return
         isSeekingWhilePlaying = false
         val state = _uiState.value
-        melodyPlayer.play(state.score, state.positionMs)
+        melodyPlayer.play(state.score, state.positionMs, ::pcmOf)
     }
 
     private fun togglePlayback() {
@@ -335,9 +359,9 @@ class MelodyEditViewModel(
         }
         if (state.score.isSilent) return
         // 마지막 음 뒤에서 누르면 처음부터 듣는 것으로 본다.
-        val startAtMs = state.positionMs.takeIf { it < state.score.msOf(state.score.endTick) } ?: 0L
+        val startAtMs = state.positionMs.takeIf { it < state.score.endMs } ?: 0L
         if (playbackController.isPlaying) playbackController.pause()
-        melodyPlayer.play(state.score, startAtMs)
+        melodyPlayer.play(state.score, startAtMs, ::pcmOf)
         _uiState.update { it.copy(isPlaying = true, positionMs = startAtMs) }
     }
 

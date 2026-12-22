@@ -36,6 +36,13 @@ interface FileManager {
 
     suspend fun copyAudioFromContentUri(contentUriString: String): Result<CopiedAudioDto>
 
+    /** 멜로디에 얹을 음원을 곡 폴더와 따로 복사하고 그 이름을 돌려준다. */
+    suspend fun copyMelodyMaterial(contentUriString: String): Result<String>
+
+    fun getMelodyMaterialFullPath(fileNameWithExt: String): Result<String>
+
+    suspend fun listMelodyMaterialFullPaths(): Result<List<String>>
+
     /** 사용자가 고른 폴더(bookmark) 바로 안의 음원. 돌려준 값은 [copyAudioFromContentUri] 가 받는다. iOS 만 한다. */
     suspend fun listPickedFolderAudio(folderId: String): Result<List<String>>
 

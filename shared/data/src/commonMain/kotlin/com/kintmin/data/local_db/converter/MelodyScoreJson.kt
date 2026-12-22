@@ -1,11 +1,16 @@
 package com.kintmin.data.local_db.converter
 
+import com.kintmin.data.local_db.mapper.toAudioEditTimelineOrNull
+import com.kintmin.data.local_db.mapper.toTimelineJson
+import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 
 /** 저장하는 악보의 모양. 다른 앱 버전이 쓴 것도 읽게 되므로 형식 번호를 함께 둔다. */
 internal object MelodyScoreJson {
@@ -20,12 +25,20 @@ internal object MelodyScoreJson {
             version = VERSION,
             bpm = score.bpm,
             layers = score.layers.map { layer ->
-                StoredLayer(
-                    instrument = layer.instrument.name,
-                    notes = layer.notes.map { listOf(it.startTick, it.lengthTick, it.midi, it.velocity) },
-                    volume = layer.volume,
-                    isMuted = layer.isMuted,
-                )
+                when (layer) {
+                    is MelodyNoteLayer -> StoredLayer(
+                        instrument = layer.instrument.name,
+                        notes = layer.notes.map { listOf(it.startTick, it.lengthTick, it.midi, it.velocity) },
+                        volume = layer.volume,
+                        isMuted = layer.isMuted,
+                    )
+
+                    is MelodyAudioLayer -> StoredLayer(
+                        audio = layer.toStoredAudio(),
+                        volume = layer.volume,
+                        isMuted = layer.isMuted,
+                    )
+                }
             },
         ),
     )
@@ -37,15 +50,39 @@ internal object MelodyScoreJson {
         MelodyScore(
             bpm = stored.bpm,
             layers = stored.layers.map { layer ->
-                MelodyNoteLayer(
-                    instrument = MelodyInstrument.valueOf(layer.instrument),
-                    notes = layer.notes.map { (start, length, midi, velocity) -> MelodyNote(start, length, midi, velocity) },
-                    volume = layer.volume,
-                    isMuted = layer.isMuted,
-                )
+                if (layer.audio == null) {
+                    MelodyNoteLayer(
+                        instrument = MelodyInstrument.valueOf(layer.instrument!!),
+                        notes = layer.notes!!.map { (start, length, midi, velocity) -> MelodyNote(start, length, midi, velocity) },
+                        volume = layer.volume,
+                        isMuted = layer.isMuted,
+                    )
+                } else {
+                    MelodyAudioLayer(
+                        material = layer.audio.toMaterial(),
+                        timeline = checkNotNull(layer.audio.timeline.toString().toAudioEditTimelineOrNull()),
+                        volume = layer.volume,
+                        isMuted = layer.isMuted,
+                    )
+                }
             },
         )
     }.getOrNull()
+
+    private fun MelodyAudioLayer.toStoredAudio(): StoredAudio {
+        val timeline = json.parseToJsonElement(timeline.toTimelineJson())
+        return when (val material = material) {
+            is MelodyMaterial.AppAudio -> StoredAudio(audioMediaId = material.audioMediaId, timeline = timeline)
+            is MelodyMaterial.DeviceAudio -> StoredAudio(deviceUri = material.uri, timeline = timeline)
+            is MelodyMaterial.CopiedAudio -> StoredAudio(copiedFileNameWithExt = material.fileNameWithExt, timeline = timeline)
+        }
+    }
+
+    private fun StoredAudio.toMaterial(): MelodyMaterial = when {
+        audioMediaId != null -> MelodyMaterial.AppAudio(audioMediaId)
+        deviceUri != null -> MelodyMaterial.DeviceAudio(deviceUri)
+        else -> MelodyMaterial.CopiedAudio(copiedFileNameWithExt!!)
+    }
 
     @Serializable
     private data class Stored(
@@ -56,10 +93,21 @@ internal object MelodyScoreJson {
 
     @Serializable
     private data class StoredLayer(
-        val instrument: String,
+        val instrument: String? = null,
         /** `[startTick, lengthTick, midi, velocity]` */
-        val notes: List<List<Int>>,
+        val notes: List<List<Int>>? = null,
+        /** 있으면 음원 레이어이고 [instrument] 와 [notes] 는 없다. */
+        val audio: StoredAudio? = null,
         val volume: Float,
         val isMuted: Boolean,
+    )
+
+    /** 음원의 자리는 셋 중 하나만 있다. [timeline] 은 음원 편집의 배치와 같은 형식이다. */
+    @Serializable
+    private data class StoredAudio(
+        val audioMediaId: Int? = null,
+        val deviceUri: String? = null,
+        val copiedFileNameWithExt: String? = null,
+        val timeline: JsonElement,
     )
 }

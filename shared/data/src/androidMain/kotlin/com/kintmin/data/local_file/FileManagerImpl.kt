@@ -153,6 +153,27 @@ internal class FileManagerImpl(
         }
     }
 
+    override suspend fun copyMelodyMaterial(contentUriString: String): Result<String> = suspendRunCatching {
+        withContext(Dispatchers.IO) {
+            val uri = contentUriString.toUri()
+            val (displayName, mimeType) = queryNameAndMime(uri)
+            val fileNameWithExt = "${UUID.randomUUID()}.${resolveAudioExt(mimeType, displayName)}"
+            val target = File(getMelodyMaterialFullPath(fileNameWithExt).getOrThrow())
+            try {
+                val input = appContext.contentResolver.openInputStream(uri) ?: throw Exception("content URI를 열 수 없습니다: $contentUriString")
+                input.use { source -> target.outputStream().use { source.copyTo(it) } }
+            } catch (e: Exception) {
+                target.delete()
+                throw e
+            }
+            fileNameWithExt
+        }
+    }
+
+    override fun getMelodyMaterialFullPath(fileNameWithExt: String) = core.getMelodyMaterialFullPath(fileNameWithExt)
+
+    override suspend fun listMelodyMaterialFullPaths() = core.listMelodyMaterialFullPaths()
+
     private fun queryNameAndMime(uri: Uri): Pair<String?, String?> =
         appContext.contentResolver.query(
             uri,
@@ -802,6 +823,7 @@ private class AndroidAppDirectories(private val context: Context) : AppDirectori
     override fun lyric() = context.filesDir.resolve(AppDirectories.LYRIC_DIR_NAME).toOkioPath()
     override fun log() = context.filesDir.resolve(AppDirectories.LOG_DIR_NAME).toOkioPath()
     override fun migrationStaging() = context.getExternalFilesDir(null).required() / AppDirectories.MIGRATION_STAGING_DIR_NAME
+    override fun melodyMaterial() = context.getExternalFilesDir(null).required() / AppDirectories.MELODY_MATERIAL_DIR_NAME
     override fun installId() = context.filesDir.resolve(BackupFiles.INSTALL_ID_DIR_NAME).toOkioPath()
 
     // 외부 저장소를 쓸 수 없으면 null 이다.

@@ -75,7 +75,10 @@ class CleanupAnomalousDataUseCase constructor(
 
         appLog.sendDebugLog(DebugLog(LogTag.AUDIO_MEDIA, "DB 연결 없는 파일 정리 완료"))
 
-        val anomalyCount = orphanMediaList.size + orphanFileFullPaths.size
+        val unusedMaterialCount = melodyProjectRepository.deleteUnusedMaterials().getOrThrow()
+        appLog.sendDebugLog(DebugLog(LogTag.AUDIO_MEDIA, "쓰지 않는 멜로디 음원 정리 완료: $unusedMaterialCount"))
+
+        val anomalyCount = orphanMediaList.size + orphanFileFullPaths.size + unusedMaterialCount
         anomalyCount
     }.onFailure {
         appLog.sendErrorLog(ErrorLog(LogTag.AUDIO_MEDIA, "이상 데이터 정리 실패", it))

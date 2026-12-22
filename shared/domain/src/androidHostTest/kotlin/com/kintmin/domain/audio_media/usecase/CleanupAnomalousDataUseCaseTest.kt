@@ -36,6 +36,7 @@ class CleanupAnomalousDataUseCaseTest {
     }
     private val melodyProjectRepository = mockk<MelodyProjectRepository> {
         every { observeSavingProjectIds() } returns flowOf(emptySet())
+        coEvery { deleteUnusedMaterials() } returns Result.success(0)
     }
     private val appLog = mockk<AppLog>(relaxed = true)
 
