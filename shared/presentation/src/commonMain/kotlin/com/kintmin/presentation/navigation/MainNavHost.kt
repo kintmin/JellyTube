@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.navOptions
@@ -25,6 +26,7 @@ import com.kintmin.presentation.ui.karaoke_pitch.navigation.karaokePitchScreen
 import com.kintmin.presentation.ui.karaoke_pitch_edit.navigation.karaokePitchEditScreen
 import com.kintmin.presentation.ui.karaoke_pitch_edit.navigation.navigateToKaraokePitchEditScreen
 import com.kintmin.presentation.ui.karaoke_pitch.navigation.navigateToKaraokePitchScreen
+import com.kintmin.presentation.ui.audio_media_detail.navigation.AudioMediaDetailScreenRoute
 import com.kintmin.presentation.ui.audio_media_detail.navigation.audioMediaDetailScreen
 import com.kintmin.presentation.ui.audio_media_detail.navigation.navigateToAudioMediaDetailScreen
 import com.kintmin.presentation.ui.audio_media_information_edit.navigation.audioMediaInformationEdit
@@ -343,6 +345,16 @@ fun MainNavHost(
         )
         audioMediaInformationEdit(
             navigateToBack = { navController.popBackStack() },
+            navigateAfterDelete = {
+                // 상세에서 열었으면 그 상세도 지운 곡을 가리키므로 함께 닫는다.
+                val isOpenedFromDetail = navController.previousBackStackEntry
+                    ?.destination?.hasRoute<AudioMediaDetailScreenRoute>() == true
+                if (isOpenedFromDetail) {
+                    navController.popBackStack<AudioMediaDetailScreenRoute>(inclusive = true)
+                } else {
+                    navController.popBackStack()
+                }
+            },
             navigateToThumbnailEdit = { audioMediaId ->
                 navController.navigateToThumbnailEditScreen(
                     target = ThumbnailEditTarget.AudioMedia,
