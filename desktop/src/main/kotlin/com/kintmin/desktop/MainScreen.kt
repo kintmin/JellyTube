@@ -52,6 +52,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -76,6 +77,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import com.kintmin.designsystem.component.JellyTubeProgressIndicatorDefaults
+import com.kintmin.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.fileshare.FileShareConstants
 import com.kintmin.desktop.update.UpdateDialog
@@ -284,7 +287,11 @@ private fun DiscoveryStatusCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when (discoveryState) {
-                DiscoveryState.DISCOVERING -> CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                DiscoveryState.DISCOVERING -> CircularProgressIndicator(
+                    color = JellyTubeProgressIndicatorDefaults.color,
+                    modifier = Modifier.size(24.dp),
+                    strokeWidth = 2.dp,
+                )
                 DiscoveryState.FOUND -> Icon(Icons.Rounded.CheckCircle, contentDescription = null)
                 DiscoveryState.NOT_FOUND -> Icon(Icons.Rounded.Error, contentDescription = null)
             }
@@ -333,7 +340,7 @@ private fun FileDropCard(
             containerColor = if (isDragging) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
             contentColor = if (isDragging) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
         ),
-        border = if (isDragging) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+        border = if (isDragging) BorderStroke(2.dp, MaterialTheme.colorScheme.tertiary) else null,
     ) {
         val title = when {
             isDragging -> "놓으면 바로 업로드합니다"
@@ -342,7 +349,7 @@ private fun FileDropCard(
         }
         val caption = "여러 곡은 이름순으로 들어갑니다"
         val pickButton: @Composable () -> Unit = {
-            OutlinedButton(onClick = onPickAudioFiles, enabled = isConnected) {
+            OutlinedButton(onClick = onPickAudioFiles, enabled = isConnected, colors = JellyTubeButtonColors.secondary()) {
                 Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
                 Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                 Text("음원 파일 선택…")
@@ -401,6 +408,7 @@ private fun BulkControls(
                 OutlinedButton(
                     onClick = onPickThumbnail,
                     enabled = uiState.canApplyThumbnail,
+                    colors = JellyTubeButtonColors.secondary(),
                     modifier = modifier,
                 ) {
                     Icon(Icons.Rounded.Image, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
@@ -417,11 +425,20 @@ private fun BulkControls(
                     onValueChange = onBulkArtistChange,
                     label = { Text("아티스트") },
                     singleLine = true,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.tertiary,
+                        focusedLabelColor = MaterialTheme.colorScheme.tertiary,
+                        cursorColor = MaterialTheme.colorScheme.tertiary,
+                    ),
                     modifier = Modifier.weight(1f),
                 )
                 Button(onClick = onApplyBulkArtist, enabled = uiState.canApplyArtist) {
                     if (uiState.isApplyingBulk) {
-                        CircularProgressIndicator(modifier = Modifier.size(ButtonDefaults.IconSize), strokeWidth = 2.dp)
+                        CircularProgressIndicator(
+                            color = LocalContentColor.current,
+                            modifier = Modifier.size(ButtonDefaults.IconSize),
+                            strokeWidth = 2.dp,
+                        )
                         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                     }
                     Text("적용")
@@ -462,9 +479,9 @@ private fun UploadList(
                 }
             }
             if (uiState.failureCount > 0) {
-                TextButton(onClick = onRetryAllFailed) { Text("실패 항목 다시 시도") }
+                TextButton(onClick = onRetryAllFailed, colors = JellyTubeButtonColors.text()) { Text("실패 항목 다시 시도") }
             }
-            TextButton(onClick = onClearAll, enabled = uiState.canClearList) { Text("목록 비우기") }
+            TextButton(onClick = onClearAll, enabled = uiState.canClearList, colors = JellyTubeButtonColors.text()) { Text("목록 비우기") }
         }
         if (uiState.uploadItems.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -564,6 +581,7 @@ private fun UploadListItem(
                 if (item.status == UploadStatus.UPLOADING) {
                     LinearProgressIndicator(
                         progress = { item.progress },
+                        color = JellyTubeProgressIndicatorDefaults.color,
                         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                     )
                 }
@@ -573,7 +591,7 @@ private fun UploadListItem(
                 IconAction(
                     icon = Icons.Rounded.RestartAlt,
                     label = "다시 시도",
-                    tint = MaterialTheme.colorScheme.error,
+                    tint = JellyTubeTheme.colors.destructiveContent,
                     onClick = onRetry,
                 )
             }
@@ -591,11 +609,11 @@ private fun StatusIcon(status: UploadStatus) {
     val modifier = Modifier.size(24.dp)
     when (status) {
         UploadStatus.QUEUED -> Icon(Icons.Rounded.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
-        UploadStatus.UPLOADING -> Icon(Icons.Rounded.Upload, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = modifier)
+        UploadStatus.UPLOADING -> Icon(Icons.Rounded.Upload, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = modifier)
         UploadStatus.STAGED -> Icon(Icons.Rounded.HourglassTop, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
-        UploadStatus.SAVING -> CircularProgressIndicator(modifier = modifier, strokeWidth = 2.dp)
-        UploadStatus.SUCCESS -> Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = modifier)
-        UploadStatus.FAILURE -> Icon(Icons.Rounded.Error, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = modifier)
+        UploadStatus.SAVING -> CircularProgressIndicator(color = JellyTubeProgressIndicatorDefaults.color, modifier = modifier, strokeWidth = 2.dp)
+        UploadStatus.SUCCESS -> Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = modifier)
+        UploadStatus.FAILURE -> Icon(Icons.Rounded.Error, contentDescription = null, tint = JellyTubeTheme.colors.destructiveContent, modifier = modifier)
     }
 }
 
@@ -611,9 +629,9 @@ private fun statusLabel(item: UploadFileItem): String = when (item.status) {
 @Composable
 private fun statusColor(status: UploadStatus) = when (status) {
     UploadStatus.QUEUED, UploadStatus.STAGED -> MaterialTheme.colorScheme.onSurfaceVariant
-    UploadStatus.UPLOADING, UploadStatus.SAVING -> MaterialTheme.colorScheme.secondary
-    UploadStatus.SUCCESS -> MaterialTheme.colorScheme.primary
-    UploadStatus.FAILURE -> MaterialTheme.colorScheme.error
+    UploadStatus.UPLOADING, UploadStatus.SAVING -> MaterialTheme.colorScheme.onSurface
+    UploadStatus.SUCCESS -> MaterialTheme.colorScheme.tertiary
+    UploadStatus.FAILURE -> JellyTubeTheme.colors.destructiveContent
 }
 
 @OptIn(ExperimentalFoundationApi::class)

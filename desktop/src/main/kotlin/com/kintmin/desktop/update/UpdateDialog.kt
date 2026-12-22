@@ -7,6 +7,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.kintmin.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
@@ -32,8 +33,8 @@ fun UpdateDialog(
         },
         dismissButton = {
             Row {
-                TextButton(onClick = onIgnore) { Text("이번 버전 무시") }
-                TextButton(onClick = onDismiss) { Text("닫기") }
+                TextButton(onClick = onIgnore, colors = JellyTubeButtonColors.text()) { Text("이번 버전 무시") }
+                TextButton(onClick = onDismiss, colors = JellyTubeButtonColors.text()) { Text("닫기") }
             }
         },
     )
