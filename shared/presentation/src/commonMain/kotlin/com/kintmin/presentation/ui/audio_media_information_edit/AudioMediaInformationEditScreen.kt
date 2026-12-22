@@ -48,6 +48,7 @@ import com.kintmin.domain.common.flattenNewlines
 import com.kintmin.presentation.component.artwork.EditableArtwork
 import com.kintmin.presentation.component.artwork.fittedArtworkHeight
 import com.kintmin.presentation.component.core.AccentTextButton
+import com.kintmin.presentation.component.core.DeleteFileAction
 import com.kintmin.presentation.component.core.JellyTubeBottomSheet
 import com.kintmin.presentation.component.core.keepScrollInsideSheet
 import com.kintmin.presentation.component.core.list.SectionHeader
@@ -63,11 +64,13 @@ import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionRowView
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionUnlinkButton
 import com.kintmin.presentation.ui.audio_media_information_edit.dialog.RemoveLinkedPlaylistDialog
+import com.kintmin.presentation.ui.playlist_edit.dialog.DeleteFullAudioMediaListDialog
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun AudioMediaInformationEditScreen(
     navigateToBack: () -> Unit,
+    navigateAfterDelete: () -> Unit,
     navigateToThumbnailEdit: (audioMediaId: Int) -> Unit,
 ) {
     val mainViewModel = koinViewModel<AudioMediaInformationEditViewModel>()
@@ -81,6 +84,7 @@ fun AudioMediaInformationEditScreen(
     LaunchedEffect(Unit) {
         mainViewModel.eventFlow.collect { event ->
             when (event) {
+                AudioMediaInformationEditEvent.OnDeleted -> navigateAfterDelete()
                 is AudioMediaInformationEditEvent.ShowToast -> toaster.show(event.message)
             }
         }
@@ -111,12 +115,23 @@ fun AudioMediaInformationEditScreen(
     var hasEditedName by remember { mutableStateOf(false) }
     val isNameError = hasEditedName && audioMediaName.isEmpty()
     var removingPlaylist by remember { mutableStateOf<AudioMediaInformationEditUiState.Playlist?>(null) }
+    var isShowDeleteDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(data.audioMediaName.isEmpty()) {
         audioMediaName = data.audioMediaName
         artist = data.artist
         audioMediaDescription = data.audioMediaDescription
     }
+
+    DeleteFullAudioMediaListDialog(
+        isShow = isShowDeleteDialog,
+        onDismiss = { isShowDeleteDialog = false },
+        selectedMediaCount = 1,
+        deleteAudioMediaList = { sendIntent(AudioMediaInformationEditIntent.OnClickDeleteAudioMedia) },
+        audioMediaName = data.audioMediaName,
+        deviceCount = if (data.isDeviceAudio) 1 else 0,
+        redownloadableCount = if (data.isRedownloadable) 1 else 0,
+    )
 
     removingPlaylist?.let { playlist ->
         RemoveLinkedPlaylistDialog(
@@ -148,6 +163,12 @@ fun AudioMediaInformationEditScreen(
             DetailTopAppBar(
                 title = "음원 정보 수정",
                 onClickBack = { navigateToBack() },
+                actions = {
+                    DeleteFileAction(
+                        isDeleting = data.isDeleting,
+                        onClick = { isShowDeleteDialog = true },
+                    )
+                },
             )
         },
     ) { innerPadding ->
