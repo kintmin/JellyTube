@@ -1,5 +1,6 @@
 package com.kintmin.presentation.di
 
+import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.audio_media.port.RefreshQueuedAudioMediaInfo
 import com.kintmin.presentation.app_scope.ListenHistoryRecorder
 import com.kintmin.presentation.app_scope.NotificationNotice
@@ -82,7 +83,9 @@ val presentationModule: Module = module {
 
     viewModelOf(::AppViewModel)
     viewModelOf(::ThumbnailEditViewModel)
-    viewModelOf(::StepViewModel)
+    if (EditionFeatures.STEP_COUNT) {
+        viewModelOf(::StepViewModel)
+    }
     viewModelOf(::MyMusicViewModel)
     viewModelOf(::MyMusicAudioListViewModel)
     viewModel { YearInListeningViewModel(get()) }
@@ -98,7 +101,9 @@ val presentationModule: Module = module {
     viewModelOf(::SettingBackupRestoreViewModel)
     viewModelOf(::SettingBackupRestoreSelectViewModel)
     viewModelOf(::SettingBackupRestorePreviewViewModel)
-    viewModelOf(::PlaylistDownloadViewModel)
+    if (EditionFeatures.YOUTUBE) {
+        viewModelOf(::PlaylistDownloadViewModel)
+    }
     viewModelOf(::DeviceSaveSelectViewModel)
     viewModelOf(::AppLogViewModel)
     viewModelOf(::PlayerDetailViewModel)
@@ -111,13 +116,17 @@ val presentationModule: Module = module {
     viewModelOf(::AudioMediaDetailViewModel)
     viewModelOf(::AudioMediaInformationEditViewModel)
     viewModelOf(::LyricsSearchViewModel)
-    viewModelOf(::KaraokeSearchViewModel)
+    if (EditionFeatures.KARAOKE_NUMBER_SEARCH) {
+        viewModelOf(::KaraokeSearchViewModel)
+    }
     viewModelOf(::KaraokePitchViewModel)
     viewModelOf(::KaraokePitchEditViewModel)
     viewModelOf(::LyricsDetailViewModel)
     viewModelOf(::LyricsEditViewModel)
     viewModelOf(::LyricsViewerViewModel)
-    viewModelOf(::YoutubeDownloadViewModel)
+    if (EditionFeatures.YOUTUBE) {
+        viewModelOf(::YoutubeDownloadViewModel)
+    }
     viewModelOf(::PlaylistDetailHeaderViewModel)
     viewModelOf(::PlaylistDetailListViewModel)
     viewModelOf(::PlaylistEditListViewModel)

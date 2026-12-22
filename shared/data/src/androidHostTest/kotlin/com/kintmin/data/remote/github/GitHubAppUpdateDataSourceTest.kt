@@ -1,7 +1,5 @@
-package com.kintmin.data.repository_impl
+package com.kintmin.data.remote.github
 
-import com.kintmin.data.remote.github.GitHubReleaseDataSource
-import com.kintmin.data.remote.github.GitHubReleaseDto
 import com.kintmin.domain.app_update.model.AppRelease
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -11,15 +9,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-class AppUpdateRepositoryImplTest {
+class GitHubAppUpdateDataSourceTest {
 
-    private fun repository(releasesJson: String, installerExtension: String = "apk") = AppUpdateRepositoryImpl(
+    private fun dataSource(releasesJson: String, installerExtension: String = "apk") = GitHubAppUpdateDataSource(
         gitHubReleaseDataSource = mockk<GitHubReleaseDataSource> {
             coEvery { fetchReleases() } returns Result.success(
                 Json { ignoreUnknownKeys = true }.decodeFromString<List<GitHubReleaseDto>>(releasesJson),
             )
         },
-        datastoreUtil = mockk(relaxed = true),
         installerExtension = installerExtension,
     )
 
@@ -40,7 +37,7 @@ class AppUpdateRepositoryImplTest {
             ]
         """
 
-        val latest = repository(json).fetchLatestRelease().getOrThrow()
+        val latest = dataSource(json).fetchLatestUpdate().getOrThrow() as AppRelease?
 
         assertEquals(AppRelease(versionName = "2.1.0", downloadUrl = "https://dl/apk"), latest)
     }
@@ -54,14 +51,14 @@ class AppUpdateRepositoryImplTest {
             ]}]
         """
 
-        assertEquals("https://dl/ipa", repository(json, installerExtension = "ipa").fetchLatestRelease().getOrThrow()?.downloadUrl)
+        assertEquals("https://dl/ipa", (dataSource(json, installerExtension = "ipa").fetchLatestUpdate().getOrThrow() as AppRelease?)?.downloadUrl)
     }
 
     @Test
     fun `APK 가 없으면 릴리스 페이지를 준다`() = runTest {
         val json = """[{"tag_name": "mobile/v2.1.0", "html_url": "https://github.com/r/mobile", "assets": []}]"""
 
-        val latest = repository(json).fetchLatestRelease().getOrThrow()
+        val latest = dataSource(json).fetchLatestUpdate().getOrThrow() as AppRelease?
 
         assertEquals("https://github.com/r/mobile", latest?.downloadUrl)
     }
@@ -75,13 +72,13 @@ class AppUpdateRepositoryImplTest {
             ]
         """
 
-        assertEquals("2.0.0", repository(json).fetchLatestRelease().getOrThrow()?.versionName)
+        assertEquals("2.0.0", (dataSource(json).fetchLatestUpdate().getOrThrow() as AppRelease?)?.versionName)
     }
 
     @Test
     fun `프리릴리스는 고르지 않는다`() = runTest {
         val json = """[{"tag_name": "mobile/v2.1.0", "html_url": "https://github.com/r/mobile", "prerelease": true}]"""
 
-        assertNull(repository(json).fetchLatestRelease().getOrThrow())
+        assertNull(dataSource(json).fetchLatestUpdate().getOrThrow())
     }
 }

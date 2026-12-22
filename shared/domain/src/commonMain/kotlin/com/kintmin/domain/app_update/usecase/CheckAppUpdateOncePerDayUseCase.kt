@@ -19,10 +19,11 @@ class CheckAppUpdateOncePerDayUseCase(
         if (lastCheckMillis != null && dateOf(lastCheckMillis, timeZone) == dateOf(nowMillis, timeZone)) {
             return Result.success(null)
         }
-        val latest = appUpdateRepository.fetchLatestRelease().getOrElse { return Result.failure(it) }
+        val latest = appUpdateRepository.fetchLatestUpdate().getOrElse { return Result.failure(it) }
         appUpdateRepository.updateLastCheckMillis(nowMillis)
 
-        if (latest == null || !AppVersionName.isNewer(latest.versionName, currentVersionName)) {
+        // 스토어의 새 버전은 그 스토어가 알린다.
+        if (latest !is AppRelease || !AppVersionName.isNewer(latest.versionName, currentVersionName)) {
             return Result.success(null)
         }
         if (latest.versionName == appUpdateRepository.getIgnoredVersionName()) return Result.success(null)

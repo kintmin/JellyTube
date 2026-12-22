@@ -89,7 +89,7 @@ fun DataMigrationSharePlaylistScreen(
                 modifier = Modifier.fillMaxSize().padding(innerPadding),
                 icon = Icons.Rounded.LibraryMusic,
                 title = "보낼 플레이리스트가 없습니다",
-                description = "플레이리스트를 만든 뒤에 다시 들어오세요",
+                description = "곡을 담은 플레이리스트만 보낼 수 있습니다",
             )
             return@Scaffold
         }

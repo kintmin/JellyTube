@@ -87,6 +87,7 @@ kotlin {
             implementation(libs.androidx.datastore.preferences)
             implementation(libs.koin.android)
             implementation(libs.mlkit.language.id)
+            implementation(libs.play.app.update.ktx)
             implementation(libs.androidx.media3.transformer)
         }
 

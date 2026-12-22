@@ -2,6 +2,8 @@ package com.kintmin.presentation.ui.setting
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kintmin.domain.app_update.model.AppRelease
+import com.kintmin.domain.app_update.model.StoreUpdate
 import com.kintmin.domain.app_update.usecase.CheckAppUpdateUseCase
 import com.kintmin.domain.audio_track.usecase.FetchShouldInsertAtTopOnDownloadFlowUseCase
 import com.kintmin.domain.audio_track.usecase.UpdateShouldInsertAtTopOnDownloadUseCase
@@ -181,8 +183,12 @@ class SettingViewModel constructor(
         isCheckingAppUpdate.value = true
         viewModelScope.launch {
             val event = checkAppUpdateUseCase(currentVersionName).fold(
-                onSuccess = { release ->
-                    if (release == null) SettingEvent.ShowAlreadyLatest else SettingEvent.ShowAppUpdateDialog(release)
+                onSuccess = { update ->
+                    when (update) {
+                        null -> SettingEvent.ShowAlreadyLatest
+                        is AppRelease -> SettingEvent.ShowAppUpdateDialog(update)
+                        is StoreUpdate -> SettingEvent.OpenStoreForUpdate(update.storePageUrl)
+                    }
                 },
                 onFailure = { SettingEvent.ShowAppUpdateCheckFailed },
             )

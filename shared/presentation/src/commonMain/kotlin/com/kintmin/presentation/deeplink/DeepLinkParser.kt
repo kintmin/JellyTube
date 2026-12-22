@@ -1,5 +1,6 @@
 package com.kintmin.presentation.deeplink
 
+import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.presentation.navigation.NavigationEvent
 
 /**
@@ -47,12 +48,14 @@ object DeepLinkParser {
             }
 
             DeepLinkConstants.Path.STEP -> {
+                if (!EditionFeatures.STEP_COUNT) return emptyList()
                 intents += NavigationEvent.NavigateToMainPlaylistsTab
                 intents += NavigationEvent.NavigateToSettings
                 intents += NavigationEvent.NavigateToStep
             }
 
             DeepLinkConstants.Path.DOWNLOAD -> {
+                if (!EditionFeatures.YOUTUBE) return emptyList()
                 intents += NavigationEvent.NavigateToMainDownloadTab(targetUrlOf(url))
             }
 

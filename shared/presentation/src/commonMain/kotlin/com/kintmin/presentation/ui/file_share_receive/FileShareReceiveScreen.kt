@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.file_share_receive
 
+import com.kintmin.domain.edition.rule.EditionFeatures
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,7 +62,7 @@ import com.kintmin.presentation.designsystem.component.card.NoticeCard
 import com.kintmin.presentation.designsystem.component.card.StepCard
 import org.koin.compose.viewmodel.koinViewModel
 
-private const val DESKTOP_APP_NAME = "JellyTube File Share"
+private const val DESKTOP_APP_NAME = "Soundgrain File Share"
 
 // 데스크톱 릴리스는 버전마다 태그가 달라 고정 다운로드 주소가 없다. 검색 결과는 최신 것이 맨 위다.
 // 릴리스 검색은 태그가 아니라 제목·본문을 찾는다 — 검색어는 release.yml 이 붙이는 데스크톱 릴리스 제목에서 왔다.
@@ -176,7 +177,7 @@ fun FileShareReceiveScreen(
                         FlowArrow()
                         FlowNode(
                             icon = Icons.Rounded.MusicNote,
-                            label = "JellyTube",
+                            label = EditionFeatures.APP_NAME,
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -240,7 +241,7 @@ fun FileShareReceiveScreen(
                 NoticeCard(
                     icon = Icons.Rounded.Warning,
                     title = "앱을 나가면 연결이 끊길 수 있음",
-                    text = "다른 앱으로 전환하거나 기기를 잠그면 파일을 받지 못합니다. 받는 동안에는 JellyTube를 켜 두세요. 공유를 받는 동안에는 화면이 저절로 꺼지지 않습니다.",
+                    text = "다른 앱으로 전환하거나 기기를 잠그면 파일을 받지 못합니다. 받는 동안에는 이 앱을 켜 두세요. 공유를 받는 동안에는 화면이 저절로 꺼지지 않습니다.",
                 )
             }
 

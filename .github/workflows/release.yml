@@ -582,7 +582,7 @@ jobs:
           mkdir -p dist
           for format in $FORMATS; do
             file=$(ls desktop/build/compose/binaries/main/$format/*.$format)
-            cp "$file" "dist/JellyTube_FileShare_$version.$format"
+            cp "$file" "dist/Soundgrain_FileShare_$version.$format"
           done
       - uses: actions/upload-artifact@v7
         with:
@@ -630,7 +630,7 @@ jobs:
         run: |
           set -euo pipefail
           { printf '## 바뀐 점\n\n'; cat dist/whatsnew-desktop.txt; } > notes.md
-          gh release create "$TAG" dist/* --repo "$PUBLIC_REPO" --latest=false --title "JellyTube File Share $VERSION" \
+          gh release create "$TAG" dist/* --repo "$PUBLIC_REPO" --latest=false --title "Soundgrain File Share $VERSION" \
             --notes-file notes.md
       # 사용자에게 보내는 소식이다. 릴리스가 실제로 만들어졌을 때만 보낸다.
       - name: Announce the new version
@@ -640,7 +640,7 @@ jobs:
         run: |
           set -euo pipefail
           notes=$(cat dist/whatsnew-desktop.txt)
-          .github/scripts/send-mail.sh desktop "[JellyTube 파일 공유] 새 버전 $VERSION" "JellyTube 파일 공유 $VERSION 이 나왔습니다.
+          .github/scripts/send-mail.sh desktop "[Soundgrain File Share] 새 버전 $VERSION" "Soundgrain File Share $VERSION 이 나왔습니다.
 
           받는 곳: https://github.com/$PUBLIC_REPO/releases/tag/$TAG
           Windows 는 MSI 나 EXE, macOS 는 DMG 를 받아 설치해 주세요.

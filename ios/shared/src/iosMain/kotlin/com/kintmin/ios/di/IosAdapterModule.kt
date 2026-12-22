@@ -1,5 +1,7 @@
 package com.kintmin.ios.di
 
+import com.kintmin.presentation.port.sensor.UnavailableStepMeasurementController
+import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.pc_file_share.port.ReceiveKeepAlive
 import com.kintmin.ios.adapter.avfaudio.IosAudioPreviewPlayer
 import com.kintmin.ios.adapter.coremotion.IosStepMeasurementController
@@ -52,11 +54,17 @@ internal fun iosAdapterModule(
     single<MigrationSourceDiscovery> { IosMigrationSourceDiscovery(migrationSourceBrowserBridge) }
     single<AudioPreviewPlayer> { IosAudioPreviewPlayer() }
     factory<KaraokePlayer> { IosKaraokePlayer(karaokePlayerBridge) }
-    single<StepMeasurementController> { IosStepMeasurementController(get(), get(), get(), get(), get(AppScope)) }
+    if (EditionFeatures.STEP_COUNT) {
+        single<StepMeasurementController> { IosStepMeasurementController(get(), get(), get(), get(), get(AppScope)) }
+    } else {
+        single<StepMeasurementController> { UnavailableStepMeasurementController }
+    }
     single<FileShareServerController> { IosFileShareServerController(get(), get(), get()) }
     single<ReceiveKeepAlive> { IosReceiveKeepAlive() }
-    single { IosDownloadTargetStore() }
-    single<StartYoutubeDownload> { IosStartYoutubeDownload(get(), get(), get(), get(), get(), get(), get(AppScope)) }
+    if (EditionFeatures.YOUTUBE) {
+        single { IosDownloadTargetStore() }
+        single<StartYoutubeDownload> { IosStartYoutubeDownload(get(), get(), get(), get(), get(), get(), get(AppScope)) }
+    }
     single<StartAnomalyDataCheck> { IosStartAnomalyDataCheck(get(), get(), get(), get(AppScope)) }
     single<StartLyricsVariantCreation> { IosStartLyricsVariantCreation(get(), get(), get(), get(AppScope)) }
     single<StartAudioEditSave> { IosStartAudioEditSave(get(), get(), get(), get(), get(), get(AppScope)) }

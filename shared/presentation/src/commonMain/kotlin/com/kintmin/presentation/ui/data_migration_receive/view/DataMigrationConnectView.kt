@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.data_migration_receive.view
 
+import com.kintmin.domain.edition.rule.EditionFeatures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -80,7 +81,7 @@ fun DataMigrationConnectView(
                 DataMigrationReceivePhase.NotFound -> {
                     StatusText(
                         "기기를 찾지 못했습니다. 보내는 기기에서 보내기 화면이 열려 있는지, 같은 Wi-Fi인지, " +
-                            "설정 → 개인정보 보호 → 로컬 네트워크에서 JellyTube가 켜져 있는지 확인해 주세요.",
+                            "설정 → 개인정보 보호 → 로컬 네트워크에서 ${EditionFeatures.APP_NAME} 앱이 켜져 있는지 확인해 주세요.",
                     )
                     Button(onClick = { sendIntent(DataMigrationReceiveIntent.OnClickSearch) }) {
                         Text("다시 찾기")

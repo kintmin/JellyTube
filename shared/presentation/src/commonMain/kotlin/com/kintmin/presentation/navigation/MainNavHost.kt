@@ -1,5 +1,6 @@
 package com.kintmin.presentation.navigation
 
+import com.kintmin.domain.edition.rule.EditionFeatures
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -234,13 +235,16 @@ fun MainNavHost(
         yearInListeningScreen(
             navigateToBack = { navController.popBackStack() },
         )
-        playlistDownloadScreen(
-            navigateToBack = { navController.popBackStack() },
-            navigateToPlaylist = { playlistId ->
-                navController.popBackStack()
-                navController.navigateToPlaylistDetailScreen(playlistId = playlistId, navOptions = singleTopRestoring)
-            },
-        )
+        // 덜어낸 화면은 등록도 상수 분기에 넣어야 R8 가 화면과 ViewModel 까지 지운다.
+        if (EditionFeatures.YOUTUBE) {
+            playlistDownloadScreen(
+                navigateToBack = { navController.popBackStack() },
+                navigateToPlaylist = { playlistId ->
+                    navController.popBackStack()
+                    navController.navigateToPlaylistDetailScreen(playlistId = playlistId, navOptions = singleTopRestoring)
+                },
+            )
+        }
         secretPlaylistScreen(
             navigateToBack = { navController.popBackStack() },
             navigateToPlaylistDetail = { playlistId ->
@@ -385,9 +389,11 @@ fun MainNavHost(
                 navController.navigateToLyricsViewerScreen(audioMediaId, singleTopRestoring)
             },
         )
-        karaokeSearchScreen(
-            navigateToBack = { navController.popBackStack() },
-        )
+        if (EditionFeatures.KARAOKE_NUMBER_SEARCH) {
+            karaokeSearchScreen(
+                navigateToBack = { navController.popBackStack() },
+            )
+        }
 
         settingGraph(
             navigateToBack = { navController.popBackStack() },
@@ -411,9 +417,11 @@ fun MainNavHost(
                 navigateToBack = { navController.popBackStack() },
             )
 
-            stepScreen(
-                navigateToBack = { navController.popBackStack() },
-            )
+            if (EditionFeatures.STEP_COUNT) {
+                stepScreen(
+                    navigateToBack = { navController.popBackStack() },
+                )
+            }
 
             settingBackupRestoreScreen(
                 navigateToBack = { navController.popBackStack() },

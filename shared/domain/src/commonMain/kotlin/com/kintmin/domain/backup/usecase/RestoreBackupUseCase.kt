@@ -27,7 +27,7 @@ import com.kintmin.domain.device_transfer.rule.applyMigratedDownloadSettings
 import com.kintmin.domain.device_transfer.rule.logText
 import com.kintmin.domain.device_transfer.rule.secretAudioMediaIds
 import com.kintmin.domain.playlist.repository.PlaylistRepository
-import com.kintmin.domain.youtube.rule.YoutubeUrl
+import com.kintmin.domain.audio_media.rule.RedownloadSource
 import com.kintmin.log.AppLog
 import com.kintmin.log.model.DebugLog
 import com.kintmin.log.model.ErrorLog
@@ -66,7 +66,7 @@ class RestoreBackupUseCase(
                 ?.let { audio.id to it }
         }.toMap()
         val (redownloadable, notRestorable) = newAudios.filter { it.id !in linked }
-            .partition { YoutubeUrl.videoIdOf(it.source) != null }
+            .partition { RedownloadSource.isRedownloadable(it.source) }
         val failures = notRestorable.map { audio ->
             if (audio.audioFile is MigrationAudioFile.Device) {
                 log("기기에서 원본 파일을 찾지 못해 복원하지 않음: ${audio.logText(secretIds)}")
@@ -189,7 +189,7 @@ class RestoreBackupUseCase(
     private suspend fun stageThumbnail(audio: MigrationAudioMedia, secretIds: Set<Int>, imageFileName: String, staged: Set<MigrationFile>): String? {
         val base = baseNameOf(imageFileName) ?: return null
         staged.firstOrNull { it.kind == MigrationFileKind.IMAGE && it.baseName == base }?.let { return it.name }
-        val videoId = YoutubeUrl.videoIdOf(audio.source) ?: return null
+        val videoId = RedownloadSource.videoIdOf(audio.source) ?: return null
         val savedName = audioMediaRepository.saveThumbnail(thumbnailUrlOf(videoId), base)
             .getOrElse { error -> return skip(error, "썸네일 받기 실패: ${audio.logText(secretIds)}") }
         val file = MigrationFile(MigrationFileKind.IMAGE, savedName)

@@ -1,5 +1,8 @@
 package com.kintmin.presentation.deeplink
 
+import org.junit.Assume.assumeFalse
+import org.junit.Assume.assumeTrue
+import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.presentation.deeplink.DeepLinkConstants
 import com.kintmin.presentation.deeplink.DeepLinkParser
 import com.kintmin.presentation.navigation.NavigationEvent
@@ -70,6 +73,7 @@ class DeepLinkParserTest {
 
     @Test
     fun `다운로드 딥링크는 빌더가 만든 주소를 그대로 되돌린다`() {
+        assumeTrue(EditionFeatures.YOUTUBE)
         val target = "https://youtu.be/abc?v=1&t=2"
         val url = DeepLinkConstants.UrlBuilder.mainScreenDownloadTab(target)
 
@@ -81,6 +85,7 @@ class DeepLinkParserTest {
 
     @Test
     fun `다운로드 딥링크는 두 번 인코딩된 주소도 받는다`() {
+        assumeTrue(EditionFeatures.YOUTUBE)
         // 쿼리 값을 꺼낼 때 한 번, 키 이름대로 한 번 더 — 안드로이드가
         // `Uri.getQueryParameter` + `URLDecoder.decode` 로 하던 횟수와 같다.
         val url = "https://www.jellytube.com/main/download" +
@@ -90,6 +95,18 @@ class DeepLinkParserTest {
             NavigationEvent.NavigateToMainDownloadTab("https://youtu.be/abc"),
             parse(url).last(),
         )
+    }
+
+    @Test
+    fun `유튜브를 덜어낸 출시 버전에서 받기 딥링크는 보던 화면을 건드리지 않는다`() {
+        assumeFalse(EditionFeatures.YOUTUBE)
+        assertEquals(emptyList<NavigationEvent>(), parse(DeepLinkConstants.UrlBuilder.mainScreenDownloadTab("https://youtu.be/abc")))
+    }
+
+    @Test
+    fun `걸음 수를 덜어낸 출시 버전에서 걸음 딥링크는 보던 화면을 건드리지 않는다`() {
+        assumeFalse(EditionFeatures.STEP_COUNT)
+        assertEquals(emptyList<NavigationEvent>(), parse(DeepLinkConstants.UrlBuilder.stepScreen()))
     }
 
     @Test

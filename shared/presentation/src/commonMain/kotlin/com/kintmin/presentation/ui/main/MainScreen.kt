@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.listen_history.model.ListenedAudioMediaKind
 import com.kintmin.domain.playlist.model.PlaylistViewMode
 import com.kintmin.presentation.animation.FloatingFieldVisibility
@@ -112,14 +113,14 @@ fun MainScreen(
 ) {
     val toaster = rememberToaster()
     val mainViewModel = koinViewModel<MainViewModel>()
-    val downloadViewModel = koinViewModel<YoutubeDownloadViewModel>()
+    val downloadViewModel = if (EditionFeatures.YOUTUBE) koinViewModel<YoutubeDownloadViewModel>() else null
     val playlistViewModel = koinViewModel<PlaylistViewModel>()
     val playerBarViewModel = koinViewModel<PlayerBarViewModel>()
     val myMusicViewModel = koinViewModel<MyMusicViewModel>()
 
     val playlistUiState by playlistViewModel.uiState.collectAsState()
     val mainUiState by mainViewModel.uiState.collectAsState()
-    val youtubeDownloadUiState by downloadViewModel.uiState.collectAsState()
+    val youtubeDownloadUiState = downloadViewModel?.uiState?.collectAsState()?.value
     val currentMediaItem by playerBarViewModel.uiState.collectAsState()
     // 탭을 볼 때만 모은다. 늘 모으면 재생 중 내내 통계를 다시 읽고, 날이 바뀌어도 기간이 어제에 머문다.
     val myMusicUiState = if (mainUiState.tabItem == MainTabItem.MyMusic) {
@@ -133,16 +134,21 @@ fun MainScreen(
 
     val appVersion = rememberAppVersionName()
     val uriHandler = LocalUriHandler.current
-    LaunchedEffect(Unit) {
-        mainViewModel.sendIntent(MainIntent.CheckAppUpdate(appVersion))
+    // 스토어에서 받은 앱의 새 버전은 그 스토어가 알린다.
+    if (EditionFeatures.APP_UPDATE_FROM_GITHUB) {
+        LaunchedEffect(Unit) {
+            mainViewModel.sendIntent(MainIntent.CheckAppUpdate(appVersion))
+        }
     }
 
-    LaunchedEffect(Unit) {
-        downloadViewModel.eventFlow.collect { event ->
-            when (event) {
-                is YoutubeDownloadEvent.ShowToast -> toaster.show(event.message)
-                YoutubeDownloadEvent.LoadYoutubeHome ->
-                    webViewHandle.loadUrl(YOUTUBE_HOME_URL, clearHistoryAfterLoad = true)
+    if (downloadViewModel != null) {
+        LaunchedEffect(Unit) {
+            downloadViewModel.eventFlow.collect { event ->
+                when (event) {
+                    is YoutubeDownloadEvent.ShowToast -> toaster.show(event.message)
+                    YoutubeDownloadEvent.LoadYoutubeHome ->
+                        webViewHandle.loadUrl(YOUTUBE_HOME_URL, clearHistoryAfterLoad = true)
+                }
             }
         }
     }
@@ -169,11 +175,13 @@ fun MainScreen(
         onDismiss = { listeningModeSwitchTarget = null },
     )
 
-    SecretChangeOnDownloadDialog(
-        pending = youtubeDownloadUiState.pendingSecretChange,
-        onConfirm = { downloadViewModel.sendIntent(YoutubeDownloadIntent.OnConfirmSecretChange) },
-        onDismiss = { downloadViewModel.sendIntent(YoutubeDownloadIntent.OnDismissSecretChange) },
-    )
+    if (downloadViewModel != null && youtubeDownloadUiState != null) {
+        SecretChangeOnDownloadDialog(
+            pending = youtubeDownloadUiState.pendingSecretChange,
+            onConfirm = { downloadViewModel.sendIntent(YoutubeDownloadIntent.OnConfirmSecretChange) },
+            onDismiss = { downloadViewModel.sendIntent(YoutubeDownloadIntent.OnDismissSecretChange) },
+        )
+    }
 
     MainScreen(
         hintSecretPlaylistEntry = hintSecretPlaylistEntry,
@@ -182,7 +190,7 @@ fun MainScreen(
         playlistViewMode = playlistUiState.viewMode,
         playerBar = currentMediaItem,
         myMusic = myMusicUiState,
-        currentUrl = youtubeDownloadUiState.currentUrl,
+        currentUrl = youtubeDownloadUiState?.currentUrl.orEmpty(),
         webViewHandle = webViewHandle,
         isBackupNoticeVisible = mainUiState.isBackupNoticeVisible,
         isBackupFolderUnavailable = mainUiState.isBackupFolderUnavailable,
@@ -202,7 +210,7 @@ fun MainScreen(
         navigateToMyMusicAudioList = navigateToMyMusicAudioList,
         navigateToYearInListening = navigateToYearInListening,
         sendMainIntent = mainViewModel::sendIntent,
-        sendYoutubeDownloadIntent = downloadViewModel::sendIntent,
+        sendYoutubeDownloadIntent = { intent -> downloadViewModel?.sendIntent(intent) },
         sendPlaylistIntent = playlistViewModel::sendIntent,
         sendPlayerBarIntent = playerBarViewModel::sendIntent,
     )
@@ -391,54 +399,56 @@ fun MainScreen(
                 Box(modifier = Modifier.weight(1f)) {
                     tabSaveableStateHolder.SaveableStateProvider(key = selectedTab.name) {
                         when (selectedTab) {
-                            MainTabItem.Search -> Box(modifier = Modifier.fillMaxSize()) {
-                                YoutubeWebView(
-                                    currentUrl = currentUrl,
-                                    webViewHandle = webViewHandle,
-                                    sendIntent = sendYoutubeDownloadIntent,
-                                    onNavigateToPlaylist = { onSelectTab(MainTabItem.Playlist) },
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                                FloatingFieldVisibility(visible = isSearchFieldVisible) {
-                                    Column {
-                                        YoutubeUrlField(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = screenHorizontalMargin, vertical = 8.dp)
-                                                .floatingField(),
-                                            value = searchInput,
-                                            onValueChange = { searchInput = it },
-                                            onSubmit = { submitSearchUrl() },
-                                        )
-                                        YoutubeCurrentUrlBar(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(start = screenHorizontalMargin, end = screenHorizontalMargin, bottom = 8.dp)
-                                                .floatingField(),
-                                            url = currentUrl,
-                                        )
-                                    }
-                                }
-                                // Scaffold 의 FAB 자리는 아래 막대 위라서, 재생바가 내용 안으로 들어오는 가로에서는 재생바를 덮는다.
-                                Column(
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .padding(16.dp),
-                                    horizontalAlignment = Alignment.End,
-                                ) {
-                                    SmallFloatingActionButton(onClick = ::toggleSearchField) {
-                                        Icon(
-                                            imageVector = if (isSearchFieldVisible) Icons.Rounded.Close else Icons.Rounded.Link,
-                                            contentDescription = searchFieldToggleDescription,
-                                        )
-                                    }
-                                    MainFloatingActionButton(
+                            MainTabItem.Search -> if (EditionFeatures.YOUTUBE) {
+                                Box(modifier = Modifier.fillMaxSize()) {
+                                    YoutubeWebView(
                                         currentUrl = currentUrl,
-                                        onClickDownload = { url, playlistId ->
-                                            sendYoutubeDownloadIntent(YoutubeDownloadIntent.OnClickDownload(url, playlistId))
-                                        },
-                                        navigateToPlaylistDownload = navigateToPlaylistDownload,
+                                        webViewHandle = webViewHandle,
+                                        sendIntent = sendYoutubeDownloadIntent,
+                                        onNavigateToPlaylist = { onSelectTab(MainTabItem.Playlist) },
+                                        modifier = Modifier.fillMaxSize(),
                                     )
+                                    FloatingFieldVisibility(visible = isSearchFieldVisible) {
+                                        Column {
+                                            YoutubeUrlField(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = screenHorizontalMargin, vertical = 8.dp)
+                                                    .floatingField(),
+                                                value = searchInput,
+                                                onValueChange = { searchInput = it },
+                                                onSubmit = { submitSearchUrl() },
+                                            )
+                                            YoutubeCurrentUrlBar(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(start = screenHorizontalMargin, end = screenHorizontalMargin, bottom = 8.dp)
+                                                    .floatingField(),
+                                                url = currentUrl,
+                                            )
+                                        }
+                                    }
+                                    // Scaffold 의 FAB 자리는 아래 막대 위라서, 재생바가 내용 안으로 들어오는 가로에서는 재생바를 덮는다.
+                                    Column(
+                                        modifier = Modifier
+                                            .align(Alignment.BottomEnd)
+                                            .padding(16.dp),
+                                        horizontalAlignment = Alignment.End,
+                                    ) {
+                                        SmallFloatingActionButton(onClick = ::toggleSearchField) {
+                                            Icon(
+                                                imageVector = if (isSearchFieldVisible) Icons.Rounded.Close else Icons.Rounded.Link,
+                                                contentDescription = searchFieldToggleDescription,
+                                            )
+                                        }
+                                        MainFloatingActionButton(
+                                            currentUrl = currentUrl,
+                                            onClickDownload = { url, playlistId ->
+                                                sendYoutubeDownloadIntent(YoutubeDownloadIntent.OnClickDownload(url, playlistId))
+                                            },
+                                            navigateToPlaylistDownload = navigateToPlaylistDownload,
+                                        )
+                                    }
                                 }
                             }
 

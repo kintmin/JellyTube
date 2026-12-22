@@ -1,11 +1,13 @@
 package com.kintmin.presentation.platform.share
 
+import com.kintmin.domain.edition.rule.EditionFeatures
+
 private val INVALID_CHARS = Regex("""[\\/:*?"<>|\u0000-\u001F]""")
 private val WHITESPACE = Regex("\\s+")
 
 // 한글은 글자당 3바이트라 80자면 240바이트로, 파일명 한도(255바이트)에 확장자가 들어갈 자리가 남는다.
 private const val MAX_BASE_LENGTH = 80
-private const val FALLBACK_BASE = "JellyTube"
+private const val FALLBACK_BASE = EditionFeatures.APP_NAME
 
 internal fun shareFileName(title: String, artist: String, ext: String): String {
     val base = listOf(artist, title)

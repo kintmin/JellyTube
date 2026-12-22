@@ -34,7 +34,7 @@ import com.kintmin.domain.device_transfer.rule.logText
 import com.kintmin.domain.device_transfer.rule.secretAudioMediaIds
 import com.kintmin.domain.device.repository.DeviceStatusRepository
 import com.kintmin.domain.playlist.repository.PlaylistRepository
-import com.kintmin.domain.youtube.rule.YoutubeUrl
+import com.kintmin.domain.audio_media.rule.RedownloadSource
 import com.kintmin.log.AppLog
 import com.kintmin.log.LogTag
 import com.kintmin.log.model.DebugLog
@@ -105,7 +105,7 @@ class ImportMigrationDataUseCase constructor(
 
         val unplayable = MigrationPlanner.plan(accepted, target, choice).newAudioMedias
             .filter { it.appAudioFile?.name?.let(dataMigrationRepository::isPlayableAudioFile) == false }
-        val (redownloadable, unsupported) = unplayable.partition { YoutubeUrl.videoIdOf(it.source) != null }
+        val (redownloadable, unsupported) = unplayable.partition { RedownloadSource.isRedownloadable(it.source) }
         unsupported.forEach {
             val size = it.appAudioFile?.let(sizeByFile::get)
             log("재생할 수 없는 형식이라 들여오지 않음: ${it.logText(secretIds, size)}")

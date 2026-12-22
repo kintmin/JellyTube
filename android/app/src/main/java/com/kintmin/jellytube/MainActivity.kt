@@ -1,5 +1,6 @@
 package com.kintmin.jellytube
 
+import com.kintmin.domain.edition.rule.EditionFeatures
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -51,7 +52,7 @@ class MainActivity : ComponentActivity() {
             )
         }
 
-        StepForegroundService.startService(this)
+        if (EditionFeatures.STEP_COUNT) StepForegroundService.startService(this)
     }
 
     private fun applyEdgeToEdge() {
