@@ -2,7 +2,7 @@ package com.kintmin.domain.edition.rule
 
 /**
  * 출시 버전마다 열리는 기능. 스토어 버전이 무엇을 덜어내는지는 여기 한 곳이 정하고, Android·iOS 에 따로 두지
- * 않는다. 이유는 `docs/experiments/store-edition.md` 다.
+ * 않는다. 이유는 `docs/features/store-edition.md` 다.
  *
  * 상수라서 꺼진 쪽의 분기와 그것만 쓰던 구현은 Android 에서 R8 이 지운다.
  */
