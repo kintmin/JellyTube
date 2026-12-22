@@ -70,6 +70,9 @@ class MelodyEditViewModel(
     /** 저장을 맡긴 마지막 악보. 실패하면 비워 다음 기회에 다시 저장한다. */
     private var storedScore: MelodyScore? = null
     private var autoSaveTimer: Job? = null
+
+    /** 재생하다가 듣는 자리를 끄는 중. 손을 떼면 그 자리부터 이어 튼다. */
+    private var isSeekingWhilePlaying = false
     private var autoSave: Job? = null
 
     /** 먼저 맡긴 옛 악보가 나중에 써지지 않게 한다. */
@@ -98,6 +101,7 @@ class MelodyEditViewModel(
         when (intent) {
             MelodyEditIntent.OnClickPlayPause -> togglePlayback()
             is MelodyEditIntent.OnSeek -> seek(intent.positionMs)
+            MelodyEditIntent.OnSeekEnded -> endSeek()
             is MelodyEditIntent.OnChangeBpm -> edit { it.copy(score = it.score.copy(bpm = intent.bpm)) }
 
             is MelodyEditIntent.OnAddLayer -> edit {
@@ -193,7 +197,13 @@ class MelodyEditViewModel(
     private fun insertNote(tick: Int, midi: Int) {
         val isInserted = editLayer { layer, state ->
             val grid = state.grid.tick
-            val note = MelodyNote(startTick = tick / grid * grid, lengthTick = grid, midi = midi)
+            val gridStart = tick / grid * grid
+            // 더 잘게 찍은 음표가 같은 칸에 있으면 겹치지 않게 그 사이만 채운다
+            val sameKey = layer.notes.filter { it.midi == midi }
+            if (sameKey.any { tick in it.startTick until it.endTick }) return@editLayer state to layer
+            val startTick = maxOf(gridStart, sameKey.filter { it.endTick <= tick }.maxOfOrNull { it.endTick } ?: 0)
+            val endTick = minOf(gridStart + grid, sameKey.filter { it.startTick > tick }.minOfOrNull { it.startTick } ?: Int.MAX_VALUE)
+            val note = MelodyNote(startTick = startTick, lengthTick = endTick - startTick, midi = midi)
             state.copy(selectedNoteIndex = layer.notes.size.takeUnless { layer.instrument.isDrums }) to
                 layer.copy(notes = layer.notes + note)
         }
@@ -303,8 +313,18 @@ class MelodyEditViewModel(
     private fun seek(positionMs: Long) {
         val state = _uiState.value
         val clamped = positionMs.coerceIn(0, state.timelineMs)
+        if (state.isPlaying && !isSeekingWhilePlaying) {
+            isSeekingWhilePlaying = true
+            melodyPlayer.pause()
+        }
         _uiState.update { it.copy(positionMs = clamped) }
-        if (state.isPlaying) melodyPlayer.play(state.score, clamped)
+    }
+
+    private fun endSeek() {
+        if (!isSeekingWhilePlaying) return
+        isSeekingWhilePlaying = false
+        val state = _uiState.value
+        melodyPlayer.play(state.score, state.positionMs)
     }
 
     private fun togglePlayback() {
@@ -323,14 +343,15 @@ class MelodyEditViewModel(
 
     private fun pause() {
         // 위치는 폴링 간격만큼 늦으므로 멈춘 자리를 재생기에서 직접 읽는다.
-        val positionMs = melodyPlayer.currentPositionMs
+        val positionMs = melodyPlayer.currentPositionMs.takeUnless { isSeekingWhilePlaying }
+        isSeekingWhilePlaying = false
         melodyPlayer.pause()
         _uiState.update { it.copy(isPlaying = false, positionMs = positionMs ?: it.positionMs) }
     }
 
     private suspend fun pollPosition() {
         while (true) {
-            if (_uiState.value.isPlaying) {
+            if (_uiState.value.isPlaying && !isSeekingWhilePlaying) {
                 val isPlaying = melodyPlayer.isPlaying
                 val positionMs = melodyPlayer.currentPositionMs
                 _uiState.update { it.copy(isPlaying = isPlaying, positionMs = positionMs ?: it.positionMs) }

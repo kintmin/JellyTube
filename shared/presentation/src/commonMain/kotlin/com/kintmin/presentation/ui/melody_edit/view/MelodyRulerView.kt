@@ -38,12 +38,14 @@ internal fun MelodyRulerView(
     score: MelodyScore,
     positionMs: State<Long>,
     onSeek: (Long) -> Unit,
+    onSeekEnded: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = JellyTubeTheme.colors
     val textMeasurer = rememberTextMeasurer()
     val labelStyle = ChartLabelStyle.copy(color = colors.contentMuted)
     val currentOnSeek by rememberUpdatedState(onSeek)
+    val currentOnSeekEnded by rememberUpdatedState(onSeekEnded)
 
     Canvas(
         modifier = modifier
@@ -56,10 +58,14 @@ internal fun MelodyRulerView(
             .pointerInput(viewport) {
                 awaitEachGesture {
                     var change = awaitFirstDown()
-                    while (change.pressed) {
-                        currentOnSeek(viewport.msAt(change.position.x))
-                        change.consume()
-                        change = awaitPointerEvent().changes.firstOrNull { it.id == change.id } ?: break
+                    try {
+                        while (change.pressed) {
+                            currentOnSeek(viewport.msAt(change.position.x))
+                            change.consume()
+                            change = awaitPointerEvent().changes.firstOrNull { it.id == change.id } ?: break
+                        }
+                    } finally {
+                        currentOnSeekEnded()
                     }
                 }
             },
@@ -89,6 +95,7 @@ private fun MelodyRulerViewPreview() {
             score = MelodyEditUiState.getMock().score,
             positionMs = remember { mutableLongStateOf(1_200) },
             onSeek = {},
+            onSeekEnded = {},
         )
     }
 }

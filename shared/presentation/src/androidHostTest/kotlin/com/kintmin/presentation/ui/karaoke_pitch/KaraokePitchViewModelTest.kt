@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
 import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
+import com.kintmin.domain.karaoke_pitch.model.KaraokePitchProgress
 import com.kintmin.domain.karaoke_pitch.model.KaraokePitchStatus
 import com.kintmin.domain.karaoke_pitch.model.PitchNote
 import com.kintmin.domain.karaoke_pitch.usecase.AnalyzeKaraokePitchUseCase
@@ -20,9 +21,9 @@ import io.mockk.unmockkStatic
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -43,19 +44,21 @@ class KaraokePitchViewModelTest {
         every { audioMedia.audioDuration } returns 240.seconds
     }
 
+    private val details = MutableStateFlow(listOf(aggregate))
+    private val analysis = MutableSharedFlow<KaraokePitchProgress>()
     private val karaokePlayer = mockk<KaraokePlayer>(relaxed = true)
 
     private fun viewModel() = KaraokePitchViewModel(
         savedStateHandle = SavedStateHandle(),
         fetchAudioMediaDetailFlowUseCase = mockk<FetchAudioMediaDetailFlowUseCase> {
-            every { this@mockk.invoke(any()) } returns flowOf(listOf(aggregate))
+            every { this@mockk.invoke(any()) } returns details
         },
         getParsedLyricsUseCase = mockk(relaxed = true),
         getKaraokePitchStatusUseCase = mockk<GetKaraokePitchStatusUseCase> {
             coEvery { this@mockk.invoke(any()) } returns KaraokePitchStatus.Analyzed(listOf(PitchNote(1_000, 1_600, 64)))
         },
         analyzeKaraokePitchUseCase = mockk<AnalyzeKaraokePitchUseCase> {
-            every { this@mockk.invoke(any(), any()) } returns emptyFlow()
+            every { this@mockk.invoke(any(), any()) } returns analysis
         },
         karaokePlayer = karaokePlayer,
         playbackController = mockk(relaxed = true),
@@ -95,5 +98,25 @@ class KaraokePitchViewModelTest {
             viewModel.eventFlow.first(),
         )
         verify { karaokePlayer.pause() }
+    }
+
+    @Test
+    fun `분석하는 사이 곡의 소리가 바뀌면 분석을 버리고 새 소리를 튼다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(KaraokePitchIntent.OnClickAnalyze)
+        assertEquals(1, analysis.subscriptionCount.value)
+
+        details.value = listOf(
+            mockk(relaxed = true) {
+                every { audioMedia.audioFile } returns AudioFile.App("new.m4a")
+                every { audioMedia.lyricFileFullPath } returns null
+                every { audioMedia.audioDuration } returns 100.seconds
+            },
+        )
+
+        assertEquals(0, analysis.subscriptionCount.value)
+
+        viewModel.sendIntent(KaraokePitchIntent.OnClickPlayPause)
+        verify { karaokePlayer.play("new.m4a", any(), 0) }
     }
 }

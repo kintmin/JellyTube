@@ -6,6 +6,7 @@ import com.kintmin.presentation.mvi.ThrottledIntent
 sealed interface MelodyEditIntent {
     data object OnClickPlayPause : MelodyEditIntent
     data class OnSeek(val positionMs: Long) : MelodyEditIntent
+    data object OnSeekEnded : MelodyEditIntent
     data class OnChangeBpm(val bpm: Int) : MelodyEditIntent
 
     data class OnAddLayer(val instrument: MelodyInstrument) : MelodyEditIntent, ThrottledIntent

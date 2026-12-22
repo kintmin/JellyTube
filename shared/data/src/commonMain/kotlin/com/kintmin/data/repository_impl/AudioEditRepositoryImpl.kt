@@ -112,6 +112,7 @@ internal class AudioEditRepositoryImpl constructor(
             suspendRunCatching {
                 audioMediaFacade.applyEditedAudio(
                     audioMediaId = audioMediaId,
+                    sourceAudioFileNameWithExt = entity.audioFileNameWithExt,
                     editedAudioFileNameWithExt = editedFileNameWithExt,
                     editedAudioDurationSeconds = editedDurationMs / 1000,
                     timelineJson = timeline.toTimelineJson(),

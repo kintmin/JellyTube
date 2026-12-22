@@ -150,7 +150,7 @@ class AudioMediaFacadeMelodyProjectTest {
     fun 원래_곡을_바꾸면_옛_소리에서_나온_것을_비우고_재생시간_합계를_맞춘다() = runTest {
         val projectId = addProject()
         val audioMediaId = saveAsNew(projectId, durationSeconds = 10)
-        facade.applyEditedAudio(audioMediaId, "edited.m4a", editedAudioDurationSeconds = 3, timelineJson = "{}")
+        facade.applyEditedAudio(audioMediaId, "20.m4a", "edited.m4a", editedAudioDurationSeconds = 3, timelineJson = "{}")
         db.karaokePitchDao().upsert(KaraokePitchEntity(audioMediaId, "{}"))
         dao.updateScore(projectId, "b", now = 30)
 
@@ -166,5 +166,17 @@ class AudioMediaFacadeMelodyProjectTest {
             assertEquals(25L, db.playlistDao().getPlaylistById(it).rawPlayTimeDuration)
         }
         assertEquals(emptyList<Int>(), unfinishedIds())
+    }
+
+    @Test
+    fun 원래_곡을_바꾸기_전의_소리로_만든_편집본은_잇지_않는다() = runTest {
+        val projectId = addProject()
+        val audioMediaId = saveAsNew(projectId)
+        facade.replaceMelodyAudio(projectId, savedTime = 40, audioMediaId, "new.m4a", audioDurationSeconds = 25)
+
+        val result = runCatching { facade.applyEditedAudio(audioMediaId, "20.m4a", "edited.m4a", 3, "{}") }
+
+        assertEquals(true, result.isFailure)
+        assertNull(db.audioMediaDao().getDataById(audioMediaId).editedAudioFileNameWithExt)
     }
 }

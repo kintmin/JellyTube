@@ -4,6 +4,7 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.Process
+import android.os.SystemClock
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.presentation.port.playback.MelodyPlayer
@@ -54,6 +55,10 @@ internal class MelodyPlayerImpl : MelodyPlayer {
         @Volatile
         private var isStopped = false
 
+        /** 끝까지 넘긴 뒤의 자리. AudioTrack 은 stop() 뒤에 재생 위치를 0 으로 돌려준다. */
+        @Volatile
+        private var endPositionMs: Long? = null
+
         private val track = AudioTrack.Builder()
             .setAudioAttributes(
                 AudioAttributes.Builder()
@@ -78,7 +83,11 @@ internal class MelodyPlayerImpl : MelodyPlayer {
         }
 
         val positionMs: Long
-            get() = startAtMs + track.playbackHeadPosition * 1000L / MelodyStream.SAMPLE_RATE
+            get() {
+                // 위치를 먼저 읽어야 그 사이 stop() 이 불려도 0 으로 튀지 않는다.
+                val headPosition = track.playbackHeadPosition
+                return endPositionMs ?: (startAtMs + headPosition * 1000L / MelodyStream.SAMPLE_RATE)
+            }
 
         private fun render() {
             val samples = FloatArray(CHUNK_FRAMES * 2)
@@ -90,10 +99,17 @@ internal class MelodyPlayerImpl : MelodyPlayer {
                 track.write(samples, 0, frames * 2, AudioTrack.WRITE_BLOCKING)
                 writtenFrames += frames
             }
-            // stop() 은 넘긴 소리를 마저 낸다. 버퍼를 다 채우지 못한 짧은 소리는 이것이 있어야 나온다.
-            if (!isStopped) track.stop()
-            while (!isStopped && track.playbackHeadPosition in 1 until writtenFrames) Thread.sleep(DRAIN_POLL_MS)
+            if (!isStopped) drain(writtenFrames)
             isFinished = true
+        }
+
+        private fun drain(writtenFrames: Int) {
+            val remainingMs = (writtenFrames - track.playbackHeadPosition) * 1000L / MelodyStream.SAMPLE_RATE
+            endPositionMs = startAtMs + writtenFrames * 1000L / MelodyStream.SAMPLE_RATE
+            // stop() 은 넘긴 소리를 마저 낸다. 버퍼를 다 채우지 못한 짧은 소리는 이것이 있어야 나온다.
+            track.stop()
+            val endAtMs = SystemClock.elapsedRealtime() + remainingMs
+            while (!isStopped && SystemClock.elapsedRealtime() < endAtMs) Thread.sleep(DRAIN_POLL_MS)
         }
 
         fun stop() {

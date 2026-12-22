@@ -12,12 +12,14 @@ import com.kintmin.domain.melody_studio.usecase.FetchSavingMelodyProjectIdsFlowU
 import com.kintmin.domain.melody_studio.usecase.ReserveMelodySaveUseCase
 import com.kintmin.domain.melody_studio.usecase.UpdateMelodyScoreUseCase
 import com.kintmin.presentation.port.background_work.StartMelodySave
+import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.ui.melody_edit.navigation.MelodyEditScreenRoute
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
+import io.mockk.verify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -39,6 +41,7 @@ class MelodyEditViewModelTest {
     /** 저장된 악보와 곡으로 저장을 시작한 때를 일어난 순서대로 담는다. */
     private val writes = mutableListOf<Any>()
     private var updateResult = Result.success(Unit)
+    private val melodyPlayer = mockk<MelodyPlayer>(relaxed = true)
 
     private fun viewModel() = MelodyEditViewModel(
         savedStateHandle = SavedStateHandle(),
@@ -74,7 +77,7 @@ class MelodyEditViewModelTest {
                 Result.success(Unit)
             }
         },
-        melodyPlayer = mockk(relaxed = true),
+        melodyPlayer = melodyPlayer,
         playbackController = mockk(relaxed = true),
         notificationNotice = mockk(relaxed = true),
         autoSaveScope = CoroutineScope(dispatcher),
@@ -165,6 +168,37 @@ class MelodyEditViewModelTest {
         viewModel.sendIntent(MelodyEditIntent.OnDragNote(index = 0, startTick = grid * 3 - 1, midi = 62))
         viewModel.sendIntent(MelodyEditIntent.OnDragNoteEnd(index = 0, endTick = 0))
         assertEquals(MelodyNote(startTick = grid * 3, lengthTick = grid, midi = 62), viewModel.notes.single())
+    }
+
+    @Test
+    fun `같은 높이의 음표와 겹치게 찍지 않는다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(MelodyEditIntent.OnAddLayer(MelodyInstrument.DRUMS))
+        viewModel.sendIntent(MelodyEditIntent.OnSelectGrid(MelodyGrid.Eighth))
+        viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = 0, midi = 36))
+        viewModel.sendIntent(MelodyEditIntent.OnSelectGrid(MelodyGrid.Quarter))
+
+        viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = MelodyGrid.Eighth.tick + 1, midi = 36))
+
+        val (first, second) = viewModel.notes
+        assertEquals(first.endTick, second.startTick)
+        assertEquals(MelodyGrid.Quarter.tick, second.endTick)
+    }
+
+    @Test
+    fun `재생하다가 자리를 끌면 손을 뗀 자리부터 이어 튼다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(MelodyEditIntent.OnAddLayer(MelodyInstrument.LEAD))
+        viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = 0, midi = 60))
+        viewModel.sendIntent(MelodyEditIntent.OnClickPlayPause)
+
+        viewModel.sendIntent(MelodyEditIntent.OnSeek(100))
+        viewModel.sendIntent(MelodyEditIntent.OnSeek(200))
+        verify(exactly = 0) { melodyPlayer.play(any(), 100) }
+        viewModel.sendIntent(MelodyEditIntent.OnSeekEnded)
+
+        verify { melodyPlayer.play(any(), 200) }
+        assertEquals(true, viewModel.uiState.value.isPlaying)
     }
 
     @Test

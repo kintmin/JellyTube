@@ -470,15 +470,24 @@ class AudioMediaFacade constructor(
     /**
      * 편집본을 음원에 연결한다. 재생 길이가 바뀌므로 플레이리스트 재생시간 합계까지 한 트랜잭션에서 보정한다.
      * 다시 편집할 수 있도록 편집 상태([timelineJson])도 같은 트랜잭션에서 저장한다.
+     * 편집본을 만드는 사이 원본이 [sourceAudioFileNameWithExt] 가 아닌 다른 앱 파일로 바뀌었으면 실패한다.
      */
     suspend fun applyEditedAudio(
         audioMediaId: Int,
+        sourceAudioFileNameWithExt: String?,
         editedAudioFileNameWithExt: String,
         editedAudioDurationSeconds: Long,
         timelineJson: String,
     ) {
         db.useWriterConnection { transactor ->
             transactor.immediateTransaction {
+                // 기기로 옮기면 앱 파일 이름이 없어지지만 소리는 같다
+                val currentFileNameWithExt = audioMediaDao.getDataById(audioMediaId).audioFileNameWithExt
+                check(
+                    sourceAudioFileNameWithExt == null ||
+                        currentFileNameWithExt == null ||
+                        sourceAudioFileNameWithExt == currentFileNameWithExt
+                ) { "편집하는 사이 원본이 바뀌었습니다." }
                 updateDurationWithSyncPlaylist(
                     audioMediaId = audioMediaId,
                     newDurationSeconds = editedAudioDurationSeconds,

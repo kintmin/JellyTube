@@ -37,6 +37,7 @@ internal fun MelodyTimelineView(data: MelodyEditUiState, sendIntent: (MelodyEdit
             score = data.score,
             positionMs = positionMs,
             onSeek = { sendIntent(MelodyEditIntent.OnSeek(it)) },
+            onSeekEnded = { sendIntent(MelodyEditIntent.OnSeekEnded) },
         )
         if (openedLayer != null) {
             MelodyRollView(
