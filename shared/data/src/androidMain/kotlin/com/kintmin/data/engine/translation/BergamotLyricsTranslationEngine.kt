@@ -51,8 +51,11 @@ internal class BergamotLyricsTranslationEngine(
     override suspend fun detectLanguages(texts: List<String>): List<String?> =
         LanguageIdentification.getClient().use { identifier ->
             texts.map { text ->
-                identifier.identifyLanguage(text).await()
-                    .takeUnless { it == LanguageIdentifier.UNDETERMINED_LANGUAGE_TAG }
+                text.chunked(ML_KIT_MAX_LENGTH)
+                    .map { identifier.identifyLanguage(it).await() }
+                    .filter { it != LanguageIdentifier.UNDETERMINED_LANGUAGE_TAG }
+                    .groupingBy { it }.eachCount()
+                    .maxByOrNull { it.value }?.key
             }
         }
 
@@ -149,6 +152,9 @@ internal class BergamotLyricsTranslationEngine(
     }
 
     private companion object {
+        // ML Kit 은 이보다 뒤의 글자를 말없이 버리고 감지한다.
+        const val ML_KIT_MAX_LENGTH = 200
+
         // 예전 번역 엔진(ML Kit)이 언어마다 받아 둔 모델. 그 엔진을 빼서 지울 주체가 없다.
         const val ML_KIT_MODELS = "com.google.mlkit.translate.models"
 

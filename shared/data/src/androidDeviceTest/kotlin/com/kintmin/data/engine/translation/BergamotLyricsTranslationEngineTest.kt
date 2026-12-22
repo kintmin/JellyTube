@@ -30,6 +30,14 @@ class BergamotLyricsTranslationEngineTest {
     }
 
     @Test
+    fun 긴_글은_앞부분이_아니라_전체에서_가장_많은_언어로_감지한다() = runTest(timeout = 1.minutes) {
+        val intro = "I wanna go to the moon tonight and hold your hand\n".repeat(5)
+        val rest = "Quiero bailar contigo toda la noche bajo la luna\n".repeat(20)
+
+        assertEquals(listOf("es"), engine.detectLanguages(listOf(intro + rest)))
+    }
+
+    @Test
     fun 영어_가사를_줄마다_한국어로_번역한다() = runTest(timeout = 10.minutes) {
         val korean = engine.translate(listOf("I wanna go to the moon", "Hold my hand 🌙"), "en", "ko")
 

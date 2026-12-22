@@ -45,6 +45,8 @@ class CreateLyricsVariantUseCase(
         val variantLines = parsedLines.mapIndexed { index, line ->
             line.copy(text = convertedLines.getOrNull(index)?.takeIf { it.trim() != line.text }.orEmpty())
         }
+        // 빈 결과가 이미 만들어 둔 것을 덮지 않게 한다.
+        if (variantLines.all { it.text.isBlank() }) error("원문에서 바뀐 줄이 없습니다.")
 
         val synced = parsedLines.any { it.timeMs != null }
         val outputText = if (synced) {

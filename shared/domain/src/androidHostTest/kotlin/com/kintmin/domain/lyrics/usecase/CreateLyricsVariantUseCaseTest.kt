@@ -59,6 +59,19 @@ class CreateLyricsVariantUseCaseTest {
     }
 
     @Test
+    fun `한 줄도 바뀌지 않으면 저장하지 않고 실패한다`() = runTest {
+        val path = "/lyrics/abc.lrc"
+        coEvery { audioMediaRepository.getLyrics(path) } returns Result.success("[00:01.00]hello\n[00:03.00]world")
+        coEvery { translationRepository.translate(any()) } returns Result.success("hello\nworld")
+        coEvery { audioMediaRepository.saveVariantLyrics(any(), any(), any()) } returns Result.success(Unit)
+
+        val result = useCase(audioMediaId = 1, lyricFileFullPath = path, variant = LyricsVariant.TRANSLATION, isUserEdit = false)
+
+        assertTrue(result.isFailure)
+        coVerify(exactly = 0) { audioMediaRepository.saveVariantLyrics(any(), any(), any()) }
+    }
+
+    @Test
     fun `음차 변환은 transliterate 엔진을 호출한다`() = runTest {
         val path = "/lyrics/xyz.lrc"
         coEvery { audioMediaRepository.getLyrics(path) } returns Result.success("[00:00.50]君")

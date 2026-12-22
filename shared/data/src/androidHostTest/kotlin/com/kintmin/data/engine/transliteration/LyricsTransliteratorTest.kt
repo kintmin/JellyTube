@@ -34,6 +34,22 @@ class LyricsTransliteratorTest {
     }
 
     @Test
+    fun haAndHe_areReadAsParticles_onlyWhenTheyFollowAWord() = runTest {
+        val expected = mapOf(
+            "はなればなれ" to "하 나레바나레",
+            "ははは" to "하 하 하",
+            "(ははは)" to "( 하 하 하 )",
+            "あはは" to "아 하 하",
+            "えへへ" to "에 헤 헤",
+            "君ははなればなれ" to "키미 와 하 나레바나레",
+            "「愛」は" to "「 아이 」 와",
+            "君には" to "키미 니 와",
+        )
+
+        assertEquals(expected, expected.mapValues { (line, _) -> transliterator.transliterate(line, toHangul = true).getOrThrow() })
+    }
+
+    @Test
     fun japanese_isReadInRoman() = runTest {
         val result = transliterator.transliterate("今日は東京へ行こう\nI don't know\nこんにちは", toHangul = false).getOrThrow()
 

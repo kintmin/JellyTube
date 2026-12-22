@@ -40,8 +40,9 @@ private fun transliterateLine(analyzer: JapaneseMorphemeAnalyzer, line: String, 
     return line.split(WHITESPACE)
         .filter { it.isNotEmpty() }
         .flatMap { chunk ->
-            analyzer.analyze(chunk).fold(mutableListOf<StringBuilder>()) { groups, morpheme ->
-                val sound = morpheme.sound()
+            val morphemes = analyzer.analyze(chunk)
+            morphemes.foldIndexed(mutableListOf<StringBuilder>()) { index, groups, morpheme ->
+                val sound = morphemes.soundAt(index)
                 if (morpheme.attachesToPrevious && groups.isNotEmpty()) groups.last().append(sound) else groups += StringBuilder(sound)
                 groups
             }
@@ -52,19 +53,37 @@ private fun transliterateLine(analyzer: JapaneseMorphemeAnalyzer, line: String, 
 }
 
 /** 사전의 읽기는 표기대로라 조사 は·へ 가 ハ·ヘ 다. 부르는 소리(ワ·エ)로 바꾼다. */
-private fun Morpheme.sound(): String = when (surface) {
-    "へ" -> "エ"
-    in TOPIC_PARTICLE_ENDINGS -> reading.dropLast(1) + "ワ"
-    else -> reading
+private fun List<Morpheme>.soundAt(index: Int): String {
+    val morpheme = this[index]
+    return when (morpheme.surface) {
+        "は" -> if (isParticleAt(index)) "ワ" else morpheme.reading
+        "へ" -> if (isParticleAt(index)) "エ" else morpheme.reading
+        in TOPIC_PARTICLE_ENDINGS -> morpheme.reading.dropLast(1) + "ワ"
+        else -> morpheme.reading
+    }
 }
 
-/** 조사 は 와, 그것으로 끝나는데 사전이 한 단어로 둔 말. */
+/** 사전은 はなればなれ·あはは 의 は 도 조사처럼 한 글자로 끊는다. 조사는 말 뒤에 하나만 온다. */
+private fun List<Morpheme>.isParticleAt(index: Int): Boolean {
+    val surface = this[index].surface
+    if (startsPhraseAt(index) || this[index - 1].surface == surface) return false
+    val isLaughter = getOrNull(index + 1)?.surface == surface &&
+        startsPhraseAt(index - 1) && this[index - 1].surface.let { it.length == 1 && it.hasKana() }
+    return !isLaughter
+}
+
+private fun List<Morpheme>.startsPhraseAt(index: Int): Boolean =
+    index == 0 || this[index - 1].surface.last() in PHRASE_OPENERS
+
+/** 조사 は 로 끝나는데 사전이 한 단어로 둔 말. */
 private val TOPIC_PARTICLE_ENDINGS = setOf(
-    "は", "こんにちは", "こんばんは", "では", "それでは", "ならでは", "からには", "ときには", "時には", "なかには", "さらには",
+    "こんにちは", "こんばんは", "では", "それでは", "ならでは", "からには", "ときには", "時には", "なかには", "さらには",
     "ついては", "ひいては", "さては", "はては", "果ては", "または", "又は", "もしくは", "若しくは", "あるいは", "或いは", "或は",
     "ないしは", "まずは", "ようは", "要は", "じつは", "実は", "じっさいは", "実際は", "ほうとうは", "本当は", "おそらくは", "恐らくは",
     "おしむらくは", "惜しむらくは", "ねがわくは", "願わくは", "こいねがわくは", "冀くは", "希くは", "庶幾は",
 )
+
+private const val PHRASE_OPENERS = "「『（(、。，．,.！？!?…〜~"
 
 private val KANJI = '\u3400'..'\u9FFF'
 
