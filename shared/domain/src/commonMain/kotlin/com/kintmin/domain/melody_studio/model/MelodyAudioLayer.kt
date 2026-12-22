@@ -16,6 +16,12 @@ data class MelodyAudioLayer(
     fun exceeds(durationMs: Long): Boolean =
         timeline.toParts().any { it is AudioEditPart.Audio && it.endMs > durationMs + DURATION_TOLERANCE_MS }
 
+    /** 배치를 음원의 새 길이에 맞춘다. 남는 소리가 없으면 음원 전체를 처음부터 놓는다. */
+    fun fittedTo(durationMs: Long): MelodyAudioLayer {
+        val fitted = copy(timeline = timeline.clampTo(durationMs))
+        return if (fitted.hasSound) fitted else copy(timeline = AudioEditTimeline.initial(durationMs, GUARANTEED_END_MS))
+    }
+
     companion object {
         /** 짧은 효과음도 이만큼 뒤까지 옮길 수 있다. */
         const val GUARANTEED_END_MS = 10 * 60_000L

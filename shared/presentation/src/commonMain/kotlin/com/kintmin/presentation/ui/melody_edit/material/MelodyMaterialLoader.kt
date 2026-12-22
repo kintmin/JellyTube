@@ -51,6 +51,14 @@ class MelodyMaterialLoader(
         }
     }
 
+    /** 끊긴 음원을 다시 고르면 위치가 그대로여도 이제는 읽힐 수 있다. 권한을 되돌려 준 경우가 그렇다. */
+    fun reopenIfDisconnected(scope: CoroutineScope, material: MelodyMaterial) {
+        if (_states.value[material]?.sound != MelodySound.Disconnected) return
+        jobs.remove(material)?.cancel()
+        _states.update { it - material }
+        load(scope, setOf(material))
+    }
+
     /** 소리 스레드가 부른다. */
     fun pcmOf(material: MelodyMaterial): MelodyPcm? = (_states.value[material]?.sound as? MelodySound.Playable)?.pcm
 

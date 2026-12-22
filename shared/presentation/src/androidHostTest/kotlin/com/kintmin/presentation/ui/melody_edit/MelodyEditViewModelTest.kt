@@ -39,6 +39,7 @@ import io.mockk.slot
 import io.mockk.unmockkStatic
 import io.mockk.verify
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -67,6 +68,7 @@ class MelodyEditViewModelTest {
     private var subscribersAtCleanup: Int? = null
     private val source = MutableStateFlow<MelodyMaterialSource?>(MelodyMaterialSource("녹음", "/a.m4a"))
     private var sourceDurationMs = 10_000L
+    private val pickedFile = CompletableDeferred<MelodyAudioLayer>()
     private val waveform = AudioWaveform(peaks = listOf(1), loadedBucketCount = 1)
     private val playable = MelodySound.Playable(mockk<MelodyPcm>(), isComplete = true)
     private val sounds = mutableMapOf<MelodyMaterial, Flow<MelodySound>>()
@@ -101,6 +103,7 @@ class MelodyEditViewModelTest {
             coEvery { fromSong(any()) } answers {
                 Result.success(MelodyAudioLayer.initial(MelodyMaterial.AppAudio(firstArg()), sourceDurationMs))
             }
+            coEvery { fromFile(any()) } coAnswers { Result.success(pickedFile.await()) }
         },
         deleteUnusedMelodyMaterialsUseCase = mockk { coEvery { this@mockk.invoke() } answers { subscribersAtCleanup = sounds.values.sumOf { (it as MutableStateFlow).subscriptionCount.value }; Result.success(0) } },
         updateMelodyScoreUseCase = mockk<UpdateMelodyScoreUseCase> {
@@ -348,5 +351,71 @@ class MelodyEditViewModelTest {
 
         assertEquals(before, viewModel.audioLayer)
         assertEquals(viewModel.uiState.value.score, writes.last())
+    }
+
+    @Test
+    fun `짧아진 원본에 남는 소리가 없으면 비우지 않고 음원 전체를 놓는다`() {
+        sourceDurationMs = 3_000
+        val material = MelodyMaterial.AppAudio(1)
+        sounds[material] = MutableStateFlow(playable)
+        val tail = AudioEditTimeline.initial(10_000, MelodyAudioLayer.GUARANTEED_END_MS).split(6_000).delete(0)
+        storedScore = MelodyScore(layers = listOf(MelodyAudioLayer(material, tail)))
+        val viewModel = viewModel().apply { sendIntent(MelodyEditIntent.OnOpenLayer(0)) }
+
+        viewModel.sendIntent(MelodyEditIntent.OnClickFitToSource)
+
+        assertEquals(MelodyAudioLayer.initial(material, 3_000), viewModel.audioLayer)
+    }
+
+    @Test
+    fun `끊긴 음원에 같은 파일을 다시 고르면 다시 연다`() {
+        val material = MelodyMaterial.DeviceAudio("content://media/1", "녹음")
+        val viewModel = audioViewModel(material, sound = MelodySound.Disconnected)
+        // 권한을 되돌려 주어 새로 열면 읽힌다
+        sounds[material] = MutableStateFlow(playable)
+
+        viewModel.sendIntent(MelodyEditIntent.OnClickAudioFile(replacedLayerIndex = 0))
+        viewModel.sendIntent(MelodyEditIntent.OnPickAudioFiles(listOf("content://picked")))
+        pickedFile.complete(MelodyAudioLayer.initial(material, 10_000))
+
+        assertEquals(null, viewModel.uiState.value.saveBlocker)
+    }
+
+    @Test
+    fun `음원을 가져오는 사이 레이어가 밀려도 고르던 레이어에 잇는다`() {
+        val broken = MelodyMaterial.AppAudio(1)
+        sounds[broken] = MutableStateFlow(MelodySound.Disconnected)
+        storedScore = MelodyScore(layers = listOf(MelodyNoteLayer(MelodyInstrument.LEAD), MelodyAudioLayer.initial(broken, 10_000)))
+        val viewModel = viewModel()
+        viewModel.sendIntent(MelodyEditIntent.OnClickAudioFile(replacedLayerIndex = 1))
+        viewModel.sendIntent(MelodyEditIntent.OnPickAudioFiles(listOf("content://picked")))
+
+        viewModel.sendIntent(MelodyEditIntent.OnDeleteLayer(0))
+        val picked = MelodyAudioLayer.initial(MelodyMaterial.CopiedAudio("a.mp3", "녹음"), 10_000)
+        pickedFile.complete(picked)
+
+        assertEquals(listOf(picked), viewModel.uiState.value.score.layers)
+    }
+
+    @Test
+    fun `음원을 가져오는 중에는 곡으로 저장하지 않는다`() {
+        val viewModel = audioViewModel(MelodyMaterial.AppAudio(1))
+        viewModel.sendIntent(MelodyEditIntent.OnPickAudioFiles(listOf("content://picked")))
+
+        viewModel.sendIntent(MelodyEditIntent.OnConfirmSave("내 곡"))
+
+        assertEquals(false, "start" in writes)
+    }
+
+    @Test
+    fun `음원을 가져오는 사이 레이어가 다 차면 더 넣지 않는다`() {
+        storedScore = MelodyScore(layers = List(MelodyScore.MAX_LAYER_COUNT - 1) { MelodyNoteLayer(MelodyInstrument.LEAD) })
+        val viewModel = viewModel()
+        viewModel.sendIntent(MelodyEditIntent.OnPickAudioFiles(listOf("content://picked")))
+
+        viewModel.sendIntent(MelodyEditIntent.OnAddLayer(MelodyInstrument.LEAD))
+        pickedFile.complete(MelodyAudioLayer.initial(MelodyMaterial.AppAudio(1), 10_000))
+
+        assertEquals(MelodyScore.MAX_LAYER_COUNT, viewModel.uiState.value.score.layers.size)
     }
 }

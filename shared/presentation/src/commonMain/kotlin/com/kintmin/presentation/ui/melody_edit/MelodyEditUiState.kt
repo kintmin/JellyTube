@@ -86,7 +86,8 @@ data class MelodyEditUiState(
 
     val canAddLayer: Boolean get() = score.layers.size < MelodyScore.MAX_LAYER_COUNT
 
-    val canSave: Boolean get() = !isLoading && !isSaving && !score.isSilent
+    /** 음원을 가져오는 중에 저장하면 화면이 닫히며 그 음원이 버려진다. */
+    val canSave: Boolean get() = !isLoading && !isSaving && !isAddingAudio && !score.isSilent
 
     /** 마지막 소리 뒤로 몇 마디를 비워, 이어서 찍을 자리가 늘 있게 한다. */
     val timelineMs: Long

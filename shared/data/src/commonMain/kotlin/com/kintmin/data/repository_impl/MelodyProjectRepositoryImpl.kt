@@ -38,6 +38,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -85,7 +86,7 @@ internal class MelodyProjectRepositoryImpl constructor(
 
     private val soundScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val soundsMutex = Mutex()
-    private val sounds = mutableMapOf<MelodyMaterial, Flow<MelodySound>>()
+    private val sounds = mutableMapOf<MelodyMaterial, SharedFlow<MelodySound>>()
 
     override fun observeUnfinishedProjects(): Flow<List<MelodyProject>> =
         melodyProjectDao.getUnfinishedListFlow()
@@ -156,13 +157,13 @@ internal class MelodyProjectRepositoryImpl constructor(
     /** 화면과 곡 저장이 같은 음원을 열면 한 번만 푼다. */
     override fun openSound(material: MelodyMaterial): Flow<MelodySound> = flow {
         val sound = soundsMutex.withLock {
-            sounds.getOrPut(material) {
-                soundOf(material).shareIn(
+            // 끊긴 것은 이어받지 않고 다시 열어 본다. 그 사이 권한이나 파일이 돌아왔을 수 있다.
+            sounds[material]?.takeUnless { it.replayCache.lastOrNull() == MelodySound.Disconnected }
+                ?: soundOf(material).shareIn(
                     soundScope,
                     SharingStarted.WhileSubscribed(stopTimeoutMillis = HANDOVER_MS, replayExpirationMillis = 0),
                     replay = 1,
-                )
-            }
+                ).also { sounds[material] = it }
         }
         if (material is MelodyMaterial.CopiedAudio) {
             holdingCopy(material.fileNameWithExt) { emitAll(sound) }

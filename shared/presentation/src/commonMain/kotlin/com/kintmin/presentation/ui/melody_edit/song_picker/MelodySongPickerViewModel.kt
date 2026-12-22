@@ -40,7 +40,7 @@ class MelodySongPickerViewModel(
         id = id,
         name = name,
         artist = artist,
-        playTime = audioDuration?.to_hh_colon_mm_colon_ss().orEmpty(),
-        imageFileFullPath = imageFileFullPath,
+        playTime = playbackDuration?.to_hh_colon_mm_colon_ss().orEmpty(),
+        imageFileFullPath = displayImageFileFullPath,
     )
 }

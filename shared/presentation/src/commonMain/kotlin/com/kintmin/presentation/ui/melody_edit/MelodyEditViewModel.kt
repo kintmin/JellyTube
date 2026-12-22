@@ -200,8 +200,9 @@ class MelodyEditViewModel(
             }
 
             MelodyEditIntent.OnClickFitToSource -> {
+                val index = _uiState.value.openedLayerIndex ?: return
                 val durationMs = _uiState.value.openedAudioLayer?.let { _uiState.value.materials[it.material]?.durationMs } ?: return
-                editTimeline { it.clampTo(durationMs) }
+                edit { it.withLayer(index) { layer -> (layer as MelodyAudioLayer).fittedTo(durationMs) } }
                 _uiState.update { it.copy(selectedClipIndex = null) }
             }
 
@@ -265,13 +266,13 @@ class MelodyEditViewModel(
         viewModelScope.launch {
             for (item in if (replaced != null) picked.take(1) else picked) {
                 if (replaced == null && !_uiState.value.canAddLayer) {
-                    eventChannel.send(MelodyEditEvent.ShowToast("레이어는 ${MelodyScore.MAX_LAYER_COUNT}개까지라 나머지는 넣지 않았습니다."))
+                    showLayerLimit()
                     break
                 }
                 create(item)
                     .onSuccess { layer ->
-                        if (replaced != null) reconnect(replacedIndex, replaced, layer)
-                        else edit { it.copy(score = it.score.copy(layers = it.score.layers + layer)) }
+                        materialLoader.reopenIfDisconnected(viewModelScope, layer.material)
+                        if (replaced != null) reconnect(replacedIndex, replaced, layer) else addAudioLayer(layer)
                     }
                     .onFailure { eventChannel.send(MelodyEditEvent.ShowToast("음원을 가져오지 못했습니다.")) }
             }
@@ -279,12 +280,29 @@ class MelodyEditViewModel(
         }
     }
 
-    private fun reconnect(index: Int, replaced: MelodyAudioLayer, picked: MelodyAudioLayer) = edit { state ->
-        state.withLayer(index) { layer ->
-            // 음원을 복사하는 사이 레이어가 지워지거나 밀렸을 수 있다.
-            if (layer !is MelodyAudioLayer || layer.material != replaced.material) return@withLayer layer
-            val fitted = layer.timeline.clampTo(picked.timeline.originDurationMs)
-            layer.copy(material = picked.material, timeline = if (fitted.hasAudio) fitted else picked.timeline)
+    private fun showLayerLimit() {
+        eventChannel.trySend(MelodyEditEvent.ShowToast("레이어는 ${MelodyScore.MAX_LAYER_COUNT}개까지라 나머지는 넣지 않았습니다."))
+    }
+
+    private fun addAudioLayer(layer: MelodyAudioLayer) {
+        // 음원을 복사하는 사이 다시 실행으로 레이어가 늘었을 수 있다.
+        if (!_uiState.value.canAddLayer) return showLayerLimit()
+        edit { it.copy(score = it.score.copy(layers = it.score.layers + layer)) }
+    }
+
+    private fun reconnect(index: Int, replaced: MelodyAudioLayer, picked: MelodyAudioLayer) {
+        fun MelodyLayer?.isReplaced() = this is MelodyAudioLayer && material == replaced.material
+        // 음원을 복사하는 사이 레이어가 지워지거나 밀렸을 수 있다.
+        val layers = _uiState.value.score.layers
+        val target = if (layers.getOrNull(index).isReplaced()) index else layers.indexOfFirst { it.isReplaced() }
+        if (target < 0) {
+            eventChannel.trySend(MelodyEditEvent.ShowToast("음원을 바꿀 레이어가 없어졌습니다."))
+            return
+        }
+        edit { state ->
+            state.withLayer(target) { layer ->
+                (layer as MelodyAudioLayer).copy(material = picked.material).fittedTo(picked.timeline.originDurationMs)
+            }
         }
     }
 

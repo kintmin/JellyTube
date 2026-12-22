@@ -136,6 +136,17 @@ class MelodyProjectMaterialTest {
     }
 
     @Test
+    fun `끊긴 음원은 다시 열면 바로 새로 읽는다`() = runTest {
+        val material = MelodyMaterial.DeviceAudio("content://1", "파일")
+        brokenLocations += "content://1"
+        assertEquals(MelodySound.Disconnected, repository.openSound(material).first())
+
+        brokenLocations.clear()
+
+        assertEquals(true, repository.openSound(material).first() is MelodySound.Playable)
+    }
+
+    @Test
     fun `같은 음원을 함께 열면 한 번만 푼다`() = runTest {
         val material = MelodyMaterial.AppAudio(SONG_ID)
         repository.openSound(material).stateIn(backgroundScope)
