@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.JellyTubeTheme
 
 /**
  * 지금 캔버스가 몇 픽셀인지. 상한에 닿으면 색과 **글자로 함께** 알린다 — 색만으로 가르면

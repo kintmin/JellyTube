@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.audio_edit.model.AudioEditTimeline
-import com.kintmin.presentation.designsystem.theme.color.JellyTubeColors
+import com.kintmin.designsystem.theme.color.JellyTubeColors
 import com.kintmin.presentation.gesture.timeline.TimelineViewportState
 import com.kintmin.presentation.ui.audio_edit.GRABBED_CLIP_HIGHLIGHT_ALPHA
 

@@ -76,6 +76,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.fileshare.FileShareConstants
 import com.kintmin.desktop.update.UpdateDialog
 import org.jetbrains.compose.ui.tooling.preview.Preview
@@ -680,17 +681,19 @@ private val previewState = MainUiState(
 
 @Composable
 private fun MainScreenPreviewContent() {
-    MainScreenContent(
-        uiState = previewState,
-        onRefresh = {},
-        onFilesDrop = {},
-        onBulkArtistChange = {},
-        onApplyBulkArtist = {},
-        onClearAll = {},
-        onRetry = {},
-        onRetryAllFailed = {},
-        onRemoveItem = {},
-    )
+    JellyTubeTheme {
+        MainScreenContent(
+            uiState = previewState,
+            onRefresh = {},
+            onFilesDrop = {},
+            onBulkArtistChange = {},
+            onApplyBulkArtist = {},
+            onClearAll = {},
+            onRetry = {},
+            onRetryAllFailed = {},
+            onRemoveItem = {},
+        )
+    }
 }
 
 @Preview

@@ -7,8 +7,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.designsystem.theme.JellyTubeTheme
 
 /**
  * 백업 폴더가 없거나 접근할 수 없을 때 띄운다. 다이얼로그가 아닌 것은 이것이 오류가 아니라 **상태**여서다 —

@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.domain.audio_edit.model.AudioEditClip
 import com.kintmin.domain.audio_edit.model.AudioEditTimeline
 import com.kintmin.domain.audio_edit.model.AudioWaveform
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.gesture.timeline.TimelineViewportState
 import com.kintmin.presentation.gesture.timeline.rememberTimelineEdgeAutoScroller
 import com.kintmin.presentation.gesture.timeline.rememberTimelineViewportState

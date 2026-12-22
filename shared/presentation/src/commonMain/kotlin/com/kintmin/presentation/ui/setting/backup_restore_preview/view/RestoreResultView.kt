@@ -12,7 +12,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.component.list.FailureItem
 import com.kintmin.presentation.component.list.FailureListView
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.setting.backup_restore_preview.RestorePhase
 
 /** 끝났거나 멈춘 뒤의 결과. 다음 행동은 하단 바가 갖는다. */

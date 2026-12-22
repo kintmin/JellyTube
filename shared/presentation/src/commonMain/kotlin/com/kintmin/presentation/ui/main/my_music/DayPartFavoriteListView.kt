@@ -10,9 +10,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.listen_history.model.DayPart
 import com.kintmin.domain.listen_history.rule.ListeningDigest
-import com.kintmin.presentation.designsystem.component.list.ActionRow
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
+import com.kintmin.presentation.component.core.list.ActionRow
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.extension.toListenedText
 
 internal val DayPart.label: String

@@ -17,13 +17,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.listen_history.model.ListenedAudioMediaKind
 import com.kintmin.domain.listen_history.rule.ListeningDigest
-import com.kintmin.presentation.designsystem.component.list.EmptyStateView
-import com.kintmin.presentation.designsystem.component.list.SectionHeader
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
+import com.kintmin.presentation.component.core.list.EmptyStateView
+import com.kintmin.presentation.component.core.list.SectionHeader
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.extension.toListenedText
-import com.kintmin.presentation.designsystem.component.list.ActionRow
-import com.kintmin.presentation.designsystem.component.list.ActionRowNavigateIcon
+import com.kintmin.presentation.component.core.list.ActionRow
+import com.kintmin.presentation.component.core.list.ActionRowNavigateIcon
 
 @Composable
 fun MyMusicView(

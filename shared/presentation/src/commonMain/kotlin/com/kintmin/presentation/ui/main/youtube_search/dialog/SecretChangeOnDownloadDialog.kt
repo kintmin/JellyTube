@@ -2,9 +2,9 @@ package com.kintmin.presentation.ui.main.youtube_search.dialog
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
-import com.kintmin.presentation.designsystem.component.dialog.ConfirmStyle
-import com.kintmin.presentation.designsystem.component.dialog.JellyTubeConfirmDialog
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.component.core.dialog.ConfirmStyle
+import com.kintmin.presentation.component.core.dialog.JellyTubeConfirmDialog
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.main.youtube_search.PendingSecretChange
 import com.kintmin.presentation.ui.main.youtube_search.toPlaceText
 

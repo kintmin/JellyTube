@@ -12,7 +12,7 @@
 
 | 소스셋 | 무엇을 두는가 |
 |---|---|
-| `commonMain` | **기본 자리.** 화면·ViewModel·Intent·UiState·Event·Navigation·designsystem·extension·port |
+| `commonMain` | **기본 자리.** 화면·ViewModel·Intent·UiState·Event·Navigation·component·extension·port |
 | `androidMain` | `expect` 선언의 Android `actual`, 그리고 공통화가 불가능해 의도적으로 남긴 코드 |
 | `androidHostTest` | 단위테스트. **`commonTest` 를 만들지 않는다** — mockk 가 JVM 전용이라 iOS 컴파일이 깨진다 |
 | `iosTest` | iOS 전용 코드의 단위테스트 |
@@ -29,12 +29,13 @@
   한 화면만 쓰면 그 화면 폴더에 두고, 두 번째 화면이 쓰게 될 때 올린다. 쓰는 화면이 하나로 줄면 그
   화면으로 내린다. 화면 조각의 그리는 부분만 다른 곳에서 필요해지면 그 부분만 떼어 올린다. 부품과
   그 상태 타입이 짝이면 하위 폴더 하나에 함께 둔다.
-  - `designsystem/` — 테마와, 앱 타입을 모르는 부품. domain·`ui`·`port`·`component`·`app_scope` 를
-    import 하지 않는다(`platform` 은 된다).
+  - `component/core/` — 앱 타입을 모르는 부품. domain·`ui`·`port`·`component`·`app_scope` 를
+    import 하지 않는다(`platform` 과 `component/core` 끼리는 된다). PC 도 쓰게 되면 그대로
+    `shared:designsystem` 으로 올릴 수 있어야 한다.
   - `component/` — 앱 개념을 아는 부품. `ui` 를 import 하지 않는다.
   - `gesture/`·`layout/` — 그리는 것 없이 동작이나 배치만 있는 것. `ui` 를 import 하지 않는다.
   - 이 방향은 호스트 테스트가 지킨다.
-- `designsystem/`·`component/`·`gesture/`·`platform/`·`port/` 안은 **그것이 무엇인가**(다이얼로그,
+- `component/`·`gesture/`·`platform/`·`port/` 안은 **그것이 무엇인가**(다이얼로그,
   고르기, 재생처럼 빌리는 OS 능력)로 하위 폴더를 나눈다. 제품 기능 이름으로 나누지 않는다. 어디에도
   묶이지 않는 것은 루트에 둔다.
 - UI 를 그리지 않는 확장과 문구 변환은 `component/` 가 아니라 `extension/` 이다.
@@ -185,9 +186,9 @@ OS 런타임 기능은 이 모듈이 **인터페이스만** 선언하고 구현�
 ## Color
 
 **색 값은 팔레트에만 쓰고, 화면은 역할을 읽는다.** 역할은 M3 의 colorScheme 과
-`designsystem` 이 더한 앱 역할, 두 길로 읽는다.
+`shared:designsystem` 이 더한 앱 역할, 두 길로 읽는다.
 
-- 새 역할은 **쓰는 자리 중 가장 좁은 곳**의 `~Colors.kt` 에 둔다 — 여러 화면이 쓰면 `designsystem`
+- 새 역할은 **쓰는 자리 중 가장 좁은 곳**의 `~Colors.kt` 에 둔다 — 여러 화면이 쓰면 `shared:designsystem`
   의 앱 역할에, 한 화면이나 한 부품만 쓰면 그 폴더의 `~Colors.kt` 에. 팔레트는 `~Colors.kt` 만 읽는다.
 - 불투명도도 색이다. 정적인 alpha 는 같은 자리에 이름을 붙여 둔다.
 - colorScheme 은 M3 의 위계대로 둔다. M3 컴포넌트의 기본 색이 원하는 모양과 다르면 scheme 을 비틀지
@@ -195,7 +196,7 @@ OS 런타임 기능은 이 모듈이 **인터페이스만** 선언하고 구현�
   함께 바뀐다.
 - primary 는 글자나 아이콘을 얹는 채움에만 쓴다. 어두운 면 위에서는 대비가 모자라, 색 자체로 상태를
   알리는 선·점·글자는 tertiary 다.
-- M3 컴포넌트를 쓰기 전에 `designsystem` 에 그 컴포넌트의 `~Defaults` 가 있는지 본다. scheme 을 M3
+- M3 컴포넌트를 쓰기 전에 `shared:designsystem` 에 그 컴포넌트의 `~Defaults` 가 있는지 본다. scheme 을 M3
   위계대로 둔 탓에 기본 색이 맞지 않는 컴포넌트가 있고, 빠뜨려도 빌드와 테스트는 통과한다.
 - 색 값 직접 지정과 팔레트 참조의 자리는 호스트 테스트가 지킨다.
 
@@ -203,7 +204,7 @@ OS 런타임 기능은 이 모듈이 **인터페이스만** 선언하고 구현�
 
 ## Type 과 Shape
 
-**글자 크기와 모서리 값은 `designsystem` 의 theme 에서만 정한다.** 화면은 `typography` 의 슬롯과
+**글자 크기와 모서리 값은 `shared:designsystem` 의 theme 에서만 정한다.** 화면은 `typography` 의 슬롯과
 `shapes` 의 슬롯을 쓰고, 스케일 밖의 것은 theme 에 이름을 붙여 둔다. 호스트 테스트가 지킨다.
 
 - 글자 스타일에 색을 넣지 않는다. 색은 그 자리에서 `copy(color = …)` 나 `color` 인자로 준다.

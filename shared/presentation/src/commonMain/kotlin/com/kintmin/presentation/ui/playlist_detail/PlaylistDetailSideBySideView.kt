@@ -20,9 +20,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.component.top_app_bar.BackNavigationIconButton
-import com.kintmin.presentation.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.component.core.top_app_bar.BackNavigationIconButton
+import com.kintmin.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.layout.SideColumnWidth
 
 /** 가로 화면. 표지와 이름을 왼쪽 기둥에 세우고, 재생 조작은 곡 목록 위에 고정한다. */

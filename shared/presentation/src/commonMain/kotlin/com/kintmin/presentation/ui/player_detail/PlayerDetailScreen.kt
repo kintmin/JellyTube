@@ -79,7 +79,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.animation.PlaybackPollingEffect
 import com.kintmin.presentation.component.PlaybackToggleButton
 import com.kintmin.presentation.component.artwork.artworkBackdropFallback
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.platform.screen.windowSize

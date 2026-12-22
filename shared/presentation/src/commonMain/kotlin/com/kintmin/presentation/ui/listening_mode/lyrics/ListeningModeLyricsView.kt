@@ -16,8 +16,8 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.designsystem.theme.LyricsActiveLineStyle
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.LyricsActiveLineStyle
 import com.kintmin.presentation.ui.listening_mode.FAR_LINE_ALPHA
 import com.kintmin.presentation.ui.listening_mode.ListeningModeLyricLineUiState
 import com.kintmin.presentation.ui.listening_mode.NEAR_LINE_ALPHA

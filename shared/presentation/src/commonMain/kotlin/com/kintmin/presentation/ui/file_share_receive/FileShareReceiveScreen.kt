@@ -47,19 +47,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistSelectorBottomSheet
-import com.kintmin.presentation.designsystem.component.BottomActionBar
-import com.kintmin.presentation.designsystem.component.BottomActionButton
-import com.kintmin.presentation.designsystem.component.JellyTubeCardDefaults
-import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
+import com.kintmin.presentation.component.core.BottomActionBar
+import com.kintmin.presentation.component.core.BottomActionButton
+import com.kintmin.designsystem.component.JellyTubeCardDefaults
+import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.platform.keepsReceivingInBackground
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.platform.share.rememberLinkSharer
-import com.kintmin.presentation.designsystem.component.list.ActionRow
-import com.kintmin.presentation.designsystem.component.list.ActionRowNavigateIcon
-import com.kintmin.presentation.designsystem.component.card.NoticeCard
-import com.kintmin.presentation.designsystem.component.card.StepCard
+import com.kintmin.presentation.component.core.list.ActionRow
+import com.kintmin.presentation.component.core.list.ActionRowNavigateIcon
+import com.kintmin.presentation.component.core.card.NoticeCard
+import com.kintmin.presentation.component.core.card.StepCard
 import org.koin.compose.viewmodel.koinViewModel
 
 private const val DESKTOP_APP_NAME = "Soundgrain File Share"

@@ -39,11 +39,11 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.app_update.model.AppRelease
 import com.kintmin.presentation.component.dialog.AppUpdateDialog
-import com.kintmin.presentation.designsystem.component.JellyTubeSelectionControlDefaults
-import com.kintmin.presentation.designsystem.component.list.ActionRow
-import com.kintmin.presentation.designsystem.component.list.ActionRowNavigateIcon
-import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.component.JellyTubeSelectionControlDefaults
+import com.kintmin.presentation.component.core.list.ActionRow
+import com.kintmin.presentation.component.core.list.ActionRowNavigateIcon
+import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.platform.device.AppPermission
 import com.kintmin.presentation.platform.device.SystemSettingsTarget
 import com.kintmin.presentation.platform.device.appUpdateInstaller

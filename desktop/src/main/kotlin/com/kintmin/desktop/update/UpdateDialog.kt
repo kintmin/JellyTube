@@ -7,6 +7,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
 /** MD3 다이얼로그처럼 버튼을 끝으로 모으고, 강조가 가장 낮은 "이번 버전 무시" 를 앞에 둔다. */
@@ -41,7 +42,7 @@ fun UpdateDialog(
 @Preview
 @Composable
 private fun UpdateDialogPreview() {
-    MaterialTheme {
+    JellyTubeTheme {
         UpdateDialog(versionName = "1.1.0", onDownload = {}, onIgnore = {}, onDismiss = {})
     }
 }

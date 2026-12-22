@@ -181,6 +181,7 @@
 | `shared/data/` | `shared/data/AGENTS.md` |
 | `shared/log/` | `shared/log/AGENTS.md` |
 | `shared/file-share/` | `shared/file-share/AGENTS.md` |
+| `shared/designsystem/` | `shared/designsystem/AGENTS.md` |
 | `ios/app/`, `ios/shared/` | `ios/app/AGENTS.md` |
 | `desktop/` | `desktop/AGENTS.md` |
 
@@ -198,6 +199,7 @@ Kotlin Multiplatform 앱. 하나의 공유 코어를 Android / iOS / Desktop 이
 | `shared/presentation` | Compose Multiplatform UI 와 UI 상태(MVI). 두 플랫폼이 이것을 그대로 쓴다 |
 | `shared/log` | 로깅 API 만. 구현은 `shared:data` |
 | `shared/file-share` | 파일 공유 프로토콜 상수·DTO. 의존성 그래프의 잎 |
+| `shared/designsystem` | 모바일과 PC 가 함께 쓰는 테마와 M3 `~Defaults`. 의존성 그래프의 잎 |
 | `android/app` | Android 진입점·조립과 **OS 가 수명주기를 쥐는 기능** |
 | `android/benchmark` | 기기에서 도는 시작 시간 측정과 Baseline Profile 생성. 앱 코드를 담지 않는다 |
 | `ios/shared` + `ios/app` | iOS 진입점·조립(Kotlin)과 Xcode 앱·Swift 브릿지 |

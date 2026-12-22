@@ -18,8 +18,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.designsystem.theme.PillShape
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.PillShape
 import com.kintmin.presentation.ui.listening_mode.FAR_TRACK_LABEL_ALPHA
 import com.kintmin.presentation.ui.listening_mode.ListeningModeTrackUiState
 import com.kintmin.presentation.ui.listening_mode.NEAR_TRACK_LABEL_ALPHA

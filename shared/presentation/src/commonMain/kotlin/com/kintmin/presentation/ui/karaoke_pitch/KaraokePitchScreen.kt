@@ -33,10 +33,10 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kintmin.presentation.animation.rememberExtrapolatedPositionMs
-import com.kintmin.presentation.designsystem.component.JellyTubeDropdownMenu
-import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
-import com.kintmin.presentation.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.component.core.JellyTubeDropdownMenu
+import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
+import com.kintmin.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.gesture.timeline.rememberTimelineViewportState
 import com.kintmin.presentation.layout.isCompactWindowHeight
 import com.kintmin.presentation.ui.karaoke_pitch.KaraokePitchUiState.Phase

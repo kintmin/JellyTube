@@ -48,10 +48,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailImageLayer
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailLayerBlend
-import com.kintmin.presentation.designsystem.component.JellyTubeChipDefaults
-import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.designsystem.theme.color.DISABLED_CONTENT_ALPHA
+import com.kintmin.designsystem.component.JellyTubeChipDefaults
+import com.kintmin.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.color.DISABLED_CONTENT_ALPHA
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.ThumbnailSnapTracker
 import com.kintmin.presentation.ui.thumbnail_edit.palette.ThumbnailColorPalette
 import com.kintmin.presentation.ui.thumbnail_edit.palette.hexOf

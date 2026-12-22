@@ -4,12 +4,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
-import com.kintmin.presentation.designsystem.component.dialog.ConfirmStyle
-import com.kintmin.presentation.designsystem.component.dialog.DialogChoiceButtonRow
-import com.kintmin.presentation.designsystem.component.dialog.DialogColumn
-import com.kintmin.presentation.designsystem.component.dialog.JellyTubeConfirmDialog
-import com.kintmin.presentation.designsystem.component.dialog.JellyTubeDialog
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.component.core.dialog.ConfirmStyle
+import com.kintmin.presentation.component.core.dialog.DialogChoiceButtonRow
+import com.kintmin.presentation.component.core.dialog.DialogColumn
+import com.kintmin.presentation.component.core.dialog.JellyTubeConfirmDialog
+import com.kintmin.presentation.component.core.dialog.JellyTubeDialog
+import com.kintmin.designsystem.theme.JellyTubeTheme
 
 /**
  * [mediaName] 을 주면 단건으로, 주지 않으면 [selectedMediaCount] 건으로 묻는다.
