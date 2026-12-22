@@ -77,6 +77,9 @@ interface FileManager {
         artist: String?,
     ): Result<String>
 
+    /** 갤러리(사진 앱)에 새 사진으로 넣는다. */
+    suspend fun saveImageToGallery(imageData: ByteArray, fileNameWithExt: String, mimeType: String): Result<Unit>
+
     /** 확장자. 기기 원본 URI 는 확장자가 없어 형식을 따로 읽는다. */
     suspend fun getAudioFileExt(location: String): Result<String>
 

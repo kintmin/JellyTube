@@ -21,6 +21,9 @@ data class ThumbnailEditDocument(
     /** 문서 전체의 점 수. 이것이 저장 크기를 정한다 — 점 하나가 JSON 에서 8바이트 안팎이다. */
     val totalPointCount: Int get() = penStrokes.sumOf { it.points.size }
 
+    /** 처음 열 때 깔린 그림. 그 레이어를 지웠으면 null 이다. */
+    val baseImageFileNameWithExt: String? get() = imageLayers.firstOrNull { it.isBase }?.imageFileNameWithExt
+
     val canAddImageLayer: Boolean get() = imageLayers.size < MAX_IMAGE_LAYER_COUNT
 
     val canAddStroke: Boolean

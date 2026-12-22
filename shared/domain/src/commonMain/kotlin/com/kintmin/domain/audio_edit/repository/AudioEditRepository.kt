@@ -20,6 +20,8 @@ interface AudioEditRepository {
 
     suspend fun fetchEditTimeline(audioMediaId: Int): Result<AudioEditTimeline?>
 
+    suspend fun saveEditTimeline(audioMediaId: Int, timeline: AudioEditTimeline): Result<Unit>
+
     suspend fun applyEditedAudio(
         audioMediaId: Int,
         timeline: AudioEditTimeline,

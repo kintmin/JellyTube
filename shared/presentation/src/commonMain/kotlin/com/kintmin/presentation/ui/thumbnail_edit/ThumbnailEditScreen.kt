@@ -51,7 +51,9 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.kintmin.presentation.component.EditMoreMenu
 import com.kintmin.presentation.component.dialog.EditExitDialog
+import com.kintmin.presentation.component.dialog.rememberSaveWithStoragePermission
 import com.kintmin.designsystem.component.JellyTubeChipDefaults
 import com.kintmin.designsystem.component.JellyTubeProgressIndicatorDefaults
 import com.kintmin.presentation.component.core.top_app_bar.BackNavigationIconButton
@@ -71,6 +73,7 @@ import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailDrawin
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailEyedropperState
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailLayerTransformState
 import com.kintmin.presentation.ui.thumbnail_edit.canvas.rememberThumbnailViewportState
+import com.kintmin.presentation.ui.thumbnail_edit.dialog.ThumbnailEditRevertDialog
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailCanvasSizeLabel
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailColorTarget
 import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailEraserSettingsPanel
@@ -106,9 +109,14 @@ fun ThumbnailEditScreen(
         }
     }
 
+    val saveToDevice = rememberSaveWithStoragePermission {
+        viewModel.sendIntent(ThumbnailEditIntent.OnClickSaveToDevice)
+    }
+
     ThumbnailEditScreen(
         data = data,
         navigateToBack = navigateToBack,
+        onClickSaveToDevice = saveToDevice,
         sendIntent = viewModel::sendIntent,
     )
 }
@@ -117,31 +125,53 @@ fun ThumbnailEditScreen(
 fun ThumbnailEditScreen(
     data: ThumbnailEditUiState,
     navigateToBack: () -> Unit,
+    onClickSaveToDevice: () -> Unit,
     sendIntent: (ThumbnailEditIntent) -> Unit,
 ) {
     var isShowExitDialog by remember { mutableStateOf(false) }
+    var isShowRevertDialog by remember { mutableStateOf(false) }
 
-    // 저장 중에 나가면 그림과 문서 중 한쪽만 저장된 채 끊긴다. 끝날 때까지 뒤로가기를 삼킨다.
+    // 저장 중에 나가면 저장이 끊긴다. 끝날 때까지 뒤로가기를 삼킨다.
     val onBackPressed = {
         when {
-            data.isSaving -> Unit
+            data.isBusy -> Unit
             data.isDirty -> isShowExitDialog = true
             else -> navigateToBack()
         }
     }
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = data.isDirty || data.isSaving,
+        isBackEnabled = data.isDirty || data.isBusy,
     ) {
-        if (!data.isSaving) isShowExitDialog = true
+        if (!data.isBusy) isShowExitDialog = true
     }
 
     EditExitDialog(
         isShow = isShowExitDialog,
         onDismiss = { isShowExitDialog = false },
         onDiscard = navigateToBack,
-        onSave = { sendIntent(ThumbnailEditIntent.OnClickSave) },
+        onSave = { sendIntent(ThumbnailEditIntent.OnSaveDraft(isExiting = true)) },
+        isSaveEnabled = data.canSaveDraft,
+        saveText = "임시 저장",
     )
+    ThumbnailEditRevertDialog(
+        isShow = isShowRevertDialog,
+        isPlaylist = data.isPlaylist,
+        onDismiss = { isShowRevertDialog = false },
+        onConfirmRevert = { sendIntent(ThumbnailEditIntent.OnConfirmRevert) },
+    )
+
+    val editActions = @Composable {
+        EditActions(data = data, sendIntent = sendIntent)
+        EditMoreMenu(
+            canSaveDraft = data.canSaveDraft,
+            canRevert = data.canRevert,
+            onClickSaveDraft = { sendIntent(ThumbnailEditIntent.OnSaveDraft(isExiting = false)) },
+            onClickRevert = { isShowRevertDialog = true },
+            canSaveToDevice = data.canSave,
+            onClickSaveToDevice = onClickSaveToDevice,
+        )
+    }
 
     // 가로에서는 모자라는 것이 높이다. 조작부를 위아래에서 걷어 옆으로 띄운다.
     val windowSize = windowSize()
@@ -154,7 +184,7 @@ fun ThumbnailEditScreen(
                 DetailTopAppBar(
                     title = "썸네일 편집",
                     onClickBack = onBackPressed,
-                    actions = { EditActions(data = data, sendIntent = sendIntent) },
+                    actions = { editActions() },
                 )
             }
         },
@@ -359,7 +389,7 @@ fun ThumbnailEditScreen(
                     stylusOnlyChip()
                     FloatingChrome(shape = CircleShape) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            EditActions(data = data, sendIntent = sendIntent)
+                            editActions()
                         }
                     }
                 }
@@ -432,10 +462,10 @@ private fun EditActions(
     }
     TextButton(
         onClick = { sendIntent(ThumbnailEditIntent.OnClickSave) },
-        enabled = !data.isLoading && !data.isSaving,
+        enabled = data.canSave,
         colors = JellyTubeButtonColors.text(),
     ) {
-        Text(text = if (data.isSaving) "저장 중" else "저장")
+        Text(text = if (data.isBusy) "저장 중" else "저장")
     }
 }
 
@@ -543,6 +573,7 @@ private fun ThumbnailEditScreenPreview() {
         ThumbnailEditScreen(
             data = ThumbnailEditUiState.getMock(),
             navigateToBack = {},
+            onClickSaveToDevice = {},
             sendIntent = {},
         )
     }

@@ -30,7 +30,7 @@ import com.kintmin.data.local_db.model.*
         MelodyProjectEntity::class,
     ],
     exportSchema = true,
-    version = 15,
+    version = 16,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -58,8 +58,10 @@ import com.kintmin.data.local_db.model.*
         //  deviceAudioUri·audioUnavailableTime·deviceAudioSha256 컬럼(nullable)과 그 인덱스, source 인덱스를 더한다.
         //  외래키는 마이그레이션 뒤 onOpen 에서 켜지므로 옛 테이블을 지워도 CASCADE 가 걸리지 않는다.
         AutoMigration(from = 13, to = 14),
-        // 14 -> 15: 멜로디 프로젝트를 담는 MELODY_PROJECT 테이블 추가(완성한 곡 삭제 시 SET NULL)
+        // 14 -> 15: AUDIO_MEDIA에 thumbnailEditedTime 컬럼(nullable) 추가
         AutoMigration(from = 14, to = 15),
+        // 15 -> 16: 멜로디 프로젝트를 담는 MELODY_PROJECT 테이블 추가(완성한 곡 삭제 시 SET NULL)
+        AutoMigration(from = 15, to = 16),
     ],
 )
 @ConstructedBy(JellyTubeDatabaseConstructor::class)

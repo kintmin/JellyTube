@@ -170,9 +170,13 @@ class MelodyEditViewModel(
             .flatMapLatest { audioMediaId ->
                 if (audioMediaId == null) return@flatMapLatest flowOf(false)
                 fetchAudioMediaDetailFlowUseCase(audioMediaId)
-                    .map { it.firstOrNull()?.audioMedia?.editedAudioFileFullPath != null }
+                    .map { linked ->
+                        val audioMedia = linked.firstOrNull()?.audioMedia
+                        // 임시 저장은 시각만 남기고, 시각을 남기기 전에 만든 편집본은 파일만 있다
+                        audioMedia?.audioEditedTime != null || audioMedia?.editedAudioFileFullPath != null
+                    }
             }
-            .collect { hasEditedAudio -> _uiState.update { it.copy(hasEditedAudio = hasEditedAudio) } }
+            .collect { hasAudioEdit -> _uiState.update { it.copy(hasAudioEdit = hasAudioEdit) } }
     }
 
     private fun tapNote(index: Int) {

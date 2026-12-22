@@ -99,7 +99,7 @@ fun MelodyEditScreen(
         isShow = isShowSaveDialog,
         defaultName = data.name,
         hasOriginalSong = data.hasOriginalSong,
-        hasEditedAudio = data.hasEditedAudio,
+        hasAudioEdit = data.hasAudioEdit,
         onDismiss = { isShowSaveDialog = false },
         onConfirm = {
             isShowSaveDialog = false

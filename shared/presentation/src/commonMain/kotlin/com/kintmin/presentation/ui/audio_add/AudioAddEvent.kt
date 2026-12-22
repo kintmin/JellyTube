@@ -15,5 +15,6 @@ sealed interface AudioAddEvent {
     ) : AudioAddEvent
     data class NavigateToLyricsEdit(val audioMediaId: Int) : AudioAddEvent
     data class NavigateToAudioEdit(val audioMediaId: Int) : AudioAddEvent
+    data class NavigateToThumbnailEdit(val audioMediaId: Int) : AudioAddEvent
     data class ShowToast(val message: String) : AudioAddEvent
 }

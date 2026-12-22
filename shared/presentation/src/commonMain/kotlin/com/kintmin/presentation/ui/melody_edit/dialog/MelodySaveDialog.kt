@@ -33,7 +33,7 @@ fun MelodySaveDialog(
     isShow: Boolean,
     defaultName: String,
     hasOriginalSong: Boolean,
-    hasEditedAudio: Boolean,
+    hasAudioEdit: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (newMediaName: String?) -> Unit,
 ) {
@@ -60,7 +60,7 @@ fun MelodySaveDialog(
                         isSelected = isReplacing,
                         title = "원래 곡 바꾸기",
                         description = "플레이리스트와 감상 기록이 그대로 이어집니다." +
-                            if (hasEditedAudio) " 음원 편집으로 만든 편집본은 지워집니다." else "",
+                            if (hasAudioEdit) " 음원 편집에서 저장하거나 임시 저장한 것은 지워집니다." else "",
                         onClick = { isReplacing = true },
                     )
                     DialogRadioRow(
@@ -104,7 +104,7 @@ private fun MelodySaveDialogPreview() {
             isShow = true,
             defaultName = "새 멜로디 1",
             hasOriginalSong = true,
-            hasEditedAudio = true,
+            hasAudioEdit = true,
             onDismiss = {},
             onConfirm = {},
         )

@@ -271,6 +271,13 @@ internal class FileManagerImpl : FileManager {
 
     override suspend fun exportAudioToMusicFolder(sourceAudioFileFullPath: String, title: String, artist: String?): Result<String> = unsupported()
 
+    // 사진 앱은 파일 이름을 보여 주지 않고 형식은 데이터에서 읽는다.
+    override suspend fun saveImageToGallery(
+        imageData: ByteArray,
+        fileNameWithExt: String,
+        mimeType: String,
+    ): Result<Unit> = suspendRunCatching { addToPhotoLibrary(imageData.toNSData()) }
+
     override suspend fun getAudioFileExt(location: String): Result<String> =
         Result.success(location.substringAfterLast('/').substringAfterLast('.', ""))
 

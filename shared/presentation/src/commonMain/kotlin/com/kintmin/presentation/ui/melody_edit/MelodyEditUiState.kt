@@ -28,7 +28,7 @@ data class MelodyEditUiState(
     val isSaving: Boolean = false,
     /** 다시 저장할 때 바꿀 원래 곡이 있다. */
     val hasOriginalSong: Boolean = false,
-    val hasEditedAudio: Boolean = false,
+    val hasAudioEdit: Boolean = false,
 ) {
     val openedLayer: MelodyNoteLayer? get() = openedLayerIndex?.let(score.layers::getOrNull)
 

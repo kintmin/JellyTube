@@ -87,6 +87,7 @@ fun AudioAddView(
     navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
     navigateToMelodyEdit: (projectId: Int) -> Unit,
+    navigateToThumbnailEdit: (audioMediaId: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<AudioAddViewModel>()
@@ -144,6 +145,7 @@ fun AudioAddView(
                     navigateToPlaylistTrack(event.playlistId, event.audioMediaId, event.isBasePlaylist)
                 is AudioAddEvent.NavigateToLyricsEdit -> navigateToLyricsEdit(event.audioMediaId)
                 is AudioAddEvent.NavigateToAudioEdit -> navigateToAudioEdit(event.audioMediaId)
+                is AudioAddEvent.NavigateToThumbnailEdit -> navigateToThumbnailEdit(event.audioMediaId)
                 is AudioAddEvent.ShowToast -> toaster.show(event.message)
             }
         }
@@ -290,6 +292,11 @@ fun AudioAddView(
             title = "일주일 안에 편집한 음원",
             itemList = uiState.recentlyAudioEditedList,
             onClickItem = { sendIntent(AudioAddIntent.OnClickRecentlyAudioEdited(it)) },
+        )
+        RecentShelfView(
+            title = "일주일 안에 편집한 썸네일",
+            itemList = uiState.recentlyThumbnailEditedList,
+            onClickItem = { sendIntent(AudioAddIntent.OnClickRecentlyThumbnailEdited(it)) },
         )
     }
 }
