@@ -474,6 +474,66 @@ internal class FileManagerImpl(
         return ExportedItems(displayNameWithExt, insertedAny, itemUris)
     }
 
+    override suspend fun saveImageToGallery(
+        imageData: ByteArray,
+        fileNameWithExt: String,
+        mimeType: String,
+    ): Result<Unit> = suspendRunCatching {
+        withContext(Dispatchers.IO) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                insertGalleryImage(imageData, fileNameWithExt, mimeType)
+            } else {
+                insertGalleryImageLegacy(imageData, fileNameWithExt, mimeType)
+            }
+        }
+    }
+
+    private fun insertGalleryImage(imageData: ByteArray, fileNameWithExt: String, mimeType: String) {
+        val contentResolver = appContext.contentResolver
+        val pendingValues = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, fileNameWithExt)
+            put(MediaStore.Images.Media.RELATIVE_PATH, exportRelativePath(Environment.DIRECTORY_PICTURES))
+            put(MediaStore.Images.Media.MIME_TYPE, mimeType)
+            put(MediaStore.Images.Media.IS_PENDING, 1)
+        }
+        val itemUri = contentResolver.insert(
+            MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),
+            pendingValues,
+        ) ?: error("갤러리에 항목을 만들 수 없습니다.")
+
+        runCatching {
+            contentResolver.openOutputStream(itemUri, "w")?.use { it.write(imageData) }
+                ?: error("갤러리 파일을 열 수 없습니다.")
+            contentResolver.update(
+                itemUri,
+                ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) },
+                null,
+                null,
+            )
+        }.onFailure { throwable ->
+            runCatching { contentResolver.delete(itemUri, null, null) }
+            throw throwable
+        }
+    }
+
+    /** API 28 이하. WRITE_EXTERNAL_STORAGE 런타임 권한이 필요하다. */
+    @Suppress("DEPRECATION")
+    private fun insertGalleryImageLegacy(imageData: ByteArray, fileNameWithExt: String, mimeType: String) {
+        val targetDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
+            .resolve(EXPORT_DIR_NAME)
+        if (!targetDir.exists() && !targetDir.mkdirs()) error("사진 폴더를 만들 수 없습니다.")
+
+        val targetFile = targetDir.resolve(fileNameWithExt)
+        targetFile.writeBytes(imageData)
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DATA, targetFile.absolutePath)
+            put(MediaStore.Images.Media.DISPLAY_NAME, fileNameWithExt)
+            put(MediaStore.Images.Media.MIME_TYPE, mimeType)
+        }
+        appContext.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            ?: error("갤러리에 등록할 수 없습니다.")
+    }
+
     private fun exportDirType(target: AudioExportTarget): String = when (target) {
         AudioExportTarget.ALARM -> Environment.DIRECTORY_ALARMS
         AudioExportTarget.NOTIFICATION -> Environment.DIRECTORY_NOTIFICATIONS

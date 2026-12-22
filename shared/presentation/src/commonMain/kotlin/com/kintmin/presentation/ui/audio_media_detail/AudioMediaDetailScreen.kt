@@ -81,7 +81,7 @@ import com.kintmin.presentation.platform.device.AppPermission
 import com.kintmin.presentation.platform.device.isDeviceAudioLibrarySupported
 import com.kintmin.presentation.platform.device.rememberPermissionController
 import com.kintmin.presentation.platform.rememberToaster
-import com.kintmin.presentation.ui.audio_media_detail.dialog.AudioEditRevertDialog
+import com.kintmin.presentation.component.dialog.AudioEditRevertDialog
 import com.kintmin.presentation.ui.audio_media_detail.dialog.KaraokeNumberInputDialog
 import com.kintmin.presentation.ui.audio_media_detail.dialog.KaraokeUnlinkDialog
 import com.kintmin.presentation.ui.audio_media_detail.dialog.MoveToDeviceDialog

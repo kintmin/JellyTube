@@ -12,6 +12,14 @@ sealed interface ThumbnailEditIntent {
 
     data object OnClickSave : ThumbnailEditIntent
 
+    /** 보이는 썸네일은 그대로 두고 편집만 남긴다. [isExiting] 이면 남긴 뒤 화면을 닫는다. */
+    data class OnSaveDraft(val isExiting: Boolean) : ThumbnailEditIntent
+
+    /** 지금 화면의 편집 결과를 기기의 사진으로 남긴다. 앱의 썸네일은 바뀌지 않는다. */
+    data object OnClickSaveToDevice : ThumbnailEditIntent
+
+    data object OnConfirmRevert : ThumbnailEditIntent
+
     data class OnClickTool(val tool: ThumbnailTool) : ThumbnailEditIntent
 
     /** 도구를 풀고 보기 상태로 돌아간다. */

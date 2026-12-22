@@ -17,7 +17,9 @@ import org.junit.Test
 
 class ThumbnailEditRepositoryImplTest {
 
-    private val audioMediaFacade = mockk<AudioMediaFacade>()
+    private val audioMediaFacade = mockk<AudioMediaFacade> {
+        coEvery { saveThumbnailEditDocument(any(), any()) } returns Unit
+    }
     private val playlistDao = mockk<PlaylistDao>(relaxed = true)
     private val thumbnailEditProjectDao = mockk<ThumbnailEditProjectDao>(relaxed = true)
     private val fileManager = mockk<FileManager>(relaxed = true) {

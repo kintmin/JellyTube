@@ -33,6 +33,7 @@ internal fun AudioMediaEntity.toDomain(fileManager: FileManager) = runCatching {
         createdTime = rawCreatedTime.toLocalDateTime(),
         lyricsEditedTime = lyricsEditedTime?.toLocalDateTime(),
         audioEditedTime = audioEditedTime?.toLocalDateTime(),
+        thumbnailEditedTime = thumbnailEditedTime?.toLocalDateTime(),
         audioUnavailableTime = audioUnavailableTime?.toLocalDateTime(),
     )
 }

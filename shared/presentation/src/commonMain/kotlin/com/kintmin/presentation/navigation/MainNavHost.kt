@@ -211,6 +211,13 @@ fun MainNavHost(
             navigateToAudioEdit = { audioMediaId ->
                 navController.navigateToAudioEditScreen(audioMediaId, singleTopRestoring)
             },
+            navigateToThumbnailEdit = { audioMediaId ->
+                navController.navigateToThumbnailEditScreen(
+                    target = ThumbnailEditTarget.AudioMedia,
+                    targetId = audioMediaId,
+                    navOptions = singleTopRestoring,
+                )
+            },
             navigateToBackupRestore = {
                 navController.navigateToSettingBackupRestoreScreen(singleTopRestoring)
             },

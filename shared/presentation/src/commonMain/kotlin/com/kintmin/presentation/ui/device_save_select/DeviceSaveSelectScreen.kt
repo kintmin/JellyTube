@@ -50,17 +50,13 @@ import com.kintmin.presentation.component.core.text_field.floatingField
 import com.kintmin.presentation.component.core.top_app_bar.SelectionTopAppBar
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
-import com.kintmin.presentation.platform.device.AppPermission
 import com.kintmin.presentation.platform.device.DeviceSaveFlow
-import com.kintmin.presentation.platform.device.SystemSettingsTarget
 import com.kintmin.presentation.platform.device.deviceSaveFlow
-import com.kintmin.presentation.platform.device.rememberPermissionController
-import com.kintmin.presentation.platform.device.rememberSystemSettingsOpener
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.platform.share.rememberAudioFileSharer
 import com.kintmin.presentation.ui.device_save_select.dialog.RingtoneDefaultChangeDialog
 import com.kintmin.presentation.ui.device_save_select.dialog.RingtoneTooLongDialog
-import com.kintmin.presentation.ui.device_save_select.dialog.StoragePermissionDialog
+import com.kintmin.presentation.component.dialog.rememberSaveWithStoragePermission
 import com.kintmin.presentation.ui.device_save_select.list.DeviceSaveSelectListItemView
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -72,11 +68,7 @@ fun DeviceSaveSelectScreen(
     val viewModel = koinViewModel<DeviceSaveSelectViewModel>()
     val uiState by viewModel.uiState.collectAsState()
     val toaster = rememberToaster()
-    val permissionController = rememberPermissionController()
     val audioFileSharer = rememberAudioFileSharer()
-    val systemSettingsOpener = rememberSystemSettingsOpener()
-    var hasRequestedStoragePermission by remember { mutableStateOf(false) }
-    var isStoragePermissionDialogVisible by remember { mutableStateOf(false) }
     var tooLongAudioMediaId by remember { mutableStateOf<Int?>(null) }
     var pendingRingtoneShare by remember {
         mutableStateOf<DeviceSaveSelectEvent.ConfirmRingtoneShare?>(null)
@@ -114,37 +106,14 @@ fun DeviceSaveSelectScreen(
         },
     )
 
-    StoragePermissionDialog(
-        isShow = isStoragePermissionDialogVisible,
-        onOpenSettings = {
-            isStoragePermissionDialogVisible = false
-            if (!systemSettingsOpener.open(SystemSettingsTarget.AppPermissions)) {
-                toaster.show("설정을 열 수 없습니다. 직접 설정 앱에서 허용해주세요.")
-            }
-        },
-        onDismiss = { isStoragePermissionDialogVisible = false },
-    )
+    val saveToDevice = rememberSaveWithStoragePermission {
+        viewModel.sendIntent(DeviceSaveSelectIntent.OnClickSaveToDevice)
+    }
 
     DeviceSaveSelectScreen(
         uiState = uiState,
         navigateToBack = navigateToBack,
-        onClickSave = {
-            // 저장 권한이 OS 버전별로 필요한지는 구현이 판단한다.
-            if (permissionController.isGranted(AppPermission.MediaStorage)) {
-                viewModel.sendIntent(DeviceSaveSelectIntent.OnClickSaveToDevice)
-            } else if (hasRequestedStoragePermission) {
-                isStoragePermissionDialogVisible = true
-            } else {
-                hasRequestedStoragePermission = true
-                permissionController.request(listOf(AppPermission.MediaStorage)) { result ->
-                    if (result[AppPermission.MediaStorage] == true) {
-                        viewModel.sendIntent(DeviceSaveSelectIntent.OnClickSaveToDevice)
-                    } else {
-                        toaster.show("저장 권한이 없어 기기에 저장할 수 없습니다.")
-                    }
-                }
-            }
-        },
+        onClickSave = saveToDevice,
         sendIntent = viewModel::sendIntent,
     )
 }

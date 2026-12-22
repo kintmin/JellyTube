@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.kintmin.presentation.component.EditMoreMenu
+import com.kintmin.presentation.component.dialog.AudioEditRevertDialog
 import com.kintmin.presentation.component.dialog.EditExitDialog
 import com.kintmin.presentation.component.core.BottomActionBar
 import com.kintmin.presentation.component.core.BottomActionButton
@@ -90,6 +92,7 @@ fun AudioEditScreen(
 ) {
     var isShowSaveDialog by remember { mutableStateOf(false) }
     var isShowExitDialog by remember { mutableStateOf(false) }
+    var isShowRevertDialog by remember { mutableStateOf(false) }
 
     val onBackPressed = {
         if (data.isDirty) isShowExitDialog = true else navigateToBack()
@@ -115,8 +118,14 @@ fun AudioEditScreen(
         isShow = isShowExitDialog,
         onDismiss = { isShowExitDialog = false },
         onDiscard = navigateToBack,
-        onSave = { isShowSaveDialog = true },
-        isSaveEnabled = data.canSave,
+        onSave = { sendIntent(AudioEditIntent.OnSaveDraft(isExiting = true)) },
+        isSaveEnabled = data.canSaveDraft,
+        saveText = "임시 저장",
+    )
+    AudioEditRevertDialog(
+        isShow = isShowRevertDialog,
+        onDismiss = { isShowRevertDialog = false },
+        onConfirmRevert = { sendIntent(AudioEditIntent.OnConfirmRevert) },
     )
 
     // 가로 화면처럼 높이가 낮으면 결과 시간·저장 버튼을 상단 바로 올리고 조작부를 한 줄로 줄여 파형 자리를 확보한다.
@@ -148,6 +157,12 @@ fun AudioEditScreen(
                             Text(text = if (data.isSaving) "저장 중…" else "저장")
                         }
                     }
+                    EditMoreMenu(
+                        canSaveDraft = data.canSaveDraft,
+                        canRevert = data.canRevert,
+                        onClickSaveDraft = { sendIntent(AudioEditIntent.OnSaveDraft(isExiting = false)) },
+                        onClickRevert = { isShowRevertDialog = true },
+                    )
                 },
             )
         },

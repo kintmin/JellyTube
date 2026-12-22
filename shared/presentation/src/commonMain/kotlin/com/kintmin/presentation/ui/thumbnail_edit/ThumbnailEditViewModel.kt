@@ -4,8 +4,12 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.kintmin.domain.audio_media.usecase.ResetAudioMediaImageUseCase
+import com.kintmin.domain.playlist.usecase.ResetPlaylistImageUseCase
+import com.kintmin.domain.thumbnail_edit.model.GalleryPermissionDenied
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditSession
+import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditTarget
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailImageLayer
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailLayerBlend
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailRect
@@ -13,7 +17,10 @@ import com.kintmin.domain.thumbnail_edit.model.ThumbnailStroke
 import com.kintmin.domain.thumbnail_edit.usecase.ApplyThumbnailEditUseCase
 import com.kintmin.domain.thumbnail_edit.usecase.FetchThumbnailEditSessionUseCase
 import com.kintmin.domain.thumbnail_edit.usecase.ImportThumbnailImageUseCase
+import com.kintmin.domain.thumbnail_edit.usecase.SaveThumbnailEditDraftUseCase
+import com.kintmin.domain.thumbnail_edit.usecase.SaveThumbnailToGalleryUseCase
 import com.kintmin.presentation.mvi.collectIntents
+import com.kintmin.presentation.platform.image.EncodedThumbnailImage
 import com.kintmin.presentation.platform.image.decodeThumbnailImage
 import com.kintmin.presentation.platform.image.decodeThumbnailImageBytes
 import com.kintmin.presentation.platform.image.encodeThumbnailImage
@@ -38,11 +45,17 @@ class ThumbnailEditViewModel constructor(
     private val fetchThumbnailEditSessionUseCase: FetchThumbnailEditSessionUseCase,
     private val applyThumbnailEditUseCase: ApplyThumbnailEditUseCase,
     private val importThumbnailImageUseCase: ImportThumbnailImageUseCase,
+    private val saveThumbnailEditDraftUseCase: SaveThumbnailEditDraftUseCase,
+    private val saveThumbnailToGalleryUseCase: SaveThumbnailToGalleryUseCase,
+    private val resetAudioMediaImageUseCase: ResetAudioMediaImageUseCase,
+    private val resetPlaylistImageUseCase: ResetPlaylistImageUseCase,
 ) : ViewModel() {
 
     private val route = savedStateHandle.toRoute<ThumbnailEditScreenRoute>(thumbnailEditTypeMap)
 
-    private val _uiState = MutableStateFlow(ThumbnailEditUiState.initial())
+    private val _uiState = MutableStateFlow(
+        ThumbnailEditUiState.initial().copy(isPlaylist = route.target.target == ThumbnailEditTarget.Playlist)
+    )
     val uiState: StateFlow<ThumbnailEditUiState> = _uiState.asStateFlow()
 
     private val _eventChannel = Channel<ThumbnailEditEvent>(Channel.BUFFERED)
@@ -50,9 +63,9 @@ class ThumbnailEditViewModel constructor(
 
     private val intents = Channel<ThumbnailEditIntent>(Channel.UNLIMITED)
 
-    private val history = ThumbnailEditHistory()
+    private var history = ThumbnailEditHistory()
 
-    /** 불러온 문서. 지금 문서가 이것과 다르면 나갈 때 잃을 것이 있다. */
+    /** 불러왔거나 임시 저장한 문서. 지금 문서가 이것과 다르면 나갈 때 잃을 것이 있다. */
     private var loadedDocument: ThumbnailEditDocument? = null
 
     init {
@@ -67,6 +80,12 @@ class ThumbnailEditViewModel constructor(
     private fun handleIntent(intent: ThumbnailEditIntent) {
         when (intent) {
             ThumbnailEditIntent.OnClickSave -> save()
+
+            is ThumbnailEditIntent.OnSaveDraft -> saveDraft(intent.isExiting)
+
+            ThumbnailEditIntent.OnClickSaveToDevice -> saveToDevice()
+
+            ThumbnailEditIntent.OnConfirmRevert -> revert()
 
             is ThumbnailEditIntent.OnClickTool -> _uiState.update { it.clickTool(intent.tool) }
 
@@ -340,7 +359,12 @@ class ThumbnailEditViewModel constructor(
                     val document = session.document ?: session.newDocument(images)
                     loadedDocument = document
                     _uiState.update {
-                        it.copy(isLoading = false, document = document, images = images)
+                        it.copy(
+                            isLoading = false,
+                            document = document,
+                            images = images,
+                            hasSavedChange = session.document != null || session.isCustomImage,
+                        )
                     }
                 }
         }
@@ -357,10 +381,7 @@ class ThumbnailEditViewModel constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true) }
 
-            // 2048px 까지 그리는 일이라 메인 스레드에서 하면 화면이 멈춘다.
-            val encoded = withContext(Dispatchers.Default) {
-                encodeThumbnailImage(renderThumbnailDocument(document = state.document, images = state.images))
-            }
+            val encoded = state.renderImage(lossless = false)
             if (encoded == null) {
                 _uiState.update { it.copy(isSaving = false) }
                 _eventChannel.send(ThumbnailEditEvent.ShowToast("썸네일을 만들지 못했습니다."))
@@ -378,6 +399,98 @@ class ThumbnailEditViewModel constructor(
                 .onFailure {
                     _uiState.update { state -> state.copy(isSaving = false) }
                     _eventChannel.send(ThumbnailEditEvent.ShowToast("썸네일을 저장하지 못했습니다."))
+                }
+        }
+    }
+
+    // 2048px 까지 그리는 일이라 메인 스레드에서 하면 화면이 멈춘다.
+    private suspend fun ThumbnailEditUiState.renderImage(lossless: Boolean): EncodedThumbnailImage? =
+        withContext(Dispatchers.Default) {
+            encodeThumbnailImage(
+                bitmap = renderThumbnailDocument(document = document, images = images),
+                lossless = lossless,
+            )
+        }
+
+    private fun saveDraft(isExiting: Boolean) {
+        val state = _uiState.value
+        if (!state.canSaveDraft) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true) }
+            saveThumbnailEditDraftUseCase(
+                target = route.target.target,
+                targetId = route.targetId,
+                document = state.document,
+            )
+                .onSuccess {
+                    loadedDocument = state.document
+                    _eventChannel.send(ThumbnailEditEvent.ShowToast("임시 저장했습니다. 보이는 썸네일은 그대로입니다."))
+                    if (isExiting) {
+                        _eventChannel.send(ThumbnailEditEvent.NavigateToBack)
+                    } else {
+                        _uiState.update {
+                            it.copy(isSaving = false, hasSavedChange = true, isDirty = it.document != loadedDocument)
+                        }
+                    }
+                }
+                .onFailure {
+                    _uiState.update { it.copy(isSaving = false) }
+                    _eventChannel.send(ThumbnailEditEvent.ShowToast("임시 저장하지 못했습니다."))
+                }
+        }
+    }
+
+    private fun saveToDevice() {
+        val state = _uiState.value
+        if (!state.canSaveToDevice) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSavingToDevice = true) }
+            val encoded = state.renderImage(lossless = true)
+            val message = if (encoded == null) {
+                "썸네일을 만들지 못했습니다."
+            } else {
+                saveThumbnailToGalleryUseCase(imageData = encoded.bytes, ext = encoded.ext).fold(
+                    onSuccess = { "기기의 사진에 저장했습니다." },
+                    onFailure = {
+                        (it as? GalleryPermissionDenied)?.message
+                            ?: "기기에 저장하지 못했습니다. 저장 공간을 확인하고 다시 시도해 주세요."
+                    },
+                )
+            }
+            _uiState.update { it.copy(isSavingToDevice = false) }
+            _eventChannel.send(ThumbnailEditEvent.ShowToast(message))
+        }
+    }
+
+    private fun revert() {
+        if (!_uiState.value.canRevert) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true) }
+            when (route.target.target) {
+                ThumbnailEditTarget.AudioMedia -> resetAudioMediaImageUseCase(route.targetId)
+                ThumbnailEditTarget.Playlist -> resetPlaylistImageUseCase(route.targetId)
+            }
+                .onSuccess {
+                    history = ThumbnailEditHistory()
+                    _uiState.update {
+                        it.copy(
+                            isLoading = true,
+                            isSaving = false,
+                            isDirty = false,
+                            canUndo = false,
+                            canRedo = false,
+                            selectedLayerIndex = null,
+                        )
+                    }
+                    _eventChannel.send(ThumbnailEditEvent.ShowToast("원본으로 되돌렸습니다."))
+                    loadSession()
+                }
+                .onFailure {
+                    _uiState.update { it.copy(isSaving = false) }
+                    _eventChannel.send(ThumbnailEditEvent.ShowToast("원본으로 되돌리지 못했습니다."))
                 }
         }
     }

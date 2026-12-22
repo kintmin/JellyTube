@@ -39,6 +39,7 @@ internal fun AudioMediaEntity.toMigration() = MigrationAudioMedia(
     createdTimeMillis = rawCreatedTime,
     lyricsEditedTimeMillis = lyricsEditedTime,
     audioEditedTimeMillis = audioEditedTime,
+    thumbnailEditedTimeMillis = thumbnailEditedTime,
 )
 
 internal fun PlaylistEntity.toMigration() = MigrationPlaylist(

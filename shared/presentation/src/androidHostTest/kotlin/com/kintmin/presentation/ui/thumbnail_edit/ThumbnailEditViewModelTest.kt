@@ -3,12 +3,14 @@ package com.kintmin.presentation.ui.thumbnail_edit
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
+import com.kintmin.domain.audio_media.usecase.ResetAudioMediaImageUseCase
 import com.kintmin.domain.thumbnail_edit.model.ImportedThumbnailImage
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditDocument
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditSession
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailImageLayer
 import com.kintmin.domain.thumbnail_edit.usecase.FetchThumbnailEditSessionUseCase
 import com.kintmin.domain.thumbnail_edit.usecase.ImportThumbnailImageUseCase
+import com.kintmin.domain.thumbnail_edit.usecase.SaveThumbnailEditDraftUseCase
 import com.kintmin.presentation.platform.image.EncodedThumbnailImage
 import com.kintmin.presentation.platform.image.decodeThumbnailImageBytes
 import com.kintmin.presentation.platform.image.encodeThumbnailImage
@@ -18,6 +20,7 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
+import io.mockk.slot
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,15 +45,27 @@ class ThumbnailEditViewModelTest {
     private fun viewModel(
         document: ThumbnailEditDocument = opened,
         importThumbnailImageUseCase: ImportThumbnailImageUseCase = mockk(relaxed = true),
+        sessions: List<ThumbnailEditSession> = listOf(session(document)),
+        saveDraft: SaveThumbnailEditDraftUseCase = mockk(),
+        resetAudioMediaImage: ResetAudioMediaImageUseCase = mockk(),
     ) = ThumbnailEditViewModel(
         savedStateHandle = SavedStateHandle(),
         fetchThumbnailEditSessionUseCase = mockk<FetchThumbnailEditSessionUseCase> {
-            coEvery { this@mockk.invoke(any(), any()) } returns Result.success(
-                ThumbnailEditSession(document = document, baseImageFileNameWithExt = null, imageFullPaths = emptyMap())
-            )
+            coEvery { this@mockk.invoke(any(), any()) } returnsMany sessions.map { Result.success(it) }
         },
         applyThumbnailEditUseCase = mockk(relaxed = true),
         importThumbnailImageUseCase = importThumbnailImageUseCase,
+        saveThumbnailEditDraftUseCase = saveDraft,
+        saveThumbnailToGalleryUseCase = mockk(),
+        resetAudioMediaImageUseCase = resetAudioMediaImage,
+        resetPlaylistImageUseCase = mockk(),
+    )
+
+    private fun session(document: ThumbnailEditDocument?) = ThumbnailEditSession(
+        document = document,
+        baseImageFileNameWithExt = null,
+        imageFullPaths = emptyMap(),
+        isCustomImage = false,
     )
 
     @Before
@@ -156,6 +171,56 @@ class ThumbnailEditViewModelTest {
         viewModel.sendIntent(ThumbnailEditIntent.OnClickAddImage)
 
         assertTrue(viewModel.eventFlow.first() is ThumbnailEditEvent.ShowToast)
+    }
+
+    @Test
+    fun `임시 저장하면 나갈 때 잃을 것이 없고 화면은 그대로다`() = runTest {
+        val saved = slot<ThumbnailEditDocument>()
+        val viewModel = viewModel(
+            saveDraft = mockk { coEvery { this@mockk.invoke(any(), any(), capture(saved)) } returns Result.success(Unit) },
+        )
+        viewModel.slideOpacity(0.5f)
+
+        viewModel.sendIntent(ThumbnailEditIntent.OnSaveDraft(isExiting = false))
+
+        assertEquals(viewModel.uiState.value.document, saved.captured)
+        assertFalse(viewModel.uiState.value.isDirty)
+        assertFalse(viewModel.uiState.value.isSaving)
+        assertTrue(viewModel.eventFlow.first() is ThumbnailEditEvent.ShowToast)
+    }
+
+    @Test
+    fun `나가며 임시 저장하지 못하면 편집을 쥔 채 화면에 남는다`() = runTest {
+        val viewModel = viewModel(
+            saveDraft = mockk {
+                coEvery { this@mockk.invoke(any(), any(), any()) } returns Result.failure(IllegalStateException())
+            },
+        )
+        viewModel.slideOpacity(0.5f)
+
+        viewModel.sendIntent(ThumbnailEditIntent.OnSaveDraft(isExiting = true))
+
+        assertTrue(viewModel.eventFlow.first() is ThumbnailEditEvent.ShowToast)
+        assertTrue(viewModel.uiState.value.isDirty)
+        assertTrue(viewModel.uiState.value.canSaveDraft)
+    }
+
+    @Test
+    fun `원본으로 되돌리면 편집과 되돌리기 단계가 모두 사라지고 원본으로 다시 연다`() {
+        val viewModel = viewModel(
+            sessions = listOf(session(opened), session(null)),
+            resetAudioMediaImage = mockk { coEvery { this@mockk.invoke(1) } returns Result.success(Unit) },
+        )
+        viewModel.slideOpacity(0.5f)
+
+        viewModel.sendIntent(ThumbnailEditIntent.OnConfirmRevert)
+
+        val state = viewModel.uiState.value
+        assertEquals(ThumbnailEditDocument.empty(), state.document)
+        assertFalse(state.canUndo)
+        assertFalse(state.isDirty)
+        assertFalse(state.canRevert)
+        assertFalse(state.isLoading)
     }
 
     private companion object {

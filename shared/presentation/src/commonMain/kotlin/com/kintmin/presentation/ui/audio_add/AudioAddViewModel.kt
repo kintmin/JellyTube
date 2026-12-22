@@ -92,6 +92,7 @@ class AudioAddViewModel(
             recentlyAddedList = recent.added.map { it.toRecentUiState(it.createdTime, today) },
             recentlyLyricsEditedList = recent.lyricsEdited.map { it.toRecentUiState(it.lyricsEditedTime, today) },
             recentlyAudioEditedList = recent.audioEdited.map { it.toRecentUiState(it.audioEditedTime, today) },
+            recentlyThumbnailEditedList = recent.thumbnailEdited.map { it.toRecentUiState(it.thumbnailEditedTime, today) },
         )
     }.stateIn(
         viewModelScope,
@@ -166,6 +167,8 @@ class AudioAddViewModel(
             is AudioAddIntent.OnClickRecentlyAdded -> navigateToFirstLandedPlaylist(intent.audioMediaId)
             is AudioAddIntent.OnClickRecentlyLyricsEdited -> send(AudioAddEvent.NavigateToLyricsEdit(intent.audioMediaId))
             is AudioAddIntent.OnClickRecentlyAudioEdited -> send(AudioAddEvent.NavigateToAudioEdit(intent.audioMediaId))
+            is AudioAddIntent.OnClickRecentlyThumbnailEdited ->
+                send(AudioAddEvent.NavigateToThumbnailEdit(intent.audioMediaId))
         }
     }
 

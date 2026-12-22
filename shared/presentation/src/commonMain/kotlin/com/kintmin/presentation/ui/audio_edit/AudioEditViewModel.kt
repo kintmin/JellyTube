@@ -12,12 +12,16 @@ import com.kintmin.domain.audio_edit.usecase.MeasureAudioDurationUseCase
 import com.kintmin.domain.audio_edit.usecase.ObserveAudioEditSavingUseCase
 import com.kintmin.domain.audio_edit.usecase.ReleaseAudioEditSaveUseCase
 import com.kintmin.domain.audio_edit.usecase.ReserveAudioEditSaveUseCase
+import com.kintmin.domain.audio_edit.usecase.RevertAudioEditUseCase
+import com.kintmin.domain.audio_edit.usecase.SaveAudioEditDraftUseCase
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.lyrics.rule.LyricsFile
 import com.kintmin.presentation.app_scope.NotificationNotice
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.playback.AudioPreviewPlayer
+import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.port.playback.toMediaControlData
 import com.kintmin.presentation.port.background_work.StartAudioEditSave
 import com.kintmin.presentation.ui.audio_edit.navigation.AudioEditScreenRoute
 import kotlinx.coroutines.channels.Channel
@@ -45,8 +49,11 @@ class AudioEditViewModel constructor(
     observeAudioEditSavingUseCase: ObserveAudioEditSavingUseCase,
     private val reserveAudioEditSaveUseCase: ReserveAudioEditSaveUseCase,
     private val releaseAudioEditSaveUseCase: ReleaseAudioEditSaveUseCase,
+    private val saveAudioEditDraftUseCase: SaveAudioEditDraftUseCase,
+    private val revertAudioEditUseCase: RevertAudioEditUseCase,
     private val executeAudioEditSave: StartAudioEditSave,
     private val audioPreviewPlayer: AudioPreviewPlayer,
+    private val playbackController: PlaybackController,
     private val notificationNotice: NotificationNotice,
 ) : ViewModel() {
 
@@ -211,6 +218,8 @@ class AudioEditViewModel constructor(
             AudioEditIntent.OnClickDeleteClip -> deleteSelectedClip()
             AudioEditIntent.OnClickTogglePreview -> togglePreview()
             AudioEditIntent.OnConfirmOverwrite -> overwrite()
+            is AudioEditIntent.OnSaveDraft -> saveDraft(intent.isExiting)
+            AudioEditIntent.OnConfirmRevert -> revert()
             is AudioEditIntent.OnConfirmSaveAsNew -> saveAsNewMedia(intent.name)
         }
     }
@@ -268,6 +277,48 @@ class AudioEditViewModel constructor(
             // 기준선이 결과물 끝 뒤에 있으면 들을 것이 없으니 처음부터 들려준다
             startAtMs = state.baselineMs.takeIf { it < state.timeline.endMs } ?: 0L,
         )
+    }
+
+    private fun saveDraft(isExiting: Boolean) {
+        val state = _uiState.value
+        if (!state.canSaveDraft) return
+
+        viewModelScope.launch {
+            saveAudioEditDraftUseCase(audioMediaId = audioMediaId, timeline = state.timeline)
+                .onSuccess {
+                    _uiState.update { it.copy(savedTimeline = state.timeline) }
+                    eventChannel.send(AudioEditEvent.ShowToast("임시 저장했습니다. 재생되는 음원은 그대로입니다."))
+                    if (isExiting) eventChannel.send(AudioEditEvent.NavigateToBack)
+                }
+                .onFailure { eventChannel.send(AudioEditEvent.ShowToast("임시 저장하지 못했습니다.")) }
+        }
+    }
+
+    private fun revert() {
+        if (!_uiState.value.canRevert) return
+
+        audioPreviewPlayer.pause()
+        viewModelScope.launch {
+            revertAudioEditUseCase(audioMediaId)
+                .onSuccess { audioMedia ->
+                    // 재생 큐는 틀었던 순간의 사본이라 직접 바꿔야 원본이 울린다
+                    playbackController.tryReplaceMediaItem(
+                        mediaId = audioMedia.id,
+                        mediaItem = audioMedia.toMediaControlData(),
+                    )
+                    val original = AudioEditTimeline.initial(_uiState.value.originDurationMs)
+                    _uiState.update {
+                        it.copy(
+                            timeline = original,
+                            savedTimeline = original,
+                            baselineMs = original.endMs / 2,
+                            selectedClipIndex = null,
+                        )
+                    }
+                    eventChannel.send(AudioEditEvent.ShowToast("원본으로 되돌렸습니다."))
+                }
+                .onFailure { eventChannel.send(AudioEditEvent.ShowToast("원본으로 되돌리지 못했습니다.")) }
+        }
     }
 
     private fun overwrite() = enqueueSave { state ->

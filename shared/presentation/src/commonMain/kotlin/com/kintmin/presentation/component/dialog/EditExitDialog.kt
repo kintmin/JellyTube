@@ -15,7 +15,7 @@ import com.kintmin.designsystem.theme.JellyTubeTheme
 
 /**
  * 고친 것이 있는 편집 화면을 나갈 때 묻는다. 버리기는 되돌릴 수 없어 취소·저장과 떨어진 왼쪽 끝에 둔다.
- * [onSave] 는 화면의 저장 버튼과 같은 일을 한다 — 저장이 끝나면 화면이 스스로 닫힌다.
+ * [onSave] 는 [saveText] 가 말하는 저장을 한다 — 끝나면 화면이 스스로 닫힌다.
  */
 @Composable
 fun EditExitDialog(
@@ -24,6 +24,7 @@ fun EditExitDialog(
     onDiscard: () -> Unit,
     onSave: () -> Unit,
     isSaveEnabled: Boolean = true,
+    saveText: String = "저장",
 ) {
     JellyTubeDialog(
         showDialog = isShow,
@@ -31,13 +32,13 @@ fun EditExitDialog(
     ) {
         DialogColumn(title = "편집 나가기") {
             Text(
-                text = "저장하지 않고 나가면 편집한 내용이 사라집니다.",
+                text = "${saveText}하지 않고 나가면 편집한 내용이 사라집니다.",
                 style = MaterialTheme.typography.bodyMedium,
             )
             DialogButtonRow(
                 dismissText = "취소",
                 onDismiss = onDismiss,
-                confirmText = "저장",
+                confirmText = saveText,
                 onConfirm = onSave,
                 confirmEnabled = isSaveEnabled,
                 startAction = {

@@ -7,7 +7,6 @@ import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_db.mapper.toDocumentJson
 import com.kintmin.data.local_db.mapper.toThumbnailEditDocumentOrNull
 import com.kintmin.data.local_db.mapper.toThumbnailImageFileNames
-import com.kintmin.data.local_db.model.AudioMediaThumbnailEditEntity
 import com.kintmin.data.local_db.model.PlaylistThumbnailEditEntity
 import com.kintmin.data.local_db.model.displayImageFileNameWithExt
 import com.kintmin.data.local_file.FileManager
@@ -56,12 +55,12 @@ internal class ThumbnailEditRepositoryImpl constructor(
             }
             val document = documentJson?.toThumbnailEditDocumentOrNull()
 
-            val baseImageFileNameWithExt = when (target) {
-                ThumbnailEditTarget.AudioMedia ->
-                    audioMediaDao.getDataById(targetId).displayImageFileNameWithExt
+            val (baseImageFileNameWithExt, isCustomImage) = when (target) {
+                ThumbnailEditTarget.AudioMedia -> audioMediaDao.getDataById(targetId)
+                    .let { it.displayImageFileNameWithExt to (it.customImageFileNameWithExt != null) }
 
-                ThumbnailEditTarget.Playlist ->
-                    playlistDao.getPlaylistById(targetId).imageFileNameWithExt
+                ThumbnailEditTarget.Playlist -> playlistDao.getPlaylistById(targetId)
+                    .let { it.imageFileNameWithExt to it.isCustomImage }
             }
 
             val fileNames = buildSet {
@@ -75,6 +74,7 @@ internal class ThumbnailEditRepositoryImpl constructor(
                 imageFullPaths = fileNames.mapNotNull { fileName ->
                     fileManager.getImageFileFullPath(fileName).getOrNull()?.let { fileName to it }
                 }.toMap(),
+                isCustomImage = isCustomImage,
             )
         }
     }
@@ -126,6 +126,14 @@ internal class ThumbnailEditRepositoryImpl constructor(
         }
     }
 
+    override suspend fun saveDocument(
+        target: ThumbnailEditTarget,
+        targetId: Int,
+        document: ThumbnailEditDocument,
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        suspendRunCatching { upsertDocument(target = target, targetId = targetId, document = document) }
+    }
+
     private suspend fun applyToAudioMedia(
         audioMediaId: Int,
         imageData: ByteArray,
@@ -167,15 +175,20 @@ internal class ThumbnailEditRepositoryImpl constructor(
     ) {
         val documentJson = document.toDocumentJson()
         when (target) {
-            ThumbnailEditTarget.AudioMedia -> thumbnailEditProjectDao.upsert(
-                AudioMediaThumbnailEditEntity(audioMediaId = targetId, documentJson = documentJson)
-            )
+            ThumbnailEditTarget.AudioMedia -> audioMediaFacade.saveThumbnailEditDocument(targetId, documentJson)
 
             ThumbnailEditTarget.Playlist -> thumbnailEditProjectDao.upsert(
                 PlaylistThumbnailEditEntity(playlistId = targetId, documentJson = documentJson)
             )
         }
     }
+
+    override suspend fun saveToGallery(imageData: ByteArray, ext: String): Result<Unit> =
+        fileManager.saveImageToGallery(
+            imageData = imageData,
+            fileNameWithExt = "thumbnail_${Clock.System.now().toEpochMilliseconds()}.$ext",
+            mimeType = "image/$ext",
+        )
 
     override suspend fun listReferencedImageFileFullPaths(): Result<List<String>> = withContext(Dispatchers.IO) {
         suspendRunCatching {

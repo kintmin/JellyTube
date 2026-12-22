@@ -25,4 +25,5 @@ sealed interface AudioAddIntent {
     data class OnClickRecentlyAdded(val audioMediaId: Int) : AudioAddIntent, ThrottledIntent
     data class OnClickRecentlyLyricsEdited(val audioMediaId: Int) : AudioAddIntent, ThrottledIntent
     data class OnClickRecentlyAudioEdited(val audioMediaId: Int) : AudioAddIntent, ThrottledIntent
+    data class OnClickRecentlyThumbnailEdited(val audioMediaId: Int) : AudioAddIntent, ThrottledIntent
 }
