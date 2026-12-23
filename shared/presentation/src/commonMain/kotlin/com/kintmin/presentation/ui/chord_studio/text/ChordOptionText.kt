@@ -3,7 +3,9 @@ package com.kintmin.presentation.ui.chord_studio.text
 import com.kintmin.domain.chord_studio.model.ChordEra
 import com.kintmin.domain.chord_studio.model.ChordEvidence
 import com.kintmin.domain.chord_studio.model.ChordFeeling
+import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordPattern
+import com.kintmin.domain.chord_studio.model.ChordStyle
 
 internal val ChordFeeling?.label: String
     get() = when (this) {
@@ -20,15 +22,34 @@ internal val ChordFeeling?.label: String
         ChordFeeling.STRANGE -> "낯선"
     }
 
-internal val ChordEra?.label: String
+internal val ChordStyle.label: String
     get() = when (this) {
-        null -> "모든 시대"
-        ChordEra.CLASSICAL_AND_ROMANTIC -> "고전과 낭만"
-        ChordEra.EARLY_20TH_CENTURY -> "20세기 초"
-        ChordEra.CONTEMPORARY -> "현대"
-        ChordEra.JAZZ -> "재즈"
-        ChordEra.POP_AND_ROCK -> "팝과 록"
-        ChordEra.SCREEN -> "영화와 게임"
+        ChordEra.BAROQUE -> "바로크"
+        ChordEra.CLASSICAL -> "고전"
+        ChordEra.ROMANTIC -> "낭만"
+        ChordEra.IMPRESSIONIST -> "인상주의"
+        ChordEra.MODERN -> "현대"
+        ChordGenre.JAZZ -> "재즈"
+        ChordGenre.BLUES -> "블루스"
+        ChordGenre.POP -> "팝"
+        ChordGenre.BALLAD -> "발라드"
+        ChordGenre.ROCK -> "록"
+        ChordGenre.SOUL -> "소울"
+        ChordGenre.SCREEN -> "영화 음악"
+    }
+
+/** '긴장되는 낭만 화음' 처럼 고른 것을 이어 부르는 말. */
+internal fun chordsLabel(feeling: ChordFeeling?, style: ChordStyle?): String =
+    listOfNotNull(feeling?.label, style?.label, "화음").joinToString(" ")
+
+internal val ChordStyle.description: String
+    get() = when (this) {
+        ChordEra.BAROQUE -> "1600년에서 1750년 무렵에 생겨났거나 유행한 화음입니다."
+        ChordEra.CLASSICAL -> "1750년에서 1820년 무렵에 생겨났거나 유행한 화음입니다."
+        ChordEra.ROMANTIC -> "1820년에서 1900년 무렵에 생겨났거나 유행한 화음입니다."
+        ChordEra.IMPRESSIONIST -> "1890년에서 1920년 무렵에 생겨났거나 유행한 화음입니다."
+        ChordEra.MODERN -> "1900년 이후에 생겨났거나 유행한 화음입니다."
+        is ChordGenre -> "이 장르에서 흔히 쓰는 화음입니다."
     }
 
 internal val ChordPattern.label: String
@@ -40,8 +61,18 @@ internal val ChordPattern.label: String
         ChordPattern.PHASE -> "어긋나게"
     }
 
+internal val ChordEvidence.label: String
+    get() = when (this) {
+        ChordEvidence.STUDY -> "듣기 실험"
+        ChordEvidence.STATISTICS -> "통계"
+        ChordEvidence.LITERATURE -> "문헌"
+        ChordEvidence.CONVENTION -> "관습"
+    }
+
 internal val ChordEvidence.description: String
     get() = when (this) {
-        ChordEvidence.STUDY -> "연구. 사람들이 화음 하나만 듣고 매긴 느낌입니다."
-        ChordEvidence.CONVENTION -> "관습. 음악에서 흔히 쓰여 온 방식을 따랐습니다."
+        ChordEvidence.STUDY -> "사람들이 화음 하나만 듣고 매긴 느낌입니다."
+        ChordEvidence.STATISTICS -> "많은 곡의 화음을 센 연구입니다."
+        ChordEvidence.LITERATURE -> "악보나 이론서, 백과사전으로 확인되는 사실입니다."
+        ChordEvidence.CONVENTION -> "음악에서 흔히 쓰여 온 방식입니다."
     }

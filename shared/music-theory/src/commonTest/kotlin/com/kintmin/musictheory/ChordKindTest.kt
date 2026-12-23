@@ -1,11 +1,20 @@
 package com.kintmin.musictheory
 
 import com.kintmin.musictheory.ChordKind.AUGMENTED
+import com.kintmin.musictheory.ChordKind.AUGURS
+import com.kintmin.musictheory.ChordKind.BRIDGE
+import com.kintmin.musictheory.ChordKind.CHAOS
 import com.kintmin.musictheory.ChordKind.DIMINISHED
 import com.kintmin.musictheory.ChordKind.DIMINISHED_7
 import com.kintmin.musictheory.ChordKind.DOMINANT_7
 import com.kintmin.musictheory.ChordKind.DOMINANT_7_SHARP_9
+import com.kintmin.musictheory.ChordKind.DOMINANT_7_SUS_4
+import com.kintmin.musictheory.ChordKind.DOMINANT_9
+import com.kintmin.musictheory.ChordKind.DOMINANT_9_SUS_4
+import com.kintmin.musictheory.ChordKind.DREAM
 import com.kintmin.musictheory.ChordKind.EIGHT_NOTE_CLUSTER
+import com.kintmin.musictheory.ChordKind.ELEKTRA
+import com.kintmin.musictheory.ChordKind.FARBEN
 import com.kintmin.musictheory.ChordKind.HALF_DIMINISHED_7
 import com.kintmin.musictheory.ChordKind.MAJOR
 import com.kintmin.musictheory.ChordKind.MAJOR_7
@@ -16,7 +25,9 @@ import com.kintmin.musictheory.ChordKind.MINOR_6
 import com.kintmin.musictheory.ChordKind.MINOR_7
 import com.kintmin.musictheory.ChordKind.MINOR_9
 import com.kintmin.musictheory.ChordKind.MINOR_MAJOR_7
+import com.kintmin.musictheory.ChordKind.MINOR_MAJOR_9
 import com.kintmin.musictheory.ChordKind.MYSTIC
+import com.kintmin.musictheory.ChordKind.OVERTONE
 import com.kintmin.musictheory.ChordKind.PENTATONIC_CLUSTER
 import com.kintmin.musictheory.ChordKind.PETRUSHKA
 import com.kintmin.musictheory.ChordKind.POLYCHORD
@@ -28,18 +39,32 @@ import com.kintmin.musictheory.ChordKind.SO_WHAT
 import com.kintmin.musictheory.ChordKind.SPREAD_CLUSTER
 import com.kintmin.musictheory.ChordKind.SUS_2
 import com.kintmin.musictheory.ChordKind.SUS_4
+import com.kintmin.musictheory.ChordKind.TRISTAN
 import com.kintmin.musictheory.ChordKind.VIENNESE_TRICHORD
 import com.kintmin.musictheory.ChordKind.WHOLE_TONE
+import com.kintmin.musictheory.ChordKind.WHOLE_TONE_ALL
 import com.kintmin.musictheory.ChordKind.WHOLE_TONE_CLUSTER
 import com.kintmin.musictheory.Interval.Companion.AUGMENTED_FOURTH
 import com.kintmin.musictheory.Interval.Companion.MAJOR_THIRD
 import com.kintmin.musictheory.Interval.Companion.MINOR_THIRD
 import com.kintmin.musictheory.Interval.Companion.PERFECT_FIFTH
 import com.kintmin.musictheory.Interval.Companion.PERFECT_FOURTH
+import com.kintmin.musictheory.PitchLetter.A
+import com.kintmin.musictheory.PitchLetter.B
+import com.kintmin.musictheory.PitchLetter.C
+import com.kintmin.musictheory.PitchLetter.D
+import com.kintmin.musictheory.PitchLetter.E
+import com.kintmin.musictheory.PitchLetter.F
+import com.kintmin.musictheory.PitchLetter.G
+import kotlin.math.log2
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+
+private const val FLAT = -1
+private const val SHARP = 1
 
 class ChordKindTest {
 
@@ -67,7 +92,7 @@ class ChordKindTest {
         listOf(
             MAJOR, MINOR, DIMINISHED, AUGMENTED,
             MAJOR_7, MINOR_7, DOMINANT_7, MINOR_MAJOR_7, HALF_DIMINISHED_7, DIMINISHED_7,
-            MAJOR_9, MINOR_9, MINOR_11,
+            MAJOR_9, MINOR_9, DOMINANT_9, MINOR_MAJOR_9, MINOR_11,
         ).forEach { chord -> assertTrue(chord.gaps.all { it == MAJOR_THIRD || it == MINOR_THIRD }, "$chord") }
     }
 
@@ -99,8 +124,14 @@ class ChordKindTest {
     }
 
     @Test
-    fun `온음음계 화음은 트라이톤 둘로만 이루어진다`() {
-        assertEquals(WHOLE_TONE.voicing.size, WHOLE_TONE.tritoneCount * 2)
+    fun `온음음계 화음은 트라이톤으로만 이루어진다`() {
+        listOf(WHOLE_TONE, WHOLE_TONE_ALL).forEach { assertEquals(it.voicing.size, it.tritoneCount * 2, "$it") }
+    }
+
+    @Test
+    fun `속7화음의 3도를 4도로 바꾸면 트라이톤이 사라진다`() {
+        assertEquals(0, DOMINANT_7_SUS_4.tritoneCount)
+        assertEquals(0, DOMINANT_9_SUS_4.tritoneCount)
     }
 
     @Test
@@ -108,12 +139,22 @@ class ChordKindTest {
         assertEquals(6, DIMINISHED.voicing.last().semitones)
     }
 
+    /** 이름이 붙은 화음은 그것이 나온 악보의 음과 이름까지 같아야 한다. */
     @Test
-    fun `반감7화음은 트리스탄 화음과 음이 같다`() {
-        val tristan = setOf(5, 11, 3, 8)
-
-        assertSameNotes(tristan, HALF_DIMINISHED_7)
+    fun `작품에서 온 화음은 악보에 적힌 음 그대로다`() {
+        mapOf(
+            TRISTAN to listOf(Pitch(F, 3), Pitch(B, 3), Pitch(D, 4, SHARP), Pitch(G, 4, SHARP)),
+            ELEKTRA to listOf(Pitch(E, 3), Pitch(B, 3), Pitch(C, 4, SHARP), Pitch(E, 4, SHARP), Pitch(G, 4, SHARP)),
+            FARBEN to listOf(Pitch(C, 3), Pitch(G, 3, SHARP), Pitch(B, 3), Pitch(E, 4), Pitch(A, 4)),
+            DREAM to listOf(Pitch(G, 4), Pitch(C, 5), Pitch(C, 5, SHARP), Pitch(D, 5)),
+            CHAOS to listOf(
+                Pitch(D, 4), Pitch(E, 4), Pitch(F, 4), Pitch(G, 4), Pitch(A, 4), Pitch(B, 4, FLAT), Pitch(C, 5, SHARP),
+            ),
+        ).forEach { (chord, score) -> assertEquals(score, chord.pitchesFrom(score.first()), "$chord") }
     }
+
+    @Test
+    fun `반감7화음은 트리스탄 화음과 음이 같다`() = assertSameNotes(TRISTAN.pitchClasses, HALF_DIMINISHED_7)
 
     @Test
     fun `단6화음은 반감7화음의 자리바꿈이다`() {
@@ -157,6 +198,30 @@ class ChordKindTest {
     fun `페트루시카 화음은 트라이톤만큼 떨어진 장3화음 둘이다`() {
         assertEquals(MAJOR.pitchClasses, PETRUSHKA.voicing.take(3).pitchClasses())
         assertEquals(MAJOR.pitchClasses.shifted(6), PETRUSHKA.voicing.drop(3).pitchClasses())
+    }
+
+    @Test
+    fun `엘렉트라 화음은 단3도만큼 떨어진 장3화음 둘이 한 음을 나눠 갖는다`() {
+        assertEquals(MAJOR.pitchClasses + MAJOR.pitchClasses.shifted(9), ELEKTRA.pitchClasses)
+    }
+
+    @Test
+    fun `봄의 제전 화음은 장3화음 위에 장7도 위의 속7화음을 얹는다`() {
+        assertEquals(MAJOR.pitchClasses, AUGURS.voicing.take(4).pitchClasses())
+        assertEquals(DOMINANT_7.pitchClasses.shifted(11), AUGURS.voicing.drop(4).pitchClasses())
+    }
+
+    @Test
+    fun `브리지 화음은 단3화음 위에 온음 위의 장3화음을 얹는다`() {
+        assertEquals(MINOR.pitchClasses, BRIDGE.voicing.take(3).pitchClasses())
+        assertEquals(MAJOR.pitchClasses.shifted(2), BRIDGE.voicing.drop(3).pitchClasses())
+    }
+
+    @Test
+    fun `배음 화음은 맨 아래 음의 배음을 가장 가까운 건반으로 옮긴 것이다`() {
+        val harmonics = listOf(1, 2, 3, 4, 5, 6, 7, 9)
+
+        assertEquals(harmonics.map { (log2(it.toDouble()) * 12).roundToInt() }, OVERTONE.voicing.map { it.semitones })
     }
 
     @Test

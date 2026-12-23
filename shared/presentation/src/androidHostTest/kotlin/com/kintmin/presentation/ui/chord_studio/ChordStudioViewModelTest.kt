@@ -2,9 +2,11 @@ package com.kintmin.presentation.ui.chord_studio
 
 import com.kintmin.domain.chord_studio.model.ChordEra
 import com.kintmin.domain.chord_studio.model.ChordFeeling
+import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.rule.performChords
+import com.kintmin.domain.chord_studio.rule.recommendChords
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.musictheory.ChordConnection
@@ -72,7 +74,7 @@ class ChordStudioViewModelTest {
     fun `목록이 바뀌면 사라졌을지 모르는 소리를 멈춘다`() {
         listOf(
             ChordStudioIntent.OnSelectFeeling(ChordFeeling.SAD),
-            ChordStudioIntent.OnSelectEra(ChordEra.JAZZ),
+            ChordStudioIntent.OnSelectStyle(ChordGenre.JAZZ),
         ).forEach { change ->
             val viewModel = viewModel()
             viewModel.sendIntent(ChordStudioIntent.OnClickSample(major))
@@ -93,6 +95,20 @@ class ChordStudioViewModelTest {
 
         viewModel.sendIntent(ChordStudioIntent.OnSelectInstrument(MelodyInstrument.BASS))
         assertEquals(performChords(minor, ChordPattern.WALTZ, MelodyInstrument.BASS).score, playedScore)
+    }
+
+    @Test
+    fun `맞는 화음이 없을 때 리듬을 바꾸면 바꿔 두기만 한다`() {
+        val viewModel = viewModel()
+        val feeling = ChordFeeling.entries.first { feeling -> ChordEra.entries.any { recommendChords(feeling, it).isEmpty() } }
+        val era = ChordEra.entries.first { recommendChords(feeling, it).isEmpty() }
+        viewModel.sendIntent(ChordStudioIntent.OnSelectFeeling(feeling))
+        viewModel.sendIntent(ChordStudioIntent.OnSelectStyle(era))
+
+        viewModel.sendIntent(ChordStudioIntent.OnSelectPattern(ChordPattern.WALTZ))
+
+        assertFalse(isSounding)
+        assertEquals(ChordPattern.WALTZ, viewModel.uiState.value.pattern)
     }
 
     @Test

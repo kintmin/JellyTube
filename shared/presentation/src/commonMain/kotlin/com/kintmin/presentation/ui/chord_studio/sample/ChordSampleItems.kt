@@ -12,14 +12,22 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
+import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.rule.impression
+import com.kintmin.domain.chord_studio.rule.representative
+import com.kintmin.domain.chord_studio.rule.styles
 import com.kintmin.musictheory.ChordConnection
 import com.kintmin.musictheory.ChordStack
 import com.kintmin.presentation.component.core.list.SectionHeader
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
+import com.kintmin.presentation.ui.chord_studio.text.chordsLabel
 import com.kintmin.presentation.ui.chord_studio.text.description
 import com.kintmin.presentation.ui.chord_studio.text.label
+import com.kintmin.presentation.ui.chord_studio.text.progression
+import com.kintmin.presentation.ui.chord_studio.text.styleReasons
+import com.kintmin.presentation.ui.chord_studio.text.termIn
 import com.kintmin.presentation.ui.chord_studio.text.text
 import com.kintmin.presentation.ui.chord_studio.text.title
 
@@ -28,6 +36,15 @@ internal fun LazyListScope.chordSampleItems(
     hasOptionsAbove: Boolean,
     sendIntent: (ChordStudioIntent) -> Unit,
 ) {
+    if (data.feeling != null && data.style != null && data.chords.isEmpty()) {
+        item(key = "empty") {
+            ChordEmptyView(
+                feeling = data.feeling,
+                style = data.style,
+                onSelectStyle = { sendIntent(ChordStudioIntent.OnSelectStyle(it)) },
+            )
+        }
+    }
     data.sampleGroups().forEachIndexed { index, group ->
         item(key = group.title) {
             SamplesHeader(
@@ -36,9 +53,11 @@ internal fun LazyListScope.chordSampleItems(
                 showDivider = hasOptionsAbove || index > 0,
             )
         }
-        items(items = group.samples, key = { it.toString() }) { sample ->
+        items(items = group.samples, key = { "${group.title} $it" }) { sample ->
             ChordSampleRow(
-                text = sample.text,
+                name = sample.text.name,
+                term = sample.termIn(data.style),
+                detail = data.detailOf(sample),
                 isSounding = data.sounding?.sample == sample,
                 onClick = { sendIntent(ChordStudioIntent.OnClickSample(sample)) },
                 onClickShowChord = { sendIntent(ChordStudioIntent.OnClickShowChord(sample)) },
@@ -50,20 +69,22 @@ internal fun LazyListScope.chordSampleItems(
 private class SampleGroup(val title: String, val description: String, val samples: List<ChordSample>)
 
 private fun ChordStudioUiState.sampleGroups(): List<SampleGroup> {
-    val chordGroups = if (feeling == null) {
-        recommendation.chords.groupBy { it.stack }.map { (stack, kinds) ->
+    val chordGroups = when {
+        feeling == null && style == null -> listOf(
+            SampleGroup(
+                title = "느낌마다 하나씩",
+                description = "마음에 드는 소리를 찾으면 그 느낌을 골라 더 들어 보세요. 모두 도에서 시작합니다.",
+                samples = ChordFeeling.entries.map { ChordSample.Single(it.representative) },
+            ),
+        ) + chords.groupBy { it.stack }.map { (stack, kinds) ->
             SampleGroup(stack.title, stack.description, kinds.map(ChordSample::Single))
         }
-    } else {
-        listOf(
+        chords.isEmpty() -> emptyList()
+        else -> listOf(
             SampleGroup(
-                title = "${feeling.label} 느낌의 화음",
-                description = if (recommendation.isEraIgnored) {
-                    "고른 시대에는 이 느낌의 화음이 없어 다른 시대에서 골랐습니다."
-                } else {
-                    "모두 도에서 시작해 화음의 차이만 들립니다."
-                },
-                samples = recommendation.chords.map(ChordSample::Single),
+                title = chordsLabel(feeling, style),
+                description = style?.description ?: "모두 도에서 시작해 화음의 차이만 들립니다.",
+                samples = chords.map(ChordSample::Single),
             ),
         )
     }
@@ -72,6 +93,16 @@ private fun ChordStudioUiState.sampleGroups(): List<SampleGroup> {
         description = "잇는 규칙이 바뀌면 같은 도에서도 다른 이야기가 됩니다.",
         samples = ChordConnection.entries.map(ChordSample::Connected),
     )
+}
+
+/** 이미 고른 것은 되풀이하지 않고, 아직 모르는 것을 적는다. */
+private fun ChordStudioUiState.detailOf(sample: ChordSample): String = when (sample) {
+    is ChordSample.Connected -> sample.connection.progression
+    is ChordSample.Single -> when {
+        style != null -> sample.kind.styleReasons.getValue(style)
+        feeling != null -> sample.kind.styles.keys.joinToString { it.label }
+        else -> sample.kind.impression.feelings.joinToString { it.label }
+    }
 }
 
 @Composable

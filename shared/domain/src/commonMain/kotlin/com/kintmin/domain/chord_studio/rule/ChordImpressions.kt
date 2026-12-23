@@ -1,12 +1,5 @@
 package com.kintmin.domain.chord_studio.rule
 
-import com.kintmin.domain.chord_studio.model.ChordEra
-import com.kintmin.domain.chord_studio.model.ChordEra.CLASSICAL_AND_ROMANTIC
-import com.kintmin.domain.chord_studio.model.ChordEra.CONTEMPORARY
-import com.kintmin.domain.chord_studio.model.ChordEra.EARLY_20TH_CENTURY
-import com.kintmin.domain.chord_studio.model.ChordEra.JAZZ
-import com.kintmin.domain.chord_studio.model.ChordEra.POP_AND_ROCK
-import com.kintmin.domain.chord_studio.model.ChordEra.SCREEN
 import com.kintmin.domain.chord_studio.model.ChordEvidence.CONVENTION
 import com.kintmin.domain.chord_studio.model.ChordEvidence.STUDY
 import com.kintmin.domain.chord_studio.model.ChordFeeling.BRIGHT
@@ -22,48 +15,66 @@ import com.kintmin.domain.chord_studio.model.ChordFeeling.TENSE
 import com.kintmin.domain.chord_studio.model.ChordImpression
 import com.kintmin.musictheory.ChordKind
 
-private val EVERY_ERA = ChordEra.entries.toSet()
-
 /** [STUDY] 의 출처는 Lahdelma 와 Eerola 의 단일 화음 연구(2014, 2016)다. */
 val ChordKind.impression: ChordImpression
     get() = when (this) {
-        ChordKind.MAJOR -> ChordImpression(listOf(BRIGHT, COZY), EVERY_ERA, STUDY)
-        ChordKind.MINOR -> ChordImpression(listOf(SAD, NOSTALGIC), EVERY_ERA, STUDY)
-        ChordKind.DIMINISHED -> ChordImpression(listOf(SCARY, TENSE), setOf(CLASSICAL_AND_ROMANTIC), CONVENTION)
-        ChordKind.AUGMENTED -> ChordImpression(listOf(TENSE, STRANGE), setOf(CLASSICAL_AND_ROMANTIC, EARLY_20TH_CENTURY), STUDY)
-        ChordKind.ADD_9 -> ChordImpression(listOf(BRIGHT, NOSTALGIC), setOf(POP_AND_ROCK), CONVENTION)
-        ChordKind.MINOR_ADD_9 -> ChordImpression(listOf(SAD, NOSTALGIC), setOf(POP_AND_ROCK, SCREEN), CONVENTION)
-        ChordKind.MINOR_6 -> ChordImpression(listOf(SAD, COOL), setOf(JAZZ), CONVENTION)
-        ChordKind.SIX_NINE -> ChordImpression(listOf(BRIGHT, COZY), setOf(JAZZ), CONVENTION)
-        ChordKind.MAJOR_7 -> ChordImpression(listOf(NOSTALGIC, COZY), setOf(JAZZ, POP_AND_ROCK), STUDY)
-        ChordKind.MINOR_7 -> ChordImpression(listOf(COZY, NOSTALGIC), setOf(JAZZ, POP_AND_ROCK), STUDY)
-        ChordKind.DOMINANT_7 -> ChordImpression(listOf(TENSE), setOf(CLASSICAL_AND_ROMANTIC, JAZZ), STUDY)
-        ChordKind.MINOR_MAJOR_7 -> ChordImpression(listOf(TENSE, SAD), setOf(JAZZ, SCREEN), CONVENTION)
-        ChordKind.HALF_DIMINISHED_7 -> ChordImpression(listOf(NOSTALGIC, TENSE), setOf(CLASSICAL_AND_ROMANTIC, JAZZ), CONVENTION)
-        ChordKind.DIMINISHED_7 -> ChordImpression(listOf(TENSE, SCARY), setOf(CLASSICAL_AND_ROMANTIC, SCREEN), CONVENTION)
-        ChordKind.MAJOR_9 -> ChordImpression(listOf(BRIGHT, COZY), setOf(JAZZ, POP_AND_ROCK), STUDY)
-        ChordKind.MINOR_9 -> ChordImpression(listOf(COZY, NOSTALGIC), setOf(JAZZ, POP_AND_ROCK), STUDY)
-        ChordKind.DOMINANT_7_SHARP_9 -> ChordImpression(listOf(TENSE), setOf(POP_AND_ROCK), CONVENTION)
-        ChordKind.MINOR_11 -> ChordImpression(listOf(COZY, DREAMY), setOf(JAZZ, POP_AND_ROCK), CONVENTION)
-        ChordKind.MAJOR_7_SHARP_11 -> ChordImpression(listOf(DREAMY, BRIGHT), setOf(SCREEN), CONVENTION)
-        ChordKind.DOMINANT_13 -> ChordImpression(listOf(BRIGHT, COZY), setOf(JAZZ, POP_AND_ROCK), CONVENTION)
+        ChordKind.MAJOR -> ChordImpression(listOf(BRIGHT, COZY), STUDY)
+        ChordKind.MINOR -> ChordImpression(listOf(SAD, NOSTALGIC), STUDY)
+        ChordKind.DIMINISHED -> ChordImpression(listOf(SCARY, TENSE), CONVENTION)
+        ChordKind.AUGMENTED -> ChordImpression(listOf(TENSE, STRANGE), STUDY)
+        ChordKind.ADD_9 -> ChordImpression(listOf(BRIGHT, NOSTALGIC), CONVENTION)
+        ChordKind.MINOR_ADD_9 -> ChordImpression(listOf(SAD, NOSTALGIC), CONVENTION)
+        ChordKind.ADD_11 -> ChordImpression(listOf(BRIGHT, TENSE), CONVENTION)
+        ChordKind.MAJOR_6 -> ChordImpression(listOf(BRIGHT, NOSTALGIC), CONVENTION)
+        ChordKind.MINOR_6 -> ChordImpression(listOf(SAD, COOL), CONVENTION)
+        ChordKind.SIX_NINE -> ChordImpression(listOf(BRIGHT, COZY), CONVENTION)
+        ChordKind.MAJOR_7 -> ChordImpression(listOf(NOSTALGIC, COZY), STUDY)
+        ChordKind.MINOR_7 -> ChordImpression(listOf(COZY, NOSTALGIC), STUDY)
+        ChordKind.DOMINANT_7 -> ChordImpression(listOf(TENSE), STUDY)
+        ChordKind.MINOR_MAJOR_7 -> ChordImpression(listOf(TENSE, SAD), CONVENTION)
+        ChordKind.HALF_DIMINISHED_7 -> ChordImpression(listOf(NOSTALGIC, TENSE), CONVENTION)
+        ChordKind.DIMINISHED_7 -> ChordImpression(listOf(TENSE, SCARY), CONVENTION)
+        ChordKind.MAJOR_9 -> ChordImpression(listOf(BRIGHT, COZY), STUDY)
+        ChordKind.MINOR_9 -> ChordImpression(listOf(COZY, NOSTALGIC), STUDY)
+        ChordKind.DOMINANT_9 -> ChordImpression(listOf(COZY, TENSE), CONVENTION)
+        ChordKind.MINOR_MAJOR_9 -> ChordImpression(listOf(TENSE, COOL), CONVENTION)
+        ChordKind.DOMINANT_7_FLAT_9 -> ChordImpression(listOf(TENSE, SCARY), CONVENTION)
+        ChordKind.DOMINANT_7_SHARP_9 -> ChordImpression(listOf(TENSE), CONVENTION)
+        ChordKind.MINOR_11 -> ChordImpression(listOf(COZY, DREAMY), CONVENTION)
+        ChordKind.MAJOR_7_SHARP_11 -> ChordImpression(listOf(DREAMY, BRIGHT), CONVENTION)
+        ChordKind.DOMINANT_9_SHARP_11 -> ChordImpression(listOf(DREAMY, STRANGE), CONVENTION)
+        ChordKind.DOMINANT_13 -> ChordImpression(listOf(BRIGHT, COZY), CONVENTION)
+        ChordKind.DOMINANT_7_FLAT_13 -> ChordImpression(listOf(TENSE, SAD), CONVENTION)
 
-        ChordKind.SUS_4 -> ChordImpression(listOf(COOL, BRIGHT), setOf(POP_AND_ROCK), CONVENTION)
-        ChordKind.SUS_2 -> ChordImpression(listOf(COOL, DREAMY), setOf(POP_AND_ROCK), CONVENTION)
-        ChordKind.QUARTAL -> ChordImpression(listOf(COOL), setOf(EARLY_20TH_CENTURY, JAZZ), CONVENTION)
-        ChordKind.SO_WHAT -> ChordImpression(listOf(COOL, COZY), setOf(JAZZ), CONVENTION)
-        ChordKind.QUINTAL -> ChordImpression(listOf(GRAND, COOL), setOf(EARLY_20TH_CENTURY, SCREEN), CONVENTION)
-        ChordKind.POWER -> ChordImpression(listOf(GRAND), setOf(POP_AND_ROCK, SCREEN), CONVENTION)
+        ChordKind.SUS_4 -> ChordImpression(listOf(COOL, BRIGHT), CONVENTION)
+        ChordKind.SUS_2 -> ChordImpression(listOf(COOL, DREAMY), CONVENTION)
+        ChordKind.DOMINANT_7_SUS_4 -> ChordImpression(listOf(COOL, COZY), CONVENTION)
+        ChordKind.DOMINANT_9_SUS_4 -> ChordImpression(listOf(DREAMY, COOL), CONVENTION)
+        ChordKind.QUARTAL -> ChordImpression(listOf(COOL), CONVENTION)
+        ChordKind.SO_WHAT -> ChordImpression(listOf(COOL, COZY), CONVENTION)
+        ChordKind.QUINTAL -> ChordImpression(listOf(GRAND, COOL), CONVENTION)
+        ChordKind.POWER -> ChordImpression(listOf(GRAND, COOL), CONVENTION)
+        ChordKind.TRITONE_POWER -> ChordImpression(listOf(SCARY, GRAND), CONVENTION)
 
-        ChordKind.WHOLE_TONE_CLUSTER -> ChordImpression(listOf(DREAMY, STRANGE), setOf(EARLY_20TH_CENTURY, CONTEMPORARY), CONVENTION)
-        ChordKind.PENTATONIC_CLUSTER -> ChordImpression(listOf(DREAMY, BRIGHT), setOf(EARLY_20TH_CENTURY, CONTEMPORARY), CONVENTION)
-        ChordKind.SPREAD_CLUSTER -> ChordImpression(listOf(COOL, STRANGE), setOf(CONTEMPORARY), CONVENTION)
-        ChordKind.SEMITONE_CLUSTER -> ChordImpression(listOf(SCARY, TENSE), setOf(CONTEMPORARY, SCREEN), CONVENTION)
-        ChordKind.EIGHT_NOTE_CLUSTER -> ChordImpression(listOf(SCARY, GRAND), setOf(EARLY_20TH_CENTURY, CONTEMPORARY), CONVENTION)
+        ChordKind.WHOLE_TONE_CLUSTER -> ChordImpression(listOf(DREAMY, STRANGE), CONVENTION)
+        ChordKind.PENTATONIC_CLUSTER -> ChordImpression(listOf(DREAMY, BRIGHT), CONVENTION)
+        ChordKind.DIATONIC_CLUSTER -> ChordImpression(listOf(COZY, DREAMY), CONVENTION)
+        ChordKind.SPREAD_CLUSTER -> ChordImpression(listOf(COOL, STRANGE), CONVENTION)
+        ChordKind.SEMITONE_CLUSTER -> ChordImpression(listOf(SCARY, TENSE), CONVENTION)
+        ChordKind.EIGHT_NOTE_CLUSTER -> ChordImpression(listOf(SCARY, GRAND), CONVENTION)
+        ChordKind.CHAOS -> ChordImpression(listOf(SCARY, STRANGE), CONVENTION)
 
-        ChordKind.POLYCHORD -> ChordImpression(listOf(DREAMY, GRAND), setOf(EARLY_20TH_CENTURY, SCREEN), CONVENTION)
-        ChordKind.PETRUSHKA -> ChordImpression(listOf(STRANGE, TENSE), setOf(EARLY_20TH_CENTURY), CONVENTION)
-        ChordKind.WHOLE_TONE -> ChordImpression(listOf(DREAMY, STRANGE), setOf(EARLY_20TH_CENTURY), CONVENTION)
-        ChordKind.MYSTIC -> ChordImpression(listOf(DREAMY, STRANGE), setOf(EARLY_20TH_CENTURY), CONVENTION)
-        ChordKind.VIENNESE_TRICHORD -> ChordImpression(listOf(COOL, STRANGE), setOf(EARLY_20TH_CENTURY), CONVENTION)
+        ChordKind.POLYCHORD -> ChordImpression(listOf(DREAMY, GRAND), CONVENTION)
+        ChordKind.PETRUSHKA -> ChordImpression(listOf(STRANGE, TENSE), CONVENTION)
+        ChordKind.ELEKTRA -> ChordImpression(listOf(SCARY, TENSE), CONVENTION)
+        ChordKind.AUGURS -> ChordImpression(listOf(GRAND, SCARY), CONVENTION)
+        ChordKind.BRIDGE -> ChordImpression(listOf(SAD, STRANGE), CONVENTION)
+        ChordKind.WHOLE_TONE -> ChordImpression(listOf(DREAMY, STRANGE), CONVENTION)
+        ChordKind.WHOLE_TONE_ALL -> ChordImpression(listOf(DREAMY, STRANGE), CONVENTION)
+        ChordKind.TRISTAN -> ChordImpression(listOf(NOSTALGIC, TENSE), CONVENTION)
+        ChordKind.MYSTIC -> ChordImpression(listOf(DREAMY, STRANGE), CONVENTION)
+        ChordKind.FARBEN -> ChordImpression(listOf(COOL, STRANGE), CONVENTION)
+        ChordKind.VIENNESE_TRICHORD -> ChordImpression(listOf(COOL, STRANGE), CONVENTION)
+        ChordKind.DREAM -> ChordImpression(listOf(STRANGE, COOL), CONVENTION)
+        ChordKind.OVERTONE -> ChordImpression(listOf(GRAND, BRIGHT), CONVENTION)
     }

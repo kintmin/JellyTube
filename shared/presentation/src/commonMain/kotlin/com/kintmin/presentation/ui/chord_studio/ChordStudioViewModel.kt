@@ -42,7 +42,7 @@ class ChordStudioViewModel(
     private fun handleIntent(intent: ChordStudioIntent) {
         when (intent) {
             is ChordStudioIntent.OnSelectFeeling -> changeSamples { it.copy(feeling = intent.feeling) }
-            is ChordStudioIntent.OnSelectEra -> changeSamples { it.copy(era = intent.era) }
+            is ChordStudioIntent.OnSelectStyle -> changeSamples { it.copy(style = intent.style) }
             is ChordStudioIntent.OnSelectPattern -> changeSound { it.copy(pattern = intent.pattern) }
             is ChordStudioIntent.OnSelectInstrument -> changeSound { it.copy(instrument = intent.instrument) }
 
@@ -72,7 +72,8 @@ class ChordStudioViewModel(
     /** 바꾼 것이 귀로만 드러나므로 바로 들려준다. */
     private fun changeSound(change: (ChordStudioUiState) -> ChordStudioUiState) {
         _uiState.update(change)
-        play(heardSample ?: ChordSample.Single(_uiState.value.recommendation.chords.first()))
+        val sample = heardSample ?: _uiState.value.chords.firstOrNull()?.let(ChordSample::Single)
+        if (sample != null) play(sample)
     }
 
     private fun play(sample: ChordSample) {

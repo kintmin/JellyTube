@@ -25,15 +25,13 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
-import com.kintmin.musictheory.ChordConnection
-import com.kintmin.musictheory.ChordKind
 import com.kintmin.presentation.animation.NowPlayingBars
-import com.kintmin.presentation.ui.chord_studio.text.ChordText
-import com.kintmin.presentation.ui.chord_studio.text.text
 
 @Composable
 internal fun ChordSampleRow(
-    text: ChordText,
+    name: String,
+    term: String,
+    detail: String,
     isSounding: Boolean,
     onClick: () -> Unit,
     onClickShowChord: () -> Unit,
@@ -63,11 +61,11 @@ internal fun ChordSampleRow(
             )
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = text.name, style = MaterialTheme.typography.titleMedium)
+            Text(text = name, style = MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = text.term, style = MaterialTheme.typography.bodySmall)
+                Text(text = term, style = MaterialTheme.typography.bodySmall)
                 Text(
-                    text = text.detail,
+                    text = detail,
                     style = MaterialTheme.typography.bodySmall,
                     color = JellyTubeTheme.colors.contentMuted,
                 )
@@ -84,11 +82,19 @@ internal fun ChordSampleRow(
 private fun ChordSampleRowPreview() {
     JellyTubeTheme {
         Column {
-            ChordSampleRow(text = ChordKind.MAJOR_7.text, isSounding = false, onClick = {}, onClickShowChord = {})
-            ChordSampleRow(text = ChordKind.PETRUSHKA.text, isSounding = true, onClick = {}, onClickShowChord = {})
             ChordSampleRow(
-                text = ChordConnection.CHROMATIC_MEDIANT.text,
+                name = "포근하게 그리운",
+                term = "장7화음, Cmaj7",
+                detail = "인상주의, 재즈, 팝, 발라드, 소울",
                 isSounding = false,
+                onClick = {},
+                onClickShowChord = {},
+            )
+            ChordSampleRow(
+                name = "두 세계가 부딪치는",
+                term = "페트루시카 화음",
+                detail = "스트라빈스키의 페트루시카(1911)에서 이름을 얻었습니다.",
+                isSounding = true,
                 onClick = {},
                 onClickShowChord = {},
             )
