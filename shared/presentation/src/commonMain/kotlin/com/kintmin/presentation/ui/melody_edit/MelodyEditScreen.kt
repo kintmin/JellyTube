@@ -44,6 +44,7 @@ import com.kintmin.presentation.ui.melody_edit.dialog.MelodyBpmDialog
 import com.kintmin.presentation.ui.melody_edit.dialog.MelodySaveDialog
 import com.kintmin.presentation.ui.melody_edit.song_picker.MelodySongPickerSheet
 import com.kintmin.presentation.ui.melody_edit.view.MelodyAudioToolRow
+import com.kintmin.presentation.ui.melody_edit.view.MelodyNoteSelectHint
 import com.kintmin.presentation.ui.melody_edit.view.MelodyNoteToolRow
 import com.kintmin.presentation.ui.melody_edit.view.MelodyTimelineView
 import com.kintmin.presentation.ui.melody_edit.view.MelodyTransportBar
@@ -161,6 +162,7 @@ fun MelodyEditScreen(
                 }
             } else {
                 LayerToolRow(data = data, sendIntent = sendIntent)
+                if (data.openedLayer != null) MelodyNoteSelectHint()
                 MelodyTransportBar(data = data, onClickBpm = { isShowBpmDialog = true }, sendIntent = sendIntent)
             }
         }
@@ -202,7 +204,7 @@ private fun MelodyEditScreenRollPreview() {
     JellyTubeTheme {
         MelodyEditScreen(
             navigateToBack = {},
-            data = MelodyEditUiState.getMock().copy(openedLayerIndex = 0, selectedNoteIndex = 1),
+            data = MelodyEditUiState.getMock().copy(openedLayerIndex = 0, selectedNoteIndices = setOf(1)),
             sendIntent = {},
         )
     }

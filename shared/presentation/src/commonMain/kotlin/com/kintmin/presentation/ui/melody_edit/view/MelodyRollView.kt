@@ -19,9 +19,11 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
@@ -117,11 +119,12 @@ private fun RollCanvas(
     // 제스처는 처음 한 번 붙으므로 최신 값을 읽는 람다로 넘긴다.
     val currentData by rememberUpdatedState(data)
     val currentLayer by rememberUpdatedState(layer)
+    val haptic = LocalHapticFeedback.current
     Canvas(
         modifier = modifier
             .clipToBounds()
             .onSizeChanged { rowsState.updateHeight(it.height.toFloat()) }
-            .pointerInput(viewport, rowsState, autoScroller, sendIntent) {
+            .pointerInput(viewport, rowsState, autoScroller, haptic, sendIntent) {
                 melodyRollGestures(
                     viewport = viewport,
                     rowsState = rowsState,
@@ -129,12 +132,16 @@ private fun RollCanvas(
                     score = { currentData.score },
                     notes = { currentLayer.notes },
                     gridTick = { currentData.grid.tick },
-                    selectedIndex = { currentData.selectedNoteIndex },
+                    selectedIndices = { currentData.selectedNoteIndices },
+                    resizableIndex = { currentData.resizableNoteIndex },
                     onTapNote = { sendIntent(MelodyEditIntent.OnTapNote(it)) },
                     onTapEmpty = { tick, midi -> sendIntent(MelodyEditIntent.OnTapEmpty(tick, midi)) },
-                    onDragNote = { index, deltaTick, midi -> sendIntent(MelodyEditIntent.OnDragNote(index, deltaTick, midi)) },
+                    onDragNote = { index, deltaTick, deltaRow -> sendIntent(MelodyEditIntent.OnDragNote(index, deltaTick, deltaRow)) },
                     onDragNoteEnd = { index, deltaTick -> sendIntent(MelodyEditIntent.OnDragNoteEnd(index, deltaTick)) },
                     onGrabEnded = { sendIntent(MelodyEditIntent.OnGrabEnded) },
+                    onSelectionBoxStarted = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
+                    onDragSelectionBox = { sendIntent(MelodyEditIntent.OnDragSelectionBox(it)) },
+                    onSelectionBoxEnded = { sendIntent(MelodyEditIntent.OnSelectionBoxEnded) },
                 )
             },
     ) {
@@ -158,8 +165,10 @@ private fun RollCanvas(
             val corner = CornerRadius(4.dp.toPx())
             val isSounding = data.isPlaying && now in data.score.msOf(note.startTick) until data.score.msOf(note.endTick)
             drawRoundRect(if (isSounding) colors.accentLight else colors.accentDeep, topLeft, barSize, corner)
-            if (index == data.selectedNoteIndex) {
+            if (index in data.selectedNoteIndices) {
                 drawRoundRect(colors.accentContent, topLeft, barSize, corner, style = Stroke(3.dp.toPx()))
+            }
+            if (index == data.resizableNoteIndex) {
                 val handleSize = Size(6.dp.toPx(), rowHeight + inset * 4)
                 drawRoundRect(
                     color = colors.accentContent,
@@ -169,6 +178,7 @@ private fun RollCanvas(
                 )
             }
         }
+        data.selectionBox?.let { drawSelectionBox(it, viewport, rowsState, data.score, colors) }
         drawPlayhead(viewport, now, colors)
     }
 }
@@ -177,7 +187,7 @@ private fun RollCanvas(
 @Composable
 private fun MelodyRollViewPreview() {
     JellyTubeTheme {
-        val data = MelodyEditUiState.getMock().copy(openedLayerIndex = 0, selectedNoteIndex = 2)
+        val data = MelodyEditUiState.getMock().copy(openedLayerIndex = 0, selectedNoteIndices = setOf(2))
         val layer = data.openedLayer ?: return@JellyTubeTheme
         val viewport = rememberTimelineViewportState(initialVisibleMs = 4_000, maxVisibleRatio = 1f)
             .apply { updateContent(data.timelineMs); updateWidth(800f) }

@@ -28,6 +28,11 @@ internal fun MelodyTimelineView(data: MelodyEditUiState, sendIntent: (MelodyEdit
         if (data.isPlaying) viewport.resumeFollow()
     }
     LaunchedEffect(data.positionMs) { viewport.follow(data.positionMs) }
+    LaunchedEffect(data.duplicatedTicks) {
+        val ticks = data.duplicatedTicks ?: return@LaunchedEffect
+        viewport.reveal(data.score.msOf(ticks.first), data.score.msOf(ticks.last))
+        sendIntent(MelodyEditIntent.OnDuplicateShown)
+    }
 
     val openedLayer = data.openedLayer
     val openedAudioLayer = data.openedAudioLayer
