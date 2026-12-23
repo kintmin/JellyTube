@@ -1,0 +1,22 @@
+package com.kintmin.domain.melody_studio.model
+
+import com.kintmin.domain.audio_edit.model.AudioEditPart
+import com.kintmin.domain.audio_edit.model.AudioEditTimeline
+
+/** 음원 하나를 자르고 옮겨 놓은 레이어. */
+data class MelodyAudioLayer(
+    val material: MelodyMaterial,
+    val timeline: AudioEditTimeline,
+    override val volume: Float = 1f,
+    override val isMuted: Boolean = false,
+) : MelodyLayer {
+    override val hasSound: Boolean get() = timeline.hasAudio
+
+    /** 쓰는 구간이 길이가 [durationMs] 인 음원을 넘는다. 같은 음원도 재는 방법에 따라 길이가 조금씩 다르다. */
+    fun exceeds(durationMs: Long): Boolean =
+        timeline.toParts().any { it is AudioEditPart.Audio && it.endMs > durationMs + DURATION_TOLERANCE_MS }
+
+    private companion object {
+        const val DURATION_TOLERANCE_MS = 1_000L
+    }
+}

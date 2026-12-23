@@ -137,13 +137,14 @@ private fun ProjectCard(project: MelodyShelfUiState.Project, sendIntent: (Melody
 private fun ScoreThumbnail(score: MelodyScore, modifier: Modifier = Modifier) {
     val colors = JellyTubeTheme.colors
     Canvas(modifier = modifier.background(colors.subtleFill)) {
-        val endTick = maxOf(score.endTick, MelodyScore.TICKS_PER_BAR)
+        val endMs = maxOf(score.endMs, score.msOf(MelodyScore.TICKS_PER_BAR))
         val laneHeight = size.height / score.layers.size.coerceAtLeast(MIN_LANES)
         score.layers.forEachIndexed { index, layer ->
+            if (layer !is MelodyNoteLayer) return@forEachIndexed
             drawLayerNotes(
                 layer = layer,
                 color = colors.accentMid,
-                xOf = { tick -> size.width * tick / endTick },
+                xOf = { tick -> size.width * score.msOf(tick) / endMs },
                 top = laneHeight * index,
                 height = laneHeight,
             )

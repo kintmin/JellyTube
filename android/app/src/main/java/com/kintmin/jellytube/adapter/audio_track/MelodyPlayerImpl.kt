@@ -6,7 +6,9 @@ import android.media.AudioTrack
 import android.os.Process
 import android.os.SystemClock
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.melody_studio.model.MelodyScore
+import com.kintmin.domain.melody_studio.port.MelodyPcm
 import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.port.playback.MelodyStream
 import kotlin.concurrent.thread
@@ -20,9 +22,9 @@ internal class MelodyPlayerImpl : MelodyPlayer {
 
     override val currentPositionMs: Long? get() = session?.positionMs
 
-    override fun play(score: MelodyScore, startAtMs: Long) {
+    override fun play(score: MelodyScore, startAtMs: Long, pcmOf: (MelodyMaterial) -> MelodyPcm?) {
         release()
-        session = Session(MelodyStream(score, startAtMs), startAtMs)
+        session = Session(MelodyStream(score, startAtMs, pcmOf), startAtMs)
     }
 
     override fun setScore(score: MelodyScore) {

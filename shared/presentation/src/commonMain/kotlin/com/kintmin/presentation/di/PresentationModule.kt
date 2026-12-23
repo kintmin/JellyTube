@@ -124,7 +124,7 @@ val presentationModule: Module = module {
     viewModelOf(::MelodyShelfViewModel)
     viewModel {
         MelodyEditViewModel(
-            get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
+            get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
             autoSaveScope = get(AppScope),
         )
     }

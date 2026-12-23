@@ -113,7 +113,7 @@ private fun MelodyProject.toUiState(isSaving: Boolean, today: LocalDate) = Melod
     id = id,
     name = name,
     score = score,
-    playTime = score.msOf(score.endTick).milliseconds.to_hh_colon_mm_colon_ss(),
+    playTime = score.endMs.milliseconds.to_hh_colon_mm_colon_ss(),
     changedDate = relativeDateLabel(changedTime.date, today),
     isSaving = isSaving,
 )

@@ -3,26 +3,38 @@ package com.kintmin.presentation.ui.melody_edit
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import androidx.navigation.toRoute
+import com.kintmin.domain.audio_edit.model.AudioEditTimeline
+import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.melody_studio.model.MelodyNote
+import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyProject
 import com.kintmin.domain.melody_studio.model.MelodyScore
+import com.kintmin.domain.melody_studio.model.MelodySound
+import com.kintmin.domain.melody_studio.port.MelodyPcm
 import com.kintmin.domain.melody_studio.usecase.FetchMelodyProjectFlowUseCase
 import com.kintmin.domain.melody_studio.usecase.FetchSavingMelodyProjectIdsFlowUseCase
+import com.kintmin.domain.melody_studio.usecase.OpenMelodySoundUseCase
 import com.kintmin.domain.melody_studio.usecase.ReserveMelodySaveUseCase
 import com.kintmin.domain.melody_studio.usecase.UpdateMelodyScoreUseCase
 import com.kintmin.presentation.port.background_work.StartMelodySave
 import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.ui.melody_edit.navigation.MelodyEditScreenRoute
+import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import io.mockk.mockkStatic
+import io.mockk.slot
 import io.mockk.unmockkStatic
 import io.mockk.verify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -43,6 +55,10 @@ class MelodyEditViewModelTest {
     private var updateResult = Result.success(Unit)
     private val melodyPlayer = mockk<MelodyPlayer>(relaxed = true)
 
+    private var storedScore = MelodyScore()
+    private var subscribersAtCleanup: Int? = null
+    private val sounds = mutableMapOf<MelodyMaterial, Flow<MelodySound>>()
+
     private fun viewModel() = MelodyEditViewModel(
         savedStateHandle = SavedStateHandle(),
         fetchMelodyProjectFlowUseCase = mockk<FetchMelodyProjectFlowUseCase> {
@@ -50,7 +66,7 @@ class MelodyEditViewModelTest {
                 MelodyProject(
                     id = 3,
                     name = "새 멜로디 1",
-                    score = MelodyScore(),
+                    score = storedScore,
                     createdTime = LocalDateTime(2026, 12, 22, 0, 0),
                     changedTime = LocalDateTime(2026, 12, 22, 0, 0),
                     audioMediaId = null,
@@ -61,6 +77,8 @@ class MelodyEditViewModelTest {
             every { this@mockk.invoke() } returns flowOf(emptySet())
         },
         fetchAudioMediaDetailFlowUseCase = mockk(relaxed = true),
+        openMelodySoundUseCase = mockk<OpenMelodySoundUseCase> { every { this@mockk.invoke(any()) } answers { sounds.getValue(firstArg()) } },
+        deleteUnusedMelodyMaterialsUseCase = mockk { coEvery { this@mockk.invoke() } answers { subscribersAtCleanup = sounds.values.sumOf { (it as MutableStateFlow).subscriptionCount.value }; Result.success(0) } },
         updateMelodyScoreUseCase = mockk<UpdateMelodyScoreUseCase> {
             coEvery { this@mockk.invoke(3, any()) } answers {
                 writes += secondArg<MelodyScore>()
@@ -83,7 +101,7 @@ class MelodyEditViewModelTest {
         autoSaveScope = CoroutineScope(dispatcher),
     )
 
-    private val MelodyEditViewModel.notes: List<MelodyNote> get() = uiState.value.score.layers.single().notes
+    private val MelodyEditViewModel.notes: List<MelodyNote> get() = (uiState.value.score.layers.single() as MelodyNoteLayer).notes
 
     @Before
     fun setUp() {
@@ -194,10 +212,10 @@ class MelodyEditViewModelTest {
 
         viewModel.sendIntent(MelodyEditIntent.OnSeek(100))
         viewModel.sendIntent(MelodyEditIntent.OnSeek(200))
-        verify(exactly = 0) { melodyPlayer.play(any(), 100) }
+        verify(exactly = 0) { melodyPlayer.play(any(), 100, any()) }
         viewModel.sendIntent(MelodyEditIntent.OnSeekEnded)
 
-        verify { melodyPlayer.play(any(), 200) }
+        verify { melodyPlayer.play(any(), 200, any()) }
         assertEquals(true, viewModel.uiState.value.isPlaying)
     }
 
@@ -213,5 +231,27 @@ class MelodyEditViewModelTest {
         viewModel.sendIntent(MelodyEditIntent.OnClickUndo)
 
         assertEquals(MelodyNote(startTick = 0, lengthTick = grid, midi = 60), viewModel.notes.single())
+    }
+
+    @Test
+    fun `음원이 재생하는 도중에 열리고 닫혀도 재생기가 바로 알고 화면을 나가면 놓는다`() {
+        val material = MelodyMaterial.AppAudio(1)
+        val sound = MutableStateFlow<MelodySound>(MelodySound.Preparing)
+        sounds[material] = sound
+        storedScore = MelodyScore(layers = listOf(MelodyAudioLayer(material, AudioEditTimeline.initial(1_000))))
+        val pcmOf = slot<(MelodyMaterial) -> MelodyPcm?>()
+        every { melodyPlayer.play(any(), any(), capture(pcmOf)) } just Runs
+        val store = ViewModelStore().apply { put("melody", viewModel().apply { sendIntent(MelodyEditIntent.OnClickPlayPause) }) }
+        assertEquals(null, pcmOf.captured(material))
+
+        val pcm = mockk<MelodyPcm>()
+        sound.value = MelodySound.Playable(pcm, isComplete = false)
+        assertEquals(pcm, pcmOf.captured(material))
+        sound.value = MelodySound.Disconnected
+        assertEquals(null, pcmOf.captured(material))
+
+        store.clear()
+        // 쓰는 중인 복사본은 치우지 않으므로 놓은 뒤에 치워야 한다.
+        assertEquals(0, subscribersAtCleanup)
     }
 }

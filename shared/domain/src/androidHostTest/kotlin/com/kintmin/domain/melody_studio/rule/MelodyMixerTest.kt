@@ -19,7 +19,7 @@ class MelodyMixerTest {
     private fun render(layers: List<MelodyNoteLayer>, seconds: Double, bpm: Double = 60.0, from: Double = 0.0): FloatArray {
         val frames = (seconds * sampleRate).toInt()
         return FloatArray(frames * 2).also { out ->
-            MelodyMixer(layers, bpm, sampleRate).apply { seekTo((from * sampleRate).toLong()) }.render(out, frames)
+            MelodyMixer(layers, bpm, sampleRate) { null }.apply { seekTo((from * sampleRate).toLong()) }.render(out, frames)
         }
     }
 
@@ -58,7 +58,7 @@ class MelodyMixerTest {
         val layers = listOf(layer(MelodyNote(0, TICKS_PER_BEAT, 60), MelodyNote(TICKS_PER_BEAT / 2, TICKS_PER_BEAT, 64)))
         val whole = render(layers, seconds = 1.0)
 
-        val mixer = MelodyMixer(layers, 60.0, sampleRate)
+        val mixer = MelodyMixer(layers, 60.0, sampleRate) { null }
         val chunk = FloatArray(1_000 * 2)
         val pieces = (0 until 48).flatMap { mixer.render(chunk, 1_000); chunk.toList() }
 
@@ -90,7 +90,7 @@ class MelodyMixerTest {
     @Test
     fun `길이는 마지막 음의 여운까지 담는다`() {
         val layers = listOf(MelodyNoteLayer(MelodyInstrument.DRUMS, listOf(MelodyNote(TICKS_PER_BEAT, TICKS_PER_BEAT / 4, 49))))
-        val length = MelodyMixer(layers, 60.0, sampleRate).lengthFrames.toDouble() / sampleRate
+        val length = MelodyMixer(layers, 60.0, sampleRate) { null }.lengthFrames.toDouble() / sampleRate
 
         val afterEnd = render(layers, seconds = 1.0, from = length)
         assertTrue(render(layers, seconds = 0.1, from = 1.5).peak(0.0, 0.1) > 0.001f)

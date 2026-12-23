@@ -6,6 +6,8 @@ import com.kintmin.data.device.DeviceStatusImpl
 import com.kintmin.data.device.localDeviceName
 import com.kintmin.data.engine.aac_encoder.AacEncoder
 import com.kintmin.data.engine.aac_encoder.AacEncoderImpl
+import com.kintmin.data.engine.melody_sound.MelodySoundOpener
+import com.kintmin.data.engine.melody_sound.MelodySoundOpenerImpl
 import com.kintmin.data.engine.audio_editor.AudioEditor
 import com.kintmin.data.engine.audio_editor.AudioEditorImpl
 import com.kintmin.data.engine.pitch.AndroidPitchEstimator
@@ -68,6 +70,7 @@ val dataAndroidModule: Module = module {
     }
     single<AudioEditor> { AudioEditorImpl(androidContext()) }
     single<AacEncoder> { AacEncoderImpl() }
+    single<MelodySoundOpener> { MelodySoundOpenerImpl(androidContext()) }
     single<PitchEstimator> { AndroidPitchEstimator(androidContext()) }
     if (EditionFeatures.YOUTUBE) {
         // WorkManager 가 앱을 살려 두므로 앱 프로세스 안에서 받는다.
