@@ -49,9 +49,12 @@ import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.ui.audio_edit.controls.AudioEditCompactControlsView
 import com.kintmin.presentation.ui.audio_edit.controls.AudioEditControlsView
 import com.kintmin.presentation.ui.audio_edit.dialog.AudioEditSaveDialog
-import com.kintmin.presentation.ui.audio_edit.waveform.TimelineGrab
-import com.kintmin.presentation.ui.audio_edit.waveform.TimelineRulerView
-import com.kintmin.presentation.ui.audio_edit.waveform.TimelineWaveformView
+import com.kintmin.presentation.component.audio_timeline.TimelineGrab
+import com.kintmin.presentation.component.audio_timeline.TimelineRulerView
+import com.kintmin.presentation.component.audio_timeline.TimelineWaveformView
+import com.kintmin.presentation.component.audio_timeline.attention
+import com.kintmin.presentation.component.audio_timeline.baselineSnapTargetsMs
+import com.kintmin.presentation.component.audio_timeline.endSnapTargetsMs
 import kotlin.time.Duration.Companion.milliseconds
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -198,22 +201,8 @@ fun AudioEditScreen(
 
         val viewport = rememberTimelineViewportState()
         var grab by remember { mutableStateOf<TimelineGrab?>(null) }
-        // 기준선은 0초(손가락으로 정확히 닿기 어렵다)·조각 경계·끝 표시에, 끝 표시는 소리 끝에 달라붙는다
-        val baselineSnapTargetsMs = remember(data.timeline) {
-            buildList {
-                add(0L)
-                // 묶음 안쪽은 점선으로 보이는 이음매에만 붙는다. 거기서 자르면 병합이 풀린다.
-                data.timeline.groupRanges.forEach { group ->
-                    add(data.timeline.clips[group.first].positionMs)
-                    add(data.timeline.clips[group.last].positionEndMs)
-                }
-                addAll(data.timeline.seamPositionsMs)
-                add(data.timeline.endMs)
-            }
-        }
-        val endSnapTargetsMs = remember(data.timeline) {
-            listOfNotNull(data.timeline.clips.maxOfOrNull { it.positionEndMs })
-        }
+        val baselineSnapTargetsMs = remember(data.timeline) { data.timeline.baselineSnapTargetsMs() }
+        val endSnapTargetsMs = remember(data.timeline) { data.timeline.endSnapTargetsMs() }
         SideEffect {
             viewport.updateContent(maxOf(data.originDurationMs, data.resultDurationMs))
         }

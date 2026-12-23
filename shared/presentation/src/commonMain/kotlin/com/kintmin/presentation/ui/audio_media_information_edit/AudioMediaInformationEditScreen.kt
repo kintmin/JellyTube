@@ -131,6 +131,8 @@ fun AudioMediaInformationEditScreen(
         audioMediaName = data.audioMediaName,
         deviceCount = if (data.isDeviceAudio) 1 else 0,
         redownloadableCount = if (data.isRedownloadable) 1 else 0,
+        melodyProjectCount = if (data.hasMelodyProject) 1 else 0,
+        isSecret = data.isSecret,
     )
 
     removingPlaylist?.let { playlist ->

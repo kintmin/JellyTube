@@ -32,7 +32,8 @@ internal suspend fun AwaitPointerEventScope.trackTimelineGrab(
     try {
         while (true) {
             val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-            if (!change.pressed) break
+            // [pinchAcrossRows] 가 확대로 가져갔으면 놓는다
+            if (!change.pressed || change.isConsumed) break
             if (change.positionChange() != Offset.Zero) {
                 onDrag(viewport.msAt(change.position.x))
                 autoScroller.update(change.position.x)

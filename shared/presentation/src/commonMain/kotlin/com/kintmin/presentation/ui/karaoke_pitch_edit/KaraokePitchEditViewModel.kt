@@ -10,10 +10,10 @@ import com.kintmin.domain.karaoke_pitch.model.PitchNote
 import com.kintmin.domain.karaoke_pitch.model.PitchNoteSheet
 import com.kintmin.domain.karaoke_pitch.usecase.GetKaraokePitchStatusUseCase
 import com.kintmin.domain.karaoke_pitch.usecase.SaveKaraokePitchNotesUseCase
+import com.kintmin.presentation.mvi.EditHistory
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.playback.KaraokePlayer
 import com.kintmin.presentation.port.playback.PlaybackController
-import com.kintmin.presentation.ui.karaoke_pitch_edit.KaraokePitchEditHistory.Step
 import com.kintmin.presentation.ui.karaoke_pitch_edit.navigation.KaraokePitchEditScreenRoute
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
@@ -22,9 +22,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -45,7 +48,7 @@ class KaraokePitchEditViewModel(
     private var audioFileFullPath: String? = null
     private var hasStartedPlayback = false
     private var savedNotes: List<PitchNote> = emptyList()
-    private val history = KaraokePitchEditHistory()
+    private val history = EditHistory<Step>()
 
     private val _uiState = MutableStateFlow(
         KaraokePitchEditUiState.getEmpty().copy(
@@ -63,6 +66,7 @@ class KaraokePitchEditViewModel(
         karaokePlayer.setGuideVolume(route.guideVolume)
         karaokePlayer.setOriginalVolume(route.originalVolume)
         viewModelScope.launch { load() }
+        viewModelScope.launch { closeWhenSoundReplaced() }
         viewModelScope.launch { pollPosition() }
     }
 
@@ -199,6 +203,18 @@ class KaraokePitchEditViewModel(
         }
     }
 
+    /** 고치던 음표는 옛 소리의 것이라 새 소리에 저장하면 어긋난다. */
+    private suspend fun closeWhenSoundReplaced() {
+        fetchAudioMediaDetailFlowUseCase(audioMediaId)
+            .mapNotNull { aggregates -> aggregates.firstOrNull()?.audioMedia?.audioFile }
+            .distinctUntilChanged { old, new -> !old.isReplacedBy(new) }
+            .drop(1)
+            .collect {
+                eventChannel.send(KaraokePitchEditEvent.ShowToast("곡의 소리가 바뀌어 음표 편집을 닫습니다."))
+                eventChannel.send(KaraokePitchEditEvent.NavigateToBack)
+            }
+    }
+
     /** 음표가 바뀌었을 때만 되돌릴 자리를 남기고 가이드음에 반영한다. */
     private fun edit(
         isGesture: Boolean = false,
@@ -302,6 +318,9 @@ class KaraokePitchEditViewModel(
         karaokePlayer.release()
         super.onCleared()
     }
+
+    /** [shiftedMs] 도 함께 되돌려야 화면의 밀린 값이 음표와 맞는다. */
+    private data class Step(val notes: List<PitchNote>, val shiftedMs: Long)
 
     private companion object {
         val POSITION_POLLING_INTERVAL = 100.milliseconds

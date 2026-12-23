@@ -38,6 +38,9 @@ data class AudioMediaDetailUiState(
     val deviceAudioState: DeviceAudioState? = null,
     /** 비밀 곡과 이미 기기 원본을 가리키는 곡은 옮기지 않는다. */
     val canMoveToDevice: Boolean = false,
+    val isSecret: Boolean = false,
+    /** 멜로디 만들기로 만든 곡일 때만 값이 있다. */
+    val melodyProjectId: Int? = null,
     val playlists: List<Playlist>,
     val playCount: Int = 0,
     val listenedText: String = "",
@@ -123,6 +126,7 @@ internal fun List<PlaylistTrackAggregate>.toAudioMediaDetailUiState(): AudioMedi
                 else -> AudioMediaDetailUiState.DeviceAudioState.Linked
             },
             canMoveToDevice = audioMedia.audioFile is AudioFile.App && none { it.playlist.type.isSecret },
+            isSecret = any { it.playlist.type.isSecret },
             playlists = this.map { dataList ->
                 AudioMediaDetailUiState.Playlist(
                     playlistId = dataList.playlist.id,

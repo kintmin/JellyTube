@@ -52,6 +52,9 @@ interface AudioMediaDao {
     @Query("SELECT *, id IN ($SECRET_AUDIO_MEDIA_IDS) AS isSecret FROM AUDIO_MEDIA")
     fun getAudioMediaWithSecretListFlow(): Flow<List<AudioMediaWithSecretDto>>
 
+    @Query("SELECT *, id IN ($SECRET_AUDIO_MEDIA_IDS) AS isSecret FROM AUDIO_MEDIA WHERE id = :id")
+    fun getAudioMediaWithSecretFlow(id: Int): Flow<AudioMediaWithSecretDto?>
+
     @Query("SELECT * FROM AUDIO_MEDIA")
     suspend fun getAll(): List<AudioMediaEntity>
 
@@ -142,6 +145,24 @@ WHERE id = :id
     )
     suspend fun clearEditedAudio(id: Int)
 
+    /** 원본 소리를 앱이 가진 새 파일로 바꾼다. 옛 소리에서 나온 편집본과 기기 원본 연결도 함께 비운다. */
+    @Query(
+        """
+UPDATE AUDIO_MEDIA
+SET
+    audioFileNameWithExt = :audioFileNameWithExt,
+    rawAudioDurationSeconds = :audioDurationSeconds,
+    editedAudioFileNameWithExt = NULL,
+    editedAudioDurationSeconds = NULL,
+    audioEditedTime = NULL,
+    deviceAudioUri = NULL,
+    deviceAudioSha256 = NULL,
+    audioUnavailableTime = NULL
+WHERE id = :id
+"""
+    )
+    suspend fun replaceAudio(id: Int, audioFileNameWithExt: String, audioDurationSeconds: Long)
+
     @Query("UPDATE AUDIO_MEDIA SET lyricsEditedTime = :lyricsEditedTime WHERE id = :id")
     suspend fun updateLyricsEditedTime(id: Int, lyricsEditedTime: Long)
 
@@ -220,5 +241,5 @@ LIMIT :limit
     suspend fun deleteById(id: Int)
 }
 // 곡에는 비밀 칸이 없다. '비밀 전체' 에 담겨 있으면 비밀 곡이다.
-private const val SECRET_AUDIO_MEDIA_IDS =
+internal const val SECRET_AUDIO_MEDIA_IDS =
     "SELECT audioMediaId FROM PLAYLIST_TRACK WHERE playlistId IN (SELECT id FROM PLAYLIST WHERE type = 'SECRET_TOTAL')"

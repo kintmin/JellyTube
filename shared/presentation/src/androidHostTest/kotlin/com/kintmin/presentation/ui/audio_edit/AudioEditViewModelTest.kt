@@ -18,6 +18,7 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -47,6 +48,7 @@ class AudioEditViewModelTest {
         every { audioMedia.lyricFileFullPath } returns null
     }
 
+    private val details = MutableStateFlow(listOf(aggregate))
     private val saveDraft = mockk<SaveAudioEditDraftUseCase>()
     private val revertAudioEdit = mockk<RevertAudioEditUseCase>()
     private val playbackController = mockk<PlaybackController>(relaxed = true)
@@ -60,7 +62,7 @@ class AudioEditViewModelTest {
     private fun viewModel(savedTimeline: AudioEditTimeline?, isSaving: Boolean = false) = AudioEditViewModel(
         savedStateHandle = SavedStateHandle(),
         fetchAudioMediaDetailFlowUseCase = mockk<FetchAudioMediaDetailFlowUseCase> {
-            every { this@mockk.invoke(any()) } returns flowOf(listOf(aggregate))
+            every { this@mockk.invoke(any()) } returns details
         },
         extractAudioWaveformUseCase = mockk(relaxed = true),
         fetchAudioEditTimelineUseCase = mockk<FetchAudioEditTimelineUseCase> {
@@ -68,6 +70,7 @@ class AudioEditViewModelTest {
         },
         measureAudioDurationUseCase = mockk<MeasureAudioDurationUseCase> {
             coEvery { this@mockk.invoke(any()) } returns Result.success(ORIGIN_DURATION_MS)
+            coEvery { this@mockk.invoke("new.m4a") } returns Result.success(ORIGIN_DURATION_MS / 2)
         },
         observeAudioEditSavingUseCase = mockk<ObserveAudioEditSavingUseCase> {
             every { this@mockk.invoke(any()) } returns flowOf(isSaving)
@@ -123,6 +126,26 @@ class AudioEditViewModelTest {
         val state = viewModel(savedTimeline = saved).uiState.value
 
         assertEquals(AudioEditTimeline.initial(ORIGIN_DURATION_MS), state.timeline)
+    }
+
+    @Test
+    fun `여는 동안 원본이 다른 소리로 바뀌면 새 길이로 다시 연다`() {
+        val viewModel = viewModel(savedTimeline = null)
+
+        details.value = listOf(mockk(relaxed = true) { every { audioMedia.audioFile } returns AudioFile.App("new.m4a") })
+
+        assertEquals(AudioEditTimeline.initial(ORIGIN_DURATION_MS / 2), viewModel.uiState.value.timeline)
+    }
+
+    @Test
+    fun `기기로 옮긴 것은 같은 소리라 편집하던 배치를 지킨다`() {
+        val viewModel = viewModel(savedTimeline = null)
+        viewModel.sendIntent(AudioEditIntent.OnTimelineEndChanged(80_000))
+        val edited = viewModel.uiState.value.timeline
+
+        details.value = listOf(mockk(relaxed = true) { every { audioMedia.audioFile } returns AudioFile.Device("content://1") })
+
+        assertEquals(edited, viewModel.uiState.value.timeline)
     }
 
     @Test

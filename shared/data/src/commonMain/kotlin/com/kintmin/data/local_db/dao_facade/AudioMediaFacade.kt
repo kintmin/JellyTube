@@ -8,6 +8,7 @@ import com.kintmin.data.local_db.dao.AudioEditProjectDao
 import com.kintmin.data.local_db.dao.KaraokePitchDao
 import com.kintmin.data.local_db.dao.AudioMediaDao
 import com.kintmin.data.local_db.dao.ListenEventDao
+import com.kintmin.data.local_db.dao.MelodyProjectDao
 import com.kintmin.data.local_db.dao.PlaylistDao
 import com.kintmin.data.local_db.dao.PlaylistTrackDao
 import com.kintmin.data.local_db.dao.StepDao
@@ -45,6 +46,7 @@ class AudioMediaFacade constructor(
     private val stepDao: StepDao,
     private val karaokePitchDao: KaraokePitchDao,
     private val listenEventDao: ListenEventDao,
+    private val melodyProjectDao: MelodyProjectDao,
 ) {
 
     /** 여러 테이블을 한 읽기 트랜잭션에서 읽는다. 따로 읽으면 사이에 끼어든 쓰기로 소속이 없는 곡을 가리킬 수 있다. */
@@ -256,39 +258,102 @@ class AudioMediaFacade constructor(
     ): AddNewAudioMediaResult {
         return db.useWriterConnection { transactor ->
             transactor.immediateTransaction {
-                // 요청 대상이 실제 존재하면 그대로, 아니면 미분류로. 시스템 플레이리스트는 이 트랜잭션에서 보장 생성된다.
-                val resolvedPlaylistId = resolveDownloadTargetId(requestedPlaylistId)
-                // 비밀 플레이리스트로 받는 곡은 드러난 "전체" 가 아니라 "비밀 전체" 에 담긴다.
-                val totalType = if (playlistTypeOf(resolvedPlaylistId) == PlaylistType.SECRET) {
-                    PlaylistType.SECRET_TOTAL
-                } else {
-                    PlaylistType.TOTAL
-                }
-                val totalId = requireSystemPlaylistId(totalType)
-                val insertedAudioMediaId = audioMediaDao.insertAudioMedia(newAudioMedia).toInt()
-                val totalPlaylist = addTrackWithSyncPlaylist(
-                    playlistId = totalId,
-                    audioMediaIdList = listOf(insertedAudioMediaId),
-                    shouldInsertAtTop = shouldInsertAtTopOnDownload,
-                )
-
-                if (resolvedPlaylistId != totalId) {
-                    addTrackWithSyncPlaylist(
-                        playlistId = resolvedPlaylistId,
-                        audioMediaIdList = listOf(insertedAudioMediaId),
-                        shouldInsertAtTop = shouldInsertAtTopOnDownload,
-                    )
-                }
-                // 복제본은 원본의 노래방 번호를 물려받는다.
-                syncKaraokePlaylist(listOf(insertedAudioMediaId))
-                AddNewAudioMediaResult(
-                    audioMediaId = insertedAudioMediaId,
-                    totalPlaylist = totalPlaylist,
-                    totalPlaylistId = totalId,
-                    resolvedPlaylistId = resolvedPlaylistId,
-                )
+                insertNewAudioMedia(newAudioMedia, requestedPlaylistId, shouldInsertAtTopOnDownload)
             }
         }
+    }
+
+    /**
+     * 멜로디 프로젝트에서 나온 새 곡을 담고 프로젝트에 잇는다.
+     *
+     * 프로젝트가 비밀 곡의 것이면 잇지 않는다. 새 곡은 드러난 자리에 담길 수 있어, 옮겨 이으면 비밀이던
+     * 프로젝트가 가져오기 탭에 나온다.
+     */
+    suspend fun addMelodyAudioMedia(
+        projectId: Int,
+        savedTime: Long,
+        newAudioMedia: AudioMediaEntity,
+        requestedPlaylistId: Int?,
+        shouldInsertAtTopOnDownload: Boolean,
+    ): AddNewAudioMediaResult {
+        return db.useWriterConnection { transactor ->
+            transactor.immediateTransaction {
+                val linkedAudioMediaId = melodyProjectDao.getById(projectId)?.audioMediaId
+                val added = insertNewAudioMedia(newAudioMedia, requestedPlaylistId, shouldInsertAtTopOnDownload)
+                if (linkedAudioMediaId == null || !isSecretAudioMedia(linkedAudioMediaId)) {
+                    melodyProjectDao.updateSaved(id = projectId, audioMediaId = added.audioMediaId, savedTime = savedTime)
+                }
+                added
+            }
+        }
+    }
+
+    /**
+     * 곡의 소리를 멜로디 프로젝트에서 새로 만든 파일로 바꾼다. 옛 소리에서 나온 편집본과 노래방 음정은 지운다.
+     *
+     * @return 바꾸기 전의 곡. 더는 아무도 참조하지 않는 파일을 커밋한 뒤에 지우는 데 쓴다.
+     */
+    suspend fun replaceMelodyAudio(
+        projectId: Int,
+        savedTime: Long,
+        audioMediaId: Int,
+        audioFileNameWithExt: String,
+        audioDurationSeconds: Long,
+    ): AudioMediaEntity {
+        return db.useWriterConnection { transactor ->
+            transactor.immediateTransaction {
+                val previous = audioMediaDao.getDataById(audioMediaId)
+                updateDurationWithSyncPlaylist(audioMediaId = audioMediaId, newDurationSeconds = audioDurationSeconds) {
+                    audioMediaDao.replaceAudio(
+                        id = audioMediaId,
+                        audioFileNameWithExt = audioFileNameWithExt,
+                        audioDurationSeconds = audioDurationSeconds,
+                    )
+                }
+                audioEditProjectDao.deleteByAudioMediaId(audioMediaId)
+                karaokePitchDao.deleteByAudioMediaId(audioMediaId)
+                melodyProjectDao.updateSaved(id = projectId, audioMediaId = audioMediaId, savedTime = savedTime)
+                previous
+            }
+        }
+    }
+
+    private suspend fun insertNewAudioMedia(
+        newAudioMedia: AudioMediaEntity,
+        requestedPlaylistId: Int?,
+        shouldInsertAtTopOnDownload: Boolean,
+    ): AddNewAudioMediaResult {
+        // 요청 대상이 실제 존재하면 그대로, 아니면 미분류로. 시스템 플레이리스트는 이 트랜잭션에서 보장 생성된다.
+        val resolvedPlaylistId = resolveDownloadTargetId(requestedPlaylistId)
+        // 비밀 플레이리스트로 받는 곡은 드러난 "전체" 가 아니라 "비밀 전체" 에 담긴다.
+        val totalType = if (playlistTypeOf(resolvedPlaylistId) == PlaylistType.SECRET) {
+            PlaylistType.SECRET_TOTAL
+        } else {
+            PlaylistType.TOTAL
+        }
+        val totalId = requireSystemPlaylistId(totalType)
+        val insertedAudioMediaId = audioMediaDao.insertAudioMedia(newAudioMedia).toInt()
+        val totalPlaylist = addTrackWithSyncPlaylist(
+            playlistId = totalId,
+            audioMediaIdList = listOf(insertedAudioMediaId),
+            shouldInsertAtTop = shouldInsertAtTopOnDownload,
+        )
+
+        if (resolvedPlaylistId != totalId) {
+            addTrackWithSyncPlaylist(
+                playlistId = resolvedPlaylistId,
+                audioMediaIdList = listOf(insertedAudioMediaId),
+                shouldInsertAtTop = shouldInsertAtTopOnDownload,
+            )
+        }
+        // 복제본은 원본의 노래방 번호를 물려받는다.
+        syncKaraokePlaylist(listOf(insertedAudioMediaId))
+        return AddNewAudioMediaResult(
+            audioMediaId = insertedAudioMediaId,
+            totalPlaylist = totalPlaylist,
+            totalPlaylistId = totalId,
+            resolvedPlaylistId = resolvedPlaylistId,
+        )
     }
 
     // 비밀모드는 보지 않는다 — 받을 곳은 요청할 때 정해졌고, 받는 사이 꺼졌다고 비밀로 받던 곡을 드러난 곳에 두면 안 된다.
@@ -405,15 +470,24 @@ class AudioMediaFacade constructor(
     /**
      * 편집본을 음원에 연결한다. 재생 길이가 바뀌므로 플레이리스트 재생시간 합계까지 한 트랜잭션에서 보정한다.
      * 다시 편집할 수 있도록 편집 상태([timelineJson])도 같은 트랜잭션에서 저장한다.
+     * 편집본을 만드는 사이 원본이 [sourceAudioFileNameWithExt] 가 아닌 다른 앱 파일로 바뀌었으면 실패한다.
      */
     suspend fun applyEditedAudio(
         audioMediaId: Int,
+        sourceAudioFileNameWithExt: String?,
         editedAudioFileNameWithExt: String,
         editedAudioDurationSeconds: Long,
         timelineJson: String,
     ) {
         db.useWriterConnection { transactor ->
             transactor.immediateTransaction {
+                // 기기로 옮기면 앱 파일 이름이 없어지지만 소리는 같다
+                val currentFileNameWithExt = audioMediaDao.getDataById(audioMediaId).audioFileNameWithExt
+                check(
+                    sourceAudioFileNameWithExt == null ||
+                        currentFileNameWithExt == null ||
+                        sourceAudioFileNameWithExt == currentFileNameWithExt
+                ) { "편집하는 사이 원본이 바뀌었습니다." }
                 updateDurationWithSyncPlaylist(
                     audioMediaId = audioMediaId,
                     newDurationSeconds = editedAudioDurationSeconds,
@@ -492,6 +566,8 @@ class AudioMediaFacade constructor(
     suspend fun deleteAudioMedia(audioMediaId: Int) {
         db.useWriterConnection { transactor ->
             transactor.immediateTransaction {
+                // 남기면 비밀이던 프로젝트가 가져오기 탭에 드러난다. 트랙을 끊고 나면 비밀 곡이었는지 알 수 없다.
+                if (isSecretAudioMedia(audioMediaId)) melodyProjectDao.deleteByAudioMediaId(audioMediaId)
                 val playlistIdList = playlistTrackDao.getLinkedPlaylistIdList(audioMediaId)
                 playlistIdList.forEach { linkedPlaylistId ->
                     deleteTrackWithSyncPlaylist(linkedPlaylistId, listOf(audioMediaId))
@@ -505,7 +581,11 @@ class AudioMediaFacade constructor(
         return db.useWriterConnection { transactor ->
             transactor.immediateTransaction {
                 val orphanList = audioMediaDao.getOrphanAudioMediaList()
-                orphanList.forEach { orphan -> audioMediaDao.deleteById(orphan.id) }
+                orphanList.forEach { orphan ->
+                    // 담긴 곳이 없어 비밀 곡이었는지 알 수 없다. 남겨서 드러내느니 함께 지운다.
+                    melodyProjectDao.deleteByAudioMediaId(orphan.id)
+                    audioMediaDao.deleteById(orphan.id)
+                }
                 orphanList
             }
         }

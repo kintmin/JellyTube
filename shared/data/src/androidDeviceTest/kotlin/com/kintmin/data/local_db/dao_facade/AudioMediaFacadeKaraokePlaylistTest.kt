@@ -50,6 +50,7 @@ class AudioMediaFacadeKaraokePlaylistTest {
             stepDao = db.stepDao(),
             karaokePitchDao = db.karaokePitchDao(),
             listenEventDao = db.listenEventDao(),
+            melodyProjectDao = db.melodyProjectDao(),
         )
     }
 

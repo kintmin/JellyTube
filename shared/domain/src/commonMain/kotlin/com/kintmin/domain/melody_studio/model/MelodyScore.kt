@@ -1,0 +1,35 @@
+package com.kintmin.domain.melody_studio.model
+
+import com.kintmin.domain.melody_studio.model.MelodyNote.Companion.TICKS_PER_BEAT
+
+/** 프로젝트에 담기는 내용 전부. */
+data class MelodyScore(
+    val bpm: Int = DEFAULT_BPM,
+    val layers: List<MelodyLayer> = emptyList(),
+) {
+    val endMs: Long
+        get() = layers.maxOfOrNull { layer ->
+            when (layer) {
+                is MelodyNoteLayer -> msOf(layer.notes.maxOfOrNull { it.endTick } ?: 0)
+                is MelodyAudioLayer -> if (layer.hasSound) layer.timeline.endMs else 0
+            }
+        } ?: 0
+
+    /** 저장해도 들릴 것이 없다. */
+    val isSilent: Boolean get() = layers.all { it.isMuted || it.volume == 0f || !it.hasSound }
+
+    val materials: Set<MelodyMaterial>
+        get() = layers.filterIsInstance<MelodyAudioLayer>().map { it.material }.toSet()
+
+    fun msOf(tick: Int): Long = tick * 60_000L / (bpm * TICKS_PER_BEAT)
+
+    fun tickAt(ms: Long): Int = (ms * bpm * TICKS_PER_BEAT / 60_000L).toInt()
+
+    companion object {
+        const val DEFAULT_BPM = 120
+        const val MAX_LAYER_COUNT = 8
+        const val BEATS_PER_BAR = 4
+        const val TICKS_PER_BAR = TICKS_PER_BEAT * BEATS_PER_BAR
+        val BPM_RANGE = 40..240
+    }
+}

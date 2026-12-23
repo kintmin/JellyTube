@@ -4,6 +4,9 @@ package com.kintmin.domain.audio_media.model
 sealed interface AudioFile {
     val location: String
 
+    /** [other] 로 바뀌면 소리도 달라지는지. 앱과 기기 사이를 옮긴 것은 같은 소리다. */
+    fun isReplacedBy(other: AudioFile): Boolean = this is App && other is App && this != other
+
     /** 앱 폴더의 파일. 곡을 지우면 함께 지운다. */
     data class App(val fullPath: String) : AudioFile {
         override val location: String get() = fullPath

@@ -14,16 +14,19 @@ import com.kintmin.domain.audio_edit.usecase.ReleaseAudioEditSaveUseCase
 import com.kintmin.domain.audio_edit.usecase.ReserveAudioEditSaveUseCase
 import com.kintmin.domain.audio_edit.usecase.RevertAudioEditUseCase
 import com.kintmin.domain.audio_edit.usecase.SaveAudioEditDraftUseCase
+import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.lyrics.rule.LyricsFile
 import com.kintmin.presentation.app_scope.NotificationNotice
+import com.kintmin.presentation.component.audio_timeline.waveformBucketCount
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.playback.AudioPreviewPlayer
 import com.kintmin.presentation.port.playback.PlaybackController
 import com.kintmin.presentation.port.playback.toMediaControlData
 import com.kintmin.presentation.port.background_work.StartAudioEditSave
 import com.kintmin.presentation.ui.audio_edit.navigation.AudioEditScreenRoute
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -31,6 +34,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -59,14 +63,6 @@ class AudioEditViewModel constructor(
 
     private companion object {
 
-        /**
-         * 파형 한 칸의 길이. 그릴 때 화면 폭에 맞춰 묶는다.
-         * 최대 확대(화면 폭 1초)에서도 칸이 충분하고, 1시간짜리 음원도 7만 칸 정도라 가볍다.
-         */
-        const val WAVEFORM_BUCKET_MS = 50L
-        const val MIN_WAVEFORM_BUCKET_COUNT = 400L
-        const val MAX_WAVEFORM_BUCKET_COUNT = 100_000L
-
         val PREVIEW_POLLING_INTERVAL = 100.milliseconds
     }
 
@@ -78,8 +74,12 @@ class AudioEditViewModel constructor(
     private val _uiState = MutableStateFlow(AudioEditUiState.getEmpty(audioMediaId))
     val uiState: StateFlow<AudioEditUiState> = _uiState.asStateFlow()
 
-    /** 원본 길이·편집 상태·파형은 처음 한 번만 불러온다. 저장 후 음원 정보가 다시 흘러와도 편집 중인 상태를 덮지 않는다. */
-    private var isSourceRequested = false
+    /**
+     * 원본 길이·편집 상태·파형을 불러온 원본. 저장 후 음원 정보가 다시 흘러와도 편집 중인 상태를 덮지 않게,
+     * 원본이 다른 소리로 바뀔 때만 다시 불러온다.
+     */
+    private var loadedAudioFile: AudioFile? = null
+    private var sourceJob: Job? = null
 
     init {
         collectAudioMedia()
@@ -114,10 +114,16 @@ class AudioEditViewModel constructor(
             )
         }
 
-        if (!isSourceRequested) {
-            isSourceRequested = true
-            loadSource(audioMedia)
+        val loaded = loadedAudioFile
+        if (loaded != null && !loaded.isReplacedBy(audioMedia.audioFile)) return
+        loadedAudioFile = audioMedia.audioFile
+        if (loaded != null) {
+            sourceJob?.cancel()
+            audioPreviewPlayer.pause()
+            _uiState.update { it.copy(isLoading = true, waveform = AudioWaveform.EMPTY, selectedClipIndex = null) }
+            eventChannel.trySend(AudioEditEvent.ShowToast("곡의 소리가 바뀌어 편집을 처음부터 시작합니다."))
         }
+        loadSource(audioMedia)
     }
 
     /**
@@ -127,7 +133,7 @@ class AudioEditViewModel constructor(
      * 파형은 따로 채워지므로 기다리지 않는다.
      */
     private fun loadSource(audioMedia: AudioMedia) {
-        viewModelScope.launch {
+        sourceJob = viewModelScope.launch {
             // DB 길이는 초 단위라 그대로 쓰면 끝 1초 미만을 편집할 수 없고, 길이가 없는 음원은 편집할 수 없다
             val originDurationMs = measureAudioDurationUseCase(audioMedia.audioFile.location).getOrNull()
                 ?: audioMedia.audioDuration?.inWholeMilliseconds
@@ -153,16 +159,14 @@ class AudioEditViewModel constructor(
             if (audioMedia.audioFile.location.isNotBlank()) {
                 extractWaveform(
                     audioFileFullPath = audioMedia.audioFile.location,
-                    bucketCount = (originDurationMs / WAVEFORM_BUCKET_MS)
-                        .coerceIn(MIN_WAVEFORM_BUCKET_COUNT, MAX_WAVEFORM_BUCKET_COUNT)
-                        .toInt(),
+                    bucketCount = waveformBucketCount(originDurationMs),
                 )
             }
         }
     }
 
     /** 긴 음원은 다 읽는 데 오래 걸려, 읽히는 대로 조금씩 파형을 채운다. */
-    private fun extractWaveform(audioFileFullPath: String, bucketCount: Int) {
+    private suspend fun extractWaveform(audioFileFullPath: String, bucketCount: Int) {
         extractAudioWaveformUseCase(
             audioFileFullPath = audioFileFullPath,
             bucketCount = bucketCount,
@@ -172,7 +176,7 @@ class AudioEditViewModel constructor(
             // 파형이 없어도 시간으로 편집할 수 있으므로 화면은 계속 쓸 수 있게 둔다
             _uiState.update { it.copy(waveform = AudioWaveform.EMPTY) }
             eventChannel.send(AudioEditEvent.ShowToast("파형을 그리지 못했습니다. 시간으로 편집할 수 있습니다."))
-        }.launchIn(viewModelScope)
+        }.collect()
     }
 
     /**
