@@ -1,7 +1,8 @@
 package com.kintmin.presentation.ui.melody_edit.view
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
@@ -66,7 +67,7 @@ internal fun MelodyRollView(
             modifier = Modifier.width(ROLL_KEY_WIDTH).fillMaxHeight(),
             rowsState = rowsState,
             onPressKey = { sendIntent(MelodyEditIntent.OnPressKey(it)) },
-            onReleaseKey = { sendIntent(MelodyEditIntent.OnReleaseNote) },
+            onReleaseKey = { sendIntent(MelodyEditIntent.OnReleaseKey) },
         )
         RollCanvas(
             modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -97,17 +98,26 @@ private fun RollKeys(
         modifier = modifier
             .clipToBounds()
             .pointerInput(rowsState) {
-                detectTapGestures(
-                    onPress = {
-                        currentOnPressKey(rowsState.midiAt(it.y))
-                        // 누른 채 화면이 닫혀도 소리가 남지 않게 한다
-                        try {
-                            tryAwaitRelease()
-                        } finally {
-                            currentOnReleaseKey()
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    var midi = rowsState.midiAt(down.position.y)
+                    currentOnPressKey(midi)
+                    // 누른 채 화면이 닫혀도 소리가 남지 않게 한다
+                    try {
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                            if (change == null || !change.pressed) break
+                            val movedMidi = rowsState.rows[rowsState.visibleRowAt(change.position.y)].midi
+                            if (movedMidi != midi) {
+                                midi = movedMidi
+                                currentOnPressKey(midi)
+                            }
+                            change.consume()
                         }
-                    },
-                )
+                    } finally {
+                        currentOnReleaseKey()
+                    }
+                }
             },
     ) {
         rowsState.rows.forEachIndexed { index, row ->

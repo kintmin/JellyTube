@@ -91,6 +91,9 @@ class MelodyEditViewModel(
     /** 끄는 동안 다른 손가락으로 지우거나 되돌려 순번이 밀렸다. 손을 뗄 때까지 끌기를 받지 않는다. */
     private var isGrabLost = false
 
+    /** 지금 이어지는 소리를 낸 것. 건반과 음표는 두 손으로 함께 누를 수 있어, 낸 쪽을 떼었을 때만 놓는다. */
+    private var soundHolder: SoundHolder? = null
+
     /** 재생하다가 듣는 자리를 끄는 중. 손을 떼면 그 자리부터 이어 튼다. */
     private var isSeekingWhilePlaying = false
     private var autoSave: Job? = null
@@ -192,9 +195,10 @@ class MelodyEditViewModel(
             MelodyEditIntent.OnCloseLayer -> _uiState.update { it.copy(openedLayerIndex = null, selectedNoteIndices = emptySet()) }
 
             is MelodyEditIntent.OnSelectGrid -> _uiState.update { it.copy(grid = intent.grid, newNoteLengthTick = intent.grid.tick) }
-            is MelodyEditIntent.OnPressKey -> holdNote(intent.midi)
+            is MelodyEditIntent.OnPressKey -> holdNote(SoundHolder.Key, intent.midi)
+            MelodyEditIntent.OnReleaseKey -> releaseNote(SoundHolder.Key)
             is MelodyEditIntent.OnPressNote -> pressNote(intent.index)
-            MelodyEditIntent.OnReleaseNote -> melodyPlayer.releaseNote()
+            MelodyEditIntent.OnReleaseNote -> releaseNote(SoundHolder.Note)
             is MelodyEditIntent.OnTapNote -> tapNote(intent.index)
             is MelodyEditIntent.OnTapEmpty -> tapEmpty(intent.tick, intent.midi)
             is MelodyEditIntent.OnDragNote -> dragNote(intent)
@@ -277,7 +281,7 @@ class MelodyEditViewModel(
 
             MelodyEditIntent.OnStop -> {
                 if (_uiState.value.isPlaying) pause()
-                melodyPlayer.releaseNote()
+                soundHolder?.let(::releaseNote)
                 store()
             }
 
@@ -399,7 +403,7 @@ class MelodyEditViewModel(
     private fun pressNote(index: Int) {
         val layer = _uiState.value.openedLayer ?: return
         val note = layer.notes.getOrNull(index) ?: return
-        if (!layer.instrument.isDrums) holdNote(note.midi)
+        if (!layer.instrument.isDrums) holdNote(SoundHolder.Note, note.midi)
     }
 
     private fun tapNote(index: Int) {
@@ -491,7 +495,7 @@ class MelodyEditViewModel(
         val layer = _uiState.value.openedLayer ?: return
         val midi = layer.notes.getOrNull(intent.index)?.midi
         if (midi == null || midi == previousMidi) return
-        if (layer.instrument.isDrums) strikeNote(midi) else melodyPlayer.moveHeldNote(midi)
+        if (layer.instrument.isDrums) strikeNote(midi) else holdNote(SoundHolder.Note, midi)
     }
 
     private fun dragNoteEnd(intent: MelodyEditIntent.OnDragNoteEnd) {
@@ -637,15 +641,24 @@ class MelodyEditViewModel(
     }
 
     /** 재생 중에는 고친 음표가 이미 곡 안에서 들린다. */
-    private fun holdNote(midi: Int) {
+    private fun holdNote(holder: SoundHolder, midi: Int) {
         val instrument = _uiState.value.openedLayer?.instrument ?: return
-        if (!_uiState.value.isPlaying) melodyPlayer.holdNote(instrument, midi)
+        if (_uiState.value.isPlaying) return
+        if (soundHolder == holder) melodyPlayer.moveHeldNote(midi) else melodyPlayer.holdNote(instrument, midi)
+        soundHolder = holder
+    }
+
+    private fun releaseNote(holder: SoundHolder) {
+        if (soundHolder != holder) return
+        soundHolder = null
+        melodyPlayer.releaseNote()
     }
 
     /** 짧게 한 번 낸다. */
     private fun strikeNote(midi: Int) {
-        holdNote(midi)
-        melodyPlayer.releaseNote()
+        soundHolder = null
+        holdNote(SoundHolder.Note, midi)
+        releaseNote(SoundHolder.Note)
     }
 
     private fun seek(positionMs: Long) {
@@ -675,6 +688,7 @@ class MelodyEditViewModel(
         // 마지막 음 뒤에서 누르면 처음부터 듣는 것으로 본다.
         val startAtMs = state.positionMs.takeIf { it < state.score.endMs } ?: 0L
         if (playbackController.isPlaying) playbackController.pause()
+        soundHolder = null
         melodyPlayer.play(state.score, startAtMs, materialLoader::pcmOf)
         _uiState.update { it.copy(isPlaying = true, positionMs = startAtMs) }
     }
@@ -741,3 +755,5 @@ class MelodyEditViewModel(
         val POSITION_POLLING_INTERVAL = 100.milliseconds
     }
 }
+
+private enum class SoundHolder { Key, Note }

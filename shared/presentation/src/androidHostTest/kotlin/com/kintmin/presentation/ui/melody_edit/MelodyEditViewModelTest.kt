@@ -352,6 +352,35 @@ class MelodyEditViewModelTest {
     }
 
     @Test
+    fun `건반과 음표를 함께 누르다 한쪽을 떼어도 나중에 누른 소리는 이어진다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(MelodyEditIntent.OnAddLayer(MelodyInstrument.LEAD))
+        viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = 0, midi = 60))
+        clearMocks(melodyPlayer)
+
+        viewModel.sendIntent(MelodyEditIntent.OnPressKey(64))
+        viewModel.sendIntent(MelodyEditIntent.OnPressNote(0))
+        viewModel.sendIntent(MelodyEditIntent.OnReleaseKey)
+
+        verify(exactly = 0) { melodyPlayer.releaseNote() }
+    }
+
+    @Test
+    fun `재생 중에 잡은 음표도 재생이 멈춘 뒤에는 끌면 소리가 난다`() {
+        every { melodyPlayer.isPlaying } returns true
+        val viewModel = viewModel()
+        viewModel.sendIntent(MelodyEditIntent.OnAddLayer(MelodyInstrument.LEAD))
+        viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = 0, midi = 60))
+        viewModel.sendIntent(MelodyEditIntent.OnClickPlayPause)
+        viewModel.sendIntent(MelodyEditIntent.OnPressNote(0))
+        viewModel.sendIntent(MelodyEditIntent.OnClickPlayPause)
+
+        viewModel.sendIntent(MelodyEditIntent.OnDragNote(index = 0, deltaTick = 0, deltaRow = -1))
+
+        verify { melodyPlayer.holdNote(MelodyInstrument.LEAD, viewModel.notes.single().midi) }
+    }
+
+    @Test
     fun `누른 채 화면이 가려지면 소리를 놓는다`() {
         val viewModel = viewModel()
         viewModel.sendIntent(MelodyEditIntent.OnAddLayer(MelodyInstrument.LEAD))

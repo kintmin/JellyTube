@@ -41,6 +41,7 @@ internal class IosMelodyPlayer : MelodyPlayer {
 
     override fun play(score: MelodyScore, startAtMs: Long, pcmOf: (MelodyMaterial) -> MelodyPcm?) {
         release()
+        activateAudioSession()
         val stream = MelodyStream(score, startAtMs, pcmOf).also { stream = it }
         session = Session(stream::render, CHUNK_FRAMES, BUFFER_COUNT, startAtMs)
     }
@@ -57,6 +58,8 @@ internal class IosMelodyPlayer : MelodyPlayer {
 
     override fun holdNote(instrument: MelodyInstrument, midi: Int) {
         release()
+        // 활성화해야 지금 쓰는 출력의 지연을 읽을 수 있다
+        activateAudioSession()
         val note = HeldNoteSynth(instrument, midi, MelodyStream.SAMPLE_RATE).also { heldNote = it }
         // 완료 콜백은 소리가 나온 뒤에 온다. 블루투스처럼 늦게 나오는 출력이면 그만큼 더 넘겨 두어야 끊기지 않는다.
         val latencyFrames = (AVAudioSession.sharedInstance().outputLatency * MelodyStream.SAMPLE_RATE).toInt()
@@ -82,6 +85,14 @@ internal class IosMelodyPlayer : MelodyPlayer {
         heldSession?.stop()
         heldSession = null
         heldNote = null
+    }
+
+    /** 메인 재생 엔진은 처음 재생할 때에야 세션을 잡는다. 그 전이면 무음 스위치에 묻힌다. */
+    private fun activateAudioSession() {
+        AVAudioSession.sharedInstance().apply {
+            setCategory(AVAudioSessionCategoryPlayback, error = null)
+            setActive(true, error = null)
+        }
     }
 
     /** 만들면 바로 소리를 낸다. */
@@ -120,11 +131,6 @@ internal class IosMelodyPlayer : MelodyPlayer {
         init {
             engine.attachNode(node)
             engine.connect(node, to = engine.mainMixerNode, format = format)
-            // 메인 재생 엔진은 처음 재생할 때에야 세션을 잡는다. 그 전이면 무음 스위치에 묻힌다.
-            AVAudioSession.sharedInstance().apply {
-                setCategory(AVAudioSessionCategoryPlayback, error = null)
-                setActive(true, error = null)
-            }
             engine.prepare()
             if (engine.startAndReturnError(null)) {
                 dispatch_async(renderQueue) {
