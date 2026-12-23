@@ -60,7 +60,7 @@ internal fun MelodyTransportBar(
     }
 }
 
-/** 듣는 자리에서 자르거나 붙이고, 고른 조각을 지운다. */
+/** 듣는 자리에서 자르거나 붙이고, 고른 조각을 지운다. 고른 음원이 온전히 들리지 않으면 고칠 버튼도 둔다. */
 @Composable
 internal fun MelodyAudioToolRow(
     data: MelodyEditUiState,
@@ -84,6 +84,12 @@ internal fun MelodyAudioToolRow(
             Icon(imageVector = Icons.Rounded.DeleteOutline, contentDescription = null)
             Text(modifier = Modifier.padding(start = 4.dp), text = "조각 삭제")
         }
+        MelodyAudioFixButton(
+            problem = data.selectedAudioLayer?.let(data::problemOf),
+            layerIndex = data.selectedAudioLayerIndex,
+            isAddingAudio = data.isAddingAudio,
+            sendIntent = sendIntent,
+        )
     }
 }
 
@@ -148,6 +154,22 @@ internal fun MelodyNoteSelectHint(modifier: Modifier = Modifier) {
     )
 }
 
+/** 꾹 누르기도 눈에 보이지 않는다. 고른 음원이 온전히 들리지 않으면 그 이유가 먼저다. */
+@Composable
+internal fun MelodyAudioHint(data: MelodyEditUiState, modifier: Modifier = Modifier) {
+    val layer = data.selectedAudioLayer
+    Text(
+        modifier = modifier.padding(horizontal = 16.dp),
+        text = when {
+            layer == null -> "음원 조각을 누르면 자르고 옮길 수 있습니다."
+            else -> data.problemOf(layer)?.message
+                ?: "조각을 꾹 눌러 옮기고, 고른 조각의 끝을 끌어 길이를 바꿉니다. 자르기는 재생선 자리에서 합니다."
+        },
+        style = MaterialTheme.typography.bodySmall,
+        color = JellyTubeTheme.colors.contentMuted,
+    )
+}
+
 private fun beatLabelOf(tick: Int): String =
     "${(tick.toDouble() / MelodyNote.TICKS_PER_BEAT).toString().removeSuffix(".0")}박"
 
@@ -177,6 +199,12 @@ private fun MelodyNoteSelectHintPreview() {
 @Composable
 private fun MelodyAudioToolRowPreview() {
     JellyTubeTheme {
-        MelodyAudioToolRow(data = MelodyEditUiState.getMock().copy(openedLayerIndex = 2, selectedClipIndex = 0), sendIntent = {})
+        MelodyAudioToolRow(data = MelodyEditUiState.getMock().copy(selectedAudioLayerIndex = 3), sendIntent = {})
     }
+}
+
+@Preview
+@Composable
+private fun MelodyAudioHintPreview() {
+    JellyTubeTheme { MelodyAudioHint(data = MelodyEditUiState.getMock()) }
 }

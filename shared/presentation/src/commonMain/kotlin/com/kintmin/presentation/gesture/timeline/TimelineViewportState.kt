@@ -110,7 +110,8 @@ class TimelineViewportState(
 
     /** 손가락 사이 중심([focusX])이 가리키는 시각을 고정한 채 [zoom]배 확대한다. */
     fun zoom(zoom: Float, focusX: Float) {
-        if (widthPx <= 0f || zoom <= 0f) return
+        // 두 손가락이 같은 순간에 닿으면 가운데 자리가 아직 없다(NaN)
+        if (widthPx <= 0f || zoom <= 0f || focusX.isNaN()) return
         isFollowPaused = true
         val focusMs = visibleStartMs + focusX * msPerPx
         msPerPx = (msPerPx / zoom).coerceIn(MIN_VISIBLE_MS / widthPx, maxVisibleMs / widthPx)

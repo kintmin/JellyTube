@@ -16,9 +16,13 @@ data class MelodyAudioLayer(
     fun exceeds(durationMs: Long): Boolean =
         timeline.toParts().any { it is AudioEditPart.Audio && it.endMs > durationMs + DURATION_TOLERANCE_MS }
 
+    /** 레이어는 마지막 조각에서 끝난다. 남겨 두면 조각을 줄여도 곡 끝에 고칠 수 없는 무음이 붙는다. */
+    fun arranged(timeline: AudioEditTimeline): MelodyAudioLayer =
+        copy(timeline = timeline.withEnd(timeline.clips.lastOrNull()?.positionEndMs ?: 0))
+
     /** 배치를 음원의 새 길이에 맞춘다. 남는 소리가 없으면 음원 전체를 처음부터 놓는다. */
     fun fittedTo(durationMs: Long): MelodyAudioLayer {
-        val fitted = copy(timeline = timeline.clampTo(durationMs))
+        val fitted = arranged(timeline.clampTo(durationMs))
         return if (fitted.hasSound) fitted else copy(timeline = AudioEditTimeline.initial(durationMs, GUARANTEED_END_MS))
     }
 

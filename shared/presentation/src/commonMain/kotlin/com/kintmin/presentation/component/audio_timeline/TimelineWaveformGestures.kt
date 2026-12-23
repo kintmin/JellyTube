@@ -23,7 +23,7 @@ private sealed interface WaveformGesture {
  * 파형 영역 제스처.
  *
  * - 짧게 누르기: 조각 선택(빈칸이면 선택 해제)
- * - 한 손가락으로 끌기: 화면 좌우 이동
+ * - 한 손가락으로 끌기: 화면 이동. 위아래는 [onPanY] 가 받는다
  * - 두 손가락: 확대/축소와 이동
  * - 길게 누른 뒤 끌기: 경계 근처면 그 조각 끝을 늘리거나 줄이고, 조각 안쪽이면 조각을 통째로 옮긴다.
  *   끄는 중 화면 가장자리에 닿으면 그쪽으로 화면이 밀린다([TimelineEdgeAutoScroller])
@@ -42,6 +42,7 @@ internal suspend fun PointerInputScope.timelineWaveformGestures(
     onGrabEnded: () -> Unit,
     onEdgeDragged: (index: Int, edge: AudioEditTimeline.Edge, ms: Long) -> Unit,
     onClipMoved: (index: Int, positionMs: Long) -> Unit,
+    onPanY: (Float) -> Unit = {},
 ) {
     awaitEachGesture {
         val down = awaitFirstDown()
@@ -74,7 +75,7 @@ internal suspend fun PointerInputScope.timelineWaveformGestures(
                 val event = awaitPointerEvent()
                 val change = event.changes.firstOrNull { it.id == down.id }
                 decided = when {
-                    event.changes.count { it.pressed } >= 2 -> WaveformGesture.Move
+                    event.changes.count { it.pressed } >= 2 || change?.isConsumed == true -> WaveformGesture.Move
                     change == null || !change.pressed -> WaveformGesture.Tap
                     (change.position - down.position).getDistance() > viewConfiguration.touchSlop ->
                         WaveformGesture.Move
@@ -88,7 +89,7 @@ internal suspend fun PointerInputScope.timelineWaveformGestures(
         when (gesture) {
             WaveformGesture.Tap -> onTap(viewport.msAt(down.position.x))
 
-            WaveformGesture.Move -> panAndZoom(viewport)
+            WaveformGesture.Move -> panAndZoom(viewport, onPanY)
 
             WaveformGesture.LongPress -> {
                 val currentTimeline = timeline()

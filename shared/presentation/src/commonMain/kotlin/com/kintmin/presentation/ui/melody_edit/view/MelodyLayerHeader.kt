@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -41,6 +42,7 @@ internal fun MelodyLayerHeader(
     index: Int,
     layer: MelodyLayer,
     title: String,
+    isSelected: Boolean,
     sendIntent: (MelodyEditIntent) -> Unit,
 ) {
     var isMenuExpanded by remember { mutableStateOf(false) }
@@ -61,6 +63,7 @@ internal fun MelodyLayerHeader(
             .width(LAYER_HEADER_WIDTH)
             .fillMaxHeight()
             .background(MaterialTheme.colorScheme.surface)
+            .background(if (isSelected) JellyTubeTheme.colors.selectedFill else Color.Transparent)
             .clickable(onClickLabel = "레이어 고치기") { sendIntent(MelodyEditIntent.OnOpenLayer(index)) }
             .padding(start = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -105,7 +108,7 @@ private fun MelodyLayerHeaderPreview() {
     JellyTubeTheme {
         val data = MelodyEditUiState.getMock()
         Box(modifier = Modifier.height(LAYER_HEIGHT)) {
-            MelodyLayerHeader(index = 0, layer = data.score.layers[0], title = "멜로디", sendIntent = {})
+            MelodyLayerHeader(index = 0, layer = data.score.layers[0], title = "멜로디", isSelected = true, sendIntent = {})
         }
     }
 }
