@@ -73,6 +73,16 @@ class MelodyMixerTest {
     }
 
     @Test
+    fun `낼 수 있는 소리 수가 모자라도 누르고 있는 음은 끊기지 않는다`() {
+        val held = MelodyNote(0, TICKS_PER_BEAT * 4, 40)
+        val chords = (0..1).flatMap { beat ->
+            List(ChipSynth.VOICE_COUNT - 1) { MelodyNote(beat * TICKS_PER_BEAT, TICKS_PER_BEAT, 60 + it) }
+        }
+
+        assertTrue(render(listOf(layer(held, *chords.toTypedArray())), seconds = 4.0).peak(3.0, 3.9) > 0.05f)
+    }
+
+    @Test
     fun `음소거한 레이어는 섞이지 않는다`() {
         val layers = listOf(layer(MelodyNote(0, TICKS_PER_BEAT, 69), isMuted = true))
 

@@ -1,5 +1,9 @@
 package com.kintmin.domain.chord_studio.rule
 
+import com.kintmin.musictheory.Chord
+import com.kintmin.musictheory.ChordKind
+import com.kintmin.musictheory.PitchLetter
+import com.kintmin.musictheory.PitchName
 import com.kintmin.musictheory.Scale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -14,6 +18,19 @@ class ScaleChangerTest {
 
             assertTrue("$scale $heard", scale.pitchClasses.containsAll(heard))
             assertTrue("$scale $heard", scale.characteristic == null || scale.characteristic!!.semitones in heard)
+        }
+    }
+
+    @Test
+    fun `반음으로 붙은 화음을 음이 적은 음계로 옮겨도 한 음으로 뭉치지 않는다`() {
+        val home = Chord(PitchName(PitchLetter.C), ChordKind.MAJOR)
+        PitchName.COMMON.forEach { root ->
+            ChordKind.entries.forEach { kind ->
+                val voices = voicedProgressionOf(voiceChords(listOf(home, Chord(root, kind))))
+                Scale.entries.forEach { scale ->
+                    assertTrue("$root $kind $scale", voices.movedInto(scale).all { it.pitchClasses.size > 1 })
+                }
+            }
         }
     }
 
