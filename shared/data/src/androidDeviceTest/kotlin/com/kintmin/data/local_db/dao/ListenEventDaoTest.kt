@@ -46,6 +46,7 @@ class ListenEventDaoTest {
             stepDao = db.stepDao(),
             karaokePitchDao = db.karaokePitchDao(),
             listenEventDao = dao,
+            melodyProjectDao = db.melodyProjectDao(),
         )
     }
 

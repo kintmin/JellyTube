@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.karaoke_pitch.model.KaraokePitchException
 import com.kintmin.domain.karaoke_pitch.model.KaraokePitchProgress
@@ -29,8 +30,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
@@ -64,24 +65,11 @@ class KaraokePitchViewModel(
     init {
         karaokePlayer.setGuideVolume(KaraokePitchUiState.DEFAULT_GUIDE_VOLUME)
         viewModelScope.launch {
-            val audioMedia = fetchAudioMediaDetailFlowUseCase(audioMediaId)
+            fetchAudioMediaDetailFlowUseCase(audioMediaId)
                 .map { aggregates -> aggregates.firstOrNull()?.audioMedia }
                 .filterNotNull()
-                .first()
-            audioFileFullPath = audioMedia.audioFile.location
-            val lyrics = audioMedia.lyricFileFullPath
-                ?.let { getParsedLyricsUseCase(it) }
-                .orEmpty()
-                .filter { it.timeMs != null && it.text.isNotBlank() }
-            _uiState.update {
-                it.copy(
-                    title = audioMedia.name,
-                    durationMs = audioMedia.audioDuration?.inWholeMilliseconds ?: 0,
-                    lyrics = lyrics,
-                    hasLyricsFile = audioMedia.lyricFileFullPath != null,
-                )
-            }
-            refreshStatus()
+                .distinctUntilChanged { old, new -> !old.audioFile.isReplacedBy(new.audioFile) }
+                .collect(::load)
         }
         viewModelScope.launch { pollPosition() }
     }
@@ -141,6 +129,28 @@ class KaraokePitchViewModel(
                 if (_uiState.value.phase is Phase.Analyzed) viewModelScope.launch { refreshStatus() }
             }
         }
+    }
+
+    /** 여는 동안 원본이 다른 소리로 바뀌면 다시 불린다. 옛 소리를 분석하던 것은 버린다. */
+    private suspend fun load(audioMedia: AudioMedia) {
+        pause()
+        hasStartedPlayback = false
+        analyzeJob?.cancelAndJoin()
+        audioFileFullPath = audioMedia.audioFile.location
+        val lyrics = audioMedia.lyricFileFullPath
+            ?.let { getParsedLyricsUseCase(it) }
+            .orEmpty()
+            .filter { it.timeMs != null && it.text.isNotBlank() }
+        _uiState.update {
+            it.copy(
+                title = audioMedia.name,
+                durationMs = audioMedia.audioDuration?.inWholeMilliseconds ?: 0,
+                positionMs = 0,
+                lyrics = lyrics,
+                hasLyricsFile = audioMedia.lyricFileFullPath != null,
+            )
+        }
+        refreshStatus()
     }
 
     private suspend fun refreshStatus() {

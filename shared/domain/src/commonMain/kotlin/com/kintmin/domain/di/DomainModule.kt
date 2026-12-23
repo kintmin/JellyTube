@@ -14,6 +14,7 @@ import com.kintmin.domain.karaoke_pitch.usecase.*
 import com.kintmin.domain.listen_history.usecase.*
 import com.kintmin.domain.listening_mode.usecase.*
 import com.kintmin.domain.lyrics.usecase.*
+import com.kintmin.domain.melody_studio.usecase.*
 import com.kintmin.domain.pc_file_share.usecase.*
 import com.kintmin.domain.playback.usecase.*
 import com.kintmin.domain.playlist.usecase.*
@@ -52,9 +53,12 @@ val domainModule: Module = module {
     factoryOf(::ApplyAudioEditUseCase)
     factoryOf(::FetchThumbnailEditSessionUseCase)
     factoryOf(::ApplyThumbnailEditUseCase)
+    factoryOf(::SaveThumbnailEditDraftUseCase)
+    factoryOf(::SaveThumbnailToGalleryUseCase)
     factoryOf(::ObserveHasThumbnailEditUseCase)
     factoryOf(::ImportThumbnailImageUseCase)
     factoryOf(::SaveAudioEditUseCase)
+    factoryOf(::SaveAudioEditDraftUseCase)
     factoryOf(::FetchAudioEditTimelineUseCase)
     factoryOf(::ObserveAudioEditSavingUseCase)
     factoryOf(::FetchSavingAudioMediaIdsFlowUseCase)
@@ -63,6 +67,22 @@ val domainModule: Module = module {
     factoryOf(::MeasureAudioDurationUseCase)
     factoryOf(::RevertAudioEditUseCase)
     factoryOf(::SaveEditedAudioAsNewMediaUseCase)
+    factoryOf(::CreateMelodyProjectUseCase)
+    factoryOf(::FetchUnfinishedMelodyProjectsFlowUseCase)
+    factoryOf(::FetchMelodyProjectFlowUseCase)
+    factoryOf(::FetchMelodyProjectIdByAudioMediaIdFlowUseCase)
+    factoryOf(::UpdateMelodyScoreUseCase)
+    factoryOf(::RenameMelodyProjectUseCase)
+    factoryOf(::DeleteMelodyProjectUseCase)
+    factoryOf(::FetchSavingMelodyProjectIdsFlowUseCase)
+    factoryOf(::ReserveMelodySaveUseCase)
+    factoryOf(::ReleaseMelodySaveUseCase)
+    factoryOf(::SaveMelodyProjectUseCase)
+    factoryOf(::OpenMelodySoundUseCase)
+    factoryOf(::FetchMelodyMaterialSourceFlowUseCase)
+    factoryOf(::CreateMelodyAudioLayerUseCase)
+    factoryOf(::FetchMelodySongCandidatesFlowUseCase)
+    factoryOf(::DeleteUnusedMelodyMaterialsUseCase)
     factoryOf(::OpenMigrationSendUseCase)
     factoryOf(::CloseMigrationSendUseCase)
     factoryOf(::FetchMigrationSendStatusUseCase)

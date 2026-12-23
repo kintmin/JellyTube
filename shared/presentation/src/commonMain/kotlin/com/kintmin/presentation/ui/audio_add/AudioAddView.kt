@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -69,6 +70,11 @@ import com.kintmin.presentation.platform.picker.rememberAudioFolderPicker
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.ui.audio_add.dialog.DeviceAudioPermissionDialog
 import com.kintmin.presentation.ui.audio_add.import_sheet.AudioImportBottomSheetView
+import com.kintmin.presentation.ui.audio_add.melody_shelf.MelodyShelfEvent
+import com.kintmin.presentation.ui.audio_add.melody_shelf.MelodyShelfIntent
+import com.kintmin.presentation.ui.audio_add.melody_shelf.MelodyShelfUiState
+import com.kintmin.presentation.ui.audio_add.melody_shelf.MelodyShelfView
+import com.kintmin.presentation.ui.audio_add.melody_shelf.MelodyShelfViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -80,10 +86,14 @@ fun AudioAddView(
     navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
     navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
+    navigateToMelodyEdit: (projectId: Int) -> Unit,
+    navigateToThumbnailEdit: (audioMediaId: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<AudioAddViewModel>()
     val uiState by viewModel.uiState.collectAsState()
+    val melodyShelfViewModel = koinViewModel<MelodyShelfViewModel>()
+    val melodyShelf by melodyShelfViewModel.uiState.collectAsState()
     val toaster = rememberToaster()
     val permissionController = rememberPermissionController()
     val systemSettingsOpener = rememberSystemSettingsOpener()
@@ -135,7 +145,17 @@ fun AudioAddView(
                     navigateToPlaylistTrack(event.playlistId, event.audioMediaId, event.isBasePlaylist)
                 is AudioAddEvent.NavigateToLyricsEdit -> navigateToLyricsEdit(event.audioMediaId)
                 is AudioAddEvent.NavigateToAudioEdit -> navigateToAudioEdit(event.audioMediaId)
+                is AudioAddEvent.NavigateToThumbnailEdit -> navigateToThumbnailEdit(event.audioMediaId)
                 is AudioAddEvent.ShowToast -> toaster.show(event.message)
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        melodyShelfViewModel.eventFlow.collect { event ->
+            when (event) {
+                is MelodyShelfEvent.NavigateToMelodyEdit -> navigateToMelodyEdit(event.projectId)
+                is MelodyShelfEvent.ShowToast -> toaster.show(event.message)
             }
         }
     }
@@ -153,7 +173,9 @@ fun AudioAddView(
 
     AudioAddView(
         uiState = uiState,
+        melodyShelf = melodyShelf,
         sendIntent = viewModel::sendIntent,
+        sendMelodyShelfIntent = melodyShelfViewModel::sendIntent,
         modifier = modifier,
     )
 }
@@ -161,7 +183,9 @@ fun AudioAddView(
 @Composable
 fun AudioAddView(
     uiState: AudioAddUiState,
+    melodyShelf: MelodyShelfUiState,
     sendIntent: (AudioAddIntent) -> Unit,
+    sendMelodyShelfIntent: (MelodyShelfIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (uiState.isImportPlaylistBottomSheetVisible) {
@@ -235,7 +259,15 @@ fun AudioAddView(
                 title = "알람음 및 벨소리로 쓰기",
                 onClick = { sendIntent(AudioAddIntent.OnClickDeviceSave) },
             )
+            EntryCardView(
+                modifier = Modifier.fillMaxWidth(),
+                icon = Icons.Rounded.Piano,
+                title = "멜로디 만들기",
+                onClick = { sendMelodyShelfIntent(MelodyShelfIntent.OnClickCreate) },
+            )
         }
+
+        MelodyShelfView(uiState = melodyShelf, sendIntent = sendMelodyShelfIntent)
 
         // 최근 추가에는 기간이 없어, 이것이 비면 라이브러리에 곡이 없는 것이다.
         if (uiState.recentlyAddedList?.isEmpty() == true) {
@@ -260,6 +292,11 @@ fun AudioAddView(
             title = "일주일 안에 편집한 음원",
             itemList = uiState.recentlyAudioEditedList,
             onClickItem = { sendIntent(AudioAddIntent.OnClickRecentlyAudioEdited(it)) },
+        )
+        RecentShelfView(
+            title = "일주일 안에 편집한 썸네일",
+            itemList = uiState.recentlyThumbnailEditedList,
+            onClickItem = { sendIntent(AudioAddIntent.OnClickRecentlyThumbnailEdited(it)) },
         )
     }
 }
@@ -460,7 +497,9 @@ private fun AudioAddViewPreview() {
                 recentlyAddedList = recent,
                 recentlyLyricsEditedList = recent.take(2),
             ),
+            melodyShelf = MelodyShelfUiState(),
             sendIntent = {},
+            sendMelodyShelfIntent = {},
         )
     }
 }

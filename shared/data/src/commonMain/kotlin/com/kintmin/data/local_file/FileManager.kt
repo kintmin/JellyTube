@@ -36,6 +36,16 @@ interface FileManager {
 
     suspend fun copyAudioFromContentUri(contentUriString: String): Result<CopiedAudioDto>
 
+    /** 고른 음원의 확장자를 뺀 파일 이름. 알 수 없으면 빈 문자열이다. */
+    suspend fun getAudioTitle(contentUriString: String): Result<String>
+
+    /** 멜로디에 얹을 음원을 곡 폴더와 따로 복사하고 그 이름을 돌려준다. */
+    suspend fun copyMelodyMaterial(contentUriString: String): Result<String>
+
+    fun getMelodyMaterialFullPath(fileNameWithExt: String): Result<String>
+
+    suspend fun listMelodyMaterialFullPaths(): Result<List<String>>
+
     /** 사용자가 고른 폴더(bookmark) 바로 안의 음원. 돌려준 값은 [copyAudioFromContentUri] 가 받는다. iOS 만 한다. */
     suspend fun listPickedFolderAudio(folderId: String): Result<List<String>>
 
@@ -76,6 +86,9 @@ interface FileManager {
         title: String,
         artist: String?,
     ): Result<String>
+
+    /** 갤러리(사진 앱)에 새 사진으로 넣는다. */
+    suspend fun saveImageToGallery(imageData: ByteArray, fileNameWithExt: String, mimeType: String): Result<Unit>
 
     /** 확장자. 기기 원본 URI 는 확장자가 없어 형식을 따로 읽는다. */
     suspend fun getAudioFileExt(location: String): Result<String>

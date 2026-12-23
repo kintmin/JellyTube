@@ -153,6 +153,31 @@ internal class FileManagerImpl(
         }
     }
 
+    override suspend fun getAudioTitle(contentUriString: String): Result<String> = suspendRunCatching {
+        withContext(Dispatchers.IO) { queryNameAndMime(contentUriString.toUri()).first.orEmpty().substringBeforeLast(".") }
+    }
+
+    override suspend fun copyMelodyMaterial(contentUriString: String): Result<String> = suspendRunCatching {
+        withContext(Dispatchers.IO) {
+            val uri = contentUriString.toUri()
+            val (displayName, mimeType) = queryNameAndMime(uri)
+            val fileNameWithExt = "${UUID.randomUUID()}.${resolveAudioExt(mimeType, displayName)}"
+            val target = File(getMelodyMaterialFullPath(fileNameWithExt).getOrThrow())
+            try {
+                val input = appContext.contentResolver.openInputStream(uri) ?: throw Exception("content URI를 열 수 없습니다: $contentUriString")
+                input.use { source -> target.outputStream().use { source.copyTo(it) } }
+            } catch (e: Exception) {
+                target.delete()
+                throw e
+            }
+            fileNameWithExt
+        }
+    }
+
+    override fun getMelodyMaterialFullPath(fileNameWithExt: String) = core.getMelodyMaterialFullPath(fileNameWithExt)
+
+    override suspend fun listMelodyMaterialFullPaths() = core.listMelodyMaterialFullPaths()
+
     private fun queryNameAndMime(uri: Uri): Pair<String?, String?> =
         appContext.contentResolver.query(
             uri,
@@ -279,12 +304,15 @@ internal class FileManagerImpl(
                 MediaStore.Audio.Media.DATA
             }
             val volumeColumn = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) MediaStore.Audio.Media.VOLUME_NAME else folderColumn
+            // 31 부터 Recordings 폴더의 녹음은 IS_MUSIC 이 아니다.
+            val recordingSelection =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) " OR ${MediaStore.Audio.Media.IS_RECORDING} != 0" else ""
             val files = mutableListOf<DeviceAudioFileDto>()
             appContext.contentResolver.query(
                 collection,
                 arrayOf(MediaStore.Audio.Media._ID, folderColumn, volumeColumn),
                 // 빼지 않으면 앱이 깐 알림음 폴더가 하나씩 따로 떠서 음악 폴더가 묻힌다.
-                "${MediaStore.Audio.Media.IS_MUSIC} != 0", null, null,
+                "${MediaStore.Audio.Media.IS_MUSIC} != 0$recordingSelection", null, null,
             )?.use { cursor ->
                 while (cursor.moveToNext()) {
                     val raw = cursor.getString(1) ?: continue
@@ -472,6 +500,66 @@ internal class FileManagerImpl(
             }
         }
         return ExportedItems(displayNameWithExt, insertedAny, itemUris)
+    }
+
+    override suspend fun saveImageToGallery(
+        imageData: ByteArray,
+        fileNameWithExt: String,
+        mimeType: String,
+    ): Result<Unit> = suspendRunCatching {
+        withContext(Dispatchers.IO) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                insertGalleryImage(imageData, fileNameWithExt, mimeType)
+            } else {
+                insertGalleryImageLegacy(imageData, fileNameWithExt, mimeType)
+            }
+        }
+    }
+
+    private fun insertGalleryImage(imageData: ByteArray, fileNameWithExt: String, mimeType: String) {
+        val contentResolver = appContext.contentResolver
+        val pendingValues = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, fileNameWithExt)
+            put(MediaStore.Images.Media.RELATIVE_PATH, exportRelativePath(Environment.DIRECTORY_PICTURES))
+            put(MediaStore.Images.Media.MIME_TYPE, mimeType)
+            put(MediaStore.Images.Media.IS_PENDING, 1)
+        }
+        val itemUri = contentResolver.insert(
+            MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),
+            pendingValues,
+        ) ?: error("갤러리에 항목을 만들 수 없습니다.")
+
+        runCatching {
+            contentResolver.openOutputStream(itemUri, "w")?.use { it.write(imageData) }
+                ?: error("갤러리 파일을 열 수 없습니다.")
+            contentResolver.update(
+                itemUri,
+                ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) },
+                null,
+                null,
+            )
+        }.onFailure { throwable ->
+            runCatching { contentResolver.delete(itemUri, null, null) }
+            throw throwable
+        }
+    }
+
+    /** API 28 이하. WRITE_EXTERNAL_STORAGE 런타임 권한이 필요하다. */
+    @Suppress("DEPRECATION")
+    private fun insertGalleryImageLegacy(imageData: ByteArray, fileNameWithExt: String, mimeType: String) {
+        val targetDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
+            .resolve(EXPORT_DIR_NAME)
+        if (!targetDir.exists() && !targetDir.mkdirs()) error("사진 폴더를 만들 수 없습니다.")
+
+        val targetFile = targetDir.resolve(fileNameWithExt)
+        targetFile.writeBytes(imageData)
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DATA, targetFile.absolutePath)
+            put(MediaStore.Images.Media.DISPLAY_NAME, fileNameWithExt)
+            put(MediaStore.Images.Media.MIME_TYPE, mimeType)
+        }
+        appContext.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            ?: error("갤러리에 등록할 수 없습니다.")
     }
 
     private fun exportDirType(target: AudioExportTarget): String = when (target) {
@@ -739,6 +827,7 @@ private class AndroidAppDirectories(private val context: Context) : AppDirectori
     override fun lyric() = context.filesDir.resolve(AppDirectories.LYRIC_DIR_NAME).toOkioPath()
     override fun log() = context.filesDir.resolve(AppDirectories.LOG_DIR_NAME).toOkioPath()
     override fun migrationStaging() = context.getExternalFilesDir(null).required() / AppDirectories.MIGRATION_STAGING_DIR_NAME
+    override fun melodyMaterial() = context.getExternalFilesDir(null).required() / AppDirectories.MELODY_MATERIAL_DIR_NAME
     override fun installId() = context.filesDir.resolve(BackupFiles.INSTALL_ID_DIR_NAME).toOkioPath()
 
     // 외부 저장소를 쓸 수 없으면 null 이다.

@@ -28,16 +28,12 @@ import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PhoneAndroid
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -67,11 +63,9 @@ import com.kintmin.presentation.component.artwork.FullScreenImageViewer
 import com.kintmin.presentation.component.artwork.fittedArtworkHeight
 import com.kintmin.presentation.component.core.BottomActionBar
 import com.kintmin.presentation.component.core.BottomActionButton
-import com.kintmin.presentation.component.core.JellyTubeDropdownMenu
-import com.kintmin.designsystem.component.JellyTubeProgressIndicatorDefaults
+import com.kintmin.presentation.component.core.DeleteFileAction
 import com.kintmin.presentation.component.core.list.SectionHeader
 import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
-import com.kintmin.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.designsystem.theme.topOnly
@@ -81,7 +75,7 @@ import com.kintmin.presentation.platform.device.AppPermission
 import com.kintmin.presentation.platform.device.isDeviceAudioLibrarySupported
 import com.kintmin.presentation.platform.device.rememberPermissionController
 import com.kintmin.presentation.platform.rememberToaster
-import com.kintmin.presentation.ui.audio_media_detail.dialog.AudioEditRevertDialog
+import com.kintmin.presentation.component.dialog.AudioEditRevertDialog
 import com.kintmin.presentation.ui.audio_media_detail.dialog.KaraokeNumberInputDialog
 import com.kintmin.presentation.ui.audio_media_detail.dialog.KaraokeUnlinkDialog
 import com.kintmin.presentation.ui.audio_media_detail.dialog.MoveToDeviceDialog
@@ -104,6 +98,7 @@ fun AudioMediaDetailScreen(
     navigateToLyricsViewer: (audioMediaId: Int) -> Unit,
     navigateToKaraokeSearch: (audioMediaId: Int, query: String) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
+    navigateToMelodyEdit: (projectId: Int) -> Unit,
     navigateToDeviceSave: (audioMediaId: Int) -> Unit,
     navigateToKaraokePitch: (audioMediaId: Int) -> Unit,
 ) {
@@ -132,6 +127,7 @@ fun AudioMediaDetailScreen(
         navigateToLyricsViewer = navigateToLyricsViewer,
         navigateToKaraokeSearch = navigateToKaraokeSearch,
         navigateToAudioEdit = navigateToAudioEdit,
+        navigateToMelodyEdit = navigateToMelodyEdit,
         navigateToDeviceSave = navigateToDeviceSave,
         navigateToKaraokePitch = navigateToKaraokePitch,
         data = data,
@@ -160,13 +156,13 @@ fun AudioMediaDetailScreen(
     navigateToLyricsViewer: (audioMediaId: Int) -> Unit,
     navigateToKaraokeSearch: (audioMediaId: Int, query: String) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
+    navigateToMelodyEdit: (projectId: Int) -> Unit,
     navigateToDeviceSave: (audioMediaId: Int) -> Unit,
     navigateToKaraokePitch: (audioMediaId: Int) -> Unit,
     data: AudioMediaDetailUiState,
     sendIntent: (AudioMediaDetailIntent) -> Unit,
 ) {
     var isShowDialog by remember { mutableStateOf(false) }
-    var isMenuExpanded by remember { mutableStateOf(false) }
     var isShowKaraokeUnlinkDialog by remember { mutableStateOf(false) }
     var isShowKaraokeNumberInputDialog by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
@@ -187,6 +183,8 @@ fun AudioMediaDetailScreen(
         audioMediaName = data.audioMediaName,
         deviceCount = if (data.deviceAudioState != null) 1 else 0,
         redownloadableCount = if (data.webViewUrl != null && RedownloadSource.isRedownloadable(data.webViewUrl)) 1 else 0,
+        melodyProjectCount = if (data.melodyProjectId != null) 1 else 0,
+        isSecret = data.isSecret,
     )
 
     KaraokeNumberInputDialog(
@@ -231,40 +229,11 @@ fun AudioMediaDetailScreen(
                 title = "미디어 세부정보",
                 onClickBack = { navigateToBack() },
                 actions = {
-                    if (data.isDeleting) {
-                        Box(
-                            modifier = Modifier.size(48.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            CircularProgressIndicator(
-                                color = JellyTubeProgressIndicatorDefaults.color,
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp,
-                            )
-                        }
-                    } else if (!data.isDeleted) {
-                        Box {
-                            IconButton(onClick = { isMenuExpanded = true }) {
-                                Icon(
-                                    imageVector = Icons.Rounded.MoreVert,
-                                    modifier = Modifier.size(JellyTubeTopAppBarDefaults.iconSize),
-                                    contentDescription = "더보기",
-                                )
-                            }
-                            JellyTubeDropdownMenu(
-                                expanded = isMenuExpanded,
-                                onDismissRequest = { isMenuExpanded = false },
-                            ) {
-                                DropdownMenuItem(
-                                    text = { Text("음원 파일 삭제") },
-                                    colors = MenuDefaults.itemColors(textColor = JellyTubeTheme.colors.destructiveContent),
-                                    onClick = {
-                                        isMenuExpanded = false
-                                        isShowDialog = true
-                                    },
-                                )
-                            }
-                        }
+                    if (data.isDeleting || !data.isDeleted) {
+                        DeleteFileAction(
+                            isDeleting = data.isDeleting,
+                            onClick = { isShowDialog = true },
+                        )
                     }
                 },
             )
@@ -367,6 +336,13 @@ fun AudioMediaDetailScreen(
                             onClick = { navigateToAudioEdit(data.audioMediaId) },
                             trailing = audioEditTrailing,
                         )
+                        if (data.melodyProjectId != null) {
+                            AudioMediaActionRowView(
+                                icon = Icons.Rounded.Piano,
+                                title = "프로젝트 열기",
+                                onClick = { navigateToMelodyEdit(data.melodyProjectId) },
+                            )
+                        }
                         AudioMediaActionRowView(
                             icon = Icons.Rounded.GraphicEq,
                             title = "노래방 음정",
@@ -603,6 +579,7 @@ fun AudioMediaDetailScreenPreview() {
             navigateToLyricsViewer = {},
             navigateToKaraokeSearch = { _, _ -> },
             navigateToAudioEdit = {},
+            navigateToMelodyEdit = {},
             navigateToDeviceSave = {},
             navigateToKaraokePitch = {},
             data = AudioMediaDetailUiState.getMock(),
@@ -624,6 +601,7 @@ fun AudioMediaDetailScreenDeletingPreview() {
             navigateToLyricsViewer = {},
             navigateToKaraokeSearch = { _, _ -> },
             navigateToAudioEdit = {},
+            navigateToMelodyEdit = {},
             navigateToDeviceSave = {},
             navigateToKaraokePitch = {},
             data = AudioMediaDetailUiState.getMock().copy(isDeleting = true),
@@ -645,6 +623,7 @@ fun AudioMediaDetailScreenDeletedPreview() {
             navigateToLyricsViewer = {},
             navigateToKaraokeSearch = { _, _ -> },
             navigateToAudioEdit = {},
+            navigateToMelodyEdit = {},
             navigateToDeviceSave = {},
             navigateToKaraokePitch = {},
             data = AudioMediaDetailUiState.getDeletedMock(),

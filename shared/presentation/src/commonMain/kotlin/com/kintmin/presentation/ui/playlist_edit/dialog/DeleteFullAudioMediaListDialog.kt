@@ -9,6 +9,7 @@ import com.kintmin.designsystem.theme.JellyTubeTheme
 /**
  * 음원 파일 삭제 확인. [audioMediaName] 을 주면 단건으로, 주지 않으면 [selectedMediaCount] 건으로 묻는다.
  * [deviceCount] 는 기기 파일에 연결된 곡 수, [redownloadableCount] 는 유튜브에서 다시 받을 수 있는 곡 수다.
+ * [melodyProjectCount] 는 멜로디 만들기로 만든 곡 수다. [isSecret] 이면 그 프로젝트도 함께 지워진다.
  */
 @Composable
 fun DeleteFullAudioMediaListDialog(
@@ -19,11 +20,20 @@ fun DeleteFullAudioMediaListDialog(
     audioMediaName: String? = null,
     deviceCount: Int = 0,
     redownloadableCount: Int = selectedMediaCount,
+    melodyProjectCount: Int = 0,
+    isSecret: Boolean = false,
 ) {
     JellyTubeConfirmDialog(
         showDialog = isShow,
         title = "음원 파일 삭제",
-        message = deleteAudioMediaMessage(selectedMediaCount, deviceCount, redownloadableCount, audioMediaName),
+        message = deleteAudioMediaMessage(
+            count = selectedMediaCount,
+            deviceCount = deviceCount,
+            redownloadableCount = redownloadableCount,
+            audioMediaName = audioMediaName,
+            melodyProjectCount = melodyProjectCount,
+            isSecret = isSecret,
+        ),
         confirmText = "삭제",
         confirmStyle = ConfirmStyle.Destructive,
         onConfirm = deleteAudioMediaList,
@@ -36,6 +46,8 @@ internal fun deleteAudioMediaMessage(
     deviceCount: Int,
     redownloadableCount: Int,
     audioMediaName: String?,
+    melodyProjectCount: Int = 0,
+    isSecret: Boolean = false,
 ): String = buildString {
     val isAllDevice = deviceCount == count
     // 이름이 사용자 입력이라 조사를 붙이면 받침에서 비문이 된다.
@@ -58,6 +70,12 @@ internal fun deleteAudioMediaMessage(
         notRedownloadableCount == 0 -> append("\n다시 다운로드해야 재생할 수 있습니다.")
         audioMediaName != null -> append("\n유튜브에서 받은 곡이 아니라 다시 받을 수 없습니다.")
         else -> append("\n유튜브에서 받지 않은 ${notRedownloadableCount}곡은 다시 받을 수 없습니다.")
+    }
+    if (melodyProjectCount > 0) {
+        append(
+            if (isSecret) "\n멜로디 만들기로 만든 곡은 프로젝트도 함께 지웁니다."
+            else "\n멜로디 만들기로 만든 곡은 프로젝트가 남아 가져오기 탭에 다시 나옵니다.",
+        )
     }
 }
 

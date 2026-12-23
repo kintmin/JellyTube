@@ -11,4 +11,5 @@ object IntentRequestCode {
     const val AUDIO_EDIT_SAVE_RESULT_NOTIFICATION = 6
     const val BRING_APP_TO_FRONT = 7
     const val DATA_MIGRATION_SEND_NOTIFICATION_DELETED = 8
+    const val MELODY_SAVE_RESULT_NOTIFICATION = 9
 }

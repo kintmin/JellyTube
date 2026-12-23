@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.kintmin.presentation.component.EditMoreMenu
+import com.kintmin.presentation.component.dialog.AudioEditRevertDialog
 import com.kintmin.presentation.component.dialog.EditExitDialog
 import com.kintmin.presentation.component.core.BottomActionBar
 import com.kintmin.presentation.component.core.BottomActionButton
@@ -47,9 +49,12 @@ import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.ui.audio_edit.controls.AudioEditCompactControlsView
 import com.kintmin.presentation.ui.audio_edit.controls.AudioEditControlsView
 import com.kintmin.presentation.ui.audio_edit.dialog.AudioEditSaveDialog
-import com.kintmin.presentation.ui.audio_edit.waveform.TimelineGrab
-import com.kintmin.presentation.ui.audio_edit.waveform.TimelineRulerView
-import com.kintmin.presentation.ui.audio_edit.waveform.TimelineWaveformView
+import com.kintmin.presentation.component.audio_timeline.TimelineGrab
+import com.kintmin.presentation.component.audio_timeline.TimelineRulerView
+import com.kintmin.presentation.component.audio_timeline.TimelineWaveformView
+import com.kintmin.presentation.component.audio_timeline.attention
+import com.kintmin.presentation.component.audio_timeline.baselineSnapTargetsMs
+import com.kintmin.presentation.component.audio_timeline.endSnapTargetsMs
 import kotlin.time.Duration.Companion.milliseconds
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -90,6 +95,7 @@ fun AudioEditScreen(
 ) {
     var isShowSaveDialog by remember { mutableStateOf(false) }
     var isShowExitDialog by remember { mutableStateOf(false) }
+    var isShowRevertDialog by remember { mutableStateOf(false) }
 
     val onBackPressed = {
         if (data.isDirty) isShowExitDialog = true else navigateToBack()
@@ -115,8 +121,14 @@ fun AudioEditScreen(
         isShow = isShowExitDialog,
         onDismiss = { isShowExitDialog = false },
         onDiscard = navigateToBack,
-        onSave = { isShowSaveDialog = true },
-        isSaveEnabled = data.canSave,
+        onSave = { sendIntent(AudioEditIntent.OnSaveDraft(isExiting = true)) },
+        isSaveEnabled = data.canSaveDraft,
+        saveText = "임시 저장",
+    )
+    AudioEditRevertDialog(
+        isShow = isShowRevertDialog,
+        onDismiss = { isShowRevertDialog = false },
+        onConfirmRevert = { sendIntent(AudioEditIntent.OnConfirmRevert) },
     )
 
     // 가로 화면처럼 높이가 낮으면 결과 시간·저장 버튼을 상단 바로 올리고 조작부를 한 줄로 줄여 파형 자리를 확보한다.
@@ -148,6 +160,12 @@ fun AudioEditScreen(
                             Text(text = if (data.isSaving) "저장 중…" else "저장")
                         }
                     }
+                    EditMoreMenu(
+                        canSaveDraft = data.canSaveDraft,
+                        canRevert = data.canRevert,
+                        onClickSaveDraft = { sendIntent(AudioEditIntent.OnSaveDraft(isExiting = false)) },
+                        onClickRevert = { isShowRevertDialog = true },
+                    )
                 },
             )
         },
@@ -183,22 +201,8 @@ fun AudioEditScreen(
 
         val viewport = rememberTimelineViewportState()
         var grab by remember { mutableStateOf<TimelineGrab?>(null) }
-        // 기준선은 0초(손가락으로 정확히 닿기 어렵다)·조각 경계·끝 표시에, 끝 표시는 소리 끝에 달라붙는다
-        val baselineSnapTargetsMs = remember(data.timeline) {
-            buildList {
-                add(0L)
-                // 묶음 안쪽은 점선으로 보이는 이음매에만 붙는다. 거기서 자르면 병합이 풀린다.
-                data.timeline.groupRanges.forEach { group ->
-                    add(data.timeline.clips[group.first].positionMs)
-                    add(data.timeline.clips[group.last].positionEndMs)
-                }
-                addAll(data.timeline.seamPositionsMs)
-                add(data.timeline.endMs)
-            }
-        }
-        val endSnapTargetsMs = remember(data.timeline) {
-            listOfNotNull(data.timeline.clips.maxOfOrNull { it.positionEndMs })
-        }
+        val baselineSnapTargetsMs = remember(data.timeline) { data.timeline.baselineSnapTargetsMs() }
+        val endSnapTargetsMs = remember(data.timeline) { data.timeline.endSnapTargetsMs() }
         SideEffect {
             viewport.updateContent(maxOf(data.originDurationMs, data.resultDurationMs))
         }

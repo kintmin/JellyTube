@@ -12,20 +12,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -47,8 +41,8 @@ import com.kintmin.presentation.animation.FocusSpreadOverlay
 import com.kintmin.presentation.component.list.rememberListItemFocusState
 import com.kintmin.presentation.component.core.BottomActionBar
 import com.kintmin.presentation.component.core.BottomActionButton
+import com.kintmin.presentation.component.core.DeleteFileAction
 import com.kintmin.presentation.component.core.top_app_bar.SelectionTopAppBar
-import com.kintmin.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.gesture.dragToSelect
 import com.kintmin.presentation.gesture.reorder.ReorderableItem
@@ -101,6 +95,7 @@ fun PlaylistEditScreen(
         checkedItemCount = uiState.checkedItemCount,
         checkedDeviceCount = uiState.checkedDeviceCount,
         checkedRedownloadableCount = uiState.checkedRedownloadableCount,
+        checkedMelodyProjectCount = uiState.checkedMelodyProjectCount,
         focusAudioMediaId = focusAudioMediaId,
         sendIntent = mainViewModel::sendIntent,
     )
@@ -118,6 +113,7 @@ fun PlaylistEditScreen(
     checkedItemCount: Int,
     checkedDeviceCount: Int = 0,
     checkedRedownloadableCount: Int = checkedItemCount,
+    checkedMelodyProjectCount: Int = 0,
     focusAudioMediaId: Int? = null,
     sendIntent: (PlaylistEditListIntent) -> Unit,
 ) {
@@ -145,6 +141,8 @@ fun PlaylistEditScreen(
         deleteAudioMediaList = { sendIntent(PlaylistEditListIntent.OnClickFullDeleteAudioMediaList) },
         deviceCount = checkedDeviceCount,
         redownloadableCount = checkedRedownloadableCount,
+        melodyProjectCount = checkedMelodyProjectCount,
+        isSecret = headerData.isSecretPlaylist,
     )
 
     RemoveAudioMediaFromPlaylistDialog(
@@ -185,22 +183,7 @@ fun PlaylistEditScreen(
                 onClearSelection = { sendIntent(PlaylistEditListIntent.OnClickClearCheckedItemList) },
                 actions = {
                     if (checkedItemCount > 0) {
-                        // 휴지통만 두면 "플레이리스트에서 빼기" 로 읽힐 수 있어 글자로 못 박는다.
-                        TextButton(
-                            modifier = Modifier.padding(end = 4.dp),
-                            colors = JellyTubeButtonColors.destructiveText(),
-                            onClick = { isShowDialog = true },
-                        ) {
-                            Icon(
-                                modifier = Modifier.size(20.dp),
-                                imageVector = Icons.Rounded.DeleteOutline,
-                                contentDescription = null,
-                            )
-                            Text(
-                                modifier = Modifier.padding(start = 4.dp),
-                                text = "파일 삭제",
-                            )
-                        }
+                        DeleteFileAction(onClick = { isShowDialog = true })
                     }
                 },
             )

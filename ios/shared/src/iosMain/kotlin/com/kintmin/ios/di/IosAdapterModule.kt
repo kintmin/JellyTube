@@ -15,6 +15,8 @@ import com.kintmin.ios.adapter.in_process.IosStartAnomalyDataCheck
 import com.kintmin.ios.adapter.in_process.IosStartAudioEditSave
 import com.kintmin.ios.adapter.in_process.IosStartLyricsVariantCreation
 import com.kintmin.ios.adapter.in_process.IosStartYoutubeDownload
+import com.kintmin.ios.adapter.avfaudio.IosMelodyPlayer
+import com.kintmin.ios.adapter.in_process.IosStartMelodySave
 import com.kintmin.ios.adapter.swift.IosKaraokePlayer
 import com.kintmin.ios.adapter.swift.IosMigrationSourceDiscovery
 import com.kintmin.ios.adapter.swift.IosPlaybackController
@@ -31,12 +33,14 @@ import com.kintmin.presentation.port.background_work.BulkDownloadKeepAlive
 import com.kintmin.presentation.port.local_network.DataMigrationSendController
 import com.kintmin.presentation.port.local_network.FileShareServerController
 import com.kintmin.presentation.port.playback.KaraokePlayer
+import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.port.background_work.MigrationReceiveKeepAlive
 import com.kintmin.presentation.port.local_network.MigrationSourceDiscovery
 import com.kintmin.presentation.port.playback.PlaybackController
 import com.kintmin.presentation.port.background_work.RunningTaskMonitor
 import com.kintmin.presentation.port.background_work.StartAnomalyDataCheck
 import com.kintmin.presentation.port.background_work.StartAudioEditSave
+import com.kintmin.presentation.port.background_work.StartMelodySave
 import com.kintmin.presentation.port.background_work.StartLyricsVariantCreation
 import com.kintmin.presentation.port.background_work.StartYoutubeDownload
 import com.kintmin.presentation.port.sensor.StepMeasurementController
@@ -54,6 +58,7 @@ internal fun iosAdapterModule(
     single<MigrationSourceDiscovery> { IosMigrationSourceDiscovery(migrationSourceBrowserBridge) }
     single<AudioPreviewPlayer> { IosAudioPreviewPlayer() }
     factory<KaraokePlayer> { IosKaraokePlayer(karaokePlayerBridge) }
+    factory<MelodyPlayer> { IosMelodyPlayer() }
     if (EditionFeatures.STEP_COUNT) {
         single<StepMeasurementController> { IosStepMeasurementController(get(), get(), get(), get(), get(AppScope)) }
     } else {
@@ -68,9 +73,10 @@ internal fun iosAdapterModule(
     single<StartAnomalyDataCheck> { IosStartAnomalyDataCheck(get(), get(), get(), get(AppScope)) }
     single<StartLyricsVariantCreation> { IosStartLyricsVariantCreation(get(), get(), get(), get(AppScope)) }
     single<StartAudioEditSave> { IosStartAudioEditSave(get(), get(), get(), get(), get(), get(AppScope)) }
+    single<StartMelodySave> { IosStartMelodySave(get(), get(), get(), get(), get(AppScope)) }
     single<MigrationReceiveKeepAlive> { IosMigrationReceiveKeepAlive() }
     single<BulkDownloadKeepAlive> { IosBulkDownloadKeepAlive() }
     single<DataMigrationSendController> { IosDataMigrationSendController(get(), get(), get()) }
-    single<RunningTaskMonitor> { IosRunningTaskMonitor(get(), get()) }
+    single<RunningTaskMonitor> { IosRunningTaskMonitor(get(), get(), get()) }
     single<IosRainEffectViewFactory> { IosRainEffectViewAdapter(rainEffectBridge) }
 }

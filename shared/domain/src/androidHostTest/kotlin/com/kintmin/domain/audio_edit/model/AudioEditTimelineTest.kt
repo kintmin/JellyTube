@@ -379,4 +379,15 @@ class AudioEditTimelineTest {
         )
         assertTrue(result.seamPositionsMs.isEmpty())
     }
+
+    @Test
+    fun `보장한 자리까지는 짧은 원본도 통째로 옮기고 원본을 다시 맞춰도 그 자리에 남는다`() {
+        val short = AudioEditTimeline.initial(originDurationMs = 1_000, guaranteedEndMs = 60_000)
+
+        val moved = short.move(index = 0, toPositionMs = 50_000)
+
+        assertEquals(listOf(clip(0, 1_000, positionMs = 50_000)), moved.clips)
+        assertEquals(51_000, moved.clampTo(990).endMs)
+        assertFalse(short.isDirty)
+    }
 }

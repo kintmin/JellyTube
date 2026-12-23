@@ -4,6 +4,7 @@ import com.kintmin.domain.audio_edit.repository.AudioEditRepository
 import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.common.suspendRunCatching
+import com.kintmin.domain.melody_studio.repository.MelodyProjectRepository
 import com.kintmin.domain.playlist.repository.PlaylistRepository
 import com.kintmin.domain.thumbnail_edit.repository.ThumbnailEditRepository
 import com.kintmin.log.AppLog
@@ -17,6 +18,7 @@ class CleanupAnomalousDataUseCase constructor(
     private val playlistRepository: PlaylistRepository,
     private val audioEditRepository: AudioEditRepository,
     private val thumbnailEditRepository: ThumbnailEditRepository,
+    private val melodyProjectRepository: MelodyProjectRepository,
     private val appLog: AppLog,
 ) {
 
@@ -39,9 +41,11 @@ class CleanupAnomalousDataUseCase constructor(
 
         appLog.sendDebugLog(DebugLog(LogTag.AUDIO_MEDIA, "track 연결 없는 음원 정리 완료"))
 
-        // 렌더 중이거나 DB 연결 직전인 편집본·썸네일은 아직 참조가 없어 고아로 보인다.
-        if (audioEditRepository.observeSavingAudioMediaIds().first().isNotEmpty()) {
-            appLog.sendDebugLog(DebugLog(LogTag.AUDIO_MEDIA, "편집본 저장 중이라 DB 연결 없는 파일 정리 건너뜀"))
+        // 렌더 중이거나 DB 연결 직전인 편집본·썸네일·멜로디는 아직 참조가 없어 고아로 보인다.
+        if (audioEditRepository.observeSavingAudioMediaIds().first().isNotEmpty() ||
+            melodyProjectRepository.observeSavingProjectIds().first().isNotEmpty()
+        ) {
+            appLog.sendDebugLog(DebugLog(LogTag.AUDIO_MEDIA, "편집본이나 멜로디 저장 중이라 DB 연결 없는 파일 정리 건너뜀"))
             return@suspendRunCatching orphanMediaList.size
         }
 
@@ -71,7 +75,13 @@ class CleanupAnomalousDataUseCase constructor(
 
         appLog.sendDebugLog(DebugLog(LogTag.AUDIO_MEDIA, "DB 연결 없는 파일 정리 완료"))
 
-        val anomalyCount = orphanMediaList.size + orphanFileFullPaths.size
+        // 읽지 못하는 프로젝트가 있으면 멈춘다. 앞에서 끝난 정리까지 실패로 알리지 않는다.
+        val unusedMaterialCount = melodyProjectRepository.deleteUnusedMaterials()
+            .onFailure { appLog.sendErrorLog(ErrorLog(LogTag.AUDIO_MEDIA, "쓰지 않는 멜로디 음원 정리 실패", it)) }
+            .getOrDefault(0)
+        appLog.sendDebugLog(DebugLog(LogTag.AUDIO_MEDIA, "쓰지 않는 멜로디 음원 정리 완료: $unusedMaterialCount"))
+
+        val anomalyCount = orphanMediaList.size + orphanFileFullPaths.size + unusedMaterialCount
         anomalyCount
     }.onFailure {
         appLog.sendErrorLog(ErrorLog(LogTag.AUDIO_MEDIA, "이상 데이터 정리 실패", it))

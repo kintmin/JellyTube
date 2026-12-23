@@ -11,6 +11,11 @@ import com.kintmin.presentation.ui.thumbnail_edit.tool.ThumbnailTool
 data class ThumbnailEditUiState(
     val isLoading: Boolean,
     val isSaving: Boolean,
+    val isSavingToDevice: Boolean,
+    val isPlaylist: Boolean,
+    /** 고른 사진이나 저장해 둔 편집이 있는지. */
+    val hasSavedChange: Boolean,
+    val canRestoreOriginal: Boolean,
     /** 고른 도구. 고르지 않았으면 보기만 한다. */
     val tool: ThumbnailTool?,
     /** 고른 도구의 설정 패널이 펼쳐져 있는지. 캔버스를 만지면 접혀 툴바만 남는다. */
@@ -36,6 +41,15 @@ data class ThumbnailEditUiState(
     /** 레이어가 가리키는 그림을 미리 읽어 둔 것. 제스처마다 다시 읽지 않는다. */
     val images: Map<String, ImageBitmap>,
 ) {
+
+    /** 이때 화면이 닫히면 하던 저장이 끊긴다. */
+    val isBusy: Boolean get() = isSaving || isSavingToDevice
+
+    val canSave: Boolean get() = !isLoading && !isBusy
+
+    val canSaveDraft: Boolean get() = isDirty && canSave
+
+    val canRevert: Boolean get() = (hasSavedChange || isDirty) && canRestoreOriginal && canSave
 
     /** 펜 전용일 때 펜과 지우개는 펜으로만 긋고, 손가락은 캔버스를 민다. */
     val isFingerPanOnly: Boolean
@@ -97,6 +111,10 @@ data class ThumbnailEditUiState(
         fun initial() = ThumbnailEditUiState(
             isLoading = true,
             isSaving = false,
+            isSavingToDevice = false,
+            isPlaylist = false,
+            hasSavedChange = false,
+            canRestoreOriginal = true,
             tool = null,
             isToolPanelExpanded = true,
             isStylusDetected = false,

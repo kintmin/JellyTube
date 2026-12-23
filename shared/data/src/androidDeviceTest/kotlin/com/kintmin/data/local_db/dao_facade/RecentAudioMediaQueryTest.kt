@@ -7,8 +7,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_db.model.AudioMediaEntity
+import com.kintmin.data.local_db.model.PlaylistThumbnailEditEntity
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
+import com.kintmin.domain.device_transfer.model.MigrationEditProject
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
 import com.kintmin.domain.device_transfer.model.MigrationTrack
@@ -51,6 +53,7 @@ class RecentAudioMediaQueryTest {
             stepDao = db.stepDao(),
             karaokePitchDao = db.karaokePitchDao(),
             listenEventDao = db.listenEventDao(),
+            melodyProjectDao = db.melodyProjectDao(),
         )
     }
 
@@ -93,9 +96,13 @@ class RecentAudioMediaQueryTest {
         val secret = addAudioMedia("비밀곡", createdTime = 2_000)
         facade.addTrack(playlistId = secretPlaylistId, audioMediaIdList = listOf(secret))
         db.audioMediaDao().updateLyricsEditedTime(secret, 5_000)
+        facade.saveAudioEditTimeline(secret, "{}")
+        facade.saveThumbnailEditDocument(secret, "{}")
 
         assertEquals(listOf("보통"), recentlyAddedNames())
         assertEquals(emptyList<String>(), db.audioMediaDao().getRecentlyLyricsEditedListFlow(0, 5).first())
+        assertEquals(emptyList<String>(), db.audioMediaDao().getRecentlyAudioEditedListFlow(0, 5).first())
+        assertEquals(emptyList<String>(), db.audioMediaDao().getRecentlyThumbnailEditedListFlow(0, 5).first())
     }
 
     @Test
@@ -122,12 +129,58 @@ class RecentAudioMediaQueryTest {
     @Test
     fun 편집본을_되돌리면_편집_시각도_비운다() = runTest {
         val id = addAudioMedia("곡")
-        facade.applyEditedAudio(id, "edited.m4a", 5L, "{}")
+        facade.applyEditedAudio(id, null, "edited.m4a", 5L, "{}")
         assertEquals(1, db.audioMediaDao().getRecentlyAudioEditedListFlow(0, 5).first().size)
 
         facade.clearEditedAudio(id)
 
         assertNull(db.audioMediaDao().getDataById(id).audioEditedTime)
+    }
+
+    @Test
+    fun 임시_저장한_음원은_재생_파일을_바꾸지_않고_편집한_목록에_나온다() = runTest {
+        val id = addAudioMedia("곡")
+
+        facade.saveAudioEditTimeline(id, "{}")
+
+        val saved = db.audioMediaDao().getRecentlyAudioEditedListFlow(0, 5).first().single()
+        assertEquals(id, saved.id)
+        assertNull(saved.editedAudioFileNameWithExt)
+        assertEquals("{}", db.audioEditProjectDao().getByAudioMediaId(id)?.timelineJson)
+    }
+
+    @Test
+    fun 임시_저장한_썸네일은_되돌리면_목록에서_빠지고_편집도_사라진다() = runTest {
+        val id = addAudioMedia("곡")
+        facade.saveThumbnailEditDocument(id, "{}")
+        val saved = db.audioMediaDao().getRecentlyThumbnailEditedListFlow(0, 5).first().single()
+        assertEquals(id, saved.id)
+        assertNull(saved.customImageFileNameWithExt)
+
+        facade.clearCustomImage(id)
+
+        assertEquals(emptyList<String>(), db.audioMediaDao().getRecentlyThumbnailEditedListFlow(0, 5).first().map { it.name })
+        assertNull(db.thumbnailEditProjectDao().getByAudioMediaId(id))
+    }
+
+    @Test
+    fun 표지를_고른_적_없는_플레이리스트도_되돌리면_임시_저장이_사라진다() = runTest {
+        val playlistId = facade.addPlaylist(title = "목록", type = PlaylistType.USER)
+        db.thumbnailEditProjectDao().upsert(PlaylistThumbnailEditEntity(playlistId = playlistId, documentJson = "{}"))
+
+        facade.resetPlaylistImage(playlistId)
+
+        assertNull(db.thumbnailEditProjectDao().getByPlaylistId(playlistId))
+    }
+
+    @Test
+    fun 옮겨_온_임시_저장은_편집본이_없어도_편집한_시각을_이어받는다() = runTest {
+        facade.ensureSystemPlaylists()
+        val snapshot = editedSnapshot().copy(editProjects = listOf(MigrationEditProject(audioMediaId = 101, timelineJson = "{}")))
+
+        facade.applyMigrationPlan(MigrationPlanner.plan(snapshot, facade.fetchMigrationSnapshot()))
+
+        assertEquals(5_000L, db.audioMediaDao().getAll().single { it.name == "빠짐" }.audioEditedTime)
     }
 
     @Test

@@ -31,6 +31,7 @@ class WorkResultNoticeTest {
             WorkResultNotice.LyricsVariantCreation.Failure(LyricsVariant.TRANSLITERATION),
             WorkResultNotice.AnomalyCheck.Failure,
             WorkResultNotice.AudioEditSave.Failure,
+            WorkResultNotice.MelodySave.Failure,
         ).forEach { notice ->
             assertEquals(NavigationEvent.NavigateToSettingAppLog, destinationOf(notice))
         }
