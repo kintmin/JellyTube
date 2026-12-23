@@ -28,6 +28,8 @@ fun ChordPasteScreen(
         viewModel.eventFlow.collect { event ->
             when (event) {
                 is ChordStudioEvent.Paste -> onPaste(event.chords)
+                // 새 프로젝트로 보내는 길은 만들던 곡이 없을 때만 있다.
+                is ChordStudioEvent.NavigateToMelodyEdit, is ChordStudioEvent.ShowToast -> Unit
             }
         }
     }

@@ -7,6 +7,7 @@ import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.ChordTempo
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.ScaleChange
 import com.kintmin.domain.chord_studio.rule.chords
@@ -19,6 +20,9 @@ import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.domain.melody_studio.model.MelodyScore.Companion.TICKS_PER_BAR
+import com.kintmin.domain.melody_studio.repository.MelodyProjectRepository
+import com.kintmin.domain.melody_studio.usecase.CreateMelodyProjectUseCase
+import com.kintmin.domain.melody_studio.usecase.FetchUnfinishedMelodyProjectsFlowUseCase
 import com.kintmin.musictheory.ChordConnection
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.PitchLetter
@@ -27,12 +31,14 @@ import com.kintmin.musictheory.Scale
 import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.port.playback.PlaybackController
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -68,7 +74,22 @@ class ChordStudioViewModelTest {
     private val major = ChordSample.Single(ChordKind.MAJOR)
     private val minor = ChordSample.Single(ChordKind.MINOR)
 
-    private fun viewModel() = ChordStudioViewModel(melodyPlayer, playbackController)
+    private val createdScores = mutableListOf<MelodyScore>()
+    private var creation = Result.success(PROJECT_ID)
+    private val melodyProjectRepository = mockk<MelodyProjectRepository> {
+        every { observeUnfinishedProjects() } returns flowOf(emptyList())
+        coEvery { createProject(any(), any()) } answers {
+            createdScores += secondArg<MelodyScore>()
+            creation
+        }
+    }
+
+    private fun viewModel() = ChordStudioViewModel(
+        melodyPlayer,
+        playbackController,
+        FetchUnfinishedMelodyProjectsFlowUseCase(melodyProjectRepository),
+        CreateMelodyProjectUseCase(melodyProjectRepository),
+    )
 
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -353,6 +374,44 @@ class ChordStudioViewModelTest {
         assertFalse(isSounding)
     }
 
+    @Test
+    fun `보낸 프로젝트는 빠르기와 소리와 음표가 마지막에 들은 그대로다`() = runTest(dispatcher) {
+        val varied = ChordSample.Varied(
+            ChordProgression(ChordKind.MAJOR),
+            ChordVariation(pattern = ChordPattern.ALEATORIC, tempo = ChordTempo.FAST),
+        )
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnSelectInstrument(MelodyInstrument.BASS))
+        viewModel.sendIntent(ChordStudioIntent.OnClickSample(varied))
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickSend(varied))
+        viewModel.sendIntent(ChordStudioIntent.OnConfirmSend("이름"))
+
+        assertEquals(listOf(playedScore), createdScores)
+        assertEquals(ChordStudioEvent.NavigateToMelodyEdit(PROJECT_ID), viewModel.eventFlow.first())
+    }
+
+    @Test
+    fun `이름을 정하고 잇달아 눌러도 프로젝트는 하나만 생긴다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnClickSend(major))
+
+        repeat(2) { viewModel.sendIntent(ChordStudioIntent.OnConfirmSend("이름")) }
+
+        assertEquals(1, createdScores.size)
+    }
+
+    @Test
+    fun `프로젝트를 만들지 못하면 옮겨 가지 않고 알린다`() = runTest(dispatcher) {
+        creation = Result.failure(IllegalStateException())
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnClickSend(major))
+
+        viewModel.sendIntent(ChordStudioIntent.OnConfirmSend("이름"))
+
+        assertTrue(viewModel.eventFlow.first() is ChordStudioEvent.ShowToast)
+    }
+
     /** 마디마다 음이 하나씩 있는 곡의 세 번째 마디. */
     private val bass = MelodyNoteLayer(MelodyInstrument.BASS, List(8) { MelodyNote(it * TICKS_PER_BAR, TICKS_PER_BAR, midi = 40) })
     private val placement = ChordPlacement(MelodyScore(layers = listOf(bass)), layerIndex = null, startTick = 2 * TICKS_PER_BAR)
@@ -417,4 +476,8 @@ class ChordStudioViewModelTest {
 
     private fun scoreOf(sample: ChordSample, viewModel: ChordStudioViewModel) =
         performChords(sample, viewModel.uiState.value.pattern, viewModel.uiState.value.instrument).score
+
+    private companion object {
+        const val PROJECT_ID = 7
+    }
 }

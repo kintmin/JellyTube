@@ -25,6 +25,11 @@ sealed interface ChordStudioIntent {
 
     data class OnClickPaste(val sample: ChordSample) : ChordStudioIntent, ThrottledIntent
 
+    /** 들은 그대로 새 멜로디 프로젝트로 보낸다. */
+    data class OnClickSend(val sample: ChordSample) : ChordStudioIntent
+    data class OnConfirmSend(val name: String) : ChordStudioIntent
+    data object OnDismissSend : ChordStudioIntent
+
     data class OnSelectFeeling(val feeling: ChordFeeling?) : ChordStudioIntent
     data class OnSelectStyle(val style: ChordStyle?) : ChordStudioIntent
     data class OnSelectPattern(val pattern: ChordPattern) : ChordStudioIntent

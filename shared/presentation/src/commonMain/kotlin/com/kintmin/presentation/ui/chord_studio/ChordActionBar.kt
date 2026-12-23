@@ -33,7 +33,9 @@ import com.kintmin.presentation.ui.chord_studio.text.barLabel
 internal fun ChordActionBar(data: ChordStudioUiState, sendIntent: (ChordStudioIntent) -> Unit) {
     val varied = data.varied ?: return
     val placement = data.placement
-    if (data.stage == Stage.VARYING && placement == null) return
+    val shown = if (data.stage == Stage.LINKING) ChordSample.Linked(varied.progression) else varied
+    val send = { sendIntent(ChordStudioIntent.OnClickSend(shown)) }
+    val startVarying = { sendIntent(ChordStudioIntent.OnChangeStage(Stage.VARYING)) }
     BottomActionBar {
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -41,7 +43,6 @@ internal fun ChordActionBar(data: ChordStudioUiState, sendIntent: (ChordStudioIn
         ) {
             // 글자가 다 들어갈 너비로 줄을 나눠야 큰 글자에서 잘리지 않고 버튼째 줄을 넘긴다.
             val buttonModifier = Modifier.weight(1f).width(IntrinsicSize.Max)
-            val startVarying = { sendIntent(ChordStudioIntent.OnChangeStage(Stage.VARYING)) }
             when {
                 data.stage == Stage.CHOOSING -> BottomActionButton(
                     modifier = buttonModifier,
@@ -49,7 +50,12 @@ internal fun ChordActionBar(data: ChordStudioUiState, sendIntent: (ChordStudioIn
                     onClick = { sendIntent(ChordStudioIntent.OnChangeStage(Stage.LINKING)) },
                 )
 
-                placement == null -> BottomActionButton(modifier = buttonModifier, text = "변주하기", onClick = startVarying)
+                placement == null && data.stage == Stage.LINKING -> {
+                    SecondaryActionButton(text = SEND_TEXT, onClick = send)
+                    BottomActionButton(modifier = buttonModifier, text = "변주하기", onClick = startVarying)
+                }
+
+                placement == null -> BottomActionButton(modifier = buttonModifier, text = SEND_TEXT, onClick = send)
 
                 else -> {
                     if (data.stage == Stage.LINKING) {
@@ -58,16 +64,15 @@ internal fun ChordActionBar(data: ChordStudioUiState, sendIntent: (ChordStudioIn
                     BottomActionButton(
                         modifier = buttonModifier,
                         text = "${placement.barLabel}에 붙이기",
-                        onClick = {
-                            val sample = if (data.stage == Stage.LINKING) ChordSample.Linked(varied.progression) else varied
-                            sendIntent(ChordStudioIntent.OnClickPaste(sample))
-                        },
+                        onClick = { sendIntent(ChordStudioIntent.OnClickPaste(shown)) },
                     )
                 }
             }
         }
     }
 }
+
+private const val SEND_TEXT = "멜로디 만들기로 보내기"
 
 /** 목록 위에 떠 있어 바탕이 비치지 않아야 한다. */
 @Composable

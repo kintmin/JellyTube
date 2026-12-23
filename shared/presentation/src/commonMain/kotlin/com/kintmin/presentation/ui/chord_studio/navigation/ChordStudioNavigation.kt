@@ -14,8 +14,9 @@ fun NavController.navigateToChordStudioScreen(navOptions: NavOptions) = navigate
 
 fun NavGraphBuilder.chordStudioScreen(
     navigateToBack: () -> Unit,
+    navigateToMelodyEdit: (projectId: Int) -> Unit,
 ) {
     composable<ChordStudioScreenRoute> {
-        ChordStudioScreen(navigateToBack = navigateToBack)
+        ChordStudioScreen(navigateToBack = navigateToBack, navigateToMelodyEdit = navigateToMelodyEdit)
     }
 }

@@ -12,6 +12,9 @@ import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.domain.melody_studio.port.MelodyPcm
+import com.kintmin.domain.melody_studio.rule.MelodyProjectName
+import com.kintmin.domain.melody_studio.usecase.CreateMelodyProjectUseCase
+import com.kintmin.domain.melody_studio.usecase.FetchUnfinishedMelodyProjectsFlowUseCase
 import com.kintmin.presentation.mvi.EditHistory
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.playback.MelodyPlayer
@@ -23,6 +26,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -32,6 +36,8 @@ import kotlin.time.Duration.Companion.milliseconds
 class ChordStudioViewModel(
     private val melodyPlayer: MelodyPlayer,
     private val playbackController: PlaybackController,
+    private val fetchUnfinishedMelodyProjectsFlowUseCase: FetchUnfinishedMelodyProjectsFlowUseCase,
+    private val createMelodyProjectUseCase: CreateMelodyProjectUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ChordStudioUiState())
@@ -79,6 +85,10 @@ class ChordStudioViewModel(
                 _uiState.update { it.copy(openedSample = null) }
                 eventChannel.trySend(ChordStudioEvent.Paste(perform(intent.sample)))
             }
+
+            is ChordStudioIntent.OnClickSend -> askName(intent.sample)
+            is ChordStudioIntent.OnConfirmSend -> send(intent.name)
+            ChordStudioIntent.OnDismissSend -> _uiState.update { it.copy(sending = null) }
 
             is ChordStudioIntent.OnSelectFeeling -> changeSamples { it.copy(feeling = intent.feeling) }
             is ChordStudioIntent.OnSelectStyle -> changeSamples { it.copy(style = intent.style) }
@@ -139,6 +149,29 @@ class ChordStudioViewModel(
 
             ChordStudioIntent.OnDismissTechnique -> _uiState.update { it.copy(openedTechnique = null) }
             ChordStudioIntent.OnStop -> stop()
+        }
+    }
+
+    private fun askName(sample: ChordSample) {
+        stop()
+        viewModelScope.launch {
+            val existingNames = fetchUnfinishedMelodyProjectsFlowUseCase().first().map { it.name }
+            _uiState.update { it.copy(sending = ChordStudioUiState.Sending(sample, MelodyProjectName.suggest(existingNames))) }
+        }
+    }
+
+    private fun send(name: String) {
+        val sample = _uiState.value.sending?.sample ?: return
+        _uiState.update { it.copy(sending = null) }
+        val score = perform(sample).score
+        viewModelScope.launch {
+            createMelodyProjectUseCase(name, score)
+                .onSuccess { eventChannel.send(ChordStudioEvent.NavigateToMelodyEdit(it)) }
+                .onFailure {
+                    eventChannel.send(
+                        ChordStudioEvent.ShowToast("프로젝트를 만들지 못했습니다. 저장 공간을 확인하고 다시 시도해 주세요."),
+                    )
+                }
         }
     }
 

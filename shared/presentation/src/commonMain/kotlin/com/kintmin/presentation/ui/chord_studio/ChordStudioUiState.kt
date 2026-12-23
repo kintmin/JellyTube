@@ -41,6 +41,8 @@ data class ChordStudioUiState(
     val chosenVariation: ChordVariation? = null,
     val techniqueGroup: ChordTechniqueGroup? = null,
     val openedTechnique: ChordTechnique? = null,
+    /** 새 프로젝트로 보내려고 이름을 정하는 동안에만 있다. */
+    val sending: Sending? = null,
 ) {
     val chords: List<ChordKind> = recommendChords(feeling, style)
 
@@ -89,6 +91,9 @@ data class ChordStudioUiState(
         LINKING(previous = CHOOSING),
         VARYING(previous = LINKING),
     }
+
+    /** [initialName] 은 이름 칸에 미리 채워 둘 이름이다. */
+    data class Sending(val sample: ChordSample, val initialName: String)
 
     /** [sample] 의 [index] 번째 화음이 울리고 있다. */
     data class Sounding(val sample: ChordSample, val index: Int)

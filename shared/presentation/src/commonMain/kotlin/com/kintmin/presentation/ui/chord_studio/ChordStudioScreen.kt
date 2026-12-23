@@ -14,6 +14,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -35,7 +36,9 @@ import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.rule.example
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.component.dialog.MelodyNameDialog
 import com.kintmin.presentation.layout.isLandscapeWindow
+import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.detail.ChordDetailSheet
 import com.kintmin.presentation.ui.chord_studio.detail.TechniqueDetailSheet
@@ -51,9 +54,19 @@ import com.kintmin.presentation.ui.chord_studio.vary.techniqueItems
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun ChordStudioScreen(navigateToBack: () -> Unit) {
+fun ChordStudioScreen(navigateToBack: () -> Unit, navigateToMelodyEdit: (projectId: Int) -> Unit) {
     val viewModel = koinViewModel<ChordStudioViewModel>()
     val data by viewModel.uiState.collectAsState()
+    val toaster = rememberToaster()
+    LaunchedEffect(Unit) {
+        viewModel.eventFlow.collect { event ->
+            when (event) {
+                is ChordStudioEvent.NavigateToMelodyEdit -> navigateToMelodyEdit(event.projectId)
+                is ChordStudioEvent.ShowToast -> toaster.show(event.message)
+                is ChordStudioEvent.Paste -> Unit
+            }
+        }
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.sendIntent(ChordStudioIntent.OnStop) }
     ChordStudioScreen(navigateToBack = navigateToBack, data = data, sendIntent = viewModel::sendIntent)
 }
@@ -90,6 +103,12 @@ fun ChordStudioScreen(
             onDismissRequest = { sendIntent(ChordStudioIntent.OnDismissChord) },
         )
     }
+    MelodyNameDialog(
+        initialName = data.sending?.initialName,
+        isNew = true,
+        onDismiss = { sendIntent(ChordStudioIntent.OnDismissSend) },
+        onConfirm = { sendIntent(ChordStudioIntent.OnConfirmSend(it)) },
+    )
     val varied = data.varied
     if (varied != null) {
         data.openedTechnique?.let { technique ->

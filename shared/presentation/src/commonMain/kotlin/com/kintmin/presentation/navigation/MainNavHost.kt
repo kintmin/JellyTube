@@ -394,6 +394,9 @@ fun MainNavHost(
         )
         chordStudioScreen(
             navigateToBack = { navController.popBackStack() },
+            navigateToMelodyEdit = { projectId ->
+                navController.navigateToMelodyEditScreen(projectId, singleTopRestoring)
+            },
         )
         karaokePitchScreen(
             navigateToBack = { navController.popBackStack() },
