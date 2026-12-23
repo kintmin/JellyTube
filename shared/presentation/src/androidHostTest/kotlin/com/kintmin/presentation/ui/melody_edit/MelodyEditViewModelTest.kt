@@ -366,13 +366,15 @@ class MelodyEditViewModelTest {
     }
 
     @Test
-    fun `복제할 자리에 이미 있는 음표와 겹쳐 쌓이지 않는다`() {
+    fun `복제할 자리에 같은 음표가 이미 있으면 겹쳐 쌓지 않고 거기서 이어 반복한다`() {
         val viewModel = drumViewModel(0 to 36, beat to 36)
         viewModel.selectBox(ticks = 0..1, rows = 5..5)
 
         viewModel.sendIntent(MelodyEditIntent.OnClickDuplicateNotes)
-
         assertEquals(listOf(0, beat), viewModel.notes.map { it.startTick })
+
+        viewModel.sendIntent(MelodyEditIntent.OnClickDuplicateNotes)
+        assertEquals(listOf(0, beat, beat * 2), viewModel.notes.map { it.startTick })
     }
 
     @Test

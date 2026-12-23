@@ -513,7 +513,13 @@ class MelodyEditViewModel(
         val before = _uiState.value
         if (before.isLoading) return false
         val after = transform(before)
-        if (after.score == before.score) return false
+        if (after.score == before.score) {
+            // 똑같은 음표가 이미 있는 자리에 복제하면 악보는 그대로여도 선택은 복제본으로 옮겨 가야 한다
+            _uiState.update {
+                it.copy(selectedNoteIndices = after.selectedNoteIndices, duplicatedTicks = after.duplicatedTicks)
+            }
+            return false
+        }
         if (isGesture) history.recordOnce(before.score) else history.record(before.score)
         publish(after)
         return true
