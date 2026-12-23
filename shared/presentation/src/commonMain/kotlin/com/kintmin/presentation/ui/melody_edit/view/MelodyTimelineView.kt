@@ -6,10 +6,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.presentation.animation.rememberExtrapolatedPositionMs
+import com.kintmin.presentation.component.audio_timeline.baselineSnapTargetsMs
 import com.kintmin.presentation.gesture.timeline.rememberTimelineEdgeAutoScroller
 import com.kintmin.presentation.gesture.timeline.rememberTimelineViewportState
 import com.kintmin.presentation.ui.melody_edit.MelodyEditIntent
@@ -37,24 +40,18 @@ internal fun MelodyTimelineView(data: MelodyEditUiState, sendIntent: (MelodyEdit
     }
 
     val openedLayer = data.openedLayer
-    val openedAudioLayer = data.openedAudioLayer
-    if (openedAudioLayer != null) {
-        MelodyAudioLayerView(
-            modifier = modifier,
-            data = data,
-            layer = openedAudioLayer,
-            viewport = viewport,
-            positionMs = positionMs,
-            sendIntent = sendIntent,
-        )
-        return
+    val beatsMs = remember(data.score.bpm, data.timelineMs) {
+        (0..data.score.tickAt(data.timelineMs) step MelodyNote.TICKS_PER_BEAT).map(data.score::msOf)
     }
+    val selectedTimeline = data.selectedAudioLayer?.timeline
+    val snapTargetsMs = remember(selectedTimeline, beatsMs) { selectedTimeline?.let { it.baselineSnapTargetsMs() + beatsMs }.orEmpty() }
     Column(modifier = modifier) {
         MelodyRulerView(
             modifier = Modifier.padding(start = if (openedLayer != null) ROLL_KEY_WIDTH else LAYER_HEADER_WIDTH),
             viewport = viewport,
             score = data.score,
             positionMs = positionMs,
+            snapTargetsMs = snapTargetsMs,
             onSeek = { sendIntent(MelodyEditIntent.OnSeek(it)) },
             onSeekEnded = { sendIntent(MelodyEditIntent.OnSeekEnded) },
         )
@@ -73,7 +70,9 @@ internal fun MelodyTimelineView(data: MelodyEditUiState, sendIntent: (MelodyEdit
             MelodyLayerListView(
                 modifier = Modifier.weight(1f),
                 data = data,
+                beatsMs = beatsMs,
                 viewport = viewport,
+                autoScroller = autoScroller,
                 scrollState = layerScrollState,
                 positionMs = positionMs,
                 sendIntent = sendIntent,

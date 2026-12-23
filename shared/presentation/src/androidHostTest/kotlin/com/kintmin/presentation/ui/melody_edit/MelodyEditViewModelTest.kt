@@ -515,7 +515,7 @@ class MelodyEditViewModelTest {
     fun `끊긴 음원을 다시 고르면 배치와 소리 크기를 남기고 음원만 바꾼다`() {
         val viewModel = audioViewModel(MelodyMaterial.AppAudio(1), sound = MelodySound.Disconnected)
         viewModel.sendIntent(MelodyEditIntent.OnChangeVolume(0, 0.4f))
-        viewModel.sendIntent(MelodyEditIntent.OnDragClip(0, positionMs = 3_000))
+        viewModel.sendIntent(MelodyEditIntent.OnDragClip(layerIndex = 0, index = 0, positionMs = 3_000))
         val before = viewModel.audioLayer
 
         viewModel.sendIntent(MelodyEditIntent.OnClickAppSong(replacedLayerIndex = 0))
@@ -529,7 +529,7 @@ class MelodyEditViewModelTest {
     fun `조각을 끈 것은 한 번에 되돌리고 되돌린 배치가 저장된다`() {
         val viewModel = audioViewModel(MelodyMaterial.AppAudio(1))
         val before = viewModel.audioLayer
-        (1..5L).forEach { viewModel.sendIntent(MelodyEditIntent.OnDragClip(0, positionMs = it * 100)) }
+        (1..5L).forEach { viewModel.sendIntent(MelodyEditIntent.OnDragClip(layerIndex = 0, index = 0, positionMs = it * 100)) }
         viewModel.sendIntent(MelodyEditIntent.OnGrabEnded)
         viewModel.sendIntent(MelodyEditIntent.OnStop)
 
@@ -538,6 +538,81 @@ class MelodyEditViewModelTest {
 
         assertEquals(before, viewModel.audioLayer)
         assertEquals(viewModel.uiState.value.score, writes.last())
+    }
+
+    @Test
+    fun `조각을 줄이면 곡 끝에 무음이 남지 않는다`() {
+        val viewModel = audioViewModel(MelodyMaterial.AppAudio(1), durationMs = 10_000)
+
+        viewModel.sendIntent(MelodyEditIntent.OnDragClipEdge(layerIndex = 0, index = 0, AudioEditTimeline.Edge.End, ms = 4_000))
+
+        assertEquals(4_000, viewModel.uiState.value.score.endMs)
+    }
+
+    private fun twoAudioLayersViewModel(): MelodyEditViewModel {
+        val materials = listOf(MelodyMaterial.AppAudio(1), MelodyMaterial.AppAudio(2))
+        materials.forEach { sounds[it] = MutableStateFlow(playable) }
+        storedScore = MelodyScore(layers = materials.map { MelodyAudioLayer.initial(it, 10_000) })
+        return viewModel()
+    }
+
+    @Test
+    fun `자르고 지우는 것은 고른 레이어에만 한다`() {
+        val viewModel = twoAudioLayersViewModel()
+        val (first, second) = viewModel.uiState.value.score.layers
+
+        viewModel.sendIntent(MelodyEditIntent.OnSelectClip(layerIndex = 1, index = 0))
+        viewModel.sendIntent(MelodyEditIntent.OnSeek(4_000))
+        viewModel.sendIntent(MelodyEditIntent.OnClickSplitOrMerge)
+        viewModel.sendIntent(MelodyEditIntent.OnSelectClip(layerIndex = 1, index = 1))
+        viewModel.sendIntent(MelodyEditIntent.OnClickDeleteClip)
+
+        val expected = (second as MelodyAudioLayer).let { it.arranged(it.timeline.split(4_000).delete(1)) }
+        assertEquals(listOf(first, expected), viewModel.uiState.value.score.layers)
+    }
+
+    @Test
+    fun `조각을 잡은 사이 레이어가 지워지면 그 자리로 밀려 온 레이어는 건드리지 않는다`() {
+        val viewModel = twoAudioLayersViewModel()
+        val second = viewModel.uiState.value.score.layers[1]
+        viewModel.sendIntent(MelodyEditIntent.OnGrabClip(layerIndex = 0, index = 0))
+
+        viewModel.sendIntent(MelodyEditIntent.OnDeleteLayer(0))
+        viewModel.sendIntent(MelodyEditIntent.OnDragClip(layerIndex = 0, index = 0, positionMs = 2_000))
+        viewModel.sendIntent(MelodyEditIntent.OnGrabEnded)
+
+        assertEquals(listOf(second), viewModel.uiState.value.score.layers)
+        assertEquals(null, viewModel.uiState.value.selectedAudioLayer)
+    }
+
+    @Test
+    fun `끌던 조각을 놓아 버리면 잡기 전의 배치로 돌아간다`() {
+        val viewModel = audioViewModel(MelodyMaterial.AppAudio(1))
+        val before = viewModel.audioLayer
+        viewModel.sendIntent(MelodyEditIntent.OnGrabClip(layerIndex = 0, index = 0))
+        viewModel.sendIntent(MelodyEditIntent.OnDragClipEdge(layerIndex = 0, index = 0, AudioEditTimeline.Edge.End, ms = 4_000))
+
+        viewModel.sendIntent(MelodyEditIntent.OnCancelClipGrab)
+        viewModel.sendIntent(MelodyEditIntent.OnGrabEnded)
+
+        assertEquals(before, viewModel.audioLayer)
+    }
+
+    @Test
+    fun `되돌려서 레이어가 되살아나면 고르지 않은 레이어를 자르지 않는다`() {
+        val material = MelodyMaterial.AppAudio(1)
+        sounds[material] = MutableStateFlow(playable)
+        storedScore = MelodyScore(layers = List(2) { MelodyAudioLayer.initial(material, 10_000) })
+        val viewModel = viewModel()
+        val before = viewModel.uiState.value.score
+        viewModel.sendIntent(MelodyEditIntent.OnDeleteLayer(0))
+        viewModel.sendIntent(MelodyEditIntent.OnSelectClip(layerIndex = 0, index = 0))
+        viewModel.sendIntent(MelodyEditIntent.OnClickUndo)
+
+        viewModel.sendIntent(MelodyEditIntent.OnSeek(4_000))
+        viewModel.sendIntent(MelodyEditIntent.OnClickSplitOrMerge)
+
+        assertEquals(before, viewModel.uiState.value.score)
     }
 
     @Test

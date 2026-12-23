@@ -9,10 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -95,31 +93,7 @@ fun TimelineWaveformView(
             )
         }
 
-        // 조각 블록 — 맞닿은 조각도 틈이 보이도록 양옆을 띄운다
-        val clipInset = 1.5.dp.toPx()
-        val clipCorner = CornerRadius(4.dp.toPx())
-        timeline.groupRanges.forEach { group ->
-            val left = viewport.xOf(timeline.clips[group.first].positionMs) + clipInset
-            val right = viewport.xOf(timeline.clips[group.last].positionEndMs) - clipInset
-            if (right < 0f || left > size.width) return@forEach
-
-            val isSelected = selectedClipIndex in group
-            val clipSize = Size(width = (right - left).coerceAtLeast(1f), height = size.height)
-            drawRoundRect(
-                color = if (isSelected) colors.accentDeep else accentContainer,
-                topLeft = Offset(x = left, y = 0f),
-                size = clipSize,
-                cornerRadius = clipCorner,
-            )
-            drawRoundRect(
-                color = if (isSelected) colors.accentLight else colors.accentContent.copy(alpha = UNSELECTED_CLIP_BORDER_ALPHA),
-                topLeft = Offset(x = left, y = 0f),
-                size = clipSize,
-                cornerRadius = clipCorner,
-                style = Stroke(width = if (isSelected) 2.dp.toPx() else 1.dp.toPx()),
-            )
-        }
-
+        drawClipBlocks(colors = colors, viewport = viewport, timeline = timeline, selectedClipIndex = selectedClipIndex)
         drawWaveformBars(colors = colors, viewport = viewport, waveform = waveform, timeline = timeline)
         drawMergeSeams(colors = colors, viewport = viewport, timeline = timeline)
         drawClipGrips(

@@ -2,9 +2,6 @@ package com.kintmin.presentation.ui.melody_edit.view
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.calculateCentroid
-import androidx.compose.foundation.gestures.calculatePan
-import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
@@ -16,6 +13,7 @@ import com.kintmin.presentation.gesture.timeline.EDGE_TOUCH_RADIUS
 import com.kintmin.presentation.gesture.timeline.TimelineEdgeAutoScroller
 import com.kintmin.presentation.gesture.timeline.TimelineViewportState
 import com.kintmin.presentation.gesture.timeline.edgeTouchRadiusPx
+import com.kintmin.presentation.gesture.timeline.panAndZoom
 import com.kintmin.presentation.ui.melody_edit.MelodySelectionBox
 import kotlin.math.abs
 
@@ -177,19 +175,6 @@ private suspend fun AwaitPointerEventScope.awaitRelease(down: PointerInputChange
         if (event.changes.count { it.pressed } >= 2 || change.isConsumed) return Press.Other
         if (!change.pressed) return Press.Tap
         if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) return Press.Drag
-    }
-}
-
-private suspend fun AwaitPointerEventScope.panAndZoom(viewport: TimelineViewportState, onPanY: (Float) -> Unit) {
-    while (true) {
-        val event = awaitPointerEvent()
-        val pressedCount = event.changes.count { it.pressed }
-        if (pressedCount == 0) break
-        if (pressedCount >= 2) viewport.zoom(zoom = event.calculateZoom(), focusX = event.calculateCentroid().x)
-        val pan = event.calculatePan()
-        viewport.pan(pan.x)
-        onPanY(pan.y)
-        event.changes.forEach(PointerInputChange::consume)
     }
 }
 

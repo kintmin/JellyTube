@@ -20,6 +20,7 @@ sealed interface MelodyEditIntent {
     data class OnToggleMute(val index: Int) : MelodyEditIntent
     data class OnChangeVolume(val index: Int, val volume: Float) : MelodyEditIntent
     data class OnDeleteLayer(val index: Int) : MelodyEditIntent, ThrottledIntent
+    /** 음표 레이어면 음표를 찍는 화면을 열고, 음원 레이어면 목록에서 고른다. */
     data class OnOpenLayer(val index: Int) : MelodyEditIntent
     data object OnCloseLayer : MelodyEditIntent
 
@@ -39,10 +40,14 @@ sealed interface MelodyEditIntent {
     /** 복제본이 보이게 화면을 옮겼다. 비워야 같은 자리에 다시 복제해도 또 옮긴다. */
     data object OnDuplicateShown : MelodyEditIntent
 
-    data class OnSelectClip(val index: Int?) : MelodyEditIntent
-    data class OnDragClipEdge(val index: Int, val edge: AudioEditTimeline.Edge, val ms: Long) : MelodyEditIntent
-    data class OnDragClip(val index: Int, val positionMs: Long) : MelodyEditIntent
-    data class OnDragTimelineEnd(val ms: Long) : MelodyEditIntent
+    data class OnSelectClip(val layerIndex: Int, val index: Int) : MelodyEditIntent
+    data class OnGrabClip(val layerIndex: Int, val index: Int) : MelodyEditIntent
+
+    /** 끌던 조각을 잡기 전으로 되돌린다. */
+    data object OnCancelClipGrab : MelodyEditIntent
+    data object OnClearAudioSelection : MelodyEditIntent
+    data class OnDragClipEdge(val layerIndex: Int, val index: Int, val edge: AudioEditTimeline.Edge, val ms: Long) : MelodyEditIntent
+    data class OnDragClip(val layerIndex: Int, val index: Int, val positionMs: Long) : MelodyEditIntent
 
     /** 듣는 자리에서 자르거나, 맞닿은 두 조각 사이면 병합한다. */
     data object OnClickSplitOrMerge : MelodyEditIntent

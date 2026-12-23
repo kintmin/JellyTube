@@ -43,6 +43,7 @@ import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.ui.melody_edit.dialog.MelodyBpmDialog
 import com.kintmin.presentation.ui.melody_edit.dialog.MelodySaveDialog
 import com.kintmin.presentation.ui.melody_edit.song_picker.MelodySongPickerSheet
+import com.kintmin.presentation.ui.melody_edit.view.MelodyAudioHint
 import com.kintmin.presentation.ui.melody_edit.view.MelodyAudioToolRow
 import com.kintmin.presentation.ui.melody_edit.view.MelodyNoteSelectHint
 import com.kintmin.presentation.ui.melody_edit.view.MelodyNoteToolRow
@@ -162,7 +163,7 @@ fun MelodyEditScreen(
                 }
             } else {
                 LayerToolRow(data = data, sendIntent = sendIntent)
-                if (data.openedLayer != null) MelodyNoteSelectHint()
+                if (data.openedLayer != null) MelodyNoteSelectHint() else if (data.hasAudioLayer) MelodyAudioHint(data)
                 MelodyTransportBar(data = data, onClickBpm = { isShowBpmDialog = true }, sendIntent = sendIntent)
             }
         }
@@ -173,7 +174,8 @@ fun MelodyEditScreen(
 private fun LayerToolRow(data: MelodyEditUiState, sendIntent: (MelodyEditIntent) -> Unit, modifier: Modifier = Modifier) {
     when {
         data.openedLayer != null -> MelodyNoteToolRow(modifier = modifier, data = data, sendIntent = sendIntent)
-        data.openedAudioLayer != null -> MelodyAudioToolRow(modifier = modifier, data = data, sendIntent = sendIntent)
+        // 고를 때마다 나타났다 사라지면 화면이 밀리므로 음원 레이어가 있으면 늘 둔다
+        data.hasAudioLayer -> MelodyAudioToolRow(modifier = modifier, data = data, sendIntent = sendIntent)
     }
 }
 
@@ -216,7 +218,7 @@ private fun MelodyEditScreenAudioPreview() {
     JellyTubeTheme {
         MelodyEditScreen(
             navigateToBack = {},
-            data = MelodyEditUiState.getMock().copy(openedLayerIndex = 2, selectedClipIndex = 0),
+            data = MelodyEditUiState.getMock().copy(selectedAudioLayerIndex = 2, selectedClipIndex = 0),
             sendIntent = {},
         )
     }

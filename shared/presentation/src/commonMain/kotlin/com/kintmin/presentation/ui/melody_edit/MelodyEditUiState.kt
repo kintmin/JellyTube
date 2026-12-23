@@ -24,7 +24,7 @@ data class MelodyEditUiState(
     val isLoading: Boolean = true,
     val name: String = "",
     val score: MelodyScore = MelodyScore(),
-    /** null 이면 레이어 목록을 보인다. */
+    /** 음표를 고치는 레이어. null 이면 레이어 목록을 보인다. */
     val openedLayerIndex: Int? = null,
     val selectedNoteIndices: Set<Int> = emptySet(),
     val selectionBox: MelodySelectionBox? = null,
@@ -43,6 +43,8 @@ data class MelodyEditUiState(
     val hasOriginalSong: Boolean = false,
     val hasAudioEdit: Boolean = false,
     val materials: Map<MelodyMaterial, MelodyMaterialUiState> = emptyMap(),
+    /** 목록에서 바로 고치는 음원 레이어. */
+    val selectedAudioLayerIndex: Int? = null,
     val selectedClipIndex: Int? = null,
     /** 고른 음원을 복사하고 길이를 재는 중. */
     val isAddingAudio: Boolean = false,
@@ -50,7 +52,7 @@ data class MelodyEditUiState(
 ) {
     val openedLayer: MelodyNoteLayer? get() = openedLayerIndex?.let(score.layers::getOrNull) as? MelodyNoteLayer
 
-    val openedAudioLayer: MelodyAudioLayer? get() = openedLayerIndex?.let(score.layers::getOrNull) as? MelodyAudioLayer
+    val selectedAudioLayer: MelodyAudioLayer? get() = selectedAudioLayerIndex?.let(score.layers::getOrNull) as? MelodyAudioLayer
 
     /** 연 레이어의 음표 뒤에 흐리게 깔 레이어. 드럼의 줄은 음높이가 아니라 서로 겹쳐 볼 수 없다. */
     val ghostLayers: List<MelodyNoteLayer>
@@ -72,8 +74,10 @@ data class MelodyEditUiState(
             problemOf(layer)?.takeIf { it.isSaveBlocked }
         }
 
-    val canSplit: Boolean get() = openedAudioLayer?.timeline?.canSplit(positionMs) == true
-    val canMerge: Boolean get() = openedAudioLayer?.timeline?.canMerge(positionMs) == true
+    val hasAudioLayer: Boolean get() = score.layers.any { it is MelodyAudioLayer }
+
+    val canSplit: Boolean get() = selectedAudioLayer?.timeline?.canSplit(positionMs) == true
+    val canMerge: Boolean get() = selectedAudioLayer?.timeline?.canMerge(positionMs) == true
 
     fun titleOf(layer: MelodyLayer): String = when (layer) {
         is MelodyNoteLayer -> layer.instrument.label

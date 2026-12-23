@@ -85,6 +85,9 @@ class MelodyEditViewModel(
     /** 끌기 시작할 때의 음표들. 손가락이 움직인 거리를 여기에 더해야 끄는 동안 반올림이 쌓이지 않는다. */
     private var grabbedNotes: Map<Int, MelodyNote>? = null
 
+    /** 잡은 조각이 있는 레이어의 순번과 잡기 전의 배치. */
+    private var grabbedTimeline: Pair<Int, AudioEditTimeline>? = null
+
     /** 끄는 동안 다른 손가락으로 지우거나 되돌려 순번이 밀렸다. 손을 뗄 때까지 끌기를 받지 않는다. */
     private var isGrabLost = false
 
@@ -165,12 +168,26 @@ class MelodyEditViewModel(
                 it.withLayer(intent.index) { layer -> layer.with(volume = intent.volume) }
             }
 
-            is MelodyEditIntent.OnDeleteLayer -> edit {
-                it.copy(score = it.score.copy(layers = it.score.layers.filterIndexed { index, _ -> index != intent.index }))
+            is MelodyEditIntent.OnDeleteLayer -> {
+                loseGrab()
+                edit {
+                    it.copy(
+                        score = it.score.copy(layers = it.score.layers.filterIndexed { index, _ -> index != intent.index }),
+                        selectedAudioLayerIndex = null,
+                        selectedClipIndex = null,
+                    )
+                }
             }
 
-            is MelodyEditIntent.OnOpenLayer ->
-                _uiState.update { it.copy(openedLayerIndex = intent.index, selectedNoteIndices = emptySet(), selectedClipIndex = null) }
+            is MelodyEditIntent.OnOpenLayer -> _uiState.update {
+                val isAudio = it.score.layers.getOrNull(intent.index) is MelodyAudioLayer
+                it.copy(
+                    openedLayerIndex = intent.index.takeUnless { isAudio },
+                    selectedNoteIndices = emptySet(),
+                    selectedAudioLayerIndex = intent.index.takeIf { isAudio },
+                    selectedClipIndex = null,
+                )
+            }
 
             MelodyEditIntent.OnCloseLayer -> _uiState.update { it.copy(openedLayerIndex = null, selectedNoteIndices = emptySet()) }
 
@@ -185,6 +202,7 @@ class MelodyEditViewModel(
             MelodyEditIntent.OnGrabEnded -> {
                 dropCoveredNotes()
                 grabbedNotes = null
+                grabbedTimeline = null
                 isGrabLost = false
                 history.endGesture()
             }
@@ -203,27 +221,47 @@ class MelodyEditViewModel(
             MelodyEditIntent.OnClickDuplicateNotes -> duplicateNotes()
             MelodyEditIntent.OnDuplicateShown -> _uiState.update { it.copy(duplicatedTicks = null) }
 
-            is MelodyEditIntent.OnSelectClip -> _uiState.update { it.copy(selectedClipIndex = intent.index) }
-            is MelodyEditIntent.OnDragClipEdge -> editTimeline(isGesture = true) { it.resizeEdge(intent.index, intent.edge, intent.ms) }
-            is MelodyEditIntent.OnDragClip -> editTimeline(isGesture = true) { it.move(intent.index, intent.positionMs) }
-            is MelodyEditIntent.OnDragTimelineEnd -> editTimeline(isGesture = true) { it.withEnd(intent.ms) }
+            is MelodyEditIntent.OnSelectClip ->
+                _uiState.update { it.copy(selectedAudioLayerIndex = intent.layerIndex, selectedClipIndex = intent.index) }
+
+            is MelodyEditIntent.OnGrabClip -> {
+                grabbedTimeline = (_uiState.value.score.layers.getOrNull(intent.layerIndex) as? MelodyAudioLayer)
+                    ?.let { intent.layerIndex to it.timeline }
+                _uiState.update { it.copy(selectedAudioLayerIndex = intent.layerIndex, selectedClipIndex = intent.index) }
+            }
+
+            MelodyEditIntent.OnCancelClipGrab -> {
+                val (layerIndex, timeline) = grabbedTimeline ?: return
+                editTimeline(layerIndex, isGesture = true) { timeline }
+            }
+
+            MelodyEditIntent.OnClearAudioSelection ->
+                _uiState.update { it.copy(selectedAudioLayerIndex = null, selectedClipIndex = null) }
+
+            is MelodyEditIntent.OnDragClipEdge -> dragClip(intent.layerIndex) { it.resizeEdge(intent.index, intent.edge, intent.ms) }
+            is MelodyEditIntent.OnDragClip -> dragClip(intent.layerIndex) { it.move(intent.index, intent.positionMs) }
 
             MelodyEditIntent.OnClickSplitOrMerge -> {
+                val layerIndex = _uiState.value.selectedAudioLayerIndex ?: return
                 val positionMs = _uiState.value.positionMs
-                editTimeline { if (it.canMerge(positionMs)) it.merge(positionMs) else it.split(positionMs) }
+                loseGrab()
+                editTimeline(layerIndex) { if (it.canMerge(positionMs)) it.merge(positionMs) else it.split(positionMs) }
                 // 조각의 순번이 밀려 이전 선택이 다른 조각을 가리킬 수 있다.
                 _uiState.update { it.copy(selectedClipIndex = null) }
             }
 
             MelodyEditIntent.OnClickDeleteClip -> {
+                val layerIndex = _uiState.value.selectedAudioLayerIndex ?: return
                 val index = _uiState.value.selectedClipIndex ?: return
-                editTimeline { it.delete(index) }
+                loseGrab()
+                editTimeline(layerIndex) { it.delete(index) }
                 _uiState.update { it.copy(selectedClipIndex = null) }
             }
 
             MelodyEditIntent.OnClickFitToSource -> {
-                val index = _uiState.value.openedLayerIndex ?: return
-                val durationMs = _uiState.value.openedAudioLayer?.let { _uiState.value.materials[it.material]?.durationMs } ?: return
+                val index = _uiState.value.selectedAudioLayerIndex ?: return
+                val durationMs = _uiState.value.selectedAudioLayer?.let { _uiState.value.materials[it.material]?.durationMs } ?: return
+                loseGrab()
                 edit { it.withLayer(index) { layer -> (layer as MelodyAudioLayer).fittedTo(durationMs) } }
                 _uiState.update { it.copy(selectedClipIndex = null) }
             }
@@ -328,15 +366,19 @@ class MelodyEditViewModel(
         }
     }
 
-    private fun editTimeline(isGesture: Boolean = false, transform: (AudioEditTimeline) -> AudioEditTimeline) {
-        val index = _uiState.value.openedLayerIndex ?: return
+    private fun dragClip(layerIndex: Int, transform: (AudioEditTimeline) -> AudioEditTimeline) {
+        if (isGrabLost) return
+        editTimeline(layerIndex, isGesture = true, transform)
+    }
+
+    private fun editTimeline(layerIndex: Int, isGesture: Boolean = false, transform: (AudioEditTimeline) -> AudioEditTimeline) {
         edit(isGesture) { state ->
-            state.withLayer(index) { layer ->
+            state.withLayer(layerIndex) { layer ->
                 if (layer !is MelodyAudioLayer) return@withLayer layer
                 // 원본이 길어졌으면 늘어난 뒤쪽도 끌어낼 수 있게 한다.
                 val durationMs = state.materials[layer.material]?.durationMs ?: 0
                 val timeline = if (durationMs > layer.timeline.originDurationMs) layer.timeline.clampTo(durationMs) else layer.timeline
-                layer.copy(timeline = transform(timeline))
+                layer.arranged(transform(timeline))
             }
         }
     }
@@ -526,8 +568,9 @@ class MelodyEditViewModel(
     }
 
     private fun loseGrab() {
-        if (grabbedNotes != null) isGrabLost = true
+        if (grabbedNotes != null || grabbedTimeline != null) isGrabLost = true
         grabbedNotes = null
+        grabbedTimeline = null
     }
 
     private fun restore(score: MelodyScore) {
@@ -539,6 +582,8 @@ class MelodyEditViewModel(
                 openedLayerIndex = state.openedLayerIndex?.takeIf { it in score.layers.indices },
                 selectedNoteIndices = emptySet(),
                 duplicatedTicks = null,
+                // 레이어가 생기거나 사라지면 같은 순번이 다른 레이어를 가리킨다.
+                selectedAudioLayerIndex = state.selectedAudioLayerIndex.takeIf { score.layers.size == state.score.layers.size },
                 selectedClipIndex = null,
             ),
         )

@@ -25,18 +25,20 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.ChartLabelStyle
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.melody_studio.model.MelodyScore
+import com.kintmin.presentation.component.audio_timeline.SNAP_RADIUS
 import com.kintmin.presentation.gesture.timeline.TimelineViewportState
 import com.kintmin.presentation.gesture.timeline.rememberTimelineViewportState
 import com.kintmin.presentation.ui.melody_edit.MelodyEditUiState
 
 private val MIN_LABEL_GAP = 32.dp
 
-/** 마디 번호를 적은 눈금. 누르거나 끌면 듣는 자리를 옮긴다. */
+/** 마디 번호를 적은 눈금. 누르거나 끌면 듣는 자리를 옮긴다. [snapTargetsMs] 가까이에서는 거기에 달라붙는다. */
 @Composable
 internal fun MelodyRulerView(
     viewport: TimelineViewportState,
     score: MelodyScore,
     positionMs: State<Long>,
+    snapTargetsMs: List<Long>,
     onSeek: (Long) -> Unit,
     onSeekEnded: () -> Unit,
     modifier: Modifier = Modifier,
@@ -44,6 +46,7 @@ internal fun MelodyRulerView(
     val colors = JellyTubeTheme.colors
     val textMeasurer = rememberTextMeasurer()
     val labelStyle = ChartLabelStyle.copy(color = colors.contentMuted)
+    val currentSnapTargetsMs by rememberUpdatedState(snapTargetsMs)
     val currentOnSeek by rememberUpdatedState(onSeek)
     val currentOnSeekEnded by rememberUpdatedState(onSeekEnded)
 
@@ -60,7 +63,7 @@ internal fun MelodyRulerView(
                     var change = awaitFirstDown()
                     try {
                         while (change.pressed) {
-                            currentOnSeek(viewport.msAt(change.position.x))
+                            currentOnSeek(viewport.snapMsAt(change.position.x, currentSnapTargetsMs, SNAP_RADIUS.toPx()))
                             change.consume()
                             change = awaitPointerEvent().changes.firstOrNull { it.id == change.id } ?: break
                         }
@@ -94,6 +97,7 @@ private fun MelodyRulerViewPreview() {
                 .apply { updateContent(16_000) },
             score = MelodyEditUiState.getMock().score,
             positionMs = remember { mutableLongStateOf(1_200) },
+            snapTargetsMs = emptyList(),
             onSeek = {},
             onSeekEnded = {},
         )
