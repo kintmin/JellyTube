@@ -284,18 +284,37 @@ class ChordStudioViewModelTest {
     }
 
     @Test
-    fun `예제를 변주하기 시작해도 잇던 화음으로 되돌릴 수 있다`() {
-        val progression = ChordProgression(ChordKind.MAJOR)
+    fun `예제를 변주하기 시작해도 잇던 화음과 고른 변주로 되돌릴 수 있다`() {
         val example = ChordGenre.JAZZ.example
         val viewModel = viewModel()
-        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(progression))
+        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(ChordKind.MAJOR)))
+        viewModel.sendIntent(ChordStudioIntent.OnToggleTechnique(ScaleChange(Scale.DORIAN)))
+        val mine = viewModel.uiState.value.varied
 
         viewModel.sendIntent(ChordStudioIntent.OnStartVarying(example))
         assertEquals(example, viewModel.uiState.value.varied)
         assertEquals(Stage.VARYING, viewModel.uiState.value.stage)
 
         viewModel.sendIntent(ChordStudioIntent.OnClickUndo)
-        assertEquals(progression, viewModel.uiState.value.progression)
+        assertEquals(mine, viewModel.uiState.value.varied)
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickRedo)
+        assertEquals(example, viewModel.uiState.value.varied)
+    }
+
+    @Test
+    fun `고쳐 둔 예제를 처음부터 다시 시작해도 고친 변주로 되돌릴 수 있다`() {
+        val example = ChordGenre.JAZZ.example
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnStartVarying(example))
+        viewModel.sendIntent(ChordStudioIntent.OnToggleTechnique(ScaleChange(Scale.DORIAN)))
+        val edited = viewModel.uiState.value.varied
+
+        viewModel.sendIntent(ChordStudioIntent.OnStartVarying(example))
+        assertEquals(example, viewModel.uiState.value.varied)
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickUndo)
+        assertEquals(edited, viewModel.uiState.value.varied)
     }
 
     @Test

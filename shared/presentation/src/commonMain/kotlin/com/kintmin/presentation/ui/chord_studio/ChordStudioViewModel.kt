@@ -31,7 +31,10 @@ class ChordStudioViewModel(
     /** 리듬이나 소리를 바꾸면 다시 들려줄 것. */
     private var heardSample: ChordSample? = null
     private var soundingFollower: Job? = null
-    private val history = EditHistory<ChordProgression>()
+    private val history = EditHistory<Step>()
+
+    /** 예제로 변주까지 갈아 끼울 때마다 새것이 된다. */
+    private var variationOwner = Any()
 
     private val intents = Channel<ChordStudioIntent>(Channel.UNLIMITED)
 
@@ -77,11 +80,15 @@ class ChordStudioViewModel(
 
             is ChordStudioIntent.OnClickLink -> changeProgression { it?.plus(intent.next) }
             is ChordStudioIntent.OnSelectStart -> changeProgression { it?.copy(start = intent.start) }
-            ChordStudioIntent.OnClickUndo -> _uiState.value.progression?.let(history::undo)?.let(::showProgression)
-            ChordStudioIntent.OnClickRedo -> _uiState.value.progression?.let(history::redo)?.let(::showProgression)
+            ChordStudioIntent.OnClickUndo -> currentStep()?.let(history::undo)?.let(::restore)
+            ChordStudioIntent.OnClickRedo -> currentStep()?.let(history::redo)?.let(::restore)
 
             is ChordStudioIntent.OnStartVarying -> {
-                changeProgression { intent.sample.progression }
+                if (_uiState.value.varied != intent.sample) {
+                    currentStep()?.let(history::record)
+                    variationOwner = Any()
+                }
+                showProgression(intent.sample.progression)
                 _uiState.update {
                     it.copy(stage = ChordStudioUiState.Stage.VARYING, chosenVariation = intent.sample.variation)
                 }
@@ -104,10 +111,22 @@ class ChordStudioViewModel(
     }
 
     private fun changeProgression(change: (ChordProgression?) -> ChordProgression?) {
-        val current = _uiState.value.progression
-        val changed = change(current) ?: return
-        if (current != null && changed != current) history.record(current)
+        val current = currentStep()
+        val changed = change(current?.progression) ?: return
+        if (current != null && changed != current.progression) history.record(current)
         showProgression(changed)
+    }
+
+    private fun currentStep(): Step? =
+        _uiState.value.run { progression?.let { Step(it, chosenVariation, variationOwner) } }
+
+    /** 이은 것만 되돌릴 때는 지금 변주를 남기고, 예제로 시작한 것을 넘나들 때만 변주도 그때 것으로 바꾼다. */
+    private fun restore(step: Step) {
+        if (step.variationOwner !== variationOwner) {
+            variationOwner = step.variationOwner
+            _uiState.update { it.copy(chosenVariation = step.chosenVariation) }
+        }
+        showProgression(step.progression)
     }
 
     private fun showProgression(progression: ChordProgression) {
@@ -169,6 +188,8 @@ class ChordStudioViewModel(
         melodyPlayer.release()
         super.onCleared()
     }
+
+    private class Step(val progression: ChordProgression, val chosenVariation: ChordVariation?, val variationOwner: Any)
 
     private companion object {
         val POSITION_POLLING_INTERVAL = 100.milliseconds
