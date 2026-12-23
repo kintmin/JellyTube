@@ -11,7 +11,6 @@ import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
-import com.kintmin.domain.melody_studio.model.MelodyScore.Companion.TICKS_PER_BAR
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.PitchLetter
@@ -25,6 +24,8 @@ class ChordStudioUiStateTest {
 
     private val linkingDream = ChordStudioUiState(stage = Stage.LINKING, progression = ChordProgression(ChordKind.DREAM))
 
+    private val barTick = MelodyScore().ticksPerBar
+
     /** 마디마다 F♯, A♯, C♯ 이 울리는 곡의 둘째 마디. */
     private val inFSharp = ChordStudioUiState(
         placement = ChordPlacement(
@@ -32,12 +33,12 @@ class ChordStudioUiStateTest {
                 layers = listOf(
                     MelodyNoteLayer(
                         MelodyInstrument.LEAD,
-                        (0..1).flatMap { bar -> listOf(66, 70, 73).map { MelodyNote(bar * TICKS_PER_BAR, TICKS_PER_BAR, it) } },
+                        (0..1).flatMap { bar -> listOf(66, 70, 73).map { MelodyNote(bar * barTick, barTick, it) } },
                     ),
                 ),
             ),
             layerIndex = null,
-            startTick = TICKS_PER_BAR,
+            startTick = barTick,
         ),
     )
     private val afterDream = inFSharp.copy(

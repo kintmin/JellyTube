@@ -8,7 +8,6 @@ import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
-import com.kintmin.domain.melody_studio.model.MelodyScore.Companion.TICKS_PER_BAR
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.MAJOR_SCALES
@@ -32,26 +31,28 @@ class MelodyFitterTest {
         HeardMelody(under.associateWith { 1 }, cMajorScale.associateWith { 2 } + (passing to 1))
 
     @Test
-    fun `화음마다 그 화음이 울리는 동안의 멜로디만 함께 들리는 것으로 본다`() = ChordPattern.FAITHFUL.forEach { pattern ->
-        val cues = performChords(ChordSample.Linked(cFG), pattern, MelodyInstrument.LEAD, holdTick = TICKS_PER_BAR).cues
-        val startTick = TICKS_PER_BAR
-        val notes = cues.zipWithNext { cue, next ->
-            MelodyNote(startTick + cue.startTick, lengthTick = next.startTick - cue.startTick, midi = 60 + cue.chordIndex)
-        }
-        val placement = ChordPlacement(
-            score = MelodyScore(layers = listOf(MelodyNoteLayer(MelodyInstrument.LEAD, notes))),
-            layerIndex = null,
-            startTick = startTick,
-        )
+    fun `화음마다 그 화음이 울리는 동안의 멜로디만 함께 들리는 것으로 본다`() = EMPTY_SONGS.forEach { song ->
+        ChordPattern.FAITHFUL.forEach { pattern ->
+            val cues = performChords(ChordSample.Linked(cFG), pattern, MelodyInstrument.LEAD, song = song).cues
+            val startTick = song.ticksPerBar
+            val notes = cues.zipWithNext { cue, next ->
+                MelodyNote(startTick + cue.startTick, lengthTick = next.startTick - cue.startTick, midi = 60 + cue.chordIndex)
+            }
+            val placement = ChordPlacement(
+                score = song.copy(layers = listOf(MelodyNoteLayer(MelodyInstrument.LEAD, notes))),
+                layerIndex = null,
+                startTick = startTick,
+            )
 
-        notes.indices.forEach { index ->
-            assertEquals("$pattern $index", setOf(index), placement.melodyUnder(index, pattern)?.under?.keys)
+            notes.indices.forEach { index ->
+                assertEquals("$pattern $index", setOf(index), placement.melodyUnder(index, pattern)?.under?.keys)
+            }
         }
     }
 
     @Test
     fun `드럼과 소리가 꺼진 레이어는 멜로디로 듣지 않는다`() {
-        val layer = MelodyNoteLayer(MelodyInstrument.LEAD, listOf(MelodyNote(startTick = 0, lengthTick = TICKS_PER_BAR, midi = 60)))
+        val layer = MelodyNoteLayer(MelodyInstrument.LEAD, listOf(MelodyNote(startTick = 0, lengthTick = BAR, midi = 60)))
         val unheard = listOf(layer.copy(instrument = MelodyInstrument.DRUMS), layer.copy(isMuted = true), layer.copy(volume = 0f))
 
         assertNull(ChordPlacement(MelodyScore(layers = unheard), layerIndex = null, startTick = 0).melodyUnder(0, ChordPattern.BLOCK))

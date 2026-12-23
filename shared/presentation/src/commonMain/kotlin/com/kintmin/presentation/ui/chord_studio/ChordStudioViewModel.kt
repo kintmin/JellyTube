@@ -258,7 +258,7 @@ class ChordStudioViewModel(
         val score = performance.score
         // 만들던 곡의 앞 화음에 이은 것은 그 화음이 울리는 앞 마디부터 듣는다.
         val hasLeadIn = sample is ChordSample.Linked && from == 0 && sample.progression.preceding.isNotEmpty()
-        val startAtMs = score.msOf(performance.cues[from].startTick - if (hasLeadIn) MelodyScore.TICKS_PER_BAR else 0)
+        val startAtMs = score.msOf(performance.cues[from].startTick - if (hasLeadIn) score.ticksPerBar else 0)
         val endAtMs = placed?.let { score.msOf(it.endTick) } ?: Long.MAX_VALUE
         // 멈추는 때가 조금 늦어도 다음 마디의 음이 새어 나오지 않게 미리 뺀다.
         melodyPlayer.play(placed?.let { score.withoutNotesFrom(it.endTick) } ?: score, startAtMs, pcmOf)
@@ -280,11 +280,7 @@ class ChordStudioViewModel(
     private fun perform(sample: ChordSample): ChordPerformance {
         val state = _uiState.value
         val random = Random(heardSeeds.getOrPut(sample) { Random.nextInt() })
-        return if (state.placement == null) {
-            performChords(sample, state.pattern, state.instrument, random)
-        } else {
-            performChords(sample, state.pattern, state.instrument, random, holdTick = MelodyScore.TICKS_PER_BAR)
-        }
+        return performChords(sample, state.pattern, state.instrument, random, song = state.placement?.score)
     }
 
     private fun MelodyScore.withoutNotesFrom(tick: Int) = copy(

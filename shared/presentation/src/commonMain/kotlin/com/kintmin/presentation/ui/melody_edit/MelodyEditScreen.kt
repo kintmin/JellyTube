@@ -43,8 +43,8 @@ import com.kintmin.presentation.platform.device.rememberPermissionController
 import com.kintmin.presentation.platform.picker.rememberAudioFilePicker
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.ui.chord_studio.ChordPasteScreen
-import com.kintmin.presentation.ui.melody_edit.dialog.MelodyBpmDialog
 import com.kintmin.presentation.ui.melody_edit.dialog.MelodySaveDialog
+import com.kintmin.presentation.ui.melody_edit.dialog.MelodyTempoDialog
 import com.kintmin.presentation.ui.melody_edit.song_picker.MelodySongPickerSheet
 import com.kintmin.presentation.ui.melody_edit.view.MelodyAddChordsButton
 import com.kintmin.presentation.ui.melody_edit.view.MelodyAudioHint
@@ -116,7 +116,7 @@ fun MelodyEditScreen(
     data: MelodyEditUiState,
     sendIntent: (MelodyEditIntent) -> Unit,
 ) {
-    var isShowBpmDialog by remember { mutableStateOf(false) }
+    var isShowTempoDialog by remember { mutableStateOf(false) }
     var isShowSaveDialog by remember { mutableStateOf(false) }
     val isCompactHeight = isCompactWindowHeight()
     // 낮은 창에서는 음표 칸을 넓게 두려고 도구를 한 줄에 모은다. 좁기까지 하면 한 줄에 들어가지 않는다.
@@ -130,13 +130,14 @@ fun MelodyEditScreen(
         sendIntent(MelodyEditIntent.OnCloseLayer)
     }
 
-    MelodyBpmDialog(
-        isShow = isShowBpmDialog,
+    MelodyTempoDialog(
+        isShow = isShowTempoDialog,
         bpm = data.score.bpm,
-        onDismiss = { isShowBpmDialog = false },
-        onConfirm = {
-            isShowBpmDialog = false
-            sendIntent(MelodyEditIntent.OnChangeBpm(it))
+        beatsPerBar = data.score.beatsPerBar,
+        onDismiss = { isShowTempoDialog = false },
+        onConfirm = { bpm, beatsPerBar ->
+            isShowTempoDialog = false
+            sendIntent(MelodyEditIntent.OnChangeTempo(bpm, beatsPerBar))
         },
     )
     MelodySaveDialog(
@@ -177,13 +178,18 @@ fun MelodyEditScreen(
             MelodyTimelineView(modifier = Modifier.weight(1f), data = data, sendIntent = sendIntent)
             if (hasSingleToolRow) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    MelodyTransportBar(data = data, hasAddChords = false, onClickBpm = { isShowBpmDialog = true }, sendIntent = sendIntent)
+                    MelodyTransportBar(
+                        data = data,
+                        hasAddChords = false,
+                        onClickTempo = { isShowTempoDialog = true },
+                        sendIntent = sendIntent,
+                    )
                     LayerToolRow(modifier = Modifier.weight(1f), data = data, sendIntent = sendIntent)
                 }
             } else {
                 LayerToolRow(data = data, sendIntent = sendIntent)
                 if (data.openedLayer != null) MelodyNoteSelectHint() else if (data.hasAudioLayer) MelodyAudioHint(data)
-                MelodyTransportBar(data = data, hasAddChords = true, onClickBpm = { isShowBpmDialog = true }, sendIntent = sendIntent)
+                MelodyTransportBar(data = data, hasAddChords = true, onClickTempo = { isShowTempoDialog = true }, sendIntent = sendIntent)
             }
         }
     }

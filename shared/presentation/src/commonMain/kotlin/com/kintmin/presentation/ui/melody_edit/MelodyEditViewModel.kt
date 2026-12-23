@@ -138,7 +138,8 @@ class MelodyEditViewModel(
             MelodyEditIntent.OnClickPlayPause -> togglePlayback()
             is MelodyEditIntent.OnSeek -> seek(intent.positionMs)
             MelodyEditIntent.OnSeekEnded -> endSeek()
-            is MelodyEditIntent.OnChangeBpm -> edit { it.copy(score = it.score.copy(bpm = intent.bpm)) }
+            is MelodyEditIntent.OnChangeTempo ->
+                edit { it.copy(score = it.score.copy(bpm = intent.bpm, beatsPerBar = intent.beatsPerBar)) }
 
             is MelodyEditIntent.OnAddLayer -> edit {
                 if (!it.canAddLayer) return@edit it
@@ -549,7 +550,7 @@ class MelodyEditViewModel(
         editLayer { layer, state ->
             val source = state.selectedNoteIndices.mapNotNull(layer.notes::getOrNull)
             if (source.isEmpty()) return@editLayer state to layer
-            val offset = duplicateOffsetTick(source)
+            val offset = duplicateOffsetTick(source, state.score.ticksPerBar)
             val copies = source.map { it.copy(startTick = it.startTick + offset) }
             val notes = layer.notes + copies
             val kept = notes.indicesNotCoveredBy((layer.notes.size until notes.size).toSet())
@@ -583,7 +584,7 @@ class MelodyEditViewModel(
                 score = placed.performance.score,
                 openedLayerIndex = placed.layerIndex,
                 selectedNoteIndices = placed.noteIndices.toSet(),
-                addedTicks = placement.startTick..placed.endTick,
+                addedTicks = placed.performance.cues.first().startTick..placed.endTick,
             )
         }
         _uiState.update { it.copy(positionMs = it.score.msOf(placed.endTick)) }

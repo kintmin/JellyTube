@@ -5,7 +5,7 @@ import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
-import com.kintmin.domain.melody_studio.model.MelodyScore.Companion.TICKS_PER_BAR
+import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.ChordStack
@@ -20,16 +20,19 @@ class ChordReaderTest {
     private val f = Chord(PitchName(PitchLetter.F), ChordKind.MAJOR)
     private val g = Chord(PitchName(PitchLetter.G), ChordKind.DOMINANT_7)
 
-    private fun play(sample: ChordSample, pattern: ChordPattern = ChordPattern.BLOCK): List<MelodyNote> =
-        performChords(sample, pattern, MelodyInstrument.LEAD, holdTick = TICKS_PER_BAR)
-            .score.layers.filterIsInstance<MelodyNoteLayer>().single().notes
+    private fun play(
+        sample: ChordSample,
+        pattern: ChordPattern = ChordPattern.BLOCK,
+        song: MelodyScore = MelodyScore(),
+    ): List<MelodyNote> = performChords(sample, pattern, MelodyInstrument.LEAD, song = song)
+        .score.layers.filterIsInstance<MelodyNoteLayer>().single().notes
 
-    private fun List<MelodyNote>.fromBar(bar: Int) = map { it.copy(startTick = it.startTick + bar * TICKS_PER_BAR) }
+    private fun List<MelodyNote>.fromBar(bar: Int) = map { it.copy(startTick = it.startTick + bar * BAR) }
 
     /** 마지막 음이 끝나는 마디의 다음 마디에서 알아들은 앞 화음. */
-    private fun read(notes: List<MelodyNote>): List<Chord> {
-        val nextBar = (notes.maxOf { it.endTick } + TICKS_PER_BAR - 1) / TICKS_PER_BAR
-        return MelodyNoteLayer(MelodyInstrument.LEAD, notes).chordsBefore(nextBar * TICKS_PER_BAR)
+    private fun read(notes: List<MelodyNote>, bar: Int = BAR): List<Chord> {
+        val nextBar = (notes.maxOf { it.endTick } + bar - 1) / bar
+        return MelodyNoteLayer(MelodyInstrument.LEAD, notes).chordsBefore(nextBar * bar, bar)
     }
 
     private fun assertReadsWhatWasPlayed(kinds: List<ChordKind>, patterns: List<ChordPattern>) = kinds.forEach { kind ->
@@ -52,15 +55,27 @@ class ChordReaderTest {
     }
 
     @Test
-    fun `한 음씩 부르는 멜로디는 화음의 음으로만 되어 있어도 화음으로 읽지 않는다`() {
-        val melody = listOf(60, 64, 67, 72).mapIndexed { beat, midi -> MelodyNote(beat * BEAT, BEAT, midi) }
+    fun `3박 곡에서는 왈츠를 비롯해 어떤 방식으로 이은 화음도 모두 알아듣는다`() {
+        val song = MelodyScore(beatsPerBar = 3)
+        val chords = listOf(c, f, g, c)
 
-        assertEquals(emptyList<Chord>(), read(melody))
+        ChordPattern.FAITHFUL.forEach { pattern ->
+            assertEquals("$pattern", chords, read(play(ChordSample.Linked(progressionOf(chords)), pattern, song), song.ticksPerBar))
+        }
+    }
+
+    @Test
+    fun `한 음씩 부르는 멜로디는 촘촘하거나 화음의 음으로만 되어 있어도 화음으로 읽지 않는다`() {
+        fun melody(keys: List<Int>, length: Int) = keys.mapIndexed { index, midi -> MelodyNote(index * length, length, midi) }
+
+        assertEquals(emptyList<Chord>(), read(melody(listOf(60, 64, 67, 72), length = BEAT)))
+        assertEquals(emptyList<Chord>(), read(melody(listOf(62, 64, 66, 67, 69, 67, 66, 64), length = EIGHTH)))
+        assertEquals(emptyList<Chord>(), read(melody(listOf(62, 66, 69, 74, 69, 66), length = EIGHTH), bar = 3 * BEAT))
     }
 
     @Test
     fun `모르는 마디나 빈 마디가 끼면 그 뒤의 화음만 안다`() {
-        val melody = MelodyNote(startTick = TICKS_PER_BAR, lengthTick = TICKS_PER_BAR, midi = 74)
+        val melody = MelodyNote(startTick = BAR, lengthTick = BAR, midi = 74)
         val before = play(ChordSample.Single(c))
         val after = play(ChordSample.Single(f)).fromBar(2)
 

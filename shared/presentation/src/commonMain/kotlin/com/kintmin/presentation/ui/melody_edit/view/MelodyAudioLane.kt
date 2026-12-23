@@ -29,7 +29,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
-import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.presentation.component.audio_timeline.SNAP_RADIUS
 import com.kintmin.presentation.component.audio_timeline.TimelineGrab
 import com.kintmin.presentation.component.audio_timeline.accentContainer
@@ -105,7 +104,7 @@ internal fun MelodyAudioLane(
                     )
                 },
         ) {
-            drawGridLines(viewport, data.score, MelodyScore.TICKS_PER_BAR, colors)
+            drawGridLines(viewport, data.score, data.score.ticksPerBar, colors)
             inset(horizontal = 0f, vertical = 4.dp.toPx()) {
                 drawClipBlocks(colors, viewport, timeline, selectedClipIndex, if (layer.isMuted) colors.subtleFill else accentContainer)
                 if (!layer.isMuted || isSelected) drawWaveformBars(colors, viewport, data.waveformOf(layer), timeline)

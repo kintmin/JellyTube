@@ -119,8 +119,8 @@ data class MelodyEditUiState(
     /** 마지막 소리 뒤로 몇 마디를 비워, 이어서 찍을 자리가 늘 있게 한다. */
     val timelineMs: Long
         get() {
-            val usedBars = (score.tickAt(score.endMs) + MelodyScore.TICKS_PER_BAR - 1) / MelodyScore.TICKS_PER_BAR
-            return score.msOf(maxOf(usedBars + SPARE_BARS, MIN_BARS) * MelodyScore.TICKS_PER_BAR)
+            val usedBars = (score.tickAt(score.endMs) + score.ticksPerBar - 1) / score.ticksPerBar
+            return score.msOf(maxOf(usedBars + SPARE_BARS, MIN_BARS) * score.ticksPerBar)
         }
 
     companion object {

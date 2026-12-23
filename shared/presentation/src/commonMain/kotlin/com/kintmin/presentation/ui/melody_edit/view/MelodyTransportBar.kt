@@ -35,13 +35,13 @@ import com.kintmin.presentation.ui.melody_edit.MelodyEditUiState
 import com.kintmin.presentation.ui.melody_edit.MelodyGrid
 import kotlin.time.Duration.Companion.milliseconds
 
-/** 재생과 빠르기, [hasAddChords] 면 재생선이 있는 자리에 화음 붙이기. */
+/** 재생과 빠르기, 박자, [hasAddChords] 면 재생선이 있는 자리에 화음 붙이기. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MelodyTransportBar(
     data: MelodyEditUiState,
     hasAddChords: Boolean,
-    onClickBpm: () -> Unit,
+    onClickTempo: () -> Unit,
     sendIntent: (MelodyEditIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -58,8 +58,8 @@ internal fun MelodyTransportBar(
             text = data.positionMs.milliseconds.to_hh_colon_mm_colon_ss(),
             style = MaterialTheme.typography.labelLarge,
         )
-        TextButton(onClick = onClickBpm, colors = JellyTubeButtonColors.text()) {
-            Text("BPM ${data.score.bpm}")
+        TextButton(onClick = onClickTempo, colors = JellyTubeButtonColors.text()) {
+            Text("BPM ${data.score.bpm}, ${data.score.beatsPerBar}박")
         }
         if (hasAddChords) MelodyAddChordsButton(data = data, sendIntent = sendIntent)
     }
@@ -193,7 +193,7 @@ private fun beatLabelOf(tick: Int): String =
 @Composable
 private fun MelodyTransportBarPreview() {
     JellyTubeTheme {
-        MelodyTransportBar(data = MelodyEditUiState.getMock(), hasAddChords = true, onClickBpm = {}, sendIntent = {})
+        MelodyTransportBar(data = MelodyEditUiState.getMock(), hasAddChords = true, onClickTempo = {}, sendIntent = {})
     }
 }
 

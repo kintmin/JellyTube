@@ -1,10 +1,14 @@
 package com.kintmin.presentation.ui.melody_edit.dialog
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +22,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.kintmin.designsystem.component.JellyTubeChipDefaults
 import com.kintmin.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.melody_studio.model.MelodyScore
@@ -30,18 +36,20 @@ import kotlin.math.roundToInt
 import kotlin.time.TimeSource
 
 @Composable
-fun MelodyBpmDialog(
+fun MelodyTempoDialog(
     isShow: Boolean,
     bpm: Int,
+    beatsPerBar: Int,
     onDismiss: () -> Unit,
-    onConfirm: (Int) -> Unit,
+    onConfirm: (bpm: Int, beatsPerBar: Int) -> Unit,
 ) {
     JellyTubeDialog(showDialog = isShow, onDismiss = onDismiss) {
         var edited by remember { mutableIntStateOf(bpm) }
+        var editedBeats by remember { mutableIntStateOf(beatsPerBar) }
         val tapTempo = remember { TapTempo() }
         val openedAt = remember { TimeSource.Monotonic.markNow() }
 
-        DialogColumn(title = "빠르기") {
+        DialogColumn(title = "빠르기와 박자", modifier = Modifier.verticalScroll(rememberScrollState())) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { edited = (edited - 1).coerceIn(MelodyScore.BPM_RANGE) }) {
                     Icon(imageVector = Icons.Rounded.Remove, contentDescription = "느리게")
@@ -63,11 +71,31 @@ fun MelodyBpmDialog(
             ) {
                 Text("박자에 맞춰 두드리기")
             }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(text = "한 마디", style = MaterialTheme.typography.labelMedium)
+                MelodyScore.BEATS_PER_BAR_OPTIONS.forEach { beats ->
+                    FilterChip(
+                        selected = beats == editedBeats,
+                        onClick = { editedBeats = beats },
+                        label = { Text("${beats}박") },
+                        colors = JellyTubeChipDefaults.filterChipColors(),
+                    )
+                }
+            }
+            Text(
+                text = "왈츠처럼 셋씩 세는 곡은 3박(3/4)입니다.",
+                style = MaterialTheme.typography.bodySmall,
+                color = JellyTubeTheme.colors.contentMuted,
+            )
             DialogButtonRow(
                 dismissText = "취소",
                 onDismiss = onDismiss,
                 confirmText = "적용",
-                onConfirm = { onConfirm(edited) },
+                onConfirm = { onConfirm(edited, editedBeats) },
             )
         }
     }
@@ -75,8 +103,8 @@ fun MelodyBpmDialog(
 
 @Preview
 @Composable
-private fun MelodyBpmDialogPreview() {
+private fun MelodyTempoDialogPreview() {
     JellyTubeTheme {
-        MelodyBpmDialog(isShow = true, bpm = 120, onDismiss = {}, onConfirm = {})
+        MelodyTempoDialog(isShow = true, bpm = 120, beatsPerBar = 3, onDismiss = {}, onConfirm = { _, _ -> })
     }
 }

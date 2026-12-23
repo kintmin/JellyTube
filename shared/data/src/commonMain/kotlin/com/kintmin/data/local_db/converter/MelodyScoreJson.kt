@@ -24,6 +24,7 @@ internal object MelodyScoreJson {
         Stored(
             version = VERSION,
             bpm = score.bpm,
+            beatsPerBar = score.beatsPerBar,
             layers = score.layers.map { layer ->
                 when (layer) {
                     is MelodyNoteLayer -> StoredLayer(
@@ -49,6 +50,7 @@ internal object MelodyScoreJson {
         check(stored.version == VERSION)
         MelodyScore(
             bpm = stored.bpm,
+            beatsPerBar = stored.beatsPerBar,
             layers = stored.layers.map { layer ->
                 if (layer.audio == null) {
                     MelodyNoteLayer(
@@ -90,6 +92,8 @@ internal object MelodyScoreJson {
     private data class Stored(
         val version: Int,
         val bpm: Int,
+        /** 없으면 4박이다. 새 곡의 기본 박자가 바뀌어도 이미 저장한 악보의 박자는 그대로여야 한다. */
+        val beatsPerBar: Int = 4,
         val layers: List<StoredLayer>,
     )
 

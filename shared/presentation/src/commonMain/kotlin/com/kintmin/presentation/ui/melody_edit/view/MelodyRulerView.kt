@@ -73,12 +73,12 @@ internal fun MelodyRulerView(
                 }
             },
     ) {
-        val barPx = score.msOf(MelodyScore.TICKS_PER_BAR) / viewport.msPerPx
+        val barPx = score.msOf(score.ticksPerBar) / viewport.msPerPx
         var barStep = 1
         while (barPx * barStep < MIN_LABEL_GAP.toPx()) barStep *= 2
-        var bar = score.tickAt(viewport.visibleStartMs.toLong()) / MelodyScore.TICKS_PER_BAR / barStep * barStep
+        var bar = score.tickAt(viewport.visibleStartMs.toLong()) / score.ticksPerBar / barStep * barStep
         while (true) {
-            val x = viewport.xOf(score.msOf(bar * MelodyScore.TICKS_PER_BAR))
+            val x = viewport.xOf(score.msOf(bar * score.ticksPerBar))
             if (x > size.width) break
             drawLine(colors.contentFaint, Offset(x, size.height * 0.6f), Offset(x, size.height), 1.dp.toPx())
             drawText(textMeasurer, "${bar + 1}", Offset(x + 4.dp.toPx(), 8.dp.toPx()), labelStyle)

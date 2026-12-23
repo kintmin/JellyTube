@@ -10,6 +10,7 @@ import com.kintmin.domain.chord_studio.model.ScaleChange
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
+import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.domain.melody_studio.rule.ChipSynth
 import com.kintmin.musictheory.ChordConnection
 import com.kintmin.musictheory.ChordKind
@@ -36,12 +37,17 @@ class ChordPerformerTest {
 
     private val ChordPerformance.notes: List<MelodyNote> get() = (score.layers.single() as MelodyNoteLayer).notes
 
+    /** 곡 없이 칠 때와 3박 곡에서 칠 때. 4박 곡에서는 그대로 치는 화음의 길이만 곡 없이 칠 때와 다르다. */
+    private val songs = listOf(null, MelodyScore(beatsPerBar = 3))
+
     private fun forEachPerformance(
         samples: List<ChordSample>,
         patterns: List<ChordPattern>,
         check: (name: String, sample: ChordSample, performance: ChordPerformance) -> Unit,
-    ) = samples.forEach { sample ->
-        patterns.forEach { check("$sample $it", sample, performChords(sample, it, MelodyInstrument.LEAD)) }
+    ) = songs.forEach { song ->
+        samples.forEach { sample ->
+            patterns.forEach { check("$song $sample $it", sample, performChords(sample, it, MelodyInstrument.LEAD, song = song)) }
+        }
     }
 
     private fun forEachPossiblePerformance(check: (name: String, performance: ChordPerformance) -> Unit) {
@@ -93,6 +99,15 @@ class ChordPerformerTest {
     }
 
     @Test
+    fun `제 박자가 있는 방식은 그 박자의 악보가 되고, 나머지는 곡의 박자를 따른다`() = EMPTY_SONGS.forEach { song ->
+        ChordPattern.entries.forEach { pattern ->
+            val performance = performChords(ChordSample.Single(ChordKind.MAJOR), pattern, MelodyInstrument.LEAD, song = song)
+
+            assertEquals("$pattern", pattern.beatsPerBar ?: song.beatsPerBar, performance.score.beatsPerBar)
+        }
+    }
+
+    @Test
     fun `우연에 맡기는 방식은 칠 때마다 다르다`() {
         val sample = ChordSample.Linked(POSSIBLE_PROGRESSIONS[1])
         listOf(ChordPattern.ALEATORIC, ChordPattern.STOCHASTIC).forEach { pattern ->
@@ -101,10 +116,12 @@ class ChordPerformerTest {
     }
 
     @Test
-    fun `서로 똑같이 들리는 방식이 없다`() {
+    fun `서로 똑같이 들리는 방식이 없다`() = songs.forEach { song ->
         val sample = ChordSample.Linked(POSSIBLE_PROGRESSIONS[1])
-        val patternsByNotes = ChordPattern.entries.groupBy { performChords(sample, it, MelodyInstrument.LEAD).notes.toSet() }
+        val patternsByNotes = ChordPattern.entries.groupBy {
+            performChords(sample, it, MelodyInstrument.LEAD, song = song).notes.toSet()
+        }
 
-        assertTrue("${patternsByNotes.values.filter { it.size > 1 }}", patternsByNotes.size == ChordPattern.entries.size)
+        assertTrue("$song ${patternsByNotes.values.filter { it.size > 1 }}", patternsByNotes.size == ChordPattern.entries.size)
     }
 }

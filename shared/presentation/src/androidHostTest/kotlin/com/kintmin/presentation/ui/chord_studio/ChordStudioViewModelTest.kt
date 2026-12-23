@@ -19,7 +19,6 @@ import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
-import com.kintmin.domain.melody_studio.model.MelodyScore.Companion.TICKS_PER_BAR
 import com.kintmin.domain.melody_studio.repository.MelodyProjectRepository
 import com.kintmin.domain.melody_studio.usecase.CreateMelodyProjectUseCase
 import com.kintmin.domain.melody_studio.usecase.FetchUnfinishedMelodyProjectsFlowUseCase
@@ -413,9 +412,11 @@ class ChordStudioViewModelTest {
         assertTrue(viewModel.eventFlow.first() is ChordStudioEvent.ShowToast)
     }
 
-    /** 마디마다 음이 하나씩 있는 곡의 세 번째 마디. */
-    private val bass = MelodyNoteLayer(MelodyInstrument.BASS, List(8) { MelodyNote(it * TICKS_PER_BAR, TICKS_PER_BAR, midi = 40) })
-    private val placement = ChordPlacement(MelodyScore(layers = listOf(bass)), layerIndex = null, startTick = 2 * TICKS_PER_BAR)
+    /** 마디마다 음이 하나씩 있는 3박 곡의 세 번째 마디. */
+    private val song = MelodyScore(beatsPerBar = 3)
+    private val bar = song.ticksPerBar
+    private val bass = MelodyNoteLayer(MelodyInstrument.BASS, List(8) { MelodyNote(it * bar, bar, midi = 40) })
+    private val placement = ChordPlacement(song.copy(layers = listOf(bass)), layerIndex = null, startTick = 2 * bar)
 
     private fun openedViewModel(placement: ChordPlacement = this.placement) = viewModel().apply {
         sendIntent(ChordStudioIntent.OnOpenPlacement(placement, pcmOf = { null }))
@@ -431,7 +432,7 @@ class ChordStudioViewModelTest {
         assertEquals(score.msOf(placement.startTick), positionMs)
         assertTrue((score.layers.first() as MelodyNoteLayer).notes.any { it.startTick == placement.startTick })
 
-        positionMs = score.msOf(placement.startTick + TICKS_PER_BAR)
+        positionMs = score.msOf(placement.startTick + bar)
         dispatcher.scheduler.advanceTimeBy(1_000)
         assertFalse(isSounding)
         assertNull(viewModel.uiState.value.sounding)
@@ -446,7 +447,7 @@ class ChordStudioViewModelTest {
         viewModel.sendIntent(ChordStudioIntent.OnClickSample(checkNotNull(viewModel.uiState.value.progression).sampleAt(2)))
 
         assertEquals(1, viewModel.uiState.value.soundingLink)
-        assertEquals(placement.score.msOf(placement.startTick + TICKS_PER_BAR), positionMs)
+        assertEquals(placement.score.msOf(placement.startTick + bar), positionMs)
     }
 
     private fun precedingOf(root: PitchLetter) = listOf(Chord(PitchName(root), ChordKind.MAJOR))
@@ -459,7 +460,7 @@ class ChordStudioViewModelTest {
         val viewModel = openedViewModel(placement.copy(preceding = precedingOf(PitchLetter.C)))
 
         viewModel.sendIntent(ChordStudioIntent.OnClickSample(checkNotNull(viewModel.uiState.value.firstSample)))
-        assertEquals(placement.score.msOf(placement.startTick - TICKS_PER_BAR), positionMs)
+        assertEquals(placement.score.msOf(placement.startTick - bar), positionMs)
         assertNull(viewModel.uiState.value.soundingLink)
 
         positionMs = placement.score.msOf(placement.startTick)
@@ -487,7 +488,7 @@ class ChordStudioViewModelTest {
         repeat(2) { viewModel.linkFirst() }
         val chords = checkNotNull(viewModel.uiState.value.progression).chords
 
-        val elsewhere = placement.copy(startTick = 4 * TICKS_PER_BAR, preceding = precedingOf(PitchLetter.G))
+        val elsewhere = placement.copy(startTick = 4 * bar, preceding = precedingOf(PitchLetter.G))
         viewModel.sendIntent(ChordStudioIntent.OnOpenPlacement(elsewhere, pcmOf = { null }))
         assertEquals(elsewhere.preceding + chords, viewModel.uiState.value.progression?.allChords)
 

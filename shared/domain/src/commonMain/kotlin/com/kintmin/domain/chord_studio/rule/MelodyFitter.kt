@@ -1,6 +1,7 @@
 package com.kintmin.domain.chord_studio.rule
 
 import com.kintmin.domain.chord_studio.model.ChordPattern
+import com.kintmin.domain.chord_studio.model.ChordPerformance
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
@@ -23,11 +24,15 @@ private val TRIADS = PitchName.COMMON.flatMap { root -> TRIAD_KINDS.map { Chord(
 /** [index] 번째로 붙일 화음과 함께 들릴 멜로디. 곡에 음이 없으면 null 이다. 화음마다 길이가 같은 [ChordPattern.FAITHFUL] 만 다룬다. */
 fun ChordPlacement.melodyUnder(index: Int, pattern: ChordPattern): HeardMelody? {
     val whole = score.toneTicksBetween(0, Int.MAX_VALUE).ifEmpty { return null }
-    val twoChords = ChordProgression(List(2) { LinkedChord(TRIADS.first(), move = null) })
-    val length = performChords(ChordSample.Linked(twoChords), pattern, MelodyInstrument.LEAD, holdTick = MelodyScore.TICKS_PER_BAR)
-        .cues[1].startTick
+    val length = tryOut(pattern).cues[1].startTick
     val from = startTick + index * length
     return HeardMelody(under = score.toneTicksBetween(from, from + length), whole = whole)
+}
+
+/** 화음마다 얼마나 치는지 보려고 같은 화음 둘을 곡의 박자로 쳐 본 것. */
+internal fun ChordPlacement.tryOut(pattern: ChordPattern): ChordPerformance {
+    val twoChords = ChordProgression(List(2) { LinkedChord(TRIADS.first(), move = null) })
+    return performChords(ChordSample.Linked(twoChords), pattern, MelodyInstrument.LEAD, song = score)
 }
 
 /**

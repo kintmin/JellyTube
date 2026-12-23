@@ -102,10 +102,11 @@ private fun ChordActionBarPreview() {
 @Preview
 @Composable
 private fun ChordActionBarPlacementPreview() {
+    val score = MelodyScore()
     JellyTubeTheme {
         ChordActionBar(
             data = ChordStudioUiState(
-                placement = ChordPlacement(MelodyScore(), layerIndex = null, startTick = 2 * MelodyScore.TICKS_PER_BAR),
+                placement = ChordPlacement(score, layerIndex = null, startTick = 2 * score.ticksPerBar),
                 stage = Stage.LINKING,
                 progression = ChordProgression(ChordKind.MAJOR),
             ),

@@ -6,7 +6,6 @@ import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.ChordStack
 import com.kintmin.musictheory.Pitch
-import com.kintmin.musictheory.PitchLetter
 import com.kintmin.musictheory.PitchName
 import kotlin.math.abs
 

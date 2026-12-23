@@ -19,7 +19,6 @@ import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyProject
 import com.kintmin.domain.melody_studio.model.MelodyScore
-import com.kintmin.domain.melody_studio.model.MelodyScore.Companion.TICKS_PER_BAR
 import com.kintmin.domain.melody_studio.model.MelodySound
 import com.kintmin.domain.melody_studio.port.MelodyPcm
 import com.kintmin.domain.melody_studio.usecase.CreateMelodyAudioLayerUseCase
@@ -425,7 +424,7 @@ class MelodyEditViewModelTest {
     }
 
     private val beat = MelodyNote.TICKS_PER_BEAT
-    private val bar = MelodyScore.TICKS_PER_BAR
+    private val bar = MelodyScore().ticksPerBar
 
     @Test
     fun `복제하면 다음 마디의 같은 박에 놓이고 이어 누르면 반복되고 하나씩 되돌린다`() {
@@ -443,6 +442,17 @@ class MelodyEditViewModelTest {
         assertEquals(listOf(beat), viewModel.notes.filter { it.midi == 38 }.map { it.startTick })
         viewModel.sendIntent(MelodyEditIntent.OnClickUndo)
         assertEquals(once, viewModel.notes)
+    }
+
+    @Test
+    fun `3박에서는 두 박에 걸친 리듬도 마디를 넘나들지 않고 다음 마디의 같은 박에 복제한다`() {
+        storedScore = MelodyScore(beatsPerBar = 3)
+        val viewModel = drumViewModel(0 to 36, beat to 36)
+        viewModel.selectBox(ticks = 0..beat, rows = 5..5)
+
+        viewModel.sendIntent(MelodyEditIntent.OnClickDuplicateNotes)
+
+        assertEquals(listOf(0, 1, 3, 4).map { it * beat }, viewModel.notes.map { it.startTick })
     }
 
     @Test
@@ -790,15 +800,27 @@ class MelodyEditViewModelTest {
         sample = ChordSample.Linked(ChordProgression(ChordKind.MAJOR)),
         pattern = ChordPattern.BLOCK,
         instrument = MelodyInstrument.SOFT_LEAD,
-        holdTick = TICKS_PER_BAR,
+        song = MelodyScore(),
     )
-    private val melody = MelodyNoteLayer(MelodyInstrument.LEAD, List(4) { MelodyNote(it * TICKS_PER_BAR, TICKS_PER_BAR, midi = 72) })
+    private val melody = MelodyNoteLayer(MelodyInstrument.LEAD, List(4) { MelodyNote(it * bar, bar, midi = 72) })
+
+    @Test
+    fun `박자를 바꿔도 음표는 그대로고, 빠르기와 함께 한 번에 되돌아간다`() {
+        storedScore = MelodyScore(layers = listOf(melody))
+        val viewModel = viewModel()
+
+        viewModel.sendIntent(MelodyEditIntent.OnChangeTempo(bpm = 90, beatsPerBar = 3))
+        assertEquals(storedScore.copy(bpm = 90, beatsPerBar = 3), viewModel.uiState.value.score)
+
+        viewModel.sendIntent(MelodyEditIntent.OnClickUndo)
+        assertEquals(storedScore, viewModel.uiState.value.score)
+    }
 
     @Test
     fun `화음은 재생선이 있는 마디에 붙고, 이어 붙이면 다음 마디에 들어간다`() {
         storedScore = MelodyScore(layers = listOf(melody))
         val viewModel = viewModel().apply { sendIntent(MelodyEditIntent.OnOpenLayer(0)) }
-        viewModel.sendIntent(MelodyEditIntent.OnSeek(storedScore.msOf(TICKS_PER_BAR) + 100))
+        viewModel.sendIntent(MelodyEditIntent.OnSeek(storedScore.msOf(bar) + 100))
 
         repeat(2) {
             viewModel.sendIntent(MelodyEditIntent.OnClickAddChords)
@@ -808,8 +830,8 @@ class MelodyEditViewModelTest {
         val state = viewModel.uiState.value
         assertEquals(listOf(melody, state.openedLayer), state.score.layers)
         val notes = checkNotNull(state.openedLayer).notes
-        assertEquals(listOf(1, 2), notes.map { it.startTick / TICKS_PER_BAR }.distinct())
-        assertEquals(notes.filter { it.startTick >= 2 * TICKS_PER_BAR }, notes.slice(state.selectedNoteIndices))
+        assertEquals(listOf(1, 2), notes.map { it.startTick / bar }.distinct())
+        assertEquals(notes.filter { it.startTick >= 2 * bar }, notes.slice(state.selectedNoteIndices))
         assertEquals(null, state.chordPlacement)
     }
 
@@ -830,12 +852,12 @@ class MelodyEditViewModelTest {
         storedScore = MelodyScore(layers = listOf(melody))
         val viewModel = viewModel()
         viewModel.sendIntent(MelodyEditIntent.OnClickPlayPause)
-        every { melodyPlayer.currentPositionMs } returns storedScore.msOf(2 * TICKS_PER_BAR)
+        every { melodyPlayer.currentPositionMs } returns storedScore.msOf(2 * bar)
 
         viewModel.sendIntent(MelodyEditIntent.OnClickAddChords)
 
         assertEquals(false, viewModel.uiState.value.isPlaying)
-        assertEquals(2 * TICKS_PER_BAR, viewModel.uiState.value.chordPlacement?.startTick)
+        assertEquals(2 * bar, viewModel.uiState.value.chordPlacement?.startTick)
     }
 
     @Test

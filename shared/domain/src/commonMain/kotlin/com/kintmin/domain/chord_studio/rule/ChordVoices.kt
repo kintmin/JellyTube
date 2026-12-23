@@ -6,7 +6,7 @@ import kotlin.math.roundToInt
 
 internal const val LOWEST_KEY = 36
 internal const val HIGHEST_KEY = 96
-private const val MIDDLE_C = 60
+internal const val MIDDLE_C = 60
 
 /**
  * 화음 하나를 저음과 윗소리로 나눈 것. 음은 모두 건반 번호다. [source] 는 이은 화음 가운데 몇째에서 왔는지, [length] 는
@@ -52,8 +52,6 @@ internal class ChordVoices(keys: List<Int>, val source: Int, val length: Int) {
     /** 맨 위 음에서 위로 이어지는 화음음. 맨 위 음이 너무 높으면 올라갈 데가 남도록 낮춰 시작한다. */
     val melodyLadder: List<Int> get() = ladder(from = top.coerceAtMost(HIGHEST_MELODY_START))
 
-    fun changedTo(keys: List<Int>, length: Int = 4 * BEAT) = ChordVoices(keys, source, length)
-
     private companion object {
         const val MAX_UPPER = ChipSynth.VOICE_COUNT - 1
         const val HIGHEST_MELODY_START = 79
@@ -67,6 +65,9 @@ internal fun Int.inOctaveFrom(lowest: Int): Int = lowest + (this - lowest).mod(S
 
 /** [lowest] 보다 낮으면 그 위로 옥타브를 올린다. */
 internal fun Int.raisedTo(lowest: Int): Int = maxOf(this, inOctaveFrom(lowest))
+
+/** 건반을 벗어나면 옥타브를 옮겨 그 끝 옥타브에 둔다. */
+internal fun Int.onKeyboard(): Int = if (this > HIGHEST_KEY) inOctaveFrom(HIGHEST_KEY - SEMITONES_PER_OCTAVE + 1) else raisedTo(LOWEST_KEY)
 
 internal fun Int.belowMiddleC(): Int = if (this < MIDDLE_C) this else inOctaveFrom(MIDDLE_C - SEMITONES_PER_OCTAVE)
 

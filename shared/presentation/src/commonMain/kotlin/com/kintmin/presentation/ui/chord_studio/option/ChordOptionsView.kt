@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -18,6 +20,7 @@ import com.kintmin.presentation.extension.label
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
 import com.kintmin.presentation.ui.chord_studio.text.label
+import com.kintmin.presentation.ui.chord_studio.text.offBarReasonOf
 import com.kintmin.presentation.ui.chord_studio.text.text
 
 private val MELODIC_INSTRUMENTS = MelodyInstrument.entries.filterNot { it.isDrums }
@@ -54,6 +57,14 @@ internal fun ChordOptionsView(
                 selected = data.pattern,
                 labelOf = { it.text.name },
                 onSelect = { sendIntent(ChordStudioIntent.OnSelectPattern(it)) },
+            )
+        }
+        data.placement?.offBarReasonOf(data.pattern)?.let { reason ->
+            Text(
+                modifier = Modifier.padding(horizontal = screenHorizontalMargin),
+                text = reason,
+                style = MaterialTheme.typography.bodySmall,
+                color = JellyTubeTheme.colors.contentMuted,
             )
         }
         // 있던 레이어에 이어 붙이면 그 레이어의 소리로 울린다.

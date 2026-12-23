@@ -2,11 +2,14 @@ package com.kintmin.domain.melody_studio.model
 
 import com.kintmin.domain.melody_studio.model.MelodyNote.Companion.TICKS_PER_BEAT
 
-/** 프로젝트에 담기는 내용 전부. */
+/** 프로젝트에 담기는 내용 전부. [beatsPerBar] 는 [BEATS_PER_BAR_OPTIONS] 가운데 하나다. */
 data class MelodyScore(
     val bpm: Int = DEFAULT_BPM,
+    val beatsPerBar: Int = DEFAULT_BEATS_PER_BAR,
     val layers: List<MelodyLayer> = emptyList(),
 ) {
+    val ticksPerBar: Int get() = TICKS_PER_BEAT * beatsPerBar
+
     val endMs: Long
         get() = layers.maxOfOrNull { layer ->
             when (layer) {
@@ -28,8 +31,8 @@ data class MelodyScore(
     companion object {
         const val DEFAULT_BPM = 120
         const val MAX_LAYER_COUNT = 8
-        const val BEATS_PER_BAR = 4
-        const val TICKS_PER_BAR = TICKS_PER_BEAT * BEATS_PER_BAR
+        const val DEFAULT_BEATS_PER_BAR = 4
+        val BEATS_PER_BAR_OPTIONS = listOf(DEFAULT_BEATS_PER_BAR, 3)
         val BPM_RANGE = 40..240
     }
 }

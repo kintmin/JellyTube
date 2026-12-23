@@ -19,6 +19,7 @@ import com.kintmin.presentation.ui.chord_studio.text.description
 import com.kintmin.presentation.ui.chord_studio.text.descriptionOf
 import com.kintmin.presentation.ui.chord_studio.text.exampleDescription
 import com.kintmin.presentation.ui.chord_studio.text.label
+import com.kintmin.presentation.ui.chord_studio.text.offBarMarkOf
 import com.kintmin.presentation.ui.chord_studio.text.styleReasons
 import com.kintmin.presentation.ui.chord_studio.text.symbols
 import com.kintmin.presentation.ui.chord_studio.text.termIn
@@ -87,6 +88,7 @@ internal fun LazyListScope.styleExampleItems(
             onClick = { sendIntent(ChordStudioIntent.OnClickSample(example)) },
             actionText = "변주하기",
             onClickAction = { sendIntent(ChordStudioIntent.OnStartVarying(example)) },
+            mark = data.placement?.offBarMarkOf(example.variation.pattern),
         )
     }
 }

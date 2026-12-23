@@ -10,20 +10,28 @@ import com.kintmin.domain.melody_studio.model.MelodyScore
 import kotlin.random.Random
 
 /**
- * 변주는 거기 든 방식으로, 나머지는 [pattern] 으로 친다. [random] 은 우연에 맡기는 방식만 쓰고, [holdTick] 은 화음을
- * 그대로 칠 때 한 번에 누르고 있는 길이다.
+ * 변주는 거기 든 방식으로, 나머지는 [pattern] 으로 친다. [random] 은 우연에 맡기는 방식만 쓴다. [song] 에 붙일 것이면 그
+ * 박자로 치고, 그대로 치는 화음은 한 마디씩 울린다.
  */
 fun performChords(
     sample: ChordSample,
     pattern: ChordPattern,
     instrument: MelodyInstrument,
     random: Random = Random,
-    holdTick: Int = 2 * BEAT,
+    song: MelodyScore? = null,
 ): ChordPerformance {
     val variation = (sample as? ChordSample.Varied)?.variation ?: ChordVariation(pattern = pattern)
-    val original = voicedProgressionOf(sample.chords, random, holdTick)
+    val original = if (song == null) {
+        voicedProgressionOf(sample.chords, random)
+    } else {
+        voicedProgressionOf(sample.chords, random, song.beatsPerBar, holdTick = song.ticksPerBar)
+    }
     val phrase = (variation.change?.let(original::changedBy) ?: original).play(variation.pattern)
-    val score = MelodyScore(bpm = variation.tempo.bpm, layers = listOf(MelodyNoteLayer(instrument, phrase.notes)))
+    val score = MelodyScore(
+        bpm = variation.tempo.bpm,
+        beatsPerBar = variation.pattern.beatsPerBar ?: original.beatsPerBar,
+        layers = listOf(MelodyNoteLayer(instrument, phrase.notes)),
+    )
     return ChordPerformance(score, phrase.cues)
 }
 
