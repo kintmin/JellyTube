@@ -52,6 +52,16 @@ data class MelodyEditUiState(
 
     val openedAudioLayer: MelodyAudioLayer? get() = openedLayerIndex?.let(score.layers::getOrNull) as? MelodyAudioLayer
 
+    /** 연 레이어의 음표 뒤에 흐리게 깔 레이어. 드럼의 줄은 음높이가 아니라 서로 겹쳐 볼 수 없다. */
+    val ghostLayers: List<MelodyNoteLayer>
+        get() {
+            if (openedLayer?.instrument?.isDrums != false) return emptyList()
+            return score.layers
+                .filterIndexed { index, layer -> index != openedLayerIndex && !layer.isMuted && layer.volume > 0f }
+                .filterIsInstance<MelodyNoteLayer>()
+                .filterNot { it.instrument.isDrums }
+        }
+
     /** 끝에 손잡이를 보일 음표. 드럼은 소리의 길이가 정해져 있다. */
     val resizableNoteIndex: Int?
         get() = selectedNoteIndices.singleOrNull()?.takeIf { openedLayer?.instrument?.isDrums == false }
@@ -124,6 +134,7 @@ data class MelodyEditUiState(
                     ),
                     MelodyAudioLayer.initial(MOCK_SONG, durationMs = 3_000),
                     MelodyAudioLayer.initial(MOCK_DISCONNECTED, durationMs = 2_000),
+                    MelodyNoteLayer(MelodyInstrument.BASS, listOf(60, 57).mapIndexed { i, midi -> MelodyNote(i * 1_920, 960, midi) }),
                 ),
             ),
             materials = mapOf(

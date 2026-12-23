@@ -21,7 +21,7 @@ import com.kintmin.presentation.ui.melody_edit.MelodyEditIntent
 import com.kintmin.presentation.ui.melody_edit.MelodyEditUiState
 
 internal val LAYER_HEADER_WIDTH = 136.dp
-internal val LAYER_HEIGHT = 72.dp
+internal val LAYER_HEIGHT = 96.dp
 
 /** 레이어를 한 시간축에 쌓아 보인다. 누르면 그 레이어의 음표나 음원을 고치는 화면으로 들어간다. */
 @Composable
