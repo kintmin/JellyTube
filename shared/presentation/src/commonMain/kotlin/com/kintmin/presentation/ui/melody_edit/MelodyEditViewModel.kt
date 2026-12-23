@@ -201,6 +201,7 @@ class MelodyEditViewModel(
 
             MelodyEditIntent.OnClickDeleteNotes -> deleteNotes(_uiState.value.selectedNoteIndices)
             MelodyEditIntent.OnClickDuplicateNotes -> duplicateNotes()
+            MelodyEditIntent.OnDuplicateShown -> _uiState.update { it.copy(duplicatedTicks = null) }
 
             is MelodyEditIntent.OnSelectClip -> _uiState.update { it.copy(selectedClipIndex = intent.index) }
             is MelodyEditIntent.OnDragClipEdge -> editTimeline(isGesture = true) { it.resizeEdge(intent.index, intent.edge, intent.ms) }
@@ -412,7 +413,8 @@ class MelodyEditViewModel(
         grabbedNotes?.let { return it }
         val notes = _uiState.value.openedLayer?.notes ?: return null
         if (index !in notes.indices) return null
-        if (index !in _uiState.value.selectedNoteIndices) touchNote(index)
+        val state = _uiState.value
+        if (index !in state.selectedNoteIndices || index == state.resizableNoteIndex) touchNote(index)
         val indices = _uiState.value.selectedNoteIndices.ifEmpty { setOf(index) }
         return indices.associateWith { notes[it] }.also { grabbedNotes = it }
     }
@@ -475,6 +477,8 @@ class MelodyEditViewModel(
 
     /** 고른 음표를 바로 뒤에 붙이고 복제본을 고른다. 이어서 누르면 같은 리듬이 반복된다. */
     private fun duplicateNotes() {
+        // 끌던 것을 놓기 전에 눌렀으면 손을 뗄 때의 정리가 돌지 않는다
+        dropCoveredNotes()
         loseGrab()
         editLayer { layer, state ->
             val source = state.selectedNoteIndices.mapNotNull(layer.notes::getOrNull)

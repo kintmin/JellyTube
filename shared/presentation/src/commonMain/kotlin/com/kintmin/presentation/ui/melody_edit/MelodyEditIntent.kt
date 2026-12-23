@@ -36,6 +36,9 @@ sealed interface MelodyEditIntent {
     data object OnClickDeleteNotes : MelodyEditIntent
     data object OnClickDuplicateNotes : MelodyEditIntent
 
+    /** 복제본이 보이게 화면을 옮겼다. 비워야 같은 자리에 다시 복제해도 또 옮긴다. */
+    data object OnDuplicateShown : MelodyEditIntent
+
     data class OnSelectClip(val index: Int?) : MelodyEditIntent
     data class OnDragClipEdge(val index: Int, val edge: AudioEditTimeline.Edge, val ms: Long) : MelodyEditIntent
     data class OnDragClip(val index: Int, val positionMs: Long) : MelodyEditIntent

@@ -79,8 +79,7 @@ internal suspend fun PointerInputScope.melodyRollGestures(
         trackGrab(down, viewport, autoScroller, rowsState::pan, onSelectionBoxEnded, ::report)
     }
 
-    awaitEachGesture {
-        val down = awaitFirstDown()
+    suspend fun AwaitPointerEventScope.trackGesture(down: PointerInputChange) {
         val downTick = tickAt(down.position.x)
         val downRow = rowsState.rowAt(down.position.y)
         val resizable = resizableIndex()
@@ -94,7 +93,8 @@ internal suspend fun PointerInputScope.melodyRollGestures(
             val isOnOtherNote = noteAt(down.position).let { it != null && it != resizable }
             if (!isOnOtherNote && x in endX(note) - inner..endX(note) + outer) {
                 val isOutside = x > endX(note)
-                when (awaitPress(down, isLongPressable = isOutside)) {
+                // 손잡이를 잡고 머문 것이 고르기가 되지 않게, 손잡이에서 떨어진 쪽만 길게 누르기로 본다
+                when (awaitPress(down, isLongPressable = x > endX(note) + outer / 2)) {
                     Press.Tap -> if (isOutside) onTapEmpty(downTick, note.midi) else onTapNote(resizable)
                     Press.Drag -> trackGrab(down, viewport, autoScroller, rowsState::pan, onGrabEnded) {
                         onDragNoteEnd(resizable, tickAt(it.x) - downTick)
@@ -103,7 +103,7 @@ internal suspend fun PointerInputScope.melodyRollGestures(
                     Press.Long -> trackSelectionBox(down)
                     Press.Other -> panAndZoom(viewport, rowsState::pan)
                 }
-                return@awaitEachGesture
+                return
             }
         }
 
@@ -124,6 +124,16 @@ internal suspend fun PointerInputScope.melodyRollGestures(
             }
 
             else -> panAndZoom(viewport, rowsState::pan)
+        }
+    }
+
+    awaitEachGesture {
+        val down = awaitFirstDown()
+        viewport.isTouched = true
+        try {
+            trackGesture(down)
+        } finally {
+            viewport.isTouched = false
         }
     }
 }
@@ -198,7 +208,6 @@ private suspend fun AwaitPointerEventScope.trackGrab(
     var y = down.position.y
     val downMs = viewport.msAt(down.position.x)
     var isPinched = false
-    viewport.isGrabbing = true
     autoScroller.start(pointerX = down.position.x, onScrolled = { x -> onDrag(Offset(x, y)) })
     // 제스처가 취소돼도 되돌리기 묶음이 열린 채 남지 않게 한다
     try {
@@ -218,7 +227,6 @@ private suspend fun AwaitPointerEventScope.trackGrab(
         }
     } finally {
         autoScroller.stop()
-        viewport.isGrabbing = false
         onGrabEnded()
     }
     if (isPinched) panAndZoom(viewport, onPanY)

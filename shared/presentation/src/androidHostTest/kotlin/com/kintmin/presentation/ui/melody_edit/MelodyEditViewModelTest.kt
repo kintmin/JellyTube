@@ -255,6 +255,12 @@ class MelodyEditViewModelTest {
         viewModel.sendIntent(MelodyEditIntent.OnTapNote(0))
         viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = eighth * 8, midi = 65))
         assertEquals(eighth * 3, viewModel.notes.last().lengthTick)
+
+        viewModel.sendIntent(MelodyEditIntent.OnSelectGrid(MelodyGrid.Eighth))
+        viewModel.sendIntent(MelodyEditIntent.OnDragNote(viewModel.notes.lastIndex, deltaTick = eighth, deltaRow = 0))
+        viewModel.sendIntent(MelodyEditIntent.OnGrabEnded)
+        viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = eighth * 12, midi = 65))
+        assertEquals(eighth * 3, viewModel.notes.last().lengthTick)
     }
 
     @Test
@@ -367,6 +373,18 @@ class MelodyEditViewModelTest {
         viewModel.sendIntent(MelodyEditIntent.OnClickDuplicateNotes)
 
         assertEquals(listOf(0, beat), viewModel.notes.map { it.startTick })
+    }
+
+    @Test
+    fun `끌던 손을 떼기 전에 복제해도 덮인 음표가 남지 않는다`() {
+        val viewModel = drumViewModel(0 to 36, beat to 36)
+        viewModel.selectBox(ticks = 0..1, rows = 5..5)
+
+        viewModel.sendIntent(MelodyEditIntent.OnDragNote(index = 0, deltaTick = beat, deltaRow = 0))
+        viewModel.sendIntent(MelodyEditIntent.OnClickDuplicateNotes)
+        viewModel.sendIntent(MelodyEditIntent.OnGrabEnded)
+
+        assertEquals(listOf(beat, beat * 2), viewModel.notes.map { it.startTick })
     }
 
     @Test

@@ -60,8 +60,8 @@ class TimelineViewportState(
     /** 재생 중 사용자가 직접 화면을 움직이면 따라가기를 멈춘다. 손가락과 자동 이동이 싸우지 않게 한다. */
     private var isFollowPaused = false
 
-    /** 무언가를 잡고 끄는 동안에는 화면을 넘기지 않는다. 넘기면 손가락이 가만히 있어도 잡은 것이 튄다. */
-    var isGrabbing = false
+    /** 손가락이 닿아 있는 동안에는 화면을 넘기지 않는다. 넘기면 손가락이 가만히 있어도 잡은 것이 튄다. */
+    var isTouched = false
 
     val visibleEndMs: Float get() = visibleStartMs + widthPx * msPerPx
 
@@ -129,7 +129,7 @@ class TimelineViewportState(
      * 사용자가 그 자리를 보고 있다는 뜻이라 다시 따라간다.
      */
     fun follow(positionMs: Long) {
-        if (widthPx <= 0f || isGrabbing) return
+        if (widthPx <= 0f || isTouched) return
         if (positionMs >= visibleStartMs && positionMs <= visibleEndMs) {
             isFollowPaused = false
             return
@@ -142,7 +142,7 @@ class TimelineViewportState(
 
     /** [startMs]..[endMs] 가 다 보이지 않으면 그 앞쪽이 화면 왼쪽에 오게 옮긴다. */
     fun reveal(startMs: Long, endMs: Long) {
-        if (widthPx <= 0f || startMs >= visibleStartMs && endMs <= visibleEndMs) return
+        if (widthPx <= 0f || isTouched || startMs >= visibleStartMs && endMs <= visibleEndMs) return
         isFollowPaused = true
         visibleStartMs = (startMs - widthPx * msPerPx * FOLLOW_LEFT_MARGIN_RATIO).coerceIn(0f, maxStartMs())
     }
