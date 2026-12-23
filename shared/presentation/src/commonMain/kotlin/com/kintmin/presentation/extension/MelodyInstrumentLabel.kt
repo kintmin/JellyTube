@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.melody_edit
+package com.kintmin.presentation.extension
 
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 

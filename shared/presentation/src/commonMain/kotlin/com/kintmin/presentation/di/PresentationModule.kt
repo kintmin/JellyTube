@@ -15,6 +15,7 @@ import com.kintmin.presentation.AppViewModel
 import com.kintmin.presentation.ui.audio_add.AudioAddViewModel
 import com.kintmin.presentation.ui.audio_add.melody_shelf.MelodyShelfViewModel
 import com.kintmin.presentation.ui.audio_edit.AudioEditViewModel
+import com.kintmin.presentation.ui.chord_studio.ChordStudioViewModel
 import com.kintmin.presentation.ui.melody_edit.MelodyEditViewModel
 import com.kintmin.presentation.ui.melody_edit.material.MelodyMaterialLoader
 import com.kintmin.presentation.ui.melody_edit.song_picker.MelodySongPickerViewModel
@@ -124,6 +125,7 @@ val presentationModule: Module = module {
     if (EditionFeatures.KARAOKE_NUMBER_SEARCH) {
         viewModelOf(::KaraokeSearchViewModel)
     }
+    viewModelOf(::ChordStudioViewModel)
     viewModelOf(::MelodyShelfViewModel)
     factoryOf(::MelodyMaterialLoader)
     viewModelOf(::MelodySongPickerViewModel)

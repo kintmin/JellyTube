@@ -34,6 +34,7 @@ kotlin {
         }
         commonMain.dependencies {
             api(project(":shared:log"))
+            api(project(":shared:music-theory"))
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.datetime)
             implementation(libs.koin.core)

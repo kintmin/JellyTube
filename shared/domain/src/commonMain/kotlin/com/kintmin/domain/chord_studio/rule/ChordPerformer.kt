@@ -1,0 +1,80 @@
+package com.kintmin.domain.chord_studio.rule
+
+import com.kintmin.domain.chord_studio.model.ChordPattern
+import com.kintmin.domain.chord_studio.model.ChordPerformance
+import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.ChordVariation
+import com.kintmin.domain.melody_studio.model.MelodyInstrument
+import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
+import com.kintmin.domain.melody_studio.model.MelodyScore
+import kotlin.random.Random
+
+/** 변주는 거기 든 방식으로, 나머지는 [pattern] 으로 친다. [random] 은 우연에 맡기는 방식만 쓴다. */
+fun performChords(
+    sample: ChordSample,
+    pattern: ChordPattern,
+    instrument: MelodyInstrument,
+    random: Random = Random,
+): ChordPerformance {
+    val variation = (sample as? ChordSample.Varied)?.variation ?: ChordVariation(pattern = pattern)
+    val original = voicedProgressionOf(sample.chords, random)
+    val phrase = (variation.change?.let(original::changedBy) ?: original).play(variation.pattern)
+    val score = MelodyScore(bpm = variation.tempo.bpm, layers = listOf(MelodyNoteLayer(instrument, phrase.notes)))
+    return ChordPerformance(score, phrase.cues)
+}
+
+private fun VoicedProgression.play(pattern: ChordPattern): Phrase = when (pattern) {
+    ChordPattern.BLOCK -> block()
+    ChordPattern.UPWARD -> upward()
+    ChordPattern.DOWNWARD -> downward()
+    ChordPattern.UP_AND_DOWN -> upAndDown()
+    ChordPattern.ALBERTI_BASS -> albertiBass()
+    ChordPattern.PRELUDE -> prelude()
+    ChordPattern.NOCTURNE -> nocturne()
+    ChordPattern.PULSE -> pulse()
+    ChordPattern.OPEN_VOICING -> openVoicing()
+    ChordPattern.INVERSIONS -> inversions()
+    ChordPattern.PEDAL_POINT -> pedalPoint()
+    ChordPattern.CANON -> canon()
+    ChordPattern.CONTRARY_MOTION -> contraryMotion()
+    ChordPattern.CHIP_ARPEGGIO -> chipArpeggio()
+    ChordPattern.OCTAVE_DOUBLING -> octaveDoubling()
+    ChordPattern.PASSING_TONES -> passingTones()
+    ChordPattern.NEIGHBOR_TONES -> neighborTones()
+    ChordPattern.TRILL -> trill()
+    ChordPattern.OMITTED_THIRD -> omittedThird()
+    ChordPattern.ADDITIVE_PROCESS -> additiveProcess()
+    ChordPattern.SUBTRACTIVE_PROCESS -> subtractiveProcess()
+    ChordPattern.RETROGRADE -> retrograde()
+    ChordPattern.MELODIC_INVERSION -> melodicInversion()
+    ChordPattern.AUGMENTATION -> augmentation()
+    ChordPattern.DIMINUTION -> diminution()
+    ChordPattern.FRAGMENTATION -> fragmentation()
+    ChordPattern.SEQUENCE -> sequence()
+    ChordPattern.CHACONNE -> chaconne()
+    ChordPattern.SYNCOPATION -> syncopation()
+    ChordPattern.SWING -> swing()
+    ChordPattern.TRESILLO -> tresillo()
+    ChordPattern.COMPOUND_METER -> compoundMeter()
+    ChordPattern.HEMIOLA -> hemiola()
+    ChordPattern.THREE_AGAINST_TWO -> threeAgainstTwo()
+    ChordPattern.POLYMETER -> polymeter()
+    ChordPattern.SEVEN_EIGHT -> sevenEight()
+    ChordPattern.DISPLACEMENT -> displacement()
+    ChordPattern.FRENCH_OVERTURE -> frenchOverture()
+    ChordPattern.WALTZ -> waltz()
+    ChordPattern.MAZURKA -> mazurka()
+    ChordPattern.MINUET -> minuet()
+    ChordPattern.POLONAISE -> polonaise()
+    ChordPattern.HABANERA -> habanera()
+    ChordPattern.OSTINATO -> ostinato()
+    ChordPattern.PHASE -> phase()
+    ChordPattern.TWELVE_TONE_ROW -> twelveToneRow()
+    ChordPattern.TOTAL_SERIALISM -> totalSerialism()
+    ChordPattern.ALEATORIC -> aleatoric()
+    ChordPattern.STOCHASTIC -> stochastic()
+    ChordPattern.CELLULAR_AUTOMATON -> cellularAutomaton()
+    ChordPattern.AMBIENT -> ambient()
+    ChordPattern.HARMONIC_SERIES -> harmonicSeries()
+    ChordPattern.TINTINNABULI -> tintinnabuli()
+}

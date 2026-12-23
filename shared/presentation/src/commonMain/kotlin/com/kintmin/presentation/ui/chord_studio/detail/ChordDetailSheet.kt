@@ -1,0 +1,144 @@
+package com.kintmin.presentation.ui.chord_studio.detail
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.domain.chord_studio.model.ChordProgression
+import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.ChordStyle
+import com.kintmin.domain.chord_studio.rule.chords
+import com.kintmin.domain.chord_studio.rule.recommendNextChords
+import com.kintmin.musictheory.Chord
+import com.kintmin.musictheory.ChordConnection
+import com.kintmin.musictheory.ChordKind
+import com.kintmin.musictheory.Pitch
+import com.kintmin.presentation.component.core.JellyTubeBottomSheet
+import com.kintmin.presentation.component.core.keepScrollInsideSheet
+import com.kintmin.presentation.ui.chord_studio.ListenButton
+import com.kintmin.presentation.ui.chord_studio.text.progression
+import com.kintmin.presentation.ui.chord_studio.text.termIn
+import com.kintmin.presentation.ui.chord_studio.text.text
+
+@Composable
+internal fun ChordDetailSheet(
+    sample: ChordSample.Plain,
+    style: ChordStyle?,
+    pressed: List<Pitch>,
+    isSounding: Boolean,
+    onClickPlay: () -> Unit,
+    onClickStart: (() -> Unit)?,
+    onDismissRequest: () -> Unit,
+) {
+    JellyTubeBottomSheet(onDismissRequest = onDismissRequest) {
+        ChordDetailView(
+            modifier = Modifier.weight(1f, fill = false).keepScrollInsideSheet().verticalScroll(rememberScrollState()),
+            sample = sample,
+            style = style,
+            pressed = pressed,
+            isSounding = isSounding,
+            onClickPlay = onClickPlay,
+        )
+        if (onClickStart != null) {
+            Button(
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp).height(48.dp),
+                onClick = onClickStart,
+            ) {
+                Text("이 화음으로 시작하기")
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ChordDetailView(
+    sample: ChordSample.Plain,
+    style: ChordStyle?,
+    pressed: List<Pitch>,
+    isSounding: Boolean,
+    onClickPlay: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val text = sample.text
+    Column(
+        modifier = modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = text.name, style = MaterialTheme.typography.titleLarge)
+                Text(
+                    text = sample.termIn(style),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = JellyTubeTheme.colors.contentMuted,
+                )
+            }
+            ListenButton(isSounding = isSounding, onClick = onClickPlay)
+        }
+        PianoKeyboardView(chords = sample.chords, pressed = pressed)
+        when (sample) {
+            is ChordSample.Single -> {
+                Text(text = text.reason, style = MaterialTheme.typography.bodyMedium)
+                ChordFactsView(chord = Chord(sample.chords.first().first().name, sample.kind))
+            }
+
+            is ChordSample.Connected -> {
+                Text(text = text.reason, style = MaterialTheme.typography.bodyMedium)
+                ChordFact(label = "이은 화음", value = sample.connection.progression)
+            }
+
+            is ChordSample.Linked -> {
+                val chords = sample.progression.chords
+                val link = sample.progression.links.last().copy(chord = chords.last())
+                if (link.move == null) {
+                    // 화음 자체의 설명은 도에서 시작한 음 이름을 말하므로 옮긴 화음에는 쓰지 않는다.
+                    ChordFactsView(chord = link.chord, previous = chords.dropLast(1).lastOrNull())
+                } else {
+                    Text(text = text.reason, style = MaterialTheme.typography.bodyMedium)
+                    ChordMoveFactsView(link = link)
+                }
+            }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun ChordDetailViewPreview() {
+    val sample = ChordSample.Single(ChordKind.DIMINISHED_7)
+    JellyTubeTheme {
+        ChordDetailView(sample = sample, style = null, pressed = sample.chords.first(), isSounding = false, onClickPlay = {})
+    }
+}
+
+@Preview
+@Composable
+private fun ChordDetailViewConnectedPreview() {
+    val sample = ChordSample.Connected(ChordConnection.NEO_RIEMANNIAN)
+    JellyTubeTheme {
+        ChordDetailView(sample = sample, style = null, pressed = sample.chords[1], isSounding = true, onClickPlay = {})
+    }
+}
+
+@Preview
+@Composable
+private fun ChordDetailViewLinkedPreview() {
+    val start = ChordProgression(ChordKind.MAJOR)
+    val sample = (start + recommendNextChords(start).first()).sampleAt(1)
+    JellyTubeTheme {
+        ChordDetailView(sample = sample, style = null, pressed = sample.chords.last(), isSounding = false, onClickPlay = {})
+    }
+}

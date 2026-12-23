@@ -165,7 +165,7 @@ jobs:
           ./gradlew --continue
           :shared:domain:testAndroidHostTest :shared:data:testAndroidHostTest
           :shared:presentation:testAndroidHostTest :shared:log:testAndroidHostTest
-          :shared:designsystem:testAndroidHostTest
+          :shared:designsystem:testAndroidHostTest :shared:music-theory:jvmTest
           :android:app:testDebugUnitTest :desktop:test
       # 플랫폼마다 컴파일하면 통과해도 commonMain 이 한 플랫폼에만 있는 선언을 쓰면 이것만 깨진다 —
       # IDE 가 commonMain 을 읽는 기준이 이 컴파일이다.

@@ -1,0 +1,33 @@
+package com.kintmin.presentation.ui.chord_studio.text
+
+import com.kintmin.domain.chord_studio.model.ChordProgression
+import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.ChordStyle
+import com.kintmin.domain.chord_studio.model.LinkedChord
+import com.kintmin.domain.chord_studio.rule.chords
+import com.kintmin.musictheory.Chord
+
+internal data class ChordText(val name: String, val term: String, val reason: String)
+
+internal val ChordSample.Plain.text: ChordText
+    get() = when (this) {
+        is ChordSample.Single -> kind.text
+        is ChordSample.Connected -> connection.text
+        is ChordSample.Linked -> progression.links.last().text
+    }
+
+/** 앞 화음에서 넘어온 길을 말하고, 그것이 없으면 화음 자체를 말한다. */
+internal val LinkedChord.text: ChordText get() = move?.text ?: chord.kind.text
+
+/** 용어에 화음 기호를 붙인다. */
+internal fun ChordSample.Plain.termIn(style: ChordStyle?): String = when (this) {
+    is ChordSample.Single -> listOfNotNull(kind.termIn(style), kind.symbolFrom(chords.first().first().name)).joinToString()
+    is ChordSample.Connected -> connection.text.term
+    // 기호가 없는 화음은 부르는 말에 이미 용어가 들어 있다.
+    is ChordSample.Linked -> progression.chords.last().label.let { if (it.endsWith(text.term)) it else "$it, ${text.term}" }
+}
+
+/** 시작음까지 부르는 말. 정해진 기호가 없으면 용어로 부른다. */
+internal val Chord.label: String get() = kind.symbolFrom(root) ?: "${root.symbol}부터 ${kind.text.term}"
+
+internal val ChordProgression.symbols: String get() = chords.joinToString(" ") { it.label }

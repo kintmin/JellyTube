@@ -56,6 +56,7 @@ graph TD
     data --> domain
     data --> fileshare
     domain --> log
+    domain --> musictheory["music-theory"]
     %% 보이지 않는 선. desktop 을 android·ios 와 같은 줄에 둔다.
     desktop ~~~ data
 ```
@@ -69,6 +70,7 @@ graph TD
 | data | `shared/data` | 로컬 DB, 네트워크, 파일, 기기 간 파일 공유 |
 | domain | `shared/domain` | 앱의 규칙과 동작 |
 | log | `shared/log` | 로그 |
+| music-theory | `shared/music-theory` | 음과 화음 같은 음악 이론 |
 | file-share | `shared/file-share` | 데스크톱 앱과 주고받는 공유 프로토콜 |
 
 자세한 구조와 작업 규칙은 [AGENTS.md](AGENTS.md) 에 있습니다.

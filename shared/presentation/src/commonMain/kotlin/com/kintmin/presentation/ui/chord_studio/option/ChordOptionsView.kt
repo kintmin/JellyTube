@@ -1,0 +1,76 @@
+package com.kintmin.presentation.ui.chord_studio.option
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.screenHorizontalMargin
+import com.kintmin.domain.chord_studio.model.ChordFeeling
+import com.kintmin.domain.chord_studio.model.ChordPattern
+import com.kintmin.domain.melody_studio.model.MelodyInstrument
+import com.kintmin.presentation.component.core.list.SectionHeader
+import com.kintmin.presentation.extension.label
+import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
+import com.kintmin.presentation.ui.chord_studio.text.label
+import com.kintmin.presentation.ui.chord_studio.text.text
+
+private val MELODIC_INSTRUMENTS = MelodyInstrument.entries.filterNot { it.isDrums }
+
+/** 처음 고르는 느낌은 모두 보이게 두고, 나머지는 한 줄씩 옆으로 민다. */
+@Composable
+internal fun ChordOptionsView(
+    data: ChordStudioUiState,
+    sendIntent: (ChordStudioIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        SectionHeader(text = "느낌")
+        FlowRow(
+            modifier = Modifier.padding(horizontal = screenHorizontalMargin),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OptionChips(
+                options = listOf(null) + ChordFeeling.entries,
+                selected = data.feeling,
+                labelOf = { it.label },
+                countOf = { feeling -> feeling?.let { data.chordCount(feeling = it) } },
+                onSelect = { sendIntent(ChordStudioIntent.OnSelectFeeling(it)) },
+            )
+        }
+        StyleRows(
+            selected = data.style,
+            countOf = { data.chordCount(style = it) },
+            onSelect = { sendIntent(ChordStudioIntent.OnSelectStyle(it)) },
+        )
+        OptionRow(title = "리듬") {
+            OptionChips(
+                options = ChordPattern.FAITHFUL,
+                selected = data.pattern,
+                labelOf = { it.text.name },
+                onSelect = { sendIntent(ChordStudioIntent.OnSelectPattern(it)) },
+            )
+        }
+        OptionRow(title = "소리") {
+            OptionChips(
+                options = MELODIC_INSTRUMENTS,
+                selected = data.instrument,
+                labelOf = { it.label },
+                onSelect = { sendIntent(ChordStudioIntent.OnSelectInstrument(it)) },
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun ChordOptionsViewPreview() {
+    JellyTubeTheme {
+        ChordOptionsView(data = ChordStudioUiState(), sendIntent = {})
+    }
+}
