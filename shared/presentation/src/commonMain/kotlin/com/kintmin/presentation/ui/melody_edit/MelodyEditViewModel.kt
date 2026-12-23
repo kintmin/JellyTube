@@ -576,14 +576,15 @@ class MelodyEditViewModel(
     private fun restore(score: MelodyScore) {
         loseGrab()
         val state = _uiState.value
+        // 레이어가 생기거나 사라지면 같은 순번이 다른 레이어를 가리킨다.
+        val isSameLayers = score.layers.size == state.score.layers.size
         publish(
             state.copy(
                 score = score,
-                openedLayerIndex = state.openedLayerIndex?.takeIf { it in score.layers.indices },
+                openedLayerIndex = state.openedLayerIndex.takeIf { isSameLayers },
                 selectedNoteIndices = emptySet(),
                 duplicatedTicks = null,
-                // 레이어가 생기거나 사라지면 같은 순번이 다른 레이어를 가리킨다.
-                selectedAudioLayerIndex = state.selectedAudioLayerIndex.takeIf { score.layers.size == state.score.layers.size },
+                selectedAudioLayerIndex = state.selectedAudioLayerIndex.takeIf { isSameLayers },
                 selectedClipIndex = null,
             ),
         )
