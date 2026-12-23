@@ -25,7 +25,13 @@ sealed interface MelodyEditIntent {
     data object OnCloseLayer : MelodyEditIntent
 
     data class OnSelectGrid(val grid: MelodyGrid) : MelodyEditIntent
-    data class OnTapKey(val midi: Int) : MelodyEditIntent
+    data class OnPressKey(val midi: Int) : MelodyEditIntent
+
+    /** 음표에 손가락이 닿았다. 누르기인지 끌기인지는 아직 모른다. */
+    data class OnPressNote(val index: Int) : MelodyEditIntent
+
+    /** 건반이나 음표에서 손가락을 뗐다. */
+    data object OnReleaseNote : MelodyEditIntent
     data class OnTapNote(val index: Int) : MelodyEditIntent
     data class OnTapEmpty(val tick: Int, val midi: Int) : MelodyEditIntent
     /** 잡은 자리에서 손가락이 옆으로 [deltaTick], 아래로 [deltaRow] 줄 움직였다. 고른 음표를 잡았으면 고른 것이 모두 움직인다. */

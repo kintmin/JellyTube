@@ -69,6 +69,14 @@ internal class ChipSynth(
         }
     }
 
+    /** 악보와 따로 [midi] 를 울린다. 울리던 음은 놓는다. null 이면 놓기만 한다. */
+    fun hold(midi: Int?) {
+        for (voice in voices) voice.noteOff()
+        if (midi != null) voices[freeVoice()].noteOn(midi, MelodyNote.DEFAULT_VELOCITY)
+    }
+
+    val isSilent: Boolean get() = voices.none { it.isActive }
+
     private fun nextSample(): Double {
         // 같은 높이가 바로 이어질 때 새 음을 끄지 않도록 끝나는 음을 먼저 처리한다.
         for (i in voices.indices) {

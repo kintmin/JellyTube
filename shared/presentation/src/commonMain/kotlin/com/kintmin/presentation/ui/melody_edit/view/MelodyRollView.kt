@@ -65,7 +65,8 @@ internal fun MelodyRollView(
         RollKeys(
             modifier = Modifier.width(ROLL_KEY_WIDTH).fillMaxHeight(),
             rowsState = rowsState,
-            onTapKey = { sendIntent(MelodyEditIntent.OnTapKey(it)) },
+            onPressKey = { sendIntent(MelodyEditIntent.OnPressKey(it)) },
+            onReleaseKey = { sendIntent(MelodyEditIntent.OnReleaseNote) },
         )
         RollCanvas(
             modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -81,15 +82,33 @@ internal fun MelodyRollView(
 }
 
 @Composable
-private fun RollKeys(rowsState: MelodyRollRowsState, onTapKey: (midi: Int) -> Unit, modifier: Modifier = Modifier) {
+private fun RollKeys(
+    rowsState: MelodyRollRowsState,
+    onPressKey: (midi: Int) -> Unit,
+    onReleaseKey: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = JellyTubeTheme.colors
     val textMeasurer = rememberTextMeasurer()
     val labelStyle = ChartLabelStyle.copy(color = MaterialTheme.colorScheme.onSurface)
-    val currentOnTapKey by rememberUpdatedState(onTapKey)
+    val currentOnPressKey by rememberUpdatedState(onPressKey)
+    val currentOnReleaseKey by rememberUpdatedState(onReleaseKey)
     Canvas(
         modifier = modifier
             .clipToBounds()
-            .pointerInput(rowsState) { detectTapGestures { currentOnTapKey(rowsState.midiAt(it.y)) } },
+            .pointerInput(rowsState) {
+                detectTapGestures(
+                    onPress = {
+                        currentOnPressKey(rowsState.midiAt(it.y))
+                        // 누른 채 화면이 닫혀도 소리가 남지 않게 한다
+                        try {
+                            tryAwaitRelease()
+                        } finally {
+                            currentOnReleaseKey()
+                        }
+                    },
+                )
+            },
     ) {
         rowsState.rows.forEachIndexed { index, row ->
             val top = rowsState.topOf(index)
@@ -135,6 +154,8 @@ private fun RollCanvas(
                     gridTick = { currentData.grid.tick },
                     selectedIndices = { currentData.selectedNoteIndices },
                     resizableIndex = { currentData.resizableNoteIndex },
+                    onPressNote = { sendIntent(MelodyEditIntent.OnPressNote(it)) },
+                    onReleaseNote = { sendIntent(MelodyEditIntent.OnReleaseNote) },
                     onTapNote = { sendIntent(MelodyEditIntent.OnTapNote(it)) },
                     onTapEmpty = { tick, midi -> sendIntent(MelodyEditIntent.OnTapEmpty(tick, midi)) },
                     onDragNote = { index, deltaTick, deltaRow -> sendIntent(MelodyEditIntent.OnDragNote(index, deltaTick, deltaRow)) },

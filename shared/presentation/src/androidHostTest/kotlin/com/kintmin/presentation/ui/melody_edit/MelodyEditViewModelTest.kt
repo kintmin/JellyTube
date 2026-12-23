@@ -30,6 +30,7 @@ import com.kintmin.presentation.ui.melody_edit.material.MelodyAudioProblem
 import com.kintmin.presentation.ui.melody_edit.material.MelodyMaterialLoader
 import com.kintmin.presentation.ui.melody_edit.navigation.MelodyEditScreenRoute
 import io.mockk.Runs
+import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.just
@@ -331,6 +332,49 @@ class MelodyEditViewModelTest {
 
         viewModel.sendIntent(MelodyEditIntent.OnClickUndo)
         assertEquals(before, viewModel.notes)
+    }
+
+    @Test
+    fun `음표를 누르면 뗄 때까지 소리가 나고 끌면 옮긴 음으로 이어진다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(MelodyEditIntent.OnAddLayer(MelodyInstrument.LEAD))
+        viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = 0, midi = 60))
+        clearMocks(melodyPlayer)
+
+        viewModel.sendIntent(MelodyEditIntent.OnPressNote(0))
+        viewModel.sendIntent(MelodyEditIntent.OnDragNote(index = 0, deltaTick = 0, deltaRow = -1))
+        verify { melodyPlayer.holdNote(MelodyInstrument.LEAD, 60) }
+        verify { melodyPlayer.moveHeldNote(viewModel.notes.single().midi) }
+        verify(exactly = 0) { melodyPlayer.releaseNote() }
+
+        viewModel.sendIntent(MelodyEditIntent.OnReleaseNote)
+        verify { melodyPlayer.releaseNote() }
+    }
+
+    @Test
+    fun `누른 채 화면이 가려지면 소리를 놓는다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(MelodyEditIntent.OnAddLayer(MelodyInstrument.LEAD))
+        viewModel.sendIntent(MelodyEditIntent.OnPressKey(60))
+
+        viewModel.sendIntent(MelodyEditIntent.OnStop)
+
+        verify { melodyPlayer.releaseNote() }
+    }
+
+    @Test
+    fun `재생 중에 음표를 눌러도 재생을 끊지 않는다`() {
+        every { melodyPlayer.isPlaying } returns true
+        val viewModel = viewModel()
+        viewModel.sendIntent(MelodyEditIntent.OnAddLayer(MelodyInstrument.LEAD))
+        viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = 0, midi = 60))
+        viewModel.sendIntent(MelodyEditIntent.OnClickPlayPause)
+        clearMocks(melodyPlayer, answers = false)
+
+        viewModel.sendIntent(MelodyEditIntent.OnPressNote(0))
+        viewModel.sendIntent(MelodyEditIntent.OnPressKey(60))
+
+        verify(exactly = 0) { melodyPlayer.holdNote(any(), any()) }
     }
 
     /** 킥은 맨 아랫줄, 스네어는 그 윗줄이다. */

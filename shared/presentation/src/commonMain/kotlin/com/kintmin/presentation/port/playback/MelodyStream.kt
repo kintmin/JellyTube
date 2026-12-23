@@ -1,9 +1,6 @@
 package com.kintmin.presentation.port.playback
 
-import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyMaterial
-import com.kintmin.domain.melody_studio.model.MelodyNote
-import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.domain.melody_studio.port.MelodyPcm
 import com.kintmin.domain.melody_studio.rule.MelodyMixer
@@ -44,11 +41,6 @@ class MelodyStream(
 
     companion object {
         const val SAMPLE_RATE = 48_000
-
-        fun ofNote(instrument: MelodyInstrument, midi: Int): MelodyStream {
-            val note = MelodyNote(startTick = 0, lengthTick = MelodyNote.TICKS_PER_BEAT / 2, midi = midi)
-            return MelodyStream(MelodyScore(layers = listOf(MelodyNoteLayer(instrument, listOf(note)))), startAtMs = 0, pcmOf = { null })
-        }
     }
 }
 
