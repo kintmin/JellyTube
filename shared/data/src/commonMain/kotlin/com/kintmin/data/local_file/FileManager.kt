@@ -36,6 +36,9 @@ interface FileManager {
 
     suspend fun copyAudioFromContentUri(contentUriString: String): Result<CopiedAudioDto>
 
+    /** 고른 음원의 확장자를 뺀 파일 이름. 알 수 없으면 빈 문자열이다. */
+    suspend fun getAudioTitle(contentUriString: String): Result<String>
+
     /** 멜로디에 얹을 음원을 곡 폴더와 따로 복사하고 그 이름을 돌려준다. */
     suspend fun copyMelodyMaterial(contentUriString: String): Result<String>
 

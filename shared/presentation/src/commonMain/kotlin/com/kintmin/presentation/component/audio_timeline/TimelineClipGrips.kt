@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.audio_edit.waveform
+package com.kintmin.presentation.component.audio_timeline
 
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -14,7 +14,6 @@ import com.kintmin.designsystem.theme.color.JellyTubeColors
 import com.kintmin.presentation.gesture.timeline.EDGE_TOUCH_RADIUS
 import com.kintmin.presentation.gesture.timeline.TimelineViewportState
 import com.kintmin.presentation.gesture.timeline.edgeTouchRadiusPx
-import com.kintmin.presentation.ui.audio_edit.MERGE_SEAM_ALPHA
 
 /**
  * 선택한 조각 양 끝의 손잡이와 가운데 이동 표시.

@@ -131,6 +131,12 @@ internal class FileManagerImpl : FileManager {
         withContext(Dispatchers.IO) { withLocalCopy(contentUriString) { importByMoving(it) } }
     }
 
+    override suspend fun getAudioTitle(contentUriString: String): Result<String> = suspendRunCatching {
+        val fileName = PickedFolderAudio.decode(contentUriString)?.fileName
+            ?: contentUriString.toLocalFilePath().orEmpty().substringAfterLast('/')
+        fileName.substringBeforeLast(".")
+    }
+
     override suspend fun copyMelodyMaterial(contentUriString: String): Result<String> = suspendRunCatching {
         withContext(Dispatchers.IO) {
             withLocalCopy(contentUriString) { sourcePath ->

@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.audio_edit.waveform
+package com.kintmin.presentation.component.audio_timeline
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -12,7 +12,7 @@ import kotlin.math.abs
 private val END_MARKER_TOUCH_RADIUS = 24.dp
 
 /** 기준선·끝 표시를 끌다가 달라붙는 자리에서 이 거리 안에 들어오면 그 자리에 붙는다. */
-private val SNAP_RADIUS = 12.dp
+internal val SNAP_RADIUS = 12.dp
 
 /**
  * 눈금 줄 제스처.
@@ -31,6 +31,7 @@ internal suspend fun PointerInputScope.timelineRulerGestures(
     endSnapTargetsMs: () -> List<Long>,
     onBaselineChanged: (Long) -> Unit,
     onEndChanged: (Long) -> Unit,
+    onDragEnded: () -> Unit,
 ) {
     awaitEachGesture {
         val down = awaitFirstDown()
@@ -58,6 +59,7 @@ internal suspend fun PointerInputScope.timelineRulerGestures(
             }
         } finally {
             autoScroller.stop()
+            onDragEnded()
         }
     }
 }

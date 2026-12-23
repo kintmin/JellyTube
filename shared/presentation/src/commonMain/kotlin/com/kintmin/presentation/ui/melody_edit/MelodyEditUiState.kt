@@ -1,9 +1,17 @@
 package com.kintmin.presentation.ui.melody_edit
 
+import com.kintmin.domain.audio_edit.model.AudioEditTimeline
+import com.kintmin.domain.audio_edit.model.AudioWaveform
+import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
+import com.kintmin.domain.melody_studio.model.MelodyLayer
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
+import com.kintmin.domain.melody_studio.model.MelodySound
+import com.kintmin.presentation.ui.melody_edit.material.MelodyAudioProblem
+import com.kintmin.presentation.ui.melody_edit.material.MelodyMaterialUiState
 
 /** 음표가 붙는 간격이자 새 음표의 길이. */
 enum class MelodyGrid(val label: String, val tick: Int) {
@@ -29,12 +37,57 @@ data class MelodyEditUiState(
     /** 다시 저장할 때 바꿀 원래 곡이 있다. */
     val hasOriginalSong: Boolean = false,
     val hasAudioEdit: Boolean = false,
+    val materials: Map<MelodyMaterial, MelodyMaterialUiState> = emptyMap(),
+    val selectedClipIndex: Int? = null,
+    /** 고른 음원을 복사하고 길이를 재는 중. */
+    val isAddingAudio: Boolean = false,
+    val isSongPickerShown: Boolean = false,
 ) {
     val openedLayer: MelodyNoteLayer? get() = openedLayerIndex?.let(score.layers::getOrNull) as? MelodyNoteLayer
 
+    val openedAudioLayer: MelodyAudioLayer? get() = openedLayerIndex?.let(score.layers::getOrNull) as? MelodyAudioLayer
+
+    /** 저장하면 소리가 빠지는 첫 이유. */
+    val saveBlocker: MelodyAudioProblem?
+        get() = score.layers.filterIsInstance<MelodyAudioLayer>().firstNotNullOfOrNull { layer ->
+            problemOf(layer)?.takeIf { it.isSaveBlocked }
+        }
+
+    val canSplit: Boolean get() = openedAudioLayer?.timeline?.canSplit(positionMs) == true
+    val canMerge: Boolean get() = openedAudioLayer?.timeline?.canMerge(positionMs) == true
+
+    fun titleOf(layer: MelodyLayer): String = when (layer) {
+        is MelodyNoteLayer -> layer.instrument.label
+        is MelodyAudioLayer -> when {
+            problemOf(layer) == MelodyAudioProblem.Disconnected -> "끊긴 음원"
+            else -> materials[layer.material]?.title?.ifBlank { null } ?: "음원"
+        }
+    }
+
+    fun waveformOf(layer: MelodyAudioLayer): AudioWaveform = materials[layer.material]?.waveform ?: AudioWaveform.EMPTY
+
+    /** 파형은 지금 원본의 길이로 읽었으므로 그 길이로 그려야 자리가 맞는다. */
+    fun drawnTimelineOf(layer: MelodyAudioLayer): AudioEditTimeline =
+        layer.timeline.copy(originDurationMs = materials[layer.material]?.durationMs ?: layer.timeline.originDurationMs)
+
+    fun problemOf(layer: MelodyAudioLayer): MelodyAudioProblem? {
+        val material = materials[layer.material] ?: return MelodyAudioProblem.Preparing
+        return when (val sound = material.sound) {
+            MelodySound.Preparing -> MelodyAudioProblem.Preparing
+            MelodySound.Disconnected -> MelodyAudioProblem.Disconnected
+            MelodySound.OutOfSpace -> MelodyAudioProblem.OutOfSpace
+            is MelodySound.Playable -> when {
+                !layer.isMuted && material.durationMs?.let(layer::exceeds) == true -> MelodyAudioProblem.Shortened
+                !sound.isComplete -> MelodyAudioProblem.Preparing
+                else -> null
+            }
+        }
+    }
+
     val canAddLayer: Boolean get() = score.layers.size < MelodyScore.MAX_LAYER_COUNT
 
-    val canSave: Boolean get() = !isLoading && !isSaving && !score.isSilent
+    /** 음원을 가져오는 중에 저장하면 화면이 닫히며 그 음원이 버려진다. */
+    val canSave: Boolean get() = !isLoading && !isSaving && !isAddingAudio && !score.isSilent
 
     /** 마지막 소리 뒤로 몇 마디를 비워, 이어서 찍을 자리가 늘 있게 한다. */
     val timelineMs: Long
@@ -60,9 +113,22 @@ data class MelodyEditUiState(
                         MelodyInstrument.DRUMS,
                         (0 until 8).map { MelodyNote(it * 480, 240, if (it % 2 == 0) 36 else 38) },
                     ),
+                    MelodyAudioLayer.initial(MOCK_SONG, durationMs = 3_000),
+                    MelodyAudioLayer.initial(MOCK_DISCONNECTED, durationMs = 2_000),
                 ),
+            ),
+            materials = mapOf(
+                MOCK_SONG to MelodyMaterialUiState(
+                    title = "흥얼거린 녹음",
+                    durationMs = 3_000,
+                    waveform = AudioWaveform(peaks = List(400) { 3_000 + it * 37 % 29_000 }, loadedBucketCount = 400),
+                ),
+                MOCK_DISCONNECTED to MelodyMaterialUiState(sound = MelodySound.Disconnected),
             ),
             positionMs = 1_200,
         )
+
+        private val MOCK_SONG get() = MelodyMaterial.AppAudio(1)
+        private val MOCK_DISCONNECTED get() = MelodyMaterial.AppAudio(2)
     }
 }

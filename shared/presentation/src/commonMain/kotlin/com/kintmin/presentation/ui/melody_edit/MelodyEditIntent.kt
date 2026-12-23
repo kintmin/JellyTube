@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.melody_edit
 
+import com.kintmin.domain.audio_edit.model.AudioEditTimeline
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.presentation.mvi.ThrottledIntent
 
@@ -10,6 +11,14 @@ sealed interface MelodyEditIntent {
     data class OnChangeBpm(val bpm: Int) : MelodyEditIntent
 
     data class OnAddLayer(val instrument: MelodyInstrument) : MelodyEditIntent, ThrottledIntent
+    /** 앱의 곡을 고른다. [replacedLayerIndex] 가 있으면 그 레이어의 끊긴 음원을 잇는다. */
+    data class OnClickAppSong(val replacedLayerIndex: Int? = null) : MelodyEditIntent
+    data class OnClickAudioFile(val replacedLayerIndex: Int? = null) : MelodyEditIntent, ThrottledIntent
+    data class OnSelectSong(val audioMediaId: Int) : MelodyEditIntent, ThrottledIntent
+    data object OnDismissSongPicker : MelodyEditIntent
+    data class OnPickAudioFiles(val contentUris: List<String>) : MelodyEditIntent
+    data class OnToggleMute(val index: Int) : MelodyEditIntent
+    data class OnChangeVolume(val index: Int, val volume: Float) : MelodyEditIntent
     data class OnDeleteLayer(val index: Int) : MelodyEditIntent, ThrottledIntent
     data class OnOpenLayer(val index: Int) : MelodyEditIntent
     data object OnCloseLayer : MelodyEditIntent
@@ -23,11 +32,26 @@ sealed interface MelodyEditIntent {
     data object OnGrabEnded : MelodyEditIntent
     data object OnClickDeleteNote : MelodyEditIntent
 
+    data class OnSelectClip(val index: Int?) : MelodyEditIntent
+    data class OnDragClipEdge(val index: Int, val edge: AudioEditTimeline.Edge, val ms: Long) : MelodyEditIntent
+    data class OnDragClip(val index: Int, val positionMs: Long) : MelodyEditIntent
+    data class OnDragTimelineEnd(val ms: Long) : MelodyEditIntent
+
+    /** 듣는 자리에서 자르거나, 맞닿은 두 조각 사이면 병합한다. */
+    data object OnClickSplitOrMerge : MelodyEditIntent
+    data object OnClickDeleteClip : MelodyEditIntent, ThrottledIntent
+
+    /** 짧아진 원본에 배치를 맞춘다. */
+    data object OnClickFitToSource : MelodyEditIntent
+
     data object OnClickUndo : MelodyEditIntent
     data object OnClickRedo : MelodyEditIntent
 
     /** 화면이 가려진다. 앱이 이대로 종료될 수 있다. */
     data object OnStop : MelodyEditIntent
+
+    /** 온전히 들리지 않는 음원이 있는데 저장을 눌렀다. */
+    data object OnClickBlockedSave : MelodyEditIntent, ThrottledIntent
 
     /** [newMediaName] 이 없으면 원래 곡의 소리를 바꾼다. */
     data class OnConfirmSave(val newMediaName: String?) : MelodyEditIntent, ThrottledIntent

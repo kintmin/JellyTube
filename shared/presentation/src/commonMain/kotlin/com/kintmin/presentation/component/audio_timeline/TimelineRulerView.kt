@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.audio_edit.waveform
+package com.kintmin.presentation.component.audio_timeline
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,8 +31,6 @@ import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss_dot_sss
 import com.kintmin.presentation.gesture.timeline.TimelineViewportState
 import com.kintmin.presentation.gesture.timeline.rememberTimelineEdgeAutoScroller
 import com.kintmin.presentation.gesture.timeline.rememberTimelineViewportState
-import com.kintmin.presentation.ui.audio_edit.attention
-import com.kintmin.presentation.ui.audio_edit.onAttention
 import kotlin.time.Duration.Companion.milliseconds
 
 /** 눈금 간격 후보. 라벨이 겹치지 않을 만큼 넓은 것 중 가장 촘촘한 것을 고른다. */
@@ -55,6 +53,7 @@ fun TimelineRulerView(
     endSnapTargetsMs: List<Long>,
     onBaselineChanged: (Long) -> Unit,
     onEndChanged: (Long) -> Unit,
+    onDragEnded: () -> Unit = {},
 ) {
     val colors = JellyTubeTheme.colors
     val textMeasurer = rememberTextMeasurer()
@@ -69,6 +68,7 @@ fun TimelineRulerView(
     val autoScroller = rememberTimelineEdgeAutoScroller(viewport)
     val currentOnBaselineChanged by rememberUpdatedState(onBaselineChanged)
     val currentOnEndChanged by rememberUpdatedState(onEndChanged)
+    val currentOnDragEnded by rememberUpdatedState(onDragEnded)
 
     Canvas(
         modifier = modifier
@@ -84,6 +84,7 @@ fun TimelineRulerView(
                     endSnapTargetsMs = { currentEndSnapTargetsMs },
                     onBaselineChanged = { ms -> currentOnBaselineChanged(ms) },
                     onEndChanged = { ms -> currentOnEndChanged(ms) },
+                    onDragEnded = { currentOnDragEnded() },
                 )
             },
     ) {

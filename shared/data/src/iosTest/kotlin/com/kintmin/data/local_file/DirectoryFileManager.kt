@@ -27,6 +27,7 @@ internal class DirectoryFileManager(private val root: Path) : FileManager {
     override suspend fun saveLyrics(text: String, fileName: String, synced: Boolean): Result<String> = TODO()
     override suspend fun fetchLyrics(fileNameWithExt: String): Result<String> = TODO()
     override suspend fun copyAudioFromContentUri(contentUriString: String): Result<CopiedAudioDto> = TODO()
+    override suspend fun getAudioTitle(contentUriString: String): Result<String> = TODO()
     override suspend fun copyMelodyMaterial(contentUriString: String): Result<String> = TODO()
     override fun getMelodyMaterialFullPath(fileNameWithExt: String): Result<String> = TODO()
     override suspend fun listMelodyMaterialFullPaths(): Result<List<String>> = TODO()

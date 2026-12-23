@@ -35,9 +35,15 @@ import com.kintmin.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
 import com.kintmin.presentation.layout.isCompactWindowHeight
+import com.kintmin.presentation.platform.device.AppPermission
+import com.kintmin.presentation.platform.device.isDeviceAudioLibrarySupported
+import com.kintmin.presentation.platform.device.rememberPermissionController
+import com.kintmin.presentation.platform.picker.rememberAudioFilePicker
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.ui.melody_edit.dialog.MelodyBpmDialog
 import com.kintmin.presentation.ui.melody_edit.dialog.MelodySaveDialog
+import com.kintmin.presentation.ui.melody_edit.song_picker.MelodySongPickerSheet
+import com.kintmin.presentation.ui.melody_edit.view.MelodyAudioToolRow
 import com.kintmin.presentation.ui.melody_edit.view.MelodyNoteToolRow
 import com.kintmin.presentation.ui.melody_edit.view.MelodyTimelineView
 import com.kintmin.presentation.ui.melody_edit.view.MelodyTransportBar
@@ -50,11 +56,21 @@ fun MelodyEditScreen(
     val viewModel = koinViewModel<MelodyEditViewModel>()
     val data by viewModel.uiState.collectAsState()
     val toaster = rememberToaster()
+    val permissionController = rememberPermissionController()
+    val audioFilePicker = rememberAudioFilePicker(startAtAudioRoot = true) { viewModel.sendIntent(MelodyEditIntent.OnPickAudioFiles(it)) }
 
     LaunchedEffect(Unit) {
         viewModel.eventFlow.collect { event ->
             when (event) {
                 is MelodyEditEvent.ShowToast -> toaster.show(event.message)
+                // 권한이 있으면 원본의 위치만 남긴다. 거절해도 복사해서 쓸 수 있으므로 막지 않는다.
+                MelodyEditEvent.LaunchAudioFilePicker ->
+                    if (isDeviceAudioLibrarySupported && !permissionController.isGranted(AppPermission.DeviceAudio)) {
+                        permissionController.request(listOf(AppPermission.DeviceAudio)) { audioFilePicker.launch() }
+                    } else {
+                        audioFilePicker.launch()
+                    }
+
                 MelodyEditEvent.NavigateToBack -> navigateToBack()
             }
         }
@@ -66,6 +82,12 @@ fun MelodyEditScreen(
         data = data,
         sendIntent = viewModel::sendIntent,
     )
+    if (data.isSongPickerShown) {
+        MelodySongPickerSheet(
+            onSelect = { viewModel.sendIntent(MelodyEditIntent.OnSelectSong(it)) },
+            onDismiss = { viewModel.sendIntent(MelodyEditIntent.OnDismissSongPicker) },
+        )
+    }
 }
 
 @Composable
@@ -77,7 +99,7 @@ fun MelodyEditScreen(
     var isShowBpmDialog by remember { mutableStateOf(false) }
     var isShowSaveDialog by remember { mutableStateOf(false) }
     val isCompactHeight = isCompactWindowHeight()
-    val openedLayer = data.openedLayer
+    val openedLayer = data.openedLayerIndex?.let(data.score.layers::getOrNull)
 
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -111,11 +133,15 @@ fun MelodyEditScreen(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             DetailTopAppBar(
-                title = openedLayer?.instrument?.label ?: data.name,
+                title = openedLayer?.let(data::titleOf) ?: data.name,
                 overline = if (openedLayer != null) data.name else null,
                 onClickBack = { if (openedLayer != null) sendIntent(MelodyEditIntent.OnCloseLayer) else navigateToBack() },
                 expandedHeight = if (isCompactHeight) JellyTubeTopAppBarDefaults.compactHeight else JellyTubeTopAppBarDefaults.height,
-                actions = { EditActions(data = data, onClickSave = { isShowSaveDialog = true }, sendIntent = sendIntent) },
+                actions = {
+                    EditActions(data = data, onClickSave = {
+                    if (data.saveBlocker == null) isShowSaveDialog = true else sendIntent(MelodyEditIntent.OnClickBlockedSave)
+                    }, sendIntent = sendIntent)
+                },
             )
         },
     ) { innerPadding ->
@@ -131,15 +157,21 @@ fun MelodyEditScreen(
             if (isCompactHeight) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     MelodyTransportBar(data = data, onClickBpm = { isShowBpmDialog = true }, sendIntent = sendIntent)
-                    if (openedLayer != null) {
-                        MelodyNoteToolRow(modifier = Modifier.weight(1f), data = data, sendIntent = sendIntent)
-                    }
+                    LayerToolRow(modifier = Modifier.weight(1f), data = data, sendIntent = sendIntent)
                 }
             } else {
-                if (openedLayer != null) MelodyNoteToolRow(data = data, sendIntent = sendIntent)
+                LayerToolRow(data = data, sendIntent = sendIntent)
                 MelodyTransportBar(data = data, onClickBpm = { isShowBpmDialog = true }, sendIntent = sendIntent)
             }
         }
+    }
+}
+
+@Composable
+private fun LayerToolRow(data: MelodyEditUiState, sendIntent: (MelodyEditIntent) -> Unit, modifier: Modifier = Modifier) {
+    when {
+        data.openedLayer != null -> MelodyNoteToolRow(modifier = modifier, data = data, sendIntent = sendIntent)
+        data.openedAudioLayer != null -> MelodyAudioToolRow(modifier = modifier, data = data, sendIntent = sendIntent)
     }
 }
 
@@ -171,6 +203,18 @@ private fun MelodyEditScreenRollPreview() {
         MelodyEditScreen(
             navigateToBack = {},
             data = MelodyEditUiState.getMock().copy(openedLayerIndex = 0, selectedNoteIndex = 1),
+            sendIntent = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun MelodyEditScreenAudioPreview() {
+    JellyTubeTheme {
+        MelodyEditScreen(
+            navigateToBack = {},
+            data = MelodyEditUiState.getMock().copy(openedLayerIndex = 2, selectedClipIndex = 0),
             sendIntent = {},
         )
     }

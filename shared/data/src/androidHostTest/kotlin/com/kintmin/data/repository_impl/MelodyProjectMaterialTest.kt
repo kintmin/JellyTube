@@ -82,6 +82,7 @@ class MelodyProjectMaterialTest {
                 copies -= firstArg<String>().substringAfterLast('/')
                 Result.success(Unit)
             }
+            coEvery { getAudioTitle(any()) } returns Result.success("파일")
             coEvery { resolveDeviceAudioUri(any()) } returns Result.success(null)
             coEvery { copyMelodyMaterial(any()) } answers {
                 copies += "imported.mp3"
@@ -121,6 +122,7 @@ class MelodyProjectMaterialTest {
         song.value = AudioMediaWithSecretDto(entity, isSecret = true)
 
         assertEquals(MelodySound.Disconnected, sound.first { it !is MelodySound.Playable })
+        assertEquals(null, repository.observeMaterialSource(MelodyMaterial.AppAudio(SONG_ID)).first())
         openLocations.first { it.isEmpty() }
     }
 
@@ -130,7 +132,18 @@ class MelodyProjectMaterialTest {
         brokenLocations += "content://1"
 
         assertEquals(MelodySound.Disconnected, repository.openSound(MelodyMaterial.AppAudio(SONG_ID)).first())
-        assertEquals(MelodySound.Disconnected, repository.openSound(MelodyMaterial.DeviceAudio("content://1")).first())
+        assertEquals(MelodySound.Disconnected, repository.openSound(MelodyMaterial.DeviceAudio("content://1", "파일")).first())
+    }
+
+    @Test
+    fun `끊긴 음원은 다시 열면 바로 새로 읽는다`() = runTest {
+        val material = MelodyMaterial.DeviceAudio("content://1", "파일")
+        brokenLocations += "content://1"
+        assertEquals(MelodySound.Disconnected, repository.openSound(material).first())
+
+        brokenLocations.clear()
+
+        assertEquals(true, repository.openSound(material).first() is MelodySound.Playable)
     }
 
     @Test
@@ -159,7 +172,7 @@ class MelodyProjectMaterialTest {
     @Test
     fun `끊긴 음원이 하나라도 있으면 곡으로 저장하지 않는다`() = runTest {
         brokenLocations += "content://1"
-        projects += project(1, MelodyMaterial.AppAudio(SONG_ID), MelodyMaterial.DeviceAudio("content://1"))
+        projects += project(1, MelodyMaterial.AppAudio(SONG_ID), MelodyMaterial.DeviceAudio("content://1", "파일"))
 
         assertTrue(save(1).exceptionOrNull() is MelodyMaterialMissing)
         assertFalse(isEncoded)
@@ -205,9 +218,9 @@ class MelodyProjectMaterialTest {
 
     @Test
     fun `정리는 어느 프로젝트도 쓰지 않는 복사본만 지운다`() = runTest {
-        projects += project(1, MelodyMaterial.CopiedAudio("used.mp3"))
+        projects += project(1, MelodyMaterial.CopiedAudio("used.mp3", "파일"))
         copies += setOf("used.mp3", "unused.mp3", "undoable.mp3")
-        repository.openSound(MelodyMaterial.CopiedAudio("undoable.mp3")).stateIn(backgroundScope)
+        repository.openSound(MelodyMaterial.CopiedAudio("undoable.mp3", "파일")).stateIn(backgroundScope)
         repository.importMaterial("content://picked").getOrThrow()
 
         repository.deleteUnusedMaterials().getOrThrow()
@@ -226,10 +239,10 @@ class MelodyProjectMaterialTest {
 
     @Test
     fun `프로젝트를 지우면 다른 프로젝트가 쓰지 않는 복사본도 지운다`() = runTest {
-        projects += project(1, MelodyMaterial.CopiedAudio("own.mp3"), MelodyMaterial.CopiedAudio("shared.mp3"))
-        projects += project(2, MelodyMaterial.CopiedAudio("shared.mp3"))
+        projects += project(1, MelodyMaterial.CopiedAudio("own.mp3", "파일"), MelodyMaterial.CopiedAudio("shared.mp3", "파일"))
+        projects += project(2, MelodyMaterial.CopiedAudio("shared.mp3", "파일"))
         copies += setOf("own.mp3", "shared.mp3")
-        repository.openSound(MelodyMaterial.CopiedAudio("own.mp3")).first()
+        repository.openSound(MelodyMaterial.CopiedAudio("own.mp3", "파일")).first()
 
         repository.deleteProject(1).getOrThrow()
 
