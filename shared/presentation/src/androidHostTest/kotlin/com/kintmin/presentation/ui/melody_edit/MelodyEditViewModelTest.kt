@@ -210,8 +210,9 @@ class MelodyEditViewModelTest {
         viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = grid + grid - 1, midi = 60))
         assertEquals(MelodyNote(startTick = grid, lengthTick = grid, midi = 60), viewModel.notes.single())
 
-        viewModel.sendIntent(MelodyEditIntent.OnDragNote(index = 0, startTick = grid * 3 - 1, midi = 62))
-        viewModel.sendIntent(MelodyEditIntent.OnDragNoteEnd(index = 0, endTick = 0))
+        viewModel.sendIntent(MelodyEditIntent.OnDragNote(index = 0, deltaTick = grid * 2 - 1, midi = 62))
+        viewModel.sendIntent(MelodyEditIntent.OnGrabEnded)
+        viewModel.sendIntent(MelodyEditIntent.OnDragNoteEnd(index = 0, deltaTick = -grid * 4))
         assertEquals(MelodyNote(startTick = grid * 3, lengthTick = grid, midi = 62), viewModel.notes.single())
     }
 
@@ -228,6 +229,63 @@ class MelodyEditViewModelTest {
         val (first, second) = viewModel.notes
         assertEquals(first.endTick, second.startTick)
         assertEquals(MelodyGrid.Quarter.tick, second.endTick)
+    }
+
+    private fun MelodyEditViewModel.resizeNote(index: Int, deltaTick: Int) {
+        sendIntent(MelodyEditIntent.OnDragNoteEnd(index, deltaTick))
+        sendIntent(MelodyEditIntent.OnGrabEnded)
+    }
+
+    @Test
+    fun `새 음표는 마지막으로 만진 음표의 길이를 따르고 간격을 고르면 그 길이로 돌아간다`() {
+        val viewModel = viewModel()
+        val eighth = MelodyGrid.Eighth.tick
+        viewModel.sendIntent(MelodyEditIntent.OnAddLayer(MelodyInstrument.LEAD))
+        viewModel.sendIntent(MelodyEditIntent.OnSelectGrid(MelodyGrid.Eighth))
+        viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = 0, midi = 60))
+
+        viewModel.resizeNote(index = 0, deltaTick = eighth * 2)
+        viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = eighth * 3, midi = 62))
+        assertEquals(MelodyNote(startTick = eighth * 3, lengthTick = eighth * 3, midi = 62), viewModel.notes.last())
+
+        viewModel.sendIntent(MelodyEditIntent.OnSelectGrid(MelodyGrid.Sixteenth))
+        viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = eighth * 6, midi = 64))
+        assertEquals(MelodyGrid.Sixteenth.tick, viewModel.notes.last().lengthTick)
+
+        viewModel.sendIntent(MelodyEditIntent.OnTapNote(0))
+        viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = eighth * 8, midi = 65))
+        assertEquals(eighth * 3, viewModel.notes.last().lengthTick)
+    }
+
+    @Test
+    fun `간격보다 잘게 찍은 음표는 음높이만 바꾸거나 끝을 건드려도 박자가 그대로다`() {
+        val viewModel = viewModel()
+        val sixteenth = MelodyGrid.Sixteenth.tick
+        viewModel.sendIntent(MelodyEditIntent.OnAddLayer(MelodyInstrument.LEAD))
+        viewModel.sendIntent(MelodyEditIntent.OnSelectGrid(MelodyGrid.Sixteenth))
+        viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = sixteenth, midi = 60))
+        viewModel.sendIntent(MelodyEditIntent.OnSelectGrid(MelodyGrid.Quarter))
+
+        viewModel.sendIntent(MelodyEditIntent.OnDragNote(index = 0, deltaTick = 5, midi = 64))
+        viewModel.sendIntent(MelodyEditIntent.OnGrabEnded)
+        viewModel.resizeNote(index = 0, deltaTick = 5)
+
+        assertEquals(MelodyNote(startTick = sixteenth, lengthTick = sixteenth, midi = 64), viewModel.notes.single())
+    }
+
+    @Test
+    fun `간격보다 짧은 음표를 이어 찍어도 길이가 없는 음표가 생기지 않는다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(MelodyEditIntent.OnAddLayer(MelodyInstrument.LEAD))
+        viewModel.sendIntent(MelodyEditIntent.OnSelectGrid(MelodyGrid.Sixteenth))
+        viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = 0, midi = 60))
+        viewModel.sendIntent(MelodyEditIntent.OnSelectGrid(MelodyGrid.Quarter))
+        viewModel.sendIntent(MelodyEditIntent.OnTapNote(0))
+
+        viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = MelodyGrid.Quarter.tick - 1, midi = 60))
+
+        val (first, second) = viewModel.notes
+        assertEquals(first.copy(startTick = first.endTick), second)
     }
 
     @Test
@@ -252,7 +310,7 @@ class MelodyEditViewModelTest {
         val grid = viewModel.uiState.value.grid.tick
         viewModel.sendIntent(MelodyEditIntent.OnAddLayer(MelodyInstrument.LEAD))
         viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = 0, midi = 60))
-        (1..5).forEach { viewModel.sendIntent(MelodyEditIntent.OnDragNote(index = 0, startTick = grid * it, midi = 60 + it)) }
+        (1..5).forEach { viewModel.sendIntent(MelodyEditIntent.OnDragNote(index = 0, deltaTick = grid * it, midi = 60 + it)) }
         viewModel.sendIntent(MelodyEditIntent.OnGrabEnded)
 
         viewModel.sendIntent(MelodyEditIntent.OnClickUndo)
