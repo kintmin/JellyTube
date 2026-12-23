@@ -19,8 +19,9 @@ private const val MIDDLE_C = 60
 private class Phrase(val beats: Int, val notes: List<MelodyNote>)
 
 fun performChords(sample: ChordSample, pattern: ChordPattern, instrument: MelodyInstrument): ChordPerformance {
-    val isSingle = sample is ChordSample.Single
-    val phrases = sample.chords.map { chord ->
+    val chords = sample.chords
+    val isSingle = chords.size == 1
+    val phrases = chords.map { chord ->
         val midis = chord.map { it.midi }
         when (pattern) {
             ChordPattern.BLOCK -> block(midis)
@@ -36,7 +37,7 @@ fun performChords(sample: ChordSample, pattern: ChordPattern, instrument: Melody
     val notes = (if (isRepeated) phrases + phrases else phrases).flatMapIndexed { index, phrase ->
         phrase.notes.map { it.copy(startTick = it.startTick + index * ticksPerChord) }
     }
-    return ChordPerformance(sample, MelodyScore(layers = listOf(MelodyNoteLayer(instrument, notes))), ticksPerChord)
+    return ChordPerformance(MelodyScore(layers = listOf(MelodyNoteLayer(instrument, notes))), ticksPerChord, chords.size)
 }
 
 private fun block(chord: List<Int>) = Phrase(beats = 2, notes = chord.map { MelodyNote(0, 2 * TICKS_PER_BEAT, it) })

@@ -5,8 +5,8 @@ import com.kintmin.domain.chord_studio.model.ChordEvidence
 import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.musictheory.ChordKind
+import com.kintmin.musictheory.ChordMove
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -46,9 +46,11 @@ class ChordRecommenderTest {
 
     @Test
     fun `시대는 쓰여 온 방식만으로는 붙이지 않는다`() {
-        ChordKind.entries.forEach { chord ->
-            chord.styles.filterKeys { it is ChordEra }.forEach { (era, evidence) ->
-                assertNotEquals("$chord $era", ChordEvidence.CONVENTION, evidence)
+        val stylesByName = ChordKind.entries.associate { it.name to it.styles } + ChordMove.entries.associate { it.name to it.styles }
+
+        stylesByName.forEach { (name, styles) ->
+            styles.filterKeys { it is ChordEra }.forEach { (era, evidence) ->
+                assertTrue("$name $era", evidence == ChordEvidence.STATISTICS || evidence == ChordEvidence.LITERATURE)
             }
         }
     }

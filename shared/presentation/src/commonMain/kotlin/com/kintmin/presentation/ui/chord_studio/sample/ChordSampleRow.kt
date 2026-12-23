@@ -34,7 +34,8 @@ internal fun ChordSampleRow(
     detail: String,
     isSounding: Boolean,
     onClick: () -> Unit,
-    onClickShowChord: () -> Unit,
+    actionText: String,
+    onClickAction: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -71,8 +72,8 @@ internal fun ChordSampleRow(
                 )
             }
         }
-        TextButton(onClick = onClickShowChord, colors = JellyTubeButtonColors.text()) {
-            Text("화음 보기")
+        TextButton(onClick = onClickAction, colors = JellyTubeButtonColors.text()) {
+            Text(actionText)
         }
     }
 }
@@ -88,7 +89,8 @@ private fun ChordSampleRowPreview() {
                 detail = "인상주의, 재즈, 팝, 발라드, 소울",
                 isSounding = false,
                 onClick = {},
-                onClickShowChord = {},
+                actionText = "화음 보기",
+                onClickAction = {},
             )
             ChordSampleRow(
                 name = "두 세계가 부딪치는",
@@ -96,7 +98,8 @@ private fun ChordSampleRowPreview() {
                 detail = "스트라빈스키의 페트루시카(1911)에서 이름을 얻었습니다.",
                 isSounding = true,
                 onClick = {},
-                onClickShowChord = {},
+                actionText = "화음 보기",
+                onClickAction = {},
             )
         }
     }

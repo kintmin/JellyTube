@@ -17,8 +17,10 @@ import com.kintmin.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.chord_studio.model.ChordEra
 import com.kintmin.domain.chord_studio.model.ChordFeeling
+import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordStyle
 import com.kintmin.presentation.component.core.list.EmptyStateView
+import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.text.chordsLabel
 import com.kintmin.presentation.ui.chord_studio.text.emptyCombinationOf
 import com.kintmin.presentation.ui.chord_studio.text.label
@@ -28,7 +30,8 @@ import com.kintmin.presentation.ui.chord_studio.text.label
 internal fun ChordEmptyView(
     feeling: ChordFeeling,
     style: ChordStyle,
-    onSelectStyle: (ChordStyle?) -> Unit,
+    soundingSample: ChordSample?,
+    sendIntent: (ChordStudioIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val combination = emptyCombinationOf(feeling, style)
@@ -42,10 +45,25 @@ internal fun ChordEmptyView(
             title = "${chordsLabel(feeling, style)}은 없습니다",
             description = combination?.reason,
         )
-        combination?.elsewhere?.let { elsewhere ->
-            Button(onClick = { onSelectStyle(elsewhere) }) { Text("${elsewhere.label}에서 듣기") }
+        combination?.example?.let { example ->
+            val sample = ChordSample.Linked(example.progression)
+            ChordSampleRow(
+                name = example.name,
+                term = example.term,
+                detail = example.progression.chords.joinToString(" ") { it.label },
+                isSounding = soundingSample == sample,
+                onClick = { sendIntent(ChordStudioIntent.OnClickSample(sample)) },
+                actionText = "이어 가기",
+                onClickAction = { sendIntent(ChordStudioIntent.OnStartLinking(example.progression)) },
+            )
         }
-        TextButton(onClick = { onSelectStyle(null) }, colors = JellyTubeButtonColors.text()) {
+        combination?.elsewhere?.let { elsewhere ->
+            Button(onClick = { sendIntent(ChordStudioIntent.OnSelectStyle(elsewhere)) }) { Text("${elsewhere.label}에서 듣기") }
+        }
+        TextButton(
+            onClick = { sendIntent(ChordStudioIntent.OnSelectStyle(null)) },
+            colors = JellyTubeButtonColors.text(),
+        ) {
             Text(if (style is ChordEra) "시대 가리지 않기" else "장르 가리지 않기")
         }
     }
@@ -55,6 +73,24 @@ internal fun ChordEmptyView(
 @Composable
 private fun ChordEmptyViewPreview() {
     JellyTubeTheme {
-        ChordEmptyView(feeling = ChordFeeling.SCARY, style = ChordEra.IMPRESSIONIST, onSelectStyle = {})
+        ChordEmptyView(
+            feeling = ChordFeeling.SCARY,
+            style = ChordEra.IMPRESSIONIST,
+            soundingSample = null,
+            sendIntent = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun ChordEmptyViewExamplePreview() {
+    JellyTubeTheme {
+        ChordEmptyView(
+            feeling = ChordFeeling.SAD,
+            style = ChordEra.CLASSICAL,
+            soundingSample = null,
+            sendIntent = {},
+        )
     }
 }

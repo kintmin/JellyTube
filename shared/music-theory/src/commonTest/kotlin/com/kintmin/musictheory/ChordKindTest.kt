@@ -230,6 +230,22 @@ class ChordKindTest {
     }
 
     @Test
+    fun `화음의 바탕은 위에 무엇을 더 얹어도 바뀌지 않는다`() {
+        mapOf(
+            ChordQuality.MAJOR to listOf(MAJOR, MAJOR_7, MAJOR_9, SIX_NINE, ChordKind.MAJOR_7_SHARP_11),
+            ChordQuality.MINOR to listOf(MINOR, MINOR_6, MINOR_7, MINOR_MAJOR_7, MINOR_11),
+            ChordQuality.DOMINANT to listOf(DOMINANT_7, DOMINANT_7_SHARP_9, ChordKind.DOMINANT_7_FLAT_13, ChordKind.DOMINANT_13),
+            ChordQuality.DIMINISHED to listOf(DIMINISHED, HALF_DIMINISHED_7, DIMINISHED_7),
+            ChordQuality.AUGMENTED to listOf(AUGMENTED),
+        ).forEach { (quality, kinds) -> kinds.forEach { assertEquals(quality, it.quality, "$it") } }
+    }
+
+    @Test
+    fun `3도로 쌓지 않은 화음만 바탕이 없다`() {
+        ChordKind.entries.forEach { assertEquals(it.stack == ChordStack.THIRDS, it.quality != null, "$it") }
+    }
+
+    @Test
     fun `비엔나 3음은 트라이톤 위에 완전4도를 얹는다`() {
         assertEquals(listOf(AUGMENTED_FOURTH, PERFECT_FOURTH), VIENNESE_TRICHORD.gaps)
     }

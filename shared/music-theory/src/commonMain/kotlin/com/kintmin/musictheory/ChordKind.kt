@@ -115,6 +115,16 @@ enum class ChordKind(val stack: ChordStack, vararg voicing: Interval) {
     /** 옥타브를 무시하고 남는 음의 종류. */
     val pitchClasses: Set<Int> = voicing.map { it.semitones % SEMITONES_PER_OCTAVE }.toSet()
 
+    /** 3도로 쌓지 않은 화음은 장단을 가를 수 없어 null 이다. */
+    val quality: ChordQuality? = when {
+        stack != THIRDS -> null
+        MAJOR_THIRD.semitones in pitchClasses && MINOR_SEVENTH.semitones in pitchClasses -> ChordQuality.DOMINANT
+        MAJOR_THIRD.semitones in pitchClasses && AUGMENTED_FIFTH.semitones in pitchClasses -> ChordQuality.AUGMENTED
+        MAJOR_THIRD.semitones in pitchClasses -> ChordQuality.MAJOR
+        PERFECT_FIFTH.semitones in pitchClasses -> ChordQuality.MINOR
+        else -> ChordQuality.DIMINISHED
+    }
+
     /** 정확히 반 옥타브 떨어진 음의 짝. 자리를 바꾸거나 벌려 쳐도 그대로다. */
     val tritoneCount: Int = pitchClasses.count { it + SEMITONES_PER_OCTAVE / 2 in pitchClasses }
 

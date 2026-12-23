@@ -66,7 +66,9 @@ internal val ChordEvidence.label: String
         ChordEvidence.STUDY -> "듣기 실험"
         ChordEvidence.STATISTICS -> "통계"
         ChordEvidence.LITERATURE -> "문헌"
+        ChordEvidence.ANALYSIS -> "작품 분석"
         ChordEvidence.CONVENTION -> "관습"
+        ChordEvidence.PROPOSAL -> "제안"
     }
 
 internal val ChordEvidence.description: String
@@ -74,5 +76,7 @@ internal val ChordEvidence.description: String
         ChordEvidence.STUDY -> "사람들이 화음 하나만 듣고 매긴 느낌입니다."
         ChordEvidence.STATISTICS -> "많은 곡의 화음을 센 연구입니다."
         ChordEvidence.LITERATURE -> "악보나 이론서, 백과사전으로 확인되는 사실입니다."
+        ChordEvidence.ANALYSIS -> "영화나 오페라의 어떤 장면에 쓰였는지 살핀 연구입니다."
         ChordEvidence.CONVENTION -> "음악에서 흔히 쓰여 온 방식입니다."
+        ChordEvidence.PROPOSAL -> "자료를 찾지 못해 이 앱에서 붙인 것입니다."
     }

@@ -4,13 +4,17 @@ import com.kintmin.domain.chord_studio.model.ChordEra
 import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordPattern
+import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.rule.chords
 import com.kintmin.domain.chord_studio.rule.performChords
 import com.kintmin.domain.chord_studio.rule.recommendChords
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.musictheory.ChordConnection
 import com.kintmin.musictheory.ChordKind
+import com.kintmin.musictheory.PitchLetter
+import com.kintmin.musictheory.PitchName
 import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.port.playback.PlaybackController
 import io.mockk.every
@@ -159,5 +163,62 @@ class ChordStudioViewModelTest {
         viewModel.sendIntent(ChordStudioIntent.OnDismissChord)
 
         assertFalse(isSounding)
+    }
+
+    @Test
+    fun `들어 본 화음을 이으면 끊지 않고, 듣지 않은 화음을 이으면 멈춘다`() {
+        val start = ChordProgression(ChordKind.MAJOR)
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(start))
+        val (heard, other) = viewModel.uiState.value.nextChords
+        viewModel.sendIntent(ChordStudioIntent.OnClickSample((start + heard).sampleAt(1)))
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickLink(heard))
+        assertTrue(isSounding)
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickLink(other))
+        assertFalse(isSounding)
+        assertEquals(start + heard + other, viewModel.uiState.value.progression)
+    }
+
+    @Test
+    fun `잇기와 시작음 바꾸기, 새로 시작하기를 하나씩 되돌리고 다시 한다`() {
+        val viewModel = viewModel()
+        val steps = mutableListOf<ChordProgression?>()
+        fun change(intent: ChordStudioIntent) {
+            viewModel.sendIntent(intent)
+            steps += viewModel.uiState.value.progression
+        }
+        change(ChordStudioIntent.OnStartLinking(ChordProgression(ChordKind.MAJOR)))
+        change(ChordStudioIntent.OnClickLink(viewModel.uiState.value.nextChords.first()))
+        change(ChordStudioIntent.OnSelectStart(PitchName(PitchLetter.D)))
+        change(ChordStudioIntent.OnStartLinking(ChordProgression(ChordKind.MINOR)))
+        assertEquals(steps, steps.distinct())
+
+        steps.dropLast(1).reversed().forEach { step ->
+            viewModel.sendIntent(ChordStudioIntent.OnClickUndo)
+            assertEquals(step, viewModel.uiState.value.progression)
+        }
+        assertFalse(viewModel.uiState.value.canUndo)
+
+        steps.drop(1).forEach { step ->
+            viewModel.sendIntent(ChordStudioIntent.OnClickRedo)
+            assertEquals(step, viewModel.uiState.value.progression)
+        }
+        assertFalse(viewModel.uiState.value.canRedo)
+    }
+
+    @Test
+    fun `고르는 자리로 돌아가면 소리는 멈추고 이은 화음은 남는다`() {
+        val progression = ChordProgression(ChordKind.MAJOR)
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(progression))
+        viewModel.sendIntent(ChordStudioIntent.OnClickSample(ChordSample.Linked(progression)))
+
+        viewModel.sendIntent(ChordStudioIntent.OnCloseLinking)
+
+        assertFalse(isSounding)
+        assertFalse(viewModel.uiState.value.isLinking)
+        assertEquals(progression, viewModel.uiState.value.progression)
     }
 }

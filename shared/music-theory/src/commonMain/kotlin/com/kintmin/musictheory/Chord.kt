@@ -1,0 +1,31 @@
+package com.kintmin.musictheory
+
+import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
+import kotlin.math.abs
+
+private val NATURAL_PITCH_CLASSES = PitchLetter.entries.map { PitchName(it).pitchClass }.toSet()
+
+/** 근음의 이름까지 정해진 화음. 어느 높이에서 칠지는 담지 않는다. */
+data class Chord(val root: PitchName, val kind: ChordKind) {
+
+    val pitchClasses: Set<Int>
+        get() = kind.pitchClasses.map { (root.pitchClass + it) % SEMITONES_PER_OCTAVE }.toSet()
+
+    /** 근음부터 쌓은 순서로. 옥타브로 겹친 음은 한 번만 담는다. */
+    val notes: List<PitchName> get() = kind.voicing.map { root + it }.distinctBy { it.pitchClass }
+
+    /**
+     * 건반이 같은 이름 가운데 임시표가 가장 적은 것. A♯ 장3화음을 B♭ 장3화음이라고 부르는 것과 같다. 근음이 흰 건반이면
+     * 임시표가 늘더라도 F♭ 이 아니라 E 라고 부른다.
+     */
+    val simplest: Chord
+        get() = listOf(0, 1, -1)
+            .map { copy(root = root + Interval(steps = it, semitones = 0)) }
+            .minWith(
+                compareBy<Chord> { it.root.pitchClass in NATURAL_PITCH_CLASSES && it.root.accidental != 0 }
+                    .thenBy { chord -> kind.voicing.sumOf { abs((chord.root + it).accidental) } },
+            )
+
+    /** 이름이 달라도 치는 건반과 근음이 같은가. */
+    fun isEnharmonicWith(other: Chord): Boolean = kind == other.kind && root.pitchClass == other.root.pitchClass
+}

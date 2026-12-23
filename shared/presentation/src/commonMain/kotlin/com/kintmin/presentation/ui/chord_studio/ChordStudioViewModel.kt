@@ -2,8 +2,10 @@ package com.kintmin.presentation.ui.chord_studio
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.rule.performChords
+import com.kintmin.presentation.mvi.EditHistory
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.port.playback.PlaybackController
@@ -28,6 +30,7 @@ class ChordStudioViewModel(
     /** 리듬이나 소리를 바꾸면 다시 들려줄 것. */
     private var heardSample: ChordSample? = null
     private var soundingFollower: Job? = null
+    private val history = EditHistory<ChordProgression>()
 
     private val intents = Channel<ChordStudioIntent>(Channel.UNLIMITED)
 
@@ -59,8 +62,33 @@ class ChordStudioViewModel(
                 _uiState.update { it.copy(openedSample = null) }
             }
 
+            is ChordStudioIntent.OnStartLinking -> {
+                changeProgression { intent.progression }
+                _uiState.update { it.copy(isLinking = true, openedSample = null) }
+            }
+
+            ChordStudioIntent.OnClickResumeLinking -> changeSamples { it.copy(isLinking = true) }
+            ChordStudioIntent.OnCloseLinking -> changeSamples { it.copy(isLinking = false) }
+            is ChordStudioIntent.OnClickLink -> changeProgression { it?.plus(intent.next) }
+            is ChordStudioIntent.OnSelectStart -> changeProgression { it?.copy(start = intent.start) }
+            ChordStudioIntent.OnClickUndo -> _uiState.value.progression?.let(history::undo)?.let(::showProgression)
+            ChordStudioIntent.OnClickRedo -> _uiState.value.progression?.let(history::redo)?.let(::showProgression)
             ChordStudioIntent.OnStop -> stop()
         }
+    }
+
+    private fun changeProgression(change: (ChordProgression?) -> ChordProgression?) {
+        val current = _uiState.value.progression
+        val changed = change(current) ?: return
+        if (current != null && changed != current) history.record(current)
+        showProgression(changed)
+    }
+
+    private fun showProgression(progression: ChordProgression) {
+        // 들어 보던 추천을 이으면 울리던 것이 그대로 이은 화음이라 끊지 않는다.
+        val heard = _uiState.value.sounding?.sample as? ChordSample.Linked
+        if (heard?.progression != progression) stop()
+        _uiState.update { it.copy(progression = progression, canUndo = history.canUndo, canRedo = history.canRedo) }
     }
 
     private fun changeSamples(change: (ChordStudioUiState) -> ChordStudioUiState) {
@@ -84,8 +112,10 @@ class ChordStudioViewModel(
         heardSample = sample
         soundingFollower = viewModelScope.launch {
             while (melodyPlayer.isPlaying) {
-                val chord = performance.chordAt(melodyPlayer.currentPositionMs ?: 0)
-                _uiState.update { it.copy(sounding = ChordStudioUiState.Sounding(sample, chord)) }
+                val index = performance.chordIndexAt(melodyPlayer.currentPositionMs ?: 0)
+                val sounding = ChordStudioUiState.Sounding(sample, index)
+                // 상태를 새로 만들 때마다 추천을 다시 계산하므로 울리는 화음이 바뀔 때만 만든다.
+                if (_uiState.value.sounding != sounding) _uiState.update { it.copy(sounding = sounding) }
                 delay(POSITION_POLLING_INTERVAL)
             }
             _uiState.update { it.copy(sounding = null) }

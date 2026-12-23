@@ -3,10 +3,13 @@ package com.kintmin.presentation.ui.chord_studio.text
 import com.kintmin.musictheory.Interval
 import com.kintmin.musictheory.Pitch
 import com.kintmin.musictheory.PitchLetter
+import com.kintmin.musictheory.PitchName
 import kotlin.math.sign
 
+internal val Pitch.label: String get() = name.label
+
 /** 겹올림표와 겹내림표는 낯설어 같은 건반의 이웃 이름으로 적는다. */
-internal val Pitch.label: String
+internal val PitchName.label: String
     get() = when (accidental) {
         0 -> letter.label
         1 -> "${letter.label}♯"

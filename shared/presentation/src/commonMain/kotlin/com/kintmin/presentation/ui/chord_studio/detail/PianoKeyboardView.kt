@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.ChartLabelStyle
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.rule.chords
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.Pitch
 import com.kintmin.musictheory.PitchLetter

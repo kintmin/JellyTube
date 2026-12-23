@@ -2,16 +2,16 @@ package com.kintmin.presentation.ui.chord_studio.text
 
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.Interval
-import com.kintmin.musictheory.Pitch
+import com.kintmin.musictheory.PitchName
 import kotlin.math.abs
 
 /** Cm7 같은 화음 기호. 정해진 기호가 없는 화음은 null 이다. */
-internal fun ChordKind.symbolFrom(root: Pitch): String? = when (this) {
+internal fun ChordKind.symbolFrom(root: PitchName): String? = when (this) {
     ChordKind.POLYCHORD -> "${(root + Interval.MAJOR_SECOND).symbol}/${root.symbol}"
     else -> symbolSuffix?.let { root.symbol + it }
 }
 
-private val Pitch.symbol: String get() = letter.name + (if (accidental < 0) "♭" else "♯").repeat(abs(accidental))
+internal val PitchName.symbol: String get() = letter.name + (if (accidental < 0) "♭" else "♯").repeat(abs(accidental))
 
 private val ChordKind.symbolSuffix: String?
     get() = when (this) {
