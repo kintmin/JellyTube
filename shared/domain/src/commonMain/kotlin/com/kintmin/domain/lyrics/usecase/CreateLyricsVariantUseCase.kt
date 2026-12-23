@@ -15,6 +15,7 @@ import com.kintmin.log.model.ErrorLog
 class CreateLyricsVariantUseCase(
     private val audioMediaRepository: AudioMediaRepository,
     private val lyricsTranslationRepository: LyricsTranslationRepository,
+    private val getLyricsSongLanguage: GetLyricsSongLanguageUseCase,
     private val parseLyricsUseCase: ParseLyricsUseCase,
     private val serializeLyricsUseCase: SerializeLyricsUseCase,
     private val appLog: AppLog,
@@ -33,7 +34,7 @@ class CreateLyricsVariantUseCase(
         val sourceText = parsedLines.joinToString("\n") { it.text }
         val convertedText = when (variant) {
             LyricsVariant.TRANSLATION ->
-                lyricsTranslationRepository.translate(sourceText).getOrThrow()
+                lyricsTranslationRepository.translate(sourceText, getLyricsSongLanguage(parsedLines)).getOrThrow()
 
             LyricsVariant.TRANSLITERATION ->
                 lyricsTranslationRepository.transliterate(sourceText).getOrThrow()

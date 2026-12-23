@@ -133,6 +133,7 @@ val domainModule: Module = module {
     factoryOf(::GetPlaybackLyricsUseCase)
     factoryOf(::SaveEditedLyricsUseCase)
     factoryOf(::SerializeLyricsUseCase)
+    factoryOf(::GetLyricsSongLanguageUseCase)
     factoryOf(::GetAvailableLyricsVariantsUseCase)
     factoryOf(::CreateLyricsVariantUseCase)
     factoryOf(::IsLyricsTranslationSupportedUseCase)

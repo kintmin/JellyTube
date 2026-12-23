@@ -20,7 +20,7 @@ class GetAvailableLyricsVariantsUseCaseTest {
             coEvery { getUserLanguage() } returns user
             coEvery { detectLanguage(any()) } returns detected
         }
-        return GetAvailableLyricsVariantsUseCase(repository)(lines.map { LyricsLine(timeMs = null, text = it) })
+        return GetAvailableLyricsVariantsUseCase(repository, GetLyricsSongLanguageUseCase(repository))(lines.map { LyricsLine(timeMs = null, text = it) })
     }
 
     @Test

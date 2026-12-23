@@ -16,7 +16,8 @@ internal class LyricsTranslationRepositoryImpl(
 
     override suspend fun detectLanguage(text: String): Result<String?> = lyricsTranslator.detectLanguage(text)
 
-    override suspend fun translate(text: String): Result<String> = lyricsTranslator.translate(text)
+    override suspend fun translate(text: String, sourceLanguage: String?): Result<String> =
+        lyricsTranslator.translate(text, sourceLanguage)
 
     /** 줄 구조는 보존한다. */
     override suspend fun transliterate(text: String): Result<String> =
