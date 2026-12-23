@@ -514,6 +514,24 @@ class ChordStudioViewModelTest {
     }
 
     @Test
+    fun `새 레이어를 더 만들 수 없으면 빈 마디에 다 들어가는 화음만 붙이고, 아니면 고르던 것을 둔 채 알린다`() = runTest(dispatcher) {
+        val hasOneEmptyBar = bass.copy(notes = bass.notes.filterNot { it.startTick == placement.startTick })
+        val full = song.copy(layers = List(MelodyScore.MAX_LAYER_COUNT) { hasOneEmptyBar })
+        val viewModel = openedViewModel(placement.copy(score = full, layerIndex = 0))
+        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(ChordKind.MAJOR)))
+        viewModel.linkFirst()
+        val twoBars = ChordSample.Linked(checkNotNull(viewModel.uiState.value.progression))
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickPaste(twoBars))
+        assertTrue(viewModel.eventFlow.first() is ChordStudioEvent.ShowToast)
+        assertEquals(Stage.LINKING, viewModel.uiState.value.stage)
+        assertEquals(twoBars.progression, viewModel.uiState.value.progression)
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickPaste(major))
+        assertTrue(viewModel.eventFlow.first() is ChordStudioEvent.Paste)
+    }
+
+    @Test
     fun `이어 붙일 레이어가 있으면 그 레이어의 소리로 들려준다`() {
         val viewModel = openedViewModel(placement.copy(layerIndex = 0))
 

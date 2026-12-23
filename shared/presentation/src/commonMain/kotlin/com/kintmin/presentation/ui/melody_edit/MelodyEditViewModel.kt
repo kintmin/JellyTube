@@ -592,7 +592,7 @@ class MelodyEditViewModel(
 
     private fun showNoLayerForChords() {
         eventChannel.trySend(
-            MelodyEditEvent.ShowToast("레이어가 ${MelodyScore.MAX_LAYER_COUNT}개라 화음을 넣을 레이어를 만들 수 없습니다.\n붙일 마디가 빈 음표 레이어를 열거나 레이어를 지워 주세요."),
+            MelodyEditEvent.ShowToast("레이어가 ${MelodyScore.MAX_LAYER_COUNT}개라 화음을 넣을 자리가 없습니다. 하나를 지워 주세요."),
         )
     }
 

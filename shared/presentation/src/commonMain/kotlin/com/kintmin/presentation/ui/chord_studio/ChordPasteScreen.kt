@@ -11,6 +11,7 @@ import com.kintmin.domain.chord_studio.model.ChordPerformance
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.melody_studio.port.MelodyPcm
+import com.kintmin.presentation.platform.rememberToaster
 import org.koin.compose.viewmodel.koinViewModel
 
 /** 만들던 곡 위에 덮어 띄워, 곡과 함께 들어 보며 [placement] 에 붙일 화음을 고른다. */
@@ -23,13 +24,15 @@ fun ChordPasteScreen(
 ) {
     val viewModel = koinViewModel<ChordStudioViewModel>()
     val data by viewModel.uiState.collectAsState()
+    val toaster = rememberToaster()
     LaunchedEffect(placement) { viewModel.sendIntent(ChordStudioIntent.OnOpenPlacement(placement, pcmOf)) }
     LaunchedEffect(Unit) {
         viewModel.eventFlow.collect { event ->
             when (event) {
                 is ChordStudioEvent.Paste -> onPaste(event.chords)
+                is ChordStudioEvent.ShowToast -> toaster.show(event.message)
                 // 새 프로젝트로 보내는 길은 만들던 곡이 없을 때만 있다.
-                is ChordStudioEvent.NavigateToMelodyEdit, is ChordStudioEvent.ShowToast -> Unit
+                is ChordStudioEvent.NavigateToMelodyEdit -> Unit
             }
         }
     }

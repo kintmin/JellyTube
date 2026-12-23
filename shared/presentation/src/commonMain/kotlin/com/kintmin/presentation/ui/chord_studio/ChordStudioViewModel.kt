@@ -81,13 +81,7 @@ class ChordStudioViewModel(
                 if (intent.placement != _uiState.value.placement) moveTo(intent.placement)
             }
 
-            is ChordStudioIntent.OnClickPaste -> {
-                stop()
-                // 다음 자리에서 열면 방금 붙인 것에 이어질 화음부터 보인다.
-                _uiState.update { it.copy(stage = ChordStudioUiState.Stage.CHOOSING, openedSample = null) }
-                eventChannel.trySend(ChordStudioEvent.Paste(perform(intent.sample)))
-            }
-
+            is ChordStudioIntent.OnClickPaste -> paste(intent.sample)
             is ChordStudioIntent.OnClickSend -> askName(intent.sample)
             is ChordStudioIntent.OnConfirmSend -> send(intent.name)
             ChordStudioIntent.OnDismissSend -> _uiState.update { it.copy(sending = null) }
@@ -150,6 +144,22 @@ class ChordStudioViewModel(
             ChordStudioIntent.OnDismissTechnique -> _uiState.update { it.copy(openedTechnique = null) }
             ChordStudioIntent.OnStop -> stop()
         }
+    }
+
+    private fun paste(sample: ChordSample) {
+        val placement = _uiState.value.placement ?: return
+        stop()
+        _uiState.update { it.copy(openedSample = null) }
+        val chords = perform(sample)
+        // 붙이는 쪽에서 거절하면 이 화면이 이미 닫힌 뒤라, 고르던 화음을 둔 채 여기서 알린다.
+        if (placement.place(chords).performance.score.layers.size > MelodyScore.MAX_LAYER_COUNT) {
+            val message = "레이어는 ${MelodyScore.MAX_LAYER_COUNT}개까지입니다. 화음을 줄이거나 레이어를 지워 주세요."
+            eventChannel.trySend(ChordStudioEvent.ShowToast(message))
+            return
+        }
+        // 다음 자리에서 열면 방금 붙인 것에 이어질 화음부터 보인다.
+        _uiState.update { it.copy(stage = ChordStudioUiState.Stage.CHOOSING) }
+        eventChannel.trySend(ChordStudioEvent.Paste(chords))
     }
 
     private fun askName(sample: ChordSample) {
