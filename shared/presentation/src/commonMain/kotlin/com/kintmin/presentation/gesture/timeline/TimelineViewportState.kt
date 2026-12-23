@@ -102,10 +102,14 @@ class TimelineViewportState(
             ?.first
             ?: msAt(x)
 
-    /** 손가락이 [dxPx]만큼 움직였을 때 화면을 따라 옮긴다. */
+    /**
+     * 손가락이 [dxPx]만큼 움직였을 때 화면을 따라 옮긴다.
+     *
+     * 끄는 사이 내용이 짧아져 이미 한계 밖이면 더 나가지만 못하게 한다. 한계로 당기면 잡은 것이 튄다.
+     */
     fun pan(dxPx: Float) {
         isFollowPaused = true
-        visibleStartMs = (visibleStartMs - dxPx * msPerPx).coerceIn(0f, maxStartMs())
+        visibleStartMs = (visibleStartMs - dxPx * msPerPx).coerceIn(0f, maxOf(maxStartMs(), visibleStartMs))
     }
 
     /** 손가락 사이 중심([focusX])이 가리키는 시각을 고정한 채 [zoom]배 확대한다. */

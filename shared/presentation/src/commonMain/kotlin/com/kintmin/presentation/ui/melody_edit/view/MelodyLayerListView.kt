@@ -51,11 +51,11 @@ internal fun MelodyLayerListView(
 ) {
     var grab by remember { mutableStateOf<TimelineGrab?>(null) }
     Box(
-        modifier = modifier.pointerInput(viewport, scrollState) {
+        modifier = modifier.pointerInput(viewport, scrollState, sendIntent) {
             pinchAcrossRows(
                 viewport = viewport,
                 contentLeftPx = LAYER_HEADER_WIDTH.toPx(),
-                isGrabbing = { grab != null },
+                onPinchStarted = { if (grab != null) sendIntent(MelodyEditIntent.OnCancelClipGrab) },
                 onPanY = { scrollState.dispatchRawDelta(-it) },
             )
         },

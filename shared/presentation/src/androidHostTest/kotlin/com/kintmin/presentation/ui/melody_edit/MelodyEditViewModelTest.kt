@@ -572,11 +572,10 @@ class MelodyEditViewModelTest {
     }
 
     @Test
-    fun `조각을 끄는 사이 레이어가 지워지면 그 자리로 밀려 온 레이어는 건드리지 않는다`() {
+    fun `조각을 잡은 사이 레이어가 지워지면 그 자리로 밀려 온 레이어는 건드리지 않는다`() {
         val viewModel = twoAudioLayersViewModel()
         val second = viewModel.uiState.value.score.layers[1]
-        viewModel.sendIntent(MelodyEditIntent.OnSelectClip(layerIndex = 0, index = 0))
-        viewModel.sendIntent(MelodyEditIntent.OnDragClip(layerIndex = 0, index = 0, positionMs = 1_000))
+        viewModel.sendIntent(MelodyEditIntent.OnGrabClip(layerIndex = 0, index = 0))
 
         viewModel.sendIntent(MelodyEditIntent.OnDeleteLayer(0))
         viewModel.sendIntent(MelodyEditIntent.OnDragClip(layerIndex = 0, index = 0, positionMs = 2_000))
@@ -584,6 +583,36 @@ class MelodyEditViewModelTest {
 
         assertEquals(listOf(second), viewModel.uiState.value.score.layers)
         assertEquals(null, viewModel.uiState.value.selectedAudioLayer)
+    }
+
+    @Test
+    fun `끌던 조각을 놓아 버리면 잡기 전의 배치로 돌아간다`() {
+        val viewModel = audioViewModel(MelodyMaterial.AppAudio(1))
+        val before = viewModel.audioLayer
+        viewModel.sendIntent(MelodyEditIntent.OnGrabClip(layerIndex = 0, index = 0))
+        viewModel.sendIntent(MelodyEditIntent.OnDragClipEdge(layerIndex = 0, index = 0, AudioEditTimeline.Edge.End, ms = 4_000))
+
+        viewModel.sendIntent(MelodyEditIntent.OnCancelClipGrab)
+        viewModel.sendIntent(MelodyEditIntent.OnGrabEnded)
+
+        assertEquals(before, viewModel.audioLayer)
+    }
+
+    @Test
+    fun `되돌려서 레이어가 되살아나면 고르지 않은 레이어를 자르지 않는다`() {
+        val material = MelodyMaterial.AppAudio(1)
+        sounds[material] = MutableStateFlow(playable)
+        storedScore = MelodyScore(layers = List(2) { MelodyAudioLayer.initial(material, 10_000) })
+        val viewModel = viewModel()
+        val before = viewModel.uiState.value.score
+        viewModel.sendIntent(MelodyEditIntent.OnDeleteLayer(0))
+        viewModel.sendIntent(MelodyEditIntent.OnSelectClip(layerIndex = 0, index = 0))
+        viewModel.sendIntent(MelodyEditIntent.OnClickUndo)
+
+        viewModel.sendIntent(MelodyEditIntent.OnSeek(4_000))
+        viewModel.sendIntent(MelodyEditIntent.OnClickSplitOrMerge)
+
+        assertEquals(before, viewModel.uiState.value.score)
     }
 
     @Test

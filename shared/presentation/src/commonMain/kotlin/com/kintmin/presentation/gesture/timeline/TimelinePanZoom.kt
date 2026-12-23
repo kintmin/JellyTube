@@ -28,12 +28,12 @@ internal suspend fun AwaitPointerEventScope.panAndZoom(viewport: TimelineViewpor
  * 줄마다 제스처를 따로 받는 목록의 두 손가락 확대/축소. 목록을 감싼 자리에 붙인다.
  *
  * 두 손가락이 서로 다른 줄에 닿으면 어느 줄도 손가락이 둘인 것을 모른다. 그래서 줄보다 먼저 받아 소비한다.
- * [isGrabbing] 이면 줄이 무언가를 끌고 있는 것이라 넘겨준다. [contentLeftPx] 는 시간축이 시작하는 자리다.
+ * 줄이 무언가를 끌고 있었으면 [onPinchStarted] 에서 되돌린다. [contentLeftPx] 는 시간축이 시작하는 자리다.
  */
 internal suspend fun PointerInputScope.pinchAcrossRows(
     viewport: TimelineViewportState,
     contentLeftPx: Float,
-    isGrabbing: () -> Boolean,
+    onPinchStarted: () -> Unit,
     onPanY: (Float) -> Unit,
 ) = awaitEachGesture {
     awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -44,7 +44,10 @@ internal suspend fun PointerInputScope.pinchAcrossRows(
             val event = awaitPointerEvent(PointerEventPass.Initial)
             val pressedCount = event.changes.count { it.pressed }
             if (pressedCount == 0) break
-            if (pressedCount >= 2 && !isGrabbing()) isPinching = true
+            if (pressedCount >= 2 && !isPinching) {
+                isPinching = true
+                onPinchStarted()
+            }
             if (isPinching) viewport.panAndZoomBy(event, contentLeftPx, onPanY)
         }
     } finally {

@@ -89,7 +89,7 @@ internal fun MelodyAudioLane(
                             )
                         },
                         onGrabStarted = {
-                            sendIntent(MelodyEditIntent.OnSelectClip(layerIndex, it.clipIndex))
+                            sendIntent(MelodyEditIntent.OnGrabClip(layerIndex, it.clipIndex))
                             currentOnGrabChanged(it)
                         },
                         onGrabEnded = {

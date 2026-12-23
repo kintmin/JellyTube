@@ -41,6 +41,10 @@ sealed interface MelodyEditIntent {
     data object OnDuplicateShown : MelodyEditIntent
 
     data class OnSelectClip(val layerIndex: Int, val index: Int) : MelodyEditIntent
+    data class OnGrabClip(val layerIndex: Int, val index: Int) : MelodyEditIntent
+
+    /** 끌던 조각을 잡기 전으로 되돌린다. */
+    data object OnCancelClipGrab : MelodyEditIntent
     data object OnClearAudioSelection : MelodyEditIntent
     data class OnDragClipEdge(val layerIndex: Int, val index: Int, val edge: AudioEditTimeline.Edge, val ms: Long) : MelodyEditIntent
     data class OnDragClip(val layerIndex: Int, val index: Int, val positionMs: Long) : MelodyEditIntent
