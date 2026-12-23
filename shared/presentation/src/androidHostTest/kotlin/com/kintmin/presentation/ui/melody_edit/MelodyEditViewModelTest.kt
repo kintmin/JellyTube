@@ -599,6 +599,30 @@ class MelodyEditViewModelTest {
     }
 
     @Test
+    fun `되돌려서 레이어가 되살아나면 보던 것과 다른 레이어를 열어 두지 않는다`() {
+        storedScore = MelodyScore(layers = listOf(MelodyNoteLayer(MelodyInstrument.LEAD), MelodyNoteLayer(MelodyInstrument.BASS)))
+        val viewModel = viewModel()
+        viewModel.sendIntent(MelodyEditIntent.OnDeleteLayer(0))
+        viewModel.sendIntent(MelodyEditIntent.OnOpenLayer(0))
+
+        viewModel.sendIntent(MelodyEditIntent.OnClickUndo)
+
+        assertEquals(null, viewModel.uiState.value.openedLayer)
+    }
+
+    @Test
+    fun `뒤에 더한 레이어를 되돌려도 보던 레이어는 닫지 않는다`() {
+        storedScore = MelodyScore(layers = listOf(MelodyNoteLayer(MelodyInstrument.LEAD)))
+        val viewModel = viewModel()
+        viewModel.sendIntent(MelodyEditIntent.OnAddLayer(MelodyInstrument.BASS))
+        viewModel.sendIntent(MelodyEditIntent.OnOpenLayer(0))
+
+        viewModel.sendIntent(MelodyEditIntent.OnClickUndo)
+
+        assertEquals(MelodyInstrument.LEAD, viewModel.uiState.value.openedLayer?.instrument)
+    }
+
+    @Test
     fun `되돌려서 레이어가 되살아나면 고르지 않은 레이어를 자르지 않는다`() {
         val material = MelodyMaterial.AppAudio(1)
         sounds[material] = MutableStateFlow(playable)
