@@ -60,6 +60,9 @@ class TimelineViewportState(
     /** 재생 중 사용자가 직접 화면을 움직이면 따라가기를 멈춘다. 손가락과 자동 이동이 싸우지 않게 한다. */
     private var isFollowPaused = false
 
+    /** 무언가를 잡고 끄는 동안에는 화면을 넘기지 않는다. 넘기면 손가락이 가만히 있어도 잡은 것이 튄다. */
+    var isGrabbing = false
+
     val visibleEndMs: Float get() = visibleStartMs + widthPx * msPerPx
 
     fun updateWidth(widthPx: Float) {
@@ -126,7 +129,7 @@ class TimelineViewportState(
      * 사용자가 그 자리를 보고 있다는 뜻이라 다시 따라간다.
      */
     fun follow(positionMs: Long) {
-        if (widthPx <= 0f) return
+        if (widthPx <= 0f || isGrabbing) return
         if (positionMs >= visibleStartMs && positionMs <= visibleEndMs) {
             isFollowPaused = false
             return

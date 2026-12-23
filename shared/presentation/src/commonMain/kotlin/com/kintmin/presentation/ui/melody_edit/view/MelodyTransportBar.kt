@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.component.JellyTubeChipDefaults
 import com.kintmin.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchPlayPauseButton
 import com.kintmin.presentation.ui.melody_edit.MelodyEditIntent
@@ -85,7 +86,7 @@ internal fun MelodyAudioToolRow(
     }
 }
 
-/** 음표를 찍는 간격과 고른 음표 지우기. */
+/** 음표를 찍는 간격, 다음에 찍을 음표의 길이, 고른 음표 지우기. */
 @Composable
 internal fun MelodyNoteToolRow(
     data: MelodyEditUiState,
@@ -101,7 +102,7 @@ internal fun MelodyNoteToolRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text = "음표 길이", style = MaterialTheme.typography.labelMedium)
+            Text(text = "간격", style = MaterialTheme.typography.labelMedium)
             MelodyGrid.entries.forEach { grid ->
                 FilterChip(
                     selected = grid == data.grid,
@@ -111,6 +112,13 @@ internal fun MelodyNoteToolRow(
                 )
             }
         }
+        if (data.openedLayer?.instrument?.isDrums == false) {
+            Text(
+                modifier = Modifier.padding(start = 8.dp),
+                text = "새 음표 ${beatLabelOf(data.newNoteLengthTick)}",
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
         IconButton(
             onClick = { sendIntent(MelodyEditIntent.OnClickDeleteNote) },
             enabled = data.selectedNoteIndex != null,
@@ -119,6 +127,9 @@ internal fun MelodyNoteToolRow(
         }
     }
 }
+
+private fun beatLabelOf(tick: Int): String =
+    "${(tick.toDouble() / MelodyNote.TICKS_PER_BEAT).toString().removeSuffix(".0")}박"
 
 @Preview
 @Composable
@@ -132,7 +143,7 @@ private fun MelodyTransportBarPreview() {
 @Composable
 private fun MelodyNoteToolRowPreview() {
     JellyTubeTheme {
-        MelodyNoteToolRow(modifier = Modifier.fillMaxWidth(), data = MelodyEditUiState.getMock(), sendIntent = {})
+        MelodyNoteToolRow(modifier = Modifier.fillMaxWidth(), data = MelodyEditUiState.getMock().copy(openedLayerIndex = 0), sendIntent = {})
     }
 }
 

@@ -13,7 +13,7 @@ import com.kintmin.domain.melody_studio.model.MelodySound
 import com.kintmin.presentation.ui.melody_edit.material.MelodyAudioProblem
 import com.kintmin.presentation.ui.melody_edit.material.MelodyMaterialUiState
 
-/** 음표가 붙는 간격이자 새 음표의 길이. */
+/** 음표가 붙는 간격. */
 enum class MelodyGrid(val label: String, val tick: Int) {
     Quarter("4분", MelodyNote.TICKS_PER_BEAT),
     Eighth("8분", MelodyNote.TICKS_PER_BEAT / 2),
@@ -28,6 +28,8 @@ data class MelodyEditUiState(
     val openedLayerIndex: Int? = null,
     val selectedNoteIndex: Int? = null,
     val grid: MelodyGrid = MelodyGrid.Eighth,
+    /** 다음에 찍을 음표의 길이. 마지막으로 만진 음표를 따라간다. */
+    val newNoteLengthTick: Int = grid.tick,
     val positionMs: Long = 0,
     val isPlaying: Boolean = false,
     val canUndo: Boolean = false,

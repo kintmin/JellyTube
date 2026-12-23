@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 
 class MelodyEditViewModel(
@@ -79,6 +80,12 @@ class MelodyEditViewModel(
     /** 저장을 맡긴 마지막 악보. 실패하면 비워 다음 기회에 다시 저장한다. */
     private var storedScore: MelodyScore? = null
     private var autoSaveTimer: Job? = null
+
+    /** 끌기 시작할 때의 음표. 손가락이 움직인 거리를 여기에 더해야 끄는 동안 반올림이 쌓이지 않는다. */
+    private var grabbedNote: IndexedValue<MelodyNote>? = null
+
+    /** 끄는 동안 다른 손가락으로 지우거나 되돌려 순번이 밀렸다. 손을 뗄 때까지 끌기를 받지 않는다. */
+    private var isGrabLost = false
 
     /** 재생하다가 듣는 자리를 끄는 중. 손을 떼면 그 자리부터 이어 튼다. */
     private var isSeekingWhilePlaying = false
@@ -166,18 +173,20 @@ class MelodyEditViewModel(
 
             MelodyEditIntent.OnCloseLayer -> _uiState.update { it.copy(openedLayerIndex = null, selectedNoteIndex = null) }
 
-            is MelodyEditIntent.OnSelectGrid -> _uiState.update { it.copy(grid = intent.grid) }
+            is MelodyEditIntent.OnSelectGrid -> _uiState.update { it.copy(grid = intent.grid, newNoteLengthTick = intent.grid.tick) }
             is MelodyEditIntent.OnTapKey -> preview(intent.midi)
             is MelodyEditIntent.OnTapNote -> tapNote(intent.index)
             is MelodyEditIntent.OnTapEmpty -> insertNote(intent.tick, intent.midi)
             is MelodyEditIntent.OnDragNote -> dragNote(intent)
 
-            is MelodyEditIntent.OnDragNoteEnd -> editNote(intent.index) { note, grid ->
-                val endTick = nearestGridTick(intent.endTick, grid)
-                note.copy(lengthTick = (endTick - note.startTick).coerceAtLeast(grid))
-            }
+            is MelodyEditIntent.OnDragNoteEnd -> dragNoteEnd(intent)
 
-            MelodyEditIntent.OnGrabEnded -> history.endGesture()
+            MelodyEditIntent.OnGrabEnded -> {
+                dropCoveredNotes()
+                grabbedNote = null
+                isGrabLost = false
+                history.endGesture()
+            }
 
             MelodyEditIntent.OnClickDeleteNote -> _uiState.value.selectedNoteIndex?.let(::deleteNote)
 
@@ -334,20 +343,32 @@ class MelodyEditViewModel(
         if (layer.instrument.isDrums) {
             deleteNote(index)
         } else {
-            _uiState.update { it.copy(selectedNoteIndex = index) }
+            touchNote(index)
             preview(note.midi)
         }
+    }
+
+    /** 드럼은 소리의 길이가 정해져 있고 누르면 지우므로 고르지도 길이를 따라가지도 않는다. */
+    private fun touchNote(index: Int) = _uiState.update {
+        val layer = it.openedLayer ?: return@update it
+        val note = layer.notes.getOrNull(index) ?: return@update it
+        if (layer.instrument.isDrums) it else it.copy(selectedNoteIndex = index, newNoteLengthTick = note.lengthTick)
     }
 
     private fun insertNote(tick: Int, midi: Int) {
         val isInserted = editLayer { layer, state ->
             val grid = state.grid.tick
+            val length = if (layer.instrument.isDrums) grid else state.newNoteLengthTick
             val gridStart = tick / grid * grid
             // 더 잘게 찍은 음표가 같은 칸에 있으면 겹치지 않게 그 사이만 채운다
             val sameKey = layer.notes.filter { it.midi == midi }
             if (sameKey.any { tick in it.startTick until it.endTick }) return@editLayer state to layer
             val startTick = maxOf(gridStart, sameKey.filter { it.endTick <= tick }.maxOfOrNull { it.endTick } ?: 0)
-            val endTick = minOf(gridStart + grid, sameKey.filter { it.startTick > tick }.minOfOrNull { it.startTick } ?: Int.MAX_VALUE)
+            val endTick = minOf(
+                gridStart + maxOf(grid, length),
+                startTick + length,
+                sameKey.filter { it.startTick > tick }.minOfOrNull { it.startTick } ?: Int.MAX_VALUE,
+            )
             val note = MelodyNote(startTick = startTick, lengthTick = endTick - startTick, midi = midi)
             state.copy(selectedNoteIndex = layer.notes.size.takeUnless { layer.instrument.isDrums }) to
                 layer.copy(notes = layer.notes + note)
@@ -356,25 +377,59 @@ class MelodyEditViewModel(
     }
 
     private fun dragNote(intent: MelodyEditIntent.OnDragNote) {
+        if (isGrabLost) return
         val previousMidi = _uiState.value.openedLayer?.notes?.getOrNull(intent.index)?.midi
-        editNote(intent.index) { note, grid ->
-            note.copy(startTick = nearestGridTick(intent.startTick, grid), midi = intent.midi)
+        touchNote(intent.index)
+        editGrabbedNote(intent.index) { grabbed, grid ->
+            // 격자선이 아니라 간격만큼씩 옮겨, 더 잘게 찍은 음표의 음높이만 바꿀 때 박자가 밀리지 않게 한다
+            val steps = (intent.deltaTick + grid / 2).floorDiv(grid).coerceAtLeast(-(grabbed.startTick / grid))
+            grabbed.copy(startTick = grabbed.startTick + steps * grid, midi = intent.midi)
         }
         if (previousMidi != null && previousMidi != intent.midi) preview(intent.midi)
     }
 
+    private fun dragNoteEnd(intent: MelodyEditIntent.OnDragNoteEnd) {
+        if (isGrabLost) return
+        editGrabbedNote(intent.index) { grabbed, grid ->
+            val draggedEnd = grabbed.endTick + intent.deltaTick
+            val firstLine = (grabbed.startTick / grid + 1) * grid
+            val nearestLine = ((draggedEnd + grid / 2).floorDiv(grid) * grid).coerceAtLeast(firstLine)
+            // 간격보다 짧은 음표의 끝을 건드리기만 해도 늘어나지 않게, 잡기 전의 끝에도 붙는다
+            val endTick = if (abs(intent.deltaTick) <= abs(draggedEnd - nearestLine)) grabbed.endTick else nearestLine
+            grabbed.copy(lengthTick = endTick - grabbed.startTick)
+        }
+        touchNote(intent.index)
+    }
+
+    /** 끌어 놓은 음표에 덮이거나 같은 자리에서 시작하는 같은 높이의 음표를 지운다. 남기면 보이지 않는데 소리는 난다. */
+    private fun dropCoveredNotes() {
+        val (index, before) = grabbedNote ?: return
+        editLayer(isGesture = true) { layer, state ->
+            val moved = layer.notes.getOrNull(index)
+            if (moved == null || moved == before) return@editLayer state to layer
+            val kept = layer.notes.filterIndexed { i, note ->
+                val isCovered = note.startTick == moved.startTick ||
+                    note.startTick > moved.startTick && note.endTick <= moved.endTick
+                i == index || note.midi != moved.midi || !isCovered
+            }
+            state.copy(selectedNoteIndex = state.selectedNoteIndex?.let { kept.indexOf(moved) }) to layer.copy(notes = kept)
+        }
+    }
+
     private fun deleteNote(index: Int) {
+        loseGrab()
         editLayer { layer, state ->
             state.copy(selectedNoteIndex = null) to layer.copy(notes = layer.notes.filterIndexed { i, _ -> i != index })
         }
     }
 
-    private fun nearestGridTick(tick: Int, grid: Int): Int = ((tick + grid / 2) / grid * grid).coerceAtLeast(0)
-
-    private fun editNote(index: Int, transform: (note: MelodyNote, grid: Int) -> MelodyNote) {
+    private fun editGrabbedNote(index: Int, transform: (grabbed: MelodyNote, grid: Int) -> MelodyNote) {
         editLayer(isGesture = true) { layer, state ->
+            val grabbed = grabbedNote
+                ?: layer.notes.getOrNull(index)?.let { IndexedValue(index, it) }?.also { grabbedNote = it }
+                ?: return@editLayer state to layer
             state to layer.copy(
-                notes = layer.notes.mapIndexed { i, note -> if (i == index) transform(note, state.grid.tick) else note },
+                notes = layer.notes.mapIndexed { i, note -> if (i == index) transform(grabbed.value, state.grid.tick) else note },
             )
         }
     }
@@ -404,7 +459,13 @@ class MelodyEditViewModel(
         return true
     }
 
+    private fun loseGrab() {
+        if (grabbedNote != null) isGrabLost = true
+        grabbedNote = null
+    }
+
     private fun restore(score: MelodyScore) {
+        loseGrab()
         val state = _uiState.value
         publish(
             state.copy(
