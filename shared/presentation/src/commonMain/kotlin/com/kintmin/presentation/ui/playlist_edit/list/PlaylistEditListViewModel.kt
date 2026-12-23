@@ -7,6 +7,7 @@ import androidx.navigation.toRoute
 import com.kintmin.domain.audio_track.usecase.DeleteAudioTrackListUseCase
 import com.kintmin.domain.audio_media.usecase.DeleteAudioMediaListUseCase
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaListFlowUseCase
+import com.kintmin.domain.melody_studio.usecase.FetchMelodyProjectIdByAudioMediaIdFlowUseCase
 import com.kintmin.domain.playlist.usecase.FetchPlaylistFlowUseCase
 import com.kintmin.domain.audio_track.usecase.UpdateTrackSequenceUseCase
 import com.kintmin.domain.playlist.usecase.UpdatePlaylistDescriptionUseCase
@@ -39,6 +40,7 @@ class PlaylistEditListViewModel constructor(
     fetchPlaylistFlowUseCase: FetchPlaylistFlowUseCase,
     fetchAudioMediaListFlowUseCase: FetchAudioMediaListFlowUseCase,
     observeHasThumbnailEditUseCase: ObserveHasThumbnailEditUseCase,
+    fetchMelodyProjectIdByAudioMediaIdFlowUseCase: FetchMelodyProjectIdByAudioMediaIdFlowUseCase,
     private val updateTrackSequenceUseCase: UpdateTrackSequenceUseCase,
     private val updatePlaylistDescriptionUseCase: UpdatePlaylistDescriptionUseCase,
     private val updatePlaylistTitleUseCase: UpdatePlaylistTitleUseCase,
@@ -86,11 +88,16 @@ class PlaylistEditListViewModel constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initialHeaderData)
 
     val uiState: StateFlow<PlaylistEditListUiState> =
-        combine(audioMediaListFlow, headerDataFlow) { audioMediaList, headerData ->
+        combine(
+            audioMediaListFlow,
+            headerDataFlow,
+            fetchMelodyProjectIdByAudioMediaIdFlowUseCase(),
+        ) { audioMediaList, headerData, melodyProjectIds ->
             PlaylistEditListUiState(
                 headerData = headerData,
                 audioMediaList = audioMediaList,
                 checkedItemCount = audioMediaList.count { it.isChecked },
+                checkedMelodyProjectCount = audioMediaList.count { it.isChecked && it.id in melodyProjectIds },
             )
         }.stateIn(
             viewModelScope,

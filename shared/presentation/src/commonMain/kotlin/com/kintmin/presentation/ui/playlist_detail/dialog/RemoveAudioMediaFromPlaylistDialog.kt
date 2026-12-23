@@ -51,7 +51,8 @@ fun RemoveAudioMediaFromPlaylistDialog(
                 text = "$target 이 플레이리스트에서 뺍니다." +
                     "\n\n곡을 남기면 음원 파일은 그대로지만, 다른 비밀 플레이리스트에 없으면" +
                     " 미분류로 가고 '전체' 에도 나타납니다." +
-                    "\n곡까지 지우면 파일이 함께 삭제되며 모든 플레이리스트에서 사라집니다.",
+                    "\n곡까지 지우면 파일이 함께 삭제되며 모든 플레이리스트에서 사라집니다." +
+                    "\n멜로디 만들기로 만든 곡은 프로젝트도 함께 지웁니다.",
                 style = MaterialTheme.typography.bodyMedium,
             )
             DialogChoiceButtonRow(

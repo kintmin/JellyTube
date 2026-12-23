@@ -6,6 +6,7 @@ import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.usecase.DeleteAudioMediaUseCase
 import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
+import com.kintmin.domain.melody_studio.usecase.FetchMelodyProjectIdByAudioMediaIdFlowUseCase
 import com.kintmin.domain.playlist.usecase.FetchAllPlaylistFlowUseCase
 import com.kintmin.domain.thumbnail_edit.usecase.ObserveHasThumbnailEditUseCase
 import com.kintmin.presentation.ui.audio_media_detail.navigation.AudioMediaDetailScreenRoute
@@ -70,6 +71,9 @@ class AudioMediaInformationEditViewModelTest {
         },
         observeHasThumbnailEditUseCase = mockk<ObserveHasThumbnailEditUseCase> {
             every { this@mockk.invoke(any(), any()) } returns flowOf(false)
+        },
+        fetchMelodyProjectIdByAudioMediaIdFlowUseCase = mockk<FetchMelodyProjectIdByAudioMediaIdFlowUseCase> {
+            every { this@mockk.invoke() } returns flowOf(emptyMap())
         },
         updateAudioMediaUseCase = mockk(relaxed = true),
         deleteAudioTrackListUseCase = mockk(relaxed = true),

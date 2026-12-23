@@ -13,6 +13,7 @@ import com.kintmin.domain.audio_media.usecase.UpdateAudioMediaUseCase
 import com.kintmin.domain.audio_track.usecase.AddAudioMediaListToPlaylistUseCase
 import com.kintmin.domain.audio_track.usecase.DeleteAudioTrackListUseCase
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
+import com.kintmin.domain.melody_studio.usecase.FetchMelodyProjectIdByAudioMediaIdFlowUseCase
 import com.kintmin.domain.playlist.usecase.FetchAllPlaylistFlowUseCase
 import com.kintmin.domain.secret_mode.rule.addableTargetsFor
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditTarget
@@ -40,6 +41,7 @@ class AudioMediaInformationEditViewModel constructor(
     fetchAudioMediaDetailFlowUseCase: FetchAudioMediaDetailFlowUseCase,
     fetchAllPlaylistFlowUseCase: FetchAllPlaylistFlowUseCase,
     observeHasThumbnailEditUseCase: ObserveHasThumbnailEditUseCase,
+    fetchMelodyProjectIdByAudioMediaIdFlowUseCase: FetchMelodyProjectIdByAudioMediaIdFlowUseCase,
     private val updateAudioMediaUseCase: UpdateAudioMediaUseCase,
     private val deleteAudioTrackListUseCase: DeleteAudioTrackListUseCase,
     private val addAudioMediaListToPlaylistUseCase: AddAudioMediaListToPlaylistUseCase,
@@ -74,10 +76,15 @@ class AudioMediaInformationEditViewModel constructor(
     val uiState: StateFlow<AudioMediaInformationEditUiState> = combine(
         detailFlow,
         fetchAllPlaylistFlowUseCase(),
-        combine(isAddPlaylistBottomSheetVisible, isDeleting, ::Pair),
+        combine(
+            isAddPlaylistBottomSheetVisible,
+            isDeleting,
+            fetchMelodyProjectIdByAudioMediaIdFlowUseCase().map { audioMediaId in it },
+            ::Triple,
+        ),
         observeHasThumbnailEditUseCase(ThumbnailEditTarget.AudioMedia, audioMediaId),
         imageFileInfo,
-    ) { linked, allPlaylists, (isBottomSheetVisible, isDeleting), hasEditedThumbnail, (imagePath, imageInfo) ->
+    ) { linked, allPlaylists, (isBottomSheetVisible, isDeleting, hasMelodyProject), hasEditedThumbnail, (imagePath, imageInfo) ->
         // 화면을 연 채로 곡이 지워지면 빈 목록이 온다. 마지막 화면을 그대로 둔다.
         if (linked.isEmpty()) return@combine null
         val audioMedia = linked.toAudioMediaInformationEditUiState()
@@ -97,6 +104,7 @@ class AudioMediaInformationEditViewModel constructor(
             isAddPlaylistBottomSheetVisible = isBottomSheetVisible,
             hasEditedThumbnail = hasEditedThumbnail,
             imageAspectRatio = imageInfo?.aspectRatio,
+            hasMelodyProject = hasMelodyProject,
             isDeleting = isDeleting,
         )
     }

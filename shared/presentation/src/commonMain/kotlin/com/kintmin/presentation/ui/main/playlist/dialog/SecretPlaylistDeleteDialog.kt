@@ -34,6 +34,7 @@ fun SecretPlaylistDeleteDialog(
                     if (audioMediaCount > 0) {
                         append("\n\n담긴 ${audioMediaCount}곡을 남기면 미분류로 가고 '전체' 에도 나타납니다.")
                         append("\n곡까지 지우면 파일이 함께 삭제되며 되돌릴 수 없습니다.")
+                        append("\n멜로디 만들기로 만든 곡은 프로젝트도 함께 지웁니다.")
                     }
                 },
                 style = MaterialTheme.typography.bodyMedium,

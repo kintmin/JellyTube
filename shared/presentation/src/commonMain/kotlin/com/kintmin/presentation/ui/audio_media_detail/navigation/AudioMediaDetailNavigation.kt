@@ -29,6 +29,7 @@ fun NavGraphBuilder.audioMediaDetailScreen(
     navigateToLyricsViewer: (audioMediaId: Int) -> Unit,
     navigateToKaraokeSearch: (audioMediaId: Int, query: String) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
+    navigateToMelodyEdit: (projectId: Int) -> Unit,
     navigateToDeviceSave: (audioMediaId: Int) -> Unit,
     navigateToKaraokePitch: (audioMediaId: Int) -> Unit,
 ) {
@@ -42,6 +43,7 @@ fun NavGraphBuilder.audioMediaDetailScreen(
             navigateToLyricsViewer = navigateToLyricsViewer,
             navigateToKaraokeSearch = navigateToKaraokeSearch,
             navigateToAudioEdit = navigateToAudioEdit,
+            navigateToMelodyEdit = navigateToMelodyEdit,
             navigateToDeviceSave = navigateToDeviceSave,
             navigateToKaraokePitch = navigateToKaraokePitch,
         )

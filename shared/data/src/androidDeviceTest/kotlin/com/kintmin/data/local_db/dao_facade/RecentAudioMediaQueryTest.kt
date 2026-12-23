@@ -53,6 +53,7 @@ class RecentAudioMediaQueryTest {
             stepDao = db.stepDao(),
             karaokePitchDao = db.karaokePitchDao(),
             listenEventDao = db.listenEventDao(),
+            melodyProjectDao = db.melodyProjectDao(),
         )
     }
 
@@ -128,7 +129,7 @@ class RecentAudioMediaQueryTest {
     @Test
     fun 편집본을_되돌리면_편집_시각도_비운다() = runTest {
         val id = addAudioMedia("곡")
-        facade.applyEditedAudio(id, "edited.m4a", 5L, "{}")
+        facade.applyEditedAudio(id, null, "edited.m4a", 5L, "{}")
         assertEquals(1, db.audioMediaDao().getRecentlyAudioEditedListFlow(0, 5).first().size)
 
         facade.clearEditedAudio(id)

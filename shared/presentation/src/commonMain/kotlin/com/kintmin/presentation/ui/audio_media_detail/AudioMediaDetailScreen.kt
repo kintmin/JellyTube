@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -97,6 +98,7 @@ fun AudioMediaDetailScreen(
     navigateToLyricsViewer: (audioMediaId: Int) -> Unit,
     navigateToKaraokeSearch: (audioMediaId: Int, query: String) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
+    navigateToMelodyEdit: (projectId: Int) -> Unit,
     navigateToDeviceSave: (audioMediaId: Int) -> Unit,
     navigateToKaraokePitch: (audioMediaId: Int) -> Unit,
 ) {
@@ -125,6 +127,7 @@ fun AudioMediaDetailScreen(
         navigateToLyricsViewer = navigateToLyricsViewer,
         navigateToKaraokeSearch = navigateToKaraokeSearch,
         navigateToAudioEdit = navigateToAudioEdit,
+        navigateToMelodyEdit = navigateToMelodyEdit,
         navigateToDeviceSave = navigateToDeviceSave,
         navigateToKaraokePitch = navigateToKaraokePitch,
         data = data,
@@ -153,6 +156,7 @@ fun AudioMediaDetailScreen(
     navigateToLyricsViewer: (audioMediaId: Int) -> Unit,
     navigateToKaraokeSearch: (audioMediaId: Int, query: String) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
+    navigateToMelodyEdit: (projectId: Int) -> Unit,
     navigateToDeviceSave: (audioMediaId: Int) -> Unit,
     navigateToKaraokePitch: (audioMediaId: Int) -> Unit,
     data: AudioMediaDetailUiState,
@@ -179,6 +183,8 @@ fun AudioMediaDetailScreen(
         audioMediaName = data.audioMediaName,
         deviceCount = if (data.deviceAudioState != null) 1 else 0,
         redownloadableCount = if (data.webViewUrl != null && RedownloadSource.isRedownloadable(data.webViewUrl)) 1 else 0,
+        melodyProjectCount = if (data.melodyProjectId != null) 1 else 0,
+        isSecret = data.isSecret,
     )
 
     KaraokeNumberInputDialog(
@@ -330,6 +336,13 @@ fun AudioMediaDetailScreen(
                             onClick = { navigateToAudioEdit(data.audioMediaId) },
                             trailing = audioEditTrailing,
                         )
+                        if (data.melodyProjectId != null) {
+                            AudioMediaActionRowView(
+                                icon = Icons.Rounded.Piano,
+                                title = "프로젝트 열기",
+                                onClick = { navigateToMelodyEdit(data.melodyProjectId) },
+                            )
+                        }
                         AudioMediaActionRowView(
                             icon = Icons.Rounded.GraphicEq,
                             title = "노래방 음정",
@@ -566,6 +579,7 @@ fun AudioMediaDetailScreenPreview() {
             navigateToLyricsViewer = {},
             navigateToKaraokeSearch = { _, _ -> },
             navigateToAudioEdit = {},
+            navigateToMelodyEdit = {},
             navigateToDeviceSave = {},
             navigateToKaraokePitch = {},
             data = AudioMediaDetailUiState.getMock(),
@@ -587,6 +601,7 @@ fun AudioMediaDetailScreenDeletingPreview() {
             navigateToLyricsViewer = {},
             navigateToKaraokeSearch = { _, _ -> },
             navigateToAudioEdit = {},
+            navigateToMelodyEdit = {},
             navigateToDeviceSave = {},
             navigateToKaraokePitch = {},
             data = AudioMediaDetailUiState.getMock().copy(isDeleting = true),
@@ -608,6 +623,7 @@ fun AudioMediaDetailScreenDeletedPreview() {
             navigateToLyricsViewer = {},
             navigateToKaraokeSearch = { _, _ -> },
             navigateToAudioEdit = {},
+            navigateToMelodyEdit = {},
             navigateToDeviceSave = {},
             navigateToKaraokePitch = {},
             data = AudioMediaDetailUiState.getDeletedMock(),

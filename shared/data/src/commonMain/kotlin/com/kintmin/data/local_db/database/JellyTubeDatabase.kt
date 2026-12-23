@@ -9,6 +9,7 @@ import com.kintmin.data.local_db.dao.AudioEditProjectDao
 import com.kintmin.data.local_db.dao.AudioMediaDao
 import com.kintmin.data.local_db.dao.KaraokePitchDao
 import com.kintmin.data.local_db.dao.ListenEventDao
+import com.kintmin.data.local_db.dao.MelodyProjectDao
 import com.kintmin.data.local_db.dao.PlaylistDao
 import com.kintmin.data.local_db.dao.PlaylistTrackDao
 import com.kintmin.data.local_db.dao.StepDao
@@ -26,9 +27,10 @@ import com.kintmin.data.local_db.model.*
         PlaylistThumbnailEditEntity::class,
         KaraokePitchEntity::class,
         ListenEventEntity::class,
+        MelodyProjectEntity::class,
     ],
     exportSchema = true,
-    version = 15,
+    version = 16,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -58,6 +60,8 @@ import com.kintmin.data.local_db.model.*
         AutoMigration(from = 13, to = 14),
         // 14 -> 15: AUDIO_MEDIA에 thumbnailEditedTime 컬럼(nullable) 추가
         AutoMigration(from = 14, to = 15),
+        // 15 -> 16: 멜로디 프로젝트를 담는 MELODY_PROJECT 테이블 추가(완성한 곡 삭제 시 SET NULL)
+        AutoMigration(from = 15, to = 16),
     ],
 )
 @ConstructedBy(JellyTubeDatabaseConstructor::class)
@@ -71,6 +75,7 @@ abstract class JellyTubeDatabase : RoomDatabase() {
     abstract fun audioEditProjectDao(): AudioEditProjectDao
     abstract fun thumbnailEditProjectDao(): ThumbnailEditProjectDao
     abstract fun karaokePitchDao(): KaraokePitchDao
+    abstract fun melodyProjectDao(): MelodyProjectDao
 
     companion object {
 

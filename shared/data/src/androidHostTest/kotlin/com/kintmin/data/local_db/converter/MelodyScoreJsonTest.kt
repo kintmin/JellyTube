@@ -1,0 +1,39 @@
+package com.kintmin.data.local_db.converter
+
+import com.kintmin.domain.melody_studio.model.MelodyInstrument
+import com.kintmin.domain.melody_studio.model.MelodyNote
+import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
+import com.kintmin.domain.melody_studio.model.MelodyScore
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class MelodyScoreJsonTest {
+
+    @Test
+    fun `저장한 악보를 그대로 되읽는다`() {
+        val score = MelodyScore(
+            bpm = 97,
+            layers = MelodyInstrument.entries.map { instrument ->
+                MelodyNoteLayer(instrument, listOf(MelodyNote(240, 480, 60, velocity = 90)), volume = 0.4f, isMuted = instrument.isDrums)
+            },
+        )
+
+        assertEquals(score, MelodyScoreJson.decode(MelodyScoreJson.encode(score)))
+    }
+
+    @Test
+    fun `이미 저장된 형식을 읽는다`() {
+        val stored = """{"version":1,"bpm":120,"layers":[{"instrument":"LEAD","notes":[[0,480,69,100]],"volume":1.0,"isMuted":false}]}"""
+
+        assertEquals(
+            MelodyScore(bpm = 120, layers = listOf(MelodyNoteLayer(MelodyInstrument.LEAD, listOf(MelodyNote(0, 480, 69, 100))))),
+            MelodyScoreJson.decode(stored),
+        )
+    }
+
+    @Test
+    fun `모르는 악기가 있으면 나머지만 읽지 않고 실패한다`() {
+        assertNull(MelodyScoreJson.decode("""{"version":1,"bpm":120,"layers":[{"instrument":"PIANO","notes":[],"volume":1.0,"isMuted":false}]}"""))
+    }
+}
