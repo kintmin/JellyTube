@@ -27,8 +27,8 @@ import com.kintmin.designsystem.component.JellyTubeProgressIndicatorDefaults
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.presentation.component.core.JellyTubeDropdownMenu
+import com.kintmin.presentation.extension.label
 import com.kintmin.presentation.ui.melody_edit.MelodyEditIntent
-import com.kintmin.presentation.ui.melody_edit.label
 
 private enum class EmptyLayerMenu { Source, Instrument }
 

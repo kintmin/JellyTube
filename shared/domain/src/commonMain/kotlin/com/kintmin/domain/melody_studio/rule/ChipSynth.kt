@@ -113,7 +113,7 @@ internal class ChipSynth(
     }
 
     companion object {
-        private const val VOICE_COUNT = 8
+        internal const val VOICE_COUNT = 8
 
         /** 멜로디·아르페지오·베이스·드럼을 겹친 꼭짓점이 약 1 이 되는 크기다. */
         private const val OUTPUT_LEVEL = 0.3

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Interests
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material.icons.rounded.Upload
@@ -83,6 +84,7 @@ fun AudioAddView(
     navigateToDataMigrationReceive: () -> Unit,
     navigateToDataMigrationSend: () -> Unit,
     navigateToDeviceSave: () -> Unit,
+    navigateToChordStudio: () -> Unit,
     navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
     navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
@@ -141,6 +143,7 @@ fun AudioAddView(
                 AudioAddEvent.NavigateToDataMigrationReceive -> navigateToDataMigrationReceive()
                 AudioAddEvent.NavigateToDataMigrationSend -> navigateToDataMigrationSend()
                 AudioAddEvent.NavigateToDeviceSave -> navigateToDeviceSave()
+                AudioAddEvent.NavigateToChordStudio -> navigateToChordStudio()
                 is AudioAddEvent.NavigateToPlaylistTrack ->
                     navigateToPlaylistTrack(event.playlistId, event.audioMediaId, event.isBasePlaylist)
                 is AudioAddEvent.NavigateToLyricsEdit -> navigateToLyricsEdit(event.audioMediaId)
@@ -259,12 +262,20 @@ fun AudioAddView(
                 title = "알람음 및 벨소리로 쓰기",
                 onClick = { sendIntent(AudioAddIntent.OnClickDeviceSave) },
             )
-            EntryCardView(
-                modifier = Modifier.fillMaxWidth(),
-                icon = Icons.Rounded.Piano,
-                title = "멜로디 만들기",
-                onClick = { sendMelodyShelfIntent(MelodyShelfIntent.OnClickCreate) },
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                EntryCardView(
+                    modifier = Modifier.weight(1f),
+                    icon = Icons.Rounded.Piano,
+                    title = "멜로디 만들기",
+                    onClick = { sendMelodyShelfIntent(MelodyShelfIntent.OnClickCreate) },
+                )
+                EntryCardView(
+                    modifier = Modifier.weight(1f),
+                    icon = Icons.Rounded.Interests,
+                    title = "화음 만들기",
+                    onClick = { sendIntent(AudioAddIntent.OnClickChordStudio) },
+                )
+            }
         }
 
         MelodyShelfView(uiState = melodyShelf, sendIntent = sendMelodyShelfIntent)

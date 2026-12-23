@@ -10,6 +10,7 @@ import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.domain.melody_studio.model.MelodySound
+import com.kintmin.presentation.extension.label
 import com.kintmin.presentation.ui.melody_edit.material.MelodyAudioProblem
 import com.kintmin.presentation.ui.melody_edit.material.MelodyMaterialUiState
 

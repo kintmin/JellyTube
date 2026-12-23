@@ -1,0 +1,89 @@
+package com.kintmin.musictheory
+
+import com.kintmin.musictheory.ChordStack.FOURTHS_AND_FIFTHS
+import com.kintmin.musictheory.ChordStack.LAYERS
+import com.kintmin.musictheory.ChordStack.SECONDS
+import com.kintmin.musictheory.ChordStack.THIRDS
+import com.kintmin.musictheory.Interval.Companion.AUGMENTED_ELEVENTH
+import com.kintmin.musictheory.Interval.Companion.AUGMENTED_FIFTH
+import com.kintmin.musictheory.Interval.Companion.AUGMENTED_FOURTH
+import com.kintmin.musictheory.Interval.Companion.AUGMENTED_NINTH
+import com.kintmin.musictheory.Interval.Companion.AUGMENTED_SECOND
+import com.kintmin.musictheory.Interval.Companion.AUGMENTED_SIXTH
+import com.kintmin.musictheory.Interval.Companion.AUGMENTED_UNISON
+import com.kintmin.musictheory.Interval.Companion.DIMINISHED_FIFTH
+import com.kintmin.musictheory.Interval.Companion.DIMINISHED_SEVENTH
+import com.kintmin.musictheory.Interval.Companion.MAJOR_NINTH
+import com.kintmin.musictheory.Interval.Companion.MAJOR_SECOND
+import com.kintmin.musictheory.Interval.Companion.MAJOR_SEVENTH
+import com.kintmin.musictheory.Interval.Companion.MAJOR_SIXTH
+import com.kintmin.musictheory.Interval.Companion.MAJOR_THIRD
+import com.kintmin.musictheory.Interval.Companion.MAJOR_THIRTEENTH
+import com.kintmin.musictheory.Interval.Companion.MINOR_SEVENTH
+import com.kintmin.musictheory.Interval.Companion.MINOR_THIRD
+import com.kintmin.musictheory.Interval.Companion.OCTAVE
+import com.kintmin.musictheory.Interval.Companion.PERFECT_ELEVENTH
+import com.kintmin.musictheory.Interval.Companion.PERFECT_FIFTH
+import com.kintmin.musictheory.Interval.Companion.PERFECT_FOURTH
+import com.kintmin.musictheory.Interval.Companion.UNISON
+import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
+
+/**
+ * 화음의 종류. [voicing] 은 맨 아래 음에서 잰 거리를 낮은 음부터 담는다.
+ * 클러스터는 벌리는 폭이 곧 그 화음이라, 음의 종류가 아니라 배치까지 갖는다.
+ */
+enum class ChordKind(val stack: ChordStack, vararg voicing: Interval) {
+    MAJOR(THIRDS, UNISON, MAJOR_THIRD, PERFECT_FIFTH),
+    MINOR(THIRDS, UNISON, MINOR_THIRD, PERFECT_FIFTH),
+    DIMINISHED(THIRDS, UNISON, MINOR_THIRD, DIMINISHED_FIFTH),
+    AUGMENTED(THIRDS, UNISON, MAJOR_THIRD, AUGMENTED_FIFTH),
+    ADD_9(THIRDS, UNISON, MAJOR_THIRD, PERFECT_FIFTH, MAJOR_NINTH),
+    MINOR_ADD_9(THIRDS, UNISON, MINOR_THIRD, PERFECT_FIFTH, MAJOR_NINTH),
+    MINOR_6(THIRDS, UNISON, MINOR_THIRD, PERFECT_FIFTH, MAJOR_SIXTH),
+    SIX_NINE(THIRDS, UNISON, MAJOR_THIRD, PERFECT_FIFTH, MAJOR_SIXTH, MAJOR_NINTH),
+    MAJOR_7(THIRDS, UNISON, MAJOR_THIRD, PERFECT_FIFTH, MAJOR_SEVENTH),
+    MINOR_7(THIRDS, UNISON, MINOR_THIRD, PERFECT_FIFTH, MINOR_SEVENTH),
+    DOMINANT_7(THIRDS, UNISON, MAJOR_THIRD, PERFECT_FIFTH, MINOR_SEVENTH),
+    MINOR_MAJOR_7(THIRDS, UNISON, MINOR_THIRD, PERFECT_FIFTH, MAJOR_SEVENTH),
+    HALF_DIMINISHED_7(THIRDS, UNISON, MINOR_THIRD, DIMINISHED_FIFTH, MINOR_SEVENTH),
+    DIMINISHED_7(THIRDS, UNISON, MINOR_THIRD, DIMINISHED_FIFTH, DIMINISHED_SEVENTH),
+    MAJOR_9(THIRDS, UNISON, MAJOR_THIRD, PERFECT_FIFTH, MAJOR_SEVENTH, MAJOR_NINTH),
+    MINOR_9(THIRDS, UNISON, MINOR_THIRD, PERFECT_FIFTH, MINOR_SEVENTH, MAJOR_NINTH),
+    DOMINANT_7_SHARP_9(THIRDS, UNISON, OCTAVE + MAJOR_THIRD, OCTAVE + MINOR_SEVENTH, OCTAVE + AUGMENTED_NINTH),
+    MINOR_11(THIRDS, UNISON, MINOR_THIRD, PERFECT_FIFTH, MINOR_SEVENTH, MAJOR_NINTH, PERFECT_ELEVENTH),
+    MAJOR_7_SHARP_11(THIRDS, UNISON, MAJOR_THIRD, PERFECT_FIFTH, MAJOR_SEVENTH, AUGMENTED_ELEVENTH),
+    DOMINANT_13(THIRDS, UNISON, OCTAVE + MAJOR_THIRD, OCTAVE + MINOR_SEVENTH, OCTAVE + MAJOR_NINTH, OCTAVE + MAJOR_THIRTEENTH),
+
+    SUS_4(FOURTHS_AND_FIFTHS, UNISON, PERFECT_FOURTH, PERFECT_FIFTH),
+    SUS_2(FOURTHS_AND_FIFTHS, UNISON, MAJOR_SECOND, PERFECT_FIFTH),
+    QUARTAL(FOURTHS_AND_FIFTHS, UNISON, PERFECT_FOURTH, MINOR_SEVENTH),
+    SO_WHAT(FOURTHS_AND_FIFTHS, UNISON, PERFECT_FOURTH, MINOR_SEVENTH, OCTAVE + MINOR_THIRD, OCTAVE + PERFECT_FIFTH),
+    QUINTAL(FOURTHS_AND_FIFTHS, UNISON, PERFECT_FIFTH, MAJOR_NINTH, MAJOR_THIRTEENTH),
+    POWER(FOURTHS_AND_FIFTHS, UNISON, PERFECT_FIFTH, OCTAVE),
+
+    WHOLE_TONE_CLUSTER(SECONDS, UNISON, MAJOR_SECOND, MAJOR_THIRD),
+    PENTATONIC_CLUSTER(SECONDS, UNISON, MAJOR_SECOND, MAJOR_THIRD, PERFECT_FIFTH, MAJOR_SIXTH),
+    SPREAD_CLUSTER(SECONDS, UNISON, OCTAVE + AUGMENTED_UNISON, OCTAVE + MAJOR_NINTH),
+    SEMITONE_CLUSTER(SECONDS, UNISON, AUGMENTED_UNISON, MAJOR_SECOND, AUGMENTED_SECOND, MAJOR_THIRD),
+    EIGHT_NOTE_CLUSTER(
+        SECONDS,
+        UNISON, AUGMENTED_UNISON, MAJOR_SECOND, AUGMENTED_SECOND, MAJOR_THIRD, PERFECT_FOURTH, AUGMENTED_FOURTH, PERFECT_FIFTH,
+    ),
+
+    POLYCHORD(LAYERS, UNISON, MAJOR_THIRD, PERFECT_FIFTH, MAJOR_NINTH, AUGMENTED_ELEVENTH, MAJOR_THIRTEENTH),
+    PETRUSHKA(LAYERS, UNISON, MAJOR_THIRD, PERFECT_FIFTH, AUGMENTED_SIXTH, OCTAVE + AUGMENTED_UNISON, AUGMENTED_ELEVENTH),
+    WHOLE_TONE(LAYERS, UNISON, MAJOR_THIRD, AUGMENTED_FOURTH, MINOR_SEVENTH),
+    MYSTIC(LAYERS, UNISON, AUGMENTED_FOURTH, MINOR_SEVENTH, OCTAVE + MAJOR_THIRD, MAJOR_THIRTEENTH, OCTAVE + MAJOR_NINTH),
+    VIENNESE_TRICHORD(LAYERS, UNISON, AUGMENTED_FOURTH, MAJOR_SEVENTH),
+    ;
+
+    val voicing: List<Interval> = voicing.toList()
+
+    /** 옥타브를 무시하고 남는 음의 종류. */
+    val pitchClasses: Set<Int> = voicing.map { it.semitones % SEMITONES_PER_OCTAVE }.toSet()
+
+    /** 정확히 반 옥타브 떨어진 음의 짝. 자리를 바꾸거나 벌려 쳐도 그대로다. */
+    val tritoneCount: Int = pitchClasses.count { it + SEMITONES_PER_OCTAVE / 2 in pitchClasses }
+
+    fun pitchesFrom(lowest: Pitch): List<Pitch> = voicing.map { lowest + it }
+}

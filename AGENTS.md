@@ -181,6 +181,7 @@
 | `shared/data/` | `shared/data/AGENTS.md` |
 | `shared/log/` | `shared/log/AGENTS.md` |
 | `shared/file-share/` | `shared/file-share/AGENTS.md` |
+| `shared/music-theory/` | `shared/music-theory/AGENTS.md` |
 | `shared/designsystem/` | `shared/designsystem/AGENTS.md` |
 | `ios/app/`, `ios/shared/` | `ios/app/AGENTS.md` |
 | `desktop/` | `desktop/AGENTS.md` |
@@ -199,6 +200,7 @@ Kotlin Multiplatform 앱. 하나의 공유 코어를 Android / iOS / Desktop 이
 | `shared/presentation` | Compose Multiplatform UI 와 UI 상태(MVI). 두 플랫폼이 이것을 그대로 쓴다 |
 | `shared/log` | 로깅 API 만. 구현은 `shared:data` |
 | `shared/file-share` | 파일 공유 프로토콜 상수·DTO. 의존성 그래프의 잎 |
+| `shared/music-theory` | 음·음정·화음 같은 음악 이론의 사실. 의존성 그래프의 잎 |
 | `shared/designsystem` | 모바일과 PC 가 함께 쓰는 테마와 M3 `~Defaults`. 의존성 그래프의 잎 |
 | `android/app` | Android 진입점·조립과 **OS 가 수명주기를 쥐는 기능** |
 | `android/benchmark` | 기기에서 도는 시작 시간 측정과 Baseline Profile 생성. 앱 코드를 담지 않는다 |
@@ -206,8 +208,8 @@ Kotlin Multiplatform 앱. 하나의 공유 코어를 Android / iOS / Desktop 이
 | `desktop` | Compose Desktop. 파일 공유의 보내는 쪽 |
 | `buildSrc` | 빌드가 쓰는 상수와 **검증 태스크의 판정 로직**. 빌드 스크립트와 달리 테스트가 가능한 자리다 |
 
-**의존성 방향**: `domain` 은 `log` 외에 아무것도 의존하지 않는다. 구현은 앱·조립 모듈이 DI 로
-주입하고, 이 방향은 빌드 의존성으로 강제된다. 모듈별 상세는 각 `AGENTS.md` 다.
+**의존성 방향**: `domain` 은 `log` 와 `music-theory` 외에 아무것도 의존하지 않는다. 구현은 앱·조립
+모듈이 DI 로 주입하고, 이 방향은 빌드 의존성으로 강제된다. 모듈별 상세는 각 `AGENTS.md` 다.
 
 **폴더는 기구로 나눈다.** 제품 기능 이름으로 나누는 것은 `presentation` 의 화면과 `domain` 의 모델
 칸뿐이다. 나머지는 그것이 무엇인가, 무엇을 부리는가로 나눈다. 모듈별 기준은 각 `AGENTS.md` 다.

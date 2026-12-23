@@ -23,6 +23,8 @@ import com.kintmin.presentation.deeplink.DeepLinkConstants
 import com.kintmin.presentation.ui.audio_edit.navigation.audioEditScreen
 import com.kintmin.presentation.ui.audio_edit.navigation.navigateToAudioEditScreen
 import com.kintmin.presentation.ui.karaoke_pitch.navigation.karaokePitchScreen
+import com.kintmin.presentation.ui.chord_studio.navigation.chordStudioScreen
+import com.kintmin.presentation.ui.chord_studio.navigation.navigateToChordStudioScreen
 import com.kintmin.presentation.ui.melody_edit.navigation.melodyEditScreen
 import com.kintmin.presentation.ui.melody_edit.navigation.navigateToMelodyEditScreen
 import com.kintmin.presentation.ui.karaoke_pitch_edit.navigation.karaokePitchEditScreen
@@ -200,6 +202,9 @@ fun MainNavHost(
             },
             navigateToDeviceSave = {
                 navController.navigateToDeviceSaveScreen(singleTopRestoring)
+            },
+            navigateToChordStudio = {
+                navController.navigateToChordStudioScreen(singleTopRestoring)
             },
             navigateToPlaylistTrack = { playlistId, audioMediaId, isBasePlaylist ->
                 navController.navigateToPlaylistDetailScreen(
@@ -385,6 +390,9 @@ fun MainNavHost(
             navigateToBack = { navController.popBackStack() },
         )
         melodyEditScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        chordStudioScreen(
             navigateToBack = { navController.popBackStack() },
         )
         karaokePitchScreen(
