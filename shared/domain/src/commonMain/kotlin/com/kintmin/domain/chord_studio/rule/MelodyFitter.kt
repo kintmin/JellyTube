@@ -1,0 +1,85 @@
+package com.kintmin.domain.chord_studio.rule
+
+import com.kintmin.domain.chord_studio.model.ChordPattern
+import com.kintmin.domain.chord_studio.model.ChordPlacement
+import com.kintmin.domain.chord_studio.model.ChordProgression
+import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.HeardMelody
+import com.kintmin.domain.chord_studio.model.LinkedChord
+import com.kintmin.domain.melody_studio.model.MelodyInstrument
+import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
+import com.kintmin.domain.melody_studio.model.MelodyScore
+import com.kintmin.musictheory.Chord
+import com.kintmin.musictheory.ChordKind
+import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
+import com.kintmin.musictheory.PitchName
+
+/** 옛 노래 831곡에서 사람이 붙인 화음의 91% 가 멜로디를 이만큼 담는다. */
+private const val SUITING_SHARE = 0.5
+
+internal val TRIAD_KINDS = listOf(ChordKind.MAJOR, ChordKind.MINOR)
+private val TRIADS = PitchName.COMMON.flatMap { root -> TRIAD_KINDS.map { Chord(root, it).simplest } }
+
+/** [index] 번째로 붙일 화음과 함께 들릴 멜로디. 곡에 음이 없으면 null 이다. 화음마다 길이가 같은 [ChordPattern.FAITHFUL] 만 다룬다. */
+fun ChordPlacement.melodyUnder(index: Int, pattern: ChordPattern): HeardMelody? {
+    val whole = score.toneTicksBetween(0, Int.MAX_VALUE).ifEmpty { return null }
+    val twoChords = ChordProgression(List(2) { LinkedChord(TRIADS.first(), move = null) })
+    val length = performChords(ChordSample.Linked(twoChords), pattern, MelodyInstrument.LEAD, holdTick = MelodyScore.TICKS_PER_BAR)
+        .cues[1].startTick
+    val from = startTick + index * length
+    return HeardMelody(under = score.toneTicksBetween(from, from + length), whole = whole)
+}
+
+/**
+ * 멜로디가 울리는 길이의 절반 이상이 화음의 음이고, 화음이 곡의 조를 벗어나는 음은 멜로디가 부르는 것뿐인가. 함께 들리는 멜로디가
+ * 없으면 어울린다고도 하지 않는다.
+ */
+fun Chord.suits(melody: HeardMelody): Boolean = coversMost(melody) &&
+    melody.scales.any { scale -> pitchClasses.all { it in scale || it in melody.under } }
+
+private fun Chord.coversMost(melody: HeardMelody): Boolean = shareOf(melody.under) >= SUITING_SHARE
+
+/** 어울리는 것이 먼저고, 곡의 조를 벗어나기만 하는 것이 다음이다. 어느 조에도 들지 않는 종류가 있어 둘로만 가를 수 없다. */
+internal val HeardMelody.suitingFirst: Comparator<Chord>
+    get() = compareBy({ !it.suits(this) }, { !it.coversMost(this) })
+
+/** 이 종류를 [melody] 에 가장 어울리는 음에서 시작한 것. */
+fun ChordKind.bestFor(melody: HeardMelody): Chord = PitchName.COMMON.map { Chord(it, this).simplest }.minWith(melody.bestFit)
+
+/** [melody] 에 어울리는 3화음. 나은 것부터 준다. */
+fun recommendTriads(melody: HeardMelody): List<Chord> = TRIADS.filter { it.suits(melody) }.sortedWith(melody.bestFit)
+
+/** 여러 화음을 이은 것은 한 마디가 아니라 곡 전체의 조에 맞춰 옮긴다. */
+fun ChordProgression.movedInto(melody: HeardMelody): ChordProgression {
+    val scales = melody.scales
+    return PitchName.COMMON.map(::startingOn).minWith(
+        compareBy<ChordProgression> { moved -> scales.minOf { scale -> moved.chords.sumOf { it.countOutside(scale) } } }
+            .thenByDescending { moved -> moved.chords.sumOf { it.shareOf(melody.whole) } },
+    )
+}
+
+/** 함께 들리는 음을 많이 담은 것, 곡의 조를 덜 벗어나는 것, 곡에 흔한 음으로 된 것 순서로 낫다. */
+private val HeardMelody.bestFit: Comparator<Chord>
+    get() {
+        val scales = scales
+        return compareByDescending<Chord> { it.shareOf(under) }
+            .thenBy { chord -> scales.minOf { chord.countOutside(it) } }
+            .thenByDescending { it.shareOf(whole) }
+    }
+
+private fun Chord.countOutside(scale: Set<Int>): Int = pitchClasses.count { it !in scale }
+
+private fun Chord.shareOf(ticks: Map<Int, Int>): Double =
+    if (ticks.isEmpty()) 0.0 else ticks.filterKeys { it in pitchClasses }.values.sum() / ticks.values.sum().toDouble()
+
+private fun MelodyScore.toneTicksBetween(startTick: Int, endTick: Int): Map<Int, Int> = pitchedLayers.values
+    .flatMap { it.notes }
+    .filter { it.startTick < endTick && it.endTick > startTick }
+    .groupingBy { it.midi % SEMITONES_PER_OCTAVE }
+    .fold(0) { ticks, note -> ticks + minOf(note.endTick, endTick) - maxOf(note.startTick, startTick) }
+
+/** 소리가 나고 음높이가 있는 레이어. 드럼은 줄마다 다른 악기라 음높이가 없다. */
+internal val MelodyScore.pitchedLayers: Map<Int, MelodyNoteLayer>
+    get() = layers.withIndex()
+        .filter { (_, layer) -> layer is MelodyNoteLayer && !layer.instrument.isDrums && !layer.isMuted && layer.volume > 0f }
+        .associate { (index, layer) -> index to layer as MelodyNoteLayer }

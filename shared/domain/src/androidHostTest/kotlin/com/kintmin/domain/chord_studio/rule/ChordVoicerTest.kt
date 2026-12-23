@@ -1,6 +1,7 @@
 package com.kintmin.domain.chord_studio.rule
 
 import com.kintmin.domain.chord_studio.model.ChordProgression
+import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.melody_studio.rule.ChipSynth
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
@@ -20,7 +21,7 @@ class ChordVoicerTest {
 
     private val progressions = ChordKind.entries.flatMap { first ->
         val start = ChordProgression(first)
-        recommendNextChords(start).flatMap { next -> PitchName.COMMON.map { (start + next).copy(start = it) } }
+        recommendNextChords(start).flatMap { next -> PitchName.COMMON.map { (start + next).startingOn(it) } }
     }
 
     private fun forEachVoicedChord(check: (chord: Chord, pitches: List<Pitch>) -> Unit) = progressions.forEach { progression ->
@@ -58,6 +59,13 @@ class ChordVoicerTest {
 
             assertEquals("$chord", before.map { it.midi + step.semitones }, after.map { it.midi })
         }
+    }
+
+    @Test
+    fun `만들던 곡의 앞 화음에서 이어 치고 앞 화음은 다시 치지 않는다`() = POSSIBLE_PROGRESSIONS.map { it.chords }.filter { it.size > 1 }.forEach { chords ->
+        val following = ChordSample.Linked(progressionOf(chords.drop(1), preceding = chords.take(1)))
+
+        assertEquals("$chords", voiceChords(chords).drop(1), following.chords)
     }
 
     @Test

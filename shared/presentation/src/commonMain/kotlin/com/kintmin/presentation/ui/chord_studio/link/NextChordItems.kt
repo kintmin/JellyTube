@@ -7,11 +7,14 @@ import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.rule.impression
 import com.kintmin.domain.chord_studio.rule.styles
+import com.kintmin.domain.chord_studio.rule.suits
 import com.kintmin.musictheory.ChordConnection
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.sample.ChordSampleRow
 import com.kintmin.presentation.ui.chord_studio.sample.SamplesHeader
+import com.kintmin.presentation.ui.chord_studio.sample.styleExampleItems
 import com.kintmin.presentation.ui.chord_studio.text.chordsLabel
 import com.kintmin.presentation.ui.chord_studio.text.emptyCombinationOf
 import com.kintmin.presentation.ui.chord_studio.text.label
@@ -27,16 +30,19 @@ internal fun LazyListScope.nextChordItems(
 ) {
     val feeling = data.linkingFeeling
     val style = data.style
+    val last = progression.allChords.last().label
     val (matching, others) = data.nextChords
+    val exampleStyle = data.exampleStyle.takeIf { data.stage == Stage.CHOOSING }
+    if (exampleStyle != null) styleExampleItems(exampleStyle, data, hasOptionsAbove, sendIntent)
     item(key = "matching") {
         SamplesHeader(
             title = when {
-                feeling == null && style == null -> "${progression.chords.last().label} 다음에 올 화음"
+                feeling == null && style == null -> "$last 다음에 올 화음"
                 style == null -> "${feeling.label} 느낌으로 이어 가기"
                 else -> "${chordsLabel(feeling, style)}으로 이어 가기"
             },
-            description = data.nextChordsDescription,
-            showDivider = hasOptionsAbove,
+            description = data.nextChordsDescriptionAfter(last),
+            showDivider = hasOptionsAbove || exampleStyle != null,
         )
     }
     linkRows(matching, progression, data, sendIntent)
@@ -46,6 +52,11 @@ internal fun LazyListScope.nextChordItems(
         }
         linkRows(others, progression, data, sendIntent)
     }
+    // 모두 도에서 시작하는 예라 만들던 곡의 조와 어긋난다.
+    if (data.melody == null) connectionItems(data, sendIntent)
+}
+
+private fun LazyListScope.connectionItems(data: ChordStudioUiState, sendIntent: (ChordStudioIntent) -> Unit) {
     item(key = "connections") {
         SamplesHeader(
             title = "화음을 잇는 방법",
@@ -67,20 +78,25 @@ internal fun LazyListScope.nextChordItems(
     }
 }
 
-private val ChordStudioUiState.nextChordsDescription: String
-    get() {
-        if (feeling != null && style != null && nextChords.matching.isEmpty()) {
-            val reason = emptyCombinationOf(feeling, style)?.reason
-                ?: "같은 화음도 앞에 무엇이 왔느냐에 따라 느낌과 쓰임이 달라집니다."
-            return "이 화음 다음에 이을 ${chordsLabel(feeling, style)}이 없습니다. $reason"
-        }
-        val origin = when {
-            style != null -> "${style.label}에서 즐겨 쓴 화음과 연결입니다."
-            feeling == null && linkingFeeling != null -> "첫 화음의 느낌을 이어 갑니다."
-            else -> null
-        }
-        return listOfNotNull(origin, "누르면 앞 화음과 이어서 들려줍니다.").joinToString(" ")
+private fun ChordStudioUiState.nextChordsDescriptionAfter(last: String): String {
+    if (feeling != null && style != null && nextChords.matching.isEmpty()) {
+        val reason = emptyCombinationOf(feeling, style)?.reason
+            ?: "같은 화음도 앞에 무엇이 왔느냐에 따라 느낌과 쓰임이 달라집니다."
+        return "이 화음 다음에 이을 ${chordsLabel(feeling, style)}이 없습니다. $reason"
     }
+    val origin = when {
+        style != null -> "${style.label}에서 즐겨 쓴 화음과 연결입니다."
+        feeling == null && linkingFeeling != null -> "첫 화음의 느낌을 이어 갑니다."
+        else -> null
+    }
+    // 곡에서 알아들은 앞 화음은 이은 화음처럼 위에 늘어놓지 않으므로 여기서 밝힌다.
+    val playing = if (stage == Stage.CHOOSING) {
+        "누르면 앞 마디의 화음($last)부터 이어서 들려줍니다."
+    } else {
+        "누르면 앞 화음과 이어서 들려줍니다."
+    }
+    return listOfNotNull(origin, playing).joinToString(" ")
+}
 
 private fun LazyListScope.linkRows(
     nexts: List<LinkedChord>,
@@ -98,6 +114,7 @@ private fun LazyListScope.linkRows(
             onClick = { sendIntent(ChordStudioIntent.OnClickSample(sample)) },
             actionText = "잇기",
             onClickAction = { sendIntent(ChordStudioIntent.OnClickLink(next)) },
+            mark = "멜로디에 어울림".takeIf { data.melody?.let(next.chord::suits) == true },
         )
     }
 }

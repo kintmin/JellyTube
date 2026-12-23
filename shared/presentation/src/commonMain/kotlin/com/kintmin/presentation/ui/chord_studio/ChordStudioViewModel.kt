@@ -3,11 +3,13 @@ package com.kintmin.presentation.ui.chord_studio
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.chord_studio.model.ChordPerformance
+import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.rule.performChords
 import com.kintmin.domain.chord_studio.rule.place
+import com.kintmin.domain.chord_studio.rule.progressionOf
 import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
@@ -15,6 +17,7 @@ import com.kintmin.domain.melody_studio.port.MelodyPcm
 import com.kintmin.domain.melody_studio.rule.MelodyProjectName
 import com.kintmin.domain.melody_studio.usecase.CreateMelodyProjectUseCase
 import com.kintmin.domain.melody_studio.usecase.FetchUnfinishedMelodyProjectsFlowUseCase
+import com.kintmin.musictheory.Chord
 import com.kintmin.presentation.mvi.EditHistory
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.playback.MelodyPlayer
@@ -75,14 +78,13 @@ class ChordStudioViewModel(
             is ChordStudioIntent.OnOpenPlacement -> {
                 pcmOf = intent.pcmOf
                 stop()
-                _uiState.update {
-                    it.copy(placement = intent.placement, instrument = intent.placement.instrument ?: it.instrument)
-                }
+                if (intent.placement != _uiState.value.placement) moveTo(intent.placement)
             }
 
             is ChordStudioIntent.OnClickPaste -> {
                 stop()
-                _uiState.update { it.copy(openedSample = null) }
+                // 다음 자리에서 열면 방금 붙인 것에 이어질 화음부터 보인다.
+                _uiState.update { it.copy(stage = ChordStudioUiState.Stage.CHOOSING, openedSample = null) }
                 eventChannel.trySend(ChordStudioEvent.Paste(perform(intent.sample)))
             }
 
@@ -115,13 +117,11 @@ class ChordStudioViewModel(
 
             is ChordStudioIntent.OnChangeStage -> changeSamples { it.copy(stage = intent.stage) }
 
-            is ChordStudioIntent.OnStartLinking -> {
-                changeProgression { intent.progression }
-                _uiState.update { it.copy(stage = ChordStudioUiState.Stage.LINKING, openedSample = null) }
-            }
+            is ChordStudioIntent.OnStartLinking -> startLinking(intent.progression)
+            is ChordStudioIntent.OnClickLink -> _uiState.value.soFar?.let { startLinking(it + intent.next) }
+            is ChordStudioIntent.OnSelectStart ->
+                _uiState.value.progression?.let { changeProgression(it.startingOn(intent.start)) }
 
-            is ChordStudioIntent.OnClickLink -> changeProgression { it?.plus(intent.next) }
-            is ChordStudioIntent.OnSelectStart -> changeProgression { it?.copy(start = intent.start) }
             ChordStudioIntent.OnClickUndo -> currentStep()?.let(history::undo)?.let(::restore)
             ChordStudioIntent.OnClickRedo -> currentStep()?.let(history::redo)?.let(::restore)
 
@@ -175,9 +175,28 @@ class ChordStudioViewModel(
         }
     }
 
-    private fun changeProgression(change: (ChordProgression?) -> ChordProgression?) {
+    /** 이은 화음은 버리지 않고 새 자리의 앞 화음에 다시 잇는다. */
+    private fun moveTo(placement: ChordPlacement) {
+        heardSample = null
+        _uiState.update {
+            it.copy(
+                placement = placement,
+                instrument = placement.instrument ?: it.instrument,
+                progression = it.progression?.after(placement.preceding),
+            )
+        }
+    }
+
+    private fun ChordProgression.after(preceding: List<Chord>): ChordProgression =
+        if (preceding == this.preceding) this else progressionOf(chords, preceding)
+
+    private fun startLinking(progression: ChordProgression) {
+        changeProgression(progression)
+        _uiState.update { it.copy(stage = ChordStudioUiState.Stage.LINKING, openedSample = null) }
+    }
+
+    private fun changeProgression(changed: ChordProgression) {
         val current = currentStep()
-        val changed = change(current?.progression) ?: return
         if (current != null && changed != current.progression) history.record(current)
         showProgression(changed)
     }
@@ -191,7 +210,8 @@ class ChordStudioViewModel(
             variationOwner = step.variationOwner
             _uiState.update { it.copy(chosenVariation = step.chosenVariation) }
         }
-        showProgression(step.progression)
+        // 다른 자리에서 이은 것일 수 있다.
+        showProgression(step.progression.after(_uiState.value.placement?.preceding.orEmpty()))
     }
 
     private fun showProgression(progression: ChordProgression) {
@@ -221,7 +241,7 @@ class ChordStudioViewModel(
     /** 바꾼 것이 귀로만 드러나므로 바로 들려준다. */
     private fun changeSound(change: (ChordStudioUiState) -> ChordStudioUiState) {
         _uiState.update(change)
-        val sample = heardSample ?: _uiState.value.chords.firstOrNull()?.let(ChordSample::Single)
+        val sample = heardSample ?: _uiState.value.firstSample
         if (sample != null) play(sample)
     }
 
@@ -236,7 +256,9 @@ class ChordStudioViewModel(
         val placed = _uiState.value.placement?.place(chords)
         val performance = placed?.performance ?: chords
         val score = performance.score
-        val startAtMs = score.msOf(performance.cues[from].startTick)
+        // 만들던 곡의 앞 화음에 이은 것은 그 화음이 울리는 앞 마디부터 듣는다.
+        val hasLeadIn = sample is ChordSample.Linked && from == 0 && sample.progression.preceding.isNotEmpty()
+        val startAtMs = score.msOf(performance.cues[from].startTick - if (hasLeadIn) MelodyScore.TICKS_PER_BAR else 0)
         val endAtMs = placed?.let { score.msOf(it.endTick) } ?: Long.MAX_VALUE
         // 멈추는 때가 조금 늦어도 다음 마디의 음이 새어 나오지 않게 미리 뺀다.
         melodyPlayer.play(placed?.let { score.withoutNotesFrom(it.endTick) } ?: score, startAtMs, pcmOf)
@@ -244,7 +266,7 @@ class ChordStudioViewModel(
         soundingFollower = viewModelScope.launch {
             var positionMs = startAtMs
             while (melodyPlayer.isPlaying && positionMs < endAtMs) {
-                val sounding = ChordStudioUiState.Sounding(sample, performance.chordIndexAt(positionMs) - from)
+                val sounding = ChordStudioUiState.Sounding(sample, performance.chordIndexAt(positionMs)?.let { it - from })
                 // 상태를 새로 만들 때마다 추천을 다시 계산하므로 울리는 화음이 바뀔 때만 만든다.
                 if (_uiState.value.sounding != sounding) _uiState.update { it.copy(sounding = sounding) }
                 delay(minOf(POSITION_POLLING_INTERVAL, (endAtMs - positionMs).milliseconds))

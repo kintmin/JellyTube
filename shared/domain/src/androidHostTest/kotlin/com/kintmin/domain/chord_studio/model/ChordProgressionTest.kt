@@ -13,7 +13,7 @@ class ChordProgressionTest {
         val inC = ChordProgression(ChordKind.MAJOR).let { it + recommendNextChords(it).last() }.let { it + recommendNextChords(it).last() }
 
         PitchName.COMMON.forEach { start ->
-            val moved = inC.copy(start = start).chords
+            val moved = inC.startingOn(start).chords
 
             assertEquals(inC.chords.map { it.kind }, moved.map { it.kind })
             assertEquals(

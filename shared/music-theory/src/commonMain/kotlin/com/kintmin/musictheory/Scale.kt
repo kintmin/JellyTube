@@ -15,6 +15,7 @@ import com.kintmin.musictheory.Interval.Companion.MINOR_THIRD
 import com.kintmin.musictheory.Interval.Companion.PERFECT_FIFTH
 import com.kintmin.musictheory.Interval.Companion.PERFECT_FOURTH
 import com.kintmin.musictheory.Interval.Companion.UNISON
+import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 
 /**
  * 음계. [degrees] 는 으뜸음에서 잰 거리를 낮은 음부터 담는다. [characteristic] 은 이웃한 음계와 갈리게 하는 음이고,
@@ -47,4 +48,9 @@ enum class Scale(val characteristic: Interval?, vararg degrees: Interval) {
 
     /** 으뜸음을 0 으로 본 음의 종류. */
     val pitchClasses: Set<Int> = degrees.map { it.semitones }.toSet()
+}
+
+/** 열두 음에서 하나씩 시작한 장음계의 음의 종류. 자연단음계는 나란한 장음계와 음이 같아 함께 담긴다. */
+val MAJOR_SCALES: List<Set<Int>> = List(SEMITONES_PER_OCTAVE) { tonic ->
+    Scale.IONIAN.pitchClasses.map { (it + tonic) % SEMITONES_PER_OCTAVE }.toSet()
 }

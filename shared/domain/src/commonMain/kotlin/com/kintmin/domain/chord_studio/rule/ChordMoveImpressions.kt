@@ -44,6 +44,7 @@ val ChordMove.impression: ChordImpression?
         ChordMove.DOMINANT -> ChordImpression(listOf(BRIGHT), CONVENTION)
         ChordMove.DOMINANT_SEVENTH -> ChordImpression(listOf(TENSE), CONVENTION)
         ChordMove.SUBDOMINANT -> ChordImpression(listOf(COZY), CONVENTION)
+        ChordMove.SUPERTONIC -> ChordImpression(listOf(COZY), CONVENTION)
         ChordMove.SUPERTONIC_NINTH -> ChordImpression(listOf(COZY), CONVENTION)
         ChordMove.RELATIVE_MINOR -> ChordImpression(listOf(NOSTALGIC), CONVENTION)
         ChordMove.MEDIANT -> ChordImpression(listOf(SAD), ANALYSIS)

@@ -5,6 +5,8 @@ data class Interval(val steps: Int, val semitones: Int) {
 
     operator fun plus(other: Interval) = Interval(steps + other.steps, semitones + other.semitones)
 
+    operator fun minus(other: Interval) = Interval(steps - other.steps, semitones - other.semitones)
+
     companion object {
         val UNISON = Interval(0, 0)
         val AUGMENTED_UNISON = Interval(0, 1)

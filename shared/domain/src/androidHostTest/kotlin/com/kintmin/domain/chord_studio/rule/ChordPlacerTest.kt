@@ -78,6 +78,25 @@ class ChordPlacerTest {
     }
 
     @Test
+    fun `앞 화음은 연 레이어에서 찾고, 없으면 화음이 있는 레이어에서 찾아 거기에 이어 붙인다`() {
+        val (first, second) = POSSIBLE_PROGRESSIONS.map { it.chords.first() }
+        val layers = listOf(first, second).map { chord ->
+            performChords(ChordSample.Single(chord), ChordPattern.BLOCK, MelodyInstrument.LEAD, holdTick = TICKS_PER_BAR)
+                .score.layers.single()
+        }
+        val longMelody = melody.copy(notes = melody.notes.map { it.copy(lengthTick = 2 * TICKS_PER_BAR) })
+        val score = MelodyScore(layers = layers + longMelody)
+
+        val (onFirst, onSecond, onMelody) = score.layers.indices.map { opened ->
+            chordPlacementAt(score, score.msOf(TICKS_PER_BAR), openedLayerIndex = opened)
+        }
+
+        assertEquals(listOf(first) to 0, onFirst.preceding to onFirst.layerIndex)
+        assertEquals(listOf(second) to 1, onSecond.preceding to onSecond.layerIndex)
+        assertTrue("$onMelody", onMelody.preceding.isNotEmpty() && onMelody.layerIndex in layers.indices)
+    }
+
+    @Test
     fun `어떤 방식으로 쳐도 끝난 자리에 이어 붙이면 앞의 화음과 겹치지 않는다`() = ChordPattern.entries.forEach { pattern ->
         val first = ChordPlacement(MelodyScore(layers = listOf(empty)), layerIndex = 0, startTick = 0).place(perform(pattern))
         val score = first.performance.score
@@ -90,11 +109,12 @@ class ChordPlacerTest {
     }
 
     @Test
-    fun `붙인 자리에서 재생해도 울리는 화음을 짚는다`() = MelodyScore.BPM_RANGE.forEach { bpm ->
+    fun `붙인 자리에서 재생하면 울리는 화음을 짚고 그 앞에서는 아무것도 짚지 않는다`() = MelodyScore.BPM_RANGE.forEach { bpm ->
         val placed = ChordPlacement(MelodyScore(bpm), layerIndex = null, startTick = 3 * TICKS_PER_BAR).place(perform())
 
         placed.performance.cues.forEach { cue ->
             assertEquals("$bpm $cue", cue.chordIndex, placed.performance.chordIndexAt(placed.performance.score.msOf(cue.startTick)))
         }
+        assertNull("$bpm", placed.performance.chordIndexAt(placed.performance.score.msOf(2 * TICKS_PER_BAR)))
     }
 }

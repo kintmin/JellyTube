@@ -90,6 +90,11 @@ internal val ChordMove.text: ChordText
             term = "버금딸림화음",
             reason = "5도 아래의 장3화음입니다. 앞 화음의 근음이 새 화음의 5도로 남아 받쳐 줍니다.",
         )
+        ChordMove.SUPERTONIC -> ChordText(
+            name = "나긋하게 옮겨 가는",
+            term = "2도의 단3화음",
+            reason = "온음 위의 단3화음입니다. 버금딸림화음과 음 둘을 나눠 가져, 그 자리에 대신 놓고 딸림화음으로 넘어가곤 합니다.",
+        )
         ChordMove.SUPERTONIC_NINTH -> ChordText(
             name = "밤거리로 접어드는",
             term = "2도의 단9화음",

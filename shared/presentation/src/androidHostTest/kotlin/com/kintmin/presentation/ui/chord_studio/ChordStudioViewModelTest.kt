@@ -23,6 +23,7 @@ import com.kintmin.domain.melody_studio.model.MelodyScore.Companion.TICKS_PER_BA
 import com.kintmin.domain.melody_studio.repository.MelodyProjectRepository
 import com.kintmin.domain.melody_studio.usecase.CreateMelodyProjectUseCase
 import com.kintmin.domain.melody_studio.usecase.FetchUnfinishedMelodyProjectsFlowUseCase
+import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordConnection
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.PitchLetter
@@ -446,6 +447,52 @@ class ChordStudioViewModelTest {
 
         assertEquals(1, viewModel.uiState.value.soundingLink)
         assertEquals(placement.score.msOf(placement.startTick + TICKS_PER_BAR), positionMs)
+    }
+
+    private fun precedingOf(root: PitchLetter) = listOf(Chord(PitchName(root), ChordKind.MAJOR))
+
+    private fun ChordStudioViewModel.linkFirst() =
+        sendIntent(ChordStudioIntent.OnClickLink(uiState.value.nextChords.matching.first()))
+
+    @Test
+    fun `앞 화음을 알면 그 마디부터 이어서 들려주고, 그동안은 고르는 화음을 짚지 않는다`() {
+        val viewModel = openedViewModel(placement.copy(preceding = precedingOf(PitchLetter.C)))
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickSample(checkNotNull(viewModel.uiState.value.firstSample)))
+        assertEquals(placement.score.msOf(placement.startTick - TICKS_PER_BAR), positionMs)
+        assertNull(viewModel.uiState.value.soundingLink)
+
+        positionMs = placement.score.msOf(placement.startTick)
+        dispatcher.scheduler.advanceTimeBy(1_000)
+        assertEquals(0, viewModel.uiState.value.soundingLink)
+    }
+
+    @Test
+    fun `앞 화음을 알면 고르는 자리에서 바로 잇고, 붙인 뒤에는 다시 이어질 화음부터 고른다`() {
+        val viewModel = openedViewModel(placement.copy(preceding = precedingOf(PitchLetter.C)))
+
+        viewModel.linkFirst()
+        val linked = checkNotNull(viewModel.uiState.value.progression)
+        assertEquals(Stage.LINKING, viewModel.uiState.value.stage)
+        assertEquals(precedingOf(PitchLetter.C), linked.preceding)
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickPaste(ChordSample.Linked(linked)))
+        assertEquals(Stage.CHOOSING, viewModel.uiState.value.stage)
+        assertEquals(linked, viewModel.uiState.value.progression)
+    }
+
+    @Test
+    fun `다른 자리에서 열거나 되돌려도 이은 화음은 남고 그 자리의 앞 화음에 이어진다`() {
+        val viewModel = openedViewModel(placement.copy(preceding = precedingOf(PitchLetter.C)))
+        repeat(2) { viewModel.linkFirst() }
+        val chords = checkNotNull(viewModel.uiState.value.progression).chords
+
+        val elsewhere = placement.copy(startTick = 4 * TICKS_PER_BAR, preceding = precedingOf(PitchLetter.G))
+        viewModel.sendIntent(ChordStudioIntent.OnOpenPlacement(elsewhere, pcmOf = { null }))
+        assertEquals(elsewhere.preceding + chords, viewModel.uiState.value.progression?.allChords)
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickUndo)
+        assertEquals(elsewhere.preceding + chords.first(), viewModel.uiState.value.progression?.allChords)
     }
 
     @Test

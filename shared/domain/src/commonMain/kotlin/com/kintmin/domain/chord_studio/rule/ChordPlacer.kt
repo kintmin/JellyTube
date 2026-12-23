@@ -7,14 +7,20 @@ import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.domain.melody_studio.model.MelodyScore.Companion.TICKS_PER_BAR
 
-/** [positionMs] 가 든 마디의 처음. 연 레이어는 소리가 나고 그 마디가 비어 있을 때만 이어 붙일 곳으로 삼는다. */
+/** [positionMs] 가 든 마디의 처음. 연 레이어나 앞 화음이 있는 레이어가 소리가 나고 그 마디에 비어 있으면 거기 이어 붙인다. */
 fun chordPlacementAt(score: MelodyScore, positionMs: Long, openedLayerIndex: Int?): ChordPlacement {
     // 마디 선의 시각은 밀리초 아래를 버린 값이라, 그만큼 더하지 않으면 앞 마디로 읽힌다.
     val startTick = score.tickAt(positionMs + 1) / TICKS_PER_BAR * TICKS_PER_BAR
-    val layer = openedLayerIndex?.let(score.layers::getOrNull) as? MelodyNoteLayer
-    val canTakeChords = layer != null && !layer.instrument.isDrums && !layer.isMuted && layer.volume > 0f &&
-        layer.isEmptyBetween(startTick, startTick + TICKS_PER_BAR)
-    return ChordPlacement(score, openedLayerIndex.takeIf { canTakeChords }, startTick)
+    val layers = score.pitchedLayers
+    val chordsByLayer = layers.mapValues { (_, layer) -> layer.chordsBefore(startTick) }.filterValues { it.isNotEmpty() }
+    val chordLayerIndex = openedLayerIndex.takeIf { it in chordsByLayer } ?: chordsByLayer.maxByOrNull { it.value.size }?.key
+    return ChordPlacement(
+        score = score,
+        layerIndex = listOfNotNull(openedLayerIndex, chordLayerIndex)
+            .firstOrNull { layers[it]?.isEmptyBetween(startTick, startTick + TICKS_PER_BAR) == true },
+        startTick = startTick,
+        preceding = chordsByLayer[chordLayerIndex].orEmpty(),
+    )
 }
 
 /** 화음이 울릴 마디가 모두 비어 있으면 이어 붙일 레이어에, 아니면 새 레이어에 붙인다. */

@@ -95,7 +95,7 @@ fun ChordStudioScreen(
             isSounding = data.sounding?.sample == sample,
             onClickPlay = { sendIntent(ChordStudioIntent.OnClickSample(sample)) },
             onClickStart = (sample as? ChordSample.Single)?.let {
-                { sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(it.kind))) }
+                { sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(it.chord))) }
             },
             // 이은 화음은 하나씩 떼지 않고 전체를 붙인다.
             placement = data.placement.takeIf { sample !is ChordSample.Linked },
@@ -155,6 +155,7 @@ fun ChordStudioScreen(
         stateHolder.SaveableStateProvider(key = data.stage) {
             // 가로에서는 고르는 자리와 목록이 따로 스크롤되므로, 새로 고르면 목록을 맨 위로 되돌려야 한다.
             if (data.stage == Stage.CHOOSING || varied == null) {
+                val soFar = data.soFar
                 ChordPanes(
                     modifier = contentModifier,
                     isSideBySide = isSideBySide,
@@ -163,7 +164,11 @@ fun ChordStudioScreen(
                     listState = key(listOf(data.feeling, data.style).takeIf { isSideBySide }) { rememberLazyListState() },
                     bottomPadding = innerPadding.calculateBottomPadding(),
                 ) {
-                    chordSampleItems(data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)
+                    if (soFar == null) {
+                        chordSampleItems(data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)
+                    } else {
+                        nextChordItems(progression = soFar, data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)
+                    }
                 }
             } else if (data.stage == Stage.LINKING) {
                 val progression = varied.progression

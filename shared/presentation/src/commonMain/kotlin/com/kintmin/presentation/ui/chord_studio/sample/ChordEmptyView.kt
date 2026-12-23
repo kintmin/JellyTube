@@ -21,6 +21,7 @@ import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordStyle
 import com.kintmin.presentation.component.core.list.EmptyStateView
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
 import com.kintmin.presentation.ui.chord_studio.text.chordsLabel
 import com.kintmin.presentation.ui.chord_studio.text.emptyCombinationOf
 import com.kintmin.presentation.ui.chord_studio.text.label
@@ -31,7 +32,7 @@ import com.kintmin.presentation.ui.chord_studio.text.symbols
 internal fun ChordEmptyView(
     feeling: ChordFeeling,
     style: ChordStyle,
-    soundingSample: ChordSample?,
+    data: ChordStudioUiState,
     sendIntent: (ChordStudioIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -47,19 +48,20 @@ internal fun ChordEmptyView(
             description = combination?.reason,
         )
         combination?.example?.let { example ->
-            val varied = example.variation?.let { ChordSample.Varied(example.progression, it) }
-            val sample = varied ?: ChordSample.Linked(example.progression)
+            val progression = data.inSong(example.progression)
+            val varied = example.variation?.let { ChordSample.Varied(progression, it) }
+            val sample = varied ?: ChordSample.Linked(progression)
             ChordSampleRow(
                 name = example.name,
                 term = example.term,
-                detail = example.progression.symbols,
-                isSounding = soundingSample == sample,
+                detail = progression.symbols,
+                isSounding = data.sounding?.sample == sample,
                 onClick = { sendIntent(ChordStudioIntent.OnClickSample(sample)) },
                 actionText = if (varied == null) "이어 가기" else "변주하기",
                 onClickAction = {
                     sendIntent(
                         if (varied == null) {
-                            ChordStudioIntent.OnStartLinking(example.progression)
+                            ChordStudioIntent.OnStartLinking(progression)
                         } else {
                             ChordStudioIntent.OnStartVarying(varied)
                         },
@@ -86,7 +88,7 @@ private fun ChordEmptyViewPreview() {
         ChordEmptyView(
             feeling = ChordFeeling.SCARY,
             style = ChordEra.IMPRESSIONIST,
-            soundingSample = null,
+            data = ChordStudioUiState(),
             sendIntent = {},
         )
     }
@@ -99,7 +101,7 @@ private fun ChordEmptyViewExamplePreview() {
         ChordEmptyView(
             feeling = ChordFeeling.SAD,
             style = ChordEra.CLASSICAL,
-            soundingSample = null,
+            data = ChordStudioUiState(),
             sendIntent = {},
         )
     }

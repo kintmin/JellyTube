@@ -3,6 +3,7 @@ package com.kintmin.domain.chord_studio.rule
 import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordStyle
+import com.kintmin.domain.chord_studio.model.HeardMelody
 import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.NextChords
 import com.kintmin.musictheory.Chord
@@ -13,33 +14,44 @@ import com.kintmin.musictheory.PitchName
 
 /**
  * [progression] 뒤에 올 수 있는 화음. 이름 붙은 길로 닿는 화음에, 나머지 종류를 앞 화음에서 가장 부드럽게 이어지는 자리에 하나씩
- * 놓아 더한다. 처음 화음으로 돌아가는 것, 처음 화음과 쌓은 방식이 같은 것, 길이 느낌을 만드는 것 순서로 앞에 두고, 제 소리가
- * 느낌을 만드는 것은 부드럽게 이어지는 순서다. 같은 화음은 한 번만 권한다.
+ * 놓아 더하고, 함께 들릴 [melody] 가 있으면 거기 어울리는 3화음도 모두 더한다. 멜로디에 어울리는 것, 처음 화음으로 돌아가는 것,
+ * 처음 화음과 쌓은 방식이 같은 것, 어울리는 3화음, 길이 느낌을 만드는 것 순서로 앞에 두고, 제 소리가 느낌을 만드는 것은 부드럽게
+ * 이어지는 순서다. 같은 화음은 한 번만 권한다.
  */
-fun recommendNextChords(progression: ChordProgression): List<LinkedChord> {
-    val chords = progression.links.map { it.chord }
+fun recommendNextChords(progression: ChordProgression, melody: HeardMelody? = null): List<LinkedChord> {
+    val chords = progression.allChords
     val first = chords.first()
     val last = chords.last()
+    val byMelody = melody?.suitingFirst ?: compareBy { 0 }
     val named = namedNextsOf(chords)
-    val placed = ChordKind.entries.mapNotNull { it.placedAfter(last, named) }
-        .filter { chord -> named.none { it.chord.isEnharmonicWith(chord) } }
-        .map { LinkedChord(it, move = null) }
-    val (feltByMove, feltBySound) = (named + placed).partition { it.impressionOfMove != null }
+    val triads = melody?.let(::recommendTriads).orEmpty().filter { it.isMoveFrom(last) }
+    val placed = ChordKind.entries.mapNotNull { it.placedAfter(last, named, byMelody) }
+    val nexts = (named + (triads + placed).map { LinkedChord(it, move = null) })
+        .distinctBy { it.chord.root.pitchClass to it.chord.kind }
+    val (feltByMove, feltBySound) = nexts.partition { it.impressionOfMove != null }
     val steps = feltBySound.map { it to Step(from = last, to = it.chord) }
     return (feltByMove.sortedBy { it.impression.feelings.first() } + steps.sortedBy { it.second }.map { it.first })
-        .sortedWith(compareBy({ !it.chord.isEnharmonicWith(first) }, { it.chord.kind.stack != first.kind.stack }))
+        .sortedWith(
+            compareBy<LinkedChord, Chord>(byMelody) { it.chord }
+                .thenBy { !it.chord.isEnharmonicWith(first) }
+                .thenBy { it.chord.kind.stack != first.kind.stack }
+                .thenBy { next -> triads.indexOfFirst { it.isEnharmonicWith(next.chord) }.takeIf { it >= 0 } ?: triads.size },
+        )
 }
 
-/** null 은 가리지 않는다는 뜻이다. 고른 것이 없으면 이름 붙은 길을 모두 앞에 둔다. */
-fun List<LinkedChord>.arrangedFor(feeling: ChordFeeling?, style: ChordStyle?): NextChords {
+/** null 은 가리지 않는다는 뜻이다. 고른 것이 없으면 이름 붙은 길과 [melody] 에 어울리는 3화음을 모두 앞에 둔다. */
+fun List<LinkedChord>.arrangedFor(feeling: ChordFeeling?, style: ChordStyle?, melody: HeardMelody? = null): NextChords {
+    val isFamiliar = { next: LinkedChord ->
+        next.move != null || (melody != null && next.chord.kind in TRIAD_KINDS && next.chord.suits(melody))
+    }
     val (matching, others) = partition { next ->
         if (feeling == null && style == null) {
-            next.move != null
+            isFamiliar(next)
         } else {
             (feeling == null || feeling in next.impression.feelings) && (style == null || style in next.styles)
         }
     }
-    return NextChords(matching, others.filter { it.move != null })
+    return NextChords(matching, others.filter(isFamiliar))
 }
 
 /**
@@ -48,7 +60,7 @@ fun List<LinkedChord>.arrangedFor(feeling: ChordFeeling?, style: ChordStyle?): N
  */
 val ChordProgression.leadingFeeling: ChordFeeling?
     get() {
-        val first = links.first().chord.kind
+        val first = allChords.first().kind
         val isOpen = first in OPEN_KINDS || first.quality in RESOLVING_QUALITIES
         return first.impression.feelings.first().takeUnless { isOpen }
     }
@@ -64,15 +76,15 @@ private fun namedNextsOf(chords: List<Chord>): List<LinkedChord> = buildList {
     }
 }
 
-private fun ChordKind.placedAfter(previous: Chord, named: List<LinkedChord>): Chord? {
+private fun ChordKind.placedAfter(previous: Chord, named: List<LinkedChord>, byMelody: Comparator<Chord>): Chord? {
     // 조성 안의 화음끼리 음만 적게 움직이면 C 다음에 Cm7 과 음이 같은 E♭6 가 골라진다. 이름 붙은 길이 닿는 근음이라야 할 일이 있다.
     val namedRoots = named.map { it.chord }
         .filter { previous.kind.quality != null && quality != null && it.kind.quality == quality }
         .map { it.root }
-    return namedRoots.ifEmpty { PitchName.COMMON }
+    return namedRoots.ifEmpty { PitchName.COMMON.map { previous.root + it.aboveC } }
         .map { Chord(it, this) }
         .filter { it.isMoveFrom(previous) }
-        .minByOrNull { Step(from = previous, to = it) }
+        .minWithOrNull(byMelody.thenBy { Step(from = previous, to = it) })
         ?.simplest
 }
 
@@ -91,13 +103,14 @@ private class Step(from: Chord, to: Chord) : Comparable<Step> {
     override fun compareTo(other: Step): Int = compareValuesBy(this, other, { it.leavesScale }, { it.distance })
 }
 
-/** [chords] 를 차례로 잇는다. 넘어가는 길에 이름이 있으면 함께 담는다. */
-fun progressionOf(chords: List<Chord>): ChordProgression = ChordProgression(
-    chords.mapIndexed { index, chord ->
-        val before = chords.take(index)
+/** [chords] 를 [preceding] 뒤에 차례로 잇는다. 넘어가는 길에 이름이 있으면 함께 담는다. */
+fun progressionOf(chords: List<Chord>, preceding: List<Chord> = emptyList()): ChordProgression = ChordProgression(
+    links = chords.mapIndexed { index, chord ->
+        val before = preceding + chords.take(index)
         val move = ChordMove.entries.takeIf { before.isNotEmpty() }?.firstOrNull { move ->
             move.nextOf(before).any { it.isEnharmonicWith(chord) }
         }
         LinkedChord(chord, move)
     },
+    preceding = preceding,
 )
