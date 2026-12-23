@@ -1,7 +1,8 @@
 package com.kintmin.presentation.ui.melody_edit.view
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
@@ -65,7 +66,8 @@ internal fun MelodyRollView(
         RollKeys(
             modifier = Modifier.width(ROLL_KEY_WIDTH).fillMaxHeight(),
             rowsState = rowsState,
-            onTapKey = { sendIntent(MelodyEditIntent.OnTapKey(it)) },
+            onPressKey = { sendIntent(MelodyEditIntent.OnPressKey(it)) },
+            onReleaseKey = { sendIntent(MelodyEditIntent.OnReleaseKey) },
         )
         RollCanvas(
             modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -81,15 +83,42 @@ internal fun MelodyRollView(
 }
 
 @Composable
-private fun RollKeys(rowsState: MelodyRollRowsState, onTapKey: (midi: Int) -> Unit, modifier: Modifier = Modifier) {
+private fun RollKeys(
+    rowsState: MelodyRollRowsState,
+    onPressKey: (midi: Int) -> Unit,
+    onReleaseKey: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = JellyTubeTheme.colors
     val textMeasurer = rememberTextMeasurer()
     val labelStyle = ChartLabelStyle.copy(color = MaterialTheme.colorScheme.onSurface)
-    val currentOnTapKey by rememberUpdatedState(onTapKey)
+    val currentOnPressKey by rememberUpdatedState(onPressKey)
+    val currentOnReleaseKey by rememberUpdatedState(onReleaseKey)
     Canvas(
         modifier = modifier
             .clipToBounds()
-            .pointerInput(rowsState) { detectTapGestures { currentOnTapKey(rowsState.midiAt(it.y)) } },
+            .pointerInput(rowsState) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    var midi = rowsState.midiAt(down.position.y)
+                    currentOnPressKey(midi)
+                    // 누른 채 화면이 닫혀도 소리가 남지 않게 한다
+                    try {
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                            if (change == null || !change.pressed) break
+                            val movedMidi = rowsState.rows[rowsState.visibleRowAt(change.position.y)].midi
+                            if (movedMidi != midi) {
+                                midi = movedMidi
+                                currentOnPressKey(midi)
+                            }
+                            change.consume()
+                        }
+                    } finally {
+                        currentOnReleaseKey()
+                    }
+                }
+            },
     ) {
         rowsState.rows.forEachIndexed { index, row ->
             val top = rowsState.topOf(index)
@@ -135,6 +164,8 @@ private fun RollCanvas(
                     gridTick = { currentData.grid.tick },
                     selectedIndices = { currentData.selectedNoteIndices },
                     resizableIndex = { currentData.resizableNoteIndex },
+                    onPressNote = { sendIntent(MelodyEditIntent.OnPressNote(it)) },
+                    onReleaseNote = { sendIntent(MelodyEditIntent.OnReleaseNote) },
                     onTapNote = { sendIntent(MelodyEditIntent.OnTapNote(it)) },
                     onTapEmpty = { tick, midi -> sendIntent(MelodyEditIntent.OnTapEmpty(tick, midi)) },
                     onDragNote = { index, deltaTick, deltaRow -> sendIntent(MelodyEditIntent.OnDragNote(index, deltaTick, deltaRow)) },

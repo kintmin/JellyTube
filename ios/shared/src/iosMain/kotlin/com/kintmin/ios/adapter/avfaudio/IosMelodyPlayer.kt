@@ -4,6 +4,7 @@ import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.domain.melody_studio.port.MelodyPcm
+import com.kintmin.domain.melody_studio.rule.HeldNoteSynth
 import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.port.playback.MelodyStream
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -16,6 +17,7 @@ import platform.AVFAudio.AVAudioPlayerNode
 import platform.AVFAudio.AVAudioPlayerNodeCompletionDataPlayedBack
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryPlayback
+import platform.AVFAudio.outputLatency
 import platform.AVFAudio.setActive
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
@@ -27,7 +29,9 @@ import kotlin.concurrent.Volatile
 internal class IosMelodyPlayer : MelodyPlayer {
 
     private var session: Session? = null
-    private var preview: Session? = null
+    private var stream: MelodyStream? = null
+    private var heldSession: Session? = null
+    private var heldNote: HeldNoteSynth? = null
     private val renderQueue = dispatch_queue_create("com.kintmin.jellytube.melody", null)
 
     /** 끼어들기나 출력 장치 변경으로 엔진이 저절로 멈추면 완료 콜백이 오지 않으므로 엔진 상태도 본다. */
@@ -37,31 +41,67 @@ internal class IosMelodyPlayer : MelodyPlayer {
 
     override fun play(score: MelodyScore, startAtMs: Long, pcmOf: (MelodyMaterial) -> MelodyPcm?) {
         release()
-        session = Session(MelodyStream(score, startAtMs, pcmOf), startAtMs)
+        activateAudioSession()
+        val stream = MelodyStream(score, startAtMs, pcmOf).also { stream = it }
+        session = Session(stream::render, CHUNK_FRAMES, BUFFER_COUNT, startAtMs)
     }
 
     override fun setScore(score: MelodyScore) {
-        session?.stream?.setScore(score)
+        stream?.setScore(score)
     }
 
     override fun pause() {
         session?.stop()
         session = null
+        stream = null
     }
 
-    override fun previewNote(instrument: MelodyInstrument, midi: Int) {
+    override fun holdNote(instrument: MelodyInstrument, midi: Int) {
         release()
-        preview = Session(MelodyStream.ofNote(instrument, midi), startAtMs = 0)
+        // 활성화해야 지금 쓰는 출력의 지연을 읽을 수 있다
+        activateAudioSession()
+        val note = HeldNoteSynth(instrument, midi, MelodyStream.SAMPLE_RATE).also { heldNote = it }
+        // 완료 콜백은 소리가 나온 뒤에 온다. 블루투스처럼 늦게 나오는 출력이면 그만큼 더 넘겨 두어야 끊기지 않는다.
+        val latencyFrames = (AVAudioSession.sharedInstance().outputLatency * MelodyStream.SAMPLE_RATE).toInt()
+        heldSession = Session(
+            renderNext = note::render,
+            chunkFrames = HELD_NOTE_CHUNK_FRAMES,
+            bufferCount = BUFFER_COUNT + latencyFrames / HELD_NOTE_CHUNK_FRAMES,
+            startAtMs = 0,
+        )
+    }
+
+    override fun moveHeldNote(midi: Int) {
+        heldNote?.moveTo(midi)
+    }
+
+    override fun releaseNote() {
+        heldNote?.release()
+        heldNote = null
     }
 
     override fun release() {
         pause()
-        preview?.stop()
-        preview = null
+        heldSession?.stop()
+        heldSession = null
+        heldNote = null
+    }
+
+    /** 메인 재생 엔진은 처음 재생할 때에야 세션을 잡는다. 그 전이면 무음 스위치에 묻힌다. */
+    private fun activateAudioSession() {
+        AVAudioSession.sharedInstance().apply {
+            setCategory(AVAudioSessionCategoryPlayback, error = null)
+            setActive(true, error = null)
+        }
     }
 
     /** 만들면 바로 소리를 낸다. */
-    private inner class Session(val stream: MelodyStream, private val startAtMs: Long) {
+    private inner class Session(
+        private val renderNext: (FloatArray, Int) -> Int,
+        private val chunkFrames: Int,
+        private val bufferCount: Int,
+        private val startAtMs: Long,
+    ) {
 
         val engine = AVAudioEngine()
         private val node = AVAudioPlayerNode()
@@ -69,7 +109,7 @@ internal class IosMelodyPlayer : MelodyPlayer {
             standardFormatWithSampleRate = MelodyStream.SAMPLE_RATE.toDouble(),
             channels = 2u,
         )
-        private val samples = FloatArray(CHUNK_FRAMES * 2)
+        private val samples = FloatArray(chunkFrames * 2)
 
         /** 넘겼지만 아직 다 울리지 않은 버퍼 수. [renderQueue] 에서만 다룬다. */
         private var queuedBuffers = 0
@@ -91,15 +131,10 @@ internal class IosMelodyPlayer : MelodyPlayer {
         init {
             engine.attachNode(node)
             engine.connect(node, to = engine.mainMixerNode, format = format)
-            // 메인 재생 엔진은 처음 재생할 때에야 세션을 잡는다. 그 전이면 무음 스위치에 묻힌다.
-            AVAudioSession.sharedInstance().apply {
-                setCategory(AVAudioSessionCategoryPlayback, error = null)
-                setActive(true, error = null)
-            }
             engine.prepare()
             if (engine.startAndReturnError(null)) {
                 dispatch_async(renderQueue) {
-                    repeat(BUFFER_COUNT) { scheduleNext() }
+                    repeat(bufferCount) { scheduleNext() }
                     dispatch_async(dispatch_get_main_queue()) {
                         if (!isStopped) node.play()
                         // 낼 소리가 하나도 없으면 완료 콜백이 오지 않는다.
@@ -113,7 +148,7 @@ internal class IosMelodyPlayer : MelodyPlayer {
 
         private fun scheduleNext() {
             if (isStopped) return
-            val frames = stream.render(samples, CHUNK_FRAMES)
+            val frames = renderNext(samples, chunkFrames)
             if (frames == 0) return
             val buffer = AVAudioPCMBuffer(pCMFormat = format, frameCapacity = frames.toUInt())
             buffer.setFrameLength(frames.toUInt())
@@ -160,6 +195,9 @@ internal class IosMelodyPlayer : MelodyPlayer {
 
     private companion object {
         const val CHUNK_FRAMES = 2_400
+
+        /** 음표를 끌 때 바뀐 음이 [BUFFER_COUNT] 묶음만큼 늦게 들린다. */
+        const val HELD_NOTE_CHUNK_FRAMES = 960
         const val BUFFER_COUNT = 4
     }
 }

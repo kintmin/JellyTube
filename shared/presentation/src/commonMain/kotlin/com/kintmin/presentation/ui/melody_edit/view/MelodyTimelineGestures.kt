@@ -33,6 +33,7 @@ internal suspend fun PointerInputScope.tapOrPan(
 /**
  * 음표를 찍는 화면의 제스처.
  *
+ * - 음표에 닿으면 바로 [onPressNote], 떼거나 두 손가락이 되면 [onReleaseNote]
  * - 짧게 누르기: 음표면 [onTapNote], 빈칸이면 [onTapEmpty]
  * - 음표를 끌면 자리와 음높이가, 고른 음표의 뒤 끝을 끌면 길이가 바뀐다
  * - 빈칸을 길게 누른 채 끌면 사각형에 걸린 음표들을 고른다
@@ -47,6 +48,8 @@ internal suspend fun PointerInputScope.melodyRollGestures(
     gridTick: () -> Int,
     selectedIndices: () -> Set<Int>,
     resizableIndex: () -> Int?,
+    onPressNote: (index: Int) -> Unit,
+    onReleaseNote: () -> Unit,
     onTapNote: (index: Int) -> Unit,
     onTapEmpty: (tick: Int, midi: Int) -> Unit,
     onDragNote: (index: Int, deltaTick: Int, deltaRow: Int) -> Unit,
@@ -66,6 +69,24 @@ internal suspend fun PointerInputScope.melodyRollGestures(
         gridTick = gridTick(),
         slopTick = score().tickAt((NOTE_TOUCH_SLOP_X.toPx() * viewport.msPerPx).toLong()),
     )
+
+    var isNotePressed = false
+    fun pressNote(index: Int) {
+        if (isNotePressed) return
+        isNotePressed = true
+        onPressNote(index)
+    }
+
+    fun releaseNote() {
+        if (!isNotePressed) return
+        isNotePressed = false
+        onReleaseNote()
+    }
+
+    fun endGrab() {
+        releaseNote()
+        onGrabEnded()
+    }
 
     suspend fun AwaitPointerEventScope.trackSelectionBox(down: PointerInputChange) {
         val fromTick = tickAt(down.position.x)
@@ -91,15 +112,23 @@ internal suspend fun PointerInputScope.melodyRollGestures(
             val isOnOtherNote = noteAt(down.position).let { it != null && it != resizable }
             if (!isOnOtherNote && x in endX(note) - inner..endX(note) + outer) {
                 val isOutside = x > endX(note)
+                // 바깥쪽은 빈칸을 누른 것일 수 있어 끌기 시작해야 음표를 잡은 것이 된다
+                if (!isOutside) pressNote(resizable)
                 // 손잡이를 잡고 머문 것이 고르기가 되지 않게, 손잡이에서 떨어진 쪽만 길게 누르기로 본다
                 when (awaitPress(down, isLongPressable = x > endX(note) + outer / 2)) {
                     Press.Tap -> if (isOutside) onTapEmpty(downTick, note.midi) else onTapNote(resizable)
-                    Press.Drag -> trackGrab(down, viewport, autoScroller, rowsState::pan, onGrabEnded) {
-                        onDragNoteEnd(resizable, tickAt(it.x) - downTick)
+                    Press.Drag -> {
+                        pressNote(resizable)
+                        trackGrab(down, viewport, autoScroller, rowsState::pan, ::endGrab) {
+                            onDragNoteEnd(resizable, tickAt(it.x) - downTick)
+                        }
                     }
 
                     Press.Long -> trackSelectionBox(down)
-                    Press.Other -> panAndZoom(viewport, rowsState::pan)
+                    Press.Other -> {
+                        releaseNote()
+                        panAndZoom(viewport, rowsState::pan)
+                    }
                 }
                 return
             }
@@ -111,17 +140,21 @@ internal suspend fun PointerInputScope.melodyRollGestures(
             selected != null && selected.midi == rowsState.midiAt(down.position.y) &&
                 downTick in selected.startTick until selected.endTick
         } ?: noteAt(down.position)
+        if (index != null) pressNote(index)
         // 음표 위에서는 잠깐 머문 뒤에 끌어도 그 음표를 옮긴다
         val press = awaitPress(down, isLongPressable = index == null)
         when {
             press == Press.Long -> trackSelectionBox(down)
             press == Press.Tap && index != null -> onTapNote(index)
             press == Press.Tap -> onTapEmpty(downTick, rowsState.midiAt(down.position.y))
-            press == Press.Drag && index != null -> trackGrab(down, viewport, autoScroller, rowsState::pan, onGrabEnded) {
+            press == Press.Drag && index != null -> trackGrab(down, viewport, autoScroller, rowsState::pan, ::endGrab) {
                 onDragNote(index, tickAt(it.x) - downTick, rowsState.visibleRowAt(it.y) - downRow)
             }
 
-            else -> panAndZoom(viewport, rowsState::pan)
+            else -> {
+                releaseNote()
+                panAndZoom(viewport, rowsState::pan)
+            }
         }
     }
 
@@ -131,6 +164,7 @@ internal suspend fun PointerInputScope.melodyRollGestures(
         try {
             trackGesture(down)
         } finally {
+            releaseNote()
             viewport.isTouched = false
         }
     }

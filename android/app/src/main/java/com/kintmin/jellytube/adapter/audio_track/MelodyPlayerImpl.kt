@@ -9,6 +9,7 @@ import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.domain.melody_studio.port.MelodyPcm
+import com.kintmin.domain.melody_studio.rule.HeldNoteSynth
 import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.port.playback.MelodyStream
 import kotlin.concurrent.thread
@@ -16,7 +17,9 @@ import kotlin.concurrent.thread
 internal class MelodyPlayerImpl : MelodyPlayer {
 
     private var session: Session? = null
-    private var preview: Session? = null
+    private var stream: MelodyStream? = null
+    private var heldSession: Session? = null
+    private var heldNote: HeldNoteSynth? = null
 
     override val isPlaying: Boolean get() = session?.isFinished == false
 
@@ -24,31 +27,48 @@ internal class MelodyPlayerImpl : MelodyPlayer {
 
     override fun play(score: MelodyScore, startAtMs: Long, pcmOf: (MelodyMaterial) -> MelodyPcm?) {
         release()
-        session = Session(MelodyStream(score, startAtMs, pcmOf), startAtMs)
+        val stream = MelodyStream(score, startAtMs, pcmOf).also { stream = it }
+        session = Session(stream::render, BUFFER_FRAMES, startAtMs)
     }
 
     override fun setScore(score: MelodyScore) {
-        session?.stream?.setScore(score)
+        stream?.setScore(score)
     }
 
     override fun pause() {
         session?.stop()
         session = null
+        stream = null
     }
 
-    override fun previewNote(instrument: MelodyInstrument, midi: Int) {
+    override fun holdNote(instrument: MelodyInstrument, midi: Int) {
         release()
-        preview = Session(MelodyStream.ofNote(instrument, midi), startAtMs = 0)
+        val note = HeldNoteSynth(instrument, midi, MelodyStream.SAMPLE_RATE).also { heldNote = it }
+        heldSession = Session(note::render, HELD_NOTE_BUFFER_FRAMES, startAtMs = 0)
+    }
+
+    override fun moveHeldNote(midi: Int) {
+        heldNote?.moveTo(midi)
+    }
+
+    override fun releaseNote() {
+        heldNote?.release()
+        heldNote = null
     }
 
     override fun release() {
         pause()
-        preview?.stop()
-        preview = null
+        heldSession?.stop()
+        heldSession = null
+        heldNote = null
     }
 
     /** 만들면 바로 소리를 낸다. */
-    private class Session(val stream: MelodyStream, private val startAtMs: Long) {
+    private class Session(
+        private val renderNext: (FloatArray, Int) -> Int,
+        bufferFrames: Int,
+        private val startAtMs: Long,
+    ) {
 
         @Volatile
         var isFinished = false
@@ -76,7 +96,7 @@ internal class MelodyPlayerImpl : MelodyPlayer {
                     .build()
             )
             .setTransferMode(AudioTrack.MODE_STREAM)
-            .setBufferSizeInBytes(maxOf(minBufferBytes(), BUFFER_FRAMES * BYTES_PER_FRAME))
+            .setBufferSizeInBytes(maxOf(minBufferBytes(), bufferFrames * BYTES_PER_FRAME))
             .build()
 
         private val renderThread = thread(name = "MelodyPlayer") {
@@ -96,7 +116,7 @@ internal class MelodyPlayerImpl : MelodyPlayer {
             var writtenFrames = 0
             track.play()
             while (!isStopped) {
-                val frames = stream.render(samples, CHUNK_FRAMES)
+                val frames = renderNext(samples, CHUNK_FRAMES)
                 if (frames == 0) break
                 track.write(samples, 0, frames * 2, AudioTrack.WRITE_BLOCKING)
                 writtenFrames += frames
@@ -135,6 +155,9 @@ internal class MelodyPlayerImpl : MelodyPlayer {
 
         /** 100ms. 재생 중에 고친 음표가 이만큼 늦게 들린다. */
         const val BUFFER_FRAMES = 4_800
+
+        /** 40ms. 음표를 끌 때 바뀐 음이 이만큼 늦게 들린다. */
+        const val HELD_NOTE_BUFFER_FRAMES = 1_920
         const val BYTES_PER_FRAME = 2 * Float.SIZE_BYTES
         const val DRAIN_POLL_MS = 10L
     }
