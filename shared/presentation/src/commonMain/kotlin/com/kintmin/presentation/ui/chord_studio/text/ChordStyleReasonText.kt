@@ -98,7 +98,7 @@ internal val ChordKind.styleReasons: Map<ChordStyle, String>
             CLASSICAL to "모차르트의 돈 조반니(1787)에서 석상이 나타날 때 울립니다.",
             ROMANTIC to "베버의 마탄의 사수(1821)에서 악마의 골짜기를 그립니다.",
             JAZZ to "떨어진 두 화음을 반음으로 잇습니다.",
-            BLUES to "블루스에 쓰는 7화음의 하나입니다.",
+            BLUES to "열두 마디 가운데 여섯째 마디에서 으뜸화음으로 돌아갈 때 씁니다.",
             SCREEN to "놀람과 공포를 알리는 단골 화음이 되었습니다.",
         )
         ChordKind.MAJOR_9 -> mapOf(
