@@ -7,6 +7,10 @@ import com.kintmin.domain.audio_edit.model.AudioEditTimeline
 import com.kintmin.domain.audio_edit.model.AudioWaveform
 import com.kintmin.domain.audio_edit.usecase.ExtractAudioWaveformUseCase
 import com.kintmin.domain.audio_edit.usecase.MeasureAudioDurationUseCase
+import com.kintmin.domain.chord_studio.model.ChordPattern
+import com.kintmin.domain.chord_studio.model.ChordProgression
+import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.rule.performChords
 import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyMaterial
@@ -15,6 +19,7 @@ import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyProject
 import com.kintmin.domain.melody_studio.model.MelodyScore
+import com.kintmin.domain.melody_studio.model.MelodyScore.Companion.TICKS_PER_BAR
 import com.kintmin.domain.melody_studio.model.MelodySound
 import com.kintmin.domain.melody_studio.port.MelodyPcm
 import com.kintmin.domain.melody_studio.usecase.CreateMelodyAudioLayerUseCase
@@ -24,6 +29,7 @@ import com.kintmin.domain.melody_studio.usecase.FetchSavingMelodyProjectIdsFlowU
 import com.kintmin.domain.melody_studio.usecase.OpenMelodySoundUseCase
 import com.kintmin.domain.melody_studio.usecase.ReserveMelodySaveUseCase
 import com.kintmin.domain.melody_studio.usecase.UpdateMelodyScoreUseCase
+import com.kintmin.musictheory.ChordKind
 import com.kintmin.presentation.port.background_work.StartMelodySave
 import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.ui.melody_edit.material.MelodyAudioProblem
@@ -46,6 +52,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -776,5 +783,87 @@ class MelodyEditViewModelTest {
         pickedFile.complete(MelodyAudioLayer.initial(MelodyMaterial.AppAudio(1), 10_000))
 
         assertEquals(MelodyScore.MAX_LAYER_COUNT, viewModel.uiState.value.score.layers.size)
+    }
+
+    /** 한 마디 울리는 화음. */
+    private val chords = performChords(
+        sample = ChordSample.Linked(ChordProgression(ChordKind.MAJOR)),
+        pattern = ChordPattern.BLOCK,
+        instrument = MelodyInstrument.SOFT_LEAD,
+        holdTick = TICKS_PER_BAR,
+    )
+    private val melody = MelodyNoteLayer(MelodyInstrument.LEAD, List(4) { MelodyNote(it * TICKS_PER_BAR, TICKS_PER_BAR, midi = 72) })
+
+    @Test
+    fun `화음은 재생선이 있는 마디에 붙고, 이어 붙이면 다음 마디에 들어간다`() {
+        storedScore = MelodyScore(layers = listOf(melody))
+        val viewModel = viewModel().apply { sendIntent(MelodyEditIntent.OnOpenLayer(0)) }
+        viewModel.sendIntent(MelodyEditIntent.OnSeek(storedScore.msOf(TICKS_PER_BAR) + 100))
+
+        repeat(2) {
+            viewModel.sendIntent(MelodyEditIntent.OnClickAddChords)
+            viewModel.sendIntent(MelodyEditIntent.OnPasteChords(chords))
+        }
+
+        val state = viewModel.uiState.value
+        assertEquals(listOf(melody, state.openedLayer), state.score.layers)
+        val notes = checkNotNull(state.openedLayer).notes
+        assertEquals(listOf(1, 2), notes.map { it.startTick / TICKS_PER_BAR }.distinct())
+        assertEquals(notes.filter { it.startTick >= 2 * TICKS_PER_BAR }, notes.slice(state.selectedNoteIndices))
+        assertEquals(null, state.chordPlacement)
+    }
+
+    @Test
+    fun `붙인 화음은 한 번에 되돌아간다`() {
+        storedScore = MelodyScore(layers = listOf(melody))
+        val viewModel = viewModel()
+        viewModel.sendIntent(MelodyEditIntent.OnClickAddChords)
+        viewModel.sendIntent(MelodyEditIntent.OnPasteChords(chords))
+
+        viewModel.sendIntent(MelodyEditIntent.OnClickUndo)
+
+        assertEquals(storedScore, viewModel.uiState.value.score)
+    }
+
+    @Test
+    fun `듣다가 화음을 고르러 가면 재생을 멈추고 멈춘 자리의 마디에 붙인다`() {
+        storedScore = MelodyScore(layers = listOf(melody))
+        val viewModel = viewModel()
+        viewModel.sendIntent(MelodyEditIntent.OnClickPlayPause)
+        every { melodyPlayer.currentPositionMs } returns storedScore.msOf(2 * TICKS_PER_BAR)
+
+        viewModel.sendIntent(MelodyEditIntent.OnClickAddChords)
+
+        assertEquals(false, viewModel.uiState.value.isPlaying)
+        assertEquals(2 * TICKS_PER_BAR, viewModel.uiState.value.chordPlacement?.startTick)
+    }
+
+    @Test
+    fun `화음을 고르는 사이 가져온 음원은 화음을 붙여도 남는다`() {
+        val audio = MelodyAudioLayer.initial(MelodyMaterial.AppAudio(1), 10_000)
+        storedScore = MelodyScore(layers = listOf(melody))
+        val viewModel = viewModel()
+        viewModel.sendIntent(MelodyEditIntent.OnPickAudioFiles(listOf("content://picked")))
+        viewModel.sendIntent(MelodyEditIntent.OnClickAddChords)
+        pickedFile.complete(audio)
+
+        viewModel.sendIntent(MelodyEditIntent.OnPasteChords(chords))
+
+        val state = viewModel.uiState.value
+        assertEquals(listOf(melody, audio, state.openedLayer), state.score.layers)
+    }
+
+    @Test
+    fun `화음을 넣을 레이어를 만들 수 없으면 고르기 전에 알린다`() {
+        storedScore = MelodyScore(layers = List(MelodyScore.MAX_LAYER_COUNT) { melody })
+        val viewModel = viewModel()
+        val events = mutableListOf<MelodyEditEvent>()
+        val collecting = CoroutineScope(dispatcher).launch { viewModel.eventFlow.collect { events += it } }
+
+        viewModel.sendIntent(MelodyEditIntent.OnClickAddChords)
+
+        collecting.cancel()
+        assertEquals(null, viewModel.uiState.value.chordPlacement)
+        assertEquals(true, events.single() is MelodyEditEvent.ShowToast)
     }
 }

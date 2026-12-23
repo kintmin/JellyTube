@@ -33,13 +33,15 @@ internal fun MelodyTimelineView(data: MelodyEditUiState, sendIntent: (MelodyEdit
         if (data.isPlaying) viewport.resumeFollow()
     }
     LaunchedEffect(data.positionMs) { viewport.follow(data.positionMs) }
-    LaunchedEffect(data.duplicatedTicks) {
-        val ticks = data.duplicatedTicks ?: return@LaunchedEffect
+    val openedLayer = data.openedLayer
+    val rowsState = openedLayer?.let { rememberMelodyRollRowsState(data.openedLayerIndex ?: 0, it) }
+    LaunchedEffect(data.addedTicks) {
+        val ticks = data.addedTicks ?: return@LaunchedEffect
         viewport.reveal(data.score.msOf(ticks.first), data.score.msOf(ticks.last))
-        sendIntent(MelodyEditIntent.OnDuplicateShown)
+        rowsState?.reveal(data.selectedNoteIndices.map { openedLayer.notes[it].midi })
+        sendIntent(MelodyEditIntent.OnAddedNotesShown)
     }
 
-    val openedLayer = data.openedLayer
     val beatsMs = remember(data.score.bpm, data.timelineMs) {
         (0..data.score.tickAt(data.timelineMs) step MelodyNote.TICKS_PER_BEAT).map(data.score::msOf)
     }
@@ -55,12 +57,12 @@ internal fun MelodyTimelineView(data: MelodyEditUiState, sendIntent: (MelodyEdit
             onSeek = { sendIntent(MelodyEditIntent.OnSeek(it)) },
             onSeekEnded = { sendIntent(MelodyEditIntent.OnSeekEnded) },
         )
-        if (openedLayer != null) {
+        if (openedLayer != null && rowsState != null) {
             MelodyRollView(
                 modifier = Modifier.weight(1f),
                 data = data,
                 layer = openedLayer,
-                rowsState = rememberMelodyRollRowsState(data.openedLayerIndex ?: 0, openedLayer),
+                rowsState = rowsState,
                 viewport = viewport,
                 autoScroller = autoScroller,
                 positionMs = positionMs,

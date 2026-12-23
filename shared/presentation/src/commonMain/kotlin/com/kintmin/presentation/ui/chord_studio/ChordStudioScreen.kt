@@ -34,8 +34,6 @@ import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.rule.example
 import com.kintmin.musictheory.ChordKind
-import com.kintmin.presentation.component.core.BottomActionBar
-import com.kintmin.presentation.component.core.BottomActionButton
 import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
 import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
@@ -47,6 +45,7 @@ import com.kintmin.presentation.ui.chord_studio.option.ChordOptionsView
 import com.kintmin.presentation.ui.chord_studio.option.LinkOptionsView
 import com.kintmin.presentation.ui.chord_studio.option.VaryOptionsView
 import com.kintmin.presentation.ui.chord_studio.sample.chordSampleItems
+import com.kintmin.presentation.ui.chord_studio.text.barLabel
 import com.kintmin.presentation.ui.chord_studio.vary.ChosenTechniquesView
 import com.kintmin.presentation.ui.chord_studio.vary.techniqueItems
 import org.koin.compose.viewmodel.koinViewModel
@@ -71,7 +70,7 @@ fun ChordStudioScreen(
     }
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = previousStage != null,
+        isBackEnabled = previousStage != null || data.placement != null,
         onBackCompleted = goBack,
     )
 
@@ -85,6 +84,9 @@ fun ChordStudioScreen(
             onClickStart = (sample as? ChordSample.Single)?.let {
                 { sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(it.kind))) }
             },
+            // 이은 화음은 하나씩 떼지 않고 전체를 붙인다.
+            placement = data.placement.takeIf { sample !is ChordSample.Linked },
+            onClickPaste = { sendIntent(ChordStudioIntent.OnClickPaste(sample)) },
             onDismissRequest = { sendIntent(ChordStudioIntent.OnDismissChord) },
         )
     }
@@ -103,9 +105,14 @@ fun ChordStudioScreen(
 
     val isSideBySide = isLandscapeWindow()
     val topBar = @Composable {
+        val name = if (data.placement == null) "화음 만들기" else "화음 붙이기"
         DetailTopAppBar(
-            title = data.stage.title,
-            overline = Stage.CHOOSING.title.takeIf { data.stage != Stage.CHOOSING },
+            title = when (data.stage) {
+                Stage.CHOOSING -> name
+                Stage.LINKING -> "화음 잇기"
+                Stage.VARYING -> "화음 변주"
+            },
+            overline = if (data.stage == Stage.CHOOSING) data.placement?.let { "${it.barLabel}부터" } else name,
             onClickBack = goBack,
             actions = { if (data.stage == Stage.LINKING) HistoryActions(data = data, sendIntent = sendIntent) },
         )
@@ -114,17 +121,7 @@ fun ChordStudioScreen(
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = { if (!isSideBySide) topBar() },
-        bottomBar = {
-            if (data.progression != null && data.stage != Stage.VARYING) {
-                val isChoosing = data.stage == Stage.CHOOSING
-                BottomActionBar {
-                    BottomActionButton(
-                        text = if (isChoosing) "잇던 화음으로 돌아가기" else "변주하기",
-                        onClick = { sendIntent(ChordStudioIntent.OnChangeStage(if (isChoosing) Stage.LINKING else Stage.VARYING)) },
-                    )
-                }
-            }
-        },
+        bottomBar = { ChordActionBar(data = data, sendIntent = sendIntent) },
     ) { innerPadding ->
         val layoutDirection = LocalLayoutDirection.current
         val contentModifier = Modifier
@@ -192,13 +189,6 @@ fun ChordStudioScreen(
         }
     }
 }
-
-private val Stage.title: String
-    get() = when (this) {
-        Stage.CHOOSING -> "화음 만들기"
-        Stage.LINKING -> "화음 잇기"
-        Stage.VARYING -> "화음 변주"
-    }
 
 @Composable
 private fun RowScope.HistoryActions(data: ChordStudioUiState, sendIntent: (ChordStudioIntent) -> Unit) {

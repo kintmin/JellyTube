@@ -20,6 +20,7 @@ internal fun voiced(vararg chords: List<Int>) = VoicedProgression(
     chords = chords.mapIndexed { index, keys -> ChordVoices(keys, source = index, length = 2 * BEAT) },
     tonic = chords.first().first() % 12,
     random = Random(seed = 1),
+    holdTick = 2 * BEAT,
 )
 
 internal val C_MAJOR = listOf(48, 60, 64, 67)

@@ -2,6 +2,8 @@ package com.kintmin.presentation.ui.melody_edit.view
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -33,18 +35,20 @@ import com.kintmin.presentation.ui.melody_edit.MelodyEditUiState
 import com.kintmin.presentation.ui.melody_edit.MelodyGrid
 import kotlin.time.Duration.Companion.milliseconds
 
-/** 재생과 빠르기. */
+/** 재생과 빠르기, [hasAddChords] 면 재생선이 있는 자리에 화음 붙이기. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MelodyTransportBar(
     data: MelodyEditUiState,
+    hasAddChords: Boolean,
     onClickBpm: () -> Unit,
     sendIntent: (MelodyEditIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    FlowRow(
         modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         KaraokePitchPlayPauseButton(
             isPlaying = data.isPlaying,
@@ -57,6 +61,18 @@ internal fun MelodyTransportBar(
         TextButton(onClick = onClickBpm, colors = JellyTubeButtonColors.text()) {
             Text("BPM ${data.score.bpm}")
         }
+        if (hasAddChords) MelodyAddChordsButton(data = data, sendIntent = sendIntent)
+    }
+}
+
+@Composable
+internal fun MelodyAddChordsButton(data: MelodyEditUiState, sendIntent: (MelodyEditIntent) -> Unit) {
+    TextButton(
+        onClick = { sendIntent(MelodyEditIntent.OnClickAddChords) },
+        enabled = !data.isLoading,
+        colors = JellyTubeButtonColors.text(),
+    ) {
+        Text("화음 붙이기")
     }
 }
 
@@ -177,8 +193,14 @@ private fun beatLabelOf(tick: Int): String =
 @Composable
 private fun MelodyTransportBarPreview() {
     JellyTubeTheme {
-        MelodyTransportBar(data = MelodyEditUiState.getMock(), onClickBpm = {}, sendIntent = {})
+        MelodyTransportBar(data = MelodyEditUiState.getMock(), hasAddChords = true, onClickBpm = {}, sendIntent = {})
     }
+}
+
+@Preview
+@Composable
+private fun MelodyAddChordsButtonPreview() {
+    JellyTubeTheme { MelodyAddChordsButton(data = MelodyEditUiState.getMock(), sendIntent = {}) }
 }
 
 @Preview

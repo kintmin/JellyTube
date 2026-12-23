@@ -2,10 +2,16 @@ package com.kintmin.presentation.ui.chord_studio
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kintmin.domain.chord_studio.model.ChordPerformance
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.rule.performChords
+import com.kintmin.domain.chord_studio.rule.place
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
+import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
+import com.kintmin.domain.melody_studio.model.MelodyScore
+import com.kintmin.domain.melody_studio.port.MelodyPcm
 import com.kintmin.presentation.mvi.EditHistory
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.playback.MelodyPlayer
@@ -13,11 +19,14 @@ import com.kintmin.presentation.port.playback.PlaybackController
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 
 class ChordStudioViewModel(
@@ -28,8 +37,17 @@ class ChordStudioViewModel(
     private val _uiState = MutableStateFlow(ChordStudioUiState())
     val uiState: StateFlow<ChordStudioUiState> = _uiState.asStateFlow()
 
+    private val eventChannel = Channel<ChordStudioEvent>(Channel.BUFFERED)
+    val eventFlow: Flow<ChordStudioEvent> = eventChannel.receiveAsFlow()
+
+    /** 만들던 곡에 든 음원의 소리. */
+    private var pcmOf: (MelodyMaterial) -> MelodyPcm? = { null }
+
     /** 리듬이나 소리를 바꾸면 다시 들려줄 것. */
     private var heardSample: ChordSample? = null
+
+    /** 마지막에 들려줄 때 쓴 우연. 붙일 때 새로 뽑으면 들은 것과 다른 음이 붙는다. */
+    private val heardSeeds = mutableMapOf<ChordSample, Int>()
     private var soundingFollower: Job? = null
     private val history = EditHistory<Step>()
 
@@ -48,6 +66,20 @@ class ChordStudioViewModel(
 
     private fun handleIntent(intent: ChordStudioIntent) {
         when (intent) {
+            is ChordStudioIntent.OnOpenPlacement -> {
+                pcmOf = intent.pcmOf
+                stop()
+                _uiState.update {
+                    it.copy(placement = intent.placement, instrument = intent.placement.instrument ?: it.instrument)
+                }
+            }
+
+            is ChordStudioIntent.OnClickPaste -> {
+                stop()
+                _uiState.update { it.copy(openedSample = null) }
+                eventChannel.trySend(ChordStudioEvent.Paste(perform(intent.sample)))
+            }
+
             is ChordStudioIntent.OnSelectFeeling -> changeSamples { it.copy(feeling = intent.feeling) }
             is ChordStudioIntent.OnSelectStyle -> changeSamples { it.copy(style = intent.style) }
             is ChordStudioIntent.OnSelectPattern -> {
@@ -163,20 +195,48 @@ class ChordStudioViewModel(
     private fun play(sample: ChordSample) {
         stop()
         if (playbackController.isPlaying) playbackController.pause()
-        val performance = performChords(sample, _uiState.value.pattern, _uiState.value.instrument)
-        melodyPlayer.play(performance.score, startAtMs = 0) { null }
+        // 이은 화음의 뒤쪽만 들려줄 때도 처음부터 친 것의 그 자리부터 튼다. 곡에 붙인 뒤와 같은 멜로디가 함께 울려야 한다.
+        val from = (sample as? ChordSample.Linked)?.from ?: 0
+        val whole = if (sample is ChordSample.Linked) sample.copy(from = 0) else sample
+        heardSeeds[whole] = Random.nextInt()
+        val chords = perform(whole)
+        val placed = _uiState.value.placement?.place(chords)
+        val performance = placed?.performance ?: chords
+        val score = performance.score
+        val startAtMs = score.msOf(performance.cues[from].startTick)
+        val endAtMs = placed?.let { score.msOf(it.endTick) } ?: Long.MAX_VALUE
+        // 멈추는 때가 조금 늦어도 다음 마디의 음이 새어 나오지 않게 미리 뺀다.
+        melodyPlayer.play(placed?.let { score.withoutNotesFrom(it.endTick) } ?: score, startAtMs, pcmOf)
         heardSample = sample
         soundingFollower = viewModelScope.launch {
-            while (melodyPlayer.isPlaying) {
-                val index = performance.chordIndexAt(melodyPlayer.currentPositionMs ?: 0)
-                val sounding = ChordStudioUiState.Sounding(sample, index)
+            var positionMs = startAtMs
+            while (melodyPlayer.isPlaying && positionMs < endAtMs) {
+                val sounding = ChordStudioUiState.Sounding(sample, performance.chordIndexAt(positionMs) - from)
                 // 상태를 새로 만들 때마다 추천을 다시 계산하므로 울리는 화음이 바뀔 때만 만든다.
                 if (_uiState.value.sounding != sounding) _uiState.update { it.copy(sounding = sounding) }
-                delay(POSITION_POLLING_INTERVAL)
+                delay(minOf(POSITION_POLLING_INTERVAL, (endAtMs - positionMs).milliseconds))
+                positionMs = melodyPlayer.currentPositionMs ?: positionMs
             }
+            melodyPlayer.pause()
             _uiState.update { it.copy(sounding = null) }
         }
     }
+
+    private fun perform(sample: ChordSample): ChordPerformance {
+        val state = _uiState.value
+        val random = Random(heardSeeds.getOrPut(sample) { Random.nextInt() })
+        return if (state.placement == null) {
+            performChords(sample, state.pattern, state.instrument, random)
+        } else {
+            performChords(sample, state.pattern, state.instrument, random, holdTick = MelodyScore.TICKS_PER_BAR)
+        }
+    }
+
+    private fun MelodyScore.withoutNotesFrom(tick: Int) = copy(
+        layers = layers.map { layer ->
+            if (layer is MelodyNoteLayer) layer.copy(notes = layer.notes.filter { it.startTick < tick }) else layer
+        },
+    )
 
     private fun stop() {
         soundingFollower?.cancel()

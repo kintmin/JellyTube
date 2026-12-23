@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.melody_edit
 
 import com.kintmin.domain.audio_edit.model.AudioEditTimeline
+import com.kintmin.domain.chord_studio.model.ChordPerformance
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.presentation.mvi.ThrottledIntent
 
@@ -44,8 +45,13 @@ sealed interface MelodyEditIntent {
     data object OnClickDeleteNotes : MelodyEditIntent
     data object OnClickDuplicateNotes : MelodyEditIntent
 
-    /** 복제본이 보이게 화면을 옮겼다. 비워야 같은 자리에 다시 복제해도 또 옮긴다. */
-    data object OnDuplicateShown : MelodyEditIntent
+    /** 복제하거나 붙인 것이 보이게 화면을 옮겼다. 비워야 같은 자리에 다시 복제해도 또 옮긴다. */
+    data object OnAddedNotesShown : MelodyEditIntent
+
+    /** 재생선이 있는 마디에 붙일 화음을 고른다. */
+    data object OnClickAddChords : MelodyEditIntent
+    data class OnPasteChords(val chords: ChordPerformance) : MelodyEditIntent
+    data object OnDismissChords : MelodyEditIntent
 
     data class OnSelectClip(val layerIndex: Int, val index: Int) : MelodyEditIntent
     data class OnGrabClip(val layerIndex: Int, val index: Int) : MelodyEditIntent

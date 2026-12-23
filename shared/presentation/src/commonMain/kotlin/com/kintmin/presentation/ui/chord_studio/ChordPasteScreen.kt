@@ -1,0 +1,43 @@
+package com.kintmin.presentation.ui.chord_studio
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.kintmin.domain.chord_studio.model.ChordPerformance
+import com.kintmin.domain.chord_studio.model.ChordPlacement
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
+import com.kintmin.domain.melody_studio.port.MelodyPcm
+import org.koin.compose.viewmodel.koinViewModel
+
+/** 만들던 곡 위에 덮어 띄워, 곡과 함께 들어 보며 [placement] 에 붙일 화음을 고른다. */
+@Composable
+fun ChordPasteScreen(
+    placement: ChordPlacement,
+    pcmOf: (MelodyMaterial) -> MelodyPcm?,
+    onPaste: (ChordPerformance) -> Unit,
+    onClose: () -> Unit,
+) {
+    val viewModel = koinViewModel<ChordStudioViewModel>()
+    val data by viewModel.uiState.collectAsState()
+    LaunchedEffect(placement) { viewModel.sendIntent(ChordStudioIntent.OnOpenPlacement(placement, pcmOf)) }
+    LaunchedEffect(Unit) {
+        viewModel.eventFlow.collect { event ->
+            when (event) {
+                is ChordStudioEvent.Paste -> onPaste(event.chords)
+            }
+        }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.sendIntent(ChordStudioIntent.OnStop) }
+    DisposableEffect(Unit) {
+        onDispose { viewModel.sendIntent(ChordStudioIntent.OnStop) }
+    }
+
+    // 다시 열 때 지난번에 붙인 자리가 잠깐 보이지 않게 한다.
+    if (data.placement == placement) {
+        ChordStudioScreen(navigateToBack = onClose, data = data, sendIntent = viewModel::sendIntent)
+    }
+}

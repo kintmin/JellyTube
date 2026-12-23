@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.melody_edit
 
 import com.kintmin.domain.audio_edit.model.AudioEditTimeline
 import com.kintmin.domain.audio_edit.model.AudioWaveform
+import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyLayer
@@ -29,8 +30,8 @@ data class MelodyEditUiState(
     val openedLayerIndex: Int? = null,
     val selectedNoteIndices: Set<Int> = emptySet(),
     val selectionBox: MelodySelectionBox? = null,
-    /** 방금 복제한 자리. 화면 밖이면 그리로 옮겨 보인다. */
-    val duplicatedTicks: IntRange? = null,
+    /** 방금 복제하거나 붙인 자리. 화면 밖이면 그리로 옮겨 보인다. */
+    val addedTicks: IntRange? = null,
     val grid: MelodyGrid = MelodyGrid.Eighth,
     /** 다음에 찍을 음표의 길이. 마지막으로 만진 음표를 따라간다. */
     val newNoteLengthTick: Int = grid.tick,
@@ -50,6 +51,8 @@ data class MelodyEditUiState(
     /** 고른 음원을 복사하고 길이를 재는 중. */
     val isAddingAudio: Boolean = false,
     val isSongPickerShown: Boolean = false,
+    /** 화음을 고르는 동안에만 있다. */
+    val chordPlacement: ChordPlacement? = null,
 ) {
     val openedLayer: MelodyNoteLayer? get() = openedLayerIndex?.let(score.layers::getOrNull) as? MelodyNoteLayer
 

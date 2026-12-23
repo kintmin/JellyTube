@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.chord_studio
 
 import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordPattern
+import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordStyle
@@ -22,6 +23,8 @@ import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.Pitch
 
 data class ChordStudioUiState(
+    /** 만들던 곡에서 열었을 때만 있다. */
+    val placement: ChordPlacement? = null,
     val stage: Stage = Stage.CHOOSING,
     val feeling: ChordFeeling? = null,
     val style: ChordStyle? = null,

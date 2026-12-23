@@ -56,13 +56,16 @@ internal fun ChordOptionsView(
                 onSelect = { sendIntent(ChordStudioIntent.OnSelectPattern(it)) },
             )
         }
-        OptionRow(title = "소리") {
-            OptionChips(
-                options = MELODIC_INSTRUMENTS,
-                selected = data.instrument,
-                labelOf = { it.label },
-                onSelect = { sendIntent(ChordStudioIntent.OnSelectInstrument(it)) },
-            )
+        // 있던 레이어에 이어 붙이면 그 레이어의 소리로 울린다.
+        if (data.placement?.instrument == null) {
+            OptionRow(title = "소리") {
+                OptionChips(
+                    options = MELODIC_INSTRUMENTS,
+                    selected = data.instrument,
+                    labelOf = { it.label },
+                    onSelect = { sendIntent(ChordStudioIntent.OnSelectInstrument(it)) },
+                )
+            }
         }
     }
 }

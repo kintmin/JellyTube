@@ -2,10 +2,10 @@ package com.kintmin.domain.chord_studio.rule
 
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 
-/** 화음마다 제 길이만큼 울리고 두 박마다 다시 친다. */
+/** 화음마다 제 길이만큼 울리고, 그 길이가 한 번에 누르는 것보다 길면 다시 친다. */
 internal fun VoicedProgression.block() = eachChordIndexed({ it.length }) { _, chord ->
-    for (start in 0 until chord.length step 2 * BEAT) {
-        play(start, minOf(2 * BEAT, chord.length - start), chord.keys, if (start == 0) STRONG else NORMAL)
+    for (start in 0 until chord.length step holdTick) {
+        play(start, minOf(holdTick, chord.length - start), chord.keys, if (start == 0) STRONG else NORMAL)
     }
 }
 

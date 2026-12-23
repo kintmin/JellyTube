@@ -47,13 +47,20 @@ internal class NoteWriter(private val offset: Int) {
     fun play(start: Int, length: Int, keys: List<Int>, velocity: Int) = keys.forEach { play(start, length, it, velocity) }
 }
 
-internal fun voicedProgressionOf(chords: List<List<Pitch>>, random: Random = Random): VoicedProgression {
-    val voices = chords.mapIndexed { index, chord -> ChordVoices(chord.map { it.midi }, source = index, length = 2 * BEAT) }
-    return VoicedProgression(voices, tonic = voices.first().bass % SEMITONES_PER_OCTAVE, random)
+internal fun voicedProgressionOf(
+    chords: List<List<Pitch>>,
+    random: Random = Random,
+    holdTick: Int = 2 * BEAT,
+): VoicedProgression {
+    val voices = chords.mapIndexed { index, chord -> ChordVoices(chord.map { it.midi }, source = index, length = holdTick) }
+    return VoicedProgression(voices, tonic = voices.first().bass % SEMITONES_PER_OCTAVE, random, holdTick)
 }
 
-/** 칠 자리까지 정해진 이은 화음. [tonic] 은 으뜸음의 종류고, 화음을 바꾼 뒤에도 바꾸기 전의 것이다. */
-internal class VoicedProgression(val chords: List<ChordVoices>, val tonic: Int, val random: Random) {
+/**
+ * 칠 자리까지 정해진 이은 화음. [tonic] 은 으뜸음의 종류고, 화음을 바꾼 뒤에도 바꾸기 전의 것이다. [holdTick] 은 화음을
+ * 그대로 칠 때 한 번에 누르고 있는 길이다.
+ */
+internal class VoicedProgression(val chords: List<ChordVoices>, val tonic: Int, val random: Random, val holdTick: Int) {
 
     /** 첫 화음이 단조면 자연단음계, 아니면 장음계. 화음에 없는 음을 고를 때 여기 든 것을 먼저 쓴다. */
     val scale: Set<Int> = chords.first().pitchClasses.map { (it - tonic).mod(SEMITONES_PER_OCTAVE) }.let { first ->
@@ -61,7 +68,7 @@ internal class VoicedProgression(val chords: List<ChordVoices>, val tonic: Int, 
         home.pitchClasses.map { (it + tonic) % SEMITONES_PER_OCTAVE }.toSet()
     }
 
-    fun withChords(chords: List<ChordVoices>) = VoicedProgression(chords, tonic, random)
+    fun withChords(chords: List<ChordVoices>) = VoicedProgression(chords, tonic, random, holdTick)
 
     fun changedBy(change: ChordChange): VoicedProgression = withChords(
         when (change) {
