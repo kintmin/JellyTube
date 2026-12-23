@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.melody_edit.view
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -28,11 +29,11 @@ internal val LAYER_HEIGHT = 96.dp
 internal fun MelodyLayerListView(
     data: MelodyEditUiState,
     viewport: TimelineViewportState,
+    scrollState: ScrollState,
     positionMs: State<Long>,
     sendIntent: (MelodyEditIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val scrollState = rememberScrollState()
     Column(modifier = modifier.verticalScroll(scrollState)) {
         data.score.layers.forEachIndexed { index, layer ->
             Row(modifier = Modifier.height(LAYER_HEIGHT)) {
@@ -62,6 +63,7 @@ private fun MelodyLayerListViewPreview() {
             data = data,
             viewport = rememberTimelineViewportState(initialVisibleMs = 8_000, maxVisibleRatio = 1f)
                 .apply { updateContent(data.timelineMs); updateWidth(800f) },
+            scrollState = rememberScrollState(),
             positionMs = remember { mutableLongStateOf(1_200) },
             sendIntent = {},
         )

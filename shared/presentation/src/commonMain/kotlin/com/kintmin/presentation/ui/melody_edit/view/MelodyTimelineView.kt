@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.melody_edit.view
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -22,6 +23,7 @@ private const val INITIAL_VISIBLE_MS = 4_000L
 internal fun MelodyTimelineView(data: MelodyEditUiState, sendIntent: (MelodyEditIntent) -> Unit, modifier: Modifier = Modifier) {
     val viewport = rememberTimelineViewportState(initialVisibleMs = INITIAL_VISIBLE_MS, maxVisibleRatio = 1f)
     val autoScroller = rememberTimelineEdgeAutoScroller(viewport)
+    val layerScrollState = rememberScrollState()
     val positionMs = rememberExtrapolatedPositionMs(data.positionMs, data.isPlaying)
     SideEffect { viewport.updateContent(data.timelineMs) }
     LaunchedEffect(data.isPlaying) {
@@ -72,6 +74,7 @@ internal fun MelodyTimelineView(data: MelodyEditUiState, sendIntent: (MelodyEdit
                 modifier = Modifier.weight(1f),
                 data = data,
                 viewport = viewport,
+                scrollState = layerScrollState,
                 positionMs = positionMs,
                 sendIntent = sendIntent,
             )

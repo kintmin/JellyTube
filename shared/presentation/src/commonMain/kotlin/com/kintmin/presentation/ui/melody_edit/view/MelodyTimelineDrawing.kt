@@ -12,6 +12,7 @@ import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.presentation.gesture.timeline.TimelineViewportState
 import com.kintmin.presentation.ui.karaoke_pitch.NOTE_SELECTION_FILL_ALPHA
+import com.kintmin.presentation.ui.melody_edit.GHOST_NOTE_ALPHA
 import com.kintmin.presentation.ui.melody_edit.MelodySelectionBox
 
 /** 이보다 촘촘하면 선이 면처럼 보여 그리지 않는다. */
@@ -49,6 +50,7 @@ internal fun DrawScope.drawGhostNotes(
     score: MelodyScore,
     colors: JellyTubeColors,
 ) {
+    val color = colors.contentFaint.copy(alpha = GHOST_NOTE_ALPHA)
     val inset = 2.dp.toPx()
     val corner = CornerRadius(4.dp.toPx())
     layers.forEach { layer ->
@@ -58,7 +60,7 @@ internal fun DrawScope.drawGhostNotes(
             val top = rowsState.topOf(rowsState.rowOf(note.midi)) + inset
             val barSize = Size((right - left - 1.dp.toPx()).coerceAtLeast(2f), rowsState.rowHeightPx - inset * 2)
             if (right < 0 || left > size.width || top > size.height || top + barSize.height < 0) return@forEach
-            drawRoundRect(colors.contentFaint, Offset(left, top), barSize, corner)
+            drawRoundRect(color, Offset(left, top), barSize, corner)
         }
     }
 }
