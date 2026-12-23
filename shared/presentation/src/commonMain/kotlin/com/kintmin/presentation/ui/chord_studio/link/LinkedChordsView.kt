@@ -34,14 +34,15 @@ import com.kintmin.presentation.ui.chord_studio.ListenButton
 import com.kintmin.presentation.ui.chord_studio.text.label
 import com.kintmin.presentation.ui.chord_studio.text.text
 
+/** 이은 화음을 늘어놓는다. [whole] 은 그 전체를 들려줄 때 울리는 것이다. */
 @Composable
 internal fun LinkedChordsView(
     progression: ChordProgression,
+    whole: ChordSample,
     data: ChordStudioUiState,
     sendIntent: (ChordStudioIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val whole = ChordSample.Linked(progression)
     val listState = rememberLazyListState()
     LaunchedEffect(progression.links.size) { listState.animateScrollToItem(progression.links.lastIndex) }
     LaunchedEffect(data.soundingLink) { data.soundingLink?.let { listState.animateScrollToItem(it) } }
@@ -98,6 +99,7 @@ private fun LinkedChordsViewPreview() {
     JellyTubeTheme {
         LinkedChordsView(
             progression = progression,
+            whole = ChordSample.Linked(progression),
             data = ChordStudioUiState(
                 progression = progression,
                 sounding = ChordStudioUiState.Sounding(ChordSample.Linked(progression), index = 1),

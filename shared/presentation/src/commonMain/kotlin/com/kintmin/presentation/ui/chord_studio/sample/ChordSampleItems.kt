@@ -4,6 +4,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.rule.example
 import com.kintmin.domain.chord_studio.rule.impression
 import com.kintmin.domain.chord_studio.rule.representative
 import com.kintmin.domain.chord_studio.rule.styles
@@ -12,8 +13,11 @@ import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
 import com.kintmin.presentation.ui.chord_studio.text.chordsLabel
 import com.kintmin.presentation.ui.chord_studio.text.description
+import com.kintmin.presentation.ui.chord_studio.text.descriptionOf
+import com.kintmin.presentation.ui.chord_studio.text.exampleDescription
 import com.kintmin.presentation.ui.chord_studio.text.label
 import com.kintmin.presentation.ui.chord_studio.text.styleReasons
+import com.kintmin.presentation.ui.chord_studio.text.symbols
 import com.kintmin.presentation.ui.chord_studio.text.termIn
 import com.kintmin.presentation.ui.chord_studio.text.text
 import com.kintmin.presentation.ui.chord_studio.text.title
@@ -33,12 +37,28 @@ internal fun LazyListScope.chordSampleItems(
             )
         }
     }
+    val exampleStyle = data.style.takeIf { data.feeling == null }
+    if (exampleStyle != null) {
+        item(key = "example") { SamplesHeader(title = "한 소절로 들어 보기", showDivider = hasOptionsAbove) }
+        item(key = "example $exampleStyle") {
+            val example = exampleStyle.example
+            ChordSampleRow(
+                name = "${exampleStyle.label} 한 소절",
+                term = example.progression.symbols,
+                detail = exampleStyle.exampleDescription,
+                isSounding = data.sounding?.sample == example,
+                onClick = { sendIntent(ChordStudioIntent.OnClickSample(example)) },
+                actionText = "변주하기",
+                onClickAction = { sendIntent(ChordStudioIntent.OnStartVarying(example)) },
+            )
+        }
+    }
     data.sampleGroups().forEachIndexed { index, group ->
         item(key = group.title) {
             SamplesHeader(
                 title = group.title,
                 description = group.description,
-                showDivider = hasOptionsAbove || index > 0,
+                showDivider = hasOptionsAbove || index > 0 || exampleStyle != null,
             )
         }
         items(items = group.chords, key = { "${group.title} $it" }) { chord ->
@@ -70,7 +90,7 @@ private fun ChordStudioUiState.sampleGroups(): List<SampleGroup> = when {
     else -> listOf(
         SampleGroup(
             title = chordsLabel(feeling, style),
-            description = style?.description ?: "모두 도에서 시작해 화음의 차이만 들립니다.",
+            description = style?.descriptionOf("화음") ?: "모두 도에서 시작해 화음의 차이만 들립니다.",
             chords = chords,
         ),
     )

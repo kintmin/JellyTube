@@ -20,7 +20,7 @@ import com.kintmin.designsystem.component.JellyTubeChipDefaults
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.domain.chord_studio.model.ChordPattern
-import com.kintmin.presentation.ui.chord_studio.text.label
+import com.kintmin.presentation.ui.chord_studio.text.text
 
 @Composable
 internal fun OptionRow(title: String, chips: @Composable () -> Unit) {
@@ -52,12 +52,13 @@ internal fun <T> OptionChips(
     labelOf: (T) -> String,
     onSelect: (T) -> Unit,
     countOf: (T) -> Int? = { null },
+    countNoun: String = "화음",
 ) {
     options.forEach { option ->
         val label = labelOf(option)
         val count = countOf(option)
         FilterChip(
-            modifier = if (count == null) Modifier else Modifier.semantics { contentDescription = "$label, 화음 ${count}개" },
+            modifier = if (count == null) Modifier else Modifier.semantics { contentDescription = "$label, $countNoun ${count}개" },
             selected = option == selected,
             onClick = { onSelect(option) },
             label = {
@@ -88,9 +89,9 @@ private fun OptionRowPreview() {
     JellyTubeTheme {
         OptionRow(title = "리듬") {
             OptionChips(
-                options = ChordPattern.entries,
+                options = ChordPattern.FAITHFUL,
                 selected = ChordPattern.WALTZ,
-                labelOf = { it.label },
+                labelOf = { it.text.name },
                 onSelect = {},
             )
         }

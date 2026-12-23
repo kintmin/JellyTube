@@ -6,7 +6,9 @@ import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.ScaleChange
 import com.kintmin.domain.chord_studio.rule.chords
+import com.kintmin.domain.chord_studio.rule.example
 import com.kintmin.domain.chord_studio.rule.performChords
 import com.kintmin.domain.chord_studio.rule.recommendChords
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
@@ -15,8 +17,10 @@ import com.kintmin.musictheory.ChordConnection
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.PitchLetter
 import com.kintmin.musictheory.PitchName
+import com.kintmin.musictheory.Scale
 import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -132,7 +136,7 @@ class ChordStudioViewModelTest {
         viewModel.sendIntent(ChordStudioIntent.OnClickSample(sample))
         val performance = performChords(sample, ChordPattern.BLOCK, viewModel.uiState.value.instrument)
 
-        positionMs = performance.score.msOf(performance.ticksPerChord)
+        positionMs = performance.score.msOf(performance.cues[1].startTick)
         dispatcher.scheduler.advanceTimeBy(1_000)
         assertEquals(sample.chords[1], viewModel.uiState.value.chordToShow(sample))
 
@@ -215,10 +219,112 @@ class ChordStudioViewModelTest {
         viewModel.sendIntent(ChordStudioIntent.OnStartLinking(progression))
         viewModel.sendIntent(ChordStudioIntent.OnClickSample(ChordSample.Linked(progression)))
 
-        viewModel.sendIntent(ChordStudioIntent.OnCloseLinking)
+        viewModel.sendIntent(ChordStudioIntent.OnChangeStage(Stage.CHOOSING))
 
         assertFalse(isSounding)
-        assertFalse(viewModel.uiState.value.isLinking)
+        assertEquals(Stage.CHOOSING, viewModel.uiState.value.stage)
         assertEquals(progression, viewModel.uiState.value.progression)
     }
+
+    @Test
+    fun `들어 본 변주를 고르면 끊지 않고, 듣지 않은 변주를 고르면 그것을 들려준다`() {
+        val progression = ChordProgression(ChordKind.MAJOR)
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(progression))
+        val swing = ChordSample.Varied(progression, viewModel.uiState.value.variation + ChordPattern.SWING)
+        viewModel.sendIntent(ChordStudioIntent.OnClickSample(swing))
+        playedScore = null
+
+        viewModel.sendIntent(ChordStudioIntent.OnToggleTechnique(ChordPattern.SWING))
+        assertTrue(isSounding)
+        assertNull(playedScore)
+
+        viewModel.sendIntent(ChordStudioIntent.OnToggleTechnique(ScaleChange(Scale.DORIAN)))
+        val dorian = ChordSample.Varied(progression, swing.variation + ScaleChange(Scale.DORIAN))
+        assertEquals(scoreOf(dorian, viewModel), playedScore)
+    }
+
+    @Test
+    fun `고른 변주를 다시 누르면 그것만 빠진다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(ChordKind.MAJOR)))
+        viewModel.sendIntent(ChordStudioIntent.OnToggleTechnique(ChordPattern.SWING))
+        viewModel.sendIntent(ChordStudioIntent.OnToggleTechnique(ScaleChange(Scale.DORIAN)))
+
+        viewModel.sendIntent(ChordStudioIntent.OnToggleTechnique(ChordPattern.SWING))
+
+        assertEquals(listOf(ScaleChange(Scale.DORIAN)), viewModel.uiState.value.variation.techniques)
+    }
+
+    @Test
+    fun `화음을 고를 때의 리듬은 변주를 고르기 전까지 이어진다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnSelectPattern(ChordPattern.WALTZ))
+        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(ChordKind.MAJOR)))
+        assertEquals(ChordPattern.WALTZ, viewModel.uiState.value.variation.pattern)
+
+        viewModel.sendIntent(ChordStudioIntent.OnToggleTechnique(ChordPattern.SWING))
+        viewModel.sendIntent(ChordStudioIntent.OnSelectPattern(ChordPattern.PULSE))
+
+        assertEquals(ChordPattern.SWING, viewModel.uiState.value.variation.pattern)
+    }
+
+    @Test
+    fun `다시 이으러 가거나 되돌려도 고른 변주는 남는다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(ChordKind.MAJOR)))
+        viewModel.sendIntent(ChordStudioIntent.OnClickLink(viewModel.uiState.value.nextChords.first()))
+        viewModel.sendIntent(ChordStudioIntent.OnToggleTechnique(ChordPattern.SWING))
+        val variation = viewModel.uiState.value.variation
+
+        viewModel.sendIntent(ChordStudioIntent.OnChangeStage(Stage.LINKING))
+        viewModel.sendIntent(ChordStudioIntent.OnClickUndo)
+
+        assertEquals(variation, viewModel.uiState.value.variation)
+    }
+
+    @Test
+    fun `예제를 변주하기 시작해도 잇던 화음으로 되돌릴 수 있다`() {
+        val progression = ChordProgression(ChordKind.MAJOR)
+        val example = ChordGenre.JAZZ.example
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(progression))
+
+        viewModel.sendIntent(ChordStudioIntent.OnStartVarying(example))
+        assertEquals(example, viewModel.uiState.value.varied)
+        assertEquals(Stage.VARYING, viewModel.uiState.value.stage)
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickUndo)
+        assertEquals(progression, viewModel.uiState.value.progression)
+    }
+
+    @Test
+    fun `예제를 듣고 나서 리듬을 바꾸면 화음을 그 리듬으로 들려준다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnSelectStyle(ChordGenre.JAZZ))
+        viewModel.sendIntent(ChordStudioIntent.OnClickSample(ChordGenre.JAZZ.example))
+
+        viewModel.sendIntent(ChordStudioIntent.OnSelectPattern(ChordPattern.WALTZ))
+
+        val first = ChordSample.Single(viewModel.uiState.value.chords.first())
+        assertEquals(scoreOf(first, viewModel), playedScore)
+    }
+
+    @Test
+    fun `고른 변주를 열면 지금 변주는 이어 들려주고 다른 것이 울리면 멈춘다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnStartVarying(ChordGenre.JAZZ.example))
+        val varied = ChordGenre.JAZZ.example
+        viewModel.sendIntent(ChordStudioIntent.OnClickSample(varied))
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickShowTechnique(ChordPattern.SWING))
+        assertTrue(isSounding)
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickSample(varied.copy(variation = varied.variation + ChordPattern.CANON)))
+        viewModel.sendIntent(ChordStudioIntent.OnClickShowTechnique(ChordPattern.SWING))
+        assertFalse(isSounding)
+    }
+
+    private fun scoreOf(sample: ChordSample, viewModel: ChordStudioViewModel) =
+        performChords(sample, viewModel.uiState.value.pattern, viewModel.uiState.value.instrument).score
 }

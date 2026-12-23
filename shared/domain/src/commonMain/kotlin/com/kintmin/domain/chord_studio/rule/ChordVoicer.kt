@@ -47,6 +47,7 @@ val ChordSample.chords: List<List<Pitch>>
         is ChordSample.Single -> listOf(kind.pitchesFrom(kind.lowestPitch(PitchName(PitchLetter.C))))
         is ChordSample.Connected -> connection.example
         is ChordSample.Linked -> voiceChords(progression.chords).drop(from)
+        is ChordSample.Varied -> voiceChords(progression.chords)
     }
 
 /**

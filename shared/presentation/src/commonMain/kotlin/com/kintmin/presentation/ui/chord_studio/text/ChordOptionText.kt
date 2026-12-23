@@ -4,8 +4,8 @@ import com.kintmin.domain.chord_studio.model.ChordEra
 import com.kintmin.domain.chord_studio.model.ChordEvidence
 import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordGenre
-import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordStyle
+import com.kintmin.domain.chord_studio.model.ChordTempo
 
 internal val ChordFeeling?.label: String
     get() = when (this) {
@@ -42,23 +42,22 @@ internal val ChordStyle.label: String
 internal fun chordsLabel(feeling: ChordFeeling?, style: ChordStyle?): String =
     listOfNotNull(feeling?.label, style?.label, "화음").joinToString(" ")
 
-internal val ChordStyle.description: String
-    get() = when (this) {
-        ChordEra.BAROQUE -> "1600년에서 1750년 무렵에 생겨났거나 유행한 화음입니다."
-        ChordEra.CLASSICAL -> "1750년에서 1820년 무렵에 생겨났거나 유행한 화음입니다."
-        ChordEra.ROMANTIC -> "1820년에서 1900년 무렵에 생겨났거나 유행한 화음입니다."
-        ChordEra.IMPRESSIONIST -> "1890년에서 1920년 무렵에 생겨났거나 유행한 화음입니다."
-        ChordEra.MODERN -> "1900년 이후에 생겨났거나 유행한 화음입니다."
-        is ChordGenre -> "이 장르에서 흔히 쓰는 화음입니다."
-    }
+/** [subject] 는 이 시대나 장르로 고른 것이다. */
+internal fun ChordStyle.descriptionOf(subject: String): String = when (this) {
+    ChordEra.BAROQUE -> "1600년에서 1750년 무렵에 생겨났거나 유행한 ${subject}입니다."
+    ChordEra.CLASSICAL -> "1750년에서 1820년 무렵에 생겨났거나 유행한 ${subject}입니다."
+    ChordEra.ROMANTIC -> "1820년에서 1900년 무렵에 생겨났거나 유행한 ${subject}입니다."
+    ChordEra.IMPRESSIONIST -> "1890년에서 1920년 무렵에 생겨났거나 유행한 ${subject}입니다."
+    ChordEra.MODERN -> "1900년 이후에 생겨났거나 유행한 ${subject}입니다."
+    is ChordGenre -> "이 장르에서 흔히 쓰는 ${subject}입니다."
+}
 
-internal val ChordPattern.label: String
+internal val ChordTempo.label: String
     get() = when (this) {
-        ChordPattern.BLOCK -> "한 번에"
-        ChordPattern.ARPEGGIO -> "펼쳐서"
-        ChordPattern.PULSE -> "두드려서"
-        ChordPattern.WALTZ -> "왈츠로"
-        ChordPattern.PHASE -> "어긋나게"
+        ChordTempo.SLOW -> "느리게"
+        ChordTempo.RELAXED -> "여유롭게"
+        ChordTempo.MODERATE -> "보통"
+        ChordTempo.FAST -> "빠르게"
     }
 
 internal val ChordEvidence.label: String

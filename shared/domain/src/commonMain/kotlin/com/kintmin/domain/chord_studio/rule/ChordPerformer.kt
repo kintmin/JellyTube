@@ -3,83 +3,78 @@ package com.kintmin.domain.chord_studio.rule
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPerformance
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
-import com.kintmin.domain.melody_studio.model.MelodyNote
-import com.kintmin.domain.melody_studio.model.MelodyNote.Companion.TICKS_PER_BEAT
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
-import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
-import kotlin.math.roundToInt
+import kotlin.random.Random
 
-private const val EIGHTH = TICKS_PER_BEAT / 2
-private const val SIXTEENTH = TICKS_PER_BEAT / 4
-private const val MIDDLE_C = 60
-
-/** 화음 하나를 치는 한 묶음. */
-private class Phrase(val beats: Int, val notes: List<MelodyNote>)
-
-fun performChords(sample: ChordSample, pattern: ChordPattern, instrument: MelodyInstrument): ChordPerformance {
-    val chords = sample.chords
-    val isSingle = chords.size == 1
-    val phrases = chords.map { chord ->
-        val midis = chord.map { it.midi }
-        when (pattern) {
-            ChordPattern.BLOCK -> block(midis)
-            ChordPattern.ARPEGGIO -> arpeggio(midis)
-            ChordPattern.PULSE -> pulse(midis)
-            ChordPattern.WALTZ -> waltz(midis)
-            ChordPattern.PHASE -> phase(midis, beats = if (isSingle) 12 else 4)
-        }
-    }
-    // 화음 하나는 한 번만 치면 리듬이 들리지 않는다.
-    val isRepeated = isSingle && pattern != ChordPattern.BLOCK && pattern != ChordPattern.PHASE
-    val ticksPerChord = phrases.first().beats * TICKS_PER_BEAT
-    val notes = (if (isRepeated) phrases + phrases else phrases).flatMapIndexed { index, phrase ->
-        phrase.notes.map { it.copy(startTick = it.startTick + index * ticksPerChord) }
-    }
-    return ChordPerformance(MelodyScore(layers = listOf(MelodyNoteLayer(instrument, notes))), ticksPerChord, chords.size)
+/** 변주는 거기 든 방식으로, 나머지는 [pattern] 으로 친다. [random] 은 우연에 맡기는 방식만 쓴다. */
+fun performChords(
+    sample: ChordSample,
+    pattern: ChordPattern,
+    instrument: MelodyInstrument,
+    random: Random = Random,
+): ChordPerformance {
+    val variation = (sample as? ChordSample.Varied)?.variation ?: ChordVariation(pattern = pattern)
+    val original = voicedProgressionOf(sample.chords, random)
+    val phrase = (variation.change?.let(original::changedBy) ?: original).play(variation.pattern)
+    val score = MelodyScore(bpm = variation.tempo.bpm, layers = listOf(MelodyNoteLayer(instrument, phrase.notes)))
+    return ChordPerformance(score, phrase.cues)
 }
 
-private fun block(chord: List<Int>) = Phrase(beats = 2, notes = chord.map { MelodyNote(0, 2 * TICKS_PER_BEAT, it) })
-
-private fun arpeggio(chord: List<Int>) = Phrase(
-    beats = 2,
-    notes = chord.upAndDown(count = 8).mapIndexed { index, midi -> MelodyNote(index * SIXTEENTH, SIXTEENTH, midi) },
-)
-
-private fun pulse(chord: List<Int>) = Phrase(
-    beats = 2,
-    notes = (0 until 4).flatMap { hit ->
-        chord.map { MelodyNote(hit * EIGHTH, TICKS_PER_BEAT * 35 / 100, it, velocity = if (hit == 0) 112 else 85) }
-    },
-)
-
-/** 낮은 음 하나로 첫 박을 딛고 나머지 두 박에 화음을 친다. */
-private fun waltz(chord: List<Int>): Phrase {
-    val startsLow = chord.first() < MIDDLE_C
-    val bass = if (startsLow) chord.first() else chord.first() - SEMITONES_PER_OCTAVE
-    val upper = if (startsLow) chord.drop(1) else chord
-    return Phrase(
-        beats = 3,
-        notes = listOf(MelodyNote(0, TICKS_PER_BEAT * 9 / 10, bass, velocity = 112)) + (1..2).flatMap { beat ->
-            upper.map { MelodyNote(beat * TICKS_PER_BEAT, TICKS_PER_BEAT * 55 / 100, it, velocity = 84) }
-        },
-    )
-}
-
-private fun phase(chord: List<Int>, beats: Int): Phrase {
-    val slowCount = beats * 4
-    val fastCount = slowCount * 13 / 12
-    val fastStep = beats * TICKS_PER_BEAT / fastCount.toDouble()
-    val slow = chord.upAndDown(slowCount)
-        .mapIndexed { index, midi -> MelodyNote(index * SIXTEENTH, SIXTEENTH, midi, velocity = 90) }
-    val fast = chord.upAndDown(fastCount)
-        .mapIndexed { index, midi -> MelodyNote((index * fastStep).roundToInt(), fastStep.toInt(), midi, velocity = 90) }
-    return Phrase(beats, slow + fast)
-}
-
-/** 아래에서 위로 갔다가 되돌아오기를 [count] 음만큼 되풀이한다. */
-private fun List<Int>.upAndDown(count: Int): List<Int> {
-    val wave = if (size > 2) this + subList(1, lastIndex).asReversed() else this
-    return List(count) { wave[it % wave.size] }
+private fun VoicedProgression.play(pattern: ChordPattern): Phrase = when (pattern) {
+    ChordPattern.BLOCK -> block()
+    ChordPattern.UPWARD -> upward()
+    ChordPattern.DOWNWARD -> downward()
+    ChordPattern.UP_AND_DOWN -> upAndDown()
+    ChordPattern.ALBERTI_BASS -> albertiBass()
+    ChordPattern.PRELUDE -> prelude()
+    ChordPattern.NOCTURNE -> nocturne()
+    ChordPattern.PULSE -> pulse()
+    ChordPattern.OPEN_VOICING -> openVoicing()
+    ChordPattern.INVERSIONS -> inversions()
+    ChordPattern.PEDAL_POINT -> pedalPoint()
+    ChordPattern.CANON -> canon()
+    ChordPattern.CONTRARY_MOTION -> contraryMotion()
+    ChordPattern.CHIP_ARPEGGIO -> chipArpeggio()
+    ChordPattern.OCTAVE_DOUBLING -> octaveDoubling()
+    ChordPattern.PASSING_TONES -> passingTones()
+    ChordPattern.NEIGHBOR_TONES -> neighborTones()
+    ChordPattern.TRILL -> trill()
+    ChordPattern.OMITTED_THIRD -> omittedThird()
+    ChordPattern.ADDITIVE_PROCESS -> additiveProcess()
+    ChordPattern.SUBTRACTIVE_PROCESS -> subtractiveProcess()
+    ChordPattern.RETROGRADE -> retrograde()
+    ChordPattern.MELODIC_INVERSION -> melodicInversion()
+    ChordPattern.AUGMENTATION -> augmentation()
+    ChordPattern.DIMINUTION -> diminution()
+    ChordPattern.FRAGMENTATION -> fragmentation()
+    ChordPattern.SEQUENCE -> sequence()
+    ChordPattern.CHACONNE -> chaconne()
+    ChordPattern.SYNCOPATION -> syncopation()
+    ChordPattern.SWING -> swing()
+    ChordPattern.TRESILLO -> tresillo()
+    ChordPattern.COMPOUND_METER -> compoundMeter()
+    ChordPattern.HEMIOLA -> hemiola()
+    ChordPattern.THREE_AGAINST_TWO -> threeAgainstTwo()
+    ChordPattern.POLYMETER -> polymeter()
+    ChordPattern.SEVEN_EIGHT -> sevenEight()
+    ChordPattern.DISPLACEMENT -> displacement()
+    ChordPattern.FRENCH_OVERTURE -> frenchOverture()
+    ChordPattern.WALTZ -> waltz()
+    ChordPattern.MAZURKA -> mazurka()
+    ChordPattern.MINUET -> minuet()
+    ChordPattern.POLONAISE -> polonaise()
+    ChordPattern.HABANERA -> habanera()
+    ChordPattern.OSTINATO -> ostinato()
+    ChordPattern.PHASE -> phase()
+    ChordPattern.TWELVE_TONE_ROW -> twelveToneRow()
+    ChordPattern.TOTAL_SERIALISM -> totalSerialism()
+    ChordPattern.ALEATORIC -> aleatoric()
+    ChordPattern.STOCHASTIC -> stochastic()
+    ChordPattern.CELLULAR_AUTOMATON -> cellularAutomaton()
+    ChordPattern.AMBIENT -> ambient()
+    ChordPattern.HARMONIC_SERIES -> harmonicSeries()
+    ChordPattern.TINTINNABULI -> tintinnabuli()
 }

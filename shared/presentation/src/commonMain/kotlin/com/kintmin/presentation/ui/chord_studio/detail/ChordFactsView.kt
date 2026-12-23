@@ -76,7 +76,7 @@ private fun FeelingFact(impression: ChordImpression) {
 }
 
 @Composable
-private fun EvidenceFact(evidences: List<ChordEvidence>) {
+internal fun EvidenceFact(evidences: List<ChordEvidence>) {
     ChordFact(
         label = "근거",
         value = evidences.distinct().sorted().joinToString("\n") { "${it.label}: ${it.description}" },

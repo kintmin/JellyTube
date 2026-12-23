@@ -15,9 +15,10 @@ internal fun StyleRows(
     selected: ChordStyle?,
     countOf: (ChordStyle) -> Int,
     onSelect: (ChordStyle?) -> Unit,
+    countNoun: String = "화음",
 ) {
-    StyleRow(title = "시대", allLabel = "모든 시대", styles = ChordEra.entries, selected = selected, countOf = countOf, onSelect = onSelect)
-    StyleRow(title = "장르", allLabel = "모든 장르", styles = ChordGenre.entries, selected = selected, countOf = countOf, onSelect = onSelect)
+    StyleRow("시대", allLabel = "모든 시대", ChordEra.entries, selected, countOf, countNoun, onSelect)
+    StyleRow("장르", allLabel = "모든 장르", ChordGenre.entries, selected, countOf, countNoun, onSelect)
 }
 
 @Composable
@@ -27,6 +28,7 @@ private fun StyleRow(
     styles: List<ChordStyle>,
     selected: ChordStyle?,
     countOf: (ChordStyle) -> Int,
+    countNoun: String,
     onSelect: (ChordStyle?) -> Unit,
 ) {
     val selectedHere = selected.takeIf { it in styles }
@@ -36,6 +38,7 @@ private fun StyleRow(
             selected = selectedHere,
             labelOf = { it?.label ?: allLabel },
             countOf = { it?.let(countOf) },
+            countNoun = countNoun,
             // 다른 줄을 골라 두었으면 여기는 이미 '모든' 이라, 그것을 눌러도 다른 줄이 풀리면 안 된다.
             onSelect = { if (it != selectedHere) onSelect(it) },
         )

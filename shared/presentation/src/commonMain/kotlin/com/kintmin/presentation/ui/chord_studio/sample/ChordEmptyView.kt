@@ -24,6 +24,7 @@ import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.text.chordsLabel
 import com.kintmin.presentation.ui.chord_studio.text.emptyCombinationOf
 import com.kintmin.presentation.ui.chord_studio.text.label
+import com.kintmin.presentation.ui.chord_studio.text.symbols
 
 /** 느낌과 시대, 장르에 모두 맞는 화음이 없을 때. */
 @Composable
@@ -46,15 +47,24 @@ internal fun ChordEmptyView(
             description = combination?.reason,
         )
         combination?.example?.let { example ->
-            val sample = ChordSample.Linked(example.progression)
+            val varied = example.variation?.let { ChordSample.Varied(example.progression, it) }
+            val sample = varied ?: ChordSample.Linked(example.progression)
             ChordSampleRow(
                 name = example.name,
                 term = example.term,
-                detail = example.progression.chords.joinToString(" ") { it.label },
+                detail = example.progression.symbols,
                 isSounding = soundingSample == sample,
                 onClick = { sendIntent(ChordStudioIntent.OnClickSample(sample)) },
-                actionText = "이어 가기",
-                onClickAction = { sendIntent(ChordStudioIntent.OnStartLinking(example.progression)) },
+                actionText = if (varied == null) "이어 가기" else "변주하기",
+                onClickAction = {
+                    sendIntent(
+                        if (varied == null) {
+                            ChordStudioIntent.OnStartLinking(example.progression)
+                        } else {
+                            ChordStudioIntent.OnStartVarying(varied)
+                        },
+                    )
+                },
             )
         }
         combination?.elsewhere?.let { elsewhere ->

@@ -3,8 +3,11 @@ package com.kintmin.presentation.ui.chord_studio.text
 import com.kintmin.domain.chord_studio.model.ChordEra
 import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordGenre
+import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordStyle
+import com.kintmin.domain.chord_studio.model.ChordVariation
+import com.kintmin.domain.chord_studio.rule.example
 import com.kintmin.domain.chord_studio.rule.progressionOf
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
@@ -12,7 +15,7 @@ import com.kintmin.musictheory.PitchLetter
 import com.kintmin.musictheory.PitchName
 
 /**
- * 맞는 화음이 없는 조합의 설명. [example] 은 화음을 이어서 그 느낌을 내는 예이고, [elsewhere] 는 같은 느낌의
+ * 맞는 화음이 없는 조합의 설명. [example] 은 화음을 잇거나 변주해서 그 느낌을 내는 예이고, [elsewhere] 는 같은 느낌의
  * 화음이 있는 다른 시대나 장르다.
  */
 internal class EmptyCombination(
@@ -21,7 +24,12 @@ internal class EmptyCombination(
     val elsewhere: ChordStyle? = null,
 )
 
-internal class ChordExample(val name: String, val term: String, val progression: ChordProgression)
+internal class ChordExample(
+    val name: String,
+    val term: String,
+    val progression: ChordProgression,
+    val variation: ChordVariation? = null,
+)
 
 internal fun emptyCombinationOf(feeling: ChordFeeling, style: ChordStyle): EmptyCombination? =
     EMPTY_COMBINATIONS[feeling to style]
@@ -37,8 +45,17 @@ private val A = PitchName(PitchLetter.A)
 private fun exampleOf(name: String, term: String, vararg chords: Chord) =
     ChordExample(name, term, progressionOf(chords.toList()))
 
+/** [chords] 를 주지 않으면 [style] 의 예제를 [pattern] 으로 바꿔 친다. */
+private fun exampleOf(style: ChordStyle, pattern: ChordPattern, vararg chords: Chord) = ChordExample(
+    name = pattern.text.name,
+    term = pattern.text.term,
+    progression = if (chords.isEmpty()) style.example.progression else progressionOf(chords.toList()),
+    variation = ChordVariation(pattern = pattern, tempo = style.example.variation.tempo),
+)
+
 private val IN_BLUES = EmptyCombination(
     "블루스는 세 자리를 모두 속7화음으로 채워 화음 종류가 적습니다. 색은 화음보다 흔들리는 리듬에서 나옵니다.",
+    exampleOf(ChordGenre.BLUES, ChordPattern.SWING),
 )
 private val IN_CHARTS = EmptyCombination(
     "빌보드 곡의 화음은 장3화음이 절반을 넘고, 단3화음과 기본 7화음이 뒤를 잇습니다. 이런 느낌의 화음은 드뭅니다.",
@@ -52,24 +69,31 @@ private val IN_LOVE_SONGS = EmptyCombination(
 private val EMPTY_COMBINATIONS: Map<Pair<ChordFeeling, ChordStyle>, EmptyCombination> = mapOf(
     ChordFeeling.GRAND to ChordEra.BAROQUE to EmptyCombination(
         "이 시대의 웅장함은 화음이 아니라 붙점 리듬에서 나왔습니다. 프랑스풍 서곡이 길고 짧은 음을 번갈아 치며 막을 열었습니다.",
+        exampleOf(ChordEra.BAROQUE, ChordPattern.FRENCH_OVERTURE),
     ),
     ChordFeeling.DREAMY to ChordEra.BAROQUE to EmptyCombination(
         "3화음과 7화음 몇 가지로 곡을 지은 때라 흐릿한 화음이 없습니다. 바흐의 C장조 프렐류드처럼 한 모양으로 펼칠 때 비슷한 느낌이 납니다.",
+        exampleOf(ChordEra.BAROQUE, ChordPattern.PRELUDE),
     ),
     ChordFeeling.COOL to ChordEra.BAROQUE to EmptyCombination(
         "서늘한 소리는 3도를 빼거나 4도로 쌓을 때 나는데, 이 시대는 3도가 든 화음을 바탕으로 삼았습니다. 두 성부가 뒤쫓는 돌림노래가 가장 가깝습니다.",
+        exampleOf(ChordEra.BAROQUE, ChordPattern.CANON),
     ),
     ChordFeeling.COOL to ChordEra.CLASSICAL to EmptyCombination(
         "이 시대는 3도가 든 화음을 고르게 울리는 것을 바탕으로 삼았습니다. 거기서 3도를 빼면 서늘해집니다.",
+        exampleOf(ChordEra.CLASSICAL, ChordPattern.OMITTED_THIRD),
     ),
     ChordFeeling.COOL to ChordEra.ROMANTIC to EmptyCombination(
         "4도로 쌓은 화음은 1891년 무렵에야 나옵니다. 베토벤 교향곡 9번(1824)의 첫머리처럼 3도를 빼면 이 느낌이 납니다.",
+        exampleOf(ChordEra.ROMANTIC, ChordPattern.OMITTED_THIRD),
     ),
     ChordFeeling.GRAND to ChordEra.ROMANTIC to EmptyCombination(
-        "새 화음이 아니라 두께로 웅장해졌습니다. 차이콥스키의 피아노 협주곡 1번(1875) 첫머리는 평범한 3화음을 건반 전체에 겹쳐 칩니다.",
+        "새 화음이 아니라 두께로 웅장해졌습니다. 차이콥스키의 피아노 협주곡 1번(1875)은 호른이 연 뒤 피아노가 평범한 3화음을 건반 전체에 겹쳐 칩니다.",
+        exampleOf(ChordEra.ROMANTIC, ChordPattern.OCTAVE_DOUBLING),
     ),
     ChordFeeling.GRAND to ChordEra.CLASSICAL to EmptyCombination(
         "웅장한 화음이 따로 있지 않았습니다. 베토벤의 영웅 교향곡(1804)을 여는 두 번의 화음처럼 평범한 장3화음을 여러 옥타브에 겹쳤습니다.",
+        exampleOf(ChordEra.CLASSICAL, ChordPattern.OCTAVE_DOUBLING),
     ),
     ChordFeeling.NOSTALGIC to ChordEra.CLASSICAL to EmptyCombination(
         "장조 곡의 전성기여서 그늘진 화음이 유행하지 않았습니다. 돌아갈 듯하다가 비켜 가는 거짓마침이 아쉬움을 남깁니다.",
@@ -96,7 +120,11 @@ private val EMPTY_COMBINATIONS: Map<Pair<ChordFeeling, ChordStyle>, EmptyCombina
         ),
     ),
     ChordFeeling.SAD to ChordEra.IMPRESSIONIST to EmptyCombination(
-        "화음을 감정보다 색으로 쓴 때입니다. 드뷔시의 눈 위의 발자국(1910)은 짧은 모양을 끝까지 되풀이해 쓸쓸함을 냅니다.",
+        "화음을 감정보다 색으로 쓴 때입니다. 드뷔시의 눈 위의 발자국(1909)은 짧은 모양을 거의 내내 되풀이해 쓸쓸함을 냅니다.",
+        exampleOf(
+            ChordEra.IMPRESSIONIST, ChordPattern.OSTINATO,
+            Chord(C, ChordKind.MINOR), Chord(A_FLAT, ChordKind.MAJOR_7), Chord(F, ChordKind.MINOR), Chord(C, ChordKind.MINOR),
+        ),
     ),
     ChordFeeling.SCARY to ChordEra.IMPRESSIONIST to EmptyCombination(
         "부딪치는 소리를 긴장이 아니라 색으로 썼습니다. 같은 무렵의 무서운 화음은 현대에 있습니다.",
@@ -104,6 +132,10 @@ private val EMPTY_COMBINATIONS: Map<Pair<ChordFeeling, ChordStyle>, EmptyCombina
     ),
     ChordFeeling.NOSTALGIC to ChordEra.MODERN to EmptyCombination(
         "이 느낌으로 이름난 새 화음을 찾지 못했습니다. 패르트가 1976년에 찾아낸 종소리 기법은 평범한 3화음으로 그리운 소리를 냅니다.",
+        exampleOf(
+            ChordEra.MODERN, ChordPattern.TINTINNABULI,
+            Chord(C, ChordKind.MINOR), Chord(A_FLAT, ChordKind.MAJOR), Chord(F, ChordKind.MINOR), Chord(C, ChordKind.MINOR),
+        ),
     ),
 
     ChordFeeling.COZY to ChordGenre.SCREEN to EmptyCombination(
@@ -120,6 +152,7 @@ private val EMPTY_COMBINATIONS: Map<Pair<ChordFeeling, ChordStyle>, EmptyCombina
     ),
     ChordFeeling.GRAND to ChordGenre.SOUL to EmptyCombination(
         "화음 종류는 그대로 두고, 관악기가 같은 음을 겹쳐 힘을 냅니다.",
+        exampleOf(ChordGenre.SOUL, ChordPattern.OCTAVE_DOUBLING),
     ),
     ChordFeeling.STRANGE to ChordGenre.SOUL to EmptyCombination(
         "소울은 9화음과 11화음까지 부드럽게 쌓습니다. 더 낯선 화음은 재즈에 있습니다.",
@@ -131,6 +164,7 @@ private val EMPTY_COMBINATIONS: Map<Pair<ChordFeeling, ChordStyle>, EmptyCombina
     ChordFeeling.STRANGE to ChordGenre.BLUES to IN_BLUES,
     ChordFeeling.GRAND to ChordGenre.POP to EmptyCombination(
         "화음을 바꾸는 대신 같은 화음을 여러 옥타브에 겹쳐 후렴을 키웁니다.",
+        exampleOf(ChordGenre.POP, ChordPattern.OCTAVE_DOUBLING),
     ),
     ChordFeeling.SCARY to ChordGenre.POP to IN_CHARTS,
     ChordFeeling.STRANGE to ChordGenre.POP to IN_CHARTS,
@@ -146,5 +180,6 @@ private val EMPTY_COMBINATIONS: Map<Pair<ChordFeeling, ChordStyle>, EmptyCombina
     ),
     ChordFeeling.STRANGE to ChordGenre.ROCK to EmptyCombination(
         "록의 낯선 소리는 화음보다 박자에서 나옵니다. 프로그레시브 록은 7박자 같은 홀수 박자를 즐겨 씁니다.",
+        exampleOf(ChordGenre.ROCK, ChordPattern.SEVEN_EIGHT),
     ),
 )

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.rule.performChords
 import com.kintmin.presentation.mvi.EditHistory
 import com.kintmin.presentation.mvi.collectIntents
@@ -46,7 +47,12 @@ class ChordStudioViewModel(
         when (intent) {
             is ChordStudioIntent.OnSelectFeeling -> changeSamples { it.copy(feeling = intent.feeling) }
             is ChordStudioIntent.OnSelectStyle -> changeSamples { it.copy(style = intent.style) }
-            is ChordStudioIntent.OnSelectPattern -> changeSound { it.copy(pattern = intent.pattern) }
+            is ChordStudioIntent.OnSelectPattern -> {
+                // 변주에는 치는 방식이 들어 있어, 다시 들려줘도 고른 리듬이 들리지 않는다.
+                if (heardSample is ChordSample.Varied) heardSample = null
+                changeSound { it.copy(pattern = intent.pattern) }
+            }
+
             is ChordStudioIntent.OnSelectInstrument -> changeSound { it.copy(instrument = intent.instrument) }
 
             is ChordStudioIntent.OnClickSample ->
@@ -62,17 +68,37 @@ class ChordStudioViewModel(
                 _uiState.update { it.copy(openedSample = null) }
             }
 
+            is ChordStudioIntent.OnChangeStage -> changeSamples { it.copy(stage = intent.stage) }
+
             is ChordStudioIntent.OnStartLinking -> {
                 changeProgression { intent.progression }
-                _uiState.update { it.copy(isLinking = true, openedSample = null) }
+                _uiState.update { it.copy(stage = ChordStudioUiState.Stage.LINKING, openedSample = null) }
             }
 
-            ChordStudioIntent.OnClickResumeLinking -> changeSamples { it.copy(isLinking = true) }
-            ChordStudioIntent.OnCloseLinking -> changeSamples { it.copy(isLinking = false) }
             is ChordStudioIntent.OnClickLink -> changeProgression { it?.plus(intent.next) }
             is ChordStudioIntent.OnSelectStart -> changeProgression { it?.copy(start = intent.start) }
             ChordStudioIntent.OnClickUndo -> _uiState.value.progression?.let(history::undo)?.let(::showProgression)
             ChordStudioIntent.OnClickRedo -> _uiState.value.progression?.let(history::redo)?.let(::showProgression)
+
+            is ChordStudioIntent.OnStartVarying -> {
+                changeProgression { intent.sample.progression }
+                _uiState.update {
+                    it.copy(stage = ChordStudioUiState.Stage.VARYING, chosenVariation = intent.sample.variation)
+                }
+            }
+
+            is ChordStudioIntent.OnSelectTechniqueGroup -> changeSamples { it.copy(techniqueGroup = intent.group) }
+            is ChordStudioIntent.OnSelectTempo -> changeVariation { it.copy(tempo = intent.tempo) }
+
+            is ChordStudioIntent.OnToggleTechnique ->
+                changeVariation { if (intent.technique in it.techniques) it - intent.technique else it + intent.technique }
+
+            is ChordStudioIntent.OnClickShowTechnique -> {
+                if (_uiState.value.sounding?.sample != _uiState.value.varied) stop()
+                _uiState.update { it.copy(openedTechnique = intent.technique) }
+            }
+
+            ChordStudioIntent.OnDismissTechnique -> _uiState.update { it.copy(openedTechnique = null) }
             ChordStudioIntent.OnStop -> stop()
         }
     }
@@ -85,10 +111,21 @@ class ChordStudioViewModel(
     }
 
     private fun showProgression(progression: ChordProgression) {
+        val heard = when (val sample = _uiState.value.sounding?.sample) {
+            is ChordSample.Linked -> sample.progression
+            is ChordSample.Varied -> sample.progression
+            else -> null
+        }
         // 들어 보던 추천을 이으면 울리던 것이 그대로 이은 화음이라 끊지 않는다.
-        val heard = _uiState.value.sounding?.sample as? ChordSample.Linked
-        if (heard?.progression != progression) stop()
+        if (heard != progression) stop()
         _uiState.update { it.copy(progression = progression, canUndo = history.canUndo, canRedo = history.canRedo) }
+    }
+
+    /** 바꾼 것이 귀로만 드러나므로 바로 들려준다. 들어 보던 것을 골랐으면 그대로 두어 끊지 않는다. */
+    private fun changeVariation(change: (ChordVariation) -> ChordVariation) {
+        _uiState.update { it.copy(chosenVariation = change(it.variation), openedTechnique = null) }
+        val varied = _uiState.value.varied
+        if (varied != null && varied != _uiState.value.sounding?.sample) play(varied)
     }
 
     private fun changeSamples(change: (ChordStudioUiState) -> ChordStudioUiState) {

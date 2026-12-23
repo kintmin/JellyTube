@@ -32,17 +32,23 @@ import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.rule.example
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.presentation.component.core.BottomActionBar
 import com.kintmin.presentation.component.core.BottomActionButton
 import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
 import com.kintmin.presentation.layout.isLandscapeWindow
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.detail.ChordDetailSheet
+import com.kintmin.presentation.ui.chord_studio.detail.TechniqueDetailSheet
 import com.kintmin.presentation.ui.chord_studio.link.LinkedChordsView
 import com.kintmin.presentation.ui.chord_studio.link.nextChordItems
 import com.kintmin.presentation.ui.chord_studio.option.ChordOptionsView
 import com.kintmin.presentation.ui.chord_studio.option.LinkOptionsView
+import com.kintmin.presentation.ui.chord_studio.option.VaryOptionsView
 import com.kintmin.presentation.ui.chord_studio.sample.chordSampleItems
+import com.kintmin.presentation.ui.chord_studio.vary.ChosenTechniquesView
+import com.kintmin.presentation.ui.chord_studio.vary.techniqueItems
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -59,13 +65,15 @@ fun ChordStudioScreen(
     data: ChordStudioUiState,
     sendIntent: (ChordStudioIntent) -> Unit,
 ) {
-    val linking = data.progression.takeIf { data.isLinking }
+    val previousStage = data.stage.previous
+    val goBack = {
+        if (previousStage == null) navigateToBack() else sendIntent(ChordStudioIntent.OnChangeStage(previousStage))
+    }
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = linking != null,
-    ) {
-        sendIntent(ChordStudioIntent.OnCloseLinking)
-    }
+        isBackEnabled = previousStage != null,
+        onBackCompleted = goBack,
+    )
 
     data.openedSample?.let { sample ->
         ChordDetailSheet(
@@ -80,14 +88,26 @@ fun ChordStudioScreen(
             onDismissRequest = { sendIntent(ChordStudioIntent.OnDismissChord) },
         )
     }
+    val varied = data.varied
+    if (varied != null) {
+        data.openedTechnique?.let { technique ->
+            TechniqueDetailSheet(
+                technique = technique,
+                isSounding = data.sounding?.sample == varied,
+                onClickPlay = { sendIntent(ChordStudioIntent.OnClickSample(varied)) },
+                onClickRemove = { sendIntent(ChordStudioIntent.OnToggleTechnique(technique)) },
+                onDismissRequest = { sendIntent(ChordStudioIntent.OnDismissTechnique) },
+            )
+        }
+    }
 
     val isSideBySide = isLandscapeWindow()
     val topBar = @Composable {
         DetailTopAppBar(
-            title = if (linking == null) "화음 만들기" else "화음 잇기",
-            overline = if (linking == null) null else "화음 만들기",
-            onClickBack = { if (linking == null) navigateToBack() else sendIntent(ChordStudioIntent.OnCloseLinking) },
-            actions = { if (linking != null) HistoryActions(data = data, sendIntent = sendIntent) },
+            title = data.stage.title,
+            overline = Stage.CHOOSING.title.takeIf { data.stage != Stage.CHOOSING },
+            onClickBack = goBack,
+            actions = { if (data.stage == Stage.LINKING) HistoryActions(data = data, sendIntent = sendIntent) },
         )
     }
     val stateHolder = rememberSaveableStateHolder()
@@ -95,11 +115,12 @@ fun ChordStudioScreen(
         modifier = Modifier.fillMaxSize(),
         topBar = { if (!isSideBySide) topBar() },
         bottomBar = {
-            if (linking == null && data.progression != null) {
+            if (data.progression != null && data.stage != Stage.VARYING) {
+                val isChoosing = data.stage == Stage.CHOOSING
                 BottomActionBar {
                     BottomActionButton(
-                        text = "잇던 화음으로 돌아가기",
-                        onClick = { sendIntent(ChordStudioIntent.OnClickResumeLinking) },
+                        text = if (isChoosing) "잇던 화음으로 돌아가기" else "변주하기",
+                        onClick = { sendIntent(ChordStudioIntent.OnChangeStage(if (isChoosing) Stage.LINKING else Stage.VARYING)) },
                     )
                 }
             }
@@ -114,10 +135,10 @@ fun ChordStudioScreen(
                 end = innerPadding.calculateEndPadding(layoutDirection),
             )
             .consumeWindowInsets(innerPadding)
-        // 화음을 고르는 자리와 잇는 자리를 오가도 보던 곳이 그대로 남는다.
-        stateHolder.SaveableStateProvider(key = data.isLinking) {
+        // 고르고 잇고 변주하는 자리를 오가도 보던 곳이 그대로 남는다.
+        stateHolder.SaveableStateProvider(key = data.stage) {
             // 가로에서는 고르는 자리와 목록이 따로 스크롤되므로, 새로 고르면 목록을 맨 위로 되돌려야 한다.
-            if (linking == null) {
+            if (data.stage == Stage.CHOOSING || varied == null) {
                 ChordPanes(
                     modifier = contentModifier,
                     isSideBySide = isSideBySide,
@@ -128,22 +149,56 @@ fun ChordStudioScreen(
                 ) {
                     chordSampleItems(data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)
                 }
-            } else {
+            } else if (data.stage == Stage.LINKING) {
+                val progression = varied.progression
                 ChordPanes(
                     modifier = contentModifier,
                     isSideBySide = isSideBySide,
                     topBar = topBar,
-                    pinned = { LinkedChordsView(progression = linking, data = data, sendIntent = sendIntent) },
-                    options = { LinkOptionsView(modifier = it, progression = linking, data = data, sendIntent = sendIntent) },
-                    listState = key(linking, data.style.takeIf { isSideBySide }) { rememberLazyListState() },
+                    pinned = {
+                        LinkedChordsView(
+                            progression = progression,
+                            whole = ChordSample.Linked(progression),
+                            data = data,
+                            sendIntent = sendIntent,
+                        )
+                    },
+                    options = { LinkOptionsView(modifier = it, progression = progression, data = data, sendIntent = sendIntent) },
+                    listState = key(progression, data.style.takeIf { isSideBySide }) { rememberLazyListState() },
                     bottomPadding = innerPadding.calculateBottomPadding(),
                 ) {
-                    nextChordItems(progression = linking, data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)
+                    nextChordItems(progression = progression, data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)
+                }
+            } else {
+                val progression = varied.progression
+                ChordPanes(
+                    modifier = contentModifier,
+                    isSideBySide = isSideBySide,
+                    topBar = topBar,
+                    pinned = {
+                        LinkedChordsView(progression = progression, whole = varied, data = data, sendIntent = sendIntent)
+                        ChosenTechniquesView(
+                            techniques = data.variation.techniques,
+                            onClick = { sendIntent(ChordStudioIntent.OnClickShowTechnique(it)) },
+                        )
+                    },
+                    options = { VaryOptionsView(modifier = it, data = data, sendIntent = sendIntent) },
+                    listState = key(listOf(data.style, data.techniqueGroup).takeIf { isSideBySide }) { rememberLazyListState() },
+                    bottomPadding = innerPadding.calculateBottomPadding(),
+                ) {
+                    techniqueItems(progression = progression, data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)
                 }
             }
         }
     }
 }
+
+private val Stage.title: String
+    get() = when (this) {
+        Stage.CHOOSING -> "화음 만들기"
+        Stage.LINKING -> "화음 잇기"
+        Stage.VARYING -> "화음 변주"
+    }
 
 @Composable
 private fun RowScope.HistoryActions(data: ChordStudioUiState, sendIntent: (ChordStudioIntent) -> Unit) {
@@ -182,9 +237,27 @@ private fun ChordStudioScreenLinkingPreview() {
         ChordStudioScreen(
             navigateToBack = {},
             data = ChordStudioUiState(
+                stage = Stage.LINKING,
                 style = ChordGenre.POP,
                 progression = ChordProgression(ChordKind.MAJOR),
-                isLinking = true,
+            ),
+            sendIntent = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun ChordStudioScreenVaryingPreview() {
+    val example = ChordGenre.JAZZ.example
+    JellyTubeTheme {
+        ChordStudioScreen(
+            navigateToBack = {},
+            data = ChordStudioUiState(
+                stage = Stage.VARYING,
+                style = ChordGenre.JAZZ,
+                progression = example.progression,
+                chosenVariation = example.variation,
             ),
             sendIntent = {},
         )

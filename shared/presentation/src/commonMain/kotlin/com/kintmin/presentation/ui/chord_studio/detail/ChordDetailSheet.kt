@@ -35,7 +35,7 @@ import com.kintmin.presentation.ui.chord_studio.text.text
 
 @Composable
 internal fun ChordDetailSheet(
-    sample: ChordSample,
+    sample: ChordSample.Plain,
     style: ChordStyle?,
     pressed: List<Pitch>,
     isSounding: Boolean,
@@ -65,7 +65,7 @@ internal fun ChordDetailSheet(
 
 @Composable
 internal fun ChordDetailView(
-    sample: ChordSample,
+    sample: ChordSample.Plain,
     style: ChordStyle?,
     pressed: List<Pitch>,
     isSounding: Boolean,

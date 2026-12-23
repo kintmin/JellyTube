@@ -18,6 +18,7 @@ import com.kintmin.presentation.extension.label
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
 import com.kintmin.presentation.ui.chord_studio.text.label
+import com.kintmin.presentation.ui.chord_studio.text.text
 
 private val MELODIC_INSTRUMENTS = MelodyInstrument.entries.filterNot { it.isDrums }
 
@@ -49,9 +50,9 @@ internal fun ChordOptionsView(
         )
         OptionRow(title = "리듬") {
             OptionChips(
-                options = ChordPattern.entries,
+                options = ChordPattern.FAITHFUL,
                 selected = data.pattern,
-                labelOf = { it.label },
+                labelOf = { it.text.name },
                 onSelect = { sendIntent(ChordStudioIntent.OnSelectPattern(it)) },
             )
         }
