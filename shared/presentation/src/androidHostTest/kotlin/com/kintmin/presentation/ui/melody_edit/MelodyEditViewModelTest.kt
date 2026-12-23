@@ -289,6 +289,45 @@ class MelodyEditViewModelTest {
     }
 
     @Test
+    fun `끄는 도중에 지우거나 되돌리면 손을 뗄 때까지 다른 음표가 바뀌지 않는다`() {
+        val viewModel = viewModel()
+        val grid = viewModel.uiState.value.grid.tick
+        viewModel.sendIntent(MelodyEditIntent.OnAddLayer(MelodyInstrument.LEAD))
+        viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = 0, midi = 60))
+        viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = grid * 4, midi = 67))
+        val neighbor = viewModel.notes.last()
+
+        viewModel.sendIntent(MelodyEditIntent.OnDragNote(index = 0, deltaTick = grid, midi = 60))
+        viewModel.sendIntent(MelodyEditIntent.OnClickDeleteNote)
+        viewModel.sendIntent(MelodyEditIntent.OnClickUndo)
+        viewModel.sendIntent(MelodyEditIntent.OnClickRedo)
+        viewModel.sendIntent(MelodyEditIntent.OnDragNote(index = 0, deltaTick = grid * 2, midi = 60))
+        assertEquals(listOf(neighbor), viewModel.notes)
+
+        viewModel.sendIntent(MelodyEditIntent.OnGrabEnded)
+        viewModel.sendIntent(MelodyEditIntent.OnDragNote(index = 0, deltaTick = grid, midi = 67))
+        assertEquals(neighbor.startTick + grid, viewModel.notes.single().startTick)
+    }
+
+    @Test
+    fun `끌어 놓은 음표에 가려진 음표는 남지 않고 한 번에 되돌린다`() {
+        val viewModel = viewModel()
+        val grid = viewModel.uiState.value.grid.tick
+        viewModel.sendIntent(MelodyEditIntent.OnAddLayer(MelodyInstrument.DRUMS))
+        viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = 0, midi = 36))
+        viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = grid, midi = 36))
+        viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = 0, midi = 38))
+        val before = viewModel.notes
+
+        viewModel.sendIntent(MelodyEditIntent.OnDragNote(index = 1, deltaTick = -grid, midi = 36))
+        viewModel.sendIntent(MelodyEditIntent.OnGrabEnded)
+        assertEquals(listOf(before[0], before[2]), viewModel.notes)
+
+        viewModel.sendIntent(MelodyEditIntent.OnClickUndo)
+        assertEquals(before, viewModel.notes)
+    }
+
+    @Test
     fun `재생하다가 자리를 끌면 손을 뗀 자리부터 이어 튼다`() {
         val viewModel = viewModel()
         viewModel.sendIntent(MelodyEditIntent.OnAddLayer(MelodyInstrument.LEAD))

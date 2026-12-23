@@ -79,7 +79,9 @@ internal suspend fun PointerInputScope.melodyRollGestures(
                     Press.Tap -> if (x > endX(note)) onTapEmpty(tickAt(x), note.midi) else onTapNote(selected)
                     Press.Drag -> {
                         val downTick = tickAt(x)
-                        trackGrab(down, autoScroller, onGrabEnded) { onDragNoteEnd(selected, tickAt(it.x) - downTick) }
+                        trackGrab(down, viewport, autoScroller, rowsState::pan, onGrabEnded) {
+                            onDragNoteEnd(selected, tickAt(it.x) - downTick)
+                        }
                     }
 
                     Press.Other -> panAndZoom(viewport, rowsState::pan)
@@ -88,13 +90,16 @@ internal suspend fun PointerInputScope.melodyRollGestures(
             }
         }
 
-        val index = noteAt(down.position)
         val downTick = tickAt(down.position.x)
+        // 겹친 음표를 다시 끌 때 밑에 있는 것이 딸려 오지 않게, 고른 음표를 먼저 본다
+        val isOnSelected = note != null && note.midi == rowsState.midiAt(down.position.y) &&
+            downTick in note.startTick until note.endTick
+        val index = if (isOnSelected) selected else noteAt(down.position)
         val press = awaitPress(down)
         when {
             press == Press.Tap && index != null -> onTapNote(index)
             press == Press.Tap -> onTapEmpty(downTick, rowsState.midiAt(down.position.y))
-            press == Press.Drag && index != null -> trackGrab(down, autoScroller, onGrabEnded) {
+            press == Press.Drag && index != null -> trackGrab(down, viewport, autoScroller, rowsState::pan, onGrabEnded) {
                 onDragNote(index, tickAt(it.x) - downTick, rowsState.visibleMidiAt(it.y))
             }
 
@@ -105,13 +110,14 @@ internal suspend fun PointerInputScope.melodyRollGestures(
 
 /**
  * 누른 자리의 음표. 넓혀 보는 [slopTick] 은 음표가 걸친 칸을 넘지 않는다. 넘으면 옆의 빈칸을 눌러도 찍히지 않고,
- * 누르면 지우는 드럼은 이웃이 지워진다.
+ * 누르면 지우는 드럼은 이웃이 지워진다. 축소해서 칸이 [slopTick] 보다 좁으면 칸을 가려 누를 수 없으므로 음표를 먼저 본다.
  */
-internal fun List<MelodyNote>.indexTouchedAt(tick: Int, midi: Int, gridTick: Int, slopTick: Int): Int? =
-    withIndex()
+internal fun List<MelodyNote>.indexTouchedAt(tick: Int, midi: Int, gridTick: Int, slopTick: Int): Int? {
+    val isCellPressable = gridTick >= slopTick
+    return withIndex()
         .filter { (_, note) ->
-            val cellStart = note.startTick / gridTick * gridTick
-            val cellEnd = (note.endTick + gridTick - 1) / gridTick * gridTick
+            val cellStart = if (isCellPressable) note.startTick / gridTick * gridTick else 0
+            val cellEnd = if (isCellPressable) (note.endTick + gridTick - 1) / gridTick * gridTick else Int.MAX_VALUE
             note.midi == midi &&
                 tick >= maxOf(note.startTick - slopTick, cellStart) &&
                 tick < minOf(note.endTick + slopTick, cellEnd)
@@ -121,6 +127,7 @@ internal fun List<MelodyNote>.indexTouchedAt(tick: Int, midi: Int, gridTick: Int
             if (tick in note.startTick until note.endTick) 0 else minOf(abs(tick - note.startTick), abs(tick - note.endTick))
         }
         ?.index
+}
 
 private enum class Press { Tap, Drag, Other }
 
@@ -148,19 +155,33 @@ private suspend fun AwaitPointerEventScope.panAndZoom(viewport: TimelineViewport
     }
 }
 
-/** 손가락을 뗄 때까지 [onDrag] 로 자리를 알린다. 좌우 가장자리에 닿으면 화면이 밀리고 그때도 알린다. */
+/**
+ * 손가락을 뗄 때까지 [onDrag] 로 자리를 알린다. 좌우 가장자리에 닿으면 화면이 밀리고 그때도 알린다.
+ * 손가락이 더 닿으면 확대하려던 것이므로 처음 자리로 되돌리고 확대/축소로 넘긴다.
+ */
 private suspend fun AwaitPointerEventScope.trackGrab(
     down: PointerInputChange,
+    viewport: TimelineViewportState,
     autoScroller: TimelineEdgeAutoScroller,
+    onPanY: (Float) -> Unit,
     onGrabEnded: () -> Unit,
     onDrag: (Offset) -> Unit,
 ) {
     var y = down.position.y
+    val downMs = viewport.msAt(down.position.x)
+    var isPinched = false
+    viewport.isGrabbing = true
     autoScroller.start(pointerX = down.position.x, onScrolled = { x -> onDrag(Offset(x, y)) })
     // 제스처가 취소돼도 되돌리기 묶음이 열린 채 남지 않게 한다
     try {
         while (true) {
-            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+            val event = awaitPointerEvent()
+            isPinched = event.changes.count { it.pressed } >= 2
+            if (isPinched) {
+                onDrag(Offset(viewport.xOf(downMs), down.position.y))
+                break
+            }
+            val change = event.changes.firstOrNull { it.id == down.id } ?: break
             if (!change.pressed) break
             y = change.position.y
             onDrag(change.position)
@@ -169,6 +190,8 @@ private suspend fun AwaitPointerEventScope.trackGrab(
         }
     } finally {
         autoScroller.stop()
+        viewport.isGrabbing = false
         onGrabEnded()
     }
+    if (isPinched) panAndZoom(viewport, onPanY)
 }

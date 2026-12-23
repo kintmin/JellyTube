@@ -9,7 +9,7 @@ class MelodyNoteTouchTest {
     private val grid = 240
     private val kick = 36
 
-    private fun List<MelodyNote>.touchedAt(tick: Int) = indexTouchedAt(tick = tick, midi = kick, gridTick = grid, slopTick = grid)
+    private fun List<MelodyNote>.touchedAt(tick: Int, slop: Int = grid) = indexTouchedAt(tick = tick, midi = kick, gridTick = grid, slopTick = slop)
 
     @Test
     fun `음표 사이의 빈칸을 누르면 이웃 음표가 잡히지 않는다`() {
@@ -23,5 +23,12 @@ class MelodyNoteTouchTest {
         val notes = listOf(MelodyNote(grid, grid / 4, kick))
 
         assertEquals(listOf(null, 0, null), listOf(grid - 1, grid * 2 - 1, grid * 2).map { notes.touchedAt(it) })
+    }
+
+    @Test
+    fun `칸을 가려 누를 수 없을 만큼 축소하면 옆을 눌러도 음표가 잡힌다`() {
+        val notes = listOf(MelodyNote(grid, grid, kick))
+
+        assertEquals(0, notes.touchedAt(grid * 2, slop = grid * 2))
     }
 }
