@@ -26,7 +26,10 @@ data class MelodyEditUiState(
     val score: MelodyScore = MelodyScore(),
     /** null 이면 레이어 목록을 보인다. */
     val openedLayerIndex: Int? = null,
-    val selectedNoteIndex: Int? = null,
+    val selectedNoteIndices: Set<Int> = emptySet(),
+    val selectionBox: MelodySelectionBox? = null,
+    /** 방금 복제한 자리. 화면 밖이면 그리로 옮겨 보인다. */
+    val duplicatedTicks: IntRange? = null,
     val grid: MelodyGrid = MelodyGrid.Eighth,
     /** 다음에 찍을 음표의 길이. 마지막으로 만진 음표를 따라간다. */
     val newNoteLengthTick: Int = grid.tick,
@@ -48,6 +51,10 @@ data class MelodyEditUiState(
     val openedLayer: MelodyNoteLayer? get() = openedLayerIndex?.let(score.layers::getOrNull) as? MelodyNoteLayer
 
     val openedAudioLayer: MelodyAudioLayer? get() = openedLayerIndex?.let(score.layers::getOrNull) as? MelodyAudioLayer
+
+    /** 끝에 손잡이를 보일 음표. 드럼은 소리의 길이가 정해져 있다. */
+    val resizableNoteIndex: Int?
+        get() = selectedNoteIndices.singleOrNull()?.takeIf { openedLayer?.instrument?.isDrums == false }
 
     /** 저장하면 소리가 빠지는 첫 이유. */
     val saveBlocker: MelodyAudioProblem?

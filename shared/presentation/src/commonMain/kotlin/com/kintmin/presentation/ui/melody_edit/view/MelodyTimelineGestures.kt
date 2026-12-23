@@ -16,6 +16,7 @@ import com.kintmin.presentation.gesture.timeline.EDGE_TOUCH_RADIUS
 import com.kintmin.presentation.gesture.timeline.TimelineEdgeAutoScroller
 import com.kintmin.presentation.gesture.timeline.TimelineViewportState
 import com.kintmin.presentation.gesture.timeline.edgeTouchRadiusPx
+import com.kintmin.presentation.ui.melody_edit.MelodySelectionBox
 import kotlin.math.abs
 
 /** 간격보다 짧은 음표도 누를 수 있게 좌우로 넓혀 보는 거리. */
@@ -36,6 +37,7 @@ internal suspend fun PointerInputScope.tapOrPan(
  *
  * - 짧게 누르기: 음표면 [onTapNote], 빈칸이면 [onTapEmpty]
  * - 음표를 끌면 자리와 음높이가, 고른 음표의 뒤 끝을 끌면 길이가 바뀐다
+ * - 빈칸을 길게 누른 채 끌면 사각형에 걸린 음표들을 고른다
  * - 그 밖의 끌기는 화면 이동과 확대/축소다
  */
 internal suspend fun PointerInputScope.melodyRollGestures(
@@ -45,12 +47,16 @@ internal suspend fun PointerInputScope.melodyRollGestures(
     score: () -> MelodyScore,
     notes: () -> List<MelodyNote>,
     gridTick: () -> Int,
-    selectedIndex: () -> Int?,
+    selectedIndices: () -> Set<Int>,
+    resizableIndex: () -> Int?,
     onTapNote: (index: Int) -> Unit,
     onTapEmpty: (tick: Int, midi: Int) -> Unit,
-    onDragNote: (index: Int, deltaTick: Int, midi: Int) -> Unit,
+    onDragNote: (index: Int, deltaTick: Int, deltaRow: Int) -> Unit,
     onDragNoteEnd: (index: Int, deltaTick: Int) -> Unit,
     onGrabEnded: () -> Unit,
+    onSelectionBoxStarted: () -> Unit,
+    onDragSelectionBox: (MelodySelectionBox) -> Unit,
+    onSelectionBoxEnded: () -> Unit,
 ) {
     fun tickAt(x: Float): Int = score().tickAt(viewport.msAt(x))
     fun startX(note: MelodyNote): Float = viewport.xOf(score().msOf(note.startTick))
@@ -63,44 +69,58 @@ internal suspend fun PointerInputScope.melodyRollGestures(
         slopTick = score().tickAt((NOTE_TOUCH_SLOP_X.toPx() * viewport.msPerPx).toLong()),
     )
 
+    suspend fun AwaitPointerEventScope.trackSelectionBox(down: PointerInputChange) {
+        val fromTick = tickAt(down.position.x)
+        val fromRow = rowsState.rowAt(down.position.y)
+        fun report(position: Offset) =
+            onDragSelectionBox(MelodySelectionBox(fromTick, tickAt(position.x), fromRow, rowsState.visibleRowAt(position.y)))
+        onSelectionBoxStarted()
+        report(down.position)
+        trackGrab(down, viewport, autoScroller, rowsState::pan, onSelectionBoxEnded, ::report)
+    }
+
     awaitEachGesture {
         val down = awaitFirstDown()
-        val selected = selectedIndex()?.takeIf { it in notes().indices }
-        val note = selected?.let { notes()[it] }
+        val downTick = tickAt(down.position.x)
+        val downRow = rowsState.rowAt(down.position.y)
+        val resizable = resizableIndex()
+        val note = resizable?.let(notes()::getOrNull)
 
-        if (selected != null && note != null && rowsState.midiAt(down.position.y) == note.midi) {
+        if (resizable != null && note != null && rowsState.midiAt(down.position.y) == note.midi) {
             val outer = EDGE_TOUCH_RADIUS.toPx()
             val inner = edgeTouchRadiusPx(clipWidthPx = endX(note) - startX(note), maxRadiusPx = outer)
             val x = down.position.x
             // 바로 뒤에 붙은 음표를 누른 것은 끝을 잡은 것이 아니다
-            val isOnOtherNote = noteAt(down.position).let { it != null && it != selected }
+            val isOnOtherNote = noteAt(down.position).let { it != null && it != resizable }
             if (!isOnOtherNote && x in endX(note) - inner..endX(note) + outer) {
-                when (awaitPress(down)) {
-                    Press.Tap -> if (x > endX(note)) onTapEmpty(tickAt(x), note.midi) else onTapNote(selected)
-                    Press.Drag -> {
-                        val downTick = tickAt(x)
-                        trackGrab(down, viewport, autoScroller, rowsState::pan, onGrabEnded) {
-                            onDragNoteEnd(selected, tickAt(it.x) - downTick)
-                        }
+                val isOutside = x > endX(note)
+                when (awaitPress(down, isLongPressable = isOutside)) {
+                    Press.Tap -> if (isOutside) onTapEmpty(downTick, note.midi) else onTapNote(resizable)
+                    Press.Drag -> trackGrab(down, viewport, autoScroller, rowsState::pan, onGrabEnded) {
+                        onDragNoteEnd(resizable, tickAt(it.x) - downTick)
                     }
 
+                    Press.Long -> trackSelectionBox(down)
                     Press.Other -> panAndZoom(viewport, rowsState::pan)
                 }
                 return@awaitEachGesture
             }
         }
 
-        val downTick = tickAt(down.position.x)
         // 겹친 음표를 다시 끌 때 밑에 있는 것이 딸려 오지 않게, 고른 음표를 먼저 본다
-        val isOnSelected = note != null && note.midi == rowsState.midiAt(down.position.y) &&
-            downTick in note.startTick until note.endTick
-        val index = if (isOnSelected) selected else noteAt(down.position)
-        val press = awaitPress(down)
+        val index = selectedIndices().firstOrNull {
+            val selected = notes().getOrNull(it)
+            selected != null && selected.midi == rowsState.midiAt(down.position.y) &&
+                downTick in selected.startTick until selected.endTick
+        } ?: noteAt(down.position)
+        // 음표 위에서는 잠깐 머문 뒤에 끌어도 그 음표를 옮긴다
+        val press = awaitPress(down, isLongPressable = index == null)
         when {
+            press == Press.Long -> trackSelectionBox(down)
             press == Press.Tap && index != null -> onTapNote(index)
             press == Press.Tap -> onTapEmpty(downTick, rowsState.midiAt(down.position.y))
             press == Press.Drag && index != null -> trackGrab(down, viewport, autoScroller, rowsState::pan, onGrabEnded) {
-                onDragNote(index, tickAt(it.x) - downTick, rowsState.visibleMidiAt(it.y))
+                onDragNote(index, tickAt(it.x) - downTick, rowsState.visibleRowAt(it.y) - downRow)
             }
 
             else -> panAndZoom(viewport, rowsState::pan)
@@ -129,10 +149,18 @@ internal fun List<MelodyNote>.indexTouchedAt(tick: Int, midi: Int, gridTick: Int
         ?.index
 }
 
-private enum class Press { Tap, Drag, Other }
+private enum class Press { Tap, Drag, Long, Other }
 
-/** 움직이지 않고 떼면 [Press.Tap], 한 손가락으로 움직이면 그 자리에서 [Press.Drag] 다. 손가락이 더 닿으면 [Press.Other] 다. */
-private suspend fun AwaitPointerEventScope.awaitPress(down: PointerInputChange): Press {
+/**
+ * 움직이지 않고 떼면 [Press.Tap], 한 손가락으로 움직이면 그 자리에서 [Press.Drag] 다. 손가락이 더 닿으면 [Press.Other] 다.
+ * [isLongPressable] 이면 움직이지 않고 오래 누르고 있을 때 [Press.Long] 이다.
+ */
+private suspend fun AwaitPointerEventScope.awaitPress(down: PointerInputChange, isLongPressable: Boolean = false): Press {
+    if (!isLongPressable) return awaitRelease(down)
+    return withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { awaitRelease(down) } ?: Press.Long
+}
+
+private suspend fun AwaitPointerEventScope.awaitRelease(down: PointerInputChange): Press {
     while (true) {
         val event = awaitPointerEvent()
         val change = event.changes.firstOrNull { it.id == down.id } ?: return Press.Other

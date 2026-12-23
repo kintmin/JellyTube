@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
+import com.kintmin.presentation.ui.melody_edit.rowOf
 
 data class MelodyRollRow(val midi: Int, val label: String?, val isShaded: Boolean)
 
@@ -59,11 +60,13 @@ class MelodyRollRowsState(
 
     fun topOf(row: Int): Float = row * rowHeightPx - offsetPx
 
-    fun rowOf(midi: Int): Int = rows.indexOfFirst { it.midi == midi }
+    fun rowOf(midi: Int): Int = rows.rowOf(midi)
 
-    fun midiAt(y: Float): Int = rows[((y + offsetPx) / rowHeightPx).toInt().coerceIn(rows.indices)].midi
+    fun rowAt(y: Float): Int = ((y + offsetPx) / rowHeightPx).toInt().coerceIn(rows.indices)
 
-    fun visibleMidiAt(y: Float): Int = midiAt(y.coerceIn(0f, (heightPx - 1).coerceAtLeast(0f)))
+    fun visibleRowAt(y: Float): Int = rowAt(y.coerceIn(0f, (heightPx - 1).coerceAtLeast(0f)))
+
+    fun midiAt(y: Float): Int = rows[rowAt(y)].midi
 }
 
 /** 처음 열 때 화면 가운데에 둘 음. 이미 찍은 음이 있으면 그 음들이 보이게 한다. */

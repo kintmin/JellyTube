@@ -140,6 +140,13 @@ class TimelineViewportState(
         visibleStartMs = (positionMs - leftMarginMs).coerceIn(0f, maxStartMs())
     }
 
+    /** [startMs]..[endMs] 가 다 보이지 않으면 그 앞쪽이 화면 왼쪽에 오게 옮긴다. */
+    fun reveal(startMs: Long, endMs: Long) {
+        if (widthPx <= 0f || startMs >= visibleStartMs && endMs <= visibleEndMs) return
+        isFollowPaused = true
+        visibleStartMs = (startMs - widthPx * msPerPx * FOLLOW_LEFT_MARGIN_RATIO).coerceIn(0f, maxStartMs())
+    }
+
     /** 0초 앞은 보여주지 않고, 오른쪽은 최대 축소 범위까지만 이동한다. */
     private fun maxStartMs(): Float =
         (contentMs * maxVisibleRatio - widthPx * msPerPx).coerceAtLeast(0f)

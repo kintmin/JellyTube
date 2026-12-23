@@ -27,11 +27,14 @@ sealed interface MelodyEditIntent {
     data class OnTapKey(val midi: Int) : MelodyEditIntent
     data class OnTapNote(val index: Int) : MelodyEditIntent
     data class OnTapEmpty(val tick: Int, val midi: Int) : MelodyEditIntent
-    /** [deltaTick] 은 잡은 자리에서 손가락이 옆으로 움직인 거리다. */
-    data class OnDragNote(val index: Int, val deltaTick: Int, val midi: Int) : MelodyEditIntent
+    /** 잡은 자리에서 손가락이 옆으로 [deltaTick], 아래로 [deltaRow] 줄 움직였다. 고른 음표를 잡았으면 고른 것이 모두 움직인다. */
+    data class OnDragNote(val index: Int, val deltaTick: Int, val deltaRow: Int) : MelodyEditIntent
     data class OnDragNoteEnd(val index: Int, val deltaTick: Int) : MelodyEditIntent
     data object OnGrabEnded : MelodyEditIntent
-    data object OnClickDeleteNote : MelodyEditIntent
+    data class OnDragSelectionBox(val box: MelodySelectionBox) : MelodyEditIntent
+    data object OnSelectionBoxEnded : MelodyEditIntent
+    data object OnClickDeleteNotes : MelodyEditIntent
+    data object OnClickDuplicateNotes : MelodyEditIntent
 
     data class OnSelectClip(val index: Int?) : MelodyEditIntent
     data class OnDragClipEdge(val index: Int, val edge: AudioEditTimeline.Edge, val ms: Long) : MelodyEditIntent

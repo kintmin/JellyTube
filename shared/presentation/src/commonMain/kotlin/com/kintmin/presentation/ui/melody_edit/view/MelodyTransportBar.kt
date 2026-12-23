@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Merge
@@ -86,7 +87,7 @@ internal fun MelodyAudioToolRow(
     }
 }
 
-/** 음표를 찍는 간격, 다음에 찍을 음표의 길이, 고른 음표 지우기. */
+/** 음표를 찍는 간격과 다음에 찍을 음표의 길이, 고른 음표에 하는 일. */
 @Composable
 internal fun MelodyNoteToolRow(
     data: MelodyEditUiState,
@@ -112,20 +113,39 @@ internal fun MelodyNoteToolRow(
                 )
             }
         }
-        if (data.openedLayer?.instrument?.isDrums == false) {
-            Text(
-                modifier = Modifier.padding(start = 8.dp),
-                text = "새 음표 ${beatLabelOf(data.newNoteLengthTick)}",
-                style = MaterialTheme.typography.labelMedium,
-            )
+        val selectedCount = data.selectedNoteIndices.size
+        val status = when {
+            selectedCount > 1 -> "음표 ${selectedCount}개"
+            data.openedLayer?.instrument?.isDrums == false -> "새 음표 ${beatLabelOf(data.newNoteLengthTick)}"
+            else -> null
+        }
+        if (status != null) {
+            Text(modifier = Modifier.padding(start = 8.dp), text = status, style = MaterialTheme.typography.labelMedium)
         }
         IconButton(
-            onClick = { sendIntent(MelodyEditIntent.OnClickDeleteNote) },
-            enabled = data.selectedNoteIndex != null,
+            onClick = { sendIntent(MelodyEditIntent.OnClickDuplicateNotes) },
+            enabled = selectedCount > 0,
+        ) {
+            Icon(imageVector = Icons.Rounded.ContentCopy, contentDescription = "고른 음표 복제")
+        }
+        IconButton(
+            onClick = { sendIntent(MelodyEditIntent.OnClickDeleteNotes) },
+            enabled = selectedCount > 0,
         ) {
             Icon(imageVector = Icons.Rounded.DeleteOutline, contentDescription = "고른 음표 지우기")
         }
     }
+}
+
+/** 길게 누르기는 눈에 보이지 않아 쓰는 법을 적어 둔다. */
+@Composable
+internal fun MelodyNoteSelectHint(modifier: Modifier = Modifier) {
+    Text(
+        modifier = modifier.padding(horizontal = 16.dp),
+        text = "빈칸을 길게 누른 채 끌면 여러 음표를 고릅니다.",
+        style = MaterialTheme.typography.bodySmall,
+        color = JellyTubeTheme.colors.contentMuted,
+    )
 }
 
 private fun beatLabelOf(tick: Int): String =
@@ -145,6 +165,12 @@ private fun MelodyNoteToolRowPreview() {
     JellyTubeTheme {
         MelodyNoteToolRow(modifier = Modifier.fillMaxWidth(), data = MelodyEditUiState.getMock().copy(openedLayerIndex = 0), sendIntent = {})
     }
+}
+
+@Preview
+@Composable
+private fun MelodyNoteSelectHintPreview() {
+    JellyTubeTheme { MelodyNoteSelectHint() }
 }
 
 @Preview
