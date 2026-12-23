@@ -15,6 +15,7 @@ import com.kintmin.log.model.ErrorLog
 class CreateLyricsVariantUseCase(
     private val audioMediaRepository: AudioMediaRepository,
     private val lyricsTranslationRepository: LyricsTranslationRepository,
+    private val getLyricsSongLanguage: GetLyricsSongLanguageUseCase,
     private val parseLyricsUseCase: ParseLyricsUseCase,
     private val serializeLyricsUseCase: SerializeLyricsUseCase,
     private val appLog: AppLog,
@@ -33,17 +34,20 @@ class CreateLyricsVariantUseCase(
         val sourceText = parsedLines.joinToString("\n") { it.text }
         val convertedText = when (variant) {
             LyricsVariant.TRANSLATION ->
-                lyricsTranslationRepository.translate(sourceText).getOrThrow()
+                lyricsTranslationRepository.translate(sourceText, getLyricsSongLanguage(parsedLines)).getOrThrow()
 
             LyricsVariant.TRANSLITERATION ->
                 lyricsTranslationRepository.transliterate(sourceText).getOrThrow()
         }
 
-        // 엔진 결과를 원본 줄 순서에 맞춰 정렬한다. (줄 수가 어긋나면 원본 텍스트로 대체)
+        // 엔진 결과를 원본 줄 순서에 맞춰 정렬한다. (줄 수가 어긋나면 비운다)
         val convertedLines = convertedText.split("\n")
+        // 원문과 같은 줄은 화면에 같은 글이 두 번 나오지 않게 비운다.
         val variantLines = parsedLines.mapIndexed { index, line ->
-            line.copy(text = convertedLines.getOrElse(index) { line.text })
+            line.copy(text = convertedLines.getOrNull(index)?.takeIf { it.trim() != line.text }.orEmpty())
         }
+        // 빈 결과가 이미 만들어 둔 것을 덮지 않게 한다.
+        if (variantLines.all { it.text.isBlank() }) error("원문에서 바뀐 줄이 없습니다.")
 
         val synced = parsedLines.any { it.timeMs != null }
         val outputText = if (synced) {

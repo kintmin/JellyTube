@@ -18,21 +18,35 @@ enum LyricsTranslatorBridgeError: LocalizedError {
 /// `TranslationSession` 은 `.translationTask` 가 붙은 뷰에서만 나온다. 요청은 [LyricsTranslationHost] 에 쌓는다.
 final class LyricsTranslatorBridgeImpl: IosLyricsTranslatorBridge {
 
-    func __translateToKorean(
+    func __supportedTranslationLanguages(
+        completionHandler: @escaping @Sendable ([String]?, Error?) -> Void
+    ) {
+        Task { @MainActor in
+            let languages = await LanguageAvailability().supportedLanguages
+            completionHandler(languages.map(\.maximalIdentifier), nil)
+        }
+    }
+
+    func __translateLyrics(
         lines: [String],
         sourceLanguage: String,
+        targetLanguage: String,
         completionHandler: @escaping @Sendable ([String]?, Error?) -> Void
     ) {
         Task { @MainActor in
             let availability = await LanguageAvailability().status(
                 from: Locale.Language(identifier: sourceLanguage),
-                to: Locale.Language(identifier: "ko")
+                to: Locale.Language(identifier: targetLanguage)
             )
             guard availability != .unsupported else {
                 completionHandler(lines, nil)
                 return
             }
-            LyricsTranslationHost.shared.enqueue(lines: lines, sourceLanguage: sourceLanguage) { result in
+            LyricsTranslationHost.shared.enqueue(
+                lines: lines,
+                sourceLanguage: sourceLanguage,
+                targetLanguage: targetLanguage
+            ) { result in
                 switch result {
                 case .success(let translated): completionHandler(translated, nil)
                 case .failure(let error): completionHandler(nil, error)
@@ -54,6 +68,7 @@ final class LyricsTranslationHost: ObservableObject {
     private struct Job {
         let lines: [String]
         let sourceLanguage: String
+        let targetLanguage: String
         let completion: (Result<[String], Error>) -> Void
     }
 
@@ -75,9 +90,15 @@ final class LyricsTranslationHost: ObservableObject {
     func enqueue(
         lines: [String],
         sourceLanguage: String,
+        targetLanguage: String,
         completion: @escaping (Result<[String], Error>) -> Void
     ) {
-        pending.append(Job(lines: lines, sourceLanguage: sourceLanguage, completion: completion))
+        pending.append(Job(
+            lines: lines,
+            sourceLanguage: sourceLanguage,
+            targetLanguage: targetLanguage,
+            completion: completion
+        ))
         startNextIfIdle()
     }
 
@@ -122,7 +143,7 @@ final class LyricsTranslationHost: ObservableObject {
 
         let next = TranslationSession.Configuration(
             source: Locale.Language(identifier: job.sourceLanguage),
-            target: Locale.Language(identifier: "ko")
+            target: Locale.Language(identifier: job.targetLanguage)
         )
         // 같은 언어쌍이면 값이 같아 `.translationTask` 가 다시 돌지 않는다. invalidate 로 판을 바꾼다.
         if configuration == next {

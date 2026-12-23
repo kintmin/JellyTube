@@ -9,6 +9,7 @@ import com.kintmin.data.bridge.IosYoutubeTransferBridge
 import com.kintmin.data.device.DeviceStatus
 import com.kintmin.data.device.DeviceStatusImpl
 import com.kintmin.data.device.localDeviceName
+import com.kintmin.data.device.systemLanguageTag
 import com.kintmin.data.engine.aac_encoder.AacEncoder
 import com.kintmin.data.engine.aac_encoder.AacEncoderImpl
 import com.kintmin.data.engine.melody_sound.MelodySoundOpener
@@ -73,7 +74,7 @@ fun dataIosModule(
         // 브릿지 자체도 꺼낼 수 있어야 한다 — 끝난 전송 목록처럼 다운로더 밖의 일이 있다.
         single<IosYoutubeTransferBridge> { youtubeTransferBridge }
     }
-    single { LyricsTranslator(IosLyricsTranslationEngine(lyricsTranslatorBridge)) }
+    single { LyricsTranslator(IosLyricsTranslationEngine(lyricsTranslatorBridge), ::systemLanguageTag) }
     single<LyricsTransliterator> {
         val client = get<HttpClient>()
         val directory = downloadedAssetsDirectory(get())

@@ -4,6 +4,7 @@ import androidx.core.net.toUri
 import com.kintmin.data.device.DeviceStatus
 import com.kintmin.data.device.DeviceStatusImpl
 import com.kintmin.data.device.localDeviceName
+import com.kintmin.data.device.systemLanguageTag
 import com.kintmin.data.engine.aac_encoder.AacEncoder
 import com.kintmin.data.engine.aac_encoder.AacEncoderImpl
 import com.kintmin.data.engine.melody_sound.MelodySoundOpener
@@ -61,7 +62,7 @@ val dataAndroidModule: Module = module {
     single<BackupFolderAccess> { TreeBackupFolderAccess(androidContext()) }
     single {
         val directory = androidContext().noBackupFilesDir.toOkioPath() / "translation"
-        LyricsTranslator(BergamotLyricsTranslationEngine(directory, get()))
+        LyricsTranslator(BergamotLyricsTranslationEngine(directory, get()), ::systemLanguageTag)
     }
     single<LyricsTransliterator> {
         val directory = androidContext().noBackupFilesDir.toOkioPath()
