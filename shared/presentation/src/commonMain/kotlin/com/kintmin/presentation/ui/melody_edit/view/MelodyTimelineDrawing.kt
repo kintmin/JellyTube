@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.melody_edit.view
 
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -7,9 +8,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.color.JellyTubeColors
 import com.kintmin.domain.melody_studio.model.MelodyNote
+import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.presentation.gesture.timeline.TimelineViewportState
 import com.kintmin.presentation.ui.karaoke_pitch.NOTE_SELECTION_FILL_ALPHA
+import com.kintmin.presentation.ui.melody_edit.GHOST_NOTE_ALPHA
 import com.kintmin.presentation.ui.melody_edit.MelodySelectionBox
 
 /** 이보다 촘촘하면 선이 면처럼 보여 그리지 않는다. */
@@ -36,6 +39,29 @@ internal fun DrawScope.drawGridLines(
         }
         drawLine(color, Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
         tick += step
+    }
+}
+
+/** 다른 레이어의 음표. 잡히지 않으므로 고치는 음표와 헷갈리지 않게 색을 뺀다. */
+internal fun DrawScope.drawGhostNotes(
+    layers: List<MelodyNoteLayer>,
+    viewport: TimelineViewportState,
+    rowsState: MelodyRollRowsState,
+    score: MelodyScore,
+    colors: JellyTubeColors,
+) {
+    val color = colors.contentFaint.copy(alpha = GHOST_NOTE_ALPHA)
+    val inset = 2.dp.toPx()
+    val corner = CornerRadius(4.dp.toPx())
+    layers.forEach { layer ->
+        layer.notes.forEach { note ->
+            val left = viewport.xOf(score.msOf(note.startTick))
+            val right = viewport.xOf(score.msOf(note.endTick))
+            val top = rowsState.topOf(rowsState.rowOf(note.midi)) + inset
+            val barSize = Size((right - left - 1.dp.toPx()).coerceAtLeast(2f), rowsState.rowHeightPx - inset * 2)
+            if (right < 0 || left > size.width || top > size.height || top + barSize.height < 0) return@forEach
+            drawRoundRect(color, Offset(left, top), barSize, corner)
+        }
     }
 }
 

@@ -120,6 +120,7 @@ private fun RollCanvas(
     val currentData by rememberUpdatedState(data)
     val currentLayer by rememberUpdatedState(layer)
     val haptic = LocalHapticFeedback.current
+    val ghostLayers = data.ghostLayers
     Canvas(
         modifier = modifier
             .clipToBounds()
@@ -152,6 +153,7 @@ private fun RollCanvas(
             if (row.isShaded) drawRect(colors.subtleFill, Offset(0f, top), Size(size.width, rowHeight))
         }
         drawGridLines(viewport, data.score, data.grid.tick, colors)
+        drawGhostNotes(ghostLayers, viewport, rowsState, data.score, colors)
 
         val now = positionMs.value
         val inset = 2.dp.toPx()
