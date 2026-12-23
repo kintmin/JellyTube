@@ -9,7 +9,10 @@ import com.kintmin.domain.chord_studio.model.ChordTechnique
 import com.kintmin.domain.chord_studio.model.ChordTechniqueGroup
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.LinkedChord
+import com.kintmin.domain.chord_studio.model.NextChords
+import com.kintmin.domain.chord_studio.rule.arrangedFor
 import com.kintmin.domain.chord_studio.rule.chords
+import com.kintmin.domain.chord_studio.rule.leadingFeeling
 import com.kintmin.domain.chord_studio.rule.recommendChords
 import com.kintmin.domain.chord_studio.rule.recommendNextChords
 import com.kintmin.domain.chord_studio.rule.recommendTechniques
@@ -37,7 +40,11 @@ data class ChordStudioUiState(
     val openedTechnique: ChordTechnique? = null,
 ) {
     val chords: List<ChordKind> = recommendChords(feeling, style)
-    val nextChords: List<LinkedChord> = progression?.let(::recommendNextChords).orEmpty()
+
+    /** 이을 때 따르는 느낌. 고른 것이 없으면 첫 화음의 느낌을 잇는다. */
+    val linkingFeeling: ChordFeeling? = feeling ?: progression?.leadingFeeling.takeIf { style == null }
+    private val allNextChords: List<LinkedChord> by lazy { progression?.let(::recommendNextChords).orEmpty() }
+    val nextChords: NextChords by lazy { allNextChords.arrangedFor(linkingFeeling, style) }
 
     val variation: ChordVariation = chosenVariation ?: ChordVariation(pattern = pattern)
     val varied: ChordSample.Varied? = progression?.let { ChordSample.Varied(it, variation) }
@@ -58,7 +65,9 @@ data class ChordStudioUiState(
     fun chordCount(feeling: ChordFeeling? = this.feeling, style: ChordStyle? = this.style): Int =
         recommendChords(feeling, style).size
 
-    fun nextChordCount(style: ChordStyle): Int = nextChords.count { style in it.styles }
+    /** 지금 고른 것에서 느낌이나 시대, 장르 하나만 바꾸면 그대로 이어 갈 화음 수. */
+    fun nextChordCount(feeling: ChordFeeling? = this.feeling, style: ChordStyle? = this.style): Int =
+        allNextChords.arrangedFor(feeling, style).matching.size
 
     /** 지금 고른 것에서 시대나 장르, 종류 하나만 바꾸면 어울리는 변주 수. */
     fun techniqueCount(style: ChordStyle? = this.style, group: ChordTechniqueGroup? = this.techniqueGroup): Int =

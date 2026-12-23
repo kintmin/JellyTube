@@ -23,7 +23,8 @@ internal val LinkedChord.text: ChordText get() = move?.text ?: chord.kind.text
 internal fun ChordSample.Plain.termIn(style: ChordStyle?): String = when (this) {
     is ChordSample.Single -> listOfNotNull(kind.termIn(style), kind.symbolFrom(chords.first().first().name)).joinToString()
     is ChordSample.Connected -> connection.text.term
-    is ChordSample.Linked -> "${progression.chords.last().label}, ${text.term}"
+    // 기호가 없는 화음은 부르는 말에 이미 용어가 들어 있다.
+    is ChordSample.Linked -> progression.chords.last().label.let { if (it.endsWith(text.term)) it else "$it, ${text.term}" }
 }
 
 /** 시작음까지 부르는 말. 정해진 기호가 없으면 용어로 부른다. */

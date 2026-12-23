@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.chord_studio.model.ChordEvidence
 import com.kintmin.domain.chord_studio.model.ChordImpression
+import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.rule.impression
 import com.kintmin.domain.chord_studio.rule.styles
 import com.kintmin.musictheory.Chord
@@ -26,10 +27,14 @@ import com.kintmin.presentation.ui.chord_studio.text.text
 import com.kintmin.presentation.ui.chord_studio.text.title
 
 @Composable
-internal fun ChordFactsView(chord: Chord, modifier: Modifier = Modifier) {
+internal fun ChordFactsView(chord: Chord, modifier: Modifier = Modifier, previous: Chord? = null) {
     val kind = chord.kind
+    val sharedNotes = chord.notes.filter { it.pitchClass in previous?.pitchClasses.orEmpty() }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         NotesFact(chord = chord, label = "쌓는 방식", value = kind.stack.title)
+        if (sharedNotes.isNotEmpty()) {
+            ChordFact(label = "앞 화음과 같은 음", value = sharedNotes.joinToString { it.label })
+        }
         TritoneFact(kind)
         FeelingFact(kind.impression)
         kind.styles.forEach { (style, evidence) ->
@@ -39,17 +44,18 @@ internal fun ChordFactsView(chord: Chord, modifier: Modifier = Modifier) {
     }
 }
 
-/** 앞 화음에서 [move] 로 [chord] 에 넘어온 것을 설명한다. */
+/** 앞 화음에서 이름 붙은 길로 넘어온 것을 설명한다. */
 @Composable
-internal fun ChordMoveFactsView(chord: Chord, move: ChordMove, modifier: Modifier = Modifier) {
+internal fun ChordMoveFactsView(link: LinkedChord, modifier: Modifier = Modifier) {
+    val kind = link.chord.kind
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        NotesFact(chord = chord, label = "화음의 종류", value = chord.kind.text.term)
-        TritoneFact(chord.kind)
-        FeelingFact(move.impression)
-        move.styles.entries.groupBy({ it.value }, { it.key }).forEach { (evidence, styles) ->
+        NotesFact(chord = link.chord, label = "화음의 종류", value = kind.text.term)
+        TritoneFact(kind)
+        FeelingFact(link.impression)
+        link.styles.entries.groupBy({ it.value }, { it.key }).forEach { (evidence, styles) ->
             ChordFact(label = "즐겨 쓴 시대와 장르", value = styles.joinToString { it.label }, evidence = evidence)
         }
-        EvidenceFact(move.styles.values + move.impression.evidence)
+        EvidenceFact(link.styles.values + link.impression.evidence)
     }
 }
 
@@ -118,8 +124,7 @@ private fun ChordFactsViewPreview() {
 private fun ChordMoveFactsViewPreview() {
     JellyTubeTheme {
         ChordMoveFactsView(
-            chord = Chord(PitchName(PitchLetter.G), ChordKind.DOMINANT_7),
-            move = ChordMove.HOME_DOMINANT,
+            link = LinkedChord(Chord(PitchName(PitchLetter.G), ChordKind.DOMINANT_7), ChordMove.HOME_DOMINANT),
         )
     }
 }

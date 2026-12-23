@@ -164,7 +164,7 @@ fun ChordStudioScreen(
                         )
                     },
                     options = { LinkOptionsView(modifier = it, progression = progression, data = data, sendIntent = sendIntent) },
-                    listState = key(progression, data.style.takeIf { isSideBySide }) { rememberLazyListState() },
+                    listState = key(progression, listOf(data.feeling, data.style).takeIf { isSideBySide }) { rememberLazyListState() },
                     bottomPadding = innerPadding.calculateBottomPadding(),
                 ) {
                     nextChordItems(progression = progression, data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)
@@ -241,6 +241,18 @@ private fun ChordStudioScreenLinkingPreview() {
                 style = ChordGenre.POP,
                 progression = ChordProgression(ChordKind.MAJOR),
             ),
+            sendIntent = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun ChordStudioScreenLinkingFeelingPreview() {
+    JellyTubeTheme {
+        ChordStudioScreen(
+            navigateToBack = {},
+            data = ChordStudioUiState(stage = Stage.LINKING, progression = ChordProgression(ChordKind.DREAM)),
             sendIntent = {},
         )
     }

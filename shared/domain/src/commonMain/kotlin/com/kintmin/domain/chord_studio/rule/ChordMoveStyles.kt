@@ -20,10 +20,15 @@ import com.kintmin.domain.chord_studio.model.ChordStyle
 import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.musictheory.ChordMove
 
-val LinkedChord.styles: Map<ChordStyle, ChordEvidence> get() = move?.styles.orEmpty()
+/** 이 연결이 유행한 시대와 흔히 쓰이는 장르. 장단을 가를 수 없는 화음은 화음 자체가 쓰인 때도 함께 담는다. */
+val LinkedChord.styles: Map<ChordStyle, ChordEvidence>
+    get() {
+        val stylesOfMove = move?.styles ?: return chord.kind.styles
+        return if (chord.kind.quality == null) chord.kind.styles + stylesOfMove else stylesOfMove
+    }
 
-/** 이렇게 잇는 방식이 생겨났거나 유행한 시대와 흔히 쓰이는 장르. */
-val ChordMove.styles: Map<ChordStyle, ChordEvidence>
+/** 이렇게 잇는 방식이 생겨났거나 유행한 시대와 흔히 쓰이는 장르. 도착한 화음이 정하는 길이면 null 이다. */
+val ChordMove.styles: Map<ChordStyle, ChordEvidence>?
     get() = when (this) {
         ChordMove.MINOR_PLAGAL_RETURN -> mapOf(ROMANTIC to LITERATURE, SCREEN to LITERATURE)
         ChordMove.AUTHENTIC_CADENCE -> mapOf(BAROQUE to LITERATURE, CLASSICAL to LITERATURE, POP to CONVENTION)
@@ -40,7 +45,7 @@ val ChordMove.styles: Map<ChordStyle, ChordEvidence>
         ChordMove.DOMINANT_SUSPENSION_RESOLUTION -> mapOf(JAZZ to LITERATURE, SOUL to CONVENTION)
         ChordMove.SUSPENDED_CADENCE -> mapOf(JAZZ to CONVENTION, SOUL to CONVENTION)
         ChordMove.SUSPENDED_NINTH_CADENCE -> mapOf(JAZZ to CONVENTION, SOUL to CONVENTION)
-        ChordMove.RETURN -> emptyMap()
+        ChordMove.RETURN -> null
         ChordMove.DOMINANT -> mapOf(BAROQUE to LITERATURE, CLASSICAL to LITERATURE, POP to CONVENTION, ROCK to STATISTICS)
         ChordMove.DOMINANT_SEVENTH -> mapOf(BAROQUE to LITERATURE, CLASSICAL to LITERATURE)
         ChordMove.SUBDOMINANT -> mapOf(CLASSICAL to LITERATURE, POP to CONVENTION, ROCK to STATISTICS)
@@ -77,8 +82,8 @@ val ChordMove.styles: Map<ChordStyle, ChordEvidence>
         ChordMove.MINOR_TWO_FIVE -> mapOf(JAZZ to LITERATURE)
         ChordMove.HOME_DOMINANT -> mapOf(BAROQUE to LITERATURE, CLASSICAL to LITERATURE, JAZZ to CONVENTION, POP to CONVENTION)
         ChordMove.AUGMENTED_TO_MINOR -> mapOf(ROMANTIC to LITERATURE)
-        ChordMove.NEAREST_MAJOR -> emptyMap()
-        ChordMove.NEAREST_MINOR -> emptyMap()
+        ChordMove.NEAREST_MAJOR -> null
+        ChordMove.NEAREST_MINOR -> null
         ChordMove.PLANING_UP -> mapOf(IMPRESSIONIST to LITERATURE)
         ChordMove.PLANING_DOWN -> mapOf(IMPRESSIONIST to LITERATURE)
         ChordMove.TWELVE_TONE -> mapOf(MODERN to LITERATURE)

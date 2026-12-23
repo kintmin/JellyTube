@@ -51,4 +51,26 @@ class ChordTest {
         assertEquals(onC.pitchClasses, onE.pitchClasses)
         assertFalse(onC.isEnharmonicWith(onE))
     }
+
+    @Test
+    fun `두 화음 사이의 거리는 움직이는 반음 수이고 어느 쪽에서 재도 같다`() {
+        val c = chord(PitchLetter.C, 0, ChordKind.MAJOR)
+        val cMinor = chord(PitchLetter.C, 0, ChordKind.MINOR)
+        val cAugmented = chord(PitchLetter.C, 0, ChordKind.AUGMENTED)
+        val aMinor = chord(PitchLetter.A, 0, ChordKind.MINOR)
+
+        assertEquals(0, cAugmented.distanceTo(chord(PitchLetter.E, 0, ChordKind.AUGMENTED)))
+        assertEquals(c.distanceTo(cMinor) * 2, c.distanceTo(aMinor))
+        assertEquals(c.distanceTo(aMinor), aMinor.distanceTo(c))
+    }
+
+    @Test
+    fun `나란한 조의 화음은 같은 장음계에 들고 근음이 반음 떨어진 화음은 들지 않는다`() {
+        val c = chord(PitchLetter.C, 0, ChordKind.MAJOR)
+
+        listOf(chord(PitchLetter.A, 0, ChordKind.MINOR), chord(PitchLetter.D, 0, ChordKind.MINOR_7))
+            .forEach { assertTrue(c.sharesScaleWith(it), "$it") }
+        listOf(chord(PitchLetter.D, -1, ChordKind.MAJOR), chord(PitchLetter.C, 0, ChordKind.MINOR))
+            .forEach { assertFalse(c.sharesScaleWith(it), "$it") }
+    }
 }

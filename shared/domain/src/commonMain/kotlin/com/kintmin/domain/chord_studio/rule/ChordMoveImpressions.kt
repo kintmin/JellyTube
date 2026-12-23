@@ -15,10 +15,17 @@ import com.kintmin.domain.chord_studio.model.ChordFeeling.SCARY
 import com.kintmin.domain.chord_studio.model.ChordFeeling.STRANGE
 import com.kintmin.domain.chord_studio.model.ChordFeeling.TENSE
 import com.kintmin.domain.chord_studio.model.ChordImpression
+import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.musictheory.ChordMove
 
-/** 앞 화음에서 이 길로 넘어갈 때의 느낌. 같은 화음도 어디서 왔느냐에 따라 다르게 들린다. */
-val ChordMove.impression: ChordImpression
+/** 앞 화음에서 이어 들을 때의 느낌. */
+val LinkedChord.impression: ChordImpression get() = impressionOfMove ?: chord.kind.impression
+
+/** 넘어가는 길이 만든 느낌. 장단을 가를 수 없는 화음은 어디서 와도 제 소리가 먼저 들리므로 null 이다. */
+internal val LinkedChord.impressionOfMove: ChordImpression? get() = move?.impression?.takeIf { chord.kind.quality != null }
+
+/** 앞 화음에서 이 길로 넘어갈 때의 느낌. 어디에나 닿을 수 있어 도착한 화음이 느낌을 정하는 길이면 null 이다. */
+val ChordMove.impression: ChordImpression?
     get() = when (this) {
         ChordMove.MINOR_PLAGAL_RETURN -> ChordImpression(listOf(NOSTALGIC), ANALYSIS)
         ChordMove.AUTHENTIC_CADENCE -> ChordImpression(listOf(COZY), CONVENTION)
@@ -33,7 +40,7 @@ val ChordMove.impression: ChordImpression
         ChordMove.DOMINANT_SUSPENSION_RESOLUTION -> ChordImpression(listOf(TENSE), LITERATURE)
         ChordMove.SUSPENDED_CADENCE -> ChordImpression(listOf(COZY), CONVENTION)
         ChordMove.SUSPENDED_NINTH_CADENCE -> ChordImpression(listOf(COZY), CONVENTION)
-        ChordMove.RETURN -> ChordImpression(listOf(COZY), CONVENTION)
+        ChordMove.RETURN -> null
         ChordMove.DOMINANT -> ChordImpression(listOf(BRIGHT), CONVENTION)
         ChordMove.DOMINANT_SEVENTH -> ChordImpression(listOf(TENSE), CONVENTION)
         ChordMove.SUBDOMINANT -> ChordImpression(listOf(COZY), CONVENTION)
@@ -70,9 +77,9 @@ val ChordMove.impression: ChordImpression
         ChordMove.MINOR_TWO_FIVE -> ChordImpression(listOf(TENSE), CONVENTION)
         ChordMove.HOME_DOMINANT -> ChordImpression(listOf(TENSE), CONVENTION)
         ChordMove.AUGMENTED_TO_MINOR -> ChordImpression(listOf(SAD), CONVENTION)
-        ChordMove.NEAREST_MAJOR -> ChordImpression(listOf(BRIGHT), CONVENTION)
-        ChordMove.NEAREST_MINOR -> ChordImpression(listOf(SAD), CONVENTION)
+        ChordMove.NEAREST_MAJOR -> null
+        ChordMove.NEAREST_MINOR -> null
         ChordMove.PLANING_UP -> ChordImpression(listOf(DREAMY), CONVENTION)
         ChordMove.PLANING_DOWN -> ChordImpression(listOf(TENSE), CONVENTION)
-        ChordMove.TWELVE_TONE -> ChordImpression(listOf(STRANGE), PROPOSAL)
+        ChordMove.TWELVE_TONE -> null
     }

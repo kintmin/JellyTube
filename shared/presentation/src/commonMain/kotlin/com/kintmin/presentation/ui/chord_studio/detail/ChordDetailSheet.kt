@@ -101,14 +101,14 @@ internal fun ChordDetailView(
             }
 
             is ChordSample.Linked -> {
-                val chord = sample.progression.chords.last()
-                val move = sample.progression.links.last().move
-                if (move == null) {
+                val chords = sample.progression.chords
+                val link = sample.progression.links.last().copy(chord = chords.last())
+                if (link.move == null) {
                     // 화음 자체의 설명은 도에서 시작한 음 이름을 말하므로 옮긴 화음에는 쓰지 않는다.
-                    ChordFactsView(chord = chord)
+                    ChordFactsView(chord = link.chord, previous = chords.dropLast(1).lastOrNull())
                 } else {
                     Text(text = text.reason, style = MaterialTheme.typography.bodyMedium)
-                    ChordMoveFactsView(chord = chord, move = move)
+                    ChordMoveFactsView(link = link)
                 }
             }
         }

@@ -119,9 +119,4 @@ private fun canFillTwelve(used: Set<Int>): Boolean =
     used.size == SEMITONES_PER_OCTAVE || triadsOutside(used).any { canFillTwelve(used + it.pitchClasses) }
 
 /** 음을 가장 적게 움직여 닿는 [kind] 화음. */
-private fun Chord.nearest(kind: ChordKind): Chord = TRIADS.filter { it.kind == kind }.minBy { triad ->
-    pitchClasses.sumOf { it.distanceTo(triad.pitchClasses) } + triad.pitchClasses.sumOf { it.distanceTo(pitchClasses) }
-}
-
-private fun Int.distanceTo(others: Set<Int>): Int =
-    others.minOf { minOf((this - it).mod(SEMITONES_PER_OCTAVE), (it - this).mod(SEMITONES_PER_OCTAVE)) }
+private fun Chord.nearest(kind: ChordKind): Chord = TRIADS.filter { it.kind == kind }.minBy { distanceTo(it) }

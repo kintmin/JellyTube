@@ -174,7 +174,7 @@ class ChordStudioViewModelTest {
         val start = ChordProgression(ChordKind.MAJOR)
         val viewModel = viewModel()
         viewModel.sendIntent(ChordStudioIntent.OnStartLinking(start))
-        val (heard, other) = viewModel.uiState.value.nextChords
+        val (heard, other) = viewModel.uiState.value.nextChords.matching
         viewModel.sendIntent(ChordStudioIntent.OnClickSample((start + heard).sampleAt(1)))
 
         viewModel.sendIntent(ChordStudioIntent.OnClickLink(heard))
@@ -194,7 +194,7 @@ class ChordStudioViewModelTest {
             steps += viewModel.uiState.value.progression
         }
         change(ChordStudioIntent.OnStartLinking(ChordProgression(ChordKind.MAJOR)))
-        change(ChordStudioIntent.OnClickLink(viewModel.uiState.value.nextChords.first()))
+        change(ChordStudioIntent.OnClickLink(viewModel.uiState.value.nextChords.matching.first()))
         change(ChordStudioIntent.OnSelectStart(PitchName(PitchLetter.D)))
         change(ChordStudioIntent.OnStartLinking(ChordProgression(ChordKind.MINOR)))
         assertEquals(steps, steps.distinct())
@@ -273,7 +273,7 @@ class ChordStudioViewModelTest {
     fun `다시 이으러 가거나 되돌려도 고른 변주는 남는다`() {
         val viewModel = viewModel()
         viewModel.sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(ChordKind.MAJOR)))
-        viewModel.sendIntent(ChordStudioIntent.OnClickLink(viewModel.uiState.value.nextChords.first()))
+        viewModel.sendIntent(ChordStudioIntent.OnClickLink(viewModel.uiState.value.nextChords.matching.first()))
         viewModel.sendIntent(ChordStudioIntent.OnToggleTechnique(ChordPattern.SWING))
         val variation = viewModel.uiState.value.variation
 

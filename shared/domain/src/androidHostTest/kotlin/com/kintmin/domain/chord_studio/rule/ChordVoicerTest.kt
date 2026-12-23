@@ -5,7 +5,9 @@ import com.kintmin.domain.melody_studio.rule.ChipSynth
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.ChordStack
+import com.kintmin.musictheory.Interval
 import com.kintmin.musictheory.Pitch
+import com.kintmin.musictheory.PitchLetter
 import com.kintmin.musictheory.PitchName
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -45,6 +47,16 @@ class ChordVoicerTest {
             assertEquals("$chord", chord.root, pitches.first().name)
         } else {
             assertEquals("$chord", chord.kind.pitchesFrom(pitches.first()), pitches)
+        }
+    }
+
+    @Test
+    fun `벌린 모양을 지키는 화음을 평행 이동하면 모든 음이 한 걸음만 옮겨진다`() {
+        val step = Interval.MAJOR_SECOND
+        ChordKind.entries.filter { it.stack != ChordStack.THIRDS }.map { Chord(PitchName(PitchLetter.C), it) }.forEach { chord ->
+            val (before, after) = voiceChords(listOf(chord, chord.copy(root = chord.root + step)))
+
+            assertEquals("$chord", before.map { it.midi + step.semitones }, after.map { it.midi })
         }
     }
 

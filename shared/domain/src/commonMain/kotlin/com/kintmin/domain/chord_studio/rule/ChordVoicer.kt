@@ -83,7 +83,7 @@ private fun shape(chord: Chord, previous: List<Pitch>?): List<Pitch> {
     val lowest = chord.kind.lowestPitch(chord.root)
     val ways = listOf(0, -1, 1).map { chord.kind.pitchesFrom(lowest.copy(octave = lowest.octave + it)) }
     val fitting = ways.filter { it.fitsIn(COMFORTABLE_KEYS) }.ifEmpty { ways.filter { it.fitsIn(ALL_KEYS) } }
-    return if (previous == null) fitting.first() else fitting.minBy { abs(it.first().midi - previous.first().midi) }
+    return if (previous == null) fitting.first() else fitting.minBy { distanceBetween(it, previous) }
 }
 
 private fun ChordKind.lowestPitch(root: PitchName): Pitch =

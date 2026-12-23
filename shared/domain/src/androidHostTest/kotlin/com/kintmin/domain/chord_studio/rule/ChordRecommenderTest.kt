@@ -52,7 +52,7 @@ class ChordRecommenderTest {
     fun `시대는 쓰여 온 방식만으로는 붙이지 않는다`() {
         val techniques = ChordPattern.entries + Scale.entries.map(::ScaleChange) + ChordSubstitution.entries
         val allStyles = ChordKind.entries.map { it to it.styles } +
-            ChordMove.entries.map { it to it.styles } +
+            ChordMove.entries.map { it to it.styles.orEmpty() } +
             techniques.map { it to it.styles }
 
         allStyles.forEach { (subject, styles) ->

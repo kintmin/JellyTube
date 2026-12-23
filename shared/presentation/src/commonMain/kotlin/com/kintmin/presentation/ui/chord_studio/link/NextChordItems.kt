@@ -4,7 +4,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
-import com.kintmin.domain.chord_studio.model.ChordStyle
 import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.rule.impression
 import com.kintmin.domain.chord_studio.rule.styles
@@ -13,6 +12,8 @@ import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
 import com.kintmin.presentation.ui.chord_studio.sample.ChordSampleRow
 import com.kintmin.presentation.ui.chord_studio.sample.SamplesHeader
+import com.kintmin.presentation.ui.chord_studio.text.chordsLabel
+import com.kintmin.presentation.ui.chord_studio.text.emptyCombinationOf
 import com.kintmin.presentation.ui.chord_studio.text.label
 import com.kintmin.presentation.ui.chord_studio.text.progression
 import com.kintmin.presentation.ui.chord_studio.text.termIn
@@ -24,18 +25,25 @@ internal fun LazyListScope.nextChordItems(
     hasOptionsAbove: Boolean,
     sendIntent: (ChordStudioIntent) -> Unit,
 ) {
+    val feeling = data.linkingFeeling
     val style = data.style
-    val (favorites, others) = data.nextChords.partition { style == null || style in it.styles }
-    item(key = "favorites") {
+    val (matching, others) = data.nextChords
+    item(key = "matching") {
         SamplesHeader(
-            title = "${progression.chords.last().label} 다음에 올 화음",
-            description = nextChordsDescription(style, hasFavorites = favorites.isNotEmpty()),
+            title = when {
+                feeling == null && style == null -> "${progression.chords.last().label} 다음에 올 화음"
+                style == null -> "${feeling.label} 느낌으로 이어 가기"
+                else -> "${chordsLabel(feeling, style)}으로 이어 가기"
+            },
+            description = data.nextChordsDescription,
             showDivider = hasOptionsAbove,
         )
     }
-    linkRows(favorites, progression, data, sendIntent)
+    linkRows(matching, progression, data, sendIntent)
     if (others.isNotEmpty()) {
-        item(key = "others") { SamplesHeader(title = "그 밖의 연결", showDivider = favorites.isNotEmpty()) }
+        item(key = "others") {
+            SamplesHeader(title = if (style == null) "다른 느낌으로 넘어가기" else "그 밖의 연결", showDivider = true)
+        }
         linkRows(others, progression, data, sendIntent)
     }
     item(key = "connections") {
@@ -59,11 +67,20 @@ internal fun LazyListScope.nextChordItems(
     }
 }
 
-private fun nextChordsDescription(style: ChordStyle?, hasFavorites: Boolean): String = when {
-    style == null -> "누르면 앞 화음과 이어서 들려줍니다."
-    hasFavorites -> "${style.label}에서 즐겨 쓴 연결입니다. 누르면 앞 화음과 이어서 들려줍니다."
-    else -> "이 화음 다음에는 ${style.label}에서 즐겨 쓴 연결이 없습니다."
-}
+private val ChordStudioUiState.nextChordsDescription: String
+    get() {
+        if (feeling != null && style != null && nextChords.matching.isEmpty()) {
+            val reason = emptyCombinationOf(feeling, style)?.reason
+                ?: "같은 화음도 앞에 무엇이 왔느냐에 따라 느낌과 쓰임이 달라집니다."
+            return "이 화음 다음에 이을 ${chordsLabel(feeling, style)}이 없습니다. $reason"
+        }
+        val origin = when {
+            style != null -> "${style.label}에서 즐겨 쓴 화음과 연결입니다."
+            feeling == null && linkingFeeling != null -> "첫 화음의 느낌을 이어 갑니다."
+            else -> null
+        }
+        return listOfNotNull(origin, "누르면 앞 화음과 이어서 들려줍니다.").joinToString(" ")
+    }
 
 private fun LazyListScope.linkRows(
     nexts: List<LinkedChord>,
@@ -86,7 +103,6 @@ private fun LazyListScope.linkRows(
 }
 
 private val LinkedChord.tags: String
-    get() = listOf(
-        move?.impression?.feelings.orEmpty().joinToString { it.label },
-        styles.keys.joinToString { it.label },
-    ).filter { it.isNotEmpty() }.joinToString(" · ")
+    get() = listOf(impression.feelings.joinToString { it.label }, styles.keys.joinToString { it.label })
+        .filter { it.isNotEmpty() }
+        .joinToString(" · ")
