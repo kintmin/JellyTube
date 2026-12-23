@@ -69,10 +69,12 @@ internal class BergamotLyricsTranslationEngine(
                     installedModel(from, to) ?: installModel(from, to) ?: return@withContext lines
                 }
                 loadEngine()
-                BergamotNative.translate(
-                    configs.map { it.encodeToByteArray() }.toTypedArray(),
-                    lines.map { it.encodeToByteArray() }.toTypedArray(),
-                ).map { it.decodeToString() }
+                translateKeepingLatinPhrases(lines, source) { requests ->
+                    BergamotNative.translate(
+                        configs.map { it.encodeToByteArray() }.toTypedArray(),
+                        requests.map { it.encodeToByteArray() }.toTypedArray(),
+                    ).map { it.decodeToString() }
+                }
             }
         }
 
