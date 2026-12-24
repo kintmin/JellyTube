@@ -67,7 +67,7 @@ fun List<LinkedChord>.arrangedAt(
 private fun Chord.isDiatonicIn(tonality: Tonality): Boolean = kind in DIATONIC_KINDS && tonality.pitchClasses.containsAll(pitchClasses)
 
 /** 넘어가는 길에 이름이 있거나 두 화음이 한 조에 드는가. */
-fun Chord.leadsTo(next: Chord): Boolean = next.isMoveFrom(this) && (sharesScaleWith(next) || hasNamedMoveTo(next))
+internal fun Chord.leadsTo(next: Chord): Boolean = next.isMoveFrom(this) && (sharesScaleWith(next) || hasNamedMoveTo(next))
 
 /** 길이 닿는 화음에 음을 더 얹은 것도 같은 구실을 한다. */
 private fun Chord.hasNamedMoveTo(next: Chord): Boolean = ChordMove.entries.any { move ->

@@ -18,6 +18,7 @@ import com.kintmin.musictheory.ChordConnection
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.Scale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
@@ -154,6 +155,28 @@ class ChordPerformerTest {
             assertEquals("$technique", even, uneven)
         }
     }
+
+    @Test
+    fun `화음마다의 길이는 그 화음이 울리기 시작해 다음 화음으로 넘어갈 때까지고, 음을 줄 세우는 방식에는 없다`() =
+        placements.forEach { placement ->
+            sixChords.flatMap { listOf(it, it.uneven) }.forEach { progression ->
+                ChordPattern.entries.forEach { pattern ->
+                    val sample = ChordSample.Varied(progression, ChordVariation(pattern = pattern))
+                    val cues = performChords(sample, pattern, MelodyInstrument.LEAD, placement = placement).cues
+
+                    progression.links.indices.forEach { index ->
+                        val name = "$pattern $index $progression"
+                        val entry = cues.firstOrNull { it.chordIndex == index }
+                        val exit = cues.dropWhile { it != entry }.firstOrNull { it.chordIndex != index }
+                        if (pattern in serialPatterns) {
+                            assertNull(name, sample.ticksOf(index, placement))
+                        } else if (exit != null) {
+                            assertEquals(name, exit.startTick - checkNotNull(entry).startTick, sample.ticksOf(index, placement))
+                        }
+                    }
+                }
+            }
+        }
 
     @Test
     fun `울리는 화음은 시간 순서로 짚는다`() = forEachPossiblePerformance { name, performance ->

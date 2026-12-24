@@ -52,7 +52,19 @@ sealed interface ChordStudioIntent {
     data class OnChangeStage(val stage: ChordStudioUiState.Stage) : ChordStudioIntent
 
     data class OnStartLinking(val progression: ChordProgression) : ChordStudioIntent
+
+    /** 이은 화음 가운데 [index] 번째를 고른다. null 이면 맨 뒤에 이을 화음을 고르러 간다. */
+    data class OnSelectLink(val index: Int?) : ChordStudioIntent
+
+    /** [next] 를 고르는 자리에 놓았다 치고 들려준다. */
+    data class OnClickNext(val next: LinkedChord) : ChordStudioIntent
     data class OnClickLink(val next: LinkedChord) : ChordStudioIntent, ThrottledIntent
+    data object OnInsertLink : ChordStudioIntent, ThrottledIntent
+    data object OnRemoveLink : ChordStudioIntent, ThrottledIntent
+    data class OnMoveLink(val steps: Int) : ChordStudioIntent
+
+    /** 고른 화음을 반 칸씩 [halves] 번 늘인다. */
+    data class OnLengthenLink(val halves: Int) : ChordStudioIntent
     data class OnSelectStart(val start: PitchName) : ChordStudioIntent
     data object OnClickUndo : ChordStudioIntent
     data object OnClickRedo : ChordStudioIntent

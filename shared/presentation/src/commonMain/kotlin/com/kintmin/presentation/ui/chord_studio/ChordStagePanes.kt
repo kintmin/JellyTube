@@ -67,7 +67,10 @@ internal fun ChordStagePanes(
             topBar = topBar,
             pinned = { LinkedChordsView(varied = varied, data = data, sendIntent = sendIntent) },
             options = { LinkOptionsView(modifier = it, progression = progression, data = data, sendIntent = sendIntent) },
-            listState = key(progression, listOf(data.feeling, data.style).takeIf { isSideBySide }) { rememberLazyListState() },
+            // 고른 화음을 고치는 동안에는 보던 곳을 지킨다.
+            listState = key(data.selectedLink ?: progression, listOf(data.feeling, data.style).takeIf { isSideBySide }) {
+                rememberLazyListState()
+            },
             bottomPadding = bottomPadding,
         ) {
             nextChordItems(progression = progression, data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)

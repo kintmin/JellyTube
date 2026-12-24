@@ -74,7 +74,11 @@ fun ChordStudioScreen(
 ) {
     val previousStage = data.stage.previous
     val goBack = {
-        if (previousStage == null) navigateToBack() else sendIntent(ChordStudioIntent.OnChangeStage(previousStage))
+        when {
+            data.selectedLink != null -> sendIntent(ChordStudioIntent.OnSelectLink(null))
+            previousStage == null -> navigateToBack()
+            else -> sendIntent(ChordStudioIntent.OnChangeStage(previousStage))
+        }
     }
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -92,6 +96,9 @@ fun ChordStudioScreen(
             onClickPlay = { sendIntent(ChordStudioIntent.OnClickSample(sample)) },
             onClickStart = (sample as? ChordSample.Single)?.let {
                 { sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(it.chord))) }
+            },
+            onClickReplace = (sample as? ChordSample.Linked)?.takeIf { data.stage != Stage.LINKING }?.let {
+                { sendIntent(ChordStudioIntent.OnSelectLink(it.progression.links.lastIndex)) }
             },
             // 이은 화음은 하나씩 떼지 않고 전체를 붙인다.
             placement = data.placement.takeIf { sample !is ChordSample.Linked },
@@ -124,15 +131,15 @@ fun ChordStudioScreen(
         DetailTopAppBar(
             title = when (data.stage) {
                 Stage.CHOOSING -> name
-                Stage.LINKING -> "화음 잇기"
+                Stage.LINKING -> if (data.selectedLink == null) "화음 잇기" else "바꾸기"
                 Stage.VARYING -> "화음 변주"
                 Stage.CHOOSING_TUNE -> "고르기"
                 Stage.EDITING_TUNE -> "다듬기"
             },
+            // 무엇을 고치는지까지 제목에 적으면 되돌리기 단추에 밀려 가로의 좁은 기둥에서 잘린다.
             overline = when (data.stage) {
                 Stage.CHOOSING -> data.placement?.let { "${it.barLabel}부터" }
-                Stage.LINKING, Stage.VARYING -> data.theme?.label ?: name
-                // 제목에 함께 적으면 되돌리기 단추에 밀려 가로의 좁은 기둥에서 잘린다.
+                Stage.LINKING, Stage.VARYING -> if (data.selectedLink == null) data.theme?.label ?: name else "화음 잇기"
                 Stage.CHOOSING_TUNE, Stage.EDITING_TUNE -> "멜로디 얹기"
             },
             onClickBack = goBack,

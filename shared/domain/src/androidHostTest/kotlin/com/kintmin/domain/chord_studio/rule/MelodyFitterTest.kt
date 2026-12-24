@@ -33,7 +33,7 @@ class MelodyFitterTest {
     @Test
     fun `화음마다 그 화음이 울리는 동안의 멜로디만 함께 들리는 것으로 본다`() = EMPTY_SONGS.forEach { song ->
         val sixChords = POSSIBLE_PROGRESSIONS.first { it.links.size == 6 }
-        listOf(cFG, sixChords.uneven).flatMap { flow -> ChordPattern.FAITHFUL.map { flow to it } }.forEach { (flow, pattern) ->
+        listOf(cFG, sixChords.uneven).flatMap { flow -> ChordPattern.entries.map { flow to it } }.forEach { (flow, pattern) ->
             val cues = performChords(ChordSample.Linked(flow), pattern, MelodyInstrument.LEAD, placement = song.atStart()).cues
             val startTick = song.ticksPerBar
             val notes = cues.zipWithNext { cue, next ->
@@ -45,7 +45,7 @@ class MelodyFitterTest {
                 startTick = startTick,
             )
 
-            flow.links.indices.toList().dropLast(1).forEach { index ->
+            cues.dropLast(1).map { it.chordIndex }.distinct().forEach { index ->
                 assertEquals("$pattern $index", setOf(index), placement.melodyUnder(flow.links, index, pattern)?.under?.keys)
             }
         }

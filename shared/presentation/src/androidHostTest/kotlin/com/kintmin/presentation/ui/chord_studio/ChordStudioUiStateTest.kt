@@ -78,7 +78,8 @@ class ChordStudioUiStateTest {
     @Test
     fun `느낌이나 시대, 장르마다 보이는 수는 그것을 골랐을 때 고를 화음 수와 같다`() {
         fun countOf(state: ChordStudioUiState) = if (state.soFar == null) state.chords.size else state.nextChords.matching.size
-        listOf(ChordStudioUiState(), linkingDream, afterDream).forEach { state ->
+        val replacing = linkingDream.copy(progression = SongTheme.NIGHT_DRIVE.flows.first().progression, selectedLink = 2)
+        listOf(ChordStudioUiState(), linkingDream, afterDream, replacing).forEach { state ->
             ChordFeeling.entries.forEach { feeling ->
                 assertEquals("$feeling", countOf(state.copy(feeling = feeling)), state.chordCount(feeling = feeling))
             }
@@ -92,6 +93,21 @@ class ChordStudioUiStateTest {
     fun `화음은 모두 도에서 시작하고, 만들던 곡에서는 그 곡에 어울리는 음에서 시작한다`() {
         assertEquals(setOf(0), ChordStudioUiState().chords.map { it.root.pitchClass }.toSet())
         assertEquals(6, inFSharp.chords.first { it.kind == ChordKind.MAJOR }.root.pitchClass)
+    }
+
+    @Test
+    fun `이은 화음을 고르면 그 화음과 함께 울릴 멜로디에 맞춰 권한다`() {
+        val inC = listOf(60, 64, 67).map { MelodyNote(2 * barTick, barTick, it) }
+        val placement = checkNotNull(inFSharp.placement)
+        val melody = placement.score.layers.single() as MelodyNoteLayer
+        val state = inFSharp.copy(
+            placement = placement.copy(score = MelodyScore(layers = listOf(melody.copy(notes = melody.notes + inC)))),
+            stage = Stage.LINKING,
+            progression = SongTheme.NIGHT_DRIVE.flows.first().progression,
+        )
+
+        val roots = listOf(0, 1).map { state.copy(selectedLink = it).chordOf(ChordKind.MAJOR).root.pitchClass }
+        assertEquals(listOf(6, 0), roots)
     }
 
     @Test

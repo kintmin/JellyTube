@@ -36,7 +36,7 @@ internal fun VoicedProgression.playSharing(play: VoicedProgression.() -> Phrase)
 }
 
 /** [length] 를 둘로 나누는 자리. 박과 어긋나면 다음 박으로 미룬다. */
-internal fun middleOf(length: Int): Int = (length / 2).let { half -> if (half < BEAT) half else (half + BEAT - 1) / BEAT * BEAT }
+private fun middleOf(length: Int): Int = (length / 2).let { half -> if (half < BEAT) half else (half + BEAT - 1) / BEAT * BEAT }
 
 /** 가운데에 걸친 음은 앞에서 끊고 뒤 화음의 음으로 다시 친다. */
 private fun List<SharedSlot>.splice(first: List<MelodyNote>, second: List<MelodyNote>): List<MelodyNote> {

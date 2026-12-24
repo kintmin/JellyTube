@@ -21,6 +21,7 @@ import com.kintmin.domain.chord_studio.rule.impression
 import com.kintmin.domain.chord_studio.rule.performChords
 import com.kintmin.domain.chord_studio.rule.pitchesIn
 import com.kintmin.domain.chord_studio.rule.place
+import com.kintmin.domain.chord_studio.rule.progression
 import com.kintmin.domain.chord_studio.rule.recommendChords
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
@@ -43,10 +44,12 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -216,7 +219,7 @@ class ChordStudioViewModelTest {
         val viewModel = viewModel()
         viewModel.sendIntent(ChordStudioIntent.OnStartLinking(start))
         val (heard, other) = viewModel.uiState.value.nextChords.matching
-        viewModel.sendIntent(ChordStudioIntent.OnClickSample((start + heard).sampleAt(1)))
+        viewModel.sendIntent(ChordStudioIntent.OnClickNext(heard))
 
         viewModel.sendIntent(ChordStudioIntent.OnClickLink(heard))
         assertTrue(isSounding)
@@ -251,6 +254,165 @@ class ChordStudioViewModelTest {
             assertEquals(step, viewModel.uiState.value.progression)
         }
         assertFalse(viewModel.uiState.value.canRedo)
+    }
+
+    /** 지금 변주로 칠 때 [link] 번째 화음이 울리기 시작하는 자리. */
+    private fun ChordStudioViewModel.startTickOf(link: Int): Int = uiState.value.run {
+        performChords(checkNotNull(varied), pattern, instrument, placement = placement).cues.first { it.chordIndex == link }.startTick
+    }
+
+    private fun themedViewModel(viewModel: ChordStudioViewModel = viewModel()) = viewModel.apply {
+        sendIntent(ChordStudioIntent.OnChooseTheme(SongTheme.RAINY_WINDOW))
+    }
+
+    @Test
+    fun `이을 화음은 앞 화음부터, 테마의 변주와 멜로디로 들려주고 다시 누르면 멈춘다`() {
+        val viewModel = themedViewModel()
+        val (last, varied) = viewModel.uiState.value.run { checkNotNull(progression).links.lastIndex to checkNotNull(varied) }
+        val next = viewModel.uiState.value.nextChords.matching.first()
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickNext(next))
+        assertEquals(scoreOf(varied.copy(progression = varied.progression + next), viewModel), playedScore)
+        assertEquals(playedScore?.msOf(viewModel.startTickOf(last)), positionMs)
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickNext(next))
+        assertFalse(isSounding)
+    }
+
+    @Test
+    fun `고른 화음은 앞 화음부터 들려주고 다음 화음까지 울리면 멈춘다`() {
+        mapOf(viewModel() to 0, openedViewModel() to placement.startTick).forEach { (viewModel, offset) ->
+            themedViewModel(viewModel)
+
+            viewModel.sendIntent(ChordStudioIntent.OnSelectLink(2))
+            val score = checkNotNull(playedScore)
+            fun startMsOf(link: Int) = score.msOf(offset + viewModel.startTickOf(link))
+            assertEquals(startMsOf(1), positionMs)
+
+            positionMs = startMsOf(3)
+            dispatcher.scheduler.advanceTimeBy(1_000)
+            assertEquals(3, viewModel.uiState.value.soundingLink)
+
+            positionMs = startMsOf(4)
+            dispatcher.scheduler.advanceTimeBy(1_000)
+            assertFalse(isSounding)
+        }
+    }
+
+    @Test
+    fun `들어 본 화음으로 바꾸면 끊지 않고, 듣지 않은 화음으로 바꾸면 바꾼 것을 들려준다`() {
+        val viewModel = themedViewModel()
+        fun candidate() = viewModel.uiState.value.nextChords.matching.first()
+        viewModel.sendIntent(ChordStudioIntent.OnSelectLink(2))
+        val heard = candidate()
+        viewModel.sendIntent(ChordStudioIntent.OnClickNext(heard))
+        playedScore = null
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickLink(heard))
+        assertTrue(isSounding)
+        assertNull(playedScore)
+        assertEquals(heard.chord, viewModel.uiState.value.progression?.chords?.get(2))
+
+        val unheard = candidate()
+        viewModel.sendIntent(ChordStudioIntent.OnClickLink(unheard))
+        assertEquals(unheard.chord, viewModel.uiState.value.progression?.chords?.get(2))
+        assertTrue(isSounding)
+        assertEquals(viewModel.uiState.value.varied, viewModel.uiState.value.sounding?.sample)
+    }
+
+    @Test
+    fun `바꾸고 끼우고 옮기고 늘이고 뺀 것을 하나씩 되돌리고 다시 하면 그때 고른 자리도 돌아온다`() {
+        val viewModel = themedViewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnSelectLink(2))
+        fun shown() = viewModel.uiState.value.run { progression to selectedLink }
+        val steps = mutableListOf(shown())
+        fun change(intent: ChordStudioIntent) {
+            viewModel.sendIntent(intent)
+            steps += shown()
+        }
+        change(ChordStudioIntent.OnClickLink(viewModel.uiState.value.nextChords.matching.first()))
+        change(ChordStudioIntent.OnInsertLink)
+        change(ChordStudioIntent.OnMoveLink(steps = 1))
+        change(ChordStudioIntent.OnLengthenLink(halves = 1))
+        change(ChordStudioIntent.OnRemoveLink)
+        assertEquals(steps, steps.distinct())
+
+        steps.dropLast(1).reversed().forEach { step ->
+            viewModel.sendIntent(ChordStudioIntent.OnClickUndo)
+            assertEquals(step, shown())
+        }
+        steps.drop(1).forEach { step ->
+            viewModel.sendIntent(ChordStudioIntent.OnClickRedo)
+            assertEquals(step, shown())
+        }
+    }
+
+    @Test
+    fun `끼운 화음은 앞뒤와 다르게 울리고 바로 이어 고칠 수 있게 골라진다`() {
+        val count = SongTheme.RAINY_WINDOW.flows.first().progression.links.size
+        repeat(count) { index ->
+            val viewModel = themedViewModel()
+            viewModel.sendIntent(ChordStudioIntent.OnSelectLink(index))
+
+            viewModel.sendIntent(ChordStudioIntent.OnInsertLink)
+
+            val roots = checkNotNull(viewModel.uiState.value.progression).chords.map { it.root.pitchClass }
+            assertEquals(count + 1, roots.size)
+            assertEquals(index + 1, viewModel.uiState.value.selectedLink)
+            assertTrue(roots[index + 1] !in listOfNotNull(roots[index], roots.getOrNull(index + 2)))
+        }
+    }
+
+    @Test
+    fun `고칠 수 없는 화음은 그대로 두고 알린다`() {
+        val viewModel = viewModel()
+        val events = mutableListOf<ChordStudioEvent>()
+        // 울리는 동안에는 runTest 의 시계가 끝나지 않는다.
+        val collecting = CoroutineScope(dispatcher).launch { viewModel.eventFlow.collect { events += it } }
+        fun assertRefused(intent: ChordStudioIntent) {
+            val before = viewModel.uiState.value.progression
+            events.clear()
+            viewModel.sendIntent(intent)
+            assertEquals(before, viewModel.uiState.value.progression)
+            assertTrue(events.single() is ChordStudioEvent.ShowToast)
+        }
+        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(ChordKind.MAJOR)))
+        viewModel.sendIntent(ChordStudioIntent.OnSelectLink(0))
+        assertRefused(ChordStudioIntent.OnRemoveLink)
+        assertRefused(ChordStudioIntent.OnLengthenLink(halves = -1))
+
+        viewModel.sendIntent(ChordStudioIntent.OnInsertLink)
+        viewModel.sendIntent(ChordStudioIntent.OnSelectLink(0))
+        assertRefused(ChordStudioIntent.OnLengthenLink(halves = 1))
+        // 같은 것을 잇달아 보내면 연타로 보고 거른다.
+        viewModel.sendIntent(ChordStudioIntent.OnClickLink(viewModel.uiState.value.nextChords.matching.first()))
+        assertRefused(ChordStudioIntent.OnInsertLink)
+        collecting.cancel()
+    }
+
+    @Test
+    fun `길어진 화음 뒤의 화음도 앞 화음부터 들려주고 울리는 것을 짚는다`() {
+        val viewModel = themedViewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnSelectLink(1))
+        viewModel.sendIntent(ChordStudioIntent.OnRemoveLink)
+        val shortened = checkNotNull(viewModel.uiState.value.progression)
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickSample(shortened.sampleAt(2)))
+
+        assertEquals(1, viewModel.uiState.value.soundingLink)
+    }
+
+    @Test
+    fun `변주하다가 화음을 고르면 바꾸러 가고, 다른 단계로 옮기면 고른 것이 풀린다`() {
+        val viewModel = themedViewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnChangeStage(Stage.VARYING))
+        fun shown() = viewModel.uiState.value.run { stage to selectedLink }
+
+        viewModel.sendIntent(ChordStudioIntent.OnSelectLink(1))
+        assertEquals(Stage.LINKING to 1, shown())
+
+        viewModel.sendIntent(ChordStudioIntent.OnChangeStage(Stage.VARYING))
+        assertEquals(Stage.VARYING to null, shown())
     }
 
     @Test
@@ -592,6 +754,9 @@ class ChordStudioViewModelTest {
         fun listen() = viewModel.sendIntent(ChordStudioIntent.OnClickSample(checkNotNull(viewModel.uiState.value.varied)))
 
         listen()
+        assertEquals(placement.score.msOf(placement.startTick - bar), positionMs)
+        positionMs = 0
+        viewModel.sendIntent(ChordStudioIntent.OnSelectLink(0))
         assertEquals(placement.score.msOf(placement.startTick - bar), positionMs)
 
         viewModel.sendIntent(ChordStudioIntent.OnChangeStage(Stage.VARYING))

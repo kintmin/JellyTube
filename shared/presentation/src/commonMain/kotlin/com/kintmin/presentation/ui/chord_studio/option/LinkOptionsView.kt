@@ -2,17 +2,25 @@ package com.kintmin.presentation.ui.chord_studio.option
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.chord_studio.model.ChordProgression
+import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.SongTheme
+import com.kintmin.domain.chord_studio.rule.recolored
+import com.kintmin.domain.chord_studio.rule.ticksOf
+import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.PitchName
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
+import com.kintmin.presentation.ui.chord_studio.link.SelectedChordView
 import com.kintmin.presentation.ui.chord_studio.text.description
 import com.kintmin.presentation.ui.chord_studio.text.symbol
+import com.kintmin.presentation.ui.chord_studio.text.term
 import com.kintmin.presentation.ui.chord_studio.text.text
 
 @Composable
@@ -22,16 +30,41 @@ internal fun LinkOptionsView(
     sendIntent: (ChordStudioIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val selectedLink = data.selectedLink
     Column(modifier = modifier) {
-        data.flow?.let { flow ->
-            DescribedOptionRow(
-                title = "흐름",
-                options = flow.theme.flows,
-                selected = flow,
-                labelOf = { it.text.name },
-                description = flow.text.description,
-                onSelect = { sendIntent(ChordStudioIntent.OnSelectFlow(it)) },
+        if (selectedLink != null) {
+            SelectedChordView(
+                progression = progression,
+                index = selectedLink,
+                lengthTick = remember(data.varied, data.placement, selectedLink) { data.varied?.ticksOf(selectedLink, data.placement) },
+                sendIntent = sendIntent,
             )
+            ChordColorRow(
+                chord = progression.chords[selectedLink],
+                // 고른 색을 다시 누른 것이면 다시 들려주기만 한다.
+                onSelect = { chord ->
+                    sendIntent(
+                        if (chord.kind == progression.chords[selectedLink].kind) {
+                            ChordStudioIntent.OnSelectLink(selectedLink)
+                        } else {
+                            ChordStudioIntent.OnClickLink(LinkedChord(chord, move = null))
+                        },
+                    )
+                },
+            )
+        } else {
+            OptionDescription("이은 화음을 누르면 바꾸고 끼우고 뺄 수 있습니다.")
+            data.theme?.let { theme ->
+                DescribedOptionRow(
+                    title = "흐름",
+                    options = theme.flows,
+                    selected = data.flow,
+                    labelOf = { it.text.name },
+                    description = data.flow?.text?.description
+                        ?: "화음을 바꿔 테마의 흐름과 달라졌습니다. 하나를 고르면 그 흐름의 화음으로 돌아갑니다.",
+                    onSelect = { sendIntent(ChordStudioIntent.OnSelectFlow(it)) },
+                )
+            }
         }
         FeelingRow(
             theme = data.theme,
@@ -46,7 +79,7 @@ internal fun LinkOptionsView(
             onSelect = { sendIntent(ChordStudioIntent.OnSelectStyle(it)) },
         )
         // 만들던 곡의 앞 화음에 이은 것은 통째로 옮기면 거기서 이어지지 않는다.
-        if (progression.preceding.isEmpty()) {
+        if (selectedLink == null && progression.preceding.isEmpty()) {
             PreselectedOptionRow(
                 title = "시작음",
                 options = PitchName.COMMON,
@@ -56,6 +89,41 @@ internal fun LinkOptionsView(
                 onSelect = { sendIntent(ChordStudioIntent.OnSelectStart(it)) },
             )
         }
+    }
+}
+
+/** 고를 색이 하나뿐인 화음에는 없다. */
+@Composable
+private fun ChordColorRow(chord: Chord, onSelect: (Chord) -> Unit) {
+    val colors = remember(chord) { chord.recolored }
+    if (colors.size == 1) return
+    DescribedOptionRow(
+        title = "색",
+        options = colors,
+        selected = colors.first { it.kind == chord.kind },
+        labelOf = { it.kind.text.name },
+        description = "${LinkedChord(chord, move = null).term}. 시작음은 그대로 두고 얹은 음만 바꿉니다.",
+        onSelect = onSelect,
+    )
+}
+
+@Preview
+@Composable
+private fun ChordColorRowPreview() {
+    JellyTubeTheme { Column { ChordColorRow(chord = Chord(PitchName.COMMON.first(), ChordKind.MAJOR_7), onSelect = {}) } }
+}
+
+@Preview
+@Composable
+private fun LinkOptionsViewSelectedPreview() {
+    val theme = SongTheme.RAINY_WINDOW
+    val progression = ChordStudioUiState().songOf(theme).progression
+    JellyTubeTheme {
+        LinkOptionsView(
+            progression = progression,
+            data = ChordStudioUiState(stage = Stage.LINKING, theme = theme, progression = progression, selectedLink = 2),
+            sendIntent = {},
+        )
     }
 }
 

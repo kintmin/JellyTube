@@ -40,7 +40,11 @@ fun recommendNextChords(progression: ChordProgression, melody: HeardMelody? = nu
         )
 }
 
-/** null 은 가리지 않는다는 뜻이다. 고른 것이 없으면 이름 붙은 길과 [melody] 에 어울리는 3화음을 모두 앞에 둔다. */
+/** null 은 가리지 않는다는 뜻이다. */
+fun LinkedChord.matches(feeling: ChordFeeling?, style: ChordStyle?): Boolean =
+    (feeling == null || feeling in impression.feelings) && (style == null || style in styles)
+
+/** 고른 것이 없으면 이름 붙은 길과 [melody] 에 어울리는 3화음을 모두 앞에 둔다. */
 fun List<LinkedChord>.arrangedFor(feeling: ChordFeeling?, style: ChordStyle?, melody: HeardMelody? = null): NextChords =
     arranged(feeling, style) { it.isFamiliarWith(melody) }
 
@@ -52,13 +56,7 @@ internal inline fun List<LinkedChord>.arranged(
     style: ChordStyle?,
     isFamiliar: (LinkedChord) -> Boolean,
 ): NextChords {
-    val (matching, others) = partition { next ->
-        if (feeling == null && style == null) {
-            isFamiliar(next)
-        } else {
-            (feeling == null || feeling in next.impression.feelings) && (style == null || style in next.styles)
-        }
-    }
+    val (matching, others) = partition { if (feeling == null && style == null) isFamiliar(it) else it.matches(feeling, style) }
     return NextChords(matching, others.filter(isFamiliar))
 }
 

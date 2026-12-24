@@ -5,9 +5,9 @@ import com.kintmin.domain.chord_studio.model.ChordPerformance
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.HeardMelody
 import com.kintmin.domain.chord_studio.model.LinkedChord
-import com.kintmin.domain.chord_studio.model.LinkedChord.Companion.HALVES_IN_SLOT
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
@@ -23,17 +23,18 @@ internal val TRIAD_KINDS = listOf(ChordKind.MAJOR, ChordKind.MINOR)
 private val TRIADS = PitchName.COMMON.flatMap { root -> TRIAD_KINDS.map { Chord(root, it).simplest } }
 
 /**
- * [links] 의 [index] 번째와 함께 들릴 멜로디. 아직 없는 번째면 그 뒤에 이을 화음으로 본다. 곡에 음이 없으면 null 이다. 화음마다 길이가
- * 같은 [ChordPattern.FAITHFUL] 만 다룬다.
+ * [links] 를 [pattern] 으로 칠 때 [index] 번째와 함께 들릴 멜로디. 아직 없는 번째면 그 뒤에 이을 화음으로 본다. 곡에 음이 없으면
+ * null 이다.
  */
 fun ChordPlacement.melodyUnder(links: List<LinkedChord>, index: Int, pattern: ChordPattern): HeardMelody? {
-    val whole = score.toneTicksBetween(0, Int.MAX_VALUE).ifEmpty { return null }
-    val slot = tryOut(pattern).cues[1].startTick
-    fun tickAfter(halves: Int): Int =
-        startTick + halves / HALVES_IN_SLOT * slot + if (halves % HALVES_IN_SLOT == 0) 0 else middleOf(slot)
-    val before = links.take(index).sumOf { it.halves }
-    val length = links.getOrNull(index)?.halves ?: HALVES_IN_SLOT
-    return HeardMelody(under = score.toneTicksBetween(tickAfter(before), tickAfter(before + length)), whole = whole)
+    val whole = score.toneTicksIn(listOf(0 until Int.MAX_VALUE)).ifEmpty { return null }
+    val flow = ChordProgression(if (index in links.indices) links else links + LinkedChord(TRIADS.first(), move = null))
+    val phrase = voicedProgressionOf(ChordSample.Linked(flow), placement = this).playedBy(ChordVariation(pattern = pattern)).phrase
+    // 화음을 되풀이하거나 거꾸로 치는 방식도 있다.
+    val ranges = phrase.cues.zip(phrase.cues.drop(1).map { it.startTick } + phrase.endTick)
+        .filter { (cue, _) -> cue.chordIndex == index }
+        .map { (cue, endTick) -> startTick + cue.startTick until startTick + endTick }
+    return HeardMelody(under = score.toneTicksIn(ranges), whole = whole)
 }
 
 /** 화음마다 얼마나 치는지 보려고 같은 화음 둘을 곡의 박자로 쳐 본 것. */
@@ -106,11 +107,12 @@ private fun Chord.countOutside(scale: Set<Int>): Int = pitchClasses.count { it !
 private fun Chord.shareOf(ticks: Map<Int, Int>): Double =
     if (ticks.isEmpty()) 0.0 else ticks.filterKeys { it in pitchClasses }.values.sum() / ticks.values.sum().toDouble()
 
-private fun MelodyScore.toneTicksBetween(startTick: Int, endTick: Int): Map<Int, Int> = pitchedLayers.values
+private fun MelodyScore.toneTicksIn(ranges: List<IntRange>): Map<Int, Int> = pitchedLayers.values
     .flatMap { it.notes }
-    .filter { it.startTick < endTick && it.endTick > startTick }
-    .groupingBy { it.midi % SEMITONES_PER_OCTAVE }
-    .fold(0) { ticks, note -> ticks + minOf(note.endTick, endTick) - maxOf(note.startTick, startTick) }
+    .flatMap { note -> ranges.map { note to minOf(note.endTick, it.last + 1) - maxOf(note.startTick, it.first) } }
+    .filter { (_, ticks) -> ticks > 0 }
+    .groupingBy { (note, _) -> note.midi % SEMITONES_PER_OCTAVE }
+    .fold(0) { sum, (_, ticks) -> sum + ticks }
 
 /** 소리가 나고 음높이가 있는 레이어. 드럼은 줄마다 다른 악기라 음높이가 없다. */
 internal val MelodyScore.pitchedLayers: Map<Int, MelodyNoteLayer>

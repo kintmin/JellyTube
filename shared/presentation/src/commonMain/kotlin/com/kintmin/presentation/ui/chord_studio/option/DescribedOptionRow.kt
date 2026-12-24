@@ -18,7 +18,7 @@ import com.kintmin.presentation.ui.chord_studio.text.text
 internal fun <T> DescribedOptionRow(
     title: String,
     options: List<T>,
-    selected: T,
+    selected: T?,
     labelOf: (T) -> String,
     description: String,
     onSelect: (T) -> Unit,

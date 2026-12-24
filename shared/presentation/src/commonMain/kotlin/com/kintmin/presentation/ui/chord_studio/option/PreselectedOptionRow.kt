@@ -16,17 +16,20 @@ import com.kintmin.domain.chord_studio.model.ChordTempo
 import com.kintmin.presentation.ui.chord_studio.animateScrollToShow
 import com.kintmin.presentation.ui.chord_studio.text.label
 
-/** 앱이 먼저 골라 두는 줄. 고른 칩이 줄 밖에 있으면 아무것도 고르지 않은 듯 보여, 보이는 데까지 밀어 둔다. */
+/**
+ * 앱이 먼저 골라 두는 줄. 고른 칩이 줄 밖에 있으면 아무것도 고르지 않은 듯 보여, 보이는 데까지 밀어 둔다. [selected] 는 고른 것에서
+ * 벗어났으면 null 이다.
+ */
 @Composable
 internal fun <T> PreselectedOptionRow(
     title: String,
     options: List<T>,
-    selected: T,
+    selected: T?,
     labelOf: (T) -> String,
     onSelect: (T) -> Unit,
 ) {
     val listState = rememberLazyListState()
-    LaunchedEffect(selected) { listState.animateScrollToShow(options.indexOf(selected)) }
+    LaunchedEffect(selected) { if (selected != null) listState.animateScrollToShow(options.indexOf(selected)) }
     TitledRow(title = title) {
         LazyRow(
             modifier = Modifier.weight(1f),

@@ -21,12 +21,14 @@ internal val ChordText.description: String get() = "$term. $reason"
 /** 앞 화음에서 넘어온 길을 말하고, 그것이 없으면 화음 자체를 말한다. */
 internal val LinkedChord.text: ChordText get() = move?.text ?: chord.kind.text
 
+/** 화음 기호를 붙인 용어. 기호가 없는 화음은 부르는 말에 이미 용어가 들어 있다. */
+internal val LinkedChord.term: String get() = chord.label.let { if (it.endsWith(text.term)) it else "$it, ${text.term}" }
+
 /** 용어에 화음 기호를 붙인다. */
 internal fun ChordSample.Plain.termIn(style: ChordStyle?): String = when (this) {
     is ChordSample.Single -> listOfNotNull(chord.kind.termIn(style), chord.kind.symbolFrom(chord.root)).joinToString()
     is ChordSample.Connected -> connection.text.term
-    // 기호가 없는 화음은 부르는 말에 이미 용어가 들어 있다.
-    is ChordSample.Linked -> progression.chords.last().label.let { if (it.endsWith(text.term)) it else "$it, ${text.term}" }
+    is ChordSample.Linked -> progression.links.last().term
 }
 
 /** 시작음까지 부르는 말. 정해진 기호가 없으면 용어로 부른다. */

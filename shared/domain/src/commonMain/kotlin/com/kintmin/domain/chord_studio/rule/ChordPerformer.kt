@@ -68,6 +68,15 @@ internal fun VoicedProgression.playedBy(variation: ChordVariation): PlayedChords
 /** 모든 화음의 음을 한 줄로 세워 치므로 화음마다의 칸이 없다. */
 private val SERIAL_PATTERNS = setOf(ChordPattern.TWELVE_TONE_ROW, ChordPattern.TOTAL_SERIALISM)
 
+/** [index] 번째 화음이 한 번에 이어 울리는 길이. 치는 방식이 화음마다의 길이를 따르지 않으면 null 이다. */
+fun ChordSample.Varied.ticksOf(index: Int, placement: ChordPlacement?): Int? {
+    if (variation.pattern in SERIAL_PATTERNS) return null
+    val phrase = voicedProgressionOf(this, placement).playedBy(ChordVariation(pattern = variation.pattern)).phrase
+    val cues = phrase.cues.dropWhile { it.chordIndex != index }
+    val endTick = cues.firstOrNull { it.chordIndex != index }?.startTick ?: phrase.endTick
+    return endTick - cues.first().startTick
+}
+
 /**
  * 여러 음이 함께 울리므로 멜로디보다 줄인다. 베이스와 합친 크기가 치는 방식들의 가운데에서 멜로디 한 줄보다 1~2dB 작도록
  * K 가중(ITU-R BS.1770)으로 쟀다. 아르페지오는 음이 금세 잦아들어 줄이지 않는다.

@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.component.JellyTubeChipDefaults
 import com.kintmin.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.designsystem.theme.JellyTubeTheme
-import com.kintmin.domain.melody_studio.model.MelodyNote
+import com.kintmin.presentation.extension.beatLabelOf
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchPlayPauseButton
 import com.kintmin.presentation.ui.melody_edit.MelodyEditIntent
@@ -185,9 +185,6 @@ internal fun MelodyAudioHint(data: MelodyEditUiState, modifier: Modifier = Modif
         color = JellyTubeTheme.colors.contentMuted,
     )
 }
-
-private fun beatLabelOf(tick: Int): String =
-    "${(tick.toDouble() / MelodyNote.TICKS_PER_BEAT).toString().removeSuffix(".0")}박"
 
 @Preview
 @Composable
