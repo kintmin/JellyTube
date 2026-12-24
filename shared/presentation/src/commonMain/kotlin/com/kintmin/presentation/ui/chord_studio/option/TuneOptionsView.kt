@@ -20,7 +20,6 @@ import com.kintmin.domain.chord_studio.model.TuneRhythm
 import com.kintmin.domain.chord_studio.rule.MIN_BARS_IN_CONTOUR
 import com.kintmin.domain.chord_studio.rule.MIN_BARS_IN_FORM
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
-import com.kintmin.presentation.ui.chord_studio.text.ChordText
 import com.kintmin.presentation.ui.chord_studio.text.description
 import com.kintmin.presentation.ui.chord_studio.text.label
 import com.kintmin.presentation.ui.chord_studio.text.text
@@ -34,7 +33,7 @@ internal fun TuneOptionsView(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        TuneOptionRow(
+        DescribedOptionRow(
             title = "리듬",
             options = TuneRhythm.entries,
             selected = tune.rhythm,
@@ -43,7 +42,7 @@ internal fun TuneOptionsView(
             onSelect = { sendIntent(ChordStudioIntent.OnSelectRhythm(it)) },
         )
         if (barCount >= MIN_BARS_IN_CONTOUR) {
-            TuneOptionRow(
+            DescribedOptionRow(
                 title = "굴곡",
                 options = TuneContour.entries,
                 selected = tune.contour,
@@ -53,7 +52,7 @@ internal fun TuneOptionsView(
             )
         }
         if (barCount >= MIN_BARS_IN_FORM) {
-            TuneOptionRow(
+            DescribedOptionRow(
                 title = "짜임",
                 options = TuneForm.entries,
                 selected = tune.form,
@@ -62,7 +61,7 @@ internal fun TuneOptionsView(
                 onSelect = { sendIntent(ChordStudioIntent.OnSelectForm(it)) },
             )
         }
-        TuneOptionRow(
+        DescribedOptionRow(
             title = "꾸밈",
             options = TuneOrnament.entries,
             selected = tune.ornament,
@@ -89,8 +88,6 @@ internal fun TuneOptionsView(
         }
     }
 }
-
-private val ChordText.description: String get() = "$term. $reason"
 
 @Preview
 @Composable

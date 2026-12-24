@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.chord_studio
 
+import com.kintmin.domain.chord_studio.model.ChordDynamics
 import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPlacement
@@ -10,6 +11,8 @@ import com.kintmin.domain.chord_studio.model.ChordTechnique
 import com.kintmin.domain.chord_studio.model.ChordTechniqueGroup
 import com.kintmin.domain.chord_studio.model.ChordTempo
 import com.kintmin.domain.chord_studio.model.LinkedChord
+import com.kintmin.domain.chord_studio.model.SongTheme
+import com.kintmin.domain.chord_studio.model.ThemeFlow
 import com.kintmin.domain.chord_studio.model.Tune
 import com.kintmin.domain.chord_studio.model.TuneContour
 import com.kintmin.domain.chord_studio.model.TuneForm
@@ -35,6 +38,10 @@ sealed interface ChordStudioIntent {
     data class OnConfirmSend(val name: String) : ChordStudioIntent
     data object OnDismissSend : ChordStudioIntent
 
+    data class OnSelectStartingPoint(val startingPoint: ChordStudioUiState.StartingPoint) : ChordStudioIntent
+    data class OnChooseTheme(val theme: SongTheme) : ChordStudioIntent
+    data class OnSelectFlow(val flow: ThemeFlow) : ChordStudioIntent
+
     data class OnSelectFeeling(val feeling: ChordFeeling?) : ChordStudioIntent
     data class OnSelectStyle(val style: ChordStyle?) : ChordStudioIntent
     data class OnSelectPattern(val pattern: ChordPattern) : ChordStudioIntent
@@ -53,6 +60,7 @@ sealed interface ChordStudioIntent {
     data class OnStartVarying(val sample: ChordSample.Varied) : ChordStudioIntent
     data class OnSelectTechniqueGroup(val group: ChordTechniqueGroup?) : ChordStudioIntent
     data class OnSelectTempo(val tempo: ChordTempo) : ChordStudioIntent
+    data class OnSelectDynamics(val dynamics: ChordDynamics) : ChordStudioIntent
     data class OnToggleTechnique(val technique: ChordTechnique) : ChordStudioIntent
     data class OnClickShowTechnique(val technique: ChordTechnique) : ChordStudioIntent
     data object OnDismissTechnique : ChordStudioIntent

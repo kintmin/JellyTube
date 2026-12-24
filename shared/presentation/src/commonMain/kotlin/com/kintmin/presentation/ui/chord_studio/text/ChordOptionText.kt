@@ -1,11 +1,19 @@
 package com.kintmin.presentation.ui.chord_studio.text
 
+import com.kintmin.domain.chord_studio.model.ChordDynamics
 import com.kintmin.domain.chord_studio.model.ChordEra
 import com.kintmin.domain.chord_studio.model.ChordEvidence
 import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordStyle
 import com.kintmin.domain.chord_studio.model.ChordTempo
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
+
+internal val StartingPoint.label: String
+    get() = when (this) {
+        StartingPoint.THEME -> "테마부터"
+        StartingPoint.CHORD -> "화음부터"
+    }
 
 internal val ChordFeeling?.label: String
     get() = when (this) {
@@ -59,6 +67,13 @@ internal val ChordTempo.label: String
         ChordTempo.MODERATE -> "보통"
         ChordTempo.FAST -> "빠르게"
         ChordTempo.VERY_FAST -> "아주 빠르게"
+    }
+
+internal val ChordDynamics.label: String
+    get() = when (this) {
+        ChordDynamics.SOFT -> "여리게"
+        ChordDynamics.NORMAL -> "보통"
+        ChordDynamics.LOUD -> "세게"
     }
 
 internal val ChordEvidence.label: String

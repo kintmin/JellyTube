@@ -7,9 +7,11 @@ import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.chord_studio.rule.example
 import com.kintmin.domain.chord_studio.rule.impression
 import com.kintmin.domain.chord_studio.rule.performChords
+import com.kintmin.domain.chord_studio.rule.progression
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
@@ -65,6 +67,15 @@ class ChordStudioUiStateTest {
     }
 
     @Test
+    fun `느낌을 고르지 않으면 첫 화음보다 테마의 느낌을 먼저 잇는다`() {
+        val state = linkingDream.copy(theme = SongTheme.LAST_BATTLE)
+
+        assertTrue(state.nextChords.matching.isNotEmpty())
+        assertTrue(state.nextChords.matching.all { SongTheme.LAST_BATTLE.feeling in it.impression.feelings })
+        assertEquals(SongTheme.LAST_BATTLE.feeling, state.tuneFeeling)
+    }
+
+    @Test
     fun `느낌이나 시대, 장르마다 보이는 수는 그것을 골랐을 때 고를 화음 수와 같다`() {
         fun countOf(state: ChordStudioUiState) = if (state.soFar == null) state.chords.size else state.nextChords.matching.size
         listOf(ChordStudioUiState(), linkingDream, afterDream).forEach { state ->
@@ -90,6 +101,15 @@ class ChordStudioUiStateTest {
 
         val keys = heard.layers.flatMap { (it as MelodyNoteLayer).notes }.map { it.midi }.toSet()
         assertEquals(keys, inFSharp.chordToShow(sample).map { it.midi }.toSet())
+    }
+
+    @Test
+    fun `만들던 곡에 붙인 테마를 다시 고르면 그때의 으뜸음을 지키고, 다른 테마는 곡의 조로 옮긴다`() {
+        val pasted = SongTheme.LAST_BATTLE
+        val state = inFSharp.copy(theme = pasted, progression = pasted.flows.last().progression)
+
+        assertEquals(state.progression?.tonic, state.songOf(pasted).progression.tonic)
+        (SongTheme.entries - pasted).forEach { assertEquals(inFSharp.songOf(it), state.songOf(it)) }
     }
 
     @Test

@@ -19,7 +19,6 @@ import com.kintmin.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
-import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.presentation.component.core.BottomActionBar
@@ -35,8 +34,7 @@ internal fun ChordActionBar(data: ChordStudioUiState, sendIntent: (ChordStudioIn
     val varied = data.varied ?: return
     if (data.stage == Stage.CHOOSING_TUNE && varied.tune == null) return
     val placement = data.placement
-    val shown = if (data.stage == Stage.LINKING) ChordSample.Linked(varied.progression) else varied
-    val send = { sendIntent(ChordStudioIntent.OnClickSend(shown)) }
+    val send = { sendIntent(ChordStudioIntent.OnClickSend(varied)) }
     val next = when {
         data.stage == Stage.LINKING -> "변주하기" to Stage.VARYING
         data.stage != Stage.VARYING || !data.canAddTune -> null
@@ -82,7 +80,7 @@ internal fun ChordActionBar(data: ChordStudioUiState, sendIntent: (ChordStudioIn
                     BottomActionButton(
                         modifier = buttonModifier,
                         text = "${placement.barLabel}에 붙이기",
-                        onClick = { sendIntent(ChordStudioIntent.OnClickPaste(shown)) },
+                        onClick = { sendIntent(ChordStudioIntent.OnClickPaste(varied)) },
                     )
                 }
             }

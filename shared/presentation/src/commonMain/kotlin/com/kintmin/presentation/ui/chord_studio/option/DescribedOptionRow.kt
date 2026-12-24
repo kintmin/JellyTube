@@ -1,28 +1,21 @@
 package com.kintmin.presentation.ui.chord_studio.option
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.domain.chord_studio.model.TuneRhythm
-import com.kintmin.presentation.ui.chord_studio.animateScrollToShow
 import com.kintmin.presentation.ui.chord_studio.text.text
 
-/** 처음에는 앱이 골라 준 것이라, 고른 칩이 줄 밖에 있으면 아무것도 고르지 않은 듯 보인다. 보이는 데까지 밀어 둔다. */
+/** 고른 것이 무엇인지 아래에 풀어 적는 줄. */
 @Composable
-internal fun <T> TuneOptionRow(
+internal fun <T> DescribedOptionRow(
     title: String,
     options: List<T>,
     selected: T,
@@ -30,18 +23,7 @@ internal fun <T> TuneOptionRow(
     description: String,
     onSelect: (T) -> Unit,
 ) {
-    val listState = rememberLazyListState()
-    LaunchedEffect(selected) { listState.animateScrollToShow(options.indexOf(selected)) }
-    TitledRow(title = title) {
-        LazyRow(
-            modifier = Modifier.weight(1f),
-            state = listState,
-            contentPadding = PaddingValues(start = 12.dp, end = screenHorizontalMargin),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(options) { OptionChip(label = labelOf(it), isSelected = it == selected, onClick = { onSelect(it) }) }
-        }
-    }
+    PreselectedOptionRow(title = title, options = options, selected = selected, labelOf = labelOf, onSelect = onSelect)
     OptionDescription(description)
 }
 
@@ -58,10 +40,10 @@ internal fun OptionDescription(text: String) {
 
 @Preview
 @Composable
-private fun TuneOptionRowPreview() {
+private fun DescribedOptionRowPreview() {
     JellyTubeTheme {
         Column {
-            TuneOptionRow(
+            DescribedOptionRow(
                 title = "리듬",
                 options = TuneRhythm.entries,
                 selected = TuneRhythm.RUN,

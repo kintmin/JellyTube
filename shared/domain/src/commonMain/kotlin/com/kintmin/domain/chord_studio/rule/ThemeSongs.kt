@@ -80,6 +80,12 @@ fun SongTheme.songOver(progression: ChordProgression, placement: ChordPlacement?
     return if (placement?.hasMelody == true) sample else sample.copy(tune = redrawTune(sample, placement, plan.tune))
 }
 
+/** [progression] 이 따르는 이 테마의 흐름. 통째로 옮겼거나 뒤에 더 이은 것도 알아보고, 다른 길로 갔으면 null 이다. */
+fun SongTheme.flowOf(progression: ChordProgression): ThemeFlow? = flows.find { flow ->
+    val chords = flow.progression.movedTo(progression.tonic).chords
+    chords.size <= progression.links.size && chords.zip(progression.chords).all { (one, other) -> one.isEnharmonicWith(other) }
+}
+
 /** 테마가 한꺼번에 정하는 것. [tune] 은 뼈대를 그리기 전의 가락이다. */
 private class ThemePlan(val variation: ChordVariation, val tune: Tune)
 
@@ -177,7 +183,7 @@ val ThemeFlow.progression: ChordProgression
             F to MAJOR_7, A to DOMINANT_7, D to MINOR_7, F to DOMINANT_7,
             B_FLAT to MAJOR_7, B_FLAT to MINOR_6, F to MAJOR_7, C to DOMINANT_7,
         )
-        ThemeFlow.SLOW_WALTZ -> flowIn(
+        ThemeFlow.OLD_MUSIC_BOX -> flowIn(
             F_MAJOR,
             F to MAJOR, E to HALF_DIMINISHED_7, A to DOMINANT_7, D to MINOR,
             G to MINOR_7, C to DOMINANT_7, F to MAJOR_6, F to MAJOR_6,

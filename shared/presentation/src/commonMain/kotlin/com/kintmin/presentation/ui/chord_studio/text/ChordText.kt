@@ -15,6 +15,9 @@ internal val ChordSample.Plain.text: ChordText
         is ChordSample.Linked -> progression.links.last().text
     }
 
+/** 이름은 칩에 적어 두고 그 아래에 풀어 적는 말. */
+internal val ChordText.description: String get() = "$term. $reason"
+
 /** 앞 화음에서 넘어온 길을 말하고, 그것이 없으면 화음 자체를 말한다. */
 internal val LinkedChord.text: ChordText get() = move?.text ?: chord.kind.text
 

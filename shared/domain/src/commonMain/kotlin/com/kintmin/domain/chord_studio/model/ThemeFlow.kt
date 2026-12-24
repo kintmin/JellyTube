@@ -13,7 +13,7 @@ enum class ThemeFlow(val theme: SongTheme) {
     DRUM_PARADE(SongTheme.SUMMER_FESTIVAL),
     FADED_SUMMER(SongTheme.OLD_PHOTO),
     NO_WAY_BACK(SongTheme.OLD_PHOTO),
-    SLOW_WALTZ(SongTheme.OLD_PHOTO),
+    OLD_MUSIC_BOX(SongTheme.OLD_PHOTO),
     LAST_STAND(SongTheme.LAST_BATTLE),
     CHARGING(SongTheme.LAST_BATTLE),
     BLACK_GATE(SongTheme.LAST_BATTLE),

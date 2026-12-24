@@ -19,6 +19,7 @@ import com.kintmin.presentation.component.core.list.SectionHeader
 import com.kintmin.presentation.extension.label
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
 import com.kintmin.presentation.ui.chord_studio.text.label
 import com.kintmin.presentation.ui.chord_studio.text.offBarReasonOf
 import com.kintmin.presentation.ui.chord_studio.text.text
@@ -33,39 +34,49 @@ internal fun ChordOptionsView(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        SectionHeader(text = "느낌")
-        FlowRow(
-            modifier = Modifier.padding(horizontal = screenHorizontalMargin),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        OptionRow(title = "시작") {
             OptionChips(
-                options = listOf(null) + ChordFeeling.entries,
-                selected = data.feeling,
+                options = StartingPoint.entries,
+                selected = data.startingPoint,
                 labelOf = { it.label },
-                countOf = { feeling -> feeling?.let { data.chordCount(feeling = it) } },
-                onSelect = { sendIntent(ChordStudioIntent.OnSelectFeeling(it)) },
+                onSelect = { sendIntent(ChordStudioIntent.OnSelectStartingPoint(it)) },
             )
         }
-        StyleRows(
-            selected = data.style,
-            countOf = { data.chordCount(style = it) },
-            onSelect = { sendIntent(ChordStudioIntent.OnSelectStyle(it)) },
-        )
-        OptionRow(title = "리듬") {
-            OptionChips(
-                options = ChordPattern.FAITHFUL,
-                selected = data.pattern,
-                labelOf = { it.text.name },
-                onSelect = { sendIntent(ChordStudioIntent.OnSelectPattern(it)) },
-            )
-        }
-        data.placement?.offBarReasonOf(data.pattern)?.let { reason ->
-            Text(
+        if (data.startingPoint == StartingPoint.CHORD) {
+            SectionHeader(text = "느낌")
+            FlowRow(
                 modifier = Modifier.padding(horizontal = screenHorizontalMargin),
-                text = reason,
-                style = MaterialTheme.typography.bodySmall,
-                color = JellyTubeTheme.colors.contentMuted,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OptionChips(
+                    options = listOf(null) + ChordFeeling.entries,
+                    selected = data.feeling,
+                    labelOf = { it.label },
+                    countOf = { feeling -> feeling?.let { data.chordCount(feeling = it) } },
+                    onSelect = { sendIntent(ChordStudioIntent.OnSelectFeeling(it)) },
+                )
+            }
+            StyleRows(
+                selected = data.style,
+                countOf = { data.chordCount(style = it) },
+                onSelect = { sendIntent(ChordStudioIntent.OnSelectStyle(it)) },
             )
+            OptionRow(title = "리듬") {
+                OptionChips(
+                    options = ChordPattern.FAITHFUL,
+                    selected = data.pattern,
+                    labelOf = { it.text.name },
+                    onSelect = { sendIntent(ChordStudioIntent.OnSelectPattern(it)) },
+                )
+            }
+            data.placement?.offBarReasonOf(data.pattern)?.let { reason ->
+                Text(
+                    modifier = Modifier.padding(horizontal = screenHorizontalMargin),
+                    text = reason,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = JellyTubeTheme.colors.contentMuted,
+                )
+            }
         }
         // 있던 레이어에 이어 붙이면 그 레이어의 소리로 울린다.
         if (data.placement?.instrument == null) {
@@ -85,6 +96,6 @@ internal fun ChordOptionsView(
 @Composable
 private fun ChordOptionsViewPreview() {
     JellyTubeTheme {
-        ChordOptionsView(data = ChordStudioUiState(), sendIntent = {})
+        ChordOptionsView(data = ChordStudioUiState(startingPoint = StartingPoint.CHORD), sendIntent = {})
     }
 }

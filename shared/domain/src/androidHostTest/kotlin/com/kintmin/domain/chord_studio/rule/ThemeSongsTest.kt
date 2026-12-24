@@ -1,6 +1,8 @@
 package com.kintmin.domain.chord_studio.rule
 
 import com.kintmin.domain.chord_studio.model.SongTheme
+import com.kintmin.musictheory.PitchLetter
+import com.kintmin.musictheory.PitchName
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -24,6 +26,20 @@ class ThemeSongsTest {
 
             assertNotNull("$theme", singTune(theme.songOver(progression, placement = null), placement = null))
             assertNull("$theme", theme.songOver(progression, songAbove(lowest = 72).atStart()).tune)
+        }
+    }
+
+    @Test
+    fun `흐름은 다른 음으로 옮기거나 뒤에 더 이어도 알아보고, 도중에 다른 화음으로 가면 알아보지 않는다`() {
+        SongTheme.entries.forEach { theme ->
+            theme.flows.forEach { flow ->
+                val moved = flow.progression.movedTo(PitchName(PitchLetter.E, accidental = -1))
+                val cut = moved.take(moved.links.size - 1)
+                val elsewhere = recommendNextChords(cut).first { !it.chord.isEnharmonicWith(moved.chords.last()) }
+
+                assertEquals(flow, theme.flowOf(moved + recommendNextChords(moved).first()))
+                assertNull("$flow", theme.flowOf(cut + elsewhere))
+            }
         }
     }
 }

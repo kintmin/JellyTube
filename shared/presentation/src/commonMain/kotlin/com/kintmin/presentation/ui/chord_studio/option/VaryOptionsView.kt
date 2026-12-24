@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.domain.chord_studio.model.ChordDynamics
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordTechniqueGroup
 import com.kintmin.domain.chord_studio.model.ChordTempo
@@ -39,15 +40,21 @@ internal fun VaryOptionsView(
         }
         // 만들던 곡에서는 그 곡의 빠르기로 친다.
         if (data.placement == null) {
-            OptionRow(title = "빠르기") {
-                OptionChips(
-                    options = ChordTempo.entries,
-                    selected = data.variation.tempo,
-                    labelOf = { it.label },
-                    onSelect = { sendIntent(ChordStudioIntent.OnSelectTempo(it)) },
-                )
-            }
+            PreselectedOptionRow(
+                title = "빠르기",
+                options = ChordTempo.entries,
+                selected = data.variation.tempo,
+                labelOf = { it.label },
+                onSelect = { sendIntent(ChordStudioIntent.OnSelectTempo(it)) },
+            )
         }
+        PreselectedOptionRow(
+            title = "세기",
+            options = ChordDynamics.entries,
+            selected = data.variation.dynamics,
+            labelOf = { it.label },
+            onSelect = { sendIntent(ChordStudioIntent.OnSelectDynamics(it)) },
+        )
     }
 }
 

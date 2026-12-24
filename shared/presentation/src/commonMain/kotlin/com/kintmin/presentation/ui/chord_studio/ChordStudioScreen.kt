@@ -31,6 +31,7 @@ import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.chord_studio.rule.example
 import com.kintmin.domain.chord_studio.rule.pitchesIn
 import com.kintmin.domain.chord_studio.rule.recommendTunes
@@ -40,9 +41,11 @@ import com.kintmin.presentation.component.dialog.MelodyNameDialog
 import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
 import com.kintmin.presentation.ui.chord_studio.detail.ChordDetailSheet
 import com.kintmin.presentation.ui.chord_studio.detail.TechniqueDetailSheet
 import com.kintmin.presentation.ui.chord_studio.text.barLabel
+import com.kintmin.presentation.ui.chord_studio.text.label
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -128,7 +131,7 @@ fun ChordStudioScreen(
             },
             overline = when (data.stage) {
                 Stage.CHOOSING -> data.placement?.let { "${it.barLabel}부터" }
-                Stage.LINKING, Stage.VARYING -> name
+                Stage.LINKING, Stage.VARYING -> data.theme?.label ?: name
                 // 제목에 함께 적으면 되돌리기 단추에 밀려 가로의 좁은 기둥에서 잘린다.
                 Stage.CHOOSING_TUNE, Stage.EDITING_TUNE -> "멜로디 얹기"
             },
@@ -201,11 +204,43 @@ private fun ChordStudioScreenPreview() {
 
 @Preview
 @Composable
+private fun ChordStudioScreenChordsPreview() {
+    JellyTubeTheme {
+        ChordStudioScreen(navigateToBack = {}, data = ChordStudioUiState(startingPoint = StartingPoint.CHORD), sendIntent = {})
+    }
+}
+
+@Preview
+@Composable
 private fun ChordStudioScreenEmptyPreview() {
     JellyTubeTheme {
         ChordStudioScreen(
             navigateToBack = {},
-            data = ChordStudioUiState(feeling = ChordFeeling.SCARY, style = ChordEra.IMPRESSIONIST),
+            data = ChordStudioUiState(
+                startingPoint = StartingPoint.CHORD,
+                feeling = ChordFeeling.SCARY,
+                style = ChordEra.IMPRESSIONIST,
+            ),
+            sendIntent = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun ChordStudioScreenLinkingThemePreview() {
+    val theme = SongTheme.RAINY_WINDOW
+    val song = ChordStudioUiState().songOf(theme)
+    JellyTubeTheme {
+        ChordStudioScreen(
+            navigateToBack = {},
+            data = ChordStudioUiState(
+                stage = Stage.LINKING,
+                theme = theme,
+                progression = song.progression,
+                chosenVariation = song.variation,
+                tune = song.tune,
+            ),
             sendIntent = {},
         )
     }

@@ -10,6 +10,10 @@ internal val ChordPlacement.barLabel: String get() = barLabelAt(0)
 /** 얹은 멜로디의 [bar] 번째 마디. 만들던 곡이 없으면 첫 마디부터 센다. */
 internal fun ChordPlacement?.barLabelAt(bar: Int): String = "${(this?.run { startTick / score.ticksPerBar } ?: 0) + bar + 1}마디"
 
+/** 고르는 자리에서 누르면 들리는 것. 곡에서 알아들은 앞 화음은 이은 화음처럼 늘어놓지 않으므로 여기서 밝힌다. */
+internal val ChordPlacement?.listeningText: String
+    get() = this?.preceding?.lastOrNull()?.let { "누르면 앞 마디의 화음(${it.label})부터 이어서 들려줍니다." } ?: "누르면 들려줍니다."
+
 /** [pattern] 으로 치면 화음이 만들던 곡의 마디 선과 어긋날 때만 있는 말. */
 internal fun ChordPlacement.offBarMarkOf(pattern: ChordPattern): String? = "마디와 어긋남".takeUnless { fits(pattern) }
 

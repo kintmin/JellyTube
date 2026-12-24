@@ -18,6 +18,7 @@ import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
 import com.kintmin.presentation.ui.chord_studio.sample.ChordSampleRow
 import com.kintmin.presentation.ui.chord_studio.sample.SamplesHeader
+import com.kintmin.presentation.ui.chord_studio.text.inheritedFeelingText
 import com.kintmin.presentation.ui.chord_studio.text.label
 import com.kintmin.presentation.ui.chord_studio.text.text
 
@@ -32,7 +33,7 @@ internal fun LazyListScope.tuneItems(
         SamplesHeader(
             title = if (feeling == null) "이 화음에 얹을 멜로디" else "${feeling.label} 느낌의 멜로디",
             description = listOfNotNull(
-                "첫 화음의 느낌을 이어 갑니다.".takeIf { data.feeling == null && feeling != null },
+                inheritedFeelingText(data.theme).takeIf { data.feeling == null && feeling != null },
                 "누르면 화음과 함께 들려줍니다.",
             ).joinToString(" "),
             showDivider = hasOptionsAbove,

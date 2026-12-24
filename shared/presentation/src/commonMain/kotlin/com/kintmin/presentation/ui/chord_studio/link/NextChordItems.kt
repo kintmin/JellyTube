@@ -17,7 +17,9 @@ import com.kintmin.presentation.ui.chord_studio.sample.SamplesHeader
 import com.kintmin.presentation.ui.chord_studio.sample.styleExampleItems
 import com.kintmin.presentation.ui.chord_studio.text.chordsLabel
 import com.kintmin.presentation.ui.chord_studio.text.emptyCombinationOf
+import com.kintmin.presentation.ui.chord_studio.text.inheritedFeelingText
 import com.kintmin.presentation.ui.chord_studio.text.label
+import com.kintmin.presentation.ui.chord_studio.text.listeningText
 import com.kintmin.presentation.ui.chord_studio.text.progression
 import com.kintmin.presentation.ui.chord_studio.text.termIn
 import com.kintmin.presentation.ui.chord_studio.text.text
@@ -41,7 +43,7 @@ internal fun LazyListScope.nextChordItems(
                 style == null -> "${feeling.label} 느낌으로 이어 가기"
                 else -> "${chordsLabel(feeling, style)}으로 이어 가기"
             },
-            description = data.nextChordsDescriptionAfter(last),
+            description = data.nextChordsDescription(),
             showDivider = hasOptionsAbove || exampleStyle != null,
         )
     }
@@ -78,7 +80,7 @@ private fun LazyListScope.connectionItems(data: ChordStudioUiState, sendIntent: 
     }
 }
 
-private fun ChordStudioUiState.nextChordsDescriptionAfter(last: String): String {
+private fun ChordStudioUiState.nextChordsDescription(): String {
     if (feeling != null && style != null && nextChords.matching.isEmpty()) {
         val reason = emptyCombinationOf(feeling, style)?.reason
             ?: "같은 화음도 앞에 무엇이 왔느냐에 따라 느낌과 쓰임이 달라집니다."
@@ -86,15 +88,10 @@ private fun ChordStudioUiState.nextChordsDescriptionAfter(last: String): String 
     }
     val origin = when {
         style != null -> "${style.label}에서 즐겨 쓴 화음과 연결입니다."
-        feeling == null && linkingFeeling != null -> "첫 화음의 느낌을 이어 갑니다."
+        feeling == null && linkingFeeling != null -> inheritedFeelingText(theme)
         else -> null
     }
-    // 곡에서 알아들은 앞 화음은 이은 화음처럼 위에 늘어놓지 않으므로 여기서 밝힌다.
-    val playing = if (stage == Stage.CHOOSING) {
-        "누르면 앞 마디의 화음($last)부터 이어서 들려줍니다."
-    } else {
-        "누르면 앞 화음과 이어서 들려줍니다."
-    }
+    val playing = if (stage == Stage.CHOOSING) placement.listeningText else "누르면 앞 화음과 이어서 들려줍니다."
     return listOfNotNull(origin, playing).joinToString(" ")
 }
 

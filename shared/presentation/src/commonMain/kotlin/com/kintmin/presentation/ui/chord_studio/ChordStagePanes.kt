@@ -10,9 +10,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.chord_studio.model.ChordProgression
-import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
 import com.kintmin.presentation.ui.chord_studio.link.LinkedChordsView
 import com.kintmin.presentation.ui.chord_studio.link.nextChordItems
 import com.kintmin.presentation.ui.chord_studio.option.ChordOptionsView
@@ -21,6 +21,7 @@ import com.kintmin.presentation.ui.chord_studio.option.LinkOptionsView
 import com.kintmin.presentation.ui.chord_studio.option.TuneOptionsView
 import com.kintmin.presentation.ui.chord_studio.option.VaryOptionsView
 import com.kintmin.presentation.ui.chord_studio.sample.chordSampleItems
+import com.kintmin.presentation.ui.chord_studio.sample.songThemeItems
 import com.kintmin.presentation.ui.chord_studio.tune.TuneEditorView
 import com.kintmin.presentation.ui.chord_studio.tune.tuneItems
 import com.kintmin.presentation.ui.chord_studio.vary.ChosenTechniquesView
@@ -47,10 +48,12 @@ internal fun ChordStagePanes(
             isSideBySide = isSideBySide,
             topBar = topBar,
             options = { ChordOptionsView(modifier = it, data = data, sendIntent = sendIntent) },
-            listState = key(listOf(data.feeling, data.style).takeIf { isSideBySide }) { rememberLazyListState() },
+            listState = key(listOf(data.startingPoint, data.feeling, data.style).takeIf { isSideBySide }) { rememberLazyListState() },
             bottomPadding = bottomPadding,
         ) {
-            if (soFar == null) {
+            if (data.startingPoint == StartingPoint.THEME) {
+                songThemeItems(data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)
+            } else if (soFar == null) {
                 chordSampleItems(data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)
             } else {
                 nextChordItems(progression = soFar, data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)
@@ -62,14 +65,7 @@ internal fun ChordStagePanes(
             modifier = modifier,
             isSideBySide = isSideBySide,
             topBar = topBar,
-            pinned = {
-                LinkedChordsView(
-                    progression = progression,
-                    whole = ChordSample.Linked(progression),
-                    data = data,
-                    sendIntent = sendIntent,
-                )
-            },
+            pinned = { LinkedChordsView(varied = varied, data = data, sendIntent = sendIntent) },
             options = { LinkOptionsView(modifier = it, progression = progression, data = data, sendIntent = sendIntent) },
             listState = key(progression, listOf(data.feeling, data.style).takeIf { isSideBySide }) { rememberLazyListState() },
             bottomPadding = bottomPadding,
@@ -82,7 +78,7 @@ internal fun ChordStagePanes(
             isSideBySide = isSideBySide,
             topBar = topBar,
             pinned = {
-                LinkedChordsView(progression = varied.progression, whole = varied, data = data, sendIntent = sendIntent)
+                LinkedChordsView(varied = varied, data = data, sendIntent = sendIntent)
                 ChosenTechniquesView(
                     techniques = data.variation.techniques,
                     onClick = { sendIntent(ChordStudioIntent.OnClickShowTechnique(it)) },
@@ -99,10 +95,11 @@ internal fun ChordStagePanes(
             modifier = modifier,
             isSideBySide = isSideBySide,
             topBar = topBar,
-            pinned = { LinkedChordsView(progression = varied.progression, whole = varied, data = data, sendIntent = sendIntent) },
+            pinned = { LinkedChordsView(varied = varied, data = data, sendIntent = sendIntent) },
             options = {
                 Column(modifier = it) {
                     FeelingRow(
+                        theme = data.theme,
                         progression = varied.progression,
                         selected = data.feeling,
                         onSelect = { feeling -> sendIntent(ChordStudioIntent.OnSelectFeeling(feeling)) },

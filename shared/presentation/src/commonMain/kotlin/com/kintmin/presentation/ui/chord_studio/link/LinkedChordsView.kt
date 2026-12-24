@@ -16,6 +16,8 @@ import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
@@ -26,6 +28,7 @@ import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.rule.recommendNextChords
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
@@ -34,25 +37,28 @@ import com.kintmin.presentation.ui.chord_studio.ListenButton
 import com.kintmin.presentation.ui.chord_studio.text.label
 import com.kintmin.presentation.ui.chord_studio.text.text
 
-/** 이은 화음을 늘어놓는다. [whole] 은 그 전체를 들려줄 때 울리는 것이다. */
+/** 이은 화음을 늘어놓는다. */
 @Composable
 internal fun LinkedChordsView(
-    progression: ChordProgression,
-    whole: ChordSample,
+    varied: ChordSample.Varied,
     data: ChordStudioUiState,
     sendIntent: (ChordStudioIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val listState = rememberLazyListState()
-    LaunchedEffect(progression.links.size) { listState.animateScrollToItem(progression.links.lastIndex) }
+    val progression = varied.progression
+    // 테마를 고르면 여러 화음이 한꺼번에 생기므로 첫 화음부터 보이고, 그 뒤에 이은 것이 있을 때만 끝을 보인다.
+    val (listState, firstCount) = key(data.theme) { rememberLazyListState() to remember { progression.links.size } }
+    LaunchedEffect(progression.links.size) {
+        if (progression.links.size > firstCount) listState.animateScrollToItem(progression.links.lastIndex)
+    }
     LaunchedEffect(data.soundingLink) { data.soundingLink?.let { listState.animateScrollToItem(it) } }
     Row(
         modifier = modifier.fillMaxWidth().padding(start = screenHorizontalMargin, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ListenButton(
-            isSounding = data.sounding?.sample == whole,
-            onClick = { sendIntent(ChordStudioIntent.OnClickSample(whole)) },
+            isSounding = data.sounding?.sample == varied,
+            onClick = { sendIntent(ChordStudioIntent.OnClickSample(varied)) },
             description = "처음부터 듣기",
         )
         LazyRow(
@@ -95,14 +101,13 @@ private fun LinkedChordCard(symbol: String, name: String, isSounding: Boolean, o
 @Composable
 private fun LinkedChordsViewPreview() {
     val start = ChordProgression(ChordKind.MAJOR)
-    val progression = start + recommendNextChords(start).first()
+    val varied = ChordSample.Varied(start + recommendNextChords(start).first(), ChordVariation())
     JellyTubeTheme {
         LinkedChordsView(
-            progression = progression,
-            whole = ChordSample.Linked(progression),
+            varied = varied,
             data = ChordStudioUiState(
-                progression = progression,
-                sounding = ChordStudioUiState.Sounding(ChordSample.Linked(progression), index = 1),
+                progression = varied.progression,
+                sounding = ChordStudioUiState.Sounding(varied, index = 1),
             ),
             sendIntent = {},
         )
