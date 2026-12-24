@@ -1,0 +1,51 @@
+package com.kintmin.domain.ear_training.rule
+
+import com.kintmin.domain.ear_training.model.PitchQuestion
+import com.kintmin.domain.ear_training.model.PitchTest
+import com.kintmin.domain.ear_training.model.PitchTestPart
+import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
+import com.kintmin.domain.melody_studio.model.MelodyScore
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PitchTestSoundsTest {
+
+    private val MelodyScore.notes get() = layers.filterIsInstance<MelodyNoteLayer>().flatMap { it.notes }
+
+    @Test
+    fun `상대 음감은 문제 앞에 도를 들려주고 절대 음감은 기준을 주지 않는다`() {
+        val relative = PitchQuestion(PitchTest.RELATIVE_NOTE, doMidi = 58, midis = listOf(65)).soundOf(PitchTestPart.WHOLE)
+        val (leadIn, question) = relative.score.notes.partition { relative.score.msOf(it.startTick) < relative.leadInMs }
+        assertEquals(58, leadIn.last().midi)
+        assertEquals(listOf(65), question.map { it.midi })
+
+        val absolute = PitchQuestion(PitchTest.ABSOLUTE_NOTE, doMidi = 60, midis = listOf(65)).soundOf(PitchTestPart.WHOLE)
+        assertEquals(listOf(65), absolute.score.notes.map { it.midi })
+        assertEquals(0L, absolute.leadInMs)
+    }
+
+    @Test
+    fun `문제만 들으면 도를 다시 알려 주지 않는다`() {
+        val sound = PitchQuestion(PitchTest.RELATIVE_CHORD, doMidi = 60, midis = listOf(62, 65, 69)).soundOf(PitchTestPart.QUESTION)
+
+        assertEquals(listOf(62, 65, 69), sound.score.notes.map { it.midi })
+    }
+
+    @Test
+    fun `상대 음감 한 음의 풀이는 정답에서 음계를 밟아 가까운 도에 닿는다`() {
+        fun walkFrom(midi: Int) = PitchQuestion(PitchTest.RELATIVE_NOTE, doMidi = 60, midis = listOf(midi))
+            .soundOf(PitchTestPart.SOLUTION).score.notes.map { it.midi }
+
+        assertEquals(listOf(60), walkFrom(60))
+        assertEquals(listOf(65, 64, 62, 60), walkFrom(65))
+        assertEquals(listOf(67, 69, 71, 72), walkFrom(67))
+    }
+
+    @Test
+    fun `정답인 건반은 문제에서 울린 높이로 들린다`() {
+        val question = PitchQuestion(PitchTest.ABSOLUTE_CHORD, doMidi = 60, midis = listOf(69, 72, 76))
+
+        assertTrue(question.answer.all { key -> question.soundOfKey(key).notes.single().midi in question.midis })
+    }
+}
