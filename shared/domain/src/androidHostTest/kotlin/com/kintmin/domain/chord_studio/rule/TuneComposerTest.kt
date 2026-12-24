@@ -86,7 +86,7 @@ class TuneComposerTest {
         sample.tunes().forEach { tune ->
             val sung = sample.sing(tune)
 
-            assertEquals("$progression", progression.chords.indices.toList(), sung.skeleton.map { it.chordIndex })
+            assertEquals("$progression", progression.chords.indices.toList(), sung.skeleton.flatMap { it.chordIndices })
             sung.skeleton.zip(progression.chords) { note, chord ->
                 assertTrue("$chord $note", note.midi % 12 in chord.pitchClasses)
                 assertTrue("$chord $note", sung.notes.any { it.midi == note.midi && it.startTick in note.startTick until note.endTick })
@@ -115,6 +115,19 @@ class TuneComposerTest {
             assertTrue(name, tune.all { it.startTick >= 0 && it.lengthTick > 0 && it.midi in LOWEST_KEY..HIGHEST_KEY })
             tune.zipWithNext { note, next -> assertTrue("$name $note $next", note.endTick <= next.startTick) }
             assertTrue("$name ${tune.last()}", tune.last().endTick < chords.maxOf { it.endTick } + BEAT)
+        }
+    }
+
+    @Test
+    fun `마디마다 적힌 화음은 그 마디를 들려주는 동안 차례로 울리는 화음이다`() {
+        (ChordPattern.entries + ChordSubstitution.entries).forEach { technique ->
+            val sample = sampleOf(longOnes.first(), technique).copy(tune = shapes.first())
+            val performance = performChords(sample, ChordPattern.BLOCK, MelodyInstrument.LEAD)
+
+            checkNotNull(singTune(sample, placement = null)).skeleton.forEach { bar ->
+                val heard = (bar.startTick until bar.endTick step BEAT / 4).map { performance.chordIndexAt(performance.score.msOf(it)) }
+                assertEquals("$technique $bar", heard.distinct(), bar.chordIndices)
+            }
         }
     }
 
