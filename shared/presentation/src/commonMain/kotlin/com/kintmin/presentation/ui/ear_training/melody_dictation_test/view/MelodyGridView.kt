@@ -7,10 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,7 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -42,7 +39,6 @@ import com.kintmin.presentation.ui.ear_training.melody_dictation_test.solfegeOf
 private val ROW_LABEL_WIDTH = 28.dp
 private val GRID_MAX_HEIGHT = 384.dp
 private val SIDE_SELECTOR_WIDTH = 104.dp
-private val PREVIEW_TEXT_SIZE = 40.dp
 
 /** 박과 박 사이. 박이 한눈에 묶여 보이게 칸 사이보다 넓다. */
 private val BEAT_GAP = 6.dp
@@ -67,30 +63,20 @@ internal fun MelodyGridView(
         }
     }
     val grid = @Composable { gridModifier: Modifier ->
-        Box(modifier = gridModifier.heightIn(max = GRID_MAX_HEIGHT)) {
-            Row {
-                RowLabels(modifier = Modifier.width(ROW_LABEL_WIDTH).fillMaxHeight(), heldStep = held?.step)
-                Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(BEAT_GAP)) {
-                    repeat(BEATS_PER_BAR) { beat ->
-                        BeatView(
-                            modifier = Modifier.weight(1f),
-                            data = data,
-                            firstCell = data.bar * CELLS_PER_BAR + beat * CELLS_PER_BEAT,
-                            beatLabel = "${beat + 1}박",
-                            held = held,
-                            onHold = { held = it },
-                            sendIntent = sendIntent,
-                        )
-                    }
+        Row(modifier = gridModifier.heightIn(max = GRID_MAX_HEIGHT)) {
+            RowLabels(modifier = Modifier.width(ROW_LABEL_WIDTH).fillMaxHeight(), heldStep = held?.step)
+            Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(BEAT_GAP)) {
+                repeat(BEATS_PER_BAR) { beat ->
+                    BeatView(
+                        modifier = Modifier.weight(1f),
+                        data = data,
+                        firstCell = data.bar * CELLS_PER_BAR + beat * CELLS_PER_BEAT,
+                        beatLabel = "${beat + 1}박",
+                        held = held,
+                        onHold = { held = it },
+                        sendIntent = sendIntent,
+                    )
                 }
-            }
-            held?.let { note ->
-                // 손가락에 가리지 않게 누른 칸의 반대쪽에 띄운다.
-                val isLeftHalf = note.cell % CELLS_PER_BAR < CELLS_PER_BAR / 2
-                HeldNoteLabel(
-                    modifier = Modifier.align(if (isLeftHalf) Alignment.CenterEnd else Alignment.CenterStart),
-                    step = note.step,
-                )
             }
         }
     }
@@ -142,11 +128,16 @@ private fun RowLabels(heldStep: Int?, modifier: Modifier = Modifier) {
         STEPS.reversed().forEach { step ->
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 val isDo = step % Scale.IONIAN.degrees.size == 0
+                val isHeld = step == heldStep
                 Text(
                     text = solfegeOf(step),
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = if (isDo || step == heldStep) FontWeight.Bold else null,
-                    color = if (isDo || step == heldStep) MaterialTheme.colorScheme.onSurface else JellyTubeTheme.colors.contentSubtle,
+                    fontWeight = if (isDo || isHeld) FontWeight.Bold else null,
+                    color = when {
+                        isHeld -> MaterialTheme.colorScheme.tertiary
+                        isDo -> MaterialTheme.colorScheme.onSurface
+                        else -> JellyTubeTheme.colors.contentSubtle
+                    },
                     maxLines = 1,
                 )
             }
@@ -165,22 +156,6 @@ private fun GridLabel(text: String) {
         color = JellyTubeTheme.colors.contentSubtle,
         maxLines = 1,
     )
-}
-
-@Composable
-private fun HeldNoteLabel(step: Int, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier.padding(horizontal = ROW_LABEL_WIDTH).clearAndSetSemantics {},
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.tertiary,
-    ) {
-        Text(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-            text = solfegeOf(step),
-            fontSize = with(LocalDensity.current) { PREVIEW_TEXT_SIZE.toSp() },
-            style = MaterialTheme.typography.displaySmall,
-        )
-    }
 }
 
 /** 누르고 있는 손가락이 가리키는 음. 손을 떼기 전에는 답이 아니다. */
