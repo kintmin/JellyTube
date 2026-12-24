@@ -3,7 +3,8 @@ package com.kintmin.presentation.ui.ear_training.bass_line_test
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.ear_training.model.EarTestPart
-import com.kintmin.domain.ear_training.rule.BASS_LINE_KEYS
+import com.kintmin.domain.ear_training.model.Tonality
+import com.kintmin.domain.ear_training.rule.bassLineKeys
 import com.kintmin.domain.ear_training.rule.nextBassLineQuestion
 import com.kintmin.domain.ear_training.rule.soundOf
 import com.kintmin.domain.ear_training.rule.soundOfKey
@@ -23,7 +24,7 @@ class BassLineTestViewModel(
     playbackController: PlaybackController,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(BassLineTestUiState(nextBassLineQuestion(previous = null)))
+    private val _uiState = MutableStateFlow(BassLineTestUiState.of(Tonality.MAJOR))
     val uiState: StateFlow<BassLineTestUiState> = _uiState.asStateFlow()
 
     private val player = EarTestPlayer(viewModelScope, melodyPlayer, playbackController) { sounding ->
@@ -42,6 +43,7 @@ class BassLineTestViewModel(
 
     private fun handleIntent(intent: BassLineTestIntent) {
         when (intent) {
+            is BassLineTestIntent.OnSelectTonality -> selectTonality(intent.tonality)
             BassLineTestIntent.OnClickProceed -> proceed()
             is BassLineTestIntent.OnClickListen ->
                 if (_uiState.value.sounding?.part == intent.part) player.stop() else play(intent.part)
@@ -50,6 +52,10 @@ class BassLineTestViewModel(
             is BassLineTestIntent.OnClickSlot -> clearSlot(intent.index)
             BassLineTestIntent.OnStop -> player.stop()
         }
+    }
+
+    private fun selectTonality(tonality: Tonality) {
+        if (_uiState.value.phase == Phase.READY) _uiState.value = BassLineTestUiState.of(tonality)
     }
 
     private fun proceed() {
@@ -75,7 +81,7 @@ class BassLineTestViewModel(
             Phase.GRADED -> {
                 _uiState.update {
                     it.copy(
-                        question = nextBassLineQuestion(previous = it.question),
+                        question = nextBassLineQuestion(it.question.tonality, previous = it.question),
                         phase = Phase.ANSWERING,
                         chosenKeys = BassLineTestUiState.EMPTY_KEYS,
                     )
@@ -87,7 +93,7 @@ class BassLineTestViewModel(
 
     private fun clickKey(key: Int) {
         val state = _uiState.value
-        if (key !in BASS_LINE_KEYS) return
+        if (key !in state.question.tonality.bassLineKeys) return
         when (state.phase) {
             Phase.READY -> Unit
             Phase.ANSWERING -> state.nextSlot?.let { setSlot(it, key) }

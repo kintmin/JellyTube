@@ -2,6 +2,7 @@ package com.kintmin.domain.ear_training.rule
 
 import com.kintmin.domain.ear_training.model.BassLineQuestion
 import com.kintmin.domain.ear_training.model.EarTestPart
+import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import org.junit.Assert.assertEquals
@@ -10,7 +11,8 @@ import org.junit.Test
 class BassLineSoundsTest {
 
     private val question = BassLineQuestion(
-        doMidi = 60,
+        tonality = Tonality.MAJOR,
+        tonicMidi = 60,
         chords = listOf(listOf(48, 64, 67, 72), listOf(55, 62, 67, 71), listOf(57, 64, 69, 72), listOf(53, 65, 69, 72)),
     )
 
@@ -24,7 +26,7 @@ class BassLineSoundsTest {
         val sound = question.soundOf(EarTestPart.WHOLE)
         val leadIn = sound.score.notes.filter { sound.score.msOf(it.startTick) < sound.leadInMs }
 
-        assertEquals(question.doMidi, leadIn.last().midi)
+        assertEquals(question.tonicMidi, leadIn.last().midi)
         assertEquals(question.chords, sound.score.chords.takeLast(question.chords.size))
     }
 
@@ -44,7 +46,8 @@ class BassLineSoundsTest {
     @Test
     fun `정답인 건반은 문제에서 울린 높이로 들린다`() {
         val descending = BassLineQuestion(
-            doMidi = 60,
+            tonality = Tonality.MAJOR,
+            tonicMidi = 60,
             chords = listOf(listOf(60, 67, 72, 76), listOf(59, 67, 71, 74), listOf(57, 69, 72, 76), listOf(53, 69, 72, 77)),
         )
 
@@ -57,7 +60,8 @@ class BassLineSoundsTest {
     fun `도와 시 가운데 하나만 정답이면 다른 하나는 그 바로 옆 높이로 들린다`() {
         fun midiOf(question: BassLineQuestion, key: Int) = question.soundOfKey(key).notes.single().midi
         val withTi = BassLineQuestion(
-            doMidi = 60,
+            tonality = Tonality.MAJOR,
+            tonicMidi = 60,
             chords = listOf(listOf(50, 65, 69, 74), listOf(55, 67, 71, 74), listOf(57, 69, 72, 76), listOf(59, 67, 71, 74)),
         )
 
