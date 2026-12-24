@@ -11,6 +11,8 @@ internal const val PROGRESSION_TEST_NAME = "화음 진행"
 internal const val MELODY_CHORD_TEST_NAME = "화음 위 멜로디"
 internal const val MELODY_LISTENING_NAME = "멜로디 듣기"
 internal const val MELODY_VARIATION_TEST_NAME = "멜로디 변형"
+internal const val RHYTHM_LISTENING_NAME = "리듬 듣기"
+internal const val RHYTHM_TEST_NAME = "리듬 받아쓰기"
 
 internal val EarTestLevel.label: String
     get() = when (this) {
