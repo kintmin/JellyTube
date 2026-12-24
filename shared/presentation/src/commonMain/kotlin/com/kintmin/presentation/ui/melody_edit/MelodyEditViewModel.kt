@@ -569,7 +569,7 @@ class MelodyEditViewModel(
         if (_uiState.value.isPlaying) pause()
         val state = _uiState.value
         val placement = chordPlacementAt(state.score, state.positionMs, state.openedLayerIndex)
-        if (placement.layerIndex == null && !state.canAddLayer) return showNoLayerForChords()
+        if (placement.layerCountAfter > MelodyScore.MAX_LAYER_COUNT) return showNoLayerForChords(placement.layerCountAfter)
         _uiState.update { it.copy(chordPlacement = placement) }
     }
 
@@ -578,7 +578,8 @@ class MelodyEditViewModel(
         _uiState.update { it.copy(chordPlacement = null) }
         // 고르는 사이 가져오던 음원이 레이어로 더해졌을 수 있다.
         val placed = placement.copy(score = _uiState.value.score).place(chords)
-        if (placed.performance.score.layers.size > MelodyScore.MAX_LAYER_COUNT) return showNoLayerForChords()
+        val layerCount = placed.performance.score.layers.size
+        if (layerCount > MelodyScore.MAX_LAYER_COUNT) return showNoLayerForChords(layerCount)
         edit {
             it.copy(
                 score = placed.performance.score,
@@ -590,10 +591,9 @@ class MelodyEditViewModel(
         _uiState.update { it.copy(positionMs = it.score.msOf(placed.endTick)) }
     }
 
-    private fun showNoLayerForChords() {
-        eventChannel.trySend(
-            MelodyEditEvent.ShowToast("레이어가 ${MelodyScore.MAX_LAYER_COUNT}개라 화음을 넣을 자리가 없습니다. 하나를 지워 주세요."),
-        )
+    private fun showNoLayerForChords(neededLayerCount: Int) {
+        val shortage = neededLayerCount - MelodyScore.MAX_LAYER_COUNT
+        eventChannel.trySend(MelodyEditEvent.ShowToast("화음을 넣을 레이어가 모자랍니다. 레이어를 ${shortage}개 지워 주세요."))
     }
 
     private fun editLayer(

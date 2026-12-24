@@ -8,6 +8,7 @@ import com.kintmin.domain.audio_edit.model.AudioWaveform
 import com.kintmin.domain.audio_edit.usecase.ExtractAudioWaveformUseCase
 import com.kintmin.domain.audio_edit.usecase.MeasureAudioDurationUseCase
 import com.kintmin.domain.chord_studio.model.ChordPattern
+import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.rule.performChords
@@ -800,7 +801,7 @@ class MelodyEditViewModelTest {
         sample = ChordSample.Linked(ChordProgression(ChordKind.MAJOR)),
         pattern = ChordPattern.BLOCK,
         instrument = MelodyInstrument.SOFT_LEAD,
-        song = MelodyScore(),
+        placement = ChordPlacement(MelodyScore(), layerIndex = null, startTick = 0),
     )
     private val melody = MelodyNoteLayer(MelodyInstrument.LEAD, List(4) { MelodyNote(it * bar, bar, midi = 72) })
 
@@ -817,7 +818,7 @@ class MelodyEditViewModelTest {
     }
 
     @Test
-    fun `화음은 재생선이 있는 마디에 붙고, 이어 붙이면 다음 마디에 들어간다`() {
+    fun `화음은 재생선이 있는 마디에 베이스와 나눠 붙고, 이어 붙이면 같은 레이어의 다음 마디에 들어간다`() {
         storedScore = MelodyScore(layers = listOf(melody))
         val viewModel = viewModel().apply { sendIntent(MelodyEditIntent.OnOpenLayer(0)) }
         viewModel.sendIntent(MelodyEditIntent.OnSeek(storedScore.msOf(bar) + 100))
@@ -828,10 +829,11 @@ class MelodyEditViewModelTest {
         }
 
         val state = viewModel.uiState.value
-        assertEquals(listOf(melody, state.openedLayer), state.score.layers)
-        val notes = checkNotNull(state.openedLayer).notes
-        assertEquals(listOf(1, 2), notes.map { it.startTick / bar }.distinct())
-        assertEquals(notes.filter { it.startTick >= 2 * bar }, notes.slice(state.selectedNoteIndices))
+        val upper = checkNotNull(state.openedLayer)
+        val bass = state.score.layers.last() as MelodyNoteLayer
+        assertEquals(listOf(melody, upper, bass), state.score.layers)
+        listOf(upper, bass).forEach { layer -> assertEquals(listOf(1, 2), layer.notes.map { it.startTick / bar }.distinct()) }
+        assertEquals(upper.notes.filter { it.startTick >= 2 * bar }, upper.notes.slice(state.selectedNoteIndices))
         assertEquals(null, state.chordPlacement)
     }
 
@@ -871,13 +873,12 @@ class MelodyEditViewModelTest {
 
         viewModel.sendIntent(MelodyEditIntent.OnPasteChords(chords))
 
-        val state = viewModel.uiState.value
-        assertEquals(listOf(melody, audio, state.openedLayer), state.score.layers)
+        assertEquals(listOf(melody, audio), viewModel.uiState.value.score.layers.take(2))
     }
 
     @Test
-    fun `화음을 넣을 레이어를 만들 수 없으면 고르기 전에 알린다`() {
-        storedScore = MelodyScore(layers = List(MelodyScore.MAX_LAYER_COUNT) { melody })
+    fun `화음과 베이스를 넣을 레이어를 다 만들 수 없으면 고르기 전에 알린다`() {
+        storedScore = MelodyScore(layers = List(MelodyScore.MAX_LAYER_COUNT - 1) { melody })
         val viewModel = viewModel()
         val events = mutableListOf<MelodyEditEvent>()
         val collecting = CoroutineScope(dispatcher).launch { viewModel.eventFlow.collect { events += it } }

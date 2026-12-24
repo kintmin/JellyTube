@@ -150,7 +150,7 @@ class ChordKindTest {
             CHAOS to listOf(
                 Pitch(D, 4), Pitch(E, 4), Pitch(F, 4), Pitch(G, 4), Pitch(A, 4), Pitch(B, 4, FLAT), Pitch(C, 5, SHARP),
             ),
-        ).forEach { (chord, score) -> assertEquals(score, chord.pitchesFrom(score.first()), "$chord") }
+        ).forEach { (chord, score) -> assertEquals(score, chord.voicing.map { score.first() + it }, "$chord") }
     }
 
     @Test

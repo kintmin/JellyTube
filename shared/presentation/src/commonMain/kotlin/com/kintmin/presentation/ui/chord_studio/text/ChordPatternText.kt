@@ -44,11 +44,6 @@ internal val ChordPattern.text: ChordText
             term = "화음 반복",
             reason = "같은 화음을 짧게 끊어 칩니다.",
         )
-        ChordPattern.OPEN_VOICING -> ChordText(
-            name = "벌려 치기",
-            term = "열린 배치, 드롭 2",
-            reason = "위에서 두 번째 음을 한 옥타브 내려 소리를 넓힙니다.",
-        )
         ChordPattern.INVERSIONS -> ChordText(
             name = "자리 바꾸기",
             term = "전위",
@@ -73,11 +68,6 @@ internal val ChordPattern.text: ChordText
             name = "빠르게 굴리기",
             term = "칩튠 아르페지오",
             reason = "옛 게임기가 한 채널로 화음을 내던 방법입니다.",
-        )
-        ChordPattern.OCTAVE_DOUBLING -> ChordText(
-            name = "두껍게 겹치기",
-            term = "옥타브 중복",
-            reason = "같은 음을 여러 옥타브에 겹쳐 웅장하게 만듭니다.",
         )
         ChordPattern.PASSING_TONES -> ChordText(
             name = "사이를 채우기",

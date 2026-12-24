@@ -290,7 +290,7 @@ class ChordStudioViewModel(
     private fun perform(sample: ChordSample): ChordPerformance {
         val state = _uiState.value
         val random = Random(heardSeeds.getOrPut(sample) { Random.nextInt() })
-        return performChords(sample, state.pattern, state.instrument, random, song = state.placement?.score)
+        return performChords(sample, state.pattern, state.instrument, random, state.placement)
     }
 
     private fun MelodyScore.withoutNotesFrom(tick: Int) = copy(

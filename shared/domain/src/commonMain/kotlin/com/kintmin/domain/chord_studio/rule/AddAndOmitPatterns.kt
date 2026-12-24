@@ -2,8 +2,11 @@ package com.kintmin.domain.chord_studio.rule
 
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 
-private fun NoteWriter.playUnderneath(bar: Int, chord: ChordVoices) =
-    play(0, bar, listOf(chord.bass) + (chord.upper - chord.top).ifEmpty { chord.upper }.thinTo(3), FAINT)
+/** 꾸미는 가락이 들리도록 나머지는 여리게 깔아 둔다. */
+private fun NoteWriter.playUnderneath(bar: Int, chord: ChordVoices) {
+    playBass(0, bar, chord.bass, SOFT)
+    play(0, bar, chord.inner.thinTo(3), FAINT)
+}
 
 /** 이어진 화음음을 한 박씩 딛고, 그 사이를 화음 밖의 음으로 메운다. */
 internal fun VoicedProgression.passingTones() = eachChord { chord ->
@@ -46,7 +49,7 @@ internal fun VoicedProgression.neighborTones() = eachChord { chord ->
 
 /** 화음에 없는 바로 옆 음. 먼저 볼 쪽에 없으면 반대쪽에서 찾는다. */
 internal fun VoicedProgression.neighborOf(key: Int, chord: ChordVoices, isAbove: Boolean = true): Int? =
-    (stepsFrom(key, isAbove) + stepsFrom(key, !isAbove)).firstOrNull { it % SEMITONES_PER_OCTAVE !in chord.pitchClasses }
+    (stepsFrom(key, isAbove) + stepsFrom(key, !isAbove)).firstOrNull { it !in chord }
 
 internal fun VoicedProgression.stepFrom(key: Int, isAbove: Boolean): Int = stepsFrom(key, isAbove).first()
 
@@ -74,16 +77,24 @@ internal fun VoicedProgression.omittedThird() = eachChord { chord ->
         withoutThird.size == chord.upper.size && chord.upper.size > 1 -> chord.upper - chord.upper[(chord.upper.size - 1) / 2]
         else -> withoutThird
     }
-    strikeTwice(bar, listOf(chord.lowBass, chord.bass) + remaining)
+    val hollow = VoicedKeys(chord.bass, remaining)
+    listOf(0 to STRONG, 2 * BEAT to NORMAL).forEach { (start, velocity) ->
+        val length = if (start == 0) 2 * BEAT else bar - start
+        playBass(start, length, hollow.bass, velocity)
+        play(start, length, hollow.upper, velocity)
+    }
 }
 
 internal fun VoicedProgression.additiveProcess() = growing(1..beatsPerBar)
 
 internal fun VoicedProgression.subtractiveProcess() = growing(beatsPerBar downTo 1)
 
-/** 같은 음형을 [sizes] 만큼씩 잘라 이어 친다. */
+/** 같은 음형을 [sizes] 만큼씩 잘라 이어 친다. 베이스는 자른 데마다 새로 딛는다. */
 private fun VoicedProgression.growing(sizes: IntProgression) = eachChord(length = sizes.sum() * EIGHTH) { chord ->
-    sizes.flatMap { chord.tones(beatsPerBar).take(it).withIndex() }.forEachIndexed { index, (position, key) ->
-        play(index * EIGHTH, EIGHTH, key, if (position == 0) ACCENT else SOFT)
+    val figure = chord.tones(beatsPerBar)
+    sizes.fold(0) { start, size ->
+        playBass(start, size * EIGHTH, chord.bass, NORMAL)
+        figure.take(size).forEachIndexed { index, key -> play(start + index * EIGHTH, EIGHTH, key, if (index == 0) ACCENT else SOFT) }
+        start + size * EIGHTH
     }
 }

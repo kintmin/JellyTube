@@ -18,12 +18,15 @@ class ChordPlacerTest {
 
     private val melody = MelodyNoteLayer(MelodyInstrument.LEAD, listOf(MelodyNote(startTick = 0, lengthTick = BAR, midi = 72)))
     private val empty = MelodyNoteLayer(MelodyInstrument.SOFT_LEAD)
+    private val emptyBass = MelodyNoteLayer(MelodyInstrument.BASS)
     private val progression = POSSIBLE_PROGRESSIONS[1]
 
     private fun perform(pattern: ChordPattern = ChordPattern.BLOCK, song: MelodyScore? = null): ChordPerformance =
-        performChords(ChordSample.Linked(progression), pattern, MelodyInstrument.ARPEGGIO, song = song)
+        performChords(ChordSample.Linked(progression), pattern, MelodyInstrument.ARPEGGIO, placement = song?.atStart())
 
     private fun MelodyScore.notesOf(layerIndex: Int): List<MelodyNote> = (layers[layerIndex] as MelodyNoteLayer).notes
+
+    private fun List<MelodyNote>.movedBy(ticks: Int) = map { it.copy(startTick = it.startTick + ticks) }
 
     @Test
     fun `재생선이 마디 선에 있든 마디 안에 있든 그 마디의 처음에 붙인다`() = EMPTY_SONGS.forEach { song ->
@@ -49,10 +52,51 @@ class ChordPlacerTest {
         assertEquals(listOf(empty, melody.instrument), listOf(untouched, (extended as MelodyNoteLayer).instrument))
         val notes = placed.performance.score.notesOf(1)
         assertEquals(melody.notes, notes - notes.slice(placed.noteIndices).toSet())
-        assertEquals(
-            (chords.score.layers.single() as MelodyNoteLayer).notes.map { it.copy(startTick = it.startTick + BAR) },
-            notes.slice(placed.noteIndices),
+        assertEquals(chords.score.notesOf(0).movedBy(BAR), notes.slice(placed.noteIndices))
+    }
+
+    @Test
+    fun `화음의 베이스는 나머지와 섞지 않고, 그 마디가 빈 베이스 레이어가 있으면 거기에 없으면 새 레이어에 붙인다`() {
+        val chords = perform()
+        val busyBass = emptyBass.copy(notes = listOf(MelodyNote(startTick = 0, lengthTick = BAR, midi = 40)))
+        val bassIndices = listOf(
+            listOf(melody) to 2,
+            listOf(melody, emptyBass) to 1,
+            listOf(melody, busyBass) to 3,
+            listOf(melody, busyBass, emptyBass) to 2,
         )
+
+        bassIndices.forEach { (layers, expected) ->
+            val placed = chordPlacementAt(MelodyScore(layers = layers), positionMs = 0, openedLayerIndex = 0).place(chords)
+            val score = placed.performance.score
+
+            assertEquals("$expected", MelodyInstrument.BASS, (score.layers[expected] as MelodyNoteLayer).instrument)
+            assertEquals("$expected", chords.score.notesOf(1), score.notesOf(expected))
+            assertEquals("$expected", chords.score.notesOf(0), score.notesOf(placed.layerIndex))
+            val untouched = layers.indices - expected
+            assertEquals("$expected", untouched.map(layers::get), untouched.map(score.layers::get))
+        }
+    }
+
+    @Test
+    fun `베이스 레이어를 열어 두고 붙이면 거기에는 화음의 베이스만 들어간다`() {
+        val chords = perform()
+        val placed = chordPlacementAt(MelodyScore(layers = listOf(emptyBass)), positionMs = 0, openedLayerIndex = 0).place(chords)
+
+        assertEquals(chords.score.notesOf(1), placed.performance.score.notesOf(0))
+        assertEquals(chords.score.notesOf(0), placed.performance.score.notesOf(placed.layerIndex))
+    }
+
+    @Test
+    fun `레이어가 몇 개까지 느는지 미리 알려 준 만큼만 는다`() {
+        val songs = listOf(
+            emptyList(), listOf(melody), listOf(empty), listOf(emptyBass), listOf(empty, emptyBass), listOf(melody, emptyBass),
+        )
+
+        songs.forEach { layers ->
+            val placement = chordPlacementAt(MelodyScore(layers = layers), positionMs = 0, openedLayerIndex = layers.indices.firstOrNull())
+            assertEquals("$layers", placement.layerCountAfter, placement.place(perform()).performance.score.layers.size)
+        }
     }
 
     @Test
@@ -61,6 +105,7 @@ class ChordPlacerTest {
 
         listOf(melody, melodyFromSecondBar).forEach { layer ->
             val score = MelodyScore(layers = listOf(layer))
+
             val placed = chordPlacementAt(score, positionMs = 0, openedLayerIndex = 0).place(perform())
 
             assertEquals(layer, placed.performance.score.layers[0])
@@ -71,30 +116,32 @@ class ChordPlacerTest {
 
     @Test
     fun `드럼이거나 소리가 꺼진 레이어에는 이어 붙이지 않는다`() {
-        val unfit = listOf(MelodyNoteLayer(MelodyInstrument.DRUMS), empty.copy(isMuted = true), empty.copy(volume = 0f))
+        val unfit = listOf(MelodyNoteLayer(MelodyInstrument.DRUMS)) +
+            listOf(empty, emptyBass).flatMap { listOf(it.copy(isMuted = true), it.copy(volume = 0f)) }
 
         unfit.forEach { layer ->
-            assertNull("$layer", chordPlacementAt(MelodyScore(layers = listOf(layer)), positionMs = 0, openedLayerIndex = 0).layerIndex)
+            val placement = chordPlacementAt(MelodyScore(layers = listOf(layer)), positionMs = 0, openedLayerIndex = 0)
+            assertEquals("$layer", listOf(null, null), listOf(placement.layerIndex, placement.bassLayerIndex))
         }
     }
 
     @Test
     fun `앞 화음은 연 레이어에서 찾고, 없으면 화음이 있는 레이어에서 찾아 거기에 이어 붙인다`() {
-        val (first, second) = POSSIBLE_PROGRESSIONS.map { it.chords.first() }
+        val (first, second) = POSSIBLE_PROGRESSIONS.map { it.chords.first() }.distinct()
         val layers = listOf(first, second).map { chord ->
-            performChords(ChordSample.Single(chord), ChordPattern.BLOCK, MelodyInstrument.LEAD, song = MelodyScore())
-                .score.layers.single()
+            MelodyNoteLayer(MelodyInstrument.LEAD, chord.shapeKeys.map { MelodyNote(0, BAR, it) })
         }
         val longMelody = melody.copy(notes = melody.notes.map { it.copy(lengthTick = 2 * BAR) })
-        val score = MelodyScore(layers = layers + longMelody)
+        val bassLine = emptyBass.copy(notes = List(8) { MelodyNote(it * EIGHTH, EIGHTH, if (it % 2 == 0) 36 else 43) })
+        val score = MelodyScore(layers = layers + longMelody + bassLine)
 
-        val (onFirst, onSecond, onMelody) = score.layers.indices.map { opened ->
+        val (onFirst, onSecond, onMelody, onBass) = score.layers.indices.map { opened ->
             chordPlacementAt(score, score.msOf(BAR), openedLayerIndex = opened)
         }
 
         assertEquals(listOf(first) to 0, onFirst.preceding to onFirst.layerIndex)
         assertEquals(listOf(second) to 1, onSecond.preceding to onSecond.layerIndex)
-        assertTrue("$onMelody", onMelody.preceding.isNotEmpty() && onMelody.layerIndex in layers.indices)
+        listOf(onMelody, onBass).forEach { assertTrue("$it", it.preceding.isNotEmpty() && it.layerIndex in layers.indices) }
     }
 
     @Test
@@ -107,8 +154,13 @@ class ChordPlacerTest {
             val second = chordPlacementAt(score, score.msOf(first.endTick), openedLayerIndex = 0).place(perform(pattern, score))
 
             assertEquals("$pattern", 0, second.layerIndex)
-            val (before, after) = second.performance.score.notesOf(0).withIndex().partition { it.index !in second.noteIndices }
-            assertTrue("$pattern", before.maxOf { it.value.endTick } <= after.minOf { it.value.startTick })
+            assertEquals("$pattern", score.layers.size, second.performance.score.layers.size)
+            score.layers.indices.forEach { index ->
+                val notes = second.performance.score.notesOf(index)
+                val before = score.notesOf(index)
+                assertEquals("$pattern", before, notes.take(before.size))
+                assertTrue("$pattern", before.maxOf { it.endTick } <= notes.drop(before.size).minOf { it.startTick })
+            }
         }
     }
 
@@ -119,7 +171,8 @@ class ChordPlacerTest {
 
             val score = placed.performance.score
             assertEquals(ChordPattern.WALTZ.beatsPerBar, score.beatsPerBar)
-            assertEquals(2 * score.ticksPerBar, score.notesOf(placed.layerIndex).minOf { it.startTick })
+            val notes = score.layers.flatMap { (it as MelodyNoteLayer).notes }
+            assertEquals(2 * score.ticksPerBar, notes.minOf { it.startTick })
         }
     }
 

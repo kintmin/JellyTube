@@ -14,10 +14,10 @@ import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.NextChords
 import com.kintmin.domain.chord_studio.rule.arrangedFor
 import com.kintmin.domain.chord_studio.rule.bestFor
-import com.kintmin.domain.chord_studio.rule.chords
 import com.kintmin.domain.chord_studio.rule.leadingFeeling
 import com.kintmin.domain.chord_studio.rule.melodyUnder
 import com.kintmin.domain.chord_studio.rule.movedInto
+import com.kintmin.domain.chord_studio.rule.pitchesIn
 import com.kintmin.domain.chord_studio.rule.progressionOf
 import com.kintmin.domain.chord_studio.rule.recommendChords
 import com.kintmin.domain.chord_studio.rule.recommendNextChords
@@ -82,7 +82,9 @@ data class ChordStudioUiState(
 
     val variation: ChordVariation = chosenVariation ?: ChordVariation(pattern = pattern)
     val varied: ChordSample.Varied? = progression?.let { ChordSample.Varied(it, variation) }
-    private val allTechniques: List<ChordTechnique> by lazy { progression?.let(::recommendTechniques).orEmpty() }
+    private val allTechniques: List<ChordTechnique> by lazy {
+        progression?.let { recommendTechniques(it, placement) }.orEmpty()
+    }
     val techniques: List<ChordTechnique> get() = allTechniques.filter { techniqueGroup == null || it.group == techniqueGroup }
 
     /** 이은 화음 가운데 지금 울리는 자리. 아직 잇지 않은 추천이 울릴 때는 이은 화음 바로 뒤를 가리킨다. */
@@ -112,7 +114,7 @@ data class ChordStudioUiState(
 
     /** 울리지 않을 때, 이은 화음은 넘어간 뒤의 화음을 보인다. */
     fun chordToShow(sample: ChordSample.Plain): List<Pitch> {
-        val chords = sample.chords
+        val chords = sample.pitchesIn(placement)
         val index = sounding?.takeIf { it.sample == sample }?.index
             ?: if (sample is ChordSample.Linked) chords.lastIndex else 0
         return chords[index]

@@ -3,10 +3,13 @@ package com.kintmin.presentation.ui.chord_studio
 import com.kintmin.domain.chord_studio.model.ChordEra
 import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordGenre
+import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
+import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.rule.example
 import com.kintmin.domain.chord_studio.rule.impression
+import com.kintmin.domain.chord_studio.rule.performChords
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
@@ -78,6 +81,15 @@ class ChordStudioUiStateTest {
     fun `화음은 모두 도에서 시작하고, 만들던 곡에서는 그 곡에 어울리는 음에서 시작한다`() {
         assertEquals(setOf(0), ChordStudioUiState().chords.map { it.root.pitchClass }.toSet())
         assertEquals(6, inFSharp.chords.first { it.kind == ChordKind.MAJOR }.root.pitchClass)
+    }
+
+    @Test
+    fun `건반은 만들던 곡에 붙였을 때 울릴 자리를 보인다`() {
+        val sample = ChordSample.Single(inFSharp.chords.first())
+        val heard = performChords(sample, ChordPattern.BLOCK, MelodyInstrument.LEAD, placement = inFSharp.placement).score
+
+        val keys = heard.layers.flatMap { (it as MelodyNoteLayer).notes }.map { it.midi }.toSet()
+        assertEquals(keys, inFSharp.chordToShow(sample).map { it.midi }.toSet())
     }
 
     @Test

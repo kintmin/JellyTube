@@ -2,6 +2,7 @@ package com.kintmin.domain.chord_studio.rule
 
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPerformance
+import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
@@ -10,30 +11,34 @@ import com.kintmin.domain.melody_studio.model.MelodyScore
 import kotlin.random.Random
 
 /**
- * 변주는 거기 든 방식으로, 나머지는 [pattern] 으로 친다. [random] 은 우연에 맡기는 방식만 쓴다. [song] 에 붙일 것이면 그
- * 박자로 치고, 그대로 치는 화음은 한 마디씩 울린다.
+ * 변주는 거기 든 방식으로, 나머지는 [pattern] 으로 친다. 첫 레이어는 [instrument] 가, 둘째는 베이스가 친다. [random] 은 우연에
+ * 맡기는 방식만 쓴다. [placement] 에 붙일 것이면 그 곡의 박자로 치고, 그대로 치는 화음은 한 마디씩 울린다.
  */
 fun performChords(
     sample: ChordSample,
     pattern: ChordPattern,
     instrument: MelodyInstrument,
     random: Random = Random,
-    song: MelodyScore? = null,
+    placement: ChordPlacement? = null,
 ): ChordPerformance {
     val variation = (sample as? ChordSample.Varied)?.variation ?: ChordVariation(pattern = pattern)
-    val original = if (song == null) {
-        voicedProgressionOf(sample.chords, random)
-    } else {
-        voicedProgressionOf(sample.chords, random, song.beatsPerBar, holdTick = song.ticksPerBar)
-    }
+    val original = voicedProgressionOf(sample, placement, random)
     val phrase = (variation.change?.let(original::changedBy) ?: original).play(variation.pattern)
+    val layers = if (sample.isShape && placement == null) {
+        listOf(MelodyNoteLayer(instrument, phrase.upper + phrase.bass))
+    } else {
+        listOf(MelodyNoteLayer(instrument, phrase.upper), MelodyNoteLayer(MelodyInstrument.BASS, phrase.bass)).filter { it.hasSound }
+    }
     val score = MelodyScore(
         bpm = variation.tempo.bpm,
         beatsPerBar = variation.pattern.beatsPerBar ?: original.beatsPerBar,
-        layers = listOf(MelodyNoteLayer(instrument, phrase.notes)),
+        layers = layers,
     )
     return ChordPerformance(score, phrase.cues)
 }
+
+/** 화음 하나나 잇는 방법의 예를 정해진 모양대로 들려주는 것. 베이스를 떼면 그 모양이 들리지 않는다. */
+private val ChordSample.isShape: Boolean get() = this is ChordSample.Single || this is ChordSample.Connected
 
 private fun VoicedProgression.play(pattern: ChordPattern): Phrase = when (pattern) {
     ChordPattern.BLOCK -> block()
@@ -44,13 +49,11 @@ private fun VoicedProgression.play(pattern: ChordPattern): Phrase = when (patter
     ChordPattern.PRELUDE -> prelude()
     ChordPattern.NOCTURNE -> nocturne()
     ChordPattern.PULSE -> pulse()
-    ChordPattern.OPEN_VOICING -> openVoicing()
     ChordPattern.INVERSIONS -> inversions()
     ChordPattern.PEDAL_POINT -> pedalPoint()
     ChordPattern.CANON -> canon()
     ChordPattern.CONTRARY_MOTION -> contraryMotion()
     ChordPattern.CHIP_ARPEGGIO -> chipArpeggio()
-    ChordPattern.OCTAVE_DOUBLING -> octaveDoubling()
     ChordPattern.PASSING_TONES -> passingTones()
     ChordPattern.NEIGHBOR_TONES -> neighborTones()
     ChordPattern.TRILL -> trill()

@@ -45,7 +45,7 @@ class ChordConnectionTest {
     @Test
     fun `평행 이동은 4도 화음의 모양을 그대로 옮긴다`() {
         ChordConnection.PLANING.example.forEach { chord ->
-            assertEquals(ChordKind.QUARTAL.pitchesFrom(chord.first()), chord)
+            assertEquals(ChordKind.QUARTAL.voicing.map { chord.first() + it }, chord)
         }
     }
 

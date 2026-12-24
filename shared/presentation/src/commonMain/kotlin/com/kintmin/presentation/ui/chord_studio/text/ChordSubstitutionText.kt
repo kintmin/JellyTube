@@ -47,7 +47,7 @@ internal val ChordSubstitution.text: ChordText
         ChordSubstitution.CLUSTER -> ChordText(
             name = "2도로 뭉치기",
             term = "톤 클러스터",
-            reason = "화음의 꼭대기 음 둘레를 이웃한 음으로 채웁니다.",
+            reason = "화음의 꼭대기 음 아래를 이웃한 음으로 채웁니다.",
         )
         ChordSubstitution.POLYTONAL -> ChordText(
             name = "두 조를 겹치기",

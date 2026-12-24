@@ -6,23 +6,16 @@ import com.kintmin.musictheory.Scale
 /** 으뜸음에서 반음 0..11 만큼 떨어진 음이 일곱 음 음계의 몇째 음인가. 올린 4도이자 내린 5도인 음은 5도로 본다. */
 private val DEGREES = listOf(0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6)
 
-/** 화음이 이보다 높으면 특징음을 맨 위가 아니라 여기부터 한 옥타브 안에 넣는다. 더 높으면 가늘게 들린다. */
-private const val HIGHEST_ADDED_NOTE = 79
-
-/**
- * 모든 음을 [scale] 로 옮긴다. 옮긴 뒤에도 그 음계의 특징음이 한 번도 나오지 않으면 이웃한 음계와 똑같이 들리므로,
- * 가장 덜 부딪치는 화음 하나의 맨 위에 얹는다.
- */
+/** 모든 음을 [scale] 로 옮긴다. 옮긴 뒤에도 그 음계의 특징음이 한 번도 나오지 않으면 이웃한 음계와 똑같이 들리므로, 화음 하나에 넣는다. */
 internal fun VoicedProgression.movedInto(scale: Scale): List<ChordVoices> {
     val moved = chords.map { chord ->
-        val keys = chord.full.map { it.movedInto(scale, tonic) }.keptApart(scale, tonic)
-        chord.changedTo(listOf(keys.first().belowMiddleC()) + keys.drop(1).thinTo(6))
+        val keys = chord.keys.all.map { it.movedInto(scale, tonic) }.keptApart(scale, tonic)
+        chord.changedTo(VoicedKeys(keys.first(), keys.drop(1).thinTo(7)))
     }
     val characteristic = scale.characteristic?.let { (tonic + it.semitones) % SEMITONES_PER_OCTAVE }
     if (characteristic == null || moved.any { characteristic in it.pitchClasses }) return moved
     val host = moved.minBy { it.frictionWith(characteristic) }
-    val added = characteristic.inOctaveFrom((host.top + 1).coerceAtMost(HIGHEST_ADDED_NOTE))
-    return moved.map { if (it === host) it.changedTo(it.keys + added) else it }
+    return moved.map { if (it === host) it.changedTo(it.keys.inserting(characteristic)) else it }
 }
 
 /** 일곱 음 음계로는 몇째 음인지를 지켜 옮겨야 화음의 짜임이 남는다. 그 밖의 음계로는 가장 가까운 음으로 옮긴다. */

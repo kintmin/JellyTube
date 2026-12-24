@@ -2,14 +2,16 @@ package com.kintmin.domain.chord_studio.rule
 
 import com.kintmin.domain.chord_studio.model.ChordChange
 import com.kintmin.domain.chord_studio.model.ChordCue
+import com.kintmin.domain.chord_studio.model.ChordPlacement
+import com.kintmin.domain.chord_studio.model.ChordProgression
+import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordSubstitution
+import com.kintmin.domain.chord_studio.model.ChordVoicing
 import com.kintmin.domain.chord_studio.model.ScaleChange
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNote.Companion.TICKS_PER_BEAT
 import com.kintmin.domain.melody_studio.model.MelodyScore
-import com.kintmin.musictheory.Pitch
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
-import com.kintmin.musictheory.Scale
 import kotlin.random.Random
 
 internal const val BEAT = TICKS_PER_BEAT
@@ -27,7 +29,8 @@ internal const val FAINT = 58
 /** 신스에서 가장 긴 여음 50ms 를 150 BPM 으로 잰 것이다. 그보다 빠른 곡에서는 여음이 겹치고, 신스가 여음부터 끊는다. */
 private const val RELEASE = BEAT / 8
 
-internal class Phrase(val notes: List<MelodyNote>, val cues: List<ChordCue>)
+/** 화음을 친 것. 베이스와 나머지는 악기가 달라 따로 담는다. */
+internal class Phrase(val bass: List<MelodyNote>, val upper: List<MelodyNote>, val cues: List<ChordCue>)
 
 /** 가락과 반주가 같은 건반을 함께 누르면 하나로 합친다. 센 쪽을 따라야 가락이 묻히지 않는다. */
 private fun List<MelodyNote>.merged(): List<MelodyNote> = groupBy { it.startTick to it.midi }.values.map { same ->
@@ -37,24 +40,63 @@ private fun List<MelodyNote>.merged(): List<MelodyNote> = groupBy { it.startTick
 /** 화음 하나가 치는 음을 모은다. 시작은 그 화음이 시작한 때부터 잰다. */
 internal class NoteWriter(private val offset: Int) {
 
-    val notes = mutableListOf<MelodyNote>()
+    private val bassNotes = mutableListOf<MelodyNote>()
+    private val upperNotes = mutableListOf<MelodyNote>()
 
-    /** [gap] 만큼 일찍 끊는다. 여음이 다음 음과 겹치면 신스가 한꺼번에 내는 소리 수를 넘는다. */
+    val bass: List<MelodyNote> get() = bassNotes.merged()
+    val upper: List<MelodyNote> get() = upperNotes.merged()
+
     fun play(start: Int, length: Int, key: Int, velocity: Int, gap: Int = RELEASE) {
-        notes += MelodyNote(offset + start, length - gap, key.onKeyboard(), velocity)
+        upperNotes += noteOf(start, length, key, velocity, gap)
     }
 
     fun play(start: Int, length: Int, keys: List<Int>, velocity: Int) = keys.forEach { play(start, length, it, velocity) }
+
+    fun playBass(start: Int, length: Int, key: Int, velocity: Int) {
+        bassNotes += noteOf(start, length, key, velocity, RELEASE)
+    }
+
+    /** 베이스와 나머지를 함께 누른다. */
+    fun play(start: Int, length: Int, chord: ChordVoices, velocity: Int) {
+        playBass(start, length, chord.bass, velocity)
+        play(start, length, chord.upper, velocity)
+    }
+
+    /** [gap] 만큼 일찍 끊는다. 여음이 다음 음과 겹치면 신스가 한꺼번에 내는 소리 수를 넘는다. */
+    private fun noteOf(start: Int, length: Int, key: Int, velocity: Int, gap: Int) =
+        MelodyNote(offset + start, length - gap, key.onKeyboard(), velocity)
 }
 
-internal fun voicedProgressionOf(
-    chords: List<List<Pitch>>,
-    random: Random = Random,
-    beatsPerBar: Int = MelodyScore.DEFAULT_BEATS_PER_BAR,
-    holdTick: Int = 2 * BEAT,
-): VoicedProgression {
-    val voices = chords.mapIndexed { index, chord -> ChordVoices(chord.map { it.midi }, source = index, length = holdTick) }
-    return VoicedProgression(voices, tonic = voices.first().bass % SEMITONES_PER_OCTAVE, random, beatsPerBar, holdTick)
+/** [placement] 에 붙일 것이면 그 곡의 박자로, 거기 있는 멜로디 아래에 놓는다. */
+internal fun voicedProgressionOf(sample: ChordSample, placement: ChordPlacement? = null, random: Random = Random): VoicedProgression {
+    val voicing = (sample as? ChordSample.Varied)?.variation?.voicing ?: ChordVoicing.CLOSE
+    val beatsPerBar = placement?.score?.beatsPerBar ?: MelodyScore.DEFAULT_BEATS_PER_BAR
+    val holdTick = placement?.score?.ticksPerBar ?: (2 * BEAT)
+
+    fun progressionOf(tonic: Int, first: Set<Int>, place: (ChordVoicer) -> List<VoicedKeys>): VoicedProgression {
+        val voicer = ChordVoicer(voicing, homeScaleOf(tonic, first), placement?.melodyBottom)
+        val chords = place(voicer).mapIndexed { index, keys -> ChordVoices(keys, source = index, length = holdTick) }
+        return VoicedProgression(chords, tonic, voicer, random, beatsPerBar, holdTick)
+    }
+
+    fun shaped(chords: List<List<Int>>) = progressionOf(chords.first().first() % SEMITONES_PER_OCTAVE, chords.first().toSet()) {
+        chords.map { VoicedKeys(bass = it.first(), upper = it.drop(1)) }
+    }
+
+    fun placed(progression: ChordProgression, from: Int = 0): VoicedProgression {
+        val first = progression.chords.first()
+        return progressionOf(first.root.pitchClass, first.pitchClasses) { voicer ->
+            voicer.place(progression.allChords).drop(progression.preceding.size + from)
+        }
+    }
+
+    return when (sample) {
+        is ChordSample.Connected -> shaped(sample.connection.example.map { chord -> chord.map { it.midi } })
+        is ChordSample.Single ->
+            if (placement == null) shaped(listOf(sample.chord.shapeKeys)) else placed(ChordProgression(sample.chord))
+        is ChordSample.Linked -> placed(sample.progression, sample.from)
+        is ChordSample.Varied -> placed(sample.progression)
+    }
 }
 
 /**
@@ -64,10 +106,13 @@ internal fun voicedProgressionOf(
 internal class VoicedProgression(
     val chords: List<ChordVoices>,
     val tonic: Int,
+    val voicer: ChordVoicer,
     val random: Random,
     val beatsPerBar: Int,
     val holdTick: Int,
 ) {
+
+    val scale: Set<Int> get() = voicer.scale
 
     /** 한 마디의 길이. */
     val bar: Int = beatsPerBar * BEAT
@@ -78,15 +123,25 @@ internal class VoicedProgression(
     /** 마디의 처음부터 잰 [tick] 이 센박인가. */
     fun isStrong(tick: Int): Boolean = tick % strongEvery == 0
 
-    /** 첫 화음이 단조면 자연단음계, 아니면 장음계. 화음에 없는 음을 고를 때 여기 든 것을 먼저 쓴다. */
-    val scale: Set<Int> = chords.first().pitchClasses.map { (it - tonic).mod(SEMITONES_PER_OCTAVE) }.let { first ->
-        val home = if (3 in first && 4 !in first) Scale.AEOLIAN else Scale.IONIAN
-        home.pitchClasses.map { (it + tonic) % SEMITONES_PER_OCTAVE }.toSet()
+    fun withChords(chords: List<ChordVoices>) = VoicedProgression(chords, tonic, voicer, random, beatsPerBar, holdTick)
+
+    fun ChordVoices.changedTo(keys: VoicedKeys, length: Int = bar) = ChordVoices(keys, source, length)
+
+    /** 윗소리에서 고른 [count] 개. 모자라면 멜로디 아래까지 위로, 그다음 베이스까지 아래로 잇는다. */
+    fun ChordVoices.tones(count: Int, highest: Int = HIGHEST_KEY): List<Int> {
+        val picked = upper.thinTo(count)
+        val roof = voicer.melodyBottom?.minus(1) ?: highest
+        return picked.filledTo(count, this, (picked.last() + 1..roof) + (picked.last() - 1 downTo bass) + (roof + 1..highest))
     }
 
-    fun withChords(chords: List<ChordVoices>) = VoicedProgression(chords, tonic, random, beatsPerBar, holdTick)
+    /** 맨 윗소리 아래에서 고른 [count] 개. */
+    fun ChordVoices.innerTones(count: Int): List<Int> {
+        val picked = inner.thinTo(count)
+        return picked.filledTo(count, this, (picked.last() + 1 until top) + (picked.last() - 1 downTo bass))
+    }
 
-    fun ChordVoices.changedTo(keys: List<Int>, length: Int = bar) = ChordVoices(keys, source, length)
+    private fun List<Int>.filledTo(count: Int, chord: ChordVoices, more: List<Int>): List<Int> =
+        (this + more.filter { it in chord && it !in this }.take(count - size)).sorted().spreadTo(count)
 
     fun changedBy(change: ChordChange): VoicedProgression = withChords(
         when (change) {
@@ -107,8 +162,10 @@ internal class VoicedProgression(
         play: NoteWriter.(index: Int, chord: ChordVoices) -> Unit,
     ): Phrase {
         val starts = chords.runningFold(0) { start, chord -> start + lengthOf(chord) }
+        val written = chords.mapIndexed { index, chord -> NoteWriter(starts[index]).apply { play(index, chord) } }
         return Phrase(
-            notes = chords.flatMapIndexed { index, chord -> NoteWriter(starts[index]).apply { play(index, chord) }.notes.merged() },
+            bass = written.flatMap { it.bass },
+            upper = written.flatMap { it.upper },
             cues = chords.mapIndexed { index, chord -> ChordCue(starts[index], chord.source) },
         )
     }

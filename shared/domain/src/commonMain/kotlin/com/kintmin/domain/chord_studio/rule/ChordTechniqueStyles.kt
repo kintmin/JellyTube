@@ -20,6 +20,7 @@ import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordStyle
 import com.kintmin.domain.chord_studio.model.ChordSubstitution
 import com.kintmin.domain.chord_studio.model.ChordTechnique
+import com.kintmin.domain.chord_studio.model.ChordVoicing
 import com.kintmin.domain.chord_studio.model.ScaleChange
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.Scale
@@ -27,9 +28,21 @@ import com.kintmin.musictheory.Scale
 /** 이 방법이 생겨났거나 유행한 시대와 흔히 쓰이는 장르. */
 val ChordTechnique.styles: Map<ChordStyle, ChordEvidence>
     get() = when (this) {
+        is ChordVoicing -> styles
         is ChordPattern -> styles
         is ScaleChange -> scale.styles
         is ChordSubstitution -> styles
+    }
+
+private val ChordVoicing.styles: Map<ChordStyle, ChordEvidence>
+    get() = when (this) {
+        ChordVoicing.CLOSE -> emptyMap()
+        ChordVoicing.OPEN -> mapOf(JAZZ to LITERATURE)
+        ChordVoicing.SHELL -> mapOf(JAZZ to LITERATURE)
+        ChordVoicing.WIDE -> mapOf(ROMANTIC to LITERATURE, JAZZ to LITERATURE, BALLAD to CONVENTION)
+        ChordVoicing.THICK -> mapOf(CLASSICAL to LITERATURE, ROMANTIC to LITERATURE, SCREEN to CONVENTION)
+        ChordVoicing.FOURTHS -> mapOf(JAZZ to LITERATURE)
+        ChordVoicing.CLUSTER -> mapOf(JAZZ to LITERATURE)
     }
 
 private val ChordPattern.styles: Map<ChordStyle, ChordEvidence>
@@ -42,13 +55,11 @@ private val ChordPattern.styles: Map<ChordStyle, ChordEvidence>
         ChordPattern.PRELUDE -> mapOf(BAROQUE to LITERATURE)
         ChordPattern.NOCTURNE -> mapOf(ROMANTIC to LITERATURE, BALLAD to CONVENTION)
         ChordPattern.PULSE -> mapOf(POP to CONVENTION, ROCK to CONVENTION)
-        ChordPattern.OPEN_VOICING -> mapOf(JAZZ to LITERATURE)
         ChordPattern.INVERSIONS -> emptyMap()
         ChordPattern.PEDAL_POINT -> mapOf(BAROQUE to LITERATURE, IMPRESSIONIST to LITERATURE, ROCK to CONVENTION)
         ChordPattern.CANON -> mapOf(BAROQUE to LITERATURE)
         ChordPattern.CONTRARY_MOTION -> mapOf(BAROQUE to LITERATURE)
         ChordPattern.CHIP_ARPEGGIO -> emptyMap()
-        ChordPattern.OCTAVE_DOUBLING -> mapOf(CLASSICAL to LITERATURE, ROMANTIC to LITERATURE, SCREEN to CONVENTION)
         ChordPattern.PASSING_TONES -> mapOf(BAROQUE to LITERATURE)
         ChordPattern.NEIGHBOR_TONES -> emptyMap()
         ChordPattern.TRILL -> mapOf(BAROQUE to LITERATURE, CLASSICAL to LITERATURE)

@@ -1,5 +1,6 @@
 package com.kintmin.domain.chord_studio.rule
 
+import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.PitchLetter
@@ -26,7 +27,7 @@ class ScaleChangerTest {
         val home = Chord(PitchName(PitchLetter.C), ChordKind.MAJOR)
         PitchName.COMMON.forEach { root ->
             ChordKind.entries.forEach { kind ->
-                val voices = voicedProgressionOf(voiceChords(listOf(home, Chord(root, kind))))
+                val voices = voicedProgressionOf(ChordSample.Linked(progressionOf(listOf(home, Chord(root, kind)))))
                 Scale.entries.forEach { scale ->
                     assertTrue("$root $kind $scale", voices.movedInto(scale).all { it.pitchClasses.size > 1 })
                 }

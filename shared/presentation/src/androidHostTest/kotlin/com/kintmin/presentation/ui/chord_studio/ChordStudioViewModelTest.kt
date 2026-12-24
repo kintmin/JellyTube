@@ -10,9 +10,9 @@ import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordTempo
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.ScaleChange
-import com.kintmin.domain.chord_studio.rule.chords
 import com.kintmin.domain.chord_studio.rule.example
 import com.kintmin.domain.chord_studio.rule.performChords
+import com.kintmin.domain.chord_studio.rule.pitchesIn
 import com.kintmin.domain.chord_studio.rule.place
 import com.kintmin.domain.chord_studio.rule.recommendChords
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
@@ -165,15 +165,16 @@ class ChordStudioViewModelTest {
         val viewModel = viewModel()
         viewModel.sendIntent(ChordStudioIntent.OnClickSample(sample))
         val performance = performChords(sample, ChordPattern.BLOCK, viewModel.uiState.value.instrument)
+        val chords = sample.pitchesIn(placement = null)
 
         positionMs = performance.score.msOf(performance.cues[1].startTick)
         dispatcher.scheduler.advanceTimeBy(1_000)
-        assertEquals(sample.chords[1], viewModel.uiState.value.chordToShow(sample))
+        assertEquals(chords[1], viewModel.uiState.value.chordToShow(sample))
 
         isSounding = false
         dispatcher.scheduler.advanceTimeBy(1_000)
         assertNull(viewModel.uiState.value.sounding)
-        assertEquals(sample.chords.first(), viewModel.uiState.value.chordToShow(sample))
+        assertEquals(chords.first(), viewModel.uiState.value.chordToShow(sample))
     }
 
     @Test
@@ -504,12 +505,12 @@ class ChordStudioViewModelTest {
             viewModel.sendIntent(ChordStudioIntent.OnStop)
             viewModel.sendIntent(ChordStudioIntent.OnClickSample(varied))
         }
-        val heard = playedScore?.layers?.last()
+        val heard = playedScore?.layers?.drop(1)
 
         viewModel.sendIntent(ChordStudioIntent.OnClickPaste(varied))
 
         val pasted = (viewModel.eventFlow.first() as ChordStudioEvent.Paste).chords
-        assertEquals(heard, placement.place(pasted).performance.score.layers.last())
+        assertEquals(heard, placement.place(pasted).performance.score.layers.drop(1))
         assertFalse(isSounding)
     }
 
@@ -517,7 +518,7 @@ class ChordStudioViewModelTest {
     fun `새 레이어를 더 만들 수 없으면 빈 마디에 다 들어가는 화음만 붙이고, 아니면 고르던 것을 둔 채 알린다`() = runTest(dispatcher) {
         val hasOneEmptyBar = bass.copy(notes = bass.notes.filterNot { it.startTick == placement.startTick })
         val full = song.copy(layers = List(MelodyScore.MAX_LAYER_COUNT) { hasOneEmptyBar })
-        val viewModel = openedViewModel(placement.copy(score = full, layerIndex = 0))
+        val viewModel = openedViewModel(placement.copy(score = full, layerIndex = 0, bassLayerIndex = 1))
         viewModel.sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(ChordKind.MAJOR)))
         viewModel.linkFirst()
         val twoBars = ChordSample.Linked(checkNotNull(viewModel.uiState.value.progression))
@@ -533,11 +534,13 @@ class ChordStudioViewModelTest {
 
     @Test
     fun `이어 붙일 레이어가 있으면 그 레이어의 소리로 들려준다`() {
-        val viewModel = openedViewModel(placement.copy(layerIndex = 0))
+        val arpeggio = bass.copy(instrument = MelodyInstrument.ARPEGGIO)
+        val viewModel = openedViewModel(placement.copy(score = song.copy(layers = listOf(arpeggio)), layerIndex = 0))
 
         viewModel.sendIntent(ChordStudioIntent.OnClickSample(major))
 
-        assertEquals(setOf(bass.instrument), playedScore?.layers?.map { (it as MelodyNoteLayer).instrument }?.toSet())
+        val instruments = playedScore?.layers?.map { (it as MelodyNoteLayer).instrument }?.toSet()
+        assertEquals(setOf(MelodyInstrument.ARPEGGIO, MelodyInstrument.BASS), instruments)
     }
 
     private fun scoreOf(sample: ChordSample, viewModel: ChordStudioViewModel) =

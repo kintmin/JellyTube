@@ -34,6 +34,7 @@ import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.rule.example
+import com.kintmin.domain.chord_studio.rule.pitchesIn
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
 import com.kintmin.presentation.component.dialog.MelodyNameDialog
@@ -91,6 +92,7 @@ fun ChordStudioScreen(
         ChordDetailSheet(
             sample = sample,
             style = data.style,
+            chords = sample.pitchesIn(data.placement),
             pressed = data.chordToShow(sample),
             isSounding = data.sounding?.sample == sample,
             onClickPlay = { sendIntent(ChordStudioIntent.OnClickSample(sample)) },

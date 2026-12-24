@@ -10,8 +10,8 @@ import kotlin.math.sin
 
 /** 첫 화음의 모양을 화음이 바뀌어도 그대로 되풀이한다. */
 internal fun VoicedProgression.ostinato() = eachChord { chord ->
-    val (_, low, middle, high) = chords.first().tones(4)
-    play(0, bar, chord.lowBass, ACCENT)
+    val (low, middle, high) = chords.first().tones(3)
+    playBass(0, bar, chord.bass, ACCENT)
     albertiFigure(low, middle, high).forEachIndexed { index, key ->
         play(index * EIGHTH, EIGHTH, key, if (isStrong(index * EIGHTH)) STRONG else SOFT)
     }
@@ -19,9 +19,10 @@ internal fun VoicedProgression.ostinato() = eachChord { chord ->
 
 /** 두 마디를 한쪽은 8분음표로, 다른 쪽은 하나 더 많게 나눈다. */
 internal fun VoicedProgression.phase() = eachChord(length = 2 * bar) { chord ->
-    val figure = chord.tones(chord.full.size.coerceAtLeast(4)).chunked(4).flatMap { four ->
+    val figure = chord.tones(chord.upper.size.coerceAtLeast(4)).chunked(4).flatMap { four ->
         listOf(0, 2, 1, 3).mapNotNull(four::getOrNull)
     }
+    playBass(0, 2 * bar, chord.bass, NORMAL)
     val eighths = 2 * bar / EIGHTH
     for (count in listOf(eighths, eighths + 1)) {
         repeat(count) {
@@ -32,7 +33,7 @@ internal fun VoicedProgression.phase() = eachChord(length = 2 * bar) { chord ->
 
 /** 열두 음의 줄. 화음에 나온 순서대로 세우고 나오지 않은 음을 뒤에 채운다. 음마다 그 음이 온 화음을 함께 담는다. */
 private fun VoicedProgression.toneRow(): List<Pair<Int, Int>> {
-    val heard = chords.flatMap { chord -> chord.keys.map { it % SEMITONES_PER_OCTAVE to chord.source } }.distinctBy { it.first }
+    val heard = chords.flatMap { chord -> chord.keys.all.map { it % SEMITONES_PER_OCTAVE to chord.source } }.distinctBy { it.first }
     val missing = List(SEMITONES_PER_OCTAVE) { (tonic + it) % SEMITONES_PER_OCTAVE } - heard.map { it.first }.toSet()
     return heard + missing.map { it to heard.last().second }
 }
@@ -44,9 +45,10 @@ internal fun VoicedProgression.twelveToneRow(): Phrase {
     val length = if (chords.size > 1) EIGHTH else SIXTEENTH
     val steps = row + row.asReversed()
     return Phrase(
-        notes = NoteWriter(offset = 0).apply {
+        bass = emptyList(),
+        upper = NoteWriter(offset = 0).apply {
             steps.forEachIndexed { index, (key, _) -> play(index * length, length, key, if (index % row.size == 0) ACCENT else NORMAL) }
-        }.notes,
+        }.upper,
         cues = steps.mapIndexed { index, (_, source) -> ChordCue(index * length, source) },
     )
 }
@@ -59,7 +61,8 @@ internal fun VoicedProgression.totalSerialism(): Phrase {
     val starts = lengths.runningFold(0, Int::plus)
     val octaves = listOf(0, 1, -1)
     return Phrase(
-        notes = row.mapIndexed { index, (note, _) ->
+        bass = emptyList(),
+        upper = row.mapIndexed { index, (note, _) ->
             val key = 60 + note + octaves[values[index] % 3] * SEMITONES_PER_OCTAVE
             MelodyNote(starts[index], lengths[index], key, velocity = 41 + 7 * values[values.lastIndex - index])
         },
@@ -69,6 +72,7 @@ internal fun VoicedProgression.totalSerialism(): Phrase {
 
 /** 화음의 음을 뽑는 차례와 음마다의 길이를 우연에 맡긴다. 모두 뽑은 뒤에야 다시 섞는다. */
 internal fun VoicedProgression.aleatoric() = eachChord { chord ->
+    playBass(0, bar, chord.bass, SOFT)
     var start = 0
     var bag = emptyList<Int>()
     while (start < bar) {
@@ -82,8 +86,8 @@ internal fun VoicedProgression.aleatoric() = eachChord { chord ->
 
 /** 가운데로 갈수록 음이 나올 확률이 높아지고, 가운데 높이의 음이 더 자주 나온다. */
 internal fun VoicedProgression.stochastic() = eachChord { chord ->
-    val ladder = chord.ladder(from = 48)
-    play(0, bar, chord.lowBass, SOFT)
+    val ladder = chord.ladder(from = 55)
+    playBass(0, bar, chord.bass, SOFT)
     val count = bar / SIXTEENTH
     repeat(count) {
         val density = 0.2 + 0.8 * sin(PI * (it + 0.5) / count)
@@ -99,7 +103,7 @@ internal fun VoicedProgression.cellularAutomaton(): Phrase {
     var cells = List(8) { it == 4 }
     return eachChord { chord ->
         val ladder = chord.ladder(from = 55)
-        play(0, bar, chord.lowBass, NORMAL)
+        playBass(0, bar, chord.bass, NORMAL)
         repeat(bar / EIGHTH) { step ->
             val keys = ladder.zip(cells).filter { (_, isOn) -> isOn }.map { (key, _) -> key }
             play(step * EIGHTH, EIGHTH, keys, if (isStrong(step * EIGHTH)) STRONG else NORMAL)
@@ -110,7 +114,7 @@ internal fun VoicedProgression.cellularAutomaton(): Phrase {
 
 /** 박을 느끼지 못하게 두 마디에 걸쳐 음을 고르지 않은 때에 하나씩 겹친다. */
 internal fun VoicedProgression.ambient() = eachChord(length = 2 * bar) { chord ->
-    play(0, 2 * bar, chord.lowBass, SOFT)
+    playBass(0, 2 * bar, chord.bass, SOFT)
     chord.upper.thinTo(5).zip(listOf(0.0, 0.225, 0.5875, 0.875, 1.2)) { key, barsLater ->
         val start = (barsLater * bar).roundToInt()
         play(start, 2 * bar - start, key, FAINT)
@@ -119,11 +123,12 @@ internal fun VoicedProgression.ambient() = eachChord(length = 2 * bar) { chord -
     play(3 * bar / 2, bar / 2, highest, FAINT)
 }
 
-/** 저음의 배음 여덟 개. n 번째 배음은 진동수가 저음의 n 배다. */
+/** 베이스와 그 배음 일곱 개. n 번째 배음은 진동수가 베이스의 n 배다. */
 internal fun VoicedProgression.harmonicSeries() = eachChord(length = 2 * bar) { chord ->
-    (1..8).forEach { partial ->
+    playBass(0, 2 * bar, chord.bass, ACCENT)
+    (2..8).forEach { partial ->
         val start = (partial - 1) * EIGHTH
-        val key = chord.lowBass + (SEMITONES_PER_OCTAVE * log2(partial.toDouble())).roundToInt()
+        val key = chord.bass + (SEMITONES_PER_OCTAVE * log2(partial.toDouble())).roundToInt()
         play(start, 2 * bar - start, key, ACCENT - 7 * partial)
     }
 }
@@ -134,7 +139,7 @@ internal fun VoicedProgression.tintinnabuli(): Phrase {
     return eachChordIndexed { index, chord ->
         val bells = chord.ladder(from = LOWEST_KEY)
         val walk = (bells + bells.zipWithNext { low, high -> tonesBetween(low, high) }.flatten()).sorted()
-        play(0, bar, chord.lowBass, FAINT)
+        playBass(0, bar, chord.bass, SOFT)
         repeat(beatsPerBar) { beat ->
             val previous = melody
             val key = when {

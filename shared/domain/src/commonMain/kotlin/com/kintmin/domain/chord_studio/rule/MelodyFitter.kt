@@ -32,8 +32,23 @@ fun ChordPlacement.melodyUnder(index: Int, pattern: ChordPattern): HeardMelody? 
 /** 화음마다 얼마나 치는지 보려고 같은 화음 둘을 곡의 박자로 쳐 본 것. */
 internal fun ChordPlacement.tryOut(pattern: ChordPattern): ChordPerformance {
     val twoChords = ChordProgression(List(2) { LinkedChord(TRIADS.first(), move = null) })
-    return performChords(ChordSample.Linked(twoChords), pattern, MelodyInstrument.LEAD, song = score)
+    return performChords(ChordSample.Linked(twoChords), pattern, MelodyInstrument.LEAD, placement = this)
 }
+
+/**
+ * 붙일 자리부터 뒤에 울리는 멜로디가 머무는 가장 낮은 건반. 잠깐 내려가는 음은 길이로 잰 20% 까지 건너뛴다. 멜로디가 없으면
+ * null 이다.
+ */
+internal val ChordPlacement.melodyBottom: Int?
+    get() {
+        val notes = score.pitchedLayers.filterKeys { it != layerIndex }.values
+            .filter { it.instrument != MelodyInstrument.BASS }
+            .flatMap { it.notes }
+            .filter { it.endTick > startTick }
+            .sortedBy { it.midi }
+        val ticksUpTo = notes.runningFold(0) { ticks, note -> ticks + note.lengthTick }.drop(1)
+        return notes.zip(ticksUpTo).firstOrNull { (_, ticks) -> ticks * 5 >= ticksUpTo.last() }?.first?.midi?.coerceAtLeast(MIDDLE_C)
+    }
 
 /**
  * 멜로디가 울리는 길이의 절반 이상이 화음의 음이고, 화음이 곡의 조를 벗어나는 음은 멜로디가 부르는 것뿐인가. 함께 들리는 멜로디가

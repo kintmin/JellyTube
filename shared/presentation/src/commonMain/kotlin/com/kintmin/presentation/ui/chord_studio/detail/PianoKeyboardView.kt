@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.ChartLabelStyle
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.chord_studio.model.ChordSample
-import com.kintmin.domain.chord_studio.rule.chords
+import com.kintmin.domain.chord_studio.rule.pitchesIn
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.Pitch
 import com.kintmin.musictheory.PitchLetter
@@ -36,11 +36,15 @@ private const val BLACK_KEY_HEIGHT_RATIO = 0.62f
 /** 한 옥타브만 그리면 건반이 뭉툭해 피아노로 보이지 않는다. */
 private const val MIN_OCTAVES = 2
 
-/** 더 키우면 이웃한 검은건반의 이름이 겹친다. */
+/** 더 키우면 이웃한 검은건반의 이름이 서로 밀려 제 건반을 벗어난다. */
 private const val MAX_LABEL_FONT_SCALE = 1.3f
 
 private val WHITE_KEY_CLASSES = PitchLetter.entries.map { it.semitones }.toSet()
 private val Int.isWhiteKey: Boolean get() = mod(Pitch.SEMITONES_PER_OCTAVE) in WHITE_KEY_CLASSES
+
+/** 검은건반 묶음이 시작하는 흰건반. 여기서 끊지 않으면 묶음이 잘려 어느 음인지 읽히지 않는다. */
+private val KEY_GROUP_STARTS = setOf(PitchLetter.C.semitones, PitchLetter.F.semitones)
+private val Int.isKeyGroupStart: Boolean get() = mod(Pitch.SEMITONES_PER_OCTAVE) in KEY_GROUP_STARTS
 
 /**
  * [pressed] 를 누른 건반. [chords] 가 모두 들어가는 폭으로 그려 화음이 바뀌어도 건반이 움직이지 않는다.
@@ -69,24 +73,33 @@ internal fun PianoKeyboardView(
         val top = labelHeight.toPx()
         val height = KEYS_HEIGHT.toPx()
         drawKeys(keys, pressed = pressed.map { it.midi }.toSet(), top = top, height = height)
-        labels.forEach { (midi, label) ->
-            drawText(
-                textLayoutResult = label,
-                topLeft = Offset(
-                    x = (keys.centerOf(midi) - label.size.width / 2).coerceIn(0f, size.width - label.size.width),
-                    y = if (midi.isWhiteKey) top + height else 0f,
-                ),
-            )
+        labels.groupBy { (midi, _) -> midi.isWhiteKey }.forEach { (isWhiteKey, row) ->
+            val lefts = spreadOut(row.map { (midi, label) -> keys.centerOf(midi) to label.size.width.toFloat() })
+            row.zip(lefts) { (_, label), left ->
+                drawText(
+                    textLayoutResult = label,
+                    topLeft = Offset(x = left.coerceIn(0f, size.width - label.size.width), y = if (isWhiteKey) top + height else 0f),
+                )
+            }
         }
     }
 }
 
 private fun keyRangeOf(chords: List<List<Pitch>>): IntRange {
     val midis = chords.flatten().map { it.midi }
-    val octave = Pitch.SEMITONES_PER_OCTAVE
-    val first = midis.min() / octave * octave
-    val octaves = maxOf(MIN_OCTAVES, (midis.max() - first) / octave + 1)
-    return first until first + octaves * octave
+    val first = (midis.min() downTo 0).first { it.isKeyGroupStart }
+    val shortest = first + MIN_OCTAVES * Pitch.SEMITONES_PER_OCTAVE
+    val end = generateSequence(maxOf(midis.max() + 1, shortest)) { it + 1 }.first { it.isKeyGroupStart }
+    return first until end
+}
+
+/** 가운데와 폭으로 받은 이름들의 왼쪽 끝. 저마다 가운데에 두고, 겹치는 이웃은 양쪽으로 똑같이 밀어낸다. */
+private fun spreadOut(names: List<Pair<Float, Float>>): List<Float> {
+    val pushedRight = names.map { (center, width) -> center - width / 2 }.toMutableList()
+    val pushedLeft = pushedRight.toMutableList()
+    for (i in 1..names.lastIndex) pushedRight[i] = maxOf(pushedRight[i], pushedRight[i - 1] + names[i - 1].second)
+    for (i in names.lastIndex - 1 downTo 0) pushedLeft[i] = minOf(pushedLeft[i], pushedLeft[i + 1] - names[i].second)
+    return pushedRight.zip(pushedLeft) { right, left -> (right + left) / 2 }
 }
 
 private class KeyLayout(private val range: IntRange, width: Float) {
@@ -129,7 +142,7 @@ private fun DrawScope.drawKeys(keys: KeyLayout, pressed: Set<Int>, top: Float, h
 @Preview
 @Composable
 private fun PianoKeyboardViewPreview() {
-    val chords = ChordSample.Single(ChordKind.EIGHT_NOTE_CLUSTER).chords
+    val chords = ChordSample.Single(ChordKind.EIGHT_NOTE_CLUSTER).pitchesIn(placement = null)
     JellyTubeTheme {
         PianoKeyboardView(chords = chords, pressed = chords.first())
     }

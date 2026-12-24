@@ -27,7 +27,7 @@ import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordStyle
-import com.kintmin.domain.chord_studio.rule.chords
+import com.kintmin.domain.chord_studio.rule.pitchesIn
 import com.kintmin.domain.chord_studio.rule.recommendNextChords
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.musictheory.ChordConnection
@@ -43,11 +43,12 @@ import com.kintmin.presentation.ui.chord_studio.text.progression
 import com.kintmin.presentation.ui.chord_studio.text.termIn
 import com.kintmin.presentation.ui.chord_studio.text.text
 
-/** [placement] 이 있으면 거기에 붙일 수 있다. */
+/** [chords] 는 차례로 울릴 화음들의 건반이다. [placement] 이 있으면 거기에 붙일 수 있다. */
 @Composable
 internal fun ChordDetailSheet(
     sample: ChordSample.Plain,
     style: ChordStyle?,
+    chords: List<List<Pitch>>,
     pressed: List<Pitch>,
     isSounding: Boolean,
     onClickPlay: () -> Unit,
@@ -61,6 +62,7 @@ internal fun ChordDetailSheet(
             modifier = Modifier.weight(1f, fill = false).keepScrollInsideSheet().verticalScroll(rememberScrollState()),
             sample = sample,
             style = style,
+            chords = chords,
             pressed = pressed,
             isSounding = isSounding,
             onClickPlay = onClickPlay,
@@ -100,6 +102,7 @@ private fun ChordDetailActions(onClickStart: (() -> Unit)?, placement: ChordPlac
 internal fun ChordDetailView(
     sample: ChordSample.Plain,
     style: ChordStyle?,
+    chords: List<List<Pitch>>,
     pressed: List<Pitch>,
     isSounding: Boolean,
     onClickPlay: () -> Unit,
@@ -121,7 +124,7 @@ internal fun ChordDetailView(
             }
             ListenButton(isSounding = isSounding, onClick = onClickPlay)
         }
-        PianoKeyboardView(chords = sample.chords, pressed = pressed)
+        PianoKeyboardView(chords = chords, pressed = pressed)
         when (sample) {
             is ChordSample.Single -> {
                 // 설명은 도에서 시작한 음 이름을 말한다.
@@ -168,8 +171,9 @@ private fun ChordDetailActionsPreview() {
 @Composable
 private fun ChordDetailViewPreview() {
     val sample = ChordSample.Single(ChordKind.DIMINISHED_7)
+    val chords = sample.pitchesIn(placement = null)
     JellyTubeTheme {
-        ChordDetailView(sample = sample, style = null, pressed = sample.chords.first(), isSounding = false, onClickPlay = {})
+        ChordDetailView(sample, style = null, chords = chords, pressed = chords.first(), isSounding = false, onClickPlay = {})
     }
 }
 
@@ -177,8 +181,9 @@ private fun ChordDetailViewPreview() {
 @Composable
 private fun ChordDetailViewConnectedPreview() {
     val sample = ChordSample.Connected(ChordConnection.NEO_RIEMANNIAN)
+    val chords = sample.pitchesIn(placement = null)
     JellyTubeTheme {
-        ChordDetailView(sample = sample, style = null, pressed = sample.chords[1], isSounding = true, onClickPlay = {})
+        ChordDetailView(sample, style = null, chords = chords, pressed = chords[1], isSounding = true, onClickPlay = {})
     }
 }
 
@@ -187,7 +192,8 @@ private fun ChordDetailViewConnectedPreview() {
 private fun ChordDetailViewLinkedPreview() {
     val start = ChordProgression(ChordKind.MAJOR)
     val sample = (start + recommendNextChords(start).first()).sampleAt(1)
+    val chords = sample.pitchesIn(placement = null)
     JellyTubeTheme {
-        ChordDetailView(sample = sample, style = null, pressed = sample.chords.last(), isSounding = false, onClickPlay = {})
+        ChordDetailView(sample, style = null, chords = chords, pressed = chords.last(), isSounding = false, onClickPlay = {})
     }
 }

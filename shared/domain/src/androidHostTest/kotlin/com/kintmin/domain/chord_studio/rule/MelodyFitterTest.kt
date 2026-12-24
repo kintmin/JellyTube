@@ -33,7 +33,7 @@ class MelodyFitterTest {
     @Test
     fun `화음마다 그 화음이 울리는 동안의 멜로디만 함께 들리는 것으로 본다`() = EMPTY_SONGS.forEach { song ->
         ChordPattern.FAITHFUL.forEach { pattern ->
-            val cues = performChords(ChordSample.Linked(cFG), pattern, MelodyInstrument.LEAD, song = song).cues
+            val cues = performChords(ChordSample.Linked(cFG), pattern, MelodyInstrument.LEAD, placement = song.atStart()).cues
             val startTick = song.ticksPerBar
             val notes = cues.zipWithNext { cue, next ->
                 MelodyNote(startTick + cue.startTick, lengthTick = next.startTick - cue.startTick, midi = 60 + cue.chordIndex)
@@ -55,7 +55,20 @@ class MelodyFitterTest {
         val layer = MelodyNoteLayer(MelodyInstrument.LEAD, listOf(MelodyNote(startTick = 0, lengthTick = BAR, midi = 60)))
         val unheard = listOf(layer.copy(instrument = MelodyInstrument.DRUMS), layer.copy(isMuted = true), layer.copy(volume = 0f))
 
-        assertNull(ChordPlacement(MelodyScore(layers = unheard), layerIndex = null, startTick = 0).melodyUnder(0, ChordPattern.BLOCK))
+        val placement = MelodyScore(layers = unheard).atStart()
+
+        assertNull(placement.melodyUnder(0, ChordPattern.BLOCK))
+        assertNull(placement.melodyBottom)
+    }
+
+    @Test
+    fun `멜로디가 붙일 자리보다 앞에서 내려가거나 잠깐만 내려가면 화음을 그 아래로 내리지 않는다`() {
+        val high = List(16) { MelodyNote(startTick = BAR + it * BEAT, lengthTick = BEAT, midi = 72) }
+        val lowBefore = MelodyNote(startTick = 0, lengthTick = BAR, midi = 62)
+        val lowBriefly = MelodyNote(startTick = 5 * BAR, lengthTick = EIGHTH, midi = 62)
+        val song = MelodyScore(layers = listOf(MelodyNoteLayer(MelodyInstrument.LEAD, high + lowBefore + lowBriefly)))
+
+        assertEquals(72, ChordPlacement(song, layerIndex = null, startTick = BAR).melodyBottom)
     }
 
     @Test

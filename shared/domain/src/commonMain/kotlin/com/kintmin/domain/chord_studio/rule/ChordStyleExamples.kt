@@ -40,7 +40,7 @@ val ChordStyle.example: ChordSample.Varied
             Chord(C, ChordKind.MAJOR),
         )
         ChordEra.IMPRESSIONIST -> exampleOf(
-            ChordVariation(ChordSubstitution.PLANING, ChordPattern.UP_AND_DOWN, ChordTempo.RELAXED),
+            ChordVariation(ChordSubstitution.PLANING, pattern = ChordPattern.UP_AND_DOWN, tempo = ChordTempo.RELAXED),
             Chord(C, ChordKind.DOMINANT_9), Chord(B_FLAT, ChordKind.DOMINANT_9), Chord(A_FLAT, ChordKind.DOMINANT_9),
             Chord(B_FLAT, ChordKind.DOMINANT_9),
         )

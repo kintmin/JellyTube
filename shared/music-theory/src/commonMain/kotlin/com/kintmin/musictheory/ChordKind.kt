@@ -135,6 +135,4 @@ enum class ChordKind(val stack: ChordStack, vararg voicing: Interval) {
 
     /** 정확히 반 옥타브 떨어진 음의 짝. 자리를 바꾸거나 벌려 쳐도 그대로다. */
     val tritoneCount: Int = pitchClasses.count { it + SEMITONES_PER_OCTAVE / 2 in pitchClasses }
-
-    fun pitchesFrom(lowest: Pitch): List<Pitch> = voicing.map { lowest + it }
 }

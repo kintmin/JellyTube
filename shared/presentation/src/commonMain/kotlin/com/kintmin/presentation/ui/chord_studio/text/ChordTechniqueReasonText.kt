@@ -16,6 +16,7 @@ import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordStyle
 import com.kintmin.domain.chord_studio.model.ChordSubstitution
 import com.kintmin.domain.chord_studio.model.ChordTechnique
+import com.kintmin.domain.chord_studio.model.ChordVoicing
 import com.kintmin.domain.chord_studio.model.ScaleChange
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.Scale
@@ -23,9 +24,37 @@ import com.kintmin.musictheory.Scale
 /** 변주하는 방법을 그 시대나 장르에 넣은 이유. */
 internal val ChordTechnique.styleReasons: Map<ChordStyle, String>
     get() = when (this) {
+        is ChordVoicing -> styleReasons
         is ChordPattern -> styleReasons
         is ScaleChange -> scale.styleReasons
         is ChordSubstitution -> styleReasons
+    }
+
+private val ChordVoicing.styleReasons: Map<ChordStyle, String>
+    get() = when (this) {
+        ChordVoicing.CLOSE -> emptyMap()
+        ChordVoicing.OPEN -> mapOf(
+            JAZZ to "재즈 피아노와 기타가 모아 친 화음에서 음 하나를 한 옥타브 내려(드롭 2) 벌립니다.",
+        )
+        ChordVoicing.SHELL -> mapOf(
+            JAZZ to "1940년대 비밥 피아니스트의 왼손이 근음에 3도나 7도만 더해 짚었습니다.",
+        )
+        ChordVoicing.WIDE -> mapOf(
+            ROMANTIC to "쇼팽의 연습곡 작품 10의 11번이 양손을 크게 벌려야 닿는 화음으로 이어집니다.",
+            JAZZ to "스트라이드 피아노의 왼손이 1도, 5도, 10도를 짚습니다.",
+            BALLAD to "느린 노래의 피아노 왼손이 이렇게 넓게 벌립니다.",
+        )
+        ChordVoicing.THICK -> mapOf(
+            CLASSICAL to "베토벤의 영웅 교향곡(1804)이 온 악기로 겹친 장3화음 두 번으로 시작합니다.",
+            ROMANTIC to "차이콥스키의 피아노 협주곡 1번(1875)에서 피아노가 건반 전체에 겹쳐 칩니다.",
+            SCREEN to "관현악이 같은 음을 겹쳐 큰 장면을 떠받칩니다.",
+        )
+        ChordVoicing.FOURTHS -> mapOf(
+            JAZZ to "매코이 타이너가 1960년대에 4도와 5도로 벌린 왼손으로 자리 잡게 했습니다.",
+        )
+        ChordVoicing.CLUSTER -> mapOf(
+            JAZZ to "빌 에번스가 1950년대 후반에 3도로 쌓는 대신 이웃한 음을 붙여 울렸습니다.",
+        )
     }
 
 private val ChordPattern.styleReasons: Map<ChordStyle, String>
@@ -49,9 +78,6 @@ private val ChordPattern.styleReasons: Map<ChordStyle, String>
             POP to "건반이 같은 화음을 두드려 박을 이끕니다.",
             ROCK to "8분음표로 몰아치는 기타와 건반의 기본입니다.",
         )
-        ChordPattern.OPEN_VOICING -> mapOf(
-            JAZZ to "재즈 피아노와 기타가 익히는 드롭 2 배치입니다.",
-        )
         ChordPattern.PEDAL_POINT -> mapOf(
             BAROQUE to "바흐의 토카타 F장조(BWV 540)가 낮은 파를 붙잡은 채 시작합니다.",
             IMPRESSIONIST to "드뷔시의 돛(1909)은 낮은 시♭을 거의 끝까지 되풀이합니다.",
@@ -62,11 +88,6 @@ private val ChordPattern.styleReasons: Map<ChordStyle, String>
         )
         ChordPattern.CONTRARY_MOTION -> mapOf(
             BAROQUE to "푹스의 대위법 교본(1725)이 두 성부를 움직일 때 권한 길입니다.",
-        )
-        ChordPattern.OCTAVE_DOUBLING -> mapOf(
-            CLASSICAL to "베토벤의 영웅 교향곡(1804)이 온 악기로 겹친 장3화음 두 번으로 시작합니다.",
-            ROMANTIC to "차이콥스키의 피아노 협주곡 1번(1875)에서 피아노가 건반 전체에 겹쳐 칩니다.",
-            SCREEN to "관현악이 같은 음을 겹쳐 큰 장면을 떠받칩니다.",
         )
         ChordPattern.PASSING_TONES -> mapOf(
             BAROQUE to "푹스의 대위법 교본(1725)이 여린 박에 두라고 가르친 음입니다.",

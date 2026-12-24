@@ -4,21 +4,29 @@ import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPerformance
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.PlacedChords
+import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
 
-/** [positionMs] 가 든 마디의 처음. 연 레이어나 앞 화음이 있는 레이어가 소리가 나고 그 마디에 비어 있으면 거기 이어 붙인다. */
+/**
+ * [positionMs] 가 든 마디의 처음. 연 레이어나 앞 화음이 있는 레이어가 소리가 나고 그 마디에 비어 있으면 거기 이어 붙이고, 화음의
+ * 베이스는 베이스를 치는 레이어 가운데 그런 것에 이어 붙인다.
+ */
 fun chordPlacementAt(score: MelodyScore, positionMs: Long, openedLayerIndex: Int?): ChordPlacement {
     val bar = score.ticksPerBar
     // 마디 선의 시각은 밀리초 아래를 버린 값이라, 그만큼 더하지 않으면 앞 마디로 읽힌다.
     val startTick = score.tickAt(positionMs + 1) / bar * bar
     val layers = score.pitchedLayers
-    val chordsByLayer = layers.mapValues { (_, layer) -> layer.chordsBefore(startTick, bar) }.filterValues { it.isNotEmpty() }
+    val chordsByLayer = score.chordsBefore(startTick)
     val chordLayerIndex = openedLayerIndex.takeIf { it in chordsByLayer } ?: chordsByLayer.maxByOrNull { it.value.size }?.key
+    val openLayers = layers.filterValues { it.isEmptyBetween(startTick, startTick + bar) }
+    val basses = layers.filterValues { it.instrument == MelodyInstrument.BASS }.keys
+    val layerIndex = listOfNotNull(openedLayerIndex, chordLayerIndex)
+        .firstOrNull { it in openLayers && (it !in basses || it == chordLayerIndex) }
     return ChordPlacement(
         score = score,
-        layerIndex = listOfNotNull(openedLayerIndex, chordLayerIndex)
-            .firstOrNull { layers[it]?.isEmptyBetween(startTick, startTick + bar) == true },
+        layerIndex = layerIndex,
+        bassLayerIndex = (listOfNotNull(openedLayerIndex) + basses).firstOrNull { it in basses && it in openLayers && it != layerIndex },
         startTick = startTick,
         preceding = chordsByLayer[chordLayerIndex].orEmpty(),
     )
@@ -29,19 +37,28 @@ fun ChordPlacement.place(chords: ChordPerformance): PlacedChords {
     val song = inMeterFor(chords)
     val bar = song.ticksPerBar
     val from = startTick / score.ticksPerBar * bar
-    val played = chords.score.layers.single() as MelodyNoteLayer
-    val added = played.notes.map { it.copy(startTick = it.startTick + from) }
-    val endTick = (added.maxOf { it.endTick } + bar - 1) / bar * bar
-    val placedIndex = layerIndex?.takeIf { (song.layers[it] as MelodyNoteLayer).isEmptyBetween(from, endTick) } ?: song.layers.size
-    val layer = song.layers.getOrNull(placedIndex) as MelodyNoteLayer? ?: MelodyNoteLayer(played.instrument)
-    val placedLayer = layer.copy(notes = layer.notes + added)
+    val parts = chords.score.layers.filterIsInstance<MelodyNoteLayer>()
+    val endTick = from + (parts.maxOf { part -> part.notes.maxOf { it.endTick } } + bar - 1) / bar * bar
+    val layers = song.layers.toMutableList()
+    val placedIndices = parts.zip(listOf(layerIndex, bassLayerIndex)) { part, index ->
+        val added = part.notes.map { it.copy(startTick = it.startTick + from) }
+        val existing = index?.let { layers[it] as MelodyNoteLayer }?.takeIf { it.isEmptyBetween(from, endTick) }
+        if (existing == null) {
+            layers += part.copy(notes = added)
+            layers.lastIndex to added.indices
+        } else {
+            layers[index] = existing.copy(notes = existing.notes + added)
+            index to (existing.notes.size until existing.notes.size + added.size)
+        }
+    }
+    val (placedIndex, noteIndices) = placedIndices.first()
     return PlacedChords(
         performance = ChordPerformance(
-            score = song.copy(layers = song.layers.take(placedIndex) + placedLayer + song.layers.drop(placedIndex + 1)),
+            score = song.copy(layers = layers),
             cues = chords.cues.map { it.copy(startTick = it.startTick + from) },
         ),
         layerIndex = placedIndex,
-        noteIndices = layer.notes.size until placedLayer.notes.size,
+        noteIndices = noteIndices,
         endTick = endTick,
     )
 }
