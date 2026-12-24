@@ -9,6 +9,9 @@ import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 
 private const val BPM = 110
 
+/** 멜로디를 얹을 때 화음의 크기. 귀로 듣고 맞췄다. */
+private const val CHORD_VOLUME_UNDER_MELODY = 0.7f
+
 /** 도를 알려 줄 때 도가 놓이는 자리. 열두 조가 한 번씩 든다. */
 internal val DO_RANGE = 55 until 55 + SEMITONES_PER_OCTAVE
 
@@ -34,7 +37,11 @@ internal class EarTestLine {
         get() = MelodyScore(
             bpm = BPM,
             layers = listOf(
-                MelodyNoteLayer(MelodyInstrument.SOFT_LEAD, notes.toList()),
+                MelodyNoteLayer(
+                    MelodyInstrument.SOFT_LEAD,
+                    notes.toList(),
+                    volume = if (melodyNotes.isEmpty()) 1f else CHORD_VOLUME_UNDER_MELODY,
+                ),
                 // 삼각파는 배음이 적어 높은 음도 날카롭지 않다.
                 MelodyNoteLayer(MelodyInstrument.BASS, melodyNotes.toList()),
             ).filter { it.hasSound },
