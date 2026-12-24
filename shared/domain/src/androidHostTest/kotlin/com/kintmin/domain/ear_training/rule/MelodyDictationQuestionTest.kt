@@ -43,7 +43,7 @@ class MelodyDictationQuestionTest {
     private fun Map<Int, Int>.toSemitones() = mapValues { semitones[it.value] }
 
     @Test
-    fun `격자 안의 음만 내고 마디마다 음이 있으며 으뜸화음의 음에서 시작하고 끝나고 앞 문제와 다르다`() {
+    fun `격자 안의 음만 내고 마디마다 음이 있으며 으뜸화음의 음에서 시작하고 끝나고 앞 문제와 멜로디도 도의 높이도 다르다`() {
         questions.values.forEach { questions ->
             questions.forEach { question ->
                 assertTrue(question.answer.keys.all { it in 0 until question.cellCount })
@@ -52,7 +52,10 @@ class MelodyDictationQuestionTest {
                 val steps = question.answer.toSortedMap().values
                 assertTrue(listOf(steps.first(), steps.last()).all { it in setOf(0, 2, 4, 7) })
             }
-            questions.zipWithNext { previous, next -> assertNotEquals(previous.answer, next.answer) }
+            questions.zipWithNext { previous, next ->
+                assertNotEquals(previous.answer, next.answer)
+                assertNotEquals(previous.doMidi, next.doMidi)
+            }
         }
     }
 

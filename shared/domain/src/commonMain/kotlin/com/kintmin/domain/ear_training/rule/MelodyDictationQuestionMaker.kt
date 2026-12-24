@@ -20,21 +20,21 @@ private val TONIC_TRIAD = STEPS.filter { it.isTonicStep }
 /** 딸림화음의 솔, 시, 레. */
 private val DOMINANT_TRIAD = listOf(1, 4, 6)
 
-/** 앞 문제 [previous] 와 멜로디가 다른 다음 문제. */
+/** 앞 문제 [previous] 와 멜로디도 도의 높이도 다른 다음 문제. */
 fun nextMelodyDictationQuestion(
     level: EarTestLevel,
     previous: MelodyDictationQuestion?,
     random: Random = Random,
-): MelodyDictationQuestion = generateSequence { melodyDictationQuestion(level, random) }.first { it.answer != previous?.answer }
+): MelodyDictationQuestion = generateSequence { melodyDictationQuestion(level, previous?.doMidi, random) }.first { it.answer != previous?.answer }
 
-private fun melodyDictationQuestion(level: EarTestLevel, random: Random): MelodyDictationQuestion {
+private fun melodyDictationQuestion(level: EarTestLevel, previousDoMidi: Int?, random: Random): MelodyDictationQuestion {
     val isRhythmGiven = level == EarTestLevel.BEGINNER
     val barCount = if (level == EarTestLevel.ADVANCED) 2 else 1
     val cells = (0 until barCount).flatMap { bar ->
         eighthCells(if (isRhythmGiven) GIVEN_RHYTHM_NOTE_COUNT else NOTE_COUNT_PER_BAR, random).sorted().map { bar * CELLS_PER_BAR + it }
     }
     return MelodyDictationQuestion(
-        doMidi = DO_RANGE.random(random),
+        doMidi = DO_RANGE.filter { it != previousDoMidi }.random(random),
         barCount = barCount,
         answer = cells.zip(melodySteps(cells.size, level.leapTriads, random)).toMap(),
         isRhythmGiven = isRhythmGiven,
