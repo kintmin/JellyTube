@@ -13,6 +13,7 @@ import com.kintmin.domain.chord_studio.model.ChordSubstitution
 import com.kintmin.domain.chord_studio.model.ChordTempo
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.ChordVoicing
+import com.kintmin.domain.chord_studio.model.EditedNotes
 import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.ScaleChange
 import com.kintmin.domain.chord_studio.model.SongTheme
@@ -86,7 +87,23 @@ private data class TuneJson(
 private data class SettingJson(val beatsPerBar: Int, val holdTick: Int, val melodyBottom: Int? = null)
 
 @Serializable
-private data class PartJson(val role: ChordRole, val layerIndex: Int? = null, val startTick: Int)
+private data class PartJson(
+    val role: ChordRole,
+    val layerIndex: Int? = null,
+    val startTick: Int,
+    val edits: List<EditedNotesJson> = emptyList(),
+)
+
+@Serializable
+private data class EditedNotesJson(
+    val startTick: Int,
+    val endTick: Int,
+    val bass: Int,
+    val tones: Set<Int>,
+    val dynamics: ChordDynamics,
+    /** `[startTick, lengthTick, midi, velocity]` */
+    val notes: List<List<Int>>,
+)
 
 private val chordSectionFormat = Json { ignoreUnknownKeys = true }
 
@@ -102,7 +119,7 @@ internal fun ChordSection.toJson(): JsonElement = chordSectionFormat.encodeToJso
         setting = SettingJson(setting.beatsPerBar, setting.holdTick, setting.melodyBottom),
         cues = cues.map { listOf(it.startTick, it.chordIndex) },
         lengthTick = lengthTick,
-        parts = parts.map { PartJson(it.role, it.layerIndex, it.startTick) },
+        parts = parts.map { part -> PartJson(part.role, part.layerIndex, part.startTick, part.edits.map { it.toJson() }) },
     ),
 )
 
@@ -123,7 +140,7 @@ internal fun JsonElement.toChordSection(): ChordSection {
         setting = ChordSetting(json.setting.beatsPerBar, json.setting.holdTick, json.setting.melodyBottom),
         cues = json.cues.map { (startTick, chordIndex) -> ChordCue(startTick, chordIndex) },
         lengthTick = json.lengthTick,
-        parts = json.parts.map { ChordPart(it.role, it.layerIndex, it.startTick) },
+        parts = json.parts.map { part -> ChordPart(part.role, part.layerIndex, part.startTick, part.edits.map { it.toEditedNotes() }) },
     )
 }
 
@@ -149,3 +166,7 @@ private fun VariationJson.toVariation() = ChordVariation(scale?.let(::ScaleChang
 private fun Tune.toJson() = TuneJson(skeleton, tonicPitchClass, rhythm, contour, form, ornament, isFlipped)
 
 private fun TuneJson.toTune() = Tune(skeleton, tonicPitchClass, rhythm, contour, form, ornament, isFlipped)
+
+private fun EditedNotes.toJson() = EditedNotesJson(startTick, endTick, bass, tones, dynamics, notes.toJson())
+
+private fun EditedNotesJson.toEditedNotes() = EditedNotes(startTick, endTick, bass, tones, dynamics, notes.toMelodyNotes())

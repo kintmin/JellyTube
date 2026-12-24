@@ -1,9 +1,11 @@
 package com.kintmin.presentation.ui.chord_studio.option
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.chord_studio.model.ChordDynamics
 import com.kintmin.domain.chord_studio.model.ChordProgression
@@ -12,6 +14,7 @@ import com.kintmin.domain.chord_studio.model.ChordTempo
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
+import com.kintmin.presentation.ui.chord_studio.text.editedMark
 import com.kintmin.presentation.ui.chord_studio.text.label
 import com.kintmin.presentation.ui.chord_studio.text.title
 
@@ -22,6 +25,7 @@ internal fun VaryOptionsView(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
+        data.placement?.editedMark?.let { OptionDescription(modifier = Modifier.padding(top = 8.dp), text = it) }
         StyleRows(
             selected = data.style,
             countOf = { data.techniqueCount(style = it) },

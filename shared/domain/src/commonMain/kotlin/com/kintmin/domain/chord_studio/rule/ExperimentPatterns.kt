@@ -67,7 +67,8 @@ internal fun VoicedProgression.totalSerialism(): Phrase {
             MelodyNote(starts[index], lengths[index], key, velocity = 41 + 7 * values[values.lastIndex - index])
         },
         chords = row.mapIndexed { index, (_, chord) -> VoicedCue(starts[index], chord) },
-        endTick = starts.last(),
+        // 가락은 박을 채워 부르므로, 박 가운데서 끝나면 가락의 끝이 화음의 끝을 넘는다.
+        endTick = (starts.last() + BEAT - 1) / BEAT * BEAT,
     )
 }
 

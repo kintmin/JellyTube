@@ -37,7 +37,6 @@ internal class TuneBar(val startTick: Int, val endTick: Int, private val cues: L
 
 /** 한 화음이 [bar] 보다 길면 고르게 나누고, 짧으면 한 마디가 찰 때까지 모은다. 반 마디가 안 되게 남는 끝은 앞 마디에 붙인다. */
 internal fun Phrase.tuneBars(bar: Int): List<TuneBar> {
-    val endTick = (this.endTick + BEAT - 1) / BEAT * BEAT
     val starts = chords.map { it.startTick }.fold(emptyList<Int>()) { starts, start ->
         val isNext = starts.isEmpty() || (start - starts.last() >= bar && endTick - start >= bar / 2)
         if (isNext) starts + start else starts

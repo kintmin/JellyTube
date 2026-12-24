@@ -1,6 +1,5 @@
 package com.kintmin.domain.chord_studio.rule
 
-import com.kintmin.domain.chord_studio.model.ChordDynamics
 import com.kintmin.domain.chord_studio.model.ChordPart
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPerformance
@@ -35,18 +34,21 @@ fun performChords(
     val tune = (sample as? ChordSample.Varied)?.movedTune
     val played = voicedProgressionOf(sample, placement, random, pattern = variation.pattern).playedBy(variation)
     val phrase = played.phrase
+    val edits = (sample as? ChordSample.Varied)?.let { placement?.editsKeptIn(it, played) }.orEmpty()
     val tuneInstrument = tune?.let { placement?.tuneLayer?.instrument ?: instrument.partner }
     // 있던 레이어에서 이어 부르는 가락은 소리를 바꿀 수 없어, 같은 소리면 화음이 비킨다.
     val chordInstrument = if (tuneInstrument == instrument) instrument.partner else instrument
-    val upper = MelodyNoteLayer(chordInstrument, phrase.upper, volume = chordInstrument.chordVolume)
+    val upper = MelodyNoteLayer(chordInstrument, played.notesOf(ChordRole.CHORDS, tune), volume = chordInstrument.chordVolume)
     val parts = if (sample.isShape && placement == null) {
-        listOf(ChordRole.CHORDS to upper.copy(notes = phrase.upper + phrase.bass))
+        listOf(ChordRole.CHORDS to upper.copy(notes = upper.notes + played.notesOf(ChordRole.BASS, tune)))
     } else {
         listOfNotNull(
             ChordRole.CHORDS to upper,
-            ChordRole.BASS to MelodyNoteLayer(MelodyInstrument.BASS, phrase.bass, volume = BASS_VOLUME),
-            tuneInstrument?.let { ChordRole.TUNE to MelodyNoteLayer(it, played.sing(tune).notes) },
-        ).filter { (_, layer) -> layer.hasSound }
+            ChordRole.BASS to MelodyNoteLayer(MelodyInstrument.BASS, played.notesOf(ChordRole.BASS, tune), volume = BASS_VOLUME),
+            tuneInstrument?.let { ChordRole.TUNE to MelodyNoteLayer(it, played.notesOf(ChordRole.TUNE, tune)) },
+        ).map { (role, layer) -> role to layer.copy(notes = EditedNotesMover(played, role).replaceIn(layer.notes, edits[role].orEmpty())) }
+            // 손으로 지워 조용한 부분을 빼면, 나중에 화음을 이을 때 지운 데까지 새로 친다.
+            .filter { (role, layer) -> layer.hasSound || !edits[role].isNullOrEmpty() }
     }
     val section = sample.songWith(variation)?.let { song ->
         ChordSection(
@@ -54,13 +56,13 @@ fun performChords(
             setting = played.progression.setting,
             cues = phrase.cues,
             lengthTick = phrase.endTick,
-            parts = parts.mapIndexed { index, (role, _) -> ChordPart(role, layerIndex = index, startTick = 0) },
+            parts = parts.mapIndexed { index, (role, _) -> ChordPart(role, layerIndex = index, startTick = 0, edits[role].orEmpty()) },
         )
     }
     val score = MelodyScore(
         bpm = variation.tempo.bpm,
         beatsPerBar = played.beatsPerBar,
-        layers = parts.map { (_, layer) -> layer.struck(variation.dynamics) },
+        layers = parts.map { (_, layer) -> layer },
         chordSections = listOfNotNull(section),
     )
     return ChordPerformance(score, phrase.cues)
@@ -74,7 +76,9 @@ private fun ChordSample.songWith(variation: ChordVariation): ChordSample.Varied?
 }
 
 /** 바꿀 것을 바꾸고 친 화음. */
-internal class PlayedChords(val progression: VoicedProgression, val phrase: Phrase, private val pattern: ChordPattern) {
+internal class PlayedChords(val progression: VoicedProgression, val phrase: Phrase, val variation: ChordVariation) {
+
+    private val pattern: ChordPattern get() = variation.pattern
 
     val beatsPerBar: Int get() = pattern.beatsPerBar ?: progression.beatsPerBar
 
@@ -82,13 +86,20 @@ internal class PlayedChords(val progression: VoicedProgression, val phrase: Phra
 
     fun sing(tune: Tune): SungTune =
         progression.sing(tune, tuneBars, isSwung = pattern == ChordPattern.SWING || pattern == ChordPattern.COMPOUND_METER)
+
+    /** [role] 이 치는 음표. [tune] 은 얹은 가락이다. */
+    fun notesOf(role: ChordRole, tune: Tune?): List<MelodyNote> = when (role) {
+        ChordRole.CHORDS -> phrase.upper
+        ChordRole.BASS -> phrase.bass
+        ChordRole.TUNE -> tune?.let(::sing)?.notes.orEmpty()
+    }.struck(variation.dynamics.velocityScale)
 }
 
 internal fun VoicedProgression.playedBy(variation: ChordVariation): PlayedChords {
     val changed = variation.change?.let(::changedBy) ?: this
     val pattern = variation.pattern
     val phrase = if (pattern in SERIAL_PATTERNS) changed.play(pattern) else changed.playSharing { play(pattern) }
-    return PlayedChords(changed, phrase, pattern)
+    return PlayedChords(changed, phrase, variation)
 }
 
 /** 모든 화음의 음을 한 줄로 세워 치므로 화음마다의 칸이 없다. */
@@ -115,11 +126,9 @@ private val MelodyInstrument.partner: MelodyInstrument
     get() = if (this == MelodyInstrument.LEAD) MelodyInstrument.SOFT_LEAD else MelodyInstrument.LEAD
 
 /** 레이어의 볼륨이 아니라 음마다의 세기를 바꿔야, 이미 볼륨을 정해 둔 레이어에 이어 붙여도 들은 세기로 남는다. */
-private fun MelodyNoteLayer.struck(dynamics: ChordDynamics): MelodyNoteLayer = copy(
-    notes = notes.map { note ->
-        note.copy(velocity = (note.velocity * dynamics.velocityScale).roundToInt().coerceAtMost(MelodyNote.MAX_VELOCITY))
-    },
-)
+internal fun List<MelodyNote>.struck(scale: Float): List<MelodyNote> = map { note ->
+    note.copy(velocity = (note.velocity * scale).roundToInt().coerceAtMost(MelodyNote.MAX_VELOCITY))
+}
 
 /** 화음 하나나 잇는 방법의 예를 정해진 모양대로 들려주는 것. 베이스를 떼면 그 모양이 들리지 않는다. */
 private val ChordSample.isShape: Boolean get() = this is ChordSample.Single || this is ChordSample.Connected

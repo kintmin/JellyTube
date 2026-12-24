@@ -13,6 +13,7 @@ import com.kintmin.domain.chord_studio.model.ChordSubstitution
 import com.kintmin.domain.chord_studio.model.ChordTempo
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.ChordVoicing
+import com.kintmin.domain.chord_studio.model.EditedNotes
 import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.ScaleChange
 import com.kintmin.domain.chord_studio.model.SongTheme
@@ -22,6 +23,7 @@ import com.kintmin.domain.chord_studio.model.TuneForm
 import com.kintmin.domain.chord_studio.model.TuneOrnament
 import com.kintmin.domain.chord_studio.model.TuneRhythm
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
+import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.musictheory.Chord
@@ -70,7 +72,22 @@ class ChordSectionJsonTest {
         cues = listOf(ChordCue(0, 0), ChordCue(2880, 1)),
         lengthTick = 3840,
         parts = listOf(
-            ChordPart(ChordRole.CHORDS, layerIndex = 1, startTick = 1920),
+            ChordPart(
+                role = ChordRole.CHORDS,
+                layerIndex = 1,
+                startTick = 1920,
+                edits = listOf(
+                    EditedNotes(
+                        startTick = 0,
+                        endTick = 2880,
+                        bass = 42,
+                        tones = setOf(6, 9, 1, 4, 8),
+                        dynamics = ChordDynamics.LOUD,
+                        notes = listOf(MelodyNote(startTick = 480, lengthTick = 240, midi = 66, velocity = 53)),
+                    ),
+                    EditedNotes(2880, 3840, bass = 47, tones = setOf(11), dynamics = ChordDynamics.SOFT, notes = emptyList()),
+                ),
+            ),
             ChordPart(ChordRole.BASS, layerIndex = null, startTick = 1920),
             ChordPart(ChordRole.TUNE, layerIndex = 0, startTick = 2400),
         ),
@@ -106,7 +123,9 @@ class ChordSectionJsonTest {
         "cues":[[0,0],[2880,1]],
         "lengthTick":3840,
         "parts":[
-            {"role":"CHORDS","layerIndex":1,"startTick":1920},
+            {"role":"CHORDS","layerIndex":1,"startTick":1920,"edits":[
+                {"startTick":0,"endTick":2880,"bass":42,"tones":[6,9,1,4,8],"dynamics":"LOUD","notes":[[480,240,66,53]]},
+                {"startTick":2880,"endTick":3840,"bass":47,"tones":[11],"dynamics":"SOFT","notes":[]}]},
             {"role":"BASS","startTick":1920},
             {"role":"TUNE","layerIndex":0,"startTick":2400}]}]}"""
 

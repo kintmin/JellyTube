@@ -42,7 +42,7 @@ internal class Phrase(val bass: List<MelodyNote>, val upper: List<MelodyNote>, v
 }
 
 /** 가락과 반주가 같은 건반을 함께 누르면 하나로 합친다. 센 쪽을 따라야 가락이 묻히지 않는다. */
-private fun List<MelodyNote>.merged(): List<MelodyNote> = groupBy { it.startTick to it.midi }.values.map { same ->
+internal fun List<MelodyNote>.merged(): List<MelodyNote> = groupBy { it.startTick to it.midi }.values.map { same ->
     same.first().copy(lengthTick = same.maxOf { it.lengthTick }, velocity = same.maxOf { it.velocity })
 }
 

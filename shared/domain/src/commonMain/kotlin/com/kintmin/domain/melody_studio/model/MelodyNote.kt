@@ -14,5 +14,8 @@ data class MelodyNote(
         const val TICKS_PER_BEAT = 480
         const val DEFAULT_VELOCITY = 100
         const val MAX_VELOCITY = 127
+
+        /** 피아노 롤에 있는 건반. 벗어난 음은 보이지 않은 채 소리만 난다. */
+        val PITCH_RANGE = 24..96
     }
 }

@@ -5,7 +5,6 @@ import com.kintmin.data.local_db.mapper.toTimelineJson
 import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyMaterial
-import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import kotlinx.serialization.Serializable
@@ -29,7 +28,7 @@ internal object MelodyScoreJson {
                 when (layer) {
                     is MelodyNoteLayer -> StoredLayer(
                         instrument = layer.instrument.name,
-                        notes = layer.notes.map { listOf(it.startTick, it.lengthTick, it.midi, it.velocity) },
+                        notes = layer.notes.toJson(),
                         volume = layer.volume,
                         isMuted = layer.isMuted,
                     )
@@ -56,7 +55,7 @@ internal object MelodyScoreJson {
                 if (layer.audio == null) {
                     MelodyNoteLayer(
                         instrument = MelodyInstrument.valueOf(layer.instrument!!),
-                        notes = layer.notes!!.map { (start, length, midi, velocity) -> MelodyNote(start, length, midi, velocity) },
+                        notes = layer.notes!!.toMelodyNotes(),
                         volume = layer.volume,
                         isMuted = layer.isMuted,
                     )

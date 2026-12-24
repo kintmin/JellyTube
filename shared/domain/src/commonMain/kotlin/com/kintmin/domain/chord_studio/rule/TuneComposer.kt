@@ -2,6 +2,7 @@ package com.kintmin.domain.chord_studio.rule
 
 import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordPlacement
+import com.kintmin.domain.chord_studio.model.ChordRole
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.SungTune
 import com.kintmin.domain.chord_studio.model.Tune
@@ -47,9 +48,13 @@ fun ChordSample.Varied.movingSkeleton(sung: SungTune, bar: Int, steps: Int): Tun
     return tune.copy(skeleton = keys.mapIndexed { index, key -> if (index == bar) moved else key })
 }
 
-/** 화음 위에서 부른 가락. 얹은 가락이 없으면 null 이다. */
-fun singTune(sample: ChordSample.Varied, placement: ChordPlacement?): SungTune? =
-    sample.movedTune?.let(sample.playedUnderTune(placement)::sing)
+/** 화음 위에서 부른 가락. 다시 연 화음이면 손으로 고친 음표도 담는다. 얹은 가락이 없으면 null 이다. */
+fun singTune(sample: ChordSample.Varied, placement: ChordPlacement?): SungTune? {
+    val played = sample.playedUnderTune(placement)
+    val sung = sample.movedTune?.let(played::sing) ?: return null
+    val edits = placement?.editsKeptIn(sample, played)?.get(ChordRole.TUNE).orEmpty()
+    return sung.copy(notes = EditedNotesMover(played, ChordRole.TUNE).replaceIn(sung.notes, edits))
+}
 
 /** 그린 뒤에 바뀐 으뜸음만큼 옮긴 가락. 위와 아래 가운데 부를 수 있는 자리를 덜 벗어나는 쪽으로 간다. */
 internal val ChordSample.Varied.movedTune: Tune?

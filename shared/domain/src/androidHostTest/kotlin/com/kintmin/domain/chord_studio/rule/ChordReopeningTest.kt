@@ -19,65 +19,11 @@ import kotlin.random.Random
 
 class ChordReopeningTest {
 
-    private val melody = MelodyNoteLayer(MelodyInstrument.LEAD, listOf(MelodyNote(startTick = 0, lengthTick = BAR, midi = 72)))
-
-    private fun sampleOf(pattern: ChordPattern, voicing: ChordVoicing = ChordVoicing.CLOSE) =
-        ChordSample.Varied(POSSIBLE_PROGRESSIONS[1].uneven, ChordVariation(pattern = pattern, voicing = voicing))
-
-    /** 첫 마디의 멜로디 뒤에 화음을 두 번 이어 붙인 곡. */
-    private fun pasted(sample: ChordSample.Varied, hasTune: Boolean, song: MelodyScore = MelodyScore()): MelodyScore =
-        (1..2).fold(song.copy(layers = listOf(melody)) to song.ticksPerBar * 2) { (score, tick), _ ->
-            val placement = chordPlacementAt(score, score.msOf(tick), openedLayerIndex = null)
-            val linked = sample.copy(progression = sample.progression.after(placement.preceding))
-            val tune = if (hasTune) recommendTunes(linked, placement, feeling = null, count = 1).first() else null
-            val chords = performChords(linked.copy(tune = tune), ChordPattern.BLOCK, MelodyInstrument.SOFT_LEAD, Random(SEED), placement)
-            placement.place(chords).let { it.performance.score to it.endTick }
-        }.first
-
     /** 새 프로젝트로 보낸 곡. */
     private fun sent(sample: ChordSample.Varied, hasTune: Boolean): MelodyScore {
         val tune = if (hasTune) recommendTunes(sample, placement = null, feeling = null, count = 1).first() else null
-        return performChords(sample.copy(tune = tune), ChordPattern.BLOCK, MelodyInstrument.SOFT_LEAD, Random(SEED)).score
+        return performChords(sample.copy(tune = tune), ChordPattern.BLOCK, MelodyInstrument.SOFT_LEAD, Random(seed = 7)).score
     }
-
-    /** [section] 을 다시 열어 [change] 한 것을 놓은 곡. */
-    private fun MelodyScore.redoing(
-        section: ChordSection,
-        change: (ChordSample.Varied) -> ChordSample.Varied = { it },
-    ): MelodyScore {
-        val placement = reopening(section)
-        val instrument = placement.instrument ?: MelodyInstrument.LEAD
-        val chords = performChords(change(section.song), ChordPattern.BLOCK, instrument, Random(SEED), placement)
-        return placement.place(chords).performance.score
-    }
-
-    private fun MelodyScore.notesIn(layerIndex: Int): List<MelodyNote> = (layers[layerIndex] as MelodyNoteLayer).notes
-
-    private fun MelodyScore.notesOf(section: ChordSection, role: ChordRole): List<MelodyNote> {
-        val part = section.parts.first { it.role == role }
-        return noteIndicesOf(section, part).map(notesIn(checkNotNull(part.layerIndex))::get).sorted()
-    }
-
-    private fun List<MelodyNote>.sorted() = sortedWith(compareBy({ it.startTick }, { it.midi }, { it.lengthTick }))
-
-    /** 다시 놓은 음표와 흐름은 뒤에 적히므로, 적힌 차례는 견주지 않는다. */
-    private val MelodyScore.inOrder: MelodyScore
-        get() = copy(
-            layers = layers.map { (it as MelodyNoteLayer).copy(notes = it.notes.sorted()) },
-            chordSections = chordSections.sortedBy { it.startTick },
-        )
-
-    private fun MelodyScore.mappingLayer(index: Int, change: (MelodyNoteLayer) -> MelodyNoteLayer): MelodyScore =
-        copy(layers = layers.mapIndexed { at, layer -> if (at == index) change(layer as MelodyNoteLayer) else layer })
-
-    /** [section] 의 부분마다 그 음표를 [change] 한 곡들. null 로 바꾼 음표는 지운다. */
-    private fun MelodyScore.editingEachPart(section: ChordSection, change: (MelodyNote) -> MelodyNote?): List<MelodyScore> =
-        section.parts.map { part ->
-            val indices = noteIndicesOf(section, part)
-            mappingLayer(checkNotNull(part.layerIndex)) { layer ->
-                layer.copy(notes = layer.notes.mapIndexedNotNull { at, note -> if (at in indices) change(note) else note })
-            }.trackingChordsFrom(this)
-        }
 
     /** 붙인 뒤에 사용자가 이리저리 손댄 곡들. */
     private fun MelodyScore.touched(): List<MelodyScore> {
@@ -193,7 +139,7 @@ class ChordReopeningTest {
         val notes = section.cues.zipWithNext { cue, next ->
             MelodyNote(section.startTick + cue.startTick, lengthTick = next.startTick - cue.startTick, midi = 60 + cue.chordIndex)
         }
-        val placement = song.reopening(section).copy(score = song.copy(layers = listOf(melody.copy(notes = notes))))
+        val placement = song.reopening(section).copy(score = song.copy(layers = listOf(FIRST_BAR_MELODY.copy(notes = notes))))
         val progression = section.song.progression
 
         val linked = performChords(ChordSample.Linked(progression), pattern, MelodyInstrument.LEAD, placement = placement)
@@ -220,7 +166,7 @@ class ChordReopeningTest {
     @Test
     fun `곡에 그 화음뿐이면 치는 방식을 바꿀 때 곡의 박자도 따라가고, 다른 소리가 있으면 바꾸지 않는다`() {
         val alone = sent(sampleOf(ChordPattern.UP_AND_DOWN), hasTune = false)
-        val withMelody = alone.copy(layers = alone.layers + melody)
+        val withMelody = alone.copy(layers = alone.layers + FIRST_BAR_MELODY)
 
         val (aloneInWaltz, melodyInWaltz) = listOf(alone, withMelody).map { song ->
             song.redoing(song.chordSections.single()) { it.copy(variation = it.variation.copy(pattern = ChordPattern.WALTZ)) }
@@ -240,10 +186,5 @@ class ChordReopeningTest {
         val another = MelodyNoteLayer(MelodyInstrument.LEAD, listOf(MelodyNote(first.startTick, BAR, 72)))
         assertFalse(sung.copy(layers = sung.layers + another).run { reopening(first) }.hasMelody)
         assertTrue(unsung.copy(layers = unsung.layers + another).run { reopening(chordSections.first()) }.hasMelody)
-    }
-
-    private companion object {
-        /** 우연에 맡기는 방식도 다시 칠 때 같은 음을 뽑게 한다. */
-        const val SEED = 7
     }
 }

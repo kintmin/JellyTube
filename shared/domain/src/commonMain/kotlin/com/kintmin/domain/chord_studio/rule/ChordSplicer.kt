@@ -38,7 +38,7 @@ internal fun VoicedProgression.playSharing(play: VoicedProgression.() -> Phrase)
 /** [length] 를 둘로 나누는 자리. 박과 어긋나면 다음 박으로 미룬다. */
 private fun middleOf(length: Int): Int = (length / 2).let { half -> if (half < BEAT) half else (half + BEAT - 1) / BEAT * BEAT }
 
-/** 가운데에 걸친 음은 앞에서 끊고 뒤 화음의 음으로 다시 친다. */
+/** 가운데에 걸친 음은 앞에서 끊고 뒤 화음의 음으로 다시 친다. 거기서 새로 치는 음과 건반이 같으면 하나로 합친다. */
 private fun List<SharedSlot>.splice(first: List<MelodyNote>, second: List<MelodyNote>): List<MelodyNote> {
     fun middleAt(tick: Int): Int? = firstOrNull { tick in it.startTick until it.endTick }?.middle
     val before = first.mapNotNull { note ->
@@ -49,9 +49,9 @@ private fun List<SharedSlot>.splice(first: List<MelodyNote>, second: List<Melody
         val middle = middleAt(note.startTick) ?: return@mapNotNull null
         if (note.startTick >= middle) note else note.between(middle, note.endTick)
     }
-    return before + after
+    return (before + after).merged()
 }
 
 /** 16분음표가 안 되게 남으면 잡음처럼 들려 치지 않는다. */
-private fun MelodyNote.between(start: Int, end: Int): MelodyNote? =
+internal fun MelodyNote.between(start: Int, end: Int): MelodyNote? =
     if (end - start < SIXTEENTH - RELEASE) null else copy(startTick = start, lengthTick = end - start)

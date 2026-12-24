@@ -60,7 +60,7 @@ fun MelodyScore.reopening(section: ChordSection): ChordPlacement {
     val layerIndex = section.layerIndexOf(ChordRole.CHORDS)
     // 이제까지 치지 않던 베이스나 가락이 들어갈 레이어는 새로 붙일 때처럼 찾는다.
     val found = chordPlacementAt(rest, msOf(section.startTick), openedLayerIndex = null)
-    return ChordPlacement(
+    val placement = ChordPlacement(
         score = rest,
         layerIndex = layerIndex,
         bassLayerIndex = section.layerIndexOf(ChordRole.BASS) ?: found.bassLayerIndex,
@@ -69,6 +69,7 @@ fun MelodyScore.reopening(section: ChordSection): ChordPlacement {
         preceding = section.song.progression.preceding,
         section = section,
     )
+    return placement.copy(edits = editsOf(section, placement))
 }
 
 /**
@@ -82,7 +83,8 @@ fun ChordPlacement.place(chords: ChordPerformance): PlacedChords {
     fun inSong(tick: Int) = tick / score.ticksPerBar * bar + tick % score.ticksPerBar
     val from = inSong(startTick)
     val played = chords.score.layers.filterIsInstance<MelodyNoteLayer>()
-    val endTick = (from + played.maxOf { layer -> layer.notes.maxOf { it.endTick } } + bar - 1) / bar * bar
+    val lastTick = played.flatMap { it.notes }.maxOfOrNull { it.endTick } ?: 0
+    val endTick = (from + lastTick + bar - 1) / bar * bar
     val layers = song.layers.toMutableList()
     val performed = chords.score.chordSections.single()
     val hasTune = performed.parts.any { it.role == ChordRole.TUNE }
@@ -117,7 +119,8 @@ fun ChordPlacement.place(chords: ChordPerformance): PlacedChords {
         part.copy(layerIndex = placedIndex, startTick = start) to noteIndices
     }
     val parts = placed.map { (part, _) -> part }
-    val placedSection = performed.copy(parts = parts).takeIf { parts.any { it.layerIndex != null } }
+    // 손으로 음표를 지운 화음만 남기면 아무것도 울리지 않는다.
+    val placedSection = performed.copy(parts = parts).takeIf { placed.any { (_, noteIndices) -> !noteIndices.isEmpty() } }
     val (chordPart, noteIndices) = placed.first()
     return PlacedChords(
         performance = ChordPerformance(

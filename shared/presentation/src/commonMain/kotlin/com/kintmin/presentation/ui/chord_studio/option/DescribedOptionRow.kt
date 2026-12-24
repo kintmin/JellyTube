@@ -27,11 +27,11 @@ internal fun <T> DescribedOptionRow(
     OptionDescription(description)
 }
 
-/** 바로 위 줄이 무엇을 바꾸는지. */
+/** 고르면 무엇이 바뀌는지. */
 @Composable
-internal fun OptionDescription(text: String) {
+internal fun OptionDescription(text: String, modifier: Modifier = Modifier) {
     Text(
-        modifier = Modifier.padding(horizontal = screenHorizontalMargin).padding(bottom = 4.dp),
+        modifier = modifier.padding(horizontal = screenHorizontalMargin).padding(bottom = 4.dp),
         text = text,
         style = MaterialTheme.typography.bodySmall,
         color = JellyTubeTheme.colors.contentMuted,

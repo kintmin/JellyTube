@@ -66,8 +66,8 @@ internal fun TuneScoreView(
     val bars = sung.skeleton
     // 옮길 수 있는 데까지 미리 잡아 두어야 뼈대 음을 옮겨도 나머지 음의 높이가 그대로 보인다.
     val keys = remember(sung) {
-        minOf(bars.minOf { it.choices.first() } - 3, sung.notes.minOf { it.midi })..
-            maxOf(bars.maxOf { it.choices.last() }, sung.notes.maxOf { it.midi })
+        val ends = bars.flatMap { listOf(it.choices.first() - 3, it.choices.last()) } + sung.notes.map { it.midi }
+        ends.min()..ends.max()
     }
     val listState = rememberLazyListState()
     LaunchedEffect(soundingBar) { soundingBar?.let { listState.animateScrollToShow(it) } }

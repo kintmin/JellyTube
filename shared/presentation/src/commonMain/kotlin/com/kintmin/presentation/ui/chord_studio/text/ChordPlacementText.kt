@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.chord_studio.text
 
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPlacement
+import com.kintmin.domain.chord_studio.model.ChordRole
 import com.kintmin.domain.chord_studio.rule.fits
 
 /** 만들던 곡의 눈금에 적힌 마디 번호. */
@@ -13,6 +14,11 @@ internal fun ChordPlacement?.barLabelAt(bar: Int): String = "${(this?.run { star
 /** 고르는 자리에서 누르면 들리는 것. 곡에서 알아들은 앞 화음은 이은 화음처럼 늘어놓지 않으므로 여기서 밝힌다. */
 internal val ChordPlacement?.listeningText: String
     get() = this?.preceding?.lastOrNull()?.let { "누르면 앞 마디의 화음(${it.label})부터 이어서 들려줍니다." } ?: "누르면 들려줍니다."
+
+/** 붙인 뒤에 반주를 손으로 고쳤을 때만 있는 말. */
+internal val ChordPlacement.editedMark: String?
+    get() = "보이싱이나 치는 방식을 바꾸면 손으로 고친 반주는 남지 않습니다."
+        .takeIf { edits.any { (role, edits) -> role != ChordRole.TUNE && edits.isNotEmpty() } }
 
 /** [pattern] 으로 치면 화음이 만들던 곡의 마디 선과 어긋날 때만 있는 말. */
 internal fun ChordPlacement.offBarMarkOf(pattern: ChordPattern): String? = "마디와 어긋남".takeUnless { fits(pattern) }

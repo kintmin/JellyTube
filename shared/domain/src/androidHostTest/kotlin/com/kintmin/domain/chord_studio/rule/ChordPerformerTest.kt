@@ -102,6 +102,14 @@ class ChordPerformerTest {
     }
 
     @Test
+    fun `어떻게 쳐도 한 건반을 같은 때에 두 번 누르지 않는다`() = forEachPossiblePerformance { name, performance ->
+        performance.layers.forEach { layer ->
+            val strikes = layer.notes.map { it.startTick to it.midi }
+            assertEquals("$name ${layer.instrument}", strikes.distinct(), strikes)
+        }
+    }
+
+    @Test
     fun `이은 화음은 고른 악기와 베이스가 나눠 치고, 화음 하나의 모양을 들어 볼 때는 고른 악기만 친다`() {
         POSSIBLE_PROGRESSIONS.forEach { progression ->
             val layers = performChords(ChordSample.Linked(progression), ChordPattern.BLOCK, MelodyInstrument.SOFT_LEAD).layers
@@ -142,6 +150,12 @@ class ChordPerformerTest {
                 val next = performance.cues.firstOrNull { it.startTick > note.startTick }
                 assertTrue("$name $note $next", next == null || note.endTick <= next.startTick)
             }
+        }
+
+    @Test
+    fun `어떻게 쳐도 화음은 박에 맞춰 끝난다 - 가락은 박을 채워 부르므로 그러지 않으면 화음의 끝을 넘는다`() =
+        forEachPerformance(linked + uneven, ChordPattern.entries) { name, _, performance ->
+            assertEquals(name, 0, performance.score.chordSections.single().lengthTick % BEAT)
         }
 
     @Test
