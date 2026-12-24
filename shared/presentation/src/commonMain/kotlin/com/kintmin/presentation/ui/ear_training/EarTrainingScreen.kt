@@ -26,6 +26,7 @@ fun EarTrainingScreen(
     navigateToCadenceTest: () -> Unit,
     navigateToBassLineTest: () -> Unit,
     navigateToProgressionTest: () -> Unit,
+    navigateToMelodyChordTest: () -> Unit,
 ) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -59,6 +60,11 @@ fun EarTrainingScreen(
                 summary = "이어지는 화음 ${PROGRESSION_LENGTH}개가 그 조의 몇 번째 화음인지 맞힙니다",
                 onClick = navigateToProgressionTest,
             )
+            TestRow(
+                title = MELODY_CHORD_TEST_NAME,
+                summary = "멜로디의 음이 화음에 들어 있는지, 화음의 어떤 음인지 맞힙니다",
+                onClick = navigateToMelodyChordTest,
+            )
         }
     }
 }
@@ -84,6 +90,7 @@ private fun EarTrainingScreenPreview() {
             navigateToCadenceTest = {},
             navigateToBassLineTest = {},
             navigateToProgressionTest = {},
+            navigateToMelodyChordTest = {},
         )
     }
 }
