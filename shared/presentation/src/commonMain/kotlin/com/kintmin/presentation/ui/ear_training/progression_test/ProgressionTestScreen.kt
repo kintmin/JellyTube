@@ -19,6 +19,7 @@ import com.kintmin.presentation.ui.ear_training.common.AnswerSlotsView
 import com.kintmin.presentation.ui.ear_training.common.EarTestScaffold
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
 import com.kintmin.presentation.ui.ear_training.common.LevelChipsView
+import com.kintmin.presentation.ui.ear_training.common.text
 import com.kintmin.presentation.ui.ear_training.label
 import org.koin.compose.viewmodel.koinViewModel
 

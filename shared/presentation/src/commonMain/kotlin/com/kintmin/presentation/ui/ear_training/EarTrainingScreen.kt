@@ -23,6 +23,7 @@ fun EarTrainingScreen(
     navigateToBack: () -> Unit,
     navigateToPitchTest: (PitchTest) -> Unit,
     navigateToChordKindTest: () -> Unit,
+    navigateToCadenceTest: () -> Unit,
     navigateToBassLineTest: () -> Unit,
     navigateToProgressionTest: () -> Unit,
 ) {
@@ -42,6 +43,11 @@ fun EarTrainingScreen(
                 title = CHORD_KIND_TEST_NAME,
                 summary = "화음 하나를 듣고 장3화음, 단3화음 같은 종류를 맞힙니다",
                 onClick = navigateToChordKindTest,
+            )
+            TestRow(
+                title = CADENCE_TEST_NAME,
+                summary = "이어지는 화음이 완전히 끝났는지, 더 이어질 것 같은지 맞힙니다",
+                onClick = navigateToCadenceTest,
             )
             TestRow(
                 title = BASS_LINE_TEST_NAME,
@@ -75,6 +81,7 @@ private fun EarTrainingScreenPreview() {
             navigateToBack = {},
             navigateToPitchTest = {},
             navigateToChordKindTest = {},
+            navigateToCadenceTest = {},
             navigateToBassLineTest = {},
             navigateToProgressionTest = {},
         )

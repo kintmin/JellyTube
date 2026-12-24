@@ -56,6 +56,7 @@ internal fun EarTestScaffold(
     onClickPart: (EarTestPart) -> Unit,
     choices: @Composable (Modifier) -> Unit,
     aboveChoices: (@Composable () -> Unit)? = null,
+    spokenStatusDescription: String = statusDescription,
 ) {
     val isSideBySide = isLandscapeWindow()
     val topBar = @Composable {
@@ -75,6 +76,7 @@ internal fun EarTestScaffold(
                 .padding(horizontal = screenHorizontalMargin, vertical = 16.dp),
             title = statusTitle,
             description = statusDescription,
+            spokenDescription = spokenStatusDescription,
             isCorrect = data.isCorrect.takeIf { data.phase == Phase.GRADED },
         )
     }

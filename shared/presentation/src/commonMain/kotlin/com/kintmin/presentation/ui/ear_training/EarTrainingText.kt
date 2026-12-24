@@ -5,6 +5,7 @@ import com.kintmin.domain.ear_training.model.PitchTest
 
 internal const val CHORD_LISTENING_NAME = "화음 듣기"
 internal const val CHORD_KIND_TEST_NAME = "화음 종류"
+internal const val CADENCE_TEST_NAME = "끝맺음"
 internal const val BASS_LINE_TEST_NAME = "베이스 라인"
 internal const val PROGRESSION_TEST_NAME = "화음 진행"
 

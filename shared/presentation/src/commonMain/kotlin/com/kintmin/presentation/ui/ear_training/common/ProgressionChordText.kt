@@ -1,10 +1,9 @@
-package com.kintmin.presentation.ui.ear_training.progression_test
+package com.kintmin.presentation.ui.ear_training.common
 
 import com.kintmin.domain.ear_training.model.ProgressionChord
 import com.kintmin.musictheory.PitchName
 import com.kintmin.presentation.extension.symbol
 import com.kintmin.presentation.extension.symbolFrom
-import com.kintmin.presentation.ui.ear_training.common.ChoiceText
 
 /** 로마 숫자에 C장조에서의 이름을 붙인다. */
 internal val ProgressionChord.text: ChoiceText
