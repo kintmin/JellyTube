@@ -5,15 +5,18 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.lifecycleScope
 import com.kintmin.jellytube.service.step.StepForegroundService
 import com.kintmin.presentation.AppIntent
 import com.kintmin.presentation.AppViewModel
 import com.kintmin.presentation.JellyTubeApp
+import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 private const val SPLASH_FADE_MILLIS = 200L
@@ -41,6 +44,8 @@ class MainActivity : ComponentActivity() {
         viewModel.sendIntent(AppIntent.InitializeMediaController)
         handleIntent(intent)
         applyEdgeToEdge()
+        // 앱이 내려갈 때 걸면 미리보기가 이미 찍힌 뒤일 수 있어 값이 바뀌는 즉시 건다.
+        lifecycleScope.launch { viewModel.mustHideAppPreview.collect(::setAppPreviewHidden) }
 
         setContent {
             JellyTubeApp(
@@ -53,6 +58,17 @@ class MainActivity : ComponentActivity() {
         }
 
         if (EditionFeatures.STEP_COUNT) StepForegroundService.startService(this)
+    }
+
+    private fun setAppPreviewHidden(isHidden: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            setRecentsScreenshotEnabled(!isHidden)
+        } else if (isHidden) {
+            // 미리보기만 막는 API 가 없는 버전이라 사용자의 스크린샷도 함께 막힌다.
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
     }
 
     private fun applyEdgeToEdge() {
