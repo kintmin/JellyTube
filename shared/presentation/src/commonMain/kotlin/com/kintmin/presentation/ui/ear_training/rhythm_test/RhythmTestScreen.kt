@@ -62,7 +62,7 @@ fun RhythmTestScreen(
                 null
             },
         )
-        data.sounding?.countdown?.let { CountdownView(modifier = Modifier.align(Alignment.Center), countdown = it) }
+        CountdownView(modifier = Modifier.align(Alignment.Center), countdown = data.sounding?.countdown)
     }
 }
 
