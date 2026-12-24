@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Hearing
 import androidx.compose.material.icons.rounded.Interests
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Piano
@@ -85,6 +86,7 @@ fun AudioAddView(
     navigateToDataMigrationSend: () -> Unit,
     navigateToDeviceSave: () -> Unit,
     navigateToChordStudio: () -> Unit,
+    navigateToEarTraining: () -> Unit,
     navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
     navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
@@ -144,6 +146,7 @@ fun AudioAddView(
                 AudioAddEvent.NavigateToDataMigrationSend -> navigateToDataMigrationSend()
                 AudioAddEvent.NavigateToDeviceSave -> navigateToDeviceSave()
                 AudioAddEvent.NavigateToChordStudio -> navigateToChordStudio()
+                AudioAddEvent.NavigateToEarTraining -> navigateToEarTraining()
                 is AudioAddEvent.NavigateToPlaylistTrack ->
                     navigateToPlaylistTrack(event.playlistId, event.audioMediaId, event.isBasePlaylist)
                 is AudioAddEvent.NavigateToLyricsEdit -> navigateToLyricsEdit(event.audioMediaId)
@@ -276,6 +279,12 @@ fun AudioAddView(
                     onClick = { sendIntent(AudioAddIntent.OnClickChordStudio) },
                 )
             }
+            EntryCardView(
+                modifier = Modifier.fillMaxWidth(),
+                icon = Icons.Rounded.Hearing,
+                title = "음감 테스트",
+                onClick = { sendIntent(AudioAddIntent.OnClickEarTraining) },
+            )
         }
 
         MelodyShelfView(uiState = melodyShelf, sendIntent = sendMelodyShelfIntent)

@@ -1,0 +1,23 @@
+package com.kintmin.presentation.ui.ear_training
+
+import com.kintmin.domain.ear_training.model.PitchTest
+
+internal val PitchTest.senseName: String get() = if (isRelative) "상대 음감" else "절대 음감"
+
+internal val PitchTest.amountName: String get() = if (isChord) "화음" else "한 음"
+
+internal val PitchTest.summary: String
+    get() = when (this) {
+        PitchTest.ABSOLUTE_NOTE -> "음 하나를 듣고 바로 맞힙니다"
+        PitchTest.ABSOLUTE_CHORD -> "함께 울리는 음 ${noteCount}개를 모두 맞힙니다"
+        PitchTest.RELATIVE_NOTE -> "도를 듣고, 이어지는 음의 계이름을 맞힙니다"
+        PitchTest.RELATIVE_CHORD -> "도를 듣고, 함께 울리는 음 ${noteCount}개의 계이름을 모두 맞힙니다"
+    }
+
+/** 시작하기 전에 알아야 풀 수 있는 것. */
+internal val PitchTest.guide: String
+    get() = if (isRelative) {
+        "$summary.\n도의 높이는 문제마다 바뀝니다. 건반의 도를 방금 들은 도로 생각하고 고르세요."
+    } else {
+        "$summary.\n높은 도와 낮은 도는 가리지 않습니다."
+    }

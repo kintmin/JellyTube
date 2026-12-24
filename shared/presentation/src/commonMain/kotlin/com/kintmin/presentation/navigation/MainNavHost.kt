@@ -25,6 +25,10 @@ import com.kintmin.presentation.ui.audio_edit.navigation.navigateToAudioEditScre
 import com.kintmin.presentation.ui.karaoke_pitch.navigation.karaokePitchScreen
 import com.kintmin.presentation.ui.chord_studio.navigation.chordStudioScreen
 import com.kintmin.presentation.ui.chord_studio.navigation.navigateToChordStudioScreen
+import com.kintmin.presentation.ui.ear_training.navigation.earTrainingScreen
+import com.kintmin.presentation.ui.ear_training.navigation.navigateToEarTrainingScreen
+import com.kintmin.presentation.ui.ear_training.pitch_test.navigation.navigateToPitchTestScreen
+import com.kintmin.presentation.ui.ear_training.pitch_test.navigation.pitchTestScreen
 import com.kintmin.presentation.ui.melody_edit.navigation.melodyEditScreen
 import com.kintmin.presentation.ui.melody_edit.navigation.navigateToMelodyEditScreen
 import com.kintmin.presentation.ui.karaoke_pitch_edit.navigation.karaokePitchEditScreen
@@ -205,6 +209,9 @@ fun MainNavHost(
             },
             navigateToChordStudio = {
                 navController.navigateToChordStudioScreen(singleTopRestoring)
+            },
+            navigateToEarTraining = {
+                navController.navigateToEarTrainingScreen(singleTopRestoring)
             },
             navigateToPlaylistTrack = { playlistId, audioMediaId, isBasePlaylist ->
                 navController.navigateToPlaylistDetailScreen(
@@ -397,6 +404,15 @@ fun MainNavHost(
             navigateToMelodyEdit = { projectId ->
                 navController.navigateToMelodyEditScreen(projectId, singleTopRestoring)
             },
+        )
+        earTrainingScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToPitchTest = { test ->
+                navController.navigateToPitchTestScreen(test, singleTopRestoring)
+            },
+        )
+        pitchTestScreen(
+            navigateToBack = { navController.popBackStack() },
         )
         karaokePitchScreen(
             navigateToBack = { navController.popBackStack() },

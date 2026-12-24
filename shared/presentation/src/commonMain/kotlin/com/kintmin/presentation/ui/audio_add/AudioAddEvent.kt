@@ -9,6 +9,7 @@ sealed interface AudioAddEvent {
     data object NavigateToDataMigrationSend : AudioAddEvent
     data object NavigateToDeviceSave : AudioAddEvent
     data object NavigateToChordStudio : AudioAddEvent
+    data object NavigateToEarTraining : AudioAddEvent
     data class NavigateToPlaylistTrack(
         val playlistId: Int,
         val audioMediaId: Int,
