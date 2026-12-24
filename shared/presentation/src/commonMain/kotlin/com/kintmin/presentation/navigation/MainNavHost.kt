@@ -41,6 +41,8 @@ import com.kintmin.presentation.ui.ear_training.pitch_test.navigation.navigateTo
 import com.kintmin.presentation.ui.ear_training.pitch_test.navigation.pitchTestScreen
 import com.kintmin.presentation.ui.ear_training.progression_test.navigation.navigateToProgressionTestScreen
 import com.kintmin.presentation.ui.ear_training.progression_test.navigation.progressionTestScreen
+import com.kintmin.presentation.ui.ear_training.rhythm_test.navigation.navigateToRhythmTestScreen
+import com.kintmin.presentation.ui.ear_training.rhythm_test.navigation.rhythmTestScreen
 import com.kintmin.presentation.ui.melody_edit.navigation.melodyEditScreen
 import com.kintmin.presentation.ui.melody_edit.navigation.navigateToMelodyEditScreen
 import com.kintmin.presentation.ui.karaoke_pitch_edit.navigation.karaokePitchEditScreen
@@ -440,6 +442,9 @@ fun MainNavHost(
             navigateToMelodyVariationTest = {
                 navController.navigateToMelodyVariationTestScreen(singleTopRestoring)
             },
+            navigateToRhythmTest = {
+                navController.navigateToRhythmTestScreen(singleTopRestoring)
+            },
         )
         pitchTestScreen(
             navigateToBack = { navController.popBackStack() },
@@ -460,6 +465,9 @@ fun MainNavHost(
             navigateToBack = { navController.popBackStack() },
         )
         melodyVariationTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        rhythmTestScreen(
             navigateToBack = { navController.popBackStack() },
         )
         karaokePitchScreen(

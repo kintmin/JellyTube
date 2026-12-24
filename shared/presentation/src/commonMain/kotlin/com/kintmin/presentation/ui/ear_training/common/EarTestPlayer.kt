@@ -25,8 +25,10 @@ class EarTestPlayer(
         play(sound.score)
         soundingFollower = scope.launch {
             while (melodyPlayer.isPlaying) {
-                val isLeadIn = (melodyPlayer.currentPositionMs ?: 0) < sound.leadInMs
-                onSoundingChange(Sounding(part, isLeadIn))
+                val positionMs = melodyPlayer.currentPositionMs ?: 0
+                // 드럼은 어떤 소리를 쳤든 가장 긴 여운만큼 재생이 이어져, 다 들은 뒤에도 재생 중으로 남는다.
+                if (positionMs >= sound.score.endMs + TAIL_MS) break
+                onSoundingChange(Sounding(part, isLeadIn = positionMs < sound.leadInMs, countdown = sound.countdownAt(positionMs)))
                 delay(POSITION_POLLING_INTERVAL)
             }
             onSoundingChange(null)
@@ -48,6 +50,8 @@ class EarTestPlayer(
     fun release() = melodyPlayer.release()
 
     private companion object {
-        val POSITION_POLLING_INTERVAL = 100.milliseconds
+        /** 더 길면 화면에 세는 박이 들리는 박보다 눈에 띄게 늦는다. */
+        val POSITION_POLLING_INTERVAL = 40.milliseconds
+        const val TAIL_MS = 300
     }
 }

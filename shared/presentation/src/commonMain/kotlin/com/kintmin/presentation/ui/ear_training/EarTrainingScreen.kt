@@ -28,6 +28,7 @@ fun EarTrainingScreen(
     navigateToProgressionTest: () -> Unit,
     navigateToMelodyChordTest: () -> Unit,
     navigateToMelodyVariationTest: () -> Unit,
+    navigateToRhythmTest: () -> Unit,
 ) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -72,6 +73,12 @@ fun EarTrainingScreen(
                 summary = "멜로디가 되풀이되면서 어떻게 바뀌었는지 맞힙니다",
                 onClick = navigateToMelodyVariationTest,
             )
+            SectionHeader(text = RHYTHM_LISTENING_NAME, showDivider = true)
+            TestRow(
+                title = RHYTHM_TEST_NAME,
+                summary = "리듬 한 마디를 듣고 소리가 난 칸을 채웁니다",
+                onClick = navigateToRhythmTest,
+            )
         }
     }
 }
@@ -99,6 +106,7 @@ private fun EarTrainingScreenPreview() {
             navigateToProgressionTest = {},
             navigateToMelodyChordTest = {},
             navigateToMelodyVariationTest = {},
+            navigateToRhythmTest = {},
         )
     }
 }
