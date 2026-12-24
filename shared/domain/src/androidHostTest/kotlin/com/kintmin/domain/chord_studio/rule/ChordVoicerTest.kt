@@ -60,10 +60,12 @@ class ChordVoicerTest {
         assertTrue(name, voices.keys.all.zipWithNext().none { (low, high) -> isMuddy(low, high) })
     }
 
+    /** 모양이 정해진 화음은 통째로 띄울 뿐이라 베이스까지 함께 본다. */
     @Test
-    fun `보이싱을 고르지 않으면 화음의 음을 빠뜨리지도 더하지도 않는다`() =
+    fun `보이싱을 고르지 않으면 베이스를 빼고 들어도 화음의 음이 모두 있고, 없는 음은 더하지 않는다`() =
         forEachVoicedChord(listOf(ChordVoicing.CLOSE)) { name, chord, voices ->
-            assertEquals(name, chord.pitchClasses, voices.pitchClasses)
+            val heard = if (chord.kind.isDefinedByShape) voices.keys.all else voices.upper
+            assertEquals(name, chord.pitchClasses, heard.map { it % 12 }.toSet())
         }
 
     @Test

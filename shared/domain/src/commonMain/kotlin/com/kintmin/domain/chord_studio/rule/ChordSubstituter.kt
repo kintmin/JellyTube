@@ -98,10 +98,9 @@ private fun VoicedProgression.extended(chord: ChordVoices): ChordVoices {
         isMinor || (chord.bass + 11) % SEMITONES_PER_OCTAVE !in scale -> 10
         else -> 11
     }
-    val withoutInnerRoot = VoicedKeys(chord.bass, chord.upper.filter { it == chord.top || !it.isSameNoteAs(chord.bass) }.thinTo(6))
-    return chord.changedTo(
-        listOf(seventh, 2).filter { it !in chord.intervals }.fold(withoutInnerRoot) { keys, added -> keys.inserting(chord.bass + added) },
-    )
+    val undoubled = VoicedKeys(chord.bass, chord.upper.filter { it == chord.top || !it.isSameNoteAs(chord.top) }.thinTo(6))
+    val added = listOf(chord.bass + seventh, chord.bass + 2).filter { note -> undoubled.upper.none { it.isSameNoteAs(note) } }
+    return chord.changedTo(added.fold(undoubled, VoicedKeys::inserting))
 }
 
 /** 다음 화음에 닿기 직전의 세 걸음까지 모든 성부가 반음씩 함께 다가간다. */

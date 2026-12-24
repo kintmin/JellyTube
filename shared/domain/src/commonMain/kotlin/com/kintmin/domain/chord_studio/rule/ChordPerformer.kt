@@ -24,10 +24,11 @@ fun performChords(
     val variation = (sample as? ChordSample.Varied)?.variation ?: ChordVariation(pattern = pattern)
     val original = voicedProgressionOf(sample, placement, random)
     val phrase = (variation.change?.let(original::changedBy) ?: original).play(variation.pattern)
+    val upper = MelodyNoteLayer(instrument, phrase.upper, volume = instrument.chordVolume)
     val layers = if (sample.isShape && placement == null) {
-        listOf(MelodyNoteLayer(instrument, phrase.upper + phrase.bass))
+        listOf(upper.copy(notes = phrase.upper + phrase.bass))
     } else {
-        listOf(MelodyNoteLayer(instrument, phrase.upper), MelodyNoteLayer(MelodyInstrument.BASS, phrase.bass)).filter { it.hasSound }
+        listOf(upper, MelodyNoteLayer(MelodyInstrument.BASS, phrase.bass, volume = BASS_VOLUME)).filter { it.hasSound }
     }
     val score = MelodyScore(
         bpm = variation.tempo.bpm,
@@ -36,6 +37,13 @@ fun performChords(
     )
     return ChordPerformance(score, phrase.cues)
 }
+
+/**
+ * 여러 음이 함께 울리므로 멜로디보다 줄인다. 베이스와 합친 크기가 치는 방식들의 가운데에서 멜로디 한 줄보다 1~2dB 작도록
+ * K 가중(ITU-R BS.1770)으로 쟀다. 아르페지오는 음이 금세 잦아들어 줄이지 않는다.
+ */
+private val MelodyInstrument.chordVolume: Float get() = if (this == MelodyInstrument.ARPEGGIO) 1f else 0.5f
+private const val BASS_VOLUME = 0.8f
 
 /** 화음 하나나 잇는 방법의 예를 정해진 모양대로 들려주는 것. 베이스를 떼면 그 모양이 들리지 않는다. */
 private val ChordSample.isShape: Boolean get() = this is ChordSample.Single || this is ChordSample.Connected

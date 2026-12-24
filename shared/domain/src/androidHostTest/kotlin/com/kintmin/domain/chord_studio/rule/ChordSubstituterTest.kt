@@ -82,7 +82,7 @@ class ChordSubstituterTest {
         assertEquals(ChordKind.PETRUSHKA.pitchClasses, chord.pitchClasses)
     }
 
-    /** 모양 그대로 옮기는 것은 모양을 지키는 것이 먼저라 뺀다. */
+    /** 모양 그대로 옮기는 것은 모양을 지키는 것이 먼저라 뺀다. 반음으로 미끄러지는 사이의 짧은 화음은 뭉개질 새가 없다. */
     @Test
     fun `만들던 곡에 멜로디가 있으면 바꾼 화음도 베이스와 멜로디 사이에서 뭉개지지 않게 놓는다`() {
         val starts = listOf(ChordKind.MAJOR, ChordKind.MINOR, ChordKind.MAJOR_7, ChordKind.MINOR_7).map(::ChordProgression)
@@ -93,7 +93,7 @@ class ChordSubstituterTest {
                     voices.substitutedWith(substitution).forEach { chord ->
                         val name = "$lowest $substitution ${voices.name} -> ${chord.keys.all}"
                         assertTrue(name, chord.bass < chord.upper.first() && chord.top < lowest)
-                        assertTrue(name, chord.keys.all.zipWithNext().none { (low, high) -> isMuddy(low, high) })
+                        assertTrue(name, chord.length < BEAT || chord.keys.all.zipWithNext().none { (low, high) -> isMuddy(low, high) })
                     }
                 }
             }

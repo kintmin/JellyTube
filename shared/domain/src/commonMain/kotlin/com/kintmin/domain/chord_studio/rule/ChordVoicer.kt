@@ -58,8 +58,11 @@ internal class ChordTones(val root: Int, val intervals: Set<Int>, val shape: Lis
     val lookalikes: List<ChordKind> =
         if (shape == null) ChordKind.entries.filter { it.isDefinedByShape && it.pitchClasses == intervals } else emptyList()
 
-    /** 근음은 베이스가 짚으므로, 나머지가 셋이 안 될 때만 함께 담는다. */
-    val aboveBass: List<Int> = (intervals - 0).toList().let { if (it.size < 3) it + 0 else it }
+    /**
+     * 베이스와 맨 윗소리 [top] 사이에 놓을 음. 베이스가 들리지 않아도 같은 화음이도록 근음도 담는다. 넷이 넘는 화음에서는 [top]
+     * 이 짚는 음을 겹치지 않는다.
+     */
+    fun innerIntervals(top: Int?): List<Int> = (if (top == null || intervals.size < 4) intervals else intervals - intervalOf(top)).toList()
 
     fun intervalOf(key: Int): Int = (key - root).mod(SEMITONES_PER_OCTAVE)
 
@@ -156,18 +159,18 @@ internal class ChordVoicer(private val voicing: ChordVoicing, val scale: Set<Int
             }
             else -> emptyList()
         }
-        return spreadIntervalsOf(chord).fold(listOf(fixed)) { ways, interval ->
+        return spreadIntervalsOf(chord, top).fold(listOf(fixed)) { ways, interval ->
             val places = INNER_KEYS.filter { it > bass && chord.intervalOf(it) == interval }
             ways.flatMap { way -> places.map { way + it } }
         }.map { it.distinct().sorted() }
     }
 
-    private fun spreadIntervalsOf(chord: ChordTones): List<Int> = when (voicing) {
+    private fun spreadIntervalsOf(chord: ChordTones, top: Int?): List<Int> = when (voicing) {
         ChordVoicing.SHELL -> listOfNotNull(chord.third, chord.color ?: chord.fifth).distinct()
         ChordVoicing.WIDE -> listOf(chord.color ?: 0)
-        ChordVoicing.OPEN -> chord.aboveBass.withoutFifthOver(4, chord)
-        ChordVoicing.THICK -> (chord.aboveBass - 0).withoutFifthOver(3, chord).take(3)
-        ChordVoicing.CLOSE, ChordVoicing.FOURTHS, ChordVoicing.CLUSTER -> chord.aboveBass
+        ChordVoicing.OPEN -> chord.innerIntervals(top).withoutFifthOver(4, chord)
+        ChordVoicing.THICK -> (chord.intervals - 0).toList().withoutFifthOver(3, chord).take(3)
+        ChordVoicing.CLOSE, ChordVoicing.FOURTHS, ChordVoicing.CLUSTER -> chord.innerIntervals(top)
     }
 
     /** 음이 [count] 개를 넘으면 빠져도 가장 덜 달라지는 5도를 뺀다. */

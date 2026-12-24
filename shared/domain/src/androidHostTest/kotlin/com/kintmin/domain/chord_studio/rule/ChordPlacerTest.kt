@@ -79,6 +79,14 @@ class ChordPlacerTest {
     }
 
     @Test
+    fun `새 레이어는 들은 악기와 음표, 크기 그대로 붙는다`() {
+        val chords = perform()
+        val placed = chordPlacementAt(MelodyScore(layers = listOf(melody)), positionMs = 0, openedLayerIndex = 0).place(chords)
+
+        assertEquals(chords.score.layers, placed.performance.score.layers - melody)
+    }
+
+    @Test
     fun `베이스 레이어를 열어 두고 붙이면 거기에는 화음의 베이스만 들어간다`() {
         val chords = perform()
         val placed = chordPlacementAt(MelodyScore(layers = listOf(emptyBass)), positionMs = 0, openedLayerIndex = 0).place(chords)
