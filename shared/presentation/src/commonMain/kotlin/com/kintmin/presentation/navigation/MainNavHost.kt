@@ -33,6 +33,8 @@ import com.kintmin.presentation.ui.ear_training.chord_kind_test.navigation.chord
 import com.kintmin.presentation.ui.ear_training.chord_kind_test.navigation.navigateToChordKindTestScreen
 import com.kintmin.presentation.ui.ear_training.melody_chord_test.navigation.melodyChordTestScreen
 import com.kintmin.presentation.ui.ear_training.melody_chord_test.navigation.navigateToMelodyChordTestScreen
+import com.kintmin.presentation.ui.ear_training.melody_variation_test.navigation.melodyVariationTestScreen
+import com.kintmin.presentation.ui.ear_training.melody_variation_test.navigation.navigateToMelodyVariationTestScreen
 import com.kintmin.presentation.ui.ear_training.navigation.earTrainingScreen
 import com.kintmin.presentation.ui.ear_training.navigation.navigateToEarTrainingScreen
 import com.kintmin.presentation.ui.ear_training.pitch_test.navigation.navigateToPitchTestScreen
@@ -435,6 +437,9 @@ fun MainNavHost(
             navigateToMelodyChordTest = {
                 navController.navigateToMelodyChordTestScreen(singleTopRestoring)
             },
+            navigateToMelodyVariationTest = {
+                navController.navigateToMelodyVariationTestScreen(singleTopRestoring)
+            },
         )
         pitchTestScreen(
             navigateToBack = { navController.popBackStack() },
@@ -452,6 +457,9 @@ fun MainNavHost(
             navigateToBack = { navController.popBackStack() },
         )
         melodyChordTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        melodyVariationTestScreen(
             navigateToBack = { navController.popBackStack() },
         )
         karaokePitchScreen(

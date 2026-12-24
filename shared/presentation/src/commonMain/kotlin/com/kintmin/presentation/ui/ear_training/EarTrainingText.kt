@@ -9,6 +9,8 @@ internal const val CADENCE_TEST_NAME = "끝맺음"
 internal const val BASS_LINE_TEST_NAME = "베이스 라인"
 internal const val PROGRESSION_TEST_NAME = "화음 진행"
 internal const val MELODY_CHORD_TEST_NAME = "화음 위 멜로디"
+internal const val MELODY_LISTENING_NAME = "멜로디 듣기"
+internal const val MELODY_VARIATION_TEST_NAME = "멜로디 변형"
 
 internal val EarTestLevel.label: String
     get() = when (this) {
