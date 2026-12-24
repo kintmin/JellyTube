@@ -8,6 +8,8 @@ import com.kintmin.domain.chord_studio.model.Tune
 import com.kintmin.domain.chord_studio.model.TuneContour
 import com.kintmin.domain.chord_studio.model.TuneForm
 import com.kintmin.domain.chord_studio.model.TuneRhythm
+import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
+import kotlin.math.abs
 
 /**
  * [sample] 위에 얹을 가락을 서로 다르게 들리는 것만 [count] 개까지. [feeling] 에 어울리는 리듬과 굴곡을 번갈아 짝짓고, null 이면
@@ -20,6 +22,7 @@ fun recommendTunes(sample: ChordSample.Varied, placement: ChordPlacement?, feeli
     val drafts = (0 until rhythms.size * contours.size * TuneForm.entries.size).asSequence().map { index ->
         val shape = Tune(
             skeleton = emptyList(),
+            startPitchClass = sample.startPitchClass,
             rhythm = rhythms[index % rhythms.size],
             contour = contours[(index + index / rhythms.size) % contours.size],
             form = TuneForm.entries[index / 2 % TuneForm.entries.size],
@@ -32,20 +35,32 @@ fun recommendTunes(sample: ChordSample.Varied, placement: ChordPlacement?, feeli
 
 /** 굴곡을 바꾼 [tune] 의 뼈대를 새로 그린다. */
 fun redrawTune(sample: ChordSample.Varied, placement: ChordPlacement?, tune: Tune): Tune =
-    sample.playedUnderTune(placement).draw(tune, placement?.lastTuneKey, seed = 0)
+    sample.playedUnderTune(placement).draw(tune.copy(startPitchClass = sample.startPitchClass), placement?.lastTuneKey, seed = 0)
 
-/** [bar] 번째 마디의 뼈대 음만 화음의 [steps] 번째 위 음으로 옮긴다. 갈 데가 없으면 null 이다. [sung] 은 옮기기 전에 부른 것이다. */
-fun Tune.movingSkeleton(sung: SungTune, bar: Int, steps: Int): Tune? {
+/** [bar] 번째 마디의 뼈대 음만 화음의 [steps] 번째 위 음으로 옮긴 가락. 갈 데가 없으면 null 이다. [sung] 은 옮기기 전에 부른 것이다. */
+fun ChordSample.Varied.movingSkeleton(sung: SungTune, bar: Int, steps: Int): Tune? {
+    val tune = movedTune ?: return null
     val (_, _, current, choices) = sung.skeleton[bar]
     val moved = choices.getOrNull(choices.indexOf(current) + steps) ?: return null
     // 다른 마디는 부른 음이 아니라 골라 둔 음을 남긴다. 바꾼 화음에 맞춰 옮겨 앉은 음이 고른 음을 덮으면 화음을 되돌려도 돌아오지 않는다.
-    val keys = skeleton + sung.skeleton.drop(skeleton.size).map { it.midi }
-    return copy(skeleton = keys.mapIndexed { index, key -> if (index == bar) moved else key })
+    val keys = tune.skeleton + sung.skeleton.drop(tune.skeleton.size).map { it.midi }
+    return tune.copy(skeleton = keys.mapIndexed { index, key -> if (index == bar) moved else key })
 }
 
 /** 화음 위에서 부른 가락. 얹은 가락이 없으면 null 이다. */
 fun singTune(sample: ChordSample.Varied, placement: ChordPlacement?): SungTune? =
-    sample.tune?.let(sample.playedUnderTune(placement)::sing)
+    sample.movedTune?.let(sample.playedUnderTune(placement)::sing)
+
+/** 그린 뒤에 바꾼 시작음만큼 옮긴 가락. 위와 아래 가운데 부를 수 있는 자리를 덜 벗어나는 쪽으로 간다. */
+internal val ChordSample.Varied.movedTune: Tune?
+    get() = tune?.let { tune ->
+        val up = (startPitchClass - tune.startPitchClass).mod(SEMITONES_PER_OCTAVE)
+        val lift = listOf(up, up - SEMITONES_PER_OCTAVE)
+            .minWith(compareBy({ lift -> tune.skeleton.count { it + lift !in TUNE_BOTTOM..TUNE_TOP } }, { abs(it) }))
+        tune.copy(skeleton = tune.skeleton.map { it + lift }, startPitchClass = startPitchClass)
+    }
+
+private val ChordSample.Varied.startPitchClass: Int get() = progression.chords.first().root.pitchClass
 
 private fun ChordSample.Varied.playedUnderTune(placement: ChordPlacement?): PlayedChords =
     voicedProgressionOf(this, placement, isUnderTune = true).playedBy(variation)

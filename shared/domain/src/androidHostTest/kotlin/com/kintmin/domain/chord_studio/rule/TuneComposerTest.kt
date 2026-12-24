@@ -40,7 +40,7 @@ class TuneComposerTest {
     /** 리듬과 짜임, 꾸밈을 모두 짝지은 가락. 뼈대는 아직 그리지 않았다. */
     private val shapes: List<Tune> = TuneRhythm.entries.flatMap { rhythm ->
         TuneForm.entries.flatMap { form ->
-            TuneOrnament.entries.map { ornament -> Tune(emptyList(), rhythm, TuneContour.ARCH, form, ornament) }
+            TuneOrnament.entries.map { ornament -> Tune(emptyList(), startPitchClass = 0, rhythm, TuneContour.ARCH, form, ornament) }
         }
     }.mapIndexed { index, tune ->
         tune.copy(contour = TuneContour.entries[index % TuneContour.entries.size], isFlipped = index % 2 == 0)
@@ -182,6 +182,26 @@ class TuneComposerTest {
     }
 
     @Test
+    fun `시작음을 바꾸면 가락도 화음과 함께 통째로 옮겨 가고, 거기서 고친 뒤 되돌려도 나머지 마디는 그대로다`() {
+        fun List<Int>.shape() = zipWithNext { key, next -> next - key }
+        someOfThem.forEach { progression ->
+            val sample = sampleOf(progression)
+            // 이보다 넓은 가락은 어느 쪽으로 옮겨도 부를 수 있는 자리를 벗어날 수 있다.
+            sample.tunes().filter { it.skeleton.max() - it.skeleton.min() <= 10 }.forEach { tune ->
+                val sung = sample.sing(tune)
+                PitchName.COMMON.forEach { start ->
+                    val moved = sampleOf(progression.startingOn(start))
+                    val movedSung = moved.sing(tune)
+                    assertEquals("$start $progression", sung.notes.map { it.midi }.shape(), movedSung.notes.map { it.midi }.shape())
+
+                    val edited = listOf(1, -1).firstNotNullOf { moved.copy(tune = tune).movingSkeleton(movedSung, bar = 0, steps = it) }
+                    assertEquals("$start $progression", sung.keys.drop(1).shape(), sample.sing(edited).keys.drop(1).shape())
+                }
+            }
+        }
+    }
+
+    @Test
     fun `화음을 바꾸면 그 화음에 없는 뼈대 음만 가장 가까운 화음음으로 옮긴다`() {
         val (major, minor) = listOf(ChordKind.MAJOR, ChordKind.MINOR).map { chordOf(PitchLetter.C, it) }
         val tune = shapes.first().copy(skeleton = listOf(76, 79))
@@ -198,7 +218,7 @@ class TuneComposerTest {
             fun check(bar: Int, steps: Int, expected: Int?) = assertEquals(
                 "$progression $bar",
                 expected?.let { sung.keys.take(bar) + it + sung.keys.drop(bar + 1) },
-                tune.movingSkeleton(sung, bar, steps)?.let { sample.sing(it).keys },
+                sample.copy(tune = tune).movingSkeleton(sung, bar, steps)?.let { sample.sing(it).keys },
             )
 
             sung.skeleton.forEachIndexed { bar, note ->
@@ -214,7 +234,7 @@ class TuneComposerTest {
         val changed = sampleOf(progressionOf(listOf(minor, major)))
         val tune = shapes.first().copy(skeleton = listOf(76, 79))
 
-        val moved = checkNotNull(tune.movingSkeleton(changed.sing(tune), bar = 1, steps = 1))
+        val moved = checkNotNull(changed.copy(tune = tune).movingSkeleton(changed.sing(tune), bar = 1, steps = 1))
 
         assertEquals(listOf(76, 84), sampleOf(progressionOf(listOf(major, major))).sing(moved).keys)
     }

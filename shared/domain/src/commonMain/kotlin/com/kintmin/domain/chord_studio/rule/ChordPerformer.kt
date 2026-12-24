@@ -24,7 +24,7 @@ fun performChords(
     placement: ChordPlacement? = null,
 ): ChordPerformance {
     val variation = (sample as? ChordSample.Varied)?.variation ?: ChordVariation(pattern = pattern)
-    val tune = (sample as? ChordSample.Varied)?.tune
+    val tune = (sample as? ChordSample.Varied)?.movedTune
     val played = voicedProgressionOf(sample, placement, random).playedBy(variation)
     val phrase = played.phrase
     val tuneInstrument = tune?.let { placement?.tuneLayer?.instrument ?: instrument.partner }

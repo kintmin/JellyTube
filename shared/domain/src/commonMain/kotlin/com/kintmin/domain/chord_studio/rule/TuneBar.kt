@@ -6,7 +6,7 @@ import kotlin.math.roundToInt
 
 /** 가락의 뼈대가 앉는 가장 낮은 건반. 가락을 얹은 화음은 이 아래에 놓는다. */
 internal const val TUNE_BOTTOM = 67
-private const val TUNE_TOP = 88
+internal const val TUNE_TOP = 88
 
 /** 세 박 마디와 네 박 마디의 16분음표 칸 수. */
 internal const val STEPS_IN_THREE_BEATS = 12
