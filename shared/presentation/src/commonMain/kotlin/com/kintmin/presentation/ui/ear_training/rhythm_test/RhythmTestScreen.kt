@@ -84,7 +84,7 @@ private val RhythmTestUiState.statusDescription: String
             val missedCount = (question.answer - chosenHits).size
             val wrongCount = (chosenHits - question.answer).size
             val marks = listOfNotNull(
-                "놓친 칸 ${missedCount}개(체크)".takeIf { missedCount > 0 },
+                "놓친 칸 ${missedCount}개(테두리)".takeIf { missedCount > 0 },
                 "잘못 채운 칸 ${wrongCount}개(X)".takeIf { wrongCount > 0 },
             ).joinToString()
             "$marks\n${question.feature.description}\n풀이는 채운 리듬을 먼저, 정답을 나중에 들려줍니다."
