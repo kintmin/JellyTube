@@ -5,6 +5,7 @@ import com.kintmin.domain.ear_training.model.EarTestSound
 import com.kintmin.domain.ear_training.model.MelodyChordAnswer
 import com.kintmin.domain.ear_training.model.MelodyChordQuestion
 import com.kintmin.domain.ear_training.model.ProgressionChord
+import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 import com.kintmin.musictheory.Scale
@@ -16,7 +17,7 @@ private val MELODY_RANGE = 67 until 67 + SEMITONES_PER_OCTAVE
 private val ROOT_RANGE = 46 until 46 + SEMITONES_PER_OCTAVE
 
 fun MelodyChordQuestion.soundOf(part: EarTestPart): EarTestSound = when (part) {
-    EarTestPart.WHOLE -> earTestSoundOf(leadIn = { if (asksRole) playCadence(doMidi) }) { playQuestion(this@soundOf) }
+    EarTestPart.WHOLE -> earTestSoundOf(leadIn = { if (asksRole) playCadence(doMidi, Tonality.MAJOR) }) { playQuestion(this@soundOf) }
     EarTestPart.QUESTION -> earTestSoundOf { playQuestion(this@soundOf) }
     EarTestPart.SOLUTION -> earTestSoundOf {
         val melodyMidi = melodyMidiOf(melody)

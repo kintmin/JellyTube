@@ -23,11 +23,12 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.ear_training.model.EarTestPart
+import com.kintmin.domain.ear_training.model.Tonality
 
 @Composable
 internal fun ListenButtonsView(
     parts: List<EarTestPart>,
-    hasLeadIn: Boolean,
+    leadInTonality: Tonality?,
     soundingPart: EarTestPart?,
     onClickPart: (EarTestPart) -> Unit,
     modifier: Modifier = Modifier,
@@ -36,7 +37,7 @@ internal fun ListenButtonsView(
         parts.forEach { part ->
             ListenButton(
                 text = when (part) {
-                    EarTestPart.WHOLE -> if (hasLeadIn) "도부터 듣기" else "다시 듣기"
+                    EarTestPart.WHOLE -> leadInTonality?.let { "${it.tonicName}부터 듣기" } ?: "다시 듣기"
                     EarTestPart.QUESTION -> "문제만 듣기"
                     EarTestPart.SOLUTION -> "풀이 듣기"
                 },
@@ -74,7 +75,7 @@ private fun ListenButtonsViewPreview() {
     JellyTubeTheme {
         ListenButtonsView(
             parts = listOf(EarTestPart.WHOLE, EarTestPart.QUESTION),
-            hasLeadIn = true,
+            leadInTonality = Tonality.MAJOR,
             soundingPart = EarTestPart.WHOLE,
             onClickPart = {},
         )

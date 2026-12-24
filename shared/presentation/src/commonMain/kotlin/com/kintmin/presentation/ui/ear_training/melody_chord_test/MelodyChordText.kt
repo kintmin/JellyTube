@@ -3,12 +3,13 @@ package com.kintmin.presentation.ui.ear_training.melody_chord_test
 import com.kintmin.domain.ear_training.model.MelodyChordAnswer
 import com.kintmin.domain.ear_training.model.MelodyChordQuestion
 import com.kintmin.domain.ear_training.model.ProgressionChord
+import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.domain.ear_training.rule.resolutionInto
 import com.kintmin.domain.ear_training.rule.toneClasses
 import com.kintmin.musictheory.PitchName
 import com.kintmin.presentation.extension.label
 import com.kintmin.presentation.ui.ear_training.common.ChoiceText
-import com.kintmin.presentation.ui.ear_training.common.text
+import com.kintmin.presentation.ui.ear_training.common.textIn
 
 internal val MelodyChordAnswer.text: ChoiceText
     get() = when (this) {
@@ -35,6 +36,6 @@ internal val MelodyChordQuestion.explanation: String
 private fun MelodyChordQuestion.relationTo(chord: ProgressionChord): String =
     if (melody in chord.toneClasses) "들어 있습니다." else "화음 밖의 음입니다. ${resolutionInto(chord).toneName}로 움직이면 풀립니다."
 
-private val ProgressionChord.nameWithTones: String get() = "${text.detail}(${toneClasses.joinToString { it.toneName }})"
+private val ProgressionChord.nameWithTones: String get() = "${textIn(Tonality.MAJOR).detail}(${toneClasses.joinToString { it.toneName }})"
 
 private val Int.toneName: String get() = PitchName.COMMON[this].label

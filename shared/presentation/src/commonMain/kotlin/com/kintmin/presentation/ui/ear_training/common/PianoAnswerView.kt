@@ -42,8 +42,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.color.DISABLED_CONTENT_ALPHA
+import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
-import com.kintmin.musictheory.PitchName
 import com.kintmin.presentation.component.piano.PianoKeyLayout
 import com.kintmin.presentation.component.piano.isWhiteKey
 import com.kintmin.presentation.component.piano.pianoBlackKey
@@ -51,7 +51,6 @@ import com.kintmin.presentation.component.piano.pianoDisabledBlackKey
 import com.kintmin.presentation.component.piano.pianoPressedKey
 import com.kintmin.presentation.component.piano.pianoWhiteKey
 import com.kintmin.presentation.component.piano.pianoWrongKey
-import com.kintmin.presentation.extension.label
 
 private val KEYBOARD_MAX_HEIGHT = 220.dp
 private const val BLACK_KEY_HEIGHT_RATIO = 0.6f
@@ -64,13 +63,14 @@ private val BLACK_KEY_TOUCH_MARGIN = 4.dp
 private const val MAX_WHITE_LABEL_FONT_SCALE = 1.3f
 private const val MAX_BLACK_LABEL_FONT_SCALE = 1f
 
-/** 답을 고르는 한 옥타브 건반. */
+/** 답을 고르는 한 옥타브 건반. 도가 맨 왼쪽이고, 이름은 [tonality] 의 계이름이다. */
 @Composable
 internal fun PianoAnswerView(
     keyStateOf: (Int) -> AnswerMark,
     enabled: Boolean,
     onClickKey: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    tonality: Tonality = Tonality.MAJOR,
 ) {
     BoxWithConstraints(
         modifier = modifier
@@ -92,6 +92,7 @@ internal fun PianoAnswerView(
                     .width(width)
                     .then(if (isWhite) Modifier.fillMaxHeight() else Modifier.height(blackHeight)),
                 key = key,
+                name = tonality.nameOf(key),
                 state = keyStateOf(key),
                 enabled = enabled,
                 horizontalPadding = if (isWhite) KEY_GAP / 2 else touchMargin,
@@ -104,13 +105,13 @@ internal fun PianoAnswerView(
 @Composable
 private fun PianoAnswerKey(
     key: Int,
+    name: String,
     state: AnswerMark,
     enabled: Boolean,
     horizontalPadding: Dp,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val name = PitchName.COMMON[key].label
     val fill = when (state) {
         AnswerMark.IDLE -> if (key.isWhiteKey) pianoWhiteKey else pianoBlackKey
         AnswerMark.CHOSEN, AnswerMark.HIT, AnswerMark.MISSED -> pianoPressedKey

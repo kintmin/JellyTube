@@ -85,7 +85,7 @@ fun EarTrainingScreen(
             )
             TestRow(
                 title = MELODY_DICTATION_TEST_NAME,
-                summary = "도를 듣고, 이어지는 멜로디의 음을 격자에 옮겨 찍습니다",
+                summary = "기준이 되는 음을 듣고, 이어지는 멜로디의 음을 격자에 옮겨 찍습니다",
                 onClick = navigateToMelodyDictationTest,
             )
             SectionHeader(text = RHYTHM_LISTENING_NAME, showDivider = true)

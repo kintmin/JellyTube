@@ -88,7 +88,7 @@ private fun melodyMidis(size: Int, isLeaping: Boolean, random: Random): List<Int
     return generateSequence {
         val doMidi = DO_RANGE.random(random)
         val steps = (1 until size).runningFold(TONIC_STEPS.random(random)) { step, _ -> step + moves.random(random) }
-        steps.map { majorMidiOf(doMidi, it) }
+        steps.map { midiOf(doMidi, it) }
     }.first { midis ->
         midis.all { it in RHYTHM_MELODY_MIDI_RANGE } &&
             (!isLeaping || midis.zipWithNext().any { (from, to) -> abs(to - from) >= LEAP_SEMITONES })

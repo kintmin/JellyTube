@@ -5,6 +5,7 @@ import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.EarTestSound
 import com.kintmin.domain.ear_training.model.IntervalQuestion
 import com.kintmin.domain.ear_training.model.IntervalQuestion.Playing
+import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.domain.melody_studio.model.MelodyScore
 
 /** [chosen] 이 틀렸으면 풀이 끝에 고른 답과 정답을 이어 들려준다. */
@@ -17,7 +18,7 @@ fun IntervalQuestion.soundOf(part: EarTestPart, chosen: EarInterval?): EarTestSo
         play(notes, beats = 2)
         rest()
         val doMidi = lowMidi - answer.lowFromDo
-        playOverChord(chord = tonicChordOf(doMidi), melodies = notes)
+        playOverChord(chord = tonicChordOf(doMidi, Tonality.MAJOR), melodies = notes)
         if (chosen != null && chosen != answer) {
             rest()
             playInterval(chosen, this@soundOf)

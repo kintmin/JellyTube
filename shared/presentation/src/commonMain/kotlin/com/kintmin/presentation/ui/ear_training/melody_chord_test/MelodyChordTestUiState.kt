@@ -4,6 +4,7 @@ import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.MelodyChordAnswer
 import com.kintmin.domain.ear_training.model.MelodyChordQuestion
+import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.domain.ear_training.rule.nextMelodyChordQuestion
 import com.kintmin.presentation.ui.ear_training.common.AnswerMark
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState
@@ -20,7 +21,7 @@ data class MelodyChordTestUiState(
     override val correctCount: Int = 0,
 ) : EarTestUiState {
 
-    override val hasLeadIn: Boolean get() = question.asksRole
+    override val leadInTonality: Tonality? get() = Tonality.MAJOR.takeIf { question.asksRole }
 
     override val isCorrect: Boolean get() = chosenAnswer == question.answer
 
@@ -29,8 +30,8 @@ data class MelodyChordTestUiState(
     override val parts: List<EarTestPart>
         get() = when (phase) {
             Phase.READY -> emptyList()
-            Phase.ANSWERING -> listOfNotNull(EarTestPart.WHOLE, EarTestPart.QUESTION.takeIf { hasLeadIn })
-            Phase.GRADED -> listOf(if (hasLeadIn) EarTestPart.QUESTION else EarTestPart.WHOLE, EarTestPart.SOLUTION)
+            Phase.ANSWERING -> listOfNotNull(EarTestPart.WHOLE, EarTestPart.QUESTION.takeIf { question.asksRole })
+            Phase.GRADED -> listOf(if (question.asksRole) EarTestPart.QUESTION else EarTestPart.WHOLE, EarTestPart.SOLUTION)
         }
 
     fun markOf(answer: MelodyChordAnswer): AnswerMark = when {

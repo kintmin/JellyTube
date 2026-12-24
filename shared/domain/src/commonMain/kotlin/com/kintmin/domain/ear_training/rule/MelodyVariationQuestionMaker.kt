@@ -63,7 +63,7 @@ fun MelodyVariationQuestion.motifWith(variations: Set<MelodyVariation>): Motif =
     }
 }
 
-internal fun MelodyVariationQuestion.midiOf(step: Int): Int = majorMidiOf(doMidi, step)
+internal fun MelodyVariationQuestion.midiOf(step: Int): Int = midiOf(doMidi, step)
 
 /** 앞 문제 [previous] 와 도의 높이가 다른 다음 문제. */
 fun nextMelodyVariationQuestion(
