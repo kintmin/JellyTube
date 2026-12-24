@@ -28,11 +28,16 @@ class ChordPerformerTest {
     private val shapes: List<ChordSample.Plain> =
         ChordKind.entries.map { ChordSample.Single(it) } + ChordConnection.entries.map { ChordSample.Connected(it) }
     private val linked: List<ChordSample.Plain> = POSSIBLE_PROGRESSIONS.map { ChordSample.Linked(it) }
+    private val sixChords = POSSIBLE_PROGRESSIONS.filter { it.links.size == 6 }.filterIndexed { index, _ -> index % 5 == 0 }
+    private val uneven: List<ChordSample.Plain> = sixChords.map { ChordSample.Linked(it.uneven) }
+
+    /** 화음마다의 칸 없이 모든 음을 한 줄로 세워 치는 방식. */
+    private val serialPatterns = listOf(ChordPattern.TWELVE_TONE_ROW, ChordPattern.TOTAL_SERIALISM)
 
     /** 화음 바꾸기와 보이싱, 치는 방식을 모두 짝지으면 너무 많아, 하나만 고른 것과 몇 가지 화음에서 둘씩 짝지은 것을 본다. */
-    private val variedSamples: List<ChordSample> = POSSIBLE_PROGRESSIONS.flatMap { progression ->
+    private val variedSamples: List<ChordSample> = (POSSIBLE_PROGRESSIONS + sixChords.map { it.uneven }).flatMap { progression ->
         (changes + ChordVoicing.entries).map { ChordSample.Varied(progression, ChordVariation() + it) }
-    } + POSSIBLE_PROGRESSIONS.filterIndexed { index, _ -> index % 13 == 1 }.flatMap { progression ->
+    } + (POSSIBLE_PROGRESSIONS.filterIndexed { index, _ -> index % 13 == 1 } + sixChords.take(2).map { it.uneven }).flatMap { progression ->
         val fast = ChordVariation(tempo = ChordTempo.FAST)
         (changes + ChordVoicing.entries).flatMap { technique ->
             (ChordPattern.entries + ChordVoicing.entries).map { ChordSample.Varied(progression, fast + it + technique) }
@@ -69,7 +74,7 @@ class ChordPerformerTest {
     /** 화음 하나와 잇는 방법의 예는 화음의 음을 그대로 울리는 방식으로만 들어 본다. */
     private fun forEachPossiblePerformance(check: (name: String, performance: ChordPerformance) -> Unit) {
         forEachPerformance(shapes, ChordPattern.FAITHFUL) { name, _, performance -> check(name, performance) }
-        forEachPerformance(linked, ChordPattern.entries) { name, _, performance -> check(name, performance) }
+        forEachPerformance(linked + uneven, ChordPattern.entries) { name, _, performance -> check(name, performance) }
         forEachPerformance(variedSamples, listOf(ChordPattern.BLOCK)) { name, _, performance -> check(name, performance) }
     }
 
@@ -119,10 +124,34 @@ class ChordPerformerTest {
         }
 
     @Test
-    fun `음을 줄 세우는 방식이 아니면 이은 화음을 빠짐없이 짚는다`() {
-        val patterns = ChordPattern.entries - listOf(ChordPattern.TWELVE_TONE_ROW, ChordPattern.TOTAL_SERIALISM)
-        forEachPerformance(linked, patterns) { name, sample, performance ->
+    fun `한 칸을 나눠 쓰는 두 화음은 저마다 제 차례에 제 음만 울린다`() =
+        forEachPerformance(uneven, ChordPattern.FAITHFUL) { name, sample, performance ->
+            val heard = performance.notes.groupBy({ performance.chordIndexAt(performance.score.msOf(it.startTick)) }, { it.midi % 12 })
+
+            sample.pitchClasses.forEachIndexed { index, chord ->
+                assertTrue("$name $index ${heard[index]}", heard[index].orEmpty().isNotEmpty() && chord.containsAll(heard.getValue(index)))
+            }
+        }
+
+    @Test
+    fun `음을 줄 세우는 방식이 아니면 이은 화음을 빠짐없이 짚고, 다음 화음으로 넘어가면 앞 화음의 음은 그쳐 있다`() =
+        forEachPerformance(linked + uneven, ChordPattern.entries - serialPatterns) { name, sample, performance ->
             assertEquals(name, sample.pitchClasses.indices.toSet(), performance.cues.map { it.chordIndex }.toSet())
+            performance.notes.forEach { note ->
+                val next = performance.cues.firstOrNull { it.startTick > note.startTick }
+                assertTrue("$name $note $next", next == null || note.endTick <= next.startTick)
+            }
+        }
+
+    @Test
+    fun `화음마다 길이가 달라도 칸의 수가 같으면 모두 합친 길이는 같다`() = sixChords.forEach { progression ->
+        (ChordPattern.entries - serialPatterns + changes).forEach { technique ->
+            val (even, uneven) = listOf(progression, progression.uneven).map {
+                val sample = ChordSample.Varied(it, ChordVariation() + technique)
+                voicedProgressionOf(sample).playedBy(sample.variation).phrase.endTick
+            }
+
+            assertEquals("$technique", even, uneven)
         }
     }
 

@@ -60,7 +60,7 @@ private fun VoicedProgression.withDominantsBetween(aboveNextBass: Int): List<Cho
         val next = chords.getOrNull(index + 1) ?: return@flatMapIndexed listOf(chord.lasting(bar))
         val dominant = ChordTones((next.bass + aboveNextBass) % SEMITONES_PER_OCTAVE, ChordKind.DOMINANT_7.pitchClasses)
         val keys = voicer.place(dominant, chord.keys, topGoal = (chord.top + next.top) / 2)
-        listOf(chord.lasting(2 * BEAT), next.changedTo(keys, length = bar - 2 * BEAT, dominant.pitchClasses))
+        listOf(chord.lasting(2 * BEAT), next.approachedBy(keys, length = bar - 2 * BEAT, dominant.pitchClasses))
     }
 
 /** 맨 위 음을 품는 화음 가운데 조에 맞고 근음이 5도나 한 걸음으로 움직이는 것을 고른다. 끝 화음은 제자리로 돌아온다. */
@@ -115,7 +115,7 @@ private fun VoicedProgression.withChromaticSlides(): List<ChordVoices> = chords.
     val stepCount = (voices.maxOf { (start, end) -> abs(end - start) } - 1).coerceIn(0, 3)
     val slides = (stepCount downTo 1).map { left ->
         val keys = voices.map { (start, end) -> end - (end - start).coerceIn(-left, left) }
-        next.changedTo(VoicedKeys(keys.first(), keys.drop(1)), length = EIGHTH)
+        next.approachedBy(VoicedKeys(keys.first(), keys.drop(1)), length = EIGHTH)
     }
     listOf(chord.lasting(bar - stepCount * EIGHTH)) + slides
 }

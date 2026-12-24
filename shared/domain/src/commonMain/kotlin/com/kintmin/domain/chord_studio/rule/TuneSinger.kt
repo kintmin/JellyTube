@@ -66,7 +66,7 @@ internal fun VoicedProgression.sing(tune: Tune, bars: List<TuneBar>, isSwung: Bo
     return SungTune(
         notes = NoteWriter(offset = 0).apply { notes.forEach { play(it, stepTicks, tune.rhythm.isStaccato) } }.upper,
         skeleton = bars.zip(skeleton) { bar, key ->
-            SkeletonNote(bar.startTick, bar.endTick, key, bar.choices, chordIndices = bar.chords.map { it.source }.distinct())
+            SkeletonNote(bar.startTick, bar.endTick, key, bar.choices, chordIndices = bar.chords.map { it.source.link }.distinct())
         },
     )
 }

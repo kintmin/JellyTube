@@ -60,8 +60,13 @@ internal class PlayedChords(val progression: VoicedProgression, val phrase: Phra
 
 internal fun VoicedProgression.playedBy(variation: ChordVariation): PlayedChords {
     val changed = variation.change?.let(::changedBy) ?: this
-    return PlayedChords(changed, changed.play(variation.pattern), variation.pattern)
+    val pattern = variation.pattern
+    val phrase = if (pattern in SERIAL_PATTERNS) changed.play(pattern) else changed.playSharing { play(pattern) }
+    return PlayedChords(changed, phrase, pattern)
 }
+
+/** 모든 화음의 음을 한 줄로 세워 치므로 화음마다의 칸이 없다. */
+private val SERIAL_PATTERNS = setOf(ChordPattern.TWELVE_TONE_ROW, ChordPattern.TOTAL_SERIALISM)
 
 /**
  * 여러 음이 함께 울리므로 멜로디보다 줄인다. 베이스와 합친 크기가 치는 방식들의 가운데에서 멜로디 한 줄보다 1~2dB 작도록

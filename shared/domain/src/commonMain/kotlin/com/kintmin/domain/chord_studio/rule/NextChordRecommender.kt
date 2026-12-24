@@ -90,7 +90,7 @@ private fun ChordKind.placedAfter(previous: Chord, named: List<LinkedChord>, byM
 }
 
 /** 새로 울리는 음이 없거나 같은 근음 위에 음만 더한 것은 다음 화음으로 넘어간 것으로 들리지 않는다. */
-private fun Chord.isMoveFrom(previous: Chord): Boolean {
+internal fun Chord.isMoveFrom(previous: Chord): Boolean {
     val hasNewNote = !previous.pitchClasses.containsAll(pitchClasses)
     val isStacked = root.pitchClass == previous.root.pitchClass && pitchClasses.containsAll(previous.pitchClasses)
     return hasNewNote && !isStacked
@@ -109,18 +109,17 @@ fun progressionOf(
     chords: List<Chord>,
     preceding: List<Chord> = emptyList(),
     tonality: Tonality? = null,
-): ChordProgression = ChordProgression(
-    links = chords.mapIndexed { index, chord ->
-        val before = preceding + chords.take(index)
-        val move = ChordMove.entries.takeIf { before.isNotEmpty() }?.firstOrNull { move ->
-            move.nextOf(before).any { it.isEnharmonicWith(chord) }
-        }
-        LinkedChord(chord, move)
-    },
-    preceding = preceding,
-    tonality = tonality,
-)
+): ChordProgression = ChordProgression(chords.map { LinkedChord(it, move = null) }, preceding, tonality).withMoves()
 
 /** 화음은 그대로 두고 [preceding] 에 이어지게 한 것. */
 fun ChordProgression.after(preceding: List<Chord>): ChordProgression =
-    if (preceding == this.preceding) this else progressionOf(chords, preceding, tonality)
+    if (preceding == this.preceding) this else copy(preceding = preceding).withMoves()
+
+/** 넘어가는 길의 이름을 앞 화음에 맞춰 다시 찾은 것. */
+internal fun ChordProgression.withMoves(): ChordProgression =
+    copy(links = links.mapIndexed { index, link -> link.copy(move = link.chord.moveAfter(preceding + chords.take(index))) })
+
+/** [before] 뒤에서 이 화음으로 넘어오는 길. */
+internal fun Chord.moveAfter(before: List<Chord>): ChordMove? = ChordMove.entries.takeIf { before.isNotEmpty() }?.firstOrNull { move ->
+    move.nextOf(before).any { it.isEnharmonicWith(this) }
+}

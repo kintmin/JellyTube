@@ -90,6 +90,20 @@ class ChordVoicerTest {
         }
     }
 
+    /** 앞 화음에서 가까운 데로 옮겨 앉으므로 바로 뒤는 달라질 수 있다. */
+    @Test
+    fun `가운데에 화음을 끼워도 뒤 화음은 대부분 제자리에서 울린다`() {
+        val stays = POSSIBLE_PROGRESSIONS.filter { it.links.size > 3 }.flatMap { progression ->
+            val split = checkNotNull(progression.splitting(1))
+            val inserted = recommendReplacements(split, index = 2).firstBetween(split.chords[1], split.chords[3])
+            val before = voicesOf(progression).drop(2)
+            val after = voicesOf(split.replacing(2, checkNotNull(inserted).chord)).drop(3)
+            before.zip(after) { voices, moved -> voices.keys.all == moved.keys.all }
+        }
+
+        assertTrue("${stays.count { it }}/${stays.size}", stays.count { it } * 2 > stays.size)
+    }
+
     @Test
     fun `만들던 곡의 앞 화음에서 이어 치고 앞 화음은 다시 치지 않는다`() = POSSIBLE_PROGRESSIONS.map { it.chords }.filter { it.size > 1 }.forEach { chords ->
         val whole = ChordSample.Linked(progressionOf(chords))

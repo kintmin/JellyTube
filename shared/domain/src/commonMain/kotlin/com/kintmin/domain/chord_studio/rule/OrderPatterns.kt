@@ -20,6 +20,7 @@ internal fun VoicedProgression.retrograde(): Phrase {
         bass = line.bass.backwards(),
         upper = line.upper.backwards(),
         chords = line.chords.zip(line.chords.asReversed()) { slot, cue -> VoicedCue(slot.startTick, cue.chord) },
+        endTick = line.endTick,
     )
 }
 
@@ -39,14 +40,14 @@ internal fun VoicedProgression.melodicInversion(): Phrase {
         chords = line.chords.zip(shifted.chunked(strongEvery / EIGHTH)) { cue, keys ->
             VoicedCue(cue.startTick, cue.chord.changedTo(VoicedKeys(keys.min(), keys)))
         },
+        endTick = line.endTick,
     )
 }
 
 internal fun VoicedProgression.augmentation(): Phrase = line().retimed { it * 2 }
 
 /** 절반이 되면 금세 끝나므로 두 번 친다. */
-internal fun VoicedProgression.diminution(): Phrase =
-    line().retimed { it / 2 }.thenAgain(after = chords.size * strongEvery / 2)
+internal fun VoicedProgression.diminution(): Phrase = line().retimed { it / 2 }.thenAgain()
 
 internal fun VoicedProgression.fragmentation() = eachChord { chord ->
     val tones = chord.tones(4)
@@ -56,7 +57,7 @@ internal fun VoicedProgression.fragmentation() = eachChord { chord ->
     }
 }
 
-internal fun VoicedProgression.sequence(): Phrase = line().thenAgain(after = chords.size * strongEvery, transposedBy = WHOLE_TONE)
+internal fun VoicedProgression.sequence(): Phrase = line().thenAgain(transposedBy = WHOLE_TONE)
 
 /** 같은 베이스 위에서 한 번은 화음을, 다음은 8분음표를, 그다음은 16분음표를 친다. */
 internal fun VoicedProgression.chaconne() = withChords(List(3) { chords }.flatten()).eachChordIndexed(length = 3 * BEAT) { index, chord ->
@@ -78,11 +79,11 @@ internal fun VoicedProgression.chaconne() = withChords(List(3) { chords }.flatte
 
 private fun Phrase.retimed(ticks: (Int) -> Int): Phrase {
     fun List<MelodyNote>.retimed() = map { it.copy(startTick = ticks(it.startTick), lengthTick = ticks(it.lengthTick)) }
-    return Phrase(bass.retimed(), upper.retimed(), chords.map { VoicedCue(ticks(it.startTick), it.chord) })
+    return Phrase(bass.retimed(), upper.retimed(), chords.map { VoicedCue(ticks(it.startTick), it.chord) }, ticks(endTick))
 }
 
-private fun Phrase.thenAgain(after: Int, transposedBy: Int = 0): Phrase {
-    fun List<MelodyNote>.thenAgain() = this + map { it.copy(startTick = it.startTick + after, midi = it.midi + transposedBy) }
-    val again = chords.map { VoicedCue(it.startTick + after, it.chord.transposedBy(transposedBy)) }
-    return Phrase(bass.thenAgain(), upper.thenAgain(), chords + again)
+private fun Phrase.thenAgain(transposedBy: Int = 0): Phrase {
+    fun List<MelodyNote>.thenAgain() = this + map { it.copy(startTick = it.startTick + endTick, midi = it.midi + transposedBy) }
+    val again = chords.map { VoicedCue(it.startTick + endTick, it.chord.transposedBy(transposedBy)) }
+    return Phrase(bass.thenAgain(), upper.thenAgain(), chords + again, 2 * endTick)
 }

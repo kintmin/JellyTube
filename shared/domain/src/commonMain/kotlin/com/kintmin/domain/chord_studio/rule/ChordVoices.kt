@@ -8,10 +8,21 @@ internal const val HIGHEST_KEY = 96
 internal const val MIDDLE_C = 60
 
 /**
- * 이은 화음의 한 자리. 음은 모두 건반 번호다. [source] 는 이은 화음 가운데 몇째에서 왔는지, [length] 는 그대로 울릴 때의
- * 길이다. [tones] 는 이 화음에 드는 음의 종류로, 보이싱이 음을 덜어 내거나 빌려 와도 그대로다.
+ * 이은 화음의 [link] 번째가 [slot] 번째 칸에 놓인 것. 칸은 치는 방식이 화음 하나에 쓰는 만큼이고, 한 칸을 둘이 나눠 쓰면 뒤의 것이
+ * [isLater] 다. [isApproach] 는 이 화음으로 넘어가느라 바로 앞에 끼운 것이다.
  */
-internal class ChordVoices(val keys: VoicedKeys, val source: Int, val length: Int, val tones: Set<Int> = keys.pitchClasses) {
+internal data class ChordSource(val link: Int, val slot: Int = link, val isLater: Boolean = false, val isApproach: Boolean = false)
+
+/**
+ * 이은 화음의 한 자리. 음은 모두 건반 번호다. [length] 는 그대로 울릴 때의 길이다. [tones] 는 이 화음에 드는 음의 종류로, 보이싱이
+ * 음을 덜어 내거나 빌려 와도 그대로다.
+ */
+internal class ChordVoices(
+    val keys: VoicedKeys,
+    val source: ChordSource,
+    val length: Int,
+    val tones: Set<Int> = keys.pitchClasses,
+) {
 
     val bass: Int get() = keys.bass
     val upper: List<Int> get() = keys.upper

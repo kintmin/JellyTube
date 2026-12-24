@@ -1,10 +1,12 @@
 package com.kintmin.domain.chord_studio.rule
 
+import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordVoicing
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 import com.kintmin.musictheory.Scale
+import com.kintmin.musictheory.Tonality
 import com.kintmin.musictheory.isMuddy
 import kotlin.math.abs
 
@@ -74,11 +76,14 @@ internal class ChordTones(val root: Int, val intervals: Set<Int>, val shape: Lis
 }
 
 /** 첫 화음이 단조면 자연단음계, 아니면 장음계. 화음에 없는 음을 고를 때 여기 든 것을 먼저 쓴다. */
-internal fun homeScaleOf(tonic: Int, first: Set<Int>): Set<Int> {
+internal fun homeScaleOf(tonic: Int, first: Set<Int>): Scale {
     val fromTonic = first.map { (it - tonic).mod(SEMITONES_PER_OCTAVE) }
-    val home = if (3 in fromTonic && 4 !in fromTonic) Scale.AEOLIAN else Scale.IONIAN
-    return home.pitchClassesFrom(tonic)
+    return if (3 in fromTonic && 4 !in fromTonic) Scale.AEOLIAN else Scale.IONIAN
 }
+
+/** 처음부터 둔 조. 없으면 첫 화음을 으뜸화음으로 본 것이다. */
+internal val ChordProgression.home: Tonality
+    get() = tonality ?: Tonality(tonic, homeScaleOf(tonic.pitchClass, chords.first().pitchClasses))
 
 /**
  * 화음을 [voicing] 대로 놓는다. 앞 화음만 보고 놓으므로 뒤에 무엇을 이어도 그대로다. [melodyBottom] 이 있으면 거기부터는
@@ -100,9 +105,10 @@ internal class ChordVoicer(private val voicing: ChordVoicing, val scale: Set<Int
         else -> 4
     }
 
-    fun place(chords: List<Chord>): List<VoicedKeys> = buildList {
-        chords.forEachIndexed { index, chord ->
-            add(place(ChordTones(chord), after = lastOrNull(), topGoal = TOP_LINE[index % TOP_LINE.size]))
+    /** 화음마다 놓일 칸을 함께 받는다. 한 칸을 나눠 쓰는 둘이 같은 데로 향해야, 화음을 끼우고 빼도 뒤 화음의 높이가 밀리지 않는다. */
+    fun place(chords: List<Pair<Int, Chord>>): List<VoicedKeys> = buildList {
+        chords.forEach { (slot, chord) ->
+            add(place(ChordTones(chord), after = lastOrNull(), topGoal = TOP_LINE[slot % TOP_LINE.size]))
         }
     }
 

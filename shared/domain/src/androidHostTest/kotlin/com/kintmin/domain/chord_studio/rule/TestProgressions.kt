@@ -34,6 +34,10 @@ internal val POSSIBLE_PROGRESSIONS: List<ChordProgression> = Random(seed = 1).le
     }
 }
 
+/** 여섯 칸은 그대로 두고 화음마다 길이를 달리해, 한 칸을 이웃과 나눠 쓰기도 하고 여러 칸에 걸치기도 하는 것. */
+internal val ChordProgression.uneven: ChordProgression
+    get() = copy(links = links.zip(listOf(1, 1, 3, 1, 4, 2)) { link, halves -> link.copy(halves = halves) })
+
 internal val POSSIBLE_VOICES: List<VoicedProgression> = POSSIBLE_PROGRESSIONS.map { voicedProgressionOf(ChordSample.Linked(it)) }
 
 /** 건반 번호로 적은 이은 화음. 맨 아래 음이 베이스고, 으뜸음은 첫 화음의 베이스다. */
@@ -41,10 +45,10 @@ internal fun voiced(vararg chords: List<Int>): VoicedProgression {
     val tonic = chords.first().first() % 12
     return VoicedProgression(
         chords = chords.mapIndexed { index, keys ->
-            ChordVoices(VoicedKeys(keys.first(), keys.drop(1)), source = index, length = 2 * BEAT)
+            ChordVoices(VoicedKeys(keys.first(), keys.drop(1)), ChordSource(index), length = 2 * BEAT)
         },
         tonic = tonic,
-        voicer = ChordVoicer(ChordVoicing.CLOSE, homeScaleOf(tonic, chords.first().toSet()), melodyBottom = null),
+        voicer = ChordVoicer(ChordVoicing.CLOSE, homeScaleOf(tonic, chords.first().toSet()).pitchClassesFrom(tonic), melodyBottom = null),
         random = Random(seed = 1),
         beatsPerBar = 4,
         holdTick = 2 * BEAT,

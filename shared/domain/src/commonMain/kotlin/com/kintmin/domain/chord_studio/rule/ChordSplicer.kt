@@ -1,0 +1,57 @@
+package com.kintmin.domain.chord_studio.rule
+
+import com.kintmin.domain.melody_studio.model.MelodyNote
+
+/** 두 화음이 나눠 쓰는 한 칸. [middle] 부터 [later] 가 울린다. */
+private class SharedSlot(val startTick: Int, val middle: Int, val endTick: Int, val later: ChordVoices)
+
+/**
+ * 치는 방식은 저마다 칸을 통째로 채운다. 그래서 두 화음이 나눠 쓰는 칸은 앞 화음으로만 친 것과 뒤 화음으로만 친 것을 가운데에서
+ * 잇는다.
+ */
+internal fun VoicedProgression.playSharing(play: VoicedProgression.() -> Phrase): Phrase {
+    val (laters, firsts) = chords.partition { it.source.isLater }
+    if (laters.isEmpty()) return play()
+    val laterBySlot = laters.filterNot { it.source.isApproach }.associateBy { it.source.slot }
+
+    fun playWith(shared: (first: ChordVoices, later: ChordVoices) -> ChordVoices): Phrase = withChords(
+        firsts.map { chord ->
+            val later = laterBySlot[chord.source.slot].takeUnless { chord.source.isApproach }
+            if (later == null) chord else shared(chord, later)
+        },
+    ).play()
+
+    // 다음 화음으로 넘어가려고 끼운 것에 자리를 내주는 것은 뒤 화음이라, 길이는 그것을 따른다.
+    val first = playWith { chord, later -> chord.lasting(later.length) }
+    val second = playWith { _, later -> later }
+    val slots = second.chords.zip(second.chords.drop(1).map { it.startTick } + second.endTick)
+        .filter { (cue, _) -> cue.chord.source.isLater }
+        .map { (cue, end) -> SharedSlot(cue.startTick, cue.startTick + middleOf(end - cue.startTick), end, cue.chord) }
+    return Phrase(
+        bass = slots.splice(first.bass, second.bass),
+        upper = slots.splice(first.upper, second.upper),
+        chords = (first.chords + slots.map { VoicedCue(it.middle, it.later) }).sortedBy { it.startTick },
+        endTick = first.endTick,
+    )
+}
+
+/** [length] 를 둘로 나누는 자리. 박과 어긋나면 다음 박으로 미룬다. */
+internal fun middleOf(length: Int): Int = (length / 2).let { half -> if (half < BEAT) half else (half + BEAT - 1) / BEAT * BEAT }
+
+/** 가운데에 걸친 음은 앞에서 끊고 뒤 화음의 음으로 다시 친다. */
+private fun List<SharedSlot>.splice(first: List<MelodyNote>, second: List<MelodyNote>): List<MelodyNote> {
+    fun middleAt(tick: Int): Int? = firstOrNull { tick in it.startTick until it.endTick }?.middle
+    val before = first.mapNotNull { note ->
+        val middle = middleAt(note.startTick)
+        if (middle == null || note.endTick <= middle) note else note.between(note.startTick, middle - RELEASE)
+    }
+    val after = second.mapNotNull { note ->
+        val middle = middleAt(note.startTick) ?: return@mapNotNull null
+        if (note.startTick >= middle) note else note.between(middle, note.endTick)
+    }
+    return before + after
+}
+
+/** 16분음표가 안 되게 남으면 잡음처럼 들려 치지 않는다. */
+private fun MelodyNote.between(start: Int, end: Int): MelodyNote? =
+    if (end - start < SIXTEENTH - RELEASE) null else copy(startTick = start, lengthTick = end - start)

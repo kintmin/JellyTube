@@ -7,6 +7,7 @@ import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.HeardMelody
 import com.kintmin.domain.chord_studio.model.LinkedChord
+import com.kintmin.domain.chord_studio.model.LinkedChord.Companion.HALVES_IN_SLOT
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
@@ -21,12 +22,18 @@ private const val SUITING_SHARE = 0.5
 internal val TRIAD_KINDS = listOf(ChordKind.MAJOR, ChordKind.MINOR)
 private val TRIADS = PitchName.COMMON.flatMap { root -> TRIAD_KINDS.map { Chord(root, it).simplest } }
 
-/** [index] 번째로 붙일 화음과 함께 들릴 멜로디. 곡에 음이 없으면 null 이다. 화음마다 길이가 같은 [ChordPattern.FAITHFUL] 만 다룬다. */
-fun ChordPlacement.melodyUnder(index: Int, pattern: ChordPattern): HeardMelody? {
+/**
+ * [links] 의 [index] 번째와 함께 들릴 멜로디. 아직 없는 번째면 그 뒤에 이을 화음으로 본다. 곡에 음이 없으면 null 이다. 화음마다 길이가
+ * 같은 [ChordPattern.FAITHFUL] 만 다룬다.
+ */
+fun ChordPlacement.melodyUnder(links: List<LinkedChord>, index: Int, pattern: ChordPattern): HeardMelody? {
     val whole = score.toneTicksBetween(0, Int.MAX_VALUE).ifEmpty { return null }
-    val length = tryOut(pattern).cues[1].startTick
-    val from = startTick + index * length
-    return HeardMelody(under = score.toneTicksBetween(from, from + length), whole = whole)
+    val slot = tryOut(pattern).cues[1].startTick
+    fun tickAfter(halves: Int): Int =
+        startTick + halves / HALVES_IN_SLOT * slot + if (halves % HALVES_IN_SLOT == 0) 0 else middleOf(slot)
+    val before = links.take(index).sumOf { it.halves }
+    val length = links.getOrNull(index)?.halves ?: HALVES_IN_SLOT
+    return HeardMelody(under = score.toneTicksBetween(tickAfter(before), tickAfter(before + length)), whole = whole)
 }
 
 /** 화음마다 얼마나 치는지 보려고 같은 화음 둘을 곡의 박자로 쳐 본 것. */

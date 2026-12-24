@@ -49,6 +49,7 @@ internal fun VoicedProgression.twelveToneRow(): Phrase {
             steps.forEachIndexed { index, (key, _) -> play(index * length, length, key, if (index % row.size == 0) ACCENT else NORMAL) }
         }.upper,
         chords = steps.mapIndexed { index, (_, chord) -> VoicedCue(index * length, chord) },
+        endTick = steps.size * length,
     )
 }
 
@@ -66,6 +67,7 @@ internal fun VoicedProgression.totalSerialism(): Phrase {
             MelodyNote(starts[index], lengths[index], key, velocity = 41 + 7 * values[values.lastIndex - index])
         },
         chords = row.mapIndexed { index, (_, chord) -> VoicedCue(starts[index], chord) },
+        endTick = starts.last(),
     )
 }
 

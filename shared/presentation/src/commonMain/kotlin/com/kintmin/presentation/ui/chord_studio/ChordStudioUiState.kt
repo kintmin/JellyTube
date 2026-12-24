@@ -83,7 +83,10 @@ data class ChordStudioUiState(
     }
 
     /** 지금 고르는 화음과 함께 울릴 멜로디. 만들던 곡이 없거나 비어 있으면 null 이다. */
-    val melody: HeardMelody? by lazy { placement?.melodyUnder(index = soFar?.links?.size ?: 0, pattern) }
+    val melody: HeardMelody? by lazy {
+        val links = soFar?.links.orEmpty()
+        placement?.melodyUnder(links, index = links.size, pattern)
+    }
 
     val chords: List<Chord> by lazy { recommendChords(feeling, style).map(::chordOf) }
 

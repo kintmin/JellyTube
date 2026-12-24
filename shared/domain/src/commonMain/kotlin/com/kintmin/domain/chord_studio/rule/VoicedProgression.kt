@@ -7,6 +7,7 @@ import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordSubstitution
 import com.kintmin.domain.chord_studio.model.ChordVoicing
+import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.ScaleChange
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNote.Companion.TICKS_PER_BEAT
@@ -32,10 +33,10 @@ internal const val RELEASE = BEAT / 8
 /** [chord] 가 울리기 시작하는 때. */
 internal class VoicedCue(val startTick: Int, val chord: ChordVoices)
 
-/** 화음을 친 것. 베이스와 나머지는 악기가 달라 따로 담는다. [chords] 는 시작 순서다. */
-internal class Phrase(val bass: List<MelodyNote>, val upper: List<MelodyNote>, val chords: List<VoicedCue>) {
+/** 화음을 친 것. 베이스와 나머지는 악기가 달라 따로 담는다. [chords] 는 시작 순서고, [endTick] 은 마지막 화음의 몫이 끝나는 때다. */
+internal class Phrase(val bass: List<MelodyNote>, val upper: List<MelodyNote>, val chords: List<VoicedCue>, val endTick: Int) {
 
-    val cues: List<ChordCue> get() = chords.map { ChordCue(it.startTick, it.chord.source) }
+    val cues: List<ChordCue> get() = chords.map { ChordCue(it.startTick, it.chord.source.link) }
 }
 
 /** 가락과 반주가 같은 건반을 함께 누르면 하나로 합친다. 센 쪽을 따라야 가락이 묻히지 않는다. */
@@ -95,17 +96,19 @@ internal fun voicedProgressionOf(
 
     fun shaped(chords: List<List<Int>>): VoicedProgression {
         val tonic = chords.first().first() % SEMITONES_PER_OCTAVE
-        return progressionOf(tonic, homeScaleOf(tonic, chords.first().toSet())) {
-            chords.mapIndexed { index, keys -> ChordVoices(VoicedKeys(keys.first(), keys.drop(1)), source = index, holdTick) }
+        return progressionOf(tonic, homeScaleOf(tonic, chords.first().toSet()).pitchClassesFrom(tonic)) {
+            chords.mapIndexed { index, keys -> ChordVoices(VoicedKeys(keys.first(), keys.drop(1)), ChordSource(index), holdTick) }
         }
     }
 
-    fun placed(progression: ChordProgression, from: Int = 0): VoicedProgression {
-        val tonic = progression.tonic.pitchClass
-        val scale = progression.tonality?.pitchClasses ?: homeScaleOf(tonic, progression.chords.first().pitchClasses)
-        return progressionOf(tonic, scale) { voicer ->
-            voicer.place(progression.allChords).drop(progression.preceding.size + from).mapIndexed { index, keys ->
-                ChordVoices(keys, source = index, holdTick, tones = progression.chords[from + index].pitchClasses)
+    fun placed(progression: ChordProgression): VoicedProgression {
+        val home = progression.home
+        return progressionOf(home.tonic.pitchClass, home.pitchClasses) { voicer ->
+            val before = progression.preceding.mapIndexed { index, chord -> index to chord }
+            val sources = progression.sources
+            val chords = sources.map { before.size + it.slot to progression.chords[it.link] }
+            voicer.place(before + chords).drop(before.size).zip(sources) { keys, source ->
+                ChordVoices(keys, source, holdTick, tones = progression.chords[source.link].pitchClasses)
             }
         }
     }
@@ -114,10 +117,18 @@ internal fun voicedProgressionOf(
         is ChordSample.Connected -> shaped(sample.connection.example.map { chord -> chord.map { it.midi } })
         is ChordSample.Single ->
             if (placement == null) shaped(listOf(sample.chord.shapeKeys)) else placed(ChordProgression(sample.chord))
-        is ChordSample.Linked -> placed(sample.progression, sample.from)
+        is ChordSample.Linked -> placed(sample.progression)
         is ChordSample.Varied -> placed(sample.progression)
     }
 }
+
+/** 화음마다 놓일 칸. 한 칸보다 길면 칸마다 한 번씩, 짧으면 한 칸을 둘이 나눠 담는다. */
+private val ChordProgression.sources: List<ChordSource>
+    get() = links.flatMapIndexed { index, link -> List(link.halves) { index } }
+        .chunked(LinkedChord.HALVES_IN_SLOT)
+        .flatMapIndexed { slot, halves ->
+            halves.distinct().mapIndexed { half, link -> ChordSource(link, slot, isLater = half > 0) }
+        }
 
 /**
  * 칠 자리까지 정해진 이은 화음. [tonic] 은 으뜸음의 종류고, 화음을 바꾼 뒤에도 바꾸기 전의 것이다. [holdTick] 은 화음을
@@ -150,6 +161,10 @@ internal class VoicedProgression(
 
     /** 같은 화음을 [length] 만큼 울린다. */
     fun ChordVoices.lasting(length: Int) = ChordVoices(keys, source, length, tones)
+
+    /** 이 화음으로 넘어가느라 바로 앞에 끼우는 화음. */
+    fun ChordVoices.approachedBy(keys: VoicedKeys, length: Int, tones: Set<Int> = keys.pitchClasses) =
+        ChordVoices(keys, source.copy(isApproach = true), length, tones)
 
     /** 윗소리에서 고른 [count] 개. 모자라면 멜로디 아래까지 위로, 그다음 베이스까지 아래로 잇는다. */
     fun ChordVoices.tones(count: Int, highest: Int = HIGHEST_KEY): List<Int> {
@@ -189,6 +204,7 @@ internal class VoicedProgression(
             bass = written.flatMap { it.bass },
             upper = written.flatMap { it.upper },
             chords = chords.mapIndexed { index, chord -> VoicedCue(starts[index], chord) },
+            endTick = starts.last(),
         )
     }
 }

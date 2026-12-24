@@ -44,9 +44,11 @@ fun ChordSample.Plain.pitchesIn(placement: ChordPlacement?): List<List<Pitch>> {
     val names = when (this) {
         is ChordSample.Single -> listOf(chord.notes)
         is ChordSample.Connected -> connection.example.map { chord -> chord.map { it.name } }
-        is ChordSample.Linked -> progression.chords.drop(from).map { it.notes }
+        is ChordSample.Linked -> progression.chords.map { it.notes }
     }
-    return voicedProgressionOf(this, placement).chords.zip(names) { chord, notes ->
+    val from = (this as? ChordSample.Linked)?.from ?: 0
+    return voicedProgressionOf(this, placement).chords.distinctBy { it.source.link }.drop(from).map { chord ->
+        val notes = names[chord.source.link]
         chord.keys.all.map { key -> notes.first { it.pitchClass == key % SEMITONES_PER_OCTAVE }.lowestFrom(key) }
     }
 }
