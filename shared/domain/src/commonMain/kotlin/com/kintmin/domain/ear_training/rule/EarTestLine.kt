@@ -47,15 +47,16 @@ internal class EarTestLine {
             ).filter { it.hasSound },
         )
 
-    fun play(midis: List<Int>, beats: Int) = write(notes, midis, beats)
+    fun play(midis: List<Int>, beats: Int) = write(notes, midis, beats * MelodyNote.TICKS_PER_BEAT)
+
+    fun playNote(midi: Int, lengthTick: Int) = write(notes, listOf(midi), lengthTick)
 
     /** 화음과 갈라 들리는 멜로디의 음색으로 낸다. */
-    fun playMelody(midi: Int, beats: Int) = write(melodyNotes, listOf(midi), beats)
+    fun playMelody(midi: Int, beats: Int) = write(melodyNotes, listOf(midi), beats * MelodyNote.TICKS_PER_BEAT)
 
-    private fun write(into: MutableList<MelodyNote>, midis: List<Int>, beats: Int) {
-        val length = beats * MelodyNote.TICKS_PER_BEAT
-        midis.forEach { into += MelodyNote(startTick = tick, lengthTick = length, midi = it) }
-        tick += length
+    private fun write(into: MutableList<MelodyNote>, midis: List<Int>, lengthTick: Int) {
+        midis.forEach { into += MelodyNote(startTick = tick, lengthTick = lengthTick, midi = it) }
+        tick += lengthTick
     }
 
     /** [chord] 를 깔고 한 박 뒤부터 [melodies] 를 차례로 얹는다. 음색이 같거나 함께 시작하면 멜로디가 화음에 묻힌다. */
