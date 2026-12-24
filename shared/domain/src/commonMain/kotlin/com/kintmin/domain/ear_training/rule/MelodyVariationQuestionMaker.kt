@@ -10,8 +10,6 @@ import com.kintmin.domain.ear_training.model.MelodyVariation.SAME
 import com.kintmin.domain.ear_training.model.MelodyVariation.STRETCHED
 import com.kintmin.domain.ear_training.model.MelodyVariationQuestion
 import com.kintmin.domain.ear_training.model.Motif
-import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
-import com.kintmin.musictheory.Scale
 import kotlin.random.Random
 
 /** 반 박을 1 로 센 음의 길이. 모두 네 박이다. */
@@ -31,13 +29,8 @@ private val MOVES = listOf(-2, -1, 1, 2)
 private val SHIFTS = listOf(-3, -2, -1, 1, 2, 3)
 private val ENDING_SHIFTS = listOf(-3, -2, 2, 3)
 
-/** 으뜸화음의 음이 놓인 칸. 여기서 시작하고 끝나야 도를 들려주지 않아도 조가 잡힌다. */
-private val TONIC_STEPS = listOf(0, 2, 4)
-
 /** 너무 낮으면 폰 스피커에서 약하고 너무 높으면 날카롭다. */
 private val MELODY_MIDI_RANGE = 55..79
-
-private val SCALE = Scale.IONIAN.degrees.map { it.semitones }
 
 /** 고를 수 있는 보기. */
 val EarTestLevel.melodyVariations: List<MelodyVariation>
@@ -70,8 +63,7 @@ fun MelodyVariationQuestion.motifWith(variations: Set<MelodyVariation>): Motif =
     }
 }
 
-internal fun MelodyVariationQuestion.midiOf(step: Int): Int =
-    doMidi + step.floorDiv(SCALE.size) * SEMITONES_PER_OCTAVE + SCALE[step.mod(SCALE.size)]
+internal fun MelodyVariationQuestion.midiOf(step: Int): Int = majorMidiOf(doMidi, step)
 
 /** 앞 문제 [previous] 와 도의 높이가 다른 다음 문제. */
 fun nextMelodyVariationQuestion(
@@ -113,5 +105,3 @@ private fun MelodyVariationQuestion.isClear(level: EarTestLevel): Boolean {
         shift + endingShift != 0 &&
         level.variationAnswers.all { answer -> motifWith(answer).steps.all { midiOf(it) in MELODY_MIDI_RANGE } }
 }
-
-private val Int.isTonicStep: Boolean get() = mod(SCALE.size) in TONIC_STEPS
