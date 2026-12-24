@@ -1,9 +1,11 @@
-package com.kintmin.presentation.ui.chord_studio.text
+package com.kintmin.presentation.extension
 
 import com.kintmin.domain.chord_studio.model.ChordEra
 import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordStyle
 import com.kintmin.musictheory.ChordKind
+
+internal data class ChordText(val name: String, val term: String, val reason: String)
 
 /** 같은 소리도 시대와 장르마다 다른 이름으로 부른다. */
 internal fun ChordKind.termIn(style: ChordStyle?): String = when {

@@ -22,6 +22,7 @@ import com.kintmin.musictheory.PitchLetter
 import com.kintmin.musictheory.PitchName
 import com.kintmin.presentation.ui.chord_studio.text.description
 import com.kintmin.presentation.extension.label
+import com.kintmin.presentation.extension.text
 import com.kintmin.presentation.ui.chord_studio.text.label
 import com.kintmin.presentation.ui.chord_studio.text.styleReasons
 import com.kintmin.presentation.ui.chord_studio.text.text

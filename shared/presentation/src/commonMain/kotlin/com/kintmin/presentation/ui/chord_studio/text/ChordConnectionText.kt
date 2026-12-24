@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.chord_studio.text
 
 import com.kintmin.musictheory.ChordConnection
+import com.kintmin.presentation.extension.ChordText
 
 internal val ChordConnection.text: ChordText
     get() = when (this) {

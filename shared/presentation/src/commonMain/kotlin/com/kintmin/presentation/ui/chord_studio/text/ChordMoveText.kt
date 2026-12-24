@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.chord_studio.text
 
 import com.kintmin.musictheory.ChordMove
+import com.kintmin.presentation.extension.ChordText
 
 /** 앞 화음에서 넘어갈 때 어떻게 들리고 왜 그런지. 시작음을 옮겨도 맞도록 음 이름은 적지 않는다. */
 internal val ChordMove.text: ChordText
