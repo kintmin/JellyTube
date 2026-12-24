@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.chord_studio.text
+package com.kintmin.presentation.extension
 
 import com.kintmin.musictheory.Interval
 import com.kintmin.musictheory.Pitch
