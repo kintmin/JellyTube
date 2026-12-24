@@ -739,12 +739,12 @@ class ChordStudioViewModelTest {
     }
 
     @Test
-    fun `앞 화음이나 멜로디가 있는 자리에서는 화음부터, 아니면 테마부터 고르게 한다`() {
+    fun `앞 화음이 있는 자리에서는 화음부터, 아니면 멜로디가 있어도 테마부터 고르게 한다`() {
         val melody = MelodyNoteLayer(MelodyInstrument.LEAD, List(8) { MelodyNote(it * bar, bar, midi = 72 + it % 3) })
         mapOf(
             placement to StartingPoint.THEME,
             placement.copy(preceding = precedingOf(PitchLetter.C)) to StartingPoint.CHORD,
-            placement.copy(score = song.copy(layers = listOf(bass, melody))) to StartingPoint.CHORD,
+            placement.copy(score = song.copy(layers = listOf(bass, melody))) to StartingPoint.THEME,
         ).forEach { (placement, startingPoint) ->
             assertEquals(startingPoint, openedViewModel(placement).uiState.value.startingPoint)
         }

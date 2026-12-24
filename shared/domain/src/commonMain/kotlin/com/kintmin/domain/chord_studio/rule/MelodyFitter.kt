@@ -20,7 +20,7 @@ import com.kintmin.musictheory.PitchName
 private const val SUITING_SHARE = 0.5
 
 internal val TRIAD_KINDS = listOf(ChordKind.MAJOR, ChordKind.MINOR)
-private val TRIADS = PitchName.COMMON.flatMap { root -> TRIAD_KINDS.map { Chord(root, it).simplest } }
+internal val TRIADS = PitchName.COMMON.flatMap { root -> TRIAD_KINDS.map { Chord(root, it).simplest } }
 
 /**
  * [links] 를 [pattern] 으로 칠 때 [index] 번째와 함께 들릴 멜로디. 아직 없는 번째면 그 뒤에 이을 화음으로 본다. 곡에 음이 없으면
@@ -36,6 +36,22 @@ fun ChordPlacement.melodyUnder(links: List<LinkedChord>, index: Int, pattern: Ch
         .filter { (cue, _) -> cue.chordIndex == index }
         .map { (cue, endTick) -> startTick + cue.startTick until startTick + endTick }
     return HeardMelody(under = score.toneTicksIn(ranges), whole = whole)
+}
+
+/**
+ * [pattern] 으로 화음을 이어 칠 때 화음마다 함께 들릴 멜로디. 멜로디가 끝나거나 곡에 붙여 둔 다음 화음이 나올 때까지다. 곡에 음이
+ * 있어야 하고, [pattern] 은 화음마다 같은 길이를 치는 것이어야 한다.
+ */
+internal fun ChordPlacement.melodiesUnder(pattern: ChordPattern): List<HeardMelody> {
+    val (first, second) = tryOut(pattern).cues.map { it.startTick }
+    val chordTicks = second - first
+    val melodyEndTick = score.pitchedLayers.values.flatMap { it.notes }.maxOf { it.endTick }
+    val nextSectionTick = score.chordSections.map { it.startTick }.filter { it > startTick }.minOrNull() ?: Int.MAX_VALUE
+    val whole = score.toneTicksIn(listOf(0 until Int.MAX_VALUE))
+    return generateSequence(startTick) { it + chordTicks }
+        .takeWhile { it < melodyEndTick && it + chordTicks <= nextSectionTick }
+        .toList().ifEmpty { listOf(startTick) }
+        .map { HeardMelody(under = score.toneTicksIn(listOf(it until it + chordTicks)), whole = whole) }
 }
 
 /** 화음마다 얼마나 치는지 보려고 같은 화음 둘을 곡의 박자로 쳐 본 것. */
@@ -71,8 +87,10 @@ internal val ChordPlacement.lastTuneKey: Int?
  * 멜로디가 울리는 길이의 절반 이상이 화음의 음이고, 화음이 곡의 조를 벗어나는 음은 멜로디가 부르는 것뿐인가. 함께 들리는 멜로디가
  * 없으면 어울린다고도 하지 않는다.
  */
-fun Chord.suits(melody: HeardMelody): Boolean = coversMost(melody) &&
-    melody.scales.any { scale -> pitchClasses.all { it in scale || it in melody.under } }
+fun Chord.suits(melody: HeardMelody): Boolean = coversMost(melody) && melody.scales.values.any { staysIn(it, melody) }
+
+/** 화음이 [scale] 을 벗어나는 음은 함께 들리는 멜로디가 부르는 것뿐인가. */
+internal fun Chord.staysIn(scale: Set<Int>, melody: HeardMelody): Boolean = pitchClasses.all { it in scale || it in melody.under }
 
 private fun Chord.coversMost(melody: HeardMelody): Boolean = shareOf(melody.under) >= SUITING_SHARE
 
@@ -88,7 +106,7 @@ fun recommendTriads(melody: HeardMelody): List<Chord> = TRIADS.filter { it.suits
 
 /** 여러 화음을 이은 것은 한 마디가 아니라 곡 전체의 조에 맞춰 옮긴다. */
 fun ChordProgression.movedInto(melody: HeardMelody): ChordProgression {
-    val scales = melody.scales
+    val scales = melody.scales.values
     return PitchName.COMMON.map(::startingOn).minWith(
         compareBy<ChordProgression> { moved -> scales.minOf { scale -> moved.chords.sumOf { it.countOutside(scale) } } }
             .thenByDescending { moved -> moved.chords.sumOf { it.shareOf(melody.whole) } },
@@ -98,7 +116,7 @@ fun ChordProgression.movedInto(melody: HeardMelody): ChordProgression {
 /** 함께 들리는 음을 많이 담은 것, 곡의 조를 덜 벗어나는 것, 곡에 흔한 음으로 된 것 순서로 낫다. */
 private val HeardMelody.bestFit: Comparator<Chord>
     get() {
-        val scales = scales
+        val scales = scales.values
         return compareByDescending<Chord> { it.shareOf(under) }
             .thenBy { chord -> scales.minOf { chord.countOutside(it) } }
             .thenByDescending { it.shareOf(whole) }
@@ -106,7 +124,7 @@ private val HeardMelody.bestFit: Comparator<Chord>
 
 private fun Chord.countOutside(scale: Set<Int>): Int = pitchClasses.count { it !in scale }
 
-private fun Chord.shareOf(ticks: Map<Int, Int>): Double =
+internal fun Chord.shareOf(ticks: Map<Int, Int>): Double =
     if (ticks.isEmpty()) 0.0 else ticks.filterKeys { it in pitchClasses }.values.sum() / ticks.values.sum().toDouble()
 
 private fun MelodyScore.toneTicksIn(ranges: List<IntRange>): Map<Int, Int> = pitchedLayers.values

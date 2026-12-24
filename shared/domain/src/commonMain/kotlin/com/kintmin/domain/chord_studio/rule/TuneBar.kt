@@ -49,10 +49,10 @@ internal fun Phrase.tuneBars(bar: Int): List<TuneBar> {
 
 internal fun List<Int>.indexOfNearest(key: Int): Int = indices.minBy { abs(this[it] - key) }
 
-/** 자리마다 건반 하나씩 골라 온 길. [cost] 는 여기까지의 비용이다. */
+/** 자리마다 하나씩 골라 온 길. [key] 는 고른 건반이나 화음의 번호고, [cost] 는 여기까지의 비용이다. */
 internal class KeyPath(val key: Int, val cost: Double, val previous: KeyPath?)
 
-/** 자리마다 [options] 에서 하나씩 골라 비용이 가장 작은 길. [costOf] 는 앞 길에 건반 하나를 더 잇는 비용이고, 첫 자리에는 앞 길이 없다. */
+/** 자리마다 [options] 에서 하나씩 골라 비용이 가장 작은 길. [costOf] 는 앞 길에 하나를 더 잇는 비용이고, 첫 자리에는 앞 길이 없다. */
 internal fun cheapestPath(options: List<List<Int>>, costOf: (index: Int, path: KeyPath?, key: Int) -> Double): List<Int> {
     val paths = options.foldIndexed(emptyList<KeyPath>()) { index, paths, keys ->
         keys.map { key ->

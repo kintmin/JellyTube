@@ -306,7 +306,7 @@ class ChordStudioViewModel(
             it.copy(
                 placement = placement,
                 // 이미 시작한 곡에서는 새로 시작하는 것보다 이어 가는 것이 먼저다.
-                startingPoint = if (placement.preceding.isEmpty() && !placement.hasMelody) StartingPoint.THEME else StartingPoint.CHORD,
+                startingPoint = if (placement.preceding.isEmpty()) StartingPoint.THEME else StartingPoint.CHORD,
                 instrument = placement.instrument ?: it.instrument,
                 progression = it.progression?.after(placement.preceding),
                 // 멜로디가 있는 자리에는 새로 얹지 않는다.

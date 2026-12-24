@@ -21,6 +21,7 @@ import com.kintmin.domain.chord_studio.rule.arrangedAt
 import com.kintmin.domain.chord_studio.rule.arrangedFor
 import com.kintmin.domain.chord_studio.rule.bestFor
 import com.kintmin.domain.chord_studio.rule.flowOf
+import com.kintmin.domain.chord_studio.rule.harmonize
 import com.kintmin.domain.chord_studio.rule.hasMelody
 import com.kintmin.domain.chord_studio.rule.leadingFeeling
 import com.kintmin.domain.chord_studio.rule.matches
@@ -177,8 +178,9 @@ data class ChordStudioUiState(
     fun inSong(example: ChordProgression): ChordProgression =
         melody?.let { example.movedInto(it).after(placement?.preceding.orEmpty()) } ?: example
 
-    /** [theme] 을 들려주는 곡. 만들던 곡이 있으면 그 곡의 조로 옮긴다. */
+    /** [theme] 을 들려주는 곡. 만들던 곡이 있으면 그 곡의 조로 옮기고, 거기 멜로디가 있으면 화음도 그 멜로디에서 찾는다. */
     fun songOf(theme: SongTheme): ChordSample.Varied {
+        if (placement != null && !canAddTune) return theme.harmonize(placement)
         val flow = theme.flows.first().progression
         // 곡의 음만 보고는 선법을 가리지 못한다. 앞서 붙인 테마를 더 이을 때는 그 으뜸음을 따라야 조가 갈리지 않는다.
         val tonic = progression?.tonic.takeIf { placement != null && theme == this.theme }

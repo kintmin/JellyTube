@@ -33,8 +33,11 @@ private val SongTheme.mood: String
 internal fun SongTheme.textOf(song: ChordSample.Varied): ChordText = ChordText(
     name = label,
     term = (listOfNotNull(song.progression.tonality?.label) + song.variation.techniques.map { it.text.term }).joinToString(),
-    reason = listOfNotNull(mood, song.tune?.let { "${it.text.name} 멜로디를 얹습니다." }).joinToString(" "),
+    reason = "$mood ${song.tune?.let { "${it.text.name} 멜로디를 얹습니다." } ?: "${song.openingChords}부터 깝니다."}",
 )
+
+/** 이미 있는 멜로디에 까는 화음은 테마마다 달라, 무엇이 다른지 첫 화음 몇 개로 알린다. */
+private val ChordSample.Varied.openingChords: String get() = progression.chords.take(4).joinToString { it.label }
 
 private val Tonality.label: String
     get() = when (scale) {

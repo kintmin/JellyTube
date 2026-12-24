@@ -87,9 +87,9 @@ fun SongTheme.flowOf(progression: ChordProgression): ThemeFlow? = flows.find { f
 }
 
 /** 테마가 한꺼번에 정하는 것. [tune] 은 뼈대를 그리기 전의 가락이다. */
-private class ThemePlan(val variation: ChordVariation, val tune: Tune)
+internal class ThemePlan(val variation: ChordVariation, val tune: Tune)
 
-private val SongTheme.plan: ThemePlan
+internal val SongTheme.plan: ThemePlan
     get() = when (this) {
         SongTheme.RAINY_WINDOW -> ThemePlan(
             ChordVariation(change = null, ChordVoicing.OPEN, ChordPattern.UP_AND_DOWN, ChordTempo.SLOW, ChordDynamics.SOFT),

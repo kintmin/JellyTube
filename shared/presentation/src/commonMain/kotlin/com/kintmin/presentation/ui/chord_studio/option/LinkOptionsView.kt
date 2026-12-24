@@ -54,7 +54,8 @@ internal fun LinkOptionsView(
             )
         } else {
             OptionDescription("이은 화음을 누르면 바꾸고 끼우고 뺄 수 있습니다.")
-            data.theme?.let { theme ->
+            // 멜로디에서 찾은 화음은 테마의 흐름을 따르지 않는다.
+            data.theme?.takeIf { data.canAddTune }?.let { theme ->
                 DescribedOptionRow(
                     title = "흐름",
                     options = theme.flows,

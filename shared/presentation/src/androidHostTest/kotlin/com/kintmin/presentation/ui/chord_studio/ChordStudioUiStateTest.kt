@@ -10,6 +10,7 @@ import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.chord_studio.rule.example
+import com.kintmin.domain.chord_studio.rule.harmonize
 import com.kintmin.domain.chord_studio.rule.impression
 import com.kintmin.domain.chord_studio.rule.performChords
 import com.kintmin.domain.chord_studio.rule.progression
@@ -127,10 +128,18 @@ class ChordStudioUiStateTest {
     @Test
     fun `만들던 곡에 붙인 테마를 다시 고르면 그때의 으뜸음을 지키고, 다른 테마는 곡의 조로 옮긴다`() {
         val pasted = SongTheme.LAST_BATTLE
-        val state = inFSharp.copy(theme = pasted, progression = pasted.flows.last().progression)
+        val afterMelody = inFSharp.copy(placement = inFSharp.placement?.copy(startTick = 2 * barTick))
+        val state = afterMelody.copy(theme = pasted, progression = pasted.flows.last().progression)
 
         assertEquals(state.progression?.tonic, state.songOf(pasted).progression.tonic)
-        (SongTheme.entries - pasted).forEach { assertEquals(inFSharp.songOf(it), state.songOf(it)) }
+        (SongTheme.entries - pasted).forEach { assertEquals(afterMelody.songOf(it), state.songOf(it)) }
+    }
+
+    @Test
+    fun `멜로디가 있는 자리에서 테마를 고르면 테마의 흐름 대신 그 멜로디에서 찾은 화음을 깐다`() {
+        val placement = checkNotNull(inFSharp.placement)
+
+        SongTheme.entries.forEach { assertEquals(it.harmonize(placement), inFSharp.songOf(it)) }
     }
 
     private val reopened = run {

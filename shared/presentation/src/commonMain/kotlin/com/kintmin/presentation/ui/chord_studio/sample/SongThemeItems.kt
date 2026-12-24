@@ -50,15 +50,21 @@ internal fun LazyListScope.songThemeItems(
     }
 }
 
-/** 만들던 곡에서는 그 곡의 빠르기로 치고, 이미 멜로디가 있으면 새로 얹지 않는다. */
+/** 만들던 곡에서는 그 곡의 빠르기로 치고, 이미 멜로디가 있으면 새로 얹는 대신 그 멜로디에 화음을 깐다. */
 private fun descriptionIn(placement: ChordPlacement?): String {
+    val hasMelody = placement?.hasMelody == true
     val decided = listOfNotNull(
         "화음",
         "보이싱",
         "치는 방식",
         "빠르기".takeIf { placement == null },
         "세기",
-        "멜로디".takeIf { placement?.hasMelody != true },
+        "멜로디".takeIf { !hasMelody },
     )
-    return "${placement.listeningText} 고르면 ${decided.joinToString()}가 함께 정해지고, 하나씩 바꿀 수 있습니다."
+    val sentences = listOfNotNull(
+        placement.listeningText,
+        "멜로디에 어울리는 화음을 멜로디가 끝날 때까지 깝니다.".takeIf { hasMelody },
+        "고르면 ${decided.joinToString()}가 함께 정해지고, 하나씩 바꿀 수 있습니다.",
+    )
+    return sentences.joinToString(" ")
 }
