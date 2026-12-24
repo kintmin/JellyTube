@@ -9,6 +9,7 @@ import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.chord_studio.model.ChordPerformance
 import com.kintmin.domain.chord_studio.rule.chordPlacementAt
 import com.kintmin.domain.chord_studio.rule.place
+import com.kintmin.domain.chord_studio.rule.reopening
 import com.kintmin.domain.chord_studio.rule.trackingChordsFrom
 import com.kintmin.domain.chord_studio.rule.withoutLayer
 import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
@@ -89,8 +90,8 @@ class MelodyEditViewModel(
     private var storedScore: MelodyScore? = null
     private var autoSaveTimer: Job? = null
 
-    /** 끌기 시작할 때의 음표들. 손가락이 움직인 거리를 여기에 더해야 끄는 동안 반올림이 쌓이지 않는다. */
-    private var grabbedNotes: Map<Int, MelodyNote>? = null
+    /** 끌기 시작할 때의 악보와 잡은 음표들. 손가락이 움직인 거리를 여기에 더해야 끄는 동안 반올림이 쌓이지 않는다. */
+    private var grabbedNotes: Pair<MelodyScore, Map<Int, MelodyNote>>? = null
 
     /** 잡은 조각이 있는 레이어의 순번과 잡기 전의 배치. */
     private var grabbedTimeline: Pair<Int, AudioEditTimeline>? = null
@@ -236,6 +237,7 @@ class MelodyEditViewModel(
             MelodyEditIntent.OnAddedNotesShown -> _uiState.update { it.copy(addedTicks = null) }
 
             MelodyEditIntent.OnClickAddChords -> openChords()
+            is MelodyEditIntent.OnClickChord -> reopenChords(intent.sectionIndex, intent.link)
             is MelodyEditIntent.OnPasteChords -> pasteChords(intent.chords)
             MelodyEditIntent.OnDismissChords -> _uiState.update { it.copy(chordPlacement = null) }
 
@@ -475,7 +477,7 @@ class MelodyEditViewModel(
     }
 
     /** 고른 음표를 잡으면 고른 것을 모두, 아니면 그 음표만 잡는다. */
-    private fun grab(index: Int): Map<Int, MelodyNote>? {
+    private fun grab(index: Int): Pair<MelodyScore, Map<Int, MelodyNote>>? {
         if (isGrabLost) return null
         grabbedNotes?.let { return it }
         val notes = _uiState.value.openedLayer?.notes ?: return null
@@ -483,13 +485,14 @@ class MelodyEditViewModel(
         val state = _uiState.value
         if (index !in state.selectedNoteIndices || index == state.resizableNoteIndex) touchNote(index)
         val indices = _uiState.value.selectedNoteIndices.ifEmpty { setOf(index) }
-        return indices.associateWith { notes[it] }.also { grabbedNotes = it }
+        return (state.score to indices.associateWith { notes[it] }).also { grabbedNotes = it }
     }
 
     private fun dragNote(intent: MelodyEditIntent.OnDragNote) {
-        val grabbed = grab(intent.index) ?: return
+        val (origin, grabbed) = grab(intent.index) ?: return
         val previousMidi = _uiState.value.openedLayer?.notes?.getOrNull(intent.index)?.midi
-        editLayer(isGesture = true) { layer, state ->
+        // 직전과 견주면 끄는 동안 지나간 다른 화음에 흐름이 붙들린다.
+        editLayer(isGesture = true, origin = origin) { layer, state ->
             val grid = state.grid.tick
             val rows = melodyRollRows(layer.instrument)
             val rowOf = grabbed.mapValues { (_, note) -> rows.rowOf(note.midi) }
@@ -511,7 +514,7 @@ class MelodyEditViewModel(
     }
 
     private fun dragNoteEnd(intent: MelodyEditIntent.OnDragNoteEnd) {
-        val grabbed = grab(intent.index)?.get(intent.index) ?: return
+        val grabbed = grab(intent.index)?.second?.get(intent.index) ?: return
         editLayer(isGesture = true) { layer, state ->
             val grid = state.grid.tick
             val draggedEnd = grabbed.endTick + intent.deltaTick
@@ -528,7 +531,7 @@ class MelodyEditViewModel(
         copy(notes = notes.mapIndexed { index, note -> replaced[index] ?: note })
 
     private fun dropCoveredNotes() {
-        val grabbed = grabbedNotes ?: return
+        val (_, grabbed) = grabbedNotes ?: return
         editLayer(isGesture = true) { layer, state ->
             if (grabbed.all { (index, before) -> layer.notes.getOrNull(index) == before }) return@editLayer state to layer
             val kept = layer.notes.indicesNotCoveredBy(grabbed.keys)
@@ -564,24 +567,43 @@ class MelodyEditViewModel(
     }
 
     private fun openChords() {
+        releaseAll()
+        val state = _uiState.value
+        val placement = chordPlacementAt(state.score, state.positionMs, state.openedLayerIndex)
+        if (placement.layerCountAfter > MelodyScore.MAX_LAYER_COUNT) return showNoLayerForChords(placement.layerCountAfter)
+        _uiState.update { it.copy(chordPlacement = placement, clickedLink = null) }
+    }
+
+    private fun reopenChords(sectionIndex: Int, link: Int) {
+        releaseAll()
+        val score = _uiState.value.score
+        val section = score.chordSections.getOrNull(sectionIndex) ?: return
+        _uiState.update { it.copy(chordPlacement = score.reopening(section), clickedLink = link) }
+    }
+
+    /** 다른 화면이 곡을 덮기 전에, 끌던 것과 울리던 것을 놓는다. */
+    private fun releaseAll() {
         // 끌던 것을 놓기 전에 눌렀으면 손을 뗄 때의 정리가 돌지 않는다
         dropCoveredNotes()
         loseGrab()
         soundHolder?.let(::releaseNote)
         if (_uiState.value.isPlaying) pause()
-        val state = _uiState.value
-        val placement = chordPlacementAt(state.score, state.positionMs, state.openedLayerIndex)
-        if (placement.layerCountAfter > MelodyScore.MAX_LAYER_COUNT) return showNoLayerForChords(placement.layerCountAfter)
-        _uiState.update { it.copy(chordPlacement = placement) }
     }
 
     private fun pasteChords(chords: ChordPerformance) {
-        val placement = _uiState.value.chordPlacement ?: return
+        val opened = _uiState.value.chordPlacement ?: return
         _uiState.update { it.copy(chordPlacement = null) }
         // 고르는 사이 가져오던 음원이 레이어로 더해졌을 수 있다.
-        val placed = placement.copy(score = _uiState.value.score).place(chords)
+        val score = _uiState.value.score
+        val placement = opened.section?.let(score::reopening) ?: opened.copy(score = score)
+        val placed = placement.place(chords)
         val layerCount = placed.performance.score.layers.size
         if (layerCount > MelodyScore.MAX_LAYER_COUNT) return showNoLayerForChords(layerCount)
+        if (opened.section != null) {
+            // 고치던 자리로 돌아오므로 재생선과 연 레이어는 그대로 둔다. 고른 음표는 순번이 밀린다.
+            edit { it.copy(score = placed.performance.score, selectedNoteIndices = emptySet()) }
+            return
+        }
         edit {
             it.copy(
                 score = placed.performance.score,
@@ -598,25 +620,24 @@ class MelodyEditViewModel(
         eventChannel.trySend(MelodyEditEvent.ShowToast("화음을 넣을 레이어가 모자랍니다. 레이어를 ${shortage}개 지워 주세요."))
     }
 
+    /** 연 레이어의 음표를 고친다. 붙인 화음의 흐름은 [origin] 에서 옮긴 만큼 따라간다. */
     private fun editLayer(
         isGesture: Boolean = false,
+        origin: MelodyScore = _uiState.value.score,
         transform: (MelodyNoteLayer, MelodyEditUiState) -> Pair<MelodyEditUiState, MelodyNoteLayer>,
     ): Boolean = edit(isGesture) { state ->
         val layerIndex = state.openedLayerIndex ?: return@edit state
         val layer = state.openedLayer ?: return@edit state
         val (newState, newLayer) = transform(layer, state)
-        newState.copy(
-            score = state.score.copy(
-                layers = state.score.layers.mapIndexed { i, it -> if (i == layerIndex) newLayer else it },
-            ),
-        )
+        val score = state.score.copy(layers = state.score.layers.mapIndexed { i, it -> if (i == layerIndex) newLayer else it })
+        newState.copy(score = score.trackingChordsFrom(origin))
     }
 
     /** 악보가 바뀌었을 때만 되돌릴 자리를 남기고 소리와 저장에 반영한다. */
     private fun edit(isGesture: Boolean = false, transform: (MelodyEditUiState) -> MelodyEditUiState): Boolean {
         val before = _uiState.value
         if (before.isLoading) return false
-        val after = transform(before).let { it.copy(score = it.score.trackingChordsFrom(before.score)) }
+        val after = transform(before)
         if (after.score == before.score) {
             // 똑같은 음표가 이미 있는 자리에 복제하면 악보는 그대로여도 선택은 복제본으로 옮겨 가야 한다
             _uiState.update {

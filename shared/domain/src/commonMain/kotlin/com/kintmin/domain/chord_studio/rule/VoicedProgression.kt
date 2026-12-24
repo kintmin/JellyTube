@@ -2,6 +2,7 @@ package com.kintmin.domain.chord_studio.rule
 
 import com.kintmin.domain.chord_studio.model.ChordChange
 import com.kintmin.domain.chord_studio.model.ChordCue
+import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
@@ -84,14 +85,10 @@ internal fun voicedProgressionOf(
     placement: ChordPlacement? = null,
     random: Random = Random,
     isUnderTune: Boolean = (sample as? ChordSample.Varied)?.tune != null,
+    pattern: ChordPattern = (sample as? ChordSample.Varied)?.variation?.pattern ?: ChordPattern.BLOCK,
 ): VoicedProgression {
     val voicing = (sample as? ChordSample.Varied)?.variation?.voicing ?: ChordVoicing.CLOSE
-    val beatsPerBar = placement?.score?.beatsPerBar ?: MelodyScore.DEFAULT_BEATS_PER_BAR
-    val setting = ChordSetting(
-        beatsPerBar = beatsPerBar,
-        holdTick = if (placement == null && !isUnderTune) 2 * BEAT else beatsPerBar * BEAT,
-        melodyBottom = placement?.melodyBottom,
-    )
+    val setting = settingOf(placement, pattern, voicing, isUnderTune)
 
     fun progressionOf(tonic: Int, scale: Set<Int>, place: (ChordVoicer) -> List<ChordVoices>): VoicedProgression {
         val voicer = ChordVoicer(voicing, scale, melodyBottom = setting.melodyBottom ?: TUNE_BOTTOM.takeIf { isUnderTune })
@@ -126,6 +123,20 @@ internal fun voicedProgressionOf(
         is ChordSample.Linked -> placed(sample.progression)
         is ChordSample.Varied -> placed(sample.progression)
     }
+}
+
+/** 다시 연 화음은 처음 칠 때 곡에서 따른 것을 지켜야, 바꾸지 않은 화음의 음표가 그대로 남는다. 그새 곡에 멜로디가 늘었을 수 있다. */
+private fun settingOf(placement: ChordPlacement?, pattern: ChordPattern, voicing: ChordVoicing, isUnderTune: Boolean): ChordSetting {
+    val beatsPerBar = placement?.score?.beatsPerBar ?: MelodyScore.DEFAULT_BEATS_PER_BAR
+    val current = ChordSetting(
+        beatsPerBar = beatsPerBar,
+        holdTick = if (placement == null && !isUnderTune) 2 * BEAT else beatsPerBar * BEAT,
+        melodyBottom = placement?.melodyBottom,
+    )
+    val section = placement?.section ?: return current
+    val rhythm = if (pattern == section.song.variation.pattern) section.setting else current
+    val room = if (voicing == section.song.variation.voicing) section.setting else current
+    return rhythm.copy(melodyBottom = room.melodyBottom)
 }
 
 /** 화음마다 놓일 칸. 한 칸보다 길면 칸마다 한 번씩, 짧으면 한 칸을 둘이 나눠 담는다. */

@@ -4,6 +4,7 @@ import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPerformance
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordRole
+import com.kintmin.domain.chord_studio.model.ChordSection
 import com.kintmin.domain.chord_studio.model.PlacedChords
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
@@ -25,7 +26,7 @@ fun chordPlacementAt(score: MelodyScore, positionMs: Long, openedLayerIndex: Int
     val chordsByLayer = score.chordsBefore(startTick)
     val chordLayerIndex = openedLayerIndex.takeIf { it in chordsByLayer } ?: chordsByLayer.maxByOrNull { it.value.size }?.key
     val section = score.sectionsSoundingBefore(startTick).lastOrNull { it.layerIndexOf(ChordRole.CHORDS) == chordLayerIndex }
-    val openLayers = layers.filterValues { it.isEmptyBetween(startTick, startTick + bar) }
+    val openLayers = layers.filterValues { it.isEmptyIn(startTick until startTick + bar) }
     val basses = layers.filterValues { it.instrument == MelodyInstrument.BASS }.keys
     // 앞서 얹은 가락은 많이 뛰어다녀도 가락이다.
     val sungLayerIndex = section?.layerIndexOf(ChordRole.TUNE)
@@ -46,45 +47,84 @@ fun chordPlacementAt(score: MelodyScore, positionMs: Long, openedLayerIndex: Int
     )
 }
 
-/** 화음이 울릴 마디가 모두 비어 있으면 이어 붙일 레이어에, 아니면 새 레이어에 붙인다. */
+/** 붙인 [section] 을 다시 고칠 자리. 그 음표를 들어내 두어, 거기 다시 놓으면 그 화음만 달라진다. */
+fun MelodyScore.reopening(section: ChordSection): ChordPlacement {
+    val taken = section.parts.associate { it.layerIndex to noteIndicesOf(section, it).toSet() }
+    val rest = copy(
+        layers = layers.mapIndexed { index, layer ->
+            if (layer !is MelodyNoteLayer || index !in taken) layer
+            else layer.copy(notes = layer.notes.filterIndexed { at, _ -> at !in taken.getValue(index) })
+        },
+        chordSections = chordSections - section,
+    )
+    val layerIndex = section.layerIndexOf(ChordRole.CHORDS)
+    // 이제까지 치지 않던 베이스나 가락이 들어갈 레이어는 새로 붙일 때처럼 찾는다.
+    val found = chordPlacementAt(rest, msOf(section.startTick), openedLayerIndex = null)
+    return ChordPlacement(
+        score = rest,
+        layerIndex = layerIndex,
+        bassLayerIndex = section.layerIndexOf(ChordRole.BASS) ?: found.bassLayerIndex,
+        tuneLayerIndex = section.layerIndexOf(ChordRole.TUNE) ?: found.tuneLayerIndex.takeUnless { it == layerIndex },
+        startTick = section.startTick,
+        preceding = section.song.progression.preceding,
+        section = section,
+    )
+}
+
+/**
+ * 화음이 울릴 마디가 모두 비어 있으면 이어 붙일 레이어에, 아니면 새 레이어에 붙인다. 다시 연 화음은 부분마다 있던 자리에 놓고,
+ * 덜어 낸 부분은 넣지 않는다.
+ */
 fun ChordPlacement.place(chords: ChordPerformance): PlacedChords {
     val song = inMeterFor(chords)
     val bar = song.ticksPerBar
-    val from = startTick / score.ticksPerBar * bar
+    // 곡의 박자가 바뀌어도 붙이는 마디의 번호는 그대로다.
+    fun inSong(tick: Int) = tick / score.ticksPerBar * bar + tick % score.ticksPerBar
+    val from = inSong(startTick)
     val played = chords.score.layers.filterIsInstance<MelodyNoteLayer>()
-    val endTick = from + (played.maxOf { layer -> layer.notes.maxOf { it.endTick } } + bar - 1) / bar * bar
+    val endTick = (from + played.maxOf { layer -> layer.notes.maxOf { it.endTick } } + bar - 1) / bar * bar
     val layers = song.layers.toMutableList()
-    val section = chords.score.chordSections.single()
-    val hasTune = section.parts.any { it.role == ChordRole.TUNE }
-    val placedIndices = section.parts.zip(played) { part, layer ->
-        val index = when (part.role) {
+    val performed = chords.score.chordSections.single()
+    val hasTune = performed.parts.any { it.role == ChordRole.TUNE }
+    val placed = performed.parts.zip(played) { part, layer ->
+        val old = section?.parts?.find { it.role == part.role }
+        val index = when {
+            old != null -> old.layerIndex
             // 멜로디를 부르던 레이어를 열어 두었으면 그 자리는 가락에 내준다.
-            ChordRole.CHORDS -> layerIndex.takeUnless { hasTune && it == tuneLayerIndex }
-            ChordRole.BASS -> bassLayerIndex
-            ChordRole.TUNE -> tuneLayerIndex
+            part.role == ChordRole.CHORDS -> layerIndex.takeUnless { hasTune && it == tuneLayerIndex }
+            part.role == ChordRole.BASS -> bassLayerIndex
+            else -> tuneLayerIndex
         }
-        val added = layer.notes.map { it.copy(startTick = it.startTick + from) }
-        val existing = index?.let { layers[it] as MelodyNoteLayer }?.takeIf { it.isEmptyBetween(from, endTick) }
-        if (existing == null) {
-            layers += layer.copy(notes = added)
-            layers.lastIndex to added.indices
-        } else {
-            // 빈 레이어의 크기는 멜로디 한 줄에 맞춘 것이라, 화음을 그대로 넣으면 멜로디를 덮는다.
-            val volume = if (existing.notes.isEmpty()) layer.volume else existing.volume
-            layers[index] = existing.copy(notes = existing.notes + added, volume = volume)
-            index to (existing.notes.size until existing.notes.size + added.size)
+        val start = inSong(old?.startTick ?: startTick)
+        // 울리던 데는 제 자리이므로 늘어난 데만 비어 있으면 된다.
+        val needed = if (old == null) from until endTick else start + section.lengthTick until start + performed.lengthTick
+        val existing = index?.let { layers[it] as MelodyNoteLayer }
+        val added = layer.notes.map { it.copy(startTick = it.startTick + start) }
+        val (placedIndex, noteIndices) = when {
+            old != null && existing == null -> null to IntRange.EMPTY
+            index != null && existing != null && existing.isEmptyIn(needed) -> {
+                // 빈 레이어의 크기는 멜로디 한 줄에 맞춘 것이라, 화음을 그대로 넣으면 멜로디를 덮는다.
+                val volume = if (old == null && existing.notes.isEmpty()) layer.volume else existing.volume
+                val own = if (old == null) added else added.filter { it.startTick < score.nextStartAfter(old) }
+                layers[index] = existing.copy(notes = existing.notes + own, volume = volume)
+                index to (existing.notes.size until existing.notes.size + own.size)
+            }
+            else -> {
+                layers += (existing.takeIf { old != null } ?: layer).copy(notes = added)
+                layers.lastIndex to added.indices
+            }
         }
+        part.copy(layerIndex = placedIndex, startTick = start) to noteIndices
     }
-    val placedSection = section.copy(
-        parts = section.parts.zip(placedIndices) { part, (index, _) -> part.copy(layerIndex = index, startTick = from) },
-    )
-    val (placedIndex, noteIndices) = placedIndices.first()
+    val parts = placed.map { (part, _) -> part }
+    val placedSection = performed.copy(parts = parts).takeIf { parts.any { it.layerIndex != null } }
+    val (chordPart, noteIndices) = placed.first()
     return PlacedChords(
         performance = ChordPerformance(
-            score = song.copy(layers = layers, chordSections = song.chordSections + placedSection),
+            score = song.copy(layers = layers, chordSections = song.chordSections + listOfNotNull(placedSection)),
             cues = chords.cues.map { it.copy(startTick = it.startTick + from) },
         ),
-        layerIndex = placedIndex,
+        layerIndex = chordPart.layerIndex,
         noteIndices = noteIndices,
         endTick = endTick,
     )
@@ -97,9 +137,11 @@ fun ChordPlacement.fits(pattern: ChordPattern): Boolean {
     return chords.cues.zipWithNext { cue, next -> next.startTick - cue.startTick }.all { it % bar == 0 || bar % it == 0 }
 }
 
-/** 아직 아무 소리도 없는 곡은 붙이는 화음의 박자를 따른다. */
-private fun ChordPlacement.inMeterFor(chords: ChordPerformance): MelodyScore =
-    if (score.layers.any { it.hasSound }) score else score.copy(beatsPerBar = chords.score.beatsPerBar)
+/** 다른 소리가 없는 곡은 붙이는 화음의 박자를 따른다. 다시 연 화음의 치는 방식이 그대로면 그 뒤에 고른 박자를 지킨다. */
+private fun ChordPlacement.inMeterFor(chords: ChordPerformance): MelodyScore {
+    val hasSamePattern = section?.song?.variation?.pattern == chords.score.chordSections.single().song.variation.pattern
+    return if (hasSamePattern || score.layers.any { it.hasSound }) score else score.copy(beatsPerBar = chords.score.beatsPerBar)
+}
 
 /** 한 음씩 부르고 걸어 다니는 레이어. 화음을 한 음씩 펼쳐 치는 레이어는 건너뛰어 다닌다. */
 private val MelodyNoteLayer.isMelody: Boolean
@@ -109,5 +151,5 @@ private val MelodyNoteLayer.isMelody: Boolean
             moves.count { (note, next) -> abs(next.midi - note.midi) <= 2 } >= moves.size * MELODY_STEP_SHARE
     }
 
-private fun MelodyNoteLayer.isEmptyBetween(startTick: Int, endTick: Int): Boolean =
-    notes.none { it.startTick < endTick && it.endTick > startTick }
+private fun MelodyNoteLayer.isEmptyIn(ticks: IntRange): Boolean =
+    ticks.isEmpty() || notes.none { it.startTick <= ticks.last && it.endTick > ticks.first }

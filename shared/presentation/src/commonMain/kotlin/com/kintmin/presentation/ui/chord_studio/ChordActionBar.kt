@@ -79,7 +79,8 @@ internal fun ChordActionBar(data: ChordStudioUiState, sendIntent: (ChordStudioIn
                     }
                     BottomActionButton(
                         modifier = buttonModifier,
-                        text = "${placement.barLabel}에 붙이기",
+                        text = if (data.isReopened) "곡에 반영하기" else "${placement.barLabel}에 붙이기",
+                        enabled = !data.isReopened || data.isDirty,
                         onClick = { sendIntent(ChordStudioIntent.OnClickPaste(varied)) },
                     )
                 }

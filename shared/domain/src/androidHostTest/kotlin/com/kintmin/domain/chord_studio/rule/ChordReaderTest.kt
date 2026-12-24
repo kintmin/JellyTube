@@ -130,7 +130,9 @@ class ChordReaderTest {
         val second = paste(rest, shell, first.performance.score, first.endTick)
 
         val song = second.performance.score
-        listOf(song, song.withoutLayer(second.layerIndex)).forEach { assertEquals(listOf(c, f, g, c), it.precedingAt(second.endTick)) }
+        listOf(song, song.withoutLayer(checkNotNull(second.layerIndex))).forEach {
+            assertEquals(listOf(c, f, g, c), it.precedingAt(second.endTick))
+        }
     }
 
     @Test

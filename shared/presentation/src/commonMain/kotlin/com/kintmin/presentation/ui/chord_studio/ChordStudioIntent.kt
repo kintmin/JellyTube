@@ -25,11 +25,18 @@ import com.kintmin.musictheory.PitchName
 import com.kintmin.presentation.mvi.ThrottledIntent
 
 sealed interface ChordStudioIntent {
-    /** 만들던 곡의 [placement] 에 붙일 것을 고르기 시작한다. [pcmOf] 는 함께 들려줄 그 곡의 음원이다. */
+    /**
+     * 만들던 곡의 [placement] 에 붙일 것을 고르기 시작한다. 붙인 화음을 다시 연 자리면 그 [link] 번째 화음부터 바꾼다. [pcmOf] 는
+     * 함께 들려줄 그 곡의 음원이다.
+     */
     data class OnOpenPlacement(
         val placement: ChordPlacement,
+        val link: Int? = null,
         val pcmOf: (MelodyMaterial) -> MelodyPcm?,
     ) : ChordStudioIntent
+
+    /** 붙이지 않고 만들던 곡으로 돌아간다. */
+    data object OnClosePlacement : ChordStudioIntent
 
     data class OnClickPaste(val sample: ChordSample) : ChordStudioIntent, ThrottledIntent
 

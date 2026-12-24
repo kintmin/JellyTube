@@ -16,6 +16,7 @@ import com.kintmin.domain.chord_studio.model.Tune
 import com.kintmin.domain.chord_studio.model.TuneContour
 import com.kintmin.domain.chord_studio.model.TuneOrnament
 import com.kintmin.domain.chord_studio.model.TuneRhythm
+import com.kintmin.domain.chord_studio.rule.after
 import com.kintmin.domain.chord_studio.rule.example
 import com.kintmin.domain.chord_studio.rule.impression
 import com.kintmin.domain.chord_studio.rule.performChords
@@ -23,6 +24,8 @@ import com.kintmin.domain.chord_studio.rule.pitchesIn
 import com.kintmin.domain.chord_studio.rule.place
 import com.kintmin.domain.chord_studio.rule.progression
 import com.kintmin.domain.chord_studio.rule.recommendChords
+import com.kintmin.domain.chord_studio.rule.recommendTunes
+import com.kintmin.domain.chord_studio.rule.reopening
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
@@ -685,8 +688,8 @@ class ChordStudioViewModelTest {
     private val bass = MelodyNoteLayer(MelodyInstrument.BASS, List(8) { MelodyNote(it * bar, bar, midi = 40) })
     private val placement = ChordPlacement(song.copy(layers = listOf(bass)), layerIndex = null, startTick = 2 * bar)
 
-    private fun openedViewModel(placement: ChordPlacement = this.placement) = viewModel().apply {
-        sendIntent(ChordStudioIntent.OnOpenPlacement(placement, pcmOf = { null }))
+    private fun openedViewModel(placement: ChordPlacement = this.placement, link: Int? = null) = viewModel().apply {
+        sendIntent(ChordStudioIntent.OnOpenPlacement(placement, link, pcmOf = { null }))
     }
 
     @Test
@@ -785,11 +788,92 @@ class ChordStudioViewModelTest {
         val chords = checkNotNull(viewModel.uiState.value.progression).chords
 
         val elsewhere = placement.copy(startTick = 4 * bar, preceding = precedingOf(PitchLetter.G))
+        viewModel.sendIntent(ChordStudioIntent.OnClosePlacement)
         viewModel.sendIntent(ChordStudioIntent.OnOpenPlacement(elsewhere, pcmOf = { null }))
         assertEquals(elsewhere.preceding + chords, viewModel.uiState.value.progression?.allChords)
 
         viewModel.sendIntent(ChordStudioIntent.OnClickUndo)
         assertEquals(elsewhere.preceding + chords.first(), viewModel.uiState.value.progression?.allChords)
+    }
+
+    /** 테마의 화음과 멜로디를 붙인 곡에서 그 화음을 다시 연 자리. */
+    private val reopened = run {
+        val theme = SongTheme.RAINY_WINDOW
+        val chords = ChordSample.Varied(theme.flows.first().progression, ChordVariation(pattern = ChordPattern.UP_AND_DOWN), theme = theme)
+        val sample = chords.copy(tune = recommendTunes(chords, placement, theme.feeling, count = 1).first())
+        val performance = performChords(sample, ChordPattern.BLOCK, MelodyInstrument.SOFT_LEAD, placement = placement)
+        placement.place(performance).performance.score.run { reopening(chordSections.single()) }
+    }
+
+    @Test
+    fun `붙인 화음을 다시 열면 붙일 때 만든 그대로 누른 화음을 고르고, 소리는 내지 않는다`() {
+        val state = openedViewModel(reopened, link = 2).uiState.value
+
+        assertEquals(reopened.section?.song, state.varied)
+        assertEquals(2, state.selectedLink)
+        assertFalse(isSounding)
+    }
+
+    @Test
+    fun `다시 연 화음은 화면이 새로 만들어져도 고치던 대로고, 나가거나 반영한 뒤에는 곡에 담긴 것부터 펼친다`() {
+        listOf<(ChordStudioViewModel) -> ChordStudioIntent>(
+            { ChordStudioIntent.OnClosePlacement },
+            { ChordStudioIntent.OnClickPaste(checkNotNull(it.uiState.value.varied)) },
+        ).forEach { leave ->
+            val viewModel = openedViewModel(reopened, link = 2)
+            fun open() = viewModel.sendIntent(ChordStudioIntent.OnOpenPlacement(reopened, link = 2, pcmOf = { null }))
+            viewModel.sendIntent(ChordStudioIntent.OnInsertLink)
+            val edited = viewModel.uiState.value.varied
+            assertNotEquals(reopened.section?.song, edited)
+
+            open()
+            assertEquals(edited, viewModel.uiState.value.varied)
+
+            viewModel.sendIntent(leave(viewModel))
+            open()
+            assertEquals(reopened.section?.song, viewModel.uiState.value.varied)
+        }
+    }
+
+    @Test
+    fun `다시 연 화음을 되돌리면 이번에 고친 것까지만 돌아간다`() {
+        val viewModel = openedViewModel(reopened, link = 2)
+        viewModel.sendIntent(ChordStudioIntent.OnInsertLink)
+        viewModel.sendIntent(ChordStudioIntent.OnClickFlip)
+        viewModel.sendIntent(ChordStudioIntent.OnClosePlacement)
+        viewModel.sendIntent(ChordStudioIntent.OnOpenPlacement(reopened, link = 2, pcmOf = { null }))
+
+        viewModel.sendIntent(ChordStudioIntent.OnRemoveLink)
+        viewModel.sendIntent(ChordStudioIntent.OnClickUndo)
+        viewModel.sendIntent(ChordStudioIntent.OnClickFlip)
+        viewModel.sendIntent(ChordStudioIntent.OnClickUndoTune)
+
+        assertEquals(reopened.section?.song, viewModel.uiState.value.varied)
+        assertEquals(false to false, viewModel.uiState.value.run { canUndo to canUndoTune })
+    }
+
+    @Test
+    fun `앞 화음에 이었던 흐름을 곡의 맨 앞으로 옮겨 놓았으면 맨 앞부터 들려준다`() {
+        val linked = ChordSample.Linked(ChordProgression(ChordKind.MAJOR).after(precedingOf(PitchLetter.C)))
+        val score = performChords(linked, ChordPattern.BLOCK, MelodyInstrument.SOFT_LEAD).score
+        val viewModel = openedViewModel(score.reopening(score.chordSections.single()))
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickSample(checkNotNull(viewModel.uiState.value.varied)))
+
+        assertEquals(0, positionMs)
+    }
+
+    @Test
+    fun `꺼 두거나 소리를 줄여 둔 레이어의 화음도 고르는 동안에는 들리고, 다른 레이어는 조용하다`() {
+        listOf<(MelodyNoteLayer) -> MelodyNoteLayer>({ it.copy(isMuted = true) }, { it.copy(volume = 0f) }).forEach { silence ->
+            val silenced = reopened.score.copy(layers = reopened.score.layers.map { silence(it as MelodyNoteLayer) })
+            val viewModel = openedViewModel(reopened.copy(score = silenced))
+
+            viewModel.sendIntent(ChordStudioIntent.OnClickSample(checkNotNull(viewModel.uiState.value.varied)))
+
+            val heard = checkNotNull(playedScore).layers.filterNot { it.isMuted || it.volume == 0f }
+            assertEquals(checkNotNull(playedScore).layers.drop(1), heard)
+        }
     }
 
     @Test

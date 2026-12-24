@@ -53,6 +53,8 @@ data class MelodyEditUiState(
     val isSongPickerShown: Boolean = false,
     /** 화음을 고르는 동안에만 있다. */
     val chordPlacement: ChordPlacement? = null,
+    /** 붙인 화음을 눌러 [chordPlacement] 를 열었으면 그 화음의 순번이다. */
+    val clickedLink: Int? = null,
 ) {
     val openedLayer: MelodyNoteLayer? get() = openedLayerIndex?.let(score.layers::getOrNull) as? MelodyNoteLayer
 

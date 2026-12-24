@@ -50,6 +50,9 @@ sealed interface MelodyEditIntent {
 
     /** 재생선이 있는 마디에 붙일 화음을 고른다. */
     data object OnClickAddChords : MelodyEditIntent
+
+    /** 곡에 붙인 [sectionIndex] 번째 흐름의 [link] 번째 화음을 바꾸러 간다. */
+    data class OnClickChord(val sectionIndex: Int, val link: Int) : MelodyEditIntent
     data class OnPasteChords(val chords: ChordPerformance) : MelodyEditIntent
     data object OnDismissChords : MelodyEditIntent
 

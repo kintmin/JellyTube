@@ -96,6 +96,7 @@ fun MelodyEditScreen(
         if (chordPlacement != null) {
             ChordPasteScreen(
                 placement = chordPlacement,
+                link = data.clickedLink,
                 pcmOf = viewModel::pcmOf,
                 onPaste = { viewModel.sendIntent(MelodyEditIntent.OnPasteChords(it)) },
                 onClose = { viewModel.sendIntent(MelodyEditIntent.OnDismissChords) },

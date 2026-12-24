@@ -79,6 +79,12 @@ data class ChordStudioUiState(
     /** 새 프로젝트로 보내려고 이름을 정하는 동안에만 있다. */
     val sending: Sending? = null,
 ) {
+    /** 곡에 붙인 화음을 다시 연 것인가. */
+    val isReopened: Boolean get() = placement?.section != null
+
+    /** 뒤로 가면 보일 단계. null 이면 화면을 닫는다. 다시 연 화음에는 첫 화음을 고르는 자리가 없다. */
+    val previousStage: Stage? get() = stage.previous.takeUnless { it == Stage.CHOOSING && isReopened }
+
     /** 지금 고르는 화음이 이어질 데. 화음을 고르는 자리에서는 만들던 곡의 앞 화음뿐이고, 그것도 없으면 null 이다. */
     val soFar: ChordProgression? = if (stage == Stage.CHOOSING) {
         // 한 곡이라 앞서 붙인 것의 조가 이어진다.
@@ -136,6 +142,9 @@ data class ChordStudioUiState(
     val canAddTune: Boolean = placement?.hasMelody != true
     val variation: ChordVariation = chosenVariation ?: ChordVariation(pattern = pattern)
     val varied: ChordSample.Varied? = progression?.let { ChordSample.Varied(it, variation, tune.takeIf { canAddTune }, theme) }
+
+    /** 다시 연 화음을 고쳐, 반영하지 않고 나가면 사라질 것이 있다. */
+    val isDirty: Boolean get() = isReopened && varied != placement?.section?.song
 
     /** 멜로디를 권할 때 따르는 느낌. 시대나 장르를 골랐어도 테마나 첫 화음의 느낌을 잇는다. */
     val tuneFeeling: ChordFeeling? get() = feeling ?: theme?.feeling ?: progression?.leadingFeeling

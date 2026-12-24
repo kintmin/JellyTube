@@ -16,7 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
@@ -37,6 +40,7 @@ import com.kintmin.domain.chord_studio.rule.pitchesIn
 import com.kintmin.domain.chord_studio.rule.recommendTunes
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.component.dialog.EditExitDialog
 import com.kintmin.presentation.component.dialog.MelodyNameDialog
 import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.platform.rememberToaster
@@ -72,12 +76,15 @@ fun ChordStudioScreen(
     data: ChordStudioUiState,
     sendIntent: (ChordStudioIntent) -> Unit,
 ) {
-    val previousStage = data.stage.previous
+    var isShowExitDialog by remember { mutableStateOf(false) }
+    val previousStage = data.previousStage
     val goBack = {
         when {
-            data.selectedLink != null -> sendIntent(ChordStudioIntent.OnSelectLink(null))
-            previousStage == null -> navigateToBack()
-            else -> sendIntent(ChordStudioIntent.OnChangeStage(previousStage))
+            // 곡에서 화음을 눌러 연 것이면 고른 것을 풀지 않고 곡으로 돌아간다.
+            data.selectedLink != null && !data.isReopened -> sendIntent(ChordStudioIntent.OnSelectLink(null))
+            previousStage != null -> sendIntent(ChordStudioIntent.OnChangeStage(previousStage))
+            data.isDirty -> isShowExitDialog = true
+            else -> navigateToBack()
         }
     }
     NavigationBackHandler(
@@ -113,6 +120,16 @@ fun ChordStudioScreen(
         onConfirm = { sendIntent(ChordStudioIntent.OnConfirmSend(it)) },
     )
     val varied = data.varied
+    EditExitDialog(
+        isShow = isShowExitDialog,
+        onDismiss = { isShowExitDialog = false },
+        onDiscard = navigateToBack,
+        onSave = {
+            isShowExitDialog = false
+            if (varied != null) sendIntent(ChordStudioIntent.OnClickPaste(varied))
+        },
+        saveText = "반영",
+    )
     if (varied != null) {
         data.openedTechnique?.let { technique ->
             TechniqueDetailSheet(
@@ -127,7 +144,11 @@ fun ChordStudioScreen(
 
     val isSideBySide = isLandscapeWindow()
     val topBar = @Composable {
-        val name = if (data.placement == null) "화음 만들기" else "화음 붙이기"
+        val name = when {
+            data.placement == null -> "화음 만들기"
+            data.isReopened -> "붙인 화음"
+            else -> "화음 붙이기"
+        }
         DetailTopAppBar(
             title = when (data.stage) {
                 Stage.CHOOSING -> name
@@ -139,7 +160,11 @@ fun ChordStudioScreen(
             // 무엇을 고치는지까지 제목에 적으면 되돌리기 단추에 밀려 가로의 좁은 기둥에서 잘린다.
             overline = when (data.stage) {
                 Stage.CHOOSING -> data.placement?.let { "${it.barLabel}부터" }
-                Stage.LINKING, Stage.VARYING -> if (data.selectedLink == null) data.theme?.label ?: name else "화음 잇기"
+                Stage.LINKING, Stage.VARYING -> when {
+                    data.selectedLink == null -> data.theme?.label ?: name
+                    data.isReopened -> name
+                    else -> "화음 잇기"
+                }
                 Stage.CHOOSING_TUNE, Stage.EDITING_TUNE -> "멜로디 얹기"
             },
             onClickBack = goBack,

@@ -12,6 +12,7 @@ import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.rule.performChords
+import com.kintmin.domain.chord_studio.rule.replacing
 import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyMaterial
@@ -29,7 +30,10 @@ import com.kintmin.domain.melody_studio.usecase.FetchSavingMelodyProjectIdsFlowU
 import com.kintmin.domain.melody_studio.usecase.OpenMelodySoundUseCase
 import com.kintmin.domain.melody_studio.usecase.ReserveMelodySaveUseCase
 import com.kintmin.domain.melody_studio.usecase.UpdateMelodyScoreUseCase
+import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
+import com.kintmin.musictheory.PitchLetter
+import com.kintmin.musictheory.PitchName
 import com.kintmin.presentation.port.background_work.StartMelodySave
 import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.ui.melody_edit.material.MelodyAudioProblem
@@ -873,6 +877,56 @@ class MelodyEditViewModelTest {
     }
 
     @Test
+    fun `음표를 끌어 다른 화음 위를 지나가도 흐름은 음표를 따라가고, 제자리로 돌아오면 그대로다`() {
+        storedScore = MelodyScore(layers = listOf(melody))
+        val viewModel = viewModel()
+        viewModel.sendIntent(MelodyEditIntent.OnSeek(storedScore.msOf(bar) + 100))
+        repeat(2) {
+            viewModel.sendIntent(MelodyEditIntent.OnClickAddChords)
+            viewModel.sendIntent(MelodyEditIntent.OnPasteChords(chords))
+        }
+        val pasted = viewModel.uiState.value
+
+        // 붙인 채로 골라져 있는 뒤 화음을 앞 화음 너머로 끈다.
+        fun drag(beats: Int) = viewModel.sendIntent(
+            MelodyEditIntent.OnDragNote(pasted.selectedNoteIndices.first(), deltaTick = beats * beat, deltaRow = 0),
+        )
+        (-1 downTo -8).forEach(::drag)
+        assertEquals(listOf(bar, 0), viewModel.uiState.value.score.chordSections.map { it.startTick })
+
+        (-7..0).forEach(::drag)
+        assertEquals(pasted.score, viewModel.uiState.value.score)
+    }
+
+    @Test
+    fun `붙인 화음을 눌러 바꾸면 보던 자리에서 그 화음만 바뀌고, 한 번에 되돌아간다`() {
+        storedScore = MelodyScore(layers = listOf(melody))
+        val viewModel = viewModel()
+        repeat(2) {
+            viewModel.sendIntent(MelodyEditIntent.OnClickAddChords)
+            viewModel.sendIntent(MelodyEditIntent.OnPasteChords(chords))
+        }
+        val before = viewModel.uiState.value
+
+        viewModel.sendIntent(MelodyEditIntent.OnClickChord(sectionIndex = 0, link = 0))
+        assertEquals(0, viewModel.uiState.value.clickedLink)
+        val opened = checkNotNull(viewModel.uiState.value.chordPlacement)
+        val song = checkNotNull(opened.section).song
+        val changed = song.copy(progression = song.progression.replacing(0, Chord(PitchName(PitchLetter.A), ChordKind.MINOR)))
+        val performance = performChords(changed, ChordPattern.BLOCK, MelodyInstrument.SOFT_LEAD, placement = opened)
+        viewModel.sendIntent(MelodyEditIntent.OnPasteChords(performance))
+
+        val after = viewModel.uiState.value
+        assertEquals(setOf(changed, before.score.chordSections.last().song), after.score.chordSections.map { it.song }.toSet())
+        assertEquals(before.run { positionMs to openedLayerIndex }, after.run { positionMs to openedLayerIndex })
+        assertEquals(emptySet<Int>(), after.selectedNoteIndices)
+        assertEquals(null, after.chordPlacement)
+
+        viewModel.sendIntent(MelodyEditIntent.OnClickUndo)
+        assertEquals(before.score, viewModel.uiState.value.score)
+    }
+
+    @Test
     fun `듣다가 화음을 고르러 가면 재생을 멈추고 멈춘 자리의 마디에 붙인다`() {
         storedScore = MelodyScore(layers = listOf(melody))
         val viewModel = viewModel()
@@ -897,6 +951,22 @@ class MelodyEditViewModelTest {
         viewModel.sendIntent(MelodyEditIntent.OnPasteChords(chords))
 
         assertEquals(listOf(melody, audio), viewModel.uiState.value.score.layers.take(2))
+    }
+
+    @Test
+    fun `붙인 화음을 고치는 사이 가져온 음원은 반영해도 남는다`() {
+        val audio = MelodyAudioLayer.initial(MelodyMaterial.AppAudio(1), 10_000)
+        val viewModel = viewModel()
+        viewModel.sendIntent(MelodyEditIntent.OnClickAddChords)
+        viewModel.sendIntent(MelodyEditIntent.OnPasteChords(chords))
+        val pasted = viewModel.uiState.value.score.layers
+        viewModel.sendIntent(MelodyEditIntent.OnPickAudioFiles(listOf("content://picked")))
+        viewModel.sendIntent(MelodyEditIntent.OnClickChord(sectionIndex = 0, link = 0))
+        pickedFile.complete(audio)
+
+        viewModel.sendIntent(MelodyEditIntent.OnPasteChords(chords))
+
+        assertEquals(pasted + audio, viewModel.uiState.value.score.layers)
     }
 
     @Test

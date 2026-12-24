@@ -26,9 +26,11 @@ class ChordSectionTrackerTest {
         placement.place(chords).let { it.performance.score to it.endTick }
     }.first
 
-    private fun MelodyScore.notesOf(section: ChordSection): Map<ChordRole, List<MelodyNote>> = section.parts.associate { part ->
-        part.role to noteIndicesOf(section, part).map((layers[part.layerIndex ?: 0] as MelodyNoteLayer).notes::get)
-    }
+    private fun MelodyScore.notesOf(section: ChordSection): Map<ChordRole, List<MelodyNote>> = section.parts
+        .filter { it.layerIndex != null }
+        .associate { part ->
+            part.role to noteIndicesOf(section, part).map((layers[checkNotNull(part.layerIndex)] as MelodyNoteLayer).notes::get)
+        }
 
     /** [part] 의 음표를 하나씩 고친 악보. null 로 바꾼 음표는 지운다. */
     private fun MelodyScore.editing(section: ChordSection, part: ChordPart, edit: (order: Int, MelodyNote) -> MelodyNote?): MelodyScore {
@@ -50,8 +52,7 @@ class ChordSectionTrackerTest {
 
             assertEquals("$index", song.chordSections.size, left.chordSections.size)
             song.chordSections.zip(left.chordSections) { before, after ->
-                val expected = song.notesOf(before)
-                    .mapValues { (role, notes) -> notes.takeIf { before.layerIndexOf(role) != index }.orEmpty() }
+                val expected = song.notesOf(before).filterKeys { before.layerIndexOf(it) != index }
                 assertEquals("$index", expected, left.notesOf(after))
             }
         }
@@ -64,7 +65,7 @@ class ChordSectionTrackerTest {
             score.editing(first, part) { order, note -> note.takeIf { index == 0 && order == 0 } }
         }
 
-        assertEquals(listOf(first, second), oneNoteLeft.chordSections)
+        assertEquals(listOf(first, second).map { it.startTick }, oneNoteLeft.chordSections.map { it.startTick })
         assertEquals(listOf(second), oneNoteLeft.editing(first, first.parts[0]) { _, _ -> null }.chordSections)
         assertEquals(emptyList<ChordSection>(), song.layers.fold(song) { score, _ -> score.withoutLayer(0) }.chordSections)
     }

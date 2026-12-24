@@ -7,11 +7,14 @@ import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.chord_studio.rule.example
 import com.kintmin.domain.chord_studio.rule.impression
 import com.kintmin.domain.chord_studio.rule.performChords
 import com.kintmin.domain.chord_studio.rule.progression
+import com.kintmin.domain.chord_studio.rule.removing
+import com.kintmin.domain.chord_studio.rule.reopening
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
@@ -22,6 +25,8 @@ import com.kintmin.musictheory.PitchLetter
 import com.kintmin.musictheory.PitchName
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -126,6 +131,30 @@ class ChordStudioUiStateTest {
 
         assertEquals(state.progression?.tonic, state.songOf(pasted).progression.tonic)
         (SongTheme.entries - pasted).forEach { assertEquals(inFSharp.songOf(it), state.songOf(it)) }
+    }
+
+    private val reopened = run {
+        val song = ChordSample.Varied(SongTheme.NIGHT_DRIVE.flows.first().progression, ChordVariation())
+        val score = performChords(song, ChordPattern.BLOCK, MelodyInstrument.LEAD).score
+        ChordStudioUiState(
+            placement = score.reopening(score.chordSections.single()),
+            stage = Stage.LINKING,
+            progression = song.progression,
+            chosenVariation = song.variation,
+        )
+    }
+
+    @Test
+    fun `다시 연 화음은 붙인 것과 다를 때만 반영할 것이 있다`() {
+        assertFalse(reopened.isDirty)
+        assertTrue(reopened.copy(progression = reopened.progression?.removing(1)).isDirty)
+    }
+
+    @Test
+    fun `다시 연 화음에서 뒤로 가면 첫 화음을 고르는 자리를 거치지 않고 곡으로 돌아간다`() {
+        assertNull(reopened.previousStage)
+        assertEquals(Stage.LINKING, reopened.copy(stage = Stage.VARYING).previousStage)
+        assertEquals(Stage.CHOOSING, reopened.copy(placement = null).previousStage)
     }
 
     @Test

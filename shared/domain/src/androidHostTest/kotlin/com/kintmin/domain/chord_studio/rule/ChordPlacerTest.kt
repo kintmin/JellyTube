@@ -170,7 +170,7 @@ class ChordPlacerTest {
 
             assertEquals("$expected", MelodyInstrument.BASS, (score.layers[expected] as MelodyNoteLayer).instrument)
             assertEquals("$expected", chords.score.notesOf(1), score.notesOf(expected))
-            assertEquals("$expected", chords.score.notesOf(0), score.notesOf(placed.layerIndex))
+            assertEquals("$expected", chords.score.notesOf(0), score.notesOf(checkNotNull(placed.layerIndex)))
             val untouched = layers.indices - expected
             assertEquals("$expected", untouched.map(layers::get), untouched.map(score.layers::get))
         }
@@ -193,7 +193,7 @@ class ChordPlacerTest {
         val placed = chordPlacementAt(MelodyScore(layers = listOf(emptyBass)), positionMs = 0, openedLayerIndex = 0).place(chords)
 
         assertEquals(chords.score.notesOf(1), placed.performance.score.notesOf(0))
-        assertEquals(chords.score.notesOf(0), placed.performance.score.notesOf(placed.layerIndex))
+        assertEquals(chords.score.notesOf(0), placed.performance.score.notesOf(checkNotNull(placed.layerIndex)))
     }
 
     @Test

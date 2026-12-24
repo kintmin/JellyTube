@@ -6,6 +6,7 @@ import com.kintmin.domain.chord_studio.model.ChordPerformance
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.ChordSection
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.chord_studio.model.ThemeFlow
@@ -75,7 +76,7 @@ class ChordStudioViewModel(
     /** 마지막에 들려줄 때 쓴 우연. 붙일 때 새로 뽑으면 들은 것과 다른 음이 붙는다. */
     private val heardSeeds = mutableMapOf<ChordSample, Int>()
     private var soundingFollower: Job? = null
-    private val history = EditHistory<Step>()
+    private var history = EditHistory<Step>()
 
     /** 변주와 멜로디까지 통째로 갈아 끼울 때마다 새것이 된다. */
     private var song = Song(theme = null)
@@ -95,7 +96,18 @@ class ChordStudioViewModel(
             is ChordStudioIntent.OnOpenPlacement -> {
                 pcmOf = intent.pcmOf
                 stop()
-                if (intent.placement != _uiState.value.placement) moveTo(intent.placement)
+                val section = intent.placement.section
+                when {
+                    // 화면이 다시 만들어진 것뿐이면 고치던 것을 지킨다.
+                    intent.placement == _uiState.value.placement -> Unit
+                    section == null -> moveTo(intent.placement)
+                    else -> reopen(intent.placement, section, intent.link)
+                }
+            }
+
+            ChordStudioIntent.OnClosePlacement -> {
+                stop()
+                if (_uiState.value.isReopened) forget()
             }
 
             is ChordStudioIntent.OnClickPaste -> paste(intent.sample)
@@ -254,9 +266,13 @@ class ChordStudioViewModel(
             eventChannel.trySend(ChordStudioEvent.ShowToast(message))
             return
         }
-        // 다음 자리에서 열면 방금 붙인 것에 이어질 화음부터 보이고, 멜로디도 방금 붙인 것에 이어 새로 고른다.
-        if (hasTune) changeTune(null)
-        _uiState.update { it.copy(stage = Stage.CHOOSING, selectedLink = null) }
+        if (placement.section != null) {
+            forget()
+        } else {
+            // 다음 자리에서 열면 방금 붙인 것에 이어질 화음부터 보이고, 멜로디도 방금 붙인 것에 이어 새로 고른다.
+            if (hasTune) changeTune(null)
+            _uiState.update { it.copy(stage = Stage.CHOOSING, selectedLink = null) }
+        }
         eventChannel.trySend(ChordStudioEvent.Paste(chords))
     }
 
@@ -298,6 +314,30 @@ class ChordStudioViewModel(
             )
         }
         if (_uiState.value.stage >= Stage.CHOOSING_TUNE) startTuning()
+    }
+
+    /** 붙일 때 만든 것을 그대로 펼친다. */
+    private fun reopen(placement: ChordPlacement, section: ChordSection, link: Int?) {
+        val (progression, variation, tune, theme) = section.song
+        history = EditHistory()
+        song = Song(theme)
+        _uiState.update {
+            ChordStudioUiState(
+                placement = placement,
+                stage = Stage.LINKING,
+                instrument = placement.instrument ?: it.instrument,
+                theme = theme,
+                progression = progression,
+                selectedLink = link,
+                chosenVariation = variation,
+                tune = tune,
+            )
+        }
+    }
+
+    /** 다시 연 화음의 원본은 곡에 있다. 고치던 것을 남기면 다음에 열 때 버린 것이 먼저 보인다. */
+    private fun forget() {
+        _uiState.value = ChordStudioUiState()
     }
 
     private fun startSong(sample: ChordSample.Varied) {
@@ -488,7 +528,7 @@ class ChordStudioViewModel(
         val placement = state.placement
         val placed = placement?.place(chords)
         val performance = placed?.performance ?: chords
-        val score = performance.score
+        val score = if (placement == null) performance.score else performance.score.audibleWhereDiffersFrom(placement.score)
         val offset = performance.cues.first().startTick - chords.cues.first().startTick
         val skeleton = (sample as? ChordSample.Varied)?.let { singTune(it, placement) }?.skeleton.orEmpty()
         // 고르고 잇는 동안에는 만들던 곡의 앞 화음에서 넘어오는 것까지 들려야 한다.
@@ -503,7 +543,9 @@ class ChordStudioViewModel(
             from > 0 -> performance.cues.first { it.chordIndex == from }.startTick
             else -> performance.cues.first().startTick
         }
-        val startTick = bars?.let { offset + skeleton[it.first].startTick } ?: (firstTick - if (hasLeadIn) score.ticksPerBar else 0)
+        // 앞 화음에 이어 붙인 뒤에 곡의 맨 앞으로 옮겨 놓았을 수 있다.
+        val leadInTick = (firstTick - if (hasLeadIn) score.ticksPerBar else 0).coerceAtLeast(0)
+        val startTick = bars?.let { offset + skeleton[it.first].startTick } ?: leadInTick
         val endTick = bars?.let { offset + skeleton[it.last].endTick } ?: link?.let(performance::endTickOutOf) ?: placed?.endTick
         val startAtMs = score.msOf(startTick)
         val endAtMs = endTick?.let(score::msOf) ?: Long.MAX_VALUE
@@ -534,6 +576,16 @@ class ChordStudioViewModel(
         val random = Random(heardSeeds.getOrPut(sample) { Random.nextInt() })
         return performChords(sample, state.pattern, state.instrument, random, state.placement)
     }
+
+    /** 소리를 꺼 둔 레이어에 놓이는 화음도 고르는 동안에는 들려야 한다. */
+    private fun MelodyScore.audibleWhereDiffersFrom(song: MelodyScore) = copy(
+        layers = layers.mapIndexed { index, layer ->
+            when {
+                layer !is MelodyNoteLayer || layer == song.layers.getOrNull(index) -> layer
+                else -> layer.copy(isMuted = false, volume = if (layer.volume > 0f) layer.volume else 1f)
+            }
+        },
+    )
 
     private fun MelodyScore.withoutNotesFrom(tick: Int) = copy(
         layers = layers.map { layer ->

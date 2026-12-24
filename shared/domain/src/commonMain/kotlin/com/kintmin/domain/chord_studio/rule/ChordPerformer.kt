@@ -33,7 +33,7 @@ fun performChords(
 ): ChordPerformance {
     val variation = (sample as? ChordSample.Varied)?.variation ?: ChordVariation(pattern = pattern)
     val tune = (sample as? ChordSample.Varied)?.movedTune
-    val played = voicedProgressionOf(sample, placement, random).playedBy(variation)
+    val played = voicedProgressionOf(sample, placement, random, pattern = variation.pattern).playedBy(variation)
     val phrase = played.phrase
     val tuneInstrument = tune?.let { placement?.tuneLayer?.instrument ?: instrument.partner }
     // 있던 레이어에서 이어 부르는 가락은 소리를 바꿀 수 없어, 같은 소리면 화음이 비킨다.

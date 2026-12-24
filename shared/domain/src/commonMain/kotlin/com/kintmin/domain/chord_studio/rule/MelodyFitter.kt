@@ -29,7 +29,8 @@ private val TRIADS = PitchName.COMMON.flatMap { root -> TRIAD_KINDS.map { Chord(
 fun ChordPlacement.melodyUnder(links: List<LinkedChord>, index: Int, pattern: ChordPattern): HeardMelody? {
     val whole = score.toneTicksIn(listOf(0 until Int.MAX_VALUE)).ifEmpty { return null }
     val flow = ChordProgression(if (index in links.indices) links else links + LinkedChord(TRIADS.first(), move = null))
-    val phrase = voicedProgressionOf(ChordSample.Linked(flow), placement = this).playedBy(ChordVariation(pattern = pattern)).phrase
+    val phrase = voicedProgressionOf(ChordSample.Linked(flow), placement = this, pattern = pattern)
+        .playedBy(ChordVariation(pattern = pattern)).phrase
     // 화음을 되풀이하거나 거꾸로 치는 방식도 있다.
     val ranges = phrase.cues.zip(phrase.cues.drop(1).map { it.startTick } + phrase.endTick)
         .filter { (cue, _) -> cue.chordIndex == index }
@@ -44,22 +45,23 @@ internal fun ChordPlacement.tryOut(pattern: ChordPattern): ChordPerformance {
 }
 
 /**
- * 붙일 자리부터 뒤에 울리는 멜로디가 머무는 가장 낮은 건반. 잠깐 내려가는 음은 길이로 잰 20% 까지 건너뛴다. 멜로디가 없으면
- * null 이다.
+ * 붙일 자리부터 뒤에 울리는 멜로디가 머무는 가장 낮은 건반. 다시 연 화음이면 그 화음이 끝날 때까지만 본다. 잠깐 내려가는 음은
+ * 길이로 잰 20% 까지 건너뛴다. 멜로디가 없으면 null 이다.
  */
 internal val ChordPlacement.melodyBottom: Int?
     get() {
+        val endTick = section?.endTick ?: Int.MAX_VALUE
         val notes = score.pitchedLayers.filterKeys { it != layerIndex }.values
             .filter { it.instrument != MelodyInstrument.BASS }
             .flatMap { it.notes }
-            .filter { it.endTick > startTick }
+            .filter { it.endTick > startTick && it.startTick < endTick }
             .sortedBy { it.midi }
         val ticksUpTo = notes.runningFold(0) { ticks, note -> ticks + note.lengthTick }.drop(1)
         return notes.zip(ticksUpTo).firstOrNull { (_, ticks) -> ticks * 5 >= ticksUpTo.last() }?.first?.midi?.coerceAtLeast(MIDDLE_C)
     }
 
-/** 붙일 자리부터 뒤에 이미 멜로디가 있어 가락을 새로 얹을 수 없는가. */
-val ChordPlacement.hasMelody: Boolean get() = melodyBottom != null
+/** 붙일 자리부터 뒤에 이미 멜로디가 있어 가락을 새로 얹을 수 없는가. 다시 연 화음에 얹혀 있던 가락은 계속 고친다. */
+val ChordPlacement.hasMelody: Boolean get() = section?.song?.tune == null && melodyBottom != null
 
 /** 이어 붙일 가락이 앞 마디까지 부른 마지막 음. */
 internal val ChordPlacement.lastTuneKey: Int?
