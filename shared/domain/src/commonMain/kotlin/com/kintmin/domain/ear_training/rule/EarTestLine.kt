@@ -32,6 +32,9 @@ internal class EarTestLine {
     var tick = 0
         private set
 
+    /** 멜로디의 음색으로 낸 음을 뺀 것. */
+    val playedNotes: List<MelodyNote> get() = notes.toList()
+
     // 떨림이 있는 소리는 음의 높이를 흔든다.
     val score: MelodyScore
         get() = MelodyScore(

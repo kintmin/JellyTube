@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.ear_training.rhythm_test
+package com.kintmin.presentation.ui.ear_training.common
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform

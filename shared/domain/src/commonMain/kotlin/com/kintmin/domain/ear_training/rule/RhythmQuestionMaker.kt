@@ -66,14 +66,14 @@ fun nextRhythmQuestion(test: RhythmTest, level: EarTestLevel, previous: RhythmQu
     }.first { it.answer != previous?.answer }
 
 private fun drumQuestion(level: EarTestLevel, random: Random): RhythmQuestion = when (level) {
-    EarTestLevel.BEGINNER -> snareQuestion(EIGHTHS, beginnerCells(random))
+    EarTestLevel.BEGINNER -> snareQuestion(EIGHTHS, eighthCells(BEGINNER_HIT_COUNT, random))
     EarTestLevel.INTERMEDIATE -> snareQuestion(SIXTEENTHS, intermediateCells(random))
     EarTestLevel.ADVANCED -> grooveQuestion(random)
 }
 
 private fun melodyQuestion(level: EarTestLevel, random: Random): RhythmQuestion {
     val isBeginner = level == EarTestLevel.BEGINNER
-    val cells = (if (isBeginner) beginnerCells(random) else intermediateCells(random)).sorted()
+    val cells = (if (isBeginner) eighthCells(BEGINNER_HIT_COUNT, random) else intermediateCells(random)).sorted()
     return RhythmQuestion(
         test = RhythmTest.MELODY,
         lines = listOf(RhythmLine.MELODY),
@@ -103,9 +103,9 @@ private fun snareQuestion(cellsPerBeat: Int, cells: Collection<Int>) = RhythmQue
     answer = cells.map { RhythmHit(RhythmLine.SNARE, it) }.toSet(),
 )
 
-/** 박에 맞는 소리와 박 사이의 소리가 다 있어야 둘을 가려 듣는다. */
-private fun beginnerCells(random: Random): List<Int> = generateSequence {
-    (0 until EIGHTH_CELLS).shuffled(random).take(BEGINNER_HIT_COUNT.random(random))
+/** 8분음표로 나눈 한 마디에서 고른 칸. 박에 맞는 소리와 박 사이의 소리가 다 있어야 둘을 가려 듣는다. */
+internal fun eighthCells(count: IntRange, random: Random): List<Int> = generateSequence {
+    (0 until EIGHTH_CELLS).shuffled(random).take(count.random(random))
 }.first { cells -> cells.any { it % EIGHTHS == 0 } && cells.any { it % EIGHTHS != 0 } }
 
 private fun intermediateCells(random: Random): List<Int> = generateSequence {
