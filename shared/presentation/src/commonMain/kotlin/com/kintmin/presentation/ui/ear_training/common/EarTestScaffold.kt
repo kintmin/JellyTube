@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -30,9 +31,13 @@ import com.kintmin.presentation.component.core.BottomActionButton
 import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
 import com.kintmin.presentation.layout.SideColumnWidth
 import com.kintmin.presentation.layout.isLandscapeWindow
+import com.kintmin.presentation.platform.screen.windowSize
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
 
-private val KEYBOARD_HEIGHT = 220.dp
+private val KEYBOARD_MAX_HEIGHT = 220.dp
+
+/** 짧은 창에서 건반이 문제의 글을 밀어내지 않게 한다. */
+private const val KEYBOARD_HEIGHT_RATIO = 0.3f
 
 /** 더 넓히면 화음을 한 손으로 짚을 수 없다. */
 private val KEYBOARD_MAX_WIDTH = 560.dp
@@ -56,6 +61,8 @@ internal fun EarTestScaffold(
     answer: (@Composable () -> Unit)? = null,
 ) {
     val isSideBySide = isLandscapeWindow()
+    val windowHeight = with(LocalDensity.current) { windowSize().height.toDp() }
+    val keyboardHeight = (windowHeight * KEYBOARD_HEIGHT_RATIO).coerceAtMost(KEYBOARD_MAX_HEIGHT)
     val topBar = @Composable {
         DetailTopAppBar(
             title = title,
@@ -126,7 +133,7 @@ internal fun EarTestScaffold(
         } else {
             Column(modifier = contentModifier) {
                 status(Modifier.weight(1f).fillMaxWidth())
-                answerPane(Modifier.fillMaxWidth(), Modifier.height(KEYBOARD_HEIGHT))
+                answerPane(Modifier.fillMaxWidth(), Modifier.height(keyboardHeight))
             }
         }
     }

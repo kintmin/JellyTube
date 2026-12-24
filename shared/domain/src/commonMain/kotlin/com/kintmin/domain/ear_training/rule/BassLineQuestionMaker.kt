@@ -21,7 +21,6 @@ private val FIRST_CHORDS = listOf(0, 1, 3, 5)
 /** 베이스 위에 얹는 세 음의 맨 아래 자리. 도에서 센 반음 수다. 가장 높은 베이스와도 떨어져야 낮은 음이 따로 들린다. */
 private val UPPER_BOTTOMS = 3..10
 
-/** 베이스 라인에 나올 수 있는 건반. */
 val BASS_LINE_KEYS: Set<Int> = NEXT_CHORDS.keys.map(::majorDegree).toSet()
 
 /** 앞 문제 [previous] 와 도의 높이도 움직임도 다른 다음 문제. */

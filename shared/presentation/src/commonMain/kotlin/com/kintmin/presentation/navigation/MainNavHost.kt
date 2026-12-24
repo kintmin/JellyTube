@@ -25,6 +25,8 @@ import com.kintmin.presentation.ui.audio_edit.navigation.navigateToAudioEditScre
 import com.kintmin.presentation.ui.karaoke_pitch.navigation.karaokePitchScreen
 import com.kintmin.presentation.ui.chord_studio.navigation.chordStudioScreen
 import com.kintmin.presentation.ui.chord_studio.navigation.navigateToChordStudioScreen
+import com.kintmin.presentation.ui.ear_training.bass_line_test.navigation.bassLineTestScreen
+import com.kintmin.presentation.ui.ear_training.bass_line_test.navigation.navigateToBassLineTestScreen
 import com.kintmin.presentation.ui.ear_training.navigation.earTrainingScreen
 import com.kintmin.presentation.ui.ear_training.navigation.navigateToEarTrainingScreen
 import com.kintmin.presentation.ui.ear_training.pitch_test.navigation.navigateToPitchTestScreen
@@ -410,8 +412,14 @@ fun MainNavHost(
             navigateToPitchTest = { test ->
                 navController.navigateToPitchTestScreen(test, singleTopRestoring)
             },
+            navigateToBassLineTest = {
+                navController.navigateToBassLineTestScreen(singleTopRestoring)
+            },
         )
         pitchTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        bassLineTestScreen(
             navigateToBack = { navController.popBackStack() },
         )
         karaokePitchScreen(

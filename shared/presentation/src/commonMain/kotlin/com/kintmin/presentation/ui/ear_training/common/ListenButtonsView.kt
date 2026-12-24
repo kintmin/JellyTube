@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.ear_training.common
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -53,6 +54,8 @@ private fun ListenButton(text: String, isSounding: Boolean, onClick: () -> Unit)
             .heightIn(min = 48.dp)
             .semantics { if (isSounding) stateDescription = "재생 중, 누르면 멈춤" },
         colors = JellyTubeButtonColors.secondary(),
+        // 기본 여백이면 폭 320dp 에서 두 버튼이 한 줄에 서지 못한다.
+        contentPadding = PaddingValues(horizontal = 16.dp),
         onClick = onClick,
     ) {
         Icon(
