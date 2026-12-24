@@ -8,7 +8,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 import kotlin.random.Random
+
+private const val SOL = 7
+private const val TI = 11
 
 class BassLineQuestionMakerTest {
 
@@ -23,13 +27,32 @@ class BassLineQuestionMakerTest {
     }
 
     @Test
-    fun `정답은 화음의 근음이고 그 위의 음들과 뚜렷이 떨어져 가장 낮게 울린다`() {
+    fun `정답은 가장 낮게 울리고 위의 음들과 뚜렷이 떨어진다`() {
         questions.forEach { question ->
             question.chords.forEach { chord ->
-                val bass = chord.first()
-                val aboveBass = chord.drop(1).map { (it - bass).mod(SEMITONES_PER_OCTAVE) }.toSet()
-                assertTrue("$question", aboveBass == setOf(0, 4, 7) || aboveBass == setOf(0, 3, 7))
-                assertTrue("$question", chord.drop(1).all { it - bass > Interval.PERFECT_FOURTH.semitones })
+                assertTrue("$question", chord.drop(1).all { it - chord.first() > Interval.PERFECT_FOURTH.semitones })
+            }
+        }
+    }
+
+    @Test
+    fun `시 위에는 딸림화음이 울리고 나머지는 베이스가 근음이다`() {
+        questions.forEach { question ->
+            question.chords.zip(question.answer) { chord, answer ->
+                val root = question.doMidi + if (answer == TI) SOL else answer
+                val aboveRoot = chord.map { (it - root).mod(SEMITONES_PER_OCTAVE) }.toSet()
+                assertTrue("$question", aboveRoot == setOf(0, 4, 7) || aboveRoot == setOf(0, 3, 7))
+            }
+        }
+    }
+
+    @Test
+    fun `도와 시, 시와 라 사이는 한 걸음으로 들린다`() {
+        questions.forEach { question ->
+            question.bass.zip(question.answer).zipWithNext { (from, fromKey), (to, toKey) ->
+                if (fromKey == TI || toKey == TI) {
+                    assertTrue("$question", abs(from - to) <= Interval.MAJOR_SECOND.semitones)
+                }
             }
         }
     }

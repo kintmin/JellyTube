@@ -47,7 +47,6 @@ import com.kintmin.presentation.component.piano.PianoKeyLayout
 import com.kintmin.presentation.component.piano.isWhiteKey
 import com.kintmin.presentation.component.piano.pianoBlackKey
 import com.kintmin.presentation.component.piano.pianoDisabledBlackKey
-import com.kintmin.presentation.component.piano.pianoDisabledWhiteKey
 import com.kintmin.presentation.component.piano.pianoPressedKey
 import com.kintmin.presentation.component.piano.pianoWhiteKey
 import com.kintmin.presentation.component.piano.pianoWrongKey
@@ -112,7 +111,7 @@ private fun PianoAnswerKey(
         PianoKeyState.IDLE -> if (key.isWhiteKey) pianoWhiteKey else pianoBlackKey
         PianoKeyState.CHOSEN, PianoKeyState.HIT, PianoKeyState.MISSED -> pianoPressedKey
         PianoKeyState.WRONG -> pianoWrongKey
-        PianoKeyState.EXCLUDED -> if (key.isWhiteKey) pianoDisabledWhiteKey else pianoDisabledBlackKey
+        PianoKeyState.EXCLUDED -> pianoDisabledBlackKey
     }
     val isDark = state == PianoKeyState.WRONG || state == PianoKeyState.IDLE && !key.isWhiteKey
     val content = if (isDark) pianoWhiteKey else pianoBlackKey

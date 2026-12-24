@@ -43,6 +43,13 @@ class BassLineSoundsTest {
 
     @Test
     fun `정답인 건반은 문제에서 울린 높이로 들린다`() {
-        assertEquals(question.bass, question.answer.map { question.soundOfKey(it).notes.single().midi })
+        val descending = BassLineQuestion(
+            doMidi = 60,
+            chords = listOf(listOf(60, 67, 72, 76), listOf(59, 67, 71, 74), listOf(57, 69, 72, 76), listOf(53, 69, 72, 77)),
+        )
+
+        listOf(question, descending).forEach { question ->
+            assertEquals(question.bass, question.answer.map { question.soundOfKey(it).notes.single().midi })
+        }
     }
 }

@@ -11,4 +11,3 @@ internal val pianoPressedKey = JellyTubePalette.seaBlue20
 internal val pianoWrongKey = JellyTubePalette.bloodyRed80
 
 internal val pianoDisabledBlackKey = JellyTubePalette.gray40
-internal val pianoDisabledWhiteKey = JellyTubePalette.gray60
