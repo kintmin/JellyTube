@@ -4,6 +4,8 @@ import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.PitchTest
 import com.kintmin.domain.ear_training.model.RhythmTest
 
+internal const val RELATIVE_PITCH_NAME = "상대 음감"
+internal const val INTERVAL_TEST_NAME = "음정"
 internal const val CHORD_LISTENING_NAME = "화음 듣기"
 internal const val CHORD_KIND_TEST_NAME = "화음 종류"
 internal const val CADENCE_TEST_NAME = "끝맺음"
@@ -34,7 +36,7 @@ internal val RhythmTest.summary: String
         RhythmTest.MELODY -> "멜로디 한 마디를 듣고 음이 시작한 칸을 채웁니다"
     }
 
-internal val PitchTest.senseName: String get() = if (isRelative) "상대 음감" else "절대 음감"
+internal val PitchTest.senseName: String get() = if (isRelative) RELATIVE_PITCH_NAME else "절대 음감"
 
 internal val PitchTest.amountName: String get() = if (isChord) "화음" else "한 음"
 
