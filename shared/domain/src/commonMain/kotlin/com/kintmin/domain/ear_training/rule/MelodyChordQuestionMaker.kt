@@ -24,6 +24,10 @@ private val TRIADS = listOf(
 )
 private val ROLES = listOf(ROOT, THIRD, FIFTH)
 
+/** 올라가는 반음과 내려가는 반음. */
+private val SEMITONE = setOf(1, SEMITONES_PER_OCTAVE - 1)
+private const val TRITONE = SEMITONES_PER_OCTAVE / 2
+
 /** 화음 밖의 음이 화음 안으로 움직이는 길. 가까운 쪽이 먼저고, 같으면 내려가는 쪽이 먼저다. */
 private val RESOLUTIONS = listOf(-1, 1, -2, 2)
 
@@ -66,11 +70,11 @@ private fun pairQuestion(level: EarTestLevel, doMidi: Int, random: Random): Melo
     )
 }
 
-/** [inside] 에는 들고 [outside] 에는 들지 않는 음. 초급은 [outside] 와 반음으로 부딪치는 것, 중급은 부딪치지 않는 것이다. */
+/** [inside] 에는 들고 [outside] 에는 들지 않는 음. 초급은 [outside] 와 반음으로 부딪치는 것, 중급은 반음으로도 세온음으로도 부딪치지 않는 것이다. */
 private fun melodiesOf(level: EarTestLevel, inside: ProgressionChord, outside: ProgressionChord): List<Int> =
     (inside.toneClasses - outside.toneClasses.toSet()).filter { melody ->
-        val clashes = stepInto(outside, melody) in listOf(-1, 1)
-        clashes == (level == EarTestLevel.BEGINNER)
+        val distances = outside.toneClasses.map { (melody - it).mod(SEMITONES_PER_OCTAVE) }
+        if (level == EarTestLevel.BEGINNER) distances.any { it in SEMITONE } else distances.none { it in SEMITONE + TRITONE }
     }
 
 private fun roleQuestion(doMidi: Int, random: Random): MelodyChordQuestion {

@@ -9,23 +9,26 @@ import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 import com.kintmin.musictheory.Scale
 
-/** 멜로디가 놓이는 가장 낮은 자리. 도에서 센 반음 수다. 풀리느라 내려가도 화음의 가장 높은 음보다 높다. */
-private const val MELODY_BOTTOM = 19
+/** 멜로디가 놓이는 한 옥타브. 도를 따라 올리면 조에 따라 귀에 거슬리게 높아진다. */
+private val MELODY_RANGE = 67 until 67 + SEMITONES_PER_OCTAVE
+
+/** 화음의 근음이 놓이는 한 옥타브. 풀리느라 내려간 멜로디도 화음의 가장 높은 음보다 높다. */
+private val ROOT_RANGE = 46 until 46 + SEMITONES_PER_OCTAVE
 
 fun MelodyChordQuestion.soundOf(part: EarTestPart): EarTestSound = when (part) {
     EarTestPart.WHOLE -> earTestSoundOf(leadIn = { if (asksRole) playCadence(doMidi) }) { playQuestion(this@soundOf) }
     EarTestPart.QUESTION -> earTestSoundOf { playQuestion(this@soundOf) }
     EarTestPart.SOLUTION -> earTestSoundOf {
-        val (inside, outside) = chords.partition { melody in it.toneClasses }
-        inside.forEach { chord ->
-            chord.toneClasses.map { melodyMidiOf(it) }.sorted().forEach { play(listOf(it), beats = 1) }
-            rest()
-            playOverChord(voicingOf(chord), listOf(melodyMidiOf(melody)))
-            rest()
-        }
-        outside.forEach { chord ->
-            val from = melodyMidiOf(melody)
-            playOverChord(voicingOf(chord), listOf(from, from + stepInto(chord, melody)))
+        val melodyMidi = melodyMidiOf(melody)
+        chords.forEachIndexed { index, chord ->
+            if (index > 0) rest()
+            if (melody in chord.toneClasses) {
+                chord.toneClasses.map { melodyMidiOf(it) }.sorted().forEach { playMelody(it, beats = 1) }
+                rest()
+                playOverChord(voicingOf(chord), listOf(melodyMidi))
+            } else {
+                playOverChord(voicingOf(chord), listOf(melodyMidi, melodyMidi + stepInto(chord, melody)))
+            }
         }
     }
 }
@@ -48,10 +51,15 @@ private fun EarTestLine.playQuestion(question: MelodyChordQuestion) = question.c
     playOverChord(question.voicingOf(chord), listOf(question.melodyMidiOf(question.melody)))
 }
 
-private fun MelodyChordQuestion.voicingOf(chord: ProgressionChord): List<Int> = voicingsOf(doMidi, listOf(chord.tones)).single()
+private fun MelodyChordQuestion.voicingOf(chord: ProgressionChord): List<Int> {
+    val rootMidi = midiIn(ROOT_RANGE, chord.root)
+    return chord.kind.voicing.map { rootMidi + it.semitones }
+}
 
-private fun MelodyChordQuestion.melodyMidiOf(tone: Int): Int =
-    doMidi + MELODY_BOTTOM + (tone - MELODY_BOTTOM).mod(SEMITONES_PER_OCTAVE)
+private fun MelodyChordQuestion.melodyMidiOf(tone: Int): Int = midiIn(MELODY_RANGE, tone)
+
+private fun MelodyChordQuestion.midiIn(octave: IntRange, tone: Int): Int =
+    octave.first { (it - doMidi - tone).mod(SEMITONES_PER_OCTAVE) == 0 }
 
 /** 화음의 음 [tone] 에서 음계를 한 칸 올라간 음. 3화음은 음계를 한 칸씩 건너뛰어 쌓으므로 늘 화음 밖이다. */
 private fun stepAbove(tone: Int): Int = Scale.IONIAN.degrees.map { it.semitones }.let { it[(it.indexOf(tone) + 1) % it.size] }

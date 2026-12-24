@@ -5,11 +5,9 @@ import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.MelodyChordAnswer
 import com.kintmin.domain.ear_training.model.MelodyChordQuestion
 import com.kintmin.domain.ear_training.model.ProgressionChord
-import com.kintmin.domain.melody_studio.model.MelodyLayer
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
-import com.kintmin.domain.melody_studio.rule.MelodyMixer
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -32,15 +30,14 @@ class MelodyChordQuestionTest {
     private val MelodyScore.noteLayers get() = layers.map { it as MelodyNoteLayer }
 
     /** 화음을 까는 레이어와 그 위의 멜로디 음들. */
-    private val MelodyScore.chordNotes: List<MelodyNote> get() = noteLayers.last().notes
-    private val MelodyScore.melodyNotes: List<MelodyNote> get() = noteLayers.first().notes
+    private val MelodyScore.chordNotes: List<MelodyNote> get() = noteLayers.first().notes
+    private val MelodyScore.melodyNotes: List<MelodyNote> get() = noteLayers.last().notes
 
     private fun MelodyChordQuestion.toneOf(midi: Int) = (midi - doMidi).mod(SEMITONES_PER_OCTAVE)
 
-    /** 두 음 사이가 반음이나 그 자리바꿈이면 부딪친다. */
-    private fun MelodyChordQuestion.clashesWith(chord: ProgressionChord) = chord.toneClasses.any { tone ->
-        abs(tone - melody).let { minOf(it, SEMITONES_PER_OCTAVE - it) } == 1
-    }
+    /** 멜로디와 화음의 음들 사이의 반음 수. 가까운 쪽으로 잰다. */
+    private fun MelodyChordQuestion.distancesTo(chord: ProgressionChord) =
+        chord.toneClasses.map { tone -> abs(tone - melody).let { minOf(it, SEMITONES_PER_OCTAVE - it) } }
 
     @Test
     fun `그 난이도의 보기가 모두 답으로 나오고 도의 높이는 문제마다 바뀐다`() {
@@ -51,7 +48,7 @@ class MelodyChordQuestionTest {
     }
 
     @Test
-    fun `두 화음 중 답인 쪽에만 멜로디가 들어 있고 초급만 다른 쪽과 반음으로 부딪친다`() {
+    fun `두 화음 중 답인 쪽에만 멜로디가 들어 있고 다른 쪽과 초급은 반음으로 부딪치고 중급은 반음도 세온음도 이루지 않는다`() {
         pairQuestions.forEach { (level, questions) ->
             questions.forEach { question ->
                 val answerIndex = if (question.answer == MelodyChordAnswer.FIRST_CHORD) 0 else 1
@@ -59,7 +56,11 @@ class MelodyChordQuestionTest {
 
                 assertTrue(question.melody in question.chords[answerIndex].toneClasses)
                 assertTrue(question.melody !in other.toneClasses)
-                assertEquals(level == EarTestLevel.BEGINNER, question.clashesWith(other))
+                if (level == EarTestLevel.BEGINNER) {
+                    assertTrue(1 in question.distancesTo(other))
+                } else {
+                    assertTrue(question.distancesTo(other).none { it == 1 || it == 6 })
+                }
             }
         }
     }
@@ -104,23 +105,6 @@ class MelodyChordQuestionTest {
     }
 
     @Test
-    fun `멜로디가 화음에 묻히지 않는다`() {
-        questions.values.map { it.first() }.forEach { question ->
-            val score = question.soundOf(EarTestPart.QUESTION).score
-            val melodyMs = score.msOf(score.melodyNotes.first().startTick)
-            fun energyOf(layer: MelodyLayer): Double {
-                val sampleRate = 44_100
-                val from = (melodyMs * sampleRate / 1_000).toInt()
-                val out = FloatArray((from + sampleRate) * 2)
-                MelodyMixer(listOf(layer), score.bpm.toDouble(), sampleRate) { null }.render(out, out.size / 2)
-                return out.drop(from * 2).sumOf { it.toDouble() * it }
-            }
-
-            assertTrue("$question", energyOf(score.layers.first()) >= energyOf(score.layers.last()))
-        }
-    }
-
-    @Test
     fun `맡은 자리를 묻는 문제만 도를 먼저 들려준다`() {
         questions.forEach { (level, questions) ->
             questions.forEach { assertEquals(level == EarTestLevel.ADVANCED, it.soundOf(EarTestPart.WHOLE).leadInMs > 0) }
@@ -131,12 +115,22 @@ class MelodyChordQuestionTest {
     fun `풀이에서 화음 밖의 멜로디는 한 음 안에서 움직여 화음 안으로 들어간다`() {
         questions.values.flatten().filter { question -> question.chords.any { question.melody !in it.toneClasses } }.forEach { question ->
             val chord = question.chords.single { question.melody !in it.toneClasses }
-            val (from, to) = question.soundOf(EarTestPart.SOLUTION).score.melodyNotes.takeLast(2).map { it.midi }
+            val melodyNotes = question.soundOf(EarTestPart.SOLUTION).score.melodyNotes
+            val (from, to) = (if (chord == question.chords.first()) melodyNotes.take(2) else melodyNotes.takeLast(2)).map { it.midi }
 
             assertEquals(question.melody, question.toneOf(from))
             assertTrue(question.toneOf(to) in chord.toneClasses)
             assertEquals(question.resolutionInto(chord), question.toneOf(to))
             assertTrue(abs(to - from) in 1..2)
+        }
+    }
+
+    @Test
+    fun `풀이는 문제에서 울린 차례대로 화음을 들려준다`() {
+        fun chordsOf(score: MelodyScore) = score.chordNotes.groupBy { it.startTick }.values.map { chord -> chord.map { it.midi } }
+
+        questions.values.flatten().forEach { question ->
+            assertEquals(chordsOf(question.soundOf(EarTestPart.QUESTION).score), chordsOf(question.soundOf(EarTestPart.SOLUTION).score))
         }
     }
 

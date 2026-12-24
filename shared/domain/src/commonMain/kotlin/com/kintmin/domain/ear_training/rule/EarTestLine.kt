@@ -9,9 +9,6 @@ import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 
 private const val BPM = 110
 
-/** 네 음이 함께 울리는 화음이 그 위의 멜로디 한 음보다 커지지 않는 크기. */
-private const val CHORD_VOLUME = 0.4f
-
 /** 도를 알려 줄 때 도가 놓이는 자리. 열두 조가 한 번씩 든다. */
 internal val DO_RANGE = 55 until 55 + SEMITONES_PER_OCTAVE
 
@@ -27,7 +24,7 @@ private val CADENCE = listOf(
 internal class EarTestLine {
 
     private val notes = mutableListOf<MelodyNote>()
-    private val chordNotes = mutableListOf<MelodyNote>()
+    private val melodyNotes = mutableListOf<MelodyNote>()
 
     var tick = 0
         private set
@@ -38,13 +35,19 @@ internal class EarTestLine {
             bpm = BPM,
             layers = listOf(
                 MelodyNoteLayer(MelodyInstrument.SOFT_LEAD, notes.toList()),
-                MelodyNoteLayer(MelodyInstrument.BASS, chordNotes.toList(), volume = CHORD_VOLUME),
+                // 삼각파는 배음이 적어 높은 음도 날카롭지 않다.
+                MelodyNoteLayer(MelodyInstrument.BASS, melodyNotes.toList()),
             ).filter { it.hasSound },
         )
 
-    fun play(midis: List<Int>, beats: Int) {
+    fun play(midis: List<Int>, beats: Int) = write(notes, midis, beats)
+
+    /** 화음과 갈라 들리는 멜로디의 음색으로 낸다. */
+    fun playMelody(midi: Int, beats: Int) = write(melodyNotes, listOf(midi), beats)
+
+    private fun write(into: MutableList<MelodyNote>, midis: List<Int>, beats: Int) {
         val length = beats * MelodyNote.TICKS_PER_BEAT
-        midis.forEach { notes += MelodyNote(startTick = tick, lengthTick = length, midi = it) }
+        midis.forEach { into += MelodyNote(startTick = tick, lengthTick = length, midi = it) }
         tick += length
     }
 
@@ -52,8 +55,8 @@ internal class EarTestLine {
     fun playOverChord(chord: List<Int>, melodies: List<Int>) {
         val from = tick
         rest()
-        melodies.forEach { play(listOf(it), beats = 3) }
-        chord.forEach { chordNotes += MelodyNote(startTick = from, lengthTick = tick - from, midi = it) }
+        melodies.forEach { playMelody(it, beats = 3) }
+        chord.forEach { notes += MelodyNote(startTick = from, lengthTick = tick - from, midi = it) }
     }
 
     fun rest() {
