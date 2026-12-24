@@ -1,7 +1,9 @@
 package com.kintmin.presentation.ui.ear_training.rhythm_test
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
 import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.RhythmHit
@@ -13,6 +15,7 @@ import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.port.playback.PlaybackController
 import com.kintmin.presentation.ui.ear_training.common.EarTestPlayer
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
+import com.kintmin.presentation.ui.ear_training.rhythm_test.navigation.RhythmTestScreenRoute
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,11 +23,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 class RhythmTestViewModel(
+    savedStateHandle: SavedStateHandle,
     melodyPlayer: MelodyPlayer,
     playbackController: PlaybackController,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(RhythmTestUiState.of(EarTestLevel.BEGINNER))
+    private val test = savedStateHandle.toRoute<RhythmTestScreenRoute>().test
+
+    private val _uiState = MutableStateFlow(RhythmTestUiState.of(test, EarTestLevel.BEGINNER))
     val uiState: StateFlow<RhythmTestUiState> = _uiState.asStateFlow()
 
     private val player = EarTestPlayer(viewModelScope, melodyPlayer, playbackController) { sounding ->
@@ -54,7 +60,7 @@ class RhythmTestViewModel(
     }
 
     private fun selectLevel(level: EarTestLevel) {
-        if (_uiState.value.phase == Phase.READY) _uiState.value = RhythmTestUiState.of(level)
+        if (_uiState.value.phase == Phase.READY) _uiState.value = RhythmTestUiState.of(test, level)
     }
 
     private fun proceed() {
@@ -80,7 +86,7 @@ class RhythmTestViewModel(
             Phase.GRADED -> {
                 _uiState.update {
                     it.copy(
-                        question = nextRhythmQuestion(it.level, previous = it.question),
+                        question = nextRhythmQuestion(test, it.level, previous = it.question),
                         phase = Phase.ANSWERING,
                         chosenHits = emptySet(),
                     )

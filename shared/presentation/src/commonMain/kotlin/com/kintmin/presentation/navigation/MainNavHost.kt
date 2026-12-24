@@ -442,8 +442,8 @@ fun MainNavHost(
             navigateToMelodyVariationTest = {
                 navController.navigateToMelodyVariationTestScreen(singleTopRestoring)
             },
-            navigateToRhythmTest = {
-                navController.navigateToRhythmTestScreen(singleTopRestoring)
+            navigateToRhythmTest = { test ->
+                navController.navigateToRhythmTestScreen(test, singleTopRestoring)
             },
         )
         pitchTestScreen(

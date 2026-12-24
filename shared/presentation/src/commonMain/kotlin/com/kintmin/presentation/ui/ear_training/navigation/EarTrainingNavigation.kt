@@ -5,6 +5,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptions
 import androidx.navigation.compose.composable
 import com.kintmin.domain.ear_training.model.PitchTest
+import com.kintmin.domain.ear_training.model.RhythmTest
 import com.kintmin.presentation.ui.ear_training.EarTrainingScreen
 import kotlinx.serialization.Serializable
 
@@ -22,7 +23,7 @@ fun NavGraphBuilder.earTrainingScreen(
     navigateToProgressionTest: () -> Unit,
     navigateToMelodyChordTest: () -> Unit,
     navigateToMelodyVariationTest: () -> Unit,
-    navigateToRhythmTest: () -> Unit,
+    navigateToRhythmTest: (RhythmTest) -> Unit,
 ) {
     composable<EarTrainingScreenRoute> {
         EarTrainingScreen(
