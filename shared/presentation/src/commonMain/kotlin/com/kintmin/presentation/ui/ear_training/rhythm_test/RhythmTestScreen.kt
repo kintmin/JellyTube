@@ -17,6 +17,7 @@ import com.kintmin.domain.ear_training.model.RhythmTest
 import com.kintmin.domain.ear_training.rule.feature
 import com.kintmin.domain.ear_training.rule.nextRhythmQuestion
 import com.kintmin.presentation.ui.ear_training.RHYTHM_LISTENING_NAME
+import com.kintmin.presentation.ui.ear_training.common.CountdownView
 import com.kintmin.presentation.ui.ear_training.common.EarTestScaffold
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
 import com.kintmin.presentation.ui.ear_training.common.LevelChipsView

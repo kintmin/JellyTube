@@ -33,6 +33,8 @@ import com.kintmin.presentation.ui.ear_training.chord_kind_test.navigation.chord
 import com.kintmin.presentation.ui.ear_training.chord_kind_test.navigation.navigateToChordKindTestScreen
 import com.kintmin.presentation.ui.ear_training.melody_chord_test.navigation.melodyChordTestScreen
 import com.kintmin.presentation.ui.ear_training.melody_chord_test.navigation.navigateToMelodyChordTestScreen
+import com.kintmin.presentation.ui.ear_training.melody_dictation_test.navigation.melodyDictationTestScreen
+import com.kintmin.presentation.ui.ear_training.melody_dictation_test.navigation.navigateToMelodyDictationTestScreen
 import com.kintmin.presentation.ui.ear_training.melody_variation_test.navigation.melodyVariationTestScreen
 import com.kintmin.presentation.ui.ear_training.melody_variation_test.navigation.navigateToMelodyVariationTestScreen
 import com.kintmin.presentation.ui.ear_training.navigation.earTrainingScreen
@@ -442,6 +444,9 @@ fun MainNavHost(
             navigateToMelodyVariationTest = {
                 navController.navigateToMelodyVariationTestScreen(singleTopRestoring)
             },
+            navigateToMelodyDictationTest = {
+                navController.navigateToMelodyDictationTestScreen(singleTopRestoring)
+            },
             navigateToRhythmTest = { test ->
                 navController.navigateToRhythmTestScreen(test, singleTopRestoring)
             },
@@ -465,6 +470,9 @@ fun MainNavHost(
             navigateToBack = { navController.popBackStack() },
         )
         melodyVariationTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        melodyDictationTestScreen(
             navigateToBack = { navController.popBackStack() },
         )
         rhythmTestScreen(

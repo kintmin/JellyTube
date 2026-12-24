@@ -20,6 +20,7 @@ import com.kintmin.presentation.ui.ear_training.bass_line_test.BassLineTestViewM
 import com.kintmin.presentation.ui.ear_training.cadence_test.CadenceTestViewModel
 import com.kintmin.presentation.ui.ear_training.chord_kind_test.ChordKindTestViewModel
 import com.kintmin.presentation.ui.ear_training.melody_chord_test.MelodyChordTestViewModel
+import com.kintmin.presentation.ui.ear_training.melody_dictation_test.MelodyDictationTestViewModel
 import com.kintmin.presentation.ui.ear_training.melody_variation_test.MelodyVariationTestViewModel
 import com.kintmin.presentation.ui.ear_training.pitch_test.PitchTestViewModel
 import com.kintmin.presentation.ui.ear_training.progression_test.ProgressionTestViewModel
@@ -141,6 +142,7 @@ val presentationModule: Module = module {
     viewModelOf(::ProgressionTestViewModel)
     viewModelOf(::MelodyChordTestViewModel)
     viewModelOf(::MelodyVariationTestViewModel)
+    viewModelOf(::MelodyDictationTestViewModel)
     viewModelOf(::RhythmTestViewModel)
     viewModelOf(::MelodyShelfViewModel)
     factoryOf(::MelodyMaterialLoader)

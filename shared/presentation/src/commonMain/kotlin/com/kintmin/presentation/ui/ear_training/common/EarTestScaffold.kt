@@ -35,7 +35,7 @@ import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
 import kotlin.math.roundToInt
 
 /** 듣기 버튼과 답을 뺀 높이에서 답을 고르는 자리가 가질 수 있는 몫. 짧은 창에서 문제의 글을 밀어내지 않게 한다. */
-private const val CHOICES_MAX_HEIGHT_RATIO = 0.6f
+internal const val CHOICES_MAX_HEIGHT_RATIO = 0.6f
 
 /** 더 넓히면 화음을 한 손으로 짚을 수 없다. */
 private val CHOICES_MAX_WIDTH = 560.dp
@@ -57,6 +57,7 @@ internal fun EarTestScaffold(
     choices: @Composable (Modifier) -> Unit,
     aboveChoices: (@Composable () -> Unit)? = null,
     spokenStatusDescription: String = statusDescription,
+    choicesMaxHeightRatio: Float = CHOICES_MAX_HEIGHT_RATIO,
 ) {
     val isSideBySide = isLandscapeWindow()
     val topBar = @Composable {
@@ -136,6 +137,7 @@ internal fun EarTestScaffold(
                 status = { status(Modifier.fillMaxSize()) },
                 controls = controls,
                 choices = { choicesPane(Modifier) },
+                choicesMaxHeightRatio = choicesMaxHeightRatio,
             )
         }
     }
@@ -147,13 +149,14 @@ private fun StackedPanes(
     status: @Composable () -> Unit,
     controls: @Composable () -> Unit,
     choices: @Composable () -> Unit,
+    choicesMaxHeightRatio: Float,
     modifier: Modifier = Modifier,
 ) {
     Layout(contents = listOf(status, controls, choices), modifier = modifier) { (statusPart, controlsPart, choicesPart), constraints ->
         val width = constraints.maxWidth
         val controlsPane = controlsPart.single().measure(Constraints(minWidth = width, maxWidth = width, maxHeight = constraints.maxHeight))
         val left = constraints.maxHeight - controlsPane.height
-        val choicesMaxHeight = (left * CHOICES_MAX_HEIGHT_RATIO).roundToInt()
+        val choicesMaxHeight = (left * choicesMaxHeightRatio).roundToInt()
         val choicesPane = choicesPart.single().measure(Constraints(maxWidth = width, maxHeight = choicesMaxHeight))
         val statusPane = statusPart.single().measure(Constraints.fixed(width, left - choicesPane.height))
         layout(width, constraints.maxHeight) {
