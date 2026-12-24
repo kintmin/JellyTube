@@ -8,7 +8,6 @@ private const val BLACK_KEY_WIDTH_RATIO = 0.6f
 private val WHITE_KEY_CLASSES = PitchLetter.entries.map { it.semitones }.toSet()
 internal val Int.isWhiteKey: Boolean get() = mod(Pitch.SEMITONES_PER_OCTAVE) in WHITE_KEY_CLASSES
 
-/** 건반 번호 [range] 를 [width] 에 늘어놓은 자리. */
 internal class PianoKeyLayout(range: IntRange, width: Float) {
 
     val whites = range.filter { it.isWhiteKey }

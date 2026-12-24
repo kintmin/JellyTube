@@ -10,5 +10,4 @@ internal val pianoPressedKey = JellyTubePalette.seaBlue20
 /** 틀리게 고른 건반. 검은건반과는 가까워 그 위에 표시를 함께 얹는다. */
 internal val pianoWrongKey = JellyTubePalette.bloodyRed80
 
-/** 고를 수 없는 검은건반. */
 internal val pianoDisabledBlackKey = JellyTubePalette.gray40

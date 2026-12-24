@@ -57,6 +57,5 @@ private val majorDegrees = Scale.IONIAN.degrees.map { it.semitones }
 internal fun majorDegree(index: Int): Int =
     majorDegrees[index % majorDegrees.size] + index / majorDegrees.size * SEMITONES_PER_OCTAVE
 
-/** 이 테스트에 나올 수 있는 건반. */
 val PitchTest.keys: Set<Int>
     get() = if (isRelative) Scale.IONIAN.pitchClasses else (0 until SEMITONES_PER_OCTAVE).toSet()
