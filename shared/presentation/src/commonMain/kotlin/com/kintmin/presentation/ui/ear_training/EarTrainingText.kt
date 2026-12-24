@@ -3,6 +3,8 @@ package com.kintmin.presentation.ui.ear_training
 import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.PitchTest
 import com.kintmin.domain.ear_training.model.RhythmTest
+import com.kintmin.domain.ear_training.model.Tonality
+import com.kintmin.presentation.ui.ear_training.common.tonicName
 
 internal const val RELATIVE_PITCH_NAME = "상대 음감"
 internal const val INTERVAL_TEST_NAME = "음정"
@@ -44,14 +46,17 @@ internal val PitchTest.summary: String
     get() = when (this) {
         PitchTest.ABSOLUTE_NOTE -> "음 하나를 듣고 바로 맞힙니다"
         PitchTest.ABSOLUTE_CHORD -> "함께 울리는 음 ${noteCount}개를 모두 맞힙니다"
-        PitchTest.RELATIVE_NOTE -> "도를 듣고, 이어지는 음의 계이름을 맞힙니다"
-        PitchTest.RELATIVE_CHORD -> "도를 듣고, 함께 울리는 음 ${noteCount}개의 계이름을 모두 맞힙니다"
+        PitchTest.RELATIVE_NOTE -> "기준이 되는 음을 듣고, 이어지는 음의 계이름을 맞힙니다"
+        PitchTest.RELATIVE_CHORD -> "기준이 되는 음을 듣고, 함께 울리는 음 ${noteCount}개의 계이름을 모두 맞힙니다"
     }
 
 /** 시작하기 전에 알아야 풀 수 있는 것. */
-internal val PitchTest.guide: String
-    get() = if (isRelative) {
-        "$summary.\n도의 높이는 문제마다 바뀝니다. 건반의 도를 방금 들은 도로 생각하고 고르세요."
-    } else {
-        "$summary.\n높은 도와 낮은 도는 가리지 않습니다."
+internal fun PitchTest.guideIn(tonality: Tonality): String =
+    if (isRelative) "$summary.\n${tonality.keyboardGuide}" else "$summary.\n높은 도와 낮은 도는 가리지 않습니다."
+
+/** 으뜸음을 듣고 건반에서 계이름을 고르는 법. */
+internal val Tonality.keyboardGuide: String
+    get() {
+        val leading = if (this == Tonality.MINOR) "\n단조의 으뜸음은 라입니다. 솔은 그대로도, 반음 올린 솔♯으로도 나옵니다." else ""
+        return "${tonicName}의 높이는 문제마다 바뀝니다. 건반의 ${tonicName}를 방금 들은 ${tonicName}로 생각하고 고르세요.$leading"
     }

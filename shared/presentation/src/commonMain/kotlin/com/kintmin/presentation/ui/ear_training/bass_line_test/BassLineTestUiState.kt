@@ -2,8 +2,10 @@ package com.kintmin.presentation.ui.ear_training.bass_line_test
 
 import com.kintmin.domain.ear_training.model.BassLineQuestion
 import com.kintmin.domain.ear_training.model.EarTestPart
-import com.kintmin.domain.ear_training.rule.BASS_LINE_KEYS
+import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.domain.ear_training.rule.BASS_LINE_LENGTH
+import com.kintmin.domain.ear_training.rule.bassLineKeys
+import com.kintmin.domain.ear_training.rule.nextBassLineQuestion
 import com.kintmin.presentation.ui.ear_training.common.AnswerMark
 import com.kintmin.presentation.ui.ear_training.common.AnswerSlot
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState
@@ -20,7 +22,7 @@ data class BassLineTestUiState(
     override val correctCount: Int = 0,
 ) : EarTestUiState {
 
-    override val hasLeadIn: Boolean get() = true
+    override val leadInTonality: Tonality? get() = question.tonality
 
     override val isCorrect: Boolean get() = chosenKeys == question.answer
 
@@ -43,9 +45,11 @@ data class BassLineTestUiState(
             AnswerSlot(choice = key, isNext = index == nextSlot, answer = question.answer[index].takeIf { phase == Phase.GRADED })
         }
 
-    fun keyStateOf(key: Int): AnswerMark = if (key in BASS_LINE_KEYS) AnswerMark.IDLE else AnswerMark.EXCLUDED
+    fun keyStateOf(key: Int): AnswerMark = if (key in question.tonality.bassLineKeys) AnswerMark.IDLE else AnswerMark.EXCLUDED
 
     companion object {
         val EMPTY_KEYS: List<Int?> = List(BASS_LINE_LENGTH) { null }
+
+        fun of(tonality: Tonality) = BassLineTestUiState(nextBassLineQuestion(tonality, previous = null))
     }
 }

@@ -1,7 +1,8 @@
 package com.kintmin.presentation.ui.ear_training.bass_line_test
 
 import com.kintmin.domain.ear_training.model.EarTestPart
-import com.kintmin.domain.ear_training.rule.BASS_LINE_KEYS
+import com.kintmin.domain.ear_training.model.Tonality
+import com.kintmin.domain.ear_training.rule.bassLineKeys
 import com.kintmin.domain.ear_training.rule.soundOf
 import com.kintmin.domain.ear_training.rule.soundOfKey
 import com.kintmin.domain.melody_studio.model.MelodyScore
@@ -76,9 +77,22 @@ class BassLineTestViewModelTest {
     fun `나오지 않는 건반은 칸을 채우지 않는다`() {
         proceed()
 
-        press(*((0..11) - BASS_LINE_KEYS).toIntArray())
+        press(*((0..11) - Tonality.MAJOR.bassLineKeys).toIntArray())
 
         assertTrue(state.chosenKeys.all { it == null })
+    }
+
+    @Test
+    fun `장조와 단조는 시작하기 전에만 바뀌고 고른 조로 계속 문제가 나온다`() {
+        viewModel.sendIntent(BassLineTestIntent.OnSelectTonality(Tonality.MINOR))
+        proceed()
+        viewModel.sendIntent(BassLineTestIntent.OnSelectTonality(Tonality.MAJOR))
+        assertEquals(Tonality.MINOR, state.question.tonality)
+
+        press(*state.question.answer.toIntArray())
+        proceed()
+        proceed()
+        assertEquals(Tonality.MINOR, state.question.tonality)
     }
 
     @Test

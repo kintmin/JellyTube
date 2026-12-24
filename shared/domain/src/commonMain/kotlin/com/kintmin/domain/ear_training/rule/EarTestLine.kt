@@ -1,6 +1,7 @@
 package com.kintmin.domain.ear_training.rule
 
 import com.kintmin.domain.ear_training.model.EarTestSound
+import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
@@ -12,18 +13,19 @@ private const val BPM = 110
 /** 멜로디를 얹을 때 화음의 크기. 귀로 듣고 맞췄다. */
 private const val CHORD_VOLUME_UNDER_MELODY = 0.7f
 
-/** 도를 알려 줄 때 도가 놓이는 자리. 열두 조가 한 번씩 든다. */
+/** 으뜸음을 알려 줄 때 으뜸음이 놓이는 자리. 열두 조가 한 번씩 든다. */
 internal val DO_RANGE = 55 until 55 + SEMITONES_PER_OCTAVE
 
-/** 으뜸화음, 버금딸림화음, 딸림화음, 으뜸화음. 베이스 위의 세 음이 가장 가깝게 움직인다. 도에서 센 반음 수다. */
-private val CADENCE = listOf(
-    listOf(-12, 0, 4, 7),
-    listOf(-7, 0, 5, 9),
-    listOf(-5, -1, 2, 7),
-    listOf(-12, 0, 4, 7),
-)
+/** 으뜸화음, 버금딸림화음, 딸림화음, 으뜸화음. 베이스 위의 세 음이 가장 가깝게 움직인다. 으뜸음에서 센 반음 수다. */
+private val Tonality.cadence: List<List<Int>>
+    get() {
+        val third = scale.degrees[2].semitones
+        val sixth = scale.degrees[5].semitones
+        val tonic = listOf(-12, 0, third, 7)
+        return listOf(tonic, listOf(-7, 0, 5, sixth), listOf(-5, -1, 2, 7), tonic)
+    }
 
-internal fun tonicChordOf(doMidi: Int): List<Int> = CADENCE.first().map { doMidi + it }
+internal fun tonicChordOf(tonicMidi: Int, tonality: Tonality): List<Int> = tonality.cadence.first().map { tonicMidi + it }
 
 /** 차례로 울릴 음을 이어 적는다. */
 internal class EarTestLine {
@@ -84,23 +86,23 @@ internal class EarTestLine {
         playChords(chords)
     }
 
-    /** 화음만 들려주면 어느 음이 도인지 모를 수 있어 도를 따로 한 번 더 울린다. */
-    fun playCadence(doMidi: Int) {
-        CADENCE.forEach { chord -> play(chord.map { doMidi + it }, beats = 1) }
+    /** 화음만 들려주면 어느 음이 으뜸음인지 모를 수 있어 따로 한 번 더 울린다. */
+    fun playCadence(tonicMidi: Int, tonality: Tonality) {
+        tonality.cadence.forEach { chord -> play(chord.map { tonicMidi + it }, beats = 1) }
         rest()
-        play(listOf(doMidi), beats = 2)
+        play(listOf(tonicMidi), beats = 2)
         rest()
     }
 
-    /** 끝맺음을 묻는 문제의 도. [playCadence] 는 그 자체가 바른마침이라 정답 하나를 먼저 들려주는 셈이 된다. */
-    fun playTonic(doMidi: Int) {
-        play(tonicChordOf(doMidi), beats = 2)
-        play(listOf(doMidi), beats = 2)
+    /** 끝맺음을 묻는 문제의 으뜸음. [playCadence] 는 그 자체가 바른마침이라 정답 하나를 먼저 들려주는 셈이 된다. */
+    fun playTonic(tonicMidi: Int, tonality: Tonality) {
+        play(tonicChordOf(tonicMidi, tonality), beats = 2)
+        play(listOf(tonicMidi), beats = 2)
         rest()
     }
 }
 
-/** [leadIn] 이 도를 알려 주는 소리이고 [write] 가 문제다. */
+/** [leadIn] 이 으뜸음을 알려 주는 소리이고 [write] 가 문제다. */
 internal fun earTestSoundOf(leadIn: EarTestLine.() -> Unit = {}, write: EarTestLine.() -> Unit): EarTestSound {
     val line = EarTestLine().apply(leadIn)
     val leadInTick = line.tick

@@ -2,9 +2,10 @@ package com.kintmin.presentation.ui.ear_training.pitch_test
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
-import com.kintmin.domain.ear_training.model.PitchTest
 import com.kintmin.domain.ear_training.model.EarTestPart
-import com.kintmin.domain.ear_training.rule.keys
+import com.kintmin.domain.ear_training.model.PitchTest
+import com.kintmin.domain.ear_training.model.Tonality
+import com.kintmin.domain.ear_training.rule.keysIn
 import com.kintmin.domain.ear_training.rule.soundOf
 import com.kintmin.domain.ear_training.rule.soundOfKey
 import com.kintmin.domain.melody_studio.model.MelodyScore
@@ -75,6 +76,20 @@ class PitchTestViewModelTest {
     }
 
     @Test
+    fun `장조와 단조는 시작하기 전에만 바뀌고 고른 조로 계속 문제가 나온다`() {
+        val viewModel = viewModel(PitchTest.RELATIVE_NOTE)
+        viewModel.sendIntent(PitchTestIntent.OnSelectTonality(Tonality.MINOR))
+        viewModel.proceed()
+        viewModel.sendIntent(PitchTestIntent.OnSelectTonality(Tonality.MAJOR))
+        assertEquals(Tonality.MINOR, viewModel.state.question.tonality)
+
+        viewModel.choose(viewModel.state.question.answer)
+        viewModel.proceed()
+        viewModel.proceed()
+        assertEquals(Tonality.MINOR, viewModel.state.question.tonality)
+    }
+
+    @Test
     fun `누르기 전에는 소리를 내지 않고 누르면 듣던 곡을 멈추고 문제를 들려준다`() {
         every { playbackController.isPlaying } returns true
         val viewModel = viewModel(PitchTest.RELATIVE_NOTE)
@@ -130,7 +145,7 @@ class PitchTestViewModelTest {
         val viewModel = viewModel(PitchTest.RELATIVE_NOTE)
         viewModel.proceed()
 
-        viewModel.choose((0..11) - PitchTest.RELATIVE_NOTE.keys)
+        viewModel.choose((0..11) - PitchTest.RELATIVE_NOTE.keysIn(Tonality.MAJOR))
 
         assertTrue(viewModel.state.chosenKeys.isEmpty())
     }

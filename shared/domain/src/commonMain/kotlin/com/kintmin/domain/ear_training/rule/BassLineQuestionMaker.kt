@@ -1,46 +1,66 @@
 package com.kintmin.domain.ear_training.rule
 
 import com.kintmin.domain.ear_training.model.BassLineQuestion
-import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
+import com.kintmin.domain.ear_training.model.ProgressionChord
+import com.kintmin.domain.ear_training.model.ProgressionChord.FIVE
+import com.kintmin.domain.ear_training.model.ProgressionChord.FIVE_INVERTED
+import com.kintmin.domain.ear_training.model.ProgressionChord.FOUR
+import com.kintmin.domain.ear_training.model.ProgressionChord.MINOR_KEY_FOUR
+import com.kintmin.domain.ear_training.model.ProgressionChord.MINOR_KEY_ONE
+import com.kintmin.domain.ear_training.model.ProgressionChord.MINOR_KEY_SEVEN
+import com.kintmin.domain.ear_training.model.ProgressionChord.MINOR_KEY_SIX
+import com.kintmin.domain.ear_training.model.ProgressionChord.MINOR_KEY_THREE
+import com.kintmin.domain.ear_training.model.ProgressionChord.ONE
+import com.kintmin.domain.ear_training.model.ProgressionChord.SIX
+import com.kintmin.domain.ear_training.model.ProgressionChord.THREE
+import com.kintmin.domain.ear_training.model.ProgressionChord.TWO
+import com.kintmin.domain.ear_training.model.Tonality
 import kotlin.random.Random
 
 const val BASS_LINE_LENGTH = 4
 
-private const val SOL = 4
-private const val TI = 6
+/** 흔히 이어지는 화음. 으뜸음 바로 아래의 음만 딸림화음의 자리바꿈이고, 나머지는 베이스가 근음이다. */
+private val Tonality.nextChords: Map<ProgressionChord, List<ProgressionChord>>
+    get() = when (this) {
+        Tonality.MAJOR -> mapOf(
+            ONE to listOf(TWO, THREE, FOUR, FIVE, SIX, FIVE_INVERTED),
+            TWO to listOf(FOUR, FIVE),
+            THREE to listOf(FOUR, SIX),
+            FOUR to listOf(ONE, TWO, FIVE),
+            FIVE to listOf(ONE, FOUR, SIX),
+            SIX to listOf(TWO, FOUR, FIVE, FIVE_INVERTED),
+            FIVE_INVERTED to listOf(ONE, SIX),
+        )
 
-/** 장조에서 흔히 이어지는 화음을 베이스로 부른다. 도가 0 이다. 시는 딸림화음의 자리바꿈이고, 나머지는 그 음이 근음이다. */
-private val NEXT_BASSES = mapOf(
-    0 to listOf(1, 2, 3, 4, 5, 6),
-    1 to listOf(3, 4),
-    2 to listOf(3, 5),
-    3 to listOf(0, 1, 4),
-    4 to listOf(0, 3, 5),
-    5 to listOf(1, 3, 4, 6),
-    6 to listOf(0, 5),
-)
-private val FIRST_BASSES = listOf(0, 1, 3, 5)
+        Tonality.MINOR -> mapOf(
+            MINOR_KEY_ONE to listOf(MINOR_KEY_THREE, MINOR_KEY_FOUR, FIVE, MINOR_KEY_SIX, MINOR_KEY_SEVEN, FIVE_INVERTED),
+            MINOR_KEY_THREE to listOf(MINOR_KEY_FOUR, MINOR_KEY_SIX, MINOR_KEY_SEVEN),
+            MINOR_KEY_FOUR to listOf(MINOR_KEY_ONE, FIVE, MINOR_KEY_SEVEN),
+            FIVE to listOf(MINOR_KEY_ONE, MINOR_KEY_FOUR, MINOR_KEY_SIX),
+            MINOR_KEY_SIX to listOf(MINOR_KEY_THREE, MINOR_KEY_FOUR, FIVE, MINOR_KEY_SEVEN),
+            MINOR_KEY_SEVEN to listOf(MINOR_KEY_ONE, MINOR_KEY_THREE, MINOR_KEY_SIX),
+            FIVE_INVERTED to listOf(MINOR_KEY_ONE),
+        )
+    }
 
-val BASS_LINE_KEYS: Set<Int> = NEXT_BASSES.keys.map(::majorDegree).toSet()
+private val Tonality.firstChords: List<ProgressionChord>
+    get() = when (this) {
+        Tonality.MAJOR -> listOf(ONE, TWO, FOUR, SIX)
+        Tonality.MINOR -> listOf(MINOR_KEY_ONE, MINOR_KEY_FOUR, MINOR_KEY_SIX)
+    }
 
-/** 앞 문제 [previous] 와 도의 높이도 움직임도 다른 다음 문제. */
-fun nextBassLineQuestion(previous: BassLineQuestion?, random: Random = Random): BassLineQuestion {
-    val doMidi = DO_RANGE.filter { it != previous?.doMidi }.random(random)
-    return generateSequence { questionOf(doMidi, randomBasses(random)) }.first { it.answer != previous?.answer }
+/** 답으로 나오는 계이름. */
+val Tonality.bassLineKeys: Set<Int> get() = nextChords.keys.map { keyOf(it.bass) }.toSet()
+
+/** 앞 문제 [previous] 와 으뜸음의 높이도 움직임도 다른 다음 문제. */
+fun nextBassLineQuestion(tonality: Tonality, previous: BassLineQuestion?, random: Random = Random): BassLineQuestion {
+    val tonicMidi = DO_RANGE.filter { it != previous?.tonicMidi }.random(random)
+    return generateSequence {
+        BassLineQuestion(tonality, tonicMidi, voicingsOf(tonicMidi, randomChords(tonality, random).map { it.tones }))
+    }.first { it.answer != previous?.answer }
 }
 
-private fun randomBasses(random: Random): List<Int> =
-    generateSequence(FIRST_BASSES.random(random)) { NEXT_BASSES.getValue(it).random(random) }
+private fun randomChords(tonality: Tonality, random: Random): List<ProgressionChord> =
+    generateSequence(tonality.firstChords.random(random)) { tonality.nextChords.getValue(it).random(random) }
         .take(BASS_LINE_LENGTH)
         .toList()
-
-private fun questionOf(doMidi: Int, basses: List<Int>) = BassLineQuestion(
-    doMidi = doMidi,
-    chords = voicingsOf(
-        doMidi = doMidi,
-        chords = basses.map { bass ->
-            val root = if (bass == TI) SOL else bass
-            ChordTones(bass = majorDegree(bass), upper = listOf(0, 2, 4).map { majorDegree(root + it) % SEMITONES_PER_OCTAVE })
-        },
-    ),
-)

@@ -4,9 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.EarTestPart
+import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.domain.ear_training.rule.nextMelodyDictationQuestion
 import com.kintmin.domain.ear_training.rule.sound
-import com.kintmin.domain.ear_training.rule.soundFromDo
+import com.kintmin.domain.ear_training.rule.soundFromTonic
 import com.kintmin.domain.ear_training.rule.soundOfComparison
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.playback.MelodyPlayer
@@ -43,7 +44,8 @@ class MelodyDictationTestViewModel(
 
     private fun handleIntent(intent: MelodyDictationTestIntent) {
         when (intent) {
-            is MelodyDictationTestIntent.OnSelectLevel -> selectLevel(intent.level)
+            is MelodyDictationTestIntent.OnSelectTonality -> restart(tonality = intent.tonality)
+            is MelodyDictationTestIntent.OnSelectLevel -> restart(level = intent.level)
             MelodyDictationTestIntent.OnClickProceed -> proceed()
             is MelodyDictationTestIntent.OnClickListen ->
                 if (_uiState.value.sounding?.part == intent.part) player.stop() else play(intent.part)
@@ -57,8 +59,8 @@ class MelodyDictationTestViewModel(
         }
     }
 
-    private fun selectLevel(level: EarTestLevel) {
-        if (_uiState.value.phase == Phase.READY) _uiState.value = MelodyDictationTestUiState.of(level)
+    private fun restart(level: EarTestLevel = _uiState.value.level, tonality: Tonality = _uiState.value.question.tonality) {
+        if (_uiState.value.phase == Phase.READY) _uiState.value = MelodyDictationTestUiState.of(level, tonality)
     }
 
     private fun proceed() {
@@ -83,7 +85,7 @@ class MelodyDictationTestViewModel(
 
             Phase.GRADED -> {
                 _uiState.update {
-                    val question = nextMelodyDictationQuestion(it.level, previous = it.question)
+                    val question = nextMelodyDictationQuestion(it.level, it.question.tonality, previous = it.question)
                     it.copy(question = question, bar = 0, phase = Phase.ANSWERING, chosen = question.given)
                 }
                 play(EarTestPart.WHOLE)
@@ -99,7 +101,7 @@ class MelodyDictationTestViewModel(
     private fun play(part: EarTestPart) {
         val state = _uiState.value
         val sound = when (part) {
-            EarTestPart.WHOLE -> state.question.soundFromDo
+            EarTestPart.WHOLE -> state.question.soundFromTonic
             EarTestPart.QUESTION -> state.question.sound
             EarTestPart.SOLUTION -> state.question.soundOfComparison(state.chosen)
         }

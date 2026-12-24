@@ -9,7 +9,7 @@ import com.kintmin.domain.melody_studio.model.MelodyScore
 
 /** [chosen] 이 틀렸으면 풀이 끝에 고른 끝맺음과 정답을 같은 앞부분에 붙여 이어 들려준다. */
 fun CadenceQuestion.soundOf(part: EarTestPart, chosen: Cadence?): EarTestSound = when (part) {
-    EarTestPart.WHOLE -> earTestSoundOf(leadIn = { playTonic(doMidi) }) { playPhrase(phrases.getValue(answer)) }
+    EarTestPart.WHOLE -> earTestSoundOf(leadIn = { playTonic(tonicMidi, tonality) }) { playPhrase(phrases.getValue(answer)) }
     EarTestPart.QUESTION -> earTestSoundOf { playPhrase(phrases.getValue(answer)) }
     EarTestPart.SOLUTION -> earTestSoundOf {
         playBassThenChords(phrases.getValue(answer).endingVoicings)

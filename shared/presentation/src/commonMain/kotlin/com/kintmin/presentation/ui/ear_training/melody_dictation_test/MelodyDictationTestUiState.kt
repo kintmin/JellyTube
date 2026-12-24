@@ -4,13 +4,14 @@ import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.MelodyDictationQuestion
 import com.kintmin.domain.ear_training.model.MelodyDictationQuestion.Companion.CELLS_PER_BAR
+import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.domain.ear_training.rule.nextMelodyDictationQuestion
 import com.kintmin.presentation.ui.ear_training.common.AnswerMark
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Sounding
 
-/** [chosen] 은 찍은 음이고 처음부터 놓인 음도 든다. 칸마다 도에서 센 음계의 칸 수다. */
+/** [chosen] 은 찍은 음이고 처음부터 놓인 음도 든다. 칸마다 으뜸음에서 센 음계의 칸 수다. */
 data class MelodyDictationTestUiState(
     val level: EarTestLevel,
     val question: MelodyDictationQuestion,
@@ -22,7 +23,7 @@ data class MelodyDictationTestUiState(
     override val correctCount: Int = 0,
 ) : EarTestUiState {
 
-    override val hasLeadIn: Boolean get() = true
+    override val leadInTonality: Tonality? get() = question.tonality
 
     override val isCorrect: Boolean get() = chosen == question.answer
 
@@ -71,6 +72,7 @@ data class MelodyDictationTestUiState(
     }
 
     companion object {
-        fun of(level: EarTestLevel) = MelodyDictationTestUiState(level, nextMelodyDictationQuestion(level, previous = null))
+        fun of(level: EarTestLevel, tonality: Tonality = Tonality.MAJOR) =
+            MelodyDictationTestUiState(level, nextMelodyDictationQuestion(level, tonality, previous = null))
     }
 }

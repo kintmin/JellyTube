@@ -4,19 +4,19 @@ import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.MelodyDictationQuestion.Companion.CELLS_PER_BAR
 import com.kintmin.domain.ear_training.model.MelodyDictationQuestion.Companion.CELLS_PER_BEAT
 import com.kintmin.domain.ear_training.model.MelodyDictationQuestion.Companion.STEPS
-import com.kintmin.musictheory.PitchName
-import com.kintmin.musictheory.Scale
-import com.kintmin.presentation.extension.label
+import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
+import com.kintmin.presentation.ui.ear_training.common.nameOf
+import com.kintmin.presentation.ui.ear_training.common.tonicName
 
 /** 격자 한 줄의 계이름. */
-internal fun solfegeOf(step: Int): String {
-    val degrees = Scale.IONIAN.degrees
-    return PitchName.COMMON[degrees[step % degrees.size].semitones].label
+internal fun Tonality.solfegeOf(step: Int): String {
+    val degrees = leadingScale.degrees
+    return nameOf(keyOf(degrees[step % degrees.size].semitones))
 }
 
-/** 줄의 자리가 보이지 않아도 두 도를 가릴 수 있는 이름. */
-internal fun spokenSolfegeOf(step: Int): String = when (step) {
+/** 줄의 자리가 보이지 않아도 두 으뜸음을 가릴 수 있는 이름. */
+internal fun Tonality.spokenSolfegeOf(step: Int): String = when (step) {
     STEPS.first -> "낮은 ${solfegeOf(step)}"
     STEPS.last -> "높은 ${solfegeOf(step)}"
     else -> solfegeOf(step)
@@ -35,7 +35,7 @@ internal val MelodyDictationTestUiState.statusTitle: String
         Phase.ANSWERING -> when {
             sounding?.isLeadIn != true -> "어떤 멜로디였나요?"
             sounding.countdown != null -> "예비 박입니다"
-            else -> "도를 기억하세요"
+            else -> "${question.tonality.tonicName}를 기억하세요"
         }
 
         Phase.GRADED -> if (isCorrect) "정답입니다" else "틀렸습니다"
@@ -55,7 +55,9 @@ private val MelodyDictationTestUiState.guide: String
             EarTestLevel.INTERMEDIATE -> "음이 시작한 칸과 높이를 함께 찍습니다. 한 박은 두 칸입니다."
             EarTestLevel.ADVANCED -> "멜로디가 두 마디입니다. 음이 시작한 칸과 높이를 함께 찍습니다. 한 박은 두 칸입니다."
         }
-        return "도와 하이햇 네 번 뒤에 멜로디가 나옵니다.\n$asked\n도의 높이는 문제마다 바뀝니다."
+        val tonic = question.tonality.tonicName
+        val leading = if (question.tonality == Tonality.MINOR) " 솔은 늘 반음 올린 솔♯입니다." else ""
+        return "${tonic}와 하이햇 네 번 뒤에 멜로디가 나옵니다.\n$asked\n${tonic}의 높이는 문제마다 바뀝니다.$leading"
     }
 
 private val MelodyDictationTestUiState.remaining: String

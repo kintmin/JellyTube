@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.ear_training.common
 
 import com.kintmin.domain.ear_training.model.EarTestPart
+import com.kintmin.domain.ear_training.model.Tonality
 
 interface EarTestUiState {
 
@@ -8,8 +9,8 @@ interface EarTestUiState {
     val isCorrect: Boolean
     val canProceed: Boolean
 
-    /** 문제 앞에 도를 알려 주는 소리가 붙는다. */
-    val hasLeadIn: Boolean
+    /** 문제 앞에 으뜸음을 알려 주는 조. 알려 주지 않으면 null 이다. */
+    val leadInTonality: Tonality?
 
     val parts: List<EarTestPart>
     val sounding: Sounding?

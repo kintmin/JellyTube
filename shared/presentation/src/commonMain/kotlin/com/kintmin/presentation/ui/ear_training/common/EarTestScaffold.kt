@@ -89,7 +89,7 @@ internal fun EarTestScaffold(
         ) {
             ListenButtonsView(
                 parts = data.parts,
-                hasLeadIn = data.hasLeadIn,
+                leadInTonality = data.leadInTonality,
                 soundingPart = data.sounding?.part,
                 onClickPart = onClickPart,
             )

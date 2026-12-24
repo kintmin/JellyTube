@@ -4,6 +4,7 @@ import com.kintmin.domain.ear_training.model.EarInterval
 import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.IntervalQuestion
+import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.domain.ear_training.rule.nextIntervalQuestion
 import com.kintmin.presentation.ui.ear_training.common.AnswerMark
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState
@@ -20,7 +21,7 @@ data class IntervalTestUiState(
     override val correctCount: Int = 0,
 ) : EarTestUiState {
 
-    override val hasLeadIn: Boolean get() = false
+    override val leadInTonality: Tonality? get() = null
 
     override val isCorrect: Boolean get() = chosen == question.answer
 

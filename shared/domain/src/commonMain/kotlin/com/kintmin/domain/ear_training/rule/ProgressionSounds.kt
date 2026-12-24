@@ -7,7 +7,7 @@ import com.kintmin.domain.ear_training.model.ProgressionQuestion
 import com.kintmin.domain.melody_studio.model.MelodyScore
 
 fun ProgressionQuestion.soundOf(part: EarTestPart): EarTestSound = when (part) {
-    EarTestPart.WHOLE -> earTestSoundOf(leadIn = { playCadence(doMidi) }) { playChords(voicings) }
+    EarTestPart.WHOLE -> earTestSoundOf(leadIn = { playCadence(tonicMidi, tonality) }) { playChords(voicings) }
     EarTestPart.QUESTION -> earTestSoundOf { playChords(voicings) }
     EarTestPart.SOLUTION -> earTestSoundOf { playBassThenChords(voicings) }
 }
@@ -15,8 +15,8 @@ fun ProgressionQuestion.soundOf(part: EarTestPart): EarTestSound = when (part) {
 /** 채점한 뒤 보기 하나가 내는 소리. 정답인 화음은 문제에서 울린 그대로 낸다. */
 fun ProgressionQuestion.soundOfChord(chord: ProgressionChord): MelodyScore {
     val midis = voicings.getOrNull(answer.indexOf(chord)) ?: run {
-        val upper = voicingsOf(doMidi, (answer + chord).map { it.tones }).last().drop(1)
-        listOf(bassMidiNear(voicings.map { it.first() }, doMidi, chord.bass)) + upper
+        val upper = voicingsOf(tonicMidi, (answer + chord).map { it.tones }).last().drop(1)
+        listOf(bassMidiNear(voicings.map { it.first() }, tonicMidi, chord.bass)) + upper
     }
     return earTestSoundOf { play(midis, beats = 2) }.score
 }

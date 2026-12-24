@@ -2,6 +2,7 @@ package com.kintmin.domain.ear_training.rule
 
 import com.kintmin.domain.ear_training.model.PitchQuestion
 import com.kintmin.domain.ear_training.model.PitchTest
+import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.Interval
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
@@ -15,8 +16,8 @@ private val ABSOLUTE_RANGE = 48 until 48 + 3 * SEMITONES_PER_OCTAVE
 private val TRIADS = listOf(ChordKind.MAJOR, ChordKind.MINOR, ChordKind.DIMINISHED, ChordKind.AUGMENTED)
 
 /** 앞 문제 [previous] 의 기억으로 풀리지 않는 다음 문제. */
-fun nextPitchQuestion(test: PitchTest, previous: PitchQuestion?, random: Random = Random): PitchQuestion =
-    if (test.isRelative) relativeQuestion(test, previous, random) else absoluteQuestion(test, previous, random)
+fun nextPitchQuestion(test: PitchTest, tonality: Tonality, previous: PitchQuestion?, random: Random = Random): PitchQuestion =
+    if (test.isRelative) relativeQuestion(test, tonality, previous, random) else absoluteQuestion(test, previous, random)
 
 private fun absoluteQuestion(test: PitchTest, previous: PitchQuestion?, random: Random): PitchQuestion {
     val previousLowest = previous?.midis?.first()
@@ -35,24 +36,23 @@ private fun absoluteQuestion(test: PitchTest, previous: PitchQuestion?, random: 
     )
 }
 
-private fun relativeQuestion(test: PitchTest, previous: PitchQuestion?, random: Random): PitchQuestion {
+private fun relativeQuestion(test: PitchTest, tonality: Tonality, previous: PitchQuestion?, random: Random): PitchQuestion {
     val doMidi = DO_RANGE.filter { it != previous?.doMidi }.random(random)
-    val previousDegree = previous?.let { question ->
-        majorDegrees.indexOfFirst { it == question.midis.first() - question.doMidi }
-    }
-    val degree = majorDegrees.indices.filter { it != previousDegree }.random(random)
-    return PitchQuestion(
-        test = test,
-        doMidi = doMidi,
-        midis = List(test.noteCount) { doMidi + majorDegree(degree + it * 2) },
-    )
+    val previousNotes = previous?.let { question -> question.midis.map { it - question.doMidi } }
+    val notes = tonality.relativeNotes(test).filter { it != previousNotes }.random(random)
+    return PitchQuestion(test = test, doMidi = doMidi, midis = notes.map { doMidi + it }, tonality = tonality)
 }
 
-private val majorDegrees = Scale.IONIAN.degrees.map { it.semitones }
+/** 상대 음감 문제로 낼 음들. 도에서 센 반음 수다. */
+private fun Tonality.relativeNotes(test: PitchTest): List<List<Int>> {
+    if (!test.isChord) return keys.sorted().map { listOf(it) }
+    val triads = Scale.IONIAN.degrees.indices.map { degree -> List(test.noteCount) { midiOf(tonicMidi = 0, step = degree + it * 2) } }
+    // 단조의 딸림화음은 가운데 솔을 반음 올려야 라로 끌린다.
+    return if (this == Tonality.MINOR) triads.map { if (it == MI_SOL_TI) MI_SOL_SHARP_TI else it } else triads
+}
 
-/** 도에서 장음계를 [index] 칸 올라간 반음 수. 도가 0 이다. */
-internal fun majorDegree(index: Int): Int =
-    majorDegrees[index % majorDegrees.size] + index / majorDegrees.size * SEMITONES_PER_OCTAVE
+private val MI_SOL_TI = listOf(4, 7, 11)
+private val MI_SOL_SHARP_TI = listOf(4, 8, 11)
 
-val PitchTest.keys: Set<Int>
-    get() = if (isRelative) Scale.IONIAN.pitchClasses else (0 until SEMITONES_PER_OCTAVE).toSet()
+/** 고를 수 있는 건반. */
+fun PitchTest.keysIn(tonality: Tonality): Set<Int> = if (isRelative) tonality.keys else (0 until SEMITONES_PER_OCTAVE).toSet()

@@ -2,29 +2,32 @@ package com.kintmin.domain.ear_training.rule
 
 import com.kintmin.domain.ear_training.model.PitchQuestion
 import com.kintmin.domain.ear_training.model.PitchTest
+import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
+import kotlin.math.abs
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.abs
-import kotlin.random.Random
 
 class PitchQuestionMakerTest {
 
-    private fun questionsOf(test: PitchTest): List<PitchQuestion> {
+    private fun questionsOf(test: PitchTest, tonality: Tonality = Tonality.MAJOR): List<PitchQuestion> {
         val random = Random(1)
-        return generateSequence(nextPitchQuestion(test, previous = null, random)) {
-            nextPitchQuestion(test, previous = it, random)
+        return generateSequence(nextPitchQuestion(test, tonality, previous = null, random)) {
+            nextPitchQuestion(test, tonality, previous = it, random)
         }.take(2_000).toList()
     }
 
     @Test
     fun `정답은 늘 고를 수 있는 건반이고 고르라고 한 수와 같다`() {
         PitchTest.entries.forEach { test ->
-            questionsOf(test).forEach { question ->
-                assertEquals(test.noteCount, question.answer.size)
-                assertTrue("$question", test.keys.containsAll(question.answer))
+            Tonality.entries.forEach { tonality ->
+                questionsOf(test, tonality).forEach { question ->
+                    assertEquals(test.noteCount, question.answer.size)
+                    assertTrue("$question", test.keysIn(tonality).containsAll(question.answer))
+                }
             }
         }
     }
@@ -32,8 +35,24 @@ class PitchQuestionMakerTest {
     @Test
     fun `고를 수 있는 건반은 모두 정답으로 나온다`() {
         PitchTest.entries.forEach { test ->
-            assertEquals(test.keys, questionsOf(test).flatMap { it.answer }.toSet())
+            Tonality.entries.forEach { tonality ->
+                assertEquals(test.keysIn(tonality), questionsOf(test, tonality).flatMap { it.answer }.toSet())
+            }
         }
+    }
+
+    @Test
+    fun `단조의 한 음은 솔과 솔샤프를 모두 내고 다른 검은건반은 내지 않는다`() {
+        assertEquals(setOf(0, 2, 4, 5, 7, 8, 9, 11), PitchTest.RELATIVE_NOTE.keysIn(Tonality.MINOR))
+    }
+
+    @Test
+    fun `단조의 화음은 미 위에서만 솔을 반음 올린다`() {
+        val answers = questionsOf(PitchTest.RELATIVE_CHORD, Tonality.MINOR).map { it.answer }.toSet()
+
+        assertTrue(setOf(4, 8, 11) in answers)
+        assertTrue(setOf(4, 7, 11) !in answers)
+        assertEquals(listOf(setOf(4, 8, 11)), answers.filter { 8 in it })
     }
 
     @Test
@@ -49,9 +68,11 @@ class PitchQuestionMakerTest {
     @Test
     fun `상대 음감은 문제마다 도의 높이와 정답이 바뀐다`() {
         listOf(PitchTest.RELATIVE_NOTE, PitchTest.RELATIVE_CHORD).forEach { test ->
-            questionsOf(test).zipWithNext { previous, next ->
-                assertNotEquals(previous.doMidi, next.doMidi)
-                assertNotEquals(previous.answer, next.answer)
+            Tonality.entries.forEach { tonality ->
+                questionsOf(test, tonality).zipWithNext { previous, next ->
+                    assertNotEquals(previous.doMidi, next.doMidi)
+                    assertNotEquals(previous.answer, next.answer)
+                }
             }
         }
     }

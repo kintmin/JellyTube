@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.ear_training.progression_test
 
 import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.ProgressionChord
+import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.domain.ear_training.rule.soundOfChord
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.presentation.port.playback.MelodyPlayer
@@ -49,6 +50,17 @@ class ProgressionTestViewModelTest {
 
     @After
     fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun `장조와 단조는 시작하기 전에만 바뀌고 난이도를 바꿔도 그대로다`() {
+        viewModel.sendIntent(ProgressionTestIntent.OnSelectTonality(Tonality.MINOR))
+        viewModel.sendIntent(ProgressionTestIntent.OnSelectLevel(EarTestLevel.ADVANCED))
+        assertEquals(Tonality.MINOR to EarTestLevel.ADVANCED, state.question.tonality to state.level)
+
+        proceed()
+        viewModel.sendIntent(ProgressionTestIntent.OnSelectTonality(Tonality.MAJOR))
+        assertEquals(Tonality.MINOR, state.question.tonality)
+    }
 
     @Test
     fun `난이도는 시작하기 전에만 바뀌고 고른 난이도로 계속 문제가 나온다`() {

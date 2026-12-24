@@ -2,7 +2,8 @@ package com.kintmin.domain.ear_training.model
 
 /** [phrases] 는 앞부분이 같고 끝맺음만 다른 구절이다. */
 data class CadenceQuestion(
-    val doMidi: Int,
+    val tonality: Tonality,
+    val tonicMidi: Int,
     val answer: Cadence,
     val phrases: Map<Cadence, CadencePhrase>,
 )

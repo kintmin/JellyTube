@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.ProgressionChord
+import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.domain.ear_training.rule.nextProgressionQuestion
 import com.kintmin.domain.ear_training.rule.soundOf
 import com.kintmin.domain.ear_training.rule.soundOfChord
@@ -43,7 +44,8 @@ class ProgressionTestViewModel(
 
     private fun handleIntent(intent: ProgressionTestIntent) {
         when (intent) {
-            is ProgressionTestIntent.OnSelectLevel -> selectLevel(intent.level)
+            is ProgressionTestIntent.OnSelectTonality -> restart(tonality = intent.tonality)
+            is ProgressionTestIntent.OnSelectLevel -> restart(level = intent.level)
             ProgressionTestIntent.OnClickProceed -> proceed()
             is ProgressionTestIntent.OnClickListen ->
                 if (_uiState.value.sounding?.part == intent.part) player.stop() else play(intent.part)
@@ -54,8 +56,8 @@ class ProgressionTestViewModel(
         }
     }
 
-    private fun selectLevel(level: EarTestLevel) {
-        if (_uiState.value.phase == Phase.READY) _uiState.value = ProgressionTestUiState.of(level)
+    private fun restart(level: EarTestLevel = _uiState.value.level, tonality: Tonality = _uiState.value.question.tonality) {
+        if (_uiState.value.phase == Phase.READY) _uiState.value = ProgressionTestUiState.of(level, tonality)
     }
 
     private fun proceed() {
@@ -81,7 +83,7 @@ class ProgressionTestViewModel(
             Phase.GRADED -> {
                 _uiState.update {
                     it.copy(
-                        question = nextProgressionQuestion(it.level, previous = it.question),
+                        question = nextProgressionQuestion(it.level, it.question.tonality, previous = it.question),
                         phase = Phase.ANSWERING,
                         chosenChords = ProgressionTestUiState.EMPTY_CHORDS,
                     )

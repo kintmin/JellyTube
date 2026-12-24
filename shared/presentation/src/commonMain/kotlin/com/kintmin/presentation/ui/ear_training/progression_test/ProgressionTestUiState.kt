@@ -4,6 +4,7 @@ import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.ProgressionChord
 import com.kintmin.domain.ear_training.model.ProgressionQuestion
+import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.domain.ear_training.rule.PROGRESSION_LENGTH
 import com.kintmin.domain.ear_training.rule.nextProgressionQuestion
 import com.kintmin.presentation.ui.ear_training.common.AnswerSlot
@@ -22,7 +23,7 @@ data class ProgressionTestUiState(
     override val correctCount: Int = 0,
 ) : EarTestUiState {
 
-    override val hasLeadIn: Boolean get() = true
+    override val leadInTonality: Tonality? get() = question.tonality
 
     override val isCorrect: Boolean get() = chosenChords == question.answer
 
@@ -48,6 +49,7 @@ data class ProgressionTestUiState(
     companion object {
         val EMPTY_CHORDS: List<ProgressionChord?> = List(PROGRESSION_LENGTH) { null }
 
-        fun of(level: EarTestLevel) = ProgressionTestUiState(level, nextProgressionQuestion(level, previous = null))
+        fun of(level: EarTestLevel, tonality: Tonality = Tonality.MAJOR) =
+            ProgressionTestUiState(level, nextProgressionQuestion(level, tonality, previous = null))
     }
 }

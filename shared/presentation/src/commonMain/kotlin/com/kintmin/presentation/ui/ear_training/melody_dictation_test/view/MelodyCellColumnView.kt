@@ -27,6 +27,7 @@ import com.kintmin.presentation.ui.ear_training.common.AnswerMark
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
 import com.kintmin.presentation.ui.ear_training.melody_dictation_test.MelodyDictationTestIntent
 import com.kintmin.presentation.ui.ear_training.melody_dictation_test.MelodyDictationTestUiState
+import com.kintmin.presentation.ui.ear_training.melody_dictation_test.solfegeOf
 import com.kintmin.presentation.ui.ear_training.melody_dictation_test.spokenCellNameOf
 import com.kintmin.presentation.ui.ear_training.melody_dictation_test.spokenSolfegeOf
 import kotlin.math.roundToInt
@@ -53,7 +54,7 @@ internal fun MelodyCellColumnView(
                 contentDescription = spokenCellNameOf(cell, data.question.barCount)
                 stateDescription = data.spokenStateOf(cell)
                 if (canPlace) {
-                    // 0 은 빈 칸이고 1 부터 낮은 도다.
+                    // 0 은 빈 칸이고 1 부터 낮은 으뜸음이다.
                     progressBarRangeInfo = ProgressBarRangeInfo(
                         current = (data.chosen[cell]?.plus(1) ?: 0).toFloat(),
                         range = 0f..STEP_COUNT.toFloat(),
@@ -110,7 +111,7 @@ internal fun MelodyCellColumnView(
         STEPS.reversed().forEach { step ->
             NoteCellView(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                step = step,
+                name = data.question.tonality.solfegeOf(step),
                 // 옮기는 동안 원래 음이 남아 있으면 한 칸에 음이 둘로 보인다.
                 mark = if (heldStep == null) data.markOf(cell, step) else if (heldStep == step) AnswerMark.CHOSEN else AnswerMark.IDLE,
                 isGiven = data.phase == Phase.ANSWERING && data.question.given[cell] == step,
@@ -122,8 +123,8 @@ internal fun MelodyCellColumnView(
 }
 
 private fun MelodyDictationTestUiState.spokenStateOf(cell: Int): String {
-    val chosenName = chosen[cell]?.let(::spokenSolfegeOf)
-    val answerName = question.answer[cell]?.let(::spokenSolfegeOf)
+    val chosenName = chosen[cell]?.let(question.tonality::spokenSolfegeOf)
+    val answerName = question.answer[cell]?.let(question.tonality::spokenSolfegeOf)
     return when {
         phase == Phase.READY -> "비어 있음"
         isClosed(cell) -> "음이 시작하지 않는 칸"

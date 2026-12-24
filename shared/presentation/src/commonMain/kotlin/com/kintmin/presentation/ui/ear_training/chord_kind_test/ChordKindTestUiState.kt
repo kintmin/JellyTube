@@ -3,6 +3,7 @@ package com.kintmin.presentation.ui.ear_training.chord_kind_test
 import com.kintmin.domain.ear_training.model.ChordKindQuestion
 import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.EarTestPart
+import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.domain.ear_training.rule.nextChordKindQuestion
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.presentation.ui.ear_training.common.AnswerMark
@@ -20,7 +21,7 @@ data class ChordKindTestUiState(
     override val correctCount: Int = 0,
 ) : EarTestUiState {
 
-    override val hasLeadIn: Boolean get() = false
+    override val leadInTonality: Tonality? get() = null
 
     override val isCorrect: Boolean get() = chosenKind == question.answer
 
