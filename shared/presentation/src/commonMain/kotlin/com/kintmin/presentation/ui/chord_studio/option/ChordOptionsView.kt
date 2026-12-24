@@ -61,22 +61,8 @@ internal fun ChordOptionsView(
                 countOf = { data.chordCount(style = it) },
                 onSelect = { sendIntent(ChordStudioIntent.OnSelectStyle(it)) },
             )
-            OptionRow(title = "리듬") {
-                OptionChips(
-                    options = ChordPattern.FAITHFUL,
-                    selected = data.pattern,
-                    labelOf = { it.text.name },
-                    onSelect = { sendIntent(ChordStudioIntent.OnSelectPattern(it)) },
-                )
-            }
-            data.placement?.offBarReasonOf(data.pattern)?.let { reason ->
-                Text(
-                    modifier = Modifier.padding(horizontal = screenHorizontalMargin),
-                    text = reason,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = JellyTubeTheme.colors.contentMuted,
-                )
-            }
+            // 앞에 붙여 둔 곡을 이을 때는 치는 방식도 그 곡을 따른다.
+            if (data.placement?.precedingSong == null) PatternRow(data = data, sendIntent = sendIntent)
         }
         // 있던 레이어에 이어 붙이면 그 레이어의 소리로 울린다.
         if (data.placement?.instrument == null) {
@@ -90,6 +76,32 @@ internal fun ChordOptionsView(
             }
         }
     }
+}
+
+@Composable
+private fun PatternRow(data: ChordStudioUiState, sendIntent: (ChordStudioIntent) -> Unit) {
+    OptionRow(title = "리듬") {
+        OptionChips(
+            options = ChordPattern.FAITHFUL,
+            selected = data.pattern,
+            labelOf = { it.text.name },
+            onSelect = { sendIntent(ChordStudioIntent.OnSelectPattern(it)) },
+        )
+    }
+    data.placement?.offBarReasonOf(data.pattern)?.let { reason ->
+        Text(
+            modifier = Modifier.padding(horizontal = screenHorizontalMargin),
+            text = reason,
+            style = MaterialTheme.typography.bodySmall,
+            color = JellyTubeTheme.colors.contentMuted,
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun PatternRowPreview() {
+    JellyTubeTheme { Column { PatternRow(data = ChordStudioUiState(), sendIntent = {}) } }
 }
 
 @Preview

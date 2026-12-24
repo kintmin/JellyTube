@@ -13,6 +13,7 @@ import com.kintmin.domain.chord_studio.model.ThemeFlow
 import com.kintmin.domain.chord_studio.model.Tune
 import com.kintmin.domain.chord_studio.model.TuneOrnament
 import com.kintmin.domain.chord_studio.rule.after
+import com.kintmin.domain.chord_studio.rule.continuedBy
 import com.kintmin.domain.chord_studio.rule.firstBetween
 import com.kintmin.domain.chord_studio.rule.hasMelody
 import com.kintmin.domain.chord_studio.rule.lengthening
@@ -158,25 +159,22 @@ class ChordStudioViewModel(
 
             is ChordStudioIntent.OnChangeStage -> changeStage(intent.stage)
 
-            is ChordStudioIntent.OnStartLinking -> {
-                // 테마가 정해 둔 변주와 멜로디는 그 테마의 것이라, 화음 하나에서 새로 시작하면 두고 간다.
-                if (song.theme != null) {
-                    replaceWith(Step(intent.progression, selectedLink = null, chosenVariation = null, tune = null, Song(theme = null)))
-                }
-                startLinking(intent.progression)
-            }
+            is ChordStudioIntent.OnStartLinking -> startLinking(intent.progression)
 
             is ChordStudioIntent.OnSelectLink -> {
                 changeSamples { it.copy(stage = Stage.LINKING, openedSample = null, selectedLink = intent.index) }
                 playSelectedLink()
             }
 
-            is ChordStudioIntent.OnClickLink ->
-                if (_uiState.value.selectedLink == null) {
-                    _uiState.value.soFar?.let { startLinking(it + intent.next) }
-                } else {
+            is ChordStudioIntent.OnClickLink -> {
+                val state = _uiState.value
+                if (state.selectedLink != null) {
                     editLink { index -> replacing(index, intent.next.chord) to index }
+                } else {
+                    val linked = state.soFar?.plus(intent.next) ?: return
+                    if (state.stage == Stage.CHOOSING) startLinking(linked) else changeProgression(linked)
                 }
+            }
 
             ChordStudioIntent.OnInsertLink ->
                 editLink(refusal = "화음이 짧아 나눌 수 없습니다. 먼저 길이를 늘려 주세요.") { index -> inserting(index)?.let { it to index + 1 } }
@@ -360,8 +358,16 @@ class ChordStudioViewModel(
         playVaried()
     }
 
+    /** 화음을 고르는 자리에서 고른 [progression] 으로 잇기 시작한다. */
     private fun startLinking(progression: ChordProgression) {
-        changeProgression(progression)
+        val continued = _uiState.value.placement?.continuedBy(progression)
+        when {
+            continued != null -> startSong(continued)
+            // 테마가 정해 둔 변주와 멜로디는 그 테마의 것이라, 화음 하나에서 새로 시작하면 두고 간다.
+            song.theme != null ->
+                replaceWith(Step(progression, selectedLink = null, chosenVariation = null, tune = null, Song(theme = null)))
+            else -> changeProgression(progression)
+        }
         _uiState.update { it.copy(stage = Stage.LINKING, openedSample = null) }
     }
 

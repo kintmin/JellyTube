@@ -62,7 +62,7 @@ internal fun LinkOptionsView(
                     selected = data.flow,
                     labelOf = { it.text.name },
                     description = data.flow?.text?.description
-                        ?: "화음을 바꿔 테마의 흐름과 달라졌습니다. 하나를 고르면 그 흐름의 화음으로 돌아갑니다.",
+                        ?: "지금 화음은 테마의 흐름과 다릅니다. 하나를 고르면 그 흐름의 화음으로 바뀝니다.",
                     onSelect = { sendIntent(ChordStudioIntent.OnSelectFlow(it)) },
                 )
             }

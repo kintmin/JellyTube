@@ -9,6 +9,8 @@ import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.SongTheme
+import com.kintmin.domain.chord_studio.model.ThemeFlow
+import com.kintmin.domain.chord_studio.rule.chordPlacementAt
 import com.kintmin.domain.chord_studio.rule.example
 import com.kintmin.domain.chord_studio.rule.harmonize
 import com.kintmin.domain.chord_studio.rule.impression
@@ -16,6 +18,7 @@ import com.kintmin.domain.chord_studio.rule.performChords
 import com.kintmin.domain.chord_studio.rule.progression
 import com.kintmin.domain.chord_studio.rule.removing
 import com.kintmin.domain.chord_studio.rule.reopening
+import com.kintmin.domain.chord_studio.rule.songOver
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
@@ -27,6 +30,7 @@ import com.kintmin.musictheory.PitchName
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -56,6 +60,18 @@ class ChordStudioUiStateTest {
         placement = inFSharp.placement?.copy(preceding = listOf(Chord(PitchName(PitchLetter.F, 1), ChordKind.DREAM))),
     )
 
+    /** [flow] 를 테마의 곡으로 붙인 바로 뒤. 거기서 [melodyAt] 의 멜로디가 이어진다. */
+    private fun afterPasting(flow: ThemeFlow, melodyAt: (Int) -> List<MelodyNote> = { emptyList() }): ChordStudioUiState {
+        val pasted = performChords(flow.theme.songOver(flow.progression, placement = null), ChordPattern.BLOCK, MelodyInstrument.LEAD).score
+        val endTick = pasted.chordSections.single().endTick
+        val score = pasted.copy(layers = pasted.layers + MelodyNoteLayer(MelodyInstrument.LEAD, melodyAt(endTick)))
+        return ChordStudioUiState(placement = chordPlacementAt(score, score.msOf(endTick), openedLayerIndex = null))
+    }
+
+    /** 곡의 음만 보고 어림하면 다른 조로 읽히는 흐름이다. */
+    private val pastedFlow = ThemeFlow.BLACK_GATE
+    private val afterPasted = afterPasting(pastedFlow)
+
     @Test
     fun `고른 느낌은 첫 화음을 고른 뒤에도 이을 화음에 이어진다`() {
         val nexts = linkingDream.copy(feeling = ChordFeeling.SCARY).nextChords.matching
@@ -79,6 +95,26 @@ class ChordStudioUiStateTest {
         assertTrue(state.nextChords.matching.isNotEmpty())
         assertTrue(state.nextChords.matching.all { SongTheme.LAST_BATTLE.feeling in it.impression.feelings })
         assertEquals(SongTheme.LAST_BATTLE.feeling, state.tuneFeeling)
+    }
+
+    @Test
+    fun `앞에 붙여 둔 곡을 이을 때는 손에 든 테마가 아니라 그 곡의 느낌을 잇는다`() {
+        val held = SongTheme.FIRST_SNOW
+        val nexts = afterPasted.copy(theme = held, progression = held.flows.first().progression).nextChords.matching
+
+        assertTrue(nexts.isNotEmpty())
+        assertTrue(nexts.all { pastedFlow.theme.feeling in it.impression.feelings })
+    }
+
+    @Test
+    fun `앞에 붙여 둔 곡을 이을 때는 고른 뒤 그 화음이 울릴 동안의 멜로디에 맞춰 권한다`() {
+        val waltz = ThemeFlow.FADED_SUMMER
+        val state = afterPasting(waltz) { start -> List(6) { MelodyNote(start + it * BEAT, BEAT, midi = 72 + it) } }
+        val chosen = state.previewOf(state.nextChords.matching.first()) as ChordSample.Varied
+
+        val linked = state.copy(stage = Stage.LINKING, progression = chosen.progression, chosenVariation = chosen.variation)
+        assertNotNull(state.melody)
+        assertEquals(linked.copy(selectedLink = 0).melody, state.melody)
     }
 
     @Test
@@ -127,12 +163,11 @@ class ChordStudioUiStateTest {
 
     @Test
     fun `만들던 곡에 붙인 테마를 다시 고르면 그때의 으뜸음을 지키고, 다른 테마는 곡의 조로 옮긴다`() {
-        val pasted = SongTheme.LAST_BATTLE
-        val afterMelody = inFSharp.copy(placement = inFSharp.placement?.copy(startTick = 2 * barTick))
-        val state = afterMelody.copy(theme = pasted, progression = pasted.flows.last().progression)
+        val placement = checkNotNull(afterPasted.placement)
+        val drawn = afterPasted.copy(placement = placement.copy(score = placement.score.copy(chordSections = emptyList())))
 
-        assertEquals(state.progression?.tonic, state.songOf(pasted).progression.tonic)
-        (SongTheme.entries - pasted).forEach { assertEquals(afterMelody.songOf(it), state.songOf(it)) }
+        assertEquals(pastedFlow.progression.tonic, afterPasted.songOf(pastedFlow.theme).progression.tonic)
+        (SongTheme.entries - pastedFlow.theme).forEach { assertEquals(drawn.songOf(it), afterPasted.songOf(it)) }
     }
 
     @Test
@@ -171,5 +206,9 @@ class ChordStudioUiStateTest {
         val example = afterDream.inSong(ChordGenre.POP.example.progression)
 
         assertEquals(afterDream.placement?.preceding, example.preceding)
+    }
+
+    private companion object {
+        const val BEAT = MelodyNote.TICKS_PER_BEAT
     }
 }

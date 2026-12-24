@@ -20,7 +20,9 @@ import com.kintmin.domain.chord_studio.rule.after
 import com.kintmin.domain.chord_studio.rule.arrangedAt
 import com.kintmin.domain.chord_studio.rule.arrangedFor
 import com.kintmin.domain.chord_studio.rule.bestFor
+import com.kintmin.domain.chord_studio.rule.continuedBy
 import com.kintmin.domain.chord_studio.rule.flowOf
+import com.kintmin.domain.chord_studio.rule.flowToContinue
 import com.kintmin.domain.chord_studio.rule.harmonize
 import com.kintmin.domain.chord_studio.rule.hasMelody
 import com.kintmin.domain.chord_studio.rule.leadingFeeling
@@ -37,6 +39,7 @@ import com.kintmin.domain.chord_studio.rule.replacing
 import com.kintmin.domain.chord_studio.rule.singTune
 import com.kintmin.domain.chord_studio.rule.songOver
 import com.kintmin.domain.chord_studio.rule.styles
+import com.kintmin.domain.chord_studio.rule.tonicOf
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
@@ -87,20 +90,17 @@ data class ChordStudioUiState(
     val previousStage: Stage? get() = stage.previous.takeUnless { it == Stage.CHOOSING && isReopened }
 
     /** 지금 고르는 화음이 이어질 데. 화음을 고르는 자리에서는 만들던 곡의 앞 화음뿐이고, 그것도 없으면 null 이다. */
-    val soFar: ChordProgression? = if (stage == Stage.CHOOSING) {
-        // 한 곡이라 앞서 붙인 것의 조가 이어진다.
-        placement?.preceding?.takeIf { it.isNotEmpty() }
-            ?.let { ChordProgression(links = emptyList(), preceding = it, tonality = progression?.tonality) }
-    } else {
-        progression
-    }
+    val soFar: ChordProgression? = if (stage == Stage.CHOOSING) placement?.flowToContinue else progression
+
+    /** [soFar] 의 테마. 손에 든 화음이 아니라 앞에 붙여 둔 곡을 이을 때는 그 곡의 것이다. */
+    val themeSoFar: SongTheme? = if (stage == Stage.CHOOSING) placement?.precedingSong?.theme else theme
 
     /** 지금 몇째 화음을 고르는가. */
     val linkToChoose: Int = selectedLink ?: soFar?.links.orEmpty().size
 
     /** 지금 고르는 화음과 함께 울릴 멜로디. 만들던 곡이 없거나 비어 있으면 null 이다. */
     val melody: HeardMelody? by lazy {
-        val pattern = if (stage == Stage.CHOOSING) pattern else variation.pattern
+        val pattern = if (stage == Stage.CHOOSING) placement?.precedingSong?.variation?.pattern ?: pattern else variation.pattern
         placement?.melodyUnder(soFar?.links.orEmpty(), linkToChoose, pattern)
     }
 
@@ -110,7 +110,7 @@ data class ChordStudioUiState(
     val exampleStyle: ChordStyle? get() = style.takeIf { feeling == null }
 
     /** 이을 때 따르는 느낌. 고른 것이 없으면 테마의 느낌을, 테마도 없으면 첫 화음의 느낌을 잇는다. */
-    val linkingFeeling: ChordFeeling? = feeling ?: (theme?.feeling ?: soFar?.leadingFeeling).takeIf { style == null }
+    val linkingFeeling: ChordFeeling? = feeling ?: (themeSoFar?.feeling ?: soFar?.leadingFeeling).takeIf { style == null }
     private val allNextChords: List<LinkedChord> by lazy {
         when {
             soFar == null -> emptyList()
@@ -165,10 +165,14 @@ data class ChordStudioUiState(
             }
         }
 
-    /** [next] 를 고르는 자리에 놓은 것. 잇는 동안에는 지금 변주와 멜로디로 들려줘야 바꾼 뒤와 같은 소리가 난다. */
+    /** [next] 를 고르는 자리에 놓은 것. 고른 뒤와 같은 소리가 나게, 잇거나 이어받을 변주와 멜로디로 들려준다. */
     fun previewOf(next: LinkedChord): ChordSample? {
         val changed = soFar?.let { if (selectedLink == null) it + next else it.replacing(selectedLink, next.chord) } ?: return null
-        return if (stage == Stage.CHOOSING) changed.sampleAt(changed.links.lastIndex) else varied?.copy(progression = changed)
+        return if (stage == Stage.CHOOSING) {
+            placement?.continuedBy(changed) ?: changed.sampleAt(changed.links.lastIndex)
+        } else {
+            varied?.copy(progression = changed)
+        }
     }
 
     /** 종류마다 들려줄 화음. 함께 울릴 멜로디에 가장 어울리는 음에서 시작하고, 멜로디가 없으면 도에서 시작한다. */
@@ -182,9 +186,8 @@ data class ChordStudioUiState(
     fun songOf(theme: SongTheme): ChordSample.Varied {
         if (placement != null && !canAddTune) return theme.harmonize(placement)
         val flow = theme.flows.first().progression
-        // 곡의 음만 보고는 선법을 가리지 못한다. 앞서 붙인 테마를 더 이을 때는 그 으뜸음을 따라야 조가 갈리지 않는다.
-        val tonic = progression?.tonic.takeIf { placement != null && theme == this.theme }
-        return theme.songOver(tonic?.let { flow.movedTo(it).after(placement?.preceding.orEmpty()) } ?: inSong(flow), placement)
+        val tonic = placement?.tonicOf(theme)
+        return theme.songOver(tonic?.let { flow.movedTo(it).after(placement.preceding) } ?: inSong(flow), placement)
     }
 
     /** 지금 고른 것에서 느낌이나 시대, 장르 하나만 바꾸면 나올 화음 수. */

@@ -17,6 +17,7 @@ import com.kintmin.domain.chord_studio.model.TuneContour
 import com.kintmin.domain.chord_studio.model.TuneOrnament
 import com.kintmin.domain.chord_studio.model.TuneRhythm
 import com.kintmin.domain.chord_studio.rule.after
+import com.kintmin.domain.chord_studio.rule.chordPlacementAt
 import com.kintmin.domain.chord_studio.rule.example
 import com.kintmin.domain.chord_studio.rule.impression
 import com.kintmin.domain.chord_studio.rule.performChords
@@ -61,6 +62,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -614,6 +616,18 @@ class ChordStudioViewModelTest {
     }
 
     @Test
+    fun `테마를 고른 뒤 직접 찍어 둔 화음에 이어도 테마가 정한 것은 따르지 않는다`() {
+        val viewModel = themedViewModel(openedViewModel(placement.copy(preceding = precedingOf(PitchLetter.C))))
+        viewModel.sendIntent(ChordStudioIntent.OnChangeStage(Stage.CHOOSING))
+
+        viewModel.linkFirst()
+
+        val progression = checkNotNull(viewModel.uiState.value.progression)
+        assertEquals(1, progression.links.size)
+        assertEquals(ChordSample.Varied(progression, ChordVariation()), viewModel.uiState.value.varied)
+    }
+
+    @Test
     fun `멜로디는 지금 곡에서 고친 것만 되돌린다`() {
         val viewModel = viewModel()
         fun canUndoTune() = viewModel.uiState.value.canUndoTune
@@ -796,13 +810,41 @@ class ChordStudioViewModelTest {
         assertEquals(elsewhere.preceding + chords.first(), viewModel.uiState.value.progression?.allChords)
     }
 
-    /** 테마의 화음과 멜로디를 붙인 곡에서 그 화음을 다시 연 자리. */
-    private val reopened = run {
+    /** 테마의 화음과 멜로디를 붙인 곡. */
+    private val pasted = run {
         val theme = SongTheme.RAINY_WINDOW
         val chords = ChordSample.Varied(theme.flows.first().progression, ChordVariation(pattern = ChordPattern.UP_AND_DOWN), theme = theme)
         val sample = chords.copy(tune = recommendTunes(chords, placement, theme.feeling, count = 1).first())
-        val performance = performChords(sample, ChordPattern.BLOCK, MelodyInstrument.SOFT_LEAD, placement = placement)
-        placement.place(performance).performance.score.run { reopening(chordSections.single()) }
+        placement.place(performChords(sample, ChordPattern.BLOCK, MelodyInstrument.SOFT_LEAD, placement = placement))
+    }
+
+    /** 거기서 그 화음을 다시 연 자리와, 그 바로 뒤. */
+    private val reopened = pasted.performance.score.run { reopening(chordSections.single()) }
+    private val afterPasted = pasted.performance.score.run { chordPlacementAt(this, msOf(pasted.endTick), openedLayerIndex = null) }
+
+    @Test
+    fun `앞에 붙여 둔 곡은 들려준 그대로 그 테마와 조, 변주, 멜로디로 이어지고, 되돌리면 손에 들었던 곡이 돌아온다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnChooseTheme(SongTheme.LAST_BATTLE))
+        viewModel.sendIntent(ChordStudioIntent.OnOpenPlacement(afterPasted, pcmOf = { null }))
+        val held = viewModel.uiState.value.varied
+        viewModel.sendIntent(ChordStudioIntent.OnChangeStage(Stage.CHOOSING))
+        val next = viewModel.uiState.value.nextChords.matching.first()
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickNext(next))
+        val heard = viewModel.uiState.value.sounding?.sample
+        assertEquals(checkNotNull(playedScore).msOf(afterPasted.startTick - bar), positionMs)
+        viewModel.sendIntent(ChordStudioIntent.OnClickLink(next))
+
+        assertTrue(isSounding)
+        assertEquals(heard, viewModel.uiState.value.varied)
+        val song = checkNotNull(reopened.section).song
+        assertEquals(song.theme to song.variation, viewModel.uiState.value.run { theme to variation })
+        assertEquals(song.progression.tonality, viewModel.uiState.value.progression?.tonality)
+        assertNotNull(viewModel.uiState.value.sung)
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickUndo)
+        assertEquals(held, viewModel.uiState.value.varied)
     }
 
     @Test

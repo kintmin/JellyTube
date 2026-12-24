@@ -100,7 +100,7 @@ private fun ChordStudioUiState.nextChordsDescription(): String {
     }
     val origin = when {
         style != null -> "${style.label}에서 즐겨 쓴 화음과 연결입니다."
-        feeling == null && linkingFeeling != null -> inheritedFeelingText(theme)
+        feeling == null && linkingFeeling != null -> inheritedFeelingText(themeSoFar)
         else -> null
     }
     val playing = when {
@@ -118,7 +118,7 @@ private fun LazyListScope.linkRows(
     sendIntent: (ChordStudioIntent) -> Unit,
 ) {
     items(items = nexts, key = { "${it.chord}" }) { next ->
-        val preview = remember(progression, data.varied, data.selectedLink, next) { data.previewOf(next) }
+        val preview = remember(progression, data.varied, data.placement, data.selectedLink, next) { data.previewOf(next) }
         ChordSampleRow(
             name = next.text.name,
             term = next.term,

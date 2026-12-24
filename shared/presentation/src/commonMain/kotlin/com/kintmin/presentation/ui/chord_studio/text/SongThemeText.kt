@@ -48,4 +48,4 @@ private val Tonality.label: String
 
 /** 느낌을 고르지 않는 동안 무엇의 느낌을 따르는지. */
 internal fun inheritedFeelingText(theme: SongTheme?): String =
-    if (theme == null) "첫 화음의 느낌을 이어 갑니다." else "테마의 느낌을 이어 갑니다."
+    if (theme == null) "첫 화음의 느낌을 이어 갑니다." else "${theme.label} 느낌을 이어 갑니다."
