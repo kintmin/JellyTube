@@ -28,8 +28,8 @@ class ChordMoveTest {
     @Test
     fun `장조 안에서 가는 길은 그 장음계의 음만 쓴다`() {
         listOf(
-            ChordMove.DOMINANT, ChordMove.DOMINANT_SEVENTH, ChordMove.SUBDOMINANT, ChordMove.SUPERTONIC_NINTH,
-            ChordMove.RELATIVE_MINOR, ChordMove.MEDIANT,
+            ChordMove.DOMINANT, ChordMove.DOMINANT_SEVENTH, ChordMove.SUBDOMINANT, ChordMove.SUPERTONIC,
+            ChordMove.SUPERTONIC_NINTH, ChordMove.RELATIVE_MINOR, ChordMove.MEDIANT,
         ).forEach { assertTrue(MAJOR_SCALE.containsAll(it.after(ChordKind.MAJOR).pitchClasses), "$it") }
     }
 

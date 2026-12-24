@@ -44,6 +44,7 @@ import com.kintmin.presentation.component.core.JellyTubeDropdownMenu
 import com.kintmin.presentation.component.core.dialog.ConfirmStyle
 import com.kintmin.presentation.component.core.dialog.JellyTubeConfirmDialog
 import com.kintmin.presentation.component.core.list.SectionHeader
+import com.kintmin.presentation.component.dialog.MelodyNameDialog
 import com.kintmin.presentation.component.drawLayerClips
 import com.kintmin.presentation.component.drawLayerNotes
 
@@ -54,7 +55,8 @@ internal fun MelodyShelfView(
     sendIntent: (MelodyShelfIntent) -> Unit,
 ) {
     MelodyNameDialog(
-        data = uiState.nameDialog,
+        initialName = uiState.nameDialog?.initialName,
+        isNew = uiState.nameDialog?.projectId == null,
         onDismiss = { sendIntent(MelodyShelfIntent.OnDismissNameDialog) },
         onConfirm = { sendIntent(MelodyShelfIntent.OnConfirmName(it)) },
     )
@@ -140,7 +142,7 @@ private fun ProjectCard(project: MelodyShelfUiState.Project, sendIntent: (Melody
 private fun ScoreThumbnail(score: MelodyScore, modifier: Modifier = Modifier) {
     val colors = JellyTubeTheme.colors
     Canvas(modifier = modifier.background(colors.subtleFill)) {
-        val endMs = maxOf(score.endMs, score.msOf(MelodyScore.TICKS_PER_BAR))
+        val endMs = maxOf(score.endMs, score.msOf(score.ticksPerBar))
         val laneHeight = size.height / score.layers.size.coerceAtLeast(MIN_LANES)
         score.layers.forEachIndexed { index, layer ->
             val top = laneHeight * index

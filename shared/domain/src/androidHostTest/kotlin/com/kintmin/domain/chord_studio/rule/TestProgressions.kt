@@ -2,8 +2,15 @@ package com.kintmin.domain.chord_studio.rule
 
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.melody_studio.model.MelodyNote
+import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.musictheory.ChordKind
 import kotlin.random.Random
+
+/** 4박 곡의 한 마디. */
+internal val BAR = MelodyScore().ticksPerBar
+
+/** 고를 수 있는 박자마다 하나씩, 아직 빈 곡. */
+internal val EMPTY_SONGS: List<MelodyScore> = MelodyScore.BEATS_PER_BAR_OPTIONS.map { MelodyScore(beatsPerBar = it) }
 
 /** 실제로 나올 수 있는 이은 화음. 화음 하나뿐인 것과, 추천을 따라 아무렇게나 이은 것이다. */
 internal val POSSIBLE_PROGRESSIONS: List<ChordProgression> = Random(seed = 1).let { random ->
@@ -20,6 +27,8 @@ internal fun voiced(vararg chords: List<Int>) = VoicedProgression(
     chords = chords.mapIndexed { index, keys -> ChordVoices(keys, source = index, length = 2 * BEAT) },
     tonic = chords.first().first() % 12,
     random = Random(seed = 1),
+    beatsPerBar = 4,
+    holdTick = 2 * BEAT,
 )
 
 internal val C_MAJOR = listOf(48, 60, 64, 67)

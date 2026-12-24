@@ -40,6 +40,7 @@ enum class ChordMove(private val rule: (List<Chord>) -> List<Chord>) {
     DOMINANT(PERFECT_FIFTH, ChordKind.MAJOR, ChordQuality.MAJOR),
     DOMINANT_SEVENTH(PERFECT_FIFTH, ChordKind.DOMINANT_7, ChordQuality.MAJOR, ChordQuality.MINOR),
     SUBDOMINANT(PERFECT_FOURTH, ChordKind.MAJOR, ChordQuality.MAJOR),
+    SUPERTONIC(MAJOR_SECOND, ChordKind.MINOR, ChordQuality.MAJOR),
     SUPERTONIC_NINTH(MAJOR_SECOND, ChordKind.MINOR_9, ChordQuality.MAJOR),
     RELATIVE_MINOR(MAJOR_SIXTH, ChordKind.MINOR, ChordQuality.MAJOR),
     MEDIANT(MAJOR_THIRD, ChordKind.MINOR, ChordQuality.MAJOR),
@@ -89,7 +90,7 @@ enum class ChordMove(private val rule: (List<Chord>) -> List<Chord>) {
     /** 아직 쓰지 않은 음으로만 된 3화음. 끝까지 이으면 열두 음을 한 번씩 쓰게 되는 것이 먼저다. */
     TWELVE_TONE({ chords ->
         val used = chords.flatMap { it.pitchClasses }.toSet()
-        val (complete, stuck) = triadsOutside(used).partition { canFillTwelve(used + it.pitchClasses) }
+        val (complete, stuck) = triadsOutside(used).upwardFrom(chords.first().root).partition { canFillTwelve(used + it.pitchClasses) }
         complete + stuck
     }),
     ;
@@ -119,4 +120,8 @@ private fun canFillTwelve(used: Set<Int>): Boolean =
     used.size == SEMITONES_PER_OCTAVE || triadsOutside(used).any { canFillTwelve(used + it.pitchClasses) }
 
 /** 음을 가장 적게 움직여 닿는 [kind] 화음. */
-private fun Chord.nearest(kind: ChordKind): Chord = TRIADS.filter { it.kind == kind }.minBy { distanceTo(it) }
+private fun Chord.nearest(kind: ChordKind): Chord = TRIADS.filter { it.kind == kind }.upwardFrom(root).minBy { distanceTo(it) }
+
+/** 나은 정도가 같은 화음이 여럿이어도, 앞의 화음들을 통째로 옮기면 고르는 화음도 같은 거리만큼 옮겨지게 한다. */
+private fun List<Chord>.upwardFrom(root: PitchName): List<Chord> =
+    sortedBy { (it.root.pitchClass - root.pitchClass).mod(SEMITONES_PER_OCTAVE) }

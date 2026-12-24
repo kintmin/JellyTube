@@ -58,6 +58,14 @@ class MelodyRollRowsState(
         offsetPx = (offsetPx - dyPx).coerceIn(0f, (rows.size * rowHeightPx - heightPx).coerceAtLeast(0f))
     }
 
+    /** [midis] 가 다 보이지 않으면 그 음들이 화면 가운데에 오게 옮긴다. */
+    fun reveal(midis: List<Int>) {
+        val tops = midis.map { topOf(rowOf(it)) }
+        if (heightPx == 0f || tops.all { it >= 0f && it + rowHeightPx <= heightPx }) return
+        offsetPx += (tops.min() + tops.max() + rowHeightPx - heightPx) / 2
+        pan(0f)
+    }
+
     fun topOf(row: Int): Float = row * rowHeightPx - offsetPx
 
     fun rowOf(midi: Int): Int = rows.rowOf(midi)

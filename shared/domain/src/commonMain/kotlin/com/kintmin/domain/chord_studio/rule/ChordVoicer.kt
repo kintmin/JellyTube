@@ -1,11 +1,11 @@
 package com.kintmin.domain.chord_studio.rule
 
+import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.ChordStack
 import com.kintmin.musictheory.Pitch
-import com.kintmin.musictheory.PitchLetter
 import com.kintmin.musictheory.PitchName
 import kotlin.math.abs
 
@@ -41,14 +41,17 @@ private val LOW_KINDS = setOf(
     ChordKind.OVERTONE,
 )
 
-/** 차례로 울릴 화음들. 화음마다 낮은 음부터 담는다. 홑 화음은 들리는 차이가 화음에서만 나오도록 모두 도에서 시작한다. */
+/** 차례로 울릴 화음들. 화음마다 낮은 음부터 담는다. */
 val ChordSample.chords: List<List<Pitch>>
     get() = when (this) {
-        is ChordSample.Single -> listOf(kind.pitchesFrom(kind.lowestPitch(PitchName(PitchLetter.C))))
+        is ChordSample.Single -> listOf(chord.kind.pitchesFrom(chord.kind.lowestPitch(chord.root)))
         is ChordSample.Connected -> connection.example
-        is ChordSample.Linked -> voiceChords(progression.chords).drop(from)
-        is ChordSample.Varied -> voiceChords(progression.chords)
+        is ChordSample.Linked -> progression.voices.drop(from)
+        is ChordSample.Varied -> progression.voices
     }
+
+/** 이미 울린 앞 화음에서 이어 친 자리. */
+private val ChordProgression.voices: List<List<Pitch>> get() = voiceChords(allChords).drop(preceding.size)
 
 /**
  * 이은 화음을 칠 자리를 고른다. 3도로 쌓은 화음은 근음을 맨 아래에 두고 나머지를 앞 화음에서 가장 적게

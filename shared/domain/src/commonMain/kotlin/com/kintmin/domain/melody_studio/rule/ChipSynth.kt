@@ -102,15 +102,9 @@ internal class ChipSynth(
         return lowPassOutput
     }
 
-    /** 빈 자리가 없으면 가장 먼저 시작한 음을 끊는다. */
-    private fun freeVoice(): Int {
-        var oldest = 0
-        for (i in voices.indices) {
-            if (!voices[i].isActive) return i
-            if (voices[i].age > voices[oldest].age) oldest = i
-        }
-        return oldest
-    }
+    /** 빈 자리가 없으면 여운만 남은 음부터 끊는다. 먼저 시작한 순서로만 끊으면 길게 누르고 있는 저음이 사라진다. */
+    private fun freeVoice(): Int = voices.indices.firstOrNull { !voices[it].isActive }
+        ?: voices.indices.maxWith(compareBy({ voiceNotes[it] == null }, { voices[it].age }))
 
     companion object {
         internal const val VOICE_COUNT = 8

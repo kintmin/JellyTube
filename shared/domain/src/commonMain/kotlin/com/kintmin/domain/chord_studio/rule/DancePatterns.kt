@@ -5,7 +5,7 @@ import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 /** 춤곡은 화음마다 세 박짜리 두 마디를 친다. */
 private val BARS = listOf(0, 3 * BEAT)
 
-internal fun VoicedProgression.waltz() = eachChord(beats = 6) { chord ->
+internal fun VoicedProgression.waltz() = eachChord(length = 6 * BEAT) { chord ->
     for (bar in BARS) {
         play(bar, BEAT, chord.lowBass, ACCENT)
         listOf(1, 2).forEach { play(bar + it * BEAT, BEAT * 5 / 8, chord.upper, SOFT) }
@@ -13,7 +13,7 @@ internal fun VoicedProgression.waltz() = eachChord(beats = 6) { chord ->
 }
 
 /** 첫 마디는 둘째 박, 둘째 마디는 셋째 박이 세다. */
-internal fun VoicedProgression.mazurka() = eachChord(beats = 6) { chord ->
+internal fun VoicedProgression.mazurka() = eachChord(length = 6 * BEAT) { chord ->
     val ladder = chord.melodyLadder
     BARS.forEachIndexed { index, bar ->
         play(bar, BEAT, chord.lowBass, SOFT)
@@ -27,7 +27,7 @@ internal fun VoicedProgression.mazurka() = eachChord(beats = 6) { chord ->
     }
 }
 
-internal fun VoicedProgression.minuet() = eachChord(beats = 6) { chord ->
+internal fun VoicedProgression.minuet() = eachChord(length = 6 * BEAT) { chord ->
     val ladder = chord.melodyLadder
     val left = chord.tones(3)
     BARS.zip(listOf(listOf(2, 0, 1, 2), listOf(3, 2, 1, 0))) { bar, melody ->
@@ -40,7 +40,7 @@ internal fun VoicedProgression.minuet() = eachChord(beats = 6) { chord ->
 }
 
 /** 첫 박만 8분음표 하나와 16분음표 둘이고 나머지는 8분음표다. */
-internal fun VoicedProgression.polonaise() = eachChord(beats = 6) { chord ->
+internal fun VoicedProgression.polonaise() = eachChord(length = 6 * BEAT) { chord ->
     val keys = listOf(chord.lowBass) + chord.upper
     for (bar in BARS) {
         play(bar, EIGHTH, keys, ACCENT)
@@ -49,7 +49,7 @@ internal fun VoicedProgression.polonaise() = eachChord(beats = 6) { chord ->
     }
 }
 
-internal fun VoicedProgression.habanera() = eachChord(beats = 4) { chord ->
+internal fun VoicedProgression.habanera() = eachChord(length = 4 * BEAT) { chord ->
     for (bar in listOf(0, 2 * BEAT)) {
         play(bar, 3 * SIXTEENTH, chord.lowBass, ACCENT)
         play(bar + 3 * SIXTEENTH, SIXTEENTH, chord.lowFifth, NORMAL)

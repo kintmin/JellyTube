@@ -9,8 +9,6 @@ import com.kintmin.domain.chord_studio.model.ChordStyle
 import com.kintmin.domain.chord_studio.model.ChordSubstitution
 import com.kintmin.domain.chord_studio.model.ScaleChange
 import com.kintmin.musictheory.ChordKind
-import com.kintmin.musictheory.PitchLetter
-import com.kintmin.musictheory.PitchName
 import com.kintmin.musictheory.Scale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -46,13 +44,12 @@ class ChordTechniqueRecommenderTest {
     }
 
     @Test
-    fun `시대와 장르의 예제는 그 시대나 장르의 방법으로만 치고 도에서 시작한 것으로 담는다`() {
+    fun `시대와 장르의 예제는 그 시대나 장르의 방법으로만 친다`() {
         val styles: List<ChordStyle> = ChordEra.entries + ChordGenre.entries
         styles.forEach { style ->
-            val (progression, variation) = style.example
+            val techniques = style.example.variation.techniques
 
-            assertTrue("$style", variation.techniques.isNotEmpty() && variation.techniques.all { style in it.styles })
-            assertEquals("$style", PitchName(PitchLetter.C), progression.links.first().chord.root)
+            assertTrue("$style", techniques.isNotEmpty() && techniques.all { style in it.styles })
         }
     }
 }

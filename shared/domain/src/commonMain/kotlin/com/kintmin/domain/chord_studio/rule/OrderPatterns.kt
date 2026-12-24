@@ -4,11 +4,10 @@ import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 import kotlin.math.roundToInt
 
 private const val WHOLE_TONE = 2
-private const val LINE_LENGTH_PER_CHORD = 2 * BEAT
 
-/** 화음마다 네 음씩 차례로 짚는 한 줄 가락. 뒤집거나 늘려도 알아들을 수 있게 겹치는 음을 두지 않는다. */
-private fun VoicedProgression.line(): Phrase = eachChord(beats = 2) { chord ->
-    chord.tones(4, highest = HIGHEST_KEY - WHOLE_TONE).forEachIndexed { index, key ->
+/** 센박마다 다음 화음으로 넘어가며 차례로 짚는 한 줄 가락. 뒤집거나 늘려도 알아들을 수 있게 겹치는 음을 두지 않는다. */
+private fun VoicedProgression.line(): Phrase = eachChord(length = strongEvery) { chord ->
+    chord.tones(strongEvery / EIGHTH, highest = HIGHEST_KEY - WHOLE_TONE).forEachIndexed { index, key ->
         play(index * EIGHTH, EIGHTH, key, if (index == 0) ACCENT else NORMAL)
     }
 }
@@ -28,26 +27,27 @@ internal fun VoicedProgression.melodicInversion(): Phrase {
     val inverted = line.notes.map { 2 * axis - it.midi }
     val keyboardCenter = (LOWEST_KEY + HIGHEST_KEY) / 2.0
     val octaves = ((keyboardCenter - (inverted.min() + inverted.max()) / 2.0) / SEMITONES_PER_OCTAVE).roundToInt()
-    return Phrase(line.notes.zip(inverted) { note, key -> note.copy(midi = key + octaves * SEMITONES_PER_OCTAVE) }, line.cues)
+    val shifted = inverted.map { (it + octaves * SEMITONES_PER_OCTAVE).onKeyboard() }
+    return Phrase(line.notes.zip(shifted) { note, key -> note.copy(midi = key) }, line.cues)
 }
 
 internal fun VoicedProgression.augmentation(): Phrase = line().retimed { it * 2 }
 
 /** 절반이 되면 금세 끝나므로 두 번 친다. */
 internal fun VoicedProgression.diminution(): Phrase =
-    line().retimed { it / 2 }.thenAgain(after = chords.size * LINE_LENGTH_PER_CHORD / 2)
+    line().retimed { it / 2 }.thenAgain(after = chords.size * strongEvery / 2)
 
-internal fun VoicedProgression.fragmentation() = eachChord(beats = 4) { chord ->
+internal fun VoicedProgression.fragmentation() = eachChord { chord ->
     val tones = chord.tones(4)
-    listOf(0, 1, 2, 3, 0, 1, 0, 1).forEachIndexed { index, tone ->
+    listOf(0, 1, 2, 3, 0, 1, 0, 1).take(bar / EIGHTH).forEachIndexed { index, tone ->
         play(index * EIGHTH, EIGHTH, tones[tone], if (index in listOf(0, 4, 6)) ACCENT else NORMAL)
     }
 }
 
-internal fun VoicedProgression.sequence(): Phrase = line().thenAgain(after = chords.size * LINE_LENGTH_PER_CHORD, transposedBy = WHOLE_TONE)
+internal fun VoicedProgression.sequence(): Phrase = line().thenAgain(after = chords.size * strongEvery, transposedBy = WHOLE_TONE)
 
 /** 같은 저음 위에서 한 번은 화음을, 다음은 8분음표를, 그다음은 16분음표를 친다. */
-internal fun VoicedProgression.chaconne(): Phrase = withChords(List(3) { chords }.flatten()).eachChordIndexed(beats = 3) { index, chord ->
+internal fun VoicedProgression.chaconne() = withChords(List(3) { chords }.flatten()).eachChordIndexed(length = 3 * BEAT) { index, chord ->
     val ladder = chord.ladder(from = chord.upper.first().coerceAtMost(76))
     play(0, 3 * BEAT, chord.lowBass, STRONG)
     when (index / chords.size) {

@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.audio_add.melody_shelf
+package com.kintmin.presentation.component.dialog
 
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -21,21 +21,26 @@ import com.kintmin.presentation.component.core.dialog.DialogColumn
 import com.kintmin.presentation.component.core.dialog.JellyTubeDialog
 import com.kintmin.presentation.component.core.text_field.UnderlineTextField
 
-/** 이름은 채워진 채로 열린다. 바로 만들 수 있게 키보드를 먼저 띄우지 않는다. */
+/**
+ * 프로젝트를 새로 만들거나([isNew]) 이름을 바꾼다. [initialName] 이 null 이면 보이지 않는다.
+ *
+ * 이름은 채워진 채로 열린다. 바로 만들 수 있게 키보드를 먼저 띄우지 않는다.
+ */
 @Composable
-internal fun MelodyNameDialog(
-    data: MelodyShelfUiState.NameDialog?,
+fun MelodyNameDialog(
+    initialName: String?,
+    isNew: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
 ) {
-    JellyTubeDialog(showDialog = data != null, onDismiss = onDismiss, dismissOnClickOutside = false) {
-        if (data == null) return@JellyTubeDialog
-        var name by remember { mutableStateOf(data.initialName) }
+    JellyTubeDialog(showDialog = initialName != null, onDismiss = onDismiss, dismissOnClickOutside = false) {
+        if (initialName == null) return@JellyTubeDialog
+        var name by remember { mutableStateOf(initialName) }
         val isValid = name.isNotBlank()
 
         // 가로에서 키보드가 올라오면 남는 높이가 입력칸 하나 남짓이다. 스크롤로 입력칸과 버튼에 닿게 한다.
         DialogColumn(
-            title = if (data.projectId == null) "멜로디 만들기" else "이름 바꾸기",
+            title = if (isNew) "멜로디 만들기" else "이름 바꾸기",
             modifier = Modifier.verticalScroll(rememberScrollState()),
         ) {
             UnderlineTextField(
@@ -53,7 +58,7 @@ internal fun MelodyNameDialog(
             DialogButtonRow(
                 dismissText = "취소",
                 onDismiss = onDismiss,
-                confirmText = if (data.projectId == null) "만들기" else "바꾸기",
+                confirmText = if (isNew) "만들기" else "바꾸기",
                 confirmEnabled = isValid,
                 onConfirm = { onConfirm(name) },
             )
@@ -65,10 +70,6 @@ internal fun MelodyNameDialog(
 @Composable
 private fun MelodyNameDialogPreview() {
     JellyTubeTheme {
-        MelodyNameDialog(
-            data = MelodyShelfUiState.NameDialog(projectId = null, initialName = "새 멜로디 1"),
-            onDismiss = {},
-            onConfirm = {},
-        )
+        MelodyNameDialog(initialName = "새 멜로디 1", isNew = true, onDismiss = {}, onConfirm = {})
     }
 }

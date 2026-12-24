@@ -6,6 +6,7 @@ import com.kintmin.domain.chord_studio.model.ChordSubstitution
 import com.kintmin.domain.chord_studio.model.ScaleChange
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNote.Companion.TICKS_PER_BEAT
+import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.musictheory.Pitch
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 import com.kintmin.musictheory.Scale
@@ -23,7 +24,7 @@ internal const val NORMAL = 88
 internal const val SOFT = 74
 internal const val FAINT = 58
 
-/** 신스에서 가장 긴 여음 50ms 를 가장 빠른 빠르기로 잰 것보다 조금 길다. */
+/** 신스에서 가장 긴 여음 50ms 를 150 BPM 으로 잰 것이다. 그보다 빠른 곡에서는 여음이 겹치고, 신스가 여음부터 끊는다. */
 private const val RELEASE = BEAT / 8
 
 internal class Phrase(val notes: List<MelodyNote>, val cues: List<ChordCue>)
@@ -40,20 +41,42 @@ internal class NoteWriter(private val offset: Int) {
 
     /** [gap] 만큼 일찍 끊는다. 여음이 다음 음과 겹치면 신스가 한꺼번에 내는 소리 수를 넘는다. */
     fun play(start: Int, length: Int, key: Int, velocity: Int, gap: Int = RELEASE) {
-        val keyOnKeyboard = if (key > HIGHEST_KEY) key.inOctaveFrom(HIGHEST_KEY - SEMITONES_PER_OCTAVE + 1) else key.raisedTo(LOWEST_KEY)
-        notes += MelodyNote(offset + start, length - gap, keyOnKeyboard, velocity)
+        notes += MelodyNote(offset + start, length - gap, key.onKeyboard(), velocity)
     }
 
     fun play(start: Int, length: Int, keys: List<Int>, velocity: Int) = keys.forEach { play(start, length, it, velocity) }
 }
 
-internal fun voicedProgressionOf(chords: List<List<Pitch>>, random: Random = Random): VoicedProgression {
-    val voices = chords.mapIndexed { index, chord -> ChordVoices(chord.map { it.midi }, source = index, length = 2 * BEAT) }
-    return VoicedProgression(voices, tonic = voices.first().bass % SEMITONES_PER_OCTAVE, random)
+internal fun voicedProgressionOf(
+    chords: List<List<Pitch>>,
+    random: Random = Random,
+    beatsPerBar: Int = MelodyScore.DEFAULT_BEATS_PER_BAR,
+    holdTick: Int = 2 * BEAT,
+): VoicedProgression {
+    val voices = chords.mapIndexed { index, chord -> ChordVoices(chord.map { it.midi }, source = index, length = holdTick) }
+    return VoicedProgression(voices, tonic = voices.first().bass % SEMITONES_PER_OCTAVE, random, beatsPerBar, holdTick)
 }
 
-/** 칠 자리까지 정해진 이은 화음. [tonic] 은 으뜸음의 종류고, 화음을 바꾼 뒤에도 바꾸기 전의 것이다. */
-internal class VoicedProgression(val chords: List<ChordVoices>, val tonic: Int, val random: Random) {
+/**
+ * 칠 자리까지 정해진 이은 화음. [tonic] 은 으뜸음의 종류고, 화음을 바꾼 뒤에도 바꾸기 전의 것이다. [holdTick] 은 화음을
+ * 그대로 칠 때 한 번에 누르고 있는 길이다.
+ */
+internal class VoicedProgression(
+    val chords: List<ChordVoices>,
+    val tonic: Int,
+    val random: Random,
+    val beatsPerBar: Int,
+    val holdTick: Int,
+) {
+
+    /** 한 마디의 길이. */
+    val bar: Int = beatsPerBar * BEAT
+
+    /** 센박에서 다음 센박까지. 네 박은 첫째와 셋째 박이 세고, 세 박은 첫 박만 세다. */
+    val strongEvery: Int = if (beatsPerBar == 4) 2 * BEAT else bar
+
+    /** 마디의 처음부터 잰 [tick] 이 센박인가. */
+    fun isStrong(tick: Int): Boolean = tick % strongEvery == 0
 
     /** 첫 화음이 단조면 자연단음계, 아니면 장음계. 화음에 없는 음을 고를 때 여기 든 것을 먼저 쓴다. */
     val scale: Set<Int> = chords.first().pitchClasses.map { (it - tonic).mod(SEMITONES_PER_OCTAVE) }.let { first ->
@@ -61,7 +84,9 @@ internal class VoicedProgression(val chords: List<ChordVoices>, val tonic: Int, 
         home.pitchClasses.map { (it + tonic) % SEMITONES_PER_OCTAVE }.toSet()
     }
 
-    fun withChords(chords: List<ChordVoices>) = VoicedProgression(chords, tonic, random)
+    fun withChords(chords: List<ChordVoices>) = VoicedProgression(chords, tonic, random, beatsPerBar, holdTick)
+
+    fun ChordVoices.changedTo(keys: List<Int>, length: Int = bar) = ChordVoices(keys, source, length)
 
     fun changedBy(change: ChordChange): VoicedProgression = withChords(
         when (change) {
@@ -70,12 +95,12 @@ internal class VoicedProgression(val chords: List<ChordVoices>, val tonic: Int, 
         },
     )
 
-    /** 화음마다 [beats] 박씩 친다. */
-    fun eachChord(beats: Int, play: NoteWriter.(chord: ChordVoices) -> Unit): Phrase =
-        eachChordIndexed(beats) { _, chord -> play(chord) }
+    /** 화음마다 [length] 만큼씩 친다. */
+    fun eachChord(length: Int = bar, play: NoteWriter.(chord: ChordVoices) -> Unit): Phrase =
+        eachChordIndexed(length) { _, chord -> play(chord) }
 
-    fun eachChordIndexed(beats: Int, play: NoteWriter.(index: Int, chord: ChordVoices) -> Unit): Phrase =
-        eachChordIndexed({ beats * BEAT }, play)
+    fun eachChordIndexed(length: Int = bar, play: NoteWriter.(index: Int, chord: ChordVoices) -> Unit): Phrase =
+        eachChordIndexed({ length }, play)
 
     fun eachChordIndexed(
         lengthOf: (ChordVoices) -> Int,

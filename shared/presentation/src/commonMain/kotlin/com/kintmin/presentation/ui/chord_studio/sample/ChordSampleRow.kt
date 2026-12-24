@@ -27,6 +27,7 @@ import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.animation.NowPlayingBars
 
+/** [mark] 는 지금 만들던 곡에서만 맞는 말이다. */
 @Composable
 internal fun ChordSampleRow(
     name: String,
@@ -37,6 +38,7 @@ internal fun ChordSampleRow(
     actionText: String,
     onClickAction: () -> Unit,
     modifier: Modifier = Modifier,
+    mark: String? = null,
 ) {
     Row(
         modifier = modifier
@@ -65,6 +67,9 @@ internal fun ChordSampleRow(
             Text(text = name, style = MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(text = term, style = MaterialTheme.typography.bodySmall)
+                if (mark != null) {
+                    Text(text = mark, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+                }
                 Text(
                     text = detail,
                     style = MaterialTheme.typography.bodySmall,
@@ -100,6 +105,7 @@ private fun ChordSampleRowPreview() {
                 onClick = {},
                 actionText = "화음 보기",
                 onClickAction = {},
+                mark = "멜로디에 어울림",
             )
         }
     }

@@ -18,6 +18,7 @@ class MelodyScoreJsonTest {
     fun `저장한 악보를 그대로 되읽는다`() {
         val score = MelodyScore(
             bpm = 97,
+            beatsPerBar = 3,
             layers = MelodyInstrument.entries.map { instrument ->
                 MelodyNoteLayer(instrument, listOf(MelodyNote(240, 480, 60, velocity = 90)), volume = 0.4f, isMuted = instrument.isDrums)
             },
@@ -49,7 +50,11 @@ class MelodyScoreJsonTest {
         val stored = """{"version":1,"bpm":120,"layers":[{"instrument":"LEAD","notes":[[0,480,69,100]],"volume":1.0,"isMuted":false}]}"""
 
         assertEquals(
-            MelodyScore(bpm = 120, layers = listOf(MelodyNoteLayer(MelodyInstrument.LEAD, listOf(MelodyNote(0, 480, 69, 100))))),
+            MelodyScore(
+                bpm = 120,
+                beatsPerBar = 4,
+                layers = listOf(MelodyNoteLayer(MelodyInstrument.LEAD, listOf(MelodyNote(0, 480, 69, 100)))),
+            ),
             MelodyScoreJson.decode(stored),
         )
     }

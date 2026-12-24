@@ -50,9 +50,8 @@ val ChordStyle.example: ChordSample.Varied
         )
         ChordGenre.JAZZ -> exampleOf(
             ChordVariation(pattern = ChordPattern.SWING, tempo = ChordTempo.FAST),
-            Chord(C, ChordKind.MINOR_9), Chord(F, ChordKind.DOMINANT_13), Chord(B_FLAT, ChordKind.MAJOR_9),
-            Chord(G, ChordKind.DOMINANT_7_FLAT_9),
-            start = D,
+            Chord(D, ChordKind.MINOR_9), Chord(G, ChordKind.DOMINANT_13), Chord(C, ChordKind.MAJOR_9),
+            Chord(A, ChordKind.DOMINANT_7_FLAT_9),
         )
         ChordGenre.BLUES -> exampleOf(
             ChordVariation(pattern = ChordPattern.SWING, tempo = ChordTempo.RELAXED),
@@ -83,5 +82,5 @@ val ChordStyle.example: ChordSample.Varied
         )
     }
 
-private fun exampleOf(variation: ChordVariation, vararg chords: Chord, start: PitchName = C) =
-    ChordSample.Varied(progressionOf(chords.toList()).copy(start = start), variation)
+private fun exampleOf(variation: ChordVariation, vararg chords: Chord) =
+    ChordSample.Varied(progressionOf(chords.toList()), variation)

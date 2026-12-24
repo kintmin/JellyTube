@@ -1,14 +1,20 @@
 package com.kintmin.domain.chord_studio.model
 
+import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordConnection
 import com.kintmin.musictheory.ChordKind
+import com.kintmin.musictheory.PitchLetter
+import com.kintmin.musictheory.PitchName
 
 sealed interface ChordSample {
 
     /** 치는 방식이 들어 있지 않아 고른 리듬으로 치는 것. */
     sealed interface Plain : ChordSample
 
-    data class Single(val kind: ChordKind) : Plain
+    data class Single(val chord: Chord) : Plain {
+
+        constructor(kind: ChordKind) : this(Chord(PitchName(PitchLetter.C), kind))
+    }
 
     data class Connected(val connection: ChordConnection) : Plain
 

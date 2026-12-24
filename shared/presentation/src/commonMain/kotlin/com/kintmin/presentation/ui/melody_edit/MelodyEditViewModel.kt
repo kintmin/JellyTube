@@ -6,12 +6,17 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.audio_edit.model.AudioEditTimeline
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
+import com.kintmin.domain.chord_studio.model.ChordPerformance
+import com.kintmin.domain.chord_studio.rule.chordPlacementAt
+import com.kintmin.domain.chord_studio.rule.place
 import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
 import com.kintmin.domain.melody_studio.model.MelodyLayer
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyProject
 import com.kintmin.domain.melody_studio.model.MelodyScore
+import com.kintmin.domain.melody_studio.port.MelodyPcm
 import com.kintmin.domain.melody_studio.usecase.CreateMelodyAudioLayerUseCase
 import com.kintmin.domain.melody_studio.usecase.DeleteUnusedMelodyMaterialsUseCase
 import com.kintmin.domain.melody_studio.usecase.FetchMelodyProjectFlowUseCase
@@ -133,7 +138,8 @@ class MelodyEditViewModel(
             MelodyEditIntent.OnClickPlayPause -> togglePlayback()
             is MelodyEditIntent.OnSeek -> seek(intent.positionMs)
             MelodyEditIntent.OnSeekEnded -> endSeek()
-            is MelodyEditIntent.OnChangeBpm -> edit { it.copy(score = it.score.copy(bpm = intent.bpm)) }
+            is MelodyEditIntent.OnChangeTempo ->
+                edit { it.copy(score = it.score.copy(bpm = intent.bpm, beatsPerBar = intent.beatsPerBar)) }
 
             is MelodyEditIntent.OnAddLayer -> edit {
                 if (!it.canAddLayer) return@edit it
@@ -225,7 +231,11 @@ class MelodyEditViewModel(
 
             MelodyEditIntent.OnClickDeleteNotes -> deleteNotes(_uiState.value.selectedNoteIndices)
             MelodyEditIntent.OnClickDuplicateNotes -> duplicateNotes()
-            MelodyEditIntent.OnDuplicateShown -> _uiState.update { it.copy(duplicatedTicks = null) }
+            MelodyEditIntent.OnAddedNotesShown -> _uiState.update { it.copy(addedTicks = null) }
+
+            MelodyEditIntent.OnClickAddChords -> openChords()
+            is MelodyEditIntent.OnPasteChords -> pasteChords(intent.chords)
+            MelodyEditIntent.OnDismissChords -> _uiState.update { it.copy(chordPlacement = null) }
 
             is MelodyEditIntent.OnSelectClip ->
                 _uiState.update { it.copy(selectedAudioLayerIndex = intent.layerIndex, selectedClipIndex = intent.index) }
@@ -540,15 +550,50 @@ class MelodyEditViewModel(
         editLayer { layer, state ->
             val source = state.selectedNoteIndices.mapNotNull(layer.notes::getOrNull)
             if (source.isEmpty()) return@editLayer state to layer
-            val offset = duplicateOffsetTick(source)
+            val offset = duplicateOffsetTick(source, state.score.ticksPerBar)
             val copies = source.map { it.copy(startTick = it.startTick + offset) }
             val notes = layer.notes + copies
             val kept = notes.indicesNotCoveredBy((layer.notes.size until notes.size).toSet())
             state.copy(
                 selectedNoteIndices = (kept.size - copies.size until kept.size).toSet(),
-                duplicatedTicks = copies.minOf { it.startTick }..copies.maxOf { it.endTick },
+                addedTicks = copies.minOf { it.startTick }..copies.maxOf { it.endTick },
             ) to layer.copy(notes = kept.map(notes::get))
         }
+    }
+
+    private fun openChords() {
+        // 끌던 것을 놓기 전에 눌렀으면 손을 뗄 때의 정리가 돌지 않는다
+        dropCoveredNotes()
+        loseGrab()
+        soundHolder?.let(::releaseNote)
+        if (_uiState.value.isPlaying) pause()
+        val state = _uiState.value
+        val placement = chordPlacementAt(state.score, state.positionMs, state.openedLayerIndex)
+        if (placement.layerIndex == null && !state.canAddLayer) return showNoLayerForChords()
+        _uiState.update { it.copy(chordPlacement = placement) }
+    }
+
+    private fun pasteChords(chords: ChordPerformance) {
+        val placement = _uiState.value.chordPlacement ?: return
+        _uiState.update { it.copy(chordPlacement = null) }
+        // 고르는 사이 가져오던 음원이 레이어로 더해졌을 수 있다.
+        val placed = placement.copy(score = _uiState.value.score).place(chords)
+        if (placed.performance.score.layers.size > MelodyScore.MAX_LAYER_COUNT) return showNoLayerForChords()
+        edit {
+            it.copy(
+                score = placed.performance.score,
+                openedLayerIndex = placed.layerIndex,
+                selectedNoteIndices = placed.noteIndices.toSet(),
+                addedTicks = placed.performance.cues.first().startTick..placed.endTick,
+            )
+        }
+        _uiState.update { it.copy(positionMs = it.score.msOf(placed.endTick)) }
+    }
+
+    private fun showNoLayerForChords() {
+        eventChannel.trySend(
+            MelodyEditEvent.ShowToast("레이어가 ${MelodyScore.MAX_LAYER_COUNT}개라 화음을 넣을 자리가 없습니다. 하나를 지워 주세요."),
+        )
     }
 
     private fun editLayer(
@@ -573,7 +618,7 @@ class MelodyEditViewModel(
         if (after.score == before.score) {
             // 똑같은 음표가 이미 있는 자리에 복제하면 악보는 그대로여도 선택은 복제본으로 옮겨 가야 한다
             _uiState.update {
-                it.copy(selectedNoteIndices = after.selectedNoteIndices, duplicatedTicks = after.duplicatedTicks)
+                it.copy(selectedNoteIndices = after.selectedNoteIndices, addedTicks = after.addedTicks)
             }
             return false
         }
@@ -599,7 +644,7 @@ class MelodyEditViewModel(
                 score = score,
                 openedLayerIndex = state.openedLayerIndex?.takeIf(::isSameLayerAt),
                 selectedNoteIndices = emptySet(),
-                duplicatedTicks = null,
+                addedTicks = null,
                 selectedAudioLayerIndex = state.selectedAudioLayerIndex?.takeIf(::isSameLayerAt),
                 selectedClipIndex = null,
             ),
@@ -737,6 +782,9 @@ class MelodyEditViewModel(
                 }
         }
     }
+
+    /** 소리를 만드는 스레드가 부른다. */
+    fun pcmOf(material: MelodyMaterial): MelodyPcm? = materialLoader.pcmOf(material)
 
     override fun onCleared() {
         store()

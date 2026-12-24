@@ -25,10 +25,10 @@ internal fun VoicedProgression.substitutedWith(substitution: ChordSubstitution):
     ChordSubstitution.EXTENSION -> chords.map { extended(it) }
     ChordSubstitution.CHROMATIC_SLIDE -> withChromaticSlides()
     ChordSubstitution.PLANING -> planed()
-    ChordSubstitution.QUARTAL -> chords.map { it.stackedBy(5) }
-    ChordSubstitution.QUINTAL -> chords.map { it.stackedBy(PERFECT_FIFTH) }
+    ChordSubstitution.QUARTAL -> chords.map { it.changedTo(it.stackedBy(5)) }
+    ChordSubstitution.QUINTAL -> chords.map { it.changedTo(it.stackedBy(PERFECT_FIFTH)) }
     ChordSubstitution.CLUSTER -> chords.map { chord -> chord.changedTo(listOf(chord.lowBass) + (chord.top - 2..chord.top + 2)) }
-    ChordSubstitution.POLYTONAL -> chords.map { it.splitIntoTwoKeys() }
+    ChordSubstitution.POLYTONAL -> chords.map { it.changedTo(it.splitIntoTwoKeys()) }
     ChordSubstitution.ATONAL -> chords.mapIndexed { index, chord ->
         // 0, 1, 6 과 그것을 뒤집은 0, 5, 6 을 번갈아 쓴다.
         val shape = if (index % 2 == 0) listOf(0, 12, 13, 18) else listOf(0, 12, 17, 18)
@@ -36,9 +36,9 @@ internal fun VoicedProgression.substitutedWith(substitution: ChordSubstitution):
     }
 }
 
-private fun ChordVoices.stackedBy(interval: Int) = changedTo(List(5) { bass + it * interval })
+private fun ChordVoices.stackedBy(interval: Int): List<Int> = List(5) { bass + it * interval }
 
-/** 화음과 화음 사이에 다음 화음의 저음보다 [aboveNextBass] 반음 위에 세운 속7화음을 끼운다. */
+/** 화음마다 두 박 뒤에, 다음 화음의 저음보다 [aboveNextBass] 반음 위에 세운 속7화음을 끼운다. */
 private fun VoicedProgression.withDominantsBetween(aboveNextBass: Int): List<ChordVoices> =
     chords.flatMapIndexed { index, chord ->
         val next = chords.getOrNull(index + 1) ?: return@flatMapIndexed listOf(chord.changedTo(chord.full))
@@ -48,7 +48,7 @@ private fun VoicedProgression.withDominantsBetween(aboveNextBass: Int): List<Cho
             .minBy { keys -> keys.sumOf { it.distanceTo(chord.upper) + it.distanceTo(next.upper) } }
         listOf(
             chord.changedTo(chord.full, length = 2 * BEAT),
-            next.changedTo(upper + root.inOctaveFrom(43), length = 2 * BEAT),
+            next.changedTo(upper + root.inOctaveFrom(43), length = bar - 2 * BEAT),
         )
     }
 
@@ -107,7 +107,7 @@ private fun VoicedProgression.withChromaticSlides(): List<ChordVoices> = chords.
     val slides = (stepCount downTo 1).map { left ->
         next.changedTo(voices.map { (start, end) -> end - (end - start).coerceIn(-left, left) }, length = EIGHTH)
     }
-    listOf(chord.changedTo(chord.full, length = 4 * BEAT - stepCount * EIGHTH)) + slides
+    listOf(chord.changedTo(chord.full, length = bar - stepCount * EIGHTH)) + slides
 }
 
 /** 첫 화음의 모양을 바꾸지 않고 저음을 따라 옮긴다. */
@@ -120,8 +120,8 @@ private fun VoicedProgression.planed(): List<ChordVoices> {
 }
 
 /** 아래 손은 제자리에 두고 위 손만 트라이톤만큼 옮긴다. */
-private fun ChordVoices.splitIntoTwoKeys(): ChordVoices {
+private fun ChordVoices.splitIntoTwoKeys(): List<Int> {
     val tritone = SEMITONES_PER_OCTAVE / 2
     val left = listOf(lowBass) + intervals.filter { it > 0 }.take(2).map { lowBass + SEMITONES_PER_OCTAVE + it }
-    return changedTo(left + upper.thinTo(4).map { if (it > 82) it - tritone else it + tritone })
+    return left + upper.thinTo(4).map { if (it > 82) it - tritone else it + tritone }
 }

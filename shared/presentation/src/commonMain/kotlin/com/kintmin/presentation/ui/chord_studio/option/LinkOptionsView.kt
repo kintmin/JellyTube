@@ -23,7 +23,7 @@ internal fun LinkOptionsView(
     sendIntent: (ChordStudioIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val first = progression.links.first().chord.kind
+    val first = progression.allChords.first().kind
     Column(modifier = modifier) {
         // 처음 고른 느낌이 따라온 것이 보이도록 첫 화음의 느낌을 앞에 두고, 첫 화음이 바뀌면 옆으로 민 줄도 되돌린다.
         key(first) {
@@ -32,24 +32,27 @@ internal fun LinkOptionsView(
                     options = listOf(null) + (first.impression.feelings + ChordFeeling.entries).distinct(),
                     selected = data.feeling,
                     labelOf = { it.label },
-                    countOf = { feeling -> feeling?.let { data.nextChordCount(feeling = it) } },
+                    countOf = { feeling -> feeling?.let { data.chordCount(feeling = it) } },
                     onSelect = { sendIntent(ChordStudioIntent.OnSelectFeeling(it)) },
                 )
             }
         }
         StyleRows(
             selected = data.style,
-            countOf = { data.nextChordCount(style = it) },
+            countOf = { data.chordCount(style = it) },
             onSelect = { sendIntent(ChordStudioIntent.OnSelectStyle(it)) },
         )
-        OptionRow(title = "시작음") {
-            OptionChips(
-                options = PitchName.COMMON,
-                selected = progression.start,
-                // 같은 건반도 화음에 따라 A♭ 이나 G♯ 으로 부르므로, 옮긴 첫 화음의 이름을 따라야 둘이 어긋나지 않는다.
-                labelOf = { progression.take(1).copy(start = it).chords.first().root.symbol },
-                onSelect = { sendIntent(ChordStudioIntent.OnSelectStart(it)) },
-            )
+        // 만들던 곡의 앞 화음에 이은 것은 통째로 옮기면 거기서 이어지지 않는다.
+        if (progression.preceding.isEmpty()) {
+            OptionRow(title = "시작음") {
+                OptionChips(
+                    options = PitchName.COMMON,
+                    selected = PitchName.COMMON.first { it.pitchClass == progression.chords.first().root.pitchClass },
+                    // 같은 건반도 화음에 따라 A♭ 이나 G♯ 으로 부르므로, 옮긴 첫 화음의 이름을 따라야 둘이 어긋나지 않는다.
+                    labelOf = { progression.take(1).startingOn(it).chords.first().root.symbol },
+                    onSelect = { sendIntent(ChordStudioIntent.OnSelectStart(it)) },
+                )
+            }
         }
     }
 }

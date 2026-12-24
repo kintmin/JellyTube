@@ -161,7 +161,7 @@ internal val ChordPattern.text: ChordText
         )
         ChordPattern.COMPOUND_METER -> ChordText(
             name = "셋씩 굴리기",
-            term = "겹박자, 12/8",
+            term = "겹박자, 12/8이나 9/8",
             reason = "한 박을 셋으로 나눠 굴립니다.",
         )
         ChordPattern.HEMIOLA -> ChordText(

@@ -5,10 +5,6 @@ import kotlin.math.abs
 
 private val NATURAL_PITCH_CLASSES = PitchLetter.entries.map { PitchName(it).pitchClass }.toSet()
 
-private val MAJOR_SCALES = List(SEMITONES_PER_OCTAVE) { tonic ->
-    Scale.IONIAN.pitchClasses.map { (it + tonic) % SEMITONES_PER_OCTAVE }.toSet()
-}
-
 /** 근음의 이름까지 정해진 화음. 어느 높이에서 칠지는 담지 않는다. */
 data class Chord(val root: PitchName, val kind: ChordKind) {
 

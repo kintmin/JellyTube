@@ -7,8 +7,8 @@ import com.kintmin.domain.chord_studio.model.ChordTechniqueGroup.MOTION
 import com.kintmin.domain.chord_studio.model.ChordTechniqueGroup.ORDER_AND_TIME
 import com.kintmin.domain.chord_studio.model.ChordTechniqueGroup.RHYTHM
 
-/** 화음을 치는 방식. */
-enum class ChordPattern(override val group: ChordTechniqueGroup) : ChordTechnique {
+/** 화음을 치는 방식. [beatsPerBar] 는 한 마디의 박 수가 정해진 방식에만 있고, 나머지는 곡의 박자로 친다. */
+enum class ChordPattern(override val group: ChordTechniqueGroup, val beatsPerBar: Int? = null) : ChordTechnique {
     /** 한꺼번에 눌러 그대로 울린다. 다른 방식을 고르지 않은 상태다. */
     BLOCK(MOTION),
     UPWARD(MOTION),
@@ -39,24 +39,24 @@ enum class ChordPattern(override val group: ChordTechniqueGroup) : ChordTechniqu
     DIMINUTION(ORDER_AND_TIME),
     FRAGMENTATION(ORDER_AND_TIME),
     SEQUENCE(ORDER_AND_TIME),
-    CHACONNE(ORDER_AND_TIME),
+    CHACONNE(ORDER_AND_TIME, beatsPerBar = 3),
 
     SYNCOPATION(RHYTHM),
     SWING(RHYTHM),
-    TRESILLO(RHYTHM),
+    TRESILLO(RHYTHM, beatsPerBar = 4),
     COMPOUND_METER(RHYTHM),
-    HEMIOLA(RHYTHM),
+    HEMIOLA(RHYTHM, beatsPerBar = 3),
     THREE_AGAINST_TWO(RHYTHM),
     POLYMETER(RHYTHM),
     SEVEN_EIGHT(RHYTHM),
     DISPLACEMENT(RHYTHM),
     FRENCH_OVERTURE(RHYTHM),
 
-    WALTZ(DANCE),
-    MAZURKA(DANCE),
-    MINUET(DANCE),
-    POLONAISE(DANCE),
-    HABANERA(DANCE),
+    WALTZ(DANCE, beatsPerBar = 3),
+    MAZURKA(DANCE, beatsPerBar = 3),
+    MINUET(DANCE, beatsPerBar = 3),
+    POLONAISE(DANCE, beatsPerBar = 3),
+    HABANERA(DANCE, beatsPerBar = 4),
 
     OSTINATO(EXPERIMENT),
 

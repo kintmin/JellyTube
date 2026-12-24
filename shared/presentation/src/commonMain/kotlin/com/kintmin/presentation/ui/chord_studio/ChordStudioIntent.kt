@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.chord_studio
 
 import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordPattern
+import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordStyle
@@ -10,10 +11,25 @@ import com.kintmin.domain.chord_studio.model.ChordTechniqueGroup
 import com.kintmin.domain.chord_studio.model.ChordTempo
 import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
+import com.kintmin.domain.melody_studio.port.MelodyPcm
 import com.kintmin.musictheory.PitchName
 import com.kintmin.presentation.mvi.ThrottledIntent
 
 sealed interface ChordStudioIntent {
+    /** 만들던 곡의 [placement] 에 붙일 것을 고르기 시작한다. [pcmOf] 는 함께 들려줄 그 곡의 음원이다. */
+    data class OnOpenPlacement(
+        val placement: ChordPlacement,
+        val pcmOf: (MelodyMaterial) -> MelodyPcm?,
+    ) : ChordStudioIntent
+
+    data class OnClickPaste(val sample: ChordSample) : ChordStudioIntent, ThrottledIntent
+
+    /** 들은 그대로 새 멜로디 프로젝트로 보낸다. */
+    data class OnClickSend(val sample: ChordSample) : ChordStudioIntent
+    data class OnConfirmSend(val name: String) : ChordStudioIntent
+    data object OnDismissSend : ChordStudioIntent
+
     data class OnSelectFeeling(val feeling: ChordFeeling?) : ChordStudioIntent
     data class OnSelectStyle(val style: ChordStyle?) : ChordStudioIntent
     data class OnSelectPattern(val pattern: ChordPattern) : ChordStudioIntent

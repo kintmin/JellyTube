@@ -101,12 +101,12 @@ internal class MelodyProjectRepositoryImpl constructor(
             .map { list -> list.associate { it.audioMediaId!! to it.id } }
             .distinctUntilChanged()
 
-    override suspend fun createProject(name: String): Result<Int> = suspendRunCatching {
+    override suspend fun createProject(name: String, score: MelodyScore): Result<Int> = suspendRunCatching {
         val now = now()
         melodyProjectDao.insert(
             MelodyProjectEntity(
                 name = name,
-                scoreJson = MelodyScoreJson.encode(MelodyScore()),
+                scoreJson = MelodyScoreJson.encode(score),
                 createdTime = now,
                 changedTime = now,
             )

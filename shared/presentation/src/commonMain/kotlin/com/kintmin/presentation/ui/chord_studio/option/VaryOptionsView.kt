@@ -37,13 +37,16 @@ internal fun VaryOptionsView(
                 countNoun = "변주",
             )
         }
-        OptionRow(title = "빠르기") {
-            OptionChips(
-                options = ChordTempo.entries,
-                selected = data.variation.tempo,
-                labelOf = { it.label },
-                onSelect = { sendIntent(ChordStudioIntent.OnSelectTempo(it)) },
-            )
+        // 만들던 곡에서는 그 곡의 빠르기로 친다.
+        if (data.placement == null) {
+            OptionRow(title = "빠르기") {
+                OptionChips(
+                    options = ChordTempo.entries,
+                    selected = data.variation.tempo,
+                    labelOf = { it.label },
+                    onSelect = { sendIntent(ChordStudioIntent.OnSelectTempo(it)) },
+                )
+            }
         }
     }
 }

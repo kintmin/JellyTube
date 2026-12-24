@@ -16,7 +16,7 @@ interface MelodyProjectRepository {
 
     fun observeProjectIdByAudioMediaId(): Flow<Map<Int, Int>>
 
-    suspend fun createProject(name: String): Result<Int>
+    suspend fun createProject(name: String, score: MelodyScore): Result<Int>
 
     suspend fun updateScore(projectId: Int, score: MelodyScore): Result<Unit>
 

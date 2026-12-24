@@ -52,7 +52,7 @@ fun BottomActionButton(
         // 글자 길이에 맞추면 선택 수가 바뀔 때마다 너비가 흔들린다.
         modifier = modifier
             .fillMaxWidth()
-            .height(BottomActionButtonHeight),
+            .height(BottomActionBarDefaults.buttonHeight),
         shape = BottomActionBarDefaults.buttonShape,
         enabled = enabled,
         colors = BottomActionBarDefaults.buttonColors(),
@@ -68,10 +68,10 @@ fun BottomActionButton(
 }
 
 private val FloatingExternalPadding = 16.dp
-private val BottomActionButtonHeight = 48.dp
 
 object BottomActionBarDefaults {
     val buttonShape = CircleShape
+    val buttonHeight = 48.dp
 
     // 기본 비활성 바탕은 반투명이라 목록 위에 뜨면 아래 행이 비친다.
     @Composable

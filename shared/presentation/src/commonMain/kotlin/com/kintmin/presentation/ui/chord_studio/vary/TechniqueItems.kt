@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.chord_studio.vary
 
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordStyle
@@ -14,6 +15,7 @@ import com.kintmin.presentation.ui.chord_studio.sample.SamplesHeader
 import com.kintmin.presentation.ui.chord_studio.text.description
 import com.kintmin.presentation.ui.chord_studio.text.descriptionOf
 import com.kintmin.presentation.ui.chord_studio.text.label
+import com.kintmin.presentation.ui.chord_studio.text.offBarMarkOf
 import com.kintmin.presentation.ui.chord_studio.text.styleReasons
 import com.kintmin.presentation.ui.chord_studio.text.text
 import com.kintmin.presentation.ui.chord_studio.text.title
@@ -42,6 +44,7 @@ internal fun LazyListScope.techniqueItems(
                 onClick = { sendIntent(ChordStudioIntent.OnClickSample(sample)) },
                 actionText = if (technique in data.variation.techniques) "빼기" else "고르기",
                 onClickAction = { sendIntent(ChordStudioIntent.OnToggleTechnique(technique)) },
+                mark = (technique as? ChordPattern)?.let { data.placement?.offBarMarkOf(it) },
             )
         }
     }

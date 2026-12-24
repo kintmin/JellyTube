@@ -15,8 +15,8 @@ private const val HIGHEST_ADDED_NOTE = 79
  */
 internal fun VoicedProgression.movedInto(scale: Scale): List<ChordVoices> {
     val moved = chords.map { chord ->
-        val (bass, upper) = chord.full.map { it.movedInto(scale, tonic) }.let { it.first() to it.drop(1) }
-        chord.changedTo(listOf(bass.belowMiddleC()) + upper.thinTo(6))
+        val keys = chord.full.map { it.movedInto(scale, tonic) }.keptApart(scale, tonic)
+        chord.changedTo(listOf(keys.first().belowMiddleC()) + keys.drop(1).thinTo(6))
     }
     val characteristic = scale.characteristic?.let { (tonic + it.semitones) % SEMITONES_PER_OCTAVE }
     if (characteristic == null || moved.any { characteristic in it.pitchClasses }) return moved
@@ -33,6 +33,14 @@ private fun Int.movedInto(scale: Scale, tonic: Int): Int {
         scale.degrees.size == 7 -> this + scale.degrees[DEGREES[fromTonic]].semitones - fromTonic
         (fromTonic - 1) in scale.pitchClasses -> this - 1
         else -> this + 1
+    }
+}
+
+/** 반음으로 붙은 음들이 음이 적은 음계에서 모두 한 음으로 뭉치면 화음이 아니게 되므로, 그 음계에서 한 걸음씩 벌린다. */
+private fun List<Int>.keptApart(scale: Scale, tonic: Int): List<Int> {
+    if (any { !it.isSameNoteAs(first()) }) return this
+    return mapIndexed { step, key ->
+        generateSequence(key) { it + 1 }.filter { (it - tonic).mod(SEMITONES_PER_OCTAVE) in scale.pitchClasses }.elementAt(step)
     }
 }
 

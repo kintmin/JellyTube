@@ -1,0 +1,12 @@
+package com.kintmin.domain.chord_studio.model
+
+/**
+ * 악보에 붙인 화음. [performance] 는 붙인 뒤의 악보 전체고, 붙인 음표는 [layerIndex] 번 레이어의 [noteIndices] 다.
+ * [endTick] 은 마지막 음이 끝나는 마디의 끝이다.
+ */
+data class PlacedChords(
+    val performance: ChordPerformance,
+    val layerIndex: Int,
+    val noteIndices: IntRange,
+    val endTick: Int,
+)

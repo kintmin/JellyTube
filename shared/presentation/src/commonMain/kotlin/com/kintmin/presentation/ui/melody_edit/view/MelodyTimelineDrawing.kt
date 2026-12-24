@@ -25,7 +25,7 @@ internal fun DrawScope.drawGridLines(
     gridTick: Int,
     colors: JellyTubeColors,
 ) {
-    val step = listOf(gridTick, MelodyNote.TICKS_PER_BEAT, MelodyScore.TICKS_PER_BAR)
+    val step = listOf(gridTick, MelodyNote.TICKS_PER_BEAT, score.ticksPerBar)
         .firstOrNull { score.msOf(it) / viewport.msPerPx >= MIN_LINE_GAP.toPx() }
         ?: return
     val endTick = score.tickAt(viewport.visibleEndMs.toLong())
@@ -33,7 +33,7 @@ internal fun DrawScope.drawGridLines(
     while (tick <= endTick) {
         val x = viewport.xOf(score.msOf(tick))
         val color = when {
-            tick % MelodyScore.TICKS_PER_BAR == 0 -> colors.contentFaint
+            tick % score.ticksPerBar == 0 -> colors.contentFaint
             tick % MelodyNote.TICKS_PER_BEAT == 0 -> colors.outlineSubtle
             else -> colors.subtleFill
         }

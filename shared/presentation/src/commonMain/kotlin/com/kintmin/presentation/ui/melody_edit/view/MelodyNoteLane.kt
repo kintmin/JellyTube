@@ -47,7 +47,7 @@ internal fun MelodyNoteLane(
                 )
             },
     ) {
-        drawGridLines(viewport, score, MelodyScore.TICKS_PER_BAR, colors)
+        drawGridLines(viewport, score, score.ticksPerBar, colors)
         drawLayerNotes(layer, if (layer.isMuted) colors.contentFaint else colors.accentDeep, xOf = { viewport.xOf(score.msOf(it)) })
         drawPlayhead(viewport, positionMs.value, colors)
     }

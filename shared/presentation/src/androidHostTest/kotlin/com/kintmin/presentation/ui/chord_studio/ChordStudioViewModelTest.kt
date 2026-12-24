@@ -4,15 +4,25 @@ import com.kintmin.domain.chord_studio.model.ChordEra
 import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordPattern
+import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.ChordTempo
+import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.ScaleChange
 import com.kintmin.domain.chord_studio.rule.chords
 import com.kintmin.domain.chord_studio.rule.example
 import com.kintmin.domain.chord_studio.rule.performChords
+import com.kintmin.domain.chord_studio.rule.place
 import com.kintmin.domain.chord_studio.rule.recommendChords
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
+import com.kintmin.domain.melody_studio.model.MelodyNote
+import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
+import com.kintmin.domain.melody_studio.repository.MelodyProjectRepository
+import com.kintmin.domain.melody_studio.usecase.CreateMelodyProjectUseCase
+import com.kintmin.domain.melody_studio.usecase.FetchUnfinishedMelodyProjectsFlowUseCase
+import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordConnection
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.PitchLetter
@@ -21,13 +31,17 @@ import com.kintmin.musictheory.Scale
 import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.port.playback.PlaybackController
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -50,6 +64,7 @@ class ChordStudioViewModelTest {
         every { currentPositionMs } answers { positionMs }
         every { play(any(), any(), any()) } answers {
             playedScore = firstArg()
+            positionMs = secondArg()
             isSounding = true
         }
         every { pause() } answers { isSounding = false }
@@ -59,7 +74,22 @@ class ChordStudioViewModelTest {
     private val major = ChordSample.Single(ChordKind.MAJOR)
     private val minor = ChordSample.Single(ChordKind.MINOR)
 
-    private fun viewModel() = ChordStudioViewModel(melodyPlayer, playbackController)
+    private val createdScores = mutableListOf<MelodyScore>()
+    private var creation = Result.success(PROJECT_ID)
+    private val melodyProjectRepository = mockk<MelodyProjectRepository> {
+        every { observeUnfinishedProjects() } returns flowOf(emptyList())
+        coEvery { createProject(any(), any()) } answers {
+            createdScores += secondArg<MelodyScore>()
+            creation
+        }
+    }
+
+    private fun viewModel() = ChordStudioViewModel(
+        melodyPlayer,
+        playbackController,
+        FetchUnfinishedMelodyProjectsFlowUseCase(melodyProjectRepository),
+        CreateMelodyProjectUseCase(melodyProjectRepository),
+    )
 
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -344,6 +374,176 @@ class ChordStudioViewModelTest {
         assertFalse(isSounding)
     }
 
+    @Test
+    fun `보낸 프로젝트는 빠르기와 소리와 음표가 마지막에 들은 그대로다`() = runTest(dispatcher) {
+        val varied = ChordSample.Varied(
+            ChordProgression(ChordKind.MAJOR),
+            ChordVariation(pattern = ChordPattern.ALEATORIC, tempo = ChordTempo.FAST),
+        )
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnSelectInstrument(MelodyInstrument.BASS))
+        viewModel.sendIntent(ChordStudioIntent.OnClickSample(varied))
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickSend(varied))
+        viewModel.sendIntent(ChordStudioIntent.OnConfirmSend("이름"))
+
+        assertEquals(listOf(playedScore), createdScores)
+        assertEquals(ChordStudioEvent.NavigateToMelodyEdit(PROJECT_ID), viewModel.eventFlow.first())
+    }
+
+    @Test
+    fun `이름을 정하고 잇달아 눌러도 프로젝트는 하나만 생긴다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnClickSend(major))
+
+        repeat(2) { viewModel.sendIntent(ChordStudioIntent.OnConfirmSend("이름")) }
+
+        assertEquals(1, createdScores.size)
+    }
+
+    @Test
+    fun `프로젝트를 만들지 못하면 옮겨 가지 않고 알린다`() = runTest(dispatcher) {
+        creation = Result.failure(IllegalStateException())
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnClickSend(major))
+
+        viewModel.sendIntent(ChordStudioIntent.OnConfirmSend("이름"))
+
+        assertTrue(viewModel.eventFlow.first() is ChordStudioEvent.ShowToast)
+    }
+
+    /** 마디마다 음이 하나씩 있는 3박 곡의 세 번째 마디. */
+    private val song = MelodyScore(beatsPerBar = 3)
+    private val bar = song.ticksPerBar
+    private val bass = MelodyNoteLayer(MelodyInstrument.BASS, List(8) { MelodyNote(it * bar, bar, midi = 40) })
+    private val placement = ChordPlacement(song.copy(layers = listOf(bass)), layerIndex = null, startTick = 2 * bar)
+
+    private fun openedViewModel(placement: ChordPlacement = this.placement) = viewModel().apply {
+        sendIntent(ChordStudioIntent.OnOpenPlacement(placement, pcmOf = { null }))
+    }
+
+    @Test
+    fun `만들던 곡에서 열면 붙일 자리부터 곡과 함께 들려주고 화음이 끝나는 마디에서 멈춘다`() {
+        val viewModel = openedViewModel()
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickSample(major))
+
+        val score = checkNotNull(playedScore)
+        assertEquals(score.msOf(placement.startTick), positionMs)
+        assertTrue((score.layers.first() as MelodyNoteLayer).notes.any { it.startTick == placement.startTick })
+
+        positionMs = score.msOf(placement.startTick + bar)
+        dispatcher.scheduler.advanceTimeBy(1_000)
+        assertFalse(isSounding)
+        assertNull(viewModel.uiState.value.sounding)
+    }
+
+    @Test
+    fun `만들던 곡에서는 이은 화음의 뒤쪽을 그 화음이 놓일 마디에서 들려준다`() {
+        val viewModel = openedViewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(ChordKind.MAJOR)))
+        repeat(2) { viewModel.sendIntent(ChordStudioIntent.OnClickLink(viewModel.uiState.value.nextChords.matching.first())) }
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickSample(checkNotNull(viewModel.uiState.value.progression).sampleAt(2)))
+
+        assertEquals(1, viewModel.uiState.value.soundingLink)
+        assertEquals(placement.score.msOf(placement.startTick + bar), positionMs)
+    }
+
+    private fun precedingOf(root: PitchLetter) = listOf(Chord(PitchName(root), ChordKind.MAJOR))
+
+    private fun ChordStudioViewModel.linkFirst() =
+        sendIntent(ChordStudioIntent.OnClickLink(uiState.value.nextChords.matching.first()))
+
+    @Test
+    fun `앞 화음을 알면 그 마디부터 이어서 들려주고, 그동안은 고르는 화음을 짚지 않는다`() {
+        val viewModel = openedViewModel(placement.copy(preceding = precedingOf(PitchLetter.C)))
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickSample(checkNotNull(viewModel.uiState.value.firstSample)))
+        assertEquals(placement.score.msOf(placement.startTick - bar), positionMs)
+        assertNull(viewModel.uiState.value.soundingLink)
+
+        positionMs = placement.score.msOf(placement.startTick)
+        dispatcher.scheduler.advanceTimeBy(1_000)
+        assertEquals(0, viewModel.uiState.value.soundingLink)
+    }
+
+    @Test
+    fun `앞 화음을 알면 고르는 자리에서 바로 잇고, 붙인 뒤에는 다시 이어질 화음부터 고른다`() {
+        val viewModel = openedViewModel(placement.copy(preceding = precedingOf(PitchLetter.C)))
+
+        viewModel.linkFirst()
+        val linked = checkNotNull(viewModel.uiState.value.progression)
+        assertEquals(Stage.LINKING, viewModel.uiState.value.stage)
+        assertEquals(precedingOf(PitchLetter.C), linked.preceding)
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickPaste(ChordSample.Linked(linked)))
+        assertEquals(Stage.CHOOSING, viewModel.uiState.value.stage)
+        assertEquals(linked, viewModel.uiState.value.progression)
+    }
+
+    @Test
+    fun `다른 자리에서 열거나 되돌려도 이은 화음은 남고 그 자리의 앞 화음에 이어진다`() {
+        val viewModel = openedViewModel(placement.copy(preceding = precedingOf(PitchLetter.C)))
+        repeat(2) { viewModel.linkFirst() }
+        val chords = checkNotNull(viewModel.uiState.value.progression).chords
+
+        val elsewhere = placement.copy(startTick = 4 * bar, preceding = precedingOf(PitchLetter.G))
+        viewModel.sendIntent(ChordStudioIntent.OnOpenPlacement(elsewhere, pcmOf = { null }))
+        assertEquals(elsewhere.preceding + chords, viewModel.uiState.value.progression?.allChords)
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickUndo)
+        assertEquals(elsewhere.preceding + chords.first(), viewModel.uiState.value.progression?.allChords)
+    }
+
+    @Test
+    fun `우연에 맡기는 변주도 마지막에 들은 그대로 붙인다`() = runTest(dispatcher) {
+        val viewModel = openedViewModel()
+        val varied = ChordSample.Varied(ChordProgression(ChordKind.MAJOR), ChordVariation(pattern = ChordPattern.ALEATORIC))
+        repeat(2) {
+            viewModel.sendIntent(ChordStudioIntent.OnStop)
+            viewModel.sendIntent(ChordStudioIntent.OnClickSample(varied))
+        }
+        val heard = playedScore?.layers?.last()
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickPaste(varied))
+
+        val pasted = (viewModel.eventFlow.first() as ChordStudioEvent.Paste).chords
+        assertEquals(heard, placement.place(pasted).performance.score.layers.last())
+        assertFalse(isSounding)
+    }
+
+    @Test
+    fun `새 레이어를 더 만들 수 없으면 빈 마디에 다 들어가는 화음만 붙이고, 아니면 고르던 것을 둔 채 알린다`() = runTest(dispatcher) {
+        val hasOneEmptyBar = bass.copy(notes = bass.notes.filterNot { it.startTick == placement.startTick })
+        val full = song.copy(layers = List(MelodyScore.MAX_LAYER_COUNT) { hasOneEmptyBar })
+        val viewModel = openedViewModel(placement.copy(score = full, layerIndex = 0))
+        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(ChordKind.MAJOR)))
+        viewModel.linkFirst()
+        val twoBars = ChordSample.Linked(checkNotNull(viewModel.uiState.value.progression))
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickPaste(twoBars))
+        assertTrue(viewModel.eventFlow.first() is ChordStudioEvent.ShowToast)
+        assertEquals(Stage.LINKING, viewModel.uiState.value.stage)
+        assertEquals(twoBars.progression, viewModel.uiState.value.progression)
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickPaste(major))
+        assertTrue(viewModel.eventFlow.first() is ChordStudioEvent.Paste)
+    }
+
+    @Test
+    fun `이어 붙일 레이어가 있으면 그 레이어의 소리로 들려준다`() {
+        val viewModel = openedViewModel(placement.copy(layerIndex = 0))
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickSample(major))
+
+        assertEquals(setOf(bass.instrument), playedScore?.layers?.map { (it as MelodyNoteLayer).instrument }?.toSet())
+    }
+
     private fun scoreOf(sample: ChordSample, viewModel: ChordStudioViewModel) =
         performChords(sample, viewModel.uiState.value.pattern, viewModel.uiState.value.instrument).score
+
+    private companion object {
+        const val PROJECT_ID = 7
+    }
 }
