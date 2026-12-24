@@ -48,15 +48,16 @@ private fun upperVoicesOf(classes: List<Int>): List<List<Int>> = UPPER_BOTTOMS
     .map { bottom -> classes.map { bottom + (it - bottom).mod(SEMITONES_PER_OCTAVE) }.sorted() }
 
 /**
- * 채점한 뒤 따로 들려줄 베이스의 높이. [fromTonic] 은 으뜸음에서 센 반음 수(0~11)다. 양 끝의 음은 문제에서 울린 [basses] 에
- * 가까운 옥타브로 낸다. 그대로 두면 이웃한 두 음이 한 옥타브 가까이 벌어진다.
+ * 채점한 뒤 따로 들려줄 베이스의 높이. [fromTonic] 은 으뜸음에서 센 반음 수(0~11)다. 으뜸음과 그 아래 음은 문제의 [basses] 에
+ * 서로가 있으면 그 옆에, 없으면 가까운 옥타브로 낸다. 다른 음까지 함께 견주면 이웃한 두 음이 한 옥타브 가까이 벌어진다.
  */
 internal fun bassMidiNear(basses: List<Int>, tonicMidi: Int, fromTonic: Int): Int {
     val midi = tonicMidi - SEMITONES_PER_OCTAVE + fromTonic
-    val ways = when (fromTonic) {
-        TONIC -> listOf(midi, midi + SEMITONES_PER_OCTAVE)
-        in BELOW_TONIC -> listOf(midi, midi - SEMITONES_PER_OCTAVE)
-        else -> listOf(midi)
+    val (ways, neighbors) = when (fromTonic) {
+        TONIC -> listOf(midi, midi + SEMITONES_PER_OCTAVE) to BELOW_TONIC
+        in BELOW_TONIC -> listOf(midi, midi - SEMITONES_PER_OCTAVE) to TONIC..TONIC
+        else -> return midi
     }
-    return ways.minBy { way -> basses.minOf { abs(it - way) } }
+    val anchors = basses.filter { (it - tonicMidi).mod(SEMITONES_PER_OCTAVE) in neighbors }.ifEmpty { basses }
+    return ways.minBy { way -> anchors.minOf { abs(it - way) } }
 }

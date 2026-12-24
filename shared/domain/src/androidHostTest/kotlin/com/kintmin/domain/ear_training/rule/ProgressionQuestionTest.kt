@@ -7,7 +7,6 @@ import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.musictheory.Interval
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
-import kotlin.math.abs
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -104,16 +103,20 @@ class ProgressionQuestionTest {
     }
 
     @Test
-    fun `채점한 뒤 으뜸음의 반음 아래가 맨 아래인 화음은 문제에서 울린 으뜸음의 바로 아래에서 들린다`() {
-        val chord = ProgressionChord.FIVE_INVERTED
-        mapOf(Tonality.MAJOR to ProgressionChord.ONE, Tonality.MINOR to ProgressionChord.MINOR_KEY_ONE).forEach { (tonality, tonic) ->
-            val withTonic = questionsByTonality.getValue(tonality).getValue(EarTestLevel.ADVANCED)
-                .filter { tonic in it.answer && chord !in it.answer }
+    fun `채점한 뒤 으뜸화음과 베이스가 그 바로 아래인 화음은 하나만 울린 문제에서도 붙은 높이로 들린다`() {
+        val pairs = listOf(
+            Triple(Tonality.MAJOR, ProgressionChord.ONE, ProgressionChord.FIVE_INVERTED),
+            Triple(Tonality.MINOR, ProgressionChord.MINOR_KEY_ONE, ProgressionChord.FIVE_INVERTED),
+            Triple(Tonality.MINOR, ProgressionChord.MINOR_KEY_ONE, ProgressionChord.MINOR_KEY_SEVEN),
+        )
+        pairs.forEach { (tonality, tonic, below) ->
+            val heard = questionsByTonality.getValue(tonality).getValue(EarTestLevel.ADVANCED)
+                .filter { tonic in it.answer || below in it.answer }
 
-            assertTrue(withTonic.isNotEmpty())
-            withTonic.forEach { question ->
-                val tonicBass = question.voicings[question.answer.indexOf(tonic)].first()
-                assertEquals("$question", 1, abs(tonicBass - question.midisOf(chord).first()))
+            assertTrue(heard.any { tonic !in it.answer } && heard.any { below !in it.answer })
+            heard.forEach { question ->
+                val distance = question.midisOf(tonic).first() - question.midisOf(below).first()
+                assertEquals("$question", SEMITONES_PER_OCTAVE - below.bass, distance)
             }
         }
     }

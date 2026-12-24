@@ -2,6 +2,7 @@ package com.kintmin.domain.ear_training.rule
 
 import com.kintmin.domain.ear_training.model.BassLineQuestion
 import com.kintmin.domain.ear_training.model.Tonality
+import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.musictheory.Interval
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 import kotlin.math.abs
@@ -72,6 +73,19 @@ class BassLineQuestionMakerTest {
 
         assertTrue(descending.isNotEmpty())
         descending.forEach { assertEquals(listOf(-2, -2, -1), it.bass.zipWithNext { from, to -> to - from }) }
+    }
+
+    @Test
+    fun `채점한 뒤 으뜸음과 그 아래 음은 하나만 울린 문제에서도 붙은 높이로 들린다`() {
+        fun BassLineQuestion.midiOf(fromTonic: Int) =
+            (soundOfKey(tonality.keyOf(fromTonic)).layers.single() as MelodyNoteLayer).notes.single().midi
+
+        questions.forEach { question ->
+            val below = listOf(LEADING - 1, LEADING)
+            below.filter { 0 in question.basses || it in question.basses }.forEach {
+                assertEquals("$question", SEMITONES_PER_OCTAVE - it, question.midiOf(0) - question.midiOf(it))
+            }
+        }
     }
 
     @Test
