@@ -23,6 +23,8 @@ private val CADENCE = listOf(
     listOf(-12, 0, 4, 7),
 )
 
+internal fun tonicChordOf(doMidi: Int): List<Int> = CADENCE.first().map { doMidi + it }
+
 /** 차례로 울릴 음을 이어 적는다. */
 internal class EarTestLine {
 
@@ -92,7 +94,7 @@ internal class EarTestLine {
 
     /** 끝맺음을 묻는 문제의 도. [playCadence] 는 그 자체가 바른마침이라 정답 하나를 먼저 들려주는 셈이 된다. */
     fun playTonic(doMidi: Int) {
-        play(CADENCE.first().map { doMidi + it }, beats = 2)
+        play(tonicChordOf(doMidi), beats = 2)
         play(listOf(doMidi), beats = 2)
         rest()
     }
