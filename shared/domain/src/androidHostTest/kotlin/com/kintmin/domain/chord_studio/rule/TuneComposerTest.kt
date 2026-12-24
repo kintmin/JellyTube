@@ -10,6 +10,7 @@ import com.kintmin.domain.chord_studio.model.ChordTechnique
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.ChordVoicing
 import com.kintmin.domain.chord_studio.model.ScaleChange
+import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.chord_studio.model.SungTune
 import com.kintmin.domain.chord_studio.model.ThemeFlow
 import com.kintmin.domain.chord_studio.model.Tune
@@ -206,6 +207,69 @@ class TuneComposerTest {
 
             assertEquals("$progression", tune.skeleton, sung.take(shorter.chords.size))
             assertEquals("$progression", progression.chords.size, sung.size)
+        }
+    }
+
+    @Test
+    fun `화음을 하나씩 더 이어도 앞서 듣던 가락은 맺던 자리만 달라진다`() {
+        val chords = SongTheme.RAINY_WINDOW.flows.flatMap { it.progression.chords }.take(20)
+        fun ChordSample.Varied.grownTo(count: Int) = copy(progression = progression.copy(links = progressionOf(chords.take(count)).links))
+
+        shapes.forEachIndexed { index, shape ->
+            val drawnFor = index % 9 + 1
+            val placement = EMPTY_SONGS[index / 2 % EMPTY_SONGS.size].atStart()
+            val sample = sampleOf(progressionOf(chords.take(drawnFor)))
+            val tuned = sample.copy(tune = redrawTune(sample, placement, shape))
+            (drawnFor..chords.size).map { checkNotNull(singTune(tuned.grownTo(it), placement)) }.zipWithNext { before, after ->
+                assertEquals("$drawnFor $shape", before.keys.dropLast(1), after.keys.take(before.keys.size - 1))
+                // 맺던 마디로 다가가던 음은 새 음을 따라간다.
+                val settledTick = before.skeleton.dropLast(1).lastOrNull()?.startTick ?: 0
+                val (heard, kept) = listOf(before, after).map { sung -> sung.notes.filter { it.startTick < settledTick } }
+                assertEquals("$drawnFor $shape", heard, kept)
+            }
+        }
+    }
+
+    @Test
+    fun `맺은 가락의 뒤를 이으면 처음의 리듬으로 돌아와 새로 시작한다`() = (2..9).forEach { drawnFor ->
+        val chords = SongTheme.FIRST_SNOW.flows.first().progression.chords.let { it + it }
+        shapes.filter { it.ornament == TuneOrnament.NORMAL }.forEach { shape ->
+            val tune = sampleOf(progressionOf(chords.take(drawnFor))).let { redrawTune(it, placement = null, shape) }
+            val rhythms = sampleOf(progressionOf(chords.take(drawnFor + 2))).sing(tune).rhythms
+
+            assertEquals("$drawnFor $shape", rhythms.first(), rhythms[drawnFor])
+        }
+    }
+
+    @Test
+    fun `처음의 화음으로 돌아가면 가락도 처음으로 돌아와 새로 맺는다`() = ThemeFlow.entries.forEach { flow ->
+        val song = flow.theme.songOver(flow.progression, placement = null)
+        val (chords, tonality) = flow.progression.let { it.chords to checkNotNull(it.tonality) }
+
+        (1..chords.size).forEach { count ->
+            val grown = song.copy(progression = progressionOf(chords + chords.take(count), tonality = tonality))
+            val keys = checkNotNull(singTune(grown, placement = null)).keys
+            val returned = keys.drop(checkNotNull(song.tune).skeleton.size)
+            assertEquals("$flow $count", keys.take(returned.size - 1), returned.dropLast(1))
+
+            val (tonic, end) = tonality.tonic.pitchClass to chords[count - 1].pitchClasses
+            if (tonic in end && (tonic + 11) % 12 !in end) assertEquals("$flow $count", tonic, returned.last() % 12)
+        }
+    }
+
+    @Test
+    fun `이어 부르던 가락의 짜임을 바꾸면 뼈대는 그대로 두고 지금 길이에 맞춰 다시 짠다`() = someOfThem.forEach { progression ->
+        val chords = progression.chords + progression.chords
+        val tune = sampleOf(progression).tunes().first()
+        val sample = sampleOf(progressionOf(chords)).copy(tune = tune)
+        val sung = checkNotNull(singTune(sample, placement = null))
+
+        TuneForm.entries.forEach { form ->
+            val changed = sample.sing(checkNotNull(sample.changingForm(sung, form)))
+            val redrawn = sample.sing(redrawTune(sample, placement = null, tune.copy(form = form)))
+
+            assertEquals("$form $progression", sung.keys, changed.keys)
+            assertEquals("$form $progression", redrawn.rhythms, changed.rhythms)
         }
     }
 

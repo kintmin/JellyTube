@@ -5,6 +5,7 @@ import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordSetting
 import com.kintmin.domain.chord_studio.model.ChordVoicing
+import com.kintmin.domain.chord_studio.model.SungTune
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
@@ -69,3 +70,9 @@ internal val List<MelodyNote>.starts: List<Int> get() = map { it.startTick }.dis
 internal fun List<MelodyNote>.part(index: Int, length: Int): List<MelodyNote> = this
     .filter { it.startTick in index * length until (index + 1) * length }
     .map { it.copy(startTick = it.startTick - index * length) }
+
+/** 마디마다 음이 시작하는 때와 길이. */
+internal val SungTune.rhythms: List<List<Pair<Int, Int>>>
+    get() = skeleton.map { bar ->
+        notes.filter { it.startTick in bar.startTick until bar.endTick }.map { it.startTick - bar.startTick to it.lengthTick }
+    }

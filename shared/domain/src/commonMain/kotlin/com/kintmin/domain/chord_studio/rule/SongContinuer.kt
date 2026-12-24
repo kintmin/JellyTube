@@ -15,7 +15,7 @@ val ChordPlacement.flowToContinue: ChordProgression?
 fun ChordPlacement.continuedBy(progression: ChordProgression): ChordSample.Varied? {
     val (_, variation, tune, theme) = precedingSong ?: return null
     val sample = ChordSample.Varied(progression, variation, theme = theme)
-    return if (tune == null || hasMelody) sample else sample.copy(tune = redrawTune(sample, placement = this, tune))
+    return if (tune == null || hasMelody) sample else sample.copy(tune = continueTune(sample, placement = this, tune))
 }
 
 /** 곡에 붙여 둔 [theme] 가운데 가장 가까운 것의 으뜸음. 곡의 음만 보고 다시 어림하면 선법을 가리지 못해 조가 갈린다. */

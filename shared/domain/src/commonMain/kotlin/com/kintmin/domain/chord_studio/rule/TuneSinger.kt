@@ -55,12 +55,12 @@ private class TunePlace(
 
 /** 뼈대 음은 그대로 두고, 사이의 음은 리듬이 바라는 자리와 가까우면서 부르기 쉬운 길로 잇는다. */
 internal fun VoicedProgression.sing(tune: Tune, bars: List<TuneBar>, isSwung: Boolean): SungTune {
-    val skeleton = skeletonOf(bars, tune.contour, tune.form, kept = tune.skeleton)
+    val skeleton = skeletonOf(bars, tune)
     val places = placesOf(tune, bars, skeleton)
     val notes = when (tune.ornament) {
         TuneOrnament.SKELETON_ONLY -> skeletonNotesOf(places, bars, skeleton)
         TuneOrnament.NORMAL -> easiestLine(places)
-        TuneOrnament.RICH -> easiestLine(places).let { line -> line.filledIn(places).takeIf { it != line } ?: line.ledIn(places) }
+        TuneOrnament.RICH -> easiestLine(places).let { if (tune.rhythm.isBusy) it.ledIn(places) else it.filledIn(places) }
     }
     val stepTicks = if (isSwung) SWUNG_STEPS else STRAIGHT_STEPS
     return SungTune(
@@ -82,15 +82,14 @@ private fun NoteWriter.play(note: TuneNote, stepTicks: List<Int>, isStaccato: Bo
 }
 
 private fun VoicedProgression.placesOf(tune: Tune, bars: List<TuneBar>, skeleton: List<Int>): List<TunePlace> {
-    val parts = tune.form.partsFor(bars.size)
-    val range = skeleton.min() - 6..skeleton.max() + 4
-    val notesByChord = bars.flatMap { it.chords }.distinct().associateWith { chord ->
-        val scale = scaleOver(chord.bass % SEMITONES_PER_OCTAVE, chord.tones, scale)
-        range.filter { it % SEMITONES_PER_OCTAVE in scale }
-    }
+    val parts = tune.partsFor(bars.size)
+    val scales = bars.flatMap { it.chords }.distinct().associateWith { scaleOver(it.bass % SEMITONES_PER_OCTAVE, it.tones, scale) }
     return bars.flatMapIndexed { index, bar ->
         val home = skeleton[index]
         val next = skeleton.getOrElse(index + 1) { home }
+        // 뒤에 이은 뼈대까지 보고 부를 높이를 정하면, 화음을 이을 때마다 앞서 듣던 음이 달라진다.
+        val range = (tune.skeleton + skeleton.take(index + 2)).let { it.min() - 6..it.max() + 4 }
+        val notesByChord = bar.chords.associateWith { chord -> range.filter { it % SEMITONES_PER_OCTAVE in scales.getValue(chord) } }
         val figure = tune.rhythm.figureIn(bar, parts[index], tune.isFlipped)
         figure.indices.filter { figure[it] !in "-." }.map { start ->
             val chord = bar.chordAt(bar.startTick + start * SIXTEENTH)
@@ -168,7 +167,7 @@ private fun List<TuneNote>.filledIn(places: List<TunePlace>): List<TuneNote> = f
     }
 }
 
-/** 채울 긴 음이 없는 리듬에서는 박마다 바로 앞 칸에서 이웃음을 짧게 거쳐 들어간다. 방금 부른 음과 같으면 건너편 이웃이다. */
+/** 박마다 바로 앞 칸에서 이웃음을 짧게 거쳐 들어간다. 방금 부른 음과 같으면 건너편 이웃이다. */
 private fun List<TuneNote>.ledIn(places: List<TunePlace>): List<TuneNote> = flatMapIndexed { index, note ->
     val next = getOrNull(index + 1)
     val isTied = next != null && note.leadsTo(next)

@@ -7,6 +7,7 @@ import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.PlacedChords
 import com.kintmin.domain.chord_studio.model.SongTheme
+import com.kintmin.domain.chord_studio.model.ThemeFlow
 import com.kintmin.domain.chord_studio.model.Tune
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
@@ -18,7 +19,9 @@ import com.kintmin.musictheory.PitchLetter
 import com.kintmin.musictheory.PitchName
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 
 class SongContinuerTest {
 
@@ -42,7 +45,7 @@ class SongContinuerTest {
         return continuedBy(soFar + recommendNextChords(soFar).first())
     }
 
-    private val ChordSample.Varied.tuneShape: Tune? get() = tune?.copy(skeleton = emptyList())
+    private val ChordSample.Varied.tuneShape: Tune? get() = tune?.copy(skeleton = emptyList(), formBars = 0)
 
     @Test
     fun `붙여 둔 곡의 뒤를 이으면 테마와 조, 변주, 가락의 생김새가 그 곡과 같다`() = themeSongs.forEach { song ->
@@ -54,6 +57,32 @@ class SongContinuerTest {
         assertEquals(song.progression.tonality, continued.progression.tonality)
         assertEquals(song.variation, continued.variation)
         assertEquals("$song", song.tuneShape, continued.tuneShape)
+    }
+
+    @Test
+    fun `이어받은 가락은 화음을 잇는 대로 그 곡의 첫머리와 같은 리듬으로 부른다`() = themeSongs.forEach { song ->
+        val pasted = paste(song)
+        val placement = pasted.performance.score.placementAt(pasted.endTick)
+        val first = checkNotNull(placement.continued())
+        val fourth = generateSequence(first.progression) { it + recommendNextChords(it).first() }.elementAt(3)
+
+        val (heard, continued) = listOf(singTune(song, placement = null), singTune(first.copy(progression = fourth), placement))
+            .map { checkNotNull(it).rhythms }
+
+        assertEquals("$song", heard.take(continued.size - 1), continued.dropLast(1))
+    }
+
+    @Test
+    fun `이어받은 가락은 앞 가락의 끝에서 한 옥타브 넘게 뛰지 않는다`() = ThemeFlow.entries.forEach { flow ->
+        PitchName.COMMON.forEach { tonic ->
+            val song = flow.theme.songOver(flow.progression.movedTo(tonic), placement = null)
+            val pasted = paste(song)
+            val placement = pasted.performance.score.placementAt(pasted.endTick)
+
+            val last = checkNotNull(singTune(song, placement = null)).skeleton.last().midi
+            val first = checkNotNull(singTune(checkNotNull(placement.continued()), placement)).skeleton.first().midi
+            assertTrue("$flow $tonic: $last $first", abs(first - last) <= 12)
+        }
     }
 
     @Test

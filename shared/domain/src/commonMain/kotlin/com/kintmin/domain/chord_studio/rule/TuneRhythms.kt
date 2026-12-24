@@ -1,13 +1,26 @@
 package com.kintmin.domain.chord_studio.rule
 
+import com.kintmin.domain.chord_studio.model.Tune
 import com.kintmin.domain.chord_studio.model.TuneForm
 import com.kintmin.domain.chord_studio.model.TuneRhythm
 
 /** 리듬의 짜임에서 마디가 맡는 일. */
 internal enum class TunePart { IDEA, IDEA_ANSWER, CONTRAST, CONTRAST_ANSWER, HALF_CLOSE, CLOSE }
 
-/** 여덟 마디씩 짠다. 화음을 더 이어도 앞의 여덟 마디는 그대로고, 마지막 묶음만 길이에 맞춘다. */
-internal fun TuneForm.partsFor(barCount: Int): List<TunePart> = (0 until barCount).chunked(BARS_IN_FORM).flatMap { partsOf(it.size) }
+internal fun Tune.partsFor(barCount: Int): List<TunePart> = perBar(barCount, form::partsOf).dropLast(1) + TunePart.CLOSE
+
+/**
+ * 마디마다 [fittedTo] 로 맞춘 것. 그릴 때 있던 마디는 그 길이에 맞춰 여덟 마디씩 짜고, 뒤에 이은 마디는 여덟 마디의 것을 앞에서부터
+ * 따른다. 이을 때마다 길이에 다시 맞추면 앞서 듣던 마디까지 달라진다.
+ */
+internal fun <T : Any> Tune.perBar(barCount: Int, fittedTo: (Int) -> List<T>): List<T> {
+    val drawn = (0 until formBars).chunked(BARS_IN_FORM).flatMap { fittedTo(it.size) }
+    val phrase = fittedTo(BARS_IN_FORM)
+    return List(barCount) { drawn.getOrNull(it) ?: phrase[placeInPhrase(it)] }
+}
+
+/** [bar] 번째 마디가 제 악절의 몇째 마디인가. */
+internal fun Tune.placeInPhrase(bar: Int): Int = (if (bar < formBars) bar else bar - formBars) % BARS_IN_FORM
 
 private const val BARS_IN_FORM = 8
 
@@ -48,6 +61,9 @@ internal fun TuneRhythm.figureIn(bar: TuneBar, part: TunePart, isFlipped: Boolea
 }
 
 internal val TuneRhythm.isStaccato: Boolean get() = this == TuneRhythm.BOUNCE || this == TuneRhythm.SNEAK
+
+/** 다음 음까지 끄는 긴 음이 없다. */
+internal val TuneRhythm.isBusy: Boolean get() = this == TuneRhythm.RUN || this == TuneRhythm.SNEAK
 
 private val FLIPPED = mapOf('u' to 'd', 'd' to 'u', 'H' to 'L', 'L' to 'H')
 

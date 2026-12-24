@@ -11,8 +11,10 @@ import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.chord_studio.model.ThemeFlow
 import com.kintmin.domain.chord_studio.model.Tune
+import com.kintmin.domain.chord_studio.model.TuneForm
 import com.kintmin.domain.chord_studio.model.TuneOrnament
 import com.kintmin.domain.chord_studio.rule.after
+import com.kintmin.domain.chord_studio.rule.changingForm
 import com.kintmin.domain.chord_studio.rule.continuedBy
 import com.kintmin.domain.chord_studio.rule.firstBetween
 import com.kintmin.domain.chord_studio.rule.hasMelody
@@ -227,7 +229,7 @@ class ChordStudioViewModel(
             }
 
             is ChordStudioIntent.OnSelectRhythm -> reshapeTune { it.unbared().copy(rhythm = intent.rhythm) }
-            is ChordStudioIntent.OnSelectForm -> reshapeTune { it.unbared().copy(form = intent.form) }
+            is ChordStudioIntent.OnSelectForm -> reshapeTune { (if (it.form == intent.form) it else changeForm(it, intent.form)).unbared() }
             ChordStudioIntent.OnClickFlip -> reshapeTune { it.unbared().copy(isFlipped = !it.isFlipped) }
             is ChordStudioIntent.OnSelectOrnament -> reshapeTune { it.copy(ornament = intent.ornament) }
             is ChordStudioIntent.OnSelectContour ->
@@ -492,6 +494,11 @@ class ChordStudioViewModel(
     private fun redraw(tune: Tune): Tune {
         val state = _uiState.value
         return redrawTune(state.varied ?: return tune, state.placement, tune)
+    }
+
+    private fun changeForm(tune: Tune, form: TuneForm): Tune {
+        val state = _uiState.value
+        return state.varied?.changingForm(state.sung ?: return tune, form) ?: tune
     }
 
     private fun moveSkeleton(steps: Int) {

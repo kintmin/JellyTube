@@ -81,6 +81,7 @@ private data class TuneJson(
     val form: TuneForm,
     val ornament: TuneOrnament,
     val isFlipped: Boolean,
+    val formBars: Int,
 )
 
 @Serializable
@@ -163,9 +164,9 @@ private fun ChordVariation.toJson(): VariationJson {
 
 private fun VariationJson.toVariation() = ChordVariation(scale?.let(::ScaleChange) ?: substitution, voicing, pattern, tempo, dynamics)
 
-private fun Tune.toJson() = TuneJson(skeleton, tonicPitchClass, rhythm, contour, form, ornament, isFlipped)
+private fun Tune.toJson() = TuneJson(skeleton, tonicPitchClass, rhythm, contour, form, ornament, isFlipped, formBars)
 
-private fun TuneJson.toTune() = Tune(skeleton, tonicPitchClass, rhythm, contour, form, ornament, isFlipped)
+private fun TuneJson.toTune() = Tune(skeleton, tonicPitchClass, rhythm, contour, form, ornament, isFlipped, formBars)
 
 private fun EditedNotes.toJson() = EditedNotesJson(startTick, endTick, bass, tones, dynamics, notes.toJson())
 
