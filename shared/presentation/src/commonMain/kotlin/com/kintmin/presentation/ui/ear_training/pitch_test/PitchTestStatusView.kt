@@ -31,7 +31,10 @@ import com.kintmin.presentation.ui.ear_training.pitch_test.PitchTestUiState.Phas
 internal fun PitchTestStatusView(data: PitchTestUiState, modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
-            modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            modifier = Modifier.semantics(mergeDescendants = true) {
+                // 문제를 들려주는 동안 바뀌는 제목까지 읽으면 맞힐 음과 겹친다.
+                if (data.phase == Phase.GRADED) liveRegion = LiveRegionMode.Polite
+            },
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

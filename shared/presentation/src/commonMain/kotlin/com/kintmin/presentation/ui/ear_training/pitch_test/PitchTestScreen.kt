@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -82,15 +83,14 @@ fun PitchTestScreen(
         )
     }
     // 단계마다 글의 길이가 달라, 스크롤해 둔 자리가 다음 단계로 이어지면 제목이 가려진다.
+    val statusScrollState = key(data.phase) { rememberScrollState() }
     val status = @Composable { modifier: Modifier ->
-        key(data.phase) {
-            PitchTestStatusView(
-                modifier = modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = screenHorizontalMargin, vertical = 16.dp),
-                data = data,
-            )
-        }
+        PitchTestStatusView(
+            modifier = modifier
+                .verticalScroll(statusScrollState)
+                .padding(horizontal = screenHorizontalMargin, vertical = 16.dp),
+            data = data,
+        )
     }
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -109,7 +109,7 @@ fun PitchTestScreen(
             }
         },
     ) { innerPadding ->
-        val contentModifier = Modifier.fillMaxSize().padding(innerPadding)
+        val contentModifier = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)
         if (isSideBySide) {
             Row(modifier = contentModifier) {
                 Column(modifier = Modifier.width(SideColumnWidth).fillMaxHeight()) {

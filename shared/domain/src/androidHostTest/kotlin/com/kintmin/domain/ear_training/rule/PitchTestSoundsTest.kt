@@ -48,4 +48,19 @@ class PitchTestSoundsTest {
 
         assertTrue(question.answer.all { key -> question.soundOfKey(key).notes.single().midi in question.midis })
     }
+
+    @Test
+    fun `화음이 다음 도를 넘어가도 정답 옆 건반은 정답 옆 높이로 들린다`() {
+        val question = PitchQuestion(PitchTest.ABSOLUTE_CHORD, doMidi = 48, midis = listOf(59, 63, 66))
+
+        assertEquals(62, question.soundOfKey(2).notes.single().midi)
+        assertEquals(58, question.soundOfKey(10).notes.single().midi)
+    }
+
+    @Test
+    fun `한 음 문제의 건반은 왼쪽에서 오른쪽으로 높아진다`() {
+        val question = PitchQuestion(PitchTest.ABSOLUTE_NOTE, doMidi = 60, midis = listOf(71))
+
+        assertEquals((60..71).toList(), (0..11).map { question.soundOfKey(it).notes.single().midi })
+    }
 }
