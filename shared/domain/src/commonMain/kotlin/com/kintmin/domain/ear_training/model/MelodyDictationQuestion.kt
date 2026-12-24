@@ -1,11 +1,12 @@
 package com.kintmin.domain.ear_training.model
 
 /**
- * 받아 적을 멜로디. [answer] 는 음이 시작하는 칸마다 도에서 센 음계의 칸 수이고, 칸은 마디를 이어 0부터 센다.
+ * 받아 적을 멜로디. [answer] 는 음이 시작하는 칸마다 으뜸음에서 센 음계의 칸 수이고, 칸은 마디를 이어 0부터 센다.
  * 음은 다음 음이 시작할 때까지 이어져 길이를 따로 묻지 않는다. [isRhythmGiven] 이면 음이 시작하는 칸과 첫 음을 알려 준다.
  */
 data class MelodyDictationQuestion(
-    val doMidi: Int,
+    val tonality: Tonality,
+    val tonicMidi: Int,
     val barCount: Int,
     val answer: Map<Int, Int>,
     val isRhythmGiven: Boolean,
@@ -22,7 +23,7 @@ data class MelodyDictationQuestion(
         const val CELLS_PER_BEAT = 2
         const val CELLS_PER_BAR = BEATS_PER_BAR * CELLS_PER_BEAT
 
-        /** 낮은 도부터 높은 도까지. */
+        /** 낮은 으뜸음부터 높은 으뜸음까지. */
         val STEPS = 0..7
     }
 }

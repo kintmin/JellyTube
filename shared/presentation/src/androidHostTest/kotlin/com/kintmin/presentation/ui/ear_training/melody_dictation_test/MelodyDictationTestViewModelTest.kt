@@ -3,8 +3,9 @@ package com.kintmin.presentation.ui.ear_training.melody_dictation_test
 import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.MelodyDictationQuestion.Companion.CELLS_PER_BAR
 import com.kintmin.domain.ear_training.model.MelodyDictationQuestion.Companion.STEPS
+import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.domain.ear_training.rule.sound
-import com.kintmin.domain.ear_training.rule.soundFromDo
+import com.kintmin.domain.ear_training.rule.soundFromTonic
 import com.kintmin.domain.ear_training.rule.soundOfComparison
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.presentation.port.playback.MelodyPlayer
@@ -59,6 +60,17 @@ class MelodyDictationTestViewModelTest {
     private fun place(cell: Int, step: Int?) = viewModel.sendIntent(MelodyDictationTestIntent.OnPlaceNote(cell, step))
     private fun placeAnswer() = state.question.answer.forEach { (cell, step) -> place(cell, step) }
     private fun otherStep(step: Int) = STEPS.first { it != step }
+
+    @Test
+    fun `장조와 단조는 시작하기 전에만 바뀌고 난이도를 바꿔도 그대로다`() {
+        viewModel.sendIntent(MelodyDictationTestIntent.OnSelectTonality(Tonality.MINOR))
+        viewModel.sendIntent(MelodyDictationTestIntent.OnSelectLevel(EarTestLevel.ADVANCED))
+        assertEquals(Tonality.MINOR to EarTestLevel.ADVANCED, state.question.tonality to state.level)
+
+        proceed()
+        viewModel.sendIntent(MelodyDictationTestIntent.OnSelectTonality(Tonality.MAJOR))
+        assertEquals(Tonality.MINOR, state.question.tonality)
+    }
 
     @Test
     fun `한 칸에는 음이 하나뿐이라 다른 줄을 누르면 옮겨 가고 같은 음을 다시 누르면 지워진다`() {
@@ -124,7 +136,7 @@ class MelodyDictationTestViewModelTest {
     fun `박자와 음높이를 나눠 세고 틀리면 찍은 멜로디와 정답을 이어 들려준다`() {
         start(EarTestLevel.INTERMEDIATE)
         val question = state.question
-        assertEquals(question.soundFromDo.score, playedScore)
+        assertEquals(question.soundFromTonic.score, playedScore)
         val (hit, wrongPitch, missed) = question.answer.entries.toList()
         val extraCell = (0 until question.cellCount).first { it !in question.answer }
         place(hit.key, hit.value)

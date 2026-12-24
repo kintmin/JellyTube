@@ -13,15 +13,17 @@ import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.presentation.ui.ear_training.MELODY_DICTATION_TEST_NAME
 import com.kintmin.presentation.ui.ear_training.MELODY_LISTENING_NAME
+import com.kintmin.presentation.ui.ear_training.common.CHOICES_MAX_HEIGHT_RATIO
 import com.kintmin.presentation.ui.ear_training.common.CountdownView
 import com.kintmin.presentation.ui.ear_training.common.EarTestScaffold
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
-import com.kintmin.presentation.ui.ear_training.common.LevelChipsView
+import com.kintmin.presentation.ui.ear_training.common.TonalityAndLevelChipsView
+import com.kintmin.presentation.ui.ear_training.common.label
 import com.kintmin.presentation.ui.ear_training.label
 import com.kintmin.presentation.ui.ear_training.melody_dictation_test.view.MelodyGridView
 import org.koin.compose.viewmodel.koinViewModel
 
-/** 여덟 줄이 들어가야 해서 다른 보기보다 높이를 더 쓴다. */
+/** 여덟 줄이 들어가야 해서 다른 보기보다 높이를 더 쓴다. 시작하기 전에는 찍지 않으므로 안내 글에 양보한다. */
 private const val GRID_MAX_HEIGHT_RATIO = 0.75f
 
 @Composable
@@ -41,7 +43,7 @@ fun MelodyDictationTestScreen(
     Box {
         EarTestScaffold(
             title = MELODY_DICTATION_TEST_NAME,
-            overline = if (data.phase == Phase.READY) MELODY_LISTENING_NAME else data.level.label,
+            overline = if (data.phase == Phase.READY) MELODY_LISTENING_NAME else "${data.question.tonality.label} ${data.level.label}",
             data = data,
             statusTitle = data.statusTitle,
             statusDescription = data.statusDescription,
@@ -50,11 +52,18 @@ fun MelodyDictationTestScreen(
             onClickPart = { sendIntent(MelodyDictationTestIntent.OnClickListen(it)) },
             choices = { modifier -> MelodyGridView(modifier = modifier, data = data, sendIntent = sendIntent) },
             aboveChoices = if (data.phase == Phase.READY) {
-                { LevelChipsView(selected = data.level, onSelect = { sendIntent(MelodyDictationTestIntent.OnSelectLevel(it)) }) }
+                {
+                    TonalityAndLevelChipsView(
+                        tonality = data.question.tonality,
+                        level = data.level,
+                        onSelectTonality = { sendIntent(MelodyDictationTestIntent.OnSelectTonality(it)) },
+                        onSelectLevel = { sendIntent(MelodyDictationTestIntent.OnSelectLevel(it)) },
+                    )
+                }
             } else {
                 null
             },
-            choicesMaxHeightRatio = GRID_MAX_HEIGHT_RATIO,
+            choicesMaxHeightRatio = if (data.phase == Phase.READY) CHOICES_MAX_HEIGHT_RATIO else GRID_MAX_HEIGHT_RATIO,
         )
         CountdownView(modifier = Modifier.align(Alignment.Center), countdown = data.sounding?.countdown)
     }

@@ -13,9 +13,9 @@ private const val BPM = 90
 private const val TICKS_PER_BAR = BEATS_PER_BAR * MelodyNote.TICKS_PER_BEAT
 private const val CELL_TICK = MelodyNote.TICKS_PER_BEAT / CELLS_PER_BEAT
 
-/** 도를 알려 주고 예비 박을 센 뒤 문제를 들려준다. */
-val MelodyDictationQuestion.soundFromDo: EarTestSound
-    get() = soundOf(leadInNotes = EarTestLine().apply { playCadence(doMidi) }, melodies = listOf(answer))
+/** 으뜸음을 알려 주고 예비 박을 센 뒤 문제를 들려준다. */
+val MelodyDictationQuestion.soundFromTonic: EarTestSound
+    get() = soundOf(leadInNotes = EarTestLine().apply { playCadence(tonicMidi, tonality) }, melodies = listOf(answer))
 
 val MelodyDictationQuestion.sound: EarTestSound get() = soundOf(leadInNotes = EarTestLine(), melodies = listOf(answer))
 
@@ -24,7 +24,7 @@ fun MelodyDictationQuestion.soundOfComparison(chosen: Map<Int, Int>): EarTestSou
     soundOf(leadInNotes = EarTestLine(), melodies = listOf(chosen, answer))
 
 private fun MelodyDictationQuestion.soundOf(leadInNotes: EarTestLine, melodies: List<Map<Int, Int>>): EarTestSound {
-    // 화면에 세는 예비 박은 마디로 세므로 도를 알려 주는 소리도 마디를 채운다.
+    // 화면에 세는 예비 박은 마디로 세므로 으뜸음을 알려 주는 소리도 마디를 채운다.
     val leadInBars = (leadInNotes.tick + TICKS_PER_BAR - 1) / TICKS_PER_BAR
     val countInBars = melodies.indices.map { leadInBars + it * (1 + barCount) }
     val melodyNotes = melodies.zip(countInBars).flatMap { (melody, countInBar) -> notesOf(melody, startTick = (countInBar + 1) * TICKS_PER_BAR) }
@@ -48,6 +48,6 @@ private fun MelodyDictationQuestion.notesOf(melody: Map<Int, Int>, startTick: In
         MelodyNote(
             startTick = startTick + cell * CELL_TICK,
             lengthTick = (next - cell) * CELL_TICK - MELODY_GAP_TICK,
-            midi = majorMidiOf(doMidi, melody.getValue(cell)),
+            midi = midiOf(tonicMidi, melody.getValue(cell), tonality.leadingScale),
         )
     }

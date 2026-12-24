@@ -18,12 +18,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.ear_training.common.AnswerMark
-import com.kintmin.presentation.ui.ear_training.melody_dictation_test.solfegeOf
 
-/** 박자 한 칸의 한 음. */
+/** 박자 한 칸의 한 음. [name] 은 그 줄의 계이름이다. */
 @Composable
 internal fun NoteCellView(
-    step: Int,
+    name: String,
     mark: AnswerMark,
     isGiven: Boolean,
     isBeat: Boolean,
@@ -61,7 +60,7 @@ internal fun NoteCellView(
             )
         } else if (mark != AnswerMark.IDLE) {
             Text(
-                text = solfegeOf(step),
+                text = name,
                 style = MaterialTheme.typography.labelLarge,
                 color = when {
                     isGiven -> colorScheme.surface
@@ -81,7 +80,7 @@ private fun NoteCellViewPreview() {
     JellyTubeTheme {
         NoteCellView(
             modifier = Modifier.size(40.dp),
-            step = 2,
+            name = "미",
             mark = AnswerMark.MISSED,
             isGiven = false,
             isBeat = true,

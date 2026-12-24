@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -29,13 +30,14 @@ import com.kintmin.domain.ear_training.model.MelodyDictationQuestion.Companion.B
 import com.kintmin.domain.ear_training.model.MelodyDictationQuestion.Companion.CELLS_PER_BAR
 import com.kintmin.domain.ear_training.model.MelodyDictationQuestion.Companion.CELLS_PER_BEAT
 import com.kintmin.domain.ear_training.model.MelodyDictationQuestion.Companion.STEPS
-import com.kintmin.musictheory.Scale
+import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
 import com.kintmin.presentation.ui.ear_training.melody_dictation_test.MelodyDictationTestIntent
 import com.kintmin.presentation.ui.ear_training.melody_dictation_test.MelodyDictationTestUiState
 import com.kintmin.presentation.ui.ear_training.melody_dictation_test.solfegeOf
 
+/** 글자와 함께 커지지 않으면 솔♯이 솔로 잘려 보인다. */
 private val ROW_LABEL_WIDTH = 28.dp
 private val GRID_MAX_HEIGHT = 384.dp
 private val SIDE_SELECTOR_WIDTH = 104.dp
@@ -64,7 +66,11 @@ internal fun MelodyGridView(
     }
     val grid = @Composable { gridModifier: Modifier ->
         Row(modifier = gridModifier.heightIn(max = GRID_MAX_HEIGHT)) {
-            RowLabels(modifier = Modifier.width(ROW_LABEL_WIDTH).fillMaxHeight(), heldStep = held?.step)
+            RowLabels(
+                modifier = Modifier.width(ROW_LABEL_WIDTH * LocalDensity.current.fontScale).fillMaxHeight(),
+                tonality = data.question.tonality,
+                heldStep = held?.step,
+            )
             Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(BEAT_GAP)) {
                 repeat(BEATS_PER_BAR) { beat ->
                     BeatView(
@@ -123,19 +129,19 @@ private fun BeatView(
 }
 
 @Composable
-private fun RowLabels(heldStep: Int?, modifier: Modifier = Modifier) {
+private fun RowLabels(tonality: Tonality, heldStep: Int?, modifier: Modifier = Modifier) {
     Column(modifier = modifier.clearAndSetSemantics {}) {
         STEPS.reversed().forEach { step ->
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                val isDo = step % Scale.IONIAN.degrees.size == 0
+                val isTonic = step == STEPS.first || step == STEPS.last
                 val isHeld = step == heldStep
                 Text(
-                    text = solfegeOf(step),
+                    text = tonality.solfegeOf(step),
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = if (isDo || isHeld) FontWeight.Bold else null,
+                    fontWeight = if (isTonic || isHeld) FontWeight.Bold else null,
                     color = when {
                         isHeld -> MaterialTheme.colorScheme.tertiary
-                        isDo -> MaterialTheme.colorScheme.onSurface
+                        isTonic -> MaterialTheme.colorScheme.onSurface
                         else -> JellyTubeTheme.colors.contentSubtle
                     },
                     maxLines = 1,
