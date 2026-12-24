@@ -22,13 +22,14 @@ class RhythmQuestionTest {
             .toList()
     }
 
-    private val EarTestSound.notes get() = score.layers.flatMap { (it as MelodyNoteLayer).notes }
+    private val EarTestSound.drumNotes
+        get() = score.layers.map { it as MelodyNoteLayer }.filter { it.instrument.isDrums }.flatMap { it.notes }
 
     /** 울린 소리에서 [bar] 번째 마디에 난 맞힐 소리. 칸에서 벗어나 울리면 실패한다. */
     private fun RhythmQuestion.hitsIn(sound: EarTestSound, bar: Int): Set<RhythmHit> {
         val ticksPerBar = sound.score.ticksPerBar
-        return sound.notes.filter { it.startTick / ticksPerBar == bar }.mapNotNull { note ->
-            val drum = RhythmDrum.entries.find { it.midi == note.midi } ?: return@mapNotNull null
+        return sound.drumNotes.filter { it.startTick / ticksPerBar == bar }.map { note ->
+            val drum = RhythmDrum.entries.single { it.midi == note.midi }
             assertEquals(0, note.startTick * cellsPerBeat % TICKS_PER_BEAT)
             RhythmHit(drum, note.startTick % ticksPerBar * cellsPerBeat / TICKS_PER_BEAT)
         }.toSet()
@@ -60,17 +61,17 @@ class RhythmQuestionTest {
     }
 
     @Test
-    fun `예비 박 한 마디 뒤에 정답과 똑같이 울리고 박은 내내 이어진다`() {
+    fun `예비 박 한 마디 뒤에 정답과 똑같이 울리고 드럼이 아닌 소리가 내내 박을 알린다`() {
         questions.values.flatten().forEach { question ->
             val sound = question.sound
-            val drumMidis = RhythmDrum.entries.map { it.midi }
+            val beats = sound.score.layers.map { it as MelodyNoteLayer }.filterNot { it.instrument.isDrums }
 
             assertEquals(emptySet<RhythmHit>(), question.hitsIn(sound, bar = 0))
             assertEquals(question.answer, question.hitsIn(sound, bar = 1))
             assertEquals(sound.score.msOf(sound.score.ticksPerBar), sound.leadInMs)
             assertEquals(
                 List(2 * RhythmQuestion.BEATS) { it * TICKS_PER_BEAT },
-                sound.notes.filter { it.midi !in drumMidis }.map { it.startTick },
+                beats.single().notes.map { it.startTick },
             )
         }
     }
