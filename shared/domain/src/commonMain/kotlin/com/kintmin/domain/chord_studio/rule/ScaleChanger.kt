@@ -10,12 +10,16 @@ private val DEGREES = listOf(0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6)
 internal fun VoicedProgression.movedInto(scale: Scale): List<ChordVoices> {
     val moved = chords.map { chord ->
         val keys = chord.keys.all.map { it.movedInto(scale, tonic) }.keptApart(scale, tonic)
-        chord.changedTo(VoicedKeys(keys.first(), keys.drop(1).thinTo(7)))
+        val tones = chord.tones.map { it.movedInto(scale, tonic) }.keptApart(scale, tonic).map { it.mod(SEMITONES_PER_OCTAVE) }
+        chord.changedTo(VoicedKeys(keys.first(), keys.drop(1).thinTo(7)), tones = tones.toSet())
     }
     val characteristic = scale.characteristic?.let { (tonic + it.semitones) % SEMITONES_PER_OCTAVE }
     if (characteristic == null || moved.any { characteristic in it.pitchClasses }) return moved
     val host = moved.minBy { it.frictionWith(characteristic) }
-    return moved.map { if (it === host) it.changedTo(it.keys.inserting(characteristic)) else it }
+    return moved.map { chord ->
+        if (chord !== host) return@map chord
+        chord.changedTo(chord.keys.inserting(characteristic), tones = chord.tones + characteristic)
+    }
 }
 
 /** 일곱 음 음계로는 몇째 음인지를 지켜 옮겨야 화음의 짜임이 남는다. 그 밖의 음계로는 가장 가까운 음으로 옮긴다. */

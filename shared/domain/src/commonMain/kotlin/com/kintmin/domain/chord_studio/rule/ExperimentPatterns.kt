@@ -1,6 +1,5 @@
 package com.kintmin.domain.chord_studio.rule
 
-import com.kintmin.domain.chord_studio.model.ChordCue
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 import kotlin.math.PI
@@ -32,8 +31,8 @@ internal fun VoicedProgression.phase() = eachChord(length = 2 * bar) { chord ->
 }
 
 /** 열두 음의 줄. 화음에 나온 순서대로 세우고 나오지 않은 음을 뒤에 채운다. 음마다 그 음이 온 화음을 함께 담는다. */
-private fun VoicedProgression.toneRow(): List<Pair<Int, Int>> {
-    val heard = chords.flatMap { chord -> chord.keys.all.map { it % SEMITONES_PER_OCTAVE to chord.source } }.distinctBy { it.first }
+private fun VoicedProgression.toneRow(): List<Pair<Int, ChordVoices>> {
+    val heard = chords.flatMap { chord -> chord.keys.all.map { it % SEMITONES_PER_OCTAVE to chord } }.distinctBy { it.first }
     val missing = List(SEMITONES_PER_OCTAVE) { (tonic + it) % SEMITONES_PER_OCTAVE } - heard.map { it.first }.toSet()
     return heard + missing.map { it to heard.last().second }
 }
@@ -41,7 +40,7 @@ private fun VoicedProgression.toneRow(): List<Pair<Int, Int>> {
 /** 줄을 한 번 가고 그대로 되짚어 온다. */
 internal fun VoicedProgression.twelveToneRow(): Phrase {
     val octaves = listOf(0, 1, 0, -1)
-    val row = toneRow().mapIndexed { index, (note, source) -> 60 + note + octaves[index % 4] * SEMITONES_PER_OCTAVE to source }
+    val row = toneRow().mapIndexed { index, (note, chord) -> 60 + note + octaves[index % 4] * SEMITONES_PER_OCTAVE to chord }
     val length = if (chords.size > 1) EIGHTH else SIXTEENTH
     val steps = row + row.asReversed()
     return Phrase(
@@ -49,7 +48,7 @@ internal fun VoicedProgression.twelveToneRow(): Phrase {
         upper = NoteWriter(offset = 0).apply {
             steps.forEachIndexed { index, (key, _) -> play(index * length, length, key, if (index % row.size == 0) ACCENT else NORMAL) }
         }.upper,
-        cues = steps.mapIndexed { index, (_, source) -> ChordCue(index * length, source) },
+        chords = steps.mapIndexed { index, (_, chord) -> VoicedCue(index * length, chord) },
     )
 }
 
@@ -66,7 +65,7 @@ internal fun VoicedProgression.totalSerialism(): Phrase {
             val key = 60 + note + octaves[values[index] % 3] * SEMITONES_PER_OCTAVE
             MelodyNote(starts[index], lengths[index], key, velocity = 41 + 7 * values[values.lastIndex - index])
         },
-        cues = row.mapIndexed { index, (_, source) -> ChordCue(starts[index], source) },
+        chords = row.mapIndexed { index, (_, chord) -> VoicedCue(starts[index], chord) },
     )
 }
 

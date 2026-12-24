@@ -9,9 +9,9 @@ internal const val MIDDLE_C = 60
 
 /**
  * 이은 화음의 한 자리. 음은 모두 건반 번호다. [source] 는 이은 화음 가운데 몇째에서 왔는지, [length] 는 그대로 울릴 때의
- * 길이다.
+ * 길이다. [tones] 는 이 화음에 드는 음의 종류로, 보이싱이 음을 덜어 내거나 빌려 와도 그대로다.
  */
-internal class ChordVoices(val keys: VoicedKeys, val source: Int, val length: Int) {
+internal class ChordVoices(val keys: VoicedKeys, val source: Int, val length: Int, val tones: Set<Int> = keys.pitchClasses) {
 
     val bass: Int get() = keys.bass
     val upper: List<Int> get() = keys.upper
@@ -22,7 +22,7 @@ internal class ChordVoices(val keys: VoicedKeys, val source: Int, val length: In
     /** 가락 아래의 속소리. */
     val inner: List<Int> get() = upper.dropLast(1).ifEmpty { upper }
 
-    val pitchClasses: Set<Int> = keys.all.map { it % SEMITONES_PER_OCTAVE }.toSet()
+    val pitchClasses: Set<Int> = keys.pitchClasses
 
     val intervals: List<Int> = pitchClasses.map { (it - bass).mod(SEMITONES_PER_OCTAVE) }.sorted()
 
@@ -33,6 +33,13 @@ internal class ChordVoices(val keys: VoicedKeys, val source: Int, val length: In
     val lowFifth: Int get() = lowBass + (listOf(7, 6, 8).firstOrNull { it in intervals } ?: 7)
 
     operator fun contains(key: Int): Boolean = key % SEMITONES_PER_OCTAVE in pitchClasses
+
+    fun transposedBy(semitones: Int) = ChordVoices(
+        keys = VoicedKeys(bass + semitones, upper.map { it + semitones }),
+        source = source,
+        length = length,
+        tones = tones.map { (it + semitones).mod(SEMITONES_PER_OCTAVE) }.toSet(),
+    )
 
     /** [from] 부터 건반 끝까지의 화음음 전부. 가락을 만들 수 있게 적어도 넷은 담는다. */
     fun ladder(from: Int): List<Int> {

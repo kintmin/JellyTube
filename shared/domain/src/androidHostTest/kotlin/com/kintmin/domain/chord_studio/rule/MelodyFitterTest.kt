@@ -72,6 +72,18 @@ class MelodyFitterTest {
     }
 
     @Test
+    fun `붙일 자리부터 뒤에 멜로디가 있을 때만 새 멜로디를 얹지 못한다고 한다`() {
+        val song = MelodyScore(layers = listOf(MelodyNoteLayer(MelodyInstrument.LEAD, listOf(MelodyNote(BAR, BAR, midi = 72)))))
+        val bassOnly = song.copy(layers = song.layers.map { (it as MelodyNoteLayer).copy(instrument = MelodyInstrument.BASS) })
+
+        val hasMelody = listOf(song to 0, song to BAR, song to 2 * BAR, bassOnly to 0).map { (score, startTick) ->
+            ChordPlacement(score, layerIndex = null, startTick = startTick).hasMelody
+        }
+
+        assertEquals(listOf(true, true, false, false), hasMelody)
+    }
+
+    @Test
     fun `3화음을 펼친 멜로디에는 그 화음을 맨 먼저 권한다`() = PitchName.COMMON.forEach { root ->
         listOf(ChordKind.MAJOR, ChordKind.MINOR).map { Chord(root, it).simplest }.forEach { triad ->
             assertEquals(triad, recommendTriads(melodyOf(triad.pitchClasses)).first())

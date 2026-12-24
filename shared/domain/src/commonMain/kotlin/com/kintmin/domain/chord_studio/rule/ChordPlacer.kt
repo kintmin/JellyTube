@@ -7,10 +7,14 @@ import com.kintmin.domain.chord_studio.model.PlacedChords
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
+import kotlin.math.abs
+
+/** 팝 멜로디(POP909)를 16음씩 자르면 95% 가 이만큼은 온음 안에서 움직이고, 흔한 화음을 한 음씩 펼친 것은 거의 모두 0.3 아래다. */
+private const val MELODY_STEP_SHARE = 0.4
 
 /**
  * [positionMs] 가 든 마디의 처음. 연 레이어나 앞 화음이 있는 레이어가 소리가 나고 그 마디에 비어 있으면 거기 이어 붙이고, 화음의
- * 베이스는 베이스를 치는 레이어 가운데 그런 것에 이어 붙인다.
+ * 베이스와 함께 얹은 가락은 저마다 베이스를 치던 레이어와 가장 높은 데서 멜로디를 부르던 레이어 가운데 그런 것에 이어 붙인다.
  */
 fun chordPlacementAt(score: MelodyScore, positionMs: Long, openedLayerIndex: Int?): ChordPlacement {
     val bar = score.ticksPerBar
@@ -21,12 +25,14 @@ fun chordPlacementAt(score: MelodyScore, positionMs: Long, openedLayerIndex: Int
     val chordLayerIndex = openedLayerIndex.takeIf { it in chordsByLayer } ?: chordsByLayer.maxByOrNull { it.value.size }?.key
     val openLayers = layers.filterValues { it.isEmptyBetween(startTick, startTick + bar) }
     val basses = layers.filterValues { it.instrument == MelodyInstrument.BASS }.keys
-    val layerIndex = listOfNotNull(openedLayerIndex, chordLayerIndex)
+    val melodies = openLayers.filterValues { it.isMelody } - basses - chordsByLayer.keys
+    val layerIndex = listOfNotNull(openedLayerIndex.takeUnless { it in melodies }, chordLayerIndex, openedLayerIndex)
         .firstOrNull { it in openLayers && (it !in basses || it == chordLayerIndex) }
     return ChordPlacement(
         score = score,
         layerIndex = layerIndex,
         bassLayerIndex = (listOfNotNull(openedLayerIndex) + basses).firstOrNull { it in basses && it in openLayers && it != layerIndex },
+        tuneLayerIndex = melodies.maxByOrNull { (_, layer) -> layer.notes.map { it.midi }.average() }?.key,
         startTick = startTick,
         preceding = chordsByLayer[chordLayerIndex].orEmpty(),
     )
@@ -40,14 +46,23 @@ fun ChordPlacement.place(chords: ChordPerformance): PlacedChords {
     val parts = chords.score.layers.filterIsInstance<MelodyNoteLayer>()
     val endTick = from + (parts.maxOf { part -> part.notes.maxOf { it.endTick } } + bar - 1) / bar * bar
     val layers = song.layers.toMutableList()
-    val placedIndices = parts.zip(listOf(layerIndex, bassLayerIndex)) { part, index ->
+    val hasTune = parts.drop(1).any { it.instrument != MelodyInstrument.BASS }
+    val placedIndices = parts.mapIndexed { order, part ->
+        val index = when {
+            // 멜로디를 부르던 레이어를 열어 두었으면 그 자리는 가락에 내준다.
+            order == 0 -> layerIndex.takeUnless { hasTune && it == tuneLayerIndex }
+            part.instrument == MelodyInstrument.BASS -> bassLayerIndex
+            else -> tuneLayerIndex
+        }
         val added = part.notes.map { it.copy(startTick = it.startTick + from) }
         val existing = index?.let { layers[it] as MelodyNoteLayer }?.takeIf { it.isEmptyBetween(from, endTick) }
         if (existing == null) {
             layers += part.copy(notes = added)
             layers.lastIndex to added.indices
         } else {
-            layers[index] = existing.copy(notes = existing.notes + added)
+            // 빈 레이어의 크기는 멜로디 한 줄에 맞춘 것이라, 화음을 그대로 넣으면 멜로디를 덮는다.
+            val volume = if (existing.notes.isEmpty()) part.volume else existing.volume
+            layers[index] = existing.copy(notes = existing.notes + added, volume = volume)
             index to (existing.notes.size until existing.notes.size + added.size)
         }
     }
@@ -73,6 +88,14 @@ fun ChordPlacement.fits(pattern: ChordPattern): Boolean {
 /** 아직 아무 소리도 없는 곡은 붙이는 화음의 박자를 따른다. */
 private fun ChordPlacement.inMeterFor(chords: ChordPerformance): MelodyScore =
     if (score.layers.any { it.hasSound }) score else score.copy(beatsPerBar = chords.score.beatsPerBar)
+
+/** 한 음씩 부르고 걸어 다니는 레이어. 화음을 한 음씩 펼쳐 치는 레이어는 건너뛰어 다닌다. */
+private val MelodyNoteLayer.isMelody: Boolean
+    get() {
+        val moves = notes.sortedBy { it.startTick }.zipWithNext()
+        return notes.isNotEmpty() && moves.all { (note, next) -> note.endTick <= next.startTick } &&
+            moves.count { (note, next) -> abs(next.midi - note.midi) <= 2 } >= moves.size * MELODY_STEP_SHARE
+    }
 
 private fun MelodyNoteLayer.isEmptyBetween(startTick: Int, endTick: Int): Boolean =
     notes.none { it.startTick < endTick && it.endTick > startTick }

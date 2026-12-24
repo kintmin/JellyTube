@@ -1,0 +1,95 @@
+package com.kintmin.domain.chord_studio.rule
+
+import com.kintmin.domain.chord_studio.model.TuneForm
+import com.kintmin.domain.chord_studio.model.TuneRhythm
+
+/** 리듬의 짜임에서 마디가 맡는 일. */
+internal enum class TunePart { IDEA, IDEA_ANSWER, CONTRAST, CONTRAST_ANSWER, HALF_CLOSE, CLOSE }
+
+/** 여덟 마디씩 짠다. 화음을 더 이어도 앞의 여덟 마디는 그대로고, 마지막 묶음만 길이에 맞춘다. */
+internal fun TuneForm.partsFor(barCount: Int): List<TunePart> = (0 until barCount).chunked(BARS_IN_FORM).flatMap { partsOf(it.size) }
+
+private const val BARS_IN_FORM = 8
+
+private fun TuneForm.partsOf(barCount: Int): List<TunePart> {
+    val phrase = listOf(TunePart.IDEA, TunePart.IDEA_ANSWER, TunePart.CONTRAST)
+    if (barCount < 4) return phrase.take(barCount - 1) + TunePart.CLOSE
+    return when (this) {
+        TuneForm.PERIOD -> {
+            val question = (barCount + 1) / 2
+            phrase.take(question - 1) + TunePart.HALF_CLOSE + phrase.take(barCount - question - 1) + TunePart.CLOSE
+        }
+        TuneForm.SENTENCE -> {
+            val idea = phrase.take(barCount / 4)
+            val drive = List(barCount - 2 * idea.size - 1) { if (it < 2) TunePart.CONTRAST else TunePart.CONTRAST_ANSWER }
+            idea + idea + drive + TunePart.CLOSE
+        }
+        TuneForm.AABA -> {
+            val (first, second, bridge, last) = List(4) { (it + 1) * barCount / 4 - it * barCount / 4 }
+            phrase.take(first) +
+                phrase.take(second - 1) + TunePart.HALF_CLOSE +
+                listOf(TunePart.CONTRAST, TunePart.CONTRAST_ANSWER).take(bridge) +
+                phrase.take(last - 1) + TunePart.CLOSE
+        }
+    }
+}
+
+/**
+ * [bar] 가 [part] 를 맡을 때의 리듬. 글자 하나가 16분음표 한 칸이다. `0` 은 뼈대 음, `u` 와 `d` 는 그 위아래 이웃, `H` 와 `L` 은
+ * 위아래로 뛰어 닿는 화음음, `r` 은 방금 음을 한 번 더, `A` 는 위에서 기대었다 내려오는 음, `>` 는 다음 뼈대로 다가가는 음,
+ * `-` 는 끌기, `.` 은 쉼이다. [isFlipped] 면 생각이 되는 마디의 위아래를 바꾼다.
+ */
+internal fun TuneRhythm.figureIn(bar: TuneBar, part: TunePart, isFlipped: Boolean): String {
+    val figure = (if (bar.hasFourBeats) figuresInFour else figuresInThree)[part.ordinal].take(bar.stepCount)
+    return if (isFlipped && part < TunePart.CONTRAST) figure.map { FLIPPED[it] ?: it }.joinToString("") else figure
+}
+
+private val FLIPPED = mapOf('u' to 'd', 'd' to 'u', 'H' to 'L', 'L' to 'H')
+
+private val TuneRhythm.figuresInFour: List<String>
+    get() = when (this) {
+        TuneRhythm.LONG -> listOf(
+            "0-----u-H---u---", "0---------......", "0---u---H-----u-", "0-----d-........", "0-------....>->-", "0-----------....",
+        )
+        TuneRhythm.SIGH -> listOf(
+            "A---0-------L---", "A---0---........", "0-----u-H---u---", "A---0---........", "A---0---....>->-", "A---0-------....",
+        )
+        TuneRhythm.TALK -> listOf(
+            "..0-r-r-u---0---", "0---L-0-........", "..0-r-u-H---u---", "0---d-0-........", "0---r-u-0-....>-", "0---d-0-----....",
+        )
+        TuneRhythm.BOUNCE -> listOf(
+            "0-r-H-u-0---L-..", "0-r-u-d-0-......", "0-r-u-r-H-r-u-..", "0-H-u-d-0-......", "0-r-u-r-0-..>->-", "0-H-L-u-0---....",
+        )
+        TuneRhythm.PUSH -> listOf(
+            "0-----r-----L---", "0---u-0---......", "..0---r---H---u-", "0-----d-0---....", "0---r-u---..>->-", "0-----L-0---....",
+        )
+        TuneRhythm.RUN -> listOf(
+            "0-u-H-u-0-d-L-d-", "0-u-r-d-0-......", "0-r-u-r-H-r-u-r-", "0-d-L-d-0---....", "0-u-H-u-0-..>->-", "0-L-d-u-0---....",
+        )
+        TuneRhythm.FANFARE -> listOf(
+            "0-----r-H---u---", "0-------....L---", "0---r-r-u---H---", "0-----d-0-......", "0-------r---u---", "0-----------....",
+        )
+        TuneRhythm.SPARSE -> listOf(
+            "0-----------H---", "0-------........", "....0-------u---", "0-------....L---", "0-------........", "0-----------....",
+        )
+        TuneRhythm.SNEAK -> listOf(
+            "0-..d-..0-r-u-..", "0-..L-..0-......", "0-u-d-0-H-..u-..", "0-d-0-d-0-......", "0-..0-..r-u-d-u-", "0-..L-..0---....",
+        )
+        TuneRhythm.DOTTED -> listOf(
+            "0--rH--u0---L-..", "0--ru--d0-......", "0--rH--ru--rL-..", "0--d0--u0-......", "0--r0---....0--u", "0--L0-------....",
+        )
+    }
+
+private val TuneRhythm.figuresInThree: List<String>
+    get() = when (this) {
+        TuneRhythm.LONG -> listOf("0-----u-H---", "0-----......", "0---H---u---", "0---d-......", "0-----..>->-", "0-------....")
+        TuneRhythm.SIGH -> listOf("A---0---L---", "A---0---....", "0---u---H---", "A---0---....", "A---0-..>->-", "A---0---....")
+        TuneRhythm.TALK -> listOf("..0-r-r-u---", "0-----L-....", "..0-r-u-H---", "0---d-0-....", "0-----....>-", "0---d-0-....")
+        TuneRhythm.BOUNCE -> listOf("0-r-H-u-L---", "0-u-0---....", "0-r-u-r-H---", "0-d-0---....", "0---r-..>->-", "0-L-0---....")
+        TuneRhythm.PUSH -> listOf("0-----L-----", "0---u-0-....", "..0---r-H---", "0-----d-....", "0-----..>->-", "0---L-0-....")
+        TuneRhythm.RUN -> listOf("0-u-H-u-0-d-", "0-u-0---....", "0-r-u-r-H-u-", "0-d-0---....", "0-u-0-..>->-", "0-L-d-0-....")
+        TuneRhythm.FANFARE -> listOf("0-----r-H---", "0---u---L---", "0---r-r-H---", "0-----d-0---", "0-------u---", "0-------....")
+        TuneRhythm.SPARSE -> listOf("0-------H---", "0-------....", "....0---u---", "0-------....", "0-------....", "0-------....")
+        TuneRhythm.SNEAK -> listOf("0-..d-..0-u-", "0-..L-..0-..", "0-u-d-..H-..", "0-d-0---....", "0-..0-..d-u-", "0-..L-..0---")
+        TuneRhythm.DOTTED -> listOf("0--rH--uL---", "0--u0---....", "0--rH--ru---", "0--d0---....", "0--r0---0--u", "0--L0---....")
+    }

@@ -50,6 +50,13 @@ internal val ChordPlacement.melodyBottom: Int?
         return notes.zip(ticksUpTo).firstOrNull { (_, ticks) -> ticks * 5 >= ticksUpTo.last() }?.first?.midi?.coerceAtLeast(MIDDLE_C)
     }
 
+/** 붙일 자리부터 뒤에 이미 멜로디가 있어 가락을 새로 얹을 수 없는가. */
+val ChordPlacement.hasMelody: Boolean get() = melodyBottom != null
+
+/** 이어 붙일 가락이 앞 마디까지 부른 마지막 음. */
+internal val ChordPlacement.lastTuneKey: Int?
+    get() = tuneLayer?.notes?.filter { it.endTick <= startTick }?.maxByOrNull { it.endTick }?.midi
+
 /**
  * 멜로디가 울리는 길이의 절반 이상이 화음의 음이고, 화음이 곡의 조를 벗어나는 음은 멜로디가 부르는 것뿐인가. 함께 들리는 멜로디가
  * 없으면 어울린다고도 하지 않는다.

@@ -57,12 +57,10 @@ private fun VoicedProgression.withoutCenter(): List<ChordVoices> {
 /** 화음마다 두 박 뒤에, 다음 화음의 베이스보다 [aboveNextBass] 반음 위에 세운 속7화음을 끼운다. */
 private fun VoicedProgression.withDominantsBetween(aboveNextBass: Int): List<ChordVoices> =
     chords.flatMapIndexed { index, chord ->
-        val next = chords.getOrNull(index + 1) ?: return@flatMapIndexed listOf(chord.changedTo(chord.keys))
+        val next = chords.getOrNull(index + 1) ?: return@flatMapIndexed listOf(chord.lasting(bar))
         val dominant = ChordTones((next.bass + aboveNextBass) % SEMITONES_PER_OCTAVE, ChordKind.DOMINANT_7.pitchClasses)
-        listOf(
-            chord.changedTo(chord.keys, length = 2 * BEAT),
-            next.changedTo(voicer.place(dominant, chord.keys, topGoal = (chord.top + next.top) / 2), length = bar - 2 * BEAT),
-        )
+        val keys = voicer.place(dominant, chord.keys, topGoal = (chord.top + next.top) / 2)
+        listOf(chord.lasting(2 * BEAT), next.changedTo(keys, length = bar - 2 * BEAT, dominant.pitchClasses))
     }
 
 /** 맨 위 음을 품는 화음 가운데 조에 맞고 근음이 5도나 한 걸음으로 움직이는 것을 고른다. 끝 화음은 제자리로 돌아온다. */
@@ -78,7 +76,9 @@ private fun VoicedProgression.reharmonized(): List<ChordVoices> = buildList {
                 val thinnessCost = if (intervals.size < 5) 1 else 0
                 outOfScale * 3 + rootMotionCost(previous?.bass, root) + sameRootCost + thinnessCost
             }
-        add(chord.changedTo(voicer.placeUnder(chord.top, ChordTones(root, intervals), previous?.keys)))
+        val replacement = ChordTones(root, intervals)
+        val keys = voicer.placeUnder(chord.top, replacement, previous?.keys)
+        add(chord.changedTo(keys, tones = replacement.pitchClasses))
     }
 }
 
@@ -99,13 +99,17 @@ private fun VoicedProgression.extended(chord: ChordVoices): ChordVoices {
         else -> 11
     }
     val undoubled = VoicedKeys(chord.bass, chord.upper.filter { it == chord.top || !it.isSameNoteAs(chord.top) }.thinTo(6))
-    val added = listOf(chord.bass + seventh, chord.bass + 2).filter { note -> undoubled.upper.none { it.isSameNoteAs(note) } }
-    return chord.changedTo(added.fold(undoubled, VoicedKeys::inserting))
+    val extensions = listOf(chord.bass + seventh, chord.bass + 2)
+    val added = extensions.filter { note -> undoubled.upper.none { it.isSameNoteAs(note) } }
+    return chord.changedTo(
+        keys = added.fold(undoubled, VoicedKeys::inserting),
+        tones = chord.tones + extensions.map { it % SEMITONES_PER_OCTAVE },
+    )
 }
 
 /** 다음 화음에 닿기 직전의 세 걸음까지 모든 성부가 반음씩 함께 다가간다. */
 private fun VoicedProgression.withChromaticSlides(): List<ChordVoices> = chords.flatMapIndexed { index, chord ->
-    val next = chords.getOrNull(index + 1) ?: return@flatMapIndexed listOf(chord.changedTo(chord.keys))
+    val next = chords.getOrNull(index + 1) ?: return@flatMapIndexed listOf(chord.lasting(bar))
     val voiceCount = maxOf(chord.upper.size, next.upper.size).coerceAtMost(6)
     val voices = listOf(chord.bass to next.bass) + chord.upper.spreadTo(voiceCount).zip(next.upper.spreadTo(voiceCount))
     val stepCount = (voices.maxOf { (start, end) -> abs(end - start) } - 1).coerceIn(0, 3)
@@ -113,7 +117,7 @@ private fun VoicedProgression.withChromaticSlides(): List<ChordVoices> = chords.
         val keys = voices.map { (start, end) -> end - (end - start).coerceIn(-left, left) }
         next.changedTo(VoicedKeys(keys.first(), keys.drop(1)), length = EIGHTH)
     }
-    listOf(chord.changedTo(chord.keys, length = bar - stepCount * EIGHTH)) + slides
+    listOf(chord.lasting(bar - stepCount * EIGHTH)) + slides
 }
 
 /** 첫 화음의 모양을 바꾸지 않고 베이스를 따라 옮긴다. */

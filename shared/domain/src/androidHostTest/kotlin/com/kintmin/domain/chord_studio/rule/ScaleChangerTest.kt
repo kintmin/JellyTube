@@ -1,6 +1,7 @@
 package com.kintmin.domain.chord_studio.rule
 
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.ScaleChange
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.PitchLetter
@@ -32,6 +33,16 @@ class ScaleChangerTest {
                     assertTrue("$root $kind $scale", voices.movedInto(scale).all { it.pitchClasses.size > 1 })
                 }
             }
+        }
+    }
+
+    @Test
+    fun `화음 사이를 잇는 음도 옮긴 음계의 이웃에서 고른다`() = Scale.entries.forEach { scale ->
+        val changed = voiced(C_MAJOR).changedBy(ScaleChange(scale))
+        val keys = (60..84).filter { it % 12 in scale.pitchClasses }
+
+        keys.zipWithNext().filter { (low, high) -> high - low <= 2 }.forEach { (low, high) ->
+            assertEquals("$scale $low", high, changed.stepFrom(low, isAbove = true))
         }
     }
 

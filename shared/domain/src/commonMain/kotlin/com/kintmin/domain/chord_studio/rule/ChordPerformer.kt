@@ -5,14 +5,16 @@ import com.kintmin.domain.chord_studio.model.ChordPerformance
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordVariation
+import com.kintmin.domain.chord_studio.model.SungTune
+import com.kintmin.domain.chord_studio.model.Tune
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import kotlin.random.Random
 
 /**
- * 변주는 거기 든 방식으로, 나머지는 [pattern] 으로 친다. 첫 레이어는 [instrument] 가, 둘째는 베이스가 친다. [random] 은 우연에
- * 맡기는 방식만 쓴다. [placement] 에 붙일 것이면 그 곡의 박자로 치고, 그대로 치는 화음은 한 마디씩 울린다.
+ * 변주는 거기 든 방식으로, 나머지는 [pattern] 으로 친다. 첫 레이어는 [instrument] 가, 그다음은 베이스와 얹은 가락이 저마다 친다.
+ * [random] 은 우연에 맡기는 방식만 쓴다. [placement] 에 붙일 것이면 그 곡의 박자로 치고, 그대로 치는 화음은 한 마디씩 울린다.
  */
 fun performChords(
     sample: ChordSample,
@@ -22,20 +24,39 @@ fun performChords(
     placement: ChordPlacement? = null,
 ): ChordPerformance {
     val variation = (sample as? ChordSample.Varied)?.variation ?: ChordVariation(pattern = pattern)
-    val original = voicedProgressionOf(sample, placement, random)
-    val phrase = (variation.change?.let(original::changedBy) ?: original).play(variation.pattern)
-    val upper = MelodyNoteLayer(instrument, phrase.upper, volume = instrument.chordVolume)
+    val tune = (sample as? ChordSample.Varied)?.tune
+    val played = voicedProgressionOf(sample, placement, random).playedBy(variation)
+    val phrase = played.phrase
+    val tuneInstrument = tune?.let { placement?.tuneLayer?.instrument ?: instrument.partner }
+    // 있던 레이어에서 이어 부르는 가락은 소리를 바꿀 수 없어, 같은 소리면 화음이 비킨다.
+    val chordInstrument = if (tuneInstrument == instrument) instrument.partner else instrument
+    val upper = MelodyNoteLayer(chordInstrument, phrase.upper, volume = chordInstrument.chordVolume)
     val layers = if (sample.isShape && placement == null) {
         listOf(upper.copy(notes = phrase.upper + phrase.bass))
     } else {
-        listOf(upper, MelodyNoteLayer(MelodyInstrument.BASS, phrase.bass, volume = BASS_VOLUME)).filter { it.hasSound }
+        listOfNotNull(
+            upper,
+            MelodyNoteLayer(MelodyInstrument.BASS, phrase.bass, volume = BASS_VOLUME),
+            tuneInstrument?.let { MelodyNoteLayer(it, played.sing(tune).notes) },
+        ).filter { it.hasSound }
     }
-    val score = MelodyScore(
-        bpm = variation.tempo.bpm,
-        beatsPerBar = variation.pattern.beatsPerBar ?: original.beatsPerBar,
-        layers = layers,
-    )
-    return ChordPerformance(score, phrase.cues)
+    return ChordPerformance(MelodyScore(variation.tempo.bpm, played.beatsPerBar, layers), phrase.cues)
+}
+
+/** 바꿀 것을 바꾸고 친 화음. */
+internal class PlayedChords(val progression: VoicedProgression, val phrase: Phrase, private val pattern: ChordPattern) {
+
+    val beatsPerBar: Int get() = pattern.beatsPerBar ?: progression.beatsPerBar
+
+    val tuneBars: List<TuneBar> by lazy { phrase.tuneBars(beatsPerBar * BEAT) }
+
+    fun sing(tune: Tune): SungTune =
+        progression.sing(tune, tuneBars, isSwung = pattern == ChordPattern.SWING || pattern == ChordPattern.COMPOUND_METER)
+}
+
+internal fun VoicedProgression.playedBy(variation: ChordVariation): PlayedChords {
+    val changed = variation.change?.let(::changedBy) ?: this
+    return PlayedChords(changed, changed.play(variation.pattern), variation.pattern)
 }
 
 /**
@@ -44,6 +65,10 @@ fun performChords(
  */
 private val MelodyInstrument.chordVolume: Float get() = if (this == MelodyInstrument.ARPEGGIO) 1f else 0.5f
 private const val BASS_VOLUME = 0.8f
+
+/** 화음을 이 악기로 칠 때 가락을 부를 악기. 같은 소리로 겹치면 가락이 화음에 묻힌다. */
+private val MelodyInstrument.partner: MelodyInstrument
+    get() = if (this == MelodyInstrument.LEAD) MelodyInstrument.SOFT_LEAD else MelodyInstrument.LEAD
 
 /** 화음 하나나 잇는 방법의 예를 정해진 모양대로 들려주는 것. 베이스를 떼면 그 모양이 들리지 않는다. */
 private val ChordSample.isShape: Boolean get() = this is ChordSample.Single || this is ChordSample.Connected

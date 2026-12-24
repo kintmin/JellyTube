@@ -19,7 +19,7 @@ internal fun VoicedProgression.retrograde(): Phrase {
     return Phrase(
         bass = line.bass.backwards(),
         upper = line.upper.backwards(),
-        cues = line.cues.zip(line.cues.asReversed()) { slot, cue -> slot.copy(chordIndex = cue.chordIndex) },
+        chords = line.chords.zip(line.chords.asReversed()) { slot, cue -> VoicedCue(slot.startTick, cue.chord) },
     )
 }
 
@@ -33,7 +33,13 @@ internal fun VoicedProgression.melodicInversion(): Phrase {
     val keyboardCenter = (LOWEST_KEY + HIGHEST_KEY) / 2.0
     val octaves = ((keyboardCenter - (inverted.min() + inverted.max()) / 2.0) / SEMITONES_PER_OCTAVE).roundToInt()
     val shifted = inverted.map { (it + octaves * SEMITONES_PER_OCTAVE).onKeyboard() }
-    return Phrase(bass = emptyList(), upper = line.upper.zip(shifted) { note, key -> note.copy(midi = key) }, line.cues)
+    return Phrase(
+        bass = emptyList(),
+        upper = line.upper.zip(shifted) { note, key -> note.copy(midi = key) },
+        chords = line.chords.zip(shifted.chunked(strongEvery / EIGHTH)) { cue, keys ->
+            VoicedCue(cue.startTick, cue.chord.changedTo(VoicedKeys(keys.min(), keys)))
+        },
+    )
 }
 
 internal fun VoicedProgression.augmentation(): Phrase = line().retimed { it * 2 }
@@ -72,10 +78,11 @@ internal fun VoicedProgression.chaconne() = withChords(List(3) { chords }.flatte
 
 private fun Phrase.retimed(ticks: (Int) -> Int): Phrase {
     fun List<MelodyNote>.retimed() = map { it.copy(startTick = ticks(it.startTick), lengthTick = ticks(it.lengthTick)) }
-    return Phrase(bass.retimed(), upper.retimed(), cues.map { it.copy(startTick = ticks(it.startTick)) })
+    return Phrase(bass.retimed(), upper.retimed(), chords.map { VoicedCue(ticks(it.startTick), it.chord) })
 }
 
 private fun Phrase.thenAgain(after: Int, transposedBy: Int = 0): Phrase {
     fun List<MelodyNote>.thenAgain() = this + map { it.copy(startTick = it.startTick + after, midi = it.midi + transposedBy) }
-    return Phrase(bass.thenAgain(), upper.thenAgain(), cues + cues.map { it.copy(startTick = it.startTick + after) })
+    val again = chords.map { VoicedCue(it.startTick + after, it.chord.transposedBy(transposedBy)) }
+    return Phrase(bass.thenAgain(), upper.thenAgain(), chords + again)
 }

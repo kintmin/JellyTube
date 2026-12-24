@@ -4,6 +4,7 @@ import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPerformance
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
@@ -19,10 +20,20 @@ class ChordPlacerTest {
     private val melody = MelodyNoteLayer(MelodyInstrument.LEAD, listOf(MelodyNote(startTick = 0, lengthTick = BAR, midi = 72)))
     private val empty = MelodyNoteLayer(MelodyInstrument.SOFT_LEAD)
     private val emptyBass = MelodyNoteLayer(MelodyInstrument.BASS)
+
+    /** 첫 마디에서 화음을 친 레이어. */
+    private val chordLayer = MelodyNoteLayer(MelodyInstrument.SOFT_LEAD, C_MAJOR.map { MelodyNote(0, BAR, it) })
     private val progression = POSSIBLE_PROGRESSIONS[1]
 
     private fun perform(pattern: ChordPattern = ChordPattern.BLOCK, song: MelodyScore? = null): ChordPerformance =
         performChords(ChordSample.Linked(progression), pattern, MelodyInstrument.ARPEGGIO, placement = song?.atStart())
+
+    /** 가락까지 얹어 친 것. */
+    private fun performWithTune(song: MelodyScore? = null): ChordPerformance {
+        val sample = ChordSample.Varied(progression, ChordVariation())
+        val tune = recommendTunes(sample, song?.atStart(), feeling = null, round = 0).first()
+        return performChords(sample.copy(tune = tune), ChordPattern.BLOCK, MelodyInstrument.ARPEGGIO, placement = song?.atStart())
+    }
 
     private fun MelodyScore.notesOf(layerIndex: Int): List<MelodyNote> = (layers[layerIndex] as MelodyNoteLayer).notes
 
@@ -56,6 +67,50 @@ class ChordPlacerTest {
     }
 
     @Test
+    fun `함께 얹은 가락은 멜로디를 부르던 레이어에 이어 붙이고, 그 레이어를 열어 두었어도 화음은 거기에 섞지 않는다`() {
+        val chords = performWithTune()
+
+        listOf(listOf(melody), listOf(melody, chordLayer)).forEach { layers ->
+            listOf(null, 0).forEach { opened ->
+                val song = MelodyScore(layers = layers)
+                val placed = chordPlacementAt(song, song.msOf(BAR), openedLayerIndex = opened).place(chords)
+                val score = placed.performance.score
+
+                assertEquals("$opened", melody.copy(notes = melody.notes + chords.score.notesOf(2).movedBy(BAR)), score.layers[0])
+                assertEquals("$opened", 1, placed.layerIndex)
+                assertEquals("$opened", chords.score.notesOf(0).movedBy(BAR), score.notesOf(1).slice(placed.noteIndices))
+                assertEquals("$opened", 3, score.layers.size)
+            }
+        }
+    }
+
+    @Test
+    fun `이어서 붙이면 화음과 베이스, 가락이 저마다 제 레이어에서 이어진다`() {
+        val song = MelodyScore()
+        val first = chordPlacementAt(song, positionMs = 0, openedLayerIndex = null).place(performWithTune(song))
+        val score = first.performance.score
+
+        val second = chordPlacementAt(score, score.msOf(first.endTick), first.layerIndex).place(performWithTune(song)).performance.score
+
+        val expected = score.layers.indices.map { score.notesOf(it) + score.notesOf(it).movedBy(first.endTick) }
+        assertEquals(expected, second.layers.indices.map { second.notesOf(it) })
+    }
+
+    @Test
+    fun `가락을 이어 부를 레이어가 없으면 알아듣지 못한 화음에도 섞지 않고 새 레이어에 붙인다`() {
+        val busyMelody = melody.copy(notes = melody.notes.map { it.copy(startTick = 2 * BAR) })
+        val chords = performWithTune()
+
+        listOf(chordLayer, busyMelody, emptyBass, empty).forEach { layer ->
+            val song = MelodyScore(layers = listOf(layer))
+            val placed = chordPlacementAt(song, song.msOf(2 * BAR), openedLayerIndex = null).place(chords).performance.score
+
+            val tune = chords.score.layers.last() as MelodyNoteLayer
+            assertEquals("$layer", tune.copy(notes = tune.notes.movedBy(2 * BAR)), placed.layers.last())
+        }
+    }
+
+    @Test
     fun `화음의 베이스는 나머지와 섞지 않고, 그 마디가 빈 베이스 레이어가 있으면 거기에 없으면 새 레이어에 붙인다`() {
         val chords = perform()
         val busyBass = emptyBass.copy(notes = listOf(MelodyNote(startTick = 0, lengthTick = BAR, midi = 40)))
@@ -79,11 +134,14 @@ class ChordPlacerTest {
     }
 
     @Test
-    fun `새 레이어는 들은 악기와 음표, 크기 그대로 붙는다`() {
-        val chords = perform()
-        val placed = chordPlacementAt(MelodyScore(layers = listOf(melody)), positionMs = 0, openedLayerIndex = 0).place(chords)
+    fun `새 레이어는 들은 악기와 음표, 크기 그대로 붙고, 빈 레이어에 붙여도 크기는 같다`() {
+        val chords = performChords(ChordSample.Linked(progression), ChordPattern.BLOCK, empty.instrument)
+        val (onNew, onEmpty) = listOf(melody, empty).map {
+            chordPlacementAt(MelodyScore(layers = listOf(it)), positionMs = 0, openedLayerIndex = 0).place(chords).performance.score.layers
+        }
 
-        assertEquals(chords.score.layers, placed.performance.score.layers - melody)
+        assertEquals(chords.score.layers, onNew - melody)
+        assertEquals(chords.score.layers, onEmpty)
     }
 
     @Test

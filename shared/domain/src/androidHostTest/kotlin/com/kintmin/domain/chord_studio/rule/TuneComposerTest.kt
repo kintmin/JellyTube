@@ -1,0 +1,237 @@
+package com.kintmin.domain.chord_studio.rule
+
+import com.kintmin.domain.chord_studio.model.ChordFeeling
+import com.kintmin.domain.chord_studio.model.ChordPattern
+import com.kintmin.domain.chord_studio.model.ChordPlacement
+import com.kintmin.domain.chord_studio.model.ChordProgression
+import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.ChordSubstitution
+import com.kintmin.domain.chord_studio.model.ChordTechnique
+import com.kintmin.domain.chord_studio.model.ChordVariation
+import com.kintmin.domain.chord_studio.model.ChordVoicing
+import com.kintmin.domain.chord_studio.model.ScaleChange
+import com.kintmin.domain.chord_studio.model.SungTune
+import com.kintmin.domain.chord_studio.model.Tune
+import com.kintmin.domain.chord_studio.model.TuneContour
+import com.kintmin.domain.chord_studio.model.TuneForm
+import com.kintmin.domain.chord_studio.model.TuneOrnament
+import com.kintmin.domain.chord_studio.model.TuneRhythm
+import com.kintmin.domain.melody_studio.model.MelodyInstrument
+import com.kintmin.domain.melody_studio.model.MelodyNote
+import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
+import com.kintmin.domain.melody_studio.model.MelodyScore
+import com.kintmin.musictheory.Chord
+import com.kintmin.musictheory.ChordKind
+import com.kintmin.musictheory.PitchLetter
+import com.kintmin.musictheory.PitchName
+import com.kintmin.musictheory.Scale
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.abs
+import kotlin.random.Random
+
+class TuneComposerTest {
+
+    private val longOnes = POSSIBLE_PROGRESSIONS.filter { it.chords.size > 1 }
+    private val someOfThem = longOnes.filterIndexed { index, _ -> index % 11 == 0 }
+
+    /** 리듬과 짜임, 꾸밈을 모두 짝지은 가락. 뼈대는 아직 그리지 않았다. */
+    private val shapes: List<Tune> = TuneRhythm.entries.flatMap { rhythm ->
+        TuneForm.entries.flatMap { form ->
+            TuneOrnament.entries.map { ornament -> Tune(emptyList(), rhythm, TuneContour.ARCH, form, ornament) }
+        }
+    }.mapIndexed { index, tune ->
+        tune.copy(contour = TuneContour.entries[index % TuneContour.entries.size], isFlipped = index % 2 == 0)
+    }
+
+    private fun sampleOf(progression: ChordProgression, vararg techniques: ChordTechnique) =
+        ChordSample.Varied(progression, techniques.fold(ChordVariation(), ChordVariation::plus))
+
+    private fun ChordSample.Varied.sing(tune: Tune, placement: ChordPlacement? = null): SungTune =
+        checkNotNull(singTune(copy(tune = tune), placement))
+
+    private fun ChordSample.Varied.tunes(placement: ChordPlacement? = null): List<Tune> =
+        recommendTunes(this, placement, feeling = null, round = 0)
+
+    private val SungTune.keys: List<Int> get() = skeleton.map { it.midi }
+
+    private fun chordOf(root: PitchLetter, kind: ChordKind = ChordKind.MAJOR) = Chord(PitchName(root), kind)
+
+    @Test
+    fun `느낌마다 서로 다른 여섯을 권하고, 다시 권하면 다른 여섯이다`() {
+        val sample = sampleOf(longOnes.first())
+        (listOf(null) + ChordFeeling.entries).forEach { feeling ->
+            val (first, second) = List(2) { round -> recommendTunes(sample, placement = null, feeling, round) }
+
+            assertEquals("$feeling", 6, first.map { sample.sing(it).notes }.distinct().size)
+            assertEquals("$feeling", emptySet<Tune>(), first.toSet() intersect second.toSet())
+        }
+    }
+
+    @Test
+    fun `마디마다 그때 화음의 음 하나를 딛고, 보이싱을 바꿔도 가락은 그대로다`() = longOnes.forEach { progression ->
+        val sample = sampleOf(progression)
+        sample.tunes().forEach { tune ->
+            val sung = sample.sing(tune)
+
+            assertEquals("$progression", progression.chords.indices.toList(), sung.skeleton.map { it.chordIndex })
+            sung.skeleton.zip(progression.chords) { note, chord ->
+                assertTrue("$chord $note", note.midi % 12 in chord.pitchClasses)
+                assertTrue("$chord $note", sung.notes.any { it.midi == note.midi && it.startTick in note.startTick until note.endTick })
+            }
+            ChordVoicing.entries.forEach { voicing ->
+                assertEquals("$progression $voicing", sung, sampleOf(progression, voicing).sing(tune))
+            }
+        }
+    }
+
+    @Test
+    fun `어떻게 바꾸고 쳐도 가락은 한 번에 한 음씩, 화음이 울리는 동안에만 부른다`() {
+        val random = Random(seed = 1)
+        val techniques = ChordPattern.entries + Scale.entries.map(::ScaleChange) + ChordSubstitution.entries
+        val placements = listOf(null) + EMPTY_SONGS.map { it.atStart() }
+        val combinations = (someOfThem + someOfThem.map { it.take(it.chords.size - 1) }).flatMap { progression ->
+            techniques.flatMap { technique -> placements.map { Triple(progression, technique, it) } }
+        }
+
+        combinations.forEach { (progression, technique, placement) ->
+            val sample = sampleOf(progression, technique).copy(tune = shapes.random(random))
+            val name = "${placement?.score?.beatsPerBar}박 $technique $progression"
+            val layers = performChords(sample, ChordPattern.BLOCK, MelodyInstrument.LEAD, placement = placement).score.layers
+            val (tune, chords) = layers.filterIsInstance<MelodyNoteLayer>().let { it.last().notes to it.dropLast(1).flatMap { it.notes } }
+
+            assertTrue(name, tune.all { it.startTick >= 0 && it.lengthTick > 0 && it.midi in LOWEST_KEY..HIGHEST_KEY })
+            tune.zipWithNext { note, next -> assertTrue("$name $note $next", note.endTick <= next.startTick) }
+            assertTrue("$name ${tune.last()}", tune.last().endTick < chords.maxOf { it.endTick } + BEAT)
+        }
+    }
+
+    @Test
+    fun `마지막 마디가 반만 남아도 부르는 음은 모두 소리가 난다`() {
+        val sample = sampleOf(progressionOf(List(3) { chordOf(PitchLetter.C) }), ChordPattern.DIMINUTION)
+
+        shapes.forEach { tune -> assertTrue("$tune", sample.sing(tune).notes.all { it.lengthTick > 0 }) }
+    }
+
+    @Test
+    fun `리듬과 짜임, 꾸밈을 바꿔도 고른 뼈대는 그대로고, 굴곡을 바꾸면 새로 그린다`() = (1..9).forEach { barCount ->
+        val chords = List(barCount) { chordOf(PitchLetter.entries[it % 7]) }
+        val sample = sampleOf(progressionOf(chords))
+        val skeleton = sample.tunes().first().skeleton
+
+        shapes.forEach { assertEquals("$barCount $it", skeleton, sample.sing(it.copy(skeleton = skeleton)).keys) }
+        val redrawn = TuneContour.entries.map { redrawTune(sample, placement = null, shapes.first().copy(contour = it)).skeleton }
+        assertTrue("$barCount $redrawn", barCount == 1 || redrawn.distinct().size > 1)
+    }
+
+    @Test
+    fun `가락을 바꾸거나 고쳐도 화음과 베이스의 소리는 그대로다`() = someOfThem.forEach { progression ->
+        val sample = sampleOf(progression)
+        val chords = sample.tunes().map { tune ->
+            performChords(sample.copy(tune = tune), ChordPattern.BLOCK, MelodyInstrument.LEAD).score.layers.take(2)
+        }
+
+        assertEquals("$progression", 1, chords.distinct().size)
+    }
+
+    @Test
+    fun `화음을 더 이어도 고른 뼈대는 그대로고 새 마디만 이어 부른다`() = someOfThem.forEach { progression ->
+        val shorter = progression.take(progression.chords.size - 2)
+        sampleOf(shorter).tunes().forEach { tune ->
+            val sung = sampleOf(progression).sing(tune).keys
+
+            assertEquals("$progression", tune.skeleton, sung.take(shorter.chords.size))
+            assertEquals("$progression", progression.chords.size, sung.size)
+        }
+    }
+
+    @Test
+    fun `화음을 바꾸면 그 화음에 없는 뼈대 음만 가장 가까운 화음음으로 옮긴다`() {
+        val (major, minor) = listOf(ChordKind.MAJOR, ChordKind.MINOR).map { chordOf(PitchLetter.C, it) }
+        val tune = shapes.first().copy(skeleton = listOf(76, 79))
+
+        assertEquals(listOf(75, 79), sampleOf(progressionOf(listOf(minor, major))).sing(tune).keys)
+    }
+
+    @Test
+    fun `뼈대 음 하나를 옮기면 그 마디만 화음의 바로 옆 음으로 옮겨 앉고, 더 갈 데가 없으면 옮기지 않는다`() {
+        someOfThem.forEach { progression ->
+            val sample = sampleOf(progression)
+            val tune = sample.tunes().first()
+            val sung = sample.sing(tune)
+            fun check(bar: Int, steps: Int, expected: Int?) = assertEquals(
+                "$progression $bar",
+                expected?.let { sung.keys.take(bar) + it + sung.keys.drop(bar + 1) },
+                tune.movingSkeleton(sung, bar, steps)?.let { sample.sing(it).keys },
+            )
+
+            sung.skeleton.forEachIndexed { bar, note ->
+                check(bar, steps = -1, expected = note.choices.lastOrNull { it < note.midi })
+                check(bar, steps = 1, expected = note.choices.firstOrNull { it > note.midi })
+            }
+        }
+    }
+
+    @Test
+    fun `화음을 바꾼 채 다른 마디를 고쳐도, 화음을 되돌리면 고른 뼈대 음이 돌아온다`() {
+        val (major, minor) = listOf(ChordKind.MAJOR, ChordKind.MINOR).map { chordOf(PitchLetter.C, it) }
+        val changed = sampleOf(progressionOf(listOf(minor, major)))
+        val tune = shapes.first().copy(skeleton = listOf(76, 79))
+
+        val moved = checkNotNull(tune.movingSkeleton(changed.sing(tune), bar = 1, steps = 1))
+
+        assertEquals(listOf(76, 84), sampleOf(progressionOf(listOf(major, major))).sing(moved).keys)
+    }
+
+    @Test
+    fun `첫 화음으로 돌아오면 으뜸음에서 맺되, 화음과 반음으로 부딪치는 음에서는 맺지 않는다`() = ChordKind.entries.forEach { kind ->
+        val home = chordOf(PitchLetter.C, kind)
+        val restful = home.pitchClasses.filterNot { (it + 11) % 12 in home.pitchClasses }.ifEmpty { home.pitchClasses }
+        val sample = sampleOf(progressionOf(listOf(home, chordOf(PitchLetter.F), chordOf(PitchLetter.G), home)))
+
+        sample.tunes().forEach { tune ->
+            assertTrue("$kind ${tune.skeleton}", tune.skeleton.last() % 12 in if (0 in restful) listOf(0) else restful)
+        }
+    }
+
+    @Test
+    fun `음계를 바꾸면 가락도 그 음계의 음만 부른다`() = Scale.entries.forEach { scale ->
+        val chords = listOf(PitchLetter.C, PitchLetter.F, PitchLetter.G, PitchLetter.C).map(::chordOf)
+        val sample = sampleOf(progressionOf(chords), ScaleChange(scale))
+
+        shapes.forEach { tune ->
+            val heard = sample.sing(tune).notes.map { it.midi % 12 }.toSet()
+            assertTrue("$scale $heard", scale.pitchClasses.containsAll(heard))
+        }
+    }
+
+    @Test
+    fun `앞 마디까지 부른 가락이 있으면 그 끝에서 멀리 뛰지 않고 이어 간다`() = (67..81).forEach { last ->
+        val before = MelodyNoteLayer(MelodyInstrument.LEAD, listOf(MelodyNote(0, BAR, last)))
+        val placement = ChordPlacement(MelodyScore(layers = listOf(before)), layerIndex = null, tuneLayerIndex = 0, startTick = BAR)
+
+        sampleOf(longOnes.first()).tunes(placement).forEach { tune ->
+            assertTrue("$last ${tune.skeleton}", abs(tune.skeleton.first() - last) <= 7)
+        }
+    }
+
+    @Test
+    fun `가락은 화음과 다른 소리로 부르고, 이어 부를 레이어가 있으면 그 레이어의 소리를 따른다`() {
+        val sample = sampleOf(longOnes.first())
+        val instruments = MelodyInstrument.entries.filterNot { it.isDrums }
+
+        instruments.flatMap { chords -> (instruments + null).map { chords to it } }.forEach { (chords, before) ->
+            val placement = before?.let {
+                val sung = MelodyNoteLayer(it, listOf(MelodyNote(0, BAR, 72)))
+                ChordPlacement(MelodyScore(layers = listOf(sung)), layerIndex = null, tuneLayerIndex = 0, startTick = BAR)
+            }
+            val performance = performChords(sample.copy(tune = sample.tunes().first()), ChordPattern.BLOCK, chords, placement = placement)
+            val heard = performance.score.layers.map { (it as MelodyNoteLayer).instrument }
+
+            assertNotEquals("$chords $before", heard.first(), heard.last())
+            assertEquals("$chords $before", before ?: heard.last(), heard.last())
+        }
+    }
+}

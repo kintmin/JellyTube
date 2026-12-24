@@ -27,6 +27,8 @@ internal class VoicedKeys(val bass: Int, upper: List<Int>) {
 
     val all: List<Int> get() = listOf(bass) + upper
 
+    val pitchClasses: Set<Int> get() = all.map { it % SEMITONES_PER_OCTAVE }.toSet()
+
     /** [note] 와 이름이 같은 음을 하나 더 넣는다. 맨 윗소리가 가락이라 되도록 그 아래에, 부딪치지 않을 만큼 떼어 둔다. */
     fun inserting(note: Int): VoicedKeys {
         val top = upper.last()
@@ -46,6 +48,8 @@ internal class ChordTones(val root: Int, val intervals: Set<Int>, val shape: Lis
         shape = chord.kind.voicing.map { it.semitones }.takeIf { chord.kind.isDefinedByShape },
     )
 
+    val pitchClasses: Set<Int> = intervals.map { (root + it) % SEMITONES_PER_OCTAVE }.toSet()
+
     /** 장단을 가르는 음. 계류화음에서는 그 자리를 대신하는 음이다. */
     val third: Int? = listOf(4, 3, 5, 2).firstOrNull { it in intervals }
     val fifth: Int? = listOf(7, 6, 8).firstOrNull { it in intervals }
@@ -59,8 +63,8 @@ internal class ChordTones(val root: Int, val intervals: Set<Int>, val shape: Lis
         if (shape == null) ChordKind.entries.filter { it.isDefinedByShape && it.pitchClasses == intervals } else emptyList()
 
     /**
-     * 베이스와 맨 윗소리 [top] 사이에 놓을 음. 베이스가 들리지 않아도 같은 화음이도록 근음도 담는다. 넷이 넘는 화음에서는 [top]
-     * 이 짚는 음을 겹치지 않는다.
+     * 베이스와 맨 윗소리 [top] 사이에 놓을 음. 베이스가 들리지 않아도 같은 화음이도록 근음도 담는다. 음이 넷 이상인 화음에서는
+     * [top] 이 짚는 음을 겹치지 않는다.
      */
     fun innerIntervals(top: Int?): List<Int> = (if (top == null || intervals.size < 4) intervals else intervals - intervalOf(top)).toList()
 
@@ -73,7 +77,7 @@ internal class ChordTones(val root: Int, val intervals: Set<Int>, val shape: Lis
 internal fun homeScaleOf(tonic: Int, first: Set<Int>): Set<Int> {
     val fromTonic = first.map { (it - tonic).mod(SEMITONES_PER_OCTAVE) }
     val home = if (3 in fromTonic && 4 !in fromTonic) Scale.AEOLIAN else Scale.IONIAN
-    return home.pitchClasses.map { (it + tonic) % SEMITONES_PER_OCTAVE }.toSet()
+    return home.pitchClassesFrom(tonic)
 }
 
 /**
@@ -187,16 +191,9 @@ internal class ChordVoicer(private val voicing: ChordVoicing, val scale: Set<Int
             ChordVoicing.CLUSTER -> 54..66 to 1..3
             else -> return emptyList()
         }
-        val notes = scaleOver(chord)
+        val notes = scaleOver(chord.root, chord.pitchClasses, scale)
         return lowest.flatMap { low -> steps.flatMap { first -> steps.map { second -> listOf(low, low + first, low + first + second) } } }
             .filter { way -> way.all { it % SEMITONES_PER_OCTAVE in notes } }
-    }
-
-    /** 화음에 [scale] 을 벗어난 음이 있으면 그 반음 이웃 대신 그 음을 넣는다. */
-    private fun scaleOver(chord: ChordTones): Set<Int> {
-        val tones = chord.intervals.map { (chord.root + it) % SEMITONES_PER_OCTAVE }.toSet()
-        val altered = tones - scale
-        return scale.filterNot { note -> altered.any { (it - note).mod(SEMITONES_PER_OCTAVE) in listOf(1, 11) } }.toSet() + tones
     }
 
     /** 화음의 음보다 반음 높은 음은 그 화음을 가린다. */
