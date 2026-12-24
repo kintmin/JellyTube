@@ -52,4 +52,16 @@ class BassLineSoundsTest {
             assertEquals(question.bass, question.answer.map { question.soundOfKey(it).notes.single().midi })
         }
     }
+
+    @Test
+    fun `도와 시 가운데 하나만 정답이면 다른 하나는 그 바로 옆 높이로 들린다`() {
+        fun midiOf(question: BassLineQuestion, key: Int) = question.soundOfKey(key).notes.single().midi
+        val withTi = BassLineQuestion(
+            doMidi = 60,
+            chords = listOf(listOf(50, 65, 69, 74), listOf(55, 67, 71, 74), listOf(57, 69, 72, 76), listOf(59, 67, 71, 74)),
+        )
+
+        assertEquals(midiOf(question, 0) - 1, midiOf(question, 11))
+        assertEquals(midiOf(withTi, 11) + 1, midiOf(withTi, 0))
+    }
 }

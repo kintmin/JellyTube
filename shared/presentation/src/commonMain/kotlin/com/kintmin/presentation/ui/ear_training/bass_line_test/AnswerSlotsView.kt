@@ -22,10 +22,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
@@ -65,11 +68,14 @@ private fun AnswerSlotView(order: Int, slot: AnswerSlot, onClick: () -> Unit, mo
     }
     Surface(
         modifier = modifier.semantics {
-            contentDescription = "${order}번째 음, ${slot.key?.keyName ?: "비어 있음"}"
+            contentDescription = listOfNotNull("${order}번째 음", slot.key?.keyName).joinToString()
+            // 건반이 소리를 내지 않아 들어간 음을 읽어 준다. 다음 문제로 비워질 때까지 읽으면 문제와 겹친다.
+            if (slot.key != null && !isGraded) liveRegion = LiveRegionMode.Polite
             when {
                 isHit -> stateDescription = "맞힘"
                 slot.answer != null -> stateDescription = "틀림, 정답 ${slot.answer.keyName}"
                 slot.key != null -> stateDescription = "누르면 비움"
+                else -> stateDescription = "비어 있음"
             }
         },
         enabled = slot.key != null && !isGraded,
@@ -103,7 +109,7 @@ private fun AnswerSlotView(order: Int, slot: AnswerSlot, onClick: () -> Unit, mo
                 Text(
                     text = "정답 ${slot.answer.keyName}",
                     style = MaterialTheme.typography.labelMedium,
-                    maxLines = 1,
+                    textAlign = TextAlign.Center,
                 )
             }
         }

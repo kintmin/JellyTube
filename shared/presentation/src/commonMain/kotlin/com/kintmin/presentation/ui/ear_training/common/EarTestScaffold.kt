@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -20,9 +19,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.domain.ear_training.model.EarTestPart
@@ -31,13 +31,13 @@ import com.kintmin.presentation.component.core.BottomActionButton
 import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
 import com.kintmin.presentation.layout.SideColumnWidth
 import com.kintmin.presentation.layout.isLandscapeWindow
-import com.kintmin.presentation.platform.screen.windowSize
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
+import kotlin.math.roundToInt
 
 private val KEYBOARD_MAX_HEIGHT = 220.dp
 
-/** 짧은 창에서 건반이 문제의 글을 밀어내지 않게 한다. */
-private const val KEYBOARD_HEIGHT_RATIO = 0.3f
+/** 듣기 버튼과 답을 뺀 높이에서 건반이 갖는 몫. 짧은 창에서 건반이 문제의 글을 밀어내지 않게 한다. */
+private const val KEYBOARD_HEIGHT_RATIO = 0.6f
 
 /** 더 넓히면 화음을 한 손으로 짚을 수 없다. */
 private val KEYBOARD_MAX_WIDTH = 560.dp
@@ -61,8 +61,6 @@ internal fun EarTestScaffold(
     answer: (@Composable () -> Unit)? = null,
 ) {
     val isSideBySide = isLandscapeWindow()
-    val windowHeight = with(LocalDensity.current) { windowSize().height.toDp() }
-    val keyboardHeight = (windowHeight * KEYBOARD_HEIGHT_RATIO).coerceAtMost(KEYBOARD_MAX_HEIGHT)
     val topBar = @Composable {
         DetailTopAppBar(
             title = title,
@@ -83,9 +81,9 @@ internal fun EarTestScaffold(
             isCorrect = data.isCorrect.takeIf { data.phase == Phase.GRADED },
         )
     }
-    val answerPane = @Composable { modifier: Modifier, keyboardModifier: Modifier ->
+    val controls = @Composable {
         Column(
-            modifier = modifier.padding(horizontal = screenHorizontalMargin),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = screenHorizontalMargin).padding(bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -96,13 +94,15 @@ internal fun EarTestScaffold(
                 onClickPart = onClickPart,
             )
             answer?.invoke()
-            PianoAnswerView(
-                modifier = keyboardModifier.widthIn(max = KEYBOARD_MAX_WIDTH).fillMaxWidth(),
-                keyStateOf = keyStateOf,
-                enabled = data.phase != Phase.READY,
-                onClickKey = onClickKey,
-            )
         }
+    }
+    val keyboard = @Composable { modifier: Modifier ->
+        PianoAnswerView(
+            modifier = modifier.padding(horizontal = screenHorizontalMargin).widthIn(max = KEYBOARD_MAX_WIDTH).fillMaxWidth(),
+            keyStateOf = keyStateOf,
+            enabled = data.phase != Phase.READY,
+            onClickKey = onClickKey,
+        )
     }
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -128,13 +128,44 @@ internal fun EarTestScaffold(
                     topBar()
                     status(Modifier.weight(1f))
                 }
-                answerPane(Modifier.weight(1f).fillMaxHeight().padding(top = 8.dp), Modifier.weight(1f))
+                Column(
+                    modifier = Modifier.weight(1f).fillMaxHeight().padding(top = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    controls()
+                    keyboard(Modifier.weight(1f))
+                }
             }
         } else {
-            Column(modifier = contentModifier) {
-                status(Modifier.weight(1f).fillMaxWidth())
-                answerPane(Modifier.fillMaxWidth(), Modifier.height(keyboardHeight))
-            }
+            StackedPanes(
+                modifier = contentModifier,
+                status = { status(Modifier.fillMaxSize()) },
+                controls = controls,
+                keyboard = { keyboard(Modifier.fillMaxHeight()) },
+            )
+        }
+    }
+}
+
+/** [controls] 를 뺀 높이를 [keyboard] 와 [status] 가 나눈다. */
+@Composable
+private fun StackedPanes(
+    status: @Composable () -> Unit,
+    controls: @Composable () -> Unit,
+    keyboard: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Layout(contents = listOf(status, controls, keyboard), modifier = modifier) { (statusPart, controlsPart, keyboardPart), constraints ->
+        val width = constraints.maxWidth
+        val controlsPane = controlsPart.single().measure(Constraints(minWidth = width, maxWidth = width, maxHeight = constraints.maxHeight))
+        val left = constraints.maxHeight - controlsPane.height
+        val keyboardHeight = (left * KEYBOARD_HEIGHT_RATIO).roundToInt().coerceAtMost(KEYBOARD_MAX_HEIGHT.roundToPx())
+        val keyboardPane = keyboardPart.single().measure(Constraints(maxWidth = width, minHeight = keyboardHeight, maxHeight = keyboardHeight))
+        val statusPane = statusPart.single().measure(Constraints.fixed(width, left - keyboardHeight))
+        layout(width, constraints.maxHeight) {
+            statusPane.place(0, 0)
+            controlsPane.place(0, statusPane.height)
+            keyboardPane.place((width - keyboardPane.width) / 2, statusPane.height + controlsPane.height)
         }
     }
 }
