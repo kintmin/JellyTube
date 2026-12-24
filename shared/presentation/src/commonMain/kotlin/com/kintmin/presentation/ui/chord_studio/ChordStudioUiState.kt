@@ -135,7 +135,7 @@ data class ChordStudioUiState(
     /** 붙일 자리에 이미 멜로디가 있으면 새로 얹지 않는다. */
     val canAddTune: Boolean = placement?.hasMelody != true
     val variation: ChordVariation = chosenVariation ?: ChordVariation(pattern = pattern)
-    val varied: ChordSample.Varied? = progression?.let { ChordSample.Varied(it, variation, tune.takeIf { canAddTune }) }
+    val varied: ChordSample.Varied? = progression?.let { ChordSample.Varied(it, variation, tune.takeIf { canAddTune }, theme) }
 
     /** 멜로디를 권할 때 따르는 느낌. 시대나 장르를 골랐어도 테마나 첫 화음의 느낌을 잇는다. */
     val tuneFeeling: ChordFeeling? get() = feeling ?: theme?.feeling ?: progression?.leadingFeeling

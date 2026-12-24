@@ -1,5 +1,7 @@
 package com.kintmin.domain.chord_studio.rule
 
+import com.kintmin.domain.chord_studio.model.ChordRole
+import com.kintmin.domain.chord_studio.model.ChordSection
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
@@ -9,8 +11,34 @@ import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 import com.kintmin.musictheory.PitchName
 
-/** 레이어마다 [tick] 바로 앞 마디까지 끊기지 않고 알아들은 화음을 울린 순서로. 되풀이한 화음은 하나로 친다. */
-internal fun MelodyScore.chordsBefore(tick: Int): Map<Int, List<Chord>> {
+/**
+ * 레이어마다 [tick] 바로 앞 마디까지 끊기지 않고 이어진 화음을 울린 순서로. 붙인 화음은 담아 둔 흐름에서, 직접 찍은 것은 음표에서
+ * 읽는다. 붙인 화음을 치던 레이어를 지웠으면 null 번에 담는다.
+ */
+internal fun MelodyScore.chordsBefore(tick: Int): Map<Int?, List<Chord>> = buildMap {
+    val sections = sectionsSoundingBefore(tick)
+    putAll(heardChordsBefore(tick) - sections.flatMap { section -> section.parts.mapNotNull { it.layerIndex } }.toSet())
+    sections.forEach { put(it.layerIndexOf(ChordRole.CHORDS), it.chordsBefore(tick)) }
+}
+
+/** [tick] 바로 앞 마디에서 소리가 나는 구간을 시작한 순서로. */
+internal fun MelodyScore.sectionsSoundingBefore(tick: Int): List<ChordSection> {
+    val audible = pitchedLayers.keys
+    return chordSections
+        .filter { section ->
+            section.startTick < tick && section.endTick > tick - ticksPerBar && section.parts.any { it.layerIndex in audible }
+        }
+        .sortedBy { it.startTick }
+}
+
+/** 거꾸로 치거나 되풀이하는 방식도 있어, 마지막으로 울린 순서로 세운다. */
+private fun ChordSection.chordsBefore(tick: Int): List<Chord> {
+    val sounded = cues.filter { startTick + it.startTick < tick }.map { it.chordIndex }
+    return song.progression.preceding + sounded.asReversed().distinct().asReversed().map(song.progression.chords::get)
+}
+
+/** 되풀이한 화음은 하나로 친다. */
+private fun MelodyScore.heardChordsBefore(tick: Int): Map<Int, List<Chord>> {
     val (basses, others) = pitchedLayers.toList().partition { (_, layer) -> layer.instrument == MelodyInstrument.BASS }
     fun List<Pair<Int, MelodyNoteLayer>>.read() = associate { (index, layer) ->
         index to layer.chordsBefore(tick, ticksPerBar, basses.filter { it.first != index }.flatMap { it.second.notes })

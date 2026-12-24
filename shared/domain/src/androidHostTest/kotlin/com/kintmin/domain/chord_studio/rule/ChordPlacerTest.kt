@@ -4,6 +4,7 @@ import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPerformance
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.ChordSection
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
@@ -29,8 +30,8 @@ class ChordPlacerTest {
         performChords(ChordSample.Linked(progression), pattern, MelodyInstrument.ARPEGGIO, placement = song?.atStart())
 
     /** 가락까지 얹어 친 것. */
-    private fun performWithTune(song: MelodyScore? = null): ChordPerformance {
-        val sample = ChordSample.Varied(progression, ChordVariation())
+    private fun performWithTune(song: MelodyScore? = null, pattern: ChordPattern = ChordPattern.BLOCK): ChordPerformance {
+        val sample = ChordSample.Varied(progression, ChordVariation(pattern = pattern))
         val tune = recommendTunes(sample, song?.atStart(), feeling = null, count = 1).first()
         return performChords(sample.copy(tune = tune), ChordPattern.BLOCK, MelodyInstrument.ARPEGGIO, placement = song?.atStart())
     }
@@ -38,6 +39,10 @@ class ChordPlacerTest {
     private fun MelodyScore.notesOf(layerIndex: Int): List<MelodyNote> = (layers[layerIndex] as MelodyNoteLayer).notes
 
     private fun List<MelodyNote>.movedBy(ticks: Int) = map { it.copy(startTick = it.startTick + ticks) }
+
+    private fun MelodyScore.notesOf(section: ChordSection): List<List<MelodyNote>> = section.parts.map { part ->
+        noteIndicesOf(section, part).map(notesOf(checkNotNull(part.layerIndex))::get)
+    }
 
     @Test
     fun `재생선이 마디 선에 있든 마디 안에 있든 그 마디의 처음에 붙인다`() = EMPTY_SONGS.forEach { song ->
@@ -94,6 +99,44 @@ class ChordPlacerTest {
 
         val expected = score.layers.indices.map { score.notesOf(it) + score.notesOf(it).movedBy(first.endTick) }
         assertEquals(expected, second.layers.indices.map { second.notesOf(it) })
+    }
+
+    @Test
+    fun `앞서 얹은 가락이 많이 뛰어다니거나 더 높은 멜로디가 있어도 다음 가락은 거기에, 화음은 앞 화음에 이어 붙인다`() {
+        val first = chordPlacementAt(MelodyScore(), positionMs = 0, openedLayerIndex = null).place(performWithTune())
+        val score = first.performance.score
+        val tune = score.layers.last() as MelodyNoteLayer
+        val leaping = tune.copy(notes = tune.notes.mapIndexed { index, note -> note.copy(midi = if (index % 2 == 0) 67 else 79) })
+        val higherMelody = melody.copy(notes = melody.notes.map { it.copy(midi = 88) })
+
+        listOf(leaping to emptyList(), leaping to listOf(higherMelody), tune to listOf(higherMelody)).forEach { (sung, others) ->
+            val song = score.copy(layers = score.layers - tune + sung + others)
+            val chords = performWithTune()
+            val expected = score.layers.indices.map { song.notesOf(it) + chords.score.notesOf(it).movedBy(first.endTick) }
+
+            listOf(null, score.layers.lastIndex).forEach { opened ->
+                val placed = chordPlacementAt(song, song.msOf(first.endTick), opened).place(chords).performance.score
+                assertEquals("$opened $others", expected, score.layers.indices.map { placed.notesOf(it) })
+            }
+        }
+    }
+
+    @Test
+    fun `어떤 방식으로 쳐서 보내거나 이어 붙여도 담아 둔 흐름의 부분마다 제 음표를 빠짐없이 가리킨다`() = EMPTY_SONGS.forEach { song ->
+        ChordPattern.entries.forEach { pattern ->
+            listOf(performWithTune(pattern = pattern).score, performWithTune(song, pattern).score).forEach { sent ->
+                assertEquals("$pattern", sent.layers.indices.map { sent.notesOf(it) }, sent.notesOf(sent.chordSections.single()))
+            }
+
+            val chords = performWithTune(song, pattern)
+            val first = chordPlacementAt(song, positionMs = 0, openedLayerIndex = null).place(chords)
+            val score = first.performance.score
+            val second = chordPlacementAt(score, score.msOf(first.endTick), openedLayerIndex = null).place(chords).performance.score
+
+            val played = chords.score.layers.indices.map { chords.score.notesOf(it) }
+            val expected = listOf(played, played.map { it.movedBy(first.endTick) })
+            assertEquals("$pattern", expected, second.chordSections.map { second.notesOf(it) })
+        }
     }
 
     @Test

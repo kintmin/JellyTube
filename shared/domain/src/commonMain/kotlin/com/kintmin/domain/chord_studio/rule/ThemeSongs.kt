@@ -76,7 +76,7 @@ private val D_MINOR = Tonality(D, Scale.AEOLIAN)
 
 /** 테마가 정한 대로 [progression] 을 치고 부르는 곡. 붙일 자리에 이미 멜로디가 있으면 부르지 않는다. */
 fun SongTheme.songOver(progression: ChordProgression, placement: ChordPlacement?): ChordSample.Varied {
-    val sample = ChordSample.Varied(progression, plan.variation)
+    val sample = ChordSample.Varied(progression, plan.variation, theme = this)
     return if (placement?.hasMelody == true) sample else sample.copy(tune = redrawTune(sample, placement, plan.tune))
 }
 

@@ -5,6 +5,7 @@ import com.kintmin.domain.chord_studio.model.ChordCue
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.ChordSetting
 import com.kintmin.domain.chord_studio.model.ChordSubstitution
 import com.kintmin.domain.chord_studio.model.ChordVoicing
 import com.kintmin.domain.chord_studio.model.LinkedChord
@@ -86,18 +87,23 @@ internal fun voicedProgressionOf(
 ): VoicedProgression {
     val voicing = (sample as? ChordSample.Varied)?.variation?.voicing ?: ChordVoicing.CLOSE
     val beatsPerBar = placement?.score?.beatsPerBar ?: MelodyScore.DEFAULT_BEATS_PER_BAR
-    val holdTick = if (placement == null && !isUnderTune) 2 * BEAT else beatsPerBar * BEAT
-    val melodyBottom = placement?.melodyBottom ?: TUNE_BOTTOM.takeIf { isUnderTune }
+    val setting = ChordSetting(
+        beatsPerBar = beatsPerBar,
+        holdTick = if (placement == null && !isUnderTune) 2 * BEAT else beatsPerBar * BEAT,
+        melodyBottom = placement?.melodyBottom,
+    )
 
     fun progressionOf(tonic: Int, scale: Set<Int>, place: (ChordVoicer) -> List<ChordVoices>): VoicedProgression {
-        val voicer = ChordVoicer(voicing, scale, melodyBottom)
-        return VoicedProgression(place(voicer), tonic, voicer, random, beatsPerBar, holdTick)
+        val voicer = ChordVoicer(voicing, scale, melodyBottom = setting.melodyBottom ?: TUNE_BOTTOM.takeIf { isUnderTune })
+        return VoicedProgression(place(voicer), tonic, voicer, random, setting)
     }
 
     fun shaped(chords: List<List<Int>>): VoicedProgression {
         val tonic = chords.first().first() % SEMITONES_PER_OCTAVE
         return progressionOf(tonic, homeScaleOf(tonic, chords.first().toSet()).pitchClassesFrom(tonic)) {
-            chords.mapIndexed { index, keys -> ChordVoices(VoicedKeys(keys.first(), keys.drop(1)), ChordSource(index), holdTick) }
+            chords.mapIndexed { index, keys ->
+                ChordVoices(VoicedKeys(keys.first(), keys.drop(1)), ChordSource(index), setting.holdTick)
+            }
         }
     }
 
@@ -108,7 +114,7 @@ internal fun voicedProgressionOf(
             val sources = progression.sources
             val chords = sources.map { before.size + it.slot to progression.chords[it.link] }
             voicer.place(before + chords).drop(before.size).zip(sources) { keys, source ->
-                ChordVoices(keys, source, holdTick, tones = progression.chords[source.link].pitchClasses)
+                ChordVoices(keys, source, setting.holdTick, tones = progression.chords[source.link].pitchClasses)
             }
         }
     }
@@ -131,18 +137,20 @@ private val ChordProgression.sources: List<ChordSource>
         }
 
 /**
- * 칠 자리까지 정해진 이은 화음. [tonic] 은 으뜸음의 종류고, 화음을 바꾼 뒤에도 바꾸기 전의 것이다. [holdTick] 은 화음을
- * 그대로 칠 때 한 번에 누르고 있는 길이고, [scale] 은 화음에 없는 음을 고를 때 먼저 보는 음계다.
+ * 칠 자리까지 정해진 이은 화음. [tonic] 은 으뜸음의 종류고, 화음을 바꾼 뒤에도 바꾸기 전의 것이다. [scale] 은 화음에 없는 음을
+ * 고를 때 먼저 보는 음계다.
  */
 internal class VoicedProgression(
     val chords: List<ChordVoices>,
     val tonic: Int,
     val voicer: ChordVoicer,
     val random: Random,
-    val beatsPerBar: Int,
-    val holdTick: Int,
+    val setting: ChordSetting,
     val scale: Set<Int> = voicer.scale,
 ) {
+
+    val beatsPerBar: Int = setting.beatsPerBar
+    val holdTick: Int = setting.holdTick
 
     /** 한 마디의 길이. */
     val bar: Int = beatsPerBar * BEAT
@@ -154,7 +162,7 @@ internal class VoicedProgression(
     fun isStrong(tick: Int): Boolean = tick % strongEvery == 0
 
     fun withChords(chords: List<ChordVoices>, scale: Set<Int> = this.scale) =
-        VoicedProgression(chords, tonic, voicer, random, beatsPerBar, holdTick, scale)
+        VoicedProgression(chords, tonic, voicer, random, setting, scale)
 
     fun ChordVoices.changedTo(keys: VoicedKeys, length: Int = bar, tones: Set<Int> = keys.pitchClasses) =
         ChordVoices(keys, source, length, tones)

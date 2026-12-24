@@ -1,10 +1,14 @@
 package com.kintmin.domain.chord_studio.rule
 
 import com.kintmin.domain.chord_studio.model.ChordDynamics
+import com.kintmin.domain.chord_studio.model.ChordPart
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPerformance
 import com.kintmin.domain.chord_studio.model.ChordPlacement
+import com.kintmin.domain.chord_studio.model.ChordProgression
+import com.kintmin.domain.chord_studio.model.ChordRole
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.ChordSection
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.SungTune
 import com.kintmin.domain.chord_studio.model.Tune
@@ -17,7 +21,8 @@ import kotlin.random.Random
 
 /**
  * 변주는 거기 든 방식으로, 나머지는 [pattern] 으로 친다. 첫 레이어는 [instrument] 가, 그다음은 베이스와 얹은 가락이 저마다 친다.
- * [random] 은 우연에 맡기는 방식만 쓴다. [placement] 에 붙일 것이면 그 곡의 박자로 치고, 그대로 치는 화음은 한 마디씩 울린다.
+ * [random] 은 우연에 맡기는 방식만 쓴다. [placement] 에 붙일 것이면 그 곡의 박자로 치고, 그대로 치는 화음은 한 마디씩 울린다. 잇는
+ * 방법의 예는 화음의 이름이 없어 흐름을 담지 않는다.
  */
 fun performChords(
     sample: ChordSample,
@@ -34,17 +39,38 @@ fun performChords(
     // 있던 레이어에서 이어 부르는 가락은 소리를 바꿀 수 없어, 같은 소리면 화음이 비킨다.
     val chordInstrument = if (tuneInstrument == instrument) instrument.partner else instrument
     val upper = MelodyNoteLayer(chordInstrument, phrase.upper, volume = chordInstrument.chordVolume)
-    val layers = if (sample.isShape && placement == null) {
-        listOf(upper.copy(notes = phrase.upper + phrase.bass))
+    val parts = if (sample.isShape && placement == null) {
+        listOf(ChordRole.CHORDS to upper.copy(notes = phrase.upper + phrase.bass))
     } else {
         listOfNotNull(
-            upper,
-            MelodyNoteLayer(MelodyInstrument.BASS, phrase.bass, volume = BASS_VOLUME),
-            tuneInstrument?.let { MelodyNoteLayer(it, played.sing(tune).notes) },
-        ).filter { it.hasSound }
+            ChordRole.CHORDS to upper,
+            ChordRole.BASS to MelodyNoteLayer(MelodyInstrument.BASS, phrase.bass, volume = BASS_VOLUME),
+            tuneInstrument?.let { ChordRole.TUNE to MelodyNoteLayer(it, played.sing(tune).notes) },
+        ).filter { (_, layer) -> layer.hasSound }
     }
-    val score = MelodyScore(variation.tempo.bpm, played.beatsPerBar, layers.map { it.struck(variation.dynamics) })
+    val section = sample.songWith(variation)?.let { song ->
+        ChordSection(
+            song = song,
+            setting = played.progression.setting,
+            cues = phrase.cues,
+            lengthTick = phrase.endTick,
+            parts = parts.mapIndexed { index, (role, _) -> ChordPart(role, layerIndex = index, startTick = 0) },
+        )
+    }
+    val score = MelodyScore(
+        bpm = variation.tempo.bpm,
+        beatsPerBar = played.beatsPerBar,
+        layers = parts.map { (_, layer) -> layer.struck(variation.dynamics) },
+        chordSections = listOfNotNull(section),
+    )
     return ChordPerformance(score, phrase.cues)
+}
+
+private fun ChordSample.songWith(variation: ChordVariation): ChordSample.Varied? = when (this) {
+    is ChordSample.Varied -> this
+    is ChordSample.Linked -> ChordSample.Varied(progression, variation)
+    is ChordSample.Single -> ChordSample.Varied(ChordProgression(chord), variation)
+    is ChordSample.Connected -> null
 }
 
 /** 바꿀 것을 바꾸고 친 화음. */

@@ -850,6 +850,29 @@ class MelodyEditViewModelTest {
     }
 
     @Test
+    fun `붙인 화음의 흐름은 끌면 따라가고 레이어를 지우면 나머지를 가리키며, 음표가 모두 사라지면 없어졌다가 되돌리면 돌아온다`() {
+        storedScore = MelodyScore(layers = listOf(melody, melody))
+        val viewModel = viewModel()
+        viewModel.sendIntent(MelodyEditIntent.OnClickAddChords)
+        viewModel.sendIntent(MelodyEditIntent.OnPasteChords(chords))
+        fun parts() = viewModel.uiState.value.score.chordSections.flatMap { it.parts }.map { it.layerIndex to it.startTick }
+        assertEquals(listOf(2 to 0, 3 to 0), parts())
+
+        listOf(beat, 2 * beat).forEach { viewModel.sendIntent(MelodyEditIntent.OnDragNote(index = 0, deltaTick = it, deltaRow = 0)) }
+        viewModel.sendIntent(MelodyEditIntent.OnGrabEnded)
+        assertEquals(listOf(2 to 2 * beat, 3 to 0), parts())
+
+        listOf(3, 0).forEach { viewModel.sendIntent(MelodyEditIntent.OnDeleteLayer(it)) }
+        assertEquals(listOf(1 to 2 * beat, null to 0), parts())
+
+        viewModel.sendIntent(MelodyEditIntent.OnDeleteLayer(1))
+        assertEquals(emptyList<Pair<Int?, Int>>(), parts())
+
+        repeat(4) { viewModel.sendIntent(MelodyEditIntent.OnClickUndo) }
+        assertEquals(listOf(2 to 0, 3 to 0), parts())
+    }
+
+    @Test
     fun `듣다가 화음을 고르러 가면 재생을 멈추고 멈춘 자리의 마디에 붙인다`() {
         storedScore = MelodyScore(layers = listOf(melody))
         val viewModel = viewModel()

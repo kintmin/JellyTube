@@ -9,6 +9,8 @@ import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.chord_studio.model.ChordPerformance
 import com.kintmin.domain.chord_studio.rule.chordPlacementAt
 import com.kintmin.domain.chord_studio.rule.place
+import com.kintmin.domain.chord_studio.rule.trackingChordsFrom
+import com.kintmin.domain.chord_studio.rule.withoutLayer
 import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
 import com.kintmin.domain.melody_studio.model.MelodyLayer
 import com.kintmin.domain.melody_studio.model.MelodyMaterial
@@ -181,7 +183,7 @@ class MelodyEditViewModel(
                 loseGrab()
                 edit {
                     it.copy(
-                        score = it.score.copy(layers = it.score.layers.filterIndexed { index, _ -> index != intent.index }),
+                        score = it.score.withoutLayer(intent.index),
                         selectedAudioLayerIndex = null,
                         selectedClipIndex = null,
                     )
@@ -614,7 +616,7 @@ class MelodyEditViewModel(
     private fun edit(isGesture: Boolean = false, transform: (MelodyEditUiState) -> MelodyEditUiState): Boolean {
         val before = _uiState.value
         if (before.isLoading) return false
-        val after = transform(before)
+        val after = transform(before).let { it.copy(score = it.score.trackingChordsFrom(before.score)) }
         if (after.score == before.score) {
             // 똑같은 음표가 이미 있는 자리에 복제하면 악보는 그대로여도 선택은 복제본으로 옮겨 가야 한다
             _uiState.update {

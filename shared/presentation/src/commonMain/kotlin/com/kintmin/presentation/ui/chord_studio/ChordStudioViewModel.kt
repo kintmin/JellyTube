@@ -105,7 +105,7 @@ class ChordStudioViewModel(
 
             is ChordStudioIntent.OnSelectStartingPoint -> changeSamples { it.copy(startingPoint = intent.startingPoint) }
             is ChordStudioIntent.OnChooseTheme -> {
-                startSong(_uiState.value.songOf(intent.theme), intent.theme)
+                startSong(_uiState.value.songOf(intent.theme))
                 _uiState.update { it.copy(stage = Stage.LINKING, feeling = null, style = null) }
             }
 
@@ -191,7 +191,7 @@ class ChordStudioViewModel(
             ChordStudioIntent.OnClickRedo -> currentStep()?.let(history::redo)?.let(::restore)
 
             is ChordStudioIntent.OnStartVarying -> {
-                startSong(intent.sample, theme = null)
+                startSong(intent.sample)
                 _uiState.update { it.copy(stage = Stage.VARYING) }
             }
 
@@ -300,11 +300,11 @@ class ChordStudioViewModel(
         if (_uiState.value.stage >= Stage.CHOOSING_TUNE) startTuning()
     }
 
-    private fun startSong(sample: ChordSample.Varied, theme: SongTheme?) {
+    private fun startSong(sample: ChordSample.Varied) {
         if (_uiState.value.varied == sample) {
             showProgression(sample.progression)
         } else {
-            replaceWith(Step(sample.progression, selectedLink = null, sample.variation, sample.tune, Song(theme)))
+            replaceWith(Step(sample.progression, selectedLink = null, sample.variation, sample.tune, Song(sample.theme)))
         }
     }
 

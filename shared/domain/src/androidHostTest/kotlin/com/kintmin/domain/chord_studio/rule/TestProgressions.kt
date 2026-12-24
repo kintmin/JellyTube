@@ -3,6 +3,7 @@ package com.kintmin.domain.chord_studio.rule
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.ChordSetting
 import com.kintmin.domain.chord_studio.model.ChordVoicing
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
@@ -50,8 +51,7 @@ internal fun voiced(vararg chords: List<Int>): VoicedProgression {
         tonic = tonic,
         voicer = ChordVoicer(ChordVoicing.CLOSE, homeScaleOf(tonic, chords.first().toSet()).pitchClassesFrom(tonic), melodyBottom = null),
         random = Random(seed = 1),
-        beatsPerBar = 4,
-        holdTick = 2 * BEAT,
+        setting = ChordSetting(beatsPerBar = 4, holdTick = 2 * BEAT, melodyBottom = null),
     )
 }
 

@@ -15,7 +15,7 @@ import kotlinx.serialization.json.JsonElement
 /** 저장하는 악보의 모양. 다른 앱 버전이 쓴 것도 읽게 되므로 형식 번호를 함께 둔다. */
 internal object MelodyScoreJson {
 
-    private const val VERSION = 1
+    private const val VERSION = 2
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -41,13 +41,14 @@ internal object MelodyScoreJson {
                     )
                 }
             },
+            chords = score.chordSections.map { it.toJson() },
         ),
     )
 
     /** 모르는 형식이면 null. 아는 부분만 읽으면 다음 자동 저장이 나머지를 지운다. */
     fun decode(text: String): MelodyScore? = runCatching {
         val stored = json.decodeFromString(Stored.serializer(), text)
-        check(stored.version == VERSION)
+        check(stored.version in 1..VERSION)
         MelodyScore(
             bpm = stored.bpm,
             beatsPerBar = stored.beatsPerBar,
@@ -69,6 +70,7 @@ internal object MelodyScoreJson {
                     )
                 }
             },
+            chordSections = stored.chords.map { it.toChordSection() },
         )
     }.getOrNull()
 
@@ -95,6 +97,8 @@ internal object MelodyScoreJson {
         /** 없으면 4박이다. 새 곡의 기본 박자가 바뀌어도 이미 저장한 악보의 박자는 그대로여야 한다. */
         val beatsPerBar: Int = 4,
         val layers: List<StoredLayer>,
+        /** 붙인 화음의 흐름. 형식 번호 1 에는 없다. */
+        val chords: List<JsonElement> = emptyList(),
     )
 
     @Serializable

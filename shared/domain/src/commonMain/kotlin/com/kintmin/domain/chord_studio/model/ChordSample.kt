@@ -21,5 +21,11 @@ sealed interface ChordSample {
     /** [progression] 의 [from] 번째 화음부터 끝까지. 앞을 잘라 담지 않아야 울리는 높이가 처음부터 들을 때와 같다. */
     data class Linked(val progression: ChordProgression, val from: Int = 0) : Plain
 
-    data class Varied(val progression: ChordProgression, val variation: ChordVariation, val tune: Tune? = null) : ChordSample
+    /** [theme] 은 테마에서 시작한 것에만 있다. */
+    data class Varied(
+        val progression: ChordProgression,
+        val variation: ChordVariation,
+        val tune: Tune? = null,
+        val theme: SongTheme? = null,
+    ) : ChordSample
 }

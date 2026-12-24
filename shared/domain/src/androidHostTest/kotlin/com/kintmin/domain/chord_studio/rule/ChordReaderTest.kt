@@ -1,7 +1,11 @@
 package com.kintmin.domain.chord_studio.rule
 
 import com.kintmin.domain.chord_studio.model.ChordPattern
+import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.ChordVariation
+import com.kintmin.domain.chord_studio.model.ChordVoicing
+import com.kintmin.domain.chord_studio.model.PlacedChords
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
@@ -89,6 +93,71 @@ class ChordReaderTest {
         assertNotRead(listOf(62, 64, 66, 67, 69, 67, 66, 64), length = EIGHTH)
         assertNotRead(listOf(60, 64, 67, 72, 76, 72, 67, 64), length = EIGHTH)
         assertNotRead(listOf(62, 66, 69, 74, 69, 66), length = EIGHTH, song = MelodyScore(beatsPerBar = 3))
+    }
+
+    private fun paste(
+        progression: ChordProgression,
+        variation: ChordVariation,
+        song: MelodyScore = MelodyScore(),
+        tick: Int = 0,
+    ): PlacedChords {
+        val placement = chordPlacementAt(song, song.msOf(tick), openedLayerIndex = null)
+        val sample = ChordSample.Varied(progression, variation)
+        return placement.place(performChords(sample, variation.pattern, MelodyInstrument.LEAD, placement = placement))
+    }
+
+    private fun MelodyScore.precedingAt(tick: Int): List<Chord> = chordPlacementAt(this, msOf(tick), openedLayerIndex = null).preceding
+
+    @Test
+    fun `붙인 화음은 음을 덜어 내거나 어떤 방식으로 쳐도 마지막에 울린 것부터 모두 안다`() {
+        val progression = progressionOf(listOf(c, f, g, c))
+        ChordVoicing.entries.forEach { voicing ->
+            ChordPattern.entries.forEach { pattern ->
+                val placed = paste(progression, ChordVariation(voicing = voicing, pattern = pattern))
+
+                val sounded = placed.performance.cues.map { progression.chords[it.chordIndex] }
+                val preceding = placed.performance.score.precedingAt(placed.endTick)
+                assertEquals("$voicing $pattern", sounded.toSet() to sounded.last(), preceding.toSet() to preceding.last())
+            }
+        }
+    }
+
+    @Test
+    fun `붙인 화음에 이어 붙이면 앞에 붙인 것까지 울린 순서로 알고, 화음을 치던 레이어를 지워도 안다`() {
+        val shell = ChordVariation(voicing = ChordVoicing.SHELL)
+        val first = paste(progressionOf(listOf(c, f)), shell)
+        val rest = progressionOf(listOf(g, c), preceding = first.performance.score.precedingAt(first.endTick))
+        val second = paste(rest, shell, first.performance.score, first.endTick)
+
+        val song = second.performance.score
+        listOf(song, song.withoutLayer(second.layerIndex)).forEach { assertEquals(listOf(c, f, g, c), it.precedingAt(second.endTick)) }
+    }
+
+    @Test
+    fun `붙인 화음의 가운데에서는 거기까지 울린 화음만 안다`() {
+        val song = paste(progressionOf(listOf(c, f, g)), ChordVariation()).performance.score
+
+        assertEquals(listOf(c, f), song.precedingAt(2 * BAR))
+    }
+
+    @Test
+    fun `붙인 화음 뒤로 한 마디가 비었거나 그 화음의 소리를 껐으면 앞 화음이 없다`() {
+        val placed = paste(progressionOf(listOf(c, f)), ChordVariation(voicing = ChordVoicing.SHELL))
+        val song = placed.performance.score
+        val muted = song.copy(layers = song.layers.map { (it as MelodyNoteLayer).copy(isMuted = true) })
+
+        assertEquals(emptyList<Chord>(), song.precedingAt(placed.endTick + BAR))
+        assertEquals(emptyList<Chord>(), muted.precedingAt(placed.endTick))
+    }
+
+    @Test
+    fun `붙인 화음 뒤에 직접 찍은 화음이 있으면 그것을 앞 화음으로 안다`() {
+        val placed = paste(progressionOf(listOf(c, f)), ChordVariation(voicing = ChordVoicing.SHELL))
+        val song = placed.performance.score
+        val drawn = play(ChordSample.Single(g)).fromBar(placed.endTick / BAR)
+        val layer = MelodyNoteLayer(MelodyInstrument.SOFT_LEAD, drawn.chords + drawn.bass)
+
+        assertEquals(listOf(g), song.copy(layers = song.layers + layer).precedingAt(placed.endTick + BAR))
     }
 
     @Test
