@@ -31,6 +31,7 @@ fun EarTrainingScreen(
     navigateToMelodyChordTest: () -> Unit,
     navigateToMelodyVariationTest: () -> Unit,
     navigateToMelodyDictationTest: () -> Unit,
+    navigateToMeterTest: () -> Unit,
     navigateToRhythmTest: (RhythmTest) -> Unit,
 ) {
     Scaffold(
@@ -89,6 +90,11 @@ fun EarTrainingScreen(
                 onClick = navigateToMelodyDictationTest,
             )
             SectionHeader(text = RHYTHM_LISTENING_NAME, showDivider = true)
+            TestRow(
+                title = METER_TEST_NAME,
+                summary = "네 마디를 듣고 4박자, 3박자, 6/8박자를 가려 맞힙니다",
+                onClick = navigateToMeterTest,
+            )
             RhythmTest.entries.forEach { test ->
                 TestRow(title = test.label, summary = test.summary, onClick = { navigateToRhythmTest(test) })
             }
@@ -121,6 +127,7 @@ private fun EarTrainingScreenPreview() {
             navigateToMelodyChordTest = {},
             navigateToMelodyVariationTest = {},
             navigateToMelodyDictationTest = {},
+            navigateToMeterTest = {},
             navigateToRhythmTest = {},
         )
     }

@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.ear_training.common
 
+import com.kintmin.domain.ear_training.model.CountedBeat
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.Tonality
 
@@ -24,6 +25,11 @@ interface EarTestUiState {
         GRADED,
     }
 
-    /** [countdown] 은 예비 박의 남은 수다. 문제가 시작하는 박이면 0 이다. */
-    data class Sounding(val part: EarTestPart, val isLeadIn: Boolean, val countdown: Int? = null)
+    /** [countdown] 은 예비 박의 남은 수다. 문제가 시작하는 박이면 0 이다. [countedBeat] 은 풀이와 함께 세는 박이다. */
+    data class Sounding(
+        val part: EarTestPart,
+        val isLeadIn: Boolean,
+        val countdown: Int? = null,
+        val countedBeat: CountedBeat? = null,
+    )
 }
