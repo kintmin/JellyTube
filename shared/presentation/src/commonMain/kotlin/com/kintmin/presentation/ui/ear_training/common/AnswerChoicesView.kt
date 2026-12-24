@@ -42,8 +42,8 @@ import com.kintmin.designsystem.theme.color.DISABLED_CONTENT_ALPHA
 private val CHOICE_GAP = 8.dp
 private val CHOICE_MIN_HEIGHT = 48.dp
 
-/** [spoken] 은 화면 낭독기가 읽는 이름이다. */
-internal data class ChoiceText(val name: String, val detail: String, val spoken: String = "$name, $detail")
+/** [spoken] 은 화면 낭독기가 [name] 대신 읽는 이름이다. */
+internal data class ChoiceText(val name: String, val detail: String, val spoken: String = name)
 
 /** 이름으로 답을 고르는 보기. 한 칸이 [minChoiceWidth] 보다 좁아지지 않는 만큼 한 줄에 놓는다. */
 @Composable
@@ -101,7 +101,7 @@ private fun AnswerChoiceView(
     }
     Surface(
         modifier = modifier.semantics {
-            contentDescription = text.spoken
+            contentDescription = "${text.spoken}, ${text.detail}"
             selected = mark == AnswerMark.CHOSEN || mark == AnswerMark.HIT || mark == AnswerMark.WRONG
             when (mark) {
                 AnswerMark.HIT -> stateDescription = "맞힌 답"
