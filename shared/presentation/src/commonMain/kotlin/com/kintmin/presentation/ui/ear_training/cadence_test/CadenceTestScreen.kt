@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.ear_training.model.Cadence
 import com.kintmin.domain.ear_training.model.EarTestLevel
+import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.domain.ear_training.rule.cadences
 import com.kintmin.domain.ear_training.rule.nextCadenceQuestion
 import com.kintmin.presentation.ui.ear_training.CADENCE_TEST_NAME
@@ -18,7 +19,9 @@ import com.kintmin.presentation.ui.ear_training.common.AnswerChoicesView
 import com.kintmin.presentation.ui.ear_training.common.ChoiceText
 import com.kintmin.presentation.ui.ear_training.common.EarTestScaffold
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
-import com.kintmin.presentation.ui.ear_training.common.LevelChipsView
+import com.kintmin.presentation.ui.ear_training.common.TonalityAndLevelChipsView
+import com.kintmin.presentation.ui.ear_training.common.label
+import com.kintmin.presentation.ui.ear_training.common.tonicName
 import com.kintmin.presentation.ui.ear_training.label
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -40,7 +43,7 @@ fun CadenceTestScreen(
 ) {
     EarTestScaffold(
         title = CADENCE_TEST_NAME,
-        overline = if (data.phase == Phase.READY) CHORD_LISTENING_NAME else data.level.label,
+        overline = if (data.phase == Phase.READY) CHORD_LISTENING_NAME else "${data.question.tonality.label} ${data.level.label}",
         data = data,
         statusTitle = data.statusTitle,
         statusDescription = data.statusDescriptionOf(isSpoken = false),
@@ -60,7 +63,14 @@ fun CadenceTestScreen(
             )
         },
         aboveChoices = if (data.phase == Phase.READY) {
-            { LevelChipsView(selected = data.level, onSelect = { sendIntent(CadenceTestIntent.OnSelectLevel(it)) }) }
+            {
+                TonalityAndLevelChipsView(
+                    tonality = data.question.tonality,
+                    level = data.level,
+                    onSelectTonality = { sendIntent(CadenceTestIntent.OnSelectTonality(it)) },
+                    onSelectLevel = { sendIntent(CadenceTestIntent.OnSelectLevel(it)) },
+                )
+            }
         } else {
             null
         },
@@ -76,11 +86,11 @@ private val CadenceTestUiState.statusTitle: String
 
 private fun CadenceTestUiState.statusDescriptionOf(isSpoken: Boolean): String {
     fun explain(cadence: Cadence) =
-        "${cadence.term}: ${question.phrases.getValue(cadence).ending.endingText(isSpoken)}\n${cadence.clue}"
+        "${cadence.term}: ${question.phrases.getValue(cadence).ending.endingText(question.tonality, isSpoken)}\n${cadence.clueIn(question.tonality)}"
     return when (phase) {
         Phase.READY ->
-            "도를 듣고, 이어지는 화음이 어떻게 끝나는지 맞힙니다. 난이도를 고르면 아래의 보기가 바뀝니다.\n" +
-                "마지막 화음이 도로 돌아왔는지, 가장 낮은 음인 베이스가 어디로 가는지 귀를 기울이세요."
+            "${question.tonality.tonicName}를 듣고, 이어지는 화음이 어떻게 끝나는지 맞힙니다. 난이도를 고르면 아래의 보기가 바뀝니다.\n" +
+                "마지막 화음이 ${question.tonality.tonicName}로 돌아왔는지, 가장 낮은 음인 베이스가 어디로 가는지 귀를 기울이세요."
 
         Phase.ANSWERING -> "보기를 고르고 확인을 누르세요.\n보기의 소리는 답을 확인한 뒤에 납니다."
         Phase.GRADED ->
@@ -101,7 +111,7 @@ private fun CadenceTestScreenPreview() {
             navigateToBack = {},
             data = CadenceTestUiState(
                 level = EarTestLevel.ADVANCED,
-                question = nextCadenceQuestion(EarTestLevel.ADVANCED, previous = null).copy(answer = Cadence.DECEPTIVE),
+                question = nextCadenceQuestion(EarTestLevel.ADVANCED, Tonality.MINOR, previous = null).copy(answer = Cadence.DECEPTIVE),
                 phase = Phase.GRADED,
                 chosenCadence = Cadence.AUTHENTIC,
                 gradedCount = 3,

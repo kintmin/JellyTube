@@ -4,40 +4,46 @@ import com.kintmin.domain.ear_training.model.Cadence
 import com.kintmin.domain.ear_training.model.CadenceQuestion
 import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.EarTestPart
+import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.random.Random
 
 class CadenceQuestionTest {
 
-    private val questions: Map<EarTestLevel, List<CadenceQuestion>> = EarTestLevel.entries.associateWith { level ->
-        val random = Random(1)
-        generateSequence(nextCadenceQuestion(level, previous = null, random)) { nextCadenceQuestion(level, it, random) }
-            .take(1_000)
-            .toList()
+    private val questionsByTonality: Map<Tonality, Map<EarTestLevel, List<CadenceQuestion>>> = Tonality.entries.associateWith { tonality ->
+        EarTestLevel.entries.associateWith { level ->
+            val random = Random(1)
+            generateSequence(nextCadenceQuestion(level, tonality, previous = null, random)) { nextCadenceQuestion(level, tonality, it, random) }
+                .take(1_000)
+                .toList()
+        }
     }
-    private val allQuestions = questions.values.flatten()
+    private val questions = questionsByTonality.getValue(Tonality.MAJOR)
+    private val allQuestions = questionsByTonality.values.flatMap { it.values.flatten() }
 
     private val MelodyScore.chords: List<List<Int>>
         get() = (layers.single() as MelodyNoteLayer).notes.groupBy { it.startTick }.values.map { chord -> chord.map { it.midi } }
 
-    private fun CadenceQuestion.degreesOf(chord: List<Int>) = chord.map { (it - doMidi).mod(SEMITONES_PER_OCTAVE) }
+    private fun CadenceQuestion.degreesOf(chord: List<Int>) = chord.map { (it - tonicMidi).mod(SEMITONES_PER_OCTAVE) }
 
     @Test
     fun `그 난이도의 끝맺음이 모두 나오고 다른 끝맺음은 나오지 않는다`() {
-        questions.forEach { (level, questions) -> assertEquals(level.cadences.toSet(), questions.map { it.answer }.toSet()) }
+        questionsByTonality.values.forEach { questions ->
+            questions.forEach { (level, questions) -> assertEquals(level.cadences.toSet(), questions.map { it.answer }.toSet()) }
+        }
     }
 
     @Test
     fun `도의 높이는 문제마다 바뀌고 끝맺음은 앞 문제와 같을 수 있다`() {
         val pairs = questions.getValue(EarTestLevel.BEGINNER).zipWithNext()
 
-        pairs.forEach { (previous, next) -> assertNotEquals(previous.doMidi, next.doMidi) }
+        pairs.forEach { (previous, next) -> assertNotEquals(previous.tonicMidi, next.tonicMidi) }
         assertTrue(pairs.any { (previous, next) -> previous.answer == next.answer })
     }
 
@@ -47,7 +53,7 @@ class CadenceQuestionTest {
             fun bassesOf(cadence: Cadence) = question.phrases.getValue(cadence).endingVoicings.map { question.degreesOf(it).first() }
 
             assertEquals(listOf(7, 0), bassesOf(Cadence.AUTHENTIC))
-            assertEquals(listOf(7, 9), bassesOf(Cadence.DECEPTIVE))
+            assertEquals(listOf(7, if (question.tonality == Tonality.MINOR) 8 else 9), bassesOf(Cadence.DECEPTIVE))
             assertEquals(listOf(5, 0), bassesOf(Cadence.PLAGAL))
             assertEquals(7, bassesOf(Cadence.HALF).last())
         }
@@ -68,14 +74,16 @@ class CadenceQuestionTest {
     fun `가장 높은 끝음은 초급에서 보기마다 같고 다른 난이도에서도 한 끝맺음에서만 나오지 않는다`() {
         fun CadenceQuestion.lastTopOf(cadence: Cadence) = degreesOf(phrases.getValue(cadence).voicings.last()).last()
 
-        questions.getValue(EarTestLevel.BEGINNER).forEach { question ->
-            assertEquals(1, EarTestLevel.BEGINNER.cadences.map { question.lastTopOf(it) }.toSet().size)
-        }
-        questions.forEach { (level, questions) ->
-            val cadencesByTop = questions
-                .flatMap { question -> level.cadences.map { question.lastTopOf(it) to it } }
-                .groupBy({ it.first }, { it.second })
-            cadencesByTop.forEach { (top, cadences) -> assertTrue("$level $top", cadences.toSet().size > 1) }
+        questionsByTonality.forEach { (tonality, questions) ->
+            questions.getValue(EarTestLevel.BEGINNER).forEach { question ->
+                assertEquals(1, EarTestLevel.BEGINNER.cadences.map { question.lastTopOf(it) }.toSet().size)
+            }
+            questions.forEach { (level, questions) ->
+                val cadencesByTop = questions
+                    .flatMap { question -> level.cadences.map { question.lastTopOf(it) to it } }
+                    .groupBy({ it.first }, { it.second })
+                cadencesByTop.forEach { (top, cadences) -> assertTrue("$tonality $level $top", cadences.toSet().size > 1) }
+            }
         }
     }
 
@@ -89,15 +97,15 @@ class CadenceQuestionTest {
     }
 
     @Test
-    fun `문제 앞에는 으뜸화음과 도만 들려준다`() {
+    fun `문제 앞에는 으뜸화음과 으뜸음만 들려준다`() {
         allQuestions.forEach { question ->
             val sound = question.soundOf(EarTestPart.WHOLE, chosen = null)
             val leadIn = (sound.score.layers.single() as MelodyNoteLayer).notes
                 .filter { sound.score.msOf(it.startTick) < sound.leadInMs }
                 .map { it.midi }
 
-            assertEquals(question.doMidi, leadIn.last())
-            assertEquals(setOf(0, 4, 7), question.degreesOf(leadIn).toSet())
+            assertEquals(question.tonicMidi, leadIn.last())
+            assertEquals(setOf(0, if (question.tonality == Tonality.MINOR) 3 else 4, 7), question.degreesOf(leadIn).toSet())
         }
     }
 

@@ -4,6 +4,7 @@ import com.kintmin.domain.ear_training.model.Cadence
 import com.kintmin.domain.ear_training.model.CadenceQuestion
 import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.EarTestPart
+import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.domain.ear_training.rule.nextCadenceQuestion
 import com.kintmin.presentation.ui.ear_training.common.AnswerMark
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState
@@ -20,7 +21,7 @@ data class CadenceTestUiState(
     override val correctCount: Int = 0,
 ) : EarTestUiState {
 
-    override val hasLeadIn: Boolean get() = true
+    override val leadInTonality: Tonality? get() = question.tonality
 
     override val isCorrect: Boolean get() = chosenCadence == question.answer
 
@@ -41,6 +42,7 @@ data class CadenceTestUiState(
     }
 
     companion object {
-        fun of(level: EarTestLevel) = CadenceTestUiState(level, nextCadenceQuestion(level, previous = null))
+        fun of(level: EarTestLevel, tonality: Tonality = Tonality.MAJOR) =
+            CadenceTestUiState(level, nextCadenceQuestion(level, tonality, previous = null))
     }
 }

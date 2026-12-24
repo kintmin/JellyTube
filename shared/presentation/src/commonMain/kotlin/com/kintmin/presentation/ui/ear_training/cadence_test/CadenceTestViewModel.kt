@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.ear_training.model.Cadence
 import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.EarTestPart
+import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.domain.ear_training.rule.nextCadenceQuestion
 import com.kintmin.domain.ear_training.rule.soundOf
 import com.kintmin.domain.ear_training.rule.soundOfCadence
@@ -43,7 +44,8 @@ class CadenceTestViewModel(
 
     private fun handleIntent(intent: CadenceTestIntent) {
         when (intent) {
-            is CadenceTestIntent.OnSelectLevel -> selectLevel(intent.level)
+            is CadenceTestIntent.OnSelectTonality -> restart(tonality = intent.tonality)
+            is CadenceTestIntent.OnSelectLevel -> restart(level = intent.level)
             CadenceTestIntent.OnClickProceed -> proceed()
             is CadenceTestIntent.OnClickListen ->
                 if (_uiState.value.sounding?.part == intent.part) player.stop() else play(intent.part)
@@ -53,8 +55,8 @@ class CadenceTestViewModel(
         }
     }
 
-    private fun selectLevel(level: EarTestLevel) {
-        if (_uiState.value.phase == Phase.READY) _uiState.value = CadenceTestUiState.of(level)
+    private fun restart(level: EarTestLevel = _uiState.value.level, tonality: Tonality = _uiState.value.question.tonality) {
+        if (_uiState.value.phase == Phase.READY) _uiState.value = CadenceTestUiState.of(level, tonality)
     }
 
     private fun proceed() {
@@ -80,7 +82,7 @@ class CadenceTestViewModel(
             Phase.GRADED -> {
                 _uiState.update {
                     it.copy(
-                        question = nextCadenceQuestion(it.level, previous = it.question),
+                        question = nextCadenceQuestion(it.level, it.question.tonality, previous = it.question),
                         phase = Phase.ANSWERING,
                         chosenCadence = null,
                     )
