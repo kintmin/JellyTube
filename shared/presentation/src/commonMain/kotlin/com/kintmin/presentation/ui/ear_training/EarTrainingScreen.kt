@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.ear_training.model.PitchTest
+import com.kintmin.domain.ear_training.model.RhythmTest
 import com.kintmin.domain.ear_training.rule.BASS_LINE_LENGTH
 import com.kintmin.domain.ear_training.rule.PROGRESSION_LENGTH
 import com.kintmin.presentation.component.core.list.ActionRow
@@ -28,7 +29,7 @@ fun EarTrainingScreen(
     navigateToProgressionTest: () -> Unit,
     navigateToMelodyChordTest: () -> Unit,
     navigateToMelodyVariationTest: () -> Unit,
-    navigateToRhythmTest: () -> Unit,
+    navigateToRhythmTest: (RhythmTest) -> Unit,
 ) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -74,11 +75,9 @@ fun EarTrainingScreen(
                 onClick = navigateToMelodyVariationTest,
             )
             SectionHeader(text = RHYTHM_LISTENING_NAME, showDivider = true)
-            TestRow(
-                title = RHYTHM_TEST_NAME,
-                summary = "리듬 한 마디를 듣고 소리가 난 칸을 채웁니다",
-                onClick = navigateToRhythmTest,
-            )
+            RhythmTest.entries.forEach { test ->
+                TestRow(title = test.label, summary = test.summary, onClick = { navigateToRhythmTest(test) })
+            }
         }
     }
 }

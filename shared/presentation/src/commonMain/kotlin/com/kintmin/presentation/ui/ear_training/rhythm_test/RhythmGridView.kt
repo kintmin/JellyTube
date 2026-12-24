@@ -31,9 +31,10 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.color.DISABLED_CONTENT_ALPHA
 import com.kintmin.domain.ear_training.model.EarTestLevel
-import com.kintmin.domain.ear_training.model.RhythmDrum
 import com.kintmin.domain.ear_training.model.RhythmHit
+import com.kintmin.domain.ear_training.model.RhythmLine
 import com.kintmin.domain.ear_training.model.RhythmQuestion
+import com.kintmin.domain.ear_training.model.RhythmTest
 import com.kintmin.domain.ear_training.rule.nextRhythmQuestion
 import com.kintmin.presentation.ui.ear_training.common.AnswerMark
 
@@ -61,10 +62,10 @@ internal fun RhythmGridView(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         (0 until RhythmQuestion.BEATS).chunked(beatsPerRow).forEach { beats ->
-            question.drums.forEach { drum ->
+            question.lines.forEach { line ->
                 RhythmRowView(
                     question = question,
-                    drum = drum,
+                    line = line,
                     beats = beats,
                     isEditable = isEditable,
                     markOf = markOf,
@@ -78,17 +79,17 @@ internal fun RhythmGridView(
 @Composable
 private fun RhythmRowView(
     question: RhythmQuestion,
-    drum: RhythmDrum,
+    line: RhythmLine,
     beats: List<Int>,
     isEditable: Boolean,
     markOf: (RhythmHit) -> AnswerMark,
     onClickCell: (RhythmHit) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        if (question.drums.size > 1) {
+        if (question.lines.size > 1) {
             Text(
                 modifier = Modifier.clearAndSetSemantics {},
-                text = drum.label,
+                text = line.label.orEmpty(),
                 style = MaterialTheme.typography.labelMedium,
                 color = JellyTubeTheme.colors.contentSubtle,
             )
@@ -98,7 +99,7 @@ private fun RhythmRowView(
                 Column(modifier = Modifier.weight(1f)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(CELL_GAP)) {
                         repeat(question.cellsPerBeat) { index ->
-                            val hit = RhythmHit(drum, beat * question.cellsPerBeat + index)
+                            val hit = RhythmHit(line, beat * question.cellsPerBeat + index)
                             RhythmCellView(
                                 modifier = Modifier.weight(1f).height(CELL_HEIGHT),
                                 name = question.spokenNameOf(hit),
@@ -109,7 +110,7 @@ private fun RhythmRowView(
                             )
                         }
                     }
-                    if (drum == question.drums.last()) {
+                    if (line == question.lines.last()) {
                         Text(
                             modifier = Modifier.clearAndSetSemantics {},
                             text = "${beat + 1}박",
@@ -192,7 +193,7 @@ private fun MarkIcon(isWrong: Boolean, isOnFill: Boolean = false) {
 private fun RhythmGridViewPreview() {
     JellyTubeTheme {
         RhythmGridView(
-            question = nextRhythmQuestion(EarTestLevel.ADVANCED, previous = null),
+            question = nextRhythmQuestion(RhythmTest.DRUMS, EarTestLevel.ADVANCED, previous = null),
             isReady = false,
             isEditable = true,
             markOf = { if (it.cell % 4 == 0) AnswerMark.CHOSEN else AnswerMark.IDLE },

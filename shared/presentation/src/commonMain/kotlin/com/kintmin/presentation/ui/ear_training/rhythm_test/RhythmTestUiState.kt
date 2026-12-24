@@ -4,6 +4,7 @@ import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.RhythmHit
 import com.kintmin.domain.ear_training.model.RhythmQuestion
+import com.kintmin.domain.ear_training.model.RhythmTest
 import com.kintmin.domain.ear_training.rule.nextRhythmQuestion
 import com.kintmin.presentation.ui.ear_training.common.AnswerMark
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState
@@ -42,6 +43,6 @@ data class RhythmTestUiState(
     }
 
     companion object {
-        fun of(level: EarTestLevel) = RhythmTestUiState(level, nextRhythmQuestion(level, previous = null))
+        fun of(test: RhythmTest, level: EarTestLevel) = RhythmTestUiState(level, nextRhythmQuestion(test, level, previous = null))
     }
 }

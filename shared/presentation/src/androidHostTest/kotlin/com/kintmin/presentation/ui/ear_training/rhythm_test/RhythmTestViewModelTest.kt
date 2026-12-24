@@ -1,9 +1,12 @@
 package com.kintmin.presentation.ui.ear_training.rhythm_test
 
+import androidx.lifecycle.SavedStateHandle
+import androidx.navigation.toRoute
 import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.EarTestPart
-import com.kintmin.domain.ear_training.model.RhythmDrum
 import com.kintmin.domain.ear_training.model.RhythmHit
+import com.kintmin.domain.ear_training.model.RhythmLine
+import com.kintmin.domain.ear_training.model.RhythmTest
 import com.kintmin.domain.ear_training.rule.sound
 import com.kintmin.domain.ear_training.rule.soundOfComparison
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
@@ -12,9 +15,12 @@ import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.port.playback.PlaybackController
 import com.kintmin.presentation.ui.ear_training.common.AnswerMark
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
+import com.kintmin.presentation.ui.ear_training.rhythm_test.navigation.RhythmTestScreenRoute
 import com.kintmin.presentation.ui.melody_edit.view.melodyRollRows
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -38,7 +44,13 @@ class RhythmTestViewModelTest {
         every { play(any(), any(), any()) } answers { playedScore = firstArg() }
         every { pause() } answers { playedScore = null }
     }
-    private val viewModel by lazy { RhythmTestViewModel(melodyPlayer, mockk<PlaybackController>(relaxed = true)) }
+    private var test = RhythmTest.DRUMS
+    private val viewModel by lazy {
+        every {
+            any<SavedStateHandle>().toRoute(RhythmTestScreenRoute::class, any())
+        } returns RhythmTestScreenRoute(test.name)
+        RhythmTestViewModel(SavedStateHandle(), melodyPlayer, mockk<PlaybackController>(relaxed = true))
+    }
     private val state get() = viewModel.uiState.value
 
     /** 앞의 확인에서 바로 이어 누르면 두 번 누른 것으로 걸러진다. */
@@ -50,10 +62,16 @@ class RhythmTestViewModelTest {
     private fun press(hit: RhythmHit) = viewModel.sendIntent(RhythmTestIntent.OnClickCell(hit))
 
     @Before
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        mockkStatic("androidx.navigation.SavedStateHandleKt")
+    }
 
     @After
-    fun tearDown() = Dispatchers.resetMain()
+    fun tearDown() {
+        unmockkStatic("androidx.navigation.SavedStateHandleKt")
+        Dispatchers.resetMain()
+    }
 
     private fun select(level: EarTestLevel) = viewModel.sendIntent(RhythmTestIntent.OnSelectLevel(level))
 
@@ -64,6 +82,20 @@ class RhythmTestViewModelTest {
         select(EarTestLevel.BEGINNER)
 
         assertEquals(EarTestLevel.ADVANCED, state.level)
+    }
+
+    @Test
+    fun `멜로디로 들어오면 난이도를 바꾸거나 다음 문제로 넘어가도 멜로디로 묻는다`() {
+        test = RhythmTest.MELODY
+        select(EarTestLevel.ADVANCED)
+        assertEquals(RhythmTest.MELODY, state.question.test)
+
+        proceed()
+        press(state.question.answer.first())
+        proceed()
+        proceed()
+        assertEquals(Phase.ANSWERING, state.phase)
+        assertEquals(RhythmTest.MELODY, state.question.test)
     }
 
     @Test
@@ -106,7 +138,7 @@ class RhythmTestViewModelTest {
         proceed()
         val answer = state.question.answer
         val hit = answer.first()
-        val wrong = (0 until state.question.cellCount).map { RhythmHit(hit.drum, it) }.first { it !in answer }
+        val wrong = (0 until state.question.cellCount).map { RhythmHit(hit.line, it) }.first { it !in answer }
         press(hit)
         press(wrong)
         proceed()
@@ -131,8 +163,8 @@ class RhythmTestViewModelTest {
 
     @Test
     fun `줄의 이름과 차례가 멜로디 만들기의 드럼과 같다`() {
-        val rows = melodyRollRows(MelodyInstrument.DRUMS).filter { row -> RhythmDrum.entries.any { it.midi == row.midi } }
+        val rows = melodyRollRows(MelodyInstrument.DRUMS).filter { row -> RhythmLine.entries.any { it.drumMidi == row.midi } }
 
-        assertEquals(rows.map { it.midi to it.label }, RhythmDrum.entries.map { it.midi to it.label })
+        assertEquals(rows.map { it.midi to it.label }, RhythmLine.entries.filter { it.drumMidi != null }.map { it.drumMidi to it.label })
     }
 }

@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.ear_training
 
 import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.PitchTest
+import com.kintmin.domain.ear_training.model.RhythmTest
 
 internal const val CHORD_LISTENING_NAME = "화음 듣기"
 internal const val CHORD_KIND_TEST_NAME = "화음 종류"
@@ -12,13 +13,24 @@ internal const val MELODY_CHORD_TEST_NAME = "화음 위 멜로디"
 internal const val MELODY_LISTENING_NAME = "멜로디 듣기"
 internal const val MELODY_VARIATION_TEST_NAME = "멜로디 변형"
 internal const val RHYTHM_LISTENING_NAME = "리듬 듣기"
-internal const val RHYTHM_TEST_NAME = "리듬 받아쓰기"
 
 internal val EarTestLevel.label: String
     get() = when (this) {
         EarTestLevel.BEGINNER -> "초급"
         EarTestLevel.INTERMEDIATE -> "중급"
         EarTestLevel.ADVANCED -> "고급"
+    }
+
+internal val RhythmTest.label: String
+    get() = when (this) {
+        RhythmTest.DRUMS -> "리듬 받아쓰기"
+        RhythmTest.MELODY -> "멜로디 리듬 받아쓰기"
+    }
+
+internal val RhythmTest.summary: String
+    get() = when (this) {
+        RhythmTest.DRUMS -> "드럼 한 마디를 듣고 소리가 난 칸을 채웁니다"
+        RhythmTest.MELODY -> "멜로디 한 마디를 듣고 음이 시작한 칸을 채웁니다"
     }
 
 internal val PitchTest.senseName: String get() = if (isRelative) "상대 음감" else "절대 음감"

@@ -11,11 +11,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.ear_training.model.EarTestLevel
-import com.kintmin.domain.ear_training.model.RhythmDrum
 import com.kintmin.domain.ear_training.model.RhythmHit
+import com.kintmin.domain.ear_training.model.RhythmLine
+import com.kintmin.domain.ear_training.model.RhythmTest
+import com.kintmin.domain.ear_training.rule.feature
 import com.kintmin.domain.ear_training.rule.nextRhythmQuestion
 import com.kintmin.presentation.ui.ear_training.RHYTHM_LISTENING_NAME
-import com.kintmin.presentation.ui.ear_training.RHYTHM_TEST_NAME
 import com.kintmin.presentation.ui.ear_training.common.EarTestScaffold
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
 import com.kintmin.presentation.ui.ear_training.common.LevelChipsView
@@ -38,7 +39,7 @@ fun RhythmTestScreen(
 ) {
     Box {
         EarTestScaffold(
-            title = RHYTHM_TEST_NAME,
+            title = data.question.test.label,
             overline = if (data.phase == Phase.READY) RHYTHM_LISTENING_NAME else data.level.label,
             data = data,
             statusTitle = data.statusTitle,
@@ -75,28 +76,37 @@ private val RhythmTestUiState.statusTitle: String
 
 private val RhythmTestUiState.statusDescription: String
     get() = when (phase) {
-        Phase.READY -> level.guide
-        Phase.ANSWERING -> "소리가 난 칸을 모두 채우고 확인을 누르세요. 채운 칸을 다시 누르면 비워집니다."
+        Phase.READY -> guide
+        Phase.ANSWERING -> "${if (question.test == RhythmTest.MELODY) "음이 시작한 칸" else "소리가 난 칸"}을 모두 채우고 확인을 누르세요. 채운 칸을 다시 누르면 비워집니다."
         Phase.GRADED -> if (isCorrect) {
-            "소리가 난 칸을 모두 맞혔습니다."
+            "소리가 난 칸을 모두 맞혔습니다.\n${question.feature.description}"
         } else {
             val missedCount = (question.answer - chosenHits).size
             val wrongCount = (chosenHits - question.answer).size
-            listOfNotNull(
-                "놓친 칸 ${missedCount}개는 테두리와 체크로 표시했습니다.".takeIf { missedCount > 0 },
-                "잘못 채운 칸 ${wrongCount}개는 X로 표시했습니다.".takeIf { wrongCount > 0 },
-                "풀이는 채운 리듬을 먼저, 정답을 나중에 들려줍니다.",
-            ).joinToString("\n")
+            val marks = listOfNotNull(
+                "놓친 칸 ${missedCount}개(체크)".takeIf { missedCount > 0 },
+                "잘못 채운 칸 ${wrongCount}개(X)".takeIf { wrongCount > 0 },
+            ).joinToString()
+            "$marks\n${question.feature.description}\n풀이는 채운 리듬을 먼저, 정답을 나중에 들려줍니다."
         }
     }
 
-private val EarTestLevel.guide: String
+private val RhythmTestUiState.guide: String
     get() {
-        val counting = "메트로놈이 네 번 울린 뒤 드럼으로 리듬 한 마디가 나옵니다. 메트로놈은 박을 알려 줄 뿐 답이 아닙니다."
-        return when (this) {
-            EarTestLevel.BEGINNER -> "$counting\n한 박은 두 칸입니다. 스네어가 울린 칸을 채웁니다."
-            EarTestLevel.INTERMEDIATE -> "$counting\n한 박은 네 칸입니다. 스네어가 울린 칸을 채웁니다."
-            EarTestLevel.ADVANCED -> "$counting\n한 박은 두 칸입니다. 탁 하는 스네어와 쿵 하는 킥이 울린 칸을 줄마다 채웁니다."
+        val beatCells = "한 박은 ${if (question.cellsPerBeat == 4) "네" else "두"} 칸입니다."
+        return when (question.test) {
+            RhythmTest.DRUMS -> {
+                val sounds = if (question.lines.size > 1) {
+                    "탁 하는 스네어와 쿵 하는 킥이 울린 칸을 줄마다 채웁니다."
+                } else {
+                    "스네어가 울린 칸을 채웁니다."
+                }
+                "메트로놈이 네 번 울린 뒤 드럼으로 리듬 한 마디가 나옵니다. 메트로놈은 박을 알려 줄 뿐 답이 아닙니다.\n$beatCells $sounds"
+            }
+
+            RhythmTest.MELODY ->
+                "하이햇이 네 번 울린 뒤 멜로디 한 마디가 나옵니다. 하이햇은 박을 알려 줄 뿐 답이 아닙니다.\n" +
+                    "$beatCells 음의 높이는 묻지 않습니다. 음이 시작한 칸을 채웁니다."
         }
     }
 
@@ -108,9 +118,9 @@ private fun RhythmTestScreenPreview() {
             navigateToBack = {},
             data = RhythmTestUiState(
                 level = EarTestLevel.BEGINNER,
-                question = nextRhythmQuestion(EarTestLevel.BEGINNER, previous = null),
+                question = nextRhythmQuestion(RhythmTest.DRUMS, EarTestLevel.BEGINNER, previous = null),
                 phase = Phase.GRADED,
-                chosenHits = setOf(RhythmHit(RhythmDrum.SNARE, 0)),
+                chosenHits = setOf(RhythmHit(RhythmLine.SNARE, 0)),
                 gradedCount = 3,
                 correctCount = 2,
             ),
