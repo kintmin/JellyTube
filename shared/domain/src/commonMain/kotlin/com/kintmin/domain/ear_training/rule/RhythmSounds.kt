@@ -65,5 +65,5 @@ private fun RhythmQuestion.soundOfBars(bars: List<Set<RhythmHit>>): EarTestSound
             ),
         ),
     )
-    return EarTestSound(score, leadInMs = score.msOf(TICKS_PER_BAR))
+    return EarTestSound(score, leadInMs = score.msOf(TICKS_PER_BAR), countInBars = bars.indices.filter { bars[it].isEmpty() })
 }

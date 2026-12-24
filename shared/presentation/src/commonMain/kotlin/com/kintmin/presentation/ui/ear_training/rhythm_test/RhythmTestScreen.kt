@@ -1,8 +1,11 @@
 package com.kintmin.presentation.ui.ear_training.rhythm_test
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -33,31 +36,34 @@ fun RhythmTestScreen(
     data: RhythmTestUiState,
     sendIntent: (RhythmTestIntent) -> Unit,
 ) {
-    EarTestScaffold(
-        title = RHYTHM_TEST_NAME,
-        overline = if (data.phase == Phase.READY) RHYTHM_LISTENING_NAME else data.level.label,
-        data = data,
-        statusTitle = data.statusTitle,
-        statusDescription = data.statusDescription,
-        onClickBack = navigateToBack,
-        onClickProceed = { sendIntent(RhythmTestIntent.OnClickProceed) },
-        onClickPart = { sendIntent(RhythmTestIntent.OnClickListen(it)) },
-        choices = { modifier ->
-            RhythmGridView(
-                modifier = modifier,
-                question = data.question,
-                isReady = data.phase == Phase.READY,
-                isEditable = data.phase == Phase.ANSWERING,
-                markOf = data::markOf,
-                onClickCell = { sendIntent(RhythmTestIntent.OnClickCell(it)) },
-            )
-        },
-        aboveChoices = if (data.phase == Phase.READY) {
-            { LevelChipsView(selected = data.level, onSelect = { sendIntent(RhythmTestIntent.OnSelectLevel(it)) }) }
-        } else {
-            null
-        },
-    )
+    Box {
+        EarTestScaffold(
+            title = RHYTHM_TEST_NAME,
+            overline = if (data.phase == Phase.READY) RHYTHM_LISTENING_NAME else data.level.label,
+            data = data,
+            statusTitle = data.statusTitle,
+            statusDescription = data.statusDescription,
+            onClickBack = navigateToBack,
+            onClickProceed = { sendIntent(RhythmTestIntent.OnClickProceed) },
+            onClickPart = { sendIntent(RhythmTestIntent.OnClickListen(it)) },
+            choices = { modifier ->
+                RhythmGridView(
+                    modifier = modifier,
+                    question = data.question,
+                    isReady = data.phase == Phase.READY,
+                    isEditable = data.phase == Phase.ANSWERING,
+                    markOf = data::markOf,
+                    onClickCell = { sendIntent(RhythmTestIntent.OnClickCell(it)) },
+                )
+            },
+            aboveChoices = if (data.phase == Phase.READY) {
+                { LevelChipsView(selected = data.level, onSelect = { sendIntent(RhythmTestIntent.OnSelectLevel(it)) }) }
+            } else {
+                null
+            },
+        )
+        data.sounding?.countdown?.let { CountdownView(modifier = Modifier.align(Alignment.Center), countdown = it) }
+    }
 }
 
 private val RhythmTestUiState.statusTitle: String

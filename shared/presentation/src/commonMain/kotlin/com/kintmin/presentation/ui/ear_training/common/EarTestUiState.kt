@@ -23,5 +23,6 @@ interface EarTestUiState {
         GRADED,
     }
 
-    data class Sounding(val part: EarTestPart, val isLeadIn: Boolean)
+    /** [countdown] 은 예비 박의 남은 수다. 문제가 시작하는 박이면 0 이다. */
+    data class Sounding(val part: EarTestPart, val isLeadIn: Boolean, val countdown: Int? = null)
 }

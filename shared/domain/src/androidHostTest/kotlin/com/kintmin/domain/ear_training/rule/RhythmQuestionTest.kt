@@ -88,4 +88,16 @@ class RhythmQuestionTest {
             )
         }
     }
+
+    @Test
+    fun `예비 박마다 남은 수를 세고 리듬이 시작하는 박에 0이 되며 풀이에서는 두 번 센다`() {
+        questions.values.map { it.first() }.forEach { question ->
+            fun countdownsOf(sound: EarTestSound, bars: Int) =
+                List(bars * RhythmQuestion.BEATS) { sound.countdownAt(sound.score.msOf(it * TICKS_PER_BEAT)) }
+
+            val counted = listOf(4, 3, 2, 1, 0, null, null, null)
+            assertEquals(counted, countdownsOf(question.sound, bars = 2))
+            assertEquals(counted + counted, countdownsOf(question.soundOfComparison(question.answer), bars = 4))
+        }
+    }
 }
