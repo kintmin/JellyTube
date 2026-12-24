@@ -3,10 +3,10 @@ package com.kintmin.presentation.ui.ear_training.pitch_test
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.PitchQuestion
 import com.kintmin.domain.ear_training.rule.keys
+import com.kintmin.presentation.ui.ear_training.common.AnswerMark
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Sounding
-import com.kintmin.presentation.ui.ear_training.common.PianoKeyState
 
 /** 건반은 도에서 센 반음 수(0~11)로 부른다. */
 data class PitchTestUiState(
@@ -34,11 +34,11 @@ data class PitchTestUiState(
             else -> listOf(EarTestPart.WHOLE)
         }
 
-    fun keyStateOf(key: Int): PianoKeyState = when {
-        key !in test.keys -> PianoKeyState.EXCLUDED
-        phase != Phase.GRADED -> if (key in chosenKeys) PianoKeyState.CHOSEN else PianoKeyState.IDLE
-        key in question.answer -> if (key in chosenKeys) PianoKeyState.HIT else PianoKeyState.MISSED
-        key in chosenKeys -> PianoKeyState.WRONG
-        else -> PianoKeyState.IDLE
+    fun keyStateOf(key: Int): AnswerMark = when {
+        key !in test.keys -> AnswerMark.EXCLUDED
+        phase != Phase.GRADED -> if (key in chosenKeys) AnswerMark.CHOSEN else AnswerMark.IDLE
+        key in question.answer -> if (key in chosenKeys) AnswerMark.HIT else AnswerMark.MISSED
+        key in chosenKeys -> AnswerMark.WRONG
+        else -> AnswerMark.IDLE
     }
 }

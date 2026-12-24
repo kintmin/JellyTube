@@ -10,8 +10,8 @@ import com.kintmin.domain.ear_training.rule.soundOfKey
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.ui.ear_training.common.AnswerMark
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
-import com.kintmin.presentation.ui.ear_training.common.PianoKeyState
 import com.kintmin.presentation.ui.ear_training.pitch_test.navigation.PitchTestScreenRoute
 import io.mockk.every
 import io.mockk.mockk
@@ -157,9 +157,9 @@ class PitchTestViewModelTest {
         assertFalse(viewModel.state.isCorrect)
         assertEquals(2, viewModel.state.gradedCount)
         assertEquals(1, viewModel.state.correctCount)
-        assertEquals(PianoKeyState.WRONG, viewModel.state.keyStateOf(wrong))
-        assertEquals(PianoKeyState.HIT, viewModel.state.keyStateOf(answer.first()))
-        assertEquals(PianoKeyState.MISSED, viewModel.state.keyStateOf(answer.last()))
+        assertEquals(AnswerMark.WRONG, viewModel.state.keyStateOf(wrong))
+        assertEquals(AnswerMark.HIT, viewModel.state.keyStateOf(answer.first()))
+        assertEquals(AnswerMark.MISSED, viewModel.state.keyStateOf(answer.last()))
     }
 
     @Test

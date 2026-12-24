@@ -12,6 +12,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.ear_training.model.PitchTest
 import com.kintmin.domain.ear_training.rule.BASS_LINE_LENGTH
+import com.kintmin.domain.ear_training.rule.PROGRESSION_LENGTH
 import com.kintmin.presentation.component.core.list.ActionRow
 import com.kintmin.presentation.component.core.list.ActionRowNavigateIcon
 import com.kintmin.presentation.component.core.list.SectionHeader
@@ -21,7 +22,9 @@ import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
 fun EarTrainingScreen(
     navigateToBack: () -> Unit,
     navigateToPitchTest: (PitchTest) -> Unit,
+    navigateToChordKindTest: () -> Unit,
     navigateToBassLineTest: () -> Unit,
+    navigateToProgressionTest: () -> Unit,
 ) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -34,11 +37,21 @@ fun EarTrainingScreen(
                     TestRow(title = test.amountName, summary = test.summary, onClick = { navigateToPitchTest(test) })
                 }
             }
-            SectionHeader(text = CHORD_PROGRESSION_NAME, showDivider = true)
+            SectionHeader(text = CHORD_LISTENING_NAME, showDivider = true)
+            TestRow(
+                title = CHORD_KIND_TEST_NAME,
+                summary = "화음 하나를 듣고 장3화음, 단3화음 같은 종류를 맞힙니다",
+                onClick = navigateToChordKindTest,
+            )
             TestRow(
                 title = BASS_LINE_TEST_NAME,
                 summary = "이어지는 화음 ${BASS_LINE_LENGTH}개에서 가장 낮은 음의 움직임을 맞힙니다",
                 onClick = navigateToBassLineTest,
+            )
+            TestRow(
+                title = PROGRESSION_TEST_NAME,
+                summary = "이어지는 화음 ${PROGRESSION_LENGTH}개가 그 조의 몇 번째 화음인지 맞힙니다",
+                onClick = navigateToProgressionTest,
             )
         }
     }
@@ -57,5 +70,13 @@ private fun TestRow(title: String, summary: String, onClick: () -> Unit) {
 @Preview
 @Composable
 private fun EarTrainingScreenPreview() {
-    JellyTubeTheme { EarTrainingScreen(navigateToBack = {}, navigateToPitchTest = {}, navigateToBassLineTest = {}) }
+    JellyTubeTheme {
+        EarTrainingScreen(
+            navigateToBack = {},
+            navigateToPitchTest = {},
+            navigateToChordKindTest = {},
+            navigateToBassLineTest = {},
+            navigateToProgressionTest = {},
+        )
+    }
 }

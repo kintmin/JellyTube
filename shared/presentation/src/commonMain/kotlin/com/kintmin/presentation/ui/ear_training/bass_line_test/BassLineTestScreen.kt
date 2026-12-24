@@ -9,10 +9,14 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.ear_training.model.BassLineQuestion
 import com.kintmin.domain.ear_training.rule.BASS_LINE_LENGTH
+import com.kintmin.musictheory.PitchName
+import com.kintmin.presentation.extension.label
 import com.kintmin.presentation.ui.ear_training.BASS_LINE_TEST_NAME
-import com.kintmin.presentation.ui.ear_training.CHORD_PROGRESSION_NAME
+import com.kintmin.presentation.ui.ear_training.CHORD_LISTENING_NAME
+import com.kintmin.presentation.ui.ear_training.common.AnswerSlotsView
 import com.kintmin.presentation.ui.ear_training.common.EarTestScaffold
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
+import com.kintmin.presentation.ui.ear_training.common.PianoAnswerView
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -31,19 +35,32 @@ fun BassLineTestScreen(
 ) {
     EarTestScaffold(
         title = BASS_LINE_TEST_NAME,
-        overline = CHORD_PROGRESSION_NAME,
+        overline = CHORD_LISTENING_NAME,
         data = data,
         statusTitle = data.statusTitle,
         statusDescription = data.statusDescription,
-        keyStateOf = data::keyStateOf,
         onClickBack = navigateToBack,
         onClickProceed = { sendIntent(BassLineTestIntent.OnClickProceed) },
         onClickPart = { sendIntent(BassLineTestIntent.OnClickListen(it)) },
-        onClickKey = { sendIntent(BassLineTestIntent.OnClickKey(it)) },
-        answer = if (data.phase == Phase.READY) {
+        choices = { modifier ->
+            PianoAnswerView(
+                modifier = modifier,
+                keyStateOf = data::keyStateOf,
+                enabled = data.phase != Phase.READY,
+                onClickKey = { sendIntent(BassLineTestIntent.OnClickKey(it)) },
+            )
+        },
+        aboveChoices = if (data.phase == Phase.READY) {
             null
         } else {
-            { AnswerSlotsView(slots = data.slots, onClickSlot = { sendIntent(BassLineTestIntent.OnClickSlot(it)) }) }
+            {
+                AnswerSlotsView(
+                    slots = data.slots,
+                    noun = "음",
+                    nameOf = { it.keyName },
+                    onClickSlot = { sendIntent(BassLineTestIntent.OnClickSlot(it)) },
+                )
+            }
         },
     )
 }
@@ -70,6 +87,8 @@ private val BassLineTestUiState.statusDescription: String
             "${result}풀이는 낮은 음만 먼저, 그다음 화음과 함께 들려줍니다. 건반을 눌러 소리를 견줘 보세요."
         }
     }
+
+private val Int.keyName: String get() = PitchName.COMMON[this].label
 
 @Preview
 @Composable

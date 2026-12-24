@@ -27,10 +27,14 @@ import com.kintmin.presentation.ui.chord_studio.navigation.chordStudioScreen
 import com.kintmin.presentation.ui.chord_studio.navigation.navigateToChordStudioScreen
 import com.kintmin.presentation.ui.ear_training.bass_line_test.navigation.bassLineTestScreen
 import com.kintmin.presentation.ui.ear_training.bass_line_test.navigation.navigateToBassLineTestScreen
+import com.kintmin.presentation.ui.ear_training.chord_kind_test.navigation.chordKindTestScreen
+import com.kintmin.presentation.ui.ear_training.chord_kind_test.navigation.navigateToChordKindTestScreen
 import com.kintmin.presentation.ui.ear_training.navigation.earTrainingScreen
 import com.kintmin.presentation.ui.ear_training.navigation.navigateToEarTrainingScreen
 import com.kintmin.presentation.ui.ear_training.pitch_test.navigation.navigateToPitchTestScreen
 import com.kintmin.presentation.ui.ear_training.pitch_test.navigation.pitchTestScreen
+import com.kintmin.presentation.ui.ear_training.progression_test.navigation.navigateToProgressionTestScreen
+import com.kintmin.presentation.ui.ear_training.progression_test.navigation.progressionTestScreen
 import com.kintmin.presentation.ui.melody_edit.navigation.melodyEditScreen
 import com.kintmin.presentation.ui.melody_edit.navigation.navigateToMelodyEditScreen
 import com.kintmin.presentation.ui.karaoke_pitch_edit.navigation.karaokePitchEditScreen
@@ -412,14 +416,26 @@ fun MainNavHost(
             navigateToPitchTest = { test ->
                 navController.navigateToPitchTestScreen(test, singleTopRestoring)
             },
+            navigateToChordKindTest = {
+                navController.navigateToChordKindTestScreen(singleTopRestoring)
+            },
             navigateToBassLineTest = {
                 navController.navigateToBassLineTestScreen(singleTopRestoring)
+            },
+            navigateToProgressionTest = {
+                navController.navigateToProgressionTestScreen(singleTopRestoring)
             },
         )
         pitchTestScreen(
             navigateToBack = { navController.popBackStack() },
         )
+        chordKindTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
         bassLineTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        progressionTestScreen(
             navigateToBack = { navController.popBackStack() },
         )
         karaokePitchScreen(

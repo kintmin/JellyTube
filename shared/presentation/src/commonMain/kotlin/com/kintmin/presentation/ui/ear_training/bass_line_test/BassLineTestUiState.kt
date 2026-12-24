@@ -4,10 +4,11 @@ import com.kintmin.domain.ear_training.model.BassLineQuestion
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.rule.BASS_LINE_KEYS
 import com.kintmin.domain.ear_training.rule.BASS_LINE_LENGTH
+import com.kintmin.presentation.ui.ear_training.common.AnswerMark
+import com.kintmin.presentation.ui.ear_training.common.AnswerSlot
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Sounding
-import com.kintmin.presentation.ui.ear_training.common.PianoKeyState
 
 /** 건반은 도에서 센 반음 수(0~11)로 부른다. [chosenKeys] 의 비운 칸은 null 이다. */
 data class BassLineTestUiState(
@@ -37,15 +38,12 @@ data class BassLineTestUiState(
     /** 다음에 누른 건반이 들어갈 칸. */
     val nextSlot: Int? get() = chosenKeys.indexOf(null).takeIf { phase == Phase.ANSWERING && it >= 0 }
 
-    val slots: List<AnswerSlot>
+    val slots: List<AnswerSlot<Int>>
         get() = chosenKeys.mapIndexed { index, key ->
-            AnswerSlot(key = key, isNext = index == nextSlot, answer = question.answer[index].takeIf { phase == Phase.GRADED })
+            AnswerSlot(choice = key, isNext = index == nextSlot, answer = question.answer[index].takeIf { phase == Phase.GRADED })
         }
 
-    fun keyStateOf(key: Int): PianoKeyState = if (key in BASS_LINE_KEYS) PianoKeyState.IDLE else PianoKeyState.EXCLUDED
-
-    /** [answer] 는 채점하기 전이면 null 이다. */
-    data class AnswerSlot(val key: Int?, val isNext: Boolean = false, val answer: Int? = null)
+    fun keyStateOf(key: Int): AnswerMark = if (key in BASS_LINE_KEYS) AnswerMark.IDLE else AnswerMark.EXCLUDED
 
     companion object {
         val EMPTY_KEYS: List<Int?> = List(BASS_LINE_LENGTH) { null }

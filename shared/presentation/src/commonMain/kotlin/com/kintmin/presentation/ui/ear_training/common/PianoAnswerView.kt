@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -52,6 +53,7 @@ import com.kintmin.presentation.component.piano.pianoWhiteKey
 import com.kintmin.presentation.component.piano.pianoWrongKey
 import com.kintmin.presentation.extension.label
 
+private val KEYBOARD_MAX_HEIGHT = 220.dp
 private const val BLACK_KEY_HEIGHT_RATIO = 0.6f
 private val KEY_GAP = 2.dp
 
@@ -62,16 +64,18 @@ private val BLACK_KEY_TOUCH_MARGIN = 4.dp
 private const val MAX_WHITE_LABEL_FONT_SCALE = 1.3f
 private const val MAX_BLACK_LABEL_FONT_SCALE = 1f
 
-/** 답을 고르는 한 옥타브 건반. 높이는 [modifier] 가 정한다. */
+/** 답을 고르는 한 옥타브 건반. */
 @Composable
 internal fun PianoAnswerView(
-    keyStateOf: (Int) -> PianoKeyState,
+    keyStateOf: (Int) -> AnswerMark,
     enabled: Boolean,
     onClickKey: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(
         modifier = modifier
+            .heightIn(max = KEYBOARD_MAX_HEIGHT)
+            .fillMaxHeight()
             .alpha(if (enabled) 1f else DISABLED_CONTENT_ALPHA)
             .semantics { isTraversalGroup = true },
     ) {
@@ -100,7 +104,7 @@ internal fun PianoAnswerView(
 @Composable
 private fun PianoAnswerKey(
     key: Int,
-    state: PianoKeyState,
+    state: AnswerMark,
     enabled: Boolean,
     horizontalPadding: Dp,
     onClick: () -> Unit,
@@ -108,23 +112,23 @@ private fun PianoAnswerKey(
 ) {
     val name = PitchName.COMMON[key].label
     val fill = when (state) {
-        PianoKeyState.IDLE -> if (key.isWhiteKey) pianoWhiteKey else pianoBlackKey
-        PianoKeyState.CHOSEN, PianoKeyState.HIT, PianoKeyState.MISSED -> pianoPressedKey
-        PianoKeyState.WRONG -> pianoWrongKey
-        PianoKeyState.EXCLUDED -> pianoDisabledBlackKey
+        AnswerMark.IDLE -> if (key.isWhiteKey) pianoWhiteKey else pianoBlackKey
+        AnswerMark.CHOSEN, AnswerMark.HIT, AnswerMark.MISSED -> pianoPressedKey
+        AnswerMark.WRONG -> pianoWrongKey
+        AnswerMark.EXCLUDED -> pianoDisabledBlackKey
     }
-    val isDark = state == PianoKeyState.WRONG || state == PianoKeyState.IDLE && !key.isWhiteKey
+    val isDark = state == AnswerMark.WRONG || state == AnswerMark.IDLE && !key.isWhiteKey
     val content = if (isDark) pianoWhiteKey else pianoBlackKey
     val shape = MaterialTheme.shapes.extraSmall
     Box(
         modifier = modifier
             .semantics {
                 contentDescription = name
-                selected = state == PianoKeyState.CHOSEN || state == PianoKeyState.HIT || state == PianoKeyState.WRONG
+                selected = state == AnswerMark.CHOSEN || state == AnswerMark.HIT || state == AnswerMark.WRONG
                 state.description?.let { stateDescription = it }
                 traversalIndex = key.toFloat()
             }
-            .clickable(enabled = enabled && state != PianoKeyState.EXCLUDED, role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled && state != AnswerMark.EXCLUDED, role = Role.Button, onClick = onClick)
             .padding(horizontal = horizontalPadding),
     ) {
         // 테두리를 남기지 않으면 눌린 검은건반이 옆의 눌린 흰건반과 한 덩어리로 보인다.
@@ -141,14 +145,14 @@ private fun PianoAnswerKey(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 val mark = when (state) {
-                    PianoKeyState.HIT -> Icons.Rounded.Check
-                    PianoKeyState.WRONG -> Icons.Rounded.Close
+                    AnswerMark.HIT -> Icons.Rounded.Check
+                    AnswerMark.WRONG -> Icons.Rounded.Close
                     else -> null
                 }
                 if (mark != null) {
                     Icon(modifier = Modifier.size(20.dp), imageVector = mark, contentDescription = null, tint = content)
                 }
-                if (state != PianoKeyState.EXCLUDED) {
+                if (state != AnswerMark.EXCLUDED) {
                     val density = LocalDensity.current
                     val maxFontScale = if (key.isWhiteKey) MAX_WHITE_LABEL_FONT_SCALE else MAX_BLACK_LABEL_FONT_SCALE
                     val labelDensity = Density(density.density, density.fontScale.coerceAtMost(maxFontScale))
@@ -167,13 +171,13 @@ private fun PianoAnswerKey(
     }
 }
 
-private val PianoKeyState.description: String?
+private val AnswerMark.description: String?
     get() = when (this) {
-        PianoKeyState.IDLE, PianoKeyState.CHOSEN -> null
-        PianoKeyState.HIT -> "맞힌 음"
-        PianoKeyState.MISSED -> "놓친 정답"
-        PianoKeyState.WRONG -> "틀린 답"
-        PianoKeyState.EXCLUDED -> "나오지 않는 음"
+        AnswerMark.IDLE, AnswerMark.CHOSEN -> null
+        AnswerMark.HIT -> "맞힌 음"
+        AnswerMark.MISSED -> "놓친 정답"
+        AnswerMark.WRONG -> "틀린 답"
+        AnswerMark.EXCLUDED -> "나오지 않는 음"
     }
 
 @Preview
@@ -184,10 +188,10 @@ private fun PianoAnswerViewPreview() {
             modifier = Modifier.fillMaxWidth().height(220.dp),
             keyStateOf = {
                 when (it) {
-                    2 -> PianoKeyState.HIT
-                    3 -> PianoKeyState.WRONG
-                    5 -> PianoKeyState.MISSED
-                    else -> PianoKeyState.IDLE
+                    2 -> AnswerMark.HIT
+                    3 -> AnswerMark.WRONG
+                    5 -> AnswerMark.MISSED
+                    else -> AnswerMark.IDLE
                 }
             },
             enabled = true,
