@@ -9,19 +9,15 @@ import com.kintmin.domain.chord_studio.model.TuneContour
 import com.kintmin.domain.chord_studio.model.TuneForm
 import com.kintmin.domain.chord_studio.model.TuneRhythm
 
-/** 한 번에 들려주는 가락의 수. */
-private const val TUNE_COUNT = 6
-
 /**
- * [sample] 위에 얹을 가락 여섯. [feeling] 에 어울리는 리듬과 굴곡을 번갈아 짝지어 서로 다르고, null 이면 가리지 않는다. [round] 를
- * 바꾸면 다른 여섯이 나온다.
+ * [sample] 위에 얹을 가락을 서로 다르게 들리는 것만 [count] 개까지. [feeling] 에 어울리는 리듬과 굴곡을 번갈아 짝짓고, null 이면
+ * 가리지 않는다. [count] 를 늘리면 앞의 것은 그대로 두고 뒤에 잇는다.
  */
-fun recommendTunes(sample: ChordSample.Varied, placement: ChordPlacement?, feeling: ChordFeeling?, round: Int): List<Tune> {
+fun recommendTunes(sample: ChordSample.Varied, placement: ChordPlacement?, feeling: ChordFeeling?, count: Int): List<Tune> {
     val rhythms = feeling?.tuneRhythms ?: TuneRhythm.entries
     val contours = feeling?.tuneContours ?: TuneContour.entries
     val played = sample.playedUnderTune(placement)
-    return List(TUNE_COUNT) {
-        val index = round * TUNE_COUNT + it
+    val drafts = (0 until rhythms.size * contours.size * TuneForm.entries.size).asSequence().map { index ->
         val shape = Tune(
             skeleton = emptyList(),
             rhythm = rhythms[index % rhythms.size],
@@ -31,6 +27,7 @@ fun recommendTunes(sample: ChordSample.Varied, placement: ChordPlacement?, feeli
         )
         played.draw(shape, placement?.lastTuneKey, seed = index)
     }
+    return drafts.distinctBy { played.sing(it).notes }.take(count).toList()
 }
 
 /** 굴곡을 바꾼 [tune] 의 뼈대를 새로 그린다. */

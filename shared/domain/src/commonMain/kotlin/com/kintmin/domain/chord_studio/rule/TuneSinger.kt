@@ -62,18 +62,21 @@ internal fun VoicedProgression.sing(tune: Tune, bars: List<TuneBar>, isSwung: Bo
         TuneOrnament.NORMAL -> easiestLine(places)
         TuneOrnament.RICH -> easiestLine(places).filledIn(places)
     }
+    val stepTicks = if (isSwung) SWUNG_STEPS else STRAIGHT_STEPS
     return SungTune(
-        notes = NoteWriter(offset = 0).apply { notes.forEach { play(it, if (isSwung) SWUNG_STEPS else STRAIGHT_STEPS) } }.upper,
+        notes = NoteWriter(offset = 0).apply { notes.forEach { play(it, stepTicks, tune.rhythm.isStaccato) } }.upper,
         skeleton = bars.zip(skeleton) { bar, key -> SkeletonNote(bar.startTick, bar.endTick, key, bar.choices, bar.chord.source) },
     )
 }
 
-private fun NoteWriter.play(note: TuneNote, stepTicks: List<Int>) {
+/** 스타카토는 한 박보다 짧은 음을 적힌 길이의 절반만 울린다. */
+private fun NoteWriter.play(note: TuneNote, stepTicks: List<Int>, isStaccato: Boolean) {
     fun tickOf(step: Int) = note.bar.startTick + step / STEPS_IN_BEAT * BEAT + stepTicks[step % STEPS_IN_BEAT]
     val start = tickOf(note.start)
     val length = tickOf(note.end) - start
     val velocity = if (note.start == 0) ACCENT else if (note.bar.isStrong(note.start)) STRONG else NORMAL
-    play(start, length, note.key, velocity, gap = minOf(RELEASE, length / 2))
+    val isShort = isStaccato && note.length < STEPS_IN_BEAT
+    play(start, length, note.key, velocity, gap = if (isShort) length / 2 else minOf(RELEASE, length / 2))
 }
 
 private fun VoicedProgression.placesOf(tune: Tune, bars: List<TuneBar>, skeleton: List<Int>): List<TunePlace> {

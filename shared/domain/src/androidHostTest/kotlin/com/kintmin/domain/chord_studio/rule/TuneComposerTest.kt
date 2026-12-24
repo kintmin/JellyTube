@@ -53,20 +53,30 @@ class TuneComposerTest {
         checkNotNull(singTune(copy(tune = tune), placement))
 
     private fun ChordSample.Varied.tunes(placement: ChordPlacement? = null): List<Tune> =
-        recommendTunes(this, placement, feeling = null, round = 0)
+        recommendTunes(this, placement, feeling = null, count = 6)
 
     private val SungTune.keys: List<Int> get() = skeleton.map { it.midi }
 
     private fun chordOf(root: PitchLetter, kind: ChordKind = ChordKind.MAJOR) = Chord(PitchName(root), kind)
 
     @Test
-    fun `느낌마다 서로 다른 여섯을 권하고, 다시 권하면 다른 여섯이다`() {
+    fun `느낌마다 서로 다르게 들리는 것을 권하고, 더 달라고 하면 앞의 것 뒤에 잇는다`() {
         val sample = sampleOf(longOnes.first())
         (listOf(null) + ChordFeeling.entries).forEach { feeling ->
-            val (first, second) = List(2) { round -> recommendTunes(sample, placement = null, feeling, round) }
+            val (first, more) = listOf(6, 12).map { count -> recommendTunes(sample, placement = null, feeling, count) }
 
-            assertEquals("$feeling", 6, first.map { sample.sing(it).notes }.distinct().size)
-            assertEquals("$feeling", emptySet<Tune>(), first.toSet() intersect second.toSet())
+            assertEquals("$feeling", first, more.take(6))
+            assertEquals("$feeling", 12, more.map { sample.sing(it).notes }.distinct().size)
+        }
+    }
+
+    @Test
+    fun `화음이 하나뿐이라 모양을 바꿔도 같은 소리가 되는 것은 한 번만 권한다`() {
+        val sample = sampleOf(progressionOf(listOf(chordOf(PitchLetter.C))))
+        ChordFeeling.entries.forEach { feeling ->
+            val heard = recommendTunes(sample, placement = null, feeling, count = 100).map { sample.sing(it).notes }
+
+            assertEquals("$feeling", heard.distinct(), heard)
         }
     }
 

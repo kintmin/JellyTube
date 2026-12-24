@@ -11,9 +11,12 @@ internal fun TuneForm.partsFor(barCount: Int): List<TunePart> = (0 until barCoun
 
 private const val BARS_IN_FORM = 8
 
+/** 이보다 짧은 가락은 어느 짜임으로 불러도 같다. */
+const val MIN_BARS_IN_FORM = 4
+
 private fun TuneForm.partsOf(barCount: Int): List<TunePart> {
     val phrase = listOf(TunePart.IDEA, TunePart.IDEA_ANSWER, TunePart.CONTRAST)
-    if (barCount < 4) return phrase.take(barCount - 1) + TunePart.CLOSE
+    if (barCount < MIN_BARS_IN_FORM) return phrase.take(barCount - 1) + TunePart.CLOSE
     return when (this) {
         TuneForm.PERIOD -> {
             val question = (barCount + 1) / 2
@@ -43,6 +46,8 @@ internal fun TuneRhythm.figureIn(bar: TuneBar, part: TunePart, isFlipped: Boolea
     val figure = (if (bar.hasFourBeats) figuresInFour else figuresInThree)[part.ordinal].take(bar.stepCount)
     return if (isFlipped && part < TunePart.CONTRAST) figure.map { FLIPPED[it] ?: it }.joinToString("") else figure
 }
+
+internal val TuneRhythm.isStaccato: Boolean get() = this == TuneRhythm.BOUNCE || this == TuneRhythm.SNEAK
 
 private val FLIPPED = mapOf('u' to 'd', 'd' to 'u', 'H' to 'L', 'L' to 'H')
 

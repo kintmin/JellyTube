@@ -31,7 +31,7 @@ class ChordPlacerTest {
     /** 가락까지 얹어 친 것. */
     private fun performWithTune(song: MelodyScore? = null): ChordPerformance {
         val sample = ChordSample.Varied(progression, ChordVariation())
-        val tune = recommendTunes(sample, song?.atStart(), feeling = null, round = 0).first()
+        val tune = recommendTunes(sample, song?.atStart(), feeling = null, count = 1).first()
         return performChords(sample.copy(tune = tune), ChordPattern.BLOCK, MelodyInstrument.ARPEGGIO, placement = song?.atStart())
     }
 
