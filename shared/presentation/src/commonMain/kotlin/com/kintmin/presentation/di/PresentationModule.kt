@@ -16,6 +16,7 @@ import com.kintmin.presentation.ui.audio_add.AudioAddViewModel
 import com.kintmin.presentation.ui.audio_add.melody_shelf.MelodyShelfViewModel
 import com.kintmin.presentation.ui.audio_edit.AudioEditViewModel
 import com.kintmin.presentation.ui.chord_studio.ChordStudioViewModel
+import com.kintmin.presentation.ui.ear_training.bass_line_test.BassLineTestViewModel
 import com.kintmin.presentation.ui.ear_training.pitch_test.PitchTestViewModel
 import com.kintmin.presentation.ui.melody_edit.MelodyEditViewModel
 import com.kintmin.presentation.ui.melody_edit.material.MelodyMaterialLoader
@@ -128,6 +129,7 @@ val presentationModule: Module = module {
     }
     viewModelOf(::ChordStudioViewModel)
     viewModelOf(::PitchTestViewModel)
+    viewModelOf(::BassLineTestViewModel)
     viewModelOf(::MelodyShelfViewModel)
     factoryOf(::MelodyMaterialLoader)
     viewModelOf(::MelodySongPickerViewModel)

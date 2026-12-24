@@ -3,15 +3,15 @@ package com.kintmin.presentation.ui.ear_training.pitch_test
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
 import com.kintmin.domain.ear_training.model.PitchTest
-import com.kintmin.domain.ear_training.model.PitchTestPart
+import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.rule.keys
 import com.kintmin.domain.ear_training.rule.soundOf
 import com.kintmin.domain.ear_training.rule.soundOfKey
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.port.playback.PlaybackController
-import com.kintmin.presentation.ui.ear_training.pitch_test.PitchTestUiState.KeyState
-import com.kintmin.presentation.ui.ear_training.pitch_test.PitchTestUiState.Phase
+import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
+import com.kintmin.presentation.ui.ear_training.common.PianoKeyState
 import com.kintmin.presentation.ui.ear_training.pitch_test.navigation.PitchTestScreenRoute
 import io.mockk.every
 import io.mockk.mockk
@@ -83,7 +83,7 @@ class PitchTestViewModelTest {
         viewModel.proceed()
 
         verify { playbackController.pause() }
-        assertEquals(viewModel.state.question.soundOf(PitchTestPart.WHOLE).score, playedScore)
+        assertEquals(viewModel.state.question.soundOf(EarTestPart.WHOLE).score, playedScore)
     }
 
     @Test
@@ -157,9 +157,9 @@ class PitchTestViewModelTest {
         assertFalse(viewModel.state.isCorrect)
         assertEquals(2, viewModel.state.gradedCount)
         assertEquals(1, viewModel.state.correctCount)
-        assertEquals(KeyState.WRONG, viewModel.state.keyStateOf(wrong))
-        assertEquals(KeyState.HIT, viewModel.state.keyStateOf(answer.first()))
-        assertEquals(KeyState.MISSED, viewModel.state.keyStateOf(answer.last()))
+        assertEquals(PianoKeyState.WRONG, viewModel.state.keyStateOf(wrong))
+        assertEquals(PianoKeyState.HIT, viewModel.state.keyStateOf(answer.first()))
+        assertEquals(PianoKeyState.MISSED, viewModel.state.keyStateOf(answer.last()))
     }
 
     @Test

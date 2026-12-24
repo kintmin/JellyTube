@@ -11,13 +11,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.ear_training.model.PitchTest
+import com.kintmin.domain.ear_training.rule.BASS_LINE_LENGTH
 import com.kintmin.presentation.component.core.list.ActionRow
 import com.kintmin.presentation.component.core.list.ActionRowNavigateIcon
 import com.kintmin.presentation.component.core.list.SectionHeader
 import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
 
 @Composable
-fun EarTrainingScreen(navigateToBack: () -> Unit, navigateToPitchTest: (PitchTest) -> Unit) {
+fun EarTrainingScreen(
+    navigateToBack: () -> Unit,
+    navigateToPitchTest: (PitchTest) -> Unit,
+    navigateToBassLineTest: () -> Unit,
+) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = { DetailTopAppBar(title = "음감 테스트", onClickBack = navigateToBack) },
@@ -26,20 +31,31 @@ fun EarTrainingScreen(navigateToBack: () -> Unit, navigateToPitchTest: (PitchTes
             PitchTest.entries.groupBy { it.senseName }.entries.forEachIndexed { index, (senseName, tests) ->
                 SectionHeader(text = senseName, showDivider = index > 0)
                 tests.forEach { test ->
-                    ActionRow(
-                        title = test.amountName,
-                        description = test.summary,
-                        onClick = { navigateToPitchTest(test) },
-                        trailing = { ActionRowNavigateIcon(contentDescription = null) },
-                    )
+                    TestRow(title = test.amountName, summary = test.summary, onClick = { navigateToPitchTest(test) })
                 }
             }
+            SectionHeader(text = CHORD_PROGRESSION_NAME, showDivider = true)
+            TestRow(
+                title = BASS_LINE_TEST_NAME,
+                summary = "이어지는 화음 ${BASS_LINE_LENGTH}개에서 가장 낮은 음의 움직임을 맞힙니다",
+                onClick = navigateToBassLineTest,
+            )
         }
     }
+}
+
+@Composable
+private fun TestRow(title: String, summary: String, onClick: () -> Unit) {
+    ActionRow(
+        title = title,
+        description = summary,
+        onClick = onClick,
+        trailing = { ActionRowNavigateIcon(contentDescription = null) },
+    )
 }
 
 @Preview
 @Composable
 private fun EarTrainingScreenPreview() {
-    JellyTubeTheme { EarTrainingScreen(navigateToBack = {}, navigateToPitchTest = {}) }
+    JellyTubeTheme { EarTrainingScreen(navigateToBack = {}, navigateToPitchTest = {}, navigateToBassLineTest = {}) }
 }

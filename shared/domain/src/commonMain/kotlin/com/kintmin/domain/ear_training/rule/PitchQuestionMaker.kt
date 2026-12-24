@@ -12,9 +12,6 @@ import kotlin.random.Random
 /** 절대 음감 문제의 맨 아래 음이 놓이는 세 옥타브. 앞 문제가 어디든 한 옥타브 넘게 떨어진 자리가 모든 음에 남는다. */
 private val ABSOLUTE_RANGE = 48 until 48 + 3 * SEMITONES_PER_OCTAVE
 
-/** 상대 음감의 도가 놓이는 자리. 열두 조가 한 번씩 든다. */
-private val DO_RANGE = 55 until 55 + SEMITONES_PER_OCTAVE
-
 private val TRIADS = listOf(ChordKind.MAJOR, ChordKind.MINOR, ChordKind.DIMINISHED, ChordKind.AUGMENTED)
 
 /** 앞 문제 [previous] 의 기억으로 풀리지 않는 다음 문제. */

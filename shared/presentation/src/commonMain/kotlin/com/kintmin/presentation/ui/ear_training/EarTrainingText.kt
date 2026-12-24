@@ -2,6 +2,9 @@ package com.kintmin.presentation.ui.ear_training
 
 import com.kintmin.domain.ear_training.model.PitchTest
 
+internal const val CHORD_PROGRESSION_NAME = "화음 진행"
+internal const val BASS_LINE_TEST_NAME = "베이스 라인"
+
 internal val PitchTest.senseName: String get() = if (isRelative) "상대 음감" else "절대 음감"
 
 internal val PitchTest.amountName: String get() = if (isChord) "화음" else "한 음"
