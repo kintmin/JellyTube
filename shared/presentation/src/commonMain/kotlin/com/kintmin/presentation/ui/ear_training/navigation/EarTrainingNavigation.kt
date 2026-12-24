@@ -21,6 +21,7 @@ fun NavGraphBuilder.earTrainingScreen(
     navigateToBassLineTest: () -> Unit,
     navigateToProgressionTest: () -> Unit,
     navigateToMelodyChordTest: () -> Unit,
+    navigateToMelodyVariationTest: () -> Unit,
 ) {
     composable<EarTrainingScreenRoute> {
         EarTrainingScreen(
@@ -31,6 +32,7 @@ fun NavGraphBuilder.earTrainingScreen(
             navigateToBassLineTest = navigateToBassLineTest,
             navigateToProgressionTest = navigateToProgressionTest,
             navigateToMelodyChordTest = navigateToMelodyChordTest,
+            navigateToMelodyVariationTest = navigateToMelodyVariationTest,
         )
     }
 }
