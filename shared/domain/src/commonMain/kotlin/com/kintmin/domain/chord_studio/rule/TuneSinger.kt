@@ -60,7 +60,7 @@ internal fun VoicedProgression.sing(tune: Tune, bars: List<TuneBar>, isSwung: Bo
     val notes = when (tune.ornament) {
         TuneOrnament.SKELETON_ONLY -> skeletonNotesOf(places, bars, skeleton)
         TuneOrnament.NORMAL -> easiestLine(places)
-        TuneOrnament.RICH -> easiestLine(places).filledIn(places)
+        TuneOrnament.RICH -> easiestLine(places).let { line -> line.filledIn(places).takeIf { it != line } ?: line.ledIn(places) }
     }
     val stepTicks = if (isSwung) SWUNG_STEPS else STRAIGHT_STEPS
     return SungTune(
@@ -164,4 +164,17 @@ private fun List<TuneNote>.filledIn(places: List<TunePlace>): List<TuneNote> = f
         abs(hop) in 3..5 -> listOf(held, note.copy(start = held.end, length = 2, key = between))
         else -> listOf(held, note.copy(start = held.end, length = 1, key = between), note.copy(start = held.end + 1, length = 1))
     }
+}
+
+/** 채울 긴 음이 없는 리듬에서는 박마다 바로 앞 칸에서 이웃음을 짧게 거쳐 들어간다. 방금 부른 음과 같으면 건너편 이웃이다. */
+private fun List<TuneNote>.ledIn(places: List<TunePlace>): List<TuneNote> = flatMapIndexed { index, note ->
+    val next = getOrNull(index + 1)
+    val isTied = next != null && note.leadsTo(next)
+    if (next == null || next.start % STEPS_IN_BEAT != 0 || (isTied && note.length == 1)) return@flatMapIndexed listOf(note)
+    val notes = places[index + 1].notes
+    val neighbors = listOf(notes.lastOrNull { it < next.key }, notes.firstOrNull { it > next.key })
+    val key = (if (note.key > next.key) neighbors.asReversed() else neighbors).firstOrNull { it != null && it != note.key }
+        ?: return@flatMapIndexed listOf(note)
+    val (bar, end) = if (next.start == 0) note.bar to note.bar.stepCount else next.bar to next.start
+    listOf(if (isTied) note.copy(length = note.length - 1) else note, TuneNote(bar, start = end - 1, length = 1, key))
 }

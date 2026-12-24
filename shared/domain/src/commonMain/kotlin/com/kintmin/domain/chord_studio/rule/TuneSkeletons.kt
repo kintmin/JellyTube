@@ -11,6 +11,9 @@ private const val TUNE_CENTER = 70
 private const val HIGHEST_SKELETON_KEY = 83
 private const val DRAFT_COUNT = 30
 
+/** 이보다 짧은 가락은 맺는 음까지 갈 자리가 모자라, 굴곡을 바꿔도 뼈대가 거의 같다. */
+const val MIN_BARS_IN_CONTOUR = 3
+
 /** 여덟 마디 동안 뼈대가 [TUNE_CENTER] 에서 몇 반음 위로 가는가. */
 private val TuneContour.heights: List<Int>
     get() = when (this) {

@@ -137,6 +137,19 @@ class TuneComposerTest {
     }
 
     @Test
+    fun `어느 리듬이든 많이 꾸미면 뼈대는 그대로 두고 음을 더 넣는다`() = EMPTY_SONGS.forEach { song ->
+        val chords = listOf(PitchLetter.C, PitchLetter.F, PitchLetter.G, PitchLetter.C).map(::chordOf)
+        val sample = sampleOf(progressionOf(chords))
+        fun sing(tune: Tune, ornament: TuneOrnament) = sample.sing(tune.copy(ornament = ornament), song.atStart())
+
+        shapes.forEach { tune ->
+            val (normal, rich) = listOf(TuneOrnament.NORMAL, TuneOrnament.RICH).map { sing(tune, it) }
+            assertEquals("${song.beatsPerBar}박 $tune", normal.keys, rich.keys)
+            assertTrue("${song.beatsPerBar}박 $tune", rich.notes.size > normal.notes.size)
+        }
+    }
+
+    @Test
     fun `뼈대는 굴곡의 이름대로 움직인다`() {
         fun minor(root: PitchLetter) = chordOf(root, ChordKind.MINOR)
         val (c, f, g) = listOf(PitchLetter.C, PitchLetter.F, PitchLetter.G).map(::chordOf)
