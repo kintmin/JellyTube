@@ -2,7 +2,10 @@ package com.kintmin.presentation.ui.ear_training.pitch_test
 
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.PitchQuestion
-import com.kintmin.domain.ear_training.rule.keys
+import com.kintmin.domain.ear_training.model.PitchTest
+import com.kintmin.domain.ear_training.model.Tonality
+import com.kintmin.domain.ear_training.rule.keysIn
+import com.kintmin.domain.ear_training.rule.nextPitchQuestion
 import com.kintmin.presentation.ui.ear_training.common.AnswerMark
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
@@ -19,7 +22,7 @@ data class PitchTestUiState(
 ) : EarTestUiState {
     val test get() = question.test
 
-    override val hasLeadIn: Boolean get() = test.isRelative
+    override val leadInTonality: Tonality? get() = question.tonality.takeIf { test.isRelative }
 
     override val isCorrect: Boolean get() = chosenKeys == question.answer
 
@@ -35,10 +38,14 @@ data class PitchTestUiState(
         }
 
     fun keyStateOf(key: Int): AnswerMark = when {
-        key !in test.keys -> AnswerMark.EXCLUDED
+        key !in test.keysIn(question.tonality) -> AnswerMark.EXCLUDED
         phase != Phase.GRADED -> if (key in chosenKeys) AnswerMark.CHOSEN else AnswerMark.IDLE
         key in question.answer -> if (key in chosenKeys) AnswerMark.HIT else AnswerMark.MISSED
         key in chosenKeys -> AnswerMark.WRONG
         else -> AnswerMark.IDLE
+    }
+
+    companion object {
+        fun of(test: PitchTest, tonality: Tonality) = PitchTestUiState(nextPitchQuestion(test, tonality, previous = null))
     }
 }

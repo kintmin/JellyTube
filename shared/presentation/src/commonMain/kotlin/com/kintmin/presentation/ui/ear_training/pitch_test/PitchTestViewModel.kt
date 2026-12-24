@@ -5,7 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.ear_training.model.EarTestPart
-import com.kintmin.domain.ear_training.rule.keys
+import com.kintmin.domain.ear_training.model.Tonality
+import com.kintmin.domain.ear_training.rule.keysIn
 import com.kintmin.domain.ear_training.rule.nextPitchQuestion
 import com.kintmin.domain.ear_training.rule.soundOf
 import com.kintmin.domain.ear_training.rule.soundOfKey
@@ -29,7 +30,7 @@ class PitchTestViewModel(
 
     private val test = savedStateHandle.toRoute<PitchTestScreenRoute>().test
 
-    private val _uiState = MutableStateFlow(PitchTestUiState(nextPitchQuestion(test, previous = null)))
+    private val _uiState = MutableStateFlow(PitchTestUiState.of(test, Tonality.MAJOR))
     val uiState: StateFlow<PitchTestUiState> = _uiState.asStateFlow()
 
     private val player = EarTestPlayer(viewModelScope, melodyPlayer, playbackController) { sounding ->
@@ -48,6 +49,7 @@ class PitchTestViewModel(
 
     private fun handleIntent(intent: PitchTestIntent) {
         when (intent) {
+            is PitchTestIntent.OnSelectTonality -> selectTonality(intent.tonality)
             PitchTestIntent.OnClickProceed -> proceed()
             is PitchTestIntent.OnClickListen ->
                 if (_uiState.value.sounding?.part == intent.part) player.stop() else play(intent.part)
@@ -55,6 +57,10 @@ class PitchTestViewModel(
             is PitchTestIntent.OnClickKey -> clickKey(intent.key)
             PitchTestIntent.OnStop -> player.stop()
         }
+    }
+
+    private fun selectTonality(tonality: Tonality) {
+        if (_uiState.value.phase == Phase.READY) _uiState.value = PitchTestUiState.of(test, tonality)
     }
 
     private fun proceed() {
@@ -80,7 +86,7 @@ class PitchTestViewModel(
             Phase.GRADED -> {
                 _uiState.update {
                     it.copy(
-                        question = nextPitchQuestion(test, previous = it.question),
+                        question = nextPitchQuestion(test, it.question.tonality, previous = it.question),
                         phase = Phase.ANSWERING,
                         chosenKeys = emptySet(),
                     )
@@ -92,7 +98,7 @@ class PitchTestViewModel(
 
     private fun clickKey(key: Int) {
         val state = _uiState.value
-        if (key !in test.keys) return
+        if (key !in test.keysIn(state.question.tonality)) return
         when (state.phase) {
             Phase.READY -> Unit
             Phase.ANSWERING -> choose(key)
