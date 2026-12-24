@@ -88,18 +88,22 @@ internal fun voicedProgressionOf(
     val holdTick = if (placement == null && !isUnderTune) 2 * BEAT else beatsPerBar * BEAT
     val melodyBottom = placement?.melodyBottom ?: TUNE_BOTTOM.takeIf { isUnderTune }
 
-    fun progressionOf(tonic: Int, first: Set<Int>, place: (ChordVoicer) -> List<ChordVoices>): VoicedProgression {
-        val voicer = ChordVoicer(voicing, homeScaleOf(tonic, first), melodyBottom)
+    fun progressionOf(tonic: Int, scale: Set<Int>, place: (ChordVoicer) -> List<ChordVoices>): VoicedProgression {
+        val voicer = ChordVoicer(voicing, scale, melodyBottom)
         return VoicedProgression(place(voicer), tonic, voicer, random, beatsPerBar, holdTick)
     }
 
-    fun shaped(chords: List<List<Int>>) = progressionOf(chords.first().first() % SEMITONES_PER_OCTAVE, chords.first().toSet()) {
-        chords.mapIndexed { index, keys -> ChordVoices(VoicedKeys(keys.first(), keys.drop(1)), source = index, holdTick) }
+    fun shaped(chords: List<List<Int>>): VoicedProgression {
+        val tonic = chords.first().first() % SEMITONES_PER_OCTAVE
+        return progressionOf(tonic, homeScaleOf(tonic, chords.first().toSet())) {
+            chords.mapIndexed { index, keys -> ChordVoices(VoicedKeys(keys.first(), keys.drop(1)), source = index, holdTick) }
+        }
     }
 
     fun placed(progression: ChordProgression, from: Int = 0): VoicedProgression {
-        val first = progression.chords.first()
-        return progressionOf(first.root.pitchClass, first.pitchClasses) { voicer ->
+        val tonic = progression.tonic.pitchClass
+        val scale = progression.tonality?.pitchClasses ?: homeScaleOf(tonic, progression.chords.first().pitchClasses)
+        return progressionOf(tonic, scale) { voicer ->
             voicer.place(progression.allChords).drop(progression.preceding.size + from).mapIndexed { index, keys ->
                 ChordVoices(keys, source = index, holdTick, tones = progression.chords[from + index].pitchClasses)
             }

@@ -97,7 +97,7 @@ private val ChordText.description: String get() = "$term. $reason"
 private fun TuneOptionsViewPreview() {
     val tune = Tune(
         skeleton = listOf(76, 77, 74, 72),
-        startPitchClass = 0,
+        tonicPitchClass = 0,
         rhythm = TuneRhythm.TALK,
         contour = TuneContour.FALL,
         form = TuneForm.PERIOD,

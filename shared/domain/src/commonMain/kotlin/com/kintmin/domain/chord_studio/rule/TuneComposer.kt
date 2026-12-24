@@ -22,7 +22,7 @@ fun recommendTunes(sample: ChordSample.Varied, placement: ChordPlacement?, feeli
     val drafts = (0 until rhythms.size * contours.size * TuneForm.entries.size).asSequence().map { index ->
         val shape = Tune(
             skeleton = emptyList(),
-            startPitchClass = sample.startPitchClass,
+            tonicPitchClass = sample.tonicPitchClass,
             rhythm = rhythms[index % rhythms.size],
             contour = contours[(index + index / rhythms.size) % contours.size],
             form = TuneForm.entries[index / 2 % TuneForm.entries.size],
@@ -35,7 +35,7 @@ fun recommendTunes(sample: ChordSample.Varied, placement: ChordPlacement?, feeli
 
 /** 굴곡을 바꾼 [tune] 의 뼈대를 새로 그린다. */
 fun redrawTune(sample: ChordSample.Varied, placement: ChordPlacement?, tune: Tune): Tune =
-    sample.playedUnderTune(placement).draw(tune.copy(startPitchClass = sample.startPitchClass), placement?.lastTuneKey, seed = 0)
+    sample.playedUnderTune(placement).draw(tune.copy(tonicPitchClass = sample.tonicPitchClass), placement?.lastTuneKey, seed = 0)
 
 /** [bar] 번째 마디의 뼈대 음만 화음의 [steps] 번째 위 음으로 옮긴 가락. 갈 데가 없으면 null 이다. [sung] 은 옮기기 전에 부른 것이다. */
 fun ChordSample.Varied.movingSkeleton(sung: SungTune, bar: Int, steps: Int): Tune? {
@@ -51,16 +51,16 @@ fun ChordSample.Varied.movingSkeleton(sung: SungTune, bar: Int, steps: Int): Tun
 fun singTune(sample: ChordSample.Varied, placement: ChordPlacement?): SungTune? =
     sample.movedTune?.let(sample.playedUnderTune(placement)::sing)
 
-/** 그린 뒤에 바꾼 시작음만큼 옮긴 가락. 위와 아래 가운데 부를 수 있는 자리를 덜 벗어나는 쪽으로 간다. */
+/** 그린 뒤에 바뀐 으뜸음만큼 옮긴 가락. 위와 아래 가운데 부를 수 있는 자리를 덜 벗어나는 쪽으로 간다. */
 internal val ChordSample.Varied.movedTune: Tune?
     get() = tune?.let { tune ->
-        val up = (startPitchClass - tune.startPitchClass).mod(SEMITONES_PER_OCTAVE)
+        val up = (tonicPitchClass - tune.tonicPitchClass).mod(SEMITONES_PER_OCTAVE)
         val lift = listOf(up, up - SEMITONES_PER_OCTAVE)
             .minWith(compareBy({ lift -> tune.skeleton.count { it + lift !in TUNE_BOTTOM..TUNE_TOP } }, { abs(it) }))
-        tune.copy(skeleton = tune.skeleton.map { it + lift }, startPitchClass = startPitchClass)
+        tune.copy(skeleton = tune.skeleton.map { it + lift }, tonicPitchClass = tonicPitchClass)
     }
 
-private val ChordSample.Varied.startPitchClass: Int get() = progression.chords.first().root.pitchClass
+private val ChordSample.Varied.tonicPitchClass: Int get() = progression.tonic.pitchClass
 
 private fun ChordSample.Varied.playedUnderTune(placement: ChordPlacement?): PlayedChords =
     voicedProgressionOf(this, placement, isUnderTune = true).playedBy(variation)

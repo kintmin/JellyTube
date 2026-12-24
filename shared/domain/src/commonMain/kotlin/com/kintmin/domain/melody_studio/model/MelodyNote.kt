@@ -13,5 +13,6 @@ data class MelodyNote(
         /** 4분음표를 16분음표와 셋잇단음표 양쪽으로 나누어떨어지게 하는 값이다. */
         const val TICKS_PER_BEAT = 480
         const val DEFAULT_VELOCITY = 100
+        const val MAX_VELOCITY = 127
     }
 }

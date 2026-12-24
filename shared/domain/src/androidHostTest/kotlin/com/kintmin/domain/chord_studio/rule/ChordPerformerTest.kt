@@ -1,5 +1,6 @@
 package com.kintmin.domain.chord_studio.rule
 
+import com.kintmin.domain.chord_studio.model.ChordDynamics
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPerformance
 import com.kintmin.domain.chord_studio.model.ChordSample
@@ -8,6 +9,7 @@ import com.kintmin.domain.chord_studio.model.ChordTempo
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.ChordVoicing
 import com.kintmin.domain.chord_studio.model.ScaleChange
+import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
@@ -18,6 +20,7 @@ import com.kintmin.musictheory.Scale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.random.Random
 
 class ChordPerformerTest {
 
@@ -135,6 +138,23 @@ class ChordPerformerTest {
                 performChords(ChordSample.Single(ChordKind.MAJOR), pattern, MelodyInstrument.LEAD, placement = song.atStart())
 
             assertEquals("$pattern", pattern.beatsPerBar ?: song.beatsPerBar, performance.score.beatsPerBar)
+        }
+    }
+
+    @Test
+    fun `세기를 바꿔도 멜로디까지 치는 음과 때는 그대로고, 여리게 치면 모든 음이 여려진다`() {
+        val sample = SongTheme.entries.first().let { it.songOver(it.flows.first().progression, placement = null) }
+        ChordPattern.entries.forEach { pattern ->
+            val (soft, normal, loud) = listOf(ChordDynamics.SOFT, ChordDynamics.NORMAL, ChordDynamics.LOUD).map { dynamics ->
+                val varied = sample.copy(variation = ChordVariation(pattern = pattern, dynamics = dynamics))
+                performChords(varied, ChordPattern.BLOCK, MelodyInstrument.LEAD, Random(seed = 1)).notes
+            }
+
+            listOf(soft, loud).forEach { changed ->
+                assertEquals("$pattern", normal.map { it.copy(velocity = 0) }, changed.map { it.copy(velocity = 0) })
+            }
+            soft.zip(normal).forEach { (soft, normal) -> assertTrue("$pattern $normal", soft.velocity in 1 until normal.velocity) }
+            loud.zip(normal).forEach { (loud, normal) -> assertTrue("$pattern $normal", loud.velocity in normal.velocity..127) }
         }
     }
 

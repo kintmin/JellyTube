@@ -5,4 +5,5 @@ enum class ChordTempo(val bpm: Int) {
     RELAXED(100),
     MODERATE(120),
     FAST(140),
+    VERY_FAST(160),
 }

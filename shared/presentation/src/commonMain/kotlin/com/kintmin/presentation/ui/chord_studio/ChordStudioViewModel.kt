@@ -9,11 +9,11 @@ import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.Tune
 import com.kintmin.domain.chord_studio.model.TuneOrnament
+import com.kintmin.domain.chord_studio.rule.after
 import com.kintmin.domain.chord_studio.rule.hasMelody
 import com.kintmin.domain.chord_studio.rule.movingSkeleton
 import com.kintmin.domain.chord_studio.rule.performChords
 import com.kintmin.domain.chord_studio.rule.place
-import com.kintmin.domain.chord_studio.rule.progressionOf
 import com.kintmin.domain.chord_studio.rule.recommendTunes
 import com.kintmin.domain.chord_studio.rule.redrawTune
 import com.kintmin.domain.chord_studio.rule.singTune
@@ -24,7 +24,6 @@ import com.kintmin.domain.melody_studio.port.MelodyPcm
 import com.kintmin.domain.melody_studio.rule.MelodyProjectName
 import com.kintmin.domain.melody_studio.usecase.CreateMelodyProjectUseCase
 import com.kintmin.domain.melody_studio.usecase.FetchUnfinishedMelodyProjectsFlowUseCase
-import com.kintmin.musictheory.Chord
 import com.kintmin.presentation.mvi.EditHistory
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.playback.MelodyPlayer
@@ -243,9 +242,6 @@ class ChordStudioViewModel(
         }
         if (_uiState.value.stage >= Stage.CHOOSING_TUNE) startTuning()
     }
-
-    private fun ChordProgression.after(preceding: List<Chord>): ChordProgression =
-        if (preceding == this.preceding) this else progressionOf(chords, preceding)
 
     private fun startLinking(progression: ChordProgression) {
         changeProgression(progression)

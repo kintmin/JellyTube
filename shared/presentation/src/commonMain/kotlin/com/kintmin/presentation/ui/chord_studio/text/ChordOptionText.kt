@@ -58,6 +58,7 @@ internal val ChordTempo.label: String
         ChordTempo.RELAXED -> "여유롭게"
         ChordTempo.MODERATE -> "보통"
         ChordTempo.FAST -> "빠르게"
+        ChordTempo.VERY_FAST -> "아주 빠르게"
     }
 
 internal val ChordEvidence.label: String

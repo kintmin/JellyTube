@@ -2,6 +2,7 @@ package com.kintmin.domain.melody_studio.rule
 
 import com.kintmin.domain.melody_studio.model.ChipPatch
 import com.kintmin.domain.melody_studio.model.ChipWaveform
+import com.kintmin.domain.melody_studio.model.MelodyNote
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.floor
@@ -42,7 +43,7 @@ internal class ChipVoice(private val patch: ChipPatch, private val sampleRate: I
 
     fun noteOn(midi: Int, velocity: Int) {
         this.midi = midi
-        this.velocity = velocity / 127.0
+        this.velocity = velocity / MelodyNote.MAX_VELOCITY.toDouble()
         baseFrequency = frequency(midi.toDouble())
         age = 0
         phase = 0.0

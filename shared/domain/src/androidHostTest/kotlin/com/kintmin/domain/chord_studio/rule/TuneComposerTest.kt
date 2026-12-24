@@ -11,6 +11,7 @@ import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.ChordVoicing
 import com.kintmin.domain.chord_studio.model.ScaleChange
 import com.kintmin.domain.chord_studio.model.SungTune
+import com.kintmin.domain.chord_studio.model.ThemeFlow
 import com.kintmin.domain.chord_studio.model.Tune
 import com.kintmin.domain.chord_studio.model.TuneContour
 import com.kintmin.domain.chord_studio.model.TuneForm
@@ -25,6 +26,7 @@ import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.PitchLetter
 import com.kintmin.musictheory.PitchName
 import com.kintmin.musictheory.Scale
+import com.kintmin.musictheory.Tonality
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -40,7 +42,7 @@ class TuneComposerTest {
     /** 리듬과 짜임, 꾸밈을 모두 짝지은 가락. 뼈대는 아직 그리지 않았다. */
     private val shapes: List<Tune> = TuneRhythm.entries.flatMap { rhythm ->
         TuneForm.entries.flatMap { form ->
-            TuneOrnament.entries.map { ornament -> Tune(emptyList(), startPitchClass = 0, rhythm, TuneContour.ARCH, form, ornament) }
+            TuneOrnament.entries.map { ornament -> Tune(emptyList(), tonicPitchClass = 0, rhythm, TuneContour.ARCH, form, ornament) }
         }
     }.mapIndexed { index, tune ->
         tune.copy(contour = TuneContour.entries[index % TuneContour.entries.size], isFlipped = index % 2 == 0)
@@ -273,6 +275,33 @@ class TuneComposerTest {
 
         sample.tunes().forEach { tune ->
             assertTrue("$kind ${tune.skeleton}", tune.skeleton.last() % 12 in if (0 in restful) listOf(0) else restful)
+        }
+    }
+
+    @Test
+    fun `조를 아는 흐름에서는 어느 화음에서 시작하든 가락이 그 조와 화음의 음만 부른다`() = ThemeFlow.entries.forEach { flow ->
+        val sample = sampleOf(flow.progression)
+        val scale = checkNotNull(flow.progression.tonality).pitchClasses
+
+        shapes.forEach { shape ->
+            val sung = sample.sing(redrawTune(sample, placement = null, shape))
+            sung.notes.forEach { note ->
+                // 다음 마디를 앞당겨 부르는 음은 다음 화음의 음이다.
+                val chords = sung.skeleton.filter { note.startTick in it.startTick - BEAT until it.endTick }.flatMap { it.chordIndices }
+                val isInKey = note.midi % 12 in scale || chords.any { note.midi % 12 in sample.progression.chords[it].pitchClasses }
+                assertTrue("$flow $shape $note", isInKey)
+            }
+        }
+    }
+
+    @Test
+    fun `조가 같은 흐름으로 바꾸면 첫 화음이 달라도 새 화음에 있는 뼈대 음은 제 높이에 남는다`() {
+        val (c, g) = listOf(PitchLetter.C, PitchLetter.G).map(::chordOf)
+        val tune = shapes.first().copy(skeleton = listOf(79, 79))
+        val tonality = Tonality(c.root, Scale.IONIAN)
+
+        listOf(listOf(c, c), listOf(g, c)).forEach { chords ->
+            assertEquals("$chords", listOf(79, 79), sampleOf(progressionOf(chords, tonality = tonality)).sing(tune).keys)
         }
     }
 

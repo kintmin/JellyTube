@@ -14,6 +14,7 @@ import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.NextChords
 import com.kintmin.domain.chord_studio.model.SungTune
 import com.kintmin.domain.chord_studio.model.Tune
+import com.kintmin.domain.chord_studio.rule.after
 import com.kintmin.domain.chord_studio.rule.arrangedFor
 import com.kintmin.domain.chord_studio.rule.bestFor
 import com.kintmin.domain.chord_studio.rule.hasMelody
@@ -21,7 +22,6 @@ import com.kintmin.domain.chord_studio.rule.leadingFeeling
 import com.kintmin.domain.chord_studio.rule.melodyUnder
 import com.kintmin.domain.chord_studio.rule.movedInto
 import com.kintmin.domain.chord_studio.rule.pitchesIn
-import com.kintmin.domain.chord_studio.rule.progressionOf
 import com.kintmin.domain.chord_studio.rule.recommendChords
 import com.kintmin.domain.chord_studio.rule.recommendNextChords
 import com.kintmin.domain.chord_studio.rule.recommendTechniques
@@ -121,7 +121,7 @@ data class ChordStudioUiState(
 
     /** 도에서 시작하는 [example] 을 만들던 곡의 조로 옮겨 앞 화음에 이은 것. 함께 울릴 멜로디가 없으면 그대로다. */
     fun inSong(example: ChordProgression): ChordProgression =
-        melody?.let { progressionOf(example.movedInto(it).chords, placement?.preceding.orEmpty()) } ?: example
+        melody?.let { example.movedInto(it).after(placement?.preceding.orEmpty()) } ?: example
 
     /** 지금 고른 것에서 느낌이나 시대, 장르 하나만 바꾸면 나올 화음 수. */
     fun chordCount(feeling: ChordFeeling? = this.feeling, style: ChordStyle? = this.style): Int =

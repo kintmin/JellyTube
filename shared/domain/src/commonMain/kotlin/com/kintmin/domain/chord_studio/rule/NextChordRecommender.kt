@@ -11,6 +11,7 @@ import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.ChordMove
 import com.kintmin.musictheory.ChordQuality
 import com.kintmin.musictheory.PitchName
+import com.kintmin.musictheory.Tonality
 
 /**
  * [progression] 뒤에 올 수 있는 화음. 이름 붙은 길로 닿는 화음에, 나머지 종류를 앞 화음에서 가장 부드럽게 이어지는 자리에 하나씩
@@ -104,7 +105,11 @@ private class Step(from: Chord, to: Chord) : Comparable<Step> {
 }
 
 /** [chords] 를 [preceding] 뒤에 차례로 잇는다. 넘어가는 길에 이름이 있으면 함께 담는다. */
-fun progressionOf(chords: List<Chord>, preceding: List<Chord> = emptyList()): ChordProgression = ChordProgression(
+fun progressionOf(
+    chords: List<Chord>,
+    preceding: List<Chord> = emptyList(),
+    tonality: Tonality? = null,
+): ChordProgression = ChordProgression(
     links = chords.mapIndexed { index, chord ->
         val before = preceding + chords.take(index)
         val move = ChordMove.entries.takeIf { before.isNotEmpty() }?.firstOrNull { move ->
@@ -113,4 +118,9 @@ fun progressionOf(chords: List<Chord>, preceding: List<Chord> = emptyList()): Ch
         LinkedChord(chord, move)
     },
     preceding = preceding,
+    tonality = tonality,
 )
+
+/** 화음은 그대로 두고 [preceding] 에 이어지게 한 것. */
+fun ChordProgression.after(preceding: List<Chord>): ChordProgression =
+    if (preceding == this.preceding) this else progressionOf(chords, preceding, tonality)

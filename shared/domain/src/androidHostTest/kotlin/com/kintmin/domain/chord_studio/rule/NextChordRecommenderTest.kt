@@ -6,6 +6,7 @@ import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.HeardMelody
 import com.kintmin.domain.chord_studio.model.LinkedChord
+import com.kintmin.domain.chord_studio.model.ThemeFlow
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.MAJOR_SCALES
@@ -162,6 +163,17 @@ class NextChordRecommenderTest {
             assertEquals(followed, progressionOf(followed.chords))
             assertEquals(followed.links.drop(1), progressionOf(followed.chords.drop(1), preceding = home.chords).links)
         }
+    }
+
+    @Test
+    fun `다른 앞 화음에 다시 이어도 화음과 조는 그대로다`() {
+        val flow = ThemeFlow.entries.first().progression
+        val preceding = ChordProgression(ChordKind.MAJOR).chords
+
+        val moved = flow.after(preceding)
+
+        assertEquals(preceding + flow.chords, moved.allChords)
+        assertEquals(flow.tonality, moved.tonality)
     }
 
     @Test

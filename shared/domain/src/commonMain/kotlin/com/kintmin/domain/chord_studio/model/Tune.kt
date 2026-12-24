@@ -6,8 +6,8 @@ package com.kintmin.domain.chord_studio.model
  */
 data class Tune(
     val skeleton: List<Int>,
-    /** 뼈대를 그렸을 때 첫 화음의 근음. 시작음을 바꾸면 그만큼 뼈대도 함께 옮긴다. */
-    val startPitchClass: Int,
+    /** 뼈대를 그렸을 때의 으뜸음. 화음을 다른 조로 옮기면 그만큼 뼈대도 함께 옮긴다. */
+    val tonicPitchClass: Int,
     val rhythm: TuneRhythm,
     val contour: TuneContour,
     val form: TuneForm,

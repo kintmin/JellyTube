@@ -1,5 +1,6 @@
 package com.kintmin.domain.chord_studio.rule
 
+import com.kintmin.domain.chord_studio.model.ChordDynamics
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPerformance
 import com.kintmin.domain.chord_studio.model.ChordPlacement
@@ -8,8 +9,10 @@ import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.SungTune
 import com.kintmin.domain.chord_studio.model.Tune
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
+import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
+import kotlin.math.roundToInt
 import kotlin.random.Random
 
 /**
@@ -40,7 +43,8 @@ fun performChords(
             tuneInstrument?.let { MelodyNoteLayer(it, played.sing(tune).notes) },
         ).filter { it.hasSound }
     }
-    return ChordPerformance(MelodyScore(variation.tempo.bpm, played.beatsPerBar, layers), phrase.cues)
+    val score = MelodyScore(variation.tempo.bpm, played.beatsPerBar, layers.map { it.struck(variation.dynamics) })
+    return ChordPerformance(score, phrase.cues)
 }
 
 /** 바꿀 것을 바꾸고 친 화음. */
@@ -69,6 +73,13 @@ private const val BASS_VOLUME = 0.8f
 /** 화음을 이 악기로 칠 때 가락을 부를 악기. 같은 소리로 겹치면 가락이 화음에 묻힌다. */
 private val MelodyInstrument.partner: MelodyInstrument
     get() = if (this == MelodyInstrument.LEAD) MelodyInstrument.SOFT_LEAD else MelodyInstrument.LEAD
+
+/** 레이어의 볼륨이 아니라 음마다의 세기를 바꿔야, 이미 볼륨을 정해 둔 레이어에 이어 붙여도 들은 세기로 남는다. */
+private fun MelodyNoteLayer.struck(dynamics: ChordDynamics): MelodyNoteLayer = copy(
+    notes = notes.map { note ->
+        note.copy(velocity = (note.velocity * dynamics.velocityScale).roundToInt().coerceAtMost(MelodyNote.MAX_VELOCITY))
+    },
+)
 
 /** 화음 하나나 잇는 방법의 예를 정해진 모양대로 들려주는 것. 베이스를 떼면 그 모양이 들리지 않는다. */
 private val ChordSample.isShape: Boolean get() = this is ChordSample.Single || this is ChordSample.Connected

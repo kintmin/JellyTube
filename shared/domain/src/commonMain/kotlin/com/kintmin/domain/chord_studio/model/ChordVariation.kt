@@ -6,6 +6,7 @@ data class ChordVariation(
     val voicing: ChordVoicing = ChordVoicing.CLOSE,
     val pattern: ChordPattern = ChordPattern.BLOCK,
     val tempo: ChordTempo = ChordTempo.MODERATE,
+    val dynamics: ChordDynamics = ChordDynamics.NORMAL,
 ) {
     val techniques: List<ChordTechnique>
         get() = listOfNotNull(change, voicing.takeIf { it != ChordVoicing.CLOSE }, pattern.takeIf { it != ChordPattern.BLOCK })
