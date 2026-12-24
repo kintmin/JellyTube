@@ -42,6 +42,14 @@ internal class EarTestLine {
         tick += MelodyNote.TICKS_PER_BEAT
     }
 
+    fun playChords(chords: List<List<Int>>) = chords.forEach { play(it, beats = 2) }
+
+    fun playBassThenChords(chords: List<List<Int>>) {
+        chords.forEach { play(it.take(1), beats = 2) }
+        rest()
+        playChords(chords)
+    }
+
     /** 화음만 들려주면 어느 음이 도인지 모를 수 있어 도를 따로 한 번 더 울린다. */
     fun playCadence(doMidi: Int) {
         CADENCE.forEach { chord -> play(chord.map { doMidi + it }, beats = 1) }

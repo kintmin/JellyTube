@@ -4,6 +4,7 @@ import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordSubstitution
 import com.kintmin.domain.chord_studio.model.ChordTechnique
 import com.kintmin.domain.chord_studio.model.ScaleChange
+import com.kintmin.presentation.extension.ChordText
 
 internal val ChordTechnique.text: ChordText
     get() = when (this) {

@@ -1,9 +1,19 @@
 package com.kintmin.presentation.ui.ear_training
 
+import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.PitchTest
 
-internal const val CHORD_PROGRESSION_NAME = "화음 진행"
+internal const val CHORD_LISTENING_NAME = "화음 듣기"
+internal const val CHORD_KIND_TEST_NAME = "화음 종류"
 internal const val BASS_LINE_TEST_NAME = "베이스 라인"
+internal const val PROGRESSION_TEST_NAME = "화음 진행"
+
+internal val EarTestLevel.label: String
+    get() = when (this) {
+        EarTestLevel.BEGINNER -> "초급"
+        EarTestLevel.INTERMEDIATE -> "중급"
+        EarTestLevel.ADVANCED -> "고급"
+    }
 
 internal val PitchTest.senseName: String get() = if (isRelative) "상대 음감" else "절대 음감"
 

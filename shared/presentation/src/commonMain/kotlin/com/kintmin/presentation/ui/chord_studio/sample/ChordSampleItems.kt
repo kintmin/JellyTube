@@ -12,6 +12,7 @@ import com.kintmin.domain.chord_studio.rule.representative
 import com.kintmin.domain.chord_studio.rule.styles
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
+import com.kintmin.presentation.extension.text
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
 import com.kintmin.presentation.ui.chord_studio.text.chordsLabel

@@ -16,13 +16,17 @@ fun NavController.navigateToEarTrainingScreen(navOptions: NavOptions) = navigate
 fun NavGraphBuilder.earTrainingScreen(
     navigateToBack: () -> Unit,
     navigateToPitchTest: (PitchTest) -> Unit,
+    navigateToChordKindTest: () -> Unit,
     navigateToBassLineTest: () -> Unit,
+    navigateToProgressionTest: () -> Unit,
 ) {
     composable<EarTrainingScreenRoute> {
         EarTrainingScreen(
             navigateToBack = navigateToBack,
             navigateToPitchTest = navigateToPitchTest,
+            navigateToChordKindTest = navigateToChordKindTest,
             navigateToBassLineTest = navigateToBassLineTest,
+            navigateToProgressionTest = navigateToProgressionTest,
         )
     }
 }

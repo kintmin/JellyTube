@@ -14,6 +14,7 @@ import com.kintmin.presentation.extension.label
 import com.kintmin.presentation.ui.ear_training.amountName
 import com.kintmin.presentation.ui.ear_training.common.EarTestScaffold
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
+import com.kintmin.presentation.ui.ear_training.common.PianoAnswerView
 import com.kintmin.presentation.ui.ear_training.guide
 import com.kintmin.presentation.ui.ear_training.senseName
 import org.koin.compose.viewmodel.koinViewModel
@@ -38,11 +39,17 @@ fun PitchTestScreen(
         data = data,
         statusTitle = data.statusTitle,
         statusDescription = data.statusDescription,
-        keyStateOf = data::keyStateOf,
         onClickBack = navigateToBack,
         onClickProceed = { sendIntent(PitchTestIntent.OnClickProceed) },
         onClickPart = { sendIntent(PitchTestIntent.OnClickListen(it)) },
-        onClickKey = { sendIntent(PitchTestIntent.OnClickKey(it)) },
+        choices = { modifier ->
+            PianoAnswerView(
+                modifier = modifier,
+                keyStateOf = data::keyStateOf,
+                enabled = data.phase != Phase.READY,
+                onClickKey = { sendIntent(PitchTestIntent.OnClickKey(it)) },
+            )
+        },
     )
 }
 
