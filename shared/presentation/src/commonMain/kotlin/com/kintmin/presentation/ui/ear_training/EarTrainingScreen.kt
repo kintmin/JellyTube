@@ -23,6 +23,7 @@ import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
 fun EarTrainingScreen(
     navigateToBack: () -> Unit,
     navigateToPitchTest: (PitchTest) -> Unit,
+    navigateToIntervalTest: () -> Unit,
     navigateToChordKindTest: () -> Unit,
     navigateToCadenceTest: () -> Unit,
     navigateToBassLineTest: () -> Unit,
@@ -37,8 +38,15 @@ fun EarTrainingScreen(
         topBar = { DetailTopAppBar(title = "음감 테스트", onClickBack = navigateToBack) },
     ) { innerPadding ->
         Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(innerPadding)) {
-            PitchTest.entries.groupBy { it.senseName }.entries.forEachIndexed { index, (senseName, tests) ->
-                SectionHeader(text = senseName, showDivider = index > 0)
+            PitchTest.entries.groupBy { it.isRelative }.entries.forEachIndexed { index, (isRelative, tests) ->
+                SectionHeader(text = tests.first().senseName, showDivider = index > 0)
+                if (isRelative) {
+                    TestRow(
+                        title = INTERVAL_TEST_NAME,
+                        summary = "두 음을 듣고 장3도, 완전5도 같은 둘 사이의 거리를 맞힙니다",
+                        onClick = navigateToIntervalTest,
+                    )
+                }
                 tests.forEach { test ->
                     TestRow(title = test.amountName, summary = test.summary, onClick = { navigateToPitchTest(test) })
                 }
@@ -105,6 +113,7 @@ private fun EarTrainingScreenPreview() {
         EarTrainingScreen(
             navigateToBack = {},
             navigateToPitchTest = {},
+            navigateToIntervalTest = {},
             navigateToChordKindTest = {},
             navigateToCadenceTest = {},
             navigateToBassLineTest = {},

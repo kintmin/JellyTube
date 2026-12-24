@@ -31,6 +31,8 @@ import com.kintmin.presentation.ui.ear_training.cadence_test.navigation.cadenceT
 import com.kintmin.presentation.ui.ear_training.cadence_test.navigation.navigateToCadenceTestScreen
 import com.kintmin.presentation.ui.ear_training.chord_kind_test.navigation.chordKindTestScreen
 import com.kintmin.presentation.ui.ear_training.chord_kind_test.navigation.navigateToChordKindTestScreen
+import com.kintmin.presentation.ui.ear_training.interval_test.navigation.intervalTestScreen
+import com.kintmin.presentation.ui.ear_training.interval_test.navigation.navigateToIntervalTestScreen
 import com.kintmin.presentation.ui.ear_training.melody_chord_test.navigation.melodyChordTestScreen
 import com.kintmin.presentation.ui.ear_training.melody_chord_test.navigation.navigateToMelodyChordTestScreen
 import com.kintmin.presentation.ui.ear_training.melody_dictation_test.navigation.melodyDictationTestScreen
@@ -426,6 +428,9 @@ fun MainNavHost(
             navigateToPitchTest = { test ->
                 navController.navigateToPitchTestScreen(test, singleTopRestoring)
             },
+            navigateToIntervalTest = {
+                navController.navigateToIntervalTestScreen(singleTopRestoring)
+            },
             navigateToChordKindTest = {
                 navController.navigateToChordKindTestScreen(singleTopRestoring)
             },
@@ -452,6 +457,9 @@ fun MainNavHost(
             },
         )
         pitchTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        intervalTestScreen(
             navigateToBack = { navController.popBackStack() },
         )
         chordKindTestScreen(
