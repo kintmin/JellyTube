@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.ear_training.rhythm_test
 
 import com.kintmin.domain.ear_training.model.EarTestLevel
+import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.RhythmDrum
 import com.kintmin.domain.ear_training.model.RhythmHit
 import com.kintmin.domain.ear_training.rule.sound
@@ -21,6 +22,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -29,9 +31,10 @@ import org.junit.Test
 class RhythmTestViewModelTest {
 
     private var playedScore: MelodyScore? = null
+    private var positionMs = 0L
     private val melodyPlayer = mockk<MelodyPlayer>(relaxed = true) {
         every { isPlaying } answers { playedScore != null }
-        every { currentPositionMs } returns 0
+        every { currentPositionMs } answers { positionMs }
         every { play(any(), any(), any()) } answers { playedScore = firstArg() }
         every { pause() } answers { playedScore = null }
     }
@@ -112,6 +115,18 @@ class RhythmTestViewModelTest {
         assertEquals(AnswerMark.WRONG, state.markOf(wrong))
         assertEquals(setOf(AnswerMark.MISSED), (answer - hit).map(state::markOf).toSet())
         assertEquals(state.question.soundOfComparison(setOf(hit, wrong)).score, playedScore)
+    }
+
+    @Test
+    fun `소리가 다 나면 드럼의 여운을 재생하는 중이어도 다시 듣기가 멈추지 않고 다시 들려준다`() {
+        positionMs = 60_000
+        proceed()
+        assertNull(state.sounding)
+        playedScore = null
+
+        viewModel.sendIntent(RhythmTestIntent.OnClickListen(EarTestPart.WHOLE))
+
+        assertEquals(state.question.sound.score, playedScore)
     }
 
     @Test
