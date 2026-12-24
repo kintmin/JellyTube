@@ -181,6 +181,13 @@ class ChordKindTest {
     }
 
     @Test
+    fun `음이 같은 두 화음은 적어도 하나가 모양으로 갈린다`() {
+        ChordKind.entries.groupBy { it.pitchClasses }.values.forEach { same ->
+            assertTrue(same.count { !it.isDefinedByShape } <= 1, "$same")
+        }
+    }
+
+    @Test
     fun `클러스터는 이웃한 음을 빠짐없이 친다`() {
         assertEquals(setOf(2), WHOLE_TONE_CLUSTER.gaps.map { it.semitones }.toSet())
         assertEquals(setOf(1), SEMITONE_CLUSTER.gaps.map { it.semitones }.toSet())
