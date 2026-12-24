@@ -27,7 +27,7 @@ import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.animation.NowPlayingBars
 
-/** [mark] 는 지금 만들던 곡에서만 맞는 말이다. */
+/** [mark] 는 지금 만들던 것에서만 맞는 말이고, [picture] 는 글로 다 말하지 못하는 모양이다. */
 @Composable
 internal fun ChordSampleRow(
     name: String,
@@ -39,6 +39,7 @@ internal fun ChordSampleRow(
     onClickAction: () -> Unit,
     modifier: Modifier = Modifier,
     mark: String? = null,
+    picture: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier = modifier
@@ -76,6 +77,7 @@ internal fun ChordSampleRow(
                     color = JellyTubeTheme.colors.contentMuted,
                 )
             }
+            picture?.invoke()
         }
         TextButton(onClick = onClickAction, colors = JellyTubeButtonColors.text()) {
             Text(actionText)

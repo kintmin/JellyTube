@@ -10,6 +10,11 @@ import com.kintmin.domain.chord_studio.model.ChordTechnique
 import com.kintmin.domain.chord_studio.model.ChordTechniqueGroup
 import com.kintmin.domain.chord_studio.model.ChordTempo
 import com.kintmin.domain.chord_studio.model.LinkedChord
+import com.kintmin.domain.chord_studio.model.Tune
+import com.kintmin.domain.chord_studio.model.TuneContour
+import com.kintmin.domain.chord_studio.model.TuneForm
+import com.kintmin.domain.chord_studio.model.TuneOrnament
+import com.kintmin.domain.chord_studio.model.TuneRhythm
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.melody_studio.port.MelodyPcm
@@ -51,6 +56,21 @@ sealed interface ChordStudioIntent {
     data class OnToggleTechnique(val technique: ChordTechnique) : ChordStudioIntent
     data class OnClickShowTechnique(val technique: ChordTechnique) : ChordStudioIntent
     data object OnDismissTechnique : ChordStudioIntent
+
+    data object OnClickMoreTunes : ChordStudioIntent
+    data class OnChooseTune(val tune: Tune) : ChordStudioIntent
+    data class OnSelectRhythm(val rhythm: TuneRhythm) : ChordStudioIntent
+    data class OnSelectContour(val contour: TuneContour) : ChordStudioIntent
+    data class OnSelectForm(val form: TuneForm) : ChordStudioIntent
+    data class OnSelectOrnament(val ornament: TuneOrnament) : ChordStudioIntent
+    data object OnClickFlip : ChordStudioIntent
+    data class OnSelectBar(val bar: Int) : ChordStudioIntent
+
+    /** 고른 마디의 뼈대 음을 화음의 [steps] 번째 위 음으로 옮긴다. */
+    data class OnMoveSkeleton(val steps: Int) : ChordStudioIntent
+    data object OnRemoveTune : ChordStudioIntent
+    data object OnClickUndoTune : ChordStudioIntent
+    data object OnClickRedoTune : ChordStudioIntent
 
     data object OnStop : ChordStudioIntent
 }

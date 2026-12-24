@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
@@ -17,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -35,6 +33,7 @@ import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.rule.example
 import com.kintmin.domain.chord_studio.rule.pitchesIn
+import com.kintmin.domain.chord_studio.rule.recommendTunes
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
 import com.kintmin.presentation.component.dialog.MelodyNameDialog
@@ -43,15 +42,7 @@ import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.detail.ChordDetailSheet
 import com.kintmin.presentation.ui.chord_studio.detail.TechniqueDetailSheet
-import com.kintmin.presentation.ui.chord_studio.link.LinkedChordsView
-import com.kintmin.presentation.ui.chord_studio.link.nextChordItems
-import com.kintmin.presentation.ui.chord_studio.option.ChordOptionsView
-import com.kintmin.presentation.ui.chord_studio.option.LinkOptionsView
-import com.kintmin.presentation.ui.chord_studio.option.VaryOptionsView
-import com.kintmin.presentation.ui.chord_studio.sample.chordSampleItems
 import com.kintmin.presentation.ui.chord_studio.text.barLabel
-import com.kintmin.presentation.ui.chord_studio.vary.ChosenTechniquesView
-import com.kintmin.presentation.ui.chord_studio.vary.techniqueItems
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -132,10 +123,33 @@ fun ChordStudioScreen(
                 Stage.CHOOSING -> name
                 Stage.LINKING -> "화음 잇기"
                 Stage.VARYING -> "화음 변주"
+                Stage.CHOOSING_TUNE -> "고르기"
+                Stage.EDITING_TUNE -> "다듬기"
             },
-            overline = if (data.stage == Stage.CHOOSING) data.placement?.let { "${it.barLabel}부터" } else name,
+            overline = when (data.stage) {
+                Stage.CHOOSING -> data.placement?.let { "${it.barLabel}부터" }
+                Stage.LINKING, Stage.VARYING -> name
+                // 제목에 함께 적으면 되돌리기 단추에 밀려 가로의 좁은 기둥에서 잘린다.
+                Stage.CHOOSING_TUNE, Stage.EDITING_TUNE -> "멜로디 얹기"
+            },
             onClickBack = goBack,
-            actions = { if (data.stage == Stage.LINKING) HistoryActions(data = data, sendIntent = sendIntent) },
+            actions = {
+                when (data.stage) {
+                    Stage.LINKING -> HistoryActions(
+                        canUndo = data.canUndo,
+                        canRedo = data.canRedo,
+                        onClickUndo = { sendIntent(ChordStudioIntent.OnClickUndo) },
+                        onClickRedo = { sendIntent(ChordStudioIntent.OnClickRedo) },
+                    )
+                    Stage.CHOOSING_TUNE, Stage.EDITING_TUNE -> HistoryActions(
+                        canUndo = data.canUndoTune,
+                        canRedo = data.canRedoTune,
+                        onClickUndo = { sendIntent(ChordStudioIntent.OnClickUndoTune) },
+                        onClickRedo = { sendIntent(ChordStudioIntent.OnClickRedoTune) },
+                    )
+                    Stage.CHOOSING, Stage.VARYING -> Unit
+                }
+            },
         )
     }
     val stateHolder = rememberSaveableStateHolder()
@@ -153,75 +167,26 @@ fun ChordStudioScreen(
                 end = innerPadding.calculateEndPadding(layoutDirection),
             )
             .consumeWindowInsets(innerPadding)
-        // 고르고 잇고 변주하는 자리를 오가도 보던 곳이 그대로 남는다.
+        // 단계를 오가도 보던 곳이 그대로 남는다.
         stateHolder.SaveableStateProvider(key = data.stage) {
-            // 가로에서는 고르는 자리와 목록이 따로 스크롤되므로, 새로 고르면 목록을 맨 위로 되돌려야 한다.
-            if (data.stage == Stage.CHOOSING || varied == null) {
-                val soFar = data.soFar
-                ChordPanes(
-                    modifier = contentModifier,
-                    isSideBySide = isSideBySide,
-                    topBar = topBar,
-                    options = { ChordOptionsView(modifier = it, data = data, sendIntent = sendIntent) },
-                    listState = key(listOf(data.feeling, data.style).takeIf { isSideBySide }) { rememberLazyListState() },
-                    bottomPadding = innerPadding.calculateBottomPadding(),
-                ) {
-                    if (soFar == null) {
-                        chordSampleItems(data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)
-                    } else {
-                        nextChordItems(progression = soFar, data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)
-                    }
-                }
-            } else if (data.stage == Stage.LINKING) {
-                val progression = varied.progression
-                ChordPanes(
-                    modifier = contentModifier,
-                    isSideBySide = isSideBySide,
-                    topBar = topBar,
-                    pinned = {
-                        LinkedChordsView(
-                            progression = progression,
-                            whole = ChordSample.Linked(progression),
-                            data = data,
-                            sendIntent = sendIntent,
-                        )
-                    },
-                    options = { LinkOptionsView(modifier = it, progression = progression, data = data, sendIntent = sendIntent) },
-                    listState = key(progression, listOf(data.feeling, data.style).takeIf { isSideBySide }) { rememberLazyListState() },
-                    bottomPadding = innerPadding.calculateBottomPadding(),
-                ) {
-                    nextChordItems(progression = progression, data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)
-                }
-            } else {
-                val progression = varied.progression
-                ChordPanes(
-                    modifier = contentModifier,
-                    isSideBySide = isSideBySide,
-                    topBar = topBar,
-                    pinned = {
-                        LinkedChordsView(progression = progression, whole = varied, data = data, sendIntent = sendIntent)
-                        ChosenTechniquesView(
-                            techniques = data.variation.techniques,
-                            onClick = { sendIntent(ChordStudioIntent.OnClickShowTechnique(it)) },
-                        )
-                    },
-                    options = { VaryOptionsView(modifier = it, data = data, sendIntent = sendIntent) },
-                    listState = key(listOf(data.style, data.techniqueGroup).takeIf { isSideBySide }) { rememberLazyListState() },
-                    bottomPadding = innerPadding.calculateBottomPadding(),
-                ) {
-                    techniqueItems(progression = progression, data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)
-                }
-            }
+            ChordStagePanes(
+                modifier = contentModifier,
+                data = data,
+                isSideBySide = isSideBySide,
+                topBar = topBar,
+                bottomPadding = innerPadding.calculateBottomPadding(),
+                sendIntent = sendIntent,
+            )
         }
     }
 }
 
 @Composable
-private fun RowScope.HistoryActions(data: ChordStudioUiState, sendIntent: (ChordStudioIntent) -> Unit) {
-    IconButton(onClick = { sendIntent(ChordStudioIntent.OnClickUndo) }, enabled = data.canUndo) {
+private fun RowScope.HistoryActions(canUndo: Boolean, canRedo: Boolean, onClickUndo: () -> Unit, onClickRedo: () -> Unit) {
+    IconButton(onClick = onClickUndo, enabled = canUndo) {
         Icon(imageVector = Icons.AutoMirrored.Rounded.Undo, contentDescription = "되돌리기")
     }
-    IconButton(onClick = { sendIntent(ChordStudioIntent.OnClickRedo) }, enabled = data.canRedo) {
+    IconButton(onClick = onClickRedo, enabled = canRedo) {
         Icon(imageVector = Icons.AutoMirrored.Rounded.Redo, contentDescription = "다시하기")
     }
 }
@@ -286,6 +251,43 @@ private fun ChordStudioScreenVaryingPreview() {
                 style = ChordGenre.JAZZ,
                 progression = example.progression,
                 chosenVariation = example.variation,
+            ),
+            sendIntent = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun ChordStudioScreenChoosingTunePreview() {
+    val example = ChordGenre.JAZZ.example
+    JellyTubeTheme {
+        ChordStudioScreen(
+            navigateToBack = {},
+            data = ChordStudioUiState(
+                stage = Stage.CHOOSING_TUNE,
+                progression = example.progression,
+                chosenVariation = example.variation,
+                tunes = recommendTunes(example, placement = null, feeling = null, count = 6),
+                hasMoreTunes = true,
+            ),
+            sendIntent = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun ChordStudioScreenEditingTunePreview() {
+    val example = ChordGenre.JAZZ.example
+    JellyTubeTheme {
+        ChordStudioScreen(
+            navigateToBack = {},
+            data = ChordStudioUiState(
+                stage = Stage.EDITING_TUNE,
+                progression = example.progression,
+                chosenVariation = example.variation,
+                tune = recommendTunes(example, placement = null, feeling = null, count = 1).first(),
             ),
             sendIntent = {},
         )

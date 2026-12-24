@@ -12,8 +12,11 @@ import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.HeardMelody
 import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.NextChords
+import com.kintmin.domain.chord_studio.model.SungTune
+import com.kintmin.domain.chord_studio.model.Tune
 import com.kintmin.domain.chord_studio.rule.arrangedFor
 import com.kintmin.domain.chord_studio.rule.bestFor
+import com.kintmin.domain.chord_studio.rule.hasMelody
 import com.kintmin.domain.chord_studio.rule.leadingFeeling
 import com.kintmin.domain.chord_studio.rule.melodyUnder
 import com.kintmin.domain.chord_studio.rule.movedInto
@@ -22,6 +25,7 @@ import com.kintmin.domain.chord_studio.rule.progressionOf
 import com.kintmin.domain.chord_studio.rule.recommendChords
 import com.kintmin.domain.chord_studio.rule.recommendNextChords
 import com.kintmin.domain.chord_studio.rule.recommendTechniques
+import com.kintmin.domain.chord_studio.rule.singTune
 import com.kintmin.domain.chord_studio.rule.styles
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.musictheory.Chord
@@ -49,6 +53,15 @@ data class ChordStudioUiState(
     val chosenVariation: ChordVariation? = null,
     val techniqueGroup: ChordTechniqueGroup? = null,
     val openedTechnique: ChordTechnique? = null,
+    /** 이은 화음에 얹은 멜로디. */
+    val tune: Tune? = null,
+    /** 들어 보고 고를 멜로디. */
+    val tunes: List<Tune> = emptyList(),
+    val hasMoreTunes: Boolean = false,
+    /** 멜로디에서 뼈대 음을 옮길 마디. */
+    val selectedBar: Int = 0,
+    val canUndoTune: Boolean = false,
+    val canRedoTune: Boolean = false,
     /** 새 프로젝트로 보내려고 이름을 정하는 동안에만 있다. */
     val sending: Sending? = null,
 ) {
@@ -80,8 +93,14 @@ data class ChordStudioUiState(
             (nextChords.matching + nextChords.others).firstOrNull()?.let { (soFar + it).sampleAt(soFar.links.size) }
         }
 
+    /** 붙일 자리에 이미 멜로디가 있으면 새로 얹지 않는다. */
+    val canAddTune: Boolean = placement?.hasMelody != true
     val variation: ChordVariation = chosenVariation ?: ChordVariation(pattern = pattern)
-    val varied: ChordSample.Varied? = progression?.let { ChordSample.Varied(it, variation) }
+    val varied: ChordSample.Varied? = progression?.let { ChordSample.Varied(it, variation, tune.takeIf { canAddTune }) }
+
+    /** 멜로디를 권할 때 따르는 느낌. 시대나 장르를 골랐어도 첫 화음의 느낌을 잇는다. */
+    val tuneFeeling: ChordFeeling? get() = feeling ?: progression?.leadingFeeling
+    val sung: SungTune? by lazy { varied?.let { singTune(it, placement) } }
     private val allTechniques: List<ChordTechnique> by lazy {
         progression?.let { recommendTechniques(it, placement) }.orEmpty()
     }
@@ -124,11 +143,16 @@ data class ChordStudioUiState(
         CHOOSING(previous = null),
         LINKING(previous = CHOOSING),
         VARYING(previous = LINKING),
+        CHOOSING_TUNE(previous = VARYING),
+        EDITING_TUNE(previous = CHOOSING_TUNE),
     }
 
     /** [initialName] 은 이름 칸에 미리 채워 둘 이름이다. */
     data class Sending(val sample: ChordSample, val initialName: String)
 
-    /** [sample] 의 [index] 번째 화음이 울리고 있다. 만들던 곡의 앞 마디부터 들려주는 동안에는 null 이다. */
-    data class Sounding(val sample: ChordSample, val index: Int?)
+    /**
+     * [sample] 의 [index] 번째 화음이 울리고 있다. 만들던 곡의 앞 마디부터 들려주는 동안에는 null 이다. [bar] 는 얹은 멜로디의 몇째
+     * 마디인지다.
+     */
+    data class Sounding(val sample: ChordSample, val index: Int?, val bar: Int? = null)
 }

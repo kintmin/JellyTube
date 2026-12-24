@@ -2,18 +2,14 @@ package com.kintmin.presentation.ui.chord_studio.option
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.kintmin.designsystem.theme.JellyTubeTheme
-import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordProgression
-import com.kintmin.domain.chord_studio.rule.impression
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.PitchName
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
-import com.kintmin.presentation.ui.chord_studio.text.label
 import com.kintmin.presentation.ui.chord_studio.text.symbol
 
 @Composable
@@ -23,20 +19,13 @@ internal fun LinkOptionsView(
     sendIntent: (ChordStudioIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val first = progression.allChords.first().kind
     Column(modifier = modifier) {
-        // 처음 고른 느낌이 따라온 것이 보이도록 첫 화음의 느낌을 앞에 두고, 첫 화음이 바뀌면 옆으로 민 줄도 되돌린다.
-        key(first) {
-            OptionRow(title = "느낌") {
-                OptionChips(
-                    options = listOf(null) + (first.impression.feelings + ChordFeeling.entries).distinct(),
-                    selected = data.feeling,
-                    labelOf = { it.label },
-                    countOf = { feeling -> feeling?.let { data.chordCount(feeling = it) } },
-                    onSelect = { sendIntent(ChordStudioIntent.OnSelectFeeling(it)) },
-                )
-            }
-        }
+        FeelingRow(
+            progression = progression,
+            selected = data.feeling,
+            countOf = { data.chordCount(feeling = it) },
+            onSelect = { sendIntent(ChordStudioIntent.OnSelectFeeling(it)) },
+        )
         StyleRows(
             selected = data.style,
             countOf = { data.chordCount(style = it) },

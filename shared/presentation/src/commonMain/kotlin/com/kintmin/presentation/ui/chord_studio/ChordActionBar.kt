@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -27,15 +28,21 @@ import com.kintmin.presentation.component.core.BottomActionButton
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.text.barLabel
 
-/** 이은 화음으로 다음에 할 일. */
+/** 이은 화음으로 다음에 할 일. 멜로디를 처음 고르는 동안에는 목록에서 고르는 것이 다음 일이라 없다. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ChordActionBar(data: ChordStudioUiState, sendIntent: (ChordStudioIntent) -> Unit) {
     val varied = data.varied ?: return
+    if (data.stage == Stage.CHOOSING_TUNE && varied.tune == null) return
     val placement = data.placement
     val shown = if (data.stage == Stage.LINKING) ChordSample.Linked(varied.progression) else varied
     val send = { sendIntent(ChordStudioIntent.OnClickSend(shown)) }
-    val startVarying = { sendIntent(ChordStudioIntent.OnChangeStage(Stage.VARYING)) }
+    val next = when {
+        data.stage == Stage.LINKING -> "변주하기" to Stage.VARYING
+        data.stage != Stage.VARYING || !data.canAddTune -> null
+        varied.tune == null -> "멜로디 얹기" to Stage.CHOOSING_TUNE
+        else -> "멜로디 다듬기" to Stage.EDITING_TUNE
+    }
     BottomActionBar {
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -50,16 +57,27 @@ internal fun ChordActionBar(data: ChordStudioUiState, sendIntent: (ChordStudioIn
                     onClick = { sendIntent(ChordStudioIntent.OnChangeStage(Stage.LINKING)) },
                 )
 
-                placement == null && data.stage == Stage.LINKING -> {
+                data.stage == Stage.CHOOSING_TUNE -> BottomActionButton(
+                    modifier = buttonModifier,
+                    text = "고른 멜로디로 돌아가기",
+                    onClick = { sendIntent(ChordStudioIntent.OnChangeStage(Stage.EDITING_TUNE)) },
+                )
+
+                placement == null && next != null -> {
+                    val (text, stage) = next
                     SecondaryActionButton(text = SEND_TEXT, onClick = send)
-                    BottomActionButton(modifier = buttonModifier, text = "변주하기", onClick = startVarying)
+                    BottomActionButton(
+                        modifier = buttonModifier,
+                        text = text,
+                        onClick = { sendIntent(ChordStudioIntent.OnChangeStage(stage)) },
+                    )
                 }
 
                 placement == null -> BottomActionButton(modifier = buttonModifier, text = SEND_TEXT, onClick = send)
 
                 else -> {
-                    if (data.stage == Stage.LINKING) {
-                        SecondaryActionButton(text = "변주하기", onClick = startVarying)
+                    next?.let { (text, stage) ->
+                        SecondaryActionButton(text = text, onClick = { sendIntent(ChordStudioIntent.OnChangeStage(stage)) })
                     }
                     BottomActionButton(
                         modifier = buttonModifier,
@@ -82,6 +100,8 @@ private fun SecondaryActionButton(text: String, onClick: () -> Unit) {
         shape = BottomActionBarDefaults.buttonShape,
         colors = JellyTubeButtonColors.secondary().copy(containerColor = MaterialTheme.colorScheme.surface),
         elevation = BottomActionBarDefaults.buttonElevation(),
+        // 좁은 휴대폰에서도 주 버튼과 한 줄에 선다.
+        contentPadding = PaddingValues(horizontal = 16.dp),
         onClick = onClick,
     ) {
         Text(text = text, maxLines = 1)

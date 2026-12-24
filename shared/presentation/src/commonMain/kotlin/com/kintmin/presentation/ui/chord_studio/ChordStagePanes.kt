@@ -1,0 +1,146 @@
+package com.kintmin.presentation.ui.chord_studio
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.domain.chord_studio.model.ChordProgression
+import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.musictheory.ChordKind
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
+import com.kintmin.presentation.ui.chord_studio.link.LinkedChordsView
+import com.kintmin.presentation.ui.chord_studio.link.nextChordItems
+import com.kintmin.presentation.ui.chord_studio.option.ChordOptionsView
+import com.kintmin.presentation.ui.chord_studio.option.FeelingRow
+import com.kintmin.presentation.ui.chord_studio.option.LinkOptionsView
+import com.kintmin.presentation.ui.chord_studio.option.TuneOptionsView
+import com.kintmin.presentation.ui.chord_studio.option.VaryOptionsView
+import com.kintmin.presentation.ui.chord_studio.sample.chordSampleItems
+import com.kintmin.presentation.ui.chord_studio.tune.TuneEditorView
+import com.kintmin.presentation.ui.chord_studio.tune.tuneItems
+import com.kintmin.presentation.ui.chord_studio.vary.ChosenTechniquesView
+import com.kintmin.presentation.ui.chord_studio.vary.techniqueItems
+
+/** 단계마다 고르는 줄과 목록을 채운다. */
+@Composable
+internal fun ChordStagePanes(
+    data: ChordStudioUiState,
+    isSideBySide: Boolean,
+    topBar: @Composable () -> Unit,
+    bottomPadding: Dp,
+    sendIntent: (ChordStudioIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val varied = data.varied
+    val tune = data.tune
+    val sung = data.sung
+    // 가로에서는 고르는 자리와 목록이 따로 스크롤되므로, 새로 고르면 목록을 맨 위로 되돌려야 한다.
+    if (data.stage == Stage.CHOOSING || varied == null) {
+        val soFar = data.soFar
+        ChordPanes(
+            modifier = modifier,
+            isSideBySide = isSideBySide,
+            topBar = topBar,
+            options = { ChordOptionsView(modifier = it, data = data, sendIntent = sendIntent) },
+            listState = key(listOf(data.feeling, data.style).takeIf { isSideBySide }) { rememberLazyListState() },
+            bottomPadding = bottomPadding,
+        ) {
+            if (soFar == null) {
+                chordSampleItems(data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)
+            } else {
+                nextChordItems(progression = soFar, data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)
+            }
+        }
+    } else if (data.stage == Stage.LINKING) {
+        val progression = varied.progression
+        ChordPanes(
+            modifier = modifier,
+            isSideBySide = isSideBySide,
+            topBar = topBar,
+            pinned = {
+                LinkedChordsView(
+                    progression = progression,
+                    whole = ChordSample.Linked(progression),
+                    data = data,
+                    sendIntent = sendIntent,
+                )
+            },
+            options = { LinkOptionsView(modifier = it, progression = progression, data = data, sendIntent = sendIntent) },
+            listState = key(progression, listOf(data.feeling, data.style).takeIf { isSideBySide }) { rememberLazyListState() },
+            bottomPadding = bottomPadding,
+        ) {
+            nextChordItems(progression = progression, data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)
+        }
+    } else if (data.stage == Stage.VARYING) {
+        ChordPanes(
+            modifier = modifier,
+            isSideBySide = isSideBySide,
+            topBar = topBar,
+            pinned = {
+                LinkedChordsView(progression = varied.progression, whole = varied, data = data, sendIntent = sendIntent)
+                ChosenTechniquesView(
+                    techniques = data.variation.techniques,
+                    onClick = { sendIntent(ChordStudioIntent.OnClickShowTechnique(it)) },
+                )
+            },
+            options = { VaryOptionsView(modifier = it, data = data, sendIntent = sendIntent) },
+            listState = key(listOf(data.style, data.techniqueGroup).takeIf { isSideBySide }) { rememberLazyListState() },
+            bottomPadding = bottomPadding,
+        ) {
+            techniqueItems(varied = varied, data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)
+        }
+    } else if (data.stage == Stage.CHOOSING_TUNE || tune == null || sung == null) {
+        ChordPanes(
+            modifier = modifier,
+            isSideBySide = isSideBySide,
+            topBar = topBar,
+            pinned = { LinkedChordsView(progression = varied.progression, whole = varied, data = data, sendIntent = sendIntent) },
+            options = {
+                Column(modifier = it) {
+                    FeelingRow(
+                        progression = varied.progression,
+                        selected = data.feeling,
+                        onSelect = { feeling -> sendIntent(ChordStudioIntent.OnSelectFeeling(feeling)) },
+                    )
+                }
+            },
+            listState = key(data.feeling.takeIf { isSideBySide }) { rememberLazyListState() },
+            bottomPadding = bottomPadding,
+        ) {
+            tuneItems(varied = varied, data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)
+        }
+    } else {
+        val editor = @Composable { TuneEditorView(varied = varied, sung = sung, data = data, sendIntent = sendIntent) }
+        ChordPanes(
+            modifier = modifier,
+            isSideBySide = isSideBySide,
+            topBar = topBar,
+            // 가로에서는 높이가 모자라 함께 스크롤되게 둔다.
+            pinned = { if (!isSideBySide) editor() },
+            options = { TuneOptionsView(modifier = it, tune = tune, barCount = sung.skeleton.size, sendIntent = sendIntent) },
+            listState = rememberLazyListState(),
+            bottomPadding = bottomPadding,
+        ) {
+            if (isSideBySide) item { editor() }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun ChordStagePanesPreview() {
+    JellyTubeTheme {
+        ChordStagePanes(
+            data = ChordStudioUiState(stage = Stage.LINKING, progression = ChordProgression(ChordKind.MAJOR)),
+            isSideBySide = false,
+            topBar = {},
+            bottomPadding = 0.dp,
+            sendIntent = {},
+        )
+    }
+}
