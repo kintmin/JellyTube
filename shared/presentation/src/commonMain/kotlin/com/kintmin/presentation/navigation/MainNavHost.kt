@@ -27,6 +27,8 @@ import com.kintmin.presentation.ui.chord_studio.navigation.chordStudioScreen
 import com.kintmin.presentation.ui.chord_studio.navigation.navigateToChordStudioScreen
 import com.kintmin.presentation.ui.ear_training.bass_line_test.navigation.bassLineTestScreen
 import com.kintmin.presentation.ui.ear_training.bass_line_test.navigation.navigateToBassLineTestScreen
+import com.kintmin.presentation.ui.ear_training.cadence_test.navigation.cadenceTestScreen
+import com.kintmin.presentation.ui.ear_training.cadence_test.navigation.navigateToCadenceTestScreen
 import com.kintmin.presentation.ui.ear_training.chord_kind_test.navigation.chordKindTestScreen
 import com.kintmin.presentation.ui.ear_training.chord_kind_test.navigation.navigateToChordKindTestScreen
 import com.kintmin.presentation.ui.ear_training.navigation.earTrainingScreen
@@ -419,6 +421,9 @@ fun MainNavHost(
             navigateToChordKindTest = {
                 navController.navigateToChordKindTestScreen(singleTopRestoring)
             },
+            navigateToCadenceTest = {
+                navController.navigateToCadenceTestScreen(singleTopRestoring)
+            },
             navigateToBassLineTest = {
                 navController.navigateToBassLineTestScreen(singleTopRestoring)
             },
@@ -430,6 +435,9 @@ fun MainNavHost(
             navigateToBack = { navController.popBackStack() },
         )
         chordKindTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        cadenceTestScreen(
             navigateToBack = { navController.popBackStack() },
         )
         bassLineTestScreen(

@@ -17,6 +17,7 @@ fun NavGraphBuilder.earTrainingScreen(
     navigateToBack: () -> Unit,
     navigateToPitchTest: (PitchTest) -> Unit,
     navigateToChordKindTest: () -> Unit,
+    navigateToCadenceTest: () -> Unit,
     navigateToBassLineTest: () -> Unit,
     navigateToProgressionTest: () -> Unit,
 ) {
@@ -25,6 +26,7 @@ fun NavGraphBuilder.earTrainingScreen(
             navigateToBack = navigateToBack,
             navigateToPitchTest = navigateToPitchTest,
             navigateToChordKindTest = navigateToChordKindTest,
+            navigateToCadenceTest = navigateToCadenceTest,
             navigateToBassLineTest = navigateToBassLineTest,
             navigateToProgressionTest = navigateToProgressionTest,
         )
