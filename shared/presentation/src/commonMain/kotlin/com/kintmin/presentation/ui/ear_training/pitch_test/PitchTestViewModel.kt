@@ -4,31 +4,27 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
-import com.kintmin.domain.ear_training.model.PitchTestPart
+import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.rule.keys
 import com.kintmin.domain.ear_training.rule.nextPitchQuestion
 import com.kintmin.domain.ear_training.rule.soundOf
 import com.kintmin.domain.ear_training.rule.soundOfKey
-import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.port.playback.PlaybackController
-import com.kintmin.presentation.ui.ear_training.pitch_test.PitchTestUiState.Phase
+import com.kintmin.presentation.ui.ear_training.common.EarTestPlayer
+import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
 import com.kintmin.presentation.ui.ear_training.pitch_test.navigation.PitchTestScreenRoute
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.milliseconds
 
 class PitchTestViewModel(
     savedStateHandle: SavedStateHandle,
-    private val melodyPlayer: MelodyPlayer,
-    private val playbackController: PlaybackController,
+    melodyPlayer: MelodyPlayer,
+    playbackController: PlaybackController,
 ) : ViewModel() {
 
     private val test = savedStateHandle.toRoute<PitchTestScreenRoute>().test
@@ -36,7 +32,9 @@ class PitchTestViewModel(
     private val _uiState = MutableStateFlow(PitchTestUiState(nextPitchQuestion(test, previous = null)))
     val uiState: StateFlow<PitchTestUiState> = _uiState.asStateFlow()
 
-    private var soundingFollower: Job? = null
+    private val player = EarTestPlayer(viewModelScope, melodyPlayer, playbackController) { sounding ->
+        _uiState.update { it.copy(sounding = sounding) }
+    }
 
     private val intents = Channel<PitchTestIntent>(Channel.UNLIMITED)
 
@@ -52,10 +50,10 @@ class PitchTestViewModel(
         when (intent) {
             PitchTestIntent.OnClickProceed -> proceed()
             is PitchTestIntent.OnClickListen ->
-                if (_uiState.value.sounding?.part == intent.part) stop() else play(intent.part)
+                if (_uiState.value.sounding?.part == intent.part) player.stop() else play(intent.part)
 
             is PitchTestIntent.OnClickKey -> clickKey(intent.key)
-            PitchTestIntent.OnStop -> stop()
+            PitchTestIntent.OnStop -> player.stop()
         }
     }
 
@@ -65,7 +63,7 @@ class PitchTestViewModel(
         when (state.phase) {
             Phase.READY -> {
                 _uiState.update { it.copy(phase = Phase.ANSWERING) }
-                play(PitchTestPart.WHOLE)
+                play(EarTestPart.WHOLE)
             }
 
             Phase.ANSWERING -> {
@@ -76,7 +74,7 @@ class PitchTestViewModel(
                         correctCount = it.correctCount + if (it.isCorrect) 1 else 0,
                     )
                 }
-                play(PitchTestPart.SOLUTION)
+                play(EarTestPart.SOLUTION)
             }
 
             Phase.GRADED -> {
@@ -87,7 +85,7 @@ class PitchTestViewModel(
                         chosenKeys = emptySet(),
                     )
                 }
-                play(PitchTestPart.WHOLE)
+                play(EarTestPart.WHOLE)
             }
         }
     }
@@ -98,10 +96,7 @@ class PitchTestViewModel(
         when (state.phase) {
             Phase.READY -> Unit
             Phase.ANSWERING -> choose(key)
-            Phase.GRADED -> {
-                stop()
-                playScore(state.question.soundOfKey(key))
-            }
+            Phase.GRADED -> player.play(state.question.soundOfKey(key))
         }
     }
 
@@ -118,37 +113,10 @@ class PitchTestViewModel(
         )
     }
 
-    private fun play(part: PitchTestPart) {
-        stop()
-        val sound = _uiState.value.question.soundOf(part)
-        playScore(sound.score)
-        soundingFollower = viewModelScope.launch {
-            while (melodyPlayer.isPlaying) {
-                val isLeadIn = (melodyPlayer.currentPositionMs ?: 0) < sound.leadInMs
-                _uiState.update { it.copy(sounding = PitchTestUiState.Sounding(part, isLeadIn)) }
-                delay(POSITION_POLLING_INTERVAL)
-            }
-            _uiState.update { it.copy(sounding = null) }
-        }
-    }
-
-    private fun playScore(score: MelodyScore) {
-        if (playbackController.isPlaying) playbackController.pause()
-        melodyPlayer.play(score, startAtMs = 0) { null }
-    }
-
-    private fun stop() {
-        soundingFollower?.cancel()
-        melodyPlayer.pause()
-        _uiState.update { it.copy(sounding = null) }
-    }
+    private fun play(part: EarTestPart) = player.play(part, _uiState.value.question.soundOf(part))
 
     override fun onCleared() {
-        melodyPlayer.release()
+        player.release()
         super.onCleared()
-    }
-
-    private companion object {
-        val POSITION_POLLING_INTERVAL = 100.milliseconds
     }
 }

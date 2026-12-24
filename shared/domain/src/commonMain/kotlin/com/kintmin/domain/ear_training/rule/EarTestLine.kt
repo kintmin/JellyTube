@@ -1,0 +1,60 @@
+package com.kintmin.domain.ear_training.rule
+
+import com.kintmin.domain.ear_training.model.EarTestSound
+import com.kintmin.domain.melody_studio.model.MelodyInstrument
+import com.kintmin.domain.melody_studio.model.MelodyNote
+import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
+import com.kintmin.domain.melody_studio.model.MelodyScore
+import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
+
+private const val BPM = 110
+
+/** 도를 알려 줄 때 도가 놓이는 자리. 열두 조가 한 번씩 든다. */
+internal val DO_RANGE = 55 until 55 + SEMITONES_PER_OCTAVE
+
+/** 으뜸화음, 버금딸림화음, 딸림화음, 으뜸화음. 베이스 위의 세 음이 가장 가깝게 움직인다. 도에서 센 반음 수다. */
+private val CADENCE = listOf(
+    listOf(-12, 0, 4, 7),
+    listOf(-7, 0, 5, 9),
+    listOf(-5, -1, 2, 7),
+    listOf(-12, 0, 4, 7),
+)
+
+/** 차례로 울릴 음을 이어 적는다. */
+internal class EarTestLine {
+
+    private val notes = mutableListOf<MelodyNote>()
+
+    var tick = 0
+        private set
+
+    // 떨림이 있는 소리는 음의 높이를 흔든다.
+    val score: MelodyScore
+        get() = MelodyScore(bpm = BPM, layers = listOf(MelodyNoteLayer(MelodyInstrument.SOFT_LEAD, notes.toList())))
+
+    fun play(midis: List<Int>, beats: Int) {
+        val length = beats * MelodyNote.TICKS_PER_BEAT
+        midis.forEach { notes += MelodyNote(startTick = tick, lengthTick = length, midi = it) }
+        tick += length
+    }
+
+    fun rest() {
+        tick += MelodyNote.TICKS_PER_BEAT
+    }
+
+    /** 화음만 들려주면 어느 음이 도인지 모를 수 있어 도를 따로 한 번 더 울린다. */
+    fun playCadence(doMidi: Int) {
+        CADENCE.forEach { chord -> play(chord.map { doMidi + it }, beats = 1) }
+        rest()
+        play(listOf(doMidi), beats = 2)
+        rest()
+    }
+}
+
+/** [leadIn] 이 도를 알려 주는 소리이고 [write] 가 문제다. */
+internal fun earTestSoundOf(leadIn: EarTestLine.() -> Unit = {}, write: EarTestLine.() -> Unit): EarTestSound {
+    val line = EarTestLine().apply(leadIn)
+    val leadInTick = line.tick
+    val score = line.apply(write).score
+    return EarTestSound(score, leadInMs = score.msOf(leadInTick))
+}
