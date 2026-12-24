@@ -44,7 +44,7 @@ class CadenceQuestionTest {
     @Test
     fun `끝맺음마다 마지막 두 화음의 베이스가 정해진 자리로 움직인다`() {
         allQuestions.forEach { question ->
-            fun bassesOf(cadence: Cadence) = question.phrases.getValue(cadence).takeLast(2).map { question.degreesOf(it).first() }
+            fun bassesOf(cadence: Cadence) = question.phrases.getValue(cadence).endingVoicings.map { question.degreesOf(it).first() }
 
             assertEquals(listOf(7, 0), bassesOf(Cadence.AUTHENTIC))
             assertEquals(listOf(7, 9), bassesOf(Cadence.DECEPTIVE))
@@ -56,21 +56,35 @@ class CadenceQuestionTest {
     @Test
     fun `한 문제의 끝맺음들은 앞부분과 길이가 같고 화음이 제자리에서 되풀이되지 않는다`() {
         allQuestions.forEach { question ->
-            assertEquals(1, question.phrases.values.map { it.dropLast(2) }.toSet().size)
-            question.phrases.values.forEach { phrase ->
-                assertEquals(question.phrases.getValue(question.answer).size, phrase.size)
+            assertEquals(1, question.phrases.values.map { it.voicings.dropLast(2) }.toSet().size)
+            question.phrases.values.map { it.voicings }.forEach { phrase ->
+                assertEquals(question.phrases.getValue(question.answer).voicings.size, phrase.size)
                 phrase.zipWithNext { chord, next -> assertNotEquals(chord, next) }
             }
         }
     }
 
     @Test
-    fun `가장 높은 음이 어디서 끝나는지만으로는 바른마침을 다른 끝맺음과 가릴 수 없다`() {
-        fun lastTopsOf(cadence: Cadence) =
-            allQuestions.map { it.degreesOf(it.phrases.getValue(cadence).last()).last() }.toSet()
+    fun `가장 높은 끝음은 초급에서 보기마다 같고 다른 난이도에서도 한 끝맺음에서만 나오지 않는다`() {
+        fun CadenceQuestion.lastTopOf(cadence: Cadence) = degreesOf(phrases.getValue(cadence).voicings.last()).last()
 
-        (Cadence.entries - Cadence.AUTHENTIC).forEach { cadence ->
-            assertTrue("$cadence", lastTopsOf(cadence).any { it in lastTopsOf(Cadence.AUTHENTIC) })
+        questions.getValue(EarTestLevel.BEGINNER).forEach { question ->
+            assertEquals(1, EarTestLevel.BEGINNER.cadences.map { question.lastTopOf(it) }.toSet().size)
+        }
+        questions.forEach { (level, questions) ->
+            val cadencesByTop = questions
+                .flatMap { question -> level.cadences.map { question.lastTopOf(it) to it } }
+                .groupBy({ it.first }, { it.second })
+            cadencesByTop.forEach { (top, cadences) -> assertTrue("$level $top", cadences.toSet().size > 1) }
+        }
+    }
+
+    @Test
+    fun `알려 주는 화음이 실제로 울린 화음과 같다`() {
+        allQuestions.flatMap { question -> question.phrases.values.map { question to it } }.forEach { (question, phrase) ->
+            val sounded = phrase.endingVoicings.map { question.degreesOf(it).toSet() }
+
+            assertEquals(phrase.ending.map { chord -> chord.tones.upper.toSet() + chord.bass }, sounded)
         }
     }
 
@@ -90,8 +104,8 @@ class CadenceQuestionTest {
     @Test
     fun `틀리면 고른 끝맺음과 정답을 같은 앞부분에 붙여 이어 들려주고 맞히면 정답의 끝만 들려준다`() {
         val question = allQuestions.first { it.answer == Cadence.DECEPTIVE }
-        val chosen = question.phrases.getValue(Cadence.AUTHENTIC)
-        val answer = question.phrases.getValue(Cadence.DECEPTIVE)
+        val chosen = question.phrases.getValue(Cadence.AUTHENTIC).voicings
+        val answer = question.phrases.getValue(Cadence.DECEPTIVE).voicings
 
         val wrong = question.soundOf(EarTestPart.SOLUTION, chosen = Cadence.AUTHENTIC).score.chords
         val correct = question.soundOf(EarTestPart.SOLUTION, chosen = Cadence.DECEPTIVE).score.chords

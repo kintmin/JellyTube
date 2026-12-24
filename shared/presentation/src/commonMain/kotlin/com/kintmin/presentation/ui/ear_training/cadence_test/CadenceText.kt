@@ -1,6 +1,8 @@
 package com.kintmin.presentation.ui.ear_training.cadence_test
 
 import com.kintmin.domain.ear_training.model.Cadence
+import com.kintmin.domain.ear_training.model.ProgressionChord
+import com.kintmin.presentation.ui.ear_training.common.text
 
 internal val Cadence.term: String
     get() = when (this) {
@@ -26,3 +28,13 @@ internal val Cadence.clue: String
         Cadence.DECEPTIVE -> "베이스가 솔에서 도로 가지 않고 라로 올라갑니다."
         Cadence.PLAGAL -> "베이스가 솔을 거치지 않고 파에서 도로 돌아와 끝납니다."
     }
+
+/** 끝맺음을 가른 화음들. [isSpoken] 이면 화면 낭독기가 읽을 글이다. */
+internal fun List<ProgressionChord>.endingText(isSpoken: Boolean): String {
+    val texts = map { it.text }
+    return if (isSpoken) {
+        "${texts.joinToString(" 다음 ") { it.spoken }}, C장조라면 ${texts.joinToString(" 다음 ") { it.detail }}"
+    } else {
+        "${texts.joinToString(" → ") { it.name }} (C장조라면 ${texts.joinToString(" → ") { it.detail }})"
+    }
+}

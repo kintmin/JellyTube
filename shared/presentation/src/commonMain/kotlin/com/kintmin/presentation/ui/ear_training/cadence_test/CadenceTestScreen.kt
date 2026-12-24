@@ -9,9 +9,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.ear_training.model.Cadence
-import com.kintmin.domain.ear_training.model.CadenceQuestion
 import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.rule.cadences
+import com.kintmin.domain.ear_training.rule.nextCadenceQuestion
 import com.kintmin.presentation.ui.ear_training.CADENCE_TEST_NAME
 import com.kintmin.presentation.ui.ear_training.CHORD_LISTENING_NAME
 import com.kintmin.presentation.ui.ear_training.common.AnswerChoicesView
@@ -43,7 +43,8 @@ fun CadenceTestScreen(
         overline = if (data.phase == Phase.READY) CHORD_LISTENING_NAME else data.level.label,
         data = data,
         statusTitle = data.statusTitle,
-        statusDescription = data.statusDescription,
+        statusDescription = data.statusDescriptionOf(isSpoken = false),
+        spokenStatusDescription = data.statusDescriptionOf(isSpoken = true),
         onClickBack = navigateToBack,
         onClickProceed = { sendIntent(CadenceTestIntent.OnClickProceed) },
         onClickPart = { sendIntent(CadenceTestIntent.OnClickListen(it)) },
@@ -73,8 +74,10 @@ private val CadenceTestUiState.statusTitle: String
         Phase.GRADED -> if (isCorrect) "정답입니다" else "틀렸습니다"
     }
 
-private val CadenceTestUiState.statusDescription: String
-    get() = when (phase) {
+private fun CadenceTestUiState.statusDescriptionOf(isSpoken: Boolean): String {
+    fun explain(cadence: Cadence) =
+        "${cadence.term}: ${question.phrases.getValue(cadence).ending.endingText(isSpoken)}\n${cadence.clue}"
+    return when (phase) {
         Phase.READY ->
             "도를 듣고, 이어지는 화음이 어떻게 끝나는지 맞힙니다. 난이도를 고르면 아래의 보기가 바뀝니다.\n" +
                 "마지막 화음이 도로 돌아왔는지, 가장 낮은 음인 베이스가 어디로 가는지 귀를 기울이세요."
@@ -82,13 +85,13 @@ private val CadenceTestUiState.statusDescription: String
         Phase.ANSWERING -> "보기를 고르고 확인을 누르세요.\n보기의 소리는 답을 확인한 뒤에 납니다."
         Phase.GRADED ->
             if (isCorrect) {
-                "${question.answer.term}: ${question.answer.clue}\n보기를 누르면 같은 앞부분이 다르게 끝나는 것을 들을 수 있습니다."
+                "${explain(question.answer)}\n보기를 누르면 같은 앞부분이 다르게 끝나는 것을 들을 수 있습니다."
             } else {
-                "정답 ${question.answer.term}: ${question.answer.clue}\n" +
-                    chosenCadence?.let { "고른 답 ${it.term}: ${it.clue}\n" }.orEmpty() +
-                    "풀이에서 앞부분이 같은 고른 답과 정답을 견줘 들어 보세요."
+                listOfNotNull("정답 ${explain(question.answer)}", chosenCadence?.let { "고른 답 ${explain(it)}" })
+                    .joinToString("\n\n")
             }
     }
+}
 
 @Preview
 @Composable
@@ -98,7 +101,7 @@ private fun CadenceTestScreenPreview() {
             navigateToBack = {},
             data = CadenceTestUiState(
                 level = EarTestLevel.ADVANCED,
-                question = CadenceQuestion(doMidi = 60, answer = Cadence.DECEPTIVE, phrases = emptyMap()),
+                question = nextCadenceQuestion(EarTestLevel.ADVANCED, previous = null).copy(answer = Cadence.DECEPTIVE),
                 phase = Phase.GRADED,
                 chosenCadence = Cadence.AUTHENTIC,
                 gradedCount = 3,

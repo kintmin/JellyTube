@@ -14,15 +14,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 
-/** 지금 무엇을 할 차례인지, 채점했으면 어떻게 됐는지. [isCorrect] 는 채점하기 전이면 null 이다. */
+/**
+ * 지금 무엇을 할 차례인지, 채점했으면 어떻게 됐는지. [isCorrect] 는 채점하기 전이면 null 이다. [spokenDescription] 은 화면
+ * 낭독기가 [description] 대신 읽는 글이다.
+ */
 @Composable
-internal fun EarTestStatusView(title: String, description: String, isCorrect: Boolean?, modifier: Modifier = Modifier) {
+internal fun EarTestStatusView(
+    title: String,
+    description: String,
+    isCorrect: Boolean?,
+    modifier: Modifier = Modifier,
+    spokenDescription: String = description,
+) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier.semantics(mergeDescendants = true) {
@@ -43,6 +53,7 @@ internal fun EarTestStatusView(title: String, description: String, isCorrect: Bo
             Text(text = title, style = MaterialTheme.typography.headlineSmall)
         }
         Text(
+            modifier = Modifier.semantics { contentDescription = spokenDescription },
             text = description,
             style = MaterialTheme.typography.bodyLarge,
             color = JellyTubeTheme.colors.contentSubtle,
