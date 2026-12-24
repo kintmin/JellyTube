@@ -137,6 +137,30 @@ class TuneComposerTest {
     }
 
     @Test
+    fun `뼈대는 굴곡의 이름대로 움직인다`() {
+        fun minor(root: PitchLetter) = chordOf(root, ChordKind.MINOR)
+        val (c, f, g) = listOf(PitchLetter.C, PitchLetter.F, PitchLetter.G).map(::chordOf)
+        val (d, e, a) = listOf(PitchLetter.D, PitchLetter.E, PitchLetter.A).map(::minor)
+        val majors = listOf(listOf(c, a, f, c), listOf(c, g, a, f), listOf(a, f, c, g), listOf(c, e, f, g))
+        val loops = majors.plusElement(listOf(a, d, chordOf(PitchLetter.E), a))
+
+        loops.flatMap { listOf(it, it + it.drop(1), it + it) }.forEach { chords ->
+            TuneContour.entries.forEach { contour ->
+                val keys = redrawTune(sampleOf(progressionOf(chords)), placement = null, shapes.first().copy(contour = contour)).skeleton
+                val moves = keys.zipWithNext { key, next -> next - key }
+                val isNamedSo = when (contour) {
+                    TuneContour.ARCH -> keys.max() > maxOf(keys.first(), keys.last())
+                    TuneContour.FALL -> keys.last() < keys.first()
+                    TuneContour.RISE -> keys.last() > keys.first()
+                    TuneContour.WAVE -> moves.filter { it != 0 }.zipWithNext().count { (move, next) -> move * next < 0 } >= 2
+                    TuneContour.STAY -> keys.dropLast(if (keys.size > 4) 3 else 1).let { it.max() - it.min() <= 5 }
+                }
+                assertTrue("$contour $chords $keys", isNamedSo)
+            }
+        }
+    }
+
+    @Test
     fun `가락을 바꾸거나 고쳐도 화음과 베이스의 소리는 그대로다`() = someOfThem.forEach { progression ->
         val sample = sampleOf(progression)
         val chords = sample.tunes().map { tune ->

@@ -21,9 +21,24 @@ private val TuneContour.heights: List<Int>
         TuneContour.STAY -> listOf(0, 0, 2, -1, 0, 0, 9, 0)
     }
 
-/** 네 마디까지는 앞 절반만 쓰고, 그보다 길면 여덟 마디의 모양을 길이에 맞춘다. */
-private fun TuneContour.heightsFor(barCount: Int): List<Int> =
-    (0 until barCount).chunked(8).flatMap { bars -> heights.take(if (bars.size > 4) 8 else 4).spreadTo(bars.size) }
+/**
+ * 네 마디까지는 앞 절반만 쓰고, 그보다 길면 여덟 마디의 모양을 길이에 맞춘다. 물결과 머무름은 줄이면 모양이 뭉개져 맺기 앞을
+ * 덜어 낸다.
+ */
+private fun TuneContour.heightsFor(barCount: Int): List<Int> = (0 until barCount).chunked(8).flatMap { bars ->
+    when {
+        this != TuneContour.WAVE && this != TuneContour.STAY -> heights.take(if (bars.size > 4) 8 else 4).spreadTo(bars.size)
+        bars.size > 4 -> heights.take(bars.size - 2) + heights.takeLast(2)
+        else -> heights.take(bars.size)
+    }
+}
+
+/** 굴곡이 오르거나 내리는 자리에서 [move] 가 거스르거나, 머무는 자리에서 뛴다. */
+private fun isAgainst(contourMove: Double, move: Int): Boolean = when {
+    contourMove > 2 -> move <= 0
+    contourMove < -2 -> move >= 0
+    else -> abs(move) > 3
+}
 
 /**
  * 마디마다 딛을 화음음. [contour] 를 따라 한 걸음씩 잇고 가장 높은 음은 한 번만 나오는 것을, [seed] 로 흔들어 여러 벌 그려 보고
@@ -43,18 +58,24 @@ internal fun VoicedProgression.skeletonOf(
     val parts = form.partsFor(bars.size)
     val heights = contour.heightsFor(bars.size).map { TUNE_CENTER + it }
     // 앞 가락이 끝난 높이에서 시작해 네 마디에 걸쳐 제 높이로 돌아온다.
-    val goals = heights.mapIndexed { index, height -> height + ((after ?: height) - heights.first()) * (4 - index).coerceAtLeast(0) / 4 }
+    val lift = if (after == null) 0.0 else (after - heights.first()).toDouble()
+    val goals = heights.mapIndexed { index, height -> height + lift * (4 - index).coerceAtLeast(0) / 4 }
     val options = bars.mapIndexed { index, bar ->
         fixed.getOrNull(index)?.let(::listOf) ?: if (index == bars.lastIndex) closingKeysOf(bar) else bar.draftKeys
     }
 
-    fun costOf(index: Int, before: Int?, key: Int, goal: Double): Double {
+    fun costOf(index: Int, before: Int?, key: Int, goals: List<Double>): Double {
         val chord = bars[index].chord
         val isOpenEnded = parts[index] == TunePart.HALF_CLOSE && key.isSameNoteAs(tonic)
-        return 0.28 * abs(key - goal) +
+        val moveCost = before?.let {
+            stepCost(it, key) +
+                (if (isAgainst(goals[index] - goals[index - 1], key - it)) 2.0 else 0.0) +
+                (if (isParallelOctave(bars[index - 1].chord, it, chord, key)) 3.0 else 0.0)
+        }
+        return 0.28 * abs(key - goals[index]) +
             (if (index == bars.lastIndex) chord.closingCost(key) else chord.toneCost(key)) +
             (if (isOpenEnded) 1.4 else 0.0) +
-            (before?.let { stepCost(it, key) + if (isParallelOctave(bars[index - 1].chord, it, chord, key)) 3.0 else 0.0 } ?: 0.0)
+            (moveCost ?: 0.0)
     }
 
     /** 같은 생각으로 돌아온 마디는 화음까지 같으면 뼈대도 같게 둔다. */
@@ -66,15 +87,15 @@ internal fun VoicedProgression.skeletonOf(
 
     val random = Random(seed)
     fun draft(looseness: Double): List<Int> {
-        val bends = goals.map { (random.nextDouble() - 0.5) * 3 * looseness }
+        val bentGoals = goals.map { it + (random.nextDouble() - 0.5) * 3 * looseness }
         val whims = options.map { keys -> keys.associateWith { random.nextDouble() * looseness } }
         return cheapestPath(options) { index, path, key ->
-            costOf(index, path?.key, key, goals[index] + bends[index]) + whims[index].getValue(key)
+            costOf(index, path?.key, key, bentGoals) + whims[index].getValue(key)
         }.repeatingIdeas()
     }
 
     return List(DRAFT_COUNT) { draft(looseness = if (it == 0) 0.2 else 1.3) }.minBy { line ->
-        line.indices.sumOf { costOf(it, line.getOrNull(it - 1), line[it], goals[it].toDouble()) } + line.flaws()
+        line.indices.sumOf { costOf(it, line.getOrNull(it - 1), line[it], goals) } + line.flaws()
     }
 }
 
