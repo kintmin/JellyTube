@@ -49,6 +49,15 @@ class ReplacementRecommenderTest {
     }
 
     @Test
+    fun `앞 화음이 없는 자리에서도, 어느 느낌을 골라도 고르지 않아도 권할 화음이 있다`() = forEachPlace { progression, index, replacements ->
+        (listOf(null) + ChordFeeling.entries).forEach { feeling ->
+            val matching = replacements.arrangedAt(progression, index, feeling, style = null).matching
+
+            assertTrue("$progression $index $feeling", matching.isNotEmpty())
+        }
+    }
+
+    @Test
     fun `다음 화음까지 이어지는 것을 앞에 권한다`() = forEachPlace { progression, index, replacements ->
         val next = progression.chords.getOrNull(index + 1) ?: return@forEachPlace
         val leads = replacements.map { it.chord.leadsTo(next) }
@@ -57,15 +66,18 @@ class ReplacementRecommenderTest {
     }
 
     @Test
-    fun `다음 화음으로 풀리는 딸림7화음을 권한다`() {
+    fun `느낌을 고르지 않아도 그 조의 화음과 다음 화음으로 풀리는 딸림7화음을 권한다`() {
         val flow = progressionOf(
             listOf(PitchLetter.C to ChordKind.MAJOR, PitchLetter.G to ChordKind.MAJOR, PitchLetter.A to ChordKind.MINOR)
                 .map { (root, kind) -> chordOf(root, kind) },
         )
+        val inKey = chordOf(PitchLetter.E, ChordKind.MINOR)
         val dominant = chordOf(PitchLetter.E, ChordKind.DOMINANT_7)
+        val replacements = recommendReplacements(flow, index = 1).arrangedAt(flow, index = 1, feeling = null, style = null)
 
         assertTrue(dominant.leadsTo(flow.chords.last()))
-        assertTrue(recommendReplacements(flow, index = 1).any { it.chord == dominant })
+        assertTrue(replacements.matching.map { it.chord }.containsAll(listOf(inKey, dominant)))
+        assertEquals(emptyList<LinkedChord>(), replacements.others)
     }
 
     @Test
@@ -73,10 +85,14 @@ class ReplacementRecommenderTest {
         val melody = chordOf(PitchLetter.F, ChordKind.MAJOR).pitchClasses.associateWith { 1 }.let { HeardMelody(under = it, whole = it) }
         progressions.forEach { progression ->
             progression.chords.indices.forEach { index ->
-                val suits = recommendReplacements(progression, index, melody).map { it.chord.suits(melody) }
+                val replacements = recommendReplacements(progression, index, melody)
+                val suits = replacements.map { it.chord.suits(melody) }
+                val triads = replacements.filter { it.chord.kind == ChordKind.MAJOR && it.chord.suits(melody) }
 
                 assertTrue("$progression $index", suits.first())
                 assertEquals("$progression $index", suits.sortedDescending(), suits)
+                val (matching) = replacements.arrangedAt(progression, index, feeling = null, style = null, melody)
+                assertTrue("$progression $index", matching.containsAll(triads))
             }
         }
     }
@@ -100,7 +116,7 @@ class ReplacementRecommenderTest {
             val (previous, next) = split.chords[index] to split.chords.getOrNull(index + 2)
             val replacements = recommendReplacements(split, index + 1)
             (listOf(null) + ChordFeeling.entries).forEach { feeling ->
-                val (matching, others) = replacements.arrangedFor(feeling, style = null)
+                val (matching, others) = replacements.arrangedAt(split, index + 1, feeling, style = null)
 
                 assertNotNull("$progression $index $feeling", (matching + others).firstBetween(previous, next))
             }
