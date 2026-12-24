@@ -9,6 +9,9 @@ import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 
 private const val BPM = 110
 
+/** 네 음이 함께 울리는 화음이 그 위의 멜로디 한 음보다 커지지 않는 크기. */
+private const val CHORD_VOLUME = 0.4f
+
 /** 도를 알려 줄 때 도가 놓이는 자리. 열두 조가 한 번씩 든다. */
 internal val DO_RANGE = 55 until 55 + SEMITONES_PER_OCTAVE
 
@@ -24,18 +27,33 @@ private val CADENCE = listOf(
 internal class EarTestLine {
 
     private val notes = mutableListOf<MelodyNote>()
+    private val chordNotes = mutableListOf<MelodyNote>()
 
     var tick = 0
         private set
 
     // 떨림이 있는 소리는 음의 높이를 흔든다.
     val score: MelodyScore
-        get() = MelodyScore(bpm = BPM, layers = listOf(MelodyNoteLayer(MelodyInstrument.SOFT_LEAD, notes.toList())))
+        get() = MelodyScore(
+            bpm = BPM,
+            layers = listOf(
+                MelodyNoteLayer(MelodyInstrument.SOFT_LEAD, notes.toList()),
+                MelodyNoteLayer(MelodyInstrument.BASS, chordNotes.toList(), volume = CHORD_VOLUME),
+            ).filter { it.hasSound },
+        )
 
     fun play(midis: List<Int>, beats: Int) {
         val length = beats * MelodyNote.TICKS_PER_BEAT
         midis.forEach { notes += MelodyNote(startTick = tick, lengthTick = length, midi = it) }
         tick += length
+    }
+
+    /** [chord] 를 깔고 한 박 뒤부터 [melodies] 를 차례로 얹는다. 음색이 같거나 함께 시작하면 멜로디가 화음에 묻힌다. */
+    fun playOverChord(chord: List<Int>, melodies: List<Int>) {
+        val from = tick
+        rest()
+        melodies.forEach { play(listOf(it), beats = 3) }
+        chord.forEach { chordNotes += MelodyNote(startTick = from, lengthTick = tick - from, midi = it) }
     }
 
     fun rest() {
