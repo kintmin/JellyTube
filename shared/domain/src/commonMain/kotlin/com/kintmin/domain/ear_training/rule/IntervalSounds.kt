@@ -31,8 +31,11 @@ fun IntervalQuestion.soundOf(part: EarTestPart, chosen: EarInterval?): EarTestSo
 fun IntervalQuestion.soundOfInterval(interval: EarInterval): MelodyScore =
     earTestSoundOf { playInterval(interval, this@soundOfInterval) }.score
 
-/** 문제의 낮은 음에서 [interval] 만큼 벌린 두 음. */
-private fun IntervalQuestion.midisOf(interval: EarInterval): List<Int> = listOf(lowMidi, lowMidi + interval.semitones)
+/** 문제에서 먼저 울린 음을 그대로 두고 [interval] 만큼 벌린 두 음을 낮은 음부터 담는다. 첫 음이 다르면 견줘 들을 수 없다. */
+private fun IntervalQuestion.midisOf(interval: EarInterval): List<Int> {
+    val low = if (playing == Playing.DOWN_THEN_TOGETHER) lowMidi + answer.semitones - interval.semitones else lowMidi
+    return listOf(low, low + interval.semitones)
+}
 
 private fun EarTestLine.playInterval(interval: EarInterval, question: IntervalQuestion) {
     val notes = question.midisOf(interval)

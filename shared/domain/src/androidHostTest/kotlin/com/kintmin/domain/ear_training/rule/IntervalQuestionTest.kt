@@ -81,4 +81,17 @@ class IntervalQuestionTest {
         assertEquals(listOf(setOf(60, 65), setOf(60, 64)), wrong.takeLast(2))
         assertEquals(wrong.dropLast(2), correct)
     }
+
+    @Test
+    fun `내려가는 문제를 틀리면 고른 음정과 정답이 같은 높은 음에서 내려간다`() {
+        val question = IntervalQuestion(lowMidi = 60, answer = EarInterval.MAJOR_THIRD, playing = Playing.DOWN_THEN_TOGETHER)
+
+        val wrong = question.soundOf(EarTestPart.SOLUTION, chosen = EarInterval.PERFECT_FIFTH).score.heard
+
+        assertEquals(
+            listOf(setOf(64), setOf(57), setOf(57, 64), setOf(64), setOf(60), setOf(60, 64)),
+            wrong.takeLast(6),
+        )
+        assertEquals(wrong.takeLast(6).take(3), question.soundOfInterval(EarInterval.PERFECT_FIFTH).heard)
+    }
 }
