@@ -57,6 +57,13 @@ internal class EarTestLine {
         play(listOf(doMidi), beats = 2)
         rest()
     }
+
+    /** 끝맺음을 묻는 문제의 도. [playCadence] 는 그 자체가 바른마침이라 정답 하나를 먼저 들려주는 셈이 된다. */
+    fun playTonic(doMidi: Int) {
+        play(CADENCE.first().map { doMidi + it }, beats = 2)
+        play(listOf(doMidi), beats = 2)
+        rest()
+    }
 }
 
 /** [leadIn] 이 도를 알려 주는 소리이고 [write] 가 문제다. */

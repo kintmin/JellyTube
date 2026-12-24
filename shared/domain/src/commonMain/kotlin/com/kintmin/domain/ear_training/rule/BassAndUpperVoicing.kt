@@ -13,13 +13,13 @@ private val UPPER_BOTTOMS = 5..12
 internal class ChordTones(val bass: Int, val upper: List<Int>)
 
 /** 이어지는 화음마다 울릴 음을 낮은 음부터 담는다. 위의 음은 앞 화음에서 가장 적게 움직인다. */
-internal fun voicingsOf(doMidi: Int, chords: List<ChordTones>): List<List<Int>> {
+internal fun voicingsOf(doMidi: Int, chords: List<ChordTones>, startsHigh: Boolean = false): List<List<Int>> {
     // 아래의 도에서 시로 가면 한 걸음 내려가는 베이스가 크게 뛰어오르는 것으로 들린다.
     val doOctave = if (chords.any { it.bass == TI }) 0 else -SEMITONES_PER_OCTAVE
     var upper: List<Int>? = null
     return chords.map { chord ->
         val ways = upperVoicesOf(chord.upper)
-        val next = upper?.let { from -> ways.minBy { way -> way.zip(from).sumOf { (a, b) -> abs(a - b) } } } ?: ways.first()
+        val next = upper?.let { from -> ways.minBy { way -> way.zip(from).sumOf { (a, b) -> abs(a - b) } } } ?: if (startsHigh) ways.last() else ways.first()
         upper = next
         val lowest = if (chord.bass == DO) doOctave else chord.bass - SEMITONES_PER_OCTAVE
         (listOf(lowest) + next).map { doMidi + it }
