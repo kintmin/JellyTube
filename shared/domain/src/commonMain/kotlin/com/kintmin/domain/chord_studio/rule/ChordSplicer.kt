@@ -14,11 +14,13 @@ internal fun VoicedProgression.playSharing(play: VoicedProgression.() -> Phrase)
     if (laters.isEmpty()) return play()
     val laterBySlot = laters.filterNot { it.source.isApproach }.associateBy { it.source.slot }
 
+    // 어느 칸에서든 다음 칸으로 넘어가면 그 칸의 앞 화음부터 울린다.
     fun playWith(shared: (first: ChordVoices, later: ChordVoices) -> ChordVoices): Phrase = withChords(
         firsts.map { chord ->
             val later = laterBySlot[chord.source.slot].takeUnless { chord.source.isApproach }
             if (later == null) chord else shared(chord, later)
         },
+        following = firsts,
     ).play()
 
     // 다음 화음으로 넘어가려고 끼운 것에 자리를 내주는 것은 뒤 화음이라, 길이는 그것을 따른다.
@@ -32,6 +34,7 @@ internal fun VoicedProgression.playSharing(play: VoicedProgression.() -> Phrase)
         upper = slots.splice(first.upper, second.upper),
         chords = (first.chords + slots.map { VoicedCue(it.middle, it.later) }).sortedBy { it.startTick },
         endTick = first.endTick,
+        lead = first.lead,
     )
 }
 

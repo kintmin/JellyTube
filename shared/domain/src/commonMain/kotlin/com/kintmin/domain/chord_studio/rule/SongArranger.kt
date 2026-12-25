@@ -31,7 +31,7 @@ private const val SLOTS_IN_OUTRO = 2
 /** 음을 한꺼번에 눌러 치는 방식과 하나씩 펼쳐 치는 방식 가운데, 더 촘촘히 칠 수 있는 것. */
 private val STRUCK_PATTERNS = setOf(
     ChordPattern.BLOCK, ChordPattern.INVERSIONS, ChordPattern.PEDAL_POINT, ChordPattern.OMITTED_THIRD,
-    ChordPattern.OFF_BEAT, ChordPattern.TRESILLO, ChordPattern.HABANERA,
+    ChordPattern.OFF_BEAT, ChordPattern.ANTICIPATION, ChordPattern.TRESILLO, ChordPattern.HABANERA,
 )
 private val BROKEN_PATTERNS = setOf(ChordPattern.UP_AND_DOWN, ChordPattern.ALBERTI_BASS, ChordPattern.NOCTURNE)
 

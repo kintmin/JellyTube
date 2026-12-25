@@ -1,5 +1,6 @@
 package com.kintmin.domain.chord_studio.rule
 
+import com.kintmin.domain.chord_studio.model.ChordBassLine
 import com.kintmin.domain.chord_studio.model.ChordEra
 import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordPattern
@@ -49,7 +50,7 @@ val ChordStyle.example: ChordSample.Varied
             Chord(C, ChordKind.AUGURS), Chord(C, ChordKind.AUGURS), Chord(D_FLAT, ChordKind.AUGURS), Chord(C, ChordKind.AUGURS),
         )
         ChordGenre.JAZZ -> exampleOf(
-            ChordVariation(pattern = ChordPattern.SWING, tempo = ChordTempo.FAST),
+            ChordVariation(pattern = ChordPattern.CHARLESTON, tempo = ChordTempo.FAST, bassLine = ChordBassLine.WALKING),
             Chord(D, ChordKind.MINOR_9), Chord(G, ChordKind.DOMINANT_13), Chord(C, ChordKind.MAJOR_9),
             Chord(A, ChordKind.DOMINANT_7_FLAT_9),
         )

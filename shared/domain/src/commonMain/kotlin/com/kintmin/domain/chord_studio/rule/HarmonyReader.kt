@@ -1,7 +1,6 @@
 package com.kintmin.domain.chord_studio.rule
 
 import com.kintmin.domain.chord_studio.model.ChordPlacement
-import com.kintmin.domain.chord_studio.model.ChordRole
 import com.kintmin.domain.chord_studio.model.ChordSection
 import com.kintmin.domain.chord_studio.model.HeardMelody
 import com.kintmin.domain.melody_studio.model.MelodyScore
@@ -27,7 +26,7 @@ internal fun MelodyScore.harmoniesUntil(endTick: Int): List<Harmony> {
 private fun MelodyScore.harmoniesOf(section: ChordSection): List<Harmony> {
     val placement = ChordPlacement(this, layerIndex = null, startTick = section.startTick, section = section)
     val played = voicedProgressionOf(section.song, placement).playedBy(section.song.variation)
-    return played.spansOf(ChordRole.CHORDS).map { span ->
+    return played.spans.map { span ->
         val chord = span.chord
         Harmony(
             ticks = section.startTick + span.ticks.first..section.startTick + span.ticks.last,

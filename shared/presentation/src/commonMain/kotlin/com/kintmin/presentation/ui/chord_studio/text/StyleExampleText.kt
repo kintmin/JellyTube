@@ -12,7 +12,7 @@ internal val ChordStyle.exampleDescription: String
         ChordEra.ROMANTIC -> "단3화음과 속9화음까지 멀리 건너뛰고, 녹턴 반주로 넓게 흐릅니다."
         ChordEra.IMPRESSIONIST -> "풀지 않는 속9화음을 모양 그대로 미끄러뜨리며 오르내립니다."
         ChordEra.MODERN -> "봄의 제전 화음을 거의 움직이지 않고, 센 박을 어긋나게 두드립니다."
-        ChordGenre.JAZZ -> "9화음과 13화음을 2도, 5도, 1도로 잇고, 스윙으로 칩니다."
+        ChordGenre.JAZZ -> "9화음과 13화음을 2도, 5도, 1도로 잇고, 찰스턴 리듬 아래로 베이스가 걸어갑니다."
         ChordGenre.BLUES -> "속7화음만으로 1도, 4도, 1도, 5도를 잇고, 느린 스윙으로 칩니다."
         ChordGenre.POP -> "장3화음과 단3화음을 1도, 5도, 6도, 4도로 잇고, 3-3-2 리듬으로 칩니다."
         ChordGenre.BALLAD -> "애드나인과 서스포, 장7화음을 1도, 5도, 6도, 4도로 잇고, 천천히 오르내립니다."

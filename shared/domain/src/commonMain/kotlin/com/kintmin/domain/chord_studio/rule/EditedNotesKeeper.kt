@@ -74,7 +74,7 @@ internal fun ChordPlacement.editsKeptIn(sample: ChordSample.Varied, played: Play
 /** 그 자리의 것과 다른 화음으로 갈아 끼운 화음마다, 그것이 울리는 동안들. */
 private fun ChordSection.chordsReplacedIn(sample: ChordSample.Varied, played: PlayedChords): List<List<ChordSpan>> {
     val old = song.progression.movedTo(sample.progression.tonic).chords
-    return played.spansOf(ChordRole.CHORDS).groupBy { it.chord.source.link }.filter { (index, spans) ->
+    return played.spans.groupBy { it.chord.source.link }.filter { (index, spans) ->
         val oldIndex = cues.last { it.startTick <= spans.first().ticks.first }.chordIndex
         val new = sample.progression.chords[index]
         !old[oldIndex].isEnharmonicWith(new) || old[oldIndex].bass.pitchClass != new.bass.pitchClass

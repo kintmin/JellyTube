@@ -293,6 +293,21 @@ class EditedNotesTest {
     }
 
     @Test
+    fun `당겨 친 음은 마디 앞에 있어도 다음 화음의 것이라, 다음 화음을 바꾸면 고친 음도 새 화음의 음으로 옮겨 간다`() {
+        val sample = fourChords.copy(variation = ChordVariation(pattern = ChordPattern.ANTICIPATION))
+        val song = paste(sample).performance.score.shortened()
+        val pushedAt = song.chordSections.last().cues[1].startTick - EIGHTH
+        fun MelodyScore.pushed() = lastNotesOf(ChordRole.CHORDS).filter { it.startTick == pushedAt }.pitchClasses
+
+        val changed = song.redoingLast(replacing(1, chordOf(PitchLetter.G, ChordKind.MAJOR)))
+
+        assertEquals(setOf(9, 0, 4), song.pushed())
+        assertEquals(setOf(7, 11, 2), changed.pushed())
+        val before = { score: MelodyScore -> score.lastNotesOf(ChordRole.CHORDS).filter { it.startTick < pushedAt } }
+        assertEquals(before(song), before(changed))
+    }
+
+    @Test
     fun `베이스를 바꾸면 고친 베이스만 새로 치고 나머지는 고친 그대로다`() {
         val plain = pasted(sampleOf(ChordPattern.UP_AND_DOWN), hasTune = true)
         val song = plain.touchedUp()

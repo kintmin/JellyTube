@@ -49,6 +49,48 @@ class RhythmPatternsTest {
     }
 
     @Test
+    fun `넷 대 셋은 같은 시간을 위는 넷, 아래는 셋으로 나눈다`() {
+        val phrase = voices.fourAgainstThree()
+
+        assertEquals(List(3) { it * 2 * BEAT / 3 }, phrase.bass.part(0, 2 * BEAT).starts)
+        assertEquals(List(4) { it * 2 * BEAT / 4 }, phrase.upper.part(0, 2 * BEAT).starts)
+    }
+
+    @Test
+    fun `찰스턴은 첫 박과 둘째 박의 뒤쪽에만 치고, 둘째 박은 스윙으로 흔든다`() {
+        assertEquals(listOf(0, BEAT + 2 * TRIPLET), voices.charleston().upper.part(0, 4 * BEAT).starts)
+    }
+
+    @Test
+    fun `당겨 치기는 다음 화음을 반 박 먼저 치고 마디가 바뀌어도 다시 치지 않되, 베이스는 제 박을 지킨다`() {
+        val phrase = voices.anticipation()
+        val (first, second) = voices.chords
+        val pushed = phrase.upper.filter { it.startTick == 4 * BEAT - EIGHTH }
+
+        assertEquals(second.upper, pushed.keys)
+        assertTrue(pushed.all { it.endTick > 4 * BEAT })
+        assertTrue(phrase.upper.none { it.startTick == 4 * BEAT })
+        assertTrue(phrase.upper.filter { it.startTick < 4 * BEAT - EIGHTH }.all { it.midi in first.upper })
+        assertEquals(second.bass, phrase.bass.first { it.startTick == 4 * BEAT }.midi)
+    }
+
+    @Test
+    fun `당겨 치기는 한 칸을 나눠 쓰는 화음 앞에서도 바로 다음에 울릴 화음을 미리 친다`() {
+        val chords = listOf(C_MAJOR, F_MINOR, listOf(43, 59, 62, 67), listOf(45, 60, 64, 69))
+        val slots = voiced(*chords.toTypedArray()).run {
+            withChords(
+                this.chords.mapIndexed { index, chord ->
+                    ChordVoices(chord.keys, ChordSource(link = index, slot = index / 2, isLater = index % 2 == 1), chord.length)
+                },
+            )
+        }
+
+        val pushed = slots.playSharing { anticipation() }.upper.filter { it.startTick == 4 * BEAT - EIGHTH }
+
+        assertEquals(chords[2].drop(1), pushed.keys.sorted())
+    }
+
+    @Test
     fun `셋 대 둘은 같은 시간을 위는 셋, 아래는 둘로 나눈다`() {
         val phrase = voices.threeAgainstTwo()
 

@@ -52,8 +52,17 @@ internal fun List<Int>.toBeats(): List<Beat> = zip(runningFold(0, Int::plus)) { 
 /** [chord] 가 울리기 시작하는 때. */
 internal class VoicedCue(val startTick: Int, val chord: ChordVoices)
 
-/** 화음을 친 것. 베이스와 나머지는 악기가 달라 따로 담는다. [chords] 는 시작 순서고, [endTick] 은 마지막 화음의 몫이 끝나는 때다. */
-internal class Phrase(val bass: List<MelodyNote>, val upper: List<MelodyNote>, val chords: List<VoicedCue>, val endTick: Int) {
+/**
+ * 화음을 친 것. 베이스와 나머지는 악기가 달라 따로 담는다. [chords] 는 시작 순서고, [endTick] 은 마지막 화음의 몫이 끝나는 때다.
+ * [lead] 는 나머지가 화음이 바뀌는 때보다 앞당겨 울리는 만큼이다.
+ */
+internal class Phrase(
+    val bass: List<MelodyNote>,
+    val upper: List<MelodyNote>,
+    val chords: List<VoicedCue>,
+    val endTick: Int,
+    val lead: Int = 0,
+) {
 
     val cues: List<ChordCue> get() = chords.map { ChordCue(it.startTick, it.chord.source.link) }
 }
@@ -186,7 +195,7 @@ private val ChordProgression.sources: List<ChordSource>
 
 /**
  * 칠 자리까지 정해진 이은 화음. [tonic] 은 으뜸음의 종류고, 화음을 바꾼 뒤에도 바꾸기 전의 것이다. [scale] 은 화음에 없는 음을
- * 고를 때 먼저 보는 음계다. [tune] 은 위에 얹을 가락이다.
+ * 고를 때 먼저 보는 음계다. [tune] 은 위에 얹을 가락이다. [following] 은 화음마다 그 뒤에 무엇이 울리는지 볼 때만 [chords] 대신 본다.
  */
 internal class VoicedProgression(
     val chords: List<ChordVoices>,
@@ -196,6 +205,7 @@ internal class VoicedProgression(
     val setting: ChordSetting,
     val scale: Set<Int> = voicer.scale,
     val tune: Tune? = null,
+    private val following: List<ChordVoices> = chords,
 ) {
 
     val beatsPerBar: Int = setting.beatsPerBar
@@ -214,8 +224,11 @@ internal class VoicedProgression(
     /** 마디의 처음부터 잰 [tick] 이 센박인가. */
     fun isStrong(tick: Int): Boolean = strongBeats.any { it.start == tick }
 
-    fun withChords(chords: List<ChordVoices>, scale: Set<Int> = this.scale) =
-        VoicedProgression(chords, tonic, voicer, random, setting, scale, tune)
+    fun withChords(chords: List<ChordVoices>, scale: Set<Int> = this.scale, following: List<ChordVoices> = chords) =
+        VoicedProgression(chords, tonic, voicer, random, setting, scale, tune, following)
+
+    /** [index] 번째 화음 바로 뒤에 울리는 화음. */
+    fun nextOf(index: Int): ChordVoices? = following.getOrNull(index + 1)
 
     fun ChordVoices.changedTo(
         keys: VoicedKeys,

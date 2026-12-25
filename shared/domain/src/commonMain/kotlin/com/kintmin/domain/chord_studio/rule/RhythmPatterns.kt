@@ -1,5 +1,6 @@
 package com.kintmin.domain.chord_studio.rule
 
+import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 
 /** 베이스는 박에, 화음은 박과 박 사이에 친다. */
@@ -8,6 +9,24 @@ internal fun VoicedProgression.offBeat() = eachChord { chord ->
         playBass(start, EIGHTH, chord.bass, STRONG)
         for (offBeat in EIGHTH until length step EIGHTH) play(start + offBeat, EIGHTH, chord.upper, ACCENT)
     }
+}
+
+/** 다음 화음을 반 박 먼저 쳐서 마디 너머로 끈다. 베이스가 박을 지켜야 당겨진 것이 들린다. */
+internal fun VoicedProgression.anticipation(): Phrase {
+    val held = 3 * EIGHTH
+    val push = bar - EIGHTH
+    val phrase = eachChordIndexed { index, chord ->
+        strongBeats.forEach { (start, length) -> playBass(start, length, chord.bass, STRONG) }
+        val next = nextOf(index)
+        val strikes = (0 until push step held).filter { push - it > EIGHTH }
+        strikes.forEach { start ->
+            val end = minOf(start + held, push).takeIf { start != strikes.last() } ?: if (next == null) bar else push
+            // 앞 화음의 끝에서 미리 친 것이 아직 울린다.
+            if (start > 0 || index == 0) play(start, end - start, chord.upper, if (start == 0) STRONG else NORMAL)
+        }
+        if (next != null) play(push, EIGHTH + held, next.upper, ACCENT)
+    }
+    return Phrase(phrase.bass, phrase.upper, phrase.chords, phrase.endTick, lead = EIGHTH)
 }
 
 /** 한 박을 둘로 나누되 앞을 뒤의 두 배로 늘인다. */
@@ -19,6 +38,17 @@ internal fun VoicedProgression.swing() = eachChord { chord ->
         play(start, 2 * TRIPLET, keyAt(2 * index), ACCENT)
         play(start + 2 * TRIPLET, length - 2 * TRIPLET, keyAt(2 * index + 1), NORMAL)
         playBass(start, length, chord.bass, NORMAL)
+    }
+}
+
+/** 마디마다 첫 박에 짧게, 둘째 박의 흔들린 뒤쪽에 길게 친다. */
+internal fun VoicedProgression.charleston() = eachChord { chord ->
+    val oneBar = MelodyScore.ticksPerBarOf(beatsPerBar)
+    val second = BEAT + 2 * TRIPLET
+    strongBeats.forEach { (start, length) -> playBass(start, length, chord.bass, NORMAL) }
+    for (start in 0 until bar step oneBar) {
+        play(start, BEAT * 5 / 8, chord.upper, STRONG)
+        play(start + second, oneBar - second, chord.upper, ACCENT)
     }
 }
 
@@ -55,6 +85,14 @@ internal fun VoicedProgression.threeAgainstTwo() = eachChord { chord ->
     for ((start, length) in strongBeats) {
         repeat(3) { play(start + it * length / 3, length / 3, tones[it], ACCENT) }
         repeat(2) { playBass(start + it * length / 2, length / 2, chord.bass, STRONG) }
+    }
+}
+
+internal fun VoicedProgression.fourAgainstThree() = eachChord { chord ->
+    val tones = chord.tones(4)
+    for ((start, length) in strongBeats) {
+        repeat(4) { play(start + it * length / 4, length / 4, tones[it], if (it == 0) ACCENT else NORMAL) }
+        repeat(3) { playBass(start + it * length / 3, length / 3, chord.bass, STRONG) }
     }
 }
 
@@ -99,7 +137,7 @@ internal fun VoicedProgression.displacement() = eachChordIndexed { index, chord 
 /** 센박마다 긴 음과 짧은 음으로 나눈다. 짧은 음은 다음에 올 맨 윗소리의 바로 아래 음이다. */
 internal fun VoicedProgression.frenchOverture() = eachChordIndexed { index, chord ->
     strikes.forEach { strike ->
-        val next = if (strike == strikes.last()) chords.getOrNull(index + 1) ?: chord else chord
+        val next = if (strike == strikes.last()) nextOf(index) ?: chord else chord
         play(strike.start, strike.length - SIXTEENTH, chord, if (strike.start == 0) ACCENT else STRONG)
         play(strike.start + strike.length - SIXTEENTH, SIXTEENTH, stepFrom(next.top, isAbove = false), NORMAL)
     }

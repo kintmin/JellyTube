@@ -40,11 +40,16 @@ enum class ChordPattern(override val group: ChordTechniqueGroup, val beatsPerBar
     CHACONNE(ORDER_AND_TIME, beatsPerBar = 3),
 
     OFF_BEAT(RHYTHM),
+
+    /** 다음 화음을 반 박 먼저 친다. */
+    ANTICIPATION(RHYTHM),
     SWING(RHYTHM),
+    CHARLESTON(RHYTHM),
     TRESILLO(RHYTHM, beatsPerBar = 4),
     COMPOUND_METER(RHYTHM),
     HEMIOLA(RHYTHM, beatsPerBar = 3),
     THREE_AGAINST_TWO(RHYTHM),
+    FOUR_AGAINST_THREE(RHYTHM),
     POLYMETER(RHYTHM),
     FIVE_FOUR(RHYTHM, beatsPerBar = 5),
     SEVEN_EIGHT(RHYTHM, beatsPerBar = 7),

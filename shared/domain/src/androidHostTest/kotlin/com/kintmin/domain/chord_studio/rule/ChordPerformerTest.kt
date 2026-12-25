@@ -166,8 +166,11 @@ class ChordPerformerTest {
     fun `음을 줄 세우는 방식이 아니면 이은 화음을 빠짐없이 짚고, 다음 화음으로 넘어가면 앞 화음의 음은 그쳐 있다`() =
         forEachPerformance(linked + uneven, ChordPattern.entries - serialPatterns) { name, sample, performance ->
             assertEquals(name, sample.pitchClasses.indices.toSet(), performance.cues.map { it.chordIndex }.toSet())
+            val pattern = performance.score.chordSections.single().song.variation.pattern
             performance.notes.forEach { note ->
-                val next = performance.cues.firstOrNull { it.startTick > note.startTick }
+                // 당겨 친 음은 다음 화음의 것이라 그 화음과 함께 그친다.
+                val lead = if (pattern == ChordPattern.ANTICIPATION && note.startTick % BEAT != 0) EIGHTH else 0
+                val next = performance.cues.firstOrNull { it.startTick > note.startTick + lead }
                 assertTrue("$name $note $next", next == null || note.endTick <= next.startTick)
             }
         }

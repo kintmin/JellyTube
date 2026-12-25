@@ -20,7 +20,7 @@ internal fun VoicedProgression.withBass(phrase: Phrase, line: ChordBassLine, bea
             }
         }.bass
     }
-    return Phrase(bass, phrase.upper, phrase.chords, phrase.endTick)
+    return Phrase(bass, phrase.upper, phrase.chords, phrase.endTick, phrase.lead)
 }
 
 /** [chord] 하나가 [length] 동안 울릴 때의 박과 센박. */

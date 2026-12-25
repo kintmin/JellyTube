@@ -149,13 +149,12 @@ internal class PlayedChords(
 
     val tuneBars: List<TuneBar> by lazy { sungOver.tuneBars(MelodyScore.ticksPerBarOf(beatsPerBar)) }
 
-    fun sing(tune: Tune): SungTune =
-        progression.sing(tune, tuneBars, isSwung = pattern == ChordPattern.SWING || pattern == ChordPattern.COMPOUND_METER)
+    fun sing(tune: Tune): SungTune = progression.sing(tune, tuneBars, isSwung = pattern in SWUNG_PATTERNS)
 
     /** 화음마다 함께 울리는 멜로디의 음과 그 길이. 얹은 가락이 없으면 만들던 곡의 멜로디다. */
     fun melodyTones(): Map<ChordSource, Map<Int, Int>> {
         val melody = progression.tune?.let(::sing)?.notes ?: progression.setting.melody
-        return spansOf(ChordRole.CHORDS).groupBy { it.chord.source }.mapValues { (_, spans) -> melody.toneTicksIn(spans.map { it.ticks }) }
+        return spans.groupBy { it.chord.source }.mapValues { (_, spans) -> melody.toneTicksIn(spans.map { it.ticks }) }
     }
 
     /** [role] 이 치는 음표. [tune] 은 얹은 가락이다. */
@@ -182,6 +181,9 @@ private fun VoicedProgression.phraseIn(variation: ChordVariation): Phrase {
     val line = variation.bassLine?.takeIf { pattern.hasBass } ?: return phrase
     return withBass(phrase, line, pattern.beatsPerBar ?: beatsPerBar)
 }
+
+/** 한 박을 셋으로 나눠, 가락도 거기 맞춰 흔들어 부르는 방식. */
+private val SWUNG_PATTERNS = setOf(ChordPattern.SWING, ChordPattern.CHARLESTON, ChordPattern.COMPOUND_METER)
 
 /** 모든 화음의 음을 한 줄로 세워 치므로 화음마다의 칸이 없다. */
 private val SERIAL_PATTERNS = setOf(ChordPattern.TWELVE_TONE_ROW, ChordPattern.TOTAL_SERIALISM)
@@ -242,11 +244,14 @@ private fun VoicedProgression.play(pattern: ChordPattern): Phrase = when (patter
     ChordPattern.SEQUENCE -> sequence()
     ChordPattern.CHACONNE -> chaconne()
     ChordPattern.OFF_BEAT -> offBeat()
+    ChordPattern.ANTICIPATION -> anticipation()
     ChordPattern.SWING -> swing()
+    ChordPattern.CHARLESTON -> charleston()
     ChordPattern.TRESILLO -> tresillo()
     ChordPattern.COMPOUND_METER -> compoundMeter()
     ChordPattern.HEMIOLA -> hemiola()
     ChordPattern.THREE_AGAINST_TWO -> threeAgainstTwo()
+    ChordPattern.FOUR_AGAINST_THREE -> fourAgainstThree()
     ChordPattern.POLYMETER -> polymeter()
     ChordPattern.FIVE_FOUR -> fiveFour()
     ChordPattern.SEVEN_EIGHT -> sevenEight()

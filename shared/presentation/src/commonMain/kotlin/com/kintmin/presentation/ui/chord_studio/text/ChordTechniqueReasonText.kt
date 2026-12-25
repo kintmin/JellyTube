@@ -150,10 +150,18 @@ private val ChordPattern.styleReasons: Map<ChordStyle, String>
             JAZZ to "래그타임의 왼손이 박에는 베이스를, 박과 박 사이에는 화음을 짚습니다.",
             SOUL to "리듬 기타가 박 사이를 짧게 끊어 칩니다.",
         )
+        ChordPattern.ANTICIPATION -> mapOf(
+            POP to "팝의 반주가 가장 흔히 쓰는 당김음입니다.",
+            ROCK to "밴드가 다음 화음을 한꺼번에 당겨 밀고 나갑니다.",
+            SOUL to "가스펠과 소울의 건반이 다음 마디를 미리 부릅니다.",
+        )
         ChordPattern.SWING -> mapOf(
             JAZZ to "1935년 무렵 시작된 스윙 시대에 재즈의 걸음으로 자리 잡았습니다.",
             BLUES to "블루스의 셔플이 앞은 길게, 뒤는 짧게 칩니다.",
             SOUL to "모타운이 셔플 리듬을 즐겨 썼습니다.",
+        )
+        ChordPattern.CHARLESTON -> mapOf(
+            JAZZ to "제임스 P. 존슨의 Charleston(1923)에서 온 리듬입니다. 재즈 반주는 지금도 이 이름으로 부릅니다.",
         )
         ChordPattern.TRESILLO -> mapOf(
             POP to "저스틴 비버의 Sorry(2015)가 이 리듬으로 흐릅니다.",
@@ -170,6 +178,10 @@ private val ChordPattern.styleReasons: Map<ChordStyle, String>
         ChordPattern.THREE_AGAINST_TWO -> mapOf(
             ROMANTIC to "쇼팽의 세 개의 새로운 연습곡(1839)에 이 리듬을 다루는 곡이 있습니다.",
             IMPRESSIONIST to "드뷔시의 아라베스크 1번(1891)이 셋잇단음을 고른 8분음표에 겹칩니다.",
+        )
+        ChordPattern.FOUR_AGAINST_THREE -> mapOf(
+            ROMANTIC to "쇼팽의 즉흥환상곡(1834)에서 오른손이 넷을 치는 동안 왼손이 셋을 칩니다.",
+            ROCK to "더 내셔널의 Fake Empire(2007)를 여는 피아노가 이 리듬입니다.",
         )
         ChordPattern.POLYMETER -> mapOf(
             MODERN to "스트라빈스키의 병사의 이야기(1918)가 가락과 저음을 다른 박자로 셉니다.",

@@ -140,10 +140,20 @@ internal val ChordPattern.text: ChordText
             term = "오프비트",
             reason = "화음이 박과 박 사이에 들어갑니다.",
         )
+        ChordPattern.ANTICIPATION -> ChordText(
+            name = "당겨 치기",
+            term = "당김음, 푸시",
+            reason = "다음 화음을 반 박 먼저 쳐서 마디 너머로 끕니다. 베이스는 제 박을 지킵니다.",
+        )
         ChordPattern.SWING -> ChordText(
             name = "흔들기",
             term = "스윙",
             reason = "앞은 길고 뒤는 짧게 칩니다.",
+        )
+        ChordPattern.CHARLESTON -> ChordText(
+            name = "두 번 치고 비우기",
+            term = "찰스턴 리듬",
+            reason = "첫 박에 짧게, 둘째 박의 뒤쪽에 길게 칩니다. 남는 자리는 멜로디와 베이스에 내줍니다.",
         )
         ChordPattern.TRESILLO -> ChordText(
             name = "셋, 셋, 둘",
@@ -162,8 +172,13 @@ internal val ChordPattern.text: ChordText
         )
         ChordPattern.THREE_AGAINST_TWO -> ChordText(
             name = "셋 대 둘",
-            term = "폴리리듬",
+            term = "폴리리듬, 3 대 2",
             reason = "위는 셋, 아래는 둘로 같은 시간을 나눕니다.",
+        )
+        ChordPattern.FOUR_AGAINST_THREE -> ChordText(
+            name = "넷 대 셋",
+            term = "폴리리듬, 4 대 3",
+            reason = "위는 넷, 아래는 셋으로 같은 시간을 나눕니다. 첫 음에서만 만나고 나머지는 모두 엇갈립니다.",
         )
         ChordPattern.POLYMETER -> ChordText(
             name = "셋과 넷을 겹쳐 세기",

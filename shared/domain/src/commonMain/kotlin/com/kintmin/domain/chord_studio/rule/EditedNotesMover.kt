@@ -24,14 +24,23 @@ internal class ChordSpan(val ticks: IntRange, val chord: ChordVoices, val bass: 
     fun isSameAs(edit: EditedNotes): Boolean = bass.isSameNoteAs(edit.bass) && chord.tones == edit.tones
 }
 
-/** [role] 에서 본 화음들. */
-internal fun PlayedChords.spansOf(role: ChordRole): List<ChordSpan> {
-    val ends = phrase.chords.drop(1).map { it.startTick } + phrase.endTick
-    return phrase.chords.zip(ends) { cue, end ->
-        val ticks = cue.startTick until end
-        val firstBass = phrase.bass.filter { it.startTick in ticks }.minByOrNull { it.startTick }
-        val bass = firstBass?.midi.takeIf { role == ChordRole.BASS } ?: cue.chord.root.inOctaveFrom(LOWEST_KEY)
-        ChordSpan(ticks, cue.chord, bass)
+/** 화음마다 울리는 동안. */
+internal val PlayedChords.spans: List<ChordSpan> get() = spansFrom(lead = 0)
+
+/** [role] 이 화음마다 치는 동안. 화음을 앞당겨 치는 방식이면 그만큼 먼저 시작한다. */
+internal fun PlayedChords.spansOf(role: ChordRole): List<ChordSpan> = when (role) {
+    ChordRole.CHORDS -> spansFrom(phrase.lead)
+    ChordRole.BASS -> spans.map { span ->
+        val firstBass = phrase.bass.filter { it.startTick in span.ticks }.minByOrNull { it.startTick }
+        ChordSpan(span.ticks, span.chord, bass = firstBass?.midi ?: span.chord.bass)
+    }
+    ChordRole.TUNE -> spans
+}
+
+private fun PlayedChords.spansFrom(lead: Int): List<ChordSpan> {
+    val starts = phrase.chords.map { (it.startTick - lead).coerceAtLeast(0) } + phrase.endTick
+    return phrase.chords.mapIndexed { index, cue ->
+        ChordSpan(starts[index] until starts[index + 1], cue.chord, bass = cue.chord.root.inOctaveFrom(LOWEST_KEY))
     }
 }
 
