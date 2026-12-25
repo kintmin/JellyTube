@@ -41,6 +41,19 @@ import org.junit.Test
 
 class ChordStudioUiStateTest {
 
+    @Test
+    fun `다음 화음으로 끌고 가는 화음은 따로 권하고, 어느 느낌을 골라도 아래 목록에 다시 나오지 않는다`() {
+        val progression = ChordStudioUiState().songOf(SongTheme.SUMMER_FESTIVAL).progression
+        val state = ChordStudioUiState(stage = Stage.LINKING, progression = progression, selectedLink = 1)
+
+        assertEquals(2, state.approaches.size)
+        (listOf(null) + ChordFeeling.entries).map { state.copy(feeling = it) }.forEach { chosen ->
+            val shown = chosen.nextChords.run { matching + others }.map { it.chord }
+            assertEquals(state.approaches, chosen.approaches)
+            assertTrue(chosen.approaches.values.none { approach -> shown.any { it.isEnharmonicWith(approach.chord) } })
+        }
+    }
+
     private val linkingDream = ChordStudioUiState(stage = Stage.LINKING, progression = ChordProgression(ChordKind.DREAM))
 
     private val barTick = MelodyScore().ticksPerBar

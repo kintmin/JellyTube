@@ -8,6 +8,7 @@ import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordStyle
+import com.kintmin.domain.chord_studio.model.ChordSubstitution
 import com.kintmin.domain.chord_studio.model.ChordTechnique
 import com.kintmin.domain.chord_studio.model.ChordTechniqueGroup
 import com.kintmin.domain.chord_studio.model.ChordVariation
@@ -21,6 +22,7 @@ import com.kintmin.domain.chord_studio.model.SungTune
 import com.kintmin.domain.chord_studio.model.ThemeFlow
 import com.kintmin.domain.chord_studio.model.Tune
 import com.kintmin.domain.chord_studio.rule.after
+import com.kintmin.domain.chord_studio.rule.approachesAt
 import com.kintmin.domain.chord_studio.rule.arrange
 import com.kintmin.domain.chord_studio.rule.arrangedAt
 import com.kintmin.domain.chord_studio.rule.arrangedFor
@@ -138,6 +140,9 @@ data class ChordStudioUiState(
             else -> recommendReplacements(soFar, selectedLink, melody)
         }
     }
+
+    /** 고른 화음 자리에 놓으면 다음 화음으로 끌고 가는 것. */
+    val approaches: Map<ChordSubstitution, LinkedChord> by lazy { selectedLink?.let { soFar?.approachesAt(it) }.orEmpty() }
 
     /** 고르는 자리에 올 화음. */
     val nextChords: NextChords by lazy {

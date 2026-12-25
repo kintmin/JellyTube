@@ -3,6 +3,13 @@ package com.kintmin.presentation.ui.chord_studio.text
 import com.kintmin.domain.chord_studio.model.ChordSubstitution
 import com.kintmin.presentation.extension.ChordText
 
+/** 다음 화음 앞 한 곳에만 놓을 때 부르는 말. */
+internal val ChordSubstitution.approachText: ChordText
+    get() = when (this) {
+        ChordSubstitution.TRITONE_SUBSTITUTE -> text.copy(reason = "다음 화음보다 반음 위에 서서, 베이스가 반음 내려앉으며 풀립니다. 재즈가 즐겨 씁니다.")
+        else -> text.copy(reason = "다음 화음보다 5도 위에 서서, 베이스가 5도를 내려가며 풀립니다.")
+    }
+
 internal val ChordSubstitution.text: ChordText
     get() = when (this) {
         ChordSubstitution.SECONDARY_DOMINANT -> ChordText(

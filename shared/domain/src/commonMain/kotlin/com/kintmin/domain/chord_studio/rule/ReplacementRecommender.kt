@@ -3,12 +3,16 @@ package com.kintmin.domain.chord_studio.rule
 import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordStyle
+import com.kintmin.domain.chord_studio.model.ChordSubstitution
 import com.kintmin.domain.chord_studio.model.HeardMelody
 import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.NextChords
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.ChordMove
+import com.kintmin.musictheory.ChordQuality
+import com.kintmin.musictheory.Interval.Companion.MINOR_SECOND
+import com.kintmin.musictheory.Interval.Companion.PERFECT_FIFTH
 import com.kintmin.musictheory.PitchName
 import com.kintmin.musictheory.Tonality
 
@@ -20,8 +24,8 @@ private val DIATONIC_KINDS = listOf(
 
 /**
  * [progression] 의 [index] 번째 자리에 지금 화음 대신 올 수 있는 것. 앞 화음 뒤에 올 수 있는 화음에, 앞 화음이 없으면 종류마다
- * 하나씩 으뜸음에 놓은 것에, 그 조의 화음과 다음 화음의 딸림7화음을 더한다. [melody] 에 어울리는 것, 다음 화음까지 이어지는 것,
- * 조를 벗어나지 않는 것 순서로 앞에 둔다. 지금 화음의 색만 바꾼 것은 [recolored] 에 있어 여기서는 뺀다.
+ * 하나씩 으뜸음에 놓은 것에, 그 조의 화음을 더한다. [melody] 에 어울리는 것, 다음 화음까지 이어지는 것, 조를 벗어나지 않는 것 순서로
+ * 앞에 둔다. 지금 화음의 색만 바꾼 것은 [recolored] 에, 다음 화음으로 끌고 가는 것은 [approachesAt] 에 있어 여기서는 뺀다.
  */
 fun recommendReplacements(progression: ChordProgression, index: Int, melody: HeardMelody? = null): List<LinkedChord> {
     val before = progression.take(index)
@@ -36,17 +40,32 @@ fun recommendReplacements(progression: ChordProgression, index: Int, melody: Hea
         recommendNextChords(before, melody)
     }
     val inKey = PitchName.COMMON.flatMap { root -> DIATONIC_KINDS.map { Chord(root, it).simplest } }.filter { it.isDiatonicIn(home) }
-    val resolving = next?.let { ChordMove.DOMINANT_SEVENTH.nextOf(listOf(it)) }.orEmpty()
-    val added = (melody?.let(::recommendTriads).orEmpty() + inKey + resolving).filter { previous == null || it.isMoveFrom(previous) }
+    val added = (melody?.let(::recommendTriads).orEmpty() + inKey).filter { previous == null || it.isMoveFrom(previous) }
+    val shownElsewhere = recolored + progression.approachesAt(index).values.map { it.chord }
     val replacements = (following + added.map { LinkedChord(it, move = it.moveAfter(before.allChords)) })
         .distinctBy { it.chord.root.pitchClass to it.chord.kind }
-        .filter { link -> recolored.none { it.isEnharmonicWith(link.chord) } }
+        .filter { link -> shownElsewhere.none { it.isEnharmonicWith(link.chord) } }
     val leading = replacements.filter { next == null || it.chord.leadsTo(next) }.toSet()
     return replacements.sortedWith(
         compareBy<LinkedChord, Chord>(melody?.suitingFirst ?: compareBy { 0 }) { it.chord }
             .thenBy { it !in leading }
             .thenBy { !scale.containsAll(it.chord.pitchClasses) },
     )
+}
+
+/** 속7화음으로 불러 풀릴 수 있는 화음. */
+private val RESOLVED_QUALITIES = setOf(ChordQuality.MAJOR, ChordQuality.MINOR, ChordQuality.DOMINANT)
+
+/**
+ * [index] 번째 자리에 놓으면 다음 화음으로 끌고 가는 속7화음을 방법마다 하나씩. 화음을 통째로 바꾸는 변주와 달리 여기 한 곳에만 놓는다.
+ */
+fun ChordProgression.approachesAt(index: Int): Map<ChordSubstitution, LinkedChord> {
+    val next = chords.getOrNull(index + 1)?.takeIf { it.kind.quality in RESOLVED_QUALITIES } ?: return emptyMap()
+    val before = take(index).allChords
+    return mapOf(ChordSubstitution.SECONDARY_DOMINANT to PERFECT_FIFTH, ChordSubstitution.TRITONE_SUBSTITUTE to MINOR_SECOND)
+        .mapValues { (_, interval) -> Chord(next.root + interval, ChordKind.DOMINANT_7).simplest }
+        .filterValues { chord -> !chord.isEnharmonicWith(chords[index]) && (before.isEmpty() || chord.isMoveFrom(before.last())) }
+        .mapValues { (_, chord) -> LinkedChord(chord, move = chord.moveAfter(before)) }
 }
 
 /** 고른 것이 없으면 앞 화음에서 오는 길이나 다음 화음으로 가는 길에 이름이 있는 것, 그 조의 화음, [melody] 에 어울리는 3화음을 앞에 둔다. */

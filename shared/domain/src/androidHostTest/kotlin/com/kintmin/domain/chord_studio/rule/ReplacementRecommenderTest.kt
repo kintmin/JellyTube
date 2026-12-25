@@ -2,11 +2,13 @@ package com.kintmin.domain.chord_studio.rule
 
 import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordProgression
+import com.kintmin.domain.chord_studio.model.ChordSubstitution
 import com.kintmin.domain.chord_studio.model.HeardMelody
 import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.ThemeFlow
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
+import com.kintmin.musictheory.ChordMove
 import com.kintmin.musictheory.Interval
 import com.kintmin.musictheory.PitchLetter
 import com.kintmin.musictheory.PitchName
@@ -67,18 +69,39 @@ class ReplacementRecommenderTest {
     }
 
     @Test
-    fun `느낌을 고르지 않아도 그 조의 화음과 다음 화음으로 풀리는 딸림7화음을 권한다`() {
-        val flow = progressionOf(
-            listOf(PitchLetter.C to ChordKind.MAJOR, PitchLetter.G to ChordKind.MAJOR, PitchLetter.A to ChordKind.MINOR)
-                .map { (root, kind) -> chordOf(root, kind) },
-        )
-        val inKey = chordOf(PitchLetter.E, ChordKind.MINOR)
-        val dominant = chordOf(PitchLetter.E, ChordKind.DOMINANT_7)
-        val replacements = recommendReplacements(flow, index = 1).arrangedAt(flow, index = 1, feeling = null, style = null)
+    fun `느낌을 고르지 않아도 그 조의 화음을 권한다`() {
+        val replacements = recommendReplacements(cToAMinor, index = 1).arrangedAt(cToAMinor, index = 1, feeling = null, style = null)
 
-        assertTrue(dominant.leadsTo(flow.chords.last()))
-        assertTrue(replacements.matching.map { it.chord }.containsAll(listOf(inKey, dominant)))
+        assertTrue(chordOf(PitchLetter.E, ChordKind.MINOR) in replacements.matching.map { it.chord })
         assertEquals(emptyList<LinkedChord>(), replacements.others)
+    }
+
+    private val cToAMinor = progressionOf(
+        listOf(PitchLetter.C to ChordKind.MAJOR, PitchLetter.G to ChordKind.MAJOR, PitchLetter.A to ChordKind.MINOR)
+            .map { (root, kind) -> chordOf(root, kind) },
+    )
+
+    @Test
+    fun `다음 화음으로 끌고 가는 화음은 그 5도 위와 반음 위에 선 속7화음이고, 바꿔 놓으면 다음 화음에 풀리는 이름이 붙는다`() {
+        val (dominant, tritone) = listOf(ChordSubstitution.SECONDARY_DOMINANT, ChordSubstitution.TRITONE_SUBSTITUTE)
+            .map { cToAMinor.approachesAt(1).getValue(it).chord }
+
+        assertEquals(chordOf(PitchLetter.E, ChordKind.DOMINANT_7), dominant)
+        assertEquals(Chord(PitchName(PitchLetter.B, accidental = -1), ChordKind.DOMINANT_7), tritone)
+        assertEquals(ChordMove.MINOR_AUTHENTIC_CADENCE, cToAMinor.replacing(1, dominant).links.last().move)
+    }
+
+    @Test
+    fun `다음 화음으로 끌고 가는 화음은 지금 화음이나 앞 화음과 다를 때만, 풀릴 수 있는 화음 앞에서만 권한다`() = progressions.forEach { progression ->
+        progression.chords.indices.forEach { index ->
+            val next = progression.chords.getOrNull(index + 1)
+            val approaches = progression.approachesAt(index).values.map { it.chord }
+
+            if (next == null || next.kind.isDefinedByShape) assertEquals("$progression $index", emptyList<Chord>(), approaches)
+            (listOf(progression.chords[index]) + listOfNotNull(progression.chords.getOrNull(index - 1))).forEach { sounding ->
+                assertTrue("$progression $index", approaches.none { it.isEnharmonicWith(sounding) })
+            }
+        }
     }
 
     @Test

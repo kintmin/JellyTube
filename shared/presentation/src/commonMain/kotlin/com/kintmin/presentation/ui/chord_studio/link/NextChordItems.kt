@@ -10,6 +10,7 @@ import com.kintmin.domain.chord_studio.rule.impression
 import com.kintmin.domain.chord_studio.rule.styles
 import com.kintmin.domain.chord_studio.rule.suits
 import com.kintmin.musictheory.ChordConnection
+import com.kintmin.presentation.extension.ChordText
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.LinkingUnit
@@ -17,6 +18,7 @@ import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.sample.ChordSampleRow
 import com.kintmin.presentation.ui.chord_studio.sample.SamplesHeader
 import com.kintmin.presentation.ui.chord_studio.sample.styleExampleItems
+import com.kintmin.presentation.ui.chord_studio.text.approachText
 import com.kintmin.presentation.ui.chord_studio.text.chordsLabel
 import com.kintmin.presentation.ui.chord_studio.text.emptyCombinationOf
 import com.kintmin.presentation.ui.chord_studio.text.inheritedFeelingText
@@ -41,6 +43,7 @@ internal fun LazyListScope.nextChordItems(
     val (matching, others) = data.nextChords
     val exampleStyle = data.exampleStyle.takeIf { data.stage == Stage.CHOOSING }
     if (exampleStyle != null) styleExampleItems(exampleStyle, data, hasOptionsAbove, sendIntent)
+    approachItems(progression, data, hasOptionsAbove, sendIntent)
     item(key = "matching") {
         SamplesHeader(
             title = when {
@@ -50,7 +53,7 @@ internal fun LazyListScope.nextChordItems(
                 else -> "${chordsLabel(feeling, style)}으로 이어 가기"
             },
             description = data.nextChordsDescription(),
-            showDivider = hasOptionsAbove || exampleStyle != null,
+            showDivider = hasOptionsAbove || exampleStyle != null || data.approaches.isNotEmpty(),
         )
     }
     linkRows(matching, progression, data, sendIntent)
@@ -69,6 +72,27 @@ internal fun LazyListScope.nextChordItems(
     }
     // 모두 도에서 시작하는 예라 만들던 곡의 조와 어긋난다.
     if (replaced == null && data.melody == null) connectionItems(data, sendIntent)
+}
+
+/** 다음 화음으로 끌고 가는 화음. 느낌이 아니라 다음 화음이 정하는 것이라, 고른 느낌이나 장르로 가리지 않는다. */
+private fun LazyListScope.approachItems(
+    progression: ChordProgression,
+    data: ChordStudioUiState,
+    hasOptionsAbove: Boolean,
+    sendIntent: (ChordStudioIntent) -> Unit,
+) {
+    val next = data.selectedLink?.let { progression.chords.getOrNull(it + 1) } ?: return
+    if (data.approaches.isEmpty()) return
+    item(key = "approaches") {
+        SamplesHeader(
+            title = "${next.label} 쪽으로 끌고 가기",
+            description = "다음 화음에서 풀리려는 속7화음을 이 자리에만 놓습니다.",
+            showDivider = hasOptionsAbove,
+        )
+    }
+    data.approaches.forEach { (way, link) ->
+        linkRows(listOf(link), progression, data, sendIntent) { way.approachText.copy(term = "${it.chord.label}, ${way.text.term}") }
+    }
 }
 
 private fun LazyListScope.connectionItems(data: ChordStudioUiState, sendIntent: (ChordStudioIntent) -> Unit) {
@@ -121,13 +145,15 @@ private fun LazyListScope.linkRows(
     progression: ChordProgression,
     data: ChordStudioUiState,
     sendIntent: (ChordStudioIntent) -> Unit,
+    textOf: (LinkedChord) -> ChordText = { ChordText(name = it.text.name, term = it.term, reason = it.tags) },
 ) {
     items(items = nexts, key = { "${it.chord}" }) { next ->
         val preview = remember(progression, data.varied, data.placement, data.selectedLink, next) { data.previewOf(next) }
+        val (name, term, detail) = textOf(next)
         ChordSampleRow(
-            name = next.text.name,
-            term = next.term,
-            detail = next.tags,
+            name = name,
+            term = term,
+            detail = detail,
             isSounding = data.sounding?.let { it.sample == preview } == true,
             onClick = { sendIntent(ChordStudioIntent.OnClickNext(next)) },
             actionText = if (data.selectedLink == null) "잇기" else "바꾸기",
