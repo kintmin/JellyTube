@@ -34,6 +34,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.NavigateBefore
 import androidx.compose.material.icons.automirrored.rounded.NavigateNext
 import androidx.compose.material.icons.automirrored.rounded.Subject
+import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.rounded.ArrowBackIosNew
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Favorite
@@ -345,8 +346,8 @@ fun PlayerDetailScreen(
                             badge = {
                                 data.sleepTimerRemainingMinutes?.let { minutes ->
                                     Badge(
-                                        // 48dp 버튼이 아니라 가운데 24dp 아이콘의 모서리에 붙인다.
-                                        modifier = Modifier.offset(x = (-12).dp, y = 12.dp),
+                                        // 48dp 버튼이 아니라 가운데 24dp 아이콘에 붙이되, 초승달의 파인 곳을 가리지 않게 올린다.
+                                        modifier = Modifier.offset(x = (-12).dp, y = 6.dp),
                                         containerColor = MaterialTheme.colorScheme.primary,
                                         contentColor = MaterialTheme.colorScheme.onPrimary,
                                     ) {
@@ -358,7 +359,7 @@ fun PlayerDetailScreen(
                             IconButton(onClick = { sendIntent(PlayerDetailIntent.OnClickSleepTimerButton) }) {
                                 Icon(
                                     modifier = Modifier.size(24.dp),
-                                    imageVector = Icons.Rounded.Bedtime,
+                                    imageVector = if (data.sleepTimerRemainingMinutes != null) Icons.Rounded.Bedtime else Icons.Outlined.Bedtime,
                                     contentDescription = data.sleepTimerRemainingMinutes
                                         ?.let { "잠들기 타이머 켜짐, ${it}분 남음" }
                                         ?: "잠들기 타이머",
