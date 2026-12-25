@@ -105,6 +105,13 @@ class ReplacementRecommenderTest {
     }
 
     @Test
+    fun `다음 화음으로 끌고 가는 화음은 그 자리에 올 다른 화음으로 한 번 더 권하지 않는다`() = forEachPlace { progression, index, replacements ->
+        val approaches = progression.approachesAt(index).values.map { it.chord }
+
+        assertTrue("$progression $index", replacements.none { link -> approaches.any { it.isEnharmonicWith(link.chord) } })
+    }
+
+    @Test
     fun `멜로디에 어울리는 것을 가장 앞에 권한다`() {
         val melody = chordOf(PitchLetter.F, ChordKind.MAJOR).pitchClasses.associateWith { 1 }.let { HeardMelody(under = it, whole = it) }
         progressions.forEach { progression ->
