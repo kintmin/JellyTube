@@ -63,23 +63,46 @@ private fun VoicedProgression.withDominantsBetween(aboveNextBass: Int): List<Cho
         listOf(chord.lasting(2 * BEAT), next.approachedBy(keys, length = bar - 2 * BEAT, dominant.pitchClasses))
     }
 
-/** 맨 위 음을 품는 화음 가운데 조에 맞고 근음이 5도나 한 걸음으로 움직이는 것을 고른다. 끝 화음은 제자리로 돌아온다. */
-private fun VoicedProgression.reharmonized(): List<ChordVoices> = buildList {
+/** 멜로디가 울리는 길이 가운데 화음에 없는 음과, 화음의 음 바로 반음 위에서 부딪치는 음의 몫에 저마다 매기는 비용. */
+private const val MISSED_MELODY_COST = 4.0
+private const val RUBBING_MELODY_COST = 4.0
+
+/**
+ * 조에 맞고 근음이 5도나 한 걸음으로 움직이는 화음 가운데서, [melody] 의 가장 오래 울리는 음을 품고 나머지 음과도 어울리는 것을 고른다.
+ * 멜로디가 울리지 않는 화음에서는 맨 윗소리를 가락으로 보고 그대로 둔다. 끝 화음은 제자리로 돌아온다.
+ */
+internal fun VoicedProgression.reharmonized(melody: Map<ChordSource, Map<Int, Int>> = emptyMap()): List<ChordVoices> = buildList {
     chords.forEachIndexed { index, chord ->
         val previous = lastOrNull()
         val isLast = index > 0 && index == chords.lastIndex
-        val (root, intervals) = REPLACEMENTS
-            .flatMap { intervals -> (intervals - 0).map { (chord.top - it).mod(SEMITONES_PER_OCTAVE) to intervals } }
-            .minBy { (root, intervals) ->
-                val outOfScale = intervals.count { (root + it) % SEMITONES_PER_OCTAVE !in scale }
-                val sameRootCost = if (!root.isSameNoteAs(chord.bass)) 0 else if (isLast) -1 else 9
-                val thinnessCost = if (intervals.size < 5) 1 else 0
-                outOfScale * 3 + rootMotionCost(previous?.bass, root) + sameRootCost + thinnessCost
+        val heard = melody[chord.source].orEmpty()
+        val kept = heard.maxByOrNull { it.value }?.key ?: chord.top
+        val replacement = REPLACEMENTS
+            .flatMap { intervals ->
+                // 맨 윗소리가 근음이면 거기서 끝난 것처럼 들린다. 멜로디는 근음에서 맺기도 한다.
+                val places = if (heard.isEmpty()) intervals - 0 else intervals
+                places.map { ChordTones(root = (kept - it).mod(SEMITONES_PER_OCTAVE), intervals) }
             }
-        val replacement = ChordTones(root, intervals)
-        val keys = voicer.placeUnder(chord.top, replacement, previous?.keys)
+            .minBy { tones ->
+                val outOfScale = tones.pitchClasses.count { it !in scale }
+                val sameRootCost = if (!tones.root.isSameNoteAs(chord.bass)) 0 else if (isLast) -1 else 9
+                val thinnessCost = if (tones.intervals.size < 5) 1 else 0
+                outOfScale * 3 + rootMotionCost(previous?.bass, tones.root) + sameRootCost + thinnessCost + tones.melodyCost(heard)
+            }
+        val keys = if (heard.isEmpty()) {
+            voicer.placeUnder(chord.top, replacement, previous?.keys)
+        } else {
+            voicer.place(replacement, previous?.keys, topGoal = chord.top)
+        }
         add(chord.changedTo(keys, tones = replacement.pitchClasses))
     }
+}
+
+private fun ChordTones.melodyCost(heard: Map<Int, Int>): Double {
+    if (heard.isEmpty()) return 0.0
+    val outside = heard.filterKeys { it !in pitchClasses }
+    val rubbing = outside.filterKeys { (it - 1).mod(SEMITONES_PER_OCTAVE) in pitchClasses }
+    return (MISSED_MELODY_COST * outside.values.sum() + RUBBING_MELODY_COST * rubbing.values.sum()) / heard.values.sum()
 }
 
 private fun rootMotionCost(from: Int?, to: Int): Int = when (from?.let { (to - it).mod(SEMITONES_PER_OCTAVE) }) {

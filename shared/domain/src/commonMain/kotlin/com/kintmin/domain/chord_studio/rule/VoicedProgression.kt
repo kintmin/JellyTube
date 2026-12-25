@@ -11,6 +11,7 @@ import com.kintmin.domain.chord_studio.model.ChordSubstitution
 import com.kintmin.domain.chord_studio.model.ChordVoicing
 import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.ScaleChange
+import com.kintmin.domain.chord_studio.model.Tune
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNote.Companion.TICKS_PER_BEAT
 import com.kintmin.domain.melody_studio.model.MelodyScore
@@ -103,12 +104,13 @@ internal fun voicedProgressionOf(
     isUnderTune: Boolean = (sample as? ChordSample.Varied)?.tune != null,
     pattern: ChordPattern = (sample as? ChordSample.Varied)?.variation?.pattern ?: ChordPattern.BLOCK,
 ): VoicedProgression {
-    val voicing = (sample as? ChordSample.Varied)?.variation?.voicing ?: ChordVoicing.CLOSE
-    val setting = settingOf(placement, pattern, voicing, isUnderTune)
+    val varied = sample as? ChordSample.Varied
+    val voicing = varied?.variation?.voicing ?: ChordVoicing.CLOSE
+    val setting = settingOf(placement, varied, pattern, voicing, isUnderTune)
 
     fun progressionOf(tonic: Int, scale: Set<Int>, place: (ChordVoicer) -> List<ChordVoices>): VoicedProgression {
         val voicer = ChordVoicer(voicing, scale, melodyBottom = setting.melodyBottom ?: TUNE_BOTTOM.takeIf { isUnderTune })
-        return VoicedProgression(place(voicer), tonic, voicer, random, setting)
+        return VoicedProgression(place(voicer), tonic, voicer, random, setting, tune = varied?.movedTune)
     }
 
     fun shaped(chords: List<List<Int>>): VoicedProgression {
@@ -142,17 +144,33 @@ internal fun voicedProgressionOf(
 }
 
 /** 다시 연 화음은 처음 칠 때 곡에서 따른 것을 지켜야, 바꾸지 않은 화음의 음표가 그대로 남는다. 그새 곡에 멜로디가 늘었을 수 있다. */
-private fun settingOf(placement: ChordPlacement?, pattern: ChordPattern, voicing: ChordVoicing, isUnderTune: Boolean): ChordSetting {
+private fun settingOf(
+    placement: ChordPlacement?,
+    varied: ChordSample.Varied?,
+    pattern: ChordPattern,
+    voicing: ChordVoicing,
+    isUnderTune: Boolean,
+): ChordSetting {
     val beatsPerBar = placement?.score?.beatsPerBar ?: MelodyScore.DEFAULT_BEATS_PER_BAR
     val current = ChordSetting(
         beatsPerBar = beatsPerBar,
         holdTick = if (placement == null && !isUnderTune) 2 * BEAT else beatsPerBar * BEAT,
         melodyBottom = placement?.melodyBottom,
+        // 가락을 얹었으면 그 가락을 따른다.
+        melody = placement?.takeIf { varied != null && varied.tune == null && varied.variation.followsMelody }?.melodyFromStart.orEmpty(),
     )
     val section = placement?.section ?: return current
-    val rhythm = if (pattern == section.song.variation.pattern) section.setting else current
-    val room = if (voicing == section.song.variation.voicing) section.setting else current
-    return rhythm.copy(melodyBottom = room.melodyBottom)
+    val before = section.song
+    val rhythm = if (pattern == before.variation.pattern) section.setting else current
+    val room = if (voicing == before.variation.voicing) section.setting else current
+    val isHeardAlready = before.tune == null && before.variation.followsMelody &&
+        varied?.variation?.change == before.variation.change && pattern == before.variation.pattern
+    val melody = if (isHeardAlready) {
+        section.setting.melody + current.melody.filter { it.startTick >= section.lengthTick }
+    } else {
+        current.melody
+    }
+    return rhythm.copy(melodyBottom = room.melodyBottom, melody = melody)
 }
 
 /** 화음마다 놓일 칸. 한 칸보다 길면 칸마다 한 번씩, 짧으면 한 칸을 둘이 나눠 담는다. */
@@ -167,7 +185,7 @@ private val ChordProgression.sources: List<ChordSource>
 
 /**
  * 칠 자리까지 정해진 이은 화음. [tonic] 은 으뜸음의 종류고, 화음을 바꾼 뒤에도 바꾸기 전의 것이다. [scale] 은 화음에 없는 음을
- * 고를 때 먼저 보는 음계다.
+ * 고를 때 먼저 보는 음계다. [tune] 은 위에 얹을 가락이다.
  */
 internal class VoicedProgression(
     val chords: List<ChordVoices>,
@@ -176,6 +194,7 @@ internal class VoicedProgression(
     val random: Random,
     val setting: ChordSetting,
     val scale: Set<Int> = voicer.scale,
+    val tune: Tune? = null,
 ) {
 
     val beatsPerBar: Int = setting.beatsPerBar
@@ -195,7 +214,7 @@ internal class VoicedProgression(
     fun isStrong(tick: Int): Boolean = strongBeats.any { it.start == tick }
 
     fun withChords(chords: List<ChordVoices>, scale: Set<Int> = this.scale) =
-        VoicedProgression(chords, tonic, voicer, random, setting, scale)
+        VoicedProgression(chords, tonic, voicer, random, setting, scale, tune)
 
     fun ChordVoices.changedTo(keys: VoicedKeys, length: Int = bar, tones: Set<Int> = keys.pitchClasses) =
         ChordVoices(keys, source, length, tones)

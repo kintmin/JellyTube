@@ -9,6 +9,7 @@ import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.HeardMelody
 import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
+import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.musictheory.Chord
@@ -60,18 +61,24 @@ internal fun ChordPlacement.tryOut(pattern: ChordPattern): ChordPerformance {
     return performChords(ChordSample.Linked(twoChords), pattern, MelodyInstrument.LEAD, placement = this)
 }
 
-/**
- * 붙일 자리부터 뒤에 울리는 멜로디가 머무는 가장 낮은 건반. 다시 연 화음이면 그 화음이 끝날 때까지만 본다. 잠깐 내려가는 음은
- * 길이로 잰 20% 까지 건너뛴다. 멜로디가 없으면 null 이다.
- */
-internal val ChordPlacement.melodyBottom: Int?
+/** 붙일 자리부터 뒤에 울리는 멜로디. 다시 연 화음이면 그 화음이 끝날 때까지만 본다. */
+private val ChordPlacement.melodyNotes: List<MelodyNote>
     get() {
         val endTick = section?.endTick ?: Int.MAX_VALUE
-        val notes = score.pitchedLayers.filterKeys { it != layerIndex }.values
+        return score.pitchedLayers.filterKeys { it != layerIndex }.values
             .filter { it.instrument != MelodyInstrument.BASS }
             .flatMap { it.notes }
             .filter { it.endTick > startTick && it.startTick < endTick }
-            .sortedBy { it.midi }
+    }
+
+/** 붙일 자리부터 뒤에 울리는 멜로디를 그 자리부터 잰 것. */
+internal val ChordPlacement.melodyFromStart: List<MelodyNote>
+    get() = melodyNotes.map { it.copy(startTick = it.startTick - startTick) }
+
+/** 멜로디가 머무는 가장 낮은 건반. 잠깐 내려가는 음은 길이로 잰 20% 까지 건너뛴다. 멜로디가 없으면 null 이다. */
+internal val ChordPlacement.melodyBottom: Int?
+    get() {
+        val notes = melodyNotes.sortedBy { it.midi }
         val ticksUpTo = notes.runningFold(0) { ticks, note -> ticks + note.lengthTick }.drop(1)
         return notes.zip(ticksUpTo).firstOrNull { (_, ticks) -> ticks * 5 >= ticksUpTo.last() }?.first?.midi?.coerceAtLeast(MIDDLE_C)
     }
@@ -131,8 +138,11 @@ private fun Chord.countOutside(scale: Set<Int>): Int = pitchClasses.count { it !
 internal fun Chord.shareOf(ticks: Map<Int, Int>): Double =
     if (ticks.isEmpty()) 0.0 else ticks.filterKeys { it in pitchClasses }.values.sum() / ticks.values.sum().toDouble()
 
-internal fun MelodyScore.toneTicksIn(ranges: List<IntRange>): Map<Int, Int> = pitchedLayers.values
-    .flatMap { it.notes }
+internal fun MelodyScore.toneTicksIn(ranges: List<IntRange>): Map<Int, Int> =
+    pitchedLayers.values.flatMap { it.notes }.toneTicksIn(ranges)
+
+/** 음의 종류마다 [ranges] 동안 울리는 길이. */
+internal fun List<MelodyNote>.toneTicksIn(ranges: List<IntRange>): Map<Int, Int> = this
     .flatMap { note -> ranges.map { note to minOf(note.endTick, it.last + 1) - maxOf(note.startTick, it.first) } }
     .filter { (_, ticks) -> ticks > 0 }
     .groupingBy { (note, _) -> note.midi % SEMITONES_PER_OCTAVE }

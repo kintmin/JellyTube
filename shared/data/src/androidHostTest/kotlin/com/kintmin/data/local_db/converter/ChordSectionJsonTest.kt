@@ -72,7 +72,12 @@ class ChordSectionJsonTest {
             ),
             theme = SongTheme.NIGHT_DRIVE,
         ),
-        setting = ChordSetting(beatsPerBar = 4, holdTick = 1920, melodyBottom = 64),
+        setting = ChordSetting(
+            beatsPerBar = 4,
+            holdTick = 1920,
+            melodyBottom = 64,
+            melody = listOf(MelodyNote(startTick = 240, lengthTick = 960, midi = 71, velocity = 90)),
+        ),
         cues = listOf(ChordCue(0, 0), ChordCue(2880, 1)),
         lengthTick = 3840,
         parts = listOf(
@@ -125,7 +130,7 @@ class ChordSectionJsonTest {
         "tune":{"skeleton":[76,74],"tonicPitchClass":4,"rhythm":"PUSH","contour":"STAY","form":"AABA","ornament":"RICH",
             "isFlipped":true,"formBars":1,"opening":[{"place":0,"key":79,"tones":[4,7,11]}]},
         "theme":"$theme",
-        "setting":{"beatsPerBar":4,"holdTick":1920,"melodyBottom":64},
+        "setting":{"beatsPerBar":4,"holdTick":1920,"melodyBottom":64,"melody":[[240,960,71,90]]},
         "cues":[[0,0],[2880,1]],
         "lengthTick":3840,
         "parts":[

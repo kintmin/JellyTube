@@ -18,7 +18,7 @@ internal val ChordSubstitution.text: ChordText
         ChordSubstitution.REHARMONIZATION -> ChordText(
             name = "가락은 두고 화음 바꾸기",
             term = "리하모니제이션",
-            reason = "맨 위의 음은 그대로 두고 그 아래 화음을 갈아 끼웁니다.",
+            reason = "멜로디는 그대로 두고 그 음에 어울리는 다른 화음으로 갈아 끼웁니다. 멜로디가 없으면 맨 윗소리를 그대로 둡니다.",
         )
         ChordSubstitution.EXTENSION -> ChordText(
             name = "3도를 더 쌓기",

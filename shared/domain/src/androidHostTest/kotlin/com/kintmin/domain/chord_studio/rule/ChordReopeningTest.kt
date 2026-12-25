@@ -4,6 +4,7 @@ import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordRole
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordSection
+import com.kintmin.domain.chord_studio.model.ChordSubstitution
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.ChordVoicing
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
@@ -51,6 +52,26 @@ class ChordReopeningTest {
                 }
             }
         }
+
+    @Test
+    fun `만들던 곡의 멜로디를 따라 바꾼 화음은 그 멜로디의 음을 품고, 붙인 뒤에 곡을 어떻게 손댔든 다시 놓으면 그대로다`() {
+        val follows = ChordVariation(ChordSubstitution.REHARMONIZATION)
+        val sample = ChordSample.Varied(POSSIBLE_PROGRESSIONS[1], follows)
+        val song = paste(sample, songAbove(TUNE_BOTTOM)).performance.score
+        val section = song.chordSections.single()
+        val melody = (song.layers.first() as MelodyNoteLayer).notes
+
+        val spans = (section.cues.map { it.startTick } + section.lengthTick).zipWithNext { start, end -> start until end }
+        spans.zip(section.soundingChords()) { ticks, chord ->
+            val heard = melody.toneTicksIn(listOf(ticks))
+            val longest = heard.filterValues { it == heard.values.max() }.keys
+            assertTrue("$chord $heard", longest.any { it in checkNotNull(chord).pitchClasses })
+        }
+        val sung = sent(sample, hasTune = true)
+        (song.touched() + sung.touched()).forEachIndexed { index, touched ->
+            touched.chordSections.forEach { assertEquals("$index", touched.inOrder, touched.redoing(it).inOrder) }
+        }
+    }
 
     @Test
     fun `뒤 화음 위로 밀어 겹친 부분을 다시 놓아도 겹친 음이 두 번 적히지 않는다`() = ChordPattern.entries.forEach { pattern ->

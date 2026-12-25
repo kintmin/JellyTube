@@ -11,6 +11,9 @@ data class ChordVariation(
     val techniques: List<ChordTechnique>
         get() = listOfNotNull(change, voicing.takeIf { it != ChordVoicing.CLOSE }, pattern.takeIf { it != ChordPattern.BLOCK })
 
+    /** 함께 들리는 멜로디에 따라 치는 음이 달라지는가. */
+    val followsMelody: Boolean get() = change == ChordSubstitution.REHARMONIZATION
+
     operator fun plus(technique: ChordTechnique): ChordVariation = when (technique) {
         is ChordChange -> copy(change = technique)
         is ChordVoicing -> copy(voicing = technique)

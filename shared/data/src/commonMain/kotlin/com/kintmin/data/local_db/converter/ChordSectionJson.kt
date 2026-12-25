@@ -91,7 +91,13 @@ private data class TuneJson(
 private data class OpeningBarJson(val place: Int, val key: Int, val tones: Set<Int>)
 
 @Serializable
-private data class SettingJson(val beatsPerBar: Int, val holdTick: Int, val melodyBottom: Int? = null)
+private data class SettingJson(
+    val beatsPerBar: Int,
+    val holdTick: Int,
+    val melodyBottom: Int? = null,
+    /** 음표는 [MelodyScoreJson] 과 같은 꼴이다. */
+    val melody: List<List<Int>> = emptyList(),
+)
 
 @Serializable
 private data class PartJson(
@@ -124,7 +130,7 @@ internal fun ChordSection.toJson(): JsonElement = chordSectionFormat.encodeToJso
         variation = song.variation.toJson(),
         tune = song.tune?.toJson(),
         theme = song.theme,
-        setting = SettingJson(setting.beatsPerBar, setting.holdTick, setting.melodyBottom),
+        setting = SettingJson(setting.beatsPerBar, setting.holdTick, setting.melodyBottom, setting.melody.toJson()),
         cues = cues.map { listOf(it.startTick, it.chordIndex) },
         lengthTick = lengthTick,
         parts = parts.map { part -> PartJson(part.role, part.layerIndex, part.startTick, part.edits.map { it.toJson() }) },
@@ -146,7 +152,7 @@ internal fun JsonElement.toChordSection(): ChordSection {
             tune = json.tune?.toTune(),
             theme = json.theme,
         ),
-        setting = ChordSetting(json.setting.beatsPerBar, json.setting.holdTick, json.setting.melodyBottom),
+        setting = json.setting.run { ChordSetting(beatsPerBar, holdTick, melodyBottom, melody.toMelodyNotes()) },
         cues = json.cues.map { (startTick, chordIndex) -> ChordCue(startTick, chordIndex) },
         lengthTick = json.lengthTick,
         parts = json.parts.map { part -> ChordPart(part.role, part.layerIndex, part.startTick, part.edits.map { it.toEditedNotes() }) },

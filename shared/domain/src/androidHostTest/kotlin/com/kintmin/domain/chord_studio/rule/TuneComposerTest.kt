@@ -4,6 +4,7 @@ import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
+import com.kintmin.domain.chord_studio.model.ChordRole
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordSubstitution
 import com.kintmin.domain.chord_studio.model.ChordTechnique
@@ -445,6 +446,29 @@ class TuneComposerTest {
         shapes.forEach { tune ->
             val heard = sample.sing(tune).notes.map { it.midi % 12 }.toSet()
             assertTrue("$scale $heard", scale.pitchClasses.containsAll(heard))
+        }
+    }
+
+    /** 화음이 울리는 동안 가장 오래 부르는 음의 종류. 여럿이 똑같이 길면 모두 담는다. */
+    private fun List<MelodyNote>.longestIn(ticks: IntRange): Set<Int> = toneTicksIn(listOf(ticks)).let { tones ->
+        tones.filterValues { it == tones.values.max() }.keys
+    }
+
+    @Test
+    fun `가락은 두고 화음을 바꾸면 가락은 음표까지 그대로고, 바뀐 화음은 저마다 가장 오래 부르는 음을 품는다`() {
+        val songs = ThemeFlow.entries.map { it.theme.songOver(it.progression, placement = null) } +
+            someOfThem.flatMap { progression -> sampleOf(progression).run { tunes().map { copy(tune = it) } } }
+
+        songs.forEach { song ->
+            val sung = checkNotNull(singTune(song, placement = null)).notes
+            val changed = song.copy(variation = song.variation + ChordSubstitution.REHARMONIZATION)
+            val spans = voicedProgressionOf(changed).playedBy(changed.variation).spansOf(ChordRole.CHORDS)
+
+            assertEquals("$song", sung, checkNotNull(singTune(changed, placement = null)).notes)
+            spans.forEach { span ->
+                val longest = sung.longestIn(span.ticks)
+                assertTrue("$song $longest ${span.chord.tones}", longest.isEmpty() || longest.any { it in span.chord.tones })
+            }
         }
     }
 

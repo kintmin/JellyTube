@@ -9,6 +9,7 @@ import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordRole
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordSection
+import com.kintmin.domain.chord_studio.model.ChordSubstitution
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.SongPart
 import com.kintmin.domain.chord_studio.model.SongPartKind
@@ -112,7 +113,7 @@ private fun performPassage(
     val section = sample.songWith(variation)?.let { song ->
         ChordSection(
             song = song,
-            setting = played.progression.setting,
+            setting = played.progression.setting.run { copy(melody = melody.filter { it.startTick < phrase.endTick }) },
             cues = phrase.cues,
             lengthTick = phrase.endTick,
             parts = parts.mapIndexed { index, (role, _) -> ChordPart(role, layerIndex = index, startTick = 0, edits[role].orEmpty()) },
@@ -134,17 +135,30 @@ private fun ChordSample.Passage.songWith(variation: ChordVariation): ChordSample
     is ChordSample.Connected -> null
 }
 
-/** 바꿀 것을 바꾸고 친 화음. */
-internal class PlayedChords(val progression: VoicedProgression, val phrase: Phrase, val variation: ChordVariation) {
+/** 바꿀 것을 바꾸고 친 화음. 가락은 두고 화음만 바꾼 것이면 [before] 가 바꾸기 전의 것이고, 가락은 거기서 부른다. */
+internal class PlayedChords(
+    val progression: VoicedProgression,
+    val phrase: Phrase,
+    val variation: ChordVariation,
+    private val before: PlayedChords? = null,
+) {
 
     private val pattern: ChordPattern get() = variation.pattern
 
     val beatsPerBar: Int get() = pattern.beatsPerBar ?: progression.beatsPerBar
 
-    val tuneBars: List<TuneBar> by lazy { phrase.tuneBars(MelodyScore.ticksPerBarOf(beatsPerBar)) }
+    /** 가락을 부를 화음. */
+    val sungChords: VoicedProgression get() = before?.progression ?: progression
+    val tuneBars: List<TuneBar> by lazy { (before?.phrase ?: phrase).tuneBars(MelodyScore.ticksPerBarOf(beatsPerBar)) }
 
     fun sing(tune: Tune): SungTune =
-        progression.sing(tune, tuneBars, isSwung = pattern == ChordPattern.SWING || pattern == ChordPattern.COMPOUND_METER)
+        sungChords.sing(tune, tuneBars, isSwung = pattern == ChordPattern.SWING || pattern == ChordPattern.COMPOUND_METER)
+
+    /** 화음마다 함께 울리는 멜로디의 음과 그 길이. 얹은 가락이 없으면 만들던 곡의 멜로디다. */
+    fun melodyTones(): Map<ChordSource, Map<Int, Int>> {
+        val melody = progression.tune?.let(::sing)?.notes ?: progression.setting.melody
+        return spansOf(ChordRole.CHORDS).groupBy { it.chord.source }.mapValues { (_, spans) -> melody.toneTicksIn(spans.map { it.ticks }) }
+    }
 
     /** [role] 이 치는 음표. [tune] 은 얹은 가락이다. */
     fun notesOf(role: ChordRole, tune: Tune?): List<MelodyNote> = when (role) {
@@ -155,11 +169,18 @@ internal class PlayedChords(val progression: VoicedProgression, val phrase: Phra
 }
 
 internal fun VoicedProgression.playedBy(variation: ChordVariation): PlayedChords {
-    val changed = variation.change?.let(::changedBy) ?: this
     val pattern = variation.pattern
-    val phrase = if (pattern in SERIAL_PATTERNS) changed.play(pattern) else changed.playSharing { play(pattern) }
-    return PlayedChords(changed, phrase, variation)
+    if (variation.change != ChordSubstitution.REHARMONIZATION) {
+        val changed = variation.change?.let(::changedBy) ?: this
+        return PlayedChords(changed, changed.phraseIn(pattern), variation)
+    }
+    val before = PlayedChords(this, phraseIn(pattern), variation)
+    val changed = withChords(reharmonized(before.melodyTones()))
+    return PlayedChords(changed, changed.phraseIn(pattern), variation, before)
 }
+
+private fun VoicedProgression.phraseIn(pattern: ChordPattern): Phrase =
+    if (pattern in SERIAL_PATTERNS) play(pattern) else playSharing { play(pattern) }
 
 /** 모든 화음의 음을 한 줄로 세워 치므로 화음마다의 칸이 없다. */
 private val SERIAL_PATTERNS = setOf(ChordPattern.TWELVE_TONE_ROW, ChordPattern.TOTAL_SERIALISM)

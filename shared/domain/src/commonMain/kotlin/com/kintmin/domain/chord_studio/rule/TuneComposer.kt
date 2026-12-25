@@ -61,7 +61,7 @@ internal fun Tune.withOpeningOf(score: MelodyScore, tick: Int): Tune {
     val placement = ChordPlacement(score, layerIndex = null, startTick = section.startTick, section = section)
     val played = section.song.playedUnderTune(placement)
     val bars = played.tuneBars
-    val keys = played.progression.skeletonOf(bars, tune)
+    val keys = played.sungChords.skeletonOf(bars, tune)
     val opening = tune.placesIn(bars).mapIndexed { index, place -> OpeningBar(place, keys[index], bars[index].chord.tones) }
     return copy(formBars = tune.formBars, opening = opening.take(MAX_OPENING_BARS))
 }
@@ -115,5 +115,5 @@ private fun ChordSample.Varied.playedUnderTune(placement: ChordPlacement?): Play
 /** 새로 그린 가락은 앞 구간의 처음을 따르지 않는다. 따르면 굴곡을 바꿔도 뼈대가 그대로다. */
 private fun PlayedChords.draw(shape: Tune, after: Int?, seed: Int): Tune {
     val fitted = shape.copy(formBars = tuneBars.size, opening = emptyList())
-    return fitted.copy(skeleton = progression.drawSkeleton(tuneBars, fitted, after, seed))
+    return fitted.copy(skeleton = sungChords.drawSkeleton(tuneBars, fitted, after, seed))
 }

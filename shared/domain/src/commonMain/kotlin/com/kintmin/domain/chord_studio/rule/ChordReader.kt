@@ -1,5 +1,6 @@
 package com.kintmin.domain.chord_studio.rule
 
+import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordRole
 import com.kintmin.domain.chord_studio.model.ChordSection
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
@@ -21,12 +22,16 @@ internal fun MelodyScore.chordsBefore(tick: Int): Map<Int?, List<Chord>> = build
     sections.forEach { put(it.layerIndexOf(ChordRole.CHORDS), it.chordsBefore(tick)) }
 }
 
+/** 이 흐름만 있는 곡에서 다시 연 자리. */
+internal val ChordSection.alone: ChordPlacement
+    get() = ChordPlacement(MelodyScore(beatsPerBar = setting.beatsPerBar), layerIndex = null, startTick = 0, section = this)
+
 /** 흐름의 화음마다 울리는 화음. 화음을 바꾸는 변주를 붙였으면 흐름에 적힌 것과 다르고, 이름이 없는 화음은 null 이다. */
 fun ChordSection.soundingChords(): List<Chord?> {
     val chords = song.progression.chords
-    val change = song.variation.change ?: return chords
+    if (song.variation.change == null) return chords
     // 넘어가느라 끼운 화음은 그 화음보다 앞에 있어, 같은 화음의 것 가운데 마지막이 그 화음이다.
-    val changed = voicedProgressionOf(song).changedBy(change).chords.associateBy { it.source.link }
+    val changed = voicedProgressionOf(song, alone).playedBy(song.variation).progression.chords.associateBy { it.source.link }
     return chords.mapIndexed { link, chord ->
         val voices = changed.getValue(link)
         when (voices.tones) {

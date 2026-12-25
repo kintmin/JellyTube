@@ -46,7 +46,10 @@ private fun ChordSection.withoutLostTune(): ChordSection {
     val tune = parts.find { it.role == ChordRole.TUNE && it.layerIndex == null } ?: return this
     return copy(
         song = song.copy(tune = null),
-        setting = setting.copy(melodyBottom = setting.melodyBottom ?: TUNE_BOTTOM),
+        setting = setting.copy(
+            melodyBottom = setting.melodyBottom ?: TUNE_BOTTOM,
+            melody = if (song.variation.followsMelody) checkNotNull(singTune(song, alone)).notes else emptyList(),
+        ),
         parts = parts - tune,
     )
 }
