@@ -8,4 +8,5 @@ sealed interface AudioMediaDetailIntent {
     data class OnSubmitKaraokeNumber(val number: String) : AudioMediaDetailIntent, ThrottledIntent
     data object OnClickRevertAudioEdit : AudioMediaDetailIntent, ThrottledIntent
     data object OnClickMoveToDevice : AudioMediaDetailIntent, ThrottledIntent
+    data object OnClickShare : AudioMediaDetailIntent, ThrottledIntent
 }

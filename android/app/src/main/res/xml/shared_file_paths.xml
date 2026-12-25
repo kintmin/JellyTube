@@ -4,4 +4,8 @@
     <files-path
         name="app_logs"
         path="app_logs/" />
+    <!-- shared:data 가 음원을 두는 Environment.DIRECTORY_MUSIC 과 같아야 한다. 다르면 음원 공유가 FileProvider 에서 거절된다. -->
+    <external-files-path
+        name="audio"
+        path="Music/" />
 </paths>

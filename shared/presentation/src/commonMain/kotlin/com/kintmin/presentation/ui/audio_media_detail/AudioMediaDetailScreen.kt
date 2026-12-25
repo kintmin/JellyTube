@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Piano
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -75,6 +76,7 @@ import com.kintmin.presentation.platform.device.AppPermission
 import com.kintmin.presentation.platform.device.isDeviceAudioLibrarySupported
 import com.kintmin.presentation.platform.device.rememberPermissionController
 import com.kintmin.presentation.platform.rememberToaster
+import com.kintmin.presentation.platform.share.rememberAudioFileSharer
 import com.kintmin.presentation.component.dialog.AudioEditRevertDialog
 import com.kintmin.presentation.ui.audio_media_detail.dialog.KaraokeNumberInputDialog
 import com.kintmin.presentation.ui.audio_media_detail.dialog.KaraokeUnlinkDialog
@@ -107,6 +109,7 @@ fun AudioMediaDetailScreen(
     val data by mainViewModel.uiState.collectAsState()
     val toaster = rememberToaster()
     val permissionController = rememberPermissionController()
+    val audioFileSharer = rememberAudioFileSharer()
 
     LaunchedEffect(Unit) {
         mainViewModel.eventFlow.collect { event ->
@@ -114,6 +117,10 @@ fun AudioMediaDetailScreen(
                 AudioMediaDetailEvent.OnNavigateToBack -> navigateToBack()
                 is AudioMediaDetailEvent.ShowToast ->
                     toaster.show(event.message)
+                is AudioMediaDetailEvent.ShareAudioFile ->
+                    if (!audioFileSharer.share(event.fileFullPath, event.title, event.artist)) {
+                        toaster.show("음원을 공유할 수 없습니다.")
+                    }
             }
         }
     }
@@ -354,6 +361,12 @@ fun AudioMediaDetailScreen(
                             icon = Icons.Rounded.Alarm,
                             title = "알람음 및 벨소리로 쓰기",
                             onClick = { navigateToDeviceSave(data.audioMediaId) },
+                        )
+
+                        AudioMediaActionRowView(
+                            icon = Icons.Rounded.Share,
+                            title = "공유하기",
+                            onClick = { sendIntent(AudioMediaDetailIntent.OnClickShare) },
                         )
 
                         if (isDeviceAudioLibrarySupported && data.canMoveToDevice) {
