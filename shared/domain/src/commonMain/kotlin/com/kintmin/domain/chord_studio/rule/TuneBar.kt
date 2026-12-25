@@ -23,6 +23,9 @@ internal class TuneBar(val startTick: Int, val endTick: Int, private val cues: L
     /** 마디가 시작할 때의 화음. */
     val chord: ChordVoices = chordAt(startTick)
 
+    /** 곡의 처음으로 돌아가는 화음이 이 마디에서 시작하는가. */
+    val isReturn: Boolean = cues.any { it.startTick in startTick until endTick && it.chord.source.isReturn }
+
     /** 뼈대를 놓을 수 있는 건반. */
     val choices: List<Int> = (TUNE_BOTTOM..TUNE_TOP).filter { it % SEMITONES_PER_OCTAVE in chord.tones }
 

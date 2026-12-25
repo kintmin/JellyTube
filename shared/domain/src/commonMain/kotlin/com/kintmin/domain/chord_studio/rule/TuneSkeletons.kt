@@ -75,15 +75,16 @@ private class SkeletonDrawer(
     private val tune: Tune,
     after: Int? = null,
 ) {
-    private val parts = tune.partsFor(bars.size)
-    private val goals = tune.perBar(bars.size, tune.contour::heightsIn).map { TUNE_CENTER + it }.let { heights ->
+    private val places = tune.placesIn(bars)
+    private val parts = tune.partsFor(bars)
+    private val goals = tune.perBar(bars, tune.contour::heightsIn).map { TUNE_CENTER + it }.let { heights ->
         // 앞 가락이 끝난 높이에서 시작해 네 마디에 걸쳐 제 높이로 돌아온다.
         val lift = if (after == null) 0.0 else (after - heights.first()).toDouble()
         heights.mapIndexed { index, height -> height + lift * (4 - index).coerceAtLeast(0) / 4 }
     }
 
     /** [line] 의 다음 마디에서 딛을 음. */
-    fun nextOf(line: List<Int>): Int = echoedBy(line.size)?.let(line::get)
+    fun nextOf(line: List<Int>): Int = echoAfter(line)
         ?: keysIn(line.size).minBy { key -> costOf(line.size, line.lastOrNull(), key, goals) + (line + key).flaws() }
 
     fun draft(random: Random, looseness: Double): List<Int> {
@@ -93,7 +94,7 @@ private class SkeletonDrawer(
         val line = cheapestPath(options) { index, path, key ->
             costOf(index, path?.key, key, bentGoals) + whims[index].getValue(key)
         }
-        return line.foldIndexed(emptyList()) { index, before, key -> before + (echoedBy(index)?.let(before::get) ?: key) }
+        return line.fold(emptyList()) { before, key -> before + (echoAfter(before) ?: key) }
     }
 
     fun costOf(line: List<Int>): Double =
@@ -116,14 +117,18 @@ private class SkeletonDrawer(
     private fun keysIn(index: Int): List<Int> =
         if (index == bars.lastIndex) progression.closingKeysOf(bars[index]) else bars[index].draftKeys
 
-    /** [index] 번째 마디가 뼈대까지 되풀이할 앞 마디. 앞 악절의 같은 자리나 같은 생각이 처음 나온 마디인데, 화음까지 같은 것이다. */
-    private fun echoedBy(index: Int): Int? {
+    /** [line] 의 다음 마디가 되풀이할 음. 곡의 처음이나 앞 악절의 같은 자리, 같은 생각이 처음 나온 마디인데 화음까지 같은 데서 온다. */
+    private fun echoAfter(line: List<Int>): Int? {
+        val index = line.size
         if (index == bars.lastIndex) return null
-        val samePlaces = (0 until index).filter { tune.placeInPhrase(it) == tune.placeInPhrase(index) }
+        val place = places[index]
+        val tones = bars[index].chord.tones
+        val samePlaces = line.indices.filter { places[it] == place }
         // 센텐스는 같은 생각을 높이를 바꿔 되풀이한다.
         val isSameIdea = tune.form != TuneForm.SENTENCE && parts[index] < TunePart.CONTRAST
         val candidates = if (isSameIdea) samePlaces + parts.indexOf(parts[index]) else samePlaces
-        return candidates.firstOrNull { it < index && bars[it].chord.tones == bars[index].chord.tones }
+        return tune.opening.firstOrNull { it.place == place && it.tones == tones }?.key
+            ?: candidates.firstOrNull { it < index && bars[it].chord.tones == tones }?.let(line::get)
     }
 }
 

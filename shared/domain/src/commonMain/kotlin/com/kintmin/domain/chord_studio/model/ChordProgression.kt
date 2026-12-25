@@ -9,12 +9,13 @@ import com.kintmin.musictheory.Tonality
 
 /**
  * 이은 화음. [preceding] 은 만들던 곡에서 이미 울린 앞 화음이다. 거기 이어 고르고 이어 치지만 다시 치지는 않는다. [tonality] 는
- * 처음부터 조를 두고 지은 흐름에만 있다.
+ * 처음부터 조를 두고 지은 흐름에만 있다. [returns] 는 곡의 처음으로 돌아가는 칸들로, 가락도 거기서 처음으로 돌아간다.
  */
 data class ChordProgression(
     val links: List<LinkedChord>,
     val preceding: List<Chord> = emptyList(),
     val tonality: Tonality? = null,
+    val returns: Set<Int> = emptySet(),
 ) {
 
     constructor(first: Chord) : this(listOf(LinkedChord(first, move = null)))
@@ -28,7 +29,13 @@ data class ChordProgression(
     /** 조를 모르면 첫 화음을 으뜸화음으로 본다. */
     val tonic: PitchName get() = tonality?.tonic ?: chords.first().root
 
+    /** 이은 화음이 차지하는 칸 수. */
+    val slotCount: Int get() = links.sumOf { it.halves } / LinkedChord.HALVES_IN_SLOT
+
     operator fun plus(next: LinkedChord): ChordProgression = copy(links = links + next)
+
+    operator fun plus(phrase: ChordPhrase): ChordProgression =
+        copy(links = links + phrase.links, returns = if (phrase.flow == null) returns + slotCount else returns)
 
     fun take(count: Int): ChordProgression = copy(links = links.take(count))
 

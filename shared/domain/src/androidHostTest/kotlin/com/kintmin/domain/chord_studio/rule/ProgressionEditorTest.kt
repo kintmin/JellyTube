@@ -64,6 +64,16 @@ class ProgressionEditorTest {
     }
 
     @Test
+    fun `곡의 처음으로 돌아가는 자리까지 덜어 내면 거기 다시 이은 화음은 돌아간 것이 아니다`() {
+        val flow = ThemeFlow.entries.first().progression
+        val returned = flow.copy(links = flow.links + flow.links.take(2), returns = setOf(flow.links.size))
+
+        val shortened = checkNotNull(returned.removing(returned.links.lastIndex))
+        assertEquals(returned.returns, shortened.returns)
+        assertEquals(emptySet<Int>(), checkNotNull(shortened.removing(shortened.links.lastIndex)).returns)
+    }
+
+    @Test
     fun `반 칸짜리는 더 나누지 못하고, 하나뿐이면 빼지 못하고, 이웃을 없앨 만큼 늘이지 못한다`() {
         val flow = ThemeFlow.entries.first().progression
         val halved = checkNotNull(flow.splitting(0))

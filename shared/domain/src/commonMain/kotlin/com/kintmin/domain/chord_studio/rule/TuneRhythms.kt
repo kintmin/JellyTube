@@ -7,20 +7,30 @@ import com.kintmin.domain.chord_studio.model.TuneRhythm
 /** 리듬의 짜임에서 마디가 맡는 일. */
 internal enum class TunePart { IDEA, IDEA_ANSWER, CONTRAST, CONTRAST_ANSWER, HALF_CLOSE, CLOSE }
 
-internal fun Tune.partsFor(barCount: Int): List<TunePart> = perBar(barCount, form::partsOf).dropLast(1) + TunePart.CLOSE
+internal fun Tune.partsFor(bars: List<TuneBar>): List<TunePart> = perBar(bars, form::partsOf).dropLast(1) + TunePart.CLOSE
 
 /**
- * 마디마다 [fittedTo] 로 맞춘 것. 그릴 때 있던 마디는 그 길이에 맞춰 여덟 마디씩 짜고, 뒤에 이은 마디는 여덟 마디의 것을 앞에서부터
- * 따른다. 이을 때마다 길이에 다시 맞추면 앞서 듣던 마디까지 달라진다.
+ * 마디마다 [fittedTo] 로 맞춘 것. 첫 악절만 그릴 때의 길이에 맞추고, 뒤의 악절은 여덟 마디로 짠다. 이을 때마다 길이에 다시 맞추면
+ * 앞서 듣던 마디까지 달라진다.
  */
-internal fun <T : Any> Tune.perBar(barCount: Int, fittedTo: (Int) -> List<T>): List<T> {
-    val drawn = (0 until formBars).chunked(BARS_IN_FORM).flatMap { fittedTo(it.size) }
+internal fun <T : Any> Tune.perBar(bars: List<TuneBar>, fittedTo: (Int) -> List<T>): List<T> {
+    val first = if (formBars == 0) emptyList() else fittedTo(firstPhraseBars)
     val phrase = fittedTo(BARS_IN_FORM)
-    return List(barCount) { drawn.getOrNull(it) ?: phrase[placeInPhrase(it)] }
+    return barsFromOpening(bars).map { first.getOrNull(it) ?: phrase[placeOf(it)] }
 }
 
-/** [bar] 번째 마디가 제 악절의 몇째 마디인가. */
-internal fun Tune.placeInPhrase(bar: Int): Int = (if (bar < formBars) bar else bar - formBars) % BARS_IN_FORM
+/** 마디마다 제 악절의 몇째 마디인가. */
+internal fun Tune.placesIn(bars: List<TuneBar>): List<Int> = barsFromOpening(bars).map { placeOf(it) }
+
+private fun Tune.placeOf(bar: Int): Int = if (bar < firstPhraseBars) bar else (bar - firstPhraseBars) % BARS_IN_FORM
+
+/** 마디마다 곡의 처음에서 몇째 마디인가. 곡의 처음으로 돌아가면 다시 세고, 앞 구간에서 이어 부르면 첫 악절이 끝난 데서부터 센다. */
+private fun Tune.barsFromOpening(bars: List<TuneBar>): List<Int> {
+    val start = if (opening.isEmpty()) 0 else firstPhraseBars
+    return bars.scan(start - 1) { before, bar -> if (bar.isReturn) 0 else before + 1 }.drop(1)
+}
+
+private val Tune.firstPhraseBars: Int get() = minOf(formBars, BARS_IN_FORM)
 
 private const val BARS_IN_FORM = 8
 

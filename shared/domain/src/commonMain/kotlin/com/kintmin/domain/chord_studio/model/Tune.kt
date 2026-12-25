@@ -14,6 +14,8 @@ data class Tune(
     val ornament: TuneOrnament = TuneOrnament.NORMAL,
     /** 가락의 생각이 되는 마디에서 오르내리는 쪽을 뒤집는다. */
     val isFlipped: Boolean = false,
-    /** 굴곡과 짜임을 길이에 맞춰 둔 마디 수. 여기까지는 그대로 두고, 뒤에 이은 마디는 새 악절로 부른다. */
+    /** 그릴 때의 마디 수. 첫 악절의 굴곡과 짜임을 여기 맞춰 두고, 뒤에 이은 마디는 새 악절로 부른다. */
     val formBars: Int = 0,
+    /** 앞 구간에서 이어 부르는 가락이 돌아갈 곡의 처음. */
+    val opening: List<OpeningBar> = emptyList(),
 )

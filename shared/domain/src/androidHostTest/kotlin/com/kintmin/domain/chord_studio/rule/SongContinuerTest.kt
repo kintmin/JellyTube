@@ -5,14 +5,15 @@ import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordRole
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordVariation
-import com.kintmin.domain.chord_studio.model.PlacedChords
+import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.SongTheme
+import com.kintmin.domain.chord_studio.model.SungTune
 import com.kintmin.domain.chord_studio.model.ThemeFlow
 import com.kintmin.domain.chord_studio.model.Tune
+import com.kintmin.domain.chord_studio.model.TuneContour
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
-import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.PitchLetter
@@ -32,20 +33,13 @@ class SongContinuerTest {
         theme.flows.map { theme.songOver(it.progression.movedTo(eFlat), placement = null) }
     }
 
-    private fun MelodyScore.placementAt(tick: Int) = chordPlacementAt(this, msOf(tick), openedLayerIndex = null)
-
-    private fun paste(sample: ChordSample.Varied, song: MelodyScore = MelodyScore(), tick: Int = 0): PlacedChords {
-        val placement = song.placementAt(tick)
-        return placement.place(performChords(sample, ChordPattern.BLOCK, MelodyInstrument.SOFT_LEAD, placement = placement))
-    }
-
     /** 맨 먼저 권하는 화음을 이은 것. */
     private fun ChordPlacement.continued(): ChordSample.Varied? {
         val soFar = checkNotNull(flowToContinue)
         return continuedBy(soFar + recommendNextChords(soFar).first())
     }
 
-    private val ChordSample.Varied.tuneShape: Tune? get() = tune?.copy(skeleton = emptyList(), formBars = 0)
+    private val ChordSample.Varied.tuneShape: Tune? get() = tune?.copy(skeleton = emptyList(), formBars = 0, opening = emptyList())
 
     @Test
     fun `붙여 둔 곡의 뒤를 이으면 테마와 조, 변주, 가락의 생김새가 그 곡과 같다`() = themeSongs.forEach { song ->
@@ -59,17 +53,67 @@ class SongContinuerTest {
         assertEquals("$song", song.tuneShape, continued.tuneShape)
     }
 
+    /** 화음 [count] 개까지만 잇고 가락도 그만큼 그린 것. */
+    private fun ChordSample.Varied.shortenedTo(count: Int): ChordSample.Varied = copy(progression = progression.take(count))
+        .let { it.copy(tune = redrawTune(it, placement = null, checkNotNull(tune))) }
+
     @Test
-    fun `이어받은 가락은 화음을 잇는 대로 그 곡의 첫머리와 같은 리듬으로 부른다`() = themeSongs.forEach { song ->
-        val pasted = paste(song)
-        val placement = pasted.performance.score.placementAt(pasted.endTick)
-        val first = checkNotNull(placement.continued())
-        val fourth = generateSequence(first.progression) { it + recommendNextChords(it).first() }.elementAt(3)
+    fun `한 악절로 맺은 가락을 이어받으면 붙이지 않고 그 자리에서 더 이었을 때와 같은 리듬으로 부른다`() = themeSongs.forEach { song ->
+        val nexts = song.progression.links.take(4)
+        song.progression.links.indices.map { song.shortenedTo(it + 1) }.filter { checkNotNull(it.tune).formBars <= 8 }.forEach { heard ->
+            val pasted = paste(heard)
+            val placement = pasted.performance.score.placementAt(pasted.endTick)
+            val grown = heard.copy(progression = heard.progression.copy(links = heard.progression.links + nexts))
+            val continued = checkNotNull(placement.continued()).let { it.copy(progression = it.progression.copy(links = nexts)) }
 
-        val (heard, continued) = listOf(singTune(song, placement = null), singTune(first.copy(progression = fourth), placement))
-            .map { checkNotNull(it).rhythms }
+            val (there, here) = listOf(singTune(grown, placement = null), singTune(continued, placement)).map { checkNotNull(it).rhythms }
+            assertEquals("$heard", there.takeLast(here.size), here)
+        }
+    }
 
-        assertEquals("$song", heard.take(continued.size - 1), continued.dropLast(1))
+    private val SungTune.keys: List<Int> get() = skeleton.map { it.midi }
+
+    /** 붙여 둔 [song] 의 뒤에서 화음 [aside] 를 지나 그 곡의 처음으로 돌아가 끝까지 다시 가는 것. */
+    private fun ChordPlacement.returningTo(song: ChordSample.Varied, aside: List<LinkedChord> = emptyList()): ChordSample.Varied {
+        val returned = checkNotNull(flowToContinue).copy(links = aside + song.progression.links, returns = setOf(aside.size))
+        return checkNotNull(continuedBy(returned.take(4))).copy(progression = returned)
+    }
+
+    @Test
+    fun `붙여 둔 곡의 처음으로 돌아가면 어디서 돌아가든 그 곡을 처음부터 다시 부른다`() =
+        (themeSongs + themeSongs.map { it.shortenedTo(4) }).forEach { song ->
+            val pasted = paste(song)
+            val placement = pasted.performance.score.placementAt(pasted.endTick)
+            val aside = song.progression.links.takeLast(1) + song.progression.links.take(3)
+            // 다른 데를 들르며 굴곡을 바꾼 것까지 따로 붙여 두었어도 맨 앞에 붙인 것이 곡의 처음이다.
+            val visited = checkNotNull(placement.continuedBy(checkNotNull(placement.flowToContinue).copy(links = aside)))
+            val redrawn = redrawTune(visited, placement, checkNotNull(visited.tune).copy(contour = TuneContour.WAVE))
+            val pastedAgain = paste(visited.copy(tune = redrawn), pasted.performance.score, pasted.endTick)
+            val placementAfter = pastedAgain.performance.score.placementAt(pastedAgain.endTick)
+            val before = checkNotNull(singTune(song, placement = null))
+
+            listOf(
+                singTune(placement.returningTo(song), placement),
+                singTune(placement.returningTo(song, aside), placement),
+                singTune(placementAfter.returningTo(song), placementAfter),
+            ).map { checkNotNull(it) }.forEach { sung ->
+                assertEquals("$song", before.keys.dropLast(1), sung.keys.takeLast(before.keys.size).dropLast(1))
+                assertEquals("$song", before.rhythms.dropLast(1), sung.rhythms.takeLast(before.keys.size).dropLast(1))
+            }
+        }
+
+    @Test
+    fun `처음으로 돌아간 가락도 시작음을 바꾸면 통째로 옮겨 가고, 굴곡을 바꾸면 새로 그린다`() = themeSongs.forEach { song ->
+        fun SungTune.shape() = keys.dropLast(1).zipWithNext { key, next -> next - key }
+        val placement = paste(song).let { it.performance.score.placementAt(it.endTick) }
+        val returned = placement.returningTo(song)
+        val moved = returned.copy(progression = returned.progression.movedTo(PitchName(PitchLetter.F)))
+
+        assertEquals("$song", singTune(returned, placement)?.shape(), singTune(moved, placement)?.shape())
+
+        val tune = checkNotNull(returned.tune)
+        val redrawn = TuneContour.entries.map { redrawTune(returned, placement, tune.copy(contour = it)).skeleton.dropLast(1) }
+        assertTrue("$song", redrawn.distinct().size > 1)
     }
 
     @Test

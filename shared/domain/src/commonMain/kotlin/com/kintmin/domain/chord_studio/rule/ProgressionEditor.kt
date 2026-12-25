@@ -49,7 +49,9 @@ fun ChordProgression.lengthening(index: Int, halves: Int): ChordProgression? {
 }
 
 /** 조를 붙박지 않으면 첫 화음을 바꿀 때 으뜸음까지 바뀌어, 고른 멜로디가 통째로 옮겨진다. */
-private fun ChordProgression.editedTo(links: List<LinkedChord>): ChordProgression = copy(links = links, tonality = home).withMoves()
+private fun ChordProgression.editedTo(links: List<LinkedChord>): ChordProgression = copy(links = links, tonality = home)
+    .run { copy(returns = returns.filter { it < slotCount }.toSet()) }
+    .withMoves()
 
 private fun List<LinkedChord>.lengthening(index: Int, by: Int): List<LinkedChord> = changing(index) { it.copy(halves = it.halves + by) }
 

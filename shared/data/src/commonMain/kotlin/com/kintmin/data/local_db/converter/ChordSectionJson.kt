@@ -15,6 +15,7 @@ import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.ChordVoicing
 import com.kintmin.domain.chord_studio.model.EditedNotes
 import com.kintmin.domain.chord_studio.model.LinkedChord
+import com.kintmin.domain.chord_studio.model.OpeningBar
 import com.kintmin.domain.chord_studio.model.ScaleChange
 import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.chord_studio.model.Tune
@@ -39,6 +40,7 @@ private data class ChordSectionJson(
     /** 붙일 때 이미 울리고 있던 앞 화음. */
     val preceding: List<ChordJson>,
     val tonality: TonalityJson? = null,
+    val returns: Set<Int> = emptySet(),
     val variation: VariationJson,
     val tune: TuneJson? = null,
     val theme: SongTheme? = null,
@@ -82,7 +84,11 @@ private data class TuneJson(
     val ornament: TuneOrnament,
     val isFlipped: Boolean,
     val formBars: Int,
+    val opening: List<OpeningBarJson> = emptyList(),
 )
+
+@Serializable
+private data class OpeningBarJson(val place: Int, val key: Int, val tones: Set<Int>)
 
 @Serializable
 private data class SettingJson(val beatsPerBar: Int, val holdTick: Int, val melodyBottom: Int? = null)
@@ -114,6 +120,7 @@ internal fun ChordSection.toJson(): JsonElement = chordSectionFormat.encodeToJso
         links = song.progression.links.map { LinkJson(it.chord.toJson(), it.move, it.halves) },
         preceding = song.progression.preceding.map { it.toJson() },
         tonality = song.progression.tonality?.let { TonalityJson(it.tonic.toJson(), it.scale) },
+        returns = song.progression.returns,
         variation = song.variation.toJson(),
         tune = song.tune?.toJson(),
         theme = song.theme,
@@ -133,6 +140,7 @@ internal fun JsonElement.toChordSection(): ChordSection {
                 links = json.links.map { LinkedChord(it.chord.toChord(), it.move, it.halves) },
                 preceding = json.preceding.map { it.toChord() },
                 tonality = json.tonality?.let { Tonality(it.tonic.toPitchName(), it.scale) },
+                returns = json.returns,
             ),
             variation = json.variation.toVariation(),
             tune = json.tune?.toTune(),
@@ -164,9 +172,15 @@ private fun ChordVariation.toJson(): VariationJson {
 
 private fun VariationJson.toVariation() = ChordVariation(scale?.let(::ScaleChange) ?: substitution, voicing, pattern, tempo, dynamics)
 
-private fun Tune.toJson() = TuneJson(skeleton, tonicPitchClass, rhythm, contour, form, ornament, isFlipped, formBars)
+private fun Tune.toJson() = TuneJson(
+    skeleton, tonicPitchClass, rhythm, contour, form, ornament, isFlipped, formBars,
+    opening = opening.map { OpeningBarJson(it.place, it.key, it.tones) },
+)
 
-private fun TuneJson.toTune() = Tune(skeleton, tonicPitchClass, rhythm, contour, form, ornament, isFlipped, formBars)
+private fun TuneJson.toTune() = Tune(
+    skeleton, tonicPitchClass, rhythm, contour, form, ornament, isFlipped, formBars,
+    opening = opening.map { OpeningBar(it.place, it.key, it.tones) },
+)
 
 private fun EditedNotes.toJson() = EditedNotesJson(startTick, endTick, bass, tones, dynamics, notes.toJson())
 

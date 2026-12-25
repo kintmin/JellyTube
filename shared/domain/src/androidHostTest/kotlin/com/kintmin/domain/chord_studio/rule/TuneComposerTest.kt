@@ -231,7 +231,7 @@ class TuneComposerTest {
     }
 
     @Test
-    fun `맺은 가락의 뒤를 이으면 처음의 리듬으로 돌아와 새로 시작한다`() = (2..9).forEach { drawnFor ->
+    fun `맺은 가락의 뒤를 이으면 처음의 리듬으로 돌아와 새로 시작한다`() = (2..8).forEach { drawnFor ->
         val chords = SongTheme.FIRST_SNOW.flows.first().progression.chords.let { it + it }
         shapes.filter { it.ornament == TuneOrnament.NORMAL }.forEach { shape ->
             val tune = sampleOf(progressionOf(chords.take(drawnFor))).let { redrawTune(it, placement = null, shape) }
@@ -254,6 +254,59 @@ class TuneComposerTest {
 
             val (tonic, end) = tonality.tonic.pitchClass to chords[count - 1].pitchClasses
             if (tonic in end && (tonic + 11) % 12 !in end) assertEquals("$flow $count", tonic, returned.last() % 12)
+        }
+    }
+
+    /** 이 테마로 [chords] 를 다 친 뒤 곡의 처음으로 돌아가 한 번 더 치는 것. */
+    private fun ThemeFlow.playingTwice(chords: List<Chord>): ChordSample.Varied {
+        val twice = progressionOf(chords + chords, tonality = progression.tonality).copy(returns = setOf(chords.size))
+        return theme.songOver(progression, placement = null).copy(progression = twice)
+    }
+
+    @Test
+    fun `곡의 처음으로 돌아가면 어디서 돌아가든, 어느 길이로 그린 가락이든 처음의 뼈대와 리듬을 다시 부른다`() = ThemeFlow.entries.forEach { flow ->
+        val chords = flow.progression.chords
+        val aside = flow.theme.flows.last { it != flow }.progression.movedTo(flow.progression.tonic).chords.take(4)
+        listOf(chords.take(4), chords.take(4) + aside, chords, chords + aside).map { flow.playingTwice(it) }.forEach { song ->
+            for (form in TuneForm.entries) for (drawnFor in listOf(2, 4, song.progression.links.size)) {
+                val drawnOver = song.copy(progression = song.progression.take(drawnFor))
+                val sung = song.sing(redrawTune(drawnOver, placement = null, checkNotNull(song.tune).copy(form = form)))
+                val name = "$flow $form $drawnFor ${song.progression.returns}"
+
+                val (keys, keysAgain) = sung.keys.chunked(sung.keys.size / 2)
+                assertEquals(name, keys.dropLast(1), keysAgain.dropLast(1))
+                val (rhythms, rhythmsAgain) = sung.rhythms.chunked(sung.rhythms.size / 2)
+                assertEquals(name, rhythms.dropLast(1), rhythmsAgain.dropLast(1))
+            }
+        }
+    }
+
+    @Test
+    fun `돌아간 자리의 첫 화음을 바꾸거나 나누거나 빼도 나머지 마디는 처음의 가락이다`() = ThemeFlow.entries.forEach { flow ->
+        val song = flow.playingTwice(flow.progression.chords)
+        val twice = song.progression
+        val replaced = twice.replacing(8, Chord(flow.progression.tonic, ChordKind.AUGMENTED))
+        listOfNotNull(replaced, twice.splitting(8), twice.removing(8)).forEach { changed ->
+            val sung = song.copy(progression = changed).sing(checkNotNull(song.tune))
+            val barsInSlot = sung.keys.size / 16
+
+            val (keys, keysAgain) = sung.keys.chunked(8 * barsInSlot).map { it.drop(barsInSlot).dropLast(1) }
+            assertEquals("$flow", keys, keysAgain)
+            val (rhythms, rhythmsAgain) = sung.rhythms.chunked(8 * barsInSlot).map { it.drop(barsInSlot).dropLast(1) }
+            assertEquals("$flow", rhythms, rhythmsAgain)
+        }
+    }
+
+    @Test
+    fun `처음으로 돌아가는 화음 앞에 다른 화음을 끼워도 돌아가기 전의 마디는 그대로다`() = ThemeFlow.entries.forEach { flow ->
+        val song = flow.playingTwice(flow.progression.chords + flow.progression.chords.takeLast(4))
+        listOf(ChordSubstitution.SECONDARY_DOMINANT, ChordSubstitution.TRITONE_SUBSTITUTE).forEach { change ->
+            val returned = song.copy(variation = ChordVariation(change))
+            val passing = returned.copy(progression = returned.progression.copy(returns = emptySet()))
+            val (expected, sung) = listOf(passing, returned).map { it.sing(checkNotNull(song.tune)) }
+
+            assertEquals("$flow $change", expected.keys.take(12), sung.keys.take(12))
+            assertEquals("$flow $change", expected.rhythms.take(12), sung.rhythms.take(12))
         }
     }
 

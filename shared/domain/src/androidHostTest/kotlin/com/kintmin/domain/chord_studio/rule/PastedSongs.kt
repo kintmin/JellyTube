@@ -1,11 +1,13 @@
 package com.kintmin.domain.chord_studio.rule
 
 import com.kintmin.domain.chord_studio.model.ChordPattern
+import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordRole
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordSection
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.ChordVoicing
+import com.kintmin.domain.chord_studio.model.PlacedChords
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
@@ -31,6 +33,13 @@ internal fun pasted(sample: ChordSample.Varied, hasTune: Boolean, song: MelodySc
         val chords = performChords(linked.copy(tune = tune), ChordPattern.BLOCK, MelodyInstrument.SOFT_LEAD, Random(SEED), placement)
         placement.place(chords).let { it.performance.score to it.endTick }
     }.first
+
+internal fun MelodyScore.placementAt(tick: Int): ChordPlacement = chordPlacementAt(this, msOf(tick), openedLayerIndex = null)
+
+internal fun paste(sample: ChordSample.Varied, song: MelodyScore = MelodyScore(), tick: Int = 0): PlacedChords {
+    val placement = song.placementAt(tick)
+    return placement.place(performChords(sample, ChordPattern.BLOCK, MelodyInstrument.SOFT_LEAD, placement = placement))
+}
 
 /** [section] 을 다시 열어 [change] 한 것을 놓은 곡. */
 internal fun MelodyScore.redoing(

@@ -15,6 +15,7 @@ import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.ChordVoicing
 import com.kintmin.domain.chord_studio.model.EditedNotes
 import com.kintmin.domain.chord_studio.model.LinkedChord
+import com.kintmin.domain.chord_studio.model.OpeningBar
 import com.kintmin.domain.chord_studio.model.ScaleChange
 import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.chord_studio.model.Tune
@@ -49,6 +50,7 @@ class ChordSectionJsonTest {
                 ),
                 preceding = listOf(Chord(PitchName(PitchLetter.E, accidental = -1), ChordKind.QUARTAL)),
                 tonality = Tonality(PitchName(PitchLetter.E), Scale.DORIAN),
+                returns = setOf(1),
             ),
             variation = ChordVariation(
                 change = ScaleChange(Scale.WHOLE_TONE),
@@ -66,6 +68,7 @@ class ChordSectionJsonTest {
                 ornament = TuneOrnament.RICH,
                 isFlipped = true,
                 formBars = 1,
+                opening = listOf(OpeningBar(place = 0, key = 79, tones = setOf(4, 7, 11))),
             ),
             theme = SongTheme.NIGHT_DRIVE,
         ),
@@ -117,9 +120,10 @@ class ChordSectionJsonTest {
             {"chord":{"root":{"letter":"B","accidental":0},"kind":"DOMINANT_13"},"move":"MINOR_TWO_FIVE","halves":1}],
         "preceding":[{"root":{"letter":"E","accidental":-1},"kind":"QUARTAL"}],
         "tonality":{"tonic":{"letter":"E","accidental":0},"scale":"DORIAN"},
+        "returns":[1],
         "variation":{"scale":"WHOLE_TONE","voicing":"SHELL","pattern":"TRESILLO","tempo":"RELAXED","dynamics":"SOFT"},
         "tune":{"skeleton":[76,74],"tonicPitchClass":4,"rhythm":"PUSH","contour":"STAY","form":"AABA","ornament":"RICH",
-            "isFlipped":true,"formBars":1},
+            "isFlipped":true,"formBars":1,"opening":[{"place":0,"key":79,"tones":[4,7,11]}]},
         "theme":"$theme",
         "setting":{"beatsPerBar":4,"holdTick":1920,"melodyBottom":64},
         "cues":[[0,0],[2880,1]],

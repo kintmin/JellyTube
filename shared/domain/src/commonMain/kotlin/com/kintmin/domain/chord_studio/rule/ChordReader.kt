@@ -31,6 +31,14 @@ internal fun MelodyScore.sectionsSoundingBefore(tick: Int): List<ChordSection> {
         .sortedBy { it.startTick }
 }
 
+/** [tick] 바로 앞 마디까지 끊기지 않고 이어 붙인 구간을 시작한 순서로. */
+internal fun MelodyScore.sectionsLeadingTo(tick: Int): List<ChordSection> =
+    generateSequence(sectionsSoundingBefore(tick)) { sectionsSoundingBefore(it.first().startTick) }
+        .takeWhile { it.isNotEmpty() }
+        .flatten()
+        .sortedBy { it.startTick }
+        .toList()
+
 /** 거꾸로 치거나 되풀이하는 방식도 있어, 마지막으로 울린 순서로 세운다. */
 private fun ChordSection.chordsBefore(tick: Int): List<Chord> {
     val sounded = cues.filter { startTick + it.startTick < tick }.map { it.chordIndex }

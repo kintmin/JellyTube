@@ -144,7 +144,9 @@ private val ChordProgression.sources: List<ChordSource>
     get() = links.flatMapIndexed { index, link -> List(link.halves) { index } }
         .chunked(LinkedChord.HALVES_IN_SLOT)
         .flatMapIndexed { slot, halves ->
-            halves.distinct().mapIndexed { half, link -> ChordSource(link, slot, isLater = half > 0) }
+            halves.distinct().mapIndexed { half, link ->
+                ChordSource(link, slot, isLater = half > 0, isReturn = half == 0 && slot in returns)
+            }
         }
 
 /**
@@ -183,7 +185,7 @@ internal class VoicedProgression(
 
     /** 이 화음으로 넘어가느라 바로 앞에 끼우는 화음. */
     fun ChordVoices.approachedBy(keys: VoicedKeys, length: Int, tones: Set<Int> = keys.pitchClasses) =
-        ChordVoices(keys, source.copy(isApproach = true), length, tones)
+        ChordVoices(keys, source.copy(isApproach = true, isReturn = false), length, tones)
 
     /** 윗소리에서 고른 [count] 개. 모자라면 멜로디 아래까지 위로, 그다음 베이스까지 아래로 잇는다. */
     fun ChordVoices.tones(count: Int, highest: Int = HIGHEST_KEY): List<Int> {

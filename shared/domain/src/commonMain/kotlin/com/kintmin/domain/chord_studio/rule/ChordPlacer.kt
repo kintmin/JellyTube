@@ -45,7 +45,9 @@ fun chordPlacementAt(score: MelodyScore, positionMs: Long, openedLayerIndex: Int
         startTick = startTick,
         preceding = chordsByLayer[chordLayerIndex].orEmpty(),
         // 꺼 둔 가락까지 이어 부르면 사용자가 뺀 것이 돌아온다.
-        precedingSong = section?.song?.let { song -> if (sungLayerIndex in layers) song else song.copy(tune = null) },
+        precedingSong = section?.song?.let { song ->
+            song.copy(tune = song.movedTune?.takeIf { sungLayerIndex in layers }?.withOpeningOf(score, startTick))
+        },
     )
 }
 

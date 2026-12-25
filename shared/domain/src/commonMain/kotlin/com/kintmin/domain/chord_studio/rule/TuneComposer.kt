@@ -4,11 +4,13 @@ import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordRole
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.OpeningBar
 import com.kintmin.domain.chord_studio.model.SungTune
 import com.kintmin.domain.chord_studio.model.Tune
 import com.kintmin.domain.chord_studio.model.TuneContour
 import com.kintmin.domain.chord_studio.model.TuneForm
 import com.kintmin.domain.chord_studio.model.TuneRhythm
+import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 import kotlin.math.abs
 
@@ -38,11 +40,30 @@ fun recommendTunes(sample: ChordSample.Varied, placement: ChordPlacement?, feeli
 fun redrawTune(sample: ChordSample.Varied, placement: ChordPlacement?, tune: Tune): Tune =
     sample.playedUnderTune(placement).draw(tune.copy(tonicPitchClass = sample.tonicPitchClass), placement?.lastTuneKey, seed = 0)
 
-/** 앞서 부르던 [tune] 과 같은 생김새로 [sample] 을 이어 부르는 가락. 첫 음만 앞 가락의 끝에 맞춰 두고, 뒤는 화음을 잇는 대로 정한다. */
+/**
+ * 앞서 부르던 [tune] 과 같은 생김새로 [sample] 을 이어 부르는 가락. 첫 음만 앞 가락의 끝에 맞춰 두고, 곡의 처음으로 돌아가는
+ * 것이면 그때의 첫 음으로 둔다. 뒤는 화음을 잇는 대로 정한다.
+ */
 internal fun continueTune(sample: ChordSample.Varied, placement: ChordPlacement, tune: Tune): Tune {
-    val opening = sample.playedUnderTune(placement).tuneBars.first().openingKeyOf(tune.contour, after = placement.lastTuneKey)
-    return tune.copy(skeleton = listOf(opening), tonicPitchClass = sample.tonicPitchClass, formBars = 0)
+    val bar = sample.playedUnderTune(placement).tuneBars.first()
+    val returned = tune.opening.firstOrNull()?.takeIf { bar.isReturn && it.tones == bar.chord.tones }
+    val first = returned?.key ?: bar.openingKeyOf(tune.contour, after = placement.lastTuneKey)
+    return tune.copy(skeleton = listOf(first), tonicPitchClass = sample.tonicPitchClass)
 }
+
+/** [tick] 앞까지 이어 붙인 곡에서 처음 부른 가락을 담아, 뒤를 잇다가 거기로 돌아갈 수 있게 한 가락. */
+internal fun Tune.withOpeningOf(score: MelodyScore, tick: Int): Tune {
+    val (tune, section) = score.sectionsLeadingTo(tick).firstNotNullOf { it.song.movedTune?.to(it) }
+    val placement = ChordPlacement(score, layerIndex = null, startTick = section.startTick, section = section)
+    val played = section.song.playedUnderTune(placement)
+    val bars = played.tuneBars
+    val keys = played.progression.skeletonOf(bars, tune)
+    val opening = tune.placesIn(bars).mapIndexed { index, place -> OpeningBar(place, keys[index], bars[index].chord.tones) }
+    return copy(formBars = tune.formBars, opening = opening.take(MAX_OPENING_BARS))
+}
+
+/** 화음 하나가 두 마디를 가는 춤곡도 여덟 화음을 모두 담는다. */
+private const val MAX_OPENING_BARS = 16
 
 /** [bar] 번째 마디의 뼈대 음만 화음의 [steps] 번째 위 음으로 옮긴 가락. 갈 데가 없으면 null 이다. [sung] 은 옮기기 전에 부른 것이다. */
 fun ChordSample.Varied.movingSkeleton(sung: SungTune, bar: Int, steps: Int): Tune? {
@@ -73,7 +94,13 @@ internal val ChordSample.Varied.movedTune: Tune?
         val up = (tonicPitchClass - tune.tonicPitchClass).mod(SEMITONES_PER_OCTAVE)
         val lift = listOf(up, up - SEMITONES_PER_OCTAVE)
             .minWith(compareBy({ lift -> tune.skeleton.count { it + lift !in TUNE_BOTTOM..TUNE_TOP } }, { abs(it) }))
-        tune.copy(skeleton = tune.skeleton.map { it + lift }, tonicPitchClass = tonicPitchClass)
+        tune.copy(
+            skeleton = tune.skeleton.map { it + lift },
+            tonicPitchClass = tonicPitchClass,
+            opening = tune.opening.map { bar ->
+                bar.copy(key = bar.key + lift, tones = bar.tones.map { (it + lift).mod(SEMITONES_PER_OCTAVE) }.toSet())
+            },
+        )
     }
 
 private val ChordSample.Varied.tonicPitchClass: Int get() = progression.tonic.pitchClass
@@ -81,7 +108,8 @@ private val ChordSample.Varied.tonicPitchClass: Int get() = progression.tonic.pi
 private fun ChordSample.Varied.playedUnderTune(placement: ChordPlacement?): PlayedChords =
     voicedProgressionOf(this, placement, isUnderTune = true).playedBy(variation)
 
+/** 새로 그린 가락은 앞 구간의 처음을 따르지 않는다. 따르면 굴곡을 바꿔도 뼈대가 그대로다. */
 private fun PlayedChords.draw(shape: Tune, after: Int?, seed: Int): Tune {
-    val fitted = shape.copy(formBars = tuneBars.size)
+    val fitted = shape.copy(formBars = tuneBars.size, opening = emptyList())
     return fitted.copy(skeleton = progression.drawSkeleton(tuneBars, fitted, after, seed))
 }
