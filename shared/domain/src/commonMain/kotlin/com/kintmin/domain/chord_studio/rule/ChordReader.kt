@@ -21,6 +21,23 @@ internal fun MelodyScore.chordsBefore(tick: Int): Map<Int?, List<Chord>> = build
     sections.forEach { put(it.layerIndexOf(ChordRole.CHORDS), it.chordsBefore(tick)) }
 }
 
+/** 흐름의 화음마다 울리는 화음. 화음을 바꾸는 변주를 붙였으면 흐름에 적힌 것과 다르고, 이름이 없는 화음은 null 이다. */
+fun ChordSection.soundingChords(): List<Chord?> {
+    val chords = song.progression.chords
+    val change = song.variation.change ?: return chords
+    // 넘어가느라 끼운 화음은 그 화음보다 앞에 있어, 같은 화음의 것 가운데 마지막이 그 화음이다.
+    val changed = voicedProgressionOf(song).changedBy(change).chords.associateBy { it.source.link }
+    return chords.mapIndexed { link, chord ->
+        val voices = changed.getValue(link)
+        when (voices.tones) {
+            chord.pitchClasses -> chord
+            voices.pitchClasses -> chordOf(voices.keys.all)
+            // 보이싱이 덜어 낸 음도 그 화음의 음이다.
+            else -> chordOf(voices.tones.map { it.inOctaveFrom(voices.bass) }.sorted())
+        }
+    }
+}
+
 /** [tick] 바로 앞 마디에서 소리가 나는 구간을 시작한 순서로. */
 internal fun MelodyScore.sectionsSoundingBefore(tick: Int): List<ChordSection> {
     val audible = pitchedLayers.keys

@@ -32,8 +32,10 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordPattern
+import com.kintmin.domain.chord_studio.model.ChordSection
 import com.kintmin.domain.chord_studio.rule.example
 import com.kintmin.domain.chord_studio.rule.performChords
+import com.kintmin.domain.chord_studio.rule.soundingChords
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.presentation.gesture.timeline.TimelineViewportState
@@ -58,6 +60,7 @@ internal fun MelodyChordLane(
     val colors = JellyTubeTheme.colors
     val cellColor = MaterialTheme.colorScheme.surfaceContainerHighest
     val cells = remember(score.chordSections) { score.chordCells() }
+    val names = remember(score.chordSections) { score.chordSections.map { it.chordNames() } }
     val currentCells by rememberUpdatedState(cells)
     val currentScore by rememberUpdatedState(score)
     val currentOnClickChord by rememberUpdatedState(onClickChord)
@@ -87,7 +90,7 @@ internal fun MelodyChordLane(
             },
         content = {
             cells.forEach { cell ->
-                val chord = score.chordSections[cell.sectionIndex].song.progression.chords[cell.link].label
+                val chord = names[cell.sectionIndex][cell.link]
                 Text(
                     modifier = Modifier
                         .semantics {
@@ -117,6 +120,11 @@ internal fun MelodyChordLane(
             placed.forEach { (placeable, left) -> placeable.place(left, 0) }
         }
     }
+}
+
+/** 변주가 바꿔 놓은 화음은 들리는 이름을 먼저 적는다. */
+private fun ChordSection.chordNames(): List<String> = soundingChords().zip(song.progression.chords) { sounding, chord ->
+    if (sounding == chord) chord.label else "${sounding?.label ?: "바뀐 화음"}, 원래 ${chord.label}"
 }
 
 @Preview

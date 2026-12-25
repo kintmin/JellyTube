@@ -1,11 +1,14 @@
 package com.kintmin.domain.chord_studio.rule
 
+import com.kintmin.domain.chord_studio.model.ChordChange
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.ChordSubstitution
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.ChordVoicing
 import com.kintmin.domain.chord_studio.model.PlacedChords
+import com.kintmin.domain.chord_studio.model.ScaleChange
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
@@ -15,7 +18,9 @@ import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.ChordStack
 import com.kintmin.musictheory.PitchLetter
 import com.kintmin.musictheory.PitchName
+import com.kintmin.musictheory.Scale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ChordReaderTest {
@@ -64,6 +69,47 @@ class ChordReaderTest {
     @Test
     fun `왈츠처럼 마디 중간에 끝나 마지막 마디에 베이스가 없어도 알아듣는다`() =
         assertReadsWhatWasPlayed(ChordKind.entries.filter { it.stack == ChordStack.THIRDS }, listOf(ChordPattern.WALTZ))
+
+    private fun scoreOf(progression: ChordProgression, change: ChordChange?, voicing: ChordVoicing = ChordVoicing.CLOSE): MelodyScore =
+        performChords(ChordSample.Varied(progression, ChordVariation(change, voicing)), ChordPattern.BLOCK, MelodyInstrument.LEAD).score
+
+    @Test
+    fun `화음을 바꾸는 변주를 붙였으면 흐름에 적힌 화음이 아니라 울리는 화음을 읽는다`() {
+        val (changed, unchanged) = listOf(ScaleChange(Scale.AEOLIAN), null)
+            .map { scoreOf(progressionOf(listOf(c, f, c)), it).chordSections.single().soundingChords() }
+
+        assertEquals(listOf(c, f, c).map { it.copy(kind = ChordKind.MINOR) }, changed)
+        assertEquals(listOf(c, f, c), unchanged)
+    }
+
+    @Test
+    fun `음을 덜어 내거나 빌려 오는 보이싱으로 쳐도 변주가 바꿔 놓은 화음의 이름은 같다`() = ChordVoicing.entries.forEach { voicing ->
+        val seventh = ChordProgression(ChordKind.MAJOR_7)
+        val sounding = scoreOf(seventh, ScaleChange(Scale.AEOLIAN), voicing).chordSections.single().soundingChords()
+
+        assertEquals("$voicing", listOf(c.copy(kind = ChordKind.MINOR_7)), sounding)
+    }
+
+    @Test
+    fun `사이에 화음을 끼우는 변주는 흐름의 화음을 그대로 두고, 바꾸는 변주가 부르는 이름에 없는 음은 울리지 않는다`() {
+        val inserting =
+            listOf(ChordSubstitution.SECONDARY_DOMINANT, ChordSubstitution.TRITONE_SUBSTITUTE, ChordSubstitution.CHROMATIC_SLIDE)
+        inserting.forEach { change ->
+            POSSIBLE_PROGRESSIONS.forEach { assertEquals(it.chords, scoreOf(it, change).chordSections.single().soundingChords()) }
+        }
+        (Scale.entries.map(::ScaleChange) + (ChordSubstitution.entries - inserting)).forEach { change ->
+            POSSIBLE_PROGRESSIONS.forEach { progression ->
+                val score = scoreOf(progression, change)
+                val section = score.chordSections.single()
+                val chords = section.soundingChords()
+
+                score.layers.flatMap { (it as MelodyNoteLayer).notes }.forEach { note ->
+                    val chord = chords[section.cues.last { it.startTick <= note.startTick }.chordIndex]
+                    assertTrue("$change $chord $note", chord == null || note.midi % 12 in chord.pitchClasses)
+                }
+            }
+        }
+    }
 
     @Test
     fun `이어 붙인 화음은 울린 순서로 알아듣고 되풀이한 것은 하나로 친다`() {
