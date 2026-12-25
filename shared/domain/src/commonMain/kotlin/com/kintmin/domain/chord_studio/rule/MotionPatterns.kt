@@ -61,19 +61,25 @@ internal fun VoicedProgression.prelude() = eachChord { chord ->
     }
 }
 
-/** 왼손이 베이스에서 맨 윗소리 바로 아래까지 넓게 오르내린다. */
+/**
+ * 왼손이 가장 낮은 옥타브의 베이스에서 두 옥타브 넘게 오르내리고, 그 위에서 맨 윗소리를 길게 끈다. 멜로디가 있으면 맨 윗소리는
+ * 거기 내주고 왼손도 그 아래에서 돌아선다.
+ */
 internal fun VoicedProgression.nocturne() = eachChord { chord ->
-    val wide = (chord.bass + 7 until chord.top).filter { it in chord }
+    // 보이싱이 덜어 낸 음까지 짚어야 갈 데가 모자라지 않는다.
+    val tones = (chord.lowBass + 1..voicer.ceiling).filter { it % SEMITONES_PER_OCTAVE in chord.tones }
+    val wide = tones.filter { it >= chord.lowBass + 7 }
         .fold(emptyList<Int>()) { hand, key -> if (hand.size < 6 && (hand.isEmpty() || key - hand.last() > 2)) hand + key else hand }
-        .ifEmpty { chord.inner }
+        .takeIf { it.size > 1 } ?: tones
     val thirds = beats.flatMap { (start, length) -> List(3) { Beat(start + it * length / 3, length / 3) } }
-    val peak = (thirds.size + 1) / 2
-    playBass(0, 2 * BEAT, chord.bass, STRONG)
-    thirds.drop(1).forEachIndexed { index, (start, length) ->
-        val rung = minOf(index, 2 * peak - index - 2)
-        play(start, length, wide[rung.coerceAtMost(wide.lastIndex)], FAINT)
-    }
-    play(0, bar, chord.top, ACCENT)
+    val hand = wide.take((thirds.size + 1) / 2)
+    val wave = hand + hand.drop(1).dropLast(1).asReversed()
+    val hasTop = voicer.melodyBottom == null
+    playBass(0, 2 * BEAT, chord.lowBass, STRONG)
+    // 맨 윗소리를 내주면 왼손만 남으므로, 그만큼 세게 쳐야 멜로디와의 크기가 맞는다.
+    val velocity = if (hasTop) FAINT else STRONG
+    thirds.drop(1).forEachIndexed { index, (start, length) -> play(start, length, wave[index % wave.size], velocity) }
+    if (hasTop) play(0, bar, chord.top.raisedTo(wide.last() + 1), ACCENT)
 }
 
 internal fun VoicedProgression.pulse() = eachChord { chord ->

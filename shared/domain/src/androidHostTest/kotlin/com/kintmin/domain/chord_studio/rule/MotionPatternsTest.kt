@@ -1,5 +1,8 @@
 package com.kintmin.domain.chord_studio.rule
 
+import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.ChordVariation
+import com.kintmin.domain.chord_studio.model.ChordVoicing
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -35,6 +38,23 @@ class MotionPatternsTest {
 
         assertTrue(name, low < middle && middle < high)
         assertEquals(name, listOf(low, high, middle, high, low, high, middle, high), left)
+    }
+
+    @Test
+    fun `녹턴 반주의 왼손은 어느 보이싱으로 놓아도, 멜로디 아래에서도 한 음에 머무르지 않는다`() {
+        listOf(null, songAbove(MIDDLE_C).atStart(), songAbove(TUNE_BOTTOM).atStart()).forEach { placement ->
+            ChordVoicing.entries.forEach { voicing ->
+                POSSIBLE_PROGRESSIONS.forEach { progression ->
+                    val voices = voicedProgressionOf(ChordSample.Varied(progression, ChordVariation(voicing = voicing)), placement)
+                    val phrase = voices.nocturne()
+
+                    voices.chords.indices.forEach { index ->
+                        val left = phrase.upper.part(index, chordLength).filter { it.lengthTick < BEAT }.keys
+                        assertTrue("$voicing ${voices.name} $left", left.zipWithNext().none { (key, next) -> key == next })
+                    }
+                }
+            }
+        }
     }
 
     @Test
