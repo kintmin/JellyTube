@@ -29,16 +29,16 @@ internal fun PlayedChords.answering(): Phrase {
             NoteWriter(free.first).apply { play(0, free.last + 1 - free.first, keys, SOFT) }.upper
         }
     }
-    return Phrase(phrase.bass, (held + calls + answers.flatten()).merged(), phrase.chords, phrase.endTick)
+    return phrase.playing(upper = (held + calls + answers.flatten()).merged())
 }
 
 /** 칸마다 속소리 위에서 두 박 동안 묻는다. 한 칸을 둘이 나눠 쓰면 뒤 화음은 대답할 자리다. */
 private fun PlayedChords.ownCalls(): List<MelodyNote> = phrase.chords.filterNot { it.chord.source.isLater }.flatMap { cue ->
     val (low, middle, high) = cue.chord.melodyLadder(3)
     NoteWriter(cue.startTick).apply {
-        play(0, EIGHTH, middle, STRONG)
-        play(EIGHTH, EIGHTH, high, NORMAL)
-        play(BEAT, BEAT, low, NORMAL)
+        play(0, EIGHTH, middle, ACCENT)
+        play(EIGHTH, EIGHTH, high, STRONG)
+        play(BEAT, BEAT, low, STRONG)
     }.upper
 }
 
@@ -51,7 +51,7 @@ private fun PlayedChords.answersTo(line: List<MelodyNote>): List<List<MelodyNote
     return line.indices.map { index ->
         val from = line[index].startTick + BEAT
         val until = nextStarts[index]
-        val sung = line.take(index + 1).takeLast(MOTIF_NOTES)
+        val sung = line.subList(0, index + 1).takeLast(MOTIF_NOTES)
         val motifs = sung.filter { line[index].startTick - it.startTick <= MOTIF_TICKS }.let { near -> near.indices.map(near::drop) }
         lowered(motifs.firstNotNullOfOrNull { it.movedInto(from, until) } ?: sung.takeLast(2).echoedIn(from, until), under = line[index])
     }.filter { it.isNotEmpty() }
@@ -96,7 +96,7 @@ private fun PlayedChords.lowered(motif: List<MelodyNote>, under: MelodyNote): Li
             val isClashing = under.endTick > note.startTick && (under.midi - key).mod(SEMITONES_PER_OCTAVE) in listOf(1, 11)
             abs(key - goal) + (if (isBackward) BACKWARD_COST else 0) + (if (isClashing) CLASH_COST else 0)
         }
-        answer + sounding.copy(midi = key, velocity = if (before == null) STRONG else NORMAL, cents = 0)
+        answer + sounding.copy(midi = key, velocity = if (before == null) ACCENT else STRONG, cents = 0)
     }
 }
 

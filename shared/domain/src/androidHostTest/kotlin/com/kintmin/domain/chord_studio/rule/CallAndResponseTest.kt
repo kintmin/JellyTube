@@ -1,6 +1,7 @@
 package com.kintmin.domain.chord_studio.rule
 
 import com.kintmin.domain.chord_studio.model.ChordPattern
+import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.SongTheme
@@ -73,12 +74,32 @@ class CallAndResponseTest {
 
     @Test
     fun `멜로디가 없으면 앞의 두 박에 스스로 묻고, 뒤의 두 박에 같은 리듬으로 더 낮게 대답한다`() {
-        val upper = playedBy(songs.first().copy(tune = null)).phrase.upper
-        val topLine = upper.groupBy { it.startTick }.values.map { same -> same.maxBy { it.midi } }.sortedBy { it.startTick }
-        val (calls, answers) = topLine.partition { it.startTick % BAR < 2 * BEAT }
+        val song = songs.first().copy(tune = null)
 
-        assertEquals(calls.map { it.startTick + 2 * BEAT }, answers.map { it.startTick })
-        calls.zip(answers) { call, answer -> assertTrue("$call $answer", answer.midi < call.midi) }
+        listOf(song, song.copy(progression = song.progression.changingEveryHalfBar)).forEach { sample ->
+            val upper = playedBy(sample).phrase.upper
+            val topLine = upper.groupBy { it.startTick }.values.map { same -> same.maxBy { it.midi } }.sortedBy { it.startTick }
+            val (calls, answers) = topLine.partition { it.startTick % BAR < 2 * BEAT }
+
+            assertEquals(calls.map { it.startTick + 2 * BEAT }, answers.map { it.startTick })
+            calls.zip(answers) { call, answer -> assertTrue("$call $answer", answer.midi < call.midi) }
+        }
+    }
+
+    private val ChordProgression.changingEveryHalfBar: ChordProgression get() = copy(links = links.map { it.copy(halves = 1) })
+
+    @Test
+    fun `대답하던 음은 화음이 바뀌기 전에 그친다`() {
+        val melody = listOf(MelodyNote(0, BEAT, 74), MelodyNote(BEAT, 6 * BEAT, 76))
+        val score = MelodyScore(layers = listOf(MelodyNoteLayer(MelodyInstrument.LEAD, melody)))
+        val song = ChordSample.Varied(ThemeFlow.SINGING_TOGETHER.progression.changingEveryHalfBar, answering)
+
+        val played = voicedProgressionOf(song, score.atStart()).playedBy(answering)
+
+        assertEquals(2, played.answers().size)
+        played.answers().forEach { answer ->
+            assertTrue("$answer", answer.endTick <= played.spans.last { it.ticks.first <= answer.startTick }.ticks.last)
+        }
     }
 
     @Test

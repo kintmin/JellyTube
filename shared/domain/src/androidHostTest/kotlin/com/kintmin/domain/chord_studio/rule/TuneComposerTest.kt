@@ -123,6 +123,18 @@ class TuneComposerTest {
     }
 
     @Test
+    fun `박을 셋으로 나눠 흔드는 방식으로 치면 가락도 박의 뒤를 늦춰 부른다`() {
+        fun offBeatsUnder(pattern: ChordPattern) = someOfThem.map { sampleOf(it, pattern) }
+            .flatMap { sample -> sample.tunes().flatMap { sample.sing(it).notes } }
+            .map { it.startTick % BEAT }.toSet() - 0
+
+        listOf(ChordPattern.SWING, ChordPattern.CHARLESTON, ChordPattern.COMPOUND_METER).forEach {
+            assertEquals("$it", setOf(2 * TRIPLET), offBeatsUnder(it))
+        }
+        assertEquals(setOf(EIGHTH), offBeatsUnder(ChordPattern.BLOCK))
+    }
+
+    @Test
     fun `마디마다 적힌 화음은 그 마디를 들려주는 동안 차례로 울리는 화음이다`() {
         (ChordPattern.entries + ChordSubstitution.entries).forEach { technique ->
             val sample = sampleOf(longOnes.first(), technique).copy(tune = shapes.first())

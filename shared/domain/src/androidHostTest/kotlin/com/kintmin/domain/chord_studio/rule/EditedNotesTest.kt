@@ -294,17 +294,25 @@ class EditedNotesTest {
 
     @Test
     fun `당겨 친 음은 마디 앞에 있어도 다음 화음의 것이라, 다음 화음을 바꾸면 고친 음도 새 화음의 음으로 옮겨 간다`() {
-        val sample = fourChords.copy(variation = ChordVariation(pattern = ChordPattern.ANTICIPATION))
-        val song = paste(sample).performance.score.shortened()
-        val pushedAt = song.chordSections.last().cues[1].startTick - EIGHTH
-        fun MelodyScore.pushed() = lastNotesOf(ChordRole.CHORDS).filter { it.startTick == pushedAt }.pitchClasses
+        val plain = fourChords.copy(variation = ChordVariation(pattern = ChordPattern.ANTICIPATION))
+        val walking = plain.copy(variation = plain.variation + ChordBassLine.WALKING)
+        val (first, second, third, fourth) = plain.progression.links
+        val sharing = plain.copy(
+            progression = plain.progression.copy(links = listOf(first, second, third.copy(halves = 1), fourth.copy(halves = 1))),
+        )
 
-        val changed = song.redoingLast(replacing(1, chordOf(PitchLetter.G, ChordKind.MAJOR)))
+        listOf(plain, walking, sharing).forEach { sample ->
+            val song = paste(sample).performance.score.shortened()
+            val pushedAt = song.chordSections.last().cues[1].startTick - EIGHTH
+            fun MelodyScore.pushed() = lastNotesOf(ChordRole.CHORDS).filter { it.startTick == pushedAt }.pitchClasses
 
-        assertEquals(setOf(9, 0, 4), song.pushed())
-        assertEquals(setOf(7, 11, 2), changed.pushed())
-        val before = { score: MelodyScore -> score.lastNotesOf(ChordRole.CHORDS).filter { it.startTick < pushedAt } }
-        assertEquals(before(song), before(changed))
+            val changed = song.redoingLast(replacing(1, chordOf(PitchLetter.G, ChordKind.MAJOR)))
+
+            assertEquals("$sample", setOf(9, 0, 4), song.pushed())
+            assertEquals("$sample", setOf(7, 11, 2), changed.pushed())
+            val before = { score: MelodyScore -> score.lastNotesOf(ChordRole.CHORDS).filter { it.startTick < pushedAt } }
+            assertEquals("$sample", before(song), before(changed))
+        }
     }
 
     @Test

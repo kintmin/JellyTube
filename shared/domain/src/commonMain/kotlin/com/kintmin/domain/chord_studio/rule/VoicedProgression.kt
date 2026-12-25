@@ -65,6 +65,9 @@ internal class Phrase(
 ) {
 
     val cues: List<ChordCue> get() = chords.map { ChordCue(it.startTick, it.chord.source.link) }
+
+    /** 화음이 바뀌는 때는 두고 치는 음만 바꾼 것. */
+    fun playing(bass: List<MelodyNote> = this.bass, upper: List<MelodyNote> = this.upper) = Phrase(bass, upper, chords, endTick, lead)
 }
 
 /** 가락과 반주가 같은 건반을 함께 누르면 하나로 합친다. 센 쪽을 따라야 가락이 묻히지 않는다. */

@@ -70,6 +70,20 @@ class BassLinesTest {
     }
 
     @Test
+    fun `제 박자가 있는 방식에서는 베이스도 곡의 박자가 아니라 그 박자로 센다`() {
+        val inOwnMeter = ChordPattern.entries.filter { it.beatsPerBar != null && it.hasBass }
+
+        inOwnMeter.forEach { pattern ->
+            ChordBassLine.entries.forEach { line ->
+                val basses = placements.filterNotNull().associate { placement ->
+                    placement.score.beatsPerBar to progressions.first().played(line, pattern, placement).phrase.bass
+                }
+                basses.forEach { (beats, bass) -> assertEquals("$pattern $line ${beats}박 곡", basses[pattern.beatsPerBar], bass) }
+            }
+        }
+    }
+
+    @Test
     fun `두 음을 번갈아 딛으면 두 박을 넘는 화음마다 근음과 5도가 다 들린다`() = forEachSpan(ChordBassLine.ROOT_AND_FIFTH) { name, span, bass ->
         val tones = bass.keys.map { (it - span.chord.bass).mod(12) }
 
