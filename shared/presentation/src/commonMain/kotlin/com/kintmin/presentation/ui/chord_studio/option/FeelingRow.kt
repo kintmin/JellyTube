@@ -20,7 +20,7 @@ internal fun FeelingRow(
     onSelect: (ChordFeeling?) -> Unit,
     countOf: (ChordFeeling) -> Int? = { null },
 ) {
-    val leading = theme?.let { listOf(it.feeling) } ?: progression.allChords.first().kind.impression.feelings
+    val leading = theme?.feelings ?: progression.allChords.first().kind.impression.feelings
     // 앞에 둔 느낌이 바뀌면 옆으로 민 줄도 되돌린다.
     key(leading) {
         OptionRow(title = "느낌") {
