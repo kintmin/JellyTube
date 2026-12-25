@@ -193,7 +193,7 @@ class ChordSectionJsonTest {
         SongTheme.entries to """
             RAINY_WINDOW FIRST_SNOW SUMMER_FESTIVAL OLD_PHOTO LAST_BATTLE NIGHT_DRIVE UNDERWATER_DREAM MIDNIGHT_HALLWAY""",
         ChordRole.entries to "CHORDS BASS TUNE",
-        MelodyInstrument.entries to "LEAD SOFT_LEAD ARPEGGIO BASS DRUMS",
+        MelodyInstrument.entries to "LEAD SOFT_LEAD PURE_LEAD ARPEGGIO BASS DRUMS",
     ).forEach { (entries, saved) ->
         assertEquals(emptyList<String>(), saved.split(Regex("\\s+")).filter { it.isNotEmpty() } - entries.map { it.name }.toSet())
     }

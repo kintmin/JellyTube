@@ -199,7 +199,7 @@ fun ChordSample.Varied.beatsOf(index: Int, placement: ChordPlacement?): Double? 
  * K 가중(ITU-R BS.1770)으로 쟀다. 아르페지오는 음이 금세 잦아들어 줄이지 않는다.
  */
 private val MelodyInstrument.chordVolume: Float get() = if (this == MelodyInstrument.ARPEGGIO) 1f else 0.5f
-private const val BASS_VOLUME = 0.8f
+private const val BASS_VOLUME = 0.65f
 
 /** 화음을 이 악기로 칠 때 가락을 부를 악기. 같은 소리로 겹치면 가락이 화음에 묻힌다. */
 private val MelodyInstrument.partner: MelodyInstrument

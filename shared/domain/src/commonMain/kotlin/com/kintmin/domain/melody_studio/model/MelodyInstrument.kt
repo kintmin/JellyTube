@@ -10,8 +10,9 @@ enum class MelodyInstrument(val patch: ChipPatch) {
         ),
     ),
     SOFT_LEAD(ChipPatch(waveform = ChipWaveform.PULSE_50, decayMs = 450, sustain = 9, releaseMs = 50)),
+    PURE_LEAD(ChipPatch(waveform = ChipWaveform.TRIANGLE, decayMs = 1, sustain = 15, releaseMs = 12, gainDb = -4.0)),
     ARPEGGIO(ChipPatch(waveform = ChipWaveform.PULSE_12, decayMs = 110, sustain = 3, releaseMs = 20, pan = -20)),
-    BASS(ChipPatch(waveform = ChipWaveform.TRIANGLE, decayMs = 1, sustain = 15, releaseMs = 12, gainDb = -4.0)),
+    BASS(ChipPatch(waveform = ChipWaveform.PULSE_50, decayMs = 1, sustain = 15, releaseMs = 12, gainDb = -7.0)),
     DRUMS(ChipPatch(waveform = ChipWaveform.DRUM_KIT)),
     ;
 
