@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.chord_studio.text
 
+import com.kintmin.domain.chord_studio.model.ChordBassLine
 import com.kintmin.domain.chord_studio.model.ChordEra.BAROQUE
 import com.kintmin.domain.chord_studio.model.ChordEra.CLASSICAL
 import com.kintmin.domain.chord_studio.model.ChordEra.IMPRESSIONIST
@@ -25,6 +26,7 @@ import com.kintmin.musictheory.Scale
 internal val ChordTechnique.styleReasons: Map<ChordStyle, String>
     get() = when (this) {
         is ChordVoicing -> styleReasons
+        is ChordBassLine -> styleReasons
         is ChordPattern -> styleReasons
         is ScaleChange -> scale.styleReasons
         is ChordSubstitution -> styleReasons
@@ -54,6 +56,22 @@ private val ChordVoicing.styleReasons: Map<ChordStyle, String>
         )
         ChordVoicing.CLUSTER -> mapOf(
             JAZZ to "빌 에번스가 1950년대 후반에 3도로 쌓는 대신 이웃한 음을 붙여 울렸습니다.",
+        )
+    }
+
+private val ChordBassLine.styleReasons: Map<ChordStyle, String>
+    get() = when (this) {
+        ChordBassLine.ROOT_AND_FIFTH -> mapOf(
+            JAZZ to "래그타임과 스트라이드 피아노의 왼손이 근음과 5도를 번갈아 짚습니다.",
+            POP to "컨트리와 포크 기타의 엄지가 이렇게 번갈아 튕깁니다.",
+        )
+        ChordBassLine.TENTHS -> mapOf(
+            ROMANTIC to "쇼팽의 녹턴에서 왼손이 낮은 음부터 10도 위까지 펼쳐 오릅니다.",
+            BALLAD to "느린 노래의 피아노 왼손이 즐겨 펼치는 모양입니다.",
+        )
+        ChordBassLine.WALKING -> mapOf(
+            JAZZ to "스윙 시대부터 베이스가 4분음표로 걸으며 화음을 이었습니다.",
+            BLUES to "부기우기 피아노의 왼손이 쉬지 않고 걷습니다.",
         )
     }
 

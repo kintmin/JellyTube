@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.chord_studio
 
+import com.kintmin.domain.chord_studio.model.ChordBassLine
 import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPhrase
@@ -208,6 +209,8 @@ data class ChordStudioUiState(
         }
     private val allTechniques: List<ChordTechnique> by lazy {
         progression?.let { recommendTechniques(it, placement) }.orEmpty()
+            // 베이스가 없는 방식으로 치는 동안에는 골라도 들리지 않는다.
+            .filter { variation.pattern.hasBass || it !is ChordBassLine }
     }
     val techniques: List<ChordTechnique> get() = allTechniques.filter { techniqueGroup == null || it.group == techniqueGroup }
 

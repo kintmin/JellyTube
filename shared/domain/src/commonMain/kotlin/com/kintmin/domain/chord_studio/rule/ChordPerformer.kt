@@ -135,24 +135,22 @@ private fun ChordSample.Passage.songWith(variation: ChordVariation): ChordSample
     is ChordSample.Connected -> null
 }
 
-/** 바꿀 것을 바꾸고 친 화음. 가락은 두고 화음만 바꾼 것이면 [before] 가 바꾸기 전의 것이고, 가락은 거기서 부른다. */
+/** 바꿀 것을 바꾸고 친 화음. 가락은 [sungOver] 위에서 부른다. 가락은 두고 화음만 바꾼 것이면 바꾸기 전에 친 것이다. */
 internal class PlayedChords(
     val progression: VoicedProgression,
     val phrase: Phrase,
     val variation: ChordVariation,
-    private val before: PlayedChords? = null,
+    private val sungOver: Phrase = phrase,
 ) {
 
     private val pattern: ChordPattern get() = variation.pattern
 
     val beatsPerBar: Int get() = pattern.beatsPerBar ?: progression.beatsPerBar
 
-    /** 가락을 부를 화음. */
-    val sungChords: VoicedProgression get() = before?.progression ?: progression
-    val tuneBars: List<TuneBar> by lazy { (before?.phrase ?: phrase).tuneBars(MelodyScore.ticksPerBarOf(beatsPerBar)) }
+    val tuneBars: List<TuneBar> by lazy { sungOver.tuneBars(MelodyScore.ticksPerBarOf(beatsPerBar)) }
 
     fun sing(tune: Tune): SungTune =
-        sungChords.sing(tune, tuneBars, isSwung = pattern == ChordPattern.SWING || pattern == ChordPattern.COMPOUND_METER)
+        progression.sing(tune, tuneBars, isSwung = pattern == ChordPattern.SWING || pattern == ChordPattern.COMPOUND_METER)
 
     /** 화음마다 함께 울리는 멜로디의 음과 그 길이. 얹은 가락이 없으면 만들던 곡의 멜로디다. */
     fun melodyTones(): Map<ChordSource, Map<Int, Int>> {
@@ -169,18 +167,21 @@ internal class PlayedChords(
 }
 
 internal fun VoicedProgression.playedBy(variation: ChordVariation): PlayedChords {
-    val pattern = variation.pattern
     if (variation.change != ChordSubstitution.REHARMONIZATION) {
         val changed = variation.change?.let(::changedBy) ?: this
-        return PlayedChords(changed, changed.phraseIn(pattern), variation)
+        return PlayedChords(changed, changed.phraseIn(variation), variation)
     }
-    val before = PlayedChords(this, phraseIn(pattern), variation)
+    val before = PlayedChords(this, phraseIn(variation), variation)
     val changed = withChords(reharmonized(before.melodyTones()))
-    return PlayedChords(changed, changed.phraseIn(pattern), variation, before)
+    return PlayedChords(changed, changed.phraseIn(variation), variation, sungOver = before.phrase)
 }
 
-private fun VoicedProgression.phraseIn(pattern: ChordPattern): Phrase =
-    if (pattern in SERIAL_PATTERNS) play(pattern) else playSharing { play(pattern) }
+private fun VoicedProgression.phraseIn(variation: ChordVariation): Phrase {
+    val pattern = variation.pattern
+    val phrase = if (pattern in SERIAL_PATTERNS) play(pattern) else playSharing { play(pattern) }
+    val line = variation.bassLine?.takeIf { pattern.hasBass } ?: return phrase
+    return withBass(phrase, line, pattern.beatsPerBar ?: beatsPerBar)
+}
 
 /** 모든 화음의 음을 한 줄로 세워 치므로 화음마다의 칸이 없다. */
 private val SERIAL_PATTERNS = setOf(ChordPattern.TWELVE_TONE_ROW, ChordPattern.TOTAL_SERIALISM)

@@ -17,7 +17,7 @@ internal val ChordPlacement?.listeningText: String
 
 /** 붙인 뒤에 반주를 손으로 고쳤을 때만 있는 말. */
 internal val ChordPlacement.editedMark: String?
-    get() = "보이싱이나 치는 방식을 바꾸면 손으로 고친 반주는 남지 않습니다."
+    get() = "보이싱이나 치는 방식을 바꾸면 손으로 고친 반주는 남지 않습니다. 베이스를 바꾸면 고친 베이스만 새로 칩니다."
         .takeIf { edits.any { (role, edits) -> role != ChordRole.TUNE && edits.isNotEmpty() } }
 
 /** [pattern] 으로 치면 화음이 만들던 곡의 마디 선과 어긋날 때만 있는 말. */

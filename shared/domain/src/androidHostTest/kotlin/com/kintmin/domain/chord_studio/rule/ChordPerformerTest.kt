@@ -1,5 +1,6 @@
 package com.kintmin.domain.chord_studio.rule
 
+import com.kintmin.domain.chord_studio.model.ChordBassLine
 import com.kintmin.domain.chord_studio.model.ChordDynamics
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPerformance
@@ -39,11 +40,12 @@ class ChordPerformerTest {
 
     /** 화음 바꾸기와 보이싱, 치는 방식을 모두 짝지으면 너무 많아, 하나만 고른 것과 몇 가지 화음에서 둘씩 짝지은 것을 본다. */
     private val variedSamples: List<ChordSample> = (POSSIBLE_PROGRESSIONS + sixChords.map { it.uneven }).flatMap { progression ->
-        (changes + ChordVoicing.entries).map { ChordSample.Varied(progression, ChordVariation() + it) }
+        (changes + ChordVoicing.entries + ChordBassLine.entries).map { ChordSample.Varied(progression, ChordVariation() + it) }
     } + (POSSIBLE_PROGRESSIONS.filterIndexed { index, _ -> index % 13 == 1 } + sixChords.take(2).map { it.uneven }).flatMap { progression ->
         val fast = ChordVariation(tempo = ChordTempo.FAST)
         (changes + ChordVoicing.entries).flatMap { technique ->
-            (ChordPattern.entries + ChordVoicing.entries).map { ChordSample.Varied(progression, fast + it + technique) }
+            (ChordPattern.entries + ChordVoicing.entries + ChordBassLine.entries)
+                .map { ChordSample.Varied(progression, fast + it + technique) }
         }
     }
 

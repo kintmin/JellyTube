@@ -49,6 +49,9 @@ internal class ChordVoices(
     /** [lowBass] 위의 5도. 화음에 완전5도가 없으면 그 화음의 5도를 따른다. */
     val lowFifth: Int get() = lowBass + (listOf(7, 6, 8).firstOrNull { it in intervals } ?: 7)
 
+    /** [lowBass] 한 옥타브 위의 3도. 화음에 3도가 없으면 그 자리를 대신하는 음이나 5도다. */
+    val lowTenth: Int get() = lowBass + SEMITONES_PER_OCTAVE + (listOf(4, 3, 5, 2).firstOrNull { it in intervals } ?: 7)
+
     operator fun contains(key: Int): Boolean = key % SEMITONES_PER_OCTAVE in pitchClasses
 
     fun transposedBy(semitones: Int) = ChordVoices(

@@ -72,6 +72,9 @@ enum class ChordPattern(override val group: ChordTechniqueGroup, val beatsPerBar
     TINTINNABULI(EXPERIMENT),
     ;
 
+    /** 뒤집은 가락은 다른 화음이 되고 음을 줄 세우는 방식에는 화음마다의 칸이 없어, 베이스를 두지 않는다. */
+    val hasBass: Boolean get() = this != MELODIC_INVERSION && this != TWELVE_TONE_ROW && this != TOTAL_SERIALISM
+
     companion object {
         /** 화음의 음을 빠뜨리지도 더하지도 않아, 화음 하나가 어떤 소리인지 들어 볼 때 쓸 수 있는 방식. */
         val FAITHFUL = listOf(BLOCK, UP_AND_DOWN, PULSE, WALTZ, PHASE)

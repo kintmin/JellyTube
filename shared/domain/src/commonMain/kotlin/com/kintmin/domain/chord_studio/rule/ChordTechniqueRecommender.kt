@@ -1,5 +1,6 @@
 package com.kintmin.domain.chord_studio.rule
 
+import com.kintmin.domain.chord_studio.model.ChordBassLine
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
@@ -20,6 +21,7 @@ fun recommendTechniques(progression: ChordProgression, placement: ChordPlacement
     fun VoicedProgression.isDifferent() = chords.map { it.keys.all } != original.chords.map { it.keys.all }
     val changes = Scale.entries.map(::ScaleChange) + ChordSubstitution.entries
     return ChordVoicing.entries.filter { voicedIn(it).isDifferent() } +
+        ChordBassLine.entries +
         (ChordPattern.entries - ChordPattern.BLOCK) +
         changes.filter { original.changedBy(it).isDifferent() }
 }

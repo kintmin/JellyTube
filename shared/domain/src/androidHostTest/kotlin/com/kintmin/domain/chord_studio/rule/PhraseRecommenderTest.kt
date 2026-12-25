@@ -166,13 +166,13 @@ class PhraseRecommenderTest {
     fun `조를 아는 곡에서는 마지막 화음이 그 조의 2도일 때만 2-5-1 을 권하고 조는 그대로 둔다`() {
         val inMajor = progressionOf(PitchLetter.C to ChordKind.MAJOR, PitchLetter.D to ChordKind.MINOR)
         val third = progressionOf(PitchLetter.C to ChordKind.MAJOR, PitchLetter.E to ChordKind.MINOR)
-        val home = ThemeFlow.WET_GLASS.progression.take(1)
+        val homes = listOf(ThemeFlow.WET_GLASS, ThemeFlow.BETWEEN_SIGNALS).map { it.progression.take(1) }
 
         val linked = inMajor + inMajor.phrases().twoFiveOnes().single()
 
         assertEquals(listOf(0, 2, 7, 0), linked.chords.map { it.root.pitchClass })
         assertEquals(0, linked.tonic.pitchClass)
-        listOf(third, home).forEach { assertEquals("$it", emptyList<ChordPhrase>(), it.phrases().twoFiveOnes()) }
+        (homes + third).forEach { assertEquals("$it", emptyList<ChordPhrase>(), it.phrases().twoFiveOnes()) }
     }
 
     @Test

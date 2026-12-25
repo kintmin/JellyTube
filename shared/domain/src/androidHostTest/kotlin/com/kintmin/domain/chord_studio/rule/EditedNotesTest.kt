@@ -1,5 +1,6 @@
 package com.kintmin.domain.chord_studio.rule
 
+import com.kintmin.domain.chord_studio.model.ChordBassLine
 import com.kintmin.domain.chord_studio.model.ChordDynamics
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordProgression
@@ -287,6 +288,19 @@ class EditedNotesTest {
             val (new, played) = listOf(song, plain).map { score -> score.redoingLast { it.copy(variation = it.variation + technique) } }
             accompaniment.forEach { assertEquals("$technique $it", played.lastNotesOf(it), new.lastNotesOf(it)) }
             assertEquals("$technique", song.lastNotesOf(ChordRole.TUNE), new.lastNotesOf(ChordRole.TUNE))
+        }
+    }
+
+    @Test
+    fun `베이스를 바꾸면 고친 베이스만 새로 치고 나머지는 고친 그대로다`() {
+        val plain = pasted(sampleOf(ChordPattern.UP_AND_DOWN), hasTune = true)
+        val song = plain.touchedUp()
+
+        ChordBassLine.entries.forEach { line ->
+            val (new, played) = listOf(song, plain).map { score -> score.redoingLast { it.copy(variation = it.variation + line) } }
+
+            assertEquals("$line", played.lastNotesOf(ChordRole.BASS), new.lastNotesOf(ChordRole.BASS))
+            listOf(ChordRole.CHORDS, ChordRole.TUNE).forEach { assertEquals("$line", song.lastNotesOf(it), new.lastNotesOf(it)) }
         }
     }
 

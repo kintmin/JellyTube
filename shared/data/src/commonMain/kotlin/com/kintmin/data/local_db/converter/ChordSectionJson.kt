@@ -1,5 +1,6 @@
 package com.kintmin.data.local_db.converter
 
+import com.kintmin.domain.chord_studio.model.ChordBassLine
 import com.kintmin.domain.chord_studio.model.ChordCue
 import com.kintmin.domain.chord_studio.model.ChordDynamics
 import com.kintmin.domain.chord_studio.model.ChordPart
@@ -72,6 +73,7 @@ private data class VariationJson(
     val pattern: ChordPattern,
     val tempo: ChordTempo,
     val dynamics: ChordDynamics,
+    val bassLine: ChordBassLine? = null,
 )
 
 @Serializable
@@ -173,10 +175,11 @@ private fun ChordVariation.toJson(): VariationJson {
         is ChordSubstitution -> null to change
         null -> null to null
     }
-    return VariationJson(scale, substitution, voicing, pattern, tempo, dynamics)
+    return VariationJson(scale, substitution, voicing, pattern, tempo, dynamics, bassLine)
 }
 
-private fun VariationJson.toVariation() = ChordVariation(scale?.let(::ScaleChange) ?: substitution, voicing, pattern, tempo, dynamics)
+private fun VariationJson.toVariation() =
+    ChordVariation(scale?.let(::ScaleChange) ?: substitution, voicing, pattern, tempo, dynamics, bassLine)
 
 private fun Tune.toJson() = TuneJson(
     skeleton, tonicPitchClass, rhythm, contour, form, ornament, isFlipped, formBars,

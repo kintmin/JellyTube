@@ -42,7 +42,7 @@ private fun PlayedChords.editsIn(
     return (kept + edits).sortedBy { it.startTick }
 }
 
-/** 다시 연 화음을 [sample] 로 고쳐도 지킬 것. 치는 방식이나 보이싱을 바꾼 반주와 새로 고른 가락은 새로 친다. */
+/** 다시 연 화음을 [sample] 로 고쳐도 지킬 것. 치는 방식이나 보이싱, 베이스를 바꾼 반주와 새로 고른 가락은 새로 친다. */
 internal fun ChordPlacement.editsKeptIn(sample: ChordSample.Varied, played: PlayedChords): Map<ChordRole, List<EditedNotes>> {
     val section = section ?: return emptyMap()
     val before = section.song.variation
@@ -50,6 +50,7 @@ internal fun ChordPlacement.editsKeptIn(sample: ChordSample.Varied, played: Play
     val kept = edits.mapValues { (role, edits) ->
         val movable = when {
             role == ChordRole.TUNE -> edits.keptIn(sample, section.song, played)
+            role == ChordRole.BASS && sample.variation.bassLine != before.bassLine -> emptyList()
             isPlayedAlike -> edits
             else -> emptyList()
         }

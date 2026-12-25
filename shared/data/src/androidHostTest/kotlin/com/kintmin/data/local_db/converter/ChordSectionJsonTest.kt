@@ -1,5 +1,6 @@
 package com.kintmin.data.local_db.converter
 
+import com.kintmin.domain.chord_studio.model.ChordBassLine
 import com.kintmin.domain.chord_studio.model.ChordCue
 import com.kintmin.domain.chord_studio.model.ChordDynamics
 import com.kintmin.domain.chord_studio.model.ChordPart
@@ -58,6 +59,7 @@ class ChordSectionJsonTest {
                 pattern = ChordPattern.TRESILLO,
                 tempo = ChordTempo.RELAXED,
                 dynamics = ChordDynamics.SOFT,
+                bassLine = ChordBassLine.WALKING,
             ),
             tune = Tune(
                 skeleton = listOf(76, 74),
@@ -126,7 +128,7 @@ class ChordSectionJsonTest {
         "preceding":[{"root":{"letter":"E","accidental":-1},"kind":"QUARTAL"}],
         "tonality":{"tonic":{"letter":"E","accidental":0},"scale":"DORIAN"},
         "returns":[1],
-        "variation":{"scale":"WHOLE_TONE","voicing":"SHELL","pattern":"TRESILLO","tempo":"RELAXED","dynamics":"SOFT"},
+        "variation":{"scale":"WHOLE_TONE","voicing":"SHELL","pattern":"TRESILLO","tempo":"RELAXED","dynamics":"SOFT","bassLine":"WALKING"},
         "tune":{"skeleton":[76,74],"tonicPitchClass":4,"rhythm":"PUSH","contour":"STAY","form":"AABA","ornament":"RICH",
             "isFlipped":true,"formBars":1,"opening":[{"place":0,"key":79,"tones":[4,7,11]}]},
         "theme":"$theme",
@@ -176,6 +178,7 @@ class ChordSectionJsonTest {
             SECONDARY_DOMINANT TRITONE_SUBSTITUTE REHARMONIZATION EXTENSION CHROMATIC_SLIDE PLANING QUARTAL QUINTAL CLUSTER POLYTONAL
             ATONAL""",
         ChordVoicing.entries to "CLOSE OPEN SHELL WIDE THICK FOURTHS CLUSTER",
+        ChordBassLine.entries to "ROOT_AND_FIFTH TENTHS WALKING",
         ChordPattern.entries to """
             BLOCK UPWARD DOWNWARD UP_AND_DOWN ALBERTI_BASS PRELUDE NOCTURNE PULSE INVERSIONS PEDAL_POINT CANON CONTRARY_MOTION
             CHIP_ARPEGGIO PASSING_TONES NEIGHBOR_TONES TRILL OMITTED_THIRD ADDITIVE_PROCESS SUBTRACTIVE_PROCESS RETROGRADE

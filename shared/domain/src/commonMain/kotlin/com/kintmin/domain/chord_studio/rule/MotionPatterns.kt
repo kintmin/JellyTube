@@ -66,8 +66,7 @@ internal fun VoicedProgression.prelude() = eachChord { chord ->
  * 거기 내주고 왼손도 그 아래에서 돌아선다.
  */
 internal fun VoicedProgression.nocturne() = eachChord { chord ->
-    // 보이싱이 덜어 낸 음까지 짚어야 갈 데가 모자라지 않는다.
-    val tones = (chord.lowBass + 1..voicer.ceiling).filter { it % SEMITONES_PER_OCTAVE in chord.tones }
+    val tones = (chord.lowBass + 1..voicer.ceiling).filter { it in chord }
     val wide = tones.filter { it >= chord.lowBass + 7 }
         .fold(emptyList<Int>()) { hand, key -> if (hand.size < 6 && (hand.isEmpty() || key - hand.last() > 2)) hand + key else hand }
         .takeIf { it.size > 1 } ?: tones

@@ -1,5 +1,6 @@
 package com.kintmin.domain.chord_studio.rule
 
+import com.kintmin.domain.chord_studio.model.ChordBassLine
 import com.kintmin.domain.chord_studio.model.ChordEra.BAROQUE
 import com.kintmin.domain.chord_studio.model.ChordEra.CLASSICAL
 import com.kintmin.domain.chord_studio.model.ChordEra.IMPRESSIONIST
@@ -29,6 +30,7 @@ import com.kintmin.musictheory.Scale
 val ChordTechnique.styles: Map<ChordStyle, ChordEvidence>
     get() = when (this) {
         is ChordVoicing -> styles
+        is ChordBassLine -> styles
         is ChordPattern -> styles
         is ScaleChange -> scale.styles
         is ChordSubstitution -> styles
@@ -43,6 +45,13 @@ private val ChordVoicing.styles: Map<ChordStyle, ChordEvidence>
         ChordVoicing.THICK -> mapOf(CLASSICAL to LITERATURE, ROMANTIC to LITERATURE, SCREEN to CONVENTION)
         ChordVoicing.FOURTHS -> mapOf(JAZZ to LITERATURE)
         ChordVoicing.CLUSTER -> mapOf(JAZZ to LITERATURE)
+    }
+
+private val ChordBassLine.styles: Map<ChordStyle, ChordEvidence>
+    get() = when (this) {
+        ChordBassLine.ROOT_AND_FIFTH -> mapOf(JAZZ to LITERATURE, POP to CONVENTION)
+        ChordBassLine.TENTHS -> mapOf(ROMANTIC to LITERATURE, BALLAD to CONVENTION)
+        ChordBassLine.WALKING -> mapOf(JAZZ to LITERATURE, BLUES to LITERATURE)
     }
 
 private val ChordPattern.styles: Map<ChordStyle, ChordEvidence>

@@ -1,5 +1,6 @@
 package com.kintmin.domain.chord_studio.rule
 
+import com.kintmin.domain.chord_studio.model.ChordBassLine
 import com.kintmin.domain.chord_studio.model.ChordDynamics
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPlacement
@@ -104,7 +105,13 @@ internal val SongTheme.plan: ThemePlan
             tuneOf(TuneRhythm.BOUNCE, TuneContour.WAVE, TuneForm.SENTENCE),
         )
         SongTheme.OLD_PHOTO -> ThemePlan(
-            ChordVariation(change = null, ChordVoicing.SHELL, ChordPattern.WALTZ, ChordTempo.MODERATE, ChordDynamics.NORMAL),
+            ChordVariation(
+                voicing = ChordVoicing.SHELL,
+                pattern = ChordPattern.WALTZ,
+                tempo = ChordTempo.MODERATE,
+                dynamics = ChordDynamics.NORMAL,
+                bassLine = ChordBassLine.ROOT_AND_FIFTH,
+            ),
             tuneOf(TuneRhythm.LONG, TuneContour.ARCH, TuneForm.PERIOD),
         )
         SongTheme.LAST_BATTLE -> ThemePlan(

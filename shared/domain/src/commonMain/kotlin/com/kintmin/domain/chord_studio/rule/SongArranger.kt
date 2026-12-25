@@ -117,7 +117,7 @@ private fun ChordSample.Varied.ending(variation: ChordVariation, placement: Chor
             preceding = progression.allChords,
             tonality = home,
         ).withMoves(),
-        variation = variation.copy(pattern = ChordPattern.BLOCK),
+        variation = variation.copy(pattern = ChordPattern.BLOCK, bassLine = null),
     )
     val shape = tune?.copy(contour = TuneContour.FALL, ornament = TuneOrnament.SKELETON_ONLY)
     return sample.copy(tune = shape?.let { drawTune(sample, placement, it, after = singTune(this, placement)?.skeleton?.last()?.midi) })
