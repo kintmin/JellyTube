@@ -12,6 +12,8 @@ import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordTechniqueGroup
 import com.kintmin.domain.chord_studio.model.ChordTempo
 import com.kintmin.musictheory.ChordKind
+import com.kintmin.presentation.component.core.OptionChips
+import com.kintmin.presentation.component.core.OptionRow
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
 import com.kintmin.presentation.ui.chord_studio.text.editedMark

@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.chord_studio
+package com.kintmin.presentation.component.piano
 
 import com.kintmin.designsystem.theme.color.JellyTubePalette
 
@@ -6,3 +6,8 @@ import com.kintmin.designsystem.theme.color.JellyTubePalette
 internal val pianoWhiteKey = JellyTubePalette.gray100
 internal val pianoBlackKey = JellyTubePalette.dark100
 internal val pianoPressedKey = JellyTubePalette.seaBlue20
+
+/** 틀리게 고른 건반. 검은건반과는 가까워 그 위에 표시를 함께 얹는다. */
+internal val pianoWrongKey = JellyTubePalette.bloodyRed80
+
+internal val pianoDisabledBlackKey = JellyTubePalette.gray40

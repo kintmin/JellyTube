@@ -9,7 +9,6 @@ import com.kintmin.domain.chord_studio.model.ChordSection
 import com.kintmin.domain.chord_studio.rule.example
 import com.kintmin.domain.chord_studio.rule.performChords
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
-import com.kintmin.domain.melody_studio.model.MelodyScore
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

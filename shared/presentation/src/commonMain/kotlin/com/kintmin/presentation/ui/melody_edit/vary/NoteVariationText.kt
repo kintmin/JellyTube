@@ -1,7 +1,7 @@
 package com.kintmin.presentation.ui.melody_edit.vary
 
 import com.kintmin.domain.chord_studio.model.NoteVariation
-import com.kintmin.presentation.ui.chord_studio.text.ChordText
+import com.kintmin.presentation.extension.ChordText
 
 internal val NoteVariation.text: ChordText
     get() = when (this) {

@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.chord_studio.text
 
 import com.kintmin.domain.chord_studio.model.ChordSubstitution
+import com.kintmin.presentation.extension.ChordText
 
 internal val ChordSubstitution.text: ChordText
     get() = when (this) {

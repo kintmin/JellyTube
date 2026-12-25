@@ -6,6 +6,7 @@ import com.kintmin.domain.chord_studio.model.SongPart
 import com.kintmin.domain.chord_studio.model.SongPartKind
 import com.kintmin.domain.chord_studio.model.TuneOrnament
 import com.kintmin.musictheory.Scale
+import com.kintmin.presentation.extension.ChordText
 
 /** [form] 으로 펼친 곡의 [index] 번째 구간. */
 internal fun List<SongPart>.textAt(index: Int, form: SongForm): ChordText {

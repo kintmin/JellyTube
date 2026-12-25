@@ -5,7 +5,6 @@ import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordRole
 import com.kintmin.domain.chord_studio.model.ChordSample
-import com.kintmin.domain.chord_studio.model.ChordSection
 import com.kintmin.domain.chord_studio.model.ChordSubstitution
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.ChordVoicing

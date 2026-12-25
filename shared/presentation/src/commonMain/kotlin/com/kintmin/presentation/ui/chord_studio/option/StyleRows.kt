@@ -7,6 +7,8 @@ import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.chord_studio.model.ChordEra
 import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordStyle
+import com.kintmin.presentation.component.core.OptionChips
+import com.kintmin.presentation.component.core.OptionRow
 import com.kintmin.presentation.ui.chord_studio.text.label
 
 /** 시대와 장르 가운데 하나를 고르는 두 줄. */

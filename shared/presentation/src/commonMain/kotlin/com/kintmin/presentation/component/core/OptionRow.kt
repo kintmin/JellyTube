@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.chord_studio.option
+package com.kintmin.presentation.component.core
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -20,8 +20,6 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.component.JellyTubeChipDefaults
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
-import com.kintmin.domain.chord_studio.model.ChordPattern
-import com.kintmin.presentation.ui.chord_studio.text.text
 
 @Composable
 internal fun OptionRow(title: String, chips: @Composable () -> Unit) {
@@ -112,9 +110,9 @@ private fun OptionRowPreview() {
     JellyTubeTheme {
         OptionRow(title = "리듬") {
             OptionChips(
-                options = ChordPattern.FAITHFUL,
-                selected = ChordPattern.WALTZ,
-                labelOf = { it.text.name },
+                options = listOf("왈츠", "스윙", "보사노바"),
+                selected = "왈츠",
+                labelOf = { it },
                 onSelect = {},
             )
         }

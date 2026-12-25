@@ -10,6 +10,8 @@ import com.kintmin.domain.chord_studio.rule.MIN_BARS_IN_CONTOUR
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 import com.kintmin.musictheory.PitchName
+import com.kintmin.presentation.extension.ChordText
+import com.kintmin.presentation.extension.label
 
 /** '말하듯 내려앉는' 처럼 리듬과 굴곡을 이어 부르는 말. 굴곡이 드러나지 않게 짧으면 리듬으로만 부른다. */
 internal val Tune.text: ChordText

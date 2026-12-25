@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.chord_studio.text
 
 import com.kintmin.domain.chord_studio.model.ChordPhrase
 import com.kintmin.domain.chord_studio.model.SongTheme
+import com.kintmin.presentation.extension.ChordText
 
 /** 용어 자리에는 이을 화음을 적는다. 지금 곡의 [theme] 에서 벗어나는 흐름은 어떤 분위기로 가는지도 밝힌다. */
 internal fun ChordPhrase.textIn(theme: SongTheme?): ChordText {

@@ -14,13 +14,14 @@ import com.kintmin.domain.chord_studio.rule.recolored
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.PitchName
+import com.kintmin.presentation.extension.symbol
+import com.kintmin.presentation.extension.text
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.LinkingUnit
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.link.SelectedChordView
 import com.kintmin.presentation.ui.chord_studio.text.description
-import com.kintmin.presentation.ui.chord_studio.text.symbol
 import com.kintmin.presentation.ui.chord_studio.text.term
 import com.kintmin.presentation.ui.chord_studio.text.text
 

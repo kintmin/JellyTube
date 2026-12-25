@@ -13,6 +13,8 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.domain.chord_studio.model.ChordTempo
+import com.kintmin.presentation.component.core.OptionChip
+import com.kintmin.presentation.component.core.TitledRow
 import com.kintmin.presentation.ui.chord_studio.animateScrollToShow
 import com.kintmin.presentation.ui.chord_studio.text.label
 

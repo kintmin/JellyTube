@@ -5,8 +5,11 @@ import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordStyle
 import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.musictheory.Chord
-
-internal data class ChordText(val name: String, val term: String, val reason: String)
+import com.kintmin.presentation.extension.ChordText
+import com.kintmin.presentation.extension.symbol
+import com.kintmin.presentation.extension.symbolFrom
+import com.kintmin.presentation.extension.termIn
+import com.kintmin.presentation.extension.text
 
 internal val ChordSample.Plain.text: ChordText
     get() = when (this) {

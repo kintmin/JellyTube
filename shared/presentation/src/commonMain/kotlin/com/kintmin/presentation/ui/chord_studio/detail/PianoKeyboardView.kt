@@ -24,13 +24,14 @@ import com.kintmin.domain.chord_studio.rule.pitchesIn
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.Pitch
 import com.kintmin.musictheory.PitchLetter
-import com.kintmin.presentation.ui.chord_studio.pianoBlackKey
-import com.kintmin.presentation.ui.chord_studio.pianoPressedKey
-import com.kintmin.presentation.ui.chord_studio.pianoWhiteKey
-import com.kintmin.presentation.ui.chord_studio.text.label
+import com.kintmin.presentation.component.piano.PianoKeyLayout
+import com.kintmin.presentation.component.piano.isWhiteKey
+import com.kintmin.presentation.component.piano.pianoBlackKey
+import com.kintmin.presentation.component.piano.pianoPressedKey
+import com.kintmin.presentation.component.piano.pianoWhiteKey
+import com.kintmin.presentation.extension.label
 
 private val KEYS_HEIGHT = 104.dp
-private const val BLACK_KEY_WIDTH_RATIO = 0.6f
 private const val BLACK_KEY_HEIGHT_RATIO = 0.62f
 
 /** 한 옥타브만 그리면 건반이 뭉툭해 피아노로 보이지 않는다. */
@@ -38,9 +39,6 @@ private const val MIN_OCTAVES = 2
 
 /** 더 키우면 이웃한 검은건반의 이름이 서로 밀려 제 건반을 벗어난다. */
 private const val MAX_LABEL_FONT_SCALE = 1.3f
-
-private val WHITE_KEY_CLASSES = PitchLetter.entries.map { it.semitones }.toSet()
-private val Int.isWhiteKey: Boolean get() = mod(Pitch.SEMITONES_PER_OCTAVE) in WHITE_KEY_CLASSES
 
 /** 검은건반 묶음이 시작하는 흰건반. 여기서 끊지 않으면 묶음이 잘려 어느 음인지 읽히지 않는다. */
 private val KEY_GROUP_STARTS = setOf(PitchLetter.C.semitones, PitchLetter.F.semitones)
@@ -69,7 +67,7 @@ internal fun PianoKeyboardView(
             .height(KEYS_HEIGHT + labelHeight * 2)
             .semantics { contentDescription = description },
     ) {
-        val keys = KeyLayout(range = keyRangeOf(chords), width = size.width)
+        val keys = PianoKeyLayout(range = keyRangeOf(chords), width = size.width)
         val top = labelHeight.toPx()
         val height = KEYS_HEIGHT.toPx()
         drawKeys(keys, pressed = pressed.map { it.midi }.toSet(), top = top, height = height)
@@ -102,19 +100,7 @@ private fun spreadOut(names: List<Pair<Float, Float>>): List<Float> {
     return pushedRight.zip(pushedLeft) { right, left -> (right + left) / 2 }
 }
 
-private class KeyLayout(private val range: IntRange, width: Float) {
-
-    val whites = range.filter { it.isWhiteKey }
-    val blacks = range.filterNot { it.isWhiteKey }
-    val whiteWidth = width / whites.size
-
-    fun centerOf(midi: Int): Float {
-        val whitesBelow = whites.count { it < midi }
-        return (if (midi.isWhiteKey) whitesBelow + 0.5f else whitesBelow.toFloat()) * whiteWidth
-    }
-}
-
-private fun DrawScope.drawKeys(keys: KeyLayout, pressed: Set<Int>, top: Float, height: Float) {
+private fun DrawScope.drawKeys(keys: PianoKeyLayout, pressed: Set<Int>, top: Float, height: Float) {
     val gap = 1.dp.toPx()
     keys.whites.forEach { midi ->
         drawRect(
@@ -123,7 +109,7 @@ private fun DrawScope.drawKeys(keys: KeyLayout, pressed: Set<Int>, top: Float, h
             size = Size(keys.whiteWidth - gap, height),
         )
     }
-    val blackSize = Size(keys.whiteWidth * BLACK_KEY_WIDTH_RATIO, height * BLACK_KEY_HEIGHT_RATIO)
+    val blackSize = Size(keys.blackWidth, height * BLACK_KEY_HEIGHT_RATIO)
     val border = 2.dp.toPx()
     keys.blacks.forEach { midi ->
         val left = keys.centerOf(midi) - blackSize.width / 2

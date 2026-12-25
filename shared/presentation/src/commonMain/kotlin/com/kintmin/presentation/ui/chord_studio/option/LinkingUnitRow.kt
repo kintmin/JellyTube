@@ -3,6 +3,8 @@ package com.kintmin.presentation.ui.chord_studio.option
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.component.core.OptionChips
+import com.kintmin.presentation.component.core.OptionRow
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.LinkingUnit
 import com.kintmin.presentation.ui.chord_studio.text.label
 

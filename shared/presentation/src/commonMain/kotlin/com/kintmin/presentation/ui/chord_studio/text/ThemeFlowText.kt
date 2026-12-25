@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.chord_studio.text
 
 import com.kintmin.domain.chord_studio.model.ThemeFlow
+import com.kintmin.presentation.extension.ChordText
 
 /** 흐름이 어떤 길로 가고 어디서 온 것인지. 시작음을 옮겨도 맞도록 음 이름은 적지 않는다. */
 internal val ThemeFlow.text: ChordText

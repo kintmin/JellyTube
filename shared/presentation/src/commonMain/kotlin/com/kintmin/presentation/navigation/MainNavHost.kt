@@ -25,6 +25,28 @@ import com.kintmin.presentation.ui.audio_edit.navigation.navigateToAudioEditScre
 import com.kintmin.presentation.ui.karaoke_pitch.navigation.karaokePitchScreen
 import com.kintmin.presentation.ui.chord_studio.navigation.chordStudioScreen
 import com.kintmin.presentation.ui.chord_studio.navigation.navigateToChordStudioScreen
+import com.kintmin.presentation.ui.ear_training.bass_line_test.navigation.bassLineTestScreen
+import com.kintmin.presentation.ui.ear_training.bass_line_test.navigation.navigateToBassLineTestScreen
+import com.kintmin.presentation.ui.ear_training.cadence_test.navigation.cadenceTestScreen
+import com.kintmin.presentation.ui.ear_training.cadence_test.navigation.navigateToCadenceTestScreen
+import com.kintmin.presentation.ui.ear_training.chord_kind_test.navigation.chordKindTestScreen
+import com.kintmin.presentation.ui.ear_training.chord_kind_test.navigation.navigateToChordKindTestScreen
+import com.kintmin.presentation.ui.ear_training.interval_test.navigation.intervalTestScreen
+import com.kintmin.presentation.ui.ear_training.interval_test.navigation.navigateToIntervalTestScreen
+import com.kintmin.presentation.ui.ear_training.melody_chord_test.navigation.melodyChordTestScreen
+import com.kintmin.presentation.ui.ear_training.melody_chord_test.navigation.navigateToMelodyChordTestScreen
+import com.kintmin.presentation.ui.ear_training.melody_dictation_test.navigation.melodyDictationTestScreen
+import com.kintmin.presentation.ui.ear_training.melody_dictation_test.navigation.navigateToMelodyDictationTestScreen
+import com.kintmin.presentation.ui.ear_training.melody_variation_test.navigation.melodyVariationTestScreen
+import com.kintmin.presentation.ui.ear_training.melody_variation_test.navigation.navigateToMelodyVariationTestScreen
+import com.kintmin.presentation.ui.ear_training.navigation.earTrainingScreen
+import com.kintmin.presentation.ui.ear_training.navigation.navigateToEarTrainingScreen
+import com.kintmin.presentation.ui.ear_training.pitch_test.navigation.navigateToPitchTestScreen
+import com.kintmin.presentation.ui.ear_training.pitch_test.navigation.pitchTestScreen
+import com.kintmin.presentation.ui.ear_training.progression_test.navigation.navigateToProgressionTestScreen
+import com.kintmin.presentation.ui.ear_training.progression_test.navigation.progressionTestScreen
+import com.kintmin.presentation.ui.ear_training.rhythm_test.navigation.navigateToRhythmTestScreen
+import com.kintmin.presentation.ui.ear_training.rhythm_test.navigation.rhythmTestScreen
 import com.kintmin.presentation.ui.melody_edit.navigation.melodyEditScreen
 import com.kintmin.presentation.ui.melody_edit.navigation.navigateToMelodyEditScreen
 import com.kintmin.presentation.ui.karaoke_pitch_edit.navigation.karaokePitchEditScreen
@@ -205,6 +227,9 @@ fun MainNavHost(
             },
             navigateToChordStudio = {
                 navController.navigateToChordStudioScreen(singleTopRestoring)
+            },
+            navigateToEarTraining = {
+                navController.navigateToEarTrainingScreen(singleTopRestoring)
             },
             navigateToPlaylistTrack = { playlistId, audioMediaId, isBasePlaylist ->
                 navController.navigateToPlaylistDetailScreen(
@@ -397,6 +422,69 @@ fun MainNavHost(
             navigateToMelodyEdit = { projectId ->
                 navController.navigateToMelodyEditScreen(projectId, singleTopRestoring)
             },
+        )
+        earTrainingScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToPitchTest = { test ->
+                navController.navigateToPitchTestScreen(test, singleTopRestoring)
+            },
+            navigateToIntervalTest = {
+                navController.navigateToIntervalTestScreen(singleTopRestoring)
+            },
+            navigateToChordKindTest = {
+                navController.navigateToChordKindTestScreen(singleTopRestoring)
+            },
+            navigateToCadenceTest = {
+                navController.navigateToCadenceTestScreen(singleTopRestoring)
+            },
+            navigateToBassLineTest = {
+                navController.navigateToBassLineTestScreen(singleTopRestoring)
+            },
+            navigateToProgressionTest = {
+                navController.navigateToProgressionTestScreen(singleTopRestoring)
+            },
+            navigateToMelodyChordTest = {
+                navController.navigateToMelodyChordTestScreen(singleTopRestoring)
+            },
+            navigateToMelodyVariationTest = {
+                navController.navigateToMelodyVariationTestScreen(singleTopRestoring)
+            },
+            navigateToMelodyDictationTest = {
+                navController.navigateToMelodyDictationTestScreen(singleTopRestoring)
+            },
+            navigateToRhythmTest = { test ->
+                navController.navigateToRhythmTestScreen(test, singleTopRestoring)
+            },
+        )
+        pitchTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        intervalTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        chordKindTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        cadenceTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        bassLineTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        progressionTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        melodyChordTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        melodyVariationTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        melodyDictationTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        rhythmTestScreen(
+            navigateToBack = { navController.popBackStack() },
         )
         karaokePitchScreen(
             navigateToBack = { navController.popBackStack() },

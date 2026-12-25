@@ -9,6 +9,8 @@ import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.chord_studio.rule.impression
 import com.kintmin.musictheory.ChordKind
+import com.kintmin.presentation.component.core.OptionChips
+import com.kintmin.presentation.component.core.OptionRow
 import com.kintmin.presentation.ui.chord_studio.text.label
 
 /** 처음 고른 느낌이 따라온 것이 보이도록 테마나 첫 화음의 느낌을 앞에 둔다. */

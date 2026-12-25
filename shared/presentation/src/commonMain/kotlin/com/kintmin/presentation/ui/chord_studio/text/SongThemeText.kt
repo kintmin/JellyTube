@@ -4,6 +4,8 @@ import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.musictheory.Scale
 import com.kintmin.musictheory.Tonality
+import com.kintmin.presentation.extension.ChordText
+import com.kintmin.presentation.extension.symbol
 
 internal val SongTheme.label: String
     get() = when (this) {

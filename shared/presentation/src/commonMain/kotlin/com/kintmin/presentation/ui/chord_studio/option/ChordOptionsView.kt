@@ -15,6 +15,8 @@ import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
+import com.kintmin.presentation.component.core.OptionChips
+import com.kintmin.presentation.component.core.OptionRow
 import com.kintmin.presentation.component.core.list.SectionHeader
 import com.kintmin.presentation.extension.label
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent

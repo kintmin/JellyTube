@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.chord_studio.text
 
 import com.kintmin.musictheory.Scale
+import com.kintmin.presentation.extension.ChordText
 
 /** 이은 화음을 그 음계로 옮기는 변주를 부르는 말. */
 internal val Scale.text: ChordText

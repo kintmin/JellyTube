@@ -19,6 +19,7 @@ import com.kintmin.domain.chord_studio.model.TuneOrnament
 import com.kintmin.domain.chord_studio.model.TuneRhythm
 import com.kintmin.domain.chord_studio.rule.MIN_BARS_IN_CONTOUR
 import com.kintmin.domain.chord_studio.rule.MIN_BARS_IN_FORM
+import com.kintmin.presentation.component.core.OptionRow
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.text.description
 import com.kintmin.presentation.ui.chord_studio.text.label

@@ -1,0 +1,111 @@
+package com.kintmin.domain.ear_training.rule
+
+import com.kintmin.domain.ear_training.model.EarTestSound
+import com.kintmin.domain.ear_training.model.Tonality
+import com.kintmin.domain.melody_studio.model.MelodyInstrument
+import com.kintmin.domain.melody_studio.model.MelodyNote
+import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
+import com.kintmin.domain.melody_studio.model.MelodyScore
+import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
+
+private const val BPM = 110
+
+/** 멜로디를 얹을 때 화음의 크기. 귀로 듣고 맞췄다. */
+private const val CHORD_VOLUME_UNDER_MELODY = 0.7f
+
+/** 으뜸음을 알려 줄 때 으뜸음이 놓이는 자리. 열두 조가 한 번씩 든다. */
+internal val DO_RANGE = 55 until 55 + SEMITONES_PER_OCTAVE
+
+/** 으뜸화음, 버금딸림화음, 딸림화음, 으뜸화음. 베이스 위의 세 음이 가장 가깝게 움직인다. 으뜸음에서 센 반음 수다. */
+private val Tonality.cadence: List<List<Int>>
+    get() {
+        val third = scale.degrees[2].semitones
+        val sixth = scale.degrees[5].semitones
+        val tonic = listOf(-12, 0, third, 7)
+        return listOf(tonic, listOf(-7, 0, 5, sixth), listOf(-5, -1, 2, 7), tonic)
+    }
+
+internal fun tonicChordOf(tonicMidi: Int, tonality: Tonality): List<Int> = tonality.cadence.first().map { tonicMidi + it }
+
+/** 차례로 울릴 음을 이어 적는다. */
+internal class EarTestLine {
+
+    private val notes = mutableListOf<MelodyNote>()
+    private val melodyNotes = mutableListOf<MelodyNote>()
+
+    var tick = 0
+        private set
+
+    /** 멜로디의 음색으로 낸 음을 뺀 것. */
+    val playedNotes: List<MelodyNote> get() = notes.toList()
+
+    // 떨림이 있는 소리는 음의 높이를 흔든다.
+    val score: MelodyScore
+        get() = MelodyScore(
+            bpm = BPM,
+            layers = listOf(
+                MelodyNoteLayer(
+                    MelodyInstrument.SOFT_LEAD,
+                    notes.toList(),
+                    volume = if (melodyNotes.isEmpty()) 1f else CHORD_VOLUME_UNDER_MELODY,
+                ),
+                // 삼각파는 배음이 적어 높은 음도 날카롭지 않다.
+                MelodyNoteLayer(MelodyInstrument.BASS, melodyNotes.toList()),
+            ).filter { it.hasSound },
+        )
+
+    fun play(midis: List<Int>, beats: Int) = write(notes, midis, beats * MelodyNote.TICKS_PER_BEAT)
+
+    fun playNote(midi: Int, lengthTick: Int) = write(notes, listOf(midi), lengthTick)
+
+    /** 화음과 갈라 들리는 멜로디의 음색으로 낸다. */
+    fun playMelody(midi: Int, beats: Int) = write(melodyNotes, listOf(midi), beats * MelodyNote.TICKS_PER_BEAT)
+
+    private fun write(into: MutableList<MelodyNote>, midis: List<Int>, lengthTick: Int) {
+        midis.forEach { into += MelodyNote(startTick = tick, lengthTick = lengthTick, midi = it) }
+        tick += lengthTick
+    }
+
+    /** [chord] 를 깔고 한 박 뒤부터 [melodies] 를 차례로 얹는다. 음색이 같거나 함께 시작하면 멜로디가 화음에 묻힌다. */
+    fun playOverChord(chord: List<Int>, melodies: List<Int>) {
+        val from = tick
+        rest()
+        melodies.forEach { playMelody(it, beats = 3) }
+        chord.forEach { notes += MelodyNote(startTick = from, lengthTick = tick - from, midi = it) }
+    }
+
+    fun rest() {
+        tick += MelodyNote.TICKS_PER_BEAT
+    }
+
+    fun playChords(chords: List<List<Int>>) = chords.forEach { play(it, beats = 2) }
+
+    fun playBassThenChords(chords: List<List<Int>>) {
+        chords.forEach { play(it.take(1), beats = 2) }
+        rest()
+        playChords(chords)
+    }
+
+    /** 화음만 들려주면 어느 음이 으뜸음인지 모를 수 있어 따로 한 번 더 울린다. */
+    fun playCadence(tonicMidi: Int, tonality: Tonality) {
+        tonality.cadence.forEach { chord -> play(chord.map { tonicMidi + it }, beats = 1) }
+        rest()
+        play(listOf(tonicMidi), beats = 2)
+        rest()
+    }
+
+    /** 끝맺음을 묻는 문제의 으뜸음. [playCadence] 는 그 자체가 바른마침이라 정답 하나를 먼저 들려주는 셈이 된다. */
+    fun playTonic(tonicMidi: Int, tonality: Tonality) {
+        play(tonicChordOf(tonicMidi, tonality), beats = 2)
+        play(listOf(tonicMidi), beats = 2)
+        rest()
+    }
+}
+
+/** [leadIn] 이 으뜸음을 알려 주는 소리이고 [write] 가 문제다. */
+internal fun earTestSoundOf(leadIn: EarTestLine.() -> Unit = {}, write: EarTestLine.() -> Unit): EarTestSound {
+    val line = EarTestLine().apply(leadIn)
+    val leadInTick = line.tick
+    val score = line.apply(write).score
+    return EarTestSound(score, leadInMs = score.msOf(leadInTick))
+}
