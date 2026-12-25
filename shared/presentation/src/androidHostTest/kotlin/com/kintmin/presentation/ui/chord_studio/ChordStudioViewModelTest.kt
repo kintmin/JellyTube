@@ -39,11 +39,13 @@ import com.kintmin.domain.melody_studio.usecase.FetchUnfinishedMelodyProjectsFlo
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordConnection
 import com.kintmin.musictheory.ChordKind
+import com.kintmin.musictheory.Interval
 import com.kintmin.musictheory.PitchLetter
 import com.kintmin.musictheory.PitchName
 import com.kintmin.musictheory.Scale
 import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.BassMotion
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.LinkingUnit
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
@@ -358,7 +360,8 @@ class ChordStudioViewModelTest {
             viewModel.sendIntent(intent)
             steps += shown()
         }
-        change(ChordStudioIntent.OnClickLink(viewModel.uiState.value.nextChords.matching.first()))
+        change(ChordStudioIntent.OnClickLink(viewModel.uiState.value.nextChords.matching.first { it.chord.kind.quality != null }))
+        change(ChordStudioIntent.OnSelectBass(checkNotNull(shown().first).chords[2].kind.bassIntervals.last()))
         change(ChordStudioIntent.OnInsertLink)
         change(ChordStudioIntent.OnMoveLink(steps = 1))
         change(ChordStudioIntent.OnLengthenLink(halves = 1))
@@ -591,6 +594,28 @@ class ChordStudioViewModelTest {
         assertEquals(theme.flows.last(), viewModel.uiState.value.flow)
         assertEquals(before.copy(progression = after.progression), after)
         assertEquals(scoreOf(after, viewModel), playedScore)
+    }
+
+    @Test
+    fun `베이스를 부드럽게 이으면 바로 들려주되 흐름과 멜로디는 그대로고, 하나만 따로 고르면 어느 쪽도 고른 것이 아니다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnChooseTheme(SongTheme.SUMMER_FESTIVAL))
+        val before = viewModel.uiState.value
+        assertEquals(BassMotion.ROOT, before.bassMotion)
+
+        viewModel.sendIntent(ChordStudioIntent.OnSelectBassMotion(BassMotion.SMOOTH))
+        val smooth = viewModel.uiState.value
+        assertEquals(BassMotion.SMOOTH, smooth.bassMotion)
+        assertEquals(scoreOf(checkNotNull(smooth.varied), viewModel), playedScore)
+        assertEquals(before.flow to before.sung?.notes, smooth.flow to smooth.sung?.notes)
+
+        val slashed = checkNotNull(smooth.progression).chords.indexOfFirst { it.isSlash }
+        viewModel.sendIntent(ChordStudioIntent.OnSelectLink(slashed))
+        viewModel.sendIntent(ChordStudioIntent.OnSelectBass(Interval.UNISON))
+        assertNull(viewModel.uiState.value.bassMotion)
+
+        viewModel.sendIntent(ChordStudioIntent.OnSelectBassMotion(BassMotion.ROOT))
+        assertEquals(before.progression?.chords, viewModel.uiState.value.progression?.chords)
     }
 
     @Test

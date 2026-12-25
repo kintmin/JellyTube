@@ -27,6 +27,7 @@ import com.kintmin.domain.chord_studio.model.TuneRhythm
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.ChordMove
+import com.kintmin.musictheory.Interval
 import com.kintmin.musictheory.PitchLetter
 import com.kintmin.musictheory.PitchName
 import com.kintmin.musictheory.Scale
@@ -55,8 +56,9 @@ private data class ChordSectionJson(
 @Serializable
 private data class LinkJson(val chord: ChordJson, val move: ChordMove? = null, val halves: Int)
 
+/** [bass] 는 베이스가 근음이 아닌 음을 짚을 때만 있고, 근음에서 넘어간 글자 이름과 반음의 수를 차례로 담는다. */
 @Serializable
-private data class ChordJson(val root: PitchNameJson, val kind: ChordKind)
+private data class ChordJson(val root: PitchNameJson, val kind: ChordKind, val bass: List<Int>? = null)
 
 @Serializable
 private data class PitchNameJson(val letter: PitchLetter, val accidental: Int)
@@ -161,9 +163,10 @@ internal fun JsonElement.toChordSection(): ChordSection {
     )
 }
 
-private fun Chord.toJson() = ChordJson(root.toJson(), kind)
+private fun Chord.toJson() = ChordJson(root.toJson(), kind, bassInterval.takeIf { isSlash }?.let { listOf(it.steps, it.semitones) })
 
-private fun ChordJson.toChord() = Chord(root.toPitchName(), kind)
+private fun ChordJson.toChord() =
+    Chord(root.toPitchName(), kind, bass?.let { (steps, semitones) -> Interval(steps, semitones) } ?: Interval.UNISON)
 
 private fun PitchName.toJson() = PitchNameJson(letter, accidental)
 

@@ -87,7 +87,7 @@ internal fun VoicedProgression.pulse() = eachChord { chord ->
 
 /** 박마다 맨 아래 음을 맨 위로 올리고, 베이스는 그때의 맨 아래 음을 짚는다. */
 internal fun VoicedProgression.inversions() = eachChord { chord ->
-    var keys = chord.intervals.thinTo(6).map { chord.bass.inOctaveFrom(52) + it }
+    var keys = chord.intervals.thinTo(6).map { chord.root.inOctaveFrom(52) + it }
     beats.forEach { (start, length) ->
         val velocity = if (start == 0) STRONG else NORMAL
         playBass(start, length, keys.first().inOctaveFrom(41), velocity)
@@ -99,8 +99,8 @@ internal fun VoicedProgression.inversions() = eachChord { chord ->
 /** 첫 화음의 베이스가 자리를 차지하므로 화음의 근음은 윗소리로 옮긴다. */
 internal fun VoicedProgression.pedalPoint() = eachChord { chord ->
     val keys = VoicedKeys(chords.first().lowBass, chord.upper)
-    val hasRoot = chord.upper.any { it.isSameNoteAs(chord.bass) }
-    val upper = (if (hasRoot) keys else keys.inserting(chord.bass)).upper
+    val hasRoot = chord.upper.any { it.isSameNoteAs(chord.root) }
+    val upper = (if (hasRoot) keys else keys.inserting(chord.root)).upper
     playBass(0, bar, keys.bass, ACCENT)
     beats.forEach { (start, length) -> play(start, length, upper, if (start == 0) NORMAL else SOFT) }
 }

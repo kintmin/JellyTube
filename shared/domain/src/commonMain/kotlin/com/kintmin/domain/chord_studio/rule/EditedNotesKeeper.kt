@@ -76,7 +76,8 @@ private fun ChordSection.chordsReplacedIn(sample: ChordSample.Varied, played: Pl
     val old = song.progression.movedTo(sample.progression.tonic).chords
     return played.spansOf(ChordRole.CHORDS).groupBy { it.chord.source.link }.filter { (index, spans) ->
         val oldIndex = cues.last { it.startTick <= spans.first().ticks.first }.chordIndex
-        !old[oldIndex].isEnharmonicWith(sample.progression.chords[index])
+        val new = sample.progression.chords[index]
+        !old[oldIndex].isEnharmonicWith(new) || old[oldIndex].bass.pitchClass != new.bass.pitchClass
     }.values.toList()
 }
 

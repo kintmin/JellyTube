@@ -82,7 +82,7 @@ private fun NoteWriter.play(note: TuneNote, stepTicks: List<Int>, isStaccato: Bo
 
 private fun VoicedProgression.placesOf(tune: Tune, bars: List<TuneBar>, skeleton: List<Int>): List<TunePlace> {
     val parts = tune.partsFor(bars)
-    val scales = bars.flatMap { it.chords }.distinct().associateWith { scaleOver(it.bass % SEMITONES_PER_OCTAVE, it.tones, scale) }
+    val scales = bars.flatMap { it.chords }.distinct().associateWith { scaleOver(it.root, it.tones, scale) }
     return bars.flatMapIndexed { index, bar ->
         val home = skeleton[index]
         val next = skeleton.getOrElse(index + 1) { home }

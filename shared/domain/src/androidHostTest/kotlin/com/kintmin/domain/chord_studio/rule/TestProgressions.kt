@@ -40,6 +40,15 @@ internal val POSSIBLE_PROGRESSIONS: List<ChordProgression> = Random(seed = 1).le
 internal val ChordProgression.uneven: ChordProgression
     get() = copy(links = links.zip(listOf(1, 1, 3, 1, 4, 2)) { link, halves -> link.copy(halves = halves) })
 
+/** 화음마다 베이스를 돌아가며 1도, 3도, 5도, 7도에 둔 것. 모양이 곧 그 화음이면 근음 그대로다. */
+internal val ChordProgression.slashed: ChordProgression
+    get() = copy(
+        links = links.mapIndexed { index, link ->
+            val intervals = link.chord.kind.bassIntervals
+            link.copy(chord = link.chord.copy(bassInterval = intervals[(index + 1) % intervals.size]))
+        },
+    )
+
 internal val POSSIBLE_VOICES: List<VoicedProgression> = POSSIBLE_PROGRESSIONS.map { voicedProgressionOf(ChordSample.Linked(it)) }
 
 /** 건반 번호로 적은 이은 화음. 맨 아래 음이 베이스고, 으뜸음은 첫 화음의 베이스다. */

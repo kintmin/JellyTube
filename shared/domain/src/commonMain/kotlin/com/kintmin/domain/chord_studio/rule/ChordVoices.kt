@@ -1,6 +1,7 @@
 package com.kintmin.domain.chord_studio.rule
 
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 internal const val LOWEST_KEY = 36
@@ -21,13 +22,14 @@ internal data class ChordSource(
 
 /**
  * 이은 화음의 한 자리. 음은 모두 건반 번호다. [length] 는 그대로 울릴 때의 길이다. [tones] 는 이 화음에 드는 음의 종류로, 보이싱이
- * 음을 덜어 내거나 빌려 와도 그대로다.
+ * 음을 덜어 내거나 빌려 와도 그대로다. [root] 는 근음의 종류고, 분수 화음에서는 베이스와 다르다.
  */
 internal class ChordVoices(
     val keys: VoicedKeys,
     val source: ChordSource,
     val length: Int,
     val tones: Set<Int> = keys.pitchClasses,
+    val root: Int = keys.bass % SEMITONES_PER_OCTAVE,
 ) {
 
     val bass: Int get() = keys.bass
@@ -41,16 +43,15 @@ internal class ChordVoices(
 
     val pitchClasses: Set<Int> = keys.pitchClasses
 
-    val intervals: List<Int> = pitchClasses.map { (it - bass).mod(SEMITONES_PER_OCTAVE) }.sorted()
+    /** 근음에서 잰 화음음. */
+    val intervals: List<Int> = pitchClasses.map { (it - root).mod(SEMITONES_PER_OCTAVE) }.sorted()
 
     /** 가장 낮은 옥타브로 내린 베이스. 옥타브로 뛰거나 화음이 바뀌어도 머무는 베이스가 윗소리와 겹치지 않는다. */
     val lowBass: Int = bass.inOctaveFrom(LOWEST_KEY)
 
-    /** [lowBass] 위의 5도. 화음에 완전5도가 없으면 그 화음의 5도를 따른다. */
-    val lowFifth: Int get() = lowBass + (listOf(7, 6, 8).firstOrNull { it in intervals } ?: 7)
-
-    /** [lowBass] 한 옥타브 위의 3도. 화음에 3도가 없으면 그 자리를 대신하는 음이나 5도다. */
-    val lowTenth: Int get() = lowBass + SEMITONES_PER_OCTAVE + (listOf(4, 3, 5, 2).firstOrNull { it in intervals } ?: 7)
+    /** [lowBass] 위의 5도와 그 한 옥타브 위의 3도. */
+    val lowFifth: Int get() = lowBass + tones.fifthAbove(bass, root)
+    val lowTenth: Int get() = lowBass + SEMITONES_PER_OCTAVE + tones.thirdAbove(bass, root)
 
     operator fun contains(key: Int): Boolean = key % SEMITONES_PER_OCTAVE in pitchClasses
 
@@ -59,6 +60,7 @@ internal class ChordVoices(
         source = source,
         length = length,
         tones = tones.map { (it + semitones).mod(SEMITONES_PER_OCTAVE) }.toSet(),
+        root = (root + semitones).mod(SEMITONES_PER_OCTAVE),
     )
 
     /** [from] 부터 건반 끝까지의 화음음 전부. 가락을 만들 수 있게 적어도 [count] 개는 담는다. */
@@ -73,6 +75,26 @@ internal class ChordVoices(
     private companion object {
         const val HIGHEST_MELODY_START = 79
     }
+}
+
+/** [bass] 에서 위로 잰 화음음을 낮은 것부터. */
+private fun Set<Int>.above(bass: Int): List<Int> = map { (it - bass).mod(SEMITONES_PER_OCTAVE) }.filter { it > 0 }.sorted()
+
+/**
+ * 화음음 가운데 [bass] 위에서 5도 구실을 하는 것까지의 거리. 5도가 없는 화음은 완전5도로 받친다. 베이스가 [root] 가 아니면 5도에
+ * 가까운 화음음을 쓰되, 트라이톤으로 벌어지면 받쳐 주지 못한다.
+ */
+internal fun Set<Int>.fifthAbove(bass: Int, root: Int): Int {
+    val above = above(bass)
+    if (bass.isSameNoteAs(root)) return listOf(7, 6, 8).firstOrNull { it in above } ?: 7
+    return (above - 6).ifEmpty { above }.minBy { abs(it - 7) }
+}
+
+/** 화음음 가운데 [bass] 위에서 3도 구실을 하는 것까지의 거리. 그 자리를 대신하는 음도 없으면 5도를 쓴다. */
+internal fun Set<Int>.thirdAbove(bass: Int, root: Int): Int {
+    val fifth = fifthAbove(bass, root)
+    val above = above(bass) - fifth
+    return listOf(4, 3, 5, 2, 9, 8).firstOrNull { it in above } ?: fifth
 }
 
 internal fun Int.isSameNoteAs(other: Int): Boolean = (this - other) % SEMITONES_PER_OCTAVE == 0

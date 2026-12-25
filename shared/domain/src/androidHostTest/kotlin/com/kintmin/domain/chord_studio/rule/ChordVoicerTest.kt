@@ -11,6 +11,7 @@ import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.domain.melody_studio.rule.ChipSynth
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
+import com.kintmin.musictheory.Interval
 import com.kintmin.musictheory.PitchName
 import com.kintmin.musictheory.isMuddy
 import org.junit.Assert.assertEquals
@@ -19,6 +20,28 @@ import org.junit.Test
 import kotlin.math.abs
 
 class ChordVoicerTest {
+
+    @Test
+    fun `베이스가 근음을 짚지 않아도 위에서 근음과 3도가 들리고, 낮은 데서 뭉개지지 않는다`() {
+        val slashes = PitchName.COMMON.flatMap { root ->
+            ChordKind.entries.flatMap { kind -> (kind.bassIntervals - Interval.UNISON).map { Chord(root, kind, it).simplest } }
+        }
+        listOf(null, songAbove(67).atStart()).forEach { placement ->
+            ChordVoicing.entries.filter { it != ChordVoicing.FOURTHS && it != ChordVoicing.CLUSTER }.forEach { voicing ->
+                slashes.forEach { slash ->
+                    val sample = ChordSample.Varied(ChordProgression(slash), ChordVariation(voicing = voicing))
+                    val keys = voicedProgressionOf(sample, placement).chords.single().keys
+                    val heard = keys.all.map { (it - slash.root.pitchClass).mod(12) }
+                    val third = slash.kind.pitchClasses.firstOrNull { it in 3..4 }
+
+                    assertEquals("$voicing $slash", slash.bass.pitchClass, keys.bass % 12)
+                    assertTrue("$voicing $slash ${keys.all}", keys.upper.any { (it - slash.root.pitchClass).mod(12) == 0 })
+                    assertTrue("$voicing $slash ${keys.all}", third == null || third in heard)
+                    assertTrue("$voicing $slash ${keys.all}", isClear(keys.bass, keys.upper))
+                }
+            }
+        }
+    }
 
     /** 모든 종류의 화음에서 추천을 따라 한 번 이은 것을 열두 음 모두에서. 길게 이은 것은 [POSSIBLE_PROGRESSIONS] 에 있다. */
     private val progressions = POSSIBLE_PROGRESSIONS + ChordKind.entries.flatMap { first ->

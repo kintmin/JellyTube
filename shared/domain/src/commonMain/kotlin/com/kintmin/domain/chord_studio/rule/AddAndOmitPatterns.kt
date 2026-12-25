@@ -68,15 +68,17 @@ internal fun VoicedProgression.trill() = eachChord { chord ->
     play(lastBeat, BEAT, chord.top, STRONG)
 }
 
-/** 3도가 없는 화음은 가운데 음을 뺀다. */
+/** 3도가 없는 화음은 가운데 음을 뺀다. 베이스가 3도를 짚고 있으면 근음으로 옮긴다. */
 internal fun VoicedProgression.omittedThird() = eachChord { chord ->
-    val withoutThird = chord.upper.filterNot { (it - chord.bass) % SEMITONES_PER_OCTAVE in 3..4 }
+    fun isThird(key: Int) = (key - chord.root).mod(SEMITONES_PER_OCTAVE) in 3..4
+    val bass = if (isThird(chord.bass)) chord.root.inOctaveFrom(LOWEST_KEY) else chord.bass
+    val withoutThird = chord.upper.filterNot(::isThird)
     val remaining = when {
-        withoutThird.isEmpty() -> listOf(chord.bass + SEMITONES_PER_OCTAVE)
+        withoutThird.isEmpty() -> listOf(bass + SEMITONES_PER_OCTAVE)
         withoutThird.size == chord.upper.size && chord.upper.size > 1 -> chord.upper - chord.upper[(chord.upper.size - 1) / 2]
         else -> withoutThird
     }
-    val hollow = VoicedKeys(chord.bass, remaining)
+    val hollow = VoicedKeys(bass, remaining)
     strikes.forEach { (start, length) ->
         val velocity = if (start == 0) STRONG else NORMAL
         playBass(start, length, hollow.bass, velocity)

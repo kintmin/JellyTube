@@ -76,7 +76,7 @@ private fun NoteWriter.walk(span: BassSpan, keys: List<Int>) = span.beats.zip(ke
  */
 private fun VoicedProgression.walkingKeysOf(span: BassSpan, next: ChordVoices?): List<Int> {
     val chord = span.chord
-    val walk = scaleOver(chord.bass % SEMITONES_PER_OCTAVE, chord.tones, scale)
+    val walk = scaleOver(chord.root, chord.tones, scale)
     fun isTone(key: Int) = key % SEMITONES_PER_OCTAVE in chord.tones
     val options = span.beats.indices.map { index ->
         when {

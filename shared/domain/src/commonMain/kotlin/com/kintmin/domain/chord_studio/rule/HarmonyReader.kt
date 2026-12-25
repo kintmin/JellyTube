@@ -32,7 +32,7 @@ private fun MelodyScore.harmoniesOf(section: ChordSection): List<Harmony> {
         Harmony(
             ticks = section.startTick + span.ticks.first..section.startTick + span.ticks.last,
             tones = chord.tones,
-            scale = scaleOver(chord.bass % SEMITONES_PER_OCTAVE, chord.tones, played.progression.scale),
+            scale = scaleOver(chord.root, chord.tones, played.progression.scale),
         )
     }
 }

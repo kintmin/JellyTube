@@ -31,6 +31,7 @@ import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.ChordMove
+import com.kintmin.musictheory.Interval
 import com.kintmin.musictheory.PitchLetter
 import com.kintmin.musictheory.PitchName
 import com.kintmin.musictheory.Scale
@@ -46,7 +47,11 @@ class ChordSectionJsonTest {
         song = ChordSample.Varied(
             progression = ChordProgression(
                 links = listOf(
-                    LinkedChord(Chord(PitchName(PitchLetter.F, accidental = 1), ChordKind.MINOR_9), move = null, halves = 3),
+                    LinkedChord(
+                        Chord(PitchName(PitchLetter.F, accidental = 1), ChordKind.MINOR_9, bassInterval = Interval.MINOR_THIRD),
+                        move = null,
+                        halves = 3,
+                    ),
                     LinkedChord(Chord(PitchName(PitchLetter.B), ChordKind.DOMINANT_13), ChordMove.MINOR_TWO_FIVE, halves = 1),
                 ),
                 preceding = listOf(Chord(PitchName(PitchLetter.E, accidental = -1), ChordKind.QUARTAL)),
@@ -123,7 +128,7 @@ class ChordSectionJsonTest {
 
     private fun stored(theme: String) = """{"version":2,"bpm":120,"layers":[],"chords":[{
         "links":[
-            {"chord":{"root":{"letter":"F","accidental":1},"kind":"MINOR_9"},"halves":3},
+            {"chord":{"root":{"letter":"F","accidental":1},"kind":"MINOR_9","bass":[2,3]},"halves":3},
             {"chord":{"root":{"letter":"B","accidental":0},"kind":"DOMINANT_13"},"move":"MINOR_TWO_FIVE","halves":1}],
         "preceding":[{"root":{"letter":"E","accidental":-1},"kind":"QUARTAL"}],
         "tonality":{"tonic":{"letter":"E","accidental":0},"scale":"DORIAN"},

@@ -59,8 +59,10 @@ class ChordReopeningTest {
         }
 
     @Test
-    fun `베이스를 바꾼 것도 고치지 않고 다시 놓으면 곡이 그대로다`() = ChordBassLine.entries.forEach { line ->
-        val sample = sampleOf(ChordPattern.UP_AND_DOWN).run { copy(variation = variation + line) }
+    fun `베이스를 바꾼 것도 고치지 않고 다시 놓으면 곡이 그대로다`() = (listOf(null) + ChordBassLine.entries).forEach { line ->
+        val sample = sampleOf(ChordPattern.UP_AND_DOWN).run {
+            copy(progression = progression.slashed, variation = variation.copy(bassLine = line))
+        }
 
         pasted(sample, hasTune = true).touched().forEachIndexed { index, song ->
             song.chordSections.forEach { assertEquals("$line $index", song.inOrder, song.redoing(it).inOrder) }

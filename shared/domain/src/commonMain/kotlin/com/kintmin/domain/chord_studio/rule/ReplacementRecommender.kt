@@ -80,7 +80,7 @@ private fun Chord.hasNamedMoveTo(next: Chord): Boolean = ChordMove.entries.any {
 val Chord.recolored: List<Chord>
     get() = ChordKind.entries
         .filter { if (kind.quality == null) it.stack == kind.stack else it.quality == kind.quality }
-        .map { copy(kind = it).simplest }
+        .map { changedTo(it).simplest }
 
 /** 권한 순서대로 보아 앞뒤 화음과 근음이 모두 다른 첫째. 그래야 화음이 하나 는 것으로 들린다. */
 fun List<LinkedChord>.firstBetween(previous: Chord, next: Chord?): LinkedChord? = firstOrNull { link ->

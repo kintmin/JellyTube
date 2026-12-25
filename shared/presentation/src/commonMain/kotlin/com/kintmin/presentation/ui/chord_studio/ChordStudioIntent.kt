@@ -23,6 +23,7 @@ import com.kintmin.domain.chord_studio.model.TuneRhythm
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.melody_studio.port.MelodyPcm
+import com.kintmin.musictheory.Interval
 import com.kintmin.musictheory.PitchName
 import com.kintmin.presentation.mvi.ThrottledIntent
 
@@ -80,6 +81,12 @@ sealed interface ChordStudioIntent {
     /** 고른 화음을 반 칸씩 [halves] 번 늘인다. */
     data class OnLengthenLink(val halves: Int) : ChordStudioIntent
     data class OnSelectStart(val start: PitchName) : ChordStudioIntent
+
+    /** 고른 화음의 베이스가 근음에서 [interval] 떨어진 음을 짚게 한다. */
+    data class OnSelectBass(val interval: Interval) : ChordStudioIntent
+
+    /** 이은 화음 모두의 베이스를 한꺼번에 고친다. */
+    data class OnSelectBassMotion(val motion: ChordStudioUiState.BassMotion) : ChordStudioIntent
     data object OnClickUndo : ChordStudioIntent
     data object OnClickRedo : ChordStudioIntent
 

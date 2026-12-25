@@ -129,7 +129,8 @@ internal fun voicedProgressionOf(
             val sources = progression.sources
             val chords = sources.map { before.size + it.slot to progression.chords[it.link] }
             voicer.place(before + chords).drop(before.size).zip(sources) { keys, source ->
-                ChordVoices(keys, source, setting.holdTick, tones = progression.chords[source.link].pitchClasses)
+                val chord = progression.chords[source.link]
+                ChordVoices(keys, source, setting.holdTick, tones = chord.pitchClasses, root = chord.root.pitchClass)
             }
         }
     }
@@ -216,11 +217,15 @@ internal class VoicedProgression(
     fun withChords(chords: List<ChordVoices>, scale: Set<Int> = this.scale) =
         VoicedProgression(chords, tonic, voicer, random, setting, scale, tune)
 
-    fun ChordVoices.changedTo(keys: VoicedKeys, length: Int = bar, tones: Set<Int> = keys.pitchClasses) =
-        ChordVoices(keys, source, length, tones)
+    fun ChordVoices.changedTo(
+        keys: VoicedKeys,
+        length: Int = bar,
+        tones: Set<Int> = keys.pitchClasses,
+        root: Int = keys.bass % SEMITONES_PER_OCTAVE,
+    ) = ChordVoices(keys, source, length, tones, root)
 
     /** 같은 화음을 [length] 만큼 울린다. */
-    fun ChordVoices.lasting(length: Int) = ChordVoices(keys, source, length, tones)
+    fun ChordVoices.lasting(length: Int) = ChordVoices(keys, source, length, tones, root)
 
     /** 이 화음으로 넘어가느라 바로 앞에 끼우는 화음. */
     fun ChordVoices.approachedBy(keys: VoicedKeys, length: Int, tones: Set<Int> = keys.pitchClasses) =

@@ -15,6 +15,7 @@ import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
+import com.kintmin.musictheory.Interval
 import com.kintmin.musictheory.PitchLetter
 import com.kintmin.musictheory.PitchName
 import org.junit.Assert.assertEquals
@@ -302,6 +303,20 @@ class EditedNotesTest {
             assertEquals("$line", played.lastNotesOf(ChordRole.BASS), new.lastNotesOf(ChordRole.BASS))
             listOf(ChordRole.CHORDS, ChordRole.TUNE).forEach { assertEquals("$line", song.lastNotesOf(it), new.lastNotesOf(it)) }
         }
+    }
+
+    @Test
+    fun `화음 하나의 베이스만 옮기면 고친 베이스는 그 음을 따라가고 위에서 고친 음표와 다른 화음은 그대로다`() {
+        val song = MelodyScore().pastingFourChords().shortened()
+        val slashed = song.redoingLast(changing { replacing(1, chords[1].copy(bassInterval = Interval.MINOR_THIRD)) })
+
+        fun MelodyScore.bassAt(index: Int) = notesAt(index, ChordRole.BASS)
+        assertEquals(setOf(0), slashed.bassAt(1).pitchClasses)
+        assertEquals(song.bassAt(1).map { it.copy(midi = 0) }, slashed.bassAt(1).map { it.copy(midi = 0) })
+        listOf(0, 2, 3).forEach { assertEquals("$it", song.bassAt(it), slashed.bassAt(it)) }
+        assertEquals(song.lastNotesOf(ChordRole.CHORDS), slashed.lastNotesOf(ChordRole.CHORDS))
+        val undone = slashed.redoingLast(replacing(1, fourChords.progression.chords[1]))
+        accompaniment.forEach { assertEquals("$it", song.lastNotesOf(it), undone.lastNotesOf(it)) }
     }
 
     @Test

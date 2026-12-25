@@ -10,7 +10,7 @@ import com.kintmin.musictheory.Tonality
 import com.kintmin.musictheory.isMuddy
 import kotlin.math.abs
 
-private val BASS_KEYS = 36..52
+internal val BASS_KEYS = 36..52
 private val INNER_KEYS = 47..76
 private val TOP_KEYS = 63..83
 
@@ -41,13 +41,17 @@ internal class VoicedKeys(val bass: Int, upper: List<Int>) {
     }
 }
 
-/** 놓기 전의 화음. [shape] 은 모양이 곧 그 화음일 때만 있고, 맨 아래 음에서 잰 거리를 낮은 것부터 담는다. */
-internal class ChordTones(val root: Int, val intervals: Set<Int>, val shape: List<Int>? = null) {
+/**
+ * 놓기 전의 화음. [shape] 은 모양이 곧 그 화음일 때만 있고, 맨 아래 음에서 잰 거리를 낮은 것부터 담는다. [bass] 는 베이스가 짚는 음의
+ * 종류다.
+ */
+internal class ChordTones(val root: Int, val intervals: Set<Int>, val shape: List<Int>? = null, val bass: Int = root) {
 
     constructor(chord: Chord) : this(
         root = chord.root.pitchClass,
         intervals = chord.kind.pitchClasses,
         shape = chord.kind.voicing.map { it.semitones }.takeIf { chord.kind.isDefinedByShape },
+        bass = chord.bass.pitchClass,
     )
 
     val pitchClasses: Set<Int> = intervals.map { (root + it) % SEMITONES_PER_OCTAVE }.toSet()
@@ -59,6 +63,15 @@ internal class ChordTones(val root: Int, val intervals: Set<Int>, val shape: Lis
 
     /** 7도, 없으면 얹은 음. */
     val color: Int? = seventh ?: (intervals - setOfNotNull(0, third, fifth)).firstOrNull()
+
+    /** 화음의 성격을 정하는 음. 베이스가 근음을 짚지 않으면 근음까지 들려야 그 화음이 된다. */
+    val essentials: List<Int>
+        get() {
+            val tones = listOfNotNull(third, color ?: fifth)
+            return (if (isSlash) listOf(0) + tones - (bass - root).mod(SEMITONES_PER_OCTAVE) else tones).distinct()
+        }
+
+    val isSlash: Boolean get() = bass != root
 
     /** 음이 같아도 이 종류의 모양으로 놓이면 그 화음이 된다. */
     val lookalikes: List<ChordKind> =
@@ -132,7 +145,7 @@ internal class ChordVoicer(private val voicing: ChordVoicing, val scale: Set<Int
     }
 
     private fun bassOf(chord: ChordTones, after: VoicedKeys?): Int = BASS_KEYS
-        .filter { it % SEMITONES_PER_OCTAVE == chord.root }
+        .filter { it % SEMITONES_PER_OCTAVE == chord.bass }
         .minBy { 0.1 * abs(it - bassGoal) + stepCost(after?.bass, it) }
 
     /** 맨 위가 근음이면 거기서 끝난 것처럼 들려 다음 화음으로 이어지지 않는다. */
@@ -162,13 +175,14 @@ internal class ChordVoicer(private val voicing: ChordVoicing, val scale: Set<Int
 
     /** 화음의 음을 저마다 울릴 수 있는 모든 자리에 놓아 본 것. */
     private fun spreadsOf(chord: ChordTones, bass: Int, top: Int?): List<List<Int>> {
+        fun clear(lowest: Int) = generateSequence(lowest) { it + SEMITONES_PER_OCTAVE }.first { !isMuddy(bass, it) }
         val fixed = when (voicing) {
-            ChordVoicing.THICK -> listOfNotNull(bass + SEMITONES_PER_OCTAVE, top?.minus(SEMITONES_PER_OCTAVE))
-            ChordVoicing.WIDE -> {
-                val fifth = bass + (chord.fifth ?: PERFECT_FIFTH)
-                val tenth = bass + SEMITONES_PER_OCTAVE + (chord.third ?: chord.fifth ?: PERFECT_FIFTH)
-                listOf(if (isMuddy(bass, fifth)) fifth + SEMITONES_PER_OCTAVE else fifth, tenth)
-            }
+            // 베이스가 근음이 아니면 그 음 대신 근음을 겹쳐야 다른 화음으로 들리지 않는다.
+            ChordVoicing.THICK -> listOfNotNull(clear(chord.root.inOctaveFrom(bass + 1)), top?.minus(SEMITONES_PER_OCTAVE))
+            ChordVoicing.WIDE -> if (chord.isSlash) emptyList() else listOf(
+                clear(bass + (chord.fifth ?: PERFECT_FIFTH)),
+                bass + SEMITONES_PER_OCTAVE + (chord.third ?: chord.fifth ?: PERFECT_FIFTH),
+            )
             else -> emptyList()
         }
         return spreadIntervalsOf(chord, top).fold(listOf(fixed)) { ways, interval ->
@@ -178,8 +192,8 @@ internal class ChordVoicer(private val voicing: ChordVoicing, val scale: Set<Int
     }
 
     private fun spreadIntervalsOf(chord: ChordTones, top: Int?): List<Int> = when (voicing) {
-        ChordVoicing.SHELL -> listOfNotNull(chord.third, chord.color ?: chord.fifth).distinct()
-        ChordVoicing.WIDE -> listOf(chord.color ?: 0)
+        ChordVoicing.SHELL -> chord.essentials
+        ChordVoicing.WIDE -> if (chord.isSlash) chord.essentials else listOf(chord.color ?: 0)
         ChordVoicing.OPEN -> chord.innerIntervals(top).withoutFifthOver(4, chord)
         ChordVoicing.THICK -> (chord.intervals - 0).toList().withoutFifthOver(3, chord).take(3)
         ChordVoicing.CLOSE, ChordVoicing.FOURTHS, ChordVoicing.CLUSTER -> chord.innerIntervals(top)
@@ -214,7 +228,7 @@ internal class ChordVoicer(private val voicing: ChordVoicing, val scale: Set<Int
 }
 
 /** 베이스와 맨 윗소리가 앞 화음에서 움직이는 비용. 제자리에 머물러도, 멀리 뛰어도 가락으로 들리지 않는다. */
-private fun stepCost(from: Int?, to: Int): Double = when (from?.let { abs(to - it) }) {
+internal fun stepCost(from: Int?, to: Int): Double = when (from?.let { abs(to - it) }) {
     null, 1, 2 -> 0.0
     3, 4 -> 0.3
     in 5..7 -> 0.6

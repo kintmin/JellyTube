@@ -155,14 +155,14 @@ private fun VoicedProgression.closingKeysOf(bar: TuneBar): List<Int> {
 internal fun ChordVoices.rubs(key: Int): Boolean = (key - 1) % SEMITONES_PER_OCTAVE in tones
 
 /** 3도가 화음의 색을 가장 또렷이 들려주고, 근음은 거기서 끝난 것처럼 들려 다음 마디로 이어지지 않는다. */
-private fun ChordVoices.toneCost(key: Int): Double = (if (rubs(key)) 1.0 else 0.0) + when ((key - bass).mod(SEMITONES_PER_OCTAVE)) {
+private fun ChordVoices.toneCost(key: Int): Double = (if (rubs(key)) 1.0 else 0.0) + when ((key - root).mod(SEMITONES_PER_OCTAVE)) {
     0 -> 0.8
     3, 4 -> 0.0
     7 -> 0.3
     else -> 0.15
 }
 
-private fun ChordVoices.closingCost(key: Int): Double = when ((key - bass).mod(SEMITONES_PER_OCTAVE)) {
+private fun ChordVoices.closingCost(key: Int): Double = when ((key - root).mod(SEMITONES_PER_OCTAVE)) {
     0 -> -1.2
     3, 4 -> -0.6
     7 -> -0.2

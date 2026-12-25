@@ -9,6 +9,7 @@ import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
+import com.kintmin.musictheory.Interval.Companion.UNISON
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 import com.kintmin.musictheory.PitchName
 
@@ -38,10 +39,13 @@ fun ChordSection.soundingChords(): List<Chord?> {
             chord.pitchClasses -> chord
             voices.pitchClasses -> chordOf(voices.keys.all)
             // 보이싱이 덜어 낸 음도 그 화음의 음이다.
-            else -> chordOf(voices.tones.map { it.inOctaveFrom(voices.bass) }.sorted())
+            else -> chordOf(voices.tones.map { it.inOctaveFrom(voices.root) }.sorted())?.withBass(voices.bass)
         }
     }
 }
+
+private fun Chord.withBass(key: Int): Chord =
+    copy(bassInterval = kind.bassIntervals.find { (root.pitchClass + it.semitones - key).mod(SEMITONES_PER_OCTAVE) == 0 } ?: UNISON)
 
 /** [tick] 바로 앞 마디에서 소리가 나는 구간을 시작한 순서로. */
 internal fun MelodyScore.sectionsSoundingBefore(tick: Int): List<ChordSection> {

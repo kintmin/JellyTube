@@ -30,7 +30,8 @@ internal fun PlayedChords.spansOf(role: ChordRole): List<ChordSpan> {
     return phrase.chords.zip(ends) { cue, end ->
         val ticks = cue.startTick until end
         val firstBass = phrase.bass.filter { it.startTick in ticks }.minByOrNull { it.startTick }
-        ChordSpan(ticks, cue.chord, bass = firstBass?.midi.takeIf { role == ChordRole.BASS } ?: cue.chord.bass)
+        val bass = firstBass?.midi.takeIf { role == ChordRole.BASS } ?: cue.chord.root.inOctaveFrom(LOWEST_KEY)
+        ChordSpan(ticks, cue.chord, bass)
     }
 }
 
@@ -96,7 +97,7 @@ internal class EditedNotesMover(private val played: PlayedChords, private val ro
         val isChords = role == ChordRole.CHORDS
         val highest = if (isChords) maxOf(played.progression.voicer.ceiling, keys.last(), lowest + SEMITONES_PER_OCTAVE) else HIGHEST_KEY
         val wanted = if (isChords) to.intervalsLike(from, keys) else to.intervals
-        val scale = scaleOver(span.chord.bass % SEMITONES_PER_OCTAVE, span.chord.tones, played.progression.scale)
+        val scale = scaleOver(span.chord.root, span.chord.tones, played.progression.scale)
         val goals = keys.map { (it + lift).coerceIn(lowest, highest) }
         val options = keys.zip(goals) { key, goal ->
             (goal - SEMITONES_PER_OCTAVE..goal + SEMITONES_PER_OCTAVE).filter {

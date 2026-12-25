@@ -31,15 +31,17 @@ class ChordPerformerTest {
     private val changes = Scale.entries.map(::ScaleChange) + ChordSubstitution.entries
     private val shapes: List<ChordSample.Plain> =
         ChordKind.entries.map { ChordSample.Single(it) } + ChordConnection.entries.map { ChordSample.Connected(it) }
-    private val linked: List<ChordSample.Plain> = POSSIBLE_PROGRESSIONS.map { ChordSample.Linked(it) }
     private val sixChords = POSSIBLE_PROGRESSIONS.filter { it.links.size == 6 }.filterIndexed { index, _ -> index % 5 == 0 }
-    private val uneven: List<ChordSample.Plain> = sixChords.map { ChordSample.Linked(it.uneven) }
+    private val linked: List<ChordSample.Plain> =
+        (POSSIBLE_PROGRESSIONS + sixChords.map { it.slashed }).map { ChordSample.Linked(it) }
+    private val uneven: List<ChordSample.Plain> = (sixChords + sixChords.map { it.slashed }).map { ChordSample.Linked(it.uneven) }
 
     /** 화음마다의 칸 없이 모든 음을 한 줄로 세워 치는 방식. */
     private val serialPatterns = listOf(ChordPattern.TWELVE_TONE_ROW, ChordPattern.TOTAL_SERIALISM)
 
     /** 화음 바꾸기와 보이싱, 치는 방식을 모두 짝지으면 너무 많아, 하나만 고른 것과 몇 가지 화음에서 둘씩 짝지은 것을 본다. */
-    private val variedSamples: List<ChordSample> = (POSSIBLE_PROGRESSIONS + sixChords.map { it.uneven }).flatMap { progression ->
+    private val variedSamples: List<ChordSample> = (POSSIBLE_PROGRESSIONS + sixChords.flatMap { listOf(it.uneven, it.slashed) }).flatMap {
+        progression ->
         (changes + ChordVoicing.entries + ChordBassLine.entries).map { ChordSample.Varied(progression, ChordVariation() + it) }
     } + (POSSIBLE_PROGRESSIONS.filterIndexed { index, _ -> index % 13 == 1 } + sixChords.take(2).map { it.uneven }).flatMap { progression ->
         val fast = ChordVariation(tempo = ChordTempo.FAST)
@@ -121,11 +123,11 @@ class ChordPerformerTest {
 
     @Test
     fun `이은 화음은 고른 악기와 베이스가 나눠 치고, 화음 하나의 모양을 들어 볼 때는 고른 악기만 친다`() {
-        POSSIBLE_PROGRESSIONS.forEach { progression ->
+        (POSSIBLE_PROGRESSIONS + sixChords.map { it.slashed }).forEach { progression ->
             val layers = performChords(ChordSample.Linked(progression), ChordPattern.BLOCK, MelodyInstrument.SOFT_LEAD).layers
 
             assertEquals("$progression", listOf(MelodyInstrument.SOFT_LEAD, MelodyInstrument.BASS), layers.map { it.instrument })
-            assertEquals("$progression", progression.chords.map { it.root.pitchClass }, layers[1].notes.map { it.midi % 12 })
+            assertEquals("$progression", progression.chords.map { it.bass.pitchClass }, layers[1].notes.map { it.midi % 12 })
         }
         shapes.forEach { sample ->
             val layers = performChords(sample, ChordPattern.BLOCK, MelodyInstrument.SOFT_LEAD).layers

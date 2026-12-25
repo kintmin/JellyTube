@@ -48,6 +48,8 @@ import com.kintmin.domain.chord_studio.rule.singTune
 import com.kintmin.domain.chord_studio.rule.songOver
 import com.kintmin.domain.chord_studio.rule.styles
 import com.kintmin.domain.chord_studio.rule.tonicOf
+import com.kintmin.domain.chord_studio.rule.withRootBass
+import com.kintmin.domain.chord_studio.rule.withSmoothBass
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.musictheory.Chord
@@ -143,6 +145,18 @@ data class ChordStudioUiState(
             allNextChords.arrangedFor(linkingFeeling, style, melody)
         } else {
             allNextChords.arrangedAt(soFar, selectedLink, linkingFeeling, style, melody)
+        }
+    }
+
+    /** 이은 화음의 베이스를 한 걸음씩 이을 수 있는가. */
+    val canSmoothBass: Boolean by lazy { progression?.let { it.withSmoothBass != it.withRootBass } == true }
+
+    /** 이은 화음의 베이스가 움직이는 모양. 화음마다 따로 골랐으면 null 이다. */
+    val bassMotion: BassMotion? by lazy {
+        when (progression) {
+            progression?.withRootBass -> BassMotion.ROOT
+            progression?.withSmoothBass -> BassMotion.SMOOTH
+            else -> null
         }
     }
 
@@ -271,6 +285,14 @@ data class ChordStudioUiState(
 
     /** 맨 뒤에 한 번에 무엇을 잇는가. */
     enum class LinkingUnit { CHORD, PHRASE }
+
+    enum class BassMotion {
+        /** 늘 근음을 짚는다. */
+        ROOT,
+
+        /** 가운데 몇 군데에서 다른 음을 짚어 한 걸음씩 잇는다. */
+        SMOOTH,
+    }
 
     enum class Stage(val previous: Stage?) {
         CHOOSING(previous = null),

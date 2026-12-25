@@ -13,15 +13,19 @@ import com.kintmin.domain.chord_studio.rule.beatsOf
 import com.kintmin.domain.chord_studio.rule.recolored
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
+import com.kintmin.musictheory.Interval
 import com.kintmin.musictheory.PitchName
 import com.kintmin.presentation.extension.symbol
 import com.kintmin.presentation.extension.text
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.BassMotion
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.LinkingUnit
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.link.SelectedChordView
+import com.kintmin.presentation.ui.chord_studio.text.degree
 import com.kintmin.presentation.ui.chord_studio.text.description
+import com.kintmin.presentation.ui.chord_studio.text.label
 import com.kintmin.presentation.ui.chord_studio.text.term
 import com.kintmin.presentation.ui.chord_studio.text.text
 
@@ -51,6 +55,18 @@ internal fun LinkOptionsView(
                             ChordStudioIntent.OnSelectLink(selectedLink)
                         } else {
                             ChordStudioIntent.OnClickLink(LinkedChord(chord, move = null))
+                        },
+                    )
+                },
+            )
+            ChordBassRow(
+                chord = progression.chords[selectedLink],
+                onSelect = { interval ->
+                    sendIntent(
+                        if (interval == progression.chords[selectedLink].bassInterval) {
+                            ChordStudioIntent.OnSelectLink(selectedLink)
+                        } else {
+                            ChordStudioIntent.OnSelectBass(interval)
                         },
                     )
                 },
@@ -98,6 +114,16 @@ internal fun LinkOptionsView(
                 onSelect = { sendIntent(ChordStudioIntent.OnSelectStart(it)) },
             )
         }
+        if (selectedLink == null && data.canSmoothBass) {
+            DescribedOptionRow(
+                title = "베이스",
+                options = BassMotion.entries,
+                selected = data.bassMotion,
+                labelOf = { it.label },
+                description = data.bassMotion?.description ?: "화음마다 따로 고른 베이스입니다. 하나를 고르면 모두 그렇게 바뀝니다.",
+                onSelect = { sendIntent(ChordStudioIntent.OnSelectBassMotion(it)) },
+            )
+        }
     }
 }
 
@@ -114,6 +140,32 @@ private fun ChordColorRow(chord: Chord, onSelect: (Chord) -> Unit) {
         description = "${LinkedChord(chord, move = null).term}. 시작음은 그대로 두고 얹은 음만 바꿉니다.",
         onSelect = onSelect,
     )
+}
+
+/** 근음만 짚을 수 있는 화음에는 없다. */
+@Composable
+private fun ChordBassRow(chord: Chord, onSelect: (Interval) -> Unit) {
+    val intervals = chord.kind.bassIntervals
+    if (intervals.size == 1) return
+    DescribedOptionRow(
+        title = "베이스",
+        options = intervals,
+        selected = chord.bassInterval,
+        labelOf = { (chord.root + it).symbol },
+        description = if (chord.isSlash) {
+            "${chord.label}. 베이스가 근음 대신 ${chord.bassInterval.degree}를 짚는 분수 화음입니다."
+        } else {
+            "베이스가 근음을 짚습니다. 다른 음을 고르면 앞뒤 베이스와 한 걸음씩 이을 수 있습니다."
+        },
+        onSelect = onSelect,
+    )
+}
+
+@Preview
+@Composable
+private fun ChordBassRowPreview() {
+    val chord = Chord(PitchName.COMMON.first(), ChordKind.MAJOR_7, bassInterval = Interval.MAJOR_THIRD)
+    JellyTubeTheme { Column { ChordBassRow(chord = chord, onSelect = {}) } }
 }
 
 @Preview

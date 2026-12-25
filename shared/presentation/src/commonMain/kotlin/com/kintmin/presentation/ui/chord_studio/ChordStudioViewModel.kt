@@ -32,6 +32,8 @@ import com.kintmin.domain.chord_studio.rule.removing
 import com.kintmin.domain.chord_studio.rule.replacing
 import com.kintmin.domain.chord_studio.rule.singTune
 import com.kintmin.domain.chord_studio.rule.splitting
+import com.kintmin.domain.chord_studio.rule.withRootBass
+import com.kintmin.domain.chord_studio.rule.withSmoothBass
 import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
@@ -43,6 +45,7 @@ import com.kintmin.presentation.mvi.EditHistory
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.BassMotion
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
 import kotlinx.coroutines.Job
@@ -204,6 +207,15 @@ class ChordStudioViewModel(
 
             is ChordStudioIntent.OnSelectStart ->
                 _uiState.value.progression?.let { changeProgression(it.startingOn(intent.start)) }
+
+            is ChordStudioIntent.OnSelectBass ->
+                editLink { index -> replacing(index, chords[index].copy(bassInterval = intent.interval)) to index }
+
+            is ChordStudioIntent.OnSelectBassMotion -> {
+                val progression = _uiState.value.progression ?: return
+                changeProgression(if (intent.motion == BassMotion.SMOOTH) progression.withSmoothBass else progression.withRootBass)
+                playVaried()
+            }
 
             ChordStudioIntent.OnClickUndo -> currentStep()?.let(history::undo)?.let(::restore)
             ChordStudioIntent.OnClickRedo -> currentStep()?.let(history::redo)?.let(::restore)

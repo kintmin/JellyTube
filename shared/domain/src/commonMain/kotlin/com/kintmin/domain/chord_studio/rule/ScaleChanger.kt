@@ -11,14 +11,15 @@ internal fun VoicedProgression.movedInto(scale: Scale): List<ChordVoices> {
     val moved = chords.map { chord ->
         val keys = chord.keys.all.map { it.movedInto(scale, tonic) }.keptApart(scale, tonic)
         val tones = chord.tones.map { it.movedInto(scale, tonic) }.keptApart(scale, tonic).map { it.mod(SEMITONES_PER_OCTAVE) }
-        chord.changedTo(VoicedKeys(keys.first(), keys.drop(1).thinTo(7)), tones = tones.toSet())
+        val root = chord.root.movedInto(scale, tonic).mod(SEMITONES_PER_OCTAVE)
+        chord.changedTo(VoicedKeys(keys.first(), keys.drop(1).thinTo(7)), tones = tones.toSet(), root = root)
     }
     val characteristic = scale.characteristic?.let { (tonic + it.semitones) % SEMITONES_PER_OCTAVE }
     if (characteristic == null || moved.any { characteristic in it.pitchClasses }) return moved
     val host = moved.minBy { it.frictionWith(characteristic) }
     return moved.map { chord ->
         if (chord !== host) return@map chord
-        chord.changedTo(chord.keys.inserting(characteristic), tones = chord.tones + characteristic)
+        chord.changedTo(chord.keys.inserting(characteristic), tones = chord.tones + characteristic, root = chord.root)
     }
 }
 
@@ -44,7 +45,7 @@ private fun List<Int>.keptApart(scale: Scale, tonic: Int): List<Int> {
 /** [note] 를 얹으면 거슬리는 정도. 반음으로 부딪치는 음이 적을수록 낫고, 비어 있던 3도나 6도를 채우면 더 낫다. */
 private fun ChordVoices.frictionWith(note: Int): Int {
     val clashes = pitchClasses.count { (it - note).mod(SEMITONES_PER_OCTAVE) in listOf(1, 11) }
-    val interval = (note - bass).mod(SEMITONES_PER_OCTAVE)
+    val interval = (note - root).mod(SEMITONES_PER_OCTAVE)
     val comfort = when {
         interval in 3..4 && intervals.none { it in 3..4 } -> 2
         interval in 8..9 -> 1

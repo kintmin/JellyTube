@@ -216,6 +216,13 @@ class TuneComposerTest {
     }
 
     @Test
+    fun `베이스를 다른 음으로 옮겨도 부르던 가락은 그대로다`() = someOfThem.forEach { progression ->
+        sampleOf(progression).tunes().forEach { tune ->
+            assertEquals("$progression", sampleOf(progression).sing(tune), sampleOf(progression.slashed).sing(tune))
+        }
+    }
+
+    @Test
     fun `화음을 더 이어도 고른 뼈대는 그대로고 새 마디만 이어 부른다`() = someOfThem.forEach { progression ->
         val shorter = progression.take(progression.chords.size - 2)
         sampleOf(shorter).tunes().forEach { tune ->

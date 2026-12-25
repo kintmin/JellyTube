@@ -7,6 +7,7 @@ import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.ThemeFlow
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
+import com.kintmin.musictheory.Interval
 import com.kintmin.musictheory.PitchLetter
 import com.kintmin.musictheory.PitchName
 import org.junit.Assert.assertEquals
@@ -107,6 +108,16 @@ class ReplacementRecommenderTest {
 
         assertTrue("$chord", chord.recolored.any { it.key == chord.key })
         assertTrue("$chord", replacements.none { link -> chord.recolored.any { it.key == link.chord.key } })
+    }
+
+    @Test
+    fun `색을 바꿔도 베이스는 짚던 음을 짚고, 새 색에 없는 음이면 근음으로 돌아간다`() {
+        val slash = Chord(PitchName(PitchLetter.G), ChordKind.MAJOR_7, bassInterval = Interval.MAJOR_SEVENTH)
+
+        slash.recolored.forEach { color ->
+            val expected = if (Interval.MAJOR_SEVENTH in color.kind.bassIntervals) slash.bass else slash.root
+            assertEquals("$color", expected.pitchClass, color.bass.pitchClass)
+        }
     }
 
     @Test
