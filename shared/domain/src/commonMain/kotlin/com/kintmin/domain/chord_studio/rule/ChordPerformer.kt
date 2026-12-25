@@ -151,9 +151,11 @@ internal class PlayedChords(
 
     fun sing(tune: Tune): SungTune = progression.sing(tune, tuneBars, isSwung = pattern in SWUNG_PATTERNS)
 
-    /** 화음마다 함께 울리는 멜로디의 음과 그 길이. 얹은 가락이 없으면 만들던 곡의 멜로디다. */
+    /** 함께 울리는 멜로디. 얹은 가락이 없으면 만들던 곡의 것이다. */
+    val melody: List<MelodyNote> by lazy { progression.tune?.let(::sing)?.notes ?: progression.setting.melody }
+
+    /** 화음마다 함께 울리는 멜로디의 음과 그 길이. */
     fun melodyTones(): Map<ChordSource, Map<Int, Int>> {
-        val melody = progression.tune?.let(::sing)?.notes ?: progression.setting.melody
         return spans.groupBy { it.chord.source }.mapValues { (_, spans) -> melody.toneTicksIn(spans.map { it.ticks }) }
     }
 
@@ -166,13 +168,14 @@ internal class PlayedChords(
 }
 
 internal fun VoicedProgression.playedBy(variation: ChordVariation): PlayedChords {
-    if (variation.change != ChordSubstitution.REHARMONIZATION) {
-        val changed = variation.change?.let(::changedBy) ?: this
-        return PlayedChords(changed, changed.phraseIn(variation), variation)
-    }
-    val before = PlayedChords(this, phraseIn(variation), variation)
-    val changed = withChords(reharmonized(before.melodyTones()))
-    return PlayedChords(changed, changed.phraseIn(variation), variation, sungOver = before.phrase)
+    val hearsMelody = variation.change == ChordSubstitution.REHARMONIZATION
+    val before = if (hearsMelody) PlayedChords(this, phraseIn(variation), variation) else null
+    val changed = before?.let { withChords(reharmonized(it.melodyTones())) } ?: variation.change?.let(::changedBy) ?: this
+    val phrase = changed.phraseIn(variation)
+    val sungOver = before?.phrase ?: phrase
+    val played = PlayedChords(changed, phrase, variation, sungOver)
+    if (variation.pattern != ChordPattern.CALL_AND_RESPONSE) return played
+    return PlayedChords(changed, played.answering(), variation, sungOver)
 }
 
 private fun VoicedProgression.phraseIn(variation: ChordVariation): Phrase {
@@ -243,6 +246,7 @@ private fun VoicedProgression.play(pattern: ChordPattern): Phrase = when (patter
     ChordPattern.FRAGMENTATION -> fragmentation()
     ChordPattern.SEQUENCE -> sequence()
     ChordPattern.CHACONNE -> chaconne()
+    ChordPattern.CALL_AND_RESPONSE -> callAndResponse()
     ChordPattern.OFF_BEAT -> offBeat()
     ChordPattern.ANTICIPATION -> anticipation()
     ChordPattern.SWING -> swing()

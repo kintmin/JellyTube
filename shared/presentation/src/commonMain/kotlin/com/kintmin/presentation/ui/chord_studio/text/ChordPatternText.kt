@@ -135,6 +135,11 @@ internal val ChordPattern.text: ChordText
             term = "샤콘",
             reason = "같은 진행을 세 번 되풀이하며 점점 촘촘해집니다.",
         )
+        ChordPattern.CALL_AND_RESPONSE -> ChordText(
+            name = "묻고 답하기",
+            term = "콜 앤드 리스폰스",
+            reason = "멜로디가 쉬거나 끄는 자리에서, 방금 부른 가락의 끝을 낮은 데서 받아 대답합니다.",
+        )
         ChordPattern.OFF_BEAT -> ChordText(
             name = "엇박으로 치기",
             term = "오프비트",

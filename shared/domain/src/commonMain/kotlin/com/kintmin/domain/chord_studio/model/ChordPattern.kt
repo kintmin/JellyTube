@@ -39,6 +39,9 @@ enum class ChordPattern(override val group: ChordTechniqueGroup, val beatsPerBar
     SEQUENCE(ORDER_AND_TIME),
     CHACONNE(ORDER_AND_TIME, beatsPerBar = 3),
 
+    /** 멜로디가 쉬는 자리에서 방금 부른 토막을 받아 대답한다. */
+    CALL_AND_RESPONSE(ORDER_AND_TIME),
+
     OFF_BEAT(RHYTHM),
 
     /** 다음 화음을 반 박 먼저 친다. */

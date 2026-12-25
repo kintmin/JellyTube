@@ -51,10 +51,11 @@ class ChordPerformerTest {
         }
     }
 
-    /** 치는 방식마다 하나씩, 한 곡으로 펼친 것. 모양은 돌아가며 고른다. */
+    /** 치는 방식마다 하나씩, 한 곡으로 펼친 것. 모양은 돌아가며 고른다. 150 BPM 을 넘는 곡에서는 여음이 겹쳐 신스가 끊는다. */
     private val arranged: List<ChordSample> = ChordPattern.entries.mapIndexed { index, pattern ->
         val theme = SongTheme.entries[index % SongTheme.entries.size]
-        val song = theme.songOver(theme.flows.first().progression, placement = null).let { it.copy(variation = it.variation + pattern) }
+        val song = theme.songOver(theme.flows.first().progression, placement = null)
+            .run { copy(variation = variation.copy(pattern = pattern, tempo = ChordTempo.FAST)) }
         arrange(song, SongForm.entries[index % SongForm.entries.size], recommendContrasts(song, theme.feeling), placement = null)
     }
 

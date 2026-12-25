@@ -13,7 +13,7 @@ data class ChordVariation(
         get() = listOfNotNull(change, voicing.takeIf { it != ChordVoicing.CLOSE }, bassLine, pattern.takeIf { it != ChordPattern.BLOCK })
 
     /** 함께 들리는 멜로디에 따라 치는 음이 달라지는가. */
-    val followsMelody: Boolean get() = change == ChordSubstitution.REHARMONIZATION
+    val followsMelody: Boolean get() = change == ChordSubstitution.REHARMONIZATION || pattern == ChordPattern.CALL_AND_RESPONSE
 
     operator fun plus(technique: ChordTechnique): ChordVariation = when (technique) {
         is ChordChange -> copy(change = technique)

@@ -82,6 +82,7 @@ private val ChordPattern.styles: Map<ChordStyle, ChordEvidence>
         ChordPattern.FRAGMENTATION -> mapOf(CLASSICAL to LITERATURE)
         ChordPattern.SEQUENCE -> mapOf(BAROQUE to LITERATURE, CLASSICAL to LITERATURE)
         ChordPattern.CHACONNE -> mapOf(BAROQUE to LITERATURE)
+        ChordPattern.CALL_AND_RESPONSE -> mapOf(BLUES to LITERATURE, JAZZ to LITERATURE, SOUL to LITERATURE)
         ChordPattern.OFF_BEAT -> mapOf(JAZZ to LITERATURE, SOUL to CONVENTION)
         ChordPattern.ANTICIPATION -> mapOf(POP to CONVENTION, ROCK to CONVENTION, SOUL to CONVENTION)
         ChordPattern.SWING -> mapOf(JAZZ to LITERATURE, BLUES to LITERATURE, SOUL to LITERATURE)

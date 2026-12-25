@@ -70,7 +70,7 @@ class ChordReopeningTest {
     }
 
     @Test
-    fun `만들던 곡의 멜로디를 따라 바꾼 화음은 그 멜로디의 음을 품고, 붙인 뒤에 곡을 어떻게 손댔든 다시 놓으면 그대로다`() {
+    fun `만들던 곡의 멜로디를 따라 바꾼 화음은 그 멜로디의 음을 품고, 부른 가락을 지워도 화음은 그대로다`() {
         val triads = listOf(PitchLetter.C, PitchLetter.F, PitchLetter.G, PitchLetter.C).map { Chord(PitchName(it), ChordKind.MAJOR) }
         val sample = ChordSample.Varied(progressionOf(triads), ChordVariation(ChordSubstitution.REHARMONIZATION))
         // 어느 화음에도 없는 음만 한 마디씩 길게 부른다.
@@ -84,8 +84,20 @@ class ChordReopeningTest {
         val sung = sent(sample, hasTune = true)
         val (named, unsung) = listOf(sung, sung.withoutLayer(sung.layers.lastIndex)).map { it.chordSections.single().soundingChords() }
         assertEquals(named, unsung)
-        (song.touched() + sung.touched()).forEachIndexed { index, touched ->
-            touched.chordSections.forEach { assertEquals("$index", touched.inOrder, touched.redoing(it).inOrder) }
+    }
+
+    @Test
+    fun `만들던 곡의 멜로디를 따르는 변주도 붙인 뒤에 곡을 어떻게 손댔든 다시 놓으면 그대로다`() {
+        val melody = MelodyNoteLayer(MelodyInstrument.LEAD, List(12) { MelodyNote(it * 2 * BEAT, BEAT, 72 + it % 5) })
+        val following = listOf(ChordVariation(ChordSubstitution.REHARMONIZATION), ChordVariation(pattern = ChordPattern.CALL_AND_RESPONSE))
+
+        following.forEach { variation ->
+            val sample = sampleOf(ChordPattern.BLOCK).copy(variation = variation)
+            val songs = listOf(paste(sample, MelodyScore(layers = listOf(melody))).performance.score, sent(sample, hasTune = true))
+            assertTrue("$variation", songs.first().chordSections.single().setting.melody.isNotEmpty())
+            songs.flatMap { it.touched() }.forEachIndexed { index, touched ->
+                touched.chordSections.forEach { assertEquals("$variation $index", touched.inOrder, touched.redoing(it).inOrder) }
+            }
         }
     }
 
