@@ -230,6 +230,22 @@ class MelodyEditViewModelTest {
     }
 
     @Test
+    fun `일곱으로 세는 곡에서는 음표가 마디마다 처음부터 센 격자에 붙고, 끝을 늘이면 마디 선에도 붙는다`() {
+        storedScore = MelodyScore(beatsPerBar = 7, layers = listOf(MelodyNoteLayer(MelodyInstrument.LEAD)))
+        val (bar, quarter) = storedScore.ticksPerBar to MelodyGrid.Quarter.tick
+        val viewModel = viewModel()
+        viewModel.sendIntent(MelodyEditIntent.OnOpenLayer(0))
+        viewModel.sendIntent(MelodyEditIntent.OnSelectGrid(MelodyGrid.Quarter))
+
+        viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = bar + 1, midi = 60))
+        viewModel.sendIntent(MelodyEditIntent.OnTapEmpty(tick = 2 * bar - 1, midi = 62))
+        assertEquals(listOf(MelodyNote(bar, quarter, 60), MelodyNote(bar + 3 * quarter, quarter / 2, 62)), viewModel.notes)
+
+        viewModel.resizeNote(index = 0, deltaTick = 5 * quarter / 2)
+        assertEquals(MelodyNote(bar, bar, 60), viewModel.notes.first())
+    }
+
+    @Test
     fun `같은 높이의 음표와 겹치게 찍지 않는다`() {
         val viewModel = viewModel()
         viewModel.sendIntent(MelodyEditIntent.OnAddLayer(MelodyInstrument.DRUMS))
@@ -459,6 +475,17 @@ class MelodyEditViewModelTest {
         viewModel.sendIntent(MelodyEditIntent.OnClickDuplicateNotes)
 
         assertEquals(listOf(0, 1, 3, 4).map { it * beat }, viewModel.notes.map { it.startTick })
+    }
+
+    @Test
+    fun `일곱으로 세는 곡에서는 8분음표 하나를 복제하면 바로 다음 8분음표 자리에 놓인다`() {
+        storedScore = MelodyScore(beatsPerBar = 7)
+        val viewModel = drumViewModel(0 to 36)
+        viewModel.selectBox(ticks = 0..1, rows = 5..5)
+
+        viewModel.sendIntent(MelodyEditIntent.OnClickDuplicateNotes)
+
+        assertEquals(listOf(0, beat / 2), viewModel.notes.map { it.startTick })
     }
 
     @Test

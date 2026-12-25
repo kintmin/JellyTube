@@ -29,16 +29,17 @@ internal fun DrawScope.drawGridLines(
         .firstOrNull { score.msOf(it) / viewport.msPerPx >= MIN_LINE_GAP.toPx() }
         ?: return
     val endTick = score.tickAt(viewport.visibleEndMs.toLong())
-    var tick = score.tickAt(viewport.visibleStartMs.toLong()) / step * step
+    var tick = score.gridCellAt(score.tickAt(viewport.visibleStartMs.toLong()), step).first
     while (tick <= endTick) {
         val x = viewport.xOf(score.msOf(tick))
+        val tickInBar = tick % score.ticksPerBar
         val color = when {
-            tick % score.ticksPerBar == 0 -> colors.contentFaint
-            tick % MelodyNote.TICKS_PER_BEAT == 0 -> colors.outlineSubtle
+            tickInBar == 0 -> colors.contentFaint
+            tickInBar % MelodyNote.TICKS_PER_BEAT == 0 -> colors.outlineSubtle
             else -> colors.subtleFill
         }
         drawLine(color, Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
-        tick += step
+        tick = score.gridCellAt(tick, step).last + 1
     }
 }
 

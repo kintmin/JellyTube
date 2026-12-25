@@ -50,8 +50,10 @@ internal fun MelodyTimelineView(data: MelodyEditUiState, sendIntent: (MelodyEdit
         sendIntent(MelodyEditIntent.OnAddedNotesShown)
     }
 
-    val beatsMs = remember(data.score.bpm, data.timelineMs) {
-        (0..data.score.tickAt(data.timelineMs) step MelodyNote.TICKS_PER_BEAT).map(data.score::msOf)
+    val beatsMs = remember(data.score.bpm, data.score.beatsPerBar, data.timelineMs) {
+        val endTick = data.score.tickAt(data.timelineMs)
+        generateSequence(0) { data.score.gridCellAt(it, MelodyNote.TICKS_PER_BEAT).last + 1 }
+            .takeWhile { it <= endTick }.map(data.score::msOf).toList()
     }
     val selectedTimeline = data.selectedAudioLayer?.timeline
     val snapTargetsMs = remember(selectedTimeline, beatsMs) { selectedTimeline?.let { it.baselineSnapTargetsMs() + beatsMs }.orEmpty() }

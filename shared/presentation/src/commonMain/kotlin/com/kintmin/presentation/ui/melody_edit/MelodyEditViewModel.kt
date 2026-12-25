@@ -488,13 +488,13 @@ class MelodyEditViewModel(
         val isInserted = editLayer { layer, state ->
             val grid = state.grid.tick
             val length = if (layer.instrument.isDrums) grid else state.newNoteLengthTick
-            val gridStart = tick / grid * grid
+            val cell = state.score.gridCellAt(tick, grid)
             // 더 잘게 찍은 음표가 같은 칸에 있으면 겹치지 않게 그 사이만 채운다
             val sameKey = layer.notes.filter { it.midi == midi }
             if (sameKey.any { tick in it.startTick until it.endTick }) return@editLayer state to layer
-            val startTick = maxOf(gridStart, sameKey.filter { it.endTick <= tick }.maxOfOrNull { it.endTick } ?: 0)
+            val startTick = maxOf(cell.first, sameKey.filter { it.endTick <= tick }.maxOfOrNull { it.endTick } ?: 0)
             val endTick = minOf(
-                gridStart + maxOf(grid, length),
+                if (length > grid) cell.first + length else cell.last + 1,
                 startTick + length,
                 sameKey.filter { it.startTick > tick }.minOfOrNull { it.startTick } ?: Int.MAX_VALUE,
             )
@@ -547,8 +547,9 @@ class MelodyEditViewModel(
         editLayer(isGesture = true) { layer, state ->
             val grid = state.grid.tick
             val draggedEnd = grabbed.endTick + intent.deltaTick
-            val firstLine = (grabbed.startTick / grid + 1) * grid
-            val nearestLine = ((draggedEnd + grid / 2).floorDiv(grid) * grid).coerceAtLeast(firstLine)
+            val firstLine = state.score.gridCellAt(grabbed.startTick, grid).last + 1
+            val lines = state.score.gridCellAt(draggedEnd.coerceAtLeast(0), grid).let { listOf(it.last + 1, it.first) }
+            val nearestLine = lines.minBy { abs(draggedEnd - it) }.coerceAtLeast(firstLine)
             // 간격보다 짧은 음표의 끝을 건드리기만 해도 늘어나지 않게, 잡기 전의 끝에도 붙는다
             val endTick = if (abs(intent.deltaTick) <= abs(draggedEnd - nearestLine)) grabbed.endTick else nearestLine
             state to layer.withNotes(mapOf(intent.index to grabbed.copy(lengthTick = endTick - grabbed.startTick)))
@@ -584,7 +585,7 @@ class MelodyEditViewModel(
         editLayer { layer, state ->
             val source = state.selectedNoteIndices.mapNotNull(layer.notes::getOrNull)
             if (source.isEmpty()) return@editLayer state to layer
-            val offset = duplicateOffsetTick(source, state.score.ticksPerBar)
+            val offset = duplicateOffsetTick(source, state.score)
             val copies = source.map { it.copy(startTick = it.startTick + offset) }
             val notes = layer.notes + copies
             val kept = notes.indicesNotCoveredBy((layer.notes.size until notes.size).toSet())
