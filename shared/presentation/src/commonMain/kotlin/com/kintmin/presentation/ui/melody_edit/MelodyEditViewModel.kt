@@ -209,7 +209,7 @@ class MelodyEditViewModel(
             MelodyEditIntent.OnCloseLayer -> _uiState.update { it.copy(openedLayerIndex = null, selectedNoteIndices = emptySet()) }
 
             is MelodyEditIntent.OnSelectGrid -> _uiState.update { it.copy(grid = intent.grid, newNoteLengthTick = intent.grid.tick) }
-            is MelodyEditIntent.OnPressKey -> holdNote(SoundHolder.Key, intent.midi)
+            is MelodyEditIntent.OnPressKey -> holdNote(SoundHolder.Key, intent.midi.toDouble())
             MelodyEditIntent.OnReleaseKey -> releaseNote(SoundHolder.Key)
             is MelodyEditIntent.OnPressNote -> pressNote(intent.index)
             MelodyEditIntent.OnReleaseNote -> releaseNote(SoundHolder.Note)
@@ -446,7 +446,7 @@ class MelodyEditViewModel(
     private fun pressNote(index: Int) {
         val layer = _uiState.value.openedLayer ?: return
         val note = layer.notes.getOrNull(index) ?: return
-        if (!layer.instrument.isDrums) holdNote(SoundHolder.Note, note.midi)
+        if (!layer.instrument.isDrums) holdNote(SoundHolder.Note, note.pitch)
     }
 
     private fun tapNote(index: Int) {
@@ -502,7 +502,7 @@ class MelodyEditViewModel(
             state.copy(selectedNoteIndices = if (layer.instrument.isDrums) emptySet() else setOf(layer.notes.size)) to
                 layer.copy(notes = layer.notes + note)
         }
-        if (isInserted) strikeNote(midi)
+        if (isInserted) strikeNote(midi.toDouble())
     }
 
     /** 고른 음표를 잡으면 고른 것을 모두, 아니면 그 음표만 잡는다. */
@@ -537,9 +537,9 @@ class MelodyEditViewModel(
             )
         }
         val layer = _uiState.value.openedLayer ?: return
-        val midi = layer.notes.getOrNull(intent.index)?.midi
-        if (midi == null || midi == previousMidi) return
-        if (layer.instrument.isDrums) strikeNote(midi) else holdNote(SoundHolder.Note, midi)
+        val note = layer.notes.getOrNull(intent.index)
+        if (note == null || note.midi == previousMidi) return
+        if (layer.instrument.isDrums) strikeNote(note.pitch) else holdNote(SoundHolder.Note, note.pitch)
     }
 
     private fun dragNoteEnd(intent: MelodyEditIntent.OnDragNoteEnd) {
@@ -786,10 +786,10 @@ class MelodyEditViewModel(
     }
 
     /** 재생 중에는 고친 음표가 이미 곡 안에서 들린다. */
-    private fun holdNote(holder: SoundHolder, midi: Int) {
+    private fun holdNote(holder: SoundHolder, pitch: Double) {
         val instrument = _uiState.value.openedLayer?.instrument ?: return
         if (_uiState.value.isPlaying) return
-        if (soundHolder == holder) melodyPlayer.moveHeldNote(midi) else melodyPlayer.holdNote(instrument, midi)
+        if (soundHolder == holder) melodyPlayer.moveHeldNote(pitch) else melodyPlayer.holdNote(instrument, pitch)
         soundHolder = holder
     }
 
@@ -800,9 +800,9 @@ class MelodyEditViewModel(
     }
 
     /** 짧게 한 번 낸다. */
-    private fun strikeNote(midi: Int) {
+    private fun strikeNote(pitch: Double) {
         soundHolder = null
-        holdNote(SoundHolder.Note, midi)
+        holdNote(SoundHolder.Note, pitch)
         releaseNote(SoundHolder.Note)
     }
 

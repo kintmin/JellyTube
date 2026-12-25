@@ -103,7 +103,7 @@ internal object MelodyScoreJson {
     @Serializable
     private data class StoredLayer(
         val instrument: String? = null,
-        /** `[startTick, lengthTick, midi, velocity]` */
+        /** `[startTick, lengthTick, midi, velocity, cents]`. 벗어나지 않은 음에는 `cents` 가 없다. */
         val notes: List<List<Int>>? = null,
         /** 있으면 음원 레이어이고 [instrument] 와 [notes] 는 없다. */
         val audio: StoredAudio? = null,

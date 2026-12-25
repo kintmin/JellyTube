@@ -11,7 +11,7 @@ class MelodyNoteTouchTest {
     private val kick = 36
 
     private fun List<MelodyNote>.touchedAt(tick: Int, slop: Int = grid) =
-        indexTouchedAt(tick = tick, midi = kick, score = MelodyScore(), gridTick = grid, slopTick = slop)
+        indexTouchedAt(tick = tick, isInRow = { it.midi == kick }, score = MelodyScore(), gridTick = grid, slopTick = slop)
 
     @Test
     fun `음표 사이의 빈칸을 누르면 이웃 음표가 잡히지 않는다`() {

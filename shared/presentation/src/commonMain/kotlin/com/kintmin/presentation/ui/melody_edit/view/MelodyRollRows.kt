@@ -68,6 +68,12 @@ class MelodyRollRowsState(
 
     fun topOf(row: Int): Float = row * rowHeightPx - offsetPx
 
+    /** 건반 사이의 음은 두 줄에 걸친다. */
+    fun topOf(note: MelodyNote): Float = topOf(rowOf(note.midi)) - rowHeightPx * note.cents / 100
+
+    /** [y] 가 [note] 의 줄이나, 걸쳐 그린 자리에 드는가. */
+    fun isOn(note: MelodyNote, y: Float): Boolean = rowAt(y) == rowOf(note.midi) || y - topOf(note) in 0f..<rowHeightPx
+
     fun rowOf(midi: Int): Int = rows.rowOf(midi)
 
     fun rowAt(y: Float): Int = ((y + offsetPx) / rowHeightPx).toInt().coerceIn(rows.indices)

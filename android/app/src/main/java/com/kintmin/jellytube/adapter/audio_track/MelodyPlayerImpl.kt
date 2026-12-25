@@ -41,14 +41,14 @@ internal class MelodyPlayerImpl : MelodyPlayer {
         stream = null
     }
 
-    override fun holdNote(instrument: MelodyInstrument, midi: Int) {
+    override fun holdNote(instrument: MelodyInstrument, pitch: Double) {
         release()
-        val note = HeldNoteSynth(instrument, midi, MelodyStream.SAMPLE_RATE).also { heldNote = it }
+        val note = HeldNoteSynth(instrument, pitch, MelodyStream.SAMPLE_RATE).also { heldNote = it }
         heldSession = Session(note::render, HELD_NOTE_BUFFER_FRAMES, startAtMs = 0)
     }
 
-    override fun moveHeldNote(midi: Int) {
-        heldNote?.moveTo(midi)
+    override fun moveHeldNote(pitch: Double) {
+        heldNote?.moveTo(pitch)
     }
 
     override fun releaseNote() {

@@ -371,8 +371,8 @@ class MelodyEditViewModelTest {
 
         viewModel.sendIntent(MelodyEditIntent.OnPressNote(0))
         viewModel.sendIntent(MelodyEditIntent.OnDragNote(index = 0, deltaTick = 0, deltaRow = -1))
-        verify { melodyPlayer.holdNote(MelodyInstrument.LEAD, 60) }
-        verify { melodyPlayer.moveHeldNote(viewModel.notes.single().midi) }
+        verify { melodyPlayer.holdNote(MelodyInstrument.LEAD, 60.0) }
+        verify { melodyPlayer.moveHeldNote(viewModel.notes.single().pitch) }
         verify(exactly = 0) { melodyPlayer.releaseNote() }
 
         viewModel.sendIntent(MelodyEditIntent.OnReleaseNote)
@@ -405,7 +405,22 @@ class MelodyEditViewModelTest {
 
         viewModel.sendIntent(MelodyEditIntent.OnDragNote(index = 0, deltaTick = 0, deltaRow = -1))
 
-        verify { melodyPlayer.holdNote(MelodyInstrument.LEAD, viewModel.notes.single().midi) }
+        verify { melodyPlayer.holdNote(MelodyInstrument.LEAD, viewModel.notes.single().pitch) }
+    }
+
+    @Test
+    fun `건반 사이의 음은 누르면 그 높이로 들리고, 끌어 옮겨도 벗어난 만큼을 지킨다`() {
+        val note = MelodyNote(0, beat, 60, cents = 50)
+        storedScore = MelodyScore(layers = listOf(MelodyNoteLayer(MelodyInstrument.LEAD, listOf(note))))
+        val viewModel = viewModel()
+        viewModel.sendIntent(MelodyEditIntent.OnOpenLayer(0))
+
+        viewModel.sendIntent(MelodyEditIntent.OnPressNote(0))
+        viewModel.sendIntent(MelodyEditIntent.OnDragNote(index = 0, deltaTick = 0, deltaRow = -1))
+
+        verify { melodyPlayer.holdNote(MelodyInstrument.LEAD, 60.5) }
+        verify { melodyPlayer.moveHeldNote(61.5) }
+        assertEquals(listOf(note.copy(midi = 61)), viewModel.notes)
     }
 
     @Test

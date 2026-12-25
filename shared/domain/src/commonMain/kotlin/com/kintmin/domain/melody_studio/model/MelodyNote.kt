@@ -1,13 +1,17 @@
 package com.kintmin.domain.melody_studio.model
 
-/** 위치와 길이를 박 단위로 갖는다. BPM 이 바뀌어도 값은 그대로다. */
+/** 위치와 길이를 박 단위로 갖는다. BPM 이 바뀌어도 값은 그대로다. [cents] 는 [midi] 건반에서 벗어난 만큼으로, 반음이 100 이다. */
 data class MelodyNote(
     val startTick: Int,
     val lengthTick: Int,
     val midi: Int,
     val velocity: Int = DEFAULT_VELOCITY,
+    val cents: Int = 0,
 ) {
     val endTick: Int get() = startTick + lengthTick
+
+    /** 건반 번호로 잰 높이. 건반 사이의 음은 소수다. */
+    val pitch: Double get() = midi + cents / 100.0
 
     companion object {
         /** 4분음표를 16분음표와 셋잇단음표 양쪽으로 나누어떨어지게 하는 값이다. */

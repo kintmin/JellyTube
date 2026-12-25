@@ -65,7 +65,7 @@ internal suspend fun PointerInputScope.melodyRollGestures(
 
     fun noteAt(position: Offset): Int? = notes().indexTouchedAt(
         tick = tickAt(position.x),
-        midi = rowsState.midiAt(position.y),
+        isInRow = { rowsState.isOn(it, position.y) },
         score = score(),
         gridTick = gridTick(),
         slopTick = score().tickAt((NOTE_TOUCH_SLOP_X.toPx() * viewport.msPerPx).toLong()),
@@ -175,13 +175,19 @@ internal suspend fun PointerInputScope.melodyRollGestures(
  * 누른 자리의 음표. 넓혀 보는 [slopTick] 은 음표가 걸친 칸을 넘지 않는다. 넘으면 옆의 빈칸을 눌러도 찍히지 않고,
  * 누르면 지우는 드럼은 이웃이 지워진다. 축소해서 칸이 [slopTick] 보다 좁으면 칸을 가려 누를 수 없으므로 음표를 먼저 본다.
  */
-internal fun List<MelodyNote>.indexTouchedAt(tick: Int, midi: Int, score: MelodyScore, gridTick: Int, slopTick: Int): Int? {
+internal fun List<MelodyNote>.indexTouchedAt(
+    tick: Int,
+    isInRow: (MelodyNote) -> Boolean,
+    score: MelodyScore,
+    gridTick: Int,
+    slopTick: Int,
+): Int? {
     val isCellPressable = gridTick >= slopTick
     return withIndex()
         .filter { (_, note) ->
             val cellStart = if (isCellPressable) score.gridCellAt(note.startTick, gridTick).first else 0
             val cellEnd = if (isCellPressable) score.gridCellAt(note.endTick - 1, gridTick).last + 1 else Int.MAX_VALUE
-            note.midi == midi &&
+            isInRow(note) &&
                 tick >= maxOf(note.startTick - slopTick, cellStart) &&
                 tick < minOf(note.endTick + slopTick, cellEnd)
         }

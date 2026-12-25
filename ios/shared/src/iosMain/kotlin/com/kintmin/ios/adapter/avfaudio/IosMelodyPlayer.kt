@@ -56,11 +56,11 @@ internal class IosMelodyPlayer : MelodyPlayer {
         stream = null
     }
 
-    override fun holdNote(instrument: MelodyInstrument, midi: Int) {
+    override fun holdNote(instrument: MelodyInstrument, pitch: Double) {
         release()
         // 활성화해야 지금 쓰는 출력의 지연을 읽을 수 있다
         activateAudioSession()
-        val note = HeldNoteSynth(instrument, midi, MelodyStream.SAMPLE_RATE).also { heldNote = it }
+        val note = HeldNoteSynth(instrument, pitch, MelodyStream.SAMPLE_RATE).also { heldNote = it }
         // 완료 콜백은 소리가 나온 뒤에 온다. 블루투스처럼 늦게 나오는 출력이면 그만큼 더 넘겨 두어야 끊기지 않는다.
         val latencyFrames = (AVAudioSession.sharedInstance().outputLatency * MelodyStream.SAMPLE_RATE).toInt()
         heldSession = Session(
@@ -71,8 +71,8 @@ internal class IosMelodyPlayer : MelodyPlayer {
         )
     }
 
-    override fun moveHeldNote(midi: Int) {
-        heldNote?.moveTo(midi)
+    override fun moveHeldNote(pitch: Double) {
+        heldNote?.moveTo(pitch)
     }
 
     override fun releaseNote() {

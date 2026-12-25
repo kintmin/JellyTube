@@ -192,7 +192,7 @@ private fun RollCanvas(
             val left = viewport.xOf(data.score.msOf(note.startTick))
             val right = viewport.xOf(data.score.msOf(note.endTick))
             if (right < 0 || left > size.width) return@forEachIndexed
-            val topLeft = Offset(left, rowsState.topOf(rowsState.rowOf(note.midi)) + inset)
+            val topLeft = Offset(left, rowsState.topOf(note) + inset)
             // 붙은 음표가 한 덩어리로 보이지 않게 뒤를 조금 비운다
             val barSize = Size((right - left - 1.dp.toPx()).coerceAtLeast(2f), rowHeight - inset * 2)
             val corner = CornerRadius(4.dp.toPx())

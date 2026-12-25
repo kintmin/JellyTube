@@ -17,10 +17,10 @@ internal class ChipSynth(
     bpm: Double,
     private val sampleRate: Int,
 ) {
-    private class TimedNote(val startFrame: Long, val endFrame: Long, val midi: Int, val velocity: Int)
+    private class TimedNote(val startFrame: Long, val endFrame: Long, val pitch: Double, val velocity: Int)
 
     private val notes = notes
-        .map { TimedNote(tickToFrame(it.startTick, bpm, sampleRate), tickToFrame(it.endTick, bpm, sampleRate), it.midi, it.velocity) }
+        .map { TimedNote(tickToFrame(it.startTick, bpm, sampleRate), tickToFrame(it.endTick, bpm, sampleRate), it.pitch, it.velocity) }
         .sortedBy { it.startFrame }
 
     private val voices = Array(VOICE_COUNT) { ChipVoice(patch, sampleRate) }
@@ -69,10 +69,10 @@ internal class ChipSynth(
         }
     }
 
-    /** 악보와 따로 [midi] 를 울린다. 울리던 음은 놓는다. null 이면 놓기만 한다. */
-    fun hold(midi: Int?) {
+    /** 악보와 따로 [pitch] 를 울린다. 울리던 음은 놓는다. null 이면 놓기만 한다. */
+    fun hold(pitch: Double?) {
         for (voice in voices) voice.noteOff()
-        if (midi != null) voices[freeVoice()].noteOn(midi, MelodyNote.DEFAULT_VELOCITY)
+        if (pitch != null) voices[freeVoice()].noteOn(pitch, MelodyNote.DEFAULT_VELOCITY)
     }
 
     val isSilent: Boolean get() = voices.none { it.isActive }
@@ -89,7 +89,7 @@ internal class ChipSynth(
         while (nextNote < notes.size && notes[nextNote].startFrame <= frame) {
             val note = notes[nextNote++]
             val voice = freeVoice()
-            voices[voice].noteOn(note.midi, note.velocity)
+            voices[voice].noteOn(note.pitch, note.velocity)
             voiceNotes[voice] = note
         }
         var mix = 0.0

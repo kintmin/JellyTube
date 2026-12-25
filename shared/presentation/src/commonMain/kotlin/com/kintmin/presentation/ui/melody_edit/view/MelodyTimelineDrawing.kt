@@ -58,7 +58,7 @@ internal fun DrawScope.drawGhostNotes(
         layer.notes.forEach { note ->
             val left = viewport.xOf(score.msOf(note.startTick))
             val right = viewport.xOf(score.msOf(note.endTick))
-            val top = rowsState.topOf(rowsState.rowOf(note.midi)) + inset
+            val top = rowsState.topOf(note) + inset
             val barSize = Size((right - left - 1.dp.toPx()).coerceAtLeast(2f), rowsState.rowHeightPx - inset * 2)
             if (right < 0 || left > size.width || top > size.height || top + barSize.height < 0) return@forEach
             drawRoundRect(color, Offset(left, top), barSize, corner)
