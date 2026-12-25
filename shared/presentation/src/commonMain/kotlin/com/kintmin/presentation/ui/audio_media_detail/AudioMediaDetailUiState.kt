@@ -38,6 +38,8 @@ data class AudioMediaDetailUiState(
     val deviceAudioState: DeviceAudioState? = null,
     /** 비밀 곡과 이미 기기 원본을 가리키는 곡은 옮기지 않는다. */
     val canMoveToDevice: Boolean = false,
+    /** 옮기기가 끝나면 앱 파일이 지워져, 그 파일을 넘기는 동작을 막는다. */
+    val isMovingToDevice: Boolean = false,
     val isSecret: Boolean = false,
     /** 멜로디 만들기로 만든 곡일 때만 값이 있다. */
     val melodyProjectId: Int? = null,

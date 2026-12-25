@@ -111,6 +111,7 @@ class AudioMediaDetailViewModel constructor(
             audioFileFormat = audioFileExt?.ifEmpty { null } ?: state.audioFileFormat,
             audioFileSizeText = audioFileSizeText,
             canMoveToDevice = state.canMoveToDevice && !isMovingToDevice,
+            isMovingToDevice = isMovingToDevice,
             isAudioEditSaving = isAudioEditSaving,
             melodyProjectId = melodyProjectId,
             playCount = listening.playCount,

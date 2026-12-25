@@ -366,6 +366,7 @@ fun AudioMediaDetailScreen(
                         AudioMediaActionRowView(
                             icon = Icons.Rounded.Share,
                             title = "공유하기",
+                            enabled = !data.isMovingToDevice,
                             onClick = { sendIntent(AudioMediaDetailIntent.OnClickShare) },
                         )
 
