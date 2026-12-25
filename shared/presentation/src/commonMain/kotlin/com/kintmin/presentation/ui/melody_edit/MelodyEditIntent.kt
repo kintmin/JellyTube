@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.melody_edit
 
 import com.kintmin.domain.audio_edit.model.AudioEditTimeline
 import com.kintmin.domain.chord_studio.model.ChordPerformance
+import com.kintmin.domain.chord_studio.model.NoteVariation
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.presentation.mvi.ThrottledIntent
 
@@ -44,6 +45,17 @@ sealed interface MelodyEditIntent {
     data object OnSelectionBoxEnded : MelodyEditIntent
     data object OnClickDeleteNotes : MelodyEditIntent
     data object OnClickDuplicateNotes : MelodyEditIntent
+
+    /** 고른 음표를 통째로 바꿔 들어 보러 간다. */
+    data object OnClickVaryNotes : MelodyEditIntent
+
+    /** 레이어의 음표를 모두 바꿔 들어 보러 간다. */
+    data class OnClickVaryLayer(val index: Int) : MelodyEditIntent
+
+    /** 바꾸면 어떤 소리가 되는지 들려준다. 울리고 있는 것이면 멈춘다. */
+    data class OnClickVariation(val variation: NoteVariation) : MelodyEditIntent
+    data class OnChooseVariation(val variation: NoteVariation) : MelodyEditIntent
+    data object OnDismissVariations : MelodyEditIntent
 
     /** 복제하거나 붙인 것이 보이게 화면을 옮겼다. 비워야 같은 자리에 다시 복제해도 또 옮긴다. */
     data object OnAddedNotesShown : MelodyEditIntent

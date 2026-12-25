@@ -30,6 +30,13 @@ data class MelodyScore(
 
     fun tickAt(ms: Long): Int = (ms * bpm * TICKS_PER_BEAT / 60_000L).toInt()
 
+    /** 앞부분만 들려줄 때 쓴다. 멈추는 때가 조금 늦어도 뒤의 음이 새어 나오지 않는다. */
+    fun withoutNotesFrom(tick: Int): MelodyScore = copy(
+        layers = layers.map { layer ->
+            if (layer is MelodyNoteLayer) layer.copy(notes = layer.notes.filter { it.startTick < tick }) else layer
+        },
+    )
+
     companion object {
         const val DEFAULT_BPM = 120
         const val MAX_LAYER_COUNT = 8

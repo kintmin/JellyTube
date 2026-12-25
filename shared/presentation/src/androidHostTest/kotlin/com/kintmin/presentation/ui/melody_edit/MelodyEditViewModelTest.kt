@@ -11,6 +11,7 @@ import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.NoteVariation
 import com.kintmin.domain.chord_studio.rule.performChords
 import com.kintmin.domain.chord_studio.rule.replacing
 import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
@@ -967,6 +968,141 @@ class MelodyEditViewModelTest {
         viewModel.sendIntent(MelodyEditIntent.OnPasteChords(chords))
 
         assertEquals(pasted + audio, viewModel.uiState.value.score.layers)
+    }
+
+    /** 마디마다 네 박씩 올라가는 멜로디. */
+    private val rising = MelodyNoteLayer(
+        MelodyInstrument.LEAD,
+        List(12) { MelodyNote(it * beat, beat, listOf(60, 62, 64, 65)[it % 4] + it / 4 * 2) },
+    )
+    private var playedScore: MelodyScore? = null
+    private var playedFromMs = 0L
+
+    /** 튼 것을 적어 두고, 멈출 때까지 울린다. */
+    private fun recordPlaying() {
+        every { melodyPlayer.play(any(), any(), any()) } answers {
+            playedScore = firstArg()
+            playedFromMs = secondArg()
+            every { melodyPlayer.isPlaying } returns true
+            every { melodyPlayer.currentPositionMs } returns playedFromMs
+        }
+        every { melodyPlayer.pause() } answers { every { melodyPlayer.isPlaying } returns false }
+    }
+
+    private fun MelodyScore.notesIn(range: IntRange): List<MelodyNote> =
+        (layers.first() as MelodyNoteLayer).notes.filter { it.startTick in range }.sortedBy { it.startTick }
+
+    /** 둘째 마디의 음표를 골라 바꿔 들어 보러 간다. */
+    private fun varyingSecondBar() = viewModel().apply {
+        sendIntent(MelodyEditIntent.OnOpenLayer(0))
+        selectBox(ticks = bar + 1 until 2 * bar, rows = 0..200)
+        sendIntent(MelodyEditIntent.OnClickVaryNotes)
+    }
+
+    @Test
+    fun `고른 음표를 바꿔 들어 보면 그 마디만 들려주고, 고르기 전에는 악보를 고치지 않는다`() {
+        storedScore = MelodyScore(layers = listOf(rising))
+        recordPlaying()
+        val viewModel = varyingSecondBar()
+        fun sounding() = viewModel.uiState.value.varying?.sounding
+
+        viewModel.sendIntent(MelodyEditIntent.OnClickVariation(NoteVariation.RETROGRADE))
+        val heard = checkNotNull(playedScore)
+        assertEquals(storedScore.msOf(bar), playedFromMs)
+        assertEquals(listOf(67, 66, 64, 62), heard.notesIn(bar until 2 * bar).map { it.midi })
+        assertEquals(emptyList<MelodyNote>(), heard.notesIn(2 * bar until 3 * bar))
+        assertEquals(NoteVariation.RETROGRADE, sounding())
+
+        viewModel.sendIntent(MelodyEditIntent.OnClickVariation(NoteVariation.OCTAVE_UP))
+        assertEquals(NoteVariation.OCTAVE_UP, sounding())
+        assertEquals(listOf(74, 76, 78, 79), playedScore?.notesIn(bar until 2 * bar)?.map { it.midi })
+
+        viewModel.sendIntent(MelodyEditIntent.OnClickVariation(NoteVariation.OCTAVE_UP))
+        assertEquals(null, sounding())
+        assertEquals(false, melodyPlayer.isPlaying)
+        assertEquals(storedScore, viewModel.uiState.value.score)
+    }
+
+    @Test
+    fun `바꿔 듣던 것은 고른 마디가 끝나거나, 닫거나, 화면이 가려지면 멈춘다`() {
+        storedScore = MelodyScore(layers = listOf(rising))
+        recordPlaying()
+        listOf<(MelodyEditViewModel) -> Unit>(
+            {
+                every { melodyPlayer.currentPositionMs } returns storedScore.msOf(2 * bar)
+                dispatcher.scheduler.advanceTimeBy(1_000)
+            },
+            { it.sendIntent(MelodyEditIntent.OnDismissVariations) },
+            { it.sendIntent(MelodyEditIntent.OnStop) },
+        ).forEach { leave ->
+            val viewModel = varyingSecondBar()
+            viewModel.sendIntent(MelodyEditIntent.OnClickVariation(NoteVariation.RETROGRADE))
+            dispatcher.scheduler.advanceTimeBy(1_000)
+            assertEquals(true, melodyPlayer.isPlaying)
+
+            leave(viewModel)
+
+            assertEquals(false, melodyPlayer.isPlaying)
+            assertEquals(null, viewModel.uiState.value.varying?.sounding)
+        }
+    }
+
+    @Test
+    fun `고르면 들은 그대로 그 음표만 바뀐 채 골라져 있고, 한 번에 되돌아간다`() {
+        storedScore = MelodyScore(layers = listOf(rising))
+        recordPlaying()
+        val viewModel = varyingSecondBar()
+        viewModel.sendIntent(MelodyEditIntent.OnClickVariation(NoteVariation.DIMINUTION))
+        val heard = playedScore?.notesIn(0 until 2 * bar)
+
+        viewModel.sendIntent(MelodyEditIntent.OnChooseVariation(NoteVariation.DIMINUTION))
+
+        val state = viewModel.uiState.value
+        val changed = state.selectedNoteIndices.map(viewModel.notes::get)
+        assertEquals(null, state.varying)
+        assertEquals(false, melodyPlayer.isPlaying)
+        assertEquals(heard, state.score.notesIn(0 until 2 * bar))
+        assertEquals(state.score.notesIn(bar until 2 * bar), changed.sortedBy { it.startTick })
+        assertEquals(rising.notes.filter { it.startTick >= 2 * bar }, state.score.notesIn(2 * bar until 3 * bar))
+
+        viewModel.sendIntent(MelodyEditIntent.OnClickUndo)
+        assertEquals(storedScore, viewModel.uiState.value.score)
+    }
+
+    @Test
+    fun `레이어를 통째로 바꿀 때는 재생선이 있는 마디부터 들려주고, 고른 뒤에도 목록에 머문다`() {
+        storedScore = MelodyScore(layers = listOf(rising))
+        recordPlaying()
+        val viewModel = viewModel()
+        viewModel.sendIntent(MelodyEditIntent.OnSeek(storedScore.msOf(bar) + 100))
+
+        viewModel.sendIntent(MelodyEditIntent.OnClickVaryLayer(0))
+        viewModel.sendIntent(MelodyEditIntent.OnClickVariation(NoteVariation.OCTAVE_UP))
+        assertEquals(storedScore.msOf(bar), playedFromMs)
+
+        viewModel.sendIntent(MelodyEditIntent.OnChooseVariation(NoteVariation.OCTAVE_UP))
+        assertEquals(rising.notes.map { it.midi + 12 }, viewModel.uiState.value.score.notesIn(0 until 3 * bar).map { it.midi })
+        assertEquals(null, viewModel.uiState.value.openedLayerIndex)
+        assertEquals(emptySet<Int>(), viewModel.uiState.value.selectedNoteIndices)
+    }
+
+    @Test
+    fun `바꿔 듣는 사이 가져온 음원과 붙인 화음의 흐름은 고른 뒤에도 남는다`() {
+        val audio = MelodyAudioLayer.initial(MelodyMaterial.AppAudio(1), 10_000)
+        val viewModel = viewModel()
+        viewModel.sendIntent(MelodyEditIntent.OnClickAddChords)
+        viewModel.sendIntent(MelodyEditIntent.OnPasteChords(chords))
+        val pasted = viewModel.uiState.value.score
+        viewModel.sendIntent(MelodyEditIntent.OnPickAudioFiles(listOf("content://picked")))
+        viewModel.sendIntent(MelodyEditIntent.OnClickVaryLayer(0))
+        pickedFile.complete(audio)
+
+        viewModel.sendIntent(MelodyEditIntent.OnChooseVariation(NoteVariation.TOP_ONLY))
+
+        val score = viewModel.uiState.value.score
+        assertEquals(1, score.notesIn(0 until bar).size)
+        assertEquals(pasted.layers.drop(1) + audio, score.layers.drop(1))
+        assertEquals(pasted.chordSections, score.chordSections)
     }
 
     @Test

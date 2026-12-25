@@ -4,6 +4,8 @@ import com.kintmin.domain.audio_edit.model.AudioEditTimeline
 import com.kintmin.domain.audio_edit.model.AudioWaveform
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordRole
+import com.kintmin.domain.chord_studio.model.NoteVariation
+import com.kintmin.domain.chord_studio.model.VariedNotes
 import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyMaterial
@@ -30,6 +32,8 @@ data class MelodyEditUiState(
     val openedLayerIndex: Int? = null,
     val selectedNoteIndices: Set<Int> = emptySet(),
     val selectionBox: MelodySelectionBox? = null,
+    /** 음표를 통째로 바꿔 들어 보는 동안에만 있다. */
+    val varying: VaryingNotes? = null,
     /** 방금 복제하거나 붙인 자리. 화면 밖이면 그리로 옮겨 보인다. */
     val addedTicks: IntRange? = null,
     val grid: MelodyGrid = MelodyGrid.Eighth,
@@ -135,6 +139,15 @@ data class MelodyEditUiState(
             val usedBars = (score.tickAt(score.endMs) + score.ticksPerBar - 1) / score.ticksPerBar
             return score.msOf(maxOf(usedBars + SPARE_BARS, MIN_BARS) * score.ticksPerBar)
         }
+
+    /** [layerIndex] 번 레이어의 [indices] 를 [options] 로 바꿔 [ticks] 동안 들려준다. */
+    data class VaryingNotes(
+        val layerIndex: Int,
+        val indices: Set<Int>,
+        val ticks: IntRange,
+        val options: Map<NoteVariation, VariedNotes>,
+        val sounding: NoteVariation? = null,
+    )
 
     companion object {
         private const val SPARE_BARS = 4

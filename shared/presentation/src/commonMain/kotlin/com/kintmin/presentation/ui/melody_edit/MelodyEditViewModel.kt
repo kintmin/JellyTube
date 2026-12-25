@@ -7,10 +7,12 @@ import androidx.navigation.toRoute
 import com.kintmin.domain.audio_edit.model.AudioEditTimeline
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
 import com.kintmin.domain.chord_studio.model.ChordPerformance
+import com.kintmin.domain.chord_studio.model.NoteVariation
 import com.kintmin.domain.chord_studio.rule.chordPlacementAt
 import com.kintmin.domain.chord_studio.rule.place
 import com.kintmin.domain.chord_studio.rule.reopening
 import com.kintmin.domain.chord_studio.rule.trackingChordsFrom
+import com.kintmin.domain.chord_studio.rule.variationsOf
 import com.kintmin.domain.chord_studio.rule.withoutLayer
 import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
 import com.kintmin.domain.melody_studio.model.MelodyLayer
@@ -105,6 +107,9 @@ class MelodyEditViewModel(
     /** 재생하다가 듣는 자리를 끄는 중. 손을 떼면 그 자리부터 이어 튼다. */
     private var isSeekingWhilePlaying = false
     private var autoSave: Job? = null
+
+    /** 바꿔 들려주는 것이 고른 자리의 끝에 닿으면 멈춘다. */
+    private var variationFollower: Job? = null
 
     /** 먼저 맡긴 옛 악보가 나중에 써지지 않게 한다. */
     private val autoSaveMutex = Mutex()
@@ -236,6 +241,29 @@ class MelodyEditViewModel(
             MelodyEditIntent.OnClickDuplicateNotes -> duplicateNotes()
             MelodyEditIntent.OnAddedNotesShown -> _uiState.update { it.copy(addedTicks = null) }
 
+            MelodyEditIntent.OnClickVaryNotes -> {
+                releaseAll()
+                val state = _uiState.value
+                startVarying(state.openedLayerIndex ?: return, state.selectedNoteIndices, fromTick = 0)
+            }
+
+            is MelodyEditIntent.OnClickVaryLayer -> {
+                releaseAll()
+                val state = _uiState.value
+                val notes = (state.score.layers.getOrNull(intent.index) as? MelodyNoteLayer)?.notes ?: return
+                // 긴 레이어를 처음부터 들으면 바꾸려던 데까지 한참 기다린다.
+                startVarying(intent.index, notes.indices.toSet(), fromTick = state.score.tickAt(state.positionMs))
+            }
+
+            is MelodyEditIntent.OnClickVariation ->
+                if (_uiState.value.varying?.sounding == intent.variation) stopVariation() else playVariation(intent.variation)
+
+            is MelodyEditIntent.OnChooseVariation -> chooseVariation(intent.variation)
+            MelodyEditIntent.OnDismissVariations -> {
+                stopVariation()
+                _uiState.update { it.copy(varying = null) }
+            }
+
             MelodyEditIntent.OnClickAddChords -> openChords()
             is MelodyEditIntent.OnClickChord -> reopenChords(intent.sectionIndex, intent.link)
             is MelodyEditIntent.OnPasteChords -> pasteChords(intent.chords)
@@ -295,6 +323,7 @@ class MelodyEditViewModel(
 
             MelodyEditIntent.OnStop -> {
                 if (_uiState.value.isPlaying) pause()
+                stopVariation()
                 soundHolder?.let(::releaseNote)
                 store()
             }
@@ -563,6 +592,53 @@ class MelodyEditViewModel(
                 selectedNoteIndices = (kept.size - copies.size until kept.size).toSet(),
                 addedTicks = copies.minOf { it.startTick }..copies.maxOf { it.endTick },
             ) to layer.copy(notes = kept.map(notes::get))
+        }
+    }
+
+    /** 들려줄 자리는 음표들이 있는 마디다. [fromTick] 이 그 안이면 거기서부터다. */
+    private fun startVarying(layerIndex: Int, indices: Set<Int>, fromTick: Int) = _uiState.update { state ->
+        val score = state.score
+        val notes = (score.layers[layerIndex] as MelodyNoteLayer).notes.filterIndexed { index, _ -> index in indices }
+        if (notes.isEmpty()) return@update state
+        val bar = score.ticksPerBar
+        val firstTick = notes.minOf { it.startTick } / bar * bar
+        val endTick = (notes.maxOf { it.endTick } + bar - 1) / bar * bar
+        val startTick = if (fromTick in firstTick until endTick) fromTick / bar * bar else firstTick
+        state.copy(
+            varying = MelodyEditUiState.VaryingNotes(layerIndex, indices, startTick until endTick, score.variationsOf(layerIndex, indices)),
+        )
+    }
+
+    private fun playVariation(variation: NoteVariation) {
+        stopVariation()
+        val varying = _uiState.value.varying ?: return
+        val score = varying.options[variation]?.score ?: return
+        if (playbackController.isPlaying) playbackController.pause()
+        val endTick = varying.ticks.last + 1
+        melodyPlayer.play(score.withoutNotesFrom(endTick), score.msOf(varying.ticks.first), materialLoader::pcmOf)
+        _uiState.update { it.copy(varying = varying.copy(sounding = variation)) }
+        variationFollower = viewModelScope.launch {
+            while (melodyPlayer.isPlaying && (melodyPlayer.currentPositionMs ?: 0) < score.msOf(endTick)) delay(POSITION_POLLING_INTERVAL)
+            stopVariation()
+        }
+    }
+
+    private fun stopVariation() {
+        val varying = _uiState.value.varying ?: return
+        if (varying.sounding == null) return
+        melodyPlayer.pause()
+        _uiState.update { it.copy(varying = varying.copy(sounding = null)) }
+        variationFollower?.cancel()
+    }
+
+    private fun chooseVariation(variation: NoteVariation) {
+        stopVariation()
+        val (layerIndex, indices) = _uiState.value.varying ?: return
+        _uiState.update { it.copy(varying = null) }
+        edit { state ->
+            // 들어 보는 사이 가져오던 음원이 레이어로 더해졌을 수 있다.
+            val (score, varied) = state.score.variationsOf(layerIndex, indices)[variation] ?: return@edit state
+            state.copy(score = score, selectedNoteIndices = if (layerIndex == state.openedLayerIndex) varied else emptySet())
         }
     }
 

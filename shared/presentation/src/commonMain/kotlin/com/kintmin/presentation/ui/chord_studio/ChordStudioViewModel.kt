@@ -605,7 +605,6 @@ class ChordStudioViewModel(
             ?: placed?.endTick
         val startAtMs = score.msOf(startTick)
         val endAtMs = endTick?.let(score::msOf) ?: Long.MAX_VALUE
-        // 멈추는 때가 조금 늦어도 다음 마디의 음이 새어 나오지 않게 미리 뺀다.
         melodyPlayer.play(endTick?.let { score.withoutNotesFrom(it) } ?: score, startAtMs, pcmOf)
         heardSample = sample
         soundingFollower = viewModelScope.launch {
@@ -640,12 +639,6 @@ class ChordStudioViewModel(
                 layer !is MelodyNoteLayer || layer == song.layers.getOrNull(index) -> layer
                 else -> layer.copy(isMuted = false, volume = if (layer.volume > 0f) layer.volume else 1f)
             }
-        },
-    )
-
-    private fun MelodyScore.withoutNotesFrom(tick: Int) = copy(
-        layers = layers.map { layer ->
-            if (layer is MelodyNoteLayer) layer.copy(notes = layer.notes.filter { it.startTick < tick }) else layer
         },
     )
 
