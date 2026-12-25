@@ -157,7 +157,7 @@ fun MelodyEditScreen(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             DetailTopAppBar(
-                title = openedLayer?.let(data::titleOf) ?: data.name,
+                title = data.openedLayerIndex?.takeIf { openedLayer != null }?.let(data::titleOf) ?: data.name,
                 overline = if (openedLayer != null) data.name else null,
                 onClickBack = { if (openedLayer != null) sendIntent(MelodyEditIntent.OnCloseLayer) else navigateToBack() },
                 expandedHeight = if (isCompactHeight) JellyTubeTopAppBarDefaults.compactHeight else JellyTubeTopAppBarDefaults.height,

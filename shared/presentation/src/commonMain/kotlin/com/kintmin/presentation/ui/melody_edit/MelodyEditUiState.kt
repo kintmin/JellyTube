@@ -3,9 +3,9 @@ package com.kintmin.presentation.ui.melody_edit
 import com.kintmin.domain.audio_edit.model.AudioEditTimeline
 import com.kintmin.domain.audio_edit.model.AudioWaveform
 import com.kintmin.domain.chord_studio.model.ChordPlacement
+import com.kintmin.domain.chord_studio.model.ChordRole
 import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
-import com.kintmin.domain.melody_studio.model.MelodyLayer
 import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
@@ -85,13 +85,24 @@ data class MelodyEditUiState(
     val canSplit: Boolean get() = selectedAudioLayer?.timeline?.canSplit(positionMs) == true
     val canMerge: Boolean get() = selectedAudioLayer?.timeline?.canMerge(positionMs) == true
 
-    fun titleOf(layer: MelodyLayer): String = when (layer) {
-        is MelodyNoteLayer -> layer.instrument.label
+    fun titleOf(index: Int): String = when (val layer = score.layers[index]) {
+        is MelodyNoteLayer -> roleOf(index)?.label ?: layer.instrument.label
         is MelodyAudioLayer -> when {
             problemOf(layer) == MelodyAudioProblem.Disconnected -> "끊긴 음원"
             else -> materials[layer.material]?.title?.ifBlank { null } ?: "음원"
         }
     }
+
+    /** 붙인 화음에서 [index] 번 레이어가 맡은 일. 소리로 부르면 반주를 치는 레이어가 "멜로디" 가 된다. */
+    private fun roleOf(index: Int): ChordRole? =
+        score.chordSections.flatMap { it.parts }.filter { it.layerIndex == index }.map { it.role }.distinct().singleOrNull()
+
+    private val ChordRole.label: String
+        get() = when (this) {
+            ChordRole.CHORDS -> "반주"
+            ChordRole.BASS -> MelodyInstrument.BASS.label
+            ChordRole.TUNE -> MelodyInstrument.LEAD.label
+        }
 
     fun waveformOf(layer: MelodyAudioLayer): AudioWaveform = materials[layer.material]?.waveform ?: AudioWaveform.EMPTY
 
