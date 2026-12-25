@@ -17,6 +17,6 @@ internal val ChordStyle.exampleDescription: String
         ChordGenre.POP -> "장3화음과 단3화음을 1도, 5도, 6도, 4도로 잇고, 3-3-2 리듬으로 칩니다."
         ChordGenre.BALLAD -> "애드나인과 서스포, 장7화음을 1도, 5도, 6도, 4도로 잇고, 천천히 오르내립니다."
         ChordGenre.ROCK -> "3도를 뺀 파워 코드로 반음 내린 7도까지 내려갔다 돌아오고, 빠르게 두드립니다."
-        ChordGenre.SOUL -> "단9화음과 13화음으로 도리아의 1도와 4도를 오가고, 박 사이로 당겨 칩니다."
+        ChordGenre.SOUL -> "단9화음과 13화음으로 도리아의 1도와 4도를 오가고, 엇박으로 칩니다."
         ChordGenre.SCREEN -> "9도를 더한 단3화음을 먼 조로 건너뛰고, 같은 모양을 되풀이합니다."
     }

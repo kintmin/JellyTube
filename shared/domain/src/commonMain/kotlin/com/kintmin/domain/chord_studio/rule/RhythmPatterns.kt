@@ -3,7 +3,7 @@ package com.kintmin.domain.chord_studio.rule
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 
 /** 베이스는 박에, 화음은 박과 박 사이에 친다. */
-internal fun VoicedProgression.syncopation() = eachChord { chord ->
+internal fun VoicedProgression.offBeat() = eachChord { chord ->
     beats.forEach { (start, length) ->
         playBass(start, EIGHTH, chord.bass, STRONG)
         for (offBeat in EIGHTH until length step EIGHTH) play(start + offBeat, EIGHTH, chord.upper, ACCENT)

@@ -19,8 +19,8 @@ class RhythmPatternsTest {
     private val List<MelodyNote>.accents: List<Int> get() = filter { it.velocity == ACCENT }.starts
 
     @Test
-    fun `당겨 치기는 화음이 박이 아니라 박 사이에 들어간다`() {
-        assertTrue(voices.syncopation().upper.all { it.startTick % BEAT == EIGHTH })
+    fun `엇박으로 치면 화음이 박이 아니라 박 사이에 들어간다`() {
+        assertTrue(voices.offBeat().upper.all { it.startTick % BEAT == EIGHTH })
     }
 
     @Test

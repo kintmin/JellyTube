@@ -128,8 +128,8 @@ private val ChordPattern.styleReasons: Map<ChordStyle, String>
         ChordPattern.CHACONNE -> mapOf(
             BAROQUE to "바흐의 바이올린 샤콘이 네 마디 틀을 250마디 넘게 되풀이하며 변주합니다.",
         )
-        ChordPattern.SYNCOPATION -> mapOf(
-            JAZZ to "래그타임의 당김음을 재즈가 이어받았습니다.",
+        ChordPattern.OFF_BEAT -> mapOf(
+            JAZZ to "래그타임의 왼손이 박에는 베이스를, 박과 박 사이에는 화음을 짚습니다.",
             SOUL to "리듬 기타가 박 사이를 짧게 끊어 칩니다.",
         )
         ChordPattern.SWING -> mapOf(

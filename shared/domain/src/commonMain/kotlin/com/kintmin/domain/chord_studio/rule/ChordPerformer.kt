@@ -219,7 +219,7 @@ private fun VoicedProgression.play(pattern: ChordPattern): Phrase = when (patter
     ChordPattern.FRAGMENTATION -> fragmentation()
     ChordPattern.SEQUENCE -> sequence()
     ChordPattern.CHACONNE -> chaconne()
-    ChordPattern.SYNCOPATION -> syncopation()
+    ChordPattern.OFF_BEAT -> offBeat()
     ChordPattern.SWING -> swing()
     ChordPattern.TRESILLO -> tresillo()
     ChordPattern.COMPOUND_METER -> compoundMeter()

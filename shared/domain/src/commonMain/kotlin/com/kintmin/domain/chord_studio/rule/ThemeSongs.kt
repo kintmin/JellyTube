@@ -100,7 +100,7 @@ internal val SongTheme.plan: ThemePlan
             tuneOf(TuneRhythm.TALK, TuneContour.ARCH, TuneForm.AABA),
         )
         SongTheme.SUMMER_FESTIVAL -> ThemePlan(
-            ChordVariation(change = null, ChordVoicing.CLOSE, ChordPattern.SYNCOPATION, ChordTempo.FAST, ChordDynamics.LOUD),
+            ChordVariation(change = null, ChordVoicing.CLOSE, ChordPattern.OFF_BEAT, ChordTempo.FAST, ChordDynamics.LOUD),
             tuneOf(TuneRhythm.BOUNCE, TuneContour.WAVE, TuneForm.SENTENCE),
         )
         SongTheme.OLD_PHOTO -> ThemePlan(

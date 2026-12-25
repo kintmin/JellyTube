@@ -135,9 +135,9 @@ internal val ChordPattern.text: ChordText
             term = "샤콘",
             reason = "같은 진행을 세 번 되풀이하며 점점 촘촘해집니다.",
         )
-        ChordPattern.SYNCOPATION -> ChordText(
-            name = "당겨 치기",
-            term = "당김음",
+        ChordPattern.OFF_BEAT -> ChordText(
+            name = "엇박으로 치기",
+            term = "오프비트",
             reason = "화음이 박과 박 사이에 들어갑니다.",
         )
         ChordPattern.SWING -> ChordText(

@@ -39,7 +39,7 @@ enum class ChordPattern(override val group: ChordTechniqueGroup, val beatsPerBar
     SEQUENCE(ORDER_AND_TIME),
     CHACONNE(ORDER_AND_TIME, beatsPerBar = 3),
 
-    SYNCOPATION(RHYTHM),
+    OFF_BEAT(RHYTHM),
     SWING(RHYTHM),
     TRESILLO(RHYTHM, beatsPerBar = 4),
     COMPOUND_METER(RHYTHM),

@@ -71,7 +71,7 @@ val ChordStyle.example: ChordSample.Varied
             Chord(C, ChordKind.POWER), Chord(B_FLAT, ChordKind.POWER), Chord(F, ChordKind.POWER), Chord(C, ChordKind.POWER),
         )
         ChordGenre.SOUL -> exampleOf(
-            ChordVariation(pattern = ChordPattern.SYNCOPATION, tempo = ChordTempo.RELAXED),
+            ChordVariation(pattern = ChordPattern.OFF_BEAT, tempo = ChordTempo.RELAXED),
             Chord(C, ChordKind.MINOR_9), Chord(F, ChordKind.DOMINANT_13), Chord(C, ChordKind.MINOR_9),
             Chord(B_FLAT, ChordKind.DOMINANT_9_SUS_4),
         )
