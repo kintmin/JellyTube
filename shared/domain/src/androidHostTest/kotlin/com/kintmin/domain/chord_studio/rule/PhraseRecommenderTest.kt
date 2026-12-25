@@ -8,10 +8,12 @@ import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.ContrastFlow
 import com.kintmin.domain.chord_studio.model.LinkedChord
+import com.kintmin.domain.chord_studio.model.PhraseGoal
 import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.chord_studio.model.ThemeFlow
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
+import com.kintmin.musictheory.ChordQuality
 import com.kintmin.musictheory.PitchLetter
 import com.kintmin.musictheory.PitchName
 import org.junit.Assert.assertEquals
@@ -63,7 +65,7 @@ class PhraseRecommenderTest {
         val next = triads.phrases().first()
 
         assertEquals(ThemeFlow.WET_GLASS, next.flow)
-        assertTrue(next.isSecondHalf)
+        assertEquals(PhraseGoal.SECOND_HALF, next.goal)
     }
 
     @Test
@@ -83,7 +85,7 @@ class PhraseRecommenderTest {
         (POSSIBLE_PROGRESSIONS + ThemeFlow.entries.map { it.progression }).forEach { progression ->
             feelings.forEach { feeling ->
                 val phrases = progression.phrases(feeling)
-                val themes = phrases.filterNot { it.isSecondHalf }.mapNotNull { it.flow?.theme }
+                val themes = phrases.filter { it.goal == PhraseGoal.NEW_FLOW }.mapNotNull { it.flow?.theme }
 
                 assertTrue("$feeling $progression", themes.isNotEmpty())
                 assertTrue("$feeling $progression", themes.all { feeling == null || feeling in it.feelings })
@@ -124,8 +126,8 @@ class PhraseRecommenderTest {
         val major = progressionOf(PitchLetter.C to ChordKind.MAJOR)
         val minor = progressionOf(PitchLetter.A to ChordKind.MINOR)
 
-        assertTrue(major.phrases(ChordFeeling.SAD).all { it.opensIn(PitchName(PitchLetter.A)) })
-        assertTrue(minor.phrases(ChordFeeling.NOSTALGIC).all { it.opensIn(PitchName(PitchLetter.C)) })
+        assertTrue(major.phrases(ChordFeeling.SAD).flows().all { it.opensIn(PitchName(PitchLetter.A)) })
+        assertTrue(minor.phrases(ChordFeeling.NOSTALGIC).flows().all { it.opensIn(PitchName(PitchLetter.C)) })
     }
 
     @Test
@@ -136,6 +138,58 @@ class PhraseRecommenderTest {
         listOf(triads, sevenths).forEach { song -> assertTrue(song.phrases().all { it.opensIn(PitchName(PitchLetter.C)) }) }
         assertTrue(triads.phrases().first().chords.all { it.pitchClasses.size == 3 })
         assertTrue(sevenths.phrases().first().chords.all { it.pitchClasses.size > 3 })
+    }
+
+    private fun List<ChordPhrase>.twoFiveOnes(): List<ChordPhrase> = filter { it.goal == PhraseGoal.TWO_FIVE_ONE }
+    private fun List<ChordPhrase>.flows(): List<ChordPhrase> = filter { it.goal == PhraseGoal.NEW_FLOW }
+
+    @Test
+    fun `단화음 하나에서 시작하면 그것을 2도로 본 2-5-1 도 권하고, 이으면 네 칸을 채워 1도에서 맺으며 그 1도가 으뜸화음이 된다`() =
+        listOf(ChordKind.MINOR, ChordKind.MINOR_7, ChordKind.MINOR_9).forEach { kind ->
+            val start = progressionOf(PitchLetter.D to kind)
+
+            listOf(null, start.leadingFeeling).forEach { feeling ->
+                val linked = start + start.phrases(feeling).twoFiveOnes().single()
+
+                assertEquals("$kind", listOf(2, 7, 0), linked.chords.map { it.root.pitchClass })
+                assertEquals(
+                    "$kind",
+                    listOf(ChordQuality.MINOR, ChordQuality.DOMINANT, ChordQuality.MAJOR),
+                    linked.chords.map { it.kind.quality },
+                )
+                assertEquals("$kind", 4, linked.slotCount)
+                assertEquals("$kind", 0, linked.tonic.pitchClass)
+            }
+        }
+
+    @Test
+    fun `조를 아는 곡에서는 마지막 화음이 그 조의 2도일 때만 2-5-1 을 권하고 조는 그대로 둔다`() {
+        val inMajor = progressionOf(PitchLetter.C to ChordKind.MAJOR, PitchLetter.D to ChordKind.MINOR)
+        val third = progressionOf(PitchLetter.C to ChordKind.MAJOR, PitchLetter.E to ChordKind.MINOR)
+        val home = ThemeFlow.WET_GLASS.progression.take(1)
+
+        val linked = inMajor + inMajor.phrases().twoFiveOnes().single()
+
+        assertEquals(listOf(0, 2, 7, 0), linked.chords.map { it.root.pitchClass })
+        assertEquals(0, linked.tonic.pitchClass)
+        listOf(third, home).forEach { assertEquals("$it", emptyList<ChordPhrase>(), it.phrases().twoFiveOnes()) }
+    }
+
+    @Test
+    fun `이미 부르던 가락이 있으면 2-5-1 을 이어도 으뜸음을 옮기지 않는다 - 옮기면 가락이 다른 높이로 간다`() {
+        val sample = ChordSample.Varied(progressionOf(PitchLetter.D to ChordKind.MINOR_7), ChordVariation())
+        val song = sample.copy(tune = recommendTunes(sample, placement = null, feeling = null, count = 1).single())
+
+        val linked = song.progression + recommendPhrases(song, feeling = null, placement = null).twoFiveOnes().single()
+
+        assertEquals(song.progression.tonic, linked.tonic)
+    }
+
+    @Test
+    fun `2-5-1 을 쓰지 않는 느낌을 고르면 권하지 않는다`() {
+        val start = progressionOf(PitchLetter.D to ChordKind.MINOR_7)
+
+        assertEquals(emptyList<ChordPhrase>(), start.phrases(ChordFeeling.SCARY).twoFiveOnes())
     }
 
     @Test
@@ -164,10 +218,10 @@ class PhraseRecommenderTest {
     @Test
     fun `처음으로 돌아가는 길은 처음 네 칸을 화음의 길이까지 되풀이하고, 네 칸이 안 되면 없다`() =
         POSSIBLE_PROGRESSIONS.filter { it.links.size > 1 }.map { it.uneven }.forEach { progression ->
-            val returning = progression.phrases().single { it.flow == null }
+            val returning = progression.phrases().single { it.goal == PhraseGoal.OPENING }
 
             assertEquals("$progression", progression.links.halves.take(8), returning.links.halves)
-            assertTrue("$progression", progression.take(3).phrases().none { it.flow == null })
+            assertTrue("$progression", progression.take(3).phrases().none { it.goal == PhraseGoal.OPENING })
         }
 
     @Test
@@ -175,7 +229,7 @@ class PhraseRecommenderTest {
         val song = flow.theme.songOver(flow.progression, placement = null)
         val phrases = recommendPhrases(song, flow.theme.feeling, placement = null)
         val aside = song.progression + phrases.first { it.flow != null }
-        val returned = aside + phrases.single { it.flow == null }
+        val returned = aside + phrases.single { it.goal == PhraseGoal.OPENING }
 
         val keys = checkNotNull(singTune(song.copy(progression = returned), placement = null)).skeleton.map { it.midi }
         val bars = keys.size / 4
@@ -215,7 +269,7 @@ class PhraseRecommenderTest {
     }
 
     private fun ChordPlacement.openingOf(song: ChordSample.Varied): List<Pair<Int, ChordKind>> =
-        recommendPhrases(song, feeling = null, placement = this).single { it.flow == null }.links.halves
+        recommendPhrases(song, feeling = null, placement = this).single { it.goal == PhraseGoal.OPENING }.links.halves
 
     @Test
     fun `곡에 이어 붙이는 동안에는 맨 앞에 붙인 곡의 처음으로, 새로 부르기 시작한 가락이 있으면 그 처음으로 돌아간다`() {

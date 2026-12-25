@@ -8,6 +8,7 @@ import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordVariation
+import com.kintmin.domain.chord_studio.model.PhraseGoal
 import com.kintmin.domain.chord_studio.model.SongPartKind
 import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.chord_studio.model.ThemeFlow
@@ -116,7 +117,7 @@ class ChordStudioUiStateTest {
         val held = SongTheme.LAST_BATTLE
         val phrases = afterPasting(pasted).copy(theme = held, progression = held.flows.first().progression).phrases
 
-        assertEquals(pasted.progression.chords.take(4), phrases.single { it.flow == null }.links.map { it.chord })
+        assertEquals(pasted.progression.chords.take(4), phrases.single { it.goal == PhraseGoal.OPENING }.links.map { it.chord })
         assertEquals(setOf(pasted.theme), phrases.mapNotNull { it.flow?.theme }.toSet())
     }
 

@@ -34,8 +34,11 @@ data class ChordProgression(
 
     operator fun plus(next: LinkedChord): ChordProgression = copy(links = links + next)
 
-    operator fun plus(phrase: ChordPhrase): ChordProgression =
-        copy(links = links + phrase.links, returns = if (phrase.flow == null) returns + slotCount else returns)
+    operator fun plus(phrase: ChordPhrase): ChordProgression = copy(
+        links = links + phrase.links,
+        tonality = tonality ?: phrase.tonality,
+        returns = if (phrase.goal == PhraseGoal.OPENING) returns + slotCount else returns,
+    )
 
     fun take(count: Int): ChordProgression = copy(links = links.take(count))
 

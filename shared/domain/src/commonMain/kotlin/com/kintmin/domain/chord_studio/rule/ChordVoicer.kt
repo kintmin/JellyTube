@@ -82,8 +82,10 @@ internal fun homeScaleOf(tonic: Int, first: Set<Int>): Scale {
 }
 
 /** 처음부터 둔 조. 없으면 첫 화음을 으뜸화음으로 본 것이다. */
-internal val ChordProgression.home: Tonality
-    get() = tonality ?: Tonality(tonic, homeScaleOf(tonic.pitchClass, chords.first().pitchClasses))
+internal val ChordProgression.home: Tonality get() = tonality ?: chords.first().asHome
+
+/** 이 화음을 으뜸화음으로 본 조. */
+internal val Chord.asHome: Tonality get() = Tonality(root, homeScaleOf(root.pitchClass, pitchClasses))
 
 /**
  * 화음을 [voicing] 대로 놓는다. 앞 화음만 보고 놓으므로 뒤에 무엇을 이어도 그대로다. [melodyBottom] 이 있으면 거기부터는

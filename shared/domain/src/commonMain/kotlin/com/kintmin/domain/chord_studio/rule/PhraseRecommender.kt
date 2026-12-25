@@ -8,19 +8,26 @@ import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ContrastFlow
 import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.LinkedChord.Companion.HALVES_IN_SLOT
+import com.kintmin.domain.chord_studio.model.PhraseGoal
 import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.chord_studio.model.ThemeFlow
 import com.kintmin.musictheory.Chord
+import com.kintmin.musictheory.ChordKind
+import com.kintmin.musictheory.ChordQuality
+import com.kintmin.musictheory.Interval.Companion.MINOR_SEVENTH
+import com.kintmin.musictheory.Interval.Companion.PERFECT_FOURTH
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 import com.kintmin.musictheory.PitchName
+import com.kintmin.musictheory.Scale
+import com.kintmin.musictheory.Tonality
 import kotlin.math.abs
 
 private const val SLOTS_IN_PHRASE = 4
 private const val FLOW_COUNT = 3
 
 /**
- * [song] 뒤에 네 칸씩 한꺼번에 이을 화음. 지나온 흐름의 뒤 절반, 곡의 처음으로 돌아가는 것, 다른 흐름 순서로 권한다. 흐름은 [feeling] 에
- * 맞는 것만, 느낌이 정해지지 않았으면 테마마다 하나씩 고른다.
+ * [song] 뒤에 네 칸씩 한꺼번에 이을 화음. 지나온 흐름의 뒤 절반, 곡의 처음으로 돌아가는 것, 2-5-1 로 맺는 것, 다른 흐름 순서로
+ * 권한다. 흐름은 [feeling] 에 맞는 것만, 느낌이 정해지지 않았으면 테마마다 하나씩 고른다.
  */
 fun recommendPhrases(song: ChordSample.Varied, feeling: ChordFeeling?, placement: ChordPlacement?): List<ChordPhrase> {
     val before = song.progression.allChords
@@ -40,9 +47,10 @@ fun recommendPhrases(song: ChordSample.Varied, feeling: ChordFeeling?, placement
         .filter { feeling == null || feeling in it.theme.feelings || it.isSecondHalf }
         .take(FLOW_COUNT)
         .map { it.phrase }
-        .partition { it.isSecondHalf }
-    val returning = song.openingIn(placement)?.let { ChordPhrase(it, flow = null) }
-    return (secondHalves + listOfNotNull(returning) + others)
+        .partition { it.goal == PhraseGoal.SECOND_HALF }
+    val returning = song.openingIn(placement)?.let { ChordPhrase(it, PhraseGoal.OPENING) }
+    val twoFiveOne = if (feeling == null || feeling in TWO_FIVE_ONE_FEELINGS) song.twoFiveOne() else null
+    return (secondHalves + listOfNotNull(returning, twoFiveOne) + others)
         .distinctBy { phrase -> phrase.links.map { it.chord.baseFrom(tonic = 0) } }
         .map { it.copy(links = ChordProgression(it.links, preceding = before).withMoves().links) }
 }
@@ -76,7 +84,7 @@ private fun ChordSample.Varied.flowsAhead(before: List<Chord>, feeling: ChordFee
     val theme = theme?.takeIf { feeling in it.feelings }
     val shapes = FLOW_SHAPES.filter { theme == null || it.flow.theme == theme }
     val first = before.first()
-    val homeTones = homeScaleOf(first.root.pitchClass, first.pitchClasses).pitchClassesFrom(first.root.pitchClass)
+    val homeTones = first.asHome.pitchClasses
     val tonics = if (theme == null) PitchName.COMMON.map { first.root + it.aboveC } else listOf(progression.tonic)
     return tonics.flatMap { tonic ->
         val bases = before.map { it.baseFrom(tonic.pitchClass) }
@@ -93,6 +101,40 @@ private fun ChordSample.Varied.openingIn(placement: ChordPlacement?): List<Linke
     val links = (preceding + (before + progression).flatMap { it.links }).takeSlots(SLOTS_IN_PHRASE)
     return links.takeIf { it.sumOf { link -> link.halves } == SLOTS_IN_PHRASE * HALVES_IN_SLOT }
 }
+
+/**
+ * 마지막 화음을 2도로 보고 5도를 거쳐 1도에서 맺어 네 칸을 채우는 것. 단화음이 아니거나, 조를 아는 곡에서 그 조의 2도가 아니면
+ * null 이다. 단화음 하나뿐이면 으뜸화음인지 2도인지 아직 모르므로 2도로도 본다.
+ */
+private fun ChordSample.Varied.twoFiveOne(): ChordPhrase? {
+    val before = progression.allChords
+    val second = before.last()
+    val halvesLeft = SLOTS_IN_PHRASE * HALVES_IN_SLOT - progression.links.sumOf { it.halves } % (SLOTS_IN_PHRASE * HALVES_IN_SLOT)
+    if (second.kind.quality != ChordQuality.MINOR || halvesLeft !in 2 * HALVES_IN_SLOT..3 * HALVES_IN_SLOT) return null
+    val (dominant, first) = when (second.pitchClasses.size) {
+        3 -> ChordKind.DOMINANT_7 to ChordKind.MAJOR
+        4 -> ChordKind.DOMINANT_7 to ChordKind.MAJOR_7
+        else -> ChordKind.DOMINANT_13 to ChordKind.MAJOR_9
+    }.let { (five, one) -> Chord(second.root + PERFECT_FOURTH, five).simplest to Chord(second.root + MINOR_SEVENTH, one).simplest }
+    val key = Tonality(first.root, Scale.IONIAN)
+    val home = progression.tonality ?: before.first().asHome.takeIf { before.size > 1 }
+    if (home != null && (home.tonic.pitchClass == second.root.pitchClass || home.pitchClasses != key.pitchClasses)) return null
+    return ChordPhrase(
+        links = listOf(LinkedChord(dominant, move = null), LinkedChord(first, move = null, halves = halvesLeft - HALVES_IN_SLOT)),
+        goal = PhraseGoal.TWO_FIVE_ONE,
+        // 가락을 이미 얹었으면 으뜸음을 옮기지 않는다. 옮기면 가락도 함께 다른 높이로 간다.
+        tonality = key.takeIf { home == null && tune == null },
+    )
+}
+
+/** 테마의 흐름이 2-5-1 을 지나는 느낌들. */
+private val TWO_FIVE_ONE_FEELINGS: Set<ChordFeeling> by lazy {
+    ThemeFlow.entries.filter { flow -> flow.progression.chords.windowed(3).any { it.isTwoFiveOne } }.flatMap { it.theme.feelings }.toSet()
+}
+
+private val List<Chord>.isTwoFiveOne: Boolean
+    get() = map { it.kind.quality } == listOf(ChordQuality.MINOR, ChordQuality.DOMINANT, ChordQuality.MAJOR) &&
+        zipWithNext().all { (chord, next) -> (chord.root + PERFECT_FOURTH).pitchClass == next.root.pitchClass }
 
 /** 앞에서부터 [count] 칸에 드는 화음. 끝에 걸친 화음은 칸에 든 만큼만 남긴다. */
 internal fun List<LinkedChord>.takeSlots(count: Int): List<LinkedChord> =
@@ -147,7 +189,8 @@ private class FlowAhead(
     val phrase: ChordPhrase
         get() {
             val end = (passed / SLOTS_IN_PHRASE + 1) * SLOTS_IN_PHRASE
-            return ChordPhrase(shape.progression.movedTo(tonic).links.subList(passed, end), shape.flow, isSecondHalf)
+            val goal = if (isSecondHalf) PhraseGoal.SECOND_HALF else PhraseGoal.NEW_FLOW
+            return ChordPhrase(shape.progression.movedTo(tonic).links.subList(passed, end), goal, shape.flow)
         }
 }
 

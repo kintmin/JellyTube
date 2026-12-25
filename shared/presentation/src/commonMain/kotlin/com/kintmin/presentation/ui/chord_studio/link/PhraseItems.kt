@@ -26,7 +26,7 @@ internal fun LazyListScope.phraseItems(
             showDivider = hasOptionsAbove,
         )
     }
-    items(items = data.phrases, key = { it.flow?.name ?: "opening" }) { phrase ->
+    items(items = data.phrases, key = { it.flow?.name ?: it.goal.name }) { phrase ->
         val text = phrase.textIn(data.themeSoFar)
         val preview = remember(data.varied, data.placement, phrase) { data.previewOf(phrase) }
         ChordSampleRow(

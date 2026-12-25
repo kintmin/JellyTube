@@ -73,6 +73,7 @@ enum class ChordMove(private val rule: (List<Chord>) -> List<Chord>) {
     MINOR_DECEPTIVE_CADENCE(MINOR_SECOND, ChordKind.MAJOR, ChordQuality.DOMINANT),
     DOMINANT_CYCLE(PERFECT_FOURTH, ChordKind.DOMINANT_7, ChordQuality.DOMINANT),
     BLUES_FIVE_TO_FOUR(MINOR_SEVENTH, ChordKind.DOMINANT_7, ChordQuality.DOMINANT),
+    TWO_FIVE(PERFECT_FOURTH, ChordKind.DOMINANT_7, ChordQuality.MINOR),
     MINOR_TWO_FIVE(PERFECT_FOURTH, ChordKind.DOMINANT_7, ChordKind.DIMINISHED, ChordKind.HALF_DIMINISHED_7),
     HOME_DOMINANT({ chords ->
         chords.take(1)

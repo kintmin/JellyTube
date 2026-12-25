@@ -208,8 +208,8 @@ internal val ChordMove.text: ChordText
         )
         ChordMove.DORIAN_NINTH -> ChordText(
             name = "어깨를 흔드는",
-            term = "도리아의 4도 위 속9화음",
-            reason = "5도 아래의 속9화음입니다. 소울은 이 두 화음을 풀지 않고 오가며 곡을 끌고 갑니다.",
+            term = "도리아의 4도, 또는 2-5",
+            reason = "5도 아래의 속9화음입니다. 소울은 이 두 화음을 풀지 않고 오가며 곡을 끌고 갑니다. 재즈는 한 번 더 5도 아래의 장화음으로 내려가 2-5-1로 풉니다.",
         )
         ChordMove.NEAPOLITAN -> ChordText(
             name = "무겁게 내려앉는",
@@ -246,9 +246,14 @@ internal val ChordMove.text: ChordText
             term = "블루스의 5도에서 4도로",
             reason = "온음 아래의 속7화음입니다. 클래식 화성은 피하던 걸음인데, 블루스는 아홉째와 열째 마디에서 이렇게 움직입니다.",
         )
+        ChordMove.TWO_FIVE -> ChordText(
+            name = "집이 가까워지는",
+            term = "2-5 진행, 투파이브",
+            reason = "5도 아래의 속7화음입니다. 앞 화음의 근음과 3도가 새 화음의 5도와 7도로 남아 매끄럽습니다. 한 번 더 5도 아래의 장화음으로 내려가면 재즈에서 가장 흔한 2-5-1이 됩니다.",
+        )
         ChordMove.MINOR_TWO_FIVE -> ChordText(
             name = "한 겹 더 조여 오는",
-            term = "단조의 2도에서 딸림7로",
+            term = "단조의 2-5 진행",
             reason = "4도 위의 속7화음입니다. 트라이톤이 든 화음 뒤에 또 트라이톤이 와서 한 번 더 조입니다.",
         )
         ChordMove.HOME_DOMINANT -> ChordText(
