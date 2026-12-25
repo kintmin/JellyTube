@@ -8,8 +8,6 @@ import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private const val STEPS_IN_BEAT = 4
-
 /** 박의 네 칸이 시작하는 때. 흔들어 치면 앞의 두 칸이 박의 3분의 2를 차지한다. */
 private val STRAIGHT_STEPS = List(STEPS_IN_BEAT) { it * SIXTEENTH }
 private val SWUNG_STEPS = listOf(0, TRIPLET, 2 * TRIPLET, 5 * TRIPLET / 2)
@@ -75,7 +73,8 @@ internal fun VoicedProgression.sing(tune: Tune, bars: List<TuneBar>, isSwung: Bo
 private fun NoteWriter.play(note: TuneNote, stepTicks: List<Int>, isStaccato: Boolean) {
     fun tickOf(step: Int) = note.bar.startTick + step / STEPS_IN_BEAT * BEAT + stepTicks[step % STEPS_IN_BEAT]
     val start = tickOf(note.start)
-    val length = tickOf(note.end) - start
+    // 8분의 7박을 흔들어 부르면 마지막 음이 마디를 넘는다.
+    val length = minOf(tickOf(note.end), note.bar.endTick) - start
     val velocity = if (note.start == 0) ACCENT else if (note.bar.isStrong(note.start)) STRONG else NORMAL
     val isShort = isStaccato && note.length < STEPS_IN_BEAT
     play(start, length, note.key, velocity, gap = if (isShort) length / 2 else minOf(RELEASE, length / 2))

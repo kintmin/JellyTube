@@ -32,6 +32,22 @@ internal const val FAINT = 58
 /** 신스에서 가장 긴 여음 50ms 를 150 BPM 으로 잰 것이다. 그보다 빠른 곡에서는 여음이 겹치고, 신스가 여음부터 끊는다. */
 internal const val RELEASE = BEAT / 8
 
+/** 박 하나. [start] 는 마디의 처음부터 잰다. */
+internal data class Beat(val start: Int, val length: Int)
+
+/**
+ * 센박마다 묶어 세는 박의 길이. 네 박은 둘씩, 다섯 박은 셋과 둘로 센다. 일곱은 8분음표를 둘, 둘, 셋으로 세고, 반 칸짜리 화음도 마디
+ * 선에 놓이도록 두 마디를 한 번에 센다.
+ */
+internal fun beatGroupsIn(beatsPerBar: Int): List<List<Int>> = when (beatsPerBar) {
+    4 -> listOf(listOf(BEAT, BEAT), listOf(BEAT, BEAT))
+    5 -> listOf(listOf(BEAT, BEAT, BEAT), listOf(BEAT, BEAT))
+    7 -> listOf(listOf(BEAT, BEAT), listOf(BEAT + EIGHTH)).let { it + it }
+    else -> listOf(List(beatsPerBar) { BEAT })
+}
+
+internal fun List<Int>.toBeats(): List<Beat> = zip(runningFold(0, Int::plus)) { length, start -> Beat(start, length) }
+
 /** [chord] 가 울리기 시작하는 때. */
 internal class VoicedCue(val startTick: Int, val chord: ChordVoices)
 
@@ -165,14 +181,18 @@ internal class VoicedProgression(
     val beatsPerBar: Int = setting.beatsPerBar
     val holdTick: Int = setting.holdTick
 
-    /** 한 마디의 길이. */
+    /** 화음 하나의 몫. 한 마디고, 일곱으로 세면 두 마디다. */
     val bar: Int = beatsPerBar * BEAT
+    val beats: List<Beat> = beatGroupsIn(beatsPerBar).flatten().toBeats()
 
-    /** 센박에서 다음 센박까지. 네 박은 첫째와 셋째 박이 세고, 세 박은 첫 박만 세다. */
-    val strongEvery: Int = if (beatsPerBar == 4) 2 * BEAT else bar
+    /** 센박에서 다음 센박까지. */
+    val strongBeats: List<Beat> = beatGroupsIn(beatsPerBar).map { it.sum() }.toBeats()
+
+    /** 마디를 둘 넘게 나눠 치는 자리. 세 박은 둘과 하나로 나눈다. */
+    val strikes: List<Beat> = if (strongBeats.size > 1) strongBeats else listOf(2 * BEAT, bar - 2 * BEAT).toBeats()
 
     /** 마디의 처음부터 잰 [tick] 이 센박인가. */
-    fun isStrong(tick: Int): Boolean = tick % strongEvery == 0
+    fun isStrong(tick: Int): Boolean = strongBeats.any { it.start == tick }
 
     fun withChords(chords: List<ChordVoices>, scale: Set<Int> = this.scale) =
         VoicedProgression(chords, tonic, voicer, random, setting, scale)

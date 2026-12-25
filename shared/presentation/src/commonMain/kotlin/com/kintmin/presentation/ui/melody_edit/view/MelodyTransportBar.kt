@@ -150,7 +150,7 @@ internal fun MelodyNoteToolRow(
         if (selectedCount <= 1 && data.openedLayer?.instrument?.isDrums == false) {
             Text(
                 modifier = Modifier.padding(start = 8.dp),
-                text = "새 음표 ${beatLabelOf(data.newNoteLengthTick)}",
+                text = "새 음표 ${beatLabelOf(data.score.beatsIn(data.newNoteLengthTick))}",
                 style = MaterialTheme.typography.labelMedium,
             )
         }

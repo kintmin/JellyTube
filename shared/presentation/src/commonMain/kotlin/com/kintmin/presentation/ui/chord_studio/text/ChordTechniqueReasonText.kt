@@ -157,6 +157,11 @@ private val ChordPattern.styleReasons: Map<ChordStyle, String>
             MODERN to "스트라빈스키의 병사의 이야기(1918)가 가락과 저음을 다른 박자로 셉니다.",
             ROCK to "레드 제플린의 Kashmir(1975)에서 드럼이 넷으로 셀 때 리프는 셋으로 셉니다.",
         )
+        ChordPattern.FIVE_FOUR -> mapOf(
+            ROMANTIC to "차이콥스키의 교향곡 6번(1893) 2악장이 다섯 박의 왈츠입니다.",
+            JAZZ to "데이브 브루벡 콰르텟의 Take Five(1959)가 셋과 둘로 묶은 다섯 박입니다.",
+            SCREEN to "미션 임파서블의 주제곡이 다섯 박으로 달립니다.",
+        )
         ChordPattern.SEVEN_EIGHT -> mapOf(
             MODERN to "프로코피예프의 피아노 소나타 7번(1942)이 일곱 박으로 몰아치며 끝납니다.",
             ROCK to "핑크 플로이드의 Money(1973)가 대부분 일곱 박으로 걷습니다.",

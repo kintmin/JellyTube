@@ -1,6 +1,13 @@
 package com.kintmin.domain.chord_studio.rule
 
+import com.kintmin.domain.chord_studio.model.ChordPattern
+import com.kintmin.domain.chord_studio.model.ChordProgression
+import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
+import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
+import com.kintmin.domain.melody_studio.model.MelodyScore
+import com.kintmin.musictheory.ChordKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -58,6 +65,27 @@ class RhythmPatternsTest {
         assertEquals(upper.take(upper.size - 3), upper.drop(3))
         assertEquals(lower.take(lower.size - 4), lower.drop(4))
         assertTrue(upper.take(upper.size - 4) != upper.drop(4))
+    }
+
+    @Test
+    fun `다섯으로 세기는 셋과 둘로 묶는다`() {
+        val phrase = voices.fiveFour()
+
+        assertEquals(listOf(0, 3 * BEAT), phrase.bass.part(0, 5 * BEAT).starts)
+        assertEquals(listOf(1, 2, 4).map { it * BEAT }, phrase.upper.part(0, 5 * BEAT).starts)
+    }
+
+    @Test
+    fun `제 박자가 없는 방식도 다섯은 셋과 둘로, 일곱은 마디마다 둘, 둘, 셋으로 묶어 센다`() {
+        fun bassStartsIn(beatsPerBar: Int, pattern: ChordPattern): List<Int> {
+            val chords = ChordSample.Linked(ChordProgression(ChordKind.MAJOR))
+            val placement = MelodyScore(beatsPerBar = beatsPerBar).atStart()
+            val score = performChords(chords, pattern, MelodyInstrument.LEAD, placement = placement).score
+            return score.layers.last().let { (it as MelodyNoteLayer).notes.starts.map { tick -> tick % score.ticksPerBar }.distinct() }
+        }
+
+        assertEquals(listOf(0, 3 * BEAT), bassStartsIn(beatsPerBar = 5, ChordPattern.ALBERTI_BASS))
+        assertEquals(listOf(0, 2, 4).map { it * EIGHTH }, bassStartsIn(beatsPerBar = 7, ChordPattern.INVERSIONS))
     }
 
     @Test

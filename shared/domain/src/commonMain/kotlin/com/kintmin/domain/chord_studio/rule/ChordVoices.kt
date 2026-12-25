@@ -58,14 +58,14 @@ internal class ChordVoices(
         tones = tones.map { (it + semitones).mod(SEMITONES_PER_OCTAVE) }.toSet(),
     )
 
-    /** [from] 부터 건반 끝까지의 화음음 전부. 가락을 만들 수 있게 적어도 넷은 담는다. */
-    fun ladder(from: Int): List<Int> {
+    /** [from] 부터 건반 끝까지의 화음음 전부. 가락을 만들 수 있게 적어도 [count] 개는 담는다. */
+    fun ladder(from: Int, count: Int = 4): List<Int> {
         val all = (LOWEST_KEY..HIGHEST_KEY).filter { it in this }
-        return all.takeLast(all.count { it >= from }.coerceAtLeast(4))
+        return all.takeLast(all.count { it >= from }.coerceAtLeast(count))
     }
 
     /** 속소리 위로 이어지는 화음음. 속소리가 높으면 올라갈 데가 남도록 낮춰 시작한다. */
-    val melodyLadder: List<Int> get() = ladder(from = (inner.last() + 1).coerceAtMost(HIGHEST_MELODY_START))
+    fun melodyLadder(count: Int = 4): List<Int> = ladder(from = (inner.last() + 1).coerceAtMost(HIGHEST_MELODY_START), count)
 
     private companion object {
         const val HIGHEST_MELODY_START = 79

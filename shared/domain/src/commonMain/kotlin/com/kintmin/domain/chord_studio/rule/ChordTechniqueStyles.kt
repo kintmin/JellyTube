@@ -80,6 +80,7 @@ private val ChordPattern.styles: Map<ChordStyle, ChordEvidence>
         ChordPattern.HEMIOLA -> mapOf(BAROQUE to LITERATURE, ROMANTIC to LITERATURE)
         ChordPattern.THREE_AGAINST_TWO -> mapOf(ROMANTIC to LITERATURE, IMPRESSIONIST to LITERATURE)
         ChordPattern.POLYMETER -> mapOf(MODERN to LITERATURE, ROCK to LITERATURE)
+        ChordPattern.FIVE_FOUR -> mapOf(ROMANTIC to LITERATURE, JAZZ to LITERATURE, SCREEN to LITERATURE)
         ChordPattern.SEVEN_EIGHT -> mapOf(MODERN to LITERATURE, ROCK to LITERATURE)
         ChordPattern.DISPLACEMENT -> mapOf(MODERN to LITERATURE)
         ChordPattern.FRENCH_OVERTURE -> mapOf(BAROQUE to LITERATURE)

@@ -43,7 +43,7 @@ internal val ChordProgression.uneven: ChordProgression
 internal val POSSIBLE_VOICES: List<VoicedProgression> = POSSIBLE_PROGRESSIONS.map { voicedProgressionOf(ChordSample.Linked(it)) }
 
 /** 건반 번호로 적은 이은 화음. 맨 아래 음이 베이스고, 으뜸음은 첫 화음의 베이스다. */
-internal fun voiced(vararg chords: List<Int>): VoicedProgression {
+internal fun voiced(vararg chords: List<Int>, beatsPerBar: Int = 4): VoicedProgression {
     val tonic = chords.first().first() % 12
     return VoicedProgression(
         chords = chords.mapIndexed { index, keys ->
@@ -52,7 +52,7 @@ internal fun voiced(vararg chords: List<Int>): VoicedProgression {
         tonic = tonic,
         voicer = ChordVoicer(ChordVoicing.CLOSE, homeScaleOf(tonic, chords.first().toSet()).pitchClassesFrom(tonic), melodyBottom = null),
         random = Random(seed = 1),
-        setting = ChordSetting(beatsPerBar = 4, holdTick = 2 * BEAT, melodyBottom = null),
+        setting = ChordSetting(beatsPerBar = beatsPerBar, holdTick = 2 * BEAT, melodyBottom = null),
     )
 }
 

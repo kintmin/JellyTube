@@ -169,6 +169,11 @@ internal val ChordPattern.text: ChordText
             term = "폴리미터",
             reason = "위는 세 칸, 아래는 네 칸짜리 모양을 되풀이해 어긋나다 다시 만납니다.",
         )
+        ChordPattern.FIVE_FOUR -> ChordText(
+            name = "다섯으로 세기",
+            term = "홀수 박자, 5/4",
+            reason = "셋과 둘로 묶어 칩니다.",
+        )
         ChordPattern.SEVEN_EIGHT -> ChordText(
             name = "일곱으로 세기",
             term = "홀수 박자, 7/8",

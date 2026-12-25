@@ -15,7 +15,7 @@ internal fun VoicedProgression.waltz() = eachChord(length = 6 * BEAT) { chord ->
 
 /** 첫 마디는 둘째 박, 둘째 마디는 셋째 박이 세다. */
 internal fun VoicedProgression.mazurka() = eachChord(length = 6 * BEAT) { chord ->
-    val ladder = chord.melodyLadder
+    val ladder = chord.melodyLadder()
     BARS.forEachIndexed { index, bar ->
         playBass(bar, BEAT, chord.bass, SOFT)
         play(bar, 3 * SIXTEENTH, ladder[1], NORMAL)
@@ -29,7 +29,7 @@ internal fun VoicedProgression.mazurka() = eachChord(length = 6 * BEAT) { chord 
 }
 
 internal fun VoicedProgression.minuet() = eachChord(length = 6 * BEAT) { chord ->
-    val ladder = chord.melodyLadder
+    val ladder = chord.melodyLadder()
     val left = chord.innerTones(2)
     BARS.zip(listOf(listOf(2, 0, 1, 2), listOf(3, 2, 1, 0))) { bar, melody ->
         playBass(bar, BEAT, chord.bass, SOFT)

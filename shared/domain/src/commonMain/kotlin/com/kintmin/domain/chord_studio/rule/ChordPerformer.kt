@@ -141,7 +141,7 @@ internal class PlayedChords(val progression: VoicedProgression, val phrase: Phra
 
     val beatsPerBar: Int get() = pattern.beatsPerBar ?: progression.beatsPerBar
 
-    val tuneBars: List<TuneBar> by lazy { phrase.tuneBars(beatsPerBar * BEAT) }
+    val tuneBars: List<TuneBar> by lazy { phrase.tuneBars(MelodyScore.ticksPerBarOf(beatsPerBar)) }
 
     fun sing(tune: Tune): SungTune =
         progression.sing(tune, tuneBars, isSwung = pattern == ChordPattern.SWING || pattern == ChordPattern.COMPOUND_METER)
@@ -164,13 +164,13 @@ internal fun VoicedProgression.playedBy(variation: ChordVariation): PlayedChords
 /** 모든 화음의 음을 한 줄로 세워 치므로 화음마다의 칸이 없다. */
 private val SERIAL_PATTERNS = setOf(ChordPattern.TWELVE_TONE_ROW, ChordPattern.TOTAL_SERIALISM)
 
-/** [index] 번째 화음이 한 번에 이어 울리는 길이. 치는 방식이 화음마다의 길이를 따르지 않으면 null 이다. */
-fun ChordSample.Varied.ticksOf(index: Int, placement: ChordPlacement?): Int? {
+/** [index] 번째 화음이 한 번에 이어 울리는 박의 수. 치는 방식이 화음마다의 길이를 따르지 않으면 null 이다. */
+fun ChordSample.Varied.beatsOf(index: Int, placement: ChordPlacement?): Double? {
     if (variation.pattern in SERIAL_PATTERNS) return null
-    val phrase = voicedProgressionOf(this, placement).playedBy(ChordVariation(pattern = variation.pattern)).phrase
-    val cues = phrase.cues.dropWhile { it.chordIndex != index }
-    val endTick = cues.firstOrNull { it.chordIndex != index }?.startTick ?: phrase.endTick
-    return endTick - cues.first().startTick
+    val played = voicedProgressionOf(this, placement).playedBy(ChordVariation(pattern = variation.pattern))
+    val cues = played.phrase.cues.dropWhile { it.chordIndex != index }
+    val endTick = cues.firstOrNull { it.chordIndex != index }?.startTick ?: played.phrase.endTick
+    return MelodyScore(beatsPerBar = played.beatsPerBar).beatsIn(endTick - cues.first().startTick)
 }
 
 /**
@@ -226,6 +226,7 @@ private fun VoicedProgression.play(pattern: ChordPattern): Phrase = when (patter
     ChordPattern.HEMIOLA -> hemiola()
     ChordPattern.THREE_AGAINST_TWO -> threeAgainstTwo()
     ChordPattern.POLYMETER -> polymeter()
+    ChordPattern.FIVE_FOUR -> fiveFour()
     ChordPattern.SEVEN_EIGHT -> sevenEight()
     ChordPattern.DISPLACEMENT -> displacement()
     ChordPattern.FRENCH_OVERTURE -> frenchOverture()

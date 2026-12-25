@@ -166,6 +166,18 @@ class TuneComposerTest {
     }
 
     @Test
+    fun `다섯으로 세는 곡에서는 어느 리듬이든 넷째 박에서 끊기지 않고 마지막 박에서도 부른다`() {
+        val placement = MelodyScore(beatsPerBar = 5).atStart()
+        val song = SongTheme.RAINY_WINDOW.run { songOver(flows.first().progression, placement) }
+
+        TuneRhythm.entries.forEach { rhythm ->
+            val sung = checkNotNull(singTune(song.copy(tune = song.tune?.copy(rhythm = rhythm)), placement))
+
+            assertTrue("$rhythm", sung.notes.any { it.startTick % (5 * BEAT) >= 4 * BEAT })
+        }
+    }
+
+    @Test
     fun `뼈대는 굴곡의 이름대로 움직인다`() {
         fun minor(root: PitchLetter) = chordOf(root, ChordKind.MINOR)
         val (c, f, g) = listOf(PitchLetter.C, PitchLetter.F, PitchLetter.G).map(::chordOf)

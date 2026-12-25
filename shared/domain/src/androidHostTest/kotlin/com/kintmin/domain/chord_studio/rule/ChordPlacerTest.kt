@@ -294,16 +294,15 @@ class ChordPlacerTest {
         assertEquals(song.beatsPerBar, placed.performance.score.beatsPerBar)
     }
 
-    /** 4박도 3박도 아니게 세는 방식. 어느 곡에서든 마디와 어긋날 수 있다. */
+    /** 몇으로도 세지 않는 방식. 어느 곡에서든 마디와 어긋날 수 있다. */
     private val irregular = listOf(
-        ChordPattern.SEVEN_EIGHT,
         ChordPattern.TOTAL_SERIALISM,
         ChordPattern.ADDITIVE_PROCESS,
         ChordPattern.SUBTRACTIVE_PROCESS,
     )
 
     @Test
-    fun `제 박자가 없는 방식은 4박 곡과 3박 곡의 마디에 모두 맞춰 치고, 있는 방식은 다른 박자의 곡에서 어긋난다고 한다`() =
+    fun `제 박자가 없는 방식은 어느 박자의 곡에서든 마디에 맞춰 치고, 있는 방식은 다른 박자의 곡에서 어긋난다고 한다`() =
         EMPTY_SONGS.forEach { song ->
             val placement = ChordPlacement(song.copy(layers = listOf(melody)), layerIndex = null, startTick = 0)
 
@@ -311,7 +310,6 @@ class ChordPlacerTest {
                 val isSameMeter = pattern.beatsPerBar == null || pattern.beatsPerBar == song.beatsPerBar
                 assertEquals("${song.beatsPerBar} $pattern", isSameMeter, placement.fits(pattern))
             }
-            assertFalse("${song.beatsPerBar}", placement.fits(ChordPattern.SEVEN_EIGHT))
         }
 
     @Test

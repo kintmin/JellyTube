@@ -34,6 +34,13 @@ class AddAndOmitPatternsTest {
     }
 
     @Test
+    fun `경과음의 가락은 올라갈 데가 적은 높은 화음에서도 다섯 박을 하나씩 딛는다`() {
+        val melody = voiced(listOf(54, 73, 78, 82), beatsPerBar = 5).passingTones().upper.filter { it.velocity == ACCENT }
+
+        assertEquals(List(5) { it * BEAT }, melody.starts)
+    }
+
+    @Test
     fun `이웃음은 화음 밖의 바로 옆 음에 갔다가 제자리로 돌아온다`() = forEachMelody({ neighborTones() }) { name, chord, melody ->
         melody.chunked(3).forEach { (home, neighbor, back) ->
             assertEquals(name, home.midi, back.midi)

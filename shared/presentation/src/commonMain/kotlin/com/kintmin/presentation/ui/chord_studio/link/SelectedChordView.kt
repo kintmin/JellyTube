@@ -33,7 +33,6 @@ import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.SongTheme
-import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.presentation.extension.beatLabelOf
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
@@ -44,7 +43,7 @@ import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
 internal fun SelectedChordView(
     progression: ChordProgression,
     index: Int,
-    lengthTick: Int?,
+    beats: Double?,
     sendIntent: (ChordStudioIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -71,7 +70,7 @@ internal fun SelectedChordView(
         ) {
             Text("화음 보기")
         }
-        if (lengthTick != null) {
+        if (beats != null) {
             StepRow(title = "길이") {
                 StepButton(
                     icon = Icons.Rounded.Remove,
@@ -79,7 +78,7 @@ internal fun SelectedChordView(
                     isEnabled = progression.links[index].halves > 1,
                     onClick = { sendIntent(ChordStudioIntent.OnLengthenLink(halves = -1)) },
                 )
-                Text(text = beatLabelOf(lengthTick), style = MaterialTheme.typography.titleMedium)
+                Text(text = beatLabelOf(beats), style = MaterialTheme.typography.titleMedium)
                 StepButton(
                     icon = Icons.Rounded.Add,
                     description = "길게",
@@ -132,7 +131,7 @@ private fun SelectedChordViewPreview() {
         SelectedChordView(
             progression = ChordStudioUiState().songOf(SongTheme.RAINY_WINDOW).progression,
             index = 2,
-            lengthTick = 4 * MelodyNote.TICKS_PER_BEAT,
+            beats = 4.0,
             sendIntent = {},
         )
     }

@@ -58,9 +58,11 @@ class MelodyHarmonizerTest {
 
     @Test
     fun `어느 테마든 멜로디가 펼치는 3화음을 그 자리에 깔고, 멜로디가 끝나는 데까지 잇는다`() = EMPTY_SONGS.forEach { song ->
-        listOf(0 to SPAN, SPAN to 5 * BEAT).forEach { (startTick, lastTicks) ->
-            val melody = listOf(c, aMinor, f, g).flatMapIndexed { index, chord -> broken(chord, index * SPAN) } +
-                broken(c, startTick = 4 * SPAN, ticks = lastTicks)
+        // 홀수로 세는 곡에서도 화음이 바뀌는 자리와 멜로디가 옮겨 가는 자리가 만난다.
+        val span = if (SPAN % (song.beatsPerBar * BEAT) == 0) SPAN else SPAN * song.beatsPerBar
+        listOf(0 to span, span to 5 * BEAT).forEach { (startTick, lastTicks) ->
+            val melody = listOf(c, aMinor, f, g).flatMapIndexed { index, chord -> broken(chord, index * span, span) } +
+                broken(c, startTick = 4 * span, ticks = lastTicks)
             val placement = ChordPlacement(songOf(melody, song), layerIndex = null, startTick = startTick)
             SongTheme.entries.forEach { theme ->
                 val sample = theme.harmonize(placement)

@@ -14,6 +14,7 @@ import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
+import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.domain.melody_studio.rule.ChipSynth
 import com.kintmin.musictheory.ChordConnection
 import com.kintmin.musictheory.ChordKind
@@ -150,6 +151,14 @@ class ChordPerformerTest {
         }
 
     @Test
+    fun `일곱으로 세는 곡에서는 한 칸을 나눠 쓰는 두 화음도 마디 선에서 바뀐다`() {
+        val placement = MelodyScore(beatsPerBar = 7).atStart()
+        val performance = performChords(uneven.first(), ChordPattern.BLOCK, MelodyInstrument.LEAD, placement = placement)
+
+        performance.cues.forEach { assertEquals("$it", 0, it.startTick % performance.score.ticksPerBar) }
+    }
+
+    @Test
     fun `음을 줄 세우는 방식이 아니면 이은 화음을 빠짐없이 짚고, 다음 화음으로 넘어가면 앞 화음의 음은 그쳐 있다`() =
         forEachPerformance(linked + uneven, ChordPattern.entries - serialPatterns) { name, sample, performance ->
             assertEquals(name, sample.pitchClasses.indices.toSet(), performance.cues.map { it.chordIndex }.toSet())
@@ -183,16 +192,18 @@ class ChordPerformerTest {
             sixChords.flatMap { listOf(it, it.uneven) }.forEach { progression ->
                 ChordPattern.entries.forEach { pattern ->
                     val sample = ChordSample.Varied(progression, ChordVariation(pattern = pattern))
-                    val cues = performChords(sample, pattern, MelodyInstrument.LEAD, placement = placement).cues
+                    val performance = performChords(sample, pattern, MelodyInstrument.LEAD, placement = placement)
+                    val cues = performance.cues
 
                     progression.links.indices.forEach { index ->
                         val name = "$pattern $index $progression"
                         val entry = cues.firstOrNull { it.chordIndex == index }
                         val exit = cues.dropWhile { it != entry }.firstOrNull { it.chordIndex != index }
                         if (pattern in serialPatterns) {
-                            assertNull(name, sample.ticksOf(index, placement))
+                            assertNull(name, sample.beatsOf(index, placement))
                         } else if (exit != null) {
-                            assertEquals(name, exit.startTick - checkNotNull(entry).startTick, sample.ticksOf(index, placement))
+                            val length = exit.startTick - checkNotNull(entry).startTick
+                            assertEquals(name, performance.score.beatsIn(length), sample.beatsOf(index, placement))
                         }
                     }
                 }

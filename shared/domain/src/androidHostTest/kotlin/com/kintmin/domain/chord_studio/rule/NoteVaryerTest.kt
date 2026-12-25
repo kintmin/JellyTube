@@ -80,7 +80,17 @@ class NoteVaryerTest {
         (0..3).flatMap { index -> listOf(48, 60, 64, 67).map { MelodyNote(2 * index * BEAT, 2 * BEAT - RELEASE, it + index) } },
     )
 
-    private val every: List<Case> = wholeLayers + scattered + star + chromatic + chords
+    /** 화음 하나가 두 마디를 쓰는, 일곱으로 세는 곡에서 마디 하나씩만 고른 것. */
+    private val barsOfSeven: List<Case> = MelodyScore(beatsPerBar = 7).atStart().let { placement ->
+        val song = SongTheme.RAINY_WINDOW.run { songOver(flows.first().progression, placement) }
+        val score = performChords(song, ChordPattern.BLOCK, MelodyInstrument.LEAD, placement = placement).score
+        score.layers.indices.flatMap { layer ->
+            val bars = score.notesOf(layer).withIndex().groupBy({ it.value.startTick / score.ticksPerBar }, { it.index })
+            bars.map { (bar, indices) -> Case("7박 $layer ${bar}마디", score, layer, indices.toSet()) }
+        }
+    }
+
+    private val every: List<Case> = wholeLayers + scattered + barsOfSeven + star + chromatic + chords
 
     private fun List<MelodyNote>.keysInBars(): List<List<Int>> = groupBy { it.startTick / BAR }.values.map { it.keys }
 
@@ -98,8 +108,8 @@ class NoteVaryerTest {
 
     @Test
     fun `바꾼 음표는 고른 박 안에 있고, 같은 건반을 겹쳐 누르지 않는다`() = every.forEach { case ->
-        val start = case.picked.minOf { it.startTick } / BEAT * BEAT
-        val end = (case.picked.maxOf { it.endTick } + BEAT - 1) / BEAT * BEAT
+        val start = case.score.gridCellAt(case.picked.minOf { it.startTick }, BEAT).first
+        val end = case.score.gridCellAt(case.picked.maxOf { it.endTick } - 1, BEAT).last + 1
         case.forEachVaried { name, varied ->
             assertTrue(name, varied.all { it.startTick >= start && it.endTick <= end && it.lengthTick > 0 })
             assertTrue(name, varied.all { it.midi in MelodyNote.PITCH_RANGE })
@@ -285,8 +295,8 @@ class NoteVaryerTest {
 
     @Test
     fun `붙인 화음이 마디 가운데에서 끝난 뒤에 직접 찍은 음표도 제자리에서 바뀐다`() {
-        val song = SongTheme.RAINY_WINDOW.run { songOver(flows.first().progression.take(3), placement = null) }
-            .copy(variation = ChordVariation(pattern = ChordPattern.SEVEN_EIGHT))
+        val song = SongTheme.RAINY_WINDOW.run { songOver(flows.first().progression.take(1), placement = null) }
+            .copy(variation = ChordVariation(pattern = ChordPattern.ADDITIVE_PROCESS))
         val score = performChords(song, ChordPattern.BLOCK, MelodyInstrument.LEAD).score
         val section = score.chordSections.single()
         val after = List(4) { MelodyNote(section.endTick + it * EIGHTH, EIGHTH, 72 + it) }

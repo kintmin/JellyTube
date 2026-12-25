@@ -66,7 +66,12 @@ private fun TuneForm.partsOf(barCount: Int): List<TunePart> {
  * `-` 는 끌기, `.` 은 쉼이다. [isFlipped] 면 생각이 되는 마디의 위아래를 바꾼다.
  */
 internal fun TuneRhythm.figureIn(bar: TuneBar, part: TunePart, isFlipped: Boolean): String {
-    val figure = (if (bar.hasFourBeats) figuresInFour else figuresInThree)[part.ordinal].take(bar.stepCount)
+    val figures = when (bar.figureBeats) {
+        3 -> figuresInThree
+        4 -> figuresInFour
+        else -> figuresInFive
+    }
+    val figure = figures[part.ordinal].take(bar.stepCount)
     return if (isFlipped && part < TunePart.CONTRAST) figure.map { FLIPPED[it] ?: it }.joinToString("") else figure
 }
 
@@ -124,4 +129,10 @@ private val TuneRhythm.figuresInThree: List<String>
         TuneRhythm.SPARSE -> listOf("0-------H---", "0-------....", "....0---u---", "0-------....", "0-------....", "0-------....")
         TuneRhythm.SNEAK -> listOf("0-..d-..0-u-", "0-..L-..0-..", "0-u-d-..H-..", "0-d-0---....", "0-..0-..d-u-", "0-..L-..0---")
         TuneRhythm.DOTTED -> listOf("0--rH--uL---", "0--u0---....", "0--rH--ru---", "0--d0---....", "0--r0---0--u", "0--L0---....")
+    }
+
+/** 셋과 둘로 묶어 센다. 흘러가는 마디는 세 박 뒤에 네 박의 앞 절반을 잇고, 쉬어 가는 마디는 네 박 뒤에 한 박을 더 쉰다. */
+private val TuneRhythm.figuresInFive: List<String>
+    get() = figuresInThree.zip(figuresInFour).zip(TunePart.entries) { (three, four), part ->
+        if (part == TunePart.IDEA || part == TunePart.CONTRAST) three + four.take(2 * STEPS_IN_BEAT) else "$four...."
     }

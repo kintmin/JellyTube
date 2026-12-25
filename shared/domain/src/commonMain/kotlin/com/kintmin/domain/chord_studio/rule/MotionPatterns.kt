@@ -1,5 +1,6 @@
 package com.kintmin.domain.chord_studio.rule
 
+import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 
 /** 화음마다 제 길이만큼 울리고, 그 길이가 한 번에 누르는 것보다 길면 다시 친다. */
@@ -36,7 +37,7 @@ internal fun VoicedProgression.upAndDown() = eachChord { chord ->
 /** 속소리가 음형을 되풀이하는 동안 맨 윗소리가 가락을 부른다. */
 internal fun VoicedProgression.albertiBass() = eachChord { chord ->
     val (low, middle, high) = chord.innerTones(3)
-    for (strong in 0 until bar step strongEvery) playBass(strong, strongEvery, chord.bass, NORMAL)
+    strongBeats.forEach { (start, length) -> playBass(start, length, chord.bass, NORMAL) }
     albertiFigure(low, middle, high).forEachIndexed { index, key ->
         play(index * EIGHTH, EIGHTH, key, if (isStrong(index * EIGHTH)) SOFT else FAINT)
     }
@@ -44,18 +45,18 @@ internal fun VoicedProgression.albertiBass() = eachChord { chord ->
 }
 
 /** 센박의 낮은 음 뒤로 높은 음과 가운데 음을 오가는 한 마디. 8분음표마다 하나씩이다. */
-internal fun VoicedProgression.albertiFigure(low: Int, middle: Int, high: Int): List<Int> = List(bar / EIGHTH) { index ->
-    if (isStrong(index * EIGHTH)) low else if (index % 2 == 0) middle else high
+internal fun VoicedProgression.albertiFigure(low: Int, middle: Int, high: Int): List<Int> = strongBeats.flatMap { (_, length) ->
+    List(length / EIGHTH) { index -> if (index == 0) low else if (index % 2 == 0) middle else high }
 }
 
 /** 베이스와 그다음 음은 손을 떼지 않고 잡아 둔 채 나머지 셋을 돈다. */
 internal fun VoicedProgression.prelude() = eachChord { chord ->
     val tones = chord.tones(4)
-    for (strong in 0 until bar step strongEvery) {
-        playBass(strong, strongEvery, chord.bass, STRONG)
-        play(strong + SIXTEENTH, strongEvery - SIXTEENTH, tones.first(), NORMAL)
-        for (index in 2 until strongEvery / SIXTEENTH) {
-            play(strong + index * SIXTEENTH, SIXTEENTH, tones[1 + (index - 2) % 3], NORMAL)
+    for ((start, length) in strongBeats) {
+        playBass(start, length, chord.bass, STRONG)
+        play(start + SIXTEENTH, length - SIXTEENTH, tones.first(), NORMAL)
+        for (index in 2 until length / SIXTEENTH) {
+            play(start + index * SIXTEENTH, SIXTEENTH, tones[1 + (index - 2) % 3], NORMAL)
         }
     }
 }
@@ -65,12 +66,12 @@ internal fun VoicedProgression.nocturne() = eachChord { chord ->
     val wide = (chord.bass + 7 until chord.top).filter { it in chord }
         .fold(emptyList<Int>()) { hand, key -> if (hand.size < 6 && (hand.isEmpty() || key - hand.last() > 2)) hand + key else hand }
         .ifEmpty { chord.inner }
-    val count = bar / TRIPLET
-    val peak = (count + 1) / 2
+    val thirds = beats.flatMap { (start, length) -> List(3) { Beat(start + it * length / 3, length / 3) } }
+    val peak = (thirds.size + 1) / 2
     playBass(0, 2 * BEAT, chord.bass, STRONG)
-    for (index in 1 until count) {
-        val rung = minOf(index, 2 * peak - index) - 1
-        play(index * TRIPLET, TRIPLET, wide[rung.coerceAtMost(wide.lastIndex)], FAINT)
+    thirds.drop(1).forEachIndexed { index, (start, length) ->
+        val rung = minOf(index, 2 * peak - index - 2)
+        play(start, length, wide[rung.coerceAtMost(wide.lastIndex)], FAINT)
     }
     play(0, bar, chord.top, ACCENT)
 }
@@ -82,10 +83,10 @@ internal fun VoicedProgression.pulse() = eachChord { chord ->
 /** 박마다 맨 아래 음을 맨 위로 올리고, 베이스는 그때의 맨 아래 음을 짚는다. */
 internal fun VoicedProgression.inversions() = eachChord { chord ->
     var keys = chord.intervals.thinTo(6).map { chord.bass.inOctaveFrom(52) + it }
-    repeat(beatsPerBar) { beat ->
-        val velocity = if (beat == 0) STRONG else NORMAL
-        playBass(beat * BEAT, BEAT, keys.first().inOctaveFrom(41), velocity)
-        play(beat * BEAT, BEAT, keys, velocity)
+    beats.forEach { (start, length) ->
+        val velocity = if (start == 0) STRONG else NORMAL
+        playBass(start, length, keys.first().inOctaveFrom(41), velocity)
+        play(start, length, keys, velocity)
         keys = keys.drop(1) + (keys.first() + SEMITONES_PER_OCTAVE)
     }
 }
@@ -96,18 +97,21 @@ internal fun VoicedProgression.pedalPoint() = eachChord { chord ->
     val hasRoot = chord.upper.any { it.isSameNoteAs(chord.bass) }
     val upper = (if (hasRoot) keys else keys.inserting(chord.bass)).upper
     playBass(0, bar, keys.bass, ACCENT)
-    repeat(beatsPerBar) { play(it * BEAT, BEAT, upper, if (it == 0) NORMAL else SOFT) }
+    beats.forEach { (start, length) -> play(start, length, upper, if (start == 0) NORMAL else SOFT) }
 }
 
 /** 뒤따르는 성부는 한 박 뒤, 한 옥타브 아래다. 화음이 바뀌기 전에 끝나야 앞 화음의 음이 남지 않는다. */
 internal fun VoicedProgression.canon() = eachChord { chord ->
     val ladder = chord.ladder(from = 67)
-    val rungs = if (beatsPerBar == 4) listOf(0, 1, 2, 1, 3) else listOf(0, 1, 3)
+    val oneBar = MelodyScore.ticksPerBarOf(beatsPerBar)
+    val rungs = if (oneBar < 4 * BEAT) listOf(0, 1, 3) else listOf(0, 1, 2, 1, 3)
     playBass(0, bar, chord.bass, SOFT)
-    rungs.forEachIndexed { index, rung ->
-        val length = if (index == rungs.lastIndex) BEAT else EIGHTH
-        play(index * EIGHTH, length, ladder[rung], ACCENT)
-        play(BEAT + index * EIGHTH, length, ladder[rung] - SEMITONES_PER_OCTAVE, NORMAL)
+    for (start in 0 until bar step oneBar) {
+        rungs.forEachIndexed { index, rung ->
+            val length = if (index == rungs.lastIndex) BEAT else EIGHTH
+            play(start + index * EIGHTH, length, ladder[rung], ACCENT)
+            play(start + BEAT + index * EIGHTH, length, ladder[rung] - SEMITONES_PER_OCTAVE, NORMAL)
+        }
     }
 }
 

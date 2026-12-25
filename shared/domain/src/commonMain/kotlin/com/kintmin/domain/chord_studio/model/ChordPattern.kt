@@ -7,7 +7,7 @@ import com.kintmin.domain.chord_studio.model.ChordTechniqueGroup.MOTION
 import com.kintmin.domain.chord_studio.model.ChordTechniqueGroup.ORDER_AND_TIME
 import com.kintmin.domain.chord_studio.model.ChordTechniqueGroup.RHYTHM
 
-/** 화음을 치는 방식. [beatsPerBar] 는 한 마디의 박 수가 정해진 방식에만 있고, 나머지는 곡의 박자로 친다. */
+/** 화음을 치는 방식. [beatsPerBar] 는 한 마디를 몇으로 세는지가 정해진 방식에만 있고, 나머지는 곡의 박자로 친다. */
 enum class ChordPattern(override val group: ChordTechniqueGroup, val beatsPerBar: Int? = null) : ChordTechnique {
     /** 한꺼번에 눌러 그대로 울린다. 다른 방식을 고르지 않은 상태다. */
     BLOCK(MOTION),
@@ -46,7 +46,8 @@ enum class ChordPattern(override val group: ChordTechniqueGroup, val beatsPerBar
     HEMIOLA(RHYTHM, beatsPerBar = 3),
     THREE_AGAINST_TWO(RHYTHM),
     POLYMETER(RHYTHM),
-    SEVEN_EIGHT(RHYTHM),
+    FIVE_FOUR(RHYTHM, beatsPerBar = 5),
+    SEVEN_EIGHT(RHYTHM, beatsPerBar = 7),
     DISPLACEMENT(RHYTHM),
     FRENCH_OVERTURE(RHYTHM),
 

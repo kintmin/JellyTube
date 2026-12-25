@@ -9,8 +9,8 @@ import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.SongTheme
+import com.kintmin.domain.chord_studio.rule.beatsOf
 import com.kintmin.domain.chord_studio.rule.recolored
-import com.kintmin.domain.chord_studio.rule.ticksOf
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.PitchName
@@ -38,7 +38,7 @@ internal fun LinkOptionsView(
             SelectedChordView(
                 progression = progression,
                 index = selectedLink,
-                lengthTick = remember(data.varied, data.placement, selectedLink) { data.varied?.ticksOf(selectedLink, data.placement) },
+                beats = remember(data.varied, data.placement, selectedLink) { data.varied?.beatsOf(selectedLink, data.placement) },
                 sendIntent = sendIntent,
             )
             ChordColorRow(

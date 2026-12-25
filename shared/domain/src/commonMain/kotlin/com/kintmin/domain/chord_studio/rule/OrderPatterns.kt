@@ -1,15 +1,19 @@
 package com.kintmin.domain.chord_studio.rule
 
 import com.kintmin.domain.melody_studio.model.MelodyNote
+import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 import kotlin.math.roundToInt
 
 private const val WHOLE_TONE = 2
 
-/** 센박마다 다음 화음으로 넘어가며 차례로 짚는 한 줄 가락과 베이스. 뒤집거나 늘려도 알아들을 수 있게 가락에는 겹치는 음을 두지 않는다. */
-private fun VoicedProgression.line(): Phrase = eachChord(length = strongEvery) { chord ->
-    playBass(0, strongEvery, chord.bass, NORMAL)
-    chord.tones(strongEvery / EIGHTH, highest = HIGHEST_KEY - WHOLE_TONE).forEachIndexed { index, key ->
+/** 한 줄 가락이 화음 하나에 머무는 길이. 네 박에서만 반 마디마다 넘어간다. */
+private val VoicedProgression.lineTick: Int get() = if (beatsPerBar == 4) 2 * BEAT else MelodyScore.ticksPerBarOf(beatsPerBar)
+
+/** 화음마다 차례로 짚는 한 줄 가락과 베이스. 뒤집거나 늘려도 알아들을 수 있게 가락에는 겹치는 음을 두지 않는다. */
+private fun VoicedProgression.line(): Phrase = eachChord(length = lineTick) { chord ->
+    playBass(0, lineTick, chord.bass, NORMAL)
+    chord.tones(lineTick / EIGHTH, highest = HIGHEST_KEY - WHOLE_TONE).forEachIndexed { index, key ->
         play(index * EIGHTH, EIGHTH, key, if (index == 0) ACCENT else NORMAL)
     }
 }
@@ -37,7 +41,7 @@ internal fun VoicedProgression.melodicInversion(): Phrase {
     return Phrase(
         bass = emptyList(),
         upper = line.upper.zip(shifted) { note, key -> note.copy(midi = key) },
-        chords = line.chords.zip(shifted.chunked(strongEvery / EIGHTH)) { cue, keys ->
+        chords = line.chords.zip(shifted.chunked(lineTick / EIGHTH)) { cue, keys ->
             VoicedCue(cue.startTick, cue.chord.changedTo(VoicedKeys(keys.min(), keys)))
         },
         endTick = line.endTick,
@@ -52,8 +56,9 @@ internal fun VoicedProgression.diminution(): Phrase = line().retimed { it / 2 }.
 internal fun VoicedProgression.fragmentation() = eachChord { chord ->
     val tones = chord.tones(4)
     playBass(0, bar, chord.bass, NORMAL)
-    listOf(0, 1, 2, 3, 0, 1, 0, 1).take(bar / EIGHTH).forEachIndexed { index, tone ->
-        play(index * EIGHTH, EIGHTH, tones[tone], if (index in listOf(0, 4, 6)) ACCENT else NORMAL)
+    repeat(bar / EIGHTH) { index ->
+        val tone = if (index < tones.size) index else index % 2
+        play(index * EIGHTH, EIGHTH, tones[tone], if (tone == 0) ACCENT else NORMAL)
     }
 }
 

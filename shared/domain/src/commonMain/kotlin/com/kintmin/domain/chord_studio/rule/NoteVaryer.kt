@@ -44,18 +44,19 @@ private fun List<MelodyNote>.yieldingTo(kept: List<MelodyNote>): List<MelodyNote
 private class NoteVaryer(score: MelodyScore, private val notes: List<MelodyNote>) {
 
     private val bar: Int = score.ticksPerBar
-    private val strongEvery: Int = if (score.beatsPerBar == 4) 2 * BEAT else bar
+    private val beats: Set<Int> = beatGroupsIn(score.beatsPerBar).flatten().toBeats().map { it.start % bar }.toSet()
+    private val strongBeats: Set<Int> = beatGroupsIn(score.beatsPerBar).map { it.sum() }.toBeats().map { it.start % bar }.toSet()
     private val harmonies: List<Harmony> = score.harmoniesUntil(notes.maxOf { it.endTick })
     private val onsets: List<Int> = notes.map { it.startTick }.distinct().sorted()
     private val groups: List<Group> =
-        notes.groupBy { harmonyAt(it.startTick) }.map { (harmony, notes) -> Group(notes.sortedBy { it.startTick }, harmony) }
+        notes.groupBy { harmonyAt(it.startTick) }.map { (harmony, notes) -> Group(notes.sortedBy { it.startTick }, harmony, score) }
 
     private fun harmonyAt(tick: Int): Harmony = harmonies.last { it.ticks.first <= tick }
 
     /** 한 화음 안의 음표. [start] 부터 [end] 까지는 그 음표들이 차지한 박이다. */
-    private class Group(val notes: List<MelodyNote>, harmony: Harmony) {
-        val start: Int = maxOf(notes.first().startTick / BEAT * BEAT, harmony.ticks.first)
-        val end: Int = minOf((notes.maxOf { it.endTick } + BEAT - 1) / BEAT * BEAT, harmony.endTick)
+    private class Group(val notes: List<MelodyNote>, harmony: Harmony, score: MelodyScore) {
+        val start: Int = maxOf(score.gridCellAt(notes.first().startTick, BEAT).first, harmony.ticks.first)
+        val end: Int = minOf(score.gridCellAt(notes.maxOf { it.endTick } - 1, BEAT).last + 1, harmony.endTick)
         val middle: Int = (start + end) / 2
         val onsets: List<Int> = notes.map { it.startTick }.distinct()
     }
@@ -121,8 +122,8 @@ private class NoteVaryer(score: MelodyScore, private val notes: List<MelodyNote>
 
     /** 마디의 처음이 0 이고, 여린 자리일수록 크다. */
     private fun weaknessOf(tick: Int): Int {
-        val grids = listOf(bar, strongEvery, BEAT, EIGHTH, SIXTEENTH)
-        return grids.indexOfFirst { tick % bar % it == 0 }.takeIf { it >= 0 } ?: grids.size
+        val at = tick % bar
+        return listOf(at == 0, at in strongBeats, at in beats, at % EIGHTH == 0, at % SIXTEENTH == 0, true).indexOf(true)
     }
 
     /** 고른 음들이 머물던 높이 안에서 음계를 따라 뒤집는다. */
@@ -150,7 +151,7 @@ private class NoteVaryer(score: MelodyScore, private val notes: List<MelodyNote>
     private fun MelodyNote.fitted(isTone: Boolean = false): MelodyNote {
         val harmony = harmonyAt(startTick)
         val tones = harmony.tones ?: return this
-        val isHeavy = startTick % bar % strongEvery == 0 || lengthTick >= BEAT - RELEASE
+        val isHeavy = startTick % bar in strongBeats || lengthTick >= BEAT - RELEASE
         val allowed = if (isHeavy || isTone) tones else harmony.scale
         return copy(midi = MelodyNote.PITCH_RANGE.filter { it % SEMITONES_PER_OCTAVE in allowed }.minBy { abs(it - midi) })
     }

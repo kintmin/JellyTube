@@ -11,15 +11,15 @@ private fun NoteWriter.playUnderneath(bar: Int, chord: ChordVoices) {
 /** 이어진 화음음을 한 박씩 딛고, 그 사이를 화음 밖의 음으로 메운다. */
 internal fun VoicedProgression.passingTones() = eachChord { chord ->
     playUnderneath(bar, chord)
-    val melody = chord.melodyLadder.windowed(beatsPerBar)
+    val melody = chord.melodyLadder(beats.size).windowed(beats.size)
         .maxBy { tones -> tones.zipWithNext { low, high -> tonesBetween(low, high) }.count { it.isNotEmpty() } }
-    melody.forEachIndexed { beat, key ->
-        val between = melody.getOrNull(beat + 1)?.let { tonesBetween(key, it) }.orEmpty()
-        val held = if (between.isEmpty()) BEAT else if (between.size > 2) SIXTEENTH else EIGHTH
-        play(beat * BEAT, held, key, ACCENT)
-        between.forEachIndexed { index, passing ->
-            val length = (BEAT - held) / between.size
-            play(beat * BEAT + held + index * length, length, passing, SOFT)
+    beats.zip(melody).forEachIndexed { index, (beat, key) ->
+        val between = melody.getOrNull(index + 1)?.let { tonesBetween(key, it) }.orEmpty()
+        val held = beat.length - if (between.isEmpty()) 0 else if (between.size > 2) BEAT - SIXTEENTH else BEAT - EIGHTH
+        play(beat.start, held, key, ACCENT)
+        between.forEachIndexed { step, passing ->
+            val length = (beat.length - held) / between.size
+            play(beat.start + held + step * length, length, passing, SOFT)
         }
     }
 }
@@ -39,11 +39,10 @@ internal fun VoicedProgression.tonesBetween(low: Int, high: Int): List<Int> {
 
 internal fun VoicedProgression.neighborTones() = eachChord { chord ->
     playUnderneath(bar, chord)
-    chord.melodyLadder.filter { neighborOf(it, chord) != null }.take(bar / strongEvery).forEachIndexed { index, home ->
-        val start = index * strongEvery
-        play(start, EIGHTH, home, ACCENT)
-        neighborOf(home, chord, isAbove = index == 0)?.let { play(start + EIGHTH, EIGHTH, it, NORMAL) }
-        play(start + BEAT, strongEvery - BEAT, home, STRONG)
+    chord.melodyLadder().filter { neighborOf(it, chord) != null }.zip(strongBeats).forEachIndexed { index, (home, strong) ->
+        play(strong.start, EIGHTH, home, ACCENT)
+        neighborOf(home, chord, isAbove = index == 0)?.let { play(strong.start + EIGHTH, EIGHTH, it, NORMAL) }
+        play(strong.start + BEAT, strong.length - BEAT, home, STRONG)
     }
 }
 
@@ -78,8 +77,8 @@ internal fun VoicedProgression.omittedThird() = eachChord { chord ->
         else -> withoutThird
     }
     val hollow = VoicedKeys(chord.bass, remaining)
-    listOf(0 to STRONG, 2 * BEAT to NORMAL).forEach { (start, velocity) ->
-        val length = if (start == 0) 2 * BEAT else bar - start
+    strikes.forEach { (start, length) ->
+        val velocity = if (start == 0) STRONG else NORMAL
         playBass(start, length, hollow.bass, velocity)
         play(start, length, hollow.upper, velocity)
     }

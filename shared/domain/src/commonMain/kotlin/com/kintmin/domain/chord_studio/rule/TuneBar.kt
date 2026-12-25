@@ -8,17 +8,14 @@ import kotlin.math.roundToInt
 internal const val TUNE_BOTTOM = 67
 internal const val TUNE_TOP = 88
 
-/** 세 박 마디와 네 박 마디의 16분음표 칸 수. */
-internal const val STEPS_IN_THREE_BEATS = 12
-internal const val STEPS_IN_FOUR_BEATS = 16
-
-/** 가락의 한 마디. 악보의 마디 선이 아니라 화음이 바뀌는 자리에서 시작한다. */
-internal class TuneBar(val startTick: Int, val endTick: Int, private val cues: List<VoicedCue>) {
+/** 가락의 한 마디. 악보의 마디 선이 아니라 화음이 바뀌는 자리에서 시작하고, [figures] 박으로 적은 리듬 가운데 하나로 부른다. */
+internal class TuneBar(val startTick: Int, val endTick: Int, private val cues: List<VoicedCue>, figures: List<Int>) {
 
     val stepCount: Int = (endTick - startTick) / SIXTEENTH
 
-    /** 여덟의 7박처럼 세 박도 네 박도 아닌 마디는 가까운 쪽의 리듬으로 부른다. */
-    val hasFourBeats: Boolean = stepCount * 2 >= STEPS_IN_THREE_BEATS + STEPS_IN_FOUR_BEATS
+    /** 여덟의 7박처럼 꼭 맞는 리듬이 없는 마디는 가까운 쪽으로, 한가운데면 긴 쪽으로 부른다. */
+    val figureBeats: Int = figures.sortedDescending().minBy { abs(stepCount - it * STEPS_IN_BEAT) }
+    private val secondStrongStep: Int = STEPS_IN_BEAT * if (figureBeats == 4) 2 else 3
 
     /** 마디가 시작할 때의 화음. */
     val chord: ChordVoices = chordAt(startTick)
@@ -35,8 +32,11 @@ internal class TuneBar(val startTick: Int, val endTick: Int, private val cues: L
 
     fun chordAt(tick: Int): ChordVoices = (cues.lastOrNull { it.startTick <= tick } ?: cues.first()).chord
 
-    fun isStrong(step: Int): Boolean = step == 0 || (hasFourBeats && step == STEPS_IN_FOUR_BEATS / 2)
+    fun isStrong(step: Int): Boolean = step == 0 || (figureBeats > 3 && step == secondStrongStep)
 }
+
+/** 한 박의 16분음표 칸 수. */
+internal const val STEPS_IN_BEAT = 4
 
 /** 한 화음이 [bar] 보다 길면 고르게 나누고, 짧으면 한 마디가 찰 때까지 모은다. 반 마디가 안 되게 남는 끝은 앞 마디에 붙인다. */
 internal fun Phrase.tuneBars(bar: Int): List<TuneBar> {
@@ -46,7 +46,8 @@ internal fun Phrase.tuneBars(bar: Int): List<TuneBar> {
     }
     return (starts + endTick).zipWithNext().flatMap { (start, end) ->
         val count = ((end - start) / bar.toDouble()).roundToInt().coerceAtLeast(1)
-        List(count + 1) { start + (end - start) * it / count }.zipWithNext { from, until -> TuneBar(from, until, chords) }
+        val figures = if (bar == 5 * BEAT) listOf(3, 4, 5) else listOf(3, 4)
+        List(count + 1) { start + (end - start) * it / count }.zipWithNext { from, until -> TuneBar(from, until, chords, figures) }
     }
 }
 
