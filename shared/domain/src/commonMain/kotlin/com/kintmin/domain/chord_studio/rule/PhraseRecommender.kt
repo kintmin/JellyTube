@@ -5,6 +5,7 @@ import com.kintmin.domain.chord_studio.model.ChordPhrase
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.ContrastFlow
 import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.LinkedChord.Companion.HALVES_IN_SLOT
 import com.kintmin.domain.chord_studio.model.SongTheme
@@ -46,6 +47,30 @@ fun recommendPhrases(song: ChordSample.Varied, feeling: ChordFeeling?, placement
         .map { it.copy(links = ChordProgression(it.links, preceding = before).withMoves().links) }
 }
 
+/**
+ * [song] 을 한 곡으로 펼칠 때 벗어날 흐름. 테마가 있는 곡은 그 테마 안에서만 벗어나고, 없으면 [feeling] 을 따른다. 앞의 네 화음이
+ * 곡에 이미 나온 것은 뒤로 미루고, 네 칸짜리 곡에는 흐름의 앞 절반만 잇는다.
+ */
+fun recommendContrasts(song: ChordSample.Varied, feeling: ChordFeeling?): List<ContrastFlow> {
+    val before = song.progression.allChords
+    val averageSize = before.averageSize
+    val feelingToKeep = song.theme?.feeling ?: feeling
+    return song.flowsAhead(before, feelingToKeep)
+        .sortedWith(
+            compareBy(
+                { it.heardCount > SLOTS_IN_PHRASE / 2 },
+                { -it.sharedChordCount },
+                { !it.startsAtHome },
+                { -it.sharedToneCount },
+                { abs(it.shape.averageSize - averageSize) },
+            ),
+        )
+        .distinctBy { if (feelingToKeep == null) it.theme else it.shape }
+        .filter { feelingToKeep == null || feelingToKeep in it.theme.feelings }
+        .take(FLOW_COUNT)
+        .map { ContrastFlow(it.shape.flow, it.wholeAfter(song.progression)) }
+}
+
 /** 같은 테마의 흐름은 이 곡의 조로 옮기고, 그 밖에는 첫 화음에서부터 모든 조로 옮겨 본다. */
 private fun ChordSample.Varied.flowsAhead(before: List<Chord>, feeling: ChordFeeling?): List<FlowAhead> {
     val theme = theme?.takeIf { feeling in it.feelings }
@@ -65,11 +90,15 @@ private fun ChordSample.Varied.openingIn(placement: ChordPlacement?): List<Linke
     val isSungAnew = tune != null && tune.opening.isEmpty()
     val before = placement?.takeUnless { isSungAnew }?.run { score.sectionsLeadingTo(startTick) }.orEmpty().map { it.song.progression }
     val preceding = (before + progression).first().preceding.takeUnless { isSungAnew }.orEmpty().map { LinkedChord(it, move = null) }
-    val links = preceding + (before + progression).flatMap { it.links }
-    val halves = links.flatMapIndexed { index, link -> List(link.halves) { index } }.take(SLOTS_IN_PHRASE * HALVES_IN_SLOT)
-    if (halves.size < SLOTS_IN_PHRASE * HALVES_IN_SLOT) return null
-    return halves.groupingBy { it }.eachCount().map { (index, count) -> links[index].copy(halves = count) }
+    val links = (preceding + (before + progression).flatMap { it.links }).takeSlots(SLOTS_IN_PHRASE)
+    return links.takeIf { it.sumOf { link -> link.halves } == SLOTS_IN_PHRASE * HALVES_IN_SLOT }
 }
+
+/** 앞에서부터 [count] 칸에 드는 화음. 끝에 걸친 화음은 칸에 든 만큼만 남긴다. */
+internal fun List<LinkedChord>.takeSlots(count: Int): List<LinkedChord> =
+    flatMapIndexed { index, link -> List(link.halves) { index } }.take(count * HALVES_IN_SLOT)
+        .groupingBy { it }.eachCount()
+        .map { (index, halves) -> this[index].copy(halves = halves) }
 
 /** 어느 조로든 옮겨 견줄 수 있게 으뜸음에서부터 잰 [flow]. */
 private class FlowShape(val flow: ThemeFlow) {
@@ -88,7 +117,7 @@ private val FLOW_SHAPES: List<FlowShape> by lazy { ThemeFlow.entries.map(::FlowS
 private class FlowAhead(
     val shape: FlowShape,
     private val tonic: PitchName,
-    bases: List<List<Int>>,
+    private val bases: List<List<Int>>,
     val startsAtHome: Boolean,
     homeTones: List<Int>,
 ) {
@@ -103,6 +132,17 @@ private class FlowAhead(
         .firstOrNull { bases.takeLast(it) == shape.bases.take(it) } ?: 0
 
     val isSecondHalf: Boolean get() = passed >= SLOTS_IN_PHRASE
+
+    /** 앞의 네 화음 가운데 곡의 어느 네 화음에 같은 차례로 나온 것의 수. */
+    val heardCount: Int by lazy {
+        bases.chunked(SLOTS_IN_PHRASE).maxOf { chords -> chords.zip(shape.bases).count { (one, other) -> one == other } }
+    }
+
+    /** 통째로 [song] 뒤에 이은 것. */
+    fun wholeAfter(song: ChordProgression): ChordProgression {
+        val moved = shape.progression.movedTo(tonic)
+        return (if (song.slotCount > SLOTS_IN_PHRASE) moved else moved.take(SLOTS_IN_PHRASE)).after(song.allChords)
+    }
 
     val phrase: ChordPhrase
         get() {

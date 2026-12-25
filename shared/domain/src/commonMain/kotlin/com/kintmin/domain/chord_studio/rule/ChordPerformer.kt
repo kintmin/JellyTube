@@ -1,5 +1,6 @@
 package com.kintmin.domain.chord_studio.rule
 
+import com.kintmin.domain.chord_studio.model.ChordCue
 import com.kintmin.domain.chord_studio.model.ChordPart
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPerformance
@@ -9,6 +10,8 @@ import com.kintmin.domain.chord_studio.model.ChordRole
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordSection
 import com.kintmin.domain.chord_studio.model.ChordVariation
+import com.kintmin.domain.chord_studio.model.SongPart
+import com.kintmin.domain.chord_studio.model.SongPartKind
 import com.kintmin.domain.chord_studio.model.SungTune
 import com.kintmin.domain.chord_studio.model.Tune
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
@@ -29,6 +32,62 @@ fun performChords(
     instrument: MelodyInstrument,
     random: Random = Random,
     placement: ChordPlacement? = null,
+): ChordPerformance = when (sample) {
+    is ChordSample.Passage -> performPassage(sample, pattern, instrument, random, placement)
+    is ChordSample.Arranged -> performParts(sample.parts, pattern, instrument, random, placement)
+}
+
+/** 구간마다 따로 쳐서 마디에 맞춰 차례로 잇는다. 이렇게 친 것의 [ChordPerformance.cues] 는 화음이 아니라 구간마다 하나다. */
+private fun performParts(
+    parts: List<SongPart>,
+    pattern: ChordPattern,
+    instrument: MelodyInstrument,
+    random: Random,
+    placement: ChordPlacement?,
+): ChordPerformance {
+    val place = placement.inMeterOf(parts.first().song.variation.pattern)
+    // 다시 나온 구간을 새로 치면 우연에 맡기는 방식은 달라진다.
+    val played = parts.distinct().associateWith { part ->
+        // 다시 연 화음에서 손으로 고친 음표는 만든 토막의 것이다.
+        val own = if (part.kind == SongPartKind.THEME) place else place?.copy(section = null, edits = emptyMap())
+        performPassage(part.song, pattern, instrument, random, own)
+    }
+    val performances = parts.map(played::getValue)
+    val sections = performances.map { it.score.chordSections.single() }
+    val bar = performances.first().score.ticksPerBar
+    val starts = sections.runningFold(0) { start, section -> start + (section.lengthTick + bar - 1) / bar * bar }
+    val roles = sections.flatMap { it.parts }.map { it.role }.distinct().sorted()
+    val layers = roles.map { role ->
+        val layers = performances.zip(sections) { performance, section -> section.layerIndexOf(role)?.let(performance.score.layers::get) }
+        val notes = layers.zip(starts) { layer, start ->
+            (layer as? MelodyNoteLayer)?.notes.orEmpty().map { it.copy(startTick = it.startTick + start) }
+        }
+        layers.firstNotNullOf { it as? MelodyNoteLayer }.copy(notes = notes.flatten())
+    }
+    return ChordPerformance(
+        score = performances.first().score.copy(
+            layers = layers,
+            chordSections = sections.zip(starts) { section, start ->
+                section.copy(parts = section.parts.map { it.copy(layerIndex = roles.indexOf(it.role), startTick = start) })
+            },
+        ),
+        cues = parts.indices.map { ChordCue(starts[it], chordIndex = it) },
+    )
+}
+
+/** 제 박자가 있는 [pattern] 으로 시작하면, 뒤에 이을 것까지 그 박자로 치게 한다. */
+private fun ChordPlacement?.inMeterOf(pattern: ChordPattern): ChordPlacement? {
+    val beatsPerBar = pattern.beatsPerBar ?: return this
+    val placement = this ?: ChordPlacement(MelodyScore(), layerIndex = null, startTick = 0)
+    return placement.copy(score = placement.score.copy(beatsPerBar = beatsPerBar))
+}
+
+private fun performPassage(
+    sample: ChordSample.Passage,
+    pattern: ChordPattern,
+    instrument: MelodyInstrument,
+    random: Random,
+    placement: ChordPlacement?,
 ): ChordPerformance {
     val variation = (sample as? ChordSample.Varied)?.variation ?: ChordVariation(pattern = pattern)
     val tune = (sample as? ChordSample.Varied)?.movedTune
@@ -68,7 +127,7 @@ fun performChords(
     return ChordPerformance(score, phrase.cues)
 }
 
-private fun ChordSample.songWith(variation: ChordVariation): ChordSample.Varied? = when (this) {
+private fun ChordSample.Passage.songWith(variation: ChordVariation): ChordSample.Varied? = when (this) {
     is ChordSample.Varied -> this
     is ChordSample.Linked -> ChordSample.Varied(progression, variation)
     is ChordSample.Single -> ChordSample.Varied(ChordProgression(chord), variation)
@@ -131,7 +190,7 @@ internal fun List<MelodyNote>.struck(scale: Float): List<MelodyNote> = map { not
 }
 
 /** 화음 하나나 잇는 방법의 예를 정해진 모양대로 들려주는 것. 베이스를 떼면 그 모양이 들리지 않는다. */
-private val ChordSample.isShape: Boolean get() = this is ChordSample.Single || this is ChordSample.Connected
+private val ChordSample.Passage.isShape: Boolean get() = this is ChordSample.Single || this is ChordSample.Connected
 
 private fun VoicedProgression.play(pattern: ChordPattern): Phrase = when (pattern) {
     ChordPattern.BLOCK -> block()

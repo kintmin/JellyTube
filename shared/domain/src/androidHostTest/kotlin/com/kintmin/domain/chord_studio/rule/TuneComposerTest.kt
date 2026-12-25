@@ -153,7 +153,7 @@ class TuneComposerTest {
     }
 
     @Test
-    fun `어느 리듬이든 많이 꾸미면 뼈대는 그대로 두고 음을 더 넣는다`() = EMPTY_SONGS.forEach { song ->
+    fun `어느 리듬이든 많이 꾸미면 뼈대는 그대로 두고, 맺는 마디까지 가는 동안 마디마다 하나꼴로는 음을 더 넣는다`() = EMPTY_SONGS.forEach { song ->
         val chords = listOf(PitchLetter.C, PitchLetter.F, PitchLetter.G, PitchLetter.C).map(::chordOf)
         val sample = sampleOf(progressionOf(chords))
         fun sing(tune: Tune, ornament: TuneOrnament) = sample.sing(tune.copy(ornament = ornament), song.atStart())
@@ -161,7 +161,7 @@ class TuneComposerTest {
         shapes.forEach { tune ->
             val (normal, rich) = listOf(TuneOrnament.NORMAL, TuneOrnament.RICH).map { sing(tune, it) }
             assertEquals("${song.beatsPerBar}박 $tune", normal.keys, rich.keys)
-            assertTrue("${song.beatsPerBar}박 $tune", rich.notes.size > normal.notes.size)
+            assertTrue("${song.beatsPerBar}박 $tune", rich.notes.size - normal.notes.size >= chords.size - 1)
         }
     }
 
@@ -174,8 +174,10 @@ class TuneComposerTest {
         val loops = majors.plusElement(listOf(a, d, chordOf(PitchLetter.E), a))
 
         loops.flatMap { listOf(it, it + it.drop(1), it + it) }.forEach { chords ->
-            TuneContour.entries.forEach { contour ->
-                val keys = redrawTune(sampleOf(progressionOf(chords)), placement = null, shapes.first().copy(contour = contour)).skeleton
+            val skeletons = TuneContour.entries.associateWith { contour ->
+                redrawTune(sampleOf(progressionOf(chords)), placement = null, shapes.first().copy(contour = contour)).skeleton
+            }
+            skeletons.forEach { (contour, keys) ->
                 val moves = keys.zipWithNext { key, next -> next - key }
                 val isNamedSo = when (contour) {
                     TuneContour.ARCH -> keys.max() > maxOf(keys.first(), keys.last())
@@ -183,6 +185,7 @@ class TuneComposerTest {
                     TuneContour.RISE -> keys.last() > keys.first()
                     TuneContour.WAVE -> moves.filter { it != 0 }.zipWithNext().count { (move, next) -> move * next < 0 } >= 2
                     TuneContour.STAY -> keys.dropLast(if (keys.size > 4) 3 else 1).let { it.max() - it.min() <= 5 }
+                    TuneContour.SOAR -> keys.average() > skeletons.values.flatten().average()
                 }
                 assertTrue("$contour $chords $keys", isNamedSo)
             }

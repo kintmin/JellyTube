@@ -81,7 +81,7 @@ internal class NoteWriter(private val offset: Int) {
  * 가락을 고칠 때마다 화음이 달라지면 무엇을 고쳤는지 들리지 않는다.
  */
 internal fun voicedProgressionOf(
-    sample: ChordSample,
+    sample: ChordSample.Passage,
     placement: ChordPlacement? = null,
     random: Random = Random,
     isUnderTune: Boolean = (sample as? ChordSample.Varied)?.tune != null,

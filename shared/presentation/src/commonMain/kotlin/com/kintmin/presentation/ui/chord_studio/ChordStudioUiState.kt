@@ -186,7 +186,7 @@ data class ChordStudioUiState(
             when (sample) {
                 is ChordSample.Linked -> index?.let { sample.from + it }
                 is ChordSample.Varied -> index
-                is ChordSample.Single, is ChordSample.Connected -> null
+                is ChordSample.Single, is ChordSample.Connected, is ChordSample.Arranged -> null
             }
         }
 

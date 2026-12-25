@@ -6,6 +6,7 @@ import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordVariation
+import com.kintmin.domain.chord_studio.model.ContrastFlow
 import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.chord_studio.model.ThemeFlow
@@ -180,6 +181,37 @@ class PhraseRecommenderTest {
         val bars = keys.size / 4
         assertEquals("$flow", keys.take(bars).dropLast(1), keys.takeLast(bars).dropLast(1))
         assertEquals("$flow", emptySet<Int>(), aside.returns)
+    }
+
+    private fun ChordProgression.contrasts(feeling: ChordFeeling? = null, theme: SongTheme? = null): List<ContrastFlow> =
+        recommendContrasts(ChordSample.Varied(this, ChordVariation(), theme = theme), feeling)
+
+    @Test
+    fun `곡을 펼칠 때 벗어날 흐름은 같은 테마에서 그 곡의 조로 권하되, 만든 토막과 같은 흐름은 맨 뒤에 둔다`() = ThemeFlow.entries.forEach { flow ->
+        feelings.forEach { feeling ->
+            val contrasts = flow.progression.movedTo(eFlat).contrasts(feeling, flow.theme)
+
+            assertEquals("$flow $feeling", (flow.theme.flows - flow).toSet(), contrasts.dropLast(1).map { it.flow }.toSet())
+            assertEquals("$flow $feeling", flow, contrasts.last().flow)
+            contrasts.forEach { assertEquals("$flow", it.flow.progression.movedTo(eFlat).chords.names, it.progression.chords.names) }
+        }
+    }
+
+    @Test
+    fun `네 칸짜리 토막에서는 벗어날 흐름도 네 칸만 간다`() = ThemeFlow.entries.forEach { flow ->
+        val contrasts = flow.progression.take(4).contrasts(theme = flow.theme)
+
+        contrasts.forEach { assertEquals("$flow", it.flow.progression.chords.take(4).size, it.progression.slotCount) }
+    }
+
+    @Test
+    fun `테마 없이 이은 화음에도 어느 느낌으로든 서로 다르게 벗어날 길이 둘은 있다`() = POSSIBLE_PROGRESSIONS.forEach { progression ->
+        feelings.forEach { feeling ->
+            val flows = progression.contrasts(feeling).map { it.flow }
+
+            assertTrue("$feeling $progression", flows.distinct().size >= 2)
+            assertTrue("$feeling $progression", flows.all { feeling == null || feeling in it.theme.feelings })
+        }
     }
 
     private fun ChordPlacement.openingOf(song: ChordSample.Varied): List<Pair<Int, ChordKind>> =

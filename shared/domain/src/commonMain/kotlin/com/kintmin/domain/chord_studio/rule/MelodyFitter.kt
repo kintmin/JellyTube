@@ -79,6 +79,10 @@ internal val ChordPlacement.melodyBottom: Int?
 /** 붙일 자리부터 뒤에 이미 멜로디가 있어 가락을 새로 얹을 수 없는가. 다시 연 화음에 얹혀 있던 가락은 계속 고친다. */
 val ChordPlacement.hasMelody: Boolean get() = section?.song?.tune == null && melodyBottom != null
 
+/** 붙일 자리부터 뒤에 다른 화음도 멜로디도 없어, 붙이는 것이 길어져도 겹쳐 울리지 않는가. */
+val ChordPlacement.hasRoom: Boolean
+    get() = score.pitchedLayers.values.none { layer -> layer.notes.any { it.endTick > startTick } }
+
 /** 이어 붙일 가락이 앞 마디까지 부른 마지막 음. */
 internal val ChordPlacement.lastTuneKey: Int?
     get() = tuneLayer?.notes?.filter { it.endTick <= startTick }?.maxByOrNull { it.endTick }?.midi

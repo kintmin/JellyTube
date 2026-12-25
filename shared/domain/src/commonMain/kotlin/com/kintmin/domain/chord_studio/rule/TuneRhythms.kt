@@ -72,8 +72,9 @@ internal fun TuneRhythm.figureIn(bar: TuneBar, part: TunePart, isFlipped: Boolea
 
 internal val TuneRhythm.isStaccato: Boolean get() = this == TuneRhythm.BOUNCE || this == TuneRhythm.SNEAK
 
-/** 다음 음까지 끄는 긴 음이 없다. */
-internal val TuneRhythm.isBusy: Boolean get() = this == TuneRhythm.RUN || this == TuneRhythm.SNEAK
+/** 다음 음까지 끄는 긴 음이 드물다. */
+internal val TuneRhythm.isBusy: Boolean
+    get() = this == TuneRhythm.BOUNCE || this == TuneRhythm.RUN || this == TuneRhythm.SNEAK || this == TuneRhythm.DOTTED
 
 private val FLIPPED = mapOf('u' to 'd', 'd' to 'u', 'H' to 'L', 'L' to 'H')
 

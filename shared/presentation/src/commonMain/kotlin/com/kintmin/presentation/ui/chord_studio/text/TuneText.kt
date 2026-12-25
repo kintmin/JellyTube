@@ -100,6 +100,11 @@ internal val TuneContour.text: ChordText
             term = "수평형 선율",
             reason = "한자리 가까이에 머뭅니다. 길게 이으면 맺기 전에 한 번 솟습니다.",
         )
+        TuneContour.SOAR -> ChordText(
+            name = "높이 부르는",
+            term = "높은 테시투라",
+            reason = "높은 데서 시작해 끝까지 높이 머뭅니다. 팝의 후렴에 흔한 모양입니다.",
+        )
     }
 
 internal val TuneForm.text: ChordText

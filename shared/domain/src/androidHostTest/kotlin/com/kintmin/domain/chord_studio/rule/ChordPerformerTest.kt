@@ -9,6 +9,7 @@ import com.kintmin.domain.chord_studio.model.ChordTempo
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.ChordVoicing
 import com.kintmin.domain.chord_studio.model.ScaleChange
+import com.kintmin.domain.chord_studio.model.SongForm
 import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
@@ -45,24 +46,30 @@ class ChordPerformerTest {
         }
     }
 
+    /** 치는 방식마다 하나씩, 한 곡으로 펼친 것. 모양은 돌아가며 고른다. */
+    private val arranged: List<ChordSample> = ChordPattern.entries.mapIndexed { index, pattern ->
+        val theme = SongTheme.entries[index % SongTheme.entries.size]
+        val song = theme.songOver(theme.flows.first().progression, placement = null).let { it.copy(variation = it.variation + pattern) }
+        arrange(song, SongForm.entries[index % SongForm.entries.size], recommendContrasts(song, theme.feeling), placement = null)
+    }
+
     private val ChordPerformance.layers: List<MelodyNoteLayer> get() = score.layers.filterIsInstance<MelodyNoteLayer>()
     private val ChordPerformance.notes: List<MelodyNote> get() = layers.flatMap { it.notes }
 
-    private val ChordSample.pitchClasses: List<Set<Int>>
+    private val ChordSample.Plain.pitchClasses: List<Set<Int>>
         get() = when (this) {
             is ChordSample.Single -> listOf(chord.pitchClasses)
             is ChordSample.Connected -> connection.example.map { chord -> chord.map { it.midi % 12 }.toSet() }
             is ChordSample.Linked -> progression.chords.map { it.pitchClasses }
-            is ChordSample.Varied -> progression.chords.map { it.pitchClasses }
         }
 
     /** 곡 없이 칠 때와 3박 곡의 멜로디 아래에서 칠 때. 4박 곡에서는 그대로 치는 화음의 길이만 곡 없이 칠 때와 다르다. */
     private val placements = listOf(null, songAbove(67, beatsPerBar = 3).atStart())
 
-    private fun forEachPerformance(
-        samples: List<ChordSample>,
+    private fun <S : ChordSample> forEachPerformance(
+        samples: List<S>,
         patterns: List<ChordPattern>,
-        check: (name: String, sample: ChordSample, performance: ChordPerformance) -> Unit,
+        check: (name: String, sample: S, performance: ChordPerformance) -> Unit,
     ) = placements.forEach { placement ->
         samples.forEach { sample ->
             patterns.forEach {
@@ -76,7 +83,7 @@ class ChordPerformerTest {
     private fun forEachPossiblePerformance(check: (name: String, performance: ChordPerformance) -> Unit) {
         forEachPerformance(shapes, ChordPattern.FAITHFUL) { name, _, performance -> check(name, performance) }
         forEachPerformance(linked + uneven, ChordPattern.entries) { name, _, performance -> check(name, performance) }
-        forEachPerformance(variedSamples, listOf(ChordPattern.BLOCK)) { name, _, performance -> check(name, performance) }
+        forEachPerformance(variedSamples + arranged, listOf(ChordPattern.BLOCK)) { name, _, performance -> check(name, performance) }
     }
 
     @Test

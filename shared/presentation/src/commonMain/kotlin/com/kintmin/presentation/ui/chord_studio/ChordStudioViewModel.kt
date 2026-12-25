@@ -562,7 +562,7 @@ class ChordStudioViewModel(
         val hasLeadIn = (links?.first ?: from) == 0 && when (sample) {
             is ChordSample.Linked -> sample.progression.preceding.isNotEmpty()
             is ChordSample.Varied -> state.stage <= Stage.LINKING && sample.progression.preceding.isNotEmpty()
-            is ChordSample.Single, is ChordSample.Connected -> false
+            is ChordSample.Single, is ChordSample.Connected, is ChordSample.Arranged -> false
         }
         val firstTick = when {
             links != null -> performance.startTickInto(links.first)

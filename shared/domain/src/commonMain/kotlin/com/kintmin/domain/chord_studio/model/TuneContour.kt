@@ -9,4 +9,7 @@ enum class TuneContour {
 
     /** 한자리를 지키다 끝에 한 번 솟는다. */
     STAY,
+
+    /** 높은 데서 시작해 끝까지 높이 머문다. */
+    SOAR,
 }

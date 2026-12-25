@@ -38,7 +38,11 @@ fun recommendTunes(sample: ChordSample.Varied, placement: ChordPlacement?, feeli
 
 /** 굴곡을 바꾼 [tune] 의 뼈대를 새로 그린다. */
 fun redrawTune(sample: ChordSample.Varied, placement: ChordPlacement?, tune: Tune): Tune =
-    sample.playedUnderTune(placement).draw(tune.copy(tonicPitchClass = sample.tonicPitchClass), placement?.lastTuneKey, seed = 0)
+    drawTune(sample, placement, tune, after = placement?.lastTuneKey)
+
+/** [after] 로 끝난 가락 뒤에 부를 [tune] 의 뼈대를 새로 그린다. null 이면 굴곡이 바라는 높이에서 시작한다. */
+internal fun drawTune(sample: ChordSample.Varied, placement: ChordPlacement?, tune: Tune, after: Int?): Tune =
+    sample.playedUnderTune(placement).draw(tune.copy(tonicPitchClass = sample.tonicPitchClass), after, seed = 0)
 
 /**
  * 앞서 부르던 [tune] 과 같은 생김새로 [sample] 을 이어 부르는 가락. 첫 음만 앞 가락의 끝에 맞춰 두고, 곡의 처음으로 돌아가는

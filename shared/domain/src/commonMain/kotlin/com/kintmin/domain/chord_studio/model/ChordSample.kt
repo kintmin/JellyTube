@@ -8,8 +8,11 @@ import com.kintmin.musictheory.PitchName
 
 sealed interface ChordSample {
 
+    /** 처음부터 끝까지 한 방식으로 치는 것. */
+    sealed interface Passage : ChordSample
+
     /** 치는 방식이 들어 있지 않아 고른 리듬으로 치는 것. */
-    sealed interface Plain : ChordSample
+    sealed interface Plain : Passage
 
     data class Single(val chord: Chord) : Plain {
 
@@ -27,5 +30,8 @@ sealed interface ChordSample {
         val variation: ChordVariation,
         val tune: Tune? = null,
         val theme: SongTheme? = null,
-    ) : ChordSample
+    ) : Passage
+
+    /** 한 곡으로 펼친 것의 [from] 번째 구간부터 끝까지. */
+    data class Arranged(val parts: List<SongPart>, val from: Int = 0) : ChordSample
 }

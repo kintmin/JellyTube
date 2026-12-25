@@ -180,7 +180,7 @@ class ChordSectionJsonTest {
         ChordTempo.entries to "SLOW RELAXED MODERATE FAST VERY_FAST",
         ChordDynamics.entries to "SOFT NORMAL LOUD",
         TuneRhythm.entries to "LONG SIGH TALK BOUNCE PUSH RUN FANFARE SPARSE SNEAK DOTTED",
-        TuneContour.entries to "ARCH FALL RISE WAVE STAY",
+        TuneContour.entries to "ARCH FALL RISE WAVE STAY SOAR",
         TuneForm.entries to "PERIOD SENTENCE AABA",
         TuneOrnament.entries to "SKELETON_ONLY NORMAL RICH",
         SongTheme.entries to """

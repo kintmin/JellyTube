@@ -23,6 +23,8 @@ private val TuneContour.heights: List<Int>
         TuneContour.RISE -> listOf(-5, -3, 1, 4, -1, 4, 8, 12)
         TuneContour.WAVE -> listOf(0, 7, -2, 4, 0, 8, -3, 0)
         TuneContour.STAY -> listOf(0, 0, 2, -1, 0, 0, 9, 0)
+        // 팝의 둘째 악구가 첫 악구의 평균보다 높은 만큼이다(POP909 383곡).
+        TuneContour.SOAR -> listOf(8, 7, 7, 6, 7, 6, 6, 6)
     }
 
 /**
