@@ -34,12 +34,17 @@ internal fun ChordActionBar(data: ChordStudioUiState, sendIntent: (ChordStudioIn
     val varied = data.varied ?: return
     if (data.stage == Stage.CHOOSING_TUNE && varied.tune == null) return
     val placement = data.placement
-    val send = { sendIntent(ChordStudioIntent.OnClickSend(varied)) }
-    val next = when {
-        data.stage == Stage.LINKING -> "변주하기" to Stage.VARYING
-        data.stage != Stage.VARYING || !data.canAddTune -> null
-        varied.tune == null -> "멜로디 얹기" to Stage.CHOOSING_TUNE
-        else -> "멜로디 다듬기" to Stage.EDITING_TUNE
+    val sample = if (data.stage == Stage.ARRANGING) data.arranged ?: return else varied
+    val send = { sendIntent(ChordStudioIntent.OnClickSend(sample)) }
+    val next = when (data.stage) {
+        Stage.LINKING -> "변주하기" to Stage.VARYING
+        Stage.VARYING -> when {
+            !data.canAddTune -> null
+            varied.tune == null -> "멜로디 얹기" to Stage.CHOOSING_TUNE
+            else -> "멜로디 다듬기" to Stage.EDITING_TUNE
+        }
+        Stage.EDITING_TUNE -> "곡으로 펼치기" to Stage.ARRANGING
+        Stage.CHOOSING, Stage.CHOOSING_TUNE, Stage.ARRANGING -> null
     }
     BottomActionBar {
         FlowRow(
@@ -80,8 +85,8 @@ internal fun ChordActionBar(data: ChordStudioUiState, sendIntent: (ChordStudioIn
                     BottomActionButton(
                         modifier = buttonModifier,
                         text = if (data.isReopened) "곡에 반영하기" else "${placement.barLabel}에 붙이기",
-                        enabled = !data.isReopened || data.isDirty,
-                        onClick = { sendIntent(ChordStudioIntent.OnClickPaste(varied)) },
+                        enabled = sample != placement.section?.song,
+                        onClick = { sendIntent(ChordStudioIntent.OnClickPaste(sample)) },
                     )
                 }
             }

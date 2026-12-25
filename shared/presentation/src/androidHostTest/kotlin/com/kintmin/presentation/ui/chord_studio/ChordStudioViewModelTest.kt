@@ -11,6 +11,7 @@ import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordTempo
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.ScaleChange
+import com.kintmin.domain.chord_studio.model.SongForm
 import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.chord_studio.model.Tune
 import com.kintmin.domain.chord_studio.model.TuneContour
@@ -133,6 +134,7 @@ class ChordStudioViewModelTest {
             ChordStudioIntent.OnSelectFeeling(ChordFeeling.SAD),
             ChordStudioIntent.OnSelectStyle(ChordGenre.JAZZ),
             ChordStudioIntent.OnSelectLinkingUnit(LinkingUnit.PHRASE),
+            ChordStudioIntent.OnSelectSongForm(SongForm.RONDO),
         ).forEach { change ->
             val viewModel = viewModel()
             viewModel.sendIntent(ChordStudioIntent.OnClickSample(major))
@@ -1225,6 +1227,110 @@ class ChordStudioViewModelTest {
 
     private fun scoreOf(sample: ChordSample, viewModel: ChordStudioViewModel) =
         performChords(sample, viewModel.uiState.value.pattern, viewModel.uiState.value.instrument).score
+
+    /** 빈 곡의 처음. */
+    private val emptyPlace = chordPlacementAt(MelodyScore(), positionMs = 0, openedLayerIndex = null)
+
+    /** 테마를 고른 그대로 한 곡으로 펼치러 간다. */
+    private fun ChordStudioViewModel.startArranging() {
+        sendIntent(ChordStudioIntent.OnChooseTheme(SongTheme.RAINY_WINDOW))
+        sendIntent(ChordStudioIntent.OnChangeStage(Stage.ARRANGING))
+    }
+
+    /** 들려준 곡에서 [part] 번째 구간이 시작하는 때. */
+    private fun startOf(part: Int): Long = checkNotNull(playedScore).run { msOf(chordSections[part].startTick) }
+
+    @Test
+    fun `구간을 누르면 거기서부터 이어 들려주며 울리는 구간을 짚고, 지금 울리는 구간을 누를 때만 멈춘다`() {
+        listOf(viewModel(), openedViewModel(emptyPlace)).forEach { viewModel ->
+            viewModel.startArranging()
+
+            viewModel.sendIntent(ChordStudioIntent.OnClickPart(1))
+            assertEquals(startOf(1), positionMs)
+            assertEquals(1, viewModel.uiState.value.soundingPart)
+
+            positionMs = startOf(2)
+            dispatcher.scheduler.advanceTimeBy(1_000)
+            assertEquals(2, viewModel.uiState.value.soundingPart)
+
+            viewModel.sendIntent(ChordStudioIntent.OnClickPart(1))
+            assertTrue(isSounding)
+            assertEquals(startOf(1), positionMs)
+
+            viewModel.sendIntent(ChordStudioIntent.OnClickPart(1))
+            assertFalse(isSounding)
+        }
+    }
+
+    @Test
+    fun `벗어날 흐름을 고르면 그 흐름 위에서 부르는 첫 구간부터 들려주고, 모양을 바꿔도 고른 흐름은 남는다`() {
+        val viewModel = viewModel()
+        viewModel.startArranging()
+        val chosen = viewModel.uiState.value.contrasts[1]
+
+        viewModel.sendIntent(ChordStudioIntent.OnSelectContrast(chosen.flow))
+        assertEquals(startOf(2), positionMs)
+        assertEquals(chosen.progression, checkNotNull(playedScore).chordSections[2].song.progression)
+
+        viewModel.sendIntent(ChordStudioIntent.OnSelectSongForm(SongForm.RONDO))
+        assertEquals(chosen, viewModel.uiState.value.contrast)
+    }
+
+    @Test
+    fun `펼친 곡은 뒤쪽 구간부터 들었어도 처음부터 끝까지 들은 그대로 새 프로젝트로 보낸다`() {
+        val viewModel = viewModel()
+        viewModel.startArranging()
+        viewModel.sendIntent(ChordStudioIntent.OnToggleTechnique(ChordPattern.ALEATORIC))
+        repeat(2) { viewModel.sendIntent(ChordStudioIntent.OnClickPart(it + 1)) }
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickSend(checkNotNull(viewModel.uiState.value.arranged)))
+        viewModel.sendIntent(ChordStudioIntent.OnConfirmSend("이름"))
+
+        assertEquals(listOf(playedScore), createdScores)
+        assertEquals(viewModel.uiState.value.arranged?.parts?.map { it.song }, createdScores.single().chordSections.map { it.song })
+    }
+
+    @Test
+    fun `펼친 곡을 들은 그대로 붙이고, 붙인 뒤에는 이어질 것부터 새로 고른다`() = runTest(dispatcher) {
+        val viewModel = openedViewModel(emptyPlace)
+        viewModel.startArranging()
+        viewModel.sendIntent(ChordStudioIntent.OnClickPart(0))
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickPaste(checkNotNull(viewModel.uiState.value.arranged)))
+
+        val pasted = (viewModel.eventFlow.first() as ChordStudioEvent.Paste).chords
+        assertEquals(playedScore, emptyPlace.place(pasted).performance.score)
+        assertEquals(Stage.CHOOSING, viewModel.uiState.value.stage)
+        assertNull(viewModel.uiState.value.tune)
+    }
+
+    @Test
+    fun `붙인 토막은 곡의 맨 뒤에 있을 때만 펼치러 가고, 아니면 그대로 두고 알린다`() = runTest(dispatcher) {
+        val song = checkNotNull(reopened.section).song
+        val played = performChords(song, ChordPattern.BLOCK, MelodyInstrument.SOFT_LEAD, placement = afterPasted)
+        val twice = afterPasted.place(played).performance.score
+        val (first, last) = twice.chordSections.map { openedViewModel(twice.reopening(it)) }
+        listOf(first, last).forEach {
+            it.sendIntent(ChordStudioIntent.OnChangeStage(Stage.EDITING_TUNE))
+            it.sendIntent(ChordStudioIntent.OnChangeStage(Stage.ARRANGING))
+        }
+
+        assertEquals(Stage.EDITING_TUNE, first.uiState.value.stage)
+        assertTrue(first.eventFlow.first() is ChordStudioEvent.ShowToast)
+        assertEquals(Stage.ARRANGING, last.uiState.value.stage)
+    }
+
+    @Test
+    fun `펼치다가 뒤에 다른 소리가 있는 자리에서 다시 열면 다듬기로 돌아가고, 빈 자리면 그대로 펼친다`() {
+        mapOf(placement to Stage.EDITING_TUNE, emptyPlace to Stage.ARRANGING).forEach { (elsewhere, stage) ->
+            val viewModel = viewModel()
+            viewModel.startArranging()
+
+            viewModel.sendIntent(ChordStudioIntent.OnOpenPlacement(elsewhere, pcmOf = { null }))
+
+            assertEquals(stage, viewModel.uiState.value.stage)
+        }
+    }
 
     private companion object {
         const val PROJECT_ID = 7

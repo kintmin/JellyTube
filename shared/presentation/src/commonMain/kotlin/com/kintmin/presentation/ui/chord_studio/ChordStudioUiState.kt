@@ -10,14 +10,17 @@ import com.kintmin.domain.chord_studio.model.ChordStyle
 import com.kintmin.domain.chord_studio.model.ChordTechnique
 import com.kintmin.domain.chord_studio.model.ChordTechniqueGroup
 import com.kintmin.domain.chord_studio.model.ChordVariation
+import com.kintmin.domain.chord_studio.model.ContrastFlow
 import com.kintmin.domain.chord_studio.model.HeardMelody
 import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.NextChords
+import com.kintmin.domain.chord_studio.model.SongForm
 import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.chord_studio.model.SungTune
 import com.kintmin.domain.chord_studio.model.ThemeFlow
 import com.kintmin.domain.chord_studio.model.Tune
 import com.kintmin.domain.chord_studio.rule.after
+import com.kintmin.domain.chord_studio.rule.arrange
 import com.kintmin.domain.chord_studio.rule.arrangedAt
 import com.kintmin.domain.chord_studio.rule.arrangedFor
 import com.kintmin.domain.chord_studio.rule.bestFor
@@ -30,9 +33,11 @@ import com.kintmin.domain.chord_studio.rule.leadingFeeling
 import com.kintmin.domain.chord_studio.rule.matches
 import com.kintmin.domain.chord_studio.rule.melodyUnder
 import com.kintmin.domain.chord_studio.rule.movedInto
+import com.kintmin.domain.chord_studio.rule.performChords
 import com.kintmin.domain.chord_studio.rule.pitchesIn
 import com.kintmin.domain.chord_studio.rule.progression
 import com.kintmin.domain.chord_studio.rule.recommendChords
+import com.kintmin.domain.chord_studio.rule.recommendContrasts
 import com.kintmin.domain.chord_studio.rule.recommendNextChords
 import com.kintmin.domain.chord_studio.rule.recommendPhrases
 import com.kintmin.domain.chord_studio.rule.recommendReplacements
@@ -43,6 +48,7 @@ import com.kintmin.domain.chord_studio.rule.songOver
 import com.kintmin.domain.chord_studio.rule.styles
 import com.kintmin.domain.chord_studio.rule.tonicOf
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
+import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.Pitch
@@ -84,6 +90,10 @@ data class ChordStudioUiState(
     val selectedBar: Int = 0,
     val canUndoTune: Boolean = false,
     val canRedoTune: Boolean = false,
+    /** 한 곡으로 펼칠 모양. */
+    val songForm: SongForm = SongForm.VERSE_CHORUS,
+    /** 펼칠 때 벗어날 흐름. 아직 고르지 않았으면 null 이다. */
+    val chosenContrast: ThemeFlow? = null,
     /** 새 프로젝트로 보내려고 이름을 정하는 동안에만 있다. */
     val sending: Sending? = null,
 ) {
@@ -175,6 +185,27 @@ data class ChordStudioUiState(
     val isDirty: Boolean get() = isReopened && varied != placement?.section?.song
 
     val sung: SungTune? by lazy { varied?.let { singTune(it, placement) } }
+
+    /** 한 곡으로 펼칠 때 벗어날 수 있는 흐름. */
+    val contrasts: List<ContrastFlow> by lazy { varied?.let { recommendContrasts(it, feelingSoFar) }.orEmpty() }
+
+    /** 벗어날 흐름. 고른 뒤에 만든 토막이 바뀌어 더는 권하지 않는 흐름이면 첫째로 간다. */
+    val contrast: ContrastFlow? get() = contrasts.find { it.flow == chosenContrast } ?: contrasts.firstOrNull()
+
+    /** 만든 토막을 한 곡으로 펼친 것. */
+    val arranged: ChordSample.Arranged? by lazy {
+        varied?.let { arrange(it, songForm, contrasts.sortedByDescending { flow -> flow == contrast }, placement) }
+    }
+
+    /** [arranged] 의 악보. 구간이 몇 마디인지는 쳐 봐야 안다. */
+    val arrangedScore: MelodyScore? by lazy { arranged?.let { performChords(it, pattern, instrument, placement = placement).score } }
+
+    /** [arranged] 가운데 지금 울리는 구간. */
+    val soundingPart: Int?
+        get() {
+            val (sample, index) = sounding ?: return null
+            return if (sample is ChordSample.Arranged && index != null) sample.from + index else null
+        }
     private val allTechniques: List<ChordTechnique> by lazy {
         progression?.let { recommendTechniques(it, placement) }.orEmpty()
     }
@@ -244,14 +275,15 @@ data class ChordStudioUiState(
         VARYING(previous = LINKING),
         CHOOSING_TUNE(previous = VARYING),
         EDITING_TUNE(previous = CHOOSING_TUNE),
+        ARRANGING(previous = EDITING_TUNE),
     }
 
     /** [initialName] 은 이름 칸에 미리 채워 둘 이름이다. */
     data class Sending(val sample: ChordSample, val initialName: String)
 
     /**
-     * [sample] 의 [index] 번째 화음이 울리고 있다. 만들던 곡의 앞 마디부터 들려주는 동안에는 null 이다. [bar] 는 얹은 멜로디의 몇째
-     * 마디인지다.
+     * [sample] 의 [index] 번째 화음이나 구간이 울리고 있다. 만들던 곡의 앞 마디부터 들려주는 동안에는 null 이다. [bar] 는 얹은
+     * 멜로디의 몇째 마디인지다.
      */
     data class Sounding(val sample: ChordSample, val index: Int?, val bar: Int? = null)
 }

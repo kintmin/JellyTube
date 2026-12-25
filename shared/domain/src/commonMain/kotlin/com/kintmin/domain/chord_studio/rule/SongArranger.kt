@@ -69,19 +69,21 @@ fun arrange(
 ): ChordSample.Arranged {
     val kinds = form.kinds.filter { it != SongPartKind.INTRO || theme.progression.preceding.isEmpty() }
     val (contrast, episode) = contrasts.map { it.progression }
-    fun songOf(kind: SongPartKind): ChordSample.Varied = when (kind) {
-        SongPartKind.INTRO -> theme.introduction(placement)
-        SongPartKind.THEME -> theme
-        SongPartKind.CONTRAST -> theme.copy(variation = theme.variation.fuller).over(contrast, placement) { it.higher }
-        SongPartKind.EPISODE -> theme.over(episode, placement) { it.sparser }
-        SongPartKind.LIFTED_CONTRAST -> songOf(SongPartKind.CONTRAST).lifted()
-        SongPartKind.ORNAMENTED -> theme.copy(tune = theme.tune?.ornamented)
-        SongPartKind.OTHER_MODE -> theme.inOtherMode()
-        SongPartKind.FULLER -> theme.copy(variation = theme.variation.fuller, tune = theme.tune?.copy(ornament = TuneOrnament.RICH))
-        SongPartKind.OUTRO -> songOf(kinds[kinds.lastIndex - 1]).ending(theme.variation, placement)
+    val songs = mutableMapOf<SongPartKind, ChordSample.Varied>()
+    fun songOf(kind: SongPartKind): ChordSample.Varied = songs.getOrPut(kind) {
+        when (kind) {
+            SongPartKind.INTRO -> theme.introduction(placement)
+            SongPartKind.THEME -> theme
+            SongPartKind.CONTRAST -> theme.copy(variation = theme.variation.fuller).over(contrast, placement) { it.higher }
+            SongPartKind.EPISODE -> theme.over(episode, placement) { it.sparser }
+            SongPartKind.LIFTED_CONTRAST -> songOf(SongPartKind.CONTRAST).lifted()
+            SongPartKind.ORNAMENTED -> theme.copy(tune = theme.tune?.ornamented)
+            SongPartKind.OTHER_MODE -> theme.inOtherMode()
+            SongPartKind.FULLER -> theme.copy(variation = theme.variation.fuller, tune = theme.tune?.copy(ornament = TuneOrnament.RICH))
+            SongPartKind.OUTRO -> songOf(kinds[kinds.lastIndex - 1]).ending(theme.variation, placement)
+        }
     }
-    val songs = kinds.distinct().associateWith(::songOf)
-    return ChordSample.Arranged(kinds.map { SongPart(it, songs.getValue(it)) })
+    return ChordSample.Arranged(kinds.map { SongPart(it, songOf(it)) })
 }
 
 /** 앞의 네 칸 위에서 가락의 뼈대만 부른다. */

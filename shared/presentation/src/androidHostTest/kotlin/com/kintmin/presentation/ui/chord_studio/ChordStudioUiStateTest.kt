@@ -8,6 +8,7 @@ import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordVariation
+import com.kintmin.domain.chord_studio.model.SongPartKind
 import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.chord_studio.model.ThemeFlow
 import com.kintmin.domain.chord_studio.rule.chordPlacementAt
@@ -243,6 +244,22 @@ class ChordStudioUiStateTest {
         assertNull(reopened.previousStage)
         assertEquals(Stage.LINKING, reopened.copy(stage = Stage.VARYING).previousStage)
         assertEquals(Stage.CHOOSING, reopened.copy(placement = null).previousStage)
+    }
+
+    @Test
+    fun `펼치면 고른 흐름으로 벗어나고, 고르지 않았거나 이 곡에 권하지 않는 흐름이면 첫째로 벗어난다`() {
+        val (progression, variation, tune, theme) = ChordStudioUiState().songOf(SongTheme.RAINY_WINDOW)
+        val state = ChordStudioUiState(theme = theme, progression = progression, chosenVariation = variation, tune = tune)
+        val expected = state.contrasts.associateBy { it.flow as ThemeFlow? } +
+            listOf(null, SongTheme.LAST_BATTLE.flows.first()).associateWith { state.contrasts.first() }
+
+        expected.forEach { (chosen, contrast) ->
+            val choosing = state.copy(chosenContrast = chosen)
+
+            assertEquals(contrast, choosing.contrast)
+            val away = checkNotNull(choosing.arranged).parts.first { it.kind == SongPartKind.CONTRAST }
+            assertEquals(contrast.progression, away.song.progression)
+        }
     }
 
     @Test

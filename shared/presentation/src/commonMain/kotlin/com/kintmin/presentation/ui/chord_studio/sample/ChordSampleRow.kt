@@ -27,7 +27,7 @@ import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.animation.NowPlayingBars
 
-/** [mark] 는 지금 만들던 것에서만 맞는 말이고, [picture] 는 글로 다 말하지 못하는 모양이다. */
+/** [mark] 는 지금 만들던 것에서만 맞는 말이고, [picture] 는 글로 다 말하지 못하는 모양이다. 듣기만 하는 것이면 [actionText] 가 없다. */
 @Composable
 internal fun ChordSampleRow(
     name: String,
@@ -35,9 +35,9 @@ internal fun ChordSampleRow(
     detail: String,
     isSounding: Boolean,
     onClick: () -> Unit,
-    actionText: String,
-    onClickAction: () -> Unit,
     modifier: Modifier = Modifier,
+    actionText: String? = null,
+    onClickAction: () -> Unit = {},
     mark: String? = null,
     picture: (@Composable () -> Unit)? = null,
 ) {
@@ -46,7 +46,8 @@ internal fun ChordSampleRow(
             .fillMaxWidth()
             .heightIn(min = 72.dp)
             .clickable(onClickLabel = if (isSounding) "멈추기" else "듣기", onClick = onClick)
-            .padding(start = screenHorizontalMargin, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = screenHorizontalMargin, end = if (actionText == null) screenHorizontalMargin else 4.dp)
+            .padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -79,8 +80,10 @@ internal fun ChordSampleRow(
             }
             picture?.invoke()
         }
-        TextButton(onClick = onClickAction, colors = JellyTubeButtonColors.text()) {
-            Text(actionText)
+        if (actionText != null) {
+            TextButton(onClick = onClickAction, colors = JellyTubeButtonColors.text()) {
+                Text(actionText)
+            }
         }
     }
 }
@@ -108,6 +111,13 @@ private fun ChordSampleRowPreview() {
                 actionText = "화음 보기",
                 onClickAction = {},
                 mark = "멜로디에 어울림",
+            )
+            ChordSampleRow(
+                name = "후렴",
+                term = "B",
+                detail = "8마디. 더 높이 부르고 반주를 채웁니다.",
+                isSounding = false,
+                onClick = {},
             )
         }
     }

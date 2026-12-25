@@ -156,6 +156,7 @@ fun ChordStudioScreen(
                 Stage.VARYING -> "화음 변주"
                 Stage.CHOOSING_TUNE -> "고르기"
                 Stage.EDITING_TUNE -> "다듬기"
+                Stage.ARRANGING -> "곡으로 펼치기"
             },
             // 무엇을 고치는지까지 제목에 적으면 되돌리기 단추에 밀려 가로의 좁은 기둥에서 잘린다.
             overline = when (data.stage) {
@@ -166,6 +167,7 @@ fun ChordStudioScreen(
                     else -> "화음 잇기"
                 }
                 Stage.CHOOSING_TUNE, Stage.EDITING_TUNE -> "멜로디 얹기"
+                Stage.ARRANGING -> data.theme?.label ?: name
             },
             onClickBack = goBack,
             actions = {
@@ -182,7 +184,7 @@ fun ChordStudioScreen(
                         onClickUndo = { sendIntent(ChordStudioIntent.OnClickUndoTune) },
                         onClickRedo = { sendIntent(ChordStudioIntent.OnClickRedoTune) },
                     )
-                    Stage.CHOOSING, Stage.VARYING -> Unit
+                    Stage.CHOOSING, Stage.VARYING, Stage.ARRANGING -> Unit
                 }
             },
         )
@@ -268,6 +270,26 @@ private fun ChordStudioScreenLinkingThemePreview() {
             navigateToBack = {},
             data = ChordStudioUiState(
                 stage = Stage.LINKING,
+                theme = theme,
+                progression = song.progression,
+                chosenVariation = song.variation,
+                tune = song.tune,
+            ),
+            sendIntent = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun ChordStudioScreenArrangingPreview() {
+    val theme = SongTheme.RAINY_WINDOW
+    val song = ChordStudioUiState().songOf(theme)
+    JellyTubeTheme {
+        ChordStudioScreen(
+            navigateToBack = {},
+            data = ChordStudioUiState(
+                stage = Stage.ARRANGING,
                 theme = theme,
                 progression = song.progression,
                 chosenVariation = song.variation,

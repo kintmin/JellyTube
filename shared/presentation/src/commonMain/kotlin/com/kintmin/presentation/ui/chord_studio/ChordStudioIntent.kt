@@ -12,6 +12,7 @@ import com.kintmin.domain.chord_studio.model.ChordTechnique
 import com.kintmin.domain.chord_studio.model.ChordTechniqueGroup
 import com.kintmin.domain.chord_studio.model.ChordTempo
 import com.kintmin.domain.chord_studio.model.LinkedChord
+import com.kintmin.domain.chord_studio.model.SongForm
 import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.chord_studio.model.ThemeFlow
 import com.kintmin.domain.chord_studio.model.Tune
@@ -104,6 +105,12 @@ sealed interface ChordStudioIntent {
     data object OnRemoveTune : ChordStudioIntent
     data object OnClickUndoTune : ChordStudioIntent
     data object OnClickRedoTune : ChordStudioIntent
+
+    data class OnSelectSongForm(val form: SongForm) : ChordStudioIntent
+    data class OnSelectContrast(val flow: ThemeFlow) : ChordStudioIntent
+
+    /** 펼친 곡을 [index] 번째 구간부터 들려준다. 울리고 있는 구간이면 멈춘다. */
+    data class OnClickPart(val index: Int) : ChordStudioIntent
 
     data object OnStop : ChordStudioIntent
 }

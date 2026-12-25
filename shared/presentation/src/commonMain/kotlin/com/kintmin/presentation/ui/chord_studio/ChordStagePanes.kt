@@ -13,8 +13,10 @@ import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
+import com.kintmin.presentation.ui.chord_studio.arrange.songPartItems
 import com.kintmin.presentation.ui.chord_studio.link.LinkedChordsView
 import com.kintmin.presentation.ui.chord_studio.link.nextChordItems
+import com.kintmin.presentation.ui.chord_studio.option.ArrangeOptionsView
 import com.kintmin.presentation.ui.chord_studio.option.ChordOptionsView
 import com.kintmin.presentation.ui.chord_studio.option.FeelingRow
 import com.kintmin.presentation.ui.chord_studio.option.LinkOptionsView
@@ -94,6 +96,17 @@ internal fun ChordStagePanes(
             bottomPadding = bottomPadding,
         ) {
             techniqueItems(varied = varied, data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)
+        }
+    } else if (data.stage == Stage.ARRANGING) {
+        ChordPanes(
+            modifier = modifier,
+            isSideBySide = isSideBySide,
+            topBar = topBar,
+            options = { ArrangeOptionsView(modifier = it, data = data, sendIntent = sendIntent) },
+            listState = key(data.songForm.takeIf { isSideBySide }) { rememberLazyListState() },
+            bottomPadding = bottomPadding,
+        ) {
+            songPartItems(data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)
         }
     } else if (data.stage == Stage.CHOOSING_TUNE || tune == null || sung == null) {
         ChordPanes(
