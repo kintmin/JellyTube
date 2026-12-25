@@ -120,7 +120,7 @@ private fun MelodyNote.cutTo(start: Int, end: Int): MelodyNote? =
     if (start == startTick && end == endTick) this else between(start, end)
 
 /** 두 건반이 한 건반으로 모이면 앞 음을 뒤 음이 시작할 때 끊는다. 다른 음에 덮인 음은 화면에 보이지 않은 채 소리만 난다. */
-private fun List<MelodyNote>.withoutCovered(): List<MelodyNote> = merged().groupBy { it.midi }.values.flatMap { notes ->
+internal fun List<MelodyNote>.withoutCovered(): List<MelodyNote> = merged().groupBy { it.midi }.values.flatMap { notes ->
     val inOrder = notes.sortedBy { it.startTick }
     inOrder.zip(inOrder.drop(1).map { it.startTick } + Int.MAX_VALUE) { note, next ->
         if (note.endTick <= next) note else note.between(note.startTick, next - RELEASE)

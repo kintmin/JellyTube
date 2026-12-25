@@ -131,7 +131,7 @@ private fun Chord.countOutside(scale: Set<Int>): Int = pitchClasses.count { it !
 internal fun Chord.shareOf(ticks: Map<Int, Int>): Double =
     if (ticks.isEmpty()) 0.0 else ticks.filterKeys { it in pitchClasses }.values.sum() / ticks.values.sum().toDouble()
 
-private fun MelodyScore.toneTicksIn(ranges: List<IntRange>): Map<Int, Int> = pitchedLayers.values
+internal fun MelodyScore.toneTicksIn(ranges: List<IntRange>): Map<Int, Int> = pitchedLayers.values
     .flatMap { it.notes }
     .flatMap { note -> ranges.map { note to minOf(note.endTick, it.last + 1) - maxOf(note.startTick, it.first) } }
     .filter { (_, ticks) -> ticks > 0 }
