@@ -38,11 +38,17 @@ class MeterQuestionTest {
     }
 
     @Test
-    fun `문제가 걸리는 시간으로는 박자를 알 수 없다`() {
+    fun `문제가 걸리는 시간만 재서는 4박자를 가려낼 수 없다`() {
         questionsByLevel.forEach { (level, questions) ->
             val lengths = questions.groupBy({ it.answer }, { it.soundOf(EarTestPart.WHOLE, chosen = null).score.endMs })
+            val fours = lengths.getValue(Meter.FOUR)
 
-            assertTrue("$level $lengths", lengths.values.maxOf { it.min() } < lengths.values.minOf { it.max() })
+            (lengths - Meter.FOUR).forEach { (meter, others) ->
+                val hitRate = (fours + others).maxOf { limit ->
+                    (fours.count { it > limit }.toDouble() / fours.size + others.count { it <= limit }.toDouble() / others.size) / 2
+                }
+                assertTrue("$level $meter $hitRate", hitRate < GUESSABLE_HIT_RATE)
+            }
         }
     }
 
@@ -108,5 +114,10 @@ class MeterQuestionTest {
                 }
             }
         }
+    }
+
+    private companion object {
+        /** 둘 중 하나를 찍어도 절반은 맞는다. 이보다 높으면 시간을 재는 것이 듣는 것보다 쉬운 길이 된다. */
+        const val GUESSABLE_HIT_RATE = 0.8
     }
 }

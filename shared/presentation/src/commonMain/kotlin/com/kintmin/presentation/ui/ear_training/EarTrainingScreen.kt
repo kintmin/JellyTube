@@ -92,7 +92,7 @@ fun EarTrainingScreen(
             SectionHeader(text = RHYTHM_LISTENING_NAME, showDivider = true)
             TestRow(
                 title = METER_TEST_NAME,
-                summary = "네 마디를 듣고 4박자, 3박자, 6/8박자를 가려 맞힙니다",
+                summary = "몇 마디를 듣고 4박자, 3박자, 6/8박자를 가려 맞힙니다",
                 onClick = navigateToMeterTest,
             )
             RhythmTest.entries.forEach { test ->

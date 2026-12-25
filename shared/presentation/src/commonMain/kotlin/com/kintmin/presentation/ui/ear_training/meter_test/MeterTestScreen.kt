@@ -94,7 +94,7 @@ private val MeterTestUiState.statusDescription: String
                 EarTestLevel.INTERMEDIATE -> "3박자와 6/8박자는 한 마디의 길이가 같습니다. 둘씩 묶이는지 셋씩 묶이는지 들어 보세요."
                 EarTestLevel.ADVANCED -> "드럼이 없습니다. 베이스가 울리고 화음이 바뀌는 때를 들어 보세요."
             }
-            "네 마디를 듣고 박자를 맞힙니다. 빠르기는 문제마다 바뀝니다.\n$clue"
+            "몇 마디를 듣고 박자를 맞힙니다. 빠르기와 마디 수는 문제마다 바뀝니다.\n$clue"
         }
 
         Phase.ANSWERING -> "보기를 고르고 확인을 누르세요.\n보기의 소리는 답을 확인한 뒤에 납니다."

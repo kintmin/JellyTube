@@ -8,16 +8,21 @@ import com.kintmin.musictheory.Scale
 import kotlin.math.abs
 import kotlin.random.Random
 
-/** 가장 빠른 4박자가 가장 느린 3박자보다 짧게 끝날 만큼 넓어야, 걸린 시간으로 답을 알 수 없다. */
 private val METER_BPM_RANGE = 84..116
 
-/** 마디마다 하나씩 치는 화음의 근음. 으뜸음에서 센 음계의 칸 수다. 이웃한 마디의 화음이 달라야 마디의 시작이 들린다. */
+/** 마디의 수가 늘 같으면 4박자가 거의 언제나 더 길어, 듣지 않고 걸린 시간만으로 맞힌다. */
+private val METER_BAR_COUNT = 3..5
+
+/**
+ * 마디마다 하나씩 치는 화음의 근음. 으뜸음에서 센 음계의 칸 수이고, 앞에서부터 마디의 수만큼 쓴다. 이웃한 마디의 화음이
+ * 달라야 마디의 시작이 들린다.
+ */
 private val PROGRESSIONS = listOf(
-    listOf(0, 3, 4, 0),
-    listOf(0, 5, 3, 4),
-    listOf(0, 4, 5, 3),
-    listOf(0, 5, 1, 4),
-    listOf(0, 1, 4, 0),
+    listOf(0, 3, 0, 4, 0),
+    listOf(0, 5, 3, 4, 0),
+    listOf(0, 4, 5, 3, 4),
+    listOf(0, 5, 1, 4, 0),
+    listOf(0, 1, 4, 0, 4),
 )
 
 private val TRIAD_STEPS = listOf(0, 2, 4)
@@ -49,7 +54,7 @@ val EarTestLevel.meters: List<Meter>
 /** 앞 문제 [previous] 와 빠르기가 다른 다음 문제. 답까지 다르게 하면 둘 중 하나를 고르는 초급은 듣지 않고도 맞힌다. */
 fun nextMeterQuestion(level: EarTestLevel, previous: MeterQuestion?, random: Random = Random): MeterQuestion {
     val tonicMidi = DO_RANGE.random(random)
-    val progression = PROGRESSIONS.random(random)
+    val progression = PROGRESSIONS.random(random).take(METER_BAR_COUNT.random(random))
     return MeterQuestion(
         answer = level.meters.random(random),
         bpm = METER_BPM_RANGE.filter { it != previous?.bpm }.random(random),
