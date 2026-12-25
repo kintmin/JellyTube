@@ -38,11 +38,20 @@ class ExperimentPatternsTest {
 
     @Test
     fun `배음은 베이스의 진동수를 정수배한 음이다`() {
-        val keys = voiced(C_MAJOR).harmonicSeries().notes.keys.sorted()
+        val pitches = voiced(C_MAJOR).harmonicSeries().notes.map { it.pitch }.sorted()
 
-        keys.forEachIndexed { index, key ->
-            val ratio = 2.0.pow((key - keys.first()) / 12.0)
-            assertTrue("$index $ratio", abs(ratio / (index + 1) - 1) < 0.03)
+        pitches.forEachIndexed { index, pitch -> assertEquals(index + 1.0, 2.0.pow((pitch - pitches.first()) / 12), 0.01) }
+    }
+
+    @Test
+    fun `사분음은 맨 윗소리만 반음의 절반씩 오르내리고, 나머지는 화음의 음을 길게 깐다`() = POSSIBLE_VOICES.forEach { voices ->
+        val phrase = voices.quarterTones()
+        voices.chords.forEachIndexed { index, chord ->
+            val (line, held) = phrase.upper.part(index, 4 * BEAT).sortedBy { it.startTick }.partition { it.lengthTick < EIGHTH }
+
+            assertEquals(voices.name, chord.top.toDouble(), line.minOf { it.pitch }, 0.0)
+            line.zipWithNext { one, next -> assertEquals(voices.name, 0.5, abs(next.pitch - one.pitch), 0.0) }
+            assertTrue(voices.name, held.all { it.midi in chord.upper && it.cents == 0 })
         }
     }
 

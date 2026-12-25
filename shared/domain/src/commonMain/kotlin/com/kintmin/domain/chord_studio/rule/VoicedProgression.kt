@@ -71,8 +71,8 @@ internal class NoteWriter(private val offset: Int) {
     val bass: List<MelodyNote> get() = bassNotes.merged()
     val upper: List<MelodyNote> get() = upperNotes.merged()
 
-    fun play(start: Int, length: Int, key: Int, velocity: Int, gap: Int = RELEASE) {
-        upperNotes += noteOf(start, length, key, velocity, gap)
+    fun play(start: Int, length: Int, key: Int, velocity: Int, gap: Int = RELEASE, cents: Int = 0) {
+        upperNotes += noteOf(start, length, key, velocity, gap).copy(cents = cents)
     }
 
     fun play(start: Int, length: Int, keys: List<Int>, velocity: Int) = keys.forEach { play(start, length, it, velocity) }

@@ -68,6 +68,7 @@ enum class ChordPattern(override val group: ChordTechniqueGroup, val beatsPerBar
     CELLULAR_AUTOMATON(EXPERIMENT),
     AMBIENT(EXPERIMENT),
     HARMONIC_SERIES(EXPERIMENT),
+    QUARTER_TONES(EXPERIMENT),
     TINTINNABULI(EXPERIMENT),
     ;
 

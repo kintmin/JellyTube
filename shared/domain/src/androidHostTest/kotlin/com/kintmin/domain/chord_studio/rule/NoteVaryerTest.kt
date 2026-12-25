@@ -185,6 +185,20 @@ class NoteVaryerTest {
     }
 
     @Test
+    fun `건반 사이의 음도 변주에 따라 함께 뒤집히고, 꾸미면 부르던 음만 벗어난 채로 남는다`() {
+        val between = drawn(MelodyInstrument.LEAD, star.picked.mapIndexed { index, note -> note.copy(cents = index % 2 * 50) })
+        val turned = checkNotNull(between.variedBy(NoteVariation.INVERSION))
+        val ornamented = checkNotNull(between.variedBy(NoteVariation.ORNAMENTED))
+        fun List<MelodyNote>.steps() = zipWithNext { one, next -> next.pitch.compareTo(one.pitch) }
+
+        assertEquals(between.picked.steps().map { -it }, turned.steps())
+        ornamented.forEach { note ->
+            val sung = between.picked.last { it.startTick <= note.startTick }
+            assertEquals("$note", if (note.midi == sung.midi) sung.cents else 0, note.cents)
+        }
+    }
+
+    @Test
     fun `앞뒤를 뒤집으면 마디마다 차례와 길이가 거꾸로고, 끊어 친 음도 박에서 밀리지 않는다`() {
         val turned = checkNotNull(star.variedBy(NoteVariation.RETROGRADE))
         val staccato = drawn(MelodyInstrument.LEAD, star.picked.map { it.copy(lengthTick = EIGHTH) }).variedBy(NoteVariation.RETROGRADE)
@@ -268,6 +282,17 @@ class NoteVaryerTest {
         }
         assertTrue(wholeLayers.any { NoteVariation.FITTED_TO_CHORDS in it.variations })
         assertFalse(NoteVariation.FITTED_TO_CHORDS in chromatic.variations)
+    }
+
+    @Test
+    fun `화음에 맞추면 건반 사이의 음도 건반에 앉는다`() {
+        val song = SongTheme.RAINY_WINDOW.run { songOver(flows.first().progression, placement = null) }
+            .copy(variation = ChordVariation(pattern = ChordPattern.QUARTER_TONES))
+        val score = performChords(song, ChordPattern.BLOCK, MelodyInstrument.LEAD).score
+        val case = Case("사분음", score, layerIndex = 0, score.notesOf(0).indices.toSet())
+
+        assertTrue(case.picked.any { it.cents != 0 })
+        assertTrue(checkNotNull(case.variedBy(NoteVariation.FITTED_TO_CHORDS)).all { it.cents == 0 })
     }
 
     @Test

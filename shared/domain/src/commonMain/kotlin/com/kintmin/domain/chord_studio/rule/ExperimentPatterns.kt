@@ -130,8 +130,20 @@ internal fun VoicedProgression.harmonicSeries() = eachChord(length = 2 * bar) { 
     playBass(0, 2 * bar, chord.bass, ACCENT)
     (2..8).forEach { partial ->
         val start = (partial - 1) * EIGHTH
-        val key = chord.bass + (SEMITONES_PER_OCTAVE * log2(partial.toDouble())).roundToInt()
-        play(start, 2 * bar - start, key, ACCENT - 7 * partial)
+        val semitones = SEMITONES_PER_OCTAVE * log2(partial.toDouble())
+        val key = semitones.roundToInt()
+        play(start, 2 * bar - start, chord.bass + key, ACCENT - 7 * partial, cents = ((semitones - key) * 100).roundToInt())
+    }
+}
+
+/** 맨 윗소리가 반음의 절반씩 올라갔다 내려온다. 나머지를 길게 깔아 두어야 건반 사이의 음으로 들린다. */
+internal fun VoicedProgression.quarterTones() = eachChord { chord ->
+    playBass(0, bar, chord.bass, NORMAL)
+    play(0, bar, chord.upper.dropLast(1).thinTo(3), FAINT)
+    val count = bar / EIGHTH
+    repeat(count) { index ->
+        val quarters = minOf(index, count - index)
+        play(index * EIGHTH, EIGHTH, chord.top + quarters / 2, if (index == 0) ACCENT else STRONG, cents = quarters % 2 * 50)
     }
 }
 

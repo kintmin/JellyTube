@@ -219,6 +219,10 @@ private val ChordPattern.styleReasons: Map<ChordStyle, String>
         ChordPattern.HARMONIC_SERIES -> mapOf(
             MODERN to "그리제의 파르시엘(1975)이 트롬본의 낮은 미에 든 배음을 쌓습니다.",
         )
+        ChordPattern.QUARTER_TONES -> mapOf(
+            MODERN to "아이브스의 사분음 소품 셋(1924)이 사분음 어긋나게 조율한 피아노 두 대로 울립니다.",
+            SCREEN to "사분음을 자주 쓰는 펜데레츠키의 히로시마 애가가 영화 칠드런 오브 맨(2006)에 흐릅니다.",
+        )
         ChordPattern.TINTINNABULI -> mapOf(
             MODERN to "패르트의 알리나를 위하여(1976)가 이 기법의 첫 작품들 가운데 하나입니다.",
         )

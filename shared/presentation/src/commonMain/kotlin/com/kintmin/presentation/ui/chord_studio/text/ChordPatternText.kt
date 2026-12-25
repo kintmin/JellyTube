@@ -257,7 +257,12 @@ internal val ChordPattern.text: ChordText
         ChordPattern.HARMONIC_SERIES -> ChordText(
             name = "배음으로 쌓기",
             term = "스펙트럼 음악",
-            reason = "저음 하나에 숨은 배음을 차례로 쌓습니다.",
+            reason = "저음 하나에 숨은 배음을 차례로 쌓습니다. 몇은 건반 사이의 음입니다.",
+        )
+        ChordPattern.QUARTER_TONES -> ChordText(
+            name = "건반 사이로 걷기",
+            term = "사분음",
+            reason = "맨 윗소리가 반음의 절반씩 오르내립니다. 피아노에는 없는 음입니다.",
         )
         ChordPattern.TINTINNABULI -> ChordText(
             name = "종소리처럼 울리기",

@@ -136,7 +136,8 @@ private class NoteVaryer(score: MelodyScore, private val notes: List<MelodyNote>
         return notes.zip(doubledSteps) { note, step ->
             val turned = mirror - step
             val key = (if (turned % 2 == 1) keys[turned / 2] else keys[turned / 2] - 1).coerceIn(MelodyNote.PITCH_RANGE)
-            note.copy(midi = key).fitted(isTone = note.midi % SEMITONES_PER_OCTAVE in harmonyAt(note.startTick).tones.orEmpty())
+            val wasTone = note.midi % SEMITONES_PER_OCTAVE in harmonyAt(note.startTick).tones.orEmpty()
+            note.copy(midi = key, cents = -note.cents).fitted(isTone = wasTone)
         }
     }
 
@@ -153,7 +154,7 @@ private class NoteVaryer(score: MelodyScore, private val notes: List<MelodyNote>
         val tones = harmony.tones ?: return this
         val isHeavy = startTick % bar in strongBeats || lengthTick >= BEAT - RELEASE
         val allowed = if (isHeavy || isTone) tones else harmony.scale
-        return copy(midi = MelodyNote.PITCH_RANGE.filter { it % SEMITONES_PER_OCTAVE in allowed }.minBy { abs(it - midi) })
+        return copy(midi = MelodyNote.PITCH_RANGE.filter { it % SEMITONES_PER_OCTAVE in allowed }.minBy { abs(it - midi) }, cents = 0)
     }
 
     private fun heldToNext(note: MelodyNote): MelodyNote {
@@ -178,7 +179,7 @@ private class NoteVaryer(score: MelodyScore, private val notes: List<MelodyNote>
         fun split(vararg pieces: Pair<Int, Int>): List<MelodyNote> {
             val starts = pieces.runningFold(startTick) { start, (_, ticks) -> start + ticks }
             return pieces.zip(starts) { (key, ticks), start ->
-                copy(startTick = start, lengthTick = ticks - minOf(gap, ticks / 2), midi = key)
+                copy(startTick = start, lengthTick = ticks - minOf(gap, ticks / 2), midi = key, cents = if (key == midi) cents else 0)
             }
         }
         return when {

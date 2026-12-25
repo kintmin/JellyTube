@@ -98,6 +98,7 @@ private val ChordPattern.styles: Map<ChordStyle, ChordEvidence>
         ChordPattern.CELLULAR_AUTOMATON -> mapOf(MODERN to LITERATURE)
         ChordPattern.AMBIENT -> mapOf(MODERN to LITERATURE, SCREEN to CONVENTION)
         ChordPattern.HARMONIC_SERIES -> mapOf(MODERN to LITERATURE)
+        ChordPattern.QUARTER_TONES -> mapOf(MODERN to LITERATURE, SCREEN to LITERATURE)
         ChordPattern.TINTINNABULI -> mapOf(MODERN to LITERATURE)
     }
 

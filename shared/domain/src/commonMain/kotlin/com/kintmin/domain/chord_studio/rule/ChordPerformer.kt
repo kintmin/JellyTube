@@ -244,5 +244,6 @@ private fun VoicedProgression.play(pattern: ChordPattern): Phrase = when (patter
     ChordPattern.CELLULAR_AUTOMATON -> cellularAutomaton()
     ChordPattern.AMBIENT -> ambient()
     ChordPattern.HARMONIC_SERIES -> harmonicSeries()
+    ChordPattern.QUARTER_TONES -> quarterTones()
     ChordPattern.TINTINNABULI -> tintinnabuli()
 }
