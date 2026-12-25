@@ -16,6 +16,7 @@ import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.PitchName
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.LinkingUnit
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.link.SelectedChordView
 import com.kintmin.presentation.ui.chord_studio.text.description
@@ -31,6 +32,7 @@ internal fun LinkOptionsView(
     modifier: Modifier = Modifier,
 ) {
     val selectedLink = data.selectedLink
+    val isLinkingOneByOne = data.linkingUnit == LinkingUnit.CHORD
     Column(modifier = modifier) {
         if (selectedLink != null) {
             SelectedChordView(
@@ -67,18 +69,23 @@ internal fun LinkOptionsView(
                 )
             }
         }
+        if (data.canLinkPhrases) {
+            LinkingUnitRow(selected = data.linkingUnit, onSelect = { sendIntent(ChordStudioIntent.OnSelectLinkingUnit(it)) })
+        }
         FeelingRow(
             theme = data.theme,
             progression = progression,
             selected = data.feeling,
-            countOf = { data.chordCount(feeling = it) },
+            countOf = { feeling -> if (isLinkingOneByOne) data.chordCount(feeling = feeling) else null },
             onSelect = { sendIntent(ChordStudioIntent.OnSelectFeeling(it)) },
         )
-        StyleRows(
-            selected = data.style,
-            countOf = { data.chordCount(style = it) },
-            onSelect = { sendIntent(ChordStudioIntent.OnSelectStyle(it)) },
-        )
+        if (isLinkingOneByOne) {
+            StyleRows(
+                selected = data.style,
+                countOf = { data.chordCount(style = it) },
+                onSelect = { sendIntent(ChordStudioIntent.OnSelectStyle(it)) },
+            )
+        }
         // 만들던 곡의 앞 화음에 이은 것은 통째로 옮기면 거기서 이어지지 않는다.
         if (selectedLink == null && progression.preceding.isEmpty()) {
             PreselectedOptionRow(

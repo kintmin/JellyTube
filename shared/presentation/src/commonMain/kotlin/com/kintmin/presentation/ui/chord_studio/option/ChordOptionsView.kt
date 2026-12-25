@@ -19,6 +19,7 @@ import com.kintmin.presentation.component.core.list.SectionHeader
 import com.kintmin.presentation.extension.label
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.LinkingUnit
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
 import com.kintmin.presentation.ui.chord_studio.text.label
 import com.kintmin.presentation.ui.chord_studio.text.offBarReasonOf
@@ -43,6 +44,10 @@ internal fun ChordOptionsView(
             )
         }
         if (data.startingPoint == StartingPoint.CHORD) {
+            val isLinkingOneByOne = data.linkingUnit == LinkingUnit.CHORD
+            if (data.canLinkPhrases) {
+                LinkingUnitRow(selected = data.linkingUnit, onSelect = { sendIntent(ChordStudioIntent.OnSelectLinkingUnit(it)) })
+            }
             SectionHeader(text = "느낌")
             FlowRow(
                 modifier = Modifier.padding(horizontal = screenHorizontalMargin),
@@ -52,15 +57,17 @@ internal fun ChordOptionsView(
                     options = listOf(null) + ChordFeeling.entries,
                     selected = data.feeling,
                     labelOf = { it.label },
-                    countOf = { feeling -> feeling?.let { data.chordCount(feeling = it) } },
+                    countOf = { feeling -> if (feeling != null && isLinkingOneByOne) data.chordCount(feeling = feeling) else null },
                     onSelect = { sendIntent(ChordStudioIntent.OnSelectFeeling(it)) },
                 )
             }
-            StyleRows(
-                selected = data.style,
-                countOf = { data.chordCount(style = it) },
-                onSelect = { sendIntent(ChordStudioIntent.OnSelectStyle(it)) },
-            )
+            if (isLinkingOneByOne) {
+                StyleRows(
+                    selected = data.style,
+                    countOf = { data.chordCount(style = it) },
+                    onSelect = { sendIntent(ChordStudioIntent.OnSelectStyle(it)) },
+                )
+            }
             // 앞에 붙여 둔 곡을 이을 때는 치는 방식도 그 곡을 따른다.
             if (data.placement?.precedingSong == null) PatternRow(data = data, sendIntent = sendIntent)
         }

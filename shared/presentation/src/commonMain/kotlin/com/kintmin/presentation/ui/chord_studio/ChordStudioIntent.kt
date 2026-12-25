@@ -3,6 +3,7 @@ package com.kintmin.presentation.ui.chord_studio
 import com.kintmin.domain.chord_studio.model.ChordDynamics
 import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordPattern
+import com.kintmin.domain.chord_studio.model.ChordPhrase
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
@@ -66,6 +67,11 @@ sealed interface ChordStudioIntent {
     /** [next] 를 고르는 자리에 놓았다 치고 들려준다. */
     data class OnClickNext(val next: LinkedChord) : ChordStudioIntent
     data class OnClickLink(val next: LinkedChord) : ChordStudioIntent, ThrottledIntent
+    data class OnSelectLinkingUnit(val unit: ChordStudioUiState.LinkingUnit) : ChordStudioIntent
+
+    /** [phrase] 를 맨 뒤에 이었다 치고 들려준다. */
+    data class OnClickPhrase(val phrase: ChordPhrase) : ChordStudioIntent
+    data class OnLinkPhrase(val phrase: ChordPhrase) : ChordStudioIntent, ThrottledIntent
     data object OnInsertLink : ChordStudioIntent, ThrottledIntent
     data object OnRemoveLink : ChordStudioIntent, ThrottledIntent
     data class OnMoveLink(val steps: Int) : ChordStudioIntent

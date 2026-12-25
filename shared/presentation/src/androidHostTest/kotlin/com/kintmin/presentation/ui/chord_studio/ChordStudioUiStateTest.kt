@@ -27,7 +27,9 @@ import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.PitchLetter
 import com.kintmin.musictheory.PitchName
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.LinkingUnit
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -94,7 +96,7 @@ class ChordStudioUiStateTest {
 
         assertTrue(state.nextChords.matching.isNotEmpty())
         assertTrue(state.nextChords.matching.all { SongTheme.LAST_BATTLE.feeling in it.impression.feelings })
-        assertEquals(SongTheme.LAST_BATTLE.feeling, state.tuneFeeling)
+        assertEquals(SongTheme.LAST_BATTLE.feeling, state.feelingSoFar)
     }
 
     @Test
@@ -104,6 +106,48 @@ class ChordStudioUiStateTest {
 
         assertTrue(nexts.isNotEmpty())
         assertTrue(nexts.all { pastedFlow.theme.feeling in it.impression.feelings })
+    }
+
+    @Test
+    fun `앞에 붙여 둔 곡 뒤에서는 손에 든 곡이 아니라 그 곡의 처음과 그 테마의 흐름을 넷씩 권한다`() {
+        // 느낌이 같은 테마가 또 있어, 느낌만 보고 고르면 그 흐름이 섞인다.
+        val pasted = ThemeFlow.SINGING_TOGETHER
+        val held = SongTheme.LAST_BATTLE
+        val phrases = afterPasting(pasted).copy(theme = held, progression = held.flows.first().progression).phrases
+
+        assertEquals(pasted.progression.chords.take(4), phrases.single { it.flow == null }.links.map { it.chord })
+        assertEquals(setOf(pasted.theme), phrases.mapNotNull { it.flow?.theme }.toSet())
+    }
+
+    @Test
+    fun `테마에서 시작한 곡은 넷씩, 화음에서 시작한 곡은 하나씩 잇는 것부터 권하고, 고른 것이 그보다 먼저다`() {
+        val themed = linkingDream.copy(theme = SongTheme.LAST_BATTLE)
+
+        listOf(themed, afterPasted).forEach { assertEquals(LinkingUnit.PHRASE, it.linkingUnit) }
+        assertEquals(LinkingUnit.CHORD, linkingDream.linkingUnit)
+        listOf(themed, afterPasted, linkingDream).forEach { state ->
+            LinkingUnit.entries.forEach { assertEquals(it, state.copy(chosenUnit = it).linkingUnit) }
+        }
+    }
+
+    @Test
+    fun `아직 들은 것이 없으면 지금 보이는 목록의 첫째로 바꾼 소리를 들려준다`() {
+        val phrases = afterPasted.copy(startingPoint = StartingPoint.CHORD)
+        val chords = phrases.copy(chosenUnit = LinkingUnit.CHORD)
+        val afterDrawn = phrases.copy(placement = phrases.placement?.copy(precedingSong = null), chosenUnit = LinkingUnit.PHRASE)
+
+        assertEquals(phrases.previewOf(phrases.phrases.first()), phrases.firstSample)
+        assertEquals(ChordSample.Linked(checkNotNull(afterDrawn.soFar) + afterDrawn.phrases.first()), afterDrawn.firstSample)
+        assertEquals(chords.previewOf(chords.nextChords.matching.first()), chords.firstSample)
+    }
+
+    @Test
+    fun `이을 자리에 멜로디가 있거나 이미 이은 화음을 바꾸는 동안에는 넷씩을 골라 두었어도 하나씩 권한다`() {
+        val underMelody = afterPasting(pastedFlow) { start -> List(4) { MelodyNote(start + it * BEAT, BEAT, midi = 72 + it) } }
+
+        listOf(underMelody, linkingDream.copy(theme = SongTheme.LAST_BATTLE, selectedLink = 0)).forEach {
+            assertEquals(LinkingUnit.CHORD, it.copy(chosenUnit = LinkingUnit.PHRASE).linkingUnit)
+        }
     }
 
     @Test

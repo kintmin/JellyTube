@@ -12,6 +12,7 @@ import com.kintmin.domain.chord_studio.rule.suits
 import com.kintmin.musictheory.ChordConnection
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.LinkingUnit
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.sample.ChordSampleRow
 import com.kintmin.presentation.ui.chord_studio.sample.SamplesHeader
@@ -32,6 +33,7 @@ internal fun LazyListScope.nextChordItems(
     hasOptionsAbove: Boolean,
     sendIntent: (ChordStudioIntent) -> Unit,
 ) {
+    if (data.linkingUnit == LinkingUnit.PHRASE) return phraseItems(data, hasOptionsAbove, sendIntent)
     val feeling = data.linkingFeeling
     val style = data.style
     val replaced = data.selectedLink?.let(progression.chords::get)
@@ -103,13 +105,16 @@ private fun ChordStudioUiState.nextChordsDescription(): String {
         feeling == null && linkingFeeling != null -> inheritedFeelingText(themeSoFar)
         else -> null
     }
-    val playing = when {
+    return listOfNotNull(origin, listeningText).joinToString(" ")
+}
+
+/** 고르는 자리에 놓을 것을 누르면 들리는 것. */
+internal val ChordStudioUiState.listeningText: String
+    get() = when {
         stage == Stage.CHOOSING -> placement.listeningText
         selectedLink == null -> "누르면 앞 화음과 이어서 들려줍니다."
         else -> "누르면 앞뒤 화음과 이어서 들려줍니다."
     }
-    return listOfNotNull(origin, playing).joinToString(" ")
-}
 
 private fun LazyListScope.linkRows(
     nexts: List<LinkedChord>,

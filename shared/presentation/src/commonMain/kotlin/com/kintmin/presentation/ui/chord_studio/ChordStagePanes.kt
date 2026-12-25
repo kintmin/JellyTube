@@ -48,7 +48,9 @@ internal fun ChordStagePanes(
             isSideBySide = isSideBySide,
             topBar = topBar,
             options = { ChordOptionsView(modifier = it, data = data, sendIntent = sendIntent) },
-            listState = key(listOf(data.startingPoint, data.feeling, data.style).takeIf { isSideBySide }) { rememberLazyListState() },
+            listState = key(listOf(data.startingPoint, data.linkingUnit, data.feeling, data.style).takeIf { isSideBySide }) {
+                rememberLazyListState()
+            },
             bottomPadding = bottomPadding,
         ) {
             if (data.startingPoint == StartingPoint.THEME) {
@@ -68,7 +70,7 @@ internal fun ChordStagePanes(
             pinned = { LinkedChordsView(varied = varied, data = data, sendIntent = sendIntent) },
             options = { LinkOptionsView(modifier = it, progression = progression, data = data, sendIntent = sendIntent) },
             // 고른 화음을 고치는 동안에는 보던 곳을 지킨다.
-            listState = key(data.selectedLink ?: progression, listOf(data.feeling, data.style).takeIf { isSideBySide }) {
+            listState = key(data.selectedLink ?: progression, listOf(data.linkingUnit, data.feeling, data.style).takeIf { isSideBySide }) {
                 rememberLazyListState()
             },
             bottomPadding = bottomPadding,

@@ -45,9 +45,11 @@ internal fun LinkedChordsView(
     val progression = varied.progression
     val count = progression.links.size
     val isLinking = data.stage == Stage.LINKING
+    // 한꺼번에 이을 화음을 들어 보는 동안에는 이은 화음 뒤의 여러 자리가 차례로 울린다.
+    val soundingLink = data.soundingLink?.coerceAtMost(count)
     // 테마를 고르면 여러 화음이 한꺼번에 생기므로 첫 화음부터 보이고, 그 뒤에 이은 것이 있을 때만 끝을 보인다.
     val (listState, firstCount) = key(data.theme) { rememberLazyListState() to remember { count } }
-    val shown = data.soundingLink ?: data.selectedLink ?: count.takeIf { it > firstCount }
+    val shown = soundingLink ?: data.selectedLink ?: count.takeIf { it > firstCount }
     LaunchedEffect(shown) { if (shown != null) listState.animateScrollToShow(shown) }
     Row(
         modifier = modifier.fillMaxWidth().padding(start = screenHorizontalMargin, top = 8.dp, bottom = 8.dp),
@@ -74,7 +76,7 @@ internal fun LinkedChordsView(
                     symbol = link.chord.label,
                     name = link.text.name,
                     isSelected = if (isLinking) index == data.selectedLink else null,
-                    isSounding = index == data.soundingLink,
+                    isSounding = index == soundingLink,
                     onClick = {
                         sendIntent(
                             if (isLinking) {
@@ -92,7 +94,7 @@ internal fun LinkedChordsView(
                         symbol = null,
                         name = "다음 화음",
                         isSelected = data.selectedLink == null,
-                        isSounding = data.soundingLink == count,
+                        isSounding = soundingLink == count,
                         onClick = { sendIntent(ChordStudioIntent.OnSelectLink(null)) },
                     )
                 }

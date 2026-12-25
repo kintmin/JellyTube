@@ -28,7 +28,7 @@ internal fun LazyListScope.tuneItems(
     hasOptionsAbove: Boolean,
     sendIntent: (ChordStudioIntent) -> Unit,
 ) {
-    val feeling = data.tuneFeeling
+    val feeling = data.feelingSoFar
     item(key = "header") {
         SamplesHeader(
             title = if (feeling == null) "이 화음에 얹을 멜로디" else "${feeling.label} 느낌의 멜로디",

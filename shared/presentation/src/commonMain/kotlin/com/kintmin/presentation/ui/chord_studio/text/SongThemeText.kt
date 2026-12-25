@@ -17,7 +17,7 @@ internal val SongTheme.label: String
         SongTheme.MIDNIGHT_HALLWAY -> "한밤의 복도"
     }
 
-private val SongTheme.mood: String
+internal val SongTheme.mood: String
     get() = when (this) {
         SongTheme.RAINY_WINDOW -> "슬프고 잔잔합니다."
         SongTheme.FIRST_SNOW -> "맑고 설렙니다."

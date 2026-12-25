@@ -14,6 +14,7 @@ import com.kintmin.domain.chord_studio.model.ScaleChange
 import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.chord_studio.model.Tune
 import com.kintmin.domain.chord_studio.model.TuneContour
+import com.kintmin.domain.chord_studio.model.TuneForm
 import com.kintmin.domain.chord_studio.model.TuneOrnament
 import com.kintmin.domain.chord_studio.model.TuneRhythm
 import com.kintmin.domain.chord_studio.rule.after
@@ -42,6 +43,7 @@ import com.kintmin.musictheory.PitchName
 import com.kintmin.musictheory.Scale
 import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.port.playback.PlaybackController
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.LinkingUnit
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
 import io.mockk.coEvery
@@ -130,6 +132,7 @@ class ChordStudioViewModelTest {
         listOf(
             ChordStudioIntent.OnSelectFeeling(ChordFeeling.SAD),
             ChordStudioIntent.OnSelectStyle(ChordGenre.JAZZ),
+            ChordStudioIntent.OnSelectLinkingUnit(LinkingUnit.PHRASE),
         ).forEach { change ->
             val viewModel = viewModel()
             viewModel.sendIntent(ChordStudioIntent.OnClickSample(major))
@@ -282,6 +285,24 @@ class ChordStudioViewModelTest {
 
         viewModel.sendIntent(ChordStudioIntent.OnClickNext(next))
         assertFalse(isSounding)
+    }
+
+    @Test
+    fun `넷씩 이으면 들은 그대로 한꺼번에 붙어 끊기지 않고, 되돌리기 한 번에 함께 빠진다`() {
+        val viewModel = themedViewModel()
+        val before = checkNotNull(viewModel.uiState.value.varied)
+        viewModel.uiState.value.phrases.forEach { phrase ->
+            viewModel.sendIntent(ChordStudioIntent.OnClickPhrase(phrase))
+            assertEquals(playedScore?.msOf(viewModel.startTickOf(before.progression.links.lastIndex)), positionMs)
+
+            viewModel.sendIntent(ChordStudioIntent.OnLinkPhrase(phrase))
+            assertTrue(isSounding)
+            assertEquals(before.copy(progression = before.progression + phrase), viewModel.uiState.value.varied)
+            assertEquals(viewModel.uiState.value.varied, viewModel.uiState.value.sounding?.sample)
+
+            viewModel.sendIntent(ChordStudioIntent.OnClickUndo)
+            assertEquals(before, viewModel.uiState.value.varied)
+        }
     }
 
     @Test
@@ -589,7 +610,7 @@ class ChordStudioViewModelTest {
         viewModel.sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(ChordKind.DREAM)))
         viewModel.sendIntent(ChordStudioIntent.OnToggleTechnique(ChordPattern.SWING))
         viewModel.chooseTune()
-        fun shown() = viewModel.uiState.value.run { varied to tuneFeeling }
+        fun shown() = viewModel.uiState.value.run { varied to feelingSoFar }
         val mine = shown()
 
         viewModel.sendIntent(ChordStudioIntent.OnChooseTheme(SongTheme.SUMMER_FESTIVAL))
@@ -845,6 +866,27 @@ class ChordStudioViewModelTest {
 
         viewModel.sendIntent(ChordStudioIntent.OnClickUndo)
         assertEquals(held, viewModel.uiState.value.varied)
+    }
+
+    @Test
+    fun `만들던 곡의 앞 화음 뒤에서도 넷을 앞 마디부터 끝까지 들려주고, 들은 그대로 이어진다`() {
+        listOf(afterPasted, placement.copy(preceding = precedingOf(PitchLetter.C))).forEach { opened ->
+            val viewModel = openedViewModel(opened)
+            viewModel.sendIntent(ChordStudioIntent.OnSelectLinkingUnit(LinkingUnit.PHRASE))
+            val phrase = viewModel.uiState.value.phrases.first()
+
+            viewModel.sendIntent(ChordStudioIntent.OnClickPhrase(phrase))
+            val score = checkNotNull(playedScore)
+            assertEquals(score.msOf(opened.startTick - bar), positionMs)
+            positionMs = score.endMs - 1
+            dispatcher.scheduler.advanceTimeBy(1_000)
+            assertEquals(phrase.links.lastIndex, viewModel.uiState.value.soundingLink)
+
+            viewModel.sendIntent(ChordStudioIntent.OnLinkPhrase(phrase))
+            assertTrue(isSounding)
+            assertEquals(Stage.LINKING, viewModel.uiState.value.stage)
+            assertEquals(phrase.links, viewModel.uiState.value.progression?.links)
+        }
     }
 
     @Test
@@ -1130,6 +1172,21 @@ class ChordStudioViewModelTest {
 
         viewModel.sendIntent(ChordStudioIntent.OnSelectContour(TuneContour.entries.first { it != moved.contour }))
         assertNotEquals(moved.skeleton, viewModel.uiState.value.tune?.skeleton)
+    }
+
+    @Test
+    fun `더 이은 뒤 고른 짜임을 다시 눌러도 부르던 그대로고, 다른 짜임을 고르면 뼈대는 두고 지금 길이로 다시 짠다`() {
+        val viewModel = themedViewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnLinkPhrase(viewModel.uiState.value.phrases.first()))
+        val tune = checkNotNull(viewModel.uiState.value.tune)
+        val skeleton = checkNotNull(viewModel.uiState.value.sung).skeleton
+
+        viewModel.sendIntent(ChordStudioIntent.OnSelectForm(tune.form))
+        assertEquals(tune, viewModel.uiState.value.tune)
+
+        viewModel.sendIntent(ChordStudioIntent.OnSelectForm(TuneForm.entries.first { it != tune.form }))
+        assertEquals(skeleton.map { it.midi }, viewModel.uiState.value.tune?.skeleton)
+        assertEquals(skeleton.size, viewModel.uiState.value.tune?.formBars)
     }
 
     @Test

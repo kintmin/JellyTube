@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.chord_studio
 
 import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordPattern
+import com.kintmin.domain.chord_studio.model.ChordPhrase
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
@@ -33,6 +34,7 @@ import com.kintmin.domain.chord_studio.rule.pitchesIn
 import com.kintmin.domain.chord_studio.rule.progression
 import com.kintmin.domain.chord_studio.rule.recommendChords
 import com.kintmin.domain.chord_studio.rule.recommendNextChords
+import com.kintmin.domain.chord_studio.rule.recommendPhrases
 import com.kintmin.domain.chord_studio.rule.recommendReplacements
 import com.kintmin.domain.chord_studio.rule.recommendTechniques
 import com.kintmin.domain.chord_studio.rule.replacing
@@ -65,6 +67,8 @@ data class ChordStudioUiState(
     val progression: ChordProgression? = null,
     /** 이은 화음 가운데 고른 것. 잇는 동안에만 있고, null 이면 맨 뒤에 이을 화음을 고르는 것이다. */
     val selectedLink: Int? = null,
+    /** 아직 고르지 않았으면 null 이다. */
+    val chosenUnit: LinkingUnit? = null,
     val canUndo: Boolean = false,
     val canRedo: Boolean = false,
     /** 아직 변주를 고르지 않았으면 null 이고, 그동안은 [pattern] 으로 친다. */
@@ -109,8 +113,11 @@ data class ChordStudioUiState(
     /** 한 소절로 들려줄 시대나 장르. 느낌까지 고르면 그 느낌의 소절이 아니라서 없다. */
     val exampleStyle: ChordStyle? get() = style.takeIf { feeling == null }
 
-    /** 이을 때 따르는 느낌. 고른 것이 없으면 테마의 느낌을, 테마도 없으면 첫 화음의 느낌을 잇는다. */
-    val linkingFeeling: ChordFeeling? = feeling ?: (themeSoFar?.feeling ?: soFar?.leadingFeeling).takeIf { style == null }
+    /** 이어 가는 느낌. 고른 것이 없으면 테마의 느낌을, 테마도 없으면 첫 화음의 느낌을 잇는다. */
+    val feelingSoFar: ChordFeeling? = feeling ?: themeSoFar?.feeling ?: soFar?.leadingFeeling
+
+    /** 화음을 하나씩 이을 때 따르는 느낌. 시대나 장르를 골랐으면 고르지 않은 느낌으로 더 좁히지 않는다. */
+    val linkingFeeling: ChordFeeling? = feelingSoFar.takeIf { feeling != null || style == null }
     private val allNextChords: List<LinkedChord> by lazy {
         when {
             soFar == null -> emptyList()
@@ -136,6 +143,7 @@ data class ChordStudioUiState(
         get() = when {
             startingPoint == StartingPoint.THEME -> songOf(SongTheme.entries.first())
             soFar == null -> chords.firstOrNull()?.let(ChordSample::Single)
+            linkingUnit == LinkingUnit.PHRASE -> phrases.firstOrNull()?.let(::previewOf)
             else -> (nextChords.matching + nextChords.others).firstOrNull()?.let(::previewOf)
         }
 
@@ -144,11 +152,28 @@ data class ChordStudioUiState(
     val variation: ChordVariation = chosenVariation ?: ChordVariation(pattern = pattern)
     val varied: ChordSample.Varied? = progression?.let { ChordSample.Varied(it, variation, tune.takeIf { canAddTune }, theme) }
 
+    /** 맨 뒤에만 넷씩 잇는다. 이을 자리에 멜로디가 있으면, 그 멜로디를 모르고 지은 흐름은 곳곳에서 부딪친다. */
+    val canLinkPhrases: Boolean = soFar != null && selectedLink == null && canAddTune
+
+    /** 테마에서 시작한 곡은 어디로 가는지부터, 화음에서 시작한 곡은 화음 하나하나부터 고르게 한다. */
+    val linkingUnit: LinkingUnit = when {
+        !canLinkPhrases -> LinkingUnit.CHORD
+        else -> chosenUnit ?: if (themeSoFar != null) LinkingUnit.PHRASE else LinkingUnit.CHORD
+    }
+
+    /** 맨 뒤에 한꺼번에 이을 화음. */
+    val phrases: List<ChordPhrase> by lazy {
+        val song = when {
+            soFar == null -> null
+            stage == Stage.CHOOSING -> placement?.precedingSong?.copy(progression = soFar) ?: ChordSample.Varied(soFar, variation)
+            else -> varied
+        }
+        song?.let { recommendPhrases(it, feelingSoFar, placement) }.orEmpty()
+    }
+
     /** 다시 연 화음을 고쳐, 반영하지 않고 나가면 사라질 것이 있다. */
     val isDirty: Boolean get() = isReopened && varied != placement?.section?.song
 
-    /** 멜로디를 권할 때 따르는 느낌. 시대나 장르를 골랐어도 테마나 첫 화음의 느낌을 잇는다. */
-    val tuneFeeling: ChordFeeling? get() = feeling ?: theme?.feeling ?: progression?.leadingFeeling
     val sung: SungTune? by lazy { varied?.let { singTune(it, placement) } }
     private val allTechniques: List<ChordTechnique> by lazy {
         progression?.let { recommendTechniques(it, placement) }.orEmpty()
@@ -165,15 +190,16 @@ data class ChordStudioUiState(
             }
         }
 
-    /** [next] 를 고르는 자리에 놓은 것. 고른 뒤와 같은 소리가 나게, 잇거나 이어받을 변주와 멜로디로 들려준다. */
-    fun previewOf(next: LinkedChord): ChordSample? {
-        val changed = soFar?.let { if (selectedLink == null) it + next else it.replacing(selectedLink, next.chord) } ?: return null
-        return if (stage == Stage.CHOOSING) {
-            placement?.continuedBy(changed) ?: changed.sampleAt(changed.links.lastIndex)
-        } else {
-            varied?.copy(progression = changed)
-        }
-    }
+    /** [next] 를 고르는 자리에 놓은 것. */
+    fun previewOf(next: LinkedChord): ChordSample? =
+        soFar?.let { sampleOf(if (selectedLink == null) it + next else it.replacing(selectedLink, next.chord)) }
+
+    /** [phrase] 를 맨 뒤에 이은 것. */
+    fun previewOf(phrase: ChordPhrase): ChordSample? = soFar?.let { sampleOf(it + phrase) }
+
+    /** 고른 뒤와 같은 소리가 나게, 잇거나 이어받을 변주와 멜로디로 들려준다. */
+    private fun sampleOf(changed: ChordProgression): ChordSample? =
+        if (stage == Stage.CHOOSING) placement?.continuedBy(changed) ?: ChordSample.Linked(changed) else varied?.copy(progression = changed)
 
     /** 종류마다 들려줄 화음. 함께 울릴 멜로디에 가장 어울리는 음에서 시작하고, 멜로디가 없으면 도에서 시작한다. */
     fun chordOf(kind: ChordKind): Chord = melody?.let(kind::bestFor) ?: Chord(PitchName(PitchLetter.C), kind)
@@ -208,6 +234,9 @@ data class ChordStudioUiState(
 
     /** 무엇을 골라 곡을 시작하는가. */
     enum class StartingPoint { THEME, CHORD }
+
+    /** 맨 뒤에 한 번에 무엇을 잇는가. */
+    enum class LinkingUnit { CHORD, PHRASE }
 
     enum class Stage(val previous: Stage?) {
         CHOOSING(previous = null),
