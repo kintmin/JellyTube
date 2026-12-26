@@ -42,7 +42,7 @@ private val CHOICES_MAX_WIDTH = 560.dp
 
 /**
  * 듣고 답하는 테스트의 틀. 듣기, 확인, 다음 문제가 [onClickProceed] 한 버튼이다. [choices] 는 답을 고르는 건반이나 보기이고,
- * [aboveChoices] 는 고른 차례처럼 그것만으로 보이지 않는 것이다.
+ * [aboveChoices] 는 고른 차례처럼 그것만으로 보이지 않는 것이다. [steps] 는 문제가 울리는 차례다.
  */
 @Composable
 internal fun EarTestScaffold(
@@ -56,6 +56,7 @@ internal fun EarTestScaffold(
     onClickPart: (EarTestPart) -> Unit,
     choices: @Composable (Modifier) -> Unit,
     aboveChoices: (@Composable () -> Unit)? = null,
+    steps: ListeningSteps? = null,
     spokenStatusDescription: String = statusDescription,
     choicesMaxHeightRatio: Float = CHOICES_MAX_HEIGHT_RATIO,
 ) {
@@ -93,6 +94,7 @@ internal fun EarTestScaffold(
                 soundingPart = data.sounding?.part,
                 onClickPart = onClickPart,
             )
+            if (steps != null && data.phase != Phase.READY) ListeningStepsView(steps)
             aboveChoices?.invoke()
         }
     }

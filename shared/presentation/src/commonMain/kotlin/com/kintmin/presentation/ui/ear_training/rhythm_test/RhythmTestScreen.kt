@@ -55,6 +55,7 @@ fun RhythmTestScreen(
                     isReady = data.phase == Phase.READY,
                     isEditable = data.phase == Phase.ANSWERING,
                     markOf = data::markOf,
+                    soundingCells = data.soundingCells,
                     onClickCell = { sendIntent(RhythmTestIntent.OnClickCell(it)) },
                 )
             },

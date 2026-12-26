@@ -11,6 +11,7 @@ import com.kintmin.presentation.ui.ear_training.common.AnswerMark
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Sounding
+import com.kintmin.presentation.ui.ear_training.common.soundingCells
 
 data class RhythmTestUiState(
     val level: EarTestLevel,
@@ -35,6 +36,8 @@ data class RhythmTestUiState(
             Phase.ANSWERING -> listOf(EarTestPart.WHOLE)
             Phase.GRADED -> listOfNotNull(EarTestPart.WHOLE, EarTestPart.SOLUTION.takeIf { !isCorrect })
         }
+
+    val soundingCells: IntRange? get() = soundingCells(level, question.cellsPerBeat, question.cellCount)
 
     fun markOf(hit: RhythmHit): AnswerMark = when {
         phase != Phase.GRADED -> if (hit in chosenHits) AnswerMark.CHOSEN else AnswerMark.IDLE

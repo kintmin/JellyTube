@@ -37,6 +37,7 @@ import com.kintmin.domain.ear_training.model.RhythmQuestion
 import com.kintmin.domain.ear_training.model.RhythmTest
 import com.kintmin.domain.ear_training.rule.nextRhythmQuestion
 import com.kintmin.presentation.ui.ear_training.common.AnswerMark
+import com.kintmin.presentation.ui.ear_training.common.soundingOutline
 
 /** 폰에서 한 줄에 더 놓으면 옆 칸을 누르기 쉽다. */
 private const val MAX_CELLS_PER_ROW = 8
@@ -53,6 +54,7 @@ internal fun RhythmGridView(
     isReady: Boolean,
     isEditable: Boolean,
     markOf: (RhythmHit) -> AnswerMark,
+    soundingCells: IntRange?,
     onClickCell: (RhythmHit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -69,6 +71,7 @@ internal fun RhythmGridView(
                     beats = beats,
                     isEditable = isEditable,
                     markOf = markOf,
+                    soundingCells = soundingCells,
                     onClickCell = onClickCell,
                 )
             }
@@ -83,6 +86,7 @@ private fun RhythmRowView(
     beats: List<Int>,
     isEditable: Boolean,
     markOf: (RhythmHit) -> AnswerMark,
+    soundingCells: IntRange?,
     onClickCell: (RhythmHit) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -96,12 +100,17 @@ private fun RhythmRowView(
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BEAT_GAP)) {
             beats.forEach { beat ->
+                val firstCell = beat * question.cellsPerBeat
+                val isBeatSounding = soundingCells == firstCell until firstCell + question.cellsPerBeat
                 Column(modifier = Modifier.weight(1f)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(CELL_GAP)) {
+                    Row(modifier = Modifier.soundingOutline(isBeatSounding), horizontalArrangement = Arrangement.spacedBy(CELL_GAP)) {
                         repeat(question.cellsPerBeat) { index ->
-                            val hit = RhythmHit(line, beat * question.cellsPerBeat + index)
+                            val hit = RhythmHit(line, firstCell + index)
                             RhythmCellView(
-                                modifier = Modifier.weight(1f).height(CELL_HEIGHT),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(CELL_HEIGHT)
+                                    .soundingOutline(!isBeatSounding && soundingCells?.contains(hit.cell) == true),
                                 name = question.spokenNameOf(hit),
                                 isBeat = index == 0,
                                 mark = markOf(hit),
@@ -197,6 +206,7 @@ private fun RhythmGridViewPreview() {
             isReady = false,
             isEditable = true,
             markOf = { if (it.cell % 4 == 0) AnswerMark.CHOSEN else AnswerMark.IDLE },
+            soundingCells = 4..7,
             onClickCell = {},
         )
     }

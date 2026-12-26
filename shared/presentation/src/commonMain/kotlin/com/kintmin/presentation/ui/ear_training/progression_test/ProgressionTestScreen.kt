@@ -9,6 +9,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.ear_training.model.EarTestLevel
+import com.kintmin.domain.ear_training.model.EarTestStep
 import com.kintmin.domain.ear_training.model.ProgressionChord
 import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.domain.ear_training.rule.PROGRESSION_LENGTH
@@ -19,11 +20,15 @@ import com.kintmin.presentation.ui.ear_training.common.AnswerChoicesView
 import com.kintmin.presentation.ui.ear_training.common.AnswerSlotsView
 import com.kintmin.presentation.ui.ear_training.common.EarTestScaffold
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
+import com.kintmin.presentation.ui.ear_training.common.ListeningSteps
+import com.kintmin.presentation.ui.ear_training.common.TONIC_CHORDS_LABEL
 import com.kintmin.presentation.ui.ear_training.common.TonalityAndLevelChipsView
 import com.kintmin.presentation.ui.ear_training.common.exampleKeyName
 import com.kintmin.presentation.ui.ear_training.common.label
+import com.kintmin.presentation.ui.ear_training.common.questionStep
 import com.kintmin.presentation.ui.ear_training.common.textIn
 import com.kintmin.presentation.ui.ear_training.common.tonicName
+import com.kintmin.presentation.ui.ear_training.common.tonicTitleIn
 import com.kintmin.presentation.ui.ear_training.label
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -77,16 +82,29 @@ fun ProgressionTestScreen(
                     nameOf = { it.textIn(data.question.tonality).name },
                     spokenNameOf = { it.textIn(data.question.tonality).spoken },
                     onClickSlot = { sendIntent(ProgressionTestIntent.OnClickSlot(it)) },
+                    soundingSlot = (data.sounding?.step as? EarTestStep.Chord)?.order,
                 )
             }
         },
+        steps = data.steps,
     )
 }
+
+private val ProgressionTestUiState.steps: ListeningSteps
+    get() = ListeningSteps(
+        labels = listOf(TONIC_CHORDS_LABEL, question.tonality.tonicName, "문제"),
+        current = when (questionStep) {
+            EarTestStep.TonicChords -> 0
+            EarTestStep.Tonic -> 1
+            is EarTestStep.Chord -> 2
+            else -> null
+        },
+    )
 
 private val ProgressionTestUiState.statusTitle: String
     get() = when (phase) {
         Phase.READY -> "화음의 자리를 들어 보세요"
-        Phase.ANSWERING -> if (sounding?.isLeadIn == true) "${question.tonality.tonicName}를 기억하세요" else "어떤 화음으로 이어졌나요?"
+        Phase.ANSWERING -> tonicTitleIn(question.tonality) ?: "어떤 화음으로 이어졌나요?"
         Phase.GRADED -> if (isCorrect) "정답입니다" else "틀렸습니다"
     }
 

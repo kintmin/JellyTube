@@ -8,6 +8,7 @@ import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
 import com.kintmin.presentation.ui.ear_training.common.nameOf
 import com.kintmin.presentation.ui.ear_training.common.tonicName
+import com.kintmin.presentation.ui.ear_training.common.tonicTitleIn
 
 /** 격자 한 줄의 계이름. */
 internal fun Tonality.solfegeOf(step: Int): String {
@@ -32,11 +33,8 @@ internal fun spokenCellNameOf(cell: Int, barCount: Int): String {
 internal val MelodyDictationTestUiState.statusTitle: String
     get() = when (phase) {
         Phase.READY -> "멜로디를 듣고 옮겨 찍으세요"
-        Phase.ANSWERING -> when {
-            sounding?.isLeadIn != true -> "어떤 멜로디였나요?"
-            sounding.countdown != null -> "예비 박입니다"
-            else -> "${question.tonality.tonicName}를 기억하세요"
-        }
+        Phase.ANSWERING ->
+            tonicTitleIn(question.tonality) ?: if (sounding?.isLeadIn == true) "예비 박입니다" else "어떤 멜로디였나요?"
 
         Phase.GRADED -> if (isCorrect) "정답입니다" else "틀렸습니다"
     }

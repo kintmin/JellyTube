@@ -4,6 +4,7 @@ import com.kintmin.domain.ear_training.model.EarTestSound
 import com.kintmin.domain.ear_training.model.MelodyDictationQuestion
 import com.kintmin.domain.ear_training.model.MelodyDictationQuestion.Companion.BEATS_PER_BAR
 import com.kintmin.domain.ear_training.model.MelodyDictationQuestion.Companion.CELLS_PER_BEAT
+import com.kintmin.domain.ear_training.model.TimedStep
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
@@ -39,7 +40,13 @@ private fun MelodyDictationQuestion.soundOf(leadInNotes: EarTestLine, melodies: 
             MelodyNoteLayer(HI_HAT_METRONOME.instrument, beats, volume = HI_HAT_METRONOME.volume),
         ),
     )
-    return EarTestSound(score, leadInMs = score.msOf((leadInBars + 1) * TICKS_PER_BAR), countInBars = countInBars)
+    return EarTestSound(
+        score = score,
+        leadInMs = score.msOf((leadInBars + 1) * TICKS_PER_BAR),
+        countInBars = countInBars,
+        steps = leadInNotes.steps + TimedStep(leadInNotes.tick, step = null),
+        cellTick = CELL_TICK,
+    )
 }
 
 /** 음은 다음 음이 시작할 때까지 이어진다. */

@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.ear_training.melody_dictation_test.view
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.color.DISABLED_CONTENT_ALPHA
 import com.kintmin.domain.ear_training.model.EarTestLevel
+import com.kintmin.domain.ear_training.model.EarTestStep
 import com.kintmin.domain.ear_training.model.MelodyDictationQuestion.Companion.BEATS_PER_BAR
 import com.kintmin.domain.ear_training.model.MelodyDictationQuestion.Companion.CELLS_PER_BAR
 import com.kintmin.domain.ear_training.model.MelodyDictationQuestion.Companion.CELLS_PER_BEAT
@@ -33,6 +36,7 @@ import com.kintmin.domain.ear_training.model.MelodyDictationQuestion.Companion.S
 import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
+import com.kintmin.presentation.ui.ear_training.common.soundingOutline
 import com.kintmin.presentation.ui.ear_training.melody_dictation_test.MelodyDictationTestIntent
 import com.kintmin.presentation.ui.ear_training.melody_dictation_test.MelodyDictationTestUiState
 import com.kintmin.presentation.ui.ear_training.melody_dictation_test.solfegeOf
@@ -70,6 +74,7 @@ internal fun MelodyGridView(
                 modifier = Modifier.width(ROW_LABEL_WIDTH * LocalDensity.current.fontScale).fillMaxHeight(),
                 tonality = data.question.tonality,
                 heldStep = held?.step,
+                isTonicSounding = data.sounding?.step == EarTestStep.Tonic,
             )
             Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(BEAT_GAP)) {
                 repeat(BEATS_PER_BAR) { beat ->
@@ -110,12 +115,14 @@ private fun BeatView(
     sendIntent: (MelodyDictationTestIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val soundingCells = data.soundingCells
+    val isBeatSounding = soundingCells == firstCell until firstCell + CELLS_PER_BEAT
     Column(modifier = modifier) {
-        Row(modifier = Modifier.weight(1f)) {
+        Row(modifier = Modifier.weight(1f).soundingOutline(isBeatSounding)) {
             repeat(CELLS_PER_BEAT) { index ->
                 val cell = firstCell + index
                 MelodyCellColumnView(
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    modifier = Modifier.weight(1f).fillMaxHeight().soundingOutline(!isBeatSounding && soundingCells?.contains(cell) == true),
                     data = data,
                     cell = cell,
                     heldStep = held?.takeIf { it.cell == cell }?.step,
@@ -129,17 +136,24 @@ private fun BeatView(
 }
 
 @Composable
-private fun RowLabels(tonality: Tonality, heldStep: Int?, modifier: Modifier = Modifier) {
+private fun RowLabels(tonality: Tonality, heldStep: Int?, isTonicSounding: Boolean, modifier: Modifier = Modifier) {
     Column(modifier = modifier.clearAndSetSemantics {}) {
         STEPS.reversed().forEach { step ->
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 val isTonic = step == STEPS.first || step == STEPS.last
                 val isHeld = step == heldStep
+                val isSounding = isTonicSounding && step == STEPS.first
                 Text(
+                    modifier = if (isSounding) {
+                        Modifier.background(MaterialTheme.colorScheme.onSurface, MaterialTheme.shapes.extraSmall).padding(horizontal = 4.dp)
+                    } else {
+                        Modifier
+                    },
                     text = tonality.solfegeOf(step),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = if (isTonic || isHeld) FontWeight.Bold else null,
                     color = when {
+                        isSounding -> MaterialTheme.colorScheme.surface
                         isHeld -> MaterialTheme.colorScheme.tertiary
                         isTonic -> MaterialTheme.colorScheme.onSurface
                         else -> JellyTubeTheme.colors.contentSubtle

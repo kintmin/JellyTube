@@ -2,6 +2,7 @@ package com.kintmin.domain.ear_training.rule
 
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.EarTestSound
+import com.kintmin.domain.ear_training.model.EarTestStep
 import com.kintmin.domain.ear_training.model.MelodyChordAnswer
 import com.kintmin.domain.ear_training.model.MelodyChordQuestion
 import com.kintmin.domain.ear_training.model.ProgressionChord
@@ -23,9 +24,11 @@ fun MelodyChordQuestion.soundOf(part: EarTestPart): EarTestSound = when (part) {
         val melodyMidi = melodyMidiOf(melody)
         chords.forEachIndexed { index, chord ->
             if (index > 0) rest()
+            mark(EarTestStep.Chord(index))
             if (melody in chord.toneClasses) {
                 chord.toneClasses.map { melodyMidiOf(it) }.sorted().forEach { playMelody(it, beats = 1) }
                 rest()
+                mark(EarTestStep.Chord(index))
                 playOverChord(voicingOf(chord), listOf(melodyMidi))
             } else {
                 playOverChord(voicingOf(chord), listOf(melodyMidi, melodyMidi + stepInto(chord, melody)))
@@ -49,7 +52,8 @@ fun MelodyChordQuestion.soundOfAnswer(answer: MelodyChordAnswer): MelodyScore {
 
 private fun EarTestLine.playQuestion(question: MelodyChordQuestion) = question.chords.forEachIndexed { index, chord ->
     if (index > 0) rest()
-    playOverChord(question.voicingOf(chord), listOf(question.melodyMidiOf(question.melody)))
+    mark(EarTestStep.Chord(index))
+    playOverChord(question.voicingOf(chord), listOf(question.melodyMidiOf(question.melody)), EarTestStep.NoteOverChord(index))
 }
 
 private fun MelodyChordQuestion.voicingOf(chord: ProgressionChord): List<Int> {

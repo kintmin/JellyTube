@@ -2,14 +2,15 @@ package com.kintmin.domain.ear_training.rule
 
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.EarTestSound
+import com.kintmin.domain.ear_training.model.EarTestStep
 import com.kintmin.domain.ear_training.model.PitchQuestion
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 
 fun PitchQuestion.soundOf(part: EarTestPart): EarTestSound = when (part) {
-    EarTestPart.WHOLE -> earTestSoundOf(leadIn = { if (test.isRelative) playCadence(tonicMidi, tonality) }) { play(midis, beats = 3) }
+    EarTestPart.WHOLE -> earTestSoundOf(leadIn = { if (test.isRelative) playCadence(tonicMidi, tonality) }) { playAsked(midis) }
 
-    EarTestPart.QUESTION -> earTestSoundOf { play(midis, beats = 3) }
+    EarTestPart.QUESTION -> earTestSoundOf { playAsked(midis) }
 
     EarTestPart.SOLUTION -> earTestSoundOf {
         when {
@@ -27,6 +28,11 @@ fun PitchQuestion.soundOf(part: EarTestPart): EarTestSound = when (part) {
             else -> play(midis, beats = 3)
         }
     }
+}
+
+private fun EarTestLine.playAsked(midis: List<Int>) {
+    mark(EarTestStep.Asked)
+    play(midis, beats = 3)
 }
 
 /** 채점한 뒤 건반 하나가 내는 소리. */

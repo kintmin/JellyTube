@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
@@ -63,7 +64,7 @@ private val BLACK_KEY_TOUCH_MARGIN = 4.dp
 private const val MAX_WHITE_LABEL_FONT_SCALE = 1.3f
 private const val MAX_BLACK_LABEL_FONT_SCALE = 1f
 
-/** 답을 고르는 한 옥타브 건반. 도가 맨 왼쪽이고, 이름은 [tonality] 의 계이름이다. */
+/** 답을 고르는 한 옥타브 건반. 도가 맨 왼쪽이고, 이름은 [tonality] 의 계이름이다. [soundingKey] 는 지금 울리는 건반이다. */
 @Composable
 internal fun PianoAnswerView(
     keyStateOf: (Int) -> AnswerMark,
@@ -71,6 +72,7 @@ internal fun PianoAnswerView(
     onClickKey: (Int) -> Unit,
     modifier: Modifier = Modifier,
     tonality: Tonality = Tonality.MAJOR,
+    soundingKey: Int? = null,
 ) {
     BoxWithConstraints(
         modifier = modifier
@@ -94,6 +96,7 @@ internal fun PianoAnswerView(
                 key = key,
                 name = tonality.nameOf(key),
                 state = keyStateOf(key),
+                isSounding = key == soundingKey,
                 enabled = enabled,
                 horizontalPadding = if (isWhite) KEY_GAP / 2 else touchMargin,
                 onClick = { onClickKey(key) },
@@ -107,6 +110,7 @@ private fun PianoAnswerKey(
     key: Int,
     name: String,
     state: AnswerMark,
+    isSounding: Boolean,
     enabled: Boolean,
     horizontalPadding: Dp,
     onClick: () -> Unit,
@@ -150,7 +154,9 @@ private fun PianoAnswerKey(
                     AnswerMark.WRONG -> Icons.Rounded.Close
                     else -> null
                 }
-                if (mark != null) {
+                if (isSounding) {
+                    Icon(modifier = Modifier.size(20.dp), imageVector = Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, tint = content)
+                } else if (mark != null) {
                     Icon(modifier = Modifier.size(20.dp), imageVector = mark, contentDescription = null, tint = content)
                 }
                 if (state != AnswerMark.EXCLUDED) {

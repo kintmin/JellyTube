@@ -4,12 +4,14 @@ import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.MelodyDictationQuestion
 import com.kintmin.domain.ear_training.model.MelodyDictationQuestion.Companion.CELLS_PER_BAR
+import com.kintmin.domain.ear_training.model.MelodyDictationQuestion.Companion.CELLS_PER_BEAT
 import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.domain.ear_training.rule.nextMelodyDictationQuestion
 import com.kintmin.presentation.ui.ear_training.common.AnswerMark
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Sounding
+import com.kintmin.presentation.ui.ear_training.common.soundingCells
 
 /** [chosen] 은 찍은 음이고 처음부터 놓인 음도 든다. 칸마다 으뜸음에서 센 음계의 칸 수다. */
 data class MelodyDictationTestUiState(
@@ -48,6 +50,8 @@ data class MelodyDictationTestUiState(
     val rhythmHitCount: Int get() = chosen.keys.count { it in question.answer }
     val pitchHitCount: Int get() = (chosen - question.given.keys).count { (cell, step) -> question.answer[cell] == step }
     val extraCount: Int get() = chosen.keys.count { it !in question.answer }
+
+    val soundingCells: IntRange? get() = soundingCells(level, CELLS_PER_BEAT, CELLS_PER_BAR)
 
     /** 시작하기 전에 보이면 듣기 전에 답의 일부를 안다. */
     fun canPlaceAt(cell: Int): Boolean = phase == Phase.ANSWERING && question.canPlaceAt(cell)

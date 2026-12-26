@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.ear_training.model.Cadence
 import com.kintmin.domain.ear_training.model.EarTestLevel
+import com.kintmin.domain.ear_training.model.EarTestStep
 import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.domain.ear_training.rule.cadences
 import com.kintmin.domain.ear_training.rule.nextCadenceQuestion
@@ -19,9 +20,13 @@ import com.kintmin.presentation.ui.ear_training.common.AnswerChoicesView
 import com.kintmin.presentation.ui.ear_training.common.ChoiceText
 import com.kintmin.presentation.ui.ear_training.common.EarTestScaffold
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
+import com.kintmin.presentation.ui.ear_training.common.ListeningSteps
+import com.kintmin.presentation.ui.ear_training.common.TONIC_CHORDS_LABEL
 import com.kintmin.presentation.ui.ear_training.common.TonalityAndLevelChipsView
 import com.kintmin.presentation.ui.ear_training.common.label
+import com.kintmin.presentation.ui.ear_training.common.questionStep
 import com.kintmin.presentation.ui.ear_training.common.tonicName
+import com.kintmin.presentation.ui.ear_training.common.tonicTitleIn
 import com.kintmin.presentation.ui.ear_training.label
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -74,13 +79,28 @@ fun CadenceTestScreen(
         } else {
             null
         },
+        steps = data.steps,
     )
 }
+
+private val CadenceTestUiState.steps: ListeningSteps
+    get() {
+        val chordCount = question.phrases.getValue(question.answer).voicings.size
+        return ListeningSteps(
+            labels = listOf(TONIC_CHORDS_LABEL, question.tonality.tonicName) + (1 until chordCount).map { "$it" } + "끝",
+            current = when (val step = questionStep) {
+                EarTestStep.TonicChords -> 0
+                EarTestStep.Tonic -> 1
+                is EarTestStep.Chord -> 2 + step.order
+                else -> null
+            },
+        )
+    }
 
 private val CadenceTestUiState.statusTitle: String
     get() = when (phase) {
         Phase.READY -> "끝나는 느낌을 들어 보세요"
-        Phase.ANSWERING -> "어떻게 끝났나요?"
+        Phase.ANSWERING -> tonicTitleIn(question.tonality) ?: "어떻게 끝났나요?"
         Phase.GRADED -> if (isCorrect) "정답입니다" else "틀렸습니다"
     }
 

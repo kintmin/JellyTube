@@ -10,7 +10,9 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.ear_training.model.EarInterval
 import com.kintmin.domain.ear_training.model.EarTestLevel
+import com.kintmin.domain.ear_training.model.EarTestStep
 import com.kintmin.domain.ear_training.model.IntervalQuestion
+import com.kintmin.domain.ear_training.model.IntervalQuestion.Playing
 import com.kintmin.domain.ear_training.rule.intervals
 import com.kintmin.presentation.ui.ear_training.INTERVAL_TEST_NAME
 import com.kintmin.presentation.ui.ear_training.RELATIVE_PITCH_NAME
@@ -19,6 +21,8 @@ import com.kintmin.presentation.ui.ear_training.common.ChoiceText
 import com.kintmin.presentation.ui.ear_training.common.EarTestScaffold
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
 import com.kintmin.presentation.ui.ear_training.common.LevelChipsView
+import com.kintmin.presentation.ui.ear_training.common.ListeningSteps
+import com.kintmin.presentation.ui.ear_training.common.questionStep
 import com.kintmin.presentation.ui.ear_training.label
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -63,8 +67,20 @@ fun IntervalTestScreen(
         } else {
             null
         },
+        steps = data.steps,
     )
 }
+
+/** 올라가는지 내려가는지는 묻지 않지만, 두 음이 어느 쪽부터 울릴지 모르는 문제에서는 차례로만 부른다. */
+private val IntervalTestUiState.steps: ListeningSteps?
+    get() {
+        val labels = when (question.playing) {
+            Playing.UP_AND_DOWN -> listOf("낮은 음", "높은 음", "낮은 음")
+            Playing.UP_THEN_TOGETHER, Playing.DOWN_THEN_TOGETHER -> listOf("첫 음", "둘째 음", "함께")
+            Playing.TOGETHER -> return null
+        }
+        return ListeningSteps(labels, current = (questionStep as? EarTestStep.Note)?.order)
+    }
 
 private val IntervalTestUiState.statusTitle: String
     get() = when (phase) {

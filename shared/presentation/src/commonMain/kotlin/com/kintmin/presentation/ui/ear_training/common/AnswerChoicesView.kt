@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.ear_training.common
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -45,7 +46,7 @@ private val CHOICE_MIN_HEIGHT = 48.dp
 /** [spoken] 은 화면 낭독기가 [name] 대신 읽는 이름이다. */
 internal data class ChoiceText(val name: String, val detail: String, val spoken: String = name)
 
-/** 이름으로 답을 고르는 보기. 한 칸이 [minChoiceWidth] 보다 좁아지지 않는 만큼 한 줄에 놓는다. */
+/** 이름으로 답을 고르는 보기. 한 칸이 [minChoiceWidth] 보다 좁아지지 않는 만큼 한 줄에 놓는다. [soundingChoice] 는 지금 울리는 보기다. */
 @Composable
 internal fun <T> AnswerChoicesView(
     choices: List<T>,
@@ -55,6 +56,7 @@ internal fun <T> AnswerChoicesView(
     onClickChoice: (T) -> Unit,
     modifier: Modifier = Modifier,
     markOf: (T) -> AnswerMark = { AnswerMark.IDLE },
+    soundingChoice: T? = null,
 ) {
     BoxWithConstraints(modifier = modifier.alpha(if (enabled) 1f else DISABLED_CONTENT_ALPHA)) {
         val minWidth = minChoiceWidth * LocalDensity.current.fontScale.coerceAtLeast(1f)
@@ -73,6 +75,7 @@ internal fun <T> AnswerChoicesView(
                     row.forEach { choice ->
                         AnswerChoiceView(
                             modifier = Modifier.weight(1f).fillMaxHeight(),
+                            isSounding = choice == soundingChoice,
                             text = textOf(choice),
                             mark = markOf(choice),
                             enabled = enabled,
@@ -90,6 +93,7 @@ internal fun <T> AnswerChoicesView(
 private fun AnswerChoiceView(
     text: ChoiceText,
     mark: AnswerMark,
+    isSounding: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -117,6 +121,7 @@ private fun AnswerChoiceView(
         border = border,
         onClick = onClick,
     ) {
+        if (isSounding) Box(contentAlignment = Alignment.TopEnd) { SoundingBadge(Modifier.padding(6.dp)) }
         Column(
             modifier = Modifier
                 .heightIn(min = CHOICE_MIN_HEIGHT)
