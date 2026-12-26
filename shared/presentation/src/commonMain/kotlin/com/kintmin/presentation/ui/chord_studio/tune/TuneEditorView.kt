@@ -18,6 +18,7 @@ import com.kintmin.domain.chord_studio.model.SungTune
 import com.kintmin.domain.chord_studio.rule.example
 import com.kintmin.domain.chord_studio.rule.recommendTunes
 import com.kintmin.domain.chord_studio.rule.singTune
+import com.kintmin.presentation.component.core.AccentTextButton
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
 import com.kintmin.presentation.ui.chord_studio.ListenButton
@@ -56,20 +57,32 @@ internal fun TuneEditorView(
                 onSelect = { sendIntent(ChordStudioIntent.OnSelectBar(it)) },
             )
         }
+        val selectedBar = data.selectedBar
         Text(
             modifier = Modifier.padding(horizontal = screenHorizontalMargin).padding(top = 8.dp),
-            text = "가로줄이 뼈대 음입니다. 옮기면 사이의 음도 따라갑니다.",
+            text = if (selectedBar == null) {
+                "마디를 누르면 그 마디만 고칩니다."
+            } else {
+                "가로줄이 뼈대 음입니다. 옮기면 사이의 음도 따라갑니다."
+            },
             style = MaterialTheme.typography.bodySmall,
             color = JellyTubeTheme.colors.contentMuted,
         )
-        val selected = sung.skeleton[data.selectedBar]
-        SkeletonRow(
-            barName = barName(data.selectedBar),
-            noteName = noteName(data.selectedBar),
-            canMoveUp = selected.midi < selected.choices.last(),
-            canMoveDown = selected.midi > selected.choices.first(),
-            onMove = { sendIntent(ChordStudioIntent.OnMoveSkeleton(it)) },
-        )
+        if (selectedBar != null) {
+            val selected = sung.skeleton[selectedBar]
+            SkeletonRow(
+                barName = barName(selectedBar),
+                noteName = noteName(selectedBar),
+                canMoveUp = selected.midi < selected.choices.last(),
+                canMoveDown = selected.midi > selected.choices.first(),
+                onMove = { sendIntent(ChordStudioIntent.OnMoveSkeleton(it)) },
+            )
+            AccentTextButton(
+                modifier = Modifier.padding(horizontal = 8.dp),
+                text = "멜로디 전체 바꾸기",
+                onClick = { sendIntent(ChordStudioIntent.OnSelectBar(null)) },
+            )
+        }
     }
 }
 

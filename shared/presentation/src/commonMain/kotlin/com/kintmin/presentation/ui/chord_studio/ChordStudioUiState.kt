@@ -98,8 +98,8 @@ data class ChordStudioUiState(
     /** 들어 보고 고를 멜로디. */
     val tunes: List<Tune> = emptyList(),
     val hasMoreTunes: Boolean = false,
-    /** 멜로디에서 뼈대 음을 옮길 마디. */
-    val selectedBar: Int = 0,
+    /** 뼈대 음을 옮기려고 고른 마디. null 이면 멜로디를 통째로 바꾸는 것이다. */
+    val selectedBar: Int? = null,
     val canUndoTune: Boolean = false,
     val canRedoTune: Boolean = false,
     /** 한 곡으로 펼칠 모양. */

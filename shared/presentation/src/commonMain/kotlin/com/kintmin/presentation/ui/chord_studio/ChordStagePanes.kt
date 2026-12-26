@@ -193,7 +193,12 @@ internal fun ChordStagePanes(
             topBar = topBar,
             // 가로에서는 높이가 모자라 함께 스크롤되게 둔다.
             pinned = { if (!isSideBySide) editor() },
-            options = { TuneOptionsView(modifier = it, tune = tune, barCount = sung.skeleton.size, sendIntent = sendIntent) },
+            // 마디를 고른 동안에는 그 마디에 하는 일만 보인다. 함께 두면 무엇이 그 마디만 바꾸는지 알 수 없다.
+            options = {
+                if (data.selectedBar == null) {
+                    TuneOptionsView(modifier = it, tune = tune, barCount = sung.skeleton.size, sendIntent = sendIntent)
+                }
+            },
             listState = rememberLazyListState(),
             bottomPadding = bottomPadding,
         ) {

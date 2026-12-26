@@ -116,7 +116,9 @@ sealed interface ChordStudioIntent {
     data class OnSelectForm(val form: TuneForm) : ChordStudioIntent
     data class OnSelectOrnament(val ornament: TuneOrnament) : ChordStudioIntent
     data object OnClickFlip : ChordStudioIntent
-    data class OnSelectBar(val bar: Int) : ChordStudioIntent
+
+    /** [bar] 가 null 이면 고른 마디를 풀고 멜로디를 통째로 바꾸러 돌아간다. */
+    data class OnSelectBar(val bar: Int?) : ChordStudioIntent
 
     /** 고른 마디의 뼈대 음을 화음의 [steps] 번째 위 음으로 옮긴다. */
     data class OnMoveSkeleton(val steps: Int) : ChordStudioIntent

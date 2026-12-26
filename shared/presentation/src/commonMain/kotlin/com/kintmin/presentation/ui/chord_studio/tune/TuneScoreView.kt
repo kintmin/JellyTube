@@ -56,7 +56,7 @@ private val MIN_BAR_WIDTH = 56.dp
 @Composable
 internal fun TuneScoreView(
     sung: SungTune,
-    selectedBar: Int,
+    selectedBar: Int?,
     soundingBar: Int?,
     chordsOf: (bar: Int) -> String,
     descriptionOf: (bar: Int) -> String,

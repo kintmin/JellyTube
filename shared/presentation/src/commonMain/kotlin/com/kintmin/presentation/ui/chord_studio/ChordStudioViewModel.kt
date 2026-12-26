@@ -280,7 +280,7 @@ class ChordStudioViewModel(
             ChordStudioIntent.OnClickMoreTunes -> showTunes(_uiState.value.tunes.size + TUNE_COUNT)
             is ChordStudioIntent.OnChooseTune -> {
                 changeTune(intent.tune)
-                _uiState.update { it.copy(stage = Stage.EDITING_TUNE, selectedBar = 0) }
+                _uiState.update { it.copy(stage = Stage.EDITING_TUNE) }
                 playVaried()
             }
 
@@ -581,15 +581,12 @@ class ChordStudioViewModel(
             return
         }
         val isStartingTuning = !_uiState.value.stage.isTuning && stage.isTuning
-        changeSamples { it.copy(stage = stage, selectedLink = null) }
+        changeSamples { it.copy(stage = stage, selectedLink = null, selectedBar = null) }
         if (isStartingTuning) startTuning()
     }
 
     /** 화음이나 붙일 자리가 그새 바뀌었으면 마디 수도, 권할 멜로디도 달라진다. */
-    private fun startTuning() {
-        _uiState.update { it.copy(selectedBar = 0) }
-        showTunes(TUNE_COUNT)
-    }
+    private fun startTuning() = showTunes(TUNE_COUNT)
 
     private fun showTunes(count: Int) {
         val state = _uiState.value
@@ -635,15 +632,16 @@ class ChordStudioViewModel(
     private fun moveSkeleton(steps: Int) {
         val state = _uiState.value
         val sung = state.sung ?: return
-        changeTune(state.varied?.movingSkeleton(sung, state.selectedBar, steps) ?: return)
+        changeTune(state.varied?.movingSkeleton(sung, state.selectedBar ?: return, steps) ?: return)
         playSelectedBar()
     }
 
     /** 옮긴 음이 다음 마디로 이어지는 데까지 들어야 어울리는지 안다. */
     private fun playSelectedBar() {
         val state = _uiState.value
+        val bar = state.selectedBar ?: return
         val lastBar = state.sung?.skeleton?.lastIndex ?: return
-        play(state.varied ?: return, bars = state.selectedBar..minOf(state.selectedBar + 1, lastBar))
+        play(state.varied ?: return, bars = bar..minOf(bar + 1, lastBar))
     }
 
     private fun playPart(index: Int) {

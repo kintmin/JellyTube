@@ -99,6 +99,7 @@ fun ChordStudioScreen(
         when {
             // 곡에서 화음을 눌러 연 것이면 고른 것을 풀지 않고 곡으로 돌아간다.
             data.selectedLink != null && !data.isReopened -> sendIntent(ChordStudioIntent.OnSelectLink(null))
+            data.selectedBar != null -> sendIntent(ChordStudioIntent.OnSelectBar(null))
             previousStage != null -> sendIntent(ChordStudioIntent.OnChangeStage(previousStage))
             data.isDirty -> isShowExitDialog = true
             else -> navigateToBack()

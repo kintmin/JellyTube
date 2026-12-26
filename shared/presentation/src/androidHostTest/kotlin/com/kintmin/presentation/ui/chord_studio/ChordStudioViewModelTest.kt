@@ -1314,10 +1314,28 @@ class ChordStudioViewModelTest {
         assertFalse(viewModel.uiState.value.canRedoTune)
     }
 
-    /** 고른 마디의 뼈대 음을 갈 수 있는 쪽으로 하나 옮긴다. */
+    /** 첫 마디를 골라 뼈대 음을 갈 수 있는 쪽으로 하나 옮긴다. */
     private fun ChordStudioViewModel.skeletonMove(): ChordStudioIntent {
-        val note = checkNotNull(uiState.value.sung).skeleton[uiState.value.selectedBar]
+        sendIntent(ChordStudioIntent.OnSelectBar(0))
+        val note = checkNotNull(uiState.value.sung).skeleton.first()
         return ChordStudioIntent.OnMoveSkeleton(steps = if (note.midi < note.choices.last()) 1 else -1)
+    }
+
+    @Test
+    fun `마디는 눌러야 골라지고, 풀거나 다른 단계에 다녀오면 멜로디를 통째로 바꾸는 데서 시작한다`() {
+        val viewModel = themedViewModel()
+        fun selectedBar() = viewModel.uiState.value.selectedBar
+        viewModel.sendIntent(ChordStudioIntent.OnChangeStage(Stage.EDITING_TUNE))
+        assertNull(selectedBar())
+
+        viewModel.sendIntent(ChordStudioIntent.OnSelectBar(2))
+        assertEquals(2, selectedBar())
+        viewModel.sendIntent(ChordStudioIntent.OnSelectBar(null))
+        assertNull(selectedBar())
+
+        viewModel.sendIntent(ChordStudioIntent.OnSelectBar(2))
+        listOf(Stage.VARYING, Stage.EDITING_TUNE).forEach { viewModel.sendIntent(ChordStudioIntent.OnChangeStage(it)) }
+        assertNull(selectedBar())
     }
 
     @Test
