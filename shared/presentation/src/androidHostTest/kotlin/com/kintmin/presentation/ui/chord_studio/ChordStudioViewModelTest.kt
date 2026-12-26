@@ -1,5 +1,7 @@
 package com.kintmin.presentation.ui.chord_studio
 
+import com.kintmin.domain.audio_media.model.AudioMediaListBySecret
+import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.chord_studio.model.ChordDynamics
 import com.kintmin.domain.chord_studio.model.ChordEra
 import com.kintmin.domain.chord_studio.model.ChordFeeling
@@ -38,9 +40,9 @@ import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.domain.melody_studio.repository.MelodyProjectRepository
 import com.kintmin.domain.melody_studio.usecase.CreateMelodyProjectUseCase
-import com.kintmin.domain.melody_studio.usecase.FetchUnfinishedMelodyProjectsFlowUseCase
 import com.kintmin.domain.melody_studio.usecase.ReleaseMelodySaveUseCase
 import com.kintmin.domain.melody_studio.usecase.ReserveMelodySaveUseCase
+import com.kintmin.domain.melody_studio.usecase.SuggestMelodySongNameUseCase
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordConnection
 import com.kintmin.musictheory.ChordKind
@@ -118,6 +120,10 @@ class ChordStudioViewModelTest {
         every { releaseSaving(any()) } answers { savingProjectIds -= firstArg<Int>() }
     }
 
+    private val audioMediaRepository = mockk<AudioMediaRepository> {
+        every { getAudioMediaListBySecretFlow() } returns flowOf(AudioMediaListBySecret(general = emptyList(), secret = emptyList()))
+    }
+
     /** 곡으로 만들어 달라고 맡긴 프로젝트와 곡 이름. */
     private val startedSaves = mutableListOf<Pair<Int, String?>>()
     private var start = Result.success(Unit)
@@ -141,7 +147,7 @@ class ChordStudioViewModelTest {
     private fun viewModel() = ChordStudioViewModel(
         melodyPlayer,
         playbackController,
-        FetchUnfinishedMelodyProjectsFlowUseCase(melodyProjectRepository),
+        SuggestMelodySongNameUseCase(audioMediaRepository, melodyProjectRepository),
         CreateMelodyProjectUseCase(melodyProjectRepository),
         ReserveMelodySaveUseCase(melodyProjectRepository),
         ReleaseMelodySaveUseCase(melodyProjectRepository),

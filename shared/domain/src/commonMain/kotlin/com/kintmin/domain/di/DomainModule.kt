@@ -16,6 +16,7 @@ import com.kintmin.domain.listen_history.usecase.*
 import com.kintmin.domain.listening_mode.usecase.*
 import com.kintmin.domain.lyrics.usecase.*
 import com.kintmin.domain.melody_studio.usecase.*
+import com.kintmin.domain.melody_studio.usecase.SuggestMelodySongNameUseCase
 import com.kintmin.domain.pc_file_share.usecase.*
 import com.kintmin.domain.playback.usecase.*
 import com.kintmin.domain.playlist.usecase.*
@@ -85,6 +86,7 @@ val domainModule: Module = module {
     factoryOf(::FetchMelodyMaterialSourceFlowUseCase)
     factoryOf(::CreateMelodyAudioLayerUseCase)
     factoryOf(::FetchMelodySongCandidatesFlowUseCase)
+    factoryOf(::SuggestMelodySongNameUseCase)
     factoryOf(::DeleteUnusedMelodyMaterialsUseCase)
     factoryOf(::OpenMigrationSendUseCase)
     factoryOf(::CloseMigrationSendUseCase)

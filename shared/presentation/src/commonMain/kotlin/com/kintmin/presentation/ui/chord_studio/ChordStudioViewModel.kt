@@ -41,11 +41,10 @@ import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.domain.melody_studio.port.MelodyPcm
-import com.kintmin.domain.melody_studio.rule.MelodyProjectName
 import com.kintmin.domain.melody_studio.usecase.CreateMelodyProjectUseCase
-import com.kintmin.domain.melody_studio.usecase.FetchUnfinishedMelodyProjectsFlowUseCase
 import com.kintmin.domain.melody_studio.usecase.ReleaseMelodySaveUseCase
 import com.kintmin.domain.melody_studio.usecase.ReserveMelodySaveUseCase
+import com.kintmin.domain.melody_studio.usecase.SuggestMelodySongNameUseCase
 import com.kintmin.presentation.app_scope.NotificationNotice
 import com.kintmin.presentation.mvi.EditHistory
 import com.kintmin.presentation.mvi.collectIntents
@@ -64,7 +63,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -75,7 +73,7 @@ import kotlin.time.Duration.Companion.milliseconds
 class ChordStudioViewModel(
     private val melodyPlayer: MelodyPlayer,
     private val playbackController: PlaybackController,
-    private val fetchUnfinishedMelodyProjectsFlowUseCase: FetchUnfinishedMelodyProjectsFlowUseCase,
+    private val suggestMelodySongNameUseCase: SuggestMelodySongNameUseCase,
     private val createMelodyProjectUseCase: CreateMelodyProjectUseCase,
     private val reserveMelodySaveUseCase: ReserveMelodySaveUseCase,
     private val releaseMelodySaveUseCase: ReleaseMelodySaveUseCase,
@@ -356,8 +354,7 @@ class ChordStudioViewModel(
     private fun askName(sample: ChordSample) {
         stop()
         viewModelScope.launch {
-            val existingNames = fetchUnfinishedMelodyProjectsFlowUseCase().first().map { it.name }
-            val name = MelodyProjectName.suggest(existingNames, title = _uiState.value.theme?.label)
+            val name = suggestMelodySongNameUseCase(title = _uiState.value.theme?.label)
             _uiState.update { it.copy(saving = ChordStudioUiState.Saving(sample, name, lengthMs = perform(sample).score.endMs)) }
         }
     }
