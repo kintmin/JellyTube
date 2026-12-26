@@ -1,6 +1,8 @@
 package com.kintmin.domain.ear_training.rule
 
 import com.kintmin.domain.ear_training.model.EarTestSound
+import com.kintmin.domain.ear_training.model.EarTestStep
+import com.kintmin.domain.ear_training.model.TimedStep
 import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
@@ -33,8 +35,12 @@ internal class EarTestLine {
     private val notes = mutableListOf<MelodyNote>()
     private val melodyNotes = mutableListOf<MelodyNote>()
 
+    private val timedSteps = mutableListOf<TimedStep>()
+
     var tick = 0
         private set
+
+    val steps: List<TimedStep> get() = timedSteps.toList()
 
     /** 멜로디의 음색으로 낸 음을 뺀 것. */
     val playedNotes: List<MelodyNote> get() = notes.toList()
@@ -54,6 +60,11 @@ internal class EarTestLine {
             ).filter { it.hasSound },
         )
 
+    /** 여기부터 [step] 이 울린다. [rest] 까지 이어진다. */
+    fun mark(step: EarTestStep) {
+        timedSteps += TimedStep(tick, step)
+    }
+
     fun play(midis: List<Int>, beats: Int) = write(notes, midis, beats * MelodyNote.TICKS_PER_BEAT)
 
     fun playNote(midi: Int, lengthTick: Int) = write(notes, listOf(midi), lengthTick)
@@ -66,39 +77,56 @@ internal class EarTestLine {
         tick += lengthTick
     }
 
-    /** [chord] 를 깔고 한 박 뒤부터 [melodies] 를 차례로 얹는다. 음색이 같거나 함께 시작하면 멜로디가 화음에 묻힌다. */
-    fun playOverChord(chord: List<Int>, melodies: List<Int>) {
+    /**
+     * [chord] 를 깔고 한 박 뒤부터 [melodies] 를 차례로 얹는다. 음색이 같거나 함께 시작하면 멜로디가 화음에 묻힌다.
+     * [melodyStep] 은 멜로디가 시작할 때 알릴 것이다.
+     */
+    fun playOverChord(chord: List<Int>, melodies: List<Int>, melodyStep: EarTestStep? = null) {
         val from = tick
-        rest()
+        pause()
+        melodyStep?.let(::mark)
         melodies.forEach { playMelody(it, beats = 3) }
         chord.forEach { notes += MelodyNote(startTick = from, lengthTick = tick - from, midi = it) }
     }
 
     fun rest() {
+        timedSteps += TimedStep(tick, step = null)
         tick += MelodyNote.TICKS_PER_BEAT
     }
 
-    fun playChords(chords: List<List<Int>>) = chords.forEach { play(it, beats = 2) }
+    fun playChords(chords: List<List<Int>>) = chords.forEachIndexed { index, chord ->
+        mark(EarTestStep.Chord(index))
+        play(chord, beats = 2)
+    }
 
     fun playBassThenChords(chords: List<List<Int>>) {
-        chords.forEach { play(it.take(1), beats = 2) }
+        playChords(chords.map { it.take(1) })
         rest()
         playChords(chords)
     }
 
     /** 화음만 들려주면 어느 음이 으뜸음인지 모를 수 있어 따로 한 번 더 울린다. */
     fun playCadence(tonicMidi: Int, tonality: Tonality) {
+        mark(EarTestStep.TonicChords)
         tonality.cadence.forEach { chord -> play(chord.map { tonicMidi + it }, beats = 1) }
-        rest()
+        pause()
+        mark(EarTestStep.Tonic)
         play(listOf(tonicMidi), beats = 2)
-        rest()
+        pause()
     }
 
     /** 끝맺음을 묻는 문제의 으뜸음. [playCadence] 는 그 자체가 바른마침이라 정답 하나를 먼저 들려주는 셈이 된다. */
     fun playTonic(tonicMidi: Int, tonality: Tonality) {
+        mark(EarTestStep.TonicChords)
         play(tonicChordOf(tonicMidi, tonality), beats = 2)
+        mark(EarTestStep.Tonic)
         play(listOf(tonicMidi), beats = 2)
-        rest()
+        pause()
+    }
+
+    /** 울리던 것을 알린 채로 쉰다. 으뜸음은 소리가 그친 뒤에도 기억해야 한다. */
+    private fun pause() {
+        tick += MelodyNote.TICKS_PER_BEAT
     }
 }
 
@@ -107,5 +135,5 @@ internal fun earTestSoundOf(leadIn: EarTestLine.() -> Unit = {}, write: EarTestL
     val line = EarTestLine().apply(leadIn)
     val leadInTick = line.tick
     val score = line.apply(write).score
-    return EarTestSound(score, leadInMs = score.msOf(leadInTick))
+    return EarTestSound(score, leadInMs = score.msOf(leadInTick), steps = line.steps)
 }

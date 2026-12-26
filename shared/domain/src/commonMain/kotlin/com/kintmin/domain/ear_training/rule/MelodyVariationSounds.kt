@@ -2,6 +2,7 @@ package com.kintmin.domain.ear_training.rule
 
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.EarTestSound
+import com.kintmin.domain.ear_training.model.EarTestStep
 import com.kintmin.domain.ear_training.model.MelodyVariation
 import com.kintmin.domain.ear_training.model.MelodyVariationQuestion
 import com.kintmin.domain.ear_training.model.Motif
@@ -24,6 +25,7 @@ fun MelodyVariationQuestion.soundOfAnswer(variation: MelodyVariation): MelodySco
 private fun MelodyVariationQuestion.soundOfMotifs(vararg motifs: Motif): EarTestSound = earTestSoundOf {
     motifs.forEachIndexed { index, motif ->
         if (index > 0) repeat(2) { rest() }
+        mark(EarTestStep.Melody(index))
         motif.steps.zip(motif.lengths) { step, length -> playNote(midiOf(step), length * MelodyNote.TICKS_PER_BEAT / 2) }
     }
 }

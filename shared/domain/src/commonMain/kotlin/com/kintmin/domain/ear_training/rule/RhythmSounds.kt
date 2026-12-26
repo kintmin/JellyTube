@@ -53,7 +53,12 @@ private fun RhythmQuestion.soundOfBars(bars: List<Set<RhythmHit>>): EarTestSound
             ),
         ),
     )
-    return EarTestSound(score, leadInMs = score.msOf(TICKS_PER_BAR), countInBars = bars.indices.filter { bars[it].isEmpty() })
+    return EarTestSound(
+        score = score,
+        leadInMs = score.msOf(TICKS_PER_BAR),
+        countInBars = bars.indices.filter { bars[it].isEmpty() },
+        cellTick = cellTick,
+    )
 }
 
 private val RhythmQuestion.cellTick: Int get() = MelodyNote.TICKS_PER_BEAT / cellsPerBeat

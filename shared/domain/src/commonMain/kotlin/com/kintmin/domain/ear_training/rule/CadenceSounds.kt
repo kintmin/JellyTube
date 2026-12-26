@@ -5,6 +5,7 @@ import com.kintmin.domain.ear_training.model.CadencePhrase
 import com.kintmin.domain.ear_training.model.CadenceQuestion
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.EarTestSound
+import com.kintmin.domain.ear_training.model.EarTestStep
 import com.kintmin.domain.melody_studio.model.MelodyScore
 
 /** [chosen] 이 틀렸으면 풀이 끝에 고른 끝맺음과 정답을 같은 앞부분에 붙여 이어 들려준다. */
@@ -28,5 +29,6 @@ fun CadenceQuestion.soundOfCadence(cadence: Cadence): MelodyScore =
 
 private fun EarTestLine.playPhrase(phrase: CadencePhrase) {
     playChords(phrase.voicings.dropLast(1))
+    mark(EarTestStep.Chord(phrase.voicings.lastIndex))
     play(phrase.voicings.last(), beats = 4)
 }

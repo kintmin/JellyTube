@@ -3,6 +3,7 @@ package com.kintmin.domain.ear_training.rule
 import com.kintmin.domain.ear_training.model.EarInterval
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.EarTestSound
+import com.kintmin.domain.ear_training.model.EarTestStep
 import com.kintmin.domain.ear_training.model.IntervalQuestion
 import com.kintmin.domain.ear_training.model.IntervalQuestion.Playing
 import com.kintmin.domain.ear_training.model.Tonality
@@ -47,6 +48,12 @@ private fun EarTestLine.playInterval(interval: EarInterval, question: IntervalQu
         Playing.DOWN_THEN_TOGETHER -> listOf(high, low)
         Playing.TOGETHER -> emptyList()
     }
-    oneByOne.forEach { play(listOf(it), beats = 2) }
-    if (question.playing != Playing.UP_AND_DOWN) play(notes, beats = 3)
+    oneByOne.forEachIndexed { index, note ->
+        mark(EarTestStep.Note(index))
+        play(listOf(note), beats = 2)
+    }
+    if (question.playing != Playing.UP_AND_DOWN) {
+        mark(EarTestStep.Note(oneByOne.size))
+        play(notes, beats = 3)
+    }
 }
