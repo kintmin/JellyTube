@@ -164,7 +164,8 @@ class AudioAddViewModel(
                 send(AudioAddEvent.NavigateToDataMigrationReceive)
             }
             AudioAddIntent.OnClickDeviceSave -> send(AudioAddEvent.NavigateToDeviceSave)
-            AudioAddIntent.OnClickChordStudio -> send(AudioAddEvent.NavigateToChordStudio)
+            AudioAddIntent.OnClickThemeSong -> send(AudioAddEvent.NavigateToChordStudio(startsFromTheme = true))
+            AudioAddIntent.OnClickChordStudio -> send(AudioAddEvent.NavigateToChordStudio(startsFromTheme = false))
             AudioAddIntent.OnClickEarTraining -> send(AudioAddEvent.NavigateToEarTraining)
             is AudioAddIntent.OnClickRecentlyAdded -> navigateToFirstLandedPlaylist(intent.audioMediaId)
             is AudioAddIntent.OnClickRecentlyLyricsEdited -> send(AudioAddEvent.NavigateToLyricsEdit(intent.audioMediaId))

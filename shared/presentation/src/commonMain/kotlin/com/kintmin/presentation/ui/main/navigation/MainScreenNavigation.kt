@@ -42,7 +42,7 @@ fun NavGraphBuilder.mainScreen(
     navigateToDataMigrationReceive: () -> Unit,
     navigateToDataMigrationSend: () -> Unit,
     navigateToDeviceSave: () -> Unit,
-    navigateToChordStudio: () -> Unit,
+    navigateToChordStudio: (startsFromTheme: Boolean) -> Unit,
     navigateToEarTraining: () -> Unit,
     navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
     navigateToLyricsEdit: (audioMediaId: Int) -> Unit,

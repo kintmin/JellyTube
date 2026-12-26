@@ -226,8 +226,8 @@ fun MainNavHost(
             navigateToDeviceSave = {
                 navController.navigateToDeviceSaveScreen(singleTopRestoring)
             },
-            navigateToChordStudio = {
-                navController.navigateToChordStudioScreen(singleTopRestoring)
+            navigateToChordStudio = { startsFromTheme ->
+                navController.navigateToChordStudioScreen(startsFromTheme, singleTopRestoring)
             },
             navigateToEarTraining = {
                 navController.navigateToEarTrainingScreen(singleTopRestoring)

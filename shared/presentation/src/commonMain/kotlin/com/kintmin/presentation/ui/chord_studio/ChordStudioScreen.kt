@@ -59,7 +59,11 @@ import kotlin.time.Duration
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun ChordStudioScreen(navigateToBack: () -> Unit, navigateToMelodyEdit: (projectId: Int) -> Unit) {
+fun ChordStudioScreen(
+    startingPoint: StartingPoint,
+    navigateToBack: () -> Unit,
+    navigateToMelodyEdit: (projectId: Int) -> Unit,
+) {
     val viewModel = koinViewModel<ChordStudioViewModel>()
     val data by viewModel.uiState.collectAsState()
     val toaster = rememberToaster()
@@ -73,13 +77,13 @@ fun ChordStudioScreen(navigateToBack: () -> Unit, navigateToMelodyEdit: (project
             }
         }
     }
+    LaunchedEffect(startingPoint) { viewModel.sendIntent(ChordStudioIntent.OnSelectStartingPoint(startingPoint)) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.sendIntent(ChordStudioIntent.OnStop) }
-    ChordStudioScreen(
-        navigateToBack = navigateToBack,
-        data = data,
-        sendIntent = viewModel::sendIntent,
-        songPosition = viewModel.songPosition.collectAsState(),
-    )
+    val songPosition = viewModel.songPosition.collectAsState()
+    // 고르지 않은 쪽의 목록이 잠깐 보이지 않게 한다.
+    if (data.startingPoint == startingPoint) {
+        ChordStudioScreen(navigateToBack = navigateToBack, data = data, sendIntent = viewModel::sendIntent, songPosition = songPosition)
+    }
 }
 
 @Composable
@@ -160,7 +164,7 @@ fun ChordStudioScreen(
     val isSideBySide = isLandscapeWindow()
     val topBar = @Composable {
         val name = when {
-            data.placement == null -> "화음 만들기"
+            data.placement == null -> if (data.startingPoint == StartingPoint.THEME) "테마로 곡 만들기" else "화음 만들기"
             data.isReopened -> "붙인 화음"
             else -> "화음 붙이기"
         }

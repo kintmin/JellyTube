@@ -37,13 +37,16 @@ internal fun ChordOptionsView(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        OptionRow(title = "시작") {
-            OptionChips(
-                options = StartingPoint.entries,
-                selected = data.startingPoint,
-                labelOf = { it.label },
-                onSelect = { sendIntent(ChordStudioIntent.OnSelectStartingPoint(it)) },
-            )
+        // 새로 만들 때는 들어오기 전에 이미 고른다.
+        if (data.placement != null) {
+            OptionRow(title = "시작") {
+                OptionChips(
+                    options = StartingPoint.entries,
+                    selected = data.startingPoint,
+                    labelOf = { it.label },
+                    onSelect = { sendIntent(ChordStudioIntent.OnSelectStartingPoint(it)) },
+                )
+            }
         }
         if (data.startingPoint == StartingPoint.CHORD) {
             val isLinkingOneByOne = data.linkingUnit == LinkingUnit.CHORD

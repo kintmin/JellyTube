@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Hearing
 import androidx.compose.material.icons.rounded.Interests
 import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.Card
@@ -85,7 +86,7 @@ fun AudioAddView(
     navigateToDataMigrationReceive: () -> Unit,
     navigateToDataMigrationSend: () -> Unit,
     navigateToDeviceSave: () -> Unit,
-    navigateToChordStudio: () -> Unit,
+    navigateToChordStudio: (startsFromTheme: Boolean) -> Unit,
     navigateToEarTraining: () -> Unit,
     navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
     navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
@@ -145,7 +146,7 @@ fun AudioAddView(
                 AudioAddEvent.NavigateToDataMigrationReceive -> navigateToDataMigrationReceive()
                 AudioAddEvent.NavigateToDataMigrationSend -> navigateToDataMigrationSend()
                 AudioAddEvent.NavigateToDeviceSave -> navigateToDeviceSave()
-                AudioAddEvent.NavigateToChordStudio -> navigateToChordStudio()
+                is AudioAddEvent.NavigateToChordStudio -> navigateToChordStudio(event.startsFromTheme)
                 AudioAddEvent.NavigateToEarTraining -> navigateToEarTraining()
                 is AudioAddEvent.NavigateToPlaylistTrack ->
                     navigateToPlaylistTrack(event.playlistId, event.audioMediaId, event.isBasePlaylist)
@@ -268,9 +269,9 @@ fun AudioAddView(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 EntryCardView(
                     modifier = Modifier.weight(1f),
-                    icon = Icons.Rounded.Piano,
-                    title = "멜로디 만들기",
-                    onClick = { sendMelodyShelfIntent(MelodyShelfIntent.OnClickCreate) },
+                    icon = Icons.Rounded.Palette,
+                    title = "테마로 곡 만들기",
+                    onClick = { sendIntent(AudioAddIntent.OnClickThemeSong) },
                 )
                 EntryCardView(
                     modifier = Modifier.weight(1f),
@@ -279,12 +280,20 @@ fun AudioAddView(
                     onClick = { sendIntent(AudioAddIntent.OnClickChordStudio) },
                 )
             }
-            EntryCardView(
-                modifier = Modifier.fillMaxWidth(),
-                icon = Icons.Rounded.Hearing,
-                title = "음감 테스트",
-                onClick = { sendIntent(AudioAddIntent.OnClickEarTraining) },
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                EntryCardView(
+                    modifier = Modifier.weight(1f),
+                    icon = Icons.Rounded.Piano,
+                    title = "멜로디 만들기",
+                    onClick = { sendMelodyShelfIntent(MelodyShelfIntent.OnClickCreate) },
+                )
+                EntryCardView(
+                    modifier = Modifier.weight(1f),
+                    icon = Icons.Rounded.Hearing,
+                    title = "음감 테스트",
+                    onClick = { sendIntent(AudioAddIntent.OnClickEarTraining) },
+                )
+            }
         }
 
         MelodyShelfView(uiState = melodyShelf, sendIntent = sendMelodyShelfIntent)
