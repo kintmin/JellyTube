@@ -31,7 +31,6 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -71,6 +70,10 @@ class AppViewModel(
     private val _mustLeaveSecretScreens = MutableStateFlow(false)
     val mustLeaveSecretScreens: StateFlow<Boolean> = _mustLeaveSecretScreens.asStateFlow()
 
+    /** 앱 전환 화면의 미리보기를 가릴지. 비밀모드가 끝나도 비밀 화면을 다 걷을 때까지 참으로 남는다. */
+    private val _mustHideAppPreview = MutableStateFlow(true)
+    val mustHideAppPreview: StateFlow<Boolean> = _mustHideAppPreview.asStateFlow()
+
     init {
         viewModelScope.launch {
             ensureSystemPlaylistsUseCase()
@@ -86,8 +89,8 @@ class AppViewModel(
 
     private fun leaveSecretScreensWhenSecretModeEnds() {
         // 첫 값도 받는다. 프로세스가 죽은 뒤 복원된 화면 스택에 비밀 화면이 남아 있을 수 있다.
-        fetchSecretModeEnabledFlowUseCase().filter { !it }.onEach {
-            _mustLeaveSecretScreens.value = true
+        fetchSecretModeEnabledFlowUseCase().onEach { isEnabled ->
+            if (isEnabled) _mustHideAppPreview.value = true else _mustLeaveSecretScreens.value = true
         }.launchIn(viewModelScope)
     }
 
@@ -116,8 +119,13 @@ class AppViewModel(
             is AppIntent.HandleDeepLink -> handleDeepLink(intent.url)
             is AppIntent.ImportSharedAudio -> importSharedAudio(intent.fileIdentifiers)
             AppIntent.OnAppBackground -> onAppBackground()
-            AppIntent.OnSecretScreensLeft -> _mustLeaveSecretScreens.value = false
+            AppIntent.OnSecretScreensLeft -> onSecretScreensLeft()
         }
+    }
+
+    private fun onSecretScreensLeft() {
+        _mustLeaveSecretScreens.value = false
+        _mustHideAppPreview.value = fetchSecretModeEnabledFlowUseCase().value
     }
 
     private fun onAppBackground() {

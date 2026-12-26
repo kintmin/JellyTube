@@ -9,6 +9,8 @@
     </style>
 
     <style name="Theme.JellyTube" parent="android:Theme.Material.Light.NoActionBar" >
+        <!-- 앱 전환 화면의 미리보기를 가리면 OS 가 이 색으로 채운다. -->
+        <item name="android:colorBackground">@color/app_background</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>
