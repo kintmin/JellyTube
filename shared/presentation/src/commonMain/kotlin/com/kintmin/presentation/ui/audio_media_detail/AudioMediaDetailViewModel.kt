@@ -111,6 +111,7 @@ class AudioMediaDetailViewModel constructor(
             audioFileFormat = audioFileExt?.ifEmpty { null } ?: state.audioFileFormat,
             audioFileSizeText = audioFileSizeText,
             canMoveToDevice = state.canMoveToDevice && !isMovingToDevice,
+            isMovingToDevice = isMovingToDevice,
             isAudioEditSaving = isAudioEditSaving,
             melodyProjectId = melodyProjectId,
             playCount = listening.playCount,
@@ -157,7 +158,19 @@ class AudioMediaDetailViewModel constructor(
             is AudioMediaDetailIntent.OnSubmitKaraokeNumber -> linkKaraokeNumber(intent.number)
             AudioMediaDetailIntent.OnClickRevertAudioEdit -> revertAudioEdit()
             AudioMediaDetailIntent.OnClickMoveToDevice -> moveToDevice()
+            AudioMediaDetailIntent.OnClickShare -> shareAudioFile()
         }
+    }
+
+    private fun shareAudioFile() {
+        val audioMedia = detailFlow.value?.firstOrNull()?.audioMedia ?: return
+        triggerEvent(
+            AudioMediaDetailEvent.ShareAudioFile(
+                fileFullPath = audioMedia.playbackLocation,
+                title = audioMedia.name,
+                artist = audioMedia.artist,
+            )
+        )
     }
 
     private fun moveToDevice() {
