@@ -46,6 +46,8 @@ import com.kintmin.presentation.ui.ear_training.navigation.earTrainingScreen
 import com.kintmin.presentation.ui.ear_training.navigation.navigateToEarTrainingScreen
 import com.kintmin.presentation.ui.ear_training.pitch_test.navigation.navigateToPitchTestScreen
 import com.kintmin.presentation.ui.ear_training.pitch_test.navigation.pitchTestScreen
+import com.kintmin.presentation.ui.ear_training.polyrhythm_test.navigation.navigateToPolyrhythmTestScreen
+import com.kintmin.presentation.ui.ear_training.polyrhythm_test.navigation.polyrhythmTestScreen
 import com.kintmin.presentation.ui.ear_training.progression_test.navigation.navigateToProgressionTestScreen
 import com.kintmin.presentation.ui.ear_training.progression_test.navigation.progressionTestScreen
 import com.kintmin.presentation.ui.ear_training.rhythm_test.navigation.navigateToRhythmTestScreen
@@ -465,6 +467,9 @@ fun MainNavHost(
             navigateToMeterTest = {
                 navController.navigateToMeterTestScreen(singleTopRestoring)
             },
+            navigateToPolyrhythmTest = {
+                navController.navigateToPolyrhythmTestScreen(singleTopRestoring)
+            },
             navigateToRhythmTest = { test ->
                 navController.navigateToRhythmTestScreen(test, singleTopRestoring)
             },
@@ -497,6 +502,9 @@ fun MainNavHost(
             navigateToBack = { navController.popBackStack() },
         )
         meterTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        polyrhythmTestScreen(
             navigateToBack = { navController.popBackStack() },
         )
         rhythmTestScreen(

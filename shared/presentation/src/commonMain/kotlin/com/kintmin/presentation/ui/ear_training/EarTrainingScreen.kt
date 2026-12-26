@@ -32,6 +32,7 @@ fun EarTrainingScreen(
     navigateToMelodyVariationTest: () -> Unit,
     navigateToMelodyDictationTest: () -> Unit,
     navigateToMeterTest: () -> Unit,
+    navigateToPolyrhythmTest: () -> Unit,
     navigateToRhythmTest: (RhythmTest) -> Unit,
 ) {
     Scaffold(
@@ -95,6 +96,11 @@ fun EarTrainingScreen(
                 summary = "몇 마디를 듣고 4박자, 3박자부터 5박자, 7박자까지 가려 맞힙니다",
                 onClick = navigateToMeterTest,
             )
+            TestRow(
+                title = POLYRHYTHM_TEST_NAME,
+                summary = "겹쳐 울리는 두 리듬이 셋 대 둘인지, 넷 대 셋인지 맞힙니다",
+                onClick = navigateToPolyrhythmTest,
+            )
             RhythmTest.entries.forEach { test ->
                 TestRow(title = test.label, summary = test.summary, onClick = { navigateToRhythmTest(test) })
             }
@@ -128,6 +134,7 @@ private fun EarTrainingScreenPreview() {
             navigateToMelodyVariationTest = {},
             navigateToMelodyDictationTest = {},
             navigateToMeterTest = {},
+            navigateToPolyrhythmTest = {},
             navigateToRhythmTest = {},
         )
     }
