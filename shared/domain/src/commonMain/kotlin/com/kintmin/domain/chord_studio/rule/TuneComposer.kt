@@ -19,30 +19,42 @@ import kotlin.math.abs
  * 가리지 않는다. [count] 를 늘리면 앞의 것은 그대로 두고 뒤에 잇는다.
  */
 fun recommendTunes(sample: ChordSample.Varied, placement: ChordPlacement?, feeling: ChordFeeling?, count: Int): List<Tune> {
+    val played = sample.playedUnderTune(placement)
+    return tuneShapesFor(feeling).asSequence()
+        .mapIndexed { index, shape ->
+            played.draw(shape.copy(tonicPitchClass = sample.tonicPitchClass), placement?.lastTuneKey, seed = index)
+        }
+        .distinctBy { played.sing(it).notes }
+        .take(count)
+        .toList()
+}
+
+/** 뼈대를 그리기 전의 가락들. */
+internal fun tuneShapesFor(feeling: ChordFeeling?): List<Tune> {
     val rhythms = feeling?.tuneRhythms ?: TuneRhythm.entries
     val contours = feeling?.tuneContours ?: TuneContour.entries
-    val played = sample.playedUnderTune(placement)
-    val drafts = (0 until rhythms.size * contours.size * TuneForm.entries.size).asSequence().map { index ->
-        val shape = Tune(
+    return List(rhythms.size * contours.size * TuneForm.entries.size) { index ->
+        Tune(
             skeleton = emptyList(),
-            tonicPitchClass = sample.tonicPitchClass,
+            tonicPitchClass = 0,
             rhythm = rhythms[index % rhythms.size],
             contour = contours[(index + index / rhythms.size) % contours.size],
             form = TuneForm.entries[index / 2 % TuneForm.entries.size],
             isFlipped = index % 2 == 1,
         )
-        played.draw(shape, placement?.lastTuneKey, seed = index)
     }
-    return drafts.distinctBy { played.sing(it).notes }.take(count).toList()
 }
 
 /** 굴곡을 바꾼 [tune] 의 뼈대를 새로 그린다. */
 fun redrawTune(sample: ChordSample.Varied, placement: ChordPlacement?, tune: Tune): Tune =
     drawTune(sample, placement, tune, after = placement?.lastTuneKey)
 
-/** [after] 로 끝난 가락 뒤에 부를 [tune] 의 뼈대를 새로 그린다. null 이면 굴곡이 바라는 높이에서 시작한다. */
-internal fun drawTune(sample: ChordSample.Varied, placement: ChordPlacement?, tune: Tune, after: Int?): Tune =
-    sample.playedUnderTune(placement).draw(tune.copy(tonicPitchClass = sample.tonicPitchClass), after, seed = 0)
+/**
+ * [after] 로 끝난 가락 뒤에 부를 [tune] 의 뼈대를 새로 그린다. null 이면 굴곡이 바라는 높이에서 시작한다. [seed] 가 다르면 생김새가
+ * 같아도 다른 뼈대를 그린다.
+ */
+internal fun drawTune(sample: ChordSample.Varied, placement: ChordPlacement?, tune: Tune, after: Int?, seed: Int = 0): Tune =
+    sample.playedUnderTune(placement).draw(tune.copy(tonicPitchClass = sample.tonicPitchClass), after, seed)
 
 /**
  * 앞서 부르던 [tune] 과 같은 생김새로 [sample] 을 이어 부르는 가락. 첫 음만 앞 가락의 끝에 맞춰 두고, 곡의 처음으로 돌아가는

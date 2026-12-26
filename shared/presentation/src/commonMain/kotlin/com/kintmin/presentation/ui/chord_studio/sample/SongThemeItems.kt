@@ -1,15 +1,30 @@
 package com.kintmin.presentation.ui.chord_studio.sample
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.SongTheme
+import com.kintmin.domain.chord_studio.model.SungTune
 import com.kintmin.domain.chord_studio.rule.hasMelody
 import com.kintmin.domain.chord_studio.rule.singTune
+import com.kintmin.presentation.component.core.AccentTextButton
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
 import com.kintmin.presentation.ui.chord_studio.text.listeningText
@@ -23,14 +38,12 @@ internal fun LazyListScope.songThemeItems(
     sendIntent: (ChordStudioIntent) -> Unit,
 ) {
     item(key = "themes") {
-        SamplesHeader(
-            title = "테마마다 한 곡씩",
-            description = descriptionIn(data.placement),
-            showDivider = hasOptionsAbove,
-        )
+        SamplesHeader(title = "테마 고르기", description = descriptionIn(data.placement), showDivider = hasOptionsAbove)
     }
     items(items = SongTheme.entries, key = { it.name }) { theme ->
-        val song = remember(data.placement, data.theme, data.progression) { data.songOf(theme) }
+        val browsed = data.browsedSongs[theme]
+        val song = remember(data.placement, data.theme, data.progression, browsed) { data.songOf(theme) }
+        val sung = remember(song, data.placement) { singTune(song, data.placement) }
         val (name, term, reason) = theme.textOf(song)
         ChordSampleRow(
             name = name,
@@ -41,30 +54,56 @@ internal fun LazyListScope.songThemeItems(
             actionText = "고르기",
             onClickAction = { sendIntent(ChordStudioIntent.OnChooseTheme(theme)) },
             mark = data.placement?.offBarMarkOf(song.variation.pattern),
-            picture = {
-                remember(song) { singTune(song, data.placement) }?.let {
-                    TuneThumbnail(modifier = Modifier.padding(top = 8.dp), sung = it)
+            // 이미 멜로디가 있는 자리에는 가락을 얹지 않아 그릴 것도, 바꿔 들을 것도 없다.
+            footer = sung?.let {
+                {
+                    OtherSongRow(
+                        sung = it,
+                        onClickPrevious = { sendIntent(ChordStudioIntent.OnClickPreviousSong(theme)) }
+                            .takeIf { browsed != null && browsed.index > 0 },
+                        onClickOther = { sendIntent(ChordStudioIntent.OnClickOtherSong(theme)) },
+                    )
                 }
             },
         )
     }
 }
 
-/** 만들던 곡에서는 그 곡의 빠르기로 치고, 이미 멜로디가 있으면 새로 얹는 대신 그 멜로디에 화음을 깐다. */
-private fun descriptionIn(placement: ChordPlacement?): String {
-    val hasMelody = placement?.hasMelody == true
-    val decided = listOfNotNull(
-        "화음",
-        "보이싱",
-        "치는 방식",
-        "빠르기".takeIf { placement == null },
-        "세기",
-        "멜로디".takeIf { !hasMelody },
-    )
-    val sentences = listOfNotNull(
-        placement.listeningText,
-        "멜로디에 어울리는 화음을 멜로디가 끝날 때까지 깝니다.".takeIf { hasMelody },
-        "고르면 ${decided.joinToString()}가 함께 정해지고, 하나씩 바꿀 수 있습니다.",
-    )
-    return sentences.joinToString(" ")
+/** 가락의 모양과, 그것을 같은 테마의 다른 곡으로 바꾸는 단추. [onClickPrevious] 가 null 이면 돌아갈 곡이 없다. */
+@Composable
+private fun OtherSongRow(sung: SungTune, onClickPrevious: (() -> Unit)?, onClickOther: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // 돌아갈 곡이 생겨도 그림이 밀리지 않게 자리를 비워 둔다.
+        Box(modifier = Modifier.size(48.dp)) {
+            if (onClickPrevious != null) {
+                IconButton(onClick = onClickPrevious) {
+                    Icon(imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "앞에 들은 곡")
+                }
+            }
+        }
+        TuneThumbnail(modifier = Modifier.weight(1f).padding(end = 4.dp), sung = sung)
+        AccentTextButton(text = "다른 곡", icon = Icons.Rounded.Refresh, onClick = onClickOther)
+    }
+}
+
+private fun descriptionIn(placement: ChordPlacement?): String = listOf(
+    placement.listeningText,
+    if (placement?.hasMelody == true) {
+        "멜로디에 어울리는 화음을 멜로디가 끝날 때까지 깝니다."
+    } else {
+        "마음에 안 들면 다른 곡으로 바꿔 보세요."
+    },
+    "고른 뒤에도 하나씩 바꿀 수 있습니다.",
+).joinToString(" ")
+
+@Preview
+@Composable
+private fun OtherSongRowPreview() {
+    val song = ChordStudioUiState().songOf(SongTheme.RAINY_WINDOW)
+    JellyTubeTheme {
+        OtherSongRow(sung = checkNotNull(singTune(song, placement = null)), onClickPrevious = {}, onClickOther = {})
+    }
 }

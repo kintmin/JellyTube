@@ -75,6 +75,8 @@ data class ChordStudioUiState(
     val instrument: MelodyInstrument = MelodyInstrument.LEAD,
     val sounding: Sounding? = null,
     val openedSample: ChordSample.Plain? = null,
+    /** 테마마다 바꿔 들은 곡. 아직 바꿔 듣지 않은 테마는 들어 있지 않다. */
+    val browsedSongs: Map<SongTheme, BrowsedSongs> = emptyMap(),
     /** 지금 만드는 곡의 테마. 화음 하나나 시대, 장르의 예에서 시작했으면 null 이다. */
     val theme: SongTheme? = null,
     /** 이은 화음. 화음을 고르는 자리로 돌아가도 남아 있고, 아직 시작하지 않았으면 null 이다. */
@@ -297,12 +299,17 @@ data class ChordStudioUiState(
     fun inSong(example: ChordProgression): ChordProgression =
         melody?.let { example.movedInto(it).after(placement?.preceding.orEmpty()) } ?: example
 
-    /** [theme] 을 들려주는 곡. 만들던 곡이 있으면 그 곡의 조로 옮기고, 거기 멜로디가 있으면 화음도 그 멜로디에서 찾는다. */
-    fun songOf(theme: SongTheme): ChordSample.Varied {
-        if (placement != null && !canAddTune) return theme.harmonize(placement)
-        val flow = theme.flows.first().progression
+    /** [theme] 을 들려주는 곡. 이미 있는 멜로디에 까는 화음은 테마마다 하나뿐이고, 그 멜로디에서 찾는다. */
+    fun songOf(theme: SongTheme): ChordSample.Varied = when {
+        placement != null && !canAddTune -> theme.harmonize(placement)
+        else -> browsedSongs[theme]?.current ?: songOn(theme, theme.flows.first())
+    }
+
+    /** [theme] 이 정한 대로 [flow] 위에서 부르는 곡. 만들던 곡이 있으면 그 곡의 조로 옮긴다. */
+    fun songOn(theme: SongTheme, flow: ThemeFlow): ChordSample.Varied {
         val tonic = placement?.tonicOf(theme)
-        return theme.songOver(tonic?.let { flow.movedTo(it).after(placement.preceding) } ?: inSong(flow), placement)
+        val progression = tonic?.let { flow.progression.movedTo(it).after(placement.preceding) } ?: inSong(flow.progression)
+        return theme.songOver(progression, placement)
     }
 
     /** 지금 고른 것에서 느낌이나 시대, 장르 하나만 바꾸면 나올 화음 수. */
@@ -345,6 +352,11 @@ data class ChordStudioUiState(
         ;
 
         val isTuning: Boolean get() = this == CHOOSING_TUNE || this == EDITING_TUNE
+    }
+
+    /** [songs] 는 들은 차례대로고 [index] 번째를 보고 있다. */
+    data class BrowsedSongs(val songs: List<ChordSample.Varied>, val index: Int) {
+        val current: ChordSample.Varied get() = songs[index]
     }
 
     /** [initialName] 은 이름 칸에 미리 채워 둘 이름이다. */

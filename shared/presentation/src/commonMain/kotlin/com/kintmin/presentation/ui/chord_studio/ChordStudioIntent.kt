@@ -54,6 +54,12 @@ sealed interface ChordStudioIntent {
 
     data class OnSelectStartingPoint(val startingPoint: ChordStudioUiState.StartingPoint) : ChordStudioIntent
     data class OnChooseTheme(val theme: SongTheme) : ChordStudioIntent
+
+    /** 고르기 전에 같은 테마의 다른 곡으로 바꿔 듣는다. */
+    data class OnClickOtherSong(val theme: SongTheme) : ChordStudioIntent
+
+    /** 바꿔 들은 곡 가운데 바로 앞의 것으로 돌아간다. */
+    data class OnClickPreviousSong(val theme: SongTheme) : ChordStudioIntent
     data class OnSelectFlow(val flow: ThemeFlow) : ChordStudioIntent
 
     data class OnSelectFeeling(val feeling: ChordFeeling?) : ChordStudioIntent

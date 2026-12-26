@@ -15,6 +15,7 @@ import com.kintmin.domain.chord_studio.model.Tune
 import com.kintmin.domain.chord_studio.model.TuneForm
 import com.kintmin.domain.chord_studio.model.TuneOrnament
 import com.kintmin.domain.chord_studio.rule.after
+import com.kintmin.domain.chord_studio.rule.browse
 import com.kintmin.domain.chord_studio.rule.changingForm
 import com.kintmin.domain.chord_studio.rule.continuedBy
 import com.kintmin.domain.chord_studio.rule.firstBetween
@@ -50,6 +51,7 @@ import com.kintmin.presentation.port.background_work.StartMelodySave
 import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.port.playback.PlaybackController
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.BassMotion
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.BrowsedSongs
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
 import com.kintmin.presentation.ui.chord_studio.text.label
@@ -104,6 +106,9 @@ class ChordStudioViewModel(
     private var soundingFollower: Job? = null
     private var history = EditHistory<Step>()
 
+    /** 테마마다 다음에 바꿔 들려줄 곡. */
+    private val songBrowsers = mutableMapOf<SongTheme, Iterator<ChordSample.Varied>>()
+
     /** 변주와 멜로디까지 통째로 갈아 끼울 때마다 새것이 된다. */
     private var song = Song(theme = null)
 
@@ -148,6 +153,9 @@ class ChordStudioViewModel(
                 startSong(_uiState.value.songOf(intent.theme))
                 _uiState.update { it.copy(stage = Stage.LINKING, feeling = null, style = null) }
             }
+
+            is ChordStudioIntent.OnClickOtherSong -> browseSong(intent.theme, steps = 1)
+            is ChordStudioIntent.OnClickPreviousSong -> browseSong(intent.theme, steps = -1)
 
             is ChordStudioIntent.OnSelectFlow -> selectFlow(intent.flow)
 
@@ -372,12 +380,32 @@ class ChordStudioViewModel(
         eventChannel.send(ChordStudioEvent.NavigateToBack)
     }
 
+    private fun browseSong(theme: SongTheme, steps: Int) {
+        val state = _uiState.value
+        val browser = songBrowsers.getOrPut(theme) {
+            theme.browse(theme.flows.map { state.songOn(theme, it) }, state.placement).iterator()
+        }
+        val browsed = state.browsedSongs[theme] ?: BrowsedSongs(listOf(browser.next()), index = 0)
+        val index = (browsed.index + steps).coerceAtLeast(0)
+        val next = when {
+            index in browsed.songs.indices -> browsed.copy(index = index)
+            browser.hasNext() -> BrowsedSongs(browsed.songs + browser.next(), index)
+            // 다 들었으면 처음 것으로 돌아간다.
+            else -> browsed.copy(index = 0)
+        }
+        _uiState.update { it.copy(browsedSongs = it.browsedSongs + (theme to next)) }
+        play(next.current)
+    }
+
     /** 이은 화음은 버리지 않고 새 자리의 앞 화음에 다시 잇는다. */
     private fun moveTo(placement: ChordPlacement) {
         heardSample = null
+        // 붙일 자리가 바뀌면 조와 앞 화음이 달라져 바꿔 듣던 곡도 맞지 않는다.
+        songBrowsers.clear()
         _uiState.update {
             it.copy(
                 placement = placement,
+                browsedSongs = emptyMap(),
                 // 이미 시작한 곡에서는 새로 시작하는 것보다 이어 가는 것이 먼저다.
                 startingPoint = if (placement.preceding.isEmpty()) StartingPoint.THEME else StartingPoint.CHORD,
                 instrument = placement.instrument ?: it.instrument,

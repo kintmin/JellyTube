@@ -27,7 +27,10 @@ import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.animation.NowPlayingBars
 
-/** [mark] 는 지금 만들던 것에서만 맞는 말이고, [picture] 는 글로 다 말하지 못하는 모양이다. 듣기만 하는 것이면 [actionText] 가 없다. */
+/**
+ * [mark] 는 지금 만들던 것에서만 맞는 말이고, [picture] 는 글로 다 말하지 못하는 모양이다. 듣기만 하는 것이면 [actionText] 가 없다.
+ * [footer] 는 줄의 너비를 다 쓰며 아래에 붙는다.
+ */
 @Composable
 internal fun ChordSampleRow(
     name: String,
@@ -40,51 +43,57 @@ internal fun ChordSampleRow(
     onClickAction: () -> Unit = {},
     mark: String? = null,
     picture: (@Composable () -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null,
 ) {
-    Row(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 72.dp)
             .clickable(onClickLabel = if (isSounding) "멈추기" else "듣기", onClick = onClick)
-            .padding(start = screenHorizontalMargin, end = if (actionText == null) screenHorizontalMargin else 4.dp)
             .padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (isSounding) {
-            NowPlayingBars(
-                modifier = Modifier.size(24.dp).semantics { contentDescription = "재생 중" },
-                isPlaying = true,
-                color = MaterialTheme.colorScheme.tertiary,
-            )
-        } else {
-            Icon(
-                imageVector = Icons.Rounded.PlayArrow,
-                contentDescription = null,
-                modifier = Modifier.size(24.dp),
-                tint = JellyTubeTheme.colors.contentSubtle,
-            )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = name, style = MaterialTheme.typography.titleMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = term, style = MaterialTheme.typography.bodySmall)
-                if (mark != null) {
-                    Text(text = mark, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
-                }
-                Text(
-                    text = detail,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = JellyTubeTheme.colors.contentMuted,
+        Row(
+            modifier = Modifier
+                .heightIn(min = 56.dp)
+                .padding(start = screenHorizontalMargin, end = if (actionText == null) screenHorizontalMargin else 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (isSounding) {
+                NowPlayingBars(
+                    modifier = Modifier.size(24.dp).semantics { contentDescription = "재생 중" },
+                    isPlaying = true,
+                    color = MaterialTheme.colorScheme.tertiary,
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Rounded.PlayArrow,
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                    tint = JellyTubeTheme.colors.contentSubtle,
                 )
             }
-            picture?.invoke()
-        }
-        if (actionText != null) {
-            TextButton(onClick = onClickAction, colors = JellyTubeButtonColors.text()) {
-                Text(actionText)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = name, style = MaterialTheme.typography.titleMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(text = term, style = MaterialTheme.typography.bodySmall)
+                    if (mark != null) {
+                        Text(text = mark, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+                    }
+                    Text(
+                        text = detail,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = JellyTubeTheme.colors.contentMuted,
+                    )
+                }
+                picture?.invoke()
+            }
+            if (actionText != null) {
+                TextButton(onClick = onClickAction, colors = JellyTubeButtonColors.text()) {
+                    Text(actionText)
+                }
             }
         }
+        footer?.invoke()
     }
 }
 

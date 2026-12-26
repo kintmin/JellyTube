@@ -599,6 +599,48 @@ class ChordStudioViewModelTest {
         assertEquals(Stage.LINKING, viewModel.uiState.value.stage)
     }
 
+    private fun ChordStudioViewModel.songOf(theme: SongTheme) = uiState.value.songOf(theme)
+
+    @Test
+    fun `다른 곡으로 바꾸면 바로 들려주고, 앞에 들은 곡으로 돌아가며, 고르면 듣던 그 곡으로 시작한다`() {
+        val theme = SongTheme.RAINY_WINDOW
+        val viewModel = viewModel()
+        val heard = mutableListOf(viewModel.songOf(theme))
+        repeat(2) {
+            viewModel.sendIntent(ChordStudioIntent.OnClickOtherSong(theme))
+            heard += viewModel.songOf(theme)
+            assertEquals(heard.last(), viewModel.uiState.value.sounding?.sample)
+        }
+        assertEquals(heard, heard.distinct())
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickPreviousSong(theme))
+        assertEquals(heard[1], viewModel.songOf(theme))
+        viewModel.sendIntent(ChordStudioIntent.OnClickOtherSong(theme))
+        assertEquals(heard[2], viewModel.songOf(theme))
+
+        viewModel.sendIntent(ChordStudioIntent.OnChooseTheme(theme))
+        assertEquals(heard[2], viewModel.uiState.value.varied)
+        assertTrue(isSounding)
+    }
+
+    @Test
+    fun `한 테마의 곡을 바꿔도 다른 테마는 그대로고, 붙일 자리가 바뀌면 그 자리에 맞는 곡을 새로 들려준다`() {
+        val theme = SongTheme.RAINY_WINDOW
+        val viewModel = viewModel()
+        val other = viewModel.songOf(SongTheme.FIRST_SNOW)
+        viewModel.sendIntent(ChordStudioIntent.OnClickOtherSong(theme))
+        assertEquals(other, viewModel.songOf(SongTheme.FIRST_SNOW))
+
+        val preceding = precedingOf(PitchLetter.C)
+        viewModel.sendIntent(ChordStudioIntent.OnOpenPlacement(placement.copy(preceding = preceding), pcmOf = { null }))
+        val moved = viewModel.songOf(theme)
+        viewModel.sendIntent(ChordStudioIntent.OnClickOtherSong(theme))
+
+        assertEquals(preceding, moved.progression.preceding)
+        assertEquals(preceding, viewModel.songOf(theme).progression.preceding)
+        assertNotEquals(moved, viewModel.songOf(theme))
+    }
+
     @Test
     fun `테마의 흐름을 바꾸면 화음만 달라지고 하나씩 바꿔 둔 것은 그대로다`() {
         val theme = SongTheme.SUMMER_FESTIVAL
