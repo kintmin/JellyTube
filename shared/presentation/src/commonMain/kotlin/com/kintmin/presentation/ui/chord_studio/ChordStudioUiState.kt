@@ -67,7 +67,7 @@ data class ChordStudioUiState(
     /** 만들던 곡에서 열었을 때만 있다. */
     val placement: ChordPlacement? = null,
     val stage: Stage = Stage.CHOOSING,
-    /** 바로 앞에 보던 단계. 처음 고르던 자리로 나왔다가 이어서 할 때 거기로 돌아간다. */
+    /** 처음 고르던 자리로 나오기 전에 보던 단계. 이어서 할 때 거기로 돌아간다. */
     val leftStage: Stage = Stage.LINKING,
     val startingPoint: StartingPoint = StartingPoint.THEME,
     val feeling: ChordFeeling? = null,

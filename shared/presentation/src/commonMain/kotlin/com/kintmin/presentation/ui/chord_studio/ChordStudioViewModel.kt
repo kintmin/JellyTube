@@ -590,7 +590,11 @@ class ChordStudioViewModel(
             return
         }
         val isStartingTuning = !_uiState.value.stage.isTuning && stage.isTuning
-        changeSamples { it.copy(stage = stage, leftStage = it.stage, selectedLink = null, selectedBar = null) }
+        changeSamples {
+            // 뒤로 가기를 빠르게 두 번 누르면 이미 나온 자리로 또 나온다.
+            val leftStage = if (it.stage == Stage.CHOOSING) it.leftStage else it.stage
+            it.copy(stage = stage, leftStage = leftStage, selectedLink = null, selectedBar = null)
+        }
         if (isStartingTuning) startTuning()
     }
 

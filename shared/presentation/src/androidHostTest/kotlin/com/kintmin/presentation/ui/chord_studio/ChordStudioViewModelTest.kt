@@ -789,6 +789,8 @@ class ChordStudioViewModelTest {
     @Test
     fun `만들던 것을 버리면 고르던 자리에 그대로 남아 처음부터 시작하고, 버린 것이 되돌리기로 딸려 오지 않는다`() {
         val viewModel = themedViewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(ChordKind.MAJOR)))
+        assertTrue(viewModel.uiState.value.canUndo)
         viewModel.sendIntent(ChordStudioIntent.OnChangeStage(Stage.CHOOSING))
 
         viewModel.sendIntent(ChordStudioIntent.OnDiscardSong)
@@ -1611,7 +1613,7 @@ class ChordStudioViewModelTest {
         viewModel.startArranging()
         val arranged = checkNotNull(viewModel.uiState.value.arranged)
 
-        viewModel.sendIntent(ChordStudioIntent.OnChangeStage(Stage.CHOOSING))
+        repeat(2) { viewModel.sendIntent(ChordStudioIntent.OnChangeStage(Stage.CHOOSING)) }
         assertEquals(arranged, viewModel.uiState.value.made)
 
         viewModel.sendIntent(ChordStudioIntent.OnChangeStage(viewModel.uiState.value.leftStage))
