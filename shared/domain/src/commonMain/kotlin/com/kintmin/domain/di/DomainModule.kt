@@ -230,6 +230,7 @@ val domainModule: Module = module {
     factoryOf(::GetAudioMediaListeningUseCase)
     factoryOf(::RecordAnsweredQuestionUseCase)
     factoryOf(::FetchArcadeBestFlowUseCase)
+    factoryOf(::FetchSeaCreatureGrowthFlowUseCase)
     factoryOf(::GetStepCountUseCase)
     factoryOf(::ReplaceStepSensorsUseCase)
     factoryOf(::ResetDataOncePerDayUseCase)
