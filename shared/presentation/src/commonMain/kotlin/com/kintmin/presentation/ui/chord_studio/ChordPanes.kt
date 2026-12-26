@@ -21,7 +21,10 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.layout.SideColumnWidth
 
-/** 세로에서는 [options] 가 목록과 함께 스크롤되고, 가로에서는 [topBar] 와 함께 왼쪽 기둥에 선다. [pinned] 는 늘 목록 위에 있다. */
+/**
+ * 세로에서는 [options] 가 목록과 함께 스크롤되고, 가로에서는 [topBar] 와 함께 왼쪽 기둥에 선다. [pinned] 는 늘 목록 위에 있다. 가로의
+ * 제목줄은 좁은 기둥에 있어, 거기 들어가지 않는 [sideAction] 은 창의 오른쪽 위에 선다.
+ */
 @Composable
 internal fun ChordPanes(
     isSideBySide: Boolean,
@@ -30,6 +33,7 @@ internal fun ChordPanes(
     listState: LazyListState,
     bottomPadding: Dp,
     modifier: Modifier = Modifier,
+    sideAction: @Composable () -> Unit = {},
     pinned: @Composable () -> Unit = {},
     items: LazyListScope.() -> Unit,
 ) {
@@ -41,7 +45,10 @@ internal fun ChordPanes(
                 options(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(contentPadding))
             }
             Column(modifier = Modifier.weight(1f)) {
-                pinned()
+                Row {
+                    Column(modifier = Modifier.weight(1f)) { pinned() }
+                    sideAction()
+                }
                 LazyColumn(modifier = Modifier.weight(1f), state = listState, contentPadding = contentPadding, content = items)
             }
         }

@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigationevent.NavigationEventInfo
@@ -41,13 +42,14 @@ import com.kintmin.domain.chord_studio.rule.recommendTunes
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
 import com.kintmin.presentation.component.dialog.EditExitDialog
-import com.kintmin.presentation.component.dialog.MelodyNameDialog
 import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
 import com.kintmin.presentation.ui.chord_studio.detail.ChordDetailSheet
 import com.kintmin.presentation.ui.chord_studio.detail.TechniqueDetailSheet
+import com.kintmin.presentation.ui.chord_studio.save.SaveButton
+import com.kintmin.presentation.ui.chord_studio.save.SongSaveDialog
 import com.kintmin.presentation.ui.chord_studio.text.barLabel
 import com.kintmin.presentation.ui.chord_studio.text.label
 import org.koin.compose.viewmodel.koinViewModel
@@ -61,6 +63,7 @@ fun ChordStudioScreen(navigateToBack: () -> Unit, navigateToMelodyEdit: (project
         viewModel.eventFlow.collect { event ->
             when (event) {
                 is ChordStudioEvent.NavigateToMelodyEdit -> navigateToMelodyEdit(event.projectId)
+                ChordStudioEvent.NavigateToBack -> navigateToBack()
                 is ChordStudioEvent.ShowToast -> toaster.show(event.message)
                 is ChordStudioEvent.Paste -> Unit
             }
@@ -113,11 +116,11 @@ fun ChordStudioScreen(
             onDismissRequest = { sendIntent(ChordStudioIntent.OnDismissChord) },
         )
     }
-    MelodyNameDialog(
-        initialName = data.sending?.initialName,
-        isNew = true,
-        onDismiss = { sendIntent(ChordStudioIntent.OnDismissSend) },
-        onConfirm = { sendIntent(ChordStudioIntent.OnConfirmSend(it)) },
+    SongSaveDialog(
+        saving = data.saving,
+        onDismiss = { sendIntent(ChordStudioIntent.OnDismissSave) },
+        onSave = { sendIntent(ChordStudioIntent.OnConfirmSave(it)) },
+        onEditNotes = { sendIntent(ChordStudioIntent.OnClickEditNotes(it)) },
     )
     val varied = data.varied
     EditExitDialog(
@@ -143,6 +146,11 @@ fun ChordStudioScreen(
     }
 
     val isSideBySide = isLandscapeWindow()
+    val saveButton = @Composable { modifier: Modifier ->
+        // 마지막 단계에서는 저장이 곧 다음에 할 일이라 아래의 큰 단추가 맡는다.
+        val sample = data.sampleToSave.takeIf { data.stage != Stage.ARRANGING }
+        if (sample != null) SaveButton(modifier = modifier, onClick = { sendIntent(ChordStudioIntent.OnClickSave(sample)) })
+    }
     val topBar = @Composable {
         val name = when {
             data.placement == null -> "화음 만들기"
@@ -186,6 +194,7 @@ fun ChordStudioScreen(
                     )
                     Stage.CHOOSING, Stage.VARYING, Stage.ARRANGING -> Unit
                 }
+                if (!isSideBySide) saveButton(Modifier)
             },
         )
     }
@@ -211,6 +220,7 @@ fun ChordStudioScreen(
                 data = data,
                 isSideBySide = isSideBySide,
                 topBar = topBar,
+                sideAction = { saveButton(Modifier.padding(top = 12.dp)) },
                 bottomPadding = innerPadding.calculateBottomPadding(),
                 sendIntent = sendIntent,
             )

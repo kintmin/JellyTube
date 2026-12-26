@@ -43,10 +43,13 @@ sealed interface ChordStudioIntent {
 
     data class OnClickPaste(val sample: ChordSample) : ChordStudioIntent, ThrottledIntent
 
-    /** 들은 그대로 새 멜로디 프로젝트로 보낸다. */
-    data class OnClickSend(val sample: ChordSample) : ChordStudioIntent
-    data class OnConfirmSend(val name: String) : ChordStudioIntent
-    data object OnDismissSend : ChordStudioIntent
+    /** 들은 그대로 남기려고 이름을 정한다. */
+    data class OnClickSave(val sample: ChordSample) : ChordStudioIntent
+    data class OnConfirmSave(val name: String) : ChordStudioIntent
+
+    /** 곡으로 저장하기 전에 멜로디 만들기에서 음표를 고친다. */
+    data class OnClickEditNotes(val name: String) : ChordStudioIntent
+    data object OnDismissSave : ChordStudioIntent
 
     data class OnSelectStartingPoint(val startingPoint: ChordStudioUiState.StartingPoint) : ChordStudioIntent
     data class OnChooseTheme(val theme: SongTheme) : ChordStudioIntent

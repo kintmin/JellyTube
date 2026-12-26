@@ -36,8 +36,8 @@ fun ChordPasteScreen(
             when (event) {
                 is ChordStudioEvent.Paste -> onPaste(event.chords)
                 is ChordStudioEvent.ShowToast -> toaster.show(event.message)
-                // 새 프로젝트로 보내는 길은 만들던 곡이 없을 때만 있다.
-                is ChordStudioEvent.NavigateToMelodyEdit -> Unit
+                // 새 프로젝트로 저장하는 길은 만들던 곡이 없을 때만 있다.
+                is ChordStudioEvent.NavigateToMelodyEdit, ChordStudioEvent.NavigateToBack -> Unit
             }
         }
     }

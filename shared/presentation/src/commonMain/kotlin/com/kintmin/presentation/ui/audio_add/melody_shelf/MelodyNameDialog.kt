@@ -1,4 +1,4 @@
-package com.kintmin.presentation.component.dialog
+package com.kintmin.presentation.ui.audio_add.melody_shelf
 
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -27,7 +27,7 @@ import com.kintmin.presentation.component.core.text_field.UnderlineTextField
  * 이름은 채워진 채로 열린다. 바로 만들 수 있게 키보드를 먼저 띄우지 않는다.
  */
 @Composable
-fun MelodyNameDialog(
+internal fun MelodyNameDialog(
     initialName: String?,
     isNew: Boolean,
     onDismiss: () -> Unit,

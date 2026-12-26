@@ -99,8 +99,8 @@ data class ChordStudioUiState(
     val songForm: SongForm = SongForm.VERSE_CHORUS,
     /** 펼칠 때 벗어날 흐름. 아직 고르지 않았으면 null 이다. */
     val chosenContrast: ThemeFlow? = null,
-    /** 새 프로젝트로 보내려고 이름을 정하는 동안에만 있다. */
-    val sending: Sending? = null,
+    /** 저장하려고 이름을 정하는 동안에만 있다. */
+    val saving: Saving? = null,
 ) {
     /** 곡에 붙인 화음을 다시 연 것인가. */
     val isReopened: Boolean get() = placement?.section != null
@@ -200,6 +200,14 @@ data class ChordStudioUiState(
         }
         song?.let { recommendPhrases(it, feelingSoFar, placement) }.orEmpty()
     }
+
+    /** 지금 저장하면 곡이 될 것. 이 단계에서 통째로 들어 보는 것과 같다. 만들던 곡에서 열었으면 거기 붙이는 것이 남기는 길이라 없다. */
+    val sampleToSave: ChordSample?
+        get() = when {
+            placement != null || stage == Stage.CHOOSING -> null
+            stage == Stage.ARRANGING -> arranged
+            else -> varied
+        }
 
     /** 다시 연 화음을 고쳐, 반영하지 않고 나가면 사라질 것이 있다. */
     val isDirty: Boolean get() = isReopened && varied != placement?.section?.song
@@ -309,7 +317,7 @@ data class ChordStudioUiState(
     }
 
     /** [initialName] 은 이름 칸에 미리 채워 둘 이름이다. */
-    data class Sending(val sample: ChordSample, val initialName: String)
+    data class Saving(val sample: ChordSample, val initialName: String, val lengthMs: Long)
 
     /**
      * [sample] 의 [index] 번째 화음이나 구간이 울리고 있다. 만들던 곡의 앞 마디부터 들려주는 동안에는 null 이다. [bar] 는 얹은

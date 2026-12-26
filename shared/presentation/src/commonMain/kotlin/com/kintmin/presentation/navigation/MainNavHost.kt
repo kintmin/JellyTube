@@ -23,6 +23,7 @@ import com.kintmin.presentation.deeplink.DeepLinkConstants
 import com.kintmin.presentation.ui.audio_edit.navigation.audioEditScreen
 import com.kintmin.presentation.ui.audio_edit.navigation.navigateToAudioEditScreen
 import com.kintmin.presentation.ui.karaoke_pitch.navigation.karaokePitchScreen
+import com.kintmin.presentation.ui.chord_studio.navigation.ChordStudioScreenRoute
 import com.kintmin.presentation.ui.chord_studio.navigation.chordStudioScreen
 import com.kintmin.presentation.ui.chord_studio.navigation.navigateToChordStudioScreen
 import com.kintmin.presentation.ui.ear_training.bass_line_test.navigation.bassLineTestScreen
@@ -420,7 +421,14 @@ fun MainNavHost(
         chordStudioScreen(
             navigateToBack = { navController.popBackStack() },
             navigateToMelodyEdit = { projectId ->
-                navController.navigateToMelodyEditScreen(projectId, singleTopRestoring)
+                // 만든 것은 프로젝트에 담겼다. 거기서 뒤로 가면 저장하기 전의 화면이 아니라 들어온 곳이 보여야 한다.
+                navController.navigateToMelodyEditScreen(
+                    projectId,
+                    navOptions {
+                        popUpTo<ChordStudioScreenRoute> { inclusive = true }
+                        launchSingleTop = true
+                    },
+                )
             },
         )
         earTrainingScreen(

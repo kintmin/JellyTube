@@ -1,6 +1,8 @@
 package com.kintmin.presentation.ui.chord_studio
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -35,6 +37,7 @@ internal fun ChordStagePanes(
     data: ChordStudioUiState,
     isSideBySide: Boolean,
     topBar: @Composable () -> Unit,
+    sideAction: @Composable () -> Unit,
     bottomPadding: Dp,
     sendIntent: (ChordStudioIntent) -> Unit,
     modifier: Modifier = Modifier,
@@ -69,6 +72,7 @@ internal fun ChordStagePanes(
             modifier = modifier,
             isSideBySide = isSideBySide,
             topBar = topBar,
+            sideAction = sideAction,
             pinned = { LinkedChordsView(varied = varied, data = data, sendIntent = sendIntent) },
             options = { LinkOptionsView(modifier = it, progression = progression, data = data, sendIntent = sendIntent) },
             // 고른 화음을 고치는 동안에는 보던 곳을 지킨다.
@@ -84,6 +88,7 @@ internal fun ChordStagePanes(
             modifier = modifier,
             isSideBySide = isSideBySide,
             topBar = topBar,
+            sideAction = sideAction,
             pinned = {
                 LinkedChordsView(varied = varied, data = data, sendIntent = sendIntent)
                 ChosenTechniquesView(
@@ -102,6 +107,7 @@ internal fun ChordStagePanes(
             modifier = modifier,
             isSideBySide = isSideBySide,
             topBar = topBar,
+            sideAction = sideAction,
             options = { ArrangeOptionsView(modifier = it, data = data, sendIntent = sendIntent) },
             listState = key(data.songForm.takeIf { isSideBySide }) { rememberLazyListState() },
             bottomPadding = bottomPadding,
@@ -113,6 +119,7 @@ internal fun ChordStagePanes(
             modifier = modifier,
             isSideBySide = isSideBySide,
             topBar = topBar,
+            sideAction = sideAction,
             pinned = { LinkedChordsView(varied = varied, data = data, sendIntent = sendIntent) },
             options = {
                 Column(modifier = it) {
@@ -141,7 +148,14 @@ internal fun ChordStagePanes(
             listState = rememberLazyListState(),
             bottomPadding = bottomPadding,
         ) {
-            if (isSideBySide) item { editor() }
+            if (isSideBySide) {
+                item {
+                    Row {
+                        Box(modifier = Modifier.weight(1f)) { editor() }
+                        sideAction()
+                    }
+                }
+            }
         }
     }
 }
@@ -154,6 +168,7 @@ private fun ChordStagePanesPreview() {
             data = ChordStudioUiState(stage = Stage.LINKING, progression = ChordProgression(ChordKind.MAJOR)),
             isSideBySide = false,
             topBar = {},
+            sideAction = {},
             bottomPadding = 0.dp,
             sendIntent = {},
         )

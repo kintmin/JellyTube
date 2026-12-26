@@ -41,13 +41,18 @@ import com.kintmin.domain.melody_studio.port.MelodyPcm
 import com.kintmin.domain.melody_studio.rule.MelodyProjectName
 import com.kintmin.domain.melody_studio.usecase.CreateMelodyProjectUseCase
 import com.kintmin.domain.melody_studio.usecase.FetchUnfinishedMelodyProjectsFlowUseCase
+import com.kintmin.domain.melody_studio.usecase.ReleaseMelodySaveUseCase
+import com.kintmin.domain.melody_studio.usecase.ReserveMelodySaveUseCase
+import com.kintmin.presentation.app_scope.NotificationNotice
 import com.kintmin.presentation.mvi.EditHistory
 import com.kintmin.presentation.mvi.collectIntents
+import com.kintmin.presentation.port.background_work.StartMelodySave
 import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.port.playback.PlaybackController
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.BassMotion
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
+import com.kintmin.presentation.ui.chord_studio.text.label
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -67,6 +72,10 @@ class ChordStudioViewModel(
     private val playbackController: PlaybackController,
     private val fetchUnfinishedMelodyProjectsFlowUseCase: FetchUnfinishedMelodyProjectsFlowUseCase,
     private val createMelodyProjectUseCase: CreateMelodyProjectUseCase,
+    private val reserveMelodySaveUseCase: ReserveMelodySaveUseCase,
+    private val releaseMelodySaveUseCase: ReleaseMelodySaveUseCase,
+    private val startMelodySave: StartMelodySave,
+    private val notificationNotice: NotificationNotice,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ChordStudioUiState())
@@ -119,9 +128,11 @@ class ChordStudioViewModel(
             }
 
             is ChordStudioIntent.OnClickPaste -> paste(intent.sample)
-            is ChordStudioIntent.OnClickSend -> askName(intent.sample)
-            is ChordStudioIntent.OnConfirmSend -> send(intent.name)
-            ChordStudioIntent.OnDismissSend -> _uiState.update { it.copy(sending = null) }
+            is ChordStudioIntent.OnClickSave -> askName(intent.sample)
+            is ChordStudioIntent.OnConfirmSave -> createProject(intent.name) { startSaving(projectId = it, intent.name) }
+            is ChordStudioIntent.OnClickEditNotes ->
+                createProject(intent.name) { eventChannel.send(ChordStudioEvent.NavigateToMelodyEdit(it)) }
+            ChordStudioIntent.OnDismissSave -> _uiState.update { it.copy(saving = null) }
 
             is ChordStudioIntent.OnSelectStartingPoint -> changeSamples { it.copy(startingPoint = intent.startingPoint) }
             is ChordStudioIntent.OnChooseTheme -> {
@@ -307,23 +318,38 @@ class ChordStudioViewModel(
         stop()
         viewModelScope.launch {
             val existingNames = fetchUnfinishedMelodyProjectsFlowUseCase().first().map { it.name }
-            _uiState.update { it.copy(sending = ChordStudioUiState.Sending(sample, MelodyProjectName.suggest(existingNames))) }
+            val name = MelodyProjectName.suggest(existingNames, title = _uiState.value.theme?.label)
+            _uiState.update { it.copy(saving = ChordStudioUiState.Saving(sample, name, lengthMs = perform(sample).score.endMs)) }
         }
     }
 
-    private fun send(name: String) {
-        val sample = _uiState.value.sending?.sample ?: return
-        _uiState.update { it.copy(sending = null) }
+    private fun createProject(name: String, onCreated: suspend (projectId: Int) -> Unit) {
+        val sample = _uiState.value.saving?.sample ?: return
+        _uiState.update { it.copy(saving = null) }
         val score = perform(sample).score
         viewModelScope.launch {
             createMelodyProjectUseCase(name, score)
-                .onSuccess { eventChannel.send(ChordStudioEvent.NavigateToMelodyEdit(it)) }
+                .onSuccess { onCreated(it) }
                 .onFailure {
-                    eventChannel.send(
-                        ChordStudioEvent.ShowToast("프로젝트를 만들지 못했습니다. 저장 공간을 확인하고 다시 시도해 주세요."),
-                    )
+                    eventChannel.send(ChordStudioEvent.ShowToast("저장하지 못했습니다. 저장 공간을 확인하고 다시 시도해 주세요."))
                 }
         }
+    }
+
+    /** 소리를 만드는 데 수십 초가 걸려 백그라운드 작업에 맡기고 화면을 닫는다. */
+    private suspend fun startSaving(projectId: Int, name: String) {
+        // 작업이 시작되기 전에 가져오기 탭에서 프로젝트를 열어 또 저장하면 곡이 둘 생긴다.
+        reserveMelodySaveUseCase(projectId)
+        startMelodySave.start(projectId, name)
+            .onSuccess {
+                notificationNotice.onResultWorkStarted()
+                eventChannel.send(ChordStudioEvent.ShowToast("저장을 시작했어요. 완료되면 알려드릴게요."))
+            }
+            .onFailure {
+                releaseMelodySaveUseCase(projectId)
+                eventChannel.send(ChordStudioEvent.ShowToast("곡으로 저장하지 못했습니다. 만든 것은 가져오기 탭에 남아 있습니다."))
+            }
+        eventChannel.send(ChordStudioEvent.NavigateToBack)
     }
 
     /** 이은 화음은 버리지 않고 새 자리의 앞 화음에 다시 잇는다. */

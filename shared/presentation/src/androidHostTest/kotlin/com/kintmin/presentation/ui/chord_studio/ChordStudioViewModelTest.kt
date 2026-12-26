@@ -36,6 +36,8 @@ import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.domain.melody_studio.repository.MelodyProjectRepository
 import com.kintmin.domain.melody_studio.usecase.CreateMelodyProjectUseCase
 import com.kintmin.domain.melody_studio.usecase.FetchUnfinishedMelodyProjectsFlowUseCase
+import com.kintmin.domain.melody_studio.usecase.ReleaseMelodySaveUseCase
+import com.kintmin.domain.melody_studio.usecase.ReserveMelodySaveUseCase
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordConnection
 import com.kintmin.musictheory.ChordKind
@@ -43,6 +45,7 @@ import com.kintmin.musictheory.Interval
 import com.kintmin.musictheory.PitchLetter
 import com.kintmin.musictheory.PitchName
 import com.kintmin.musictheory.Scale
+import com.kintmin.presentation.port.background_work.StartMelodySave
 import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.port.playback.PlaybackController
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.BassMotion
@@ -98,11 +101,24 @@ class ChordStudioViewModelTest {
 
     private val createdScores = mutableListOf<MelodyScore>()
     private var creation = Result.success(PROJECT_ID)
+    private val savingProjectIds = mutableSetOf<Int>()
     private val melodyProjectRepository = mockk<MelodyProjectRepository> {
         every { observeUnfinishedProjects() } returns flowOf(emptyList())
         coEvery { createProject(any(), any()) } answers {
             createdScores += secondArg<MelodyScore>()
             creation
+        }
+        every { reserveSaving(any()) } answers { savingProjectIds.add(firstArg()) }
+        every { releaseSaving(any()) } answers { savingProjectIds -= firstArg<Int>() }
+    }
+
+    /** 곡으로 만들어 달라고 맡긴 프로젝트와 곡 이름. */
+    private val startedSaves = mutableListOf<Pair<Int, String?>>()
+    private var start = Result.success(Unit)
+    private val startMelodySave = mockk<StartMelodySave> {
+        every { start(any(), any()) } answers {
+            startedSaves += firstArg<Int>() to secondArg<String?>()
+            start
         }
     }
 
@@ -111,6 +127,10 @@ class ChordStudioViewModelTest {
         playbackController,
         FetchUnfinishedMelodyProjectsFlowUseCase(melodyProjectRepository),
         CreateMelodyProjectUseCase(melodyProjectRepository),
+        ReserveMelodySaveUseCase(melodyProjectRepository),
+        ReleaseMelodySaveUseCase(melodyProjectRepository),
+        startMelodySave,
+        notificationNotice = mockk(relaxed = true),
     )
 
     @Before
@@ -707,7 +727,7 @@ class ChordStudioViewModelTest {
     }
 
     @Test
-    fun `보낸 프로젝트는 빠르기와 소리와 음표가 마지막에 들은 그대로다`() = runTest(dispatcher) {
+    fun `저장한 것은 빠르기와 소리와 음표가 마지막에 들은 그대로고, 곡으로 만드는 일을 맡기면 화면을 닫는다`() = runTest(dispatcher) {
         val varied = ChordSample.Varied(
             ChordProgression(ChordKind.MAJOR),
             ChordVariation(pattern = ChordPattern.ALEATORIC, tempo = ChordTempo.FAST),
@@ -716,32 +736,68 @@ class ChordStudioViewModelTest {
         viewModel.sendIntent(ChordStudioIntent.OnSelectInstrument(MelodyInstrument.BASS))
         viewModel.sendIntent(ChordStudioIntent.OnClickSample(varied))
 
-        viewModel.sendIntent(ChordStudioIntent.OnClickSend(varied))
-        viewModel.sendIntent(ChordStudioIntent.OnConfirmSend("이름"))
+        viewModel.sendIntent(ChordStudioIntent.OnClickSave(varied))
+        viewModel.sendIntent(ChordStudioIntent.OnConfirmSave("이름"))
 
         assertEquals(listOf(playedScore), createdScores)
-        assertEquals(ChordStudioEvent.NavigateToMelodyEdit(PROJECT_ID), viewModel.eventFlow.first())
+        assertEquals(listOf(PROJECT_ID to "이름"), startedSaves)
+        // 맡긴 일이 끝나기 전에 가져오기 탭에서 또 저장하지 못한다.
+        assertEquals(setOf(PROJECT_ID), savingProjectIds)
+        viewModel.eventFlow.first { it == ChordStudioEvent.NavigateToBack }
     }
 
     @Test
-    fun `이름을 정하고 잇달아 눌러도 프로젝트는 하나만 생긴다`() {
+    fun `음표를 직접 고치러 가면 들은 그대로 프로젝트만 만들어 연다`() = runTest(dispatcher) {
         val viewModel = viewModel()
-        viewModel.sendIntent(ChordStudioIntent.OnClickSend(major))
+        viewModel.sendIntent(ChordStudioIntent.OnClickSample(major))
+        viewModel.sendIntent(ChordStudioIntent.OnClickSave(major))
 
-        repeat(2) { viewModel.sendIntent(ChordStudioIntent.OnConfirmSend("이름")) }
+        viewModel.sendIntent(ChordStudioIntent.OnClickEditNotes("이름"))
+
+        assertEquals(ChordStudioEvent.NavigateToMelodyEdit(PROJECT_ID), viewModel.eventFlow.first())
+        assertEquals(listOf(playedScore), createdScores)
+        assertTrue(startedSaves.isEmpty())
+    }
+
+    @Test
+    fun `이름을 정하고 잇달아 눌러도 프로젝트와 곡은 하나만 생긴다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnClickSave(major))
+
+        repeat(2) { viewModel.sendIntent(ChordStudioIntent.OnConfirmSave("이름")) }
+        viewModel.sendIntent(ChordStudioIntent.OnClickEditNotes("이름"))
 
         assertEquals(1, createdScores.size)
+        assertEquals(1, startedSaves.size)
     }
 
     @Test
-    fun `프로젝트를 만들지 못하면 옮겨 가지 않고 알린다`() = runTest(dispatcher) {
+    fun `프로젝트를 만들지 못하면 만들던 것을 둔 채 알린다`() = runTest(dispatcher) {
         creation = Result.failure(IllegalStateException())
         val viewModel = viewModel()
-        viewModel.sendIntent(ChordStudioIntent.OnClickSend(major))
+        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(ChordKind.MAJOR)))
+        val making = checkNotNull(viewModel.uiState.value.sampleToSave)
+        viewModel.sendIntent(ChordStudioIntent.OnClickSave(making))
 
-        viewModel.sendIntent(ChordStudioIntent.OnConfirmSend("이름"))
+        viewModel.sendIntent(ChordStudioIntent.OnConfirmSave("이름"))
 
         assertTrue(viewModel.eventFlow.first() is ChordStudioEvent.ShowToast)
+        assertTrue(startedSaves.isEmpty())
+        assertEquals(making, viewModel.uiState.value.sampleToSave)
+    }
+
+    @Test
+    fun `곡으로 만드는 일을 맡기지 못하면 프로젝트를 남기고, 거기서 다시 저장할 수 있게 풀어 둔다`() = runTest(dispatcher) {
+        start = Result.failure(IllegalStateException())
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnClickSave(major))
+
+        viewModel.sendIntent(ChordStudioIntent.OnConfirmSave("이름"))
+
+        assertEquals(1, createdScores.size)
+        assertTrue(savingProjectIds.isEmpty())
+        // 여기 남으면 다시 눌러 프로젝트가 둘 생긴다.
+        viewModel.eventFlow.first { it == ChordStudioEvent.NavigateToBack }
     }
 
     /** 마디마다 음이 하나씩 있는 3박 곡의 세 번째 마디. */
@@ -1074,13 +1130,13 @@ class ChordStudioViewModelTest {
     }
 
     @Test
-    fun `고른 멜로디는 들은 그대로 새 프로젝트로 보낸다`() {
+    fun `고른 멜로디는 들은 그대로 저장한다`() {
         val viewModel = viewModel()
         viewModel.chooseTuneOnExample()
         val sung = checkNotNull(viewModel.uiState.value.sung)
 
-        viewModel.sendIntent(ChordStudioIntent.OnClickSend(checkNotNull(viewModel.uiState.value.varied)))
-        viewModel.sendIntent(ChordStudioIntent.OnConfirmSend("이름"))
+        viewModel.sendIntent(ChordStudioIntent.OnClickSave(checkNotNull(viewModel.uiState.value.sampleToSave)))
+        viewModel.sendIntent(ChordStudioIntent.OnConfirmSave("이름"))
 
         assertEquals(listOf(playedScore), createdScores)
         assertTrue(createdScores.single().layers.any { it is MelodyNoteLayer && it.notes == sung.notes })
@@ -1302,14 +1358,14 @@ class ChordStudioViewModelTest {
     }
 
     @Test
-    fun `펼친 곡은 뒤쪽 구간부터 들었어도 처음부터 끝까지 들은 그대로 새 프로젝트로 보낸다`() {
+    fun `펼친 곡은 뒤쪽 구간부터 들었어도 처음부터 끝까지 들은 그대로 저장한다`() {
         val viewModel = viewModel()
         viewModel.startArranging()
         viewModel.sendIntent(ChordStudioIntent.OnToggleTechnique(ChordPattern.ALEATORIC))
         repeat(2) { viewModel.sendIntent(ChordStudioIntent.OnClickPart(it + 1)) }
 
-        viewModel.sendIntent(ChordStudioIntent.OnClickSend(checkNotNull(viewModel.uiState.value.arranged)))
-        viewModel.sendIntent(ChordStudioIntent.OnConfirmSend("이름"))
+        viewModel.sendIntent(ChordStudioIntent.OnClickSave(checkNotNull(viewModel.uiState.value.sampleToSave)))
+        viewModel.sendIntent(ChordStudioIntent.OnConfirmSave("이름"))
 
         assertEquals(listOf(playedScore), createdScores)
         assertEquals(viewModel.uiState.value.arranged?.parts?.map { it.song }, createdScores.single().chordSections.map { it.song })

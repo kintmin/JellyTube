@@ -35,7 +35,6 @@ internal fun ChordActionBar(data: ChordStudioUiState, sendIntent: (ChordStudioIn
     if (data.stage == Stage.CHOOSING_TUNE && varied.tune == null) return
     val placement = data.placement
     val sample = if (data.stage == Stage.ARRANGING) data.arranged ?: return else varied
-    val send = { sendIntent(ChordStudioIntent.OnClickSend(sample)) }
     val next = when (data.stage) {
         Stage.LINKING -> "변주하기" to Stage.VARYING
         Stage.VARYING -> when {
@@ -68,7 +67,6 @@ internal fun ChordActionBar(data: ChordStudioUiState, sendIntent: (ChordStudioIn
 
                 placement == null && next != null -> {
                     val (text, stage) = next
-                    SecondaryActionButton(text = SEND_TEXT, onClick = send)
                     BottomActionButton(
                         modifier = buttonModifier,
                         text = text,
@@ -76,7 +74,11 @@ internal fun ChordActionBar(data: ChordStudioUiState, sendIntent: (ChordStudioIn
                     )
                 }
 
-                placement == null -> BottomActionButton(modifier = buttonModifier, text = SEND_TEXT, onClick = send)
+                placement == null -> BottomActionButton(
+                    modifier = buttonModifier,
+                    text = "곡으로 저장",
+                    onClick = { data.sampleToSave?.let { sendIntent(ChordStudioIntent.OnClickSave(it)) } },
+                )
 
                 else -> {
                     next?.let { (text, stage) ->
@@ -93,8 +95,6 @@ internal fun ChordActionBar(data: ChordStudioUiState, sendIntent: (ChordStudioIn
         }
     }
 }
-
-private const val SEND_TEXT = "멜로디 만들기로 보내기"
 
 /** 목록 위에 떠 있어 바탕이 비치지 않아야 한다. */
 @Composable
