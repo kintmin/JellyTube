@@ -6,7 +6,9 @@ import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordStyle
+import com.kintmin.domain.chord_studio.model.ChordTechnique
 import com.kintmin.domain.chord_studio.model.ChordVariation
+import com.kintmin.domain.chord_studio.model.ChordVoicing
 import com.kintmin.domain.chord_studio.rule.example
 import com.kintmin.domain.chord_studio.rule.progressionOf
 import com.kintmin.musictheory.Chord
@@ -45,12 +47,12 @@ private val A = PitchName(PitchLetter.A)
 private fun exampleOf(name: String, term: String, vararg chords: Chord) =
     ChordExample(name, term, progressionOf(chords.toList()))
 
-/** [chords] 를 주지 않으면 [style] 의 예제를 [pattern] 으로 바꿔 친다. */
-private fun exampleOf(style: ChordStyle, pattern: ChordPattern, vararg chords: Chord) = ChordExample(
-    name = pattern.text.name,
-    term = pattern.text.term,
+/** [chords] 를 주지 않으면 [style] 의 예제를 [technique] 으로 바꿔 친다. */
+private fun exampleOf(style: ChordStyle, technique: ChordTechnique, vararg chords: Chord) = ChordExample(
+    name = technique.text.name,
+    term = technique.text.term,
     progression = if (chords.isEmpty()) style.example.progression else progressionOf(chords.toList()),
-    variation = ChordVariation(pattern = pattern, tempo = style.example.variation.tempo),
+    variation = ChordVariation(tempo = style.example.variation.tempo) + technique,
 )
 
 private val IN_BLUES = EmptyCombination(
@@ -89,11 +91,11 @@ private val EMPTY_COMBINATIONS: Map<Pair<ChordFeeling, ChordStyle>, EmptyCombina
     ),
     ChordFeeling.GRAND to ChordEra.ROMANTIC to EmptyCombination(
         "새 화음이 아니라 두께로 웅장해졌습니다. 차이콥스키의 피아노 협주곡 1번(1875)은 호른이 연 뒤 피아노가 평범한 3화음을 건반 전체에 겹쳐 칩니다.",
-        exampleOf(ChordEra.ROMANTIC, ChordPattern.OCTAVE_DOUBLING),
+        exampleOf(ChordEra.ROMANTIC, ChordVoicing.THICK),
     ),
     ChordFeeling.GRAND to ChordEra.CLASSICAL to EmptyCombination(
         "웅장한 화음이 따로 있지 않았습니다. 베토벤의 영웅 교향곡(1804)을 여는 두 번의 화음처럼 평범한 장3화음을 여러 옥타브에 겹쳤습니다.",
-        exampleOf(ChordEra.CLASSICAL, ChordPattern.OCTAVE_DOUBLING),
+        exampleOf(ChordEra.CLASSICAL, ChordVoicing.THICK),
     ),
     ChordFeeling.NOSTALGIC to ChordEra.CLASSICAL to EmptyCombination(
         "장조 곡의 전성기여서 그늘진 화음이 유행하지 않았습니다. 돌아갈 듯하다가 비켜 가는 거짓마침이 아쉬움을 남깁니다.",
@@ -152,7 +154,7 @@ private val EMPTY_COMBINATIONS: Map<Pair<ChordFeeling, ChordStyle>, EmptyCombina
     ),
     ChordFeeling.GRAND to ChordGenre.SOUL to EmptyCombination(
         "화음 종류는 그대로 두고, 관악기가 같은 음을 겹쳐 힘을 냅니다.",
-        exampleOf(ChordGenre.SOUL, ChordPattern.OCTAVE_DOUBLING),
+        exampleOf(ChordGenre.SOUL, ChordVoicing.THICK),
     ),
     ChordFeeling.STRANGE to ChordGenre.SOUL to EmptyCombination(
         "소울은 9화음과 11화음까지 부드럽게 쌓습니다. 더 낯선 화음은 재즈에 있습니다.",
@@ -164,7 +166,7 @@ private val EMPTY_COMBINATIONS: Map<Pair<ChordFeeling, ChordStyle>, EmptyCombina
     ChordFeeling.STRANGE to ChordGenre.BLUES to IN_BLUES,
     ChordFeeling.GRAND to ChordGenre.POP to EmptyCombination(
         "화음을 바꾸는 대신 같은 화음을 여러 옥타브에 겹쳐 후렴을 키웁니다.",
-        exampleOf(ChordGenre.POP, ChordPattern.OCTAVE_DOUBLING),
+        exampleOf(ChordGenre.POP, ChordVoicing.THICK),
     ),
     ChordFeeling.SCARY to ChordGenre.POP to IN_CHARTS,
     ChordFeeling.STRANGE to ChordGenre.POP to IN_CHARTS,

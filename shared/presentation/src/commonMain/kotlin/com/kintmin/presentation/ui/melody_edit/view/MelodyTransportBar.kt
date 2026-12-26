@@ -13,6 +13,7 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Merge
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -20,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -27,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.component.JellyTubeChipDefaults
 import com.kintmin.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.designsystem.theme.JellyTubeTheme
-import com.kintmin.domain.melody_studio.model.MelodyNote
+import com.kintmin.presentation.extension.beatLabelOf
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
 import com.kintmin.presentation.ui.karaoke_pitch.view.KaraokePitchPlayPauseButton
 import com.kintmin.presentation.ui.melody_edit.MelodyEditIntent
@@ -116,15 +118,25 @@ internal fun MelodyNoteToolRow(
     sendIntent: (MelodyEditIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val selectedCount = data.selectedNoteIndices.size
+    val scrollState = rememberScrollState()
+    // 간격을 고르느라 옆으로 밀어 두었으면 새로 나온 단추가 보이지 않는다.
+    LaunchedEffect(selectedCount > 1) { scrollState.animateScrollTo(0) }
     Row(
         modifier = modifier.padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
-            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+            modifier = Modifier.weight(1f).horizontalScroll(scrollState),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (selectedCount > 1) {
+                AssistChip(
+                    onClick = { sendIntent(MelodyEditIntent.OnClickVaryNotes) },
+                    label = { Text("음표 ${selectedCount}개 변주") },
+                )
+            }
             Text(text = "간격", style = MaterialTheme.typography.labelMedium)
             MelodyGrid.entries.forEach { grid ->
                 FilterChip(
@@ -135,14 +147,12 @@ internal fun MelodyNoteToolRow(
                 )
             }
         }
-        val selectedCount = data.selectedNoteIndices.size
-        val status = when {
-            selectedCount > 1 -> "음표 ${selectedCount}개"
-            data.openedLayer?.instrument?.isDrums == false -> "새 음표 ${beatLabelOf(data.newNoteLengthTick)}"
-            else -> null
-        }
-        if (status != null) {
-            Text(modifier = Modifier.padding(start = 8.dp), text = status, style = MaterialTheme.typography.labelMedium)
+        if (selectedCount <= 1 && data.openedLayer?.instrument?.isDrums == false) {
+            Text(
+                modifier = Modifier.padding(start = 8.dp),
+                text = "새 음표 ${beatLabelOf(data.score.beatsIn(data.newNoteLengthTick))}",
+                style = MaterialTheme.typography.labelMedium,
+            )
         }
         IconButton(
             onClick = { sendIntent(MelodyEditIntent.OnClickDuplicateNotes) },
@@ -185,9 +195,6 @@ internal fun MelodyAudioHint(data: MelodyEditUiState, modifier: Modifier = Modif
         color = JellyTubeTheme.colors.contentMuted,
     )
 }
-
-private fun beatLabelOf(tick: Int): String =
-    "${(tick.toDouble() / MelodyNote.TICKS_PER_BEAT).toString().removeSuffix(".0")}박"
 
 @Preview
 @Composable

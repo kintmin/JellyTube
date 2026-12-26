@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.chord_studio.text
 
+import com.kintmin.domain.chord_studio.model.ChordBassLine
 import com.kintmin.domain.chord_studio.model.ChordEra.BAROQUE
 import com.kintmin.domain.chord_studio.model.ChordEra.CLASSICAL
 import com.kintmin.domain.chord_studio.model.ChordEra.IMPRESSIONIST
@@ -16,6 +17,7 @@ import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordStyle
 import com.kintmin.domain.chord_studio.model.ChordSubstitution
 import com.kintmin.domain.chord_studio.model.ChordTechnique
+import com.kintmin.domain.chord_studio.model.ChordVoicing
 import com.kintmin.domain.chord_studio.model.ScaleChange
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.Scale
@@ -23,9 +25,54 @@ import com.kintmin.musictheory.Scale
 /** 변주하는 방법을 그 시대나 장르에 넣은 이유. */
 internal val ChordTechnique.styleReasons: Map<ChordStyle, String>
     get() = when (this) {
+        is ChordVoicing -> styleReasons
+        is ChordBassLine -> styleReasons
         is ChordPattern -> styleReasons
         is ScaleChange -> scale.styleReasons
         is ChordSubstitution -> styleReasons
+    }
+
+private val ChordVoicing.styleReasons: Map<ChordStyle, String>
+    get() = when (this) {
+        ChordVoicing.CLOSE -> emptyMap()
+        ChordVoicing.OPEN -> mapOf(
+            JAZZ to "재즈 피아노와 기타가 모아 친 화음에서 음 하나를 한 옥타브 내려(드롭 2) 벌립니다.",
+        )
+        ChordVoicing.SHELL -> mapOf(
+            JAZZ to "1940년대 비밥 피아니스트의 왼손이 근음에 3도나 7도만 더해 짚었습니다.",
+        )
+        ChordVoicing.WIDE -> mapOf(
+            ROMANTIC to "쇼팽의 연습곡 작품 10의 11번이 양손을 크게 벌려야 닿는 화음으로 이어집니다.",
+            JAZZ to "스트라이드 피아노의 왼손이 1도, 5도, 10도를 짚습니다.",
+            BALLAD to "느린 노래의 피아노 왼손이 이렇게 넓게 벌립니다.",
+        )
+        ChordVoicing.THICK -> mapOf(
+            CLASSICAL to "베토벤의 영웅 교향곡(1804)이 온 악기로 겹친 장3화음 두 번으로 시작합니다.",
+            ROMANTIC to "차이콥스키의 피아노 협주곡 1번(1875)에서 피아노가 건반 전체에 겹쳐 칩니다.",
+            SCREEN to "관현악이 같은 음을 겹쳐 큰 장면을 떠받칩니다.",
+        )
+        ChordVoicing.FOURTHS -> mapOf(
+            JAZZ to "매코이 타이너가 1960년대에 4도와 5도로 벌린 왼손으로 자리 잡게 했습니다.",
+        )
+        ChordVoicing.CLUSTER -> mapOf(
+            JAZZ to "빌 에번스가 1950년대 후반에 3도로 쌓는 대신 이웃한 음을 붙여 울렸습니다.",
+        )
+    }
+
+private val ChordBassLine.styleReasons: Map<ChordStyle, String>
+    get() = when (this) {
+        ChordBassLine.ROOT_AND_FIFTH -> mapOf(
+            JAZZ to "래그타임과 스트라이드 피아노의 왼손이 근음과 5도를 번갈아 짚습니다.",
+            POP to "컨트리와 포크 기타의 엄지가 이렇게 번갈아 튕깁니다.",
+        )
+        ChordBassLine.TENTHS -> mapOf(
+            ROMANTIC to "쇼팽의 녹턴에서 왼손이 낮은 음부터 10도 위까지 펼쳐 오릅니다.",
+            BALLAD to "느린 노래의 피아노 왼손이 즐겨 펼치는 모양입니다.",
+        )
+        ChordBassLine.WALKING -> mapOf(
+            JAZZ to "스윙 시대부터 베이스가 4분음표로 걸으며 화음을 이었습니다.",
+            BLUES to "부기우기 피아노의 왼손이 쉬지 않고 걷습니다.",
+        )
     }
 
 private val ChordPattern.styleReasons: Map<ChordStyle, String>
@@ -49,9 +96,6 @@ private val ChordPattern.styleReasons: Map<ChordStyle, String>
             POP to "건반이 같은 화음을 두드려 박을 이끕니다.",
             ROCK to "8분음표로 몰아치는 기타와 건반의 기본입니다.",
         )
-        ChordPattern.OPEN_VOICING -> mapOf(
-            JAZZ to "재즈 피아노와 기타가 익히는 드롭 2 배치입니다.",
-        )
         ChordPattern.PEDAL_POINT -> mapOf(
             BAROQUE to "바흐의 토카타 F장조(BWV 540)가 낮은 파를 붙잡은 채 시작합니다.",
             IMPRESSIONIST to "드뷔시의 돛(1909)은 낮은 시♭을 거의 끝까지 되풀이합니다.",
@@ -62,11 +106,6 @@ private val ChordPattern.styleReasons: Map<ChordStyle, String>
         )
         ChordPattern.CONTRARY_MOTION -> mapOf(
             BAROQUE to "푹스의 대위법 교본(1725)이 두 성부를 움직일 때 권한 길입니다.",
-        )
-        ChordPattern.OCTAVE_DOUBLING -> mapOf(
-            CLASSICAL to "베토벤의 영웅 교향곡(1804)이 온 악기로 겹친 장3화음 두 번으로 시작합니다.",
-            ROMANTIC to "차이콥스키의 피아노 협주곡 1번(1875)에서 피아노가 건반 전체에 겹쳐 칩니다.",
-            SCREEN to "관현악이 같은 음을 겹쳐 큰 장면을 떠받칩니다.",
         )
         ChordPattern.PASSING_TONES -> mapOf(
             BAROQUE to "푹스의 대위법 교본(1725)이 여린 박에 두라고 가르친 음입니다.",
@@ -107,14 +146,27 @@ private val ChordPattern.styleReasons: Map<ChordStyle, String>
         ChordPattern.CHACONNE -> mapOf(
             BAROQUE to "바흐의 바이올린 샤콘이 네 마디 틀을 250마디 넘게 되풀이하며 변주합니다.",
         )
-        ChordPattern.SYNCOPATION -> mapOf(
-            JAZZ to "래그타임의 당김음을 재즈가 이어받았습니다.",
+        ChordPattern.CALL_AND_RESPONSE -> mapOf(
+            BLUES to "블루스는 노래 한 줄이 끝날 때마다 기타나 하모니카가 받아 대답합니다.",
+            JAZZ to "빅밴드의 금관과 목관이 서로 묻고 답합니다.",
+            SOUL to "가스펠에서 선창하면 모두가 받던 것을 이어받았습니다.",
+        )
+        ChordPattern.OFF_BEAT -> mapOf(
+            JAZZ to "래그타임의 왼손이 박에는 베이스를, 박과 박 사이에는 화음을 짚습니다.",
             SOUL to "리듬 기타가 박 사이를 짧게 끊어 칩니다.",
+        )
+        ChordPattern.ANTICIPATION -> mapOf(
+            POP to "팝의 반주가 가장 흔히 쓰는 당김음입니다.",
+            ROCK to "밴드가 다음 화음을 한꺼번에 당겨 밀고 나갑니다.",
+            SOUL to "가스펠과 소울의 건반이 다음 마디를 미리 부릅니다.",
         )
         ChordPattern.SWING -> mapOf(
             JAZZ to "1935년 무렵 시작된 스윙 시대에 재즈의 걸음으로 자리 잡았습니다.",
             BLUES to "블루스의 셔플이 앞은 길게, 뒤는 짧게 칩니다.",
             SOUL to "모타운이 셔플 리듬을 즐겨 썼습니다.",
+        )
+        ChordPattern.CHARLESTON -> mapOf(
+            JAZZ to "제임스 P. 존슨의 Charleston(1923)에서 온 리듬입니다. 재즈 반주는 지금도 이 이름으로 부릅니다.",
         )
         ChordPattern.TRESILLO -> mapOf(
             POP to "저스틴 비버의 Sorry(2015)가 이 리듬으로 흐릅니다.",
@@ -132,9 +184,18 @@ private val ChordPattern.styleReasons: Map<ChordStyle, String>
             ROMANTIC to "쇼팽의 세 개의 새로운 연습곡(1839)에 이 리듬을 다루는 곡이 있습니다.",
             IMPRESSIONIST to "드뷔시의 아라베스크 1번(1891)이 셋잇단음을 고른 8분음표에 겹칩니다.",
         )
+        ChordPattern.FOUR_AGAINST_THREE -> mapOf(
+            ROMANTIC to "쇼팽의 즉흥환상곡(1834)에서 오른손이 넷을 치는 동안 왼손이 셋을 칩니다.",
+            ROCK to "더 내셔널의 Fake Empire(2007)를 여는 피아노가 이 리듬입니다.",
+        )
         ChordPattern.POLYMETER -> mapOf(
             MODERN to "스트라빈스키의 병사의 이야기(1918)가 가락과 저음을 다른 박자로 셉니다.",
             ROCK to "레드 제플린의 Kashmir(1975)에서 드럼이 넷으로 셀 때 리프는 셋으로 셉니다.",
+        )
+        ChordPattern.FIVE_FOUR -> mapOf(
+            ROMANTIC to "차이콥스키의 교향곡 6번(1893) 2악장이 다섯 박의 왈츠입니다.",
+            JAZZ to "데이브 브루벡 콰르텟의 Take Five(1959)가 셋과 둘로 묶은 다섯 박입니다.",
+            SCREEN to "미션 임파서블의 주제곡이 다섯 박으로 달립니다.",
         )
         ChordPattern.SEVEN_EIGHT -> mapOf(
             MODERN to "프로코피예프의 피아노 소나타 7번(1942)이 일곱 박으로 몰아치며 끝납니다.",
@@ -192,6 +253,10 @@ private val ChordPattern.styleReasons: Map<ChordStyle, String>
         )
         ChordPattern.HARMONIC_SERIES -> mapOf(
             MODERN to "그리제의 파르시엘(1975)이 트롬본의 낮은 미에 든 배음을 쌓습니다.",
+        )
+        ChordPattern.QUARTER_TONES -> mapOf(
+            MODERN to "아이브스의 사분음 소품 셋(1924)이 사분음 어긋나게 조율한 피아노 두 대로 울립니다.",
+            SCREEN to "사분음을 자주 쓰는 펜데레츠키의 히로시마 애가가 영화 칠드런 오브 맨(2006)에 흐릅니다.",
         )
         ChordPattern.TINTINNABULI -> mapOf(
             MODERN to "패르트의 알리나를 위하여(1976)가 이 기법의 첫 작품들 가운데 하나입니다.",

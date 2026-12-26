@@ -5,15 +5,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
+import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.presentation.ui.melody_edit.rowOf
 
 data class MelodyRollRow(val midi: Int, val label: String?, val isShaded: Boolean)
 
-private val PITCH_RANGE = 24..96
 private val BLACK_KEYS = setOf(1, 3, 6, 8, 10)
 
-private val PITCH_ROWS = PITCH_RANGE.reversed().map { midi ->
+private val PITCH_ROWS = MelodyNote.PITCH_RANGE.reversed().map { midi ->
     MelodyRollRow(
         midi = midi,
         label = if (midi % 12 == 0) "C${midi / 12 - 1}" else null,
@@ -67,6 +67,12 @@ class MelodyRollRowsState(
     }
 
     fun topOf(row: Int): Float = row * rowHeightPx - offsetPx
+
+    /** 건반 사이의 음은 두 줄에 걸친다. */
+    fun topOf(note: MelodyNote): Float = topOf(rowOf(note.midi)) - rowHeightPx * note.cents / 100
+
+    /** [y] 가 [note] 의 줄이나, 걸쳐 그린 자리에 드는가. */
+    fun isOn(note: MelodyNote, y: Float): Boolean = rowAt(y) == rowOf(note.midi) || y - topOf(note) in 0f..<rowHeightPx
 
     fun rowOf(midi: Int): Int = rows.rowOf(midi)
 

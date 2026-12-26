@@ -28,6 +28,14 @@ class MelodyScoreJsonTest {
     }
 
     @Test
+    fun `건반 사이의 음을 들은 높이 그대로 되읽는다`() {
+        val notes = listOf(MelodyNote(0, 480, 60, cents = 50), MelodyNote(480, 480, 82, cents = -31), MelodyNote(960, 480, 60))
+        val score = MelodyScore(layers = listOf(MelodyNoteLayer(MelodyInstrument.LEAD, notes)))
+
+        assertEquals(score, MelodyScoreJson.decode(MelodyScoreJson.encode(score)))
+    }
+
+    @Test
     fun `음원 레이어의 자리와 배치를 그대로 되읽는다`() {
         val timeline = AudioEditTimeline(
             originDurationMs = 3_000,

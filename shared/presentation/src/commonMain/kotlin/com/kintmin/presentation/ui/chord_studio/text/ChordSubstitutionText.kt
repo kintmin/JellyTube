@@ -3,6 +3,13 @@ package com.kintmin.presentation.ui.chord_studio.text
 import com.kintmin.domain.chord_studio.model.ChordSubstitution
 import com.kintmin.presentation.extension.ChordText
 
+/** 다음 화음 앞 한 곳에만 놓을 때 부르는 말. */
+internal val ChordSubstitution.approachText: ChordText
+    get() = when (this) {
+        ChordSubstitution.TRITONE_SUBSTITUTE -> text.copy(reason = "다음 화음보다 반음 위에 서서, 베이스가 반음 내려앉으며 풀립니다. 재즈가 즐겨 씁니다.")
+        else -> text.copy(reason = "다음 화음보다 5도 위에 서서, 베이스가 5도를 내려가며 풀립니다.")
+    }
+
 internal val ChordSubstitution.text: ChordText
     get() = when (this) {
         ChordSubstitution.SECONDARY_DOMINANT -> ChordText(
@@ -18,7 +25,7 @@ internal val ChordSubstitution.text: ChordText
         ChordSubstitution.REHARMONIZATION -> ChordText(
             name = "가락은 두고 화음 바꾸기",
             term = "리하모니제이션",
-            reason = "맨 위의 음은 그대로 두고 그 아래 화음을 갈아 끼웁니다.",
+            reason = "멜로디는 그대로 두고 그 음에 어울리는 다른 화음으로 갈아 끼웁니다. 멜로디가 없으면 맨 윗소리를 그대로 둡니다.",
         )
         ChordSubstitution.EXTENSION -> ChordText(
             name = "3도를 더 쌓기",
@@ -48,7 +55,7 @@ internal val ChordSubstitution.text: ChordText
         ChordSubstitution.CLUSTER -> ChordText(
             name = "2도로 뭉치기",
             term = "톤 클러스터",
-            reason = "화음의 꼭대기 음 둘레를 이웃한 음으로 채웁니다.",
+            reason = "화음의 꼭대기 음 아래를 이웃한 음으로 채웁니다.",
         )
         ChordSubstitution.POLYTONAL -> ChordText(
             name = "두 조를 겹치기",

@@ -3,6 +3,7 @@ package com.kintmin.presentation.ui.chord_studio.sample
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import com.kintmin.domain.chord_studio.model.ChordFeeling
+import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordStyle
 import com.kintmin.domain.chord_studio.rule.example
@@ -64,8 +65,8 @@ internal fun LazyListScope.chordSampleItems(
                 detail = if (group.isByRoot) text.name else data.detailOf(chord.kind),
                 isSounding = data.sounding?.sample == sample,
                 onClick = { sendIntent(ChordStudioIntent.OnClickSample(sample)) },
-                actionText = "화음 보기",
-                onClickAction = { sendIntent(ChordStudioIntent.OnClickShowChord(sample)) },
+                actionText = "시작",
+                onClickAction = { sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(chord))) },
             )
         }
     }

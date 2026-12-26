@@ -7,5 +7,8 @@ sealed interface ChordStudioEvent {
     data class Paste(val chords: ChordPerformance) : ChordStudioEvent
 
     data class NavigateToMelodyEdit(val projectId: Int) : ChordStudioEvent
+
+    /** 곡으로 저장하기 시작해, 여기서 더 할 일이 없다. */
+    data object NavigateToBack : ChordStudioEvent
     data class ShowToast(val message: String) : ChordStudioEvent
 }

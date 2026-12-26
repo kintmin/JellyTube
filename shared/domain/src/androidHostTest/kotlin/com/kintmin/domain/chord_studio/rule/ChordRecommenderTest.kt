@@ -6,6 +6,7 @@ import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordSubstitution
+import com.kintmin.domain.chord_studio.model.ChordVoicing
 import com.kintmin.domain.chord_studio.model.ScaleChange
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.ChordMove
@@ -50,7 +51,7 @@ class ChordRecommenderTest {
 
     @Test
     fun `시대는 쓰여 온 방식만으로는 붙이지 않는다`() {
-        val techniques = ChordPattern.entries + Scale.entries.map(::ScaleChange) + ChordSubstitution.entries
+        val techniques = ChordVoicing.entries + ChordPattern.entries + Scale.entries.map(::ScaleChange) + ChordSubstitution.entries
         val allStyles = ChordKind.entries.map { it to it.styles } +
             ChordMove.entries.map { it to it.styles.orEmpty() } +
             techniques.map { it to it.styles }

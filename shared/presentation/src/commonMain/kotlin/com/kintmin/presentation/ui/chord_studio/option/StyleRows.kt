@@ -2,6 +2,10 @@ package com.kintmin.presentation.ui.chord_studio.option
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.chord_studio.model.ChordEra
@@ -11,7 +15,12 @@ import com.kintmin.presentation.component.core.OptionChips
 import com.kintmin.presentation.component.core.OptionRow
 import com.kintmin.presentation.ui.chord_studio.text.label
 
-/** 시대와 장르 가운데 하나를 고르는 두 줄. */
+private enum class StyleAxis(val label: String, val styles: List<ChordStyle>) {
+    ERA("시대", ChordEra.entries),
+    GENRE("장르", ChordGenre.entries),
+}
+
+/** 시대와 장르는 한 번에 하나만 고르므로, 연 쪽의 것만 보인다. 둘 다 늘어놓으면 하나를 고를 때 다른 쪽이 까닭 없이 풀려 보인다. */
 @Composable
 internal fun StyleRows(
     selected: ChordStyle?,
@@ -19,31 +28,34 @@ internal fun StyleRows(
     onSelect: (ChordStyle?) -> Unit,
     countNoun: String = "화음",
 ) {
-    StyleRow("시대", allLabel = "모든 시대", ChordEra.entries, selected, countOf, countNoun, onSelect)
-    StyleRow("장르", allLabel = "모든 장르", ChordGenre.entries, selected, countOf, countNoun, onSelect)
-}
-
-@Composable
-private fun StyleRow(
-    title: String,
-    allLabel: String,
-    styles: List<ChordStyle>,
-    selected: ChordStyle?,
-    countOf: (ChordStyle) -> Int,
-    countNoun: String,
-    onSelect: (ChordStyle?) -> Unit,
-) {
-    val selectedHere = selected.takeIf { it in styles }
-    OptionRow(title = title) {
+    var openedAxis by rememberSaveable { mutableStateOf<StyleAxis?>(null) }
+    val axis = when (selected) {
+        is ChordEra -> StyleAxis.ERA
+        is ChordGenre -> StyleAxis.GENRE
+        null -> openedAxis
+    }
+    OptionRow(title = "스타일") {
         OptionChips(
-            options = listOf(null) + styles,
-            selected = selectedHere,
-            labelOf = { it?.label ?: allLabel },
-            countOf = { it?.let(countOf) },
-            countNoun = countNoun,
-            // 다른 줄을 골라 두었으면 여기는 이미 '모든' 이라, 그것을 눌러도 다른 줄이 풀리면 안 된다.
-            onSelect = { if (it != selectedHere) onSelect(it) },
+            options = listOf(null) + StyleAxis.entries,
+            selected = axis,
+            labelOf = { it?.label ?: "전체" },
+            onSelect = {
+                openedAxis = it
+                if (it != axis && selected != null) onSelect(null)
+            },
         )
+    }
+    if (axis != null) {
+        OptionRow(title = axis.label) {
+            OptionChips<ChordStyle?>(
+                options = axis.styles,
+                selected = selected,
+                labelOf = { it?.label.orEmpty() },
+                countOf = { it?.let(countOf) },
+                countNoun = countNoun,
+                onSelect = onSelect,
+            )
+        }
     }
 }
 
@@ -52,6 +64,7 @@ private fun StyleRow(
 private fun StyleRowsPreview() {
     JellyTubeTheme {
         Column {
+            StyleRows(selected = null, countOf = { 12 }, onSelect = {})
             StyleRows(selected = ChordGenre.JAZZ, countOf = { 12 }, onSelect = {})
         }
     }

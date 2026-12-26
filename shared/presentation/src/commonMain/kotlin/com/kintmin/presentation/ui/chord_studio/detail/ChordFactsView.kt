@@ -23,6 +23,7 @@ import com.kintmin.musictheory.PitchName
 import com.kintmin.presentation.ui.chord_studio.text.description
 import com.kintmin.presentation.extension.label
 import com.kintmin.presentation.extension.text
+import com.kintmin.presentation.ui.chord_studio.text.degree
 import com.kintmin.presentation.ui.chord_studio.text.label
 import com.kintmin.presentation.ui.chord_studio.text.styleReasons
 import com.kintmin.presentation.ui.chord_studio.text.text
@@ -66,6 +67,12 @@ private fun NotesFact(chord: Chord, label: String, value: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         ChordFact(modifier = Modifier.weight(1f), label = "구성음", value = chord.notes.joinToString { it.label })
         ChordFact(modifier = Modifier.weight(1f), label = label, value = value)
+    }
+    if (chord.isSlash) {
+        ChordFact(
+            label = "베이스",
+            value = "${chord.bass.label}. 근음 대신 ${chord.bassInterval.degree}를 맨 아래에 둔 분수 화음입니다.",
+        )
     }
 }
 

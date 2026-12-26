@@ -21,11 +21,11 @@ interface MelodyPlayer {
 
     fun pause()
 
-    /** 음 하나를 [releaseNote] 를 부를 때까지 낸다. 재생 중이면 재생을 끊는다. */
-    fun holdNote(instrument: MelodyInstrument, midi: Int)
+    /** 음 하나를 [releaseNote] 를 부를 때까지 낸다. 재생 중이면 재생을 끊는다. [pitch] 는 건반 번호고, 건반 사이의 음은 소수다. */
+    fun holdNote(instrument: MelodyInstrument, pitch: Double)
 
-    /** 내고 있는 음을 끊지 않고 [midi] 로 옮긴다. 내고 있지 않으면 아무 일도 없다. */
-    fun moveHeldNote(midi: Int)
+    /** 내고 있는 음을 끊지 않고 [pitch] 로 옮긴다. 내고 있지 않으면 아무 일도 없다. */
+    fun moveHeldNote(pitch: Double)
 
     /** 바로 불러도 짧게는 들린다. */
     fun releaseNote()

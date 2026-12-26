@@ -75,6 +75,7 @@ val ChordMove.impression: ChordImpression?
         ChordMove.MINOR_DECEPTIVE_CADENCE -> ChordImpression(listOf(STRANGE), CONVENTION)
         ChordMove.DOMINANT_CYCLE -> ChordImpression(listOf(TENSE), CONVENTION)
         ChordMove.BLUES_FIVE_TO_FOUR -> ChordImpression(listOf(TENSE), CONVENTION)
+        ChordMove.TWO_FIVE -> ChordImpression(listOf(TENSE), CONVENTION)
         ChordMove.MINOR_TWO_FIVE -> ChordImpression(listOf(TENSE), CONVENTION)
         ChordMove.HOME_DOMINANT -> ChordImpression(listOf(TENSE), CONVENTION)
         ChordMove.AUGMENTED_TO_MINOR -> ChordImpression(listOf(SAD), CONVENTION)

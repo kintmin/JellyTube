@@ -4,6 +4,8 @@ import com.kintmin.domain.chord_studio.model.ChordTechniqueGroup
 
 internal val ChordTechniqueGroup.title: String
     get() = when (this) {
+        ChordTechniqueGroup.VOICING -> "보이싱"
+        ChordTechniqueGroup.BASS -> "베이스"
         ChordTechniqueGroup.MOTION -> "움직임"
         ChordTechniqueGroup.ADD_AND_OMIT -> "음 더하고 빼기"
         ChordTechniqueGroup.ORDER_AND_TIME -> "순서와 시간"
@@ -16,7 +18,9 @@ internal val ChordTechniqueGroup.title: String
 
 internal val ChordTechniqueGroup.description: String
     get() = when (this) {
-        ChordTechniqueGroup.MOTION -> "같은 화음을 펼치고, 벌리고, 겹쳐 칩니다."
+        ChordTechniqueGroup.VOICING -> "같은 화음의 음을 어디에 놓을지 바꿉니다. 치는 방식과 겹쳐 씁니다."
+        ChordTechniqueGroup.BASS -> "맨 아래에서 짚는 음만 바꿉니다. 위에서 치는 방식은 그대로 두고 겹쳐 씁니다."
+        ChordTechniqueGroup.MOTION -> "같은 화음을 펼치고, 두드리고, 굴려 칩니다."
         ChordTechniqueGroup.ADD_AND_OMIT -> "화음에 없던 음을 끼우거나 있던 음을 뺍니다."
         ChordTechniqueGroup.ORDER_AND_TIME -> "같은 가락을 뒤집고, 늘이고 줄이고, 되풀이하며 키웁니다."
         ChordTechniqueGroup.RHYTHM -> "박을 나누고 묶는 방법을 바꿉니다."

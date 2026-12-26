@@ -50,7 +50,7 @@ internal class EarTestLine {
                     volume = if (melodyNotes.isEmpty()) 1f else CHORD_VOLUME_UNDER_MELODY,
                 ),
                 // 삼각파는 배음이 적어 높은 음도 날카롭지 않다.
-                MelodyNoteLayer(MelodyInstrument.BASS, melodyNotes.toList()),
+                MelodyNoteLayer(MelodyInstrument.PURE_LEAD, melodyNotes.toList()),
             ).filter { it.hasSound },
         )
 

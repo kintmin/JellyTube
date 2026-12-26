@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.animation.PlaybackPollingEffect
 import com.kintmin.presentation.component.PlaybackToggleButton
 import com.kintmin.presentation.component.artwork.artworkBackdropFallback
+import com.kintmin.presentation.component.core.PlaybackSliderView
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
 import com.kintmin.presentation.platform.rememberToaster
@@ -89,7 +90,6 @@ import com.kintmin.presentation.ui.player_detail.artwork.isFor
 import com.kintmin.presentation.ui.player_detail.artwork.isInstant
 import com.kintmin.presentation.ui.player_detail.artwork.rememberPlayerArtwork
 import com.kintmin.presentation.ui.player_detail.control.PLAYBACK_VALUE_WIDTH
-import com.kintmin.presentation.ui.player_detail.control.PlaybackSliderView
 import com.kintmin.presentation.ui.player_detail.control.PlaybackValueView
 import com.kintmin.presentation.ui.player_detail.control.RepeatRangeMarkView
 import com.kintmin.presentation.ui.player_detail.dialog.PlaybackPitchDialog

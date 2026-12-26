@@ -11,6 +11,7 @@ import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.ChordMove
 import com.kintmin.musictheory.ChordQuality
 import com.kintmin.musictheory.PitchName
+import com.kintmin.musictheory.Tonality
 
 /**
  * [progression] 뒤에 올 수 있는 화음. 이름 붙은 길로 닿는 화음에, 나머지 종류를 앞 화음에서 가장 부드럽게 이어지는 자리에 하나씩
@@ -39,18 +40,23 @@ fun recommendNextChords(progression: ChordProgression, melody: HeardMelody? = nu
         )
 }
 
-/** null 은 가리지 않는다는 뜻이다. 고른 것이 없으면 이름 붙은 길과 [melody] 에 어울리는 3화음을 모두 앞에 둔다. */
-fun List<LinkedChord>.arrangedFor(feeling: ChordFeeling?, style: ChordStyle?, melody: HeardMelody? = null): NextChords {
-    val isFamiliar = { next: LinkedChord ->
-        next.move != null || (melody != null && next.chord.kind in TRIAD_KINDS && next.chord.suits(melody))
-    }
-    val (matching, others) = partition { next ->
-        if (feeling == null && style == null) {
-            isFamiliar(next)
-        } else {
-            (feeling == null || feeling in next.impression.feelings) && (style == null || style in next.styles)
-        }
-    }
+/** null 은 가리지 않는다는 뜻이다. */
+fun LinkedChord.matches(feeling: ChordFeeling?, style: ChordStyle?): Boolean =
+    (feeling == null || feeling in impression.feelings) && (style == null || style in styles)
+
+/** 고른 것이 없으면 이름 붙은 길과 [melody] 에 어울리는 3화음을 모두 앞에 둔다. */
+fun List<LinkedChord>.arrangedFor(feeling: ChordFeeling?, style: ChordStyle?, melody: HeardMelody? = null): NextChords =
+    arranged(feeling, style) { it.isFamiliarWith(melody) }
+
+internal fun LinkedChord.isFamiliarWith(melody: HeardMelody?): Boolean =
+    move != null || (melody != null && chord.kind in TRIAD_KINDS && chord.suits(melody))
+
+internal inline fun List<LinkedChord>.arranged(
+    feeling: ChordFeeling?,
+    style: ChordStyle?,
+    isFamiliar: (LinkedChord) -> Boolean,
+): NextChords {
+    val (matching, others) = partition { if (feeling == null && style == null) isFamiliar(it) else it.matches(feeling, style) }
     return NextChords(matching, others.filter(isFamiliar))
 }
 
@@ -89,7 +95,7 @@ private fun ChordKind.placedAfter(previous: Chord, named: List<LinkedChord>, byM
 }
 
 /** 새로 울리는 음이 없거나 같은 근음 위에 음만 더한 것은 다음 화음으로 넘어간 것으로 들리지 않는다. */
-private fun Chord.isMoveFrom(previous: Chord): Boolean {
+internal fun Chord.isMoveFrom(previous: Chord): Boolean {
     val hasNewNote = !previous.pitchClasses.containsAll(pitchClasses)
     val isStacked = root.pitchClass == previous.root.pitchClass && pitchClasses.containsAll(previous.pitchClasses)
     return hasNewNote && !isStacked
@@ -104,13 +110,21 @@ private class Step(from: Chord, to: Chord) : Comparable<Step> {
 }
 
 /** [chords] 를 [preceding] 뒤에 차례로 잇는다. 넘어가는 길에 이름이 있으면 함께 담는다. */
-fun progressionOf(chords: List<Chord>, preceding: List<Chord> = emptyList()): ChordProgression = ChordProgression(
-    links = chords.mapIndexed { index, chord ->
-        val before = preceding + chords.take(index)
-        val move = ChordMove.entries.takeIf { before.isNotEmpty() }?.firstOrNull { move ->
-            move.nextOf(before).any { it.isEnharmonicWith(chord) }
-        }
-        LinkedChord(chord, move)
-    },
-    preceding = preceding,
-)
+fun progressionOf(
+    chords: List<Chord>,
+    preceding: List<Chord> = emptyList(),
+    tonality: Tonality? = null,
+): ChordProgression = ChordProgression(chords.map { LinkedChord(it, move = null) }, preceding, tonality).withMoves()
+
+/** 화음은 그대로 두고 [preceding] 에 이어지게 한 것. */
+fun ChordProgression.after(preceding: List<Chord>): ChordProgression =
+    if (preceding == this.preceding) this else copy(preceding = preceding).withMoves()
+
+/** 넘어가는 길의 이름을 앞 화음에 맞춰 다시 찾은 것. */
+internal fun ChordProgression.withMoves(): ChordProgression =
+    copy(links = links.mapIndexed { index, link -> link.copy(move = link.chord.moveAfter(preceding + chords.take(index))) })
+
+/** [before] 뒤에서 이 화음으로 넘어오는 길. */
+internal fun Chord.moveAfter(before: List<Chord>): ChordMove? = ChordMove.entries.takeIf { before.isNotEmpty() }?.firstOrNull { move ->
+    move.nextOf(before).any { it.isEnharmonicWith(this) }
+}

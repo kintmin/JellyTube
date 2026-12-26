@@ -1,11 +1,39 @@
 package com.kintmin.presentation.ui.chord_studio.text
 
+import com.kintmin.domain.chord_studio.model.ChordDynamics
 import com.kintmin.domain.chord_studio.model.ChordEra
 import com.kintmin.domain.chord_studio.model.ChordEvidence
 import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordStyle
 import com.kintmin.domain.chord_studio.model.ChordTempo
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.BassMotion
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.LinkingUnit
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
+
+internal val StartingPoint.label: String
+    get() = when (this) {
+        StartingPoint.THEME -> "테마부터"
+        StartingPoint.CHORD -> "화음부터"
+    }
+
+internal val LinkingUnit.label: String
+    get() = when (this) {
+        LinkingUnit.CHORD -> "하나씩"
+        LinkingUnit.PHRASE -> "넷씩"
+    }
+
+internal val BassMotion.label: String
+    get() = when (this) {
+        BassMotion.ROOT -> "근음만"
+        BassMotion.SMOOTH -> "부드럽게 잇기"
+    }
+
+internal val BassMotion.description: String
+    get() = when (this) {
+        BassMotion.ROOT -> "베이스가 화음마다 근음을 짚습니다."
+        BassMotion.SMOOTH -> "가운데 몇 군데에서 근음 대신 다른 음을 짚어, 베이스를 한 걸음씩 잇습니다."
+    }
 
 internal val ChordFeeling?.label: String
     get() = when (this) {
@@ -58,6 +86,14 @@ internal val ChordTempo.label: String
         ChordTempo.RELAXED -> "여유롭게"
         ChordTempo.MODERATE -> "보통"
         ChordTempo.FAST -> "빠르게"
+        ChordTempo.VERY_FAST -> "아주 빠르게"
+    }
+
+internal val ChordDynamics.label: String
+    get() = when (this) {
+        ChordDynamics.SOFT -> "여리게"
+        ChordDynamics.NORMAL -> "보통"
+        ChordDynamics.LOUD -> "세게"
     }
 
 internal val ChordEvidence.label: String
