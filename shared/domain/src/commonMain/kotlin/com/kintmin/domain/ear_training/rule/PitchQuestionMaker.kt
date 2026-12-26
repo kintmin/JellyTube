@@ -19,6 +19,12 @@ private val TRIADS = listOf(ChordKind.MAJOR, ChordKind.MINOR, ChordKind.DIMINISH
 fun nextPitchQuestion(test: PitchTest, tonality: Tonality, previous: PitchQuestion?, random: Random = Random): PitchQuestion =
     if (test.isRelative) relativeQuestion(test, tonality, previous, random) else absoluteQuestion(test, previous, random)
 
+/** 앞 문제 [previous] 와 으뜸음의 높이는 같고 음이 다른 다음 문제. */
+fun nextPitchQuestionInKeyOf(previous: PitchQuestion, random: Random = Random): PitchQuestion {
+    val next = nextPitchQuestion(previous.test, previous.tonality, previous, random)
+    return next.copy(doMidi = previous.doMidi, midis = next.midis.map { it - next.doMidi + previous.doMidi })
+}
+
 private fun absoluteQuestion(test: PitchTest, previous: PitchQuestion?, random: Random): PitchQuestion {
     val previousLowest = previous?.midis?.first()
     // 음을 먼저 뽑아야 자리가 많이 남은 음이 더 자주 나오지 않는다.

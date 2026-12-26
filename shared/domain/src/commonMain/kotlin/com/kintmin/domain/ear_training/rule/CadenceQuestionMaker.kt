@@ -84,6 +84,34 @@ fun nextCadenceQuestion(
     )
 }
 
+/**
+ * 장조의 으뜸화음에서 시작하는 세 화음의 끝맺음. 앞 문제 [previous] 와 으뜸음의 높이가 다르다. 가장 높은 끝음은 [choices] 의
+ * 끝맺음마다 같아, 그 음만 듣고 고를 수 없다. 그래서 끝 화음에 함께 든 음이 없는 반마침과 거짓마침은 같이 넘길 수 없다.
+ */
+fun nextThreeChordCadenceQuestion(
+    choices: List<Cadence>,
+    previous: CadenceQuestion?,
+    random: Random = Random,
+): CadenceQuestion {
+    val tonicMidi = DO_RANGE.filter { it != previous?.tonicMidi }.random(random)
+    val startsHigh = random.nextBoolean()
+    val third = Tonality.MAJOR.scale.degrees[2].semitones
+    val lastTop = when {
+        Cadence.HALF in choices -> FIFTH
+        Cadence.DECEPTIVE in choices -> third
+        else -> listOf(third, FIFTH).random(random)
+    }
+    return CadenceQuestion(
+        tonality = Tonality.MAJOR,
+        tonicMidi = tonicMidi,
+        answer = choices.random(random),
+        phrases = choices.associateWith { cadence ->
+            val chords = listOf(ONE) + cadence.chords(Tonality.MAJOR, beforeHalf = FOUR)
+            CadencePhrase(chords, voicingsOf(tonicMidi, chords.map { it.tones }, startsHigh, lastTop))
+        },
+    )
+}
+
 private fun Cadence.chords(tonality: Tonality, beforeHalf: ProgressionChord): List<ProgressionChord> {
     val isMinor = tonality == Tonality.MINOR
     val tonic = if (isMinor) MINOR_KEY_ONE else ONE

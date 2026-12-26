@@ -5,6 +5,19 @@ import com.kintmin.musictheory.ChordKind
 /** 과가 묻는 것. 소리는 음감 테스트의 그 난이도처럼 내고, 보기를 따로 정한 것은 답이 그 안에서만 나온다. */
 sealed interface LessonQuestions {
 
+    /** 이것을 묻는 아케이드의 게임. 아케이드에서 묻지 않으면 null 이다. */
+    val game: ArcadeGame?
+        get() = when (this) {
+            is ChordKinds -> ArcadeGame.CHORD_KIND
+            is Intervals -> ArcadeGame.INTERVAL
+            is Cadences, is ThreeChordCadences -> ArcadeGame.CADENCE
+            is MelodyVariations -> ArcadeGame.MELODY_VARIATION
+            is Meters -> ArcadeGame.METER
+            is Pitches -> ArcadeGame.PITCH
+            is MelodyChords -> ArcadeGame.MELODY_CHORD
+            is BassLines, is Progressions, is Rhythms, is MelodyDictations -> null
+        }
+
     data class Intervals(val level: EarTestLevel, val choices: List<EarInterval>) : LessonQuestions
 
     data class ChordKinds(val choices: List<ChordKind>) : LessonQuestions
@@ -12,6 +25,9 @@ sealed interface LessonQuestions {
     data class Pitches(val test: PitchTest, val tonality: Tonality) : LessonQuestions
 
     data class Cadences(val level: EarTestLevel, val tonality: Tonality) : LessonQuestions
+
+    /** 으뜸화음에서 시작하는 세 화음이 어떻게 끝났는지. */
+    data class ThreeChordCadences(val choices: List<Cadence>) : LessonQuestions
 
     data class BassLines(val tonality: Tonality) : LessonQuestions
 

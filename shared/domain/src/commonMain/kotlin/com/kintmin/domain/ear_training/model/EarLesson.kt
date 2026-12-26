@@ -30,6 +30,7 @@ import com.kintmin.domain.ear_training.model.LessonQuestions.Meters
 import com.kintmin.domain.ear_training.model.LessonQuestions.Pitches
 import com.kintmin.domain.ear_training.model.LessonQuestions.Progressions
 import com.kintmin.domain.ear_training.model.LessonQuestions.Rhythms
+import com.kintmin.domain.ear_training.model.LessonQuestions.ThreeChordCadences
 import com.kintmin.domain.ear_training.model.Tonality.MAJOR
 import com.kintmin.domain.ear_training.model.Tonality.MINOR
 import com.kintmin.musictheory.ChordKind
@@ -79,6 +80,7 @@ enum class EarLesson(val stage: Int, val track: EarLessonTrack, val questions: L
     INTERVAL_SECOND(3, INTERVAL, Intervals(INTERMEDIATE, EarInterval.entries - TRITONE - MINOR_SEVENTH - MAJOR_SEVENTH)),
     CHORD_DOMINANT_SEVENTH(3, CHORD, ChordKinds(MAJOR_AND_MINOR + ChordKind.DOMINANT_7)),
     CHORD_DIMINISHED_SEVENTH(3, CHORD, ChordKinds(MAJOR_AND_MINOR + ChordKind.DOMINANT_7 + ChordKind.DIMINISHED_7)),
+    THREE_CHORDS(3, HARMONY, ThreeChordCadences(listOf(Cadence.AUTHENTIC, Cadence.PLAGAL))),
     CADENCE_HALF(3, HARMONY, Cadences(BEGINNER, MAJOR)),
     RHYTHM_SIXTEENTH(3, RHYTHM, Rhythms(RhythmTest.DRUMS, INTERMEDIATE)),
     DICTATION_LEAP(3, MELODY, MelodyDictations(INTERMEDIATE, MAJOR)),
@@ -92,6 +94,7 @@ enum class EarLesson(val stage: Int, val track: EarLessonTrack, val questions: L
         ChordKinds(MAJOR_AND_MINOR + ChordKind.DIMINISHED + ChordKind.AUGMENTED + ChordKind.SUS_4),
     ),
     DEGREE_CHORD(4, DEGREE, Pitches(PitchTest.RELATIVE_CHORD, MAJOR)),
+    THREE_CHORDS_HALF(4, HARMONY, ThreeChordCadences(listOf(Cadence.AUTHENTIC, Cadence.PLAGAL, Cadence.HALF))),
     CADENCE_DECEPTIVE(4, HARMONY, Cadences(INTERMEDIATE, MAJOR)),
     BASS_LINE(4, HARMONY, BassLines(MAJOR)),
     PROGRESSION_PRIMARY(4, HARMONY, Progressions(MAJOR, known = emptyList(), added = PRIMARY_CHORDS)),
