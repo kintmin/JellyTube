@@ -1,5 +1,6 @@
 package com.kintmin.domain.device_transfer.rule
 
+import com.kintmin.domain.device_transfer.model.MigrationAnsweredQuestion
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationEditProject
@@ -39,6 +40,9 @@ class MigrationScopesTest {
         editProjects = listOf(MigrationEditProject(101, "{}"), MigrationEditProject(103, "{}")),
         steps = listOf(MigrationStep(1L, 10L)),
         karaokePitches = listOf(MigrationKaraokePitch(101, "a"), MigrationKaraokePitch(103, "c")),
+        answeredQuestions = listOf(
+            MigrationAnsweredQuestion(20, 10, "ARCADE_MIX", "CHORD_TRIAD", "MAJOR,MINOR", "MAJOR", "MINOR", 1_500),
+        ),
     )
 
     @Test
@@ -69,6 +73,16 @@ class MigrationScopesTest {
         assertEquals(listOf(101), narrowed.audioMedias.map { it.id })
         assertEquals(listOf(MigrationTrack(4, 101, 1)), narrowed.tracks)
         assertEquals(emptyList<MigrationStep>(), narrowed.steps)
+    }
+
+    @Test
+    fun `답한 문제는 비밀을 빼더라도 기기를 옮길 때만 따라간다`() {
+        fun answeredIn(scope: MigrationScope) = MigrationScopes.narrow(snapshot, scope).answeredQuestions
+
+        assertEquals(snapshot.answeredQuestions, answeredIn(MigrationScope.Everything(includesSecret = true)))
+        assertEquals(snapshot.answeredQuestions, answeredIn(MigrationScope.Everything(includesSecret = false)))
+        assertTrue(answeredIn(MigrationScope.Playlists(setOf(4))).isEmpty())
+        assertTrue(answeredIn(MigrationScope.AudioMedias(setOf(101))).isEmpty())
     }
 
     @Test

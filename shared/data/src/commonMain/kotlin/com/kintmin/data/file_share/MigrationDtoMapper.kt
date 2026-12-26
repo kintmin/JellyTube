@@ -1,5 +1,6 @@
 package com.kintmin.data.file_share
 
+import com.kintmin.domain.device_transfer.model.MigrationAnsweredQuestion
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationDownloadSettings
@@ -18,6 +19,7 @@ import com.kintmin.domain.device_transfer.model.MigrationTrack
 import com.kintmin.domain.listen_history.model.ListenStartReason
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.fileshare.FileShareConstants
+import com.kintmin.fileshare.MigrationAnsweredQuestionDto
 import com.kintmin.fileshare.MigrationAudioMediaDto
 import com.kintmin.fileshare.MigrationDownloadSettingsDto
 import com.kintmin.fileshare.MigrationEditProjectDto
@@ -69,6 +71,7 @@ fun MigrationSnapshot.toDto() = MigrationSnapshotDto(
             isSecret = it.isSecret,
         )
     },
+    answeredQuestions = answeredQuestions.map { it.toDto() },
 )
 
 fun MigrationSnapshotDto.toDomain() = MigrationSnapshot(
@@ -90,11 +93,34 @@ fun MigrationSnapshotDto.toDomain() = MigrationSnapshot(
             isSecret = it.isSecret,
         )
     },
+    answeredQuestions = answeredQuestions.map { it.toDomain() },
 )
 
 /** 모르는 값은 버리지 않고 가장 흔한 것으로 읽는다. 기록 자체(횟수·시간)가 더 중하다. */
 internal fun String.toListenStartReason(): ListenStartReason =
     runCatching { ListenStartReason.valueOf(this) }.getOrDefault(ListenStartReason.USER_SELECTED)
+
+private fun MigrationAnsweredQuestion.toDto() = MigrationAnsweredQuestionDto(
+    answeredAtMillis = answeredAtMillis,
+    sessionStartedAtMillis = sessionStartedAtMillis,
+    mode = mode,
+    lesson = lesson,
+    choices = choices,
+    answer = answer,
+    chosen = chosen,
+    elapsedMillis = elapsedMillis,
+)
+
+private fun MigrationAnsweredQuestionDto.toDomain() = MigrationAnsweredQuestion(
+    answeredAtMillis = answeredAtMillis,
+    sessionStartedAtMillis = sessionStartedAtMillis,
+    mode = mode,
+    lesson = lesson,
+    choices = choices,
+    answer = answer,
+    chosen = chosen,
+    elapsedMillis = elapsedMillis,
+)
 
 private fun MigrationThumbnailEdit.toDto() = MigrationThumbnailEditDto(
     targetId = targetId,

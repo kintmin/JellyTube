@@ -1,6 +1,7 @@
 package com.kintmin.data.local_db.mapper
 
 import com.kintmin.data.file_share.toListenStartReason
+import com.kintmin.data.local_db.model.AnsweredQuestionEntity
 import com.kintmin.data.local_db.model.AudioEditProjectEntity
 import com.kintmin.data.local_db.model.AudioMediaEntity
 import com.kintmin.data.local_db.model.KaraokePitchEntity
@@ -8,6 +9,7 @@ import com.kintmin.data.local_db.model.ListenEventEntity
 import com.kintmin.data.local_db.model.PlaylistEntity
 import com.kintmin.data.local_db.model.PlaylistTrackEntity
 import com.kintmin.data.local_db.model.StepEntity
+import com.kintmin.domain.device_transfer.model.MigrationAnsweredQuestion
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationEditProject
@@ -66,6 +68,17 @@ internal fun ListenEventEntity.toMigration() = MigrationListenEvent(
     listenedMillis = listenedMs,
     startReason = startReason.toListenStartReason(),
     isSecret = isSecret,
+)
+
+internal fun AnsweredQuestionEntity.toMigration() = MigrationAnsweredQuestion(
+    answeredAtMillis = answeredAt,
+    sessionStartedAtMillis = sessionStartedAt,
+    mode = mode,
+    lesson = lesson,
+    choices = choices,
+    answer = answer,
+    chosen = chosen,
+    elapsedMillis = elapsedMs,
 )
 
 internal fun AudioEditProjectEntity.toMigration() = MigrationEditProject(

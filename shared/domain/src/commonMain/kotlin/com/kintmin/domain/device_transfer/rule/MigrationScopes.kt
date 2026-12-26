@@ -50,6 +50,8 @@ object MigrationScopes {
                 scope.includesSecret -> snapshot.listenEvents
                 else -> snapshot.listenEvents.filterNot { it.isSecret }
             },
+            // 답한 문제도 그렇다. 남이 맞힌 문제로 내 기록이 자라면 안 된다.
+            answeredQuestions = if (scope is MigrationScope.Everything) snapshot.answeredQuestions else emptyList(),
         )
     }
 

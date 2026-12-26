@@ -1,5 +1,6 @@
 package com.kintmin.domain.device_transfer.rule
 
+import com.kintmin.domain.device_transfer.model.MigrationAnsweredQuestion
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationChoice
@@ -328,6 +329,20 @@ class MigrationPlannerTest {
         val plan = MigrationPlanner.plan(source, snapshot(playlists = targetSystem))
 
         assertEquals(listOf(102), plan.editProjects.map { it.audioMediaId })
+    }
+
+    @Test
+    fun `답한 문제는 이 앱이 모르는 과의 것까지 모두 계획에 실린다`() {
+        val source = snapshot(playlists = sourceSystem).copy(
+            answeredQuestions = listOf(
+                MigrationAnsweredQuestion(20, 10, "ARCADE_MIX", "CHORD_TRIAD", "MAJOR,MINOR", "MAJOR", "MINOR", 1_500),
+                MigrationAnsweredQuestion(30, 10, "SOMETHING_NEW", "SOMETHING_NEW", "A,B", "A", "A", 900),
+            ),
+        )
+
+        val plan = MigrationPlanner.plan(source, snapshot(playlists = targetSystem))
+
+        assertEquals(source.answeredQuestions, plan.answeredQuestions)
     }
 
     @Test

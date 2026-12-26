@@ -4,6 +4,7 @@ import androidx.room.deferredTransaction
 import androidx.room.immediateTransaction
 import androidx.room.useReaderConnection
 import androidx.room.useWriterConnection
+import com.kintmin.data.local_db.dao.AnsweredQuestionDao
 import com.kintmin.data.local_db.dao.AudioEditProjectDao
 import com.kintmin.data.local_db.dao.KaraokePitchDao
 import com.kintmin.data.local_db.dao.AudioMediaDao
@@ -16,6 +17,7 @@ import com.kintmin.data.local_db.dao.ThumbnailEditProjectDao
 import com.kintmin.data.local_db.mapper.toMigration
 import com.kintmin.data.local_db.mapper.toThumbnailImageFileNames
 import com.kintmin.data.local_db.database.JellyTubeDatabase
+import com.kintmin.data.local_db.model.AnsweredQuestionEntity
 import com.kintmin.data.local_db.model.AudioEditProjectEntity
 import com.kintmin.data.local_db.model.KaraokePitchEntity
 import com.kintmin.data.local_db.model.AudioMediaEntity
@@ -47,6 +49,7 @@ class AudioMediaFacade constructor(
     private val karaokePitchDao: KaraokePitchDao,
     private val listenEventDao: ListenEventDao,
     private val melodyProjectDao: MelodyProjectDao,
+    private val answeredQuestionDao: AnsweredQuestionDao,
 ) {
 
     /** 여러 테이블을 한 읽기 트랜잭션에서 읽는다. 따로 읽으면 사이에 끼어든 쓰기로 소속이 없는 곡을 가리킬 수 있다. */
@@ -61,6 +64,7 @@ class AudioMediaFacade constructor(
                     karaokePitches = karaokePitchDao.getAll().map { it.toMigration() },
                     steps = stepDao.getAll().map { it.toMigration() },
                     listenEvents = listenEventDao.getAll().map { it.toMigration() },
+                    answeredQuestions = answeredQuestionDao.getAll().map { it.toMigration() },
                     audioMediaThumbnailEdits = thumbnailEditProjectDao.getAllForAudioMedia().map {
                         MigrationThumbnailEdit(
                             targetId = it.audioMediaId,
@@ -223,6 +227,20 @@ class AudioMediaFacade constructor(
                 }
                 stepDao.insertAllIgnoringExisting(
                     plan.steps.map { StepEntity(rawCreatedTime = it.createdTimeMillis, stepSensor = it.stepSensor) }
+                )
+                answeredQuestionDao.insertAllIgnoringExisting(
+                    plan.answeredQuestions.map { question ->
+                        AnsweredQuestionEntity(
+                            answeredAt = question.answeredAtMillis,
+                            sessionStartedAt = question.sessionStartedAtMillis,
+                            mode = question.mode,
+                            lesson = question.lesson,
+                            choices = question.choices,
+                            answer = question.answer,
+                            chosen = question.chosen,
+                            elapsedMs = question.elapsedMillis,
+                        )
+                    }
                 )
                 if (plan.listenEvents.isNotEmpty()) {
                     val events = plan.listenEvents.map { event ->

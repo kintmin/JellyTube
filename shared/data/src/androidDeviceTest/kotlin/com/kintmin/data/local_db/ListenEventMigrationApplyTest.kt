@@ -50,6 +50,7 @@ class ListenEventMigrationApplyTest {
             karaokePitchDao = db.karaokePitchDao(),
             listenEventDao = db.listenEventDao(),
             melodyProjectDao = db.melodyProjectDao(),
+            answeredQuestionDao = db.answeredQuestionDao(),
         )
     }
 

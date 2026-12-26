@@ -5,6 +5,7 @@ import androidx.room.ConstructedBy
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
+import com.kintmin.data.local_db.dao.AnsweredQuestionDao
 import com.kintmin.data.local_db.dao.AudioEditProjectDao
 import com.kintmin.data.local_db.dao.AudioMediaDao
 import com.kintmin.data.local_db.dao.KaraokePitchDao
@@ -28,9 +29,10 @@ import com.kintmin.data.local_db.model.*
         KaraokePitchEntity::class,
         ListenEventEntity::class,
         MelodyProjectEntity::class,
+        AnsweredQuestionEntity::class,
     ],
     exportSchema = true,
-    version = 16,
+    version = 17,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -62,6 +64,8 @@ import com.kintmin.data.local_db.model.*
         AutoMigration(from = 14, to = 15),
         // 15 -> 16: 멜로디 프로젝트를 담는 MELODY_PROJECT 테이블 추가(완성한 곡 삭제 시 SET NULL)
         AutoMigration(from = 15, to = 16),
+        // 16 -> 17: 뮤직랩에서 답한 문제를 담는 ANSWERED_QUESTION 테이블 추가
+        AutoMigration(from = 16, to = 17),
     ],
 )
 @ConstructedBy(JellyTubeDatabaseConstructor::class)
@@ -76,6 +80,7 @@ abstract class JellyTubeDatabase : RoomDatabase() {
     abstract fun thumbnailEditProjectDao(): ThumbnailEditProjectDao
     abstract fun karaokePitchDao(): KaraokePitchDao
     abstract fun melodyProjectDao(): MelodyProjectDao
+    abstract fun answeredQuestionDao(): AnsweredQuestionDao
 
     companion object {
 

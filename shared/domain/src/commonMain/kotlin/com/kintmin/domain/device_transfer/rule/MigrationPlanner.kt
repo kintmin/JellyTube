@@ -201,6 +201,7 @@ object MigrationPlanner {
                     isSecret = event.isSecret,
                 )
             },
+            answeredQuestions = source.answeredQuestions,
             keepsOriginalTime = keepsOriginalTime,
         )
     }

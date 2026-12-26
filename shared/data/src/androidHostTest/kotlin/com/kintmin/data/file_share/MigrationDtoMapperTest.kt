@@ -1,5 +1,6 @@
 package com.kintmin.data.file_share
 
+import com.kintmin.domain.device_transfer.model.MigrationAnsweredQuestion
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationDownloadSettings
@@ -39,6 +40,9 @@ class MigrationDtoMapperTest {
             tracks = listOf(MigrationTrack(2, 1, 1)),
             editProjects = listOf(MigrationEditProject(1, "{}")),
             steps = listOf(MigrationStep(8, 9)),
+            answeredQuestions = listOf(
+                MigrationAnsweredQuestion(20, 10, "SOMETHING_NEW", "CHORD_TRIAD", "MAJOR,MINOR", "MAJOR", "MINOR", 1_500),
+            ),
         ),
         files = listOf(MigrationFileEntry(MigrationFile(MigrationFileKind.AUDIO, "a.m4a"), 10)),
         downloadSettings = MigrationDownloadSettings(shouldInsertAtTop = true, playlistId = 2),

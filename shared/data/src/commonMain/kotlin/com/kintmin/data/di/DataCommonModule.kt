@@ -37,6 +37,7 @@ import com.kintmin.domain.backup.repository.BackupRepository
 import com.kintmin.domain.chord_studio.repository.ChordStudioRepository
 import com.kintmin.domain.device_transfer.repository.DataMigrationRepository
 import com.kintmin.domain.device.repository.DeviceStatusRepository
+import com.kintmin.domain.ear_training.repository.AnsweredQuestionRepository
 import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.karaoke_number.repository.KaraokeNumberRepository
 import com.kintmin.domain.karaoke_pitch.repository.KaraokePitchRepository
@@ -91,9 +92,11 @@ val dataCommonModule: Module = module {
     single { get<JellyTubeDatabase>().audioEditProjectDao() }
     single { get<JellyTubeDatabase>().karaokePitchDao() }
     single { get<JellyTubeDatabase>().melodyProjectDao() }
+    single { get<JellyTubeDatabase>().answeredQuestionDao() }
     single { get<JellyTubeDatabase>().thumbnailEditProjectDao() }
     singleOf(::AudioMediaFacade)
 
+    singleOf(::AnsweredQuestionRepositoryImpl) bind AnsweredQuestionRepository::class
     singleOf(::AppLogRepositoryImpl) bind AppLogRepository::class
     singleOf(::SentryAppLog) bind AppLog::class
     single<ListeningModeRepository> { ListeningModeRepositoryImpl(get(), get()) }

@@ -48,6 +48,7 @@ data class MigrationSnapshotDto(
     val playlistThumbnailEdits: List<MigrationThumbnailEditDto> = emptyList(),
     val karaokePitches: List<MigrationKaraokePitchDto> = emptyList(),
     val listenEvents: List<MigrationListenEventDto> = emptyList(),
+    val answeredQuestions: List<MigrationAnsweredQuestionDto> = emptyList(),
 )
 
 /** [targetId] 는 곡 id 이거나 플레이리스트 id 다 — 어느 쪽인지는 담긴 목록이 가른다. */
@@ -108,6 +109,19 @@ data class MigrationListenEventDto(
     val listenedMillis: Long,
     val startReason: String,
     val isSecret: Boolean = false,
+)
+
+/** 뮤직랩에서 답한 문제 하나. 이름들은 받는 앱이 모르는 것이어도 그대로 저장한다. */
+@Serializable
+data class MigrationAnsweredQuestionDto(
+    val answeredAtMillis: Long,
+    val sessionStartedAtMillis: Long,
+    val mode: String,
+    val lesson: String,
+    val choices: String,
+    val answer: String,
+    val chosen: String,
+    val elapsedMillis: Long,
 )
 
 /** [notesJson] 은 받는 앱이 그대로 저장한다. 읽지 못하는 형식이면 받는 앱이 다시 분석하게 한다. */

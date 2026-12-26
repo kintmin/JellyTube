@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_db.model.AudioMediaEntity
+import com.kintmin.domain.device_transfer.model.MigrationAnsweredQuestion
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
@@ -50,6 +51,7 @@ class AudioMediaFacadeApplyMigrationPlanTest {
             karaokePitchDao = db.karaokePitchDao(),
             listenEventDao = db.listenEventDao(),
             melodyProjectDao = db.melodyProjectDao(),
+            answeredQuestionDao = db.answeredQuestionDao(),
         )
     }
 
@@ -136,5 +138,24 @@ class AudioMediaFacadeApplyMigrationPlanTest {
         val row = db.audioMediaDao().findByDeviceAudioSha256("abc")!!
         assertEquals(deviceAudio.uri, row.deviceAudioUri)
         assertNull(row.audioFileNameWithExt)
+    }
+
+    @Test
+    fun 답한_문제는_두_번_받아도_늘지_않고_시각이_같으면_이_기기의_것이_남는다() = runTest {
+        facade.ensureSystemPlaylists()
+        fun answered(answeredAt: Long, chosen: String) =
+            MigrationAnsweredQuestion(answeredAt, 10, "ARCADE_MIX", "CHORD_TRIAD", "MAJOR,MINOR", "MAJOR", chosen, 1_500)
+        suspend fun receive(vararg questions: MigrationAnsweredQuestion) {
+            val source = facade.fetchMigrationSnapshot().copy(answeredQuestions = questions.toList())
+            facade.applyMigrationPlan(MigrationPlanner.plan(source, facade.fetchMigrationSnapshot()))
+        }
+
+        receive(answered(20, chosen = "MINOR"))
+        repeat(2) { receive(answered(20, chosen = "MAJOR"), answered(30, chosen = "MAJOR")) }
+
+        assertEquals(
+            listOf(answered(20, chosen = "MINOR"), answered(30, chosen = "MAJOR")),
+            facade.fetchMigrationSnapshot().answeredQuestions.sortedBy { it.answeredAtMillis },
+        )
     }
 }
