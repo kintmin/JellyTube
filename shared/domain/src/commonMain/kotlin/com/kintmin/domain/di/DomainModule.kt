@@ -10,6 +10,7 @@ import com.kintmin.domain.backup.usecase.*
 import com.kintmin.domain.chord_studio.usecase.*
 import com.kintmin.domain.device_transfer.usecase.*
 import com.kintmin.domain.device.usecase.*
+import com.kintmin.domain.ear_training.usecase.*
 import com.kintmin.domain.karaoke_number.usecase.*
 import com.kintmin.domain.karaoke_pitch.usecase.*
 import com.kintmin.domain.listen_history.usecase.*
@@ -227,6 +228,8 @@ val domainModule: Module = module {
     factoryOf(::GetListenedAudioMediaListUseCase)
     factoryOf(::GetYearInListeningUseCase)
     factoryOf(::GetAudioMediaListeningUseCase)
+    factoryOf(::RecordAnsweredQuestionUseCase)
+    factoryOf(::FetchArcadeBestFlowUseCase)
     factoryOf(::GetStepCountUseCase)
     factoryOf(::ReplaceStepSensorsUseCase)
     factoryOf(::ResetDataOncePerDayUseCase)

@@ -17,4 +17,5 @@ object LogTag {
     const val DEVICE_TRANSFER = "DeviceTransfer"
     const val SERVICE_ADVERTISE = "ServiceAdvertise"
     const val LISTENING_MODE = "ListeningMode"
+    const val EAR_TRAINING = "EarTraining"
 }
