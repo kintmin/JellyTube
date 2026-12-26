@@ -35,15 +35,13 @@ internal fun ChordActionBar(data: ChordStudioUiState, sendIntent: (ChordStudioIn
     if (data.stage == Stage.CHOOSING_TUNE && varied.tune == null) return
     val placement = data.placement
     val sample = if (data.stage == Stage.ARRANGING) data.arranged ?: return else varied
-    val next = when (data.stage) {
-        Stage.LINKING -> "변주하기" to Stage.VARYING
-        Stage.VARYING -> when {
-            !data.canAddTune -> null
-            varied.tune == null -> "멜로디 얹기" to Stage.CHOOSING_TUNE
-            else -> "멜로디 다듬기" to Stage.EDITING_TUNE
-        }
-        Stage.EDITING_TUNE -> "곡으로 펼치기" to Stage.ARRANGING
-        Stage.CHOOSING, Stage.CHOOSING_TUNE, Stage.ARRANGING -> null
+    val next = when {
+        data.stage == Stage.CHOOSING || data.stage == Stage.CHOOSING_TUNE || data.stage == Stage.ARRANGING -> null
+        // 화음과 멜로디를 다 갖췄으면 남은 일은 한 곡으로 펼치는 것뿐이다. 변주하고 다듬는 것은 위의 줄로 간다.
+        varied.tune != null -> "곡으로 펼치기" to Stage.ARRANGING
+        data.stage == Stage.LINKING -> "변주하기" to Stage.VARYING
+        data.canAddTune -> "멜로디 얹기" to Stage.CHOOSING_TUNE
+        else -> null
     }
     BottomActionBar {
         FlowRow(

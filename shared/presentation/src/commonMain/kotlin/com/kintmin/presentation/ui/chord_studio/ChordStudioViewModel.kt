@@ -512,12 +512,16 @@ class ChordStudioViewModel(
     }
 
     private fun changeStage(stage: Stage) {
-        if (stage == Stage.ARRANGING && _uiState.value.placement?.hasRoom == false) {
-            val message = "뒤에 다른 화음이나 멜로디가 있어 펼치면 겹칩니다. 곡의 맨 뒤에서 펼쳐 주세요."
+        if (!_uiState.value.canGoTo(stage)) {
+            val message = if (_uiState.value.tune == null) {
+                "멜로디를 얹은 뒤에 한 곡으로 펼칠 수 있습니다."
+            } else {
+                "뒤에 다른 화음이나 멜로디가 있어 펼치면 겹칩니다. 곡의 맨 뒤에서 펼쳐 주세요."
+            }
             eventChannel.trySend(ChordStudioEvent.ShowToast(message))
             return
         }
-        val isStartingTuning = _uiState.value.stage < Stage.CHOOSING_TUNE && stage >= Stage.CHOOSING_TUNE
+        val isStartingTuning = !_uiState.value.stage.isTuning && stage.isTuning
         changeSamples { it.copy(stage = stage, selectedLink = null) }
         if (isStartingTuning) startTuning()
     }

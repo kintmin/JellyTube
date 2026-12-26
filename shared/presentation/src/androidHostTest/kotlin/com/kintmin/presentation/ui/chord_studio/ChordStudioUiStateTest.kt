@@ -250,10 +250,31 @@ class ChordStudioUiStateTest {
     }
 
     @Test
-    fun `다시 연 화음에서 뒤로 가면 첫 화음을 고르는 자리를 거치지 않고 곡으로 돌아간다`() {
-        assertNull(reopened.previousStage)
-        assertEquals(Stage.LINKING, reopened.copy(stage = Stage.VARYING).previousStage)
-        assertEquals(Stage.CHOOSING, reopened.copy(placement = null).previousStage)
+    fun `어느 단계에서 뒤로 가도 지나온 단계를 거치지 않고 고르던 자리로 가고, 다시 연 화음은 바로 곡으로 돌아간다`() {
+        val making = reopened.copy(placement = null)
+        (Stage.entries - Stage.CHOOSING).forEach { stage ->
+            assertEquals("$stage", Stage.CHOOSING, making.copy(stage = stage).previousStage)
+            assertNull("$stage", reopened.copy(stage = stage).previousStage)
+        }
+        assertNull(making.copy(stage = Stage.CHOOSING).previousStage)
+    }
+
+    @Test
+    fun `얹어 둔 멜로디를 바꾸려고 연 목록에서 뒤로 가면 다듬던 데로 돌아온다`() {
+        val song = ChordStudioUiState().songOf(SongTheme.RAINY_WINDOW)
+        val state = ChordStudioUiState(stage = Stage.CHOOSING_TUNE, progression = song.progression, tune = song.tune)
+
+        assertEquals(Stage.EDITING_TUNE, state.previousStage)
+        assertEquals(Stage.CHOOSING, state.copy(tune = null).previousStage)
+    }
+
+    @Test
+    fun `만들던 것이 있으면 저장하지 않고 나갈 때 사라질 것이 있고, 만들던 곡에 붙이려던 것은 나가도 남는다`() {
+        val making = ChordStudioUiState(stage = Stage.CHOOSING, progression = ChordProgression(ChordKind.MAJOR))
+
+        assertTrue(making.isDirty)
+        assertFalse(ChordStudioUiState().isDirty)
+        assertFalse(making.copy(placement = afterPasted.placement).isDirty)
     }
 
     @Test

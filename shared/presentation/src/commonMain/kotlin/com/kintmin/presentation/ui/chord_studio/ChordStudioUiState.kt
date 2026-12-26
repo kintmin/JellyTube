@@ -32,6 +32,7 @@ import com.kintmin.domain.chord_studio.rule.flowOf
 import com.kintmin.domain.chord_studio.rule.flowToContinue
 import com.kintmin.domain.chord_studio.rule.harmonize
 import com.kintmin.domain.chord_studio.rule.hasMelody
+import com.kintmin.domain.chord_studio.rule.hasRoom
 import com.kintmin.domain.chord_studio.rule.leadingFeeling
 import com.kintmin.domain.chord_studio.rule.matches
 import com.kintmin.domain.chord_studio.rule.melodyUnder
@@ -105,8 +106,26 @@ data class ChordStudioUiState(
     /** 곡에 붙인 화음을 다시 연 것인가. */
     val isReopened: Boolean get() = placement?.section != null
 
-    /** 뒤로 가면 보일 단계. null 이면 화면을 닫는다. 다시 연 화음에는 첫 화음을 고르는 자리가 없다. */
-    val previousStage: Stage? get() = stage.previous.takeUnless { it == Stage.CHOOSING && isReopened }
+    /** 차례와 상관없이 오갈 단계. 이미 멜로디가 있는 자리에는 새로 얹지도, 한 곡으로 펼치지도 않는다. */
+    val stages: List<Stage>
+        get() = if (canAddTune) {
+            listOf(Stage.LINKING, Stage.VARYING, if (tune == null) Stage.CHOOSING_TUNE else Stage.EDITING_TUNE, Stage.ARRANGING)
+        } else {
+            listOf(Stage.LINKING, Stage.VARYING)
+        }
+
+    /** 되풀이할 멜로디가 없으면 한 곡으로 펼칠 것이 없고, 뒤에 다른 것이 있으면 늘어난 구간이 겹친다. */
+    fun canGoTo(stage: Stage): Boolean = stage != Stage.ARRANGING || tune != null && placement?.hasRoom != false
+
+    /** 뒤로 가면 보일 단계. null 이면 화면을 닫는다. 지나온 단계를 거슬러 가지 않고 처음 고르던 자리로 간다. */
+    val previousStage: Stage?
+        get() = when {
+            // 얹어 둔 멜로디를 다른 것으로 바꾸려고 목록을 연 것이다.
+            stage == Stage.CHOOSING_TUNE && tune != null -> Stage.EDITING_TUNE
+            // 다시 연 화음에는 처음 고르는 자리가 없다.
+            stage == Stage.CHOOSING || isReopened -> null
+            else -> Stage.CHOOSING
+        }
 
     /** 지금 고르는 화음이 이어질 데. 화음을 고르는 자리에서는 만들던 곡의 앞 화음뿐이고, 그것도 없으면 null 이다. */
     val soFar: ChordProgression? = if (stage == Stage.CHOOSING) placement?.flowToContinue else progression
@@ -209,8 +228,8 @@ data class ChordStudioUiState(
             else -> varied
         }
 
-    /** 다시 연 화음을 고쳐, 반영하지 않고 나가면 사라질 것이 있다. */
-    val isDirty: Boolean get() = isReopened && varied != placement?.section?.song
+    /** 저장하거나 반영하지 않고 나가면 사라질 것이 있다. 만들던 곡에 새로 붙이려던 것은 나갔다 와도 남아 있다. */
+    val isDirty: Boolean get() = if (placement == null) progression != null else isReopened && varied != placement.section?.song
 
     val sung: SungTune? by lazy { varied?.let { singTune(it, placement) } }
 
@@ -307,13 +326,16 @@ data class ChordStudioUiState(
         SMOOTH,
     }
 
-    enum class Stage(val previous: Stage?) {
-        CHOOSING(previous = null),
-        LINKING(previous = CHOOSING),
-        VARYING(previous = LINKING),
-        CHOOSING_TUNE(previous = VARYING),
-        EDITING_TUNE(previous = CHOOSING_TUNE),
-        ARRANGING(previous = EDITING_TUNE),
+    enum class Stage {
+        CHOOSING,
+        LINKING,
+        VARYING,
+        CHOOSING_TUNE,
+        EDITING_TUNE,
+        ARRANGING,
+        ;
+
+        val isTuning: Boolean get() = this == CHOOSING_TUNE || this == EDITING_TUNE
     }
 
     /** [initialName] 은 이름 칸에 미리 채워 둘 이름이다. */

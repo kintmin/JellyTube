@@ -1386,6 +1386,28 @@ class ChordStudioViewModelTest {
     }
 
     @Test
+    fun `멜로디를 얹기 전에는 펼치러 가지 않고 알린다`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(ChordKind.MAJOR)))
+
+        viewModel.sendIntent(ChordStudioIntent.OnChangeStage(Stage.ARRANGING))
+
+        assertEquals(Stage.LINKING, viewModel.uiState.value.stage)
+        assertTrue(viewModel.eventFlow.first() is ChordStudioEvent.ShowToast)
+    }
+
+    @Test
+    fun `테마에서 시작한 곡은 다른 단계를 거치지 않고 바로 펼치고, 거기서 멜로디로 가도 권할 것이 있다`() {
+        val viewModel = themedViewModel()
+
+        viewModel.sendIntent(ChordStudioIntent.OnChangeStage(Stage.ARRANGING))
+        assertNotNull(viewModel.uiState.value.arranged)
+
+        viewModel.sendIntent(ChordStudioIntent.OnChangeStage(Stage.CHOOSING_TUNE))
+        assertTrue(viewModel.uiState.value.tunes.isNotEmpty())
+    }
+
+    @Test
     fun `붙인 토막은 곡의 맨 뒤에 있을 때만 펼치러 가고, 아니면 그대로 두고 알린다`() = runTest(dispatcher) {
         val song = checkNotNull(reopened.section).song
         val played = performChords(song, ChordPattern.BLOCK, MelodyInstrument.SOFT_LEAD, placement = afterPasted)

@@ -1,6 +1,8 @@
 package com.kintmin.presentation.ui.chord_studio.option
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.OutlinedButton
@@ -21,6 +23,7 @@ import com.kintmin.domain.chord_studio.rule.MIN_BARS_IN_CONTOUR
 import com.kintmin.domain.chord_studio.rule.MIN_BARS_IN_FORM
 import com.kintmin.presentation.component.core.OptionRow
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.text.description
 import com.kintmin.presentation.ui.chord_studio.text.label
 import com.kintmin.presentation.ui.chord_studio.text.text
@@ -80,12 +83,19 @@ internal fun TuneOptionsView(
             }
             OptionDescription("반행. 되풀이하는 마디에서 올라가던 음은 내려가고, 내려가던 음은 올라갑니다.")
         }
-        OutlinedButton(
+        FlowRow(
             modifier = Modifier.padding(horizontal = screenHorizontalMargin, vertical = 16.dp),
-            onClick = { sendIntent(ChordStudioIntent.OnRemoveTune) },
-            colors = JellyTubeButtonColors.removal(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("멜로디 빼기")
+            OutlinedButton(
+                onClick = { sendIntent(ChordStudioIntent.OnChangeStage(Stage.CHOOSING_TUNE)) },
+                colors = JellyTubeButtonColors.secondary(),
+            ) {
+                Text(text = "다른 멜로디 듣기", maxLines = 1)
+            }
+            OutlinedButton(onClick = { sendIntent(ChordStudioIntent.OnRemoveTune) }, colors = JellyTubeButtonColors.removal()) {
+                Text(text = "멜로디 빼기", maxLines = 1)
+            }
         }
     }
 }

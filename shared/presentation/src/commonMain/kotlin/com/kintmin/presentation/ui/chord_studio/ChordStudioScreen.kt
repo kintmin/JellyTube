@@ -1,5 +1,7 @@
 package com.kintmin.presentation.ui.chord_studio
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -92,7 +94,7 @@ fun ChordStudioScreen(
     }
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = previousStage != null || data.placement != null,
+        isBackEnabled = previousStage != null || data.placement != null || data.isDirty,
         onBackCompleted = goBack,
     )
 
@@ -129,9 +131,11 @@ fun ChordStudioScreen(
         onDiscard = navigateToBack,
         onSave = {
             isShowExitDialog = false
-            if (varied != null) sendIntent(ChordStudioIntent.OnClickPaste(varied))
+            if (varied != null) {
+                sendIntent(if (data.isReopened) ChordStudioIntent.OnClickPaste(varied) else ChordStudioIntent.OnClickSave(varied))
+            }
         },
-        saveText = "반영",
+        saveText = if (data.isReopened) "반영" else "저장",
     )
     if (varied != null) {
         data.openedTechnique?.let { technique ->
@@ -146,57 +150,23 @@ fun ChordStudioScreen(
     }
 
     val isSideBySide = isLandscapeWindow()
-    val saveButton = @Composable { modifier: Modifier ->
-        // 마지막 단계에서는 저장이 곧 다음에 할 일이라 아래의 큰 단추가 맡는다.
-        val sample = data.sampleToSave.takeIf { data.stage != Stage.ARRANGING }
-        if (sample != null) SaveButton(modifier = modifier, onClick = { sendIntent(ChordStudioIntent.OnClickSave(sample)) })
-    }
     val topBar = @Composable {
         val name = when {
             data.placement == null -> "화음 만들기"
             data.isReopened -> "붙인 화음"
             else -> "화음 붙이기"
         }
-        DetailTopAppBar(
-            title = when (data.stage) {
-                Stage.CHOOSING -> name
-                Stage.LINKING -> if (data.selectedLink == null) "화음 잇기" else "바꾸기"
-                Stage.VARYING -> "화음 변주"
-                Stage.CHOOSING_TUNE -> "고르기"
-                Stage.EDITING_TUNE -> "다듬기"
-                Stage.ARRANGING -> "곡으로 펼치기"
-            },
-            // 무엇을 고치는지까지 제목에 적으면 되돌리기 단추에 밀려 가로의 좁은 기둥에서 잘린다.
-            overline = when (data.stage) {
-                Stage.CHOOSING -> data.placement?.let { "${it.barLabel}부터" }
-                Stage.LINKING, Stage.VARYING -> when {
-                    data.selectedLink == null -> data.theme?.label ?: name
-                    data.isReopened -> name
-                    else -> "화음 잇기"
-                }
-                Stage.CHOOSING_TUNE, Stage.EDITING_TUNE -> "멜로디 얹기"
-                Stage.ARRANGING -> data.theme?.label ?: name
-            },
-            onClickBack = goBack,
-            actions = {
-                when (data.stage) {
-                    Stage.LINKING -> HistoryActions(
-                        canUndo = data.canUndo,
-                        canRedo = data.canRedo,
-                        onClickUndo = { sendIntent(ChordStudioIntent.OnClickUndo) },
-                        onClickRedo = { sendIntent(ChordStudioIntent.OnClickRedo) },
-                    )
-                    Stage.CHOOSING_TUNE, Stage.EDITING_TUNE -> HistoryActions(
-                        canUndo = data.canUndoTune,
-                        canRedo = data.canRedoTune,
-                        onClickUndo = { sendIntent(ChordStudioIntent.OnClickUndoTune) },
-                        onClickRedo = { sendIntent(ChordStudioIntent.OnClickRedoTune) },
-                    )
-                    Stage.CHOOSING, Stage.VARYING, Stage.ARRANGING -> Unit
-                }
-                if (!isSideBySide) saveButton(Modifier)
-            },
-        )
+        val isChoosing = data.stage == Stage.CHOOSING
+        val themeLabel = data.theme?.label.takeUnless { isChoosing }
+        Column {
+            DetailTopAppBar(
+                title = themeLabel ?: name,
+                overline = if (isChoosing) data.placement?.let { "${it.barLabel}부터" } else name.takeIf { themeLabel != null },
+                onClickBack = goBack,
+                actions = { if (!isSideBySide) StageActions(data = data, sendIntent = sendIntent) },
+            )
+            if (!isChoosing) StageTabRow(data = data, onSelect = { sendIntent(ChordStudioIntent.OnChangeStage(it)) })
+        }
     }
     val stateHolder = rememberSaveableStateHolder()
     Scaffold(
@@ -220,12 +190,37 @@ fun ChordStudioScreen(
                 data = data,
                 isSideBySide = isSideBySide,
                 topBar = topBar,
-                sideAction = { saveButton(Modifier.padding(top = 12.dp)) },
+                sideActions = {
+                    Row(modifier = Modifier.padding(top = 12.dp)) { StageActions(data = data, sendIntent = sendIntent) }
+                },
                 bottomPadding = innerPadding.calculateBottomPadding(),
                 sendIntent = sendIntent,
             )
         }
     }
+}
+
+/** 이 단계에서 한 것을 되돌리거나 저장한다. */
+@Composable
+private fun RowScope.StageActions(data: ChordStudioUiState, sendIntent: (ChordStudioIntent) -> Unit) {
+    when (data.stage) {
+        Stage.LINKING -> HistoryActions(
+            canUndo = data.canUndo,
+            canRedo = data.canRedo,
+            onClickUndo = { sendIntent(ChordStudioIntent.OnClickUndo) },
+            onClickRedo = { sendIntent(ChordStudioIntent.OnClickRedo) },
+        )
+        Stage.CHOOSING_TUNE, Stage.EDITING_TUNE -> HistoryActions(
+            canUndo = data.canUndoTune,
+            canRedo = data.canRedoTune,
+            onClickUndo = { sendIntent(ChordStudioIntent.OnClickUndoTune) },
+            onClickRedo = { sendIntent(ChordStudioIntent.OnClickRedoTune) },
+        )
+        Stage.CHOOSING, Stage.VARYING, Stage.ARRANGING -> Unit
+    }
+    // 마지막 단계에서는 저장이 곧 다음에 할 일이라 아래의 큰 단추가 맡는다.
+    val sample = data.sampleToSave.takeIf { data.stage != Stage.ARRANGING }
+    if (sample != null) SaveButton(onClick = { sendIntent(ChordStudioIntent.OnClickSave(sample)) })
 }
 
 @Composable
@@ -235,6 +230,19 @@ private fun RowScope.HistoryActions(canUndo: Boolean, canRedo: Boolean, onClickU
     }
     IconButton(onClick = onClickRedo, enabled = canRedo) {
         Icon(imageVector = Icons.AutoMirrored.Rounded.Redo, contentDescription = "다시하기")
+    }
+}
+
+@Preview
+@Composable
+private fun StageActionsPreview() {
+    JellyTubeTheme {
+        Row {
+            StageActions(
+                data = ChordStudioUiState(stage = Stage.LINKING, progression = ChordProgression(ChordKind.MAJOR), canUndo = true),
+                sendIntent = {},
+            )
+        }
     }
 }
 
