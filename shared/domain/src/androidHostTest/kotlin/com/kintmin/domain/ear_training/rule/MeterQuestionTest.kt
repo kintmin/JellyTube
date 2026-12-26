@@ -34,21 +34,34 @@ class MeterQuestionTest {
             assertEquals(level.meters.toSet(), questions.map { it.answer }.toSet())
             questions.zipWithNext { previous, next -> assertNotEquals(previous.bpm, next.bpm) }
         }
-        assertFalse(Meter.SIX_EIGHT in EarTestLevel.BEGINNER.meters)
+        assertFalse(EarTestLevel.BEGINNER.meters.any { it == Meter.FIVE || it == Meter.SEVEN })
+        assertFalse(Meter.SEVEN in EarTestLevel.INTERMEDIATE.meters)
     }
 
     @Test
-    fun `문제가 걸리는 시간만 재서는 4박자를 가려낼 수 없다`() {
+    fun `문제가 걸리는 시간만 재서는 어느 두 박자도 가려낼 수 없다`() {
         questionsByLevel.forEach { (level, questions) ->
             val lengths = questions.groupBy({ it.answer }, { it.soundOf(EarTestPart.WHOLE, chosen = null).score.endMs })
-            val fours = lengths.getValue(Meter.FOUR)
 
-            (lengths - Meter.FOUR).forEach { (meter, others) ->
-                val hitRate = (fours + others).maxOf { limit ->
-                    (fours.count { it > limit }.toDouble() / fours.size + others.count { it <= limit }.toDouble() / others.size) / 2
+            lengths.forEach { (longer, longs) ->
+                (lengths - longer).forEach { (shorter, shorts) ->
+                    val hitRate = (longs + shorts).maxOf { limit ->
+                        (longs.count { it > limit }.toDouble() / longs.size + shorts.count { it <= limit }.toDouble() / shorts.size) / 2
+                    }
+                    assertTrue("$level $longer $shorter $hitRate", hitRate < GUESSABLE_HIT_RATE)
                 }
-                assertTrue("$level $meter $hitRate", hitRate < GUESSABLE_HIT_RATE)
             }
+        }
+    }
+
+    @Test
+    fun `엇박은 중급부터 나오고 묶음이 갈리는 자리는 비우지 않는다`() {
+        val splitCells = mapOf(Meter.THREE to 4, Meter.SIX_EIGHT to 3, Meter.FIVE to 6, Meter.SEVEN to 4)
+        questionsByLevel.forEach { (level, questions) ->
+            val bars = questions.flatMap { question -> question.phrases.flatMap { (meter, bars) -> bars.dropLast(1).map { meter to it } } }
+
+            assertEquals("$level", level != EarTestLevel.BEGINNER, bars.any { (_, bar) -> 0 !in bar.melody })
+            bars.forEach { (meter, bar) -> splitCells[meter]?.let { assertTrue("$meter $bar", it in bar.melody) } }
         }
     }
 
@@ -75,7 +88,7 @@ class MeterQuestionTest {
     }
 
     @Test
-    fun `풀이는 정답의 박을 마디마다 처음부터 세고 6분의 8박자는 넷째도 세게 센다`() {
+    fun `풀이는 정답의 박을 마디마다 처음부터 세고 묶음이 시작하는 박을 세게 센다`() {
         questions.forEach { question ->
             val sound = question.soundOf(EarTestPart.SOLUTION, chosen = question.answer)
             val bars = sound.countedBeats.chunked(question.answer.countsPerBar)
@@ -84,7 +97,11 @@ class MeterQuestionTest {
             assertEquals(question.phrases.getValue(question.answer).size, bars.size)
             bars.forEach { bar ->
                 assertEquals((1..question.answer.countsPerBar).toList(), bar.map { it.number })
-                val strong = if (question.answer == Meter.SIX_EIGHT) listOf(1, 4) else listOf(1)
+                val strong = when (question.answer) {
+                    Meter.FOUR, Meter.THREE -> listOf(1)
+                    Meter.SIX_EIGHT, Meter.FIVE -> listOf(1, 4)
+                    Meter.SEVEN -> listOf(1, 3, 5)
+                }
                 assertEquals(strong, bar.filter { it.isStrong }.map { it.number })
             }
         }

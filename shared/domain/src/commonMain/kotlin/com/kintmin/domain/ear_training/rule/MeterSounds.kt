@@ -40,7 +40,7 @@ private fun MeterQuestion.scoreOf(meters: List<Meter>, hasDrums: Boolean, barCou
         phrases.getValue(meter).take(barCount).forEachIndexed { index, bar ->
             val start = phraseStart + index * meter.eighthsPerBar
             bass += noteOf(start, 2, bar.bassMidi, velocity = 127)
-            meter.chordVelocities.forEach { (cell, velocity) -> bar.chord.forEach { chords += noteOf(start + cell, 1, it, velocity) } }
+            meter.chordVelocitiesWith(hasDrums).forEach { (cell, velocity) -> bar.chord.forEach { chords += noteOf(start + cell, 1, it, velocity) } }
             (bar.melody.keys.sorted() + meter.eighthsPerBar).zipWithNext { cell, next ->
                 melody += noteOf(start + cell, next - cell, bar.melody.getValue(cell))
             }
@@ -53,19 +53,23 @@ private fun MeterQuestion.scoreOf(meters: List<Meter>, hasDrums: Boolean, barCou
             MelodyNoteLayer(MelodyInstrument.BASS, bass),
             MelodyNoteLayer(MelodyInstrument.SOFT_LEAD, chords, volume = 0.45f),
             // 삼각파는 배음이 적어 높은 음도 날카롭지 않다.
-            MelodyNoteLayer(MelodyInstrument.BASS, melody, volume = 0.55f),
+            MelodyNoteLayer(MelodyInstrument.PURE_LEAD, melody, volume = 0.55f),
             MelodyNoteLayer(MelodyInstrument.DRUMS, drums),
         ).filter { it.hasSound },
     )
 }
 
-/** 화음을 짧게 치는 자리와 세기. 폰 스피커는 베이스를 거의 내지 못해, 첫 박에도 화음을 세게 쳐야 마디의 시작이 들린다. */
-private val Meter.chordVelocities: Map<Int, Int>
-    get() = when (this) {
-        Meter.FOUR -> mapOf(0 to 127, 2 to 50, 4 to 70, 6 to 50)
-        Meter.THREE -> mapOf(0 to 127, 2 to 50, 4 to 50)
-        Meter.SIX_EIGHT -> mapOf(0 to 127, 2 to 50, 3 to 90, 5 to 50)
+/** 화음을 짧게 치는 자리와 세기. 드럼이 없는 고급은 첫 박을 덜 세게 쳐, 화음이 바뀌는 것까지 들어야 마디의 시작을 찾는다. */
+private fun Meter.chordVelocitiesWith(hasDrums: Boolean): Map<Int, Int> {
+    val first = if (hasDrums) 127 else 90
+    return when (this) {
+        Meter.FOUR -> mapOf(0 to first, 2 to 50, 4 to 70, 6 to 50)
+        Meter.THREE -> mapOf(0 to first, 2 to 50, 4 to 50)
+        Meter.SIX_EIGHT -> mapOf(0 to first, 2 to 50, 3 to 80, 5 to 50)
+        Meter.FIVE -> mapOf(0 to first, 2 to 50, 4 to 50, 6 to 80, 8 to 50)
+        Meter.SEVEN -> mapOf(0 to first, 2 to 65, 4 to 80, 6 to 50)
     }
+}
 
 private fun drumNotesOf(meter: Meter, bar: MeterQuestion.Bar, start: Int): List<MelodyNote> =
     bar.kicks.map { noteOf(start + it, 1, checkNotNull(RhythmLine.KICK.drumMidi), velocity = 127) } +

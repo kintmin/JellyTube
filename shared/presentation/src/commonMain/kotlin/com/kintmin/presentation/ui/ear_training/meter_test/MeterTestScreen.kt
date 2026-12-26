@@ -90,9 +90,9 @@ private val MeterTestUiState.statusDescription: String
     get() = when (phase) {
         Phase.READY -> {
             val clue = when (level) {
-                EarTestLevel.BEGINNER -> "가장 센 박에서 다음 센 박까지 세어 보세요."
-                EarTestLevel.INTERMEDIATE -> "3박자와 6/8박자는 한 마디의 길이가 같습니다. 둘씩 묶이는지 셋씩 묶이는지 들어 보세요."
-                EarTestLevel.ADVANCED -> "드럼이 없습니다. 베이스가 울리고 화음이 바뀌는 때를 들어 보세요."
+                EarTestLevel.BEGINNER -> "가장 센 박에서 다음 센 박까지 세어 보세요. 3박자는 둘씩, 6/8박자는 셋씩 묶입니다."
+                EarTestLevel.INTERMEDIATE -> "멜로디가 센박을 비켜 가기도 합니다. 멜로디보다 드럼과 화음을 따라 세어 보세요."
+                EarTestLevel.ADVANCED -> "드럼이 없고 멜로디가 센박을 자주 비켜 갑니다. 베이스가 울리고 화음이 바뀌는 때를 들어 보세요."
             }
             "몇 마디를 듣고 박자를 맞힙니다. 빠르기와 마디 수는 문제마다 바뀝니다.\n$clue"
         }
