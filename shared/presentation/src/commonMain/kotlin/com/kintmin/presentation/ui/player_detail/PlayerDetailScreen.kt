@@ -347,7 +347,7 @@ fun PlayerDetailScreen(
                                 data.sleepTimerRemainingMinutes?.let { minutes ->
                                     Badge(
                                         // 48dp 버튼이 아니라 가운데 24dp 아이콘에 붙이되, 초승달의 파인 곳을 가리지 않게 올린다.
-                                        modifier = Modifier.offset(x = (-12).dp, y = 6.dp),
+                                        modifier = Modifier.offset(x = (-8).dp, y = 4.dp),
                                         containerColor = MaterialTheme.colorScheme.primary,
                                         contentColor = MaterialTheme.colorScheme.onPrimary,
                                     ) {
@@ -363,7 +363,7 @@ fun PlayerDetailScreen(
                                     contentDescription = data.sleepTimerRemainingMinutes
                                         ?.let { "잠들기 타이머 켜짐, ${it}분 남음" }
                                         ?: "잠들기 타이머",
-                                    tint = JellyTubeTheme.colors.overlayContentSecondary,
+                                    tint = if (data.sleepTimerRemainingMinutes != null) JellyTubeTheme.colors.overlayContent else JellyTubeTheme.colors.overlayContentMuted,
                                 )
                             }
                         }
