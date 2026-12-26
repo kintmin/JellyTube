@@ -9,12 +9,14 @@ import com.kintmin.domain.ear_training.model.ArcadeQuestion
 import com.kintmin.domain.ear_training.model.ArcadeStage
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.EarTrainingMode
+import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.domain.ear_training.rule.nextArcadeQuestion
 import com.kintmin.domain.ear_training.rule.soundOfChoice
 import com.kintmin.domain.ear_training.rule.soundOfQuestion
 import com.kintmin.domain.ear_training.rule.soundOfScale
 import com.kintmin.domain.ear_training.rule.soundToTonic
 import com.kintmin.domain.ear_training.usecase.FetchArcadeBestFlowUseCase
+import com.kintmin.domain.ear_training.usecase.FetchSeaCreatureGrowthFlowUseCase
 import com.kintmin.domain.ear_training.usecase.RecordAnsweredQuestionUseCase
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.playback.MelodyPlayer
@@ -41,6 +43,7 @@ class ArcadeRunViewModel(
     melodyPlayer: MelodyPlayer,
     playbackController: PlaybackController,
     private val fetchArcadeBestFlowUseCase: FetchArcadeBestFlowUseCase,
+    private val fetchSeaCreatureGrowthFlowUseCase: FetchSeaCreatureGrowthFlowUseCase,
     private val recordAnsweredQuestionUseCase: RecordAnsweredQuestionUseCase,
 ) : ViewModel() {
 
@@ -61,10 +64,7 @@ class ArcadeRunViewModel(
 
     init {
         intents.collectIntents(viewModelScope, ::handleIntent)
-        viewModelScope.launch {
-            val best = fetchArcadeBestFlowUseCase().first()[_uiState.value.game] ?: 0
-            _uiState.update { it.copy(previousBest = best) }
-        }
+        if (_uiState.value.previousGrowth == null) loadPreviousRecord()
         if (!_uiState.value.isPaused) proceed()
     }
 
@@ -81,6 +81,14 @@ class ArcadeRunViewModel(
             ArcadeRunIntent.OnPause -> pause()
             ArcadeRunIntent.OnResume -> resume()
             ArcadeRunIntent.OnQuit -> _uiState.update { it.copy(isPaused = false) }
+        }
+    }
+
+    private fun loadPreviousRecord() {
+        viewModelScope.launch {
+            val best = fetchArcadeBestFlowUseCase().first()[_uiState.value.game] ?: 0
+            val growth = fetchSeaCreatureGrowthFlowUseCase().first()
+            _uiState.update { it.copy(previousBest = best, previousGrowth = growth) }
         }
     }
 
@@ -123,16 +131,21 @@ class ArcadeRunViewModel(
         val state = _uiState.value
         if (state.phase != Phase.OVER) return
         startedAtMillis = nowMillis()
-        _uiState.value = ArcadeRunUiState.of(state.game).copy(previousBest = maxOf(state.previousBest, state.run.hitCount))
+        _uiState.value = ArcadeRunUiState.of(state.game).copy(
+            previousBest = maxOf(state.previousBest, state.run.hitCount),
+            previousGrowth = state.growth,
+        )
         proceed()
     }
 
     private fun pause() {
         val state = _uiState.value
-        // 가려진 동안 앱이 종료되면 이것으로 하던 판을 잇는다.
+        // 가려진 동안 앱이 종료되면 이것으로 하던 판을 잇는다. 시작하기 전의 기록은 다시 읽으면 이 판에서 답한 것이 섞인다.
         savedStateHandle[HIT_COUNT] = state.run.hitCount
         savedStateHandle[MISS_COUNT] = state.run.missCount
         savedStateHandle[STARTED_AT] = startedAtMillis
+        savedStateHandle[PREVIOUS_BEST] = state.previousBest
+        savedStateHandle[PREVIOUS_LENGTH] = state.previousGrowth?.lengthMillimeters
         if (state.phase == Phase.OVER) return
         stopProgress()
         _uiState.update { it.copy(isPaused = true) }
@@ -151,7 +164,11 @@ class ArcadeRunViewModel(
             hitCount = savedStateHandle[HIT_COUNT] ?: 0,
             missCount = savedStateHandle[MISS_COUNT] ?: 0,
         )
-        return state.copy(isPaused = STARTED_AT in savedStateHandle && state.phase != Phase.OVER)
+        return state.copy(
+            previousBest = savedStateHandle[PREVIOUS_BEST] ?: 0,
+            previousGrowth = savedStateHandle.get<Int>(PREVIOUS_LENGTH)?.let(::SeaCreatureGrowth),
+            isPaused = STARTED_AT in savedStateHandle && state.phase != Phase.OVER,
+        )
     }
 
     /** 지금 단계를 처음부터 들려주고 다음으로 나아간다. */
@@ -264,6 +281,8 @@ class ArcadeRunViewModel(
         const val HIT_COUNT = "hitCount"
         const val MISS_COUNT = "missCount"
         const val STARTED_AT = "startedAt"
+        const val PREVIOUS_BEST = "previousBest"
+        const val PREVIOUS_LENGTH = "previousLength"
 
         val READ_NOTICE = 1000.milliseconds
         val READ_LONG_NOTICE = 3000.milliseconds

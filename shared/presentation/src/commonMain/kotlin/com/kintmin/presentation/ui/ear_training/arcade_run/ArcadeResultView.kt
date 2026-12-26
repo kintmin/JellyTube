@@ -3,6 +3,7 @@ package com.kintmin.presentation.ui.ear_training.arcade_run
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -23,6 +24,7 @@ import com.kintmin.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.domain.ear_training.model.ArcadeGame
+import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.presentation.component.core.BottomActionBar
 import com.kintmin.presentation.component.core.BottomActionBarDefaults
 import com.kintmin.presentation.component.core.BottomActionButton
@@ -31,33 +33,42 @@ import com.kintmin.presentation.ui.ear_training.arcade.title
 
 private val CARD_MAX_WIDTH = 480.dp
 
-/** 판이 끝난 뒤. 어디까지 내려갔는지와 마지막으로 틀린 문제를 보여 준다. */
+/** 판이 끝난 뒤. 어디까지 내려갔는지, 바다 생물이 얼마나 자랐는지, 마지막으로 무엇을 틀렸는지 보여 준다. */
 @Composable
 internal fun ArcadeResultView(data: ArcadeRunUiState, modifier: Modifier = Modifier) {
-    val contentModifier = modifier
-        .verticalScroll(rememberScrollState())
-        .padding(horizontal = screenHorizontalMargin, vertical = 24.dp)
+    val contentModifier = modifier.padding(horizontal = screenHorizontalMargin)
     if (isLandscapeWindow()) {
-        Row(
-            modifier = contentModifier,
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ReachedDepth(modifier = Modifier.weight(1f), data = data)
-            data.chosen?.let { LastMissCard(modifier = Modifier.weight(1f), data = data, chosen = it) }
+        Row(modifier = contentModifier, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            ResultColumn(modifier = Modifier.weight(1f)) { ReachedDepth(data = data) }
+            ResultColumn(modifier = Modifier.weight(1f)) { ResultCards(data) }
         }
     } else {
-        Column(
-            modifier = contentModifier,
-            verticalArrangement = Arrangement.spacedBy(32.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            ReachedDepth(data = data)
-            data.chosen?.let {
-                LastMissCard(modifier = Modifier.widthIn(max = CARD_MAX_WIDTH).fillMaxWidth(), data = data, chosen = it)
-            }
+        ResultColumn(modifier = contentModifier) {
+            ReachedDepth(modifier = Modifier.padding(bottom = 20.dp), data = data)
+            ResultCards(data)
         }
     }
+}
+
+/** 다 들어가면 가운데에 서고, 모자라면 스크롤한다. */
+@Composable
+private fun ResultColumn(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Column(
+        modifier = modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) { content() }
+}
+
+@Composable
+private fun ResultCards(data: ArcadeRunUiState) {
+    val cardModifier = Modifier.widthIn(max = CARD_MAX_WIDTH).fillMaxWidth()
+    val previous = data.previousGrowth
+    val growth = data.growth
+    if (previous != null && growth != null && growth != previous) {
+        ArcadeGrowthCard(modifier = cardModifier, previous = previous, growth = growth)
+    }
+    data.chosen?.let { LastMissCard(modifier = cardModifier, data = data, chosen = it) }
 }
 
 @Composable
@@ -123,7 +134,18 @@ internal fun ArcadeResultActionBar(onClickLeave: () -> Unit, onClickRestart: () 
 @Preview
 @Composable
 private fun ArcadeResultViewPreview() {
-    JellyTubeTheme { ArcadeResultView(data = ArcadeRunUiState.of(ArcadeGame.INTERVAL, hitCount = 12, missCount = 3).copy(chosen = 0)) }
+    JellyTubeTheme {
+        ArcadeResultView(
+            data = ArcadeRunUiState.of(ArcadeGame.INTERVAL, hitCount = 12, missCount = 3)
+                .copy(chosen = 0, previousGrowth = SeaCreatureGrowth(lengthMillimeters = 61)),
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun ResultCardsPreview() {
+    JellyTubeTheme { ResultColumn { ResultCards(ArcadeRunUiState.of(ArcadeGame.INTERVAL).copy(chosen = 0)) } }
 }
 
 @Preview

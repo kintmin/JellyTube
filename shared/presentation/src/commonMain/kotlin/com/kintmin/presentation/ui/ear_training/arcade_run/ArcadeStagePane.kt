@@ -42,7 +42,12 @@ internal fun ArcadeStagePane(
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         ArcadeHudView(depth = data.run.hitCount, livesLeft = data.run.livesLeft, onClickClose = onClickClose)
         Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            ArcadeSceneView(modifier = Modifier.weight(1f).fillMaxWidth(), isSounding = data.sounding != null)
+            ArcadeSceneView(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                creature = data.previousGrowth?.creature,
+                isSounding = data.sounding != null,
+                isHit = data.phase == Phase.GRADED && data.isCorrect,
+            )
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = screenHorizontalMargin),
                 horizontalAlignment = Alignment.CenterHorizontally,

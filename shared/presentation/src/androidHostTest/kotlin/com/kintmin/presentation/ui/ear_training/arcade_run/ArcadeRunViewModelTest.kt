@@ -7,10 +7,12 @@ import com.kintmin.domain.ear_training.model.AnsweredSession
 import com.kintmin.domain.ear_training.model.ArcadeGame
 import com.kintmin.domain.ear_training.model.ArcadeStage
 import com.kintmin.domain.ear_training.model.EarTrainingMode
+import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.domain.ear_training.repository.AnsweredQuestionRepository
 import com.kintmin.domain.ear_training.rule.ArcadeRun
 import com.kintmin.domain.ear_training.rule.soundOfChoice
 import com.kintmin.domain.ear_training.usecase.FetchArcadeBestFlowUseCase
+import com.kintmin.domain.ear_training.usecase.FetchSeaCreatureGrowthFlowUseCase
 import com.kintmin.domain.ear_training.usecase.RecordAnsweredQuestionUseCase
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.presentation.port.playback.MelodyPlayer
@@ -70,6 +72,7 @@ class ArcadeRunViewModelTest {
             melodyPlayer = melodyPlayer,
             playbackController = mockk(relaxed = true),
             fetchArcadeBestFlowUseCase = FetchArcadeBestFlowUseCase(repository),
+            fetchSeaCreatureGrowthFlowUseCase = FetchSeaCreatureGrowthFlowUseCase(repository),
             recordAnsweredQuestionUseCase = RecordAnsweredQuestionUseCase(repository, mockk(relaxed = true)),
         )
     }
@@ -314,6 +317,35 @@ class ArcadeRunViewModelTest {
         listenThrough()
         answerThrough(viewModel, true, true)
         assertFalse("앞 판의 기록도 견준다", viewModel.state.isNewBest)
+    }
+
+    @Test
+    fun `앱이 종료됐다 이어진 판도 시작하기 전의 기록에서 센다`() = runTest(dispatcher) {
+        val savedStateHandle = SavedStateHandle()
+        val killed = viewModel(savedStateHandle = savedStateHandle)
+        listenThrough()
+        answerThrough(killed, true, true)
+        killed.sendIntent(ArcadeRunIntent.OnPause)
+        // 답할 때마다 기록되므로, 다시 읽으면 이 판에서 맞힌 것이 이미 들어 있다.
+        repository.sessions = listOf(AnsweredSession(EarTrainingMode.ARCADE_MIX, killed.state.stage.lesson, correctCount = 2))
+
+        val restored = viewModel(savedStateHandle = savedStateHandle)
+
+        assertEquals(killed.state.growth, restored.state.growth)
+        assertTrue(restored.state.isNewBest)
+    }
+
+    @Test
+    fun `다시 한 판은 바다 생물이 앞 판에서 자란 채로 시작한다`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        listenThrough()
+        answerThrough(viewModel, true, false, false, false)
+        val grown = viewModel.state.growth
+
+        viewModel.sendIntent(ArcadeRunIntent.OnClickRestart)
+
+        assertNotEquals(SeaCreatureGrowth(), grown)
+        assertEquals(grown, viewModel.state.previousGrowth)
     }
 
     private class FakeAnsweredQuestionRepository : AnsweredQuestionRepository {
