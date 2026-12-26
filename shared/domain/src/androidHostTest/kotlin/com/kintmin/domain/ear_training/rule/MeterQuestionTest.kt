@@ -39,6 +39,17 @@ class MeterQuestionTest {
     }
 
     @Test
+    fun `보기를 정해 주면 그 박자만 모두 나오고 보기마다 견줘 들을 구절이 있다`() {
+        val choices = listOf(Meter.THREE, Meter.FIVE)
+        val random = Random(1)
+
+        val questions = List(100) { nextMeterQuestion(EarTestLevel.BEGINNER, previous = null, random, choices) }
+
+        assertEquals(choices.toSet(), questions.map { it.answer }.toSet())
+        assertTrue(questions.all { it.phrases.keys == choices.toSet() })
+    }
+
+    @Test
     fun `문제가 걸리는 시간만 재서는 어느 두 박자도 가려낼 수 없다`() {
         questionsByLevel.forEach { (level, questions) ->
             val lengths = questions.groupBy({ it.answer }, { it.soundOf(EarTestPart.WHOLE, chosen = null).score.endMs })

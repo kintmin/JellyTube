@@ -83,16 +83,21 @@ val EarTestLevel.meters: List<Meter>
         EarTestLevel.ADVANCED -> EarTestLevel.INTERMEDIATE.meters + Meter.SEVEN
     }
 
-/** 앞 문제 [previous] 와 빠르기가 다른 다음 문제. 답까지 다르게 하면 앞의 답을 지우고 고를 수 있다. */
-fun nextMeterQuestion(level: EarTestLevel, previous: MeterQuestion?, random: Random = Random): MeterQuestion {
+/** 앞 문제 [previous] 와 빠르기가 다른 다음 문제. 답은 [choices] 에서만 나온다. 답까지 다르게 하면 앞의 답을 지우고 고를 수 있다. */
+fun nextMeterQuestion(
+    level: EarTestLevel,
+    previous: MeterQuestion?,
+    random: Random = Random,
+    choices: List<Meter> = level.meters,
+): MeterQuestion {
     val tonicMidi = DO_RANGE.random(random)
-    val answer = level.meters.random(random)
+    val answer = choices.random(random)
     val progression = PROGRESSIONS.random(random).take(answer.barCounts.random(random))
     return MeterQuestion(
         answer = answer,
         bpm = METER_BPM_RANGE.filter { it != previous?.bpm }.random(random),
         hasDrums = level != EarTestLevel.ADVANCED,
-        phrases = level.meters.associateWith { barsOf(it, tonicMidi, progression, level.offBeatRate, random) },
+        phrases = choices.associateWith { barsOf(it, tonicMidi, progression, level.offBeatRate, random) },
     )
 }
 

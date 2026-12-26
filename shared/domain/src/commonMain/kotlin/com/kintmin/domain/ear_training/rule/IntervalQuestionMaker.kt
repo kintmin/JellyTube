@@ -16,9 +16,14 @@ private val EarTestLevel.playings: List<Playing>
         EarTestLevel.ADVANCED -> listOf(Playing.TOGETHER)
     }
 
-/** 앞 문제 [previous] 와 낮은 음이 다른 다음 문제. */
-fun nextIntervalQuestion(level: EarTestLevel, previous: IntervalQuestion?, random: Random = Random) = IntervalQuestion(
+/** 앞 문제 [previous] 와 낮은 음이 다른 다음 문제. 답은 [choices] 에서만 나온다. */
+fun nextIntervalQuestion(
+    level: EarTestLevel,
+    previous: IntervalQuestion?,
+    random: Random = Random,
+    choices: List<EarInterval> = level.intervals,
+) = IntervalQuestion(
     lowMidi = DO_RANGE.filter { it != previous?.lowMidi }.random(random),
-    answer = level.intervals.random(random),
+    answer = choices.random(random),
     playing = level.playings.random(random),
 )

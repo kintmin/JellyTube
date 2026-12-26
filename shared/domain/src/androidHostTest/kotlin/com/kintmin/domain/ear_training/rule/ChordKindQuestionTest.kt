@@ -1,8 +1,10 @@
 package com.kintmin.domain.ear_training.rule
 
 import com.kintmin.domain.ear_training.model.ChordKindQuestion
+import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.EarTestPart
+import com.kintmin.domain.ear_training.model.LessonQuestions
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.musictheory.ChordKind
@@ -32,6 +34,16 @@ class ChordKindQuestionTest {
     }
 
     @Test
+    fun `보기를 정해 주면 그 종류만 모두 나온다`() {
+        val choices = listOf(ChordKind.MINOR, ChordKind.DIMINISHED_7)
+        val random = Random(1)
+
+        val answers = List(100) { nextChordKindQuestion(choices, previous = null, random).answer }
+
+        assertEquals(choices.toSet(), answers.toSet())
+    }
+
+    @Test
     fun `근음은 문제마다 바뀌고 종류는 앞 문제와 같을 수 있다`() {
         val pairs = questionsOf(EarTestLevel.BEGINNER).zipWithNext()
 
@@ -40,9 +52,10 @@ class ChordKindQuestionTest {
     }
 
     @Test
-    fun `한 난이도 안에는 옮기거나 자리를 바꾸면 같은 소리가 되는 종류가 없다`() {
-        EarTestLevel.entries.forEach { level ->
-            val kinds = level.chordKinds
+    fun `한 난이도나 한 과 안에는 옮기거나 자리를 바꾸면 같은 소리가 되는 종류가 없다`() {
+        val lessonKinds = EarLesson.entries.map { it.questions }.filterIsInstance<LessonQuestions.ChordKinds>().map { it.choices }
+
+        (EarTestLevel.entries.map { it.chordKinds } + lessonKinds).forEach { kinds ->
             kinds.forEach { kind ->
                 val sameSounds = (0 until SEMITONES_PER_OCTAVE).map { shift ->
                     kind.pitchClasses.map { (it + shift) % SEMITONES_PER_OCTAVE }.toSet()

@@ -16,8 +16,11 @@ val EarTestLevel.chordKinds: List<ChordKind>
             listOf(ChordKind.MAJOR_7, ChordKind.DOMINANT_7, ChordKind.MINOR_7, ChordKind.HALF_DIMINISHED_7, ChordKind.DIMINISHED_7)
     }
 
-/** 앞 문제 [previous] 와 근음이 다른 다음 문제. 종류까지 다르게 하면 둘 중 하나를 고르는 초급은 듣지 않고도 맞힌다. */
-fun nextChordKindQuestion(level: EarTestLevel, previous: ChordKindQuestion?, random: Random = Random) = ChordKindQuestion(
+fun nextChordKindQuestion(level: EarTestLevel, previous: ChordKindQuestion?, random: Random = Random) =
+    nextChordKindQuestion(level.chordKinds, previous, random)
+
+/** 앞 문제 [previous] 와 근음이 다른 다음 문제. 종류까지 다르게 하면 둘 중 하나를 고를 때 듣지 않고도 맞힌다. */
+fun nextChordKindQuestion(choices: List<ChordKind>, previous: ChordKindQuestion?, random: Random = Random) = ChordKindQuestion(
     rootMidi = DO_RANGE.filter { it != previous?.rootMidi }.random(random),
-    answer = level.chordKinds.random(random),
+    answer = choices.random(random),
 )

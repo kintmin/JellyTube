@@ -65,15 +65,18 @@ fun MelodyVariationQuestion.motifWith(variations: Set<MelodyVariation>): Motif =
 
 internal fun MelodyVariationQuestion.midiOf(step: Int): Int = midiOf(doMidi, step)
 
-/** 앞 문제 [previous] 와 도의 높이가 다른 다음 문제. */
+fun nextMelodyVariationQuestion(level: EarTestLevel, previous: MelodyVariationQuestion?, random: Random = Random) =
+    nextMelodyVariationQuestion(level.variationAnswers, previous, random)
+
+/** 앞 문제 [previous] 와 도의 높이가 다른 다음 문제. 답은 [answers] 에서만 나온다. */
 fun nextMelodyVariationQuestion(
-    level: EarTestLevel,
+    answers: List<Set<MelodyVariation>>,
     previous: MelodyVariationQuestion?,
     random: Random = Random,
 ): MelodyVariationQuestion {
     // 답에 맞춰 멜로디를 고르면 첫 멜로디만 듣고 답을 짐작할 수 있다.
-    val answer = level.variationAnswers.random(random)
-    return generateSequence { randomQuestion(previous, answer, random) }.first { it.isClear(level) }
+    val answer = answers.random(random)
+    return generateSequence { randomQuestion(previous, answer, random) }.first { it.isClear(answers) }
 }
 
 private fun randomQuestion(
@@ -95,7 +98,7 @@ private fun randomQuestion(
 }
 
 /** 어느 방식으로 바꿔도 답이 하나로 들리고, 듣기 편한 높이에 드는지. */
-private fun MelodyVariationQuestion.isClear(level: EarTestLevel): Boolean {
+private fun MelodyVariationQuestion.isClear(answers: List<Set<MelodyVariation>>): Boolean {
     val moves = motif.steps.zipWithNext { from, to -> to - from }
     val newEnding = motif.steps.last() + endingShift
     return moves.any { it > 0 } && moves.any { it < 0 } &&
@@ -103,5 +106,5 @@ private fun MelodyVariationQuestion.isClear(level: EarTestLevel): Boolean {
         newEnding != motif.steps[motif.steps.size - 2] &&
         // 옮긴 뒤 끝이 제자리로 돌아오면 끝은 그대로라고도 들린다.
         shift + endingShift != 0 &&
-        level.variationAnswers.all { answer -> motifWith(answer).steps.all { midiOf(it) in MELODY_MIDI_RANGE } }
+        answers.all { answer -> motifWith(answer).steps.all { midiOf(it) in MELODY_MIDI_RANGE } }
 }

@@ -1,6 +1,8 @@
 package com.kintmin.domain.ear_training.rule
 
+import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.domain.ear_training.model.EarTestLevel
+import com.kintmin.domain.ear_training.model.LessonQuestions
 import com.kintmin.domain.ear_training.model.ProgressionChord
 import com.kintmin.domain.ear_training.model.ProgressionQuestion
 import com.kintmin.domain.ear_training.model.Tonality
@@ -45,6 +47,19 @@ class ProgressionQuestionTest {
     fun `문제마다 그 난이도에서 새로 나온 화음이 든다`() {
         questionsByTonality.values.flatMap { it.entries }.forEach { (level, questions) ->
             assertTrue(questions.all { question -> question.answer.any { it.level == level } })
+        }
+    }
+
+    @Test
+    fun `화음 진행 과는 배운 화음과 새 화음만 모두 나오고 문제마다 새 화음이 하나는 든다`() {
+        EarLesson.entries.map { it.questions }.filterIsInstance<LessonQuestions.Progressions>().forEach { lesson ->
+            val random = Random(1)
+            val answers = List(1_000) {
+                nextProgressionQuestion(lesson.tonality, lesson.known, lesson.added, previous = null, random).answer
+            }
+
+            assertEquals((lesson.known + lesson.added).toSet(), answers.flatten().toSet())
+            assertTrue(answers.all { chords -> chords.any { it in lesson.added } })
         }
     }
 

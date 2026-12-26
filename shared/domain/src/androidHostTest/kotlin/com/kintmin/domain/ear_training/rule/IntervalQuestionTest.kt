@@ -41,6 +41,16 @@ class IntervalQuestionTest {
     }
 
     @Test
+    fun `보기를 정해 주면 그 음정만 모두 나온다`() {
+        val choices = listOf(EarInterval.MINOR_THIRD, EarInterval.MAJOR_SEVENTH)
+        val random = Random(1)
+
+        val answers = List(100) { nextIntervalQuestion(EarTestLevel.BEGINNER, previous = null, random, choices).answer }
+
+        assertEquals(choices.toSet(), answers.toSet())
+    }
+
+    @Test
     fun `낮은 음은 문제마다 바뀌고 음정은 앞 문제와 같을 수 있다`() {
         val pairs = questionsOf(EarTestLevel.BEGINNER).zipWithNext()
 
