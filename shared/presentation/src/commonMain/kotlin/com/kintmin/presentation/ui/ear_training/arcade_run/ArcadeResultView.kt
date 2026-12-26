@@ -1,0 +1,145 @@
+package com.kintmin.presentation.ui.ear_training.arcade_run
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.kintmin.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.screenHorizontalMargin
+import com.kintmin.domain.ear_training.model.ArcadeGame
+import com.kintmin.presentation.component.core.BottomActionBar
+import com.kintmin.presentation.component.core.BottomActionBarDefaults
+import com.kintmin.presentation.component.core.BottomActionButton
+import com.kintmin.presentation.layout.isLandscapeWindow
+import com.kintmin.presentation.ui.ear_training.arcade.title
+
+private val CARD_MAX_WIDTH = 480.dp
+
+/** 판이 끝난 뒤. 어디까지 내려갔는지와 마지막으로 틀린 문제를 보여 준다. */
+@Composable
+internal fun ArcadeResultView(data: ArcadeRunUiState, modifier: Modifier = Modifier) {
+    val contentModifier = modifier
+        .verticalScroll(rememberScrollState())
+        .padding(horizontal = screenHorizontalMargin, vertical = 24.dp)
+    if (isLandscapeWindow()) {
+        Row(
+            modifier = contentModifier,
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ReachedDepth(modifier = Modifier.weight(1f), data = data)
+            data.chosen?.let { LastMissCard(modifier = Modifier.weight(1f), data = data, chosen = it) }
+        }
+    } else {
+        Column(
+            modifier = contentModifier,
+            verticalArrangement = Arrangement.spacedBy(32.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            ReachedDepth(data = data)
+            data.chosen?.let {
+                LastMissCard(modifier = Modifier.widthIn(max = CARD_MAX_WIDTH).fillMaxWidth(), data = data, chosen = it)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReachedDepth(data: ArcadeRunUiState, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        DepthText(
+            depth = data.run.hitCount,
+            style = MaterialTheme.typography.displayLarge,
+            unitStyle = MaterialTheme.typography.headlineMedium,
+        )
+        data.bestText?.let { Text(text = it, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) }
+    }
+}
+
+@Composable
+private fun LastMissCard(data: ArcadeRunUiState, chosen: Int, modifier: Modifier = Modifier) {
+    val colors = JellyTubeTheme.colors
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.large,
+        color = colors.overlayScrimSoft,
+        contentColor = colors.overlayContent,
+    ) {
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = "마지막으로 틀린 문제",
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.overlayContentSecondary,
+            )
+            Text(text = data.stage.game.title, style = MaterialTheme.typography.titleMedium)
+            Text(
+                modifier = Modifier.padding(top = 8.dp),
+                text = "정답: ${data.question.labelOf(data.question.answerIndex)}\n고른 답: ${data.question.labelOf(chosen)}",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+    }
+}
+
+/** 한 번도 맞히지 못했으면 견줄 기록이 없다. */
+private val ArcadeRunUiState.bestText: String?
+    get() = when {
+        isNewBest -> "가장 깊이 내려갔습니다"
+        previousBest > 0 -> "최고 기록은 ${previousBest}m입니다"
+        else -> null
+    }
+
+@Composable
+internal fun ArcadeResultActionBar(onClickLeave: () -> Unit, onClickRestart: () -> Unit) {
+    BottomActionBar {
+        OutlinedButton(
+            modifier = Modifier.padding(end = 8.dp).height(BottomActionBarDefaults.buttonHeight),
+            shape = BottomActionBarDefaults.buttonShape,
+            colors = JellyTubeButtonColors.secondary(),
+            onClick = onClickLeave,
+        ) {
+            Text(text = "나가기", maxLines = 1)
+        }
+        BottomActionButton(modifier = Modifier.weight(1f), text = "한 판 더", onClick = onClickRestart)
+    }
+}
+
+@Preview
+@Composable
+private fun ArcadeResultViewPreview() {
+    JellyTubeTheme { ArcadeResultView(data = ArcadeRunUiState.of(ArcadeGame.INTERVAL, hitCount = 12, missCount = 3).copy(chosen = 0)) }
+}
+
+@Preview
+@Composable
+private fun ReachedDepthPreview() {
+    JellyTubeTheme { ReachedDepth(data = ArcadeRunUiState.of(ArcadeGame.INTERVAL, hitCount = 12)) }
+}
+
+@Preview
+@Composable
+private fun LastMissCardPreview() {
+    JellyTubeTheme { LastMissCard(data = ArcadeRunUiState.of(ArcadeGame.INTERVAL), chosen = 0) }
+}
+
+@Preview
+@Composable
+private fun ArcadeResultActionBarPreview() {
+    JellyTubeTheme { ArcadeResultActionBar(onClickLeave = {}, onClickRestart = {}) }
+}

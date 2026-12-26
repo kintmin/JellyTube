@@ -6,7 +6,7 @@ import kotlin.random.Random
 /** 아케이드 한 판. [stages] 를 차례로 지나고, 다 지나면 그 스테이지들을 섞어 낸다. */
 data class ArcadeRun(val stages: List<ArcadeStage>, val hitCount: Int = 0, val missCount: Int = 0) {
 
-    private val answeredCount: Int get() = hitCount + missCount
+    val answeredCount: Int get() = hitCount + missCount
 
     val livesLeft: Int get() = LIVES - missCount
     val isOver: Boolean get() = livesLeft == 0

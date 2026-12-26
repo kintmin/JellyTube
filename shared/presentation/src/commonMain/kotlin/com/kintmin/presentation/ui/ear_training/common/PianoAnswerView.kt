@@ -64,7 +64,10 @@ private val BLACK_KEY_TOUCH_MARGIN = 4.dp
 private const val MAX_WHITE_LABEL_FONT_SCALE = 1.3f
 private const val MAX_BLACK_LABEL_FONT_SCALE = 1f
 
-/** 답을 고르는 한 옥타브 건반. 도가 맨 왼쪽이고, 이름은 [tonality] 의 계이름이다. [soundingKey] 는 지금 울리는 건반이다. */
+/**
+ * 답을 고르는 한 옥타브 건반. 도가 맨 왼쪽이고, 이름은 [tonality] 의 계이름이다. [soundingKey] 는 지금 울리는 건반이다.
+ * [dimsWhenDisabled] 가 아니면 고를 차례가 아니어도 흐려지지 않아, 울리는 건반을 보여 줄 수 있다.
+ */
 @Composable
 internal fun PianoAnswerView(
     keyStateOf: (Int) -> AnswerMark,
@@ -73,12 +76,13 @@ internal fun PianoAnswerView(
     modifier: Modifier = Modifier,
     tonality: Tonality = Tonality.MAJOR,
     soundingKey: Int? = null,
+    dimsWhenDisabled: Boolean = true,
 ) {
     BoxWithConstraints(
         modifier = modifier
             .heightIn(max = KEYBOARD_MAX_HEIGHT)
             .fillMaxHeight()
-            .alpha(if (enabled) 1f else DISABLED_CONTENT_ALPHA)
+            .alpha(if (enabled || !dimsWhenDisabled) 1f else DISABLED_CONTENT_ALPHA)
             .semantics { isTraversalGroup = true },
     ) {
         val keys = PianoKeyLayout(range = 0 until SEMITONES_PER_OCTAVE, width = maxWidth.value)

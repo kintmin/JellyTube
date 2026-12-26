@@ -26,6 +26,10 @@ import com.kintmin.presentation.ui.karaoke_pitch.navigation.karaokePitchScreen
 import com.kintmin.presentation.ui.chord_studio.navigation.ChordStudioScreenRoute
 import com.kintmin.presentation.ui.chord_studio.navigation.chordStudioScreen
 import com.kintmin.presentation.ui.chord_studio.navigation.navigateToChordStudioScreen
+import com.kintmin.presentation.ui.ear_training.arcade.navigation.arcadeScreen
+import com.kintmin.presentation.ui.ear_training.arcade.navigation.navigateToArcadeScreen
+import com.kintmin.presentation.ui.ear_training.arcade_run.navigation.arcadeRunScreen
+import com.kintmin.presentation.ui.ear_training.arcade_run.navigation.navigateToArcadeRunScreen
 import com.kintmin.presentation.ui.ear_training.bass_line_test.navigation.bassLineTestScreen
 import com.kintmin.presentation.ui.ear_training.bass_line_test.navigation.navigateToBassLineTestScreen
 import com.kintmin.presentation.ui.ear_training.cadence_test.navigation.cadenceTestScreen
@@ -232,6 +236,12 @@ fun MainNavHost(
             },
             navigateToChordStudio = { startsFromTheme ->
                 navController.navigateToChordStudioScreen(startsFromTheme, singleTopRestoring)
+            },
+            navigateToArcade = {
+                navController.navigateToArcadeScreen(singleTopRestoring)
+            },
+            navigateToArcadeRun = {
+                navController.navigateToArcadeRunScreen(game = null, singleTopRestoring)
             },
             navigateToEarTraining = {
                 navController.navigateToEarTrainingScreen(singleTopRestoring)
@@ -441,6 +451,15 @@ fun MainNavHost(
                     },
                 )
             },
+        )
+        arcadeScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToRun = { game ->
+                navController.navigateToArcadeRunScreen(game, singleTopRestoring)
+            },
+        )
+        arcadeRunScreen(
+            navigateToBack = { navController.popBackStack() },
         )
         earTrainingScreen(
             navigateToBack = { navController.popBackStack() },

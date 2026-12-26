@@ -8,4 +8,6 @@ data class ArcadeStage(
     val lesson: EarLesson,
     val questions: LessonQuestions,
     val keepsTonic: Boolean = false,
-)
+) {
+    val game: ArcadeGame = requireNotNull(questions.game) { "아케이드에서 묻지 않는 것이다: $questions" }
+}

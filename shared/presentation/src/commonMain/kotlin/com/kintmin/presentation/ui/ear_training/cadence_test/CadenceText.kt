@@ -14,14 +14,6 @@ internal val Cadence.term: String
         Cadence.PLAGAL -> "벗어난마침"
     }
 
-internal val Cadence.feeling: String
-    get() = when (this) {
-        Cadence.AUTHENTIC -> "완전히 끝난다"
-        Cadence.HALF -> "더 이어질 것 같다"
-        Cadence.DECEPTIVE -> "끝날 듯 비껴간다"
-        Cadence.PLAGAL -> "부드럽게 끝난다"
-    }
-
 /** 그 끝맺음을 알아듣는 단서. */
 internal fun Cadence.clueIn(tonality: Tonality): String = when (tonality) {
     Tonality.MAJOR -> when (this) {

@@ -52,4 +52,4 @@ private val STAGES = listOf(
 
 /** [game] 하나로 하는 한 판의 차례. null 이면 섞어서 하는 한 판이다. */
 fun arcadeStagesOf(game: ArcadeGame?): List<ArcadeStage> =
-    if (game == null) STAGES else STAGES.filter { it.questions.game == game }
+    if (game == null) STAGES else STAGES.filter { it.game == game }

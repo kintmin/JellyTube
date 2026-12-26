@@ -16,6 +16,8 @@ import com.kintmin.presentation.ui.audio_add.AudioAddViewModel
 import com.kintmin.presentation.ui.audio_add.melody_shelf.MelodyShelfViewModel
 import com.kintmin.presentation.ui.audio_edit.AudioEditViewModel
 import com.kintmin.presentation.ui.chord_studio.ChordStudioViewModel
+import com.kintmin.presentation.ui.ear_training.arcade.ArcadeViewModel
+import com.kintmin.presentation.ui.ear_training.arcade_run.ArcadeRunViewModel
 import com.kintmin.presentation.ui.ear_training.bass_line_test.BassLineTestViewModel
 import com.kintmin.presentation.ui.ear_training.cadence_test.CadenceTestViewModel
 import com.kintmin.presentation.ui.ear_training.chord_kind_test.ChordKindTestViewModel
@@ -43,6 +45,7 @@ import com.kintmin.presentation.ui.lyrics_search.LyricsSearchViewModel
 import com.kintmin.presentation.ui.lyrics_viewer.LyricsViewerViewModel
 import com.kintmin.presentation.ui.main.MainViewModel
 import com.kintmin.presentation.ui.main.floating_action.MainFloatingActionViewModel
+import com.kintmin.presentation.ui.main.music_lab.MusicLabViewModel
 import com.kintmin.presentation.ui.my_music.MyMusicViewModel
 import com.kintmin.presentation.ui.main.playlist.PlaylistViewModel
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeDownloadViewModel
@@ -137,6 +140,9 @@ val presentationModule: Module = module {
         viewModelOf(::KaraokeSearchViewModel)
     }
     viewModelOf(::ChordStudioViewModel)
+    viewModelOf(::MusicLabViewModel)
+    viewModelOf(::ArcadeViewModel)
+    viewModelOf(::ArcadeRunViewModel)
     viewModelOf(::PitchTestViewModel)
     viewModelOf(::IntervalTestViewModel)
     viewModelOf(::ChordKindTestViewModel)
