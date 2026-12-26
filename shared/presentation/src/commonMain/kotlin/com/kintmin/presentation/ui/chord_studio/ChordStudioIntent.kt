@@ -61,6 +61,7 @@ sealed interface ChordStudioIntent {
     /** 바꿔 들은 곡 가운데 바로 앞의 것으로 돌아간다. */
     data class OnClickPreviousSong(val theme: SongTheme) : ChordStudioIntent
     data class OnSelectFlow(val flow: ThemeFlow) : ChordStudioIntent
+    data object OnToggleSongOptions : ChordStudioIntent
 
     data class OnSelectFeeling(val feeling: ChordFeeling?) : ChordStudioIntent
     data class OnSelectStyle(val style: ChordStyle?) : ChordStudioIntent

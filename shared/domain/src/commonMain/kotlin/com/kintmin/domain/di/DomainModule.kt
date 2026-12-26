@@ -7,6 +7,7 @@ import com.kintmin.domain.audio_edit.usecase.*
 import com.kintmin.domain.audio_media.usecase.*
 import com.kintmin.domain.audio_track.usecase.*
 import com.kintmin.domain.backup.usecase.*
+import com.kintmin.domain.chord_studio.usecase.*
 import com.kintmin.domain.device_transfer.usecase.*
 import com.kintmin.domain.device.usecase.*
 import com.kintmin.domain.karaoke_number.usecase.*
@@ -41,6 +42,8 @@ val domainModule: Module = module {
     factoryOf(::UpdateIsStepEnabledUseCase)
     factoryOf(::FetchPlaylistViewModeFlowUseCase)
     factoryOf(::UpdatePlaylistViewModeUseCase)
+    factoryOf(::FetchSongOptionsExpandedFlowUseCase)
+    factoryOf(::UpdateSongOptionsExpandedUseCase)
     factoryOf(::FetchListeningModeLayoutFlowUseCase)
     factoryOf(::StartListeningModeSessionUseCase)
     factoryOf(::EndListeningModeSessionUseCase)

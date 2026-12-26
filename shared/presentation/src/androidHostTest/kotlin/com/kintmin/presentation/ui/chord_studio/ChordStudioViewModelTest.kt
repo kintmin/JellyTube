@@ -29,6 +29,9 @@ import com.kintmin.domain.chord_studio.rule.progression
 import com.kintmin.domain.chord_studio.rule.recommendChords
 import com.kintmin.domain.chord_studio.rule.recommendTunes
 import com.kintmin.domain.chord_studio.rule.reopening
+import com.kintmin.domain.chord_studio.repository.ChordStudioRepository
+import com.kintmin.domain.chord_studio.usecase.FetchSongOptionsExpandedFlowUseCase
+import com.kintmin.domain.chord_studio.usecase.UpdateSongOptionsExpandedUseCase
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
@@ -59,6 +62,8 @@ import io.mockk.verify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -123,6 +128,16 @@ class ChordStudioViewModelTest {
         }
     }
 
+    private val chordStudioRepository = object : ChordStudioRepository {
+        private val isExpanded = MutableStateFlow(false)
+
+        override fun getSongOptionsExpandedFlow(): Flow<Boolean> = isExpanded
+        override suspend fun updateSongOptionsExpanded(isExpanded: Boolean): Result<Unit> {
+            this.isExpanded.value = isExpanded
+            return Result.success(Unit)
+        }
+    }
+
     private fun viewModel() = ChordStudioViewModel(
         melodyPlayer,
         playbackController,
@@ -132,6 +147,8 @@ class ChordStudioViewModelTest {
         ReleaseMelodySaveUseCase(melodyProjectRepository),
         startMelodySave,
         notificationNotice = mockk(relaxed = true),
+        FetchSongOptionsExpandedFlowUseCase(chordStudioRepository),
+        UpdateSongOptionsExpandedUseCase(chordStudioRepository),
     )
 
     @Before
@@ -639,6 +656,23 @@ class ChordStudioViewModelTest {
         assertEquals(preceding, moved.progression.preceding)
         assertEquals(preceding, viewModel.songOf(theme).progression.preceding)
         assertNotEquals(moved, viewModel.songOf(theme))
+    }
+
+    @Test
+    fun `테마에서 시작한 곡을 고치는 줄은 접어 두고, 한 번 펼치면 다시 들어와도 펼쳐 둔다`() {
+        val viewModel = themedViewModel()
+        assertTrue(viewModel.uiState.value.isSongOptionsFolded)
+
+        viewModel.sendIntent(ChordStudioIntent.OnToggleSongOptions)
+        assertFalse(viewModel.uiState.value.isSongOptionsFolded)
+        assertFalse(themedViewModel().uiState.value.isSongOptionsFolded)
+        val reopening = openedViewModel(reopened)
+        assertTrue(reopening.uiState.value.isSongOptionsExpanded)
+        reopening.sendIntent(ChordStudioIntent.OnClosePlacement)
+        assertTrue(reopening.uiState.value.isSongOptionsExpanded)
+
+        viewModel.sendIntent(ChordStudioIntent.OnToggleSongOptions)
+        assertTrue(viewModel.uiState.value.isSongOptionsFolded)
     }
 
     @Test

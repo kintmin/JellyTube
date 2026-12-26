@@ -35,6 +35,8 @@ import com.kintmin.domain.chord_studio.rule.singTune
 import com.kintmin.domain.chord_studio.rule.splitting
 import com.kintmin.domain.chord_studio.rule.withRootBass
 import com.kintmin.domain.chord_studio.rule.withSmoothBass
+import com.kintmin.domain.chord_studio.usecase.FetchSongOptionsExpandedFlowUseCase
+import com.kintmin.domain.chord_studio.usecase.UpdateSongOptionsExpandedUseCase
 import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
@@ -79,6 +81,8 @@ class ChordStudioViewModel(
     private val releaseMelodySaveUseCase: ReleaseMelodySaveUseCase,
     private val startMelodySave: StartMelodySave,
     private val notificationNotice: NotificationNotice,
+    private val fetchSongOptionsExpandedFlowUseCase: FetchSongOptionsExpandedFlowUseCase,
+    private val updateSongOptionsExpandedUseCase: UpdateSongOptionsExpandedUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ChordStudioUiState())
@@ -115,6 +119,9 @@ class ChordStudioViewModel(
     private val intents = Channel<ChordStudioIntent>(Channel.UNLIMITED)
 
     init {
+        viewModelScope.launch {
+            fetchSongOptionsExpandedFlowUseCase().collect { isExpanded -> _uiState.update { it.copy(isSongOptionsExpanded = isExpanded) } }
+        }
         intents.collectIntents(viewModelScope, ::handleIntent)
     }
 
@@ -158,6 +165,9 @@ class ChordStudioViewModel(
             is ChordStudioIntent.OnClickPreviousSong -> browseSong(intent.theme, steps = -1)
 
             is ChordStudioIntent.OnSelectFlow -> selectFlow(intent.flow)
+            ChordStudioIntent.OnToggleSongOptions -> viewModelScope.launch {
+                updateSongOptionsExpandedUseCase(!_uiState.value.isSongOptionsExpanded)
+            }
 
             is ChordStudioIntent.OnSelectFeeling -> {
                 changeSamples { it.copy(feeling = intent.feeling) }
@@ -432,6 +442,7 @@ class ChordStudioViewModel(
                 stage = Stage.LINKING,
                 instrument = placement.instrument ?: it.instrument,
                 theme = theme,
+                isSongOptionsExpanded = it.isSongOptionsExpanded,
                 progression = progression,
                 selectedLink = link,
                 chosenVariation = variation,
@@ -442,7 +453,7 @@ class ChordStudioViewModel(
 
     /** 다시 연 화음의 원본은 곡에 있다. 고치던 것을 남기면 다음에 열 때 버린 것이 먼저 보인다. */
     private fun forget() {
-        _uiState.value = ChordStudioUiState()
+        _uiState.update { ChordStudioUiState(isSongOptionsExpanded = it.isSongOptionsExpanded) }
     }
 
     private fun startSong(sample: ChordSample.Varied) {

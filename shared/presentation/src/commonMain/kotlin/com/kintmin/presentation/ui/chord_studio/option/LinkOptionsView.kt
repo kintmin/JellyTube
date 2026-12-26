@@ -17,6 +17,7 @@ import com.kintmin.musictheory.Interval
 import com.kintmin.musictheory.PitchName
 import com.kintmin.presentation.extension.symbol
 import com.kintmin.presentation.extension.text
+import com.kintmin.presentation.component.core.ExpandToggleRow
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.BassMotion
@@ -72,7 +73,13 @@ internal fun LinkOptionsView(
                 },
             )
         } else {
-            OptionDescription("이은 화음을 누르면 바꾸고 끼우고 뺄 수 있습니다.")
+            OptionDescription(
+                if (data.isSongOptionsFolded) {
+                    "마음에 들면 저장하거나 곡으로 펼쳐 보세요. 화음을 누르면 하나씩 바꿀 수 있습니다."
+                } else {
+                    "이은 화음을 누르면 바꾸고 끼우고 뺄 수 있습니다."
+                },
+            )
             // 멜로디에서 찾은 화음은 테마의 흐름을 따르지 않는다.
             data.theme?.takeIf { data.canAddTune }?.let { theme ->
                 DescribedOptionRow(
@@ -86,6 +93,14 @@ internal fun LinkOptionsView(
                 )
             }
         }
+        if (data.canFoldSongOptions) {
+            ExpandToggleRow(
+                isExpanded = !data.isSongOptionsFolded,
+                expandText = "더 잇거나 바꾸기",
+                onClick = { sendIntent(ChordStudioIntent.OnToggleSongOptions) },
+            )
+        }
+        if (data.isSongOptionsFolded) return@Column
         if (data.canLinkPhrases) {
             LinkingUnitRow(selected = data.linkingUnit, onSelect = { sendIntent(ChordStudioIntent.OnSelectLinkingUnit(it)) })
         }

@@ -260,6 +260,17 @@ class ChordStudioUiStateTest {
     }
 
     @Test
+    fun `화음 하나를 고치는 중이거나 테마가 아니라 화음에서 시작했으면 고르는 줄을 접지 않는다`() {
+        val song = ChordStudioUiState().songOf(SongTheme.RAINY_WINDOW)
+        val state = ChordStudioUiState(stage = Stage.LINKING, theme = SongTheme.RAINY_WINDOW, progression = song.progression, tune = song.tune)
+
+        assertTrue(state.isSongOptionsFolded)
+        assertFalse(state.copy(selectedLink = 1).isSongOptionsFolded)
+        assertFalse(state.copy(theme = null).isSongOptionsFolded)
+        assertFalse(state.copy(placement = inFSharp.placement).isSongOptionsFolded)
+    }
+
+    @Test
     fun `얹어 둔 멜로디를 바꾸려고 연 목록에서 뒤로 가면 다듬던 데로 돌아온다`() {
         val song = ChordStudioUiState().songOf(SongTheme.RAINY_WINDOW)
         val state = ChordStudioUiState(stage = Stage.CHOOSING_TUNE, progression = song.progression, tune = song.tune)

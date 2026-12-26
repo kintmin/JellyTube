@@ -87,7 +87,10 @@ internal fun ChordStagePanes(
             },
             bottomPadding = bottomPadding,
         ) {
-            nextChordItems(progression = progression, data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)
+            // 가로에서는 목록이 제 단을 따로 가져, 접으면 그 자리가 통째로 빈다.
+            if (isSideBySide || !data.isSongOptionsFolded) {
+                nextChordItems(progression = progression, data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)
+            }
         }
     } else if (data.stage == Stage.VARYING) {
         ChordPanes(

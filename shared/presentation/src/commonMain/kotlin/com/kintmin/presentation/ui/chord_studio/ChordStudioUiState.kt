@@ -79,6 +79,8 @@ data class ChordStudioUiState(
     val browsedSongs: Map<SongTheme, BrowsedSongs> = emptyMap(),
     /** 지금 만드는 곡의 테마. 화음 하나나 시대, 장르의 예에서 시작했으면 null 이다. */
     val theme: SongTheme? = null,
+    /** 테마에서 시작한 곡을 고치는 줄을 펼쳐 두고 쓰는가. */
+    val isSongOptionsExpanded: Boolean = false,
     /** 이은 화음. 화음을 고르는 자리로 돌아가도 남아 있고, 아직 시작하지 않았으면 null 이다. */
     val progression: ChordProgression? = null,
     /** 이은 화음 가운데 고른 것. 잇는 동안에만 있고, null 이면 맨 뒤에 이을 화음을 고르는 것이다. */
@@ -213,6 +215,10 @@ data class ChordStudioUiState(
         !canLinkPhrases -> LinkingUnit.CHORD
         else -> chosenUnit ?: if (themeSoFar != null) LinkingUnit.PHRASE else LinkingUnit.CHORD
     }
+
+    /** 테마에서 시작한 곡은 이미 다 갖추고 있다. 흐름만 두고 나머지를 접어야 고칠 생각이 없는 사람이 다음에 할 일을 찾는다. */
+    val canFoldSongOptions: Boolean = theme != null && canAddTune && selectedLink == null
+    val isSongOptionsFolded: Boolean = canFoldSongOptions && !isSongOptionsExpanded
 
     /** 맨 뒤에 한꺼번에 이을 화음. */
     val phrases: List<ChordPhrase> by lazy {
