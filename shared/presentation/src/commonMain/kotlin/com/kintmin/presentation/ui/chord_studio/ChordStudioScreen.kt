@@ -119,9 +119,6 @@ fun ChordStudioScreen(
             pressed = data.chordToShow(sample),
             isSounding = data.sounding?.sample == sample,
             onClickPlay = { sendIntent(ChordStudioIntent.OnClickSample(sample)) },
-            onClickStart = (sample as? ChordSample.Single)?.let {
-                { sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(it.chord))) }
-            },
             onClickReplace = (sample as? ChordSample.Linked)?.takeIf { data.stage != Stage.LINKING }?.let {
                 { sendIntent(ChordStudioIntent.OnSelectLink(it.progression.links.lastIndex)) }
             },

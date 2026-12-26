@@ -761,6 +761,43 @@ class ChordStudioViewModelTest {
     }
 
     @Test
+    fun `다른 화음에서 새로 시작하면 앞에서 고른 변주와 멜로디를 두고 가고, 되돌리면 함께 돌아온다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(ChordKind.MAJOR)))
+        viewModel.sendIntent(ChordStudioIntent.OnToggleTechnique(ChordPattern.SWING))
+        viewModel.chooseTune()
+        val made = checkNotNull(viewModel.uiState.value.varied)
+        assertNotNull(made.tune)
+
+        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(made.progression))
+        assertEquals(made, viewModel.uiState.value.varied)
+
+        val start = ChordProgression(ChordKind.MINOR)
+        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(start))
+        assertEquals(ChordSample.Varied(start, ChordVariation()), viewModel.uiState.value.varied)
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickUndo)
+        assertEquals(made, viewModel.uiState.value.varied)
+    }
+
+    @Test
+    fun `만들던 것을 버리면 고르던 자리에 그대로 남아 처음부터 시작하고, 버린 것이 되돌리기로 딸려 오지 않는다`() {
+        val viewModel = themedViewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnChangeStage(Stage.CHOOSING))
+
+        viewModel.sendIntent(ChordStudioIntent.OnDiscardSong)
+
+        assertEquals(Stage.CHOOSING, viewModel.uiState.value.stage)
+        assertNull(viewModel.uiState.value.varied)
+        assertFalse(viewModel.uiState.value.isDirty)
+
+        val start = ChordProgression(ChordKind.MINOR)
+        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(start))
+        assertEquals(ChordSample.Varied(start, ChordVariation()), viewModel.uiState.value.varied)
+        assertFalse(viewModel.uiState.value.canUndo)
+    }
+
+    @Test
     fun `테마를 고른 뒤 직접 찍어 둔 화음에 이어도 테마가 정한 것은 따르지 않는다`() {
         val viewModel = themedViewModel(openedViewModel(placement.copy(preceding = precedingOf(PitchLetter.C))))
         viewModel.sendIntent(ChordStudioIntent.OnChangeStage(Stage.CHOOSING))

@@ -21,6 +21,7 @@ import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordStyle
 import com.kintmin.domain.chord_studio.rule.pitchesIn
 import com.kintmin.domain.chord_studio.rule.recommendNextChords
+import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordConnection
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.Pitch
@@ -28,6 +29,7 @@ import com.kintmin.musictheory.PitchLetter
 import com.kintmin.musictheory.PitchName
 import com.kintmin.presentation.component.core.JellyTubeBottomSheet
 import com.kintmin.presentation.component.core.keepScrollInsideSheet
+import com.kintmin.presentation.extension.text
 import com.kintmin.presentation.ui.chord_studio.ListenButton
 import com.kintmin.presentation.ui.chord_studio.text.progression
 import com.kintmin.presentation.ui.chord_studio.text.termIn
@@ -42,7 +44,6 @@ internal fun ChordDetailSheet(
     pressed: List<Pitch>,
     isSounding: Boolean,
     onClickPlay: () -> Unit,
-    onClickStart: (() -> Unit)?,
     onClickReplace: (() -> Unit)?,
     placement: ChordPlacement?,
     onClickPaste: () -> Unit,
@@ -59,7 +60,6 @@ internal fun ChordDetailSheet(
             onClickPlay = onClickPlay,
         )
         ChordDetailActionsView(
-            onClickStart = onClickStart,
             onClickReplace = onClickReplace,
             placement = placement,
             onClickPaste = onClickPaste,
@@ -95,15 +95,7 @@ internal fun ChordDetailView(
         }
         PianoKeyboardView(chords = chords, pressed = pressed)
         when (sample) {
-            is ChordSample.Single -> {
-                // 설명은 도에서 시작한 음 이름을 말한다.
-                if (sample.chord.root == PitchName(PitchLetter.C)) {
-                    Text(text = text.reason, style = MaterialTheme.typography.bodyMedium)
-                } else {
-                    ChordFact(label = "도에서 시작했을 때", value = text.reason)
-                }
-                ChordFactsView(chord = sample.chord)
-            }
+            is ChordSample.Single -> ChordKindFacts(chord = sample.chord)
 
             is ChordSample.Connected -> {
                 Text(text = text.reason, style = MaterialTheme.typography.bodyMedium)
@@ -113,8 +105,7 @@ internal fun ChordDetailView(
             is ChordSample.Linked -> {
                 val link = sample.progression.links.last()
                 if (link.move == null) {
-                    // 화음 자체의 설명은 도에서 시작한 음 이름을 말하므로 옮긴 화음에는 쓰지 않는다.
-                    ChordFactsView(chord = link.chord, previous = sample.progression.allChords.dropLast(1).lastOrNull())
+                    ChordKindFacts(chord = link.chord, previous = sample.progression.allChords.dropLast(1).lastOrNull())
                 } else {
                     Text(text = text.reason, style = MaterialTheme.typography.bodyMedium)
                     ChordMoveFactsView(link = link)
@@ -122,6 +113,25 @@ internal fun ChordDetailView(
             }
         }
     }
+}
+
+/** 어떤 화음이고 왜 그렇게 들리는지. */
+@Composable
+private fun ChordKindFacts(chord: Chord, previous: Chord? = null) {
+    val reason = chord.kind.text.reason
+    // 설명은 도에서 시작한 음 이름을 말한다.
+    if (chord.root == PitchName(PitchLetter.C)) {
+        Text(text = reason, style = MaterialTheme.typography.bodyMedium)
+    } else {
+        ChordFact(label = "도에서 시작했을 때", value = reason)
+    }
+    ChordFactsView(chord = chord, previous = previous)
+}
+
+@Preview
+@Composable
+private fun ChordKindFactsPreview() {
+    JellyTubeTheme { Column { ChordKindFacts(chord = Chord(PitchName(PitchLetter.G), ChordKind.DOMINANT_7)) } }
 }
 
 @Preview

@@ -7,15 +7,20 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
@@ -24,6 +29,8 @@ import com.kintmin.musictheory.ChordKind
 import com.kintmin.presentation.component.core.BottomActionBar
 import com.kintmin.presentation.component.core.BottomActionBarDefaults
 import com.kintmin.presentation.component.core.BottomActionButton
+import com.kintmin.presentation.component.core.dialog.ConfirmStyle
+import com.kintmin.presentation.component.core.dialog.JellyTubeConfirmDialog
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.text.barLabel
 
@@ -43,6 +50,16 @@ internal fun ChordActionBar(data: ChordStudioUiState, sendIntent: (ChordStudioIn
         data.canAddTune -> "멜로디 얹기" to Stage.CHOOSING_TUNE
         else -> null
     }
+    var isShowDiscardDialog by remember { mutableStateOf(false) }
+    JellyTubeConfirmDialog(
+        showDialog = isShowDiscardDialog,
+        title = "만들던 곡 버리기",
+        message = "지금까지 고른 화음과 멜로디가 사라지고 되돌릴 수 없습니다.",
+        confirmText = "버리기",
+        confirmStyle = ConfirmStyle.Destructive,
+        onConfirm = { sendIntent(ChordStudioIntent.OnDiscardSong) },
+        onDismiss = { isShowDiscardDialog = false },
+    )
     BottomActionBar {
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -51,11 +68,20 @@ internal fun ChordActionBar(data: ChordStudioUiState, sendIntent: (ChordStudioIn
             // 글자가 다 들어갈 너비로 줄을 나눠야 큰 글자에서 잘리지 않고 버튼째 줄을 넘긴다.
             val buttonModifier = Modifier.weight(1f).width(IntrinsicSize.Max)
             when {
-                data.stage == Stage.CHOOSING -> BottomActionButton(
-                    modifier = buttonModifier,
-                    text = "잇던 화음으로 돌아가기",
-                    onClick = { sendIntent(ChordStudioIntent.OnChangeStage(Stage.LINKING)) },
-                )
+                data.stage == Stage.CHOOSING -> {
+                    if (placement == null) {
+                        SecondaryActionButton(
+                            text = "버리기",
+                            contentColor = JellyTubeTheme.colors.destructiveContent,
+                            onClick = { isShowDiscardDialog = true },
+                        )
+                    }
+                    BottomActionButton(
+                        modifier = buttonModifier,
+                        text = if (placement == null) "만들던 곡 이어서 하기" else "잇던 화음으로 돌아가기",
+                        onClick = { sendIntent(ChordStudioIntent.OnChangeStage(Stage.LINKING)) },
+                    )
+                }
 
                 data.stage == Stage.CHOOSING_TUNE -> BottomActionButton(
                     modifier = buttonModifier,
@@ -96,11 +122,11 @@ internal fun ChordActionBar(data: ChordStudioUiState, sendIntent: (ChordStudioIn
 
 /** 목록 위에 떠 있어 바탕이 비치지 않아야 한다. */
 @Composable
-private fun SecondaryActionButton(text: String, onClick: () -> Unit) {
+private fun SecondaryActionButton(text: String, onClick: () -> Unit, contentColor: Color = MaterialTheme.colorScheme.onSurface) {
     OutlinedButton(
         modifier = Modifier.height(BottomActionBarDefaults.buttonHeight),
         shape = BottomActionBarDefaults.buttonShape,
-        colors = JellyTubeButtonColors.secondary().copy(containerColor = MaterialTheme.colorScheme.surface),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surface, contentColor = contentColor),
         elevation = BottomActionBarDefaults.buttonElevation(),
         // 좁은 휴대폰에서도 주 버튼과 한 줄에 선다.
         contentPadding = PaddingValues(horizontal = 16.dp),

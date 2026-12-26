@@ -209,6 +209,7 @@ class ChordStudioViewModel(
             is ChordStudioIntent.OnChangeStage -> changeStage(intent.stage)
 
             is ChordStudioIntent.OnStartLinking -> startLinking(intent.progression)
+            ChordStudioIntent.OnDiscardSong -> discardSong()
 
             is ChordStudioIntent.OnSelectLink -> {
                 changeSamples { it.copy(stage = Stage.LINKING, openedSample = null, selectedLink = intent.index) }
@@ -483,15 +484,24 @@ class ChordStudioViewModel(
 
     /** 화음을 고르는 자리에서 고른 [progression] 으로 잇기 시작한다. */
     private fun startLinking(progression: ChordProgression) {
-        val continued = _uiState.value.placement?.continuedBy(progression)
+        val state = _uiState.value
+        val continued = state.placement?.continuedBy(progression)
         when {
             continued != null -> startSong(continued)
-            // 테마가 정해 둔 변주와 멜로디는 그 테마의 것이라, 화음 하나에서 새로 시작하면 두고 간다.
-            song.theme != null ->
-                replaceWith(Step(progression, selectedLink = null, chosenVariation = null, tune = null, Song(theme = null)))
-            else -> changeProgression(progression)
+            // 손에 든 것을 다시 고른 것이면 고쳐 둔 변주와 멜로디를 지킨다.
+            state.theme == null && progression == state.progression -> showProgression(progression)
+            // 앞에서 고른 변주와 멜로디는 그 곡의 것이라, 새로 시작하면 두고 간다.
+            else -> replaceWith(Step(progression, selectedLink = null, chosenVariation = null, tune = null, Song(theme = null)))
         }
         _uiState.update { it.copy(stage = Stage.LINKING, openedSample = null) }
+    }
+
+    private fun discardSong() {
+        history = EditHistory()
+        song = Song(theme = null)
+        changeSamples {
+            it.copy(theme = null, progression = null, chosenVariation = null, tune = null, canUndo = false, canRedo = false)
+        }
     }
 
     /** 고른 화음을 고치고 바로 들려준다. [edit] 는 고친 것과 그 뒤에 고를 자리를 내고, 고칠 수 없으면 null 을 내어 [refusal] 을 알리게 한다. */

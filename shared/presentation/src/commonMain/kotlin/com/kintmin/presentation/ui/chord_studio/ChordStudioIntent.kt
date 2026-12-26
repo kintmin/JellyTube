@@ -74,6 +74,9 @@ sealed interface ChordStudioIntent {
 
     data class OnStartLinking(val progression: ChordProgression) : ChordStudioIntent
 
+    /** 만들던 것을 버리고 처음 고르는 자리에 남는다. */
+    data object OnDiscardSong : ChordStudioIntent
+
     /** 이은 화음 가운데 [index] 번째를 고른다. null 이면 맨 뒤에 이을 화음을 고르러 간다. */
     data class OnSelectLink(val index: Int?) : ChordStudioIntent
 
