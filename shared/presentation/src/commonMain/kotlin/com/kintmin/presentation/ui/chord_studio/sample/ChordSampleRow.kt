@@ -73,18 +73,7 @@ internal fun ChordSampleRow(
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = name, style = MaterialTheme.typography.titleMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(text = term, style = MaterialTheme.typography.bodySmall)
-                    if (mark != null) {
-                        Text(text = mark, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
-                    }
-                    Text(
-                        text = detail,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = JellyTubeTheme.colors.contentMuted,
-                    )
-                }
+                SampleTexts(name = name, term = term, detail = detail, mark = mark)
                 picture?.invoke()
             }
             if (actionText != null) {
@@ -95,6 +84,30 @@ internal fun ChordSampleRow(
         }
         footer?.invoke()
     }
+}
+
+@Composable
+internal fun SampleTexts(name: String, term: String, detail: String, mark: String?, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Text(text = name, style = MaterialTheme.typography.titleMedium)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(text = term, style = MaterialTheme.typography.bodySmall)
+            if (mark != null) {
+                Text(text = mark, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+            }
+            Text(
+                text = detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = JellyTubeTheme.colors.contentMuted,
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun SampleTextsPreview() {
+    JellyTubeTheme { SampleTexts(name = "포근하게 그리운", term = "장7화음, Cmaj7", detail = "재즈, 팝, 발라드", mark = "멜로디에 어울림") }
 }
 
 @Preview

@@ -3,19 +3,23 @@ package com.kintmin.presentation.ui.chord_studio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.musictheory.ChordKind
+import com.kintmin.presentation.component.core.TitledRow
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
 import com.kintmin.presentation.ui.chord_studio.arrange.SongPlaybackView
@@ -32,6 +36,7 @@ import com.kintmin.presentation.ui.chord_studio.sample.chordSampleItems
 import com.kintmin.presentation.ui.chord_studio.sample.songThemeItems
 import com.kintmin.presentation.ui.chord_studio.tune.TuneEditorView
 import com.kintmin.presentation.ui.chord_studio.tune.tuneItems
+import com.kintmin.presentation.ui.chord_studio.vary.AccompanimentThumbnail
 import com.kintmin.presentation.ui.chord_studio.vary.ChosenTechniquesView
 import com.kintmin.presentation.ui.chord_studio.vary.techniqueItems
 import kotlin.time.Duration
@@ -100,10 +105,35 @@ internal fun ChordStagePanes(
             sideActions = sideActions,
             pinned = {
                 LinkedChordsView(varied = varied, data = data, sendIntent = sendIntent)
-                ChosenTechniquesView(
-                    techniques = data.variation.techniques,
-                    onClick = { sendIntent(ChordStudioIntent.OnClickShowTechnique(it)) },
-                )
+                val accompaniment = @Composable { modifier: Modifier ->
+                    Box(modifier = modifier) {
+                        TitledRow(title = "반주") {
+                            AccompanimentThumbnail(
+                                modifier = Modifier.weight(1f).padding(start = 12.dp, end = screenHorizontalMargin),
+                                varied = varied,
+                                placement = data.placement,
+                                soundingLink = data.soundingLink,
+                            )
+                        }
+                    }
+                }
+                val chosen = @Composable { modifier: Modifier ->
+                    Box(modifier = modifier) {
+                        ChosenTechniquesView(
+                            techniques = data.variation.techniques,
+                            onClick = { sendIntent(ChordStudioIntent.OnClickShowTechnique(it)) },
+                        )
+                    }
+                }
+                if (isSideBySide) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        accompaniment(Modifier.weight(1f))
+                        chosen(Modifier.weight(1f))
+                    }
+                } else {
+                    accompaniment(Modifier)
+                    chosen(Modifier)
+                }
             },
             options = { VaryOptionsView(modifier = it, data = data, sendIntent = sendIntent) },
             listState = key(listOf(data.style, data.techniqueGroup).takeIf { isSideBySide }) { rememberLazyListState() },

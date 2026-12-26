@@ -27,7 +27,8 @@ internal fun VaryOptionsView(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        data.placement?.editedMark?.let { OptionDescription(modifier = Modifier.padding(top = 8.dp), text = it) }
+        OptionDescription(modifier = Modifier.padding(top = 8.dp), text = "목록에서 누르면 바로 바꿔 들려주고, 다시 누르면 뺍니다.")
+        data.placement?.editedMark?.let { OptionDescription(it) }
         StyleRows(
             selected = data.style,
             countOf = { data.techniqueCount(style = it) },
