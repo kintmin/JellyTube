@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.main.my_music
+package com.kintmin.presentation.ui.my_music
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

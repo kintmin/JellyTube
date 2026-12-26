@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.main.my_music
+package com.kintmin.presentation.ui.my_music
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -17,7 +17,7 @@ class MyMusicViewModel constructor(
     private val getMyMusicOverviewUseCase: GetMyMusicOverviewUseCase,
 ) : ViewModel() {
 
-    // 기간은 모으기 시작할 때의 오늘로 정해진다. 탭을 다시 볼 때 새로 시작해야 날이 바뀐 뒤에도 맞다.
+    // 기간은 모으기 시작할 때의 오늘로 정해진다. 화면을 다시 볼 때 새로 시작해야 날이 바뀐 뒤에도 맞다.
     val uiState: StateFlow<MyMusicUiState> = flow { emitAll(getMyMusicOverviewUseCase()) }
         .map { it.toUiState() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), MyMusicUiState())

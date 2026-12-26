@@ -43,7 +43,7 @@ import com.kintmin.presentation.ui.lyrics_search.LyricsSearchViewModel
 import com.kintmin.presentation.ui.lyrics_viewer.LyricsViewerViewModel
 import com.kintmin.presentation.ui.main.MainViewModel
 import com.kintmin.presentation.ui.main.floating_action.MainFloatingActionViewModel
-import com.kintmin.presentation.ui.main.my_music.MyMusicViewModel
+import com.kintmin.presentation.ui.my_music.MyMusicViewModel
 import com.kintmin.presentation.ui.main.playlist.PlaylistViewModel
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeDownloadViewModel
 import com.kintmin.presentation.ui.my_music_audio_list.MyMusicAudioListViewModel

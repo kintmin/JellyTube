@@ -18,20 +18,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.MobileScreenShare
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.Hearing
 import androidx.compose.material.icons.rounded.Interests
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material.icons.rounded.Upload
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
@@ -56,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.component.artwork.AudioArtwork
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistSelectorBottomSheet
 import com.kintmin.presentation.component.core.JellyTubeBottomSheet
+import com.kintmin.presentation.component.core.card.NavigateCard
 import com.kintmin.designsystem.component.JellyTubeProgressIndicatorDefaults
 import com.kintmin.presentation.component.core.list.EmptyStateView
 import com.kintmin.designsystem.component.list.JellyTubeListItemDefaults
@@ -87,7 +84,6 @@ fun AudioAddView(
     navigateToDataMigrationSend: () -> Unit,
     navigateToDeviceSave: () -> Unit,
     navigateToChordStudio: (startsFromTheme: Boolean) -> Unit,
-    navigateToEarTraining: () -> Unit,
     navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
     navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
@@ -147,7 +143,6 @@ fun AudioAddView(
                 AudioAddEvent.NavigateToDataMigrationSend -> navigateToDataMigrationSend()
                 AudioAddEvent.NavigateToDeviceSave -> navigateToDeviceSave()
                 is AudioAddEvent.NavigateToChordStudio -> navigateToChordStudio(event.startsFromTheme)
-                AudioAddEvent.NavigateToEarTraining -> navigateToEarTraining()
                 is AudioAddEvent.NavigateToPlaylistTrack ->
                     navigateToPlaylistTrack(event.playlistId, event.audioMediaId, event.isBasePlaylist)
                 is AudioAddEvent.NavigateToLyricsEdit -> navigateToLyricsEdit(event.audioMediaId)
@@ -228,13 +223,15 @@ fun AudioAddView(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (isDeviceAudioLibrarySupported) {
-                ImportFileCardView(
+                NavigateCard(
+                    icon = Icons.Rounded.FolderOpen,
                     title = "기기 음악 가져오기",
                     description = "폴더째 등록하거나 파일을 직접 고릅니다",
                     onClick = { sendIntent(AudioAddIntent.OnClickImportDeviceAudio) },
                 )
             } else {
-                ImportFileCardView(
+                NavigateCard(
+                    icon = Icons.Rounded.FolderOpen,
                     title = "음악 가져오기",
                     description = "파일이나 폴더째 복사해서 들입니다",
                     onClick = { sendIntent(AudioAddIntent.OnClickOpenImportSheet) },
@@ -280,20 +277,12 @@ fun AudioAddView(
                     onClick = { sendIntent(AudioAddIntent.OnClickChordStudio) },
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                EntryCardView(
-                    modifier = Modifier.weight(1f),
-                    icon = Icons.Rounded.Piano,
-                    title = "멜로디 만들기",
-                    onClick = { sendMelodyShelfIntent(MelodyShelfIntent.OnClickCreate) },
-                )
-                EntryCardView(
-                    modifier = Modifier.weight(1f),
-                    icon = Icons.Rounded.Hearing,
-                    title = "음감 테스트",
-                    onClick = { sendIntent(AudioAddIntent.OnClickEarTraining) },
-                )
-            }
+            EntryCardView(
+                modifier = Modifier.fillMaxWidth(),
+                icon = Icons.Rounded.Piano,
+                title = "멜로디 만들기",
+                onClick = { sendMelodyShelfIntent(MelodyShelfIntent.OnClickCreate) },
+            )
         }
 
         MelodyShelfView(uiState = melodyShelf, sendIntent = sendMelodyShelfIntent)
@@ -327,43 +316,6 @@ fun AudioAddView(
             itemList = uiState.recentlyThumbnailEditedList,
             onClickItem = { sendIntent(AudioAddIntent.OnClickRecentlyThumbnailEdited(it)) },
         )
-    }
-}
-
-@Composable
-private fun ImportFileCardView(
-    title: String,
-    description: String,
-    onClick: () -> Unit,
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ),
-        onClick = onClick,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.FolderOpen,
-                contentDescription = null,
-                modifier = Modifier.size(32.dp),
-            )
-            Spacer(Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-            Icon(imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
-        }
     }
 }
 

@@ -124,6 +124,8 @@ import com.kintmin.presentation.ui.setting.oss_licenses.navigation.settingOssLic
 import com.kintmin.presentation.ui.setting.secret_playlist_guide.navigation.navigateToSettingSecretPlaylistGuideScreen
 import com.kintmin.presentation.ui.setting.secret_playlist_guide.navigation.settingSecretPlaylistGuideScreen
 import com.kintmin.presentation.ui.setting.navigation.settingGraph
+import com.kintmin.presentation.ui.my_music.navigation.myMusicScreen
+import com.kintmin.presentation.ui.my_music.navigation.navigateToMyMusicScreen
 import com.kintmin.presentation.ui.my_music_audio_list.navigation.myMusicAudioListScreen
 import com.kintmin.presentation.ui.my_music_audio_list.navigation.navigateToMyMusicAudioListScreen
 import com.kintmin.presentation.ui.step.navigation.navigateToStepScreen
@@ -264,7 +266,14 @@ fun MainNavHost(
             navigateToListeningMode = {
                 navController.navigateToListeningModeScreen(singleTopRestoring)
             },
-            navigateToMyMusicAudioList = { kind ->
+            navigateToMyMusic = {
+                navController.navigateToMyMusicScreen(singleTopRestoring)
+            },
+        )
+
+        myMusicScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToAudioMediaList = { kind ->
                 navController.navigateToMyMusicAudioListScreen(kind, singleTopRestoring)
             },
             navigateToYearInListening = {

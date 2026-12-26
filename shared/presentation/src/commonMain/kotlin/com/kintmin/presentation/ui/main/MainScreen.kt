@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,7 +43,6 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kintmin.domain.edition.rule.EditionFeatures
-import com.kintmin.domain.listen_history.model.ListenedAudioMediaKind
 import com.kintmin.domain.playlist.model.PlaylistViewMode
 import com.kintmin.presentation.animation.FloatingFieldVisibility
 import com.kintmin.presentation.app_scope.NotificationNotice
@@ -62,9 +62,7 @@ import com.kintmin.presentation.ui.audio_add.AudioAddView
 import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeSwitchDialog
 import com.kintmin.presentation.ui.main.bottom_sheet.PlaylistReorderBottomSheet
 import com.kintmin.presentation.ui.main.floating_action.MainFloatingActionButton
-import com.kintmin.presentation.ui.main.my_music.MyMusicUiState
-import com.kintmin.presentation.ui.main.my_music.MyMusicView
-import com.kintmin.presentation.ui.main.my_music.MyMusicViewModel
+import com.kintmin.presentation.ui.main.music_lab.MusicLabView
 import com.kintmin.presentation.ui.main.notice.BackupNoticeBanner
 import com.kintmin.presentation.ui.main.notice.EmptyLibraryNoticeBanner
 import com.kintmin.presentation.ui.main.playlist.PlaylistEvent
@@ -112,26 +110,18 @@ fun MainScreen(
     navigateToThumbnailEdit: (audioMediaId: Int) -> Unit,
     navigateToBackupRestore: () -> Unit,
     navigateToListeningMode: () -> Unit,
-    navigateToMyMusicAudioList: (ListenedAudioMediaKind) -> Unit,
-    navigateToYearInListening: () -> Unit,
+    navigateToMyMusic: () -> Unit,
 ) {
     val toaster = rememberToaster()
     val mainViewModel = koinViewModel<MainViewModel>()
     val downloadViewModel = if (EditionFeatures.YOUTUBE) koinViewModel<YoutubeDownloadViewModel>() else null
     val playlistViewModel = koinViewModel<PlaylistViewModel>()
     val playerBarViewModel = koinViewModel<PlayerBarViewModel>()
-    val myMusicViewModel = koinViewModel<MyMusicViewModel>()
 
     val playlistUiState by playlistViewModel.uiState.collectAsState()
     val mainUiState by mainViewModel.uiState.collectAsState()
     val youtubeDownloadUiState = downloadViewModel?.uiState?.collectAsState()?.value
     val currentMediaItem by playerBarViewModel.uiState.collectAsState()
-    // 탭을 볼 때만 모은다. 늘 모으면 재생 중 내내 통계를 다시 읽고, 날이 바뀌어도 기간이 어제에 머문다.
-    val myMusicUiState = if (mainUiState.tabItem == MainTabItem.MyMusic) {
-        myMusicViewModel.uiState.collectAsState().value
-    } else {
-        myMusicViewModel.uiState.value
-    }
 
     // 탭을 옮겨도 인스턴스를 유지하려고 탭 바깥에서 만든다. 홈으로 돌리는 이벤트도 여기서 받는다.
     val webViewHandle = rememberWebViewHandle()
@@ -193,7 +183,6 @@ fun MainScreen(
         playlist = playlistUiState.playlists,
         playlistViewMode = playlistUiState.viewMode,
         playerBar = currentMediaItem,
-        myMusic = myMusicUiState,
         currentUrl = youtubeDownloadUiState?.currentUrl.orEmpty(),
         webViewHandle = webViewHandle,
         isBackupNoticeVisible = mainUiState.isBackupNoticeVisible,
@@ -215,8 +204,7 @@ fun MainScreen(
         navigateToAudioEdit = navigateToAudioEdit,
         navigateToMelodyEdit = navigateToMelodyEdit,
         navigateToThumbnailEdit = navigateToThumbnailEdit,
-        navigateToMyMusicAudioList = navigateToMyMusicAudioList,
-        navigateToYearInListening = navigateToYearInListening,
+        navigateToMyMusic = navigateToMyMusic,
         sendMainIntent = mainViewModel::sendIntent,
         sendYoutubeDownloadIntent = { intent -> downloadViewModel?.sendIntent(intent) },
         sendPlaylistIntent = playlistViewModel::sendIntent,
@@ -253,7 +241,6 @@ fun MainScreen(
     playlist: List<PlaylistItemUiState>,
     playlistViewMode: PlaylistViewMode = PlaylistViewMode.DEFAULT,
     playerBar: PlayerBarUiState,
-    myMusic: MyMusicUiState = MyMusicUiState(),
     currentUrl: String,
     webViewHandle: WebViewHandle = rememberWebViewHandle(),
     isBackupNoticeVisible: Boolean,
@@ -275,8 +262,7 @@ fun MainScreen(
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
     navigateToMelodyEdit: (projectId: Int) -> Unit,
     navigateToThumbnailEdit: (audioMediaId: Int) -> Unit,
-    navigateToMyMusicAudioList: (ListenedAudioMediaKind) -> Unit = {},
-    navigateToYearInListening: () -> Unit = {},
+    navigateToMyMusic: () -> Unit = {},
     sendMainIntent: (MainIntent) -> Unit,
     sendYoutubeDownloadIntent: (YoutubeDownloadIntent) -> Unit,
     sendPlaylistIntent: (PlaylistIntent) -> Unit,
@@ -315,7 +301,7 @@ fun MainScreen(
                 // 유튜브 탭은 제목줄을 두지 않는다.
                 text = when (selectedTab) {
                     MainTabItem.AddAudio -> "가져오기"
-                    MainTabItem.MyMusic -> "나의 음악"
+                    MainTabItem.MusicLab -> "뮤직랩"
                     else -> "플레이리스트"
                 },
                 style = TopAppBarRootTitleStyle,
@@ -333,6 +319,15 @@ fun MainScreen(
         }
     }
     val actions: @Composable RowScope.() -> Unit = {
+        if (selectedTab == MainTabItem.Playlist) {
+            IconButton(onClick = navigateToMyMusic) {
+                Icon(
+                    imageVector = Icons.Rounded.Equalizer,
+                    modifier = Modifier.size(JellyTubeTopAppBarDefaults.iconSize),
+                    contentDescription = "나의 음악 화면으로 이동",
+                )
+            }
+        }
         if (selectedTab == MainTabItem.Playlist || selectedTab == MainTabItem.AddAudio) {
             // 순서 변경은 내 플레이리스트에만 걸리므로 그 섹션 머리말이 갖는다.
             // 상단바에는 화면 전체에 걸리는 것만 남긴다.
@@ -363,7 +358,7 @@ fun MainScreen(
     // 유튜브 탭은 웹 히스토리를 먼저 소비하므로 그 탭의 웹뷰가 직접 받는다.
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = selectedTab == MainTabItem.AddAudio || selectedTab == MainTabItem.MyMusic,
+        isBackEnabled = selectedTab == MainTabItem.AddAudio || selectedTab == MainTabItem.MusicLab,
     ) {
         onSelectTab(MainTabItem.Playlist)
     }
@@ -521,7 +516,6 @@ fun MainScreen(
                                 navigateToDataMigrationSend = navigateToDataMigrationSend,
                                 navigateToDeviceSave = navigateToDeviceSave,
                                 navigateToChordStudio = navigateToChordStudio,
-                                navigateToEarTraining = navigateToEarTraining,
                                 navigateToPlaylistTrack = navigateToPlaylistTrack,
                                 navigateToLyricsEdit = navigateToLyricsEdit,
                                 navigateToAudioEdit = navigateToAudioEdit,
@@ -529,11 +523,9 @@ fun MainScreen(
                                 navigateToThumbnailEdit = navigateToThumbnailEdit,
                             )
 
-                            MainTabItem.MyMusic -> MyMusicView(
+                            MainTabItem.MusicLab -> MusicLabView(
                                 modifier = Modifier.fillMaxSize(),
-                                uiState = myMusic,
-                                navigateToAudioMediaList = navigateToMyMusicAudioList,
-                                navigateToYearInListening = navigateToYearInListening,
+                                navigateToEarTraining = navigateToEarTraining,
                             )
 
                         }

@@ -1,6 +1,5 @@
-package com.kintmin.presentation.ui.main.my_music
+package com.kintmin.presentation.ui.my_music
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,7 +10,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -19,27 +21,61 @@ import com.kintmin.domain.listen_history.model.ListenedAudioMediaKind
 import com.kintmin.domain.listen_history.rule.ListeningDigest
 import com.kintmin.presentation.component.core.list.EmptyStateView
 import com.kintmin.presentation.component.core.list.SectionHeader
+import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.extension.toListenedText
 import com.kintmin.presentation.component.core.list.ActionRow
 import com.kintmin.presentation.component.core.list.ActionRowNavigateIcon
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun MyMusicView(
+fun MyMusicScreen(
+    navigateToBack: () -> Unit,
+    navigateToAudioMediaList: (ListenedAudioMediaKind) -> Unit,
+    navigateToYearInListening: () -> Unit,
+) {
+    val viewModel = koinViewModel<MyMusicViewModel>()
+    val uiState by viewModel.uiState.collectAsState()
+
+    MyMusicScreen(
+        uiState = uiState,
+        navigateToBack = navigateToBack,
+        navigateToAudioMediaList = navigateToAudioMediaList,
+        navigateToYearInListening = navigateToYearInListening,
+    )
+}
+
+@Composable
+fun MyMusicScreen(
+    uiState: MyMusicUiState,
+    navigateToBack: () -> Unit,
+    navigateToAudioMediaList: (ListenedAudioMediaKind) -> Unit,
+    navigateToYearInListening: () -> Unit,
+) {
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        topBar = { DetailTopAppBar(title = "나의 음악", onClickBack = navigateToBack) },
+    ) { innerPadding ->
+        if (!uiState.isLoading) {
+            MyMusicContent(
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(innerPadding),
+                uiState = uiState,
+                navigateToAudioMediaList = navigateToAudioMediaList,
+                navigateToYearInListening = navigateToYearInListening,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MyMusicContent(
     uiState: MyMusicUiState,
     navigateToAudioMediaList: (ListenedAudioMediaKind) -> Unit,
     navigateToYearInListening: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (uiState.isLoading) {
-        Box(modifier = modifier)
-        return
-    }
-
-    Column(
-        modifier = modifier.verticalScroll(rememberScrollState()),
-    ) {
+    Column(modifier = modifier) {
         if (uiState.hasNoRecord) {
             EmptyStateView(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
@@ -106,11 +142,11 @@ internal val ListenedAudioMediaKind.emptyText: String
 
 @Preview
 @Composable
-private fun MyMusicViewPreview() {
+private fun MyMusicScreenPreview() {
     JellyTubeTheme {
-        MyMusicView(
-            modifier = Modifier.fillMaxSize(),
+        MyMusicScreen(
             uiState = MyMusicUiState.getMock(),
+            navigateToBack = {},
             navigateToAudioMediaList = {},
             navigateToYearInListening = {},
         )
@@ -119,14 +155,14 @@ private fun MyMusicViewPreview() {
 
 @Preview
 @Composable
-private fun MyMusicViewEmptyPreview() {
+private fun MyMusicScreenEmptyPreview() {
     JellyTubeTheme {
-        MyMusicView(
-            modifier = Modifier.fillMaxSize(),
+        MyMusicScreen(
             uiState = MyMusicUiState(
                 isLoading = false,
                 audioMediaCountByKind = mapOf(ListenedAudioMediaKind.UNHEARD to 12),
             ),
+            navigateToBack = {},
             navigateToAudioMediaList = {},
             navigateToYearInListening = {},
         )

@@ -32,7 +32,7 @@ import com.kintmin.presentation.component.core.list.EmptyStateView
 import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
-import com.kintmin.presentation.ui.main.my_music.title
+import com.kintmin.presentation.ui.my_music.title
 import kotlinx.datetime.number
 import org.koin.compose.viewmodel.koinViewModel
 

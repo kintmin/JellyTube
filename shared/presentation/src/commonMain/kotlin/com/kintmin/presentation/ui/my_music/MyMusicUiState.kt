@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.main.my_music
+package com.kintmin.presentation.ui.my_music
 
 import com.kintmin.domain.listen_history.model.DayPart
 import com.kintmin.domain.listen_history.model.ListenedAudioMediaKind
