@@ -3,6 +3,7 @@ package com.kintmin.presentation.ui.ear_training.melody_dictation_test.view
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -29,6 +31,7 @@ import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.MelodyDictationQuestion.Companion.CELLS_PER_BAR
 import com.kintmin.domain.ear_training.model.MelodyDictationQuestion.Companion.STEPS
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
+import com.kintmin.presentation.ui.ear_training.common.SoundingBadge
 import com.kintmin.presentation.ui.ear_training.melody_dictation_test.MelodyDictationTestUiState
 
 /** 마디를 고르는 버튼에 그 마디에 찍은 멜로디를 작게 그려, 보이지 않는 마디도 잊지 않게 한다. */
@@ -47,6 +50,7 @@ internal fun BarSelectorView(
                 text = "${bar + 1}마디$grade",
                 notes = data.chosen.filterKeys { it / CELLS_PER_BAR == bar }.mapKeys { it.key % CELLS_PER_BAR },
                 isSelected = data.bar == bar,
+                isSounding = data.soundingCells?.let { it.first / CELLS_PER_BAR == bar } == true,
                 enabled = data.phase != Phase.READY,
                 onClick = { onSelectBar(bar) },
             )
@@ -68,6 +72,7 @@ private fun BarButton(
     text: String,
     notes: Map<Int, Int>,
     isSelected: Boolean,
+    isSounding: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -82,6 +87,7 @@ private fun BarButton(
         color = if (isSelected) colorScheme.surfaceContainerHighest else colorScheme.surface,
         border = if (isSelected) BorderStroke(2.dp, colorScheme.tertiary) else BorderStroke(1.dp, colorScheme.outline),
     ) {
+        if (isSounding) Box(contentAlignment = Alignment.TopEnd) { SoundingBadge(Modifier.padding(6.dp)) }
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(text = text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
             NotesOverview(modifier = Modifier.fillMaxWidth().height(24.dp), notes = notes, color = colorScheme.tertiary)

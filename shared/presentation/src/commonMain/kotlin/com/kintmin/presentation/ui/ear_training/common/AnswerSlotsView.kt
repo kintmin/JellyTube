@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.ear_training.common
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -39,7 +40,7 @@ private val SLOTS_MAX_WIDTH = 400.dp
 /** [answer] 는 채점하기 전이면 null 이다. */
 data class AnswerSlot<T : Any>(val choice: T?, val isNext: Boolean = false, val answer: T? = null)
 
-/** 누른 차례대로 차는 답. 채점하면 틀린 칸에 정답을 함께 보인다. [spokenNameOf] 는 화면 낭독기가 읽는 이름이다. */
+/** 누른 차례대로 차는 답. [soundingSlot] 은 지금 울리는 차례다. 채점하면 틀린 칸에 정답을 함께 보인다. [spokenNameOf] 는 화면 낭독기가 읽는 이름이다. */
 @Composable
 internal fun <T : Any> AnswerSlotsView(
     slots: List<AnswerSlot<T>>,
@@ -48,6 +49,7 @@ internal fun <T : Any> AnswerSlotsView(
     onClickSlot: (Int) -> Unit,
     modifier: Modifier = Modifier,
     spokenNameOf: (T) -> String = nameOf,
+    soundingSlot: Int? = null,
 ) {
     Row(
         modifier = modifier.widthIn(max = SLOTS_MAX_WIDTH).fillMaxWidth().height(IntrinsicSize.Max),
@@ -59,6 +61,7 @@ internal fun <T : Any> AnswerSlotsView(
                 order = index + 1,
                 noun = noun,
                 slot = slot,
+                isSounding = index == soundingSlot,
                 nameOf = nameOf,
                 spokenNameOf = spokenNameOf,
                 onClick = { onClickSlot(index) },
@@ -72,6 +75,7 @@ private fun <T : Any> AnswerSlotView(
     order: Int,
     noun: String,
     slot: AnswerSlot<T>,
+    isSounding: Boolean,
     nameOf: (T) -> String,
     spokenNameOf: (T) -> String,
     onClick: () -> Unit,
@@ -103,6 +107,7 @@ private fun <T : Any> AnswerSlotView(
         border = border,
         onClick = onClick,
     ) {
+        if (isSounding) Box(contentAlignment = Alignment.TopEnd) { SoundingBadge(Modifier.padding(4.dp)) }
         Column(
             modifier = Modifier.heightIn(min = SLOT_MIN_HEIGHT).padding(vertical = 4.dp).clearAndSetSemantics {},
             verticalArrangement = Arrangement.Center,

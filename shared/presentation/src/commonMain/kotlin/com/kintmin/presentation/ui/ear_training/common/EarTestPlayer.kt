@@ -34,6 +34,8 @@ class EarTestPlayer(
                         isLeadIn = positionMs < sound.leadInMs,
                         countdown = sound.countdownAt(positionMs),
                         countedBeat = sound.countedBeatAt(positionMs),
+                        step = sound.stepAt(positionMs),
+                        cell = sound.cellAt(positionMs),
                     ),
                 )
                 delay(POSITION_POLLING_INTERVAL)

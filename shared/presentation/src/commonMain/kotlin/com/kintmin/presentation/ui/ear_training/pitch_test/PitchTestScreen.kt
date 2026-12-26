@@ -7,16 +7,21 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.domain.ear_training.model.EarTestStep
 import com.kintmin.domain.ear_training.model.PitchQuestion
 import com.kintmin.domain.ear_training.model.PitchTest
 import com.kintmin.presentation.ui.ear_training.amountName
 import com.kintmin.presentation.ui.ear_training.common.EarTestScaffold
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
+import com.kintmin.presentation.ui.ear_training.common.ListeningSteps
 import com.kintmin.presentation.ui.ear_training.common.PianoAnswerView
+import com.kintmin.presentation.ui.ear_training.common.TONIC_CHORDS_LABEL
 import com.kintmin.presentation.ui.ear_training.common.TonalityChipsView
 import com.kintmin.presentation.ui.ear_training.common.label
 import com.kintmin.presentation.ui.ear_training.common.nameOf
+import com.kintmin.presentation.ui.ear_training.common.questionStep
 import com.kintmin.presentation.ui.ear_training.common.tonicName
+import com.kintmin.presentation.ui.ear_training.common.tonicTitleIn
 import com.kintmin.presentation.ui.ear_training.guideIn
 import com.kintmin.presentation.ui.ear_training.senseName
 import org.koin.compose.viewmodel.koinViewModel
@@ -52,6 +57,7 @@ fun PitchTestScreen(
                 enabled = data.phase != Phase.READY,
                 onClickKey = { sendIntent(PitchTestIntent.OnClickKey(it)) },
                 tonality = tonality,
+                soundingKey = tonality.tonicKey.takeIf { data.sounding?.step == EarTestStep.Tonic },
             )
         },
         aboveChoices = if (data.test.isRelative && data.phase == Phase.READY) {
@@ -59,14 +65,29 @@ fun PitchTestScreen(
         } else {
             null
         },
+        steps = data.steps,
     )
 }
+
+private val PitchTestUiState.steps: ListeningSteps?
+    get() = if (test.isRelative) {
+        ListeningSteps(
+            labels = listOf(TONIC_CHORDS_LABEL, question.tonality.tonicName, if (test.isChord) "맞힐 화음" else "맞힐 음"),
+            current = when (questionStep) {
+                EarTestStep.TonicChords -> 0
+                EarTestStep.Tonic -> 1
+                EarTestStep.Asked -> 2
+                else -> null
+            },
+        )
+    } else {
+        null
+    }
 
 private val PitchTestUiState.statusTitle: String
     get() = when (phase) {
         Phase.READY -> "잘 들어 보세요"
-        Phase.ANSWERING -> when {
-            sounding?.isLeadIn == true -> "${question.tonality.tonicName}를 기억하세요"
+        Phase.ANSWERING -> tonicTitleIn(question.tonality) ?: when {
             test.isChord -> "어떤 음들이 울렸나요?"
             else -> "어떤 음이었나요?"
         }

@@ -8,6 +8,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.ear_training.model.BassLineQuestion
+import com.kintmin.domain.ear_training.model.EarTestStep
 import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.domain.ear_training.rule.BASS_LINE_LENGTH
 import com.kintmin.presentation.ui.ear_training.BASS_LINE_TEST_NAME
@@ -15,11 +16,15 @@ import com.kintmin.presentation.ui.ear_training.CHORD_LISTENING_NAME
 import com.kintmin.presentation.ui.ear_training.common.AnswerSlotsView
 import com.kintmin.presentation.ui.ear_training.common.EarTestScaffold
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
+import com.kintmin.presentation.ui.ear_training.common.ListeningSteps
 import com.kintmin.presentation.ui.ear_training.common.PianoAnswerView
+import com.kintmin.presentation.ui.ear_training.common.TONIC_CHORDS_LABEL
 import com.kintmin.presentation.ui.ear_training.common.TonalityChipsView
 import com.kintmin.presentation.ui.ear_training.common.label
 import com.kintmin.presentation.ui.ear_training.common.nameOf
+import com.kintmin.presentation.ui.ear_training.common.questionStep
 import com.kintmin.presentation.ui.ear_training.common.tonicName
+import com.kintmin.presentation.ui.ear_training.common.tonicTitleIn
 import com.kintmin.presentation.ui.ear_training.keyboardGuide
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -54,6 +59,7 @@ fun BassLineTestScreen(
                 enabled = data.phase != Phase.READY,
                 onClickKey = { sendIntent(BassLineTestIntent.OnClickKey(it)) },
                 tonality = tonality,
+                soundingKey = tonality.tonicKey.takeIf { data.sounding?.step == EarTestStep.Tonic },
             )
         },
         aboveChoices = {
@@ -65,17 +71,29 @@ fun BassLineTestScreen(
                     noun = "음",
                     nameOf = tonality::nameOf,
                     onClickSlot = { sendIntent(BassLineTestIntent.OnClickSlot(it)) },
+                    soundingSlot = (data.sounding?.step as? EarTestStep.Chord)?.order,
                 )
             }
         },
+        steps = data.steps,
     )
 }
+
+private val BassLineTestUiState.steps: ListeningSteps
+    get() = ListeningSteps(
+        labels = listOf(TONIC_CHORDS_LABEL, question.tonality.tonicName, "문제"),
+        current = when (questionStep) {
+            EarTestStep.TonicChords -> 0
+            EarTestStep.Tonic -> 1
+            is EarTestStep.Chord -> 2
+            else -> null
+        },
+    )
 
 private val BassLineTestUiState.statusTitle: String
     get() = when (phase) {
         Phase.READY -> "낮은 음을 따라가세요"
-        Phase.ANSWERING ->
-            if (sounding?.isLeadIn == true) "${question.tonality.tonicName}를 기억하세요" else "가장 낮은 음은 어떻게 움직였나요?"
+        Phase.ANSWERING -> tonicTitleIn(question.tonality) ?: "가장 낮은 음은 어떻게 움직였나요?"
 
         Phase.GRADED -> if (isCorrect) "정답입니다" else "틀렸습니다"
     }

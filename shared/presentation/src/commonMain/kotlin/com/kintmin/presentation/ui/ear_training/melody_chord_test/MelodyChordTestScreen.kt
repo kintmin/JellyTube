@@ -9,15 +9,22 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.ear_training.model.EarTestLevel
+import com.kintmin.domain.ear_training.model.EarTestStep
 import com.kintmin.domain.ear_training.model.MelodyChordAnswer
+import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.domain.ear_training.rule.melodyChordAnswers
 import com.kintmin.domain.ear_training.rule.nextMelodyChordQuestion
-import com.kintmin.presentation.ui.ear_training.MELODY_CHORD_TEST_NAME
 import com.kintmin.presentation.ui.ear_training.CHORD_LISTENING_NAME
+import com.kintmin.presentation.ui.ear_training.MELODY_CHORD_TEST_NAME
 import com.kintmin.presentation.ui.ear_training.common.AnswerChoicesView
 import com.kintmin.presentation.ui.ear_training.common.EarTestScaffold
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
 import com.kintmin.presentation.ui.ear_training.common.LevelChipsView
+import com.kintmin.presentation.ui.ear_training.common.ListeningSteps
+import com.kintmin.presentation.ui.ear_training.common.TONIC_CHORDS_LABEL
+import com.kintmin.presentation.ui.ear_training.common.questionStep
+import com.kintmin.presentation.ui.ear_training.common.tonicName
+import com.kintmin.presentation.ui.ear_training.common.tonicTitleIn
 import com.kintmin.presentation.ui.ear_training.label
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -54,6 +61,7 @@ fun MelodyChordTestScreen(
                 minChoiceWidth = ANSWER_MIN_WIDTH,
                 enabled = data.phase != Phase.READY,
                 markOf = data::markOf,
+                soundingChoice = data.soundingChord,
                 onClickChoice = { sendIntent(MelodyChordTestIntent.OnClickAnswer(it)) },
             )
         },
@@ -62,14 +70,40 @@ fun MelodyChordTestScreen(
         } else {
             null
         },
+        steps = data.steps,
     )
 }
+
+/** 두 화음 가운데 지금 울리는 쪽. 화음 하나로 묻는 문제의 보기는 울리는 화음이 아니다. */
+private val MelodyChordTestUiState.soundingChord: MelodyChordAnswer?
+    get() {
+        val order = when (val step = sounding?.step) {
+            is EarTestStep.Chord -> step.order
+            is EarTestStep.NoteOverChord -> step.chordOrder
+            else -> null
+        }
+        return if (question.asksRole || order == null) null else level.melodyChordAnswers[order]
+    }
+
+private val MelodyChordTestUiState.steps: ListeningSteps
+    get() {
+        val tonicLabels = if (question.asksRole) listOf(TONIC_CHORDS_LABEL, Tonality.MAJOR.tonicName) else emptyList()
+        return ListeningSteps(
+            labels = tonicLabels + listOf("화음", "맞힐 음"),
+            current = when (questionStep) {
+                EarTestStep.TonicChords -> 0
+                EarTestStep.Tonic -> 1
+                is EarTestStep.Chord -> tonicLabels.size
+                is EarTestStep.NoteOverChord -> tonicLabels.size + 1
+                else -> null
+            },
+        )
+    }
 
 private val MelodyChordTestUiState.statusTitle: String
     get() = when (phase) {
         Phase.READY -> "높은 음을 들어 보세요"
-        Phase.ANSWERING -> when {
-            sounding?.isLeadIn == true -> "도를 기억하세요"
+        Phase.ANSWERING -> tonicTitleIn(Tonality.MAJOR) ?: when {
             question.asksRole -> "화음의 어떤 음이었나요?"
             else -> "어느 화음에 든 음인가요?"
         }

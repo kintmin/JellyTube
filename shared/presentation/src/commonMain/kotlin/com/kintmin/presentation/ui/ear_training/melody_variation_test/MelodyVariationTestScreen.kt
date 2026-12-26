@@ -9,6 +9,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.ear_training.model.EarTestLevel
+import com.kintmin.domain.ear_training.model.EarTestPart
+import com.kintmin.domain.ear_training.model.EarTestStep
 import com.kintmin.domain.ear_training.model.MelodyVariation
 import com.kintmin.domain.ear_training.rule.maxVariationCount
 import com.kintmin.domain.ear_training.rule.melodyVariations
@@ -19,6 +21,7 @@ import com.kintmin.presentation.ui.ear_training.common.AnswerChoicesView
 import com.kintmin.presentation.ui.ear_training.common.EarTestScaffold
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
 import com.kintmin.presentation.ui.ear_training.common.LevelChipsView
+import com.kintmin.presentation.ui.ear_training.common.ListeningSteps
 import com.kintmin.presentation.ui.ear_training.label
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -64,8 +67,20 @@ fun MelodyVariationTestScreen(
             }
             data.comparedMotif?.let { MotifComparisonView(original = data.question.motif, compared = it) }
         },
+        steps = data.steps,
     )
 }
+
+/** 그대로인 문제도 있어, 채점하기 전에는 두 번째를 바뀐 멜로디라고 부르지 않는다. */
+private val MelodyVariationTestUiState.steps: ListeningSteps
+    get() = ListeningSteps(
+        labels = if (sounding?.part == EarTestPart.SOLUTION) {
+            listOf("처음 멜로디") + question.answer.sorted().map { it.text.name }
+        } else {
+            listOf("첫 번째 멜로디", "두 번째 멜로디")
+        },
+        current = (sounding?.step as? EarTestStep.Melody)?.order,
+    )
 
 private val EarTestLevel.asksAll: Boolean get() = maxVariationCount > 1
 
