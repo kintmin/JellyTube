@@ -17,7 +17,6 @@ import com.kintmin.domain.chord_studio.model.ChordTechnique
 import com.kintmin.domain.chord_studio.model.ScaleChange
 import com.kintmin.musictheory.Scale
 import com.kintmin.presentation.component.core.OptionRow
-import com.kintmin.presentation.component.core.OptionRow
 import com.kintmin.presentation.ui.chord_studio.text.text
 
 /** 겹쳐 둔 변주. 비었을 때도 자리를 차지해야 고르는 순간 아래의 목록이 밀리지 않는다. */

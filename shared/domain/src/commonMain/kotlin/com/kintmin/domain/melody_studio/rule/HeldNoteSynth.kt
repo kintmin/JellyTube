@@ -5,23 +5,23 @@ import com.kintmin.domain.melody_studio.model.MelodyScore
 import kotlin.concurrent.Volatile
 
 /** 놓을 때까지 이어지는 음 하나. 소리 스레드가 [render] 를 부르고, [moveTo] 와 [release] 는 다른 스레드에서 불러도 된다. */
-class HeldNoteSynth(instrument: MelodyInstrument, midi: Int, sampleRate: Int) {
+class HeldNoteSynth(instrument: MelodyInstrument, pitch: Double, sampleRate: Int) {
 
     private val synth = ChipSynth(instrument.patch, notes = emptyList(), bpm = MelodyScore.DEFAULT_BPM.toDouble(), sampleRate)
     private val minFrames = sampleRate * MIN_SOUNDING_MS / 1000
 
     @Volatile
-    private var requestedMidi = midi
+    private var requestedPitch = pitch
 
     @Volatile
     private var isReleased = false
 
-    private var soundingMidi: Int? = null
+    private var soundingPitch: Double? = null
     private var soundingFrames = 0
 
     /** 끊지 않고 다른 음으로 넘어간다. */
-    fun moveTo(midi: Int) {
-        requestedMidi = midi
+    fun moveTo(pitch: Double) {
+        requestedPitch = pitch
     }
 
     /** 짧게 눌렀다 떼도 음을 알아들을 만큼은 낸 뒤에 놓는다. */
@@ -33,10 +33,10 @@ class HeldNoteSynth(instrument: MelodyInstrument, midi: Int, sampleRate: Int) {
     fun render(out: FloatArray, frameCount: Int): Int {
         // 놓기를 먼저 읽어야 놓기 직전에 옮긴 음을 빠뜨리지 않는다
         val isReleased = isReleased
-        val midi = requestedMidi
-        if (midi != soundingMidi) {
-            synth.hold(midi)
-            soundingMidi = midi
+        val pitch = requestedPitch
+        if (pitch != soundingPitch) {
+            synth.hold(pitch)
+            soundingPitch = pitch
             soundingFrames = 0
         } else if (isReleased && soundingFrames >= minFrames) {
             synth.hold(null)

@@ -5,8 +5,14 @@ import kotlin.math.abs
 
 private val NATURAL_PITCH_CLASSES = PitchLetter.entries.map { PitchName(it).pitchClass }.toSet()
 
-/** 근음의 이름까지 정해진 화음. 어느 높이에서 칠지는 담지 않는다. */
-data class Chord(val root: PitchName, val kind: ChordKind) {
+/**
+ * 근음의 이름까지 정해진 화음. 어느 높이에서 칠지는 담지 않는다. [bassInterval] 은 베이스가 짚는 음을 근음에서 잰 거리로, 근음이
+ * 아니면 분수 화음이다.
+ */
+data class Chord(val root: PitchName, val kind: ChordKind, val bassInterval: Interval = Interval.UNISON) {
+
+    val bass: PitchName get() = root + bassInterval
+    val isSlash: Boolean get() = bassInterval != Interval.UNISON
 
     val pitchClasses: Set<Int> = kind.pitchClasses.map { (root.pitchClass + it) % SEMITONES_PER_OCTAVE }.toSet()
 
@@ -25,7 +31,11 @@ data class Chord(val root: PitchName, val kind: ChordKind) {
                     .thenBy { chord -> kind.voicing.sumOf { abs((chord.root + it).accidental) } },
             )
 
-    /** 이름이 달라도 치는 건반과 근음이 같은가. */
+    /** 근음은 두고 종류만 바꾼 화음. 베이스로 짚던 음이 새 종류에 없으면 근음을 짚는다. */
+    fun changedTo(kind: ChordKind): Chord =
+        copy(kind = kind, bassInterval = if (bassInterval in kind.bassIntervals) bassInterval else Interval.UNISON)
+
+    /** 이름이 달라도 치는 건반과 근음이 같은가. 베이스가 어느 음을 짚는지는 가리지 않는다. */
     fun isEnharmonicWith(other: Chord): Boolean = kind == other.kind && root.pitchClass == other.root.pitchClass
 
     /** 두 화음을 오갈 때 움직이는 거리. 음마다 상대 화음의 가장 가까운 음까지 잰 반음 수를 양쪽 모두 더한다. */

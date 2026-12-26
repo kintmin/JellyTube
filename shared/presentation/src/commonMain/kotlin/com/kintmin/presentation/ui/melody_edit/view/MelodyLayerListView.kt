@@ -73,7 +73,7 @@ internal fun MelodyLayerListView(
                     MelodyLayerHeader(
                         index = index,
                         layer = layer,
-                        title = data.titleOf(layer),
+                        title = data.titleOf(index),
                         isSelected = isSelected,
                         sendIntent = sendIntent,
                     )

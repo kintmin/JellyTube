@@ -150,7 +150,7 @@ class ChordKindTest {
             CHAOS to listOf(
                 Pitch(D, 4), Pitch(E, 4), Pitch(F, 4), Pitch(G, 4), Pitch(A, 4), Pitch(B, 4, FLAT), Pitch(C, 5, SHARP),
             ),
-        ).forEach { (chord, score) -> assertEquals(score, chord.pitchesFrom(score.first()), "$chord") }
+        ).forEach { (chord, score) -> assertEquals(score, chord.voicing.map { score.first() + it }, "$chord") }
     }
 
     @Test
@@ -178,6 +178,13 @@ class ChordKindTest {
 
         assertSameNotes(blackKeys, PENTATONIC_CLUSTER)
         assertEquals(SIX_NINE.pitchClasses, PENTATONIC_CLUSTER.pitchClasses)
+    }
+
+    @Test
+    fun `음이 같은 두 화음은 적어도 하나가 모양으로 갈린다`() {
+        ChordKind.entries.groupBy { it.pitchClasses }.values.forEach { same ->
+            assertTrue(same.count { !it.isDefinedByShape } <= 1, "$same")
+        }
     }
 
     @Test

@@ -8,6 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
+import kotlin.math.pow
 
 class MelodyMixerTest {
 
@@ -37,6 +38,14 @@ class MelodyMixerTest {
         assertTrue(slow.peak(1.0, 1.1) > 0.05f)
         assertEquals(0f, fast.peak(0.0, 0.49))
         assertTrue(fast.peak(0.5, 0.6) > 0.05f)
+    }
+
+    @Test
+    fun `건반에서 벗어난 만큼 음높이가 달라진다`() {
+        fun crossings(cents: Int): Int = render(listOf(layer(MelodyNote(0, TICKS_PER_BEAT, 69, cents = cents))), seconds = 1.0)
+            .filterIndexed { index, _ -> index % 2 == 0 }.zipWithNext().count { (one, next) -> one < 0 && next >= 0 }
+
+        assertEquals(crossings(0) * 2f.pow(0.5f / 12), crossings(50).toFloat(), 2f)
     }
 
     @Test

@@ -53,6 +53,33 @@ class ChordTest {
     }
 
     @Test
+    fun `베이스로는 1도와 3도, 5도, 7도만 짚고, 모양이 곧 그 화음이면 근음만 짚는다`() {
+        mapOf(
+            ChordKind.MINOR to listOf(0, 3, 7),
+            ChordKind.MAJOR_6 to listOf(0, 4, 7),
+            ChordKind.DOMINANT_9 to listOf(0, 4, 7, 10),
+            // 벌려 쌓아 5도를 뺀 화음이다.
+            ChordKind.DOMINANT_13 to listOf(0, 4, 10),
+            ChordKind.SUS_4 to listOf(0, 7),
+            ChordKind.POWER to listOf(0),
+            ChordKind.QUARTAL to listOf(0),
+            ChordKind.DIATONIC_CLUSTER to listOf(0),
+            ChordKind.POLYCHORD to listOf(0),
+        ).forEach { (kind, expected) -> assertEquals(expected, kind.bassIntervals.map { it.semitones }, "$kind") }
+    }
+
+    @Test
+    fun `베이스를 옮긴 화음은 어디로 옮겨 불러도 그 자리의 음을 짚고, 종류를 바꿔 그 음이 없어지면 근음을 짚는다`() {
+        val slash = chord(PitchLetter.G, 0, ChordKind.DOMINANT_7).copy(bassInterval = Interval.MINOR_SEVENTH)
+
+        assertEquals(PitchName(PitchLetter.F), slash.bass)
+        assertEquals(PitchName(PitchLetter.A, accidental = -1), slash.copy(root = PitchName(PitchLetter.A, accidental = 1)).simplest.bass)
+        assertEquals(PitchName(PitchLetter.F), slash.changedTo(ChordKind.DOMINANT_9).bass)
+        assertEquals(PitchName(PitchLetter.G), slash.changedTo(ChordKind.MAJOR).bass)
+        assertTrue(slash.isEnharmonicWith(slash.copy(bassInterval = Interval.UNISON)))
+    }
+
+    @Test
     fun `두 화음 사이의 거리는 움직이는 반음 수이고 어느 쪽에서 재도 같다`() {
         val c = chord(PitchLetter.C, 0, ChordKind.MAJOR)
         val cMinor = chord(PitchLetter.C, 0, ChordKind.MINOR)

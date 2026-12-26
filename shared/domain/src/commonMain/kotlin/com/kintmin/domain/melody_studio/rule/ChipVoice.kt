@@ -2,6 +2,7 @@ package com.kintmin.domain.melody_studio.rule
 
 import com.kintmin.domain.melody_studio.model.ChipPatch
 import com.kintmin.domain.melody_studio.model.ChipWaveform
+import com.kintmin.domain.melody_studio.model.MelodyNote
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.floor
@@ -22,7 +23,7 @@ internal class ChipVoice(private val patch: ChipPatch, private val sampleRate: I
     private val sustainLevel = patch.sustain / VOLUME_STEPS
 
     private var stage = Stage.OFF
-    private var midi = 0
+    private var pitch = 0.0
     private var velocity = 0.0
     private var baseFrequency = 0.0
     var age = 0L
@@ -40,10 +41,10 @@ internal class ChipVoice(private val patch: ChipPatch, private val sampleRate: I
         noiseClock = 0.0
     }
 
-    fun noteOn(midi: Int, velocity: Int) {
-        this.midi = midi
-        this.velocity = velocity / 127.0
-        baseFrequency = frequency(midi.toDouble())
+    fun noteOn(pitch: Double, velocity: Int) {
+        this.pitch = pitch
+        this.velocity = velocity / MelodyNote.MAX_VELOCITY.toDouble()
+        baseFrequency = frequency(pitch)
         age = 0
         phase = 0.0
         envelope = if (patch.attackMs > 0) 0.0 else 1.0
@@ -104,10 +105,10 @@ internal class ChipVoice(private val patch: ChipPatch, private val sampleRate: I
         val elapsed = seconds - patch.vibratoDelayMs / 1000.0
         if (patch.vibratoCents == 0 || elapsed <= 0) return baseFrequency
         val depth = patch.vibratoCents / 100.0 * min(elapsed / VIBRATO_FADE_SECONDS, 1.0)
-        return frequency(midi + depth * sin(2 * PI * patch.vibratoHz * elapsed))
+        return frequency(pitch + depth * sin(2 * PI * patch.vibratoHz * elapsed))
     }
 
-    private fun drum(t: Double): Double = when (midi) {
+    private fun drum(t: Double): Double = when (pitch.toInt()) {
         35, 36 -> {
             endAfter(t, 0.45)
             sweptTriangle(50 + 190 * exp(-t / 0.022)) * decay(1.0, t, 0.13) +
@@ -191,6 +192,6 @@ internal class ChipVoice(private val patch: ChipPatch, private val sampleRate: I
 
         private fun fraction(x: Double) = x - floor(x)
 
-        private fun frequency(midi: Double) = 440 * 2.0.pow((midi - 69) / 12)
+        private fun frequency(pitch: Double) = 440 * 2.0.pow((pitch - 69) / 12)
     }
 }

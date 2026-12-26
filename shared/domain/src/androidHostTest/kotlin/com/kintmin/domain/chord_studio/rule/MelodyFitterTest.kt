@@ -32,8 +32,9 @@ class MelodyFitterTest {
 
     @Test
     fun `화음마다 그 화음이 울리는 동안의 멜로디만 함께 들리는 것으로 본다`() = EMPTY_SONGS.forEach { song ->
-        ChordPattern.FAITHFUL.forEach { pattern ->
-            val cues = performChords(ChordSample.Linked(cFG), pattern, MelodyInstrument.LEAD, song = song).cues
+        val sixChords = POSSIBLE_PROGRESSIONS.first { it.links.size == 6 }
+        listOf(cFG, sixChords.uneven).flatMap { flow -> ChordPattern.entries.map { flow to it } }.forEach { (flow, pattern) ->
+            val cues = performChords(ChordSample.Linked(flow), pattern, MelodyInstrument.LEAD, placement = song.atStart()).cues
             val startTick = song.ticksPerBar
             val notes = cues.zipWithNext { cue, next ->
                 MelodyNote(startTick + cue.startTick, lengthTick = next.startTick - cue.startTick, midi = 60 + cue.chordIndex)
@@ -44,8 +45,8 @@ class MelodyFitterTest {
                 startTick = startTick,
             )
 
-            notes.indices.forEach { index ->
-                assertEquals("$pattern $index", setOf(index), placement.melodyUnder(index, pattern)?.under?.keys)
+            cues.dropLast(1).map { it.chordIndex }.distinct().forEach { index ->
+                assertEquals("$pattern $index", setOf(index), placement.melodyUnder(flow.links, index, pattern)?.under?.keys)
             }
         }
     }
@@ -55,7 +56,32 @@ class MelodyFitterTest {
         val layer = MelodyNoteLayer(MelodyInstrument.LEAD, listOf(MelodyNote(startTick = 0, lengthTick = BAR, midi = 60)))
         val unheard = listOf(layer.copy(instrument = MelodyInstrument.DRUMS), layer.copy(isMuted = true), layer.copy(volume = 0f))
 
-        assertNull(ChordPlacement(MelodyScore(layers = unheard), layerIndex = null, startTick = 0).melodyUnder(0, ChordPattern.BLOCK))
+        val placement = MelodyScore(layers = unheard).atStart()
+
+        assertNull(placement.melodyUnder(emptyList(), 0, ChordPattern.BLOCK))
+        assertNull(placement.melodyBottom)
+    }
+
+    @Test
+    fun `멜로디가 붙일 자리보다 앞에서 내려가거나 잠깐만 내려가면 화음을 그 아래로 내리지 않는다`() {
+        val high = List(16) { MelodyNote(startTick = BAR + it * BEAT, lengthTick = BEAT, midi = 72) }
+        val lowBefore = MelodyNote(startTick = 0, lengthTick = BAR, midi = 62)
+        val lowBriefly = MelodyNote(startTick = 5 * BAR, lengthTick = EIGHTH, midi = 62)
+        val song = MelodyScore(layers = listOf(MelodyNoteLayer(MelodyInstrument.LEAD, high + lowBefore + lowBriefly)))
+
+        assertEquals(72, ChordPlacement(song, layerIndex = null, startTick = BAR).melodyBottom)
+    }
+
+    @Test
+    fun `붙일 자리부터 뒤에 멜로디가 있을 때만 새 멜로디를 얹지 못한다고 한다`() {
+        val song = MelodyScore(layers = listOf(MelodyNoteLayer(MelodyInstrument.LEAD, listOf(MelodyNote(BAR, BAR, midi = 72)))))
+        val bassOnly = song.copy(layers = song.layers.map { (it as MelodyNoteLayer).copy(instrument = MelodyInstrument.BASS) })
+
+        val hasMelody = listOf(song to 0, song to BAR, song to 2 * BAR, bassOnly to 0).map { (score, startTick) ->
+            ChordPlacement(score, layerIndex = null, startTick = startTick).hasMelody
+        }
+
+        assertEquals(listOf(true, true, false, false), hasMelody)
     }
 
     @Test

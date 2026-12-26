@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
+import kotlin.math.pow
 
 class HeldNoteSynthTest {
 
@@ -25,7 +26,7 @@ class HeldNoteSynthTest {
 
     @Test
     fun `놓을 때까지 소리가 이어지고 놓으면 끝난다`() {
-        val synth = HeldNoteSynth(MelodyInstrument.LEAD, midi = 69, sampleRate)
+        val synth = HeldNoteSynth(MelodyInstrument.LEAD, pitch = 69.0, sampleRate)
         repeat(500) { assertTrue(synth.peakOfNext() > 0.01f) }
 
         synth.release()
@@ -35,7 +36,7 @@ class HeldNoteSynthTest {
 
     @Test
     fun `눌렀다 바로 놓아도 소리가 난다`() {
-        val synth = HeldNoteSynth(MelodyInstrument.LEAD, midi = 69, sampleRate)
+        val synth = HeldNoteSynth(MelodyInstrument.LEAD, pitch = 69.0, sampleRate)
 
         synth.release()
 
@@ -45,12 +46,19 @@ class HeldNoteSynthTest {
 
     @Test
     fun `누른 채 음을 옮기면 끊기지 않고 새 음높이로 이어진다`() {
-        val synth = HeldNoteSynth(MelodyInstrument.BASS, midi = 57, sampleRate)
+        val synth = HeldNoteSynth(MelodyInstrument.BASS, pitch = 57.0, sampleRate)
         val before = synth.crossingsInSecond()
 
-        synth.moveTo(69)
+        synth.moveTo(69.0)
 
         repeat(5) { assertTrue(synth.peakOfNext() > 0.01f) }
         assertEquals(before * 2f, synth.crossingsInSecond().toFloat(), 4f)
+    }
+
+    @Test
+    fun `건반 사이의 음은 두 건반의 가운데 높이로 울린다`() {
+        val synth = HeldNoteSynth(MelodyInstrument.BASS, pitch = 69.5, sampleRate)
+
+        assertEquals(440 * 2f.pow(0.5f / 12), synth.crossingsInSecond().toFloat(), 2f)
     }
 }

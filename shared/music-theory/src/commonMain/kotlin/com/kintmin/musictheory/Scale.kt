@@ -48,9 +48,10 @@ enum class Scale(val characteristic: Interval?, vararg degrees: Interval) {
 
     /** 으뜸음을 0 으로 본 음의 종류. */
     val pitchClasses: Set<Int> = degrees.map { it.semitones }.toSet()
+
+    /** 음의 종류가 [tonic] 인 음에서 시작할 때의 음의 종류. */
+    fun pitchClassesFrom(tonic: Int): Set<Int> = pitchClasses.map { (it + tonic) % SEMITONES_PER_OCTAVE }.toSet()
 }
 
 /** 열두 음에서 하나씩 시작한 장음계의 음의 종류. 자연단음계는 나란한 장음계와 음이 같아 함께 담긴다. */
-val MAJOR_SCALES: List<Set<Int>> = List(SEMITONES_PER_OCTAVE) { tonic ->
-    Scale.IONIAN.pitchClasses.map { (it + tonic) % SEMITONES_PER_OCTAVE }.toSet()
-}
+val MAJOR_SCALES: List<Set<Int>> = List(SEMITONES_PER_OCTAVE, Scale.IONIAN::pitchClassesFrom)

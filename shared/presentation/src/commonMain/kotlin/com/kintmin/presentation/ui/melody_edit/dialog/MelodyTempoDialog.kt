@@ -1,8 +1,10 @@
 package com.kintmin.presentation.ui.melody_edit.dialog
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -71,12 +73,12 @@ fun MelodyTempoDialog(
             ) {
                 Text("박자에 맞춰 두드리기")
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(text = "한 마디", style = MaterialTheme.typography.labelMedium)
+            Text(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                text = "한 마디",
+                style = MaterialTheme.typography.labelMedium,
+            )
+            FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MelodyScore.BEATS_PER_BAR_OPTIONS.forEach { beats ->
                     FilterChip(
                         selected = beats == editedBeats,
@@ -87,7 +89,12 @@ fun MelodyTempoDialog(
                 }
             }
             Text(
-                text = "왈츠처럼 셋씩 세는 곡은 3박(3/4)입니다.",
+                text = when (editedBeats) {
+                    3 -> "3/4박. 왈츠처럼 셋씩 셉니다."
+                    5 -> "5/4박. 셋과 둘로 묶어 셉니다."
+                    7 -> "7/8박. 8분음표로 둘, 둘, 셋을 셉니다."
+                    else -> "4/4박. 대부분의 노래가 넷씩 셉니다."
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = JellyTubeTheme.colors.contentMuted,
             )

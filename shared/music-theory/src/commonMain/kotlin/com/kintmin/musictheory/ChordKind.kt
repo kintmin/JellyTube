@@ -125,8 +125,23 @@ enum class ChordKind(val stack: ChordStack, vararg voicing: Interval) {
         else -> ChordQuality.DIMINISHED
     }
 
+    /** 쌓은 모양이 곧 그 화음인가. 벌리거나 자리를 바꾸면 다른 화음이 된다. 계류화음과 파워 코드는 4도나 5도가 들었을 뿐이라 아니다. */
+    val isDefinedByShape: Boolean
+        get() = when (stack) {
+            THIRDS -> false
+            FOURTHS_AND_FIFTHS -> this == QUARTAL || this == SO_WHAT || this == QUINTAL
+            SECONDS, LAYERS -> true
+        }
+
+    /**
+     * 베이스로 짚을 수 있는 음을 근음에서 잰 거리. 1도와 3도, 5도, 7도까지고, 그 위에 얹은 음은 맨 아래로 내리면 다른 화음으로
+     * 들린다. 모양이 곧 그 화음이거나 두 음뿐이라 자리를 바꾸면 어느 쪽이 근음인지 알 수 없으면 근음만 짚는다.
+     */
+    val bassIntervals: List<Interval>
+        get() = voicing.map { Interval(it.steps % OCTAVE.steps, it.semitones % OCTAVE.semitones) }
+            .filter { it == UNISON || (it.steps % 2 == 0 && !isDefinedByShape && pitchClasses.size > 2) }
+            .distinct()
+
     /** 정확히 반 옥타브 떨어진 음의 짝. 자리를 바꾸거나 벌려 쳐도 그대로다. */
     val tritoneCount: Int = pitchClasses.count { it + SEMITONES_PER_OCTAVE / 2 in pitchClasses }
-
-    fun pitchesFrom(lowest: Pitch): List<Pitch> = voicing.map { lowest + it }
 }

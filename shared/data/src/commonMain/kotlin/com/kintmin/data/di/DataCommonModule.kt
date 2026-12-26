@@ -34,6 +34,7 @@ import com.kintmin.domain.audio_edit.repository.AudioEditRepository
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
 import com.kintmin.domain.audio_track.repository.AudioTrackRepository
 import com.kintmin.domain.backup.repository.BackupRepository
+import com.kintmin.domain.chord_studio.repository.ChordStudioRepository
 import com.kintmin.domain.device_transfer.repository.DataMigrationRepository
 import com.kintmin.domain.device.repository.DeviceStatusRepository
 import com.kintmin.domain.edition.rule.EditionFeatures
@@ -108,6 +109,7 @@ val dataCommonModule: Module = module {
     singleOf(::LyricsTranslationRepositoryImpl) bind LyricsTranslationRepository::class
     singleOf(::KaraokeNumberRepositoryImpl) bind KaraokeNumberRepository::class
     single<KaraokePitchRepository> { KaraokePitchRepositoryImpl(client = get(), estimator = get(), karaokePitchDao = get()) }
+    singleOf(::ChordStudioRepositoryImpl) bind ChordStudioRepository::class
     singleOf(::MelodyProjectRepositoryImpl) bind MelodyProjectRepository::class
     singleOf(::AppUpdateRepositoryImpl) bind AppUpdateRepository::class
     singleOf(::PlaylistRepositoryImpl) bind PlaylistRepository::class

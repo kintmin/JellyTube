@@ -34,6 +34,7 @@ import com.kintmin.designsystem.component.JellyTubeProgressIndicatorDefaults
 import com.kintmin.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
 import com.kintmin.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
 import com.kintmin.presentation.layout.isCompactWindowHeight
 import com.kintmin.presentation.layout.isLandscapeWindow
@@ -46,6 +47,7 @@ import com.kintmin.presentation.ui.chord_studio.ChordPasteScreen
 import com.kintmin.presentation.ui.melody_edit.dialog.MelodySaveDialog
 import com.kintmin.presentation.ui.melody_edit.dialog.MelodyTempoDialog
 import com.kintmin.presentation.ui.melody_edit.song_picker.MelodySongPickerSheet
+import com.kintmin.presentation.ui.melody_edit.vary.NoteVariationSheet
 import com.kintmin.presentation.ui.melody_edit.view.MelodyAddChordsButton
 import com.kintmin.presentation.ui.melody_edit.view.MelodyAudioHint
 import com.kintmin.presentation.ui.melody_edit.view.MelodyAudioToolRow
@@ -96,6 +98,7 @@ fun MelodyEditScreen(
         if (chordPlacement != null) {
             ChordPasteScreen(
                 placement = chordPlacement,
+                link = data.clickedLink,
                 pcmOf = viewModel::pcmOf,
                 onPaste = { viewModel.sendIntent(MelodyEditIntent.OnPasteChords(it)) },
                 onClose = { viewModel.sendIntent(MelodyEditIntent.OnDismissChords) },
@@ -152,11 +155,23 @@ fun MelodyEditScreen(
         },
     )
 
+    data.varying?.let { varying ->
+        val isWholeLayer = varying.indices.size == (data.score.layers[varying.layerIndex] as MelodyNoteLayer).notes.size
+        NoteVariationSheet(
+            title = if (isWholeLayer) "${data.titleOf(varying.layerIndex)} 전체 변주" else "음표 ${varying.indices.size}개 변주",
+            variations = varying.options.keys.toList(),
+            sounding = varying.sounding,
+            onClick = { sendIntent(MelodyEditIntent.OnClickVariation(it)) },
+            onChoose = { sendIntent(MelodyEditIntent.OnChooseVariation(it)) },
+            onDismiss = { sendIntent(MelodyEditIntent.OnDismissVariations) },
+        )
+    }
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             DetailTopAppBar(
-                title = openedLayer?.let(data::titleOf) ?: data.name,
+                title = data.openedLayerIndex?.takeIf { openedLayer != null }?.let(data::titleOf) ?: data.name,
                 overline = if (openedLayer != null) data.name else null,
                 onClickBack = { if (openedLayer != null) sendIntent(MelodyEditIntent.OnCloseLayer) else navigateToBack() },
                 expandedHeight = if (isCompactHeight) JellyTubeTopAppBarDefaults.compactHeight else JellyTubeTopAppBarDefaults.height,

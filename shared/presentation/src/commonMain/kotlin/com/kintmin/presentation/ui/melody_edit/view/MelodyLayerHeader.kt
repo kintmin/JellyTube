@@ -31,6 +31,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.melody_studio.model.MelodyLayer
+import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.presentation.component.core.JellyTubeDropdownMenu
 import com.kintmin.presentation.ui.melody_edit.MelodyEditIntent
 import com.kintmin.presentation.ui.melody_edit.MelodyEditUiState
@@ -92,6 +93,13 @@ internal fun MelodyLayerHeader(
                     onClick = { select { sendIntent(MelodyEditIntent.OnToggleMute(index)) } },
                 )
                 DropdownMenuItem(text = { Text("소리 크기") }, onClick = { select { isVolumeShown = true } })
+                if (layer is MelodyNoteLayer) {
+                    DropdownMenuItem(
+                        text = { Text("변주") },
+                        enabled = layer.notes.isNotEmpty(),
+                        onClick = { select { sendIntent(MelodyEditIntent.OnClickVaryLayer(index)) } },
+                    )
+                }
                 DropdownMenuItem(
                     text = { Text("레이어 삭제") },
                     colors = MenuDefaults.itemColors(textColor = JellyTubeTheme.colors.destructiveContent),

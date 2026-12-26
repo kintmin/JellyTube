@@ -27,7 +27,10 @@ import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.animation.NowPlayingBars
 
-/** [mark] 는 지금 만들던 곡에서만 맞는 말이다. */
+/**
+ * [mark] 는 지금 만들던 것에서만 맞는 말이고, [picture] 는 글로 다 말하지 못하는 모양이다. 듣기만 하는 것이면 [actionText] 가 없다.
+ * [footer] 는 줄의 너비를 다 쓰며 아래에 붙는다.
+ */
 @Composable
 internal fun ChordSampleRow(
     name: String,
@@ -35,52 +38,76 @@ internal fun ChordSampleRow(
     detail: String,
     isSounding: Boolean,
     onClick: () -> Unit,
-    actionText: String,
-    onClickAction: () -> Unit,
     modifier: Modifier = Modifier,
+    actionText: String? = null,
+    onClickAction: () -> Unit = {},
     mark: String? = null,
+    picture: (@Composable () -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null,
 ) {
-    Row(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 72.dp)
             .clickable(onClickLabel = if (isSounding) "멈추기" else "듣기", onClick = onClick)
-            .padding(start = screenHorizontalMargin, end = 4.dp, top = 8.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(vertical = 8.dp),
     ) {
-        if (isSounding) {
-            NowPlayingBars(
-                modifier = Modifier.size(24.dp).semantics { contentDescription = "재생 중" },
-                isPlaying = true,
-                color = MaterialTheme.colorScheme.tertiary,
-            )
-        } else {
-            Icon(
-                imageVector = Icons.Rounded.PlayArrow,
-                contentDescription = null,
-                modifier = Modifier.size(24.dp),
-                tint = JellyTubeTheme.colors.contentSubtle,
-            )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = name, style = MaterialTheme.typography.titleMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = term, style = MaterialTheme.typography.bodySmall)
-                if (mark != null) {
-                    Text(text = mark, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
-                }
-                Text(
-                    text = detail,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = JellyTubeTheme.colors.contentMuted,
+        Row(
+            modifier = Modifier
+                .heightIn(min = 56.dp)
+                .padding(start = screenHorizontalMargin, end = if (actionText == null) screenHorizontalMargin else 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (isSounding) {
+                NowPlayingBars(
+                    modifier = Modifier.size(24.dp).semantics { contentDescription = "재생 중" },
+                    isPlaying = true,
+                    color = MaterialTheme.colorScheme.tertiary,
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Rounded.PlayArrow,
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                    tint = JellyTubeTheme.colors.contentSubtle,
                 )
             }
+            Column(modifier = Modifier.weight(1f)) {
+                SampleTexts(name = name, term = term, detail = detail, mark = mark)
+                picture?.invoke()
+            }
+            if (actionText != null) {
+                TextButton(onClick = onClickAction, colors = JellyTubeButtonColors.text()) {
+                    Text(actionText)
+                }
+            }
         }
-        TextButton(onClick = onClickAction, colors = JellyTubeButtonColors.text()) {
-            Text(actionText)
+        footer?.invoke()
+    }
+}
+
+@Composable
+internal fun SampleTexts(name: String, term: String, detail: String, mark: String?, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Text(text = name, style = MaterialTheme.typography.titleMedium)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(text = term, style = MaterialTheme.typography.bodySmall)
+            if (mark != null) {
+                Text(text = mark, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+            }
+            Text(
+                text = detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = JellyTubeTheme.colors.contentMuted,
+            )
         }
     }
+}
+
+@Preview
+@Composable
+private fun SampleTextsPreview() {
+    JellyTubeTheme { SampleTexts(name = "포근하게 그리운", term = "장7화음, Cmaj7", detail = "재즈, 팝, 발라드", mark = "멜로디에 어울림") }
 }
 
 @Preview
@@ -106,6 +133,13 @@ private fun ChordSampleRowPreview() {
                 actionText = "화음 보기",
                 onClickAction = {},
                 mark = "멜로디에 어울림",
+            )
+            ChordSampleRow(
+                name = "후렴",
+                term = "B",
+                detail = "8마디. 더 높이 부르고 반주를 채웁니다.",
+                isSounding = false,
+                onClick = {},
             )
         }
     }

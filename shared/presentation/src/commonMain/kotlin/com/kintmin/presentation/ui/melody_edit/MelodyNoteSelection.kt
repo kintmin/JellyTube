@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.melody_edit
 
 import com.kintmin.domain.melody_studio.model.MelodyNote
+import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.presentation.ui.melody_edit.view.MelodyRollRow
 
 /** 고르기 사각형. 드럼은 줄 순서와 음높이 순서가 달라 줄 번호로 갖는다. */
@@ -17,11 +18,12 @@ internal fun List<MelodyNote>.indicesIn(box: MelodySelectionBox, rows: List<Melo
     }
 }
 
-/** 복제본을 뒤로 미는 거리. 마지막 음이 [bar] 끝까지 차지 않은 리듬도 다음 마디의 같은 박에 놓이게 한다. */
-internal fun duplicateOffsetTick(notes: Collection<MelodyNote>, bar: Int): Int {
+/** 복제본을 뒤로 미는 거리. 마지막 음이 마디 끝까지 차지 않은 리듬도 다음 마디의 같은 박에 놓이게 한다. */
+internal fun duplicateOffsetTick(notes: Collection<MelodyNote>, score: MelodyScore): Int {
     val span = notes.maxOf { it.endTick } - notes.minOf { it.startTick }
-    return listOf(MelodyNote.TICKS_PER_BEAT, MelodyNote.TICKS_PER_BEAT * 2).firstOrNull { it >= span && bar % it == 0 }
-        ?: ((span + bar - 1) / bar * bar)
+    val bar = score.ticksPerBar
+    val beat = bar / score.beatsPerBar
+    return listOf(beat, beat * 2).firstOrNull { it >= span && bar % it == 0 } ?: ((span + bar - 1) / bar * bar)
 }
 
 /** [placed] 에 덮이거나 같은 자리에서 시작하는 같은 높이의 음표를 뺀 순번들. 남기면 보이지 않는데 소리는 난다. */

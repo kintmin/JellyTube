@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.melody_edit.view
 
 import com.kintmin.domain.melody_studio.model.MelodyNote
+import com.kintmin.domain.melody_studio.model.MelodyScore
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -9,7 +10,8 @@ class MelodyNoteTouchTest {
     private val grid = 240
     private val kick = 36
 
-    private fun List<MelodyNote>.touchedAt(tick: Int, slop: Int = grid) = indexTouchedAt(tick = tick, midi = kick, gridTick = grid, slopTick = slop)
+    private fun List<MelodyNote>.touchedAt(tick: Int, slop: Int = grid) =
+        indexTouchedAt(tick = tick, isInRow = { it.midi == kick }, score = MelodyScore(), gridTick = grid, slopTick = slop)
 
     @Test
     fun `음표 사이의 빈칸을 누르면 이웃 음표가 잡히지 않는다`() {

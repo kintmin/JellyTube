@@ -152,6 +152,17 @@ class ChordMoveTest {
     }
 
     @Test
+    fun `단화음을 2도로 보고 딸림7화음으로 가면 근음과 3도가 남고, 그 5도 아래가 두 화음을 모두 품는 장조의 으뜸화음이다`() {
+        listOf(ChordKind.MINOR, ChordKind.MINOR_7, ChordKind.MINOR_9).forEach { kind ->
+            val dominant = ChordMove.TWO_FIVE.after(kind)
+            val tonic = ChordMove.AUTHENTIC_CADENCE.nextOf(listOf(dominant)).single()
+
+            assertMoves(dominant, 0 to 0, 3 to 0)
+            assertTrue(MAJOR_SCALE.shifted(tonic.root.pitchClass).containsAll(kind.pitchClasses + dominant.pitchClasses), "$kind")
+        }
+    }
+
+    @Test
     fun `단조의 2도에서 딸림7화음으로 가면 그 5도 아래가 으뜸화음이다`() {
         val dominant = ChordMove.MINOR_TWO_FIVE.after(ChordKind.HALF_DIMINISHED_7)
         val tonic = ChordMove.MINOR_AUTHENTIC_CADENCE.nextOf(listOf(dominant)).single()

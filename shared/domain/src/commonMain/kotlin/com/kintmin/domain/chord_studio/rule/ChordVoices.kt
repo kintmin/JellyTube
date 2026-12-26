@@ -1,7 +1,7 @@
 package com.kintmin.domain.chord_studio.rule
 
-import com.kintmin.domain.melody_studio.rule.ChipSynth
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 internal const val LOWEST_KEY = 36
@@ -9,53 +9,92 @@ internal const val HIGHEST_KEY = 96
 internal const val MIDDLE_C = 60
 
 /**
- * 화음 하나를 저음과 윗소리로 나눈 것. 음은 모두 건반 번호다. [source] 는 이은 화음 가운데 몇째에서 왔는지, [length] 는
- * 그대로 울릴 때의 길이다.
+ * 이은 화음의 [link] 번째가 [slot] 번째 칸에 놓인 것. 칸은 치는 방식이 화음 하나에 쓰는 만큼이고, 한 칸을 둘이 나눠 쓰면 뒤의 것이
+ * [isLater] 다. [isApproach] 는 이 화음으로 넘어가느라 바로 앞에 끼운 것이다. [isReturn] 은 곡의 처음으로 돌아가는 화음인가다.
  */
-internal class ChordVoices(keys: List<Int>, val source: Int, val length: Int) {
+internal data class ChordSource(
+    val link: Int,
+    val slot: Int = link,
+    val isLater: Boolean = false,
+    val isApproach: Boolean = false,
+    val isReturn: Boolean = false,
+)
 
-    val keys: List<Int> = keys.distinct().sorted()
+/**
+ * 이은 화음의 한 자리. 음은 모두 건반 번호다. [length] 는 그대로 울릴 때의 길이다. [tones] 는 이 화음에 드는 음의 종류로, 보이싱이
+ * 음을 덜어 내거나 빌려 와도 그대로다. [root] 는 근음의 종류고, 분수 화음에서는 베이스와 다르다.
+ */
+internal class ChordVoices(
+    val keys: VoicedKeys,
+    val source: ChordSource,
+    val length: Int,
+    val tones: Set<Int> = keys.pitchClasses,
+    val root: Int = keys.bass % SEMITONES_PER_OCTAVE,
+) {
 
-    val pitchClasses: Set<Int> = keys.map { it % SEMITONES_PER_OCTAVE }.toSet()
+    val bass: Int get() = keys.bass
+    val upper: List<Int> get() = keys.upper
 
-    /** 화음이 가온다보다 위에서 시작하면 저음을 아래에 덧붙인다. */
-    val bass: Int = this.keys.first().belowMiddleC()
-
-    /** 저음을 뺀 나머지. 저음까지 합쳐 신스가 한꺼번에 내는 소리 수를 넘지 않는다. */
-    val upper: List<Int> = (this.keys - bass)
-        .let { rest -> if (rest.size > MAX_UPPER) rest.filterNot { it.isSameNoteAs(bass) } else rest }
-        .thinTo(MAX_UPPER)
-
-    val full: List<Int> get() = listOf(bass) + upper
+    /** 가락이 되는 맨 윗소리. */
     val top: Int get() = upper.last()
+
+    /** 가락 아래의 속소리. */
+    val inner: List<Int> get() = upper.dropLast(1).ifEmpty { upper }
+
+    val pitchClasses: Set<Int> = keys.pitchClasses
+
+    /** 근음에서 잰 화음음. */
+    val intervals: List<Int> = pitchClasses.map { (it - root).mod(SEMITONES_PER_OCTAVE) }.sorted()
+
+    /** 가장 낮은 옥타브로 내린 베이스. 옥타브로 뛰거나 화음이 바뀌어도 머무는 베이스가 윗소리와 겹치지 않는다. */
     val lowBass: Int = bass.inOctaveFrom(LOWEST_KEY)
 
-    val intervals: List<Int> = pitchClasses.map { (it - bass).mod(SEMITONES_PER_OCTAVE) }.sorted()
+    /** [lowBass] 위의 5도와 그 한 옥타브 위의 3도. */
+    val lowFifth: Int get() = lowBass + tones.fifthAbove(bass, root)
+    val lowTenth: Int get() = lowBass + SEMITONES_PER_OCTAVE + tones.thirdAbove(bass, root)
 
-    /** 저음 위의 5도. 화음에 완전5도가 없으면 그 화음의 5도를 따른다. */
-    val lowFifth: Int get() = lowBass + (listOf(7, 6, 8).firstOrNull { it in intervals } ?: 7)
+    operator fun contains(key: Int): Boolean = key % SEMITONES_PER_OCTAVE in pitchClasses
 
-    /** 저음부터 [count] 개. 모자라면 위로 잇고 [highest] 에 닿으면 아래로 잇는다. */
-    fun tones(count: Int, highest: Int = HIGHEST_KEY): List<Int> {
-        val picked = listOf(bass) + upper.thinTo(count - 1)
-        val more = ((picked.last() + 1..highest) + (picked.last() - 1 downTo LOWEST_KEY))
-            .filter { key -> key !in picked && upper.any { it.isSameNoteAs(key) } }
-        return (picked + more.take(count - picked.size)).sorted()
+    fun transposedBy(semitones: Int) = ChordVoices(
+        keys = VoicedKeys(bass + semitones, upper.map { it + semitones }),
+        source = source,
+        length = length,
+        tones = tones.map { (it + semitones).mod(SEMITONES_PER_OCTAVE) }.toSet(),
+        root = (root + semitones).mod(SEMITONES_PER_OCTAVE),
+    )
+
+    /** [from] 부터 건반 끝까지의 화음음 전부. 가락을 만들 수 있게 적어도 [count] 개는 담는다. */
+    fun ladder(from: Int, count: Int = 4): List<Int> {
+        val all = (LOWEST_KEY..HIGHEST_KEY).filter { it in this }
+        return all.takeLast(all.count { it >= from }.coerceAtLeast(count))
     }
 
-    /** [from] 부터 건반 끝까지의 화음음 전부. 가락을 만들 수 있게 적어도 넷은 담는다. */
-    fun ladder(from: Int): List<Int> {
-        val all = (LOWEST_KEY..HIGHEST_KEY).filter { it % SEMITONES_PER_OCTAVE in pitchClasses }
-        return all.takeLast(all.count { it >= from }.coerceAtLeast(4))
-    }
-
-    /** 맨 위 음에서 위로 이어지는 화음음. 맨 위 음이 너무 높으면 올라갈 데가 남도록 낮춰 시작한다. */
-    val melodyLadder: List<Int> get() = ladder(from = top.coerceAtMost(HIGHEST_MELODY_START))
+    /** 속소리 위로 이어지는 화음음. 속소리가 높으면 올라갈 데가 남도록 낮춰 시작한다. */
+    fun melodyLadder(count: Int = 4): List<Int> = ladder(from = (inner.last() + 1).coerceAtMost(HIGHEST_MELODY_START), count)
 
     private companion object {
-        const val MAX_UPPER = ChipSynth.VOICE_COUNT - 1
         const val HIGHEST_MELODY_START = 79
     }
+}
+
+/** [bass] 에서 위로 잰 화음음을 낮은 것부터. */
+private fun Set<Int>.above(bass: Int): List<Int> = map { (it - bass).mod(SEMITONES_PER_OCTAVE) }.filter { it > 0 }.sorted()
+
+/**
+ * 화음음 가운데 [bass] 위에서 5도 구실을 하는 것까지의 거리. 5도가 없는 화음은 완전5도로 받친다. 베이스가 [root] 가 아니면 5도에
+ * 가까운 화음음을 쓰되, 트라이톤으로 벌어지면 받쳐 주지 못한다.
+ */
+internal fun Set<Int>.fifthAbove(bass: Int, root: Int): Int {
+    val above = above(bass)
+    if (bass.isSameNoteAs(root)) return listOf(7, 6, 8).firstOrNull { it in above } ?: 7
+    return (above - 6).ifEmpty { above }.minBy { abs(it - 7) }
+}
+
+/** 화음음 가운데 [bass] 위에서 3도 구실을 하는 것까지의 거리. 그 자리를 대신하는 음도 없으면 5도를 쓴다. */
+internal fun Set<Int>.thirdAbove(bass: Int, root: Int): Int {
+    val fifth = fifthAbove(bass, root)
+    val above = above(bass) - fifth
+    return listOf(4, 3, 5, 2, 9, 8).firstOrNull { it in above } ?: fifth
 }
 
 internal fun Int.isSameNoteAs(other: Int): Boolean = (this - other) % SEMITONES_PER_OCTAVE == 0
