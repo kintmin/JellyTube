@@ -10,6 +10,7 @@ import com.kintmin.domain.backup.model.BackupFolderUnavailableException
 import com.kintmin.domain.backup.model.BackupOutcome
 import com.kintmin.domain.backup.model.BackupStatus
 import com.kintmin.domain.backup.repository.BackupRepository
+import com.kintmin.domain.device_transfer.model.MigrationAnsweredQuestion
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationDownloadSettings
@@ -67,12 +68,22 @@ class BackupNowUseCaseTest {
         MigrationSnapshot(audios.toList(), emptyList(), emptyList(), emptyList(), emptyList())
 
     @Test
-    fun `음원이 하나도 없으면 쓰지 않는다`() = runTest {
+    fun `음원도 뮤직랩 기록도 없으면 쓰지 않는다`() = runTest {
         coEvery { dataMigrationRepository.fetchSnapshot() } returns Result.success(snapshot())
 
         assertEquals(BackupOutcome.SKIPPED_EMPTY, useCase(1_000).getOrThrow())
         coVerify(exactly = 0) { backupRepository.write(any()) }
         coVerify(exactly = 0) { backupRepository.recordSuccess(any(), any()) }
+    }
+
+    @Test
+    fun `음원이 없어도 뮤직랩 기록이 있으면 쓴다`() = runTest {
+        val question = MigrationAnsweredQuestion(1, 1, "ARCADE_MIX", "CHORD_TRIAD", "MAJOR,MINOR", "MAJOR", "MINOR", 900)
+        val snapshot = snapshot().copy(answeredQuestions = listOf(question))
+        coEvery { dataMigrationRepository.fetchSnapshot() } returns Result.success(snapshot)
+
+        assertEquals(BackupOutcome.WRITTEN, useCase(1_000).getOrThrow())
+        assertEquals(snapshot, written.captured.snapshot)
     }
 
     @Test

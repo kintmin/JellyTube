@@ -34,6 +34,7 @@ class PreviewRestoreUseCase(
             notRestorableCount = notRestorable.size,
             estimatedDownloadBytes = (redownload + deviceAudioRedownloadable)
                 .sumOf { DownloadSizeEstimate.bytesFor(it.rawAudioDurationSeconds) },
+            answeredQuestionCount = backup.snapshot.answeredQuestions.size,
         )
     }
 

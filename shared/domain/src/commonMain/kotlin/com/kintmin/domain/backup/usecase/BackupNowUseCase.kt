@@ -29,8 +29,8 @@ class BackupNowUseCase(
     suspend operator fun invoke(nowMillis: Long): Result<BackupOutcome> = suspendRunCatching {
         if (backupRepository.getStatusFlow().first().folder == null) throw BackupFolderNotRegisteredException()
         val snapshot = dataMigrationRepository.fetchSnapshot().getOrThrow()
-        if (snapshot.audioMedias.isEmpty()) {
-            log("음원이 없어 백업을 쓰지 않음")
+        if (snapshot.audioMedias.isEmpty() && snapshot.answeredQuestions.isEmpty()) {
+            log("음원도 뮤직랩 기록도 없어 백업을 쓰지 않음")
             return@suspendRunCatching BackupOutcome.SKIPPED_EMPTY
         }
         val lyrics = snapshot.audioMedias.mapNotNull { it.lyricFileName }.distinct().mapNotNull { name ->
