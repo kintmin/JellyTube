@@ -417,6 +417,8 @@ class ChordStudioViewModel(
             it.copy(
                 placement = placement,
                 browsedSongs = emptyMap(),
+                // 박자가 달라지면 고른 마디가 없을 수 있다.
+                selectedBar = null,
                 // 이미 시작한 곡에서는 새로 시작하는 것보다 이어 가는 것이 먼저다.
                 startingPoint = if (placement.preceding.isEmpty()) StartingPoint.THEME else StartingPoint.CHORD,
                 instrument = placement.instrument ?: it.instrument,
@@ -591,7 +593,7 @@ class ChordStudioViewModel(
             return
         }
         val isStartingTuning = !_uiState.value.stage.isTuning && stage.isTuning
-        changeSamples { it.copy(stage = stage, selectedLink = null, selectedBar = null) }
+        changeSamples { it.copy(stage = stage, leftStage = it.stage, selectedLink = null, selectedBar = null) }
         if (isStartingTuning) startTuning()
     }
 

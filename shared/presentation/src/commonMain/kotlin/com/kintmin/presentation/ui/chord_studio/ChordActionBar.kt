@@ -41,7 +41,7 @@ internal fun ChordActionBar(data: ChordStudioUiState, sendIntent: (ChordStudioIn
     val varied = data.varied ?: return
     if (data.stage == Stage.CHOOSING_TUNE && varied.tune == null) return
     val placement = data.placement
-    val sample = if (data.stage == Stage.ARRANGING) data.arranged ?: return else varied
+    val made = data.made ?: return
     val next = when {
         data.stage == Stage.CHOOSING || data.stage == Stage.CHOOSING_TUNE || data.stage == Stage.ARRANGING -> null
         // 화음과 멜로디를 다 갖췄으면 남은 일은 한 곡으로 펼치는 것뿐이다. 변주하고 다듬는 것은 위의 줄로 간다.
@@ -79,7 +79,8 @@ internal fun ChordActionBar(data: ChordStudioUiState, sendIntent: (ChordStudioIn
                     BottomActionButton(
                         modifier = buttonModifier,
                         text = if (placement == null) "만들던 곡 이어서 하기" else "잇던 화음으로 돌아가기",
-                        onClick = { sendIntent(ChordStudioIntent.OnChangeStage(Stage.LINKING)) },
+                        // 붙일 자리가 바뀌었으면 보던 단계가 거기서는 없을 수 있다.
+                        onClick = { sendIntent(ChordStudioIntent.OnChangeStage(if (placement == null) data.leftStage else Stage.LINKING)) },
                     )
                 }
 
@@ -101,7 +102,7 @@ internal fun ChordActionBar(data: ChordStudioUiState, sendIntent: (ChordStudioIn
                 placement == null -> BottomActionButton(
                     modifier = buttonModifier,
                     text = "곡으로 저장",
-                    onClick = { data.sampleToSave?.let { sendIntent(ChordStudioIntent.OnClickSave(it)) } },
+                    onClick = { sendIntent(ChordStudioIntent.OnClickSave(made)) },
                 )
 
                 else -> {
@@ -111,8 +112,8 @@ internal fun ChordActionBar(data: ChordStudioUiState, sendIntent: (ChordStudioIn
                     BottomActionButton(
                         modifier = buttonModifier,
                         text = if (data.isReopened) "곡에 반영하기" else "${placement.barLabel}에 붙이기",
-                        enabled = sample != placement.section?.song,
-                        onClick = { sendIntent(ChordStudioIntent.OnClickPaste(sample)) },
+                        enabled = made != placement.section?.song,
+                        onClick = { sendIntent(ChordStudioIntent.OnClickPaste(made)) },
                     )
                 }
             }

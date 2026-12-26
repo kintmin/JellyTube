@@ -134,19 +134,17 @@ fun ChordStudioScreen(
         onSave = { sendIntent(ChordStudioIntent.OnConfirmSave(it)) },
         onEditNotes = { sendIntent(ChordStudioIntent.OnClickEditNotes(it)) },
     )
-    val varied = data.varied
     EditExitDialog(
         isShow = isShowExitDialog,
         onDismiss = { isShowExitDialog = false },
         onDiscard = navigateToBack,
         onSave = {
             isShowExitDialog = false
-            if (varied != null) {
-                sendIntent(if (data.isReopened) ChordStudioIntent.OnClickPaste(varied) else ChordStudioIntent.OnClickSave(varied))
-            }
+            data.made?.let { sendIntent(if (data.isReopened) ChordStudioIntent.OnClickPaste(it) else ChordStudioIntent.OnClickSave(it)) }
         },
         saveText = if (data.isReopened) "반영" else "저장",
     )
+    val varied = data.varied
     if (varied != null) {
         data.openedTechnique?.let { technique ->
             TechniqueDetailSheet(
@@ -229,9 +227,11 @@ private fun RowScope.StageActions(data: ChordStudioUiState, sendIntent: (ChordSt
         )
         Stage.CHOOSING, Stage.VARYING, Stage.ARRANGING -> Unit
     }
-    // 마지막 단계에서는 저장이 곧 다음에 할 일이라 아래의 큰 단추가 맡는다.
-    val sample = data.sampleToSave.takeIf { data.stage != Stage.ARRANGING }
-    if (sample != null) SaveButton(onClick = { sendIntent(ChordStudioIntent.OnClickSave(sample)) })
+    // 만들던 곡에서 열었으면 거기 붙이는 것이 남기는 길이고, 마지막 단계에서는 아래의 큰 단추가 저장을 맡는다.
+    val made = data.made
+    if (made != null && data.placement == null && data.stage != Stage.CHOOSING && data.stage != Stage.ARRANGING) {
+        SaveButton(onClick = { sendIntent(ChordStudioIntent.OnClickSave(made)) })
+    }
 }
 
 @Composable

@@ -890,14 +890,14 @@ class ChordStudioViewModelTest {
         creation = Result.failure(IllegalStateException())
         val viewModel = viewModel()
         viewModel.sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(ChordKind.MAJOR)))
-        val making = checkNotNull(viewModel.uiState.value.sampleToSave)
+        val making = checkNotNull(viewModel.uiState.value.made)
         viewModel.sendIntent(ChordStudioIntent.OnClickSave(making))
 
         viewModel.sendIntent(ChordStudioIntent.OnConfirmSave("이름"))
 
         assertTrue(viewModel.eventFlow.first() is ChordStudioEvent.ShowToast)
         assertTrue(startedSaves.isEmpty())
-        assertEquals(making, viewModel.uiState.value.sampleToSave)
+        assertEquals(making, viewModel.uiState.value.made)
     }
 
     @Test
@@ -1249,7 +1249,7 @@ class ChordStudioViewModelTest {
         viewModel.chooseTuneOnExample()
         val sung = checkNotNull(viewModel.uiState.value.sung)
 
-        viewModel.sendIntent(ChordStudioIntent.OnClickSave(checkNotNull(viewModel.uiState.value.sampleToSave)))
+        viewModel.sendIntent(ChordStudioIntent.OnClickSave(checkNotNull(viewModel.uiState.value.made)))
         viewModel.sendIntent(ChordStudioIntent.OnConfirmSave("이름"))
 
         assertEquals(listOf(playedScore), createdScores)
@@ -1372,6 +1372,11 @@ class ChordStudioViewModelTest {
 
         viewModel.sendIntent(ChordStudioIntent.OnSelectBar(2))
         listOf(Stage.VARYING, Stage.EDITING_TUNE).forEach { viewModel.sendIntent(ChordStudioIntent.OnChangeStage(it)) }
+        assertNull(selectedBar())
+
+        viewModel.sendIntent(ChordStudioIntent.OnSelectBar(2))
+        viewModel.sendIntent(ChordStudioIntent.OnOpenPlacement(emptyPlace, pcmOf = { null }))
+        assertEquals(Stage.EDITING_TUNE, viewModel.uiState.value.stage)
         assertNull(selectedBar())
     }
 
@@ -1573,7 +1578,7 @@ class ChordStudioViewModelTest {
         viewModel.sendIntent(ChordStudioIntent.OnToggleTechnique(ChordPattern.ALEATORIC))
         repeat(2) { viewModel.sendIntent(ChordStudioIntent.OnClickPart(it + 1)) }
 
-        viewModel.sendIntent(ChordStudioIntent.OnClickSave(checkNotNull(viewModel.uiState.value.sampleToSave)))
+        viewModel.sendIntent(ChordStudioIntent.OnClickSave(checkNotNull(viewModel.uiState.value.made)))
         viewModel.sendIntent(ChordStudioIntent.OnConfirmSave("이름"))
 
         assertEquals(listOf(playedScore), createdScores)
@@ -1592,6 +1597,22 @@ class ChordStudioViewModelTest {
         assertEquals(playedScore, emptyPlace.place(pasted).performance.score)
         assertEquals(Stage.CHOOSING, viewModel.uiState.value.stage)
         assertNull(viewModel.uiState.value.tune)
+    }
+
+    @Test
+    fun `펼치다가 고르던 자리로 나와도 저장할 것은 펼친 곡이고, 이어서 하면 펼치던 데로 돌아간다`() {
+        val viewModel = viewModel()
+        viewModel.startArranging()
+        val arranged = checkNotNull(viewModel.uiState.value.arranged)
+
+        viewModel.sendIntent(ChordStudioIntent.OnChangeStage(Stage.CHOOSING))
+        assertEquals(arranged, viewModel.uiState.value.made)
+
+        viewModel.sendIntent(ChordStudioIntent.OnChangeStage(viewModel.uiState.value.leftStage))
+        assertEquals(Stage.ARRANGING, viewModel.uiState.value.stage)
+
+        listOf(Stage.VARYING, Stage.CHOOSING).forEach { viewModel.sendIntent(ChordStudioIntent.OnChangeStage(it)) }
+        assertEquals(viewModel.uiState.value.varied, viewModel.uiState.value.made)
     }
 
     @Test

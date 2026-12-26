@@ -10,7 +10,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 
-/** 어느 단계에서든 창의 오른쪽 위에 둔다. 그만두고 싶을 때 찾아 헤매면 만든 것을 버리고 나간다. */
+/** 단계마다 같은 자리에 둔다. 그만두고 싶을 때 찾아 헤매면 만든 것을 버리고 나간다. */
 @Composable
 internal fun SaveButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Button(

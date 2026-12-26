@@ -67,6 +67,8 @@ data class ChordStudioUiState(
     /** 만들던 곡에서 열었을 때만 있다. */
     val placement: ChordPlacement? = null,
     val stage: Stage = Stage.CHOOSING,
+    /** 바로 앞에 보던 단계. 처음 고르던 자리로 나왔다가 이어서 할 때 거기로 돌아간다. */
+    val leftStage: Stage = Stage.LINKING,
     val startingPoint: StartingPoint = StartingPoint.THEME,
     val feeling: ChordFeeling? = null,
     val style: ChordStyle? = null,
@@ -230,13 +232,9 @@ data class ChordStudioUiState(
         song?.let { recommendPhrases(it, feelingSoFar, placement) }.orEmpty()
     }
 
-    /** 지금 저장하면 곡이 될 것. 이 단계에서 통째로 들어 보는 것과 같다. 만들던 곡에서 열었으면 거기 붙이는 것이 남기는 길이라 없다. */
-    val sampleToSave: ChordSample?
-        get() = when {
-            placement != null || stage == Stage.CHOOSING -> null
-            stage == Stage.ARRANGING -> arranged
-            else -> varied
-        }
+    /** 지금 저장하거나 붙이면 남을 것. 보던 단계에서 통째로 들어 보던 것과 같아야 한다. */
+    val made: ChordSample?
+        get() = if ((if (stage == Stage.CHOOSING) leftStage else stage) == Stage.ARRANGING) arranged else varied
 
     /** 저장하거나 반영하지 않고 나가면 사라질 것이 있다. 만들던 곡에 새로 붙이려던 것은 나갔다 와도 남아 있다. */
     val isDirty: Boolean get() = if (placement == null) progression != null else isReopened && varied != placement.section?.song
