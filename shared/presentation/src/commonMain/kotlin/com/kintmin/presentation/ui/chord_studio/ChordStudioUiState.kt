@@ -93,6 +93,8 @@ data class ChordStudioUiState(
     val canRedo: Boolean = false,
     /** 아직 변주를 고르지 않았으면 null 이고, 그동안은 [pattern] 으로 친다. */
     val chosenVariation: ChordVariation? = null,
+    val canUndoVariation: Boolean = false,
+    val canRedoVariation: Boolean = false,
     val techniqueGroup: ChordTechniqueGroup? = null,
     val openedTechnique: ChordTechnique? = null,
     /** 이은 화음에 얹은 멜로디. */

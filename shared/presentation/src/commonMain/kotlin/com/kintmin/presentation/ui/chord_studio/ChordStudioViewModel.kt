@@ -276,6 +276,11 @@ class ChordStudioViewModel(
 
             ChordStudioIntent.OnDismissTechnique -> _uiState.update { it.copy(openedTechnique = null) }
 
+            ChordStudioIntent.OnClickUndoVariation ->
+                song.variationHistory.undo(VariationStep(_uiState.value.chosenVariation))?.let(::restoreVariation)
+            ChordStudioIntent.OnClickRedoVariation ->
+                song.variationHistory.redo(VariationStep(_uiState.value.chosenVariation))?.let(::restoreVariation)
+
             ChordStudioIntent.OnClickMoreTunes -> showTunes(_uiState.value.tunes.size + TUNE_COUNT)
             is ChordStudioIntent.OnChooseTune -> {
                 changeTune(intent.tune)
@@ -543,7 +548,8 @@ class ChordStudioViewModel(
     private fun restore(step: Step) {
         if (step.song !== song) {
             song = step.song
-            _uiState.update { it.copy(theme = song.theme, chosenVariation = step.chosenVariation) }
+            _uiState.update { it.copy(theme = song.theme) }
+            showVariation(step.chosenVariation)
             showTune(step.tune)
         }
         // 다른 자리에서 이은 것일 수 있다.
@@ -569,7 +575,24 @@ class ChordStudioViewModel(
     }
 
     private fun changeVariation(change: (ChordVariation) -> ChordVariation) {
-        _uiState.update { it.copy(chosenVariation = change(it.variation), openedTechnique = null) }
+        val state = _uiState.value
+        val changed = change(state.variation)
+        if (changed != state.variation) song.variationHistory.record(VariationStep(state.chosenVariation))
+        showVariation(changed)
+        playVaried()
+    }
+
+    private fun showVariation(variation: ChordVariation?) = _uiState.update {
+        it.copy(
+            chosenVariation = variation,
+            openedTechnique = null,
+            canUndoVariation = song.variationHistory.canUndo,
+            canRedoVariation = song.variationHistory.canRedo,
+        )
+    }
+
+    private fun restoreVariation(step: VariationStep) {
+        showVariation(step.variation)
         playVaried()
     }
 
@@ -781,7 +804,8 @@ class ChordStudioViewModel(
     }
 
     private class Song(val theme: SongTheme?) {
-        /** 통째로 갈아 끼운 것은 화음을 되돌릴 때 함께 돌아오므로, 멜로디만 되돌릴 자리에는 남기지 않는다. */
+        /** 통째로 갈아 끼운 것은 화음을 되돌릴 때 함께 돌아오므로, 변주나 멜로디만 되돌릴 자리에는 남기지 않는다. */
+        val variationHistory = EditHistory<VariationStep>()
         val tuneHistory = EditHistory<TuneStep>()
     }
 
@@ -792,6 +816,9 @@ class ChordStudioViewModel(
         val tune: Tune?,
         val song: Song,
     )
+
+    /** 아직 고르지 않은 것도 되돌릴 자리다. */
+    private class VariationStep(val variation: ChordVariation?)
 
     /** 아직 얹지 않은 것도 되돌릴 자리다. */
     private class TuneStep(val tune: Tune?)

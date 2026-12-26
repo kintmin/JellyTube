@@ -219,13 +219,19 @@ private fun RowScope.StageActions(data: ChordStudioUiState, sendIntent: (ChordSt
             onClickUndo = { sendIntent(ChordStudioIntent.OnClickUndo) },
             onClickRedo = { sendIntent(ChordStudioIntent.OnClickRedo) },
         )
+        Stage.VARYING -> HistoryActions(
+            canUndo = data.canUndoVariation,
+            canRedo = data.canRedoVariation,
+            onClickUndo = { sendIntent(ChordStudioIntent.OnClickUndoVariation) },
+            onClickRedo = { sendIntent(ChordStudioIntent.OnClickRedoVariation) },
+        )
         Stage.CHOOSING_TUNE, Stage.EDITING_TUNE -> HistoryActions(
             canUndo = data.canUndoTune,
             canRedo = data.canRedoTune,
             onClickUndo = { sendIntent(ChordStudioIntent.OnClickUndoTune) },
             onClickRedo = { sendIntent(ChordStudioIntent.OnClickRedoTune) },
         )
-        Stage.CHOOSING, Stage.VARYING, Stage.ARRANGING -> Unit
+        Stage.CHOOSING, Stage.ARRANGING -> Unit
     }
     // 만들던 곡에서 열었으면 거기 붙이는 것이 남기는 길이고, 마지막 단계에서는 아래의 큰 단추가 저장을 맡는다.
     val made = data.made

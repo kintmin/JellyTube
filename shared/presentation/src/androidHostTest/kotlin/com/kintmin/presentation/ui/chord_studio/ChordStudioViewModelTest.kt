@@ -12,6 +12,7 @@ import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordTempo
 import com.kintmin.domain.chord_studio.model.ChordVariation
+import com.kintmin.domain.chord_studio.model.ChordVoicing
 import com.kintmin.domain.chord_studio.model.ScaleChange
 import com.kintmin.domain.chord_studio.model.SongForm
 import com.kintmin.domain.chord_studio.model.SongTheme
@@ -818,19 +819,59 @@ class ChordStudioViewModelTest {
     }
 
     @Test
-    fun `멜로디는 지금 곡에서 고친 것만 되돌린다`() {
+    fun `변주와 멜로디는 지금 곡에서 고친 것만 되돌린다`() {
         val viewModel = viewModel()
-        fun canUndoTune() = viewModel.uiState.value.canUndoTune
+        fun assertCanUndo(expected: Boolean) = viewModel.uiState.value.run {
+            assertEquals(expected, canUndoVariation)
+            assertEquals(expected, canUndoTune)
+        }
         viewModel.sendIntent(ChordStudioIntent.OnChooseTheme(SongTheme.RAINY_WINDOW))
-        assertFalse(canUndoTune())
+        assertCanUndo(false)
+        viewModel.sendIntent(ChordStudioIntent.OnToggleTechnique(ChordPattern.SWING))
         viewModel.sendIntent(ChordStudioIntent.OnClickFlip)
-        assertTrue(canUndoTune())
+        assertCanUndo(true)
 
         viewModel.sendIntent(ChordStudioIntent.OnChooseTheme(SongTheme.FIRST_SNOW))
-        assertFalse(canUndoTune())
+        assertCanUndo(false)
 
         viewModel.sendIntent(ChordStudioIntent.OnClickUndo)
-        assertTrue(canUndoTune())
+        assertCanUndo(true)
+    }
+
+    @Test
+    fun `변주를 겹치고 덮어쓰고 뺀 것과 빠르기, 세기를 하나씩 되돌리고 다시 하며, 돌아간 대로 바로 들려준다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(ChordKind.MAJOR)))
+        viewModel.sendIntent(ChordStudioIntent.OnChangeStage(Stage.VARYING))
+        val steps = mutableListOf(viewModel.uiState.value.varied)
+        listOf(
+            ChordStudioIntent.OnToggleTechnique(ChordPattern.SWING),
+            ChordStudioIntent.OnToggleTechnique(ChordVoicing.OPEN),
+            ChordStudioIntent.OnToggleTechnique(ChordPattern.WALTZ),
+            ChordStudioIntent.OnToggleTechnique(ChordVoicing.OPEN),
+            ChordStudioIntent.OnSelectTempo(ChordTempo.entries.first { it != viewModel.uiState.value.variation.tempo }),
+            ChordStudioIntent.OnSelectDynamics(ChordDynamics.entries.first { it != viewModel.uiState.value.variation.dynamics }),
+        ).forEach { change ->
+            viewModel.sendIntent(change)
+            steps += viewModel.uiState.value.varied
+        }
+        assertEquals(steps.size, steps.toSet().size)
+
+        fun assertHeard(step: ChordSample?) = viewModel.uiState.value.run {
+            assertEquals(step, varied)
+            assertEquals(step, sounding?.sample)
+        }
+        steps.dropLast(1).reversed().forEach { step ->
+            viewModel.sendIntent(ChordStudioIntent.OnClickUndoVariation)
+            assertHeard(step)
+        }
+        assertFalse(viewModel.uiState.value.canUndoVariation)
+
+        steps.drop(1).forEach { step ->
+            viewModel.sendIntent(ChordStudioIntent.OnClickRedoVariation)
+            assertHeard(step)
+        }
+        assertFalse(viewModel.uiState.value.canRedoVariation)
     }
 
     @Test
@@ -1136,9 +1177,11 @@ class ChordStudioViewModelTest {
         viewModel.sendIntent(ChordStudioIntent.OnClickUndo)
         viewModel.sendIntent(ChordStudioIntent.OnClickFlip)
         viewModel.sendIntent(ChordStudioIntent.OnClickUndoTune)
+        viewModel.sendIntent(ChordStudioIntent.OnSelectDynamics(ChordDynamics.LOUD))
+        viewModel.sendIntent(ChordStudioIntent.OnClickUndoVariation)
 
         assertEquals(reopened.section?.song, viewModel.uiState.value.varied)
-        assertEquals(false to false, viewModel.uiState.value.run { canUndo to canUndoTune })
+        assertEquals(List(3) { false }, viewModel.uiState.value.run { listOf(canUndo, canUndoVariation, canUndoTune) })
     }
 
     @Test

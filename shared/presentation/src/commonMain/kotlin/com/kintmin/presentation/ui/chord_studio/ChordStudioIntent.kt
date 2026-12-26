@@ -111,6 +111,8 @@ sealed interface ChordStudioIntent {
     data class OnToggleTechnique(val technique: ChordTechnique) : ChordStudioIntent
     data class OnClickShowTechnique(val technique: ChordTechnique) : ChordStudioIntent
     data object OnDismissTechnique : ChordStudioIntent
+    data object OnClickUndoVariation : ChordStudioIntent
+    data object OnClickRedoVariation : ChordStudioIntent
 
     data object OnClickMoreTunes : ChordStudioIntent
     data class OnChooseTune(val tune: Tune) : ChordStudioIntent

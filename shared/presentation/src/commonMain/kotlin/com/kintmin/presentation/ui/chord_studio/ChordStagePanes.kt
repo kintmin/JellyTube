@@ -103,8 +103,8 @@ internal fun ChordStagePanes(
             isSideBySide = isSideBySide,
             topBar = topBar,
             sideActions = sideActions,
-            pinned = {
-                LinkedChordsView(varied = varied, data = data, sendIntent = sendIntent)
+            pinned = { LinkedChordsView(varied = varied, data = data, sendIntent = sendIntent) },
+            pinnedBelow = {
                 val accompaniment = @Composable { modifier: Modifier ->
                     Box(modifier = modifier) {
                         TitledRow(title = "반주") {

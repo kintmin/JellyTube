@@ -22,8 +22,8 @@ import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.layout.SideColumnWidth
 
 /**
- * 세로에서는 [options] 가 목록과 함께 스크롤되고, 가로에서는 [topBar] 와 함께 왼쪽 기둥에 선다. [pinned] 는 늘 목록 위에 있다.
- * 가로의 제목줄은 좁은 기둥이라 단추까지 두면 제목이 잘린다. 그래서 [sideActions] 를 창의 오른쪽 위에 둔다.
+ * 세로에서는 [options] 가 목록과 함께 스크롤되고, 가로에서는 [topBar] 와 함께 왼쪽 기둥에 선다. [pinned] 와 [pinnedBelow] 는 늘 목록
+ * 위에 있다. 가로의 제목줄은 좁은 기둥이라 단추까지 두면 제목이 잘린다. 그래서 [sideActions] 를 창의 오른쪽 위, [pinned] 옆에 둔다.
  */
 @Composable
 internal fun ChordPanes(
@@ -35,6 +35,7 @@ internal fun ChordPanes(
     modifier: Modifier = Modifier,
     sideActions: @Composable () -> Unit = {},
     pinned: @Composable () -> Unit = {},
+    pinnedBelow: @Composable () -> Unit = {},
     items: LazyListScope.() -> Unit,
 ) {
     val contentPadding = PaddingValues(bottom = bottomPadding)
@@ -49,12 +50,14 @@ internal fun ChordPanes(
                     Column(modifier = Modifier.weight(1f)) { pinned() }
                     sideActions()
                 }
+                pinnedBelow()
                 LazyColumn(modifier = Modifier.weight(1f), state = listState, contentPadding = contentPadding, content = items)
             }
         }
     } else {
         Column(modifier = modifier) {
             pinned()
+            pinnedBelow()
             LazyColumn(modifier = Modifier.weight(1f), state = listState, contentPadding = contentPadding) {
                 item { options(Modifier) }
                 items()
