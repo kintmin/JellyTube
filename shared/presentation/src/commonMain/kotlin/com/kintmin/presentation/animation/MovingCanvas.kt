@@ -20,11 +20,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import kotlin.math.sin
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 
-/** 한 장을 그리고 쉬는 시간. 60Hz 화면에서 한 장씩 걸러 1초에 30장이 된다. */
-private const val REST_MILLIS = 25L
+/** 한 장을 시작하고 다음 장을 청하기까지의 시간. 60Hz 화면에서 한 장씩 걸러 1초에 30장이 된다. */
+private val NEXT_FRAME_AFTER = 25.milliseconds
 
 /**
  * 스스로 움직이는 그림. [draw] 는 움직인 시간(초)을 받아 그때의 모습을 그린다.
@@ -39,9 +41,12 @@ fun MovingCanvas(modifier: Modifier = Modifier, isMoving: Boolean = true, draw: 
     LaunchedEffect(isRunning) {
         if (!isRunning || currentCoroutineContext()[MotionDurationScale]?.scaleFactor == 0f) return@LaunchedEffect
         var previousMillis = withInfiniteAnimationFrameMillis { it }
+        var startedAt = TimeSource.Monotonic.markNow()
         while (true) {
-            delay(REST_MILLIS)
+            // Android 에서 이 줄은 앞 장을 다 그린 뒤에 돈다. 그린 시간을 빼지 않으면 다음 차례를 놓쳐 1초에 20장이 된다.
+            delay(NEXT_FRAME_AFTER - startedAt.elapsedNow())
             withInfiniteAnimationFrameMillis { frameMillis ->
+                startedAt = TimeSource.Monotonic.markNow()
                 seconds += (frameMillis - previousMillis) / 1000f
                 previousMillis = frameMillis
             }
