@@ -35,11 +35,11 @@ private val DRIFTS = Random(77).let { random ->
     List(64) { Drift(Offset(random.nextFloat(), random.nextFloat()), random.nextFloat(), random.nextFloat() * TAU, isNear = it % 4 == 0) }
 }
 
-/** 그 바다의 물을 자리 가득 칠한다. 위에서 빛이 비스듬히 내려오고 알갱이가 떠다닌다. */
-internal fun SeaPen.water(sea: Sea, t: Float) {
-    val water = sea.water
-    scope.drawRect(Brush.verticalGradient(water.colors))
-    rays(water.light, t)
+internal fun SeaPen.water(sea: Sea) = scope.drawRect(Brush.verticalGradient(sea.water.colors))
+
+/** 물속에 비스듬히 내려오는 빛과 떠다니는 알갱이. */
+internal fun SeaPen.lightAndDrifts(sea: Sea, t: Float) {
+    rays(sea.water.light, t)
     val tiny = with(scope) { .5f.dp.toPx() }
     val (width, height) = scope.size
     for (drift in DRIFTS) {

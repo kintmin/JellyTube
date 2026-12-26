@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onVisibilityChanged
@@ -50,8 +51,8 @@ fun MovingCanvas(modifier: Modifier = Modifier, isMoving: Boolean = true, draw: 
     Canvas(
         modifier = modifier
             .onVisibilityChanged(minFractionVisible = 0f) { isVisible = it }
-            // 층을 나누지 않으면 한 장마다 둘레의 글과 배경까지 다시 그린다.
-            .graphicsLayer {},
+            // 층을 나누지 않으면 한 장마다 둘레의 글과 배경까지 다시 그린다. 멈춘 그림은 한 번 칠한 것을 두고 쓴다.
+            .graphicsLayer { if (!isMoving) compositingStrategy = CompositingStrategy.Offscreen },
     ) { draw(seconds) }
 }
 

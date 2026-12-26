@@ -1,16 +1,9 @@
 package com.kintmin.presentation.ui.ear_training.arcade
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -24,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.LineBreak
@@ -33,11 +25,11 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.domain.ear_training.model.ArcadeGame
+import com.kintmin.presentation.component.core.card.CardGrid
 import com.kintmin.presentation.component.core.card.StartCard
 import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
 import org.koin.compose.viewmodel.koinViewModel
 
-private val CARD_GAP = 12.dp
 private val CARD_MIN_WIDTH = 150.dp
 private val CARD_MIN_HEIGHT = 88.dp
 
@@ -82,29 +74,15 @@ fun ArcadeScreen(navigateToBack: () -> Unit, navigateToRun: (ArcadeGame?) -> Uni
 
 @Composable
 private fun GameGrid(bests: Map<ArcadeGame?, Int>?, onClickGame: (ArcadeGame) -> Unit) {
-    BoxWithConstraints {
-        val minWidth = CARD_MIN_WIDTH * LocalDensity.current.fontScale.coerceAtLeast(1f)
-        val columns = ((maxWidth + CARD_GAP) / (minWidth + CARD_GAP)).toInt().coerceIn(1, ArcadeGame.entries.size)
-        Column(verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
-            ArcadeGame.entries.chunked(columns).forEach { row ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-                    horizontalArrangement = Arrangement.spacedBy(CARD_GAP),
-                ) {
-                    row.forEach { game ->
-                        GameCard(
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
-                            title = game.title,
-                            // 아직 읽지 못했으면 줄만 비워 둔다.
-                            note = if (bests == null) "" else bests[game]?.let(::arcadeBestText) ?: "기록 없음",
-                            hasRecord = bests?.get(game) != null,
-                            onClick = { onClickGame(game) },
-                        )
-                    }
-                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
-        }
+    CardGrid(items = ArcadeGame.entries, minCardWidth = CARD_MIN_WIDTH) { game, modifier ->
+        GameCard(
+            modifier = modifier,
+            title = game.title,
+            // 아직 읽지 못했으면 줄만 비워 둔다.
+            note = if (bests == null) "" else bests[game]?.let(::arcadeBestText) ?: "기록 없음",
+            hasRecord = bests?.get(game) != null,
+            onClick = { onClickGame(game) },
+        )
     }
 }
 

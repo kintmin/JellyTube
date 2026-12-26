@@ -2,7 +2,10 @@ package com.kintmin.presentation.ui.main.music_lab
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -15,13 +18,19 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
+import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.presentation.component.core.card.NavigateCard
 import com.kintmin.presentation.component.core.card.StartCard
+import com.kintmin.presentation.layout.SideColumnWidth
+import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.ui.ear_training.arcade.arcadeBestText
 import org.koin.compose.viewmodel.koinViewModel
 
+private val CARD_GAP = 12.dp
+
 @Composable
 fun MusicLabView(
+    navigateToSeaCreature: (SeaCreatureGrowth) -> Unit,
     navigateToArcade: () -> Unit,
     navigateToArcadeRun: () -> Unit,
     navigateToEarTraining: () -> Unit,
@@ -32,6 +41,7 @@ fun MusicLabView(
     MusicLabView(
         modifier = modifier,
         data = data,
+        navigateToSeaCreature = navigateToSeaCreature,
         navigateToArcade = navigateToArcade,
         navigateToArcadeRun = navigateToArcadeRun,
         navigateToEarTraining = navigateToEarTraining,
@@ -41,18 +51,17 @@ fun MusicLabView(
 @Composable
 fun MusicLabView(
     data: MusicLabUiState,
+    navigateToSeaCreature: (SeaCreatureGrowth) -> Unit,
     navigateToArcade: () -> Unit,
     navigateToArcadeRun: () -> Unit,
     navigateToEarTraining: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = screenHorizontalMargin)
-            .padding(top = 8.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    val contentModifier = modifier
+        .verticalScroll(rememberScrollState())
+        .padding(horizontal = screenHorizontalMargin)
+        .padding(top = 8.dp, bottom = 24.dp)
+    val places = @Composable {
         StartCard(
             title = "아케이드",
             description = "소리를 듣고 바로 답해 보세요",
@@ -68,6 +77,17 @@ fun MusicLabView(
             onClick = navigateToEarTraining,
         )
     }
+    if (isLandscapeWindow()) {
+        Row(modifier = contentModifier, horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
+            SeaCreatureCard(modifier = Modifier.width(SideColumnWidth), growth = data.growth, onClick = navigateToSeaCreature)
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(CARD_GAP)) { places() }
+        }
+    } else {
+        Column(modifier = contentModifier, verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
+            SeaCreatureCard(modifier = Modifier.fillMaxWidth(), growth = data.growth, onClick = navigateToSeaCreature)
+            places()
+        }
+    }
 }
 
 @Preview
@@ -75,7 +95,8 @@ fun MusicLabView(
 private fun MusicLabViewPreview() {
     JellyTubeTheme {
         MusicLabView(
-            data = MusicLabUiState(arcadeBest = 12),
+            data = MusicLabUiState(growth = SeaCreatureGrowth(lengthMillimeters = 73), arcadeBest = 12),
+            navigateToSeaCreature = {},
             navigateToArcade = {},
             navigateToArcadeRun = {},
             navigateToEarTraining = {},

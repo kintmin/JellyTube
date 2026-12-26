@@ -6,6 +6,7 @@ import androidx.navigation.NavOptions
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.presentation.navigation.EnumNavType
 import com.kintmin.presentation.ui.main.MainScreen
 import com.kintmin.presentation.ui.main.MainTabItem
@@ -42,6 +43,7 @@ fun NavGraphBuilder.mainScreen(
     navigateToDataMigrationSend: () -> Unit,
     navigateToDeviceSave: () -> Unit,
     navigateToChordStudio: (startsFromTheme: Boolean) -> Unit,
+    navigateToSeaCreature: (SeaCreatureGrowth) -> Unit,
     navigateToArcade: () -> Unit,
     navigateToArcadeRun: () -> Unit,
     navigateToEarTraining: () -> Unit,
@@ -69,6 +71,7 @@ fun NavGraphBuilder.mainScreen(
             navigateToDataMigrationSend = navigateToDataMigrationSend,
             navigateToDeviceSave = navigateToDeviceSave,
             navigateToChordStudio = navigateToChordStudio,
+            navigateToSeaCreature = navigateToSeaCreature,
             navigateToArcade = navigateToArcade,
             navigateToArcadeRun = navigateToArcadeRun,
             navigateToEarTraining = navigateToEarTraining,

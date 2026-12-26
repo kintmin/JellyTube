@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.playlist.model.PlaylistViewMode
 import com.kintmin.presentation.animation.FloatingFieldVisibility
@@ -102,6 +103,7 @@ fun MainScreen(
     navigateToDataMigrationSend: () -> Unit,
     navigateToDeviceSave: () -> Unit,
     navigateToChordStudio: (startsFromTheme: Boolean) -> Unit,
+    navigateToSeaCreature: (SeaCreatureGrowth) -> Unit,
     navigateToArcade: () -> Unit,
     navigateToArcadeRun: () -> Unit,
     navigateToEarTraining: () -> Unit,
@@ -200,6 +202,7 @@ fun MainScreen(
         navigateToDataMigrationSend = navigateToDataMigrationSend,
         navigateToDeviceSave = navigateToDeviceSave,
         navigateToChordStudio = navigateToChordStudio,
+        navigateToSeaCreature = navigateToSeaCreature,
         navigateToArcade = navigateToArcade,
         navigateToArcadeRun = navigateToArcadeRun,
         navigateToEarTraining = navigateToEarTraining,
@@ -260,6 +263,7 @@ fun MainScreen(
     navigateToDataMigrationSend: () -> Unit,
     navigateToDeviceSave: () -> Unit,
     navigateToChordStudio: (startsFromTheme: Boolean) -> Unit,
+    navigateToSeaCreature: (SeaCreatureGrowth) -> Unit,
     navigateToArcade: () -> Unit,
     navigateToArcadeRun: () -> Unit,
     navigateToEarTraining: () -> Unit,
@@ -531,6 +535,7 @@ fun MainScreen(
 
                             MainTabItem.MusicLab -> MusicLabView(
                                 modifier = Modifier.fillMaxSize(),
+                                navigateToSeaCreature = navigateToSeaCreature,
                                 navigateToArcade = navigateToArcade,
                                 navigateToArcadeRun = navigateToArcadeRun,
                                 navigateToEarTraining = navigateToEarTraining,
@@ -568,6 +573,7 @@ fun MainScreenSearchTabPreview() {
             navigateToDataMigrationSend = {},
             navigateToDeviceSave = {},
             navigateToChordStudio = {},
+            navigateToSeaCreature = {},
             navigateToArcade = {},
             navigateToArcadeRun = {},
             navigateToEarTraining = {},
@@ -604,6 +610,7 @@ fun MainScreenPlayTabPreview() {
             navigateToDataMigrationSend = {},
             navigateToDeviceSave = {},
             navigateToChordStudio = {},
+            navigateToSeaCreature = {},
             navigateToArcade = {},
             navigateToArcadeRun = {},
             navigateToEarTraining = {},
@@ -640,6 +647,7 @@ fun MainScreenPlayTabBackupNoticePreview() {
             navigateToDataMigrationSend = {},
             navigateToDeviceSave = {},
             navigateToChordStudio = {},
+            navigateToSeaCreature = {},
             navigateToArcade = {},
             navigateToArcadeRun = {},
             navigateToEarTraining = {},

@@ -54,6 +54,8 @@ import com.kintmin.presentation.ui.ear_training.progression_test.navigation.navi
 import com.kintmin.presentation.ui.ear_training.progression_test.navigation.progressionTestScreen
 import com.kintmin.presentation.ui.ear_training.rhythm_test.navigation.navigateToRhythmTestScreen
 import com.kintmin.presentation.ui.ear_training.rhythm_test.navigation.rhythmTestScreen
+import com.kintmin.presentation.ui.ear_training.sea_creature.navigation.navigateToSeaCreatureScreen
+import com.kintmin.presentation.ui.ear_training.sea_creature.navigation.seaCreatureScreen
 import com.kintmin.presentation.ui.melody_edit.navigation.melodyEditScreen
 import com.kintmin.presentation.ui.melody_edit.navigation.navigateToMelodyEditScreen
 import com.kintmin.presentation.ui.karaoke_pitch_edit.navigation.karaokePitchEditScreen
@@ -236,6 +238,9 @@ fun MainNavHost(
             },
             navigateToChordStudio = { startsFromTheme ->
                 navController.navigateToChordStudioScreen(startsFromTheme, singleTopRestoring)
+            },
+            navigateToSeaCreature = { growth ->
+                navController.navigateToSeaCreatureScreen(singleTopRestoring, growth)
             },
             navigateToArcade = {
                 navController.navigateToArcadeScreen(singleTopRestoring)
@@ -451,6 +456,9 @@ fun MainNavHost(
                     },
                 )
             },
+        )
+        seaCreatureScreen(
+            navigateToBack = { navController.popBackStack() },
         )
         arcadeScreen(
             navigateToBack = { navController.popBackStack() },
