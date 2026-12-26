@@ -55,6 +55,7 @@ fun ChordPasteScreen(
             },
             data = data,
             sendIntent = viewModel::sendIntent,
+            songPosition = viewModel.songPosition.collectAsState(),
         )
     }
 }

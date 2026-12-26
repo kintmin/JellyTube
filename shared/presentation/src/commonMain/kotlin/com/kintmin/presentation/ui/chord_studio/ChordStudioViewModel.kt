@@ -65,6 +65,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.random.Random
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 class ChordStudioViewModel(
@@ -80,6 +81,14 @@ class ChordStudioViewModel(
 
     private val _uiState = MutableStateFlow(ChordStudioUiState())
     val uiState: StateFlow<ChordStudioUiState> = _uiState.asStateFlow()
+
+    private val _songPosition = MutableStateFlow(Duration.ZERO)
+
+    /** 펼친 곡에서 듣는 자리. [uiState] 에 두면 폴링할 때마다 추천과 펼친 곡을 다시 계산한다. */
+    val songPosition: StateFlow<Duration> = _songPosition.asStateFlow()
+
+    /** 재생하다가 듣는 자리를 끄는 중. 손을 떼면 그 자리부터 이어 튼다. */
+    private var isSeekingWhilePlaying = false
 
     private val eventChannel = Channel<ChordStudioEvent>(Channel.BUFFERED)
     val eventFlow: Flow<ChordStudioEvent> = eventChannel.receiveAsFlow()
@@ -287,6 +296,17 @@ class ChordStudioViewModel(
             }
 
             is ChordStudioIntent.OnClickPart -> if (_uiState.value.soundingPart == intent.index) stop() else playPart(intent.index)
+            ChordStudioIntent.OnClickSongPlayPause -> if (_uiState.value.isSongPlaying) stop() else playSongFrom(_songPosition.value)
+            is ChordStudioIntent.OnSeekSong -> {
+                if (_uiState.value.isSongPlaying) {
+                    isSeekingWhilePlaying = true
+                    soundingFollower?.cancel()
+                    melodyPlayer.pause()
+                }
+                _songPosition.value = intent.position
+            }
+
+            ChordStudioIntent.OnFinishSeekSong -> if (isSeekingWhilePlaying) playSongFrom(_songPosition.value)
             ChordStudioIntent.OnStop -> stop()
         }
     }
@@ -591,8 +611,15 @@ class ChordStudioViewModel(
         play((_uiState.value.arranged ?: return).copy(from = index))
     }
 
+    private fun playSongFrom(position: Duration) {
+        val state = _uiState.value
+        // 끝까지 끌어 놓고 누르면 처음부터 듣는 것으로 본다.
+        play(state.arranged ?: return, songPosition = position.takeIf { it < state.songLength } ?: Duration.ZERO)
+    }
+
     private fun changeSamples(change: (ChordStudioUiState) -> ChordStudioUiState) {
         stop()
+        _songPosition.value = Duration.ZERO
         heardSample = null
         _uiState.update(change)
     }
@@ -608,8 +635,11 @@ class ChordStudioViewModel(
         if (_uiState.value.sounding?.sample == sample) stop() else play(sample, links = links)
     }
 
-    /** [bars] 는 얹은 멜로디의 몇째 마디만, [links] 는 몇째 화음만 앞뒤와 이어서 들려줄지다. */
-    private fun play(sample: ChordSample, bars: IntRange? = null, links: IntRange? = null) {
+    /**
+     * [bars] 는 얹은 멜로디의 몇째 마디만, [links] 는 몇째 화음만 앞뒤와 이어서 들려줄지다. [songPosition] 은 펼친 곡을 듣던 자리에서
+     * 이을 때 그 자리다.
+     */
+    private fun play(sample: ChordSample, bars: IntRange? = null, links: IntRange? = null, songPosition: Duration? = null) {
         stop()
         if (playbackController.isPlaying) playbackController.pause()
         // 뒤쪽만 들려줄 때도 처음부터 친 것의 그 자리부터 튼다. 곡에 붙인 뒤와 같은 멜로디가 함께 울려야 한다.
@@ -618,7 +648,8 @@ class ChordStudioViewModel(
             is ChordSample.Arranged -> sample.copy(from = 0) to sample.from
             is ChordSample.Single, is ChordSample.Connected, is ChordSample.Varied -> sample to 0
         }
-        heardSeeds[whole] = Random.nextInt()
+        // 듣던 곡을 잇거나 넘겨 듣는 것이면 우연으로 정한 음도 듣던 그대로여야 한다.
+        if (songPosition == null) heardSeeds[whole] = Random.nextInt()
         val chords = perform(whole)
         val state = _uiState.value
         val placement = state.placement
@@ -645,7 +676,8 @@ class ChordStudioViewModel(
         val endTick = bars?.let { offset + skeleton[it.last].endTick }
             ?: links?.let { performance.endTickOutOf(it.last) }
             ?: placed?.endTick
-        val startAtMs = score.msOf(startTick)
+        val songStartMs = score.msOf(performance.cues.first().startTick)
+        val startAtMs = if (songPosition == null) score.msOf(startTick) else songStartMs + songPosition.inWholeMilliseconds
         val endAtMs = endTick?.let(score::msOf) ?: Long.MAX_VALUE
         melodyPlayer.play(endTick?.let { score.withoutNotesFrom(it) } ?: score, startAtMs, pcmOf)
         heardSample = sample
@@ -660,11 +692,13 @@ class ChordStudioViewModel(
                 )
                 // 상태를 새로 만들 때마다 추천을 다시 계산하므로 울리는 화음이 바뀔 때만 만든다.
                 if (_uiState.value.sounding != sounding) _uiState.update { it.copy(sounding = sounding) }
+                if (sample is ChordSample.Arranged) _songPosition.value = (positionMs - songStartMs).milliseconds
                 delay(minOf(POSITION_POLLING_INTERVAL, (endAtMs - positionMs).milliseconds))
                 positionMs = melodyPlayer.currentPositionMs ?: positionMs
             }
             melodyPlayer.pause()
             _uiState.update { it.copy(sounding = null) }
+            if (sample is ChordSample.Arranged) _songPosition.value = Duration.ZERO
         }
     }
 
@@ -686,6 +720,7 @@ class ChordStudioViewModel(
 
     private fun stop() {
         soundingFollower?.cancel()
+        isSeekingWhilePlaying = false
         melodyPlayer.pause()
         _uiState.update { it.copy(sounding = null) }
     }

@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -15,6 +18,7 @@ import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
+import com.kintmin.presentation.ui.chord_studio.arrange.SongPlaybackView
 import com.kintmin.presentation.ui.chord_studio.arrange.songPartItems
 import com.kintmin.presentation.ui.chord_studio.link.LinkedChordsView
 import com.kintmin.presentation.ui.chord_studio.link.nextChordItems
@@ -30,11 +34,13 @@ import com.kintmin.presentation.ui.chord_studio.tune.TuneEditorView
 import com.kintmin.presentation.ui.chord_studio.tune.tuneItems
 import com.kintmin.presentation.ui.chord_studio.vary.ChosenTechniquesView
 import com.kintmin.presentation.ui.chord_studio.vary.techniqueItems
+import kotlin.time.Duration
 
 /** 단계마다 고르는 줄과 목록을 채운다. */
 @Composable
 internal fun ChordStagePanes(
     data: ChordStudioUiState,
+    songPosition: State<Duration>,
     isSideBySide: Boolean,
     topBar: @Composable () -> Unit,
     sideActions: @Composable () -> Unit,
@@ -108,6 +114,16 @@ internal fun ChordStagePanes(
             isSideBySide = isSideBySide,
             topBar = topBar,
             sideActions = sideActions,
+            pinned = {
+                SongPlaybackView(
+                    isPlaying = data.isSongPlaying,
+                    position = songPosition,
+                    length = data.songLength,
+                    onClickPlayPause = { sendIntent(ChordStudioIntent.OnClickSongPlayPause) },
+                    onSeek = { sendIntent(ChordStudioIntent.OnSeekSong(it)) },
+                    onSeekFinished = { sendIntent(ChordStudioIntent.OnFinishSeekSong) },
+                )
+            },
             options = { ArrangeOptionsView(modifier = it, data = data, sendIntent = sendIntent) },
             listState = key(data.songForm.takeIf { isSideBySide }) { rememberLazyListState() },
             bottomPadding = bottomPadding,
@@ -166,6 +182,7 @@ private fun ChordStagePanesPreview() {
     JellyTubeTheme {
         ChordStagePanes(
             data = ChordStudioUiState(stage = Stage.LINKING, progression = ChordProgression(ChordKind.MAJOR)),
+            songPosition = remember { mutableStateOf(Duration.ZERO) },
             isSideBySide = false,
             topBar = {},
             sideActions = {},

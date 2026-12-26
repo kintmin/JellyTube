@@ -26,6 +26,7 @@ import com.kintmin.domain.melody_studio.port.MelodyPcm
 import com.kintmin.musictheory.Interval
 import com.kintmin.musictheory.PitchName
 import com.kintmin.presentation.mvi.ThrottledIntent
+import kotlin.time.Duration
 
 sealed interface ChordStudioIntent {
     /**
@@ -121,6 +122,12 @@ sealed interface ChordStudioIntent {
 
     /** 펼친 곡을 [index] 번째 구간부터 들려준다. 울리고 있는 구간이면 멈춘다. */
     data class OnClickPart(val index: Int) : ChordStudioIntent
+
+    data object OnClickSongPlayPause : ChordStudioIntent
+
+    /** 펼친 곡에서 들을 자리를 끈다. */
+    data class OnSeekSong(val position: Duration) : ChordStudioIntent
+    data object OnFinishSeekSong : ChordStudioIntent
 
     data object OnStop : ChordStudioIntent
 }

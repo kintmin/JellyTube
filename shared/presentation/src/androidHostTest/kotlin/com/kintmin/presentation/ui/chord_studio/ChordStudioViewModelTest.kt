@@ -66,6 +66,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlin.time.Duration.Companion.milliseconds
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -1341,6 +1342,83 @@ class ChordStudioViewModelTest {
             viewModel.sendIntent(ChordStudioIntent.OnClickPart(1))
             assertFalse(isSounding)
         }
+    }
+
+    @Test
+    fun `펼친 곡은 멈춘 자리부터 잇고, 끝까지 들었거나 모양을 바꾸면 처음부터 들려준다`() {
+        listOf(viewModel(), openedViewModel(emptyPlace)).forEach { viewModel ->
+            viewModel.startArranging()
+            viewModel.sendIntent(ChordStudioIntent.OnClickSongPlayPause)
+            assertEquals(startOf(0), positionMs)
+
+            val stoppedAt = startOf(2) + 500
+            positionMs = stoppedAt
+            dispatcher.scheduler.advanceTimeBy(1_000)
+            viewModel.sendIntent(ChordStudioIntent.OnClickSongPlayPause)
+            assertFalse(isSounding)
+
+            viewModel.sendIntent(ChordStudioIntent.OnClickSongPlayPause)
+            assertEquals(stoppedAt, positionMs)
+            assertEquals(2, viewModel.uiState.value.soundingPart)
+
+            isSounding = false
+            dispatcher.scheduler.advanceTimeBy(1_000)
+            viewModel.sendIntent(ChordStudioIntent.OnClickSongPlayPause)
+            assertEquals(startOf(0), positionMs)
+
+            positionMs = stoppedAt
+            dispatcher.scheduler.advanceTimeBy(1_000)
+            viewModel.sendIntent(ChordStudioIntent.OnSelectSongForm(SongForm.TERNARY))
+            viewModel.sendIntent(ChordStudioIntent.OnClickSongPlayPause)
+            assertEquals(startOf(0), positionMs)
+        }
+    }
+
+    @Test
+    fun `듣는 자리를 끄는 동안에는 소리를 멈췄다가 놓은 자리부터 잇고, 멈춰 있었으면 자리만 옮긴다`() {
+        val viewModel = viewModel()
+        viewModel.startArranging()
+        viewModel.sendIntent(ChordStudioIntent.OnClickSongPlayPause)
+        val target = startOf(1).milliseconds
+
+        listOf(target / 2, target).forEach { viewModel.sendIntent(ChordStudioIntent.OnSeekSong(it)) }
+        assertFalse(isSounding)
+        viewModel.sendIntent(ChordStudioIntent.OnFinishSeekSong)
+        assertTrue(isSounding)
+        assertEquals(target.inWholeMilliseconds, positionMs)
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickSongPlayPause)
+        viewModel.sendIntent(ChordStudioIntent.OnSeekSong(target / 2))
+        viewModel.sendIntent(ChordStudioIntent.OnFinishSeekSong)
+        assertFalse(isSounding)
+        assertEquals(target / 2, viewModel.songPosition.value)
+    }
+
+    @Test
+    fun `끌다가 화면을 벗어나면 손을 떼어도 다시 울리지 않는다`() {
+        val viewModel = viewModel()
+        viewModel.startArranging()
+        viewModel.sendIntent(ChordStudioIntent.OnClickSongPlayPause)
+        viewModel.sendIntent(ChordStudioIntent.OnSeekSong(1_000.milliseconds))
+
+        viewModel.sendIntent(ChordStudioIntent.OnStop)
+        viewModel.sendIntent(ChordStudioIntent.OnFinishSeekSong)
+
+        assertFalse(isSounding)
+    }
+
+    @Test
+    fun `우연에 맡긴 곡도 넘겨 듣는 동안에는 음이 바뀌지 않는다`() {
+        val viewModel = viewModel()
+        viewModel.startArranging()
+        viewModel.sendIntent(ChordStudioIntent.OnToggleTechnique(ChordPattern.ALEATORIC))
+        viewModel.sendIntent(ChordStudioIntent.OnClickPart(0))
+        val heard = playedScore
+
+        viewModel.sendIntent(ChordStudioIntent.OnSeekSong(3_000.milliseconds))
+        viewModel.sendIntent(ChordStudioIntent.OnFinishSeekSong)
+
+        assertEquals(heard, playedScore)
     }
 
     @Test

@@ -60,6 +60,8 @@ import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.Pitch
 import com.kintmin.musictheory.PitchLetter
 import com.kintmin.musictheory.PitchName
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 data class ChordStudioUiState(
     /** 만들던 곡에서 열었을 때만 있다. */
@@ -246,6 +248,13 @@ data class ChordStudioUiState(
 
     /** [arranged] 의 악보. 구간이 몇 마디인지는 쳐 봐야 안다. */
     val arrangedScore: MelodyScore? by lazy { arranged?.let { performChords(it, pattern, instrument, placement = placement).score } }
+
+    /** 펼친 곡의 길이. 만들던 곡에 붙이면 그 곡의 빠르기로 울린다. */
+    val songLength: Duration by lazy {
+        arrangedScore?.run { copy(bpm = placement?.score?.bpm ?: bpm).msOf(chordSections.last().endTick).milliseconds } ?: Duration.ZERO
+    }
+
+    val isSongPlaying: Boolean get() = sounding?.sample is ChordSample.Arranged
 
     /** [arranged] 가운데 지금 울리는 구간. */
     val soundingPart: Int?

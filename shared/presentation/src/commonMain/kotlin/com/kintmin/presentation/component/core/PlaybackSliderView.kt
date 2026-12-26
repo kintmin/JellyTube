@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.player_detail.control
+package com.kintmin.presentation.component.core
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
@@ -31,9 +31,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.animation.animatePlaybackSeconds
-import com.kintmin.presentation.component.artwork.artworkBackdropFallback
 import com.kintmin.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.ui.player_detail.REPEAT_RANGE_AHEAD_ALPHA
 
 private val TRACK_HEIGHT = 8.dp
 
@@ -42,6 +40,9 @@ private val PRESSED_TRACK_HEIGHT = 12.dp
 
 private val RANGE_MARK_HEIGHT = 16.dp
 private val RANGE_MARK_WIDTH = 2.dp
+
+/** A-B 구간 중 아직 듣지 않은 쪽. 지나온 쪽은 같은 색을 그대로 칠한다. */
+private const val REPEAT_RANGE_AHEAD_ALPHA = 0.45f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -116,7 +117,7 @@ private fun PlaybackSliderViewPreview() {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(artworkBackdropFallback[1]),
+                .background(MaterialTheme.colorScheme.background),
         ) {
             PlaybackSliderView(
                 playbackSeconds = 300,
@@ -138,7 +139,7 @@ private fun PlaybackSliderViewWithoutRangePreview() {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(artworkBackdropFallback[1]),
+                .background(MaterialTheme.colorScheme.background),
         ) {
             PlaybackSliderView(
                 playbackSeconds = 300,

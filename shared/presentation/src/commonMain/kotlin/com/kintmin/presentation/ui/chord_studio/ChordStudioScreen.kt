@@ -16,6 +16,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +55,7 @@ import com.kintmin.presentation.ui.chord_studio.save.SaveButton
 import com.kintmin.presentation.ui.chord_studio.save.SongSaveDialog
 import com.kintmin.presentation.ui.chord_studio.text.barLabel
 import com.kintmin.presentation.ui.chord_studio.text.label
+import kotlin.time.Duration
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -72,7 +74,12 @@ fun ChordStudioScreen(navigateToBack: () -> Unit, navigateToMelodyEdit: (project
         }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.sendIntent(ChordStudioIntent.OnStop) }
-    ChordStudioScreen(navigateToBack = navigateToBack, data = data, sendIntent = viewModel::sendIntent)
+    ChordStudioScreen(
+        navigateToBack = navigateToBack,
+        data = data,
+        sendIntent = viewModel::sendIntent,
+        songPosition = viewModel.songPosition.collectAsState(),
+    )
 }
 
 @Composable
@@ -80,6 +87,7 @@ fun ChordStudioScreen(
     navigateToBack: () -> Unit,
     data: ChordStudioUiState,
     sendIntent: (ChordStudioIntent) -> Unit,
+    songPosition: State<Duration> = remember { mutableStateOf(Duration.ZERO) },
 ) {
     var isShowExitDialog by remember { mutableStateOf(false) }
     val previousStage = data.previousStage
@@ -188,6 +196,7 @@ fun ChordStudioScreen(
             ChordStagePanes(
                 modifier = contentModifier,
                 data = data,
+                songPosition = songPosition,
                 isSideBySide = isSideBySide,
                 topBar = topBar,
                 sideActions = {
