@@ -28,7 +28,14 @@ class EarTestPlayer(
                 val positionMs = melodyPlayer.currentPositionMs ?: 0
                 // 드럼은 어떤 소리를 쳤든 가장 긴 여운만큼 재생이 이어져, 다 들은 뒤에도 재생 중으로 남는다.
                 if (positionMs >= sound.score.endMs + TAIL_MS) break
-                onSoundingChange(Sounding(part, isLeadIn = positionMs < sound.leadInMs, countdown = sound.countdownAt(positionMs)))
+                onSoundingChange(
+                    Sounding(
+                        part = part,
+                        isLeadIn = positionMs < sound.leadInMs,
+                        countdown = sound.countdownAt(positionMs),
+                        countedBeat = sound.countedBeatAt(positionMs),
+                    ),
+                )
                 delay(POSITION_POLLING_INTERVAL)
             }
             onSoundingChange(null)

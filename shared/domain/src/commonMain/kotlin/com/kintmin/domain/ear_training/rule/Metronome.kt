@@ -5,7 +5,7 @@ import com.kintmin.domain.melody_studio.model.MelodyNote
 
 private const val BEATS_PER_BAR = 4
 private const val BEAT_LENGTH_TICK = MelodyNote.TICKS_PER_BEAT / 8
-private const val CLOSED_HAT = 42
+internal const val CLOSED_HAT = 42
 
 /** 음 사이를 비워야 같은 높이의 음이 이어져도 둘로 들린다. */
 internal const val MELODY_GAP_TICK = MelodyNote.TICKS_PER_BEAT / 16
