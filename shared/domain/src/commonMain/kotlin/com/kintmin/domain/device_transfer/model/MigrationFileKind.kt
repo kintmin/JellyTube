@@ -5,4 +5,7 @@ enum class MigrationFileKind {
     AUDIO,
     IMAGE,
     LYRIC,
+
+    /** 멜로디 프로젝트의 레이어에 얹은 음원. */
+    MELODY_MATERIAL,
 }

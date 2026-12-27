@@ -9,6 +9,7 @@ import com.kintmin.data.local_db.model.AudioMediaEntity
 import com.kintmin.domain.device_transfer.model.MigrationAnsweredQuestion
 import com.kintmin.domain.device_transfer.model.MigrationCustomPractice
 import com.kintmin.domain.device_transfer.model.MigrationEarnedBadge
+import com.kintmin.domain.device_transfer.model.MigrationMelodyProject
 import com.kintmin.domain.device_transfer.model.MigrationPassedTraining
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
@@ -16,6 +17,9 @@ import com.kintmin.domain.device_transfer.model.MigrationPlaylist
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
 import com.kintmin.domain.device_transfer.model.MigrationTrack
 import com.kintmin.domain.device_transfer.rule.MigrationPlanner
+import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
+import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.domain.playlist.model.PlaylistType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -207,5 +211,39 @@ class AudioMediaFacadeApplyMigrationPlanTest {
         repeat(2) { receive(here.copy(earnedAtMillis = 90), next) }
 
         assertEquals(listOf(here, next), facade.fetchMigrationSnapshot().earnedBadges.sortedBy { it.level })
+    }
+
+    @Test
+    fun 멜로디_프로젝트는_새로_받은_곡의_id_로_이어지고_두_번_받아도_늘지_않는다() = runTest {
+        facade.ensureSystemPlaylists()
+        val source = MigrationSnapshot(
+            audioMedias = listOf(
+                MigrationAudioMedia(
+                    id = 77, source = "melody://a", name = "곡", artist = "", description = "",
+                    rawAudioDurationSeconds = 10, audioFile = MigrationAudioFile.App("a.m4a"), imageFileName = null,
+                    lyricFileName = null, tjKaraokeNumber = null, editedAudioFileName = null,
+                    editedAudioDurationSeconds = null, createdTimeMillis = 0,
+                ),
+            ),
+            playlists = emptyList(),
+            tracks = emptyList(),
+            editProjects = emptyList(),
+            steps = emptyList(),
+            melodyProjects = listOf(
+                MigrationMelodyProject(
+                    name = "새 멜로디",
+                    score = MelodyScore(layers = listOf(MelodyAudioLayer.initial(MelodyMaterial.AppAudio(77), 1_000))),
+                    createdTimeMillis = 1, changedTimeMillis = 3, savedTimeMillis = 2, audioMediaId = 77,
+                ),
+            ),
+        )
+
+        repeat(2) { facade.applyMigrationPlan(MigrationPlanner.plan(source, facade.fetchMigrationSnapshot())) }
+
+        val received = facade.fetchMigrationSnapshot()
+        val songId = received.audioMedias.single().id
+        val project = received.melodyProjects.single()
+        assertEquals(songId, project.audioMediaId)
+        assertEquals(setOf(MelodyMaterial.AppAudio(songId)), project.score.materials)
     }
 }

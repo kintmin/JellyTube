@@ -3,9 +3,11 @@ package com.kintmin.domain.device_transfer.rule
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationFile
 import com.kintmin.domain.device_transfer.model.MigrationFileKind
+import com.kintmin.domain.device_transfer.model.MigrationMelodyProject
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
 import com.kintmin.domain.device_transfer.model.MigrationThumbnailEdit
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
 
 object MigrationFiles {
 
@@ -14,6 +16,7 @@ object MigrationFiles {
         audioMedias: List<MigrationAudioMedia>,
         playlists: List<MigrationPlaylist>,
         thumbnailEdits: List<MigrationThumbnailEdit> = emptyList(),
+        melodyProjects: List<MigrationMelodyProject> = emptyList(),
     ): Set<MigrationFile> = buildSet {
         // 꾸미는 데 쓴 그림도 따라가야 옮겨 간 기기에서 문서를 다시 그릴 수 있다.
         thumbnailEdits.forEach { edit ->
@@ -27,6 +30,9 @@ object MigrationFiles {
         }
         playlists.forEach { playlist ->
             playlist.customImageFileName?.let { add(MigrationFile(MigrationFileKind.IMAGE, it)) }
+        }
+        melodyProjects.flatMap { it.score.materials }.filterIsInstance<MelodyMaterial.CopiedAudio>().forEach {
+            add(MigrationFile(MigrationFileKind.MELODY_MATERIAL, it.fileNameWithExt))
         }
     }
 

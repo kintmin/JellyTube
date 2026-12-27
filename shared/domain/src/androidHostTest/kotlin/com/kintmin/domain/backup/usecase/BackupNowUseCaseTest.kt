@@ -16,8 +16,12 @@ import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationCustomPractice
 import com.kintmin.domain.device_transfer.model.MigrationDownloadSettings
 import com.kintmin.domain.device_transfer.model.MigrationFile
+import com.kintmin.domain.device_transfer.model.MigrationMelodyProject
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
 import com.kintmin.domain.device_transfer.repository.DataMigrationRepository
+import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
+import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.log.AppLog
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -122,5 +126,21 @@ class BackupNowUseCaseTest {
         every { backupRepository.getStatusFlow() } returns flowOf(BackupStatus(null, null, null, null))
 
         assertTrue(useCase(1_000).exceptionOrNull() is BackupFolderNotRegisteredException)
+    }
+
+    @Test
+    fun `멜로디 프로젝트만 있어도 쓰고, 얹은 기기 음원은 읽히는 것의 해시를 함께 담는다`() = runTest {
+        val project = MigrationMelodyProject(
+            name = "새 멜로디",
+            score = MelodyScore(layers = listOf("content://1", "content://gone").map { MelodyAudioLayer.initial(MelodyMaterial.DeviceAudio(it, "녹음"), 1_000) }),
+            createdTimeMillis = 1, changedTimeMillis = 1, savedTimeMillis = null, audioMediaId = null,
+        )
+        coEvery { dataMigrationRepository.fetchSnapshot() } returns Result.success(snapshot().copy(melodyProjects = listOf(project)))
+        coEvery { dataMigrationRepository.computeDeviceAudioSha256("content://1") } returns Result.success("abc")
+        coEvery { dataMigrationRepository.computeDeviceAudioSha256("content://gone") } returns Result.failure(Exception())
+
+        assertEquals(BackupOutcome.WRITTEN, useCase(1_000).getOrThrow())
+
+        coVerify { backupRepository.write(match { it.snapshot.melodyProjects == listOf(project) && it.melodyDeviceAudioSha256 == mapOf("content://1" to "abc") }) }
     }
 }

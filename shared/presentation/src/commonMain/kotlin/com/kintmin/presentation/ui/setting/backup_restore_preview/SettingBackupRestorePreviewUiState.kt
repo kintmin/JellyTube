@@ -31,7 +31,7 @@ data class SettingBackupRestorePreviewUiState(
         }
 
         fun getMock() = SettingBackupRestorePreviewUiState(
-            restore = RestorePhase.Preview(RestorePreviewItem("2026년 11월 20일 21시 4분", 452, 12, 431, 6, 2, 3, 1_650, 320)),
+            restore = RestorePhase.Preview(RestorePreviewItem("2026년 11월 20일 21시 4분", 452, 12, 431, 6, 2, 3, 1_650, 320, 4, false)),
         )
 
         fun getRunningMock() = SettingBackupRestorePreviewUiState(
@@ -65,6 +65,7 @@ sealed interface RestorePhase {
         val newAudioMediaCount: Int,
         val newPlaylistCount: Int,
         val answeredQuestionCount: Int,
+        val melodyProjectCount: Int,
         val failures: List<FailureItem>,
     ) : RestorePhase
 }
@@ -79,6 +80,8 @@ data class RestorePreviewItem(
     val notRestorableCount: Int,
     val estimatedMegabytes: Long,
     val answeredQuestionCount: Int,
+    val melodyProjectCount: Int,
+    val hasMelodyDeviceAudio: Boolean,
 )
 
 sealed interface RestoreExitConfirmation {

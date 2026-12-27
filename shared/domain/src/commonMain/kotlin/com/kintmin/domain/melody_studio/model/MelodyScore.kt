@@ -26,6 +26,9 @@ data class MelodyScore(
     val materials: Set<MelodyMaterial>
         get() = layers.filterIsInstance<MelodyAudioLayer>().map { it.material }.toSet()
 
+    inline fun mapMaterials(transform: (MelodyMaterial) -> MelodyMaterial): MelodyScore =
+        copy(layers = layers.map { if (it is MelodyAudioLayer) it.copy(material = transform(it.material)) else it })
+
     /** [tick] 이 든 [grid] 칸. 마디마다 처음부터 센다. 7/8 의 마디는 4분음표로 나누어떨어지지 않아 마지막 칸이 짧다. */
     fun gridCellAt(tick: Int, grid: Int): IntRange {
         val bar = tick / ticksPerBar * ticksPerBar

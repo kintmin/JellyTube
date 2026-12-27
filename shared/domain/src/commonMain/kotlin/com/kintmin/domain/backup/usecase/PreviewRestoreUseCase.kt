@@ -10,6 +10,8 @@ import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.repository.DataMigrationRepository
 import com.kintmin.domain.audio_media.rule.RedownloadSource
+import com.kintmin.domain.device_transfer.rule.MigrationMelodyProjects
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
 
 class PreviewRestoreUseCase(
     private val dataMigrationRepository: DataMigrationRepository,
@@ -18,12 +20,16 @@ class PreviewRestoreUseCase(
     suspend operator fun invoke(backup: BackupContent, canLinkDeviceAudio: Boolean): Result<RestorePreview> = suspendRunCatching {
         val target = dataMigrationRepository.fetchSnapshot().getOrThrow()
         val targetKeys = target.audioMedias.map { SourceKey.of(it.source) }.toSet()
-        val audios = backup.snapshot.withExistingDeviceAudioSources(target).audioMedias.distinctBy { SourceKey.of(it.source) }
+        val source = backup.snapshot.withExistingDeviceAudioSources(target)
+        val audios = source.audioMedias.distinctBy { SourceKey.of(it.source) }
         val (existing, incoming) = audios.partition { SourceKey.of(it.source) in targetKeys }
         // 기기 파일이 있는지는 파일을 끝까지 읽어 봐야 알아서 복원할 때 확인한다.
         val (deviceAudios, others) = incoming.partition { canLinkDeviceAudio && it.audioFile is MigrationAudioFile.Device }
         val (redownload, notRestorable) = others.partition { it.isRedownloadable }
         val deviceAudioRedownloadable = deviceAudios.filter { it.isRedownloadable }
+        val notRestorableKeys = notRestorable.map { SourceKey.of(it.source) }.toSet()
+        val arrivingAudioMediaIds = source.audioMedias.filter { SourceKey.of(it.source) !in notRestorableKeys }.map { it.id }.toSet()
+        val melodyProjects = MigrationMelodyProjects.incoming(source, target) { it in arrivingAudioMediaIds }
         RestorePreview(
             createdAtMillis = backup.createdAtMillis,
             totalCount = audios.size,
@@ -35,6 +41,9 @@ class PreviewRestoreUseCase(
             estimatedDownloadBytes = (redownload + deviceAudioRedownloadable)
                 .sumOf { DownloadSizeEstimate.bytesFor(it.rawAudioDurationSeconds) },
             answeredQuestionCount = backup.snapshot.answeredQuestions.size,
+            melodyProjectCount = melodyProjects.size,
+            hasMelodyDeviceAudio = canLinkDeviceAudio &&
+                melodyProjects.any { project -> project.score.materials.any { it is MelodyMaterial.DeviceAudio } },
         )
     }
 

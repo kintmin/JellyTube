@@ -1,5 +1,10 @@
 package com.kintmin.domain.device_transfer.usecase
 
+import com.kintmin.domain.device_transfer.model.MigrationMelodyProject
+import com.kintmin.domain.device_transfer.model.MigrationThumbnailEdit
+import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
+import com.kintmin.domain.melody_studio.model.MelodyScore
 import org.junit.Assume.assumeTrue
 import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.audio_media.model.DownloadFailureCause
@@ -169,6 +174,7 @@ class ImportMigrationDataUseCaseTest {
         override suspend fun stageLocalFile(area: MigrationStagingArea, fileFullPath: String, file: MigrationFile) = error("이전에서 부르지 않는다")
         override suspend fun stageText(area: MigrationStagingArea, file: MigrationFile, text: String) = error("이전에서 부르지 않는다")
         override suspend fun matchDeviceAudio(area: MigrationStagingArea, deviceAudio: MigrationAudioFile.Device) = error("이전에서 부르지 않는다")
+        override suspend fun computeDeviceAudioSha256(uri: String) = error("이전에서 부르지 않는다")
         override suspend fun fetchStagedFiles(area: MigrationStagingArea) = error("이전에서 부르지 않는다")
 
         override suspend fun clearStaleStaging(area: MigrationStagingArea, idleSinceMillis: Long) = error("이전에서 부르지 않는다")
@@ -564,5 +570,37 @@ class ImportMigrationDataUseCaseTest {
 
         coVerify(exactly = 0) { audioTrackRepository.updateShouldInsertAtTopOnDownload(any()) }
         coVerify(exactly = 0) { audioTrackRepository.updatePlaylistIdOnDownload(any()) }
+    }
+
+    @Test
+    fun `썸네일에 쓴 그림과 프로젝트의 음원은 받지 못해도 문서와 프로젝트를 들이고 없는 파일은 옮기지 않는다`() = runTest {
+        val project = MigrationMelodyProject(
+            name = "새 멜로디",
+            score = MelodyScore(layers = listOf("a.mp3", "b.mp3").map { MelodyAudioLayer.initial(MelodyMaterial.CopiedAudio(it, "녹음"), 1_000) }),
+            createdTimeMillis = 1, changedTimeMillis = 1, savedTimeMillis = null, audioMediaId = null,
+        )
+        fun material(name: String) = MigrationFile(MigrationFileKind.MELODY_MATERIAL, name)
+        val sent = export(
+            audios = listOf(audio(101, "s1", "a.m4a")),
+            files = listOf(entry("a.m4a"), MigrationFileEntry(material("a.mp3"), 10), MigrationFileEntry(material("b.mp3"), 10)),
+        )
+        val repository = FakeRepository(
+            export = sent.copy(
+                snapshot = sent.snapshot.copy(
+                    melodyProjects = listOf(project),
+                    // 보내는 기기에 그림이 없어 목록에 오르지 않았다.
+                    audioMediaThumbnailEdits = listOf(MigrationThumbnailEdit(101, "{}", listOf("gone.webp"))),
+                ),
+            ),
+            target = emptyTarget,
+            unavailableFiles = setOf("b.mp3"),
+        )
+
+        useCase(repository)(endpoint, "t", {}, ACCEPT).getOrThrow()
+
+        val plan = repository.appliedPlan!!
+        assertEquals(listOf(project), plan.melodyProjects.map { it.project })
+        assertEquals(listOf(101), plan.audioMediaThumbnailEdits.map { it.targetId })
+        assertEquals(setOf(MigrationFile(MigrationFileKind.AUDIO, "a.m4a"), material("a.mp3")), plan.requiredFiles)
     }
 }

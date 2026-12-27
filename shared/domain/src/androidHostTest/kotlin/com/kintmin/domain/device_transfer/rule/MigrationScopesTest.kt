@@ -7,12 +7,14 @@ import com.kintmin.domain.device_transfer.model.MigrationCustomPractice
 import com.kintmin.domain.device_transfer.model.MigrationEditProject
 import com.kintmin.domain.device_transfer.model.MigrationKaraokePitch
 import com.kintmin.domain.device_transfer.model.MigrationEarnedBadge
+import com.kintmin.domain.device_transfer.model.MigrationMelodyProject
 import com.kintmin.domain.device_transfer.model.MigrationPassedTraining
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
 import com.kintmin.domain.device_transfer.model.MigrationScope
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
 import com.kintmin.domain.device_transfer.model.MigrationStep
 import com.kintmin.domain.device_transfer.model.MigrationTrack
+import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.domain.playlist.model.PlaylistType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -49,6 +51,9 @@ class MigrationScopesTest {
         passedTrainings = listOf(MigrationPassedTraining(30, "LESSON", "CHORD_TRIAD", "")),
         earnedBadges = listOf(MigrationEarnedBadge("ARCADE_DEPTH", 10, 40)),
         customPractices = listOf(MigrationCustomPractice(50, "연습 1", "MAJOR_DEGREE", "0,4", null, null, 10)),
+        melodyProjects = listOf(null, 101, 103).mapIndexed { index, audioMediaId ->
+            MigrationMelodyProject("멜로디 $index", MelodyScore(), index.toLong(), index.toLong(), null, audioMediaId)
+        },
     )
 
     @Test
@@ -92,6 +97,16 @@ class MigrationScopesTest {
         assertEquals(all, recordsIn(MigrationScope.Everything(includesSecret = false)))
         assertEquals(none, recordsIn(MigrationScope.Playlists(setOf(4))))
         assertEquals(none, recordsIn(MigrationScope.AudioMedias(setOf(101))))
+    }
+
+    @Test
+    fun `멜로디 프로젝트는 기기를 옮길 때만 따라가고, 비밀을 빼면 비밀 곡의 프로젝트도 뺀다`() {
+        fun projectsIn(scope: MigrationScope) = MigrationScopes.narrow(snapshot, scope).melodyProjects.map { it.audioMediaId }
+
+        assertEquals(listOf(null, 101, 103), projectsIn(MigrationScope.Everything(includesSecret = true)))
+        assertEquals(listOf(null, 101), projectsIn(MigrationScope.Everything(includesSecret = false)))
+        assertEquals(emptyList<Int?>(), projectsIn(MigrationScope.Playlists(setOf(4))))
+        assertEquals(emptyList<Int?>(), projectsIn(MigrationScope.AudioMedias(setOf(101))))
     }
 
     @Test

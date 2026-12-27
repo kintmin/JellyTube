@@ -15,4 +15,6 @@ data class BackupContent(
      * 한 자리에서 정해야 한다. 담기기 전에 만든 백업은 null 이라 되돌려도 계보를 이을 수 없다.
      */
     val installId: String? = null,
+    /** 멜로디 프로젝트가 가리키는 기기 원본의 주소 → 내용 해시. 되돌릴 때 같은 파일일 때만 다시 잇는다. */
+    val melodyDeviceAudioSha256: Map<String, String> = emptyMap(),
 )

@@ -26,6 +26,7 @@ import com.kintmin.domain.device_transfer.rule.MigrationPlanner
 import com.kintmin.domain.device_transfer.rule.applyMigratedDownloadSettings
 import com.kintmin.domain.device_transfer.rule.logText
 import com.kintmin.domain.device_transfer.rule.secretAudioMediaIds
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.playlist.repository.PlaylistRepository
 import com.kintmin.domain.audio_media.rule.RedownloadSource
 import com.kintmin.log.AppLog
@@ -53,6 +54,7 @@ class RestoreBackupUseCase(
         playlistRepository.ensureSystemPlaylists().getOrThrow()
         val target = dataMigrationRepository.fetchSnapshot().getOrThrow()
         val source = backup.snapshot.withoutUnrecoverableFiles().withExistingDeviceAudioSources(target)
+            .withMelodyDeviceAudioChecked(backup.melodyDeviceAudioSha256)
         val secretIds = source.secretAudioMediaIds()
         val newAudios = MigrationPlanner.plan(source, target).newAudioMedias
         val staged = dataMigrationRepository.fetchStagedFiles(MigrationStagingArea.RESTORE).getOrThrow()
@@ -97,13 +99,18 @@ class RestoreBackupUseCase(
         onProgress(MigrationProgress(MigrationStage.APPLY))
         // 같은 곡의 다른 행이 대표로 올라와 받지 못한 곡이 들어오지 않도록 키로 뺀다.
         val excludedKeys = newAudios.filter { it.id !in restored }.map { SourceKey.of(it.source) }.toSet()
-        val plan = MigrationPlanner.plan(
+        val fullPlan = MigrationPlanner.plan(
             source.copy(
                 audioMedias = source.audioMedias
                     .filter { SourceKey.of(it.source) !in excludedKeys }
                     .map { restored[it.id] ?: it },
             ),
             target,
+        )
+        // 백업에 없는 파일은 임시 공간에도 없다. 꾸민 썸네일의 그림이나 프로젝트의 음원이 빠져도 나머지는 반영한다.
+        val plan = fullPlan.copy(
+            requiredFiles = fullPlan.requiredFiles intersect
+                dataMigrationRepository.fetchStagedFiles(MigrationStagingArea.RESTORE).getOrThrow(),
         )
         // 반영과 그 뒤 정리는 한 덩어리로 끝낸다. 커밋 뒤에 끊기면 DB 는 바뀌었는데 설정과 임시 공간이 그대로 남는다.
         withContext(NonCancellable) {
@@ -119,6 +126,7 @@ class RestoreBackupUseCase(
         MigrationSummary(
             newAudioMediaCount = plan.newAudioMedias.size,
             newPlaylistCount = plan.newPlaylists.size,
+            newMelodyProjectCount = plan.melodyProjects.size,
             redownloadedCount = restored.size - linked.size,
             failures = failures,
         ).also { log("복원 완료: ${it.logText()}") }
@@ -228,6 +236,20 @@ class RestoreBackupUseCase(
         audioMedias = audioMedias.map { it.copy(editedAudioFileName = null, editedAudioDurationSeconds = null) },
         playlists = playlists.map { it.copy(customImageFileName = null) },
     )
+
+    /** 주소만 믿고 이으면 다른 파일을 조용히 튼다. 내용이 같지 않으면 끊긴 레이어로 둔다. */
+    private suspend fun MigrationSnapshot.withMelodyDeviceAudioChecked(sha256ByUri: Map<String, String>): MigrationSnapshot {
+        val sameUris = sha256ByUri.filter { (uri, sha256) -> dataMigrationRepository.computeDeviceAudioSha256(uri).getOrNull() == sha256 }.keys
+        return copy(
+            melodyProjects = melodyProjects.map { project ->
+                project.copy(
+                    score = project.score.mapMaterials {
+                        if (it is MelodyMaterial.DeviceAudio && it.uri !in sameUris) it.disconnected() else it
+                    },
+                )
+            },
+        )
+    }
 
     private fun log(message: String) {
         appLog.sendDebugLog(DebugLog("RestoreBackupUseCase", message))

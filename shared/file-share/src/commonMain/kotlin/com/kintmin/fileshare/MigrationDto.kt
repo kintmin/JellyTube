@@ -52,6 +52,18 @@ data class MigrationSnapshotDto(
     val passedTrainings: List<MigrationPassedTrainingDto> = emptyList(),
     val earnedBadges: List<MigrationEarnedBadgeDto> = emptyList(),
     val customPractices: List<MigrationCustomPracticeDto> = emptyList(),
+    val melodyProjects: List<MigrationMelodyProjectDto> = emptyList(),
+)
+
+/** [scoreJson] 은 앱이 저장하는 악보 그대로다. 모르는 형식이면 받는 쪽이 그 프로젝트를 버린다. */
+@Serializable
+data class MigrationMelodyProjectDto(
+    val name: String,
+    val scoreJson: String,
+    val createdTimeMillis: Long,
+    val changedTimeMillis: Long,
+    val savedTimeMillis: Long? = null,
+    val audioMediaId: Int? = null,
 )
 
 /** [targetId] 는 곡 id 이거나 플레이리스트 id 다 — 어느 쪽인지는 담긴 목록이 가른다. */

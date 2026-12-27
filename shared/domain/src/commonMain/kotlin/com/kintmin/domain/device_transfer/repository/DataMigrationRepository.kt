@@ -41,6 +41,9 @@ interface DataMigrationRepository {
 
     suspend fun matchDeviceAudio(area: MigrationStagingArea, deviceAudio: MigrationAudioFile.Device): Result<MigrationDeviceAudioMatch?>
 
+    /** 기기 원본을 읽지 못하면 실패한다. */
+    suspend fun computeDeviceAudioSha256(uri: String): Result<String>
+
     suspend fun stageText(area: MigrationStagingArea, file: MigrationFile, text: String): Result<Unit>
 
     suspend fun fetchStagedFiles(area: MigrationStagingArea): Result<Set<MigrationFile>>

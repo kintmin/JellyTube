@@ -4,6 +4,7 @@ import androidx.room.deferredTransaction
 import androidx.room.immediateTransaction
 import androidx.room.useReaderConnection
 import androidx.room.useWriterConnection
+import com.kintmin.data.local_db.converter.MelodyScoreJson
 import com.kintmin.data.local_db.dao.AudioEditProjectDao
 import com.kintmin.data.local_db.dao.EarTrainingRecordDao
 import com.kintmin.data.local_db.dao.KaraokePitchDao
@@ -16,6 +17,7 @@ import com.kintmin.data.local_db.dao.PlaylistTrackDao
 import com.kintmin.data.local_db.dao.StepDao
 import com.kintmin.data.local_db.dao.ThumbnailEditProjectDao
 import com.kintmin.data.local_db.mapper.toMigration
+import com.kintmin.data.local_db.mapper.toMigrationOrNull
 import com.kintmin.data.local_db.mapper.toThumbnailImageFileNames
 import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_db.model.AnsweredQuestionEntity
@@ -29,6 +31,7 @@ import com.kintmin.data.local_db.model.PlaylistThumbnailEditEntity
 import com.kintmin.data.local_db.model.displayImageFileNameWithExt
 import com.kintmin.data.local_db.model.clampText
 import com.kintmin.data.local_db.model.ListenEventEntity
+import com.kintmin.data.local_db.model.MelodyProjectEntity
 import com.kintmin.data.local_db.model.PassedTrainingEntity
 import com.kintmin.data.local_db.model.PlaylistEntity
 import com.kintmin.data.local_db.model.PlaylistTrackEntity
@@ -39,6 +42,7 @@ import com.kintmin.domain.device_transfer.model.MigrationPlan
 import com.kintmin.domain.device_transfer.model.MigrationRef
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
 import com.kintmin.domain.device_transfer.model.MigrationThumbnailEdit
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.playlist.model.PlaylistType
 import kotlin.time.Clock
 
@@ -73,6 +77,7 @@ class AudioMediaFacade constructor(
                     passedTrainings = earTrainingRecordDao.getAllPassedTrainings().map { it.toMigration() },
                     earnedBadges = earTrainingRecordDao.getAllEarnedBadges().map { it.toMigration() },
                     customPractices = customPracticeDao.getAll().map { it.toMigration() },
+                    melodyProjects = melodyProjectDao.getAll().mapNotNull { it.toMigrationOrNull() },
                     audioMediaThumbnailEdits = thumbnailEditProjectDao.getAllForAudioMedia().map {
                         MigrationThumbnailEdit(
                             targetId = it.audioMediaId,
@@ -270,6 +275,22 @@ class AudioMediaFacade constructor(
                         )
                     }
                 )
+                plan.melodyProjects.forEach { (project, audioMedia, materialAudioMedias) ->
+                    val score = project.score.mapMaterials { material ->
+                        val ref = (material as? MelodyMaterial.AppAudio)?.let { materialAudioMedias[it.audioMediaId] }
+                        if (ref == null) material else MelodyMaterial.AppAudio(ref.resolve(audioIdBySourceId))
+                    }
+                    melodyProjectDao.insert(
+                        MelodyProjectEntity(
+                            name = project.name,
+                            scoreJson = MelodyScoreJson.encode(score),
+                            createdTime = project.createdTimeMillis,
+                            changedTime = project.changedTimeMillis,
+                            savedTime = project.savedTimeMillis,
+                            audioMediaId = audioMedia?.resolve(audioIdBySourceId),
+                        )
+                    )
+                }
                 if (plan.listenEvents.isNotEmpty()) {
                     val events = plan.listenEvents.map { event ->
                         ListenEventEntity(
@@ -296,6 +317,11 @@ class AudioMediaFacade constructor(
             }
         }
     }
+
+    /** 멜로디 프로젝트의 레이어가 이 기기 원본을 가리키는지. */
+    suspend fun existsMelodyDeviceAudio(uri: String): Boolean =
+        melodyProjectDao.getAll().mapNotNull { it.toMigrationOrNull() }
+            .any { project -> project.score.materials.any { it is MelodyMaterial.DeviceAudio && it.uri == uri } }
 
     suspend fun addNewAudioMedia(
         newAudioMedia: AudioMediaEntity,
