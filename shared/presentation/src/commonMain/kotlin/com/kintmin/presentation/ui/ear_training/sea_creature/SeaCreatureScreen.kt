@@ -54,6 +54,9 @@ import org.koin.compose.viewmodel.koinViewModel
 /** 세로에서 바다가 차지하는 창 높이의 몫. 더 크면 자란 길이가 첫 화면에서 밀려난다. */
 private const val SEA_HEIGHT_RATIO = .56f
 
+/** 창이 작아도 상단바 아래로 남기는 바다. 상단바가 바다보다 커지면 생물을 그리다 앱이 멈춘다. */
+private val MIN_SEA_HEIGHT = 160.dp
+
 @Composable
 fun SeaCreatureScreen(navigateToBack: () -> Unit) {
     val viewModel = koinViewModel<SeaCreatureViewModel>()
@@ -121,10 +124,11 @@ fun SeaCreatureScreen(navigateToBack: () -> Unit, data: SeaCreatureUiState) {
             }
         } else {
             val topBarHeight = innerPadding.calculateTopPadding()
+            val seaHeight = maxOf(windowHeight * SEA_HEIGHT_RATIO, topBarHeight + MIN_SEA_HEIGHT)
             Column(modifier = Modifier.fillMaxSize().verticalScroll(scrollState)) {
                 Column(modifier = Modifier.background(data.growth.creature.sea.approach)) {
                     SeaCreatureTank(
-                        modifier = Modifier.fillMaxWidth().height(windowHeight * SEA_HEIGHT_RATIO).shadeTop(scrim, topBarHeight),
+                        modifier = Modifier.fillMaxWidth().height(seaHeight).shadeTop(scrim, topBarHeight),
                         growth = data.growth,
                         contentPadding = PaddingValues(start = 12.dp, top = topBarHeight, end = 12.dp, bottom = 24.dp),
                         hasWater = false,
