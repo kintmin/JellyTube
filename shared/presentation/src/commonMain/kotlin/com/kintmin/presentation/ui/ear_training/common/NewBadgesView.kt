@@ -15,7 +15,6 @@ import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.ear_training.model.Achievement
 import com.kintmin.domain.ear_training.model.Badge
 
-/** 이번에 받은 뱃지. */
 @Composable
 internal fun NewBadgesView(badges: List<Badge>, modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {

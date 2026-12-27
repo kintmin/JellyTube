@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.datetime.TimeZone
 
-/** 답한 기록과 기준을 넘긴 기록에서 셈한 지금의 트레이닝. */
 class FetchTrainingFlowUseCase constructor(
     private val answeredQuestionRepository: AnsweredQuestionRepository,
     private val passedTrainingRepository: PassedTrainingRepository,

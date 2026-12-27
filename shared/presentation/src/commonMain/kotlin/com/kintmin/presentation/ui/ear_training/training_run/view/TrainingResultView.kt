@@ -12,7 +12,6 @@ import com.kintmin.domain.ear_training.rule.TrainingRun
 import com.kintmin.presentation.ui.ear_training.common.EarResultScaffold
 import com.kintmin.presentation.ui.ear_training.training_run.TrainingRunUiState
 
-/** 다 풀고 난 뒤. 기준을 넘었는지, 바다 생물이 얼마나 자랐는지, 무엇을 헷갈렸는지 보여 준다. */
 @Composable
 internal fun TrainingResultView(
     data: TrainingRunUiState,

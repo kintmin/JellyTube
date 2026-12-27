@@ -19,7 +19,6 @@ import com.kintmin.presentation.ui.ear_training.training.dayTextOf
 import com.kintmin.presentation.ui.ear_training.training.passText
 import com.kintmin.presentation.ui.ear_training.training.text
 
-/** 무엇을 묻고 어떻게 통과하는지, 배우는 차례를 어디서 본떴는지. */
 @Composable
 internal fun LessonInfoView(lesson: EarLesson, progress: LessonProgress?, modifier: Modifier = Modifier) {
     val text = lesson.text

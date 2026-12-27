@@ -17,7 +17,6 @@ import com.kintmin.presentation.component.core.BottomActionBar
 import com.kintmin.presentation.component.core.BottomActionBarDefaults
 import com.kintmin.presentation.component.core.BottomActionButton
 
-/** 다 풀고 난 뒤에 할 것 두 가지. */
 @Composable
 internal fun ResultActionBar(secondaryText: String, onClickSecondary: () -> Unit, primaryText: String, onClickPrimary: () -> Unit) {
     BottomActionBar {

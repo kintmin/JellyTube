@@ -36,7 +36,6 @@ import com.kintmin.presentation.ui.ear_training.common.levelText
 import com.kintmin.presentation.ui.ear_training.common.progressText
 import com.kintmin.presentation.ui.ear_training.common.text
 
-/** 업적 하나를 무엇을 하면 받는지와, 다음 뱃지까지 온 만큼. */
 @Composable
 internal fun AchievementDetailSheet(achievement: Achievement, achievements: AchievementStatus, onDismissRequest: () -> Unit) {
     JellyTubeBottomSheet(onDismissRequest = onDismissRequest) {

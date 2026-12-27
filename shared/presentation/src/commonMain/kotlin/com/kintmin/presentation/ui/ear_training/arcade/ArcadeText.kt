@@ -13,5 +13,4 @@ internal val ArcadeGame.title: String
         ArcadeGame.MELODY_CHORD -> "어느 쪽이 어울릴까"
     }
 
-/** 한 판에서 가장 깊이 내려간 기록. */
 internal fun arcadeBestText(best: Int): String = "최고 ${best}m"

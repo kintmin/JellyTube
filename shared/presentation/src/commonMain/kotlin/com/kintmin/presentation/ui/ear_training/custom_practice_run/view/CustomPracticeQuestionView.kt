@@ -15,7 +15,6 @@ import com.kintmin.presentation.ui.ear_training.custom_practice_run.CustomPracti
 import com.kintmin.presentation.ui.ear_training.custom_practice_run.CustomPracticeRunUiState
 import com.kintmin.presentation.ui.ear_training.custom_practice_run.statusDescriptionOf
 
-/** 한 문제를 듣고 답하는 화면. */
 @Composable
 internal fun CustomPracticeQuestionView(
     data: CustomPracticeRunUiState,

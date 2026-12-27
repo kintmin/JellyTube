@@ -31,7 +31,6 @@ import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.domain.ear_training.rule.ArcadeRun
 
-/** 판을 하는 동안 늘 보이는 것. 내려온 깊이와 남은 공기방울이다. */
 @Composable
 internal fun ArcadeHudView(depth: Int, livesLeft: Int, onClickClose: () -> Unit, modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxWidth().heightIn(min = JellyTubeTopAppBarDefaults.height)) {

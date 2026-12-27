@@ -27,7 +27,6 @@ import com.kintmin.presentation.ui.ear_training.custom_practice_run.CustomPracti
 import com.kintmin.presentation.ui.ear_training.custom_practice_run.missTexts
 import com.kintmin.presentation.ui.ear_training.custom_practice_run.resultTitle
 
-/** 다 풀고 난 뒤. 몇 개를 맞혔는지, 바다 생물이 얼마나 자랐는지, 무엇을 잘못 들었는지 보여 준다. */
 @Composable
 internal fun CustomPracticeResultView(data: CustomPracticeRunUiState, onClickLeave: () -> Unit, onClickRestart: () -> Unit) {
     EarResultScaffold(

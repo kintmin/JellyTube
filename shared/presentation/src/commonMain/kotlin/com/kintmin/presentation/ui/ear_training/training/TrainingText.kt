@@ -34,5 +34,4 @@ internal fun dayTextOf(days: Int): String = when {
     else -> "${days}일 뒤"
 }
 
-/** 과를 통과하는 기준. */
 internal val TrainingGoal.passText: String get() = "최근 ${window}문제 중 ${required}개를 맞히면 통과합니다."

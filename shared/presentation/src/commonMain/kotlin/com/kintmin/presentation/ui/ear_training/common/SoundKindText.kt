@@ -14,7 +14,6 @@ import com.kintmin.presentation.ui.ear_training.METER_TEST_NAME
 import com.kintmin.presentation.ui.ear_training.PROGRESSION_TEST_NAME
 import com.kintmin.presentation.ui.ear_training.label
 
-/** 묻는 것을 부르는 이름. */
 internal val LessonQuestions.kindName: String
     get() = when (this) {
         is LessonQuestions.Intervals -> INTERVAL_TEST_NAME

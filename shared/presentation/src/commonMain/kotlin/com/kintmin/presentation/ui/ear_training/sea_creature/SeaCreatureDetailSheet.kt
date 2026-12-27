@@ -37,7 +37,6 @@ import com.kintmin.presentation.ui.ear_training.common.shadeTop
 
 private const val TANK_RATIO = 1.1f
 
-/** 이미 만난 생물을 다시 본다. */
 @Composable
 internal fun SeaCreatureDetailSheet(creature: SeaCreature, onDismissRequest: () -> Unit) {
     JellyTubeBottomSheet(onDismissRequest = onDismissRequest) { SeaCreatureDetailView(creature = creature) }

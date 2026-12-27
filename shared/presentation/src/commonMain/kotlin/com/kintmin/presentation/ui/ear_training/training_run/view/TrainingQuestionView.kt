@@ -18,7 +18,6 @@ import com.kintmin.presentation.ui.ear_training.training_run.TrainingRunUiState
 import com.kintmin.presentation.ui.ear_training.training_run.statusDescriptionOf
 import com.kintmin.presentation.ui.ear_training.training_run.stepName
 
-/** 한 문제를 듣고 답하는 화면. */
 @Composable
 internal fun TrainingQuestionView(
     data: TrainingRunUiState,

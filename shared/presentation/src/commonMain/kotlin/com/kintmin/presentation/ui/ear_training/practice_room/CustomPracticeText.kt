@@ -29,7 +29,6 @@ internal val EarTestLevel.playingLabel: String
         EarTestLevel.ADVANCED -> "함께만"
     }
 
-/** 한 문제를 들을 수 있는 횟수. */
 internal fun listenLimitLabelOf(limit: Int?): String = when (limit) {
     null -> "제한 없이"
     1 -> "한 번만"

@@ -13,7 +13,6 @@ import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.presentation.component.sea_creature.SeaCreatureStatus
 import com.kintmin.presentation.extension.lengthText
 
-/** 이번에 자란 길이와 다음 생물까지 남은 길이. */
 @Composable
 internal fun GrownLengthView(previous: SeaCreatureGrowth, growth: SeaCreatureGrowth, modifier: Modifier = Modifier) {
     val grown = lengthText(growth.lengthMillimeters - previous.lengthMillimeters)

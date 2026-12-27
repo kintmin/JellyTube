@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.TimeZone
 
-/** 최근에 듣고 고른 답에서 셈한 종류마다의 통계. */
 class FetchEarStatisticsFlowUseCase constructor(
     private val answeredQuestionRepository: AnsweredQuestionRepository,
 ) {

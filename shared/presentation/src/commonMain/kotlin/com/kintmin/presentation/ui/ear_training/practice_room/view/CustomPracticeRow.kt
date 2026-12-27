@@ -23,7 +23,6 @@ import com.kintmin.presentation.component.core.JellyTubeDropdownMenu
 import com.kintmin.presentation.component.core.list.ActionRow
 import com.kintmin.presentation.ui.ear_training.practice_room.summary
 
-/** 직접 만든 연습 하나. 누르면 풀고, 고치기와 삭제는 끝의 메뉴에 둔다. */
 @Composable
 internal fun CustomPracticeRow(
     practice: CustomPractice,

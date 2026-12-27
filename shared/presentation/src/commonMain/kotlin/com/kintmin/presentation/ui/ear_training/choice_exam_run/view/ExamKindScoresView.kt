@@ -18,7 +18,6 @@ import com.kintmin.presentation.ui.ear_training.choice_exam_run.ExamQuestion
 import com.kintmin.presentation.ui.ear_training.choice_exam_run.examQuestionsOf
 import com.kintmin.presentation.ui.ear_training.common.kindName
 
-/** 종류마다 맞힌 수. */
 @Composable
 internal fun ExamKindScoresView(questions: List<ExamQuestion>, modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {

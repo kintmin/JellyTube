@@ -28,7 +28,6 @@ import com.kintmin.presentation.ui.ear_training.training_run.TrainingRunUiState
 import com.kintmin.presentation.ui.ear_training.training_run.confusedTitlesIn
 import com.kintmin.presentation.ui.ear_training.training_run.resultTextIn
 
-/** 기준을 넘었는지와 다음에 할 것, 자란 길이, 새로 받은 뱃지, 오답노트에 새로 담은 짝. */
 @Composable
 internal fun TrainingResultTextView(data: TrainingRunUiState, training: Training, modifier: Modifier = Modifier) {
     val text = data.resultTextIn(training)

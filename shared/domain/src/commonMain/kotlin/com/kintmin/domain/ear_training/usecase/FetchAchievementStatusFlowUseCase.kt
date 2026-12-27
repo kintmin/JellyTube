@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.datetime.TimeZone
 
-/** 답한 기록과 기준을 넘긴 기록에서 셈한 업적. */
 class FetchAchievementStatusFlowUseCase constructor(
     private val answeredQuestionRepository: AnsweredQuestionRepository,
     private val passedTrainingRepository: PassedTrainingRepository,

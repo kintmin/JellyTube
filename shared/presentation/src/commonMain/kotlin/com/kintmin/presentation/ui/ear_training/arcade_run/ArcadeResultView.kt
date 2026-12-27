@@ -39,7 +39,6 @@ import com.kintmin.presentation.ui.ear_training.common.NewBadgesView
 
 private val CARD_MAX_WIDTH = 480.dp
 
-/** 판이 끝난 뒤. 어디까지 내려갔는지, 바다 생물이 얼마나 자랐는지, 새로 받은 뱃지, 마지막으로 무엇을 틀렸는지 보여 준다. */
 @Composable
 internal fun ArcadeResultView(data: ArcadeRunUiState, onClickPractice: (EarLesson) -> Unit, modifier: Modifier = Modifier) {
     val contentModifier = modifier.padding(horizontal = screenHorizontalMargin)

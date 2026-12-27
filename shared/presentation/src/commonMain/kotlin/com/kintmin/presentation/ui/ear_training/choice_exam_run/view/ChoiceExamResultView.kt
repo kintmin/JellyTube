@@ -26,7 +26,6 @@ import com.kintmin.presentation.ui.ear_training.common.ResultActionBar
 import com.kintmin.presentation.ui.ear_training.common.question.answerNames
 import com.kintmin.presentation.ui.ear_training.practice_room.choiceExamNameOf
 
-/** 채점한 결과. 점수와 종류마다 맞힌 수, 자란 길이를 보여 주고, 틀린 문제를 다시 들려준다. */
 @Composable
 internal fun ChoiceExamResultView(
     data: ChoiceExamRunUiState,

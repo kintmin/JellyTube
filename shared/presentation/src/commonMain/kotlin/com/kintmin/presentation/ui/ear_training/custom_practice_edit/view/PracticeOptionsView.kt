@@ -32,7 +32,6 @@ import com.kintmin.presentation.ui.ear_training.practice_room.listenLimitLabelOf
 import com.kintmin.presentation.ui.ear_training.practice_room.playingLabel
 import com.kintmin.presentation.ui.ear_training.training.choiceTexts
 
-/** 연습의 이름, 묻는 소리와 푸는 조건을 고른다. */
 @Composable
 internal fun PracticeOptionsView(draft: CustomPracticeDraft, sendIntent: (CustomPracticeEditIntent) -> Unit) {
     UnderlineTextField(

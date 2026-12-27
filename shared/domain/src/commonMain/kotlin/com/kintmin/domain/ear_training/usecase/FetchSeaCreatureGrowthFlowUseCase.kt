@@ -6,7 +6,6 @@ import com.kintmin.domain.ear_training.rule.growthMillimeters
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-/** 지금까지 맞힌 것으로 바다 생물이 자란 길이. */
 class FetchSeaCreatureGrowthFlowUseCase constructor(
     private val answeredQuestionRepository: AnsweredQuestionRepository,
 ) {

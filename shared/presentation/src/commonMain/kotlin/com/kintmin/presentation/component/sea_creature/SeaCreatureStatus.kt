@@ -20,7 +20,6 @@ import com.kintmin.presentation.component.core.ProgressBar
 import com.kintmin.presentation.extension.lengthText
 import com.kintmin.presentation.extension.text
 
-/** 지금 생물의 이름과 자란 길이, 다음 생물까지 온 만큼. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SeaCreatureStatus(
