@@ -3,22 +3,27 @@ package com.kintmin.presentation.ui.ear_training.training_run
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.kintmin.domain.ear_training.model.Achievement
 import com.kintmin.domain.ear_training.model.AnsweredQuestion
 import com.kintmin.domain.ear_training.model.AnsweredSession
+import com.kintmin.domain.ear_training.model.Badge
 import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.domain.ear_training.model.EarTrainingMode
+import com.kintmin.domain.ear_training.model.EarnedBadge
 import com.kintmin.domain.ear_training.model.MelodyDictationQuestion
 import com.kintmin.domain.ear_training.model.PassedTraining
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.domain.ear_training.model.TrainingTask
 import com.kintmin.domain.ear_training.model.WrongAnswer
 import com.kintmin.domain.ear_training.repository.AnsweredQuestionRepository
+import com.kintmin.domain.ear_training.repository.EarnedBadgeRepository
 import com.kintmin.domain.ear_training.repository.PassedTrainingRepository
 import com.kintmin.domain.ear_training.rule.TrainingRun
 import com.kintmin.domain.ear_training.rule.bassLineKeys
 import com.kintmin.domain.ear_training.rule.choiceNames
 import com.kintmin.domain.ear_training.rule.goal
 import com.kintmin.domain.ear_training.rule.keysIn
+import com.kintmin.domain.ear_training.usecase.FetchNewBadgesFlowUseCase
 import com.kintmin.domain.ear_training.usecase.FetchSeaCreatureGrowthFlowUseCase
 import com.kintmin.domain.ear_training.usecase.FetchTrainingFlowUseCase
 import com.kintmin.domain.ear_training.usecase.RecordAnsweredQuestionUseCase
@@ -37,6 +42,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.TestScope
@@ -63,6 +69,8 @@ class TrainingRunViewModelTest {
     private val melodyPlayer = VirtualMelodyPlayer(dispatcher.scheduler)
     private val questionRepository = FakeAnsweredQuestionRepository()
     private val passedRepository = FakePassedTrainingRepository()
+    private val earnedBadges = MutableStateFlow(emptyList<EarnedBadge>())
+    private val earnedBadgeRepository = mockk<EarnedBadgeRepository> { every { getEarnedBadgeListFlow() } returns earnedBadges }
 
     private val answered get() = questionRepository.questions.value
 
@@ -79,6 +87,7 @@ class TrainingRunViewModelTest {
             playbackController = mockk(relaxed = true),
             fetchTrainingFlowUseCase = FetchTrainingFlowUseCase(questionRepository, passedRepository),
             fetchSeaCreatureGrowthFlowUseCase = FetchSeaCreatureGrowthFlowUseCase(questionRepository),
+            fetchNewBadgesFlowUseCase = FetchNewBadgesFlowUseCase(earnedBadgeRepository),
             recordAnsweredQuestionUseCase = RecordAnsweredQuestionUseCase(questionRepository, mockk(relaxed = true)),
             recordPassedTrainingUseCase = RecordPassedTrainingUseCase(passedRepository, mockk(relaxed = true)),
         )
@@ -304,6 +313,21 @@ class TrainingRunViewModelTest {
     }
 
     @Test
+    fun `끝난 뒤에 들어온 뱃지도 보여 주고, 한 번 더 하는 동안에는 보이지 않는다`() = runTest(dispatcher) {
+        val (first, second) = Achievement.PRACTICE_STREAK.levels.map { Badge(Achievement.PRACTICE_STREAK, it) }
+        val task = TrainingTask.Review(EarLesson.INTERVAL_THIRD)
+        val viewModel = viewModel(task)
+        finish(viewModel, *BooleanArray(task.goal.limit) { true })
+
+        earnedBadges.update { it + EarnedBadge(first, Clock.System.now().toEpochMilliseconds()) }
+        assertEquals(listOf(first), viewModel.state.newBadges)
+
+        viewModel.sendIntent(TrainingRunIntent.OnClickRestart)
+        earnedBadges.update { it + EarnedBadge(second, Clock.System.now().toEpochMilliseconds()) }
+        assertEquals(emptyList<Badge>(), viewModel.state.newBadges)
+    }
+
+    @Test
     fun `오늘의 연습이면 남은 것으로 잇고, 하나만 골라서 했으면 잇지 않는다`() = runTest(dispatcher) {
         val learned = TrainingTask.Lesson(EarLesson.INTERVAL_THIRD)
         passedRepository.passed.value = listOf(PassedTraining((Clock.System.now() - 2.days).toEpochMilliseconds(), learned))
@@ -342,6 +366,8 @@ class TrainingRunViewModelTest {
         override fun getWrongAnswerListFlow(): Flow<List<WrongAnswer>> = questions.map { questions ->
             questions.filter { it.answer != it.chosen }.map { WrongAnswer(it.answeredAtMillis, it.mode, it.lesson, it.answer, it.chosen) }
         }
+
+        override fun getLongestHitStreakFlow(modes: Set<EarTrainingMode>): Flow<Int> = flowOf(0)
     }
 
     private class FakePassedTrainingRepository : PassedTrainingRepository {

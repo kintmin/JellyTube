@@ -25,7 +25,9 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
+import com.kintmin.domain.ear_training.model.Achievement
 import com.kintmin.domain.ear_training.model.ArcadeGame
+import com.kintmin.domain.ear_training.model.Badge
 import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.presentation.component.core.BottomActionBar
@@ -33,10 +35,11 @@ import com.kintmin.presentation.component.core.BottomActionBarDefaults
 import com.kintmin.presentation.component.core.BottomActionButton
 import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.ui.ear_training.arcade.title
+import com.kintmin.presentation.ui.ear_training.common.NewBadgesView
 
 private val CARD_MAX_WIDTH = 480.dp
 
-/** 판이 끝난 뒤. 어디까지 내려갔는지, 바다 생물이 얼마나 자랐는지, 마지막으로 무엇을 틀렸는지 보여 준다. */
+/** 판이 끝난 뒤. 어디까지 내려갔는지, 바다 생물이 얼마나 자랐는지, 새로 받은 뱃지, 마지막으로 무엇을 틀렸는지 보여 준다. */
 @Composable
 internal fun ArcadeResultView(data: ArcadeRunUiState, onClickPractice: (EarLesson) -> Unit, modifier: Modifier = Modifier) {
     val contentModifier = modifier.padding(horizontal = screenHorizontalMargin)
@@ -70,6 +73,16 @@ private fun ResultCards(data: ArcadeRunUiState, onClickPractice: (EarLesson) -> 
     val growth = data.growth
     if (previous != null && growth != null && growth != previous) {
         ArcadeGrowthCard(modifier = cardModifier, previous = previous, growth = growth)
+    }
+    if (data.newBadges.isNotEmpty()) {
+        Surface(
+            modifier = cardModifier,
+            shape = MaterialTheme.shapes.large,
+            color = JellyTubeTheme.colors.overlayScrimSoft,
+            contentColor = JellyTubeTheme.colors.overlayContent,
+        ) {
+            NewBadgesView(modifier = Modifier.padding(20.dp), badges = data.newBadges)
+        }
     }
     data.chosen?.let { LastMissCard(modifier = cardModifier, data = data, chosen = it, onClickPractice = onClickPractice) }
 }
@@ -154,7 +167,11 @@ private fun ArcadeResultViewPreview() {
     JellyTubeTheme {
         ArcadeResultView(
             data = ArcadeRunUiState.of(ArcadeGame.INTERVAL, hitCount = 12, missCount = 3)
-                .copy(chosen = 0, previousGrowth = SeaCreatureGrowth(lengthMillimeters = 61)),
+                .copy(
+                    chosen = 0,
+                    previousGrowth = SeaCreatureGrowth(lengthMillimeters = 61),
+                    newBadges = listOf(Badge(Achievement.ARCADE_HIT_STREAK, level = 10)),
+                ),
             onClickPractice = {},
         )
     }

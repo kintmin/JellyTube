@@ -9,6 +9,7 @@ import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.PassedTraining
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.domain.ear_training.rule.TrainingRun
+import com.kintmin.domain.ear_training.usecase.FetchNewBadgesFlowUseCase
 import com.kintmin.domain.ear_training.usecase.FetchSeaCreatureGrowthFlowUseCase
 import com.kintmin.domain.ear_training.usecase.FetchTrainingFlowUseCase
 import com.kintmin.domain.ear_training.usecase.RecordAnsweredQuestionUseCase
@@ -39,6 +40,7 @@ class TrainingRunViewModel(
     playbackController: PlaybackController,
     private val fetchTrainingFlowUseCase: FetchTrainingFlowUseCase,
     private val fetchSeaCreatureGrowthFlowUseCase: FetchSeaCreatureGrowthFlowUseCase,
+    private val fetchNewBadgesFlowUseCase: FetchNewBadgesFlowUseCase,
     private val recordAnsweredQuestionUseCase: RecordAnsweredQuestionUseCase,
     private val recordPassedTrainingUseCase: RecordPassedTrainingUseCase,
 ) : ViewModel() {
@@ -52,6 +54,7 @@ class TrainingRunViewModel(
 
     private var askedAt = TimeSource.Monotonic.markNow()
     private var recording: Job? = null
+    private var finishing: Job? = null
 
     private val intents = Channel<TrainingRunIntent>(Channel.UNLIMITED)
 
@@ -147,17 +150,20 @@ class TrainingRunViewModel(
 
     private fun finish() {
         player.stop()
-        viewModelScope.launch {
+        finishing = viewModelScope.launch {
             // 방금 답한 것까지 저장돼야 통과한 것과 남은 연습이 맞다.
             recording?.join()
             val training = fetchTrainingFlowUseCase().first()
             _uiState.update { it.copy(training = training) }
+            // 뱃지는 화면 밖에서 따로 남겨, 끝난 뒤에 들어올 수 있다.
+            fetchNewBadgesFlowUseCase(_uiState.value.startedAtMillis).collect { badges -> _uiState.update { it.copy(newBadges = badges) } }
         }
     }
 
     private fun restart() {
         val state = _uiState.value
         if (state.training == null) return
+        finishing?.cancel()
         _uiState.value = TrainingRunUiState(
             run = TrainingRun(state.run.task),
             isDaily = state.isDaily,

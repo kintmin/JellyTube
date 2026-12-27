@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
+import com.kintmin.domain.ear_training.model.Achievement
 import com.kintmin.domain.ear_training.model.SeaCreature
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
@@ -59,10 +60,12 @@ fun SeaCreatureScreen(navigateToBack: () -> Unit) {
 @Composable
 fun SeaCreatureScreen(navigateToBack: () -> Unit, data: SeaCreatureUiState) {
     var openedCreature by rememberSaveable { mutableStateOf<SeaCreature?>(null) }
+    var openedAchievement by rememberSaveable { mutableStateOf<Achievement?>(null) }
     val isSideBySide = isLandscapeWindow()
     val scrim = JellyTubeTheme.colors.overlayScrim
     val scrollState = rememberScrollState()
     val (windowWidth, windowHeight) = with(LocalDensity.current) { windowSize().run { width.toDp() to height.toDp() } }
+    val shelf = @Composable { AchievementShelfView(achievements = data.achievements, onClickAchievement = { openedAchievement = it }) }
     val collection = @Composable { bottomPadding: PaddingValues ->
         SeaCreatureCollectionView(
             growth = data.growth,
@@ -104,6 +107,7 @@ fun SeaCreatureScreen(navigateToBack: () -> Unit, data: SeaCreatureUiState) {
                         modifier = Modifier.padding(top = innerPadding.calculateTopPadding() + 16.dp),
                         growth = data.growth,
                     )
+                    shelf()
                     collection(bottomPadding)
                 }
             }
@@ -119,12 +123,18 @@ fun SeaCreatureScreen(navigateToBack: () -> Unit, data: SeaCreatureUiState) {
                         isTouchable = true,
                     )
                     CurrentCreatureView(growth = data.growth)
+                    shelf()
                 }
                 collection(bottomPadding)
             }
         }
     }
     openedCreature?.let { SeaCreatureDetailSheet(creature = it, onDismissRequest = { openedCreature = null }) }
+    val achievements = data.achievements
+    val achievement = openedAchievement
+    if (achievements != null && achievement != null) {
+        AchievementDetailSheet(achievement = achievement, achievements = achievements, onDismissRequest = { openedAchievement = null })
+    }
 }
 
 private const val SCREEN_TITLE = "바다 생물"
@@ -144,7 +154,7 @@ private fun SeaTopAppBar(scrollState: ScrollState, onClickBack: () -> Unit) {
 @Composable
 private fun CurrentCreatureView(growth: SeaCreatureGrowth, modifier: Modifier = Modifier) {
     Column(
-        modifier = modifier.padding(horizontal = screenHorizontalMargin).padding(bottom = 32.dp),
+        modifier = modifier.padding(horizontal = screenHorizontalMargin).padding(bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         SeaCreatureStatus(growth = growth, accentColor = JellyTubeTheme.colors.overlayContent)
@@ -155,7 +165,9 @@ private fun CurrentCreatureView(growth: SeaCreatureGrowth, modifier: Modifier = 
 @Preview
 @Composable
 private fun SeaCreatureScreenPreview() {
-    JellyTubeTheme { SeaCreatureScreen(navigateToBack = {}, data = SeaCreatureUiState(SeaCreatureGrowth(lengthMillimeters = 420))) }
+    JellyTubeTheme {
+        SeaCreatureScreen(navigateToBack = {}, data = SeaCreatureUiState(SeaCreatureGrowth(lengthMillimeters = 420), previewAchievements))
+    }
 }
 
 @Preview

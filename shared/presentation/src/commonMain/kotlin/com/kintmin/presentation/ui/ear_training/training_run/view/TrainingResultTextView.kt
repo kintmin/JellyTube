@@ -22,13 +22,14 @@ import com.kintmin.domain.ear_training.model.TrainingTask
 import com.kintmin.domain.ear_training.rule.TrainingRun
 import com.kintmin.presentation.component.sea_creature.SeaCreatureStatus
 import com.kintmin.presentation.extension.lengthText
+import com.kintmin.presentation.ui.ear_training.common.NewBadgesView
 import com.kintmin.presentation.ui.ear_training.training.kindName
 import com.kintmin.presentation.ui.ear_training.training.title
 import com.kintmin.presentation.ui.ear_training.training_run.TrainingRunUiState
 import com.kintmin.presentation.ui.ear_training.training_run.confusedTitlesIn
 import com.kintmin.presentation.ui.ear_training.training_run.resultTextIn
 
-/** 기준을 넘었는지와 다음에 할 것, 자란 길이, 오답노트에 새로 담은 짝. */
+/** 기준을 넘었는지와 다음에 할 것, 자란 길이, 새로 받은 뱃지, 오답노트에 새로 담은 짝. */
 @Composable
 internal fun TrainingResultTextView(data: TrainingRunUiState, training: Training, modifier: Modifier = Modifier) {
     val text = data.resultTextIn(training)
@@ -59,6 +60,7 @@ internal fun TrainingResultTextView(data: TrainingRunUiState, training: Training
                 SeaCreatureStatus(growth = growth)
             }
         }
+        if (data.newBadges.isNotEmpty()) NewBadgesView(badges = data.newBadges)
         if (confusedTitles.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(text = "이번에 헷갈려 오답노트에 담은 소리", style = MaterialTheme.typography.titleMedium)

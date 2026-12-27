@@ -32,17 +32,15 @@ class FetchAchievementStatusFlowUseCase constructor(
         val timeZone = TimeZone.currentSystemDefault()
         val today = todayLocalDate(timeZone)
         val streak = practiceStreakOf(sessions, today, timeZone)
-        val passedLessons = lessonProgressesOf(passedTrainings, today, timeZone).keys
         AchievementStatus(
             streak = streak,
             correctCount = sessions.sumOf { it.correctCount },
-            passedLessonCount = passedLessons.size,
             goals = badgeGoalsOf(
                 sessions = sessions,
                 longestArcadeHitStreak = longestArcadeHitStreak,
                 practiceStreak = streak,
                 solvedPairCount = solvedPairCountOf(wrongAnswers, passedTrainings, timeZone),
-                passedLessons = passedLessons,
+                passedLessons = lessonProgressesOf(passedTrainings, today, timeZone).keys,
             ),
             earnedBadges = earnedBadges,
         )

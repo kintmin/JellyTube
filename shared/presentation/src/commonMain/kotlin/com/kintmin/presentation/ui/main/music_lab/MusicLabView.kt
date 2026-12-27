@@ -72,6 +72,14 @@ fun MusicLabView(
         .verticalScroll(rememberScrollState())
         .padding(horizontal = screenHorizontalMargin)
         .padding(top = 8.dp, bottom = 24.dp)
+    val seaCreature = @Composable { cardModifier: Modifier ->
+        SeaCreatureCard(
+            modifier = cardModifier,
+            growth = data.growth,
+            achievements = data.achievements,
+            onClick = navigateToSeaCreature,
+        )
+    }
     val places = @Composable {
         EntryCard(
             modifier = Modifier.fillMaxWidth(),
@@ -104,12 +112,12 @@ fun MusicLabView(
     }
     if (isLandscapeWindow()) {
         Row(modifier = contentModifier, horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
-            SeaCreatureCard(modifier = Modifier.width(SideColumnWidth), growth = data.growth, onClick = navigateToSeaCreature)
+            seaCreature(Modifier.width(SideColumnWidth))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(CARD_GAP)) { places() }
         }
     } else {
         Column(modifier = contentModifier, verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
-            SeaCreatureCard(modifier = Modifier.fillMaxWidth(), growth = data.growth, onClick = navigateToSeaCreature)
+            seaCreature(Modifier.fillMaxWidth())
             places()
         }
     }

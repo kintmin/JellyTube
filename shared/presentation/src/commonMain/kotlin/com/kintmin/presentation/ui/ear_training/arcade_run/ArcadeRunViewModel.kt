@@ -16,6 +16,7 @@ import com.kintmin.domain.ear_training.rule.soundOfQuestion
 import com.kintmin.domain.ear_training.rule.soundOfScale
 import com.kintmin.domain.ear_training.rule.soundToTonic
 import com.kintmin.domain.ear_training.usecase.FetchArcadeBestFlowUseCase
+import com.kintmin.domain.ear_training.usecase.FetchNewBadgesFlowUseCase
 import com.kintmin.domain.ear_training.usecase.FetchSeaCreatureGrowthFlowUseCase
 import com.kintmin.domain.ear_training.usecase.RecordAnsweredQuestionUseCase
 import com.kintmin.presentation.mvi.collectIntents
@@ -45,6 +46,7 @@ class ArcadeRunViewModel(
     playbackController: PlaybackController,
     private val fetchArcadeBestFlowUseCase: FetchArcadeBestFlowUseCase,
     private val fetchSeaCreatureGrowthFlowUseCase: FetchSeaCreatureGrowthFlowUseCase,
+    private val fetchNewBadgesFlowUseCase: FetchNewBadgesFlowUseCase,
     private val recordAnsweredQuestionUseCase: RecordAnsweredQuestionUseCase,
 ) : ViewModel() {
 
@@ -187,7 +189,7 @@ class ArcadeRunViewModel(
                 moveOn()
             }
 
-            Phase.OVER -> Unit
+            Phase.OVER -> showNewBadges()
         }
     }
 
@@ -260,6 +262,7 @@ class ArcadeRunViewModel(
         val run = _uiState.value.run
         if (run.isOver) {
             _uiState.update { it.copy(phase = Phase.OVER) }
+            showNewBadges()
             return
         }
         val stage = run.nextStage()
@@ -270,6 +273,10 @@ class ArcadeRunViewModel(
         }
         ask(stage)
     }
+
+    /** 다시 시작할 때까지 지켜본다. 뱃지는 화면 밖에서 따로 남겨, 판이 끝난 뒤에 들어올 수 있다. */
+    private suspend fun showNewBadges() =
+        fetchNewBadgesFlowUseCase(startedAtMillis).collect { badges -> _uiState.update { it.copy(newBadges = badges) } }
 
     override fun onCleared() {
         player.release()

@@ -2,6 +2,7 @@ package com.kintmin.presentation.di
 
 import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.audio_media.port.RefreshQueuedAudioMediaInfo
+import com.kintmin.presentation.app_scope.BadgeAwarder
 import com.kintmin.presentation.app_scope.ListenHistoryRecorder
 import com.kintmin.presentation.app_scope.NotificationNotice
 import com.kintmin.presentation.app_scope.PlaybackLog
@@ -104,6 +105,8 @@ val presentationModule: Module = module {
     single { WorkResultToasts() }
     // 지연 생성하면 첫 재생 로그가 자기 자신을 만들면서 찍혀, 비밀 곡 목록이 아직 비어 있다.
     single(createdAtStart = true) { PlaybackLog(get(), get(), get(AppScope)) }
+    // 꺼내 쓰는 곳이 없어 미리 만들지 않으면 돌지 않는다.
+    single(createdAtStart = true) { BadgeAwarder(get(), get(AppScope)) }
     factory { ListeningModeEntry(get(), get(), get()) }
 
     viewModelOf(::AppViewModel)

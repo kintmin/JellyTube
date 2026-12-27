@@ -4,7 +4,6 @@ package com.kintmin.domain.ear_training.model
 data class AchievementStatus(
     val streak: PracticeStreak,
     val correctCount: Int,
-    val passedLessonCount: Int,
     val goals: List<BadgeGoal>,
     val earnedBadges: List<EarnedBadge>,
 ) {

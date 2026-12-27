@@ -3,17 +3,22 @@ package com.kintmin.presentation.ui.ear_training.arcade_run
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.kintmin.domain.ear_training.model.Achievement
 import com.kintmin.domain.ear_training.model.AnsweredQuestion
 import com.kintmin.domain.ear_training.model.AnsweredSession
 import com.kintmin.domain.ear_training.model.ArcadeGame
 import com.kintmin.domain.ear_training.model.ArcadeStage
+import com.kintmin.domain.ear_training.model.Badge
 import com.kintmin.domain.ear_training.model.EarTrainingMode
+import com.kintmin.domain.ear_training.model.EarnedBadge
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.domain.ear_training.model.WrongAnswer
 import com.kintmin.domain.ear_training.repository.AnsweredQuestionRepository
+import com.kintmin.domain.ear_training.repository.EarnedBadgeRepository
 import com.kintmin.domain.ear_training.rule.ArcadeRun
 import com.kintmin.domain.ear_training.rule.soundOfChoice
 import com.kintmin.domain.ear_training.usecase.FetchArcadeBestFlowUseCase
+import com.kintmin.domain.ear_training.usecase.FetchNewBadgesFlowUseCase
 import com.kintmin.domain.ear_training.usecase.FetchSeaCreatureGrowthFlowUseCase
 import com.kintmin.domain.ear_training.usecase.RecordAnsweredQuestionUseCase
 import com.kintmin.domain.melody_studio.model.MelodyScore
@@ -31,6 +36,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -48,6 +54,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import kotlin.time.Clock
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ArcadeRunViewModelTest {
@@ -69,6 +76,8 @@ class ArcadeRunViewModelTest {
         every { pause() } answers { started = null }
     }
     private val repository = FakeAnsweredQuestionRepository()
+    private val earnedBadges = MutableStateFlow(emptyList<EarnedBadge>())
+    private val earnedBadgeRepository = mockk<EarnedBadgeRepository> { every { getEarnedBadgeListFlow() } returns earnedBadges }
 
     private fun viewModel(game: ArcadeGame? = null, savedStateHandle: SavedStateHandle = SavedStateHandle()): ArcadeRunViewModel {
         every { any<SavedStateHandle>().toRoute(ArcadeRunScreenRoute::class, any()) } returns ArcadeRunScreenRoute(game?.name)
@@ -78,6 +87,7 @@ class ArcadeRunViewModelTest {
             playbackController = mockk(relaxed = true),
             fetchArcadeBestFlowUseCase = FetchArcadeBestFlowUseCase(repository),
             fetchSeaCreatureGrowthFlowUseCase = FetchSeaCreatureGrowthFlowUseCase(repository),
+            fetchNewBadgesFlowUseCase = FetchNewBadgesFlowUseCase(earnedBadgeRepository),
             recordAnsweredQuestionUseCase = RecordAnsweredQuestionUseCase(repository, mockk(relaxed = true)),
         )
     }
@@ -367,6 +377,23 @@ class ArcadeRunViewModelTest {
         assertEquals(grown, viewModel.state.previousGrowth)
     }
 
+    @Test
+    fun `판이 끝나고 들어온 뱃지도 보여 주고, 앞 판까지 받은 것은 보이지 않는다`() = runTest(dispatcher) {
+        val (earlier, earned, later) = Achievement.ARCADE_DEPTH.levels.map { Badge(Achievement.ARCADE_DEPTH, it) }
+        earnedBadges.value = listOf(EarnedBadge(earlier, earnedAtMillis = 0))
+        val viewModel = viewModel()
+        listenThrough()
+        answerThrough(viewModel, false, false, false)
+        assertEquals(emptyList<Badge>(), viewModel.state.newBadges)
+
+        earnedBadges.update { it + EarnedBadge(earned, Clock.System.now().toEpochMilliseconds()) }
+        assertEquals(listOf(earned), viewModel.state.newBadges)
+
+        viewModel.sendIntent(ArcadeRunIntent.OnClickRestart)
+        earnedBadges.update { it + EarnedBadge(later, Clock.System.now().toEpochMilliseconds()) }
+        assertEquals("하고 있는 판에는 보이지 않는다", emptyList<Badge>(), viewModel.state.newBadges)
+    }
+
     private fun mixSession(correctCount: Int) = AnsweredSession(
         startedAtMillis = 0,
         mode = EarTrainingMode.ARCADE_MIX,
@@ -390,5 +417,7 @@ class ArcadeRunViewModelTest {
         override fun getAnsweredSessionListFlow(): Flow<List<AnsweredSession>> = questions.map { sessions }
 
         override fun getWrongAnswerListFlow(): Flow<List<WrongAnswer>> = emptyFlow()
+
+        override fun getLongestHitStreakFlow(modes: Set<EarTrainingMode>): Flow<Int> = flowOf(0)
     }
 }
