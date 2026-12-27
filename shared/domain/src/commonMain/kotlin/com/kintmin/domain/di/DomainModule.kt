@@ -73,7 +73,7 @@ val domainModule: Module = module {
     factoryOf(::RevertAudioEditUseCase)
     factoryOf(::SaveEditedAudioAsNewMediaUseCase)
     factoryOf(::CreateMelodyProjectUseCase)
-    factoryOf(::FetchUnfinishedMelodyProjectsFlowUseCase)
+    factoryOf(::FetchMelodyProjectsFlowUseCase)
     factoryOf(::FetchMelodyProjectFlowUseCase)
     factoryOf(::FetchMelodyProjectIdByAudioMediaIdFlowUseCase)
     factoryOf(::UpdateMelodyScoreUseCase)

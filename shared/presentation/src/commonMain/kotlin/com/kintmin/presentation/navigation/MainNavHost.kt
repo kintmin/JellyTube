@@ -106,6 +106,8 @@ import com.kintmin.presentation.ui.main.navigation.mainScreen
 import com.kintmin.presentation.ui.main.navigation.navigateToMainScreen
 import com.kintmin.presentation.ui.listening_mode.navigation.listeningModeScreen
 import com.kintmin.presentation.ui.listening_mode.navigation.navigateToListeningModeScreen
+import com.kintmin.presentation.ui.music_making.navigation.musicMakingScreen
+import com.kintmin.presentation.ui.music_making.navigation.navigateToMusicMakingScreen
 import com.kintmin.presentation.ui.player_detail.navigation.navigateToPlayerDetailScreen
 import com.kintmin.presentation.ui.player_detail.navigation.playerDetailScreen
 import com.kintmin.presentation.ui.playlist_add.navigation.navigateToPlaylistAddScreen
@@ -259,8 +261,8 @@ fun MainNavHost(
             navigateToDeviceSave = {
                 navController.navigateToDeviceSaveScreen(singleTopRestoring)
             },
-            navigateToChordStudio = { startsFromTheme ->
-                navController.navigateToChordStudioScreen(startsFromTheme, singleTopRestoring)
+            navigateToMusicMaking = {
+                navController.navigateToMusicMakingScreen(singleTopRestoring)
             },
             navigateToSeaCreature = { growth ->
                 navController.navigateToSeaCreatureScreen(singleTopRestoring, growth)
@@ -469,6 +471,15 @@ fun MainNavHost(
         )
         melodyEditScreen(
             navigateToBack = { navController.popBackStack() },
+        )
+        musicMakingScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToChordStudio = { startsFromTheme ->
+                navController.navigateToChordStudioScreen(startsFromTheme, singleTopRestoring)
+            },
+            navigateToMelodyEdit = { projectId ->
+                navController.navigateToMelodyEditScreen(projectId, singleTopRestoring)
+            },
         )
         chordStudioScreen(
             navigateToBack = { navController.popBackStack() },

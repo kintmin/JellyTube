@@ -13,12 +13,11 @@ interface MelodyProjectDao {
     @Query(
         """
 SELECT * FROM MELODY_PROJECT
-WHERE audioMediaId IS NULL
-    OR (changedTime > savedTime AND audioMediaId NOT IN ($SECRET_AUDIO_MEDIA_IDS))
+WHERE audioMediaId IS NULL OR audioMediaId NOT IN ($SECRET_AUDIO_MEDIA_IDS)
 ORDER BY changedTime DESC
 """
     )
-    fun getUnfinishedListFlow(): Flow<List<MelodyProjectEntity>>
+    fun getVisibleListFlow(): Flow<List<MelodyProjectEntity>>
 
     @Query("SELECT * FROM MELODY_PROJECT WHERE id = :id")
     fun getByIdFlow(id: Int): Flow<MelodyProjectEntity?>

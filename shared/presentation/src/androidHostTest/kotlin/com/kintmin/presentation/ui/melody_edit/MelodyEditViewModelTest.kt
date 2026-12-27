@@ -97,6 +97,7 @@ class MelodyEditViewModelTest {
                     createdTime = LocalDateTime(2026, 12, 22, 0, 0),
                     changedTime = LocalDateTime(2026, 12, 22, 0, 0),
                     audioMediaId = null,
+                    isUnfinished = true,
                 ),
             )
         },

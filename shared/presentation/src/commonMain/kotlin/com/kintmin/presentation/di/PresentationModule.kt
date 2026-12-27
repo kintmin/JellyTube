@@ -14,7 +14,6 @@ import com.kintmin.presentation.app_scope.UnavailableAudioRecorder
 import com.kintmin.presentation.app_scope.WorkResultToasts
 import com.kintmin.presentation.AppViewModel
 import com.kintmin.presentation.ui.audio_add.AudioAddViewModel
-import com.kintmin.presentation.ui.audio_add.melody_shelf.MelodyShelfViewModel
 import com.kintmin.presentation.ui.audio_edit.AudioEditViewModel
 import com.kintmin.presentation.ui.chord_studio.ChordStudioViewModel
 import com.kintmin.presentation.ui.ear_training.arcade.ArcadeViewModel
@@ -57,6 +56,7 @@ import com.kintmin.presentation.ui.lyrics_viewer.LyricsViewerViewModel
 import com.kintmin.presentation.ui.main.MainViewModel
 import com.kintmin.presentation.ui.main.floating_action.MainFloatingActionViewModel
 import com.kintmin.presentation.ui.main.music_lab.MusicLabViewModel
+import com.kintmin.presentation.ui.music_making.MelodyProjectsViewModel
 import com.kintmin.presentation.ui.my_music.MyMusicViewModel
 import com.kintmin.presentation.ui.main.playlist.PlaylistViewModel
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeDownloadViewModel
@@ -177,7 +177,7 @@ val presentationModule: Module = module {
     viewModelOf(::MelodyDictationTestViewModel)
     viewModelOf(::MeterTestViewModel)
     viewModelOf(::RhythmTestViewModel)
-    viewModelOf(::MelodyShelfViewModel)
+    viewModelOf(::MelodyProjectsViewModel)
     factoryOf(::MelodyMaterialLoader)
     viewModelOf(::MelodySongPickerViewModel)
     viewModel {
