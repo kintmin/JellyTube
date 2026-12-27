@@ -6,6 +6,8 @@ import com.kintmin.domain.ear_training.model.Training
 import com.kintmin.domain.ear_training.model.TrainingTask
 import com.kintmin.domain.ear_training.rule.TrainingRun
 import com.kintmin.domain.ear_training.rule.growthMillimeters
+import com.kintmin.presentation.ui.ear_training.common.question.AskedQuestion
+import com.kintmin.presentation.ui.ear_training.common.question.nextAskedQuestion
 
 /**
  * 트레이닝 한 번. [asked] 는 묻고 있거나 방금 답한 문제다. 답하면 [run] 이 곧바로 다음 문제를 가리키므로, 보이는 문제가 새 소리를 둘

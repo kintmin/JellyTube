@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.ear_training.training_run.view
+package com.kintmin.presentation.ui.ear_training.common.question
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -9,28 +9,23 @@ import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.ear_training.model.ChoiceQuestion
 import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.domain.ear_training.model.EarTestStep
-import com.kintmin.domain.ear_training.rule.motifWith
 import com.kintmin.presentation.ui.ear_training.common.AnswerChoicesView
-import com.kintmin.presentation.ui.ear_training.common.AnswerSlotsView
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Sounding
 import com.kintmin.presentation.ui.ear_training.common.PianoAnswerView
-import com.kintmin.presentation.ui.ear_training.common.nameOf
+import com.kintmin.presentation.ui.ear_training.common.question.AskedQuestion
+import com.kintmin.presentation.ui.ear_training.common.question.nextAskedQuestion
+import com.kintmin.presentation.ui.ear_training.common.question.updated
+import com.kintmin.presentation.ui.ear_training.common.soundingCells
 import com.kintmin.presentation.ui.ear_training.common.textIn
 import com.kintmin.presentation.ui.ear_training.melody_dictation_test.view.MelodyGridView
-import com.kintmin.presentation.ui.ear_training.melody_variation_test.MotifComparisonView
 import com.kintmin.presentation.ui.ear_training.progression_test.CHORD_MIN_WIDTH
 import com.kintmin.presentation.ui.ear_training.rhythm_test.RhythmGridView
 import com.kintmin.presentation.ui.ear_training.training.choiceTexts
-import com.kintmin.presentation.ui.ear_training.training_run.AskedQuestion
-import com.kintmin.presentation.ui.ear_training.training_run.TrainingRunIntent
-import com.kintmin.presentation.ui.ear_training.training_run.TrainingRunIntent.OnAnswer
-import com.kintmin.presentation.ui.ear_training.training_run.nextAskedQuestion
-import com.kintmin.presentation.ui.ear_training.training_run.updated
 
 /** 답을 고르는 보기, 건반이나 칸. */
 @Composable
-internal fun TrainingAnswerView(asked: AskedQuestion, onAnswer: (OnAnswer) -> Unit, modifier: Modifier = Modifier) {
+internal fun AnswerInputView(asked: AskedQuestion, onAnswer: (AnswerIntent) -> Unit, modifier: Modifier = Modifier) {
     val isEnabled = asked.state.phase != Phase.READY
     when (asked) {
         is AskedQuestion.Choice -> {
@@ -44,7 +39,7 @@ internal fun TrainingAnswerView(asked: AskedQuestion, onAnswer: (OnAnswer) -> Un
                 markOf = asked.state::markOf,
                 soundingChoice = asked.state.soundingChoice,
                 marksSoundInline = true,
-                onClickChoice = { onAnswer(TrainingRunIntent.OnClickChoice(it)) },
+                onClickChoice = { onAnswer(AnswerIntent.OnClickChoice(it)) },
             )
         }
 
@@ -54,7 +49,7 @@ internal fun TrainingAnswerView(asked: AskedQuestion, onAnswer: (OnAnswer) -> Un
                 modifier = modifier,
                 keyStateOf = asked.state::keyStateOf,
                 enabled = isEnabled,
-                onClickKey = { onAnswer(TrainingRunIntent.OnClickKey(it)) },
+                onClickKey = { onAnswer(AnswerIntent.OnClickKey(it)) },
                 tonality = tonality,
                 soundingKey = asked.state.sounding.keyIn(tonality.tonicKey),
             )
@@ -66,7 +61,7 @@ internal fun TrainingAnswerView(asked: AskedQuestion, onAnswer: (OnAnswer) -> Un
                 modifier = modifier,
                 keyStateOf = asked.state::keyStateOf,
                 enabled = isEnabled,
-                onClickKey = { onAnswer(TrainingRunIntent.OnClickKey(it)) },
+                onClickKey = { onAnswer(AnswerIntent.OnClickKey(it)) },
                 tonality = tonality,
                 soundingKey = asked.state.sounding.keyIn(tonality.tonicKey),
             )
@@ -80,7 +75,7 @@ internal fun TrainingAnswerView(asked: AskedQuestion, onAnswer: (OnAnswer) -> Un
             // 뒤에 놓인 것이 이 과에서 새로 배우는 화음이라, 줄이 넘쳐 잘리면 안 된다.
             fillsLastRow = false,
             enabled = isEnabled,
-            onClickChoice = { onAnswer(TrainingRunIntent.OnClickChord(it)) },
+            onClickChoice = { onAnswer(AnswerIntent.OnClickChord(it)) },
         )
 
         is AskedQuestion.Rhythm -> RhythmGridView(
@@ -90,47 +85,11 @@ internal fun TrainingAnswerView(asked: AskedQuestion, onAnswer: (OnAnswer) -> Un
             isEditable = asked.state.phase == Phase.ANSWERING,
             markOf = asked.state::markOf,
             soundingCells = asked.state.soundingCells,
-            onClickCell = { onAnswer(TrainingRunIntent.OnClickCell(it)) },
+            onClickCell = { onAnswer(AnswerIntent.OnClickCell(it)) },
         )
 
         is AskedQuestion.Dictation ->
-            MelodyGridView(modifier = modifier, data = asked.state, sendIntent = { onAnswer(TrainingRunIntent.OnEditMelody(it)) })
-    }
-}
-
-/** 고른 차례나 달라진 멜로디처럼, 답을 고르는 자리만으로 보이지 않는 것. */
-@Composable
-internal fun TrainingAnswerSummaryView(asked: AskedQuestion, onAnswer: (OnAnswer) -> Unit) {
-    if (asked.state.phase == Phase.READY) return
-    val soundingSlot = (asked.state.sounding?.step as? EarTestStep.Chord)?.order
-    when (asked) {
-        is AskedQuestion.BassLine -> AnswerSlotsView(
-            slots = asked.state.slots,
-            noun = "음",
-            nameOf = asked.state.question.tonality::nameOf,
-            onClickSlot = { onAnswer(TrainingRunIntent.OnClickSlot(it)) },
-            soundingSlot = soundingSlot,
-        )
-
-        is AskedQuestion.Progression -> AnswerSlotsView(
-            slots = asked.state.slots,
-            noun = "화음",
-            nameOf = { it.textIn(asked.state.question.tonality).name },
-            spokenNameOf = { it.textIn(asked.state.question.tonality).spoken },
-            onClickSlot = { onAnswer(TrainingRunIntent.OnClickSlot(it)) },
-            soundingSlot = soundingSlot,
-        )
-
-        is AskedQuestion.Choice -> {
-            val variations = asked.state.question as? ChoiceQuestion.MelodyVariations
-            // 채점하기 전에 보이면 듣지 않고도 맞힌다.
-            if (variations != null && asked.state.phase == Phase.GRADED) {
-                val shown = variations.choices[asked.state.soundingChoice ?: variations.answerIndex]
-                MotifComparisonView(original = variations.question.motif, compared = variations.question.motifWith(setOf(shown)))
-            }
-        }
-
-        is AskedQuestion.Pitch, is AskedQuestion.Rhythm, is AskedQuestion.Dictation -> Unit
+            MelodyGridView(modifier = modifier, data = asked.state, sendIntent = { onAnswer(AnswerIntent.OnEditMelody(it)) })
     }
 }
 
@@ -154,21 +113,10 @@ private val ChoiceQuestion.choiceMinWidth: Dp
 
 @Preview
 @Composable
-private fun TrainingAnswerViewPreview() {
+private fun AnswerInputViewPreview() {
     JellyTubeTheme {
-        TrainingAnswerView(
+        AnswerInputView(
             asked = nextAskedQuestion(EarLesson.INTERVAL_SIXTH.questions, previous = null).updated(phase = Phase.ANSWERING),
-            onAnswer = {},
-        )
-    }
-}
-
-@Preview
-@Composable
-private fun TrainingAnswerSummaryViewPreview() {
-    JellyTubeTheme {
-        TrainingAnswerSummaryView(
-            asked = nextAskedQuestion(EarLesson.PROGRESSION_PRIMARY.questions, previous = null).updated(phase = Phase.ANSWERING),
             onAnswer = {},
         )
     }

@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.ear_training.training_run
+package com.kintmin.presentation.ui.ear_training.common.question
 
 import com.kintmin.domain.ear_training.model.ChoiceQuestion
 import com.kintmin.domain.ear_training.model.EarTestPart
@@ -19,7 +19,7 @@ data class ChoiceTestUiState(
     override val sounding: Sounding? = null,
 ) : EarTestUiState {
 
-    /** 맞힌 수는 [TrainingRunUiState.stepResults] 가 센다. */
+    /** 맞힌 수는 문제를 내는 화면이 센다. */
     override val gradedCount: Int get() = 0
     override val correctCount: Int get() = 0
 

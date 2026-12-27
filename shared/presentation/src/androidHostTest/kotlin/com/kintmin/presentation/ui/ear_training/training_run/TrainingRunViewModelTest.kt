@@ -27,6 +27,9 @@ import com.kintmin.domain.ear_training.usecase.RecordPassedTrainingUseCase
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
 import com.kintmin.presentation.ui.ear_training.common.FakeAnsweredQuestionRepository
 import com.kintmin.presentation.ui.ear_training.common.VirtualMelodyPlayer
+import com.kintmin.presentation.ui.ear_training.common.question.AnswerIntent
+import com.kintmin.presentation.ui.ear_training.common.question.AskedQuestion
+import com.kintmin.presentation.ui.ear_training.common.question.answerNames
 import com.kintmin.presentation.ui.ear_training.melody_dictation_test.MelodyDictationTestIntent
 import com.kintmin.presentation.ui.ear_training.training_run.navigation.TrainingRunScreenRoute
 import io.mockk.every
@@ -98,40 +101,41 @@ class TrainingRunViewModelTest {
     }
 
     /** 묻는 방식에 맞게 답을 채운다. */
-    private fun TrainingRunViewModel.choose(isCorrect: Boolean) = answersOf(state.asked, isCorrect).forEach(::sendIntent)
+    private fun TrainingRunViewModel.choose(isCorrect: Boolean) =
+        answersOf(state.asked, isCorrect).forEach { sendIntent(TrainingRunIntent.OnAnswer(it)) }
 
-    private fun answersOf(asked: AskedQuestion, isCorrect: Boolean): List<TrainingRunIntent> = when (asked) {
+    private fun answersOf(asked: AskedQuestion, isCorrect: Boolean): List<AnswerIntent> = when (asked) {
         is AskedQuestion.Choice -> {
             val question = asked.state.question
-            listOf(TrainingRunIntent.OnClickChoice(question.choiceNames.indices.first { (it == question.answerIndex) == isCorrect }))
+            listOf(AnswerIntent.OnClickChoice(question.choiceNames.indices.first { (it == question.answerIndex) == isCorrect }))
         }
 
         is AskedQuestion.Pitch -> {
             val answer = asked.state.question.answer
             val other = asked.state.test.keysIn(asked.state.question.tonality).first { it !in answer }
-            answer.withFirst(other.takeIf { !isCorrect }).map(TrainingRunIntent::OnClickKey)
+            answer.withFirst(other.takeIf { !isCorrect }).map(AnswerIntent::OnClickKey)
         }
 
         is AskedQuestion.BassLine -> {
             val answer = asked.state.question.answer
             val other = asked.state.question.tonality.bassLineKeys.first { it != answer.first() }
-            answer.withFirst(other.takeIf { !isCorrect }).map(TrainingRunIntent::OnClickKey)
+            answer.withFirst(other.takeIf { !isCorrect }).map(AnswerIntent::OnClickKey)
         }
 
         is AskedQuestion.Progression -> {
             val answer = asked.state.question.answer
             val other = asked.choices.first { it != answer.first() }
-            answer.withFirst(other.takeIf { !isCorrect }).map(TrainingRunIntent::OnClickChord)
+            answer.withFirst(other.takeIf { !isCorrect }).map(AnswerIntent::OnClickChord)
         }
 
-        is AskedQuestion.Rhythm -> asked.state.question.answer.drop(if (isCorrect) 0 else 1).map(TrainingRunIntent::OnClickCell)
+        is AskedQuestion.Rhythm -> asked.state.question.answer.drop(if (isCorrect) 0 else 1).map(AnswerIntent::OnClickCell)
 
         is AskedQuestion.Dictation -> {
             val asking = (asked.state.question.answer - asked.state.question.given.keys).toList()
             val (cell, step) = asking.first()
             val other = MelodyDictationQuestion.STEPS.first { it != step }
             asking.withFirst((cell to other).takeIf { !isCorrect }).map { (cell, step) ->
-                TrainingRunIntent.OnEditMelody(MelodyDictationTestIntent.OnPlaceNote(cell, step))
+                AnswerIntent.OnEditMelody(MelodyDictationTestIntent.OnPlaceNote(cell, step))
             }
         }
     }

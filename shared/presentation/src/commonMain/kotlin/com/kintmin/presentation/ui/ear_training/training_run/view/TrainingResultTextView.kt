@@ -20,8 +20,7 @@ import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.domain.ear_training.model.Training
 import com.kintmin.domain.ear_training.model.TrainingTask
 import com.kintmin.domain.ear_training.rule.TrainingRun
-import com.kintmin.presentation.component.sea_creature.SeaCreatureStatus
-import com.kintmin.presentation.extension.lengthText
+import com.kintmin.presentation.ui.ear_training.common.GrownLengthView
 import com.kintmin.presentation.ui.ear_training.common.NewBadgesView
 import com.kintmin.presentation.ui.ear_training.training.kindName
 import com.kintmin.presentation.ui.ear_training.training.title
@@ -50,16 +49,7 @@ internal fun TrainingResultTextView(data: TrainingRunUiState, training: Training
                 )
             }
         }
-        if (previous != null && growth != null && growth != previous) {
-            val grown = lengthText(growth.lengthMillimeters - previous.lengthMillimeters)
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    text = if (growth.creature == previous.creature) "이번에 $grown 자랐습니다" else "$grown 자라 새로운 생물을 만났습니다",
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                SeaCreatureStatus(growth = growth)
-            }
-        }
+        if (previous != null && growth != null && growth != previous) GrownLengthView(previous = previous, growth = growth)
         if (data.newBadges.isNotEmpty()) NewBadgesView(badges = data.newBadges)
         if (confusedTitles.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

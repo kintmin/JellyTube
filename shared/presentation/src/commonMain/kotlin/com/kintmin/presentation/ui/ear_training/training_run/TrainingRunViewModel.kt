@@ -19,7 +19,13 @@ import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.port.playback.PlaybackController
 import com.kintmin.presentation.ui.ear_training.common.EarTestPlayer
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
-import com.kintmin.presentation.ui.ear_training.training_run.TrainingRunIntent.OnAnswer
+import com.kintmin.presentation.ui.ear_training.common.question.AnswerIntent
+import com.kintmin.presentation.ui.ear_training.common.question.AskedQuestion
+import com.kintmin.presentation.ui.ear_training.common.question.answerNames
+import com.kintmin.presentation.ui.ear_training.common.question.answeredWith
+import com.kintmin.presentation.ui.ear_training.common.question.nextAskedQuestion
+import com.kintmin.presentation.ui.ear_training.common.question.soundOf
+import com.kintmin.presentation.ui.ear_training.common.question.updated
 import com.kintmin.presentation.ui.ear_training.training_run.navigation.TrainingRunScreenRoute
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -73,7 +79,7 @@ class TrainingRunViewModel(
             TrainingRunIntent.OnClickProceed -> proceed()
             is TrainingRunIntent.OnClickListen ->
                 if (_uiState.value.asked.state.sounding?.part == intent.part) player.stop() else play(intent.part)
-            is OnAnswer -> answer(intent)
+            is TrainingRunIntent.OnAnswer -> answer(intent.answer)
             TrainingRunIntent.OnClickRestart -> restart()
             TrainingRunIntent.OnStop -> player.stop()
         }
@@ -103,7 +109,7 @@ class TrainingRunViewModel(
         play(EarTestPart.WHOLE)
     }
 
-    private fun answer(answer: OnAnswer) {
+    private fun answer(answer: AnswerIntent) {
         val asked = _uiState.value.asked
         if (asked.state.phase == Phase.GRADED) asked.soundOf(answer)?.let(player::play)
         _uiState.update { it.copy(asked = it.asked.answeredWith(answer)) }

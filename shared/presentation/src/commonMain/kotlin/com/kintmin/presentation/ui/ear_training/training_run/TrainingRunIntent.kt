@@ -1,10 +1,8 @@
 package com.kintmin.presentation.ui.ear_training.training_run
 
 import com.kintmin.domain.ear_training.model.EarTestPart
-import com.kintmin.domain.ear_training.model.ProgressionChord
-import com.kintmin.domain.ear_training.model.RhythmHit
 import com.kintmin.presentation.mvi.ThrottledIntent
-import com.kintmin.presentation.ui.ear_training.melody_dictation_test.MelodyDictationTestIntent
+import com.kintmin.presentation.ui.ear_training.common.question.AnswerIntent
 
 sealed interface TrainingRunIntent {
 
@@ -17,18 +15,6 @@ sealed interface TrainingRunIntent {
 
     data object OnStop : TrainingRunIntent
 
-    /** 답을 고르는 자리에서 누른 것. 채점한 뒤에는 그 소리를 낸다. */
-    sealed interface OnAnswer : TrainingRunIntent
-
-    data class OnClickChoice(val index: Int) : OnAnswer
-
-    data class OnClickKey(val key: Int) : OnAnswer
-
-    data class OnClickChord(val chord: ProgressionChord) : OnAnswer
-
-    data class OnClickSlot(val index: Int) : OnAnswer
-
-    data class OnClickCell(val hit: RhythmHit) : OnAnswer
-
-    data class OnEditMelody(val intent: MelodyDictationTestIntent) : OnAnswer
+    /** 채점한 뒤에는 그 소리를 낸다. */
+    data class OnAnswer(val answer: AnswerIntent) : TrainingRunIntent
 }

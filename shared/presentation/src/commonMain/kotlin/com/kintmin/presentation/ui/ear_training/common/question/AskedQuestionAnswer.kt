@@ -1,21 +1,20 @@
-package com.kintmin.presentation.ui.ear_training.training_run
+package com.kintmin.presentation.ui.ear_training.common.question
 
 import com.kintmin.domain.ear_training.rule.bassLineKeys
 import com.kintmin.domain.ear_training.rule.keysIn
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
+import com.kintmin.presentation.ui.ear_training.common.question.AnswerIntent.OnClickCell
+import com.kintmin.presentation.ui.ear_training.common.question.AnswerIntent.OnClickChoice
+import com.kintmin.presentation.ui.ear_training.common.question.AnswerIntent.OnClickChord
+import com.kintmin.presentation.ui.ear_training.common.question.AnswerIntent.OnClickKey
+import com.kintmin.presentation.ui.ear_training.common.question.AnswerIntent.OnClickSlot
+import com.kintmin.presentation.ui.ear_training.common.question.AnswerIntent.OnEditMelody
 import com.kintmin.presentation.ui.ear_training.melody_dictation_test.MelodyDictationTestIntent
 import com.kintmin.presentation.ui.ear_training.melody_dictation_test.MelodyDictationTestUiState
 import com.kintmin.presentation.ui.ear_training.pitch_test.PitchTestUiState
-import com.kintmin.presentation.ui.ear_training.training_run.TrainingRunIntent.OnAnswer
-import com.kintmin.presentation.ui.ear_training.training_run.TrainingRunIntent.OnClickCell
-import com.kintmin.presentation.ui.ear_training.training_run.TrainingRunIntent.OnClickChoice
-import com.kintmin.presentation.ui.ear_training.training_run.TrainingRunIntent.OnClickChord
-import com.kintmin.presentation.ui.ear_training.training_run.TrainingRunIntent.OnClickKey
-import com.kintmin.presentation.ui.ear_training.training_run.TrainingRunIntent.OnClickSlot
-import com.kintmin.presentation.ui.ear_training.training_run.TrainingRunIntent.OnEditMelody
 
 /** 누른 것을 답에 담는다. 답하는 동안이 아니면 고른 답은 그대로고, 두 마디짜리 멜로디에서 보이는 마디만 바뀐다. */
-internal fun AskedQuestion.answeredWith(answer: OnAnswer): AskedQuestion {
+internal fun AskedQuestion.answeredWith(answer: AnswerIntent): AskedQuestion {
     if (this is AskedQuestion.Dictation && answer is OnEditMelody) return copy(state = state.editedBy(answer.intent))
     if (state.phase != Phase.ANSWERING) return this
     return when (this) {

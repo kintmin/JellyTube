@@ -20,6 +20,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
@@ -43,7 +44,7 @@ private val CHOICES_MAX_WIDTH = 560.dp
 /**
  * 듣고 답하는 테스트의 틀. 듣기, 확인, 다음 문제가 [onClickProceed] 한 버튼이다. [choices] 는 답을 고르는 건반이나 보기이고,
  * [aboveChoices] 는 고른 차례처럼 그것만으로 보이지 않는 것이다. [steps] 는 문제가 울리는 차례다. [proceedText] 를 주면 그 버튼에
- * 단계에 맞는 글 대신 적는다.
+ * 단계에 맞는 글 대신 적는다. [parts] 는 다시 들을 수 있는 것이고, [listensLeft] 는 듣는 횟수에 제한이 있을 때 남은 횟수다.
  */
 @Composable
 internal fun EarTestScaffold(
@@ -62,6 +63,8 @@ internal fun EarTestScaffold(
     choicesMaxHeightRatio: Float = CHOICES_MAX_HEIGHT_RATIO,
     proceedText: String? = null,
     belowTopBar: (@Composable () -> Unit)? = null,
+    parts: List<EarTestPart> = data.parts,
+    listensLeft: Int? = null,
 ) {
     val isSideBySide = isLandscapeWindow()
     val topBar = @Composable {
@@ -95,10 +98,11 @@ internal fun EarTestScaffold(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             ListenButtonsView(
-                parts = data.parts,
+                parts = parts,
                 leadInTonality = data.leadInTonality,
                 soundingPart = data.sounding?.part,
                 onClickPart = onClickPart,
+                listensLeft = listensLeft,
             )
             if (steps != null && data.phase != Phase.READY) ListeningStepsView(steps)
             aboveChoices?.invoke()

@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.ear_training.training_run
+package com.kintmin.presentation.ui.ear_training.common.question
 
 import com.kintmin.domain.ear_training.model.Cadence
 import com.kintmin.domain.ear_training.model.ChoiceQuestion
