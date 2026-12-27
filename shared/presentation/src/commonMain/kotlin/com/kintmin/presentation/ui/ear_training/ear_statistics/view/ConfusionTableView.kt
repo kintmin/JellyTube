@@ -77,7 +77,7 @@ internal fun ConfusionTableView(statistics: EarStatistics, modifier: Modifier = 
             }
         }
         Text(
-            text = "줄은 정답, 칸은 고른 답입니다. 맞힌 칸은 푸르게, 잘못 들은 칸은 붉게 칠했고 잦을수록 짙습니다.",
+            text = "줄은 정답, 칸은 고른 답입니다. 맞힌 칸은 푸르게, 잘못 들은 칸은 붉게 칠했고, 같은 줄에서 많이 고른 칸일수록 짙습니다.",
             style = MaterialTheme.typography.bodyMedium,
             color = JellyTubeTheme.colors.contentMuted,
         )
@@ -87,11 +87,14 @@ internal fun ConfusionTableView(statistics: EarStatistics, modifier: Modifier = 
 /** 좁은 칸에서 낱말 가운데가 끊기지 않게 나눈다. */
 private val NAME_BREAK = Regex(" |(?=(화음|마침|박자|\\d도)$)")
 
+/** 이만큼 짧은 이름은 나누지 않아도 칸에 들어간다. */
+private const val ONE_LINE_NAME_LENGTH = 3
+
 @Composable
 private fun ColumnName(name: String, modifier: Modifier = Modifier) {
     Box(modifier = modifier, contentAlignment = Alignment.BottomCenter) {
         Text(
-            text = name.replace(NAME_BREAK, "\n"),
+            text = if (name.length <= ONE_LINE_NAME_LENGTH) name else name.replace(NAME_BREAK, "\n"),
             style = MaterialTheme.typography.labelSmall,
             color = JellyTubeTheme.colors.contentSubtle,
             textAlign = TextAlign.Center,

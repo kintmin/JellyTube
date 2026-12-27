@@ -13,11 +13,11 @@ import kotlin.math.roundToInt
 /** 가장 자주 잘못 들은 것. */
 internal val EarStatistics.confusionText: String
     get() {
-        val (heard, chosen, count) = sounds
-            .flatMap { sound -> sound.missCounts.map { (chosen, count) -> Triple(sound.answer, chosen, count) } }
-            .maxByOrNull { it.third }
-            ?: return "잘못 들은 소리가 없습니다."
-        return "${kind.questions.missTextOf(heard, chosen, count)}. 가장 자주 헷갈렸습니다."
+        val misses = sounds.flatMap { sound -> sound.missCounts.map { (chosen, count) -> Triple(sound.answer, chosen, count) } }
+        val (heard, chosen, count) = misses.maxByOrNull { it.third } ?: return "잘못 들은 소리가 없습니다."
+        val tiedCount = misses.count { it.third == count } - 1
+        val rankText = if (tiedCount == 0) "가장 자주 헷갈렸습니다." else "똑같이 ${count}번 헷갈린 것이 ${tiedCount}개 더 있습니다."
+        return "${kind.questions.missTextOf(heard, chosen, count)}. $rankText"
     }
 
 internal val SoundStatistics.hitCount: Int get() = chosenCounts[answer] ?: 0
