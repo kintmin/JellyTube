@@ -109,6 +109,23 @@ class ProgressionQuestionTest {
     }
 
     @Test
+    fun `견줘 듣는 소리는 고른 진행 다음에 문제에서 울린 진행이 이어진다`() {
+        val random = Random(1)
+        allQuestions.shuffled(random).take(200).forEach { question ->
+            val chosen = List(PROGRESSION_LENGTH) { question.tonality.progressionChords(EarTestLevel.ADVANCED).random(random) }
+            val sound = question.soundOfComparison(chosen)
+            val chords = sound.score.layers.filterIsInstance<MelodyNoteLayer>().single().notes
+                .groupBy { it.startTick }.toSortedMap().values.map { notes -> notes.map { it.midi } }
+
+            assertEquals(question.voicings, chords.takeLast(PROGRESSION_LENGTH))
+            assertEquals(
+                chosen.map { it.pitchClasses },
+                chords.take(PROGRESSION_LENGTH).map { midis -> midis.map { (it - question.tonicMidi).mod(SEMITONES_PER_OCTAVE) }.toSet() },
+            )
+        }
+    }
+
+    @Test
     fun `채점한 뒤 정답인 화음은 문제에서 울린 그대로 들린다`() {
         allQuestions.forEach { question ->
             question.answer.distinct().forEach { chord ->

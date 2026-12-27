@@ -115,11 +115,14 @@ fun nextThreeChordCadenceQuestion(
         tonicMidi = tonicMidi,
         answer = choices.random(random),
         phrases = choices.associateWith { cadence ->
-            val chords = listOf(ONE) + cadence.chords(Tonality.MAJOR, beforeHalf = FOUR)
+            val chords = cadence.threeChords
             CadencePhrase(chords, voicingsOf(tonicMidi, chords.map { it.tones }, startsHigh, lastTop))
         },
     )
 }
+
+/** 장조의 으뜸화음에서 시작해 이 끝맺음으로 끝나는 세 화음. */
+val Cadence.threeChords: List<ProgressionChord> get() = listOf(ONE) + chords(Tonality.MAJOR, beforeHalf = FOUR)
 
 private fun Cadence.chords(tonality: Tonality, beforeHalf: ProgressionChord): List<ProgressionChord> {
     val isMinor = tonality == Tonality.MINOR

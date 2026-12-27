@@ -66,6 +66,22 @@ class ChoiceQuestionTest {
     }
 
     @Test
+    fun `견줘 듣는 소리는 고른 보기 다음에 정답이 울리고 어느 보기가 울리는지 알린다`() {
+        // 박자는 보기가 아니라 함께 셀 박을 알린다.
+        stages.flatMap { questionsOf(it).take(20) }.filterNot { it is ChoiceQuestion.Meters }.forEach { question ->
+            val chosen = question.choiceNames.indices.first { it != question.answerIndex }
+            val sound = question.soundOfComparison(chosen)
+
+            fun midisDuring(index: Int) = sound.notes
+                .filter { sound.stepAt(sound.score.msOf(it.startTick) + 1) == EarTestStep.Choice(index) }
+                .map { it.midi }
+            assertEquals(question.soundOfChoice(chosen).notes.map { it.midi }, midisDuring(chosen))
+            assertEquals(question.soundOfChoice(question.answerIndex).notes.map { it.midi }, midisDuring(question.answerIndex))
+            assertEquals(EarTestStep.Choice(chosen), sound.stepAt(0))
+        }
+    }
+
+    @Test
     fun `으뜸음을 이어 쓰는 스테이지는 높이가 그대로이고 음은 앞 문제와 다르다`() {
         val kept = stages.filter { it.keepsTonic }
         assertTrue(kept.isNotEmpty())

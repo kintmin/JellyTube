@@ -44,6 +44,16 @@ class BassLineSoundsTest {
     }
 
     @Test
+    fun `견줘 듣는 소리는 고른 음을 건반이 내는 높이로 먼저 들려준 뒤 풀이를 잇는다`() {
+        val chosen = listOf(0, 5, 9, 7)
+
+        assertEquals(
+            chosen.map { key -> question.soundOfKey(key).notes.map { it.midi } } + question.soundOf(EarTestPart.SOLUTION).score.chords,
+            question.soundOfComparison(chosen).score.chords,
+        )
+    }
+
+    @Test
     fun `정답인 건반은 문제에서 울린 높이로 들린다`() {
         val descending = BassLineQuestion(
             tonality = Tonality.MAJOR,

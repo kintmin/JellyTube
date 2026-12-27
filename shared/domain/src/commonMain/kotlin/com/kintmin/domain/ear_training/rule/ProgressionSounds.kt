@@ -12,6 +12,13 @@ fun ProgressionQuestion.soundOf(part: EarTestPart): EarTestSound = when (part) {
     EarTestPart.SOLUTION -> earTestSoundOf { playBassThenChords(voicings) }
 }
 
+/** 고른 진행 [chosen] 다음에 정답을 들려준다. */
+fun ProgressionQuestion.soundOfComparison(chosen: List<ProgressionChord>): EarTestSound = earTestSoundOf {
+    playChords(voicingsOf(tonicMidi, chosen.map { it.tones }))
+    rest()
+    playChords(voicings)
+}
+
 /** 채점한 뒤 보기 하나가 내는 소리. 정답인 화음은 문제에서 울린 그대로 낸다. */
 fun ProgressionQuestion.soundOfChord(chord: ProgressionChord): MelodyScore {
     val midis = voicings.getOrNull(answer.indexOf(chord)) ?: run {
