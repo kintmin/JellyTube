@@ -46,7 +46,11 @@ private val CHOICE_MIN_HEIGHT = 48.dp
 /** [spoken] 은 화면 낭독기가 [name] 대신 읽는 이름이다. */
 internal data class ChoiceText(val name: String, val detail: String, val spoken: String = name)
 
-/** 이름으로 답을 고르는 보기. 한 칸이 [minChoiceWidth] 보다 좁아지지 않는 만큼 한 줄에 놓는다. [soundingChoice] 는 지금 울리는 보기다. */
+/**
+ * 이름으로 답을 고르는 보기. 한 칸이 [minChoiceWidth] 보다 좁아지지 않는 만큼 한 줄에 놓는다. [soundingChoice] 는 지금 울리는 보기다.
+ * [fillsLastRow] 가 아니면 마지막 줄이 비더라도 줄의 수를 줄인다. [marksSoundInline] 이면 울리는 표시를 맞고 틀린 표시의 자리에 놓아,
+ * 좁은 칸에서도 이름을 가리지 않는다.
+ */
 @Composable
 internal fun <T> AnswerChoicesView(
     choices: List<T>,
@@ -57,12 +61,14 @@ internal fun <T> AnswerChoicesView(
     modifier: Modifier = Modifier,
     markOf: (T) -> AnswerMark = { AnswerMark.IDLE },
     soundingChoice: T? = null,
+    fillsLastRow: Boolean = true,
+    marksSoundInline: Boolean = false,
 ) {
     BoxWithConstraints(modifier = modifier.alpha(if (enabled) 1f else DISABLED_CONTENT_ALPHA)) {
         val minWidth = minChoiceWidth * LocalDensity.current.fontScale.coerceAtLeast(1f)
         val fitting = ((maxWidth + CHOICE_GAP) / (minWidth + CHOICE_GAP)).toInt().coerceIn(1, choices.size)
         // 마지막 줄까지 꽉 차는 수가 있으면 그쪽이 고르기 쉽다.
-        val columns = (fitting downTo 2).firstOrNull { choices.size % it == 0 } ?: fitting
+        val columns = (fitting downTo 2).firstOrNull { choices.size % it == 0 }.takeIf { fillsLastRow } ?: fitting
         Column(
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(CHOICE_GAP),
@@ -76,6 +82,7 @@ internal fun <T> AnswerChoicesView(
                         AnswerChoiceView(
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                             isSounding = choice == soundingChoice,
+                            marksSoundInline = marksSoundInline,
                             text = textOf(choice),
                             mark = markOf(choice),
                             enabled = enabled,
@@ -94,6 +101,7 @@ private fun AnswerChoiceView(
     text: ChoiceText,
     mark: AnswerMark,
     isSounding: Boolean,
+    marksSoundInline: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -121,7 +129,9 @@ private fun AnswerChoiceView(
         border = border,
         onClick = onClick,
     ) {
-        if (isSounding) Box(contentAlignment = Alignment.TopEnd) { SoundingBadge(Modifier.padding(6.dp)) }
+        val hasMark = mark == AnswerMark.HIT || mark == AnswerMark.MISSED || mark == AnswerMark.WRONG
+        val soundsOnMark = isSounding && hasMark && marksSoundInline
+        if (isSounding && !soundsOnMark) Box(contentAlignment = Alignment.TopEnd) { SoundingBadge(Modifier.padding(6.dp)) }
         Column(
             modifier = Modifier
                 .heightIn(min = CHOICE_MIN_HEIGHT)
@@ -131,7 +141,9 @@ private fun AnswerChoiceView(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (mark == AnswerMark.HIT || mark == AnswerMark.MISSED || mark == AnswerMark.WRONG) {
+                if (soundsOnMark) {
+                    SoundingBadge(Modifier.padding(1.dp))
+                } else if (hasMark) {
                     val isWrong = mark == AnswerMark.WRONG
                     Icon(
                         modifier = Modifier.size(18.dp),

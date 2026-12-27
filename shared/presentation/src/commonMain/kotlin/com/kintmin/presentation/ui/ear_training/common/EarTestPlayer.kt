@@ -44,6 +44,12 @@ class EarTestPlayer(
         }
     }
 
+    /** 다 들려줄 때까지 기다린다. */
+    suspend fun playToEnd(part: EarTestPart, sound: EarTestSound) {
+        play(part, sound)
+        soundingFollower?.join()
+    }
+
     fun play(score: MelodyScore) {
         stop()
         if (playbackController.isPlaying) playbackController.pause()

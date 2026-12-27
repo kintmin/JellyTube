@@ -8,4 +8,8 @@
     <external-files-path
         name="audio"
         path="Music/" />
+    <!-- shared:presentation 이 공유할 그림을 두는 폴더와 같아야 한다. 다르면 그림 공유가 FileProvider 에서 거절된다. -->
+    <cache-path
+        name="shared_image"
+        path="shared_image/" />
 </paths>

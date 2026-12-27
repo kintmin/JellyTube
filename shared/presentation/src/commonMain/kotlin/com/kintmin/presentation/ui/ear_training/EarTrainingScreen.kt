@@ -36,7 +36,7 @@ fun EarTrainingScreen(
 ) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        topBar = { DetailTopAppBar(title = "음감 테스트", onClickBack = navigateToBack) },
+        topBar = { DetailTopAppBar(title = "자유 연습", onClickBack = navigateToBack) },
     ) { innerPadding ->
         Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(innerPadding)) {
             PitchTest.entries.groupBy { it.isRelative }.entries.forEachIndexed { index, (isRelative, tests) ->

@@ -5,6 +5,7 @@ import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.audio_media.rule.DownloadSizeEstimate
 import com.kintmin.domain.backup.model.BackupContent
 import com.kintmin.domain.backup.model.RestorePreview
+import com.kintmin.domain.device_transfer.model.MigrationAnsweredQuestion
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
@@ -57,9 +58,26 @@ class PreviewRestoreUseCaseTest {
                 deviceAudioRedownloadableCount = 0,
                 notRestorableCount = 1,
                 estimatedDownloadBytes = preview.estimatedDownloadBytes,
+                answeredQuestionCount = 0,
             ),
             preview,
         )
+    }
+
+    @Test
+    fun `곡이 없는 백업도 담긴 뮤직랩 기록의 수를 알린다`() = runTest {
+        val question = MigrationAnsweredQuestion(1, 1, "ARCADE_MIX", "CHORD_TRIAD", "MAJOR,MINOR", "MAJOR", "MINOR", 900)
+        val backup = BackupContent(
+            snapshot = snapshot().copy(answeredQuestions = listOf(question, question.copy(answeredAtMillis = 2))),
+            downloadSettings = null,
+            lyrics = emptyMap(),
+            createdAtMillis = 9,
+        )
+
+        val preview = PreviewRestoreUseCase(repositoryWith())(backup, canLinkDeviceAudio = true).getOrThrow()
+
+        assertEquals(0, preview.totalCount)
+        assertEquals(2, preview.answeredQuestionCount)
     }
 
     private val deviceAudio = MigrationAudioFile.Device("content://media/external/audio/media/1", "abc")

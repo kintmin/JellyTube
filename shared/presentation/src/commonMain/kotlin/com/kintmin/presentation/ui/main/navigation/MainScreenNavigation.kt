@@ -6,7 +6,7 @@ import androidx.navigation.NavOptions
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
-import com.kintmin.domain.listen_history.model.ListenedAudioMediaKind
+import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.presentation.navigation.EnumNavType
 import com.kintmin.presentation.ui.main.MainScreen
 import com.kintmin.presentation.ui.main.MainTabItem
@@ -43,6 +43,10 @@ fun NavGraphBuilder.mainScreen(
     navigateToDataMigrationSend: () -> Unit,
     navigateToDeviceSave: () -> Unit,
     navigateToChordStudio: (startsFromTheme: Boolean) -> Unit,
+    navigateToSeaCreature: (SeaCreatureGrowth) -> Unit,
+    navigateToArcade: () -> Unit,
+    navigateToArcadeRun: () -> Unit,
+    navigateToTraining: () -> Unit,
     navigateToEarTraining: () -> Unit,
     navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
     navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
@@ -51,8 +55,7 @@ fun NavGraphBuilder.mainScreen(
     navigateToThumbnailEdit: (audioMediaId: Int) -> Unit,
     navigateToBackupRestore: () -> Unit,
     navigateToListeningMode: () -> Unit,
-    navigateToMyMusicAudioList: (ListenedAudioMediaKind) -> Unit,
-    navigateToYearInListening: () -> Unit,
+    navigateToMyMusic: () -> Unit,
 ) {
     composable<MainScreenRoute>(typeMap = mainScreenTypeMap) { backStackEntry ->
         MainScreen(
@@ -69,6 +72,10 @@ fun NavGraphBuilder.mainScreen(
             navigateToDataMigrationSend = navigateToDataMigrationSend,
             navigateToDeviceSave = navigateToDeviceSave,
             navigateToChordStudio = navigateToChordStudio,
+            navigateToSeaCreature = navigateToSeaCreature,
+            navigateToArcade = navigateToArcade,
+            navigateToArcadeRun = navigateToArcadeRun,
+            navigateToTraining = navigateToTraining,
             navigateToEarTraining = navigateToEarTraining,
             navigateToPlaylistTrack = navigateToPlaylistTrack,
             navigateToLyricsEdit = navigateToLyricsEdit,
@@ -77,8 +84,7 @@ fun NavGraphBuilder.mainScreen(
             navigateToThumbnailEdit = navigateToThumbnailEdit,
             navigateToBackupRestore = navigateToBackupRestore,
             navigateToListeningMode = navigateToListeningMode,
-            navigateToMyMusicAudioList = navigateToMyMusicAudioList,
-            navigateToYearInListening = navigateToYearInListening,
+            navigateToMyMusic = navigateToMyMusic,
         )
     }
 }

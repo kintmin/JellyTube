@@ -1,7 +1,8 @@
 # 음악 이론의 출처
 
 화음 만들기와 멜로디 만들기가 화면에서 하는 말과 추천을 고르는 기준이 무엇에 기대는지 모은다. 화면에는 근거의 종류만
-보이고 이름은 보이지 않으므로, 맞는 말인지 다시 따질 때는 여기서 출처를 찾는다.
+보이고 이름은 보이지 않으므로, 맞는 말인지 다시 따질 때는 여기서 출처를 찾는다. 뮤직랩의 바다 생물 소개글이 기대는 사실과
+트레이닝의 과가 본뜬 교육 과정도 여기 모은다.
 
 ## 읽는 법
 
@@ -298,6 +299,45 @@
 | 사람이 느끼는 크기로 재는 법 | [ITU-R BS.1770](https://www.itu.int/rec/R-REC-BS.1770) |
 | 미리듣기의 소리를 고를 때 잰 거칠기 | Harrison, Pearce (2020). Simultaneous consonance in music perception and composition. *Psychological Review* 127(2), 216–244. [incon](https://github.com/pmcharrison/incon) |
 
+## 트레이닝의 배우는 차례
+
+과마다 본뜬 단계를 화면에 적는다. 세 과정의 단계가 서로 달라, 먼저 배우는 것이 앞에 오게 한 줄로 엮은 차례는 우리가 정했다.
+
+| 앱이 기대는 것 | 출처 |
+|---|---|
+| 음정과 화음의 종류, 세 화음과 네 화음의 진행을 하나씩 더해 가는 차례. RCM 단계로 적은 것 | The Royal Conservatory of Music (2022). *Piano Syllabus, 2022 Edition*, 단계마다의 Ear Tests. [PDF](https://rcmusic-kentico-cdn.s3.amazonaws.com/rcm/media/main/about%20us/rcm%20publishing/piano-syllabus-2022-edition.pdf) |
+| 박자 가리기, 되풀이한 구절에서 달라진 것 찾기, 네 끝맺음의 차례. ABRSM 급수로 적은 것 | ABRSM (2023). *Piano Practical Grades Syllabus 2023 & 2024*, Aural tests. [PDF](https://www.abrsm.org/sites/default/files/2024-06/Piano%202023%20&%202024%20Prac%20syllabus%2020230807.pdf) |
+| 계이름, 리듬과 멜로디 받아쓰기, 베이스와 화음의 단원. AP 단원으로 적은 것 | College Board. *AP Music Theory Course and Exam Description*. [PDF](https://apcentral.collegeboard.org/media/pdf/ap-music-theory-course-and-exam-description.pdf) |
+
+서스포, 함께 울린 세 음의 계이름, 킥과 스네어를 함께 적는 리듬은 이 과정들에 없다. 대중음악에서 자주 들려 넣었고 자리는 우리가
+정했다.
+
+듣고 고르기 시험이 소리를 한 번만 들려주는 것은 RCM 이 음정과 화음의 종류를 묻는 방식이다. ABRSM 은 끝맺음과 박자를 묻는 구절을 두 번
+들려주지만, 종류마다 횟수가 다르면 헷갈려 모두 한 번으로 맞췄다. 단계마다 문제를 종류별로 고르게 나누는 것은 우리가 정했다.
+
+## 바다 생물 소개글
+
+만나는 길이는 그 생물의 실제 몸길이에서 골랐다.
+
+| 앱이 기대는 것 | 출처 |
+|---|---|
+| 요각류는 물의 아주 작은 떨림을 알아챈다 | [Lenz 연구실, 하와이대학교](https://www1.pbrc.hawaii.edu/~petra/copepod.html) |
+| 딱총새우의 집게가 만든 거품이 무너질 때 적어도 5,000K 에 이른다 | Lohse, Schmitz, Versluis (2001). Snapping shrimp make flashing bubbles. *Nature* 413, 477–478. [doi](https://doi.org/10.1038/35097152) **(초록)** |
+| 딱총새우 무리의 소리가 2차 대전의 잠수함 탐지를 방해했다. 몸길이는 5cm 쯤이다 | [Scientific American](https://www.scientificamerican.com/article/snapping-shrimp/), [DOSITS](https://dosits.org/galleries/audio-gallery/marine-invertebrates/snapping-shrimp/) |
+| 문어는 거듭할수록 병을 여는 데 실패가 줄고 빨라진다 | Fiorito, von Planta, Scotto (1990). Problem solving ability of *Octopus vulgaris* Lamarck. *Behavioral and Neural Biology* 53(2), 217–230. [doi](https://doi.org/10.1016/0163-1047(90)90441-8) **(초록)** |
+| 문어는 배운 것을 닷새 뒤에도 해낸다 | Fiorito, Scotto (1992). Observational learning in *Octopus vulgaris*. *Science* 256, 545–547. [doi](https://doi.org/10.1126/science.256.5056.545) **(초록)** |
+| 닭새우는 더듬이 밑동을 문질러 바이올린 활처럼 붙었다 미끄러지며 소리를 낸다 | Patek (2001). Spiny lobsters stick and slip to make sound. *Nature* 411, 153–154. [기사](https://sciencedaily.com/releases/2001/05/010511072735.htm) **(인용)** |
+| 미드십맨피시 수컷은 짝을 부르려고 밤새 허밍한다. 다 자라면 38cm 에서 46cm 다 | [NOAA](https://sanctuaries.noaa.gov/news/mar21/calling-fish.html), [DOSITS](https://dosits.org/galleries/audio-gallery/fishes/plainfin-midshipman), [FishBase](https://www.fishbase.se/summary/porichthys-notatus), [GBIF](https://gbif.org/species/191883528) |
+| 민어는 부레를 울려 소리를 내고, 어부들은 그 울음소리로 민어 떼를 찾았다 | [코메디닷컴](https://kormedi.com/1219799/) |
+| 오래 연습한 바다사자가 사람만큼, 때로는 사람보다 정확히 박자를 맞춘다 | Cook, Hood, Rouse, Reichmuth (2025). Sensorimotor synchronization to rhythm in an experienced sea lion rivals that of humans. *Scientific Reports* 15, 12125. [doi](https://doi.org/10.1038/s41598-025-95279-1) **(초록)** |
+| 큰돌고래는 저마다 다른 휘파람을 쓰고, 20년 넘게 떨어져 있던 동료의 휘파람을 알아듣는다 | Bruck (2013). Decades-long social memory in bottlenose dolphins. *Proceedings of the Royal Society B* 280, 20131726. [기사](https://news.uchicago.edu/story/dolphins-keep-lifelong-social-memories-longest-non-human-species) **(인용)** |
+| 범고래는 무리마다 다른 소리를 새끼에게 물려준다. 최상위 포식자다 | [NOAA](https://www.fisheries.noaa.gov/species/killer-whale) |
+| 혹등고래의 새 노래가 남태평양의 무리에서 무리로 번진다 | Garland 외 (2011). Dynamic horizontal cultural transmission of humpback whale song at the ocean basin scale. *Current Biology* 21(8), 687–691. [기사](https://news.uq.edu.au/2011-04-15-humpback-whales-spread-songs-across-pacific) **(인용)** |
+| 향유고래의 소리는 동물이 내는 것 가운데 가장 크다 | [기네스 세계 기록](https://www.guinnessworldrecords.com/world-records/70669-loudest-animal-sound) |
+| 향유고래가 주고받는 딸깍 소리의 길이 변화를 루바토, 덧붙는 딸깍을 꾸밈음이라 부른다 | Sharma 외 (2024). Contextual and combinatorial structure in sperm whale vocalisations. *Nature Communications* 15, 3617. [먼저 나온 판](https://www.biorxiv.org/content/10.1101/2023.12.06.570484v1.full) |
+| 대왕고래보다 무거운 동물은 화석에서도 확인되지 않았다 | Motani, Pyenson (2024). Downsizing a heavyweight. *PeerJ* 12, e16978. [본문](https://pmc.ncbi.nlm.nih.gov/articles/PMC10909350), [런던 자연사박물관](https://nhm.ac.uk/bluewhale/ocean/record-breaker) |
+| 대왕고래는 사람이 듣기 어려울 만큼 낮은 소리를 낸다 | [DOSITS](https://dosits.org/galleries/audio-gallery/marine-mammals/baleen-whales/blue-whale/) |
+
 ## 맞춰 본 자료
 
 추천의 기준과 음을 놓는 높이를 정할 때 이 곡들을 재어 보았다. **곡은 앱에도 저장소에도 넣지 않았고, 재서 나온 수만 쓴다.**
@@ -328,6 +368,8 @@
 - **Two Pages 의 해.** 글래스의 공식 목록은 1968년이고 Hutchinson 의 교재는 1969년이다. 공식 목록을 따랐다.
 - **Kashmir 의 박자.** 리프를 3/4 로 적는 사람도, 6/8 이나 6/4 로 적는 사람도 있다. 셋씩 묶인다는 데는 모두 같다.
 - **차이콥스키의 피아노 협주곡 1번.** 두껍게 겹친 화음은 고친 판의 것이고, 처음 판에서는 펼쳐 쳤다.
+- **문어의 시행착오.** 거듭할수록 나아진 것은 쟀지만, 논문은 시행착오로 배운 것인지 자극과 반응이 이어진 것인지는 가리지
+  못했다.
 
 ## 읽어 보았지만 화면의 말에는 쓰지 않은 것
 

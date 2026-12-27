@@ -13,4 +13,6 @@ data class RestorePreview(
     val notRestorableCount: Int,
     /** 기기 곡을 하나도 잇지 못했을 때까지 넣은 최대치. */
     val estimatedDownloadBytes: Long,
+    /** 뮤직랩에서 답한 문제. 곡과 달리 이미 이 기기에 있는 것도 센다. */
+    val answeredQuestionCount: Int,
 )

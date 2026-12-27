@@ -29,7 +29,7 @@
 |---|---|
 | `DECISIONS.md` | 되돌리기 어렵고 여러 기능에 퍼지는 결정 |
 | `ui-rationale.md` | 화면을 가로지르는 배치·제스처·파괴적 동작 원칙 |
-| `music-theory-sources.md` | 화음과 멜로디 기능이 근거로 삼은 연구·통계·문헌·자료의 출처 |
+| `music-theory-sources.md` | 기능과 화면의 글이 근거로 삼은 연구·통계·문헌·자료의 출처 |
 | `features/<기능>.md` | 지금 있는 기능 하나 |
 | `experiments/<기능>.md` | 지금 없는 기능 하나 |
 

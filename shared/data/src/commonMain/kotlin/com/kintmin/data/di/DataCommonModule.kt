@@ -37,6 +37,10 @@ import com.kintmin.domain.backup.repository.BackupRepository
 import com.kintmin.domain.chord_studio.repository.ChordStudioRepository
 import com.kintmin.domain.device_transfer.repository.DataMigrationRepository
 import com.kintmin.domain.device.repository.DeviceStatusRepository
+import com.kintmin.domain.ear_training.repository.AnsweredQuestionRepository
+import com.kintmin.domain.ear_training.repository.CustomPracticeRepository
+import com.kintmin.domain.ear_training.repository.EarnedBadgeRepository
+import com.kintmin.domain.ear_training.repository.PassedTrainingRepository
 import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.karaoke_number.repository.KaraokeNumberRepository
 import com.kintmin.domain.karaoke_pitch.repository.KaraokePitchRepository
@@ -91,19 +95,25 @@ val dataCommonModule: Module = module {
     single { get<JellyTubeDatabase>().audioEditProjectDao() }
     single { get<JellyTubeDatabase>().karaokePitchDao() }
     single { get<JellyTubeDatabase>().melodyProjectDao() }
+    single { get<JellyTubeDatabase>().earTrainingRecordDao() }
+    single { get<JellyTubeDatabase>().customPracticeDao() }
     single { get<JellyTubeDatabase>().thumbnailEditProjectDao() }
     singleOf(::AudioMediaFacade)
 
+    singleOf(::AnsweredQuestionRepositoryImpl) bind AnsweredQuestionRepository::class
     singleOf(::AppLogRepositoryImpl) bind AppLogRepository::class
     singleOf(::SentryAppLog) bind AppLog::class
     single<ListeningModeRepository> { ListeningModeRepositoryImpl(get(), get()) }
     singleOf(::AudioEditRepositoryImpl) bind AudioEditRepository::class
     singleOf(::AudioMediaRepositoryImpl) bind AudioMediaRepository::class
+    singleOf(::PassedTrainingRepositoryImpl) bind PassedTrainingRepository::class
     singleOf(::PlaybackRepositoryImpl) bind PlaybackRepository::class
     singleOf(::AudioTrackRepositoryImpl) bind AudioTrackRepository::class
     singleOf(::BackupRepositoryImpl) bind BackupRepository::class
+    singleOf(::CustomPracticeRepositoryImpl) bind CustomPracticeRepository::class
     singleOf(::DataMigrationRepositoryImpl) bind DataMigrationRepository::class
     singleOf(::DeviceStatusRepositoryImpl) bind DeviceStatusRepository::class
+    singleOf(::EarnedBadgeRepositoryImpl) bind EarnedBadgeRepository::class
     singleOf(::ListenHistoryRepositoryImpl) bind ListenHistoryRepository::class
     singleOf(::LyricsRepositoryImpl) bind LyricsRepository::class
     singleOf(::LyricsTranslationRepositoryImpl) bind LyricsTranslationRepository::class

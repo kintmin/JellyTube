@@ -39,7 +39,7 @@ private fun EarTestLine.playAsked(midis: List<Int>) {
 fun PitchQuestion.soundOfKey(key: Int): MelodyScore = earTestSoundOf { play(listOf(midiOf(key)), beats = 2) }.score
 
 /** 정답에서 음계를 밟아 가까운 으뜸음까지. 위아래가 갈리는 넷째 음과 다섯째 음 사이가 음계의 가운데다. */
-private fun PitchQuestion.walkToTonic(): List<Int> {
+internal fun PitchQuestion.walkToTonic(): List<Int> {
     val fromTonic = (midis.first() - tonicMidi).mod(SEMITONES_PER_OCTAVE)
     val scale = if (fromTonic in tonality.scale.pitchClasses) tonality.scale else tonality.leadingScale
     val degree = scale.degrees.indexOfFirst { it.semitones == fromTonic }

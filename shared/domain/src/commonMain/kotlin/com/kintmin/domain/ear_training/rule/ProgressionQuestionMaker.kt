@@ -72,25 +72,35 @@ private val Tonality.firstChords: List<ProgressionChord>
 /** [level] 에서 고를 수 있는 화음. 으뜸화음부터 근음이 높아지는 차례다. */
 fun Tonality.progressionChords(level: EarTestLevel): List<ProgressionChord> = nextChords.keys.filter { it.level <= level }
 
-/** 앞 문제 [previous] 와 으뜸음의 높이도 진행도 다르고, [level] 에서 새로 나온 화음이 든 다음 문제. */
+/** [level] 에서 새로 나온 화음이 하나는 든 다음 문제. */
 fun nextProgressionQuestion(
     level: EarTestLevel,
     tonality: Tonality,
     previous: ProgressionQuestion?,
     random: Random = Random,
 ): ProgressionQuestion {
+    val (added, known) = tonality.progressionChords(level).partition { it.level == level }
+    return nextProgressionQuestion(tonality, known, added, previous, random)
+}
+
+/** 앞 문제 [previous] 와 으뜸음의 높이도 진행도 다르고, [known] 과 [added] 로만 이어지며 [added] 가 하나는 든 다음 문제. */
+fun nextProgressionQuestion(
+    tonality: Tonality,
+    known: List<ProgressionChord>,
+    added: List<ProgressionChord>,
+    previous: ProgressionQuestion?,
+    random: Random = Random,
+): ProgressionQuestion {
     val tonicMidi = DO_RANGE.filter { it != previous?.tonicMidi }.random(random)
-    val answer = generateSequence { randomProgression(level, tonality, random) }
-        .first { chords -> chords != previous?.answer && chords.any { it.level == level } }
+    val answer = generateSequence { randomProgression(tonality, known + added, random) }
+        .first { chords -> chords != previous?.answer && chords.any { it in added } }
     return ProgressionQuestion(tonality, tonicMidi, answer, voicingsOf(tonicMidi, answer.map { it.tones }))
 }
 
-private fun randomProgression(level: EarTestLevel, tonality: Tonality, random: Random): List<ProgressionChord> {
-    val chords = tonality.progressionChords(level)
-    return generateSequence(tonality.firstChords.filter { it in chords }.random(random)) { chord ->
+private fun randomProgression(tonality: Tonality, chords: List<ProgressionChord>, random: Random): List<ProgressionChord> =
+    generateSequence(tonality.firstChords.filter { it in chords }.random(random)) { chord ->
         tonality.nextChords.getValue(chord).filter { it in chords }.random(random)
     }.take(PROGRESSION_LENGTH).toList()
-}
 
 /** 7화음은 베이스가 내는 근음을 위에서 뺀다. 위는 늘 세 음이라 소리의 두께로 7화음을 알아챌 수 없다. */
 internal val ProgressionChord.tones: ChordTones

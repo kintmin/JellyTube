@@ -1,6 +1,8 @@
 package com.kintmin.domain.ear_training.rule
 
+import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.domain.ear_training.model.EarTestLevel
+import com.kintmin.domain.ear_training.model.LessonQuestions
 import com.kintmin.domain.ear_training.model.ProgressionChord
 import com.kintmin.domain.ear_training.model.ProgressionQuestion
 import com.kintmin.domain.ear_training.model.Tonality
@@ -49,6 +51,19 @@ class ProgressionQuestionTest {
     }
 
     @Test
+    fun `화음 진행 과는 배운 화음과 새 화음만 모두 나오고 문제마다 새 화음이 하나는 든다`() {
+        EarLesson.entries.map { it.questions }.filterIsInstance<LessonQuestions.Progressions>().forEach { lesson ->
+            val random = Random(1)
+            val answers = List(1_000) {
+                nextProgressionQuestion(lesson.tonality, lesson.known, lesson.added, previous = null, random).answer
+            }
+
+            assertEquals((lesson.known + lesson.added).toSet(), answers.flatten().toSet())
+            assertTrue(answers.all { chords -> chords.any { it in lesson.added } })
+        }
+    }
+
+    @Test
     fun `한 조의 보기에 맨 아래 음과 구성음이 모두 같은 화음은 없다`() {
         Tonality.entries.forEach { tonality ->
             val sounds = tonality.progressionChords(EarTestLevel.ADVANCED).map { it.bass to it.pitchClasses }
@@ -90,6 +105,23 @@ class ProgressionQuestionTest {
                 assertNotEquals(previous.tonicMidi, next.tonicMidi)
                 assertNotEquals(previous.answer, next.answer)
             }
+        }
+    }
+
+    @Test
+    fun `견줘 듣는 소리는 고른 진행 다음에 문제에서 울린 진행이 이어진다`() {
+        val random = Random(1)
+        allQuestions.shuffled(random).take(200).forEach { question ->
+            val chosen = List(PROGRESSION_LENGTH) { question.tonality.progressionChords(EarTestLevel.ADVANCED).random(random) }
+            val sound = question.soundOfComparison(chosen)
+            val chords = sound.score.layers.filterIsInstance<MelodyNoteLayer>().single().notes
+                .groupBy { it.startTick }.toSortedMap().values.map { notes -> notes.map { it.midi } }
+
+            assertEquals(question.voicings, chords.takeLast(PROGRESSION_LENGTH))
+            assertEquals(
+                chosen.map { it.pitchClasses },
+                chords.take(PROGRESSION_LENGTH).map { midis -> midis.map { (it - question.tonicMidi).mod(SEMITONES_PER_OCTAVE) }.toSet() },
+            )
         }
     }
 

@@ -27,7 +27,7 @@
 
 	<!-- 꾸민 썸네일을 사진 앱에 저장한다. 이 설명이 없으면 권한을 묻는 순간 앱이 죽는다. -->
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>편집한 썸네일을 사진 앱에 저장합니다.</string>
+	<string>편집한 썸네일과 공유할 그림을 사진 앱에 저장합니다.</string>
 
 	<!--
 	  데이터 이전: 같은 Wi-Fi 의 다른 기기를 Bonjour 로 찾는다. PC 수신: 이 기기를 Bonjour 로 광고한다.

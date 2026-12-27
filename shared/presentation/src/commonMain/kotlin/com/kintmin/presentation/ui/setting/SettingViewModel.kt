@@ -164,7 +164,7 @@ class SettingViewModel constructor(
             val result = registerBackupFolderUseCase(folder, Clock.System.now().toEpochMilliseconds())
             val message = when {
                 result.getOrNull() == BackupOutcome.WRITTEN -> "백업했습니다. 이제 하루 한 번 이 폴더에 백업합니다."
-                result.isSuccess -> "백업 폴더를 지정했습니다. 음원이 생기면 백업합니다."
+                result.isSuccess -> "백업 폴더를 지정했습니다. 음원이나 뮤직랩 기록이 생기면 백업합니다."
                 else -> "백업 폴더를 지정했지만 백업하지 못했습니다."
             }
             eventChannel.send(SettingEvent.ShowToast(message))

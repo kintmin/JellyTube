@@ -19,6 +19,12 @@ sealed interface EarTestStep {
     data class Note(val order: Int) : EarTestStep
 
     data class Melody(val order: Int) : EarTestStep
+
+    /** 계이름 [key] 의 음. 답을 알려 주므로 문제에는 두지 않는다. */
+    data class Key(val key: Int) : EarTestStep
+
+    /** [index] 번째 보기의 소리. [Key] 처럼 문제에는 두지 않는다. */
+    data class Choice(val index: Int) : EarTestStep
 }
 
 /** [startTick] 부터 울리는 것. 쉬는 동안이면 [step] 이 null 이다. */

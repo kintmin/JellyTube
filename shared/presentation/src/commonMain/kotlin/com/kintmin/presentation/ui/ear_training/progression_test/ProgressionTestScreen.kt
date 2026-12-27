@@ -32,7 +32,7 @@ import com.kintmin.presentation.ui.ear_training.common.tonicTitleIn
 import com.kintmin.presentation.ui.ear_training.label
 import org.koin.compose.viewmodel.koinViewModel
 
-private val CHORD_MIN_WIDTH = 64.dp
+internal val CHORD_MIN_WIDTH = 64.dp
 
 @Composable
 fun ProgressionTestScreen(navigateToBack: () -> Unit) {
@@ -90,7 +90,7 @@ fun ProgressionTestScreen(
     )
 }
 
-private val ProgressionTestUiState.steps: ListeningSteps
+internal val ProgressionTestUiState.steps: ListeningSteps
     get() = ListeningSteps(
         labels = listOf(TONIC_CHORDS_LABEL, question.tonality.tonicName, "문제"),
         current = when (questionStep) {
@@ -101,14 +101,14 @@ private val ProgressionTestUiState.steps: ListeningSteps
         },
     )
 
-private val ProgressionTestUiState.statusTitle: String
+internal val ProgressionTestUiState.statusTitle: String
     get() = when (phase) {
         Phase.READY -> "화음의 자리를 들어 보세요"
         Phase.ANSWERING -> tonicTitleIn(question.tonality) ?: "어떤 화음으로 이어졌나요?"
         Phase.GRADED -> if (isCorrect) "정답입니다" else "틀렸습니다"
     }
 
-private val ProgressionTestUiState.statusDescription: String
+internal val ProgressionTestUiState.statusDescription: String
     get() = when (phase) {
         Phase.READY ->
             "${question.tonality.tonicName}를 듣고, 이어지는 화음 ${PROGRESSION_LENGTH}개가 그 조의 몇 번째 화음인지 맞힙니다. " +

@@ -7,6 +7,8 @@ import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
 import com.kintmin.data.local_db.dao.AudioEditProjectDao
 import com.kintmin.data.local_db.dao.AudioMediaDao
+import com.kintmin.data.local_db.dao.CustomPracticeDao
+import com.kintmin.data.local_db.dao.EarTrainingRecordDao
 import com.kintmin.data.local_db.dao.KaraokePitchDao
 import com.kintmin.data.local_db.dao.ListenEventDao
 import com.kintmin.data.local_db.dao.MelodyProjectDao
@@ -28,9 +30,13 @@ import com.kintmin.data.local_db.model.*
         KaraokePitchEntity::class,
         ListenEventEntity::class,
         MelodyProjectEntity::class,
+        AnsweredQuestionEntity::class,
+        PassedTrainingEntity::class,
+        EarnedBadgeEntity::class,
+        CustomPracticeEntity::class,
     ],
     exportSchema = true,
-    version = 16,
+    version = 20,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -62,6 +68,15 @@ import com.kintmin.data.local_db.model.*
         AutoMigration(from = 14, to = 15),
         // 15 -> 16: 멜로디 프로젝트를 담는 MELODY_PROJECT 테이블 추가(완성한 곡 삭제 시 SET NULL)
         AutoMigration(from = 15, to = 16),
+        // 16 -> 17: 뮤직랩에서 답한 문제를 담는 ANSWERED_QUESTION 테이블 추가
+        AutoMigration(from = 16, to = 17),
+        // 17 -> 18: 기준을 넘긴 트레이닝을 담는 PASSED_TRAINING 테이블 추가
+        AutoMigration(from = 17, to = 18),
+        // 18 -> 19: 뮤직랩에서 받은 뱃지를 담는 EARNED_BADGE 테이블 추가
+        AutoMigration(from = 18, to = 19),
+        // 19 -> 20: 직접 만든 연습을 담는 CUSTOM_PRACTICE 테이블 추가. 그 연습에서 답한 문제는 과가 없으므로 ANSWERED_QUESTION 의
+        //  lesson 을 nullable 로 바꿔 테이블을 다시 만들고 soundKind 컬럼(nullable)을 더한다.
+        AutoMigration(from = 19, to = 20),
     ],
 )
 @ConstructedBy(JellyTubeDatabaseConstructor::class)
@@ -76,6 +91,8 @@ abstract class JellyTubeDatabase : RoomDatabase() {
     abstract fun thumbnailEditProjectDao(): ThumbnailEditProjectDao
     abstract fun karaokePitchDao(): KaraokePitchDao
     abstract fun melodyProjectDao(): MelodyProjectDao
+    abstract fun earTrainingRecordDao(): EarTrainingRecordDao
+    abstract fun customPracticeDao(): CustomPracticeDao
 
     companion object {
 

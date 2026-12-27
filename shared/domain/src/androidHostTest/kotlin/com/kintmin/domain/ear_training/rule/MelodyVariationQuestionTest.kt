@@ -71,6 +71,16 @@ class MelodyVariationQuestionTest {
     }
 
     @Test
+    fun `답을 정해 주면 그 답만 모두 나온다`() {
+        val answers = listOf(setOf(MelodyVariation.SAME), setOf(MelodyVariation.INVERTED))
+        val random = Random(1)
+
+        val questions = List(100) { nextMelodyVariationQuestion(answers, previous = null, random) }
+
+        assertEquals(answers.toSet(), questions.map { it.answer }.toSet())
+    }
+
+    @Test
     fun `들린 두 멜로디를 견주면 답과 똑같은 것만 바뀌어 있다`() {
         questions.values.flatten().forEach { question ->
             val (from, to) = question.melodiesIn(question.soundOf(EarTestPart.WHOLE).score)

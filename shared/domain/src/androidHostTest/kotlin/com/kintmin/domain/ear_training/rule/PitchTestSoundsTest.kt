@@ -66,6 +66,19 @@ class PitchTestSoundsTest {
     }
 
     @Test
+    fun `견줘 듣는 소리는 고른 음 다음에 정답에서 으뜸음까지 이어지고 여러 음이면 펼친 뒤 함께 울린다`() {
+        val note = PitchQuestion(PitchTest.RELATIVE_NOTE, doMidi = 60, midis = listOf(65)).soundOfComparison(chosen = setOf(7))
+        val chord = PitchQuestion(PitchTest.RELATIVE_CHORD, doMidi = 60, midis = listOf(60, 65, 69))
+            .soundOfComparison(chosen = setOf(9, 5, 2))
+
+        assertEquals(listOf(67, 65, 64, 62, 60), note.score.notes.map { it.midi })
+        assertEquals(
+            listOf(listOf(62, 65, 69), listOf(60), listOf(65), listOf(69), listOf(60, 65, 69)),
+            chord.score.notes.groupBy { it.startTick }.toSortedMap().values.map { midis -> midis.map { it.midi } },
+        )
+    }
+
+    @Test
     fun `정답인 건반은 문제에서 울린 높이로 들린다`() {
         val question = PitchQuestion(PitchTest.ABSOLUTE_CHORD, doMidi = 60, midis = listOf(69, 72, 76))
 

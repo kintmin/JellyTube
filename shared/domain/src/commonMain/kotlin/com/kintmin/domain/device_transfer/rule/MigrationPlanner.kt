@@ -201,6 +201,10 @@ object MigrationPlanner {
                     isSecret = event.isSecret,
                 )
             },
+            answeredQuestions = source.answeredQuestions,
+            passedTrainings = source.passedTrainings,
+            earnedBadges = source.earnedBadges,
+            customPractices = source.customPractices,
             keepsOriginalTime = keepsOriginalTime,
         )
     }

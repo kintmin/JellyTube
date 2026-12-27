@@ -54,24 +54,33 @@ private val Tonality.chordsBeforeHalf: List<ProgressionChord>
 val EarTestLevel.cadences: List<Cadence>
     get() = Cadence.entries.filter { it.level <= this }
 
-/** 앞 문제 [previous] 와 으뜸음의 높이가 다른 다음 문제. 끝맺음까지 다르게 하면 둘 중 하나를 고르는 초급은 듣지 않고도 맞힌다. */
+/**
+ * 앞 문제 [previous] 와 으뜸음의 높이가 다른 다음 문제. 답은 [choices] 에서만 나온다. 끝맺음까지 다르게 하면 둘 중 하나를 고를 때
+ * 듣지 않고도 맞힌다.
+ */
 fun nextCadenceQuestion(
     level: EarTestLevel,
     tonality: Tonality,
     previous: CadenceQuestion?,
     random: Random = Random,
+    choices: List<Cadence> = level.cadences,
 ): CadenceQuestion {
     val tonicMidi = DO_RANGE.filter { it != previous?.tonicMidi }.random(random)
     val opening = tonality.openings.random(random)
     val beforeHalf = tonality.chordsBeforeHalf.filter { it != opening.last() }.random(random)
     val startsHigh = random.nextBoolean()
-    // 가장 높은 끝음이 한 끝맺음에서만 나오면 그 음만 외워 맞힌다. 초급은 으뜸음으로 돌아오는 끝도 반마침과 같은 음으로 끝낸다.
+    // 가장 높은 끝음이 한 끝맺음에서만 나오면 그 음만 외워 맞힌다. 반마침과 거짓마침은 끝음이 하나로 정해져 있어, 그 하나와만 견줄
+    // 때는 으뜸음으로 돌아오는 끝도 같은 음으로 끝낸다.
     val third = tonality.scale.degrees[2].semitones
-    val tonicTop = if (level == EarTestLevel.BEGINNER) FIFTH else listOf(third, FIFTH).random(random)
+    val tonicTop = when {
+        Cadence.DECEPTIVE !in choices && Cadence.HALF in choices -> FIFTH
+        Cadence.HALF !in choices && Cadence.DECEPTIVE in choices -> third
+        else -> listOf(third, FIFTH).random(random)
+    }
     return CadenceQuestion(
         tonality = tonality,
         tonicMidi = tonicMidi,
-        answer = level.cadences.random(random),
+        answer = choices.random(random),
         phrases = Cadence.entries.associateWith { cadence ->
             val chords = opening + cadence.chords(tonality, beforeHalf)
             val lastTop = when (cadence) {
@@ -83,6 +92,37 @@ fun nextCadenceQuestion(
         },
     )
 }
+
+/**
+ * 장조의 으뜸화음에서 시작하는 세 화음의 끝맺음. 앞 문제 [previous] 와 으뜸음의 높이가 다르다. 가장 높은 끝음은 [choices] 의
+ * 끝맺음마다 같아, 그 음만 듣고 고를 수 없다. 그래서 끝 화음에 함께 든 음이 없는 반마침과 거짓마침은 같이 넘길 수 없다.
+ */
+fun nextThreeChordCadenceQuestion(
+    choices: List<Cadence>,
+    previous: CadenceQuestion?,
+    random: Random = Random,
+): CadenceQuestion {
+    val tonicMidi = DO_RANGE.filter { it != previous?.tonicMidi }.random(random)
+    val startsHigh = random.nextBoolean()
+    val third = Tonality.MAJOR.scale.degrees[2].semitones
+    val lastTop = when {
+        Cadence.HALF in choices -> FIFTH
+        Cadence.DECEPTIVE in choices -> third
+        else -> listOf(third, FIFTH).random(random)
+    }
+    return CadenceQuestion(
+        tonality = Tonality.MAJOR,
+        tonicMidi = tonicMidi,
+        answer = choices.random(random),
+        phrases = choices.associateWith { cadence ->
+            val chords = cadence.threeChords
+            CadencePhrase(chords, voicingsOf(tonicMidi, chords.map { it.tones }, startsHigh, lastTop))
+        },
+    )
+}
+
+/** 장조의 으뜸화음에서 시작해 이 끝맺음으로 끝나는 세 화음. */
+val Cadence.threeChords: List<ProgressionChord> get() = listOf(ONE) + chords(Tonality.MAJOR, beforeHalf = FOUR)
 
 private fun Cadence.chords(tonality: Tonality, beforeHalf: ProgressionChord): List<ProgressionChord> {
     val isMinor = tonality == Tonality.MINOR

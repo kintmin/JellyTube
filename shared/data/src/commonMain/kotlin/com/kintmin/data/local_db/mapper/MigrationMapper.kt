@@ -1,18 +1,26 @@
 package com.kintmin.data.local_db.mapper
 
 import com.kintmin.data.file_share.toListenStartReason
+import com.kintmin.data.local_db.model.AnsweredQuestionEntity
 import com.kintmin.data.local_db.model.AudioEditProjectEntity
 import com.kintmin.data.local_db.model.AudioMediaEntity
+import com.kintmin.data.local_db.model.CustomPracticeEntity
+import com.kintmin.data.local_db.model.EarnedBadgeEntity
 import com.kintmin.data.local_db.model.KaraokePitchEntity
 import com.kintmin.data.local_db.model.ListenEventEntity
+import com.kintmin.data.local_db.model.PassedTrainingEntity
 import com.kintmin.data.local_db.model.PlaylistEntity
 import com.kintmin.data.local_db.model.PlaylistTrackEntity
 import com.kintmin.data.local_db.model.StepEntity
+import com.kintmin.domain.device_transfer.model.MigrationAnsweredQuestion
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
+import com.kintmin.domain.device_transfer.model.MigrationCustomPractice
+import com.kintmin.domain.device_transfer.model.MigrationEarnedBadge
 import com.kintmin.domain.device_transfer.model.MigrationEditProject
 import com.kintmin.domain.device_transfer.model.MigrationKaraokePitch
 import com.kintmin.domain.device_transfer.model.MigrationListenEvent
+import com.kintmin.domain.device_transfer.model.MigrationPassedTraining
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
 import com.kintmin.domain.device_transfer.model.MigrationStep
 import com.kintmin.domain.device_transfer.model.MigrationTrack
@@ -66,6 +74,32 @@ internal fun ListenEventEntity.toMigration() = MigrationListenEvent(
     listenedMillis = listenedMs,
     startReason = startReason.toListenStartReason(),
     isSecret = isSecret,
+)
+
+internal fun AnsweredQuestionEntity.toMigration() = MigrationAnsweredQuestion(
+    answeredAtMillis = answeredAt,
+    sessionStartedAtMillis = sessionStartedAt,
+    mode = mode,
+    lesson = lesson,
+    choices = choices,
+    answer = answer,
+    chosen = chosen,
+    elapsedMillis = elapsedMs,
+    soundKind = soundKind,
+)
+
+internal fun PassedTrainingEntity.toMigration() = MigrationPassedTraining(passedAt, mode, lesson, choices)
+
+internal fun EarnedBadgeEntity.toMigration() = MigrationEarnedBadge(achievement, level, earnedAt)
+
+internal fun CustomPracticeEntity.toMigration() = MigrationCustomPractice(
+    createdAtMillis = createdAt,
+    name = name,
+    soundKind = soundKind,
+    choices = choices,
+    level = level,
+    listenLimit = listenLimit,
+    questionCount = questionCount,
 )
 
 internal fun AudioEditProjectEntity.toMigration() = MigrationEditProject(

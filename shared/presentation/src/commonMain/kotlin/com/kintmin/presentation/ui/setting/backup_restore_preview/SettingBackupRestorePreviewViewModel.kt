@@ -167,6 +167,7 @@ class SettingBackupRestorePreviewViewModel(
                 restore = RestorePhase.Finished(
                     newAudioMediaCount = summary.newAudioMediaCount,
                     newPlaylistCount = summary.newPlaylistCount,
+                    answeredQuestionCount = pendingBackup?.snapshot?.answeredQuestions?.size ?: 0,
                     failures = summary.failures.map { it.toItem() },
                 ),
                 stages = state.stages.map {
@@ -240,6 +241,7 @@ class SettingBackupRestorePreviewViewModel(
         deviceAudioRedownloadableCount = deviceAudioRedownloadableCount,
         notRestorableCount = notRestorableCount,
         estimatedMegabytes = estimatedDownloadBytes / MEGABYTE,
+        answeredQuestionCount = answeredQuestionCount,
     )
 
     private fun MigrationProgress.toStageItem() = DataMigrationStageItem(

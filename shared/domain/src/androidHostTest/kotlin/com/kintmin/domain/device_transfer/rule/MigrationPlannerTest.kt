@@ -1,12 +1,16 @@
 package com.kintmin.domain.device_transfer.rule
 
+import com.kintmin.domain.device_transfer.model.MigrationAnsweredQuestion
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationChoice
+import com.kintmin.domain.device_transfer.model.MigrationCustomPractice
 import com.kintmin.domain.device_transfer.model.MigrationEditProject
 import com.kintmin.domain.device_transfer.model.MigrationFile
 import com.kintmin.domain.device_transfer.model.MigrationFileKind
 import com.kintmin.domain.device_transfer.model.MigrationKaraokePitch
+import com.kintmin.domain.device_transfer.model.MigrationEarnedBadge
+import com.kintmin.domain.device_transfer.model.MigrationPassedTraining
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
 import com.kintmin.domain.device_transfer.model.MigrationRef.Existing
 import com.kintmin.domain.device_transfer.model.MigrationRef.Incoming
@@ -328,6 +332,29 @@ class MigrationPlannerTest {
         val plan = MigrationPlanner.plan(source, snapshot(playlists = targetSystem))
 
         assertEquals(listOf(102), plan.editProjects.map { it.audioMediaId })
+    }
+
+    @Test
+    fun `뮤직랩의 기록과 뱃지, 만든 연습은 이 앱이 모르는 것까지 모두 계획에 실린다`() {
+        val source = snapshot(playlists = sourceSystem).copy(
+            answeredQuestions = listOf(
+                MigrationAnsweredQuestion(20, 10, "ARCADE_MIX", "CHORD_TRIAD", "MAJOR,MINOR", "MAJOR", "MINOR", 1_500),
+                MigrationAnsweredQuestion(30, 10, "SOMETHING_NEW", "SOMETHING_NEW", "A,B", "A", "A", 900),
+            ),
+            passedTrainings = listOf(
+                MigrationPassedTraining(40, "LESSON", "CHORD_TRIAD", ""),
+                MigrationPassedTraining(50, "SOMETHING_NEW", "SOMETHING_NEW", "A,B"),
+            ),
+            earnedBadges = listOf(MigrationEarnedBadge("ARCADE_DEPTH", 10, 60), MigrationEarnedBadge("SOMETHING_NEW", 1, 70)),
+            customPractices = listOf(MigrationCustomPractice(80, "연습 1", "SOMETHING_NEW", "A,B", null, null, 10)),
+        )
+
+        val plan = MigrationPlanner.plan(source, snapshot(playlists = targetSystem))
+
+        assertEquals(source.answeredQuestions, plan.answeredQuestions)
+        assertEquals(source.passedTrainings, plan.passedTrainings)
+        assertEquals(source.earnedBadges, plan.earnedBadges)
+        assertEquals(source.customPractices, plan.customPractices)
     }
 
     @Test
