@@ -16,4 +16,10 @@ enum class EarTrainingMode {
 
     /** 헷갈린 두 소리만 가리기. */
     CONFUSED_PAIR,
+
+    /** 듣고 고르기 시험. */
+    CHOICE_EXAM,
+
+    /** 직접 만든 연습. */
+    CUSTOM_PRACTICE,
 }

@@ -38,6 +38,7 @@ import com.kintmin.domain.chord_studio.repository.ChordStudioRepository
 import com.kintmin.domain.device_transfer.repository.DataMigrationRepository
 import com.kintmin.domain.device.repository.DeviceStatusRepository
 import com.kintmin.domain.ear_training.repository.AnsweredQuestionRepository
+import com.kintmin.domain.ear_training.repository.CustomPracticeRepository
 import com.kintmin.domain.ear_training.repository.EarnedBadgeRepository
 import com.kintmin.domain.ear_training.repository.PassedTrainingRepository
 import com.kintmin.domain.edition.rule.EditionFeatures
@@ -95,6 +96,7 @@ val dataCommonModule: Module = module {
     single { get<JellyTubeDatabase>().karaokePitchDao() }
     single { get<JellyTubeDatabase>().melodyProjectDao() }
     single { get<JellyTubeDatabase>().earTrainingRecordDao() }
+    single { get<JellyTubeDatabase>().customPracticeDao() }
     single { get<JellyTubeDatabase>().thumbnailEditProjectDao() }
     singleOf(::AudioMediaFacade)
 
@@ -108,6 +110,7 @@ val dataCommonModule: Module = module {
     singleOf(::PlaybackRepositoryImpl) bind PlaybackRepository::class
     singleOf(::AudioTrackRepositoryImpl) bind AudioTrackRepository::class
     singleOf(::BackupRepositoryImpl) bind BackupRepository::class
+    singleOf(::CustomPracticeRepositoryImpl) bind CustomPracticeRepository::class
     singleOf(::DataMigrationRepositoryImpl) bind DataMigrationRepository::class
     singleOf(::DeviceStatusRepositoryImpl) bind DeviceStatusRepository::class
     singleOf(::EarnedBadgeRepositoryImpl) bind EarnedBadgeRepository::class

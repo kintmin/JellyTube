@@ -3,6 +3,7 @@ package com.kintmin.domain.device_transfer.rule
 import com.kintmin.domain.device_transfer.model.MigrationAnsweredQuestion
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
+import com.kintmin.domain.device_transfer.model.MigrationCustomPractice
 import com.kintmin.domain.device_transfer.model.MigrationEditProject
 import com.kintmin.domain.device_transfer.model.MigrationKaraokePitch
 import com.kintmin.domain.device_transfer.model.MigrationEarnedBadge
@@ -47,6 +48,7 @@ class MigrationScopesTest {
         ),
         passedTrainings = listOf(MigrationPassedTraining(30, "LESSON", "CHORD_TRIAD", "")),
         earnedBadges = listOf(MigrationEarnedBadge("ARCADE_DEPTH", 10, 40)),
+        customPractices = listOf(MigrationCustomPractice(50, "연습 1", "MAJOR_DEGREE", "0,4", null, null, 10)),
     )
 
     @Test
@@ -80,11 +82,11 @@ class MigrationScopesTest {
     }
 
     @Test
-    fun `뮤직랩의 기록과 뱃지는 비밀을 빼더라도 기기를 옮길 때만 따라간다`() {
-        fun MigrationSnapshot.records() = Triple(answeredQuestions, passedTrainings, earnedBadges)
+    fun `뮤직랩의 기록과 뱃지, 만든 연습은 비밀을 빼더라도 기기를 옮길 때만 따라간다`() {
+        fun MigrationSnapshot.records() = listOf(answeredQuestions, passedTrainings, earnedBadges, customPractices)
         fun recordsIn(scope: MigrationScope) = MigrationScopes.narrow(snapshot, scope).records()
         val all = snapshot.records()
-        val none = Triple(emptyList<Any>(), emptyList<Any>(), emptyList<Any>())
+        val none = all.map { emptyList<Any>() }
 
         assertEquals(all, recordsIn(MigrationScope.Everything(includesSecret = true)))
         assertEquals(all, recordsIn(MigrationScope.Everything(includesSecret = false)))

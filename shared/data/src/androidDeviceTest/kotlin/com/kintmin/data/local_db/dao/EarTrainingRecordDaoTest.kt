@@ -73,11 +73,50 @@ class EarTrainingRecordDaoTest {
         assertEquals(null, dao.getLongestHitStreakFlow(listOf("REVIEW")).first())
     }
 
-    private fun answered(at: Long, session: Long, mode: String, isCorrect: Boolean) = AnsweredQuestionEntity(
+    @Test
+    fun 직접_만든_연습은_과_없이_한_판으로_모이고_틀린_것은_오답노트에_들지_않는다() = runTest {
+        val dao = db.earTrainingRecordDao()
+        dao.insertNewAnsweredQuestions(
+            listOf(
+                answered(at = 1, session = 100, mode = "CUSTOM_PRACTICE", isCorrect = true, lesson = null),
+                answered(at = 2, session = 100, mode = "CUSTOM_PRACTICE", isCorrect = false, lesson = null),
+            ),
+        )
+
+        assertEquals(
+            listOf(AnsweredSessionDto(100, "CUSTOM_PRACTICE", lesson = null, questionCount = 2, correctCount = 1)),
+            dao.getSessionListFlow().first(),
+        )
+        assertEquals(emptyList<AnsweredQuestionEntity>(), dao.getWrongAnswerListFlow().first())
+    }
+
+    @Test
+    fun 고른_답은_그때부터_하나를_고른_것만_읽는다() = runTest {
+        val dao = db.earTrainingRecordDao()
+        val filled = answered(at = 3, session = 100, mode = "LESSON", isCorrect = false).copy(choices = "")
+        dao.insertNewAnsweredQuestions(
+            listOf(
+                answered(at = 1, session = 100, mode = "LESSON", isCorrect = true),
+                answered(at = 2, session = 100, mode = "LESSON", isCorrect = true),
+                filled,
+                answered(at = 4, session = 100, mode = "LESSON", isCorrect = false),
+            ),
+        )
+
+        assertEquals(listOf(2L, 4L), dao.getChoiceAnswerListFlow(since = 2).first().map { it.answeredAt }.sorted())
+    }
+
+    private fun answered(
+        at: Long,
+        session: Long,
+        mode: String,
+        isCorrect: Boolean,
+        lesson: String? = "CHORD_TRIAD",
+    ) = AnsweredQuestionEntity(
         answeredAt = at,
         sessionStartedAt = session,
         mode = mode,
-        lesson = "CHORD_TRIAD",
+        lesson = lesson,
         choices = "MAJOR,MINOR",
         answer = "MAJOR",
         chosen = if (isCorrect) "MAJOR" else "MINOR",

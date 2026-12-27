@@ -25,7 +25,7 @@ val LessonQuestions.choiceNames: List<String>?
     }
 
 /** 답을 [names] 로 줄인다. */
-internal fun LessonQuestions.narrowedTo(names: List<String>): LessonQuestions = when (this) {
+internal fun LessonQuestions.narrowedTo(names: Collection<String>): LessonQuestions = when (this) {
     is LessonQuestions.Intervals -> copy(choices = choices.filter { it.name in names })
     is LessonQuestions.ChordKinds -> copy(choices = choices.filter { it.name in names })
     is LessonQuestions.Cadences -> copy(choices = choices.filter { it.name in names })

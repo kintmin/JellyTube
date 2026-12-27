@@ -3,6 +3,7 @@ package com.kintmin.data.file_share
 import com.kintmin.domain.device_transfer.model.MigrationAnsweredQuestion
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
+import com.kintmin.domain.device_transfer.model.MigrationCustomPractice
 import com.kintmin.domain.device_transfer.model.MigrationDownloadSettings
 import com.kintmin.domain.device_transfer.model.MigrationEarnedBadge
 import com.kintmin.domain.device_transfer.model.MigrationEditProject
@@ -44,9 +45,14 @@ class MigrationDtoMapperTest {
             steps = listOf(MigrationStep(8, 9)),
             answeredQuestions = listOf(
                 MigrationAnsweredQuestion(20, 10, "SOMETHING_NEW", "CHORD_TRIAD", "MAJOR,MINOR", "MAJOR", "MINOR", 1_500),
+                MigrationAnsweredQuestion(30, 25, "CUSTOM_PRACTICE", null, "0,4", "0", "4", 900, soundKind = "MAJOR_DEGREE"),
             ),
             passedTrainings = listOf(MigrationPassedTraining(21, "CONFUSED_PAIR", "CHORD_TRIAD", "MAJOR,MINOR")),
             earnedBadges = listOf(MigrationEarnedBadge("SOMETHING_NEW", 10, 22)),
+            customPractices = listOf(
+                MigrationCustomPractice(23, "헷갈리는 것", "INTERVAL", "MAJOR_THIRD,PERFECT_FOURTH", "ADVANCED", 1, 10),
+                MigrationCustomPractice(24, "연습 2", "MAJOR_DEGREE", "0,4", null, null, 20),
+            ),
         ),
         files = listOf(MigrationFileEntry(MigrationFile(MigrationFileKind.AUDIO, "a.m4a"), 10)),
         downloadSettings = MigrationDownloadSettings(shouldInsertAtTop = true, playlistId = 2),

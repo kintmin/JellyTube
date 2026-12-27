@@ -3,6 +3,7 @@ package com.kintmin.data.file_share
 import com.kintmin.domain.device_transfer.model.MigrationAnsweredQuestion
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
+import com.kintmin.domain.device_transfer.model.MigrationCustomPractice
 import com.kintmin.domain.device_transfer.model.MigrationDownloadSettings
 import com.kintmin.domain.device_transfer.model.MigrationEarnedBadge
 import com.kintmin.domain.device_transfer.model.MigrationEditProject
@@ -23,6 +24,7 @@ import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.fileshare.FileShareConstants
 import com.kintmin.fileshare.MigrationAnsweredQuestionDto
 import com.kintmin.fileshare.MigrationAudioMediaDto
+import com.kintmin.fileshare.MigrationCustomPracticeDto
 import com.kintmin.fileshare.MigrationDownloadSettingsDto
 import com.kintmin.fileshare.MigrationEarnedBadgeDto
 import com.kintmin.fileshare.MigrationEditProjectDto
@@ -78,6 +80,7 @@ fun MigrationSnapshot.toDto() = MigrationSnapshotDto(
     answeredQuestions = answeredQuestions.map { it.toDto() },
     passedTrainings = passedTrainings.map { MigrationPassedTrainingDto(it.passedAtMillis, it.mode, it.lesson, it.choices) },
     earnedBadges = earnedBadges.map { MigrationEarnedBadgeDto(it.achievement, it.level, it.earnedAtMillis) },
+    customPractices = customPractices.map { it.toDto() },
 )
 
 fun MigrationSnapshotDto.toDomain() = MigrationSnapshot(
@@ -102,6 +105,7 @@ fun MigrationSnapshotDto.toDomain() = MigrationSnapshot(
     answeredQuestions = answeredQuestions.map { it.toDomain() },
     passedTrainings = passedTrainings.map { MigrationPassedTraining(it.passedAtMillis, it.mode, it.lesson, it.choices) },
     earnedBadges = earnedBadges.map { MigrationEarnedBadge(it.achievement, it.level, it.earnedAtMillis) },
+    customPractices = customPractices.map { it.toDomain() },
 )
 
 /** 모르는 값은 버리지 않고 가장 흔한 것으로 읽는다. 기록 자체(횟수·시간)가 더 중하다. */
@@ -117,6 +121,7 @@ private fun MigrationAnsweredQuestion.toDto() = MigrationAnsweredQuestionDto(
     answer = answer,
     chosen = chosen,
     elapsedMillis = elapsedMillis,
+    soundKind = soundKind,
 )
 
 private fun MigrationAnsweredQuestionDto.toDomain() = MigrationAnsweredQuestion(
@@ -128,6 +133,27 @@ private fun MigrationAnsweredQuestionDto.toDomain() = MigrationAnsweredQuestion(
     answer = answer,
     chosen = chosen,
     elapsedMillis = elapsedMillis,
+    soundKind = soundKind,
+)
+
+private fun MigrationCustomPractice.toDto() = MigrationCustomPracticeDto(
+    createdAtMillis = createdAtMillis,
+    name = name,
+    soundKind = soundKind,
+    choices = choices,
+    level = level,
+    listenLimit = listenLimit,
+    questionCount = questionCount,
+)
+
+private fun MigrationCustomPracticeDto.toDomain() = MigrationCustomPractice(
+    createdAtMillis = createdAtMillis,
+    name = name,
+    soundKind = soundKind,
+    choices = choices,
+    level = level,
+    listenLimit = listenLimit,
+    questionCount = questionCount,
 )
 
 private fun MigrationThumbnailEdit.toDto() = MigrationThumbnailEditDto(

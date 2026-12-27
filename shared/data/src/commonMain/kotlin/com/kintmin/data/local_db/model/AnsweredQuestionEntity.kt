@@ -10,11 +10,13 @@ data class AnsweredQuestionEntity(
     val sessionStartedAt: Long,
     // EarTrainingMode 의 name 문자열.
     val mode: String,
-    // EarLesson 의 name 문자열.
-    val lesson: String,
+    // EarLesson 의 name 문자열. 직접 만든 연습이면 null 이다.
+    val lesson: String?,
     // 놓였던 보기의 이름을 쉼표로 이은 것.
     val choices: String,
     val answer: String,
     val chosen: String,
     val elapsedMs: Long,
+    // SoundKind 의 name 문자열. 직접 만든 연습에만 있다. 과가 있으면 과가 말한다.
+    val soundKind: String? = null,
 )

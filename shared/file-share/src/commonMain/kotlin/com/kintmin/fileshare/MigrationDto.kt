@@ -51,6 +51,7 @@ data class MigrationSnapshotDto(
     val answeredQuestions: List<MigrationAnsweredQuestionDto> = emptyList(),
     val passedTrainings: List<MigrationPassedTrainingDto> = emptyList(),
     val earnedBadges: List<MigrationEarnedBadgeDto> = emptyList(),
+    val customPractices: List<MigrationCustomPracticeDto> = emptyList(),
 )
 
 /** [targetId] 는 곡 id 이거나 플레이리스트 id 다 — 어느 쪽인지는 담긴 목록이 가른다. */
@@ -119,11 +120,12 @@ data class MigrationAnsweredQuestionDto(
     val answeredAtMillis: Long,
     val sessionStartedAtMillis: Long,
     val mode: String,
-    val lesson: String,
+    val lesson: String? = null,
     val choices: String,
     val answer: String,
     val chosen: String,
     val elapsedMillis: Long,
+    val soundKind: String? = null,
 )
 
 /** 기준을 넘긴 트레이닝 한 판. 이름들은 받는 앱이 모르는 것이어도 그대로 저장한다. */
@@ -133,6 +135,18 @@ data class MigrationPassedTrainingDto(
     val mode: String,
     val lesson: String,
     val choices: String,
+)
+
+/** 뮤직랩에서 직접 만든 연습. 이름들은 받는 앱이 모르는 것이어도 그대로 저장한다. */
+@Serializable
+data class MigrationCustomPracticeDto(
+    val createdAtMillis: Long,
+    val name: String,
+    val soundKind: String,
+    val choices: String,
+    val level: String? = null,
+    val listenLimit: Int? = null,
+    val questionCount: Int,
 )
 
 /** 뮤직랩에서 받은 뱃지. [achievement] 는 받는 앱이 모르는 것이어도 그대로 저장한다. */

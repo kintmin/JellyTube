@@ -5,6 +5,9 @@ import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.domain.ear_training.model.EarTrainingMode
 import com.kintmin.domain.ear_training.model.EarTrainingMode.ARCADE_GAME
 import com.kintmin.domain.ear_training.model.EarTrainingMode.ARCADE_MIX
+import com.kintmin.domain.ear_training.model.EarTrainingMode.CHOICE_EXAM
+import com.kintmin.domain.ear_training.model.EarTrainingMode.CUSTOM_PRACTICE
+import com.kintmin.domain.ear_training.model.EarTrainingMode.LESSON
 import com.kintmin.domain.ear_training.model.SeaCreature
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.domain.ear_training.model.TrainingTask
@@ -24,7 +27,7 @@ import org.junit.Test
 
 class FetchSeaCreatureGrowthFlowUseCaseTest {
 
-    private fun session(mode: EarTrainingMode, lesson: EarLesson, correctCount: Int) =
+    private fun session(mode: EarTrainingMode, lesson: EarLesson?, correctCount: Int) =
         AnsweredSession(startedAtMillis = 0, mode, lesson, questionCount = correctCount, correctCount)
 
     private suspend fun growthOf(vararg sessions: AnsweredSession): SeaCreatureGrowth {
@@ -73,5 +76,14 @@ class FetchSeaCreatureGrowthFlowUseCaseTest {
         }
 
         assertTrue("$grown", grown.first() < grown.last())
+    }
+
+    @Test
+    fun `시험은 트레이닝만큼, 과가 없는 직접 만든 연습은 트레이닝의 가장 낮은 단계만큼 자란다`() = runTest {
+        suspend fun grownIn(mode: EarTrainingMode, lesson: EarLesson?) = growthOf(session(mode, lesson, correctCount = 4))
+        val (lowest, highest) = EarLesson.INTERVAL_THIRD to EarLesson.INTERVAL_TOGETHER
+
+        assertEquals(grownIn(LESSON, highest), grownIn(CHOICE_EXAM, highest))
+        assertEquals(grownIn(LESSON, lowest), grownIn(CUSTOM_PRACTICE, lesson = null))
     }
 }

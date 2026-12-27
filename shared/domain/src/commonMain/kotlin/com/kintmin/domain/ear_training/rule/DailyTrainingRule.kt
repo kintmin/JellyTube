@@ -23,7 +23,7 @@ fun dailyTasksOf(
     val doneToday = sessions.filter {
         it.questionCount >= TrainingRun.SHORT_RUN_COUNT && dateOf(it.startedAtMillis, timeZone) == today
     }
-    val reviewed = doneToday.filter { it.mode == EarTrainingMode.REVIEW }.map { it.lesson }.toSet()
+    val reviewed = doneToday.filter { it.mode == EarTrainingMode.REVIEW }.mapNotNull { it.lesson }.toSet()
     val reviews = progresses.entries
         .filter { (lesson, progress) -> progress.isReviewDue && lesson !in reviewed }
         .sortedBy { it.value.daysUntilReview }

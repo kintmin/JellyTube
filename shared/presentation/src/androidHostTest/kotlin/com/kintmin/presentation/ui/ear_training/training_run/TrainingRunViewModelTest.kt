@@ -4,8 +4,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.ear_training.model.Achievement
-import com.kintmin.domain.ear_training.model.AnsweredQuestion
-import com.kintmin.domain.ear_training.model.AnsweredSession
 import com.kintmin.domain.ear_training.model.Badge
 import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.domain.ear_training.model.EarTrainingMode
@@ -14,8 +12,6 @@ import com.kintmin.domain.ear_training.model.MelodyDictationQuestion
 import com.kintmin.domain.ear_training.model.PassedTraining
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.domain.ear_training.model.TrainingTask
-import com.kintmin.domain.ear_training.model.WrongAnswer
-import com.kintmin.domain.ear_training.repository.AnsweredQuestionRepository
 import com.kintmin.domain.ear_training.repository.EarnedBadgeRepository
 import com.kintmin.domain.ear_training.repository.PassedTrainingRepository
 import com.kintmin.domain.ear_training.rule.TrainingRun
@@ -29,6 +25,7 @@ import com.kintmin.domain.ear_training.usecase.FetchTrainingFlowUseCase
 import com.kintmin.domain.ear_training.usecase.RecordAnsweredQuestionUseCase
 import com.kintmin.domain.ear_training.usecase.RecordPassedTrainingUseCase
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
+import com.kintmin.presentation.ui.ear_training.common.FakeAnsweredQuestionRepository
 import com.kintmin.presentation.ui.ear_training.common.VirtualMelodyPlayer
 import com.kintmin.presentation.ui.ear_training.melody_dictation_test.MelodyDictationTestIntent
 import com.kintmin.presentation.ui.ear_training.training_run.navigation.TrainingRunScreenRoute
@@ -42,8 +39,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -67,7 +62,7 @@ class TrainingRunViewModelTest {
 
     private val dispatcher = UnconfinedTestDispatcher()
     private val melodyPlayer = VirtualMelodyPlayer(dispatcher.scheduler)
-    private val questionRepository = FakeAnsweredQuestionRepository()
+    private val questionRepository = FakeAnsweredQuestionRepository(SAVING_MS)
     private val passedRepository = FakePassedTrainingRepository()
     private val earnedBadges = MutableStateFlow(emptyList<EarnedBadge>())
     private val earnedBadgeRepository = mockk<EarnedBadgeRepository> { every { getEarnedBadgeListFlow() } returns earnedBadges }
@@ -340,34 +335,6 @@ class TrainingRunViewModelTest {
         }
 
         assertEquals(listOf(TrainingTask.Lesson(EarLesson.INTERVAL_FIFTH), null), nextTasks)
-    }
-
-    private class FakeAnsweredQuestionRepository : AnsweredQuestionRepository {
-        val questions = MutableStateFlow(emptyList<AnsweredQuestion>())
-
-        override suspend fun insert(question: AnsweredQuestion): Result<Unit> {
-            delay(SAVING_MS)
-            questions.update { it + question }
-            return Result.success(Unit)
-        }
-
-        override fun getAnsweredSessionListFlow(): Flow<List<AnsweredSession>> = questions.map { questions ->
-            questions.groupBy { it.sessionStartedAtMillis }.map { (startedAtMillis, session) ->
-                AnsweredSession(
-                    startedAtMillis = startedAtMillis,
-                    mode = session.first().mode,
-                    lesson = session.first().lesson,
-                    questionCount = session.size,
-                    correctCount = session.count { it.answer == it.chosen },
-                )
-            }
-        }
-
-        override fun getWrongAnswerListFlow(): Flow<List<WrongAnswer>> = questions.map { questions ->
-            questions.filter { it.answer != it.chosen }.map { WrongAnswer(it.answeredAtMillis, it.mode, it.lesson, it.answer, it.chosen) }
-        }
-
-        override fun getLongestHitStreakFlow(modes: Set<EarTrainingMode>): Flow<Int> = flowOf(0)
     }
 
     private class FakePassedTrainingRepository : PassedTrainingRepository {

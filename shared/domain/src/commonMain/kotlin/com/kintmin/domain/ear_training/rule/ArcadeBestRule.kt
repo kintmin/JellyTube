@@ -10,8 +10,13 @@ fun arcadeBestsOf(sessions: List<AnsweredSession>): Map<ArcadeGame?, Int> {
     sessions.forEach { session ->
         val game = when (session.mode) {
             EarTrainingMode.ARCADE_MIX -> null
-            EarTrainingMode.ARCADE_GAME -> session.lesson.questions.game
-            EarTrainingMode.LESSON, EarTrainingMode.REVIEW, EarTrainingMode.CONFUSED_PAIR -> return@forEach
+            EarTrainingMode.ARCADE_GAME -> session.lesson?.questions?.game ?: return@forEach
+            EarTrainingMode.LESSON,
+            EarTrainingMode.REVIEW,
+            EarTrainingMode.CONFUSED_PAIR,
+            EarTrainingMode.CHOICE_EXAM,
+            EarTrainingMode.CUSTOM_PRACTICE,
+            -> return@forEach
         }
         bests[game] = maxOf(bests[game] ?: 0, session.correctCount)
     }

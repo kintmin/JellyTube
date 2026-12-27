@@ -48,6 +48,7 @@ class ListenEventDaoTest {
             listenEventDao = dao,
             melodyProjectDao = db.melodyProjectDao(),
             earTrainingRecordDao = db.earTrainingRecordDao(),
+            customPracticeDao = db.customPracticeDao(),
         )
     }
 

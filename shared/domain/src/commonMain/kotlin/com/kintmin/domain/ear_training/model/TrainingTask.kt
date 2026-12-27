@@ -27,7 +27,11 @@ sealed interface TrainingTask {
             EarTrainingMode.LESSON -> Lesson(lesson)
             EarTrainingMode.REVIEW -> Review(lesson)
             EarTrainingMode.CONFUSED_PAIR -> Pair(lesson, choices)
-            EarTrainingMode.ARCADE_MIX, EarTrainingMode.ARCADE_GAME -> null
+            EarTrainingMode.ARCADE_MIX,
+            EarTrainingMode.ARCADE_GAME,
+            EarTrainingMode.CHOICE_EXAM,
+            EarTrainingMode.CUSTOM_PRACTICE,
+            -> null
         }
     }
 }

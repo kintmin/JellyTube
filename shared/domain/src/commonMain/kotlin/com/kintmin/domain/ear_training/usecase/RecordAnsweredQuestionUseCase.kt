@@ -11,7 +11,8 @@ class RecordAnsweredQuestionUseCase constructor(
     private val appLog: AppLog,
 ) {
     suspend operator fun invoke(question: AnsweredQuestion) {
-        answeredQuestionRepository.insert(question)
-            .onFailure { appLog.sendErrorLog(ErrorLog(LogTag.EAR_TRAINING, "답한 문제를 기록하지 못함: ${question.lesson}", it)) }
+        answeredQuestionRepository.insert(question).onFailure {
+            appLog.sendErrorLog(ErrorLog(LogTag.EAR_TRAINING, "답한 문제를 기록하지 못함: ${question.lesson ?: question.soundKind}", it))
+        }
     }
 }

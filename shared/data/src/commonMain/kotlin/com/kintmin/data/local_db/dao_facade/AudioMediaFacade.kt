@@ -8,6 +8,7 @@ import com.kintmin.data.local_db.dao.AudioEditProjectDao
 import com.kintmin.data.local_db.dao.EarTrainingRecordDao
 import com.kintmin.data.local_db.dao.KaraokePitchDao
 import com.kintmin.data.local_db.dao.AudioMediaDao
+import com.kintmin.data.local_db.dao.CustomPracticeDao
 import com.kintmin.data.local_db.dao.ListenEventDao
 import com.kintmin.data.local_db.dao.MelodyProjectDao
 import com.kintmin.data.local_db.dao.PlaylistDao
@@ -19,6 +20,7 @@ import com.kintmin.data.local_db.mapper.toThumbnailImageFileNames
 import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_db.model.AnsweredQuestionEntity
 import com.kintmin.data.local_db.model.AudioEditProjectEntity
+import com.kintmin.data.local_db.model.CustomPracticeEntity
 import com.kintmin.data.local_db.model.EarnedBadgeEntity
 import com.kintmin.data.local_db.model.KaraokePitchEntity
 import com.kintmin.data.local_db.model.AudioMediaEntity
@@ -52,6 +54,7 @@ class AudioMediaFacade constructor(
     private val listenEventDao: ListenEventDao,
     private val melodyProjectDao: MelodyProjectDao,
     private val earTrainingRecordDao: EarTrainingRecordDao,
+    private val customPracticeDao: CustomPracticeDao,
 ) {
 
     /** 여러 테이블을 한 읽기 트랜잭션에서 읽는다. 따로 읽으면 사이에 끼어든 쓰기로 소속이 없는 곡을 가리킬 수 있다. */
@@ -69,6 +72,7 @@ class AudioMediaFacade constructor(
                     answeredQuestions = earTrainingRecordDao.getAllAnsweredQuestions().map { it.toMigration() },
                     passedTrainings = earTrainingRecordDao.getAllPassedTrainings().map { it.toMigration() },
                     earnedBadges = earTrainingRecordDao.getAllEarnedBadges().map { it.toMigration() },
+                    customPractices = customPracticeDao.getAll().map { it.toMigration() },
                     audioMediaThumbnailEdits = thumbnailEditProjectDao.getAllForAudioMedia().map {
                         MigrationThumbnailEdit(
                             targetId = it.audioMediaId,
@@ -243,6 +247,7 @@ class AudioMediaFacade constructor(
                             answer = question.answer,
                             chosen = question.chosen,
                             elapsedMs = question.elapsedMillis,
+                            soundKind = question.soundKind,
                         )
                     }
                 )
@@ -251,6 +256,19 @@ class AudioMediaFacade constructor(
                 )
                 earTrainingRecordDao.insertNewEarnedBadges(
                     plan.earnedBadges.map { EarnedBadgeEntity(it.achievement, it.level, it.earnedAtMillis) }
+                )
+                customPracticeDao.insertNew(
+                    plan.customPractices.map { practice ->
+                        CustomPracticeEntity(
+                            createdAt = practice.createdAtMillis,
+                            name = practice.name,
+                            soundKind = practice.soundKind,
+                            choices = practice.choices,
+                            level = practice.level,
+                            listenLimit = practice.listenLimit,
+                            questionCount = practice.questionCount,
+                        )
+                    }
                 )
                 if (plan.listenEvents.isNotEmpty()) {
                     val events = plan.listenEvents.map { event ->

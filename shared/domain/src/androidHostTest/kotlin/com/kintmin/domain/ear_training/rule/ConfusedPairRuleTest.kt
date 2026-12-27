@@ -59,6 +59,15 @@ class ConfusedPairRuleTest {
     }
 
     @Test
+    fun `짝을 연습하다 틀린 것을 빼면 어디서 틀렸든 모은다`() {
+        val collected = EarTrainingMode.entries.filter { mode ->
+            pairsOf(listOf(wrong(1, "MAJOR_THIRD", "MINOR_THIRD", mode = mode))).isNotEmpty()
+        }
+
+        assertEquals(EarTrainingMode.entries - EarTrainingMode.CONFUSED_PAIR, collected)
+    }
+
+    @Test
     fun `장조와 단조에서 헷갈린 음은 이름이 같아도 다른 짝이다`() {
         val pairs = pairsOf(listOf(wrong(1, "0", "4", EarLesson.DEGREE_MAJOR), wrong(1, "0", "4", EarLesson.DEGREE_MINOR)))
 

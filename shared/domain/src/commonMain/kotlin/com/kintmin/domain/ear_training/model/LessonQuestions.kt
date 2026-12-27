@@ -18,6 +18,24 @@ sealed interface LessonQuestions {
             is BassLines, is Progressions, is Rhythms, is MelodyDictations -> null
         }
 
+    /** 묻는 소리의 종류. 고른 답을 정답과 견줄 수 없는 문제면 null 이다. */
+    val soundKind: SoundKind?
+        get() = when (this) {
+            is Intervals -> SoundKind.INTERVAL
+            is ChordKinds -> SoundKind.CHORD_KIND
+            is Pitches -> when {
+                test != PitchTest.RELATIVE_NOTE -> null
+                tonality == Tonality.MAJOR -> SoundKind.MAJOR_DEGREE
+                else -> SoundKind.MINOR_DEGREE
+            }
+            is Cadences, is ThreeChordCadences -> SoundKind.CADENCE
+            is Meters -> SoundKind.METER
+            is MelodyVariations -> SoundKind.MELODY_VARIATION
+            // 보기가 첫째와 둘째라는 자리일 뿐, 문제마다 다른 화음이다.
+            is MelodyChords -> null
+            is BassLines, is Progressions, is Rhythms, is MelodyDictations -> null
+        }
+
     data class Intervals(val level: EarTestLevel, val choices: List<EarInterval>) : LessonQuestions
 
     data class ChordKinds(val choices: List<ChordKind>) : LessonQuestions

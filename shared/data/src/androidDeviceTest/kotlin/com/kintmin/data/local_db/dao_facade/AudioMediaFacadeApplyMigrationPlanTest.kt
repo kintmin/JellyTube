@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_db.model.AudioMediaEntity
 import com.kintmin.domain.device_transfer.model.MigrationAnsweredQuestion
+import com.kintmin.domain.device_transfer.model.MigrationCustomPractice
 import com.kintmin.domain.device_transfer.model.MigrationEarnedBadge
 import com.kintmin.domain.device_transfer.model.MigrationPassedTraining
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
@@ -54,6 +55,7 @@ class AudioMediaFacadeApplyMigrationPlanTest {
             listenEventDao = db.listenEventDao(),
             melodyProjectDao = db.melodyProjectDao(),
             earTrainingRecordDao = db.earTrainingRecordDao(),
+            customPracticeDao = db.customPracticeDao(),
         )
     }
 
@@ -173,6 +175,22 @@ class AudioMediaFacadeApplyMigrationPlanTest {
         repeat(2) { facade.applyMigrationPlan(MigrationPlanner.plan(source, facade.fetchMigrationSnapshot())) }
 
         assertEquals(passed, facade.fetchMigrationSnapshot().passedTrainings.sortedBy { it.passedAtMillis })
+    }
+
+    @Test
+    fun 만든_연습은_두_번_받아도_하나이고_이_기기에서_고친_것이_남는다() = runTest {
+        facade.ensureSystemPlaylists()
+        suspend fun receive(vararg practices: MigrationCustomPractice) {
+            val source = facade.fetchMigrationSnapshot().copy(customPractices = practices.toList())
+            facade.applyMigrationPlan(MigrationPlanner.plan(source, facade.fetchMigrationSnapshot()))
+        }
+        val here = MigrationCustomPractice(20, "고친 이름", "INTERVAL", "MAJOR_THIRD,OCTAVE", "ADVANCED", 1, 10)
+        val next = MigrationCustomPractice(30, "연습 2", "MAJOR_DEGREE", "0,4", null, null, 20)
+
+        receive(here)
+        repeat(2) { receive(here.copy(name = "옛 이름"), next) }
+
+        assertEquals(listOf(here, next), facade.fetchMigrationSnapshot().customPractices.sortedBy { it.createdAtMillis })
     }
 
     @Test

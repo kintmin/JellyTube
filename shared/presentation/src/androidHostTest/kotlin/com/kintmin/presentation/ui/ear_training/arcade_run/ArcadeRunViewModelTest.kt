@@ -6,6 +6,7 @@ import androidx.navigation.toRoute
 import com.kintmin.domain.ear_training.model.Achievement
 import com.kintmin.domain.ear_training.model.AnsweredQuestion
 import com.kintmin.domain.ear_training.model.AnsweredSession
+import com.kintmin.domain.ear_training.model.ChoiceAnswer
 import com.kintmin.domain.ear_training.model.ArcadeGame
 import com.kintmin.domain.ear_training.model.ArcadeStage
 import com.kintmin.domain.ear_training.model.Badge
@@ -419,5 +420,7 @@ class ArcadeRunViewModelTest {
         override fun getWrongAnswerListFlow(): Flow<List<WrongAnswer>> = emptyFlow()
 
         override fun getLongestHitStreakFlow(modes: Set<EarTrainingMode>): Flow<Int> = flowOf(0)
+
+        override fun getChoiceAnswerListFlow(sinceMillis: Long): Flow<List<ChoiceAnswer>> = emptyFlow()
     }
 }

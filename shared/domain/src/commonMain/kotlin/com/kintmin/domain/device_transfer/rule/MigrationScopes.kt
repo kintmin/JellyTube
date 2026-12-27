@@ -54,6 +54,7 @@ object MigrationScopes {
             answeredQuestions = if (scope is MigrationScope.Everything) snapshot.answeredQuestions else emptyList(),
             passedTrainings = if (scope is MigrationScope.Everything) snapshot.passedTrainings else emptyList(),
             earnedBadges = if (scope is MigrationScope.Everything) snapshot.earnedBadges else emptyList(),
+            customPractices = if (scope is MigrationScope.Everything) snapshot.customPractices else emptyList(),
         )
     }
 

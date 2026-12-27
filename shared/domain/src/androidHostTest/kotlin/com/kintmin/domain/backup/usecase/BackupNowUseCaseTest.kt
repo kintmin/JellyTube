@@ -13,6 +13,7 @@ import com.kintmin.domain.backup.repository.BackupRepository
 import com.kintmin.domain.device_transfer.model.MigrationAnsweredQuestion
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
+import com.kintmin.domain.device_transfer.model.MigrationCustomPractice
 import com.kintmin.domain.device_transfer.model.MigrationDownloadSettings
 import com.kintmin.domain.device_transfer.model.MigrationFile
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
@@ -68,7 +69,7 @@ class BackupNowUseCaseTest {
         MigrationSnapshot(audios.toList(), emptyList(), emptyList(), emptyList(), emptyList())
 
     @Test
-    fun `음원도 뮤직랩 기록도 없으면 쓰지 않는다`() = runTest {
+    fun `음원도 뮤직랩의 기록과 연습도 없으면 쓰지 않는다`() = runTest {
         coEvery { dataMigrationRepository.fetchSnapshot() } returns Result.success(snapshot())
 
         assertEquals(BackupOutcome.SKIPPED_EMPTY, useCase(1_000).getOrThrow())
@@ -77,13 +78,20 @@ class BackupNowUseCaseTest {
     }
 
     @Test
-    fun `음원이 없어도 뮤직랩 기록이 있으면 쓴다`() = runTest {
+    fun `음원이 없어도 뮤직랩의 기록이나 직접 만든 연습이 있으면 쓴다`() = runTest {
         val question = MigrationAnsweredQuestion(1, 1, "ARCADE_MIX", "CHORD_TRIAD", "MAJOR,MINOR", "MAJOR", "MINOR", 900)
-        val snapshot = snapshot().copy(answeredQuestions = listOf(question))
-        coEvery { dataMigrationRepository.fetchSnapshot() } returns Result.success(snapshot)
+        val practice = MigrationCustomPractice(1, "연습 1", "MAJOR_DEGREE", "0,4", level = null, listenLimit = null, questionCount = 10)
+        val snapshots = listOf(
+            snapshot().copy(answeredQuestions = listOf(question)),
+            snapshot().copy(customPractices = listOf(practice)),
+        )
 
-        assertEquals(BackupOutcome.WRITTEN, useCase(1_000).getOrThrow())
-        assertEquals(snapshot, written.captured.snapshot)
+        snapshots.forEach { snapshot ->
+            coEvery { dataMigrationRepository.fetchSnapshot() } returns Result.success(snapshot)
+
+            assertEquals(BackupOutcome.WRITTEN, useCase(1_000).getOrThrow())
+            assertEquals(snapshot, written.captured.snapshot)
+        }
     }
 
     @Test

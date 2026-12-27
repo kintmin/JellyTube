@@ -1,12 +1,10 @@
 package com.kintmin.domain.ear_training.rule
 
-import com.kintmin.domain.ear_training.model.ArcadeGame
 import com.kintmin.domain.ear_training.model.ConfusedPair
 import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.domain.ear_training.model.EarTrainingMode
-import com.kintmin.domain.ear_training.model.LessonQuestions
 import com.kintmin.domain.ear_training.model.PassedTraining
-import com.kintmin.domain.ear_training.model.Tonality
+import com.kintmin.domain.ear_training.model.SoundKind
 import com.kintmin.domain.ear_training.model.TrainingTask
 import com.kintmin.domain.ear_training.model.WrongAnswer
 import kotlinx.datetime.LocalDate
@@ -16,14 +14,13 @@ import kotlinx.datetime.TimeZone
 const val DAYS_TO_SOLVE_PAIR = 3
 
 /** 과가 달라도 같은 두 소리면 같다. */
-private data class PairKey(val game: ArcadeGame, val tonality: Tonality?, val names: Set<String>)
+private data class PairKey(val kind: SoundKind, val names: Set<String>)
 
 /** 두 소리를 견줄 수 없는 답이면 null 이다. */
 private fun EarLesson.pairKeyOf(names: Set<String>): PairKey? {
-    // 멜로디에 맞는 화음의 보기는 첫째와 둘째라는 자리일 뿐, 문제마다 다른 화음이다.
-    val game = questions.game?.takeIf { it != ArcadeGame.MELODY_CHORD } ?: return null
+    val kind = questions.soundKind ?: return null
     if (names.size != 2 || questions.choiceNames?.containsAll(names) != true) return null
-    return PairKey(game, (questions as? LessonQuestions.Pitches)?.tonality, names)
+    return PairKey(kind, names)
 }
 
 /**

@@ -17,8 +17,13 @@ interface EarTrainingRecordDao {
     @Query("SELECT * FROM ANSWERED_QUESTION")
     suspend fun getAllAnsweredQuestions(): List<AnsweredQuestionEntity>
 
-    @Query("SELECT * FROM ANSWERED_QUESTION WHERE answer != chosen")
+    // 과가 없는 직접 만든 연습에서 틀린 것은 오답노트에 모으지 않는다.
+    @Query("SELECT * FROM ANSWERED_QUESTION WHERE answer != chosen AND lesson IS NOT NULL")
     fun getWrongAnswerListFlow(): Flow<List<AnsweredQuestionEntity>>
+
+    /** 하나를 고르는 문제에 답한 것. 여럿을 고르거나 칸을 채우는 문제에는 보기가 없다. */
+    @Query("SELECT * FROM ANSWERED_QUESTION WHERE answeredAt >= :since AND choices != ''")
+    fun getChoiceAnswerListFlow(since: Long): Flow<List<AnsweredQuestionEntity>>
 
     @Query(
         """

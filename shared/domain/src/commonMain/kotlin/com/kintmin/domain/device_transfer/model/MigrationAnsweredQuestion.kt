@@ -5,9 +5,10 @@ data class MigrationAnsweredQuestion(
     val answeredAtMillis: Long,
     val sessionStartedAtMillis: Long,
     val mode: String,
-    val lesson: String,
+    val lesson: String?,
     val choices: String,
     val answer: String,
     val chosen: String,
     val elapsedMillis: Long,
+    val soundKind: String? = null,
 )
