@@ -47,7 +47,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -78,6 +77,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.component.JellyTubeProgressIndicatorDefaults
+import com.kintmin.designsystem.component.ProgressBar
 import com.kintmin.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.fileshare.FileShareConstants
@@ -579,11 +579,7 @@ private fun UploadListItem(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (item.status == UploadStatus.UPLOADING) {
-                    LinearProgressIndicator(
-                        progress = { item.progress },
-                        color = JellyTubeProgressIndicatorDefaults.color,
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                    )
+                    ProgressBar(progress = item.progress, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
                 }
             }
             Crossfade(targetState = item.status) { status -> StatusIcon(status) }

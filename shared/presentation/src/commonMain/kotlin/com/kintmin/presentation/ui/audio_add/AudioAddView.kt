@@ -26,7 +26,6 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,12 +43,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kintmin.designsystem.component.ProgressBar
 import com.kintmin.presentation.component.artwork.AudioArtwork
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistSelectorBottomSheet
 import com.kintmin.presentation.component.core.JellyTubeBottomSheet
 import com.kintmin.presentation.component.core.card.EntryCard
 import com.kintmin.presentation.component.core.card.NavigateCard
-import com.kintmin.designsystem.component.JellyTubeProgressIndicatorDefaults
 import com.kintmin.presentation.component.core.list.EmptyStateView
 import com.kintmin.designsystem.component.list.JellyTubeListItemDefaults
 import com.kintmin.presentation.component.core.list.SectionHeader
@@ -424,11 +423,7 @@ private fun ImportProgressView(
                 Text(if (progress.isCancelRequested) "멈추는 중" else "멈추기")
             }
         }
-        LinearProgressIndicator(
-            color = JellyTubeProgressIndicatorDefaults.color,
-            modifier = Modifier.fillMaxWidth(),
-            progress = { progress.doneCount.toFloat() / progress.totalCount },
-        )
+        ProgressBar(modifier = Modifier.fillMaxWidth(), progress = progress.doneCount.toFloat() / progress.totalCount)
     }
 }
 
