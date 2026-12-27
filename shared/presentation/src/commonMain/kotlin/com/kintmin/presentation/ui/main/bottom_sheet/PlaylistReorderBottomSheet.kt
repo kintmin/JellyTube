@@ -23,9 +23,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.component.JellyTubeBottomSheet
-import com.kintmin.presentation.designsystem.component.keepScrollInsideSheet
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.component.core.JellyTubeBottomSheet
+import com.kintmin.presentation.component.core.keepScrollInsideSheet
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.gesture.reorder.ReorderableItem
 import com.kintmin.presentation.gesture.reorder.rememberReorderState
 import com.kintmin.presentation.ui.main.playlist.PlaylistItemUiState

@@ -50,6 +50,17 @@ object MigrationScopes {
                 scope.includesSecret -> snapshot.listenEvents
                 else -> snapshot.listenEvents.filterNot { it.isSecret }
             },
+            // 뮤직랩의 기록도 그렇다. 남이 맞힌 문제로 내 기록이 자라면 안 된다.
+            answeredQuestions = if (scope is MigrationScope.Everything) snapshot.answeredQuestions else emptyList(),
+            passedTrainings = if (scope is MigrationScope.Everything) snapshot.passedTrainings else emptyList(),
+            earnedBadges = if (scope is MigrationScope.Everything) snapshot.earnedBadges else emptyList(),
+            customPractices = if (scope is MigrationScope.Everything) snapshot.customPractices else emptyList(),
+            // 곡을 주는 것은 완성된 소리를 주는 것이다. 비밀을 빼면 비밀 곡의 프로젝트도 뺀다.
+            melodyProjects = when {
+                scope !is MigrationScope.Everything -> emptyList()
+                scope.includesSecret -> snapshot.melodyProjects
+                else -> snapshot.secretAudioMediaIds().let { secretIds -> snapshot.melodyProjects.filter { it.audioMediaId !in secretIds } }
+            },
         )
     }
 

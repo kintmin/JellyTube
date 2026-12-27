@@ -31,9 +31,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
+import com.kintmin.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.screenHorizontalMargin
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay

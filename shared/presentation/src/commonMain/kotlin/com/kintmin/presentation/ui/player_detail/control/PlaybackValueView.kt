@@ -21,7 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.component.artwork.artworkBackdropFallback
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.JellyTubeTheme
 
 /**
  * 양 끝에 서는 값의 폭. **좌우가 같아야 가운데 것이 화면 중앙에 온다.**

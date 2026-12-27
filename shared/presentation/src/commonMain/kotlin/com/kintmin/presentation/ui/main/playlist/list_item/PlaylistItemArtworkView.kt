@@ -23,7 +23,7 @@ import com.kintmin.presentation.animation.animatePlayingGlow
 import com.kintmin.presentation.animation.playingHalo
 import com.kintmin.presentation.component.artwork.AudioArtwork
 import com.kintmin.presentation.component.artwork.artworkAccentFallback
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.JellyTubeTheme
 
 @Composable
 fun PlaylistItemArtworkView(

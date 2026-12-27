@@ -16,6 +16,12 @@ enum class MigrationFailureReason {
      */
     TRANSFER_FAILED,
 
+    /** 멜로디 프로젝트에 얹은 음원의 파일이 보내는 기기에 없다. 프로젝트는 그 레이어가 끊긴 채 들어온다. */
+    MELODY_MATERIAL_MISSING_ON_SENDER,
+
+    /** 멜로디 프로젝트에 얹은 음원을 받지 못했다. 다시 하면 끊긴 레이어를 잇는다. */
+    MELODY_MATERIAL_TRANSFER_FAILED,
+
     /** 백업에는 음원 파일이 없는데 원본 주소가 유튜브가 아니라 다시 받을 수 없다. */
     NOT_RESTORABLE,
 

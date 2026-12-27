@@ -6,7 +6,7 @@ import androidx.navigation.NavOptions
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
-import com.kintmin.domain.listen_history.model.ListenedAudioMediaKind
+import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.presentation.navigation.EnumNavType
 import com.kintmin.presentation.ui.main.MainScreen
 import com.kintmin.presentation.ui.main.MainTabItem
@@ -42,13 +42,20 @@ fun NavGraphBuilder.mainScreen(
     navigateToDataMigrationReceive: () -> Unit,
     navigateToDataMigrationSend: () -> Unit,
     navigateToDeviceSave: () -> Unit,
+    navigateToMusicMaking: () -> Unit,
+    navigateToSeaCreature: (SeaCreatureGrowth) -> Unit,
+    navigateToArcade: () -> Unit,
+    navigateToArcadeRun: () -> Unit,
+    navigateToTraining: () -> Unit,
+    navigateToEarTraining: () -> Unit,
     navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
     navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
+    navigateToMelodyEdit: (projectId: Int) -> Unit,
+    navigateToThumbnailEdit: (audioMediaId: Int) -> Unit,
     navigateToBackupRestore: () -> Unit,
     navigateToListeningMode: () -> Unit,
-    navigateToMyMusicAudioList: (ListenedAudioMediaKind) -> Unit,
-    navigateToYearInListening: () -> Unit,
+    navigateToMyMusic: () -> Unit,
 ) {
     composable<MainScreenRoute>(typeMap = mainScreenTypeMap) { backStackEntry ->
         MainScreen(
@@ -64,13 +71,20 @@ fun NavGraphBuilder.mainScreen(
             navigateToDataMigrationReceive = navigateToDataMigrationReceive,
             navigateToDataMigrationSend = navigateToDataMigrationSend,
             navigateToDeviceSave = navigateToDeviceSave,
+            navigateToMusicMaking = navigateToMusicMaking,
+            navigateToSeaCreature = navigateToSeaCreature,
+            navigateToArcade = navigateToArcade,
+            navigateToArcadeRun = navigateToArcadeRun,
+            navigateToTraining = navigateToTraining,
+            navigateToEarTraining = navigateToEarTraining,
             navigateToPlaylistTrack = navigateToPlaylistTrack,
             navigateToLyricsEdit = navigateToLyricsEdit,
             navigateToAudioEdit = navigateToAudioEdit,
+            navigateToMelodyEdit = navigateToMelodyEdit,
+            navigateToThumbnailEdit = navigateToThumbnailEdit,
             navigateToBackupRestore = navigateToBackupRestore,
             navigateToListeningMode = navigateToListeningMode,
-            navigateToMyMusicAudioList = navigateToMyMusicAudioList,
-            navigateToYearInListening = navigateToYearInListening,
+            navigateToMyMusic = navigateToMyMusic,
         )
     }
 }

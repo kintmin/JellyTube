@@ -14,8 +14,10 @@ import com.kintmin.domain.audio_media.usecase.FetchImageFileInfoUseCase
 import com.kintmin.domain.audio_media.usecase.MoveAudioMediaToDeviceUseCase
 import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
+import com.kintmin.domain.karaoke_number.usecase.ApplyKaraokeNumberToAudioMediaUseCase
 import com.kintmin.domain.karaoke_number.usecase.DeleteAudioMediaKaraokeNumberUseCase
 import com.kintmin.domain.listen_history.usecase.GetAudioMediaListeningUseCase
+import com.kintmin.domain.melody_studio.usecase.FetchMelodyProjectIdByAudioMediaIdFlowUseCase
 import com.kintmin.presentation.extension.aspectRatio
 import com.kintmin.presentation.extension.displayName
 import com.kintmin.presentation.extension.resolutionText
@@ -44,12 +46,14 @@ class AudioMediaDetailViewModel constructor(
     fetchAudioMediaDetailFlowUseCase: FetchAudioMediaDetailFlowUseCase,
     observeAudioEditSavingUseCase: ObserveAudioEditSavingUseCase,
     getAudioMediaListeningUseCase: GetAudioMediaListeningUseCase,
+    fetchMelodyProjectIdByAudioMediaIdFlowUseCase: FetchMelodyProjectIdByAudioMediaIdFlowUseCase,
     private val fetchAudioFileSizeUseCase: FetchAudioFileSizeUseCase,
     private val fetchAudioFileExtUseCase: FetchAudioFileExtUseCase,
     private val moveAudioMediaToDeviceUseCase: MoveAudioMediaToDeviceUseCase,
     private val fetchImageFileInfoUseCase: FetchImageFileInfoUseCase,
     private val deleteAudioMediaUseCase: DeleteAudioMediaUseCase,
     private val deleteAudioMediaKaraokeNumberUseCase: DeleteAudioMediaKaraokeNumberUseCase,
+    private val applyKaraokeNumberToAudioMediaUseCase: ApplyKaraokeNumberToAudioMediaUseCase,
     private val revertAudioEditUseCase: RevertAudioEditUseCase,
     private val playbackController: PlaybackController,
 ) : ViewModel() {
@@ -88,11 +92,16 @@ class AudioMediaDetailViewModel constructor(
 
     val uiState: StateFlow<AudioMediaDetailUiState> = combine(
         detailFlow.filterNotNull(),
-        combine(observeAudioEditSavingUseCase(audioMediaId), getAudioMediaListeningUseCase(audioMediaId), ::Pair),
+        combine(
+            observeAudioEditSavingUseCase(audioMediaId),
+            getAudioMediaListeningUseCase(audioMediaId),
+            fetchMelodyProjectIdByAudioMediaIdFlowUseCase().map { it[audioMediaId] },
+            ::Triple,
+        ),
         combine(isDeleting, isMovingToDevice, ::Pair),
         audioFileInfo,
         imageFileInfo,
-    ) { detail, (isAudioEditSaving, listening), (isDeleting, isMovingToDevice), (audioFileExt, audioFileSizeText), (imagePath, imageInfo) ->
+    ) { detail, (isAudioEditSaving, listening, melodyProjectId), (isDeleting, isMovingToDevice), (audioFileExt, audioFileSizeText), (imagePath, imageInfo) ->
         val state = detail.toAudioMediaDetailUiState()
         if (state.imageFileFullPath != imagePath) return@combine null
         state.copy(
@@ -102,7 +111,9 @@ class AudioMediaDetailViewModel constructor(
             audioFileFormat = audioFileExt?.ifEmpty { null } ?: state.audioFileFormat,
             audioFileSizeText = audioFileSizeText,
             canMoveToDevice = state.canMoveToDevice && !isMovingToDevice,
+            isMovingToDevice = isMovingToDevice,
             isAudioEditSaving = isAudioEditSaving,
+            melodyProjectId = melodyProjectId,
             playCount = listening.playCount,
             listenedText = listening.listened.toListenedText(),
             isDeleting = isDeleting,
@@ -144,9 +155,22 @@ class AudioMediaDetailViewModel constructor(
         when (intent) {
             AudioMediaDetailIntent.OnClickDeleteAudioMedia -> deleteAudioMedia()
             AudioMediaDetailIntent.OnClickUnlinkKaraokeNumber -> unlinkKaraokeNumber()
+            is AudioMediaDetailIntent.OnSubmitKaraokeNumber -> linkKaraokeNumber(intent.number)
             AudioMediaDetailIntent.OnClickRevertAudioEdit -> revertAudioEdit()
             AudioMediaDetailIntent.OnClickMoveToDevice -> moveToDevice()
+            AudioMediaDetailIntent.OnClickShare -> shareAudioFile()
         }
+    }
+
+    private fun shareAudioFile() {
+        val audioMedia = detailFlow.value?.firstOrNull()?.audioMedia ?: return
+        triggerEvent(
+            AudioMediaDetailEvent.ShareAudioFile(
+                fileFullPath = audioMedia.playbackLocation,
+                title = audioMedia.name,
+                artist = audioMedia.artist,
+            )
+        )
     }
 
     private fun moveToDevice() {
@@ -182,6 +206,12 @@ class AudioMediaDetailViewModel constructor(
                         AudioMediaDetailEvent.ShowToast(throwable.message ?: "음원을 삭제하지 못했습니다.")
                     )
                 }
+        }
+    }
+
+    private fun linkKaraokeNumber(number: String) {
+        viewModelScope.launch {
+            applyKaraokeNumberToAudioMediaUseCase(audioMediaId, number)
         }
     }
 

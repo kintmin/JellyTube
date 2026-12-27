@@ -16,7 +16,7 @@ import com.kintmin.domain.listening_mode.model.ListeningModePanel
 import com.kintmin.domain.listening_mode.model.ListeningModeText
 import com.kintmin.domain.listening_mode.rule.ListeningModePlacement
 import com.kintmin.domain.listening_mode.rule.ListeningModeTexts
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.listening_mode.edit.ListeningModeEditablePanel
 import com.kintmin.presentation.ui.listening_mode.panels.ListeningModePanelMover
 import com.kintmin.presentation.ui.listening_mode.panels.rememberListeningModePanelMover

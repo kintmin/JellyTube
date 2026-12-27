@@ -16,6 +16,7 @@ data object FileShareServerNotification : PushNotification() {
             .setContentTitle("PC 파일 공유 받기 실행 중")
             .setContentText("탭하거나 알림을 지우면 파일 공유 받기를 종료합니다.")
             .setSmallIcon(android.R.drawable.stat_sys_upload)
+            .setGroup(channel.id)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setContentIntent(FileShareForegroundService.stopPendingIntent(context))
             .setDeleteIntent(FileShareForegroundService.stopPendingIntent(context))

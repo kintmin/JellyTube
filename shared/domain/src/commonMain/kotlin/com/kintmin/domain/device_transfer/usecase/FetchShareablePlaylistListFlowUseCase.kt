@@ -16,5 +16,5 @@ class FetchShareablePlaylistListFlowUseCase constructor(
     private val fetchAllPlaylistFlowUseCase: FetchAllPlaylistFlowUseCase,
 ) {
     operator fun invoke(): Flow<List<Playlist>> =
-        fetchAllPlaylistFlowUseCase().map { list -> list.filterNot { it.type.containsEveryTrack || it.type == PlaylistType.UNCATEGORIZED } }
+        fetchAllPlaylistFlowUseCase().map { list -> list.filterNot { it.type.containsEveryTrack || it.type == PlaylistType.UNCATEGORIZED || it.audioMediaCount == 0 } }
 }

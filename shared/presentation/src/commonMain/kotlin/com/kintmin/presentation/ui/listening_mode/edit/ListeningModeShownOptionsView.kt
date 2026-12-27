@@ -18,7 +18,7 @@ import com.kintmin.domain.listening_mode.model.ListeningModeLayout
 import com.kintmin.domain.listening_mode.model.ListeningModePin
 import com.kintmin.domain.listening_mode.model.ListeningModePlaybackBarStyle
 import com.kintmin.domain.listening_mode.rule.ListeningModeTexts
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.JellyTubeTheme
 
 private val SHOWN_PINS = listOf(
     ListeningModePin.LYRICS to "가사",

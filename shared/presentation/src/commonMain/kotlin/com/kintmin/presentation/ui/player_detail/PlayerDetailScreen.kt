@@ -34,6 +34,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.NavigateBefore
 import androidx.compose.material.icons.automirrored.rounded.NavigateNext
 import androidx.compose.material.icons.automirrored.rounded.Subject
+import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.rounded.ArrowBackIosNew
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Favorite
@@ -79,7 +80,8 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.animation.PlaybackPollingEffect
 import com.kintmin.presentation.component.PlaybackToggleButton
 import com.kintmin.presentation.component.artwork.artworkBackdropFallback
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.component.core.PlaybackSliderView
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.platform.screen.windowSize
@@ -89,7 +91,6 @@ import com.kintmin.presentation.ui.player_detail.artwork.isFor
 import com.kintmin.presentation.ui.player_detail.artwork.isInstant
 import com.kintmin.presentation.ui.player_detail.artwork.rememberPlayerArtwork
 import com.kintmin.presentation.ui.player_detail.control.PLAYBACK_VALUE_WIDTH
-import com.kintmin.presentation.ui.player_detail.control.PlaybackSliderView
 import com.kintmin.presentation.ui.player_detail.control.PlaybackValueView
 import com.kintmin.presentation.ui.player_detail.control.RepeatRangeMarkView
 import com.kintmin.presentation.ui.player_detail.dialog.PlaybackPitchDialog
@@ -345,8 +346,8 @@ fun PlayerDetailScreen(
                             badge = {
                                 data.sleepTimerRemainingMinutes?.let { minutes ->
                                     Badge(
-                                        // 48dp 버튼이 아니라 가운데 24dp 아이콘의 모서리에 붙인다.
-                                        modifier = Modifier.offset(x = (-12).dp, y = 12.dp),
+                                        // 48dp 버튼이 아니라 가운데 24dp 아이콘에 붙이되, 초승달의 파인 곳을 가리지 않게 올린다.
+                                        modifier = Modifier.offset(x = (-8).dp, y = 4.dp),
                                         containerColor = MaterialTheme.colorScheme.primary,
                                         contentColor = MaterialTheme.colorScheme.onPrimary,
                                     ) {
@@ -358,11 +359,11 @@ fun PlayerDetailScreen(
                             IconButton(onClick = { sendIntent(PlayerDetailIntent.OnClickSleepTimerButton) }) {
                                 Icon(
                                     modifier = Modifier.size(24.dp),
-                                    imageVector = Icons.Rounded.Bedtime,
+                                    imageVector = if (data.sleepTimerRemainingMinutes != null) Icons.Rounded.Bedtime else Icons.Outlined.Bedtime,
                                     contentDescription = data.sleepTimerRemainingMinutes
                                         ?.let { "잠들기 타이머 켜짐, ${it}분 남음" }
                                         ?: "잠들기 타이머",
-                                    tint = JellyTubeTheme.colors.overlayContentSecondary,
+                                    tint = if (data.sleepTimerRemainingMinutes != null) JellyTubeTheme.colors.overlayContent else JellyTubeTheme.colors.overlayContentMuted,
                                 )
                             }
                         }

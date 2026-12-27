@@ -19,7 +19,10 @@ class RegisterUserUseCase constructor(
     suspend operator fun invoke() = suspendRunCatching {
         deviceStatusRepository.getAppEnvironment().onSuccess {
             appLog.sendDebugLog(
-                DebugLog("AppStart", "version=${it.appVersion} os=${it.osVersion} device=${it.deviceModel}"),
+                DebugLog(
+                    "AppStart",
+                    "version=${it.appVersion} os=${it.osVersion} device=${it.deviceModel} lastExit=${it.lastExitReason}",
+                ),
             )
         }
         val savedUserId = userRepository.getUserId().getOrThrow()

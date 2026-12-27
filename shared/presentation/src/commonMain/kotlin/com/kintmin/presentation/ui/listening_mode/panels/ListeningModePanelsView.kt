@@ -23,9 +23,9 @@ import com.kintmin.domain.listening_mode.model.ListeningModeLayout
 import com.kintmin.domain.listening_mode.model.ListeningModePanel
 import com.kintmin.domain.listening_mode.model.ListeningModePlaybackBarStyle
 import com.kintmin.domain.listening_mode.rule.ListeningModePlacement
-import com.kintmin.presentation.designsystem.theme.CardShape
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.designsystem.theme.PillShape
+import com.kintmin.designsystem.theme.CardShape
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.PillShape
 import com.kintmin.presentation.ui.listening_mode.ListeningModeIntent
 import com.kintmin.presentation.ui.listening_mode.ListeningModeUiState
 import com.kintmin.presentation.ui.listening_mode.clock.ListeningModeClockView

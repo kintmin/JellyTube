@@ -7,6 +7,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.kintmin.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
 /** MD3 다이얼로그처럼 버튼을 끝으로 모으고, 강조가 가장 낮은 "이번 버전 무시" 를 앞에 둔다. */
@@ -22,7 +24,7 @@ fun UpdateDialog(
         title = { Text("새 버전이 있습니다") },
         text = {
             Text(
-                text = "JellyTube 파일 공유 $versionName 이 나왔습니다.\n받은 설치 파일을 열어 업데이트해 주세요.",
+                text = "Soundgrain File Share $versionName 이 나왔습니다.\n받은 설치 파일을 열어 업데이트해 주세요.",
                 style = MaterialTheme.typography.bodyMedium,
             )
         },
@@ -31,8 +33,8 @@ fun UpdateDialog(
         },
         dismissButton = {
             Row {
-                TextButton(onClick = onIgnore) { Text("이번 버전 무시") }
-                TextButton(onClick = onDismiss) { Text("닫기") }
+                TextButton(onClick = onIgnore, colors = JellyTubeButtonColors.text()) { Text("이번 버전 무시") }
+                TextButton(onClick = onDismiss, colors = JellyTubeButtonColors.text()) { Text("닫기") }
             }
         },
     )
@@ -41,7 +43,7 @@ fun UpdateDialog(
 @Preview
 @Composable
 private fun UpdateDialogPreview() {
-    MaterialTheme {
+    JellyTubeTheme {
         UpdateDialog(versionName = "1.1.0", onDownload = {}, onIgnore = {}, onDismiss = {})
     }
 }

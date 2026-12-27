@@ -28,6 +28,7 @@ internal object BackupCodec {
             snapshot = content.snapshot.toDto(),
             downloadSettings = content.downloadSettings?.let { MigrationDownloadSettingsDto(it.shouldInsertAtTop, it.playlistId) },
             lyrics = content.lyrics,
+            melodyDeviceAudioSha256 = content.melodyDeviceAudioSha256,
             installId = content.installId,
         )
         val compressed = Buffer()
@@ -55,6 +56,7 @@ internal object BackupCodec {
             snapshot = dto.snapshot.toDomain(),
             downloadSettings = dto.downloadSettings?.let { MigrationDownloadSettings(it.shouldInsertAtTop, it.playlistId) },
             lyrics = dto.lyrics,
+            melodyDeviceAudioSha256 = dto.melodyDeviceAudioSha256,
             createdAtMillis = dto.createdAtMillis,
             installId = dto.installId,
         )

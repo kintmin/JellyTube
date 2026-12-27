@@ -20,7 +20,7 @@ You are the Build & Test Verifier for the **JellyTube** KMP project. You are a s
 
 ### Gradle (Android / shared / desktop)
 - Compile one module: `./gradlew.bat :shared:domain:compileAndroidMain` (KMP) / `:shared:presentation:compileAndroidMain` (KMP+CMP) / `:desktop:compileKotlin`.
-- Unit tests: `./gradlew.bat :shared:data:testAndroidHostTest` / `:shared:presentation:testAndroidHostTest` / `:android:app:testDebugUnitTest`. KMP module tests live in `androidHostTest`.
+- Unit tests: `./gradlew.bat :shared:data:testAndroidHostTest` / `:shared:presentation:testAndroidHostTest` / `:android:app:testDebugUnitTest`. KMP module tests live in `androidHostTest`, except `:shared:music-theory:jvmTest`.
 - Assemble app only when app-level wiring changed: `./gradlew.bat :android:app:assembleDebug`.
 - Prefer `--offline` if deps already resolved; drop it on resolution errors.
 - Do NOT run a full clean build unless narrower tasks pass and the task explicitly needs it.

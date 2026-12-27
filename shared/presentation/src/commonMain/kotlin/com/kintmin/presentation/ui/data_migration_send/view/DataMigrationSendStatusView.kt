@@ -16,12 +16,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.designsystem.theme.PairingCodeStyle
+import com.kintmin.designsystem.component.JellyTubeProgressIndicatorDefaults
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.PairingCodeStyle
 import com.kintmin.presentation.ui.data_migration_send.DataMigrationSendStep
 import com.kintmin.presentation.ui.data_migration_send.DataMigrationSendIntent
-import com.kintmin.presentation.designsystem.component.StatusText
+import com.kintmin.presentation.component.core.StatusText
 
 @Composable
 fun DataMigrationSendStatusView(
@@ -67,7 +67,7 @@ fun DataMigrationSendStatusView(
                     StatusText("새 음원 ${step.newAudioMediaCount}곡을 옮겼습니다.")
                     if (step.failedCount > 0) {
                         StatusText(
-                            "옮기지 못한 곡이 ${step.failedCount}곡 있습니다. 받는 기기에서 다시 시도하려면 이 화면을 열어 두세요.",
+                            "온전히 옮기지 못한 것이 ${step.failedCount}개 있습니다. 받는 기기에서 다시 시도하려면 이 화면을 열어 두세요.",
                         )
                     }
                 }

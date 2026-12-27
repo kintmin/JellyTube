@@ -19,8 +19,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.platform.PlatformWebView
 import com.kintmin.presentation.platform.rememberWebViewHandle
 

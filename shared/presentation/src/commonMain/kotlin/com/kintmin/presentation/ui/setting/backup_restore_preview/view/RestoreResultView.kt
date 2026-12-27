@@ -12,7 +12,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.component.list.FailureItem
 import com.kintmin.presentation.component.list.FailureListView
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.setting.backup_restore_preview.RestorePhase
 
 /** 끝났거나 멈춘 뒤의 결과. 다음 행동은 하단 바가 갖는다. */
@@ -33,6 +33,18 @@ fun RestoreResultView(phase: RestorePhase) {
                     text = "새 음원 ${phase.newAudioMediaCount}곡과 새 플레이리스트 ${phase.newPlaylistCount}개를 들여왔습니다.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                if (phase.answeredQuestionCount > 0) {
+                    Text(
+                        text = "뮤직랩에서 답한 문제 ${phase.answeredQuestionCount}개도 맞췄습니다.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                if (phase.melodyProjectCount > 0) {
+                    Text(
+                        text = "음악 만들기 프로젝트 ${phase.melodyProjectCount}개도 들여왔습니다.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
                 if (phase.failures.isNotEmpty()) {
                     HorizontalDivider()
                     FailureListView(phase.failures)
@@ -57,6 +69,8 @@ private fun RestoreResultViewFailuresPreview() {
                 phase = RestorePhase.Finished(
                     newAudioMediaCount = 420,
                     newPlaylistCount = 6,
+                    answeredQuestionCount = 320,
+                    melodyProjectCount = 4,
                     failures = listOf(
                         FailureItem("녹음 파일", "원본이 유튜브 링크가 아니라 다시 받을 수 없음", isRetryable = false),
                         FailureItem("비공개된 영상", "비공개 영상", isRetryable = false),

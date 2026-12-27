@@ -40,9 +40,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.designsystem.theme.PillShape
-import com.kintmin.presentation.designsystem.theme.topOnly
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.PillShape
+import com.kintmin.designsystem.theme.topOnly
 import com.kintmin.presentation.ui.step.UNSELECTED_BAR_ALPHA
 import kotlin.math.floor
 import kotlin.math.roundToInt

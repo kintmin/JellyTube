@@ -1,8 +1,8 @@
 package com.kintmin.presentation.component.artwork
 
 import androidx.compose.ui.graphics.compositeOver
-import com.kintmin.presentation.designsystem.theme.color.DarkJellyTubeColors
-import com.kintmin.presentation.designsystem.theme.color.JellyTubePalette
+import com.kintmin.designsystem.theme.color.DarkJellyTubeColors
+import com.kintmin.designsystem.theme.color.JellyTubePalette
 
 val artworkBackdropFallback = listOf(JellyTubePalette.umber40, JellyTubePalette.umber10, JellyTubePalette.umber5)
 

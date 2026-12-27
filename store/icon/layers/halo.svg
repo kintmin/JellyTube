@@ -1,0 +1,8 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+
+<defs><radialGradient id="halo-a">
+  <stop offset="0" stop-color="#006992" stop-opacity=".41"/>
+  <stop offset=".51" stop-color="#006992" stop-opacity=".20"/>
+  <stop offset="1" stop-color="#006992" stop-opacity="0"/>
+  </radialGradient></defs><g transform="scale(4)"><circle cx="128" cy="128" r="104" fill="url(#halo-a)"/></g>
+</svg>

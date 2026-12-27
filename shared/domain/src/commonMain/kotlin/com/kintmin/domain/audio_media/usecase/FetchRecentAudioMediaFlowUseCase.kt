@@ -12,6 +12,7 @@ data class RecentAudioMedia(
     val added: List<AudioMedia>,
     val lyricsEdited: List<AudioMedia>,
     val audioEdited: List<AudioMedia>,
+    val thumbnailEdited: List<AudioMedia>,
 )
 
 class FetchRecentAudioMediaFlowUseCase(
@@ -23,6 +24,7 @@ class FetchRecentAudioMediaFlowUseCase(
             audioMediaRepository.getRecentlyAddedListFlow(LIMIT),
             audioMediaRepository.getRecentlyLyricsEditedListFlow(since, LIMIT),
             audioMediaRepository.getRecentlyAudioEditedListFlow(since, LIMIT),
+            audioMediaRepository.getRecentlyThumbnailEditedListFlow(since, LIMIT),
             ::RecentAudioMedia,
         )
     }

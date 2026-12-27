@@ -27,6 +27,7 @@ data class AudioMedia(
     val createdTime: LocalDateTime,
     val lyricsEditedTime: LocalDateTime? = null,
     val audioEditedTime: LocalDateTime? = null,
+    val thumbnailEditedTime: LocalDateTime? = null,
     /** 기기의 원본을 열지 못한 것을 알게 된 시각. null 이면 끊긴 적이 없거나 다시 열렸다. */
     val audioUnavailableTime: LocalDateTime? = null,
 ) {

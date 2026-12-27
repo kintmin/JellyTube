@@ -20,11 +20,13 @@ internal interface AppDirectories {
     fun log(): Path
     fun migrationStaging(): Path
     fun installId(): Path
+    fun melodyMaterial(): Path
 
     companion object {
         const val LYRIC_DIR_NAME = "lyrics"
         const val LOG_DIR_NAME = "app_logs"
         const val MIGRATION_STAGING_DIR_NAME = "migration_staging"
+        const val MELODY_MATERIAL_DIR_NAME = "melody_materials"
     }
 }
 
@@ -62,6 +64,13 @@ internal class FileManagerCore(
     fun getMigrationStagingDirPath(): Result<String> = runCatching { directories.migrationStaging().ensured().toString() }
 
     fun getInstallIdDirPath(): Result<String> = runCatching { directories.installId().ensured().toString() }
+
+    fun getMelodyMaterialFullPath(fileNameWithExt: String): Result<String> =
+        runCatching { (directories.melodyMaterial().ensured() / fileNameWithExt).toString() }
+
+    suspend fun listMelodyMaterialFullPaths(): Result<List<String>> = io {
+        filesIn(directories.melodyMaterial().ensured()).map { it.toString() }
+    }
 
     /** 이미지 디렉터리 안에서 복사하고, 원본에서 가져온 확장자를 돌려준다. */
     suspend fun copyImageFile(sourceFileNameWithExt: String, targetFileName: String): Result<String> = io {

@@ -1,5 +1,7 @@
 package com.kintmin.domain.backup.usecase
 
+import org.junit.Assume.assumeTrue
+import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
@@ -25,6 +27,7 @@ class CountUnrestorableAudioMediasUseCaseTest {
 
     @Test
     fun `원본이 유튜브가 아닌 곡만 한 번씩 세고 비밀 곡도 넣는다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         val snapshot = MigrationSnapshot(
             audioMedias = listOf(
                 audio(1, "https://youtu.be/a"),

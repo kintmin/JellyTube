@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- shared:data AppDirectories.LOG_DIR_NAME 과 같아야 한다. 다르면 로그 공유가 FileProvider 에서 거절된다. -->
+    <files-path
+        name="app_logs"
+        path="app_logs/" />
+    <!-- shared:data 가 음원을 두는 Environment.DIRECTORY_MUSIC 과 같아야 한다. 다르면 음원 공유가 FileProvider 에서 거절된다. -->
+    <external-files-path
+        name="audio"
+        path="Music/" />
+    <!-- shared:presentation 이 공유할 그림을 두는 폴더와 같아야 한다. 다르면 그림 공유가 FileProvider 에서 거절된다. -->
+    <cache-path
+        name="shared_image"
+        path="shared_image/" />
+</paths>

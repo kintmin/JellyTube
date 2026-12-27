@@ -40,7 +40,7 @@ import com.kintmin.domain.listening_mode.model.ListeningModeScreenEffect
 import com.kintmin.domain.listening_mode.rule.ListeningModePlacement
 import com.kintmin.presentation.animation.PlaybackPollingEffect
 import com.kintmin.presentation.component.artwork.AudioArtwork
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.platform.device.rememberBatteryState
 import com.kintmin.presentation.platform.effect.RainEffectSettings
 import com.kintmin.presentation.platform.effect.RainEffectSurface

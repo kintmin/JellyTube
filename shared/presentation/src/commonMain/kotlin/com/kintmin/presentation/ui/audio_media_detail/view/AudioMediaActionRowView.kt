@@ -27,9 +27,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.component.ExperimentalTag
-import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.component.core.ExperimentalTag
+import com.kintmin.designsystem.component.JellyTubeProgressIndicatorDefaults
+import com.kintmin.designsystem.theme.JellyTubeTheme
 
 /**
  * 이 음원에 딸린 기능 한 줄(가사·노래방 번호·편집본). [onClick] 이 null 이면 눌리지 않는다.

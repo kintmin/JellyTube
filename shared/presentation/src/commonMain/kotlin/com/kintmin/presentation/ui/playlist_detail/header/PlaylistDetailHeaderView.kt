@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.domain.playlist.rule.PlaylistTextLimit
 import com.kintmin.presentation.component.artwork.AudioArtwork
 import com.kintmin.presentation.component.artwork.FullScreenImageViewer
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.JellyTubeTheme
 
 @Composable
 fun PlaylistDetailHeaderView(

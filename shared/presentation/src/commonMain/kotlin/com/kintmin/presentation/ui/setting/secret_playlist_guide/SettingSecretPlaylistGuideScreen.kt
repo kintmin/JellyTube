@@ -28,12 +28,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.component.BottomActionBar
-import com.kintmin.presentation.designsystem.component.BottomActionButton
-import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
-import com.kintmin.presentation.designsystem.component.card.NoticeCard
+import com.kintmin.presentation.component.core.BottomActionBar
+import com.kintmin.presentation.component.core.BottomActionButton
+import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.screenHorizontalMargin
+import com.kintmin.presentation.component.core.card.NoticeCard
 
 @Composable
 fun SettingSecretPlaylistGuideScreen(

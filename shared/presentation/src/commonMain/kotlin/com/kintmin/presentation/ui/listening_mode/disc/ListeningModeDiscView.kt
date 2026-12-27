@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import com.kintmin.presentation.component.artwork.AudioArtwork
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.listening_mode.ListeningModeTrackUiState
 import com.kintmin.presentation.ui.listening_mode.glass.GlassPlateRegistry
 import com.kintmin.presentation.ui.listening_mode.glass.rememberGlassPlateRegistry

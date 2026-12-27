@@ -327,6 +327,9 @@ internal class AudioMediaRepositoryImpl constructor(
     override fun getRecentlyAudioEditedListFlow(since: Instant, limit: Int): Flow<List<AudioMedia>> =
         audioMediaDao.getRecentlyAudioEditedListFlow(since.toEpochMilliseconds(), limit).toDomainListFlow()
 
+    override fun getRecentlyThumbnailEditedListFlow(since: Instant, limit: Int): Flow<List<AudioMedia>> =
+        audioMediaDao.getRecentlyThumbnailEditedListFlow(since.toEpochMilliseconds(), limit).toDomainListFlow()
+
     private fun Flow<List<AudioMediaEntity>>.toDomainListFlow(): Flow<List<AudioMedia>> =
         map { list -> list.map { it.toDomain(fileManager).getOrThrow() } }
 

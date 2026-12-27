@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.data_migration_receive
 
+import com.kintmin.domain.edition.rule.EditionFeatures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,11 +24,11 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.kintmin.presentation.designsystem.component.dialog.ConfirmStyle
-import com.kintmin.presentation.designsystem.component.dialog.JellyTubeConfirmDialog
-import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
+import com.kintmin.presentation.component.core.dialog.ConfirmStyle
+import com.kintmin.presentation.component.core.dialog.JellyTubeConfirmDialog
+import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.layout.imeAwareContentWindowInsets
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.platform.screen.KeepScreenOnEffect
@@ -35,9 +36,9 @@ import com.kintmin.presentation.ui.data_migration_receive.view.DataMigrationConf
 import com.kintmin.presentation.ui.data_migration_receive.view.DataMigrationConnectView
 import com.kintmin.presentation.ui.data_migration_receive.view.DataMigrationResultView
 import com.kintmin.presentation.ui.data_migration_receive.view.DataMigrationStageListView
-import com.kintmin.presentation.designsystem.component.card.NoticeCard
-import com.kintmin.presentation.designsystem.component.card.StepCard
-import com.kintmin.presentation.designsystem.component.card.WarningBanner
+import com.kintmin.presentation.component.core.card.NoticeCard
+import com.kintmin.presentation.component.core.card.StepCard
+import com.kintmin.presentation.component.core.card.WarningBanner
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -147,7 +148,7 @@ fun DataMigrationReceiveScreen(
                     StepCard(
                         stepNumber = 1,
                         title = "보내는 기기에서 시작",
-                        description = "보내는 기기의 JellyTube에서 가져오기 탭 → 다른 폰과 옮기기 → 이 폰의 곡을 보내기를 엽니다.",
+                        description = "보내는 기기의 ${EditionFeatures.APP_NAME}에서 가져오기 탭 → 다른 폰과 옮기기 → 이 폰의 곡을 보내기를 엽니다.",
                     )
                     StepCard(
                         stepNumber = 2,
@@ -188,7 +189,7 @@ private fun DataMigrationExitConfirmation.message(): String = when (this) {
     DataMigrationExitConfirmation.StopInterrupted ->
         "나가면 받아 둔 임시 파일을 지웁니다. 나중에 다시 가져오면 처음부터 받습니다."
     is DataMigrationExitConfirmation.LeaveFailures ->
-        "옮기지 못한 ${failedCount}곡은 이 기기에 추가되지 않았습니다. 나중에 다시 가져오면 이 곡들만 옮길 수 있습니다."
+        "온전히 옮기지 못한 것이 ${failedCount}개 있습니다. 나중에 다시 가져오면 빠진 것만 옮길 수 있습니다."
 }
 
 @Preview

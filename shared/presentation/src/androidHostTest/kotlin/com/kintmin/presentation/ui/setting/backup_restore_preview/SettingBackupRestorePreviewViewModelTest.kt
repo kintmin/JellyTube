@@ -55,7 +55,7 @@ class SettingBackupRestorePreviewViewModelTest {
         lyrics = emptyMap(),
         createdAtMillis = 0,
     )
-    private val preview = RestorePreview(0, 10, 1, 8, 0, 0, 1, 32_000_000)
+    private val preview = RestorePreview(0, 10, 1, 8, 0, 0, 1, 32_000_000, 0)
     private val read = mockk<ReadFolderBackupUseCase> {
         coEvery { this@mockk(fileName) } returns Result.success(backup)
     }

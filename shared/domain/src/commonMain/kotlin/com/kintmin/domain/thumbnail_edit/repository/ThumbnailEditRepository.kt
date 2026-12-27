@@ -23,4 +23,8 @@ interface ThumbnailEditRepository {
         imageData: ByteArray,
         imageExt: String,
     ): Result<Unit>
+
+    suspend fun saveDocument(target: ThumbnailEditTarget, targetId: Int, document: ThumbnailEditDocument): Result<Unit>
+
+    suspend fun saveToGallery(imageData: ByteArray, ext: String): Result<Unit>
 }

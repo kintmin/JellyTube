@@ -36,7 +36,7 @@ import com.kintmin.domain.listening_mode.model.ListeningModeEffects
 import com.kintmin.domain.listening_mode.model.ListeningModeLayout
 import com.kintmin.domain.listening_mode.model.ListeningModePin
 import com.kintmin.domain.listening_mode.model.ListeningModePlaybackBarStyle
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.listening_mode.chrome.GlassButton
 import com.kintmin.presentation.ui.listening_mode.glass.GlassPlate
 import com.kintmin.presentation.ui.listening_mode.glass.GlassPlateRegistry

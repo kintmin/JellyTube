@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.data_migration_receive.view
 
+import com.kintmin.domain.edition.rule.EditionFeatures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,14 +22,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
-import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.component.JellyTubeProgressIndicatorDefaults
+import com.kintmin.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.port.local_network.MigrationSource
 import com.kintmin.presentation.ui.data_migration_receive.DataMigrationReceivePhase
 import com.kintmin.presentation.ui.data_migration_receive.DataMigrationReceiveIntent
 import com.kintmin.presentation.ui.data_migration_receive.DataMigrationReceiveUiState
-import com.kintmin.presentation.designsystem.component.StatusText
+import com.kintmin.presentation.component.core.StatusText
 
 /** 연결 전 단계(탐색 → 기기 선택 → 코드 입력 → 연결)를 그린다. */
 @Composable
@@ -80,7 +81,7 @@ fun DataMigrationConnectView(
                 DataMigrationReceivePhase.NotFound -> {
                     StatusText(
                         "기기를 찾지 못했습니다. 보내는 기기에서 보내기 화면이 열려 있는지, 같은 Wi-Fi인지, " +
-                            "설정 → 개인정보 보호 → 로컬 네트워크에서 JellyTube가 켜져 있는지 확인해 주세요.",
+                            "설정 → 개인정보 보호 → 로컬 네트워크에서 ${EditionFeatures.APP_NAME} 앱이 켜져 있는지 확인해 주세요.",
                     )
                     Button(onClick = { sendIntent(DataMigrationReceiveIntent.OnClickSearch) }) {
                         Text("다시 찾기")

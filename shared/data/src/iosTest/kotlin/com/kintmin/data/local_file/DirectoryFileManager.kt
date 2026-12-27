@@ -27,6 +27,10 @@ internal class DirectoryFileManager(private val root: Path) : FileManager {
     override suspend fun saveLyrics(text: String, fileName: String, synced: Boolean): Result<String> = TODO()
     override suspend fun fetchLyrics(fileNameWithExt: String): Result<String> = TODO()
     override suspend fun copyAudioFromContentUri(contentUriString: String): Result<CopiedAudioDto> = TODO()
+    override suspend fun getAudioTitle(contentUriString: String): Result<String> = TODO()
+    override suspend fun copyMelodyMaterial(contentUriString: String): Result<String> = TODO()
+    override fun getMelodyMaterialFullPath(fileNameWithExt: String): Result<String> = TODO()
+    override suspend fun listMelodyMaterialFullPaths(): Result<List<String>> = TODO()
     override suspend fun listDeviceAudio(): Result<List<DeviceAudioFileDto>> = TODO()
     override suspend fun listPickedFolderAudio(folderId: String): Result<List<String>> = TODO()
     override suspend fun computeSha256(location: String): Result<String> = TODO()
@@ -42,6 +46,8 @@ internal class DirectoryFileManager(private val root: Path) : FileManager {
         targetList: List<AudioExportTarget>,
     ): Result<ExportedAudioDto> = TODO()
     override suspend fun exportAudioToMusicFolder(sourceAudioFileFullPath: String, title: String, artist: String?): Result<String> = TODO()
+
+    override suspend fun saveImageToGallery(imageData: ByteArray, fileNameWithExt: String, mimeType: String): Result<Unit> = TODO()
 
     override suspend fun getAudioFileExt(location: String): Result<String> = TODO()
     override suspend fun getFileSizeBytes(fileFullPath: String): Result<Long> = TODO()

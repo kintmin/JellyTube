@@ -98,6 +98,7 @@ class DeviceStatusImpl : DeviceStatus {
             appVersion = "$versionName($buildNumber)",
             osVersion = "iOS ${NSProcessInfo.processInfo.operatingSystemVersionString}",
             deviceModel = machine,
+            lastExitReason = null,
         )
     }
 

@@ -59,6 +59,9 @@ class AudioMediaFacadeEditedAudioTest {
             stepDao = db.stepDao(),
             karaokePitchDao = db.karaokePitchDao(),
             listenEventDao = db.listenEventDao(),
+            melodyProjectDao = db.melodyProjectDao(),
+            earTrainingRecordDao = db.earTrainingRecordDao(),
+            customPracticeDao = db.customPracticeDao(),
         )
     }
 
@@ -100,6 +103,7 @@ class AudioMediaFacadeEditedAudioTest {
 
         facade.applyEditedAudio(
             audioMediaId = audioMediaId,
+            sourceAudioFileNameWithExt = "origin.m4a",
             editedAudioFileNameWithExt = "edited.m4a",
             editedAudioDurationSeconds = EDITED_DURATION_SECONDS,
             timelineJson = TIMELINE_JSON,
@@ -120,6 +124,7 @@ class AudioMediaFacadeEditedAudioTest {
 
         facade.applyEditedAudio(
             audioMediaId = audioMediaId,
+            sourceAudioFileNameWithExt = "origin.m4a",
             editedAudioFileNameWithExt = "edited.m4a",
             editedAudioDurationSeconds = EDITED_DURATION_SECONDS,
             timelineJson = TIMELINE_JSON,
@@ -139,9 +144,9 @@ class AudioMediaFacadeEditedAudioTest {
     fun 편집본을_여러_번_덮어써도_재생시간이_누적되지_않는다() = runTest {
         val (audioMediaId, linkedPlaylistIds) = addAudioMedia()
 
-        facade.applyEditedAudio(audioMediaId, "edited1.m4a", 200L, TIMELINE_JSON)
-        facade.applyEditedAudio(audioMediaId, "edited2.m4a", 90L, TIMELINE_JSON)
-        facade.applyEditedAudio(audioMediaId, "edited3.m4a", EDITED_DURATION_SECONDS, TIMELINE_JSON)
+        facade.applyEditedAudio(audioMediaId, "origin.m4a", "edited1.m4a", 200L, TIMELINE_JSON)
+        facade.applyEditedAudio(audioMediaId, "origin.m4a", "edited2.m4a", 90L, TIMELINE_JSON)
+        facade.applyEditedAudio(audioMediaId, "origin.m4a", "edited3.m4a", EDITED_DURATION_SECONDS, TIMELINE_JSON)
 
         linkedPlaylistIds.forEach { playlistId ->
             assertEquals(
@@ -159,6 +164,7 @@ class AudioMediaFacadeEditedAudioTest {
 
         facade.applyEditedAudio(
             audioMediaId = audioMediaId,
+            sourceAudioFileNameWithExt = "origin.m4a",
             editedAudioFileNameWithExt = "edited.m4a",
             editedAudioDurationSeconds = EDITED_DURATION_SECONDS,
             timelineJson = TIMELINE_JSON,
@@ -187,10 +193,10 @@ class AudioMediaFacadeEditedAudioTest {
     fun 편집본을_적용하면_편집_상태가_저장되고_다시_적용하면_덮어쓴다() = runTest {
         val (audioMediaId, _) = addAudioMedia()
 
-        facade.applyEditedAudio(audioMediaId, "edited1.m4a", 200L, "{\"first\":true}")
+        facade.applyEditedAudio(audioMediaId, "origin.m4a", "edited1.m4a", 200L, "{\"first\":true}")
         assertEquals("{\"first\":true}", timelineJsonOf(audioMediaId))
 
-        facade.applyEditedAudio(audioMediaId, "edited2.m4a", 90L, TIMELINE_JSON)
+        facade.applyEditedAudio(audioMediaId, "origin.m4a", "edited2.m4a", 90L, TIMELINE_JSON)
         assertEquals(TIMELINE_JSON, timelineJsonOf(audioMediaId))
     }
 
@@ -198,7 +204,7 @@ class AudioMediaFacadeEditedAudioTest {
     fun 편집본을_해제하면_편집_상태도_지워진다() = runTest {
         val (audioMediaId, _) = addAudioMedia()
 
-        facade.applyEditedAudio(audioMediaId, "edited.m4a", EDITED_DURATION_SECONDS, TIMELINE_JSON)
+        facade.applyEditedAudio(audioMediaId, "origin.m4a", "edited.m4a", EDITED_DURATION_SECONDS, TIMELINE_JSON)
         facade.clearEditedAudio(audioMediaId = audioMediaId)
 
         assertNull(timelineJsonOf(audioMediaId))
@@ -208,7 +214,7 @@ class AudioMediaFacadeEditedAudioTest {
     fun 음원을_지우면_편집_상태도_같이_지워진다() = runTest {
         val (audioMediaId, _) = addAudioMedia()
 
-        facade.applyEditedAudio(audioMediaId, "edited.m4a", EDITED_DURATION_SECONDS, TIMELINE_JSON)
+        facade.applyEditedAudio(audioMediaId, "origin.m4a", "edited.m4a", EDITED_DURATION_SECONDS, TIMELINE_JSON)
         facade.deleteAudioMedia(audioMediaId = audioMediaId)
 
         // 외래키 ON DELETE CASCADE

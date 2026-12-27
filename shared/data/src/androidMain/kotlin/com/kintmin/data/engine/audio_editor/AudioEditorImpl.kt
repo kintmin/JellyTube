@@ -145,7 +145,7 @@ internal class AudioEditorImpl constructor(
                         peaks = peaks,
                         onReached = { reached.set(index, it) },
                     )
-                    // 칸이 디코더 프레임보다 좁으면 프레임이 하나도 떨어지지 않는 칸이 생긴다.
+                    // 소리가 파일이 말한 길이보다 먼저 끝나면 뒤에 빈 칸이 남는다.
                     // 읽고도 비어 있는 자리라 무음으로 둔다 — 못 읽은 칸과 섞이지 않게.
                     for (bucket in bounds[index] until bounds[index + 1]) {
                         if (peaks[bucket] == AudioWaveform.NOT_READ) peaks[bucket] = 0
@@ -241,15 +241,22 @@ internal class AudioEditorImpl constructor(
             codec.configure(extractor.getTrackFormat(source.trackIndex), null, null, 0)
             codec.start()
 
-            // 출력 버퍼마다 새로 잡으면 버퍼 수만큼 배열이 생긴다. 한 번 잡아 다시 쓴다.
-            var sampleScratch = ShortArray(0)
+            val peakWriter = PcmPeakWriter(peaks, durationUs, firstBucket, endBucket)
             val bufferInfo = MediaCodec.BufferInfo()
             var isInputDone = false
             var emptyPollCountAfterInputDone = 0
             // 버퍼마다 outputFormat 을 읽으면 그 조회가 디코딩보다 비싸다. 포맷이 바뀔 때와
             // 첫 버퍼에서만 읽는다 — 알림 없이 바로 버퍼를 주는 디코더가 있다.
+            var isPcmFormatKnown = false
             var pcmEncoding = android.media.AudioFormat.ENCODING_PCM_16BIT
-            var isPcmEncodingKnown = false
+            var sampleRate = 0
+            var channelCount = 0
+            fun readPcmFormat(format: MediaFormat) {
+                pcmEncoding = format.pcmEncoding()
+                sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+                channelCount = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+                isPcmFormatKnown = true
+            }
 
             while (true) {
                 currentCoroutineContext().ensureActive()
@@ -278,32 +285,23 @@ internal class AudioEditorImpl constructor(
                 val outputIndex = codec.dequeueOutputBuffer(bufferInfo, CODEC_TIMEOUT_US)
                 if (outputIndex >= 0) {
                     emptyPollCountAfterInputDone = 0
-                    if (!isPcmEncodingKnown) {
-                        isPcmEncodingKnown = true
-                        pcmEncoding = codec.getOutputFormat(outputIndex).pcmEncoding()
-                    }
                     var isSegmentDone = false
                     if (bufferInfo.size > 0) {
-                        val bucketIndex = (bufferInfo.presentationTimeUs * bucketCount / durationUs)
-                            .toInt()
-                            .coerceIn(0, bucketCount - 1)
-
-                        if (bucketIndex >= endBucket) {
+                        if (!isPcmFormatKnown) readPcmFormat(codec.getOutputFormat(outputIndex))
+                        val reachedBucket = peakWriter.write(
+                            buffer = codec.getOutputBuffer(outputIndex)!!,
+                            offset = bufferInfo.offset,
+                            size = bufferInfo.size,
+                            startUs = bufferInfo.presentationTimeUs,
+                            sampleRate = sampleRate,
+                            channelCount = channelCount,
+                            pcmEncoding = pcmEncoding,
+                        )
+                        if (reachedBucket >= endBucket) {
                             isSegmentDone = true
-                        } else if (bucketIndex >= firstBucket) {
-                            val outputBuffer = codec.getOutputBuffer(outputIndex)!!
-                            val shortCount = bufferInfo.size / Short.SIZE_BYTES
-                            if (sampleScratch.size < shortCount) sampleScratch = ShortArray(shortCount)
-                            val peak = peakOf(
-                                buffer = outputBuffer,
-                                offset = bufferInfo.offset,
-                                size = bufferInfo.size,
-                                pcmEncoding = pcmEncoding,
-                                scratch = sampleScratch,
-                            )
-                            if (peak > peaks[bucketIndex]) peaks[bucketIndex] = peak
+                        } else if (reachedBucket >= firstBucket) {
                             // 구간 안에서는 앞에서부터 순서대로라 지금 버킷 앞까지는 다 채워졌다
-                            onReached(bucketIndex)
+                            onReached(reachedBucket)
                         }
                     }
                     codec.releaseOutputBuffer(outputIndex, false)
@@ -311,8 +309,7 @@ internal class AudioEditorImpl constructor(
                     if (isSegmentDone) break
                     if (bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
                 } else if (outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                    pcmEncoding = codec.outputFormat.pcmEncoding()
-                    isPcmEncodingKnown = true
+                    readPcmFormat(codec.outputFormat)
                 } else if (outputIndex == MediaCodec.INFO_TRY_AGAIN_LATER && isInputDone) {
                     // 입력이 끝나도 디코더에 남은 출력이 늦게 나올 수 있어 끝 표시를 기다린다.
                     // 끝 표시를 주지 않는 디코더에서 멈추지 않도록 한동안 출력이 없으면 끝낸다.

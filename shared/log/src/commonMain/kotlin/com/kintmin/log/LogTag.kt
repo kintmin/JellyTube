@@ -10,10 +10,12 @@ object LogTag {
     const val PLAYBACK = "Playback"
     const val DOWNLOAD = "Download"
     const val AUDIO_EDIT = "AudioEdit"
+    const val MELODY_STUDIO = "MelodyStudio"
     const val AUDIO_MEDIA = "AudioMedia"
     const val LYRICS = "Lyrics"
     const val STEP_COUNT = "StepCount"
     const val DEVICE_TRANSFER = "DeviceTransfer"
     const val SERVICE_ADVERTISE = "ServiceAdvertise"
     const val LISTENING_MODE = "ListeningMode"
+    const val EAR_TRAINING = "EarTraining"
 }

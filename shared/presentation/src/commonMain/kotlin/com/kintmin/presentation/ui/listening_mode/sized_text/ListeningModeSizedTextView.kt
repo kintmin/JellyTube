@@ -11,10 +11,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.theme.FillWidthTextMaxFontSize
-import com.kintmin.presentation.designsystem.theme.FillWidthTextMinFontSize
-import com.kintmin.presentation.designsystem.theme.FillWidthTextStyle
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.FillWidthTextMaxFontSize
+import com.kintmin.designsystem.theme.FillWidthTextMinFontSize
+import com.kintmin.designsystem.theme.FillWidthTextStyle
+import com.kintmin.designsystem.theme.JellyTubeTheme
 
 /** 판 없이 표지 위에 바로 얹는 한 줄. 글자는 너비에 맞춰 커진다 — 크기를 바꾸는 것은 너비를 바꾸는 것이다. */
 @Composable

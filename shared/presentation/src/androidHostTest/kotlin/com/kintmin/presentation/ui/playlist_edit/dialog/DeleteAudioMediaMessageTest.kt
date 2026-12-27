@@ -53,7 +53,23 @@ class DeleteAudioMediaMessageTest {
         assertFalse(ORIGINAL_KEPT in message)
     }
 
+    @Test
+    fun `멜로디로 만든 곡이면 프로젝트가 남는지 지워지는지 알린다`() {
+        fun messageOf(isSecret: Boolean) = deleteAudioMediaMessage(
+            count = 1,
+            deviceCount = 0,
+            redownloadableCount = 0,
+            audioMediaName = "새 멜로디 1",
+            melodyProjectCount = 1,
+            isSecret = isSecret,
+        )
+
+        assertTrue("가져오기 탭" in messageOf(isSecret = false).lineWith(PROJECT))
+        assertFalse("가져오기 탭" in messageOf(isSecret = true).lineWith(PROJECT))
+    }
+
     private companion object {
+        const val PROJECT = "프로젝트"
         const val ORIGINAL_KEPT = "원본 파일"
         const val NOT_REDOWNLOADABLE = "다시 받을 수 없"
         const val REDOWNLOAD = "다시 다운로드"

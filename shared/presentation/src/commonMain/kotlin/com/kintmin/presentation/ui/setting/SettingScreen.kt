@@ -36,13 +36,14 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.app_update.model.AppRelease
 import com.kintmin.presentation.component.dialog.AppUpdateDialog
-import com.kintmin.presentation.designsystem.component.JellyTubeSelectionControlDefaults
-import com.kintmin.presentation.designsystem.component.list.ActionRow
-import com.kintmin.presentation.designsystem.component.list.ActionRowNavigateIcon
-import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.component.JellyTubeSelectionControlDefaults
+import com.kintmin.presentation.component.core.list.ActionRow
+import com.kintmin.presentation.component.core.list.ActionRowNavigateIcon
+import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.platform.device.AppPermission
 import com.kintmin.presentation.platform.device.SystemSettingsTarget
 import com.kintmin.presentation.platform.device.appUpdateInstaller
@@ -104,6 +105,10 @@ fun SettingScreen(
                     toaster.show(event.message)
                 is SettingEvent.ShowAppUpdateDialog -> availableUpdate = event.release
                 SettingEvent.ShowAlreadyLatest -> toaster.show("최신 버전입니다.")
+                is SettingEvent.OpenStoreForUpdate -> {
+                    toaster.show("새 버전이 있습니다. 스토어에서 업데이트해 주세요.")
+                    uriHandler.openUri(event.storePageUrl)
+                }
                 SettingEvent.ShowAppUpdateCheckFailed ->
                     toaster.show("새 버전을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.")
                 is SettingEvent.CopyDeviceId -> {
@@ -251,27 +256,29 @@ fun SettingScreen(
                 )
             }
 
-            SettingSectionView(title = "걸음수") {
-                ActionRow(
-                    title = "걸음수 이용",
-                    icon = Icons.Rounded.DirectionsWalk,
-                    onClick = { sendIntent(SettingIntent.OnToggleIsStepEnabled(!uiState.isStepEnabled)) },
-                    trailing = {
-                        Switch(
-                            checked = uiState.isStepEnabled,
-                            onCheckedChange = { isChecked ->
-                                sendIntent(SettingIntent.OnToggleIsStepEnabled(isChecked))
-                            },
-                            colors = JellyTubeSelectionControlDefaults.switchColors(),
-                        )
-                    },
-                )
-                ActionRow(
-                    title = "걸음수 현황 보기",
-                    icon = Icons.Rounded.BarChart,
-                    onClick = { sendIntent(SettingIntent.OnClickStepTile) },
-                    trailing = { ActionRowNavigateIcon(contentDescription = "걸음수 현황 화면으로 이동") },
-                )
+            if (EditionFeatures.STEP_COUNT) {
+                SettingSectionView(title = "걸음수") {
+                    ActionRow(
+                        title = "걸음수 이용",
+                        icon = Icons.Rounded.DirectionsWalk,
+                        onClick = { sendIntent(SettingIntent.OnToggleIsStepEnabled(!uiState.isStepEnabled)) },
+                        trailing = {
+                            Switch(
+                                checked = uiState.isStepEnabled,
+                                onCheckedChange = { isChecked ->
+                                    sendIntent(SettingIntent.OnToggleIsStepEnabled(isChecked))
+                                },
+                                colors = JellyTubeSelectionControlDefaults.switchColors(),
+                            )
+                        },
+                    )
+                    ActionRow(
+                        title = "걸음수 현황 보기",
+                        icon = Icons.Rounded.BarChart,
+                        onClick = { sendIntent(SettingIntent.OnClickStepTile) },
+                        trailing = { ActionRowNavigateIcon(contentDescription = "걸음수 현황 화면으로 이동") },
+                    )
+                }
             }
 
             SettingSectionView(title = "앱 정보") {

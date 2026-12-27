@@ -33,9 +33,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kintmin.domain.karaoke_pitch.model.PitchNote
 import com.kintmin.domain.karaoke_pitch.model.PitchNoteSheet
-import com.kintmin.presentation.designsystem.theme.ChartLabelStyle
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.designsystem.theme.color.JellyTubeColors
+import com.kintmin.designsystem.theme.ChartLabelStyle
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.color.JellyTubeColors
 import com.kintmin.presentation.gesture.timeline.TimelineViewportState
 import com.kintmin.presentation.gesture.timeline.rememberTimelineViewportState
 import com.kintmin.presentation.ui.karaoke_pitch.NOTE_SELECTION_FILL_ALPHA

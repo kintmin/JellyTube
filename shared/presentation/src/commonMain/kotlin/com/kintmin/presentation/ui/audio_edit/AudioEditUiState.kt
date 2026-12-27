@@ -13,7 +13,7 @@ data class AudioEditUiState(
     val waveform: AudioWaveform,
     /** 남길 조각들과 결과물 끝 위치. */
     val timeline: AudioEditTimeline,
-    /** 마지막으로 저장된 편집 상태. 편집본이 없으면 원본 그대로의 초기 상태다. */
+    /** 마지막으로 저장하거나 임시 저장한 편집 상태. 없으면 원본 그대로의 초기 상태다. */
     val savedTimeline: AudioEditTimeline,
     /** 사용자가 눈금 줄에서 정한 기준선. 자르기와 미리듣기 시작 위치가 된다. */
     val baselineMs: Long,
@@ -41,6 +41,12 @@ data class AudioEditUiState(
      * [isDirty]가 아니라 원본 기준으로 판단한다.
      */
     val canSave: Boolean get() = timeline.isDirty && timeline.hasAudio && !isSaving && !isLoading
+
+    /** 소리가 하나도 없는 배치는 다시 열 때 버려지므로 남기지 않는다. */
+    val canSaveDraft: Boolean get() = isDirty && timeline.hasAudio && !isSaving && !isLoading
+
+    val canRevert: Boolean
+        get() = (hasEditedAudio || savedTimeline.isDirty || isDirty) && !isSaving && !isLoading
 
     val canSplit: Boolean get() = timeline.canSplit(baselineMs)
 

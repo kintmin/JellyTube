@@ -1,13 +1,19 @@
 package com.kintmin.domain.device_transfer.rule
 
+import com.kintmin.domain.device_transfer.model.MigrationAnsweredQuestion
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationChoice
+import com.kintmin.domain.device_transfer.model.MigrationCustomPractice
 import com.kintmin.domain.device_transfer.model.MigrationEditProject
 import com.kintmin.domain.device_transfer.model.MigrationFile
 import com.kintmin.domain.device_transfer.model.MigrationFileKind
 import com.kintmin.domain.device_transfer.model.MigrationKaraokePitch
+import com.kintmin.domain.device_transfer.model.MigrationEarnedBadge
+import com.kintmin.domain.device_transfer.model.MigrationMelodyProject
+import com.kintmin.domain.device_transfer.model.MigrationPassedTraining
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
+import com.kintmin.domain.device_transfer.model.MigrationRef
 import com.kintmin.domain.device_transfer.model.MigrationRef.Existing
 import com.kintmin.domain.device_transfer.model.MigrationRef.Incoming
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
@@ -15,10 +21,14 @@ import com.kintmin.domain.device_transfer.model.MigrationStep
 import com.kintmin.domain.device_transfer.model.MigrationThumbnailEdit
 import com.kintmin.domain.device_transfer.model.MigrationTrack
 import com.kintmin.domain.device_transfer.model.MigrationTrackAddition
+import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
+import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.domain.playlist.model.PlaylistType
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.time.Instant
@@ -331,6 +341,29 @@ class MigrationPlannerTest {
     }
 
     @Test
+    fun `뮤직랩의 기록과 뱃지, 만든 연습은 이 앱이 모르는 것까지 모두 계획에 실린다`() {
+        val source = snapshot(playlists = sourceSystem).copy(
+            answeredQuestions = listOf(
+                MigrationAnsweredQuestion(20, 10, "ARCADE_MIX", "CHORD_TRIAD", "MAJOR,MINOR", "MAJOR", "MINOR", 1_500),
+                MigrationAnsweredQuestion(30, 10, "SOMETHING_NEW", "SOMETHING_NEW", "A,B", "A", "A", 900),
+            ),
+            passedTrainings = listOf(
+                MigrationPassedTraining(40, "LESSON", "CHORD_TRIAD", ""),
+                MigrationPassedTraining(50, "SOMETHING_NEW", "SOMETHING_NEW", "A,B"),
+            ),
+            earnedBadges = listOf(MigrationEarnedBadge("ARCADE_DEPTH", 10, 60), MigrationEarnedBadge("SOMETHING_NEW", 1, 70)),
+            customPractices = listOf(MigrationCustomPractice(80, "연습 1", "SOMETHING_NEW", "A,B", null, null, 10)),
+        )
+
+        val plan = MigrationPlanner.plan(source, snapshot(playlists = targetSystem))
+
+        assertEquals(source.answeredQuestions, plan.answeredQuestions)
+        assertEquals(source.passedTrainings, plan.passedTrainings)
+        assertEquals(source.earnedBadges, plan.earnedBadges)
+        assertEquals(source.customPractices, plan.customPractices)
+    }
+
+    @Test
     fun `이미 옮겨 온 데이터를 다시 옮기면 할 일이 없다`() {
         val data = snapshot(
             audios = listOf(audio(101, "https://youtu.be/a"), audio(102, "https://youtu.be/b")),
@@ -550,4 +583,100 @@ class MigrationPlannerTest {
 
     private fun track(playlistId: Int, audioMediaId: Int, sequence: Int) =
         MigrationTrack(playlistId, audioMediaId, sequence)
+
+    @Test
+    fun `멜로디 프로젝트의 완성곡과 레이어는 받는 기기의 곡을 가리키고, 오지 않은 곡은 아무 곡도 가리키지 않는다`() {
+        val project = melodyProject(
+            audioMediaId = 103,
+            MelodyMaterial.AppAudio(101), MelodyMaterial.AppAudio(102), MelodyMaterial.AppAudio(8), MelodyMaterial.AppAudio(9),
+            MelodyMaterial.CopiedAudio("a.mp3", "녹음"),
+        )
+        val source = snapshot(
+            audios = listOf(audio(101, "https://youtu.be/a"), audio(102, "https://youtu.be/b"), audio(103, "melody://c")),
+            playlists = sourceSystem,
+        ).copy(melodyProjects = listOf(project))
+        // 받는 기기에는 오지 않은 곡과 id 가 같은 다른 곡이 있다.
+        val target = snapshot(audios = listOf(audio(7, "https://youtu.be/a"), audio(8, "https://youtu.be/z")), playlists = targetSystem)
+
+        val plan = MigrationPlanner.plan(source, target)
+
+        val added = plan.melodyProjects.single()
+        assertEquals(MigrationRef.Incoming(103), added.audioMedia)
+        assertEquals(mapOf(101 to MigrationRef.Existing(7), 102 to MigrationRef.Incoming(102)), added.materialAudioMedias)
+        val missingIds = added.project.score.materials.filterIsInstance<MelodyMaterial.AppAudio>().map { it.audioMediaId } - listOf(101, 102)
+        assertEquals(2, missingIds.toSet().size)
+        assertTrue(missingIds.all { it < 0 })
+        assertTrue(MigrationFile(MigrationFileKind.MELODY_MATERIAL, "a.mp3") in plan.requiredFiles)
+    }
+
+    @Test
+    fun `완성곡이 오지 않아도 프로젝트는 들이지만, 그 곡이 비밀 곡이면 들이지 않는다`() {
+        val source = snapshot(
+            playlists = sourceSystem + playlist(15, PlaylistType.SECRET, name = "비밀"),
+            tracks = listOf(track(15, 102, 1)),
+        ).copy(melodyProjects = listOf(melodyProject(audioMediaId = 101), melodyProject(audioMediaId = 102, createdTime = 2)))
+
+        val added = MigrationPlanner.plan(source, snapshot(playlists = targetSystem)).melodyProjects.single()
+
+        assertEquals(101, added.project.audioMediaId)
+        assertNull(added.audioMedia)
+    }
+
+    @Test
+    fun `이미 있는 멜로디 프로젝트는 고친 것이 달라도 이 기기의 것을 둔다`() {
+        val project = melodyProject(audioMediaId = null)
+        val source = snapshot(playlists = sourceSystem).copy(melodyProjects = listOf(project))
+        val target = snapshot(playlists = targetSystem).copy(melodyProjects = listOf(project.copy(name = "고친 이름", changedTimeMillis = 99)))
+
+        assertTrue(MigrationPlanner.plan(source, target).melodyProjects.isEmpty())
+    }
+
+    @Test
+    fun `끊긴 채 들어온 프로젝트는 이번에 온 곡과 파일로만 잇고, 다시 고른 음원과 이어진 완성곡은 그대로 둔다`() {
+        val source = snapshot(
+            audios = listOf(audio(101, "https://youtu.be/a"), audio(103, "melody://c")),
+            playlists = sourceSystem,
+        ).copy(
+            melodyProjects = listOf(
+                melodyProject(
+                    audioMediaId = 103,
+                    MelodyMaterial.AppAudio(101), MelodyMaterial.AppAudio(102), MelodyMaterial.CopiedAudio("a.mp3", "녹음"), MelodyMaterial.CopiedAudio("b.mp3", "효과음"),
+                ),
+                melodyProject(audioMediaId = 103, createdTime = 2),
+            ),
+        )
+        val repicked = MelodyMaterial.CopiedAudio("mine.mp3", "다시 고른 것")
+        val target = snapshot(audios = listOf(audio(7, "melody://d")), playlists = targetSystem).copy(
+            melodyProjects = listOf(
+                melodyProject(
+                    audioMediaId = null,
+                    MelodyMaterial.AppAudio(-101), MelodyMaterial.AppAudio(-102), MelodyMaterial.DeviceAudio("", "녹음"), repicked,
+                ),
+                melodyProject(audioMediaId = 7, createdTime = 2),
+            ),
+        )
+
+        val plan = MigrationPlanner.plan(source, target)
+
+        assertTrue(plan.melodyProjects.isEmpty())
+        val fill = plan.melodyProjectFills.single()
+        assertEquals(MigrationRef.Incoming(103), fill.audioMedia)
+        assertEquals(
+            listOf(MelodyMaterial.AppAudio(101), MelodyMaterial.AppAudio(-102), MelodyMaterial.CopiedAudio("a.mp3", "녹음"), repicked),
+            fill.applyTo(target.melodyProjects.first().score) { it }.layers.map { (it as MelodyAudioLayer).material },
+        )
+        assertEquals(
+            listOf(MigrationFile(MigrationFileKind.MELODY_MATERIAL, "a.mp3")),
+            plan.requiredFiles.filter { it.kind == MigrationFileKind.MELODY_MATERIAL },
+        )
+    }
+
+    private fun melodyProject(audioMediaId: Int?, vararg materials: MelodyMaterial, createdTime: Long = 1) = MigrationMelodyProject(
+        name = "새 멜로디",
+        score = MelodyScore(layers = materials.map { MelodyAudioLayer.initial(it, 1_000) }),
+        createdTimeMillis = createdTime,
+        changedTimeMillis = createdTime,
+        savedTimeMillis = null,
+        audioMediaId = audioMediaId,
+    )
 }

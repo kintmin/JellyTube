@@ -26,7 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.component.artwork.artworkBackdropFallback
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.JellyTubeTheme
 
 /**
  * 가사 면의 빈 상태. 가사 찾기로 보내는 것은 [onClickSearch] 뿐이고, 이 뷰 밖의 면을 누르면

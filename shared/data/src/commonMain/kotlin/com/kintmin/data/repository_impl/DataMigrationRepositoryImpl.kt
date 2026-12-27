@@ -18,6 +18,7 @@ import com.kintmin.domain.device_transfer.model.MigrationFile
 import com.kintmin.domain.device_transfer.model.MigrationFileEntry
 import com.kintmin.domain.device_transfer.model.MigrationFileKind
 import com.kintmin.domain.device_transfer.model.MigrationFileUnavailableException
+import com.kintmin.domain.device_transfer.model.MigrationMelodyProject
 import com.kintmin.domain.device_transfer.model.MigrationPairRejectedException
 import com.kintmin.domain.device_transfer.model.MigrationPlan
 import com.kintmin.domain.device_transfer.model.MigrationScope
@@ -31,6 +32,7 @@ import com.kintmin.domain.device_transfer.model.MigrationVersionMismatchExceptio
 import com.kintmin.domain.device_transfer.repository.DataMigrationRepository
 import com.kintmin.domain.device_transfer.rule.MigrationFiles
 import com.kintmin.domain.device_transfer.rule.MigrationScopes
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.fileshare.FileShareConstants
 import io.ktor.client.plugins.ClientRequestException
 import io.ktor.http.HttpStatusCode
@@ -53,12 +55,19 @@ class DataMigrationRepositoryImpl constructor(
 
     override suspend fun exportData(scope: MigrationScope): Result<MigrationExport> = withContext(Dispatchers.IO) {
         suspendRunCatching {
+            val copiedByUri = mutableMapOf<String, MelodyMaterial>()
             val snapshot = MigrationScopes.narrow(audioMediaFacade.fetchMigrationSnapshot(), scope)
-                .let { it.copy(audioMedias = it.audioMedias.map { audio -> audio.withDeviceAudioExt() }) }
+                .let {
+                    it.copy(
+                        audioMedias = it.audioMedias.map { audio -> audio.withDeviceAudioExt() },
+                        melodyProjects = it.melodyProjects.map { project -> project.withDeviceAudioCopied(copiedByUri) },
+                    )
+                }
             val files = MigrationFiles.referencedBy(
                 audioMedias = snapshot.audioMedias,
                 playlists = snapshot.playlists,
                 thumbnailEdits = snapshot.audioMediaThumbnailEdits + snapshot.playlistThumbnailEdits,
+                melodyMaterials = snapshot.melodyProjects.flatMap { it.score.materials },
             )
                 .mapNotNull { file ->
                     val path = resolveFilePath(file).getOrNull() ?: return@mapNotNull null
@@ -80,22 +89,52 @@ class DataMigrationRepositoryImpl constructor(
         return copy(audioFile = MigrationAudioFile.App(DeviceAudioTransferName.withExt(DeviceAudioTransferName.build(device.sha256, device.uri), ext)))
     }
 
+    /**
+     * 기기 원본의 주소는 다른 기기에서 다른 파일을 가리킨다. 파일을 실어 보내고 받는 쪽은 복사한 음원으로 갖는다.
+     * 읽지 못한 것은 그대로 보내 받는 쪽이 빠진 것을 알린다. 파일을 끝까지 읽으므로 [copiedByUri] 로 한 번만 읽는다.
+     */
+    private suspend fun MigrationMelodyProject.withDeviceAudioCopied(copiedByUri: MutableMap<String, MelodyMaterial>) = copy(
+        score = score.mapMaterials { material ->
+            if (material !is MelodyMaterial.DeviceAudio || material.uri.isEmpty()) return@mapMaterials material
+            copiedByUri.getOrPut(material.uri) {
+                val sha256 = computeDeviceAudioSha256(material.uri).getOrNull() ?: return@getOrPut material
+                val ext = fileManager.getAudioFileExt(material.uri).getOrNull() ?: return@getOrPut material
+                MelodyMaterial.CopiedAudio(
+                    DeviceAudioTransferName.withExt(DeviceAudioTransferName.build(sha256, material.uri), ext),
+                    material.title,
+                )
+            }
+        },
+    )
+
     override suspend fun resolveFilePath(file: MigrationFile): Result<String> {
         val appPath = appFilePath(file)
-        val uri = DeviceAudioTransferName.uriOf(file.name).takeIf { file.kind == MigrationFileKind.AUDIO } ?: return appPath
+        val uri = DeviceAudioTransferName.uriOf(file.name)
+            .takeIf { file.kind == MigrationFileKind.AUDIO || file.kind == MigrationFileKind.MELODY_MATERIAL }
+            ?: return appPath
         // 받은 기기 곡은 보낸 쪽이 지은 이름 그대로 앱에 있다. 그 이름의 URI 는 보낸 기기의 것이라, 이 기기의 곡이
         // 가리키는 원본일 때만 연다. 받은 곡의 앱 파일이 없을 때 이 기기의 엉뚱한 곡을 보내지 않는다.
         if (appPath.getOrNull()?.let { fileSystem.exists(it.toPath()) } == true) return appPath
         return suspendRunCatching {
-            check(audioMediaFacade.existsDeviceAudio(uri)) { "보낼 파일이 없습니다: ${file.name}" }
+            val isUsed = if (file.kind == MigrationFileKind.AUDIO) {
+                audioMediaFacade.existsDeviceAudio(uri)
+            } else {
+                audioMediaFacade.existsMelodyDeviceAudio(uri)
+            }
+            check(isUsed) { "보낼 파일이 없습니다: ${file.name}" }
             uri
         }
     }
 
-    private fun appFilePath(file: MigrationFile): Result<String> = when (file.kind) {
-        MigrationFileKind.AUDIO -> fileManager.getAudioFileFullPath(file.name)
-        MigrationFileKind.IMAGE -> fileManager.getImageFileFullPath(file.name)
-        MigrationFileKind.LYRIC -> fileManager.getLyricFileFullPath(file.name)
+    /** 받은 이름이 DB 에 남아 다시 나갈 수 있어, 폴더를 벗어나는 이름은 보내는 쪽에서도 막는다. */
+    private fun appFilePath(file: MigrationFile): Result<String> {
+        if (!MigrationFiles.isSafeName(file.name)) return Result.failure(Exception("쓸 수 없는 파일 이름입니다."))
+        return when (file.kind) {
+            MigrationFileKind.AUDIO -> fileManager.getAudioFileFullPath(file.name)
+            MigrationFileKind.IMAGE -> fileManager.getImageFileFullPath(file.name)
+            MigrationFileKind.LYRIC -> fileManager.getLyricFileFullPath(file.name)
+            MigrationFileKind.MELODY_MATERIAL -> fileManager.getMelodyMaterialFullPath(file.name)
+        }
     }
 
     override suspend fun fetchSnapshot(): Result<MigrationSnapshot> = withContext(Dispatchers.IO) {
@@ -221,6 +260,8 @@ class DataMigrationRepositoryImpl constructor(
             MigrationDeviceAudioMatch(imageFileName = imageFile.name)
         }
     }
+
+    override suspend fun computeDeviceAudioSha256(uri: String): Result<String> = fileManager.computeSha256(uri)
 
     override suspend fun stageText(area: MigrationStagingArea, file: MigrationFile, text: String): Result<Unit> = withContext(Dispatchers.IO) {
         suspendRunCatching {

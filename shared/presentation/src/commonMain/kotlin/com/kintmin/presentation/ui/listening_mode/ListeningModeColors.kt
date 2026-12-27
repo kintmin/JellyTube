@@ -1,6 +1,6 @@
 package com.kintmin.presentation.ui.listening_mode
 
-import com.kintmin.presentation.designsystem.theme.color.JellyTubePalette
+import com.kintmin.designsystem.theme.color.JellyTubePalette
 
 /** 감상모드 조작부의 유리 판. 뒤를 흐리는 것은 이펙트 렌더러이고, 이 둘은 그 위에 얹는 옅은 막과 테두리다. */
 internal val glassPlateFill = JellyTubePalette.white.copy(alpha = 0.10f)

@@ -19,11 +19,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.component.BottomActionBar
-import com.kintmin.presentation.designsystem.component.BottomActionButton
-import com.kintmin.presentation.designsystem.component.list.EmptyStateView
-import com.kintmin.presentation.designsystem.component.top_app_bar.SelectionTopAppBar
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.component.core.BottomActionBar
+import com.kintmin.presentation.component.core.BottomActionButton
+import com.kintmin.presentation.component.core.list.EmptyStateView
+import com.kintmin.presentation.component.core.top_app_bar.SelectionTopAppBar
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.gesture.dragToSelect
 import com.kintmin.presentation.ui.data_migration_share_playlist.list.DataMigrationSharePlaylistListItemView
 import org.koin.compose.viewmodel.koinViewModel
@@ -89,7 +89,7 @@ fun DataMigrationSharePlaylistScreen(
                 modifier = Modifier.fillMaxSize().padding(innerPadding),
                 icon = Icons.Rounded.LibraryMusic,
                 title = "보낼 플레이리스트가 없습니다",
-                description = "플레이리스트를 만든 뒤에 다시 들어오세요",
+                description = "곡을 담은 플레이리스트만 보낼 수 있습니다",
             )
             return@Scaffold
         }

@@ -10,11 +10,14 @@ internal class IosLyricsTranslationEngine(
 
     override val isSupported: Boolean = true
 
-    override suspend fun detectLanguages(lines: List<String>): List<String?> =
-        lines.map { line ->
-            NLLanguageRecognizer.dominantLanguageForString(line)?.takeUnless { it == NLLanguageUndetermined }
+    override suspend fun supportsTarget(language: String): Boolean =
+        bridge.supportedTranslationLanguages().any { normalizeLanguage(it) == language }
+
+    override suspend fun detectLanguages(texts: List<String>): List<String?> =
+        texts.map { text ->
+            NLLanguageRecognizer.dominantLanguageForString(text)?.takeUnless { it == NLLanguageUndetermined }
         }
 
-    override suspend fun translateToKorean(lines: List<String>, sourceLanguage: String): List<String> =
-        bridge.translateToKorean(lines, sourceLanguage)
+    override suspend fun translate(lines: List<String>, source: String, target: String): List<String> =
+        bridge.translateLyrics(lines, source, target)
 }

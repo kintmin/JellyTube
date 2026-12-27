@@ -1,5 +1,7 @@
 package com.kintmin.data.engine.audio_editor
 
+import com.kintmin.data.engine.throwingNSError
+import com.kintmin.data.engine.use
 import com.kintmin.domain.audio_edit.model.AudioEditFrameSpan
 import com.kintmin.domain.audio_edit.model.AudioEditPart
 import com.kintmin.domain.audio_edit.model.AudioWaveform
@@ -9,7 +11,6 @@ import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.FloatVar
-import kotlinx.cinterop.ObjCObjectVar
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.get
 import kotlinx.cinterop.memScoped
@@ -42,7 +43,6 @@ import platform.AVFAudio.AVNumberOfChannelsKey
 import platform.AVFAudio.AVSampleRateKey
 import platform.Accelerate.vDSP_maxmgv
 import platform.CoreAudioTypes.kAudioFormatMPEG4AAC
-import platform.Foundation.NSError
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSURL
 import platform.posix.memset
@@ -282,29 +282,6 @@ internal class AudioEditorImpl : AudioEditor {
     private fun AVAudioFile.writeChunk(buffer: AVAudioPCMBuffer) {
         throwingNSError("편집본을 쓰지 못했습니다.") { error -> writeFromBuffer(buffer, error = error) }
     }
-
-    /** 닫아야 출력 파일의 AAC 꼬리와 길이 정보가 기록된다. */
-    private inline fun <T> AVAudioFile.use(block: (AVAudioFile) -> T): T =
-        try {
-            block(this)
-        } finally {
-            close()
-        }
-
-    /** Cocoa 규약상 error 는 반환값이 false 일 때만 유효하다. 성공한 호출도 error 를 채울 수 있다. */
-    private inline fun <T> throwingNSError(failureMessage: String, block: (CPointer<ObjCObjectVar<NSError?>>) -> T): T =
-        memScoped {
-            val error = alloc<ObjCObjectVar<NSError?>>()
-            val result = try {
-                block(error.ptr)
-            } catch (e: Exception) {
-                throw Exception(failureMessage + error.value.toDetail(), e)
-            }
-            if (result == false) throw Exception(failureMessage + error.value.toDetail())
-            result
-        }
-
-    private fun NSError?.toDetail(): String = this?.let { " (${it.domain} ${it.code}: ${it.localizedDescription})" } ?: ""
 
     private fun maxMagnitude(samples: CPointer<FloatVar>, frameCount: Long): Float = memScoped {
         val result = alloc<FloatVar>()

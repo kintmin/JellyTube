@@ -4,6 +4,8 @@ object PushNotificationIds {
     const val DOWNLOAD = 1
     const val SENSOR_STEP = 3
     const val FILE_SHARE_SERVER = 4
+    const val STEP_GROUP_SUMMARY = 5
+    const val FILE_SHARE_GROUP_SUMMARY = 6
 }
 
 object PushNotificationIdGenerator {

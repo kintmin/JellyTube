@@ -9,8 +9,9 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.main.MainTabItem
+import com.kintmin.presentation.ui.main.visibleMainTabItems
 
 /** 가로 화면의 왼쪽 탭 막대. 가로에서 모자라는 높이를 아래 탭 막대가 먹지 않게 옆으로 세운다. */
 @Composable
@@ -32,7 +33,7 @@ fun MainTabRail(
             unselectedTextColor = JellyTubeTheme.colors.contentMuted,
         )
         Spacer(modifier = Modifier.weight(1f))
-        MainTabItem.entries.forEach { tab ->
+        visibleMainTabItems.forEach { tab ->
             val isSelected = tab == selectedTab
             NavigationRailItem(
                 modifier = Modifier.reselectAction(isSelected, reselectLabel) { onReselectTab(tab) },

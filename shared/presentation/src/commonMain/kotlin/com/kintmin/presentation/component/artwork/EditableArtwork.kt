@@ -26,8 +26,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.component.dialog.DiscardEditedThumbnailDialog
-import com.kintmin.presentation.designsystem.component.JellyTubeDropdownMenu
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.component.core.JellyTubeDropdownMenu
+import com.kintmin.designsystem.theme.JellyTubeTheme
 
 /**
  * 눌러서 썸네일을 바꿀 수 있는 아트워크. 크기·모양·바닥색은 [modifier] 가 정한다.

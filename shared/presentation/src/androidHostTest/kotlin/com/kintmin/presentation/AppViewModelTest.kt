@@ -180,6 +180,33 @@ class AppViewModelTest {
     }
 
     @Test
+    fun `비밀모드가 켜져 있으면 앱 미리보기를 가리고 끝나도 비밀 화면을 다 걷은 뒤에 푼다`() {
+        val viewModel = createViewModel(secretScreensLeft = true)
+        assertFalse(viewModel.mustHideAppPreview.value)
+
+        isSecretModeEnabled.value = true
+        assertTrue(viewModel.mustHideAppPreview.value)
+
+        isSecretModeEnabled.value = false
+        assertTrue(viewModel.mustHideAppPreview.value)
+
+        viewModel.sendIntent(AppIntent.OnSecretScreensLeft)
+        assertFalse(viewModel.mustHideAppPreview.value)
+    }
+
+    @Test
+    fun `비밀 화면을 걷는 사이 비밀모드를 다시 켜면 앱 미리보기를 계속 가린다`() {
+        isSecretModeEnabled.value = true
+        val viewModel = createViewModel(secretScreensLeft = false)
+        isSecretModeEnabled.value = false
+        isSecretModeEnabled.value = true
+
+        viewModel.sendIntent(AppIntent.OnSecretScreensLeft)
+
+        assertTrue(viewModel.mustHideAppPreview.value)
+    }
+
+    @Test
     fun `비밀 화면을 다 걷기 전에는 이동을 내보내지 않는다`() = runTest {
         val viewModel = createViewModel(secretScreensLeft = false)
         val events = mutableListOf<NavigationEvent>()

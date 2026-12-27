@@ -1,0 +1,137 @@
+package com.kintmin.presentation.component.core.list
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.color.DISABLED_CONTENT_ALPHA
+import com.kintmin.designsystem.theme.screenHorizontalMargin
+
+/**
+ * 목록의 한 항목. [onClick]이 null이면 정보 표시용으로 클릭되지 않는다.
+ * [description]은 제목 아래 보조 문구(현재 값 또는 설명)로 표시하고,
+ * [trailing]에는 Switch·진행 표시·이동 화살표 등을 넣는다.
+ * [isDescriptionWarning]은 들어가 보지 않아도 알아야 하는 상태에만 쓴다.
+ * [enabled]가 false면 아이콘과 문구를 흐리게 그린다. [trailing]은 진행 표시가 들어올 수 있어 흐리지 않는다.
+ */
+@Composable
+fun ActionRow(
+    title: String,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    description: String? = null,
+    isDescriptionWarning: Boolean = false,
+    enabled: Boolean = true,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 60.dp)
+            .then(
+                if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier
+            )
+            .padding(horizontal = screenHorizontalMargin, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        val contentAlpha = if (enabled) 1f else DISABLED_CONTENT_ALPHA
+        if (icon != null) {
+            Icon(
+                modifier = Modifier.size(22.dp).alpha(contentAlpha),
+                imageVector = icon,
+                contentDescription = null,
+                tint = JellyTubeTheme.colors.contentSubtle,
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f).alpha(contentAlpha),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            if (description != null) {
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (isDescriptionWarning) JellyTubeTheme.colors.destructiveContent else JellyTubeTheme.colors.contentMuted,
+                )
+            }
+        }
+        trailing?.invoke()
+    }
+}
+
+/** 다른 화면으로 이동하는 항목의 trailing 화살표. */
+@Composable
+fun ActionRowNavigateIcon(contentDescription: String?) {
+    Icon(
+        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+        contentDescription = contentDescription,
+        tint = JellyTubeTheme.colors.contentMuted,
+    )
+}
+
+@Preview
+@Composable
+fun ActionRowPreview() {
+    JellyTubeTheme {
+        ActionRow(
+            title = "버전",
+            icon = Icons.Rounded.Info,
+            description = "1.2.2",
+            onClick = null,
+        )
+    }
+}
+
+@Preview
+@Composable
+fun ActionRowWarningPreview() {
+    JellyTubeTheme {
+        ActionRow(
+            title = "백업 및 복원",
+            icon = Icons.Rounded.Info,
+            description = "백업 폴더를 지정하세요",
+            isDescriptionWarning = true,
+            onClick = {},
+            trailing = { ActionRowNavigateIcon(contentDescription = null) },
+        )
+    }
+}
+
+@Preview
+@Composable
+fun ActionRowNavigatePreview() {
+    JellyTubeTheme {
+        ActionRow(
+            title = "PC에서 받기",
+            icon = Icons.Rounded.Computer,
+            onClick = {},
+            trailing = { ActionRowNavigateIcon(contentDescription = null) },
+        )
+    }
+}

@@ -4,6 +4,7 @@ import com.kintmin.domain.audio_edit.repository.AudioEditRepository
 import com.kintmin.domain.audio_media.model.AudioFile
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
+import com.kintmin.domain.melody_studio.repository.MelodyProjectRepository
 import com.kintmin.domain.playlist.repository.PlaylistRepository
 import com.kintmin.domain.thumbnail_edit.repository.ThumbnailEditRepository
 import com.kintmin.log.AppLog
@@ -33,6 +34,10 @@ class CleanupAnomalousDataUseCaseTest {
     private val thumbnailEditRepository = mockk<ThumbnailEditRepository> {
         coEvery { listReferencedImageFileFullPaths() } returns Result.success(emptyList())
     }
+    private val melodyProjectRepository = mockk<MelodyProjectRepository> {
+        every { observeSavingProjectIds() } returns flowOf(emptySet())
+        coEvery { deleteUnusedMaterials() } returns Result.success(0)
+    }
     private val appLog = mockk<AppLog>(relaxed = true)
 
     private fun useCase() = CleanupAnomalousDataUseCase(
@@ -40,8 +45,18 @@ class CleanupAnomalousDataUseCaseTest {
         playlistRepository,
         audioEditRepository,
         thumbnailEditRepository,
+        melodyProjectRepository,
         appLog,
     )
+
+    @Test
+    fun `멜로디 음원을 정리하지 못해도 나머지 정리 결과는 알린다`() = runTest {
+        every { audioEditRepository.observeSavingAudioMediaIds() } returns flowOf(emptySet())
+        coEvery { audioMediaRepository.listAudioAndImageFileFullPaths() } returns Result.success(listOf("/주인없는.webp"))
+        coEvery { melodyProjectRepository.deleteUnusedMaterials() } returns Result.failure(IllegalStateException())
+
+        assertEquals(1, useCase()().getOrThrow())
+    }
 
     @Test
     fun `편집본을 저장하는 중이면 참조 없는 파일을 지우지 않는다`() = runTest {
@@ -49,6 +64,17 @@ class CleanupAnomalousDataUseCaseTest {
         coEvery { audioMediaRepository.listAudioAndImageFileFullPaths() } returns Result.success(listOf("/rendering.m4a"))
 
         assertEquals(0, useCase()().getOrThrow())
+
+        coVerify(exactly = 0) { audioMediaRepository.deleteFileAtFullPath(any()) }
+    }
+
+    @Test
+    fun `멜로디를 곡으로 저장하는 중이면 참조 없는 파일을 지우지 않는다`() = runTest {
+        every { audioEditRepository.observeSavingAudioMediaIds() } returns flowOf(emptySet())
+        every { melodyProjectRepository.observeSavingProjectIds() } returns flowOf(setOf(3))
+        coEvery { audioMediaRepository.listAudioAndImageFileFullPaths() } returns Result.success(listOf("/rendering.m4a"))
+
+        useCase()().getOrThrow()
 
         coVerify(exactly = 0) { audioMediaRepository.deleteFileAtFullPath(any()) }
     }

@@ -1,5 +1,12 @@
 package com.kintmin.domain.backup.usecase
 
+import com.kintmin.domain.device_transfer.model.MigrationMelodyProject
+import com.kintmin.domain.device_transfer.model.MigrationThumbnailEdit
+import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
+import com.kintmin.domain.melody_studio.model.MelodyScore
+import org.junit.Assume.assumeTrue
+import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.audio_media.model.DownloadFailureCause
 import com.kintmin.domain.audio_media.model.DownloadedAudioFile
 import com.kintmin.domain.audio_media.model.MediaDownloadException
@@ -150,8 +157,11 @@ class RestoreBackupUseCaseTest {
             return Result.success(Unit)
         }
 
+        override suspend fun computeDeviceAudioSha256(uri: String): Result<String> =
+            deviceFiles.keys.firstOrNull { it.uri == uri }?.let { Result.success(it.sha256) } ?: Result.failure(Exception("없음"))
+
         override suspend fun fetchStagedFiles(area: MigrationStagingArea) =
-            Result.success(alreadyStaged).also { check(area == MigrationStagingArea.RESTORE) }
+            Result.success(alreadyStaged + staged).also { check(area == MigrationStagingArea.RESTORE) }
 
         override suspend fun applyPlan(area: MigrationStagingArea, plan: MigrationPlan): Result<MigrationApplyResult> {
             check(area == MigrationStagingArea.RESTORE)
@@ -214,6 +224,7 @@ class RestoreBackupUseCaseTest {
 
     @Test
     fun `비밀모드 없이 복원해도 비밀 곡의 이름과 주소는 로그에서 가리고 나머지는 남긴다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         coEvery { audioMediaRepository.downloadAudioFile(any()) } returns Result.failure(Exception("boom"))
 
         useCase(FakeRepository(emptyTarget))(
@@ -235,6 +246,7 @@ class RestoreBackupUseCaseTest {
 
     @Test
     fun `유튜브 곡은 다시 받아 백업의 이름으로 쌓고 한 번에 반영한다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         val repository = FakeRepository(emptyTarget)
 
         val summary = useCase(repository)(
@@ -298,6 +310,7 @@ class RestoreBackupUseCaseTest {
 
     @Test
     fun `기기로 옮긴 유튜브 곡은 같은 파일이 없으면 다시 받아 앱 파일로 들인다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         val repository = FakeRepository(emptyTarget)
         val deviceAudio = MigrationAudioFile.Device("content://media/external/audio/media/1", "abc")
 
@@ -370,6 +383,7 @@ class RestoreBackupUseCaseTest {
 
     @Test
     fun `임시 공간에 쌓여 있는 곡은 다시 받지 않는다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         val repository = FakeRepository(emptyTarget, alreadyStaged = setOf(MigrationFile(MigrationFileKind.AUDIO, "aaa.m4a")))
 
         useCase(repository)(backup(listOf(audio(101, "https://youtu.be/a", "aaa.webm"))), {}).getOrThrow()
@@ -380,6 +394,7 @@ class RestoreBackupUseCaseTest {
 
     @Test
     fun `다시 받지 못한 곡만 빼고 나머지는 반영한다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         coEvery { audioMediaRepository.downloadAudioFile("https://youtu.be/b") } returns Result.failure(IllegalStateException("429"))
         val repository = FakeRepository(emptyTarget)
 
@@ -397,6 +412,7 @@ class RestoreBackupUseCaseTest {
 
     @Test
     fun `다시 해도 받을 수 없는 곡은 다시 시도하지 않고 원인을 남긴다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         coEvery { audioMediaRepository.downloadAudioFile("https://youtu.be/b") } returns
             Result.failure(MediaDownloadException(DownloadFailureCause.PRIVATE))
         val repository = FakeRepository(emptyTarget)
@@ -412,6 +428,7 @@ class RestoreBackupUseCaseTest {
 
     @Test
     fun `썸네일을 받지 못해도 곡은 들이고 이미지만 비운다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         coEvery { audioMediaRepository.saveThumbnail(any(), any()) } returns Result.failure(IllegalStateException("404"))
         val repository = FakeRepository(emptyTarget)
 
@@ -422,6 +439,7 @@ class RestoreBackupUseCaseTest {
 
     @Test
     fun `편집본은 복원하지 않아도 편집 배치는 돌아온다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         val repository = FakeRepository(emptyTarget)
 
         useCase(repository)(
@@ -437,6 +455,7 @@ class RestoreBackupUseCaseTest {
 
     @Test
     fun `편집본과 커스텀 플레이리스트 이미지는 복원하지 않는다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         val repository = FakeRepository(emptyTarget)
 
         useCase(repository)(
@@ -487,4 +506,53 @@ class RestoreBackupUseCaseTest {
         assertTrue(result.isFailure)
         assertEquals(listOf("apply"), repository.calls)
     }
+
+    @Test
+    fun `프로젝트에 얹은 기기 음원은 내용이 같은 파일에만 다시 잇는다`() = runTest {
+        val uris = listOf("content://same", "content://other", "content://gone", "content://unknown")
+        val project = melodyProject(uris.map { MelodyMaterial.DeviceAudio(it, title = it) })
+        val repository = FakeRepository(
+            emptyTarget,
+            deviceFiles = mapOf(
+                MigrationAudioFile.Device("content://same", "a") to MigrationDeviceAudioMatch(null),
+                MigrationAudioFile.Device("content://other", "바뀐 내용") to MigrationDeviceAudioMatch(null),
+                MigrationAudioFile.Device("content://unknown", "d") to MigrationDeviceAudioMatch(null),
+            ),
+        )
+        val backup = backup(audios = emptyList()).let { it.copy(snapshot = it.snapshot.copy(melodyProjects = listOf(project))) }
+            .copy(melodyDeviceAudioSha256 = mapOf("content://same" to "a", "content://other" to "b", "content://gone" to "c"))
+
+        useCase(repository)(backup) {}.getOrThrow()
+
+        val materials = repository.appliedPlan!!.melodyProjects.single().project.score.materials.map { it as MelodyMaterial.DeviceAudio }
+        assertEquals(listOf("content://same"), materials.map { it.uri }.filter { it.isNotEmpty() })
+        // 끊긴 것도 무엇을 다시 고를지 알 수 있어야 한다.
+        assertEquals(uris, materials.map { it.title })
+    }
+
+    @Test
+    fun `백업에 없는 그림과 음원을 쓰는 문서와 프로젝트가 있어도 복원이 실패하지 않게 옮길 파일에서 뺀다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
+        val repository = FakeRepository(emptyTarget)
+        val base = backup(audios = listOf(audio(201, "https://youtu.be/a", "a.webm")))
+        val backup = base.copy(
+            snapshot = base.snapshot.copy(
+                audioMediaThumbnailEdits = listOf(MigrationThumbnailEdit(201, "{}", listOf("sticker.webp"))),
+                melodyProjects = listOf(melodyProject(listOf(MelodyMaterial.CopiedAudio("a.mp3", "녹음")))),
+            ),
+        )
+
+        useCase(repository)(backup) {}.getOrThrow()
+
+        val plan = repository.appliedPlan!!
+        assertEquals(repository.staged, plan.requiredFiles)
+        assertEquals(1, plan.audioMediaThumbnailEdits.size)
+        assertEquals(1, plan.melodyProjects.size)
+    }
+
+    private fun melodyProject(materials: List<MelodyMaterial>) = MigrationMelodyProject(
+        name = "새 멜로디",
+        score = MelodyScore(layers = materials.map { MelodyAudioLayer.initial(it, 1_000) }),
+        createdTimeMillis = 1, changedTimeMillis = 1, savedTimeMillis = null, audioMediaId = null,
+    )
 }

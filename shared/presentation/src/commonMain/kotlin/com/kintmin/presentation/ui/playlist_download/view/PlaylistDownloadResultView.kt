@@ -19,9 +19,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.component.list.FailureItem
 import com.kintmin.presentation.component.list.FailureListView
-import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.designsystem.theme.color.RESULT_DIVIDER_ALPHA
+import com.kintmin.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.color.RESULT_DIVIDER_ALPHA
 import com.kintmin.presentation.ui.playlist_download.PlaylistDownloadPhase
 
 /** 끝났거나 멈춘 뒤의 결과. 주 행동은 화면 아래에 있고, 실패한 곡 다시 받기만 여기 둔다. */

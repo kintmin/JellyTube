@@ -141,7 +141,7 @@ class SettingBackupRestoreViewModel(
         onSuccess = { outcome ->
             when (outcome) {
                 BackupOutcome.WRITTEN -> "백업했습니다."
-                BackupOutcome.SKIPPED_EMPTY -> "음원이 없어 백업하지 않았습니다. 남아 있던 백업은 그대로 둡니다."
+                BackupOutcome.SKIPPED_EMPTY -> "음원도 뮤직랩 기록도 음악 만들기 프로젝트도 없어 백업하지 않았습니다. 남아 있던 백업은 그대로 둡니다."
             }
         },
         onFailure = {

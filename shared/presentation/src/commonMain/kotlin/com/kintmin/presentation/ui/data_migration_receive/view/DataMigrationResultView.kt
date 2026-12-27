@@ -20,9 +20,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.component.list.FailureItem
 import com.kintmin.presentation.component.list.FailureListView
-import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.designsystem.theme.color.RESULT_DIVIDER_ALPHA
+import com.kintmin.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.color.RESULT_DIVIDER_ALPHA
 import com.kintmin.presentation.ui.data_migration_receive.DataMigrationReceivePhase
 
 /** 끝났거나 멈춘 뒤의 결과와 다음 행동. */
@@ -48,11 +48,11 @@ fun DataMigrationResultView(
                     Text(phase.message, style = MaterialTheme.typography.bodySmall)
                 }
                 is DataMigrationReceivePhase.Finished -> {
-                    val title = if (phase.failures.isEmpty()) "모두 가져왔습니다" else "일부 곡을 가져오지 못했습니다"
+                    val title = if (phase.failures.isEmpty()) "모두 가져왔습니다" else "일부를 가져오지 못했습니다"
                     Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     Text(
                         text = "새 음원 ${phase.newAudioMediaCount}곡과 새 플레이리스트 ${phase.newPlaylistCount}개를 들여왔습니다." +
-                            if (phase.failures.isEmpty()) "" else " ${phase.failures.size}곡은 가져오지 못했습니다.",
+                            if (phase.failures.isEmpty()) "" else " ${phase.failures.size}개는 온전히 가져오지 못했습니다.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     if (phase.redownloadedCount > 0) {

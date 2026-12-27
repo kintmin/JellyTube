@@ -13,11 +13,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import com.kintmin.presentation.designsystem.component.dialog.DialogColumn
-import com.kintmin.presentation.designsystem.component.dialog.JellyTubeDialog
-import com.kintmin.presentation.designsystem.component.dialog.JellyTubeDialogDefaults
-import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.component.core.dialog.DialogColumn
+import com.kintmin.presentation.component.core.dialog.JellyTubeDialog
+import com.kintmin.presentation.component.core.dialog.JellyTubeDialogDefaults
+import com.kintmin.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.designsystem.theme.JellyTubeTheme
 
 /** 재생목록에서 연 영상은 그 곡만 받을지 재생목록 전체를 받을지 묻는다. 고르는 버튼이 둘이라 취소를 따로 둔다. */
 @Composable

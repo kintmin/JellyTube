@@ -18,11 +18,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import com.kintmin.domain.common.flattenNewlines
 import com.kintmin.domain.playlist.rule.PlaylistTextLimit
-import com.kintmin.presentation.designsystem.component.dialog.DialogButtonRow
-import com.kintmin.presentation.designsystem.component.dialog.DialogColumn
-import com.kintmin.presentation.designsystem.component.dialog.JellyTubeDialog
-import com.kintmin.presentation.designsystem.component.text_field.UnderlineTextField
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.component.core.dialog.DialogButtonRow
+import com.kintmin.presentation.component.core.dialog.DialogColumn
+import com.kintmin.presentation.component.core.dialog.JellyTubeDialog
+import com.kintmin.presentation.component.core.text_field.UnderlineTextField
+import com.kintmin.designsystem.theme.JellyTubeTheme
 
 @Composable
 fun PlaylistAddDialog(

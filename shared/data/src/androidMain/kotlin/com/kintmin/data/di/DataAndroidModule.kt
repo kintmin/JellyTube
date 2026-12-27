@@ -4,6 +4,11 @@ import androidx.core.net.toUri
 import com.kintmin.data.device.DeviceStatus
 import com.kintmin.data.device.DeviceStatusImpl
 import com.kintmin.data.device.localDeviceName
+import com.kintmin.data.device.systemLanguageTag
+import com.kintmin.data.engine.aac_encoder.AacEncoder
+import com.kintmin.data.engine.aac_encoder.AacEncoderImpl
+import com.kintmin.data.engine.melody_sound.MelodySoundOpener
+import com.kintmin.data.engine.melody_sound.MelodySoundOpenerImpl
 import com.kintmin.data.engine.audio_editor.AudioEditor
 import com.kintmin.data.engine.audio_editor.AudioEditorImpl
 import com.kintmin.data.engine.pitch.AndroidPitchEstimator
@@ -39,6 +44,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.io.asSource
 import okio.Path.Companion.toOkioPath
+import com.kintmin.data.remote.store.PlayStoreUpdateDataSource
+import com.kintmin.data.remote.app_update.AppUpdateDataSource
+import com.kintmin.domain.edition.rule.EditionFeatures
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -47,11 +55,14 @@ val dataAndroidModule: Module = module {
     single { createAndroidPreferencesDataStore(androidContext()) }
     single<JellyTubeDatabase> { createAndroidJellyTubeDatabase(androidContext()) }
     single<DeviceStatus> { DeviceStatusImpl(androidContext()) }
+    if (!EditionFeatures.APP_UPDATE_FROM_GITHUB) {
+        single<AppUpdateDataSource> { PlayStoreUpdateDataSource(androidContext()) }
+    }
     single<FileManager> { FileManagerImpl(androidContext()) }
     single<BackupFolderAccess> { TreeBackupFolderAccess(androidContext()) }
     single {
         val directory = androidContext().noBackupFilesDir.toOkioPath() / "translation"
-        LyricsTranslator(BergamotLyricsTranslationEngine(directory, get()))
+        LyricsTranslator(BergamotLyricsTranslationEngine(directory, get()), ::systemLanguageTag)
     }
     single<LyricsTransliterator> {
         val directory = androidContext().noBackupFilesDir.toOkioPath()
@@ -59,9 +70,13 @@ val dataAndroidModule: Module = module {
         LyricsTransliteratorImpl { openIpadicDictionary(directory, client) }
     }
     single<AudioEditor> { AudioEditorImpl(androidContext()) }
+    single<AacEncoder> { AacEncoderImpl() }
+    single<MelodySoundOpener> { MelodySoundOpenerImpl(androidContext()) }
     single<PitchEstimator> { AndroidPitchEstimator(androidContext()) }
-    // WorkManager 가 앱을 살려 두므로 앱 프로세스 안에서 받는다.
-    single<YoutubeAudioDownloader> { get<InProcessYoutubeAudioDownloader>() }
+    if (EditionFeatures.YOUTUBE) {
+        // WorkManager 가 앱을 살려 두므로 앱 프로세스 안에서 받는다.
+        single<YoutubeAudioDownloader> { get<InProcessYoutubeAudioDownloader>() }
+    }
     single<MigrationDataSource> {
         val context = androidContext()
         MigrationDataSourceImpl(createLocalNetworkHttpClient()) { localDeviceName(context) }

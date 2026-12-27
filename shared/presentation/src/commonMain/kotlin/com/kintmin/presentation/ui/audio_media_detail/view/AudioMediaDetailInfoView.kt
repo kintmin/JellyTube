@@ -18,14 +18,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.domain.melody_studio.rule.MelodyAudioSource
+import com.kintmin.designsystem.theme.screenHorizontalMargin
+import com.kintmin.presentation.component.core.MetaField
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.platform.textClipEntry
 import com.kintmin.presentation.ui.audio_media_detail.AudioMediaDetailUiState
@@ -177,32 +177,9 @@ fun AudioMediaDetailInfoView(
             MetaField(
                 modifier = Modifier.padding(top = 12.dp, start = 16.dp, end = 16.dp),
                 label = "출처",
-                value = data.source,
+                value = if (MelodyAudioSource.isMelody(data.source)) "멜로디 만들기" else data.source,
             )
         }
-    }
-}
-
-@Composable
-private fun MetaField(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-    valueColor: Color = MaterialTheme.colorScheme.onBackground,
-) {
-    Column(modifier = modifier) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = JellyTubeTheme.colors.contentMuted,
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyLarge,
-            color = valueColor,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 

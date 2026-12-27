@@ -16,6 +16,7 @@ data object BackupRestoreNotification : PushNotification() {
             .setContentTitle("백업 복원 중")
             .setContentText("백업에 있던 곡을 다시 받고 있습니다.")
             .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setGroup(channel.id)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setOngoing(true)
             .setContentIntent(context.bringAppToFrontPendingIntent())

@@ -13,6 +13,7 @@ data class AudioAddUiState(
     val recentlyAddedList: List<RecentAudioMediaUiState>? = null,
     val recentlyLyricsEditedList: List<RecentAudioMediaUiState> = emptyList(),
     val recentlyAudioEditedList: List<RecentAudioMediaUiState> = emptyList(),
+    val recentlyThumbnailEditedList: List<RecentAudioMediaUiState> = emptyList(),
 )
 
 data class DeviceFolderUiState(

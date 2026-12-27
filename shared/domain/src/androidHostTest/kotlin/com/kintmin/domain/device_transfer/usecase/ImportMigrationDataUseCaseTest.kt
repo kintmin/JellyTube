@@ -1,5 +1,12 @@
 package com.kintmin.domain.device_transfer.usecase
 
+import com.kintmin.domain.device_transfer.model.MigrationMelodyProject
+import com.kintmin.domain.device_transfer.model.MigrationThumbnailEdit
+import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
+import com.kintmin.domain.melody_studio.model.MelodyScore
+import org.junit.Assume.assumeTrue
+import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.audio_media.model.DownloadFailureCause
 import com.kintmin.domain.audio_media.model.DownloadedAudioFile
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
@@ -167,6 +174,7 @@ class ImportMigrationDataUseCaseTest {
         override suspend fun stageLocalFile(area: MigrationStagingArea, fileFullPath: String, file: MigrationFile) = error("이전에서 부르지 않는다")
         override suspend fun stageText(area: MigrationStagingArea, file: MigrationFile, text: String) = error("이전에서 부르지 않는다")
         override suspend fun matchDeviceAudio(area: MigrationStagingArea, deviceAudio: MigrationAudioFile.Device) = error("이전에서 부르지 않는다")
+        override suspend fun computeDeviceAudioSha256(uri: String) = error("이전에서 부르지 않는다")
         override suspend fun fetchStagedFiles(area: MigrationStagingArea) = error("이전에서 부르지 않는다")
 
         override suspend fun clearStaleStaging(area: MigrationStagingArea, idleSinceMillis: Long) = error("이전에서 부르지 않는다")
@@ -333,6 +341,7 @@ class ImportMigrationDataUseCaseTest {
 
     @Test
     fun `재생할 수 없는 유튜브 곡은 다시 받고 그 밖의 곡은 실패 사유와 함께 뺀다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         coEvery { audioMediaRepository.downloadAudioFile("https://youtu.be/yt") } returns
             Result.success(DownloadedAudioFile("re.m4a", "/audios/re.m4a", durationSeconds = 42))
         coEvery { audioMediaRepository.downloadAudioFile("https://youtu.be/fail") } returns
@@ -412,6 +421,7 @@ class ImportMigrationDataUseCaseTest {
 
     @Test
     fun `연결이 끊기면 반영하지 않고 멈추며 다시 받은 파일을 지운다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         coEvery { audioMediaRepository.downloadAudioFile(any()) } returns
             Result.success(DownloadedAudioFile("re.m4a", "/audios/re.m4a", durationSeconds = 42))
         val repository = FakeRepository(
@@ -451,6 +461,7 @@ class ImportMigrationDataUseCaseTest {
 
     @Test
     fun `취소는 실패로 기록하지 않고 그대로 올리며 다시 받은 파일은 지운다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         coEvery { audioMediaRepository.downloadAudioFile("https://youtu.be/a") } returns
             Result.success(DownloadedAudioFile("re.m4a", "/audios/re.m4a", durationSeconds = 42))
         coEvery { audioMediaRepository.downloadAudioFile("https://youtu.be/b") } throws CancellationException("나가기")
@@ -559,5 +570,54 @@ class ImportMigrationDataUseCaseTest {
 
         coVerify(exactly = 0) { audioTrackRepository.updateShouldInsertAtTopOnDownload(any()) }
         coVerify(exactly = 0) { audioTrackRepository.updatePlaylistIdOnDownload(any()) }
+    }
+
+    @Test
+    fun `얹은 음원을 받지 못한 프로젝트는 그 레이어만 끊어 들이고, 다 가져온 것으로 알리지 않는다`() = runTest {
+        fun project(createdTime: Long, vararg materials: MelodyMaterial) = MigrationMelodyProject(
+            name = "멜로디 $createdTime",
+            score = MelodyScore(layers = materials.map { MelodyAudioLayer.initial(it, 1_000) }),
+            createdTimeMillis = createdTime, changedTimeMillis = 1, savedTimeMillis = null, audioMediaId = null,
+        )
+        fun material(name: String) = MigrationFile(MigrationFileKind.MELODY_MATERIAL, name)
+        val received = MelodyMaterial.CopiedAudio("a.mp3", "받은 것")
+        val failed = MelodyMaterial.CopiedAudio("b.mp3", "받다 실패한 것")
+        val sent = export(
+            audios = listOf(audio(101, "s1", "a.m4a")),
+            files = listOf(entry("a.m4a"), MigrationFileEntry(material("a.mp3"), 10), MigrationFileEntry(material("b.mp3"), 10)),
+        )
+        val export = sent.copy(
+            snapshot = sent.snapshot.copy(
+                melodyProjects = listOf(project(1, received, failed), project(2, MelodyMaterial.DeviceAudio("content://1", "읽지 못한 것")), project(3, received)),
+                // 보내는 기기에 그림이 없어 목록에 오르지 않았다.
+                audioMediaThumbnailEdits = listOf(MigrationThumbnailEdit(101, "{}", listOf("gone.webp"))),
+            ),
+        )
+        val repository = FakeRepository(export, emptyTarget, unavailableFiles = setOf("b.mp3"))
+
+        val summary = useCase(repository)(endpoint, "t", {}, ACCEPT).getOrThrow()
+
+        val plan = repository.appliedPlan!!
+        assertEquals(
+            listOf(project(1, received, failed.disconnected()), project(2, MelodyMaterial.DeviceAudio("", "읽지 못한 것")), project(3, received)),
+            plan.melodyProjects.map { it.project },
+        )
+        assertEquals(setOf(MigrationFile(MigrationFileKind.AUDIO, "a.m4a"), material("a.mp3")), plan.requiredFiles)
+        assertEquals(
+            listOf(
+                MigrationFailure("멜로디 1", MigrationFailureReason.MELODY_MATERIAL_TRANSFER_FAILED),
+                MigrationFailure("멜로디 2", MigrationFailureReason.MELODY_MATERIAL_MISSING_ON_SENDER),
+            ),
+            summary.failures,
+        )
+
+        // 다시 시도하면 빠진 파일만 받아 끊긴 레이어를 잇는다.
+        val retryTarget = emptyTarget.copy(audioMedias = export.snapshot.audioMedias, melodyProjects = plan.melodyProjects.map { it.project })
+        val retry = FakeRepository(export, retryTarget)
+        val retrySummary = useCase(retry)(endpoint, "t", {}, ACCEPT).getOrThrow()
+
+        assertEquals(listOf("b.mp3"), retry.staged)
+        assertEquals(listOf(failed), retry.appliedPlan!!.melodyProjectFills.single().layers.map { it.material })
+        assertEquals(listOf("멜로디 2"), retrySummary.failures.map { it.audioMediaName })
     }
 }

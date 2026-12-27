@@ -18,7 +18,9 @@ import io.mockk.unmockkStatic
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -37,12 +39,13 @@ class KaraokePitchEditViewModelTest {
         every { audioMedia.audioDuration } returns 240.seconds
     }
 
+    private val details = MutableStateFlow(listOf(aggregate))
     private val karaokePlayer = mockk<KaraokePlayer>(relaxed = true)
 
     private fun viewModel() = KaraokePitchEditViewModel(
         savedStateHandle = SavedStateHandle(),
         fetchAudioMediaDetailFlowUseCase = mockk<FetchAudioMediaDetailFlowUseCase> {
-            every { this@mockk.invoke(any()) } returns flowOf(listOf(aggregate))
+            every { this@mockk.invoke(any()) } returns details
         },
         getKaraokePitchStatusUseCase = mockk<GetKaraokePitchStatusUseCase> {
             coEvery { this@mockk.invoke(any()) } returns KaraokePitchStatus.Analyzed(listOf(PitchNote(1_000, 1_600, 64)))
@@ -99,6 +102,18 @@ class KaraokePitchEditViewModelTest {
 
         assertEquals(91_234L, viewModel.uiState.value.positionMs)
         assertEquals(false, viewModel.uiState.value.isPlaying)
+    }
+
+    @Test
+    fun `고치는 사이 곡의 소리가 바뀌면 닫는다`() = runBlocking {
+        val viewModel = viewModel()
+
+        details.value = listOf(mockk(relaxed = true) { every { audioMedia.audioFile } returns AudioFile.App("new.m4a") })
+
+        assertEquals(
+            KaraokePitchEditEvent.NavigateToBack,
+            viewModel.eventFlow.first { it is KaraokePitchEditEvent.NavigateToBack },
+        )
     }
 
     @Test

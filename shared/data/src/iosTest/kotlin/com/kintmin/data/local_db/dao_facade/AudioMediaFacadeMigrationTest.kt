@@ -48,6 +48,9 @@ class AudioMediaFacadeMigrationTest {
             stepDao = db.stepDao(),
             karaokePitchDao = db.karaokePitchDao(),
             listenEventDao = db.listenEventDao(),
+            melodyProjectDao = db.melodyProjectDao(),
+            earTrainingRecordDao = db.earTrainingRecordDao(),
+            customPracticeDao = db.customPracticeDao(),
         )
     }
 

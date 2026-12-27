@@ -60,6 +60,9 @@ class TimelineViewportState(
     /** 재생 중 사용자가 직접 화면을 움직이면 따라가기를 멈춘다. 손가락과 자동 이동이 싸우지 않게 한다. */
     private var isFollowPaused = false
 
+    /** 손가락이 닿아 있는 동안에는 화면을 넘기지 않는다. 넘기면 손가락이 가만히 있어도 잡은 것이 튄다. */
+    var isTouched = false
+
     val visibleEndMs: Float get() = visibleStartMs + widthPx * msPerPx
 
     fun updateWidth(widthPx: Float) {
@@ -99,15 +102,20 @@ class TimelineViewportState(
             ?.first
             ?: msAt(x)
 
-    /** 손가락이 [dxPx]만큼 움직였을 때 화면을 따라 옮긴다. */
+    /**
+     * 손가락이 [dxPx]만큼 움직였을 때 화면을 따라 옮긴다.
+     *
+     * 끄는 사이 내용이 짧아져 이미 한계 밖이면 더 나가지만 못하게 한다. 한계로 당기면 잡은 것이 튄다.
+     */
     fun pan(dxPx: Float) {
         isFollowPaused = true
-        visibleStartMs = (visibleStartMs - dxPx * msPerPx).coerceIn(0f, maxStartMs())
+        visibleStartMs = (visibleStartMs - dxPx * msPerPx).coerceIn(0f, maxOf(maxStartMs(), visibleStartMs))
     }
 
     /** 손가락 사이 중심([focusX])이 가리키는 시각을 고정한 채 [zoom]배 확대한다. */
     fun zoom(zoom: Float, focusX: Float) {
-        if (widthPx <= 0f || zoom <= 0f) return
+        // 두 손가락이 같은 순간에 닿으면 가운데 자리가 아직 없다(NaN)
+        if (widthPx <= 0f || zoom <= 0f || focusX.isNaN()) return
         isFollowPaused = true
         val focusMs = visibleStartMs + focusX * msPerPx
         msPerPx = (msPerPx / zoom).coerceIn(MIN_VISIBLE_MS / widthPx, maxVisibleMs / widthPx)
@@ -126,7 +134,7 @@ class TimelineViewportState(
      * 사용자가 그 자리를 보고 있다는 뜻이라 다시 따라간다.
      */
     fun follow(positionMs: Long) {
-        if (widthPx <= 0f) return
+        if (widthPx <= 0f || isTouched) return
         if (positionMs >= visibleStartMs && positionMs <= visibleEndMs) {
             isFollowPaused = false
             return
@@ -135,6 +143,13 @@ class TimelineViewportState(
 
         val leftMarginMs = widthPx * msPerPx * FOLLOW_LEFT_MARGIN_RATIO
         visibleStartMs = (positionMs - leftMarginMs).coerceIn(0f, maxStartMs())
+    }
+
+    /** [startMs]..[endMs] 가 다 보이지 않으면 그 앞쪽이 화면 왼쪽에 오게 옮긴다. */
+    fun reveal(startMs: Long, endMs: Long) {
+        if (widthPx <= 0f || isTouched || startMs >= visibleStartMs && endMs <= visibleEndMs) return
+        isFollowPaused = true
+        visibleStartMs = (startMs - widthPx * msPerPx * FOLLOW_LEFT_MARGIN_RATIO).coerceIn(0f, maxStartMs())
     }
 
     /** 0초 앞은 보여주지 않고, 오른쪽은 최대 축소 범위까지만 이동한다. */

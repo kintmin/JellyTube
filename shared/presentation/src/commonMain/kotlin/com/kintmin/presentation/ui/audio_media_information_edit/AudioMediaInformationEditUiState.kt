@@ -1,5 +1,8 @@
 package com.kintmin.presentation.ui.audio_media_information_edit
 
+import com.kintmin.domain.audio_edit.model.EditedAudioSource
+import com.kintmin.domain.audio_media.model.AudioFile
+import com.kintmin.domain.audio_media.rule.RedownloadSource
 import com.kintmin.domain.audio_track.model.PlaylistTrackAggregate
 import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
 import com.kintmin.presentation.extension.toKoreanDateTimeString
@@ -22,6 +25,14 @@ data class AudioMediaInformationEditUiState(
     val playlists: List<Playlist>,
     val selectablePlaylists: List<Playlist> = emptyList(),
     val isAddPlaylistBottomSheetVisible: Boolean = false,
+    /** 원본 파일이 기기에 있는지. */
+    val isDeviceAudio: Boolean = false,
+    /** 지운 뒤 출처에서 다시 받을 수 있는지. */
+    val isRedownloadable: Boolean = false,
+    /** 멜로디 만들기로 만든 곡인지. */
+    val hasMelodyProject: Boolean = false,
+    val isSecret: Boolean = false,
+    val isDeleting: Boolean = false,
 ) {
 
     data class Playlist(
@@ -62,6 +73,10 @@ internal fun List<PlaylistTrackAggregate>.toAudioMediaInformationEditUiState(): 
         audioMediaCreationTime = audioMedia.createdTime.toKoreanDateTimeString(),
         source = audioMedia.source,
         audioMediaDescription = audioMedia.description,
+        isDeviceAudio = audioMedia.audioFile is AudioFile.Device,
+        isSecret = any { it.playlist.type.isSecret },
+        isRedownloadable = EditedAudioSource.webViewUrlOrNull(audioMedia.source)
+            ?.let(RedownloadSource::isRedownloadable) == true,
         playlists = this.map { dataList ->
             AudioMediaInformationEditUiState.Playlist(
                 playlistId = dataList.playlist.id,

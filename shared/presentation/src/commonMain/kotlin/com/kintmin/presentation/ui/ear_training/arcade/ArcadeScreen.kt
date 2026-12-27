@@ -1,0 +1,129 @@
+package com.kintmin.presentation.ui.ear_training.arcade
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.screenHorizontalMargin
+import com.kintmin.domain.ear_training.model.ArcadeGame
+import com.kintmin.presentation.component.core.card.CardGrid
+import com.kintmin.presentation.component.core.card.NavigateCard
+import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
+import org.koin.compose.viewmodel.koinViewModel
+
+private val CARD_MIN_WIDTH = 150.dp
+private val CARD_MIN_HEIGHT = 88.dp
+
+@Composable
+fun ArcadeScreen(navigateToBack: () -> Unit, navigateToRun: (ArcadeGame?) -> Unit) {
+    val viewModel = koinViewModel<ArcadeViewModel>()
+    val data by viewModel.uiState.collectAsState()
+    ArcadeScreen(navigateToBack = navigateToBack, navigateToRun = navigateToRun, data = data)
+}
+
+@Composable
+fun ArcadeScreen(navigateToBack: () -> Unit, navigateToRun: (ArcadeGame?) -> Unit, data: ArcadeUiState) {
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        topBar = { DetailTopAppBar(title = "아케이드", onClickBack = navigateToBack) },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = screenHorizontalMargin)
+                .padding(top = 8.dp, bottom = 24.dp),
+        ) {
+            NavigateCard(
+                icon = Icons.Rounded.PlayArrow,
+                title = "섞어서 한 판",
+                description = "일곱 가지 소리가 번갈아 나옵니다. 맞힐 때마다 1m씩 내려가고, 세 번 틀리면 끝납니다.",
+                note = data.bests?.get(null)?.let(::arcadeBestText),
+                onClick = { navigateToRun(null) },
+            )
+            Text(
+                modifier = Modifier.padding(top = 24.dp, bottom = 12.dp).semantics { heading() },
+                text = "하나만 골라서",
+                style = MaterialTheme.typography.titleSmall,
+            )
+            GameGrid(bests = data.bests, onClickGame = navigateToRun)
+        }
+    }
+}
+
+@Composable
+private fun GameGrid(bests: Map<ArcadeGame?, Int>?, onClickGame: (ArcadeGame) -> Unit) {
+    CardGrid(items = ArcadeGame.entries, minCardWidth = CARD_MIN_WIDTH) { game, modifier ->
+        GameCard(
+            modifier = modifier,
+            title = game.title,
+            // 아직 읽지 못했으면 줄만 비워 둔다.
+            note = if (bests == null) "" else bests[game]?.let(::arcadeBestText) ?: "기록 없음",
+            hasRecord = bests?.get(game) != null,
+            onClick = { onClickGame(game) },
+        )
+    }
+}
+
+@Composable
+private fun GameCard(title: String, note: String, hasRecord: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    OutlinedCard(modifier = modifier, shape = MaterialTheme.shapes.medium, onClick = onClick) {
+        Column(
+            modifier = Modifier.fillMaxSize().heightIn(min = CARD_MIN_HEIGHT).padding(horizontal = 12.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(text = title, style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading))
+            Text(
+                text = note,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (hasRecord) MaterialTheme.colorScheme.tertiary else JellyTubeTheme.colors.contentMuted,
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun ArcadeScreenPreview() {
+    JellyTubeTheme {
+        ArcadeScreen(
+            navigateToBack = {},
+            navigateToRun = {},
+            data = ArcadeUiState(bests = mapOf(null to 12, ArcadeGame.CHORD_KIND to 18, ArcadeGame.INTERVAL to 7)),
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun GameGridPreview() {
+    JellyTubeTheme { GameGrid(bests = mapOf(ArcadeGame.PITCH to 5), onClickGame = {}) }
+}
+
+@Preview
+@Composable
+private fun GameCardPreview() {
+    JellyTubeTheme { GameCard(title = "어떤 기분일까", note = "최고 18m", hasRecord = true, onClick = {}) }
+}

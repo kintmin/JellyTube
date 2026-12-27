@@ -37,11 +37,11 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kintmin.presentation.animation.rememberExtrapolatedPositionMs
 import com.kintmin.presentation.component.dialog.EditExitDialog
-import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
-import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
-import com.kintmin.presentation.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
-import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.component.JellyTubeProgressIndicatorDefaults
+import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
+import com.kintmin.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
+import com.kintmin.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.gesture.timeline.TimelineEdgeAutoScroller
 import com.kintmin.presentation.gesture.timeline.TimelineViewportState
 import com.kintmin.presentation.gesture.timeline.rememberTimelineEdgeAutoScroller

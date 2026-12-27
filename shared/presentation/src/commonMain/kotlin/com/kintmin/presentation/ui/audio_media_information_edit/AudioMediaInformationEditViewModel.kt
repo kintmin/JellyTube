@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.audio_media.model.ImageFileInfo
+import com.kintmin.domain.audio_media.usecase.DeleteAudioMediaUseCase
 import com.kintmin.domain.audio_media.usecase.FetchImageFileInfoUseCase
 import com.kintmin.domain.audio_media.usecase.ResetAudioMediaImageUseCase
 import com.kintmin.domain.audio_media.usecase.UpdateAudioMediaImageUseCase
@@ -12,6 +13,7 @@ import com.kintmin.domain.audio_media.usecase.UpdateAudioMediaUseCase
 import com.kintmin.domain.audio_track.usecase.AddAudioMediaListToPlaylistUseCase
 import com.kintmin.domain.audio_track.usecase.DeleteAudioTrackListUseCase
 import com.kintmin.domain.audio_track.usecase.FetchAudioMediaDetailFlowUseCase
+import com.kintmin.domain.melody_studio.usecase.FetchMelodyProjectIdByAudioMediaIdFlowUseCase
 import com.kintmin.domain.playlist.usecase.FetchAllPlaylistFlowUseCase
 import com.kintmin.domain.secret_mode.rule.addableTargetsFor
 import com.kintmin.domain.thumbnail_edit.model.ThumbnailEditTarget
@@ -39,12 +41,14 @@ class AudioMediaInformationEditViewModel constructor(
     fetchAudioMediaDetailFlowUseCase: FetchAudioMediaDetailFlowUseCase,
     fetchAllPlaylistFlowUseCase: FetchAllPlaylistFlowUseCase,
     observeHasThumbnailEditUseCase: ObserveHasThumbnailEditUseCase,
+    fetchMelodyProjectIdByAudioMediaIdFlowUseCase: FetchMelodyProjectIdByAudioMediaIdFlowUseCase,
     private val updateAudioMediaUseCase: UpdateAudioMediaUseCase,
     private val deleteAudioTrackListUseCase: DeleteAudioTrackListUseCase,
     private val addAudioMediaListToPlaylistUseCase: AddAudioMediaListToPlaylistUseCase,
     private val updateAudioMediaImageUseCase: UpdateAudioMediaImageUseCase,
     private val resetAudioMediaImageUseCase: ResetAudioMediaImageUseCase,
     private val fetchImageFileInfoUseCase: FetchImageFileInfoUseCase,
+    private val deleteAudioMediaUseCase: DeleteAudioMediaUseCase,
 ) : ViewModel() {
 
     private val audioMediaId = savedStateHandle.toRoute<AudioMediaDetailScreenRoute>().audioMediaId
@@ -57,6 +61,7 @@ class AudioMediaInformationEditViewModel constructor(
     private val descriptionDebounce = Debounce(200)
 
     private val isAddPlaylistBottomSheetVisible = MutableStateFlow(false)
+    private val isDeleting = MutableStateFlow(false)
 
     // 그림 크기를 읽는 쪽이 같은 흐름을 또 구독하면 DB 쿼리가 두 벌 돈다.
     private val detailFlow = fetchAudioMediaDetailFlowUseCase(audioMediaId)
@@ -71,10 +76,15 @@ class AudioMediaInformationEditViewModel constructor(
     val uiState: StateFlow<AudioMediaInformationEditUiState> = combine(
         detailFlow,
         fetchAllPlaylistFlowUseCase(),
-        isAddPlaylistBottomSheetVisible,
+        combine(
+            isAddPlaylistBottomSheetVisible,
+            isDeleting,
+            fetchMelodyProjectIdByAudioMediaIdFlowUseCase().map { audioMediaId in it },
+            ::Triple,
+        ),
         observeHasThumbnailEditUseCase(ThumbnailEditTarget.AudioMedia, audioMediaId),
         imageFileInfo,
-    ) { linked, allPlaylists, isBottomSheetVisible, hasEditedThumbnail, (imagePath, imageInfo) ->
+    ) { linked, allPlaylists, (isBottomSheetVisible, isDeleting, hasMelodyProject), hasEditedThumbnail, (imagePath, imageInfo) ->
         // 화면을 연 채로 곡이 지워지면 빈 목록이 온다. 마지막 화면을 그대로 둔다.
         if (linked.isEmpty()) return@combine null
         val audioMedia = linked.toAudioMediaInformationEditUiState()
@@ -94,6 +104,8 @@ class AudioMediaInformationEditViewModel constructor(
             isAddPlaylistBottomSheetVisible = isBottomSheetVisible,
             hasEditedThumbnail = hasEditedThumbnail,
             imageAspectRatio = imageInfo?.aspectRatio,
+            hasMelodyProject = hasMelodyProject,
+            isDeleting = isDeleting,
         )
     }
         .filterNotNull()
@@ -130,6 +142,24 @@ class AudioMediaInformationEditViewModel constructor(
             is AudioMediaInformationEditIntent.OnClickAddLinkedPlaylist -> addLinkedPlaylist(intent.playlistId)
             is AudioMediaInformationEditIntent.OnPickAudioMediaImage -> updateAudioMediaImage(intent.imageData)
             AudioMediaInformationEditIntent.OnClickResetAudioMediaImage -> resetAudioMediaImage()
+            AudioMediaInformationEditIntent.OnClickDeleteAudioMedia -> deleteAudioMedia()
+        }
+    }
+
+    private fun deleteAudioMedia() {
+        if (isDeleting.value) return
+
+        isDeleting.value = true
+        viewModelScope.launch {
+            deleteAudioMediaUseCase(audioMediaId, uiState.value.source)
+                .onSuccess { _eventChannel.send(AudioMediaInformationEditEvent.OnDeleted) }
+                .onFailure { throwable ->
+                    // 실패했으면 화면에 남아야 한다. 떠나면 지워졌는지 아닌지 알 수 없다.
+                    isDeleting.value = false
+                    _eventChannel.send(
+                        AudioMediaInformationEditEvent.ShowToast(throwable.message ?: "음원을 삭제하지 못했습니다.")
+                    )
+                }
         }
     }
 

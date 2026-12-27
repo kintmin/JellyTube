@@ -10,12 +10,18 @@ import com.kintmin.domain.backup.model.BackupFolderUnavailableException
 import com.kintmin.domain.backup.model.BackupOutcome
 import com.kintmin.domain.backup.model.BackupStatus
 import com.kintmin.domain.backup.repository.BackupRepository
+import com.kintmin.domain.device_transfer.model.MigrationAnsweredQuestion
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
+import com.kintmin.domain.device_transfer.model.MigrationCustomPractice
 import com.kintmin.domain.device_transfer.model.MigrationDownloadSettings
 import com.kintmin.domain.device_transfer.model.MigrationFile
+import com.kintmin.domain.device_transfer.model.MigrationMelodyProject
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
 import com.kintmin.domain.device_transfer.repository.DataMigrationRepository
+import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
+import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.log.AppLog
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -67,12 +73,29 @@ class BackupNowUseCaseTest {
         MigrationSnapshot(audios.toList(), emptyList(), emptyList(), emptyList(), emptyList())
 
     @Test
-    fun `음원이 하나도 없으면 쓰지 않는다`() = runTest {
+    fun `음원도 뮤직랩의 기록과 연습도 없으면 쓰지 않는다`() = runTest {
         coEvery { dataMigrationRepository.fetchSnapshot() } returns Result.success(snapshot())
 
         assertEquals(BackupOutcome.SKIPPED_EMPTY, useCase(1_000).getOrThrow())
         coVerify(exactly = 0) { backupRepository.write(any()) }
         coVerify(exactly = 0) { backupRepository.recordSuccess(any(), any()) }
+    }
+
+    @Test
+    fun `음원이 없어도 뮤직랩의 기록이나 직접 만든 연습이 있으면 쓴다`() = runTest {
+        val question = MigrationAnsweredQuestion(1, 1, "ARCADE_MIX", "CHORD_TRIAD", "MAJOR,MINOR", "MAJOR", "MINOR", 900)
+        val practice = MigrationCustomPractice(1, "연습 1", "MAJOR_DEGREE", "0,4", level = null, listenLimit = null, questionCount = 10)
+        val snapshots = listOf(
+            snapshot().copy(answeredQuestions = listOf(question)),
+            snapshot().copy(customPractices = listOf(practice)),
+        )
+
+        snapshots.forEach { snapshot ->
+            coEvery { dataMigrationRepository.fetchSnapshot() } returns Result.success(snapshot)
+
+            assertEquals(BackupOutcome.WRITTEN, useCase(1_000).getOrThrow())
+            assertEquals(snapshot, written.captured.snapshot)
+        }
     }
 
     @Test
@@ -103,5 +126,21 @@ class BackupNowUseCaseTest {
         every { backupRepository.getStatusFlow() } returns flowOf(BackupStatus(null, null, null, null))
 
         assertTrue(useCase(1_000).exceptionOrNull() is BackupFolderNotRegisteredException)
+    }
+
+    @Test
+    fun `멜로디 프로젝트만 있어도 쓰고, 얹은 기기 음원은 읽히는 것의 해시를 함께 담는다`() = runTest {
+        val project = MigrationMelodyProject(
+            name = "새 멜로디",
+            score = MelodyScore(layers = listOf("content://1", "content://gone").map { MelodyAudioLayer.initial(MelodyMaterial.DeviceAudio(it, "녹음"), 1_000) }),
+            createdTimeMillis = 1, changedTimeMillis = 1, savedTimeMillis = null, audioMediaId = null,
+        )
+        coEvery { dataMigrationRepository.fetchSnapshot() } returns Result.success(snapshot().copy(melodyProjects = listOf(project)))
+        coEvery { dataMigrationRepository.computeDeviceAudioSha256("content://1") } returns Result.success("abc")
+        coEvery { dataMigrationRepository.computeDeviceAudioSha256("content://gone") } returns Result.failure(Exception())
+
+        assertEquals(BackupOutcome.WRITTEN, useCase(1_000).getOrThrow())
+
+        coVerify { backupRepository.write(match { it.snapshot.melodyProjects == listOf(project) && it.melodyDeviceAudioSha256 == mapOf("content://1" to "abc") }) }
     }
 }

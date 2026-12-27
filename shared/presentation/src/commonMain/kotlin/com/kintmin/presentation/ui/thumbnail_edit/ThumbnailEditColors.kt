@@ -1,6 +1,6 @@
 package com.kintmin.presentation.ui.thumbnail_edit
 
-import com.kintmin.presentation.designsystem.theme.color.JellyTubePalette
+import com.kintmin.designsystem.theme.color.JellyTubePalette
 
 /**
  * 지우개가 닿은 자리를 보여 주는 테두리.

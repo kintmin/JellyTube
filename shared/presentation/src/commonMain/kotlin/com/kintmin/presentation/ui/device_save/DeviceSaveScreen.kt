@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.device_save
 
+import com.kintmin.domain.edition.rule.EditionFeatures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -20,8 +21,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.platform.device.DeviceSaveFlow
 import com.kintmin.presentation.platform.device.SystemSettingsTarget
 import com.kintmin.presentation.platform.device.deviceSaveFlow
@@ -106,7 +107,7 @@ fun DeviceSaveScreen(
                     icon = Icons.Rounded.AccessAlarm,
                     title = "알람음으로 설정하러 가기",
                     descriptionList = listOf(
-                        "알람음 목록에서 저장한 JellyTube 음원을 선택해주세요",
+                        "알람음 목록에서 저장한 ${EditionFeatures.APP_NAME} 음원을 선택해주세요",
                         "짧은 음원은 다시 울림을 계속 반복으로 설정해주세요",
                     ),
                     onClick = onClickGoToAlarm,
@@ -116,7 +117,7 @@ fun DeviceSaveScreen(
                     icon = Icons.Rounded.NotificationsActive,
                     title = "알림음 및 벨소리 설정하러 가기",
                     descriptionList = listOf(
-                        "목록에서 저장한 JellyTube 음원을 선택해주세요",
+                        "목록에서 저장한 ${EditionFeatures.APP_NAME} 음원을 선택해주세요",
                     ),
                     onClick = onClickGoToSoundSetting,
                 )

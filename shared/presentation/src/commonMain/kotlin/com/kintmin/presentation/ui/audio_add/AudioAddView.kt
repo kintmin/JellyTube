@@ -6,33 +6,26 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.MobileScreenShare
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material.icons.rounded.Upload
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,20 +38,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kintmin.designsystem.component.ProgressBar
 import com.kintmin.presentation.component.artwork.AudioArtwork
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistSelectorBottomSheet
-import com.kintmin.presentation.designsystem.component.JellyTubeBottomSheet
-import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
-import com.kintmin.presentation.designsystem.component.list.EmptyStateView
-import com.kintmin.presentation.designsystem.component.list.JellyTubeListItemDefaults
-import com.kintmin.presentation.designsystem.component.list.SectionHeader
-import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
+import com.kintmin.presentation.component.core.JellyTubeBottomSheet
+import com.kintmin.presentation.component.core.card.EntryCard
+import com.kintmin.presentation.component.core.card.NavigateCard
+import com.kintmin.presentation.component.core.list.ActionRowNavigateIcon
+import com.kintmin.presentation.component.core.list.EmptyStateView
+import com.kintmin.designsystem.component.list.JellyTubeListItemDefaults
+import com.kintmin.presentation.component.core.list.SectionHeader
+import com.kintmin.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.platform.device.AppPermission
 import com.kintmin.presentation.platform.device.SystemSettingsTarget
 import com.kintmin.presentation.platform.device.isDeviceAudioLibrarySupported
@@ -69,6 +64,11 @@ import com.kintmin.presentation.platform.picker.rememberAudioFolderPicker
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.ui.audio_add.dialog.DeviceAudioPermissionDialog
 import com.kintmin.presentation.ui.audio_add.import_sheet.AudioImportBottomSheetView
+import com.kintmin.presentation.ui.music_making.MelodyProjectsEvent
+import com.kintmin.presentation.ui.music_making.MelodyProjectsIntent
+import com.kintmin.presentation.ui.music_making.MelodyProjectsUiState
+import com.kintmin.presentation.ui.music_making.MelodyProjectsViewModel
+import com.kintmin.presentation.ui.music_making.project.MelodyShelfView
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -77,13 +77,18 @@ fun AudioAddView(
     navigateToDataMigrationReceive: () -> Unit,
     navigateToDataMigrationSend: () -> Unit,
     navigateToDeviceSave: () -> Unit,
+    navigateToMusicMaking: () -> Unit,
     navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
     navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
+    navigateToMelodyEdit: (projectId: Int) -> Unit,
+    navigateToThumbnailEdit: (audioMediaId: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<AudioAddViewModel>()
     val uiState by viewModel.uiState.collectAsState()
+    val melodyProjectsViewModel = koinViewModel<MelodyProjectsViewModel>()
+    val melodyProjects by melodyProjectsViewModel.uiState.collectAsState()
     val toaster = rememberToaster()
     val permissionController = rememberPermissionController()
     val systemSettingsOpener = rememberSystemSettingsOpener()
@@ -131,11 +136,22 @@ fun AudioAddView(
                 AudioAddEvent.NavigateToDataMigrationReceive -> navigateToDataMigrationReceive()
                 AudioAddEvent.NavigateToDataMigrationSend -> navigateToDataMigrationSend()
                 AudioAddEvent.NavigateToDeviceSave -> navigateToDeviceSave()
+                AudioAddEvent.NavigateToMusicMaking -> navigateToMusicMaking()
                 is AudioAddEvent.NavigateToPlaylistTrack ->
                     navigateToPlaylistTrack(event.playlistId, event.audioMediaId, event.isBasePlaylist)
                 is AudioAddEvent.NavigateToLyricsEdit -> navigateToLyricsEdit(event.audioMediaId)
                 is AudioAddEvent.NavigateToAudioEdit -> navigateToAudioEdit(event.audioMediaId)
+                is AudioAddEvent.NavigateToThumbnailEdit -> navigateToThumbnailEdit(event.audioMediaId)
                 is AudioAddEvent.ShowToast -> toaster.show(event.message)
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        melodyProjectsViewModel.eventFlow.collect { event ->
+            when (event) {
+                is MelodyProjectsEvent.NavigateToMelodyEdit -> navigateToMelodyEdit(event.projectId)
+                is MelodyProjectsEvent.ShowToast -> toaster.show(event.message)
             }
         }
     }
@@ -153,7 +169,9 @@ fun AudioAddView(
 
     AudioAddView(
         uiState = uiState,
+        melodyProjects = melodyProjects,
         sendIntent = viewModel::sendIntent,
+        sendMelodyProjectsIntent = melodyProjectsViewModel::sendIntent,
         modifier = modifier,
     )
 }
@@ -161,7 +179,9 @@ fun AudioAddView(
 @Composable
 fun AudioAddView(
     uiState: AudioAddUiState,
+    melodyProjects: MelodyProjectsUiState,
     sendIntent: (AudioAddIntent) -> Unit,
+    sendMelodyProjectsIntent: (MelodyProjectsIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (uiState.isImportPlaylistBottomSheetVisible) {
@@ -197,13 +217,15 @@ fun AudioAddView(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (isDeviceAudioLibrarySupported) {
-                ImportFileCardView(
+                NavigateCard(
+                    icon = Icons.Rounded.FolderOpen,
                     title = "기기 음악 가져오기",
                     description = "폴더째 등록하거나 파일을 직접 고릅니다",
                     onClick = { sendIntent(AudioAddIntent.OnClickImportDeviceAudio) },
                 )
             } else {
-                ImportFileCardView(
+                NavigateCard(
+                    icon = Icons.Rounded.FolderOpen,
                     title = "음악 가져오기",
                     description = "파일이나 폴더째 복사해서 들입니다",
                     onClick = { sendIntent(AudioAddIntent.OnClickOpenImportSheet) },
@@ -216,26 +238,40 @@ fun AudioAddView(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                EntryCardView(
+                EntryCard(
                     modifier = Modifier.weight(1f),
                     icon = Icons.Rounded.Computer,
                     title = "PC에서 받기",
                     onClick = { sendIntent(AudioAddIntent.OnClickFileShareReceive) },
                 )
-                EntryCardView(
+                EntryCard(
                     modifier = Modifier.weight(1f),
                     icon = Icons.AutoMirrored.Rounded.MobileScreenShare,
                     title = "다른 폰과 옮기기",
                     onClick = { sendIntent(AudioAddIntent.OnClickPhoneTransfer) },
                 )
             }
-            EntryCardView(
+            EntryCard(
                 modifier = Modifier.fillMaxWidth(),
                 icon = Icons.Rounded.Alarm,
                 title = "알람음 및 벨소리로 쓰기",
                 onClick = { sendIntent(AudioAddIntent.OnClickDeviceSave) },
             )
+            EntryCard(
+                modifier = Modifier.fillMaxWidth(),
+                icon = Icons.Rounded.Piano,
+                title = "음악 만들기",
+                description = "테마나 화음, 멜로디에서 시작해 곡을 만듭니다",
+                onClick = { sendIntent(AudioAddIntent.OnClickMusicMaking) },
+                trailing = { ActionRowNavigateIcon(contentDescription = null) },
+            )
         }
+
+        MelodyShelfView(
+            uiState = melodyProjects,
+            sendIntent = sendMelodyProjectsIntent,
+            onClickSeeAll = { sendIntent(AudioAddIntent.OnClickMusicMaking) },
+        )
 
         // 최근 추가에는 기간이 없어, 이것이 비면 라이브러리에 곡이 없는 것이다.
         if (uiState.recentlyAddedList?.isEmpty() == true) {
@@ -261,72 +297,11 @@ fun AudioAddView(
             itemList = uiState.recentlyAudioEditedList,
             onClickItem = { sendIntent(AudioAddIntent.OnClickRecentlyAudioEdited(it)) },
         )
-    }
-}
-
-@Composable
-private fun ImportFileCardView(
-    title: String,
-    description: String,
-    onClick: () -> Unit,
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ),
-        onClick = onClick,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.FolderOpen,
-                contentDescription = null,
-                modifier = Modifier.size(32.dp),
-            )
-            Spacer(Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-            Icon(imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
-        }
-    }
-}
-
-@Composable
-private fun EntryCardView(
-    icon: ImageVector,
-    title: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    OutlinedCard(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.medium,
-        onClick = onClick,
-    ) {
-        Row(
-            modifier = Modifier
-                .heightIn(min = 56.dp)
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 2,
-            )
-        }
+        RecentShelfView(
+            title = "일주일 안에 편집한 썸네일",
+            itemList = uiState.recentlyThumbnailEditedList,
+            onClickItem = { sendIntent(AudioAddIntent.OnClickRecentlyThumbnailEdited(it)) },
+        )
     }
 }
 
@@ -439,11 +414,7 @@ private fun ImportProgressView(
                 Text(if (progress.isCancelRequested) "멈추는 중" else "멈추기")
             }
         }
-        LinearProgressIndicator(
-            color = JellyTubeProgressIndicatorDefaults.color,
-            modifier = Modifier.fillMaxWidth(),
-            progress = { progress.doneCount.toFloat() / progress.totalCount },
-        )
+        ProgressBar(modifier = Modifier.fillMaxWidth(), progress = progress.doneCount.toFloat() / progress.totalCount)
     }
 }
 
@@ -460,7 +431,9 @@ private fun AudioAddViewPreview() {
                 recentlyAddedList = recent,
                 recentlyLyricsEditedList = recent.take(2),
             ),
+            melodyProjects = MelodyProjectsUiState(),
             sendIntent = {},
+            sendMelodyProjectsIntent = {},
         )
     }
 }

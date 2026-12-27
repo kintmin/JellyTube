@@ -2,6 +2,8 @@ package com.kintmin.presentation.ui.setting
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kintmin.domain.app_update.model.AppRelease
+import com.kintmin.domain.app_update.model.StoreUpdate
 import com.kintmin.domain.app_update.usecase.CheckAppUpdateUseCase
 import com.kintmin.domain.audio_track.usecase.FetchShouldInsertAtTopOnDownloadFlowUseCase
 import com.kintmin.domain.audio_track.usecase.UpdateShouldInsertAtTopOnDownloadUseCase
@@ -162,7 +164,7 @@ class SettingViewModel constructor(
             val result = registerBackupFolderUseCase(folder, Clock.System.now().toEpochMilliseconds())
             val message = when {
                 result.getOrNull() == BackupOutcome.WRITTEN -> "백업했습니다. 이제 하루 한 번 이 폴더에 백업합니다."
-                result.isSuccess -> "백업 폴더를 지정했습니다. 음원이 생기면 백업합니다."
+                result.isSuccess -> "백업 폴더를 지정했습니다. 음원이나 뮤직랩 기록이 생기면 백업합니다."
                 else -> "백업 폴더를 지정했지만 백업하지 못했습니다."
             }
             eventChannel.send(SettingEvent.ShowToast(message))
@@ -181,8 +183,12 @@ class SettingViewModel constructor(
         isCheckingAppUpdate.value = true
         viewModelScope.launch {
             val event = checkAppUpdateUseCase(currentVersionName).fold(
-                onSuccess = { release ->
-                    if (release == null) SettingEvent.ShowAlreadyLatest else SettingEvent.ShowAppUpdateDialog(release)
+                onSuccess = { update ->
+                    when (update) {
+                        null -> SettingEvent.ShowAlreadyLatest
+                        is AppRelease -> SettingEvent.ShowAppUpdateDialog(update)
+                        is StoreUpdate -> SettingEvent.OpenStoreForUpdate(update.storePageUrl)
+                    }
                 },
                 onFailure = { SettingEvent.ShowAppUpdateCheckFailed },
             )

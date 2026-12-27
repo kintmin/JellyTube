@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.device_save.ringtone
 
+import com.kintmin.domain.edition.rule.EditionFeatures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -28,13 +29,13 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
-import com.kintmin.presentation.designsystem.theme.JellyTubeButtonColors
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
+import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
+import com.kintmin.designsystem.theme.JellyTubeButtonColors
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.ui.device_save.ActionGuideCardView
-import com.kintmin.presentation.designsystem.component.card.NoticeCard
-import com.kintmin.presentation.designsystem.component.card.WarningBanner
+import com.kintmin.presentation.component.core.card.NoticeCard
+import com.kintmin.presentation.component.core.card.WarningBanner
 
 private const val GARAGEBAND_RINGTONE_GUIDE_URL = "https://support.apple.com/en-us/120692"
 
@@ -95,7 +96,7 @@ private fun RingtoneGuideView(onClickGoToSelect: () -> Unit) {
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
             )
             Text(
-                text = "JellyTube 음원을 벨소리로 등록하면\n시계 앱 알람음으로도 쓸 수 있습니다",
+                text = "${EditionFeatures.APP_NAME} 음원을 벨소리로 등록하면\n시계 앱 알람음으로도 쓸 수 있습니다",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                 textAlign = TextAlign.Center,

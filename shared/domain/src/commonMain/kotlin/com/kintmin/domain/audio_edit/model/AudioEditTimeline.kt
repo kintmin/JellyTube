@@ -19,6 +19,8 @@ data class AudioEditTimeline(
     /** 타임라인 위치 순으로 정렬되어 있고 서로 겹치지 않는다. */
     val clips: List<AudioEditClip>,
     val endMs: Long,
+    /** 원본이 짧아도 여기까지는 조각을 뒤로 옮길 수 있다. 짧은 소리를 긴 곡 뒤쪽에 놓을 때 쓴다. */
+    val guaranteedEndMs: Long = 0,
 ) {
 
     enum class Edge { Start, End }
@@ -31,7 +33,7 @@ data class AudioEditTimeline(
         /** 끝 표시를 늘릴 수 있는 상한(원본 길이 배수). 무음을 끝없이 붙이는 것을 막는다. */
         const val MAX_END_RATIO = 3L
 
-        fun initial(originDurationMs: Long) = AudioEditTimeline(
+        fun initial(originDurationMs: Long, guaranteedEndMs: Long = 0) = AudioEditTimeline(
             originDurationMs = originDurationMs,
             clips = if (originDurationMs > 0) {
                 listOf(AudioEditClip(sourceStartMs = 0, sourceEndMs = originDurationMs, positionMs = 0))
@@ -39,12 +41,13 @@ data class AudioEditTimeline(
                 emptyList()
             },
             endMs = originDurationMs,
+            guaranteedEndMs = guaranteedEndMs,
         )
     }
 
-    val maxEndMs: Long get() = (originDurationMs * MAX_END_RATIO).coerceAtLeast(MIN_CLIP_MS)
+    val maxEndMs: Long get() = maxOf(originDurationMs * MAX_END_RATIO, guaranteedEndMs, MIN_CLIP_MS)
 
-    val isDirty: Boolean get() = this != initial(originDurationMs)
+    val isDirty: Boolean get() = this != initial(originDurationMs, guaranteedEndMs)
 
     val hasAudio: Boolean get() = toParts().any { it is AudioEditPart.Audio }
 

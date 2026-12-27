@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 스플래시 아이콘 캔버스(288dp)와 보이는 원(192dp)의 비율이 적응형 아이콘(108dp·72dp)과 같아, 런처 아이콘 층을 그대로 겹치면 같은 모양이 된다. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/ic_launcher_store_background" />
+    <item android:drawable="@drawable/ic_launcher_store_foreground" />
+</layer-list>

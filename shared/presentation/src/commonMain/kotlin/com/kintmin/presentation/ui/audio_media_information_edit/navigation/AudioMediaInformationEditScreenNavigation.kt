@@ -17,11 +17,13 @@ fun NavController.navigateToAudioMediaInformationEditScreen(
 
 fun NavGraphBuilder.audioMediaInformationEdit(
     navigateToBack: () -> Unit,
+    navigateAfterDelete: () -> Unit,
     navigateToThumbnailEdit: (audioMediaId: Int) -> Unit,
 ) {
     composable<AudioMediaInformationEditScreenRoute> {
         AudioMediaInformationEditScreen(
             navigateToBack = navigateToBack,
+            navigateAfterDelete = navigateAfterDelete,
             navigateToThumbnailEdit = navigateToThumbnailEdit,
         )
     }

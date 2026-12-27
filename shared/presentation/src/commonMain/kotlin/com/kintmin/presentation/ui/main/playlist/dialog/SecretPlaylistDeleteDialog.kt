@@ -4,10 +4,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
-import com.kintmin.presentation.designsystem.component.dialog.DialogChoiceButtonRow
-import com.kintmin.presentation.designsystem.component.dialog.DialogColumn
-import com.kintmin.presentation.designsystem.component.dialog.JellyTubeDialog
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.component.core.dialog.DialogChoiceButtonRow
+import com.kintmin.presentation.component.core.dialog.DialogColumn
+import com.kintmin.presentation.component.core.dialog.JellyTubeDialog
+import com.kintmin.designsystem.theme.JellyTubeTheme
 
 /**
  * 곡을 남기면 미분류로 돌아가 "전체" 에도 나타난다 — 비밀로 담아 둔 것이 한 번에 드러나므로
@@ -34,6 +34,7 @@ fun SecretPlaylistDeleteDialog(
                     if (audioMediaCount > 0) {
                         append("\n\n담긴 ${audioMediaCount}곡을 남기면 미분류로 가고 '전체' 에도 나타납니다.")
                         append("\n곡까지 지우면 파일이 함께 삭제되며 되돌릴 수 없습니다.")
+                        append("\n멜로디 만들기로 만든 곡은 프로젝트도 함께 지웁니다.")
                     }
                 },
                 style = MaterialTheme.typography.bodyMedium,

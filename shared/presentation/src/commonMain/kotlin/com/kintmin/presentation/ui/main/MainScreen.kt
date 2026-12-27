@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,16 +42,17 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.kintmin.domain.listen_history.model.ListenedAudioMediaKind
+import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
+import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.playlist.model.PlaylistViewMode
 import com.kintmin.presentation.animation.FloatingFieldVisibility
 import com.kintmin.presentation.app_scope.NotificationNotice
 import com.kintmin.presentation.component.dialog.AppUpdateDialog
-import com.kintmin.presentation.designsystem.component.text_field.floatingField
-import com.kintmin.presentation.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.designsystem.theme.TopAppBarRootTitleStyle
-import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
+import com.kintmin.presentation.component.core.text_field.floatingField
+import com.kintmin.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.TopAppBarRootTitleStyle
+import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.platform.WebViewHandle
 import com.kintmin.presentation.platform.device.appUpdateInstaller
@@ -61,9 +63,7 @@ import com.kintmin.presentation.ui.audio_add.AudioAddView
 import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeSwitchDialog
 import com.kintmin.presentation.ui.main.bottom_sheet.PlaylistReorderBottomSheet
 import com.kintmin.presentation.ui.main.floating_action.MainFloatingActionButton
-import com.kintmin.presentation.ui.main.my_music.MyMusicUiState
-import com.kintmin.presentation.ui.main.my_music.MyMusicView
-import com.kintmin.presentation.ui.main.my_music.MyMusicViewModel
+import com.kintmin.presentation.ui.main.music_lab.MusicLabView
 import com.kintmin.presentation.ui.main.notice.BackupNoticeBanner
 import com.kintmin.presentation.ui.main.notice.EmptyLibraryNoticeBanner
 import com.kintmin.presentation.ui.main.playlist.PlaylistEvent
@@ -102,47 +102,52 @@ fun MainScreen(
     navigateToDataMigrationReceive: () -> Unit,
     navigateToDataMigrationSend: () -> Unit,
     navigateToDeviceSave: () -> Unit,
+    navigateToMusicMaking: () -> Unit,
+    navigateToSeaCreature: (SeaCreatureGrowth) -> Unit,
+    navigateToArcade: () -> Unit,
+    navigateToArcadeRun: () -> Unit,
+    navigateToTraining: () -> Unit,
+    navigateToEarTraining: () -> Unit,
     navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
     navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
+    navigateToMelodyEdit: (projectId: Int) -> Unit,
+    navigateToThumbnailEdit: (audioMediaId: Int) -> Unit,
     navigateToBackupRestore: () -> Unit,
     navigateToListeningMode: () -> Unit,
-    navigateToMyMusicAudioList: (ListenedAudioMediaKind) -> Unit,
-    navigateToYearInListening: () -> Unit,
+    navigateToMyMusic: () -> Unit,
 ) {
     val toaster = rememberToaster()
     val mainViewModel = koinViewModel<MainViewModel>()
-    val downloadViewModel = koinViewModel<YoutubeDownloadViewModel>()
+    val downloadViewModel = if (EditionFeatures.YOUTUBE) koinViewModel<YoutubeDownloadViewModel>() else null
     val playlistViewModel = koinViewModel<PlaylistViewModel>()
     val playerBarViewModel = koinViewModel<PlayerBarViewModel>()
-    val myMusicViewModel = koinViewModel<MyMusicViewModel>()
 
     val playlistUiState by playlistViewModel.uiState.collectAsState()
     val mainUiState by mainViewModel.uiState.collectAsState()
-    val youtubeDownloadUiState by downloadViewModel.uiState.collectAsState()
+    val youtubeDownloadUiState = downloadViewModel?.uiState?.collectAsState()?.value
     val currentMediaItem by playerBarViewModel.uiState.collectAsState()
-    // 탭을 볼 때만 모은다. 늘 모으면 재생 중 내내 통계를 다시 읽고, 날이 바뀌어도 기간이 어제에 머문다.
-    val myMusicUiState = if (mainUiState.tabItem == MainTabItem.MyMusic) {
-        myMusicViewModel.uiState.collectAsState().value
-    } else {
-        myMusicViewModel.uiState.value
-    }
 
     // 탭을 옮겨도 인스턴스를 유지하려고 탭 바깥에서 만든다. 홈으로 돌리는 이벤트도 여기서 받는다.
     val webViewHandle = rememberWebViewHandle()
 
     val appVersion = rememberAppVersionName()
     val uriHandler = LocalUriHandler.current
-    LaunchedEffect(Unit) {
-        mainViewModel.sendIntent(MainIntent.CheckAppUpdate(appVersion))
+    // 스토어에서 받은 앱의 새 버전은 그 스토어가 알린다.
+    if (EditionFeatures.APP_UPDATE_FROM_GITHUB) {
+        LaunchedEffect(Unit) {
+            mainViewModel.sendIntent(MainIntent.CheckAppUpdate(appVersion))
+        }
     }
 
-    LaunchedEffect(Unit) {
-        downloadViewModel.eventFlow.collect { event ->
-            when (event) {
-                is YoutubeDownloadEvent.ShowToast -> toaster.show(event.message)
-                YoutubeDownloadEvent.LoadYoutubeHome ->
-                    webViewHandle.loadUrl(YOUTUBE_HOME_URL, clearHistoryAfterLoad = true)
+    if (downloadViewModel != null) {
+        LaunchedEffect(Unit) {
+            downloadViewModel.eventFlow.collect { event ->
+                when (event) {
+                    is YoutubeDownloadEvent.ShowToast -> toaster.show(event.message)
+                    YoutubeDownloadEvent.LoadYoutubeHome ->
+                        webViewHandle.loadUrl(YOUTUBE_HOME_URL, clearHistoryAfterLoad = true)
+                }
             }
         }
     }
@@ -169,11 +174,13 @@ fun MainScreen(
         onDismiss = { listeningModeSwitchTarget = null },
     )
 
-    SecretChangeOnDownloadDialog(
-        pending = youtubeDownloadUiState.pendingSecretChange,
-        onConfirm = { downloadViewModel.sendIntent(YoutubeDownloadIntent.OnConfirmSecretChange) },
-        onDismiss = { downloadViewModel.sendIntent(YoutubeDownloadIntent.OnDismissSecretChange) },
-    )
+    if (downloadViewModel != null && youtubeDownloadUiState != null) {
+        SecretChangeOnDownloadDialog(
+            pending = youtubeDownloadUiState.pendingSecretChange,
+            onConfirm = { downloadViewModel.sendIntent(YoutubeDownloadIntent.OnConfirmSecretChange) },
+            onDismiss = { downloadViewModel.sendIntent(YoutubeDownloadIntent.OnDismissSecretChange) },
+        )
+    }
 
     MainScreen(
         hintSecretPlaylistEntry = hintSecretPlaylistEntry,
@@ -181,8 +188,7 @@ fun MainScreen(
         playlist = playlistUiState.playlists,
         playlistViewMode = playlistUiState.viewMode,
         playerBar = currentMediaItem,
-        myMusic = myMusicUiState,
-        currentUrl = youtubeDownloadUiState.currentUrl,
+        currentUrl = youtubeDownloadUiState?.currentUrl.orEmpty(),
         webViewHandle = webViewHandle,
         isBackupNoticeVisible = mainUiState.isBackupNoticeVisible,
         isBackupFolderUnavailable = mainUiState.isBackupFolderUnavailable,
@@ -196,13 +202,20 @@ fun MainScreen(
         navigateToDataMigrationReceive = navigateToDataMigrationReceive,
         navigateToDataMigrationSend = navigateToDataMigrationSend,
         navigateToDeviceSave = navigateToDeviceSave,
+        navigateToMusicMaking = navigateToMusicMaking,
+        navigateToSeaCreature = navigateToSeaCreature,
+        navigateToArcade = navigateToArcade,
+        navigateToArcadeRun = navigateToArcadeRun,
+        navigateToTraining = navigateToTraining,
+        navigateToEarTraining = navigateToEarTraining,
         navigateToPlaylistTrack = navigateToPlaylistTrack,
         navigateToLyricsEdit = navigateToLyricsEdit,
         navigateToAudioEdit = navigateToAudioEdit,
-        navigateToMyMusicAudioList = navigateToMyMusicAudioList,
-        navigateToYearInListening = navigateToYearInListening,
+        navigateToMelodyEdit = navigateToMelodyEdit,
+        navigateToThumbnailEdit = navigateToThumbnailEdit,
+        navigateToMyMusic = navigateToMyMusic,
         sendMainIntent = mainViewModel::sendIntent,
-        sendYoutubeDownloadIntent = downloadViewModel::sendIntent,
+        sendYoutubeDownloadIntent = { intent -> downloadViewModel?.sendIntent(intent) },
         sendPlaylistIntent = playlistViewModel::sendIntent,
         sendPlayerBarIntent = playerBarViewModel::sendIntent,
     )
@@ -237,7 +250,6 @@ fun MainScreen(
     playlist: List<PlaylistItemUiState>,
     playlistViewMode: PlaylistViewMode = PlaylistViewMode.DEFAULT,
     playerBar: PlayerBarUiState,
-    myMusic: MyMusicUiState = MyMusicUiState(),
     currentUrl: String,
     webViewHandle: WebViewHandle = rememberWebViewHandle(),
     isBackupNoticeVisible: Boolean,
@@ -252,11 +264,18 @@ fun MainScreen(
     navigateToDataMigrationReceive: () -> Unit,
     navigateToDataMigrationSend: () -> Unit,
     navigateToDeviceSave: () -> Unit,
+    navigateToMusicMaking: () -> Unit,
+    navigateToSeaCreature: (SeaCreatureGrowth) -> Unit,
+    navigateToArcade: () -> Unit,
+    navigateToArcadeRun: () -> Unit,
+    navigateToTraining: () -> Unit,
+    navigateToEarTraining: () -> Unit,
     navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
     navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
-    navigateToMyMusicAudioList: (ListenedAudioMediaKind) -> Unit = {},
-    navigateToYearInListening: () -> Unit = {},
+    navigateToMelodyEdit: (projectId: Int) -> Unit,
+    navigateToThumbnailEdit: (audioMediaId: Int) -> Unit,
+    navigateToMyMusic: () -> Unit = {},
     sendMainIntent: (MainIntent) -> Unit,
     sendYoutubeDownloadIntent: (YoutubeDownloadIntent) -> Unit,
     sendPlaylistIntent: (PlaylistIntent) -> Unit,
@@ -295,7 +314,7 @@ fun MainScreen(
                 // 유튜브 탭은 제목줄을 두지 않는다.
                 text = when (selectedTab) {
                     MainTabItem.AddAudio -> "가져오기"
-                    MainTabItem.MyMusic -> "나의 음악"
+                    MainTabItem.MusicLab -> "뮤직랩"
                     else -> "플레이리스트"
                 },
                 style = TopAppBarRootTitleStyle,
@@ -313,6 +332,15 @@ fun MainScreen(
         }
     }
     val actions: @Composable RowScope.() -> Unit = {
+        if (selectedTab == MainTabItem.Playlist) {
+            IconButton(onClick = navigateToMyMusic) {
+                Icon(
+                    imageVector = Icons.Rounded.Equalizer,
+                    modifier = Modifier.size(JellyTubeTopAppBarDefaults.iconSize),
+                    contentDescription = "나의 음악 화면으로 이동",
+                )
+            }
+        }
         if (selectedTab == MainTabItem.Playlist || selectedTab == MainTabItem.AddAudio) {
             // 순서 변경은 내 플레이리스트에만 걸리므로 그 섹션 머리말이 갖는다.
             // 상단바에는 화면 전체에 걸리는 것만 남긴다.
@@ -343,7 +371,7 @@ fun MainScreen(
     // 유튜브 탭은 웹 히스토리를 먼저 소비하므로 그 탭의 웹뷰가 직접 받는다.
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = selectedTab == MainTabItem.AddAudio || selectedTab == MainTabItem.MyMusic,
+        isBackEnabled = selectedTab == MainTabItem.AddAudio || selectedTab == MainTabItem.MusicLab,
     ) {
         onSelectTab(MainTabItem.Playlist)
     }
@@ -391,54 +419,56 @@ fun MainScreen(
                 Box(modifier = Modifier.weight(1f)) {
                     tabSaveableStateHolder.SaveableStateProvider(key = selectedTab.name) {
                         when (selectedTab) {
-                            MainTabItem.Search -> Box(modifier = Modifier.fillMaxSize()) {
-                                YoutubeWebView(
-                                    currentUrl = currentUrl,
-                                    webViewHandle = webViewHandle,
-                                    sendIntent = sendYoutubeDownloadIntent,
-                                    onNavigateToPlaylist = { onSelectTab(MainTabItem.Playlist) },
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                                FloatingFieldVisibility(visible = isSearchFieldVisible) {
-                                    Column {
-                                        YoutubeUrlField(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = screenHorizontalMargin, vertical = 8.dp)
-                                                .floatingField(),
-                                            value = searchInput,
-                                            onValueChange = { searchInput = it },
-                                            onSubmit = { submitSearchUrl() },
-                                        )
-                                        YoutubeCurrentUrlBar(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(start = screenHorizontalMargin, end = screenHorizontalMargin, bottom = 8.dp)
-                                                .floatingField(),
-                                            url = currentUrl,
-                                        )
-                                    }
-                                }
-                                // Scaffold 의 FAB 자리는 아래 막대 위라서, 재생바가 내용 안으로 들어오는 가로에서는 재생바를 덮는다.
-                                Column(
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .padding(16.dp),
-                                    horizontalAlignment = Alignment.End,
-                                ) {
-                                    SmallFloatingActionButton(onClick = ::toggleSearchField) {
-                                        Icon(
-                                            imageVector = if (isSearchFieldVisible) Icons.Rounded.Close else Icons.Rounded.Link,
-                                            contentDescription = searchFieldToggleDescription,
-                                        )
-                                    }
-                                    MainFloatingActionButton(
+                            MainTabItem.Search -> if (EditionFeatures.YOUTUBE) {
+                                Box(modifier = Modifier.fillMaxSize()) {
+                                    YoutubeWebView(
                                         currentUrl = currentUrl,
-                                        onClickDownload = { url, playlistId ->
-                                            sendYoutubeDownloadIntent(YoutubeDownloadIntent.OnClickDownload(url, playlistId))
-                                        },
-                                        navigateToPlaylistDownload = navigateToPlaylistDownload,
+                                        webViewHandle = webViewHandle,
+                                        sendIntent = sendYoutubeDownloadIntent,
+                                        onNavigateToPlaylist = { onSelectTab(MainTabItem.Playlist) },
+                                        modifier = Modifier.fillMaxSize(),
                                     )
+                                    FloatingFieldVisibility(visible = isSearchFieldVisible) {
+                                        Column {
+                                            YoutubeUrlField(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = screenHorizontalMargin, vertical = 8.dp)
+                                                    .floatingField(),
+                                                value = searchInput,
+                                                onValueChange = { searchInput = it },
+                                                onSubmit = { submitSearchUrl() },
+                                            )
+                                            YoutubeCurrentUrlBar(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(start = screenHorizontalMargin, end = screenHorizontalMargin, bottom = 8.dp)
+                                                    .floatingField(),
+                                                url = currentUrl,
+                                            )
+                                        }
+                                    }
+                                    // Scaffold 의 FAB 자리는 아래 막대 위라서, 재생바가 내용 안으로 들어오는 가로에서는 재생바를 덮는다.
+                                    Column(
+                                        modifier = Modifier
+                                            .align(Alignment.BottomEnd)
+                                            .padding(16.dp),
+                                        horizontalAlignment = Alignment.End,
+                                    ) {
+                                        SmallFloatingActionButton(onClick = ::toggleSearchField) {
+                                            Icon(
+                                                imageVector = if (isSearchFieldVisible) Icons.Rounded.Close else Icons.Rounded.Link,
+                                                contentDescription = searchFieldToggleDescription,
+                                            )
+                                        }
+                                        MainFloatingActionButton(
+                                            currentUrl = currentUrl,
+                                            onClickDownload = { url, playlistId ->
+                                                sendYoutubeDownloadIntent(YoutubeDownloadIntent.OnClickDownload(url, playlistId))
+                                            },
+                                            navigateToPlaylistDownload = navigateToPlaylistDownload,
+                                        )
+                                    }
                                 }
                             }
 
@@ -498,16 +528,21 @@ fun MainScreen(
                                 navigateToDataMigrationReceive = navigateToDataMigrationReceive,
                                 navigateToDataMigrationSend = navigateToDataMigrationSend,
                                 navigateToDeviceSave = navigateToDeviceSave,
+                                navigateToMusicMaking = navigateToMusicMaking,
                                 navigateToPlaylistTrack = navigateToPlaylistTrack,
                                 navigateToLyricsEdit = navigateToLyricsEdit,
                                 navigateToAudioEdit = navigateToAudioEdit,
+                                navigateToMelodyEdit = navigateToMelodyEdit,
+                                navigateToThumbnailEdit = navigateToThumbnailEdit,
                             )
 
-                            MainTabItem.MyMusic -> MyMusicView(
+                            MainTabItem.MusicLab -> MusicLabView(
                                 modifier = Modifier.fillMaxSize(),
-                                uiState = myMusic,
-                                navigateToAudioMediaList = navigateToMyMusicAudioList,
-                                navigateToYearInListening = navigateToYearInListening,
+                                navigateToSeaCreature = navigateToSeaCreature,
+                                navigateToArcade = navigateToArcade,
+                                navigateToArcadeRun = navigateToArcadeRun,
+                                navigateToTraining = navigateToTraining,
+                                navigateToEarTraining = navigateToEarTraining,
                             )
 
                         }
@@ -541,9 +576,17 @@ fun MainScreenSearchTabPreview() {
             navigateToDataMigrationReceive = {},
             navigateToDataMigrationSend = {},
             navigateToDeviceSave = {},
+            navigateToMusicMaking = {},
+            navigateToSeaCreature = {},
+            navigateToArcade = {},
+            navigateToArcadeRun = {},
+            navigateToTraining = {},
+            navigateToEarTraining = {},
             navigateToPlaylistTrack = { _, _, _ -> },
             navigateToLyricsEdit = {},
             navigateToAudioEdit = {},
+            navigateToMelodyEdit = {},
+            navigateToThumbnailEdit = {},
             sendMainIntent = {},
             sendYoutubeDownloadIntent = {},
             sendPlaylistIntent = {},
@@ -571,9 +614,17 @@ fun MainScreenPlayTabPreview() {
             navigateToDataMigrationReceive = {},
             navigateToDataMigrationSend = {},
             navigateToDeviceSave = {},
+            navigateToMusicMaking = {},
+            navigateToSeaCreature = {},
+            navigateToArcade = {},
+            navigateToArcadeRun = {},
+            navigateToTraining = {},
+            navigateToEarTraining = {},
             navigateToPlaylistTrack = { _, _, _ -> },
             navigateToLyricsEdit = {},
             navigateToAudioEdit = {},
+            navigateToMelodyEdit = {},
+            navigateToThumbnailEdit = {},
             sendMainIntent = {},
             sendYoutubeDownloadIntent = {},
             sendPlaylistIntent = {},
@@ -601,9 +652,17 @@ fun MainScreenPlayTabBackupNoticePreview() {
             navigateToDataMigrationReceive = {},
             navigateToDataMigrationSend = {},
             navigateToDeviceSave = {},
+            navigateToMusicMaking = {},
+            navigateToSeaCreature = {},
+            navigateToArcade = {},
+            navigateToArcadeRun = {},
+            navigateToTraining = {},
+            navigateToEarTraining = {},
             navigateToPlaylistTrack = { _, _, _ -> },
             navigateToLyricsEdit = {},
             navigateToAudioEdit = {},
+            navigateToMelodyEdit = {},
+            navigateToThumbnailEdit = {},
             sendMainIntent = {},
             sendYoutubeDownloadIntent = {},
             sendPlaylistIntent = {},

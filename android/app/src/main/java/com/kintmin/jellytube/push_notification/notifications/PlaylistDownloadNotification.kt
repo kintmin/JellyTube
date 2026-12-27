@@ -16,6 +16,7 @@ data object PlaylistDownloadNotification : PushNotification() {
             .setContentTitle("재생목록 받는 중")
             .setContentText("유튜브 재생목록의 곡을 받고 있습니다.")
             .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setGroup(channel.id)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setOngoing(true)
             .setContentIntent(context.bringAppToFrontPendingIntent())

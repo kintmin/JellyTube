@@ -24,7 +24,7 @@ import coil3.request.ImageRequest
 import coil3.request.transformations
 import coil3.size.Size
 import coil3.transform.Transformation
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.platform.image.blurArtworkBitmap
 import com.kintmin.presentation.platform.screen.windowSize
 import okio.Path.Companion.toPath

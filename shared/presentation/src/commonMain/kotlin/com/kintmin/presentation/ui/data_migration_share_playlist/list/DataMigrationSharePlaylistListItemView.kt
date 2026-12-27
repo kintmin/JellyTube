@@ -21,9 +21,9 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.component.JellyTubeCardDefaults
-import com.kintmin.presentation.designsystem.component.list.SelectionCheckIndicator
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.component.JellyTubeCardDefaults
+import com.kintmin.presentation.component.core.list.SelectionCheckIndicator
+import com.kintmin.designsystem.theme.JellyTubeTheme
 
 @Composable
 fun DataMigrationSharePlaylistListItemView(

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    스토어 버전에만 합쳐진다. 걸음 수를 덜어낸 만큼 그 권한과 컴포넌트를 지운다.
+    RECEIVE_BOOT_COMPLETED 는 WorkManager 도 쓰므로 두고, 걸음 서비스를 다시 켜던 리시버만 지운다.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission
+        android:name="android.permission.ACTIVITY_RECOGNITION"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE_HEALTH"
+        tools:node="remove" />
+
+    <application>
+        <service
+            android:name="com.kintmin.jellytube.service.step.StepForegroundService"
+            tools:node="remove" />
+        <receiver
+            android:name="com.kintmin.jellytube.receiver.PackageChangedReceiver"
+            tools:node="remove" />
+        <receiver
+            android:name="com.kintmin.jellytube.receiver.BootCompleteReceive"
+            tools:node="remove" />
+    </application>
+</manifest>

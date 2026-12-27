@@ -106,7 +106,11 @@ class SettingBackupRestorePreviewViewModel(
 
     private fun askDeviceAudioPermission() {
         val preview = (_uiState.value.restore as? RestorePhase.Preview)?.preview ?: return
-        if (preview.deviceAudioCount > 0) send(SettingBackupRestorePreviewEvent.RequestDeviceAudioPermission) else startRestore()
+        if (preview.deviceAudioCount > 0 || preview.hasMelodyDeviceAudio) {
+            send(SettingBackupRestorePreviewEvent.RequestDeviceAudioPermission)
+        } else {
+            startRestore()
+        }
     }
 
     /** Wi-Fi 가 아니면 막지 않고 한 번 묻는다. 연결 상태를 모르면 묻지 않는다. */
@@ -167,6 +171,8 @@ class SettingBackupRestorePreviewViewModel(
                 restore = RestorePhase.Finished(
                     newAudioMediaCount = summary.newAudioMediaCount,
                     newPlaylistCount = summary.newPlaylistCount,
+                    answeredQuestionCount = pendingBackup?.snapshot?.answeredQuestions?.size ?: 0,
+                    melodyProjectCount = summary.newMelodyProjectCount,
                     failures = summary.failures.map { it.toItem() },
                 ),
                 stages = state.stages.map {
@@ -240,6 +246,9 @@ class SettingBackupRestorePreviewViewModel(
         deviceAudioRedownloadableCount = deviceAudioRedownloadableCount,
         notRestorableCount = notRestorableCount,
         estimatedMegabytes = estimatedDownloadBytes / MEGABYTE,
+        answeredQuestionCount = answeredQuestionCount,
+        melodyProjectCount = melodyProjectCount,
+        hasMelodyDeviceAudio = hasMelodyDeviceAudio,
     )
 
     private fun MigrationProgress.toStageItem() = DataMigrationStageItem(
@@ -265,7 +274,11 @@ class SettingBackupRestorePreviewViewModel(
         MigrationFailureReason.REDOWNLOAD_FAILED -> "원본에서 다시 받지 못함"
         MigrationFailureReason.UNSUPPORTED_FORMAT -> "이 기기에서 재생할 수 없는 형식"
         // 되돌리기에는 보내는 기기가 없다. 사유가 공유돼 when 이 요구한다.
-        MigrationFailureReason.MISSING_ON_SENDER, MigrationFailureReason.TRANSFER_FAILED -> "전송 실패"
+        MigrationFailureReason.MISSING_ON_SENDER,
+        MigrationFailureReason.TRANSFER_FAILED,
+        MigrationFailureReason.MELODY_MATERIAL_MISSING_ON_SENDER,
+        MigrationFailureReason.MELODY_MATERIAL_TRANSFER_FAILED,
+        -> "전송 실패"
     }
 
     private companion object {

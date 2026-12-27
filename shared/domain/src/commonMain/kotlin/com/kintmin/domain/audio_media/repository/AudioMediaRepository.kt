@@ -65,6 +65,8 @@ interface AudioMediaRepository {
 
     fun getRecentlyAudioEditedListFlow(since: Instant, limit: Int): Flow<List<AudioMedia>>
 
+    fun getRecentlyThumbnailEditedListFlow(since: Instant, limit: Int): Flow<List<AudioMedia>>
+
     suspend fun saveVariantLyrics(baseLyricFileFullPath: String, variant: LyricsVariant, text: String): Result<Unit>
 
     suspend fun getVariantLyrics(baseLyricFileFullPath: String, variant: LyricsVariant): Result<String?>

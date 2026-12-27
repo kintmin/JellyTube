@@ -1,8 +1,12 @@
 package com.kintmin.data.file_share
 
+import com.kintmin.data.local_db.converter.MelodyScoreJson
+import com.kintmin.domain.device_transfer.model.MigrationAnsweredQuestion
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
+import com.kintmin.domain.device_transfer.model.MigrationCustomPractice
 import com.kintmin.domain.device_transfer.model.MigrationDownloadSettings
+import com.kintmin.domain.device_transfer.model.MigrationEarnedBadge
 import com.kintmin.domain.device_transfer.model.MigrationEditProject
 import com.kintmin.domain.device_transfer.model.MigrationExport
 import com.kintmin.domain.device_transfer.model.MigrationFile
@@ -10,6 +14,8 @@ import com.kintmin.domain.device_transfer.model.MigrationFileEntry
 import com.kintmin.domain.device_transfer.model.MigrationFileKind
 import com.kintmin.domain.device_transfer.model.MigrationKaraokePitch
 import com.kintmin.domain.device_transfer.model.MigrationListenEvent
+import com.kintmin.domain.device_transfer.model.MigrationMelodyProject
+import com.kintmin.domain.device_transfer.model.MigrationPassedTraining
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
 import com.kintmin.domain.device_transfer.model.MigrationStep
@@ -18,13 +24,18 @@ import com.kintmin.domain.device_transfer.model.MigrationTrack
 import com.kintmin.domain.listen_history.model.ListenStartReason
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.fileshare.FileShareConstants
+import com.kintmin.fileshare.MigrationAnsweredQuestionDto
 import com.kintmin.fileshare.MigrationAudioMediaDto
+import com.kintmin.fileshare.MigrationCustomPracticeDto
 import com.kintmin.fileshare.MigrationDownloadSettingsDto
+import com.kintmin.fileshare.MigrationEarnedBadgeDto
 import com.kintmin.fileshare.MigrationEditProjectDto
 import com.kintmin.fileshare.MigrationFileDto
 import com.kintmin.fileshare.MigrationKaraokePitchDto
 import com.kintmin.fileshare.MigrationListenEventDto
 import com.kintmin.fileshare.MigrationManifestDto
+import com.kintmin.fileshare.MigrationMelodyProjectDto
+import com.kintmin.fileshare.MigrationPassedTrainingDto
 import com.kintmin.fileshare.MigrationPlaylistDto
 import com.kintmin.fileshare.MigrationSnapshotDto
 import com.kintmin.fileshare.MigrationStepDto
@@ -69,6 +80,11 @@ fun MigrationSnapshot.toDto() = MigrationSnapshotDto(
             isSecret = it.isSecret,
         )
     },
+    answeredQuestions = answeredQuestions.map { it.toDto() },
+    passedTrainings = passedTrainings.map { MigrationPassedTrainingDto(it.passedAtMillis, it.mode, it.lesson, it.choices) },
+    earnedBadges = earnedBadges.map { MigrationEarnedBadgeDto(it.achievement, it.level, it.earnedAtMillis) },
+    customPractices = customPractices.map { it.toDto() },
+    melodyProjects = melodyProjects.map { it.toDto() },
 )
 
 fun MigrationSnapshotDto.toDomain() = MigrationSnapshot(
@@ -90,11 +106,80 @@ fun MigrationSnapshotDto.toDomain() = MigrationSnapshot(
             isSecret = it.isSecret,
         )
     },
+    answeredQuestions = answeredQuestions.map { it.toDomain() },
+    passedTrainings = passedTrainings.map { MigrationPassedTraining(it.passedAtMillis, it.mode, it.lesson, it.choices) },
+    earnedBadges = earnedBadges.map { MigrationEarnedBadge(it.achievement, it.level, it.earnedAtMillis) },
+    customPractices = customPractices.map { it.toDomain() },
+    melodyProjects = melodyProjects.mapNotNull { it.toDomainOrNull() },
 )
 
 /** 모르는 값은 버리지 않고 가장 흔한 것으로 읽는다. 기록 자체(횟수·시간)가 더 중하다. */
 internal fun String.toListenStartReason(): ListenStartReason =
     runCatching { ListenStartReason.valueOf(this) }.getOrDefault(ListenStartReason.USER_SELECTED)
+
+private fun MigrationAnsweredQuestion.toDto() = MigrationAnsweredQuestionDto(
+    answeredAtMillis = answeredAtMillis,
+    sessionStartedAtMillis = sessionStartedAtMillis,
+    mode = mode,
+    lesson = lesson,
+    choices = choices,
+    answer = answer,
+    chosen = chosen,
+    elapsedMillis = elapsedMillis,
+    soundKind = soundKind,
+)
+
+private fun MigrationAnsweredQuestionDto.toDomain() = MigrationAnsweredQuestion(
+    answeredAtMillis = answeredAtMillis,
+    sessionStartedAtMillis = sessionStartedAtMillis,
+    mode = mode,
+    lesson = lesson,
+    choices = choices,
+    answer = answer,
+    chosen = chosen,
+    elapsedMillis = elapsedMillis,
+    soundKind = soundKind,
+)
+
+private fun MigrationCustomPractice.toDto() = MigrationCustomPracticeDto(
+    createdAtMillis = createdAtMillis,
+    name = name,
+    soundKind = soundKind,
+    choices = choices,
+    level = level,
+    listenLimit = listenLimit,
+    questionCount = questionCount,
+)
+
+private fun MigrationCustomPracticeDto.toDomain() = MigrationCustomPractice(
+    createdAtMillis = createdAtMillis,
+    name = name,
+    soundKind = soundKind,
+    choices = choices,
+    level = level,
+    listenLimit = listenLimit,
+    questionCount = questionCount,
+)
+
+private fun MigrationMelodyProject.toDto() = MigrationMelodyProjectDto(
+    name = name,
+    scoreJson = MelodyScoreJson.encode(score),
+    createdTimeMillis = createdTimeMillis,
+    changedTimeMillis = changedTimeMillis,
+    savedTimeMillis = savedTimeMillis,
+    audioMediaId = audioMediaId,
+)
+
+private fun MigrationMelodyProjectDto.toDomainOrNull(): MigrationMelodyProject? {
+    return MigrationMelodyProject(
+        name = name,
+        score = MelodyScoreJson.decode(scoreJson) ?: return null,
+        createdTimeMillis = createdTimeMillis,
+        changedTimeMillis = changedTimeMillis,
+        savedTimeMillis = savedTimeMillis,
+        audioMediaId = audioMediaId,
+    )
+}
 
 private fun MigrationThumbnailEdit.toDto() = MigrationThumbnailEditDto(
     targetId = targetId,
@@ -128,6 +213,7 @@ private fun MigrationAudioMedia.toDto() = MigrationAudioMediaDto(
     createdTimeMillis = createdTimeMillis,
     lyricsEditedTimeMillis = lyricsEditedTimeMillis,
     audioEditedTimeMillis = audioEditedTimeMillis,
+    thumbnailEditedTimeMillis = thumbnailEditedTimeMillis,
 )
 
 private fun MigrationAudioMediaDto.toDomain() = MigrationAudioMedia(
@@ -146,6 +232,7 @@ private fun MigrationAudioMediaDto.toDomain() = MigrationAudioMedia(
     createdTimeMillis = createdTimeMillis,
     lyricsEditedTimeMillis = lyricsEditedTimeMillis,
     audioEditedTimeMillis = audioEditedTimeMillis,
+    thumbnailEditedTimeMillis = thumbnailEditedTimeMillis,
 )
 
 private fun MigrationPlaylist.toDto() = MigrationPlaylistDto(

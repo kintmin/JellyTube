@@ -66,6 +66,10 @@ sealed interface PreferencesKey<T> {
         override val key = stringPreferencesKey("playlistViewMode")
     }
 
+    data object IsSongOptionsExpanded : PreferencesKey<Boolean> {
+        override val key = booleanPreferencesKey("isSongOptionsExpanded")
+    }
+
     /** `ListeningModeLayout` 을 JSON 으로. */
     data object ListeningModeLayout : PreferencesKey<String> {
         override val key = stringPreferencesKey("listeningModeLayout")

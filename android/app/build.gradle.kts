@@ -1,11 +1,14 @@
 import com.android.build.api.artifact.ArtifactTransformationRequest
 import com.android.build.api.artifact.SingleArtifact
 import com.kintmin.buildSrc.AppConfiguration
+import com.kintmin.buildSrc.AppEdition
 import com.kintmin.buildSrc.BenchmarkSeedContract
 import com.kintmin.buildSrc.DeepLinkConstantsSource
 import com.kintmin.buildSrc.ManifestPlaceholdersKey
 import com.kintmin.buildSrc.PropertyName
 import com.kintmin.buildSrc.SigningConfigName
+import com.kintmin.buildSrc.StoreEditionConfiguration
+import com.kintmin.buildSrc.releaseAppName
 import com.kintmin.buildSrc.verifyManifestClassesSurvived
 import com.kintmin.buildSrc.verifyWildcardKeepsAreReviewed
 import org.gradle.process.ExecOperations
@@ -24,13 +27,21 @@ plugins {
     alias(libs.plugins.aboutlibraries)
 }
 
+val appEdition = AppEdition.parse(providers.gradleProperty(AppEdition.PROPERTY).orNull)
+val isStoreEdition = appEdition == AppEdition.STORE
+val editionApplicationId =
+    if (isStoreEdition) StoreEditionConfiguration.APPLICATION_ID else AppConfiguration.APPLICATION_ID
+val editionReleaseAppName = appEdition.releaseAppName()
+val editionDebugAppName =
+    if (isStoreEdition) StoreEditionConfiguration.DEBUG_APP_NAME else AppConfiguration.DEBUG_APP_NAME
+
 android {
     namespace = "com.kintmin.jellytube"
     compileSdk = AppConfiguration.COMPILE_SDK
     ndkVersion = AppConfiguration.NDK_VERSION
 
     defaultConfig {
-        applicationId = AppConfiguration.APPLICATION_ID
+        applicationId = editionApplicationId
         minSdk = AppConfiguration.MIN_SDK
         targetSdk = AppConfiguration.TARGET_SDK
         versionCode = AppConfiguration.VERSION_CODE
@@ -48,6 +59,9 @@ android {
             DeepLinkConstantsSource.read(rootDir, "SCHEME")
         manifestPlaceholders[ManifestPlaceholdersKey.DEEP_LINK_HOST] =
             DeepLinkConstantsSource.read(rootDir, "HOST")
+        val launcherIcon = if (isStoreEdition) "ic_launcher_store" else "ic_launcher"
+        manifestPlaceholders[ManifestPlaceholdersKey.APP_ICON] = "@mipmap/$launcherIcon"
+        manifestPlaceholders[ManifestPlaceholdersKey.APP_ROUND_ICON] = "@mipmap/${launcherIcon}_round"
     }
 
     signingConfigs {
@@ -74,7 +88,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            manifestPlaceholders[ManifestPlaceholdersKey.APP_LABEL] = AppConfiguration.RELEASE_APP_NAME
+            manifestPlaceholders[ManifestPlaceholdersKey.APP_LABEL] = editionReleaseAppName
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -87,7 +101,7 @@ android {
             isShrinkResources = false
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
-            manifestPlaceholders[ManifestPlaceholdersKey.APP_LABEL] = AppConfiguration.DEBUG_APP_NAME
+            manifestPlaceholders[ManifestPlaceholdersKey.APP_LABEL] = editionDebugAppName
         }
     }
 
@@ -108,7 +122,7 @@ android {
 }
 
 /**
- * 산출 APK 파일명을 "JellyTube_<versionName>_<versionCode>_<variant>_<시각>.apk" 로 바꾼다.
+ * 산출 APK 파일명을 "<JellyTube|Soundgrain>_<versionName>_<versionCode>_<variant>_<시각>.apk" 로 바꾼다.
  * GitHub Release 가 자산 이름에서 영숫자·`.`·`-`·`_` 외의 문자를 `.` 로 바꾸므로 괄호를 쓰지 않는다.
  *
  * AGP 9 부터 variant.outputs 의 outputFileName 을 직접 고치던 internal API(VariantOutputImpl)가
@@ -125,6 +139,9 @@ abstract class RenameApkTask : DefaultTask() {
     @get:Input
     abstract val variantName: Property<String>
 
+    @get:Input
+    abstract val filePrefix: Property<String>
+
     @get:Internal
     abstract val transformationRequest: Property<ArtifactTransformationRequest<RenameApkTask>>
 
@@ -135,7 +152,7 @@ abstract class RenameApkTask : DefaultTask() {
         transformationRequest.get().submit(this) { builtArtifact ->
             val target = File(
                 outFolder.get().asFile,
-                "JellyTube_${AppConfiguration.VERSION_NAME}_${AppConfiguration.VERSION_CODE}_${variantName.get()}_$timeString.apk"
+                "${filePrefix.get()}_${AppConfiguration.VERSION_NAME}_${AppConfiguration.VERSION_CODE}_${variantName.get()}_$timeString.apk"
             )
             File(builtArtifact.outputFile).copyTo(target, overwrite = true)
             target
@@ -214,6 +231,7 @@ androidComponents {
             "rename${variant.name.replaceFirstChar(Char::uppercaseChar)}Apk"
         ) {
             variantName.set(variant.name)
+            filePrefix.set(if (isStoreEdition) "Soundgrain" else "JellyTube")
         }
         val request = variant.artifacts.use(renameApk)
             .wiredWithDirectories(RenameApkTask::apkFolder, RenameApkTask::outFolder)
@@ -223,8 +241,16 @@ androidComponents {
     // baselineprofile 플러그인이 release 를 본떠 만드는 빌드 타입이다.
     onVariants { variant ->
         if (variant.buildType in setOf("benchmarkRelease", "nonMinifiedRelease")) {
-            variant.applicationId.set(AppConfiguration.APPLICATION_ID + AppConfiguration.PERF_APPLICATION_ID_SUFFIX)
+            variant.applicationId.set(editionApplicationId + AppConfiguration.PERF_APPLICATION_ID_SUFFIX)
             variant.manifestPlaceholders.put(ManifestPlaceholdersKey.APP_LABEL, AppConfiguration.PERF_APP_NAME)
+        }
+    }
+
+    // 스토어 버전의 아이콘과, 덜어낸 기능의 권한·컴포넌트를 지우는 매니페스트.
+    if (isStoreEdition) {
+        onVariants { variant ->
+            variant.sources.res?.addStaticSourceDirectory("src/store/res")
+            variant.sources.manifests.addStaticManifestFile("src/store/AndroidManifest.xml")
         }
     }
 
@@ -311,6 +337,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
+    testImplementation(libs.koin.test)
     testImplementation(libs.kotlinx.coroutines.test)
 
     androidTestImplementation(libs.junit)

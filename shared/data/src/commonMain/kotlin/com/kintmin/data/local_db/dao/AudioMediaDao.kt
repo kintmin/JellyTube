@@ -52,6 +52,9 @@ interface AudioMediaDao {
     @Query("SELECT *, id IN ($SECRET_AUDIO_MEDIA_IDS) AS isSecret FROM AUDIO_MEDIA")
     fun getAudioMediaWithSecretListFlow(): Flow<List<AudioMediaWithSecretDto>>
 
+    @Query("SELECT *, id IN ($SECRET_AUDIO_MEDIA_IDS) AS isSecret FROM AUDIO_MEDIA WHERE id = :id")
+    fun getAudioMediaWithSecretFlow(id: Int): Flow<AudioMediaWithSecretDto?>
+
     @Query("SELECT * FROM AUDIO_MEDIA")
     suspend fun getAll(): List<AudioMediaEntity>
 
@@ -142,8 +145,33 @@ WHERE id = :id
     )
     suspend fun clearEditedAudio(id: Int)
 
+    /** 원본 소리를 앱이 가진 새 파일로 바꾼다. 옛 소리에서 나온 편집본과 기기 원본 연결도 함께 비운다. */
+    @Query(
+        """
+UPDATE AUDIO_MEDIA
+SET
+    audioFileNameWithExt = :audioFileNameWithExt,
+    rawAudioDurationSeconds = :audioDurationSeconds,
+    editedAudioFileNameWithExt = NULL,
+    editedAudioDurationSeconds = NULL,
+    audioEditedTime = NULL,
+    deviceAudioUri = NULL,
+    deviceAudioSha256 = NULL,
+    audioUnavailableTime = NULL
+WHERE id = :id
+"""
+    )
+    suspend fun replaceAudio(id: Int, audioFileNameWithExt: String, audioDurationSeconds: Long)
+
     @Query("UPDATE AUDIO_MEDIA SET lyricsEditedTime = :lyricsEditedTime WHERE id = :id")
     suspend fun updateLyricsEditedTime(id: Int, lyricsEditedTime: Long)
+
+    @Query("UPDATE AUDIO_MEDIA SET audioEditedTime = :audioEditedTime WHERE id = :id")
+    suspend fun updateAudioEditedTime(id: Int, audioEditedTime: Long)
+
+    /** 편집 문서를 지울 때는 null 로 비운다. */
+    @Query("UPDATE AUDIO_MEDIA SET thumbnailEditedTime = :thumbnailEditedTime WHERE id = :id")
+    suspend fun updateThumbnailEditedTime(id: Int, thumbnailEditedTime: Long?)
 
     // '전체' 에 담긴 곡만 본다. 비밀 곡은 '비밀 전체' 로 옮겨져 있어 저절로 빠진다.
     @Query(
@@ -184,6 +212,19 @@ LIMIT :limit
     )
     fun getRecentlyAudioEditedListFlow(since: Long, limit: Int): Flow<List<AudioMediaEntity>>
 
+    @Query(
+        """
+SELECT AUDIO_MEDIA.*
+FROM AUDIO_MEDIA
+JOIN PLAYLIST_TRACK ON PLAYLIST_TRACK.audioMediaId = AUDIO_MEDIA.id
+WHERE PLAYLIST_TRACK.playlistId IN (SELECT id FROM PLAYLIST WHERE type = 'TOTAL')
+    AND AUDIO_MEDIA.thumbnailEditedTime >= :since
+ORDER BY AUDIO_MEDIA.thumbnailEditedTime DESC
+LIMIT :limit
+"""
+    )
+    fun getRecentlyThumbnailEditedListFlow(since: Long, limit: Int): Flow<List<AudioMediaEntity>>
+
     @Query("UPDATE AUDIO_MEDIA SET tjKaraokeNumber = :tjKaraokeNumber WHERE id = :id")
     suspend fun updateKaraokeNumber(id: Int, tjKaraokeNumber: String)
 
@@ -200,5 +241,5 @@ LIMIT :limit
     suspend fun deleteById(id: Int)
 }
 // 곡에는 비밀 칸이 없다. '비밀 전체' 에 담겨 있으면 비밀 곡이다.
-private const val SECRET_AUDIO_MEDIA_IDS =
+internal const val SECRET_AUDIO_MEDIA_IDS =
     "SELECT audioMediaId FROM PLAYLIST_TRACK WHERE playlistId IN (SELECT id FROM PLAYLIST WHERE type = 'SECRET_TOTAL')"

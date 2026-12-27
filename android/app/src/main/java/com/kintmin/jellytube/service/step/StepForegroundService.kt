@@ -28,6 +28,7 @@ import com.kintmin.domain.step_count.usecase.ResetDataOncePerDayUseCase
 import com.kintmin.domain.step_count.usecase.WriteSlotRowUseCase
 import com.kintmin.jellytube.push_notification.PushNotificationIds
 import com.kintmin.jellytube.push_notification.PushNotificationManager
+import com.kintmin.jellytube.push_notification.notifications.GroupSummaryNotification
 import com.kintmin.jellytube.push_notification.notifications.SensorStepNotification
 import com.kintmin.jellytube.receiver.DateChangeBroadcastReceiver
 import com.kintmin.log.AppLog
@@ -90,6 +91,7 @@ class StepForegroundService : Service(), KoinComponent {
             return runCatching {
                 context.stopService(Intent(context, StepForegroundService::class.java))
                 NotificationManagerCompat.from(context).cancel(PushNotificationIds.SENSOR_STEP)
+                NotificationManagerCompat.from(context).cancel(PushNotificationIds.STEP_GROUP_SUMMARY)
             }
         }
     }
@@ -188,6 +190,7 @@ class StepForegroundService : Service(), KoinComponent {
         unregisterSensor()
         unregisterStepResetReceiver()
         foregroundServiceScope.coroutineContext.cancelChildren()
+        pushNotificationManager.cancelNotification(PushNotificationIds.STEP_GROUP_SUMMARY)
 
         super.onDestroy()
     }
@@ -199,6 +202,9 @@ class StepForegroundService : Service(), KoinComponent {
             notificationData.id,
             notificationData.createNotification(this),
             @SuppressLint("InlinedApi") ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH,
+        )
+        pushNotificationManager.sendNotification(
+            GroupSummaryNotification(PushNotificationIds.STEP_GROUP_SUMMARY, notificationData.channel),
         )
     }.onFailure {
         appLog.sendErrorLog(ErrorLog(LogTag.STEP_COUNT, "포그라운드 시작 실패", it))

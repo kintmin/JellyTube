@@ -1,6 +1,8 @@
 package com.kintmin.presentation.di
 
+import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.audio_media.port.RefreshQueuedAudioMediaInfo
+import com.kintmin.presentation.app_scope.BadgeAwarder
 import com.kintmin.presentation.app_scope.ListenHistoryRecorder
 import com.kintmin.presentation.app_scope.NotificationNotice
 import com.kintmin.presentation.app_scope.PlaybackLog
@@ -13,6 +15,33 @@ import com.kintmin.presentation.app_scope.WorkResultToasts
 import com.kintmin.presentation.AppViewModel
 import com.kintmin.presentation.ui.audio_add.AudioAddViewModel
 import com.kintmin.presentation.ui.audio_edit.AudioEditViewModel
+import com.kintmin.presentation.ui.chord_studio.ChordStudioViewModel
+import com.kintmin.presentation.ui.ear_training.arcade.ArcadeViewModel
+import com.kintmin.presentation.ui.ear_training.arcade_run.ArcadeRunViewModel
+import com.kintmin.presentation.ui.ear_training.bass_line_test.BassLineTestViewModel
+import com.kintmin.presentation.ui.ear_training.cadence_test.CadenceTestViewModel
+import com.kintmin.presentation.ui.ear_training.choice_exam_run.ChoiceExamRunViewModel
+import com.kintmin.presentation.ui.ear_training.chord_kind_test.ChordKindTestViewModel
+import com.kintmin.presentation.ui.ear_training.custom_practice_edit.CustomPracticeEditViewModel
+import com.kintmin.presentation.ui.ear_training.custom_practice_run.CustomPracticeRunViewModel
+import com.kintmin.presentation.ui.ear_training.ear_statistics.EarStatisticsViewModel
+import com.kintmin.presentation.ui.ear_training.interval_test.IntervalTestViewModel
+import com.kintmin.presentation.ui.ear_training.lesson.LessonViewModel
+import com.kintmin.presentation.ui.ear_training.melody_chord_test.MelodyChordTestViewModel
+import com.kintmin.presentation.ui.ear_training.melody_dictation_test.MelodyDictationTestViewModel
+import com.kintmin.presentation.ui.ear_training.melody_variation_test.MelodyVariationTestViewModel
+import com.kintmin.presentation.ui.ear_training.meter_test.MeterTestViewModel
+import com.kintmin.presentation.ui.ear_training.pitch_test.PitchTestViewModel
+import com.kintmin.presentation.ui.ear_training.practice_room.PracticeRoomViewModel
+import com.kintmin.presentation.ui.ear_training.progression_test.ProgressionTestViewModel
+import com.kintmin.presentation.ui.ear_training.rhythm_test.RhythmTestViewModel
+import com.kintmin.presentation.ui.ear_training.sea_creature.SeaCreatureViewModel
+import com.kintmin.presentation.ui.ear_training.training.TrainingViewModel
+import com.kintmin.presentation.ui.ear_training.training_run.TrainingRunViewModel
+import com.kintmin.presentation.ui.ear_training.wrong_answer_note.WrongAnswerNoteViewModel
+import com.kintmin.presentation.ui.melody_edit.MelodyEditViewModel
+import com.kintmin.presentation.ui.melody_edit.material.MelodyMaterialLoader
+import com.kintmin.presentation.ui.melody_edit.song_picker.MelodySongPickerViewModel
 import com.kintmin.presentation.ui.audio_media_detail.AudioMediaDetailViewModel
 import com.kintmin.presentation.ui.audio_media_information_edit.AudioMediaInformationEditViewModel
 import com.kintmin.presentation.ui.karaoke_pitch.KaraokePitchViewModel
@@ -26,7 +55,9 @@ import com.kintmin.presentation.ui.lyrics_search.LyricsSearchViewModel
 import com.kintmin.presentation.ui.lyrics_viewer.LyricsViewerViewModel
 import com.kintmin.presentation.ui.main.MainViewModel
 import com.kintmin.presentation.ui.main.floating_action.MainFloatingActionViewModel
-import com.kintmin.presentation.ui.main.my_music.MyMusicViewModel
+import com.kintmin.presentation.ui.main.music_lab.MusicLabViewModel
+import com.kintmin.presentation.ui.music_making.MelodyProjectsViewModel
+import com.kintmin.presentation.ui.my_music.MyMusicViewModel
 import com.kintmin.presentation.ui.main.playlist.PlaylistViewModel
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeDownloadViewModel
 import com.kintmin.presentation.ui.my_music_audio_list.MyMusicAudioListViewModel
@@ -56,6 +87,7 @@ import com.kintmin.presentation.ui.year_in_listening.YearInListeningViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
@@ -78,11 +110,15 @@ val presentationModule: Module = module {
     single { WorkResultToasts() }
     // 지연 생성하면 첫 재생 로그가 자기 자신을 만들면서 찍혀, 비밀 곡 목록이 아직 비어 있다.
     single(createdAtStart = true) { PlaybackLog(get(), get(), get(AppScope)) }
+    // 꺼내 쓰는 곳이 없어 미리 만들지 않으면 돌지 않는다.
+    single(createdAtStart = true) { BadgeAwarder(get(), get(AppScope)) }
     factory { ListeningModeEntry(get(), get(), get()) }
 
     viewModelOf(::AppViewModel)
     viewModelOf(::ThumbnailEditViewModel)
-    viewModelOf(::StepViewModel)
+    if (EditionFeatures.STEP_COUNT) {
+        viewModelOf(::StepViewModel)
+    }
     viewModelOf(::MyMusicViewModel)
     viewModelOf(::MyMusicAudioListViewModel)
     viewModel { YearInListeningViewModel(get()) }
@@ -98,7 +134,9 @@ val presentationModule: Module = module {
     viewModelOf(::SettingBackupRestoreViewModel)
     viewModelOf(::SettingBackupRestoreSelectViewModel)
     viewModelOf(::SettingBackupRestorePreviewViewModel)
-    viewModelOf(::PlaylistDownloadViewModel)
+    if (EditionFeatures.YOUTUBE) {
+        viewModelOf(::PlaylistDownloadViewModel)
+    }
     viewModelOf(::DeviceSaveSelectViewModel)
     viewModelOf(::AppLogViewModel)
     viewModelOf(::PlayerDetailViewModel)
@@ -111,13 +149,51 @@ val presentationModule: Module = module {
     viewModelOf(::AudioMediaDetailViewModel)
     viewModelOf(::AudioMediaInformationEditViewModel)
     viewModelOf(::LyricsSearchViewModel)
-    viewModelOf(::KaraokeSearchViewModel)
+    if (EditionFeatures.KARAOKE_NUMBER_SEARCH) {
+        viewModelOf(::KaraokeSearchViewModel)
+    }
+    viewModelOf(::ChordStudioViewModel)
+    viewModelOf(::MusicLabViewModel)
+    viewModelOf(::SeaCreatureViewModel)
+    viewModelOf(::ArcadeViewModel)
+    viewModelOf(::ArcadeRunViewModel)
+    viewModelOf(::TrainingViewModel)
+    viewModelOf(::LessonViewModel)
+    viewModelOf(::WrongAnswerNoteViewModel)
+    viewModelOf(::TrainingRunViewModel)
+    viewModelOf(::PracticeRoomViewModel)
+    viewModelOf(::CustomPracticeEditViewModel)
+    viewModelOf(::CustomPracticeRunViewModel)
+    viewModelOf(::ChoiceExamRunViewModel)
+    viewModelOf(::EarStatisticsViewModel)
+    viewModelOf(::PitchTestViewModel)
+    viewModelOf(::IntervalTestViewModel)
+    viewModelOf(::ChordKindTestViewModel)
+    viewModelOf(::CadenceTestViewModel)
+    viewModelOf(::BassLineTestViewModel)
+    viewModelOf(::ProgressionTestViewModel)
+    viewModelOf(::MelodyChordTestViewModel)
+    viewModelOf(::MelodyVariationTestViewModel)
+    viewModelOf(::MelodyDictationTestViewModel)
+    viewModelOf(::MeterTestViewModel)
+    viewModelOf(::RhythmTestViewModel)
+    viewModelOf(::MelodyProjectsViewModel)
+    factoryOf(::MelodyMaterialLoader)
+    viewModelOf(::MelodySongPickerViewModel)
+    viewModel {
+        MelodyEditViewModel(
+            get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
+            autoSaveScope = get(AppScope),
+        )
+    }
     viewModelOf(::KaraokePitchViewModel)
     viewModelOf(::KaraokePitchEditViewModel)
     viewModelOf(::LyricsDetailViewModel)
     viewModelOf(::LyricsEditViewModel)
     viewModelOf(::LyricsViewerViewModel)
-    viewModelOf(::YoutubeDownloadViewModel)
+    if (EditionFeatures.YOUTUBE) {
+        viewModelOf(::YoutubeDownloadViewModel)
+    }
     viewModelOf(::PlaylistDetailHeaderViewModel)
     viewModelOf(::PlaylistDetailListViewModel)
     viewModelOf(::PlaylistEditListViewModel)

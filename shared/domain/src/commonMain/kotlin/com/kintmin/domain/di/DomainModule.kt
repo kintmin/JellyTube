@@ -1,18 +1,23 @@
 package com.kintmin.domain.di
 
+import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.app_log.usecase.*
 import com.kintmin.domain.app_update.usecase.*
 import com.kintmin.domain.audio_edit.usecase.*
 import com.kintmin.domain.audio_media.usecase.*
 import com.kintmin.domain.audio_track.usecase.*
 import com.kintmin.domain.backup.usecase.*
+import com.kintmin.domain.chord_studio.usecase.*
 import com.kintmin.domain.device_transfer.usecase.*
 import com.kintmin.domain.device.usecase.*
+import com.kintmin.domain.ear_training.usecase.*
 import com.kintmin.domain.karaoke_number.usecase.*
 import com.kintmin.domain.karaoke_pitch.usecase.*
 import com.kintmin.domain.listen_history.usecase.*
 import com.kintmin.domain.listening_mode.usecase.*
 import com.kintmin.domain.lyrics.usecase.*
+import com.kintmin.domain.melody_studio.usecase.*
+import com.kintmin.domain.melody_studio.usecase.SuggestMelodySongNameUseCase
 import com.kintmin.domain.pc_file_share.usecase.*
 import com.kintmin.domain.playback.usecase.*
 import com.kintmin.domain.playlist.usecase.*
@@ -39,6 +44,8 @@ val domainModule: Module = module {
     factoryOf(::UpdateIsStepEnabledUseCase)
     factoryOf(::FetchPlaylistViewModeFlowUseCase)
     factoryOf(::UpdatePlaylistViewModeUseCase)
+    factoryOf(::FetchSongOptionsExpandedFlowUseCase)
+    factoryOf(::UpdateSongOptionsExpandedUseCase)
     factoryOf(::FetchListeningModeLayoutFlowUseCase)
     factoryOf(::StartListeningModeSessionUseCase)
     factoryOf(::EndListeningModeSessionUseCase)
@@ -51,9 +58,12 @@ val domainModule: Module = module {
     factoryOf(::ApplyAudioEditUseCase)
     factoryOf(::FetchThumbnailEditSessionUseCase)
     factoryOf(::ApplyThumbnailEditUseCase)
+    factoryOf(::SaveThumbnailEditDraftUseCase)
+    factoryOf(::SaveThumbnailToGalleryUseCase)
     factoryOf(::ObserveHasThumbnailEditUseCase)
     factoryOf(::ImportThumbnailImageUseCase)
     factoryOf(::SaveAudioEditUseCase)
+    factoryOf(::SaveAudioEditDraftUseCase)
     factoryOf(::FetchAudioEditTimelineUseCase)
     factoryOf(::ObserveAudioEditSavingUseCase)
     factoryOf(::FetchSavingAudioMediaIdsFlowUseCase)
@@ -62,6 +72,23 @@ val domainModule: Module = module {
     factoryOf(::MeasureAudioDurationUseCase)
     factoryOf(::RevertAudioEditUseCase)
     factoryOf(::SaveEditedAudioAsNewMediaUseCase)
+    factoryOf(::CreateMelodyProjectUseCase)
+    factoryOf(::FetchMelodyProjectsFlowUseCase)
+    factoryOf(::FetchMelodyProjectFlowUseCase)
+    factoryOf(::FetchMelodyProjectIdByAudioMediaIdFlowUseCase)
+    factoryOf(::UpdateMelodyScoreUseCase)
+    factoryOf(::RenameMelodyProjectUseCase)
+    factoryOf(::DeleteMelodyProjectUseCase)
+    factoryOf(::FetchSavingMelodyProjectIdsFlowUseCase)
+    factoryOf(::ReserveMelodySaveUseCase)
+    factoryOf(::ReleaseMelodySaveUseCase)
+    factoryOf(::SaveMelodyProjectUseCase)
+    factoryOf(::OpenMelodySoundUseCase)
+    factoryOf(::FetchMelodyMaterialSourceFlowUseCase)
+    factoryOf(::CreateMelodyAudioLayerUseCase)
+    factoryOf(::FetchMelodySongCandidatesFlowUseCase)
+    factoryOf(::SuggestMelodySongNameUseCase)
+    factoryOf(::DeleteUnusedMelodyMaterialsUseCase)
     factoryOf(::OpenMigrationSendUseCase)
     factoryOf(::CloseMigrationSendUseCase)
     factoryOf(::FetchMigrationSendStatusUseCase)
@@ -85,12 +112,14 @@ val domainModule: Module = module {
     factoryOf(::PreviewRestoreUseCase)
     factoryOf(::RestoreBackupUseCase)
     factoryOf(::FetchConnectionStatusUseCase)
-    factoryOf(::PreviewPlaylistDownloadUseCase)
-    factoryOf(::DownloadYoutubePlaylistUseCase)
+    if (EditionFeatures.YOUTUBE) {
+        factoryOf(::PreviewPlaylistDownloadUseCase)
+        factoryOf(::DownloadYoutubePlaylistUseCase)
+        factoryOf(::DownloadAudioMediaUseCase)
+    }
     factoryOf(::CleanupAnomalousDataUseCase)
     factoryOf(::DeleteAudioMediaListUseCase)
     factoryOf(::DeleteAudioMediaUseCase)
-    factoryOf(::DownloadAudioMediaUseCase)
     factoryOf(::PlaceOwnedAudioMediaOnDownloadUseCase)
     factoryOf(::IsAudioMediaDownloadingUseCase)
     factoryOf(::ExportAudioMediaListToDeviceUseCase)
@@ -130,7 +159,8 @@ val domainModule: Module = module {
     factoryOf(::GetPlaybackLyricsUseCase)
     factoryOf(::SaveEditedLyricsUseCase)
     factoryOf(::SerializeLyricsUseCase)
-    factoryOf(::DetectLyricsLanguageUseCase)
+    factoryOf(::GetLyricsSongLanguageUseCase)
+    factoryOf(::GetAvailableLyricsVariantsUseCase)
     factoryOf(::CreateLyricsVariantUseCase)
     factoryOf(::IsLyricsTranslationSupportedUseCase)
     factoryOf(::GetLyricsVariantUseCase)
@@ -138,7 +168,9 @@ val domainModule: Module = module {
     factoryOf(::CheckAppUpdateUseCase)
     factoryOf(::CheckAppUpdateOncePerDayUseCase)
     factoryOf(::IgnoreAppUpdateUseCase)
-    factoryOf(::SearchKaraokeUseCase)
+    if (EditionFeatures.KARAOKE_NUMBER_SEARCH) {
+        factoryOf(::SearchKaraokeUseCase)
+    }
     factoryOf(::ApplyKaraokeNumberToAudioMediaUseCase)
     factoryOf(::DeleteAudioMediaKaraokeNumberUseCase)
     factoryOf(::SegmentPitchNotesUseCase)
@@ -196,6 +228,19 @@ val domainModule: Module = module {
     factoryOf(::GetListenedAudioMediaListUseCase)
     factoryOf(::GetYearInListeningUseCase)
     factoryOf(::GetAudioMediaListeningUseCase)
+    factoryOf(::RecordAnsweredQuestionUseCase)
+    factoryOf(::RecordPassedTrainingUseCase)
+    factoryOf(::FetchTrainingFlowUseCase)
+    factoryOf(::FetchArcadeBestFlowUseCase)
+    factoryOf(::FetchSeaCreatureGrowthFlowUseCase)
+    factoryOf(::FetchAchievementStatusFlowUseCase)
+    factoryOf(::AwardBadgesUseCase)
+    factoryOf(::FetchNewBadgesFlowUseCase)
+    factoryOf(::FetchChoiceExamBestFlowUseCase)
+    factoryOf(::FetchCustomPracticeListFlowUseCase)
+    factoryOf(::SaveCustomPracticeUseCase)
+    factoryOf(::DeleteCustomPracticeUseCase)
+    factoryOf(::FetchEarStatisticsFlowUseCase)
     factoryOf(::GetStepCountUseCase)
     factoryOf(::ReplaceStepSensorsUseCase)
     factoryOf(::ResetDataOncePerDayUseCase)

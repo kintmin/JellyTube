@@ -14,11 +14,11 @@ import com.kintmin.domain.common.todayLocalDate
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
+import com.kintmin.presentation.extension.relativeDateLabel
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.playback.PlaybackController
 import com.kintmin.presentation.port.playback.toMediaControlData
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistUiState
-import com.kintmin.presentation.ui.audio_add.relativeDateLabel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -92,6 +92,7 @@ class AudioAddViewModel(
             recentlyAddedList = recent.added.map { it.toRecentUiState(it.createdTime, today) },
             recentlyLyricsEditedList = recent.lyricsEdited.map { it.toRecentUiState(it.lyricsEditedTime, today) },
             recentlyAudioEditedList = recent.audioEdited.map { it.toRecentUiState(it.audioEditedTime, today) },
+            recentlyThumbnailEditedList = recent.thumbnailEdited.map { it.toRecentUiState(it.thumbnailEditedTime, today) },
         )
     }.stateIn(
         viewModelScope,
@@ -163,9 +164,12 @@ class AudioAddViewModel(
                 send(AudioAddEvent.NavigateToDataMigrationReceive)
             }
             AudioAddIntent.OnClickDeviceSave -> send(AudioAddEvent.NavigateToDeviceSave)
+            AudioAddIntent.OnClickMusicMaking -> send(AudioAddEvent.NavigateToMusicMaking)
             is AudioAddIntent.OnClickRecentlyAdded -> navigateToFirstLandedPlaylist(intent.audioMediaId)
             is AudioAddIntent.OnClickRecentlyLyricsEdited -> send(AudioAddEvent.NavigateToLyricsEdit(intent.audioMediaId))
             is AudioAddIntent.OnClickRecentlyAudioEdited -> send(AudioAddEvent.NavigateToAudioEdit(intent.audioMediaId))
+            is AudioAddIntent.OnClickRecentlyThumbnailEdited ->
+                send(AudioAddEvent.NavigateToThumbnailEdit(intent.audioMediaId))
         }
     }
 

@@ -1,8 +1,16 @@
 package com.kintmin.domain.backup.usecase
 
+import com.kintmin.domain.device_transfer.model.MigrationMelodyProject
+import com.kintmin.domain.device_transfer.model.MigrationPlaylist
+import com.kintmin.domain.device_transfer.model.MigrationTrack
+import com.kintmin.domain.melody_studio.model.MelodyScore
+import com.kintmin.domain.playlist.model.PlaylistType
+import org.junit.Assume.assumeTrue
+import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.audio_media.rule.DownloadSizeEstimate
 import com.kintmin.domain.backup.model.BackupContent
 import com.kintmin.domain.backup.model.RestorePreview
+import com.kintmin.domain.device_transfer.model.MigrationAnsweredQuestion
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
@@ -26,6 +34,7 @@ class PreviewRestoreUseCaseTest {
 
     @Test
     fun `같은 곡은 한 번만 세고 이미 있는 곡과 복원할 수 없는 곡을 가른다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         val repository = mockk<DataMigrationRepository> {
             coEvery { fetchSnapshot() } returns Result.success(snapshot(audio(7, "https://www.youtube.com/watch?v=a", 100)))
         }
@@ -54,9 +63,26 @@ class PreviewRestoreUseCaseTest {
                 deviceAudioRedownloadableCount = 0,
                 notRestorableCount = 1,
                 estimatedDownloadBytes = preview.estimatedDownloadBytes,
+                answeredQuestionCount = 0,
             ),
             preview,
         )
+    }
+
+    @Test
+    fun `곡이 없는 백업도 담긴 뮤직랩 기록의 수를 알린다`() = runTest {
+        val question = MigrationAnsweredQuestion(1, 1, "ARCADE_MIX", "CHORD_TRIAD", "MAJOR,MINOR", "MAJOR", "MINOR", 900)
+        val backup = BackupContent(
+            snapshot = snapshot().copy(answeredQuestions = listOf(question, question.copy(answeredAtMillis = 2))),
+            downloadSettings = null,
+            lyrics = emptyMap(),
+            createdAtMillis = 9,
+        )
+
+        val preview = PreviewRestoreUseCase(repositoryWith())(backup, canLinkDeviceAudio = true).getOrThrow()
+
+        assertEquals(0, preview.totalCount)
+        assertEquals(2, preview.answeredQuestionCount)
     }
 
     private val deviceAudio = MigrationAudioFile.Device("content://media/external/audio/media/1", "abc")
@@ -76,6 +102,7 @@ class PreviewRestoreUseCaseTest {
 
     @Test
     fun `기기 파일을 가리키던 곡은 다시 연결할 곡으로 세고 잇지 못하면 받을 곡은 받을 용량에 넣는다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         val preview = PreviewRestoreUseCase(repositoryWith())(deviceBackup, canLinkDeviceAudio = true).getOrThrow()
 
         assertEquals(2, preview.deviceAudioCount)
@@ -87,6 +114,7 @@ class PreviewRestoreUseCaseTest {
 
     @Test
     fun `기기 파일에 이을 수 없는 기기에서는 원본 주소로만 가른다`() = runTest {
+        assumeTrue(EditionFeatures.YOUTUBE)
         val preview = PreviewRestoreUseCase(repositoryWith())(deviceBackup, canLinkDeviceAudio = false).getOrThrow()
 
         assertEquals(0, preview.deviceAudioCount)
@@ -102,5 +130,26 @@ class PreviewRestoreUseCaseTest {
 
         assertEquals(1, preview.alreadyOnDeviceCount)
         assertEquals(1, preview.deviceAudioCount)
+    }
+
+    @Test
+    fun `들어올 멜로디 프로젝트만 세고, 되돌릴 수 없는 비밀 곡의 프로젝트는 세지 않는다`() = runTest {
+        fun project(createdTime: Long, audioMediaId: Int?) = MigrationMelodyProject("멜로디", MelodyScore(), createdTime, createdTime, null, audioMediaId)
+        val existing = project(1, null)
+        val repository = mockk<DataMigrationRepository> {
+            coEvery { fetchSnapshot() } returns Result.success(snapshot().copy(melodyProjects = listOf(existing)))
+        }
+        val backup = BackupContent(
+            snapshot = snapshot(audio(1, "melody://a", 100), audio(2, "melody://b", 100)).copy(
+                playlists = listOf(MigrationPlaylist(5, "비밀", "", null, 0, PlaylistType.SECRET, 0)),
+                tracks = listOf(MigrationTrack(5, 2, 1)),
+                melodyProjects = listOf(existing, project(2, null), project(3, 1), project(4, 2)),
+            ),
+            downloadSettings = null,
+            lyrics = emptyMap(),
+            createdAtMillis = 9,
+        )
+
+        assertEquals(2, PreviewRestoreUseCase(repository)(backup, canLinkDeviceAudio = true).getOrThrow().melodyProjectCount)
     }
 }

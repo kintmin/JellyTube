@@ -87,6 +87,33 @@ sealed interface WorkResultNotice {
         }
     }
 
+    sealed interface MelodySave : WorkResultNotice {
+
+        data class ReplaceSuccess(
+            val name: String,
+            val audioMediaId: Int,
+        ) : MelodySave {
+            override val title = "멜로디를 원래 곡에 저장 완료"
+            override val body = name
+            override val deepLink = DeepLinkConstants.UrlBuilder.audioMediaDetailScreen(audioMediaId)
+        }
+
+        data class NewMediaSuccess(
+            val name: String,
+            val audioMediaId: Int,
+        ) : MelodySave {
+            override val title = "멜로디를 새 곡으로 저장 완료"
+            override val body = name
+            override val deepLink = DeepLinkConstants.UrlBuilder.audioMediaDetailScreen(audioMediaId)
+        }
+
+        data object Failure : MelodySave {
+            override val title = "멜로디 저장 실패"
+            override val body = "저장에 실패했습니다. 설정 › 앱 로그 보기에서 확인해주세요."
+            override val deepLink = DeepLinkConstants.UrlBuilder.appLogScreen()
+        }
+    }
+
     sealed interface AnomalyCheck : WorkResultNotice {
 
         data class Success(

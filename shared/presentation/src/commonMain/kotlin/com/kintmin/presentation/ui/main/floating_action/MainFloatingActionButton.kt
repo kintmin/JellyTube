@@ -30,7 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistSelectorBottomSheet
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.ui.main.FAB_CONTAINER_ALPHA
 import com.kintmin.presentation.ui.main.FAB_DIVIDER_ALPHA

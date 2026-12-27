@@ -37,7 +37,7 @@ import com.kintmin.presentation.animation.animatePlayingGlow
 import com.kintmin.presentation.component.artwork.AudioArtwork
 import com.kintmin.presentation.component.artwork.artworkAccentFallback
 import com.kintmin.presentation.component.artwork.rememberArtworkAccentColor
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.JellyTubeTheme
 
 private val BAR_HEIGHT = 64.dp
 private val ARTWORK_SIZE = 48.dp

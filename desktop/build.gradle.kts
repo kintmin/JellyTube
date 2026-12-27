@@ -22,12 +22,12 @@ kotlin {
 
 dependencies {
     implementation(compose.desktop.currentOs)
-    implementation(compose.material3)
     implementation(compose.materialIconsExtended)
     implementation(compose.components.uiToolingPreview)
     implementation(compose.components.resources)
 
     implementation(project(":shared:file-share"))
+    implementation(project(":shared:designsystem"))
 
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
@@ -53,10 +53,10 @@ compose.desktop {
         mainClass = "com.kintmin.desktop.MainKt"
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Dmg)
-            packageName = "JellyTube File Share"
+            packageName = "Soundgrain File Share"
             packageVersion = AppConfiguration.DESKTOP_VERSION_NAME
             vendor = "kintmin"
-            description = "Desktop file sharing client for JellyTube"
+            description = "Desktop file sharing client for Soundgrain"
 
             windows {
                 menu = true

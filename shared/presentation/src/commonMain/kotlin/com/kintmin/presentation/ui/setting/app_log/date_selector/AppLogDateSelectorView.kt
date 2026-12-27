@@ -35,9 +35,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.component.JellyTubeDropdownMenu
-import com.kintmin.presentation.designsystem.component.text_field.floatingField
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.component.core.JellyTubeDropdownMenu
+import com.kintmin.presentation.component.core.text_field.floatingField
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.platform.screen.windowSize
 
 @Composable

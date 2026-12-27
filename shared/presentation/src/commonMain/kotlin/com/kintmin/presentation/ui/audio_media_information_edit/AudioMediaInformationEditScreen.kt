@@ -47,14 +47,15 @@ import com.kintmin.domain.audio_media.rule.AudioMediaTextLimit
 import com.kintmin.domain.common.flattenNewlines
 import com.kintmin.presentation.component.artwork.EditableArtwork
 import com.kintmin.presentation.component.artwork.fittedArtworkHeight
-import com.kintmin.presentation.designsystem.component.AccentTextButton
-import com.kintmin.presentation.designsystem.component.JellyTubeBottomSheet
-import com.kintmin.presentation.designsystem.component.keepScrollInsideSheet
-import com.kintmin.presentation.designsystem.component.list.SectionHeader
-import com.kintmin.presentation.designsystem.component.text_field.UnderlineTextField
-import com.kintmin.presentation.designsystem.component.top_app_bar.DetailTopAppBar
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.designsystem.theme.screenHorizontalMargin
+import com.kintmin.presentation.component.core.AccentTextButton
+import com.kintmin.presentation.component.core.DeleteFileAction
+import com.kintmin.presentation.component.core.JellyTubeBottomSheet
+import com.kintmin.presentation.component.core.keepScrollInsideSheet
+import com.kintmin.presentation.component.core.list.SectionHeader
+import com.kintmin.presentation.component.core.text_field.UnderlineTextField
+import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.layout.SideColumnWidth
 import com.kintmin.presentation.layout.imeAwareContentWindowInsets
 import com.kintmin.presentation.layout.isLandscapeWindow
@@ -63,11 +64,13 @@ import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionRowView
 import com.kintmin.presentation.ui.audio_media_detail.view.AudioMediaActionUnlinkButton
 import com.kintmin.presentation.ui.audio_media_information_edit.dialog.RemoveLinkedPlaylistDialog
+import com.kintmin.presentation.ui.playlist_edit.dialog.DeleteFullAudioMediaListDialog
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun AudioMediaInformationEditScreen(
     navigateToBack: () -> Unit,
+    navigateAfterDelete: () -> Unit,
     navigateToThumbnailEdit: (audioMediaId: Int) -> Unit,
 ) {
     val mainViewModel = koinViewModel<AudioMediaInformationEditViewModel>()
@@ -81,6 +84,7 @@ fun AudioMediaInformationEditScreen(
     LaunchedEffect(Unit) {
         mainViewModel.eventFlow.collect { event ->
             when (event) {
+                AudioMediaInformationEditEvent.OnDeleted -> navigateAfterDelete()
                 is AudioMediaInformationEditEvent.ShowToast -> toaster.show(event.message)
             }
         }
@@ -111,12 +115,25 @@ fun AudioMediaInformationEditScreen(
     var hasEditedName by remember { mutableStateOf(false) }
     val isNameError = hasEditedName && audioMediaName.isEmpty()
     var removingPlaylist by remember { mutableStateOf<AudioMediaInformationEditUiState.Playlist?>(null) }
+    var isShowDeleteDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(data.audioMediaName.isEmpty()) {
         audioMediaName = data.audioMediaName
         artist = data.artist
         audioMediaDescription = data.audioMediaDescription
     }
+
+    DeleteFullAudioMediaListDialog(
+        isShow = isShowDeleteDialog,
+        onDismiss = { isShowDeleteDialog = false },
+        selectedMediaCount = 1,
+        deleteAudioMediaList = { sendIntent(AudioMediaInformationEditIntent.OnClickDeleteAudioMedia) },
+        audioMediaName = data.audioMediaName,
+        deviceCount = if (data.isDeviceAudio) 1 else 0,
+        redownloadableCount = if (data.isRedownloadable) 1 else 0,
+        melodyProjectCount = if (data.hasMelodyProject) 1 else 0,
+        isSecret = data.isSecret,
+    )
 
     removingPlaylist?.let { playlist ->
         RemoveLinkedPlaylistDialog(
@@ -148,6 +165,12 @@ fun AudioMediaInformationEditScreen(
             DetailTopAppBar(
                 title = "음원 정보 수정",
                 onClickBack = { navigateToBack() },
+                actions = {
+                    DeleteFileAction(
+                        isDeleting = data.isDeleting,
+                        onClick = { isShowDeleteDialog = true },
+                    )
+                },
             )
         },
     ) { innerPadding ->

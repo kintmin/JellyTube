@@ -1,11 +1,19 @@
 package com.kintmin.data.di
 
+import com.kintmin.data.remote.store.AppStoreUpdateDataSource
+import com.kintmin.data.remote.app_update.AppUpdateDataSource
+import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.data.bridge.IosLyricsTranslatorBridge
 import com.kintmin.data.bridge.IosPitchEstimatorBridge
 import com.kintmin.data.bridge.IosYoutubeTransferBridge
 import com.kintmin.data.device.DeviceStatus
 import com.kintmin.data.device.DeviceStatusImpl
 import com.kintmin.data.device.localDeviceName
+import com.kintmin.data.device.systemLanguageTag
+import com.kintmin.data.engine.aac_encoder.AacEncoder
+import com.kintmin.data.engine.aac_encoder.AacEncoderImpl
+import com.kintmin.data.engine.melody_sound.MelodySoundOpener
+import com.kintmin.data.engine.melody_sound.MelodySoundOpenerImpl
 import com.kintmin.data.engine.audio_editor.AudioEditor
 import com.kintmin.data.engine.audio_editor.AudioEditorImpl
 import com.kintmin.data.engine.pitch.IosPitchEstimator
@@ -51,15 +59,22 @@ fun dataIosModule(
     single { createIosPreferencesDataStore() }
     single<JellyTubeDatabase> { createIosJellyTubeDatabase() }
     single<DeviceStatus> { DeviceStatusImpl() }
+    if (!EditionFeatures.APP_UPDATE_FROM_GITHUB) {
+        single<AppUpdateDataSource> { AppStoreUpdateDataSource(get()) }
+    }
     single<AudioEditor> { AudioEditorImpl() }
+    single<AacEncoder> { AacEncoderImpl() }
+    single<MelodySoundOpener> { MelodySoundOpenerImpl() }
     single<PitchEstimator> { IosPitchEstimator(pitchEstimatorBridge, downloadedAssetsDirectory(get()) / KARAOKE_PITCH) }
     single<FileManager> { FileManagerImpl() }
     single<BackupFolderAccess> { BookmarkBackupFolderAccess() }
     single<MigrationDataSource> { MigrationDataSourceImpl(get(), ::localDeviceName) }
-    single<YoutubeAudioDownloader> { IosYoutubeAudioDownloader(get(), youtubeTransferBridge, get(), get()) }
-    // 브릿지 자체도 꺼낼 수 있어야 한다 — 끝난 전송 목록처럼 다운로더 밖의 일이 있다.
-    single<IosYoutubeTransferBridge> { youtubeTransferBridge }
-    single { LyricsTranslator(IosLyricsTranslationEngine(lyricsTranslatorBridge)) }
+    if (EditionFeatures.YOUTUBE) {
+        single<YoutubeAudioDownloader> { IosYoutubeAudioDownloader(get(), youtubeTransferBridge, get(), get()) }
+        // 브릿지 자체도 꺼낼 수 있어야 한다 — 끝난 전송 목록처럼 다운로더 밖의 일이 있다.
+        single<IosYoutubeTransferBridge> { youtubeTransferBridge }
+    }
+    single { LyricsTranslator(IosLyricsTranslationEngine(lyricsTranslatorBridge), ::systemLanguageTag) }
     single<LyricsTransliterator> {
         val client = get<HttpClient>()
         val directory = downloadedAssetsDirectory(get())

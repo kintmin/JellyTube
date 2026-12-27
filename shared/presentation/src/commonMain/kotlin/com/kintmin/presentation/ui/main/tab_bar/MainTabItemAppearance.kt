@@ -3,7 +3,7 @@ package com.kintmin.presentation.ui.main.tab_bar
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.Icon
@@ -36,7 +36,7 @@ private val MainTabItem.icon: ImageVector
         MainTabItem.Search -> Icons.Rounded.Search
         MainTabItem.Playlist -> Icons.Rounded.VideoLibrary
         MainTabItem.AddAudio -> Icons.Rounded.Download
-        MainTabItem.MyMusic -> Icons.Rounded.Equalizer
+        MainTabItem.MusicLab -> Icons.Rounded.Science
     }
 
 private val MainTabItem.label: String
@@ -44,7 +44,7 @@ private val MainTabItem.label: String
         MainTabItem.Search -> "유튜브"
         MainTabItem.Playlist -> "플레이리스트"
         MainTabItem.AddAudio -> "가져오기"
-        MainTabItem.MyMusic -> "나의 음악"
+        MainTabItem.MusicLab -> "뮤직랩"
     }
 
 @Composable

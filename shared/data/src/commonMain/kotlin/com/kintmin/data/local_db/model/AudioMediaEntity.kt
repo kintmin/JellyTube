@@ -45,7 +45,7 @@ data class AudioMediaEntity(
     val rawCreatedTime: Long = Clock.System.now().toEpochMilliseconds(),
     /** 사용자가 가사를 붙이거나 고친 시각. 받을 때 자동으로 붙은 가사는 남기지 않는다. 가사를 지우면 비운다. */
     val lyricsEditedTime: Long? = null,
-    /** 편집본을 저장한 시각. [editedAudioFileNameWithExt]와 같이 채우고 같이 비운다. */
+    /** 음원 편집을 저장하거나 임시 저장한 시각. 원본으로 되돌리면 비운다. */
     val audioEditedTime: Long? = null,
     /** 기기에 있는 원본의 content URI. 원본을 앱이 갖지 않는 곡이다. */
     val deviceAudioUri: String? = null,
@@ -56,6 +56,8 @@ data class AudioMediaEntity(
      * 기기로 옮긴 곡은 [source] 가 받은 주소라 거기서 내용을 알 수 없다.
      */
     val deviceAudioSha256: String? = null,
+    /** 썸네일 편집을 저장하거나 임시 저장한 시각. 편집 문서와 같이 채우고 같이 비운다. */
+    val thumbnailEditedTime: Long? = null,
 )
 
 /**

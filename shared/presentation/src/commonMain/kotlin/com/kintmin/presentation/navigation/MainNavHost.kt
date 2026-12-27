@@ -1,5 +1,7 @@
 package com.kintmin.presentation.navigation
 
+import com.kintmin.domain.ear_training.model.TrainingTask
+import com.kintmin.domain.edition.rule.EditionFeatures
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -14,16 +16,75 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
+import androidx.navigation.NavOptions
 import androidx.navigation.compose.NavHost
 import androidx.navigation.navOptions
 import com.kintmin.presentation.deeplink.DeepLinkConstants
 import com.kintmin.presentation.ui.audio_edit.navigation.audioEditScreen
 import com.kintmin.presentation.ui.audio_edit.navigation.navigateToAudioEditScreen
+import com.kintmin.presentation.ui.ear_training.lesson.navigation.LessonScreenRoute
+import com.kintmin.presentation.ui.ear_training.lesson.navigation.lessonScreen
+import com.kintmin.presentation.ui.ear_training.lesson.navigation.navigateToLessonScreen
+import com.kintmin.presentation.ui.ear_training.training.navigation.navigateToTrainingScreen
+import com.kintmin.presentation.ui.ear_training.training.navigation.trainingScreen
+import com.kintmin.presentation.ui.ear_training.training_run.navigation.TrainingRunScreenRoute
+import com.kintmin.presentation.ui.ear_training.training_run.navigation.navigateToTrainingRunScreen
+import com.kintmin.presentation.ui.ear_training.training_run.navigation.trainingRunScreen
+import com.kintmin.presentation.ui.ear_training.wrong_answer_note.navigation.navigateToWrongAnswerNoteScreen
+import com.kintmin.presentation.ui.ear_training.wrong_answer_note.navigation.wrongAnswerNoteScreen
 import com.kintmin.presentation.ui.karaoke_pitch.navigation.karaokePitchScreen
+import com.kintmin.presentation.ui.chord_studio.navigation.ChordStudioScreenRoute
+import com.kintmin.presentation.ui.chord_studio.navigation.chordStudioScreen
+import com.kintmin.presentation.ui.chord_studio.navigation.navigateToChordStudioScreen
+import com.kintmin.presentation.ui.ear_training.arcade.navigation.arcadeScreen
+import com.kintmin.presentation.ui.ear_training.arcade.navigation.navigateToArcadeScreen
+import com.kintmin.presentation.ui.ear_training.arcade_run.navigation.arcadeRunScreen
+import com.kintmin.presentation.ui.ear_training.arcade_run.navigation.navigateToArcadeRunScreen
+import com.kintmin.presentation.ui.ear_training.bass_line_test.navigation.bassLineTestScreen
+import com.kintmin.presentation.ui.ear_training.bass_line_test.navigation.navigateToBassLineTestScreen
+import com.kintmin.presentation.ui.ear_training.cadence_test.navigation.cadenceTestScreen
+import com.kintmin.presentation.ui.ear_training.cadence_test.navigation.navigateToCadenceTestScreen
+import com.kintmin.presentation.ui.ear_training.choice_exam_run.navigation.choiceExamRunScreen
+import com.kintmin.presentation.ui.ear_training.choice_exam_run.navigation.navigateToChoiceExamRunScreen
+import com.kintmin.presentation.ui.ear_training.chord_kind_test.navigation.chordKindTestScreen
+import com.kintmin.presentation.ui.ear_training.chord_kind_test.navigation.navigateToChordKindTestScreen
+import com.kintmin.presentation.ui.ear_training.custom_practice_edit.navigation.customPracticeEditScreen
+import com.kintmin.presentation.ui.ear_training.custom_practice_edit.navigation.navigateToCustomPracticeEditScreen
+import com.kintmin.presentation.ui.ear_training.custom_practice_run.navigation.customPracticeRunScreen
+import com.kintmin.presentation.ui.ear_training.custom_practice_run.navigation.navigateToCustomPracticeRunScreen
+import com.kintmin.presentation.ui.ear_training.ear_statistics.navigation.earStatisticsScreen
+import com.kintmin.presentation.ui.ear_training.ear_statistics.navigation.navigateToEarStatisticsScreen
+import com.kintmin.presentation.ui.ear_training.interval_test.navigation.intervalTestScreen
+import com.kintmin.presentation.ui.ear_training.interval_test.navigation.navigateToIntervalTestScreen
+import com.kintmin.presentation.ui.ear_training.melody_chord_test.navigation.melodyChordTestScreen
+import com.kintmin.presentation.ui.ear_training.melody_chord_test.navigation.navigateToMelodyChordTestScreen
+import com.kintmin.presentation.ui.ear_training.melody_dictation_test.navigation.melodyDictationTestScreen
+import com.kintmin.presentation.ui.ear_training.melody_dictation_test.navigation.navigateToMelodyDictationTestScreen
+import com.kintmin.presentation.ui.ear_training.melody_variation_test.navigation.melodyVariationTestScreen
+import com.kintmin.presentation.ui.ear_training.melody_variation_test.navigation.navigateToMelodyVariationTestScreen
+import com.kintmin.presentation.ui.ear_training.meter_test.navigation.meterTestScreen
+import com.kintmin.presentation.ui.ear_training.meter_test.navigation.navigateToMeterTestScreen
+import com.kintmin.presentation.ui.ear_training.navigation.earTrainingScreen
+import com.kintmin.presentation.ui.ear_training.navigation.navigateToEarTrainingScreen
+import com.kintmin.presentation.ui.ear_training.pitch_test.navigation.navigateToPitchTestScreen
+import com.kintmin.presentation.ui.ear_training.pitch_test.navigation.pitchTestScreen
+import com.kintmin.presentation.ui.ear_training.practice_room.navigation.navigateToPracticeRoomScreen
+import com.kintmin.presentation.ui.ear_training.practice_room.navigation.practiceRoomScreen
+import com.kintmin.presentation.ui.ear_training.progression_test.navigation.navigateToProgressionTestScreen
+import com.kintmin.presentation.ui.ear_training.progression_test.navigation.progressionTestScreen
+import com.kintmin.presentation.ui.ear_training.rhythm_test.navigation.navigateToRhythmTestScreen
+import com.kintmin.presentation.ui.ear_training.rhythm_test.navigation.rhythmTestScreen
+import com.kintmin.presentation.ui.ear_training.sea_creature.navigation.navigateToSeaCreatureScreen
+import com.kintmin.presentation.ui.ear_training.sea_creature.navigation.seaCreatureScreen
+import com.kintmin.presentation.ui.melody_edit.navigation.melodyEditScreen
+import com.kintmin.presentation.ui.melody_edit.navigation.navigateToMelodyEditScreen
 import com.kintmin.presentation.ui.karaoke_pitch_edit.navigation.karaokePitchEditScreen
 import com.kintmin.presentation.ui.karaoke_pitch_edit.navigation.navigateToKaraokePitchEditScreen
 import com.kintmin.presentation.ui.karaoke_pitch.navigation.navigateToKaraokePitchScreen
+import com.kintmin.presentation.ui.audio_media_detail.navigation.AudioMediaDetailScreenRoute
 import com.kintmin.presentation.ui.audio_media_detail.navigation.audioMediaDetailScreen
 import com.kintmin.presentation.ui.audio_media_detail.navigation.navigateToAudioMediaDetailScreen
 import com.kintmin.presentation.ui.audio_media_information_edit.navigation.audioMediaInformationEdit
@@ -45,6 +106,8 @@ import com.kintmin.presentation.ui.main.navigation.mainScreen
 import com.kintmin.presentation.ui.main.navigation.navigateToMainScreen
 import com.kintmin.presentation.ui.listening_mode.navigation.listeningModeScreen
 import com.kintmin.presentation.ui.listening_mode.navigation.navigateToListeningModeScreen
+import com.kintmin.presentation.ui.music_making.navigation.musicMakingScreen
+import com.kintmin.presentation.ui.music_making.navigation.navigateToMusicMakingScreen
 import com.kintmin.presentation.ui.player_detail.navigation.navigateToPlayerDetailScreen
 import com.kintmin.presentation.ui.player_detail.navigation.playerDetailScreen
 import com.kintmin.presentation.ui.playlist_add.navigation.navigateToPlaylistAddScreen
@@ -92,6 +155,8 @@ import com.kintmin.presentation.ui.setting.oss_licenses.navigation.settingOssLic
 import com.kintmin.presentation.ui.setting.secret_playlist_guide.navigation.navigateToSettingSecretPlaylistGuideScreen
 import com.kintmin.presentation.ui.setting.secret_playlist_guide.navigation.settingSecretPlaylistGuideScreen
 import com.kintmin.presentation.ui.setting.navigation.settingGraph
+import com.kintmin.presentation.ui.my_music.navigation.myMusicScreen
+import com.kintmin.presentation.ui.my_music.navigation.navigateToMyMusicScreen
 import com.kintmin.presentation.ui.my_music_audio_list.navigation.myMusicAudioListScreen
 import com.kintmin.presentation.ui.my_music_audio_list.navigation.navigateToMyMusicAudioListScreen
 import com.kintmin.presentation.ui.step.navigation.navigateToStepScreen
@@ -196,6 +261,24 @@ fun MainNavHost(
             navigateToDeviceSave = {
                 navController.navigateToDeviceSaveScreen(singleTopRestoring)
             },
+            navigateToMusicMaking = {
+                navController.navigateToMusicMakingScreen(singleTopRestoring)
+            },
+            navigateToSeaCreature = { growth ->
+                navController.navigateToSeaCreatureScreen(singleTopRestoring, growth)
+            },
+            navigateToArcade = {
+                navController.navigateToArcadeScreen(singleTopRestoring)
+            },
+            navigateToArcadeRun = {
+                navController.navigateToArcadeRunScreen(game = null, singleTopRestoring)
+            },
+            navigateToTraining = {
+                navController.navigateToTrainingScreen(singleTopRestoring)
+            },
+            navigateToEarTraining = {
+                navController.navigateToEarTrainingScreen(singleTopRestoring)
+            },
             navigateToPlaylistTrack = { playlistId, audioMediaId, isBasePlaylist ->
                 navController.navigateToPlaylistDetailScreen(
                     playlistId = playlistId,
@@ -210,13 +293,30 @@ fun MainNavHost(
             navigateToAudioEdit = { audioMediaId ->
                 navController.navigateToAudioEditScreen(audioMediaId, singleTopRestoring)
             },
+            navigateToMelodyEdit = { projectId ->
+                navController.navigateToMelodyEditScreen(projectId, singleTopRestoring)
+            },
+            navigateToThumbnailEdit = { audioMediaId ->
+                navController.navigateToThumbnailEditScreen(
+                    target = ThumbnailEditTarget.AudioMedia,
+                    targetId = audioMediaId,
+                    navOptions = singleTopRestoring,
+                )
+            },
             navigateToBackupRestore = {
                 navController.navigateToSettingBackupRestoreScreen(singleTopRestoring)
             },
             navigateToListeningMode = {
                 navController.navigateToListeningModeScreen(singleTopRestoring)
             },
-            navigateToMyMusicAudioList = { kind ->
+            navigateToMyMusic = {
+                navController.navigateToMyMusicScreen(singleTopRestoring)
+            },
+        )
+
+        myMusicScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToAudioMediaList = { kind ->
                 navController.navigateToMyMusicAudioListScreen(kind, singleTopRestoring)
             },
             navigateToYearInListening = {
@@ -234,13 +334,16 @@ fun MainNavHost(
         yearInListeningScreen(
             navigateToBack = { navController.popBackStack() },
         )
-        playlistDownloadScreen(
-            navigateToBack = { navController.popBackStack() },
-            navigateToPlaylist = { playlistId ->
-                navController.popBackStack()
-                navController.navigateToPlaylistDetailScreen(playlistId = playlistId, navOptions = singleTopRestoring)
-            },
-        )
+        // 덜어낸 화면은 등록도 상수 분기에 넣어야 R8 가 화면과 ViewModel 까지 지운다.
+        if (EditionFeatures.YOUTUBE) {
+            playlistDownloadScreen(
+                navigateToBack = { navController.popBackStack() },
+                navigateToPlaylist = { playlistId ->
+                    navController.popBackStack()
+                    navController.navigateToPlaylistDetailScreen(playlistId = playlistId, navOptions = singleTopRestoring)
+                },
+            )
+        }
         secretPlaylistScreen(
             navigateToBack = { navController.popBackStack() },
             navigateToPlaylistDetail = { playlistId ->
@@ -330,6 +433,9 @@ fun MainNavHost(
             navigateToAudioEdit = { audioMediaId ->
                 navController.navigateToAudioEditScreen(audioMediaId, singleTopRestoring)
             },
+            navigateToMelodyEdit = { projectId ->
+                navController.navigateToMelodyEditScreen(projectId, singleTopRestoring)
+            },
             navigateToDeviceSave = { audioMediaId ->
                 navController.navigateToDeviceSaveScreen(singleTopRestoring, preselectedMediaId = audioMediaId)
             },
@@ -339,6 +445,16 @@ fun MainNavHost(
         )
         audioMediaInformationEdit(
             navigateToBack = { navController.popBackStack() },
+            navigateAfterDelete = {
+                // 상세에서 열었으면 그 상세도 지운 곡을 가리키므로 함께 닫는다.
+                val isOpenedFromDetail = navController.previousBackStackEntry
+                    ?.destination?.hasRoute<AudioMediaDetailScreenRoute>() == true
+                if (isOpenedFromDetail) {
+                    navController.popBackStack<AudioMediaDetailScreenRoute>(inclusive = true)
+                } else {
+                    navController.popBackStack()
+                }
+            },
             navigateToThumbnailEdit = { audioMediaId ->
                 navController.navigateToThumbnailEditScreen(
                     target = ThumbnailEditTarget.AudioMedia,
@@ -351,6 +467,186 @@ fun MainNavHost(
             navigateToBack = { navController.popBackStack() },
         )
         audioEditScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        melodyEditScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        musicMakingScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToChordStudio = { startsFromTheme ->
+                navController.navigateToChordStudioScreen(startsFromTheme, singleTopRestoring)
+            },
+            navigateToMelodyEdit = { projectId ->
+                navController.navigateToMelodyEditScreen(projectId, singleTopRestoring)
+            },
+        )
+        chordStudioScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToMelodyEdit = { projectId ->
+                // 만든 것은 프로젝트에 담겼다. 거기서 뒤로 가면 저장하기 전의 화면이 아니라 들어온 곳이 보여야 한다.
+                navController.navigateToMelodyEditScreen(
+                    projectId,
+                    navOptions {
+                        popUpTo<ChordStudioScreenRoute> { inclusive = true }
+                        launchSingleTop = true
+                    },
+                )
+            },
+        )
+        seaCreatureScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        arcadeScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToRun = { game ->
+                navController.navigateToArcadeRunScreen(game, singleTopRestoring)
+            },
+        )
+        arcadeRunScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToLesson = { lesson ->
+                navController.navigateToLessonScreen(lesson, isDaily = false, singleTopRestoring)
+            },
+        )
+        trainingScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToDailyTask = { task ->
+                navController.navigateToDailyTask(task, singleTopRestoring)
+            },
+            navigateToWrongAnswerNote = {
+                navController.navigateToWrongAnswerNoteScreen(singleTopRestoring)
+            },
+            navigateToPracticeRoom = {
+                navController.navigateToPracticeRoomScreen(singleTopRestoring)
+            },
+            navigateToLesson = { lesson ->
+                navController.navigateToLessonScreen(lesson, isDaily = false, singleTopRestoring)
+            },
+        )
+        lessonScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToRun = { task, isDaily ->
+                // 오늘의 연습을 마치면 과가 아니라 남은 연습이 보이는 곳으로 돌아간다.
+                val leavingLesson = navOptions {
+                    popUpTo<LessonScreenRoute> { inclusive = true }
+                    launchSingleTop = true
+                }
+                navController.navigateToTrainingRunScreen(task, isDaily, if (isDaily) leavingLesson else singleTopRestoring)
+            },
+        )
+        wrongAnswerNoteScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToRun = { task ->
+                navController.navigateToTrainingRunScreen(task, isDaily = false, singleTopRestoring)
+            },
+        )
+        practiceRoomScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToPracticeRun = { createdAtMillis ->
+                navController.navigateToCustomPracticeRunScreen(createdAtMillis, singleTopRestoring)
+            },
+            navigateToPracticeEdit = { createdAtMillis ->
+                navController.navigateToCustomPracticeEditScreen(createdAtMillis, singleTopRestoring)
+            },
+            navigateToExam = { stage ->
+                navController.navigateToChoiceExamRunScreen(stage, singleTopRestoring)
+            },
+            navigateToStatistics = {
+                navController.navigateToEarStatisticsScreen(singleTopRestoring)
+            },
+        )
+        customPracticeEditScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        customPracticeRunScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        choiceExamRunScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        earStatisticsScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        trainingRunScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToNextTask = { task ->
+                navController.navigateToDailyTask(
+                    task,
+                    navOptions {
+                        popUpTo<TrainingRunScreenRoute> { inclusive = true }
+                        launchSingleTop = true
+                    },
+                )
+            },
+        )
+        earTrainingScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToPitchTest = { test ->
+                navController.navigateToPitchTestScreen(test, singleTopRestoring)
+            },
+            navigateToIntervalTest = {
+                navController.navigateToIntervalTestScreen(singleTopRestoring)
+            },
+            navigateToChordKindTest = {
+                navController.navigateToChordKindTestScreen(singleTopRestoring)
+            },
+            navigateToCadenceTest = {
+                navController.navigateToCadenceTestScreen(singleTopRestoring)
+            },
+            navigateToBassLineTest = {
+                navController.navigateToBassLineTestScreen(singleTopRestoring)
+            },
+            navigateToProgressionTest = {
+                navController.navigateToProgressionTestScreen(singleTopRestoring)
+            },
+            navigateToMelodyChordTest = {
+                navController.navigateToMelodyChordTestScreen(singleTopRestoring)
+            },
+            navigateToMelodyVariationTest = {
+                navController.navigateToMelodyVariationTestScreen(singleTopRestoring)
+            },
+            navigateToMelodyDictationTest = {
+                navController.navigateToMelodyDictationTestScreen(singleTopRestoring)
+            },
+            navigateToMeterTest = {
+                navController.navigateToMeterTestScreen(singleTopRestoring)
+            },
+            navigateToRhythmTest = { test ->
+                navController.navigateToRhythmTestScreen(test, singleTopRestoring)
+            },
+        )
+        pitchTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        intervalTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        chordKindTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        cadenceTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        bassLineTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        progressionTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        melodyChordTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        melodyVariationTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        melodyDictationTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        meterTestScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        rhythmTestScreen(
             navigateToBack = { navController.popBackStack() },
         )
         karaokePitchScreen(
@@ -385,9 +681,11 @@ fun MainNavHost(
                 navController.navigateToLyricsViewerScreen(audioMediaId, singleTopRestoring)
             },
         )
-        karaokeSearchScreen(
-            navigateToBack = { navController.popBackStack() },
-        )
+        if (EditionFeatures.KARAOKE_NUMBER_SEARCH) {
+            karaokeSearchScreen(
+                navigateToBack = { navController.popBackStack() },
+            )
+        }
 
         settingGraph(
             navigateToBack = { navController.popBackStack() },
@@ -411,9 +709,11 @@ fun MainNavHost(
                 navigateToBack = { navController.popBackStack() },
             )
 
-            stepScreen(
-                navigateToBack = { navController.popBackStack() },
-            )
+            if (EditionFeatures.STEP_COUNT) {
+                stepScreen(
+                    navigateToBack = { navController.popBackStack() },
+                )
+            }
 
             settingBackupRestoreScreen(
                 navigateToBack = { navController.popBackStack() },
@@ -659,6 +959,14 @@ private fun consumeNavigationEvent(
         }
     }
 }
+
+/** 새 과는 무엇을 배우는지부터 보여 주고, 이미 배운 것은 바로 푼다. */
+private fun NavController.navigateToDailyTask(task: TrainingTask, navOptions: NavOptions) =
+    if (task is TrainingTask.Lesson) {
+        navigateToLessonScreen(task.lesson, isDaily = true, navOptions)
+    } else {
+        navigateToTrainingRunScreen(task, isDaily = true, navOptions)
+    }
 
 /**
  * 메인까지 걷어 내고 새로 띄운 메인 항목의 id 를 돌려준다. 메인 하나뿐이면 null —

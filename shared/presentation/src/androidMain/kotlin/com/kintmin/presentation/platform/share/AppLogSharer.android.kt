@@ -1,5 +1,6 @@
 package com.kintmin.presentation.platform.share
 
+import com.kintmin.domain.edition.rule.EditionFeatures
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -11,7 +12,7 @@ import androidx.core.content.FileProvider
 import java.io.File
 
 private const val RECIPIENT = "kintmin4@gmail.com"
-private const val SUBJECT = "JellyTube App Logs"
+private const val SUBJECT = "${EditionFeatures.APP_NAME} App Logs"
 private const val CHOOSER_TITLE = "메일 앱 선택"
 
 private fun Context.shareAppLogs(fileFullPaths: List<String>): AppLogShareResult {

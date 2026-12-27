@@ -13,7 +13,6 @@ import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -22,9 +21,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.component.JellyTubeCardDefaults
-import com.kintmin.presentation.designsystem.component.JellyTubeProgressIndicatorDefaults
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.component.JellyTubeCardDefaults
+import com.kintmin.designsystem.component.JellyTubeProgressIndicatorDefaults
+import com.kintmin.designsystem.component.ProgressBar
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.data_migration_receive.DataMigrationStageItem
 import com.kintmin.presentation.ui.data_migration_receive.DataMigrationStageKind
 import com.kintmin.presentation.ui.data_migration_receive.DataMigrationStageStatus
@@ -69,9 +69,8 @@ private fun StageRow(stage: DataMigrationStageItem, label: String) {
             }
         }
         if (stage.status == DataMigrationStageStatus.IN_PROGRESS && stage.totalCount > 0) {
-            LinearProgressIndicator(
-                color = JellyTubeProgressIndicatorDefaults.color,
-                progress = { stage.progressFraction() },
+            ProgressBar(
+                progress = stage.progressFraction(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 36.dp),

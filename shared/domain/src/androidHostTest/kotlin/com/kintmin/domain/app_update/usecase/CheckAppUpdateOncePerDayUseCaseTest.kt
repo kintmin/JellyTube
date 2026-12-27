@@ -23,7 +23,7 @@ class CheckAppUpdateOncePerDayUseCaseTest {
         ignored: String? = null,
     ): AppUpdateRepository = mockk(relaxed = true) {
         coEvery { getLastCheckMillis() } returns lastCheckMillis
-        coEvery { fetchLatestRelease() } returns latest
+        coEvery { fetchLatestUpdate() } returns latest
         coEvery { getIgnoredVersionName() } returns ignored
     }
 
@@ -44,7 +44,7 @@ class CheckAppUpdateOncePerDayUseCaseTest {
         val result = CheckAppUpdateOncePerDayUseCase(repository)("2.0.0", NOW, timeZone)
 
         assertNull(result.getOrThrow())
-        coVerify(exactly = 0) { repository.fetchLatestRelease() }
+        coVerify(exactly = 0) { repository.fetchLatestUpdate() }
     }
 
     @Test

@@ -17,4 +17,7 @@ interface KaraokePitchDao {
     /** 다시 분석하면 이전 결과를 덮어쓴다. */
     @Upsert
     suspend fun upsert(entity: KaraokePitchEntity)
+
+    @Query("DELETE FROM KARAOKE_PITCH WHERE audioMediaId = :audioMediaId")
+    suspend fun deleteByAudioMediaId(audioMediaId: Int)
 }

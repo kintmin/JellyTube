@@ -38,6 +38,12 @@ sealed interface AudioEditIntent {
     /** 편집본을 만들어 이 음원에 적용한다. */
     data object OnConfirmOverwrite : AudioEditIntent, ThrottledIntent
 
+    /** 재생되는 음원은 그대로 두고 편집만 남긴다. [isExiting] 이면 남긴 뒤 화면을 닫는다. */
+    data class OnSaveDraft(val isExiting: Boolean) : AudioEditIntent, ThrottledIntent
+
+    /** 편집본과 편집 상태를 모두 지우고 원본으로 되돌린다. */
+    data object OnConfirmRevert : AudioEditIntent, ThrottledIntent
+
     /** 편집본을 원본과 별개인 새 음원으로 저장한다. */
     data class OnConfirmSaveAsNew(val name: String) : AudioEditIntent, ThrottledIntent
 }

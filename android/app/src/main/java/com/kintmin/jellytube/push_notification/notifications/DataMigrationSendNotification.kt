@@ -18,6 +18,7 @@ data object DataMigrationSendNotification : PushNotification() {
             .setContentTitle("데이터 이전 보내기 실행 중")
             .setContentText("보내기 화면을 닫으면 종료됩니다.")
             .setSmallIcon(android.R.drawable.stat_sys_upload)
+            .setGroup(channel.id)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setOngoing(true)
             .setContentIntent(context.bringAppToFrontPendingIntent())

@@ -43,8 +43,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
-import com.kintmin.presentation.designsystem.theme.color.DRAGGED_STATE_ALPHA
+import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.color.DRAGGED_STATE_ALPHA
 import com.kintmin.presentation.gesture.reorder.ReorderState
 import com.kintmin.presentation.gesture.reorder.rememberReorderState
 

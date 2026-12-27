@@ -7,8 +7,9 @@
 ## 여기 두지 않는 것
 
 - 파일 공유 프로토콜 상수·DTO → `shared:file-share`
+- 색·글자·모서리 값 → `shared:designsystem` 의 테마. 모바일과 같은 `JellyTubeTheme` 을 쓴다
 
-의존은 `shared:file-share` 하나다. 보내는 쪽에 필요한 나머지는 이 모듈에 둔다 — 공유 모듈을 새로
+의존은 `shared:file-share` 와 `shared:designsystem` 둘이다. 보내는 쪽에 필요한 나머지는 이 모듈에 둔다 — 공유 모듈을 새로
 의존하기 전에 루트 `AGENTS.md` 의 의존성 방향을 본다.
 
 ---

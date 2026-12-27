@@ -18,6 +18,12 @@ data class MigrationPlan(
     /** 보내는 쪽 플레이리스트 id 가 받는 쪽 어디로 가는지. 다운로드 대상 설정을 옮길 때 쓴다. */
     val playlistRefBySourceId: Map<Int, MigrationRef>,
     val listenEvents: List<MigrationListenEventAddition> = emptyList(),
+    val answeredQuestions: List<MigrationAnsweredQuestion> = emptyList(),
+    val passedTrainings: List<MigrationPassedTraining> = emptyList(),
+    val earnedBadges: List<MigrationEarnedBadge> = emptyList(),
+    val customPractices: List<MigrationCustomPractice> = emptyList(),
+    val melodyProjects: List<MigrationMelodyProjectAddition> = emptyList(),
+    val melodyProjectFills: List<MigrationMelodyProjectFill> = emptyList(),
     /**
      * 곡·플레이리스트를 만든 시각과 곡을 담은 시각을 보내는 쪽 것 그대로 둘지. 내 데이터를 옮기거나 되돌릴 때만
      * 참이다 — 남이 골라 보낸 것은 받은 순간이 그 시각이다. 가사·음원을 고친 시각은 받는 사람이 고친 것이 아니므로 비운다.

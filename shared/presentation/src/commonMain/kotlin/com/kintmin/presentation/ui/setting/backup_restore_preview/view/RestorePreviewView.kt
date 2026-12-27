@@ -18,9 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.kintmin.presentation.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.setting.backup_restore_preview.RestorePreviewItem
-import com.kintmin.presentation.designsystem.component.card.NoticeCard
+import com.kintmin.presentation.component.core.card.NoticeCard
 
 @Composable
 fun RestorePreviewView(preview: RestorePreviewItem) {
@@ -47,13 +47,19 @@ fun RestorePreviewView(preview: RestorePreviewItem) {
                 if (preview.notRestorableCount > 0) {
                     CountLine("다시 받을 수 없음", "${preview.notRestorableCount}곡")
                 }
+                if (preview.answeredQuestionCount > 0) {
+                    CountLine("뮤직랩에서 답한 문제", "${preview.answeredQuestionCount}개")
+                }
+                if (preview.melodyProjectCount > 0) {
+                    CountLine("음악 만들기 프로젝트", "${preview.melodyProjectCount}개")
+                }
             }
         }
         if (preview.redownloadCount == 0 && preview.deviceAudioCount == 0) {
             NoticeCard(
                 icon = Icons.Rounded.Info,
-                title = "백업의 곡이 이 기기에 모두 있습니다",
-                text = "복원하면 빠진 플레이리스트 소속과 걸음수만 맞춥니다.",
+                title = if (preview.totalCount == 0) "백업에 곡은 없습니다" else "백업의 곡이 이 기기에 모두 있습니다",
+                text = "복원하면 빠진 플레이리스트 소속과 걸음수, 뮤직랩 기록, 음악 만들기 프로젝트만 맞춥니다.",
             )
         }
         if (preview.deviceAudioCount > 0) {
@@ -91,7 +97,7 @@ private fun CountLine(label: String, value: String) {
 private fun RestorePreviewViewPreview() {
     JellyTubeTheme {
         Surface {
-            RestorePreviewView(preview = RestorePreviewItem("2026년 11월 20일 21시 4분", 452, 12, 431, 6, 2, 3, 1_650))
+            RestorePreviewView(preview = RestorePreviewItem("2026년 11월 20일 21시 4분", 452, 12, 431, 6, 2, 3, 1_650, 320, 4, false))
         }
     }
 }
