@@ -64,6 +64,14 @@ internal fun SeaPen.whaleEye(at: Offset, radius: Float, socket: Color) {
     dot(at + Offset(radius, -radius) * .33f, radius * .32f, Color(0xFFF0FAFD))
 }
 
+/** 물고기의 눈. [iris] 가 살갗보다 밝으면 눈만 도드라진다. */
+internal fun SeaPen.fishEye(at: Offset, radius: Float, rim: Color, iris: Color) {
+    dot(at, radius * 1.22f, radius * 1.14f, rim)
+    dot(at, radius, iris)
+    dot(at + Offset(radius * .08f, 0f), radius * .68f, Color(0xFF0D1117))
+    dot(at + Offset(radius, -radius) * .28f, radius * .14f, Color(0xFFC3DAE0), alpha = .5f)
+}
+
 /** 살갗에 난 점. [v] 는 등이 -1, 배가 1 이다. */
 internal class Speckle(val x: Float, val v: Float, val radius: Float)
 

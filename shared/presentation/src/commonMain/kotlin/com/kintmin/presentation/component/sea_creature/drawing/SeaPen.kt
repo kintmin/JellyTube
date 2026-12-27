@@ -70,19 +70,6 @@ internal class SeaPen(val scope: DrawScope, val path: Path) {
         scope.drawCircle(light, radius, at, blendMode = BlendMode.Plus)
     }
 
-    /** 번져 나가는 소리. 각은 오른쪽이 0 이고 시계 방향으로 는다. */
-    fun wave(at: Offset, radius: Float, from: Float, to: Float, color: Color, width: Float, alpha: Float) = scope.drawArc(
-        color = color,
-        startAngle = from * DEGREES,
-        sweepAngle = (to - from) * DEGREES,
-        useCenter = false,
-        topLeft = Offset(at.x - radius, at.y - radius),
-        size = Size(radius * 2, radius * 2),
-        alpha = alpha,
-        style = Stroke(width, cap = StrokeCap.Round),
-        blendMode = BlendMode.Plus,
-    )
-
     /** [to] 로 옮겨 [radians] 만큼 돌리고 [scale] 배로 키운 자리에서 그린다. */
     fun moved(to: Offset = Offset.Zero, radians: Float = 0f, scale: Float = 1f, block: () -> Unit) = scope.withTransform({
         translate(to.x, to.y)
@@ -90,8 +77,6 @@ internal class SeaPen(val scope: DrawScope, val path: Path) {
         scale(scale, scale, Offset.Zero)
     }) { block() }
 }
-
-private const val DEGREES = 360 / TAU
 
 /** 점 사이의 가운데를 잇는 부드러운 닫힌 모양. */
 internal fun Path.closed(points: Points) {

@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.util.lerp
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.pow
@@ -144,22 +145,33 @@ private fun SeaPen.mantle(t: Float, skin: Skin) {
     }
 }
 
-/** 눈은 좌우로 솟아 있고 눈동자는 가로로 길다. 가끔 깜박인다. */
+/** 눈은 좌우로 솟아 있고 눈동자는 가로로 가늘다. 눈꺼풀이 위를 조금 덮고, 가끔 깜박인다. */
 private fun SeaPen.eyes(t: Float, skin: Skin) {
     val shut = max(0f, 1 - abs((t + .6f) % 4.3f - 4) / .11f)
-    val look = Offset(sin(t * .6f) * 1.1f, 0f)
+    val brow = lerp(skin.base, skin.pale, .3f)
     for (x in floatArrayOf(-19f, 19f)) moved(to = Offset(x, -7f)) {
-        dot(Offset(0f, -1f), 11.4f, 11f, lerp(skin.base, skin.pale, .3f))
-        dot(Offset.Zero, 9f, 8.8f, skin.dark, alpha = .8f)
-        val iris = listOf(Color(0xFFFFF0C2), Color(0xFFF1BC55), Color(0xFFB86F2B))
-        dot(Offset.Zero, 8f, Brush.radialGradient(iris, center = Offset(0f, -3f), radius = 11f))
-        moved(to = look) { fill(PUPIL, Color(0xFF1B0F18)) }
-        dot(Offset(2.8f, -3.4f) + look * .4f, 1.9f, Color(0xFFFFFFFF), alpha = .95f)
-        if (shut > 0) {
-            val lid = -10 + 19 * shut
-            fill(pointsOf(-10f, -10f, 10f, -10f, 10f, lid, 0f, lid + 2, -10f, lid), skin.base)
-        }
+        dot(Offset(0f, -1f), 10.6f, 10.2f, brow)
+        dot(Offset.Zero, EYE + .7f, skin.dark, alpha = .55f)
+        dot(Offset.Zero, EYE, Brush.verticalGradient(listOf(Color(0xFF9A6540), Color(0xFFD9AC75)), -EYE, EYE))
+        moved(to = Offset(sin(t * .6f) * .9f, .5f)) { fill(PUPIL, Color(0xFF22131A)) }
+        val lid = lidEdge(shut)
+        fill(eyelid(lid), brow)
+        line(lid, skin.dark, width = .9f, alpha = .6f)
     }
 }
 
-private val PUPIL = pointsOf(-6f, -2.4f, -6f, -2.4f, 0f, -4.4f, 6f, -2.4f, 6f, -2.4f, 5.6f, 2.6f, 0f, 4f, -5.6f, 2.6f)
+private const val EYE = 7f
+private val PUPIL = pointsOf(-4.9f, -1.3f, -4.9f, -1.3f, 0f, -2f, 4.9f, -1.3f, 4.9f, -1.3f, 4.6f, 1.5f, 0f, 2.1f, -4.6f, 1.5f)
+
+/** 눈꺼풀의 아래 끝. 떴을 때는 위로 둥글고, [shut] 이 1 이면 눈 아래까지 내려온다. */
+private fun lidEdge(shut: Float): Points {
+    val side = lerp(-2.2f, 3f, shut)
+    val width = sqrt(EYE * EYE - side * side) + .7f
+    return pointsOf(-width, side, width * -.55f, lerp(-5.2f, 6.4f, shut), width * .55f, lerp(-5.2f, 6.4f, shut), width, side)
+}
+
+private fun eyelid(edge: Points) = Points().apply {
+    val side = asin(edge[0].y / EYE)
+    repeat(10) { add(polar(lerp(-PI.toFloat() - side, side, it / 9f), EYE + 1.2f)) }
+    addReversed(edge)
+}

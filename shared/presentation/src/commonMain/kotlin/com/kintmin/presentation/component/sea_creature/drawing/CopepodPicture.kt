@@ -10,7 +10,6 @@ import androidx.compose.ui.util.lerp
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.min
 import kotlin.math.sin
 
 private const val HOP_SECONDS = 3.4f
@@ -28,18 +27,11 @@ private val GUT = pointsOf(-7f, -23f, -8.8f, -8f, -7.6f, 8f, -3f, 22f)
 /** 몸통 마디의 높이와 반너비. */
 private val SEGMENTS = pointsOf(-15f, 16f, -4f, 16.4f, 7f, 15.4f, 16.6f, 13.2f)
 
-/** 요각류. 긴 더듬이를 펴고 떠 있다가 물의 떨림이 닿으면 더듬이를 접으며 톡 튄다. */
+/** 요각류. 긴 더듬이를 펴고 떠 있다가 가끔 더듬이를 접으며 톡 튄다. */
 internal val CopepodPicture = SeaCreaturePicture(Rect(-92f, -72f, 92f, 86f), stillAt = 1.5f) { t ->
     val sinceHop = t % HOP_SECONDS
     val tuck = if (sinceHop < .5f) ease(sinceHop / .1f) else 1 - ease((sinceHop - .5f) / .65f)
     val rise = if (sinceHop < .5f) ease(sinceHop / .42f) else 1 - ease((sinceHop - .5f) / (HOP_SECONDS - .5f))
-    repeat(3) {
-        val since = sinceHop - (HOP_SECONDS - 1.5f) - it * .34f
-        if (since > 0) {
-            val alpha = .4f * min(1f, since * 3) * (1 - since / 1.7f)
-            wave(Offset(-150f, 8f), 40 + since * 78, -.5f, .5f, Color(0xFFCDF6FF), width = 1.1f, alpha)
-        }
-    }
     moved(to = Offset(sin(t * 1.1f) * (1 - tuck) * 1.4f, 10 - 22 * rise), radians = .1f * sin(t * .8f) - .05f) {
         for (side in SIDES) antenna(side, t, tuck)
         for (side in SIDES) feedingLegs(side, t, tuck)

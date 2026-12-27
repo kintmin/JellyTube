@@ -29,11 +29,10 @@ private val EYE_STALK = limb(pointsOf(46f, -20f, 51f, -23f, 54f, -24.4f), 2.6f, 
 /** 더듬이가 문지르는 눈 아래의 줄. */
 private val STRING = pointsOf(50f, -14f, 56f, -15.6f, 62f, -17f)
 
-/** 닭새우. 몇 초마다 굵은 더듬이의 밑동을 눈 아래 줄에 문질러 소리를 낸다. */
-internal val SpinyLobsterPicture = SeaCreaturePicture(Rect(-114f, -98f, 104f, 52f), stillAt = 1.4f) { t ->
+/** 닭새우. 몇 초마다 굵은 더듬이의 밑동을 눈 아래 줄에 활처럼 문지른다. */
+internal val SpinyLobsterPicture = SeaCreaturePicture(Rect(-131f, -109f, 121f, 63f), stillAt = 1.4f) { t ->
     val bowed = (t % BOW_CYCLE_SECONDS - BOW_FROM) / BOW_SECONDS
-    val bow = if (bowed > 0 && bowed < 1) sin(bowed * PI.toFloat()) else 0f
-    val stroke = -bow * .12f + bow * sin(t * 30) * .07f
+    val stroke = if (bowed > 0 && bowed < 1) -.16f * sin(bowed * PI.toFloat()) else 0f
     moved(to = Offset(0f, 6 + sin(t * .8f) * .8f)) {
         val breath = sin(t * 1.3f)
         val body = CurvedBody(breathing(MIDDLE, breath * .3f), RADII)
@@ -49,12 +48,8 @@ internal val SpinyLobsterPicture = SeaCreaturePicture(Rect(-114f, -98f, 104f, 52
         dot(Offset(55.4f, -25f), 4f, Color(0xFF1A0D0F))
         dot(Offset(56.6f, -26.4f), 1.2f, Color(0xFFFFFFFF))
         horn(Offset(52f, -8f), angle = -.42f + stroke, t, isFar = false)
-        line(STRING, CREAM, width = 1.6f, alpha = .4f + .5f * bow)
+        line(STRING, CREAM, width = 1.6f, alpha = .4f)
         feelers(t)
-        if (bow > 0) repeat(3) {
-            val f = (t * 1.5f + it / 3f) % 1
-            wave(Offset(64f, -12f), 8 + f * 30, -.75f, .55f, Color(0xFFFFE2B0), width = 1.5f, alpha = .7f * bow * (1 - f))
-        }
     }
 }
 

@@ -41,25 +41,9 @@ private val SCARS = listOf(
     pointsOf(186f, 4.6f, 190f, 3f, 194f, 1.8f),
 )
 
-private const val CODA_CYCLE_SECONDS = 4.6f
-private const val CLICK_SECONDS = 1.1f
-
-/** 딸깍 소리 다섯 번의 때. 사이를 두 번 길게, 두 번 짧게 둔다. */
-private val CODA = floatArrayOf(.4f, .92f, 1.44f, 1.66f, 1.88f)
-
-/** 향유고래. 네모난 머리 앞으로 딸깍 소리가 번져 나간다. */
-internal val SpermWhalePicture = SeaCreaturePicture(Rect(-116f, -58f, 134f, 64f), stillAt = 3.6f) { t ->
-    moved(radians = -.05f) {
-        val body = BODY.pose(t)
-        spermWhale(body, t)
-        val forehead = body.at(201f, -3f)
-        for (click in CODA) {
-            val since = t % CODA_CYCLE_SECONDS - click
-            val f = since / CLICK_SECONDS
-            if (f <= 0 || f >= 1) continue
-            wave(forehead - Offset(14f, 0f), 17 + since * 34, -.62f, .62f, Color(0xFFD3F0FF), 1.7f * (1 - f * .6f), alpha = .7f * (1 - f))
-        }
-    }
+/** 향유고래. 네모난 머리 아래로 가늘고 긴 턱을 조금 벌리고 헤엄친다. */
+internal val SpermWhalePicture = SeaCreaturePicture(Rect(-116f, -58f, 116f, 64f), stillAt = 3.6f) { t ->
+    moved(radians = -.05f) { spermWhale(BODY.pose(t), t) }
 }
 
 private fun SeaPen.spermWhale(body: SpineBody.Pose, t: Float) {

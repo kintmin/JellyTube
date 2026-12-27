@@ -39,19 +39,21 @@ private const val BUBBLE_SECONDS = 1.7f
 /** 큰돌고래. 숨구멍에서 방울이 휘파람 소리의 오르내림을 따라 줄지어 나온다. */
 internal val BottlenoseDolphinPicture = SeaCreaturePicture(Rect(-116f, -62f, 116f, 66f), stillAt = 5.4f) { t ->
     moved(radians = -.05f) {
-        val body = BODY.pose(t)
-        dolphin(body, t)
-        val blowhole = body.at(164f, body.top(164f) + 1)
+        dolphin(BODY.pose(t), t)
         repeat(18) {
             val since = t % WHISTLE_CYCLE_SECONDS - .3f - it * .075f
             val f = since / BUBBLE_SECONDS
             if (f <= 0 || f >= 1) return@repeat
             val pitch = 6 * ease(since * 2) * sin(it * .62f)
             val radius = (.7f + .9f * sin(f * PI.toFloat())) * (1 - f * f)
-            dot(blowhole - Offset(3 + since * 27, 4 + since * 13 + pitch), radius, Color(0xFFE2F8FF), alpha = .7f)
+            // 방울은 나온 자리에 두고 가므로 그때의 숨구멍에서 센다.
+            val from = BODY.pose(t - since).blowhole
+            dot(from - Offset(3 + since * 27, 4 + since * 13 + pitch), radius, Color(0xFFE2F8FF), alpha = .7f)
         }
     }
 }
+
+private val SpineBody.Pose.blowhole: Offset get() = at(164f, top(164f) + 1)
 
 private fun SeaPen.dolphin(body: SpineBody.Pose, t: Float) {
     val flap = sin(SWIM.beat * t * .5f) * .2f
@@ -71,7 +73,7 @@ private fun SeaPen.dolphin(body: SpineBody.Pose, t: Float) {
     line(body.shape(MOUTH), Color(0xFF22394A), width = 1f, alpha = .85f)
     line(body.shape(BEAK_CREASE), Color(0xFF22394A), width = .6f, alpha = .4f)
     whaleEye(body.at(174.6f, -1.8f), radius = 1.55f, socket = Color(0xFF2C4557))
-    dot(body.at(164f, body.top(164f) + 1), 1.9f, .7f, Color(0xFF16293A), alpha = .8f)
+    dot(body.blowhole, 1.9f, .7f, Color(0xFF16293A), alpha = .8f)
     val near = body.fin(152f, 10f, 10f, .96f + flap * .4f, .5f + flap, FLIPPER)
     fill(near, gradient(near[1], near[4], Color(0xFF64839A), Color(0xFF344D60)))
     line(near.first(5), Color(0xFFCFE6EE), width = .7f, alpha = .4f)

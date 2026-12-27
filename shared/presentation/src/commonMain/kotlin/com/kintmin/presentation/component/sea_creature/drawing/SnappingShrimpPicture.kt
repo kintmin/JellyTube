@@ -14,6 +14,7 @@ import kotlin.random.Random
 private const val SNAP_CYCLE_SECONDS = 4.6f
 private const val COCK_SECONDS = 2.6f
 private const val SNAP_SECONDS = 3.5f
+private const val BUBBLE_SECONDS = .2f
 
 private val DEEP = Color(0xFF4B5D44)
 private val SHELL_GREEN = Color(0xFF8F9F63)
@@ -36,13 +37,13 @@ private val FINGER_LIGHT = pointsOf(33f, -12.6f, 42f, -12f, 50f, -8f)
 private val FINGER_JOINT = Offset(30f, -7f)
 private val SHELL_SPOTS = pointsOf(.12f, -.2f, .2f, .2f, .28f, -.3f, .36f, 0f, .17f, .55f, .32f, .5f)
 
-/** 터진 거품에서 튀는 방울의 방향과 세기. */
-private val SPARKS = Random(3).let { random ->
-    List(14) { Triple((random.nextFloat() - .5f) * 1.7f, 14 + random.nextFloat() * 40, .6f + random.nextFloat() * 1.9f) }
+/** 거품이 꺼진 자리에 남는 잔 방울의 자리와 크기. */
+private val CRUMBS = Random(3).let { random ->
+    List(9) { polar(random.nextFloat() * TAU, 1 + random.nextFloat() * 5) to .5f + random.nextFloat() * .8f }
 }
 
-/** 딱총새우. 몇 초마다 큰 집게를 벌렸다가 튕겨 거품을 터뜨린다. */
-internal val SnappingShrimpPicture = SeaCreaturePicture(Rect(-84f, -64f, 158f, 64f), stillAt = 1.2f) { t ->
+/** 딱총새우. 몇 초마다 큰 집게를 벌렸다가 튕기고, 밀려난 물에서 거품이 부풀었다 꺼진다. */
+internal val SnappingShrimpPicture = SeaCreaturePicture(Rect(-84f, -64f, 134f, 64f), stillAt = 1.2f) { t ->
     val inCycle = t % SNAP_CYCLE_SECONDS
     val open = if (inCycle < SNAP_SECONDS) ease((inCycle - COCK_SECONDS) / (SNAP_SECONDS - COCK_SECONDS)) else 0f
     val sinceSnap = inCycle - SNAP_SECONDS
@@ -64,7 +65,7 @@ internal val SnappingShrimpPicture = SeaCreaturePicture(Rect(-84f, -64f, 158f, 6
         val recoil = if (sinceSnap > 0) .12f * exp(-sinceSnap * 9) else 0f
         moved(to = Offset(58f, 2f), radians = -.1f - .1f * open + recoil + .03f * breath) { bigClaw(open) }
     }
-    if (sinceSnap > 0) snap(Offset(116f, -8f), sinceSnap)
+    if (sinceSnap > 0) bubble(Offset(114f, -5f), sinceSnap)
 }
 
 private fun SeaPen.feeler(root: Offset, angle: Float, length: Float, t: Float) = line(
@@ -184,16 +185,14 @@ private fun SeaPen.bigClaw(open: Float) {
     repeat(PALM_SPOTS.size) { dot(PALM_SPOTS[it], 1 + it % 2 * .6f, Color(0xFF8D4A2C), alpha = .5f) }
 }
 
-/** 튕긴 자리의 번쩍임과 퍼지는 물결과 방울. */
-private fun SeaPen.snap(at: Offset, since: Float) {
-    if (since < .2f) glow(at, 26f, Color(0xFFFFF3C0), alpha = 1 - since / .2f)
-    repeat(3) {
-        val f = (since - it * .12f) / .8f
-        if (f <= 0 || f >= 1) return@repeat
-        wave(at + Offset(f * 16, 0f), 3 + f * 46, -1.05f, 1.05f, Color(0xFFD9F6FF), 1.5f * (1 - f * .9f), alpha = .6f * (1 - f))
+/** 집게가 닫히며 앞으로 밀려난 거품. 금세 꺼지고 잔 방울만 떠오른다. */
+private fun SeaPen.bubble(from: Offset, since: Float) {
+    val color = Color(0xFFE9FBFF)
+    val at = from + Offset(9 * (1 - exp(-since * 14)), 0f)
+    if (since < BUBBLE_SECONDS) {
+        dot(at, 5.4f * sin(since / BUBBLE_SECONDS * PI.toFloat()), color, alpha = .55f)
+        return
     }
-    for ((angle, force, radius) in SPARKS) {
-        val flown = polar(angle, force * (1 - exp(-since * 4)))
-        dot(at + flown - Offset(0f, since * since * 16), radius * (1 - since / 1.2f), Color(0xFFE9FBFF), alpha = .75f)
-    }
+    val f = (since - BUBBLE_SECONDS) / (SNAP_CYCLE_SECONDS - SNAP_SECONDS - BUBBLE_SECONDS)
+    for ((crumb, radius) in CRUMBS) dot(at + crumb * (.4f + .6f * ease(f * 2)) - Offset(0f, 16 * f), radius, color, alpha = .6f * (1 - f))
 }

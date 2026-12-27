@@ -29,12 +29,9 @@ private val MOUTH = pointsOf(200.3f, -.6f, 193f, -1.4f, 184f, -1f, 175f, 1f, 167
 private val UPPER_JAW = pointsOf(199f, -2.2f, 190f, -3f, 180f, -3.4f, 170f, -3.6f, 163f, -5f, 170f, -8.4f, 180f, -7.6f, 190f, -5.6f)
 private val SPOTS = speckles(seed = 1980, count = 110, x = 30f..192f, v = -.9f..0.5f, largest = 1.9f)
 
-/** 대왕고래. 곁의 사람은 고래를 30m 로 볼 때의 크기다. */
+/** 대왕고래. 화면을 채우는 긴 몸을 천천히 젓는다. */
 internal val BlueWhalePicture = SeaCreaturePicture(Rect(-108f, -58f, 106f, 54f), stillAt = 2.2f) { t ->
-    moved(radians = -.055f) {
-        diver(t)
-        blueWhale(BODY.pose(t), t)
-    }
+    moved(radians = -.055f) { blueWhale(BODY.pose(t), t) }
 }
 
 private fun SeaPen.blueWhale(body: SpineBody.Pose, t: Float) {
@@ -73,23 +70,5 @@ internal fun SeaPen.throatPleats(
         val v = sin(lerp(lowest.start, lowest.endInclusive, f) * PI.toFloat())
         val from = lerp(end, middleEnd, sin(f * PI.toFloat()))
         open(points(9) { lerp(from, 196.5f, it / 8f).let { x -> body.skin(x, lerp(v, lerp(.38f, .72f, v), ease((x - 175) / 23))) } })
-    }
-}
-
-private fun SeaPen.diver(t: Float) = moved(to = Offset(66f, -36f + sin(t * .9f) * .8f), radians = -.12f, scale = .76f) {
-    val suit = Color(0xFFF2B84B)
-    val kick = sin(t * 4.4f) * .34f
-    for (side in floatArrayOf(1f, -1f)) {
-        val swing = side * kick
-        leg(joints(Offset(-4.6f, .4f), PI.toFloat() + swing, 3.4f, 0f, 3.2f, -swing * .5f, 2.6f, swing * .4f + .1f), suit, 1.25f, 1f)
-    }
-    line(pointsOf(1.6f, .1f, -1.6f, -.1f, -4.8f, .4f), suit, width = 2.1f)
-    line(pointsOf(.6f, -1.5f, -2.8f, -1.4f), Color(0xFFDFE9EE), width = 1.3f)
-    leg(joints(Offset(1f, .3f), 1f, 2f, 0f, 2.4f, -.9f), suit, 1f, .8f)
-    dot(Offset(3f, -.4f), 1.15f, Color(0xFFF6D3B0))
-    dot(Offset(3.5f, -.5f), .75f, .6f, Color(0xFF0C2233))
-    repeat(3) {
-        val rise = (t * .7f + it * .33f) % 1
-        dot(Offset(3.2f + sin(rise * 9 + it) * .8f, -2 - rise * 11), .35f + rise * .5f, Color(0xFFDFF6FF), alpha = .6f)
     }
 }

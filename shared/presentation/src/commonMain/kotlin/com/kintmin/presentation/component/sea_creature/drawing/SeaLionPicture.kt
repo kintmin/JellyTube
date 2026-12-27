@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.util.lerp
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.sin
 
@@ -62,7 +63,7 @@ internal val SeaLionPicture = SeaCreaturePicture(Rect(-116f, -64f, 116f, 76f), s
         val body = BODY.pose(t)
         seaLion(body, t)
         face(body, t)
-        beatBubbles(body.at(200.4f, -14.4f), t)
+        beatBubbles(t)
     }
 }
 
@@ -105,7 +106,7 @@ private fun SeaPen.face(body: SpineBody.Pose, t: Float) {
     val dark = Color(0xFF1B0F0B)
     fill(body.shape(MUZZLE), Color(0xFFB98C6C), alpha = .5f)
     line(body.shape(MOUTH), dark, width = 1f, alpha = .8f)
-    dot(body.at(200.4f, -14.4f), 1.8f, 1.4f, Color(0xFF150B08))
+    dot(body.nose, 1.8f, 1.4f, Color(0xFF150B08))
     val whiskers = body.shape(WHISKERS)
     lines(Color(0xFFFFE9D2), width = .45f, alpha = .7f) {
         for (index in 0 until whiskers.size) for (pair in 0..1) {
@@ -121,13 +122,17 @@ private fun SeaPen.face(body: SpineBody.Pose, t: Float) {
     fill(body.shape(EAR), Color(0xFF2A1A14), alpha = .95f)
 }
 
-/** 박마다 콧김이 방울로 나온다. 첫 박의 방울이 크다. */
-private fun SeaPen.beatBubbles(nose: Offset, t: Float) {
+private val SpineBody.Pose.nose: Offset get() = at(200.4f, -14.4f)
+
+/** 박마다 콧김이 방울로 나온다. 첫 박의 방울이 크다. 방울은 나온 자리에 두고 가므로 그때의 코에서 센다. */
+private fun SeaPen.beatBubbles(t: Float) {
     val pulse = (t / PULSE_SECONDS).toInt()
     for (beat in max(0, pulse - 4)..pulse) {
-        val since = t - beat * PULSE_SECONDS
+        val bornAt = beat * PULSE_SECONDS
+        val since = t - bornAt
         val f = since / (PULSE_SECONDS * 5)
         val radius = (if (beat % PULSES_PER_STROKE == 0) 3f else 1.7f) * (.6f + f * .6f) * (1 - f * f)
-        dot(nose + Offset(5 + since * 3 + sin(since * 4 + beat) * 1.6f, -3 - since * 15), radius, Color(0xFFE6F8FF), alpha = .62f)
+        val drift = Offset(4 * (1 - exp(-since * 5)) - since * 11 + sin(since * 3.4f + beat * 2) * 1.8f, -2 - since * 12)
+        dot(BODY.pose(bornAt).nose + drift, radius, Color(0xFFE6F8FF), alpha = .62f)
     }
 }

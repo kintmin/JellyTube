@@ -6,7 +6,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.util.lerp
 import kotlin.math.PI
-import kotlin.math.exp
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
@@ -31,55 +30,34 @@ private val TAIL = pointsOf(
 private val MOUTH = pointsOf(199.4f, 2.4f, 194f, 4.8f, 187f, 7f, 181.6f, 6.4f)
 private val GILL = pointsOf(170f, -14f, 164.6f, -6f, 163.6f, 3f, 167f, 11f, 173f, 14f)
 
-private const val DRUM_CYCLE_SECONDS = 3.2f
-
-/** 부레를 울리는 때. */
-private val DRUM = floatArrayOf(.5f, .86f, 1.22f, 1.4f, 1.58f)
-
-/** 뒤따르는 물고기. [answer] 만큼 늦게 북소리를 받고, 멀수록([distance]) 물빛에 잠긴다. */
-private class Follower(val at: Offset, val scale: Float, val answer: Float, val distance: Float)
+/** 뒤따르는 물고기. 멀수록([distance]) 물빛에 잠긴다. */
+private class Follower(val at: Offset, val scale: Float, val distance: Float)
 
 private val FOLLOWERS = listOf(
-    Follower(Offset(-74f, -46f), .36f, answer = .5f, distance = .62f),
-    Follower(Offset(64f, -50f), .3f, answer = .75f, distance = .68f),
-    Follower(Offset(-6f, -58f), .26f, answer = 1f, distance = .74f),
-    Follower(Offset(-72f, 45f), .42f, answer = .62f, distance = .5f),
-    Follower(Offset(78f, 48f), .34f, answer = .88f, distance = .6f),
+    Follower(Offset(-74f, -46f), .36f, distance = .62f),
+    Follower(Offset(64f, -50f), .3f, distance = .68f),
+    Follower(Offset(-6f, -58f), .26f, distance = .74f),
+    Follower(Offset(-72f, 45f), .42f, distance = .5f),
+    Follower(Offset(78f, 48f), .34f, distance = .6f),
 )
 
-/** 민어. 부레를 두드리면 몸속이 북처럼 울리고, 뒤따르는 무리가 차례로 받는다. */
+/** 민어. 앞선 한 마리를 무리가 뒤따른다. */
 internal val BrownCroakerPicture = SeaCreaturePicture(Rect(-116f, -76f, 116f, 72f), stillAt = 3.1f) { t ->
-    val sinceCycle = t % DRUM_CYCLE_SECONDS
     moved(radians = -.03f) {
         FOLLOWERS.forEachIndexed { index, follower ->
-            moved(follower.at, scale = follower.scale) {
-                follower(BODY.pose(t * 1.1f + index * 1.3f), t, follower.distance, ringing(sinceCycle - follower.answer))
-            }
+            moved(follower.at, scale = follower.scale) { follower(BODY.pose(t * 1.1f + index * 1.3f), t, follower.distance) }
         }
-        val body = BODY.pose(t)
-        leader(body, t)
-        val bladder = body.at(112f, 0f)
-        glow(bladder, 40f, Color(0xFFFFCF6E), alpha = .75f * ringing(sinceCycle))
-        for (beat in DRUM) {
-            val f = (sinceCycle - beat) / .9f
-            if (f <= 0 || f >= 1) continue
-            for (up in floatArrayOf(-PI.toFloat() / 2, PI.toFloat() / 2)) {
-                wave(bladder, 22 + f * 34, up - .5f, up + .5f, Color(0xFFFFE6AE), width = 1.3f, alpha = .5f * (1 - f))
-            }
-        }
+        leader(BODY.pose(t), t)
     }
 }
 
-private fun ringing(sinceCycle: Float): Float = DRUM.maxOf { if (sinceCycle > it) exp((it - sinceCycle) * 7) else 0f }
-
-private fun SeaPen.follower(body: SpineBody.Pose, t: Float, distance: Float, ringing: Float) {
+private fun SeaPen.follower(body: SpineBody.Pose, t: Float, distance: Float) {
     fun hazy(color: Color) = lerp(color, Color(0xFF1C5A7A), distance)
     val web = hazy(Color(0xFF7B8890))
     fill(body.tailFan(22f, SWIM.tailTurn(t, .55f), TAIL), web)
     fins(body, t).forEach { fill(it.outline(), web) }
     roundBody(body, hazy(Color(0xFF4A5963)), hazy(Color(0xFF7D8E97)), hazy(Color(0xFFA5B3B8)), hazy(Color(0xFFDFE5E2)), widest = 130f)
     dot(body.at(182f, -5f), 3f, hazy(Color(0xFF0F1A22)))
-    glow(body.at(112f, 0f), 44f, Color(0xFFFFD98A), alpha = .5f * ringing)
 }
 
 private fun fins(body: SpineBody.Pose, t: Float): List<EdgeFin> = listOf(
@@ -120,11 +98,7 @@ private fun SeaPen.leader(body: SpineBody.Pose, t: Float) {
     val dark = Color(0xFF27323B)
     line(body.shape(MOUTH), dark, width = 1f, alpha = .8f)
     line(body.shape(GILL), dark, width = 1f, alpha = .4f)
-    val eye = body.at(183f, -5.6f)
-    dot(eye, 4.4f, Color(0xFF33424C))
-    dot(eye, 3.6f, Color(0xFFE6D9A8))
-    dot(eye + Offset(.3f, 0f), 2.35f, Color(0xFF0C1218))
-    dot(eye + Offset(1.1f, -1f), .75f, Color(0xFFFFFFFF))
+    fishEye(body.at(183f, -5.6f), radius = 3.5f, rim = Color(0xFF46565F), iris = Color(0xFF97A09B))
     val near = body.fin(152f, 7f, 13f, .94f + row, .4f + row, PECTORAL_FIN)
     fill(near, gradient(Offset(near[0].x, 0f), Offset(near[4].x, 0f), Color(0xFF69767D), Color(0xFFB5AB98)), alpha = .95f)
     lines(Color(0xFFF6ECD4), width = .6f, alpha = .5f) {

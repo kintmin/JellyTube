@@ -99,11 +99,7 @@ private fun SeaPen.head(body: SpineBody.Pose) {
     val dark = Color(0xFF2A1C2C)
     line(body.shape(MOUTH), dark, width = 1.3f, alpha = .85f)
     line(body.shape(GILL), dark, width = 1f, alpha = .45f)
-    val eye = body.at(182f, -10.4f)
-    dot(eye, 6f, 5.6f, Color(0xFF3B2A3A))
-    dot(eye, 4.8f, Color(0xFFE9C46D))
-    dot(eye + Offset(.5f, 0f), 3.2f, Color(0xFF120C16))
-    dot(eye + Offset(1.5f, -1.4f), 1.05f, Color(0xFFFFFFFF))
+    fishEye(body.at(182f, -10.4f), radius = 4.4f, rim = Color(0xFF43303D), iris = Color(0xFF8F7053))
 }
 
 private val HUM_LIGHT = Color(0xFF3FC4FF)
