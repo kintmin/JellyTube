@@ -3,12 +3,10 @@ package com.kintmin.presentation.ui.ear_training.sea_creature
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,27 +31,29 @@ import com.kintmin.presentation.component.core.card.CardGrid
 import com.kintmin.presentation.component.sea_creature.SeaCreatureImage
 import com.kintmin.presentation.component.sea_creature.SeaCreatureShadow
 import com.kintmin.presentation.component.sea_creature.drawing.descent
-import com.kintmin.presentation.component.sea_creature.drawing.waterSurface
 import com.kintmin.presentation.extension.lengthText
 import com.kintmin.presentation.extension.text
 
 private val CREATURE_MIN_WIDTH = 78.dp
 private const val CREATURE_RATIO = 1.4f
 
-/** 얕은 바다에서 깊은 바다까지, 만나는 차례로 이어지는 바다 생물. 만난 생물만 눌러서 다시 볼 수 있다. */
+/**
+ * 얕은 바다에서 깊은 바다까지, 만나는 차례로 이어지는 바다 생물. 만난 생물만 눌러서 다시 볼 수 있다.
+ * [hasWater] 가 아니면 뒤에 깔아 둔 물이 비친다.
+ */
 @Composable
 internal fun SeaCreatureCollectionView(
     growth: SeaCreatureGrowth,
     onClickCreature: (SeaCreature) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
+    hasWater: Boolean = true,
 ) {
     Column(modifier = modifier) {
-        Box(modifier = Modifier.fillMaxWidth().height(64.dp).background(waterSurface(air = MaterialTheme.colorScheme.background)))
         Sea.entries.forEach { sea ->
             Column(
                 modifier = Modifier
-                    .background(sea.descent)
+                    .then(if (hasWater) Modifier.background(sea.descent) else Modifier)
                     .padding(if (sea == Sea.entries.last()) contentPadding else PaddingValues())
                     .padding(horizontal = screenHorizontalMargin, vertical = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),

@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.component.JellyTubeProgressIndicatorDefaults
@@ -25,7 +26,11 @@ private val BAR_HEIGHT = 4.dp
 /** 지금 생물의 이름과 자란 길이, 다음 생물까지 온 만큼. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SeaCreatureStatus(growth: SeaCreatureGrowth, modifier: Modifier = Modifier) {
+fun SeaCreatureStatus(
+    growth: SeaCreatureGrowth,
+    modifier: Modifier = Modifier,
+    accentColor: Color = JellyTubeProgressIndicatorDefaults.color,
+) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
@@ -36,13 +41,13 @@ fun SeaCreatureStatus(growth: SeaCreatureGrowth, modifier: Modifier = Modifier) 
             Text(
                 text = "자란 길이 ${lengthText(growth.lengthMillimeters)}",
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.tertiary,
+                color = accentColor,
             )
         }
         LinearProgressIndicator(
             modifier = Modifier.fillMaxWidth().height(BAR_HEIGHT),
             progress = { growth.progress },
-            color = JellyTubeProgressIndicatorDefaults.color,
+            color = accentColor,
             // 기본 바탕색은 이 줄이 놓이는 카드의 색과 같아 보이지 않는다.
             trackColor = JellyTubeTheme.colors.overlayContentFaint,
             // 0 이면 채운 쪽과 남은 쪽의 둥근 끝이 맞닿아 홈이 팬다. 두께만큼 겹쳐야 이어져 보인다.

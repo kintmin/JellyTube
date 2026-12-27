@@ -6,10 +6,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.kintmin.designsystem.theme.screenHorizontalMargin
 
 /** 틀 없이 놓은 바다가 글과 만나는 쪽. */
-internal enum class SeaEdge { BOTTOM, START, END }
+internal enum class SeaEdge { BOTTOM, END }
 
 /** [edge] 쪽을 [color] 로 잦아들게 해 옆의 글과 잇는다. */
 internal fun Modifier.fadeInto(color: Color, edge: SeaEdge): Modifier = drawWithContent {
@@ -17,7 +16,6 @@ internal fun Modifier.fadeInto(color: Color, edge: SeaEdge): Modifier = drawWith
     drawRect(
         when (edge) {
             SeaEdge.BOTTOM -> Brush.verticalGradient(listOf(Color.Transparent, color), startY = size.height * .62f)
-            SeaEdge.START -> Brush.horizontalGradient(listOf(color, Color.Transparent), endX = screenHorizontalMargin.toPx())
             SeaEdge.END -> Brush.horizontalGradient(listOf(Color.Transparent, color), startX = size.width - 72.dp.toPx())
         },
     )

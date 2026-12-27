@@ -63,6 +63,7 @@ internal fun ColumnScope.SeaCreatureDetailView(creature: SeaCreature) {
                 modifier = Modifier.weight(1f).heightIn(min = 240.dp).fillMaxHeight().fadeInto(surface, SeaEdge.END),
                 creature = creature,
                 contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 32.dp, bottom = 16.dp),
+                isTouchable = true,
             )
             story(Modifier.weight(1f).padding(top = SheetDragHandleHeight))
         }
@@ -72,6 +73,7 @@ internal fun ColumnScope.SeaCreatureDetailView(creature: SeaCreature) {
                 .shadeTop(scrim, SheetDragHandleHeight).fadeInto(surface, SeaEdge.BOTTOM),
             creature = creature,
             contentPadding = PaddingValues(start = 12.dp, top = SheetDragHandleHeight, end = 12.dp, bottom = 40.dp),
+            isTouchable = true,
         )
         story(Modifier.weight(1f, fill = false))
     }

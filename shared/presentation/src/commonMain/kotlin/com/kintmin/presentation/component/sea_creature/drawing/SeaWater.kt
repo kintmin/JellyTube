@@ -32,13 +32,15 @@ internal val Sea.descent: Brush
         return Brush.verticalGradient(listOf(water.middle, below))
     }
 
-/** 얕은 바다 위로 [air] 에서 물빛으로 바뀌는 자리. */
-internal fun waterSurface(air: Color): Brush = Brush.verticalGradient(listOf(air, Sea.entries.first().water.middle))
+/** 이 바다의 수면에서 첫 [descent] 가 시작하는 물빛까지. 위에 얹으면 두 바다가 한 물로 이어진다. */
+internal val Sea.approach: Brush
+    get() = Brush.verticalGradient(listOf(water.colors.first(), water.middle, Sea.entries.first().water.middle))
 
 private val Water.middle: Color get() = colors[1]
 
 private const val RAYS = 5
 private const val RAY_REACH = .92f
+private const val DRIFT_FADE = .12f
 
 /** 떠다니는 알갱이. [at] 은 자리의 너비와 높이에 대한 비율이고, 가까운 것이 크고 빠르다. */
 private class Drift(val at: Offset, val size: Float, val sway: Float, val isNear: Boolean)
@@ -59,7 +61,9 @@ internal fun SeaPen.lightAndDrifts(sea: Sea, t: Float) {
         val x = (drift.at.x - t * speed).mod(1f) * width
         val y = drift.at.y * height + sin(t * .5f + drift.sway) * tiny * 8
         val radius = tiny * if (drift.isNear) 1.8f + drift.size * 2 else .8f + drift.size
-        dot(Offset(x, y), radius, Color(0xFFCFEEF5), alpha = .3f)
+        // 바닥에서 뚝 끊기지 않고 아래의 물로 사라진다.
+        val fade = ((height - y) / (height * DRIFT_FADE)).coerceIn(0f, 1f)
+        dot(Offset(x, y), radius, Color(0xFFCFEEF5), alpha = .3f * fade)
     }
 }
 

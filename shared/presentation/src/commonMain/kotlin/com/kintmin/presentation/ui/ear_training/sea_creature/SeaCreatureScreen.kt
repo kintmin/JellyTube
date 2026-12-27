@@ -2,16 +2,18 @@ package com.kintmin.presentation.ui.ear_training.sea_creature
 
 import androidx.compose.animation.core.EaseIn
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -22,9 +24,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.component.top_app_bar.JellyTubeTopAppBarDefaults
@@ -35,10 +40,9 @@ import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
 import com.kintmin.presentation.component.sea_creature.SeaCreatureStatus
 import com.kintmin.presentation.component.sea_creature.SeaCreatureTank
+import com.kintmin.presentation.component.sea_creature.drawing.approach
 import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.platform.screen.windowSize
-import com.kintmin.presentation.ui.ear_training.common.SeaEdge
-import com.kintmin.presentation.ui.ear_training.common.fadeInto
 import com.kintmin.presentation.ui.ear_training.common.shadeTop
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -56,15 +60,14 @@ fun SeaCreatureScreen(navigateToBack: () -> Unit) {
 fun SeaCreatureScreen(navigateToBack: () -> Unit, data: SeaCreatureUiState) {
     var openedCreature by rememberSaveable { mutableStateOf<SeaCreature?>(null) }
     val isSideBySide = isLandscapeWindow()
-    val background = MaterialTheme.colorScheme.background
     val scrim = JellyTubeTheme.colors.overlayScrim
     val scrollState = rememberScrollState()
-    val seaHeight = with(LocalDensity.current) { (windowSize().height * SEA_HEIGHT_RATIO).toDp() }
-    val collection = @Composable { modifier: Modifier, bottomPadding: PaddingValues ->
+    val (windowWidth, windowHeight) = with(LocalDensity.current) { windowSize().run { width.toDp() to height.toDp() } }
+    val collection = @Composable { bottomPadding: PaddingValues ->
         SeaCreatureCollectionView(
-            modifier = modifier,
             growth = data.growth,
             contentPadding = bottomPadding,
+            hasWater = !isSideBySide,
             onClickCreature = { openedCreature = it },
         )
     }
@@ -76,37 +79,48 @@ fun SeaCreatureScreen(navigateToBack: () -> Unit, data: SeaCreatureUiState) {
         val bottomPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding())
         if (isSideBySide) {
             val topBarHeight = innerPadding.calculateTopPadding() + JellyTubeTopAppBarDefaults.height
-            Row(modifier = Modifier.fillMaxSize()) {
-                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                    SeaCreatureTank(
-                        modifier = Modifier.fillMaxSize().shadeTop(scrim, topBarHeight).fadeInto(background, SeaEdge.END),
-                        growth = data.growth,
-                        contentPadding = PaddingValues(start = 24.dp, top = topBarHeight / 2, end = 48.dp),
-                    )
-                    DetailTopAppBar(
-                        title = SCREEN_TITLE,
-                        onClickBack = navigateToBack,
-                        colors = JellyTubeTopAppBarDefaults.colors(containerColor = Color.Transparent),
-                    )
-                }
-                Column(modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(scrollState)) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                SeaCreatureTank(
+                    modifier = Modifier.fillMaxSize().shadeTop(scrim, topBarHeight),
+                    growth = data.growth,
+                    contentPadding = PaddingValues(start = 24.dp, top = topBarHeight / 2, end = windowWidth / 2 + 8.dp),
+                    isTouchable = true,
+                )
+                DetailTopAppBar(
+                    title = SCREEN_TITLE,
+                    onClickBack = navigateToBack,
+                    colors = JellyTubeTopAppBarDefaults.colors(containerColor = Color.Transparent),
+                )
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .width(windowWidth / 2)
+                        .fillMaxHeight()
+                        .background(Brush.horizontalGradient(0f to Color.Transparent, .1f to JellyTubeTheme.colors.overlayScrimSoft))
+                        .padding(end = innerPadding.calculateEndPadding(LocalLayoutDirection.current))
+                        .verticalScroll(scrollState),
+                ) {
                     CurrentCreatureView(
                         modifier = Modifier.padding(top = innerPadding.calculateTopPadding() + 16.dp),
                         growth = data.growth,
                     )
-                    collection(Modifier.fadeInto(background, SeaEdge.START), bottomPadding)
+                    collection(bottomPadding)
                 }
             }
         } else {
             val topBarHeight = innerPadding.calculateTopPadding()
             Column(modifier = Modifier.fillMaxSize().verticalScroll(scrollState)) {
-                SeaCreatureTank(
-                    modifier = Modifier.fillMaxWidth().height(seaHeight).shadeTop(scrim, topBarHeight).fadeInto(background, SeaEdge.BOTTOM),
-                    growth = data.growth,
-                    contentPadding = PaddingValues(start = 12.dp, top = topBarHeight, end = 12.dp, bottom = seaHeight * .16f),
-                )
-                CurrentCreatureView(growth = data.growth)
-                collection(Modifier, bottomPadding)
+                Column(modifier = Modifier.background(data.growth.creature.sea.approach)) {
+                    SeaCreatureTank(
+                        modifier = Modifier.fillMaxWidth().height(windowHeight * SEA_HEIGHT_RATIO).shadeTop(scrim, topBarHeight),
+                        growth = data.growth,
+                        contentPadding = PaddingValues(start = 12.dp, top = topBarHeight, end = 12.dp, bottom = 24.dp),
+                        hasWater = false,
+                        isTouchable = true,
+                    )
+                    CurrentCreatureView(growth = data.growth)
+                }
+                collection(bottomPadding)
             }
         }
     }
@@ -126,14 +140,15 @@ private fun SeaTopAppBar(scrollState: ScrollState, onClickBack: () -> Unit) {
     )
 }
 
+/** 물 위에 얹는 글이라 포인트 색도 흰색으로 둔다. 물빛이 포인트 색과 비슷해 글자가 묻힌다. */
 @Composable
 private fun CurrentCreatureView(growth: SeaCreatureGrowth, modifier: Modifier = Modifier) {
     Column(
-        modifier = modifier.padding(horizontal = screenHorizontalMargin),
+        modifier = modifier.padding(horizontal = screenHorizontalMargin).padding(bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        SeaCreatureStatus(growth = growth)
-        SeaCreatureStoryView(creature = growth.creature)
+        SeaCreatureStatus(growth = growth, accentColor = JellyTubeTheme.colors.overlayContent)
+        SeaCreatureStoryView(creature = growth.creature, accentColor = JellyTubeTheme.colors.overlayContentSecondary)
     }
 }
 
