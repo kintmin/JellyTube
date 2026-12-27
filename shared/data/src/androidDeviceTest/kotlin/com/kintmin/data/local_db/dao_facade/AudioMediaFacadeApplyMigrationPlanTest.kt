@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_db.model.AudioMediaEntity
 import com.kintmin.domain.device_transfer.model.MigrationAnsweredQuestion
+import com.kintmin.domain.device_transfer.model.MigrationEarnedBadge
 import com.kintmin.domain.device_transfer.model.MigrationPassedTraining
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
@@ -172,5 +173,21 @@ class AudioMediaFacadeApplyMigrationPlanTest {
         repeat(2) { facade.applyMigrationPlan(MigrationPlanner.plan(source, facade.fetchMigrationSnapshot())) }
 
         assertEquals(passed, facade.fetchMigrationSnapshot().passedTrainings.sortedBy { it.passedAtMillis })
+    }
+
+    @Test
+    fun 받은_뱃지는_두_번_받아도_하나이고_이_기기에서_받은_때가_남는다() = runTest {
+        facade.ensureSystemPlaylists()
+        suspend fun receive(vararg badges: MigrationEarnedBadge) {
+            val source = facade.fetchMigrationSnapshot().copy(earnedBadges = badges.toList())
+            facade.applyMigrationPlan(MigrationPlanner.plan(source, facade.fetchMigrationSnapshot()))
+        }
+        val here = MigrationEarnedBadge("ARCADE_DEPTH", 10, earnedAtMillis = 20)
+        val next = MigrationEarnedBadge("ARCADE_DEPTH", 20, earnedAtMillis = 30)
+
+        receive(here)
+        repeat(2) { receive(here.copy(earnedAtMillis = 90), next) }
+
+        assertEquals(listOf(here, next), facade.fetchMigrationSnapshot().earnedBadges.sortedBy { it.level })
     }
 }

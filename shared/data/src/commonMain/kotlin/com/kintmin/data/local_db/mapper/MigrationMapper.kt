@@ -4,6 +4,7 @@ import com.kintmin.data.file_share.toListenStartReason
 import com.kintmin.data.local_db.model.AnsweredQuestionEntity
 import com.kintmin.data.local_db.model.AudioEditProjectEntity
 import com.kintmin.data.local_db.model.AudioMediaEntity
+import com.kintmin.data.local_db.model.EarnedBadgeEntity
 import com.kintmin.data.local_db.model.KaraokePitchEntity
 import com.kintmin.data.local_db.model.ListenEventEntity
 import com.kintmin.data.local_db.model.PassedTrainingEntity
@@ -13,6 +14,7 @@ import com.kintmin.data.local_db.model.StepEntity
 import com.kintmin.domain.device_transfer.model.MigrationAnsweredQuestion
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
+import com.kintmin.domain.device_transfer.model.MigrationEarnedBadge
 import com.kintmin.domain.device_transfer.model.MigrationEditProject
 import com.kintmin.domain.device_transfer.model.MigrationKaraokePitch
 import com.kintmin.domain.device_transfer.model.MigrationListenEvent
@@ -84,6 +86,8 @@ internal fun AnsweredQuestionEntity.toMigration() = MigrationAnsweredQuestion(
 )
 
 internal fun PassedTrainingEntity.toMigration() = MigrationPassedTraining(passedAt, mode, lesson, choices)
+
+internal fun EarnedBadgeEntity.toMigration() = MigrationEarnedBadge(achievement, level, earnedAt)
 
 internal fun AudioEditProjectEntity.toMigration() = MigrationEditProject(
     audioMediaId = audioMediaId,

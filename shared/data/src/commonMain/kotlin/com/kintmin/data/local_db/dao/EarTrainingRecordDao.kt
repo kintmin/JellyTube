@@ -6,10 +6,11 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.kintmin.data.local_db.model.AnsweredQuestionEntity
 import com.kintmin.data.local_db.model.AnsweredSessionDto
+import com.kintmin.data.local_db.model.EarnedBadgeEntity
 import com.kintmin.data.local_db.model.PassedTrainingEntity
 import kotlinx.coroutines.flow.Flow
 
-/** 뮤직랩의 기록. 테이블은 둘이지만 한 줄씩 더하기만 하고 고치지 않는 것이 같아 한 자리에 둔다. */
+/** 뮤직랩의 기록. 테이블은 셋이지만 한 줄씩 더하기만 하고 고치지 않는 것이 같아 한 자리에 둔다. */
 @Dao
 interface EarTrainingRecordDao {
 
@@ -33,6 +34,26 @@ GROUP BY sessionStartedAt
     )
     fun getSessionListFlow(): Flow<List<AnsweredSessionDto>>
 
+    /** 한 판에서 틀리지 않고 이어 맞힌 가장 긴 수. 한 판에서 앞에 틀린 수가 같으면 이어 맞힌 것이다. 답한 것이 없으면 null 이다. */
+    @Query(
+        """
+SELECT MAX(hitCount) FROM (
+    SELECT SUM(answer = chosen) AS hitCount
+    FROM (
+        SELECT
+            sessionStartedAt,
+            answer,
+            chosen,
+            SUM(answer != chosen) OVER (PARTITION BY sessionStartedAt ORDER BY answeredAt) AS missCount
+        FROM ANSWERED_QUESTION
+        WHERE mode IN (:modes)
+    )
+    GROUP BY sessionStartedAt, missCount
+)
+"""
+    )
+    fun getLongestHitStreakFlow(modes: List<String>): Flow<Int?>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertNewAnsweredQuestions(entities: List<AnsweredQuestionEntity>)
 
@@ -44,4 +65,13 @@ GROUP BY sessionStartedAt
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertNewPassedTrainings(entities: List<PassedTrainingEntity>)
+
+    @Query("SELECT * FROM EARNED_BADGE")
+    suspend fun getAllEarnedBadges(): List<EarnedBadgeEntity>
+
+    @Query("SELECT * FROM EARNED_BADGE")
+    fun getEarnedBadgeListFlow(): Flow<List<EarnedBadgeEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertNewEarnedBadges(entities: List<EarnedBadgeEntity>)
 }

@@ -203,6 +203,7 @@ object MigrationPlanner {
             },
             answeredQuestions = source.answeredQuestions,
             passedTrainings = source.passedTrainings,
+            earnedBadges = source.earnedBadges,
             keepsOriginalTime = keepsOriginalTime,
         )
     }

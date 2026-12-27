@@ -38,6 +38,7 @@ import com.kintmin.domain.chord_studio.repository.ChordStudioRepository
 import com.kintmin.domain.device_transfer.repository.DataMigrationRepository
 import com.kintmin.domain.device.repository.DeviceStatusRepository
 import com.kintmin.domain.ear_training.repository.AnsweredQuestionRepository
+import com.kintmin.domain.ear_training.repository.EarnedBadgeRepository
 import com.kintmin.domain.ear_training.repository.PassedTrainingRepository
 import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.karaoke_number.repository.KaraokeNumberRepository
@@ -109,6 +110,7 @@ val dataCommonModule: Module = module {
     singleOf(::BackupRepositoryImpl) bind BackupRepository::class
     singleOf(::DataMigrationRepositoryImpl) bind DataMigrationRepository::class
     singleOf(::DeviceStatusRepositoryImpl) bind DeviceStatusRepository::class
+    singleOf(::EarnedBadgeRepositoryImpl) bind EarnedBadgeRepository::class
     singleOf(::ListenHistoryRepositoryImpl) bind ListenHistoryRepository::class
     singleOf(::LyricsRepositoryImpl) bind LyricsRepository::class
     singleOf(::LyricsTranslationRepositoryImpl) bind LyricsTranslationRepository::class

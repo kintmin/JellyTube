@@ -53,6 +53,7 @@ object MigrationScopes {
             // 뮤직랩의 기록도 그렇다. 남이 맞힌 문제로 내 기록이 자라면 안 된다.
             answeredQuestions = if (scope is MigrationScope.Everything) snapshot.answeredQuestions else emptyList(),
             passedTrainings = if (scope is MigrationScope.Everything) snapshot.passedTrainings else emptyList(),
+            earnedBadges = if (scope is MigrationScope.Everything) snapshot.earnedBadges else emptyList(),
         )
     }
 

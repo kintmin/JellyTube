@@ -8,6 +8,7 @@ import com.kintmin.domain.device_transfer.model.MigrationEditProject
 import com.kintmin.domain.device_transfer.model.MigrationFile
 import com.kintmin.domain.device_transfer.model.MigrationFileKind
 import com.kintmin.domain.device_transfer.model.MigrationKaraokePitch
+import com.kintmin.domain.device_transfer.model.MigrationEarnedBadge
 import com.kintmin.domain.device_transfer.model.MigrationPassedTraining
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
 import com.kintmin.domain.device_transfer.model.MigrationRef.Existing
@@ -333,7 +334,7 @@ class MigrationPlannerTest {
     }
 
     @Test
-    fun `뮤직랩의 기록은 이 앱이 모르는 과의 것까지 모두 계획에 실린다`() {
+    fun `뮤직랩의 기록과 뱃지는 이 앱이 모르는 것까지 모두 계획에 실린다`() {
         val source = snapshot(playlists = sourceSystem).copy(
             answeredQuestions = listOf(
                 MigrationAnsweredQuestion(20, 10, "ARCADE_MIX", "CHORD_TRIAD", "MAJOR,MINOR", "MAJOR", "MINOR", 1_500),
@@ -343,12 +344,14 @@ class MigrationPlannerTest {
                 MigrationPassedTraining(40, "LESSON", "CHORD_TRIAD", ""),
                 MigrationPassedTraining(50, "SOMETHING_NEW", "SOMETHING_NEW", "A,B"),
             ),
+            earnedBadges = listOf(MigrationEarnedBadge("ARCADE_DEPTH", 10, 60), MigrationEarnedBadge("SOMETHING_NEW", 1, 70)),
         )
 
         val plan = MigrationPlanner.plan(source, snapshot(playlists = targetSystem))
 
         assertEquals(source.answeredQuestions, plan.answeredQuestions)
         assertEquals(source.passedTrainings, plan.passedTrainings)
+        assertEquals(source.earnedBadges, plan.earnedBadges)
     }
 
     @Test

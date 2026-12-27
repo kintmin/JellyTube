@@ -50,6 +50,7 @@ data class MigrationSnapshotDto(
     val listenEvents: List<MigrationListenEventDto> = emptyList(),
     val answeredQuestions: List<MigrationAnsweredQuestionDto> = emptyList(),
     val passedTrainings: List<MigrationPassedTrainingDto> = emptyList(),
+    val earnedBadges: List<MigrationEarnedBadgeDto> = emptyList(),
 )
 
 /** [targetId] 는 곡 id 이거나 플레이리스트 id 다 — 어느 쪽인지는 담긴 목록이 가른다. */
@@ -132,6 +133,14 @@ data class MigrationPassedTrainingDto(
     val mode: String,
     val lesson: String,
     val choices: String,
+)
+
+/** 뮤직랩에서 받은 뱃지. [achievement] 는 받는 앱이 모르는 것이어도 그대로 저장한다. */
+@Serializable
+data class MigrationEarnedBadgeDto(
+    val achievement: String,
+    val level: Int,
+    val earnedAtMillis: Long,
 )
 
 /** [notesJson] 은 받는 앱이 그대로 저장한다. 읽지 못하는 형식이면 받는 앱이 다시 분석하게 한다. */

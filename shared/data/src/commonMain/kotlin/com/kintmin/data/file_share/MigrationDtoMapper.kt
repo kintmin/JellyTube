@@ -4,6 +4,7 @@ import com.kintmin.domain.device_transfer.model.MigrationAnsweredQuestion
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationDownloadSettings
+import com.kintmin.domain.device_transfer.model.MigrationEarnedBadge
 import com.kintmin.domain.device_transfer.model.MigrationEditProject
 import com.kintmin.domain.device_transfer.model.MigrationExport
 import com.kintmin.domain.device_transfer.model.MigrationFile
@@ -23,6 +24,7 @@ import com.kintmin.fileshare.FileShareConstants
 import com.kintmin.fileshare.MigrationAnsweredQuestionDto
 import com.kintmin.fileshare.MigrationAudioMediaDto
 import com.kintmin.fileshare.MigrationDownloadSettingsDto
+import com.kintmin.fileshare.MigrationEarnedBadgeDto
 import com.kintmin.fileshare.MigrationEditProjectDto
 import com.kintmin.fileshare.MigrationFileDto
 import com.kintmin.fileshare.MigrationKaraokePitchDto
@@ -75,6 +77,7 @@ fun MigrationSnapshot.toDto() = MigrationSnapshotDto(
     },
     answeredQuestions = answeredQuestions.map { it.toDto() },
     passedTrainings = passedTrainings.map { MigrationPassedTrainingDto(it.passedAtMillis, it.mode, it.lesson, it.choices) },
+    earnedBadges = earnedBadges.map { MigrationEarnedBadgeDto(it.achievement, it.level, it.earnedAtMillis) },
 )
 
 fun MigrationSnapshotDto.toDomain() = MigrationSnapshot(
@@ -98,6 +101,7 @@ fun MigrationSnapshotDto.toDomain() = MigrationSnapshot(
     },
     answeredQuestions = answeredQuestions.map { it.toDomain() },
     passedTrainings = passedTrainings.map { MigrationPassedTraining(it.passedAtMillis, it.mode, it.lesson, it.choices) },
+    earnedBadges = earnedBadges.map { MigrationEarnedBadge(it.achievement, it.level, it.earnedAtMillis) },
 )
 
 /** 모르는 값은 버리지 않고 가장 흔한 것으로 읽는다. 기록 자체(횟수·시간)가 더 중하다. */

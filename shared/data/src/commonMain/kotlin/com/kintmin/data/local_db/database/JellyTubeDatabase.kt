@@ -31,9 +31,10 @@ import com.kintmin.data.local_db.model.*
         MelodyProjectEntity::class,
         AnsweredQuestionEntity::class,
         PassedTrainingEntity::class,
+        EarnedBadgeEntity::class,
     ],
     exportSchema = true,
-    version = 18,
+    version = 19,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -69,6 +70,8 @@ import com.kintmin.data.local_db.model.*
         AutoMigration(from = 16, to = 17),
         // 17 -> 18: 기준을 넘긴 트레이닝을 담는 PASSED_TRAINING 테이블 추가
         AutoMigration(from = 17, to = 18),
+        // 18 -> 19: 뮤직랩에서 받은 뱃지를 담는 EARNED_BADGE 테이블 추가
+        AutoMigration(from = 18, to = 19),
     ],
 )
 @ConstructedBy(JellyTubeDatabaseConstructor::class)

@@ -19,6 +19,7 @@ import com.kintmin.data.local_db.mapper.toThumbnailImageFileNames
 import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_db.model.AnsweredQuestionEntity
 import com.kintmin.data.local_db.model.AudioEditProjectEntity
+import com.kintmin.data.local_db.model.EarnedBadgeEntity
 import com.kintmin.data.local_db.model.KaraokePitchEntity
 import com.kintmin.data.local_db.model.AudioMediaEntity
 import com.kintmin.data.local_db.model.AudioMediaThumbnailEditEntity
@@ -67,6 +68,7 @@ class AudioMediaFacade constructor(
                     listenEvents = listenEventDao.getAll().map { it.toMigration() },
                     answeredQuestions = earTrainingRecordDao.getAllAnsweredQuestions().map { it.toMigration() },
                     passedTrainings = earTrainingRecordDao.getAllPassedTrainings().map { it.toMigration() },
+                    earnedBadges = earTrainingRecordDao.getAllEarnedBadges().map { it.toMigration() },
                     audioMediaThumbnailEdits = thumbnailEditProjectDao.getAllForAudioMedia().map {
                         MigrationThumbnailEdit(
                             targetId = it.audioMediaId,
@@ -246,6 +248,9 @@ class AudioMediaFacade constructor(
                 )
                 earTrainingRecordDao.insertNewPassedTrainings(
                     plan.passedTrainings.map { PassedTrainingEntity(it.passedAtMillis, it.mode, it.lesson, it.choices) }
+                )
+                earTrainingRecordDao.insertNewEarnedBadges(
+                    plan.earnedBadges.map { EarnedBadgeEntity(it.achievement, it.level, it.earnedAtMillis) }
                 )
                 if (plan.listenEvents.isNotEmpty()) {
                     val events = plan.listenEvents.map { event ->

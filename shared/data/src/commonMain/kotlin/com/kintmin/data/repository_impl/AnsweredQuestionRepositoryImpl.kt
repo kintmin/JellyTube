@@ -29,6 +29,9 @@ internal class AnsweredQuestionRepositoryImpl(
         .map { sessions -> sessions.mapNotNull { it.toDomainOrNull() } }
         .flowOn(Dispatchers.IO)
 
+    override fun getLongestHitStreakFlow(modes: Set<EarTrainingMode>): Flow<Int> =
+        earTrainingRecordDao.getLongestHitStreakFlow(modes.map { it.name }).map { it ?: 0 }
+
     override fun getWrongAnswerListFlow(): Flow<List<WrongAnswer>> = earTrainingRecordDao.getWrongAnswerListFlow()
         .map { entities -> entities.mapNotNull { it.toWrongAnswerOrNull() } }
         .flowOn(Dispatchers.IO)

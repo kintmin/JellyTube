@@ -102,6 +102,20 @@ class ConfusedPairRuleTest {
     }
 
     @Test
+    fun `오답노트에서 뺀 짝은 빠진 때마다 한 번씩 센다`() {
+        val days = (1..DAYS_TO_SOLVE_PAIR).toList()
+        val first = wrong(0, "MAJOR_THIRD", "MINOR_THIRD")
+        val again = wrong(20, "MAJOR_THIRD", "MINOR_THIRD")
+        val solvedOnce = days.map { solved(it) }
+        fun countOf(wrongAnswers: List<WrongAnswer>, solved: List<PassedTraining>) = solvedPairCountOf(wrongAnswers, solved, TimeZone.UTC)
+
+        assertEquals(0, countOf(listOf(first), solvedOnce.drop(1)))
+        assertEquals(1, countOf(listOf(first), solvedOnce + solved(9)))
+        assertEquals(1, countOf(listOf(first, again), solvedOnce))
+        assertEquals(2, countOf(listOf(first, again), solvedOnce + days.map { solved(20 + it) }))
+    }
+
+    @Test
     fun `짝을 연습하다 틀린 것은 횟수에도 맞힌 날에도 영향을 주지 않는다`() {
         val wrongAnswers = listOf(wrong(0, "MAJOR_THIRD", "MINOR_THIRD"))
         val practiced = wrong(2, "MAJOR_THIRD", "MINOR_THIRD", mode = EarTrainingMode.CONFUSED_PAIR)

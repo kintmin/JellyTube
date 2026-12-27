@@ -33,21 +33,36 @@ fun confusedPairsOf(
     wrongAnswers: List<WrongAnswer>,
     passedTrainings: List<PassedTraining>,
     timeZone: TimeZone,
-): List<ConfusedPair> {
+): List<ConfusedPair> = pairHistoriesOf(wrongAnswers, passedTrainings, timeZone)
+    .mapNotNull { it.current }
+    .sortedWith(compareByDescending<ConfusedPair> { it.missCounts.values.sum() }.thenByDescending { it.lastMissedAtMillis })
+
+/** 짝이 오답노트에서 빠진 횟수. 빠진 뒤에 다시 헷갈려 또 빠진 것도 센다. */
+internal fun solvedPairCountOf(wrongAnswers: List<WrongAnswer>, passedTrainings: List<PassedTraining>, timeZone: TimeZone): Int =
+    pairHistoriesOf(wrongAnswers, passedTrainings, timeZone).sumOf { it.solvedCount }
+
+/** 짝 하나의 지금까지. 지금 오답노트에 없으면 [current] 가 null 이다. */
+private data class PairHistory(val current: ConfusedPair?, val solvedCount: Int)
+
+private fun pairHistoriesOf(
+    wrongAnswers: List<WrongAnswer>,
+    passedTrainings: List<PassedTraining>,
+    timeZone: TimeZone,
+): List<PairHistory> {
     val misses = wrongAnswers
         .filter { it.mode != EarTrainingMode.CONFUSED_PAIR }
         .groupBy { it.lesson.pairKeyOf(setOf(it.answer, it.chosen)) }
     val solved = passedTrainings.groupBy { passed ->
         (passed.task as? TrainingTask.Pair)?.let { it.lesson.pairKeyOf(it.choices.toSet()) }
     }
-    return misses.mapNotNull { (key, missed) -> key?.let { confusedPairOf(missed, solved[key].orEmpty(), timeZone) } }
-        .sortedWith(compareByDescending<ConfusedPair> { it.missCounts.values.sum() }.thenByDescending { it.lastMissedAtMillis })
+    return misses.mapNotNull { (key, missed) -> key?.let { pairHistoryOf(missed, solved[key].orEmpty(), timeZone) } }
 }
 
 /** 맞힌 날이 차면 빠지고, 다시 틀리면 맞힌 날을 처음부터 센다. */
-private fun confusedPairOf(missed: List<WrongAnswer>, solved: List<PassedTraining>, timeZone: TimeZone): ConfusedPair? {
+private fun pairHistoryOf(missed: List<WrongAnswer>, solved: List<PassedTraining>, timeZone: TimeZone): PairHistory {
     val counted = mutableListOf<WrongAnswer>()
     val solvedDays = mutableSetOf<LocalDate>()
+    var solvedCount = 0
     val timeline = missed.map { it.answeredAtMillis to it } + solved.map { it.passedAtMillis to null }
     timeline.sortedBy { it.first }.forEach { (atMillis, miss) ->
         if (miss != null) {
@@ -55,15 +70,20 @@ private fun confusedPairOf(missed: List<WrongAnswer>, solved: List<PassedTrainin
             solvedDays.clear()
         } else {
             solvedDays += dateOf(atMillis, timeZone)
-            if (solvedDays.size >= DAYS_TO_SOLVE_PAIR) counted.clear()
+            if (solvedDays.size >= DAYS_TO_SOLVE_PAIR && counted.isNotEmpty()) {
+                counted.clear()
+                solvedCount++
+            }
         }
     }
-    val last = counted.lastOrNull() ?: return null
-    return ConfusedPair(
-        lesson = last.lesson,
-        choices = last.lesson.questions.choiceNames.orEmpty().filter { it == last.answer || it == last.chosen },
-        missCounts = counted.groupingBy { it.answer }.eachCount(),
-        solvedDayCount = solvedDays.size,
-        lastMissedAtMillis = last.answeredAtMillis,
-    )
+    val current = counted.lastOrNull()?.let { last ->
+        ConfusedPair(
+            lesson = last.lesson,
+            choices = last.lesson.questions.choiceNames.orEmpty().filter { it == last.answer || it == last.chosen },
+            missCounts = counted.groupingBy { it.answer }.eachCount(),
+            solvedDayCount = solvedDays.size,
+            lastMissedAtMillis = last.answeredAtMillis,
+        )
+    }
+    return PairHistory(current, solvedCount)
 }

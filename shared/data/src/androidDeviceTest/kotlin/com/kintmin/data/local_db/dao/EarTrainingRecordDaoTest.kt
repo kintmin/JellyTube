@@ -57,6 +57,22 @@ class EarTrainingRecordDaoTest {
         assertEquals(listOf(2L, 4L), dao.getWrongAnswerListFlow().first().map { it.answeredAt }.sorted())
     }
 
+    @Test
+    fun 이어_맞힌_수는_고른_자리의_한_판_안에서만_센다() = runTest {
+        val dao = db.earTrainingRecordDao()
+        // O 는 맞힌 것, X 는 틀린 것이다.
+        fun session(startedAt: Long, mode: String, results: String) = results.mapIndexed { index, result ->
+            answered(at = startedAt + index + 1, session = startedAt, mode = mode, isCorrect = result == 'O')
+        }
+        dao.insertNewAnsweredQuestions(
+            session(100, "ARCADE_MIX", "OXOOO") + session(200, "ARCADE_GAME", "OOX") + session(300, "LESSON", "OOOOO"),
+        )
+
+        assertEquals(3, dao.getLongestHitStreakFlow(listOf("ARCADE_MIX", "ARCADE_GAME")).first())
+        assertEquals(5, dao.getLongestHitStreakFlow(listOf("LESSON")).first())
+        assertEquals(null, dao.getLongestHitStreakFlow(listOf("REVIEW")).first())
+    }
+
     private fun answered(at: Long, session: Long, mode: String, isCorrect: Boolean) = AnsweredQuestionEntity(
         answeredAt = at,
         sessionStartedAt = session,
