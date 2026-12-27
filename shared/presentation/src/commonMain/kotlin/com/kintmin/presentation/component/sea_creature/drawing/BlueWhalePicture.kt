@@ -1,6 +1,5 @@
 package com.kintmin.presentation.component.sea_creature.drawing
 
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.util.lerp
