@@ -10,6 +10,7 @@ import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.repository.DataMigrationRepository
 import com.kintmin.domain.audio_media.rule.RedownloadSource
+import com.kintmin.domain.device_transfer.model.MigrationRef
 import com.kintmin.domain.device_transfer.rule.MigrationMelodyProjects
 import com.kintmin.domain.melody_studio.model.MelodyMaterial
 
@@ -28,8 +29,10 @@ class PreviewRestoreUseCase(
         val (redownload, notRestorable) = others.partition { it.isRedownloadable }
         val deviceAudioRedownloadable = deviceAudios.filter { it.isRedownloadable }
         val notRestorableKeys = notRestorable.map { SourceKey.of(it.source) }.toSet()
-        val arrivingAudioMediaIds = source.audioMedias.filter { SourceKey.of(it.source) !in notRestorableKeys }.map { it.id }.toSet()
-        val melodyProjects = MigrationMelodyProjects.incoming(source, target) { it in arrivingAudioMediaIds }
+        val arrivingAudioRefs = source.audioMedias.filter { SourceKey.of(it.source) !in notRestorableKeys }
+            .associate { it.id to MigrationRef.Incoming(it.id) }
+        val melodyProjects = MigrationMelodyProjects.additions(source, target, arrivingAudioRefs).map { it.project }
+        val melodyFills = MigrationMelodyProjects.fills(source, target, arrivingAudioRefs)
         RestorePreview(
             createdAtMillis = backup.createdAtMillis,
             totalCount = audios.size,
@@ -43,7 +46,8 @@ class PreviewRestoreUseCase(
             answeredQuestionCount = backup.snapshot.answeredQuestions.size,
             melodyProjectCount = melodyProjects.size,
             hasMelodyDeviceAudio = canLinkDeviceAudio &&
-                melodyProjects.any { project -> project.score.materials.any { it is MelodyMaterial.DeviceAudio } },
+                (melodyProjects.flatMap { it.score.materials } + melodyFills.flatMap { it.layers }.map { it.material })
+                    .any { it is MelodyMaterial.DeviceAudio },
         )
     }
 

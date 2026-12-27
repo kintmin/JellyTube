@@ -27,10 +27,12 @@ import com.kintmin.domain.device_transfer.model.MigrationStagingArea
 import com.kintmin.domain.device_transfer.model.MigrationSummary
 import com.kintmin.domain.device_transfer.repository.DataMigrationRepository
 import com.kintmin.domain.device_transfer.rule.MigrationFiles
+import com.kintmin.domain.device_transfer.rule.MigrationMelodyProjects
 import com.kintmin.domain.device_transfer.rule.MigrationPlanner
 import com.kintmin.domain.device_transfer.rule.MigrationScopes
 import com.kintmin.domain.device_transfer.rule.applyMigratedDownloadSettings
 import com.kintmin.domain.device_transfer.rule.logText
+import com.kintmin.domain.device_transfer.rule.migrationFile
 import com.kintmin.domain.device_transfer.rule.secretAudioMediaIds
 import com.kintmin.domain.device.repository.DeviceStatusRepository
 import com.kintmin.domain.playlist.repository.PlaylistRepository
@@ -151,8 +153,8 @@ class ImportMigrationDataUseCase constructor(
                 localFiles,
                 export.isDeviceMove,
             )
-            // 받지 못해도 그것을 쓰는 문서와 프로젝트는 들인다. 없는 파일까지 옮기려 하면 반영 전체가 실패한다.
-            applyPlan.copy(requiredFiles = applyPlan.requiredFiles intersect receivedFiles)
+            failures += melodyMaterialFailures(export.snapshot, target, applyPlan, receivedFiles, unavailableFiles)
+            MigrationFiles.withoutMissingEditImages(applyPlan, receivedFiles)
         } catch (e: Throwable) {
             // 반영 전에는 다시 받은 파일을 가리키는 행이 없어 두면 고아가 된다.
             withContext(NonCancellable) { deleteRedownloaded(redownloaded) }
@@ -189,6 +191,29 @@ class ImportMigrationDataUseCase constructor(
 
     private suspend fun deleteRedownloaded(redownloaded: Map<Int, DownloadedAudioFile>) {
         redownloaded.values.forEach { audioMediaRepository.deleteFileAtFullPath(it.fileFullPath) }
+    }
+
+    /** 얹은 음원이 빠진 채 들어오는 프로젝트. 알리지 않으면 다 옮겨진 줄 알고 보내는 기기의 원본을 지운다. */
+    private fun melodyMaterialFailures(
+        sent: MigrationSnapshot,
+        target: MigrationSnapshot,
+        plan: MigrationPlan,
+        receivedFiles: Set<MigrationFile>,
+        unavailableFiles: Set<MigrationFile>,
+    ): List<MigrationFailure> {
+        val arrivingCreatedTimes = (plan.melodyProjects.map { it.project } + target.melodyProjects).map { it.createdTimeMillis }.toSet()
+        return sent.melodyProjects.filter { it.createdTimeMillis in arrivingCreatedTimes }.mapNotNull { project ->
+            val missing = MigrationMelodyProjects.materialsToReceive(project, target)
+                .map { it.migrationFile }
+                .filter { it == null || it !in receivedFiles }
+            if (missing.isEmpty()) return@mapNotNull null
+            val reason = if (missing.any { it in unavailableFiles }) {
+                MigrationFailureReason.MELODY_MATERIAL_TRANSFER_FAILED
+            } else {
+                MigrationFailureReason.MELODY_MATERIAL_MISSING_ON_SENDER
+            }
+            MigrationFailure(project.name, reason)
+        }
     }
 
     private fun planWithout(

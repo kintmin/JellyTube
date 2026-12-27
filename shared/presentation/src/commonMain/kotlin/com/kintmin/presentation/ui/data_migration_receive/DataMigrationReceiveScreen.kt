@@ -189,7 +189,7 @@ private fun DataMigrationExitConfirmation.message(): String = when (this) {
     DataMigrationExitConfirmation.StopInterrupted ->
         "나가면 받아 둔 임시 파일을 지웁니다. 나중에 다시 가져오면 처음부터 받습니다."
     is DataMigrationExitConfirmation.LeaveFailures ->
-        "옮기지 못한 ${failedCount}곡은 이 기기에 추가되지 않았습니다. 나중에 다시 가져오면 이 곡들만 옮길 수 있습니다."
+        "온전히 옮기지 못한 것이 ${failedCount}개 있습니다. 나중에 다시 가져오면 빠진 것만 옮길 수 있습니다."
 }
 
 @Preview

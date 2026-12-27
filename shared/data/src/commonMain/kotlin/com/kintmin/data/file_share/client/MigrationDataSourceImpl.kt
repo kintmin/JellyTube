@@ -45,8 +45,11 @@ internal class MigrationDataSourceImpl(
                 migrationUrl(host, port, FileShareConstants.MIGRATION_MANIFEST_PATH)
                 bearerAuth(token)
                 expectSuccess = true
-                // 곡이 많으면 보내는 쪽이 파일 크기를 재는 데 시간이 걸린다.
-                timeout { requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS }
+                // 보내는 쪽이 파일 크기를 재고 프로젝트에 얹은 기기 음원을 끝까지 읽는 동안 한 바이트도 오지 않는다.
+                timeout {
+                    requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+                    socketTimeoutMillis = MANIFEST_SOCKET_TIMEOUT_MILLIS
+                }
             }.body()
         }
 
@@ -111,3 +114,4 @@ internal class MigrationDataSourceImpl(
 }
 
 private const val BUFFER_SIZE = 64 * 1024
+private const val MANIFEST_SOCKET_TIMEOUT_MILLIS = 10 * 60_000L

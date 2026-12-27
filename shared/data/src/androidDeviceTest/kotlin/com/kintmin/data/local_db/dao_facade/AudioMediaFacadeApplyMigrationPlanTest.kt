@@ -213,30 +213,32 @@ class AudioMediaFacadeApplyMigrationPlanTest {
         assertEquals(listOf(here, next), facade.fetchMigrationSnapshot().earnedBadges.sortedBy { it.level })
     }
 
+    private fun melodySnapshot() = MigrationSnapshot(
+        audioMedias = listOf(
+            MigrationAudioMedia(
+                id = 77, source = "melody://a", name = "곡", artist = "", description = "",
+                rawAudioDurationSeconds = 10, audioFile = MigrationAudioFile.App("a.m4a"), imageFileName = null,
+                lyricFileName = null, tjKaraokeNumber = null, editedAudioFileName = null,
+                editedAudioDurationSeconds = null, createdTimeMillis = 0,
+            ),
+        ),
+        playlists = emptyList(),
+        tracks = emptyList(),
+        editProjects = emptyList(),
+        steps = emptyList(),
+        melodyProjects = listOf(
+            MigrationMelodyProject(
+                name = "새 멜로디",
+                score = MelodyScore(layers = listOf(MelodyAudioLayer.initial(MelodyMaterial.AppAudio(77), 1_000))),
+                createdTimeMillis = 1, changedTimeMillis = 3, savedTimeMillis = 2, audioMediaId = 77,
+            ),
+        ),
+    )
+
     @Test
     fun 멜로디_프로젝트는_새로_받은_곡의_id_로_이어지고_두_번_받아도_늘지_않는다() = runTest {
         facade.ensureSystemPlaylists()
-        val source = MigrationSnapshot(
-            audioMedias = listOf(
-                MigrationAudioMedia(
-                    id = 77, source = "melody://a", name = "곡", artist = "", description = "",
-                    rawAudioDurationSeconds = 10, audioFile = MigrationAudioFile.App("a.m4a"), imageFileName = null,
-                    lyricFileName = null, tjKaraokeNumber = null, editedAudioFileName = null,
-                    editedAudioDurationSeconds = null, createdTimeMillis = 0,
-                ),
-            ),
-            playlists = emptyList(),
-            tracks = emptyList(),
-            editProjects = emptyList(),
-            steps = emptyList(),
-            melodyProjects = listOf(
-                MigrationMelodyProject(
-                    name = "새 멜로디",
-                    score = MelodyScore(layers = listOf(MelodyAudioLayer.initial(MelodyMaterial.AppAudio(77), 1_000))),
-                    createdTimeMillis = 1, changedTimeMillis = 3, savedTimeMillis = 2, audioMediaId = 77,
-                ),
-            ),
-        )
+        val source = melodySnapshot()
 
         repeat(2) { facade.applyMigrationPlan(MigrationPlanner.plan(source, facade.fetchMigrationSnapshot())) }
 
@@ -245,5 +247,25 @@ class AudioMediaFacadeApplyMigrationPlanTest {
         val project = received.melodyProjects.single()
         assertEquals(songId, project.audioMediaId)
         assertEquals(setOf(MelodyMaterial.AppAudio(songId)), project.score.materials)
+    }
+
+    @Test
+    fun 곡을_못_받아_끊긴_프로젝트는_다시_받을_때_이어지고_그_사이_고친_것과_바꾼_시각은_남는다() = runTest {
+        facade.ensureSystemPlaylists()
+        val source = melodySnapshot()
+        facade.applyMigrationPlan(MigrationPlanner.plan(source.copy(audioMedias = emptyList()), facade.fetchMigrationSnapshot()))
+        val plan = MigrationPlanner.plan(source, facade.fetchMigrationSnapshot())
+        val row = db.melodyProjectDao().getAll().single()
+        db.melodyProjectDao().updateName(row.id, "고친 이름", now = 9)
+
+        facade.applyMigrationPlan(plan)
+
+        val received = facade.fetchMigrationSnapshot()
+        val songId = received.audioMedias.single().id
+        val project = received.melodyProjects.single()
+        assertEquals(songId, project.audioMediaId)
+        assertEquals(setOf(MelodyMaterial.AppAudio(songId)), project.score.materials)
+        assertEquals("고친 이름", project.name)
+        assertEquals(9L, project.changedTimeMillis)
     }
 }

@@ -631,6 +631,46 @@ class MigrationPlannerTest {
         assertTrue(MigrationPlanner.plan(source, target).melodyProjects.isEmpty())
     }
 
+    @Test
+    fun `끊긴 채 들어온 프로젝트는 이번에 온 곡과 파일로만 잇고, 다시 고른 음원과 이어진 완성곡은 그대로 둔다`() {
+        val source = snapshot(
+            audios = listOf(audio(101, "https://youtu.be/a"), audio(103, "melody://c")),
+            playlists = sourceSystem,
+        ).copy(
+            melodyProjects = listOf(
+                melodyProject(
+                    audioMediaId = 103,
+                    MelodyMaterial.AppAudio(101), MelodyMaterial.AppAudio(102), MelodyMaterial.CopiedAudio("a.mp3", "녹음"), MelodyMaterial.CopiedAudio("b.mp3", "효과음"),
+                ),
+                melodyProject(audioMediaId = 103, createdTime = 2),
+            ),
+        )
+        val repicked = MelodyMaterial.CopiedAudio("mine.mp3", "다시 고른 것")
+        val target = snapshot(audios = listOf(audio(7, "melody://d")), playlists = targetSystem).copy(
+            melodyProjects = listOf(
+                melodyProject(
+                    audioMediaId = null,
+                    MelodyMaterial.AppAudio(-101), MelodyMaterial.AppAudio(-102), MelodyMaterial.DeviceAudio("", "녹음"), repicked,
+                ),
+                melodyProject(audioMediaId = 7, createdTime = 2),
+            ),
+        )
+
+        val plan = MigrationPlanner.plan(source, target)
+
+        assertTrue(plan.melodyProjects.isEmpty())
+        val fill = plan.melodyProjectFills.single()
+        assertEquals(MigrationRef.Incoming(103), fill.audioMedia)
+        assertEquals(
+            listOf(MelodyMaterial.AppAudio(101), MelodyMaterial.AppAudio(-102), MelodyMaterial.CopiedAudio("a.mp3", "녹음"), repicked),
+            fill.applyTo(target.melodyProjects.first().score) { it }.layers.map { (it as MelodyAudioLayer).material },
+        )
+        assertEquals(
+            listOf(MigrationFile(MigrationFileKind.MELODY_MATERIAL, "a.mp3")),
+            plan.requiredFiles.filter { it.kind == MigrationFileKind.MELODY_MATERIAL },
+        )
+    }
+
     private fun melodyProject(audioMediaId: Int?, vararg materials: MelodyMaterial, createdTime: Long = 1) = MigrationMelodyProject(
         name = "새 멜로디",
         score = MelodyScore(layers = materials.map { MelodyAudioLayer.initial(it, 1_000) }),

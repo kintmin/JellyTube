@@ -107,10 +107,9 @@ class RestoreBackupUseCase(
             ),
             target,
         )
-        // 백업에 없는 파일은 임시 공간에도 없다. 꾸민 썸네일의 그림이나 프로젝트의 음원이 빠져도 나머지는 반영한다.
-        val plan = fullPlan.copy(
-            requiredFiles = fullPlan.requiredFiles intersect
-                dataMigrationRepository.fetchStagedFiles(MigrationStagingArea.RESTORE).getOrThrow(),
+        val plan = MigrationFiles.withoutMissingEditImages(
+            fullPlan,
+            available = dataMigrationRepository.fetchStagedFiles(MigrationStagingArea.RESTORE).getOrThrow(),
         )
         // 반영과 그 뒤 정리는 한 덩어리로 끝낸다. 커밋 뒤에 끊기면 DB 는 바뀌었는데 설정과 임시 공간이 그대로 남는다.
         withContext(NonCancellable) {
@@ -231,10 +230,13 @@ class RestoreBackupUseCase(
 
     private fun thumbnailUrlOf(videoId: String) = "https://i.ytimg.com/vi/$videoId/hqdefault.jpg"
 
-    /** 편집본과 커스텀 이미지는 백업에 없고 원본에서 다시 받을 수도 없다. */
+    /** 편집본과 커스텀 이미지, 프로젝트가 복사해 가진 음원은 백업에 없고 원본에서 다시 받을 수도 없다. */
     private fun MigrationSnapshot.withoutUnrecoverableFiles() = copy(
         audioMedias = audioMedias.map { it.copy(editedAudioFileName = null, editedAudioDurationSeconds = null) },
         playlists = playlists.map { it.copy(customImageFileName = null) },
+        melodyProjects = melodyProjects.map { project ->
+            project.copy(score = project.score.mapMaterials { if (it is MelodyMaterial.CopiedAudio) it.disconnected() else it })
+        },
     )
 
     /** 주소만 믿고 이으면 다른 파일을 조용히 튼다. 내용이 같지 않으면 끊긴 레이어로 둔다. */

@@ -275,11 +275,12 @@ class AudioMediaFacade constructor(
                         )
                     }
                 )
+                fun MelodyMaterial.resolve(audioMedias: Map<Int, MigrationRef>): MelodyMaterial {
+                    val ref = (this as? MelodyMaterial.AppAudio)?.let { audioMedias[it.audioMediaId] } ?: return this
+                    return MelodyMaterial.AppAudio(ref.resolve(audioIdBySourceId))
+                }
                 plan.melodyProjects.forEach { (project, audioMedia, materialAudioMedias) ->
-                    val score = project.score.mapMaterials { material ->
-                        val ref = (material as? MelodyMaterial.AppAudio)?.let { materialAudioMedias[it.audioMediaId] }
-                        if (ref == null) material else MelodyMaterial.AppAudio(ref.resolve(audioIdBySourceId))
-                    }
+                    val score = project.score.mapMaterials { it.resolve(materialAudioMedias) }
                     melodyProjectDao.insert(
                         MelodyProjectEntity(
                             name = project.name,
@@ -290,6 +291,21 @@ class AudioMediaFacade constructor(
                             audioMediaId = audioMedia?.resolve(audioIdBySourceId),
                         )
                     )
+                }
+                if (plan.melodyProjectFills.isNotEmpty()) {
+                    // 계획을 세운 뒤에 고쳤을 수 있어 지금 행을 다시 읽어 끊긴 자리만 바꾼다.
+                    val rowByCreatedTime = melodyProjectDao.getAll().associateBy { it.createdTime }
+                    plan.melodyProjectFills.forEach { fill ->
+                        val row = rowByCreatedTime[fill.createdTimeMillis] ?: return@forEach
+                        val score = MelodyScoreJson.decode(row.scoreJson) ?: return@forEach
+                        val filled = fill.applyTo(score) { it.resolve(fill.materialAudioMedias) }
+                        melodyProjectDao.updateLinks(
+                            id = row.id,
+                            scoreJson = if (filled == score) row.scoreJson else MelodyScoreJson.encode(filled),
+                            audioMediaId = row.audioMediaId ?: fill.audioMedia?.resolve(audioIdBySourceId),
+                            savedTime = row.savedTime ?: fill.savedTimeMillis,
+                        )
+                    }
                 }
                 if (plan.listenEvents.isNotEmpty()) {
                     val events = plan.listenEvents.map { event ->

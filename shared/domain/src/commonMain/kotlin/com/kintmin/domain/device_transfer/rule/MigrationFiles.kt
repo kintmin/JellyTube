@@ -3,7 +3,7 @@ package com.kintmin.domain.device_transfer.rule
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationFile
 import com.kintmin.domain.device_transfer.model.MigrationFileKind
-import com.kintmin.domain.device_transfer.model.MigrationMelodyProject
+import com.kintmin.domain.device_transfer.model.MigrationPlan
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
 import com.kintmin.domain.device_transfer.model.MigrationThumbnailEdit
@@ -16,7 +16,7 @@ object MigrationFiles {
         audioMedias: List<MigrationAudioMedia>,
         playlists: List<MigrationPlaylist>,
         thumbnailEdits: List<MigrationThumbnailEdit> = emptyList(),
-        melodyProjects: List<MigrationMelodyProject> = emptyList(),
+        melodyMaterials: Collection<MelodyMaterial> = emptyList(),
     ): Set<MigrationFile> = buildSet {
         // 꾸미는 데 쓴 그림도 따라가야 옮겨 간 기기에서 문서를 다시 그릴 수 있다.
         thumbnailEdits.forEach { edit ->
@@ -31,9 +31,7 @@ object MigrationFiles {
         playlists.forEach { playlist ->
             playlist.customImageFileName?.let { add(MigrationFile(MigrationFileKind.IMAGE, it)) }
         }
-        melodyProjects.flatMap { it.score.materials }.filterIsInstance<MelodyMaterial.CopiedAudio>().forEach {
-            add(MigrationFile(MigrationFileKind.MELODY_MATERIAL, it.fileNameWithExt))
-        }
+        melodyMaterials.forEach { material -> material.migrationFile?.let(::add) }
     }
 
     /**
@@ -58,10 +56,37 @@ object MigrationFiles {
             playlists = snapshot.playlists.map { playlist ->
                 playlist.copy(customImageFileName = playlist.customImageFileName.ifAvailable(MigrationFileKind.IMAGE))
             },
+            // 이름을 남기면 다시 이을 때를 알 수 없고, 거른 이름이 이 기기의 경로가 된다.
+            melodyProjects = snapshot.melodyProjects.map { project ->
+                project.copy(
+                    score = project.score.mapMaterials { material ->
+                        when (material) {
+                            is MelodyMaterial.AppAudio -> material
+                            // 보내는 쪽이 파일로 바꾸지 못한 것이다. 남의 기기 주소라 쓸 수 없다.
+                            is MelodyMaterial.DeviceAudio -> material.disconnected()
+                            is MelodyMaterial.CopiedAudio -> if (material.migrationFile in available) material else material.disconnected()
+                        }
+                    },
+                )
+            },
         )
+    }
+
+    /**
+     * 꾸민 썸네일의 그림은 없어도 그 레이어만 빠지므로, [available] 에 없으면 옮길 파일에서 뺀다. 나머지는 빼지 않는다 —
+     * 음원이 사라진 것을 넘어가면 재생할 수 없는 곡이 들어온다.
+     */
+    fun withoutMissingEditImages(plan: MigrationPlan, available: Set<MigrationFile>): MigrationPlan {
+        val editImages = referencedBy(emptyList(), emptyList(), plan.audioMediaThumbnailEdits + plan.playlistThumbnailEdits)
+        val optional = editImages - referencedBy(plan.newAudioMedias, plan.newPlaylists)
+        return plan.copy(requiredFiles = plan.requiredFiles - (optional - available))
     }
 
     /** 받는 기기는 이 이름으로 파일을 만든다. 보내는 쪽이 준 이름이 디렉터리를 벗어나지 못하게 한다. */
     fun isSafeName(name: String): Boolean =
         name.isNotEmpty() && name != "." && name != ".." && name.none { it == '/' || it == '\\' || it == '\u0000' }
 }
+
+/** 함께 옮겨야 하는 파일. 앱의 곡과 기기 원본에는 없다. */
+internal val MelodyMaterial.migrationFile: MigrationFile?
+    get() = (this as? MelodyMaterial.CopiedAudio)?.let { MigrationFile(MigrationFileKind.MELODY_MATERIAL, it.fileNameWithExt) }

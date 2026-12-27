@@ -573,34 +573,51 @@ class ImportMigrationDataUseCaseTest {
     }
 
     @Test
-    fun `썸네일에 쓴 그림과 프로젝트의 음원은 받지 못해도 문서와 프로젝트를 들이고 없는 파일은 옮기지 않는다`() = runTest {
-        val project = MigrationMelodyProject(
-            name = "새 멜로디",
-            score = MelodyScore(layers = listOf("a.mp3", "b.mp3").map { MelodyAudioLayer.initial(MelodyMaterial.CopiedAudio(it, "녹음"), 1_000) }),
-            createdTimeMillis = 1, changedTimeMillis = 1, savedTimeMillis = null, audioMediaId = null,
+    fun `얹은 음원을 받지 못한 프로젝트는 그 레이어만 끊어 들이고, 다 가져온 것으로 알리지 않는다`() = runTest {
+        fun project(createdTime: Long, vararg materials: MelodyMaterial) = MigrationMelodyProject(
+            name = "멜로디 $createdTime",
+            score = MelodyScore(layers = materials.map { MelodyAudioLayer.initial(it, 1_000) }),
+            createdTimeMillis = createdTime, changedTimeMillis = 1, savedTimeMillis = null, audioMediaId = null,
         )
         fun material(name: String) = MigrationFile(MigrationFileKind.MELODY_MATERIAL, name)
+        val received = MelodyMaterial.CopiedAudio("a.mp3", "받은 것")
+        val failed = MelodyMaterial.CopiedAudio("b.mp3", "받다 실패한 것")
         val sent = export(
             audios = listOf(audio(101, "s1", "a.m4a")),
             files = listOf(entry("a.m4a"), MigrationFileEntry(material("a.mp3"), 10), MigrationFileEntry(material("b.mp3"), 10)),
         )
-        val repository = FakeRepository(
-            export = sent.copy(
-                snapshot = sent.snapshot.copy(
-                    melodyProjects = listOf(project),
-                    // 보내는 기기에 그림이 없어 목록에 오르지 않았다.
-                    audioMediaThumbnailEdits = listOf(MigrationThumbnailEdit(101, "{}", listOf("gone.webp"))),
-                ),
+        val export = sent.copy(
+            snapshot = sent.snapshot.copy(
+                melodyProjects = listOf(project(1, received, failed), project(2, MelodyMaterial.DeviceAudio("content://1", "읽지 못한 것")), project(3, received)),
+                // 보내는 기기에 그림이 없어 목록에 오르지 않았다.
+                audioMediaThumbnailEdits = listOf(MigrationThumbnailEdit(101, "{}", listOf("gone.webp"))),
             ),
-            target = emptyTarget,
-            unavailableFiles = setOf("b.mp3"),
         )
+        val repository = FakeRepository(export, emptyTarget, unavailableFiles = setOf("b.mp3"))
 
-        useCase(repository)(endpoint, "t", {}, ACCEPT).getOrThrow()
+        val summary = useCase(repository)(endpoint, "t", {}, ACCEPT).getOrThrow()
 
         val plan = repository.appliedPlan!!
-        assertEquals(listOf(project), plan.melodyProjects.map { it.project })
-        assertEquals(listOf(101), plan.audioMediaThumbnailEdits.map { it.targetId })
+        assertEquals(
+            listOf(project(1, received, failed.disconnected()), project(2, MelodyMaterial.DeviceAudio("", "읽지 못한 것")), project(3, received)),
+            plan.melodyProjects.map { it.project },
+        )
         assertEquals(setOf(MigrationFile(MigrationFileKind.AUDIO, "a.m4a"), material("a.mp3")), plan.requiredFiles)
+        assertEquals(
+            listOf(
+                MigrationFailure("멜로디 1", MigrationFailureReason.MELODY_MATERIAL_TRANSFER_FAILED),
+                MigrationFailure("멜로디 2", MigrationFailureReason.MELODY_MATERIAL_MISSING_ON_SENDER),
+            ),
+            summary.failures,
+        )
+
+        // 다시 시도하면 빠진 파일만 받아 끊긴 레이어를 잇는다.
+        val retryTarget = emptyTarget.copy(audioMedias = export.snapshot.audioMedias, melodyProjects = plan.melodyProjects.map { it.project })
+        val retry = FakeRepository(export, retryTarget)
+        val retrySummary = useCase(retry)(endpoint, "t", {}, ACCEPT).getOrThrow()
+
+        assertEquals(listOf("b.mp3"), retry.staged)
+        assertEquals(listOf(failed), retry.appliedPlan!!.melodyProjectFills.single().layers.map { it.material })
+        assertEquals(listOf("멜로디 2"), retrySummary.failures.map { it.audioMediaName })
     }
 }
