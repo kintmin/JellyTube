@@ -30,6 +30,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
+import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.presentation.component.core.dialog.ConfirmStyle
 import com.kintmin.presentation.component.core.dialog.JellyTubeConfirmDialog
 import com.kintmin.presentation.layout.SideColumnWidth
@@ -40,12 +41,17 @@ import org.koin.compose.viewmodel.koinViewModel
 private const val SINK_MILLIS = 600
 
 @Composable
-fun ArcadeRunScreen(navigateToBack: () -> Unit) {
+fun ArcadeRunScreen(navigateToBack: () -> Unit, navigateToLesson: (EarLesson) -> Unit) {
     val viewModel = koinViewModel<ArcadeRunViewModel>()
     val data by viewModel.uiState.collectAsState()
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.sendIntent(ArcadeRunIntent.OnPause) }
-    ArcadeRunScreen(navigateToBack = navigateToBack, data = data, sendIntent = viewModel::sendIntent)
+    ArcadeRunScreen(
+        navigateToBack = navigateToBack,
+        navigateToLesson = navigateToLesson,
+        data = data,
+        sendIntent = viewModel::sendIntent,
+    )
     JellyTubeConfirmDialog(
         // 나가는 화면도 가려진 것으로 쳐서 멈추므로, 보이는 동안에만 묻는다.
         showDialog = data.isPaused && lifecycleState.isAtLeast(Lifecycle.State.STARTED),
@@ -65,6 +71,7 @@ fun ArcadeRunScreen(navigateToBack: () -> Unit) {
 @Composable
 fun ArcadeRunScreen(
     navigateToBack: () -> Unit,
+    navigateToLesson: (EarLesson) -> Unit,
     data: ArcadeRunUiState,
     sendIntent: (ArcadeRunIntent) -> Unit,
 ) {
@@ -107,7 +114,7 @@ fun ArcadeRunScreen(
             )
         }
         when {
-            data.phase == Phase.OVER -> ArcadeResultView(modifier = contentModifier, data = data)
+            data.phase == Phase.OVER -> ArcadeResultView(modifier = contentModifier, data = data, onClickPractice = navigateToLesson)
             isLandscapeWindow() -> Row(modifier = contentModifier) {
                 stage(Modifier.width(SideColumnWidth).fillMaxHeight())
                 Box(modifier = Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) { choices() }
@@ -125,6 +132,11 @@ fun ArcadeRunScreen(
 @Composable
 private fun ArcadeRunScreenPreview() {
     JellyTubeTheme {
-        ArcadeRunScreen(navigateToBack = {}, data = ArcadeRunUiState.of(game = null).copy(phase = Phase.ASKING), sendIntent = {})
+        ArcadeRunScreen(
+            navigateToBack = {},
+            navigateToLesson = {},
+            data = ArcadeRunUiState.of(game = null).copy(phase = Phase.ASKING),
+            sendIntent = {},
+        )
     }
 }

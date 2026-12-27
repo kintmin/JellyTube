@@ -5,6 +5,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptions
 import androidx.navigation.compose.composable
 import com.kintmin.domain.ear_training.model.ArcadeGame
+import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.presentation.ui.ear_training.arcade_run.ArcadeRunScreen
 import kotlinx.serialization.Serializable
 
@@ -17,8 +18,8 @@ data class ArcadeRunScreenRoute(val gameName: String? = null) {
 fun NavController.navigateToArcadeRunScreen(game: ArcadeGame?, navOptions: NavOptions) =
     navigate(ArcadeRunScreenRoute(game?.name), navOptions)
 
-fun NavGraphBuilder.arcadeRunScreen(navigateToBack: () -> Unit) {
+fun NavGraphBuilder.arcadeRunScreen(navigateToBack: () -> Unit, navigateToLesson: (EarLesson) -> Unit) {
     composable<ArcadeRunScreenRoute> {
-        ArcadeRunScreen(navigateToBack = navigateToBack)
+        ArcadeRunScreen(navigateToBack = navigateToBack, navigateToLesson = navigateToLesson)
     }
 }

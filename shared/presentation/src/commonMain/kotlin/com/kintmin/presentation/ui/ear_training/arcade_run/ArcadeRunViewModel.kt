@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
@@ -113,7 +114,7 @@ class ArcadeRunViewModel(
             chosen = names[chosen],
             elapsedMillis = askedAt.elapsedNow().inWholeMilliseconds,
         )
-        viewModelScope.launch(NonCancellable) { recordAnsweredQuestionUseCase(answered) }
+        viewModelScope.launch { withContext(NonCancellable) { recordAnsweredQuestionUseCase(answered) } }
     }
 
     private fun listenAgain() {

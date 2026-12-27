@@ -484,6 +484,9 @@ fun MainNavHost(
         )
         arcadeRunScreen(
             navigateToBack = { navController.popBackStack() },
+            navigateToLesson = { lesson ->
+                navController.navigateToLessonScreen(lesson, isDaily = false, singleTopRestoring)
+            },
         )
         trainingScreen(
             navigateToBack = { navController.popBackStack() },

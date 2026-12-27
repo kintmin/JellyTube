@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.ear_training.arcade_run
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.ear_training.model.AnsweredQuestion
 import com.kintmin.domain.ear_training.model.AnsweredSession
@@ -25,6 +26,8 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -200,6 +203,20 @@ class ArcadeRunViewModelTest {
     }
 
     @Test
+    fun `저장하는 사이에 화면을 나가도 답한 것이 남는다`() = runTest(dispatcher) {
+        repository.savingMillis = 100
+        val viewModel = viewModel()
+        listenThrough()
+        viewModel.answer(isCorrect = true)
+        assertTrue("아직 저장하고 있다", repository.answered.isEmpty())
+
+        viewModel.viewModelScope.cancel()
+        advanceUntilIdle()
+
+        assertEquals(1, repository.answered.size)
+    }
+
+    @Test
     fun `소개와 풀이가 울리는 동안 누른 것은 답이 되지 않는다`() = runTest(dispatcher) {
         val viewModel = viewModel()
         viewModel.answer(isCorrect = true)
@@ -361,9 +378,11 @@ class ArcadeRunViewModelTest {
     private class FakeAnsweredQuestionRepository : AnsweredQuestionRepository {
         val answered: List<AnsweredQuestion> get() = questions.value
         var sessions: List<AnsweredSession> = emptyList()
+        var savingMillis = 0L
         private val questions = MutableStateFlow(emptyList<AnsweredQuestion>())
 
         override suspend fun insert(question: AnsweredQuestion): Result<Unit> {
+            delay(savingMillis)
             questions.update { it + question }
             return Result.success(Unit)
         }

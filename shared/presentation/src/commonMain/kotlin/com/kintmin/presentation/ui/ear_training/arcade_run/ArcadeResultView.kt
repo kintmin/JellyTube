@@ -1,11 +1,13 @@
 package com.kintmin.presentation.ui.ear_training.arcade_run
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -24,6 +26,7 @@ import com.kintmin.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.domain.ear_training.model.ArcadeGame
+import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.presentation.component.core.BottomActionBar
 import com.kintmin.presentation.component.core.BottomActionBarDefaults
@@ -35,17 +38,17 @@ private val CARD_MAX_WIDTH = 480.dp
 
 /** 판이 끝난 뒤. 어디까지 내려갔는지, 바다 생물이 얼마나 자랐는지, 마지막으로 무엇을 틀렸는지 보여 준다. */
 @Composable
-internal fun ArcadeResultView(data: ArcadeRunUiState, modifier: Modifier = Modifier) {
+internal fun ArcadeResultView(data: ArcadeRunUiState, onClickPractice: (EarLesson) -> Unit, modifier: Modifier = Modifier) {
     val contentModifier = modifier.padding(horizontal = screenHorizontalMargin)
     if (isLandscapeWindow()) {
         Row(modifier = contentModifier, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             ResultColumn(modifier = Modifier.weight(1f)) { ReachedDepth(data = data) }
-            ResultColumn(modifier = Modifier.weight(1f)) { ResultCards(data) }
+            ResultColumn(modifier = Modifier.weight(1f)) { ResultCards(data, onClickPractice) }
         }
     } else {
         ResultColumn(modifier = contentModifier) {
             ReachedDepth(modifier = Modifier.padding(bottom = 20.dp), data = data)
-            ResultCards(data)
+            ResultCards(data, onClickPractice)
         }
     }
 }
@@ -61,14 +64,14 @@ private fun ResultColumn(modifier: Modifier = Modifier, content: @Composable () 
 }
 
 @Composable
-private fun ResultCards(data: ArcadeRunUiState) {
+private fun ResultCards(data: ArcadeRunUiState, onClickPractice: (EarLesson) -> Unit) {
     val cardModifier = Modifier.widthIn(max = CARD_MAX_WIDTH).fillMaxWidth()
     val previous = data.previousGrowth
     val growth = data.growth
     if (previous != null && growth != null && growth != previous) {
         ArcadeGrowthCard(modifier = cardModifier, previous = previous, growth = growth)
     }
-    data.chosen?.let { LastMissCard(modifier = cardModifier, data = data, chosen = it) }
+    data.chosen?.let { LastMissCard(modifier = cardModifier, data = data, chosen = it, onClickPractice = onClickPractice) }
 }
 
 @Composable
@@ -84,7 +87,12 @@ private fun ReachedDepth(data: ArcadeRunUiState, modifier: Modifier = Modifier) 
 }
 
 @Composable
-private fun LastMissCard(data: ArcadeRunUiState, chosen: Int, modifier: Modifier = Modifier) {
+private fun LastMissCard(
+    data: ArcadeRunUiState,
+    chosen: Int,
+    onClickPractice: (EarLesson) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = JellyTubeTheme.colors
     Surface(
         modifier = modifier,
@@ -104,6 +112,14 @@ private fun LastMissCard(data: ArcadeRunUiState, chosen: Int, modifier: Modifier
                 text = "정답: ${data.question.labelOf(data.question.answerIndex)}\n고른 답: ${data.question.labelOf(chosen)}",
                 style = MaterialTheme.typography.bodyLarge,
             )
+            OutlinedButton(
+                modifier = Modifier.padding(top = 12.dp).fillMaxWidth().heightIn(min = 48.dp),
+                colors = JellyTubeButtonColors.secondary(),
+                border = BorderStroke(1.dp, colors.overlayContentMuted),
+                onClick = { onClickPractice(data.stage.lesson) },
+            ) {
+                Text("이 소리 연습하기")
+            }
         }
     }
 }
@@ -123,6 +139,7 @@ internal fun ArcadeResultActionBar(onClickLeave: () -> Unit, onClickRestart: () 
             modifier = Modifier.padding(end = 8.dp).height(BottomActionBarDefaults.buttonHeight),
             shape = BottomActionBarDefaults.buttonShape,
             colors = JellyTubeButtonColors.secondary(),
+            border = BorderStroke(1.dp, JellyTubeTheme.colors.overlayContentMuted),
             onClick = onClickLeave,
         ) {
             Text(text = "나가기", maxLines = 1)
@@ -138,6 +155,7 @@ private fun ArcadeResultViewPreview() {
         ArcadeResultView(
             data = ArcadeRunUiState.of(ArcadeGame.INTERVAL, hitCount = 12, missCount = 3)
                 .copy(chosen = 0, previousGrowth = SeaCreatureGrowth(lengthMillimeters = 61)),
+            onClickPractice = {},
         )
     }
 }
@@ -145,7 +163,7 @@ private fun ArcadeResultViewPreview() {
 @Preview
 @Composable
 private fun ResultCardsPreview() {
-    JellyTubeTheme { ResultColumn { ResultCards(ArcadeRunUiState.of(ArcadeGame.INTERVAL).copy(chosen = 0)) } }
+    JellyTubeTheme { ResultColumn { ResultCards(ArcadeRunUiState.of(ArcadeGame.INTERVAL).copy(chosen = 0), onClickPractice = {}) } }
 }
 
 @Preview
@@ -157,7 +175,7 @@ private fun ReachedDepthPreview() {
 @Preview
 @Composable
 private fun LastMissCardPreview() {
-    JellyTubeTheme { LastMissCard(data = ArcadeRunUiState.of(ArcadeGame.INTERVAL), chosen = 0) }
+    JellyTubeTheme { LastMissCard(data = ArcadeRunUiState.of(ArcadeGame.INTERVAL), chosen = 0, onClickPractice = {}) }
 }
 
 @Preview
