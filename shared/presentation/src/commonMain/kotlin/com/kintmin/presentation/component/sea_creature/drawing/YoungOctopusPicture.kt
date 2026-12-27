@@ -42,18 +42,21 @@ private val WEB = pointsOf(-24f, 10f, -32f, 24f, -22f, 34f, -8f, 38f, 6f, 38f, 2
 private val HEAD = pointsOf(
     -27f, -8f, -29f, 4f, -25f, 16f, -13f, 25f, 0f, 27f, 14f, 25f, 26f, 16f, 29f, 4f, 26f, -8f, 12f, -16f, -13f, -16f,
 )
-private val MOUTH = pointsOf(-5f, 9f, 0f, 11.6f, 5f, 9f)
 
 /** 색소 세포의 자리(반지름 1 인 원 안)와 크기. */
-private val FRECKLES = Random(21).let { random ->
-    List(64) { polar(random.nextFloat() * TAU, sqrt(random.nextFloat()) * .92f) to random.nextFloat() }
+private val FRECKLES = freckles(seed = 21, count = 64)
+private val HEAD_FRECKLES = freckles(seed = 4, count = 22)
+
+private fun freckles(seed: Int, count: Int) = Random(seed).let { random ->
+    List(count) { polar(random.nextFloat() * TAU, sqrt(random.nextFloat()) * .92f) to random.nextFloat() }
 }
 
-/** 붉은 기가 천천히 도는 살갗. */
+/** 붉은 기가 천천히 도는 살갗. [low] 는 머리 아래쪽 빛이고, 팔이 이 빛에서 시작해야 머리에서 뻗어 나온 것으로 보인다. */
 private class Skin(blush: Float) {
     val base = lerp(Color(0xFFE4683F), Color(0xFFD2475A), blush)
     val dark = lerp(Color(0xFFA63D2C), Color(0xFF8E2848), blush)
     val pale = lerp(Color(0xFFFFB287), Color(0xFFFF9FA8), blush)
+    val low = lerp(base, dark, .3f)
 }
 
 /** 어린 문어. 팔 여덟이 저마다 따로 꿈틀거리고, 숨 쉬는 대로 몸이 부풀며 살갗의 빛이 바뀐다. */
@@ -66,13 +69,13 @@ internal val YoungOctopusPicture = SeaCreaturePicture(Rect(-112f, -86f, 112f, 10
         }
         fill(WEB, skin.dark, alpha = .95f)
         mantle(t, skin)
-        fill(HEAD, Brush.verticalGradient(listOf(skin.base, lerp(skin.base, skin.dark, .35f)), -16f, 27f))
+        fill(HEAD, Brush.verticalGradient(listOf(skin.base, skin.low), -16f, 18f))
+        colorCells(HEAD_FRECKLES, Offset(0f, 9f), Offset(19f, 13f), t, skin)
         eyes(t, skin)
         NEAR_ARMS.forEachIndexed { index, arm ->
             val tip = lerp(skin.base, skin.pale, .34f)
-            arm(middleOf(arm, index + FAR_ARMS.size, t), 7.2f, arm.curl.sign, skin.base, tip, skin.pale, Color(0xFFFFE0CC), 1f)
+            arm(middleOf(arm, index + FAR_ARMS.size, t), 7.2f, arm.curl.sign, skin.low, tip, skin.pale, Color(0xFFFFE0CC), 1f)
         }
-        line(MOUTH, skin.dark, width = 1.3f, alpha = .75f)
     }
 }
 
@@ -131,17 +134,21 @@ private fun SeaPen.mantle(t: Float, skin: Skin) {
             radius = 70f,
         )
         fill(shape, light)
-        // 색소 세포가 커졌다 작아졌다 하며 물결처럼 번진다.
-        for ((at, size) in FRECKLES) {
-            val swell = .5f + .5f * sin(t * 1.6f - at.y * 3 + size * 5)
-            dot(Offset(at.x * width, at.y * height) * .84f, .5f + size * 1.2f + swell * 1.1f, skin.dark, alpha = .4f)
-        }
+        colorCells(FRECKLES, Offset.Zero, Offset(width, height) * .84f, t, skin)
         val shine = points(28) {
             val angle = if (it < 14) -2.3f + it / 13f * 1.5f else -.8f - (it - 14) / 13f * 1.5f
             val inset = if (it < 14) .76f else .63f
             Offset(4 + cos(angle) * width * inset, sin(angle) * height * inset)
         }
         fill(shine, Color(0xFFFFF1E6), alpha = .24f)
+    }
+}
+
+/** 색소 세포가 커졌다 작아졌다 하며 물결처럼 번진다. */
+private fun SeaPen.colorCells(cells: List<Pair<Offset, Float>>, center: Offset, reach: Offset, t: Float, skin: Skin) {
+    for ((at, size) in cells) {
+        val swell = .5f + .5f * sin(t * 1.6f - at.y * 3 + size * 5)
+        dot(center + Offset(at.x * reach.x, at.y * reach.y), .5f + size * 1.2f + swell * 1.1f, skin.dark, alpha = .4f)
     }
 }
 

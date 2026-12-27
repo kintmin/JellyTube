@@ -13,7 +13,7 @@ private val SWIM = SwimmingWave(period = 2.1f, waves = .92f, base = 1.4f, wideni
 private val BODY = SpineBody(
     pointsOf(
         13f, -1.6f, 22f, -3.6f, 36f, -5.8f, 54f, -9.2f, 74f, -12.8f, 94f, -15.8f, 114f, -18f, 134f, -19.4f, 152f, -19.6f, 167f, -18.6f,
-        180f, -16.6f, 189f, -13.6f, 195f, -9.8f, 198.6f, -5.4f, 201.4f, -1.4f, 201.6f, 2.4f, 197.6f, 7f, 190f, 11.4f, 179f, 15.2f,
+        180f, -16.6f, 189f, -13.6f, 195f, -9.8f, 198.4f, -5.8f, 200.4f, -2.2f, 202.4f, 1.6f, 199f, 6.8f, 190f, 11.4f, 179f, 15.2f,
         164f, 18f, 146f, 19.2f, 128f, 18.4f, 110f, 16.4f, 90f, 13.4f, 70f, 10f, 52f, 7f, 36f, 4.8f, 22f, 3.6f, 13f, 1.6f,
     ),
     yaw = -.46f,
@@ -27,7 +27,9 @@ private val TAIL = pointsOf(
     30f, -4.6f, 20f, -8.4f, 10f, -11.4f, 1f, -10.8f, -4f, -5.6f, -5.4f, 0f, -4f, 5.6f, 1f, 10.8f, 10f, 11.4f, 20f, 8.4f, 30f, 4.6f,
 )
 private val SPINY_FIN = pointsOf(146f, -18f, 141f, -27f, 138f, -26.4f, 134f, -18f)
-private val MOUTH = pointsOf(202f, 1.2f, 197f, 3.6f, 190f, 5.6f, 183f, 5.4f, 177.6f, 2.6f)
+/** 위를 향해 넓게 갈라진 입. 앞끝에서 눈 아래까지 비스듬히 내려온다. */
+private val MOUTH = pointsOf(200.8f, -.7f, 195f, 0f, 188.6f, 1.2f, 182f, 3f, 178f, 5.8f)
+private val LOWER_LIP = pointsOf(200.8f, .3f, 195f, 1f, 188.8f, 2.3f, 182.6f, 4.2f, 179.2f, 6.4f)
 private val GILL = pointsOf(167f, -8f, 162f, -1f, 161f, 7f, 165f, 14f)
 private val MOTTLES = speckles(seed = 9, count = 60, x = 34f..186f, v = -.95f..0.2f, largest = 2.4f)
 
@@ -97,7 +99,8 @@ private fun SeaPen.hummingLights(body: SpineBody.Pose, t: Float) {
 
 private fun SeaPen.head(body: SpineBody.Pose) {
     val dark = Color(0xFF2A1C2C)
-    line(body.shape(MOUTH), dark, width = 1.3f, alpha = .85f)
+    line(body.shape(LOWER_LIP), Color(0xFFF3DDAA), width = 1.2f, alpha = .5f)
+    line(body.shape(MOUTH), dark, width = .7f, alpha = .75f)
     line(body.shape(GILL), dark, width = 1f, alpha = .45f)
     fishEye(body.at(182f, -10.4f), radius = 4.4f, rim = Color(0xFF43303D), iris = Color(0xFF8F7053))
 }
