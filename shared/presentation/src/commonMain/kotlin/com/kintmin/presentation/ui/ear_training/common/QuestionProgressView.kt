@@ -12,9 +12,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kintmin.designsystem.component.ProgressBar
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
-import com.kintmin.presentation.component.core.ProgressBar
 
 /** 문제 수를 정해 두고 푸는 화면에서 어디까지 왔는지. [hitCount] 가 null 이면 맞힌 수를 알리지 않는다. */
 @Composable

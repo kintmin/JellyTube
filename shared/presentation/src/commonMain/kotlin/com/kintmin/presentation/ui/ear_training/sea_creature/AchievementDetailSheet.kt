@@ -22,13 +22,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kintmin.designsystem.component.ProgressBar
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.ear_training.model.Achievement
 import com.kintmin.domain.ear_training.model.AchievementStatus
 import com.kintmin.domain.ear_training.model.Badge
 import com.kintmin.domain.ear_training.model.BadgeGoal
 import com.kintmin.presentation.component.core.JellyTubeBottomSheet
-import com.kintmin.presentation.component.core.ProgressBar
 import com.kintmin.presentation.component.core.keepScrollInsideSheet
 import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.ui.ear_training.common.AchievementMedal

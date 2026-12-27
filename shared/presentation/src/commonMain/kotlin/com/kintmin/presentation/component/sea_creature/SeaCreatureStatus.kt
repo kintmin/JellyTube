@@ -14,9 +14,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.component.JellyTubeProgressIndicatorDefaults
+import com.kintmin.designsystem.component.ProgressBar
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
-import com.kintmin.presentation.component.core.ProgressBar
 import com.kintmin.presentation.extension.lengthText
 import com.kintmin.presentation.extension.text
 
