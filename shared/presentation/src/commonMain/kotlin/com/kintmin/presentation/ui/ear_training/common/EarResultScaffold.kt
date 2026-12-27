@@ -109,7 +109,7 @@ private fun EarResultScaffoldPreview() {
         EarResultScaffold(
             growth = SeaCreatureGrowth(140),
             bottomBar = { ResultActionBar(secondaryText = "한 번 더", onClickSecondary = {}, primaryText = "마치기", onClickPrimary = {}) },
-            content = { modifier -> GrownLengthView(modifier = modifier, previous = SeaCreatureGrowth(73), growth = SeaCreatureGrowth(140)) },
+            content = { modifier -> GrownLengthView(SeaCreatureGrowth(73), SeaCreatureGrowth(140), modifier) },
         )
     }
 }

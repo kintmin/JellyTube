@@ -47,8 +47,16 @@ import com.kintmin.presentation.ui.ear_training.bass_line_test.navigation.bassLi
 import com.kintmin.presentation.ui.ear_training.bass_line_test.navigation.navigateToBassLineTestScreen
 import com.kintmin.presentation.ui.ear_training.cadence_test.navigation.cadenceTestScreen
 import com.kintmin.presentation.ui.ear_training.cadence_test.navigation.navigateToCadenceTestScreen
+import com.kintmin.presentation.ui.ear_training.choice_exam_run.navigation.choiceExamRunScreen
+import com.kintmin.presentation.ui.ear_training.choice_exam_run.navigation.navigateToChoiceExamRunScreen
 import com.kintmin.presentation.ui.ear_training.chord_kind_test.navigation.chordKindTestScreen
 import com.kintmin.presentation.ui.ear_training.chord_kind_test.navigation.navigateToChordKindTestScreen
+import com.kintmin.presentation.ui.ear_training.custom_practice_edit.navigation.customPracticeEditScreen
+import com.kintmin.presentation.ui.ear_training.custom_practice_edit.navigation.navigateToCustomPracticeEditScreen
+import com.kintmin.presentation.ui.ear_training.custom_practice_run.navigation.customPracticeRunScreen
+import com.kintmin.presentation.ui.ear_training.custom_practice_run.navigation.navigateToCustomPracticeRunScreen
+import com.kintmin.presentation.ui.ear_training.ear_statistics.navigation.earStatisticsScreen
+import com.kintmin.presentation.ui.ear_training.ear_statistics.navigation.navigateToEarStatisticsScreen
 import com.kintmin.presentation.ui.ear_training.interval_test.navigation.intervalTestScreen
 import com.kintmin.presentation.ui.ear_training.interval_test.navigation.navigateToIntervalTestScreen
 import com.kintmin.presentation.ui.ear_training.melody_chord_test.navigation.melodyChordTestScreen
@@ -63,6 +71,8 @@ import com.kintmin.presentation.ui.ear_training.navigation.earTrainingScreen
 import com.kintmin.presentation.ui.ear_training.navigation.navigateToEarTrainingScreen
 import com.kintmin.presentation.ui.ear_training.pitch_test.navigation.navigateToPitchTestScreen
 import com.kintmin.presentation.ui.ear_training.pitch_test.navigation.pitchTestScreen
+import com.kintmin.presentation.ui.ear_training.practice_room.navigation.navigateToPracticeRoomScreen
+import com.kintmin.presentation.ui.ear_training.practice_room.navigation.practiceRoomScreen
 import com.kintmin.presentation.ui.ear_training.progression_test.navigation.navigateToProgressionTestScreen
 import com.kintmin.presentation.ui.ear_training.progression_test.navigation.progressionTestScreen
 import com.kintmin.presentation.ui.ear_training.rhythm_test.navigation.navigateToRhythmTestScreen
@@ -496,6 +506,9 @@ fun MainNavHost(
             navigateToWrongAnswerNote = {
                 navController.navigateToWrongAnswerNoteScreen(singleTopRestoring)
             },
+            navigateToPracticeRoom = {
+                navController.navigateToPracticeRoomScreen(singleTopRestoring)
+            },
             navigateToLesson = { lesson ->
                 navController.navigateToLessonScreen(lesson, isDaily = false, singleTopRestoring)
             },
@@ -516,6 +529,33 @@ fun MainNavHost(
             navigateToRun = { task ->
                 navController.navigateToTrainingRunScreen(task, isDaily = false, singleTopRestoring)
             },
+        )
+        practiceRoomScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToPracticeRun = { createdAtMillis ->
+                navController.navigateToCustomPracticeRunScreen(createdAtMillis, singleTopRestoring)
+            },
+            navigateToPracticeEdit = { createdAtMillis ->
+                navController.navigateToCustomPracticeEditScreen(createdAtMillis, singleTopRestoring)
+            },
+            navigateToExam = { stage ->
+                navController.navigateToChoiceExamRunScreen(stage, singleTopRestoring)
+            },
+            navigateToStatistics = {
+                navController.navigateToEarStatisticsScreen(singleTopRestoring)
+            },
+        )
+        customPracticeEditScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        customPracticeRunScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        choiceExamRunScreen(
+            navigateToBack = { navController.popBackStack() },
+        )
+        earStatisticsScreen(
+            navigateToBack = { navController.popBackStack() },
         )
         trainingRunScreen(
             navigateToBack = { navController.popBackStack() },

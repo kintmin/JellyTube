@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +37,7 @@ import com.kintmin.presentation.component.core.list.ActionRow
 import com.kintmin.presentation.component.core.list.ActionRowNavigateIcon
 import com.kintmin.presentation.component.core.list.SectionHeader
 import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
+import com.kintmin.presentation.ui.ear_training.practice_room.PRACTICE_ROOM_NAME
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -43,6 +45,7 @@ fun TrainingScreen(
     navigateToBack: () -> Unit,
     navigateToDailyTask: (TrainingTask) -> Unit,
     navigateToWrongAnswerNote: () -> Unit,
+    navigateToPracticeRoom: () -> Unit,
     navigateToLesson: (EarLesson) -> Unit,
 ) {
     val viewModel = koinViewModel<TrainingViewModel>()
@@ -52,6 +55,7 @@ fun TrainingScreen(
         navigateToBack = navigateToBack,
         navigateToDailyTask = navigateToDailyTask,
         navigateToWrongAnswerNote = navigateToWrongAnswerNote,
+        navigateToPracticeRoom = navigateToPracticeRoom,
         navigateToLesson = navigateToLesson,
         data = data,
     )
@@ -62,6 +66,7 @@ fun TrainingScreen(
     navigateToBack: () -> Unit,
     navigateToDailyTask: (TrainingTask) -> Unit,
     navigateToWrongAnswerNote: () -> Unit,
+    navigateToPracticeRoom: () -> Unit,
     navigateToLesson: (EarLesson) -> Unit,
     data: TrainingUiState,
 ) {
@@ -87,6 +92,15 @@ fun TrainingScreen(
                     title = "오답노트",
                     description = training.confusedPairs.size.let { if (it == 0) "비어 있습니다" else "헷갈린 짝 ${it}개" },
                     onClick = navigateToWrongAnswerNote,
+                    trailing = { ActionRowNavigateIcon(contentDescription = null) },
+                )
+            }
+            item(key = "room") {
+                ActionRow(
+                    icon = Icons.Rounded.Piano,
+                    title = PRACTICE_ROOM_NAME,
+                    description = "연습을 직접 만들고, 시험을 보고, 통계를 봅니다",
+                    onClick = navigateToPracticeRoom,
                     trailing = { ActionRowNavigateIcon(contentDescription = null) },
                 )
             }
@@ -155,6 +169,7 @@ private fun TrainingScreenPreview() {
             navigateToBack = {},
             navigateToDailyTask = {},
             navigateToWrongAnswerNote = {},
+            navigateToPracticeRoom = {},
             navigateToLesson = {},
             data = TrainingUiState(
                 Training(

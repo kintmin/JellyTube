@@ -57,7 +57,9 @@ internal fun PitchTest.guideIn(tonality: Tonality): String =
 
 /** 으뜸음을 듣고 건반에서 계이름을 고르는 법. */
 internal val Tonality.keyboardGuide: String
-    get() {
-        val leading = if (this == Tonality.MINOR) "\n단조의 으뜸음은 라입니다. 솔은 그대로도, 반음 올린 솔♯으로도 나옵니다." else ""
-        return "${tonicName}의 높이는 문제마다 바뀝니다. 건반의 ${tonicName}를 방금 들은 ${tonicName}로 생각하고 고르세요.$leading"
-    }
+    get() = tonicGuide +
+        if (this == Tonality.MINOR) "\n단조의 으뜸음은 라입니다. 솔은 그대로도, 반음 올린 솔♯으로도 나옵니다." else ""
+
+/** 문제마다 높이가 다른 으뜸음을 건반의 한 자리에 두고 듣는 법. */
+internal val Tonality.tonicGuide: String
+    get() = "${tonicName}의 높이는 문제마다 바뀝니다. 건반의 ${tonicName}를 방금 들은 ${tonicName}로 생각하고 고르세요."

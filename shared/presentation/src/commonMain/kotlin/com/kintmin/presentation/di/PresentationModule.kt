@@ -21,7 +21,11 @@ import com.kintmin.presentation.ui.ear_training.arcade.ArcadeViewModel
 import com.kintmin.presentation.ui.ear_training.arcade_run.ArcadeRunViewModel
 import com.kintmin.presentation.ui.ear_training.bass_line_test.BassLineTestViewModel
 import com.kintmin.presentation.ui.ear_training.cadence_test.CadenceTestViewModel
+import com.kintmin.presentation.ui.ear_training.choice_exam_run.ChoiceExamRunViewModel
 import com.kintmin.presentation.ui.ear_training.chord_kind_test.ChordKindTestViewModel
+import com.kintmin.presentation.ui.ear_training.custom_practice_edit.CustomPracticeEditViewModel
+import com.kintmin.presentation.ui.ear_training.custom_practice_run.CustomPracticeRunViewModel
+import com.kintmin.presentation.ui.ear_training.ear_statistics.EarStatisticsViewModel
 import com.kintmin.presentation.ui.ear_training.interval_test.IntervalTestViewModel
 import com.kintmin.presentation.ui.ear_training.lesson.LessonViewModel
 import com.kintmin.presentation.ui.ear_training.melody_chord_test.MelodyChordTestViewModel
@@ -29,6 +33,7 @@ import com.kintmin.presentation.ui.ear_training.melody_dictation_test.MelodyDict
 import com.kintmin.presentation.ui.ear_training.melody_variation_test.MelodyVariationTestViewModel
 import com.kintmin.presentation.ui.ear_training.meter_test.MeterTestViewModel
 import com.kintmin.presentation.ui.ear_training.pitch_test.PitchTestViewModel
+import com.kintmin.presentation.ui.ear_training.practice_room.PracticeRoomViewModel
 import com.kintmin.presentation.ui.ear_training.progression_test.ProgressionTestViewModel
 import com.kintmin.presentation.ui.ear_training.rhythm_test.RhythmTestViewModel
 import com.kintmin.presentation.ui.ear_training.sea_creature.SeaCreatureViewModel
@@ -156,6 +161,11 @@ val presentationModule: Module = module {
     viewModelOf(::LessonViewModel)
     viewModelOf(::WrongAnswerNoteViewModel)
     viewModelOf(::TrainingRunViewModel)
+    viewModelOf(::PracticeRoomViewModel)
+    viewModelOf(::CustomPracticeEditViewModel)
+    viewModelOf(::CustomPracticeRunViewModel)
+    viewModelOf(::ChoiceExamRunViewModel)
+    viewModelOf(::EarStatisticsViewModel)
     viewModelOf(::PitchTestViewModel)
     viewModelOf(::IntervalTestViewModel)
     viewModelOf(::ChordKindTestViewModel)

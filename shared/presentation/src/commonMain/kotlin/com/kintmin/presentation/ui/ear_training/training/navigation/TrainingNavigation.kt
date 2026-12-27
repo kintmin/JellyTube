@@ -18,6 +18,7 @@ fun NavGraphBuilder.trainingScreen(
     navigateToBack: () -> Unit,
     navigateToDailyTask: (TrainingTask) -> Unit,
     navigateToWrongAnswerNote: () -> Unit,
+    navigateToPracticeRoom: () -> Unit,
     navigateToLesson: (EarLesson) -> Unit,
 ) {
     composable<TrainingScreenRoute> {
@@ -25,6 +26,7 @@ fun NavGraphBuilder.trainingScreen(
             navigateToBack = navigateToBack,
             navigateToDailyTask = navigateToDailyTask,
             navigateToWrongAnswerNote = navigateToWrongAnswerNote,
+            navigateToPracticeRoom = navigateToPracticeRoom,
             navigateToLesson = navigateToLesson,
         )
     }
