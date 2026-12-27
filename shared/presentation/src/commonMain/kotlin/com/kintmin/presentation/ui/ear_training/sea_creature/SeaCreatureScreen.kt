@@ -16,6 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -61,11 +65,13 @@ fun SeaCreatureScreen(navigateToBack: () -> Unit) {
 fun SeaCreatureScreen(navigateToBack: () -> Unit, data: SeaCreatureUiState) {
     var openedCreature by rememberSaveable { mutableStateOf<SeaCreature?>(null) }
     var openedAchievement by rememberSaveable { mutableStateOf<Achievement?>(null) }
+    var isSharing by rememberSaveable { mutableStateOf(false) }
     val isSideBySide = isLandscapeWindow()
     val scrim = JellyTubeTheme.colors.overlayScrim
     val scrollState = rememberScrollState()
     val (windowWidth, windowHeight) = with(LocalDensity.current) { windowSize().run { width.toDp() to height.toDp() } }
     val shelf = @Composable { AchievementShelfView(achievements = data.achievements, onClickAchievement = { openedAchievement = it }) }
+    val shareAction = @Composable { ShareIconButton(enabled = data.achievements != null, onClick = { isSharing = true }) }
     val collection = @Composable { bottomPadding: PaddingValues ->
         SeaCreatureCollectionView(
             growth = data.growth,
@@ -77,7 +83,7 @@ fun SeaCreatureScreen(navigateToBack: () -> Unit, data: SeaCreatureUiState) {
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        topBar = { if (!isSideBySide) SeaTopAppBar(scrollState = scrollState, onClickBack = navigateToBack) },
+        topBar = { if (!isSideBySide) SeaTopAppBar(scrollState = scrollState, onClickBack = navigateToBack, action = shareAction) },
     ) { innerPadding ->
         val bottomPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding())
         if (isSideBySide) {
@@ -90,8 +96,10 @@ fun SeaCreatureScreen(navigateToBack: () -> Unit, data: SeaCreatureUiState) {
                     isTouchable = true,
                 )
                 DetailTopAppBar(
+                    modifier = Modifier.width(windowWidth / 2),
                     title = SCREEN_TITLE,
                     onClickBack = navigateToBack,
+                    actions = { shareAction() },
                     colors = JellyTubeTopAppBarDefaults.colors(containerColor = Color.Transparent),
                 )
                 Column(
@@ -135,19 +143,28 @@ fun SeaCreatureScreen(navigateToBack: () -> Unit, data: SeaCreatureUiState) {
     if (achievements != null && achievement != null) {
         AchievementDetailSheet(achievement = achievement, achievements = achievements, onDismissRequest = { openedAchievement = null })
     }
+    if (achievements != null && isSharing) {
+        SeaCreatureShareSheet(growth = data.growth, achievements = achievements, onDismissRequest = { isSharing = false })
+    }
 }
 
 private const val SCREEN_TITLE = "바다 생물"
 
 /** 맨 위에서는 바다가 비치고, 내릴수록 바탕이 차오른다. */
 @Composable
-private fun SeaTopAppBar(scrollState: ScrollState, onClickBack: () -> Unit) {
+private fun SeaTopAppBar(scrollState: ScrollState, onClickBack: () -> Unit, action: @Composable () -> Unit) {
     val progress = with(LocalDensity.current) { EaseIn.transform((scrollState.value / 280.dp.toPx()).coerceAtMost(1f)) }
     DetailTopAppBar(
         title = SCREEN_TITLE,
         onClickBack = onClickBack,
+        actions = { action() },
         colors = JellyTubeTopAppBarDefaults.colors(containerColor = MaterialTheme.colorScheme.background.copy(alpha = progress)),
     )
+}
+
+@Composable
+private fun ShareIconButton(enabled: Boolean, onClick: () -> Unit) {
+    IconButton(enabled = enabled, onClick = onClick) { Icon(imageVector = Icons.Rounded.Share, contentDescription = "공유하기") }
 }
 
 /** 물 위에 얹는 글이라 포인트 색도 흰색으로 둔다. 물빛이 포인트 색과 비슷해 글자가 묻힌다. */
@@ -173,7 +190,15 @@ private fun SeaCreatureScreenPreview() {
 @Preview
 @Composable
 private fun SeaTopAppBarPreview() {
-    JellyTubeTheme { SeaTopAppBar(scrollState = rememberScrollState(), onClickBack = {}) }
+    JellyTubeTheme {
+        SeaTopAppBar(scrollState = rememberScrollState(), onClickBack = {}, action = { ShareIconButton(enabled = true, onClick = {}) })
+    }
+}
+
+@Preview
+@Composable
+private fun ShareIconButtonPreview() {
+    JellyTubeTheme { ShareIconButton(enabled = true, onClick = {}) }
 }
 
 @Preview

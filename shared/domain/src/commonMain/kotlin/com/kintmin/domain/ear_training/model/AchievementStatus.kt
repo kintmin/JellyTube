@@ -11,6 +11,15 @@ data class AchievementStatus(
     val unawardedBadges: List<Badge>
         get() = goals.filter { it.isReached }.map { it.badge } - earnedBadges.map { it.badge }.toSet()
 
+    /** 업적마다 가장 높은 뱃지 하나씩. 높은 단계가 앞이고, 단계가 같으면 나중에 받은 것이 앞이다. */
+    val bestBadges: List<Badge>
+        get() = earnedBadges
+            .groupBy { it.badge.achievement }
+            .map { (_, badges) -> badges.maxBy { it.badge.level } }
+            .sortedByDescending { it.earnedAtMillis }
+            .map { it.badge }
+            .sortedByDescending { it.achievement.levels.indexOf(it.level) }
+
     fun earnedLevelsOf(achievement: Achievement): Set<Int> =
         earnedBadges.filter { it.badge.achievement == achievement }.map { it.badge.level }.toSet()
 
