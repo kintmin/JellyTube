@@ -154,6 +154,8 @@ object MigrationPlanner {
         val uncategorizedRemovals = target.tracks
             .filter { it.playlistId == uncategorizedId && MigrationRef.Existing(it.audioMediaId) in categorized }
             .map { it.audioMediaId }
+        val melodyProjects = MigrationMelodyProjects.additions(source, target, audioRefBySourceId)
+        val melodyProjectFills = MigrationMelodyProjects.fills(source, target, audioRefBySourceId)
 
         return MigrationPlan(
             newAudioMedias = newAudioMedias,
@@ -189,6 +191,7 @@ object MigrationPlanner {
                 playlists = newPlaylists,
                 thumbnailEdits = source.audioMediaThumbnailEdits.incomingOnly(audioRefBySourceId) +
                     source.playlistThumbnailEdits.incomingOnly(playlistRefBySourceId),
+                melodyMaterials = melodyProjects.flatMap { it.project.score.materials } + melodyProjectFills.flatMap { it.layers }.map { it.material },
             ),
             playlistRefBySourceId = playlistRefBySourceId,
             listenEvents = source.listenEvents.map { event ->
@@ -205,6 +208,8 @@ object MigrationPlanner {
             passedTrainings = source.passedTrainings,
             earnedBadges = source.earnedBadges,
             customPractices = source.customPractices,
+            melodyProjects = melodyProjects,
+            melodyProjectFills = melodyProjectFills,
             keepsOriginalTime = keepsOriginalTime,
         )
     }

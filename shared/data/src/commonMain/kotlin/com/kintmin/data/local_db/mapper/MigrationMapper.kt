@@ -1,6 +1,7 @@
 package com.kintmin.data.local_db.mapper
 
 import com.kintmin.data.file_share.toListenStartReason
+import com.kintmin.data.local_db.converter.MelodyScoreJson
 import com.kintmin.data.local_db.model.AnsweredQuestionEntity
 import com.kintmin.data.local_db.model.AudioEditProjectEntity
 import com.kintmin.data.local_db.model.AudioMediaEntity
@@ -8,6 +9,7 @@ import com.kintmin.data.local_db.model.CustomPracticeEntity
 import com.kintmin.data.local_db.model.EarnedBadgeEntity
 import com.kintmin.data.local_db.model.KaraokePitchEntity
 import com.kintmin.data.local_db.model.ListenEventEntity
+import com.kintmin.data.local_db.model.MelodyProjectEntity
 import com.kintmin.data.local_db.model.PassedTrainingEntity
 import com.kintmin.data.local_db.model.PlaylistEntity
 import com.kintmin.data.local_db.model.PlaylistTrackEntity
@@ -20,6 +22,7 @@ import com.kintmin.domain.device_transfer.model.MigrationEarnedBadge
 import com.kintmin.domain.device_transfer.model.MigrationEditProject
 import com.kintmin.domain.device_transfer.model.MigrationKaraokePitch
 import com.kintmin.domain.device_transfer.model.MigrationListenEvent
+import com.kintmin.domain.device_transfer.model.MigrationMelodyProject
 import com.kintmin.domain.device_transfer.model.MigrationPassedTraining
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
 import com.kintmin.domain.device_transfer.model.MigrationStep
@@ -101,6 +104,18 @@ internal fun CustomPracticeEntity.toMigration() = MigrationCustomPractice(
     listenLimit = listenLimit,
     questionCount = questionCount,
 )
+
+/** 읽을 수 없는 악보면 null. 가리키는 음원을 알 수 없어 옮길 수 없다. */
+internal fun MelodyProjectEntity.toMigrationOrNull(): MigrationMelodyProject? {
+    return MigrationMelodyProject(
+        name = name,
+        score = MelodyScoreJson.decode(scoreJson) ?: return null,
+        createdTimeMillis = createdTime,
+        changedTimeMillis = changedTime,
+        savedTimeMillis = savedTime,
+        audioMediaId = audioMediaId,
+    )
+}
 
 internal fun AudioEditProjectEntity.toMigration() = MigrationEditProject(
     audioMediaId = audioMediaId,

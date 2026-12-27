@@ -112,7 +112,7 @@ class ChordStudioViewModelTest {
     private var creation = Result.success(PROJECT_ID)
     private val savingProjectIds = mutableSetOf<Int>()
     private val melodyProjectRepository = mockk<MelodyProjectRepository> {
-        every { observeUnfinishedProjects() } returns flowOf(emptyList())
+        every { observeProjects() } returns flowOf(emptyList())
         coEvery { createProject(any(), any()) } answers {
             createdScores += secondArg<MelodyScore>()
             creation

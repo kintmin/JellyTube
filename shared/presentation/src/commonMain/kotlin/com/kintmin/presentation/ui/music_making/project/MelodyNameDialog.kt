@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.audio_add.melody_shelf
+package com.kintmin.presentation.ui.music_making.project
 
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions

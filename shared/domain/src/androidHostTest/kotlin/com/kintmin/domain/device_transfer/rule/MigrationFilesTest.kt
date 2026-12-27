@@ -4,8 +4,14 @@ import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationFile
 import com.kintmin.domain.device_transfer.model.MigrationFileKind
+import com.kintmin.domain.device_transfer.model.MigrationMelodyProject
+import com.kintmin.domain.device_transfer.model.MigrationPlan
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
+import com.kintmin.domain.device_transfer.model.MigrationThumbnailEdit
+import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
+import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.domain.playlist.model.PlaylistType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -70,5 +76,43 @@ class MigrationFilesTest {
         listOf("", ".", "..", "../a.m4a", "a/b.m4a", "..\\a.m4a", "a\u0000.m4a").forEach { name ->
             assertFalse(name, MigrationFiles.isSafeName(name))
         }
+    }
+
+    @Test
+    fun `프로젝트에 얹은 음원은 온 파일만 가리키고 남의 기기 주소와 오지 않은 이름은 남기지 않는다`() {
+        val materials = listOf(
+            MelodyMaterial.AppAudio(1), MelodyMaterial.CopiedAudio("a.mp3", "온 것"),
+            MelodyMaterial.CopiedAudio("../../databases/db", "오지 않은 것"), MelodyMaterial.DeviceAudio("content://1", "읽지 못한 것"),
+        )
+        val project = MigrationMelodyProject(
+            name = "", score = MelodyScore(layers = materials.map { MelodyAudioLayer.initial(it, 1_000) }),
+            createdTimeMillis = 1, changedTimeMillis = 1, savedTimeMillis = null, audioMediaId = null,
+        )
+        val snapshot = MigrationSnapshot(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), melodyProjects = listOf(project))
+
+        val kept = MigrationFiles.keepAvailable(snapshot, setOf(MigrationFile(MigrationFileKind.MELODY_MATERIAL, "a.mp3")))
+
+        assertEquals(
+            setOf(
+                materials[0], materials[1],
+                MelodyMaterial.DeviceAudio("", "오지 않은 것"), MelodyMaterial.DeviceAudio("", "읽지 못한 것"),
+            ),
+            kept.melodyProjects.single().score.materials,
+        )
+    }
+
+    @Test
+    fun `꾸민 썸네일의 그림은 없으면 옮길 파일에서 빼지만 곡의 음원은 없어도 빼지 않는다`() {
+        val song = MigrationFile(MigrationFileKind.AUDIO, "a.m4a")
+        val sticker = MigrationFile(MigrationFileKind.IMAGE, "sticker.webp")
+        val plan = MigrationPlan(
+            newAudioMedias = emptyList(), newPlaylists = emptyList(), trackAdditions = emptyList(), uncategorizedRemovals = emptyList(),
+            editProjects = emptyList(), steps = emptyList(), playlistRefBySourceId = emptyMap(),
+            audioMediaThumbnailEdits = listOf(MigrationThumbnailEdit(1, "{}", listOf(sticker.name))),
+            requiredFiles = setOf(song, sticker),
+        )
+
+        assertEquals(setOf(song), MigrationFiles.withoutMissingEditImages(plan, available = emptySet()).requiredFiles)
+        assertEquals(setOf(song, sticker), MigrationFiles.withoutMissingEditImages(plan, available = setOf(sticker)).requiredFiles)
     }
 }

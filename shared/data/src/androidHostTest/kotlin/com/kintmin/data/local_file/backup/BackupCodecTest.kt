@@ -8,10 +8,14 @@ import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationDownloadSettings
 import com.kintmin.domain.device_transfer.model.MigrationEditProject
+import com.kintmin.domain.device_transfer.model.MigrationMelodyProject
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
 import com.kintmin.domain.device_transfer.model.MigrationStep
 import com.kintmin.domain.device_transfer.model.MigrationTrack
+import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
+import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.domain.playlist.model.PlaylistType
 import okio.Buffer
 import okio.Sink
@@ -43,10 +47,22 @@ class BackupCodecTest {
             tracks = listOf(MigrationTrack(10, 1, 0)),
             editProjects = listOf(MigrationEditProject(1, "{\"version\":1}")),
             steps = listOf(MigrationStep(1_000, 42)),
+            melodyProjects = listOf(
+                MigrationMelodyProject(
+                    name = "새 멜로디",
+                    score = MelodyScore(
+                        layers = listOf(
+                            MelodyMaterial.AppAudio(1), MelodyMaterial.DeviceAudio("content://1", "녹음"), MelodyMaterial.CopiedAudio("a.mp3", "효과음"),
+                        ).map { MelodyAudioLayer.initial(it, 1_000) },
+                    ),
+                    createdTimeMillis = 1, changedTimeMillis = 3, savedTimeMillis = 2, audioMediaId = 1,
+                ),
+            ),
         ),
         downloadSettings = MigrationDownloadSettings(shouldInsertAtTop = true, playlistId = 10),
         lyrics = mapOf("1.lrc" to "[00:01.00]가사"),
         createdAtMillis = 123,
+        melodyDeviceAudioSha256 = mapOf("content://1" to "abc"),
         installId = "9f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f",
     )
 

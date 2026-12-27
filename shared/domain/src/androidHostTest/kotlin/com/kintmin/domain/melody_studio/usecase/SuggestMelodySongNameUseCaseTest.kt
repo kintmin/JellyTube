@@ -22,7 +22,7 @@ class SuggestMelodySongNameUseCaseTest {
             mockk<AudioMediaRepository> {
                 every { getAudioMediaListBySecretFlow() } returns flowOf(AudioMediaListBySecret(general.map(::song), secret.map(::song)))
             },
-            mockk<MelodyProjectRepository> { every { observeUnfinishedProjects() } returns flowOf(unfinished.map(::project)) },
+            mockk<MelodyProjectRepository> { every { observeProjects() } returns flowOf(unfinished.map(::project)) },
         )(title)
 
     private fun song(songName: String) = mockk<AudioMedia> { every { name } returns songName }

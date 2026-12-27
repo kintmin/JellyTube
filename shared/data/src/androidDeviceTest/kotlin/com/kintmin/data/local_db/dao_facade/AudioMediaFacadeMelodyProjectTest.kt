@@ -8,6 +8,7 @@ import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_db.model.AudioMediaEntity
 import com.kintmin.data.local_db.model.KaraokePitchEntity
 import com.kintmin.data.local_db.model.MelodyProjectEntity
+import com.kintmin.data.local_db.model.isUnfinished
 import com.kintmin.domain.playlist.model.PlaylistType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -19,7 +20,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 멜로디 프로젝트가 가져오기 탭에 나오는 조건과 완성곡과의 연결. 실기기/에뮬레이터에서 실행한다. */
+/** 멜로디 프로젝트가 만드는 중으로 나오는 조건과 완성곡과의 연결. 실기기/에뮬레이터에서 실행한다. */
 @RunWith(AndroidJUnit4::class)
 class AudioMediaFacadeMelodyProjectTest {
 
@@ -75,7 +76,9 @@ class AudioMediaFacadeMelodyProjectTest {
 
     private suspend fun addSecretPlaylist(): Int = facade.addPlaylist(title = "비밀", type = PlaylistType.SECRET)
 
-    private suspend fun unfinishedIds(): List<Int> = dao.getUnfinishedListFlow().first().map { it.id }
+    private suspend fun visibleIds(): List<Int> = dao.getVisibleListFlow().first().map { it.id }
+
+    private suspend fun unfinishedIds(): List<Int> = dao.getVisibleListFlow().first().filter { it.isUnfinished }.map { it.id }
 
     @Test
     fun 곡으로_저장하면_빠지고_저장한_뒤에_고치면_다시_나온다() = runTest {
@@ -84,6 +87,7 @@ class AudioMediaFacadeMelodyProjectTest {
 
         saveAsNew(projectId, savedTime = 20)
         assertEquals(emptyList<Int>(), unfinishedIds())
+        assertEquals(listOf(projectId), visibleIds())
 
         dao.updateScore(projectId, "b", now = 30)
         assertEquals(listOf(projectId), unfinishedIds())
@@ -115,9 +119,10 @@ class AudioMediaFacadeMelodyProjectTest {
         val audioMediaId = saveAsNew(projectId)
         facade.addTrack(playlistId = addSecretPlaylist(), audioMediaIdList = listOf(audioMediaId))
 
+        assertEquals(emptyList<Int>(), visibleIds())
         dao.updateScore(projectId, "b", now = 30)
 
-        assertEquals(emptyList<Int>(), unfinishedIds())
+        assertEquals(emptyList<Int>(), visibleIds())
     }
 
     @Test

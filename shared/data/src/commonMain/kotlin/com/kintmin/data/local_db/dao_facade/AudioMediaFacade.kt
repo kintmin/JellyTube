@@ -4,6 +4,7 @@ import androidx.room.deferredTransaction
 import androidx.room.immediateTransaction
 import androidx.room.useReaderConnection
 import androidx.room.useWriterConnection
+import com.kintmin.data.local_db.converter.MelodyScoreJson
 import com.kintmin.data.local_db.dao.AudioEditProjectDao
 import com.kintmin.data.local_db.dao.EarTrainingRecordDao
 import com.kintmin.data.local_db.dao.KaraokePitchDao
@@ -16,6 +17,7 @@ import com.kintmin.data.local_db.dao.PlaylistTrackDao
 import com.kintmin.data.local_db.dao.StepDao
 import com.kintmin.data.local_db.dao.ThumbnailEditProjectDao
 import com.kintmin.data.local_db.mapper.toMigration
+import com.kintmin.data.local_db.mapper.toMigrationOrNull
 import com.kintmin.data.local_db.mapper.toThumbnailImageFileNames
 import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_db.model.AnsweredQuestionEntity
@@ -29,6 +31,7 @@ import com.kintmin.data.local_db.model.PlaylistThumbnailEditEntity
 import com.kintmin.data.local_db.model.displayImageFileNameWithExt
 import com.kintmin.data.local_db.model.clampText
 import com.kintmin.data.local_db.model.ListenEventEntity
+import com.kintmin.data.local_db.model.MelodyProjectEntity
 import com.kintmin.data.local_db.model.PassedTrainingEntity
 import com.kintmin.data.local_db.model.PlaylistEntity
 import com.kintmin.data.local_db.model.PlaylistTrackEntity
@@ -39,6 +42,7 @@ import com.kintmin.domain.device_transfer.model.MigrationPlan
 import com.kintmin.domain.device_transfer.model.MigrationRef
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
 import com.kintmin.domain.device_transfer.model.MigrationThumbnailEdit
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.playlist.model.PlaylistType
 import kotlin.time.Clock
 
@@ -73,6 +77,7 @@ class AudioMediaFacade constructor(
                     passedTrainings = earTrainingRecordDao.getAllPassedTrainings().map { it.toMigration() },
                     earnedBadges = earTrainingRecordDao.getAllEarnedBadges().map { it.toMigration() },
                     customPractices = customPracticeDao.getAll().map { it.toMigration() },
+                    melodyProjects = melodyProjectDao.getAll().mapNotNull { it.toMigrationOrNull() },
                     audioMediaThumbnailEdits = thumbnailEditProjectDao.getAllForAudioMedia().map {
                         MigrationThumbnailEdit(
                             targetId = it.audioMediaId,
@@ -270,6 +275,38 @@ class AudioMediaFacade constructor(
                         )
                     }
                 )
+                fun MelodyMaterial.resolve(audioMedias: Map<Int, MigrationRef>): MelodyMaterial {
+                    val ref = (this as? MelodyMaterial.AppAudio)?.let { audioMedias[it.audioMediaId] } ?: return this
+                    return MelodyMaterial.AppAudio(ref.resolve(audioIdBySourceId))
+                }
+                plan.melodyProjects.forEach { (project, audioMedia, materialAudioMedias) ->
+                    val score = project.score.mapMaterials { it.resolve(materialAudioMedias) }
+                    melodyProjectDao.insert(
+                        MelodyProjectEntity(
+                            name = project.name,
+                            scoreJson = MelodyScoreJson.encode(score),
+                            createdTime = project.createdTimeMillis,
+                            changedTime = project.changedTimeMillis,
+                            savedTime = project.savedTimeMillis,
+                            audioMediaId = audioMedia?.resolve(audioIdBySourceId),
+                        )
+                    )
+                }
+                if (plan.melodyProjectFills.isNotEmpty()) {
+                    // 계획을 세운 뒤에 고쳤을 수 있어 지금 행을 다시 읽어 끊긴 자리만 바꾼다.
+                    val rowByCreatedTime = melodyProjectDao.getAll().associateBy { it.createdTime }
+                    plan.melodyProjectFills.forEach { fill ->
+                        val row = rowByCreatedTime[fill.createdTimeMillis] ?: return@forEach
+                        val score = MelodyScoreJson.decode(row.scoreJson) ?: return@forEach
+                        val filled = fill.applyTo(score) { it.resolve(fill.materialAudioMedias) }
+                        melodyProjectDao.updateLinks(
+                            id = row.id,
+                            scoreJson = if (filled == score) row.scoreJson else MelodyScoreJson.encode(filled),
+                            audioMediaId = row.audioMediaId ?: fill.audioMedia?.resolve(audioIdBySourceId),
+                            savedTime = row.savedTime ?: fill.savedTimeMillis,
+                        )
+                    }
+                }
                 if (plan.listenEvents.isNotEmpty()) {
                     val events = plan.listenEvents.map { event ->
                         ListenEventEntity(
@@ -296,6 +333,11 @@ class AudioMediaFacade constructor(
             }
         }
     }
+
+    /** 멜로디 프로젝트의 레이어가 이 기기 원본을 가리키는지. */
+    suspend fun existsMelodyDeviceAudio(uri: String): Boolean =
+        melodyProjectDao.getAll().mapNotNull { it.toMigrationOrNull() }
+            .any { project -> project.score.materials.any { it is MelodyMaterial.DeviceAudio && it.uri == uri } }
 
     suspend fun addNewAudioMedia(
         newAudioMedia: AudioMediaEntity,

@@ -13,12 +13,11 @@ interface MelodyProjectDao {
     @Query(
         """
 SELECT * FROM MELODY_PROJECT
-WHERE audioMediaId IS NULL
-    OR (changedTime > savedTime AND audioMediaId NOT IN ($SECRET_AUDIO_MEDIA_IDS))
+WHERE audioMediaId IS NULL OR audioMediaId NOT IN ($SECRET_AUDIO_MEDIA_IDS)
 ORDER BY changedTime DESC
 """
     )
-    fun getUnfinishedListFlow(): Flow<List<MelodyProjectEntity>>
+    fun getVisibleListFlow(): Flow<List<MelodyProjectEntity>>
 
     @Query("SELECT * FROM MELODY_PROJECT WHERE id = :id")
     fun getByIdFlow(id: Int): Flow<MelodyProjectEntity?>
@@ -43,6 +42,10 @@ ORDER BY changedTime DESC
 
     @Query("UPDATE MELODY_PROJECT SET audioMediaId = :audioMediaId, savedTime = :savedTime WHERE id = :id")
     suspend fun updateSaved(id: Int, audioMediaId: Int, savedTime: Long)
+
+    /** 끊긴 자리를 잇는 것은 사용자가 고친 것이 아니라 바꾼 시각을 옮기지 않는다. */
+    @Query("UPDATE MELODY_PROJECT SET scoreJson = :scoreJson, audioMediaId = :audioMediaId, savedTime = :savedTime WHERE id = :id")
+    suspend fun updateLinks(id: Int, scoreJson: String, audioMediaId: Int?, savedTime: Long?)
 
     @Query("DELETE FROM MELODY_PROJECT WHERE id = :id")
     suspend fun deleteById(id: Int)

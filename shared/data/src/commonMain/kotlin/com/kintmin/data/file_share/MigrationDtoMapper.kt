@@ -1,5 +1,6 @@
 package com.kintmin.data.file_share
 
+import com.kintmin.data.local_db.converter.MelodyScoreJson
 import com.kintmin.domain.device_transfer.model.MigrationAnsweredQuestion
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
@@ -13,6 +14,7 @@ import com.kintmin.domain.device_transfer.model.MigrationFileEntry
 import com.kintmin.domain.device_transfer.model.MigrationFileKind
 import com.kintmin.domain.device_transfer.model.MigrationKaraokePitch
 import com.kintmin.domain.device_transfer.model.MigrationListenEvent
+import com.kintmin.domain.device_transfer.model.MigrationMelodyProject
 import com.kintmin.domain.device_transfer.model.MigrationPassedTraining
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
@@ -32,6 +34,7 @@ import com.kintmin.fileshare.MigrationFileDto
 import com.kintmin.fileshare.MigrationKaraokePitchDto
 import com.kintmin.fileshare.MigrationListenEventDto
 import com.kintmin.fileshare.MigrationManifestDto
+import com.kintmin.fileshare.MigrationMelodyProjectDto
 import com.kintmin.fileshare.MigrationPassedTrainingDto
 import com.kintmin.fileshare.MigrationPlaylistDto
 import com.kintmin.fileshare.MigrationSnapshotDto
@@ -81,6 +84,7 @@ fun MigrationSnapshot.toDto() = MigrationSnapshotDto(
     passedTrainings = passedTrainings.map { MigrationPassedTrainingDto(it.passedAtMillis, it.mode, it.lesson, it.choices) },
     earnedBadges = earnedBadges.map { MigrationEarnedBadgeDto(it.achievement, it.level, it.earnedAtMillis) },
     customPractices = customPractices.map { it.toDto() },
+    melodyProjects = melodyProjects.map { it.toDto() },
 )
 
 fun MigrationSnapshotDto.toDomain() = MigrationSnapshot(
@@ -106,6 +110,7 @@ fun MigrationSnapshotDto.toDomain() = MigrationSnapshot(
     passedTrainings = passedTrainings.map { MigrationPassedTraining(it.passedAtMillis, it.mode, it.lesson, it.choices) },
     earnedBadges = earnedBadges.map { MigrationEarnedBadge(it.achievement, it.level, it.earnedAtMillis) },
     customPractices = customPractices.map { it.toDomain() },
+    melodyProjects = melodyProjects.mapNotNull { it.toDomainOrNull() },
 )
 
 /** 모르는 값은 버리지 않고 가장 흔한 것으로 읽는다. 기록 자체(횟수·시간)가 더 중하다. */
@@ -155,6 +160,26 @@ private fun MigrationCustomPracticeDto.toDomain() = MigrationCustomPractice(
     listenLimit = listenLimit,
     questionCount = questionCount,
 )
+
+private fun MigrationMelodyProject.toDto() = MigrationMelodyProjectDto(
+    name = name,
+    scoreJson = MelodyScoreJson.encode(score),
+    createdTimeMillis = createdTimeMillis,
+    changedTimeMillis = changedTimeMillis,
+    savedTimeMillis = savedTimeMillis,
+    audioMediaId = audioMediaId,
+)
+
+private fun MigrationMelodyProjectDto.toDomainOrNull(): MigrationMelodyProject? {
+    return MigrationMelodyProject(
+        name = name,
+        score = MelodyScoreJson.decode(scoreJson) ?: return null,
+        createdTimeMillis = createdTimeMillis,
+        changedTimeMillis = changedTimeMillis,
+        savedTimeMillis = savedTimeMillis,
+        audioMediaId = audioMediaId,
+    )
+}
 
 private fun MigrationThumbnailEdit.toDto() = MigrationThumbnailEditDto(
     targetId = targetId,

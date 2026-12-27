@@ -11,4 +11,6 @@ data class MelodyProject(
     val changedTime: LocalDateTime,
     /** 이 프로젝트를 곡으로 저장한 결과. 아직 저장하지 않았거나 그 곡을 지웠으면 null. */
     val audioMediaId: Int?,
+    /** 곡으로 저장하지 않았거나, 저장한 뒤에 더 고쳤다. */
+    val isUnfinished: Boolean,
 )

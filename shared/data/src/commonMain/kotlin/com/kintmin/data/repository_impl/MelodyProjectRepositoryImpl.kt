@@ -88,8 +88,8 @@ internal class MelodyProjectRepositoryImpl constructor(
     private val soundsMutex = Mutex()
     private val sounds = mutableMapOf<MelodyMaterial, SharedFlow<MelodySound>>()
 
-    override fun observeUnfinishedProjects(): Flow<List<MelodyProject>> =
-        melodyProjectDao.getUnfinishedListFlow()
+    override fun observeProjects(): Flow<List<MelodyProject>> =
+        melodyProjectDao.getVisibleListFlow()
             .map { list -> list.mapNotNull { it.toDomainOrNull() } }
             .flowOn(Dispatchers.Default)
 

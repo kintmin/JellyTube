@@ -10,7 +10,8 @@ import kotlinx.coroutines.flow.Flow
 
 interface MelodyProjectRepository {
 
-    fun observeUnfinishedProjects(): Flow<List<MelodyProject>>
+    /** 최근에 고친 순. 완성곡이 비밀 곡인 프로젝트는 없다. */
+    fun observeProjects(): Flow<List<MelodyProject>>
 
     fun observeProject(projectId: Int): Flow<MelodyProject?>
 

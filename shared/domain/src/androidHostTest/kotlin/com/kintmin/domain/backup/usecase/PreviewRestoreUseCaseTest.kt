@@ -1,5 +1,10 @@
 package com.kintmin.domain.backup.usecase
 
+import com.kintmin.domain.device_transfer.model.MigrationMelodyProject
+import com.kintmin.domain.device_transfer.model.MigrationPlaylist
+import com.kintmin.domain.device_transfer.model.MigrationTrack
+import com.kintmin.domain.melody_studio.model.MelodyScore
+import com.kintmin.domain.playlist.model.PlaylistType
 import org.junit.Assume.assumeTrue
 import com.kintmin.domain.edition.rule.EditionFeatures
 import com.kintmin.domain.audio_media.rule.DownloadSizeEstimate
@@ -125,5 +130,26 @@ class PreviewRestoreUseCaseTest {
 
         assertEquals(1, preview.alreadyOnDeviceCount)
         assertEquals(1, preview.deviceAudioCount)
+    }
+
+    @Test
+    fun `들어올 멜로디 프로젝트만 세고, 되돌릴 수 없는 비밀 곡의 프로젝트는 세지 않는다`() = runTest {
+        fun project(createdTime: Long, audioMediaId: Int?) = MigrationMelodyProject("멜로디", MelodyScore(), createdTime, createdTime, null, audioMediaId)
+        val existing = project(1, null)
+        val repository = mockk<DataMigrationRepository> {
+            coEvery { fetchSnapshot() } returns Result.success(snapshot().copy(melodyProjects = listOf(existing)))
+        }
+        val backup = BackupContent(
+            snapshot = snapshot(audio(1, "melody://a", 100), audio(2, "melody://b", 100)).copy(
+                playlists = listOf(MigrationPlaylist(5, "비밀", "", null, 0, PlaylistType.SECRET, 0)),
+                tracks = listOf(MigrationTrack(5, 2, 1)),
+                melodyProjects = listOf(existing, project(2, null), project(3, 1), project(4, 2)),
+            ),
+            downloadSettings = null,
+            lyrics = emptyMap(),
+            createdAtMillis = 9,
+        )
+
+        assertEquals(2, PreviewRestoreUseCase(repository)(backup, canLinkDeviceAudio = true).getOrThrow().melodyProjectCount)
     }
 }

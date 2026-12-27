@@ -15,4 +15,8 @@ data class RestorePreview(
     val estimatedDownloadBytes: Long,
     /** 뮤직랩에서 답한 문제. 곡과 달리 이미 이 기기에 있는 것도 센다. */
     val answeredQuestionCount: Int,
+    /** 새로 들어오는 멜로디 프로젝트. */
+    val melodyProjectCount: Int = 0,
+    /** 들어오거나 끊긴 자리를 이을 프로젝트에 기기 원본이 얹혀 있다. 이으려면 음원 읽기 권한이 있어야 한다. */
+    val hasMelodyDeviceAudio: Boolean = false,
 )

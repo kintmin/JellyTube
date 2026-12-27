@@ -12,7 +12,7 @@ class SuggestMelodySongNameUseCase constructor(
 ) {
     suspend operator fun invoke(title: String?): String {
         val songNames = audioMediaRepository.getAudioMediaListBySecretFlow().first().general.map { it.name }
-        val projectNames = melodyProjectRepository.observeUnfinishedProjects().first().map { it.name }
+        val projectNames = melodyProjectRepository.observeProjects().first().map { it.name }
         return MelodyProjectName.suggest(songNames + projectNames, title)
     }
 }

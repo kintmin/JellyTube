@@ -16,13 +16,13 @@ data class FailureItem(
     val isRetryable: Boolean,
 )
 
-/** 실패한 곡을 다시 하면 받을 수 있는 쪽과 다시 해도 받을 수 없는 쪽으로 나눠 보인다. 무엇을 다시 해 볼지가 거기서 갈린다. */
+/** 실패한 것을 다시 하면 받을 수 있는 쪽과 다시 해도 받을 수 없는 쪽으로 나눠 보인다. 무엇을 다시 해 볼지가 거기서 갈린다. */
 @Composable
 fun FailureListView(failures: List<FailureItem>) {
     val (retryable, permanent) = failures.partition { it.isRetryable }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        FailureGroup("다시 하면 받을 수 있는 곡 ${retryable.size}곡", retryable)
-        FailureGroup("다시 해도 받을 수 없는 곡 ${permanent.size}곡", permanent)
+        FailureGroup("다시 하면 받을 수 있는 것 ${retryable.size}개", retryable)
+        FailureGroup("다시 해도 받을 수 없는 것 ${permanent.size}개", permanent)
     }
 }
 

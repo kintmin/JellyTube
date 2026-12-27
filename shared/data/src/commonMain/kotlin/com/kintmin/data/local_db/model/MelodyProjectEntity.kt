@@ -33,3 +33,7 @@ data class MelodyProjectEntity(
     val savedTime: Long? = null,
     val audioMediaId: Int? = null,
 )
+
+/** 곡으로 저장하지 않았거나, 저장한 뒤에 더 고쳤다. */
+internal val MelodyProjectEntity.isUnfinished: Boolean
+    get() = audioMediaId == null || (savedTime != null && changedTime > savedTime)

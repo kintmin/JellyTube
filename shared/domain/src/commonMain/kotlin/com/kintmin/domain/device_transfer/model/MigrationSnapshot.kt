@@ -16,4 +16,5 @@ data class MigrationSnapshot(
     val passedTrainings: List<MigrationPassedTraining> = emptyList(),
     val earnedBadges: List<MigrationEarnedBadge> = emptyList(),
     val customPractices: List<MigrationCustomPractice> = emptyList(),
+    val melodyProjects: List<MigrationMelodyProject> = emptyList(),
 )

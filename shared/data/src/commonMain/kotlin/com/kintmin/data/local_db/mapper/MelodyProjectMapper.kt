@@ -2,6 +2,7 @@ package com.kintmin.data.local_db.mapper
 
 import com.kintmin.data.local_db.converter.MelodyScoreJson
 import com.kintmin.data.local_db.model.MelodyProjectEntity
+import com.kintmin.data.local_db.model.isUnfinished
 import com.kintmin.domain.common.toLocalDateTime
 import com.kintmin.domain.melody_studio.model.MelodyProject
 
@@ -14,5 +15,6 @@ internal fun MelodyProjectEntity.toDomainOrNull(): MelodyProject? {
         createdTime = createdTime.toLocalDateTime(),
         changedTime = changedTime.toLocalDateTime(),
         audioMediaId = audioMediaId,
+        isUnfinished = isUnfinished,
     )
 }
