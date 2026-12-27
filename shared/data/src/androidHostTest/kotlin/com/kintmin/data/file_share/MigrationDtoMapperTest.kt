@@ -9,6 +9,7 @@ import com.kintmin.domain.device_transfer.model.MigrationExport
 import com.kintmin.domain.device_transfer.model.MigrationFile
 import com.kintmin.domain.device_transfer.model.MigrationFileEntry
 import com.kintmin.domain.device_transfer.model.MigrationFileKind
+import com.kintmin.domain.device_transfer.model.MigrationPassedTraining
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
 import com.kintmin.domain.device_transfer.model.MigrationStep
@@ -43,6 +44,7 @@ class MigrationDtoMapperTest {
             answeredQuestions = listOf(
                 MigrationAnsweredQuestion(20, 10, "SOMETHING_NEW", "CHORD_TRIAD", "MAJOR,MINOR", "MAJOR", "MINOR", 1_500),
             ),
+            passedTrainings = listOf(MigrationPassedTraining(21, "CONFUSED_PAIR", "CHORD_TRIAD", "MAJOR,MINOR")),
         ),
         files = listOf(MigrationFileEntry(MigrationFile(MigrationFileKind.AUDIO, "a.m4a"), 10)),
         downloadSettings = MigrationDownloadSettings(shouldInsertAtTop = true, playlistId = 2),

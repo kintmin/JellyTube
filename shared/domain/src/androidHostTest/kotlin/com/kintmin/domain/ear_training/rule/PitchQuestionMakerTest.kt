@@ -1,5 +1,6 @@
 package com.kintmin.domain.ear_training.rule
 
+import com.kintmin.domain.ear_training.model.LessonQuestions
 import com.kintmin.domain.ear_training.model.PitchQuestion
 import com.kintmin.domain.ear_training.model.PitchTest
 import com.kintmin.domain.ear_training.model.Tonality
@@ -39,6 +40,18 @@ class PitchQuestionMakerTest {
                 assertEquals(test.keysIn(tonality), questionsOf(test, tonality).flatMap { it.answer }.toSet())
             }
         }
+    }
+
+    @Test
+    fun `두 음으로 줄이면 그 둘만 나오고 앞 문제와 같은 음도 이어 나온다`() {
+        val asked = LessonQuestions.Pitches(PitchTest.RELATIVE_NOTE, Tonality.MINOR, keys = setOf(4, 8))
+        val random = Random(1)
+        fun nextTo(previous: PitchQuestion?) = nextPitchQuestion(asked, previous, random)
+        val questions = generateSequence(nextTo(null), ::nextTo).take(200).toList()
+
+        assertEquals(asked.keys, questions.flatMap { it.answer }.toSet())
+        questions.zipWithNext { previous, next -> assertNotEquals(previous.doMidi, next.doMidi) }
+        assertTrue(questions.zipWithNext().any { (previous, next) -> previous.answer == next.answer })
     }
 
     @Test

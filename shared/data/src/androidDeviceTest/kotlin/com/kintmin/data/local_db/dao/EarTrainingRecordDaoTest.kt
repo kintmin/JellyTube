@@ -18,7 +18,7 @@ import org.junit.runner.RunWith
 
 /** 실기기/에뮬레이터에서 실행한다(Room + BundledSQLiteDriver). */
 @RunWith(AndroidJUnit4::class)
-class AnsweredQuestionDaoTest {
+class EarTrainingRecordDaoTest {
 
     private lateinit var db: JellyTubeDatabase
 
@@ -36,9 +36,9 @@ class AnsweredQuestionDaoTest {
     }
 
     @Test
-    fun 한_판에서_답한_것을_하나로_모으고_맞힌_것만_센다() = runTest {
-        val dao = db.answeredQuestionDao()
-        dao.insertAllIgnoringExisting(
+    fun 한_판에서_답한_것을_하나로_모으고_맞힌_것과_틀린_것을_가른다() = runTest {
+        val dao = db.earTrainingRecordDao()
+        dao.insertNewAnsweredQuestions(
             listOf(
                 answered(at = 1, session = 100, mode = "ARCADE_MIX", isCorrect = true),
                 answered(at = 2, session = 100, mode = "ARCADE_MIX", isCorrect = false),
@@ -49,11 +49,12 @@ class AnsweredQuestionDaoTest {
 
         assertEquals(
             setOf(
-                AnsweredSessionDto(mode = "ARCADE_MIX", lesson = "CHORD_TRIAD", correctCount = 2),
-                AnsweredSessionDto(mode = "ARCADE_GAME", lesson = "CHORD_TRIAD", correctCount = 0),
+                AnsweredSessionDto(100, "ARCADE_MIX", "CHORD_TRIAD", questionCount = 3, correctCount = 2),
+                AnsweredSessionDto(200, "ARCADE_GAME", "CHORD_TRIAD", questionCount = 1, correctCount = 0),
             ),
             dao.getSessionListFlow().first().toSet(),
         )
+        assertEquals(listOf(2L, 4L), dao.getWrongAnswerListFlow().first().map { it.answeredAt }.sorted())
     }
 
     private fun answered(at: Long, session: Long, mode: String, isCorrect: Boolean) = AnsweredQuestionEntity(

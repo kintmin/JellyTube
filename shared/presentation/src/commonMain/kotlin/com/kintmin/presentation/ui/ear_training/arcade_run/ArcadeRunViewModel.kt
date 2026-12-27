@@ -5,12 +5,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.kintmin.domain.ear_training.model.AnsweredQuestion
-import com.kintmin.domain.ear_training.model.ArcadeQuestion
 import com.kintmin.domain.ear_training.model.ArcadeStage
+import com.kintmin.domain.ear_training.model.ChoiceQuestion
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.EarTrainingMode
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
-import com.kintmin.domain.ear_training.rule.nextArcadeQuestion
+import com.kintmin.domain.ear_training.rule.nextChoiceQuestion
 import com.kintmin.domain.ear_training.rule.soundOfChoice
 import com.kintmin.domain.ear_training.rule.soundOfQuestion
 import com.kintmin.domain.ear_training.rule.soundOfScale
@@ -206,8 +206,8 @@ class ArcadeRunViewModel(
         val question = state.question
         when {
             state.run.isMixed -> delay(READ_LONG_NOTICE)
-            question is ArcadeQuestion.Pitches && !state.stage.keepsTonic -> delay(READ_LONG_NOTICE)
-            question is ArcadeQuestion.Pitches -> {
+            question is ChoiceQuestion.Pitches && !state.stage.keepsTonic -> delay(READ_LONG_NOTICE)
+            question is ChoiceQuestion.Pitches -> {
                 delay(READ_NOTICE)
                 player.playToEnd(EarTestPart.SOLUTION, question.question.soundOfScale())
             }
@@ -221,7 +221,7 @@ class ArcadeRunViewModel(
     }
 
     private suspend fun ask(stage: ArcadeStage) {
-        val question = nextArcadeQuestion(stage, previous = _uiState.value.question)
+        val question = nextChoiceQuestion(stage.questions, previous = _uiState.value.question, stage.keepsTonic)
         _uiState.update { it.copy(stage = stage, question = question, phase = Phase.ASKING, chosen = null) }
         askedAt = TimeSource.Monotonic.markNow()
         listen(fromTonic = !stage.keepsTonic)
@@ -241,7 +241,7 @@ class ArcadeRunViewModel(
         }
         delay(SHOW_MISS)
         playChoice(chosen)
-        if (question is ArcadeQuestion.Pitches) {
+        if (question is ChoiceQuestion.Pitches) {
             player.playToEnd(EarTestPart.SOLUTION, question.question.soundToTonic())
         } else {
             playChoice(question.answerIndex)
@@ -263,7 +263,7 @@ class ArcadeRunViewModel(
         }
         val stage = run.nextStage()
         if (run.startsStage) {
-            val question = nextArcadeQuestion(stage, previous = null)
+            val question = nextChoiceQuestion(stage.questions, previous = null, stage.keepsTonic)
             _uiState.update { it.copy(stage = stage, question = question, phase = Phase.INTRO, chosen = null) }
             introduce()
         }

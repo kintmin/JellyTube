@@ -7,4 +7,13 @@ enum class EarTrainingMode {
 
     /** 게임 하나로 한 판. */
     ARCADE_GAME,
+
+    /** 과를 배워 통과하기. */
+    LESSON,
+
+    /** 통과한 과를 되짚기. */
+    REVIEW,
+
+    /** 헷갈린 두 소리만 가리기. */
+    CONFUSED_PAIR,
 }

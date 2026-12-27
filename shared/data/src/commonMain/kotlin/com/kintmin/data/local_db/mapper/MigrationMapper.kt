@@ -6,6 +6,7 @@ import com.kintmin.data.local_db.model.AudioEditProjectEntity
 import com.kintmin.data.local_db.model.AudioMediaEntity
 import com.kintmin.data.local_db.model.KaraokePitchEntity
 import com.kintmin.data.local_db.model.ListenEventEntity
+import com.kintmin.data.local_db.model.PassedTrainingEntity
 import com.kintmin.data.local_db.model.PlaylistEntity
 import com.kintmin.data.local_db.model.PlaylistTrackEntity
 import com.kintmin.data.local_db.model.StepEntity
@@ -15,6 +16,7 @@ import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationEditProject
 import com.kintmin.domain.device_transfer.model.MigrationKaraokePitch
 import com.kintmin.domain.device_transfer.model.MigrationListenEvent
+import com.kintmin.domain.device_transfer.model.MigrationPassedTraining
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
 import com.kintmin.domain.device_transfer.model.MigrationStep
 import com.kintmin.domain.device_transfer.model.MigrationTrack
@@ -80,6 +82,8 @@ internal fun AnsweredQuestionEntity.toMigration() = MigrationAnsweredQuestion(
     chosen = chosen,
     elapsedMillis = elapsedMs,
 )
+
+internal fun PassedTrainingEntity.toMigration() = MigrationPassedTraining(passedAt, mode, lesson, choices)
 
 internal fun AudioEditProjectEntity.toMigration() = MigrationEditProject(
     audioMediaId = audioMediaId,

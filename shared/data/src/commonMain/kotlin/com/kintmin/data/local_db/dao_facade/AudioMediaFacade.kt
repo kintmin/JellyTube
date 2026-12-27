@@ -4,8 +4,8 @@ import androidx.room.deferredTransaction
 import androidx.room.immediateTransaction
 import androidx.room.useReaderConnection
 import androidx.room.useWriterConnection
-import com.kintmin.data.local_db.dao.AnsweredQuestionDao
 import com.kintmin.data.local_db.dao.AudioEditProjectDao
+import com.kintmin.data.local_db.dao.EarTrainingRecordDao
 import com.kintmin.data.local_db.dao.KaraokePitchDao
 import com.kintmin.data.local_db.dao.AudioMediaDao
 import com.kintmin.data.local_db.dao.ListenEventDao
@@ -26,6 +26,7 @@ import com.kintmin.data.local_db.model.PlaylistThumbnailEditEntity
 import com.kintmin.data.local_db.model.displayImageFileNameWithExt
 import com.kintmin.data.local_db.model.clampText
 import com.kintmin.data.local_db.model.ListenEventEntity
+import com.kintmin.data.local_db.model.PassedTrainingEntity
 import com.kintmin.data.local_db.model.PlaylistEntity
 import com.kintmin.data.local_db.model.PlaylistTrackEntity
 import com.kintmin.data.local_db.model.StepEntity
@@ -49,7 +50,7 @@ class AudioMediaFacade constructor(
     private val karaokePitchDao: KaraokePitchDao,
     private val listenEventDao: ListenEventDao,
     private val melodyProjectDao: MelodyProjectDao,
-    private val answeredQuestionDao: AnsweredQuestionDao,
+    private val earTrainingRecordDao: EarTrainingRecordDao,
 ) {
 
     /** 여러 테이블을 한 읽기 트랜잭션에서 읽는다. 따로 읽으면 사이에 끼어든 쓰기로 소속이 없는 곡을 가리킬 수 있다. */
@@ -64,7 +65,8 @@ class AudioMediaFacade constructor(
                     karaokePitches = karaokePitchDao.getAll().map { it.toMigration() },
                     steps = stepDao.getAll().map { it.toMigration() },
                     listenEvents = listenEventDao.getAll().map { it.toMigration() },
-                    answeredQuestions = answeredQuestionDao.getAll().map { it.toMigration() },
+                    answeredQuestions = earTrainingRecordDao.getAllAnsweredQuestions().map { it.toMigration() },
+                    passedTrainings = earTrainingRecordDao.getAllPassedTrainings().map { it.toMigration() },
                     audioMediaThumbnailEdits = thumbnailEditProjectDao.getAllForAudioMedia().map {
                         MigrationThumbnailEdit(
                             targetId = it.audioMediaId,
@@ -228,7 +230,7 @@ class AudioMediaFacade constructor(
                 stepDao.insertAllIgnoringExisting(
                     plan.steps.map { StepEntity(rawCreatedTime = it.createdTimeMillis, stepSensor = it.stepSensor) }
                 )
-                answeredQuestionDao.insertAllIgnoringExisting(
+                earTrainingRecordDao.insertNewAnsweredQuestions(
                     plan.answeredQuestions.map { question ->
                         AnsweredQuestionEntity(
                             answeredAt = question.answeredAtMillis,
@@ -241,6 +243,9 @@ class AudioMediaFacade constructor(
                             elapsedMs = question.elapsedMillis,
                         )
                     }
+                )
+                earTrainingRecordDao.insertNewPassedTrainings(
+                    plan.passedTrainings.map { PassedTrainingEntity(it.passedAtMillis, it.mode, it.lesson, it.choices) }
                 )
                 if (plan.listenEvents.isNotEmpty()) {
                     val events = plan.listenEvents.map { event ->

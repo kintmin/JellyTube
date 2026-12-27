@@ -11,6 +11,7 @@ import com.kintmin.domain.device_transfer.model.MigrationFileEntry
 import com.kintmin.domain.device_transfer.model.MigrationFileKind
 import com.kintmin.domain.device_transfer.model.MigrationKaraokePitch
 import com.kintmin.domain.device_transfer.model.MigrationListenEvent
+import com.kintmin.domain.device_transfer.model.MigrationPassedTraining
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
 import com.kintmin.domain.device_transfer.model.MigrationStep
@@ -27,6 +28,7 @@ import com.kintmin.fileshare.MigrationFileDto
 import com.kintmin.fileshare.MigrationKaraokePitchDto
 import com.kintmin.fileshare.MigrationListenEventDto
 import com.kintmin.fileshare.MigrationManifestDto
+import com.kintmin.fileshare.MigrationPassedTrainingDto
 import com.kintmin.fileshare.MigrationPlaylistDto
 import com.kintmin.fileshare.MigrationSnapshotDto
 import com.kintmin.fileshare.MigrationStepDto
@@ -72,6 +74,7 @@ fun MigrationSnapshot.toDto() = MigrationSnapshotDto(
         )
     },
     answeredQuestions = answeredQuestions.map { it.toDto() },
+    passedTrainings = passedTrainings.map { MigrationPassedTrainingDto(it.passedAtMillis, it.mode, it.lesson, it.choices) },
 )
 
 fun MigrationSnapshotDto.toDomain() = MigrationSnapshot(
@@ -94,6 +97,7 @@ fun MigrationSnapshotDto.toDomain() = MigrationSnapshot(
         )
     },
     answeredQuestions = answeredQuestions.map { it.toDomain() },
+    passedTrainings = passedTrainings.map { MigrationPassedTraining(it.passedAtMillis, it.mode, it.lesson, it.choices) },
 )
 
 /** 모르는 값은 버리지 않고 가장 흔한 것으로 읽는다. 기록 자체(횟수·시간)가 더 중하다. */

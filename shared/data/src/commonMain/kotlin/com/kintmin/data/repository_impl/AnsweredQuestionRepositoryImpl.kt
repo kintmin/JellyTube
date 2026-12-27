@@ -1,6 +1,6 @@
 package com.kintmin.data.repository_impl
 
-import com.kintmin.data.local_db.dao.AnsweredQuestionDao
+import com.kintmin.data.local_db.dao.EarTrainingRecordDao
 import com.kintmin.data.local_db.model.AnsweredQuestionEntity
 import com.kintmin.data.local_db.model.AnsweredSessionDto
 import com.kintmin.domain.common.suspendRunCatching
@@ -8,6 +8,7 @@ import com.kintmin.domain.ear_training.model.AnsweredQuestion
 import com.kintmin.domain.ear_training.model.AnsweredSession
 import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.domain.ear_training.model.EarTrainingMode
+import com.kintmin.domain.ear_training.model.WrongAnswer
 import com.kintmin.domain.ear_training.repository.AnsweredQuestionRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -17,15 +18,19 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 internal class AnsweredQuestionRepositoryImpl(
-    private val answeredQuestionDao: AnsweredQuestionDao,
+    private val earTrainingRecordDao: EarTrainingRecordDao,
 ) : AnsweredQuestionRepository {
 
     override suspend fun insert(question: AnsweredQuestion): Result<Unit> = withContext(Dispatchers.IO) {
-        suspendRunCatching { answeredQuestionDao.insertAllIgnoringExisting(listOf(question.toEntity())) }
+        suspendRunCatching { earTrainingRecordDao.insertNewAnsweredQuestions(listOf(question.toEntity())) }
     }
 
-    override fun getAnsweredSessionListFlow(): Flow<List<AnsweredSession>> = answeredQuestionDao.getSessionListFlow()
+    override fun getAnsweredSessionListFlow(): Flow<List<AnsweredSession>> = earTrainingRecordDao.getSessionListFlow()
         .map { sessions -> sessions.mapNotNull { it.toDomainOrNull() } }
+        .flowOn(Dispatchers.IO)
+
+    override fun getWrongAnswerListFlow(): Flow<List<WrongAnswer>> = earTrainingRecordDao.getWrongAnswerListFlow()
+        .map { entities -> entities.mapNotNull { it.toWrongAnswerOrNull() } }
         .flowOn(Dispatchers.IO)
 }
 
@@ -33,7 +38,13 @@ internal class AnsweredQuestionRepositoryImpl(
 private fun AnsweredSessionDto.toDomainOrNull(): AnsweredSession? {
     val mode = EarTrainingMode.entries.find { it.name == mode } ?: return null
     val lesson = EarLesson.entries.find { it.name == lesson } ?: return null
-    return AnsweredSession(mode, lesson, correctCount)
+    return AnsweredSession(sessionStartedAt, mode, lesson, questionCount, correctCount)
+}
+
+private fun AnsweredQuestionEntity.toWrongAnswerOrNull(): WrongAnswer? {
+    val mode = EarTrainingMode.entries.find { it.name == mode } ?: return null
+    val lesson = EarLesson.entries.find { it.name == lesson } ?: return null
+    return WrongAnswer(answeredAt, mode, lesson, answer, chosen)
 }
 
 private fun AnsweredQuestion.toEntity() = AnsweredQuestionEntity(

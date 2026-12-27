@@ -81,7 +81,7 @@ enum class EarLesson(val stage: Int, val track: EarLessonTrack, val questions: L
     CHORD_DOMINANT_SEVENTH(3, CHORD, ChordKinds(MAJOR_AND_MINOR + ChordKind.DOMINANT_7)),
     CHORD_DIMINISHED_SEVENTH(3, CHORD, ChordKinds(MAJOR_AND_MINOR + ChordKind.DOMINANT_7 + ChordKind.DIMINISHED_7)),
     THREE_CHORDS(3, HARMONY, ThreeChordCadences(listOf(Cadence.AUTHENTIC, Cadence.PLAGAL))),
-    CADENCE_HALF(3, HARMONY, Cadences(BEGINNER, MAJOR)),
+    CADENCE_HALF(3, HARMONY, Cadences(BEGINNER, MAJOR, listOf(Cadence.AUTHENTIC, Cadence.HALF))),
     RHYTHM_SIXTEENTH(3, RHYTHM, Rhythms(RhythmTest.DRUMS, INTERMEDIATE)),
     DICTATION_LEAP(3, MELODY, MelodyDictations(INTERMEDIATE, MAJOR)),
 
@@ -95,7 +95,11 @@ enum class EarLesson(val stage: Int, val track: EarLessonTrack, val questions: L
     ),
     DEGREE_CHORD(4, DEGREE, Pitches(PitchTest.RELATIVE_CHORD, MAJOR)),
     THREE_CHORDS_HALF(4, HARMONY, ThreeChordCadences(listOf(Cadence.AUTHENTIC, Cadence.PLAGAL, Cadence.HALF))),
-    CADENCE_DECEPTIVE(4, HARMONY, Cadences(INTERMEDIATE, MAJOR)),
+    CADENCE_DECEPTIVE(
+        4,
+        HARMONY,
+        Cadences(INTERMEDIATE, MAJOR, listOf(Cadence.AUTHENTIC, Cadence.HALF, Cadence.DECEPTIVE)),
+    ),
     BASS_LINE(4, HARMONY, BassLines(MAJOR)),
     PROGRESSION_PRIMARY(4, HARMONY, Progressions(MAJOR, known = emptyList(), added = PRIMARY_CHORDS)),
     RHYTHM_DRUMS(4, RHYTHM, Rhythms(RhythmTest.DRUMS, ADVANCED)),
@@ -105,7 +109,7 @@ enum class EarLesson(val stage: Int, val track: EarLessonTrack, val questions: L
     INTERVAL_TOGETHER(5, INTERVAL, Intervals(ADVANCED, EarInterval.entries)),
     CHORD_MAJOR_MINOR_SEVENTH(5, CHORD, ChordKinds(SEVENTHS)),
     CHORD_HALF_DIMINISHED(5, CHORD, ChordKinds(SEVENTHS + ChordKind.HALF_DIMINISHED_7 + ChordKind.DIMINISHED_7)),
-    CADENCE_PLAGAL(5, HARMONY, Cadences(ADVANCED, MAJOR)),
+    CADENCE_PLAGAL(5, HARMONY, Cadences(ADVANCED, MAJOR, Cadence.entries)),
     PROGRESSION_DIATONIC(5, HARMONY, Progressions(MAJOR, known = PRIMARY_CHORDS, added = SECONDARY_CHORDS)),
     PROGRESSION_SEVENTH(5, HARMONY, Progressions(MAJOR, known = DIATONIC_CHORDS, added = INVERTED_CHORDS + SEVENTH_CHORDS)),
     PROGRESSION_SECONDARY(

@@ -202,6 +202,7 @@ object MigrationPlanner {
                 )
             },
             answeredQuestions = source.answeredQuestions,
+            passedTrainings = source.passedTrainings,
             keepsOriginalTime = keepsOriginalTime,
         )
     }

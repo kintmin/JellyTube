@@ -22,9 +22,10 @@ sealed interface LessonQuestions {
 
     data class ChordKinds(val choices: List<ChordKind>) : LessonQuestions
 
-    data class Pitches(val test: PitchTest, val tonality: Tonality) : LessonQuestions
+    /** 묻는 음은 [keys] 에서만 나온다. 고르는 건반은 [keys] 를 줄여도 그 조의 것 그대로다. */
+    data class Pitches(val test: PitchTest, val tonality: Tonality, val keys: Set<Int> = tonality.keys) : LessonQuestions
 
-    data class Cadences(val level: EarTestLevel, val tonality: Tonality) : LessonQuestions
+    data class Cadences(val level: EarTestLevel, val tonality: Tonality, val choices: List<Cadence>) : LessonQuestions
 
     /** 으뜸화음에서 시작하는 세 화음이 어떻게 끝났는지. */
     data class ThreeChordCadences(val choices: List<Cadence>) : LessonQuestions

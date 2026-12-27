@@ -1,6 +1,6 @@
 package com.kintmin.domain.ear_training.rule
 
-import com.kintmin.domain.ear_training.model.ArcadeQuestion
+import com.kintmin.domain.ear_training.model.ChoiceQuestion
 import com.kintmin.domain.ear_training.model.ArcadeStage
 import com.kintmin.domain.ear_training.model.Cadence
 import com.kintmin.domain.ear_training.model.EarLesson
@@ -10,6 +10,7 @@ import com.kintmin.domain.ear_training.model.LessonQuestions
 import com.kintmin.domain.ear_training.model.PitchTest
 import com.kintmin.domain.ear_training.model.ProgressionChord
 import com.kintmin.domain.ear_training.model.Tonality
+import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 import org.junit.Assert.assertEquals
@@ -18,19 +19,25 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
 
-class ArcadeQuestionTest {
+class ChoiceQuestionTest {
 
-    private val stages = arcadeStagesOf(game = null)
+    private val lessons = EarLesson.entries.filter { it.questions.game != null && it != EarLesson.DEGREE_CHORD }
+    private val stages = arcadeStagesOf(game = null) + lessons.map { ArcadeStage(it, it.questions) }
 
-    private fun questionsOf(stage: ArcadeStage): List<ArcadeQuestion> {
+    private fun questionsOf(stage: ArcadeStage): List<ChoiceQuestion> {
         val random = Random(1)
-        return generateSequence(nextArcadeQuestion(stage, previous = null, random)) { nextArcadeQuestion(stage, it, random) }
-            .take(200)
-            .toList()
+        fun nextTo(previous: ChoiceQuestion?) = nextChoiceQuestion(stage.questions, previous, stage.keepsTonic, random)
+        return generateSequence(nextTo(null), ::nextTo).take(200).toList()
     }
 
     private val EarTestSound.notes get() = score.layers.filterIsInstance<MelodyNoteLayer>().flatMap { it.notes }
-    private val EarTestSound.midis get() = notes.map { it.midi }.toSet()
+
+    /** 드럼을 뺀 음. 박자는 드럼 없이 낸 문제도 풀이에서는 드럼을 더해 들려준다. */
+    private val EarTestSound.midis
+        get() = score.layers.filterIsInstance<MelodyNoteLayer>()
+            .filter { it.instrument != MelodyInstrument.DRUMS }
+            .flatMap { layer -> layer.notes.map { it.midi } }
+            .toSet()
 
     @Test
     fun `정답은 늘 놓인 보기에 있고 모든 보기가 정답으로 나온다`() {
@@ -38,6 +45,13 @@ class ArcadeQuestionTest {
             val questions = questionsOf(stage)
 
             assertEquals("$stage", questions.first().choiceNames.indices.toSet(), questions.map { it.answerIndex }.toSet())
+        }
+    }
+
+    @Test
+    fun `답한 기록에 남는 보기의 이름은 그 과의 보기 이름이다`() {
+        stages.forEach { stage ->
+            assertEquals("$stage", stage.questions.choiceNames, questionsOf(stage).first().choiceNames)
         }
     }
 
@@ -56,7 +70,7 @@ class ArcadeQuestionTest {
         val kept = stages.filter { it.keepsTonic }
         assertTrue(kept.isNotEmpty())
 
-        kept.map { stage -> questionsOf(stage).map { (it as ArcadeQuestion.Pitches).question } }.forEach { questions ->
+        kept.map { stage -> questionsOf(stage).map { (it as ChoiceQuestion.Pitches).question } }.forEach { questions ->
             questions.zipWithNext { previous, next ->
                 assertEquals(previous.tonicMidi, next.tonicMidi)
                 assertNotEquals(previous.answer, next.answer)
@@ -66,8 +80,7 @@ class ArcadeQuestionTest {
 
     @Test
     fun `세 화음의 끝맺음은 으뜸화음에서 시작하고 가장 높은 끝음이 보기마다 같다`() {
-        val asked = (stages.map { it.questions } + EarLesson.entries.map { it.questions })
-            .filterIsInstance<LessonQuestions.ThreeChordCadences>()
+        val asked = stages.map { it.questions }.filterIsInstance<LessonQuestions.ThreeChordCadences>()
         val random = Random(1)
 
         asked.map { it.choices }.forEach { choices ->

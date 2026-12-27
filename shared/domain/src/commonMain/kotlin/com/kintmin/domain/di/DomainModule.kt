@@ -229,6 +229,8 @@ val domainModule: Module = module {
     factoryOf(::GetYearInListeningUseCase)
     factoryOf(::GetAudioMediaListeningUseCase)
     factoryOf(::RecordAnsweredQuestionUseCase)
+    factoryOf(::RecordPassedTrainingUseCase)
+    factoryOf(::FetchTrainingFlowUseCase)
     factoryOf(::FetchArcadeBestFlowUseCase)
     factoryOf(::FetchSeaCreatureGrowthFlowUseCase)
     factoryOf(::GetStepCountUseCase)

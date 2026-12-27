@@ -1,6 +1,5 @@
 package com.kintmin.domain.ear_training.usecase
 
-import com.kintmin.domain.ear_training.model.AnsweredSession
 import com.kintmin.domain.ear_training.model.ArcadeGame
 import com.kintmin.domain.ear_training.model.EarTrainingMode
 import com.kintmin.domain.ear_training.repository.AnsweredQuestionRepository
@@ -12,12 +11,15 @@ class FetchArcadeBestFlowUseCase constructor(
     private val answeredQuestionRepository: AnsweredQuestionRepository,
 ) {
     operator fun invoke(): Flow<Map<ArcadeGame?, Int>> = answeredQuestionRepository.getAnsweredSessionListFlow().map { sessions ->
-        sessions.groupBy { it.game }.mapValues { (_, played) -> played.maxOf { it.correctCount } }
-    }
-
-    private val AnsweredSession.game: ArcadeGame?
-        get() = when (mode) {
-            EarTrainingMode.ARCADE_MIX -> null
-            EarTrainingMode.ARCADE_GAME -> lesson.questions.game
+        val best = mutableMapOf<ArcadeGame?, Int>()
+        sessions.forEach { session ->
+            val game = when (session.mode) {
+                EarTrainingMode.ARCADE_MIX -> null
+                EarTrainingMode.ARCADE_GAME -> session.lesson.questions.game
+                EarTrainingMode.LESSON, EarTrainingMode.REVIEW, EarTrainingMode.CONFUSED_PAIR -> return@forEach
+            }
+            best[game] = maxOf(best[game] ?: 0, session.correctCount)
         }
+        best
+    }
 }

@@ -8,6 +8,7 @@ import com.kintmin.domain.device_transfer.model.MigrationEditProject
 import com.kintmin.domain.device_transfer.model.MigrationFile
 import com.kintmin.domain.device_transfer.model.MigrationFileKind
 import com.kintmin.domain.device_transfer.model.MigrationKaraokePitch
+import com.kintmin.domain.device_transfer.model.MigrationPassedTraining
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
 import com.kintmin.domain.device_transfer.model.MigrationRef.Existing
 import com.kintmin.domain.device_transfer.model.MigrationRef.Incoming
@@ -332,17 +333,22 @@ class MigrationPlannerTest {
     }
 
     @Test
-    fun `답한 문제는 이 앱이 모르는 과의 것까지 모두 계획에 실린다`() {
+    fun `뮤직랩의 기록은 이 앱이 모르는 과의 것까지 모두 계획에 실린다`() {
         val source = snapshot(playlists = sourceSystem).copy(
             answeredQuestions = listOf(
                 MigrationAnsweredQuestion(20, 10, "ARCADE_MIX", "CHORD_TRIAD", "MAJOR,MINOR", "MAJOR", "MINOR", 1_500),
                 MigrationAnsweredQuestion(30, 10, "SOMETHING_NEW", "SOMETHING_NEW", "A,B", "A", "A", 900),
+            ),
+            passedTrainings = listOf(
+                MigrationPassedTraining(40, "LESSON", "CHORD_TRIAD", ""),
+                MigrationPassedTraining(50, "SOMETHING_NEW", "SOMETHING_NEW", "A,B"),
             ),
         )
 
         val plan = MigrationPlanner.plan(source, snapshot(playlists = targetSystem))
 
         assertEquals(source.answeredQuestions, plan.answeredQuestions)
+        assertEquals(source.passedTrainings, plan.passedTrainings)
     }
 
     @Test

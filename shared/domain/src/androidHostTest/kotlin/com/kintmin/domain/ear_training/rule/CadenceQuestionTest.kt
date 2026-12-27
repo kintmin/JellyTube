@@ -48,6 +48,23 @@ class CadenceQuestionTest {
     }
 
     @Test
+    fun `둘로 줄인 끝맺음은 그 둘만 나오고, 끝 화음에 함께 든 음이 있으면 가장 높은 끝음이 서로 같다`() {
+        val pairs = Cadence.entries.flatMapIndexed { index, one -> Cadence.entries.drop(index + 1).map { listOf(one, it) } }
+        val random = Random(1)
+
+        pairs.forEach { pair ->
+            val asked = List(200) { nextCadenceQuestion(EarTestLevel.ADVANCED, Tonality.MAJOR, previous = null, random, pair) }
+
+            assertEquals(pair.toSet(), asked.map { it.answer }.toSet())
+            if (pair != listOf(Cadence.HALF, Cadence.DECEPTIVE)) {
+                asked.forEach { question ->
+                    assertEquals("$pair", 1, pair.map { question.phrases.getValue(it).voicings.last().last() }.toSet().size)
+                }
+            }
+        }
+    }
+
+    @Test
     fun `끝맺음마다 마지막 두 화음의 베이스가 정해진 자리로 움직인다`() {
         allQuestions.forEach { question ->
             fun bassesOf(cadence: Cadence) = question.phrases.getValue(cadence).endingVoicings.map { question.degreesOf(it).first() }

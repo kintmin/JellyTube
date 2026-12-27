@@ -1,13 +1,13 @@
 package com.kintmin.presentation.ui.ear_training.arcade_run
 
 import com.kintmin.domain.ear_training.model.ArcadeGame
-import com.kintmin.domain.ear_training.model.ArcadeQuestion
 import com.kintmin.domain.ear_training.model.ArcadeStage
+import com.kintmin.domain.ear_training.model.ChoiceQuestion
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
 import com.kintmin.domain.ear_training.rule.ArcadeRun
 import com.kintmin.domain.ear_training.rule.arcadeStagesOf
 import com.kintmin.domain.ear_training.rule.growthMillimeters
-import com.kintmin.domain.ear_training.rule.nextArcadeQuestion
+import com.kintmin.domain.ear_training.rule.nextChoiceQuestion
 import com.kintmin.presentation.ui.ear_training.common.AnswerMark
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Sounding
 
@@ -20,7 +20,7 @@ data class ArcadeRunUiState(
     val game: ArcadeGame?,
     val run: ArcadeRun,
     val stage: ArcadeStage,
-    val question: ArcadeQuestion,
+    val question: ChoiceQuestion,
     val phase: Phase,
     val previousBest: Int = 0,
     val previousGrowth: SeaCreatureGrowth? = null,
@@ -65,7 +65,7 @@ data class ArcadeRunUiState(
                 game = game,
                 run = run,
                 stage = stage,
-                question = nextArcadeQuestion(stage, previous = null),
+                question = nextChoiceQuestion(stage.questions, previous = null, stage.keepsTonic),
                 phase = if (run.isOver) Phase.OVER else Phase.INTRO,
             )
         }

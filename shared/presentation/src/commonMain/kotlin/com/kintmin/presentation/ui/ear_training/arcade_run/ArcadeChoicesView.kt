@@ -32,7 +32,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.ear_training.model.ArcadeGame
-import com.kintmin.domain.ear_training.model.ArcadeQuestion
+import com.kintmin.domain.ear_training.model.ChoiceQuestion
 import com.kintmin.domain.ear_training.model.EarTestStep
 import com.kintmin.presentation.ui.ear_training.arcade_run.ArcadeRunUiState.Phase
 import com.kintmin.presentation.ui.ear_training.common.AnswerMark
@@ -55,7 +55,7 @@ internal fun ArcadeChoicesView(data: ArcadeRunUiState, onClickChoice: (Int) -> U
     val choicesModifier = modifier.widthIn(max = CHOICES_MAX_WIDTH).fillMaxWidth()
     val isAsking = data.phase == Phase.ASKING
     val question = data.question
-    if (question is ArcadeQuestion.Pitches) {
+    if (question is ChoiceQuestion.Pitches) {
         val soundingKey = data.playedChoice?.let { question.keys[it] } ?: (data.sounding?.step as? EarTestStep.Key)?.key
         PianoAnswerView(
             modifier = choicesModifier.height(KEYBOARD_HEIGHT),
@@ -84,7 +84,7 @@ internal fun ArcadeChoicesView(data: ArcadeRunUiState, onClickChoice: (Int) -> U
                 isSounding = index == data.soundingChoice,
                 enabled = isAsking,
                 onClick = { onClickChoice(index) },
-                semitones = (question as? ArcadeQuestion.Intervals)?.choices?.get(index)?.semitones,
+                semitones = (question as? ChoiceQuestion.Intervals)?.choices?.get(index)?.semitones,
             )
         }
     }
@@ -92,7 +92,7 @@ internal fun ArcadeChoicesView(data: ArcadeRunUiState, onClickChoice: (Int) -> U
 
 /** 두 화음을 견주는 문제는 문제 안에서 보기가 차례로 울린다. */
 private val ArcadeRunUiState.soundingChoice: Int?
-    get() = playedChoice ?: when (val step = sounding?.step.takeIf { question is ArcadeQuestion.MelodyChords }) {
+    get() = playedChoice ?: when (val step = sounding?.step.takeIf { question is ChoiceQuestion.MelodyChords }) {
         is EarTestStep.Chord -> step.order
         is EarTestStep.NoteOverChord -> step.chordOrder
         else -> null

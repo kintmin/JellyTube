@@ -1,7 +1,7 @@
 package com.kintmin.presentation.ui.ear_training.arcade_run
 
 import com.kintmin.domain.ear_training.model.ArcadeGame
-import com.kintmin.domain.ear_training.model.ArcadeQuestion
+import com.kintmin.domain.ear_training.model.ChoiceQuestion
 import com.kintmin.domain.ear_training.model.MelodyVariation
 import com.kintmin.domain.ear_training.model.Meter
 import com.kintmin.domain.ear_training.model.Tonality
@@ -47,8 +47,8 @@ private val ArcadeRunUiState.introduction: String
             run.isMixed && run.stages.size > 1 -> "지나온 소리를 섞어 한 번씩 들려 드립니다."
             run.isMixed -> "다시 듣지 못하니 잘 들어 보세요."
             playedChoice != null -> "지금은 '${labelOf(playedChoice)}' 쪽입니다."
-            question is ArcadeQuestion.MelodyChords -> "같은 멜로디를 두 화음에 얹어 들려 드립니다."
-            question is ArcadeQuestion.Pitches -> when {
+            question is ChoiceQuestion.MelodyChords -> "같은 멜로디를 두 화음에 얹어 들려 드립니다."
+            question is ChoiceQuestion.Pitches -> when {
                 !stage.keepsTonic -> "이번에는 문제마다 '도'의 높이가 바뀝니다. 먼저 들려 드리는 '도'에 맞춰 고르세요."
                 question.question.tonality == Tonality.MAJOR -> "먼저 '도'부터 차례로 들어 보세요."
                 else -> "이번에는 '라'에서 시작합니다. 먼저 차례로 들어 보세요."
@@ -59,35 +59,35 @@ private val ArcadeRunUiState.introduction: String
     }
 
 /** 틀린 문제를 풀어 주는 글. */
-private val ArcadeQuestion.review: String
+private val ChoiceQuestion.review: String
     get() = when (this) {
-        is ArcadeQuestion.Pitches -> {
+        is ChoiceQuestion.Pitches -> {
             val answer = labelOf(answerIndex)
             val tonic = question.tonality.tonicName
             val solution = if (answer == tonic) "정답을 이어서" else "정답부터 '$tonic'까지"
             "정답은 '$answer'입니다.\n고른 음과 $solution 들려 드립니다."
         }
 
-        is ArcadeQuestion.MelodyChords -> "${labelOf(answerIndex)} 화음에는 멜로디의 음이 들어 있습니다. 다른 쪽은 바로 옆 음과 부딪칩니다."
+        is ChoiceQuestion.MelodyChords -> "${labelOf(answerIndex)} 화음에는 멜로디의 음이 들어 있습니다. 다른 쪽은 바로 옆 음과 부딪칩니다."
         else -> "고른 소리와 정답을 이어서 들려 드립니다."
     }
 
 /** 지금 보기 [index] 를 부르는 말. 두 화음은 이름이 없어, 소개할 때는 어떻게 들리는지로 부른다. */
 internal fun ArcadeRunUiState.labelOf(index: Int): String = when {
-    phase != Phase.INTRO || question !is ArcadeQuestion.MelodyChords -> question.labelOf(index)
+    phase != Phase.INTRO || question !is ChoiceQuestion.MelodyChords -> question.labelOf(index)
     index == question.answerIndex -> "어울린다"
     else -> "부딪친다"
 }
 
 /** 보기 [index] 를 음악 용어 없이 부르는 말. */
-internal fun ArcadeQuestion.labelOf(index: Int): String = when (this) {
-    is ArcadeQuestion.ChordKinds -> choices[index].text.name
-    is ArcadeQuestion.Intervals -> if (choices[index] == choices.maxBy { it.semitones }) "넓다" else "좁다"
-    is ArcadeQuestion.Cadences -> choices[index].feeling
-    is ArcadeQuestion.MelodyVariations -> choices[index].plainName
-    is ArcadeQuestion.Meters -> choices[index].countingWords
-    is ArcadeQuestion.MelodyChords -> if (index == 0) "첫 번째" else "두 번째"
-    is ArcadeQuestion.Pitches -> question.tonality.nameOf(keys[index])
+internal fun ChoiceQuestion.labelOf(index: Int): String = when (this) {
+    is ChoiceQuestion.ChordKinds -> choices[index].text.name
+    is ChoiceQuestion.Intervals -> if (choices[index] == choices.maxBy { it.semitones }) "넓다" else "좁다"
+    is ChoiceQuestion.Cadences -> choices[index].feeling
+    is ChoiceQuestion.MelodyVariations -> choices[index].plainName
+    is ChoiceQuestion.Meters -> choices[index].countingWords
+    is ChoiceQuestion.MelodyChords -> if (index == 0) "첫 번째" else "두 번째"
+    is ChoiceQuestion.Pitches -> question.tonality.nameOf(keys[index])
 }
 
 private val MelodyVariation.plainName: String

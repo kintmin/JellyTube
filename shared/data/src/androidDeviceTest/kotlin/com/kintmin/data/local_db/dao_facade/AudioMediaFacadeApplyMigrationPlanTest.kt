@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kintmin.data.local_db.database.JellyTubeDatabase
 import com.kintmin.data.local_db.model.AudioMediaEntity
 import com.kintmin.domain.device_transfer.model.MigrationAnsweredQuestion
+import com.kintmin.domain.device_transfer.model.MigrationPassedTraining
 import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
@@ -51,7 +52,7 @@ class AudioMediaFacadeApplyMigrationPlanTest {
             karaokePitchDao = db.karaokePitchDao(),
             listenEventDao = db.listenEventDao(),
             melodyProjectDao = db.melodyProjectDao(),
-            answeredQuestionDao = db.answeredQuestionDao(),
+            earTrainingRecordDao = db.earTrainingRecordDao(),
         )
     }
 
@@ -157,5 +158,19 @@ class AudioMediaFacadeApplyMigrationPlanTest {
             listOf(answered(20, chosen = "MINOR"), answered(30, chosen = "MAJOR")),
             facade.fetchMigrationSnapshot().answeredQuestions.sortedBy { it.answeredAtMillis },
         )
+    }
+
+    @Test
+    fun 기준을_넘긴_기록도_두_번_받아도_늘지_않는다() = runTest {
+        facade.ensureSystemPlaylists()
+        val passed = listOf(
+            MigrationPassedTraining(20, "LESSON", "CHORD_TRIAD", ""),
+            MigrationPassedTraining(30, "CONFUSED_PAIR", "CHORD_TRIAD", "MAJOR,MINOR"),
+        )
+        val source = facade.fetchMigrationSnapshot().copy(passedTrainings = passed)
+
+        repeat(2) { facade.applyMigrationPlan(MigrationPlanner.plan(source, facade.fetchMigrationSnapshot())) }
+
+        assertEquals(passed, facade.fetchMigrationSnapshot().passedTrainings.sortedBy { it.passedAtMillis })
     }
 }

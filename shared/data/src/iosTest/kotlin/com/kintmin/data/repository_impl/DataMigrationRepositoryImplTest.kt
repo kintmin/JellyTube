@@ -70,7 +70,7 @@ class DataMigrationRepositoryImplTest {
             karaokePitchDao = db.karaokePitchDao(),
             listenEventDao = db.listenEventDao(),
             melodyProjectDao = db.melodyProjectDao(),
-            answeredQuestionDao = db.answeredQuestionDao(),
+            earTrainingRecordDao = db.earTrainingRecordDao(),
         )
         repository = DataMigrationRepositoryImpl(facade, DirectoryFileManager(root), FakeDataSource())
     }

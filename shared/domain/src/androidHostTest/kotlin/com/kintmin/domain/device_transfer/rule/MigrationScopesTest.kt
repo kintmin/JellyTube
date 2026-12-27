@@ -5,6 +5,7 @@ import com.kintmin.domain.device_transfer.model.MigrationAudioFile
 import com.kintmin.domain.device_transfer.model.MigrationAudioMedia
 import com.kintmin.domain.device_transfer.model.MigrationEditProject
 import com.kintmin.domain.device_transfer.model.MigrationKaraokePitch
+import com.kintmin.domain.device_transfer.model.MigrationPassedTraining
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
 import com.kintmin.domain.device_transfer.model.MigrationScope
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
@@ -43,6 +44,7 @@ class MigrationScopesTest {
         answeredQuestions = listOf(
             MigrationAnsweredQuestion(20, 10, "ARCADE_MIX", "CHORD_TRIAD", "MAJOR,MINOR", "MAJOR", "MINOR", 1_500),
         ),
+        passedTrainings = listOf(MigrationPassedTraining(30, "LESSON", "CHORD_TRIAD", "")),
     )
 
     @Test
@@ -76,13 +78,15 @@ class MigrationScopesTest {
     }
 
     @Test
-    fun `답한 문제는 비밀을 빼더라도 기기를 옮길 때만 따라간다`() {
-        fun answeredIn(scope: MigrationScope) = MigrationScopes.narrow(snapshot, scope).answeredQuestions
+    fun `뮤직랩의 기록은 비밀을 빼더라도 기기를 옮길 때만 따라간다`() {
+        fun recordsIn(scope: MigrationScope) = MigrationScopes.narrow(snapshot, scope).run { answeredQuestions to passedTrainings }
+        val all = snapshot.answeredQuestions to snapshot.passedTrainings
+        val none = emptyList<MigrationAnsweredQuestion>() to emptyList<MigrationPassedTraining>()
 
-        assertEquals(snapshot.answeredQuestions, answeredIn(MigrationScope.Everything(includesSecret = true)))
-        assertEquals(snapshot.answeredQuestions, answeredIn(MigrationScope.Everything(includesSecret = false)))
-        assertTrue(answeredIn(MigrationScope.Playlists(setOf(4))).isEmpty())
-        assertTrue(answeredIn(MigrationScope.AudioMedias(setOf(101))).isEmpty())
+        assertEquals(all, recordsIn(MigrationScope.Everything(includesSecret = true)))
+        assertEquals(all, recordsIn(MigrationScope.Everything(includesSecret = false)))
+        assertEquals(none, recordsIn(MigrationScope.Playlists(setOf(4))))
+        assertEquals(none, recordsIn(MigrationScope.AudioMedias(setOf(101))))
     }
 
     @Test

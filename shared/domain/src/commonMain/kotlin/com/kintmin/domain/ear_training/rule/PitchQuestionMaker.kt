@@ -1,5 +1,6 @@
 package com.kintmin.domain.ear_training.rule
 
+import com.kintmin.domain.ear_training.model.LessonQuestions
 import com.kintmin.domain.ear_training.model.PitchQuestion
 import com.kintmin.domain.ear_training.model.PitchTest
 import com.kintmin.domain.ear_training.model.Tonality
@@ -18,6 +19,13 @@ private val TRIADS = listOf(ChordKind.MAJOR, ChordKind.MINOR, ChordKind.DIMINISH
 /** 앞 문제 [previous] 의 기억으로 풀리지 않는 다음 문제. */
 fun nextPitchQuestion(test: PitchTest, tonality: Tonality, previous: PitchQuestion?, random: Random = Random): PitchQuestion =
     if (test.isRelative) relativeQuestion(test, tonality, previous, random) else absoluteQuestion(test, previous, random)
+
+/** 과가 묻는 다음 문제. 묻는 음을 몇으로 줄였으면 앞 문제와 같은 음도 낸다. 둘이 번갈아 나오면 듣지 않고도 맞힌다. */
+fun nextPitchQuestion(asked: LessonQuestions.Pitches, previous: PitchQuestion?, random: Random = Random): PitchQuestion {
+    if (asked.keys == asked.tonality.keys) return nextPitchQuestion(asked.test, asked.tonality, previous, random)
+    val doMidi = DO_RANGE.filter { it != previous?.doMidi }.random(random)
+    return PitchQuestion(asked.test, doMidi, midis = listOf(doMidi + asked.keys.random(random)), asked.tonality)
+}
 
 /** 앞 문제 [previous] 와 으뜸음의 높이는 같고 음이 다른 다음 문제. */
 fun nextPitchQuestionInKeyOf(previous: PitchQuestion, random: Random = Random): PitchQuestion {

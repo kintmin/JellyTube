@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
-import com.kintmin.domain.ear_training.model.ArcadeQuestion
+import com.kintmin.domain.ear_training.model.ChoiceQuestion
 import com.kintmin.domain.ear_training.model.EarTestStep
 import com.kintmin.presentation.ui.ear_training.arcade_run.ArcadeRunUiState.Phase
 import com.kintmin.presentation.ui.ear_training.common.ListeningSteps
@@ -89,7 +89,7 @@ private fun StageButton(isReplay: Boolean, text: String, onClick: () -> Unit) {
 private val ArcadeRunUiState.listenAgainText: String
     get() {
         val question = question
-        return if (stage.keepsTonic && question is ArcadeQuestion.Pitches) {
+        return if (stage.keepsTonic && question is ChoiceQuestion.Pitches) {
             "'${question.question.tonality.tonicName}'부터 다시 듣기"
         } else {
             "다시 듣기"
@@ -97,11 +97,11 @@ private val ArcadeRunUiState.listenAgainText: String
     }
 
 /** 음을 맞히는 문제는 소개와 풀이에서 이 차례로 울리지 않는다. */
-private val ArcadeRunUiState.showsSteps: Boolean get() = phase == Phase.ASKING || question !is ArcadeQuestion.Pitches
+private val ArcadeRunUiState.showsSteps: Boolean get() = phase == Phase.ASKING || question !is ChoiceQuestion.Pitches
 
 private val ArcadeRunUiState.steps: ListeningSteps?
     get() = when (val question = question) {
-        is ArcadeQuestion.Pitches -> ListeningSteps(
+        is ChoiceQuestion.Pitches -> ListeningSteps(
             labels = listOf(TONIC_CHORDS_LABEL, question.question.tonality.tonicName, "맞힐 음"),
             current = when (sounding?.step) {
                 EarTestStep.TonicChords -> 0
@@ -111,7 +111,7 @@ private val ArcadeRunUiState.steps: ListeningSteps?
             },
         )
 
-        is ArcadeQuestion.MelodyVariations -> ListeningSteps(
+        is ChoiceQuestion.MelodyVariations -> ListeningSteps(
             labels = listOf("첫 번째 멜로디", "두 번째 멜로디"),
             current = (sounding?.step as? EarTestStep.Melody)?.order,
         )

@@ -8,6 +8,7 @@ import com.kintmin.domain.ear_training.model.ArcadeGame
 import com.kintmin.domain.ear_training.model.ArcadeStage
 import com.kintmin.domain.ear_training.model.EarTrainingMode
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
+import com.kintmin.domain.ear_training.model.WrongAnswer
 import com.kintmin.domain.ear_training.repository.AnsweredQuestionRepository
 import com.kintmin.domain.ear_training.rule.ArcadeRun
 import com.kintmin.domain.ear_training.rule.soundOfChoice
@@ -26,6 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -303,7 +305,7 @@ class ArcadeRunViewModelTest {
 
     @Test
     fun `이 판을 시작하기 전의 기록보다 깊이 내려가야 새 기록이다`() = runTest(dispatcher) {
-        repository.sessions = listOf(AnsweredSession(EarTrainingMode.ARCADE_MIX, ArcadeRunUiState.of(null).stage.lesson, correctCount = 1))
+        repository.sessions = listOf(mixSession(correctCount = 1))
         val viewModel = viewModel()
         listenThrough()
 
@@ -327,7 +329,7 @@ class ArcadeRunViewModelTest {
         answerThrough(killed, true, true)
         killed.sendIntent(ArcadeRunIntent.OnPause)
         // 답할 때마다 기록되므로, 다시 읽으면 이 판에서 맞힌 것이 이미 들어 있다.
-        repository.sessions = listOf(AnsweredSession(EarTrainingMode.ARCADE_MIX, killed.state.stage.lesson, correctCount = 2))
+        repository.sessions = listOf(mixSession(correctCount = 2))
 
         val restored = viewModel(savedStateHandle = savedStateHandle)
 
@@ -348,6 +350,14 @@ class ArcadeRunViewModelTest {
         assertEquals(grown, viewModel.state.previousGrowth)
     }
 
+    private fun mixSession(correctCount: Int) = AnsweredSession(
+        startedAtMillis = 0,
+        mode = EarTrainingMode.ARCADE_MIX,
+        lesson = ArcadeRunUiState.of(null).stage.lesson,
+        questionCount = correctCount,
+        correctCount = correctCount,
+    )
+
     private class FakeAnsweredQuestionRepository : AnsweredQuestionRepository {
         val answered: List<AnsweredQuestion> get() = questions.value
         var sessions: List<AnsweredSession> = emptyList()
@@ -359,5 +369,7 @@ class ArcadeRunViewModelTest {
         }
 
         override fun getAnsweredSessionListFlow(): Flow<List<AnsweredSession>> = questions.map { sessions }
+
+        override fun getWrongAnswerListFlow(): Flow<List<WrongAnswer>> = emptyFlow()
     }
 }
