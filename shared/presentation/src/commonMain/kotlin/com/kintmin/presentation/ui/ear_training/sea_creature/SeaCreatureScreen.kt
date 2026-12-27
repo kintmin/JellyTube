@@ -111,13 +111,13 @@ fun SeaCreatureScreen(navigateToBack: () -> Unit, data: SeaCreatureUiState) {
                         .width(windowWidth / 2)
                         .fillMaxHeight()
                         .background(Brush.horizontalGradient(0f to Color.Transparent, .1f to JellyTubeTheme.colors.overlayScrimSoft))
-                        .padding(end = innerPadding.calculateEndPadding(LocalLayoutDirection.current))
+                        .padding(
+                            top = innerPadding.calculateTopPadding(),
+                            end = innerPadding.calculateEndPadding(LocalLayoutDirection.current),
+                        )
                         .verticalScroll(scrollState),
                 ) {
-                    CurrentCreatureView(
-                        modifier = Modifier.padding(top = innerPadding.calculateTopPadding() + 16.dp),
-                        growth = data.growth,
-                    )
+                    CurrentCreatureView(modifier = Modifier.padding(top = 16.dp), growth = data.growth)
                     shelf()
                     collection(bottomPadding)
                 }

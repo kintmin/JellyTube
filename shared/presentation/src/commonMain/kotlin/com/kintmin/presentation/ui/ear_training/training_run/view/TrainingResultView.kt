@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
@@ -72,14 +73,32 @@ internal fun TrainingResultView(
                         contentPadding = PaddingValues(start = 24.dp, top = statusBarHeight, end = 48.dp),
                     )
                 }
-                Column(modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
-                    TrainingResultTextView(modifier = Modifier.padding(top = statusBarHeight + 16.dp), data = data, training = training)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .padding(top = statusBarHeight)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    TrainingResultTextView(modifier = Modifier.padding(top = 16.dp), data = data, training = training)
                     bottomSpace()
                 }
             }
         } else {
             val seaHeight = with(LocalDensity.current) { (windowSize().height * SEA_HEIGHT_RATIO).toDp() }
-            Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            val scrollState = rememberScrollState()
+            val background = MaterialTheme.colorScheme.background
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    // 올린 글이 상태 표시줄의 아이콘과 겹치지 않게 덮는다.
+                    .drawWithContent {
+                        drawContent()
+                        val progress = (scrollState.value / seaHeight.toPx()).coerceAtMost(1f)
+                        drawRect(color = background, size = size.copy(height = statusBarHeight.toPx()), alpha = progress)
+                    }
+                    .verticalScroll(scrollState),
+            ) {
                 if (growth != null) {
                     ResultSea(
                         modifier = Modifier.fillMaxWidth().height(seaHeight),
