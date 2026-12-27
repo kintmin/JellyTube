@@ -8,9 +8,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,7 +27,7 @@ import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.domain.ear_training.model.ArcadeGame
 import com.kintmin.presentation.component.core.card.CardGrid
-import com.kintmin.presentation.component.core.card.StartCard
+import com.kintmin.presentation.component.core.card.NavigateCard
 import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -55,12 +56,12 @@ fun ArcadeScreen(navigateToBack: () -> Unit, navigateToRun: (ArcadeGame?) -> Uni
                 .padding(horizontal = screenHorizontalMargin)
                 .padding(top = 8.dp, bottom = 24.dp),
         ) {
-            StartCard(
+            NavigateCard(
+                icon = Icons.Rounded.PlayArrow,
                 title = "섞어서 한 판",
                 description = "일곱 가지 소리가 번갈아 나옵니다. 맞힐 때마다 1m씩 내려가고, 세 번 틀리면 끝납니다.",
-                startText = "시작",
                 note = data.bests?.get(null)?.let(::arcadeBestText),
-                onClickStart = { navigateToRun(null) },
+                onClick = { navigateToRun(null) },
             )
             Text(
                 modifier = Modifier.padding(top = 24.dp, bottom = 12.dp).semantics { heading() },
@@ -88,15 +89,7 @@ private fun GameGrid(bests: Map<ArcadeGame?, Int>?, onClickGame: (ArcadeGame) ->
 
 @Composable
 private fun GameCard(title: String, note: String, hasRecord: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ),
-        onClick = onClick,
-    ) {
+    OutlinedCard(modifier = modifier, shape = MaterialTheme.shapes.medium, onClick = onClick) {
         Column(
             modifier = Modifier.fillMaxSize().heightIn(min = CARD_MIN_HEIGHT).padding(horizontal = 12.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.SpaceBetween,

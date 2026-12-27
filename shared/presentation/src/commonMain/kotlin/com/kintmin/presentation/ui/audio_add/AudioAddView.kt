@@ -6,12 +6,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -32,7 +29,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,13 +41,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.component.artwork.AudioArtwork
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistSelectorBottomSheet
 import com.kintmin.presentation.component.core.JellyTubeBottomSheet
+import com.kintmin.presentation.component.core.card.EntryCard
 import com.kintmin.presentation.component.core.card.NavigateCard
 import com.kintmin.designsystem.component.JellyTubeProgressIndicatorDefaults
 import com.kintmin.presentation.component.core.list.EmptyStateView
@@ -244,40 +240,40 @@ fun AudioAddView(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                EntryCardView(
+                EntryCard(
                     modifier = Modifier.weight(1f),
                     icon = Icons.Rounded.Computer,
                     title = "PC에서 받기",
                     onClick = { sendIntent(AudioAddIntent.OnClickFileShareReceive) },
                 )
-                EntryCardView(
+                EntryCard(
                     modifier = Modifier.weight(1f),
                     icon = Icons.AutoMirrored.Rounded.MobileScreenShare,
                     title = "다른 폰과 옮기기",
                     onClick = { sendIntent(AudioAddIntent.OnClickPhoneTransfer) },
                 )
             }
-            EntryCardView(
+            EntryCard(
                 modifier = Modifier.fillMaxWidth(),
                 icon = Icons.Rounded.Alarm,
                 title = "알람음 및 벨소리로 쓰기",
                 onClick = { sendIntent(AudioAddIntent.OnClickDeviceSave) },
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                EntryCardView(
+                EntryCard(
                     modifier = Modifier.weight(1f),
                     icon = Icons.Rounded.Palette,
                     title = "테마로 곡 만들기",
                     onClick = { sendIntent(AudioAddIntent.OnClickThemeSong) },
                 )
-                EntryCardView(
+                EntryCard(
                     modifier = Modifier.weight(1f),
                     icon = Icons.Rounded.Interests,
                     title = "화음 만들기",
                     onClick = { sendIntent(AudioAddIntent.OnClickChordStudio) },
                 )
             }
-            EntryCardView(
+            EntryCard(
                 modifier = Modifier.fillMaxWidth(),
                 icon = Icons.Rounded.Piano,
                 title = "멜로디 만들기",
@@ -316,35 +312,6 @@ fun AudioAddView(
             itemList = uiState.recentlyThumbnailEditedList,
             onClickItem = { sendIntent(AudioAddIntent.OnClickRecentlyThumbnailEdited(it)) },
         )
-    }
-}
-
-@Composable
-private fun EntryCardView(
-    icon: ImageVector,
-    title: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    OutlinedCard(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.medium,
-        onClick = onClick,
-    ) {
-        Row(
-            modifier = Modifier
-                .heightIn(min = 56.dp)
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 2,
-            )
-        }
     }
 }
 

@@ -23,13 +23,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 
-/** 화면에서 가장 먼저 눌러 볼 곳으로 들어가는 큰 카드. */
+/** 화면에서 가장 먼저 눌러 볼 곳으로 들어가는 큰 카드. 맨 위에 하나만 둔다. */
 @Composable
 fun NavigateCard(
     icon: ImageVector,
     title: String,
     description: String,
     onClick: () -> Unit,
+    note: String? = null,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -56,6 +57,14 @@ fun NavigateCard(
                     text = description,
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                if (note != null) {
+                    Text(
+                        modifier = Modifier.padding(top = 4.dp),
+                        text = note,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.tertiary,
+                    )
+                }
             }
             Icon(imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
         }

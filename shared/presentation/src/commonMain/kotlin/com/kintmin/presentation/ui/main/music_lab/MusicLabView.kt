@@ -10,17 +10,21 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Hearing
+import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kintmin.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
-import com.kintmin.presentation.component.core.card.NavigateCard
-import com.kintmin.presentation.component.core.card.StartCard
+import com.kintmin.presentation.component.core.card.EntryCard
+import com.kintmin.presentation.component.core.list.ActionRowNavigateIcon
 import com.kintmin.presentation.layout.SideColumnWidth
 import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.ui.ear_training.arcade.arcadeBestText
@@ -62,19 +66,25 @@ fun MusicLabView(
         .padding(horizontal = screenHorizontalMargin)
         .padding(top = 8.dp, bottom = 24.dp)
     val places = @Composable {
-        StartCard(
+        EntryCard(
+            modifier = Modifier.fillMaxWidth(),
+            icon = Icons.Rounded.SportsEsports,
             title = "아케이드",
-            description = "소리를 듣고 바로 답해 보세요",
-            startText = "한 판 시작",
-            note = data.arcadeBest?.let(::arcadeBestText),
-            onClickStart = navigateToArcadeRun,
+            description = data.arcadeBest?.let(::arcadeBestText) ?: "소리를 듣고 바로 답해 보세요",
             onClick = navigateToArcade,
+            trailing = {
+                OutlinedButton(onClick = navigateToArcadeRun, colors = JellyTubeButtonColors.secondary()) {
+                    Text(text = "시작", maxLines = 1)
+                }
+            },
         )
-        NavigateCard(
+        EntryCard(
+            modifier = Modifier.fillMaxWidth(),
             icon = Icons.Rounded.Hearing,
             title = "자유 연습",
-            description = "음, 화음, 멜로디, 리듬 가운데 원하는 것만 골라 풀어 봅니다",
+            description = "원하는 것만 골라 풀어 봅니다",
             onClick = navigateToEarTraining,
+            trailing = { ActionRowNavigateIcon(contentDescription = null) },
         )
     }
     if (isLandscapeWindow()) {

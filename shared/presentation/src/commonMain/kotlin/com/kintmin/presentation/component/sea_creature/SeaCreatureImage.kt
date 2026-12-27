@@ -6,7 +6,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.withSaveLayer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
@@ -22,6 +27,18 @@ fun SeaCreatureImage(creature: SeaCreature, modifier: Modifier = Modifier, isMov
     MovingCanvas(modifier = modifier, isMoving = isMoving) { seconds -> SeaPen(this, path).creature(creature, seconds) }
 }
 
+/** 아직 만나지 못해 그림자로만 보이는 생물. */
+@Composable
+fun SeaCreatureShadow(creature: SeaCreature, modifier: Modifier = Modifier) {
+    val path = remember { Path() }
+    val shadowColor = JellyTubeTheme.colors.overlayScrim
+    val shadow = remember(shadowColor) { Paint().apply { colorFilter = ColorFilter.tint(shadowColor, BlendMode.SrcIn) } }
+    MovingCanvas(modifier = modifier, isMoving = false) {
+        // 생물을 따로 모아 물들인다. 그대로 칠하면 겹친 자리가 더 어둡다.
+        drawContext.canvas.withSaveLayer(size.toRect(), shadow) { SeaPen(this, path).creature(creature, seconds = 0f) }
+    }
+}
+
 @Preview
 @Composable
 private fun SeaCreatureImagePreview() {
@@ -33,6 +50,19 @@ private fun SeaCreatureImagePreview() {
                 .width(240.dp)
                 .aspectRatio(1.6f),
             isMoving = true,
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun SeaCreatureShadowPreview() {
+    JellyTubeTheme {
+        SeaCreatureShadow(
+            creature = SeaCreature.ORCA,
+            modifier = Modifier
+                .width(240.dp)
+                .aspectRatio(1.6f),
         )
     }
 }

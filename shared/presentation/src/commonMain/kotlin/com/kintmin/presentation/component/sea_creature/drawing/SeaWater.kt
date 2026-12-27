@@ -25,6 +25,18 @@ private val Sea.water: Water
         Sea.DEEP -> DEEP
     }
 
+/** 이 바다에서 다음 바다로 내려가는 물빛. 차례로 이어 놓으면 얕은 바다부터 깊은 바다까지 끊기지 않는다. */
+internal val Sea.descent: Brush
+    get() {
+        val below = Sea.entries.getOrNull(ordinal + 1)?.water?.middle ?: water.colors.last()
+        return Brush.verticalGradient(listOf(water.middle, below))
+    }
+
+/** 얕은 바다 위로 [air] 에서 물빛으로 바뀌는 자리. */
+internal fun waterSurface(air: Color): Brush = Brush.verticalGradient(listOf(air, Sea.entries.first().water.middle))
+
+private val Water.middle: Color get() = colors[1]
+
 private const val RAYS = 5
 private const val RAY_REACH = .92f
 
