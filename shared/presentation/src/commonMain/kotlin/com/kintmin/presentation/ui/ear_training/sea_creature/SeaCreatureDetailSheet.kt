@@ -31,6 +31,9 @@ import com.kintmin.presentation.component.core.keepScrollInsideSheet
 import com.kintmin.presentation.component.sea_creature.SeaCreatureTank
 import com.kintmin.presentation.extension.text
 import com.kintmin.presentation.layout.isLandscapeWindow
+import com.kintmin.presentation.ui.ear_training.common.SeaEdge
+import com.kintmin.presentation.ui.ear_training.common.fadeInto
+import com.kintmin.presentation.ui.ear_training.common.shadeTop
 
 private const val TANK_RATIO = 1.1f
 

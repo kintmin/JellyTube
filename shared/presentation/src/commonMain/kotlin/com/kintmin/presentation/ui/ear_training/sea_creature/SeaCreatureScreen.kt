@@ -37,6 +37,9 @@ import com.kintmin.presentation.component.sea_creature.SeaCreatureStatus
 import com.kintmin.presentation.component.sea_creature.SeaCreatureTank
 import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.platform.screen.windowSize
+import com.kintmin.presentation.ui.ear_training.common.SeaEdge
+import com.kintmin.presentation.ui.ear_training.common.fadeInto
+import com.kintmin.presentation.ui.ear_training.common.shadeTop
 import org.koin.compose.viewmodel.koinViewModel
 
 /** 세로에서 바다가 차지하는 창 높이의 몫. 더 크면 자란 길이가 첫 화면에서 밀려난다. */

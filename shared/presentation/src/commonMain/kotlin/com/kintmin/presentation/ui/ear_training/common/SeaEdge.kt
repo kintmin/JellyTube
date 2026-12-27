@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.ear_training.sea_creature
+package com.kintmin.presentation.ui.ear_training.common
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent

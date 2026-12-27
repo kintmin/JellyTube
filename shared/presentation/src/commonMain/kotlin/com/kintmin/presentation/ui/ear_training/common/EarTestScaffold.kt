@@ -42,7 +42,8 @@ private val CHOICES_MAX_WIDTH = 560.dp
 
 /**
  * 듣고 답하는 테스트의 틀. 듣기, 확인, 다음 문제가 [onClickProceed] 한 버튼이다. [choices] 는 답을 고르는 건반이나 보기이고,
- * [aboveChoices] 는 고른 차례처럼 그것만으로 보이지 않는 것이다. [steps] 는 문제가 울리는 차례다.
+ * [aboveChoices] 는 고른 차례처럼 그것만으로 보이지 않는 것이다. [steps] 는 문제가 울리는 차례다. [proceedText] 를 주면 그 버튼에
+ * 단계에 맞는 글 대신 적는다.
  */
 @Composable
 internal fun EarTestScaffold(
@@ -59,15 +60,20 @@ internal fun EarTestScaffold(
     steps: ListeningSteps? = null,
     spokenStatusDescription: String = statusDescription,
     choicesMaxHeightRatio: Float = CHOICES_MAX_HEIGHT_RATIO,
+    proceedText: String? = null,
+    belowTopBar: (@Composable () -> Unit)? = null,
 ) {
     val isSideBySide = isLandscapeWindow()
     val topBar = @Composable {
-        DetailTopAppBar(
-            title = title,
-            overline = overline,
-            onClickBack = onClickBack,
-            actions = { if (data.gradedCount > 0) ScoreText(data) },
-        )
+        Column {
+            DetailTopAppBar(
+                title = title,
+                overline = overline,
+                onClickBack = onClickBack,
+                actions = { if (data.gradedCount > 0) ScoreText(data) },
+            )
+            belowTopBar?.invoke()
+        }
     }
     // 단계마다 글의 길이가 달라, 스크롤해 둔 자리가 다음 단계로 이어지면 제목이 가려진다.
     val statusScrollState = key(data.phase) { rememberScrollState() }
@@ -107,7 +113,7 @@ internal fun EarTestScaffold(
         bottomBar = {
             BottomActionBar {
                 BottomActionButton(
-                    text = when (data.phase) {
+                    text = proceedText ?: when (data.phase) {
                         Phase.READY -> "문제 듣기"
                         Phase.ANSWERING -> "확인"
                         Phase.GRADED -> "다음 문제"

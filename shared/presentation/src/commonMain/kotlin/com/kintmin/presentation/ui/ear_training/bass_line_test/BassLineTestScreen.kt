@@ -79,7 +79,7 @@ fun BassLineTestScreen(
     )
 }
 
-private val BassLineTestUiState.steps: ListeningSteps
+internal val BassLineTestUiState.steps: ListeningSteps
     get() = ListeningSteps(
         labels = listOf(TONIC_CHORDS_LABEL, question.tonality.tonicName, "문제"),
         current = when (questionStep) {
@@ -90,7 +90,7 @@ private val BassLineTestUiState.steps: ListeningSteps
         },
     )
 
-private val BassLineTestUiState.statusTitle: String
+internal val BassLineTestUiState.statusTitle: String
     get() = when (phase) {
         Phase.READY -> "낮은 음을 따라가세요"
         Phase.ANSWERING -> tonicTitleIn(question.tonality) ?: "가장 낮은 음은 어떻게 움직였나요?"
@@ -98,7 +98,7 @@ private val BassLineTestUiState.statusTitle: String
         Phase.GRADED -> if (isCorrect) "정답입니다" else "틀렸습니다"
     }
 
-private val BassLineTestUiState.statusDescription: String
+internal val BassLineTestUiState.statusDescription: String
     get() = when (phase) {
         Phase.READY ->
             "${question.tonality.tonicName}를 듣고, 이어지는 화음 ${BASS_LINE_LENGTH}개에서 가장 낮은 음만 차례대로 맞힙니다.\n" +

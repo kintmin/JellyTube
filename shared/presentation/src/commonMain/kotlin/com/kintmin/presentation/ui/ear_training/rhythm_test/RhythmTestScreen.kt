@@ -69,14 +69,14 @@ fun RhythmTestScreen(
     }
 }
 
-private val RhythmTestUiState.statusTitle: String
+internal val RhythmTestUiState.statusTitle: String
     get() = when (phase) {
         Phase.READY -> "리듬을 듣고 옮겨 찍으세요"
         Phase.ANSWERING -> if (sounding?.isLeadIn == true) "예비 박입니다" else "어느 칸에서 울렸나요?"
         Phase.GRADED -> if (isCorrect) "정답입니다" else "틀렸습니다"
     }
 
-private val RhythmTestUiState.statusDescription: String
+internal val RhythmTestUiState.statusDescription: String
     get() = when (phase) {
         Phase.READY -> guide
         Phase.ANSWERING -> "${if (question.test == RhythmTest.MELODY) "음이 시작한 칸" else "소리가 난 칸"}을 모두 채우고 확인을 누르세요. 채운 칸을 다시 누르면 비워집니다."

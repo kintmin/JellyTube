@@ -24,7 +24,7 @@ import com.kintmin.presentation.ui.ear_training.melody_dictation_test.view.Melod
 import org.koin.compose.viewmodel.koinViewModel
 
 /** 여덟 줄이 들어가야 해서 다른 보기보다 높이를 더 쓴다. 시작하기 전에는 찍지 않으므로 안내 글에 양보한다. */
-private const val GRID_MAX_HEIGHT_RATIO = 0.75f
+internal const val GRID_MAX_HEIGHT_RATIO = 0.75f
 
 @Composable
 fun MelodyDictationTestScreen(navigateToBack: () -> Unit) {

@@ -69,7 +69,7 @@ fun PitchTestScreen(
     )
 }
 
-private val PitchTestUiState.steps: ListeningSteps?
+internal val PitchTestUiState.steps: ListeningSteps?
     get() = if (test.isRelative) {
         ListeningSteps(
             labels = listOf(TONIC_CHORDS_LABEL, question.tonality.tonicName, if (test.isChord) "맞힐 화음" else "맞힐 음"),
@@ -84,7 +84,7 @@ private val PitchTestUiState.steps: ListeningSteps?
         null
     }
 
-private val PitchTestUiState.statusTitle: String
+internal val PitchTestUiState.statusTitle: String
     get() = when (phase) {
         Phase.READY -> "잘 들어 보세요"
         Phase.ANSWERING -> tonicTitleIn(question.tonality) ?: when {
@@ -95,7 +95,7 @@ private val PitchTestUiState.statusTitle: String
         Phase.GRADED -> if (isCorrect) "정답입니다" else "틀렸습니다"
     }
 
-private val PitchTestUiState.statusDescription: String
+internal val PitchTestUiState.statusDescription: String
     get() = when (phase) {
         Phase.READY -> test.guideIn(question.tonality)
         Phase.ANSWERING -> {
