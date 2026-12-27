@@ -22,6 +22,7 @@ import com.kintmin.presentation.ui.ear_training.bass_line_test.BassLineTestViewM
 import com.kintmin.presentation.ui.ear_training.cadence_test.CadenceTestViewModel
 import com.kintmin.presentation.ui.ear_training.chord_kind_test.ChordKindTestViewModel
 import com.kintmin.presentation.ui.ear_training.interval_test.IntervalTestViewModel
+import com.kintmin.presentation.ui.ear_training.lesson.LessonViewModel
 import com.kintmin.presentation.ui.ear_training.melody_chord_test.MelodyChordTestViewModel
 import com.kintmin.presentation.ui.ear_training.melody_dictation_test.MelodyDictationTestViewModel
 import com.kintmin.presentation.ui.ear_training.melody_variation_test.MelodyVariationTestViewModel
@@ -30,6 +31,9 @@ import com.kintmin.presentation.ui.ear_training.pitch_test.PitchTestViewModel
 import com.kintmin.presentation.ui.ear_training.progression_test.ProgressionTestViewModel
 import com.kintmin.presentation.ui.ear_training.rhythm_test.RhythmTestViewModel
 import com.kintmin.presentation.ui.ear_training.sea_creature.SeaCreatureViewModel
+import com.kintmin.presentation.ui.ear_training.training.TrainingViewModel
+import com.kintmin.presentation.ui.ear_training.training_run.TrainingRunViewModel
+import com.kintmin.presentation.ui.ear_training.wrong_answer_note.WrongAnswerNoteViewModel
 import com.kintmin.presentation.ui.melody_edit.MelodyEditViewModel
 import com.kintmin.presentation.ui.melody_edit.material.MelodyMaterialLoader
 import com.kintmin.presentation.ui.melody_edit.song_picker.MelodySongPickerViewModel
@@ -145,6 +149,10 @@ val presentationModule: Module = module {
     viewModelOf(::SeaCreatureViewModel)
     viewModelOf(::ArcadeViewModel)
     viewModelOf(::ArcadeRunViewModel)
+    viewModelOf(::TrainingViewModel)
+    viewModelOf(::LessonViewModel)
+    viewModelOf(::WrongAnswerNoteViewModel)
+    viewModelOf(::TrainingRunViewModel)
     viewModelOf(::PitchTestViewModel)
     viewModelOf(::IntervalTestViewModel)
     viewModelOf(::ChordKindTestViewModel)

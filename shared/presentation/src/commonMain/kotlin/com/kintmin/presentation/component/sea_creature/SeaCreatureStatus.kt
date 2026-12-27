@@ -52,7 +52,7 @@ private val SeaCreatureGrowth.goalText: String
         val next = next
         val untilFullGrown = SeaCreatureGrowth.FULL_GROWN_MILLIMETERS - lengthMillimeters
         return when {
-            this == SeaCreatureGrowth() -> "아케이드에서 맞힐 때마다 자랍니다"
+            this == SeaCreatureGrowth() -> "아케이드와 트레이닝에서 맞힐 때마다 자랍니다"
             next != null -> "다음 생물까지 ${lengthText(next.metAtMillimeters - lengthMillimeters)}"
             untilFullGrown > 0 -> "다 자랄 때까지 ${lengthText(untilFullGrown)}"
             else -> "다 자랐습니다"

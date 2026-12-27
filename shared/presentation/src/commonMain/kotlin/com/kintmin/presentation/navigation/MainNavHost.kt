@@ -1,5 +1,6 @@
 package com.kintmin.presentation.navigation
 
+import com.kintmin.domain.ear_training.model.TrainingTask
 import com.kintmin.domain.edition.rule.EditionFeatures
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
@@ -15,13 +16,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
+import androidx.navigation.NavOptions
 import androidx.navigation.compose.NavHost
 import androidx.navigation.navOptions
 import com.kintmin.presentation.deeplink.DeepLinkConstants
 import com.kintmin.presentation.ui.audio_edit.navigation.audioEditScreen
 import com.kintmin.presentation.ui.audio_edit.navigation.navigateToAudioEditScreen
+import com.kintmin.presentation.ui.ear_training.lesson.navigation.LessonScreenRoute
+import com.kintmin.presentation.ui.ear_training.lesson.navigation.lessonScreen
+import com.kintmin.presentation.ui.ear_training.lesson.navigation.navigateToLessonScreen
+import com.kintmin.presentation.ui.ear_training.training.navigation.navigateToTrainingScreen
+import com.kintmin.presentation.ui.ear_training.training.navigation.trainingScreen
+import com.kintmin.presentation.ui.ear_training.training_run.navigation.TrainingRunScreenRoute
+import com.kintmin.presentation.ui.ear_training.training_run.navigation.navigateToTrainingRunScreen
+import com.kintmin.presentation.ui.ear_training.training_run.navigation.trainingRunScreen
+import com.kintmin.presentation.ui.ear_training.wrong_answer_note.navigation.navigateToWrongAnswerNoteScreen
+import com.kintmin.presentation.ui.ear_training.wrong_answer_note.navigation.wrongAnswerNoteScreen
 import com.kintmin.presentation.ui.karaoke_pitch.navigation.karaokePitchScreen
 import com.kintmin.presentation.ui.chord_studio.navigation.ChordStudioScreenRoute
 import com.kintmin.presentation.ui.chord_studio.navigation.chordStudioScreen
@@ -248,6 +261,9 @@ fun MainNavHost(
             navigateToArcadeRun = {
                 navController.navigateToArcadeRunScreen(game = null, singleTopRestoring)
             },
+            navigateToTraining = {
+                navController.navigateToTrainingScreen(singleTopRestoring)
+            },
             navigateToEarTraining = {
                 navController.navigateToEarTrainingScreen(singleTopRestoring)
             },
@@ -468,6 +484,47 @@ fun MainNavHost(
         )
         arcadeRunScreen(
             navigateToBack = { navController.popBackStack() },
+        )
+        trainingScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToDailyTask = { task ->
+                navController.navigateToDailyTask(task, singleTopRestoring)
+            },
+            navigateToWrongAnswerNote = {
+                navController.navigateToWrongAnswerNoteScreen(singleTopRestoring)
+            },
+            navigateToLesson = { lesson ->
+                navController.navigateToLessonScreen(lesson, isDaily = false, singleTopRestoring)
+            },
+        )
+        lessonScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToRun = { task, isDaily ->
+                // 오늘의 연습을 마치면 과가 아니라 남은 연습이 보이는 곳으로 돌아간다.
+                val leavingLesson = navOptions {
+                    popUpTo<LessonScreenRoute> { inclusive = true }
+                    launchSingleTop = true
+                }
+                navController.navigateToTrainingRunScreen(task, isDaily, if (isDaily) leavingLesson else singleTopRestoring)
+            },
+        )
+        wrongAnswerNoteScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToRun = { task ->
+                navController.navigateToTrainingRunScreen(task, isDaily = false, singleTopRestoring)
+            },
+        )
+        trainingRunScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToNextTask = { task ->
+                navController.navigateToDailyTask(
+                    task,
+                    navOptions {
+                        popUpTo<TrainingRunScreenRoute> { inclusive = true }
+                        launchSingleTop = true
+                    },
+                )
+            },
         )
         earTrainingScreen(
             navigateToBack = { navController.popBackStack() },
@@ -848,6 +905,14 @@ private fun consumeNavigationEvent(
         }
     }
 }
+
+/** 새 과는 무엇을 배우는지부터 보여 주고, 이미 배운 것은 바로 푼다. */
+private fun NavController.navigateToDailyTask(task: TrainingTask, navOptions: NavOptions) =
+    if (task is TrainingTask.Lesson) {
+        navigateToLessonScreen(task.lesson, isDaily = true, navOptions)
+    } else {
+        navigateToTrainingRunScreen(task, isDaily = true, navOptions)
+    }
 
 /**
  * 메인까지 걷어 내고 새로 띄운 메인 항목의 id 를 돌려준다. 메인 하나뿐이면 null —
