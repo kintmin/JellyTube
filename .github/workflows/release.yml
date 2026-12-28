@@ -33,7 +33,8 @@ env:
 
 concurrency:
   group: release-${{ github.ref }}
-  cancel-in-progress: false
+  # PR 에 새 커밋이 오면 앞 검사는 쓸모가 없다. main 은 끊으면 태그만 있고 릴리스가 없는 상태로 남아 기다린다.
+  cancel-in-progress: ${{ github.event.action == 'synchronize' }}
 
 jobs:
   branch-rule:
