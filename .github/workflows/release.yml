@@ -326,7 +326,7 @@ jobs:
     needs: mobile-release-needed
     # 수동 실행에서는 앞 job 이 건너뛰어지므로, 건너뛴 의존을 막지 않게 !cancelled() 로 연다.
     if: ${{ !cancelled() && ((github.event_name == 'workflow_dispatch' && inputs.scope != 'r8-only') || needs.mobile-release-needed.outputs.needed == 'true') }}
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 90
     steps:
       - name: Record the start time
