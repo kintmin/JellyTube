@@ -107,7 +107,7 @@ final class SomethingBridgeImpl: SomethingBridge { ... }
   그 자체가 버그다 — 주소 파싱, 재생 구간 규칙이 전부 Kotlin 에 있는 이유다.
   - 예외는 **전송·재생 엔진의 세부**다. 전송을 쥔 쪽이 재시도와 실패 분류를 하고, 엔진 기본
     동작에 맞춘 조작도 그쪽에 둔다. 다만 **범위와 기본값은 Kotlin 이 정해 넘긴다.**
-- 비동기는 completion handler 로 받는다. SKIE 가 Swift `async` 로 바꿔 준다.
+- 비동기는 completion handler 로 받는다.
 - Swift 구현이 메인 액터에 묶인 타입에 기대면 **그 계약을 코드에 적는다.** 격리를 풀고 넘어가지
   않는다.
 

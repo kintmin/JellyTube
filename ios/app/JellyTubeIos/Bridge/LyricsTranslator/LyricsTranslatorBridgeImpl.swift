@@ -18,7 +18,7 @@ enum LyricsTranslatorBridgeError: LocalizedError {
 /// `TranslationSession` 은 `.translationTask` 가 붙은 뷰에서만 나온다. 요청은 [LyricsTranslationHost] 에 쌓는다.
 final class LyricsTranslatorBridgeImpl: IosLyricsTranslatorBridge {
 
-    func __supportedTranslationLanguages(
+    func supportedTranslationLanguages(
         completionHandler: @escaping @Sendable ([String]?, Error?) -> Void
     ) {
         Task { @MainActor in
@@ -27,7 +27,7 @@ final class LyricsTranslatorBridgeImpl: IosLyricsTranslatorBridge {
         }
     }
 
-    func __translateLyrics(
+    func translateLyrics(
         lines: [String],
         sourceLanguage: String,
         targetLanguage: String,

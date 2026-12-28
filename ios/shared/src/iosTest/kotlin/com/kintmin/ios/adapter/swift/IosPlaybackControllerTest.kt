@@ -49,7 +49,7 @@ class IosPlaybackControllerTest {
             seekCalls += positionMillis
         }
 
-        override fun initialize() = Unit
+        override fun initializeMediaController() = Unit
         override fun play(playlistId: Int, startMediaId: Int?, items: List<IosMediaItem>) = Unit
         override fun pause() = Unit
         override fun resume() = Unit

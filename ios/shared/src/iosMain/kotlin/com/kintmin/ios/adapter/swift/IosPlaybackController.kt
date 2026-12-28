@@ -27,7 +27,7 @@ internal class IosPlaybackController(
 
     private val repeatRange = RepeatRange(timeSource)
 
-    override fun initialize() = bridge.initialize()
+    override fun initialize() = bridge.initializeMediaController()
 
     override val isPlaying: Boolean
         get() = bridge.isPlaying()

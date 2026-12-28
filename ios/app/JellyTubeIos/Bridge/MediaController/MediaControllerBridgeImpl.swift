@@ -18,7 +18,7 @@ final class MediaControllerBridgeImpl: IosMediaControllerBridge {
         engine = MediaControllerEngine()
     }
 
-    func initialize() {
+    func initializeMediaController() {
         // 엔진은 생성 시점에 오디오 그래프와 세션 관찰을 세운다. 여기서 할 일이 따로 없다.
     }
 
