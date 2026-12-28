@@ -243,6 +243,8 @@ androidComponents {
         if (variant.buildType in setOf("benchmarkRelease", "nonMinifiedRelease")) {
             variant.applicationId.set(editionApplicationId + AppConfiguration.PERF_APPLICATION_ID_SUFFIX)
             variant.manifestPlaceholders.put(ManifestPlaceholdersKey.APP_LABEL, AppConfiguration.PERF_APP_NAME)
+            // 출시하지 않는 앱이라 릴리스 키가 없는 PC 에서도 기기에 깔 수 있게 debug 키로 서명한다.
+            variant.signingConfig.setConfig(android.signingConfigs.getByName("debug"))
         }
     }
 
