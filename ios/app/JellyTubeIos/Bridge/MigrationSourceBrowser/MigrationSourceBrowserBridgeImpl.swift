@@ -5,7 +5,7 @@ import shared
 /// 같은 Wi-Fi 에서 데이터를 보내는 기기를 찾는다. 무엇을 찾을지와 찾은 뒤의 판단은 Kotlin 이 한다.
 final class MigrationSourceBrowserBridgeImpl: IosMigrationSourceBrowserBridge {
 
-    func __browse(
+    func browse(
         serviceType: String,
         settleMillis: Int64,
         timeoutMillis: Int64,
@@ -15,7 +15,7 @@ final class MigrationSourceBrowserBridgeImpl: IosMigrationSourceBrowserBridge {
             .start(settle: .milliseconds(Int(settleMillis)), timeout: .milliseconds(Int(timeoutMillis)))
     }
 
-    func __resolve(
+    func resolve(
         serviceType: String,
         name: String,
         timeoutMillis: Int64,

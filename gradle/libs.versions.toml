@@ -1,7 +1,7 @@
 [versions]
 aboutlibraries = "15.3.0"
 agp = "9.4.1"
-kotlin = "2.4.20"
+kotlin = "2.5.0"
 ksp = "2.3.12"
 coreKtx = "1.18.0"
 androidxWindow = "1.5.0"
@@ -22,7 +22,7 @@ material3Android = "1.4.0"
 workRuntimeKtx = "2.12.0"
 uiTooling = "1.11.4"
 coilCompose = "3.5.0"
-jetbrainsKotlinJvm = "2.4.20"
+jetbrainsKotlinJvm = "2.5.0"
 navigationCompose = "2.9.6"
 sentry-kmp = "0.30.0"
 sentry-android-gradle = "6.27.0"
@@ -44,7 +44,6 @@ sqlite = "2.6.2"
 jmdns = "3.6.4"
 kotlinxDatetime = "0.8.0"
 atomicfu = "0.33.0"
-skie = "0.10.16"
 mlkitLanguageId = "17.0.6"
 playAppUpdate = "2.1.0"
 benchmark = "1.5.0"
@@ -157,5 +156,4 @@ sentry-android = { id = "io.sentry.android.gradle", version.ref = "sentry-androi
 sentry-kmp = { id = "io.sentry.kotlin.multiplatform.gradle", version.ref = "sentry-kmp" }
 compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
 atomicfu = { id = "org.jetbrains.kotlinx.atomicfu", version.ref = "atomicfu" }
-skie = { id = "co.touchlab.skie", version.ref = "skie" }
 aboutlibraries = { id = "com.mikepenz.aboutlibraries.plugin", version.ref = "aboutlibraries" }
