@@ -53,20 +53,36 @@ fun DataMigrationConfirmView(
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("이것을 받습니다", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Text(
-                    text = "새 음원 ${phase.newAudioMediaCount}곡과 플레이리스트 ${phase.playlists.size}개",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                if (phase.showsAudioMediaCount) {
+                    Text(
+                        text = "새 음원 ${phase.newAudioMediaCount}곡과 플레이리스트 ${phase.playlists.size}개",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                if (phase.newMelodyProjectCount > 0) {
+                    Text(
+                        text = "새 음악 만들기 프로젝트 ${phase.newMelodyProjectCount}개",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
                 if (phase.receiveBytes > 0) {
                     Text(
                         text = "받을 용량은 약 ${phase.receiveMegabytes} MB 입니다.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
-                Text(
-                    text = "이미 있는 곡은 이 기기의 정보를 그대로 둡니다.",
-                    style = MaterialTheme.typography.bodySmall,
-                )
+                if (phase.showsAudioMediaCount) {
+                    Text(
+                        text = "이미 있는 곡은 이 기기의 정보를 그대로 둡니다.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                if (phase.existingMelodyProjectCount > 0) {
+                    Text(
+                        text = "프로젝트 ${phase.existingMelodyProjectCount}개는 이미 있어 이 기기의 것을 그대로 두고, 끊긴 음원만 잇습니다.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
         }
 
@@ -140,7 +156,7 @@ fun DataMigrationConfirmView(
     if (!isDestinationSheetVisible) return
     DownloadPlaylistSelectorBottomSheet(
         playlistList = phase.destinationCandidates,
-        isSecretModeEnabled = isSecretModeEnabled,
+        isSecretModeEnabled = isSecretModeEnabled && phase.allowsSecretDestination,
         onSelectPlaylist = { sendIntent(DataMigrationReceiveIntent.OnSelectDestinationPlaylist(it)) },
         onDismissRequest = { isDestinationSheetVisible = false },
         onCreatePlaylist = { title, type ->
@@ -195,6 +211,8 @@ private fun DataMigrationConfirmViewPreview() {
                 destinationCandidates = listOf(DownloadPlaylistUiState(1, "미분류", isSelected = true, isSecret = false, isUncategorized = true)),
                 receiveBytesWithoutSecret = 120_000_000,
                 availableStorageBytes = 80_000_000,
+                newMelodyProjectCount = 2,
+                existingMelodyProjectCount = 1,
             ),
             isSecretModeEnabled = false,
             sendIntent = {},

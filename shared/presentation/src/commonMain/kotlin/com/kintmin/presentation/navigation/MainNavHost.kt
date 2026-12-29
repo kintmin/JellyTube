@@ -139,6 +139,8 @@ import com.kintmin.presentation.ui.data_migration_share.navigation.navigateToDat
 import com.kintmin.presentation.ui.data_migration_share.navigation.dataMigrationShareScreen
 import com.kintmin.presentation.ui.data_migration_share_audio.navigation.navigateToDataMigrationShareAudioScreen
 import com.kintmin.presentation.ui.data_migration_share_audio.navigation.dataMigrationShareAudioScreen
+import com.kintmin.presentation.ui.data_migration_share_melody_project.navigation.dataMigrationShareMelodyProjectScreen
+import com.kintmin.presentation.ui.data_migration_share_melody_project.navigation.navigateToDataMigrationShareMelodyProjectScreen
 import com.kintmin.presentation.ui.data_migration_share_playlist.navigation.navigateToDataMigrationSharePlaylistScreen
 import com.kintmin.presentation.ui.data_migration_share_playlist.navigation.dataMigrationSharePlaylistScreen
 import com.kintmin.presentation.ui.device_save.navigation.navigateToDeviceSaveScreen
@@ -755,6 +757,9 @@ fun MainNavHost(
             navigateToAudioMediaSelect = {
                 navController.navigateToDataMigrationShareAudioScreen(singleTopRestoring)
             },
+            navigateToMelodyProjectSelect = {
+                navController.navigateToDataMigrationShareMelodyProjectScreen(singleTopRestoring)
+            },
         )
 
         dataMigrationSharePlaylistScreen(
@@ -775,6 +780,17 @@ fun MainNavHost(
                     kind = MigrationShareKind.AUDIO_MEDIA,
                     navOptions = singleTopRestoring,
                     idList = audioMediaIdList,
+                )
+            },
+        )
+
+        dataMigrationShareMelodyProjectScreen(
+            navigateToBack = { navController.popBackStack() },
+            navigateToSend = { projectIdList ->
+                navController.navigateToDataMigrationSendScreen(
+                    kind = MigrationShareKind.MELODY_PROJECT,
+                    navOptions = singleTopRestoring,
+                    idList = projectIdList,
                 )
             },
         )

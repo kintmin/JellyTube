@@ -237,6 +237,7 @@ class DataMigrationReceiveViewModel constructor(
         } else {
             null
         }
+        val allowsSecretDestination = preview.newMelodyProjectCount + preview.existingMelodyProjectCount == 0
         val deferred = CompletableDeferred<MigrationChoice?>()
         pendingChoice = deferred
         updatePhase(
@@ -257,7 +258,10 @@ class DataMigrationReceiveViewModel constructor(
                 receiveBytesWithSecret = preview.receiveBytesWithSecret,
                 receiveBytesWithoutSecret = preview.receiveBytesWithoutSecret,
                 availableStorageBytes = preview.availableStorageBytes,
-                destinationCandidates = targets?.selectable.orEmpty().map {
+                newMelodyProjectCount = preview.newMelodyProjectCount,
+                existingMelodyProjectCount = preview.existingMelodyProjectCount,
+                allowsSecretDestination = allowsSecretDestination,
+                destinationCandidates = targets?.selectable.orEmpty().filter { allowsSecretDestination || !it.type.isSecret }.map {
                     DownloadPlaylistUiState(
                         id = it.id,
                         name = it.name,
@@ -329,6 +333,7 @@ class DataMigrationReceiveViewModel constructor(
                     redownloadedCount = summary.redownloadedCount,
                     failures = summary.failures.map { it.toItem() },
                     secretPlaylistCount = acceptedSecretPlaylistCount,
+                    newMelodyProjectCount = summary.newMelodyProjectCount,
                 ),
                 stages = state.stages.map { it.copy(status = DataMigrationStageStatus.DONE) },
             )

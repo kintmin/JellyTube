@@ -119,13 +119,18 @@ class DataMigrationSendViewModelTest {
 
     @Test
     fun `고르는 화면에서 넘어왔으면 그 id 만 보낸다`() {
-        every {
-            any<SavedStateHandle>().toRoute(DataMigrationSendScreenRoute::class, any())
-        } returns DataMigrationSendScreenRoute(MigrationShareKind.PLAYLIST, listOf(4, 5))
+        fun openWith(kind: MigrationShareKind) {
+            every {
+                any<SavedStateHandle>().toRoute(DataMigrationSendScreenRoute::class, any())
+            } returns DataMigrationSendScreenRoute(kind, listOf(4, 5))
+            viewModel()
+        }
 
-        viewModel()
-
+        openWith(MigrationShareKind.PLAYLIST)
         verify { controller.start(MigrationScope.Playlists(setOf(4, 5))) }
+
+        openWith(MigrationShareKind.MELODY_PROJECT)
+        verify { controller.start(MigrationScope.MelodyProjects(setOf(4, 5))) }
     }
 
     @Test

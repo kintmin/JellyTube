@@ -73,7 +73,15 @@ sealed interface DataMigrationReceivePhase {
         val receiveBytesWithoutSecret: Long = 0,
         /** 읽지 못하면 null 이다. 그때는 모자란지 알리지 않는다. */
         val availableStorageBytes: Long? = null,
+        val newMelodyProjectCount: Int = 0,
+        /** 이 기기에 이미 있어 새로 들이지 않는 프로젝트. */
+        val existingMelodyProjectCount: Int = 0,
+        /** 프로젝트가 함께 왔으면 거짓이다. 얹은 곡이 비밀 곡이 되면 그 프로젝트의 레이어가 끊긴다. */
+        val allowsSecretDestination: Boolean = true,
     ) : DataMigrationReceivePhase {
+        /** 프로젝트만 왔으면 0곡과 0개를 늘어놓지 않는다. */
+        val showsAudioMediaCount: Boolean
+            get() = newAudioMediaCount > 0 || playlists.isNotEmpty() || newMelodyProjectCount + existingMelodyProjectCount == 0
         val receiveBytes: Long get() = if (acceptsSecret) receiveBytesWithSecret else receiveBytesWithoutSecret
         val isStorageShort: Boolean get() = availableStorageBytes?.let { it < receiveBytes } ?: false
         val receiveMegabytes: Long get() = receiveBytes.toMegabytesRoundedUp()
@@ -95,6 +103,7 @@ sealed interface DataMigrationReceivePhase {
         val failures: List<FailureItem>,
         /** 함께 받은 비밀 플레이리스트 수. 받은 뒤에는 비밀모드를 켜야 보이므로 그것을 알린다. */
         val secretPlaylistCount: Int = 0,
+        val newMelodyProjectCount: Int = 0,
     ) : DataMigrationReceivePhase
 }
 
