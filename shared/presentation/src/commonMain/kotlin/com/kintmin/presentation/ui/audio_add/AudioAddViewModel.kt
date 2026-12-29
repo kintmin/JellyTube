@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -104,6 +105,8 @@ class AudioAddViewModel(
 
     init {
         intents.collectIntents(viewModelScope, ::handleIntent)
+        // 화면은 첫 구성이 끝나야 구독한다. 그 사이에 쿼리가 돌게 먼저 구독한다.
+        viewModelScope.launch { uiState.first { it.recentlyAddedList != null } }
     }
 
     fun sendIntent(intent: AudioAddIntent) { intents.trySend(intent) }

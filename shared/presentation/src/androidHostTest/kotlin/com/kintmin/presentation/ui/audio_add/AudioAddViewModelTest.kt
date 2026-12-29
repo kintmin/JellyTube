@@ -100,6 +100,13 @@ class AudioAddViewModelTest {
     }
 
     @Test
+    fun `화면이 구독하기 전에 최근 곡을 읽기 시작한다`() = runTest(UnconfinedTestDispatcher()) {
+        every { fetchRecent(any()) } returns flowOf(RecentAudioMedia(emptyList(), emptyList(), emptyList(), emptyList()))
+
+        assertEquals(emptyList<RecentAudioMediaUiState>(), viewModel().uiState.value.recentlyAddedList)
+    }
+
+    @Test
     fun `폴더를 고르면 그 폴더의 음원을 고른 곳에 등록하고 결과를 나눠 알린다`() = runTest(UnconfinedTestDispatcher()) {
         coEvery { fetchFolders() } returns Result.success(listOf(DeviceAudioFolder("Music/봄", files)))
         coEvery { registerAudio("content://a", 7, false) } returns Result.success(DeviceAudioRegistration.Added(mockk()))

@@ -16,11 +16,12 @@ import com.kintmin.presentation.component.drawLayerClips
 import com.kintmin.presentation.component.drawLayerNotes
 import com.kintmin.presentation.ui.music_making.MelodyProjectsUiState
 
-/** 레이어를 위에서부터 한 줄씩, 곡 전체가 폭에 들어오게 그린다. */
+/** 레이어를 위에서부터 한 줄씩, 곡 전체가 폭에 들어오게 그린다. [score] 가 null 이면 바탕만 그린다. */
 @Composable
-internal fun ScoreThumbnail(score: MelodyScore, modifier: Modifier = Modifier) {
+internal fun ScoreThumbnail(score: MelodyScore?, modifier: Modifier = Modifier) {
     val colors = JellyTubeTheme.colors
     Canvas(modifier = modifier.background(colors.subtleFill)) {
+        if (score == null) return@Canvas
         val endMs = maxOf(score.endMs, score.msOf(score.ticksPerBar))
         val laneHeight = size.height / score.layers.size.coerceAtLeast(MIN_LANES)
         score.layers.forEachIndexed { index, layer ->

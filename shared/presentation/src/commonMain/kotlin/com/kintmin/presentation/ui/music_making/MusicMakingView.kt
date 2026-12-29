@@ -20,6 +20,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -32,6 +35,7 @@ import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.ui.music_making.project.ProjectDialogs
 import com.kintmin.presentation.ui.music_making.project.ProjectRow
+import com.kintmin.presentation.ui.music_making.project.UnreadableProjectDialog
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -43,15 +47,19 @@ fun MusicMakingView(
     val viewModel = koinViewModel<MelodyProjectsViewModel>()
     val uiState by viewModel.uiState.collectAsState()
     val toaster = rememberToaster()
+    var isUnreadableDialogVisible by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.eventFlow.collect { event ->
             when (event) {
                 is MelodyProjectsEvent.NavigateToMelodyEdit -> navigateToMelodyEdit(event.projectId)
+                MelodyProjectsEvent.ShowUnreadableDialog -> isUnreadableDialogVisible = true
                 is MelodyProjectsEvent.ShowToast -> toaster.show(event.message)
             }
         }
     }
+
+    UnreadableProjectDialog(showDialog = isUnreadableDialogVisible, onDismiss = { isUnreadableDialogVisible = false })
 
     MusicMakingView(
         navigateToChordStudio = navigateToChordStudio,

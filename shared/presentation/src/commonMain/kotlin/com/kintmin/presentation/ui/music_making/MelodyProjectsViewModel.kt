@@ -3,10 +3,12 @@ package com.kintmin.presentation.ui.music_making
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.common.todayLocalDate
-import com.kintmin.domain.melody_studio.model.MelodyProject
+import com.kintmin.domain.melody_studio.model.MelodyProjectSummary
+import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.domain.melody_studio.rule.MelodyProjectName
 import com.kintmin.domain.melody_studio.usecase.CreateMelodyProjectUseCase
 import com.kintmin.domain.melody_studio.usecase.DeleteMelodyProjectUseCase
+import com.kintmin.domain.melody_studio.usecase.FetchMelodyProjectFlowUseCase
 import com.kintmin.domain.melody_studio.usecase.FetchMelodyProjectsFlowUseCase
 import com.kintmin.domain.melody_studio.usecase.FetchSavingMelodyProjectIdsFlowUseCase
 import com.kintmin.domain.melody_studio.usecase.RenameMelodyProjectUseCase
@@ -19,15 +21,19 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlin.time.Duration.Companion.milliseconds
 
 class MelodyProjectsViewModel(
     fetchMelodyProjectsFlowUseCase: FetchMelodyProjectsFlowUseCase,
     fetchSavingMelodyProjectIdsFlowUseCase: FetchSavingMelodyProjectIdsFlowUseCase,
+    private val fetchMelodyProjectFlowUseCase: FetchMelodyProjectFlowUseCase,
     private val createMelodyProjectUseCase: CreateMelodyProjectUseCase,
     private val renameMelodyProjectUseCase: RenameMelodyProjectUseCase,
     private val deleteMelodyProjectUseCase: DeleteMelodyProjectUseCase,
@@ -37,8 +43,16 @@ class MelodyProjectsViewModel(
     private val nameDialog = MutableStateFlow<MelodyProjectsUiState.NameDialog?>(null)
     private val projectToDelete = MutableStateFlow<MelodyProjectsUiState.Project?>(null)
 
+    private val requestedScores = mutableMapOf<Int, LocalDateTime>()
+    /** 읽어 봤지만 읽을 수 없는 악보는 null 로 담는다. */
+    private val scores = MutableStateFlow<Map<Int, MelodyScore?>>(emptyMap())
+
+    private val projectsWithScore = combine(fetchMelodyProjectsFlowUseCase(), scores) { projects, scores ->
+        projects.map { it to scores[it.id] }
+    }
+
     val uiState: StateFlow<MelodyProjectsUiState> = combine(
-        fetchMelodyProjectsFlowUseCase(),
+        projectsWithScore,
         fetchSavingMelodyProjectIdsFlowUseCase(),
         selectedFilter,
         nameDialog,
@@ -46,7 +60,9 @@ class MelodyProjectsViewModel(
     ) { projects, savingIds, selectedFilter, nameDialog, projectToDelete ->
         val today = todayLocalDate()
         MelodyProjectsUiState(
-            projectList = projects.map { it.toUiState(isSaving = it.id in savingIds, today = today) },
+            projectList = projects.map { (project, score) ->
+                project.toUiState(score = score, isSaving = project.id in savingIds, today = today)
+            },
             selectedFilter = selectedFilter,
             nameDialog = nameDialog,
             projectToDelete = projectToDelete,
@@ -60,6 +76,8 @@ class MelodyProjectsViewModel(
 
     init {
         intents.collectIntents(viewModelScope, ::handleIntent)
+        // 화면은 첫 구성이 끝나야 구독한다. 그 사이에 쿼리가 돌게 먼저 구독한다.
+        viewModelScope.launch { uiState.first { it.projectList != null } }
     }
 
     fun sendIntent(intent: MelodyProjectsIntent) { intents.trySend(intent) }
@@ -71,8 +89,16 @@ class MelodyProjectsViewModel(
                 initialName = MelodyProjectName.suggest(uiState.value.projectList.orEmpty().map { it.name }),
             )
             is MelodyProjectsIntent.OnSelectFilter -> selectedFilter.value = intent.filter
+            is MelodyProjectsIntent.OnShowProject -> loadScore(intent.projectId, intent.changedTime)
             is MelodyProjectsIntent.OnClickProject -> viewModelScope.launch {
-                eventChannel.send(MelodyProjectsEvent.NavigateToMelodyEdit(intent.projectId))
+                val isUnreadable = intent.projectId in scores.value && scores.value[intent.projectId] == null
+                eventChannel.send(
+                    if (isUnreadable) {
+                        MelodyProjectsEvent.ShowUnreadableDialog
+                    } else {
+                        MelodyProjectsEvent.NavigateToMelodyEdit(intent.projectId)
+                    },
+                )
             }
             is MelodyProjectsIntent.OnClickRename ->
                 nameDialog.value = MelodyProjectsUiState.NameDialog(intent.project.id, intent.project.name)
@@ -81,6 +107,14 @@ class MelodyProjectsViewModel(
             is MelodyProjectsIntent.OnClickDelete -> projectToDelete.value = intent.project
             MelodyProjectsIntent.OnConfirmDelete -> delete()
             MelodyProjectsIntent.OnDismissDeleteDialog -> projectToDelete.value = null
+        }
+    }
+
+    private fun loadScore(projectId: Int, changedTime: LocalDateTime) {
+        if (requestedScores.put(projectId, changedTime) == changedTime) return
+        viewModelScope.launch {
+            val score = fetchMelodyProjectFlowUseCase(projectId).first()?.score
+            scores.update { it + (projectId to score) }
         }
     }
 
@@ -113,11 +147,12 @@ class MelodyProjectsViewModel(
     }
 }
 
-private fun MelodyProject.toUiState(isSaving: Boolean, today: LocalDate) = MelodyProjectsUiState.Project(
+private fun MelodyProjectSummary.toUiState(score: MelodyScore?, isSaving: Boolean, today: LocalDate) = MelodyProjectsUiState.Project(
     id = id,
     name = name,
     score = score,
-    playTime = score.endMs.milliseconds.to_hh_colon_mm_colon_ss(),
+    playTime = score?.endMs?.milliseconds?.to_hh_colon_mm_colon_ss(),
+    changedTime = changedTime,
     changedDate = relativeDateLabel(changedTime.date, today),
     isUnfinished = isUnfinished,
     hasSong = audioMediaId != null,
