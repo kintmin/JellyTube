@@ -16,7 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MobileScreenShare
-import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FolderOpen
@@ -44,8 +43,9 @@ import com.kintmin.designsystem.component.ProgressBar
 import com.kintmin.presentation.component.artwork.AudioArtwork
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistSelectorBottomSheet
 import com.kintmin.presentation.component.core.JellyTubeBottomSheet
-import com.kintmin.presentation.component.core.card.EntryCard
 import com.kintmin.presentation.component.core.card.NavigateCard
+import com.kintmin.presentation.component.core.list.ActionRow
+import com.kintmin.presentation.component.core.list.ActionRowNavigateIcon
 import com.kintmin.presentation.component.core.list.EmptyStateView
 import com.kintmin.designsystem.component.list.JellyTubeListItemDefaults
 import com.kintmin.presentation.component.core.list.SectionHeader
@@ -69,7 +69,6 @@ fun AudioAddView(
     navigateToFileShareReceive: () -> Unit,
     navigateToDataMigrationReceive: () -> Unit,
     navigateToDataMigrationSend: () -> Unit,
-    navigateToDeviceSave: () -> Unit,
     navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
     navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
@@ -124,7 +123,6 @@ fun AudioAddView(
                 AudioAddEvent.NavigateToFileShareReceive -> navigateToFileShareReceive()
                 AudioAddEvent.NavigateToDataMigrationReceive -> navigateToDataMigrationReceive()
                 AudioAddEvent.NavigateToDataMigrationSend -> navigateToDataMigrationSend()
-                AudioAddEvent.NavigateToDeviceSave -> navigateToDeviceSave()
                 is AudioAddEvent.NavigateToPlaylistTrack ->
                     navigateToPlaylistTrack(event.playlistId, event.audioMediaId, event.isBasePlaylist)
                 is AudioAddEvent.NavigateToLyricsEdit -> navigateToLyricsEdit(event.audioMediaId)
@@ -187,50 +185,45 @@ fun AudioAddView(
             .padding(top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = screenHorizontalMargin),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (isDeviceAudioLibrarySupported) {
-                NavigateCard(
-                    icon = Icons.Rounded.FolderOpen,
-                    title = "기기 음악 가져오기",
-                    description = "폴더째 등록하거나 파일을 직접 고릅니다",
-                    onClick = { sendIntent(AudioAddIntent.OnClickImportDeviceAudio) },
-                )
-            } else {
-                NavigateCard(
-                    icon = Icons.Rounded.FolderOpen,
-                    title = "음악 가져오기",
-                    description = "파일이나 폴더째 복사해서 들입니다",
-                    onClick = { sendIntent(AudioAddIntent.OnClickOpenImportSheet) },
-                )
+        Column {
+            Column(
+                modifier = Modifier.padding(horizontal = screenHorizontalMargin),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (isDeviceAudioLibrarySupported) {
+                    NavigateCard(
+                        icon = Icons.Rounded.FolderOpen,
+                        title = "기기 음악 가져오기",
+                        description = "폴더째 등록하거나 파일을 직접 고릅니다",
+                        onClick = { sendIntent(AudioAddIntent.OnClickImportDeviceAudio) },
+                    )
+                } else {
+                    NavigateCard(
+                        icon = Icons.Rounded.FolderOpen,
+                        title = "음악 가져오기",
+                        description = "파일이나 폴더째 복사해서 들입니다",
+                        onClick = { sendIntent(AudioAddIntent.OnClickOpenImportSheet) },
+                    )
+                }
+                uiState.importProgress?.let { progress ->
+                    ImportProgressView(
+                        progress = progress,
+                        onClickCancel = { sendIntent(AudioAddIntent.OnClickCancelImport) },
+                    )
+                }
             }
-            uiState.importProgress?.let { progress ->
-                ImportProgressView(
-                    progress = progress,
-                    onClickCancel = { sendIntent(AudioAddIntent.OnClickCancelImport) },
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                EntryCard(
-                    modifier = Modifier.weight(1f),
-                    icon = Icons.Rounded.Computer,
-                    title = "PC에서 받기",
-                    onClick = { sendIntent(AudioAddIntent.OnClickFileShareReceive) },
-                )
-                EntryCard(
-                    modifier = Modifier.weight(1f),
-                    icon = Icons.AutoMirrored.Rounded.MobileScreenShare,
-                    title = "다른 폰과 옮기기",
-                    onClick = { sendIntent(AudioAddIntent.OnClickPhoneTransfer) },
-                )
-            }
-            EntryCard(
-                modifier = Modifier.fillMaxWidth(),
-                icon = Icons.Rounded.Alarm,
-                title = "알람음 및 벨소리로 쓰기",
-                onClick = { sendIntent(AudioAddIntent.OnClickDeviceSave) },
+            ActionRow(
+                modifier = Modifier.padding(top = 8.dp),
+                icon = Icons.Rounded.Computer,
+                title = "PC에서 받기",
+                onClick = { sendIntent(AudioAddIntent.OnClickFileShareReceive) },
+                trailing = { ActionRowNavigateIcon(contentDescription = null) },
+            )
+            ActionRow(
+                icon = Icons.AutoMirrored.Rounded.MobileScreenShare,
+                title = "다른 폰과 옮기기",
+                onClick = { sendIntent(AudioAddIntent.OnClickPhoneTransfer) },
+                trailing = { ActionRowNavigateIcon(contentDescription = null) },
             )
         }
 

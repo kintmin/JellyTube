@@ -8,11 +8,11 @@ import com.kintmin.presentation.ui.device_save_select.DeviceSaveSelectScreen
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class DeviceSaveSelectScreenRoute(val preselectedMediaId: Int? = null)
+data class DeviceSaveSelectScreenRoute(val preselectedMediaId: Int)
 
 fun NavController.navigateToDeviceSaveSelectScreen(
+    preselectedMediaId: Int,
     navOptions: NavOptions,
-    preselectedMediaId: Int? = null,
 ) = navigate(DeviceSaveSelectScreenRoute(preselectedMediaId), navOptions)
 
 fun NavGraphBuilder.deviceSaveSelectScreen(
