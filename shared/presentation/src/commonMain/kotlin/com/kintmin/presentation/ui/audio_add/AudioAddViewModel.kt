@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -48,7 +49,6 @@ class AudioAddViewModel(
 ) : ViewModel() {
 
     private val isImportPlaylistBottomSheetVisible = MutableStateFlow(false)
-    private val isPhoneTransferBottomSheetVisible = MutableStateFlow(false)
     private val isImportBottomSheetVisible = MutableStateFlow(false)
     private val deviceFolderList = MutableStateFlow<List<DeviceAudioFolder>>(emptyList())
     private val importProgress = MutableStateFlow<ImportProgress?>(null)
@@ -59,13 +59,11 @@ class AudioAddViewModel(
 
     private val isSheetVisibleFlow = combine(
         isImportPlaylistBottomSheetVisible,
-        isPhoneTransferBottomSheetVisible,
         isImportBottomSheetVisible,
         deviceFolderList,
-    ) { isImportPlaylistSheetVisible, isPhoneTransferSheetVisible, isImportSheetVisible, folders ->
+    ) { isImportPlaylistSheetVisible, isImportSheetVisible, folders ->
         AudioAddUiState(
             isImportPlaylistBottomSheetVisible = isImportPlaylistSheetVisible,
-            isPhoneTransferBottomSheetVisible = isPhoneTransferSheetVisible,
             isImportBottomSheetVisible = isImportSheetVisible,
             deviceFolderList = folders.map { DeviceFolderUiState(path = it.path, audioCount = it.audioUris.size) },
         )
@@ -108,6 +106,8 @@ class AudioAddViewModel(
 
     init {
         intents.collectIntents(viewModelScope, ::handleIntent)
+        // 화면은 첫 구성이 끝나야 구독한다. 그 사이에 쿼리가 돌게 먼저 구독한다.
+        viewModelScope.launch { uiState.first { it.recentlyAddedList != null } }
     }
 
     fun sendIntent(intent: AudioAddIntent) { intents.trySend(intent) }
@@ -158,17 +158,7 @@ class AudioAddViewModel(
             AudioAddIntent.OnDismissImportBottomSheet -> isImportBottomSheetVisible.value = false
             AudioAddIntent.OnClickCancelImport -> importProgress.update { it?.copy(isCancelRequested = true) }
             AudioAddIntent.OnClickFileShareReceive -> send(AudioAddEvent.NavigateToFileShareReceive)
-            AudioAddIntent.OnClickPhoneTransfer -> isPhoneTransferBottomSheetVisible.value = true
-            AudioAddIntent.OnDismissPhoneTransferBottomSheet -> isPhoneTransferBottomSheetVisible.value = false
-            AudioAddIntent.OnSelectPhoneTransferSend -> {
-                isPhoneTransferBottomSheetVisible.value = false
-                send(AudioAddEvent.NavigateToDataMigrationSend)
-            }
-            AudioAddIntent.OnSelectPhoneTransferReceive -> {
-                isPhoneTransferBottomSheetVisible.value = false
-                send(AudioAddEvent.NavigateToDataMigrationReceive)
-            }
-            AudioAddIntent.OnClickDeviceSave -> send(AudioAddEvent.NavigateToDeviceSave)
+            AudioAddIntent.OnClickPhoneTransfer -> send(AudioAddEvent.NavigateToDataMigrationShare)
             is AudioAddIntent.OnClickRecentlyAdded -> navigateToFirstLandedPlaylist(intent.audioMediaId)
             is AudioAddIntent.OnClickRecentlyLyricsEdited -> send(AudioAddEvent.NavigateToLyricsEdit(intent.audioMediaId))
             is AudioAddIntent.OnClickRecentlyAudioEdited -> send(AudioAddEvent.NavigateToAudioEdit(intent.audioMediaId))

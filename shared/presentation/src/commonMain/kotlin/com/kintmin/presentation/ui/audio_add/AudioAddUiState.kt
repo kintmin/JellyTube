@@ -6,7 +6,6 @@ data class AudioAddUiState(
     val selectablePlaylistList: List<DownloadPlaylistUiState> = emptyList(),
     val isSecretModeEnabled: Boolean = false,
     val isImportPlaylistBottomSheetVisible: Boolean = false,
-    val isPhoneTransferBottomSheetVisible: Boolean = false,
     val isImportBottomSheetVisible: Boolean = false,
     val deviceFolderList: List<DeviceFolderUiState> = emptyList(),
     val importProgress: ImportProgress? = null,

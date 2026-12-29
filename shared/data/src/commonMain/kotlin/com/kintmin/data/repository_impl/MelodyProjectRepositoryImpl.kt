@@ -22,6 +22,7 @@ import com.kintmin.domain.melody_studio.model.MelodyMaterialOutOfSpace
 import com.kintmin.domain.melody_studio.model.MelodyMaterialShortened
 import com.kintmin.domain.melody_studio.model.MelodyMaterialSource
 import com.kintmin.domain.melody_studio.model.MelodyProject
+import com.kintmin.domain.melody_studio.model.MelodyProjectSummary
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.domain.melody_studio.model.MelodySound
 import com.kintmin.domain.melody_studio.port.MelodyPcm
@@ -88,9 +89,9 @@ internal class MelodyProjectRepositoryImpl constructor(
     private val soundsMutex = Mutex()
     private val sounds = mutableMapOf<MelodyMaterial, SharedFlow<MelodySound>>()
 
-    override fun observeProjects(): Flow<List<MelodyProject>> =
+    override fun observeProjects(): Flow<List<MelodyProjectSummary>> =
         melodyProjectDao.getVisibleListFlow()
-            .map { list -> list.mapNotNull { it.toDomainOrNull() } }
+            .map { list -> list.map { it.toDomain() } }
             .flowOn(Dispatchers.Default)
 
     override fun observeProject(projectId: Int): Flow<MelodyProject?> =

@@ -73,8 +73,8 @@ internal fun deleteAudioMediaMessage(
     }
     if (melodyProjectCount > 0) {
         append(
-            if (isSecret) "\n멜로디 만들기로 만든 곡은 프로젝트도 함께 지웁니다."
-            else "\n멜로디 만들기로 만든 곡은 프로젝트가 남아 음악 만들기 탭에 다시 나옵니다.",
+            if (isSecret) "\n음악 만들기에서 만든 곡은 프로젝트도 함께 지웁니다."
+            else "\n음악 만들기에서 만든 곡은 프로젝트가 남아 음악 만들기 탭에 다시 나옵니다.",
         )
     }
 }

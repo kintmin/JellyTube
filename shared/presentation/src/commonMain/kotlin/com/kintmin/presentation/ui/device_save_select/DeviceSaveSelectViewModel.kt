@@ -38,7 +38,7 @@ class DeviceSaveSelectViewModel constructor(
     val eventFlow = eventChannel.receiveAsFlow()
 
     private val checkedItemIdList = MutableStateFlow(
-        listOfNotNull(savedStateHandle.toRoute<DeviceSaveSelectScreenRoute>().preselectedMediaId),
+        listOf(savedStateHandle.toRoute<DeviceSaveSelectScreenRoute>().preselectedMediaId),
     )
     private val selectedTargetList = MutableStateFlow(DeviceSaveSelectUiState.DEFAULT_TARGET_LIST)
     private val isSaving = MutableStateFlow(false)

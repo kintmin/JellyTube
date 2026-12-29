@@ -39,7 +39,7 @@ class DeviceSaveSelectViewModelTest {
         mockkStatic("androidx.navigation.SavedStateHandleKt")
         every {
             any<SavedStateHandle>().toRoute(DeviceSaveSelectScreenRoute::class, any())
-        } returns DeviceSaveSelectScreenRoute()
+        } returns DeviceSaveSelectScreenRoute(preselectedMediaId = 1)
     }
 
     @After
