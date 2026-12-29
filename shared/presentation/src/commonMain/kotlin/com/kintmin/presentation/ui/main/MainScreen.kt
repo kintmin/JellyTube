@@ -100,9 +100,7 @@ fun MainScreen(
     navigateToPlayerDetail: () -> Unit,
     navigateToPlaylistDownload: (url: String) -> Unit,
     navigateToFileShareReceive: () -> Unit,
-    navigateToDataMigrationReceive: () -> Unit,
-    navigateToDataMigrationSend: () -> Unit,
-    navigateToDeviceSave: () -> Unit,
+    navigateToDataMigrationShare: () -> Unit,
     navigateToChordStudio: (startsFromTheme: Boolean) -> Unit,
     navigateToSeaCreature: (SeaCreatureGrowth) -> Unit,
     navigateToArcade: () -> Unit,
@@ -200,9 +198,7 @@ fun MainScreen(
         navigateToPlayerDetail = navigateToPlayerDetail,
         navigateToPlaylistDownload = navigateToPlaylistDownload,
         navigateToFileShareReceive = navigateToFileShareReceive,
-        navigateToDataMigrationReceive = navigateToDataMigrationReceive,
-        navigateToDataMigrationSend = navigateToDataMigrationSend,
-        navigateToDeviceSave = navigateToDeviceSave,
+        navigateToDataMigrationShare = navigateToDataMigrationShare,
         navigateToChordStudio = navigateToChordStudio,
         navigateToSeaCreature = navigateToSeaCreature,
         navigateToArcade = navigateToArcade,
@@ -262,9 +258,7 @@ fun MainScreen(
     navigateToPlayerDetail: () -> Unit,
     navigateToPlaylistDownload: (url: String) -> Unit,
     navigateToFileShareReceive: () -> Unit,
-    navigateToDataMigrationReceive: () -> Unit,
-    navigateToDataMigrationSend: () -> Unit,
-    navigateToDeviceSave: () -> Unit,
+    navigateToDataMigrationShare: () -> Unit,
     navigateToChordStudio: (startsFromTheme: Boolean) -> Unit,
     navigateToSeaCreature: (SeaCreatureGrowth) -> Unit,
     navigateToArcade: () -> Unit,
@@ -343,18 +337,16 @@ fun MainScreen(
                 )
             }
         }
-        if (selectedTab == MainTabItem.Playlist || selectedTab == MainTabItem.AddAudio) {
-            // 순서 변경은 내 플레이리스트에만 걸리므로 그 섹션 머리말이 갖는다.
-            // 상단바에는 화면 전체에 걸리는 것만 남긴다.
-            IconButton(
-                onClick = navigateToSetting,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Settings,
-                    modifier = Modifier.size(JellyTubeTopAppBarDefaults.iconSize),
-                    contentDescription = "설정 화면으로 이동",
-                )
-            }
+        // 순서 변경은 내 플레이리스트에만 걸리므로 그 섹션 머리말이 갖는다.
+        // 상단바에는 화면 전체에 걸리는 것만 남긴다.
+        IconButton(
+            onClick = navigateToSetting,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Settings,
+                modifier = Modifier.size(JellyTubeTopAppBarDefaults.iconSize),
+                contentDescription = "설정 화면으로 이동",
+            )
         }
     }
     val playerBarView: @Composable () -> Unit = {
@@ -527,9 +519,7 @@ fun MainScreen(
                             MainTabItem.AddAudio -> AudioAddView(
                                 modifier = Modifier.fillMaxSize(),
                                 navigateToFileShareReceive = navigateToFileShareReceive,
-                                navigateToDataMigrationReceive = navigateToDataMigrationReceive,
-                                navigateToDataMigrationSend = navigateToDataMigrationSend,
-                                navigateToDeviceSave = navigateToDeviceSave,
+                                navigateToDataMigrationShare = navigateToDataMigrationShare,
                                 navigateToPlaylistTrack = navigateToPlaylistTrack,
                                 navigateToLyricsEdit = navigateToLyricsEdit,
                                 navigateToAudioEdit = navigateToAudioEdit,
@@ -579,9 +569,7 @@ fun MainScreenSearchTabPreview() {
             navigateToPlayerDetail = {},
             navigateToPlaylistDownload = {},
             navigateToFileShareReceive = {},
-            navigateToDataMigrationReceive = {},
-            navigateToDataMigrationSend = {},
-            navigateToDeviceSave = {},
+            navigateToDataMigrationShare = {},
             navigateToChordStudio = {},
             navigateToSeaCreature = {},
             navigateToArcade = {},
@@ -617,9 +605,7 @@ fun MainScreenPlayTabPreview() {
             navigateToPlayerDetail = {},
             navigateToPlaylistDownload = {},
             navigateToFileShareReceive = {},
-            navigateToDataMigrationReceive = {},
-            navigateToDataMigrationSend = {},
-            navigateToDeviceSave = {},
+            navigateToDataMigrationShare = {},
             navigateToChordStudio = {},
             navigateToSeaCreature = {},
             navigateToArcade = {},
@@ -655,9 +641,7 @@ fun MainScreenPlayTabBackupNoticePreview() {
             navigateToPlayerDetail = {},
             navigateToPlaylistDownload = {},
             navigateToFileShareReceive = {},
-            navigateToDataMigrationReceive = {},
-            navigateToDataMigrationSend = {},
-            navigateToDeviceSave = {},
+            navigateToDataMigrationShare = {},
             navigateToChordStudio = {},
             navigateToSeaCreature = {},
             navigateToArcade = {},

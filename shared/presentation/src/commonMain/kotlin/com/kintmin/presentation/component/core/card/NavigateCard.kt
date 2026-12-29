@@ -1,5 +1,6 @@
 package com.kintmin.presentation.component.core.card
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,7 +24,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 
-/** 화면에서 가장 먼저 눌러 볼 곳으로 들어가는 큰 카드. 맨 위에 하나만 둔다. */
+/**
+ * 화면에서 가장 먼저 눌러 볼 곳으로 들어가는 큰 카드. 맨 위에 하나만 둔다.
+ *
+ * 화면이 아니라 바텀시트를 열면 [opensScreen] 을 꺼 화살표를 뗀다. [footer] 에는 같은 일을 하는 작은 [CardRow] 를 잇는다.
+ */
 @Composable
 fun NavigateCard(
     icon: ImageVector,
@@ -31,6 +36,8 @@ fun NavigateCard(
     description: String,
     onClick: () -> Unit,
     note: String? = null,
+    opensScreen: Boolean = true,
+    footer: (@Composable () -> Unit)? = null,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -39,18 +46,20 @@ fun NavigateCard(
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         ),
-        onClick = onClick,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = CardRowHorizontalPadding, vertical = 24.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(CardRowIconWidth),
             )
-            Spacer(Modifier.width(16.dp))
+            Spacer(Modifier.width(CardRowIconGap))
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = title, style = MaterialTheme.typography.titleMedium)
                 Text(
@@ -66,8 +75,9 @@ fun NavigateCard(
                     )
                 }
             }
-            Icon(imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
+            if (opensScreen) Icon(imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
         }
+        footer?.invoke()
     }
 }
 
@@ -77,7 +87,7 @@ private fun NavigateCardPreview() {
     JellyTubeTheme {
         NavigateCard(
             icon = Icons.Rounded.FolderOpen,
-            title = "음악 가져오기",
+            title = "파일에서 가져오기",
             description = "파일이나 폴더째 복사해서 들입니다",
             onClick = {},
         )

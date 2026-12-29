@@ -1,6 +1,5 @@
-package com.kintmin.presentation.component.core.card
+package com.kintmin.presentation.ui.main.music_lab
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Hearing
-import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
@@ -25,15 +23,15 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.component.core.list.ActionRowNavigateIcon
 
-/** 맨 위의 [NavigateCard] 아래에 늘어놓는 들어가는 카드. */
+/** 맨 위의 [SeaCreatureCard] 아래에 늘어놓는 들어가는 카드. */
 @Composable
-fun EntryCard(
+internal fun EntryCard(
     icon: ImageVector,
     title: String,
+    description: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    description: String? = null,
-    trailing: (@Composable () -> Unit)? = null,
+    trailing: @Composable () -> Unit,
 ) {
     OutlinedCard(
         modifier = modifier,
@@ -48,19 +46,11 @@ fun EntryCard(
         ) {
             Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-            if (description == null) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 2,
-                )
-            } else {
-                Column(modifier = Modifier.weight(1f).padding(vertical = 12.dp)) {
-                    Text(text = title, style = MaterialTheme.typography.labelLarge)
-                    Text(text = description, style = MaterialTheme.typography.bodyMedium, color = JellyTubeTheme.colors.contentMuted)
-                }
+            Column(modifier = Modifier.weight(1f).padding(vertical = 12.dp)) {
+                Text(text = title, style = MaterialTheme.typography.labelLarge)
+                Text(text = description, style = MaterialTheme.typography.bodyMedium, color = JellyTubeTheme.colors.contentMuted)
             }
-            trailing?.invoke()
+            trailing()
         }
     }
 }
@@ -69,16 +59,13 @@ fun EntryCard(
 @Composable
 private fun EntryCardPreview() {
     JellyTubeTheme {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            EntryCard(icon = Icons.Rounded.Piano, title = "멜로디 만들기", onClick = {})
-            EntryCard(
-                modifier = Modifier.fillMaxWidth(),
-                icon = Icons.Rounded.Hearing,
-                title = "자유 연습",
-                description = "원하는 것만 골라 풀어 봅니다",
-                onClick = {},
-                trailing = { ActionRowNavigateIcon(contentDescription = null) },
-            )
-        }
+        EntryCard(
+            modifier = Modifier.fillMaxWidth(),
+            icon = Icons.Rounded.Hearing,
+            title = "자유 연습",
+            description = "원하는 것만 골라 풀어 봅니다",
+            onClick = {},
+            trailing = { ActionRowNavigateIcon(contentDescription = null) },
+        )
     }
 }

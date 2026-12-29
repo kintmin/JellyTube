@@ -250,14 +250,8 @@ fun MainNavHost(
             navigateToFileShareReceive = {
                 navController.navigateToFileShareReceiveScreen(singleTopRestoring)
             },
-            navigateToDataMigrationReceive = {
-                navController.navigateToDataMigrationReceiveScreen(singleTopRestoring)
-            },
-            navigateToDataMigrationSend = {
+            navigateToDataMigrationShare = {
                 navController.navigateToDataMigrationShareScreen(singleTopRestoring)
-            },
-            navigateToDeviceSave = {
-                navController.navigateToDeviceSaveScreen(singleTopRestoring)
             },
             navigateToChordStudio = { startsFromTheme ->
                 navController.navigateToChordStudioScreen(startsFromTheme, singleTopRestoring)
@@ -435,7 +429,7 @@ fun MainNavHost(
                 navController.navigateToMelodyEditScreen(projectId, singleTopRestoring)
             },
             navigateToDeviceSave = { audioMediaId ->
-                navController.navigateToDeviceSaveScreen(singleTopRestoring, preselectedMediaId = audioMediaId)
+                navController.navigateToDeviceSaveScreen(audioMediaId, singleTopRestoring)
             },
             navigateToKaraokePitch = { audioMediaId ->
                 navController.navigateToKaraokePitchScreen(audioMediaId, singleTopRestoring)
@@ -749,6 +743,9 @@ fun MainNavHost(
 
         dataMigrationShareScreen(
             navigateToBack = { navController.popBackStack() },
+            navigateToReceive = {
+                navController.navigateToDataMigrationReceiveScreen(singleTopRestoring)
+            },
             navigateToSync = {
                 navController.navigateToDataMigrationSendScreen(MigrationShareKind.SYNC, singleTopRestoring)
             },
@@ -793,7 +790,7 @@ fun MainNavHost(
         deviceSaveScreen(
             navigateToBack = { navController.popBackStack() },
             navigateToDeviceSaveSelect = { preselectedMediaId ->
-                navController.navigateToDeviceSaveSelectScreen(singleTopRestoring, preselectedMediaId)
+                navController.navigateToDeviceSaveSelectScreen(preselectedMediaId, singleTopRestoring)
             },
         )
 

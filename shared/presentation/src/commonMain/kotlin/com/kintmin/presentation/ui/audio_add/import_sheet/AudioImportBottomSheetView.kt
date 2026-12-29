@@ -44,7 +44,7 @@ fun AudioImportBottomSheetView(
             item(key = "header") {
                 Text(
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                    text = if (isDeviceFolderListSupported) "기기 음악 가져오기" else "음악 가져오기",
+                    text = "파일에서 가져오기",
                     style = MaterialTheme.typography.titleLarge,
                 )
             }

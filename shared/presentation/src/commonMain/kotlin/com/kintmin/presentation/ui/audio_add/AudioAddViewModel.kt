@@ -47,7 +47,6 @@ class AudioAddViewModel(
 ) : ViewModel() {
 
     private val isImportPlaylistBottomSheetVisible = MutableStateFlow(false)
-    private val isPhoneTransferBottomSheetVisible = MutableStateFlow(false)
     private val isImportBottomSheetVisible = MutableStateFlow(false)
     private val deviceFolderList = MutableStateFlow<List<DeviceAudioFolder>>(emptyList())
     private val importProgress = MutableStateFlow<ImportProgress?>(null)
@@ -58,13 +57,11 @@ class AudioAddViewModel(
 
     private val isSheetVisibleFlow = combine(
         isImportPlaylistBottomSheetVisible,
-        isPhoneTransferBottomSheetVisible,
         isImportBottomSheetVisible,
         deviceFolderList,
-    ) { isImportPlaylistSheetVisible, isPhoneTransferSheetVisible, isImportSheetVisible, folders ->
+    ) { isImportPlaylistSheetVisible, isImportSheetVisible, folders ->
         AudioAddUiState(
             isImportPlaylistBottomSheetVisible = isImportPlaylistSheetVisible,
-            isPhoneTransferBottomSheetVisible = isPhoneTransferSheetVisible,
             isImportBottomSheetVisible = isImportSheetVisible,
             deviceFolderList = folders.map { DeviceFolderUiState(path = it.path, audioCount = it.audioUris.size) },
         )
@@ -156,17 +153,7 @@ class AudioAddViewModel(
             AudioAddIntent.OnDismissImportBottomSheet -> isImportBottomSheetVisible.value = false
             AudioAddIntent.OnClickCancelImport -> importProgress.update { it?.copy(isCancelRequested = true) }
             AudioAddIntent.OnClickFileShareReceive -> send(AudioAddEvent.NavigateToFileShareReceive)
-            AudioAddIntent.OnClickPhoneTransfer -> isPhoneTransferBottomSheetVisible.value = true
-            AudioAddIntent.OnDismissPhoneTransferBottomSheet -> isPhoneTransferBottomSheetVisible.value = false
-            AudioAddIntent.OnSelectPhoneTransferSend -> {
-                isPhoneTransferBottomSheetVisible.value = false
-                send(AudioAddEvent.NavigateToDataMigrationSend)
-            }
-            AudioAddIntent.OnSelectPhoneTransferReceive -> {
-                isPhoneTransferBottomSheetVisible.value = false
-                send(AudioAddEvent.NavigateToDataMigrationReceive)
-            }
-            AudioAddIntent.OnClickDeviceSave -> send(AudioAddEvent.NavigateToDeviceSave)
+            AudioAddIntent.OnClickPhoneTransfer -> send(AudioAddEvent.NavigateToDataMigrationShare)
             is AudioAddIntent.OnClickRecentlyAdded -> navigateToFirstLandedPlaylist(intent.audioMediaId)
             is AudioAddIntent.OnClickRecentlyLyricsEdited -> send(AudioAddEvent.NavigateToLyricsEdit(intent.audioMediaId))
             is AudioAddIntent.OnClickRecentlyAudioEdited -> send(AudioAddEvent.NavigateToAudioEdit(intent.audioMediaId))

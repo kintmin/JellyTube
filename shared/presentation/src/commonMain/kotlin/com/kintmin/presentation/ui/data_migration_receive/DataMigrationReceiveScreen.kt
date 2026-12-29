@@ -148,7 +148,7 @@ fun DataMigrationReceiveScreen(
                     StepCard(
                         stepNumber = 1,
                         title = "보내는 기기에서 시작",
-                        description = "보내는 기기의 ${EditionFeatures.APP_NAME}에서 가져오기 탭 → 다른 폰과 옮기기 → 이 폰의 곡을 보내기를 엽니다.",
+                        description = "보내는 기기의 ${EditionFeatures.APP_NAME}에서 가져오기 탭 → 다른 폰과 옮기기를 열고 보낼 것을 고릅니다.",
                     )
                     StepCard(
                         stepNumber = 2,

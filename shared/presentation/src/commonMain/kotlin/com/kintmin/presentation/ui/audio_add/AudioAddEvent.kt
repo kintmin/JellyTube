@@ -5,9 +5,7 @@ sealed interface AudioAddEvent {
     data object LaunchAudioFolderPicker : AudioAddEvent
     data object RequestDeviceAudioPermission : AudioAddEvent
     data object NavigateToFileShareReceive : AudioAddEvent
-    data object NavigateToDataMigrationReceive : AudioAddEvent
-    data object NavigateToDataMigrationSend : AudioAddEvent
-    data object NavigateToDeviceSave : AudioAddEvent
+    data object NavigateToDataMigrationShare : AudioAddEvent
     data class NavigateToPlaylistTrack(
         val playlistId: Int,
         val audioMediaId: Int,

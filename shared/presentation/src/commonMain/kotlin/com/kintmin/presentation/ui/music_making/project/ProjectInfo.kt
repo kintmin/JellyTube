@@ -27,7 +27,7 @@ import com.kintmin.presentation.component.core.JellyTubeDropdownMenu
 import com.kintmin.presentation.ui.music_making.MelodyProjectsIntent
 import com.kintmin.presentation.ui.music_making.MelodyProjectsUiState
 
-/** 프로젝트의 이름과 상태, 더보기. 카드와 목록 줄이 함께 쓴다. */
+/** 프로젝트의 이름과 상태, 더보기. */
 @Composable
 internal fun ProjectInfo(
     project: MelodyProjectsUiState.Project,
@@ -65,7 +65,11 @@ private fun ProjectMoreMenu(project: MelodyProjectsUiState.Project, sendIntent: 
     var isExpanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { isExpanded = true }) {
-            Icon(imageVector = Icons.Rounded.MoreVert, contentDescription = "${project.name} 더보기")
+            Icon(
+                imageVector = Icons.Rounded.MoreVert,
+                contentDescription = "${project.name} 더보기",
+                tint = JellyTubeTheme.colors.contentMuted,
+            )
         }
         JellyTubeDropdownMenu(expanded = isExpanded, onDismissRequest = { isExpanded = false }) {
             DropdownMenuItem(
