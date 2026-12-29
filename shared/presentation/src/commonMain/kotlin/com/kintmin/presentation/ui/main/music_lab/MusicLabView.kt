@@ -24,7 +24,6 @@ import com.kintmin.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
-import com.kintmin.presentation.component.core.card.EntryCard
 import com.kintmin.presentation.component.core.list.ActionRowNavigateIcon
 import com.kintmin.presentation.layout.SideColumnWidth
 import com.kintmin.presentation.layout.isLandscapeWindow
