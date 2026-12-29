@@ -1,20 +1,28 @@
 package com.kintmin.presentation.ui.data_migration_share_melody_project.list
 
 import com.kintmin.domain.melody_studio.model.MelodyProjectSummary
+import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.presentation.extension.relativeDateLabel
+import com.kintmin.presentation.extension.to_hh_colon_mm_colon_ss
 import kotlinx.datetime.LocalDate
+import kotlin.time.Duration.Companion.milliseconds
 
 data class DataMigrationShareMelodyProjectListItemUiState(
     val id: Int,
     val name: String,
     val changedDate: String,
+    /** 아직 읽지 않았거나 읽을 수 없으면 null. */
+    val score: MelodyScore?,
     val isChecked: Boolean,
 ) {
+    val playTime: String? get() = score?.endMs?.milliseconds?.to_hh_colon_mm_colon_ss()
+
     companion object {
         fun getMock(index: Int = 1) = DataMigrationShareMelodyProjectListItemUiState(
             id = index,
             name = "새 멜로디 $index",
             changedDate = "${index + 1}일 전",
+            score = null,
             isChecked = index % 2 == 0,
         )
 
@@ -22,10 +30,11 @@ data class DataMigrationShareMelodyProjectListItemUiState(
     }
 }
 
-internal fun MelodyProjectSummary.toDataMigrationShareMelodyProjectListItemUiState(isChecked: Boolean, today: LocalDate) =
+internal fun MelodyProjectSummary.toDataMigrationShareMelodyProjectListItemUiState(score: MelodyScore?, isChecked: Boolean, today: LocalDate) =
     DataMigrationShareMelodyProjectListItemUiState(
         id = id,
         name = name,
         changedDate = relativeDateLabel(changedTime.date, today),
+        score = score,
         isChecked = isChecked,
     )

@@ -17,6 +17,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
+import com.kintmin.presentation.component.ScoreThumbnail
 import com.kintmin.presentation.ui.music_making.MelodyProjectsIntent
 import com.kintmin.presentation.ui.music_making.MelodyProjectsUiState
 

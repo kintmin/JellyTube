@@ -14,6 +14,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -112,8 +113,9 @@ fun DataMigrationShareMelodyProjectScreen(
                 key = { index -> uiState.projectList[index].id },
             ) { index ->
                 val item = uiState.projectList[index]
+                LaunchedEffect(item.id) { sendIntent(DataMigrationShareMelodyProjectIntent.OnShowProject(item.id)) }
                 DataMigrationShareMelodyProjectListItemView(
-                    modifier = Modifier.height(56.dp),
+                    modifier = Modifier.height(64.dp),
                     data = item,
                     onClick = {
                         sendIntent(DataMigrationShareMelodyProjectIntent.OnClickProjectItem(item.id))

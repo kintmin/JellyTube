@@ -1,4 +1,4 @@
-package com.kintmin.presentation.ui.music_making.project
+package com.kintmin.presentation.component
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -10,11 +10,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
+import com.kintmin.domain.melody_studio.model.MelodyInstrument
+import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
-import com.kintmin.presentation.component.drawLayerClips
-import com.kintmin.presentation.component.drawLayerNotes
-import com.kintmin.presentation.ui.music_making.MelodyProjectsUiState
 
 /** 레이어를 위에서부터 한 줄씩, 곡 전체가 폭에 들어오게 그린다. [score] 가 null 이면 바탕만 그린다. */
 @Composable
@@ -45,7 +44,12 @@ private const val MIN_LANES = 3
 private fun ScoreThumbnailPreview() {
     JellyTubeTheme {
         ScoreThumbnail(
-            score = MelodyProjectsUiState.getMock().unfinishedList.first().score,
+            score = MelodyScore(
+                layers = listOf(
+                    MelodyNoteLayer(MelodyInstrument.LEAD, listOf(64, 67, 69, 67).mapIndexed { i, midi -> MelodyNote(i * 480, 480, midi) }),
+                    MelodyNoteLayer(MelodyInstrument.BASS, listOf(MelodyNote(0, 960, 40), MelodyNote(960, 960, 45))),
+                ),
+            ),
             modifier = Modifier.fillMaxWidth().height(72.dp),
         )
     }
