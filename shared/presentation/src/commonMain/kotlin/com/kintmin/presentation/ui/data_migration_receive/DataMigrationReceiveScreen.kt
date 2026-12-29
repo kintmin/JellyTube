@@ -30,6 +30,7 @@ import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.layout.imeAwareContentWindowInsets
+import com.kintmin.presentation.platform.device.requiresLocalNetworkPermission
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.platform.screen.KeepScreenOnEffect
 import com.kintmin.presentation.ui.data_migration_receive.view.DataMigrationConfirmView
@@ -143,7 +144,8 @@ fun DataMigrationReceiveScreen(
                     NoticeCard(
                         icon = Icons.Rounded.Wifi,
                         title = "같은 Wi-Fi 네트워크 필요",
-                        text = "보내는 기기와 이 기기가 같은 Wi-Fi에 연결되어 있어야 합니다. 처음 찾을 때 로컬 네트워크 접근을 허용해 주세요.",
+                        text = "보내는 기기와 이 기기가 같은 Wi-Fi에 연결되어 있어야 합니다." +
+                            if (requiresLocalNetworkPermission) " 처음 찾을 때 로컬 네트워크 접근을 허용해 주세요." else "",
                     )
                     StepCard(
                         stepNumber = 1,

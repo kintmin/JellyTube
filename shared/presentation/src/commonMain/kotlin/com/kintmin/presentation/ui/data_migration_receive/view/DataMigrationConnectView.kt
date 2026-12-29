@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.component.JellyTubeProgressIndicatorDefaults
 import com.kintmin.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.presentation.platform.device.requiresLocalNetworkPermission
 import com.kintmin.presentation.port.local_network.MigrationSource
 import com.kintmin.presentation.ui.data_migration_receive.DataMigrationReceivePhase
 import com.kintmin.presentation.ui.data_migration_receive.DataMigrationReceiveIntent
@@ -80,8 +81,12 @@ fun DataMigrationConnectView(
                 }
                 DataMigrationReceivePhase.NotFound -> {
                     StatusText(
-                        "기기를 찾지 못했습니다. 보내는 기기에서 보내기 화면이 열려 있는지, 같은 Wi-Fi인지, " +
-                            "설정 → 개인정보 보호 → 로컬 네트워크에서 ${EditionFeatures.APP_NAME} 앱이 켜져 있는지 확인해 주세요.",
+                        "기기를 찾지 못했습니다. 보내는 기기에서 보내기 화면이 열려 있는지, 같은 Wi-Fi인지" +
+                            if (requiresLocalNetworkPermission) {
+                                ", 설정 → 개인정보 보호 → 로컬 네트워크에서 ${EditionFeatures.APP_NAME} 앱이 켜져 있는지 확인해 주세요."
+                            } else {
+                                " 확인해 주세요."
+                            },
                     )
                     Button(onClick = { sendIntent(DataMigrationReceiveIntent.OnClickSearch) }) {
                         Text("다시 찾기")
