@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.audio_add
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -290,14 +291,16 @@ private fun RecentCardView(
     Column(
         modifier = modifier
             .clip(MaterialTheme.shapes.small)
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick)
+            .padding(bottom = 8.dp),
     ) {
         AudioArtwork(
             imageFileFullPath = item.imageFileFullPath,
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(MaterialTheme.shapes.small),
+                .clip(MaterialTheme.shapes.small)
+                .background(MaterialTheme.colorScheme.surface),
         )
         Text(
             modifier = Modifier.padding(top = 6.dp),
