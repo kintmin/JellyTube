@@ -33,7 +33,6 @@ internal fun VaryOptionsView(
             selected = data.style,
             countOf = { data.techniqueCount(style = it) },
             onSelect = { sendIntent(ChordStudioIntent.OnSelectStyle(it)) },
-            countNoun = "변주",
         )
         OptionRow(title = "종류") {
             OptionChips(

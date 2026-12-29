@@ -157,7 +157,7 @@ class ChordStudioViewModel(
             is ChordStudioIntent.OnSelectStartingPoint -> changeSamples { it.copy(startingPoint = intent.startingPoint) }
             is ChordStudioIntent.OnChooseTheme -> {
                 startSong(_uiState.value.songOf(intent.theme))
-                _uiState.update { it.copy(stage = Stage.LINKING, feeling = null, style = null) }
+                _uiState.update { it.copy(stage = Stage.LINKING, feeling = null) }
             }
 
             is ChordStudioIntent.OnClickOtherSong -> browseSong(intent.theme, steps = 1)
@@ -255,11 +255,6 @@ class ChordStudioViewModel(
 
             ChordStudioIntent.OnClickUndo -> currentStep()?.let(history::undo)?.let(::restore)
             ChordStudioIntent.OnClickRedo -> currentStep()?.let(history::redo)?.let(::restore)
-
-            is ChordStudioIntent.OnStartVarying -> {
-                startSong(intent.sample)
-                _uiState.update { it.copy(stage = Stage.VARYING) }
-            }
 
             is ChordStudioIntent.OnSelectTechniqueGroup -> changeSamples { it.copy(techniqueGroup = intent.group) }
             is ChordStudioIntent.OnSelectTempo -> changeVariation { it.copy(tempo = intent.tempo) }

@@ -33,8 +33,8 @@ import com.kintmin.domain.chord_studio.rule.flowToContinue
 import com.kintmin.domain.chord_studio.rule.harmonize
 import com.kintmin.domain.chord_studio.rule.hasMelody
 import com.kintmin.domain.chord_studio.rule.hasRoom
+import com.kintmin.domain.chord_studio.rule.impression
 import com.kintmin.domain.chord_studio.rule.leadingFeeling
-import com.kintmin.domain.chord_studio.rule.matches
 import com.kintmin.domain.chord_studio.rule.melodyUnder
 import com.kintmin.domain.chord_studio.rule.movedInto
 import com.kintmin.domain.chord_studio.rule.performChords
@@ -71,6 +71,7 @@ data class ChordStudioUiState(
     val leftStage: Stage = Stage.LINKING,
     val startingPoint: StartingPoint = StartingPoint.THEME,
     val feeling: ChordFeeling? = null,
+    /** 변주를 고를 때 앞에 둘 시대나 장르. */
     val style: ChordStyle? = null,
     /** 고를 화음이 시작하는 음. 함께 울릴 멜로디가 있으면 그 멜로디가 정한다. */
     val start: PitchName = PitchName(PitchLetter.C),
@@ -80,7 +81,7 @@ data class ChordStudioUiState(
     val openedSample: ChordSample.Plain? = null,
     /** 테마마다 바꿔 들은 곡. 아직 바꿔 듣지 않은 테마는 들어 있지 않다. */
     val browsedSongs: Map<SongTheme, BrowsedSongs> = emptyMap(),
-    /** 지금 만드는 곡의 테마. 화음 하나나 시대, 장르의 예에서 시작했으면 null 이다. */
+    /** 지금 만드는 곡의 테마. 화음 하나에서 시작했으면 null 이다. */
     val theme: SongTheme? = null,
     /** 테마에서 시작한 곡을 고치는 줄을 펼쳐 두고 쓰는가. */
     val isSongOptionsExpanded: Boolean = false,
@@ -156,16 +157,10 @@ data class ChordStudioUiState(
     /** 앞 화음이나 함께 울릴 멜로디가 있으면 시작음이 거기에 맞춰 정해지고, 테마의 흐름에는 제 으뜸음이 있다. */
     val canChooseStart: Boolean get() = startingPoint == StartingPoint.CHORD && soFar == null && melody == null
 
-    val chords: List<Chord> by lazy { recommendChords(feeling, style).map(::chordOf) }
-
-    /** 한 소절로 들려줄 시대나 장르. 느낌까지 고르면 그 느낌의 소절이 아니라서 없다. */
-    val exampleStyle: ChordStyle? get() = style.takeIf { feeling == null }
+    val chords: List<Chord> by lazy { recommendChords(feeling).map(::chordOf) }
 
     /** 이어 가는 느낌. 고른 것이 없으면 테마의 느낌을, 테마도 없으면 첫 화음의 느낌을 잇는다. */
     val feelingSoFar: ChordFeeling? = feeling ?: themeSoFar?.feeling ?: soFar?.leadingFeeling
-
-    /** 화음을 하나씩 이을 때 따르는 느낌. 시대나 장르를 골랐으면 고르지 않은 느낌으로 더 좁히지 않는다. */
-    val linkingFeeling: ChordFeeling? = feelingSoFar.takeIf { feeling != null || style == null }
     private val allNextChords: List<LinkedChord> by lazy {
         when {
             soFar == null -> emptyList()
@@ -180,9 +175,9 @@ data class ChordStudioUiState(
     /** 고르는 자리에 올 화음. */
     val nextChords: NextChords by lazy {
         if (soFar == null || selectedLink == null) {
-            allNextChords.arrangedFor(linkingFeeling, style, melody)
+            allNextChords.arrangedFor(feelingSoFar, melody)
         } else {
-            allNextChords.arrangedAt(soFar, selectedLink, linkingFeeling, style, melody)
+            allNextChords.arrangedAt(soFar, selectedLink, feelingSoFar, melody)
         }
     }
 
@@ -205,7 +200,7 @@ data class ChordStudioUiState(
     val firstSample: ChordSample?
         get() = when {
             startingPoint == StartingPoint.THEME -> songOf(SongTheme.entries.first())
-            soFar == null -> chords.firstOrNull()?.let(ChordSample::Single)
+            soFar == null -> ChordSample.Single(chords.first())
             linkingUnit == LinkingUnit.PHRASE -> phrases.firstOrNull()?.let(::previewOf)
             else -> (nextChords.matching + nextChords.others).firstOrNull()?.let(::previewOf)
         }
@@ -305,28 +300,22 @@ data class ChordStudioUiState(
     /** 종류마다 들려줄 화음. 함께 울릴 멜로디에 가장 어울리는 음에서 시작하고, 멜로디가 없으면 [start] 에서 시작한다. */
     fun chordOf(kind: ChordKind): Chord = melody?.let(kind::bestFor) ?: Chord(start, kind).simplest
 
-    /** 도를 기준으로 지은 [example] 을 [start] 에 맞춰 옮긴 것. 만들던 곡이 있으면 그 곡의 조로 옮겨 앞 화음에 잇는다. */
-    fun inSong(example: ChordProgression): ChordProgression = when {
-        canChooseStart -> example.startingOn(example.chords.first().root + start.aboveC)
-        else -> melody?.let { example.movedInto(it).after(placement?.preceding.orEmpty()) } ?: example
-    }
-
     /** [theme] 을 들려주는 곡. 이미 있는 멜로디에 까는 화음은 테마마다 하나뿐이고, 그 멜로디에서 찾는다. */
     fun songOf(theme: SongTheme): ChordSample.Varied = when {
         placement != null && !canAddTune -> theme.harmonize(placement)
         else -> browsedSongs[theme]?.current ?: songOn(theme, theme.flows.first())
     }
 
-    /** [theme] 이 정한 대로 [flow] 위에서 부르는 곡. 만들던 곡이 있으면 그 곡의 조로 옮긴다. */
+    /** [theme] 이 정한 대로 [flow] 위에서 부르는 곡. 만들던 곡이 있으면 그 곡의 조로 옮겨 앞 화음에 잇는다. */
     fun songOn(theme: SongTheme, flow: ThemeFlow): ChordSample.Varied {
         val tonic = placement?.tonicOf(theme)
-        val progression = tonic?.let { flow.progression.movedTo(it).after(placement.preceding) } ?: inSong(flow.progression)
-        return theme.songOver(progression, placement)
+        val moved = tonic?.let(flow.progression::movedTo) ?: melody?.let(flow.progression::movedInto)
+        return theme.songOver(moved?.after(placement?.preceding.orEmpty()) ?: flow.progression, placement)
     }
 
-    /** 지금 고른 것에서 느낌이나 시대, 장르 하나만 바꾸면 나올 화음 수. */
-    fun chordCount(feeling: ChordFeeling? = this.feeling, style: ChordStyle? = this.style): Int =
-        if (soFar == null) recommendChords(feeling, style).size else allNextChords.count { it.matches(feeling, style) }
+    /** [feeling] 을 고르면 나올 화음 수. */
+    fun chordCount(feeling: ChordFeeling): Int =
+        if (soFar == null) recommendChords(feeling).size else allNextChords.count { feeling in it.impression.feelings }
 
     /** 지금 고른 것에서 시대나 장르, 종류 하나만 바꾸면 어울리는 변주 수. */
     fun techniqueCount(style: ChordStyle? = this.style, group: ChordTechniqueGroup? = this.techniqueGroup): Int =

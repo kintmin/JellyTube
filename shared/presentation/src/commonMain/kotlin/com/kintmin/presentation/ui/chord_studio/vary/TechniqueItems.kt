@@ -11,7 +11,6 @@ import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
 import com.kintmin.presentation.ui.chord_studio.sample.SamplesHeader
 import com.kintmin.presentation.ui.chord_studio.text.description
-import com.kintmin.presentation.ui.chord_studio.text.descriptionOf
 import com.kintmin.presentation.ui.chord_studio.text.label
 import com.kintmin.presentation.ui.chord_studio.text.offBarMarkOf
 import com.kintmin.presentation.ui.chord_studio.text.styleReasons
@@ -58,4 +57,4 @@ private fun ChordStudioUiState.techniqueSections(): List<TechniqueSection> {
 }
 
 private fun favoritesDescription(style: ChordStyle, hasFavorites: Boolean): String =
-    if (hasFavorites) style.descriptionOf("변주") else "이 종류에는 ${style.label}에서 즐겨 쓴 변주가 없습니다."
+    if (hasFavorites) style.description else "이 종류에는 ${style.label}에서 즐겨 쓴 변주가 없습니다."

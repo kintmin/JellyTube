@@ -1,8 +1,6 @@
 package com.kintmin.domain.chord_studio.rule
 
-import com.kintmin.domain.chord_studio.model.ChordEra
 import com.kintmin.domain.chord_studio.model.ChordFeeling
-import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.HeardMelody
 import com.kintmin.domain.chord_studio.model.LinkedChord
@@ -46,17 +44,16 @@ class NextChordRecommenderTest {
     }
 
     @Test
-    fun `어떤 화음에서 시작해 무엇을 골라 이어도 느낌과 시대, 장르마다 갈 곳이 늘 있다`() {
+    fun `어떤 화음에서 시작해 무엇을 골라 이어도 느낌마다 갈 곳이 늘 있다`() {
         val random = Random(seed = 1)
-        val choices = ChordFeeling.entries.map { it to null } + (ChordEra.entries + ChordGenre.entries).map { null to it }
         ChordKind.entries.forEach { first ->
             var progression = ChordProgression(first)
             repeat(10) {
                 val nexts = recommendNextChords(progression)
-                val matchings = choices.map { (feeling, style) -> nexts.arrangedFor(feeling, style).matching }
+                val matchings = ChordFeeling.entries.associateWith { nexts.arrangedFor(it).matching }
 
-                choices.zip(matchings).forEach { (choice, matching) -> assertTrue("$progression $choice", matching.isNotEmpty()) }
-                progression += matchings.random(random).random(random)
+                matchings.forEach { (feeling, matching) -> assertTrue("$progression $feeling", matching.isNotEmpty()) }
+                progression += matchings.values.random(random).random(random)
             }
         }
     }
@@ -71,13 +68,13 @@ class NextChordRecommenderTest {
     }
 
     @Test
-    fun `고른 느낌과 장르에 모두 맞는 화음을 앞에 놓고 이름 붙은 길은 감추지 않는다`() {
+    fun `고른 느낌에 맞는 화음을 앞에 놓고 이름 붙은 길은 감추지 않는다`() {
         val nexts = nextsOf(ChordKind.MAJOR)
 
-        val (matching, others) = nexts.arrangedFor(ChordFeeling.COZY, ChordGenre.JAZZ)
+        val (matching, others) = nexts.arrangedFor(ChordFeeling.COZY)
 
         assertTrue(matching.isNotEmpty())
-        assertTrue(matching.all { ChordFeeling.COZY in it.impression.feelings && ChordGenre.JAZZ in it.styles })
+        assertTrue(matching.all { ChordFeeling.COZY in it.impression.feelings })
         assertEquals(nexts.filter { it.move != null && it !in matching }, others)
     }
 
@@ -85,7 +82,7 @@ class NextChordRecommenderTest {
     fun `아무것도 고르지 않으면 이름 붙은 길만 권한다`() {
         val nexts = nextsOf(ChordKind.MAJOR)
 
-        val (matching, others) = nexts.arrangedFor(feeling = null, style = null)
+        val (matching, others) = nexts.arrangedFor(feeling = null)
 
         assertEquals(nexts.filter { it.move != null }, matching)
         assertEquals(emptyList<LinkedChord>(), others)
@@ -211,7 +208,7 @@ class NextChordRecommenderTest {
 
         triads.forEach { triad ->
             val melody = melodyOf(triad)
-            val keys = recommendNextChords(home, melody).arrangedFor(feeling = null, style = null, melody).matching.map { it.chord.key }
+            val keys = recommendNextChords(home, melody).arrangedFor(feeling = null, melody).matching.map { it.chord.key }
 
             assertEquals("$triad", triad.key != home.chords.single().key, triad.key in keys)
         }
@@ -232,7 +229,7 @@ class NextChordRecommenderTest {
         val missing = FAMOUS_PROGRESSIONS.flatMap { (name, symbols) ->
             val chords = symbols.split(' ').map(::chordOf)
             (1 until chords.size).filterNot { index ->
-                val (matching) = recommendNextChords(progressionOf(chords.take(index))).arrangedFor(feeling = null, style = null)
+                val (matching) = recommendNextChords(progressionOf(chords.take(index))).arrangedFor(feeling = null)
                 matching.any { link -> link.chord.recolored.any { it.isEnharmonicWith(chords[index]) } }
             }.map { index -> "$name: ${symbols.split(' ').subList(index - 1, index + 1)}" }
         }

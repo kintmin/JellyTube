@@ -12,11 +12,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
-import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordSample
+import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.chord_studio.model.SungTune
-import com.kintmin.domain.chord_studio.rule.example
-import com.kintmin.domain.chord_studio.rule.recommendTunes
 import com.kintmin.domain.chord_studio.rule.singTune
 import com.kintmin.presentation.component.core.AccentTextButton
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
@@ -89,13 +87,12 @@ internal fun TuneEditorView(
 @Preview
 @Composable
 private fun TuneEditorViewPreview() {
-    val chords = ChordGenre.POP.example
-    val varied = chords.copy(tune = recommendTunes(chords, placement = null, feeling = null, count = 1).first())
+    val song = ChordStudioUiState().songOf(SongTheme.RAINY_WINDOW)
     JellyTubeTheme {
         TuneEditorView(
-            varied = varied,
-            sung = checkNotNull(singTune(varied, placement = null)),
-            data = ChordStudioUiState(progression = varied.progression, tune = varied.tune, selectedBar = 1),
+            varied = song,
+            sung = checkNotNull(singTune(song, placement = null)),
+            data = ChordStudioUiState(progression = song.progression, tune = song.tune, selectedBar = 1),
             sendIntent = {},
         )
     }

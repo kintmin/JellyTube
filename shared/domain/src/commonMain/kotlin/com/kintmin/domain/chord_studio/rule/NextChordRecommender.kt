@@ -2,7 +2,6 @@ package com.kintmin.domain.chord_studio.rule
 
 import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordProgression
-import com.kintmin.domain.chord_studio.model.ChordStyle
 import com.kintmin.domain.chord_studio.model.HeardMelody
 import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.NextChords
@@ -40,23 +39,15 @@ fun recommendNextChords(progression: ChordProgression, melody: HeardMelody? = nu
         )
 }
 
-/** null 은 가리지 않는다는 뜻이다. */
-fun LinkedChord.matches(feeling: ChordFeeling?, style: ChordStyle?): Boolean =
-    (feeling == null || feeling in impression.feelings) && (style == null || style in styles)
-
 /** 고른 것이 없으면 이름 붙은 길과 [melody] 에 어울리는 3화음을 모두 앞에 둔다. */
-fun List<LinkedChord>.arrangedFor(feeling: ChordFeeling?, style: ChordStyle?, melody: HeardMelody? = null): NextChords =
-    arranged(feeling, style) { it.isFamiliarWith(melody) }
+fun List<LinkedChord>.arrangedFor(feeling: ChordFeeling?, melody: HeardMelody? = null): NextChords =
+    arranged(feeling) { it.isFamiliarWith(melody) }
 
 internal fun LinkedChord.isFamiliarWith(melody: HeardMelody?): Boolean =
     move != null || (melody != null && chord.kind in TRIAD_KINDS && chord.suits(melody))
 
-internal inline fun List<LinkedChord>.arranged(
-    feeling: ChordFeeling?,
-    style: ChordStyle?,
-    isFamiliar: (LinkedChord) -> Boolean,
-): NextChords {
-    val (matching, others) = partition { if (feeling == null && style == null) isFamiliar(it) else it.matches(feeling, style) }
+internal inline fun List<LinkedChord>.arranged(feeling: ChordFeeling?, isFamiliar: (LinkedChord) -> Boolean): NextChords {
+    val (matching, others) = partition { if (feeling == null) isFamiliar(it) else feeling in it.impression.feelings }
     return NextChords(matching, others.filter(isFamiliar))
 }
 

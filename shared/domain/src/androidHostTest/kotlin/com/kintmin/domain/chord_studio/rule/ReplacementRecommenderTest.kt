@@ -54,7 +54,7 @@ class ReplacementRecommenderTest {
     @Test
     fun `앞 화음이 없는 자리에서도, 어느 느낌을 골라도 고르지 않아도 권할 화음이 있다`() = forEachPlace { progression, index, replacements ->
         (listOf(null) + ChordFeeling.entries).forEach { feeling ->
-            val matching = replacements.arrangedAt(progression, index, feeling, style = null).matching
+            val matching = replacements.arrangedAt(progression, index, feeling).matching
 
             assertTrue("$progression $index $feeling", matching.isNotEmpty())
         }
@@ -70,7 +70,7 @@ class ReplacementRecommenderTest {
 
     @Test
     fun `느낌을 고르지 않아도 그 조의 화음을 권한다`() {
-        val replacements = recommendReplacements(cToAMinor, index = 1).arrangedAt(cToAMinor, index = 1, feeling = null, style = null)
+        val replacements = recommendReplacements(cToAMinor, index = 1).arrangedAt(cToAMinor, index = 1, feeling = null)
 
         assertTrue(chordOf(PitchLetter.E, ChordKind.MINOR) in replacements.matching.map { it.chord })
         assertEquals(emptyList<LinkedChord>(), replacements.others)
@@ -122,7 +122,7 @@ class ReplacementRecommenderTest {
 
                 assertTrue("$progression $index", suits.first())
                 assertEquals("$progression $index", suits.sortedDescending(), suits)
-                val (matching) = replacements.arrangedAt(progression, index, feeling = null, style = null, melody)
+                val (matching) = replacements.arrangedAt(progression, index, feeling = null, melody)
                 assertTrue("$progression $index", matching.containsAll(triads))
             }
         }
@@ -157,7 +157,7 @@ class ReplacementRecommenderTest {
             val (previous, next) = split.chords[index] to split.chords.getOrNull(index + 2)
             val replacements = recommendReplacements(split, index + 1)
             (listOf(null) + ChordFeeling.entries).forEach { feeling ->
-                val (matching, others) = replacements.arrangedAt(split, index + 1, feeling, style = null)
+                val (matching, others) = replacements.arrangedAt(split, index + 1, feeling)
 
                 assertNotNull("$progression $index $feeling", (matching + others).firstBetween(previous, next))
             }

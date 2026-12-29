@@ -30,11 +30,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
-import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordPattern
+import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordSection
-import com.kintmin.domain.chord_studio.rule.example
+import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.chord_studio.rule.performChords
+import com.kintmin.domain.chord_studio.rule.progression
 import com.kintmin.domain.chord_studio.rule.soundingChords
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyScore
@@ -131,7 +132,8 @@ private fun ChordSection.chordNames(): List<String> = soundingChords().zip(song.
 @Composable
 private fun MelodyChordLanePreview() {
     JellyTubeTheme {
-        val score = performChords(ChordGenre.JAZZ.example, ChordPattern.BLOCK, MelodyInstrument.LEAD).score
+        val chords = ChordSample.Linked(SongTheme.RAINY_WINDOW.flows.first().progression)
+        val score = performChords(chords, ChordPattern.BLOCK, MelodyInstrument.LEAD).score
         MelodyChordLane(
             modifier = Modifier.fillMaxWidth().height(CHORD_LANE_HEIGHT),
             score = score,

@@ -26,7 +26,6 @@ internal fun StyleRows(
     selected: ChordStyle?,
     countOf: (ChordStyle) -> Int,
     onSelect: (ChordStyle?) -> Unit,
-    countNoun: String = "화음",
 ) {
     var openedAxis by rememberSaveable { mutableStateOf<StyleAxis?>(null) }
     val axis = when (selected) {
@@ -52,7 +51,7 @@ internal fun StyleRows(
                 selected = selected,
                 labelOf = { it?.label.orEmpty() },
                 countOf = { it?.let(countOf) },
-                countNoun = countNoun,
+                countNoun = "변주",
                 onSelect = onSelect,
             )
         }

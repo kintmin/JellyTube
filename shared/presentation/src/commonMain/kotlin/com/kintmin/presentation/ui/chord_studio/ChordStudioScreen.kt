@@ -33,13 +33,10 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kintmin.designsystem.theme.JellyTubeTheme
-import com.kintmin.domain.chord_studio.model.ChordEra
-import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.SongTheme
-import com.kintmin.domain.chord_studio.rule.example
 import com.kintmin.domain.chord_studio.rule.pitchesIn
 import com.kintmin.domain.chord_studio.rule.recommendTunes
 import com.kintmin.musictheory.ChordKind
@@ -114,7 +111,6 @@ fun ChordStudioScreen(
     data.openedSample?.let { sample ->
         ChordDetailSheet(
             sample = sample,
-            style = data.style,
             chords = sample.pitchesIn(data.placement),
             pressed = data.chordToShow(sample),
             isSounding = data.sounding?.sample == sample,
@@ -281,22 +277,6 @@ private fun ChordStudioScreenChordsPreview() {
 
 @Preview
 @Composable
-private fun ChordStudioScreenEmptyPreview() {
-    JellyTubeTheme {
-        ChordStudioScreen(
-            navigateToBack = {},
-            data = ChordStudioUiState(
-                startingPoint = StartingPoint.CHORD,
-                feeling = ChordFeeling.SCARY,
-                style = ChordEra.IMPRESSIONIST,
-            ),
-            sendIntent = {},
-        )
-    }
-}
-
-@Preview
-@Composable
 private fun ChordStudioScreenLinkingThemePreview() {
     val theme = SongTheme.RAINY_WINDOW
     val song = ChordStudioUiState().songOf(theme)
@@ -341,11 +321,7 @@ private fun ChordStudioScreenLinkingPreview() {
     JellyTubeTheme {
         ChordStudioScreen(
             navigateToBack = {},
-            data = ChordStudioUiState(
-                stage = Stage.LINKING,
-                style = ChordGenre.POP,
-                progression = ChordProgression(ChordKind.MAJOR),
-            ),
+            data = ChordStudioUiState(stage = Stage.LINKING, progression = ChordProgression(ChordKind.MAJOR)),
             sendIntent = {},
         )
     }
@@ -366,15 +342,15 @@ private fun ChordStudioScreenLinkingFeelingPreview() {
 @Preview
 @Composable
 private fun ChordStudioScreenVaryingPreview() {
-    val example = ChordGenre.JAZZ.example
+    val song = ChordStudioUiState().songOf(SongTheme.RAINY_WINDOW)
     JellyTubeTheme {
         ChordStudioScreen(
             navigateToBack = {},
             data = ChordStudioUiState(
                 stage = Stage.VARYING,
                 style = ChordGenre.JAZZ,
-                progression = example.progression,
-                chosenVariation = example.variation,
+                progression = song.progression,
+                chosenVariation = song.variation,
             ),
             sendIntent = {},
         )
@@ -384,15 +360,15 @@ private fun ChordStudioScreenVaryingPreview() {
 @Preview
 @Composable
 private fun ChordStudioScreenChoosingTunePreview() {
-    val example = ChordGenre.JAZZ.example
+    val song = ChordStudioUiState().songOf(SongTheme.RAINY_WINDOW)
     JellyTubeTheme {
         ChordStudioScreen(
             navigateToBack = {},
             data = ChordStudioUiState(
                 stage = Stage.CHOOSING_TUNE,
-                progression = example.progression,
-                chosenVariation = example.variation,
-                tunes = recommendTunes(example, placement = null, feeling = null, count = 6),
+                progression = song.progression,
+                chosenVariation = song.variation,
+                tunes = recommendTunes(song, placement = null, feeling = null, count = 6),
                 hasMoreTunes = true,
             ),
             sendIntent = {},
@@ -403,15 +379,15 @@ private fun ChordStudioScreenChoosingTunePreview() {
 @Preview
 @Composable
 private fun ChordStudioScreenEditingTunePreview() {
-    val example = ChordGenre.JAZZ.example
+    val song = ChordStudioUiState().songOf(SongTheme.RAINY_WINDOW)
     JellyTubeTheme {
         ChordStudioScreen(
             navigateToBack = {},
             data = ChordStudioUiState(
                 stage = Stage.EDITING_TUNE,
-                progression = example.progression,
-                chosenVariation = example.variation,
-                tune = recommendTunes(example, placement = null, feeling = null, count = 1).first(),
+                progression = song.progression,
+                chosenVariation = song.variation,
+                tune = song.tune,
             ),
             sendIntent = {},
         )

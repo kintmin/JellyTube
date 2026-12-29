@@ -1,8 +1,6 @@
 package com.kintmin.presentation.ui.chord_studio
 
-import com.kintmin.domain.chord_studio.model.ChordEra
 import com.kintmin.domain.chord_studio.model.ChordFeeling
-import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
@@ -13,7 +11,6 @@ import com.kintmin.domain.chord_studio.model.SongPartKind
 import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.chord_studio.model.ThemeFlow
 import com.kintmin.domain.chord_studio.rule.chordPlacementAt
-import com.kintmin.domain.chord_studio.rule.example
 import com.kintmin.domain.chord_studio.rule.harmonize
 import com.kintmin.domain.chord_studio.rule.impression
 import com.kintmin.domain.chord_studio.rule.performChords
@@ -173,15 +170,12 @@ class ChordStudioUiStateTest {
     }
 
     @Test
-    fun `느낌이나 시대, 장르마다 보이는 수는 그것을 골랐을 때 고를 화음 수와 같다`() {
+    fun `느낌마다 보이는 수는 그것을 골랐을 때 고를 화음 수와 같다`() {
         fun countOf(state: ChordStudioUiState) = if (state.soFar == null) state.chords.size else state.nextChords.matching.size
         val replacing = linkingDream.copy(progression = SongTheme.NIGHT_DRIVE.flows.first().progression, selectedLink = 2)
         listOf(ChordStudioUiState(), linkingDream, afterDream, replacing).forEach { state ->
             ChordFeeling.entries.forEach { feeling ->
-                assertEquals("$feeling", countOf(state.copy(feeling = feeling)), state.chordCount(feeling = feeling))
-            }
-            (ChordEra.entries + ChordGenre.entries).forEach { style ->
-                assertEquals("$style", countOf(state.copy(style = style)), state.chordCount(style = style))
+                assertEquals("$feeling", countOf(state.copy(feeling = feeling)), state.chordCount(feeling))
             }
         }
     }
@@ -205,18 +199,6 @@ class ChordStudioUiStateTest {
         listOf(inFSharp, afterPasted, afterDream, linkingDream).forEach {
             assertFalse(it.copy(startingPoint = StartingPoint.CHORD).canChooseStart)
         }
-    }
-
-    @Test
-    fun `시작음을 고르면 시대나 장르의 예도 화음과 같은 거리만큼 옮기고, 테마의 곡은 옮기지 않는다`() {
-        val eFlat = PitchName(PitchLetter.E, accidental = -1)
-        (ChordEra.entries + ChordGenre.entries).map { it.example.progression }.forEach { example ->
-            val moved = fromChord.copy(start = eFlat).inSong(example)
-
-            assertEquals(example, fromChord.inSong(example))
-            assertEquals(example.chords.map { (it.root.pitchClass + 3) % 12 to it.kind }, moved.chords.map { it.root.pitchClass to it.kind })
-        }
-        SongTheme.entries.forEach { assertEquals(ChordStudioUiState().songOf(it), ChordStudioUiState(start = eFlat).songOf(it)) }
     }
 
     @Test
@@ -329,13 +311,6 @@ class ChordStudioUiStateTest {
             val away = checkNotNull(choosing.arranged).parts.first { it.kind == SongPartKind.CONTRAST }
             assertEquals(contrast.progression, away.song.progression)
         }
-    }
-
-    @Test
-    fun `시대나 장르의 예도 만들던 곡의 앞 화음에 잇는다`() {
-        val example = afterDream.inSong(ChordGenre.POP.example.progression)
-
-        assertEquals(afterDream.placement?.preceding, example.preceding)
     }
 
     private companion object {

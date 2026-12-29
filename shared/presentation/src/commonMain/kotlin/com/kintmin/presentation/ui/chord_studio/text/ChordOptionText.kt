@@ -66,19 +66,19 @@ internal val ChordStyle.label: String
         ChordGenre.SCREEN -> "영화 음악"
     }
 
-/** '긴장되는 낭만 화음' 처럼 고른 것을 이어 부르는 말. */
-internal fun chordsLabel(feeling: ChordFeeling?, style: ChordStyle?): String =
-    listOfNotNull(feeling?.label, style?.label, "화음").joinToString(" ")
+/** '긴장되는 화음' 처럼 느낌을 이어 부르는 말. */
+internal fun chordsLabel(feeling: ChordFeeling?): String = listOfNotNull(feeling?.label, "화음").joinToString(" ")
 
-/** [subject] 는 이 시대나 장르로 고른 것이다. */
-internal fun ChordStyle.descriptionOf(subject: String): String = when (this) {
-    ChordEra.BAROQUE -> "1600년에서 1750년 무렵에 생겨났거나 유행한 ${subject}입니다."
-    ChordEra.CLASSICAL -> "1750년에서 1820년 무렵에 생겨났거나 유행한 ${subject}입니다."
-    ChordEra.ROMANTIC -> "1820년에서 1900년 무렵에 생겨났거나 유행한 ${subject}입니다."
-    ChordEra.IMPRESSIONIST -> "1890년에서 1920년 무렵에 생겨났거나 유행한 ${subject}입니다."
-    ChordEra.MODERN -> "1900년 이후에 생겨났거나 유행한 ${subject}입니다."
-    is ChordGenre -> "이 장르에서 흔히 쓰는 ${subject}입니다."
-}
+/** 이 시대나 장르로 고른 변주가 어떤 것인지. */
+internal val ChordStyle.description: String
+    get() = when (this) {
+        ChordEra.BAROQUE -> "1600년에서 1750년 무렵에 생겨났거나 유행한 변주입니다."
+        ChordEra.CLASSICAL -> "1750년에서 1820년 무렵에 생겨났거나 유행한 변주입니다."
+        ChordEra.ROMANTIC -> "1820년에서 1900년 무렵에 생겨났거나 유행한 변주입니다."
+        ChordEra.IMPRESSIONIST -> "1890년에서 1920년 무렵에 생겨났거나 유행한 변주입니다."
+        ChordEra.MODERN -> "1900년 이후에 생겨났거나 유행한 변주입니다."
+        is ChordGenre -> "이 장르에서 흔히 쓰는 변주입니다."
+    }
 
 internal val ChordTempo.label: String
     get() = when (this) {

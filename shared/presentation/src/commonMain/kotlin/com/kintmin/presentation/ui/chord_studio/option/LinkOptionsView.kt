@@ -108,16 +108,9 @@ internal fun LinkOptionsView(
             theme = data.theme,
             progression = progression,
             selected = data.feeling,
-            countOf = { feeling -> if (isLinkingOneByOne) data.chordCount(feeling = feeling) else null },
+            countOf = { feeling -> if (isLinkingOneByOne) data.chordCount(feeling) else null },
             onSelect = { sendIntent(ChordStudioIntent.OnSelectFeeling(it)) },
         )
-        if (isLinkingOneByOne) {
-            StyleRows(
-                selected = data.style,
-                countOf = { data.chordCount(style = it) },
-                onSelect = { sendIntent(ChordStudioIntent.OnSelectStyle(it)) },
-            )
-        }
         // 만들던 곡의 앞 화음에 이은 것은 통째로 옮기면 거기서 이어지지 않는다.
         if (selectedLink == null && progression.preceding.isEmpty()) {
             PreselectedOptionRow(

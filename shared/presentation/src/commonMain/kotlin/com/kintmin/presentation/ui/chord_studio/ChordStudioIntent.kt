@@ -104,7 +104,6 @@ sealed interface ChordStudioIntent {
     data object OnClickUndo : ChordStudioIntent
     data object OnClickRedo : ChordStudioIntent
 
-    data class OnStartVarying(val sample: ChordSample.Varied) : ChordStudioIntent
     data class OnSelectTechniqueGroup(val group: ChordTechniqueGroup?) : ChordStudioIntent
     data class OnSelectTempo(val tempo: ChordTempo) : ChordStudioIntent
     data class OnSelectDynamics(val dynamics: ChordDynamics) : ChordStudioIntent

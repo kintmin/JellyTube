@@ -2,7 +2,6 @@ package com.kintmin.domain.chord_studio.rule
 
 import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordProgression
-import com.kintmin.domain.chord_studio.model.ChordStyle
 import com.kintmin.domain.chord_studio.model.ChordSubstitution
 import com.kintmin.domain.chord_studio.model.HeardMelody
 import com.kintmin.domain.chord_studio.model.LinkedChord
@@ -73,12 +72,11 @@ fun List<LinkedChord>.arrangedAt(
     progression: ChordProgression,
     index: Int,
     feeling: ChordFeeling?,
-    style: ChordStyle?,
     melody: HeardMelody? = null,
 ): NextChords {
     val next = progression.chords.getOrNull(index + 1)
     val home = progression.home
-    return arranged(feeling, style) { link ->
+    return arranged(feeling) { link ->
         link.isFamiliarWith(melody) || link.chord.isDiatonicIn(home) || (next != null && link.chord.hasNamedMoveTo(next))
     }
 }

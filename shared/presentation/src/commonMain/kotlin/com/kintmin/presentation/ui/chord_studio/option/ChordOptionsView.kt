@@ -59,15 +59,8 @@ internal fun ChordOptionsView(
                     options = listOf(null) + ChordFeeling.entries,
                     selected = data.feeling,
                     labelOf = { it.label },
-                    countOf = { feeling -> if (feeling != null && isLinkingOneByOne) data.chordCount(feeling = feeling) else null },
+                    countOf = { feeling -> if (feeling != null && isLinkingOneByOne) data.chordCount(feeling) else null },
                     onSelect = { sendIntent(ChordStudioIntent.OnSelectFeeling(it)) },
-                )
-            }
-            if (isLinkingOneByOne) {
-                StyleRows(
-                    selected = data.style,
-                    countOf = { data.chordCount(style = it) },
-                    onSelect = { sendIntent(ChordStudioIntent.OnSelectStyle(it)) },
                 )
             }
             if (data.canChooseStart) {

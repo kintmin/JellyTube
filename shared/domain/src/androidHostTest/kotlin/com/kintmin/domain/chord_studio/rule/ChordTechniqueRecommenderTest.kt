@@ -1,11 +1,8 @@
 package com.kintmin.domain.chord_studio.rule
 
-import com.kintmin.domain.chord_studio.model.ChordEra
-import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
-import com.kintmin.domain.chord_studio.model.ChordStyle
 import com.kintmin.domain.chord_studio.model.ChordSubstitution
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.ScaleChange
@@ -58,15 +55,5 @@ class ChordTechniqueRecommenderTest {
             ChordPattern.entries - ChordPattern.BLOCK,
             recommendTechniques(progression, placement = null).filterIsInstance<ChordPattern>(),
         )
-    }
-
-    @Test
-    fun `시대와 장르의 예제는 그 시대나 장르의 방법으로만 친다`() {
-        val styles: List<ChordStyle> = ChordEra.entries + ChordGenre.entries
-        styles.forEach { style ->
-            val techniques = style.example.variation.techniques
-
-            assertTrue("$style", techniques.isNotEmpty() && techniques.all { style in it.styles })
-        }
     }
 }
