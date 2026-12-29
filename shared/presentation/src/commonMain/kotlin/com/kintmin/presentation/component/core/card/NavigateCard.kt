@@ -87,7 +87,7 @@ private fun NavigateCardPreview() {
     JellyTubeTheme {
         NavigateCard(
             icon = Icons.Rounded.FolderOpen,
-            title = "음악 가져오기",
+            title = "파일에서 가져오기",
             description = "파일이나 폴더째 복사해서 들입니다",
             onClick = {},
         )

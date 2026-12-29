@@ -190,7 +190,7 @@ fun AudioAddView(
             if (isDeviceAudioLibrarySupported) {
                 NavigateCard(
                     icon = Icons.Rounded.FolderOpen,
-                    title = "기기 음악 가져오기",
+                    title = "파일에서 가져오기",
                     description = "폴더째 등록하거나 파일을 직접 고릅니다",
                     onClick = { sendIntent(AudioAddIntent.OnClickImportDeviceAudio) },
                     opensScreen = false,
@@ -199,7 +199,7 @@ fun AudioAddView(
             } else {
                 NavigateCard(
                     icon = Icons.Rounded.FolderOpen,
-                    title = "음악 가져오기",
+                    title = "파일에서 가져오기",
                     description = "파일이나 폴더째 복사해서 들입니다",
                     onClick = { sendIntent(AudioAddIntent.OnClickOpenImportSheet) },
                     opensScreen = false,
