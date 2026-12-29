@@ -18,6 +18,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -77,15 +78,12 @@ fun CardRow(
     }
 }
 
-/** 한 카드 안의 줄 사이. 글이 시작하는 자리부터 긋는다. */
+/** 한 카드 안의 줄 사이. */
 @Composable
 fun CardRowDivider() {
     HorizontalDivider(
-        modifier = Modifier.padding(
-            start = CardRowHorizontalPadding + CardRowIconWidth + CardRowIconGap,
-            end = CardRowHorizontalPadding,
-        ),
-        color = JellyTubeTheme.colors.outlineSubtle,
+        modifier = Modifier.padding(horizontal = CardRowHorizontalPadding),
+        color = LocalContentColor.current.copy(alpha = CARD_ROW_DIVIDER_ALPHA),
     )
 }
 
