@@ -337,18 +337,16 @@ fun MainScreen(
                 )
             }
         }
-        if (selectedTab == MainTabItem.Playlist || selectedTab == MainTabItem.AddAudio) {
-            // 순서 변경은 내 플레이리스트에만 걸리므로 그 섹션 머리말이 갖는다.
-            // 상단바에는 화면 전체에 걸리는 것만 남긴다.
-            IconButton(
-                onClick = navigateToSetting,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Settings,
-                    modifier = Modifier.size(JellyTubeTopAppBarDefaults.iconSize),
-                    contentDescription = "설정 화면으로 이동",
-                )
-            }
+        // 순서 변경은 내 플레이리스트에만 걸리므로 그 섹션 머리말이 갖는다.
+        // 상단바에는 화면 전체에 걸리는 것만 남긴다.
+        IconButton(
+            onClick = navigateToSetting,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Settings,
+                modifier = Modifier.size(JellyTubeTopAppBarDefaults.iconSize),
+                contentDescription = "설정 화면으로 이동",
+            )
         }
     }
     val playerBarView: @Composable () -> Unit = {
