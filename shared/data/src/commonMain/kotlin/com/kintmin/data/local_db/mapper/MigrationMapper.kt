@@ -114,6 +114,7 @@ internal fun MelodyProjectEntity.toMigrationOrNull(): MigrationMelodyProject? {
         changedTimeMillis = changedTime,
         savedTimeMillis = savedTime,
         audioMediaId = audioMediaId,
+        id = id,
     )
 }
 

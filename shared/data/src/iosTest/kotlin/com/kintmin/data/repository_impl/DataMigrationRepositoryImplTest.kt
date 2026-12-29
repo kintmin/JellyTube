@@ -224,8 +224,14 @@ class DataMigrationRepositoryImplTest {
         override suspend fun fetchManifest(host: String, port: Int, token: String) =
             Result.failure<MigrationManifestDto>(UnsupportedOperationException())
 
-        override suspend fun finish(host: String, port: Int, token: String, newAudioMediaCount: Int, failedCount: Int) =
-            Result.success(Unit)
+        override suspend fun finish(
+            host: String,
+            port: Int,
+            token: String,
+            newAudioMediaCount: Int,
+            failedCount: Int,
+            newMelodyProjectCount: Int,
+        ) = Result.success(Unit)
 
         override suspend fun decline(host: String, port: Int, token: String) = Result.success(Unit)
 

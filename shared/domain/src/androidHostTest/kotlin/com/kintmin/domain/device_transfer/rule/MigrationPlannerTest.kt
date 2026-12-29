@@ -632,6 +632,20 @@ class MigrationPlannerTest {
     }
 
     @Test
+    fun `받기 전에 새로 들어올 프로젝트와 이미 있는 프로젝트를 나눠 알린다`() {
+        val existing = melodyProject(audioMediaId = null)
+        val source = snapshot().copy(
+            melodyProjects = listOf(existing, melodyProject(audioMediaId = null, createdTime = 2), melodyProject(audioMediaId = null, createdTime = 3)),
+        )
+        val target = snapshot(playlists = targetSystem).copy(melodyProjects = listOf(existing.copy(name = "고친 이름")))
+
+        val preview = MigrationPlanner.preview(source, target)
+
+        assertEquals(2, preview.newMelodyProjectCount)
+        assertEquals(1, preview.existingMelodyProjectCount)
+    }
+
+    @Test
     fun `끊긴 채 들어온 프로젝트는 이번에 온 곡과 파일로만 잇고, 다시 고른 음원과 이어진 완성곡은 그대로 둔다`() {
         val source = snapshot(
             audios = listOf(audio(101, "https://youtu.be/a"), audio(103, "melody://c")),

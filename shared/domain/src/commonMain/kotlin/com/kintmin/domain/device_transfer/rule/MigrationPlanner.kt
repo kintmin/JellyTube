@@ -34,6 +34,8 @@ object MigrationPlanner {
         val targetAudioKeys = target.audioMedias.map { SourceKey.of(it.source) }.toSet()
         val targetUserKeys = target.playlists.filterNot { it.type.isSystem }.map { it.mergeKey() }.toSet()
         val trackCountBySourcePlaylist = source.tracks.groupingBy { it.playlistId }.eachCount()
+        val targetProjectTimes = target.melodyProjects.map { it.createdTimeMillis }.toSet()
+        val (existingProjects, newProjects) = source.melodyProjects.partition { it.createdTimeMillis in targetProjectTimes }
         return MigrationPreview(
             newAudioMediaCount = source.audioMedias.map { SourceKey.of(it.source) }.toSet()
                 .count { it !in targetAudioKeys },
@@ -49,8 +51,10 @@ object MigrationPlanner {
                         isConflicting = playlist.mergeKey() in targetUserKeys,
                     )
                 },
-            // 플레이리스트가 하나도 없는 전송은 곡 단위 공유다.
+            // 플레이리스트가 하나도 없는 전송은 곡이나 프로젝트 단위 공유다.
             needsAudioMediaDestination = source.playlists.isEmpty() && source.audioMedias.isNotEmpty(),
+            newMelodyProjectCount = newProjects.size,
+            existingMelodyProjectCount = existingProjects.size,
         )
     }
 

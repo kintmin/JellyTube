@@ -11,6 +11,9 @@ data class MigrationPreview(
     val receiveBytesWithoutSecret: Long = 0,
     /** 읽지 못하면 null 이다. */
     val availableStorageBytes: Long? = null,
+    val newMelodyProjectCount: Int = 0,
+    /** 받는 기기에 이미 있는 프로젝트. 새로 들이지 않고 끊긴 음원만 잇는다. */
+    val existingMelodyProjectCount: Int = 0,
 ) {
     val conflictingPlaylists: List<MigrationPreviewPlaylist> get() = playlists.filter { it.isConflicting }
     val secretPlaylistCount: Int get() = playlists.count { it.isSecret }
