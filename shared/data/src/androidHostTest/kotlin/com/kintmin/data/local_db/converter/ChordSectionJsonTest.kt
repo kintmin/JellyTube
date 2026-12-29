@@ -24,6 +24,7 @@ import com.kintmin.domain.chord_studio.model.TuneContour
 import com.kintmin.domain.chord_studio.model.TuneForm
 import com.kintmin.domain.chord_studio.model.TuneOrnament
 import com.kintmin.domain.chord_studio.model.TuneRhythm
+import com.kintmin.domain.chord_studio.rule.progressionOf
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
@@ -37,6 +38,7 @@ import com.kintmin.musictheory.PitchName
 import com.kintmin.musictheory.Scale
 import com.kintmin.musictheory.Tonality
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -52,7 +54,7 @@ class ChordSectionJsonTest {
                         move = null,
                         halves = 3,
                     ),
-                    LinkedChord(Chord(PitchName(PitchLetter.B), ChordKind.DOMINANT_13), ChordMove.MINOR_TWO_FIVE, halves = 1),
+                    LinkedChord(Chord(PitchName(PitchLetter.B), ChordKind.DOMINANT_13), move = null, halves = 1),
                 ),
                 preceding = listOf(Chord(PitchName(PitchLetter.E, accidental = -1), ChordKind.QUARTAL)),
                 tonality = Tonality(PitchName(PitchLetter.E), Scale.DORIAN),
@@ -126,6 +128,20 @@ class ChordSectionJsonTest {
         assertEquals(score, MelodyScoreJson.decode(MelodyScoreJson.encode(score)))
     }
 
+    @Test
+    fun `이어 온 길의 이름은 저장하지 않고 읽을 때 화음에서 다시 찾는다`() {
+        val progression = progressionOf(
+            listOf(PitchLetter.D to ChordKind.MINOR_7, PitchLetter.G to ChordKind.DOMINANT_7).map { (root, kind) -> Chord(PitchName(root), kind) },
+        )
+        val score = MelodyScore(layers = emptyList(), chordSections = listOf(plain.copy(song = plain.song.copy(progression = progression))))
+
+        val encoded = MelodyScoreJson.encode(score)
+
+        assertEquals(ChordMove.TWO_FIVE, progression.links.last().move)
+        assertFalse(ChordMove.entries.any { "\"${it.name}\"" in encoded })
+        assertEquals(score, MelodyScoreJson.decode(encoded))
+    }
+
     private fun stored(theme: String) = """{"version":2,"bpm":120,"layers":[],"chords":[{
         "links":[
             {"chord":{"root":{"letter":"F","accidental":1},"kind":"MINOR_9","bass":[2,3]},"halves":3},
@@ -166,16 +182,6 @@ class ChordSectionJsonTest {
             QUARTAL SO_WHAT QUINTAL POWER TRITONE_POWER WHOLE_TONE_CLUSTER PENTATONIC_CLUSTER DIATONIC_CLUSTER SPREAD_CLUSTER
             SEMITONE_CLUSTER EIGHT_NOTE_CLUSTER CHAOS POLYCHORD PETRUSHKA ELEKTRA AUGURS BRIDGE WHOLE_TONE WHOLE_TONE_ALL TRISTAN
             MYSTIC FARBEN VIENNESE_TRICHORD DREAM OVERTONE""",
-        ChordMove.entries to """
-            MINOR_PLAGAL_RETURN AUTHENTIC_CADENCE MINOR_AUTHENTIC_CADENCE TRITONE_SUBSTITUTION LEADING_TONE_TO_MAJOR
-            LEADING_TONE_TO_MINOR AUGMENTED_RESOLUTION AUGMENTED_SIXTH_RESOLUTION TRISTAN_PROGRESSION SUSPENSION_RESOLUTION
-            DOMINANT_SUSPENSION_RESOLUTION SUSPENDED_CADENCE SUSPENDED_NINTH_CADENCE RETURN DOMINANT DOMINANT_SEVENTH SUBDOMINANT
-            SUPERTONIC SUPERTONIC_NINTH RELATIVE_MINOR MEDIANT BORROWED_SUBDOMINANT PARALLEL_MINOR LYDIAN_SUPERTONIC
-            MIXOLYDIAN_DOMINANT FLAT_SEVENTH BLUES_SUBDOMINANT CHROMATIC_SUBMEDIANT CHROMATIC_MEDIANT HEXATONIC_POLE_OF_MAJOR
-            TRITONE_SHIFT RELATIVE_MAJOR PICARDY_THIRD SUBMEDIANT_OF_MINOR SUBMEDIANT_SEVENTH_OF_MINOR SUBDOMINANT_OF_MINOR
-            MINOR_DOMINANT SUBTONIC SUPERTONIC_OF_MINOR DORIAN_SUBDOMINANT DORIAN_NINTH NEAPOLITAN TARNHELM HEXATONIC_POLE_OF_MINOR
-            DECEPTIVE_CADENCE MINOR_DECEPTIVE_CADENCE DOMINANT_CYCLE BLUES_FIVE_TO_FOUR TWO_FIVE MINOR_TWO_FIVE HOME_DOMINANT
-            AUGMENTED_TO_MINOR NEAREST_MAJOR NEAREST_MINOR PLANING_UP PLANING_DOWN TWELVE_TONE""",
         PitchLetter.entries to "C D E F G A B",
         Scale.entries to """
             IONIAN DORIAN PHRYGIAN LYDIAN MIXOLYDIAN AEOLIAN LOCRIAN HARMONIC_MINOR MELODIC_MINOR PENTATONIC BLUES WHOLE_TONE OCTATONIC""",

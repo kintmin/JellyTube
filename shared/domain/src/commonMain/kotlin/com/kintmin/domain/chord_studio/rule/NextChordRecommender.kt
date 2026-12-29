@@ -121,7 +121,7 @@ fun ChordProgression.after(preceding: List<Chord>): ChordProgression =
     if (preceding == this.preceding) this else copy(preceding = preceding).withMoves()
 
 /** 넘어가는 길의 이름을 앞 화음에 맞춰 다시 찾은 것. */
-internal fun ChordProgression.withMoves(): ChordProgression =
+fun ChordProgression.withMoves(): ChordProgression =
     copy(links = links.mapIndexed { index, link -> link.copy(move = link.chord.moveAfter(preceding + chords.take(index))) })
 
 /** [before] 뒤에서 이 화음으로 넘어오는 길. */
