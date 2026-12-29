@@ -180,6 +180,7 @@ class ChordStudioViewModelTest {
         listOf(
             ChordStudioIntent.OnSelectFeeling(ChordFeeling.SAD),
             ChordStudioIntent.OnSelectStyle(ChordGenre.JAZZ),
+            ChordStudioIntent.OnSelectStart(PitchName(PitchLetter.D)),
             ChordStudioIntent.OnSelectLinkingUnit(LinkingUnit.PHRASE),
             ChordStudioIntent.OnSelectSongForm(SongForm.RONDO),
         ).forEach { change ->
@@ -311,6 +312,21 @@ class ChordStudioViewModelTest {
             assertEquals(step, viewModel.uiState.value.progression)
         }
         assertFalse(viewModel.uiState.value.canRedo)
+    }
+
+    @Test
+    fun `처음 고르는 자리에서 시작음을 바꾸면 고를 화음만 옮기고, 이어 둔 화음은 그대로 둔다`() {
+        val viewModel = viewModel()
+        val linked = ChordProgression(ChordKind.MAJOR)
+        viewModel.sendIntent(ChordStudioIntent.OnSelectStartingPoint(StartingPoint.CHORD))
+        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(linked))
+        viewModel.sendIntent(ChordStudioIntent.OnChangeStage(Stage.CHOOSING))
+
+        viewModel.sendIntent(ChordStudioIntent.OnSelectStart(PitchName(PitchLetter.D)))
+
+        assertEquals(linked, viewModel.uiState.value.progression)
+        assertFalse(viewModel.uiState.value.canUndo)
+        assertEquals(setOf(PitchName(PitchLetter.D)), viewModel.uiState.value.chords.map { it.root }.toSet())
     }
 
     /** 지금 변주로 칠 때 [link] 번째 화음이 울리기 시작하는 자리. */

@@ -48,10 +48,15 @@ data class ChordProgression(
     /** 으뜸음이 [tonic] 이 되도록 통째로 옮긴 것. */
     fun movedTo(tonic: PitchName): ChordProgression = movedBy(tonic.aboveC - this.tonic.aboveC)
 
-    private fun movedBy(distance: Interval): ChordProgression = copy(
-        links = links.map { it.copy(chord = it.chord.copy(root = it.chord.root + distance).simplest) },
-        tonality = tonality?.let { it.copy(tonic = it.tonic + distance) },
-    )
+    /** 제자리면 화음의 이름까지 그대로 둔다. */
+    private fun movedBy(distance: Interval): ChordProgression = if (distance == Interval.UNISON) {
+        this
+    } else {
+        copy(
+            links = links.map { it.copy(chord = it.chord.copy(root = it.chord.root + distance).simplest) },
+            tonality = tonality?.let { it.copy(tonic = it.tonic + distance) },
+        )
+    }
 
     /** [index] 번째 화음을 앞 화음에서 넘어가는 대로. */
     fun sampleAt(index: Int): ChordSample.Linked =

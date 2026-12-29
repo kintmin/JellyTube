@@ -72,6 +72,8 @@ data class ChordStudioUiState(
     val startingPoint: StartingPoint = StartingPoint.THEME,
     val feeling: ChordFeeling? = null,
     val style: ChordStyle? = null,
+    /** 고를 화음이 시작하는 음. 함께 울릴 멜로디가 있으면 그 멜로디가 정한다. */
+    val start: PitchName = PitchName(PitchLetter.C),
     val pattern: ChordPattern = ChordPattern.BLOCK,
     /** 부드러운 소리는 배음이 적어 화음끼리의 차이가 작게 들린다. */
     val instrument: MelodyInstrument = MelodyInstrument.LEAD,
@@ -151,6 +153,9 @@ data class ChordStudioUiState(
         val pattern = if (stage == Stage.CHOOSING) placement?.precedingSong?.variation?.pattern ?: pattern else variation.pattern
         placement?.melodyUnder(soFar?.links.orEmpty(), linkToChoose, pattern)
     }
+
+    /** 앞 화음이나 함께 울릴 멜로디가 있으면 시작음이 거기에 맞춰 정해지고, 테마의 흐름에는 제 으뜸음이 있다. */
+    val canChooseStart: Boolean get() = startingPoint == StartingPoint.CHORD && soFar == null && melody == null
 
     val chords: List<Chord> by lazy { recommendChords(feeling, style).map(::chordOf) }
 
@@ -298,12 +303,14 @@ data class ChordStudioUiState(
     private fun sampleOf(changed: ChordProgression): ChordSample? =
         if (stage == Stage.CHOOSING) placement?.continuedBy(changed) ?: ChordSample.Linked(changed) else varied?.copy(progression = changed)
 
-    /** 종류마다 들려줄 화음. 함께 울릴 멜로디에 가장 어울리는 음에서 시작하고, 멜로디가 없으면 도에서 시작한다. */
-    fun chordOf(kind: ChordKind): Chord = melody?.let(kind::bestFor) ?: Chord(PitchName(PitchLetter.C), kind)
+    /** 종류마다 들려줄 화음. 함께 울릴 멜로디에 가장 어울리는 음에서 시작하고, 멜로디가 없으면 [start] 에서 시작한다. */
+    fun chordOf(kind: ChordKind): Chord = melody?.let(kind::bestFor) ?: Chord(start, kind).simplest
 
-    /** [example] 을 만들던 곡의 조로 옮겨 앞 화음에 이은 것. 함께 울릴 멜로디가 없으면 그대로다. */
-    fun inSong(example: ChordProgression): ChordProgression =
-        melody?.let { example.movedInto(it).after(placement?.preceding.orEmpty()) } ?: example
+    /** 도를 기준으로 지은 [example] 을 [start] 에 맞춰 옮긴 것. 만들던 곡이 있으면 그 곡의 조로 옮겨 앞 화음에 잇는다. */
+    fun inSong(example: ChordProgression): ChordProgression = when {
+        canChooseStart -> example.startingOn(example.chords.first().root + start.aboveC)
+        else -> melody?.let { example.movedInto(it).after(placement?.preceding.orEmpty()) } ?: example
+    }
 
     /** [theme] 을 들려주는 곡. 이미 있는 멜로디에 까는 화음은 테마마다 하나뿐이고, 그 멜로디에서 찾는다. */
     fun songOf(theme: SongTheme): ChordSample.Varied = when {

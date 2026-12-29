@@ -186,10 +186,37 @@ class ChordStudioUiStateTest {
         }
     }
 
+    private val fromChord = ChordStudioUiState(startingPoint = StartingPoint.CHORD)
+
     @Test
-    fun `화음은 모두 도에서 시작하고, 만들던 곡에서는 그 곡에 어울리는 음에서 시작한다`() {
-        assertEquals(setOf(0), ChordStudioUiState().chords.map { it.root.pitchClass }.toSet())
-        assertEquals(6, inFSharp.chords.first { it.kind == ChordKind.MAJOR }.root.pitchClass)
+    fun `화음은 모두 고른 시작음에서 시작하고, 함께 울릴 멜로디가 있으면 거기 어울리는 음에서 시작한다`() {
+        assertEquals(setOf(0), fromChord.chords.map { it.root.pitchClass }.toSet())
+        PitchName.COMMON.forEach { start ->
+            assertEquals("$start", setOf(start.pitchClass), fromChord.copy(start = start).chords.map { it.root.pitchClass }.toSet())
+        }
+        val underMelody = inFSharp.copy(startingPoint = StartingPoint.CHORD, start = PitchName(PitchLetter.D))
+        assertEquals(6, underMelody.chords.first { it.kind == ChordKind.MAJOR }.root.pitchClass)
+    }
+
+    @Test
+    fun `시작음은 화음부터 새로 시작할 때만 고르고, 앞 화음이나 함께 울릴 멜로디가 있으면 고르지 않는다`() {
+        assertTrue(fromChord.canChooseStart)
+        assertFalse(fromChord.copy(startingPoint = StartingPoint.THEME).canChooseStart)
+        listOf(inFSharp, afterPasted, afterDream, linkingDream).forEach {
+            assertFalse(it.copy(startingPoint = StartingPoint.CHORD).canChooseStart)
+        }
+    }
+
+    @Test
+    fun `시작음을 고르면 시대나 장르의 예도 화음과 같은 거리만큼 옮기고, 테마의 곡은 옮기지 않는다`() {
+        val eFlat = PitchName(PitchLetter.E, accidental = -1)
+        (ChordEra.entries + ChordGenre.entries).map { it.example.progression }.forEach { example ->
+            val moved = fromChord.copy(start = eFlat).inSong(example)
+
+            assertEquals(example, fromChord.inSong(example))
+            assertEquals(example.chords.map { (it.root.pitchClass + 3) % 12 to it.kind }, moved.chords.map { it.root.pitchClass to it.kind })
+        }
+        SongTheme.entries.forEach { assertEquals(ChordStudioUiState().songOf(it), ChordStudioUiState(start = eFlat).songOf(it)) }
     }
 
     @Test

@@ -15,10 +15,12 @@ import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
+import com.kintmin.musictheory.PitchName
 import com.kintmin.presentation.component.core.OptionChips
 import com.kintmin.presentation.component.core.OptionRow
 import com.kintmin.presentation.component.core.list.SectionHeader
 import com.kintmin.presentation.extension.label
+import com.kintmin.presentation.extension.symbol
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.LinkingUnit
@@ -71,6 +73,15 @@ internal fun ChordOptionsView(
                     selected = data.style,
                     countOf = { data.chordCount(style = it) },
                     onSelect = { sendIntent(ChordStudioIntent.OnSelectStyle(it)) },
+                )
+            }
+            if (data.canChooseStart) {
+                PreselectedOptionRow(
+                    title = "시작음",
+                    options = PitchName.COMMON,
+                    selected = data.start,
+                    labelOf = { it.symbol },
+                    onSelect = { sendIntent(ChordStudioIntent.OnSelectStart(it)) },
                 )
             }
             // 앞에 붙여 둔 곡을 이을 때는 치는 방식도 그 곡을 따른다.

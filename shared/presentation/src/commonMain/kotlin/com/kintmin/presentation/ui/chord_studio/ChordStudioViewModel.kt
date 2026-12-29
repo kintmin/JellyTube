@@ -243,7 +243,11 @@ class ChordStudioViewModel(
             }
 
             is ChordStudioIntent.OnSelectStart ->
-                _uiState.value.progression?.let { changeProgression(it.startingOn(intent.start)) }
+                if (_uiState.value.stage == Stage.CHOOSING) {
+                    changeSamples { it.copy(start = intent.start) }
+                } else {
+                    _uiState.value.progression?.let { changeProgression(it.startingOn(intent.start)) }
+                }
 
             is ChordStudioIntent.OnSelectBass ->
                 editLink { index -> replacing(index, chords[index].copy(bassInterval = intent.interval)) to index }

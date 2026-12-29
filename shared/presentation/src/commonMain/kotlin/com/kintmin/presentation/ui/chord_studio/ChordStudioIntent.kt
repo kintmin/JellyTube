@@ -94,6 +94,8 @@ sealed interface ChordStudioIntent {
 
     /** 고른 화음을 반 칸씩 [halves] 번 늘인다. */
     data class OnLengthenLink(val halves: Int) : ChordStudioIntent
+
+    /** 처음 고르는 자리에서는 고를 화음을, 이은 뒤에는 이은 화음을 통째로 [start] 에서 시작하게 옮긴다. */
     data class OnSelectStart(val start: PitchName) : ChordStudioIntent
 
     /** 고른 화음의 베이스가 근음에서 [interval] 떨어진 음을 짚게 한다. */

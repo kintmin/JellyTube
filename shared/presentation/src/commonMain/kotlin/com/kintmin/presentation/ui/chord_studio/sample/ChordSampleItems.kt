@@ -13,6 +13,7 @@ import com.kintmin.domain.chord_studio.rule.representative
 import com.kintmin.domain.chord_studio.rule.styles
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
+import com.kintmin.presentation.extension.symbol
 import com.kintmin.presentation.extension.text
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
@@ -111,7 +112,7 @@ private fun ChordStudioUiState.sampleGroups(): List<SampleGroup> = when {
         SampleGroup(
             title = "느낌마다 하나씩",
             description = "마음에 드는 소리를 찾으면 그 느낌을 골라 더 들어 보세요. " +
-                if (melody == null) "모두 도에서 시작합니다." else STARTS_IN_SONG,
+                if (melody == null) "모두 ${start.symbol}에서 시작합니다." else STARTS_IN_SONG,
             chords = ChordFeeling.entries.map { chordOf(it.representative) },
         ),
     ) + chords.groupBy { it.kind.stack }.map { (stack, members) -> SampleGroup(stack.title, stack.description, members) }
@@ -120,7 +121,7 @@ private fun ChordStudioUiState.sampleGroups(): List<SampleGroup> = when {
         SampleGroup(
             title = chordsLabel(feeling, style),
             description = style?.descriptionOf("화음")
-                ?: if (melody == null) "모두 도에서 시작해 화음의 차이만 들립니다." else STARTS_IN_SONG,
+                ?: if (melody == null) "모두 ${start.symbol}에서 시작해 화음의 차이만 들립니다." else STARTS_IN_SONG,
             chords = chords,
         ),
     )
