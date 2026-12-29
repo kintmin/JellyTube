@@ -188,6 +188,7 @@ fun MainScreen(
         selectedTab = mainUiState.tabItem,
         playlist = playlistUiState.playlists,
         playlistViewMode = playlistUiState.viewMode,
+        secretPlaylistNames = playlistUiState.secretPlaylistNames,
         playerBar = currentMediaItem,
         currentUrl = youtubeDownloadUiState?.currentUrl.orEmpty(),
         webViewHandle = webViewHandle,
@@ -250,6 +251,7 @@ fun MainScreen(
     hintSecretPlaylistEntry: Boolean = false,
     playlist: List<PlaylistItemUiState>,
     playlistViewMode: PlaylistViewMode = PlaylistViewMode.DEFAULT,
+    secretPlaylistNames: List<String>? = null,
     playerBar: PlayerBarUiState,
     currentUrl: String,
     webViewHandle: WebViewHandle = rememberWebViewHandle(),
@@ -483,6 +485,7 @@ fun MainScreen(
                                 isPlaybackPlaying = playerBar.isPlaying,
                                 nowPlayingImageFileFullPath = playerBar.imageFileFullPath,
                                 sendIntent = sendPlaylistIntent,
+                                secretPlaylistNames = secretPlaylistNames,
                                 // 위 여백은 목록의 contentPadding 이 이미 준다.
                                 header = when {
                                     isLibraryEmpty -> {

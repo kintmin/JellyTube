@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.presentation.component.dialog.PlaylistAddDialog
 import com.kintmin.presentation.component.core.AccentTextButton
 import com.kintmin.presentation.component.core.JellyTubeBottomSheet
@@ -42,9 +43,10 @@ import com.kintmin.designsystem.theme.JellyTubeTheme
 @Composable
 fun DownloadPlaylistSelectorBottomSheet(
     playlistList: List<DownloadPlaylistUiState>,
+    isSecretModeEnabled: Boolean,
     onSelectPlaylist: (playlistId: Int) -> Unit,
     onDismissRequest: () -> Unit,
-    onCreatePlaylist: (title: String) -> Unit,
+    onCreatePlaylist: (title: String, type: PlaylistType) -> Unit,
 ) {
     var isCreateDialogVisible by remember { mutableStateOf(false) }
     var isCreated by remember { mutableStateOf(false) }
@@ -55,10 +57,11 @@ fun DownloadPlaylistSelectorBottomSheet(
             showDialog = true,
             onDismiss = { isCreateDialogVisible = false },
             existingNames = playlistList.map { it.name },
-            makePlaylist = { title ->
+            makePlaylist = { title, type ->
                 isCreated = true
-                onCreatePlaylist(title)
+                onCreatePlaylist(title, type)
             },
+            secretNames = playlistList.filter { it.isSecret }.map { it.name }.takeIf { isSecretModeEnabled },
         )
         return
     }
@@ -206,9 +209,10 @@ private fun DownloadPlaylistSelectorBottomSheetPreview() {
                     isUncategorized = false,
                 ),
             ),
+            isSecretModeEnabled = true,
             onSelectPlaylist = {},
             onDismissRequest = {},
-            onCreatePlaylist = {},
+            onCreatePlaylist = { _, _ -> },
         )
     }
 }

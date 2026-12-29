@@ -140,7 +140,7 @@ class SecretPlaylistViewModel(
                     eventChannel.send(SecretPlaylistEvent.NavigateToPlaylistEditScreen(intent.data.id))
                 is PlaylistIntent.OnClickAddPlaylist ->
                     eventChannel.send(SecretPlaylistEvent.NavigateToPlaylistAddScreen(intent.data.id, intent.data.name))
-                is PlaylistIntent.MakeNewPlaylist -> addNewPlaylistUseCase(intent.title, PlaylistType.SECRET).onFailure {
+                is PlaylistIntent.MakeNewPlaylist -> addNewPlaylistUseCase(intent.title, intent.type).onFailure {
                     eventChannel.send(SecretPlaylistEvent.ShowToast(PlaylistEvent.MAKE_FAILED_MESSAGE))
                 }
                 is PlaylistIntent.OnClickDeletePlaylist -> deletePlaylistUseCase(intent.data.id).onFailure {

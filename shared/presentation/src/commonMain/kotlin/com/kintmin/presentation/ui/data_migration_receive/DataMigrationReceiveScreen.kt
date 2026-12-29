@@ -123,7 +123,11 @@ fun DataMigrationReceiveScreen(
             when (val phase = uiState.phase) {
                 is DataMigrationReceivePhase.Confirming -> {
                     DataMigrationStageListView(stages = uiState.stages)
-                    DataMigrationConfirmView(phase = phase, sendIntent = sendIntent)
+                    DataMigrationConfirmView(
+                        phase = phase,
+                        isSecretModeEnabled = uiState.isSecretModeEnabled,
+                        sendIntent = sendIntent,
+                    )
                 }
                 DataMigrationReceivePhase.Running,
                 is DataMigrationReceivePhase.Interrupted,

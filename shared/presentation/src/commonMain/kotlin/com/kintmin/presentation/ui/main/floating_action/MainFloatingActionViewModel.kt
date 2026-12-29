@@ -6,6 +6,7 @@ import com.kintmin.domain.audio_track.usecase.UpdatePlaylistIdOnDownloadUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
+import com.kintmin.domain.secret_mode.usecase.FetchSecretModeEnabledFlowUseCase
 import com.kintmin.domain.youtube.model.YoutubeUrlKind
 import com.kintmin.domain.youtube.rule.YoutubeUrl
 import com.kintmin.presentation.mvi.collectIntents
@@ -21,6 +22,7 @@ import kotlinx.coroutines.launch
 
 class MainFloatingActionViewModel constructor(
     fetchDownloadTargetPlaylistsFlowUseCase: FetchDownloadTargetPlaylistsFlowUseCase,
+    fetchSecretModeEnabledFlowUseCase: FetchSecretModeEnabledFlowUseCase,
     private val updatePlaylistIdOnDownloadUseCase: UpdatePlaylistIdOnDownloadUseCase,
     private val addNewPlaylistUseCase: AddNewPlaylistUseCase,
 ) : ViewModel() {
@@ -38,7 +40,8 @@ class MainFloatingActionViewModel constructor(
         fetchDownloadTargetPlaylistsFlowUseCase(),
         isPlaylistBottomSheetVisible,
         pendingDownloadChoice,
-    ) { downloadTarget, isBottomSheetVisible, pendingChoice ->
+        fetchSecretModeEnabledFlowUseCase(),
+    ) { downloadTarget, isBottomSheetVisible, pendingChoice, isSecretModeEnabled ->
         val selectablePlaylistList = downloadTarget.selectable.map { playlist ->
             DownloadPlaylistUiState(
                 id = playlist.id,
@@ -56,6 +59,7 @@ class MainFloatingActionViewModel constructor(
             isDownloadTargetReady = downloadTarget.targetId != null,
             selectablePlaylistList = selectablePlaylistList,
             isPlaylistBottomSheetVisible = isBottomSheetVisible,
+            isSecretModeEnabled = isSecretModeEnabled,
             downloadChoiceUrl = pendingChoice?.url,
         )
     }.stateIn(
@@ -86,7 +90,7 @@ class MainFloatingActionViewModel constructor(
             is MainFloatingActionIntent.OnSelectPlaylist -> {
                 updatePlaylistIdOnDownload(intent.playlistId)
             }
-            is MainFloatingActionIntent.OnCreatePlaylist -> createPlaylistAsDownloadTarget(intent.title)
+            is MainFloatingActionIntent.OnCreatePlaylist -> createPlaylistAsDownloadTarget(intent.title, intent.type)
             MainFloatingActionIntent.OnChooseSingleDownload -> {
                 pendingDownloadChoice.value?.let {
                     singleOnlyPlaylistId = YoutubeUrl.playlistIdOf(it.url)
@@ -114,9 +118,9 @@ class MainFloatingActionViewModel constructor(
         }
     }
 
-    private fun createPlaylistAsDownloadTarget(title: String) {
+    private fun createPlaylistAsDownloadTarget(title: String, type: PlaylistType) {
         viewModelScope.launch {
-            addNewPlaylistUseCase(title)
+            addNewPlaylistUseCase(title, type)
                 .onSuccess { playlistId -> updatePlaylistIdOnDownload(playlistId) }
                 .onFailure {
                     isPlaylistBottomSheetVisible.value = false

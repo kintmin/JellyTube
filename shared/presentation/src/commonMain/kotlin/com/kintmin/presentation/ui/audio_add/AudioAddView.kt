@@ -162,9 +162,10 @@ fun AudioAddView(
     if (uiState.isImportPlaylistBottomSheetVisible) {
         DownloadPlaylistSelectorBottomSheet(
             playlistList = uiState.selectablePlaylistList,
+            isSecretModeEnabled = uiState.isSecretModeEnabled,
             onSelectPlaylist = { sendIntent(AudioAddIntent.OnSelectImportPlaylist(it)) },
             onDismissRequest = { sendIntent(AudioAddIntent.OnDismissImportPlaylistBottomSheet) },
-            onCreatePlaylist = { sendIntent(AudioAddIntent.OnCreateImportPlaylist(it)) },
+            onCreatePlaylist = { title, type -> sendIntent(AudioAddIntent.OnCreateImportPlaylist(title, type)) },
         )
     }
     if (uiState.isImportBottomSheetVisible) {

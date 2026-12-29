@@ -24,6 +24,7 @@ import com.kintmin.domain.device_transfer.usecase.ReceiveMigrationDataUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
+import com.kintmin.domain.secret_mode.usecase.FetchSecretModeEnabledFlowUseCase
 import com.kintmin.presentation.app_scope.SecretModeRunner
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistUiState
 import com.kintmin.presentation.component.list.FailureItem
@@ -44,6 +45,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -58,6 +61,7 @@ class DataMigrationReceiveViewModel constructor(
     private val fetchDownloadTargetPlaylistsFlowUseCase: FetchDownloadTargetPlaylistsFlowUseCase,
     private val addNewPlaylistUseCase: AddNewPlaylistUseCase,
     private val secretModeRunner: SecretModeRunner,
+    fetchSecretModeEnabledFlowUseCase: FetchSecretModeEnabledFlowUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DataMigrationReceiveUiState())
@@ -85,6 +89,9 @@ class DataMigrationReceiveViewModel constructor(
 
     init {
         intents.collectIntents(viewModelScope, ::handleIntent)
+        fetchSecretModeEnabledFlowUseCase()
+            .onEach { isEnabled -> _uiState.update { it.copy(isSecretModeEnabled = isEnabled) } }
+            .launchIn(viewModelScope)
     }
 
     fun sendIntent(intent: DataMigrationReceiveIntent) { intents.trySend(intent) }
@@ -121,7 +128,7 @@ class DataMigrationReceiveViewModel constructor(
                     },
                 )
             }
-            is DataMigrationReceiveIntent.OnCreateDestinationPlaylist -> createDestinationPlaylist(intent.title)
+            is DataMigrationReceiveIntent.OnCreateDestinationPlaylist -> createDestinationPlaylist(intent.title, intent.type)
             is DataMigrationReceiveIntent.OnToggleAcceptSecret -> updateConfirming {
                 it.copy(acceptsSecret = intent.accepts)
             }
@@ -287,9 +294,9 @@ class DataMigrationReceiveViewModel constructor(
         pendingChoice?.complete(null)
     }
 
-    private fun createDestinationPlaylist(title: String) {
+    private fun createDestinationPlaylist(title: String, type: PlaylistType) {
         viewModelScope.launch {
-            addNewPlaylistUseCase(title)
+            addNewPlaylistUseCase(title, type)
                 .onSuccess { playlistId ->
                     updateConfirming { confirming ->
                         confirming.copy(
@@ -298,7 +305,7 @@ class DataMigrationReceiveViewModel constructor(
                                     id = playlistId,
                                     name = title,
                                     isSelected = true,
-                                    isSecret = false,
+                                    isSecret = type.isSecret,
                                     isUncategorized = false,
                                 ),
                         )

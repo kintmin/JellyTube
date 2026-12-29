@@ -33,6 +33,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.component.artwork.artworkAccentFallback
 import com.kintmin.presentation.component.artwork.rememberArtworkAccentColor
+import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.presentation.component.dialog.PlaylistAddDialog
 import com.kintmin.presentation.component.core.AccentTextButton
 import com.kintmin.designsystem.component.JellyTubeSelectionControlDefaults
@@ -133,8 +134,8 @@ fun SecretPlaylistScreen(
         showDialog = showAddDialog,
         onDismiss = { showAddDialog = false },
         existingNames = uiState.playlists.map { it.name },
-        makePlaylist = { title ->
-            sendIntent(SecretPlaylistIntent.OnPlaylistIntent(PlaylistIntent.MakeNewPlaylist(title)))
+        makePlaylist = { title, _ ->
+            sendIntent(SecretPlaylistIntent.OnPlaylistIntent(PlaylistIntent.MakeNewPlaylist(title, PlaylistType.SECRET)))
         },
     )
 

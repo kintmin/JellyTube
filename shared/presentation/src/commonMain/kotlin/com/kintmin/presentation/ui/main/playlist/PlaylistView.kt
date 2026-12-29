@@ -34,6 +34,7 @@ fun PlaylistView(
     isPlaybackPlaying: Boolean,
     nowPlayingImageFileFullPath: String?,
     sendIntent: (PlaylistIntent) -> Unit,
+    secretPlaylistNames: List<String>? = null,
     header: (@Composable () -> Unit)? = null,
     // 가로에서는 제목줄과 재생바가 화면 막대가 아니라 이 뷰의 양쪽 단에 들어온다.
     isSideBySide: Boolean = false,
@@ -52,7 +53,8 @@ fun PlaylistView(
         onDismiss = { showAddDialog = false },
         // 상한을 넘겨 저장된 이름이 있어 양쪽을 같은 상한에 통과시킨다. 그러지 않으면 겹침 경고가 틀린 답을 낸다.
         existingNames = data.map { PlaylistTextLimit.clampTitle(it.name) },
-        makePlaylist = { title -> sendIntent(PlaylistIntent.MakeNewPlaylist(title)) },
+        makePlaylist = { title, type -> sendIntent(PlaylistIntent.MakeNewPlaylist(title, type)) },
+        secretNames = secretPlaylistNames?.map(PlaylistTextLimit::clampTitle),
     )
 
 
