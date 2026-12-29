@@ -72,8 +72,9 @@ fun DataMigrationShareScreen(
         ) {
             SectionHeader(text = "받을 때")
             ActionRow(
-                title = "다른 폰의 곡을 받기",
+                title = "다른 폰에서 받기",
                 icon = Icons.Rounded.Download,
+                description = "기기를 바꿀 때도 새 폰에서 이것을 누릅니다.",
                 onClick = navigateToReceive,
                 trailing = { ActionRowNavigateIcon(contentDescription = "받기 화면으로 이동") },
             )
@@ -94,11 +95,11 @@ fun DataMigrationShareScreen(
             )
             SectionHeader(text = "기기를 바꿀 때", showDivider = true)
             ActionRow(
-                title = "기기 옮기기",
+                title = "새 폰으로 전부 보내기",
                 icon = Icons.Rounded.PhonelinkSetup,
                 description = "곡, 플레이리스트, 즐겨찾기, 설정, 걸음 기록까지 전부 보냅니다. 받는 기기에 있던 것은 그대로 두고 합칩니다.",
                 onClick = navigateToSync,
-                trailing = { ActionRowNavigateIcon(contentDescription = "기기 옮기기 시작 화면으로 이동") },
+                trailing = { ActionRowNavigateIcon(contentDescription = "전부 보내기 시작 화면으로 이동") },
             )
 
             if (!uiState.showsSecretNotice) return@Column
