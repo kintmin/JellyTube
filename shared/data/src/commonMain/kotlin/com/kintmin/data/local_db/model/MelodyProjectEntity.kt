@@ -36,4 +36,7 @@ data class MelodyProjectEntity(
 
 /** 곡으로 저장하지 않았거나, 저장한 뒤에 더 고쳤다. */
 internal val MelodyProjectEntity.isUnfinished: Boolean
-    get() = audioMediaId == null || (savedTime != null && changedTime > savedTime)
+    get() = isUnfinishedMelody(audioMediaId = audioMediaId, savedTime = savedTime, changedTime = changedTime)
+
+internal fun isUnfinishedMelody(audioMediaId: Int?, savedTime: Long?, changedTime: Long): Boolean =
+    audioMediaId == null || (savedTime != null && changedTime > savedTime)

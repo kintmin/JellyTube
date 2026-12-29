@@ -6,6 +6,7 @@ import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
+import kotlinx.datetime.LocalDateTime
 
 data class MelodyProjectsUiState(
     /** 최근에 고친 순. 아직 읽지 않았으면 null. */
@@ -37,6 +38,7 @@ data class MelodyProjectsUiState(
         val score: MelodyScore?,
         /** [score] 를 읽어야 알 수 있다. */
         val playTime: String?,
+        val changedTime: LocalDateTime,
         val changedDate: String,
         val isUnfinished: Boolean,
         /** 이 프로젝트로 저장한 곡이 있다. */
@@ -57,12 +59,13 @@ data class MelodyProjectsUiState(
                     MelodyAudioLayer.initial(MelodyMaterial.AppAudio(1), durationMs = 1_500),
                 ),
             )
+            val changedTime = LocalDateTime(2026, 1, 1, 0, 0)
             return MelodyProjectsUiState(
                 projectList = listOf(
-                    Project(1, "새 멜로디 1", score, "00:02", "오늘", isUnfinished = true, hasSong = false),
-                    Project(2, "비 오는 날", score, "00:02", "어제", isUnfinished = true, hasSong = false, isSaving = true),
-                    Project(3, "여름밤", score, "00:02", "3일 전", isUnfinished = true, hasSong = true),
-                    Project(4, "아침 산책", score, "00:02", "2주 전", isUnfinished = false, hasSong = true),
+                    Project(1, "새 멜로디 1", score, "00:02", changedTime, "오늘", isUnfinished = true, hasSong = false),
+                    Project(2, "비 오는 날", score, "00:02", changedTime, "어제", isUnfinished = true, hasSong = false, isSaving = true),
+                    Project(3, "여름밤", score, "00:02", changedTime, "3일 전", isUnfinished = true, hasSong = true),
+                    Project(4, "아침 산책", score, "00:02", changedTime, "2주 전", isUnfinished = false, hasSong = true),
                 ),
             )
         }

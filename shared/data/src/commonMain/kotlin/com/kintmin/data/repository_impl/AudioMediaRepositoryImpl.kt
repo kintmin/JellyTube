@@ -41,6 +41,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -331,7 +332,7 @@ internal class AudioMediaRepositoryImpl constructor(
         audioMediaDao.getRecentlyThumbnailEditedListFlow(since.toEpochMilliseconds(), limit).toDomainListFlow()
 
     private fun Flow<List<AudioMediaEntity>>.toDomainListFlow(): Flow<List<AudioMedia>> =
-        map { list -> list.map { it.toDomain(fileManager).getOrThrow() } }
+        map { list -> list.map { it.toDomain(fileManager).getOrThrow() } }.flowOn(Dispatchers.IO)
 
     override suspend fun updateAudioMedia(
         id: Int,
