@@ -1,5 +1,6 @@
 package com.kintmin.presentation.component.dialog
 
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,9 +10,10 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,7 +38,7 @@ import com.kintmin.presentation.component.core.dialog.JellyTubeDialog
 import com.kintmin.presentation.component.core.text_field.UnderlineTextField
 import com.kintmin.designsystem.theme.JellyTubeTheme
 
-/** [secretNames] 가 null 이면 비밀로 만드는 스위치를 두지 않는다. 비밀모드가 꺼져 있을 때다. */
+/** [secretNames] 가 null 이면 비밀로 만드는 체크박스를 두지 않는다. 비밀모드가 꺼져 있을 때다. */
 @Composable
 fun PlaylistAddDialog(
     showDialog: Boolean,
@@ -92,7 +94,7 @@ fun PlaylistAddDialog(
                     },
                 ),
             )
-            if (secretNames != null) SecretSwitchRow(isSecret = isSecret, onChange = { isSecret = it })
+            if (secretNames != null) SecretCheckRow(isSecret = isSecret, onChange = { isSecret = it })
             DialogButtonRow(
                 dismissText = "취소",
                 onDismiss = onDismiss,
@@ -105,7 +107,7 @@ fun PlaylistAddDialog(
 }
 
 @Composable
-private fun SecretSwitchRow(
+private fun SecretCheckRow(
     isSecret: Boolean,
     onChange: (Boolean) -> Unit,
 ) {
@@ -119,31 +121,31 @@ private fun SecretSwitchRow(
                 value = isSecret,
                 interactionSource = interactionSource,
                 indication = null,
-                role = Role.Switch,
+                role = Role.Checkbox,
                 onValueChange = onChange,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Checkbox(
+            modifier = Modifier.indication(interactionSource, ripple(bounded = false, radius = 20.dp)),
+            checked = isSecret,
+            onCheckedChange = null,
+            colors = JellyTubeSelectionControlDefaults.checkboxColors(),
+        )
         Text(
-            modifier = Modifier.weight(1f).padding(end = 16.dp),
+            modifier = Modifier.padding(start = 12.dp),
             text = "비밀 플레이리스트로 만들기",
             style = MaterialTheme.typography.bodyLarge,
             color = JellyTubeTheme.colors.contentSubtle,
-        )
-        Switch(
-            checked = isSecret,
-            onCheckedChange = null,
-            colors = JellyTubeSelectionControlDefaults.switchColors(),
-            interactionSource = interactionSource,
         )
     }
 }
 
 @Preview
 @Composable
-private fun SecretSwitchRowPreview() {
+private fun SecretCheckRowPreview() {
     JellyTubeTheme {
-        SecretSwitchRow(isSecret = true, onChange = {})
+        SecretCheckRow(isSecret = true, onChange = {})
     }
 }
 
