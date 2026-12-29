@@ -11,5 +11,5 @@ internal fun MigrationAudioMedia.logText(secretIds: Set<Int>, sizeBytes: Long? =
 
 /** 실패한 곡 이름 목록은 수천 줄이 될 수 있어 사유별 개수만 싣는다. 곡별 실패는 따로 남는다. */
 internal fun MigrationSummary.logText(): String =
-    "새 곡=$newAudioMediaCount 새 재생목록=$newPlaylistCount 다시 받음=$redownloadedCount " +
+    "새 곡=$newAudioMediaCount 새 재생목록=$newPlaylistCount 새 프로젝트=$newMelodyProjectCount 다시 받음=$redownloadedCount " +
         "실패=${failures.groupingBy { it.reason }.eachCount()}"

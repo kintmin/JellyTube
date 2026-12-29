@@ -11,10 +11,20 @@ data class MigrationPreview(
     val receiveBytesWithoutSecret: Long = 0,
     /** 읽지 못하면 null 이다. */
     val availableStorageBytes: Long? = null,
+    val melodyProjectsWithSecret: MigrationPreviewMelodyProjects = MigrationPreviewMelodyProjects(),
+    val melodyProjectsWithoutSecret: MigrationPreviewMelodyProjects = MigrationPreviewMelodyProjects(),
+    /** 프로젝트가 함께 왔으면 거짓이다. 얹은 곡이 비밀 곡이 되면 그 프로젝트의 레이어가 끊긴다. */
+    val allowsSecretDestination: Boolean = true,
 ) {
     val conflictingPlaylists: List<MigrationPreviewPlaylist> get() = playlists.filter { it.isConflicting }
     val secretPlaylistCount: Int get() = playlists.count { it.isSecret }
 }
+
+data class MigrationPreviewMelodyProjects(
+    val newCount: Int = 0,
+    /** 받는 기기에 이미 있어 새로 들이지 않는 것. 비밀 곡의 것은 있다는 사실이 드러나므로 세지 않는다. */
+    val existingCount: Int = 0,
+)
 
 data class MigrationPreviewPlaylist(
     /** 보내는 기기의 id. [MigrationChoice.mergingPlaylistSourceIds] 가 이것을 가리킨다. */

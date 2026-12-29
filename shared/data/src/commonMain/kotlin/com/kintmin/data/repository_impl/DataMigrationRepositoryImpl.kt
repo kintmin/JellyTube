@@ -328,6 +328,7 @@ class DataMigrationRepositoryImpl constructor(
         token = token,
         newAudioMediaCount = summary.newAudioMediaCount,
         failedCount = summary.failures.size,
+        newMelodyProjectCount = summary.newMelodyProjectCount,
     )
 
     override suspend fun notifyDeclined(endpoint: MigrationEndpoint, token: String): Result<Unit> =

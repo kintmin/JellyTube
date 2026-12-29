@@ -68,8 +68,9 @@ class ImportMigrationDataUseCase constructor(
         playlistRepository.ensureSystemPlaylists().getOrThrow()
         val export = dataMigrationRepository.fetchRemoteExport(endpoint, token).getOrThrow()
         val availableEntries = export.files.filter { MigrationFiles.isSafeName(it.file.name) }
-        val available = MigrationFiles.keepAvailable(export.snapshot, availableEntries.map { it.file }.toSet())
         val target = dataMigrationRepository.fetchSnapshot().getOrThrow()
+        val sent = MigrationMelodyProjects.withoutUnusedAudioMedias(export.snapshot, target)
+        val available = MigrationFiles.keepAvailable(sent, availableEntries.map { it.file }.toSet())
         val secretIds = export.snapshot.secretAudioMediaIds()
 
         val sizeByFile = availableEntries.associate { it.file to it.size }
@@ -99,7 +100,7 @@ class ImportMigrationDataUseCase constructor(
         // 있으면 실패가 아니다.
         val targetKeys = target.audioMedias.map { SourceKey.of(it.source) }.toSet()
         val availableKeys = available.audioMedias.map { SourceKey.of(it.source) }.toSet()
-        val missingOnSender = export.snapshot.audioMedias
+        val missingOnSender = sent.audioMedias
             .filter { SourceKey.of(it.source) !in availableKeys }
             .filter { SourceKey.of(it.source) !in targetKeys }
             .distinctBy { SourceKey.of(it.source) }
@@ -153,7 +154,7 @@ class ImportMigrationDataUseCase constructor(
                 localFiles,
                 export.isDeviceMove,
             )
-            failures += melodyMaterialFailures(export.snapshot, target, applyPlan, receivedFiles, unavailableFiles)
+            failures += melodyMaterialFailures(sent, target, applyPlan, receivedFiles, unavailableFiles)
             MigrationFiles.withoutMissingEditImages(applyPlan, receivedFiles)
         } catch (e: Throwable) {
             // 반영 전에는 다시 받은 파일을 가리키는 행이 없어 두면 고아가 된다.
@@ -201,16 +202,24 @@ class ImportMigrationDataUseCase constructor(
         receivedFiles: Set<MigrationFile>,
         unavailableFiles: Set<MigrationFile>,
     ): List<MigrationFailure> {
-        val arrivingCreatedTimes = (plan.melodyProjects.map { it.project } + target.melodyProjects).map { it.createdTimeMillis }.toSet()
+        val arrivingCreatedTimes = (plan.melodyProjects.map { it.project } + MigrationMelodyProjects.visible(target))
+            .map { it.createdTimeMillis }.toSet()
+        val sourceBySentId = sent.audioMedias.associate { it.id to SourceKey.of(it.source) }
+        val targetSecretIds = target.secretAudioMediaIds()
+        val targetSecretKeys = target.audioMedias.filter { it.id in targetSecretIds }.map { SourceKey.of(it.source) }.toSet()
         return sent.melodyProjects.filter { it.createdTimeMillis in arrivingCreatedTimes }.mapNotNull { project ->
             val missing = MigrationMelodyProjects.materialsToReceive(project, target)
                 .map { it.migrationFile }
                 .filter { it == null || it !in receivedFiles }
-            if (missing.isEmpty()) return@mapNotNull null
-            val reason = if (missing.any { it in unavailableFiles }) {
-                MigrationFailureReason.MELODY_MATERIAL_TRANSFER_FAILED
-            } else {
-                MigrationFailureReason.MELODY_MATERIAL_MISSING_ON_SENDER
+            val songKeys = MigrationMelodyProjects.audioMediaIdsToReceive(project, target).map { sourceBySentId[it] }
+            val reason = when {
+                missing.any { it in unavailableFiles } -> MigrationFailureReason.MELODY_MATERIAL_TRANSFER_FAILED
+                missing.isNotEmpty() -> MigrationFailureReason.MELODY_MATERIAL_MISSING_ON_SENDER
+                songKeys.any { it == null || it in targetSecretKeys } -> {
+                    log("얹은 곡이 끊긴 프로젝트: 오지 않은 곡=${songKeys.count { it == null }} 이 기기의 비밀 곡=${songKeys.count { it in targetSecretKeys }}")
+                    MigrationFailureReason.MELODY_SONG_DISCONNECTED
+                }
+                else -> return@mapNotNull null
             }
             MigrationFailure(project.name, reason)
         }

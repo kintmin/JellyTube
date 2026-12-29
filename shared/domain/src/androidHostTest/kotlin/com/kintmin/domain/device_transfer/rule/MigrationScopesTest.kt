@@ -14,6 +14,8 @@ import com.kintmin.domain.device_transfer.model.MigrationScope
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
 import com.kintmin.domain.device_transfer.model.MigrationStep
 import com.kintmin.domain.device_transfer.model.MigrationTrack
+import com.kintmin.domain.melody_studio.model.MelodyAudioLayer
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.domain.playlist.model.PlaylistType
 import org.junit.Assert.assertEquals
@@ -107,6 +109,34 @@ class MigrationScopesTest {
         assertEquals(listOf(null, 101), projectsIn(MigrationScope.Everything(includesSecret = false)))
         assertEquals(emptyList<Int?>(), projectsIn(MigrationScope.Playlists(setOf(4))))
         assertEquals(emptyList<Int?>(), projectsIn(MigrationScope.AudioMedias(setOf(101))))
+    }
+
+    @Test
+    fun `프로젝트 공유는 고른 프로젝트와 얹은 곡만 내보내고, 완성곡과 비밀 곡과 기기의 기록은 두고 간다`() {
+        val score = MelodyScore(layers = listOf(102, 103).map { MelodyAudioLayer.initial(MelodyMaterial.AppAudio(it), 1_000) })
+        // 프로젝트 1 은 곡 101 로 저장했고 곡 102 와 비밀 곡 103 을 얹었다. 프로젝트 3 의 완성곡은 비밀 곡이다.
+        val picked = MigrationMelodyProject("고른 것", score, 1, 1, 1, audioMediaId = 101, id = 1)
+        val source = snapshot.copy(
+            melodyProjects = listOf(
+                picked,
+                MigrationMelodyProject("고르지 않은 것", MelodyScore(), 2, 2, null, audioMediaId = null, id = 2),
+                MigrationMelodyProject("비밀 곡의 것", MelodyScore(), 3, 3, 3, audioMediaId = 103, id = 3),
+            ),
+        )
+
+        val narrowed = MigrationScopes.narrow(source, MigrationScope.MelodyProjects(setOf(1, 3)))
+
+        assertEquals(
+            MigrationSnapshot(
+                audioMedias = listOf(audio(102)),
+                playlists = emptyList(),
+                tracks = emptyList(),
+                editProjects = emptyList(),
+                steps = emptyList(),
+                melodyProjects = listOf(picked),
+            ),
+            narrowed,
+        )
     }
 
     @Test

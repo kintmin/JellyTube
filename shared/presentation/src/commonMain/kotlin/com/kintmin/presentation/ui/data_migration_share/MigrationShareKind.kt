@@ -8,4 +8,5 @@ enum class MigrationShareKind {
     SYNC,
     PLAYLIST,
     AUDIO_MEDIA,
+    MELODY_PROJECT,
 }

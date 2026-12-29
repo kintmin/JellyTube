@@ -78,6 +78,7 @@ import com.kintmin.presentation.ui.data_migration_receive.DataMigrationReceiveVi
 import com.kintmin.presentation.ui.data_migration_send.DataMigrationSendViewModel
 import com.kintmin.presentation.ui.data_migration_share.DataMigrationShareViewModel
 import com.kintmin.presentation.ui.data_migration_share_audio.DataMigrationShareAudioViewModel
+import com.kintmin.presentation.ui.data_migration_share_melody_project.DataMigrationShareMelodyProjectViewModel
 import com.kintmin.presentation.ui.data_migration_share_playlist.DataMigrationSharePlaylistViewModel
 import com.kintmin.presentation.ui.device_save_select.DeviceSaveSelectViewModel
 import com.kintmin.presentation.ui.file_share_receive.FileShareReceiveViewModel
@@ -130,6 +131,7 @@ val presentationModule: Module = module {
     viewModelOf(::DataMigrationShareViewModel)
     viewModelOf(::DataMigrationSharePlaylistViewModel)
     viewModelOf(::DataMigrationShareAudioViewModel)
+    viewModelOf(::DataMigrationShareMelodyProjectViewModel)
     viewModelOf(::DataMigrationReceiveViewModel)
     viewModelOf(::SettingBackupRestoreViewModel)
     viewModelOf(::SettingBackupRestoreSelectViewModel)

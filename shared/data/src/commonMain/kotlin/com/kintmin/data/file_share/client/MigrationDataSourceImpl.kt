@@ -59,12 +59,13 @@ internal class MigrationDataSourceImpl(
         token: String,
         newAudioMediaCount: Int,
         failedCount: Int,
+        newMelodyProjectCount: Int,
     ): Result<Unit> = suspendRunCatching {
         client.post {
             migrationUrl(host, port, FileShareConstants.MIGRATION_FINISH_PATH)
             bearerAuth(token)
             contentType(ContentType.Application.Json)
-            setBody(MigrationFinishRequest(newAudioMediaCount, failedCount))
+            setBody(MigrationFinishRequest(newAudioMediaCount, failedCount, newMelodyProjectCount))
             expectSuccess = true
         }
     }

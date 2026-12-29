@@ -64,7 +64,12 @@ fun DataMigrationSendStatusView(
                 }
                 is DataMigrationSendStep.Finished -> {
                     StatusText("받는 기기가 받기를 마쳤습니다.")
-                    StatusText("새 음원 ${step.newAudioMediaCount}곡을 옮겼습니다.")
+                    if (step.newAudioMediaCount > 0 || step.newMelodyProjectCount == 0) {
+                        StatusText("새 음원 ${step.newAudioMediaCount}곡을 옮겼습니다.")
+                    }
+                    if (step.newMelodyProjectCount > 0) {
+                        StatusText("음악 만들기 프로젝트 ${step.newMelodyProjectCount}개를 옮겼습니다.")
+                    }
                     if (step.failedCount > 0) {
                         StatusText(
                             "온전히 옮기지 못한 것이 ${step.failedCount}개 있습니다. 받는 기기에서 다시 시도하려면 이 화면을 열어 두세요.",

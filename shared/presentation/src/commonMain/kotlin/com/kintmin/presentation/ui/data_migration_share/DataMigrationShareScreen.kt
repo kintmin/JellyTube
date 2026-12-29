@@ -12,6 +12,7 @@ import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PhonelinkSetup
+import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -35,6 +36,7 @@ fun DataMigrationShareScreen(
     navigateToSync: () -> Unit,
     navigateToPlaylistSelect: () -> Unit,
     navigateToAudioMediaSelect: () -> Unit,
+    navigateToMelodyProjectSelect: () -> Unit,
 ) {
     val viewModel = koinViewModel<DataMigrationShareViewModel>()
     val uiState by viewModel.uiState.collectAsState()
@@ -46,6 +48,7 @@ fun DataMigrationShareScreen(
         navigateToSync = navigateToSync,
         navigateToPlaylistSelect = navigateToPlaylistSelect,
         navigateToAudioMediaSelect = navigateToAudioMediaSelect,
+        navigateToMelodyProjectSelect = navigateToMelodyProjectSelect,
     )
 }
 
@@ -57,6 +60,7 @@ fun DataMigrationShareScreen(
     navigateToSync: () -> Unit,
     navigateToPlaylistSelect: () -> Unit,
     navigateToAudioMediaSelect: () -> Unit,
+    navigateToMelodyProjectSelect: () -> Unit,
 ) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -93,11 +97,18 @@ fun DataMigrationShareScreen(
                 onClick = navigateToAudioMediaSelect,
                 trailing = { ActionRowNavigateIcon(contentDescription = "곡 선택 화면으로 이동") },
             )
+            ActionRow(
+                title = "음악 만들기 프로젝트 보내기",
+                icon = Icons.Rounded.Piano,
+                description = "고른 프로젝트를 얹은 음원과 함께 보냅니다. 받는 기기에서 이어서 고칠 수 있습니다.",
+                onClick = navigateToMelodyProjectSelect,
+                trailing = { ActionRowNavigateIcon(contentDescription = "프로젝트 선택 화면으로 이동") },
+            )
             SectionHeader(text = "기기를 바꿀 때", showDivider = true)
             ActionRow(
                 title = "새 폰으로 전부 보내기",
                 icon = Icons.Rounded.PhonelinkSetup,
-                description = "곡, 플레이리스트, 즐겨찾기, 설정, 걸음 기록까지 전부 보냅니다. 받는 기기에 있던 것은 그대로 두고 합칩니다.",
+                description = "곡, 플레이리스트, 즐겨찾기, 음악 만들기 프로젝트, 설정, 걸음 기록까지 전부 보냅니다. 받는 기기에 있던 것은 그대로 두고 합칩니다.",
                 onClick = navigateToSync,
                 trailing = { ActionRowNavigateIcon(contentDescription = "전부 보내기 시작 화면으로 이동") },
             )
@@ -126,6 +137,7 @@ private fun DataMigrationShareScreenPreview() {
             navigateToSync = {},
             navigateToPlaylistSelect = {},
             navigateToAudioMediaSelect = {},
+            navigateToMelodyProjectSelect = {},
         )
     }
 }

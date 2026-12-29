@@ -1,6 +1,7 @@
 package com.kintmin.presentation.ui.data_migration_receive
 
 import com.kintmin.domain.device_transfer.model.MigrationPairCode
+import com.kintmin.domain.device_transfer.model.MigrationPreviewMelodyProjects
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistUiState
 import com.kintmin.presentation.component.list.FailureItem
 import com.kintmin.presentation.port.background_work.RunningTask
@@ -73,7 +74,16 @@ sealed interface DataMigrationReceivePhase {
         val receiveBytesWithoutSecret: Long = 0,
         /** 읽지 못하면 null 이다. 그때는 모자란지 알리지 않는다. */
         val availableStorageBytes: Long? = null,
+        val melodyProjectsWithSecret: MigrationPreviewMelodyProjects = MigrationPreviewMelodyProjects(),
+        val melodyProjectsWithoutSecret: MigrationPreviewMelodyProjects = MigrationPreviewMelodyProjects(),
+        val allowsSecretDestination: Boolean = true,
     ) : DataMigrationReceivePhase {
+        val melodyProjects: MigrationPreviewMelodyProjects
+            get() = if (acceptsSecret) melodyProjectsWithSecret else melodyProjectsWithoutSecret
+
+        /** 프로젝트만 왔으면 0곡과 0개를 늘어놓지 않는다. */
+        val showsAudioMediaCount: Boolean
+            get() = newAudioMediaCount > 0 || playlists.isNotEmpty() || melodyProjects == MigrationPreviewMelodyProjects()
         val receiveBytes: Long get() = if (acceptsSecret) receiveBytesWithSecret else receiveBytesWithoutSecret
         val isStorageShort: Boolean get() = availableStorageBytes?.let { it < receiveBytes } ?: false
         val receiveMegabytes: Long get() = receiveBytes.toMegabytesRoundedUp()
@@ -95,6 +105,7 @@ sealed interface DataMigrationReceivePhase {
         val failures: List<FailureItem>,
         /** 함께 받은 비밀 플레이리스트 수. 받은 뒤에는 비밀모드를 켜야 보이므로 그것을 알린다. */
         val secretPlaylistCount: Int = 0,
+        val newMelodyProjectCount: Int = 0,
     ) : DataMigrationReceivePhase
 }
 

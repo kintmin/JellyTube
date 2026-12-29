@@ -91,13 +91,14 @@ class DataMigrationSendViewModel constructor(
             MigrationScope.Everything(includesSecret = fetchSecretModeEnabledFlowUseCase().value)
         MigrationShareKind.PLAYLIST -> MigrationScope.Playlists(route.idList.toSet())
         MigrationShareKind.AUDIO_MEDIA -> MigrationScope.AudioMedias(route.idList.toSet())
+        MigrationShareKind.MELODY_PROJECT -> MigrationScope.MelodyProjects(route.idList.toSet())
     }
 
     private fun DataMigrationSendStatus.toStep(): DataMigrationSendStep = when (this) {
         DataMigrationSendStatus.Idle -> DataMigrationSendStep.Disconnected
         is DataMigrationSendStatus.WaitingForPair -> DataMigrationSendStep.WaitingForPair(code)
         is DataMigrationSendStatus.Paired -> DataMigrationSendStep.Sending(peerName)
-        is DataMigrationSendStatus.Finished -> DataMigrationSendStep.Finished(newAudioMediaCount, failedCount)
+        is DataMigrationSendStatus.Finished -> DataMigrationSendStep.Finished(newAudioMediaCount, failedCount, newMelodyProjectCount)
         DataMigrationSendStatus.Locked -> DataMigrationSendStep.Locked
     }
 
