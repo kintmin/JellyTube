@@ -8,6 +8,7 @@ data class FileShareReceiveUiState(
     val playlistIdOnDownloadName: String = PlaylistType.UNCATEGORIZED.defaultName,
     val selectablePlaylistList: List<DownloadPlaylistUiState> = emptyList(),
     val isPlaylistBottomSheetVisible: Boolean = false,
+    val isSecretModeEnabled: Boolean = false,
 )
 
 enum class ServerStatus {

@@ -11,6 +11,7 @@ import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCa
 import com.kintmin.domain.playlist.usecase.FetchPlaylistViewModeFlowUseCase
 import com.kintmin.domain.playlist.usecase.UpdatePlaylistSequenceUseCase
 import com.kintmin.domain.playlist.usecase.UpdatePlaylistViewModeUseCase
+import com.kintmin.domain.secret_mode.usecase.FetchSecretModeEnabledFlowUseCase
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeEntry
 import com.kintmin.presentation.ui.listening_mode.entry.ListeningModeEntryResult
@@ -27,6 +28,7 @@ class PlaylistViewModel constructor(
     fetchAllPlaylistFlowUseCase: FetchAllPlaylistFlowUseCase,
     fetchDownloadTargetPlaylistsFlowUseCase: FetchDownloadTargetPlaylistsFlowUseCase,
     fetchPlaylistViewModeFlowUseCase: FetchPlaylistViewModeFlowUseCase,
+    fetchSecretModeEnabledFlowUseCase: FetchSecretModeEnabledFlowUseCase,
     private val listeningModeEntry: ListeningModeEntry,
     private val addNewPlaylistUseCase: AddNewPlaylistUseCase,
     private val deletePlaylistUseCase: DeletePlaylistUseCase,
@@ -46,13 +48,15 @@ class PlaylistViewModel constructor(
         fetchDownloadTargetPlaylistsFlowUseCase(),
         isReorderBottomSheetVisible,
         fetchPlaylistViewModeFlowUseCase(),
-    ) { playlistList, downloadTarget, isReorderVisible, viewMode ->
+        fetchSecretModeEnabledFlowUseCase(),
+    ) { playlistList, downloadTarget, isReorderVisible, viewMode, isSecretModeEnabled ->
         PlaylistUiState(
             playlists = playlistList
                 .filterNot { it.type.isSecret }
                 .map { it.toUiModel(isDownloadTarget = it.id == downloadTarget.targetId) },
             isReorderBottomSheetVisible = isReorderVisible,
             viewMode = viewMode,
+            secretPlaylistNames = playlistList.filter { it.type.isSecret }.map { it.name }.takeIf { isSecretModeEnabled },
         )
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PlaylistUiState())
@@ -68,7 +72,7 @@ class PlaylistViewModel constructor(
     private fun handleIntent(intent: PlaylistIntent) {
         when (intent) {
             is PlaylistIntent.OnClickPlaylistItem -> navigateToPlaylistDetailScreen(intent.playlistInfo)
-            is PlaylistIntent.MakeNewPlaylist -> makeNewPlaylist(intent.title)
+            is PlaylistIntent.MakeNewPlaylist -> makeNewPlaylist(intent.title, intent.type)
             is PlaylistIntent.OnClickDeletePlaylist -> deletePlaylist(intent.data.id)
             // 비밀 플레이리스트는 이 목록에 없어 곡까지 지우는 선택지가 뜨지 않는다.
             is PlaylistIntent.OnClickDeletePlaylistWithTracks -> Unit
@@ -130,11 +134,14 @@ class PlaylistViewModel constructor(
         }
     }
 
-    private fun makeNewPlaylist(title: String) {
+    private fun makeNewPlaylist(title: String, type: PlaylistType) {
         viewModelScope.launch {
-            addNewPlaylistUseCase(title).onFailure {
-                eventChannel.send(PlaylistEvent.ShowToast(PlaylistEvent.MAKE_FAILED_MESSAGE))
-            }
+            addNewPlaylistUseCase(title, type)
+                .onSuccess {
+                    // 이 목록에는 비밀 플레이리스트가 나오지 않는다. 알리지 않으면 만들어지지 않은 것과 구별되지 않는다.
+                    if (type.isSecret) eventChannel.send(PlaylistEvent.ShowToast(PlaylistEvent.SECRET_MADE_MESSAGE))
+                }
+                .onFailure { eventChannel.send(PlaylistEvent.ShowToast(PlaylistEvent.MAKE_FAILED_MESSAGE)) }
         }
     }
 

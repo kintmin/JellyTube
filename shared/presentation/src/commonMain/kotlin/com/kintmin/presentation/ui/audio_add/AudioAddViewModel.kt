@@ -14,6 +14,7 @@ import com.kintmin.domain.common.todayLocalDate
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
+import com.kintmin.domain.secret_mode.usecase.FetchSecretModeEnabledFlowUseCase
 import com.kintmin.presentation.extension.relativeDateLabel
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.playback.PlaybackController
@@ -38,6 +39,7 @@ import kotlinx.datetime.LocalDateTime
 class AudioAddViewModel(
     fetchDownloadTargetPlaylistsFlowUseCase: FetchDownloadTargetPlaylistsFlowUseCase,
     fetchRecentAudioMediaFlowUseCase: FetchRecentAudioMediaFlowUseCase,
+    fetchSecretModeEnabledFlowUseCase: FetchSecretModeEnabledFlowUseCase,
     private val registerDeviceAudioUseCase: RegisterDeviceAudioUseCase,
     private val fetchDeviceAudioFoldersUseCase: FetchDeviceAudioFoldersUseCase,
     private val fetchPickedFolderAudioUseCase: FetchPickedFolderAudioUseCase,
@@ -73,7 +75,8 @@ class AudioAddViewModel(
         importProgress,
         // 일주일의 경계는 구독할 때마다 다시 잡는다. 메인 화면의 ViewModel 은 앱이 떠 있는 내내 산다.
         flow { emitAll(fetchRecentAudioMediaFlowUseCase()) },
-    ) { downloadTarget, sheetState, progress, recent ->
+        fetchSecretModeEnabledFlowUseCase(),
+    ) { downloadTarget, sheetState, progress, recent, isSecretModeEnabled ->
         val today = todayLocalDate()
         val selectablePlaylistList = downloadTarget.selectable.map { playlist ->
             DownloadPlaylistUiState(
@@ -86,6 +89,7 @@ class AudioAddViewModel(
         }
         sheetState.copy(
             selectablePlaylistList = selectablePlaylistList,
+            isSecretModeEnabled = isSecretModeEnabled,
             importProgress = progress,
             recentlyAddedList = recent.added.map { it.toRecentUiState(it.createdTime, today) },
             recentlyLyricsEditedList = recent.lyricsEdited.map { it.toRecentUiState(it.lyricsEditedTime, today) },
@@ -130,6 +134,7 @@ class AudioAddViewModel(
             is AudioAddIntent.OnSelectImportPlaylist -> importPending(intent.playlistId)
             is AudioAddIntent.OnCreateImportPlaylist -> createPlaylist(
                 title = intent.title,
+                type = intent.type,
                 onCreated = ::importPending,
                 onFailed = {
                     pendingImport = null
@@ -188,9 +193,14 @@ class AudioAddViewModel(
         }
     }
 
-    private fun createPlaylist(title: String, onCreated: (playlistId: Int) -> Unit, onFailed: () -> Unit) {
+    private fun createPlaylist(
+        title: String,
+        type: PlaylistType,
+        onCreated: (playlistId: Int) -> Unit,
+        onFailed: () -> Unit,
+    ) {
         viewModelScope.launch {
-            addNewPlaylistUseCase(title)
+            addNewPlaylistUseCase(title, type)
                 .onSuccess(onCreated)
                 .onFailure {
                     onFailed()

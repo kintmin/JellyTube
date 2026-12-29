@@ -80,13 +80,14 @@ fun MainFloatingActionButton(
     if (uiState.isPlaylistBottomSheetVisible) {
         DownloadPlaylistSelectorBottomSheet(
             playlistList = uiState.selectablePlaylistList,
+            isSecretModeEnabled = uiState.isSecretModeEnabled,
             onSelectPlaylist = { playlistId ->
                 sendIntent(MainFloatingActionIntent.OnSelectPlaylist(playlistId))
             },
             onDismissRequest = {
                 sendIntent(MainFloatingActionIntent.OnDismissPlaylistBottomSheet)
             },
-            onCreatePlaylist = { title -> sendIntent(MainFloatingActionIntent.OnCreatePlaylist(title)) },
+            onCreatePlaylist = { title, type -> sendIntent(MainFloatingActionIntent.OnCreatePlaylist(title, type)) },
         )
     }
     DownloadChoiceDialog(

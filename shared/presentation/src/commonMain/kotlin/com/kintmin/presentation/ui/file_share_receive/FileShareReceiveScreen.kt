@@ -106,9 +106,10 @@ fun FileShareReceiveScreen(
     if (uiState.isPlaylistBottomSheetVisible) {
         DownloadPlaylistSelectorBottomSheet(
             playlistList = uiState.selectablePlaylistList,
+            isSecretModeEnabled = uiState.isSecretModeEnabled,
             onSelectPlaylist = { sendIntent(FileShareReceiveIntent.OnSelectPlaylistIdOnDownload(it)) },
             onDismissRequest = { sendIntent(FileShareReceiveIntent.OnDismissPlaylistBottomSheet) },
-            onCreatePlaylist = { sendIntent(FileShareReceiveIntent.OnCreatePlaylistIdOnDownload(it)) },
+            onCreatePlaylist = { title, type -> sendIntent(FileShareReceiveIntent.OnCreatePlaylistIdOnDownload(title, type)) },
         )
     }
 

@@ -43,6 +43,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -98,7 +99,7 @@ class DataMigrationReceiveViewModelTest {
     private val secretModeRunner = mockk<SecretModeRunner>(relaxUnitFun = true)
 
     private val addNewPlaylist = mockk<AddNewPlaylistUseCase> {
-        coEvery { this@mockk(any()) } returns Result.success(30)
+        coEvery { this@mockk(any(), any()) } returns Result.success(30)
     }
 
     private fun viewModel() = DataMigrationReceiveViewModel(
@@ -111,6 +112,7 @@ class DataMigrationReceiveViewModelTest {
         downloadTargets,
         addNewPlaylist,
         secretModeRunner,
+        mockk { every { this@mockk() } returns MutableStateFlow(true) },
     )
 
     private fun DataMigrationReceiveViewModel.connect(code: String = "123456") {
@@ -172,7 +174,8 @@ class DataMigrationReceiveViewModelTest {
         val viewModel = viewModel()
         viewModel.connect()
 
-        viewModel.sendIntent(DataMigrationReceiveIntent.OnCreateDestinationPlaylist("받은 곡"))
+        viewModel.sendIntent(DataMigrationReceiveIntent.OnCreateDestinationPlaylist("받은 곡", PlaylistType.SECRET))
+        coVerify { addNewPlaylist("받은 곡", PlaylistType.SECRET) }
         val phase = viewModel.uiState.value.phase as DataMigrationReceivePhase.Confirming
         assertEquals(listOf("미분류", "받은 곡"), phase.destinationCandidates.map { it.name })
         viewModel.sendIntent(DataMigrationReceiveIntent.OnClickStartReceive)

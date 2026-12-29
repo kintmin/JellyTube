@@ -12,6 +12,7 @@ data class DataMigrationReceiveUiState(
     val source: MigrationSource? = null,
     val code: String = "",
     val stages: List<DataMigrationStageItem> = emptyList(),
+    val isSecretModeEnabled: Boolean = false,
 ) {
     val canConnect: Boolean get() = code.length == MigrationPairCode.LENGTH && phase is DataMigrationReceivePhase.CodeInput
 

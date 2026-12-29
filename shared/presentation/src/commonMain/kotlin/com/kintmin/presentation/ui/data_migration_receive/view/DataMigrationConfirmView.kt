@@ -40,6 +40,7 @@ import com.kintmin.presentation.ui.data_migration_receive.DataMigrationReceivePh
 @Composable
 fun DataMigrationConfirmView(
     phase: DataMigrationReceivePhase.Confirming,
+    isSecretModeEnabled: Boolean,
     sendIntent: (DataMigrationReceiveIntent) -> Unit,
 ) {
     var isDestinationSheetVisible by remember { mutableStateOf(false) }
@@ -139,11 +140,12 @@ fun DataMigrationConfirmView(
     if (!isDestinationSheetVisible) return
     DownloadPlaylistSelectorBottomSheet(
         playlistList = phase.destinationCandidates,
+        isSecretModeEnabled = isSecretModeEnabled,
         onSelectPlaylist = { sendIntent(DataMigrationReceiveIntent.OnSelectDestinationPlaylist(it)) },
         onDismissRequest = { isDestinationSheetVisible = false },
-        onCreatePlaylist = { title ->
+        onCreatePlaylist = { title, type ->
             isDestinationSheetVisible = false
-            sendIntent(DataMigrationReceiveIntent.OnCreateDestinationPlaylist(title))
+            sendIntent(DataMigrationReceiveIntent.OnCreateDestinationPlaylist(title, type))
         },
     )
 }
@@ -194,6 +196,7 @@ private fun DataMigrationConfirmViewPreview() {
                 receiveBytesWithoutSecret = 120_000_000,
                 availableStorageBytes = 80_000_000,
             ),
+            isSecretModeEnabled = false,
             sendIntent = {},
         )
     }
