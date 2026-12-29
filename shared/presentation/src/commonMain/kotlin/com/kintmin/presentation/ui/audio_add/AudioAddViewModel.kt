@@ -275,8 +275,5 @@ private fun AudioMedia.toRecentUiState(time: LocalDateTime?, today: LocalDate) =
     id = id,
     name = name,
     imageFileFullPath = displayImageFileFullPath,
-    description = listOfNotNull(
-        artist.ifBlank { null },
-        time?.let { relativeDateLabel(it.date, today) },
-    ).joinToString(" · "),
+    description = time?.let { relativeDateLabel(it.date, today) }.orEmpty(),
 )
