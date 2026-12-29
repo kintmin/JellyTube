@@ -53,12 +53,6 @@ fun PlaylistAddDialog(
         dismissOnClickOutside = false,
     ) {
         var isSecret by remember { mutableStateOf(false) }
-        // 스위치만 사라지면 숨기려던 제목이 드러난 플레이리스트로 만들어진다.
-        if (isSecret && secretNames == null) {
-            LaunchedEffect(Unit) { onDismiss() }
-            return@JellyTubeDialog
-        }
-
         var newPlaylistTitle by remember { mutableStateOf("") }
         // 열자마자 빈 칸을 에러로 칠하지 않는다. 손을 댄 뒤부터 말해 준다.
         var hasEdited by remember { mutableStateOf(false) }

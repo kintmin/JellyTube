@@ -45,8 +45,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -64,7 +62,7 @@ class DataMigrationReceiveViewModel constructor(
     fetchSecretModeEnabledFlowUseCase: FetchSecretModeEnabledFlowUseCase,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(DataMigrationReceiveUiState())
+    private val _uiState = MutableStateFlow(DataMigrationReceiveUiState(isSecretModeEnabled = fetchSecretModeEnabledFlowUseCase().value))
     val uiState: StateFlow<DataMigrationReceiveUiState> = _uiState.asStateFlow()
 
     private val _eventFlow = Channel<DataMigrationReceiveEvent>(Channel.BUFFERED)
@@ -89,9 +87,6 @@ class DataMigrationReceiveViewModel constructor(
 
     init {
         intents.collectIntents(viewModelScope, ::handleIntent)
-        fetchSecretModeEnabledFlowUseCase()
-            .onEach { isEnabled -> _uiState.update { it.copy(isSecretModeEnabled = isEnabled) } }
-            .launchIn(viewModelScope)
     }
 
     fun sendIntent(intent: DataMigrationReceiveIntent) { intents.trySend(intent) }
