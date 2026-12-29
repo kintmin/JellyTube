@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.component.JellyTubeCardDefaults
 import com.kintmin.presentation.component.core.list.SelectionCheckIndicator
 import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.screenHorizontalMargin
 
 @Composable
 fun DataMigrationSharePlaylistListItemView(
@@ -43,7 +44,7 @@ fun DataMigrationSharePlaylistListItemView(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(vertical = 8.dp),
+                    .padding(top = 8.dp, end = screenHorizontalMargin, bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Row(
