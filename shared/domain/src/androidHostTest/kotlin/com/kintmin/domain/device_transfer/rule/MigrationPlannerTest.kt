@@ -13,6 +13,7 @@ import com.kintmin.domain.device_transfer.model.MigrationEarnedBadge
 import com.kintmin.domain.device_transfer.model.MigrationMelodyProject
 import com.kintmin.domain.device_transfer.model.MigrationPassedTraining
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
+import com.kintmin.domain.device_transfer.model.MigrationPreviewMelodyProjects
 import com.kintmin.domain.device_transfer.model.MigrationRef
 import com.kintmin.domain.device_transfer.model.MigrationRef.Existing
 import com.kintmin.domain.device_transfer.model.MigrationRef.Incoming
@@ -28,6 +29,7 @@ import com.kintmin.domain.playlist.model.PlaylistType
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -641,8 +643,52 @@ class MigrationPlannerTest {
 
         val preview = MigrationPlanner.preview(source, target)
 
-        assertEquals(2, preview.newMelodyProjectCount)
-        assertEquals(1, preview.existingMelodyProjectCount)
+        assertEquals(MigrationPreviewMelodyProjects(newCount = 2, existingCount = 1), preview.melodyProjectsWithSecret)
+    }
+
+    @Test
+    fun `받는 기기에서 비밀 곡이 된 프로젝트는 이미 있다고 알리지 않는다`() {
+        val source = snapshot().copy(melodyProjects = listOf(melodyProject(audioMediaId = null)))
+        val target = snapshot(
+            audios = listOf(audio(7, "melody://a")),
+            playlists = targetSystem + playlist(8, PlaylistType.SECRET, name = "비밀"),
+            tracks = listOf(track(8, 7, 1)),
+        ).copy(melodyProjects = listOf(melodyProject(audioMediaId = 7)))
+
+        assertEquals(MigrationPreviewMelodyProjects(), MigrationPlanner.preview(source, target).melodyProjectsWithSecret)
+    }
+
+    @Test
+    fun `비밀을 받지 않을 때의 프로젝트 수에는 비밀 곡의 프로젝트가 없다`() {
+        val source = snapshot(
+            audios = listOf(audio(102, "melody://a")),
+            playlists = sourceSystem + playlist(15, PlaylistType.SECRET, name = "비밀"),
+            tracks = listOf(track(15, 102, 1)),
+        ).copy(melodyProjects = listOf(melodyProject(audioMediaId = null), melodyProject(audioMediaId = 102, createdTime = 2)))
+
+        val preview = MigrationPlanner.preview(source, snapshot(playlists = targetSystem))
+
+        assertEquals(2, preview.melodyProjectsWithSecret.newCount)
+        assertEquals(1, preview.melodyProjectsWithoutSecret.newCount)
+    }
+
+    @Test
+    fun `프로젝트와 함께 온 곡은 새 곡만 고른 플레이리스트에 담고, 새 곡이 없으면 담을 곳을 묻지 않는다`() {
+        val existing = audio(101, "https://youtu.be/a")
+        val source = snapshot(audios = listOf(existing, audio(102, "https://youtu.be/b")))
+            .copy(melodyProjects = listOf(melodyProject(null, MelodyMaterial.AppAudio(101), MelodyMaterial.AppAudio(102))))
+        val target = snapshot(
+            audios = listOf(audio(5, "https://youtu.be/a")),
+            playlists = targetSystem + playlist(7, PlaylistType.USER, name = "운동할 때"),
+            tracks = listOf(track(1, 5, 1), track(2, 5, 1)),
+        )
+
+        val plan = MigrationPlanner.plan(source, target, MigrationChoice(audioMediaDestinationPlaylistId = 7))
+
+        assertEquals(listOf(Incoming(102)), plan.trackAdditions.single { it.playlist == Existing(7) }.audioMedias)
+        assertTrue(plan.uncategorizedRemovals.isEmpty())
+        assertTrue(MigrationPlanner.preview(source, target).needsAudioMediaDestination)
+        assertFalse(MigrationPlanner.preview(source.copy(audioMedias = listOf(existing)), target).needsAudioMediaDestination)
     }
 
     @Test

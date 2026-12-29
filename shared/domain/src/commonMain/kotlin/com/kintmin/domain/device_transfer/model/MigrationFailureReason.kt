@@ -22,6 +22,12 @@ enum class MigrationFailureReason {
     /** 멜로디 프로젝트에 얹은 음원을 받지 못했다. 다시 하면 끊긴 레이어를 잇는다. */
     MELODY_MATERIAL_TRANSFER_FAILED,
 
+    /**
+     * 멜로디 프로젝트에 얹은 앱의 곡이 이어지지 않는다. 보내는 쪽에서 오지 않았거나 이 기기에서 비밀 곡이다.
+     * 비밀 곡이 있다는 것이 드러나므로 둘을 화면에서 가르지 않는다.
+     */
+    MELODY_SONG_DISCONNECTED,
+
     /** 백업에는 음원 파일이 없는데 원본 주소가 유튜브가 아니라 다시 받을 수 없다. */
     NOT_RESTORABLE,
 

@@ -32,6 +32,7 @@ import com.kintmin.presentation.component.core.card.NoticeCard
 import com.kintmin.presentation.component.core.list.ActionRow
 import com.kintmin.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.domain.device_transfer.model.MigrationPreviewMelodyProjects
 import com.kintmin.presentation.ui.data_migration_receive.DataMigrationConfirmPlaylistItem
 import com.kintmin.presentation.ui.data_migration_receive.DataMigrationReceiveIntent
 import com.kintmin.presentation.ui.data_migration_receive.DataMigrationReceivePhase
@@ -59,9 +60,9 @@ fun DataMigrationConfirmView(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
-                if (phase.newMelodyProjectCount > 0) {
+                if (phase.melodyProjects.newCount > 0) {
                     Text(
-                        text = "새 음악 만들기 프로젝트 ${phase.newMelodyProjectCount}개",
+                        text = "새 음악 만들기 프로젝트 ${phase.melodyProjects.newCount}개",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
@@ -77,9 +78,9 @@ fun DataMigrationConfirmView(
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
-                if (phase.existingMelodyProjectCount > 0) {
+                if (phase.melodyProjects.existingCount > 0) {
                     Text(
-                        text = "프로젝트 ${phase.existingMelodyProjectCount}개는 이미 있어 이 기기의 것을 그대로 두고, 끊긴 음원만 잇습니다.",
+                        text = "프로젝트 ${phase.melodyProjects.existingCount}개는 이미 있어 이 기기의 것을 그대로 두고, 끊긴 음원만 잇습니다.",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -211,8 +212,7 @@ private fun DataMigrationConfirmViewPreview() {
                 destinationCandidates = listOf(DownloadPlaylistUiState(1, "미분류", isSelected = true, isSecret = false, isUncategorized = true)),
                 receiveBytesWithoutSecret = 120_000_000,
                 availableStorageBytes = 80_000_000,
-                newMelodyProjectCount = 2,
-                existingMelodyProjectCount = 1,
+                melodyProjectsWithoutSecret = MigrationPreviewMelodyProjects(newCount = 2, existingCount = 1),
             ),
             isSecretModeEnabled = false,
             sendIntent = {},

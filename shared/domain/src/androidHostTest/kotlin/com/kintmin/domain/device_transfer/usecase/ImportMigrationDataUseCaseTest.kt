@@ -585,6 +585,7 @@ class ImportMigrationDataUseCaseTest {
         val sent = export(
             audios = listOf(audio(101, "s1", "a.m4a")),
             files = listOf(entry("a.m4a"), MigrationFileEntry(material("a.mp3"), 10), MigrationFileEntry(material("b.mp3"), 10)),
+            playlists = targetSystem,
         )
         val export = sent.copy(
             snapshot = sent.snapshot.copy(
@@ -619,5 +620,51 @@ class ImportMigrationDataUseCaseTest {
         assertEquals(listOf("b.mp3"), retry.staged)
         assertEquals(listOf(failed), retry.appliedPlan!!.melodyProjectFills.single().layers.map { it.material })
         assertEquals(listOf("멜로디 2"), retrySummary.failures.map { it.audioMediaName })
+    }
+    private fun projectWithSongs(createdTime: Long, vararg audioMediaIds: Int) = MigrationMelodyProject(
+        name = "멜로디 $createdTime",
+        score = MelodyScore(layers = audioMediaIds.map { MelodyAudioLayer.initial(MelodyMaterial.AppAudio(it), 1_000) }),
+        createdTimeMillis = createdTime, changedTimeMillis = 1, savedTimeMillis = null, audioMediaId = null,
+    )
+
+    @Test
+    fun `이미 있어 바뀌지 않는 프로젝트에만 얹은 곡은 받지 않고, 끊긴 자리를 이을 곡은 받는다`() = runTest {
+        val sent = export(
+            audios = listOf(audio(101, "s1", "a.m4a"), audio(102, "s2", "b.m4a")),
+            files = listOf(entry("a.m4a"), entry("b.m4a")),
+        ).let { it.copy(snapshot = it.snapshot.copy(melodyProjects = listOf(projectWithSongs(1, 101), projectWithSongs(2, 102)))) }
+        val repository = FakeRepository(
+            sent,
+            // 1 은 받은 뒤 레이어를 지웠고, 2 는 지난번에 곡을 못 받아 끊겨 있다.
+            emptyTarget.copy(melodyProjects = listOf(projectWithSongs(1), projectWithSongs(2, -102))),
+        )
+
+        val summary = useCase(repository)(endpoint, "t", {}, ACCEPT).getOrThrow()
+
+        assertEquals(listOf("b.m4a"), repository.staged)
+        assertEquals(listOf(102), repository.appliedPlan!!.newAudioMedias.map { it.id })
+        assertTrue(summary.failures.isEmpty())
+    }
+
+    @Test
+    fun `얹은 곡이 오지 않았거나 이 기기의 비밀 곡이면 다 가져온 것으로 알리지 않는다`() = runTest {
+        val sent = export(
+            audios = listOf(audio(101, "s1", "a.m4a"), audio(102, "s2", "b.m4a")),
+            files = listOf(entry("a.m4a"), entry("b.m4a")),
+        ).let {
+            it.copy(snapshot = it.snapshot.copy(melodyProjects = listOf(projectWithSongs(1, 101), projectWithSongs(2, 102), projectWithSongs(3, 103))))
+        }
+        val target = emptyTarget.copy(
+            audioMedias = listOf(audio(7, "s2", "mine.m4a")),
+            playlists = targetSystem + MigrationPlaylist(8, "비밀", "", null, 1, PlaylistType.SECRET, 0),
+            tracks = listOf(MigrationTrack(8, 7, 1)),
+        )
+
+        val summary = useCase(FakeRepository(sent, target))(endpoint, "t", {}, ACCEPT).getOrThrow()
+
+        assertEquals(
+            listOf("멜로디 2", "멜로디 3").map { MigrationFailure(it, MigrationFailureReason.MELODY_SONG_DISCONNECTED) },
+            summary.failures,
+        )
     }
 }

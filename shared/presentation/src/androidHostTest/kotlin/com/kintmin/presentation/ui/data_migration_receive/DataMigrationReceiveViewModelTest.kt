@@ -199,7 +199,7 @@ class DataMigrationReceiveViewModelTest {
 
         assertEquals(9, confirming(preview).destinationPlaylistId)
 
-        val withProject = confirming(preview.copy(newMelodyProjectCount = 1))
+        val withProject = confirming(preview.copy(allowsSecretDestination = false))
         assertEquals(listOf(2), withProject.destinationCandidates.map { it.id })
         // 고르지 않으면 미분류로 간다.
         assertNull(withProject.destinationPlaylistId)

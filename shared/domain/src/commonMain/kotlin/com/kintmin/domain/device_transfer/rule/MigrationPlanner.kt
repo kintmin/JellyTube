@@ -6,7 +6,9 @@ import com.kintmin.domain.device_transfer.model.MigrationChoice
 import com.kintmin.domain.device_transfer.model.MigrationListenEventAddition
 import com.kintmin.domain.device_transfer.model.MigrationPlan
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
+import com.kintmin.domain.device_transfer.model.MigrationMelodyProject
 import com.kintmin.domain.device_transfer.model.MigrationPreview
+import com.kintmin.domain.device_transfer.model.MigrationPreviewMelodyProjects
 import com.kintmin.domain.device_transfer.model.MigrationPreviewPlaylist
 import com.kintmin.domain.device_transfer.model.MigrationRef
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
@@ -35,10 +37,14 @@ object MigrationPlanner {
         val targetUserKeys = target.playlists.filterNot { it.type.isSystem }.map { it.mergeKey() }.toSet()
         val trackCountBySourcePlaylist = source.tracks.groupingBy { it.playlistId }.eachCount()
         val targetProjectTimes = target.melodyProjects.map { it.createdTimeMillis }.toSet()
-        val (existingProjects, newProjects) = source.melodyProjects.partition { it.createdTimeMillis in targetProjectTimes }
+        val visibleTargetProjectTimes = MigrationMelodyProjects.visible(target).map { it.createdTimeMillis }.toSet()
+        fun summaryOf(projects: List<MigrationMelodyProject>) = MigrationPreviewMelodyProjects(
+            newCount = projects.count { it.createdTimeMillis !in targetProjectTimes },
+            existingCount = projects.count { it.createdTimeMillis in visibleTargetProjectTimes },
+        )
+        val newAudioMediaCount = source.audioMedias.map { SourceKey.of(it.source) }.toSet().count { it !in targetAudioKeys }
         return MigrationPreview(
-            newAudioMediaCount = source.audioMedias.map { SourceKey.of(it.source) }.toSet()
-                .count { it !in targetAudioKeys },
+            newAudioMediaCount = newAudioMediaCount,
             playlists = source.playlists.filterNot { it.type.isSystem }
                 .sortedWith(playlistOrder)
                 .distinctBy { it.mergeKey() }
@@ -52,9 +58,11 @@ object MigrationPlanner {
                     )
                 },
             // 플레이리스트가 하나도 없는 전송은 곡이나 프로젝트 단위 공유다.
-            needsAudioMediaDestination = source.playlists.isEmpty() && source.audioMedias.isNotEmpty(),
-            newMelodyProjectCount = newProjects.size,
-            existingMelodyProjectCount = existingProjects.size,
+            needsAudioMediaDestination = source.playlists.isEmpty() &&
+                if (source.isMelodyProjectShare) newAudioMediaCount > 0 else source.audioMedias.isNotEmpty(),
+            melodyProjectsWithSecret = summaryOf(source.melodyProjects),
+            melodyProjectsWithoutSecret = summaryOf(MigrationMelodyProjects.visible(source)),
+            allowsSecretDestination = source.melodyProjects.isEmpty(),
         )
     }
 
@@ -135,6 +143,8 @@ object MigrationPlanner {
         choice.audioMediaDestinationPlaylistId?.let { destinationId ->
             val destination = MigrationRef.Existing(destinationId)
             source.audioMedias.mapNotNull { audioRefBySourceId[it.id] }
+                // 프로젝트를 받으려던 것이지 이미 있는 곡을 옮기려던 것이 아니다.
+                .filter { it is MigrationRef.Incoming || !source.isMelodyProjectShare }
                 .filter { destination to it !in existingPairs }
                 .forEach { additions.getOrPut(destination) { LinkedHashSet() } += it }
         }

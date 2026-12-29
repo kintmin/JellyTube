@@ -75,10 +75,30 @@ internal object MigrationMelodyProjects {
     }
 
     /** 이 프로젝트를 온전히 들이려면 함께 와야 하는 음원 파일. 앱의 곡은 곡으로 따로 온다. */
-    fun materialsToReceive(project: MigrationMelodyProject, target: MigrationSnapshot): Set<MelodyMaterial> {
+    fun materialsToReceive(project: MigrationMelodyProject, target: MigrationSnapshot): Set<MelodyMaterial> =
+        neededMaterials(project, target).filterNot { it is MelodyMaterial.AppAudio }.toSet()
+
+    /** 이 프로젝트를 온전히 들이려면 함께 와야 하는 앱의 곡. 보내는 쪽 id 다. */
+    fun audioMediaIdsToReceive(project: MigrationMelodyProject, target: MigrationSnapshot): Set<Int> =
+        neededMaterials(project, target).filterIsInstance<MelodyMaterial.AppAudio>().map { it.audioMediaId }.toSet()
+
+    /** 프로젝트를 골라 보낸 전송이면 새로 들어오거나 이어질 프로젝트가 쓰는 곡만 남긴다. 나머지는 받아도 쓸 데가 없다. */
+    fun withoutUnusedAudioMedias(source: MigrationSnapshot, target: MigrationSnapshot): MigrationSnapshot {
+        if (!source.isMelodyProjectShare) return source
+        val neededIds = source.melodyProjects.flatMap { audioMediaIdsToReceive(it, target) }.toSet()
+        return source.copy(audioMedias = source.audioMedias.filter { it.id in neededIds })
+    }
+
+    /** 음악 만들기 탭에 보이는 프로젝트. 완성곡이 비밀 곡인 것은 있다는 사실도 알리지 않는다. */
+    fun visible(snapshot: MigrationSnapshot): List<MigrationMelodyProject> {
+        val secretIds = snapshot.secretAudioMediaIds()
+        return snapshot.melodyProjects.filter { it.audioMediaId !in secretIds }
+    }
+
+    private fun neededMaterials(project: MigrationMelodyProject, target: MigrationSnapshot): List<MelodyMaterial> {
         val saved = target.melodyProjects.firstOrNull { it.createdTimeMillis == project.createdTimeMillis }
         val materials = if (saved == null) project.score.materials else reconnectableLayers(saved.score, project.score).map { it.material }
-        return materials.filterNot { it is MelodyMaterial.AppAudio || it.isDisconnected }.toSet()
+        return materials.filterNot { it.isDisconnected }
     }
 
     // 끊긴 음원에는 주소가 없어 제목과 원본 길이로 같은 것을 가린다.
@@ -108,3 +128,7 @@ internal object MigrationMelodyProjects {
     private val MelodyScore.audioMediaIds: Set<Int>
         get() = materials.filterIsInstance<MelodyMaterial.AppAudio>().map { it.audioMediaId }.toSet()
 }
+
+/** 프로젝트만 골라 보낸 전송. 기기를 옮기는 전송에는 플레이리스트가 늘 있다. */
+internal val MigrationSnapshot.isMelodyProjectShare: Boolean
+    get() = playlists.isEmpty() && melodyProjects.isNotEmpty()
