@@ -27,7 +27,8 @@ class DataMigrationShareMelodyProjectViewModel constructor(
     private val checkedProjectIdList = MutableStateFlow(listOf<Int>())
 
     private val requestedScoreIds = mutableSetOf<Int>()
-    private val scores = MutableStateFlow<Map<Int, MelodyScore>>(emptyMap())
+    /** 읽어 봤지만 읽을 수 없는 악보는 null 로 담는다. */
+    private val scores = MutableStateFlow<Map<Int, MelodyScore?>>(emptyMap())
 
     private val projectListFlow: StateFlow<List<MelodyProjectSummary>> = fetchMelodyProjectsFlowUseCase()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -38,16 +39,20 @@ class DataMigrationShareMelodyProjectViewModel constructor(
         scores,
     ) { projects, checkedIds, scores ->
         val today = todayLocalDate()
+        fun isUnreadable(id: Int) = id in scores && scores[id] == null
+        // 사라졌거나 읽을 수 없는 프로젝트가 선택에 남아 있으면 보내는 수가 실제와 어긋난다.
+        val sendableIds = checkedIds.filter { id -> projects.any { it.id == id } && !isUnreadable(id) }
         DataMigrationShareMelodyProjectUiState(
             projectList = projects.map {
                 it.toDataMigrationShareMelodyProjectListItemUiState(
                     score = scores[it.id],
-                    isChecked = it.id in checkedIds,
+                    isUnreadable = isUnreadable(it.id),
+                    isChecked = it.id in sendableIds,
                     today = today,
                 )
             },
-            // 목록에서 사라진 프로젝트가 선택에 남아 있으면 보내는 수가 실제와 어긋난다.
-            checkedProjectIdList = checkedIds.filter { id -> projects.any { it.id == id } },
+            checkedProjectIdList = sendableIds,
+            isCheckedRead = sendableIds.all { it in scores },
         )
     }.stateIn(
         viewModelScope,
@@ -67,8 +72,7 @@ class DataMigrationShareMelodyProjectViewModel constructor(
         when (intent) {
             is DataMigrationShareMelodyProjectIntent.OnShowProject -> loadScore(intent.projectId)
             is DataMigrationShareMelodyProjectIntent.OnClickProjectItem -> checkItem(intent.projectId)
-            is DataMigrationShareMelodyProjectIntent.OnDragSelectItems ->
-                checkedProjectIdList.update { intent.checkedIds.toList() }
+            is DataMigrationShareMelodyProjectIntent.OnDragSelectItems -> check(intent.checkedIds.toList())
             DataMigrationShareMelodyProjectIntent.OnClickSelectAll -> selectAll()
             DataMigrationShareMelodyProjectIntent.OnClickClearCheckedList ->
                 checkedProjectIdList.update { emptyList() }
@@ -78,17 +82,23 @@ class DataMigrationShareMelodyProjectViewModel constructor(
     private fun loadScore(projectId: Int) {
         if (!requestedScoreIds.add(projectId)) return
         viewModelScope.launch {
-            val score = fetchMelodyProjectFlowUseCase(projectId).first()?.score ?: return@launch
+            val score = fetchMelodyProjectFlowUseCase(projectId).first()?.score
             scores.update { it + (projectId to score) }
         }
     }
 
+    private fun check(projectIds: List<Int>) {
+        checkedProjectIdList.value = projectIds
+        projectIds.forEach(::loadScore)
+    }
+
     private fun checkItem(projectId: Int) {
-        checkedProjectIdList.update { if (projectId in it) it - projectId else it + projectId }
+        val checkedIds = checkedProjectIdList.value
+        check(if (projectId in checkedIds) checkedIds - projectId else checkedIds + projectId)
     }
 
     private fun selectAll() {
-        val allIds = projectListFlow.value.map { it.id }
-        checkedProjectIdList.update { if (it.size == allIds.size) emptyList() else allIds }
+        val state = uiState.value
+        check(if (state.isAllChecked) emptyList() else state.selectableIdList)
     }
 }

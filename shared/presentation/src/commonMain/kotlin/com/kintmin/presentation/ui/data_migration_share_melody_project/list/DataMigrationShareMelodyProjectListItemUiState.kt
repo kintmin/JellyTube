@@ -13,6 +13,8 @@ data class DataMigrationShareMelodyProjectListItemUiState(
     val changedDate: String,
     /** 아직 읽지 않았거나 읽을 수 없으면 null. */
     val score: MelodyScore?,
+    /** 읽어 봤지만 읽을 수 없다. 보내도 담기지 않으므로 고르지 못한다. */
+    val isUnreadable: Boolean,
     val isChecked: Boolean,
 ) {
     val playTime: String? get() = score?.endMs?.milliseconds?.to_hh_colon_mm_colon_ss()
@@ -23,6 +25,7 @@ data class DataMigrationShareMelodyProjectListItemUiState(
             name = "새 멜로디 $index",
             changedDate = "${index + 1}일 전",
             score = null,
+            isUnreadable = index == 3,
             isChecked = index % 2 == 0,
         )
 
@@ -30,11 +33,17 @@ data class DataMigrationShareMelodyProjectListItemUiState(
     }
 }
 
-internal fun MelodyProjectSummary.toDataMigrationShareMelodyProjectListItemUiState(score: MelodyScore?, isChecked: Boolean, today: LocalDate) =
+internal fun MelodyProjectSummary.toDataMigrationShareMelodyProjectListItemUiState(
+    score: MelodyScore?,
+    isUnreadable: Boolean,
+    isChecked: Boolean,
+    today: LocalDate,
+) =
     DataMigrationShareMelodyProjectListItemUiState(
         id = id,
         name = name,
         changedDate = relativeDateLabel(changedTime.date, today),
         score = score,
+        isUnreadable = isUnreadable,
         isChecked = isChecked,
     )

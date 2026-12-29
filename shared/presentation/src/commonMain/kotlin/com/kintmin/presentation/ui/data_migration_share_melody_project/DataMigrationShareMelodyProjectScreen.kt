@@ -76,11 +76,12 @@ fun DataMigrationShareMelodyProjectScreen(
             )
         },
         bottomBar = {
-            if (!uiState.isSendEnabled) return@Scaffold
+            if (uiState.checkedCount == 0) return@Scaffold
             BottomActionBar {
                 BottomActionButton(
                     text = "${uiState.checkedCount}개 프로젝트 보내기",
                     onClick = onClickSend,
+                    enabled = uiState.isSendEnabled,
                 )
             }
         },
@@ -101,7 +102,7 @@ fun DataMigrationShareMelodyProjectScreen(
                 .padding(top = innerPadding.calculateTopPadding())
                 .dragToSelect(
                     listState = listState,
-                    selectableIds = uiState.projectList.map { it.id },
+                    selectableIds = uiState.selectableIdList,
                     checkedIds = uiState.checkedProjectIdList.toSet(),
                     onCheckedIdsChange = { sendIntent(DataMigrationShareMelodyProjectIntent.OnDragSelectItems(it)) },
                 ),

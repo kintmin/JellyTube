@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -34,7 +35,7 @@ fun DataMigrationShareMelodyProjectListItemView(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick),
+                .clickable(enabled = !data.isUnreadable, onClick = onClick),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SelectionCheckIndicator(isChecked = data.isChecked)
@@ -53,9 +54,14 @@ fun DataMigrationShareMelodyProjectListItemView(
                 Text(
                     text = data.name,
                     style = MaterialTheme.typography.bodyMedium,
+                    color = if (data.isUnreadable) JellyTubeTheme.colors.contentDisabled else Color.Unspecified,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (data.isUnreadable) {
+                    Text(text = "읽을 수 없어 보낼 수 없습니다", style = MaterialTheme.typography.bodySmall, color = JellyTubeTheme.colors.contentMuted)
+                    return@Column
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(text = data.playTime ?: "-:--", style = MaterialTheme.typography.bodySmall, color = JellyTubeTheme.colors.contentMuted)
                     Text(text = data.changedDate, style = MaterialTheme.typography.bodySmall, color = JellyTubeTheme.colors.contentMuted)
