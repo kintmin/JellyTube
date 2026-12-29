@@ -24,6 +24,7 @@ import com.kintmin.designsystem.component.JellyTubeCardDefaults
 import com.kintmin.presentation.component.ScoreThumbnail
 import com.kintmin.presentation.component.core.list.SelectionCheckIndicator
 import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.screenHorizontalMargin
 
 @Composable
 fun DataMigrationShareMelodyProjectListItemView(
@@ -48,7 +49,7 @@ fun DataMigrationShareMelodyProjectListItemView(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 12.dp),
+                    .padding(start = 12.dp, end = screenHorizontalMargin),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(

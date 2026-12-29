@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
@@ -30,6 +31,7 @@ import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.presentation.ui.main.playlist.PlaylistItemUiState
 
 private val MENU_TOUCH_SIZE = 48.dp
+private val COMPACT_MENU_OFFSET = 4.dp
 
 /** 격자 한 칸. [isCompact] 는 작은 격자다. [menu] 는 받은 Modifier 크기의 터치 영역을 갖는 더보기 버튼이다. */
 @Composable
@@ -82,8 +84,9 @@ fun PlaylistCardView(
                 )
                 // 줄 높이를 차지하지 않고 48dp 터치 영역은 그 밖으로 넘친다. 높이를 잡으면 요약 줄이 부풀어 제목과 벌어진다.
                 // 옆으로 넘치는 폭은 여백까지다. 더 넘치면 옆 칸이 그 자리의 터치를 먹는다.
+                // 작은 격자만 눌림 원(40dp)이 칸 끝에 닿는 데까지 더 민다.
                 Box(modifier = Modifier.width(MENU_TOUCH_SIZE - contentPadding * 2).height(0.dp)) {
-                    menu(Modifier.requiredSize(MENU_TOUCH_SIZE))
+                    menu(Modifier.offset(x = if (isCompact) COMPACT_MENU_OFFSET else 0.dp).requiredSize(MENU_TOUCH_SIZE))
                 }
             }
         }

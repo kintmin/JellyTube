@@ -24,6 +24,7 @@ import com.kintmin.presentation.component.artwork.AudioArtwork
 import com.kintmin.designsystem.component.JellyTubeCardDefaults
 import com.kintmin.presentation.component.core.list.SelectionCheckIndicator
 import com.kintmin.designsystem.theme.JellyTubeTheme
+import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.ui.playlist_add.PlaylistAddIntent
 
 @Composable
@@ -58,6 +59,7 @@ fun PlaylistAddListItemView(
             Column(
                 modifier = Modifier
                     .weight(1f)
+                    .padding(end = screenHorizontalMargin)
                     .align(Alignment.CenterVertically)
             ) {
                 Text(

@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.audio_add
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
@@ -32,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -254,6 +257,8 @@ fun AudioAddView(
     }
 }
 
+private val RECENT_CARD_TITLE_TOP_PADDING = 6.dp
+
 @Composable
 private fun RecentShelfView(
     title: String,
@@ -265,13 +270,20 @@ private fun RecentShelfView(
         SectionHeader(text = title)
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val cardWidth = recentShelfCardWidth(maxWidth)
+            val twoLineTitleCardHeight = with(LocalDensity.current) {
+                cardWidth + RECENT_SHELF_GAP + RECENT_CARD_TITLE_TOP_PADDING +
+                    (MaterialTheme.typography.bodyMedium.lineHeight * 2).toDp() +
+                    MaterialTheme.typography.bodySmall.lineHeight.toDp()
+            }
             LazyRow(
-                contentPadding = PaddingValues(horizontal = RECENT_SHELF_START_PADDING),
-                horizontalArrangement = Arrangement.spacedBy(RECENT_SHELF_GAP),
+                // 줄 높이는 보이는 카드에 맞춰진다. 잡아 두지 않으면 넘기다 두 줄 제목이 나올 때 아래가 밀린다.
+                modifier = Modifier.heightIn(min = twoLineTitleCardHeight),
+                // 카드 사이 간격은 카드가 안쪽 여백으로 반씩 갖는다. 밖에 두면 눌림 표시가 글자에 붙는다.
+                contentPadding = PaddingValues(horizontal = RECENT_SHELF_START_PADDING - RECENT_SHELF_GAP / 2),
             ) {
                 items(items = itemList, key = { it.id }) { item ->
                     RecentCardView(
-                        modifier = Modifier.width(cardWidth),
+                        modifier = Modifier.width(cardWidth + RECENT_SHELF_GAP),
                         item = item,
                         onClick = { onClickItem(item.id) },
                     )
@@ -289,21 +301,23 @@ private fun RecentCardView(
 ) {
     Column(
         modifier = modifier
-            .clip(MaterialTheme.shapes.small)
-            .clickable(onClick = onClick),
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(onClick = onClick)
+            .padding(RECENT_SHELF_GAP / 2),
     ) {
         AudioArtwork(
             imageFileFullPath = item.imageFileFullPath,
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(MaterialTheme.shapes.small),
+                .clip(MaterialTheme.shapes.small)
+                .background(MaterialTheme.colorScheme.surface),
         )
         Text(
-            modifier = Modifier.padding(top = 6.dp),
+            modifier = Modifier.padding(top = RECENT_CARD_TITLE_TOP_PADDING),
             text = item.name,
             style = MaterialTheme.typography.bodyMedium,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         if (item.description.isNotEmpty()) {
@@ -347,7 +361,7 @@ private fun ImportProgressView(
 @Composable
 private fun AudioAddViewPreview() {
     val recent = (1..5).map {
-        RecentAudioMediaUiState(id = it, name = "곡 $it", imageFileFullPath = null, description = "가수 · 오늘")
+        RecentAudioMediaUiState(id = it, name = "곡 $it", imageFileFullPath = null, description = "오늘")
     }
     JellyTubeTheme {
         AudioAddView(
