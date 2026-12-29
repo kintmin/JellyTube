@@ -65,7 +65,11 @@ private fun ProjectMoreMenu(project: MelodyProjectsUiState.Project, sendIntent: 
     var isExpanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { isExpanded = true }) {
-            Icon(imageVector = Icons.Rounded.MoreVert, contentDescription = "${project.name} 더보기")
+            Icon(
+                imageVector = Icons.Rounded.MoreVert,
+                contentDescription = "${project.name} 더보기",
+                tint = JellyTubeTheme.colors.contentMuted,
+            )
         }
         JellyTubeDropdownMenu(expanded = isExpanded, onDismissRequest = { isExpanded = false }) {
             DropdownMenuItem(
