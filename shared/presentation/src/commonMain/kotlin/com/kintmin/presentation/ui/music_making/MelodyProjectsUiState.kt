@@ -33,8 +33,10 @@ data class MelodyProjectsUiState(
     data class Project(
         val id: Int,
         val name: String,
-        val score: MelodyScore,
-        val playTime: String,
+        /** 아직 읽지 않았으면 null. */
+        val score: MelodyScore?,
+        /** [score] 를 읽어야 알 수 있다. */
+        val playTime: String?,
         val changedDate: String,
         val isUnfinished: Boolean,
         /** 이 프로젝트로 저장한 곡이 있다. */

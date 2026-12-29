@@ -3,7 +3,7 @@ package com.kintmin.presentation.ui.music_making
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kintmin.domain.common.todayLocalDate
-import com.kintmin.domain.melody_studio.model.MelodyProject
+import com.kintmin.domain.melody_studio.model.MelodyProjectSummary
 import com.kintmin.domain.melody_studio.rule.MelodyProjectName
 import com.kintmin.domain.melody_studio.usecase.CreateMelodyProjectUseCase
 import com.kintmin.domain.melody_studio.usecase.DeleteMelodyProjectUseCase
@@ -113,11 +113,11 @@ class MelodyProjectsViewModel(
     }
 }
 
-private fun MelodyProject.toUiState(isSaving: Boolean, today: LocalDate) = MelodyProjectsUiState.Project(
+private fun MelodyProjectSummary.toUiState(isSaving: Boolean, today: LocalDate) = MelodyProjectsUiState.Project(
     id = id,
     name = name,
     score = score,
-    playTime = score.endMs.milliseconds.to_hh_colon_mm_colon_ss(),
+    playTime = score?.endMs?.milliseconds?.to_hh_colon_mm_colon_ss(),
     changedDate = relativeDateLabel(changedTime.date, today),
     isUnfinished = isUnfinished,
     hasSong = audioMediaId != null,

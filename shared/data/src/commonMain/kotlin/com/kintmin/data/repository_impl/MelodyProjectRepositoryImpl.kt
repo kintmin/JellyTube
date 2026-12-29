@@ -8,6 +8,7 @@ import com.kintmin.data.local_db.dao.MelodyProjectDao
 import com.kintmin.data.local_db.dao_facade.AudioMediaFacade
 import com.kintmin.data.local_db.mapper.toDomain
 import com.kintmin.data.local_db.mapper.toDomainOrNull
+import com.kintmin.data.local_db.mapper.toSummary
 import com.kintmin.data.local_db.model.AudioMediaEntity
 import com.kintmin.data.local_db.model.MelodyProjectEntity
 import com.kintmin.data.local_db.model.clampText
@@ -22,6 +23,7 @@ import com.kintmin.domain.melody_studio.model.MelodyMaterialOutOfSpace
 import com.kintmin.domain.melody_studio.model.MelodyMaterialShortened
 import com.kintmin.domain.melody_studio.model.MelodyMaterialSource
 import com.kintmin.domain.melody_studio.model.MelodyProject
+import com.kintmin.domain.melody_studio.model.MelodyProjectSummary
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.domain.melody_studio.model.MelodySound
 import com.kintmin.domain.melody_studio.port.MelodyPcm
@@ -44,6 +46,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
@@ -88,10 +91,29 @@ internal class MelodyProjectRepositoryImpl constructor(
     private val soundsMutex = Mutex()
     private val sounds = mutableMapOf<MelodyMaterial, SharedFlow<MelodySound>>()
 
-    override fun observeProjects(): Flow<List<MelodyProject>> =
-        melodyProjectDao.getVisibleListFlow()
-            .map { list -> list.mapNotNull { it.toDomainOrNull() } }
-            .flowOn(Dispatchers.Default)
+    /** 악보를 해석하는 것이 쿼리보다 훨씬 오래 걸려, 목록을 먼저 내보내고 악보는 위에서부터 채운다. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeProjects(): Flow<List<MelodyProjectSummary>> = flow {
+        // 플레이리스트만 바뀌어도 목록을 다시 읽는다. 해석한 것을 버리면 그때마다 그림이 비었다가 찬다.
+        val scores = mutableMapOf<String, MelodyScore?>()
+        emitAll(
+            melodyProjectDao.getVisibleListFlow().transformLatest { entities ->
+                scores.keys.retainAll(entities.map { it.scoreJson }.toSet())
+                suspend fun emitSummaries() = emit(
+                    entities
+                        .filterNot { it.scoreJson in scores && scores[it.scoreJson] == null }
+                        .map { it.toSummary(scores[it.scoreJson]) },
+                )
+                emitSummaries()
+                entities.forEach { entity ->
+                    if (entity.scoreJson !in scores) {
+                        scores[entity.scoreJson] = MelodyScoreJson.decode(entity.scoreJson)
+                        emitSummaries()
+                    }
+                }
+            }
+        )
+    }.flowOn(Dispatchers.Default).conflate()
 
     override fun observeProject(projectId: Int): Flow<MelodyProject?> =
         melodyProjectDao.getByIdFlow(projectId).map { it?.toDomainOrNull() }.flowOn(Dispatchers.Default)

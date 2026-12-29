@@ -1,0 +1,16 @@
+package com.kintmin.domain.melody_studio.model
+
+import kotlinx.datetime.LocalDateTime
+
+/** 목록에 보일 프로젝트. */
+data class MelodyProjectSummary(
+    val id: Int,
+    val name: String,
+    /** 아직 읽지 않았으면 null. */
+    val score: MelodyScore?,
+    val changedTime: LocalDateTime,
+    /** 이 프로젝트를 곡으로 저장한 결과. 아직 저장하지 않았거나 그 곡을 지웠으면 null. */
+    val audioMediaId: Int?,
+    /** 곡으로 저장하지 않았거나, 저장한 뒤에 더 고쳤다. */
+    val isUnfinished: Boolean,
+)

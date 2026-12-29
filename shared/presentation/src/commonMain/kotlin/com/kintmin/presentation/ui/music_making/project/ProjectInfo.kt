@@ -43,7 +43,7 @@ internal fun ProjectInfo(
                 overflow = TextOverflow.Ellipsis,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(text = project.playTime, style = MaterialTheme.typography.bodySmall)
+                Text(text = project.playTime ?: "-:--", style = MaterialTheme.typography.bodySmall)
                 Text(text = project.changedDate, style = MaterialTheme.typography.bodySmall)
                 project.songStatus?.let { Text(text = it, style = MaterialTheme.typography.bodySmall, maxLines = 1) }
             }

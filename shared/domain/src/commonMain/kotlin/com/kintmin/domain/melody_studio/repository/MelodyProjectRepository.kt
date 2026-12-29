@@ -4,6 +4,7 @@ import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.melody_studio.model.MelodyMaterialSource
 import com.kintmin.domain.melody_studio.model.MelodyProject
+import com.kintmin.domain.melody_studio.model.MelodyProjectSummary
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.domain.melody_studio.model.MelodySound
 import kotlinx.coroutines.flow.Flow
@@ -11,7 +12,7 @@ import kotlinx.coroutines.flow.Flow
 interface MelodyProjectRepository {
 
     /** 최근에 고친 순. 완성곡이 비밀 곡인 프로젝트는 없다. */
-    fun observeProjects(): Flow<List<MelodyProject>>
+    fun observeProjects(): Flow<List<MelodyProjectSummary>>
 
     fun observeProject(projectId: Int): Flow<MelodyProject?>
 
