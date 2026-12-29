@@ -266,13 +266,11 @@ private fun RecentShelfView(
         SectionHeader(text = title)
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val cardWidth = recentShelfCardWidth(maxWidth)
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = RECENT_SHELF_START_PADDING),
-                horizontalArrangement = Arrangement.spacedBy(RECENT_SHELF_GAP),
-            ) {
+            // 카드 사이 간격은 카드가 안쪽 여백으로 반씩 갖는다. 밖에 두면 눌림 표시가 글자에 붙는다.
+            LazyRow(contentPadding = PaddingValues(horizontal = RECENT_SHELF_START_PADDING - RECENT_SHELF_GAP / 2)) {
                 items(items = itemList, key = { it.id }) { item ->
                     RecentCardView(
-                        modifier = Modifier.width(cardWidth),
+                        modifier = Modifier.width(cardWidth + RECENT_SHELF_GAP),
                         item = item,
                         onClick = { onClickItem(item.id) },
                     )
@@ -290,9 +288,9 @@ private fun RecentCardView(
 ) {
     Column(
         modifier = modifier
-            .clip(MaterialTheme.shapes.small)
+            .clip(MaterialTheme.shapes.medium)
             .clickable(onClick = onClick)
-            .padding(bottom = 8.dp),
+            .padding(RECENT_SHELF_GAP / 2),
     ) {
         AudioArtwork(
             imageFileFullPath = item.imageFileFullPath,
