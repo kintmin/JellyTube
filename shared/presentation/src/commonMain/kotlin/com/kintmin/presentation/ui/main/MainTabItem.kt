@@ -8,6 +8,7 @@ enum class MainTabItem {
     Search,
     Playlist,
     AddAudio,
+    MusicMaking,
     MusicLab,
 }
 

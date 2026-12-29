@@ -64,8 +64,8 @@ class DeleteAudioMediaMessageTest {
             isSecret = isSecret,
         )
 
-        assertTrue("가져오기 탭" in messageOf(isSecret = false).lineWith(PROJECT))
-        assertFalse("가져오기 탭" in messageOf(isSecret = true).lineWith(PROJECT))
+        assertTrue("음악 만들기 탭" in messageOf(isSecret = false).lineWith(PROJECT))
+        assertFalse("음악 만들기 탭" in messageOf(isSecret = true).lineWith(PROJECT))
     }
 
     private companion object {

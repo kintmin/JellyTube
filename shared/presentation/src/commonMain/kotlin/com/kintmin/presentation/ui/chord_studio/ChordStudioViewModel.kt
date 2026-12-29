@@ -379,7 +379,7 @@ class ChordStudioViewModel(
 
     /** 소리를 만드는 데 수십 초가 걸려 백그라운드 작업에 맡기고 화면을 닫는다. */
     private suspend fun startSaving(projectId: Int, name: String) {
-        // 작업이 시작되기 전에 가져오기 탭에서 프로젝트를 열어 또 저장하면 곡이 둘 생긴다.
+        // 작업이 시작되기 전에 음악 만들기 탭에서 프로젝트를 열어 또 저장하면 곡이 둘 생긴다.
         reserveMelodySaveUseCase(projectId)
         startMelodySave.start(projectId, name)
             .onSuccess {
@@ -388,7 +388,7 @@ class ChordStudioViewModel(
             }
             .onFailure {
                 releaseMelodySaveUseCase(projectId)
-                eventChannel.send(ChordStudioEvent.ShowToast("곡으로 저장하지 못했습니다. 만든 것은 가져오기 탭에 남아 있습니다."))
+                eventChannel.send(ChordStudioEvent.ShowToast("곡으로 저장하지 못했습니다. 만든 것은 음악 만들기 탭에 남아 있습니다."))
             }
         eventChannel.send(ChordStudioEvent.NavigateToBack)
     }

@@ -81,6 +81,7 @@ import com.kintmin.presentation.ui.main.youtube_search.YoutubeDownloadViewModel
 import com.kintmin.presentation.ui.main.youtube_search.dialog.SecretChangeOnDownloadDialog
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeUrlField
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeWebView
+import com.kintmin.presentation.ui.music_making.MusicMakingView
 import com.kintmin.presentation.ui.player_bar.PlayerBar
 import com.kintmin.presentation.ui.player_bar.PlayerBarIntent
 import com.kintmin.presentation.ui.player_bar.PlayerBarUiState
@@ -102,7 +103,7 @@ fun MainScreen(
     navigateToDataMigrationReceive: () -> Unit,
     navigateToDataMigrationSend: () -> Unit,
     navigateToDeviceSave: () -> Unit,
-    navigateToMusicMaking: () -> Unit,
+    navigateToChordStudio: (startsFromTheme: Boolean) -> Unit,
     navigateToSeaCreature: (SeaCreatureGrowth) -> Unit,
     navigateToArcade: () -> Unit,
     navigateToArcadeRun: () -> Unit,
@@ -202,7 +203,7 @@ fun MainScreen(
         navigateToDataMigrationReceive = navigateToDataMigrationReceive,
         navigateToDataMigrationSend = navigateToDataMigrationSend,
         navigateToDeviceSave = navigateToDeviceSave,
-        navigateToMusicMaking = navigateToMusicMaking,
+        navigateToChordStudio = navigateToChordStudio,
         navigateToSeaCreature = navigateToSeaCreature,
         navigateToArcade = navigateToArcade,
         navigateToArcadeRun = navigateToArcadeRun,
@@ -264,7 +265,7 @@ fun MainScreen(
     navigateToDataMigrationReceive: () -> Unit,
     navigateToDataMigrationSend: () -> Unit,
     navigateToDeviceSave: () -> Unit,
-    navigateToMusicMaking: () -> Unit,
+    navigateToChordStudio: (startsFromTheme: Boolean) -> Unit,
     navigateToSeaCreature: (SeaCreatureGrowth) -> Unit,
     navigateToArcade: () -> Unit,
     navigateToArcadeRun: () -> Unit,
@@ -314,6 +315,7 @@ fun MainScreen(
                 // 유튜브 탭은 제목줄을 두지 않는다.
                 text = when (selectedTab) {
                     MainTabItem.AddAudio -> "가져오기"
+                    MainTabItem.MusicMaking -> "음악 만들기"
                     MainTabItem.MusicLab -> "뮤직랩"
                     else -> "플레이리스트"
                 },
@@ -371,7 +373,7 @@ fun MainScreen(
     // 유튜브 탭은 웹 히스토리를 먼저 소비하므로 그 탭의 웹뷰가 직접 받는다.
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = selectedTab == MainTabItem.AddAudio || selectedTab == MainTabItem.MusicLab,
+        isBackEnabled = selectedTab != MainTabItem.Playlist && selectedTab != MainTabItem.Search,
     ) {
         onSelectTab(MainTabItem.Playlist)
     }
@@ -528,12 +530,16 @@ fun MainScreen(
                                 navigateToDataMigrationReceive = navigateToDataMigrationReceive,
                                 navigateToDataMigrationSend = navigateToDataMigrationSend,
                                 navigateToDeviceSave = navigateToDeviceSave,
-                                navigateToMusicMaking = navigateToMusicMaking,
                                 navigateToPlaylistTrack = navigateToPlaylistTrack,
                                 navigateToLyricsEdit = navigateToLyricsEdit,
                                 navigateToAudioEdit = navigateToAudioEdit,
-                                navigateToMelodyEdit = navigateToMelodyEdit,
                                 navigateToThumbnailEdit = navigateToThumbnailEdit,
+                            )
+
+                            MainTabItem.MusicMaking -> MusicMakingView(
+                                modifier = Modifier.fillMaxSize(),
+                                navigateToChordStudio = navigateToChordStudio,
+                                navigateToMelodyEdit = navigateToMelodyEdit,
                             )
 
                             MainTabItem.MusicLab -> MusicLabView(
@@ -576,7 +582,7 @@ fun MainScreenSearchTabPreview() {
             navigateToDataMigrationReceive = {},
             navigateToDataMigrationSend = {},
             navigateToDeviceSave = {},
-            navigateToMusicMaking = {},
+            navigateToChordStudio = {},
             navigateToSeaCreature = {},
             navigateToArcade = {},
             navigateToArcadeRun = {},
@@ -614,7 +620,7 @@ fun MainScreenPlayTabPreview() {
             navigateToDataMigrationReceive = {},
             navigateToDataMigrationSend = {},
             navigateToDeviceSave = {},
-            navigateToMusicMaking = {},
+            navigateToChordStudio = {},
             navigateToSeaCreature = {},
             navigateToArcade = {},
             navigateToArcadeRun = {},
@@ -652,7 +658,7 @@ fun MainScreenPlayTabBackupNoticePreview() {
             navigateToDataMigrationReceive = {},
             navigateToDataMigrationSend = {},
             navigateToDeviceSave = {},
-            navigateToMusicMaking = {},
+            navigateToChordStudio = {},
             navigateToSeaCreature = {},
             navigateToArcade = {},
             navigateToArcadeRun = {},

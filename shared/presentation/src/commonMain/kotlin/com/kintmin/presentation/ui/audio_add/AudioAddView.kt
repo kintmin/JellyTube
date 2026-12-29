@@ -21,7 +21,6 @@ import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -47,7 +46,6 @@ import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistSelectorB
 import com.kintmin.presentation.component.core.JellyTubeBottomSheet
 import com.kintmin.presentation.component.core.card.EntryCard
 import com.kintmin.presentation.component.core.card.NavigateCard
-import com.kintmin.presentation.component.core.list.ActionRowNavigateIcon
 import com.kintmin.presentation.component.core.list.EmptyStateView
 import com.kintmin.designsystem.component.list.JellyTubeListItemDefaults
 import com.kintmin.presentation.component.core.list.SectionHeader
@@ -64,11 +62,6 @@ import com.kintmin.presentation.platform.picker.rememberAudioFolderPicker
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.ui.audio_add.dialog.DeviceAudioPermissionDialog
 import com.kintmin.presentation.ui.audio_add.import_sheet.AudioImportBottomSheetView
-import com.kintmin.presentation.ui.music_making.MelodyProjectsEvent
-import com.kintmin.presentation.ui.music_making.MelodyProjectsIntent
-import com.kintmin.presentation.ui.music_making.MelodyProjectsUiState
-import com.kintmin.presentation.ui.music_making.MelodyProjectsViewModel
-import com.kintmin.presentation.ui.music_making.project.MelodyShelfView
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -77,18 +70,14 @@ fun AudioAddView(
     navigateToDataMigrationReceive: () -> Unit,
     navigateToDataMigrationSend: () -> Unit,
     navigateToDeviceSave: () -> Unit,
-    navigateToMusicMaking: () -> Unit,
     navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
     navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
-    navigateToMelodyEdit: (projectId: Int) -> Unit,
     navigateToThumbnailEdit: (audioMediaId: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<AudioAddViewModel>()
     val uiState by viewModel.uiState.collectAsState()
-    val melodyProjectsViewModel = koinViewModel<MelodyProjectsViewModel>()
-    val melodyProjects by melodyProjectsViewModel.uiState.collectAsState()
     val toaster = rememberToaster()
     val permissionController = rememberPermissionController()
     val systemSettingsOpener = rememberSystemSettingsOpener()
@@ -136,22 +125,12 @@ fun AudioAddView(
                 AudioAddEvent.NavigateToDataMigrationReceive -> navigateToDataMigrationReceive()
                 AudioAddEvent.NavigateToDataMigrationSend -> navigateToDataMigrationSend()
                 AudioAddEvent.NavigateToDeviceSave -> navigateToDeviceSave()
-                AudioAddEvent.NavigateToMusicMaking -> navigateToMusicMaking()
                 is AudioAddEvent.NavigateToPlaylistTrack ->
                     navigateToPlaylistTrack(event.playlistId, event.audioMediaId, event.isBasePlaylist)
                 is AudioAddEvent.NavigateToLyricsEdit -> navigateToLyricsEdit(event.audioMediaId)
                 is AudioAddEvent.NavigateToAudioEdit -> navigateToAudioEdit(event.audioMediaId)
                 is AudioAddEvent.NavigateToThumbnailEdit -> navigateToThumbnailEdit(event.audioMediaId)
                 is AudioAddEvent.ShowToast -> toaster.show(event.message)
-            }
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        melodyProjectsViewModel.eventFlow.collect { event ->
-            when (event) {
-                is MelodyProjectsEvent.NavigateToMelodyEdit -> navigateToMelodyEdit(event.projectId)
-                is MelodyProjectsEvent.ShowToast -> toaster.show(event.message)
             }
         }
     }
@@ -169,9 +148,7 @@ fun AudioAddView(
 
     AudioAddView(
         uiState = uiState,
-        melodyProjects = melodyProjects,
         sendIntent = viewModel::sendIntent,
-        sendMelodyProjectsIntent = melodyProjectsViewModel::sendIntent,
         modifier = modifier,
     )
 }
@@ -179,9 +156,7 @@ fun AudioAddView(
 @Composable
 fun AudioAddView(
     uiState: AudioAddUiState,
-    melodyProjects: MelodyProjectsUiState,
     sendIntent: (AudioAddIntent) -> Unit,
-    sendMelodyProjectsIntent: (MelodyProjectsIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (uiState.isImportPlaylistBottomSheetVisible) {
@@ -257,21 +232,7 @@ fun AudioAddView(
                 title = "알람음 및 벨소리로 쓰기",
                 onClick = { sendIntent(AudioAddIntent.OnClickDeviceSave) },
             )
-            EntryCard(
-                modifier = Modifier.fillMaxWidth(),
-                icon = Icons.Rounded.Piano,
-                title = "음악 만들기",
-                description = "테마나 화음, 멜로디에서 시작해 곡을 만듭니다",
-                onClick = { sendIntent(AudioAddIntent.OnClickMusicMaking) },
-                trailing = { ActionRowNavigateIcon(contentDescription = null) },
-            )
         }
-
-        MelodyShelfView(
-            uiState = melodyProjects,
-            sendIntent = sendMelodyProjectsIntent,
-            onClickSeeAll = { sendIntent(AudioAddIntent.OnClickMusicMaking) },
-        )
 
         // 최근 추가에는 기간이 없어, 이것이 비면 라이브러리에 곡이 없는 것이다.
         if (uiState.recentlyAddedList?.isEmpty() == true) {
@@ -431,9 +392,7 @@ private fun AudioAddViewPreview() {
                 recentlyAddedList = recent,
                 recentlyLyricsEditedList = recent.take(2),
             ),
-            melodyProjects = MelodyProjectsUiState(),
             sendIntent = {},
-            sendMelodyProjectsIntent = {},
         )
     }
 }
