@@ -250,10 +250,7 @@ fun MainNavHost(
             navigateToFileShareReceive = {
                 navController.navigateToFileShareReceiveScreen(singleTopRestoring)
             },
-            navigateToDataMigrationReceive = {
-                navController.navigateToDataMigrationReceiveScreen(singleTopRestoring)
-            },
-            navigateToDataMigrationSend = {
+            navigateToDataMigrationShare = {
                 navController.navigateToDataMigrationShareScreen(singleTopRestoring)
             },
             navigateToChordStudio = { startsFromTheme ->
@@ -746,6 +743,9 @@ fun MainNavHost(
 
         dataMigrationShareScreen(
             navigateToBack = { navController.popBackStack() },
+            navigateToReceive = {
+                navController.navigateToDataMigrationReceiveScreen(singleTopRestoring)
+            },
             navigateToSync = {
                 navController.navigateToDataMigrationSendScreen(MigrationShareKind.SYNC, singleTopRestoring)
             },
