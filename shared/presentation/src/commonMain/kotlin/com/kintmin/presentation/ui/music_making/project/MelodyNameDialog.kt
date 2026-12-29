@@ -40,7 +40,7 @@ internal fun MelodyNameDialog(
 
         // 가로에서 키보드가 올라오면 남는 높이가 입력칸 하나 남짓이다. 스크롤로 입력칸과 버튼에 닿게 한다.
         DialogColumn(
-            title = if (isNew) "멜로디 만들기" else "이름 바꾸기",
+            title = if (isNew) "프로젝트 만들기" else "이름 바꾸기",
             modifier = Modifier.verticalScroll(rememberScrollState()),
         ) {
             UnderlineTextField(

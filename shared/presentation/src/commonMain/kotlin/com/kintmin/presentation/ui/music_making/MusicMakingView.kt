@@ -2,7 +2,6 @@ package com.kintmin.presentation.ui.music_making
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -72,7 +71,6 @@ fun MusicMakingView(
 
     val entries = @Composable {
         MakingEntriesView(
-            modifier = Modifier.padding(horizontal = screenHorizontalMargin),
             onClickTheme = { navigateToChordStudio(true) },
             onClickChord = { navigateToChordStudio(false) },
             onClickMelody = { sendIntent(MelodyProjectsIntent.OnClickCreate) },
@@ -83,18 +81,23 @@ fun MusicMakingView(
         Row(modifier = modifier) {
             Column(modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(listPadding)) { entries() }
             LazyColumn(modifier = Modifier.weight(1f).fillMaxHeight(), contentPadding = listPadding) {
-                projectItems(uiState = uiState, sendIntent = sendIntent)
+                // 가로에서는 오른쪽 단 맨 위라 위에 가를 것이 없다.
+                projectItems(uiState = uiState, sendIntent = sendIntent, showDivider = false)
             }
         }
     } else {
         LazyColumn(modifier = modifier, contentPadding = listPadding) {
-            item(key = "entries") { Box(modifier = Modifier.padding(bottom = 20.dp)) { entries() } }
-            projectItems(uiState = uiState, sendIntent = sendIntent)
+            item(key = "entries") { entries() }
+            projectItems(uiState = uiState, sendIntent = sendIntent, showDivider = true)
         }
     }
 }
 
-private fun LazyListScope.projectItems(uiState: MelodyProjectsUiState, sendIntent: (MelodyProjectsIntent) -> Unit) {
+private fun LazyListScope.projectItems(
+    uiState: MelodyProjectsUiState,
+    sendIntent: (MelodyProjectsIntent) -> Unit,
+    showDivider: Boolean,
+) {
     val projectList = uiState.projectList ?: return
     if (projectList.isEmpty()) {
         item(key = "empty") {
@@ -107,7 +110,7 @@ private fun LazyListScope.projectItems(uiState: MelodyProjectsUiState, sendInten
         }
         return
     }
-    item(key = "filter") { ProjectFilter(uiState = uiState, sendIntent = sendIntent) }
+    item(key = "filter") { ProjectFilter(uiState = uiState, sendIntent = sendIntent, showDivider = showDivider) }
     val shownList = uiState.listOf(uiState.filter)
     if (shownList.isEmpty()) {
         item(key = "empty") {
@@ -125,9 +128,9 @@ private fun LazyListScope.projectItems(uiState: MelodyProjectsUiState, sendInten
 }
 
 @Composable
-private fun ProjectFilter(uiState: MelodyProjectsUiState, sendIntent: (MelodyProjectsIntent) -> Unit) {
+private fun ProjectFilter(uiState: MelodyProjectsUiState, sendIntent: (MelodyProjectsIntent) -> Unit, showDivider: Boolean) {
     Column {
-        SectionHeader(text = "프로젝트")
+        SectionHeader(text = "프로젝트", showDivider = showDivider)
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = screenHorizontalMargin),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
