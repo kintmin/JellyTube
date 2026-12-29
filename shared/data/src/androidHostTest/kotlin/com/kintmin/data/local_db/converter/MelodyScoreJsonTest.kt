@@ -69,6 +69,6 @@ class MelodyScoreJsonTest {
 
     @Test
     fun `모르는 악기가 있으면 나머지만 읽지 않고 실패한다`() {
-        assertNull(MelodyScoreJson.decode("""{"version":1,"bpm":120,"layers":[{"instrument":"PIANO","notes":[],"volume":1.0,"isMuted":false}]}"""))
+        assertNull(MelodyScoreJson.decode("""{"version":1,"bpm":120,"layers":[{"instrument":"UNKNOWN","notes":[],"volume":1.0,"isMuted":false}]}"""))
     }
 }

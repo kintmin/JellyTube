@@ -92,13 +92,13 @@ class MelodyChordQuestionTest {
     }
 
     @Test
-    fun `멜로디는 떨리지 않는 다른 음색으로 화음의 모든 음보다 높게 울린다`() {
+    fun `멜로디는 화음이 울리는 도중에 시작하고 화음의 모든 음보다 높다`() {
         questions.values.flatten().forEach { question ->
             val sound = question.soundOf(EarTestPart.QUESTION).score
-            val layers = sound.noteLayers
 
-            assertEquals(2, layers.map { it.instrument.patch.waveform }.toSet().size)
-            assertTrue(layers.all { it.instrument.patch.vibratoCents == 0 })
+            sound.melodyNotes.forEach { note ->
+                assertTrue(sound.chordNotes.any { it.startTick < note.startTick && note.startTick < it.endTick })
+            }
             assertTrue(sound.melodyNotes.minOf { it.midi } > sound.chordNotes.maxOf { it.midi })
             assertEquals(setOf(question.melody), sound.melodyNotes.map { question.toneOf(it.midi) }.toSet())
         }

@@ -1,7 +1,7 @@
 package com.kintmin.domain.melody_studio.model
 
-/** 이름이 그대로 저장되므로 있던 것의 이름을 바꾸면 만들던 프로젝트를 읽지 못한다. */
-enum class MelodyInstrument(val patch: ChipPatch) {
+/** 이름이 그대로 저장되므로 있던 것의 이름을 바꾸면 만들던 프로젝트를 읽지 못한다. [patch] 는 8비트 악기만 갖는다. */
+enum class MelodyInstrument(val patch: ChipPatch?) {
     LEAD(
         ChipPatch(
             waveform = ChipWaveform.PULSE_25,
@@ -11,10 +11,11 @@ enum class MelodyInstrument(val patch: ChipPatch) {
     ),
     SOFT_LEAD(ChipPatch(waveform = ChipWaveform.PULSE_50, decayMs = 450, sustain = 9, releaseMs = 50)),
     PURE_LEAD(ChipPatch(waveform = ChipWaveform.TRIANGLE, decayMs = 1, sustain = 15, releaseMs = 12, gainDb = -4.0)),
+    PIANO(patch = null),
     ARPEGGIO(ChipPatch(waveform = ChipWaveform.PULSE_12, decayMs = 110, sustain = 3, releaseMs = 20, pan = -20)),
     BASS(ChipPatch(waveform = ChipWaveform.PULSE_50, decayMs = 1, sustain = 15, releaseMs = 12, gainDb = -7.0)),
     DRUMS(ChipPatch(waveform = ChipWaveform.DRUM_KIT)),
     ;
 
-    val isDrums: Boolean get() = patch.waveform == ChipWaveform.DRUM_KIT
+    val isDrums: Boolean get() = patch?.waveform == ChipWaveform.DRUM_KIT
 }
