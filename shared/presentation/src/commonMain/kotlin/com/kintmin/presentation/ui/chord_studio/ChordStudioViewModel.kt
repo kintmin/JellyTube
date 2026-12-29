@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.chord_studio
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPerformance
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
@@ -100,7 +101,7 @@ class ChordStudioViewModel(
     /** 만들던 곡에 든 음원의 소리. */
     private var pcmOf: (MelodyMaterial) -> MelodyPcm? = { null }
 
-    /** 리듬이나 소리를 바꾸면 다시 들려줄 것. */
+    /** 소리를 바꾸면 다시 들려줄 것. */
     private var heardSample: ChordSample? = null
 
     /** 마지막에 들려줄 때 쓴 우연. 붙일 때 새로 뽑으면 들은 것과 다른 음이 붙는다. */
@@ -173,12 +174,6 @@ class ChordStudioViewModel(
             }
 
             is ChordStudioIntent.OnSelectStyle -> changeSamples { it.copy(style = intent.style) }
-            is ChordStudioIntent.OnSelectPattern -> {
-                // 변주에는 치는 방식이 들어 있어, 다시 들려줘도 고른 리듬이 들리지 않는다.
-                if (heardSample is ChordSample.Varied) heardSample = null
-                changeSound { it.copy(pattern = intent.pattern) }
-            }
-
             is ChordStudioIntent.OnSelectInstrument -> changeSound { it.copy(instrument = intent.instrument) }
 
             is ChordStudioIntent.OnClickSample -> playOrStop(intent.sample)
@@ -782,7 +777,7 @@ class ChordStudioViewModel(
     private fun perform(sample: ChordSample): ChordPerformance {
         val state = _uiState.value
         val random = Random(heardSeeds.getOrPut(sample) { Random.nextInt() })
-        return performChords(sample, state.pattern, state.instrument, random, state.placement)
+        return performChords(sample, ChordPattern.BLOCK, state.instrument, random, state.placement)
     }
 
     /** 소리를 꺼 둔 레이어에 놓이는 화음도 고르는 동안에는 들려야 한다. */

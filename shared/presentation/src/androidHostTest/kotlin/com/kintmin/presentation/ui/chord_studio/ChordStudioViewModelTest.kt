@@ -194,19 +194,17 @@ class ChordStudioViewModelTest {
     }
 
     @Test
-    fun `리듬이나 소리를 바꾸면 듣던 것을 바꾼 대로 다시 들려준다`() {
+    fun `소리를 바꾸면 듣던 것을 그 소리로 다시 들려준다`() {
         val viewModel = viewModel()
         viewModel.sendIntent(ChordStudioIntent.OnClickSample(minor))
 
-        viewModel.sendIntent(ChordStudioIntent.OnSelectPattern(ChordPattern.WALTZ))
-        assertEquals(performChords(minor, ChordPattern.WALTZ, viewModel.uiState.value.instrument).score, playedScore)
-
         viewModel.sendIntent(ChordStudioIntent.OnSelectInstrument(MelodyInstrument.BASS))
-        assertEquals(performChords(minor, ChordPattern.WALTZ, MelodyInstrument.BASS).score, playedScore)
+
+        assertEquals(performChords(minor, ChordPattern.BLOCK, MelodyInstrument.BASS).score, playedScore)
     }
 
     @Test
-    fun `맞는 화음이 없을 때 리듬을 바꾸면 바꿔 두기만 한다`() {
+    fun `맞는 화음이 없을 때 소리를 바꾸면 바꿔 두기만 한다`() {
         val viewModel = viewModel()
         val feeling = ChordFeeling.entries.first { feeling -> ChordEra.entries.any { recommendChords(feeling, it).isEmpty() } }
         val era = ChordEra.entries.first { recommendChords(feeling, it).isEmpty() }
@@ -214,10 +212,10 @@ class ChordStudioViewModelTest {
         viewModel.sendIntent(ChordStudioIntent.OnSelectFeeling(feeling))
         viewModel.sendIntent(ChordStudioIntent.OnSelectStyle(era))
 
-        viewModel.sendIntent(ChordStudioIntent.OnSelectPattern(ChordPattern.WALTZ))
+        viewModel.sendIntent(ChordStudioIntent.OnSelectInstrument(MelodyInstrument.BASS))
 
         assertFalse(isSounding)
-        assertEquals(ChordPattern.WALTZ, viewModel.uiState.value.pattern)
+        assertEquals(MelodyInstrument.BASS, viewModel.uiState.value.instrument)
     }
 
     @Test
@@ -331,7 +329,7 @@ class ChordStudioViewModelTest {
 
     /** 지금 변주로 칠 때 [link] 번째 화음이 울리기 시작하는 자리. */
     private fun ChordStudioViewModel.startTickOf(link: Int): Int = uiState.value.run {
-        performChords(checkNotNull(varied), pattern, instrument, placement = placement).cues.first { it.chordIndex == link }.startTick
+        performChords(checkNotNull(varied), ChordPattern.BLOCK, instrument, placement = placement).cues.first { it.chordIndex == link }.startTick
     }
 
     private fun themedViewModel(viewModel: ChordStudioViewModel = viewModel()) = viewModel.apply {
@@ -552,19 +550,6 @@ class ChordStudioViewModelTest {
     }
 
     @Test
-    fun `화음을 고를 때의 리듬은 변주를 고르기 전까지 이어진다`() {
-        val viewModel = viewModel()
-        viewModel.sendIntent(ChordStudioIntent.OnSelectPattern(ChordPattern.WALTZ))
-        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(ChordKind.MAJOR)))
-        assertEquals(ChordPattern.WALTZ, viewModel.uiState.value.variation.pattern)
-
-        viewModel.sendIntent(ChordStudioIntent.OnToggleTechnique(ChordPattern.SWING))
-        viewModel.sendIntent(ChordStudioIntent.OnSelectPattern(ChordPattern.PULSE))
-
-        assertEquals(ChordPattern.SWING, viewModel.uiState.value.variation.pattern)
-    }
-
-    @Test
     fun `다시 이으러 가거나 되돌려도 고른 변주는 남는다`() {
         val viewModel = viewModel()
         viewModel.sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(ChordKind.MAJOR)))
@@ -611,19 +596,6 @@ class ChordStudioViewModelTest {
 
         viewModel.sendIntent(ChordStudioIntent.OnClickUndo)
         assertEquals(edited, viewModel.uiState.value.varied)
-    }
-
-    @Test
-    fun `예제를 듣고 나서 리듬을 바꾸면 화음을 그 리듬으로 들려준다`() {
-        val viewModel = viewModel()
-        viewModel.sendIntent(ChordStudioIntent.OnSelectStartingPoint(StartingPoint.CHORD))
-        viewModel.sendIntent(ChordStudioIntent.OnSelectStyle(ChordGenre.JAZZ))
-        viewModel.sendIntent(ChordStudioIntent.OnClickSample(ChordGenre.JAZZ.example))
-
-        viewModel.sendIntent(ChordStudioIntent.OnSelectPattern(ChordPattern.WALTZ))
-
-        val first = ChordSample.Single(viewModel.uiState.value.chords.first())
-        assertEquals(scoreOf(first, viewModel), playedScore)
     }
 
     @Test
@@ -1511,7 +1483,7 @@ class ChordStudioViewModelTest {
     }
 
     private fun scoreOf(sample: ChordSample, viewModel: ChordStudioViewModel) =
-        performChords(sample, viewModel.uiState.value.pattern, viewModel.uiState.value.instrument).score
+        performChords(sample, ChordPattern.BLOCK, viewModel.uiState.value.instrument).score
 
     /** 빈 곡의 처음. */
     private val emptyPlace = chordPlacementAt(MelodyScore(), positionMs = 0, openedLayerIndex = null)

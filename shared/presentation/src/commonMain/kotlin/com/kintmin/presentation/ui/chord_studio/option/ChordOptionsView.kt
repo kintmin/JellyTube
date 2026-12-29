@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -13,7 +11,6 @@ import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.domain.chord_studio.model.ChordFeeling
-import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.musictheory.PitchName
 import com.kintmin.presentation.component.core.OptionChips
@@ -26,8 +23,6 @@ import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.LinkingUnit
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
 import com.kintmin.presentation.ui.chord_studio.text.label
-import com.kintmin.presentation.ui.chord_studio.text.offBarReasonOf
-import com.kintmin.presentation.ui.chord_studio.text.text
 
 private val MELODIC_INSTRUMENTS = MelodyInstrument.entries.filterNot { it.isDrums }
 
@@ -84,8 +79,6 @@ internal fun ChordOptionsView(
                     onSelect = { sendIntent(ChordStudioIntent.OnSelectStart(it)) },
                 )
             }
-            // 앞에 붙여 둔 곡을 이을 때는 치는 방식도 그 곡을 따른다.
-            if (data.placement?.precedingSong == null) PatternRow(data = data, sendIntent = sendIntent)
         }
         // 있던 레이어에 이어 붙이면 그 레이어의 소리로 울린다.
         if (data.placement?.instrument == null) {
@@ -99,32 +92,6 @@ internal fun ChordOptionsView(
             }
         }
     }
-}
-
-@Composable
-private fun PatternRow(data: ChordStudioUiState, sendIntent: (ChordStudioIntent) -> Unit) {
-    OptionRow(title = "리듬") {
-        OptionChips(
-            options = ChordPattern.FAITHFUL,
-            selected = data.pattern,
-            labelOf = { it.text.name },
-            onSelect = { sendIntent(ChordStudioIntent.OnSelectPattern(it)) },
-        )
-    }
-    data.placement?.offBarReasonOf(data.pattern)?.let { reason ->
-        Text(
-            modifier = Modifier.padding(horizontal = screenHorizontalMargin),
-            text = reason,
-            style = MaterialTheme.typography.bodySmall,
-            color = JellyTubeTheme.colors.contentMuted,
-        )
-    }
-}
-
-@Preview
-@Composable
-private fun PatternRowPreview() {
-    JellyTubeTheme { Column { PatternRow(data = ChordStudioUiState(), sendIntent = {}) } }
 }
 
 @Preview

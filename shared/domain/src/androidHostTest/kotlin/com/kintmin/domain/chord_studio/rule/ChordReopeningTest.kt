@@ -110,7 +110,7 @@ class ChordReopeningTest {
     }
 
     @Test
-    fun `화음 하나를 바꾸면 그 앞의 화음과 나머지 곡은 그대로다`() = ChordPattern.FAITHFUL.forEach { pattern ->
+    fun `화음 하나를 바꾸면 그 앞의 화음과 나머지 곡은 그대로다`() = FAITHFUL_PATTERNS.forEach { pattern ->
         val song = pasted(sampleOf(pattern), hasTune = true)
         song.chordSections.forEach { section ->
             val changedLink = section.song.progression.links.lastIndex

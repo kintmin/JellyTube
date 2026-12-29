@@ -22,9 +22,3 @@ internal val ChordPlacement.editedMark: String?
 
 /** [pattern] 으로 치면 화음이 만들던 곡의 마디 선과 어긋날 때만 있는 말. */
 internal fun ChordPlacement.offBarMarkOf(pattern: ChordPattern): String? = "마디와 어긋남".takeUnless { fits(pattern) }
-
-internal fun ChordPlacement.offBarReasonOf(pattern: ChordPattern): String? {
-    if (fits(pattern)) return null
-    val ownMeter = pattern.beatsPerBar?.let { "${it}박이라 " }.orEmpty()
-    return "${ownMeter}이 곡의 ${score.beatsPerBar}박 마디와 어긋납니다."
-}

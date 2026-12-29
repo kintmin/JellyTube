@@ -123,7 +123,7 @@ class EditedNotesTest {
     }
 
     @Test
-    fun `화음을 바꾼 뒤에 다른 데를 더 고치고 되돌려도, 저마다 마지막으로 고친 그대로다`() = ChordPattern.FAITHFUL.forEach { pattern ->
+    fun `화음을 바꾼 뒤에 다른 데를 더 고치고 되돌려도, 저마다 마지막으로 고친 그대로다`() = FAITHFUL_PATTERNS.forEach { pattern ->
         val song = pasted(sampleOf(pattern), hasTune = true).touchedUp()
         val section = song.chordSections.last()
         val changed = song.redoingLast(changes.getValue("바꾸기"))
@@ -174,7 +174,7 @@ class EditedNotesTest {
     }
 
     @Test
-    fun `색만 바꾼 화음도 반주를 고친 데에서 달라진 음이 들린다`() = ChordPattern.FAITHFUL.forEach { pattern ->
+    fun `색만 바꾼 화음도 반주를 고친 데에서 달라진 음이 들린다`() = FAITHFUL_PATTERNS.forEach { pattern ->
         val song = pasted(fourChords.copy(variation = ChordVariation(pattern = pattern)), hasTune = false).shortened()
 
         listOf(ChordKind.MINOR, ChordKind.MAJOR_7, ChordKind.DOMINANT_7, ChordKind.SUS_4).map { Chord(cMajor.root, it) }.forEach { chord ->
@@ -184,7 +184,7 @@ class EditedNotesTest {
     }
 
     @Test
-    fun `3도를 덜어 내고 근음과 5도만 남긴 반주는 어떤 화음으로 바꿔도 근음과 5도만 친다`() = ChordPattern.FAITHFUL.forEach { pattern ->
+    fun `3도를 덜어 내고 근음과 5도만 남긴 반주는 어떤 화음으로 바꿔도 근음과 5도만 친다`() = FAITHFUL_PATTERNS.forEach { pattern ->
         val song = pasted(fourChords.copy(variation = ChordVariation(pattern = pattern)), hasTune = false)
             .editing(listOf(ChordRole.CHORDS)) { _, note -> note.takeIf { it.midi % 12 in setOf(0, 7) } }
 

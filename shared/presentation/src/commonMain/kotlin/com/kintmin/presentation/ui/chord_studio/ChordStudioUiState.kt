@@ -74,7 +74,6 @@ data class ChordStudioUiState(
     val style: ChordStyle? = null,
     /** 고를 화음이 시작하는 음. 함께 울릴 멜로디가 있으면 그 멜로디가 정한다. */
     val start: PitchName = PitchName(PitchLetter.C),
-    val pattern: ChordPattern = ChordPattern.BLOCK,
     /** 부드러운 소리는 배음이 적어 화음끼리의 차이가 작게 들린다. */
     val instrument: MelodyInstrument = MelodyInstrument.LEAD,
     val sounding: Sounding? = null,
@@ -93,7 +92,7 @@ data class ChordStudioUiState(
     val chosenUnit: LinkingUnit? = null,
     val canUndo: Boolean = false,
     val canRedo: Boolean = false,
-    /** 아직 변주를 고르지 않았으면 null 이고, 그동안은 [pattern] 으로 친다. */
+    /** 아직 변주를 고르지 않았으면 null 이다. */
     val chosenVariation: ChordVariation? = null,
     val canUndoVariation: Boolean = false,
     val canRedoVariation: Boolean = false,
@@ -150,8 +149,8 @@ data class ChordStudioUiState(
 
     /** 지금 고르는 화음과 함께 울릴 멜로디. 만들던 곡이 없거나 비어 있으면 null 이다. */
     val melody: HeardMelody? by lazy {
-        val pattern = if (stage == Stage.CHOOSING) placement?.precedingSong?.variation?.pattern ?: pattern else variation.pattern
-        placement?.melodyUnder(soFar?.links.orEmpty(), linkToChoose, pattern)
+        val variation = if (stage == Stage.CHOOSING) placement?.precedingSong?.variation else variation
+        placement?.melodyUnder(soFar?.links.orEmpty(), linkToChoose, variation?.pattern ?: ChordPattern.BLOCK)
     }
 
     /** 앞 화음이나 함께 울릴 멜로디가 있으면 시작음이 거기에 맞춰 정해지고, 테마의 흐름에는 제 으뜸음이 있다. */
@@ -202,7 +201,7 @@ data class ChordStudioUiState(
     /** 이은 화음이 따르는 테마의 흐름. 테마와 다른 길로 갔으면 null 이다. */
     val flow: ThemeFlow? by lazy { progression?.let { theme?.flowOf(it) } }
 
-    /** 아직 들은 것이 없을 때 리듬이나 소리를 바꾸면 들려줄 것. */
+    /** 아직 들은 것이 없을 때 소리를 바꾸면 들려줄 것. */
     val firstSample: ChordSample?
         get() = when {
             startingPoint == StartingPoint.THEME -> songOf(SongTheme.entries.first())
@@ -213,7 +212,7 @@ data class ChordStudioUiState(
 
     /** 붙일 자리에 이미 멜로디가 있으면 새로 얹지 않는다. */
     val canAddTune: Boolean = placement?.hasMelody != true
-    val variation: ChordVariation = chosenVariation ?: ChordVariation(pattern = pattern)
+    val variation: ChordVariation = chosenVariation ?: ChordVariation()
     val varied: ChordSample.Varied? = progression?.let { ChordSample.Varied(it, variation, tune.takeIf { canAddTune }, theme) }
 
     /** 맨 뒤에만 넷씩 잇는다. 이을 자리에 멜로디가 있으면, 그 멜로디를 모르고 지은 흐름은 곳곳에서 부딪친다. */
@@ -260,7 +259,7 @@ data class ChordStudioUiState(
     }
 
     /** [arranged] 의 악보. 구간이 몇 마디인지는 쳐 봐야 안다. */
-    val arrangedScore: MelodyScore? by lazy { arranged?.let { performChords(it, pattern, instrument, placement = placement).score } }
+    val arrangedScore: MelodyScore? by lazy { arranged?.let { performChords(it, ChordPattern.BLOCK, instrument, placement = placement).score } }
 
     /** 펼친 곡의 길이. 만들던 곡에 붙이면 그 곡의 빠르기로 울린다. */
     val songLength: Duration by lazy {

@@ -17,6 +17,10 @@ import kotlin.random.Random
 /** 우연에 맡기는 방식도 다시 칠 때 같은 음을 뽑게 한다. */
 private const val SEED = 7
 
+/** 화음의 음을 빠뜨리지도 더하지도 않는 방식. */
+internal val FAITHFUL_PATTERNS =
+    listOf(ChordPattern.BLOCK, ChordPattern.UP_AND_DOWN, ChordPattern.PULSE, ChordPattern.WALTZ, ChordPattern.PHASE)
+
 /** 첫 마디에만 음이 있는 멜로디. */
 internal val FIRST_BAR_MELODY =
     MelodyNoteLayer(MelodyInstrument.LEAD, listOf(MelodyNote(startTick = 0, lengthTick = BAR, midi = 72)))

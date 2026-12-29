@@ -2,7 +2,6 @@ package com.kintmin.presentation.ui.chord_studio
 
 import com.kintmin.domain.chord_studio.model.ChordDynamics
 import com.kintmin.domain.chord_studio.model.ChordFeeling
-import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordPhrase
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
@@ -65,7 +64,6 @@ sealed interface ChordStudioIntent {
 
     data class OnSelectFeeling(val feeling: ChordFeeling?) : ChordStudioIntent
     data class OnSelectStyle(val style: ChordStyle?) : ChordStudioIntent
-    data class OnSelectPattern(val pattern: ChordPattern) : ChordStudioIntent
     data class OnSelectInstrument(val instrument: MelodyInstrument) : ChordStudioIntent
     data class OnClickSample(val sample: ChordSample) : ChordStudioIntent
     data class OnClickShowChord(val sample: ChordSample.Plain) : ChordStudioIntent

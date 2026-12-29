@@ -85,9 +85,9 @@ class ChordPerformerTest {
         }
     }
 
-    /** 화음 하나와 잇는 방법의 예는 화음의 음을 그대로 울리는 방식으로만 들어 본다. */
+    /** 화음 하나와 잇는 방법의 예는 한꺼번에 누르는 것으로만 들어 본다. */
     private fun forEachPossiblePerformance(check: (name: String, performance: ChordPerformance) -> Unit) {
-        forEachPerformance(shapes, ChordPattern.FAITHFUL) { name, _, performance -> check(name, performance) }
+        forEachPerformance(shapes, listOf(ChordPattern.BLOCK)) { name, _, performance -> check(name, performance) }
         forEachPerformance(linked + uneven, ChordPattern.entries) { name, _, performance -> check(name, performance) }
         forEachPerformance(variedSamples + arranged, listOf(ChordPattern.BLOCK)) { name, _, performance -> check(name, performance) }
     }
@@ -138,8 +138,8 @@ class ChordPerformerTest {
     }
 
     @Test
-    fun `화음 하나를 들어 볼 때 쓰는 방식은 화음의 음을 빠뜨리지도 더하지도 않는다`() =
-        forEachPerformance(shapes + linked, ChordPattern.FAITHFUL) { name, sample, performance ->
+    fun `화음을 고르고 이을 때는 화음의 음을 빠뜨리지도 더하지도 않고 들려준다`() =
+        forEachPerformance(shapes + linked, listOf(ChordPattern.BLOCK)) { name, sample, performance ->
             val heard = performance.notes.groupBy({ performance.chordIndexAt(performance.score.msOf(it.startTick)) }, { it.midi % 12 })
 
             sample.pitchClasses.forEachIndexed { index, chord -> assertEquals(name, chord, heard[index]?.toSet()) }
@@ -147,7 +147,7 @@ class ChordPerformerTest {
 
     @Test
     fun `한 칸을 나눠 쓰는 두 화음은 저마다 제 차례에 제 음만 울린다`() =
-        forEachPerformance(uneven, ChordPattern.FAITHFUL) { name, sample, performance ->
+        forEachPerformance(uneven, FAITHFUL_PATTERNS) { name, sample, performance ->
             val heard = performance.notes.groupBy({ performance.chordIndexAt(performance.score.msOf(it.startTick)) }, { it.midi % 12 })
 
             sample.pitchClasses.forEachIndexed { index, chord ->
