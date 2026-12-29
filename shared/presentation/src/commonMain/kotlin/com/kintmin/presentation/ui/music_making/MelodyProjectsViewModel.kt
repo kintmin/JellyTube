@@ -44,12 +44,11 @@ class MelodyProjectsViewModel(
     private val projectToDelete = MutableStateFlow<MelodyProjectsUiState.Project?>(null)
 
     private val requestedScores = mutableMapOf<Int, LocalDateTime>()
-    private val scores = MutableStateFlow<Map<Int, LoadedScore>>(emptyMap())
+    /** 읽어 봤지만 읽을 수 없는 악보는 null 로 담는다. */
+    private val scores = MutableStateFlow<Map<Int, MelodyScore?>>(emptyMap())
 
     private val projectsWithScore = combine(fetchMelodyProjectsFlowUseCase(), scores) { projects, scores ->
         projects.map { it to scores[it.id] }
-            // 읽을 수 없는 프로젝트는 열 수도 없어 보이지 않는다.
-            .filterNot { (project, loaded) -> loaded != null && loaded.score == null && loaded.changedTime == project.changedTime }
     }
 
     val uiState: StateFlow<MelodyProjectsUiState> = combine(
@@ -61,8 +60,8 @@ class MelodyProjectsViewModel(
     ) { projects, savingIds, selectedFilter, nameDialog, projectToDelete ->
         val today = todayLocalDate()
         MelodyProjectsUiState(
-            projectList = projects.map { (project, loaded) ->
-                project.toUiState(score = loaded?.score, isSaving = project.id in savingIds, today = today)
+            projectList = projects.map { (project, score) ->
+                project.toUiState(score = score, isSaving = project.id in savingIds, today = today)
             },
             selectedFilter = selectedFilter,
             nameDialog = nameDialog,
@@ -92,7 +91,14 @@ class MelodyProjectsViewModel(
             is MelodyProjectsIntent.OnSelectFilter -> selectedFilter.value = intent.filter
             is MelodyProjectsIntent.OnShowProject -> loadScore(intent.projectId, intent.changedTime)
             is MelodyProjectsIntent.OnClickProject -> viewModelScope.launch {
-                eventChannel.send(MelodyProjectsEvent.NavigateToMelodyEdit(intent.projectId))
+                val isUnreadable = intent.projectId in scores.value && scores.value[intent.projectId] == null
+                eventChannel.send(
+                    if (isUnreadable) {
+                        MelodyProjectsEvent.ShowUnreadableDialog
+                    } else {
+                        MelodyProjectsEvent.NavigateToMelodyEdit(intent.projectId)
+                    },
+                )
             }
             is MelodyProjectsIntent.OnClickRename ->
                 nameDialog.value = MelodyProjectsUiState.NameDialog(intent.project.id, intent.project.name)
@@ -108,7 +114,7 @@ class MelodyProjectsViewModel(
         if (requestedScores.put(projectId, changedTime) == changedTime) return
         viewModelScope.launch {
             val score = fetchMelodyProjectFlowUseCase(projectId).first()?.score
-            scores.update { it + (projectId to LoadedScore(changedTime, score)) }
+            scores.update { it + (projectId to score) }
         }
     }
 
@@ -140,9 +146,6 @@ class MelodyProjectsViewModel(
         }
     }
 }
-
-/** [score] 가 null 이면 읽을 수 없는 악보다. */
-private class LoadedScore(val changedTime: LocalDateTime, val score: MelodyScore?)
 
 private fun MelodyProjectSummary.toUiState(score: MelodyScore?, isSaving: Boolean, today: LocalDate) = MelodyProjectsUiState.Project(
     id = id,

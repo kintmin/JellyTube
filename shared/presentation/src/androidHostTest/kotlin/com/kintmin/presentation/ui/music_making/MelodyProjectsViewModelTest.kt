@@ -100,14 +100,18 @@ class MelodyProjectsViewModelTest {
     }
 
     @Test
-    fun `읽을 수 없는 프로젝트는 목록에서 빠진다`() = runTest(UnconfinedTestDispatcher()) {
+    fun `읽을 수 없는 프로젝트도 목록에 남고 누르면 열지 않고 알린다`() = runTest(UnconfinedTestDispatcher()) {
         stored.value = listOf(project(1), project(2))
         unreadableIds += 1
         val viewModel = viewModel()
         backgroundScope.launch { viewModel.uiState.collect {} }
-
+        val events = mutableListOf<MelodyProjectsEvent>()
+        backgroundScope.launch { viewModel.eventFlow.collect { events += it } }
         viewModel.sendIntent(MelodyProjectsIntent.OnShowProject(1, firstTime))
 
-        assertEquals(setOf(2), viewModel.bpmById.keys)
+        viewModel.sendIntent(MelodyProjectsIntent.OnClickProject(1))
+
+        assertEquals(setOf(1, 2), viewModel.bpmById.keys)
+        assertEquals(listOf<MelodyProjectsEvent>(MelodyProjectsEvent.ShowUnreadableDialog), events)
     }
 }
