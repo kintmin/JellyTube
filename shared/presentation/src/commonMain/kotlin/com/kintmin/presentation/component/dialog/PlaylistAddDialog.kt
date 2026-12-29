@@ -1,6 +1,6 @@
 package com.kintmin.presentation.component.dialog
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.Role
@@ -110,30 +109,31 @@ private fun SecretSwitchRow(
     isSecret: Boolean,
     onChange: (Boolean) -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    // clip 을 걸지 않는다. 48dp 로 넓혀 주는 터치 영역이 줄 높이로 잘린다.
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 12.dp)
-            .clip(MaterialTheme.shapes.small)
-            .toggleable(value = isSecret, role = Role.Switch, onValueChange = onChange)
-            .padding(vertical = 8.dp),
+            .padding(top = 16.dp)
+            .toggleable(
+                value = isSecret,
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Switch,
+                onValueChange = onChange,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-            Text(
-                text = "비밀 플레이리스트로 만들기",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Text(
-                text = "비밀모드를 켠 동안에만 보입니다",
-                style = MaterialTheme.typography.bodyMedium,
-                color = JellyTubeTheme.colors.contentMuted,
-            )
-        }
+        Text(
+            modifier = Modifier.weight(1f).padding(end = 16.dp),
+            text = "비밀 플레이리스트로 만들기",
+            style = MaterialTheme.typography.bodyLarge,
+        )
         Switch(
             checked = isSecret,
             onCheckedChange = null,
             colors = JellyTubeSelectionControlDefaults.switchColors(),
+            interactionSource = interactionSource,
         )
     }
 }
