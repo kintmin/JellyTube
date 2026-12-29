@@ -6,11 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,13 +16,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Piano
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
@@ -34,7 +28,6 @@ import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.component.core.OptionChips
 import com.kintmin.presentation.component.core.list.EmptyStateView
 import com.kintmin.presentation.component.core.list.SectionHeader
-import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
 import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.ui.music_making.project.ProjectDialogs
@@ -42,10 +35,10 @@ import com.kintmin.presentation.ui.music_making.project.ProjectRow
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun MusicMakingScreen(
-    navigateToBack: () -> Unit,
+fun MusicMakingView(
     navigateToChordStudio: (startsFromTheme: Boolean) -> Unit,
     navigateToMelodyEdit: (projectId: Int) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<MelodyProjectsViewModel>()
     val uiState by viewModel.uiState.collectAsState()
@@ -60,25 +53,23 @@ fun MusicMakingScreen(
         }
     }
 
-    MusicMakingScreen(
-        navigateToBack = navigateToBack,
+    MusicMakingView(
         navigateToChordStudio = navigateToChordStudio,
         uiState = uiState,
         sendIntent = viewModel::sendIntent,
+        modifier = modifier,
     )
 }
 
 @Composable
-fun MusicMakingScreen(
-    navigateToBack: () -> Unit,
+fun MusicMakingView(
     navigateToChordStudio: (startsFromTheme: Boolean) -> Unit,
     uiState: MelodyProjectsUiState,
     sendIntent: (MelodyProjectsIntent) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     ProjectDialogs(uiState = uiState, sendIntent = sendIntent)
 
-    val isSideBySide = isLandscapeWindow()
-    val topBar = @Composable { DetailTopAppBar(title = "음악 만들기", onClickBack = navigateToBack) }
     val entries = @Composable {
         MakingEntriesView(
             modifier = Modifier.padding(horizontal = screenHorizontalMargin),
@@ -87,32 +78,18 @@ fun MusicMakingScreen(
             onClickMelody = { sendIntent(MelodyProjectsIntent.OnClickCreate) },
         )
     }
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        topBar = { if (!isSideBySide) topBar() },
-    ) { innerPadding ->
-        val layoutDirection = LocalLayoutDirection.current
-        val contentModifier = Modifier.fillMaxSize().padding(
-            start = innerPadding.calculateStartPadding(layoutDirection),
-            top = innerPadding.calculateTopPadding(),
-            end = innerPadding.calculateEndPadding(layoutDirection),
-        ).consumeWindowInsets(innerPadding)
-        val listPadding = PaddingValues(top = 8.dp, bottom = innerPadding.calculateBottomPadding() + 24.dp)
-        if (isSideBySide) {
-            Row(modifier = contentModifier) {
-                Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                    topBar()
-                    Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(listPadding)) { entries() }
-                }
-                LazyColumn(modifier = Modifier.weight(1f).fillMaxHeight(), contentPadding = listPadding) {
-                    projectItems(uiState = uiState, sendIntent = sendIntent)
-                }
-            }
-        } else {
-            LazyColumn(modifier = contentModifier, contentPadding = listPadding) {
-                item(key = "entries") { Box(modifier = Modifier.padding(bottom = 20.dp)) { entries() } }
+    val listPadding = PaddingValues(top = 8.dp, bottom = 24.dp)
+    if (isLandscapeWindow()) {
+        Row(modifier = modifier) {
+            Column(modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(listPadding)) { entries() }
+            LazyColumn(modifier = Modifier.weight(1f).fillMaxHeight(), contentPadding = listPadding) {
                 projectItems(uiState = uiState, sendIntent = sendIntent)
             }
+        }
+    } else {
+        LazyColumn(modifier = modifier, contentPadding = listPadding) {
+            item(key = "entries") { Box(modifier = Modifier.padding(bottom = 20.dp)) { entries() } }
+            projectItems(uiState = uiState, sendIntent = sendIntent)
         }
     }
 }
@@ -169,10 +146,9 @@ private fun ProjectFilter(uiState: MelodyProjectsUiState, sendIntent: (MelodyPro
 
 @Preview
 @Composable
-private fun MusicMakingScreenPreview() {
+private fun MusicMakingViewPreview() {
     JellyTubeTheme {
-        MusicMakingScreen(
-            navigateToBack = {},
+        MusicMakingView(
             navigateToChordStudio = {},
             uiState = MelodyProjectsUiState.getMock().copy(selectedFilter = MelodyProjectsUiState.Filter.ALL),
             sendIntent = {},
@@ -182,10 +158,9 @@ private fun MusicMakingScreenPreview() {
 
 @Preview
 @Composable
-private fun MusicMakingScreenEmptyPreview() {
+private fun MusicMakingViewEmptyPreview() {
     JellyTubeTheme {
-        MusicMakingScreen(
-            navigateToBack = {},
+        MusicMakingView(
             navigateToChordStudio = {},
             uiState = MelodyProjectsUiState(projectList = emptyList()),
             sendIntent = {},

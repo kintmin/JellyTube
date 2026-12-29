@@ -355,7 +355,7 @@ class AudioMediaFacade constructor(
      * 멜로디 프로젝트에서 나온 새 곡을 담고 프로젝트에 잇는다.
      *
      * 프로젝트가 비밀 곡의 것이면 잇지 않는다. 새 곡은 드러난 자리에 담길 수 있어, 옮겨 이으면 비밀이던
-     * 프로젝트가 가져오기 탭에 나온다.
+     * 프로젝트가 음악 만들기 탭에 나온다.
      */
     suspend fun addMelodyAudioMedia(
         projectId: Int,
@@ -654,7 +654,7 @@ class AudioMediaFacade constructor(
     suspend fun deleteAudioMedia(audioMediaId: Int) {
         db.useWriterConnection { transactor ->
             transactor.immediateTransaction {
-                // 남기면 비밀이던 프로젝트가 가져오기 탭에 드러난다. 트랙을 끊고 나면 비밀 곡이었는지 알 수 없다.
+                // 남기면 비밀이던 프로젝트가 음악 만들기 탭에 드러난다. 트랙을 끊고 나면 비밀 곡이었는지 알 수 없다.
                 if (isSecretAudioMedia(audioMediaId)) melodyProjectDao.deleteByAudioMediaId(audioMediaId)
                 val playlistIdList = playlistTrackDao.getLinkedPlaylistIdList(audioMediaId)
                 playlistIdList.forEach { linkedPlaylistId ->

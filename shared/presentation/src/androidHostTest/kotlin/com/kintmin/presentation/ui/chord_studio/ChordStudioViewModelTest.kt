@@ -904,7 +904,7 @@ class ChordStudioViewModelTest {
 
         assertEquals(listOf(playedScore), createdScores)
         assertEquals(listOf(PROJECT_ID to "이름"), startedSaves)
-        // 맡긴 일이 끝나기 전에 가져오기 탭에서 또 저장하지 못한다.
+        // 맡긴 일이 끝나기 전에 음악 만들기 탭에서 또 저장하지 못한다.
         assertEquals(setOf(PROJECT_ID), savingProjectIds)
         viewModel.eventFlow.first { it == ChordStudioEvent.NavigateToBack }
     }
