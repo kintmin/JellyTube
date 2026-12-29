@@ -27,7 +27,7 @@ import com.kintmin.presentation.component.core.JellyTubeDropdownMenu
 import com.kintmin.presentation.ui.music_making.MelodyProjectsIntent
 import com.kintmin.presentation.ui.music_making.MelodyProjectsUiState
 
-/** 프로젝트의 이름과 상태, 더보기. 카드와 목록 줄이 함께 쓴다. */
+/** 프로젝트의 이름과 상태, 더보기. */
 @Composable
 internal fun ProjectInfo(
     project: MelodyProjectsUiState.Project,

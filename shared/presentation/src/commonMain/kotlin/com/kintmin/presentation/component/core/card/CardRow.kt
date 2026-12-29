@@ -78,7 +78,6 @@ fun CardRow(
     }
 }
 
-/** 한 카드 안의 줄 사이. */
 @Composable
 fun CardRowDivider() {
     HorizontalDivider(
