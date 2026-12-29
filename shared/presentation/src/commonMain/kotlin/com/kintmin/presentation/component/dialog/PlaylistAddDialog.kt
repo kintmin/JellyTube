@@ -128,6 +128,7 @@ private fun SecretSwitchRow(
             modifier = Modifier.weight(1f).padding(end = 16.dp),
             text = "비밀 플레이리스트로 만들기",
             style = MaterialTheme.typography.bodyLarge,
+            color = JellyTubeTheme.colors.contentSubtle,
         )
         Switch(
             checked = isSecret,
