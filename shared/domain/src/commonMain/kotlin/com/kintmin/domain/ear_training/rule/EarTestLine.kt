@@ -79,15 +79,20 @@ internal class EarTestLine {
     }
 
     /**
-     * [chord] 를 깔고 한 박 뒤부터 [melodies] 를 차례로 얹는다. 함께 시작하면 멜로디가 화음에 묻힌다.
+     * [chord] 를 치고 한 박 뒤에 얹기를 [melodies] 의 음마다 되풀이한다. 함께 시작하면 멜로디가 화음에 묻히고, 화음을 처음에만 치면
+     * 둘째 음이 나올 때는 이미 잦아들어 있다. 다음 음으로 바로 움직이게 앞의 음은 그때까지 누른다.
      * [melodyStep] 은 멜로디가 시작할 때 알릴 것이다.
      */
     fun playOverChord(chord: List<Int>, melodies: List<Int>, melodyStep: EarTestStep? = null) {
-        val from = tick
-        pause()
-        melodyStep?.let(::mark)
-        melodies.forEach { playMelody(it, beats = 3) }
-        chord.forEach { notes += MelodyNote(startTick = from, lengthTick = tick - from, midi = it) }
+        melodies.forEachIndexed { index, melody ->
+            val from = tick
+            pause()
+            melodyStep?.let(::mark)
+            val untilNext = if (index < melodies.lastIndex) MelodyNote.TICKS_PER_BEAT else 0
+            melodyNotes += MelodyNote(startTick = tick, lengthTick = 3 * MelodyNote.TICKS_PER_BEAT + untilNext, midi = melody)
+            tick += 3 * MelodyNote.TICKS_PER_BEAT
+            chord.forEach { notes += MelodyNote(startTick = from, lengthTick = tick - from, midi = it) }
+        }
     }
 
     fun rest() {

@@ -127,7 +127,9 @@ class MelodyChordQuestionTest {
 
     @Test
     fun `풀이는 문제에서 울린 차례대로 화음을 들려준다`() {
+        // 이어서 다시 친 화음은 하나로 센다.
         fun chordsOf(score: MelodyScore) = score.chordNotes.groupBy { it.startTick }.values.map { chord -> chord.map { it.midi } }
+            .let { chords -> chords.filterIndexed { index, chord -> chord != chords.getOrNull(index - 1) } }
 
         questions.values.flatten().forEach { question ->
             assertEquals(chordsOf(question.soundOf(EarTestPart.QUESTION).score), chordsOf(question.soundOf(EarTestPart.SOLUTION).score))
