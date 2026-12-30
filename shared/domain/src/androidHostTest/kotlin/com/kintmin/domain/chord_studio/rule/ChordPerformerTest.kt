@@ -147,6 +147,15 @@ class ChordPerformerTest {
     }
 
     @Test
+    fun `피아노 화음의 베이스는 베이스 기타로, 8비트 화음의 베이스는 8비트 베이스로 친다`() {
+        MelodyInstrument.entries.filterNot { it.isDrums || it.isBass }.forEach { instrument ->
+            val bass = performChords(linked.first(), ChordPattern.BLOCK, instrument).layers[1].instrument
+
+            assertEquals("$instrument", if (instrument == MelodyInstrument.PIANO) MelodyInstrument.BASS_GUITAR else MelodyInstrument.BASS, bass)
+        }
+    }
+
+    @Test
     fun `화음을 고르고 이을 때는 화음의 음을 빠뜨리지도 더하지도 않고 들려준다`() =
         forEachPerformance(shapes + linked, listOf(ChordPattern.BLOCK)) { name, sample, performance ->
             val heard = performance.notes.groupBy({ performance.chordIndexAt(performance.score.msOf(it.startTick)) }, { it.midi % 12 })
