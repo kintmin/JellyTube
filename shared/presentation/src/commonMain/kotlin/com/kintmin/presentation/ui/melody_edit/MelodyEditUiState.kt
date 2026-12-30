@@ -104,7 +104,7 @@ data class MelodyEditUiState(
     private val ChordRole.label: String
         get() = when (this) {
             ChordRole.CHORDS -> "반주"
-            ChordRole.BASS -> MelodyInstrument.BASS.label
+            ChordRole.BASS -> "베이스"
             ChordRole.TUNE -> MelodyInstrument.LEAD.label
         }
 

@@ -66,7 +66,7 @@ private val ChordPlacement.melodyNotes: List<MelodyNote>
     get() {
         val endTick = section?.endTick ?: Int.MAX_VALUE
         return score.pitchedLayers.filterKeys { it != layerIndex }.values
-            .filter { it.instrument != MelodyInstrument.BASS }
+            .filterNot { it.instrument.isBass }
             .flatMap { it.notes }
             .filter { it.endTick > startTick && it.startTick < endTick }
     }

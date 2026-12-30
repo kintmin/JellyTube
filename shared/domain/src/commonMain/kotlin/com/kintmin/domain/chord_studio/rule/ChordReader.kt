@@ -3,7 +3,6 @@ package com.kintmin.domain.chord_studio.rule
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordRole
 import com.kintmin.domain.chord_studio.model.ChordSection
-import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
@@ -73,7 +72,7 @@ private fun ChordSection.chordsBefore(tick: Int): List<Chord> {
 
 /** 되풀이한 화음은 하나로 친다. */
 private fun MelodyScore.heardChordsBefore(tick: Int): Map<Int, List<Chord>> {
-    val (basses, others) = pitchedLayers.toList().partition { (_, layer) -> layer.instrument == MelodyInstrument.BASS }
+    val (basses, others) = pitchedLayers.toList().partition { (_, layer) -> layer.instrument.isBass }
     fun List<Pair<Int, MelodyNoteLayer>>.read() = associate { (index, layer) ->
         index to layer.chordsBefore(tick, ticksPerBar, basses.filter { it.first != index }.flatMap { it.second.notes })
     }.filterValues { it.isNotEmpty() }
