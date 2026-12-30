@@ -12,9 +12,11 @@ import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordTempo
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.ChordVoicing
+import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.ScaleChange
 import com.kintmin.domain.chord_studio.model.SongForm
 import com.kintmin.domain.chord_studio.model.SongTheme
+import com.kintmin.domain.chord_studio.model.SoundDirection
 import com.kintmin.domain.chord_studio.model.Tune
 import com.kintmin.domain.chord_studio.model.TuneContour
 import com.kintmin.domain.chord_studio.model.TuneForm
@@ -462,7 +464,59 @@ class ChordStudioViewModelTest {
     }
 
     @Test
-    fun `길이를 바꾸면 그 화음만 길어지고, 만들던 곡에 다른 소리가 있으면 뒤를 두고 다음 화음과 시간을 나눈다`() = runTest(dispatcher) {
+    fun `높낮이를 고르면 이을 화음을 그쪽으로 들려주고, 끊지 않고 들은 그대로 잇는다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(ChordKind.MAJOR)))
+        viewModel.sendIntent(ChordStudioIntent.OnSelectDirection(SoundDirection.UP))
+        val next = viewModel.uiState.value.nextChords.matching.first()
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickNext(next))
+        viewModel.sendIntent(ChordStudioIntent.OnClickLink(next))
+
+        assertTrue(isSounding)
+        assertEquals(SoundDirection.UP, viewModel.uiState.value.progression?.links?.last()?.direction)
+    }
+
+    @Test
+    fun `이은 화음의 높낮이를 바꾸면 그 화음만 그쪽에 놓고 바로 들려준다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(fourChords))
+        viewModel.sendIntent(ChordStudioIntent.OnSelectLink(1))
+        viewModel.sendIntent(ChordStudioIntent.OnStop)
+
+        viewModel.sendIntent(ChordStudioIntent.OnSelectDirection(SoundDirection.UP))
+
+        assertTrue(isSounding)
+        val expected = fourChords.links.mapIndexed { index, link -> if (index == 1) link.copy(direction = SoundDirection.UP) else link }
+        assertEquals(expected, viewModel.uiState.value.progression?.links)
+    }
+
+    @Test
+    fun `더 높일 데가 없는 화음은 그대로 두고 알린다`() {
+        val viewModel = viewModel()
+        val events = mutableListOf<ChordStudioEvent>()
+        val collecting = CoroutineScope(dispatcher).launch { viewModel.eventFlow.collect { events += it } }
+        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(ChordKind.MAJOR)))
+        viewModel.sendIntent(ChordStudioIntent.OnSelectDirection(SoundDirection.UP))
+        repeat(30) {
+            val next = viewModel.uiState.value.nextChords.matching.firstOrNull() ?: return@repeat
+            viewModel.sendIntent(ChordStudioIntent.OnClickLink(next))
+        }
+        assertEquals(emptyList<LinkedChord>(), viewModel.uiState.value.nextChords.matching)
+        viewModel.sendIntent(ChordStudioIntent.OnSelectDirection(null))
+        viewModel.linkFirst()
+        val before = checkNotNull(viewModel.uiState.value.progression)
+        viewModel.sendIntent(ChordStudioIntent.OnSelectLink(before.links.lastIndex))
+
+        viewModel.sendIntent(ChordStudioIntent.OnSelectDirection(SoundDirection.UP))
+
+        assertEquals(before, viewModel.uiState.value.progression)
+        assertTrue(events.single() is ChordStudioEvent.ShowToast)
+        collecting.cancel()
+    }
+
+    @Test
+    fun `길이를 바꾸면 그 화음만 길어지고, 만들던 곡에 다른 소리가 있으면 뒤를 두고 다음 화음과 시간을 나눈다`() {
         fun ChordStudioViewModel.lengthenFirst(): List<Int> {
             sendIntent(ChordStudioIntent.OnStartLinking(fourChords))
             sendIntent(ChordStudioIntent.OnSelectLink(0))
@@ -476,8 +530,11 @@ class ChordStudioViewModelTest {
         listOf(viewModel(), empty).forEach { assertEquals(listOf(halves[0] + 1) + halves.drop(1), it.lengthenFirst()) }
         assertEquals(listOf(halves[0] + 1, halves[1] - 1) + halves.drop(2), withSound.lengthenFirst())
 
+        val events = mutableListOf<ChordStudioEvent>()
+        val collecting = CoroutineScope(dispatcher).launch { withSound.eventFlow.collect { events += it } }
         withSound.sendIntent(ChordStudioIntent.OnLengthenLink(halves = 1))
-        assertTrue(withSound.eventFlow.first() is ChordStudioEvent.ShowToast)
+        assertTrue(events.single() is ChordStudioEvent.ShowToast)
+        collecting.cancel()
     }
 
     @Test

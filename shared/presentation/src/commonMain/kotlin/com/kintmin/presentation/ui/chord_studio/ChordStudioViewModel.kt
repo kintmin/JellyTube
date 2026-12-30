@@ -11,6 +11,7 @@ import com.kintmin.domain.chord_studio.model.ChordSection
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.SongPartKind
 import com.kintmin.domain.chord_studio.model.SongTheme
+import com.kintmin.domain.chord_studio.model.SoundDirection
 import com.kintmin.domain.chord_studio.model.ThemeFlow
 import com.kintmin.domain.chord_studio.model.Tune
 import com.kintmin.domain.chord_studio.model.TuneForm
@@ -23,6 +24,7 @@ import com.kintmin.domain.chord_studio.rule.firstBetween
 import com.kintmin.domain.chord_studio.rule.hasMelody
 import com.kintmin.domain.chord_studio.rule.hasRoom
 import com.kintmin.domain.chord_studio.rule.hasSoundAhead
+import com.kintmin.domain.chord_studio.rule.heading
 import com.kintmin.domain.chord_studio.rule.lengthening
 import com.kintmin.domain.chord_studio.rule.moving
 import com.kintmin.domain.chord_studio.rule.movingSkeleton
@@ -212,11 +214,12 @@ class ChordStudioViewModel(
 
             is ChordStudioIntent.OnClickLink ->
                 if (_uiState.value.selectedLink != null) {
-                    editLink { index -> replacing(index, intent.next.chord) to index }
+                    editLink { index -> replacing(index, intent.next.chord, intent.next.direction) to index }
                 } else {
                     linkAtEnd { it + intent.next }
                 }
 
+            is ChordStudioIntent.OnSelectDirection -> selectDirection(intent.direction)
             is ChordStudioIntent.OnSelectLinkingUnit -> changeSamples { it.copy(chosenUnit = intent.unit) }
             is ChordStudioIntent.OnLinkPhrase -> linkAtEnd { it + intent.phrase }
 
@@ -513,6 +516,17 @@ class ChordStudioViewModel(
             if (_uiState.value.varied != _uiState.value.sounding?.sample) playSelectedLink()
         } else if (refusal != null) {
             eventChannel.trySend(ChordStudioEvent.ShowToast(refusal))
+        }
+    }
+
+    private fun selectDirection(direction: SoundDirection?) {
+        val state = _uiState.value
+        if (state.selectedLink == null) return changeSamples { it.copy(nextDirection = direction) }
+        val varied = state.varied ?: return
+        val refusal = if (direction == SoundDirection.UP) "이 화음은 더 높일 수 없습니다." else "이 화음은 더 낮출 수 없습니다."
+        editLink(refusal) { index ->
+            val hasRoom = direction == null || listOf(links[index]).heading(direction, varied, index, state.placement).isNotEmpty()
+            if (hasRoom) replacing(index, chords[index], direction) to index else null
         }
     }
 

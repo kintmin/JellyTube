@@ -13,6 +13,7 @@ import com.kintmin.domain.chord_studio.model.ChordTempo
 import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.SongForm
 import com.kintmin.domain.chord_studio.model.SongTheme
+import com.kintmin.domain.chord_studio.model.SoundDirection
 import com.kintmin.domain.chord_studio.model.ThemeFlow
 import com.kintmin.domain.chord_studio.model.Tune
 import com.kintmin.domain.chord_studio.model.TuneContour
@@ -81,6 +82,9 @@ sealed interface ChordStudioIntent {
     /** [next] 를 고르는 자리에 놓았다 치고 들려준다. */
     data class OnClickNext(val next: LinkedChord) : ChordStudioIntent
     data class OnClickLink(val next: LinkedChord) : ChordStudioIntent, ThrottledIntent
+
+    /** 지금 고르는 화음을 앞 화음보다 높이거나 낮춘다. null 이면 앱에 맡긴다. */
+    data class OnSelectDirection(val direction: SoundDirection?) : ChordStudioIntent
     data class OnSelectLinkingUnit(val unit: ChordStudioUiState.LinkingUnit) : ChordStudioIntent
 
     /** [phrase] 를 맨 뒤에 이었다 치고 들려준다. */

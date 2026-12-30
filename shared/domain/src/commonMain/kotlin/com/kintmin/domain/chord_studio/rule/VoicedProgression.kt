@@ -137,9 +137,12 @@ internal fun voicedProgressionOf(
     fun placed(progression: ChordProgression): VoicedProgression {
         val home = progression.home
         return progressionOf(home.tonic.pitchClass, home.pitchClasses) { voicer ->
-            val before = progression.preceding.mapIndexed { index, chord -> index to chord }
+            val before = progression.preceding.mapIndexed(::ChordInSlot)
             val sources = progression.sources
-            val chords = sources.map { before.size + it.slot to progression.chords[it.link] }
+            val chords = sources.map { source ->
+                val link = progression.links[source.link]
+                ChordInSlot(before.size + source.slot, link.chord, link.direction)
+            }
             voicer.place(before + chords).drop(before.size).zip(sources) { keys, source ->
                 val chord = progression.chords[source.link]
                 ChordVoices(keys, source, setting.holdTick, tones = chord.pitchClasses, root = chord.root.pitchClass)
@@ -155,6 +158,10 @@ internal fun voicedProgressionOf(
         is ChordSample.Varied -> placed(sample.progression)
     }
 }
+
+/** 맨 윗소리가 가락 구실을 하는가. 가락을 얹었거나 곡에 멜로디가 있으면 화음은 그 아래에서 받치기만 한다. */
+internal fun ChordSample.Varied.hasTopLine(placement: ChordPlacement?): Boolean =
+    tune == null && settingOf(placement, this, variation.pattern, variation.voicing, isUnderTune = false).melodyBottom == null
 
 /** 다시 연 화음은 처음 칠 때 곡에서 따른 것을 지켜야, 바꾸지 않은 화음의 음표가 그대로 남는다. 그새 곡에 멜로디가 늘었을 수 있다. */
 private fun settingOf(

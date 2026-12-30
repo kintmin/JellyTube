@@ -18,6 +18,7 @@ import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.NextChords
 import com.kintmin.domain.chord_studio.model.SongForm
 import com.kintmin.domain.chord_studio.model.SongTheme
+import com.kintmin.domain.chord_studio.model.SoundDirection
 import com.kintmin.domain.chord_studio.model.SungTune
 import com.kintmin.domain.chord_studio.model.ThemeFlow
 import com.kintmin.domain.chord_studio.model.Tune
@@ -27,12 +28,14 @@ import com.kintmin.domain.chord_studio.rule.arrange
 import com.kintmin.domain.chord_studio.rule.arrangedAt
 import com.kintmin.domain.chord_studio.rule.arrangedFor
 import com.kintmin.domain.chord_studio.rule.bestFor
+import com.kintmin.domain.chord_studio.rule.canDirect
 import com.kintmin.domain.chord_studio.rule.continuedBy
 import com.kintmin.domain.chord_studio.rule.flowOf
 import com.kintmin.domain.chord_studio.rule.flowToContinue
 import com.kintmin.domain.chord_studio.rule.harmonize
 import com.kintmin.domain.chord_studio.rule.hasMelody
 import com.kintmin.domain.chord_studio.rule.hasRoom
+import com.kintmin.domain.chord_studio.rule.heading
 import com.kintmin.domain.chord_studio.rule.impression
 import com.kintmin.domain.chord_studio.rule.leadingFeeling
 import com.kintmin.domain.chord_studio.rule.melodyUnder
@@ -91,6 +94,8 @@ data class ChordStudioUiState(
     val selectedLink: Int? = null,
     /** 아직 고르지 않았으면 null 이다. */
     val chosenUnit: LinkingUnit? = null,
+    /** 맨 뒤에 이을 화음을 앞 화음보다 높이거나 낮출 쪽. 앱에 맡기면 null 이다. */
+    val nextDirection: SoundDirection? = null,
     val canUndo: Boolean = false,
     val canRedo: Boolean = false,
     /** 아직 변주를 고르지 않았으면 null 이다. */
@@ -161,16 +166,29 @@ data class ChordStudioUiState(
 
     /** 이어 가는 느낌. 고른 것이 없으면 테마의 느낌을, 테마도 없으면 첫 화음의 느낌을 잇는다. */
     val feelingSoFar: ChordFeeling? = feeling ?: themeSoFar?.feeling ?: soFar?.leadingFeeling
+
+    /** 지금 고르는 화음의 높낮이를 고를 수 있는가. */
+    val canChooseDirection: Boolean by lazy { stage == Stage.LINKING && varied?.canDirect(linkToChoose, placement) == true }
+
+    /** 지금 고르는 화음이 앞 화음에서 움직일 쪽. 앱에 맡기면 null 이다. */
+    val direction: SoundDirection? by lazy {
+        (if (selectedLink == null) nextDirection else progression?.links?.get(selectedLink)?.direction).takeIf { canChooseDirection }
+    }
+
     private val allNextChords: List<LinkedChord> by lazy {
         when {
             soFar == null -> emptyList()
             selectedLink == null -> recommendNextChords(soFar, melody)
             else -> recommendReplacements(soFar, selectedLink, melody)
-        }
+        }.headed()
     }
 
     /** 고른 화음 자리에 놓으면 다음 화음으로 끌고 가는 것. */
-    val approaches: Map<ChordSubstitution, LinkedChord> by lazy { selectedLink?.let { soFar?.approachesAt(it) }.orEmpty() }
+    val approaches: Map<ChordSubstitution, LinkedChord> by lazy {
+        selectedLink?.let { soFar?.approachesAt(it) }.orEmpty()
+            .mapNotNull { (way, link) -> listOf(link).headed().firstOrNull()?.let { way to it } }
+            .toMap()
+    }
 
     /** 고르는 자리에 올 화음. */
     val nextChords: NextChords by lazy {
@@ -288,10 +306,16 @@ data class ChordStudioUiState(
 
     /** [next] 를 고르는 자리에 놓은 것. */
     fun previewOf(next: LinkedChord): ChordSample? =
-        soFar?.let { sampleOf(if (selectedLink == null) it + next else it.replacing(selectedLink, next.chord)) }
+        soFar?.let { sampleOf(if (selectedLink == null) it + next else it.replacing(selectedLink, next.chord, next.direction)) }
 
     /** [phrase] 를 맨 뒤에 이은 것. */
     fun previewOf(phrase: ChordPhrase): ChordSample? = soFar?.let { sampleOf(it + phrase) }
+
+    /** 고른 높낮이대로 놓은 것. 그쪽에 놓을 데가 없는 화음은 뺀다. */
+    private fun List<LinkedChord>.headed(): List<LinkedChord> {
+        val direction = direction
+        return if (direction == null || varied == null) this else heading(direction, varied, linkToChoose, placement)
+    }
 
     /** 고른 뒤와 같은 소리가 나게, 잇거나 이어받을 변주와 멜로디로 들려준다. */
     private fun sampleOf(changed: ChordProgression): ChordSample? =

@@ -90,6 +90,9 @@ internal fun LinkOptionsView(
             countOf = { feeling -> if (isLinkingOneByOne) data.chordCount(feeling) else null },
             onSelect = { sendIntent(ChordStudioIntent.OnSelectFeeling(it)) },
         )
+        if (isLinkingOneByOne && data.canChooseDirection) {
+            DirectionRow(selected = data.direction, onSelect = { sendIntent(ChordStudioIntent.OnSelectDirection(it)) })
+        }
         // 만들던 곡의 앞 화음에 이은 것은 통째로 옮기면 거기서 이어지지 않는다.
         if (selectedLink == null && progression.preceding.isEmpty()) {
             PreselectedOptionRow(

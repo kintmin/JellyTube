@@ -7,6 +7,7 @@ import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordStyle
 import com.kintmin.domain.chord_studio.model.ChordTempo
+import com.kintmin.domain.chord_studio.model.SoundDirection
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.BassMotion
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.LinkingUnit
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
@@ -21,6 +22,19 @@ internal val LinkingUnit.label: String
     get() = when (this) {
         LinkingUnit.CHORD -> "하나씩"
         LinkingUnit.PHRASE -> "넷씩"
+    }
+
+internal val SoundDirection?.label: String
+    get() = when (this) {
+        null -> "알아서"
+        SoundDirection.UP -> "위로"
+        SoundDirection.DOWN -> "아래로"
+    }
+
+internal val SoundDirection.noRoomText: String
+    get() = when (this) {
+        SoundDirection.UP -> "여기서 더 높일 수 있는 화음이 없습니다."
+        SoundDirection.DOWN -> "여기서 더 낮출 수 있는 화음이 없습니다."
     }
 
 internal val BassMotion.label: String

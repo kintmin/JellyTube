@@ -9,6 +9,7 @@ import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.PhraseGoal
 import com.kintmin.domain.chord_studio.model.SongPartKind
 import com.kintmin.domain.chord_studio.model.SongTheme
+import com.kintmin.domain.chord_studio.model.SoundDirection
 import com.kintmin.domain.chord_studio.model.ThemeFlow
 import com.kintmin.domain.chord_studio.rule.chordPlacementAt
 import com.kintmin.domain.chord_studio.rule.harmonize
@@ -173,11 +174,24 @@ class ChordStudioUiStateTest {
     fun `느낌마다 보이는 수는 그것을 골랐을 때 고를 화음 수와 같다`() {
         fun countOf(state: ChordStudioUiState) = if (state.soFar == null) state.chords.size else state.nextChords.matching.size
         val replacing = linkingDream.copy(progression = SongTheme.NIGHT_DRIVE.flows.first().progression, selectedLink = 2)
-        listOf(ChordStudioUiState(), linkingDream, afterDream, replacing).forEach { state ->
+        val raising = linkingDream.copy(nextDirection = SoundDirection.UP)
+        listOf(ChordStudioUiState(), linkingDream, raising, afterDream, replacing).forEach { state ->
             ChordFeeling.entries.forEach { feeling ->
                 assertEquals("$feeling", countOf(state.copy(feeling = feeling)), state.chordCount(feeling))
             }
         }
+    }
+
+    @Test
+    fun `다음 화음의 높낮이는 이은 화음을 고르는 동안 따르지 않고, 거기서는 그 화음에 고른 것을 보인다`() {
+        val flow = SongTheme.NIGHT_DRIVE.flows.first().progression
+        val raised = flow.copy(links = flow.links.mapIndexed { index, link -> if (index == 1) link.copy(direction = SoundDirection.UP) else link })
+        val state = linkingDream.copy(progression = raised, nextDirection = SoundDirection.DOWN)
+
+        assertEquals(SoundDirection.DOWN, state.direction)
+        assertEquals(listOf(null, SoundDirection.UP, null), (0..2).map { state.copy(selectedLink = it).direction })
+        assertTrue(state.nextChords.matching.isNotEmpty() && state.nextChords.matching.all { it.direction == SoundDirection.DOWN })
+        assertTrue(state.copy(selectedLink = 1).run { nextChords.matching + approaches.values }.all { it.direction == SoundDirection.UP })
     }
 
     private val fromChord = ChordStudioUiState(startingPoint = StartingPoint.CHORD)

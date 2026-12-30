@@ -21,6 +21,7 @@ import com.kintmin.presentation.ui.chord_studio.text.chordsLabel
 import com.kintmin.presentation.ui.chord_studio.text.inheritedFeelingText
 import com.kintmin.presentation.ui.chord_studio.text.label
 import com.kintmin.presentation.ui.chord_studio.text.listeningText
+import com.kintmin.presentation.ui.chord_studio.text.noRoomText
 import com.kintmin.presentation.ui.chord_studio.text.progression
 import com.kintmin.presentation.ui.chord_studio.text.term
 import com.kintmin.presentation.ui.chord_studio.text.text
@@ -45,7 +46,7 @@ internal fun LazyListScope.nextChordItems(
                 feeling == null -> "$last 다음에 올 화음"
                 else -> "${feeling.label} 느낌으로 이어 가기"
             },
-            description = data.nextsDescription,
+            description = data.direction?.noRoomText?.takeIf { matching.isEmpty() } ?: data.nextsDescription,
             showDivider = hasOptionsAbove || data.approaches.isNotEmpty(),
         )
     }

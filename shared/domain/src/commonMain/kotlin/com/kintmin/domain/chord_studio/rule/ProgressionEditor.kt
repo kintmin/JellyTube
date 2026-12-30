@@ -3,17 +3,22 @@ package com.kintmin.domain.chord_studio.rule
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.LinkedChord.Companion.HALVES_IN_SLOT
+import com.kintmin.domain.chord_studio.model.SoundDirection
 import com.kintmin.musictheory.Chord
 
-/** [index] 번째 화음을 [chord] 로 바꾼 것. */
-fun ChordProgression.replacing(index: Int, chord: Chord): ChordProgression = editedTo(links.changing(index) { it.copy(chord = chord) })
+/** [index] 번째 화음을 [chord] 로 바꾸고 [direction] 쪽에 놓은 것. */
+fun ChordProgression.replacing(
+    index: Int,
+    chord: Chord,
+    direction: SoundDirection? = links[index].direction,
+): ChordProgression = editedTo(links.changing(index) { it.copy(chord = chord, direction = direction) })
 
 /** [index] 번째 화음을 둘로 나눈 것. 뒤의 것을 바꾸면 화음을 하나 끼운 것이 된다. 더 나눌 수 없으면 null 이다. */
 fun ChordProgression.splitting(index: Int): ChordProgression? {
     val link = links[index]
     val halves = link.halves / 2
     if (halves == 0) return null
-    val parts = listOf(link.copy(halves = link.halves - halves), link.copy(halves = halves))
+    val parts = listOf(link.copy(halves = link.halves - halves), link.copy(halves = halves, direction = null))
     return editedTo(links.take(index) + parts + links.drop(index + 1))
 }
 

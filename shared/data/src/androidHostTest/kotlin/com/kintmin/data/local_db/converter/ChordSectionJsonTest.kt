@@ -19,6 +19,7 @@ import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.OpeningBar
 import com.kintmin.domain.chord_studio.model.ScaleChange
 import com.kintmin.domain.chord_studio.model.SongTheme
+import com.kintmin.domain.chord_studio.model.SoundDirection
 import com.kintmin.domain.chord_studio.model.Tune
 import com.kintmin.domain.chord_studio.model.TuneContour
 import com.kintmin.domain.chord_studio.model.TuneForm
@@ -122,7 +123,8 @@ class ChordSectionJsonTest {
 
     @Test
     fun `곡에 붙인 화음의 흐름을 그대로 되읽는다`() {
-        val sections = listOf(full, plain, plain.copy(song = plain.song.copy(variation = ChordVariation())))
+        val raised = full.song.progression.run { copy(links = links.map { it.copy(direction = SoundDirection.UP) }) }
+        val sections = listOf(full, plain, plain.copy(song = plain.song.copy(variation = ChordVariation(), progression = raised)))
         val score = MelodyScore(layers = List(2) { MelodyNoteLayer(MelodyInstrument.LEAD) }, chordSections = sections)
 
         assertEquals(score, MelodyScoreJson.decode(MelodyScoreJson.encode(score)))
@@ -200,6 +202,7 @@ class ChordSectionJsonTest {
             TWELVE_TONE_ROW TOTAL_SERIALISM ALEATORIC STOCHASTIC CELLULAR_AUTOMATON AMBIENT HARMONIC_SERIES QUARTER_TONES
             TINTINNABULI""",
         ChordTempo.entries to "SLOW RELAXED MODERATE FAST VERY_FAST",
+        SoundDirection.entries to "UP DOWN",
         ChordDynamics.entries to "SOFT NORMAL LOUD",
         TuneRhythm.entries to "LONG SIGH TALK BOUNCE PUSH RUN FANFARE SPARSE SNEAK DOTTED",
         TuneContour.entries to "ARCH FALL RISE WAVE STAY SOAR",
