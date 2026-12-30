@@ -62,18 +62,18 @@ fun ChordProgression.lengthening(index: Int, halves: Int, keepsRest: Boolean): C
     return if (changed.all { it.halves > 0 }) copy(returns = returnsAfterMoving(changed)).editedTo(changed) else null
 }
 
-/** 길이만 바뀐 [moved] 에서 곡의 처음으로 돌아가는 칸. 밀리거나 당겨져도 돌아가던 화음에서 돌아간다. */
+/** 길이만 바뀐 [moved] 에서 곡의 처음으로 돌아가는 때. 밀리거나 당겨져도 돌아가던 화음에서 돌아간다. */
 private fun ChordProgression.returnsAfterMoving(moved: List<LinkedChord>): Set<Int> {
     val (starts, movedStarts) = listOf(links, moved).map { it.runningFold(0) { start, link -> start + link.halves } }
-    return returns.map { slot ->
-        val index = starts.indexOfLast { it <= slot * HALVES_IN_SLOT }
-        (movedStarts[index] + 1) / HALVES_IN_SLOT
+    return returns.map { half ->
+        val index = starts.indexOfLast { it <= half }
+        movedStarts[index] + minOf(half - starts[index], moved[index].halves - 1)
     }.toSet()
 }
 
 /** 조를 붙박지 않으면 첫 화음을 바꿀 때 으뜸음까지 바뀌어, 고른 멜로디가 통째로 옮겨진다. */
 private fun ChordProgression.editedTo(links: List<LinkedChord>): ChordProgression = copy(links = links, tonality = home)
-    .run { copy(returns = returns.filter { it < slotCount }.toSet()) }
+    .run { copy(returns = returns.filter { it < halves }.toSet()) }
     .withMoves()
 
 private fun List<LinkedChord>.lengthening(index: Int, by: Int): List<LinkedChord> =

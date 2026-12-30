@@ -7,15 +7,23 @@ private class SharedSlot(val startTick: Int, val middle: Int, val endTick: Int, 
 
 /**
  * 치는 방식은 저마다 칸을 통째로 채운다. 그래서 두 화음이 나눠 쓰는 칸은 앞 화음으로만 친 것과 뒤 화음으로만 친 것을 가운데에서
- * 잇고, 반 칸뿐인 끝 화음은 가운데에서 그치게 한다.
+ * 잇고, 반 칸뿐인 끝 화음은 울릴 때마다 가운데에서 그치게 한다. 거꾸로 치거나 되풀이하면 끝 화음 뒤에도 다른 화음이 온다.
  */
 internal fun VoicedProgression.playSharing(play: VoicedProgression.() -> Phrase): Phrase {
     val phrase = playSpliced(play)
-    val last = phrase.chords.last()
-    if (!last.chord.source.endsHalfway) return phrase
-    val end = last.startTick + middleOf(phrase.endTick - last.startTick)
-    fun List<MelodyNote>.untilEnd() = mapNotNull { if (it.endTick <= end) it else it.between(it.startTick, end - RELEASE) }
-    return Phrase(phrase.bass.untilEnd(), phrase.upper.untilEnd(), phrase.chords, end, phrase.lead)
+    val ends = phrase.chords.drop(1).map { it.startTick } + phrase.endTick
+    return phrase.chords.zip(ends).filter { (cue, _) -> cue.chord.source.endsHalfway }
+        .foldRight(phrase) { (cue, end), rest -> rest.without(cue.startTick + middleOf(end - cue.startTick), end) }
+}
+
+/** [from] 부터 [until] 까지 덜어 내고 뒤를 당긴 것. */
+private fun Phrase.without(from: Int, until: Int): Phrase {
+    fun pulled(tick: Int) = if (tick < until) tick else tick - (until - from)
+    fun List<MelodyNote>.without() = mapNotNull { note ->
+        val isUntouched = note.startTick >= until || note.endTick <= from
+        if (isUntouched) note.copy(startTick = pulled(note.startTick)) else note.between(note.startTick, from - RELEASE)
+    }
+    return Phrase(bass.without(), upper.without(), chords.map { VoicedCue(pulled(it.startTick), it.chord) }, pulled(endTick), lead)
 }
 
 private fun VoicedProgression.playSpliced(play: VoicedProgression.() -> Phrase): Phrase {

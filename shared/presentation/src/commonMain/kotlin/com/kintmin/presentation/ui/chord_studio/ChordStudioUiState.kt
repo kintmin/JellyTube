@@ -253,7 +253,7 @@ data class ChordStudioUiState(
     val made: ChordSample? get() = if (stage == Stage.ARRANGING) arranged else varied
 
     /** 저장하거나 붙이지 않고 나가면 사라질 것이 있다. 고른 그대로면 다시 고르면 된다. */
-    val isDirty: Boolean get() = varied != started
+    val isDirty: Boolean get() = varied != started || songForm != SongForm.VERSE_CHORUS || chosenContrast != null
 
     val sung: SungTune? by lazy { varied?.let { singTune(it, placement) } }
 

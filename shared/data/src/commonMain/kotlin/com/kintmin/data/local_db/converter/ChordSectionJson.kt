@@ -43,7 +43,10 @@ private data class ChordSectionJson(
     /** 붙일 때 이미 울리고 있던 앞 화음. */
     val preceding: List<ChordJson>,
     val tonality: TonalityJson? = null,
+    /** 칸으로 센다. */
     val returns: Set<Int> = emptySet(),
+    /** 반 칸으로 센 [returns]. 칸의 가운데에서 돌아가는 것이 있을 때만 있다. */
+    val returnHalves: Set<Int>? = null,
     val variation: VariationJson,
     val tune: TuneJson? = null,
     val theme: SongTheme? = null,
@@ -132,7 +135,8 @@ internal fun ChordSection.toJson(): JsonElement = chordSectionFormat.encodeToJso
         links = song.progression.links.map { LinkJson(it.chord.toJson(), it.halves, it.direction, it.stretch) },
         preceding = song.progression.preceding.map { it.toJson() },
         tonality = song.progression.tonality?.let { TonalityJson(it.tonic.toJson(), it.scale) },
-        returns = song.progression.returns,
+        returns = song.progression.returnSlots,
+        returnHalves = song.progression.returns.takeIf { halves -> halves.any { it % LinkedChord.HALVES_IN_SLOT != 0 } },
         variation = song.variation.toJson(),
         tune = song.tune?.toJson(),
         theme = song.theme,
@@ -152,7 +156,7 @@ internal fun JsonElement.toChordSection(): ChordSection {
                 links = json.links.map { LinkedChord(it.chord.toChord(), move = null, it.halves, it.direction, it.stretch) },
                 preceding = json.preceding.map { it.toChord() },
                 tonality = json.tonality?.let { Tonality(it.tonic.toPitchName(), it.scale) },
-                returns = json.returns,
+                returns = json.returnHalves ?: json.returns.map { it * LinkedChord.HALVES_IN_SLOT }.toSet(),
             ).withMoves(),
             variation = json.variation.toVariation(),
             tune = json.tune?.toTune(),

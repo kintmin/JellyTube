@@ -163,6 +163,8 @@ internal class ChordVoicer(private val voicing: ChordVoicing, val scale: Set<Int
             DIRECTED_TOP_KEYS.filter { it in chord }.sortedBy { abs(it - top) }.asSequence()
                 .filter { direction.leads(top, it) }
                 .map { innerOf(chord, bass, it, after) + it }
+                // 낮은 데는 자리가 모자라 속소리가 맨 윗소리를 넘어가기도 한다. 그러면 낮추려던 화음이 높아진다.
+                .filter { it.max() == it.last() }
         } else {
             chord.shape.waysOver(bass).sortedBy { abs(it.last() - top) }.asSequence().filter { direction.leads(top, it.last()) }
         }

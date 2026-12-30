@@ -294,7 +294,8 @@ class TuneComposerTest {
 
     /** 이 테마로 [chords] 를 다 친 뒤 곡의 처음으로 돌아가 한 번 더 치는 것. */
     private fun ThemeFlow.playingTwice(chords: List<Chord>): ChordSample.Varied {
-        val twice = progressionOf(chords + chords, tonality = progression.tonality).copy(returns = setOf(chords.size))
+        val once = progressionOf(chords, tonality = progression.tonality)
+        val twice = progressionOf(chords + chords, tonality = progression.tonality).copy(returns = setOf(once.links.sumOf { it.halves }))
         return theme.songOver(progression, placement = null).copy(progression = twice)
     }
 

@@ -185,7 +185,7 @@ private fun VoicedProgression.phraseIn(variation: ChordVariation): Phrase {
     val pattern = variation.pattern
     val phrase = when (pattern) {
         in SERIAL_PATTERNS -> play(pattern)
-        ChordPattern.BLOCK -> playSharing { play(pattern) }.sustained()
+        ChordPattern.BLOCK -> playSharing { play(pattern) }.let { if (isBySlot) it else it.sustained() }
         else -> playSharing { play(pattern) }
     }
     val line = variation.bassLine?.takeIf { pattern.hasBass } ?: return phrase

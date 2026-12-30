@@ -7,6 +7,7 @@ import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.ChordVariation
 import com.kintmin.domain.chord_studio.model.PhraseGoal
+import com.kintmin.domain.chord_studio.model.SongForm
 import com.kintmin.domain.chord_studio.model.SongPartKind
 import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.chord_studio.model.SoundDirection
@@ -278,6 +279,22 @@ class ChordStudioUiStateTest {
     fun `다시 연 화음은 붙인 것과 다를 때만 반영할 것이 있다`() {
         assertFalse(reopened.isDirty)
         assertTrue(reopened.copy(progression = reopened.progression?.removing(1)).isDirty)
+    }
+
+    @Test
+    fun `한 곡으로 펼칠 모양이나 벗어날 흐름만 바꿔도 나가면 잃을 것이 있다`() {
+        val song = ChordStudioUiState().songOf(SongTheme.RAINY_WINDOW)
+        val state = ChordStudioUiState(
+            stage = Stage.ARRANGING,
+            theme = song.theme,
+            progression = song.progression,
+            variation = song.variation,
+            tune = song.tune,
+        ).run { copy(started = varied) }
+
+        assertFalse(state.isDirty)
+        assertTrue(state.copy(songForm = SongForm.RONDO).isDirty)
+        assertTrue(state.copy(chosenContrast = state.contrasts.last().flow).isDirty)
     }
 
     @Test

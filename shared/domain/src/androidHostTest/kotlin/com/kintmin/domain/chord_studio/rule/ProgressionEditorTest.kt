@@ -99,12 +99,27 @@ class ProgressionEditorTest {
 
     @Test
     fun `앞 화음이 길어지거나 짧아져도 곡의 처음으로 돌아가던 화음에서 돌아간다`() = flows.forEach { flow ->
-        val returned = flow.copy(links = flow.links + flow.links.take(2), returns = setOf(flow.links.size))
+        val returned = flow.copy(links = flow.links + flow.links.take(2), returns = setOf(flow.length))
         listOf(listOf(-1), listOf(1), listOf(1, 1), listOf(1, 1, 1), listOf(1, 1, -1)).forEach { steps ->
             val moved = steps.fold(returned) { it, halves -> checkNotNull(it.lengthening(0, halves, keepsRest = false)) }
 
             val returning = voicedProgressionOf(ChordSample.Linked(moved)).chords.filter { it.source.isReturn }.map { it.source.link }
             assertEquals("$steps", listOf(flow.links.size), returning)
+        }
+    }
+
+    /** 처음의 화음이 반 칸짜리라, 앞이 반 칸 밀리면 돌아가는 화음이 칸의 뒤 절반에만 든다. */
+    @Test
+    fun `돌아가는 화음이 칸의 가운데로 밀려도 길이를 되돌리면 제자리에서 돌아간다`() = flows.forEach { flow ->
+        val opening = flow.copy(links = flow.links.mapIndexed { index, link -> if (index == 0) link.copy(halves = 1) else link })
+        val returned = opening.copy(links = opening.links + opening.links, returns = setOf(opening.length))
+        opening.links.indices.forEach { index ->
+            listOf(1, 2, 3).forEach { halves ->
+                val pushed = checkNotNull(returned.lengthening(index, halves, keepsRest = false))
+
+                assertEquals("$index $halves", setOf(opening.length + halves), pushed.returns)
+                assertEquals("$index $halves", returned.returns, pushed.lengthening(index, -halves, keepsRest = false)?.returns)
+            }
         }
     }
 
@@ -133,7 +148,7 @@ class ProgressionEditorTest {
     @Test
     fun `곡의 처음으로 돌아가는 자리까지 덜어 내면 거기 다시 이은 화음은 돌아간 것이 아니다`() {
         val flow = ThemeFlow.entries.first().progression
-        val returned = flow.copy(links = flow.links + flow.links.take(2), returns = setOf(flow.links.size))
+        val returned = flow.copy(links = flow.links + flow.links.take(2), returns = setOf(flow.length))
 
         val shortened = checkNotNull(returned.removing(returned.links.lastIndex))
         assertEquals(returned.returns, shortened.returns)

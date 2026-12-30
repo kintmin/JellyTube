@@ -171,7 +171,7 @@ class ChordPerformerTest {
         }
 
     @Test
-    fun `줄여 둔 끝 화음은 칸의 가운데에서 그치고, 음을 줄 세우거나 거꾸로 치는 방식이 아니면 그만큼 짧아진다`() = sixChords.forEach { progression ->
+    fun `끝 화음을 줄이면 거꾸로 치거나 되풀이해도 그 화음만 울릴 때마다 짧아지고, 그 뒤가 당겨진다`() = sixChords.forEach { progression ->
         placements.forEach { placement ->
             (ChordPattern.entries - serialPatterns).forEach { pattern ->
                 val (whole, cut) = listOf(progression, progression.cutShort).map {
@@ -179,16 +179,19 @@ class ChordPerformerTest {
                 }
                 val name = "$pattern $progression"
                 val end = cut.score.chordSections.single().lengthTick
-                val lastIndex = progression.links.lastIndex
 
-                assertTrue(name, cut.notes.all { it.endTick <= end })
-                if (whole.cues.last().chordIndex == lastIndex) {
-                    assertTrue(name, end < whole.score.chordSections.single().lengthTick && end > cut.cues.last().startTick)
-                    assertTrue(name, cut.notes.any { it.startTick >= cut.cues.last().startTick })
+                assertEquals(name, whole.cues.map { it.chordIndex }, cut.cues.map { it.chordIndex })
+                whole.lengths.zip(cut.lengths).zip(whole.cues) { (before, after), cue ->
+                    if (cue.chordIndex == progression.links.lastIndex) assertTrue(name, after in 1 until before) else assertEquals(name, before, after)
                 }
+                assertTrue(name, cut.notes.all { it.endTick <= end } && cut.notes.any { it.startTick >= cut.cues.last().startTick })
             }
         }
     }
+
+    /** 화음마다 울리기 시작해 다음 화음으로 넘어갈 때까지. */
+    private val ChordPerformance.lengths: List<Int>
+        get() = (cues.map { it.startTick } + score.chordSections.single().lengthTick).zipWithNext { start, end -> end - start }
 
     @Test
     fun `일곱으로 세는 곡에서는 한 칸을 나눠 쓰는 두 화음도 마디 선에서 바뀐다`() {

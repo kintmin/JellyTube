@@ -75,7 +75,7 @@ class SongContinuerTest {
 
     /** 붙여 둔 [song] 의 뒤에서 화음 [aside] 를 지나 그 곡의 처음으로 돌아가 끝까지 다시 가는 것. */
     private fun ChordPlacement.returningTo(song: ChordSample.Varied, aside: List<LinkedChord> = emptyList()): ChordSample.Varied {
-        val returned = checkNotNull(flowToContinue).copy(links = aside + song.progression.links, returns = setOf(aside.size))
+        val returned = checkNotNull(flowToContinue).copy(links = aside + song.progression.links, returns = setOf(aside.sumOf { it.halves }))
         return checkNotNull(continuedBy(returned.take(4))).copy(progression = returned)
     }
 

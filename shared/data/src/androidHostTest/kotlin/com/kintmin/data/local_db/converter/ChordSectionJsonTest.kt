@@ -41,6 +41,7 @@ import com.kintmin.musictheory.Tonality
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ChordSectionJsonTest {
@@ -59,7 +60,7 @@ class ChordSectionJsonTest {
                 ),
                 preceding = listOf(Chord(PitchName(PitchLetter.E, accidental = -1), ChordKind.QUARTAL)),
                 tonality = Tonality(PitchName(PitchLetter.E), Scale.DORIAN),
-                returns = setOf(1),
+                returns = setOf(2),
             ),
             variation = ChordVariation(
                 change = ScaleChange(Scale.WHOLE_TONE),
@@ -123,11 +124,21 @@ class ChordSectionJsonTest {
 
     @Test
     fun `곡에 붙인 화음의 흐름을 그대로 되읽는다`() {
-        val changed = full.song.progression.run { copy(links = links.map { it.copy(direction = SoundDirection.UP, stretch = -1) }) }
+        val changed = full.song.progression.run { copy(links = links.map { it.copy(direction = SoundDirection.UP, stretch = -1) }, returns = setOf(2, 3)) }
         val sections = listOf(full, plain, plain.copy(song = plain.song.copy(variation = ChordVariation(), progression = changed)))
         val score = MelodyScore(layers = List(2) { MelodyNoteLayer(MelodyInstrument.LEAD) }, chordSections = sections)
 
         assertEquals(score, MelodyScoreJson.decode(MelodyScoreJson.encode(score)))
+    }
+
+    /** 2.3.0 은 돌아가는 자리를 칸으로 읽는다. */
+    @Test
+    fun `칸의 가운데에서 돌아가면 옛 앱이 읽을 칸을 함께 적는다`() {
+        val returning = plain.copy(song = plain.song.copy(progression = plain.song.progression.copy(returns = setOf(3))))
+
+        val encoded = MelodyScoreJson.encode(MelodyScore(layers = emptyList(), chordSections = listOf(returning)))
+
+        assertTrue(encoded, "\"returns\":[2]" in encoded)
     }
 
     @Test

@@ -15,6 +15,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
+import kotlin.random.Random
 
 class ChordDirectorTest {
 
@@ -143,6 +144,25 @@ class ChordDirectorTest {
         val tops = voicedProgressionOf(song).chords.map { it.keys.upper.last() }
 
         assertTrue("$direction $tops", tops.size > 4 && tops.zipWithNext().all { (from, to) -> from == to || direction.leads(from, to) })
+    }
+
+    /** 거듭 낮추면 속소리를 놓을 자리가 모자라, 속소리가 맨 윗소리를 넘어가기 쉽다. */
+    @Test
+    fun `어떤 화음으로 거듭 이어 가든 권하는 화음은 모두 고른 쪽으로 간다`() {
+        val random = Random(seed = 1)
+        SoundDirection.entries.forEach { direction ->
+            PitchName.COMMON.forEach { root ->
+                val kind = listOf(ChordKind.MAJOR, ChordKind.MINOR_7, ChordKind.DOMINANT_7).random(random)
+                generateSequence(songOf(ChordProgression(Chord(root, kind)))) { song ->
+                    val nexts = song.nexts(direction)
+                    nexts.shuffled(random).take(12).forEach { next ->
+                        val (last, added) = song.keysWith(next).takeLast(2).map { it.upper.last() }
+                        assertTrue("$direction $last $added $next ${song.progression}", last == added || direction.leads(last, added))
+                    }
+                    nexts.randomOrNull(random)?.let { song.copy(progression = song.progression + it) }
+                }.take(8).last()
+            }
+        }
     }
 
     @Test

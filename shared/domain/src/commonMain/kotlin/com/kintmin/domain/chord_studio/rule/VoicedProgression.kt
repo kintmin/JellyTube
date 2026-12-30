@@ -109,7 +109,8 @@ internal class NoteWriter(private val offset: Int) {
 
 /**
  * [placement] 에 붙일 것이면 그 곡의 박자로, 거기 있는 멜로디 아래에 놓는다. 가락을 얹을 것이면 어떤 가락이든 같은 자리에 놓는다.
- * 가락을 고칠 때마다 화음이 달라지면 무엇을 고쳤는지 들리지 않는다.
+ * 가락을 고칠 때마다 화음이 달라지면 무엇을 고쳤는지 들리지 않는다. [isBySlot] 이면 2.3.0 처럼 여러 칸에 걸친 화음을 칸마다 따로 놓고
+ * 다시 친다.
  */
 internal fun voicedProgressionOf(
     sample: ChordSample.Passage,
@@ -117,6 +118,7 @@ internal fun voicedProgressionOf(
     random: Random = Random,
     isUnderTune: Boolean = (sample as? ChordSample.Varied)?.tune != null,
     pattern: ChordPattern = (sample as? ChordSample.Varied)?.variation?.pattern ?: ChordPattern.BLOCK,
+    isBySlot: Boolean = false,
 ): VoicedProgression {
     val varied = sample as? ChordSample.Varied
     val voicing = varied?.variation?.voicing ?: ChordVoicing.CLOSE
@@ -124,7 +126,7 @@ internal fun voicedProgressionOf(
 
     fun progressionOf(tonic: Int, scale: Set<Int>, place: (ChordVoicer) -> List<ChordVoices>): VoicedProgression {
         val voicer = ChordVoicer(voicing, scale, melodyBottom = setting.melodyBottom ?: TUNE_BOTTOM.takeIf { isUnderTune })
-        return VoicedProgression(place(voicer), tonic, voicer, random, setting, tune = varied?.movedTune)
+        return VoicedProgression(place(voicer), tonic, voicer, random, setting, tune = varied?.movedTune, isBySlot = isBySlot)
     }
 
     fun shaped(chords: List<List<Int>>): VoicedProgression {
@@ -139,10 +141,17 @@ internal fun voicedProgressionOf(
     fun placed(progression: ChordProgression): VoicedProgression {
         val home = progression.home
         return progressionOf(home.tonic.pitchClass, home.pitchClasses) { voicer ->
-            val keys = voicer.place(progression.chordsInSlots).drop(progression.preceding.size)
-            progression.sources.map { source ->
+            val sources = progression.sources
+            val chords = progression.chordsInSlots
+            val before = progression.preceding.size
+            val keys = if (isBySlot) {
+                voicer.place(chords.take(before) + sources.map { ChordInSlot(before + it.slot, progression.chords[it.link]) }).drop(before)
+            } else {
+                voicer.place(chords).drop(before).let { placed -> sources.map { placed[it.link] } }
+            }
+            sources.zip(keys) { source, voiced ->
                 val chord = progression.chords[source.link]
-                ChordVoices(keys[source.link], source, setting.holdTick, tones = chord.pitchClasses, root = chord.root.pitchClass)
+                ChordVoices(voiced, source, setting.holdTick, tones = chord.pitchClasses, root = chord.root.pitchClass)
             }
         }
     }
@@ -209,7 +218,7 @@ private val ChordProgression.sources: List<ChordSource>
                 ChordSource(
                     link, slot,
                     isLater = half > 0,
-                    isReturn = half == 0 && slot in returns,
+                    isReturn = half == 0 && slot in returnSlots,
                     endsHalfway = halves.size < LinkedChord.HALVES_IN_SLOT,
                 )
             }
@@ -228,6 +237,7 @@ internal class VoicedProgression(
     val scale: Set<Int> = voicer.scale,
     val tune: Tune? = null,
     private val following: List<ChordVoices> = chords,
+    val isBySlot: Boolean = false,
 ) {
 
     val beatsPerBar: Int = setting.beatsPerBar
@@ -246,7 +256,7 @@ internal class VoicedProgression(
     fun isStrong(tick: Int): Boolean = strongBeats.any { it.start == tick }
 
     fun withChords(chords: List<ChordVoices>, scale: Set<Int> = this.scale, following: List<ChordVoices> = chords) =
-        VoicedProgression(chords, tonic, voicer, random, setting, scale, tune, following)
+        VoicedProgression(chords, tonic, voicer, random, setting, scale, tune, following, isBySlot)
 
     /** [index] 번째 화음 바로 뒤에 울리는 화음. */
     fun nextOf(index: Int): ChordVoices? = following.getOrNull(index + 1)
@@ -263,7 +273,7 @@ internal class VoicedProgression(
 
     /** 이 화음으로 넘어가느라 바로 앞에 끼우는 화음. */
     fun ChordVoices.approachedBy(keys: VoicedKeys, length: Int, tones: Set<Int> = keys.pitchClasses) =
-        ChordVoices(keys, source.copy(isApproach = true, isReturn = false), length, tones)
+        ChordVoices(keys, source.copy(isApproach = true, isReturn = false, endsHalfway = false), length, tones)
 
     /** 윗소리에서 고른 [count] 개. 모자라면 멜로디 아래까지 위로, 그다음 베이스까지 아래로 잇는다. */
     fun ChordVoices.tones(count: Int, highest: Int = HIGHEST_KEY): List<Int> {
