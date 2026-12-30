@@ -6,7 +6,6 @@ import com.kintmin.domain.ear_training.model.PitchTest
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 import kotlin.random.Random
 
-/** 열두 음을 한 번씩 낸다. */
 const val ABSOLUTE_PITCH_QUESTION_COUNT = SEMITONES_PER_OCTAVE
 
 /** 연구들이 절대 음감으로 가른 기준의 평균 77% 를 넘고, 절대 음감이 있는 사람들의 평균 86% 에 가까운 수. */
