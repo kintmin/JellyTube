@@ -46,6 +46,35 @@ REAPER 에서 쓰려고 직접 만든 악기를 앱으로 옮겼다. 그 악기�
 | 건반마다 소리가 잦아드는 빠르기와 배음이 정수배에서 벗어난 정도, 음색 | [아이오와대학교의 스타인웨이 B 녹음](https://theremin.music.uiowa.edu/MISpiano.html) |
 | 공명의 크기와 길이 | [알토대학교의 페달 비교 녹음](https://research.spa.aalto.fi/publications/papers/dafx08-pedal/) |
 
+## 베이스 기타
+
+줄을 뜯는 것부터 계산한다. 실제 베이스 한 대의 다섯 음에 맞췄다.
+
+| 앱이 기대는 것 | 출처 |
+|---|---|
+| 배음이 높을수록 그만큼 빨리 잦아드는 것 | Fleischer (2000). *Dead Spots of Electric Basses, II. Diagnosis*. Beiträge zur Vibro- und Psychoakustik 1/00. [본문](https://www.unibw.de/lrt4/veroeffentlichungen/2000_1_basses-_ii-diagnosis.pdf/@@download/file/2000_1_Basses._II.%20Diagnosis.pdf) |
+| 줄이 뻣뻣해 높은 배음이 정수배보다 조금씩 높아지는 것 | Kemp (2020). On inharmonicity in bass guitar strings with application to tapered and lumped constructions. *SN Applied Sciences* 2. [본문](https://link.springer.com/article/10.1007/s42452-020-2391-2) |
+| 뜯는 자리에 따라 빠지는 배음 | Kramer, Abeßer, Dittmar, Schuller (2012). A digital waveguide model of the electric bass guitar including different playing techniques. *ICASSP 2012*, 353–356. **(초록)** [기록](https://publica.fraunhofer.de/handle/publica/378203) |
+| 픽업의 자리와 울림에 따라 달라지는 음색 | Paiva, Pakarinen, Välimäki (2012). Acoustics and Modeling of Pickups. *Journal of the Audio Engineering Society* 60(10), 768–782. **(초록)** [기록](https://aes2.org/publications/elibrary-page/?id=16551) |
+| 음마다의 음색과 잦아드는 빠르기, 세게 뜯으면 처음에 30센트쯤 높은 것 | [Karoryfer Fashionbass](https://github.com/sfzinstruments/karoryfer.fashionbass) 의 녹음(CC0) |
+
+## 킥과 스네어
+
+북의 막은 잦아드는 사인파를 더해 내고, 칠 때마다 달라지는 소리만 잡음으로 낸다.
+
+| 앱이 기대는 것 | 출처 |
+|---|---|
+| 북의 소리를 잦아드는 사인파의 합으로 내는 것. 이렇게 만든 큰북 소리를 31명이 가려낸 비율이 51% 였다 | Fletcher, Bassett (1978). Some experiments with the bass drum. *Journal of the Acoustical Society of America* 64(6), 1570–1576. [본문](https://physics.byu.edu/docs/publication/1492) |
+| 사인파와 잡음, 치는 순간으로 나눠 만드는 것 | Shier 등 (2023). Differentiable Modelling of Percussive Audio with Transient and Spectral Synthesis. [본문](https://arxiv.org/abs/2309.06649) |
+| 세게 치면 처음에 높았다가 내려오는 것 | Marogna, Avanzini, Bank (2010). Energy Based Synthesis of Tension Modulation in Membranes. *DAFx-10*. [본문](https://people.ece.cornell.edu/land/courses/ece5760/LABS/s2016/MarognaAvanziniBank_tension_modulation.pdf) |
+| 스네어의 줄이 막에 부딪쳐 소리를 내는 것 | Torin, Hamilton, Bilbao (2014). An Energy Conserving Finite Difference Scheme for the Simulation of Collisions in Snare Drums. *DAFx-14*. [본문](https://www.pure.ed.ac.uk/ws/files/17485699/dafx14_submission_56_3.pdf) |
+| 줄 소리가 자글거리지 않는지 재는 법 | McDermott, Simoncelli (2011). Sound Texture Perception via Statistics of the Auditory Periphery. *Neuron* 71, 926–940. [본문](https://mcdermottlab.mit.edu/papers/McDermott_Simoncelli_2011_sound_texture_synthesis.pdf) |
+| 흔히 쓰는 스네어의 크기, 줄을 당기고 막을 누르는 관행 | Cheshire (2023). *Timbral Analysis and Recording Parameter Transformations of Snare Drums*. 버밍엄시립대학교 박사 논문. [본문](https://www.open-access.bcu.ac.uk/14945/) |
+| 킥의 배음과 잡음 | [Karoryfer Big Rusty Drums](https://github.com/sfzinstruments/karoryfer.big-rusty-drums) 의 막은 킥 녹음(CC0) |
+| 스네어의 배음과 잡음 | [Karoryfer Frankensnare](https://github.com/sfzinstruments/karoryfer.frankensnare) 의 14x5 단풍나무 스네어 녹음(CC0). 네 번 친 것에서 뽑았다 |
+
+우리가 고른 값이라 출처가 없는 것: 킥의 바닥 울림과 "딱" 소리를 키우고 가운데를 던 정도, 스네어 줄 소리의 길이(녹음의 0.82배), 악기끼리의 크기.
+
 ## 소리의 크기
 
 | 앱이 기대는 것 | 출처 |
