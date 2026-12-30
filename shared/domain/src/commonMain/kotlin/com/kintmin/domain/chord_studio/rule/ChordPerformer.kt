@@ -96,8 +96,10 @@ private fun performPassage(
     val phrase = played.phrase
     val edits = (sample as? ChordSample.Varied)?.let { placement?.editsKeptIn(it, played) }.orEmpty()
     val tuneInstrument = tune?.let { placement?.tuneLayer?.instrument ?: instrument.partner }
-    // 있던 레이어에서 이어 부르는 가락은 소리를 바꿀 수 없어, 같은 소리면 화음이 비킨다.
-    val chordInstrument = if (tuneInstrument == instrument) instrument.partner else instrument
+    // 있던 레이어에서 이어 부르는 가락은 소리를 바꿀 수 없어, 같은 소리면 화음이 비킨다. 피아노 가락은 화음이 비켜도 더 또렷해지지
+    // 않아 함께 피아노로 친다.
+    val yields = tuneInstrument == instrument && instrument != MelodyInstrument.PIANO
+    val chordInstrument = if (yields) instrument.partner else instrument
     val upper = MelodyNoteLayer(chordInstrument, played.notesOf(ChordRole.CHORDS, tune), volume = chordInstrument.chordVolume)
     val parts = if (sample.isShape && placement == null) {
         listOf(ChordRole.CHORDS to upper.copy(notes = upper.notes + played.notesOf(ChordRole.BASS, tune)))
