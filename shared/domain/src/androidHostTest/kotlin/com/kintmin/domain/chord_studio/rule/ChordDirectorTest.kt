@@ -49,14 +49,17 @@ class ChordDirectorTest {
         }
 
     @Test
-    fun `베이스까지 그쪽으로 가거나 머무는 화음을 앞에 권한다`() = forEachSong(listOf(ChordVoicing.CLOSE)) { name, song, direction, nexts ->
-        val isAgainst = nexts.map { next ->
-            val (last, added) = song.keysWith(next).takeLast(2)
-            added.bass != last.bass && !direction.leads(last.bass, added.bass)
-        }
+    fun `길 자체가 거꾸로 들리는 화음을 맨 뒤에 두고, 나머지는 베이스까지 그쪽으로 가거나 머무는 것부터 권한다`() =
+        forEachSong(listOf(ChordVoicing.CLOSE)) { name, song, direction, nexts ->
+            val isContrary = nexts.map { next -> next.move?.leaning.let { it != null && it != direction } }
+            val isBassAgainst = nexts.filterIndexed { index, _ -> !isContrary[index] }.map { next ->
+                val (last, added) = song.keysWith(next).takeLast(2)
+                added.bass != last.bass && !direction.leads(last.bass, added.bass)
+            }
 
-        assertEquals(name, isAgainst.sorted(), isAgainst)
-    }
+            assertEquals(name, isContrary.sorted(), isContrary)
+            assertEquals(name, isBassAgainst.sorted(), isBassAgainst)
+        }
 
     @Test
     fun `몇째 화음을 고르든 위로도 아래로도 이을 화음이 있다`() = ThemeFlow.entries.map { it.progression }.forEach { flow ->
