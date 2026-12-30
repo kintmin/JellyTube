@@ -225,7 +225,7 @@ class NextChordRecommenderTest {
     }
 
     @Test
-    fun `재즈와 팝의 대표 진행은 아무것도 고르지 않아도 권하는 화음만 따라 색만 바꿔 가며 끝까지 이을 수 있다`() {
+    fun `재즈와 팝의 대표 진행은 아무것도 고르지 않아도 권하는 화음만 따라 근음이 같은 화음으로 바꿔 가며 끝까지 이을 수 있다`() {
         val missing = FAMOUS_PROGRESSIONS.flatMap { (name, symbols) ->
             val chords = symbols.split(' ').map(::chordOf)
             (1 until chords.size).filterNot { index ->

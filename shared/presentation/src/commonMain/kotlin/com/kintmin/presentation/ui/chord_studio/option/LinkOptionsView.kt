@@ -7,10 +7,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.chord_studio.model.ChordProgression
-import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.chord_studio.rule.beatsOf
-import com.kintmin.domain.chord_studio.rule.recolored
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.Interval
@@ -27,7 +25,6 @@ import com.kintmin.presentation.ui.chord_studio.link.SelectedChordView
 import com.kintmin.presentation.ui.chord_studio.text.degree
 import com.kintmin.presentation.ui.chord_studio.text.description
 import com.kintmin.presentation.ui.chord_studio.text.label
-import com.kintmin.presentation.ui.chord_studio.text.term
 import com.kintmin.presentation.ui.chord_studio.text.text
 
 @Composable
@@ -47,21 +44,9 @@ internal fun LinkOptionsView(
                 beats = remember(data.varied, data.placement, selectedLink) { data.varied?.beatsOf(selectedLink, data.placement) },
                 sendIntent = sendIntent,
             )
-            ChordColorRow(
-                chord = progression.chords[selectedLink],
-                // 고른 색을 다시 누른 것이면 다시 들려주기만 한다.
-                onSelect = { chord ->
-                    sendIntent(
-                        if (chord.kind == progression.chords[selectedLink].kind) {
-                            ChordStudioIntent.OnSelectLink(selectedLink)
-                        } else {
-                            ChordStudioIntent.OnClickLink(LinkedChord(chord, move = null))
-                        },
-                    )
-                },
-            )
             ChordBassRow(
                 chord = progression.chords[selectedLink],
+                // 짚던 음을 다시 누른 것이면 다시 들려주기만 한다.
                 onSelect = { interval ->
                     sendIntent(
                         if (interval == progression.chords[selectedLink].bassInterval) {
@@ -128,21 +113,6 @@ internal fun LinkOptionsView(
     }
 }
 
-/** 고를 색이 하나뿐인 화음에는 없다. */
-@Composable
-private fun ChordColorRow(chord: Chord, onSelect: (Chord) -> Unit) {
-    val colors = remember(chord) { chord.recolored }
-    if (colors.size == 1) return
-    DescribedOptionRow(
-        title = "색",
-        options = colors,
-        selected = colors.first { it.kind == chord.kind },
-        labelOf = { it.kind.text.name },
-        description = "${LinkedChord(chord, move = null).term}. 시작음은 그대로 두고 얹은 음만 바꿉니다.",
-        onSelect = onSelect,
-    )
-}
-
 /** 근음만 짚을 수 있는 화음에는 없다. */
 @Composable
 private fun ChordBassRow(chord: Chord, onSelect: (Interval) -> Unit) {
@@ -167,12 +137,6 @@ private fun ChordBassRow(chord: Chord, onSelect: (Interval) -> Unit) {
 private fun ChordBassRowPreview() {
     val chord = Chord(PitchName.COMMON.first(), ChordKind.MAJOR_7, bassInterval = Interval.MAJOR_THIRD)
     JellyTubeTheme { Column { ChordBassRow(chord = chord, onSelect = {}) } }
-}
-
-@Preview
-@Composable
-private fun ChordColorRowPreview() {
-    JellyTubeTheme { Column { ChordColorRow(chord = Chord(PitchName.COMMON.first(), ChordKind.MAJOR_7), onSelect = {}) } }
 }
 
 @Preview

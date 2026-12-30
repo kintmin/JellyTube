@@ -129,24 +129,30 @@ class ReplacementRecommenderTest {
     }
 
     @Test
-    fun `색만 바꾼 화음은 근음과 3음이 그대로고, 대신 올 화음에 다시 나오지 않는다`() = forEachPlace { progression, index, replacements ->
-        val chord = progression.chords[index]
-        chord.recolored.forEach { recolored ->
-            assertEquals("$chord $recolored", chord.root.pitchClass, recolored.root.pitchClass)
-            if (chord.kind.quality != null) assertEquals("$chord $recolored", chord.third, recolored.third)
+    fun `근음과 3음은 두고 얹은 음만 바꾼 화음도, 앞 화음에 없던 음이 울리면 느낌을 고르지 않아도 권한다`() =
+        forEachPlace { progression, index, replacements ->
+            val chord = progression.chords[index]
+            chord.recolored.forEach { recolored ->
+                assertEquals("$chord $recolored", chord.root.pitchClass, recolored.root.pitchClass)
+                if (chord.kind.quality != null) assertEquals("$chord $recolored", chord.third, recolored.third)
+            }
+
+            val previous = progression.chords.getOrNull(index - 1)?.pitchClasses.orEmpty()
+            val elsewhere = progression.approachesAt(index).values.map { it.chord.key } + chord.key
+            val expected = chord.recolored.filterNot { it.key in elsewhere || previous.containsAll(it.pitchClasses) }.map { it.key }
+            val shown = replacements.arrangedAt(progression, index, feeling = null).matching.map { it.chord.key }
+            assertTrue("$progression $index ${expected - shown.toSet()}", shown.containsAll(expected))
         }
 
-        assertTrue("$chord", chord.recolored.any { it.key == chord.key })
-        assertTrue("$chord", replacements.none { link -> chord.recolored.any { it.key == link.chord.key } })
-    }
-
     @Test
-    fun `색을 바꿔도 베이스는 짚던 음을 짚고, 새 색에 없는 음이면 근음으로 돌아간다`() {
+    fun `얹은 음만 바꿔도 베이스는 짚던 음을 짚고, 새 화음에 없는 음이면 근음으로 돌아간다`() {
         val slash = Chord(PitchName(PitchLetter.G), ChordKind.MAJOR_7, bassInterval = Interval.MAJOR_SEVENTH)
 
-        slash.recolored.forEach { color ->
-            val expected = if (Interval.MAJOR_SEVENTH in color.kind.bassIntervals) slash.bass else slash.root
-            assertEquals("$color", expected.pitchClass, color.bass.pitchClass)
+        val recolored = recommendReplacements(ChordProgression(slash), index = 0).map { it.chord }.filter { it.root == slash.root }
+        slash.recolored.forEach { expected ->
+            val bass = if (Interval.MAJOR_SEVENTH in expected.kind.bassIntervals) slash.bass else slash.root
+            assertEquals("$expected", bass.pitchClass, expected.bass.pitchClass)
+            if (expected.kind != slash.kind) assertTrue("$expected", expected in recolored)
         }
     }
 
