@@ -2,7 +2,7 @@
 
 화음 만들기와 멜로디 만들기가 화면에서 하는 말과 추천을 고르는 기준이 무엇에 기대는지 모은다. 화면에는 근거의 종류만
 보이고 이름은 보이지 않으므로, 맞는 말인지 다시 따질 때는 여기서 출처를 찾는다. 뮤직랩의 바다 생물 소개글이 기대는 사실과
-트레이닝의 과가 본뜬 교육 과정, 피아노 소리를 맞춘 논문과 녹음도 여기 모은다.
+트레이닝의 과가 본뜬 교육 과정도 여기 모은다. 악기 소리를 만드는 계산의 출처는 `sound-sources` 에 있다.
 
 ## 읽는 법
 
@@ -290,26 +290,6 @@
 | 론도인 엘리제를 위하여 | [Für Elise](https://en.wikipedia.org/wiki/F%C3%BCr_Elise) |
 | 단조 변주가 든 작은 별 변주곡 | [Twelve Variations on “Ah vous dirai-je, Maman”](https://en.wikipedia.org/wiki/Twelve_Variations_on_%22Ah_vous_dirai-je,_Maman%22) |
 | 마지막 후렴에서 조 올리기 | [Modulation (music)](https://en.wikipedia.org/wiki/Modulation_%28music%29) |
-
-## 소리의 크기
-
-| 앱이 기대는 것 | 출처 |
-|---|---|
-| 반주를 멜로디보다 조금 작게 둔다 | Gerdes, Siedenburg (2023). Lead-vocal level in recordings of popular music 1946–2020. *JASA Express Letters* 3(4), 043201. [doi](https://doi.org/10.1121/10.0017773) **(초록)** |
-| 사람이 느끼는 크기로 재는 법 | [ITU-R BS.1770](https://www.itu.int/rec/R-REC-BS.1770) |
-| 미리듣기의 소리를 고를 때 잰 거칠기 | Harrison, Pearce (2020). Simultaneous consonance in music perception and composition. *Psychological Review* 127(2), 216–244. [incon](https://github.com/pmcharrison/incon) |
-
-## 피아노 소리
-
-줄과 해머와 공명판을 계산해 낸다. **녹음은 앱에도 저장소에도 넣지 않았고, 재서 나온 수만 쓴다.**
-
-| 앱이 기대는 것 | 출처 |
-|---|---|
-| 해머가 줄을 치는 힘에서 배음을 하나씩 만들고, 배음마다 따로 잦아들게 하는 구조 | Bank, Zambon, Fontana (2010). A Modal-Based Real-Time Piano Synthesizer. *IEEE Transactions on Audio, Speech, and Language Processing* 18(4), 809–821. [본문](https://home.mit.bme.hu/~bank/publist/taslp10.pdf) |
-| 치지 않은 줄의 공명을 열두 줄로 나타내는 것 | Lehtonen, Penttinen, Rauhala, Välimäki (2007). Analysis and modeling of piano sustain-pedal effects. *Journal of the Acoustical Society of America* 122, 1787. **(인용)** [Zambon, Lehtonen, Bank (2008)](https://home.mit.bme.hu/~bank/publist/dafx08ped.pdf) |
-| 줄의 길이와 무게, 해머의 무게와 단단함 | Chaigne, Askenfelt (1994). Numerical simulations of piano strings. I. *Journal of the Acoustical Society of America* 95(2), 1112–1118. **(인용)** |
-| 건반마다 소리가 잦아드는 빠르기와 배음이 정수배에서 벗어난 정도, 음색 | [아이오와대학교의 스타인웨이 B 녹음](https://theremin.music.uiowa.edu/MISpiano.html) |
-| 공명의 크기와 길이 | [알토대학교의 페달 비교 녹음](https://research.spa.aalto.fi/publications/papers/dafx08-pedal/) |
 
 ## 트레이닝의 배우는 차례
 
