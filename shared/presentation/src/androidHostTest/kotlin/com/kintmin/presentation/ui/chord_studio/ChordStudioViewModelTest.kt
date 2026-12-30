@@ -248,6 +248,21 @@ class ChordStudioViewModelTest {
     }
 
     @Test
+    fun `화음이 끝나면 여운을 끊지 않되, 다시 누르면 처음부터 들려준다`() {
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnClickSample(major))
+
+        positionMs = checkNotNull(playedScore).endMs
+        dispatcher.scheduler.advanceTimeBy(1_000)
+        assertNull(viewModel.uiState.value.sounding)
+        assertTrue(isSounding)
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickSample(major))
+        assertEquals(major, viewModel.uiState.value.sounding?.sample)
+        assertEquals(0, positionMs)
+    }
+
+    @Test
     fun `듣던 화음을 열면 이어 들려주고 다른 화음을 열면 멈춘다`() {
         val viewModel = viewModel()
         viewModel.sendIntent(ChordStudioIntent.OnClickSample(major))
