@@ -7,7 +7,7 @@ import kotlin.concurrent.Volatile
 /** 놓을 때까지 이어지는 음 하나. 소리 스레드가 [render] 를 부르고, [moveTo] 와 [release] 는 다른 스레드에서 불러도 된다. */
 class HeldNoteSynth(instrument: MelodyInstrument, pitch: Double, sampleRate: Int) {
 
-    private val synth = ChipSynth(instrument.patch, notes = emptyList(), bpm = MelodyScore.DEFAULT_BPM.toDouble(), sampleRate)
+    private val synth = noteSynthOf(instrument, notes = emptyList(), bpm = MelodyScore.DEFAULT_BPM.toDouble(), sampleRate)
     private val minFrames = sampleRate * MIN_SOUNDING_MS / 1000
 
     @Volatile

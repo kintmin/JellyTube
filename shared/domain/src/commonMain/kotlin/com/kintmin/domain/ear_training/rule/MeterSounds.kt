@@ -50,10 +50,9 @@ private fun MeterQuestion.scoreOf(meters: List<Meter>, hasDrums: Boolean, barCou
     return MelodyScore(
         bpm = bpm,
         layers = listOf(
-            MelodyNoteLayer(MelodyInstrument.BASS, bass),
-            MelodyNoteLayer(MelodyInstrument.SOFT_LEAD, chords, volume = 0.45f),
-            // 삼각파는 배음이 적어 높은 음도 날카롭지 않다.
-            MelodyNoteLayer(MelodyInstrument.PURE_LEAD, melody, volume = 0.55f),
+            MelodyNoteLayer(EAR_TEST_INSTRUMENT, bass, volume = 0.85f),
+            MelodyNoteLayer(EAR_TEST_INSTRUMENT, chords, volume = 0.4f),
+            MelodyNoteLayer(EAR_TEST_INSTRUMENT, melody, volume = 0.7f),
             MelodyNoteLayer(MelodyInstrument.DRUMS, drums),
         ).filter { it.hasSound },
     )
@@ -61,13 +60,13 @@ private fun MeterQuestion.scoreOf(meters: List<Meter>, hasDrums: Boolean, barCou
 
 /** 화음을 짧게 치는 자리와 세기. 드럼이 없는 고급은 첫 박을 덜 세게 쳐, 화음이 바뀌는 것까지 들어야 마디의 시작을 찾는다. */
 private fun Meter.chordVelocitiesWith(hasDrums: Boolean): Map<Int, Int> {
-    val first = if (hasDrums) 127 else 90
+    val first = if (hasDrums) 127 else 112
     return when (this) {
-        Meter.FOUR -> mapOf(0 to first, 2 to 50, 4 to 70, 6 to 50)
-        Meter.THREE -> mapOf(0 to first, 2 to 50, 4 to 50)
-        Meter.SIX_EIGHT -> mapOf(0 to first, 2 to 50, 3 to 80, 5 to 50)
-        Meter.FIVE -> mapOf(0 to first, 2 to 50, 4 to 50, 6 to 80, 8 to 50)
-        Meter.SEVEN -> mapOf(0 to first, 2 to 65, 4 to 80, 6 to 50)
+        Meter.FOUR -> mapOf(0 to first, 2 to 90, 4 to 100, 6 to 90)
+        Meter.THREE -> mapOf(0 to first, 2 to 90, 4 to 90)
+        Meter.SIX_EIGHT -> mapOf(0 to first, 2 to 90, 3 to 108, 5 to 90)
+        Meter.FIVE -> mapOf(0 to first, 2 to 90, 4 to 90, 6 to 108, 8 to 90)
+        Meter.SEVEN -> mapOf(0 to first, 2 to 98, 4 to 108, 6 to 90)
     }
 }
 

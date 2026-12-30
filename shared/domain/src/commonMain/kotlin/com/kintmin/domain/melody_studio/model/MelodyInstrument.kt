@@ -1,7 +1,11 @@
 package com.kintmin.domain.melody_studio.model
 
-/** 이름이 그대로 저장되므로 있던 것의 이름을 바꾸면 만들던 프로젝트를 읽지 못한다. */
-enum class MelodyInstrument(val patch: ChipPatch) {
+/**
+ * 고르는 목록에 이 차례로 보인다. 이름이 그대로 저장되므로 있던 것의 이름을 바꾸면 만들던 프로젝트를 읽지 못한다. [patch] 는
+ * 8비트 악기만 갖는다.
+ */
+enum class MelodyInstrument(val patch: ChipPatch?) {
+    PIANO(patch = null),
     LEAD(
         ChipPatch(
             waveform = ChipWaveform.PULSE_25,
@@ -16,5 +20,5 @@ enum class MelodyInstrument(val patch: ChipPatch) {
     DRUMS(ChipPatch(waveform = ChipWaveform.DRUM_KIT)),
     ;
 
-    val isDrums: Boolean get() = patch.waveform == ChipWaveform.DRUM_KIT
+    val isDrums: Boolean get() = patch?.waveform == ChipWaveform.DRUM_KIT
 }

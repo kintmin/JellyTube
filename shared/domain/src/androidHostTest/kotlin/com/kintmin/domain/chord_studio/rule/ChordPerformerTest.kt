@@ -96,7 +96,7 @@ class ChordPerformerTest {
 
     @Test
     fun `어떻게 쳐도 여음까지 합쳐 신스가 한 레이어에서 한꺼번에 낼 수 있는 소리 수를 넘지 않는다`() {
-        val longestReleaseMs = MelodyInstrument.entries.maxOf { it.patch.releaseMs }.toLong()
+        val longestReleaseMs = MelodyInstrument.entries.mapNotNull { it.patch?.releaseMs }.max().toLong()
         forEachPossiblePerformance { name, performance ->
             val release = performance.score.tickAt(longestReleaseMs)
             performance.layers.forEach { layer ->

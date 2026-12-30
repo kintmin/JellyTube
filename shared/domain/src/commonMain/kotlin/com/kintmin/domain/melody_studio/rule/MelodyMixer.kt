@@ -21,7 +21,7 @@ class MelodyMixer(
     private val audibleLayers = layers.filterNot { it.isMuted }
 
     private val noteChannels = audibleLayers.filterIsInstance<MelodyNoteLayer>()
-        .map { ChipSynth(it.instrument.patch, it.notes, bpm, sampleRate) to it.volume }
+        .map { noteSynthOf(it.instrument, it.notes, bpm, sampleRate) to it.volume }
 
     private val audioChannels = audibleLayers.filterIsInstance<MelodyAudioLayer>()
         .map { layer -> AudioClipSynth(layer.timeline, sampleRate) { pcmOf(layer.material) } to layer.volume }

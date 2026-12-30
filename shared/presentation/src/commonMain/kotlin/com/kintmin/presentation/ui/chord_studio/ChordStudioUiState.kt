@@ -71,8 +71,7 @@ data class ChordStudioUiState(
     val feeling: ChordFeeling? = null,
     /** 고를 화음이 시작하는 음. 함께 울릴 멜로디가 있으면 그 멜로디가 정한다. */
     val start: PitchName = PitchName(PitchLetter.C),
-    /** 부드러운 소리는 배음이 적어 화음끼리의 차이가 작게 들린다. */
-    val instrument: MelodyInstrument = MelodyInstrument.LEAD,
+    val instrument: MelodyInstrument = MelodyInstrument.PIANO,
     val sounding: Sounding? = null,
     /** 테마마다 바꿔 들은 곡. 아직 바꿔 듣지 않은 테마는 들어 있지 않다. */
     val browsedSongs: Map<SongTheme, BrowsedSongs> = emptyMap(),

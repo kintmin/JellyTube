@@ -39,9 +39,8 @@ private fun RhythmQuestion.soundOfBars(bars: List<Set<RhythmHit>>): EarTestSound
         layers = listOf(
             when (test) {
                 RhythmTest.DRUMS -> MelodyNoteLayer(MelodyInstrument.DRUMS, bars.flatMapIndexed(::drumNotesOf))
-                // 떨림이 있는 소리는 음의 높이를 흔든다.
                 RhythmTest.MELODY -> MelodyNoteLayer(
-                    MelodyInstrument.SOFT_LEAD,
+                    EAR_TEST_INSTRUMENT,
                     bars.flatMapIndexed(::melodyNotesOf),
                     volume = MELODY_OVER_HI_HAT_VOLUME,
                 )

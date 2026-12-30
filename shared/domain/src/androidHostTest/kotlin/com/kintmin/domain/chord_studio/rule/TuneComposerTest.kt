@@ -30,7 +30,6 @@ import com.kintmin.musictheory.PitchName
 import com.kintmin.musictheory.Scale
 import com.kintmin.musictheory.Tonality
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
@@ -503,7 +502,7 @@ class TuneComposerTest {
     }
 
     @Test
-    fun `가락은 화음과 다른 소리로 부르고, 이어 부를 레이어가 있으면 그 레이어의 소리를 따른다`() {
+    fun `가락은 화음과 다른 소리로 부르고, 이어 부를 레이어가 있으면 그 레이어의 소리를 따른다 - 둘 다 피아노면 함께 친다`() {
         val sample = sampleOf(longOnes.first())
         val instruments = MelodyInstrument.entries.filterNot { it.isDrums }
 
@@ -515,7 +514,8 @@ class TuneComposerTest {
             val performance = performChords(sample.copy(tune = sample.tunes().first()), ChordPattern.BLOCK, chords, placement = placement)
             val heard = performance.score.layers.map { (it as MelodyNoteLayer).instrument }
 
-            assertNotEquals("$chords $before", heard.first(), heard.last())
+            val isPianoOnly = chords == MelodyInstrument.PIANO && before == MelodyInstrument.PIANO
+            assertEquals("$chords $before", isPianoOnly, heard.first() == heard.last())
             assertEquals("$chords $before", before ?: heard.last(), heard.last())
         }
     }

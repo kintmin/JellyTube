@@ -695,7 +695,8 @@ class ChordStudioViewModel(
             ?: placed?.endTick
         val songStartMs = score.msOf(performance.cues.first().startTick)
         val startAtMs = if (songPosition == null) score.msOf(startTick) else songStartMs + songPosition.inWholeMilliseconds
-        val endAtMs = endTick?.let(score::msOf) ?: Long.MAX_VALUE
+        // 피아노는 음을 뗀 뒤에도 여운이 이어진다. 그동안 재생 중으로 두면 다시 들으려고 누른 것이 멈추기가 된다.
+        val endAtMs = endTick?.let(score::msOf) ?: score.endMs
         melodyPlayer.play(endTick?.let { score.withoutNotesFrom(it) } ?: score, startAtMs, pcmOf)
         heardSample = sample
         soundingFollower = viewModelScope.launch {
@@ -713,7 +714,8 @@ class ChordStudioViewModel(
                 delay(minOf(POSITION_POLLING_INTERVAL, (endAtMs - positionMs).milliseconds))
                 positionMs = melodyPlayer.currentPositionMs ?: positionMs
             }
-            melodyPlayer.pause()
+            // 뒤에 더 울릴 것이 없으면 여운을 끊지 않는다.
+            if (endTick != null) melodyPlayer.pause()
             _uiState.update { it.copy(sounding = null) }
             if (sample is ChordSample.Arranged) _songPosition.value = Duration.ZERO
         }

@@ -2,7 +2,7 @@
 
 화음 만들기와 멜로디 만들기가 화면에서 하는 말과 추천을 고르는 기준이 무엇에 기대는지 모은다. 화면에는 근거의 종류만
 보이고 이름은 보이지 않으므로, 맞는 말인지 다시 따질 때는 여기서 출처를 찾는다. 뮤직랩의 바다 생물 소개글이 기대는 사실도
-여기 모은다. 음감 트레이닝의 근거는 `ear-training-sources.md` 에 있다.
+여기 모은다. 음감 트레이닝의 근거는 `ear-training-sources.md` 에, 악기 소리를 만드는 계산의 근거는 `sound-sources.md` 에 있다.
 
 ## 읽는 법
 
@@ -313,14 +313,6 @@
 | 론도인 엘리제를 위하여 | [Für Elise](https://en.wikipedia.org/wiki/F%C3%BCr_Elise) |
 | 단조 변주가 든 작은 별 변주곡 | [Twelve Variations on “Ah vous dirai-je, Maman”](https://en.wikipedia.org/wiki/Twelve_Variations_on_%22Ah_vous_dirai-je,_Maman%22) |
 | 마지막 후렴에서 조 올리기 | [Modulation (music)](https://en.wikipedia.org/wiki/Modulation_%28music%29) |
-
-## 소리의 크기
-
-| 앱이 기대는 것 | 출처 |
-|---|---|
-| 반주를 멜로디보다 조금 작게 둔다 | Gerdes, Siedenburg (2023). Lead-vocal level in recordings of popular music 1946–2020. *JASA Express Letters* 3(4), 043201. [doi](https://doi.org/10.1121/10.0017773) **(초록)** |
-| 사람이 느끼는 크기로 재는 법 | [ITU-R BS.1770](https://www.itu.int/rec/R-REC-BS.1770) |
-| 미리듣기의 소리를 고를 때 잰 거칠기 | Harrison, Pearce (2020). Simultaneous consonance in music perception and composition. *Psychological Review* 127(2), 216–244. [incon](https://github.com/pmcharrison/incon) |
 
 ## 바다 생물 소개글
 

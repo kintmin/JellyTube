@@ -45,11 +45,11 @@ internal val HI_HAT_METRONOME = Metronome(
 )
 
 internal val TONE_METRONOME = Metronome(
-    instrument = MelodyInstrument.SOFT_LEAD,
-    volume = 0.35f,
+    instrument = EAR_TEST_INSTRUMENT,
+    volume = 0.5f,
     barStartMidi = 84,
     beatMidi = 77,
     accent = 0,
     countInVelocity = 60,
-    beatVelocity = 24,
+    beatVelocity = 30,
 )
