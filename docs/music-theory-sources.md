@@ -1,8 +1,8 @@
 # 음악 이론의 출처
 
 화음 만들기와 멜로디 만들기가 화면에서 하는 말과 추천을 고르는 기준이 무엇에 기대는지 모은다. 화면에는 근거의 종류만
-보이고 이름은 보이지 않으므로, 맞는 말인지 다시 따질 때는 여기서 출처를 찾는다. 뮤직랩의 바다 생물 소개글이 기대는 사실과
-트레이닝의 과가 본뜬 교육 과정도 여기 모은다. 악기 소리를 만드는 계산의 출처는 `sound-sources` 에 있다.
+보이고 이름은 보이지 않으므로, 맞는 말인지 다시 따질 때는 여기서 출처를 찾는다. 뮤직랩의 바다 생물 소개글이 기대는 사실도
+여기 모은다. 음감 트레이닝의 근거는 `ear-training-sources.md` 에, 악기 소리를 만드는 계산의 근거는 `sound-sources.md` 에 있다.
 
 ## 읽는 법
 
@@ -290,22 +290,6 @@
 | 론도인 엘리제를 위하여 | [Für Elise](https://en.wikipedia.org/wiki/F%C3%BCr_Elise) |
 | 단조 변주가 든 작은 별 변주곡 | [Twelve Variations on “Ah vous dirai-je, Maman”](https://en.wikipedia.org/wiki/Twelve_Variations_on_%22Ah_vous_dirai-je,_Maman%22) |
 | 마지막 후렴에서 조 올리기 | [Modulation (music)](https://en.wikipedia.org/wiki/Modulation_%28music%29) |
-
-## 트레이닝의 배우는 차례
-
-과마다 본뜬 단계를 화면에 적는다. 세 과정의 단계가 서로 달라, 먼저 배우는 것이 앞에 오게 한 줄로 엮은 차례는 우리가 정했다.
-
-| 앱이 기대는 것 | 출처 |
-|---|---|
-| 음정과 화음의 종류, 세 화음과 네 화음의 진행을 하나씩 더해 가는 차례. RCM 단계로 적은 것 | The Royal Conservatory of Music (2022). *Piano Syllabus, 2022 Edition*, 단계마다의 Ear Tests. [PDF](https://rcmusic-kentico-cdn.s3.amazonaws.com/rcm/media/main/about%20us/rcm%20publishing/piano-syllabus-2022-edition.pdf) |
-| 박자 가리기, 되풀이한 구절에서 달라진 것 찾기, 네 끝맺음의 차례. ABRSM 급수로 적은 것 | ABRSM (2023). *Piano Practical Grades Syllabus 2023 & 2024*, Aural tests. [PDF](https://www.abrsm.org/sites/default/files/2024-06/Piano%202023%20&%202024%20Prac%20syllabus%2020230807.pdf) |
-| 계이름, 리듬과 멜로디 받아쓰기, 베이스와 화음의 단원. AP 단원으로 적은 것 | College Board. *AP Music Theory Course and Exam Description*. [PDF](https://apcentral.collegeboard.org/media/pdf/ap-music-theory-course-and-exam-description.pdf) |
-
-서스포, 함께 울린 세 음의 계이름, 킥과 스네어를 함께 적는 리듬은 이 과정들에 없다. 대중음악에서 자주 들려 넣었고 자리는 우리가
-정했다.
-
-듣고 고르기 시험이 소리를 한 번만 들려주는 것은 RCM 이 음정과 화음의 종류를 묻는 방식이다. ABRSM 은 끝맺음과 박자를 묻는 구절을 두 번
-들려주지만, 종류마다 횟수가 다르면 헷갈려 모두 한 번으로 맞췄다. 단계마다 문제를 종류별로 고르게 나누는 것은 우리가 정했다.
 
 ## 바다 생물 소개글
 
