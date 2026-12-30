@@ -19,7 +19,7 @@ import com.kintmin.presentation.component.core.ExpandToggleRow
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.BassMotion
-import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.LinkingUnit
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.ChoosingWay
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.link.SelectedChordView
 import com.kintmin.presentation.ui.chord_studio.text.degree
@@ -35,7 +35,7 @@ internal fun LinkOptionsView(
     modifier: Modifier = Modifier,
 ) {
     val selectedLink = data.selectedLink
-    val isLinkingOneByOne = data.linkingUnit == LinkingUnit.CHORD
+    val isDirect = data.choosingWay == ChoosingWay.DIRECT
     Column(modifier = modifier) {
         if (selectedLink != null) {
             SelectedChordView(
@@ -44,19 +44,22 @@ internal fun LinkOptionsView(
                 beats = remember(data.varied, data.placement, selectedLink) { data.varied?.beatsOf(selectedLink, data.placement) },
                 sendIntent = sendIntent,
             )
-            ChordBassRow(
-                chord = progression.chords[selectedLink],
-                // 짚던 음을 다시 누른 것이면 다시 들려주기만 한다.
-                onSelect = { interval ->
-                    sendIntent(
-                        if (interval == progression.chords[selectedLink].bassInterval) {
-                            ChordStudioIntent.OnSelectLink(selectedLink)
-                        } else {
-                            ChordStudioIntent.OnSelectBass(interval)
-                        },
-                    )
-                },
-            )
+            // 직접 고를 때는 근음, 종류와 함께 고른다.
+            if (!isDirect) {
+                ChordBassRow(
+                    chord = progression.chords[selectedLink],
+                    // 짚던 음을 다시 누른 것이면 다시 들려주기만 한다.
+                    onSelect = { interval ->
+                        sendIntent(
+                            if (interval == progression.chords[selectedLink].bassInterval) {
+                                ChordStudioIntent.OnSelectLink(selectedLink)
+                            } else {
+                                ChordStudioIntent.OnSelectBass(interval)
+                            },
+                        )
+                    },
+                )
+            }
         } else {
             if (data.isSongOptionsFolded) {
                 OptionDescription("마음에 들면 저장하거나 곡으로 펼쳐 보세요. 화음을 누르면 하나씩 바꿀 수 있습니다.")
@@ -82,17 +85,22 @@ internal fun LinkOptionsView(
             )
         }
         if (data.isSongOptionsFolded) return@Column
-        if (data.canLinkPhrases) {
-            LinkingUnitRow(selected = data.linkingUnit, onSelect = { sendIntent(ChordStudioIntent.OnSelectLinkingUnit(it)) })
-        }
-        FeelingOptions(
-            selected = data.feeling,
-            countOf = { feeling -> if (isLinkingOneByOne) data.chordCount(feeling) else null },
-            onSelect = { sendIntent(ChordStudioIntent.OnSelectFeeling(it)) },
+        ChoosingWayRow(
+            ways = data.choosingWays,
+            selected = data.choosingWay,
+            onSelect = { sendIntent(ChordStudioIntent.OnSelectChoosingWay(it)) },
         )
-        if (isLinkingOneByOne && data.canChooseDirection) {
+        if (!isDirect) {
+            FeelingOptions(
+                selected = data.feeling,
+                countOf = { feeling -> if (data.choosingWay == ChoosingWay.CHORD) data.chordCount(feeling) else null },
+                onSelect = { sendIntent(ChordStudioIntent.OnSelectFeeling(it)) },
+            )
+        }
+        if (data.choosingWay != ChoosingWay.PHRASE && data.canChooseDirection) {
             DirectionRow(selected = data.direction, onSelect = { sendIntent(ChordStudioIntent.OnSelectDirection(it)) })
         }
+        if (isDirect) return@Column
         // 만들던 곡의 앞 화음에 이은 것은 통째로 옮기면 거기서 이어지지 않는다.
         if (selectedLink == null && progression.preceding.isEmpty()) {
             PreselectedOptionRow(

@@ -38,6 +38,7 @@ import com.kintmin.domain.chord_studio.rule.hasRoom
 import com.kintmin.domain.chord_studio.rule.heading
 import com.kintmin.domain.chord_studio.rule.impression
 import com.kintmin.domain.chord_studio.rule.leadingFeeling
+import com.kintmin.domain.chord_studio.rule.linkTo
 import com.kintmin.domain.chord_studio.rule.melodyUnder
 import com.kintmin.domain.chord_studio.rule.movedInto
 import com.kintmin.domain.chord_studio.rule.performChords
@@ -93,7 +94,9 @@ data class ChordStudioUiState(
     /** 이은 화음 가운데 고른 것. 잇는 동안에만 있고, null 이면 맨 뒤에 이을 화음을 고르는 것이다. */
     val selectedLink: Int? = null,
     /** 아직 고르지 않았으면 null 이다. */
-    val chosenUnit: LinkingUnit? = null,
+    val chosenWay: ChoosingWay? = null,
+    /** 직접 고르고 있는 첫 화음이나 맨 뒤에 이을 화음. */
+    val directChord: Chord = Chord(PitchName(PitchLetter.C), ChordKind.MAJOR),
     /** 맨 뒤에 이을 화음을 앞 화음보다 높이거나 낮출 쪽. 앱에 맡기면 null 이다. */
     val nextDirection: SoundDirection? = null,
     val canUndo: Boolean = false,
@@ -218,8 +221,9 @@ data class ChordStudioUiState(
     val firstSample: ChordSample?
         get() = when {
             startingPoint == StartingPoint.THEME -> songOf(SongTheme.entries.first())
+            choosingWay == ChoosingWay.DIRECT -> directSample
             soFar == null -> ChordSample.Single(chords.first())
-            linkingUnit == LinkingUnit.PHRASE -> phrases.firstOrNull()?.let(::previewOf)
+            choosingWay == ChoosingWay.PHRASE -> phrases.firstOrNull()?.let(::previewOf)
             else -> (nextChords.matching + nextChords.others).firstOrNull()?.let(::previewOf)
         }
 
@@ -231,10 +235,13 @@ data class ChordStudioUiState(
     /** 맨 뒤에만 넷씩 잇는다. 이을 자리에 멜로디가 있으면, 그 멜로디를 모르고 지은 흐름은 곳곳에서 부딪친다. */
     val canLinkPhrases: Boolean = soFar != null && selectedLink == null && canAddTune
 
+    val choosingWays: List<ChoosingWay> = if (canLinkPhrases) ChoosingWay.entries else ChoosingWay.entries - ChoosingWay.PHRASE
+
     /** 테마에서 시작한 곡은 어디로 가는지부터, 화음에서 시작한 곡은 화음 하나하나부터 고르게 한다. */
-    val linkingUnit: LinkingUnit = when {
-        !canLinkPhrases -> LinkingUnit.CHORD
-        else -> chosenUnit ?: if (themeSoFar != null) LinkingUnit.PHRASE else LinkingUnit.CHORD
+    val choosingWay: ChoosingWay = when {
+        chosenWay == ChoosingWay.DIRECT -> ChoosingWay.DIRECT
+        !canLinkPhrases -> ChoosingWay.CHORD
+        else -> chosenWay ?: if (themeSoFar != null) ChoosingWay.PHRASE else ChoosingWay.CHORD
     }
 
     /** 테마에서 시작한 곡은 이미 다 갖추고 있다. 흐름만 두고 나머지를 접어야 고칠 생각이 없는 사람이 다음에 할 일을 찾는다. */
@@ -308,6 +315,12 @@ data class ChordStudioUiState(
     fun previewOf(next: LinkedChord): ChordSample? =
         soFar?.let { sampleOf(if (selectedLink == null) it + next else it.replacing(selectedLink, next.chord, next.direction)) }
 
+    /** 직접 고른 화음을 맨 뒤에 이을 때의 한 자리. 이을 데가 없으면 null 이다. */
+    val directNext: LinkedChord? by lazy { soFar?.linkTo(directChord)?.let { listOf(it).headed().firstOrNull() ?: it } }
+
+    /** 직접 고른 화음을 고른 뒤와 같은 소리로 들려주는 것. */
+    val directSample: ChordSample? get() = directNext.let { if (it == null) ChordSample.Single(directChord) else previewOf(it) }
+
     /** [phrase] 를 맨 뒤에 이은 것. */
     fun previewOf(phrase: ChordPhrase): ChordSample? = soFar?.let { sampleOf(it + phrase) }
 
@@ -356,8 +369,17 @@ data class ChordStudioUiState(
     /** 무엇을 골라 곡을 시작하는가. */
     enum class StartingPoint { THEME, CHORD }
 
-    /** 맨 뒤에 한 번에 무엇을 잇는가. */
-    enum class LinkingUnit { CHORD, PHRASE }
+    /** 화음을 어디서 고르는가. */
+    enum class ChoosingWay {
+        /** 권하는 화음에서 하나씩. */
+        CHORD,
+
+        /** 맨 뒤에 이을 때, 권하는 흐름에서 넷씩. */
+        PHRASE,
+
+        /** 근음과 종류로 하나씩. */
+        DIRECT,
+    }
 
     enum class BassMotion {
         /** 늘 근음을 짚는다. */

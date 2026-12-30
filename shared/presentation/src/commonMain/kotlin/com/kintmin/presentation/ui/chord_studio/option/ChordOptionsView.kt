@@ -13,7 +13,7 @@ import com.kintmin.presentation.extension.label
 import com.kintmin.presentation.extension.symbol
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
-import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.LinkingUnit
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.ChoosingWay
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
 import com.kintmin.presentation.ui.chord_studio.text.label
 
@@ -38,16 +38,19 @@ internal fun ChordOptionsView(
             }
         }
         if (data.startingPoint == StartingPoint.CHORD) {
-            val isLinkingOneByOne = data.linkingUnit == LinkingUnit.CHORD
-            if (data.canLinkPhrases) {
-                LinkingUnitRow(selected = data.linkingUnit, onSelect = { sendIntent(ChordStudioIntent.OnSelectLinkingUnit(it)) })
-            }
-            FeelingOptions(
-                selected = data.feeling,
-                countOf = { feeling -> if (isLinkingOneByOne) data.chordCount(feeling) else null },
-                onSelect = { sendIntent(ChordStudioIntent.OnSelectFeeling(it)) },
+            ChoosingWayRow(
+                ways = data.choosingWays,
+                selected = data.choosingWay,
+                onSelect = { sendIntent(ChordStudioIntent.OnSelectChoosingWay(it)) },
             )
-            if (data.canChooseStart) {
+            if (data.choosingWay != ChoosingWay.DIRECT) {
+                FeelingOptions(
+                    selected = data.feeling,
+                    countOf = { feeling -> if (data.choosingWay == ChoosingWay.CHORD) data.chordCount(feeling) else null },
+                    onSelect = { sendIntent(ChordStudioIntent.OnSelectFeeling(it)) },
+                )
+            }
+            if (data.choosingWay != ChoosingWay.DIRECT && data.canChooseStart) {
                 PreselectedOptionRow(
                     title = "시작음",
                     options = PitchName.COMMON,

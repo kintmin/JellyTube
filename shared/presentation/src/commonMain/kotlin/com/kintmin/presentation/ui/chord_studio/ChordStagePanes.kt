@@ -20,6 +20,7 @@ import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.presentation.component.core.TitledRow
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.ChoosingWay
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
 import com.kintmin.presentation.ui.chord_studio.arrange.SongPlaybackView
@@ -32,6 +33,7 @@ import com.kintmin.presentation.ui.chord_studio.option.FeelingOptions
 import com.kintmin.presentation.ui.chord_studio.option.LinkOptionsView
 import com.kintmin.presentation.ui.chord_studio.option.TuneOptionsView
 import com.kintmin.presentation.ui.chord_studio.option.VaryOptionsView
+import com.kintmin.presentation.ui.chord_studio.sample.DirectChordRow
 import com.kintmin.presentation.ui.chord_studio.sample.chordSampleItems
 import com.kintmin.presentation.ui.chord_studio.sample.songThemeItems
 import com.kintmin.presentation.ui.chord_studio.tune.TuneEditorView
@@ -56,6 +58,7 @@ internal fun ChordStagePanes(
     val varied = data.varied
     val tune = data.tune
     val sung = data.sung
+    val isDirect = data.choosingWay == ChoosingWay.DIRECT
     // 가로에서는 고르는 자리와 목록이 따로 스크롤되므로, 새로 고르면 목록을 맨 위로 되돌려야 한다.
     if (data.stage == Stage.CHOOSING || varied == null) {
         val soFar = data.soFar
@@ -63,8 +66,9 @@ internal fun ChordStagePanes(
             modifier = modifier,
             isSideBySide = isSideBySide,
             topBar = topBar,
+            pinned = { if (data.startingPoint == StartingPoint.CHORD && isDirect) DirectChordRow(data = data, sendIntent = sendIntent) },
             options = { ChordOptionsView(modifier = it, data = data, sendIntent = sendIntent) },
-            listState = key(listOf(data.startingPoint, data.linkingUnit, data.feeling).takeIf { isSideBySide }) {
+            listState = key(listOf(data.startingPoint, data.choosingWay, data.feeling).takeIf { isSideBySide }) {
                 rememberLazyListState()
             },
             bottomPadding = bottomPadding,
@@ -79,21 +83,27 @@ internal fun ChordStagePanes(
         }
     } else if (data.stage == Stage.LINKING) {
         val progression = varied.progression
+        // 가로에서는 목록이 제 단을 따로 가져, 접으면 그 자리가 통째로 빈다.
+        val isListShown = isSideBySide || !data.isSongOptionsFolded
         ChordPanes(
             modifier = modifier,
             isSideBySide = isSideBySide,
             topBar = topBar,
             sideActions = sideActions,
             pinned = { LinkedChordsView(varied = varied, data = data, sendIntent = sendIntent) },
+            // 맨 뒤에 이을 것은 종류를 고르러 내려가 있어도 바로 이을 수 있어야 한다.
+            pinnedBelow = { if (isDirect && data.selectedLink == null && isListShown) DirectChordRow(data = data, sendIntent = sendIntent) },
             options = { LinkOptionsView(modifier = it, progression = progression, data = data, sendIntent = sendIntent) },
-            // 고른 화음을 고치는 동안에는 보던 곳을 지킨다.
-            listState = key(data.selectedLink ?: progression, listOf(data.linkingUnit, data.feeling).takeIf { isSideBySide }) {
+            // 고른 화음을 고치거나 직접 고르는 동안에는 보던 곳을 지킨다.
+            listState = key(
+                data.selectedLink ?: progression.takeUnless { isDirect },
+                listOf(data.choosingWay, data.feeling).takeIf { isSideBySide },
+            ) {
                 rememberLazyListState()
             },
             bottomPadding = bottomPadding,
         ) {
-            // 가로에서는 목록이 제 단을 따로 가져, 접으면 그 자리가 통째로 빈다.
-            if (isSideBySide || !data.isSongOptionsFolded) {
+            if (isListShown) {
                 nextChordItems(progression = progression, data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)
             }
         }

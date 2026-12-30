@@ -23,6 +23,7 @@ import com.kintmin.domain.chord_studio.model.TuneRhythm
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.melody_studio.port.MelodyPcm
+import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.Interval
 import com.kintmin.musictheory.PitchName
 import com.kintmin.presentation.mvi.ThrottledIntent
@@ -83,9 +84,12 @@ sealed interface ChordStudioIntent {
     data class OnClickNext(val next: LinkedChord) : ChordStudioIntent
     data class OnClickLink(val next: LinkedChord) : ChordStudioIntent, ThrottledIntent
 
+    /** 고른 화음이 있으면 바로 바꾸고, 없으면 잇기 전에 들려준다. */
+    data class OnSelectDirectChord(val chord: Chord) : ChordStudioIntent
+
     /** 지금 고르는 화음을 앞 화음보다 높이거나 낮춘다. null 이면 앱에 맡긴다. */
     data class OnSelectDirection(val direction: SoundDirection?) : ChordStudioIntent
-    data class OnSelectLinkingUnit(val unit: ChordStudioUiState.LinkingUnit) : ChordStudioIntent
+    data class OnSelectChoosingWay(val way: ChordStudioUiState.ChoosingWay) : ChordStudioIntent
 
     /** [phrase] 를 맨 뒤에 이었다 치고 들려준다. */
     data class OnClickPhrase(val phrase: ChordPhrase) : ChordStudioIntent

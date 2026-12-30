@@ -12,10 +12,11 @@ import com.kintmin.musictheory.ChordConnection
 import com.kintmin.presentation.extension.ChordText
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
-import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.LinkingUnit
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.ChoosingWay
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.sample.ChordSampleRow
 import com.kintmin.presentation.ui.chord_studio.sample.SamplesHeader
+import com.kintmin.presentation.ui.chord_studio.sample.directChordItem
 import com.kintmin.presentation.ui.chord_studio.text.approachText
 import com.kintmin.presentation.ui.chord_studio.text.chordsLabel
 import com.kintmin.presentation.ui.chord_studio.text.inheritedFeelingText
@@ -33,7 +34,11 @@ internal fun LazyListScope.nextChordItems(
     hasOptionsAbove: Boolean,
     sendIntent: (ChordStudioIntent) -> Unit,
 ) {
-    if (data.linkingUnit == LinkingUnit.PHRASE) return phraseItems(data, hasOptionsAbove, sendIntent)
+    when (data.choosingWay) {
+        ChoosingWay.PHRASE -> return phraseItems(data, hasOptionsAbove, sendIntent)
+        ChoosingWay.DIRECT -> return directChordItem(data, sendIntent)
+        ChoosingWay.CHORD -> Unit
+    }
     val feeling = data.feelingSoFar
     val replaced = data.selectedLink?.let(progression.chords::get)
     val last = progression.allChords.last().label

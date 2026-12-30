@@ -219,8 +219,17 @@ class ChordStudioViewModel(
                     linkAtEnd { it + intent.next }
                 }
 
+            is ChordStudioIntent.OnSelectDirectChord ->
+                if (_uiState.value.selectedLink != null) {
+                    editLink { index -> replacing(index, intent.chord) to index }
+                } else {
+                    _uiState.update { it.copy(directChord = intent.chord) }
+                    val state = _uiState.value
+                    play(state.directSample ?: return, links = (state.linkToChoose..state.linkToChoose).takeIf { state.soFar != null })
+                }
+
             is ChordStudioIntent.OnSelectDirection -> selectDirection(intent.direction)
-            is ChordStudioIntent.OnSelectLinkingUnit -> changeSamples { it.copy(chosenUnit = intent.unit) }
+            is ChordStudioIntent.OnSelectChoosingWay -> changeSamples { it.copy(chosenWay = intent.way) }
             is ChordStudioIntent.OnLinkPhrase -> linkAtEnd { it + intent.phrase }
 
             ChordStudioIntent.OnInsertLink ->

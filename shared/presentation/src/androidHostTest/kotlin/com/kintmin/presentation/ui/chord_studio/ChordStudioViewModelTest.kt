@@ -29,6 +29,7 @@ import com.kintmin.domain.chord_studio.rule.performChords
 import com.kintmin.domain.chord_studio.rule.pitchesIn
 import com.kintmin.domain.chord_studio.rule.place
 import com.kintmin.domain.chord_studio.rule.progression
+import com.kintmin.domain.chord_studio.rule.progressionOf
 import com.kintmin.domain.chord_studio.rule.recommendTunes
 import com.kintmin.domain.chord_studio.rule.reopening
 import com.kintmin.domain.chord_studio.repository.ChordStudioRepository
@@ -54,7 +55,7 @@ import com.kintmin.presentation.port.background_work.StartMelodySave
 import com.kintmin.presentation.port.playback.MelodyPlayer
 import com.kintmin.presentation.port.playback.PlaybackController
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.BassMotion
-import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.LinkingUnit
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.ChoosingWay
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
 import io.mockk.coEvery
@@ -180,7 +181,7 @@ class ChordStudioViewModelTest {
             ChordStudioIntent.OnSelectFeeling(ChordFeeling.SAD),
             ChordStudioIntent.OnSelectStyle(ChordGenre.JAZZ),
             ChordStudioIntent.OnSelectStart(PitchName(PitchLetter.D)),
-            ChordStudioIntent.OnSelectLinkingUnit(LinkingUnit.PHRASE),
+            ChordStudioIntent.OnSelectChoosingWay(ChoosingWay.PHRASE),
             ChordStudioIntent.OnSelectSongForm(SongForm.RONDO),
         ).forEach { change ->
             val viewModel = viewModel()
@@ -461,6 +462,48 @@ class ChordStudioViewModelTest {
         viewModel.sendIntent(ChordStudioIntent.OnClickLink(viewModel.uiState.value.nextChords.matching.first()))
         assertRefused(ChordStudioIntent.OnInsertLink)
         collecting.cancel()
+    }
+
+    @Test
+    fun `직접 고른 화음은 고르는 대로 들려주고 들은 그대로 이으며, 넘어가는 길의 이름은 권하는 화음을 이을 때와 같다`() {
+        val chords = listOf(
+            Chord(PitchName(PitchLetter.F), ChordKind.MINOR_7),
+            Chord(PitchName(PitchLetter.F), ChordKind.MINOR_6),
+            Chord(PitchName(PitchLetter.C), ChordKind.MAJOR, bassInterval = Interval.MAJOR_THIRD),
+        )
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnSelectStartingPoint(StartingPoint.CHORD))
+        viewModel.sendIntent(ChordStudioIntent.OnSelectChoosingWay(ChoosingWay.DIRECT))
+
+        viewModel.sendIntent(ChordStudioIntent.OnSelectDirectChord(chords.first()))
+        assertEquals(ChordSample.Single(chords.first()), viewModel.uiState.value.sounding?.sample)
+        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(ChordProgression(chords.first())))
+        chords.drop(1).forEach { chord ->
+            viewModel.sendIntent(ChordStudioIntent.OnSelectDirectChord(chord))
+            viewModel.sendIntent(ChordStudioIntent.OnClickLink(checkNotNull(viewModel.uiState.value.directNext)))
+            assertTrue("$chord", isSounding)
+        }
+
+        assertEquals(progressionOf(chords), viewModel.uiState.value.progression)
+    }
+
+    @Test
+    fun `이은 화음을 골라 두고 직접 고르면 그 화음을 바로 바꿔 들려주고, 되돌릴 수 있다`() {
+        val chord = Chord(PitchName(PitchLetter.F, accidental = 1), ChordKind.DIMINISHED_7)
+        val viewModel = viewModel()
+        viewModel.sendIntent(ChordStudioIntent.OnStartLinking(fourChords))
+        viewModel.sendIntent(ChordStudioIntent.OnSelectChoosingWay(ChoosingWay.DIRECT))
+        viewModel.sendIntent(ChordStudioIntent.OnSelectLink(1))
+        val untouched = viewModel.uiState.value.directChord
+        viewModel.sendIntent(ChordStudioIntent.OnStop)
+
+        viewModel.sendIntent(ChordStudioIntent.OnSelectDirectChord(chord))
+        assertTrue(isSounding)
+        assertEquals(fourChords.chords.toMutableList().also { it[1] = chord }, viewModel.uiState.value.progression?.chords)
+        assertEquals(untouched, viewModel.uiState.value.directChord)
+
+        viewModel.sendIntent(ChordStudioIntent.OnClickUndo)
+        assertEquals(fourChords, viewModel.uiState.value.progression)
     }
 
     @Test
@@ -1141,7 +1184,7 @@ class ChordStudioViewModelTest {
     fun `만들던 곡의 앞 화음 뒤에서도 넷을 앞 마디부터 끝까지 들려주고, 들은 그대로 이어진다`() {
         listOf(afterPasted, placement.copy(preceding = precedingOf(PitchLetter.C))).forEach { opened ->
             val viewModel = openedViewModel(opened)
-            viewModel.sendIntent(ChordStudioIntent.OnSelectLinkingUnit(LinkingUnit.PHRASE))
+            viewModel.sendIntent(ChordStudioIntent.OnSelectChoosingWay(ChoosingWay.PHRASE))
             val phrase = viewModel.uiState.value.phrases.first()
 
             viewModel.sendIntent(ChordStudioIntent.OnClickPhrase(phrase))

@@ -27,7 +27,7 @@ import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.musictheory.PitchLetter
 import com.kintmin.musictheory.PitchName
-import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.LinkingUnit
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.ChoosingWay
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
 import org.junit.Assert.assertEquals
@@ -132,22 +132,40 @@ class ChordStudioUiStateTest {
     fun `테마에서 시작한 곡은 넷씩, 화음에서 시작한 곡은 하나씩 잇는 것부터 권하고, 고른 것이 그보다 먼저다`() {
         val themed = linkingDream.copy(theme = SongTheme.LAST_BATTLE)
 
-        listOf(themed, afterPasted).forEach { assertEquals(LinkingUnit.PHRASE, it.linkingUnit) }
-        assertEquals(LinkingUnit.CHORD, linkingDream.linkingUnit)
+        listOf(themed, afterPasted).forEach { assertEquals(ChoosingWay.PHRASE, it.choosingWay) }
+        assertEquals(ChoosingWay.CHORD, linkingDream.choosingWay)
         listOf(themed, afterPasted, linkingDream).forEach { state ->
-            LinkingUnit.entries.forEach { assertEquals(it, state.copy(chosenUnit = it).linkingUnit) }
+            ChoosingWay.entries.forEach { assertEquals(it, state.copy(chosenWay = it).choosingWay) }
         }
     }
 
     @Test
     fun `아직 들은 것이 없으면 지금 보이는 목록의 첫째로 바꾼 소리를 들려준다`() {
         val phrases = afterPasted.copy(startingPoint = StartingPoint.CHORD)
-        val chords = phrases.copy(chosenUnit = LinkingUnit.CHORD)
-        val afterDrawn = phrases.copy(placement = phrases.placement?.copy(precedingSong = null), chosenUnit = LinkingUnit.PHRASE)
+        val chords = phrases.copy(chosenWay = ChoosingWay.CHORD)
+        val afterDrawn = phrases.copy(placement = phrases.placement?.copy(precedingSong = null), chosenWay = ChoosingWay.PHRASE)
 
         assertEquals(phrases.previewOf(phrases.phrases.first()), phrases.firstSample)
         assertEquals(ChordSample.Linked(checkNotNull(afterDrawn.soFar) + afterDrawn.phrases.first()), afterDrawn.firstSample)
         assertEquals(chords.previewOf(chords.nextChords.matching.first()), chords.firstSample)
+        assertEquals(ChordSample.Single(fromChord.directChord), fromChord.copy(chosenWay = ChoosingWay.DIRECT).firstSample)
+    }
+
+    @Test
+    fun `직접 고르기는 처음에도 이을 때도 바꿀 때도 고를 수 있고, 넷씩은 맨 뒤에 이을 때만 고를 수 있다`() {
+        val replacing = linkingDream.copy(selectedLink = 0)
+
+        listOf(fromChord, replacing).forEach { assertEquals(listOf(ChoosingWay.CHORD, ChoosingWay.DIRECT), it.choosingWays) }
+        assertEquals(ChoosingWay.entries, linkingDream.choosingWays)
+        listOf(fromChord, linkingDream, replacing).forEach {
+            assertEquals(ChoosingWay.DIRECT, it.copy(chosenWay = ChoosingWay.DIRECT).choosingWay)
+        }
+    }
+
+    @Test
+    fun `높낮이를 고르면 직접 고른 화음도 그쪽에 놓고, 처음 고르는 화음에는 이을 데가 없다`() {
+        assertEquals(SoundDirection.UP, linkingDream.copy(nextDirection = SoundDirection.UP).directNext?.direction)
+        assertNull(fromChord.directNext)
     }
 
     @Test
@@ -155,7 +173,7 @@ class ChordStudioUiStateTest {
         val underMelody = afterPasting(pastedFlow) { start -> List(4) { MelodyNote(start + it * BEAT, BEAT, midi = 72 + it) } }
 
         listOf(underMelody, linkingDream.copy(theme = SongTheme.LAST_BATTLE, selectedLink = 0)).forEach {
-            assertEquals(LinkingUnit.CHORD, it.copy(chosenUnit = LinkingUnit.PHRASE).linkingUnit)
+            assertEquals(ChoosingWay.CHORD, it.copy(chosenWay = ChoosingWay.PHRASE).choosingWay)
         }
     }
 

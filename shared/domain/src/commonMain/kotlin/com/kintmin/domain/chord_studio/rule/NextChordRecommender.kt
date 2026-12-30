@@ -115,6 +115,9 @@ fun ChordProgression.after(preceding: List<Chord>): ChordProgression =
 fun ChordProgression.withMoves(): ChordProgression =
     copy(links = links.mapIndexed { index, link -> link.copy(move = link.chord.moveAfter(preceding + chords.take(index))) })
 
+/** 맨 뒤에 [chord] 를 이을 때의 한 자리. 넘어가는 길에 이름이 있으면 함께 담는다. */
+fun ChordProgression.linkTo(chord: Chord): LinkedChord = LinkedChord(chord, move = chord.moveAfter(allChords))
+
 /** [before] 뒤에서 이 화음으로 넘어오는 길. */
 internal fun Chord.moveAfter(before: List<Chord>): ChordMove? = ChordMove.entries.takeIf { before.isNotEmpty() }?.firstOrNull { move ->
     move.nextOf(before).any { it.isEnharmonicWith(this) }

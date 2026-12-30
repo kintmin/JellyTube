@@ -13,6 +13,7 @@ import com.kintmin.presentation.extension.symbol
 import com.kintmin.presentation.extension.text
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.ChoosingWay
 import com.kintmin.presentation.ui.chord_studio.text.chordsLabel
 import com.kintmin.presentation.ui.chord_studio.text.description
 import com.kintmin.presentation.ui.chord_studio.text.label
@@ -28,6 +29,7 @@ internal fun LazyListScope.chordSampleItems(
     hasOptionsAbove: Boolean,
     sendIntent: (ChordStudioIntent) -> Unit,
 ) {
+    if (data.choosingWay == ChoosingWay.DIRECT) return directChordItem(data, sendIntent)
     data.sampleGroups().forEachIndexed { index, group ->
         item(key = group.title) {
             SamplesHeader(

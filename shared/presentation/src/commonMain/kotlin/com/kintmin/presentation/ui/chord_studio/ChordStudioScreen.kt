@@ -44,6 +44,7 @@ import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
 import com.kintmin.presentation.component.dialog.EditExitDialog
 import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.platform.rememberToaster
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.ChoosingWay
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
 import com.kintmin.presentation.ui.chord_studio.detail.ChordDetailSheet
@@ -272,6 +273,22 @@ private fun ChordStudioScreenPreview() {
 private fun ChordStudioScreenChordsPreview() {
     JellyTubeTheme {
         ChordStudioScreen(navigateToBack = {}, data = ChordStudioUiState(startingPoint = StartingPoint.CHORD), sendIntent = {})
+    }
+}
+
+@Preview
+@Composable
+private fun ChordStudioScreenDirectPreview() {
+    JellyTubeTheme {
+        ChordStudioScreen(
+            navigateToBack = {},
+            data = ChordStudioUiState(
+                stage = Stage.LINKING,
+                progression = ChordProgression(ChordKind.MAJOR),
+                chosenWay = ChoosingWay.DIRECT,
+            ),
+            sendIntent = {},
+        )
     }
 }
 

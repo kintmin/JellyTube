@@ -9,7 +9,7 @@ import com.kintmin.domain.chord_studio.model.ChordStyle
 import com.kintmin.domain.chord_studio.model.ChordTempo
 import com.kintmin.domain.chord_studio.model.SoundDirection
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.BassMotion
-import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.LinkingUnit
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.ChoosingWay
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
 
 internal val StartingPoint.label: String
@@ -18,10 +18,11 @@ internal val StartingPoint.label: String
         StartingPoint.CHORD -> "화음부터"
     }
 
-internal val LinkingUnit.label: String
+internal val ChoosingWay.label: String
     get() = when (this) {
-        LinkingUnit.CHORD -> "하나씩"
-        LinkingUnit.PHRASE -> "넷씩"
+        ChoosingWay.CHORD -> "하나씩 추천"
+        ChoosingWay.PHRASE -> "넷씩 추천"
+        ChoosingWay.DIRECT -> "직접 고르기"
     }
 
 internal val SoundDirection?.label: String
