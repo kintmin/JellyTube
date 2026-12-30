@@ -13,26 +13,29 @@ import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 /** 붙인 뒤에 손으로 고친 음표. [placement] 는 [section] 을 다시 연 자리다. */
 internal fun MelodyScore.editsOf(section: ChordSection, placement: ChordPlacement): Map<ChordRole, List<EditedNotes>> {
     val played = voicedProgressionOf(section.song, placement).playedBy(section.song.variation)
+    // 2.3.0 이 붙인 것까지 손으로 고친 것으로 보면, 고친 적 없는 긴 화음이 두 번 치는 채로 남는다.
+    val playedBefore = voicedProgressionOf(section.song, placement, isBySlot = true).playedBy(section.song.variation)
     return section.parts.filter { it.layerIndex != null }.associate { part ->
         val layer = layers[checkNotNull(part.layerIndex)] as MelodyNoteLayer
         val notes = noteIndicesOf(section, part).map { layer.notes[it] }.map { it.copy(startTick = it.startTick - part.startTick) }
-        val mover = EditedNotesMover(played, part.role)
-        val expected = mover.replaceIn(played.notesOf(part.role, section.song.movedTune), part.edits)
-            .filter { part.startTick + it.startTick < nextStartAfter(part) }
+        val expected = listOf(played, playedBefore).map { chords ->
+            EditedNotesMover(chords, part.role).replaceIn(chords.notesOf(part.role, section.song.movedTune), part.edits)
+                .filter { part.startTick + it.startTick < nextStartAfter(part) }
+        }
         part.role to played.editsIn(notes, expected, played.spansOf(part.role), part.edits)
     }
 }
 
-/** 화음이 바뀌는 데마다 [notes] 를 앱이 놓은 [expected] 와 견줘 다른 데. 그 뒤로 다시 고치지 않은 [known] 은 그대로 남긴다. */
+/** 화음이 바뀌는 데마다 [notes] 가 앱이 놓았을 [expected] 가운데 어느 것과도 다른 데. 그 뒤로 다시 고치지 않은 [known] 은 그대로 남긴다. */
 private fun PlayedChords.editsIn(
     notes: List<MelodyNote>,
-    expected: List<MelodyNote>,
+    expected: List<List<MelodyNote>>,
     spans: List<ChordSpan>,
     known: List<EditedNotes>,
 ): List<EditedNotes> {
     val marks = spans.map { it.ticks.first } + known.flatMap { listOf(it.startTick, it.endTick) } + phrase.endTick
     val pieces = marks.filter { it <= phrase.endTick }.distinct().sorted().zipWithNext { start, end -> start until end }
-    val changed = pieces.filter { notes.startingIn(it) != expected.startingIn(it) }
+    val changed = pieces.filter { piece -> expected.none { it.startingIn(piece) == notes.startingIn(piece) } }
     val (kept, editedAgain) = known.partition { edit -> changed.none { it.first in edit.ticks } }
     val edits = pieces.filter { piece -> piece in changed || editedAgain.any { piece.first in it.ticks } }.map { piece ->
         val span = spans.last { it.ticks.first <= piece.first }

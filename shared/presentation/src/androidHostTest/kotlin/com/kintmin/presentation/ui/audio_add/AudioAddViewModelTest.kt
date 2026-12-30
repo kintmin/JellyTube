@@ -25,6 +25,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -49,7 +50,7 @@ class AudioAddViewModelTest {
     private val fetchPickedFolder = mockk<FetchPickedFolderAudioUseCase>()
     private val getFirstLandedPlaylist = mockk<GetFirstLandedPlaylistUseCase>()
     private val addNewPlaylist = mockk<AddNewPlaylistUseCase> {
-        coEvery { this@mockk(any()) } returns Result.success(30)
+        coEvery { this@mockk(any(), any()) } returns Result.success(30)
     }
     private val fetchRecent = mockk<FetchRecentAudioMediaFlowUseCase> {
         every { this@mockk(any()) } returns flowOf(RecentAudioMedia(emptyList(), emptyList(), emptyList(), emptyList()))
@@ -79,6 +80,7 @@ class AudioAddViewModelTest {
             )
         },
         fetchRecentAudioMediaFlowUseCase = fetchRecent,
+        fetchSecretModeEnabledFlowUseCase = mockk { every { this@mockk() } returns MutableStateFlow(true) },
         registerDeviceAudioUseCase = registerAudio,
         fetchDeviceAudioFoldersUseCase = fetchFolders,
         fetchPickedFolderAudioUseCase = fetchPickedFolder,
@@ -97,6 +99,13 @@ class AudioAddViewModelTest {
         assertNull(viewModel.uiState.value.recentlyAddedList)
         recent.emit(RecentAudioMedia(emptyList(), emptyList(), emptyList(), emptyList()))
         assertEquals(emptyList<RecentAudioMediaUiState>(), viewModel.uiState.value.recentlyAddedList)
+    }
+
+    @Test
+    fun `화면이 구독하기 전에 최근 곡을 읽기 시작한다`() = runTest(UnconfinedTestDispatcher()) {
+        every { fetchRecent(any()) } returns flowOf(RecentAudioMedia(emptyList(), emptyList(), emptyList(), emptyList()))
+
+        assertEquals(emptyList<RecentAudioMediaUiState>(), viewModel().uiState.value.recentlyAddedList)
     }
 
     @Test
@@ -189,9 +198,10 @@ class AudioAddViewModelTest {
         backgroundScope.launch { viewModel.uiState.collect {} }
 
         viewModel.sendIntent(AudioAddIntent.OnAudioFilesSelected(listOf("content://a")))
-        viewModel.sendIntent(AudioAddIntent.OnCreateImportPlaylist("새 목록"))
+        viewModel.sendIntent(AudioAddIntent.OnCreateImportPlaylist("새 목록", PlaylistType.SECRET))
 
         assertEquals(false, viewModel.uiState.value.isImportPlaylistBottomSheetVisible)
+        coVerify { addNewPlaylist("새 목록", PlaylistType.SECRET) }
         coVerify { registerAudio("content://a", 30, true) }
     }
 

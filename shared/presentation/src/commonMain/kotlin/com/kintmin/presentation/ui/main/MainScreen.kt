@@ -81,6 +81,7 @@ import com.kintmin.presentation.ui.main.youtube_search.YoutubeDownloadViewModel
 import com.kintmin.presentation.ui.main.youtube_search.dialog.SecretChangeOnDownloadDialog
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeUrlField
 import com.kintmin.presentation.ui.main.youtube_search.YoutubeWebView
+import com.kintmin.presentation.ui.music_making.MusicMakingView
 import com.kintmin.presentation.ui.player_bar.PlayerBar
 import com.kintmin.presentation.ui.player_bar.PlayerBarIntent
 import com.kintmin.presentation.ui.player_bar.PlayerBarUiState
@@ -99,15 +100,13 @@ fun MainScreen(
     navigateToPlayerDetail: () -> Unit,
     navigateToPlaylistDownload: (url: String) -> Unit,
     navigateToFileShareReceive: () -> Unit,
-    navigateToDataMigrationReceive: () -> Unit,
-    navigateToDataMigrationSend: () -> Unit,
-    navigateToDeviceSave: () -> Unit,
-    navigateToMusicMaking: () -> Unit,
+    navigateToDataMigrationShare: () -> Unit,
+    navigateToChordStudio: (startsFromTheme: Boolean) -> Unit,
     navigateToSeaCreature: (SeaCreatureGrowth) -> Unit,
     navigateToArcade: () -> Unit,
     navigateToArcadeRun: () -> Unit,
     navigateToTraining: () -> Unit,
-    navigateToEarTraining: () -> Unit,
+    navigateToAbsolutePitch: () -> Unit,
     navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
     navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
@@ -187,6 +186,7 @@ fun MainScreen(
         selectedTab = mainUiState.tabItem,
         playlist = playlistUiState.playlists,
         playlistViewMode = playlistUiState.viewMode,
+        secretPlaylistNames = playlistUiState.secretPlaylistNames,
         playerBar = currentMediaItem,
         currentUrl = youtubeDownloadUiState?.currentUrl.orEmpty(),
         webViewHandle = webViewHandle,
@@ -199,15 +199,13 @@ fun MainScreen(
         navigateToPlayerDetail = navigateToPlayerDetail,
         navigateToPlaylistDownload = navigateToPlaylistDownload,
         navigateToFileShareReceive = navigateToFileShareReceive,
-        navigateToDataMigrationReceive = navigateToDataMigrationReceive,
-        navigateToDataMigrationSend = navigateToDataMigrationSend,
-        navigateToDeviceSave = navigateToDeviceSave,
-        navigateToMusicMaking = navigateToMusicMaking,
+        navigateToDataMigrationShare = navigateToDataMigrationShare,
+        navigateToChordStudio = navigateToChordStudio,
         navigateToSeaCreature = navigateToSeaCreature,
         navigateToArcade = navigateToArcade,
         navigateToArcadeRun = navigateToArcadeRun,
         navigateToTraining = navigateToTraining,
-        navigateToEarTraining = navigateToEarTraining,
+        navigateToAbsolutePitch = navigateToAbsolutePitch,
         navigateToPlaylistTrack = navigateToPlaylistTrack,
         navigateToLyricsEdit = navigateToLyricsEdit,
         navigateToAudioEdit = navigateToAudioEdit,
@@ -249,6 +247,7 @@ fun MainScreen(
     hintSecretPlaylistEntry: Boolean = false,
     playlist: List<PlaylistItemUiState>,
     playlistViewMode: PlaylistViewMode = PlaylistViewMode.DEFAULT,
+    secretPlaylistNames: List<String>? = null,
     playerBar: PlayerBarUiState,
     currentUrl: String,
     webViewHandle: WebViewHandle = rememberWebViewHandle(),
@@ -261,15 +260,13 @@ fun MainScreen(
     navigateToPlayerDetail: () -> Unit,
     navigateToPlaylistDownload: (url: String) -> Unit,
     navigateToFileShareReceive: () -> Unit,
-    navigateToDataMigrationReceive: () -> Unit,
-    navigateToDataMigrationSend: () -> Unit,
-    navigateToDeviceSave: () -> Unit,
-    navigateToMusicMaking: () -> Unit,
+    navigateToDataMigrationShare: () -> Unit,
+    navigateToChordStudio: (startsFromTheme: Boolean) -> Unit,
     navigateToSeaCreature: (SeaCreatureGrowth) -> Unit,
     navigateToArcade: () -> Unit,
     navigateToArcadeRun: () -> Unit,
     navigateToTraining: () -> Unit,
-    navigateToEarTraining: () -> Unit,
+    navigateToAbsolutePitch: () -> Unit,
     navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
     navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
@@ -314,6 +311,7 @@ fun MainScreen(
                 // 유튜브 탭은 제목줄을 두지 않는다.
                 text = when (selectedTab) {
                     MainTabItem.AddAudio -> "가져오기"
+                    MainTabItem.MusicMaking -> "음악 만들기"
                     MainTabItem.MusicLab -> "뮤직랩"
                     else -> "플레이리스트"
                 },
@@ -341,18 +339,16 @@ fun MainScreen(
                 )
             }
         }
-        if (selectedTab == MainTabItem.Playlist || selectedTab == MainTabItem.AddAudio) {
-            // 순서 변경은 내 플레이리스트에만 걸리므로 그 섹션 머리말이 갖는다.
-            // 상단바에는 화면 전체에 걸리는 것만 남긴다.
-            IconButton(
-                onClick = navigateToSetting,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Settings,
-                    modifier = Modifier.size(JellyTubeTopAppBarDefaults.iconSize),
-                    contentDescription = "설정 화면으로 이동",
-                )
-            }
+        // 순서 변경은 내 플레이리스트에만 걸리므로 그 섹션 머리말이 갖는다.
+        // 상단바에는 화면 전체에 걸리는 것만 남긴다.
+        IconButton(
+            onClick = navigateToSetting,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Settings,
+                modifier = Modifier.size(JellyTubeTopAppBarDefaults.iconSize),
+                contentDescription = "설정 화면으로 이동",
+            )
         }
     }
     val playerBarView: @Composable () -> Unit = {
@@ -371,7 +367,7 @@ fun MainScreen(
     // 유튜브 탭은 웹 히스토리를 먼저 소비하므로 그 탭의 웹뷰가 직접 받는다.
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = selectedTab == MainTabItem.AddAudio || selectedTab == MainTabItem.MusicLab,
+        isBackEnabled = selectedTab != MainTabItem.Playlist && selectedTab != MainTabItem.Search,
     ) {
         onSelectTab(MainTabItem.Playlist)
     }
@@ -481,6 +477,7 @@ fun MainScreen(
                                 isPlaybackPlaying = playerBar.isPlaying,
                                 nowPlayingImageFileFullPath = playerBar.imageFileFullPath,
                                 sendIntent = sendPlaylistIntent,
+                                secretPlaylistNames = secretPlaylistNames,
                                 // 위 여백은 목록의 contentPadding 이 이미 준다.
                                 header = when {
                                     isLibraryEmpty -> {
@@ -525,15 +522,17 @@ fun MainScreen(
                             MainTabItem.AddAudio -> AudioAddView(
                                 modifier = Modifier.fillMaxSize(),
                                 navigateToFileShareReceive = navigateToFileShareReceive,
-                                navigateToDataMigrationReceive = navigateToDataMigrationReceive,
-                                navigateToDataMigrationSend = navigateToDataMigrationSend,
-                                navigateToDeviceSave = navigateToDeviceSave,
-                                navigateToMusicMaking = navigateToMusicMaking,
+                                navigateToDataMigrationShare = navigateToDataMigrationShare,
                                 navigateToPlaylistTrack = navigateToPlaylistTrack,
                                 navigateToLyricsEdit = navigateToLyricsEdit,
                                 navigateToAudioEdit = navigateToAudioEdit,
-                                navigateToMelodyEdit = navigateToMelodyEdit,
                                 navigateToThumbnailEdit = navigateToThumbnailEdit,
+                            )
+
+                            MainTabItem.MusicMaking -> MusicMakingView(
+                                modifier = Modifier.fillMaxSize(),
+                                navigateToChordStudio = navigateToChordStudio,
+                                navigateToMelodyEdit = navigateToMelodyEdit,
                             )
 
                             MainTabItem.MusicLab -> MusicLabView(
@@ -542,7 +541,7 @@ fun MainScreen(
                                 navigateToArcade = navigateToArcade,
                                 navigateToArcadeRun = navigateToArcadeRun,
                                 navigateToTraining = navigateToTraining,
-                                navigateToEarTraining = navigateToEarTraining,
+                                navigateToAbsolutePitch = navigateToAbsolutePitch,
                             )
 
                         }
@@ -573,15 +572,13 @@ fun MainScreenSearchTabPreview() {
             navigateToPlayerDetail = {},
             navigateToPlaylistDownload = {},
             navigateToFileShareReceive = {},
-            navigateToDataMigrationReceive = {},
-            navigateToDataMigrationSend = {},
-            navigateToDeviceSave = {},
-            navigateToMusicMaking = {},
+            navigateToDataMigrationShare = {},
+            navigateToChordStudio = {},
             navigateToSeaCreature = {},
             navigateToArcade = {},
             navigateToArcadeRun = {},
             navigateToTraining = {},
-            navigateToEarTraining = {},
+            navigateToAbsolutePitch = {},
             navigateToPlaylistTrack = { _, _, _ -> },
             navigateToLyricsEdit = {},
             navigateToAudioEdit = {},
@@ -611,15 +608,13 @@ fun MainScreenPlayTabPreview() {
             navigateToPlayerDetail = {},
             navigateToPlaylistDownload = {},
             navigateToFileShareReceive = {},
-            navigateToDataMigrationReceive = {},
-            navigateToDataMigrationSend = {},
-            navigateToDeviceSave = {},
-            navigateToMusicMaking = {},
+            navigateToDataMigrationShare = {},
+            navigateToChordStudio = {},
             navigateToSeaCreature = {},
             navigateToArcade = {},
             navigateToArcadeRun = {},
             navigateToTraining = {},
-            navigateToEarTraining = {},
+            navigateToAbsolutePitch = {},
             navigateToPlaylistTrack = { _, _, _ -> },
             navigateToLyricsEdit = {},
             navigateToAudioEdit = {},
@@ -649,15 +644,13 @@ fun MainScreenPlayTabBackupNoticePreview() {
             navigateToPlayerDetail = {},
             navigateToPlaylistDownload = {},
             navigateToFileShareReceive = {},
-            navigateToDataMigrationReceive = {},
-            navigateToDataMigrationSend = {},
-            navigateToDeviceSave = {},
-            navigateToMusicMaking = {},
+            navigateToDataMigrationShare = {},
+            navigateToChordStudio = {},
             navigateToSeaCreature = {},
             navigateToArcade = {},
             navigateToArcadeRun = {},
             navigateToTraining = {},
-            navigateToEarTraining = {},
+            navigateToAbsolutePitch = {},
             navigateToPlaylistTrack = { _, _, _ -> },
             navigateToLyricsEdit = {},
             navigateToAudioEdit = {},

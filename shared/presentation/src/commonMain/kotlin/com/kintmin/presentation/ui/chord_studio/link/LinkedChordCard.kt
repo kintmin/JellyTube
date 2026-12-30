@@ -42,10 +42,8 @@ internal fun LinkedChordCard(
     val symbolColor = if (isSounding) soundingColor else MaterialTheme.colorScheme.onSurface
     OutlinedCard(
         modifier = modifier.semantics {
-            if (isSelected != null) {
-                selected = isSelected
-                onClick(label = if (symbol == null) "고르기" else "골라서 듣기", action = null)
-            }
+            if (isSelected != null) selected = isSelected
+            onClick(label = if (symbol == null) "고르기" else "골라서 듣기", action = null)
             if (isSounding) stateDescription = "재생 중"
         },
         onClick = onClick,

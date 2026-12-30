@@ -12,7 +12,7 @@ import kotlin.reflect.KType
 import kotlin.reflect.typeOf
 import kotlinx.serialization.Serializable
 
-/** [idList] 는 [kind] 에 따라 플레이리스트 id 이거나 곡 id 다. 동기화에서는 비어 있다. */
+/** [idList] 는 [kind] 에 따라 플레이리스트나 곡, 프로젝트의 id 다. 동기화에서는 비어 있다. */
 @Serializable
 data class DataMigrationSendScreenRoute(
     val kind: MigrationShareKind,

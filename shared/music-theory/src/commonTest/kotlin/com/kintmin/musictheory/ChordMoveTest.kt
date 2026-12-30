@@ -152,7 +152,7 @@ class ChordMoveTest {
     }
 
     @Test
-    fun `단화음을 2도로 보고 딸림7화음으로 가면 근음과 3도가 남고, 그 5도 아래가 두 화음을 모두 품는 장조의 으뜸화음이다`() {
+    fun `단화음을 2도로 보고 딸림7화음으로 가면 근음과 3도가 남고 그 5도 아래가 두 화음을 모두 품는 장조의 으뜸화음이다`() {
         listOf(ChordKind.MINOR, ChordKind.MINOR_7, ChordKind.MINOR_9).forEach { kind ->
             val dominant = ChordMove.TWO_FIVE.after(kind)
             val tonic = ChordMove.AUTHENTIC_CADENCE.nextOf(listOf(dominant)).single()
@@ -239,10 +239,174 @@ class ChordMoveTest {
     }
 
     @Test
+    fun `버금딸림화음에서 한 계단씩 내려오면 으뜸화음까지 모두 한 장음계 안에 있다`() {
+        val fourth = PitchName(PitchLetter.F)
+        listOf(ChordKind.MAJOR, ChordKind.MAJOR_7).forEach { kind ->
+            val mediant = ChordMove.SUBDOMINANT_TO_MEDIANT.after(kind, root = fourth)
+            val supertonic = ChordMove.MEDIANT_TO_SUPERTONIC.nextOf(listOf(mediant)).single()
+            val tonic = ChordMove.SUBTONIC.nextOf(listOf(supertonic)).single()
+
+            assertEquals(c, tonic.root)
+            assertTrue(MAJOR_SCALE.containsAll(mediant.pitchClasses + supertonic.pitchClasses + tonic.pitchClasses), "$kind")
+        }
+    }
+
+    @Test
+    fun `경과 감7화음은 온음 떨어진 두 화음 사이를 반음씩 잇는다`() {
+        val between = ChordMove.PASSING_DIMINISHED_DOWN.after(ChordKind.MINOR_7)
+        assertEquals(
+            ChordMove.MEDIANT_TO_SUPERTONIC.after(ChordKind.MINOR_7),
+            ChordMove.PASSING_DIMINISHED_RESOLUTION.nextOf(listOf(between)).single(),
+        )
+
+        val supertonic = ChordMove.SUPERTONIC.after(ChordKind.MAJOR)
+        val below = ChordMove.PASSING_DIMINISHED_UP.after(ChordKind.MAJOR)
+        val above = ChordMove.TURNAROUND_DIMINISHED.after(ChordKind.MAJOR)
+        assertEquals(supertonic, ChordMove.LEADING_TONE_TO_MINOR.nextOf(listOf(below)).single())
+        assertEquals(supertonic.root, ChordMove.PASSING_DIMINISHED_RESOLUTION.nextOf(listOf(above)).single().root)
+    }
+
+    @Test
+    fun `감7화음과 반감7화음은 남는 음 말고는 모두 반음씩 내려가 단7화음이 된다`() {
+        assertMoves(ChordMove.PASSING_DIMINISHED_RESOLUTION.after(ChordKind.DIMINISHED_7), 0 to -1, 3 to -1, 6 to 0, 9 to 0)
+        assertMoves(ChordMove.HALF_DIMINISHED_DESCENT.after(ChordKind.HALF_DIMINISHED_7), 0 to -1, 3 to -1, 6 to 0, 10 to -1)
+    }
+
+    @Test
+    fun `부속 딸림7화음은 음계 밖의 음을 빌려 와 5도 아래의 음계 안 화음으로 풀린다`() {
+        listOf(
+            ChordMove.DOMINANT_OF_SUBDOMINANT to ChordMove.AUTHENTIC_CADENCE,
+            ChordMove.SUBDOMINANT_TO_DOMINANT to ChordMove.AUTHENTIC_CADENCE,
+            ChordMove.DOMINANT_OF_SUPERTONIC to ChordMove.MINOR_AUTHENTIC_CADENCE,
+            ChordMove.DOMINANT_OF_SUBMEDIANT to ChordMove.MINOR_AUTHENTIC_CADENCE,
+            ChordMove.FLAT_SUBMEDIANT_TO_DOMINANT to ChordMove.MINOR_AUTHENTIC_CADENCE,
+        ).forEach { (move, cadence) ->
+            val dominant = move.after(ChordKind.MAJOR)
+
+            assertFalse(MAJOR_SCALE.containsAll(dominant.pitchClasses), "$move")
+            assertTrue(MAJOR_SCALE.containsAll(cadence.nextOf(listOf(dominant)).single().pitchClasses), "$move")
+        }
+    }
+
+    @Test
+    fun `마이너 블루스의 6도 화음은 반음 내려가 으뜸화음의 딸림7화음에 닿는다`() {
+        val submediant = ChordMove.MINOR_BLUES_SUBMEDIANT.after(ChordKind.MINOR)
+
+        assertEquals(ChordMove.DOMINANT_SEVENTH.after(ChordKind.MINOR), ChordMove.PLANING_DOWN.nextOf(listOf(submediant)).single())
+    }
+
+    @Test
+    fun `콜트레인 체인지는 장3도씩 내려가며 세 조를 돌아 제자리로 온다`() {
+        val tonics = generateSequence(Chord(c, ChordKind.MAJOR)) { tonic ->
+            ChordMove.AUTHENTIC_CADENCE.nextOf(ChordMove.COLTRANE_CHANGES.nextOf(listOf(tonic))).single()
+        }
+
+        assertEquals(listOf(0, 8, 4, 0), tonics.take(4).map { it.root.pitchClass }.toList())
+    }
+
+    @Test
+    fun `트라이톤 대리는 딸림7화음과 트라이톤이 같고 같은 화음으로 풀린다`() {
+        listOf(
+            ChordKind.MINOR_7 to ChordMove.TWO_FIVE,
+            ChordKind.HALF_DIMINISHED_7 to ChordMove.MINOR_TWO_FIVE,
+        ).forEach { (kind, twoFive) ->
+            val dominant = twoFive.after(kind)
+            val substitute = ChordMove.TRITONE_TWO_FIVE.after(kind)
+
+            assertEquals(dominant.tritone, substitute.tritone, "$kind")
+            assertEquals(
+                ChordMove.AUTHENTIC_CADENCE.nextOf(listOf(dominant)),
+                ChordMove.TRITONE_SUBSTITUTION.nextOf(listOf(substitute)),
+                "$kind",
+            )
+        }
+    }
+
+    private val Chord.tritone get() = pitchClasses.filter { (it + 6).mod(12) in pitchClasses }.toSet()
+
+    @Test
+    fun `속7화음에서 다시 2도로 가면 앞의 2도로 되돌아가거나 반음 아래의 2도에 닿는다`() {
+        val supertonic = Chord(c, ChordKind.MINOR_7)
+        val dominant = ChordMove.TWO_FIVE.nextOf(listOf(supertonic))
+
+        assertEquals(supertonic, ChordMove.BACK_TO_SUPERTONIC.nextOf(dominant).single())
+        assertEquals(ChordMove.PLANING_DOWN.nextOf(listOf(supertonic)), ChordMove.BIRD_CHANGES.nextOf(dominant))
+    }
+
+    @Test
+    fun `속7화음에서 한 음만 반음 내려 단7화음에 닿는다`() {
+        val dominant = ChordKind.DOMINANT_7
+
+        assertEquals(dominant.pitchClasses - 10 + 9, ChordMove.DOMINANT_TO_MEDIANT.after(dominant).pitchClasses)
+        assertEquals(dominant.pitchClasses - 4 + 3, ChordMove.DOMINANT_TO_SUPERTONIC.after(dominant).pitchClasses)
+    }
+
+    @Test
+    fun `백도어는 속7화음의 5도와 7도가 반음씩 내려와 풀린다`() {
+        assertMoves(ChordMove.BACKDOOR_CADENCE.after(ChordKind.DOMINANT_7), 7 to -1, 10 to -1)
+    }
+
+    @Test
+    fun `단버금딸림화음의 3도는 반음 내려와 으뜸화음의 5도에 닿는다`() {
+        val tonic = ChordMove.MINOR_PLAGAL_CADENCE.after(ChordKind.MINOR)
+
+        assertMoves(tonic, 7 to 0, 3 to -1)
+        assertEquals((3 - 1).mod(12), (tonic.root + Interval.PERFECT_FIFTH).pitchClass)
+    }
+
+    @Test
+    fun `단3도 떨어진 장3화음끼리는 음 하나를 나눠 갖는다`() {
+        assertMoves(ChordMove.FLAT_MEDIANT.after(ChordKind.MAJOR), 7 to 0)
+        assertMoves(ChordMove.MAJOR_SUBMEDIANT.after(ChordKind.MAJOR), 4 to 0, 0 to 1)
+    }
+
+    @Test
+    fun `반감7화음으로 가는 길은 단조의 2도에 닿아 5도를 거쳐 그 단조로 풀린다`() {
+        listOf(
+            Triple(ChordMove.LEADING_HALF_DIMINISHED, ChordKind.MAJOR, ChordMove.RELATIVE_MINOR),
+            Triple(ChordMove.TRITONE_HALF_DIMINISHED, ChordKind.MAJOR, ChordMove.MEDIANT),
+            Triple(ChordMove.HALF_DIMINISHED_BELOW, ChordKind.MINOR, ChordMove.MINOR_DOMINANT),
+        ).forEach { (move, from, home) ->
+            val dominant = ChordMove.MINOR_TWO_FIVE.nextOf(listOf(move.after(from)))
+
+            assertEquals(home.after(from), ChordMove.MINOR_AUTHENTIC_CADENCE.nextOf(dominant).single(), "$move")
+        }
+    }
+
+    @Test
+    fun `라인 클리셰는 3화음을 그대로 둔 채 근음에서 6도까지 한 음만 내려온다`() {
+        listOf(ChordKind.MAJOR, ChordKind.MINOR).forEach { kind ->
+            val chords = generateSequence(Chord(c, kind)) { ChordMove.LINE_CLICHE.nextOf(listOf(it)).singleOrNull() }.toList()
+            val line = chords.drop(1).map { (it.pitchClasses - kind.pitchClasses).single() }
+
+            assertTrue(chords.all { it.root == c && it.pitchClasses.containsAll(kind.pitchClasses) }, "$kind")
+            assertEquals(line.sortedDescending(), line, "$kind")
+            assertEquals(9, line.last(), "$kind")
+        }
+    }
+
+    @Test
+    fun `계류된 화음에서 붙잡아 둔 음을 풀면 매달지 않았을 때 갈 화음이 된다`() {
+        val resolution = ChordMove.SUSPENSION_RESOLUTION
+        val seventhResolution = ChordMove.DOMINANT_SUSPENSION_RESOLUTION
+        assertEquals(Chord(c, ChordKind.MAJOR), resolution.nextOf(listOf(ChordMove.TONIC_SUSPENSION.after(ChordKind.MAJOR))).single())
+        listOf(
+            Triple(ChordMove.SUSPENDED_DOMINANT, resolution, ChordKind.MAJOR to ChordMove.DOMINANT),
+            Triple(ChordMove.SUBDOMINANT_TO_SUSPENDED_DOMINANT, seventhResolution, ChordKind.MAJOR to ChordMove.SUBDOMINANT_TO_DOMINANT),
+            Triple(ChordMove.SUSPENDED_TWO_FIVE, seventhResolution, ChordKind.MINOR_7 to ChordMove.TWO_FIVE),
+        ).forEach { (suspended, release, expected) ->
+            val (from, plain) = expected
+
+            assertEquals(plain.after(from), release.nextOf(listOf(suspended.after(from))).single(), "$suspended")
+        }
+    }
+
+    @Test
     fun `평행 이동은 어떤 화음이든 모양을 그대로 옮긴다`() {
         ChordKind.entries.forEach { kind ->
             assertEquals(kind.pitchClasses.shifted(2), ChordMove.PLANING_UP.after(kind).pitchClasses, "$kind")
             assertEquals(kind.pitchClasses.shifted(-1), ChordMove.PLANING_DOWN.after(kind).pitchClasses, "$kind")
+            assertEquals(kind.pitchClasses.shifted(1), ChordMove.PLANING_UP_SEMITONE.after(kind).pitchClasses, "$kind")
         }
     }
 

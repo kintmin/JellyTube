@@ -53,7 +53,7 @@ class ChordTest {
     }
 
     @Test
-    fun `베이스로는 1도와 3도, 5도, 7도만 짚고, 모양이 곧 그 화음이면 근음만 짚는다`() {
+    fun `베이스로는 1도와 3도와 5도와 7도만 짚고 모양이 곧 그 화음이면 근음만 짚는다`() {
         mapOf(
             ChordKind.MINOR to listOf(0, 3, 7),
             ChordKind.MAJOR_6 to listOf(0, 4, 7),
@@ -69,7 +69,7 @@ class ChordTest {
     }
 
     @Test
-    fun `베이스를 옮긴 화음은 어디로 옮겨 불러도 그 자리의 음을 짚고, 종류를 바꿔 그 음이 없어지면 근음을 짚는다`() {
+    fun `베이스를 옮긴 화음은 어디로 옮겨 불러도 그 자리의 음을 짚고 종류를 바꿔 그 음이 없어지면 근음을 짚는다`() {
         val slash = chord(PitchLetter.G, 0, ChordKind.DOMINANT_7).copy(bassInterval = Interval.MINOR_SEVENTH)
 
         assertEquals(PitchName(PitchLetter.F), slash.bass)

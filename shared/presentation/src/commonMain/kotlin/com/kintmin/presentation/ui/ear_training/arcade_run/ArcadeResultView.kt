@@ -36,6 +36,7 @@ import com.kintmin.presentation.component.core.BottomActionButton
 import com.kintmin.presentation.layout.isLandscapeWindow
 import com.kintmin.presentation.ui.ear_training.arcade.title
 import com.kintmin.presentation.ui.ear_training.common.NewBadgesView
+import com.kintmin.presentation.ui.ear_training.rhythm_test.missedCellsText
 
 private val CARD_MAX_WIDTH = 480.dp
 
@@ -83,7 +84,7 @@ private fun ResultCards(data: ArcadeRunUiState, onClickPractice: (EarLesson) -> 
             NewBadgesView(modifier = Modifier.padding(20.dp), badges = data.newBadges)
         }
     }
-    data.chosen?.let { LastMissCard(modifier = cardModifier, data = data, chosen = it, onClickPractice = onClickPractice) }
+    data.question.missText?.let { LastMissCard(modifier = cardModifier, data = data, missText = it, onClickPractice = onClickPractice) }
 }
 
 @Composable
@@ -101,7 +102,7 @@ private fun ReachedDepth(data: ArcadeRunUiState, modifier: Modifier = Modifier) 
 @Composable
 private fun LastMissCard(
     data: ArcadeRunUiState,
-    chosen: Int,
+    missText: String,
     onClickPractice: (EarLesson) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -121,7 +122,7 @@ private fun LastMissCard(
             Text(text = data.stage.game.title, style = MaterialTheme.typography.titleMedium)
             Text(
                 modifier = Modifier.padding(top = 8.dp),
-                text = "정답: ${data.question.labelOf(data.question.answerIndex)}\n고른 답: ${data.question.labelOf(chosen)}",
+                text = missText,
                 style = MaterialTheme.typography.bodyLarge,
             )
             OutlinedButton(
@@ -135,6 +136,15 @@ private fun LastMissCard(
         }
     }
 }
+
+/** 답하지 않은 문제면 null 이다. 끝난 판을 되살리면 새로 낸 문제가 놓인다. */
+private val ArcadeQuestion.missText: String?
+    get() = when (this) {
+        is ArcadeQuestion.Choice ->
+            chosen?.let { "정답: ${question.labelOf(question.answerIndex)}\n고른 답: ${question.labelOf(it)}" }
+
+        is ArcadeQuestion.Grid -> asked.state.takeIf { it.chosenHits.isNotEmpty() }?.missedCellsText
+    }
 
 /** 한 번도 맞히지 못했으면 견줄 기록이 없다. */
 private val ArcadeRunUiState.bestText: String?
@@ -167,7 +177,6 @@ private fun ArcadeResultViewPreview() {
         ArcadeResultView(
             data = ArcadeRunUiState.of(ArcadeGame.INTERVAL, hitCount = 12, missCount = 3)
                 .copy(
-                    chosen = 0,
                     previousGrowth = SeaCreatureGrowth(lengthMillimeters = 61),
                     newBadges = listOf(Badge(Achievement.ARCADE_HIT_STREAK, level = 10)),
                 ),
@@ -179,7 +188,7 @@ private fun ArcadeResultViewPreview() {
 @Preview
 @Composable
 private fun ResultCardsPreview() {
-    JellyTubeTheme { ResultColumn { ResultCards(ArcadeRunUiState.of(ArcadeGame.INTERVAL).copy(chosen = 0), onClickPractice = {}) } }
+    JellyTubeTheme { ResultColumn { ResultCards(ArcadeRunUiState.of(ArcadeGame.INTERVAL), onClickPractice = {}) } }
 }
 
 @Preview
@@ -191,7 +200,7 @@ private fun ReachedDepthPreview() {
 @Preview
 @Composable
 private fun LastMissCardPreview() {
-    JellyTubeTheme { LastMissCard(data = ArcadeRunUiState.of(ArcadeGame.INTERVAL), chosen = 0, onClickPractice = {}) }
+    JellyTubeTheme { LastMissCard(data = ArcadeRunUiState.of(ArcadeGame.INTERVAL), missText = "정답: 높이 뛰었다\n고른 답: 살짝 뛰었다", onClickPractice = {}) }
 }
 
 @Preview

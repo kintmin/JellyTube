@@ -14,15 +14,17 @@ data class DataMigrationSendUiState(
     val keepsScreenOn: Boolean get() = step is DataMigrationSendStep.WaitingForPair || isSending
 
     val title: String get() = when (kind) {
-        MigrationShareKind.SYNC -> "기기 옮기기"
+        MigrationShareKind.SYNC -> "새 폰으로 전부 보내기"
         MigrationShareKind.PLAYLIST -> "플레이리스트 보내기"
         MigrationShareKind.AUDIO_MEDIA -> "곡 보내기"
+        MigrationShareKind.MELODY_PROJECT -> "음악 만들기 프로젝트 보내기"
     }
 
     val summary: String get() = when (kind) {
-        MigrationShareKind.SYNC -> "이 기기의 곡, 플레이리스트, 즐겨찾기, 설정, 걸음 기록을 모두 보냅니다."
+        MigrationShareKind.SYNC -> "이 기기의 곡, 플레이리스트, 즐겨찾기, 음악 만들기 프로젝트, 설정, 걸음 기록을 모두 보냅니다."
         MigrationShareKind.PLAYLIST -> "고른 플레이리스트 ${sendingCount}개와 그 안의 곡을 보냅니다."
         MigrationShareKind.AUDIO_MEDIA -> "고른 ${sendingCount}곡을 보냅니다."
+        MigrationShareKind.MELODY_PROJECT -> "고른 프로젝트 ${sendingCount}개와 얹은 음원을 보냅니다. 곡으로 저장한 것은 가지 않습니다."
     }
 
     companion object {
@@ -37,7 +39,7 @@ sealed interface DataMigrationSendStep {
     data class Blocked(val runningTasks: Map<RunningTask, Int>) : DataMigrationSendStep
     data class WaitingForPair(val code: String) : DataMigrationSendStep
     data class Sending(val peerName: String) : DataMigrationSendStep
-    data class Finished(val newAudioMediaCount: Int, val failedCount: Int) : DataMigrationSendStep
+    data class Finished(val newAudioMediaCount: Int, val failedCount: Int, val newMelodyProjectCount: Int = 0) : DataMigrationSendStep
 
     /** 코드를 여러 번 틀려 연결을 막았다. */
     data object Locked : DataMigrationSendStep

@@ -25,6 +25,8 @@ data class ChordPlacement(
 
     val instrument: MelodyInstrument? get() = layerIndex?.let(::layerAt)?.instrument
 
+    val bassInstrument: MelodyInstrument? get() = bassLayerIndex?.let(::layerAt)?.instrument
+
     val tuneLayer: MelodyNoteLayer? get() = tuneLayerIndex?.let(::layerAt)
 
     /** 베이스와 나머지를 모두 붙이려면 레이어가 몇 개까지 늘어나는가. */

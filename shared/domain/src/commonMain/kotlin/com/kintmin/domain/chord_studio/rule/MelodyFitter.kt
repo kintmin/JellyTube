@@ -66,7 +66,7 @@ private val ChordPlacement.melodyNotes: List<MelodyNote>
     get() {
         val endTick = section?.endTick ?: Int.MAX_VALUE
         return score.pitchedLayers.filterKeys { it != layerIndex }.values
-            .filter { it.instrument != MelodyInstrument.BASS }
+            .filterNot { it.instrument.isBass }
             .flatMap { it.notes }
             .filter { it.endTick > startTick && it.startTick < endTick }
     }
@@ -89,6 +89,9 @@ val ChordPlacement.hasMelody: Boolean get() = section?.song?.tune == null && mel
 /** 붙일 자리부터 뒤에 다른 화음도 멜로디도 없어, 붙이는 것이 길어져도 겹쳐 울리지 않는가. */
 val ChordPlacement.hasRoom: Boolean
     get() = score.pitchedLayers.values.none { layer -> layer.notes.any { it.endTick > startTick } }
+
+/** 붙일 자리부터 뒤에 이미 다른 소리가 있어, 화음을 밀면 어긋나는가. 드럼과 음원까지 본다. */
+val ChordPlacement.hasSoundAhead: Boolean get() = score.endMs > score.msOf(startTick)
 
 /** 이어 붙일 가락이 앞 마디까지 부른 마지막 음. */
 internal val ChordPlacement.lastTuneKey: Int?

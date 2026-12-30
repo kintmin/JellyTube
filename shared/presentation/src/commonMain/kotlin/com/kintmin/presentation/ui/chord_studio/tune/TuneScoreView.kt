@@ -37,13 +37,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
-import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.SkeletonNote
+import com.kintmin.domain.chord_studio.model.SongTheme
 import com.kintmin.domain.chord_studio.model.SungTune
-import com.kintmin.domain.chord_studio.rule.example
-import com.kintmin.domain.chord_studio.rule.recommendTunes
 import com.kintmin.domain.chord_studio.rule.singTune
 import com.kintmin.domain.melody_studio.model.MelodyNote
+import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
 import com.kintmin.presentation.ui.chord_studio.animateScrollToShow
 
 private val START_PADDING = 12.dp
@@ -155,11 +154,10 @@ private fun TuneBarCell(
 @Preview
 @Composable
 private fun TuneScoreViewPreview() {
-    val chords = ChordGenre.POP.example
-    val tune = recommendTunes(chords, placement = null, feeling = null, count = 1).first()
+    val song = ChordStudioUiState().songOf(SongTheme.RAINY_WINDOW)
     JellyTubeTheme {
         TuneScoreView(
-            sung = checkNotNull(singTune(chords.copy(tune = tune), placement = null)),
+            sung = checkNotNull(singTune(song, placement = null)),
             selectedBar = 1,
             soundingBar = 2,
             chordsOf = { "C" },

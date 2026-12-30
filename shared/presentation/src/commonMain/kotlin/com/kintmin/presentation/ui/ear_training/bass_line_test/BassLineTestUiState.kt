@@ -5,7 +5,6 @@ import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.domain.ear_training.rule.BASS_LINE_LENGTH
 import com.kintmin.domain.ear_training.rule.bassLineKeys
-import com.kintmin.domain.ear_training.rule.nextBassLineQuestion
 import com.kintmin.presentation.ui.ear_training.common.AnswerMark
 import com.kintmin.presentation.ui.ear_training.common.AnswerSlot
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState
@@ -18,8 +17,6 @@ data class BassLineTestUiState(
     override val phase: Phase = Phase.READY,
     val chosenKeys: List<Int?> = EMPTY_KEYS,
     override val sounding: Sounding? = null,
-    override val gradedCount: Int = 0,
-    override val correctCount: Int = 0,
 ) : EarTestUiState {
 
     override val leadInTonality: Tonality? get() = question.tonality
@@ -49,7 +46,5 @@ data class BassLineTestUiState(
 
     companion object {
         val EMPTY_KEYS: List<Int?> = List(BASS_LINE_LENGTH) { null }
-
-        fun of(tonality: Tonality) = BassLineTestUiState(nextBassLineQuestion(tonality, previous = null))
     }
 }

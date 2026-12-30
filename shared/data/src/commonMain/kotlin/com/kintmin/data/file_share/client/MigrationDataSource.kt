@@ -9,7 +9,7 @@ interface MigrationDataSource {
 
     suspend fun fetchManifest(host: String, port: Int, token: String): Result<MigrationManifestDto>
 
-    suspend fun finish(host: String, port: Int, token: String, newAudioMediaCount: Int, failedCount: Int): Result<Unit>
+    suspend fun finish(host: String, port: Int, token: String, newAudioMediaCount: Int, failedCount: Int, newMelodyProjectCount: Int): Result<Unit>
 
     suspend fun decline(host: String, port: Int, token: String): Result<Unit>
 

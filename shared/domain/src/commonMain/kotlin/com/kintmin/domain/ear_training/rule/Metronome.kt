@@ -11,7 +11,7 @@ internal const val CLOSED_HAT = 42
 internal const val MELODY_GAP_TICK = MelodyNote.TICKS_PER_BEAT / 16
 
 /** 더 크면 박을 알리는 하이햇이 묻힌다. */
-internal const val MELODY_OVER_HI_HAT_VOLUME = 0.35f
+internal const val MELODY_OVER_HI_HAT_VOLUME = 0.8f
 
 /** 박을 알리는 소리. 마디의 첫 박만 [barStartMidi] 와 [accent] 로 도드라진다. */
 internal class Metronome(
@@ -36,7 +36,7 @@ internal class Metronome(
 
 internal val HI_HAT_METRONOME = Metronome(
     instrument = MelodyInstrument.DRUMS,
-    volume = 1f,
+    volume = 1.6f,
     barStartMidi = CLOSED_HAT,
     beatMidi = CLOSED_HAT,
     accent = 27,
@@ -45,11 +45,11 @@ internal val HI_HAT_METRONOME = Metronome(
 )
 
 internal val TONE_METRONOME = Metronome(
-    instrument = MelodyInstrument.SOFT_LEAD,
-    volume = 0.35f,
+    instrument = EAR_TEST_INSTRUMENT,
+    volume = 0.8f,
     barStartMidi = 84,
     beatMidi = 77,
     accent = 0,
     countInVelocity = 60,
-    beatVelocity = 24,
+    beatVelocity = 30,
 )

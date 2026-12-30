@@ -16,16 +16,20 @@ fun NavController.navigateToDataMigrationShareScreen(
 
 fun NavGraphBuilder.dataMigrationShareScreen(
     navigateToBack: () -> Unit,
+    navigateToReceive: () -> Unit,
     navigateToSync: () -> Unit,
     navigateToPlaylistSelect: () -> Unit,
     navigateToAudioMediaSelect: () -> Unit,
+    navigateToMelodyProjectSelect: () -> Unit,
 ) {
     composable<DataMigrationShareScreenRoute> {
         DataMigrationShareScreen(
             navigateToBack = navigateToBack,
+            navigateToReceive = navigateToReceive,
             navigateToSync = navigateToSync,
             navigateToPlaylistSelect = navigateToPlaylistSelect,
             navigateToAudioMediaSelect = navigateToAudioMediaSelect,
+            navigateToMelodyProjectSelect = navigateToMelodyProjectSelect,
         )
     }
 }

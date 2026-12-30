@@ -4,17 +4,11 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import com.kintmin.domain.chord_studio.model.ChordPattern
 import com.kintmin.domain.chord_studio.model.ChordSample
-import com.kintmin.domain.chord_studio.model.ChordStyle
-import com.kintmin.domain.chord_studio.model.ChordTechnique
-import com.kintmin.domain.chord_studio.rule.styles
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
 import com.kintmin.presentation.ui.chord_studio.sample.SamplesHeader
 import com.kintmin.presentation.ui.chord_studio.text.description
-import com.kintmin.presentation.ui.chord_studio.text.descriptionOf
-import com.kintmin.presentation.ui.chord_studio.text.label
 import com.kintmin.presentation.ui.chord_studio.text.offBarMarkOf
-import com.kintmin.presentation.ui.chord_studio.text.styleReasons
 import com.kintmin.presentation.ui.chord_studio.text.text
 import com.kintmin.presentation.ui.chord_studio.text.title
 
@@ -24,38 +18,22 @@ internal fun LazyListScope.techniqueItems(
     hasOptionsAbove: Boolean,
     sendIntent: (ChordStudioIntent) -> Unit,
 ) {
-    data.techniqueSections().forEachIndexed { index, section ->
-        item(key = section.title) {
+    data.techniques.groupBy { it.group }.entries.forEachIndexed { index, (group, techniques) ->
+        item(key = group.name) {
             SamplesHeader(
-                title = section.title,
-                description = section.description,
+                title = group.title,
+                description = group.description,
                 showDivider = hasOptionsAbove || index > 0,
             )
         }
-        items(items = section.techniques, key = { "${section.title} $it" }) { technique ->
+        items(items = techniques, key = { "$it" }) { technique ->
             TechniqueRow(
                 technique = technique,
                 isChosen = technique in varied.variation.techniques,
-                detail = technique.styleReasons[data.style] ?: technique.text.reason,
+                detail = technique.text.reason,
                 mark = (technique as? ChordPattern)?.let { data.placement?.offBarMarkOf(it) },
                 onToggle = { sendIntent(ChordStudioIntent.OnToggleTechnique(technique)) },
             )
         }
     }
 }
-
-private class TechniqueSection(val title: String, val description: String?, val techniques: List<ChordTechnique>)
-
-private fun ChordStudioUiState.techniqueSections(): List<TechniqueSection> {
-    if (style == null) {
-        return techniques.groupBy { it.group }.map { (group, members) -> TechniqueSection(group.title, group.description, members) }
-    }
-    val (favorites, others) = techniques.partition { style in it.styles }
-    return listOf(
-        TechniqueSection("${style.label} 변주", favoritesDescription(style, hasFavorites = favorites.isNotEmpty()), favorites),
-        TechniqueSection("그 밖의 변주", description = null, others),
-    ).filter { it.description != null || it.techniques.isNotEmpty() }
-}
-
-private fun favoritesDescription(style: ChordStyle, hasFavorites: Boolean): String =
-    if (hasFavorites) style.descriptionOf("변주") else "이 종류에는 ${style.label}에서 즐겨 쓴 변주가 없습니다."

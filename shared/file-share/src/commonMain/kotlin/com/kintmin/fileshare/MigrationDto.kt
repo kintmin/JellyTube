@@ -18,6 +18,7 @@ data class MigrationPairResponse(
 data class MigrationFinishRequest(
     val newAudioMediaCount: Int,
     val failedCount: Int,
+    val newMelodyProjectCount: Int = 0,
 )
 
 @Serializable

@@ -9,7 +9,7 @@ package com.kintmin.ios.bridge
 interface IosMediaControllerBridge {
 
     /** 여러 번 불려도 안전해야 한다. */
-    fun initialize()
+    fun initializeMediaController()
 
     /** 같은 목록이면 현재 재생을 끊지 않는다. */
     fun play(playlistId: Int, startMediaId: Int?, items: List<IosMediaItem>)

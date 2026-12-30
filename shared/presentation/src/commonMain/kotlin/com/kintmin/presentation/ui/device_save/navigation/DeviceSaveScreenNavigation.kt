@@ -9,16 +9,16 @@ import com.kintmin.presentation.ui.device_save.DeviceSaveScreen
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class DeviceSaveScreenRoute(val preselectedMediaId: Int? = null)
+data class DeviceSaveScreenRoute(val preselectedMediaId: Int)
 
 fun NavController.navigateToDeviceSaveScreen(
+    preselectedMediaId: Int,
     navOptions: NavOptions,
-    preselectedMediaId: Int? = null,
 ) = navigate(DeviceSaveScreenRoute(preselectedMediaId), navOptions)
 
 fun NavGraphBuilder.deviceSaveScreen(
     navigateToBack: () -> Unit,
-    navigateToDeviceSaveSelect: (preselectedMediaId: Int?) -> Unit,
+    navigateToDeviceSaveSelect: (preselectedMediaId: Int) -> Unit,
 ) {
     composable<DeviceSaveScreenRoute> { backStackEntry ->
         val preselectedMediaId = backStackEntry.toRoute<DeviceSaveScreenRoute>().preselectedMediaId

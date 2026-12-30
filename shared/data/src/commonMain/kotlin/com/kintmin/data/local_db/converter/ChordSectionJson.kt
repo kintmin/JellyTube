@@ -19,14 +19,15 @@ import com.kintmin.domain.chord_studio.model.LinkedChord
 import com.kintmin.domain.chord_studio.model.OpeningBar
 import com.kintmin.domain.chord_studio.model.ScaleChange
 import com.kintmin.domain.chord_studio.model.SongTheme
+import com.kintmin.domain.chord_studio.model.SoundDirection
 import com.kintmin.domain.chord_studio.model.Tune
 import com.kintmin.domain.chord_studio.model.TuneContour
 import com.kintmin.domain.chord_studio.model.TuneForm
 import com.kintmin.domain.chord_studio.model.TuneOrnament
 import com.kintmin.domain.chord_studio.model.TuneRhythm
+import com.kintmin.domain.chord_studio.rule.withMoves
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
-import com.kintmin.musictheory.ChordMove
 import com.kintmin.musictheory.Interval
 import com.kintmin.musictheory.PitchLetter
 import com.kintmin.musictheory.PitchName
@@ -42,7 +43,10 @@ private data class ChordSectionJson(
     /** 붙일 때 이미 울리고 있던 앞 화음. */
     val preceding: List<ChordJson>,
     val tonality: TonalityJson? = null,
+    /** 칸으로 센다. */
     val returns: Set<Int> = emptySet(),
+    /** 반 칸으로 센 [returns]. 칸의 가운데에서 돌아가는 것이 있을 때만 있다. */
+    val returnHalves: Set<Int>? = null,
     val variation: VariationJson,
     val tune: TuneJson? = null,
     val theme: SongTheme? = null,
@@ -53,8 +57,9 @@ private data class ChordSectionJson(
     val parts: List<PartJson>,
 )
 
+/** 넘어온 길의 이름은 담지 않는다. 화음에서 다시 찾을 수 있는데, 담으면 그 이름을 모르는 옛 앱이 프로젝트를 통째로 읽지 못한다. */
 @Serializable
-private data class LinkJson(val chord: ChordJson, val move: ChordMove? = null, val halves: Int)
+private data class LinkJson(val chord: ChordJson, val halves: Int, val direction: SoundDirection? = null, val stretch: Int = 0)
 
 /** [bass] 는 베이스가 근음이 아닌 음을 짚을 때만 있고, 근음에서 넘어간 글자 이름과 반음의 수를 차례로 담는다. */
 @Serializable
@@ -127,10 +132,11 @@ private val chordSectionFormat = Json { ignoreUnknownKeys = true }
 internal fun ChordSection.toJson(): JsonElement = chordSectionFormat.encodeToJsonElement(
     ChordSectionJson.serializer(),
     ChordSectionJson(
-        links = song.progression.links.map { LinkJson(it.chord.toJson(), it.move, it.halves) },
+        links = song.progression.links.map { LinkJson(it.chord.toJson(), it.halves, it.direction, it.stretch) },
         preceding = song.progression.preceding.map { it.toJson() },
         tonality = song.progression.tonality?.let { TonalityJson(it.tonic.toJson(), it.scale) },
-        returns = song.progression.returns,
+        returns = song.progression.returnSlots,
+        returnHalves = song.progression.returns.takeIf { halves -> halves.any { it % LinkedChord.HALVES_IN_SLOT != 0 } },
         variation = song.variation.toJson(),
         tune = song.tune?.toJson(),
         theme = song.theme,
@@ -147,11 +153,11 @@ internal fun JsonElement.toChordSection(): ChordSection {
     return ChordSection(
         song = ChordSample.Varied(
             progression = ChordProgression(
-                links = json.links.map { LinkedChord(it.chord.toChord(), it.move, it.halves) },
+                links = json.links.map { LinkedChord(it.chord.toChord(), move = null, it.halves, it.direction, it.stretch) },
                 preceding = json.preceding.map { it.toChord() },
                 tonality = json.tonality?.let { Tonality(it.tonic.toPitchName(), it.scale) },
-                returns = json.returns,
-            ),
+                returns = json.returnHalves ?: json.returns.map { it * LinkedChord.HALVES_IN_SLOT }.toSet(),
+            ).withMoves(),
             variation = json.variation.toVariation(),
             tune = json.tune?.toTune(),
             theme = json.theme,

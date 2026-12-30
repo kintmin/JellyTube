@@ -30,6 +30,7 @@ import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.presentation.layout.imeAwareContentWindowInsets
+import com.kintmin.presentation.platform.device.requiresLocalNetworkPermission
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.platform.screen.KeepScreenOnEffect
 import com.kintmin.presentation.ui.data_migration_receive.view.DataMigrationConfirmView
@@ -123,7 +124,11 @@ fun DataMigrationReceiveScreen(
             when (val phase = uiState.phase) {
                 is DataMigrationReceivePhase.Confirming -> {
                     DataMigrationStageListView(stages = uiState.stages)
-                    DataMigrationConfirmView(phase = phase, sendIntent = sendIntent)
+                    DataMigrationConfirmView(
+                        phase = phase,
+                        isSecretModeEnabled = uiState.isSecretModeEnabled,
+                        sendIntent = sendIntent,
+                    )
                 }
                 DataMigrationReceivePhase.Running,
                 is DataMigrationReceivePhase.Interrupted,
@@ -143,12 +148,13 @@ fun DataMigrationReceiveScreen(
                     NoticeCard(
                         icon = Icons.Rounded.Wifi,
                         title = "같은 Wi-Fi 네트워크 필요",
-                        text = "보내는 기기와 이 기기가 같은 Wi-Fi에 연결되어 있어야 합니다. 처음 찾을 때 로컬 네트워크 접근을 허용해 주세요.",
+                        text = "보내는 기기와 이 기기가 같은 Wi-Fi에 연결되어 있어야 합니다." +
+                            if (requiresLocalNetworkPermission) " 처음 찾을 때 로컬 네트워크 접근을 허용해 주세요." else "",
                     )
                     StepCard(
                         stepNumber = 1,
                         title = "보내는 기기에서 시작",
-                        description = "보내는 기기의 ${EditionFeatures.APP_NAME}에서 가져오기 탭 → 다른 폰과 옮기기 → 이 폰의 곡을 보내기를 엽니다.",
+                        description = "보내는 기기의 ${EditionFeatures.APP_NAME}에서 가져오기 탭 → 다른 폰과 옮기기를 열고 보낼 것을 고릅니다.",
                     )
                     StepCard(
                         stepNumber = 2,

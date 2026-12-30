@@ -10,4 +10,6 @@ data class MigrationMelodyProject(
     val changedTimeMillis: Long,
     val savedTimeMillis: Long?,
     val audioMediaId: Int?,
+    /** 이 기기의 DB 에서 읽은 것에만 있다. 기기 사이로는 옮기지 않는다. */
+    val id: Int? = null,
 )

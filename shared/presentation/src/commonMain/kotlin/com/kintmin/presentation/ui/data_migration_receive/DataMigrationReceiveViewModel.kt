@@ -24,6 +24,7 @@ import com.kintmin.domain.device_transfer.usecase.ReceiveMigrationDataUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
+import com.kintmin.domain.secret_mode.usecase.FetchSecretModeEnabledFlowUseCase
 import com.kintmin.presentation.app_scope.SecretModeRunner
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistUiState
 import com.kintmin.presentation.component.list.FailureItem
@@ -58,9 +59,10 @@ class DataMigrationReceiveViewModel constructor(
     private val fetchDownloadTargetPlaylistsFlowUseCase: FetchDownloadTargetPlaylistsFlowUseCase,
     private val addNewPlaylistUseCase: AddNewPlaylistUseCase,
     private val secretModeRunner: SecretModeRunner,
+    fetchSecretModeEnabledFlowUseCase: FetchSecretModeEnabledFlowUseCase,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(DataMigrationReceiveUiState())
+    private val _uiState = MutableStateFlow(DataMigrationReceiveUiState(isSecretModeEnabled = fetchSecretModeEnabledFlowUseCase().value))
     val uiState: StateFlow<DataMigrationReceiveUiState> = _uiState.asStateFlow()
 
     private val _eventFlow = Channel<DataMigrationReceiveEvent>(Channel.BUFFERED)
@@ -121,7 +123,7 @@ class DataMigrationReceiveViewModel constructor(
                     },
                 )
             }
-            is DataMigrationReceiveIntent.OnCreateDestinationPlaylist -> createDestinationPlaylist(intent.title)
+            is DataMigrationReceiveIntent.OnCreateDestinationPlaylist -> createDestinationPlaylist(intent.title, intent.type)
             is DataMigrationReceiveIntent.OnToggleAcceptSecret -> updateConfirming {
                 it.copy(acceptsSecret = intent.accepts)
             }
@@ -255,7 +257,10 @@ class DataMigrationReceiveViewModel constructor(
                 receiveBytesWithSecret = preview.receiveBytesWithSecret,
                 receiveBytesWithoutSecret = preview.receiveBytesWithoutSecret,
                 availableStorageBytes = preview.availableStorageBytes,
-                destinationCandidates = targets?.selectable.orEmpty().map {
+                melodyProjectsWithSecret = preview.melodyProjectsWithSecret,
+                melodyProjectsWithoutSecret = preview.melodyProjectsWithoutSecret,
+                allowsSecretDestination = preview.allowsSecretDestination,
+                destinationCandidates = targets?.selectable.orEmpty().filter { preview.allowsSecretDestination || !it.type.isSecret }.map {
                     DownloadPlaylistUiState(
                         id = it.id,
                         name = it.name,
@@ -287,9 +292,9 @@ class DataMigrationReceiveViewModel constructor(
         pendingChoice?.complete(null)
     }
 
-    private fun createDestinationPlaylist(title: String) {
+    private fun createDestinationPlaylist(title: String, type: PlaylistType) {
         viewModelScope.launch {
-            addNewPlaylistUseCase(title)
+            addNewPlaylistUseCase(title, type)
                 .onSuccess { playlistId ->
                     updateConfirming { confirming ->
                         confirming.copy(
@@ -298,7 +303,7 @@ class DataMigrationReceiveViewModel constructor(
                                     id = playlistId,
                                     name = title,
                                     isSelected = true,
-                                    isSecret = false,
+                                    isSecret = type.isSecret,
                                     isUncategorized = false,
                                 ),
                         )
@@ -327,6 +332,7 @@ class DataMigrationReceiveViewModel constructor(
                     redownloadedCount = summary.redownloadedCount,
                     failures = summary.failures.map { it.toItem() },
                     secretPlaylistCount = acceptedSecretPlaylistCount,
+                    newMelodyProjectCount = summary.newMelodyProjectCount,
                 ),
                 stages = state.stages.map { it.copy(status = DataMigrationStageStatus.DONE) },
             )
@@ -430,6 +436,7 @@ class DataMigrationReceiveViewModel constructor(
         MigrationFailureReason.TRANSFER_FAILED -> "전송 실패"
         MigrationFailureReason.MELODY_MATERIAL_MISSING_ON_SENDER -> "프로젝트에 얹은 음원의 파일이 보내는 기기에 없음"
         MigrationFailureReason.MELODY_MATERIAL_TRANSFER_FAILED -> "프로젝트에 얹은 음원 전송 실패"
+        MigrationFailureReason.MELODY_SONG_DISCONNECTED -> "프로젝트에 얹은 곡 일부가 이어지지 않음"
         MigrationFailureReason.NOT_RESTORABLE -> "원본이 유튜브 링크가 아니라 다시 받을 수 없음"
         // 받은 곡은 앱 파일이 되어 기기 파일을 찾지 않는다. 사유가 공유돼 when 이 요구한다.
         MigrationFailureReason.DEVICE_AUDIO_NOT_FOUND -> "이 기기에서 원본 파일을 찾지 못함"

@@ -278,6 +278,7 @@ class SettingBackupRestorePreviewViewModel(
         MigrationFailureReason.TRANSFER_FAILED,
         MigrationFailureReason.MELODY_MATERIAL_MISSING_ON_SENDER,
         MigrationFailureReason.MELODY_MATERIAL_TRANSFER_FAILED,
+        MigrationFailureReason.MELODY_SONG_DISCONNECTED,
         -> "전송 실패"
     }
 

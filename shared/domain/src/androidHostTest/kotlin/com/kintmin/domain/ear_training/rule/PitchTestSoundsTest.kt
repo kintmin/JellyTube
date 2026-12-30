@@ -80,14 +80,14 @@ class PitchTestSoundsTest {
 
     @Test
     fun `정답인 건반은 문제에서 울린 높이로 들린다`() {
-        val question = PitchQuestion(PitchTest.ABSOLUTE_CHORD, doMidi = 60, midis = listOf(69, 72, 76))
+        val question = PitchQuestion(PitchTest.RELATIVE_CHORD, doMidi = 60, midis = listOf(69, 72, 76))
 
         assertTrue(question.answer.all { key -> question.soundOfKey(key).notes.single().midi in question.midis })
     }
 
     @Test
     fun `화음이 다음 도를 넘어가도 정답 옆 건반은 정답 옆 높이로 들린다`() {
-        val question = PitchQuestion(PitchTest.ABSOLUTE_CHORD, doMidi = 48, midis = listOf(59, 63, 66))
+        val question = PitchQuestion(PitchTest.RELATIVE_CHORD, doMidi = 48, midis = listOf(59, 63, 66))
 
         assertEquals(62, question.soundOfKey(2).notes.single().midi)
         assertEquals(58, question.soundOfKey(10).notes.single().midi)

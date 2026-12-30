@@ -177,7 +177,7 @@ fun AudioMediaDetailInfoView(
             MetaField(
                 modifier = Modifier.padding(top = 12.dp, start = 16.dp, end = 16.dp),
                 label = "출처",
-                value = if (MelodyAudioSource.isMelody(data.source)) "멜로디 만들기" else data.source,
+                value = if (MelodyAudioSource.isMelody(data.source)) "음악 만들기" else data.source,
             )
         }
     }

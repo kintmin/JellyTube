@@ -3,6 +3,7 @@ package com.kintmin.domain.device_transfer.rule
 import com.kintmin.domain.device_transfer.model.MigrationPlaylist
 import com.kintmin.domain.device_transfer.model.MigrationScope
 import com.kintmin.domain.device_transfer.model.MigrationSnapshot
+import com.kintmin.domain.melody_studio.model.MelodyMaterial
 import com.kintmin.domain.playlist.model.PlaylistType
 
 /**
@@ -21,17 +22,30 @@ object MigrationScopes {
                 if (scope.includesSecret) snapshot.playlists else snapshot.playlists.filterNot { it.type.isSecret }
             is MigrationScope.Playlists ->
                 snapshot.playlists.filter { it.id in scope.playlistIds }.map { it.asSharedPlaylist() }
-            is MigrationScope.AudioMedias -> emptyList()
+            is MigrationScope.AudioMedias, is MigrationScope.MelodyProjects -> emptyList()
+        }
+        val secretAudioMediaIds = snapshot.secretAudioMediaIds()
+        // 곡을 주는 것은 완성된 소리를 주는 것이다. 비밀을 빼면 비밀 곡의 프로젝트도 뺀다.
+        val melodyProjects = when (scope) {
+            is MigrationScope.Everything ->
+                if (scope.includesSecret) snapshot.melodyProjects else snapshot.melodyProjects.filter { it.audioMediaId !in secretAudioMediaIds }
+            is MigrationScope.MelodyProjects ->
+                snapshot.melodyProjects.filter { it.id in scope.projectIds && it.audioMediaId !in secretAudioMediaIds }
+            is MigrationScope.Playlists, is MigrationScope.AudioMedias -> emptyList()
         }
         val playlistIds = playlists.map { it.id }.toSet()
         val audioMediaIds = when (scope) {
             is MigrationScope.Everything -> {
                 val ids = snapshot.audioMedias.map { it.id }.toSet()
-                if (scope.includesSecret) ids else ids - snapshot.secretAudioMediaIds()
+                if (scope.includesSecret) ids else ids - secretAudioMediaIds
             }
             is MigrationScope.Playlists ->
                 snapshot.tracks.filter { it.playlistId in playlistIds }.map { it.audioMediaId }.toSet()
             is MigrationScope.AudioMedias -> scope.audioMediaIds
+            // 비밀 곡이 된 재료는 보내는 기기에서도 끊긴 레이어로 보인다. 실어 보내면 받는 기기에 드러난다.
+            is MigrationScope.MelodyProjects ->
+                melodyProjects.flatMap { it.score.materials }.filterIsInstance<MelodyMaterial.AppAudio>()
+                    .map { it.audioMediaId }.toSet() - secretAudioMediaIds
         }
 
         return MigrationSnapshot(
@@ -55,12 +69,7 @@ object MigrationScopes {
             passedTrainings = if (scope is MigrationScope.Everything) snapshot.passedTrainings else emptyList(),
             earnedBadges = if (scope is MigrationScope.Everything) snapshot.earnedBadges else emptyList(),
             customPractices = if (scope is MigrationScope.Everything) snapshot.customPractices else emptyList(),
-            // 곡을 주는 것은 완성된 소리를 주는 것이다. 비밀을 빼면 비밀 곡의 프로젝트도 뺀다.
-            melodyProjects = when {
-                scope !is MigrationScope.Everything -> emptyList()
-                scope.includesSecret -> snapshot.melodyProjects
-                else -> snapshot.secretAudioMediaIds().let { secretIds -> snapshot.melodyProjects.filter { it.audioMediaId !in secretIds } }
-            },
+            melodyProjects = melodyProjects,
         )
     }
 

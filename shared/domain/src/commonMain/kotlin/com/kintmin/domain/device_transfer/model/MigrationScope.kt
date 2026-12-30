@@ -15,4 +15,7 @@ sealed interface MigrationScope {
 
     /** 고른 곡만. 어느 플레이리스트에 담을지는 받는 기기가 정한다. */
     data class AudioMedias(val audioMediaIds: Set<Int>) : MigrationScope
+
+    /** 고른 음악 만들기 프로젝트와 거기 얹은 음원만. 완성곡은 가지 않는다. */
+    data class MelodyProjects(val projectIds: Set<Int>) : MigrationScope
 }

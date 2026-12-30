@@ -59,7 +59,7 @@ fun ArcadeScreen(navigateToBack: () -> Unit, navigateToRun: (ArcadeGame?) -> Uni
             NavigateCard(
                 icon = Icons.Rounded.PlayArrow,
                 title = "섞어서 한 판",
-                description = "일곱 가지 소리가 번갈아 나옵니다. 맞힐 때마다 1m씩 내려가고, 세 번 틀리면 끝납니다.",
+                description = "${ArcadeGame.entries.size}가지 소리가 번갈아 나옵니다. 맞힐 때마다 1m씩 내려가고, 세 번 틀리면 끝납니다.",
                 note = data.bests?.get(null)?.let(::arcadeBestText),
                 onClick = { navigateToRun(null) },
             )

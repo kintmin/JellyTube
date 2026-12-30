@@ -50,11 +50,24 @@ fun DataMigrationResultView(
                 is DataMigrationReceivePhase.Finished -> {
                     val title = if (phase.failures.isEmpty()) "모두 가져왔습니다" else "일부를 가져오지 못했습니다"
                     Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    Text(
-                        text = "새 음원 ${phase.newAudioMediaCount}곡과 새 플레이리스트 ${phase.newPlaylistCount}개를 들여왔습니다." +
-                            if (phase.failures.isEmpty()) "" else " ${phase.failures.size}개는 온전히 가져오지 못했습니다.",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                    if (phase.newAudioMediaCount > 0 || phase.newPlaylistCount > 0 || phase.newMelodyProjectCount == 0) {
+                        Text(
+                            text = "새 음원 ${phase.newAudioMediaCount}곡과 새 플레이리스트 ${phase.newPlaylistCount}개를 들여왔습니다.",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    if (phase.newMelodyProjectCount > 0) {
+                        Text(
+                            text = "프로젝트 ${phase.newMelodyProjectCount}개를 들여왔습니다. 음악 만들기 탭에서 이어서 고칠 수 있습니다.",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    if (phase.failures.isNotEmpty()) {
+                        Text(
+                            text = "${phase.failures.size}개는 온전히 가져오지 못했습니다.",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
                     if (phase.redownloadedCount > 0) {
                         Text(
                             text = "이 기기에서 재생할 수 없는 형식 ${phase.redownloadedCount}곡은 원본에서 다시 받았습니다.",
@@ -112,7 +125,7 @@ private fun DataMigrationResultViewFailuresPreview() {
 private fun DataMigrationResultViewSuccessPreview() {
     JellyTubeTheme {
         DataMigrationResultView(
-            phase = DataMigrationReceivePhase.Finished(30, 2, 0, emptyList(), secretPlaylistCount = 1),
+            phase = DataMigrationReceivePhase.Finished(30, 2, 0, emptyList(), secretPlaylistCount = 1, newMelodyProjectCount = 2),
             onClickRetry = {},
             onClickExit = {},
         )

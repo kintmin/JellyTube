@@ -5,7 +5,6 @@ import com.kintmin.domain.ear_training.model.MelodyDictationQuestion
 import com.kintmin.domain.ear_training.model.MelodyDictationQuestion.Companion.BEATS_PER_BAR
 import com.kintmin.domain.ear_training.model.MelodyDictationQuestion.Companion.CELLS_PER_BEAT
 import com.kintmin.domain.ear_training.model.TimedStep
-import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
@@ -35,8 +34,7 @@ private fun MelodyDictationQuestion.soundOf(leadInNotes: EarTestLine, melodies: 
     val score = MelodyScore(
         bpm = BPM,
         layers = listOf(
-            // 떨림이 있는 소리는 음의 높이를 흔든다.
-            MelodyNoteLayer(MelodyInstrument.SOFT_LEAD, leadInNotes.playedNotes + melodyNotes, volume = MELODY_OVER_HI_HAT_VOLUME),
+            MelodyNoteLayer(EAR_TEST_INSTRUMENT, leadInNotes.playedNotes + melodyNotes, volume = MELODY_OVER_HI_HAT_VOLUME),
             MelodyNoteLayer(HI_HAT_METRONOME.instrument, beats, volume = HI_HAT_METRONOME.volume),
         ),
     )

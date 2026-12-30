@@ -31,8 +31,13 @@ private val DRUM_ROWS = listOf(
     36 to "킥",
 ).mapIndexed { index, (midi, label) -> MelodyRollRow(midi = midi, label = label, isShaded = index % 2 == 1) }
 
-fun melodyRollRows(instrument: MelodyInstrument): List<MelodyRollRow> =
-    if (instrument.isDrums) DRUM_ROWS else PITCH_ROWS
+private val ACOUSTIC_DRUM_ROWS = DRUM_ROWS.filter { it.midi == 38 || it.midi == 36 }
+
+fun melodyRollRows(instrument: MelodyInstrument): List<MelodyRollRow> = when {
+    instrument == MelodyInstrument.ACOUSTIC_DRUMS -> ACOUSTIC_DRUM_ROWS
+    instrument.isDrums -> DRUM_ROWS
+    else -> PITCH_ROWS
+}
 
 /** 피아노 롤의 세로 위치. 건반과 음표 칸이 함께 읽는다. */
 @Stable
@@ -85,8 +90,8 @@ class MelodyRollRowsState(
 
 /** 처음 열 때 화면 가운데에 둘 음. 이미 찍은 음이 있으면 그 음들이 보이게 한다. */
 fun initialMidiOf(layer: MelodyNoteLayer): Int = when {
-    layer.instrument.isDrums -> DRUM_ROWS.first().midi
+    layer.instrument.isDrums -> melodyRollRows(layer.instrument).first().midi
     layer.notes.isNotEmpty() -> layer.notes.sumOf { it.midi } / layer.notes.size
-    layer.instrument == MelodyInstrument.BASS -> 43
+    layer.instrument.isBass -> 43
     else -> 72
 }

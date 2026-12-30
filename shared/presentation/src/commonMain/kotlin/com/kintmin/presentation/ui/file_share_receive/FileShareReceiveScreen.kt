@@ -43,7 +43,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistSelectorBottomSheet
@@ -53,6 +52,7 @@ import com.kintmin.designsystem.component.JellyTubeCardDefaults
 import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
+import com.kintmin.presentation.platform.device.requiresLocalNetworkPermission
 import com.kintmin.presentation.platform.keepsReceivingInBackground
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.platform.share.rememberLinkSharer
@@ -106,9 +106,10 @@ fun FileShareReceiveScreen(
     if (uiState.isPlaylistBottomSheetVisible) {
         DownloadPlaylistSelectorBottomSheet(
             playlistList = uiState.selectablePlaylistList,
+            isSecretModeEnabled = uiState.isSecretModeEnabled,
             onSelectPlaylist = { sendIntent(FileShareReceiveIntent.OnSelectPlaylistIdOnDownload(it)) },
             onDismissRequest = { sendIntent(FileShareReceiveIntent.OnDismissPlaylistBottomSheet) },
-            onCreatePlaylist = { sendIntent(FileShareReceiveIntent.OnCreatePlaylistIdOnDownload(it)) },
+            onCreatePlaylist = { title, type -> sendIntent(FileShareReceiveIntent.OnCreatePlaylistIdOnDownload(title, type)) },
         )
     }
 
@@ -181,17 +182,15 @@ fun FileShareReceiveScreen(
                             modifier = Modifier.weight(1f),
                         )
                     }
-                    Text(
-                        text = when (uiState.serverStatus) {
-                            ServerStatus.STOPPED -> "PC의 ${DESKTOP_APP_NAME}에서 이 기기로 음원을 보냅니다.\nPC와 이 기기를 같은 Wi-Fi에 연결해 주세요."
-                            ServerStatus.RUNNING -> "받을 준비가 됐습니다.\nPC에서 파일을 보내 주세요."
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        textAlign = TextAlign.Center,
-                    )
                 }
             }
+
+            NoticeCard(
+                icon = Icons.Rounded.Wifi,
+                title = "같은 Wi-Fi 네트워크 필요",
+                text = "PC와 이 기기가 같은 Wi-Fi에 연결되어 있어야 합니다." +
+                    if (requiresLocalNetworkPermission) " 처음 받을 때 로컬 네트워크 접근을 허용해 주세요." else "",
+            )
 
             Card(shape = MaterialTheme.shapes.medium, colors = JellyTubeCardDefaults.cardColors()) {
                 ActionRow(

@@ -104,8 +104,8 @@ data class MelodyEditUiState(
     private val ChordRole.label: String
         get() = when (this) {
             ChordRole.CHORDS -> "반주"
-            ChordRole.BASS -> MelodyInstrument.BASS.label
-            ChordRole.TUNE -> MelodyInstrument.LEAD.label
+            ChordRole.BASS -> "베이스"
+            ChordRole.TUNE -> "멜로디"
         }
 
     fun waveformOf(layer: MelodyAudioLayer): AudioWaveform = materials[layer.material]?.waveform ?: AudioWaveform.EMPTY

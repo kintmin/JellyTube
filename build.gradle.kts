@@ -14,6 +14,5 @@ plugins {
     alias(libs.plugins.sentry.android) apply false
     alias(libs.plugins.sentry.kmp) apply false
     alias(libs.plugins.compose.multiplatform) apply false
-    alias(libs.plugins.skie) apply false
     alias(libs.plugins.aboutlibraries) apply false
 }

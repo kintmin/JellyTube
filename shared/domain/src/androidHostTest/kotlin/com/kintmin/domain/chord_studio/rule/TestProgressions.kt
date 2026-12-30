@@ -40,6 +40,10 @@ internal val POSSIBLE_PROGRESSIONS: List<ChordProgression> = Random(seed = 1).le
 internal val ChordProgression.uneven: ChordProgression
     get() = copy(links = links.zip(listOf(1, 1, 3, 1, 4, 2)) { link, halves -> link.copy(halves = halves) })
 
+/** 끝 화음을 줄여 칸의 가운데에서 그치는 것. */
+internal val ChordProgression.cutShort: ChordProgression
+    get() = copy(links = links.dropLast(1) + links.last().copy(halves = 1))
+
 /** 화음마다 베이스를 돌아가며 1도, 3도, 5도, 7도에 둔 것. 모양이 곧 그 화음이면 근음 그대로다. */
 internal val ChordProgression.slashed: ChordProgression
     get() = copy(

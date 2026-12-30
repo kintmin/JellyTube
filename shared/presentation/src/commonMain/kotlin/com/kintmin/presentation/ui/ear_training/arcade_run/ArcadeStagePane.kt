@@ -61,7 +61,7 @@ internal fun ArcadeStagePane(
         // 버튼이 없는 동안에도 자리를 비워 둔다. 메우면 글과 그림이 오르내린다.
         Box(modifier = Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
             when {
-                data.canListenAgain -> StageButton(isReplay = true, text = data.listenAgainText) {
+                data.canListenAgain -> StageButton(isReplay = true, text = "다시 듣기") {
                     sendIntent(ArcadeRunIntent.OnClickListenAgain)
                 }
 
@@ -85,22 +85,12 @@ private fun StageButton(isReplay: Boolean, text: String, onClick: () -> Unit) {
     }
 }
 
-/** 처음에는 앞 문제의 으뜸음을 이어 쓰더라도, 다시 들을 때는 으뜸음부터 들려준다. */
-private val ArcadeRunUiState.listenAgainText: String
-    get() {
-        val question = question
-        return if (stage.keepsTonic && question is ChoiceQuestion.Pitches) {
-            "'${question.question.tonality.tonicName}'부터 다시 듣기"
-        } else {
-            "다시 듣기"
-        }
-    }
-
 /** 음을 맞히는 문제는 소개와 풀이에서 이 차례로 울리지 않는다. */
-private val ArcadeRunUiState.showsSteps: Boolean get() = phase == Phase.ASKING || question !is ChoiceQuestion.Pitches
+private val ArcadeRunUiState.showsSteps: Boolean
+    get() = phase == Phase.ASKING || (question as? ArcadeQuestion.Choice)?.question !is ChoiceQuestion.Pitches
 
 private val ArcadeRunUiState.steps: ListeningSteps?
-    get() = when (val question = question) {
+    get() = when (val question = (question as? ArcadeQuestion.Choice)?.question) {
         is ChoiceQuestion.Pitches -> ListeningSteps(
             labels = listOf(TONIC_CHORDS_LABEL, question.question.tonality.tonicName, "맞힐 음"),
             current = when (sounding?.step) {

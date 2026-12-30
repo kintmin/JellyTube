@@ -153,21 +153,37 @@ class ChordPlacerTest {
     }
 
     @Test
+    fun `베이스를 이어 붙일 레이어가 있으면 붙이기 전에도 그 레이어의 소리로 들려준다`() {
+        val basses = listOf(MelodyInstrument.BASS, MelodyInstrument.BASS_GUITAR)
+        basses.flatMap { old -> listOf(old to MelodyInstrument.PIANO, old to MelodyInstrument.LEAD) }.forEach { (old, chords) ->
+            val placement =
+                chordPlacementAt(MelodyScore(layers = listOf(melody, MelodyNoteLayer(old))), positionMs = 0, openedLayerIndex = 0)
+            val heard = performChords(ChordSample.Linked(progression), ChordPattern.BLOCK, chords, placement = placement).score.layers[1] as MelodyNoteLayer
+
+            assertEquals("$chords", old, heard.instrument)
+        }
+    }
+
+    @Test
     fun `화음의 베이스는 나머지와 섞지 않고, 그 마디가 빈 베이스 레이어가 있으면 거기에 없으면 새 레이어에 붙인다`() {
         val chords = perform()
         val busyBass = emptyBass.copy(notes = listOf(MelodyNote(startTick = 0, lengthTick = BAR, midi = 40)))
+        val emptyBassGuitar = MelodyNoteLayer(MelodyInstrument.BASS_GUITAR)
         val bassIndices = listOf(
             listOf(melody) to 2,
             listOf(melody, emptyBass) to 1,
             listOf(melody, busyBass) to 3,
             listOf(melody, busyBass, emptyBass) to 2,
+            listOf(melody, emptyBassGuitar) to 1,
+            listOf(melody, busyBass.copy(instrument = MelodyInstrument.BASS_GUITAR)) to 3,
         )
 
         bassIndices.forEach { (layers, expected) ->
             val placed = chordPlacementAt(MelodyScore(layers = layers), positionMs = 0, openedLayerIndex = 0).place(chords)
             val score = placed.performance.score
 
-            assertEquals("$expected", MelodyInstrument.BASS, (score.layers[expected] as MelodyNoteLayer).instrument)
+            val instrument = (layers.getOrNull(expected) ?: emptyBass).instrument
+            assertEquals("$expected", instrument, (score.layers[expected] as MelodyNoteLayer).instrument)
             assertEquals("$expected", chords.score.notesOf(1), score.notesOf(expected))
             assertEquals("$expected", chords.score.notesOf(0), score.notesOf(checkNotNull(placed.layerIndex)))
             val untouched = layers.indices - expected

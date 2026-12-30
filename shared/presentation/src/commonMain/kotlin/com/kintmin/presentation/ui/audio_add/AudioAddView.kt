@@ -1,5 +1,6 @@
 package com.kintmin.presentation.ui.audio_add
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
@@ -16,15 +18,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MobileScreenShare
-import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Computer
-import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.Piano
-import androidx.compose.material.icons.rounded.Upload
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,18 +34,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.component.ProgressBar
 import com.kintmin.presentation.component.artwork.AudioArtwork
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistSelectorBottomSheet
-import com.kintmin.presentation.component.core.JellyTubeBottomSheet
-import com.kintmin.presentation.component.core.card.EntryCard
+import com.kintmin.presentation.component.core.card.CardRow
+import com.kintmin.presentation.component.core.card.CardRowDivider
+import com.kintmin.presentation.component.core.card.CardRowGroup
 import com.kintmin.presentation.component.core.card.NavigateCard
-import com.kintmin.presentation.component.core.list.ActionRowNavigateIcon
 import com.kintmin.presentation.component.core.list.EmptyStateView
-import com.kintmin.designsystem.component.list.JellyTubeListItemDefaults
 import com.kintmin.presentation.component.core.list.SectionHeader
 import com.kintmin.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.designsystem.theme.JellyTubeTheme
@@ -64,31 +60,20 @@ import com.kintmin.presentation.platform.picker.rememberAudioFolderPicker
 import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.ui.audio_add.dialog.DeviceAudioPermissionDialog
 import com.kintmin.presentation.ui.audio_add.import_sheet.AudioImportBottomSheetView
-import com.kintmin.presentation.ui.music_making.MelodyProjectsEvent
-import com.kintmin.presentation.ui.music_making.MelodyProjectsIntent
-import com.kintmin.presentation.ui.music_making.MelodyProjectsUiState
-import com.kintmin.presentation.ui.music_making.MelodyProjectsViewModel
-import com.kintmin.presentation.ui.music_making.project.MelodyShelfView
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun AudioAddView(
     navigateToFileShareReceive: () -> Unit,
-    navigateToDataMigrationReceive: () -> Unit,
-    navigateToDataMigrationSend: () -> Unit,
-    navigateToDeviceSave: () -> Unit,
-    navigateToMusicMaking: () -> Unit,
+    navigateToDataMigrationShare: () -> Unit,
     navigateToPlaylistTrack: (playlistId: Int, audioMediaId: Int, isBasePlaylist: Boolean) -> Unit,
     navigateToLyricsEdit: (audioMediaId: Int) -> Unit,
     navigateToAudioEdit: (audioMediaId: Int) -> Unit,
-    navigateToMelodyEdit: (projectId: Int) -> Unit,
     navigateToThumbnailEdit: (audioMediaId: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<AudioAddViewModel>()
     val uiState by viewModel.uiState.collectAsState()
-    val melodyProjectsViewModel = koinViewModel<MelodyProjectsViewModel>()
-    val melodyProjects by melodyProjectsViewModel.uiState.collectAsState()
     val toaster = rememberToaster()
     val permissionController = rememberPermissionController()
     val systemSettingsOpener = rememberSystemSettingsOpener()
@@ -133,25 +118,13 @@ fun AudioAddView(
                     }
 
                 AudioAddEvent.NavigateToFileShareReceive -> navigateToFileShareReceive()
-                AudioAddEvent.NavigateToDataMigrationReceive -> navigateToDataMigrationReceive()
-                AudioAddEvent.NavigateToDataMigrationSend -> navigateToDataMigrationSend()
-                AudioAddEvent.NavigateToDeviceSave -> navigateToDeviceSave()
-                AudioAddEvent.NavigateToMusicMaking -> navigateToMusicMaking()
+                AudioAddEvent.NavigateToDataMigrationShare -> navigateToDataMigrationShare()
                 is AudioAddEvent.NavigateToPlaylistTrack ->
                     navigateToPlaylistTrack(event.playlistId, event.audioMediaId, event.isBasePlaylist)
                 is AudioAddEvent.NavigateToLyricsEdit -> navigateToLyricsEdit(event.audioMediaId)
                 is AudioAddEvent.NavigateToAudioEdit -> navigateToAudioEdit(event.audioMediaId)
                 is AudioAddEvent.NavigateToThumbnailEdit -> navigateToThumbnailEdit(event.audioMediaId)
                 is AudioAddEvent.ShowToast -> toaster.show(event.message)
-            }
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        melodyProjectsViewModel.eventFlow.collect { event ->
-            when (event) {
-                is MelodyProjectsEvent.NavigateToMelodyEdit -> navigateToMelodyEdit(event.projectId)
-                is MelodyProjectsEvent.ShowToast -> toaster.show(event.message)
             }
         }
     }
@@ -169,9 +142,7 @@ fun AudioAddView(
 
     AudioAddView(
         uiState = uiState,
-        melodyProjects = melodyProjects,
         sendIntent = viewModel::sendIntent,
-        sendMelodyProjectsIntent = melodyProjectsViewModel::sendIntent,
         modifier = modifier,
     )
 }
@@ -179,17 +150,16 @@ fun AudioAddView(
 @Composable
 fun AudioAddView(
     uiState: AudioAddUiState,
-    melodyProjects: MelodyProjectsUiState,
     sendIntent: (AudioAddIntent) -> Unit,
-    sendMelodyProjectsIntent: (MelodyProjectsIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (uiState.isImportPlaylistBottomSheetVisible) {
         DownloadPlaylistSelectorBottomSheet(
             playlistList = uiState.selectablePlaylistList,
+            isSecretModeEnabled = uiState.isSecretModeEnabled,
             onSelectPlaylist = { sendIntent(AudioAddIntent.OnSelectImportPlaylist(it)) },
             onDismissRequest = { sendIntent(AudioAddIntent.OnDismissImportPlaylistBottomSheet) },
-            onCreatePlaylist = { sendIntent(AudioAddIntent.OnCreateImportPlaylist(it)) },
+            onCreatePlaylist = { title, type -> sendIntent(AudioAddIntent.OnCreateImportPlaylist(title, type)) },
         )
     }
     if (uiState.isImportBottomSheetVisible) {
@@ -202,9 +172,6 @@ fun AudioAddView(
             onDismissRequest = { sendIntent(AudioAddIntent.OnDismissImportBottomSheet) },
         )
     }
-    if (uiState.isPhoneTransferBottomSheetVisible) {
-        PhoneTransferBottomSheet(sendIntent = sendIntent)
-    }
 
     Column(
         modifier = modifier
@@ -212,6 +179,14 @@ fun AudioAddView(
             .padding(top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
+        val pcRow = @Composable {
+            CardRowDivider()
+            CardRow(
+                icon = Icons.Rounded.Computer,
+                title = "PC에서 받기",
+                onClick = { sendIntent(AudioAddIntent.OnClickFileShareReceive) },
+            )
+        }
         Column(
             modifier = Modifier.padding(horizontal = screenHorizontalMargin),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -219,16 +194,20 @@ fun AudioAddView(
             if (isDeviceAudioLibrarySupported) {
                 NavigateCard(
                     icon = Icons.Rounded.FolderOpen,
-                    title = "기기 음악 가져오기",
+                    title = "파일에서 가져오기",
                     description = "폴더째 등록하거나 파일을 직접 고릅니다",
                     onClick = { sendIntent(AudioAddIntent.OnClickImportDeviceAudio) },
+                    opensScreen = false,
+                    footer = pcRow,
                 )
             } else {
                 NavigateCard(
                     icon = Icons.Rounded.FolderOpen,
-                    title = "음악 가져오기",
+                    title = "파일에서 가져오기",
                     description = "파일이나 폴더째 복사해서 들입니다",
                     onClick = { sendIntent(AudioAddIntent.OnClickOpenImportSheet) },
+                    opensScreen = false,
+                    footer = pcRow,
                 )
             }
             uiState.importProgress?.let { progress ->
@@ -237,41 +216,14 @@ fun AudioAddView(
                     onClickCancel = { sendIntent(AudioAddIntent.OnClickCancelImport) },
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                EntryCard(
-                    modifier = Modifier.weight(1f),
-                    icon = Icons.Rounded.Computer,
-                    title = "PC에서 받기",
-                    onClick = { sendIntent(AudioAddIntent.OnClickFileShareReceive) },
-                )
-                EntryCard(
-                    modifier = Modifier.weight(1f),
+            CardRowGroup {
+                CardRow(
                     icon = Icons.AutoMirrored.Rounded.MobileScreenShare,
                     title = "다른 폰과 옮기기",
                     onClick = { sendIntent(AudioAddIntent.OnClickPhoneTransfer) },
                 )
             }
-            EntryCard(
-                modifier = Modifier.fillMaxWidth(),
-                icon = Icons.Rounded.Alarm,
-                title = "알람음 및 벨소리로 쓰기",
-                onClick = { sendIntent(AudioAddIntent.OnClickDeviceSave) },
-            )
-            EntryCard(
-                modifier = Modifier.fillMaxWidth(),
-                icon = Icons.Rounded.Piano,
-                title = "음악 만들기",
-                description = "테마나 화음, 멜로디에서 시작해 곡을 만듭니다",
-                onClick = { sendIntent(AudioAddIntent.OnClickMusicMaking) },
-                trailing = { ActionRowNavigateIcon(contentDescription = null) },
-            )
         }
-
-        MelodyShelfView(
-            uiState = melodyProjects,
-            sendIntent = sendMelodyProjectsIntent,
-            onClickSeeAll = { sendIntent(AudioAddIntent.OnClickMusicMaking) },
-        )
 
         // 최근 추가에는 기간이 없어, 이것이 비면 라이브러리에 곡이 없는 것이다.
         if (uiState.recentlyAddedList?.isEmpty() == true) {
@@ -305,6 +257,8 @@ fun AudioAddView(
     }
 }
 
+private val RECENT_CARD_TITLE_TOP_PADDING = 6.dp
+
 @Composable
 private fun RecentShelfView(
     title: String,
@@ -316,13 +270,20 @@ private fun RecentShelfView(
         SectionHeader(text = title)
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val cardWidth = recentShelfCardWidth(maxWidth)
+            val twoLineTitleCardHeight = with(LocalDensity.current) {
+                cardWidth + RECENT_SHELF_GAP + RECENT_CARD_TITLE_TOP_PADDING +
+                    (MaterialTheme.typography.bodyMedium.lineHeight * 2).toDp() +
+                    MaterialTheme.typography.bodySmall.lineHeight.toDp()
+            }
             LazyRow(
-                contentPadding = PaddingValues(horizontal = RECENT_SHELF_START_PADDING),
-                horizontalArrangement = Arrangement.spacedBy(RECENT_SHELF_GAP),
+                // 줄 높이는 보이는 카드에 맞춰진다. 잡아 두지 않으면 넘기다 두 줄 제목이 나올 때 아래가 밀린다.
+                modifier = Modifier.heightIn(min = twoLineTitleCardHeight),
+                // 카드 사이 간격은 카드가 안쪽 여백으로 반씩 갖는다. 밖에 두면 눌림 표시가 글자에 붙는다.
+                contentPadding = PaddingValues(horizontal = RECENT_SHELF_START_PADDING - RECENT_SHELF_GAP / 2),
             ) {
                 items(items = itemList, key = { it.id }) { item ->
                     RecentCardView(
-                        modifier = Modifier.width(cardWidth),
+                        modifier = Modifier.width(cardWidth + RECENT_SHELF_GAP),
                         item = item,
                         onClick = { onClickItem(item.id) },
                     )
@@ -340,21 +301,23 @@ private fun RecentCardView(
 ) {
     Column(
         modifier = modifier
-            .clip(MaterialTheme.shapes.small)
-            .clickable(onClick = onClick),
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(onClick = onClick)
+            .padding(RECENT_SHELF_GAP / 2),
     ) {
         AudioArtwork(
             imageFileFullPath = item.imageFileFullPath,
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(MaterialTheme.shapes.small),
+                .clip(MaterialTheme.shapes.small)
+                .background(MaterialTheme.colorScheme.surface),
         )
         Text(
-            modifier = Modifier.padding(top = 6.dp),
+            modifier = Modifier.padding(top = RECENT_CARD_TITLE_TOP_PADDING),
             text = item.name,
             style = MaterialTheme.typography.bodyMedium,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         if (item.description.isNotEmpty()) {
@@ -365,30 +328,6 @@ private fun RecentCardView(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-        }
-    }
-}
-
-@Composable
-private fun PhoneTransferBottomSheet(sendIntent: (AudioAddIntent) -> Unit) {
-    JellyTubeBottomSheet(onDismissRequest = { sendIntent(AudioAddIntent.OnDismissPhoneTransferBottomSheet) }) {
-        Column {
-            Text(
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                text = "다른 폰과 옮기기",
-                style = MaterialTheme.typography.titleLarge,
-            )
-            listOf(
-                Triple(Icons.Rounded.Upload, "이 폰의 곡을 보내기", AudioAddIntent.OnSelectPhoneTransferSend),
-                Triple(Icons.Rounded.Download, "다른 폰의 곡을 받기", AudioAddIntent.OnSelectPhoneTransferReceive),
-            ).forEach { (icon, title, intent) ->
-                ListItem(
-                    modifier = Modifier.clickable { sendIntent(intent) },
-                    leadingContent = { Icon(imageVector = icon, contentDescription = null) },
-                    headlineContent = { Text(title) },
-                    colors = JellyTubeListItemDefaults.colors(),
-                )
-            }
         }
     }
 }
@@ -422,7 +361,7 @@ private fun ImportProgressView(
 @Composable
 private fun AudioAddViewPreview() {
     val recent = (1..5).map {
-        RecentAudioMediaUiState(id = it, name = "곡 $it", imageFileFullPath = null, description = "가수 · 오늘")
+        RecentAudioMediaUiState(id = it, name = "곡 $it", imageFileFullPath = null, description = "오늘")
     }
     JellyTubeTheme {
         AudioAddView(
@@ -431,9 +370,7 @@ private fun AudioAddViewPreview() {
                 recentlyAddedList = recent,
                 recentlyLyricsEditedList = recent.take(2),
             ),
-            melodyProjects = MelodyProjectsUiState(),
             sendIntent = {},
-            sendMelodyProjectsIntent = {},
         )
     }
 }

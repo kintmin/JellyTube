@@ -26,6 +26,11 @@ internal val ChordMove.text: ChordText
             term = "트라이톤 대리",
             reason = "5도 아래로 풀리는 대신 반음 아래로 미끄러집니다. 반 옥타브 떨어진 속7화음과 트라이톤이 같아서 가능한 길입니다.",
         )
+        ChordMove.BACKDOOR_CADENCE -> ChordText(
+            name = "뒷문으로 들어서는",
+            term = "백도어 진행",
+            reason = "온음 위의 장7화음으로 풀립니다. 7도와 5도가 반음씩 내려와 부드럽게 앉습니다. 늘 쓰는 딸림7화음이 앞문이라면 이쪽은 뒷문이라고 해서 붙은 이름입니다.",
+        )
         ChordMove.LEADING_TONE_TO_MAJOR -> ChordText(
             name = "숨이 트이는",
             term = "이끎음의 해결",
@@ -35,6 +40,11 @@ internal val ChordMove.text: ChordText
             name = "쓸쓸히 잦아드는",
             term = "이끎음의 해결",
             reason = "감화음의 근음이 반음 올라가 풀리는데, 닿는 곳이 단3화음이라 잦아드는 듯합니다.",
+        )
+        ChordMove.PASSING_DIMINISHED_RESOLUTION -> ChordText(
+            name = "참았던 숨을 내쉬는",
+            term = "경과 감7화음의 해결",
+            reason = "음 둘은 그대로 남고 근음과 나머지 한 음이 반음씩 내려가 단7화음이 됩니다. 반음 위로 풀 때보다 힘을 뺀 채 가라앉습니다.",
         )
         ChordMove.AUGMENTED_RESOLUTION -> ChordText(
             name = "길을 찾은 듯한",
@@ -111,6 +121,11 @@ internal val ChordMove.text: ChordText
             term = "3도 위의 단3화음",
             reason = "중심이던 근음이 빠지고 그 위의 두 음이 남습니다. 영화 음악을 살핀 연구가 상실의 장면에서 자주 찾은 진행입니다.",
         )
+        ChordMove.SUBDOMINANT_TO_MEDIANT -> ChordText(
+            name = "한 계단 내려서는",
+            term = "4도에서 3도로",
+            reason = "근음이 반음 내려간 단화음입니다. 장조의 4도 화음에서 3도 화음으로 가는 걸음으로, 2도와 1도까지 한 계단씩 내려오는 흐름이 여기서 시작됩니다.",
+        )
         ChordMove.BORROWED_SUBDOMINANT -> ChordText(
             name = "달콤하고 쌉싸름한",
             term = "단조에서 빌려 온 화음",
@@ -136,6 +151,16 @@ internal val ChordMove.text: ChordText
             term = "반음 내린 7도의 화음",
             reason = "온음 아래의 장3화음입니다. 장음계에는 없지만, 록 곡을 센 연구에서 네 번째로 많이 나온 자리입니다.",
         )
+        ChordMove.FLAT_MEDIANT -> ChordText(
+            name = "거침없이 치솟는",
+            term = "반음 내린 3도의 화음",
+            reason = "단3도 위의 장3화음입니다. 앞 화음의 5도가 새 화음의 3도로 남습니다. 단조에서 빌려 온 자리라 밝은데도 거칠고, 록이 즐겨 씁니다.",
+        )
+        ChordMove.MAJOR_SUBMEDIANT -> ChordText(
+            name = "활짝 피어나는",
+            term = "단3도 아래의 장3화음",
+            reason = "앞 화음의 3도는 남고 근음이 반음 올라가 환해집니다. 5도 아래의 단화음으로 이어 가면 그 화음의 딸림화음이 됩니다.",
+        )
         ChordMove.BLUES_SUBDOMINANT -> ChordText(
             name = "끈적하게 눌러앉는",
             term = "블루스의 4도 화음",
@@ -160,6 +185,21 @@ internal val ChordMove.text: ChordText
             name = "우주처럼 먼",
             term = "트라이톤 이동",
             reason = "반 옥타브 떨어진 장3화음입니다. 영화 음악을 살핀 연구가 우주가 나오는 장면에서 자주 찾은 진행입니다.",
+        )
+        ChordMove.LEADING_HALF_DIMINISHED -> ChordText(
+            name = "어스름이 깔리는",
+            term = "나란한 단조의 2도 화음",
+            reason = "반음 아래의 반감7화음입니다. 나란한 단조의 2도 화음이라, 여기서 2-5를 거치면 단조로 넘어갑니다. 찰리 파커의 'Blues for Alice'가 이렇게 시작합니다.",
+        )
+        ChordMove.TRITONE_HALF_DIMINISHED -> ChordText(
+            name = "낙엽이 지는",
+            term = "반 옥타브 건너 반감7화음",
+            reason = "5도씩 내려가던 흐름이 장조에서 나란한 단조로 넘어가는 자리입니다. '고엽'(Autumn Leaves)의 첫머리가 이렇게 움직입니다.",
+        )
+        ChordMove.TURNAROUND_DIMINISHED -> ChordText(
+            name = "슬쩍 옆으로 비켜서는",
+            term = "경과 감7화음",
+            reason = "단3도 위의 감7화음입니다. 여기서 반음 내려가 단7화음에 닿으면 2-5-1로 이어집니다. 재즈가 곡의 끝에서 처음으로 돌아갈 때 쓰는 길입니다.",
         )
         ChordMove.RELATIVE_MAJOR -> ChordText(
             name = "빛이 드는",
@@ -226,6 +266,36 @@ internal val ChordMove.text: ChordText
             term = "헥사토닉 폴",
             reason = "장3도 위의 장3화음입니다. 3화음끼리 견주면 세 음이 모두 반음씩 움직여 남는 음이 없습니다. 어디가 중심인지 알 수 없게 됩니다.",
         )
+        ChordMove.MEDIANT_TO_SUPERTONIC -> ChordText(
+            name = "차분히 걸어 내려오는",
+            term = "3도에서 2도로",
+            reason = "앞 화음을 통째로 온음 내린 단화음입니다. 장조의 3도 화음에서 2도 화음으로 가는 걸음이라, 딸림화음으로 넘어가기 좋은 자리에 닿습니다.",
+        )
+        ChordMove.SUPERTONIC_TO_MINOR_SUBDOMINANT -> ChordText(
+            name = "그늘이 짙어지는",
+            term = "2도에서 단버금딸림으로",
+            reason = "단3도 위의 단화음입니다. 앞 화음의 3도가 새 화음의 근음이 됩니다. 장조의 2도 화음 뒤에 놓으면 단조에서 빌려 온 버금딸림화음이라 그늘이 짙어집니다.",
+        )
+        ChordMove.MINOR_PLAGAL_CADENCE -> ChordText(
+            name = "한숨처럼 내려앉는",
+            term = "단버금딸림에서 으뜸으로",
+            reason = "5도 위의 장3화음입니다. 앞 화음의 3도가 반음 내려와 새 화음의 5도에 닿는데, 이 걸음을 '한숨'이라 부른 연구가 있습니다. 단조의 으뜸화음에서 가면 딸림화음이 됩니다.",
+        )
+        ChordMove.MINOR_SUBDOMINANT_TO_DOMINANT -> ChordText(
+            name = "마음을 다잡는",
+            term = "단조의 4도에서 5도로",
+            reason = "온음 위의 장3화음입니다. 단조의 버금딸림화음에서 딸림화음으로 가는 걸음이라, 으뜸화음으로 돌아갈 준비가 됩니다.",
+        )
+        ChordMove.HALF_DIMINISHED_BELOW -> ChordText(
+            name = "발밑이 깊어지는",
+            term = "단3도 아래의 반감7화음",
+            reason = "듣던 단3화음은 그대로 두고 그 아래에 근음을 하나 더 놓았습니다. 단조의 4도 화음에서 2도 화음으로 갈 때도 이렇게 움직입니다.",
+        )
+        ChordMove.PASSING_DIMINISHED_DOWN -> ChordText(
+            name = "숨죽이고 내려서는",
+            term = "경과 감7화음",
+            reason = "반음 아래의 감7화음입니다. 장조의 3도 화음과 2도 화음 사이에 끼워 베이스를 반음씩 잇습니다. 재즈와 보사노바에 자주 나옵니다.",
+        )
         ChordMove.DECEPTIVE_CADENCE -> ChordText(
             name = "기대를 살짝 비켜 가는",
             term = "거짓마침",
@@ -256,6 +326,41 @@ internal val ChordMove.text: ChordText
             term = "단조의 2-5 진행",
             reason = "4도 위의 속7화음입니다. 트라이톤이 든 화음 뒤에 또 트라이톤이 와서 한 번 더 조입니다.",
         )
+        ChordMove.HALF_DIMINISHED_DESCENT -> ChordText(
+            name = "층계를 내려오는",
+            term = "반음 아래의 단7화음",
+            reason = "음 하나만 그대로 두고 나머지 셋이 반음씩 내려옵니다. 콜 포터의 'Night and Day'에 이 걸음부터 2-5-1까지 반음씩 내려오는 대목이 있습니다.",
+        )
+        ChordMove.DOMINANT_TO_MEDIANT -> ChordText(
+            name = "애틋하게 돌아서는",
+            term = "딸림7화음에서 3도로",
+            reason = "풀릴 것 같던 화음이 7도만 반음 내려 단7화음으로 돌아섭니다. 일본 대중음악이 '왕도 진행'이라 부르며 즐겨 쓰는 흐름의 한가운데입니다.",
+        )
+        ChordMove.DOMINANT_TO_SUBDOMINANT -> ChordText(
+            name = "툭 내려놓는",
+            term = "5도에서 4도로",
+            reason = "온음 아래의 장3화음입니다. 클래식 화성은 피하던 걸음인데, 블루스와 록은 5도, 4도, 1도 순서로 내려와 곡을 맺습니다.",
+        )
+        ChordMove.DOMINANT_TO_SUPERTONIC -> ChordText(
+            name = "힘을 빼고 다시 시작하는",
+            term = "새 2-5의 2도",
+            reason = "근음은 그대로 두고 3도만 반음 내린 단7화음입니다. 조이던 트라이톤이 풀리고, 그 자리가 새 2-5의 2도가 됩니다. 재즈는 이렇게 2-5를 잇달아 잇습니다.",
+        )
+        ChordMove.BACK_TO_SUPERTONIC -> ChordText(
+            name = "한 바퀴 더 도는",
+            term = "2-5의 2도로 되돌아가기",
+            reason = "5도 위의 단7화음입니다. 앞의 속7화음과 2-5로 짝을 이루는 화음이라, 풀지 않고 되돌아가 2-5를 한 번 더 시작합니다.",
+        )
+        ChordMove.BIRD_CHANGES -> ChordText(
+            name = "모퉁이를 홱 도는",
+            term = "버드 체인지",
+            reason = "반 옥타브 떨어진 단7화음입니다. 2-5를 반음씩 낮춰 가며 이을 때 앞의 2-5와 다음 2-5 사이의 이음매입니다. 찰리 파커의 블루스로 알려져 그의 별명 '버드'가 붙었습니다.",
+        )
+        ChordMove.PASSING_DIMINISHED_UP -> ChordText(
+            name = "조심스레 다리를 놓는",
+            term = "경과 감7화음",
+            reason = "반음 위의 감7화음입니다. 근음이 이끎음이 되어 한 번 더 반음 올라가고 싶어 하므로, 온음 떨어진 두 화음 사이에 다리를 놓습니다.",
+        )
         ChordMove.HOME_DOMINANT -> ChordText(
             name = "돌아갈 채비를 하는",
             term = "처음 화음의 딸림7화음",
@@ -265,6 +370,71 @@ internal val ChordMove.text: ChordText
             name = "그림자에 닿는",
             term = "한 음만 반음 올리기",
             reason = "증3화음의 5도를 반음 올리면 단3화음이 됩니다. 나머지 두 음은 그대로입니다.",
+        )
+        ChordMove.SUBDOMINANT_TO_DOMINANT -> ChordText(
+            name = "성큼 올라서는",
+            term = "온음 위의 딸림7화음",
+            reason = "버금딸림화음에서 딸림7화음으로 가는 걸음입니다. 으뜸화음에서 가면 딸림화음으로 이어지는 딸림7화음이 됩니다.",
+        )
+        ChordMove.DOMINANT_OF_SUBDOMINANT -> ChordText(
+            name = "발걸음을 떼는",
+            term = "4도 화음의 딸림7화음",
+            reason = "근음은 그대로 두고 속7화음으로 바꿉니다. 트라이톤이 생겨, 머물던 화음이 5도 아래로 떠나고 싶어집니다.",
+        )
+        ChordMove.DOMINANT_OF_SUPERTONIC -> ChordText(
+            name = "톡톡 튀며 재촉하는",
+            term = "2도 화음의 딸림7화음",
+            reason = "단3도 아래의 속7화음입니다. 여기서부터 5도씩 내려가면 처음으로 돌아옵니다. 래그타임에서 재즈까지 곡의 끝과 처음을 잇는 데 즐겨 썼습니다.",
+        )
+        ChordMove.DOMINANT_OF_SUBMEDIANT -> ChordText(
+            name = "애타게 부르는",
+            term = "6도 화음의 딸림7화음",
+            reason = "장3도 위의 속7화음입니다. 나란한 단조의 딸림7화음이라, 밝던 흐름이 단화음 쪽으로 세게 끌려갑니다.",
+        )
+        ChordMove.FLAT_SUBMEDIANT_TO_DOMINANT -> ChordText(
+            name = "어둠 쪽으로 꺾이는",
+            term = "반음 아래의 딸림7화음",
+            reason = "단조의 6도 화음에서 딸림7화음으로 가는 걸음입니다. 장조의 4도 화음 뒤에 놓으면 나란한 단조로 방향이 꺾입니다. 그로버 워싱턴 주니어의 'Just the Two of Us'가 이렇게 시작합니다.",
+        )
+        ChordMove.COLTRANE_CHANGES -> ChordText(
+            name = "순식간에 자리를 옮기는",
+            term = "콜트레인 체인지",
+            reason = "단3도 위의 속7화음입니다. 여기서 5도 아래의 장화음으로 풀면 조의 중심이 장3도 내려갑니다. 존 콜트레인의 'Giant Steps'는 이 걸음을 되풀이해 세 조를 오갑니다.",
+        )
+        ChordMove.MINOR_BLUES_SUBMEDIANT -> ChordText(
+            name = "무겁게 조여드는",
+            term = "마이너 블루스의 6도 화음",
+            reason = "장3도 아래의 속7화음입니다. 마이너 블루스는 이 화음에서 반음 내려가 딸림7화음에 닿습니다. 존 콜트레인의 'Mr. P.C.'가 이렇게 움직입니다.",
+        )
+        ChordMove.TRITONE_TWO_FIVE -> ChordText(
+            name = "미끄러지듯 다가가는",
+            term = "트라이톤 대리",
+            reason = "2-5의 딸림7화음 자리에 반 옥타브 떨어진 속7화음을 대신 놓았습니다. 트라이톤이 같아 하는 일도 같은데, 베이스가 반음씩 내려가 다음 화음에 닿습니다.",
+        )
+        ChordMove.LINE_CLICHE -> ChordText(
+            name = "한 음만 스르르 내려오는",
+            term = "라인 클리셰",
+            reason = "화음은 제자리에 두고 속에 든 한 음만 한 걸음 내립니다. 화음 하나가 길게 이어질 때 그 안에서 가락이 움직이는 것처럼 들립니다.",
+        )
+        ChordMove.TONIC_SUSPENSION -> ChordText(
+            name = "살짝 들어 올리는",
+            term = "계류음",
+            reason = "근음과 5도는 그대로 두고 3도만 4도로 한 걸음 올립니다. 붙잡아 둔 4도가 3도로 내려오면 풀립니다.",
+        )
+        ChordMove.SUSPENDED_DOMINANT -> ChordText(
+            name = "대답을 미뤄 두는",
+            term = "계류된 딸림화음",
+            reason = "앞 화음의 근음이 4도로 남아 딸림화음의 3도 자리를 차지합니다. 그 4도가 반음 내려오면 딸림화음이 됩니다.",
+        )
+        ChordMove.SUBDOMINANT_TO_SUSPENDED_DOMINANT -> ChordText(
+            name = "둥실 떠서 다가서는",
+            term = "계류된 딸림7화음",
+            reason = "온음 위에서 3도 대신 4도를 붙잡아 둔 화음입니다. 앞 화음의 근음과 5도를 품은 채, 트라이톤 없이 부드럽게 으뜸화음을 기다립니다.",
+        )
+        ChordMove.SUSPENDED_TWO_FIVE -> ChordText(
+            name = "느긋하게 기다리는",
+            term = "계류된 2-5",
+            reason = "5도 아래에서 3도 대신 4도를 붙잡아 둔 화음입니다. 앞 화음의 근음과 3도가 그대로 남아 있어, 2-5인데도 재촉하지 않습니다.",
         )
         ChordMove.NEAREST_MAJOR -> ChordText(
             name = "가까운 빛으로 풀리는",
@@ -285,6 +455,11 @@ internal val ChordMove.text: ChordText
             name = "통째로 반음 내려앉는",
             term = "평행 이동",
             reason = "모양을 그대로 둔 채 반음 내립니다. 모든 음이 나란히 내려앉아 발밑이 꺼지는 듯합니다.",
+        )
+        ChordMove.PLANING_UP_SEMITONE -> ChordText(
+            name = "한 단 달아오르는",
+            term = "평행 이동",
+            reason = "모양을 그대로 둔 채 반음 올립니다. 팝은 끝 무렵에 곡을 통째로 이렇게 올려 분위기를 끌어올리곤 합니다. 마일스 데이비스의 'So What'도 가운데에서 반음 올라갑니다.",
         )
         ChordMove.TWELVE_TONE -> ChordText(
             name = "아직 안 쓴 음으로 건너가는",

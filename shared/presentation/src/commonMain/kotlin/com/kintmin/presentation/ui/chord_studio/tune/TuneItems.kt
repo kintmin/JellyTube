@@ -32,10 +32,7 @@ internal fun LazyListScope.tuneItems(
     item(key = "header") {
         SamplesHeader(
             title = if (feeling == null) "이 화음에 얹을 멜로디" else "${feeling.label} 느낌의 멜로디",
-            description = listOfNotNull(
-                inheritedFeelingText(data.theme).takeIf { data.feeling == null && feeling != null },
-                "누르면 화음과 함께 들려줍니다.",
-            ).joinToString(" "),
+            description = inheritedFeelingText(data.theme).takeIf { data.feeling == null && feeling != null },
             showDivider = hasOptionsAbove,
         )
     }

@@ -64,7 +64,18 @@ class ChordReaderTest {
 
     @Test
     fun `한 마디나 두 마디에 치는 화음은 베이스가 다른 레이어에 있어도 어떤 종류를 어느 음에서 쳐도 알아듣는다`() =
-        assertReadsWhatWasPlayed(ChordKind.entries, ChordPattern.FAITHFUL - ChordPattern.WALTZ)
+        assertReadsWhatWasPlayed(ChordKind.entries, FAITHFUL_PATTERNS - ChordPattern.WALTZ)
+
+    @Test
+    fun `베이스를 어느 베이스 악기로 쳐도 같은 화음으로 알아듣는다`() {
+        val played = play(ChordSample.Linked(progressionOf(listOf(c, f, g, c))))
+        val (chip, guitar) = listOf(MelodyInstrument.BASS, MelodyInstrument.BASS_GUITAR).map { bass ->
+            val layers = listOf(MelodyNoteLayer(MelodyInstrument.LEAD, played.chords), MelodyNoteLayer(bass, played.bass))
+            MelodyScore(layers = layers).chordsBefore(4 * BAR)
+        }
+
+        assertEquals(chip, guitar)
+    }
 
     @Test
     fun `왈츠처럼 마디 중간에 끝나 마지막 마디에 베이스가 없어도 알아듣는다`() =
@@ -121,7 +132,7 @@ class ChordReaderTest {
         val song = MelodyScore(beatsPerBar = 3)
         val chords = listOf(c, f, g, c)
 
-        ChordPattern.FAITHFUL.forEach { pattern ->
+        FAITHFUL_PATTERNS.forEach { pattern ->
             assertEquals("$pattern", chords, read(play(ChordSample.Linked(progressionOf(chords)), pattern, song), song))
         }
     }

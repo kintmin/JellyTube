@@ -2,6 +2,7 @@ package com.kintmin.presentation.ui.main.floating_action
 
 import com.kintmin.domain.audio_track.usecase.UpdatePlaylistIdOnDownloadUseCase
 import com.kintmin.domain.playlist.model.DownloadTargetPlaylists
+import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
 import io.mockk.coEvery
@@ -12,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -35,7 +37,7 @@ class MainFloatingActionViewModelTest {
     }
 
     private val addNewPlaylist = mockk<AddNewPlaylistUseCase> {
-        coEvery { this@mockk.invoke(any()) } returns Result.success(42)
+        coEvery { this@mockk.invoke(any(), any()) } returns Result.success(42)
     }
 
     private fun viewModel(
@@ -46,6 +48,7 @@ class MainFloatingActionViewModelTest {
         fetchDownloadTargetPlaylistsFlowUseCase = mockk<FetchDownloadTargetPlaylistsFlowUseCase> {
             every { this@mockk.invoke() } returns downloadTargets
         },
+        fetchSecretModeEnabledFlowUseCase = mockk { every { this@mockk.invoke() } returns MutableStateFlow(true) },
         updatePlaylistIdOnDownloadUseCase = updatePlaylistIdOnDownload,
         addNewPlaylistUseCase = addNewPlaylist,
     )
@@ -84,20 +87,21 @@ class MainFloatingActionViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         viewModel.sendIntent(MainFloatingActionIntent.OnClickPlaylistButton)
 
-        viewModel.sendIntent(MainFloatingActionIntent.OnCreatePlaylist("새 목록"))
+        viewModel.sendIntent(MainFloatingActionIntent.OnCreatePlaylist("새 목록", PlaylistType.SECRET))
 
         assertFalse(viewModel.uiState.value.isPlaylistBottomSheetVisible)
+        coVerify { addNewPlaylist("새 목록", PlaylistType.SECRET) }
         coVerify(exactly = 1) { updatePlaylistIdOnDownload(42) }
     }
 
     @Test
     fun `만들지 못해도 시트를 닫는다`() = runTest {
-        coEvery { addNewPlaylist(any()) } returns Result.failure(IllegalStateException())
+        coEvery { addNewPlaylist(any(), any()) } returns Result.failure(IllegalStateException())
         val viewModel = viewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         viewModel.sendIntent(MainFloatingActionIntent.OnClickPlaylistButton)
 
-        viewModel.sendIntent(MainFloatingActionIntent.OnCreatePlaylist("새 목록"))
+        viewModel.sendIntent(MainFloatingActionIntent.OnCreatePlaylist("새 목록", PlaylistType.USER))
 
         assertFalse(viewModel.uiState.value.isPlaylistBottomSheetVisible)
         coVerify(exactly = 0) { updatePlaylistIdOnDownload(any()) }

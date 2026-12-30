@@ -11,6 +11,9 @@ import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
 
+/** 띄엄띄엄 치는 드럼만 들려주므로, 여러 악기가 함께 울리는 문제와 비슷하게 들리려면 키워야 한다. */
+private const val DRUMS_VOLUME = 2f
+
 private const val TICKS_PER_BAR = BEATS * MelodyNote.TICKS_PER_BEAT
 
 /** 맞힐 소리와 같은 갈래의 소리로 박을 알리면 맞힐 리듬의 일부로 들린다. */
@@ -21,7 +24,7 @@ private val RhythmTest.metronome: Metronome
     }
 
 /** 폰 스피커는 낮은 소리를 거의 내지 못해, 같은 세기로 치면 킥이 스네어에 묻힌다. */
-private val RhythmLine.drumVelocity: Int get() = if (this == RhythmLine.KICK) 127 else 50
+private val RhythmLine.drumVelocity: Int get() = if (this == RhythmLine.KICK) 127 else 70
 
 /** 예비 박 한 마디 뒤에 문제를 들려준다. */
 val RhythmQuestion.sound: EarTestSound get() = soundOfBars(listOf(emptySet(), answer))
@@ -38,10 +41,9 @@ private fun RhythmQuestion.soundOfBars(bars: List<Set<RhythmHit>>): EarTestSound
         bpm = if (cellsPerBeat > 2) 75 else 100,
         layers = listOf(
             when (test) {
-                RhythmTest.DRUMS -> MelodyNoteLayer(MelodyInstrument.DRUMS, bars.flatMapIndexed(::drumNotesOf))
-                // 떨림이 있는 소리는 음의 높이를 흔든다.
+                RhythmTest.DRUMS -> MelodyNoteLayer(MelodyInstrument.ACOUSTIC_DRUMS, bars.flatMapIndexed(::drumNotesOf), volume = DRUMS_VOLUME)
                 RhythmTest.MELODY -> MelodyNoteLayer(
-                    MelodyInstrument.SOFT_LEAD,
+                    EAR_TEST_INSTRUMENT,
                     bars.flatMapIndexed(::melodyNotesOf),
                     volume = MELODY_OVER_HI_HAT_VOLUME,
                 )

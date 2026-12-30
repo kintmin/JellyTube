@@ -3,7 +3,7 @@ package com.kintmin.domain.melody_studio.usecase
 import com.kintmin.domain.audio_media.model.AudioMedia
 import com.kintmin.domain.audio_media.model.AudioMediaListBySecret
 import com.kintmin.domain.audio_media.repository.AudioMediaRepository
-import com.kintmin.domain.melody_studio.model.MelodyProject
+import com.kintmin.domain.melody_studio.model.MelodyProjectSummary
 import com.kintmin.domain.melody_studio.repository.MelodyProjectRepository
 import io.mockk.every
 import io.mockk.mockk
@@ -27,7 +27,7 @@ class SuggestMelodySongNameUseCaseTest {
 
     private fun song(songName: String) = mockk<AudioMedia> { every { name } returns songName }
 
-    private fun project(projectName: String) = mockk<MelodyProject> { every { name } returns projectName }
+    private fun project(projectName: String) = mockk<MelodyProjectSummary> { every { name } returns projectName }
 
     @Test
     fun `이미 곡으로 저장했거나 아직 저장하지 않은 것과 이름이 겹치지 않는다`() = runTest {

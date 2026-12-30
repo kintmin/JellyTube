@@ -2,7 +2,6 @@ package com.kintmin.domain.chord_studio.rule
 
 import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.chord_studio.model.ChordProgression
-import com.kintmin.domain.chord_studio.model.ChordStyle
 import com.kintmin.domain.chord_studio.model.ChordSubstitution
 import com.kintmin.domain.chord_studio.model.HeardMelody
 import com.kintmin.domain.chord_studio.model.LinkedChord
@@ -23,14 +22,14 @@ private val DIATONIC_KINDS = listOf(
 )
 
 /**
- * [progression] 의 [index] 번째 자리에 지금 화음 대신 올 수 있는 것. 앞 화음 뒤에 올 수 있는 화음에, 앞 화음이 없으면 종류마다
- * 하나씩 으뜸음에 놓은 것에, 그 조의 화음을 더한다. [melody] 에 어울리는 것, 다음 화음까지 이어지는 것, 조를 벗어나지 않는 것 순서로
- * 앞에 둔다. 지금 화음의 색만 바꾼 것은 [recolored] 에, 다음 화음으로 끌고 가는 것은 [approachesAt] 에 있어 여기서는 뺀다.
+ * [progression] 의 [index] 번째 자리에 지금 화음 대신 올 수 있는 것. 지금 화음의 얹은 음만 바꾼 것과 앞 화음 뒤에 올 수 있는
+ * 화음에, 앞 화음이 없으면 종류마다 하나씩 으뜸음에 놓은 것에, 그 조의 화음을 더한다. [melody] 에 어울리는 것, 다음 화음까지 이어지는
+ * 것, 조를 벗어나지 않는 것 순서로 앞에 둔다. 다음 화음으로 끌고 가는 것은 [approachesAt] 에 있어 여기서는 뺀다.
  */
 fun recommendReplacements(progression: ChordProgression, index: Int, melody: HeardMelody? = null): List<LinkedChord> {
     val before = progression.take(index)
     val previous = before.allChords.lastOrNull()
-    val recolored = progression.chords[index].recolored
+    val current = progression.chords[index]
     val next = progression.chords.getOrNull(index + 1)
     val home = progression.home
     val scale = home.pitchClasses
@@ -41,8 +40,10 @@ fun recommendReplacements(progression: ChordProgression, index: Int, melody: Hea
     }
     val inKey = PitchName.COMMON.flatMap { root -> DIATONIC_KINDS.map { Chord(root, it).simplest } }.filter { it.isDiatonicIn(home) }
     val added = (melody?.let(::recommendTriads).orEmpty() + inKey).filter { previous == null || it.isMoveFrom(previous) }
-    val shownElsewhere = recolored + progression.approachesAt(index).values.map { it.chord }
-    val replacements = (following + added.map { LinkedChord(it, move = it.moveAfter(before.allChords)) })
+    val recolored = current.recolored.filter { previous == null || !previous.pitchClasses.containsAll(it.pitchClasses) }
+    fun List<Chord>.linked() = map { LinkedChord(it, move = it.moveAfter(before.allChords)) }
+    val shownElsewhere = progression.approachesAt(index).values.map { it.chord } + current
+    val replacements = (recolored.linked() + following + added.linked())
         .distinctBy { it.chord.root.pitchClass to it.chord.kind }
         .filter { link -> shownElsewhere.none { it.isEnharmonicWith(link.chord) } }
     val leading = replacements.filter { next == null || it.chord.leadsTo(next) }.toSet()
@@ -68,18 +69,22 @@ fun ChordProgression.approachesAt(index: Int): Map<ChordSubstitution, LinkedChor
         .mapValues { (_, chord) -> LinkedChord(chord, move = chord.moveAfter(before)) }
 }
 
-/** 고른 것이 없으면 앞 화음에서 오는 길이나 다음 화음으로 가는 길에 이름이 있는 것, 그 조의 화음, [melody] 에 어울리는 3화음을 앞에 둔다. */
+/**
+ * 고른 것이 없으면 앞 화음에서 오는 길이나 다음 화음으로 가는 길에 이름이 있는 것, 그 조의 화음, 지금 화음의 얹은 음만 바꾼 것,
+ * [melody] 에 어울리는 3화음을 앞에 둔다.
+ */
 fun List<LinkedChord>.arrangedAt(
     progression: ChordProgression,
     index: Int,
     feeling: ChordFeeling?,
-    style: ChordStyle?,
     melody: HeardMelody? = null,
 ): NextChords {
     val next = progression.chords.getOrNull(index + 1)
     val home = progression.home
-    return arranged(feeling, style) { link ->
-        link.isFamiliarWith(melody) || link.chord.isDiatonicIn(home) || (next != null && link.chord.hasNamedMoveTo(next))
+    val recolored = progression.chords[index].recolored
+    return arranged(feeling) { link ->
+        link.isFamiliarWith(melody) || link.chord.isDiatonicIn(home) || (next != null && link.chord.hasNamedMoveTo(next)) ||
+            recolored.any { it.isEnharmonicWith(link.chord) }
     }
 }
 
@@ -96,7 +101,7 @@ private fun Chord.hasNamedMoveTo(next: Chord): Boolean = ChordMove.entries.any {
 }
 
 /** 근음과 장단은 두고 얹은 음만 바꾼 것. 3도로 쌓지 않은 화음은 쌓은 방식을 둔다. 지금 화음도 제자리에 담는다. */
-val Chord.recolored: List<Chord>
+internal val Chord.recolored: List<Chord>
     get() = ChordKind.entries
         .filter { if (kind.quality == null) it.stack == kind.stack else it.quality == kind.quality }
         .map { changedTo(it).simplest }

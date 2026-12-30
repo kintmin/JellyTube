@@ -14,6 +14,7 @@ import com.kintmin.domain.common.todayLocalDate
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
+import com.kintmin.domain.secret_mode.usecase.FetchSecretModeEnabledFlowUseCase
 import com.kintmin.presentation.extension.relativeDateLabel
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.playback.PlaybackController
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -37,6 +39,7 @@ import kotlinx.datetime.LocalDateTime
 class AudioAddViewModel(
     fetchDownloadTargetPlaylistsFlowUseCase: FetchDownloadTargetPlaylistsFlowUseCase,
     fetchRecentAudioMediaFlowUseCase: FetchRecentAudioMediaFlowUseCase,
+    fetchSecretModeEnabledFlowUseCase: FetchSecretModeEnabledFlowUseCase,
     private val registerDeviceAudioUseCase: RegisterDeviceAudioUseCase,
     private val fetchDeviceAudioFoldersUseCase: FetchDeviceAudioFoldersUseCase,
     private val fetchPickedFolderAudioUseCase: FetchPickedFolderAudioUseCase,
@@ -46,7 +49,6 @@ class AudioAddViewModel(
 ) : ViewModel() {
 
     private val isImportPlaylistBottomSheetVisible = MutableStateFlow(false)
-    private val isPhoneTransferBottomSheetVisible = MutableStateFlow(false)
     private val isImportBottomSheetVisible = MutableStateFlow(false)
     private val deviceFolderList = MutableStateFlow<List<DeviceAudioFolder>>(emptyList())
     private val importProgress = MutableStateFlow<ImportProgress?>(null)
@@ -57,13 +59,11 @@ class AudioAddViewModel(
 
     private val isSheetVisibleFlow = combine(
         isImportPlaylistBottomSheetVisible,
-        isPhoneTransferBottomSheetVisible,
         isImportBottomSheetVisible,
         deviceFolderList,
-    ) { isImportPlaylistSheetVisible, isPhoneTransferSheetVisible, isImportSheetVisible, folders ->
+    ) { isImportPlaylistSheetVisible, isImportSheetVisible, folders ->
         AudioAddUiState(
             isImportPlaylistBottomSheetVisible = isImportPlaylistSheetVisible,
-            isPhoneTransferBottomSheetVisible = isPhoneTransferSheetVisible,
             isImportBottomSheetVisible = isImportSheetVisible,
             deviceFolderList = folders.map { DeviceFolderUiState(path = it.path, audioCount = it.audioUris.size) },
         )
@@ -75,7 +75,8 @@ class AudioAddViewModel(
         importProgress,
         // 일주일의 경계는 구독할 때마다 다시 잡는다. 메인 화면의 ViewModel 은 앱이 떠 있는 내내 산다.
         flow { emitAll(fetchRecentAudioMediaFlowUseCase()) },
-    ) { downloadTarget, sheetState, progress, recent ->
+        fetchSecretModeEnabledFlowUseCase(),
+    ) { downloadTarget, sheetState, progress, recent, isSecretModeEnabled ->
         val today = todayLocalDate()
         val selectablePlaylistList = downloadTarget.selectable.map { playlist ->
             DownloadPlaylistUiState(
@@ -88,6 +89,7 @@ class AudioAddViewModel(
         }
         sheetState.copy(
             selectablePlaylistList = selectablePlaylistList,
+            isSecretModeEnabled = isSecretModeEnabled,
             importProgress = progress,
             recentlyAddedList = recent.added.map { it.toRecentUiState(it.createdTime, today) },
             recentlyLyricsEditedList = recent.lyricsEdited.map { it.toRecentUiState(it.lyricsEditedTime, today) },
@@ -104,6 +106,8 @@ class AudioAddViewModel(
 
     init {
         intents.collectIntents(viewModelScope, ::handleIntent)
+        // 화면은 첫 구성이 끝나야 구독한다. 그 사이에 쿼리가 돌게 먼저 구독한다.
+        viewModelScope.launch { uiState.first { it.recentlyAddedList != null } }
     }
 
     fun sendIntent(intent: AudioAddIntent) { intents.trySend(intent) }
@@ -130,6 +134,7 @@ class AudioAddViewModel(
             is AudioAddIntent.OnSelectImportPlaylist -> importPending(intent.playlistId)
             is AudioAddIntent.OnCreateImportPlaylist -> createPlaylist(
                 title = intent.title,
+                type = intent.type,
                 onCreated = ::importPending,
                 onFailed = {
                     pendingImport = null
@@ -153,18 +158,7 @@ class AudioAddViewModel(
             AudioAddIntent.OnDismissImportBottomSheet -> isImportBottomSheetVisible.value = false
             AudioAddIntent.OnClickCancelImport -> importProgress.update { it?.copy(isCancelRequested = true) }
             AudioAddIntent.OnClickFileShareReceive -> send(AudioAddEvent.NavigateToFileShareReceive)
-            AudioAddIntent.OnClickPhoneTransfer -> isPhoneTransferBottomSheetVisible.value = true
-            AudioAddIntent.OnDismissPhoneTransferBottomSheet -> isPhoneTransferBottomSheetVisible.value = false
-            AudioAddIntent.OnSelectPhoneTransferSend -> {
-                isPhoneTransferBottomSheetVisible.value = false
-                send(AudioAddEvent.NavigateToDataMigrationSend)
-            }
-            AudioAddIntent.OnSelectPhoneTransferReceive -> {
-                isPhoneTransferBottomSheetVisible.value = false
-                send(AudioAddEvent.NavigateToDataMigrationReceive)
-            }
-            AudioAddIntent.OnClickDeviceSave -> send(AudioAddEvent.NavigateToDeviceSave)
-            AudioAddIntent.OnClickMusicMaking -> send(AudioAddEvent.NavigateToMusicMaking)
+            AudioAddIntent.OnClickPhoneTransfer -> send(AudioAddEvent.NavigateToDataMigrationShare)
             is AudioAddIntent.OnClickRecentlyAdded -> navigateToFirstLandedPlaylist(intent.audioMediaId)
             is AudioAddIntent.OnClickRecentlyLyricsEdited -> send(AudioAddEvent.NavigateToLyricsEdit(intent.audioMediaId))
             is AudioAddIntent.OnClickRecentlyAudioEdited -> send(AudioAddEvent.NavigateToAudioEdit(intent.audioMediaId))
@@ -199,9 +193,14 @@ class AudioAddViewModel(
         }
     }
 
-    private fun createPlaylist(title: String, onCreated: (playlistId: Int) -> Unit, onFailed: () -> Unit) {
+    private fun createPlaylist(
+        title: String,
+        type: PlaylistType,
+        onCreated: (playlistId: Int) -> Unit,
+        onFailed: () -> Unit,
+    ) {
         viewModelScope.launch {
-            addNewPlaylistUseCase(title)
+            addNewPlaylistUseCase(title, type)
                 .onSuccess(onCreated)
                 .onFailure {
                     onFailed()
@@ -276,8 +275,5 @@ private fun AudioMedia.toRecentUiState(time: LocalDateTime?, today: LocalDate) =
     id = id,
     name = name,
     imageFileFullPath = displayImageFileFullPath,
-    description = listOfNotNull(
-        artist.ifBlank { null },
-        time?.let { relativeDateLabel(it.date, today) },
-    ).joinToString(" · "),
+    description = time?.let { relativeDateLabel(it.date, today) }.orEmpty(),
 )

@@ -12,17 +12,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.screenHorizontalMargin
@@ -73,7 +69,6 @@ internal fun EarTestScaffold(
                 title = title,
                 overline = overline,
                 onClickBack = onClickBack,
-                actions = { if (data.gradedCount > 0) ScoreText(data) },
             )
             belowTopBar?.invoke()
         }
@@ -177,15 +172,4 @@ private fun StackedPanes(
             choicesPane.place((width - choicesPane.width) / 2, statusPane.height + controlsPane.height)
         }
     }
-}
-
-@Composable
-private fun ScoreText(data: EarTestUiState) {
-    Text(
-        modifier = Modifier
-            .padding(end = screenHorizontalMargin)
-            .semantics { contentDescription = "${data.gradedCount}문제 중 ${data.correctCount}문제 정답" },
-        text = "정답 ${data.correctCount}/${data.gradedCount}",
-        style = MaterialTheme.typography.labelLarge,
-    )
 }

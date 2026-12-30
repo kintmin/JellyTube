@@ -96,6 +96,8 @@
 **이름이 말하는 규칙을 실제로 확인하는지 본다.** 프로덕션 코드를 부르지 않거나, 규칙을 테스트 안에서
 다시 구현하거나, 상수를 다시 읽어 비교하는 테스트는 통과해도 아무것도 지키지 않는다.
 
+**`commonTest` 와 `iosTest` 의 테스트 이름에는 쉼표 같은 문장 부호를 쓰지 않는다.** JVM 에서는 통과하고 iOS 컴파일만 깨진다.
+
 기존 테스트가 깨지면 고치기 전에 계약을 어긴 것인지 먼저 판단한다. 계약이 바뀌는 것인지
 불분명하면 테스트를 맞추지 말고 묻는다.
 
@@ -256,9 +258,8 @@ Kotlin Multiplatform 앱. 하나의 공유 코어를 Android / iOS / Desktop 이
   참조하면 스크립트 객체를 직렬화할 수 없어 **configuration cache 가 빌드를 실패시킨다.** 값만
   쓰는 경우는 설정 단계에서 지역 변수로 꺼내도 되지만, 함수는 옮겨야 한다. 그리고 빌드 스크립트의
   코드는 테스트할 수 없다 — **읽는 포맷이 우리 것이 아닌 판정은 깨져도 조용히 통과하므로** 테스트가
-  있어야 한다. 메인 빌드는 `buildSrc` 의 jar 까지만 만들어 그 테스트를 돌리지 않는다. CI 는 R8
-  검사와 같은 자리에서 부르므로 **main 으로 가는 PR 에서만 돈다** — `buildSrc` 를 고치면
-  `./gradlew -p buildSrc test` 를 손으로 돌린다.
+  있어야 한다. 메인 빌드는 `buildSrc` 의 jar 까지만 만들어 그 테스트를 돌리지 않는다. 릴리스 검사가
+  부르지만 그때는 늦다 — `buildSrc` 를 고치면 `./gradlew -p buildSrc test` 를 손으로 돌린다.
 - **기기 테스트(`connectedAndroidDeviceTest`)의 통과 여부는 Gradle 의 판정이 아니라 결과 XML 로
   본다.** 무선 디버깅(`adb connect`)으로 붙은 기기에서는 Gradle 이 "There were failing tests" 로
   떨어지면서도 `<모듈>/build/outputs/androidTest-results/connected/**/*.xml` 에는
@@ -276,6 +277,8 @@ Kotlin Multiplatform 앱. 하나의 공유 코어를 Android / iOS / Desktop 이
   그 제목의 목록이다. 이 셋에는 클래스명·변수명·함수명을 쓰지 않고 사용자가 겪는 변화를 쓴다.
   코드 정리와 테스트는 `fix/` 가 아니라 `refactor/` `test/` 로 올린다 — 사용자가 읽을 문장이
   아니기 때문이다.
+- **CI 는 테스트와 R8 검사를 돌리지 않는다.** 릴리스를 준비할 때 `/release` 스킬이 Baseline Profile
+  생성과 함께 로컬과 Android 실기기에서 돌린다.
 - `release/<버전>` 은 develop 에서 따고 버전 올리기와 출시 전 수정만 한다. main 에는 **merge commit**
   으로 병합한다. 급한 수정은 main 에서 `hotfix/<버전>` 을 따서 같은 방식으로 병합한다.
 - main 은 `release/*` 와 `hotfix/*` 만 받고, 그 둘은 main 에만 병합한다. PR 마다 CI 가 검사한다.

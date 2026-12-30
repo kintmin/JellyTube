@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import com.kintmin.data.local_db.model.MelodyProjectEntity
+import com.kintmin.data.local_db.model.MelodyProjectSummaryDto
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -12,12 +13,12 @@ interface MelodyProjectDao {
     // 비밀 곡이 된 완성곡의 프로젝트는 드러난 자리에 나오면 안 된다.
     @Query(
         """
-SELECT * FROM MELODY_PROJECT
+SELECT id, name, changedTime, savedTime, audioMediaId FROM MELODY_PROJECT
 WHERE audioMediaId IS NULL OR audioMediaId NOT IN ($SECRET_AUDIO_MEDIA_IDS)
 ORDER BY changedTime DESC
 """
     )
-    fun getVisibleListFlow(): Flow<List<MelodyProjectEntity>>
+    fun getVisibleListFlow(): Flow<List<MelodyProjectSummaryDto>>
 
     @Query("SELECT * FROM MELODY_PROJECT WHERE id = :id")
     fun getByIdFlow(id: Int): Flow<MelodyProjectEntity?>

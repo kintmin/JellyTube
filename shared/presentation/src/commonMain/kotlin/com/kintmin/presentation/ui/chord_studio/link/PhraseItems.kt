@@ -7,7 +7,6 @@ import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState
 import com.kintmin.presentation.ui.chord_studio.sample.ChordSampleRow
 import com.kintmin.presentation.ui.chord_studio.sample.SamplesHeader
-import com.kintmin.presentation.ui.chord_studio.text.inheritedFeelingText
 import com.kintmin.presentation.ui.chord_studio.text.textIn
 
 /** 맨 뒤에 한꺼번에 이을 화음. */
@@ -19,10 +18,7 @@ internal fun LazyListScope.phraseItems(
     item(key = "phrases") {
         SamplesHeader(
             title = "뒤에 이을 흐름",
-            description = listOfNotNull(
-                inheritedFeelingText(data.themeSoFar).takeIf { data.feeling == null && data.feelingSoFar != null },
-                data.listeningText,
-            ).joinToString(" "),
+            description = data.nextsDescription,
             showDivider = hasOptionsAbove,
         )
     }

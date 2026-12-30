@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.domain.ear_training.model.ArcadeGame
@@ -46,22 +47,31 @@ private val KEYBOARD_HEIGHT = 200.dp
 
 private val DOT_RADIUS = 5.dp
 private val DOT_LINE_WIDTH = 2.dp
-private val DOT_BASE_DISTANCE = 14.dp
-private val DOT_DISTANCE_PER_SEMITONE = 6.dp
+private val JUMP_WIDTH = 64.dp
+private val JUMP_BASE_HEIGHT = 8.dp
+private val JUMP_HEIGHT_PER_SEMITONE = 4.dp
 
-/** 누르면 바로 답이 되는 보기. 음은 건반에서, 나머지는 카드 둘 가운데서 고른다. */
+/** 답하는 자리. 음은 건반에서, 리듬은 칸에서, 나머지는 카드 둘 가운데서 고른다. */
 @Composable
-internal fun ArcadeChoicesView(data: ArcadeRunUiState, onClickChoice: (Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun ArcadeChoicesView(data: ArcadeRunUiState, sendIntent: (ArcadeRunIntent) -> Unit, modifier: Modifier = Modifier) {
     val choicesModifier = modifier.widthIn(max = CHOICES_MAX_WIDTH).fillMaxWidth()
     val isAsking = data.phase == Phase.ASKING
-    val question = data.question
+    val asked = when (val question = data.question) {
+        is ArcadeQuestion.Choice -> question
+        is ArcadeQuestion.Grid -> {
+            ArcadeGridView(modifier = choicesModifier, data = data, question = question, sendIntent = sendIntent)
+            return
+        }
+    }
+    val question = asked.question
+    val onClickChoice = { index: Int -> sendIntent(ArcadeRunIntent.OnClickChoice(index)) }
     if (question is ChoiceQuestion.Pitches) {
         val soundingKey = data.playedChoice?.let { question.keys[it] } ?: (data.sounding?.step as? EarTestStep.Key)?.key
         PianoAnswerView(
             modifier = choicesModifier.height(KEYBOARD_HEIGHT),
             keyStateOf = { key ->
                 val index = question.keys.indexOf(key)
-                val mark = if (index < 0) AnswerMark.EXCLUDED else data.markOf(index)
+                val mark = if (index < 0) AnswerMark.EXCLUDED else data.markOf(asked, index)
                 if (mark == AnswerMark.IDLE && key == soundingKey) AnswerMark.CHOSEN else mark
             },
             enabled = isAsking,
@@ -72,6 +82,7 @@ internal fun ArcadeChoicesView(data: ArcadeRunUiState, onClickChoice: (Int) -> U
         )
         return
     }
+    val intervals = (question as? ChoiceQuestion.Intervals)?.choices?.map { it.semitones }
     Row(
         modifier = choicesModifier.height(IntrinsicSize.Max),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -79,26 +90,25 @@ internal fun ArcadeChoicesView(data: ArcadeRunUiState, onClickChoice: (Int) -> U
         question.choiceNames.indices.forEach { index ->
             ChoiceCard(
                 modifier = Modifier.weight(1f).fillMaxHeight(),
-                label = data.labelOf(index),
-                mark = data.markOf(index),
-                isSounding = index == data.soundingChoice,
+                label = data.labelOf(question, index),
+                mark = data.markOf(asked, index),
+                isSounding = index == data.soundingChoiceIn(question),
                 enabled = isAsking,
                 onClick = { onClickChoice(index) },
-                semitones = (question as? ChoiceQuestion.Intervals)?.choices?.get(index)?.semitones,
+                picture = intervals?.let { { JumpPicture(semitones = it[index], highest = it.max()) } },
             )
         }
     }
 }
 
 /** 두 화음을 견주는 문제는 문제 안에서 보기가 차례로 울린다. */
-private val ArcadeRunUiState.soundingChoice: Int?
-    get() = playedChoice ?: when (val step = sounding?.step.takeIf { question is ChoiceQuestion.MelodyChords }) {
+private fun ArcadeRunUiState.soundingChoiceIn(question: ChoiceQuestion): Int? =
+    playedChoice ?: when (val step = sounding?.step.takeIf { question is ChoiceQuestion.MelodyChords }) {
         is EarTestStep.Chord -> step.order
         is EarTestStep.NoteOverChord -> step.chordOrder
         else -> null
     }
 
-/** [semitones] 를 주면 두 음 사이를 그만큼 벌려 그린다. */
 @Composable
 private fun ChoiceCard(
     label: String,
@@ -107,7 +117,7 @@ private fun ChoiceCard(
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    semitones: Int? = null,
+    picture: (@Composable () -> Unit)? = null,
 ) {
     val colors = JellyTubeTheme.colors
     val isAnswer = mark == AnswerMark.HIT || mark == AnswerMark.MISSED
@@ -133,7 +143,7 @@ private fun ChoiceCard(
             verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (semitones != null) DistanceDots(semitones)
+            picture?.invoke()
             Text(
                 text = label,
                 style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading),
@@ -153,26 +163,30 @@ private fun ChoiceCard(
     }
 }
 
+/** 낮은 음에서 [semitones] 만큼 뛰었다가 돌아온다. 두 카드의 바닥이 맞게 [highest] 만큼 자리를 둔다. 옆으로 벌리면 길이로 읽힌다. */
 @Composable
-private fun DistanceDots(semitones: Int) {
+private fun JumpPicture(semitones: Int, highest: Int) {
     val color = JellyTubeTheme.colors.overlayContent
     val lineColor = JellyTubeTheme.colors.overlayContentMuted
-    val distance = DOT_BASE_DISTANCE + DOT_DISTANCE_PER_SEMITONE * semitones
-    Canvas(modifier = Modifier.size(width = distance + DOT_RADIUS * 2, height = DOT_RADIUS * 2)) {
+    Canvas(modifier = Modifier.size(width = JUMP_WIDTH, height = jumpHeightOf(highest) + DOT_RADIUS * 2)) {
         val radius = DOT_RADIUS.toPx()
-        val left = Offset(radius, center.y)
-        val right = Offset(size.width - radius, center.y)
-        drawLine(color = lineColor, start = left, end = right, strokeWidth = DOT_LINE_WIDTH.toPx())
-        drawCircle(color = color, radius = radius, center = left)
-        drawCircle(color = color, radius = radius, center = right)
+        val ground = size.height - radius
+        val start = Offset(radius, ground)
+        val top = Offset(center.x, ground - jumpHeightOf(semitones).toPx())
+        val end = Offset(size.width - radius, ground)
+        drawLine(color = lineColor, start = start, end = top, strokeWidth = DOT_LINE_WIDTH.toPx())
+        drawLine(color = lineColor, start = top, end = end, strokeWidth = DOT_LINE_WIDTH.toPx())
+        listOf(start, top, end).forEach { drawCircle(color = color, radius = radius, center = it) }
     }
 }
+
+private fun jumpHeightOf(semitones: Int): Dp = JUMP_BASE_HEIGHT + JUMP_HEIGHT_PER_SEMITONE * semitones
 
 @Preview
 @Composable
 private fun ArcadeChoicesViewPreview() {
     JellyTubeTheme {
-        ArcadeChoicesView(data = ArcadeRunUiState.of(ArcadeGame.INTERVAL).copy(phase = Phase.ASKING), onClickChoice = {})
+        ArcadeChoicesView(data = ArcadeRunUiState.of(ArcadeGame.INTERVAL).copy(phase = Phase.ASKING), sendIntent = {})
     }
 }
 
@@ -180,12 +194,12 @@ private fun ArcadeChoicesViewPreview() {
 @Composable
 private fun ChoiceCardPreview() {
     JellyTubeTheme {
-        ChoiceCard(label = "좁다", mark = AnswerMark.WRONG, isSounding = true, enabled = false, onClick = {}, semitones = 3)
+        ChoiceCard(label = "살짝 뛰었다", mark = AnswerMark.WRONG, isSounding = true, enabled = false, onClick = {})
     }
 }
 
 @Preview
 @Composable
-private fun DistanceDotsPreview() {
-    JellyTubeTheme { DistanceDots(semitones = 12) }
+private fun JumpPicturePreview() {
+    JellyTubeTheme { JumpPicture(semitones = 3, highest = 12) }
 }

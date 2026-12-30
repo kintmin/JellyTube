@@ -43,6 +43,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -98,7 +99,7 @@ class DataMigrationReceiveViewModelTest {
     private val secretModeRunner = mockk<SecretModeRunner>(relaxUnitFun = true)
 
     private val addNewPlaylist = mockk<AddNewPlaylistUseCase> {
-        coEvery { this@mockk(any()) } returns Result.success(30)
+        coEvery { this@mockk(any(), any()) } returns Result.success(30)
     }
 
     private fun viewModel() = DataMigrationReceiveViewModel(
@@ -111,6 +112,7 @@ class DataMigrationReceiveViewModelTest {
         downloadTargets,
         addNewPlaylist,
         secretModeRunner,
+        mockk { every { this@mockk() } returns MutableStateFlow(true) },
     )
 
     private fun DataMigrationReceiveViewModel.connect(code: String = "123456") {
@@ -172,12 +174,35 @@ class DataMigrationReceiveViewModelTest {
         val viewModel = viewModel()
         viewModel.connect()
 
-        viewModel.sendIntent(DataMigrationReceiveIntent.OnCreateDestinationPlaylist("받은 곡"))
+        viewModel.sendIntent(DataMigrationReceiveIntent.OnCreateDestinationPlaylist("받은 곡", PlaylistType.SECRET))
+        coVerify { addNewPlaylist("받은 곡", PlaylistType.SECRET) }
         val phase = viewModel.uiState.value.phase as DataMigrationReceivePhase.Confirming
         assertEquals(listOf("미분류", "받은 곡"), phase.destinationCandidates.map { it.name })
         viewModel.sendIntent(DataMigrationReceiveIntent.OnClickStartReceive)
 
         assertEquals(30, choice?.audioMediaDestinationPlaylistId)
+    }
+
+    @Test
+    fun `프로젝트와 함께 온 곡은 비밀 플레이리스트에 담을 수 없다`() {
+        val preview = MigrationPreview(newAudioMediaCount = 1, playlists = emptyList(), needsAudioMediaDestination = true)
+        every { downloadTargets() } returns flowOf(
+            DownloadTargetPlaylists(targetId = 9, selectable = listOf(playlist(2, "운동할 때"), playlist(9, "비밀", PlaylistType.SECRET))),
+        )
+        fun confirming(preview: MigrationPreview): DataMigrationReceivePhase.Confirming {
+            coEvery { import(endpoint, "token", any(), any()) } coAnswers {
+                arg<suspend (MigrationPreview) -> MigrationChoice?>(3)(preview)
+                Result.success(summary())
+            }
+            return viewModel().apply { connect() }.uiState.value.phase as DataMigrationReceivePhase.Confirming
+        }
+
+        assertEquals(9, confirming(preview).destinationPlaylistId)
+
+        val withProject = confirming(preview.copy(allowsSecretDestination = false))
+        assertEquals(listOf(2), withProject.destinationCandidates.map { it.id })
+        // 고르지 않으면 미분류로 간다.
+        assertNull(withProject.destinationPlaylistId)
     }
 
     private val secretPreview = MigrationPreview(
@@ -317,10 +342,10 @@ class DataMigrationReceiveViewModelTest {
         assertTrue(viewModel.uiState.value.stages.isEmpty())
     }
 
-    private fun playlist(id: Int, name: String) = mockk<Playlist> {
+    private fun playlist(id: Int, name: String, type: PlaylistType = PlaylistType.USER) = mockk<Playlist> {
         every { this@mockk.id } returns id
         every { this@mockk.name } returns name
-        every { this@mockk.type } returns PlaylistType.USER
+        every { this@mockk.type } returns type
     }
 
     @Test

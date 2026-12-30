@@ -1,12 +1,13 @@
 package com.kintmin.presentation.ui.main.playlist
 
+import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.model.PlaylistViewMode
 import com.kintmin.presentation.mvi.ThrottledIntent
 
 
 sealed interface PlaylistIntent {
     data class OnClickPlaylistItem(val playlistInfo: PlaylistItemUiState) : PlaylistIntent, ThrottledIntent
-    data class MakeNewPlaylist(val title: String) : PlaylistIntent, ThrottledIntent
+    data class MakeNewPlaylist(val title: String, val type: PlaylistType) : PlaylistIntent, ThrottledIntent
     data class OnClickModifyPlaylist(val data: PlaylistItemUiState) : PlaylistIntent, ThrottledIntent
     data class OnClickDeletePlaylist(val data: PlaylistItemUiState) : PlaylistIntent, ThrottledIntent
 

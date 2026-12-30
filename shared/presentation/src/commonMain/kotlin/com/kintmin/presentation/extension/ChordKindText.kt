@@ -1,19 +1,8 @@
 package com.kintmin.presentation.extension
 
-import com.kintmin.domain.chord_studio.model.ChordEra
-import com.kintmin.domain.chord_studio.model.ChordGenre
-import com.kintmin.domain.chord_studio.model.ChordStyle
 import com.kintmin.musictheory.ChordKind
 
 internal data class ChordText(val name: String, val term: String, val reason: String)
-
-/** 같은 소리도 시대와 장르마다 다른 이름으로 부른다. */
-internal fun ChordKind.termIn(style: ChordStyle?): String = when {
-    this == ChordKind.WHOLE_TONE && (style == ChordEra.CLASSICAL || style == ChordEra.ROMANTIC) -> "프랑스 6화음"
-    this == ChordKind.WHOLE_TONE && style == ChordGenre.JAZZ -> "속7화음에 ♭5"
-    this == ChordKind.MYSTIC && style == ChordGenre.JAZZ -> "속13화음에 ♯11"
-    else -> text.term
-}
 
 internal val ChordKind.text: ChordText
     get() = when (this) {

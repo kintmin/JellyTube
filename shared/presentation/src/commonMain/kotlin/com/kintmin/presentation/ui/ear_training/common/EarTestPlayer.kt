@@ -26,7 +26,7 @@ class EarTestPlayer(
         soundingFollower = scope.launch {
             while (melodyPlayer.isPlaying) {
                 val positionMs = melodyPlayer.currentPositionMs ?: 0
-                // 드럼은 어떤 소리를 쳤든 가장 긴 여운만큼 재생이 이어져, 다 들은 뒤에도 재생 중으로 남는다.
+                // 드럼과 피아노는 들리지 않게 된 여운까지 재생이 이어져, 다 들은 뒤에도 재생 중으로 남는다.
                 if (positionMs >= sound.score.endMs + TAIL_MS) break
                 onSoundingChange(
                     Sounding(

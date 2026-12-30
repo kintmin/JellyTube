@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Hearing
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material3.OutlinedButton
@@ -24,10 +24,11 @@ import com.kintmin.designsystem.theme.JellyTubeButtonColors
 import com.kintmin.designsystem.theme.JellyTubeTheme
 import com.kintmin.designsystem.theme.screenHorizontalMargin
 import com.kintmin.domain.ear_training.model.SeaCreatureGrowth
-import com.kintmin.presentation.component.core.card.EntryCard
+import com.kintmin.domain.ear_training.rule.ABSOLUTE_PITCH_QUESTION_COUNT
 import com.kintmin.presentation.component.core.list.ActionRowNavigateIcon
 import com.kintmin.presentation.layout.SideColumnWidth
 import com.kintmin.presentation.layout.isLandscapeWindow
+import com.kintmin.presentation.ui.ear_training.absolute_pitch.ABSOLUTE_PITCH_NAME
 import com.kintmin.presentation.ui.ear_training.arcade.arcadeBestText
 import com.kintmin.presentation.ui.ear_training.training.TRAINING_INTRODUCTION
 import com.kintmin.presentation.ui.ear_training.training.entryText
@@ -41,7 +42,7 @@ fun MusicLabView(
     navigateToArcade: () -> Unit,
     navigateToArcadeRun: () -> Unit,
     navigateToTraining: () -> Unit,
-    navigateToEarTraining: () -> Unit,
+    navigateToAbsolutePitch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<MusicLabViewModel>()
@@ -54,7 +55,7 @@ fun MusicLabView(
         navigateToArcade = navigateToArcade,
         navigateToArcadeRun = navigateToArcadeRun,
         navigateToTraining = navigateToTraining,
-        navigateToEarTraining = navigateToEarTraining,
+        navigateToAbsolutePitch = navigateToAbsolutePitch,
     )
 }
 
@@ -65,7 +66,7 @@ fun MusicLabView(
     navigateToArcade: () -> Unit,
     navigateToArcadeRun: () -> Unit,
     navigateToTraining: () -> Unit,
-    navigateToEarTraining: () -> Unit,
+    navigateToAbsolutePitch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val contentModifier = modifier
@@ -103,10 +104,10 @@ fun MusicLabView(
         )
         EntryCard(
             modifier = Modifier.fillMaxWidth(),
-            icon = Icons.Rounded.Hearing,
-            title = "자유 연습",
-            description = "원하는 것만 골라 풀어 봅니다",
-            onClick = navigateToEarTraining,
+            icon = Icons.Rounded.MusicNote,
+            title = ABSOLUTE_PITCH_NAME,
+            description = "음 ${ABSOLUTE_PITCH_QUESTION_COUNT}개로 재미 삼아 알아봅니다",
+            onClick = navigateToAbsolutePitch,
             trailing = { ActionRowNavigateIcon(contentDescription = null) },
         )
     }
@@ -133,7 +134,7 @@ private fun MusicLabViewPreview() {
             navigateToArcade = {},
             navigateToArcadeRun = {},
             navigateToTraining = {},
-            navigateToEarTraining = {},
+            navigateToAbsolutePitch = {},
         )
     }
 }

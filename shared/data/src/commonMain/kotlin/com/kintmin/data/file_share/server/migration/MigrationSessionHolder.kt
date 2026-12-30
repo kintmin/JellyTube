@@ -30,7 +30,7 @@ object MigrationSessionHolder {
         opened = MigrationSession(
             onClosed = { onClosed(opened) },
             onPaired = { updateIfCurrent(opened, DataMigrationSendStatus.Paired(it)) },
-            onFinished = { updateIfCurrent(opened, DataMigrationSendStatus.Finished(it.newAudioMediaCount, it.failedCount)) },
+            onFinished = { updateIfCurrent(opened, DataMigrationSendStatus.Finished(it.newAudioMediaCount, it.failedCount, it.newMelodyProjectCount)) },
             onUnpaired = { updateIfCurrent(opened, DataMigrationSendStatus.WaitingForPair(opened.code)) },
         )
         _session.value = opened

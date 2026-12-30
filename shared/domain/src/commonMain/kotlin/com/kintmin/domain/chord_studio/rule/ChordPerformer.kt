@@ -95,16 +95,22 @@ private fun performPassage(
     val played = voicedProgressionOf(sample, placement, random, pattern = variation.pattern).playedBy(variation)
     val phrase = played.phrase
     val edits = (sample as? ChordSample.Varied)?.let { placement?.editsKeptIn(it, played) }.orEmpty()
-    val tuneInstrument = tune?.let { placement?.tuneLayer?.instrument ?: instrument.partner }
-    // 있던 레이어에서 이어 부르는 가락은 소리를 바꿀 수 없어, 같은 소리면 화음이 비킨다.
-    val chordInstrument = if (tuneInstrument == instrument) instrument.partner else instrument
+    val tuneInstrument = tune?.let { placement?.tuneLayer?.instrument ?: instrument.singer }
+    // 있던 레이어에서 이어 부르는 가락은 소리를 바꿀 수 없어, 같은 소리면 화음이 비킨다. 피아노 가락은 화음이 비켜도 더 또렷해지지
+    // 않아 함께 피아노로 친다.
+    val yields = tuneInstrument == instrument && instrument != MelodyInstrument.PIANO
+    val chordInstrument = if (yields) instrument.partner else instrument
     val upper = MelodyNoteLayer(chordInstrument, played.notesOf(ChordRole.CHORDS, tune), volume = chordInstrument.chordVolume)
     val parts = if (sample.isShape && placement == null) {
         listOf(ChordRole.CHORDS to upper.copy(notes = upper.notes + played.notesOf(ChordRole.BASS, tune)))
     } else {
         listOfNotNull(
             ChordRole.CHORDS to upper,
-            ChordRole.BASS to MelodyNoteLayer(MelodyInstrument.BASS, played.notesOf(ChordRole.BASS, tune), volume = BASS_VOLUME),
+            ChordRole.BASS to MelodyNoteLayer(
+                placement?.bassInstrument ?: instrument.bass,
+                played.notesOf(ChordRole.BASS, tune),
+                volume = BASS_VOLUME,
+            ),
             tuneInstrument?.let { ChordRole.TUNE to MelodyNoteLayer(it, played.notesOf(ChordRole.TUNE, tune)) },
         ).map { (role, layer) -> role to layer.copy(notes = EditedNotesMover(played, role).replaceIn(layer.notes, edits[role].orEmpty())) }
             // 손으로 지워 조용한 부분을 빼면, 나중에 화음을 이을 때 지운 데까지 새로 친다.
@@ -156,7 +162,10 @@ internal class PlayedChords(
 
     /** 화음마다 함께 울리는 멜로디의 음과 그 길이. */
     fun melodyTones(): Map<ChordSource, Map<Int, Int>> {
-        return spans.groupBy { it.chord.source }.mapValues { (_, spans) -> melody.toneTicksIn(spans.map { it.ticks }) }
+        val ends = phrase.chords.drop(1).map { it.startTick } + phrase.endTick
+        return phrase.chords.zip(ends)
+            .groupBy({ (cue, _) -> cue.chord.source }, { (cue, end) -> cue.startTick until end })
+            .mapValues { (_, ticks) -> melody.toneTicksIn(ticks) }
     }
 
     /** [role] 이 치는 음표. [tune] 은 얹은 가락이다. */
@@ -180,7 +189,11 @@ internal fun VoicedProgression.playedBy(variation: ChordVariation): PlayedChords
 
 private fun VoicedProgression.phraseIn(variation: ChordVariation): Phrase {
     val pattern = variation.pattern
-    val phrase = if (pattern in SERIAL_PATTERNS) play(pattern) else playSharing { play(pattern) }
+    val phrase = when (pattern) {
+        in SERIAL_PATTERNS -> play(pattern)
+        ChordPattern.BLOCK -> playSharing { play(pattern) }.let { if (isBySlot) it else it.sustained() }
+        else -> playSharing { play(pattern) }
+    }
     val line = variation.bassLine?.takeIf { pattern.hasBass } ?: return phrase
     return withBass(phrase, line, pattern.beatsPerBar ?: beatsPerBar)
 }
@@ -204,10 +217,23 @@ fun ChordSample.Varied.beatsOf(index: Int, placement: ChordPlacement?): Double? 
  * 여러 음이 함께 울리므로 멜로디보다 줄인다. 베이스와 합친 크기가 치는 방식들의 가운데에서 멜로디 한 줄보다 1~2dB 작도록
  * K 가중(ITU-R BS.1770)으로 쟀다. 아르페지오는 음이 금세 잦아들어 줄이지 않는다.
  */
-private val MelodyInstrument.chordVolume: Float get() = if (this == MelodyInstrument.ARPEGGIO) 1f else 0.5f
+private val MelodyInstrument.chordVolume: Float
+    get() = when (this) {
+        MelodyInstrument.PIANO -> 0.4f
+        MelodyInstrument.ARPEGGIO -> 1f
+        else -> 0.5f
+    }
 private const val BASS_VOLUME = 0.65f
 
-/** 화음을 이 악기로 칠 때 가락을 부를 악기. 같은 소리로 겹치면 가락이 화음에 묻힌다. */
+/** 화음을 이 악기로 칠 때 베이스를 칠 악기. 실제 악기 같은 소리와 8비트 소리를 섞지 않는다. */
+private val MelodyInstrument.bass: MelodyInstrument
+    get() = if (patch == null) MelodyInstrument.BASS_GUITAR else MelodyInstrument.BASS
+
+/** 화음을 이 악기로 칠 때 가락을 부를 악기. */
+private val MelodyInstrument.singer: MelodyInstrument
+    get() = if (this == MelodyInstrument.PIANO) MelodyInstrument.PIANO else partner
+
+/** 이 악기와 겹쳐도 서로 묻히지 않는 다른 소리. */
 private val MelodyInstrument.partner: MelodyInstrument
     get() = if (this == MelodyInstrument.LEAD) MelodyInstrument.SOFT_LEAD else MelodyInstrument.LEAD
 

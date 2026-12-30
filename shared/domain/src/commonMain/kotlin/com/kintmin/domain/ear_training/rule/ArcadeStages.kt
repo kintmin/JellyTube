@@ -12,10 +12,12 @@ import com.kintmin.domain.ear_training.model.LessonQuestions.MelodyChords
 import com.kintmin.domain.ear_training.model.LessonQuestions.MelodyVariations
 import com.kintmin.domain.ear_training.model.LessonQuestions.Meters
 import com.kintmin.domain.ear_training.model.LessonQuestions.Pitches
+import com.kintmin.domain.ear_training.model.LessonQuestions.Rhythms
 import com.kintmin.domain.ear_training.model.LessonQuestions.ThreeChordCadences
 import com.kintmin.domain.ear_training.model.MelodyVariation
 import com.kintmin.domain.ear_training.model.Meter
 import com.kintmin.domain.ear_training.model.PitchTest
+import com.kintmin.domain.ear_training.model.RhythmTest
 import com.kintmin.domain.ear_training.model.Tonality
 import com.kintmin.musictheory.ChordKind
 
@@ -31,6 +33,7 @@ private val STAGES = listOf(
     ArcadeStage(EarLesson.DEGREE_MAJOR, MAJOR_NOTES, keepsTonic = true),
     ArcadeStage(EarLesson.METER_THREE_FOUR, Meters(BEGINNER, listOf(Meter.THREE, Meter.FOUR))),
     ArcadeStage(EarLesson.CHORD_DIMINISHED_AUGMENTED, ChordKinds(listOf(ChordKind.MAJOR, ChordKind.DIMINISHED))),
+    ArcadeStage(EarLesson.RHYTHM_EIGHTH, Rhythms(RhythmTest.DRUMS, BEGINNER)),
     ArcadeStage(EarLesson.INTERVAL_FIFTH, Intervals(BEGINNER, listOf(EarInterval.MAJOR_THIRD, EarInterval.PERFECT_FIFTH))),
     ArcadeStage(EarLesson.MELODY_OVER_CHORD, MelodyChords(BEGINNER)),
     ArcadeStage(EarLesson.VARIATION_ENDING_RHYTHM, MelodyVariations(listOf(MelodyVariation.SAME, MelodyVariation.RHYTHM))),
@@ -38,6 +41,7 @@ private val STAGES = listOf(
     ArcadeStage(EarLesson.CHORD_DIMINISHED_AUGMENTED, ChordKinds(listOf(ChordKind.MAJOR, ChordKind.AUGMENTED))),
     ArcadeStage(EarLesson.INTERVAL_FOURTH, Intervals(BEGINNER, listOf(EarInterval.PERFECT_FOURTH, EarInterval.PERFECT_FIFTH))),
     ArcadeStage(EarLesson.CADENCE_DECEPTIVE, ThreeChordCadences(listOf(Cadence.AUTHENTIC, Cadence.DECEPTIVE))),
+    ArcadeStage(EarLesson.RHYTHM_MELODY, Rhythms(RhythmTest.MELODY, BEGINNER)),
     ArcadeStage(EarLesson.METER_SIX_EIGHT, Meters(BEGINNER, listOf(Meter.THREE, Meter.SIX_EIGHT))),
     ArcadeStage(EarLesson.CHORD_MAJOR_MINOR_SEVENTH, ChordKinds(listOf(ChordKind.MAJOR_7, ChordKind.DOMINANT_7))),
     ArcadeStage(EarLesson.INTERVAL_THIRD, Intervals(BEGINNER, listOf(EarInterval.MINOR_THIRD, EarInterval.MAJOR_THIRD))),

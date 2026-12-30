@@ -1,8 +1,8 @@
 # 음악 이론의 출처
 
 화음 만들기와 멜로디 만들기가 화면에서 하는 말과 추천을 고르는 기준이 무엇에 기대는지 모은다. 화면에는 근거의 종류만
-보이고 이름은 보이지 않으므로, 맞는 말인지 다시 따질 때는 여기서 출처를 찾는다. 뮤직랩의 바다 생물 소개글이 기대는 사실과
-트레이닝의 과가 본뜬 교육 과정도 여기 모은다.
+보이고 이름은 보이지 않으므로, 맞는 말인지 다시 따질 때는 여기서 출처를 찾는다. 뮤직랩의 바다 생물 소개글이 기대는 사실도
+여기 모은다. 음감 트레이닝의 근거는 `ear-training-sources.md` 에, 악기 소리를 만드는 계산의 근거는 `sound-sources.md` 에 있다.
 
 ## 읽는 법
 
@@ -27,6 +27,9 @@
 |---|---|
 | 3도 위의 단3화음으로 가는 진행이 상실의 장면에 되풀이해 나온다 | Murphy (2014). Scoring Loss in Some Recent Popular Film and Television. *Music Theory Spectrum* 36(2), 295–314. [doi](https://doi.org/10.1093/mts/mtu014) **(초록)** |
 | 단버금딸림화음에서 처음으로 돌아오는 끝맺음이 그리움을 부른다 | Lehman (2013). Hollywood Cadences: Music and the Structure of Cinematic Expectation. *Music Theory Online* 19.4. [본문](https://mtosmt.org/issues/mto.13.19.4/mto.13.19.4.lehman.html) |
+| 단버금딸림화음에서 으뜸화음으로 가는 걸음을 '한숨(plagal sigh)' 이라 부르고 그리움에 잇는다. 팝에서도 그런 가사와 함께 쓰인다 | [Open Music Theory, Blues-Based Schemas](https://viva.pressbooks.pub/openmusictheory/chapter/blues-based-schemas/) |
+| 왕도 진행에서 딸림화음이 3도 화음으로 가는 순간을 마음이 저미는 때에 빗댄다. 가메다 세이지의 말이다 | [Royal road progression](https://en.wikipedia.org/wiki/Royal_road_progression) |
+| 콜트레인 체인지는 근음이 장3도씩 움직여 낯설다 | [Coltrane changes](https://en.wikipedia.org/wiki/Coltrane_changes) |
 | 반 옥타브 떨어진 장3화음이 우주가 나오는 장면에 쓰인다 | Murphy (2006). The Major Tritone Progression in Recent Hollywood Science Fiction Films. *Music Theory Online* 12.2. [본문](https://mtosmt.org/issues/mto.06.12.2/mto.06.12.2.murphy.html) |
 | 단조의 으뜸화음에서 5도 아래의 장3화음으로 가는 진행이 경이로운 세계로 들어서는 장면에 쓰인다 | Patrick (2023). Into Wondrous Realms with Two Triads: Markedness, Voice Leading, and Functional Multivalence as Correlates of Fantasy Induction in the “Fantasy Fifth” Progression. *Intégral* 36, 235–245. [본문](https://theory.esm.rochester.edu/integral/36-2023/patrick/) |
 | 장조에서 온음 위의 장3화음(리디아)은 마법과 경이, 비행의 장면에, 온음 아래의 장3화음(믹솔리디아)은 영웅의 장면에 쓰인다 | Schneller (2013). Modal Interchange and Semantic Resonance in Themes by John Williams. *Journal of Film Music* 6(1), 49–74. [doi](https://doi.org/10.1558/jfm.v6i1.49) **(초록)** |
@@ -41,6 +44,7 @@
 | 록에서 반음 내린 7도의 화음이 1도, 4도, 5도 다음으로 많다. 장조와 단조의 3화음을 가리지 않고 섞는다 | de Clercq, Temperley (2011). A corpus analysis of rock harmony. *Popular Music* 30(1), 47–70. [본문](https://rockcorpus.midside.com/2011_paper/declercq_temperley_2011.pdf) |
 | 고전 시대에 장조가 앞섰고 낭만 시대에 단조가 늘었다 | Horn, Huron (2015). On the Changing Use of the Major and Minor Modes 1750–1900. *Music Theory Online* 21.1. [본문](https://www.mtosmt.org/issues/mto.15.21.1/mto.15.21.1.horn_huron.php) |
 | 재즈 곡의 화음 연결 다섯에 하나는 2도에서 5도로 간다 | Salley, Shanahan (2016). Phrase Rhythm in Standard Jazz Repertoire: A Taxonomy and Corpus Study. *Journal of Jazz Studies* 11(1), 1–39. [초록](https://jjs.libraries.rutgers.edu/index.php/jjs/article/view/107) **(인용)** |
+| 화음을 잇는 길 가운데 무엇을 더할지. 재즈 스탠더드 1,170곡, 빌보드 차트의 734곡, 중국어권 팝 909곡의 화음 연결을 앱의 추천과 대 보고 자주 막히는 것부터 채웠다. 센 것은 우리다 | Harasim, Finkensiep, Ericson, O'Donnell, Rohrmeier (2020). The Jazz Harmony Treebank. *ISMIR 2020*. [데이터](https://github.com/DCMLab/JazzHarmonyTreebank), Burgoyne, Wild, Fujinaga (2011) 의 [데이터](https://github.com/boomerr1/The-McGill-Billboard-Project), [POP909 데이터](https://github.com/music-x-lab/POP909-Dataset) |
 
 ## 화음마다의 시대와 장르
 
@@ -138,6 +142,25 @@
 | 감3화음과 감7화음, 증3화음이 풀리는 길 | [Leading tone](https://en.wikipedia.org/wiki/Leading_tone), [Augmented triad](https://en.wikipedia.org/wiki/Augmented_triad) |
 | 계류음과 그 해결 | [Nonchord tone](https://en.wikipedia.org/wiki/Nonchord_tone), [Suspended chord](https://en.wikipedia.org/wiki/Suspended_chord) |
 | 재즈의 2-5-1 | [Open Music Theory, ii–V–I](https://viva.pressbooks.pub/openmusictheory/chapter/ii-v-i/) |
+| 재즈와 보사노바가 3도와 2도 화음 사이에 끼우는 감7화음, 4도와 5도 화음 사이에 끼우는 감7화음 | [Diminished seventh chord](https://en.wikipedia.org/wiki/Diminished_seventh_chord), [Guitar World, Old-School, Jazzy Dim7 Resolutions](https://www.guitarworld.com/lessons/the-ultimate-transition-chord-part-3-old-school-jazzy-dim7-resolutions) |
+| 곡의 끝에서 처음으로 돌아가는 턴어라운드. 반음 내린 3도의 감7화음이나 2도 화음의 딸림7화음을 거친다 | [Turnaround (music)](https://en.wikipedia.org/wiki/Turnaround_%28music%29), [Ragtime progression](https://en.wikipedia.org/wiki/Ragtime_progression) |
+| 백도어 진행 | [Backdoor progression](https://en.wikipedia.org/wiki/Backdoor_progression) |
+| 2-5 를 반음씩 낮춰 잇는 버드 체인지. Blues for Alice 가 1도에서 7도의 반감7화음으로 간다 | [Bird changes](https://en.wikipedia.org/wiki/Bird_changes) |
+| 으뜸화음을 속7화음으로 바꿔 4도로 가는 것, 속7화음을 같은 근음의 단7화음으로 바꿔 2-5 를 잇달아 잇는 것 | [Rhythm changes](https://en.wikipedia.org/wiki/Rhythm_changes) |
+| 콜트레인 체인지와 Giant Steps | [Coltrane changes](https://en.wikipedia.org/wiki/Coltrane_changes), [Giant Steps (composition)](https://en.wikipedia.org/wiki/Giant_Steps_%28composition%29) |
+| 마이너 블루스의 6도 속7화음과 Mr. P.C. | [Twelve-bar blues](https://en.wikipedia.org/wiki/Twelve-bar_blues) |
+| 3도 화음을 으뜸화음 대신 놓는다 | [Chord substitution](https://en.wikipedia.org/wiki/Chord_substitution) |
+| 일본 대중음악의 왕도 진행 | [Royal road progression](https://en.wikipedia.org/wiki/Royal_road_progression) |
+| 4도에서 1도까지 한 계단씩 내려오는 진행과 Lovin' You | [RAG MUSIC](https://www.ragnet.co.jp/standard-chord-songs/2) |
+| Just the Two of Us 의 첫머리 | [Just the Two of Us (Grover Washington Jr. song)](https://en.wikipedia.org/wiki/Just_the_Two_of_Us_%28Grover_Washington_Jr._song%29) |
+| 5도씩 내려가는 흐름은 바로크 시대부터 쓰였고, 고엽은 그렇게 내려가다 단조로 넘어간다 | [Royal road progression](https://en.wikipedia.org/wiki/Royal_road_progression), [Autumn Leaves (1945 song)](https://en.wikipedia.org/wiki/Autumn_Leaves_%281945_song%29) |
+| 3도 화음에서 2도 화음으로 내려가는 재즈의 진행 | [Passing chord](https://en.wikipedia.org/wiki/Passing_chord) |
+| 증4도 위의 반감7화음에서 2-5-1 까지 반음씩 내려오는 Night and Day | [Night and Day (song)](https://en.wikipedia.org/wiki/Night_and_Day_%28song%29) |
+| 한 음만 내려오는 라인 클리셰와 비틀스의 Something, Michelle | [How To Write Songs](https://howtowritesongs.org/2023/07/22/explaining-major-line-cliches/), [DjangoBooks](https://djangobooks.com/blog/lesson_6_minor_line_clich) |
+| 5도, 4도, 1도로 맺는 블루스와 록 | [V–IV–I turnaround](https://en.wikipedia.org/wiki/V%E2%80%93IV%E2%80%93I_turnaround), de Clercq, Temperley (2011) 의 전이 표 |
+| 대중음악에 흔한 반음 내린 3도의 화음 | [Borrowed chord](https://en.wikipedia.org/wiki/Borrowed_chord), de Clercq, Temperley (2011) |
+| 단조의 1도와 5도 화음을 오가는 폴리아 | [Folia](https://en.wikipedia.org/wiki/Folia) |
+| 끝 무렵에 곡을 통째로 올리는 팝 | [Modulation (music)](https://en.wikipedia.org/wiki/Modulation_%28music%29) |
 | 도리아, 리디아, 믹솔리디아, 에올리아 선법의 진행과 팝, 록 | [Open Music Theory, Modal Schemas](https://pressbooks.nebraska.edu/openmusictheory/?p=558) |
 | 단조에서 빌려 온 화음 | [Hutchinson, Mode Mixture](https://musictheory.pugetsound.edu/mt21c/ModeMixtureSection.html), [Borrowed chord](https://en.wikipedia.org/wiki/Borrowed_chord) |
 | 다음 화음의 딸림7화음을 끼우는 부속 딸림화음 | [Secondary chord](https://en.wikipedia.org/wiki/Secondary_chord) |
@@ -290,30 +313,6 @@
 | 론도인 엘리제를 위하여 | [Für Elise](https://en.wikipedia.org/wiki/F%C3%BCr_Elise) |
 | 단조 변주가 든 작은 별 변주곡 | [Twelve Variations on “Ah vous dirai-je, Maman”](https://en.wikipedia.org/wiki/Twelve_Variations_on_%22Ah_vous_dirai-je,_Maman%22) |
 | 마지막 후렴에서 조 올리기 | [Modulation (music)](https://en.wikipedia.org/wiki/Modulation_%28music%29) |
-
-## 소리의 크기
-
-| 앱이 기대는 것 | 출처 |
-|---|---|
-| 반주를 멜로디보다 조금 작게 둔다 | Gerdes, Siedenburg (2023). Lead-vocal level in recordings of popular music 1946–2020. *JASA Express Letters* 3(4), 043201. [doi](https://doi.org/10.1121/10.0017773) **(초록)** |
-| 사람이 느끼는 크기로 재는 법 | [ITU-R BS.1770](https://www.itu.int/rec/R-REC-BS.1770) |
-| 미리듣기의 소리를 고를 때 잰 거칠기 | Harrison, Pearce (2020). Simultaneous consonance in music perception and composition. *Psychological Review* 127(2), 216–244. [incon](https://github.com/pmcharrison/incon) |
-
-## 트레이닝의 배우는 차례
-
-과마다 본뜬 단계를 화면에 적는다. 세 과정의 단계가 서로 달라, 먼저 배우는 것이 앞에 오게 한 줄로 엮은 차례는 우리가 정했다.
-
-| 앱이 기대는 것 | 출처 |
-|---|---|
-| 음정과 화음의 종류, 세 화음과 네 화음의 진행을 하나씩 더해 가는 차례. RCM 단계로 적은 것 | The Royal Conservatory of Music (2022). *Piano Syllabus, 2022 Edition*, 단계마다의 Ear Tests. [PDF](https://rcmusic-kentico-cdn.s3.amazonaws.com/rcm/media/main/about%20us/rcm%20publishing/piano-syllabus-2022-edition.pdf) |
-| 박자 가리기, 되풀이한 구절에서 달라진 것 찾기, 네 끝맺음의 차례. ABRSM 급수로 적은 것 | ABRSM (2023). *Piano Practical Grades Syllabus 2023 & 2024*, Aural tests. [PDF](https://www.abrsm.org/sites/default/files/2024-06/Piano%202023%20&%202024%20Prac%20syllabus%2020230807.pdf) |
-| 계이름, 리듬과 멜로디 받아쓰기, 베이스와 화음의 단원. AP 단원으로 적은 것 | College Board. *AP Music Theory Course and Exam Description*. [PDF](https://apcentral.collegeboard.org/media/pdf/ap-music-theory-course-and-exam-description.pdf) |
-
-서스포, 함께 울린 세 음의 계이름, 킥과 스네어를 함께 적는 리듬은 이 과정들에 없다. 대중음악에서 자주 들려 넣었고 자리는 우리가
-정했다.
-
-듣고 고르기 시험이 소리를 한 번만 들려주는 것은 RCM 이 음정과 화음의 종류를 묻는 방식이다. ABRSM 은 끝맺음과 박자를 묻는 구절을 두 번
-들려주지만, 종류마다 횟수가 다르면 헷갈려 모두 한 번으로 맞췄다. 단계마다 문제를 종류별로 고르게 나누는 것은 우리가 정했다.
 
 ## 바다 생물 소개글
 

@@ -110,7 +110,7 @@ class ChordReopeningTest {
     }
 
     @Test
-    fun `화음 하나를 바꾸면 그 앞의 화음과 나머지 곡은 그대로다`() = ChordPattern.FAITHFUL.forEach { pattern ->
+    fun `화음 하나를 바꾸면 그 앞의 화음과 나머지 곡은 그대로다`() = FAITHFUL_PATTERNS.forEach { pattern ->
         val song = pasted(sampleOf(pattern), hasTune = true)
         song.chordSections.forEach { section ->
             val changedLink = section.song.progression.links.lastIndex
@@ -188,7 +188,7 @@ class ChordReopeningTest {
         val notes = section.cues.zipWithNext { cue, next ->
             MelodyNote(section.startTick + cue.startTick, lengthTick = next.startTick - cue.startTick, midi = 60 + cue.chordIndex)
         }
-        val placement = song.reopening(section).copy(score = song.copy(layers = listOf(FIRST_BAR_MELODY.copy(notes = notes))))
+        val placement = song.reopening(section).copy(bassLayerIndex = null, score = song.copy(layers = listOf(FIRST_BAR_MELODY.copy(notes = notes))))
         val progression = section.song.progression
 
         val linked = performChords(ChordSample.Linked(progression), pattern, MelodyInstrument.LEAD, placement = placement)

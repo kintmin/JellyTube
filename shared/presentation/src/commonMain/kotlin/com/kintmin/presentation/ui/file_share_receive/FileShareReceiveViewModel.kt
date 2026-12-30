@@ -6,6 +6,7 @@ import com.kintmin.domain.audio_track.usecase.UpdatePlaylistIdOnDownloadUseCase
 import com.kintmin.domain.playlist.model.PlaylistType
 import com.kintmin.domain.playlist.usecase.AddNewPlaylistUseCase
 import com.kintmin.domain.playlist.usecase.FetchDownloadTargetPlaylistsFlowUseCase
+import com.kintmin.domain.secret_mode.usecase.FetchSecretModeEnabledFlowUseCase
 import com.kintmin.presentation.component.bottom_sheet.DownloadPlaylistUiState
 import com.kintmin.presentation.mvi.collectIntents
 import com.kintmin.presentation.port.local_network.FileShareServerController
@@ -21,6 +22,7 @@ import kotlinx.coroutines.launch
 
 class FileShareReceiveViewModel constructor(
     fetchDownloadTargetPlaylistsFlowUseCase: FetchDownloadTargetPlaylistsFlowUseCase,
+    fetchSecretModeEnabledFlowUseCase: FetchSecretModeEnabledFlowUseCase,
     private val fileShareServerController: FileShareServerController,
     private val updatePlaylistIdOnDownloadUseCase: UpdatePlaylistIdOnDownloadUseCase,
     private val addNewPlaylistUseCase: AddNewPlaylistUseCase,
@@ -34,7 +36,8 @@ class FileShareReceiveViewModel constructor(
         fileShareServerController.isRunning,
         fetchDownloadTargetPlaylistsFlowUseCase(),
         isPlaylistBottomSheetVisible,
-    ) { isRunning, downloadTarget, isSheetVisible ->
+        fetchSecretModeEnabledFlowUseCase(),
+    ) { isRunning, downloadTarget, isSheetVisible, isSecretModeEnabled ->
         val selectablePlaylistList = downloadTarget.selectable.map { playlist ->
             DownloadPlaylistUiState(
                 id = playlist.id,
@@ -50,6 +53,7 @@ class FileShareReceiveViewModel constructor(
                 ?: PlaylistType.UNCATEGORIZED.defaultName,
             selectablePlaylistList = selectablePlaylistList,
             isPlaylistBottomSheetVisible = isSheetVisible,
+            isSecretModeEnabled = isSecretModeEnabled,
         )
     }.stateIn(
         viewModelScope,
@@ -72,7 +76,7 @@ class FileShareReceiveViewModel constructor(
             FileShareReceiveIntent.OnClickPlaylistIdOnDownload -> isPlaylistBottomSheetVisible.value = true
             FileShareReceiveIntent.OnDismissPlaylistBottomSheet -> isPlaylistBottomSheetVisible.value = false
             is FileShareReceiveIntent.OnSelectPlaylistIdOnDownload -> updatePlaylistIdOnDownload(intent.playlistId)
-            is FileShareReceiveIntent.OnCreatePlaylistIdOnDownload -> createPlaylist(intent.title)
+            is FileShareReceiveIntent.OnCreatePlaylistIdOnDownload -> createPlaylist(intent.title, intent.type)
         }
     }
 
@@ -93,9 +97,9 @@ class FileShareReceiveViewModel constructor(
         }
     }
 
-    private fun createPlaylist(title: String) {
+    private fun createPlaylist(title: String, type: PlaylistType) {
         viewModelScope.launch {
-            addNewPlaylistUseCase(title)
+            addNewPlaylistUseCase(title, type)
                 .onSuccess(::updatePlaylistIdOnDownload)
                 .onFailure {
                     isPlaylistBottomSheetVisible.value = false

@@ -12,7 +12,10 @@ import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 
 private const val BPM = 110
 
-/** 멜로디를 얹을 때 화음의 크기. 귀로 듣고 맞췄다. */
+/** 문제에서 높이가 있는 소리는 모두 이 악기로 낸다. */
+internal val EAR_TEST_INSTRUMENT = MelodyInstrument.PIANO
+
+/** 멜로디를 얹을 때 화음의 크기. 멜로디가 시작할 때 화음보다 6dB 크게 들리는 값이다. */
 private const val CHORD_VOLUME_UNDER_MELODY = 0.7f
 
 /** 으뜸음을 알려 줄 때 으뜸음이 놓이는 자리. 열두 조가 한 번씩 든다. */
@@ -42,21 +45,19 @@ internal class EarTestLine {
 
     val steps: List<TimedStep> get() = timedSteps.toList()
 
-    /** 멜로디의 음색으로 낸 음을 뺀 것. */
+    /** 멜로디로 낸 음을 뺀 것. */
     val playedNotes: List<MelodyNote> get() = notes.toList()
 
-    // 떨림이 있는 소리는 음의 높이를 흔든다.
     val score: MelodyScore
         get() = MelodyScore(
             bpm = BPM,
             layers = listOf(
                 MelodyNoteLayer(
-                    MelodyInstrument.SOFT_LEAD,
+                    EAR_TEST_INSTRUMENT,
                     notes.toList(),
                     volume = if (melodyNotes.isEmpty()) 1f else CHORD_VOLUME_UNDER_MELODY,
                 ),
-                // 삼각파는 배음이 적어 높은 음도 날카롭지 않다.
-                MelodyNoteLayer(MelodyInstrument.PURE_LEAD, melodyNotes.toList()),
+                MelodyNoteLayer(EAR_TEST_INSTRUMENT, melodyNotes.toList()),
             ).filter { it.hasSound },
         )
 
@@ -69,7 +70,7 @@ internal class EarTestLine {
 
     fun playNote(midi: Int, lengthTick: Int) = write(notes, listOf(midi), lengthTick)
 
-    /** 화음과 갈라 들리는 멜로디의 음색으로 낸다. */
+    /** 화음에 묻히지 않게 따로 낸다. */
     fun playMelody(midi: Int, beats: Int) = write(melodyNotes, listOf(midi), beats * MelodyNote.TICKS_PER_BEAT)
 
     private fun write(into: MutableList<MelodyNote>, midis: List<Int>, lengthTick: Int) {
@@ -78,15 +79,20 @@ internal class EarTestLine {
     }
 
     /**
-     * [chord] 를 깔고 한 박 뒤부터 [melodies] 를 차례로 얹는다. 음색이 같거나 함께 시작하면 멜로디가 화음에 묻힌다.
+     * [chord] 를 치고 한 박 뒤에 얹기를 [melodies] 의 음마다 되풀이한다. 함께 시작하면 멜로디가 화음에 묻히고, 화음을 처음에만 치면
+     * 둘째 음이 나올 때는 이미 잦아들어 있다. 다음 음으로 바로 움직이게 앞의 음은 그때까지 누른다.
      * [melodyStep] 은 멜로디가 시작할 때 알릴 것이다.
      */
     fun playOverChord(chord: List<Int>, melodies: List<Int>, melodyStep: EarTestStep? = null) {
-        val from = tick
-        pause()
-        melodyStep?.let(::mark)
-        melodies.forEach { playMelody(it, beats = 3) }
-        chord.forEach { notes += MelodyNote(startTick = from, lengthTick = tick - from, midi = it) }
+        melodies.forEachIndexed { index, melody ->
+            val from = tick
+            pause()
+            melodyStep?.let(::mark)
+            val untilNext = if (index < melodies.lastIndex) MelodyNote.TICKS_PER_BEAT else 0
+            melodyNotes += MelodyNote(startTick = tick, lengthTick = 3 * MelodyNote.TICKS_PER_BEAT + untilNext, midi = melody)
+            tick += 3 * MelodyNote.TICKS_PER_BEAT
+            chord.forEach { notes += MelodyNote(startTick = from, lengthTick = tick - from, midi = it) }
+        }
     }
 
     fun rest() {

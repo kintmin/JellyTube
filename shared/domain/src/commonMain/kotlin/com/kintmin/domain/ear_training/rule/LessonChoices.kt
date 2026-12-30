@@ -51,12 +51,13 @@ val EarLesson.newChoiceNames: List<String>
     }
 
 /**
- * 처음 나오는 보기마다 가장 비슷한 보기와 묶은 짝. 모두 섞기 전에 이 짝으로 익힌다. 보기가 둘뿐이거나 건반에서 고르는 과에는 없다.
+ * 처음 나오는 보기마다 가장 비슷한 보기와 묶은 짝. 모두 섞기 전에 이 짝으로 익힌다. 보기가 둘뿐이거나, 건반이나 화음에서 맡은 자리를
+ * 고르는 과에는 없다.
  */
 val EarLesson.introductoryPairs: List<List<String>>
     get() {
         val names = questions.choiceNames.orEmpty()
-        if (names.size <= 2 || questions is LessonQuestions.Pitches) return emptyList()
+        if (names.size <= 2 || questions is LessonQuestions.Pitches || questions is LessonQuestions.MelodyChords) return emptyList()
         return newChoiceNames.map { name -> setOf(name, questions.closestTo(name)) }.distinct().map { pair -> names.filter { it in pair } }
     }
 

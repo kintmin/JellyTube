@@ -36,6 +36,7 @@ private fun MeterQuestion.scoreOf(meters: List<Meter>, hasDrums: Boolean, barCou
     val chords = mutableListOf<MelodyNote>()
     val melody = mutableListOf<MelodyNote>()
     val drums = mutableListOf<MelodyNote>()
+    val hats = mutableListOf<MelodyNote>()
     phraseStarts(meters).forEach { (meter, phraseStart) ->
         phrases.getValue(meter).take(barCount).forEachIndexed { index, bar ->
             val start = phraseStart + index * meter.eighthsPerBar
@@ -44,37 +45,43 @@ private fun MeterQuestion.scoreOf(meters: List<Meter>, hasDrums: Boolean, barCou
             (bar.melody.keys.sorted() + meter.eighthsPerBar).zipWithNext { cell, next ->
                 melody += noteOf(start + cell, next - cell, bar.melody.getValue(cell))
             }
-            if (hasDrums) drums += drumNotesOf(meter, bar, start)
+            if (hasDrums) {
+                drums += drumNotesOf(bar, start)
+                hats += hatNotesOf(meter, start)
+            }
         }
     }
     return MelodyScore(
         bpm = bpm,
         layers = listOf(
-            MelodyNoteLayer(MelodyInstrument.BASS, bass),
-            MelodyNoteLayer(MelodyInstrument.SOFT_LEAD, chords, volume = 0.45f),
-            // 삼각파는 배음이 적어 높은 음도 날카롭지 않다.
-            MelodyNoteLayer(MelodyInstrument.PURE_LEAD, melody, volume = 0.55f),
-            MelodyNoteLayer(MelodyInstrument.DRUMS, drums),
+            MelodyNoteLayer(EAR_TEST_INSTRUMENT, bass, volume = 0.85f),
+            MelodyNoteLayer(EAR_TEST_INSTRUMENT, chords, volume = 0.4f),
+            MelodyNoteLayer(EAR_TEST_INSTRUMENT, melody, volume = 0.7f),
+            MelodyNoteLayer(MelodyInstrument.ACOUSTIC_DRUMS, drums),
+            MelodyNoteLayer(MelodyInstrument.DRUMS, hats),
         ).filter { it.hasSound },
     )
 }
 
 /** 화음을 짧게 치는 자리와 세기. 드럼이 없는 고급은 첫 박을 덜 세게 쳐, 화음이 바뀌는 것까지 들어야 마디의 시작을 찾는다. */
 private fun Meter.chordVelocitiesWith(hasDrums: Boolean): Map<Int, Int> {
-    val first = if (hasDrums) 127 else 90
+    val first = if (hasDrums) 127 else 112
     return when (this) {
-        Meter.FOUR -> mapOf(0 to first, 2 to 50, 4 to 70, 6 to 50)
-        Meter.THREE -> mapOf(0 to first, 2 to 50, 4 to 50)
-        Meter.SIX_EIGHT -> mapOf(0 to first, 2 to 50, 3 to 80, 5 to 50)
-        Meter.FIVE -> mapOf(0 to first, 2 to 50, 4 to 50, 6 to 80, 8 to 50)
-        Meter.SEVEN -> mapOf(0 to first, 2 to 65, 4 to 80, 6 to 50)
+        Meter.FOUR -> mapOf(0 to first, 2 to 90, 4 to 100, 6 to 90)
+        Meter.THREE -> mapOf(0 to first, 2 to 90, 4 to 90)
+        Meter.SIX_EIGHT -> mapOf(0 to first, 2 to 90, 3 to 108, 5 to 90)
+        Meter.FIVE -> mapOf(0 to first, 2 to 90, 4 to 90, 6 to 108, 8 to 90)
+        Meter.SEVEN -> mapOf(0 to first, 2 to 98, 4 to 108, 6 to 90)
     }
 }
 
-private fun drumNotesOf(meter: Meter, bar: MeterQuestion.Bar, start: Int): List<MelodyNote> =
+private fun drumNotesOf(bar: MeterQuestion.Bar, start: Int): List<MelodyNote> =
     bar.kicks.map { noteOf(start + it, 1, checkNotNull(RhythmLine.KICK.drumMidi), velocity = 127) } +
-        bar.snares.map { noteOf(start + it, 1, checkNotNull(RhythmLine.SNARE.drumMidi), velocity = 45) } +
-        List(meter.eighthsPerBar) { noteOf(start + it, 1, CLOSED_HAT, velocity = if (it == 0) 80 else 40) }
+        bar.snares.map { noteOf(start + it, 1, checkNotNull(RhythmLine.SNARE.drumMidi), velocity = 67) }
+
+/** 어쿠스틱 드럼에는 하이햇이 없다. */
+private fun hatNotesOf(meter: Meter, start: Int): List<MelodyNote> =
+    List(meter.eighthsPerBar) { noteOf(start + it, 1, CLOSED_HAT, velocity = if (it == 0) 80 else 40) }
 
 private fun noteOf(eighth: Int, length: Int, midi: Int, velocity: Int = MelodyNote.DEFAULT_VELOCITY) =
     MelodyNote(eighth * EIGHTH_TICK, length * EIGHTH_TICK - MELODY_GAP_TICK, midi, velocity)

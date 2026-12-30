@@ -45,6 +45,18 @@ class HeldNoteSynthTest {
     }
 
     @Test
+    fun `피아노도 옮긴 음까지 들리고 놓으면 여운 뒤에 끝난다`() {
+        val synth = HeldNoteSynth(MelodyInstrument.PIANO, pitch = 60.0, sampleRate)
+        assertTrue(synth.peakOfNext() > 0.01f)
+
+        synth.moveTo(64.0)
+        assertTrue(synth.peakOfNext() > 0.01f)
+
+        synth.release()
+        assertTrue((1..500).any { synth.render(out, chunk) == 0 })
+    }
+
+    @Test
     fun `누른 채 음을 옮기면 끊기지 않고 새 음높이로 이어진다`() {
         val synth = HeldNoteSynth(MelodyInstrument.BASS, pitch = 57.0, sampleRate)
         val before = synth.crossingsInSecond()
