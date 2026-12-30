@@ -11,6 +11,9 @@ import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
 
+/** 띄엄띄엄 치는 드럼만 들려주므로, 여러 악기가 함께 울리는 문제와 비슷하게 들리려면 키워야 한다. */
+private const val DRUMS_VOLUME = 2f
+
 private const val TICKS_PER_BAR = BEATS * MelodyNote.TICKS_PER_BEAT
 
 /** 맞힐 소리와 같은 갈래의 소리로 박을 알리면 맞힐 리듬의 일부로 들린다. */
@@ -38,7 +41,7 @@ private fun RhythmQuestion.soundOfBars(bars: List<Set<RhythmHit>>): EarTestSound
         bpm = if (cellsPerBeat > 2) 75 else 100,
         layers = listOf(
             when (test) {
-                RhythmTest.DRUMS -> MelodyNoteLayer(MelodyInstrument.ACOUSTIC_DRUMS, bars.flatMapIndexed(::drumNotesOf))
+                RhythmTest.DRUMS -> MelodyNoteLayer(MelodyInstrument.ACOUSTIC_DRUMS, bars.flatMapIndexed(::drumNotesOf), volume = DRUMS_VOLUME)
                 RhythmTest.MELODY -> MelodyNoteLayer(
                     EAR_TEST_INSTRUMENT,
                     bars.flatMapIndexed(::melodyNotesOf),
