@@ -26,7 +26,7 @@ fun ChordPasteScreen(
     onPaste: (ChordPerformance) -> Unit,
     onClose: () -> Unit,
 ) {
-    // 붙인 화음을 고치고 와도 새로 잇던 화음은 그대로 남아야 한다.
+    // 붙인 화음을 고치고 와도 새로 붙일 화음을 고르던 느낌과 소리는 그대로 남아야 한다.
     val viewModel = koinViewModel<ChordStudioViewModel>(key = "section".takeIf { placement.section != null })
     val data by viewModel.uiState.collectAsState()
     val toaster = rememberToaster()

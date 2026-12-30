@@ -103,8 +103,6 @@ private fun LazyListScope.connectionItems(data: ChordStudioUiState, sendIntent: 
             detail = connection.progression,
             isSounding = data.sounding?.sample == sample,
             onClick = { sendIntent(ChordStudioIntent.OnClickSample(sample)) },
-            actionText = "화음 보기",
-            onClickAction = { sendIntent(ChordStudioIntent.OnClickShowChord(sample)) },
         )
     }
 }

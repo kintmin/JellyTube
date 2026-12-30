@@ -89,7 +89,7 @@ private fun OtherSongRow(sung: SungTune, onClickPrevious: (() -> Unit)?, onClick
     }
 }
 
-private fun descriptionIn(placement: ChordPlacement?): String = listOf(
+private fun descriptionIn(placement: ChordPlacement?): String = listOfNotNull(
     placement.listeningText,
     if (placement?.hasMelody == true) {
         "멜로디에 어울리는 화음을 멜로디가 끝날 때까지 깝니다."

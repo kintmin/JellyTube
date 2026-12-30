@@ -7,7 +7,6 @@ import com.kintmin.domain.chord_studio.model.ChordPhrase
 import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordProgression
 import com.kintmin.domain.chord_studio.model.ChordSample
-import com.kintmin.domain.chord_studio.model.ChordStyle
 import com.kintmin.domain.chord_studio.model.ChordSubstitution
 import com.kintmin.domain.chord_studio.model.ChordTechnique
 import com.kintmin.domain.chord_studio.model.ChordTechniqueGroup
@@ -42,7 +41,6 @@ import com.kintmin.domain.chord_studio.rule.linkTo
 import com.kintmin.domain.chord_studio.rule.melodyUnder
 import com.kintmin.domain.chord_studio.rule.movedInto
 import com.kintmin.domain.chord_studio.rule.performChords
-import com.kintmin.domain.chord_studio.rule.pitchesIn
 import com.kintmin.domain.chord_studio.rule.progression
 import com.kintmin.domain.chord_studio.rule.recommendChords
 import com.kintmin.domain.chord_studio.rule.recommendContrasts
@@ -53,7 +51,6 @@ import com.kintmin.domain.chord_studio.rule.recommendTechniques
 import com.kintmin.domain.chord_studio.rule.replacing
 import com.kintmin.domain.chord_studio.rule.singTune
 import com.kintmin.domain.chord_studio.rule.songOver
-import com.kintmin.domain.chord_studio.rule.styles
 import com.kintmin.domain.chord_studio.rule.tonicOf
 import com.kintmin.domain.chord_studio.rule.withRootBass
 import com.kintmin.domain.chord_studio.rule.withSmoothBass
@@ -61,7 +58,6 @@ import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import com.kintmin.musictheory.Chord
 import com.kintmin.musictheory.ChordKind
-import com.kintmin.musictheory.Pitch
 import com.kintmin.musictheory.PitchLetter
 import com.kintmin.musictheory.PitchName
 import kotlin.time.Duration
@@ -71,26 +67,23 @@ data class ChordStudioUiState(
     /** 만들던 곡에서 열었을 때만 있다. */
     val placement: ChordPlacement? = null,
     val stage: Stage = Stage.CHOOSING,
-    /** 처음 고르던 자리로 나오기 전에 보던 단계. 이어서 할 때 거기로 돌아간다. */
-    val leftStage: Stage = Stage.LINKING,
     val startingPoint: StartingPoint = StartingPoint.THEME,
     val feeling: ChordFeeling? = null,
-    /** 변주를 고를 때 앞에 둘 시대나 장르. */
-    val style: ChordStyle? = null,
     /** 고를 화음이 시작하는 음. 함께 울릴 멜로디가 있으면 그 멜로디가 정한다. */
     val start: PitchName = PitchName(PitchLetter.C),
     /** 부드러운 소리는 배음이 적어 화음끼리의 차이가 작게 들린다. */
     val instrument: MelodyInstrument = MelodyInstrument.LEAD,
     val sounding: Sounding? = null,
-    val openedSample: ChordSample.Plain? = null,
     /** 테마마다 바꿔 들은 곡. 아직 바꿔 듣지 않은 테마는 들어 있지 않다. */
     val browsedSongs: Map<SongTheme, BrowsedSongs> = emptyMap(),
     /** 지금 만드는 곡의 테마. 화음 하나에서 시작했으면 null 이다. */
     val theme: SongTheme? = null,
     /** 테마에서 시작한 곡을 고치는 줄을 펼쳐 두고 쓰는가. */
     val isSongOptionsExpanded: Boolean = false,
-    /** 이은 화음. 화음을 고르는 자리로 돌아가도 남아 있고, 아직 시작하지 않았으면 null 이다. */
+    /** 이은 화음. 아직 시작하지 않았으면 null 이다. */
     val progression: ChordProgression? = null,
+    /** 고르거나 다시 열어 시작한 그대로의 것. */
+    val started: ChordSample.Varied? = null,
     /** 이은 화음 가운데 고른 것. 잇는 동안에만 있고, null 이면 맨 뒤에 이을 화음을 고르는 것이다. */
     val selectedLink: Int? = null,
     /** 아직 고르지 않았으면 null 이다. */
@@ -101,12 +94,10 @@ data class ChordStudioUiState(
     val nextDirection: SoundDirection? = null,
     val canUndo: Boolean = false,
     val canRedo: Boolean = false,
-    /** 아직 변주를 고르지 않았으면 null 이다. */
-    val chosenVariation: ChordVariation? = null,
+    val variation: ChordVariation = ChordVariation(),
     val canUndoVariation: Boolean = false,
     val canRedoVariation: Boolean = false,
     val techniqueGroup: ChordTechniqueGroup? = null,
-    val openedTechnique: ChordTechnique? = null,
     /** 이은 화음에 얹은 멜로디. */
     val tune: Tune? = null,
     /** 들어 보고 고를 멜로디. */
@@ -137,14 +128,15 @@ data class ChordStudioUiState(
     /** 되풀이할 멜로디가 없으면 한 곡으로 펼칠 것이 없고, 뒤에 다른 것이 있으면 늘어난 구간이 겹친다. */
     fun canGoTo(stage: Stage): Boolean = stage != Stage.ARRANGING || tune != null && placement?.hasRoom != false
 
-    /** 뒤로 가면 보일 단계. null 이면 화면을 닫는다. 지나온 단계를 거슬러 가지 않고 처음 고르던 자리로 간다. */
+    /** 시스템의 뒤로 가기로 갈 단계. null 이면 만들던 것을 두고 나간다. */
     val previousStage: Stage?
-        get() = when {
-            // 얹어 둔 멜로디를 다른 것으로 바꾸려고 목록을 연 것이다.
-            stage == Stage.CHOOSING_TUNE && tune != null -> Stage.EDITING_TUNE
-            // 다시 연 화음에는 처음 고르는 자리가 없다.
-            stage == Stage.CHOOSING || isReopened -> null
-            else -> Stage.CHOOSING
+        get() = when (stage) {
+            Stage.CHOOSING, Stage.LINKING -> null
+            Stage.VARYING -> Stage.LINKING
+            // 멜로디를 얹어 두었으면 다른 것으로 바꾸려고 목록을 연 것이다.
+            Stage.CHOOSING_TUNE -> if (tune == null) Stage.VARYING else Stage.EDITING_TUNE
+            Stage.EDITING_TUNE -> Stage.VARYING
+            Stage.ARRANGING -> Stage.EDITING_TUNE
         }
 
     /** 지금 고르는 화음이 이어질 데. 화음을 고르는 자리에서는 만들던 곡의 앞 화음뿐이고, 그것도 없으면 null 이다. */
@@ -229,7 +221,6 @@ data class ChordStudioUiState(
 
     /** 붙일 자리에 이미 멜로디가 있으면 새로 얹지 않는다. */
     val canAddTune: Boolean = placement?.hasMelody != true
-    val variation: ChordVariation = chosenVariation ?: ChordVariation()
     val varied: ChordSample.Varied? = progression?.let { ChordSample.Varied(it, variation, tune.takeIf { canAddTune }, theme) }
 
     /** 맨 뒤에만 넷씩 잇는다. 이을 자리에 멜로디가 있으면, 그 멜로디를 모르고 지은 흐름은 곳곳에서 부딪친다. */
@@ -259,11 +250,10 @@ data class ChordStudioUiState(
     }
 
     /** 지금 저장하거나 붙이면 남을 것. 보던 단계에서 통째로 들어 보던 것과 같아야 한다. */
-    val made: ChordSample?
-        get() = if ((if (stage == Stage.CHOOSING) leftStage else stage) == Stage.ARRANGING) arranged else varied
+    val made: ChordSample? get() = if (stage == Stage.ARRANGING) arranged else varied
 
-    /** 저장하거나 반영하지 않고 나가면 사라질 것이 있다. 만들던 곡에 새로 붙이려던 것은 나갔다 와도 남아 있다. */
-    val isDirty: Boolean get() = if (placement == null) progression != null else isReopened && varied != placement.section?.song
+    /** 저장하거나 붙이지 않고 나가면 사라질 것이 있다. 고른 그대로면 다시 고르면 된다. */
+    val isDirty: Boolean get() = varied != started
 
     val sung: SungTune? by lazy { varied?.let { singTune(it, placement) } }
 
@@ -354,17 +344,21 @@ data class ChordStudioUiState(
     fun chordCount(feeling: ChordFeeling): Int =
         if (soFar == null) recommendChords(feeling).size else allNextChords.count { feeling in it.impression.feelings }
 
-    /** 지금 고른 것에서 시대나 장르, 종류 하나만 바꾸면 어울리는 변주 수. */
-    fun techniqueCount(style: ChordStyle? = this.style, group: ChordTechniqueGroup? = this.techniqueGroup): Int =
-        allTechniques.count { (style == null || style in it.styles) && (group == null || it.group == group) }
+    /** [group] 을 고르면 나올 변주 수. */
+    fun techniqueCount(group: ChordTechniqueGroup): Int = allTechniques.count { it.group == group }
 
-    /** 울리지 않을 때, 이은 화음은 넘어간 뒤의 화음을 보인다. */
-    fun chordToShow(sample: ChordSample.Plain): List<Pitch> {
-        val chords = sample.pitchesIn(placement)
-        val index = sounding?.takeIf { it.sample == sample }?.index
-            ?: if (sample is ChordSample.Linked) chords.lastIndex else 0
-        return chords[index]
-    }
+    /** 만들던 것을 버리고 처음 고르는 자리로 돌아간 것. 거기서 고르던 것은 그대로다. */
+    fun discarded() = ChordStudioUiState(
+        placement = placement,
+        startingPoint = startingPoint,
+        feeling = feeling,
+        start = start,
+        instrument = instrument,
+        browsedSongs = browsedSongs,
+        isSongOptionsExpanded = isSongOptionsExpanded,
+        chosenWay = chosenWay,
+        directChord = directChord,
+    )
 
     /** 무엇을 골라 곡을 시작하는가. */
     enum class StartingPoint { THEME, CHORD }

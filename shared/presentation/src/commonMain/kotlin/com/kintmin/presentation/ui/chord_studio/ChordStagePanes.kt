@@ -10,7 +10,6 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -39,7 +38,6 @@ import com.kintmin.presentation.ui.chord_studio.sample.songThemeItems
 import com.kintmin.presentation.ui.chord_studio.tune.TuneEditorView
 import com.kintmin.presentation.ui.chord_studio.tune.tuneItems
 import com.kintmin.presentation.ui.chord_studio.vary.AccompanimentThumbnail
-import com.kintmin.presentation.ui.chord_studio.vary.ChosenTechniquesView
 import com.kintmin.presentation.ui.chord_studio.vary.techniqueItems
 import kotlin.time.Duration
 
@@ -115,38 +113,17 @@ internal fun ChordStagePanes(
             sideActions = sideActions,
             pinned = { LinkedChordsView(varied = varied, data = data, sendIntent = sendIntent) },
             pinnedBelow = {
-                val accompaniment = @Composable { modifier: Modifier ->
-                    Box(modifier = modifier) {
-                        TitledRow(title = "반주") {
-                            AccompanimentThumbnail(
-                                modifier = Modifier.weight(1f).padding(start = 12.dp, end = screenHorizontalMargin),
-                                varied = varied,
-                                placement = data.placement,
-                                soundingLink = data.soundingLink,
-                            )
-                        }
-                    }
-                }
-                val chosen = @Composable { modifier: Modifier ->
-                    Box(modifier = modifier) {
-                        ChosenTechniquesView(
-                            techniques = data.variation.techniques,
-                            onClick = { sendIntent(ChordStudioIntent.OnClickShowTechnique(it)) },
-                        )
-                    }
-                }
-                if (isSideBySide) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        accompaniment(Modifier.weight(1f))
-                        chosen(Modifier.weight(1f))
-                    }
-                } else {
-                    accompaniment(Modifier)
-                    chosen(Modifier)
+                TitledRow(title = "반주") {
+                    AccompanimentThumbnail(
+                        modifier = Modifier.weight(1f).padding(start = 12.dp, end = screenHorizontalMargin),
+                        varied = varied,
+                        placement = data.placement,
+                        soundingLink = data.soundingLink,
+                    )
                 }
             },
             options = { VaryOptionsView(modifier = it, data = data, sendIntent = sendIntent) },
-            listState = key(listOf(data.style, data.techniqueGroup).takeIf { isSideBySide }) { rememberLazyListState() },
+            listState = key(data.techniqueGroup.takeIf { isSideBySide }) { rememberLazyListState() },
             bottomPadding = bottomPadding,
         ) {
             techniqueItems(varied = varied, data = data, hasOptionsAbove = !isSideBySide, sendIntent = sendIntent)

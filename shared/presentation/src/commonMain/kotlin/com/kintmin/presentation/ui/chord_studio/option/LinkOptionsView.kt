@@ -61,9 +61,6 @@ internal fun LinkOptionsView(
                 )
             }
         } else {
-            if (data.isSongOptionsFolded) {
-                OptionDescription("마음에 들면 저장하거나 곡으로 펼쳐 보세요. 화음을 누르면 하나씩 바꿀 수 있습니다.")
-            }
             // 멜로디에서 찾은 화음은 테마의 흐름을 따르지 않는다.
             data.theme?.takeIf { data.canAddTune }?.let { theme ->
                 DescribedOptionRow(
@@ -129,18 +126,14 @@ internal fun LinkOptionsView(
 private fun ChordBassRow(chord: Chord, onSelect: (Interval) -> Unit) {
     val intervals = chord.kind.bassIntervals
     if (intervals.size == 1) return
-    DescribedOptionRow(
+    PreselectedOptionRow(
         title = "베이스",
         options = intervals,
         selected = chord.bassInterval,
         labelOf = { (chord.root + it).symbol },
-        description = if (chord.isSlash) {
-            "${chord.label}. 베이스가 근음 대신 ${chord.bassInterval.degree}를 짚는 분수 화음입니다."
-        } else {
-            "베이스가 근음을 짚습니다. 다른 음을 고르면 앞뒤 베이스와 한 걸음씩 이을 수 있습니다."
-        },
         onSelect = onSelect,
     )
+    if (chord.isSlash) OptionDescription("${chord.label}. 베이스가 근음 대신 ${chord.bassInterval.degree}를 짚는 분수 화음입니다.")
 }
 
 @Preview

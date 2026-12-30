@@ -33,11 +33,8 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kintmin.designsystem.theme.JellyTubeTheme
-import com.kintmin.domain.chord_studio.model.ChordGenre
 import com.kintmin.domain.chord_studio.model.ChordProgression
-import com.kintmin.domain.chord_studio.model.ChordSample
 import com.kintmin.domain.chord_studio.model.SongTheme
-import com.kintmin.domain.chord_studio.rule.pitchesIn
 import com.kintmin.domain.chord_studio.rule.recommendTunes
 import com.kintmin.musictheory.ChordKind
 import com.kintmin.presentation.component.core.top_app_bar.DetailTopAppBar
@@ -47,9 +44,6 @@ import com.kintmin.presentation.platform.rememberToaster
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.ChoosingWay
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.Stage
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
-import com.kintmin.presentation.ui.chord_studio.detail.ChordDetailSheet
-import com.kintmin.presentation.ui.chord_studio.detail.TechniqueDetailSheet
-import com.kintmin.presentation.ui.chord_studio.save.SaveButton
 import com.kintmin.presentation.ui.chord_studio.save.SongSaveDialog
 import com.kintmin.presentation.ui.chord_studio.text.barLabel
 import com.kintmin.presentation.ui.chord_studio.text.label
@@ -92,6 +86,11 @@ fun ChordStudioScreen(
     songPosition: State<Duration> = remember { mutableStateOf(Duration.ZERO) },
 ) {
     var isShowExitDialog by remember { mutableStateOf(false) }
+    // 다시 연 화음에는 처음 고르는 자리가 없다.
+    val leave = {
+        if (data.stage == Stage.CHOOSING || data.isReopened) navigateToBack() else sendIntent(ChordStudioIntent.OnDiscardSong)
+    }
+    val exit = { if (data.isDirty) isShowExitDialog = true else leave() }
     val previousStage = data.previousStage
     val goBack = {
         when {
@@ -99,32 +98,16 @@ fun ChordStudioScreen(
             data.selectedLink != null && !data.isReopened -> sendIntent(ChordStudioIntent.OnSelectLink(null))
             data.selectedBar != null -> sendIntent(ChordStudioIntent.OnSelectBar(null))
             previousStage != null -> sendIntent(ChordStudioIntent.OnChangeStage(previousStage))
-            data.isDirty -> isShowExitDialog = true
-            else -> navigateToBack()
+            else -> exit()
         }
     }
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = previousStage != null || data.placement != null || data.isDirty,
+        // 만들던 곡 위에 덮어 띄웠으면 처음 고르는 자리도 여기서 닫아야 한다.
+        isBackEnabled = data.stage != Stage.CHOOSING || data.placement != null,
         onBackCompleted = goBack,
     )
 
-    data.openedSample?.let { sample ->
-        ChordDetailSheet(
-            sample = sample,
-            chords = sample.pitchesIn(data.placement),
-            pressed = data.chordToShow(sample),
-            isSounding = data.sounding?.sample == sample,
-            onClickPlay = { sendIntent(ChordStudioIntent.OnClickSample(sample)) },
-            onClickReplace = (sample as? ChordSample.Linked)?.takeIf { data.stage != Stage.LINKING }?.let {
-                { sendIntent(ChordStudioIntent.OnSelectLink(it.progression.links.lastIndex)) }
-            },
-            // 이은 화음은 하나씩 떼지 않고 전체를 붙인다.
-            placement = data.placement.takeIf { sample !is ChordSample.Linked },
-            onClickPaste = { sendIntent(ChordStudioIntent.OnClickPaste(sample)) },
-            onDismissRequest = { sendIntent(ChordStudioIntent.OnDismissChord) },
-        )
-    }
     SongSaveDialog(
         saving = data.saving,
         onDismiss = { sendIntent(ChordStudioIntent.OnDismissSave) },
@@ -134,25 +117,13 @@ fun ChordStudioScreen(
     EditExitDialog(
         isShow = isShowExitDialog,
         onDismiss = { isShowExitDialog = false },
-        onDiscard = navigateToBack,
+        onDiscard = leave,
         onSave = {
             isShowExitDialog = false
-            data.made?.let { sendIntent(if (data.isReopened) ChordStudioIntent.OnClickPaste(it) else ChordStudioIntent.OnClickSave(it)) }
+            data.made?.let { sendIntent(if (data.placement == null) ChordStudioIntent.OnClickSave(it) else ChordStudioIntent.OnClickPaste(it)) }
         },
-        saveText = if (data.isReopened) "반영" else "저장",
+        saveText = if (data.placement == null) "저장" else "반영",
     )
-    val varied = data.varied
-    if (varied != null) {
-        data.openedTechnique?.let { technique ->
-            TechniqueDetailSheet(
-                technique = technique,
-                isSounding = data.sounding?.sample == varied,
-                onClickPlay = { sendIntent(ChordStudioIntent.OnClickSample(varied)) },
-                onClickRemove = { sendIntent(ChordStudioIntent.OnToggleTechnique(technique)) },
-                onDismissRequest = { sendIntent(ChordStudioIntent.OnDismissTechnique) },
-            )
-        }
-    }
 
     val isSideBySide = isLandscapeWindow()
     val topBar = @Composable {
@@ -167,7 +138,7 @@ fun ChordStudioScreen(
             DetailTopAppBar(
                 title = themeLabel ?: name,
                 overline = if (isChoosing) data.placement?.let { "${it.barLabel}부터" } else name.takeIf { themeLabel != null },
-                onClickBack = goBack,
+                onClickBack = exit,
                 actions = { if (!isSideBySide) StageActions(data = data, sendIntent = sendIntent) },
             )
             if (!isChoosing) StageTabRow(data = data, onSelect = { sendIntent(ChordStudioIntent.OnChangeStage(it)) })
@@ -206,7 +177,7 @@ fun ChordStudioScreen(
     }
 }
 
-/** 이 단계에서 한 것을 되돌리거나 저장한다. */
+/** 이 단계에서 한 것을 되돌린다. */
 @Composable
 private fun RowScope.StageActions(data: ChordStudioUiState, sendIntent: (ChordStudioIntent) -> Unit) {
     when (data.stage) {
@@ -229,11 +200,6 @@ private fun RowScope.StageActions(data: ChordStudioUiState, sendIntent: (ChordSt
             onClickRedo = { sendIntent(ChordStudioIntent.OnClickRedoTune) },
         )
         Stage.CHOOSING, Stage.ARRANGING -> Unit
-    }
-    // 만들던 곡에서 열었으면 거기 붙이는 것이 남기는 길이고, 마지막 단계에서는 아래의 큰 단추가 저장을 맡는다.
-    val made = data.made
-    if (made != null && data.placement == null && data.stage != Stage.CHOOSING && data.stage != Stage.ARRANGING) {
-        SaveButton(onClick = { sendIntent(ChordStudioIntent.OnClickSave(made)) })
     }
 }
 
@@ -304,7 +270,7 @@ private fun ChordStudioScreenLinkingThemePreview() {
                 stage = Stage.LINKING,
                 theme = theme,
                 progression = song.progression,
-                chosenVariation = song.variation,
+                variation = song.variation,
                 tune = song.tune,
             ),
             sendIntent = {},
@@ -324,7 +290,7 @@ private fun ChordStudioScreenArrangingPreview() {
                 stage = Stage.ARRANGING,
                 theme = theme,
                 progression = song.progression,
-                chosenVariation = song.variation,
+                variation = song.variation,
                 tune = song.tune,
             ),
             sendIntent = {},
@@ -365,9 +331,8 @@ private fun ChordStudioScreenVaryingPreview() {
             navigateToBack = {},
             data = ChordStudioUiState(
                 stage = Stage.VARYING,
-                style = ChordGenre.JAZZ,
                 progression = song.progression,
-                chosenVariation = song.variation,
+                variation = song.variation,
             ),
             sendIntent = {},
         )
@@ -384,7 +349,7 @@ private fun ChordStudioScreenChoosingTunePreview() {
             data = ChordStudioUiState(
                 stage = Stage.CHOOSING_TUNE,
                 progression = song.progression,
-                chosenVariation = song.variation,
+                variation = song.variation,
                 tunes = recommendTunes(song, placement = null, feeling = null, count = 6),
                 hasMoreTunes = true,
             ),
@@ -403,7 +368,7 @@ private fun ChordStudioScreenEditingTunePreview() {
             data = ChordStudioUiState(
                 stage = Stage.EDITING_TUNE,
                 progression = song.progression,
-                chosenVariation = song.variation,
+                variation = song.variation,
                 tune = song.tune,
             ),
             sendIntent = {},
