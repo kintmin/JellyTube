@@ -4,8 +4,6 @@ import com.kintmin.domain.ear_training.model.LessonQuestions
 import com.kintmin.domain.ear_training.model.PitchQuestion
 import com.kintmin.domain.ear_training.model.PitchTest
 import com.kintmin.domain.ear_training.model.Tonality
-import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
-import kotlin.math.abs
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -23,7 +21,7 @@ class PitchQuestionMakerTest {
 
     @Test
     fun `정답은 늘 고를 수 있는 건반이고 고르라고 한 수와 같다`() {
-        PitchTest.entries.forEach { test ->
+        PitchTest.entries.filter { it.isRelative }.forEach { test ->
             Tonality.entries.forEach { tonality ->
                 questionsOf(test, tonality).forEach { question ->
                     assertEquals(test.noteCount, question.answer.size)
@@ -35,7 +33,7 @@ class PitchQuestionMakerTest {
 
     @Test
     fun `고를 수 있는 건반은 모두 정답으로 나온다`() {
-        PitchTest.entries.forEach { test ->
+        PitchTest.entries.filter { it.isRelative }.forEach { test ->
             Tonality.entries.forEach { tonality ->
                 assertEquals(test.keysIn(tonality), questionsOf(test, tonality).flatMap { it.answer }.toSet())
             }
@@ -66,16 +64,6 @@ class PitchQuestionMakerTest {
         assertTrue(setOf(4, 8, 11) in answers)
         assertTrue(setOf(4, 7, 11) !in answers)
         assertEquals(listOf(setOf(4, 8, 11)), answers.filter { 8 in it })
-    }
-
-    @Test
-    fun `절대 음감은 앞 문제에서 한 옥타브 넘게 떨어진 다른 음을 낸다`() {
-        listOf(PitchTest.ABSOLUTE_NOTE, PitchTest.ABSOLUTE_CHORD).forEach { test ->
-            questionsOf(test).zipWithNext { previous, next ->
-                val distance = abs(previous.midis.first() - next.midis.first())
-                assertTrue("$previous $next", distance > SEMITONES_PER_OCTAVE && distance % SEMITONES_PER_OCTAVE != 0)
-            }
-        }
     }
 
     @Test

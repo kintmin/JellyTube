@@ -21,8 +21,6 @@ data class MelodyDictationTestUiState(
     override val phase: Phase = Phase.READY,
     val chosen: Map<Int, Int> = question.given,
     override val sounding: Sounding? = null,
-    override val gradedCount: Int = 0,
-    override val correctCount: Int = 0,
 ) : EarTestUiState {
 
     override val leadInTonality: Tonality? get() = question.tonality
@@ -76,7 +74,7 @@ data class MelodyDictationTestUiState(
     }
 
     companion object {
-        fun of(level: EarTestLevel, tonality: Tonality = Tonality.MAJOR) =
-            MelodyDictationTestUiState(level, nextMelodyDictationQuestion(level, tonality, previous = null))
+        fun of(level: EarTestLevel) =
+            MelodyDictationTestUiState(level, nextMelodyDictationQuestion(level, Tonality.MAJOR, previous = null))
     }
 }

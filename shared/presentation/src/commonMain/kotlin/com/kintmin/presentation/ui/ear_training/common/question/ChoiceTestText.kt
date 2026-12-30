@@ -74,13 +74,13 @@ internal val ChoiceTestUiState.statusTitle: String
     }
 
 private val ChoiceTestUiState.prompt: String
-    get() = when (question) {
-        is ChoiceQuestion.Intervals -> "두 음은 얼마나 떨어져 있나요?"
+    get() = when (val question = question) {
+        is ChoiceQuestion.Intervals -> "두 음의 높이는 얼마나 다른가요?"
         is ChoiceQuestion.ChordKinds -> "어떤 화음이었나요?"
         is ChoiceQuestion.Cadences -> if (leadInTonality == null) "어떻게 이어졌나요?" else "어떻게 끝났나요?"
         is ChoiceQuestion.MelodyVariations -> "어떻게 바뀌었나요?"
         is ChoiceQuestion.Meters -> "몇 박자인가요?"
-        is ChoiceQuestion.MelodyChords -> "어느 화음에 든 음인가요?"
+        is ChoiceQuestion.MelodyChords -> if (question.question.asksRole) "화음의 어떤 음인가요?" else "어느 화음에 든 음인가요?"
         is ChoiceQuestion.Pitches -> "어떤 음이었나요?"
     }
 

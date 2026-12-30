@@ -20,7 +20,12 @@ class ArcadeStagesTest {
     @Test
     fun `스테이지가 묻는 것은 모두 답이 남을 과에서 배우는 것이다`() {
         arcadeStagesOf(game = null).forEach { stage ->
-            assertTrue("$stage", stage.lesson.questions.choiceNames!!.containsAll(stage.questions.choiceNames!!))
+            val asked = stage.questions.choiceNames
+            if (asked == null) {
+                assertEquals(stage.lesson.questions, stage.questions)
+            } else {
+                assertTrue("$stage", stage.lesson.questions.choiceNames!!.containsAll(asked))
+            }
         }
     }
 }

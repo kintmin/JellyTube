@@ -19,9 +19,10 @@ import com.kintmin.presentation.ui.ear_training.common.question.updated
 import com.kintmin.presentation.ui.ear_training.common.soundingCells
 import com.kintmin.presentation.ui.ear_training.common.textIn
 import com.kintmin.presentation.ui.ear_training.melody_dictation_test.view.MelodyGridView
-import com.kintmin.presentation.ui.ear_training.progression_test.CHORD_MIN_WIDTH
 import com.kintmin.presentation.ui.ear_training.rhythm_test.RhythmGridView
 import com.kintmin.presentation.ui.ear_training.training.choiceTexts
+
+private val CHORD_MIN_WIDTH = 64.dp
 
 /** 답을 고르는 보기, 건반이나 칸. */
 @Composable

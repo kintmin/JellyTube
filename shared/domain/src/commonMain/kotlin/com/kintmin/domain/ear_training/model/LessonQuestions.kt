@@ -15,7 +15,11 @@ sealed interface LessonQuestions {
             is Meters -> ArcadeGame.METER
             is Pitches -> ArcadeGame.PITCH
             is MelodyChords -> ArcadeGame.MELODY_CHORD
-            is BassLines, is Progressions, is Rhythms, is MelodyDictations -> null
+            is Rhythms -> when (test) {
+                RhythmTest.DRUMS -> ArcadeGame.DRUM_RHYTHM
+                RhythmTest.MELODY -> ArcadeGame.MELODY_RHYTHM
+            }
+            is BassLines, is Progressions, is MelodyDictations -> null
         }
 
     /** 묻는 소리의 종류. 고른 답을 정답과 견줄 수 없는 문제면 null 이다. */

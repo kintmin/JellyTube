@@ -4,9 +4,7 @@ import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.RhythmHit
 import com.kintmin.domain.ear_training.model.RhythmQuestion
-import com.kintmin.domain.ear_training.model.RhythmTest
 import com.kintmin.domain.ear_training.model.Tonality
-import com.kintmin.domain.ear_training.rule.nextRhythmQuestion
 import com.kintmin.presentation.ui.ear_training.common.AnswerMark
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState
 import com.kintmin.presentation.ui.ear_training.common.EarTestUiState.Phase
@@ -19,8 +17,6 @@ data class RhythmTestUiState(
     override val phase: Phase = Phase.READY,
     val chosenHits: Set<RhythmHit> = emptySet(),
     override val sounding: Sounding? = null,
-    override val gradedCount: Int = 0,
-    override val correctCount: Int = 0,
 ) : EarTestUiState {
 
     override val leadInTonality: Tonality? get() = null
@@ -44,9 +40,5 @@ data class RhythmTestUiState(
         hit in question.answer -> if (hit in chosenHits) AnswerMark.HIT else AnswerMark.MISSED
         hit in chosenHits -> AnswerMark.WRONG
         else -> AnswerMark.IDLE
-    }
-
-    companion object {
-        fun of(test: RhythmTest, level: EarTestLevel) = RhythmTestUiState(level, nextRhythmQuestion(test, level, previous = null))
     }
 }

@@ -1,11 +1,17 @@
 package com.kintmin.presentation.ui.ear_training.arcade_run
 
+import com.kintmin.domain.ear_training.model.RhythmHit
 import com.kintmin.presentation.mvi.ThrottledIntent
 
 sealed interface ArcadeRunIntent {
 
     /** 누르면 바로 답이 된다. */
     data class OnClickChoice(val index: Int) : ArcadeRunIntent
+
+    data class OnClickCell(val hit: RhythmHit) : ArcadeRunIntent
+
+    /** 채운 칸으로 답한다. */
+    data object OnClickConfirm : ArcadeRunIntent
     data object OnClickListenAgain : ArcadeRunIntent
 
     /** 소개나 풀이를 건너뛴다. */

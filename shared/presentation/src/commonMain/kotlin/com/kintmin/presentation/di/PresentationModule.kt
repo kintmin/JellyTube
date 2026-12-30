@@ -16,25 +16,15 @@ import com.kintmin.presentation.AppViewModel
 import com.kintmin.presentation.ui.audio_add.AudioAddViewModel
 import com.kintmin.presentation.ui.audio_edit.AudioEditViewModel
 import com.kintmin.presentation.ui.chord_studio.ChordStudioViewModel
+import com.kintmin.presentation.ui.ear_training.absolute_pitch.AbsolutePitchViewModel
 import com.kintmin.presentation.ui.ear_training.arcade.ArcadeViewModel
 import com.kintmin.presentation.ui.ear_training.arcade_run.ArcadeRunViewModel
-import com.kintmin.presentation.ui.ear_training.bass_line_test.BassLineTestViewModel
-import com.kintmin.presentation.ui.ear_training.cadence_test.CadenceTestViewModel
 import com.kintmin.presentation.ui.ear_training.choice_exam_run.ChoiceExamRunViewModel
-import com.kintmin.presentation.ui.ear_training.chord_kind_test.ChordKindTestViewModel
 import com.kintmin.presentation.ui.ear_training.custom_practice_edit.CustomPracticeEditViewModel
 import com.kintmin.presentation.ui.ear_training.custom_practice_run.CustomPracticeRunViewModel
 import com.kintmin.presentation.ui.ear_training.ear_statistics.EarStatisticsViewModel
-import com.kintmin.presentation.ui.ear_training.interval_test.IntervalTestViewModel
 import com.kintmin.presentation.ui.ear_training.lesson.LessonViewModel
-import com.kintmin.presentation.ui.ear_training.melody_chord_test.MelodyChordTestViewModel
-import com.kintmin.presentation.ui.ear_training.melody_dictation_test.MelodyDictationTestViewModel
-import com.kintmin.presentation.ui.ear_training.melody_variation_test.MelodyVariationTestViewModel
-import com.kintmin.presentation.ui.ear_training.meter_test.MeterTestViewModel
-import com.kintmin.presentation.ui.ear_training.pitch_test.PitchTestViewModel
 import com.kintmin.presentation.ui.ear_training.practice_room.PracticeRoomViewModel
-import com.kintmin.presentation.ui.ear_training.progression_test.ProgressionTestViewModel
-import com.kintmin.presentation.ui.ear_training.rhythm_test.RhythmTestViewModel
 import com.kintmin.presentation.ui.ear_training.sea_creature.SeaCreatureViewModel
 import com.kintmin.presentation.ui.ear_training.training.TrainingViewModel
 import com.kintmin.presentation.ui.ear_training.training_run.TrainingRunViewModel
@@ -168,17 +158,7 @@ val presentationModule: Module = module {
     viewModelOf(::CustomPracticeRunViewModel)
     viewModelOf(::ChoiceExamRunViewModel)
     viewModelOf(::EarStatisticsViewModel)
-    viewModelOf(::PitchTestViewModel)
-    viewModelOf(::IntervalTestViewModel)
-    viewModelOf(::ChordKindTestViewModel)
-    viewModelOf(::CadenceTestViewModel)
-    viewModelOf(::BassLineTestViewModel)
-    viewModelOf(::ProgressionTestViewModel)
-    viewModelOf(::MelodyChordTestViewModel)
-    viewModelOf(::MelodyVariationTestViewModel)
-    viewModelOf(::MelodyDictationTestViewModel)
-    viewModelOf(::MeterTestViewModel)
-    viewModelOf(::RhythmTestViewModel)
+    viewModelOf(::AbsolutePitchViewModel)
     viewModelOf(::MelodyProjectsViewModel)
     factoryOf(::MelodyMaterialLoader)
     viewModelOf(::MelodySongPickerViewModel)

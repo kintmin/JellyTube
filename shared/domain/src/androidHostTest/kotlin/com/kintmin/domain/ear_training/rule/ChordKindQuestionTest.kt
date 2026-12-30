@@ -18,7 +18,7 @@ import kotlin.random.Random
 class ChordKindQuestionTest {
 
     private fun questionsOf(level: EarTestLevel): List<ChordKindQuestion> = Random(1).let { random ->
-        generateSequence(nextChordKindQuestion(level, previous = null, random)) { nextChordKindQuestion(level, it, random) }
+        generateSequence(nextChordKindQuestion(level.chordKinds, previous = null, random)) { nextChordKindQuestion(level.chordKinds, it, random) }
             .take(1_000)
             .toList()
     }

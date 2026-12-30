@@ -29,7 +29,7 @@ internal fun AskedQuestion.soundOf(part: EarTestPart): EarTestSound {
                 comparesAnswer && chosen != null -> question.soundOfComparison(chosen)
                 part == EarTestPart.WHOLE && question is ChoiceQuestion.Cadences && state.leadInTonality != null ->
                     question.question.soundOf(EarTestPart.WHOLE, chosen = null)
-                else -> question.soundOfQuestion(fromTonic = false)
+                else -> question.soundOfQuestion()
             }
         }
 

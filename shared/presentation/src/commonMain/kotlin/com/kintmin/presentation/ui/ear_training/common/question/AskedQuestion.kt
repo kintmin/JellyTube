@@ -18,7 +18,7 @@ import com.kintmin.presentation.ui.ear_training.progression_test.ProgressionTest
 import com.kintmin.presentation.ui.ear_training.rhythm_test.RhythmTestUiState
 import kotlin.random.Random
 
-/** 지금 푸는 문제. 답하는 방식이 같은 자유 연습의 상태를 그대로 쓴다. */
+/** 지금 푸는 문제. 답하는 방식마다 하나다. */
 sealed interface AskedQuestion {
 
     val state: EarTestUiState
@@ -52,7 +52,6 @@ internal fun nextAskedQuestion(
 
     is LessonQuestions.Progressions -> AskedQuestion.Progression(
         state = ProgressionTestUiState(
-            level = questions.added.maxOf { it.level },
             question = nextProgressionQuestion(
                 questions.tonality,
                 questions.known,

@@ -46,6 +46,15 @@ private val DIATONIC_CHORDS = PRIMARY_CHORDS + SECONDARY_CHORDS
 private val INVERTED_CHORDS = listOf(ProgressionChord.ONE_INVERTED, ProgressionChord.FIVE_INVERTED)
 private val SEVENTH_CHORDS = listOf(ProgressionChord.TWO_SEVENTH, ProgressionChord.FIVE_SEVENTH)
 private val SECONDARY_DOMINANTS = listOf(ProgressionChord.FIVE_OF_FIVE, ProgressionChord.FIVE_OF_SIX)
+private val MINOR_KEY_CHORDS =
+    listOf(ProgressionChord.MINOR_KEY_ONE, ProgressionChord.MINOR_KEY_FOUR, ProgressionChord.FIVE, ProgressionChord.MINOR_KEY_SIX)
+private val MINOR_KEY_LATER_CHORDS = listOf(
+    ProgressionChord.MINOR_KEY_THREE,
+    ProgressionChord.MINOR_KEY_ONE_INVERTED,
+    ProgressionChord.FIVE_INVERTED,
+    ProgressionChord.MINOR_KEY_TWO_SEVENTH,
+    ProgressionChord.FIVE_SEVENTH,
+)
 
 /**
  * 배우는 차례로 놓은 과. 차례는 RCM 과 ABRSM 의 급수, AP 음악 이론의 단원을 따른다. [stage] 는 1부터 센다.
@@ -102,14 +111,19 @@ enum class EarLesson(val stage: Int, val track: EarLessonTrack, val questions: L
     ),
     BASS_LINE(4, HARMONY, BassLines(MAJOR)),
     PROGRESSION_PRIMARY(4, HARMONY, Progressions(MAJOR, known = emptyList(), added = PRIMARY_CHORDS)),
+    CHORD_TONE(4, HARMONY, MelodyChords(ADVANCED)),
+    RHYTHM_MELODY_SIXTEENTH(4, RHYTHM, Rhythms(RhythmTest.MELODY, INTERMEDIATE)),
     RHYTHM_DRUMS(4, RHYTHM, Rhythms(RhythmTest.DRUMS, ADVANCED)),
     VARIATION_MOVED(4, MELODY, MelodyVariations(MelodyVariation.entries - MelodyVariation.SAME)),
+    DICTATION_MINOR(4, MELODY, MelodyDictations(INTERMEDIATE, MINOR)),
     DICTATION_TWO_BARS(4, MELODY, MelodyDictations(ADVANCED, MAJOR)),
 
     INTERVAL_TOGETHER(5, INTERVAL, Intervals(ADVANCED, EarInterval.entries)),
     CHORD_MAJOR_MINOR_SEVENTH(5, CHORD, ChordKinds(SEVENTHS)),
     CHORD_HALF_DIMINISHED(5, CHORD, ChordKinds(SEVENTHS + ChordKind.HALF_DIMINISHED_7 + ChordKind.DIMINISHED_7)),
     CADENCE_PLAGAL(5, HARMONY, Cadences(ADVANCED, MAJOR, Cadence.entries)),
+    CADENCE_MINOR(5, HARMONY, Cadences(ADVANCED, MINOR, Cadence.entries)),
+    BASS_LINE_MINOR(5, HARMONY, BassLines(MINOR)),
     PROGRESSION_DIATONIC(5, HARMONY, Progressions(MAJOR, known = PRIMARY_CHORDS, added = SECONDARY_CHORDS)),
     PROGRESSION_SEVENTH(5, HARMONY, Progressions(MAJOR, known = DIATONIC_CHORDS, added = INVERTED_CHORDS + SEVENTH_CHORDS)),
     PROGRESSION_SECONDARY(
@@ -117,6 +131,9 @@ enum class EarLesson(val stage: Int, val track: EarLessonTrack, val questions: L
         HARMONY,
         Progressions(MAJOR, known = DIATONIC_CHORDS + INVERTED_CHORDS + SEVENTH_CHORDS, added = SECONDARY_DOMINANTS),
     ),
+    PROGRESSION_MINOR(5, HARMONY, Progressions(MINOR, known = emptyList(), added = MINOR_KEY_CHORDS)),
+    PROGRESSION_MINOR_SEVENTH(5, HARMONY, Progressions(MINOR, known = MINOR_KEY_CHORDS, added = MINOR_KEY_LATER_CHORDS)),
     MELODY_OVER_CHORD(5, HARMONY, MelodyChords(BEGINNER)),
     METER_FIVE_SEVEN(5, RHYTHM, Meters(ADVANCED, Meter.entries)),
+    DICTATION_MINOR_TWO_BARS(5, MELODY, MelodyDictations(ADVANCED, MINOR)),
 }
