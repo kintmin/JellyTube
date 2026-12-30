@@ -45,7 +45,7 @@ internal fun LazyListScope.nextChordItems(
                 feeling == null -> "$last 다음에 올 화음"
                 else -> "${feeling.label} 느낌으로 이어 가기"
             },
-            description = data.nextChordsDescription(),
+            description = data.nextsDescription,
             showDivider = hasOptionsAbove || data.approaches.isNotEmpty(),
         )
     }
@@ -103,18 +103,12 @@ private fun LazyListScope.connectionItems(data: ChordStudioUiState, sendIntent: 
     }
 }
 
-private fun ChordStudioUiState.nextChordsDescription(): String {
-    val origin = if (feeling == null && feelingSoFar != null) inheritedFeelingText(themeSoFar) else null
-    return listOfNotNull(origin, listeningText).joinToString(" ")
-}
-
-/** 고르는 자리에 놓을 것을 누르면 들리는 것. */
-internal val ChordStudioUiState.listeningText: String
-    get() = when {
-        stage == Stage.CHOOSING -> placement.listeningText
-        selectedLink == null -> "누르면 앞 화음과 이어서 들려줍니다."
-        else -> "누르면 앞뒤 화음과 이어서 들려줍니다."
-    }
+/** 고르지 않은 느낌을 따르거나 만들던 곡의 앞 화음에 이을 때만 있는 말. */
+internal val ChordStudioUiState.nextsDescription: String?
+    get() = listOfNotNull(
+        inheritedFeelingText(themeSoFar).takeIf { feeling == null && feelingSoFar != null },
+        placement.listeningText.takeIf { stage == Stage.CHOOSING },
+    ).joinToString(" ").ifEmpty { null }
 
 private fun LazyListScope.linkRows(
     nexts: List<LinkedChord>,

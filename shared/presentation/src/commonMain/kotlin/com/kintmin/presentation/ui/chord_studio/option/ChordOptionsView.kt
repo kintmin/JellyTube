@@ -1,21 +1,14 @@
 package com.kintmin.presentation.ui.chord_studio.option
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.kintmin.designsystem.theme.JellyTubeTheme
-import com.kintmin.designsystem.theme.screenHorizontalMargin
-import com.kintmin.domain.chord_studio.model.ChordFeeling
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.musictheory.PitchName
 import com.kintmin.presentation.component.core.OptionChips
 import com.kintmin.presentation.component.core.OptionRow
-import com.kintmin.presentation.component.core.list.SectionHeader
 import com.kintmin.presentation.extension.label
 import com.kintmin.presentation.extension.symbol
 import com.kintmin.presentation.ui.chord_studio.ChordStudioIntent
@@ -26,7 +19,6 @@ import com.kintmin.presentation.ui.chord_studio.text.label
 
 private val MELODIC_INSTRUMENTS = MelodyInstrument.entries.filterNot { it.isDrums }
 
-/** 처음 고르는 느낌은 모두 보이게 두고, 나머지는 한 줄씩 옆으로 민다. */
 @Composable
 internal fun ChordOptionsView(
     data: ChordStudioUiState,
@@ -50,19 +42,11 @@ internal fun ChordOptionsView(
             if (data.canLinkPhrases) {
                 LinkingUnitRow(selected = data.linkingUnit, onSelect = { sendIntent(ChordStudioIntent.OnSelectLinkingUnit(it)) })
             }
-            SectionHeader(text = "느낌")
-            FlowRow(
-                modifier = Modifier.padding(horizontal = screenHorizontalMargin),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OptionChips(
-                    options = listOf(null) + ChordFeeling.entries,
-                    selected = data.feeling,
-                    labelOf = { it.label },
-                    countOf = { feeling -> if (feeling != null && isLinkingOneByOne) data.chordCount(feeling) else null },
-                    onSelect = { sendIntent(ChordStudioIntent.OnSelectFeeling(it)) },
-                )
-            }
+            FeelingOptions(
+                selected = data.feeling,
+                countOf = { feeling -> if (isLinkingOneByOne) data.chordCount(feeling) else null },
+                onSelect = { sendIntent(ChordStudioIntent.OnSelectFeeling(it)) },
+            )
             if (data.canChooseStart) {
                 PreselectedOptionRow(
                     title = "시작음",

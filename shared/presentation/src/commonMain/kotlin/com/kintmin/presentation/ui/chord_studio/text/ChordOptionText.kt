@@ -29,12 +29,6 @@ internal val BassMotion.label: String
         BassMotion.SMOOTH -> "부드럽게 잇기"
     }
 
-internal val BassMotion.description: String
-    get() = when (this) {
-        BassMotion.ROOT -> "베이스가 화음마다 근음을 짚습니다."
-        BassMotion.SMOOTH -> "가운데 몇 군데에서 근음 대신 다른 음을 짚어, 베이스를 한 걸음씩 잇습니다."
-    }
-
 internal val ChordFeeling?.label: String
     get() = when (this) {
         null -> "전체"

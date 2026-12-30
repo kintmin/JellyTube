@@ -28,7 +28,7 @@ import com.kintmin.presentation.ui.chord_studio.link.LinkedChordsView
 import com.kintmin.presentation.ui.chord_studio.link.nextChordItems
 import com.kintmin.presentation.ui.chord_studio.option.ArrangeOptionsView
 import com.kintmin.presentation.ui.chord_studio.option.ChordOptionsView
-import com.kintmin.presentation.ui.chord_studio.option.FeelingRow
+import com.kintmin.presentation.ui.chord_studio.option.FeelingOptions
 import com.kintmin.presentation.ui.chord_studio.option.LinkOptionsView
 import com.kintmin.presentation.ui.chord_studio.option.TuneOptionsView
 import com.kintmin.presentation.ui.chord_studio.option.VaryOptionsView
@@ -172,9 +172,7 @@ internal fun ChordStagePanes(
             pinned = { LinkedChordsView(varied = varied, data = data, sendIntent = sendIntent) },
             options = {
                 Column(modifier = it) {
-                    FeelingRow(
-                        theme = data.theme,
-                        progression = varied.progression,
+                    FeelingOptions(
                         selected = data.feeling,
                         onSelect = { feeling -> sendIntent(ChordStudioIntent.OnSelectFeeling(feeling)) },
                     )

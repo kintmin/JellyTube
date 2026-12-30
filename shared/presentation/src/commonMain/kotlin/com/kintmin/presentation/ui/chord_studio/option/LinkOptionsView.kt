@@ -73,13 +73,9 @@ internal fun LinkOptionsView(
                 },
             )
         } else {
-            OptionDescription(
-                if (data.isSongOptionsFolded) {
-                    "마음에 들면 저장하거나 곡으로 펼쳐 보세요. 화음을 누르면 하나씩 바꿀 수 있습니다."
-                } else {
-                    "이은 화음을 누르면 바꾸고 끼우고 뺄 수 있습니다."
-                },
-            )
+            if (data.isSongOptionsFolded) {
+                OptionDescription("마음에 들면 저장하거나 곡으로 펼쳐 보세요. 화음을 누르면 하나씩 바꿀 수 있습니다.")
+            }
             // 멜로디에서 찾은 화음은 테마의 흐름을 따르지 않는다.
             data.theme?.takeIf { data.canAddTune }?.let { theme ->
                 DescribedOptionRow(
@@ -104,9 +100,7 @@ internal fun LinkOptionsView(
         if (data.canLinkPhrases) {
             LinkingUnitRow(selected = data.linkingUnit, onSelect = { sendIntent(ChordStudioIntent.OnSelectLinkingUnit(it)) })
         }
-        FeelingRow(
-            theme = data.theme,
-            progression = progression,
+        FeelingOptions(
             selected = data.feeling,
             countOf = { feeling -> if (isLinkingOneByOne) data.chordCount(feeling) else null },
             onSelect = { sendIntent(ChordStudioIntent.OnSelectFeeling(it)) },
@@ -123,12 +117,11 @@ internal fun LinkOptionsView(
             )
         }
         if (selectedLink == null && data.canSmoothBass) {
-            DescribedOptionRow(
+            PreselectedOptionRow(
                 title = "베이스",
                 options = BassMotion.entries,
                 selected = data.bassMotion,
                 labelOf = { it.label },
-                description = data.bassMotion?.description ?: "화음마다 따로 고른 베이스입니다. 하나를 고르면 모두 그렇게 바뀝니다.",
                 onSelect = { sendIntent(ChordStudioIntent.OnSelectBassMotion(it)) },
             )
         }
