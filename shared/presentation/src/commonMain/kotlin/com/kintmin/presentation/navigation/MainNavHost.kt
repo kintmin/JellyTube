@@ -39,6 +39,8 @@ import com.kintmin.presentation.ui.karaoke_pitch.navigation.karaokePitchScreen
 import com.kintmin.presentation.ui.chord_studio.navigation.ChordStudioScreenRoute
 import com.kintmin.presentation.ui.chord_studio.navigation.chordStudioScreen
 import com.kintmin.presentation.ui.chord_studio.navigation.navigateToChordStudioScreen
+import com.kintmin.presentation.ui.ear_training.absolute_pitch.navigation.absolutePitchScreen
+import com.kintmin.presentation.ui.ear_training.absolute_pitch.navigation.navigateToAbsolutePitchScreen
 import com.kintmin.presentation.ui.ear_training.arcade.navigation.arcadeScreen
 import com.kintmin.presentation.ui.ear_training.arcade.navigation.navigateToArcadeScreen
 import com.kintmin.presentation.ui.ear_training.arcade_run.navigation.arcadeRunScreen
@@ -269,6 +271,9 @@ fun MainNavHost(
             },
             navigateToTraining = {
                 navController.navigateToTrainingScreen(singleTopRestoring)
+            },
+            navigateToAbsolutePitch = {
+                navController.navigateToAbsolutePitchScreen(singleTopRestoring)
             },
             navigateToEarTraining = {
                 navController.navigateToEarTrainingScreen(singleTopRestoring)
@@ -564,6 +569,9 @@ fun MainNavHost(
                     },
                 )
             },
+        )
+        absolutePitchScreen(
+            navigateToBack = { navController.popBackStack() },
         )
         earTrainingScreen(
             navigateToBack = { navController.popBackStack() },

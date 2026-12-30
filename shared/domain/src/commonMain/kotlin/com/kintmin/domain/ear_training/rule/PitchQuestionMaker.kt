@@ -33,11 +33,14 @@ fun nextPitchQuestionInKeyOf(previous: PitchQuestion, random: Random = Random): 
     return next.copy(doMidi = previous.doMidi, midis = next.midis.map { it - next.doMidi + previous.doMidi })
 }
 
+/** 앞 음 [previous] 에서 한 옥타브 넘게 떨어진 음들. 가까우면 앞 음에서 거리를 재어 맞힌다. */
+internal fun absoluteMidisAfter(previous: Int?): List<Int> =
+    ABSOLUTE_RANGE.filter { previous == null || abs(it - previous) > SEMITONES_PER_OCTAVE }
+
 private fun absoluteQuestion(test: PitchTest, previous: PitchQuestion?, random: Random): PitchQuestion {
     val previousLowest = previous?.midis?.first()
     // 음을 먼저 뽑아야 자리가 많이 남은 음이 더 자주 나오지 않는다.
-    val lowest = ABSOLUTE_RANGE
-        .filter { previousLowest == null || abs(it - previousLowest) > SEMITONES_PER_OCTAVE }
+    val lowest = absoluteMidisAfter(previousLowest)
         .groupBy { it % SEMITONES_PER_OCTAVE }
         .filterKeys { previousLowest == null || it != previousLowest % SEMITONES_PER_OCTAVE }
         .values.random(random)

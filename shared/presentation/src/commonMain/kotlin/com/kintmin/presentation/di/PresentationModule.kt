@@ -16,6 +16,7 @@ import com.kintmin.presentation.AppViewModel
 import com.kintmin.presentation.ui.audio_add.AudioAddViewModel
 import com.kintmin.presentation.ui.audio_edit.AudioEditViewModel
 import com.kintmin.presentation.ui.chord_studio.ChordStudioViewModel
+import com.kintmin.presentation.ui.ear_training.absolute_pitch.AbsolutePitchViewModel
 import com.kintmin.presentation.ui.ear_training.arcade.ArcadeViewModel
 import com.kintmin.presentation.ui.ear_training.arcade_run.ArcadeRunViewModel
 import com.kintmin.presentation.ui.ear_training.bass_line_test.BassLineTestViewModel
@@ -168,6 +169,7 @@ val presentationModule: Module = module {
     viewModelOf(::CustomPracticeRunViewModel)
     viewModelOf(::ChoiceExamRunViewModel)
     viewModelOf(::EarStatisticsViewModel)
+    viewModelOf(::AbsolutePitchViewModel)
     viewModelOf(::PitchTestViewModel)
     viewModelOf(::IntervalTestViewModel)
     viewModelOf(::ChordKindTestViewModel)

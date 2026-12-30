@@ -4,6 +4,7 @@ import com.kintmin.domain.ear_training.model.Cadence
 import com.kintmin.domain.ear_training.model.EarInterval
 import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.domain.ear_training.model.Meter
+import com.kintmin.domain.ear_training.model.TrainingTask
 import com.kintmin.musictheory.ChordKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -45,8 +46,19 @@ class LessonChoicesTest {
     }
 
     @Test
+    fun `모든 과의 첫 문제부터 무엇을 물을지 정해진다`() {
+        EarLesson.entries.forEach { TrainingRun(TrainingTask.Lesson(it)).nextQuestions }
+    }
+
+    @Test
     fun `보기가 둘뿐이거나 새 보기가 없는 과는 둘 중에 고르기가 없다`() {
-        listOf(EarLesson.INTERVAL_THIRD, EarLesson.INTERVAL_TOGETHER, EarLesson.DEGREE_MINOR, EarLesson.DICTATION_STEP).forEach {
+        listOf(
+            EarLesson.INTERVAL_THIRD,
+            EarLesson.INTERVAL_TOGETHER,
+            EarLesson.DEGREE_MINOR,
+            EarLesson.DICTATION_STEP,
+            EarLesson.CADENCE_MINOR,
+        ).forEach {
             assertEquals("$it", emptyList<List<String>>(), it.introductoryPairs)
         }
     }

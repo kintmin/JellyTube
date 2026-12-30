@@ -66,17 +66,31 @@ internal val EarLesson.text: EarLessonText
         EarLesson.BASS_LINE ->
             EarLessonText("베이스 라인", "화음 네 개를 듣고 가장 낮은 음을 차례대로 맞힙니다.", "${AP}의 화성 받아쓰기")
         EarLesson.PROGRESSION_PRIMARY -> EarLessonText("I, IV, V의 진행", "$FOUR_CHORDS_IN_ORDER $PRIMARY_CHORDS", "$RCM 8단계에서 vi를 뺀 것")
+        EarLesson.CHORD_TONE -> EarLessonText(
+            title = "화음 속의 근음, 3음, 5음",
+            task = "화음이 울린 뒤 이어지는 한 음이 화음의 어떤 음인지, 화음 밖의 음인지 고릅니다.",
+            source = "$RCM 3단계부터 4단계, $AP 6단원",
+        )
+        EarLesson.RHYTHM_MELODY_SIXTEENTH -> EarLessonText(
+            title = "멜로디의 16분음표와 당김음",
+            task = "멜로디 한 마디를 듣고 음이 시작한 칸을 찍습니다. 한 박이 네 칸입니다.",
+            source = "$ABRSM 5급부터 8급의 리듬 따라 치기",
+        )
         EarLesson.RHYTHM_DRUMS ->
             EarLessonText("킥과 스네어", "드럼 한 마디를 듣고 킥과 스네어를 함께 옮겨 찍습니다.", POPULAR_MUSIC)
         EarLesson.VARIATION_MOVED ->
             EarLessonText("옮김, 뒤집음, 늘임", "되풀이한 멜로디가 어떻게 바뀌었는지 고릅니다.", "$AP 6단원")
+        EarLesson.DICTATION_MINOR -> EarLessonText("라도미로 뛰는 단조 멜로디", BAR_OF_MELODY, "${AP}의 멜로디 받아쓰기")
         EarLesson.DICTATION_TWO_BARS -> EarLessonText("두 마디 받아쓰기", BAR_OF_MELODY, "$AP 연습법의 두 마디 조각")
 
         EarLesson.INTERVAL_TOGETHER ->
             EarLessonText("함께만 울리는 음정", "한꺼번에 울리는 두 음을 듣고 음정을 고릅니다.", "$RCM 10단계")
         EarLesson.CHORD_MAJOR_MINOR_SEVENTH -> EarLessonText("장7화음과 단7화음", CHORD_AT_ONCE, "$RCM 10단계")
         EarLesson.CHORD_HALF_DIMINISHED -> EarLessonText("7화음 다섯 종류", CHORD_AT_ONCE, "$AP 3단원")
+        EarLesson.CADENCE_MINOR -> EarLessonText("단조의 끝맺음", PHRASE_ENDING, "$ABRSM 6급부터 8급")
         EarLesson.CADENCE_PLAGAL -> EarLessonText("벗어난마침 더하기", PHRASE_ENDING, "$ABRSM 8급")
+        EarLesson.BASS_LINE_MINOR ->
+            EarLessonText("단조의 베이스 라인", "화음 네 개를 듣고 가장 낮은 음을 차례대로 맞힙니다.", "${AP}의 화성 받아쓰기")
         EarLesson.PROGRESSION_DIATONIC ->
             EarLessonText(
                 title = "ii, iii, vi 더하기",
@@ -95,9 +109,22 @@ internal val EarLesson.text: EarLessonText
                 task = "$FOUR_CHORDS_IN_ORDER V7/V는 V로, V7/vi는 vi로 끌고 가는 화음입니다.",
                 source = "$AP 7단원",
             )
+        EarLesson.PROGRESSION_MINOR ->
+            EarLessonText(
+                title = "단조의 i, iv, V, VI",
+                task = "$FOUR_CHORDS_IN_ORDER i은 라, iv는 레, V는 미, VI은 파에서 쌓은 화음입니다. 큰 글자는 장3화음, 작은 글자는 단3화음입니다.",
+                source = "$RCM 8단계부터 9단계",
+            )
+        EarLesson.PROGRESSION_MINOR_SEVENTH ->
+            EarLessonText(
+                title = "단조의 III, 7화음과 자리바꿈",
+                task = "$FOUR_CHORDS_IN_ORDER III은 도에서 쌓은 화음, i6과 V6은 가운데 음을 맨 아래로 옮긴 화음이고, iiø7과 V7은 7화음입니다.",
+                source = "$AP 3단원과 5단원",
+            )
         EarLesson.MELODY_OVER_CHORD ->
             EarLessonText("멜로디에 맞는 화음", "멜로디 음 하나를 두 화음 위에서 듣고 그 음이 든 화음을 고릅니다.", "$RCM 10단계의 화음 붙이기")
         EarLesson.METER_FIVE_SEVEN -> EarLessonText("5박자와 7박자", COUNTING, "현대 음악과 대중음악")
+        EarLesson.DICTATION_MINOR_TWO_BARS -> EarLessonText("단조 두 마디 받아쓰기", BAR_OF_MELODY, "${AP}의 멜로디 받아쓰기")
     }
 
 internal val EarLessonTrack.label: String
@@ -116,5 +143,5 @@ internal fun stageGoalOf(stage: Int): String = when (stage) {
     2 -> "다섯 가지 음정과 단조의 음을 알아듣고, 옆 음으로 움직이는 한 마디를 적습니다."
     3 -> "아홉 가지 음정과 첫 7화음을 알아듣고, 뛰는 음과 당김음이 있는 한 마디를 적습니다."
     4 -> "열두 음정과 네 화음의 진행, 베이스의 움직임을 알아듣습니다."
-    else -> "7화음 다섯 종류와 다른 조로 향하는 화음, 5박자와 7박자까지 알아듣습니다."
+    else -> "7화음 다섯 종류와 다른 조로 향하는 화음, 단조의 진행, 5박자와 7박자까지 알아듣습니다."
 }

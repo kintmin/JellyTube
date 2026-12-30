@@ -45,10 +45,12 @@ data class ChoiceTestUiState(
     val soundingChoice: Int?
         get() = when (val step = sounding?.step) {
             is EarTestStep.Choice -> step.index
-            is EarTestStep.Chord -> step.order.takeIf { question is ChoiceQuestion.MelodyChords }
-            is EarTestStep.NoteOverChord -> step.chordOrder
+            is EarTestStep.Chord -> step.order.takeIf { comparesChords }
+            is EarTestStep.NoteOverChord -> step.chordOrder.takeIf { comparesChords }
             else -> sounding?.countedBeat?.let { (question as? ChoiceQuestion.Meters)?.choices?.indexOf(it.meter) }
         }
+
+    private val comparesChords: Boolean get() = question is ChoiceQuestion.MelodyChords && !question.question.asksRole
 
     fun markOf(index: Int): AnswerMark = when {
         phase != Phase.GRADED -> if (index == chosen) AnswerMark.CHOSEN else AnswerMark.IDLE
