@@ -3,6 +3,7 @@ package com.kintmin.domain.ear_training.rule
 import com.kintmin.domain.ear_training.model.EarLesson
 import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.EarTestPart
+import com.kintmin.domain.ear_training.model.LessonQuestions
 import com.kintmin.domain.ear_training.model.PitchTest
 import com.kintmin.domain.ear_training.model.RhythmTest
 import com.kintmin.domain.ear_training.model.Tonality
@@ -18,10 +19,12 @@ class EarTestInstrumentTest {
         val random = Random(1)
         val level = EarTestLevel.ADVANCED
         val choices = EarLesson.entries.filter { it.questions.game != null && it != EarLesson.DEGREE_CHORD }
-            .map { nextChoiceQuestion(it.questions, previous = null, random = random).soundOfQuestion(fromTonic = true) }
+            .filter { it.questions !is LessonQuestions.Rhythms }
+            .map { nextChoiceQuestion(it.questions, previous = null, random = random).soundOfQuestion() }
+        val progressions = EarLesson.entries.map { it.questions }.filterIsInstance<LessonQuestions.Progressions>().last()
         val others = listOf(
             nextPitchQuestion(PitchTest.RELATIVE_CHORD, Tonality.MINOR, previous = null, random).soundOf(EarTestPart.WHOLE),
-            nextProgressionQuestion(level, Tonality.MAJOR, previous = null, random).soundOf(EarTestPart.WHOLE),
+            nextProgressionQuestion(progressions.tonality, progressions.known, progressions.added, previous = null, random).soundOf(EarTestPart.WHOLE),
             nextBassLineQuestion(Tonality.MAJOR, previous = null, random).soundOf(EarTestPart.WHOLE),
             nextMelodyDictationQuestion(level, Tonality.MAJOR, previous = null, random).soundFromTonic,
         ) + RhythmTest.entries.map { nextRhythmQuestion(it, level, previous = null, random).sound }
