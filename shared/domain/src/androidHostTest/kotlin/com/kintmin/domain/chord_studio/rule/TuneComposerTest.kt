@@ -502,7 +502,7 @@ class TuneComposerTest {
     }
 
     @Test
-    fun `가락은 화음과 다른 소리로 부르고, 이어 부를 레이어가 있으면 그 레이어의 소리를 따른다 - 둘 다 피아노면 함께 친다`() {
+    fun `가락은 피아노 화음이면 함께 피아노로 아니면 다른 소리로 부르고, 이어 부를 레이어가 있으면 그 레이어의 소리를 따른다`() {
         val sample = sampleOf(longOnes.first())
         val instruments = MelodyInstrument.entries.filterNot { it.isDrums }
 
@@ -514,7 +514,7 @@ class TuneComposerTest {
             val performance = performChords(sample.copy(tune = sample.tunes().first()), ChordPattern.BLOCK, chords, placement = placement)
             val heard = performance.score.layers.map { (it as MelodyNoteLayer).instrument }
 
-            val isPianoOnly = chords == MelodyInstrument.PIANO && before == MelodyInstrument.PIANO
+            val isPianoOnly = chords == MelodyInstrument.PIANO && (before ?: chords) == MelodyInstrument.PIANO
             assertEquals("$chords $before", isPianoOnly, heard.first() == heard.last())
             assertEquals("$chords $before", before ?: heard.last(), heard.last())
         }

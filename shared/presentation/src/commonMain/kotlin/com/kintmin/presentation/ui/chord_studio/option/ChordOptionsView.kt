@@ -17,7 +17,8 @@ import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.ChoosingWay
 import com.kintmin.presentation.ui.chord_studio.ChordStudioUiState.StartingPoint
 import com.kintmin.presentation.ui.chord_studio.text.label
 
-private val MELODIC_INSTRUMENTS = MelodyInstrument.entries.filterNot { it.isDrums }
+/** 베이스 기타는 화음이 아니라 그 아래의 베이스를 치는 소리라 뺀다. */
+private val CHORD_INSTRUMENTS = MelodyInstrument.entries.filterNot { it.isDrums || it == MelodyInstrument.BASS_GUITAR }
 
 @Composable
 internal fun ChordOptionsView(
@@ -64,7 +65,7 @@ internal fun ChordOptionsView(
         if (data.placement?.instrument == null) {
             OptionRow(title = "소리") {
                 OptionChips(
-                    options = MELODIC_INSTRUMENTS,
+                    options = CHORD_INSTRUMENTS,
                     selected = data.instrument,
                     labelOf = { it.label },
                     onSelect = { sendIntent(ChordStudioIntent.OnSelectInstrument(it)) },

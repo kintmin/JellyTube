@@ -10,7 +10,6 @@ import com.kintmin.domain.ear_training.model.LessonQuestions
 import com.kintmin.domain.ear_training.model.PitchTest
 import com.kintmin.domain.ear_training.model.ProgressionChord
 import com.kintmin.domain.ear_training.model.Tonality
-import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.musictheory.Pitch.Companion.SEMITONES_PER_OCTAVE
 import org.junit.Assert.assertEquals
@@ -36,7 +35,7 @@ class ChoiceQuestionTest {
     /** 드럼을 뺀 음. 박자는 드럼 없이 낸 문제도 풀이에서는 드럼을 더해 들려준다. */
     private val EarTestSound.midis
         get() = score.layers.filterIsInstance<MelodyNoteLayer>()
-            .filter { it.instrument != MelodyInstrument.DRUMS }
+            .filter { !it.instrument.isDrums }
             .flatMap { layer -> layer.notes.map { it.midi } }
             .toSet()
 

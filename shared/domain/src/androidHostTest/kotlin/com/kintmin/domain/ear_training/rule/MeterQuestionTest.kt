@@ -4,7 +4,6 @@ import com.kintmin.domain.ear_training.model.EarTestLevel
 import com.kintmin.domain.ear_training.model.EarTestPart
 import com.kintmin.domain.ear_training.model.Meter
 import com.kintmin.domain.ear_training.model.MeterQuestion
-import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import org.junit.Assert.assertEquals
@@ -26,7 +25,7 @@ class MeterQuestionTest {
     private val questions = questionsByLevel.values.flatten()
 
     private val MelodyScore.hasDrums: Boolean
-        get() = layers.any { it is MelodyNoteLayer && it.instrument == MelodyInstrument.DRUMS }
+        get() = layers.any { it is MelodyNoteLayer && it.instrument.isDrums }
 
     @Test
     fun `난이도의 박자가 모두 답으로 나오고 바로 앞 문제와 빠르기가 다르다`() {

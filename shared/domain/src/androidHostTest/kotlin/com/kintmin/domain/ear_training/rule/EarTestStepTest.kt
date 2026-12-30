@@ -8,7 +8,6 @@ import com.kintmin.domain.ear_training.model.MelodyVariation
 import com.kintmin.domain.ear_training.model.PitchTest
 import com.kintmin.domain.ear_training.model.RhythmTest
 import com.kintmin.domain.ear_training.model.Tonality
-import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import org.junit.Assert.assertEquals
@@ -23,7 +22,7 @@ class EarTestStepTest {
     private val levels = EarTestLevel.entries
 
     private val EarTestSound.pitched: List<MelodyNote>
-        get() = score.layers.filterIsInstance<MelodyNoteLayer>().filter { it.instrument != MelodyInstrument.DRUMS }.flatMap { it.notes }
+        get() = score.layers.filterIsInstance<MelodyNoteLayer>().filter { !it.instrument.isDrums }.flatMap { it.notes }
 
     /** [step] 이라고 알리는 동안 새로 울린 음. */
     private fun EarTestSound.midisDuring(step: EarTestStep): List<Int> =

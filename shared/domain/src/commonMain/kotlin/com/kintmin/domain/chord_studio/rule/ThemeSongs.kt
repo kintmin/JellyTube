@@ -101,7 +101,7 @@ internal val SongTheme.plan: ThemePlan
             tuneOf(TuneRhythm.TALK, TuneContour.ARCH, TuneForm.AABA),
         )
         SongTheme.SUMMER_FESTIVAL -> ThemePlan(
-            ChordVariation(change = null, ChordVoicing.CLOSE, ChordPattern.OFF_BEAT, ChordTempo.FAST, ChordDynamics.LOUD),
+            ChordVariation(change = null, ChordVoicing.CLOSE, ChordPattern.OFF_BEAT, ChordTempo.FAST, ChordDynamics.NORMAL),
             tuneOf(TuneRhythm.BOUNCE, TuneContour.WAVE, TuneForm.SENTENCE),
         )
         SongTheme.OLD_PHOTO -> ThemePlan(
@@ -115,7 +115,7 @@ internal val SongTheme.plan: ThemePlan
             tuneOf(TuneRhythm.LONG, TuneContour.ARCH, TuneForm.PERIOD),
         )
         SongTheme.LAST_BATTLE -> ThemePlan(
-            ChordVariation(change = null, ChordVoicing.THICK, ChordPattern.TRESILLO, ChordTempo.VERY_FAST, ChordDynamics.LOUD),
+            ChordVariation(change = null, ChordVoicing.THICK, ChordPattern.TRESILLO, ChordTempo.VERY_FAST, ChordDynamics.NORMAL),
             tuneOf(TuneRhythm.FANFARE, TuneContour.RISE, TuneForm.SENTENCE),
         )
         SongTheme.NIGHT_DRIVE -> ThemePlan(

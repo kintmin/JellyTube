@@ -6,7 +6,6 @@ import com.kintmin.domain.chord_studio.model.ChordPlacement
 import com.kintmin.domain.chord_studio.model.ChordRole
 import com.kintmin.domain.chord_studio.model.ChordSection
 import com.kintmin.domain.chord_studio.model.PlacedChords
-import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
 import kotlin.math.abs
@@ -27,7 +26,7 @@ fun chordPlacementAt(score: MelodyScore, positionMs: Long, openedLayerIndex: Int
     val chordLayerIndex = openedLayerIndex.takeIf { it in chordsByLayer } ?: chordsByLayer.maxByOrNull { it.value.size }?.key
     val section = score.sectionsSoundingBefore(startTick).lastOrNull { it.layerIndexOf(ChordRole.CHORDS) == chordLayerIndex }
     val openLayers = layers.filterValues { it.isEmptyIn(startTick until startTick + bar) }
-    val basses = layers.filterValues { it.instrument == MelodyInstrument.BASS }.keys
+    val basses = layers.filterValues { it.instrument.isBass }.keys
     // 앞서 얹은 가락은 많이 뛰어다녀도 가락이다.
     val sungLayerIndex = section?.layerIndexOf(ChordRole.TUNE)
     val melodies = openLayers.filter { (index, layer) ->

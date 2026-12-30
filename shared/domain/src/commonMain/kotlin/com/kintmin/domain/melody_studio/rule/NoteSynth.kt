@@ -21,7 +21,10 @@ internal interface NoteSynth {
     fun hold(pitch: Double?)
 }
 
-internal fun noteSynthOf(instrument: MelodyInstrument, notes: List<MelodyNote>, bpm: Double, sampleRate: Int): NoteSynth {
-    val patch = instrument.patch ?: return PianoSynth(notes, bpm, sampleRate)
-    return ChipSynth(patch, notes, bpm, sampleRate)
-}
+internal fun noteSynthOf(instrument: MelodyInstrument, notes: List<MelodyNote>, bpm: Double, sampleRate: Int): NoteSynth =
+    when (instrument) {
+        MelodyInstrument.PIANO -> PianoSynth(notes, bpm, sampleRate)
+        MelodyInstrument.BASS_GUITAR -> BlockSynth(notes, bpm, sampleRate, BassGuitarVoice.TAIL_SECONDS) { BassGuitarVoice(sampleRate) }
+        MelodyInstrument.ACOUSTIC_DRUMS -> BlockSynth(notes, bpm, sampleRate, AcousticDrumVoice.TAIL_SECONDS) { AcousticDrumVoice(sampleRate) }
+        else -> ChipSynth(checkNotNull(instrument.patch), notes, bpm, sampleRate)
+    }

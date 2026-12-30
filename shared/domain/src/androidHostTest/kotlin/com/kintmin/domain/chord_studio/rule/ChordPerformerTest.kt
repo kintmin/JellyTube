@@ -16,6 +16,8 @@ import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
 import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
 import com.kintmin.domain.melody_studio.model.MelodyScore
+import com.kintmin.domain.melody_studio.rule.BassGuitarVoice
+import com.kintmin.domain.melody_studio.rule.BlockSynth
 import com.kintmin.domain.melody_studio.rule.ChipSynth
 import com.kintmin.musictheory.ChordConnection
 import com.kintmin.musictheory.ChordKind
@@ -96,15 +98,20 @@ class ChordPerformerTest {
 
     @Test
     fun `어떻게 쳐도 여음까지 합쳐 신스가 한 레이어에서 한꺼번에 낼 수 있는 소리 수를 넘지 않는다`() {
-        val longestReleaseMs = MelodyInstrument.entries.mapNotNull { it.patch?.releaseMs }.max().toLong()
+        val voicesByReleaseMs = listOf(
+            MelodyInstrument.entries.mapNotNull { it.patch?.releaseMs }.max().toLong() to ChipSynth.VOICE_COUNT,
+            (BassGuitarVoice.TAIL_SECONDS * 1000).toLong() to BlockSynth.VOICE_COUNT,
+        )
         forEachPossiblePerformance { name, performance ->
-            val release = performance.score.tickAt(longestReleaseMs)
-            performance.layers.forEach { layer ->
-                val changesInCount = layer.notes.flatMap { listOf(it.startTick to 1, it.endTick + release to -1) }
-                    .sortedWith(compareBy({ it.first }, { it.second }))
-                val mostAtOnce = changesInCount.runningFold(0) { count, (_, change) -> count + change }.max()
+            voicesByReleaseMs.forEach { (releaseMs, voiceCount) ->
+                val release = performance.score.tickAt(releaseMs)
+                performance.layers.forEach { layer ->
+                    val changesInCount = layer.notes.flatMap { listOf(it.startTick to 1, it.endTick + release to -1) }
+                        .sortedWith(compareBy({ it.first }, { it.second }))
+                    val mostAtOnce = changesInCount.runningFold(0) { count, (_, change) -> count + change }.max()
 
-                assertTrue("$name ${layer.instrument}: $mostAtOnce", mostAtOnce <= ChipSynth.VOICE_COUNT)
+                    assertTrue("$name ${layer.instrument}: $mostAtOnce", mostAtOnce <= voiceCount)
+                }
             }
         }
     }
@@ -136,6 +143,15 @@ class ChordPerformerTest {
             val layers = performChords(sample, ChordPattern.BLOCK, MelodyInstrument.SOFT_LEAD).layers
 
             assertEquals("$sample", listOf(MelodyInstrument.SOFT_LEAD), layers.map { it.instrument })
+        }
+    }
+
+    @Test
+    fun `피아노 화음의 베이스는 베이스 기타로, 8비트 화음의 베이스는 8비트 베이스로 친다`() {
+        MelodyInstrument.entries.filterNot { it.isDrums || it.isBass }.forEach { instrument ->
+            val bass = performChords(linked.first(), ChordPattern.BLOCK, instrument).layers[1].instrument
+
+            assertEquals("$instrument", if (instrument == MelodyInstrument.PIANO) MelodyInstrument.BASS_GUITAR else MelodyInstrument.BASS, bass)
         }
     }
 

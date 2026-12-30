@@ -2,9 +2,12 @@ package com.kintmin.presentation.ui.melody_edit.view
 
 import com.kintmin.domain.melody_studio.model.MelodyInstrument
 import com.kintmin.domain.melody_studio.model.MelodyNote
+import com.kintmin.domain.melody_studio.model.MelodyNoteLayer
+import com.kintmin.domain.melody_studio.rule.MelodyMixer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 
 class MelodyRollRowsTest {
 
@@ -37,5 +40,16 @@ class MelodyRollRowsTest {
 
         assertEquals(listOf(false, false, true, true, false), touchedAt(MelodyNote(0, 480, 60)))
         assertEquals(listOf(false, true, true, true, false), touchedAt(MelodyNote(0, 480, 60, cents = 50)))
+    }
+
+    @Test
+    fun `악기마다 찍을 수 있는 줄은 모두 소리를 낸다`() = MelodyInstrument.entries.forEach { instrument ->
+        melodyRollRows(instrument).forEach { row ->
+            val layer = MelodyNoteLayer(instrument, listOf(MelodyNote(0, MelodyNote.TICKS_PER_BEAT, row.midi)))
+            val out = FloatArray(4_800 * 2)
+            MelodyMixer(listOf(layer), bpm = 120.0, sampleRate = 48_000, pcmOf = { null }).render(out, frameCount = 4_800)
+
+            assertTrue("$instrument ${row.midi}", out.any { abs(it) > 0.01f })
+        }
     }
 }

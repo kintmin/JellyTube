@@ -188,7 +188,7 @@ class ChordReopeningTest {
         val notes = section.cues.zipWithNext { cue, next ->
             MelodyNote(section.startTick + cue.startTick, lengthTick = next.startTick - cue.startTick, midi = 60 + cue.chordIndex)
         }
-        val placement = song.reopening(section).copy(score = song.copy(layers = listOf(FIRST_BAR_MELODY.copy(notes = notes))))
+        val placement = song.reopening(section).copy(bassLayerIndex = null, score = song.copy(layers = listOf(FIRST_BAR_MELODY.copy(notes = notes))))
         val progression = section.song.progression
 
         val linked = performChords(ChordSample.Linked(progression), pattern, MelodyInstrument.LEAD, placement = placement)
